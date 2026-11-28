@@ -1,13 +1,37 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.95.1`
-**Next development line:** `3.95.1-dev`
+**Current production version:** `3.95.2`
+**Next development line:** `3.95.2-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-11-28 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.95.2 — Frontier-Register lädt geschlossene Standorte erst beim Öffnen
+
+Das Frontier-Register baute bisher beim Öffnen des Biom-Registers **und nach
+jeder Frontier-Aktion** die Körper aller fünfzehn Standorte mit auf, obwohl ein
+geschlossenes `<details>` seinen Inhalt nie darstellt. Gemessen mit 4-facher
+CPU-Drosselung auf 390×844 waren das **13.050 DOM-Knoten und 758 KB** allein im
+Register. Jetzt werden nur die fünfzehn Zusammenfassungen gerendert; der
+Körper eines Standorts entsteht beim ersten Öffnen aus dem aktuellen
+Schnappschuss und wird bei späteren Aktionen unverändert weiterverwendet.
+
+**Messung (4× CPU, 390×844):** Register beim Öffnen **1.123 statt 13.050
+Knoten** und **76 statt 758 KB** Markup; die Öffnungszeit sinkt von **37,8 s
+auf 12,5 s**. Alle fünfzehn Karten einmal zu öffnen kostet **1,6 s**. Der
+zuletzt benutzte Standort bleibt nach dem Neu-Rendern offen und zeigt sein
+Ergebnis; zuvor konnte eine Aktion die Ansicht auf einen anderen Standort
+umschalten. Die verbleibende Aktionszeit wird vom unveränderten
+36-Regionen-Atlas bestimmt, nicht mehr vom Register.
+
+**Unverändert:** keine Simulationsregel, keine Schwelle, kein Save-Schema und
+keine Ressourcenprüfung. Die drei Frontier-Referenzen öffnen die Standorte vor
+dem Zählen der Körperinhalte; alle bisherigen Sollzahlen (450 Kohorten, 225
+Spezialisten, 225 Hazards, 150 Güter, 360 Feldnotizen, 75 Feldnotizen der
+Kette, 30 Aufträge, 90 Schritte, 90 Zyklen) bleiben vollständig geprüft.
 
 ## 3.95.1 — Feldforschung im vollständigen Spieler-Durchlauf belegt
 

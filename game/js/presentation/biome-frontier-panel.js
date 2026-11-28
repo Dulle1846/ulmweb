@@ -261,33 +261,17 @@ function actionRow(site, action) {
 
 let openFrontierFamily = null;
 let frontierOpenTracking = false;
+// Closed site cards are the bulk of this register: fifteen bodies carried more
+// than 13,000 DOM nodes and 800 KB of markup even though a closed <details>
+// never lays its body out. Keep only the summaries mounted and fill a card's
+// body from the freshest snapshot the first time the player opens it.
+let frontierSitesByFamily = new Map();
 
-function card(site, index) {
-    const aspectBadge = site.aspect === "natural" ? "" : '<span class="biome-badge is-rare">' + esc(site.aspectLabel.toUpperCase()) + '</span>';
-    const phaseBadge = '<span class="biome-frontier__phase is-' + esc(site.phase) + '">' + esc(site.phaseLabel.toUpperCase()) + ' · ' + Math.round(site.condition) + '%</span>';
+function cardBody(site) {
     const actions = site.actions.length
         ? site.actions.map(action => actionRow(site, action)).join("")
         : '<span class="biome-badge">NO ACTION AVAILABLE THIS YEAR</span>';
-    return '<details class="biome-frontier__card" data-frontier-site="' + esc(site.id) + '" data-frontier-family="' + esc(site.family) + '"'
-        + ' data-frontier-phase="' + esc(site.phase) + '" data-frontier-aspect="' + esc(site.aspect) + '"'
-        + ' data-frontier-condition="' + pct(site.condition) + '" data-frontier-extent="' + pct(site.extent) + '"'
-        + ' data-frontier-magic="' + pct(site.magic) + '" data-frontier-corruption="' + pct(site.corruption) + '"'
-        + ' data-frontier-surveyed="' + (site.surveyed ? "1" : "0") + '" data-frontier-deep-surveyed="' + (site.deepSurveyed ? "1" : "0") + '"'
-        + ' data-frontier-species-count="' + number(site.livingSpecies) + '"'
-        + ' data-frontier-specialist-count="' + number(site.livingSpecialists) + '" data-frontier-goods="' + number(site.goodsStock) + '"'
-        + ' data-frontier-journal-count="' + number(site.journalUnlocked) + '" data-frontier-journal-total="' + number(site.journalTotal) + '"'
-        + ' data-frontier-journal-tier="' + site.journalTier + '" data-frontier-charter="' + (site.charter ? "1" : "0") + '"'
-        + ' data-frontier-cycle-harvests="' + site.cycleHarvests + '" data-frontier-cycle-completions="' + site.cycleCompletions + '"'
-        + ' data-frontier-sold="' + number(site.sold) + '" data-frontier-commissions="' + number(site.commissions) + '"'
-        + ' data-frontier-identity-stage="' + (site.identity?.signature.stage || 0) + '" data-frontier-identity-total="' + (site.identity?.signature.total || 0) + '"'
-        + ' data-frontier-form-stage="' + (site.identity?.formStage || 0) + '" data-frontier-heritage="' + (site.identity?.heritage || 0) + '"'
-        + ' data-frontier-field-notes="' + number(site.fieldwork?.notesCollected || 0) + '" data-frontier-field-orders="' + number(site.fieldwork?.ordersComplete || 0) + '"'
-        + (site.protected ? ' data-frontier-protected="1"' : '')
-        + ((openFrontierFamily ? site.family === openFrontierFamily : index === 0) ? ' open' : '') + '>'
-        + '<summary><span class="biome-frontier__glyph" style="--frontier-accent:' + esc(site.palette[1] || "#9fc08e") + '">' + esc(site.glyph) + '</span>'
-        + '<span class="biome-frontier__title"><b>' + esc(site.name) + '</b><small>' + esc(site.label) + ' · ' + esc(site.climateAnalog) + (site.identityLabel ? ' · ' + esc(site.identityLabel) : '') + '</small></span>'
-        + '<span class="biome-frontier__state">' + aspectBadge + (site.charter ? '<span class="biome-badge is-rare">CROWN CHARTER</span>' : '') + phaseBadge + '<small>' + (site.protected ? "CONSERVED" : "OPEN SITE") + ' · ' + number(site.goodsStock) + ' GOODS</small></span></summary>'
-        + '<div class="biome-frontier__body">'
+    return (''
         + '<p class="biome-frontier__profile">' + esc(site.profile) + '</p>'
         + '<div class="biome-chip-line"><small>' + esc(site.requirementPoint) + '</small>'
         + chip("BAND", site.band) + chip("SOIL", site.soil) + chip("WATER", site.water) + chip("SEASON", site.seasonality)
@@ -327,7 +311,47 @@ function card(site, index) {
         + '<div class="biome-frontier__section">RARE GOODS</div><div class="biome-frontier__goods">' + site.goods.map(good => goodRow(site, good)).join("") + '</div>'
         + (site.history.length ? '<div class="biome-frontier__section">SITE RECORD</div><div class="biome-frontier__history">'
             + site.history.slice().reverse().map(row => '<div><b>YEAR ' + number(row.year) + ' · ' + esc(row.kind.toUpperCase()) + '</b><span>' + esc(row.text) + '</span></div>').join("") + '</div>' : '')
+        );
+}
+
+function card(site, index) {
+    const aspectBadge = site.aspect === "natural" ? "" : '<span class="biome-badge is-rare">' + esc(site.aspectLabel.toUpperCase()) + '</span>';
+    const phaseBadge = '<span class="biome-frontier__phase is-' + esc(site.phase) + '">' + esc(site.phaseLabel.toUpperCase()) + ' · ' + Math.round(site.condition) + '%</span>';
+    const isOpen = openFrontierFamily ? site.family === openFrontierFamily : index === 0;
+    return '<details class="biome-frontier__card" data-frontier-site="' + esc(site.id) + '" data-frontier-family="' + esc(site.family) + '"'
+        + ' data-frontier-phase="' + esc(site.phase) + '" data-frontier-aspect="' + esc(site.aspect) + '"'
+        + ' data-frontier-condition="' + pct(site.condition) + '" data-frontier-extent="' + pct(site.extent) + '"'
+        + ' data-frontier-magic="' + pct(site.magic) + '" data-frontier-corruption="' + pct(site.corruption) + '"'
+        + ' data-frontier-surveyed="' + (site.surveyed ? "1" : "0") + '" data-frontier-deep-surveyed="' + (site.deepSurveyed ? "1" : "0") + '"'
+        + ' data-frontier-species-count="' + number(site.livingSpecies) + '"'
+        + ' data-frontier-specialist-count="' + number(site.livingSpecialists) + '" data-frontier-goods="' + number(site.goodsStock) + '"'
+        + ' data-frontier-journal-count="' + number(site.journalUnlocked) + '" data-frontier-journal-total="' + number(site.journalTotal) + '"'
+        + ' data-frontier-journal-tier="' + site.journalTier + '" data-frontier-charter="' + (site.charter ? "1" : "0") + '"'
+        + ' data-frontier-cycle-harvests="' + site.cycleHarvests + '" data-frontier-cycle-completions="' + site.cycleCompletions + '"'
+        + ' data-frontier-sold="' + number(site.sold) + '" data-frontier-commissions="' + number(site.commissions) + '"'
+        + ' data-frontier-identity-stage="' + (site.identity?.signature.stage || 0) + '" data-frontier-identity-total="' + (site.identity?.signature.total || 0) + '"'
+        + ' data-frontier-form-stage="' + (site.identity?.formStage || 0) + '" data-frontier-heritage="' + (site.identity?.heritage || 0) + '"'
+        + ' data-frontier-field-notes="' + number(site.fieldwork?.notesCollected || 0) + '" data-frontier-field-orders="' + number(site.fieldwork?.ordersComplete || 0) + '"'
+        + (site.protected ? ' data-frontier-protected="1"' : '')
+        + (isOpen ? ' open data-frontier-body-ready="1"' : '') + '>'
+        + '<summary><span class="biome-frontier__glyph" style="--frontier-accent:' + esc(site.palette[1] || "#9fc08e") + '">' + esc(site.glyph) + '</span>'
+        + '<span class="biome-frontier__title"><b>' + esc(site.name) + '</b><small>' + esc(site.label) + ' · ' + esc(site.climateAnalog) + (site.identityLabel ? ' · ' + esc(site.identityLabel) : '') + '</small></span>'
+        + '<span class="biome-frontier__state">' + aspectBadge + (site.charter ? '<span class="biome-badge is-rare">CROWN CHARTER</span>' : '') + phaseBadge + '<small>' + (site.protected ? "CONSERVED" : "OPEN SITE") + ' · ' + number(site.goodsStock) + ' GOODS</small></span></summary>'
+        + '<div class="biome-frontier__body"' + (isOpen ? ' data-frontier-body-ready="1"' : '') + '>' + (isOpen ? cardBody(site) : '')
         + '</div></details>';
+}
+
+// Click, Enter and Space all arrive as a click on the summary; capturing it
+// fills the body before the browser shows the card, so the opened panel is
+// never an empty frame. Hydration is idempotent and reads the latest snapshot.
+function hydrateFrontierCard(card) {
+    if (!card || card.dataset.frontierBodyReady === "1") return false;
+    const site = frontierSitesByFamily.get(card.dataset.frontierFamily);
+    const body = card.querySelector(".biome-frontier__body");
+    if (!site || !body) return false;
+    body.innerHTML = cardBody(site);
+    card.dataset.frontierBodyReady = "1";
+    return true;
 }
 
 function guide(summary) {
@@ -348,15 +372,25 @@ export function biomeFrontierBlock() {
     // opened last so the new DOM opens exactly that card and shows the result.
     if (!frontierOpenTracking && typeof document !== "undefined" && typeof document.addEventListener === "function") {
         frontierOpenTracking = true;
+        document.addEventListener("click", event => {
+            const summary = event.target?.closest?.("[data-frontier-site] > summary");
+            if (summary) hydrateFrontierCard(summary.parentElement);
+            // Keep the site the player last worked in open across the re-render
+            // that follows an action, so its result stays beside the button.
+            const site = event.target?.closest?.("[data-frontier-site]");
+            if (site?.dataset.frontierFamily) openFrontierFamily = site.dataset.frontierFamily;
+        }, true);
         document.addEventListener("toggle", event => {
             const card = event.target;
             if (card?.matches?.("[data-frontier-site]") && card.open) {
                 openFrontierFamily = card.dataset.frontierFamily || null;
+                hydrateFrontierCard(card);
             }
         }, true);
     }
     const summary = biomeFrontierSummary();
     const sites = summary.sites;
+    frontierSitesByFamily = new Map(sites.map(site => [site.family, site]));
     const stats = summary.stats;
     const cards = sites.map(card).join("");
     return '<section class="biome-frontier" data-biome-frontier="15" data-frontier-sites="' + number(sites.length) + '"'

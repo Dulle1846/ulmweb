@@ -195,7 +195,6 @@ try {
     await page.locator("#command-panel-content [data-biome-frontier]").waitFor({ state: "visible", timeout: 60000 });
     await page.waitForFunction(() => document.querySelectorAll("[data-frontier-site]").length === 15
         && document.querySelectorAll("[data-frontier-point]").length === 15, null, { timeout: 60000 });
-
     const reopenBiome = async () => {
         if (!(await page.locator("#command-modal").isVisible())) {
             await activate(page.locator("#command-open-btn"));
@@ -224,6 +223,37 @@ try {
             cards: cards.length,
             families: new Set(cards.map(card => card.dataset.frontierFamily)).size,
             species: cards.reduce((sum, card) => sum + Number(card.dataset.frontierSpeciesCount || 0), 0),
+            points: root.querySelectorAll("[data-frontier-point]").length,
+            guide: Boolean(root.querySelector('[data-frontier-guide="15"]')),
+            labels: cards.map(card => card.querySelector(".biome-frontier__title b")?.textContent?.trim() || ""),
+            requirements: [...root.querySelectorAll("[data-frontier-point]")].map(entry => entry.dataset.frontierPoint),
+        };
+    });
+    console.log("FRONTIER INITIAL", JSON.stringify(initial));
+    assert.equal(initial.rootSites, 15);
+    assert.equal(initial.cards, 15);
+    assert.equal(initial.families, 15);
+    assert.equal(initial.species, 450, "the fifteen sites must mount thirty living cohorts each");
+    assert.equal(initial.points, 15);
+    assert.equal(initial.guide, true);
+    assert.ok(initial.labels.every(Boolean));
+    assert.deepEqual([...initial.requirements].sort(), Array.from({ length: 15 }, (_, index) => "1.2.23." + (index + 2)).sort());
+    report.checks.initial = initial;
+
+    await captureTop("top");
+    const initialLayout = await auditLayout();
+    assert.equal(initialLayout.documentOverflow, 0, "the page must not scroll horizontally");
+    assert.equal(initialLayout.contentOverflow, 0, "the command content must not scroll horizontally");
+    assert.equal(initialLayout.rootOverflow, 0, "the frontier register must not overflow its own box");
+    assert.deepEqual(initialLayout.outside, [], "every frontier block must stay inside the command content");
+    assert.deepEqual(initialLayout.buttonOverlaps, [], "frontier buttons must not overlap");
+    report.checks.initialLayout = initialLayout;
+
+    const opened = await openAllCards();
+    assert.equal(opened, 15);
+    const bodies = await page.evaluate(() => {
+        const root = document.querySelector("[data-biome-frontier]");
+        return {
             specialists: root.querySelectorAll("[data-frontier-specialist]").length,
             hazards: root.querySelectorAll("[data-frontier-hazard]").length,
             goods: root.querySelectorAll("[data-frontier-good-row]").length,
@@ -243,53 +273,28 @@ try {
             fieldSteps: root.querySelectorAll("[data-frontier-field-step]").length,
             cycles: root.querySelectorAll("[data-frontier-cycle]").length,
             actions: root.querySelectorAll("[data-frontier-action]").length,
-            points: root.querySelectorAll("[data-frontier-point]").length,
-            guide: Boolean(root.querySelector('[data-frontier-guide="15"]')),
-            labels: cards.map(card => card.querySelector(".biome-frontier__title b")?.textContent?.trim() || ""),
-            requirements: [...root.querySelectorAll("[data-frontier-point]")].map(entry => entry.dataset.frontierPoint),
         };
     });
-    console.log("FRONTIER INITIAL", JSON.stringify(initial));
-    assert.equal(initial.rootSites, 15);
-    assert.equal(initial.cards, 15);
-    assert.equal(initial.families, 15);
-    assert.equal(initial.species, 450, "the fifteen sites must mount thirty living cohorts each");
-    assert.equal(initial.specialists, 225, "the fifteen sites must mount fifteen rare species each");
-    assert.equal(initial.hazards, 225, "the fifteen sites must mount fifteen hazards each");
-    assert.equal(initial.goods, 150, "the fifteen sites must mount ten goods each");
-    assert.equal(initial.keystones, 45, "the fifteen sites must mount three identity keystones each");
-    assert.equal(initial.identitySpecialists, 30, "the fifteen sites must mount two identity specialists each");
-    assert.equal(initial.identityHazards, 30, "the fifteen sites must mount two identity disturbances each");
-    assert.equal(initial.identityRelics, 48, "fourteen sites carry three identity relics and the historic site carries six");
-    assert.equal(initial.forms, 30, "the fifteen sites must mount two magical forms each");
-    assert.equal(initial.successors, 30, "the fifteen sites must mount two climate successors each");
-    assert.equal(initial.works, 6, "the historic landscape must mount six reconstruction works");
-    assert.equal(initial.chainRows, 60, "the fifteen sites must mount four processing-chain goods each");
-    assert.equal(initial.signatures, 15, "every site must expose its signature process");
-    assert.equal(initial.journal, 360, "the fifteen sites must mount twenty-four field notes each");
-    assert.equal(initial.journalFound, 0, "field notes start locked");
-    assert.equal(initial.fieldNotes, 75, "the fifteen sites must mount five linked fieldwork notes each");
-    assert.equal(initial.fieldOrders, 30, "the fifteen sites must mount two fieldwork orders each");
-    assert.equal(initial.fieldSteps, 90, "the fifteen sites must mount three visible steps per order");
-    assert.equal(initial.cycles, 90, "the fifteen sites must mount four core and two identity cycles each");
-    assert.ok(initial.actions >= 15, "every site must expose its action set");
-    assert.equal(initial.points, 15);
-    assert.equal(initial.guide, true);
-    assert.ok(initial.labels.every(Boolean));
-    assert.deepEqual([...initial.requirements].sort(), Array.from({ length: 15 }, (_, index) => "1.2.23." + (index + 2)).sort());
-    report.checks.initial = initial;
-
-    await captureTop("top");
-    const initialLayout = await auditLayout();
-    assert.equal(initialLayout.documentOverflow, 0, "the page must not scroll horizontally");
-    assert.equal(initialLayout.contentOverflow, 0, "the command content must not scroll horizontally");
-    assert.equal(initialLayout.rootOverflow, 0, "the frontier register must not overflow its own box");
-    assert.deepEqual(initialLayout.outside, [], "every frontier block must stay inside the command content");
-    assert.deepEqual(initialLayout.buttonOverlaps, [], "frontier buttons must not overlap");
-    report.checks.initialLayout = initialLayout;
-
-    const opened = await openAllCards();
-    assert.equal(opened, 15);
+    assert.equal(bodies.specialists, 225, "the fifteen sites must mount fifteen rare species each");
+    assert.equal(bodies.hazards, 225, "the fifteen sites must mount fifteen hazards each");
+    assert.equal(bodies.goods, 150, "the fifteen sites must mount ten goods each");
+    assert.equal(bodies.keystones, 45, "the fifteen sites must mount three identity keystones each");
+    assert.equal(bodies.identitySpecialists, 30, "the fifteen sites must mount two identity specialists each");
+    assert.equal(bodies.identityHazards, 30, "the fifteen sites must mount two identity disturbances each");
+    assert.equal(bodies.identityRelics, 48, "fourteen sites carry three identity relics and the historic site carries six");
+    assert.equal(bodies.forms, 30, "the fifteen sites must mount two magical forms each");
+    assert.equal(bodies.successors, 30, "the fifteen sites must mount two climate successors each");
+    assert.equal(bodies.works, 6, "the historic landscape must mount six reconstruction works");
+    assert.equal(bodies.chainRows, 60, "the fifteen sites must mount four processing-chain goods each");
+    assert.equal(bodies.signatures, 15, "every site must expose its signature process");
+    assert.equal(bodies.journal, 360, "the fifteen sites must mount twenty-four field notes each");
+    assert.equal(bodies.journalFound, 0, "field notes start locked");
+    assert.equal(bodies.fieldNotes, 75, "the fifteen sites must mount five linked fieldwork notes each");
+    assert.equal(bodies.fieldOrders, 30, "the fifteen sites must mount two fieldwork orders each");
+    assert.equal(bodies.fieldSteps, 90, "the fifteen sites must mount three visible steps per order");
+    assert.equal(bodies.cycles, 90, "the fifteen sites must mount four core and two identity cycles each");
+    assert.ok(bodies.actions >= 15, "every site must expose its action set");
+    report.checks.bodies = bodies;
     const cards = await page.evaluate(() => [...document.querySelectorAll("[data-frontier-site]")].map(card => ({
         family: card.dataset.frontierFamily,
         phase: card.dataset.frontierPhase,

@@ -28,7 +28,7 @@ const viewports = (requested.length ? requested : defaultViewports).map(value =>
 });
 const outputDir = resolve(process.env.FRONTIER_MOBILE_OUT || "artifacts/biome-frontiers-mobile");
 const seed = 20261228;
-const baseChecks = ["initial", "guide", "survey", "fieldwork", "conserve", "restore", "stabilise", "revive", "harvest", "sale", "harvest-sale", "deepSurvey", "tierOne", "tierTwo", "tier-two", "signature", "final"];
+const baseChecks = ["initial", "lazyBodies", "guide", "survey", "fieldwork", "conserve", "restore", "stabilise", "revive", "harvest", "sale", "harvest-sale", "deepSurvey", "tierOne", "tierTwo", "tier-two", "signature", "final"];
 const baseScreenshots = 12;
 const remoteBase = (process.env.FRONTIER_MOBILE_BASE_URL || "").trim().replace(/\/$/, "");
 const mimeTypes = {
@@ -100,6 +100,28 @@ async function runViewport(viewport, index) {
         await selectBiome();
         await page.locator("#command-panel-content [data-biome-frontier]").waitFor({ state: "visible", timeout: 60000 });
         await page.waitForFunction(() => document.querySelectorAll("[data-frontier-site]").length === 15, null, { timeout: 60000 });
+    };
+    // Closed site cards mount their body on first open. Expand every site
+    // through its real summary, read the full register, then restore the
+    // collapsed state the remaining player path expects.
+    const openAllCards = async () => {
+        await page.evaluate(async () => {
+            const cards = [...document.querySelectorAll("[data-frontier-site]")];
+            for (const card of cards) {
+                if (!card.open) card.querySelector("summary")?.click();
+                await new Promise(resolve => requestAnimationFrame(() => resolve()));
+            }
+        });
+        await page.waitForFunction(() => document.querySelectorAll("[data-frontier-field-note]").length === 75, null, { timeout: 30000 });
+    };
+    const closeAllCards = async () => {
+        await page.evaluate(async () => {
+            const cards = [...document.querySelectorAll("[data-frontier-site]")];
+            for (const card of cards) {
+                if (card.open) card.querySelector("summary")?.click();
+                await new Promise(resolve => requestAnimationFrame(() => resolve()));
+            }
+        });
     };
     const closeModal = async () => {
         await page.locator("#command-close").tap();
@@ -330,6 +352,20 @@ async function runViewport(viewport, index) {
 
         await openBiome();
         await page.waitForFunction(() => document.querySelectorAll("[data-frontier-point]").length === 15, null, { timeout: 60000 });
+        // A freshly rendered register keeps only the open card's body: that
+        // is what keeps the fifteen-site ledger inside the phone frame budget.
+        const lazyFresh = await page.evaluate(() => {
+            const cards = [...document.querySelectorAll("[data-frontier-site]")];
+            return {
+                cards: cards.length,
+                open: cards.filter(card => card.open).length,
+                closedWithNotes: cards.filter(card => !card.open && card.querySelector("[data-frontier-field-note]")).length,
+                openWithNotes: cards.filter(card => card.open && card.querySelectorAll("[data-frontier-field-note]").length === 5).length,
+            };
+        });
+        assert.deepEqual(lazyFresh, { cards: 15, open: 1, closedWithNotes: 0, openWithNotes: 1 });
+
+        await openAllCards();
         const initial = await page.evaluate(() => ({
             cards: document.querySelectorAll("[data-frontier-site]").length,
             keystones: document.querySelectorAll("[data-frontier-keystone]").length,
@@ -367,6 +403,25 @@ async function runViewport(viewport, index) {
         assert.equal(initial.points, 15);
         assert.deepEqual(initial.requirements, Array.from({ length: 15 }, (_, offset) => "1.2.23." + (offset + 2)));
         checks.initial = initial;
+        await closeAllCards();
+        // Re-render through the real seasonal refresh, then open one closed
+        // site: its body mounts from the current snapshot on that tap.
+        await page.evaluate(() => window.dispatchEvent(new CustomEvent("kac:season-change")));
+        await page.waitForFunction(() => document.querySelectorAll("[data-frontier-site]").length === 15
+            && document.querySelectorAll("[data-frontier-field-note]").length === 5, null, { timeout: 20000 });
+        await openCard("savanna-dry-woodland");
+        const lazyOpened = await page.evaluate(() => {
+            const card = document.querySelector('[data-frontier-family="savanna-dry-woodland"]');
+            return {
+                open: card.open,
+                notes: card.querySelectorAll("[data-frontier-field-note]").length,
+                orders: card.querySelectorAll("[data-frontier-field-order]").length,
+                steps: card.querySelectorAll("[data-frontier-field-step]").length,
+            };
+        });
+        assert.deepEqual(lazyOpened, { open: true, notes: 5, orders: 2, steps: 6 });
+        await closeCard("savanna-dry-woodland");
+        checks.lazyBodies = { fresh: lazyFresh, opened: lazyOpened };
         await page.locator("[data-biome-frontier] > .command-section-title").scrollIntoViewIfNeeded();
         await capture("initial");
         await assertLayout("initial");

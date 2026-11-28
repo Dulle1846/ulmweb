@@ -584,9 +584,11 @@ Kontrast und den sichtbaren Jahresgrund.
   Zusätzlich läuft auf jedem Viewport die Kette Stufe 1 → Stufe 2, die
   Auftragskarte wird nach der Survey geprüft und alle vier Zyklen werden
   gelesen; auf 640×360 wird der Fortschritt gespeichert, neu geladen und
-  unverändert wiedergefunden. Die Basisprüfung umfasst 17 Checks und 12
+  unverändert wiedergefunden. Die Basisprüfung umfasst 18 Checks und 12
   Screenshots; nur 640×360 führt zusätzlich den Save/Reload-Check aus und
-  erreicht deshalb 18 Checks und 13 Screenshots. Der Test prüft beide
+  erreicht deshalb 19 Checks und 13 Screenshots. Der `lazyBodies`-Check prüft,
+  dass ein frisch gerendertes Register nur den offenen Standortkörper hält und
+  ein geschlossener Standort ihn beim Öffnen nachlädt. Der Test prüft beide
   Sollzahlen explizit, damit kein unvollständiger Viewport als PASS zählt.
   44-px-Ziele, Textumbruch, Scrollport, Überlappung, Konsolen- und Assetfehler
   werden pro Breite geprüft.
@@ -602,6 +604,14 @@ Kontrast und den sichtbaren Jahresgrund.
   laufen durch echte Jahreswechsel bis Harvest, Regeneration und vollständige
   Rotation; der Bericht enthält pro Familie alle Stufen, Beträge und
   Zykluszähler.
+- **Ladeverhalten (ab 3.95.2):** Geschlossene Standortkarten halten nur ihre
+  Zusammenfassung im DOM; der Körper entsteht beim ersten Öffnen aus dem
+  aktuellen Schnappschuss. Gemessen mit 4× CPU-Drosselung auf 390×844:
+  **1.123 statt 13.050 Knoten**, **76 statt 758 KB** Register-Markup und
+  **12,5 s statt 37,8 s** bis zum vollständigen Register; alle fünfzehn Karten
+  einmal zu öffnen kostet **1,6 s**. Die drei Browser-Referenzen öffnen die
+  Standorte vor dem Zählen der Körperinhalte, sodass alle Sollzahlen
+  unverändert geprüft werden.
 - `scripts/biome-frontiers-soak.mjs` — drei Seeds × 300 Jahre, Bound- und
   Finite-Prüfung, JSON-Bericht.
 - `npm run spec:audit` — Sektion `1.2.23.2-16` ohne offene Punkte.

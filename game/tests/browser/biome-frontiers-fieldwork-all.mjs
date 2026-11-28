@@ -120,19 +120,27 @@ async function runViewport(viewport) {
         else await activate(page.locator('[data-command-tab="biome"]'));
         await page.locator("#command-panel-content [data-biome-frontier]").waitFor({ state: "visible", timeout: 60000 });
         // Narrow viewports mount the tall register in bounded progressive
-        // chunks. Wait for the whole fieldwork route, not just the fifteen
-        // summaries, or the last card can still be only half mounted.
-        await page.waitForFunction(() => document.querySelectorAll("[data-frontier-site]").length === 15
-            && document.querySelectorAll("[data-frontier-field-note]").length === 75
-            && document.querySelectorAll("[data-frontier-field-order]").length === 30
-            && document.querySelectorAll("[data-frontier-field-step]").length === 90, null, { timeout: 60000 });
+        // chunks. Wait for the fifteen summaries, then expand every site so
+        // the full fieldwork route is mounted before it is read.
+        await page.waitForFunction(() => document.querySelectorAll("[data-frontier-site]").length === 15, null, { timeout: 60000 });
+        await openAllCards();
     };
     const redraw = async () => {
         // The game already refreshes the open biome ledger on the season
         // boundary. Reuse that real event instead of a full progressive
         // reopen, which lets the test check the exact player refresh path.
         await page.evaluate(() => window.dispatchEvent(new CustomEvent("kac:season-change")));
-        await page.waitForFunction(() => document.querySelectorAll("[data-frontier-site]").length === 15
+        await page.waitForFunction(() => document.querySelectorAll("[data-frontier-site]").length === 15, null, { timeout: 20000 });
+    };
+    const openAllCards = async () => {
+        await page.evaluate(async () => {
+            for (const card of [...document.querySelectorAll("[data-frontier-site]")]) {
+                if (!card.open) card.querySelector("summary")?.click();
+                await new Promise(resolve => requestAnimationFrame(() => resolve()));
+            }
+        });
+        await page.waitForFunction(() => document.querySelectorAll("[data-frontier-field-note]").length === 75
+            && document.querySelectorAll("[data-frontier-field-order]").length === 30
             && document.querySelectorAll("[data-frontier-field-step]").length === 90, null, { timeout: 20000 });
     };
     const openCard = async family => {
@@ -537,6 +545,7 @@ async function runViewport(viewport) {
             assert.deepEqual(final.orders, [3, 3]);
             assert.equal(final.signature, 4, `${family} must play all four signature steps`);
             row.final = final;
+            await openCard(family);
             const fieldworkText = await page.evaluate(familyId => {
                 const card = document.querySelector(`[data-frontier-family="${familyId}"]`);
                 return {
