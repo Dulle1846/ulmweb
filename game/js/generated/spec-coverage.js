@@ -2,11 +2,11 @@
 export const SPEC_COVERAGE = Object.freeze({
   "version": 2,
   "generatedBy": "scripts/spec-audit.mjs",
-  "commit": "080a94627d1d8e4a4ec206e50fc7bb1589cdb063",
-  "sourceHash": "17c9f9680142ee32da898b86c49e9a6aa3137b6b8e38c2643452cff15961f892",
+  "commit": "61cb33877bca1866e90379426d56429d0f3f89df",
+  "sourceHash": "e6af1c950fde5a0493149b9a45ed4ca5f745851f3467f15a304cea51ab44d66e",
   "totals": {
-    "total": 1839,
-    "implemented": 1839,
+    "total": 1840,
+    "implemented": 1840,
     "open": 0,
     "sections": 48
   },
@@ -721,8 +721,8 @@ export const SPEC_COVERAGE = Object.freeze({
     {
       "id": "3.13",
       "title": "Low-end panel audit and bounded staging",
-      "total": 5,
-      "implemented": 5,
+      "total": 6,
+      "implemented": 6,
       "open": 0,
       "source": "system registry"
     },

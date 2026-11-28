@@ -2,12 +2,12 @@
   "version": 2,
   "generatedBy": "scripts/spec-audit.mjs",
   "scope": "All numbered 1.1 and 1.2.1–1.2.18 requirements, including the 1.2.23.1.151–270 forest economy, culture, warfare and presentation with the field guide and the 1.2.23.2–16 frontier biome catalogue, plus the documented 2.x phases, 3.3–4.0 roadmap points, the 3.11 expedition chain, 3.8.14 noble arbitration, 3.9.12 atlas quest follow-ups, the 3.12 keyboard-only play contract and the 3.13 low-end panel audit contract.",
-  "commit": "080a94627d1d8e4a4ec206e50fc7bb1589cdb063",
-  "sourceHash": "17c9f9680142ee32da898b86c49e9a6aa3137b6b8e38c2643452cff15961f892",
-  "generatedAt": "2026-11-28T11:48:37+01:00",
+  "commit": "61cb33877bca1866e90379426d56429d0f3f89df",
+  "sourceHash": "e6af1c950fde5a0493149b9a45ed4ca5f745851f3467f15a304cea51ab44d66e",
+  "generatedAt": "2026-11-28T13:39:12+01:00",
   "totals": {
-    "total": 1839,
-    "implemented": 1839,
+    "total": 1840,
+    "implemented": 1840,
     "open": 0,
     "sections": 48
   },
@@ -49765,6 +49765,7 @@
             "tests/ui/master-ui-contract.test.js",
             "tests/browser/low-end-panel-audit.mjs",
             "tests/browser/keyboard-accessibility.mjs",
+            "tests/browser/biome-frontiers-mobile.mjs",
             "tests/presentation/panel-timing.test.js"
           ],
           "status": "implemented",
@@ -49804,6 +49805,7 @@
             "tests/ui/master-ui-contract.test.js",
             "tests/browser/low-end-panel-audit.mjs",
             "tests/browser/keyboard-accessibility.mjs",
+            "tests/browser/biome-frontiers-mobile.mjs",
             "tests/browser/low-end-panel-audit.mjs",
             "tests/ui/master-ui-contract.test.js"
           ],
@@ -49844,6 +49846,7 @@
             "tests/ui/master-ui-contract.test.js",
             "tests/browser/low-end-panel-audit.mjs",
             "tests/browser/keyboard-accessibility.mjs",
+            "tests/browser/biome-frontiers-mobile.mjs",
             "tests/browser/low-end-panel-audit.mjs"
           ],
           "status": "implemented",
@@ -49883,6 +49886,7 @@
             "tests/ui/master-ui-contract.test.js",
             "tests/browser/low-end-panel-audit.mjs",
             "tests/browser/keyboard-accessibility.mjs",
+            "tests/browser/biome-frontiers-mobile.mjs",
             "tests/ui/master-ui-contract.test.js",
             "tests/presentation/panel-timing.test.js"
           ],
@@ -49953,6 +49957,7 @@
             "tests/ui/master-ui-contract.test.js",
             "tests/browser/low-end-panel-audit.mjs",
             "tests/browser/keyboard-accessibility.mjs",
+            "tests/browser/biome-frontiers-mobile.mjs",
             "tests/presentation/forest-atlas.test.js",
             "tests/presentation/panel-timing.test.js",
             "tests/presentation/progressive-render.test.js",
@@ -49975,6 +49980,59 @@
             "js/presentation/forest-atlas-panel.js#createForestAtlasSurveyBuilder (streamed bounded survey)",
             "js/presentation/population-panel.js#renderPopulationPanelParts (citizen and household parts)",
             "js/presentation/item-lexicon-panel.js#renderItemLexiconParts (lexicon row parts)"
+          ],
+          "probe": null
+        },
+        {
+          "id": "3.13.6",
+          "label": "In-place frontier actions reuse bounded parts and keep the open card, scroll and focus",
+          "evidence": [
+            {
+              "file": "js/presentation/management-ui.js",
+              "symbol": "stagedBiomeRefresh",
+              "role": "bounded in-place refresh"
+            },
+            {
+              "file": "js/presentation/management-ui.js",
+              "symbol": "restoreBiomePanelState(panel,biomePanelState)",
+              "role": "state restoration"
+            },
+            {
+              "file": "js/presentation/biome-frontier-panel.js",
+              "symbol": "trackFrontierOpenCard",
+              "role": "open card continuity"
+            },
+            {
+              "file": "js/presentation/biome-frontier-panel.js",
+              "symbol": "renderBiomeFrontierParts",
+              "role": "bounded frontier parts"
+            },
+            {
+              "file": "tests/browser/biome-frontiers-mobile.mjs",
+              "symbol": "refresh must stay on the bounded staged path",
+              "role": "player-path proof"
+            }
+          ],
+          "tests": [
+            "tests/presentation/panel-timing.test.js",
+            "tests/ui/master-ui-contract.test.js",
+            "tests/browser/low-end-panel-audit.mjs",
+            "tests/browser/keyboard-accessibility.mjs",
+            "tests/browser/biome-frontiers-mobile.mjs",
+            "tests/ui/master-ui-contract.test.js",
+            "tests/browser/biome-frontiers-mobile.mjs"
+          ],
+          "status": "implemented",
+          "missing": [],
+          "consumers": [
+            "js/presentation/management-ui.js#render (mount funnel)",
+            "js/presentation/progressive-render.js#renderProgressive (staged hydration)",
+            "tests/browser/keyboard-accessibility.mjs#repairTabSteps (focus after rebuild)",
+            "js/presentation/management-ui.js#stagedBiomeRefresh (bounded in-place refresh)",
+            "js/presentation/management-ui.js#restoreBiomePanelState(panel,biomePanelState) (state restoration)",
+            "js/presentation/biome-frontier-panel.js#trackFrontierOpenCard (open card continuity)",
+            "js/presentation/biome-frontier-panel.js#renderBiomeFrontierParts (bounded frontier parts)",
+            "tests/browser/biome-frontiers-mobile.mjs#refresh must stay on the bounded staged path (player-path proof)"
           ],
           "probe": null
         }
@@ -50015,6 +50073,10 @@
         {
           "file": "tests/browser/keyboard-accessibility.mjs",
           "valid": true
+        },
+        {
+          "file": "tests/browser/biome-frontiers-mobile.mjs",
+          "valid": true
         }
       ],
       "source": "",
@@ -50022,9 +50084,9 @@
       "probeFunction": null,
       "probeClimate": "temperate",
       "probeExtra": {},
-      "implemented": 5,
+      "implemented": 6,
       "open": 0,
-      "total": 5
+      "total": 6
     },
     {
       "id": "4.0",

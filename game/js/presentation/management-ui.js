@@ -2140,7 +2140,13 @@ function render(resetScroll=false){
  // entire incoming panel on the click task.
  let progressiveDynasty=false;
  const biomePanelState=activePanel==="biome"&&!resetScroll?captureBiomePanelState(panel):null;
- const stagedOpen=resetScroll&&activePanel!=="chronicle"&&(narrowViewport()||STAGED_OPEN_PANELS.has(activePanel));
+ // A frontier action renders in place. Keeping that refresh on the old single
+ // insertion meant fifteen site cards, species ledgers and the full record
+ // were parsed and laid out in one click task. Reuse the same bounded part
+ // producers as a tab opening, then restore the player's open region, scroll
+ // and focus when the staged mount finishes.
+ const stagedBiomeRefresh=Boolean(biomePanelState);
+ const stagedOpen=(resetScroll&&activePanel!=="chronicle"&&(narrowViewport()||STAGED_OPEN_PANELS.has(activePanel)))||stagedBiomeRefresh;
  const timingSeq=recordPanelTiming({panel:activePanel,staged:stagedOpen,complete:false});
  const itemsStaged=stagedOpen&&activePanel==="items"&&!narrowViewport();
  if(activePanel==="items"&&!itemsStaged){
@@ -2156,10 +2162,10 @@ function render(resetScroll=false){
   const __t0=performance.now();
   const partRenderer=stagedOpen?PANEL_PART_RENDERERS.get(activePanel):null;
   const fallbackRenderer=renderers[activePanel]||kingdom;
-  // A staged tab hands bounded part functions to the hydrator. A plain refresh
-  // (for example after a realm load) must keep the original single-string path:
-  // assigning an array of functions to innerHTML would stringify the function
-  // source instead of rendering the ledger.
+  // A staged tab or in-place biome action hands bounded part functions to the
+  // hydrator. Every other plain refresh (for example after a realm load) keeps
+  // the original single-string path: assigning an array of functions to
+  // innerHTML would stringify the function source instead of the ledger.
   const markup=partRenderer?partRenderer(panel):stagedOpen
    ? [()=>({html:"",more:splitMarkupForStagedRender(fallbackRenderer())})]
    : fallbackRenderer();
@@ -2191,6 +2197,7 @@ function render(resetScroll=false){
     if(mountToken!==panelRevealToken)return;
     renderProgressive(panel,markup,{resetScroll,nodesPerFrame,cardsPerFrame,immediate:narrowViewport()?1:0,onDone:stats=>{
      updatePanelTiming(timingSeq,{...stats,complete:true});
+     if(biomePanelState)restoreBiomePanelState(panel,biomePanelState);
      if(activePanel==="dynasty")requestAnimationFrame(drawDynastyConnectors);
     }});
    });

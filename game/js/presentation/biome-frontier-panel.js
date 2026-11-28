@@ -59,6 +59,9 @@ function actionRow(site, action) {
         + esc(action.label) + ' · ' + esc(costLabel(action.cost)) + '</button>';
 }
 
+let openFrontierFamily = null;
+let frontierOpenTracking = false;
+
 function card(site, index) {
     const aspectBadge = site.aspect === "natural" ? "" : '<span class="biome-badge is-rare">' + esc(site.aspectLabel.toUpperCase()) + '</span>';
     const phaseBadge = '<span class="biome-frontier__phase is-' + esc(site.phase) + '">' + esc(site.phaseLabel.toUpperCase()) + ' · ' + Math.round(site.condition) + '%</span>';
@@ -72,7 +75,8 @@ function card(site, index) {
         + ' data-frontier-surveyed="' + (site.surveyed ? "1" : "0") + '" data-frontier-deep-surveyed="' + (site.deepSurveyed ? "1" : "0") + '"'
         + ' data-frontier-species-count="' + number(site.livingSpecies) + '"'
         + ' data-frontier-specialist-count="' + number(site.livingSpecialists) + '" data-frontier-goods="' + number(site.goodsStock) + '"'
-        + (site.protected ? ' data-frontier-protected="1"' : '') + (index === 0 ? ' open' : '') + '>'
+        + (site.protected ? ' data-frontier-protected="1"' : '')
+        + ((openFrontierFamily ? site.family === openFrontierFamily : index === 0) ? ' open' : '') + '>'
         + '<summary><span class="biome-frontier__glyph" style="--frontier-accent:' + esc(site.palette[1] || "#9fc08e") + '">' + esc(site.glyph) + '</span>'
         + '<span class="biome-frontier__title"><b>' + esc(site.name) + '</b><small>' + esc(site.label) + ' · ' + esc(site.climateAnalog) + '</small></span>'
         + '<span class="biome-frontier__state">' + aspectBadge + phaseBadge + '<small>' + (site.protected ? "CONSERVED" : "OPEN SITE") + ' · ' + number(site.goodsStock) + ' GOODS</small></span></summary>'
@@ -90,6 +94,13 @@ function card(site, index) {
         + chip("PHASE", site.phaseLabel) + (site.vanishedYear ? chip("VANISHED", "year " + site.vanishedYear) : "")
         + (site.transfiguredYear ? chip("TRANSFIGURED", "year " + site.transfiguredYear) : "") + '</div>'
         + '<p class="command-note">' + esc(site.phaseDetail) + ' ' + esc(site.aspectDetail) + '</p>'
+        + (site.history.length ? '<p class="command-note biome-frontier__last"><b>LAST DECISION · YEAR ' + number(site.history[site.history.length - 1].year) + ' · ' + esc(site.history[site.history.length - 1].kind.toUpperCase()) + '</b> ' + esc(site.history[site.history.length - 1].text) + '</p>' : '')
+        + '<div class="biome-frontier__actions">' + actions + '</div>'
+        + '<p class="command-note">' + (site.actedThisYear
+            ? "One frontier action per site each year. The next annual pass reopens it."
+            : site.protected
+                ? "A warden's agreement is in force: annual decline is halved and the rare community has priority."
+                : "Open site: harvest is cheaper now, but every take lowers condition and can cost a specialist.") + '</p>'
         + '<div class="biome-frontier__hazards">' + site.hazards.map(hazardRow).join("") + '</div>'
         + '<div class="biome-frontier__section">SPECIES COHORTS · ' + number(site.livingSpecies) + ' LIVING</div>'
         + '<div class="biome-frontier__species-list">' + site.species.map(speciesRow).join("") + '</div>'
@@ -99,12 +110,6 @@ function card(site, index) {
             + site.layers.map(layer => '<span class="biome-badge">' + esc(layer) + '</span>').join("") + '</div>' : '')
         + (site.magicShift ? '<div class="biome-frontier__magic"><b>MAGICAL SHIFT · ' + esc(site.magicShift.label) + '</b><p>' + esc(site.magicShift.detail) + '</p></div>' : '')
         + '<div class="biome-frontier__section">RARE GOODS</div><div class="biome-frontier__goods">' + site.goods.map(good => goodRow(site, good)).join("") + '</div>'
-        + '<div class="biome-frontier__actions">' + actions + '</div>'
-        + '<p class="command-note">' + (site.actedThisYear
-            ? "One frontier action per site each year. The next annual pass reopens it."
-            : site.protected
-                ? "A warden's agreement is in force: annual decline is halved and the rare community has priority."
-                : "Open site: harvest is cheaper now, but every take lowers condition and can cost a specialist.") + '</p>'
         + (site.history.length ? '<div class="biome-frontier__section">SITE RECORD</div><div class="biome-frontier__history">'
             + site.history.slice().reverse().map(row => '<div><b>YEAR ' + number(row.year) + ' · ' + esc(row.kind.toUpperCase()) + '</b><span>' + esc(row.text) + '</span></div>').join("") + '</div>' : '')
         + '</div></details>';
@@ -123,11 +128,24 @@ function guide(summary) {
         + '<div class="biome-frontier__guide">' + rows + '</div></details>';
 }
 
+// The panel is re-rendered after every action. Remember the card the player
+// opened last so the new DOM opens exactly that card and shows the result.
+function trackFrontierOpenCard() {
+    if (frontierOpenTracking || typeof document === "undefined" || typeof document.addEventListener !== "function") return;
+    frontierOpenTracking = true;
+    document.addEventListener("toggle", event => {
+        const card = event.target;
+        if (card?.matches?.("[data-frontier-site]") && card.open) {
+            openFrontierFamily = card.dataset.frontierFamily || null;
+        }
+    }, true);
+}
 // The frontier register is bounded to fifteen sites, but building all of their
 // species, hazard and record rows in one task is too long at 4x CPU. Expose the
 // same markup as bounded parts: one header, one climate block, one site card per
 // part, then the guide. The plain renderer joins the identical string.
 export function renderBiomeFrontierParts() {
+    trackFrontierOpenCard();
     const summary = biomeFrontierSummary();
     const sites = summary.sites;
     const stats = summary.stats;

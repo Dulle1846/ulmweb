@@ -249,7 +249,7 @@ test("settings expose local save slots, import/export and version/credits metada
   assert.ok(html.includes('id="export-save-btn"'));
   assert.ok(html.includes('id="import-save-input"'));
   assert.ok(html.includes('id="save-archive-status"'));
-  assert.ok(html.includes("KINGS &amp; CARDS · <b>v3.90.1</b>"));
+  assert.ok(html.includes("KINGS &amp; CARDS · <b>v3.90.4</b>"));
   assert.ok(management.includes('data-command="crown-grain"'));
   assert.ok(management.includes('data-command="crown-water"'));
   assert.ok(management.includes('data-command="crown-housing"'));
@@ -573,5 +573,7 @@ test("panel timing is bounded and heavy decks keep staged mounts",async()=>{
   assert.ok(management.includes("splitMarkupForStagedRender"),"single-string renderers must still split parse work");
   assert.ok(/const markup=partRenderer\?partRenderer\(panel\):stagedOpen[\s\S]*?:\s*fallbackRenderer\(\);/.test(management),"plain refreshes must assign the renderer string directly");
   assert.ok(!management.includes("more:splitMarkupForStagedRender(render())"),"plain refreshes must never stringify producer functions");
+  assert.ok(management.includes("const stagedBiomeRefresh=Boolean(biomePanelState)"),"in-place biome actions must reuse the bounded part path");
+  assert.ok(management.includes("if(biomePanelState)restoreBiomePanelState(panel,biomePanelState);"),"staged biome refreshes must restore the player's open rows and scroll");
   assert.ok(!management.includes("new MutationObserver(records=>"),"dead culling work must stay removed");
 });

@@ -1,4 +1,4 @@
-# Low-end panel audit (3.90.1)
+# Low-end panel audit (3.90.4)
 
 The management deck is the part of Kings & Cards that grows most with a living
 realm. This release makes its cost visible and keeps every newly added panel on
@@ -38,6 +38,12 @@ the same bounded mount path that was already proven on phones.
   insertion cheaper than repeating the dialog layout for every group. Existing
   full-panel renderers are split on complete top-level sections, so the plain
   string API stays byte-identical while each parse is bounded.
+- **In-place biome actions stay bounded.** A frontier action rebuilds the
+  biome ledger without a tab reset. That refresh now reuses the same bounded
+  part producers as a tab opening, restores the player's open region, scroll
+  and focus when it finishes, and keeps the LAST DECISION result near the
+  action bar. Ordinary non-reset refreshes still use the original single-string
+  renderer path instead of stringifying producer functions.
 - **Queued containers keep their own records.** A staged `into:` target is
   registered on the exact node the hydrator will mount, including nested row
   shells, so generated records never escape to the panel root while their shell

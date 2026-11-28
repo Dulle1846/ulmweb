@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.90.1`
-**Next development line:** `3.90.2-dev`
+**Current production version:** `3.90.4`
+**Next development line:** `3.91.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -9,7 +9,7 @@
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
 
-## 3.90.1 — Low-end panel render audit
+## 3.90.4 — Low-end panel render audit
 
 Every panel deck now has a bounded, inspectable mount budget and a real
 four-times-throttled Chromium proof. This is presentation instrumentation and
@@ -33,9 +33,60 @@ or per-frame work.
   100 ms long-task and 33 ms frame budgets. The fifteen frontier ecosystem cards
   join the same staged path one site at a time instead of rebuilding the whole
   register in a single click task.
-- **Plain refreshes stay immediate.** A render without a tab reset keeps the
-  original single-string path, so an in-place update can replace an open ledger
-  without printing producer source into the panel.
+- **Refreshes stay correct and bounded.** A plain refresh keeps the original
+  single-string path instead of stringifying producer functions; the biome
+  ledger after a frontier action reuses the same staged producers, so the new
+  LAST DECISION result appears without a single large insertion task.
+
+## 3.90.3 — Frontier-Ergebnis direkt bei den Aktionen
+
+Die Karte zeigt jetzt unmittelbar über der Aktionsleiste die letzte
+Entscheidung mit Jahr, Art und vollem Ergebnistext („Redpass Thornsea surveyed:
+8 species and 3 disturbance regimes charted.“). Auf dem Smartphone bleibt die
+Karte nach der Aktion an derselben Scrollposition offen, sodass das Ergebnis
+direkt unter dem Klima- und Phasenblock lesbar ist, ohne erst zu Artentabellen
+oder zum Kartenende zu scrollen. Der vollständige Verlauf bleibt zusätzlich im
+SITE RECORD erhalten.
+
+**Nachweis:** Der mobile Spielerpfad prüft den LAST-DECISION-Text nach Survey
+und Harvest auf allen sechs Viewports; Desktop- und Tablet-Register bleiben
+unverändert grün.
+
+## 3.90.2 — Frontier-Biome auf Smartphone und im Querformat
+
+Die Frontier-Ökosysteme sind jetzt auf echten Smartphone-Breiten vollständig
+bedienbar. Der Management-Dialog nutzt auf 360, 390 und 414 CSS-Pixeln fast die
+ganze Viewport-Höhe, der Banner schrumpft, und das Panel-Auswahlfeld ersetzt die
+breite Registerleiste. Im kurzen Querformat (640×360, 844×390, 896×414) wird
+die Registerleiste ebenfalls zum nativen Auswahlfeld; der Dialog bleibt über
+die volle Höhe scrollbar.
+
+Die Aktionsleiste sitzt nicht mehr unter Artentabellen und Geschichte, sondern
+direkt unter Condition, Ausdehnung, Klima und Phase. Aktionen, Verkauf,
+Karten- und Field-Guide-Köpfe sowie der Schließen-Button treffen mindestens
+44×44 CSS-Pixel. Field Guide und Karten wechseln auf eine einspaltige,
+lesbare Schrift (10–12 px statt 7–8 px), lange Namen und Hinweise werden
+umbrochen statt abgeschnitten, und deaktivierte Aktionsknöpfe bleiben mit
+sichtbarem Grund und kräftigerem Kontrast lesbar. Die zuletzt geöffnete Karte
+bleibt nach jeder Aktion offen, sodass das Ergebnis an derselben Stelle steht.
+
+**Nachweise:** Mobilreferenz auf 360×640, 390×844 und 414×896 sowie im
+Querformat 640×360, 844×390 und 896×414. Jede Breite liest alle fünfzehn
+Guide-Punkte, öffnet und schließt Karten und führt Survey, Deep Survey,
+Conservation, Restoration, Revival, Harvest, Stabilisierung und Verkauf aus;
+kein horizontaler Overflow, keine Überlappung, kein Konsolen- oder Assetfehler.
+
+## 3.90.1 — Frontier-Karte bleibt nach einer Aktion offen
+
+Das Biome-Panel wird nach jeder Aktion neu aufgebaut. Bisher fiel die gerade
+bearbeitete Frontier-Karte dabei zu und die Ansicht sprang zur ersten Karte
+zurück. Der Renderer liest jetzt vor dem Austausch des alten DOM, welche Karte
+offen war, und öffnet genau diese Karte im neuen Stand wieder. Spieler sehen
+damit unmittelbar das Ergebnis ihrer Vermessung, Schutz-, Ernte- oder
+Stabilisierungsaktion, ohne die Karte erneut suchen und aufklappen zu müssen.
+
+Desktop- und Tablet-Spielerpfad erneut grün, ohne Konsolen-, Lade- oder
+Layoutfehler.
 
 ## 3.90.0 — Fünfzehn Frontier-Ökosysteme, Klimawandel und Katastrophengedächtnis
 

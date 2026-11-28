@@ -1014,14 +1014,21 @@ const SYSTEM_SPECS = [
             { file: "js/presentation/forest-atlas-panel.js", symbol: "createForestAtlasSurveyBuilder", role: "streamed bounded survey" },
             { file: "js/presentation/population-panel.js", symbol: "renderPopulationPanelParts", role: "citizen and household parts" },
             { file: "js/presentation/item-lexicon-panel.js", symbol: "renderItemLexiconParts", role: "lexicon row parts" }
-        ], tests: ["tests/presentation/forest-atlas.test.js", "tests/presentation/panel-timing.test.js", "tests/presentation/progressive-render.test.js", "tests/presentation/markup-split.test.js", "tests/ui/master-ui-contract.test.js", "tests/browser/low-end-panel-audit.mjs"] }
+        ], tests: ["tests/presentation/forest-atlas.test.js", "tests/presentation/panel-timing.test.js", "tests/presentation/progressive-render.test.js", "tests/presentation/markup-split.test.js", "tests/ui/master-ui-contract.test.js", "tests/browser/low-end-panel-audit.mjs"] },
+        { id: "3.13.6", label: "In-place frontier actions reuse bounded parts and keep the open card, scroll and focus", evidence: [
+            { file: "js/presentation/management-ui.js", symbol: "stagedBiomeRefresh", role: "bounded in-place refresh" },
+            { file: "js/presentation/management-ui.js", symbol: "restoreBiomePanelState(panel,biomePanelState)", role: "state restoration" },
+            { file: "js/presentation/biome-frontier-panel.js", symbol: "trackFrontierOpenCard", role: "open card continuity" },
+            { file: "js/presentation/biome-frontier-panel.js", symbol: "renderBiomeFrontierParts", role: "bounded frontier parts" },
+            { file: "tests/browser/biome-frontiers-mobile.mjs", symbol: "refresh must stay on the bounded staged path", role: "player-path proof" }
+        ], tests: ["tests/ui/master-ui-contract.test.js", "tests/browser/biome-frontiers-mobile.mjs"] }
     ], {
         consumers: [
             { file: "js/presentation/management-ui.js", symbol: "render", role: "mount funnel" },
             { file: "js/presentation/progressive-render.js", symbol: "renderProgressive", role: "staged hydration" },
             { file: "tests/browser/keyboard-accessibility.mjs", symbol: "repairTabSteps", role: "focus after rebuild" }
         ],
-        tests: ["tests/presentation/panel-timing.test.js", "tests/ui/master-ui-contract.test.js", "tests/browser/low-end-panel-audit.mjs", "tests/browser/keyboard-accessibility.mjs"]
+        tests: ["tests/presentation/panel-timing.test.js", "tests/ui/master-ui-contract.test.js", "tests/browser/low-end-panel-audit.mjs", "tests/browser/keyboard-accessibility.mjs", "tests/browser/biome-frontiers-mobile.mjs"]
     }),
     section("4.0", "Great World and long-running history", [
         {
