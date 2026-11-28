@@ -1,6 +1,6 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.90.5`
+**Current production version:** `3.91.2`
 **Next development line:** `3.91.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
@@ -9,7 +9,7 @@
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
 
-## 3.90.5 — Save/load derived-view roundtrip
+## 3.91.2 — Save/load derived-view roundtrip
 
 Loading a realm replaces the live state beneath several bounded module-level
 memos. A single DOM-free invalidation now clears every survey, catalog, route,
@@ -29,7 +29,7 @@ repeating the reset is idempotent and that all bounded derived caches are empty;
 the real-browser proof founds, saves, mutates, loads through the real button and
 verifies that the visible panel and the forest model resolve to the loaded realm.
 
-## 3.90.4 — Low-end panel render audit
+## 3.91.1 — Low-end panel render audit
 
 Every panel deck now has a bounded, inspectable mount budget and a real
 four-times-throttled Chromium proof. This is presentation instrumentation and
@@ -47,7 +47,9 @@ or per-frame work.
 - **Heavy markup is generated in parts.** The forest atlas, people register,
   Royal Stores, building register, Lexicon, exploration and biome decks split
   section generation as well as DOM mounting. The forest survey streams one
-  bounded slice per frame while preserving the exact strided sample.
+  bounded slice per frame while preserving the exact strided sample. The
+  expanded frontier register keeps its twelve cohorts, six specialists, six
+  hazards, four goods and six field notes per site inside these bounded parts.
 - **Low-end proof.** A software-canvas, 4x-throttled Chromium run visits every
   panel with real deck clicks and checks the recorded mounts against unchanged
   100 ms long-task and 33 ms frame budgets. The fifteen frontier ecosystem cards
@@ -56,7 +58,33 @@ or per-frame work.
 - **Refreshes stay correct and bounded.** A plain refresh keeps the original
   single-string path instead of stringifying producer functions; the biome
   ledger after a frontier action reuses the same staged producers, so the new
-  LAST DECISION result appears without a single large insertion task.
+  LAST DECISION and FIELD JOURNAL results appear without a single large
+  insertion task or a lost open card, scroll position and focus.
+
+## 3.91.0 — Frontier-Katalog: 326 neue Arten, Störungen, Güter und Feldnotizen
+
+Der Biome-Frontier-Katalog wächst von 108 auf **180 Artengruppen**, von 45 auf
+**90 seltene Arten**, von 45 auf **90 benannte Störungen**, von 30 auf **60
+Güter**, von 46 auf **90 Relikt-Schichten** und um **90 Feldnotizen**. Jede der
+fünfzehn Sites zeigt zwölf Kohorten, sechs Spezialisten, sechs Hazards und vier
+Güter.
+
+Dazu kommen **90 Langzeit-Feldnotizen** (sechs pro Ökosystem) mit echtem Ziel,
+einmaliger Belohnung und dauerhaftem Eintrag im SITE RECORD: Feuerkalender,
+Mangroven-Schutzwall, Korallen-Akustikkarte, Alpensaatgutkammer,
+Permafrost-Bohrloch, Eisbohrkern-Archiv, Höhlensonar, Ley-Kompass,
+Fluchquarantäne, Sporenwetter, Faltatlas, Serpentin-Saatbank, Hecken-Charta,
+Klima-Analog-Saatgut und Breach-Pilot sind nur die ersten Ideen. Die Notizen
+zahlen Gold und Moral, verbrauchen keinen zusätzlichen Jahres-Slot und laufen
+über dieselben Zähler wie Survey, Deep Survey, Conservation, Restoration,
+Harvest und Stabilisation.
+
+**Sicherheit:** Save-Schema 15 und additives `state.biomeFrontiers` bleiben
+unverändert; alte Saves werden normalisiert und erhalten die neuen Einträge
+beim nächsten Tick. Der Jahrespass bleibt ein Durchlauf über 15 Sites.
+
+**Verifikation:** Systemtest mit Field-Notes-Roundtrip, Desktop-Register mit
+180/90/90/60/90 Einträgen und alle sechs Mobile-/Querformat-Viewports grün.
 
 ## 3.90.3 — Frontier-Ergebnis direkt bei den Aktionen
 
