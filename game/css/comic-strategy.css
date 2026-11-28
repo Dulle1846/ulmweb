@@ -1134,7 +1134,7 @@ body.ui-forest-symbolic .forest-atlas__card{--ui-paper-text:#f2e5c4;--ui-paper-m
 .biome-frontier__good strong{font-size:11px}
 .biome-frontier__good em{font-size:7px;letter-spacing:.08em;color:var(--frontier-muted);font-style:normal}
 .biome-frontier__actions{display:flex;flex-wrap:wrap;gap:5px;align-items:stretch}
-.biome-frontier__button{width:auto;flex:1 1 150px;min-height:32px;font-size:8px;letter-spacing:.04em}
+.biome-frontier__button{width:auto;flex:1 1 150px;min-height:44px;font-size:8px;letter-spacing:.04em}
 .biome-frontier__button:disabled{opacity:.78;filter:none;color:#4d493c;background:#e8dcbd;border-style:dashed;cursor:not-allowed}
 .biome-frontier__last{margin:0!important;padding:7px 8px;border-left:3px solid var(--frontier-accent);background:rgba(87,108,63,.08);font-size:9px!important;line-height:1.45!important}
 .biome-frontier__last b{display:block;margin-bottom:2px;font-size:8px;letter-spacing:.07em;color:var(--frontier-accent)}
@@ -1259,7 +1259,7 @@ body.ui-forest-symbolic .forest-atlas__card{--ui-paper-text:#f2e5c4;--ui-paper-m
 .biome-frontier__chain-row>strong{font-size:11px}
 .biome-frontier__chain-row.is-crafted{border-left:3px solid var(--frontier-accent);background:rgba(87,108,63,.05)}
 .biome-frontier__chain-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px}
-.biome-frontier__chain-actions .biome-frontier__button{flex:1 1 110px;min-height:30px}
+.biome-frontier__chain-actions .biome-frontier__button{flex:1 1 110px;min-height:44px}
 .biome-frontier__chain-actions em{font-size:7px;letter-spacing:.06em;color:var(--frontier-muted);font-style:normal;align-self:center}
 .biome-frontier__cycle-rhythm{display:block;margin-top:2px;font-size:7px;letter-spacing:.05em;color:var(--frontier-accent)}
 .biome-frontier__fieldwork{display:grid;gap:6px;padding:8px;border:1px solid var(--frontier-line);border-left:4px solid var(--frontier-accent);border-radius:5px;background:rgba(238,228,199,.18);min-width:0}

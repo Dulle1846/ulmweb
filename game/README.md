@@ -1,7 +1,7 @@
 # Kings & Cards
 
-**Production version:** 3.95.0
-**Next development line:** 3.95.0-dev
+**Production version:** 3.95.1
+**Next development line:** 3.95.1-dev
 **Production branch:** `ulmweb-branch`  
 **Production URL:** https://kings-and-cards.pages.dev/
 

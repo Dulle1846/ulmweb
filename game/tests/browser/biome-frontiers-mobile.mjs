@@ -28,6 +28,8 @@ const viewports = (requested.length ? requested : defaultViewports).map(value =>
 });
 const outputDir = resolve(process.env.FRONTIER_MOBILE_OUT || "artifacts/biome-frontiers-mobile");
 const seed = 20261228;
+const baseChecks = ["initial", "guide", "survey", "fieldwork", "conserve", "restore", "stabilise", "revive", "harvest", "sale", "harvest-sale", "deepSurvey", "tierOne", "tierTwo", "tier-two", "signature", "final"];
+const baseScreenshots = 12;
 const remoteBase = (process.env.FRONTIER_MOBILE_BASE_URL || "").trim().replace(/\/$/, "");
 const mimeTypes = {
     ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
@@ -585,9 +587,19 @@ async function runViewport(viewport, index) {
         await assertLayout("final");
         assert.deepEqual(errors, [], "no console or page errors");
         assert.deepEqual(badResponses, [], "no missing assets");
+        const persistenceCheck = viewport.width === 640 && viewport.height === 360;
+        const expectedChecks = persistenceCheck ? [...baseChecks, "mobilePersistence"] : [...baseChecks];
+        const expectedScreenshots = persistenceCheck ? baseScreenshots + 1 : baseScreenshots;
+        assert.deepEqual(Object.keys(checks).sort(), expectedChecks.sort(),
+            `${viewport.width}x${viewport.height}: every planned check must execute; 640x360 alone adds the save/reload check`);
+        assert.equal(screenshots.length, expectedScreenshots,
+            `${viewport.width}x${viewport.height}: expected ${expectedScreenshots} screenshots for ${expectedChecks.length} checks`);
 
         const summary = {
-            viewport, baseUrl, screenshots, checks,
+            viewport, baseUrl, ok: true, screenshots, checks,
+            checksExecuted: Object.keys(checks).length, checksExpected: expectedChecks.length,
+            screenshotsCaptured: screenshots.length, screenshotsExpected: expectedScreenshots,
+            optionalPersistenceCheck: persistenceCheck,
             pointsRead: pointReads.length,
             actions: ["survey", "conserve", "restore", "stabilise", "revive", "harvest", "sale", "deepSurvey"],
             errors, badResponses,
@@ -604,7 +616,9 @@ async function runViewport(viewport, index) {
             harvested: harvested.goods,
             sold: sold.goods,
             deep: afterDeep.deep,
-            screenshotCount: screenshots.length,
+            checks: Object.keys(checks).length, screenshots: screenshots.length,
+            expectedChecks: expectedChecks.length, expectedScreenshots,
+            optionalPersistenceCheck: persistenceCheck,
             errors: errors.length, badResponses: badResponses.length,
         }));
         return summary;

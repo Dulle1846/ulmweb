@@ -1,6 +1,6 @@
 # Frontier-Biome 1.2.23.2–16 — Savannen, Küsten, Eis, Tiefe, Magie und Erinnerung
 
-**Version:** 3.95.0
+**Version:** 3.95.1
 
 **Katalog:** `js/world/biome-frontiers.js` + `js/world/biome-frontier-expansion.js` + `js/world/biome-frontier-lifeworks.js` + `js/world/biome-frontier-horizons.js` + `js/world/biome-frontier-fieldwork.js`
 **Identität:** `js/world/biome-frontier-identities.js`
@@ -555,10 +555,10 @@ schrumpft. Das gilt auch für kurze Querformate bis 960 px Breite, wo die
 Registerleiste sonst den gesamten Scrollport verbrauchen würde.
 
 Die Aktionsleiste steht direkt nach Condition, Ausdehnung, Klima und Phase,
-nicht erst unter Arten, Gütern und Geschichte. Auf schmalen Viewports sind
-Aktions-, Verkaufs-, Karten- und Guide-Schaltflächen mindestens 44×44 CSS-Pixel
-groß, der Field Guide wird einspaltig, und Karten- sowie Guide-Texte wachsen
-auf 10–12 px. Lange Site-Namen, Klima-Analogien und Hinweise umbrechen statt
+nicht erst unter Arten, Gütern und Geschichte. Alle Frontier-Schaltflächen sind
+mindestens 44×44 CSS-Pixel groß, auch auf Desktop und bei den Ketten- und
+Feldnotiz-Aktionen. Auf schmalen Viewports wird der Field Guide einspaltig, und
+Karten- sowie Guide-Texte wachsen auf 10–12 px. Lange Site-Namen, Klima-Analogien und Hinweise umbrechen statt
 abgeschnitten zu werden; deaktivierte Aktionen behalten einen lesbaren
 Kontrast und den sichtbaren Jahresgrund.
 
@@ -584,9 +584,24 @@ Kontrast und den sichtbaren Jahresgrund.
   Zusätzlich läuft auf jedem Viewport die Kette Stufe 1 → Stufe 2, die
   Auftragskarte wird nach der Survey geprüft und alle vier Zyklen werden
   gelesen; auf 640×360 wird der Fortschritt gespeichert, neu geladen und
-  unverändert wiedergefunden. 44-px-Ziele,
-  Textumbruch, Scrollport, Überlappung, Konsolen- und Assetfehler werden pro
-  Breite geprüft.
+  unverändert wiedergefunden. Die Basisprüfung umfasst 17 Checks und 12
+  Screenshots; nur 640×360 führt zusätzlich den Save/Reload-Check aus und
+  erreicht deshalb 18 Checks und 13 Screenshots. Der Test prüft beide
+  Sollzahlen explizit, damit kein unvollständiger Viewport als PASS zählt.
+  44-px-Ziele, Textumbruch, Scrollport, Überlappung, Konsolen- und Assetfehler
+  werden pro Breite geprüft.
+- `tests/browser/biome-frontiers-fieldwork-all.mjs` — vollständiger
+  Spieler-Durchlauf über alle 15 Biome und alle sieben Viewports
+  (1440×900 sowie die sechs mobilen Größen). Pro Biome werden Survey, Deep
+  Survey, vier Signaturstufen, alle fünf Feldnotizen, alle sechs
+  Auftragsschritte und beide Identitätszyklen ausschließlich über echte
+  Panel-Buttons ausgeführt. Jede Feldnotiz und jeder Auftragsschritt wird mit
+  Ressourcen vorher/nachher, deutschem Tooltip, sichtbarer Belohnung und
+  exaktem Soll-Delta protokolliert; Voraussetzungen werden negativ mit Grund
+  und positiv über den weiteren Spielweg geprüft. Beide Identitätszyklen
+  laufen durch echte Jahreswechsel bis Harvest, Regeneration und vollständige
+  Rotation; der Bericht enthält pro Familie alle Stufen, Beträge und
+  Zykluszähler.
 - `scripts/biome-frontiers-soak.mjs` — drei Seeds × 300 Jahre, Bound- und
   Finite-Prüfung, JSON-Bericht.
 - `npm run spec:audit` — Sektion `1.2.23.2-16` ohne offene Punkte.

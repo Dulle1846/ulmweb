@@ -1,13 +1,36 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.95.0`
-**Next development line:** `3.95.0-dev`
+**Current production version:** `3.95.1`
+**Next development line:** `3.95.1-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-11-28 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.95.1 — Feldforschung im vollständigen Spieler-Durchlauf belegt
+
+Der vollständige Feldnotiz-, Auftrags- und Zyklusweg ist jetzt für alle 15
+Biome über die gerenderte deutsche Oberfläche belegt: Survey, Deep Survey,
+vier Signaturstufen, fünf Notizstufen, beide Aufträge mit je drei Schritten
+und beide Identitätszyklen. Der neue Browser-Referenzlauf
+`biome-frontiers-fieldwork-all.mjs` führt dafür 255 echte Button-Klicks pro
+Viewport aus, misst jede Ressourcenänderung gegen die deklarierte Belohnung
+und den Preis und prüft jede Voraussetzung zuerst negativ mit deutschem
+Tooltip. Die beiden Identitätszyklen laufen durch echte Jahreswechsel bis
+Ernte, Regeneration und vollständige Rotation.
+
+**Reparatur:** Alle Frontier-Schaltflächen sind jetzt auch auf Desktop und in
+der Ketten-/Feldnotiz-Zeile mindestens 44 px hoch; zuvor waren Survey- und
+Signaturaktionen 32 px und Kettenaktionen 30 px hoch. Das Verhalten und alle
+Schwellen bleiben unverändert.
+
+**Zahlenauflösung:** Die 17 Checks/12 Screenshots der Mobil-Referenz sind der
+vollständige Basislauf; nur 640×360 führt zusätzlich den Save/Reload-Check
+`mobilePersistence` und den zugehörigen Screenshot aus und erreicht 18/13. Das
+war kein fehlgeschlagener Check. Der Test prüft beide Sollzahlen jetzt
+explizit, sodass ein unvollständiger Viewport nicht mehr als PASS zählen kann.
 
 ## 3.95.0 — Feldforschung: 225 neue Feldnotizen, Aufträge und Zyklen
 
