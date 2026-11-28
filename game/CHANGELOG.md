@@ -33,6 +33,9 @@ or per-frame work.
   100 ms long-task and 33 ms frame budgets. The fifteen frontier ecosystem cards
   join the same staged path one site at a time instead of rebuilding the whole
   register in a single click task.
+- **Plain refreshes stay immediate.** A render without a tab reset keeps the
+  original single-string path, so an in-place update can replace an open ledger
+  without printing producer source into the panel.
 
 ## 3.90.0 — Fünfzehn Frontier-Ökosysteme, Klimawandel und Katastrophengedächtnis
 

@@ -571,5 +571,7 @@ test("panel timing is bounded and heavy decks keep staged mounts",async()=>{
   assert.ok(progressive.includes("value.html"),"part descriptors must allow generated html");
   assert.ok(progressive.includes("maxParseMs"),"parse work must count toward the longest staged task");
   assert.ok(management.includes("splitMarkupForStagedRender"),"single-string renderers must still split parse work");
+  assert.ok(/const markup=partRenderer\?partRenderer\(panel\):stagedOpen[\s\S]*?:\s*fallbackRenderer\(\);/.test(management),"plain refreshes must assign the renderer string directly");
+  assert.ok(!management.includes("more:splitMarkupForStagedRender(render())"),"plain refreshes must never stringify producer functions");
   assert.ok(!management.includes("new MutationObserver(records=>"),"dead culling work must stay removed");
 });

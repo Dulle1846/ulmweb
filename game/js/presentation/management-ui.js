@@ -2155,13 +2155,14 @@ function render(resetScroll=false){
   // timeline hydrator and needs its slots synchronously.
   const __t0=performance.now();
   const partRenderer=stagedOpen?PANEL_PART_RENDERERS.get(activePanel):null;
-  // Panels without a dedicated part builder still get bounded parsing: the
-  // renderer runs in the first staged frame and its complete top-level sections
-  // are handed to the hydrator one at a time.
-  const markup=partRenderer?partRenderer(panel):(()=>{
-   const render=renderers[activePanel]||kingdom;
-   return [()=>({html:"",more:splitMarkupForStagedRender(render())})];
-  })();
+  const fallbackRenderer=renderers[activePanel]||kingdom;
+  // A staged tab hands bounded part functions to the hydrator. A plain refresh
+  // (for example after a realm load) must keep the original single-string path:
+  // assigning an array of functions to innerHTML would stringify the function
+  // source instead of rendering the ledger.
+  const markup=partRenderer?partRenderer(panel):stagedOpen
+   ? [()=>({html:"",more:splitMarkupForStagedRender(fallbackRenderer())})]
+   : fallbackRenderer();
   const renderMs=(performance.now()-__t0);
   updatePanelTiming(timingSeq,{renderMs,parts:Array.isArray(markup)?markup.length:0});
   // Every phone panel is hydrated progressively. On desktop, the heavy
