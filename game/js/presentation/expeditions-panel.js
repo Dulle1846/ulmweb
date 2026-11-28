@@ -158,6 +158,21 @@ let surveyTiles = null;
 let surveyFocus = null;
 let surveyCacheKey = "";
 let surveyScan = null;
+export function clearExpeditionSurveyCache() {
+    surveyTiles = null;
+    surveyFocus = null;
+    surveyCacheKey = "";
+    // Item 29 stages the ecotone scan across markup parts. A load can land
+    // mid-scan, so the in-flight cursor must be dropped with the finished list.
+    surveyScan = null;
+}
+export function expeditionSurveyCacheStats() {
+    return {
+        tiles: surveyTiles ? surveyTiles.length : 0,
+        key: surveyCacheKey ? 1 : 0,
+        scan: surveyScan ? 1 : 0
+    };
+}
 
 function surveyWorldKey() {
     return [state.worldSeed, state.worldW, state.worldH, state.year, state.worldOptions?.climate || ""].join(":");

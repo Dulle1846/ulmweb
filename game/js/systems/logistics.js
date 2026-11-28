@@ -491,7 +491,14 @@ export function hasOverlandRoute(a, b) {
     return reachable;
 }
 export function clearRouteCache() {
+    // Reachability and the immutable A* path share the same collision/road
+    // revision key. A load can restore an older revision, so both maps must be
+    // dropped together or a carrier can follow a route through the old realm.
     routeCache.clear();
+    carrierPathCache.clear();
+}
+export function routeCacheStats() {
+    return { routes: routeCache.size, carrierPaths: carrierPathCache.size };
 }
 
 // Populate the path cache for the starting layout while the start screen still

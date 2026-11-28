@@ -2408,6 +2408,13 @@ export function setupManagementUI(){
  window.addEventListener("kac:special-biome-change",()=>{
   if(activePanel==="explore"&&!$("command-modal")?.classList.contains("hidden"))render(false);
  });
+ // A local load or realm import replaces the realm beneath an already-open
+ // ledger. The load path has cleared the module-scope derived caches; rebuild
+ // only the visible management view so it describes the new realm.
+ window.addEventListener("kac:realm-loaded",()=>{
+  if($("command-modal")?.classList.contains("hidden"))return;
+  render(false);
+ });
  // Density is derived from the living season. Refresh the small survey on the
  // four seasonal boundaries instead of rebuilding the entire Explore panel or
  // running a per-frame scan. Keep the reader's place and the 70-point list open.

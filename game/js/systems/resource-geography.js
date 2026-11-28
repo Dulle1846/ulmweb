@@ -413,6 +413,27 @@ export function clearForestHabitatCache() {
     habitatCacheRevision = -1;
     habitatCacheClimate = null;
     habitatCacheForests = null;
+    // Movement and tactics share the habitat's seed/tile keys but not its
+    // identity guards. A restored realm can present the same seed, day and
+    // stock revision as the realm it replaced, so all derived travel views
+    // must be dropped with the habitat view.
+    forestMovementCache.clear();
+    mountainMovementCache.clear();
+    volcanoMovementCache.clear();
+    snowMovementCache.clear();
+    volcanoTacticsCache.clear();
+    jungleTacticsCache.clear();
+}
+export function forestMovementCacheStats() {
+    return {
+        habitat: habitatCache.size,
+        forest: forestMovementCache.size,
+        mountain: mountainMovementCache.size,
+        volcano: volcanoMovementCache.size,
+        snow: snowMovementCache.size,
+        volcanoTactics: volcanoTacticsCache.size,
+        jungleTactics: jungleTacticsCache.size
+    };
 }
 
 export function getForestHabitatAt(x, y) {

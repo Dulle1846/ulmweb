@@ -70,6 +70,13 @@ const TERRAIN_RADIUS = 10;
 const ROLE_RADIUS = 5;
 const siteCache = new Map();
 let homeCache = null;
+export function clearForestCultureHomeCache() {
+    siteCache.clear();
+    homeCache = null;
+}
+export function forestCultureHomeCacheStats() {
+    return { home: homeCache ? 1 : 0, sites: siteCache.size };
+}
 
 function cleanText(value, limit = 180) {
     return String(value || "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, limit);

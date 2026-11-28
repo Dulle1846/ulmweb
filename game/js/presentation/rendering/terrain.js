@@ -457,6 +457,18 @@ let canopyShadeSpriteColor = "";
 let forestVisibilityCache = { key: "", profile: null };
 let forestVisibilitySprite = null;
 let forestVisibilitySpriteKey = "";
+export function clearForestVisibilityCache() {
+    forestVisibilityCache = { key: "", profile: null };
+    forestVisibilitySprite = null;
+    forestVisibilitySpriteKey = "";
+}
+export function forestVisibilityCacheStats() {
+    return {
+        key: forestVisibilityCache.key ? 1 : 0,
+        sprite: forestVisibilitySprite ? 1 : 0,
+        spriteKey: forestVisibilitySpriteKey ? 1 : 0
+    };
+}
 let forestOcclusionField = null;
 let forestOcclusionFieldW = 0;
 let forestOcclusionFieldH = 0;

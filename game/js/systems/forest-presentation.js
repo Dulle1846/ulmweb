@@ -118,6 +118,13 @@ export function invalidateForestPresentationCache() {
     tuningRevision += 1;
     tuningCache = new Map();
     tuningSettingsKey = settingsKey();
+    // The reference wood is sampled from live forest stocks and succession,
+    // but its key only holds seed, camera, weather and a day bucket. A load can
+    // reproduce those inputs with a different wood, so drop the scene too.
+    referenceCache = { key: '', value: null };
+}
+export function forestPresentationCacheStats() {
+    return { tuning: tuningCache.size, reference: referenceCache.key ? 1 : 0 };
 }
 
 export function forestPresentationProfileForStand(stand) {

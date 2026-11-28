@@ -58,6 +58,7 @@ import {serializeCity,restoreCity,initializeCityForRealm,openGoodsBookForNewReal
 import {SAVE_SCHEMA_VERSION,normalizeSaveSnapshot,validateSaveSnapshot} from "../core/save-validation.js";
 import {migrateSaveSnapshot} from "../core/save-migrations.js";
 import {createSaveSnapshot,prepareSaveSnapshot,restoreSaveSnapshot} from "../core/save-runtime.js";
+import { invalidateDerivedViewsForLoadedRealm } from "../core/derived-views.js";
 import {initializeSettlementForRealm} from "../systems/settlement.js";import { initializeSettlementOwners } from "../systems/settlement-owners.js";import { normalizeAmbitions } from "../systems/ambitions.js";
 import { createCrownSupplyState, normalizeCrownSupplyState } from "../systems/crown-supply.js";
 import { setupWorkshopUI } from "../presentation/build-mode.js";
@@ -1029,6 +1030,10 @@ function loadSnapshotIntoGame(profile,snapshot){
     const restoreStarted=performance.now();
     const restored=restoreSaveSnapshot(prepared);
     markLoadTime("restoreMs",restoreStarted);
+    // The restore replaced the realm under caches that live at module scope.
+    // Drop them before the warm-up pass so the warmers rebuild every memo from
+    // the loaded realm instead of filling caches that are immediately stale.
+    invalidateDerivedViewsForLoadedRealm();
     refreshWinterSnapshot();
     setAnnualMaintenanceSlicing(true);
     const warmStarted=performance.now();
@@ -1061,6 +1066,9 @@ function loadSnapshotIntoGame(profile,snapshot){
     const renderStarted=performance.now();
     renderUI();
     markLoadTime("uiMs",renderStarted);
+    // The management UI can rebuild its active panel from this single signal
+    // without the load path knowing which panel is open.
+    window.dispatchEvent(new CustomEvent("kac:realm-loaded"));
     startSoundtrack().catch(()=>{});
 }
 

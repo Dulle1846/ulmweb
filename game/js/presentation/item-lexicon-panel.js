@@ -469,4 +469,7 @@ export function resetItemLexicon() {
     cachedCatalog = null;
     cachedTick = -1;
     cachedCraftedKey = "";
+    // The lazily built group rows close over the old catalog. Clear them with
+    // the catalog so a load cannot reuse row arrays from the previous realm.
+    lazyGroupRows.clear();
 }

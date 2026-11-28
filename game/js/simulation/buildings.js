@@ -61,6 +61,8 @@ const stockTargetList = {
 // The cache is bounded and keyed by the world seed; camp sites are static.
 const REGIONAL_SITE_CACHE = new Map();
 const REGIONAL_SITE_CACHE_LIMIT = 4096;
+export function clearRegionalSiteCache() { REGIONAL_SITE_CACHE.clear(); }
+export function regionalSiteCacheStats() { return REGIONAL_SITE_CACHE.size; }
 function regionalForestAt(x, y) {
     const key = (Number(state.worldSeed) || 1) + ":" + Math.floor(x) + ":" + Math.floor(y);
     const cached = REGIONAL_SITE_CACHE.get(key);

@@ -29,6 +29,8 @@ export const FOREST_INDUSTRY_INTERVAL = 30;
 export const FOREST_INDUSTRY_BATCH_BUDGET = 8;
 const SITE_CACHE_LIMIT = 1024;
 const SITE_CACHE = new Map();
+export function clearForestIndustrySiteCache() { SITE_CACHE.clear(); }
+export function forestIndustrySiteCacheStats() { return SITE_CACHE.size; }
 
 // Finished goods are useful, but not an infinite sink. The ceiling is per good
 // across every store and carrier, so a workshop cannot fill the realm with
