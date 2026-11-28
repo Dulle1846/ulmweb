@@ -168,6 +168,12 @@ async function runViewport(viewport, index) {
         journal: Number(element.dataset.frontierJournalCount),
         journalEntries: element.querySelectorAll("[data-frontier-journal]").length,
         journalTier: Number(element.dataset.frontierJournalTier),
+        fieldNotes: Number(element.dataset.frontierFieldNotes || 0),
+        fieldOrders: Number(element.dataset.frontierFieldOrders || 0),
+        fieldNoteCount: element.querySelectorAll("[data-frontier-field-note]").length,
+        fieldOrderCount: element.querySelectorAll("[data-frontier-field-order]").length,
+        fieldStepCount: element.querySelectorAll("[data-frontier-field-step]").length,
+        fieldNoteComplete: element.querySelector("[data-frontier-fieldwork]")?.dataset.frontierFieldNoteComplete || "0",
         identityStage: Number(element.dataset.frontierIdentityStage || 0),
         identityTotal: Number(element.dataset.frontierIdentityTotal || 0),
         formStage: Number(element.dataset.frontierFormStage || 0),
@@ -215,6 +221,8 @@ async function runViewport(viewport, index) {
             ".biome-frontier__identity", ".biome-frontier__signature", ".biome-frontier__signature-step", ".biome-frontier__keystone",
             ".biome-frontier__identity-specialist", ".biome-frontier__identity-hazard", ".biome-frontier__form",
             ".biome-frontier__successor", ".biome-frontier__work", ".biome-frontier__chain-row",
+            ".biome-frontier__fieldwork", ".biome-frontier__field-note", ".biome-frontier__field-order",
+            ".biome-frontier__field-step", ".biome-frontier__field-summary",
         ];
         for (const element of root.querySelectorAll(selectors.join(","))) {
             if (!isVisible(element)) continue;
@@ -332,6 +340,10 @@ async function runViewport(viewport, index) {
             chainRows: document.querySelectorAll(".biome-frontier__chain-row[data-frontier-identity-good]").length,
             signatures: document.querySelectorAll("[data-frontier-signature]").length,
             journal: document.querySelectorAll("[data-frontier-journal]").length,
+            fieldNotes: document.querySelectorAll("[data-frontier-field-note]").length,
+            fieldOrders: document.querySelectorAll("[data-frontier-field-order]").length,
+            fieldSteps: document.querySelectorAll("[data-frontier-field-step]").length,
+            cycles: document.querySelectorAll("[data-frontier-cycle]").length,
             points: document.querySelectorAll("[data-frontier-point]").length,
             requirements: [...document.querySelectorAll("[data-frontier-point]")].map(entry => entry.dataset.frontierPoint),
         }));
@@ -346,6 +358,10 @@ async function runViewport(viewport, index) {
         assert.equal(initial.chainRows, 60);
         assert.equal(initial.signatures, 15);
         assert.equal(initial.journal, 360, "all fifteen field journals must mount twenty-four notes");
+        assert.equal(initial.fieldNotes, 75, "all fifteen sites must mount five linked fieldwork notes");
+        assert.equal(initial.fieldOrders, 30, "all fifteen sites must mount two fieldwork orders");
+        assert.equal(initial.fieldSteps, 90, "all fifteen sites must mount three steps per order");
+        assert.equal(initial.cycles, 90, "all fifteen sites must mount six cycles");
         assert.equal(initial.points, 15);
         assert.deepEqual(initial.requirements, Array.from({ length: 15 }, (_, offset) => "1.2.23." + (offset + 2)));
         checks.initial = initial;
@@ -404,6 +420,34 @@ async function runViewport(viewport, index) {
         checks.survey = { before: beforeSurvey, after: afterSurvey, gold: [goldStart, goldAfterSurvey] };
         await capture("survey-result");
         await assertLayout("survey");
+
+        await openCard("savanna-dry-woodland");
+        const fieldNoteButton = card("savanna-dry-woodland").locator('[data-frontier-field-note="sav-fn-1"] [data-command="frontier-note"]');
+        assert.equal(await fieldNoteButton.count(), 1, "the first field-note stage must expose its button");
+        const noteBox = await fieldNoteButton.boundingBox();
+        assert.ok(noteBox && noteBox.width >= 44 && noteBox.height >= 44, "the field-note action must be a 44px touch target");
+        await fieldNoteButton.scrollIntoViewIfNeeded();
+        await fieldNoteButton.tap();
+        await page.waitForFunction(() => document.querySelector('[data-frontier-family="savanna-dry-woodland"]')?.dataset.frontierFieldNotes === "1", null, { timeout: 20000 });
+        const afterFieldNote = await readCard("savanna-dry-woodland");
+        assert.equal(afterFieldNote.fieldNotes, 1, "the field-note button must record a real note");
+        assert.equal(afterFieldNote.fieldNoteCount, 5, "all five note stages must stay mounted");
+        assert.equal(afterFieldNote.fieldOrderCount, 2, "both orders must stay mounted");
+        assert.equal(afterFieldNote.fieldStepCount, 6, "all six order steps must stay mounted");
+
+        await openCard("savanna-dry-woodland");
+        const fieldOrderButton = card("savanna-dry-woodland").locator('[data-frontier-field-order="sav-fo-1"] [data-command="frontier-order"]');
+        assert.equal(await fieldOrderButton.count(), 1, "the first order step must expose its button");
+        const orderBox = await fieldOrderButton.boundingBox();
+        assert.ok(orderBox && orderBox.width >= 44 && orderBox.height >= 44, "the field-order action must be a 44px touch target");
+        await fieldOrderButton.scrollIntoViewIfNeeded();
+        await fieldOrderButton.tap();
+        await page.waitForFunction(() => document.querySelector('[data-frontier-field-order="sav-fo-1"]')?.dataset.frontierFieldOrderStage === "1", null, { timeout: 20000 });
+        const afterFieldOrder = await readCard("savanna-dry-woodland");
+        assert.equal(afterFieldOrder.fieldOrders, 0, "one completed step must not count as a completed order");
+        checks.fieldwork = { afterFieldNote, afterFieldOrder };
+        await capture("fieldwork-result");
+        await assertLayout("fieldwork");
         await closeCard("savanna-dry-woodland");
 
         await clickAction("mangrove", "conserve");
@@ -496,7 +540,7 @@ async function runViewport(viewport, index) {
         assert.equal(tierTwoCard.tierTwoFound, 1, "exactly one tier-2 note must open");
         assert.equal(tierTwoCard.journalTier, 2);
         assert.equal(tierTwoCard.charter, "0");
-        assert.equal(tierTwoCard.cycles.length, 4, "all four recurring cycles must be readable on mobile");
+        assert.equal(tierTwoCard.cycles.length, 6, "all four recurring and two identity cycles must be readable on mobile");
         checks.tierTwo = tierTwoCard;
         await capture("tier-two");
         await page.waitForTimeout(1900);
@@ -531,7 +575,7 @@ async function runViewport(viewport, index) {
             assert.equal(restored.journal, 5, "the tier-2 progress must survive save/reload");
             assert.equal(restored.journalTier, 2);
             assert.equal(restored.tierTwoFound, 1);
-            assert.equal(restored.cycles.length, 4);
+            assert.equal(restored.cycles.length, 6);
             assert.notEqual(restored.commission, "none", "save/reload must keep the active commission");
             checks.mobilePersistence = restored;
             await capture("tier-two-restored");

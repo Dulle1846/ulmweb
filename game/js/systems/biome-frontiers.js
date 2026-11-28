@@ -14,8 +14,9 @@ import { applyPoliticalEffects } from "./politics.js";
 import { BIOME_FRONTIER_IDENTITIES } from "../world/biome-frontier-identities.js";
 import {
     BIOME_FRONTIER_ACTIONS, BIOME_FRONTIER_ASPECTS, BIOME_FRONTIER_BY_ID,
-    BIOME_FRONTIER_CYCLE_LIMIT, BIOME_FRONTIER_FAMILIES, BIOME_FRONTIER_GOOD_LIMIT,
-    BIOME_FRONTIER_GOODS_CAP, BIOME_FRONTIER_GROUPS, BIOME_FRONTIER_GUARDRAILS,
+    BIOME_FRONTIER_CYCLE_LIMIT, BIOME_FRONTIER_FAMILIES, BIOME_FRONTIER_FIELDWORK_NOTE_LIMIT,
+    BIOME_FRONTIER_FIELDWORK_ORDER_LIMIT, BIOME_FRONTIER_FIELDWORK_ORDER_STEP_LIMIT,
+    BIOME_FRONTIER_GOOD_LIMIT, BIOME_FRONTIER_GOODS_CAP, BIOME_FRONTIER_GROUPS, BIOME_FRONTIER_GUARDRAILS,
     BIOME_FRONTIER_HAZARD_LIMIT, BIOME_FRONTIER_HISTORY_LIMIT,
     BIOME_FRONTIER_JOURNAL_TIER_LIMIT, BIOME_FRONTIER_PHASES,
     BIOME_FRONTIER_REFERENCE_SEEDS, BIOME_FRONTIER_REQUIREMENTS,
@@ -176,7 +177,11 @@ function normalizeCycles(saved, def, year, seed) {
 }
 
 function cycleTotals(site) {
-    const rows = Object.values(site.cycles || {}).filter(row => row && typeof row === "object");
+    const def = definitionFor(site);
+    const identityIds = new Set((def?.cycles || []).filter(cycle => cycle.identity).map(cycle => cycle.id));
+    const rows = Object.entries(site.cycles || {})
+        .filter(([id, row]) => row && typeof row === "object" && !identityIds.has(id))
+        .map(([, row]) => row);
     return {
         harvests: rows.reduce((sum, row) => sum + Math.max(0, Math.floor(num(row.harvests, 0))), 0),
         regenerations: rows.reduce((sum, row) => sum + Math.max(0, Math.floor(num(row.regenerations, 0))), 0),
@@ -316,6 +321,51 @@ function identityFor(site) {
     return BIOME_FRONTIER_IDENTITIES[site?.family] || null;
 }
 
+function fieldworkFor(site) {
+    return definitionFor(site)?.fieldwork || null;
+}
+
+function emptyFieldworkState() {
+    return { notes: [], orders: {}, lastNoteYear: 0, lastOrderYear: 0, noteComplete: false };
+}
+
+function createFieldworkState(def) {
+    const data = def?.fieldwork;
+    const orders = {};
+    for (const order of data?.orders || []) orders[order.id] = { stage: 0, lastYear: 0 };
+    return { notes: [], orders, lastNoteYear: 0, lastOrderYear: 0, noteComplete: false };
+}
+
+function normalizeFieldworkState(saved, def) {
+    const data = def?.fieldwork;
+    const empty = emptyFieldworkState();
+    if (!data) return empty;
+    const source = saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
+    const validNotes = new Set((data.notes || []).map(note => note.id));
+    const savedNotes = new Set(Array.isArray(source.notes) ? source.notes.filter(id => validNotes.has(String(id))).map(String) : []);
+    const notes = [];
+    for (const note of data.notes || []) {
+        if (!savedNotes.has(note.id)) break;
+        notes.push(note.id);
+    }
+    const savedOrders = source.orders && typeof source.orders === "object" && !Array.isArray(source.orders) ? source.orders : {};
+    const orders = {};
+    for (const order of data.orders || []) {
+        const row = savedOrders[order.id] && typeof savedOrders[order.id] === "object" ? savedOrders[order.id] : {};
+        orders[order.id] = {
+            stage: clamp(Math.floor(num(row.stage, 0)), 0, order.steps.length),
+            lastYear: Math.max(0, Math.floor(num(row.lastYear, 0))),
+        };
+    }
+    return {
+        notes,
+        orders,
+        lastNoteYear: Math.max(0, Math.floor(num(source.lastNoteYear, 0))),
+        lastOrderYear: Math.max(0, Math.floor(num(source.lastOrderYear, 0))),
+        noteComplete: Boolean((data.notes || []).length && notes.length === data.notes.length),
+    };
+}
+
 function identityGoodsState(identity) {
     const goods = {};
     for (const good of identity?.goods || []) goods[good.id] = 0;
@@ -340,6 +390,7 @@ function createIdentityState(def, year) {
         lastReconstructYear: 0,
         lastRecoveryYear: 0,
         signatureCompletions: 0,
+        fieldwork: createFieldworkState(def),
     };
 }
 
@@ -391,6 +442,7 @@ function normalizeIdentityState(saved, def, year) {
         lastReconstructYear: Math.max(0, Math.floor(num(source.lastReconstructYear, 0))),
         lastRecoveryYear: Math.max(0, Math.floor(num(source.lastRecoveryYear, 0))),
         signatureCompletions: Math.max(0, Math.floor(num(source.signatureCompletions, 0))),
+        fieldwork: normalizeFieldworkState(source.fieldwork, def),
     };
 }
 
@@ -472,6 +524,7 @@ function baseState(year = yearNow()) {
             sold: 0, commissions: 0, signatureSteps: 0, signatures: 0,
             forms: 0, reversions: 0, recoveries: 0, crafted: 0, reconstructions: 0,
             successions: 0, identityDisturbances: 0,
+            fieldNotes: 0, noteChains: 0, fieldOrders: 0, orderSteps: 0,
         },
     };
 }
@@ -671,6 +724,10 @@ function normalizeModel(snapshot) {
             reconstructions: Math.max(0, Math.floor(num(snapshot.stats?.reconstructions, 0))),
             successions: Math.max(0, Math.floor(num(snapshot.stats?.successions, 0))),
             identityDisturbances: Math.max(0, Math.floor(num(snapshot.stats?.identityDisturbances, 0))),
+            fieldNotes: Math.max(0, Math.floor(num(snapshot.stats?.fieldNotes, 0))),
+            noteChains: Math.max(0, Math.floor(num(snapshot.stats?.noteChains, 0))),
+            fieldOrders: Math.max(0, Math.floor(num(snapshot.stats?.fieldOrders, 0))),
+            orderSteps: Math.max(0, Math.floor(num(snapshot.stats?.orderSteps, 0))),
         },
     };
 }
@@ -683,9 +740,15 @@ export function ensureBiomeFrontiers() {
     // Additive migration for a ledger written by an earlier 1.2.23 build.
     // No existing field is replaced and no catalogue id is invented.
     for (const site of state.biomeFrontiers.sites) {
-        if (!site || site.identity) continue;
+        if (!site) continue;
         const def = definitionFor(site);
-        if (def) site.identity = normalizeIdentityState(null, def, yearNow());
+        if (!def) continue;
+        if (!site.identity) site.identity = normalizeIdentityState(null, def, yearNow());
+        else if (!site.identity.fieldwork) site.identity = normalizeIdentityState(site.identity, def, yearNow());
+        if (!site.cycles || typeof site.cycles !== "object" || Array.isArray(site.cycles)
+            || def.cycles.some(cycle => !site.cycles[cycle.id])) {
+            site.cycles = normalizeCycles(site.cycles, def, yearNow(), state.biomeFrontiers.seed);
+        }
     }
     return state.biomeFrontiers;
 }
@@ -807,6 +870,26 @@ function addCycleGoods(site, amount) {
         if (good.stock > before) changed += 1;
     }
     return changed;
+}
+
+function rewardSummaryDe(reward = {}) {
+    return [
+        reward.gold ? "+" + Math.round(reward.gold) + " Gold" : "",
+        reward.food ? "+" + Math.round(reward.food) + " Nahrung" : "",
+        reward.wood ? "+" + Math.round(reward.wood) + " Holz" : "",
+        reward.stone ? "+" + Math.round(reward.stone) + " Stein" : "",
+        reward.morale ? "+" + reward.morale + " Moral" : "",
+        reward.legitimacy ? "+" + reward.legitimacy + " Legitimität" : "",
+        reward.relation ? "+" + reward.relation + " Beziehungen" : "",
+        reward.military ? "+" + reward.military + " Garnisonsmoral" : "",
+        reward.magic ? (reward.magic > 0 ? "+" : "") + reward.magic + " Wildmagie" : "",
+        reward.corruption ? (reward.corruption > 0 ? "+" : "") + reward.corruption + " Korruption" : "",
+        reward.goods ? "+" + reward.goods + " Güter" : "",
+        reward.prestige ? "+" + reward.prestige + " Prestige" : "",
+        reward.condition ? (reward.condition > 0 ? "+" : "") + reward.condition + " Zustand" : "",
+        reward.extent ? (reward.extent > 0 ? "+" : "") + reward.extent + " Ausdehnung" : "",
+        reward.charter ? "Kronen-Charta" : "",
+    ].filter(Boolean).join(", ");
 }
 
 function rewardSummary(reward = {}) {
@@ -950,8 +1033,161 @@ function settleCycles(model, site, year) {
     return paid;
 }
 
+const FIELDWORK_NOTE_STAGES = Object.freeze(["Fund", "Untersuchung", "Deutung", "Schlussfolgerung", "Umsetzung"]);
+
+function requirementMet(site, requirement = {}) {
+    const identity = site.identity;
+    if (!requirement || typeof requirement !== "object") return true;
+    if (Array.isArray(requirement.any)) {
+        return requirement.any.length > 0 && requirement.any.some(entry => requirementMet(site, entry));
+    }
+    const field = site.identity?.fieldwork;
+    if (requirement.surveyed && !site.surveyed) return false;
+    if (requirement.deep && !site.deepSurveyed) return false;
+    if (requirement.signature && Math.max(0, Math.floor(num(identity?.signature, 0))) < requirement.signature) return false;
+    if (Number.isInteger(Number(requirement.relic))) {
+        const label = identity?.relics?.[Number(requirement.relic)];
+        if (!label || !(identity.relics || []).includes(label)) return false;
+    }
+    if (requirement.form && Math.max(0, Math.floor(num(identity?.form, 0))) < requirement.form) return false;
+    if (requirement.climate && Math.max(0, Math.floor(num(identity?.climateStage, 0))) < requirement.climate) return false;
+    if (requirement.succession && !identity?.succession) return false;
+    if (requirement.heritage && Math.max(0, Math.floor(num(identity?.heritage, 0))) < requirement.heritage) return false;
+    if (requirement.harvested && Math.max(0, Math.floor(num(site.harvested, 0))) < requirement.harvested) return false;
+    if (requirement.cycles && cycleTotals(site).harvests < requirement.cycles) return false;
+    if (requirement.notes && Math.max(0, field?.notes?.length || 0) < requirement.notes) return false;
+    if (requirement.condition && num(site.condition, 0) < requirement.condition) return false;
+    return true;
+}
+
+function requirementText(site, requirement = {}) {
+    if (!requirement || typeof requirement !== "object") return "";
+    if (Array.isArray(requirement.any)) return requirement.any.map(entry => requirementText(site, entry)).filter(Boolean).join(" oder ");
+    const parts = [];
+    if (requirement.surveyed) parts.push("Site vermessen");
+    if (requirement.deep) parts.push("Tiefenvermessung");
+    if (requirement.signature) parts.push("Signaturstufe " + requirement.signature);
+    if (Number.isInteger(Number(requirement.relic))) {
+        const label = identityFor(site)?.relics?.[Number(requirement.relic)] || "Identitätsrelikt";
+        parts.push("Relikt „" + label + "“");
+    }
+    if (requirement.form) parts.push("aktive Form " + requirement.form);
+    if (requirement.climate) parts.push("Klimastufe " + requirement.climate);
+    if (requirement.succession) parts.push("Nachfolgerzustand");
+    if (requirement.heritage) parts.push(requirement.heritage + " Heritage-Werke");
+    if (requirement.harvested) parts.push(requirement.harvested + " Ernte");
+    if (requirement.cycles) parts.push(requirement.cycles + " Zyklusfenster");
+    if (requirement.notes) parts.push(requirement.notes + " Feldnotizen");
+    if (requirement.condition) parts.push("Zustand ≥ " + requirement.condition);
+    return parts.join(" · ");
+}
+
+function fieldworkNoteStatus(site, note) {
+    const data = fieldworkFor(site);
+    const field = site.identity?.fieldwork;
+    if (!data || !field) return { ok: false, reason: "Für diese Site ist keine Feldforschung registriert." };
+    if (site.phase === "vanished") return { ok: false, reason: "Die Site ist verschwunden. Zuerst wiederbeleben." };
+    if (field.notes.includes(note.id)) return { ok: false, reason: "Diese Notiz ist bereits aufgenommen." };
+    const index = data.notes.findIndex(entry => entry.id === note.id);
+    if (index > 0 && !field.notes.includes(data.notes[index - 1].id)) {
+        return { ok: false, reason: "Vorherige Stufe fehlt: " + data.notes[index - 1].label + "." };
+    }
+    if (!requirementMet(site, note.requires)) {
+        return { ok: false, reason: "Voraussetzung: " + requirementText(site, note.requires) + "." };
+    }
+    if (field.lastNoteYear === yearNow()) return { ok: false, reason: "Eine Feldnotiz pro Site und Jahr." };
+    return { ok: true, reason: "Notiz aufnehmen und Belohnung sichern." };
+}
+
+function fieldworkOrderStatus(site, order) {
+    const field = site.identity?.fieldwork;
+    if (!field) return { ok: false, reason: "Für diese Site ist keine Feldforschung registriert." };
+    if (site.phase === "vanished") return { ok: false, reason: "Die Site ist verschwunden. Zuerst wiederbeleben." };
+    const row = field.orders?.[order.id];
+    if (!row) return { ok: false, reason: "Dieser Auftrag ist nicht registriert." };
+    if (row.stage >= order.steps.length) return { ok: false, reason: "Auftrag abgeschlossen." };
+    if (field.lastOrderYear === yearNow()) return { ok: false, reason: "Ein Auftragsschritt pro Site und Jahr." };
+    const step = order.steps[row.stage];
+    if (!requirementMet(site, step.requires)) {
+        return { ok: false, reason: "Voraussetzung: " + requirementText(site, step.requires) + "." };
+    }
+    if (!hasResources(step.cost)) {
+        const cost = [step.cost.gold ? step.cost.gold + " Gold" : "", step.cost.wood ? step.cost.wood + " Holz" : "", step.cost.stone ? step.cost.stone + " Stein" : ""].filter(Boolean).join(" · ");
+        return { ok: false, reason: "Benötigt " + (cost || "keine Ressourcen") + "." };
+    }
+    return { ok: true, reason: "Auftragsschritt ausführen.", step };
+}
+
+function fieldworkSummary(site, def = definitionFor(site)) {
+    const data = def?.fieldwork;
+    const field = site.identity?.fieldwork;
+    if (!data || !field) return null;
+    const notes = (data.notes || []).slice(0, BIOME_FRONTIER_FIELDWORK_NOTE_LIMIT).map((note, index) => {
+        const collected = field.notes.includes(note.id);
+        const status = fieldworkNoteStatus(site, note);
+        return {
+            ...note,
+            index: index + 1,
+            stageLabel: FIELDWORK_NOTE_STAGES[note.stage - 1] || "Feldnotiz",
+            collected,
+            current: !collected && (index === 0 || field.notes.includes(data.notes[index - 1].id)),
+            available: status.ok,
+            reason: status.reason,
+            requiresLabel: requirementText(site, note.requires),
+            rewardSummary: rewardSummaryDe(note.reward),
+        };
+    });
+    const orders = (data.orders || []).slice(0, BIOME_FRONTIER_FIELDWORK_ORDER_LIMIT).map((order, index) => {
+        const row = field.orders?.[order.id] || { stage: 0, lastYear: 0 };
+        const stage = Math.max(0, Math.min(order.steps.length, Math.floor(num(row.stage, 0))));
+        const status = fieldworkOrderStatus(site, order);
+        const steps = order.steps.slice(0, BIOME_FRONTIER_FIELDWORK_ORDER_STEP_LIMIT).map((step, stepIndex) => ({
+            ...step,
+            index: stepIndex + 1,
+            complete: stepIndex < stage,
+            current: stepIndex === stage && stage < order.steps.length,
+            available: stepIndex === stage && status.ok,
+            reason: stepIndex === stage ? status.reason : stepIndex < stage ? "Erledigt." : "Vorheriger Schritt fehlt.",
+            requiresLabel: requirementText(site, step.requires),
+            costLabel: costLabelDe(step.cost),
+            rewardSummary: rewardSummaryDe(step.reward),
+        }));
+        return {
+            ...order,
+            index: index + 1,
+            stage,
+            total: order.steps.length,
+            complete: stage >= order.steps.length,
+            currentStep: steps[stage] || null,
+            available: status.ok,
+            reason: status.reason,
+            steps,
+            completionRewardSummary: rewardSummaryDe(order.completion),
+        };
+    });
+    return {
+        notes,
+        orders,
+        notesCollected: field.notes.length,
+        notesTotal: data.notes.length,
+        notesComplete: Boolean(field.noteComplete),
+        noteThisYear: field.lastNoteYear === yearNow(),
+        orderThisYear: field.lastOrderYear === yearNow(),
+        chainReward: { ...(data.chainReward || {}) },
+        chainRewardSummary: rewardSummaryDe(data.chainReward || {}),
+        ordersComplete: orders.filter(order => order.complete).length,
+        ordersTotal: orders.length,
+        orderStepsComplete: orders.reduce((sum, order) => sum + order.stage, 0),
+    };
+}
+
 function costLabel(cost) {
     return [cost.gold ? cost.gold + " gold" : "", cost.wood ? cost.wood + " wood" : "", cost.stone ? cost.stone + " stone" : ""]
+        .filter(Boolean).join(", ");
+}
+
+function costLabelDe(cost) {
+    return [cost.gold ? cost.gold + " Gold" : "", cost.wood ? cost.wood + " Holz" : "", cost.stone ? cost.stone + " Stein" : ""]
         .filter(Boolean).join(", ");
 }
 
@@ -1048,7 +1284,7 @@ export function biomeFrontierActionAvailability(site, model = ensureBiomeFrontie
     return actions;
 }
 
-function identitySummary(site) {
+function identitySummary(site, def = definitionFor(site)) {
     const identity = identityFor(site);
     const row = site.identity;
     if (!identity || !row) return null;
@@ -1137,6 +1373,7 @@ function identitySummary(site) {
         identityRelics: row.relics.length,
         processedGoods: identity.goods.filter(good => good.crafted).reduce((sum, good) => sum + Math.max(0, Math.floor(num(row.goods?.[good.id], 0))), 0),
         craftedThisYear: row.lastCraftYear === yearNow(),
+        fieldwork: fieldworkSummary(site, def),
     };
 }
 
@@ -1147,7 +1384,7 @@ function siteSummary(site, model) {
     const goods = site.goods.map(good => ({ ...good }));
     const year = Math.max(1, Math.floor(num(model.lastUpdateYear, yearNow())));
     const totals = cycleTotals(site);
-    const identity = identitySummary(site);
+    const identity = identitySummary(site, def);
     const journalTiers = Array.from({ length: BIOME_FRONTIER_JOURNAL_TIER_LIMIT }, (_, index) => {
         const tier = index + 1;
         const rows = (def?.journal || []).filter(entry => entry.tier === tier);
@@ -1162,6 +1399,8 @@ function siteSummary(site, model) {
             id: cycle.id,
             label: cycle.label,
             detail: cycle.detail,
+            rhythm: cycle.rhythm || "",
+            identity: Boolean(cycle.identity),
             period: cycle.period,
             phase: phaseIndex,
             phaseLabel: cycle.phaseLabels[phaseIndex] || "phase " + (phaseIndex + 1),
@@ -1196,6 +1435,7 @@ function siteSummary(site, model) {
         seasonality: def?.seasonality || "",
         palette: identity?.palette ? [...identity.palette] : def?.palette ? [...def.palette] : [],
         identity,
+        fieldwork: identity?.fieldwork || null,
         identityLabel: identity?.label || "",
         identityForm: identity?.formLabel || "",
         identitySuccessor: identity?.succession?.label || "",
@@ -1302,6 +1542,11 @@ export function biomeFrontierSummary() {
             identityDisturbances: sites.reduce((sum, site) => sum + Math.max(0, num(site.identity?.identityDisturbances, 0)), 0),
             identityStock: sites.reduce((sum, site) => sum + (site.identity?.chain || []).reduce((inner, good) => inner + Math.max(0, num(good.stock, 0)), 0), 0),
             processedStock: sites.reduce((sum, site) => sum + Math.max(0, num(site.identity?.processedGoods, 0)), 0),
+            fieldNotes: sites.reduce((sum, site) => sum + Math.max(0, num(site.fieldwork?.notesCollected, 0)), 0),
+            fieldNoteChains: sites.filter(site => Boolean(site.fieldwork?.notesComplete)).length,
+            fieldOrders: sites.reduce((sum, site) => sum + Math.max(0, num(site.fieldwork?.ordersComplete, 0)), 0),
+            fieldOrderSteps: sites.reduce((sum, site) => sum + Math.max(0, num(site.fieldwork?.orderStepsComplete, 0)), 0),
+            fieldNotesTotal: sites.reduce((sum, site) => sum + Math.max(0, num(site.fieldwork?.notesTotal, 0)), 0),
         },
         history: model.history.slice().reverse().map(row => ({ ...row })),
         requirements: BIOME_FRONTIER_REQUIREMENTS,
@@ -1637,6 +1882,68 @@ export function recoverBiomeFrontierSuccession(siteId) {
     logEvent("SUCCESSOR BIOME RECOVERED · " + site.name.toUpperCase(), "#a9c58d");
     settleJournal(model, site);
     return { ok: true, site: site.id, successor: successor?.label || "", message: "NATIVE BIOME RECOVERING · " + site.name.toUpperCase() };
+}
+
+export function collectBiomeFrontierNote(siteId, noteId) {
+    const model = ensureBiomeFrontiers();
+    const site = siteById(model, siteId);
+    const data = fieldworkFor(site);
+    const note = data?.notes?.find(entry => entry.id === String(noteId));
+    if (!site || !data) return { ok: false, reason: "unknown-frontier-site" };
+    if (!note) return { ok: false, reason: "unknown-field-note" };
+    const status = fieldworkNoteStatus(site, note);
+    if (!status.ok) return { ok: false, reason: status.reason };
+    const field = site.identity.fieldwork;
+    field.notes.push(note.id);
+    field.lastNoteYear = yearNow();
+    applyFrontierReward(model, site, note.reward);
+    bump(model, "fieldNotes", 1);
+    let chainComplete = false;
+    if (field.notes.length >= data.notes.length) {
+        field.noteComplete = true;
+        chainComplete = true;
+        applyFrontierReward(model, site, data.chainReward || {});
+        bump(model, "noteChains", 1);
+    }
+    pushHistory(model, site, "field-note", note.label + " recorded (" + field.notes.length + "/" + data.notes.length + ")" + (chainComplete ? "; the complete field-note chain paid its final grant" : ""));
+    logEvent("FIELD NOTE · " + note.label.toUpperCase() + " · " + site.name.toUpperCase(), "#b7c99b");
+    return {
+        ok: true, site: site.id, note: note.id, label: note.label,
+        stage: field.notes.length, total: data.notes.length, complete: chainComplete,
+        message: (chainComplete ? "NOTIZKETTE ABGESCHLOSSEN · " : "FELDNOTIZ " + field.notes.length + "/" + data.notes.length + " · ") + note.label.toUpperCase(),
+    };
+}
+
+export function advanceBiomeFrontierOrder(siteId, orderId) {
+    const model = ensureBiomeFrontiers();
+    const site = siteById(model, siteId);
+    const data = fieldworkFor(site);
+    const order = data?.orders?.find(entry => entry.id === String(orderId));
+    if (!site || !data) return { ok: false, reason: "unknown-frontier-site" };
+    if (!order) return { ok: false, reason: "unknown-field-order" };
+    const status = fieldworkOrderStatus(site, order);
+    if (!status.ok) return { ok: false, reason: status.reason };
+    const field = site.identity.fieldwork;
+    const row = field.orders[order.id];
+    const step = order.steps[row.stage];
+    if (!spend(step.cost)) return { ok: false, reason: "not-enough-resources" };
+    row.stage += 1;
+    row.lastYear = yearNow();
+    field.lastOrderYear = yearNow();
+    applyFrontierReward(model, site, step.reward);
+    bump(model, "orderSteps", 1);
+    const complete = row.stage >= order.steps.length;
+    if (complete) {
+        applyFrontierReward(model, site, order.completion || {});
+        bump(model, "fieldOrders", 1);
+    }
+    pushHistory(model, site, "field-order", order.label + " step " + row.stage + "/" + order.steps.length + ": " + step.label + (complete ? "; the order paid its completion grant" : ""));
+    logEvent("FIELD ORDER · " + order.label.toUpperCase() + " · " + site.name.toUpperCase(), "#d8c28e");
+    return {
+        ok: true, site: site.id, order: order.id, label: order.label,
+        step: row.stage, total: order.steps.length, complete,
+        message: (complete ? "AUFTRAG ABGESCHLOSSEN · " : "AUFTRAG " + row.stage + "/" + order.steps.length + " · ") + order.label.toUpperCase(),
+    };
 }
 
 export function craftBiomeFrontierGood(siteId, goodId) {
@@ -2059,6 +2366,11 @@ export function serializeBiomeFrontierState() {
                 relics: [...site.identity.relics],
                 disturbances: site.identity.disturbances.map(row => ({ ...row })),
                 succession: site.identity.succession ? { ...site.identity.succession } : null,
+                fieldwork: site.identity.fieldwork ? {
+                    ...site.identity.fieldwork,
+                    notes: [...site.identity.fieldwork.notes],
+                    orders: Object.fromEntries(Object.entries(site.identity.fieldwork.orders || {}).map(([id, row]) => [id, { ...row }])),
+                } : null,
             } : null,
             commission: site.commission ? { ...site.commission, baseline: { ...site.commission.baseline } } : null,
             history: site.history.map(row => ({ ...row })),
@@ -2138,6 +2450,30 @@ export function validateBiomeFrontierSnapshot(snapshot) {
                 if (typeof row.succession !== "object" || Array.isArray(row.succession)
                     || !identity.catastrophes.some(entry => entry.id === String(row.succession.id))) throw new Error("Save data contains an invalid frontier succession.");
             }
+            const fieldworkData = BIOME_FRONTIER_BY_ID[site.family].fieldwork;
+            if (row.fieldwork !== undefined && row.fieldwork !== null) {
+                const fieldwork = row.fieldwork;
+                if (typeof fieldwork !== "object" || Array.isArray(fieldwork)) throw new Error("Save data contains an invalid frontier fieldwork ledger.");
+                const noteIds = new Set((fieldworkData?.notes || []).map(entry => entry.id));
+                if (fieldwork.notes !== undefined) {
+                    if (!Array.isArray(fieldwork.notes) || fieldwork.notes.length > BIOME_FRONTIER_FIELDWORK_NOTE_LIMIT
+                        || fieldwork.notes.some(id => !noteIds.has(String(id))) || new Set(fieldwork.notes.map(String)).size !== fieldwork.notes.length) {
+                        throw new Error("Save data contains an invalid frontier field-note chain.");
+                    }
+                }
+                if (fieldwork.orders !== undefined) {
+                    if (!fieldwork.orders || typeof fieldwork.orders !== "object" || Array.isArray(fieldwork.orders)) throw new Error("Save data contains an invalid frontier order ledger.");
+                    for (const [id, orderRow] of Object.entries(fieldwork.orders)) {
+                        const order = (fieldworkData?.orders || []).find(entry => entry.id === id);
+                        if (!order || !orderRow || typeof orderRow !== "object" || Array.isArray(orderRow)) throw new Error("Save data contains an invalid frontier field order.");
+                        const stage = Number(orderRow.stage);
+                        if (!Number.isFinite(stage) || stage < 0 || stage > order.steps.length) throw new Error("Save data contains an out-of-range frontier field-order step.");
+                    }
+                }
+                for (const key of ["lastNoteYear", "lastOrderYear"]) {
+                    if (fieldwork[key] !== undefined && (!Number.isFinite(Number(fieldwork[key])) || Number(fieldwork[key]) < 0)) throw new Error("Save data contains an invalid frontier fieldwork year.");
+                }
+            }
         }
         if (site.commission !== undefined && site.commission !== null) {
             if (typeof site.commission !== "object" || Array.isArray(site.commission)) throw new Error("Save data contains an invalid frontier commission.");
@@ -2170,4 +2506,5 @@ export function biomeFrontierGuardrails() {
 export const __internals = Object.freeze({
     hash32, unit, linkedAtlasRegion, createBiomeFrontierSite,
     normalizeModel, advanceBiomeFrontierYear, transfigureSite, costLabel,
+    cycleTotals, fieldworkSummary, fieldworkNoteStatus, fieldworkOrderStatus,
 });

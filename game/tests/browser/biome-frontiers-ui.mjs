@@ -122,6 +122,8 @@ const auditLayout = async () => page.evaluate(() => {
         ".biome-frontier__keystone", ".biome-frontier__identity-specialist", ".biome-frontier__identity-hazard",
         ".biome-frontier__forms", ".biome-frontier__form", ".biome-frontier__successors", ".biome-frontier__successor",
         ".biome-frontier__works", ".biome-frontier__work", ".biome-frontier__chain", ".biome-frontier__chain-row",
+        ".biome-frontier__fieldwork", ".biome-frontier__field-note", ".biome-frontier__field-order",
+        ".biome-frontier__field-step", ".biome-frontier__field-summary",
         ".biome-frontier__details", ".biome-frontier__guide",
     ];
     const outside = [];
@@ -236,6 +238,10 @@ try {
             signatures: root.querySelectorAll("[data-frontier-signature]").length,
             journal: root.querySelectorAll("[data-frontier-journal]").length,
             journalFound: root.querySelectorAll('[data-frontier-journal-unlocked="1"]').length,
+            fieldNotes: root.querySelectorAll("[data-frontier-field-note]").length,
+            fieldOrders: root.querySelectorAll("[data-frontier-field-order]").length,
+            fieldSteps: root.querySelectorAll("[data-frontier-field-step]").length,
+            cycles: root.querySelectorAll("[data-frontier-cycle]").length,
             actions: root.querySelectorAll("[data-frontier-action]").length,
             points: root.querySelectorAll("[data-frontier-point]").length,
             guide: Boolean(root.querySelector('[data-frontier-guide="15"]')),
@@ -262,6 +268,10 @@ try {
     assert.equal(initial.signatures, 15, "every site must expose its signature process");
     assert.equal(initial.journal, 360, "the fifteen sites must mount twenty-four field notes each");
     assert.equal(initial.journalFound, 0, "field notes start locked");
+    assert.equal(initial.fieldNotes, 75, "the fifteen sites must mount five linked fieldwork notes each");
+    assert.equal(initial.fieldOrders, 30, "the fifteen sites must mount two fieldwork orders each");
+    assert.equal(initial.fieldSteps, 90, "the fifteen sites must mount three visible steps per order");
+    assert.equal(initial.cycles, 90, "the fifteen sites must mount four core and two identity cycles each");
     assert.ok(initial.actions >= 15, "every site must expose its action set");
     assert.equal(initial.points, 15);
     assert.equal(initial.guide, true);
@@ -289,6 +299,10 @@ try {
         hazards: card.querySelectorAll("[data-frontier-hazard]").length,
         goods: card.querySelectorAll("[data-frontier-good-row]").length,
         journal: card.querySelectorAll("[data-frontier-journal]").length,
+        fieldNotes: card.querySelectorAll("[data-frontier-field-note]").length,
+        fieldOrders: card.querySelectorAll("[data-frontier-field-order]").length,
+        fieldSteps: card.querySelectorAll("[data-frontier-field-step]").length,
+        cycles: card.querySelectorAll("[data-frontier-cycle]").length,
         actions: card.querySelectorAll("[data-frontier-action]").length,
     })));
     for (const card of cards) {
@@ -297,6 +311,10 @@ try {
         assert.equal(card.hazards, 15, card.family + " must show its hazard record");
         assert.equal(card.goods, 10, card.family + " must show ten rare goods");
         assert.equal(card.journal, 24, card.family + " must show twenty-four field notes");
+        assert.equal(card.fieldNotes, 5, card.family + " must show five linked fieldwork notes");
+        assert.equal(card.fieldOrders, 2, card.family + " must show two fieldwork orders");
+        assert.equal(card.fieldSteps, 6, card.family + " must show three steps per order");
+        assert.equal(card.cycles, 6, card.family + " must show six cycles");
         assert.ok(card.actions >= 1, card.family + " must expose an action");
         assert.ok(card.condition >= 0 && card.condition <= 100);
     }
@@ -344,6 +362,40 @@ try {
         "one action per site each year must disable the rest, including the deep survey");
     report.checks.survey = { goldBefore, after: afterSurvey };
     await capture("action-survey", page.locator('[data-frontier-family="savanna-dry-woodland"]'));
+
+    await openCard("savanna-dry-woodland");
+    const fieldNoteButton = page.locator('[data-frontier-family="savanna-dry-woodland"] [data-frontier-field-note="sav-fn-1"] [data-command="frontier-note"]');
+    assert.equal(await fieldNoteButton.count(), 1, "the first field-note stage must be clickable");
+    const fieldNoteBox = await fieldNoteButton.boundingBox();
+    assert.ok(fieldNoteBox && fieldNoteBox.height >= 44, "the field-note action must be a 44px target on desktop too");
+    await activate(fieldNoteButton);
+    await page.waitForFunction(() => document.querySelector('[data-frontier-family="savanna-dry-woodland"]')?.dataset.frontierFieldNotes === "1", null, { timeout: 20000 });
+    await openCard("savanna-dry-woodland");
+    const fieldOrderButton = page.locator('[data-frontier-family="savanna-dry-woodland"] [data-frontier-field-order="sav-fo-1"] [data-command="frontier-order"]');
+    assert.equal(await fieldOrderButton.count(), 1, "the first field-order step must be clickable");
+    const fieldOrderBox = await fieldOrderButton.boundingBox();
+    assert.ok(fieldOrderBox && fieldOrderBox.height >= 44, "the field-order action must be a 44px target on desktop too");
+    await activate(fieldOrderButton);
+    await page.waitForFunction(() => document.querySelector('[data-frontier-field-order="sav-fo-1"]')?.dataset.frontierFieldOrderStage === "1", null, { timeout: 20000 });
+    const fieldworkFirst = await page.evaluate(() => {
+        const card = document.querySelector('[data-frontier-family="savanna-dry-woodland"]');
+        return {
+            notes: card?.dataset.frontierFieldNotes,
+            orders: card?.dataset.frontierFieldOrders,
+            noteStages: card.querySelectorAll("[data-frontier-field-note]").length,
+            orderStages: card.querySelectorAll("[data-frontier-field-order]").length,
+            orderSteps: card.querySelectorAll("[data-frontier-field-step]").length,
+            orderStage: card.querySelector("[data-frontier-field-order=\"sav-fo-1\"]")?.dataset.frontierFieldOrderStage,
+        };
+    });
+    assert.equal(fieldworkFirst.notes, "1");
+    assert.equal(fieldworkFirst.orders, "0", "one order step must not count as a completed order");
+    assert.equal(fieldworkFirst.noteStages, 5);
+    assert.equal(fieldworkFirst.orderStages, 2);
+    assert.equal(fieldworkFirst.orderSteps, 6);
+    assert.equal(fieldworkFirst.orderStage, "1");
+    report.checks.fieldworkFirst = fieldworkFirst;
+    await capture("fieldwork-first", page.locator('[data-frontier-family="savanna-dry-woodland"] .biome-frontier__fieldwork'));
 
     // Reopening the panel is the ordinary player route to a fresh year's
     // availability; the test advances the year only as a review fixture.
@@ -465,7 +517,7 @@ try {
     assert.equal(tierTwo.tierTwoFound, 1);
     assert.equal(tierTwo.tierTwoUnlocked, 1);
     assert.equal(tierTwo.charter, "0", "the tier-3 charter is still locked");
-    assert.equal(tierTwo.cycles.length, 4, "all four recurring cycles must be visible");
+    assert.equal(tierTwo.cycles.length, 6, "all four recurring and two identity cycles must be visible");
     assert.ok(tierTwo.cycles.every(cycle => cycle.completions >= 0 && cycle.harvests >= 0));
     report.checks.tierLadder = { tierOne, tierTwo };
     await capture("tier-two", page.locator('[data-frontier-family="savanna-dry-woodland"]'));
@@ -497,7 +549,7 @@ try {
     assert.equal(restoredTier.journal, 5);
     assert.equal(restoredTier.tier, 2);
     assert.equal(restoredTier.tierTwoFound, 1);
-    assert.deepEqual(restoredTier.cycles, ["seasonal", "long", "pulse", "epoch"]);
+    assert.deepEqual(restoredTier.cycles, ["seasonal", "long", "pulse", "epoch", "sav-fc-1", "sav-fc-2"]);
     report.checks.persistence = restoredTier;
     await capture("tier-two-restored", page.locator('[data-frontier-family="savanna-dry-woodland"]'));
 
@@ -582,6 +634,56 @@ try {
     assert.equal(craftState.crafted, 1);
     report.checks.craft = craftState;
     await capture("action-craft", page.locator('[data-frontier-family="savanna-dry-woodland"] .biome-frontier__chain'));
+
+    // The final fieldwork click closes one full note chain and one order. The
+    // fixture puts the site at the last stage so the test exercises the exact
+    // completion buttons and their grants instead of only a first step.
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(250);
+    await page.evaluate(async () => {
+        const { state } = await import("./js/core/state.js");
+        state.year = Math.max(2, Number(state.year) + 1);
+        Object.assign(state.resources, { gold: 1600, wood: 1600, stone: 1600 });
+        const site = state.biomeFrontiers.sites.find(row => row.family === "savanna-dry-woodland");
+        site.identity.signature = 4;
+        site.identity.fieldwork.notes = ["sav-fn-1", "sav-fn-2", "sav-fn-3", "sav-fn-4"];
+        site.identity.fieldwork.noteComplete = false;
+        site.identity.fieldwork.lastNoteYear = 0;
+        site.identity.fieldwork.orders["sav-fo-1"].stage = 2;
+        site.identity.fieldwork.lastOrderYear = 0;
+    });
+    await reopenBiome();
+    await openCard("savanna-dry-woodland");
+    const finalNoteButton = page.locator('[data-frontier-family="savanna-dry-woodland"] [data-frontier-field-note="sav-fn-5"] [data-command="frontier-note"]');
+    assert.equal(await finalNoteButton.count(), 1, "the last field-note stage must be clickable");
+    await activate(finalNoteButton);
+    await page.waitForFunction(() => document.querySelector('[data-frontier-family="savanna-dry-woodland"]')?.dataset.frontierFieldNotes === "5"
+        && document.querySelector('[data-frontier-fieldwork]')?.dataset.frontierFieldNoteComplete === "1", null, { timeout: 20000 });
+    const finalOrderButton = page.locator('[data-frontier-family="savanna-dry-woodland"] [data-frontier-field-order="sav-fo-1"] [data-command="frontier-order"]');
+    assert.equal(await finalOrderButton.count(), 1, "the last order step must be clickable");
+    await openCard("savanna-dry-woodland");
+    await activate(finalOrderButton);
+    await page.waitForFunction(() => document.querySelector('[data-frontier-family="savanna-dry-woodland"]')?.dataset.frontierFieldOrders === "1"
+        && document.querySelector('[data-frontier-field-order="sav-fo-1"]')?.dataset.frontierFieldOrderComplete === "1", null, { timeout: 20000 });
+    const fieldworkComplete = await page.evaluate(() => {
+        const card = document.querySelector('[data-frontier-family="savanna-dry-woodland"]');
+        return {
+            notes: card?.dataset.frontierFieldNotes,
+            orders: card?.dataset.frontierFieldOrders,
+            noteComplete: card.querySelector('[data-frontier-fieldwork]')?.dataset.frontierFieldNoteComplete,
+            orderComplete: card.querySelector('[data-frontier-field-order="sav-fo-1"]')?.dataset.frontierFieldOrderComplete,
+            noteStages: card.querySelectorAll("[data-frontier-field-note]").length,
+            orderStages: card.querySelectorAll("[data-frontier-field-order]").length,
+        };
+    });
+    assert.equal(fieldworkComplete.notes, "5");
+    assert.equal(fieldworkComplete.orders, "1");
+    assert.equal(fieldworkComplete.noteComplete, "1");
+    assert.equal(fieldworkComplete.orderComplete, "1");
+    assert.equal(fieldworkComplete.noteStages, 5);
+    assert.equal(fieldworkComplete.orderStages, 2);
+    report.checks.fieldworkComplete = fieldworkComplete;
+    await capture("fieldwork-complete", page.locator('[data-frontier-family="savanna-dry-woodland"] .biome-frontier__fieldwork'));
 
     await openAllCards();
     const finalLayout = await auditLayout();

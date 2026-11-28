@@ -36,7 +36,7 @@ import { cleanBiomeWater, craftBiomeGoods, drainBiomeRegion, harvestBiomeResourc
 import { renderBiomePanel } from "./biome-panel.js";
 import { invalidateForestAtlasSurvey, renderForestAtlasPanel } from "./forest-atlas-panel.js";
 import { afforestForestRegion, buildForestInstitution, designateForestMonument, fundCitizenScience, protectForestRegion, reintroduceForestSpecies, setForestConservationLaw } from "../systems/forest-legacy.js";
-import { craftBiomeFrontierGood, runBiomeFrontierAction, sellBiomeFrontierGood, sellBiomeFrontierIdentityGood } from "../systems/biome-frontiers.js";
+import { advanceBiomeFrontierOrder, collectBiomeFrontierNote, craftBiomeFrontierGood, runBiomeFrontierAction, sellBiomeFrontierGood, sellBiomeFrontierIdentityGood } from "../systems/biome-frontiers.js";
 import { previewForestAmbience } from "../core/forest-ambience.js";
 import { forestPresentationProfile } from "../world/forest-presentation.js";
 import { forestMapFilters, forestPresentationSummary, resetForestMapFilters, setForestMapFilter } from "../systems/forest-presentation.js";
@@ -1788,6 +1788,8 @@ function act(b){ const a=b.dataset.command,v=b.dataset.value;let r={ok:false,rea
  else if(a==="biome-craft")r=craftBiomeGoods(v,b.dataset.biomeRecipe);
  else if(a==="biome-sell-craft")r=sellBiomeCraft(v,b.dataset.biomeRecipe);
  else if(a==="frontier-action")r=runBiomeFrontierAction(v,b.dataset.frontierAction);
+ else if(a==="frontier-note")r=collectBiomeFrontierNote(v,b.dataset.frontierFieldNoteId);
+ else if(a==="frontier-order")r=advanceBiomeFrontierOrder(v,b.dataset.frontierFieldOrderId);
  else if(a==="frontier-sell")r=sellBiomeFrontierGood(v,b.dataset.frontierGood);
  else if(a==="frontier-craft")r=craftBiomeFrontierGood(v,b.dataset.frontierIdentityGood);
  else if(a==="frontier-identity-sell")r=sellBiomeFrontierIdentityGood(v,b.dataset.frontierIdentityGood);

@@ -104,8 +104,9 @@ function commissionCard(site) {
 function cycleRow(cycle) {
     const harvest = cycle.harvestOpen ? "OPEN NOW" : "IN " + cycle.yearsToHarvest + (cycle.yearsToHarvest === 1 ? " YEAR" : " YEARS");
     const regeneration = cycle.regenerationOpen ? "OPEN NOW" : "IN " + cycle.yearsToRegeneration + (cycle.yearsToRegeneration === 1 ? " YEAR" : " YEARS");
-    return '<article class="biome-frontier__cycle" data-frontier-cycle="' + esc(cycle.id) + '" data-frontier-cycle-phase="' + cycle.phase + '" data-frontier-cycle-harvests="' + cycle.harvests + '" data-frontier-cycle-regenerations="' + cycle.regenerations + '" data-frontier-cycle-completions="' + cycle.completions + '">'
+    return '<article class="biome-frontier__cycle" data-frontier-cycle="' + esc(cycle.id) + '" data-frontier-cycle-phase="' + cycle.phase + '" data-frontier-cycle-rhythm="' + esc(cycle.rhythm || "") + '" data-frontier-cycle-identity="' + (cycle.identity ? "1" : "0") + '" data-frontier-cycle-harvests="' + cycle.harvests + '" data-frontier-cycle-regenerations="' + cycle.regenerations + '" data-frontier-cycle-completions="' + cycle.completions + '">'
         + '<header><b>' + esc(cycle.label) + '</b><span>' + esc(cycle.phaseLabel.toUpperCase()) + ' · ' + cycle.period + 'Y</span></header>'
+        + (cycle.rhythm ? '<small class="biome-frontier__cycle-rhythm">' + esc(cycle.rhythm) + '</small>' : '')
         + '<p>' + esc(cycle.detail) + '</p>'
         + '<div class="biome-frontier__cycle-track">' + cycle.phaseLabels.map((label, index) => '<span' + (index === cycle.phase ? ' class="is-now"' : '') + '>' + esc(label) + '</span>').join("") + '</div>'
         + '<div class="biome-frontier__cycle-meta"><span>HARVEST ' + harvest + '</span><span>REGENERATION ' + regeneration + '</span><span>ROTATIONS ' + cycle.completions + '</span><span>HARVESTS ' + cycle.harvests + '</span></div>'
@@ -214,6 +215,44 @@ function identityBlock(site) {
         + '</div>';
 }
 
+function fieldNoteRow(site, note) {
+    const state = note.collected ? "done" : note.available ? "current" : "locked";
+    return '<article class="biome-frontier__field-note ' + state + '" data-frontier-field-note="' + esc(note.id) + '" data-frontier-field-note-stage="' + note.stage + '" data-frontier-field-note-state="' + state + '" data-frontier-field-note-available="' + (note.available ? "1" : "0") + '">'
+        + '<header><small>STUFE ' + note.stage + ' · ' + esc(note.stageLabel.toUpperCase()) + '</small><span>' + (note.collected ? 'AUFGENOMMEN' : note.available ? 'BEREIT' : 'GESPERRT') + '</span></header>'
+        + '<b>' + esc(note.label) + '</b>'
+        + '<p>' + esc(note.detail) + '</p>'
+        + '<small class="biome-frontier__field-requirement">VORAUSSETZUNG · ' + esc(note.requiresLabel || 'keine') + '</small>'
+        + '<em class="biome-frontier__field-reward">' + esc(note.rewardSummary) + '</em>'
+        + (note.collected ? '<span class="biome-frontier__field-done">✦ NOTIZ GESICHERT</span>'
+            : '<button type="button" class="command-choice biome-frontier__button" data-command="frontier-note" data-value="' + esc(site.id) + '" data-frontier-field-note-id="' + esc(note.id) + '"' + (note.available ? '' : ' disabled') + ' title="' + esc(note.reason) + '">NOTIZ AUFNEHMEN</button>')
+        + '</article>';
+}
+
+function fieldOrderRow(site, order) {
+    return '<article class="biome-frontier__field-order' + (order.complete ? ' is-complete' : '') + '" data-frontier-field-order="' + esc(order.id) + '" data-frontier-field-order-stage="' + order.stage + '" data-frontier-field-order-complete="' + (order.complete ? "1" : "0") + '">'
+        + '<header><div><small>AUFTRAG ' + order.index + ' · ' + order.stage + ' / ' + order.total + ' SCHRITTE</small><b>' + esc(order.label) + '</b></div><span>' + (order.complete ? 'ABGESCHLOSSEN' : 'OFFEN') + '</span></header>'
+        + '<p>' + esc(order.detail) + '</p>'
+        + '<div class="biome-frontier__field-steps">' + order.steps.map(step => '<div class="biome-frontier__field-step' + (step.complete ? ' is-done' : '') + (step.current ? ' is-now' : '') + '" data-frontier-field-step="' + esc(step.id) + '" data-frontier-field-step-state="' + (step.complete ? 'done' : step.current ? 'current' : 'locked') + '">'
+            + '<span>' + step.index + '</span><div><b>' + esc(step.label) + '</b><small>' + esc(step.detail) + '</small><em>' + esc(step.requiresLabel || 'keine Voraussetzung') + ' · ' + (step.costLabel || 'kostenlos') + ' · ' + esc(step.rewardSummary) + '</em></div></div>').join('') + '</div>'
+        + '<div class="biome-frontier__field-order-footer">'
+        + (order.complete ? '<span class="biome-frontier__field-done">✓ ALLE SCHRITTE BEZAHLT · ' + esc(order.completionRewardSummary) + '</span>'
+            : '<button type="button" class="command-choice biome-frontier__button" data-command="frontier-order" data-value="' + esc(site.id) + '" data-frontier-field-order-id="' + esc(order.id) + '"' + (order.available ? '' : ' disabled') + ' title="' + esc(order.reason) + '">' + (order.currentStep ? esc(order.currentStep.label.toUpperCase()) : 'AUFTRAGSSCHRITT') + '</button>')
+        + '<small>ABSCHLUSS · ' + esc(order.completionRewardSummary) + '</small></div>'
+        + '</article>';
+}
+
+function fieldworkBlock(site) {
+    const fieldwork = site.identity?.fieldwork || site.fieldwork;
+    if (!fieldwork) return '';
+    return '<section class="biome-frontier__fieldwork" data-frontier-fieldwork="' + esc(site.family) + '" data-frontier-field-notes="' + number(fieldwork.notesCollected) + '" data-frontier-field-notes-total="' + number(fieldwork.notesTotal) + '" data-frontier-field-orders="' + number(fieldwork.ordersComplete) + '" data-frontier-field-orders-total="' + number(fieldwork.ordersTotal) + '" data-frontier-field-note-complete="' + (fieldwork.notesComplete ? "1" : "0") + '">'
+        + '<div class="biome-frontier__section">FELDFORSCHUNG · 5 NOTIZSTUFEN · 2 AUFTRÄGE · 2 ZUSATZZYKLEN</div>'
+        + '<p class="biome-frontier__field-intro">Eine Notiz und ein Auftragsschritt pro Site und Jahr. Die Kette verlangt Vermessung, Tiefenvermessung, Signaturstufe, Relikt und je nach Biom Form, Nachfolger, Klimastufe oder Heritage. Jede Stufe zahlt sofort; die letzte Stufe und jeder Auftrag schließen mit einer eigenen Belohnung ab.</p>'
+        + '<div class="biome-frontier__field-note-chain">' + fieldwork.notes.map(note => fieldNoteRow(site, note)).join('') + '</div>'
+        + '<div class="biome-frontier__field-order-list">' + fieldwork.orders.map(order => fieldOrderRow(site, order)).join('') + '</div>'
+        + '<div class="biome-frontier__field-summary"><span>NOTIZEN ' + number(fieldwork.notesCollected) + ' / ' + number(fieldwork.notesTotal) + (fieldwork.notesComplete ? ' · KETTE KOMPLETT' : '') + '</span><span>AUFTRÄGE ' + number(fieldwork.ordersComplete) + ' / ' + number(fieldwork.ordersTotal) + '</span><span>KETTENBELOHNUNG · ' + esc(fieldwork.chainRewardSummary) + '</span></div>'
+        + '</section>';
+}
+
 function actionRow(site, action) {
     return '<button type="button" class="command-choice biome-frontier__button" data-command="frontier-action" data-value="' + esc(site.id) + '" data-frontier-action="' + esc(action.id) + '"'
         + (action.enabled ? '' : ' disabled title="' + esc(action.reason) + '"') + '>'
@@ -242,6 +281,7 @@ function card(site, index) {
         + ' data-frontier-sold="' + number(site.sold) + '" data-frontier-commissions="' + number(site.commissions) + '"'
         + ' data-frontier-identity-stage="' + (site.identity?.signature.stage || 0) + '" data-frontier-identity-total="' + (site.identity?.signature.total || 0) + '"'
         + ' data-frontier-form-stage="' + (site.identity?.formStage || 0) + '" data-frontier-heritage="' + (site.identity?.heritage || 0) + '"'
+        + ' data-frontier-field-notes="' + number(site.fieldwork?.notesCollected || 0) + '" data-frontier-field-orders="' + number(site.fieldwork?.ordersComplete || 0) + '"'
         + (site.protected ? ' data-frontier-protected="1"' : '')
         + ((openFrontierFamily ? site.family === openFrontierFamily : index === 0) ? ' open' : '') + '>'
         + '<summary><span class="biome-frontier__glyph" style="--frontier-accent:' + esc(site.palette[1] || "#9fc08e") + '">' + esc(site.glyph) + '</span>'
@@ -270,7 +310,7 @@ function card(site, index) {
                 : "Open site: harvest is cheaper now, but every take lowers condition and can cost a specialist.") + '</p>'
         + '<div class="biome-frontier__section">ROTATING FIELD COMMISSION · SIX-YEAR WORK ORDER</div>'
         + commissionCard(site)
-        + '<div class="biome-frontier__section">RECURRING CYCLES · HARVEST AND REGENERATION WINDOWS</div>'
+        + '<div class="biome-frontier__section">ZYKLEN · 6 RHYTHMEN · ERNTE- UND REGENERATIONSFENSTER</div>'
         + '<div class="biome-frontier__cycles">' + site.cycles.map(cycleRow).join("") + '</div>'
         + '<div class="biome-frontier__hazards">' + site.hazards.map(hazardRow).join("") + '</div>'
         + '<div class="biome-frontier__section">SPECIES COHORTS · ' + number(site.livingSpecies) + ' LIVING</div>'
@@ -283,6 +323,7 @@ function card(site, index) {
             + site.layers.map(layer => '<span class="biome-badge">' + esc(layer) + '</span>').join("") + '</div>' : '')
         + (site.magicShift ? '<div class="biome-frontier__magic"><b>MAGICAL SHIFT · ' + esc(site.magicShift.label) + '</b><p>' + esc(site.magicShift.detail) + '</p></div>' : '')
         + identityBlock(site)
+        + fieldworkBlock(site)
         + '<div class="biome-frontier__section">RARE GOODS</div><div class="biome-frontier__goods">' + site.goods.map(good => goodRow(site, good)).join("") + '</div>'
         + (site.history.length ? '<div class="biome-frontier__section">SITE RECORD</div><div class="biome-frontier__history">'
             + site.history.slice().reverse().map(row => '<div><b>YEAR ' + number(row.year) + ' · ' + esc(row.kind.toUpperCase()) + '</b><span>' + esc(row.text) + '</span></div>').join("") + '</div>' : '')
@@ -321,7 +362,7 @@ export function biomeFrontierBlock() {
     return '<section class="biome-frontier" data-biome-frontier="15" data-frontier-sites="' + number(sites.length) + '"'
         + ' data-frontier-vanished="' + number(stats.vanished) + '" data-frontier-conserved="' + number(stats.conserved) + '">'
         + '<div class="command-section-title">FRONTIER ECOSYSTEMS · SAVANNA, COAST, ICE, DEEP, MAGIC AND MEMORY</div>'
-        + '<p class="command-note biome-frontier__intro">Fifteen extreme and changing ecosystems are bound to the ordinary province atlas: savanna and dry woodland, mangrove, coral coast, alpine grassland, subarctic shrubland, ice desert, underground lakes, magical primeval forest, cursed wasteland, fungal and crystal ground, magically transfigured biomes, rare endemic communities, historical landforms, climate-shifted ecotones and catastrophe belts. Each site now carries thirty core cohorts plus three keystone species and six form species, fifteen rare specialists plus two identity specialists and two form specialists, fifteen named disturbances plus two signature disturbances, ten rare goods plus two raw and two processed chain goods, fifteen relict layers plus three identity relics, twenty-four field notes in six tiers, four recurring cycles and three rotating six-year field commissions. A four-step signature process, two magical forms, two climate successors, two catastrophe successors and (for historical landscapes) six reconstruction works give every family its own visible arc. The short cycles open harvest windows every few years; the long cycles return across decades with trade, diplomacy, garrison morale and magic. Signature work is deliberate: one site action per year, processing once per year, and the ecological pass remains a single bounded yearly loop. Nothing here runs per frame or replaces the 36-region atlas.</p>'
+        + '<p class="command-note biome-frontier__intro">Fifteen extreme and changing ecosystems are bound to the ordinary province atlas: savanna and dry woodland, mangrove, coral coast, alpine grassland, subarctic shrubland, ice desert, underground lakes, magical primeval forest, cursed wasteland, fungal and crystal ground, magically transfigured biomes, rare endemic communities, historical landforms, climate-shifted ecotones and catastrophe belts. Each site now carries thirty core cohorts plus three keystone species and six form species, fifteen rare specialists plus two identity specialists and two form specialists, fifteen named disturbances plus two signature disturbances, ten rare goods plus two raw and two processed chain goods, fifteen relict layers plus three identity relics, twenty-four field notes in six tiers, five linked fieldwork notes, two three-step field orders, four core recurring cycles plus two identity cycles, and three rotating six-year field commissions. A four-step signature process, two magical forms, two climate successors, two catastrophe successors and (for historical landscapes) six reconstruction works give every family its own visible arc. The short cycles open harvest windows every few years; the long cycles return across decades with trade, diplomacy, garrison morale and magic. Signature work is deliberate: one site action per year, processing once per year, and the ecological pass remains a single bounded yearly loop. Nothing here runs per frame or replaces the 36-region atlas.</p>'
         + '<div class="command-summary biome-frontier__summary">'
         + '<div><small>SITES</small><strong>' + number(sites.length) + ' / 15</strong></div>'
         + '<div><small>SURVEYED</small><strong>' + number(stats.surveyed) + ' / ' + number(sites.length) + '</strong></div>'
@@ -330,6 +371,8 @@ export function biomeFrontierBlock() {
         + '<div><small>AVERAGE CONDITION</small><strong>' + number(stats.averageCondition) + ' / 100</strong></div>'
         + '<div><small>RARE GOODS</small><strong>' + number(stats.goods) + '</strong></div>'
         + '<div><small>FIELD NOTES</small><strong>' + number(stats.discoveries) + ' / ' + number(stats.journal) + '</strong></div>'
+        + '<div><small>NEUE FELDNOTIZEN</small><strong>' + number(stats.fieldNotes) + ' / ' + number(stats.fieldNotesTotal) + '</strong></div>'
+        + '<div><small>FELDAUFTRÄGE</small><strong>' + number(stats.fieldOrders) + ' / 30</strong></div>'
         + '<div><small>CHARTERS</small><strong>' + number(stats.charters) + ' / ' + number(sites.length) + '</strong></div>'
         + '<div><small>COMMISSIONS</small><strong>' + number(stats.commissions) + '</strong></div>'
         + '<div><small>SIGNATURES</small><strong>' + number(stats.signatureSites) + ' / ' + number(sites.length) + '</strong></div>'

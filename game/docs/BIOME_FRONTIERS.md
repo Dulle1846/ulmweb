@@ -1,8 +1,8 @@
 # Frontier-Biome 1.2.23.2–16 — Savannen, Küsten, Eis, Tiefe, Magie und Erinnerung
 
-**Version:** 3.94.0
+**Version:** 3.95.0
 
-**Katalog:** `js/world/biome-frontiers.js` + `js/world/biome-frontier-expansion.js` + `js/world/biome-frontier-lifeworks.js` + `js/world/biome-frontier-horizons.js`  
+**Katalog:** `js/world/biome-frontiers.js` + `js/world/biome-frontier-expansion.js` + `js/world/biome-frontier-lifeworks.js` + `js/world/biome-frontier-horizons.js` + `js/world/biome-frontier-fieldwork.js`
 **Identität:** `js/world/biome-frontier-identities.js`
 
 **Simulation:** `js/systems/biome-frontiers.js`  
@@ -23,10 +23,12 @@ Landschaftsformen, klimaverscho­bene Ökotone und Katastrophengürtel.
 Der Katalog ist **keine zweite Karte**. Der Horizon-Pack 3.93.0 erweitert jede
 Familie auf **30 Kohorten, 15 seltene Arten, 15 benannte Störungen, 10 Güter,
 15 Relikt-Schichten, 24 Feldnotizen in sechs Stufen, 4 wiederkehrende Zyklen
-und 3 rotierende Feldaufträge**. Das sind **450 Artengruppen, 225
-Spezialisten, 225 Hazards, 150 Güter, 225 Relikt-Schichten, 360
-Langzeit-Feldnotizen, 60 Zyklen und 45 Aufträge** — 510 neue Katalogeinträge
-gegenüber 3.92.0 und 1740 Einträge insgesamt.
+und 3 rotierende Feldaufträge**. 3.95.0 ergänzt **5 Feldnotizen, 2 Aufträge mit
+je 3 Schritten und 2 Identitätszyklen** pro Familie. Das sind **450
+Artengruppen, 225 Spezialisten, 225 Hazards, 150 Güter, 225 Relikt-Schichten,
+435 Feldnotizen (360 Kern + 75 Feldforschung), 90 Zyklen (60 Kern + 30
+Identität) und 75 Aufträge (45 Kern + 30 Feldforschung)** — 510 Katalogeinträge
+aus 3.93.0 plus 225 Feldforschungseinträge aus 3.95.0.
 
 ### Identitätsebene 3.94.0 — 519 neue Einträge und vier echte Mechaniken
 
@@ -89,6 +91,54 @@ unverändert; ein alter Save erhält die Identität beim ersten
 `ensureBiomeFrontiers()` deterministisch. Der Jahrespass bleibt ein begrenzter
 Loop über 15 Sites; Störungsrisiko, Formeffekt und Nachfolgerzustand werden
 höchstens einmal pro Site und Jahr ausgewertet.
+
+### Feldforschung 3.95.0 — 225 neue Einträge und drei echte Spielwege
+
+Die drei in 1.2.23.2–16 verlangten, bis 3.94.0 aber unveränderten
+Inhaltsarten sind jetzt eine eigene Schicht im bestehenden Ledger:
+
+| Kategorie | vor 3.95.0 pro Site | 3.95.0 pro Site | vorher gesamt | nachher gesamt |
+| --- | ---: | ---: | ---: | ---: |
+| Feldnotizen | 24 | **29** (24 Kern + 5 Feldforschung) | **360** | **435** |
+| Zyklen | 4 | **6** (4 Kern + 2 Identität) | **60** | **90** |
+| Aufträge | 3 | **5** (3 rotierend + 2 Feldforschung) | **45** | **75** |
+| Auftragsschritte | 0 | **6** (2 × 3) | **0** | **90** |
+| Individuell benannte Feldforschungseinträge | 0 | **15** | **0** | **225** |
+
+Die fünf Notizstufen sind **Fund → Untersuchung → Deutung →
+Schlussfolgerung → Umsetzung**. Jede Stufe hat eigene Voraussetzungen:
+Survey, Tiefenvermessung, Signaturstufe, Relikt sowie bei den Sonderbiomen
+Form, Nachfolger, Heritage oder Klimastufe. Die Kette zahlt pro Stufe und
+zusätzlich eine Abschlussbelohnung. Jeder Auftrag hat drei Schritte mit
+Ressourcenkosten, Sofortbelohnung und Abschlussbelohnung. Pro Site und Jahr
+ist genau eine neue Notiz und genau ein Auftragsschritt möglich; die
+bestehenden Kernaktionen behalten ihr eigenes Jahresbudget.
+
+| Punkt | Familie | Feldnotiz-Kette | Aufträge | Zyklen |
+| --- | --- | --- | --- | --- |
+| 1.2.23.2 | `savanna-dry-woodland` | Rotgras-Brandspur → Termitenhügel-Querschnitt → Herdenpfad im Gras → Feuerbruch-Charta → Redpass-Saatgutregister | Die rote Weide wieder öffnen · Saatgut und Markt zugleich | Rotgras-Weidejahr 5J · Große Herdenwanderung 13J |
+| 1.2.23.3 | `mangrove` | Wurzelnetz bei Ebbe → Salzkeil im Brackwasser → Krabbenkolonie am Schlick → Sturmflut-Markierung → Brackwater-Nursery-Charta | Den Creek wieder öffnen · Propagulen für den Markt | Gezeiten-Nursery-Rhythmus 5J · Delta-Jahrhundert 13J |
+| 1.2.23.4 | `coral-coast` | Korallenskelett am Riffdach → Fischzensus am Riffdach → Thermalquelle im Riff → Spawning-Reserve am Wehr → Turquoise-Riff-Charta | Das Riffdach stabilisieren · Perlenzement und Fischmarkt | Riff-Laichjahr 5J · Korallen-Generation 13J |
+| 1.2.23.5 | `alpine-grassland` | Schneekante am Grat → Weidegrenze im Fels → Lawinenzunge → Shieling-Urkunde → Hochweide-Charta | Die Hochweide sichern · Filz und Bergkäse | Schneeschmelz-Weidejahr 5J · Gletscher-Generation 13J |
+| 1.2.23.6 | `subarctic-shrub` | Tauwürfel im Torf → Beerenbank unter dem Moos → Permafrost-Sprung → Winterweide-Pakt → Dwarf-Birch-Winterregister | Den Tauwürfel-Pfad sperren · Beeren und Birkenteer | Tauwetter-Beerengang 5J · Permafrost-Generation 13J |
+| 1.2.23.7 | `ice-desert` | Blaueis-Transsekt → Krill-Schwarm unter dem Schelf → Spaltenmarke im Weiß → Polar-Refugium am Cairn → White-Shelf-Karte | Die Schelfkante vermessen · Eislinsen und Polar tauen | Shelf-Kernjahr 5J · Polare Generation 13J |
+| 1.2.23.8 | `underground-lakes` | Wasserstandsmarke im Sumpf → Blindfisch im Siphon → Kalzit-Säule im Dom → Tiefen-Refugium am Flutmark → Cathedral-Wasserbuch | Den Sumpf ledern · Lampenöl und Sumpfzement | Sumpf-Wasserjahr 5J · Höhlen-Generation 13J |
+| 1.2.23.9 | `magic-primeval` | Oath-Stein im Moos → Veil-Pfad bei Nacht → Court-Motte im Licht → Sleeping-Accord am Horn → Thorn-Court-Charta | Den Veil-Pfad öffnen · Court-Wein und Glamour-Tinte | Court-Jahreskreis 5J · Glamour-Generation 13J |
+| 1.2.23.10 | `cursed-wasteland` | Salzlinie im Grau → Namensstein ohne Namen → Grabmotte am Hügel → Grey-Watch-Pakt am Posten → Grey-Line-Wachtbuch | Die Salzlinie halten · Ward-Kreide und schwarzes Glas | Ward-Wachjahr 5J · Fluch-Generation 13J |
+| 1.2.23.11 | `fungal-crystal` | Leuchtspore im Schacht → Kristallstaub im Luftzug → Flutmolch im Sumpf → Prism-Vent-Charta am Schacht → Crowncap-Tiefenbuch | Den Vent frei halten · Kaltlicht und Prisma | Sporen-Ventjahr 5J · Kristall-Generation 13J |
+| 1.2.23.12 | `magic-transfigured` | Erste-Form-Narbe → Glaslaub im Echo → Zwei Formen an einem Pfad → Prism-Accord im Glas → Form-Grammatik-Register | Die Form lesen · Spiegellinse und Echokord | Formwechsel-Jahr 5J · Echo-Generation 13J |
+| 1.2.23.13 | `rare-community` | Relikt-Orchidee am Hang → Serpentin-Farn im Geröll → Metapopulations-Zählung → Guardian-Pakt am Stein → Refugium-Netzwerkbuch | Den Korridor öffnen · Saatgut-Tausch und Markt | Refugium-Austauschjahr 5J · Metapopulations-Generation 13J |
+| 1.2.23.14 | `historic-landform` | Pflugfurche unter Gras → Orchard-Wall im Boden → Charter-Stein am Hof → Living-Museum am Fundament → Old-Ridge-Heritage-Buch | Die alte Furche lesen · Apfel und Heritage-Mehl | Ernte-Erinnerungsjahr 5J · Heritage-Generation 13J |
+| 1.2.23.15 | `climate-shift` | Birkensteppe am Waldrand → Trockene Eiche im Wind → Wandernde Baumgrenze → Assisted-Migration-Pakt → Moving-Treeline-Register | Die Baumgrenze begleiten · Feather-Grass-Saatgut | Trockenjahr 5J · Klima-Generation 13J |
+| 1.2.23.16 | `catastrophe-belt` | Pionier-Salzmarschen → Asche-Birke nach dem Sturm → Offene Lagune im Bruch → Succession-Garden am Mound → Drowned-Coast-Wiederaufbau | Die Lagune wieder schließen · Pionierziegel und Storm Lash | Sturm-Nachfolgejahr 5J · Katastrophen-Generation 13J |
+
+**Zyklen:** Die fünfzehn kurzen Zyklen haben Periode 5, die fünfzehn langen
+Periode 13. Beide laufen im bestehenden `settleCycles()`-Jahrespass, zahlen
+ihre Harvest-/Regenerationsfenster und bleiben mit `identity: true` aus den
+alten Journal- und Kommissionszielen heraus. **Save:** `fieldwork` liegt
+additiv unter `identity`; `ensureBiomeFrontiers()` ergänzt es in alten Saves,
+`normalizeFieldworkState()` repariert fehlende oder überzählige Stufen, und
+die Validierung prüft Notiz-IDs, Reihenfolge, Auftragsstufen und Jahre.
 
 ### Vorher/Nachher je Kategorie
 

@@ -7,7 +7,8 @@ import {
     BIOME_FRONTIER_REQUIREMENTS, BIOME_FRONTIER_SITE_LIMIT,
 } from "../../js/world/biome-frontiers.js";
 import {
-    advanceBiomeFrontierSignature, applyBiomeFrontierCatastrophe, biomeFrontierActionAvailability,
+    advanceBiomeFrontierOrder, advanceBiomeFrontierSignature, applyBiomeFrontierCatastrophe, biomeFrontierActionAvailability,
+    collectBiomeFrontierNote,
     biomeFrontierGuardrails, biomeFrontierPhaseFor, biomeFrontierSite, biomeFrontierSummary,
     conserveBiomeFrontier, craftBiomeFrontierGood, ensureBiomeFrontiers, harvestBiomeFrontier,
     reconstructBiomeFrontierLandscape, recoverBiomeFrontierSuccession, resetBiomeFrontiers,
@@ -91,12 +92,28 @@ test("all fifteen frontier ecosystems and their 1.2.23.2–16 points are complet
         }
         const tierGold = [1, 2, 3, 4, 5, 6].map(tier => family.journal.filter(entry => entry.tier === tier).reduce((sum, entry) => sum + entry.reward.gold, 0));
         for (let tier = 1; tier < tierGold.length; tier++) assert.ok(tierGold[tier] > tierGold[tier - 1], family.id + " tier rewards must rise");
-        assert.ok(family.cycles.length === 4, family.id + " needs four recurring cycles");
+        assert.equal(family.cycles.length, 6, family.id + " needs four core cycles and two identity cycles");
+        assert.equal(family.cycles.filter(cycle => !cycle.identity).length, 4, family.id + " needs its four core cycles");
+        assert.equal(family.cycles.filter(cycle => cycle.identity).length, 2, family.id + " needs two identity cycles");
         for (const cycle of family.cycles) {
             assert.equal(cycle.phaseLabels.length, 4, family.id + " cycles need four phases");
             assert.ok(cycle.period >= 4 && cycle.period <= 24, family.id + " cycles need a bounded period");
             assert.ok(cycle.reward.gold > 0, family.id + " cycles need a renewable reward");
         }
+        for (const cycle of family.cycles.filter(cycle => cycle.identity)) {
+            assert.ok(cycle.rhythm && cycle.rhythm.length > 8, family.id + " identity cycles need a readable rhythm");
+            assert.ok(cycle.detail.length > 90, family.id + " identity cycles need real German text");
+            assert.ok(cycle.period === 5 || cycle.period === 13, family.id + " identity cycles need a short or escalating rhythm");
+        }
+        assert.equal(family.fieldwork.notes.length, 5, family.id + " needs five linked field notes");
+        assert.deepEqual(family.fieldwork.notes.map(note => note.stage), [1, 2, 3, 4, 5], family.id + " needs five staged field notes");
+        assert.equal(family.fieldwork.orders.length, 2, family.id + " needs two field orders");
+        for (const order of family.fieldwork.orders) {
+            assert.equal(order.steps.length, 3, family.id + " orders need three steps");
+            assert.ok(order.label.length > 5 && order.detail.length > 60, family.id + " orders need readable text");
+            assert.ok(order.completion.gold > 0, family.id + " orders need a completion reward");
+        }
+        assert.ok(family.fieldwork.chainReward.gold > 0, family.id + " needs a field-note chain reward");
         assert.equal(family.palette.length, 3, family.id + " needs a palette");
         assert.ok(family.climateAnalog.length >= 3, family.id + " needs a climate sequence");
         assert.ok(family.referenceSeed > 0, family.id + " needs a reference seed");
@@ -109,7 +126,24 @@ test("all fifteen frontier ecosystems and their 1.2.23.2–16 points are complet
             assert.ok(commission.at >= 1 && commission.reward.gold > 0, family.id + " commission needs a real target and reward");
         }
     }
-    assert.equal(new Set(BIOME_FRONTIER_FAMILIES.map(row => row.referenceSeed)).size, 15);
+            assert.equal(new Set(BIOME_FRONTIER_FAMILIES.map(row => row.referenceSeed)).size, 15);
+    const fieldworkIds = new Set();
+    const fieldworkLabels = new Set();
+    for (const family of BIOME_FRONTIER_FAMILIES) {
+        for (const entry of [
+            ...family.fieldwork.notes,
+            ...family.fieldwork.orders,
+            ...family.fieldwork.orders.flatMap(order => order.steps),
+            ...family.fieldwork.cycles,
+        ]) {
+            assert.ok(entry.id && !fieldworkIds.has(entry.id), "duplicate fieldwork id " + entry.id);
+            assert.ok(entry.label && !fieldworkLabels.has(entry.label), "duplicate fieldwork label " + entry.label);
+            fieldworkIds.add(entry.id);
+            fieldworkLabels.add(entry.label);
+        }
+    }
+    assert.equal(fieldworkIds.size, 225);
+    assert.equal(fieldworkLabels.size, 225);
     assert.ok(biomeFrontierGuardrails().length >= 5);
     assert.equal(biomeFrontierPhaseFor(0).id, "vanished");
     assert.equal(biomeFrontierPhaseFor(70).id, "resilient");
@@ -515,6 +549,118 @@ test("rotating commissions open after survey, pay exactly once and rotate each s
     assert.equal(restored.commissions, 1, "rotation must not pay the old commission twice");
 });
 
+test("field notes and field orders are bounded player actions with real gates and a save-safe completion", () => {
+    const model = setup();
+    const site = siteByFamily(model, "savanna-dry-woodland");
+    assert.equal(Object.keys(site.cycles).length, 6);
+    assert.equal(site.identity.fieldwork.notes.length, 0);
+    assert.equal(site.identity.fieldwork.orders["sav-fo-1"].stage, 0);
+
+    state.year = 1;
+    assert.equal(collectBiomeFrontierNote(site.id, "sav-fn-1").ok, false, "a field note needs its survey gate");
+    assert.equal(surveyBiomeFrontier(site.id).ok, true);
+    const goldBefore = state.resources.gold;
+    const first = collectBiomeFrontierNote(site.id, "sav-fn-1");
+    assert.equal(first.ok, true);
+    assert.ok(state.resources.gold > goldBefore, "a field note pays its own reward");
+    site.deepSurveyed = true;
+    assert.equal(collectBiomeFrontierNote(site.id, "sav-fn-2").reason, "Eine Feldnotiz pro Site und Jahr.");
+    site.deepSurveyed = false;
+
+    state.year = 2;
+    fund();
+    assert.equal(surveyBiomeFrontier(site.id).ok, true, "the second survey opens the deep layer");
+    assert.equal(collectBiomeFrontierNote(site.id, "sav-fn-2").ok, true);
+    state.year = 3;
+    fund();
+    assert.equal(advanceBiomeFrontierSignature(site.id).ok, true);
+    assert.match(collectBiomeFrontierNote(site.id, "sav-fn-3").reason, /Signaturstufe 2/);
+    state.year = 4;
+    fund();
+    assert.equal(advanceBiomeFrontierSignature(site.id).ok, true);
+    assert.equal(collectBiomeFrontierNote(site.id, "sav-fn-3").ok, true);
+    assert.match(collectBiomeFrontierNote(site.id, "sav-fn-4").reason, /Relikt/);
+    state.year = 5;
+    fund();
+    assert.equal(advanceBiomeFrontierSignature(site.id).ok, true);
+    assert.equal(collectBiomeFrontierNote(site.id, "sav-fn-4").ok, true);
+    assert.match(collectBiomeFrontierNote(site.id, "sav-fn-5").reason, /Signaturstufe 4/);
+    state.year = 6;
+    fund();
+    assert.equal(advanceBiomeFrontierSignature(site.id).ok, true);
+    const finalNote = collectBiomeFrontierNote(site.id, "sav-fn-5");
+    assert.equal(finalNote.ok, true);
+    assert.equal(finalNote.complete, true);
+    assert.equal(site.identity.fieldwork.noteComplete, true);
+
+    state.year = 7;
+    fund();
+    assert.equal(advanceBiomeFrontierOrder(site.id, "sav-fo-1").ok, true);
+    assert.equal(advanceBiomeFrontierOrder(site.id, "sav-fo-1").reason, "Ein Auftragsschritt pro Site und Jahr.");
+    state.year = 8;
+    fund();
+    assert.equal(advanceBiomeFrontierOrder(site.id, "sav-fo-1").ok, true);
+    state.year = 9;
+    fund();
+    const orderOne = advanceBiomeFrontierOrder(site.id, "sav-fo-1");
+    assert.equal(orderOne.ok, true);
+    assert.equal(orderOne.complete, true);
+    state.year = 10;
+    fund();
+    assert.equal(advanceBiomeFrontierOrder(site.id, "sav-fo-2").ok, true);
+    state.year = 11;
+    fund();
+    assert.equal(advanceBiomeFrontierOrder(site.id, "sav-fo-2").ok, true);
+    state.year = 12;
+    fund();
+    const orderTwo = advanceBiomeFrontierOrder(site.id, "sav-fo-2");
+    assert.equal(orderTwo.ok, true);
+    assert.equal(orderTwo.complete, true);
+
+    const view = biomeFrontierSite(site.id);
+    assert.equal(view.fieldwork.notesCollected, 5);
+    assert.equal(view.fieldwork.ordersComplete, 2);
+    assert.equal(view.fieldwork.orderStepsComplete, 6);
+    assert.equal(model.stats.fieldNotes, 5);
+    assert.equal(model.stats.noteChains, 1);
+    assert.equal(model.stats.fieldOrders, 2);
+    assert.equal(model.stats.orderSteps, 6);
+    assert.equal(biomeFrontierSummary().stats.fieldNoteChains, 1);
+
+    const snapshot = serializeBiomeFrontierState();
+    assert.equal(validateBiomeFrontierSnapshot(snapshot), true);
+    const savedFieldwork = JSON.stringify(site.identity.fieldwork);
+    resetState();
+    restoreBiomeFrontierState(JSON.parse(JSON.stringify(snapshot)));
+    const restored = siteByFamily(state.biomeFrontiers, "savanna-dry-woodland");
+    assert.equal(JSON.stringify(restored.identity.fieldwork), savedFieldwork);
+    assert.equal(restored.identity.fieldwork.noteComplete, true);
+
+    const invalidNote = JSON.parse(JSON.stringify(snapshot));
+    invalidNote.sites[0].identity.fieldwork.notes = ["sav-fn-1", "sav-fn-1"];
+    assert.throws(() => validateBiomeFrontierSnapshot(invalidNote), /field-note chain/i);
+    const invalidStage = JSON.parse(JSON.stringify(snapshot));
+    invalidStage.sites[0].identity.fieldwork.orders["sav-fo-1"].stage = 99;
+    assert.throws(() => validateBiomeFrontierSnapshot(invalidStage), /field-order step/i);
+});
+
+test("identity cycles keep their own short and escalating rhythm without inflating core cycle targets", () => {
+    const model = setup();
+    const site = siteByFamily(model, "savanna-dry-woodland");
+    assert.equal(Object.keys(site.cycles).length, 6);
+    assert.ok(site.cycles["sav-fc-1"] && site.cycles["sav-fc-2"]);
+    const view = biomeFrontierSite(site.id);
+    assert.equal(view.cycles.filter(cycle => cycle.identity).length, 2);
+    assert.ok(view.cycles.find(cycle => cycle.id === "sav-fc-1").rhythm.includes("KURZRHYTHMUS"));
+    assert.ok(view.cycles.find(cycle => cycle.id === "sav-fc-2").rhythm.includes("ESKALATION"));
+    site.cycles["sav-fc-1"].harvests = 50;
+    site.cycles["sav-fc-2"].completions = 50;
+    assert.equal(__internals.cycleTotals(site).harvests, 0, "identity cycles must not accelerate core commission targets");
+    assert.equal(__internals.cycleTotals(site).completions, 0);
+    site.cycles.seasonal.harvests = 2;
+    assert.equal(__internals.cycleTotals(site).harvests, 2);
+});
+
 test("recurring frontier cycles pay renewable harvests, regenerate the site and touch other systems", () => {
     const model = setup();
     state.morale = 55;
@@ -592,6 +738,111 @@ test("a stored frontier ledger round-trips through JSON with the same sites and 
     const duplicate = JSON.parse(JSON.stringify(snapshot));
     duplicate.sites[1].family = duplicate.sites[0].family;
     assert.throws(() => validateBiomeFrontierSnapshot(duplicate), /duplicate/i);
+});
+
+test("every family completes its full fieldwork chain and both orders through real actions", () => {
+    const model = setup();
+    const sites = model.sites;
+    const dataFor = family => BIOME_FRONTIER_FAMILIES.find(row => row.id === family).fieldwork;
+    const noteId = (site, index) => dataFor(site.family).notes[index].id;
+    const orderId = (site, index) => dataFor(site.family).orders[index].id;
+    const fundAll = () => { Object.assign(state.resources, { gold: 100000, wood: 100000, stone: 100000, food: 100000 }); };
+    for (const site of sites) {
+        state.year = 1;
+        fundAll();
+        assert.equal(surveyBiomeFrontier(site.id).ok, true, site.family + " must be surveyable");
+        assert.equal(collectBiomeFrontierNote(site.id, noteId(site, 0)).ok, true, site.family + " note 1");
+    }
+    for (const site of sites) {
+        state.year = 2;
+        fundAll();
+        assert.equal(surveyBiomeFrontier(site.id).ok, true, site.family + " must allow a deep survey");
+        assert.equal(collectBiomeFrontierNote(site.id, noteId(site, 1)).ok, true, site.family + " note 2");
+    }
+    for (const site of sites) {
+        state.year = 3;
+        fundAll();
+        assert.equal(advanceBiomeFrontierSignature(site.id).ok, true, site.family + " signature 1");
+    }
+    for (const site of sites) {
+        state.year = 4;
+        fundAll();
+        assert.equal(advanceBiomeFrontierSignature(site.id).ok, true, site.family + " signature 2");
+        assert.equal(collectBiomeFrontierNote(site.id, noteId(site, 2)).ok, true, site.family + " note 3");
+    }
+    for (const site of sites) {
+        state.year = 5;
+        fundAll();
+        assert.equal(advanceBiomeFrontierSignature(site.id).ok, true, site.family + " signature 3");
+        assert.equal(collectBiomeFrontierNote(site.id, noteId(site, 3)).ok, true, site.family + " note 4");
+    }
+    for (const site of sites) {
+        state.year = 6;
+        fundAll();
+        assert.equal(advanceBiomeFrontierSignature(site.id).ok, true, site.family + " signature 4");
+        assert.equal(collectBiomeFrontierNote(site.id, noteId(site, 4)).ok, true, site.family + " note 5");
+        assert.equal(site.identity.fieldwork.noteComplete, true, site.family + " chain complete");
+    }
+    for (const site of sites) {
+        state.year = 7;
+        fundAll();
+        assert.equal(advanceBiomeFrontierOrder(site.id, orderId(site, 0)).ok, true, site.family + " order 1 step 1");
+    }
+    for (const site of sites) {
+        state.year = 8;
+        fundAll();
+        assert.equal(advanceBiomeFrontierOrder(site.id, orderId(site, 0)).ok, true, site.family + " order 1 step 2");
+    }
+    for (const site of sites) {
+        state.year = 9;
+        fundAll();
+        assert.equal(advanceBiomeFrontierOrder(site.id, orderId(site, 0)).ok, true, site.family + " order 1 step 3");
+    }
+    for (const site of sites) {
+        state.year = 10;
+        fundAll();
+        assert.equal(advanceBiomeFrontierOrder(site.id, orderId(site, 1)).ok, true, site.family + " order 2 step 1");
+    }
+    for (const site of sites) {
+        state.year = 11;
+        fundAll();
+        assert.equal(advanceBiomeFrontierOrder(site.id, orderId(site, 1)).ok, true, site.family + " order 2 step 2");
+    }
+    for (const site of sites) {
+        state.year = 12;
+        fundAll();
+        assert.equal(advanceBiomeFrontierOrder(site.id, orderId(site, 1)).ok, true, site.family + " order 2 step 3");
+        assert.equal(site.identity.fieldwork.orders[orderId(site, 1)].stage, 3, site.family + " order 2 complete");
+    }
+    assert.equal(model.stats.fieldNotes, 75);
+    assert.equal(model.stats.noteChains, 15);
+    assert.equal(model.stats.fieldOrders, 30);
+    assert.equal(model.stats.orderSteps, 90);
+});
+
+test("an old frontier save receives fieldwork and identity cycles through normalization", () => {
+    const model = setup();
+    const site = siteByFamily(model, "savanna-dry-woodland");
+    state.year = 2;
+    updateBiomeFrontiers();
+    const snapshot = serializeBiomeFrontierState();
+    delete snapshot.sites[0].identity.fieldwork;
+    delete snapshot.sites[0].cycles["sav-fc-1"];
+    delete snapshot.sites[0].cycles["sav-fc-2"];
+    delete snapshot.stats.fieldNotes;
+    delete snapshot.stats.noteChains;
+    delete snapshot.stats.fieldOrders;
+    delete snapshot.stats.orderSteps;
+    assert.equal(validateBiomeFrontierSnapshot(snapshot), true);
+    resetState();
+    restoreBiomeFrontierState(JSON.parse(JSON.stringify(snapshot)));
+    const restored = siteByFamily(state.biomeFrontiers, "savanna-dry-woodland");
+    assert.deepEqual(restored.identity.fieldwork.notes, []);
+    assert.equal(Object.keys(restored.identity.fieldwork.orders).length, 2);
+    assert.equal(Object.keys(restored.cycles).length, 6);
+    assert.ok(restored.cycles["sav-fc-1"] && restored.cycles["sav-fc-2"]);
+    assert.equal(state.biomeFrontiers.stats.fieldNotes, 0);
+    assert.equal(state.biomeFrontiers.stats.orderSteps, 0);
 });
 
 test("a 300-year soak keeps every frontier archive bounded", { timeout: 120000 }, () => {

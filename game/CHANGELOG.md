@@ -1,13 +1,37 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.94.0`
-**Next development line:** `3.94.0-dev`
+**Current production version:** `3.95.0`
+**Next development line:** `3.95.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-11-28 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.95.0 — Feldforschung: 225 neue Feldnotizen, Aufträge und Zyklen
+
+Die drei in 1.2.23.2–16 noch unveränderten Inhaltsarten sind jetzt echte
+Spielmechanik. Jede der fünfzehn Frontier-Familien erhält **5 Feldnotizen**
+(Fund → Untersuchung → Deutung → Schlussfolgerung → Umsetzung), **2 Aufträge
+mit je 3 Schritten** und **2 eigene Zyklen**: ein kurzer Fünfjahresrhythmus und
+eine dreizehnjährige Eskalation. Das sind **75 Feldnotizen, 30 Aufträge, 90
+Auftragsschritte und 30 Zyklen** — **225 neue, individuell benannte Einträge**.
+
+**Neue Mechanik:** Feldnotizen und Aufträge sind eigene Buttons mit einem
+Jahresbudget pro Site; sie laufen nicht im Frame und nicht als automatische
+Zähler. Jede Notiz verlangt Vermessung, Tiefenvermessung, Signaturstufe,
+Relikt und bei den Sonderbiomen Form, Nachfolger, Heritage oder Klimastufe.
+Jeder Auftragsschritt kostet Ressourcen, zahlt sofort und schließt mit einer
+eigenen Belohnung ab. Die Kette zahlt zusätzlich eine Abschlussbelohnung.
+
+**Zahlen:** Feldnotizen **360 → 435** (24 → 29 pro Site), Zyklen **60 → 90**
+(4 → 6 pro Site), Aufträge **45 → 75** (3 → 5 pro Site); die Kernziele der
+bestehenden Journal- und Kommissionsebenen zählen weiterhin nur die vier
+Kernzyklen. Der Save bleibt additiv: `ensureBiomeFrontiers()` ergänzt fehlende
+Feldforschung und die zwei Identitätszyklen in alten Saves, ohne das Schema zu
+ändern. UI, Tooltips, 44-px-Ziele, Desktop- und sechs Mobile-/Querformat-
+Viewports sind im Frontier-Register geprüft.
 
 ## 3.94.0 — Biom-Identitäten: 519 neue Einträge und vier echte Mechaniken
 
