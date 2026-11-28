@@ -1,4 +1,4 @@
-# Low-end panel audit (3.90.4)
+# Low-end panel audit (3.91.1)
 
 The management deck is the part of Kings & Cards that grows most with a living
 realm. This release makes its cost visible and keeps every newly added panel on
@@ -27,6 +27,9 @@ the same bounded mount path that was already proven on phones.
 - **Markup is generated in bounded parts.** The forest atlas, people register,
   stores, building register, World Map, City, Shadow Court, exploration and
   biome decks hand the staged hydrator a list of thunks and section descriptors.
+  The expanded frontier register keeps each site's twelve cohorts, six
+  specialists, six hazards, four goods and six field notes inside the same
+  bounded parts instead of rebuilding a 190 KB string.
   Up to six cheap parts share one bounded preparation task under an 8 ms JS
   budget; an unfinished producer can hand the scheduler its next slice instead
   of creating hundreds of empty placeholder frames. Preparation mutates no DOM,
