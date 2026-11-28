@@ -11,6 +11,7 @@ import { addLog } from "../core/event-log.js";
 import { addResource } from "./resources.js";
 import { getClimateDrift } from "./climate-drift.js";
 import { applyPoliticalEffects } from "./politics.js";
+import { BIOME_FRONTIER_IDENTITIES } from "../world/biome-frontier-identities.js";
 import {
     BIOME_FRONTIER_ACTIONS, BIOME_FRONTIER_ASPECTS, BIOME_FRONTIER_BY_ID,
     BIOME_FRONTIER_CYCLE_LIMIT, BIOME_FRONTIER_FAMILIES, BIOME_FRONTIER_GOOD_LIMIT,
@@ -28,6 +29,8 @@ export const BIOME_FRONTIER_VANISH_CONDITION = 0.5;
 export const BIOME_FRONTIER_REVIVE_CONDITION = 16;
 export const BIOME_FRONTIER_GOOD_STOCK_LIMIT = 40;
 export const BIOME_FRONTIER_COMMISSION_PERIOD_YEARS = 6;
+export const BIOME_FRONTIER_IDENTITY_DISTURBANCE_LIMIT = 6;
+export const BIOME_FRONTIER_IDENTITY_FORM_LIMIT = 2;
 
 const COMMISSION_GOAL_LABELS = Object.freeze({
     restored: "RESTORE SITE WORK",
@@ -309,6 +312,88 @@ function createGoods(def) {
     }));
 }
 
+function identityFor(site) {
+    return BIOME_FRONTIER_IDENTITIES[site?.family] || null;
+}
+
+function identityGoodsState(identity) {
+    const goods = {};
+    for (const good of identity?.goods || []) goods[good.id] = 0;
+    return goods;
+}
+
+function createIdentityState(def, year) {
+    const identity = BIOME_FRONTIER_IDENTITIES[def.id] || null;
+    if (!identity) return null;
+    return {
+        signature: 0,
+        form: def.aspect === "transfigured" ? Math.min(1, identity.forms.length) : 0,
+        formSince: def.aspect === "transfigured" ? Math.max(1, year - 3) : 0,
+        climateStage: 0,
+        heritage: 0,
+        succession: null,
+        goods: identityGoodsState(identity),
+        relics: [],
+        disturbances: [],
+        lastCraftYear: 0,
+        lastRewriteYear: 0,
+        lastReconstructYear: 0,
+        lastRecoveryYear: 0,
+        signatureCompletions: 0,
+    };
+}
+
+function normalizeSuccession(saved, identity) {
+    if (!saved || typeof saved !== "object" || Array.isArray(saved)) return null;
+    const row = (identity?.catastrophes || []).find(entry => entry.id === String(saved.id));
+    if (!row) return null;
+    return {
+        id: row.id,
+        year: Math.max(1, Math.floor(num(saved.year, 1))),
+        severity: round(clamp(num(saved.severity, 0.5), 0, 1), 2),
+    };
+}
+
+function normalizeIdentityState(saved, def, year) {
+    const identity = BIOME_FRONTIER_IDENTITIES[def.id] || null;
+    if (!identity) return null;
+    const source = saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
+    const goodsSource = source.goods && typeof source.goods === "object" && !Array.isArray(source.goods) ? source.goods : {};
+    const goods = identityGoodsState(identity);
+    for (const good of identity.goods) {
+        goods[good.id] = clamp(Math.floor(num(goodsSource[good.id], 0)), 0, BIOME_FRONTIER_GOODS_CAP);
+    }
+    const relicSet = new Set(identity.relics);
+    const relics = Array.isArray(source.relics)
+        ? [...new Set(source.relics.filter(row => relicSet.has(String(row))).map(String))].slice(0, identity.relics.length)
+        : [];
+    const disturbanceIds = new Set(identity.disturbances.map(row => row.id));
+    const disturbances = Array.isArray(source.disturbances)
+        ? source.disturbances.filter(row => row && disturbanceIds.has(String(row.id))).map(row => ({
+            id: String(row.id),
+            year: Math.max(1, Math.floor(num(row.year, 1))),
+            severity: round(clamp(num(row.severity, 0.2), 0, 1), 2),
+        })).slice(-BIOME_FRONTIER_IDENTITY_DISTURBANCE_LIMIT)
+        : [];
+    const defaultForm = def.aspect === "transfigured" ? Math.min(1, identity.forms.length) : 0;
+    return {
+        signature: clamp(Math.floor(num(source.signature, 0)), 0, identity.signature.steps.length),
+        form: clamp(Math.floor(num(source.form, defaultForm)), 0, Math.min(BIOME_FRONTIER_IDENTITY_FORM_LIMIT, identity.forms.length)),
+        formSince: Math.max(0, Math.floor(num(source.formSince, defaultForm ? year : 0))),
+        climateStage: clamp(Math.floor(num(source.climateStage, 0)), 0, identity.climate.length),
+        heritage: clamp(Math.floor(num(source.heritage, 0)), 0, identity.works.length),
+        succession: normalizeSuccession(source.succession, identity),
+        goods,
+        relics,
+        disturbances,
+        lastCraftYear: Math.max(0, Math.floor(num(source.lastCraftYear, 0))),
+        lastRewriteYear: Math.max(0, Math.floor(num(source.lastRewriteYear, 0))),
+        lastReconstructYear: Math.max(0, Math.floor(num(source.lastReconstructYear, 0))),
+        lastRecoveryYear: Math.max(0, Math.floor(num(source.lastRecoveryYear, 0))),
+        signatureCompletions: Math.max(0, Math.floor(num(source.signatureCompletions, 0))),
+    };
+}
+
 export function createBiomeFrontierSite(def, index, seed, year = yearNow()) {
     const siteSeed = hash32(seed, hashString(def.id), index + 1, 0x46524e54);
     const linked = linkedAtlasRegion(def);
@@ -361,6 +446,7 @@ export function createBiomeFrontierSite(def, index, seed, year = yearNow()) {
         commissions: 0,
         commission: null,
         cycles: createCycles(def, year, siteSeed),
+        identity: createIdentityState(def, year),
         history: [],
     };
 }
@@ -383,7 +469,9 @@ function baseState(year = yearNow()) {
             stabilised: 0, vanished: 0, transfigured: 0, climateShifts: 0,
             magicEvents: 0, catastrophes: 0, goods: 0, discoveries: 0,
             cycleHarvests: 0, cycleRegenerations: 0, cycleCompletions: 0,
-            sold: 0, commissions: 0,
+            sold: 0, commissions: 0, signatureSteps: 0, signatures: 0,
+            forms: 0, reversions: 0, recoveries: 0, crafted: 0, reconstructions: 0,
+            successions: 0, identityDisturbances: 0,
         },
     };
 }
@@ -523,6 +611,7 @@ function normalizeSite(row, def, index, seed, year) {
         commissions: Math.max(0, Math.floor(num(saved.commissions, 0))),
         commission: normalizeCommission(saved.commission, def, year),
         cycles: normalizeCycles(saved.cycles, def, year, seed),
+        identity: normalizeIdentityState(saved.identity, def, year),
         history: Array.isArray(saved.history)
             ? saved.history.map(normalizeHistory).filter(Boolean).slice(-BIOME_FRONTIER_SITE_HISTORY_LIMIT)
             : [],
@@ -573,6 +662,15 @@ function normalizeModel(snapshot) {
             cycleCompletions: Math.max(0, Math.floor(num(snapshot.stats?.cycleCompletions, 0))),
             sold: Math.max(0, Math.floor(num(snapshot.stats?.sold, 0))),
             commissions: Math.max(0, Math.floor(num(snapshot.stats?.commissions, 0))),
+            signatureSteps: Math.max(0, Math.floor(num(snapshot.stats?.signatureSteps, 0))),
+            signatures: Math.max(0, Math.floor(num(snapshot.stats?.signatures, 0))),
+            forms: Math.max(0, Math.floor(num(snapshot.stats?.forms, 0))),
+            reversions: Math.max(0, Math.floor(num(snapshot.stats?.reversions, 0))),
+            recoveries: Math.max(0, Math.floor(num(snapshot.stats?.recoveries, 0))),
+            crafted: Math.max(0, Math.floor(num(snapshot.stats?.crafted, 0))),
+            reconstructions: Math.max(0, Math.floor(num(snapshot.stats?.reconstructions, 0))),
+            successions: Math.max(0, Math.floor(num(snapshot.stats?.successions, 0))),
+            identityDisturbances: Math.max(0, Math.floor(num(snapshot.stats?.identityDisturbances, 0))),
         },
     };
 }
@@ -582,6 +680,13 @@ export function ensureBiomeFrontiers() {
         state.biomeFrontiers = baseState(yearNow());
     }
     if (!state.biomeFrontiers.sites.length) state.biomeFrontiers = baseState(yearNow());
+    // Additive migration for a ledger written by an earlier 1.2.23 build.
+    // No existing field is replaced and no catalogue id is invented.
+    for (const site of state.biomeFrontiers.sites) {
+        if (!site || site.identity) continue;
+        const def = definitionFor(site);
+        if (def) site.identity = normalizeIdentityState(null, def, yearNow());
+    }
     return state.biomeFrontiers;
 }
 
@@ -718,6 +823,8 @@ function rewardSummary(reward = {}) {
         reward.corruption ? (reward.corruption > 0 ? "+" : "") + reward.corruption + " corruption" : "",
         reward.goods ? "+" + reward.goods + " goods" : "",
         reward.prestige ? "+" + reward.prestige + " prestige" : "",
+        reward.condition ? (reward.condition > 0 ? "+" : "") + reward.condition + " condition" : "",
+        reward.extent ? (reward.extent > 0 ? "+" : "") + reward.extent + " extent" : "",
         reward.charter ? "crown charter" : "",
     ].filter(Boolean).join(", ");
 }
@@ -734,6 +841,8 @@ function applyFrontierReward(model, site, reward = {}) {
     if (reward.military) bolsterFrontierGarrison(reward.military);
     if (reward.magic) site.magic = round(clamp(num(site.magic, 0) + reward.magic, 0, 100), 1);
     if (reward.corruption) site.corruption = round(clamp(num(site.corruption, 0) + reward.corruption, 0, 100), 1);
+    if (reward.condition) site.condition = round(clamp(num(site.condition, 0) + reward.condition, 0, 100), 1);
+    if (reward.extent) site.extent = round(clamp(num(site.extent, 0) + reward.extent, 0, 100), 1);
     if (reward.goods) addCycleGoods(site, reward.goods);
     if (reward.prestige) {
         if (!state.legacy || typeof state.legacy !== "object") state.legacy = {};
@@ -846,13 +955,13 @@ function costLabel(cost) {
         .filter(Boolean).join(", ");
 }
 
-function actionEntry(id, site, model, enabled, reason = "") {
-    const definition = BIOME_FRONTIER_ACTIONS[id];
+function actionEntry(id, site, model, enabled, reason = "", definition = BIOME_FRONTIER_ACTIONS[id]) {
+    const costSource = definition?.cost || definition || {};
     return {
         id,
-        label: definition.label.toUpperCase(),
-        cost: { gold: definition.gold || 0, wood: definition.wood || 0, stone: definition.stone || 0 },
-        detail: definition.detail,
+        label: String(definition?.label || id).toUpperCase(),
+        cost: { gold: costSource.gold || 0, wood: costSource.wood || 0, stone: costSource.stone || 0 },
+        detail: definition?.detail || "",
         enabled: Boolean(enabled),
         reason: enabled ? "" : reason,
     };
@@ -889,11 +998,146 @@ export function biomeFrontierActionAvailability(site, model = ensureBiomeFrontie
         actions.push(actionEntry("stabilise", site, model, !acted && gold >= 16 && stone >= 4,
             locked || "Needs 16 gold and 4 stone."));
     }
+    const identity = identityFor(site);
+    const row = site.identity;
+    if (identity && row && site.surveyed && site.phase !== "vanished") {
+        if (row.signature < identity.signature.steps.length) {
+            const step = identity.signature.steps[row.signature];
+            const cost = identity.signature.cost;
+            const definition = {
+                label: identity.signature.action + " · STEP " + (row.signature + 1) + "/" + identity.signature.steps.length,
+                cost,
+                detail: identity.signature.detail + " Next: " + step.label + ".",
+            };
+            actions.push(actionEntry("signature", site, model, !acted && hasResources(cost), locked || costLabel(cost), definition));
+        }
+        if (row.form < identity.forms.length) {
+            const cost = { gold: 16, stone: 6 };
+            actions.push(actionEntry("rewrite", site, model, !acted && site.magic >= 32 && hasResources(cost),
+                locked || (site.magic < 32 ? "Needs wild magic 32; this site is too settled to hold a new form." : costLabel(cost)), {
+                    label: "RITUAL OF REWRITING · FORM " + (row.form + 1) + "/" + identity.forms.length,
+                    cost,
+                    detail: "A permanent, visible layer: the site takes " + identity.forms[row.form].label + " and its old community is held in the record.",
+                }));
+        }
+        if (row.form > 0) {
+            const cost = { gold: 12, stone: 4 };
+            actions.push(actionEntry("revert", site, model, !acted && hasResources(cost), locked || costLabel(cost), {
+                label: "RETURN TO NATIVE FORM", cost,
+                detail: "End the active form and restore the family's native community, palette and yield profile.",
+            }));
+        }
+        if (identity.works.length && row.heritage < identity.works.length) {
+            const work = identity.works[row.heritage];
+            actions.push(actionEntry("reconstruct", site, model, !acted && hasResources(work.cost), locked || costLabel(work.cost), {
+                label: work.label, cost: work.cost, detail: work.detail,
+            }));
+        }
+    }
+    if (identity && row && row.succession && site.phase !== "vanished") {
+        const cost = { gold: 24, wood: 10 };
+        actions.push(actionEntry("recover", site, model, !acted && hasResources(cost), locked || costLabel(cost), {
+            label: "RECOVER NATIVE BIOME", cost,
+            detail: "Remove the successor community and return the site to its named native biome.",
+        }));
+    }
     for (const entry of actions) {
         if (entry.enabled) continue;
         if (!entry.reason) entry.reason = entry.id === "survey" || entry.id === "deepSurvey" ? "Not enough gold." : "Not available.";
     }
     return actions;
+}
+
+function identitySummary(site) {
+    const identity = identityFor(site);
+    const row = site.identity;
+    if (!identity || !row) return null;
+    const activeForm = row.form > 0 ? identity.forms[row.form - 1] || null : null;
+    const activeClimate = row.climateStage > 0 ? identity.climate[row.climateStage - 1] || null : null;
+    const activeSuccession = row.succession
+        ? identity.catastrophes.find(entry => entry.id === row.succession.id) || null
+        : null;
+    const signature = {
+        id: identity.signature.id,
+        label: identity.signature.label,
+        action: identity.signature.action,
+        detail: identity.signature.detail,
+        cost: { ...identity.signature.cost },
+        stage: row.signature,
+        total: identity.signature.steps.length,
+        complete: row.signature >= identity.signature.steps.length,
+        nextLabel: identity.signature.steps[row.signature]?.label || identity.signature.completion.label,
+        completion: { ...identity.signature.completion, reward: { ...identity.signature.completion.reward } },
+        steps: identity.signature.steps.map((step, index) => ({
+            label: step.label,
+            reward: { ...step.reward },
+            rewardSummary: rewardSummary(step.reward),
+            index: index + 1,
+            complete: index < row.signature,
+            current: index === row.signature,
+        })),
+    };
+    const works = identity.works.map((work, index) => ({
+        ...work,
+        cost: { ...work.cost },
+        reward: { ...work.reward },
+        rewardSummary: rewardSummary(work.reward),
+        stage: index + 1,
+        complete: index < row.heritage,
+        current: index === row.heritage,
+    }));
+    return {
+        signature,
+        keystones: identity.keystones.map(entry => ({ ...entry })),
+        specialists: identity.specialists.map(entry => ({ ...entry, bonus: { ...entry.bonus } })),
+        disturbances: identity.disturbances.map(entry => {
+            const records = row.disturbances.filter(record => record.id === entry.id);
+            const latest = records[records.length - 1] || null;
+            return { ...entry, count: records.length, year: latest?.year || 0, severity: latest?.severity || 0 };
+        }),
+        chain: identity.goods.map(good => ({
+            ...good,
+            recipe: good.recipe ? { ...good.recipe, cost: { ...good.recipe.cost } } : null,
+            stock: Math.max(0, Math.floor(num(row.goods?.[good.id], 0))),
+            canCraft: Boolean(good.recipe && num(row.goods?.[good.recipe.from], 0) >= good.recipe.amount
+                && hasResources(good.recipe.cost)),
+        })),
+        relics: identity.relics.map(label => ({ label, unlocked: row.relics.includes(label) })),
+        forms: identity.forms.map((entry, index) => ({
+            ...entry,
+            palette: [...entry.palette],
+            species: [...entry.species],
+            index: index + 1,
+            active: row.form === index + 1,
+        })),
+        form: activeForm ? { ...activeForm, palette: [...activeForm.palette], species: [...activeForm.species], active: true } : null,
+        climate: identity.climate.map((entry, index) => ({
+            ...entry,
+            palette: [...entry.palette],
+            index: index + 1,
+            active: row.climateStage === index + 1,
+        })),
+        climateStage: row.climateStage,
+        climateLabel: activeClimate?.label || null,
+        succession: activeSuccession ? {
+            ...activeSuccession,
+            palette: [...activeSuccession.palette],
+            year: row.succession.year,
+            severity: row.succession.severity,
+        } : null,
+        catastrophes: identity.catastrophes.map(entry => ({ ...entry, palette: [...entry.palette] })),
+        works,
+        heritage: row.heritage,
+        formStage: row.form,
+        formLabel: activeForm?.label || null,
+        label: activeForm?.label || activeSuccession?.label || activeClimate?.label || null,
+        palette: activeForm?.palette || activeSuccession?.palette || activeClimate?.palette || null,
+        signatureCompletions: row.signatureCompletions,
+        identityDisturbances: row.disturbances.length,
+        identityRelics: row.relics.length,
+        processedGoods: identity.goods.filter(good => good.crafted).reduce((sum, good) => sum + Math.max(0, Math.floor(num(row.goods?.[good.id], 0))), 0),
+        craftedThisYear: row.lastCraftYear === yearNow(),
+    };
 }
 
 function siteSummary(site, model) {
@@ -903,6 +1147,7 @@ function siteSummary(site, model) {
     const goods = site.goods.map(good => ({ ...good }));
     const year = Math.max(1, Math.floor(num(model.lastUpdateYear, yearNow())));
     const totals = cycleTotals(site);
+    const identity = identitySummary(site);
     const journalTiers = Array.from({ length: BIOME_FRONTIER_JOURNAL_TIER_LIMIT }, (_, index) => {
         const tier = index + 1;
         const rows = (def?.journal || []).filter(entry => entry.tier === tier);
@@ -949,7 +1194,12 @@ function siteSummary(site, model) {
         soil: def?.soil || "",
         water: def?.water || "",
         seasonality: def?.seasonality || "",
-        palette: def?.palette ? [...def.palette] : [],
+        palette: identity?.palette ? [...identity.palette] : def?.palette ? [...def.palette] : [],
+        identity,
+        identityLabel: identity?.label || "",
+        identityForm: identity?.formLabel || "",
+        identitySuccessor: identity?.succession?.label || "",
+        identityClimate: identity?.climateLabel || "",
         magicShift: def?.magicShift ? { ...def.magicShift } : null,
         catastrophes: def?.catastrophes ? def.catastrophes.map(entry => ({ ...entry })) : [],
         climateAnalog: def?.climateAnalog?.[site.climateAnalogIndex] || def?.climateAnalog?.[0] || "",
@@ -1044,6 +1294,14 @@ export function biomeFrontierSummary() {
             sold: sites.reduce((sum, site) => sum + Math.max(0, Math.floor(num(site.sold, 0))), 0),
             commissions: sites.reduce((sum, site) => sum + Math.max(0, Math.floor(num(site.commissions, 0))), 0),
             averageCondition: round(sites.reduce((sum, site) => sum + site.condition, 0) / Math.max(1, sites.length), 1),
+            signatureSites: sites.filter(site => site.identity?.signature.complete).length,
+            signatureSteps: sites.reduce((sum, site) => sum + Math.max(0, num(site.identity?.signature.stage, 0)), 0),
+            activeForms: sites.filter(site => (site.identity?.formStage || 0) > 0).length,
+            activeSuccessions: sites.filter(site => Boolean(site.identity?.succession)).length,
+            identityRelics: sites.reduce((sum, site) => sum + Math.max(0, num(site.identity?.identityRelics, 0)), 0),
+            identityDisturbances: sites.reduce((sum, site) => sum + Math.max(0, num(site.identity?.identityDisturbances, 0)), 0),
+            identityStock: sites.reduce((sum, site) => sum + (site.identity?.chain || []).reduce((inner, good) => inner + Math.max(0, num(good.stock, 0)), 0), 0),
+            processedStock: sites.reduce((sum, site) => sum + Math.max(0, num(site.identity?.processedGoods, 0)), 0),
         },
         history: model.history.slice().reverse().map(row => ({ ...row })),
         requirements: BIOME_FRONTIER_REQUIREMENTS,
@@ -1131,6 +1389,7 @@ export function restoreBiomeFrontier(siteId) {
             row.status = index < 3 ? "living" : "vanished";
             row.cover = index < 3 ? Math.max(1, round(row.cover * 0.2, 1)) : 0;
         });
+        if (site.identity) site.identity.succession = null;
         site.restored += 1;
         clearActionLock(site);
         bump(model, "revived", 1);
@@ -1215,6 +1474,214 @@ export function stabiliseBiomeFrontier(siteId) {
     return { ok: true, site: site.id, magic: site.magic, corruption: site.corruption, message: "STABILISED · " + site.name.toUpperCase() };
 }
 
+export function advanceBiomeFrontierSignature(siteId) {
+    const model = ensureBiomeFrontiers();
+    const site = siteById(model, siteId);
+    const identity = identityFor(site);
+    if (!site || !identity) return { ok: false, reason: "unknown-frontier-site" };
+    if (!site.surveyed) return { ok: false, reason: "survey-required" };
+    if (site.phase === "vanished") return { ok: false, reason: "site-vanished" };
+    if (site.lastActionYear === yearNow()) return { ok: false, reason: "one-frontier-action-per-year" };
+    const row = site.identity;
+    if (row.signature >= identity.signature.steps.length) return { ok: false, reason: "signature-already-complete" };
+    if (!spend(identity.signature.cost)) return { ok: false, reason: "not-enough-resources" };
+    const step = identity.signature.steps[row.signature];
+    row.signature += 1;
+    applyFrontierReward(model, site, step.reward);
+    for (const specialist of identity.specialists) {
+        if (site.condition >= 30) applyFrontierReward(model, site, specialist.bonus || {});
+    }
+    let unlocked = null;
+    const nextRelic = identity.relics[row.relics.length];
+    if (nextRelic) {
+        row.relics.push(nextRelic);
+        unlocked = nextRelic;
+    }
+    bump(model, "signatureSteps", 1);
+    if (row.signature >= identity.signature.steps.length) {
+        row.signatureCompletions += 1;
+        applyFrontierReward(model, site, identity.signature.completion.reward);
+        bump(model, "signatures", 1);
+        pushHistory(model, site, "signature", identity.signature.completion.label + ": " + identity.signature.completion.detail);
+        logEvent("FRONTIER SIGNATURE COMPLETE · " + identity.signature.label.toUpperCase() + " · " + site.name.toUpperCase(), "#b7c99b");
+    } else {
+        pushHistory(model, site, "signature", identity.signature.label + " step " + row.signature + "/" + identity.signature.steps.length + ": " + step.label + (unlocked ? " · relic read: " + unlocked : ""));
+    }
+    clearActionLock(site);
+    settleJournal(model, site);
+    settleCommission(model, site, yearNow());
+    return {
+        ok: true, site: site.id, step: row.signature, total: identity.signature.steps.length,
+        label: step.label, relic: unlocked, complete: row.signature >= identity.signature.steps.length,
+        message: (row.signature >= identity.signature.steps.length ? "SIGNATURE COMPLETE · " : "SIGNATURE STEP " + row.signature + " · ") + site.name.toUpperCase(),
+    };
+}
+
+export function rewriteBiomeFrontierForm(siteId) {
+    const model = ensureBiomeFrontiers();
+    const site = siteById(model, siteId);
+    const identity = identityFor(site);
+    if (!site || !identity) return { ok: false, reason: "unknown-frontier-site" };
+    if (!site.surveyed) return { ok: false, reason: "survey-required" };
+    if (site.phase === "vanished") return { ok: false, reason: "site-vanished" };
+    if (site.lastActionYear === yearNow()) return { ok: false, reason: "one-frontier-action-per-year" };
+    if (site.identity.form >= identity.forms.length) return { ok: false, reason: "form-already-at-limit" };
+    if (site.magic < 32) return { ok: false, reason: "wild-magic-too-low" };
+    const cost = { gold: 16, stone: 6 };
+    if (!spend(cost)) return { ok: false, reason: "not-enough-resources" };
+    const form = identity.forms[site.identity.form];
+    site.identity.form += 1;
+    site.identity.formSince = yearNow();
+    site.identity.lastRewriteYear = yearNow();
+    site.magic = round(clamp(site.magic - 18, 0, 100), 1);
+    site.condition = round(clamp(site.condition + 1, 0, 100), 1);
+    site.aspect = "transfigured";
+    site.aspectSince = yearNow();
+    site.transfiguredYear = yearNow();
+    bump(model, "forms", 1);
+    bump(model, "transfigured", 1);
+    adjustBiome(site, { vegetation: 0.006, water: 0.002 });
+    clearActionLock(site);
+    const message = form.label + " took " + site.name + ": " + form.detail + " The native community is held in the record and can be restored.";
+    pushHistory(model, site, "form", message);
+    logEvent("MAGIC REWRITES THE FRONTIER · " + site.name.toUpperCase() + " · " + form.label.toUpperCase(), "#c9a6e6");
+    settleJournal(model, site);
+    return { ok: true, site: site.id, form: form.id, label: form.label, step: site.identity.form, message: "FORM " + site.identity.form + " · " + form.label.toUpperCase() };
+}
+
+export function revertBiomeFrontierForm(siteId) {
+    const model = ensureBiomeFrontiers();
+    const site = siteById(model, siteId);
+    const identity = identityFor(site);
+    if (!site || !identity) return { ok: false, reason: "unknown-frontier-site" };
+    if (!site.surveyed) return { ok: false, reason: "survey-required" };
+    if (site.phase === "vanished") return { ok: false, reason: "site-vanished" };
+    if (site.lastActionYear === yearNow()) return { ok: false, reason: "one-frontier-action-per-year" };
+    if (site.identity.form <= 0) return { ok: false, reason: "no-active-form" };
+    const cost = { gold: 12, stone: 4 };
+    if (!spend(cost)) return { ok: false, reason: "not-enough-resources" };
+    const old = identity.forms[site.identity.form - 1];
+    site.identity.form = 0;
+    site.identity.formSince = 0;
+    site.identity.lastRewriteYear = yearNow();
+    site.magic = round(clamp(site.magic - 8, 0, 100), 1);
+    site.corruption = round(clamp(site.corruption - 2, 0, 100), 1);
+    site.condition = round(clamp(site.condition + 2, 0, 100), 1);
+    if (site.magic < 55 && site.corruption < 45) {
+        site.aspect = "natural";
+        site.aspectSince = 0;
+    }
+    bump(model, "reversions", 1);
+    adjustBiome(site, { vegetation: 0.004, erosion: -0.002 });
+    clearActionLock(site);
+    const message = old.label + " was returned to the native form of " + site.name + "; the old shape remains in the site record.";
+    pushHistory(model, site, "revert", message);
+    logEvent("NATIVE FORM RESTORED · " + site.name.toUpperCase(), "#a9c58d");
+    settleJournal(model, site);
+    return { ok: true, site: site.id, label: old.label, message: "NATIVE FORM RESTORED · " + site.name.toUpperCase() };
+}
+
+export function reconstructBiomeFrontierLandscape(siteId) {
+    const model = ensureBiomeFrontiers();
+    const site = siteById(model, siteId);
+    const identity = identityFor(site);
+    if (!site || !identity) return { ok: false, reason: "unknown-frontier-site" };
+    if (!identity.works.length) return { ok: false, reason: "no-historic-layers" };
+    if (!site.surveyed) return { ok: false, reason: "survey-required" };
+    if (site.phase === "vanished") return { ok: false, reason: "site-vanished" };
+    if (site.lastActionYear === yearNow()) return { ok: false, reason: "one-frontier-action-per-year" };
+    if (site.identity.heritage >= identity.works.length) return { ok: false, reason: "landscape-already-reconstructed" };
+    const work = identity.works[site.identity.heritage];
+    if (!spend(work.cost)) return { ok: false, reason: "not-enough-resources" };
+    site.identity.heritage += 1;
+    site.identity.lastReconstructYear = yearNow();
+    applyFrontierReward(model, site, work.reward);
+    const relic = identity.relics[site.identity.relics.length];
+    if (relic) site.identity.relics.push(relic);
+    const def = definitionFor(site);
+    const layer = def.relics.find(entry => !site.layers.includes(entry));
+    if (layer) site.layers.push(layer);
+    site.condition = round(clamp(site.condition + 1, 0, 100), 1);
+    bump(model, "reconstructions", 1);
+    adjustBiome(site, { vegetation: 0.006, erosion: -0.006 });
+    clearActionLock(site);
+    const message = work.label + " reconstructed in " + site.name + ": " + work.detail + (relic ? " Relic read: " + relic + "." : "");
+    pushHistory(model, site, "reconstruct", message);
+    logEvent("HISTORIC LANDSCAPE RECONSTRUCTED · " + site.name.toUpperCase() + " · " + work.label.toUpperCase(), "#d8c28e");
+    settleJournal(model, site);
+    return { ok: true, site: site.id, work: work.id, stage: site.identity.heritage, total: identity.works.length, relic, message: work.label.toUpperCase() + " · " + site.identity.heritage + "/" + identity.works.length };
+}
+
+export function recoverBiomeFrontierSuccession(siteId) {
+    const model = ensureBiomeFrontiers();
+    const site = siteById(model, siteId);
+    const identity = identityFor(site);
+    if (!site || !identity) return { ok: false, reason: "unknown-frontier-site" };
+    if (site.phase === "vanished") return { ok: false, reason: "site-vanished" };
+    if (!site.identity.succession) return { ok: false, reason: "no-successor-biome" };
+    if (site.lastActionYear === yearNow()) return { ok: false, reason: "one-frontier-action-per-year" };
+    const cost = { gold: 24, wood: 10 };
+    if (!spend(cost)) return { ok: false, reason: "not-enough-resources" };
+    const successor = identity.catastrophes.find(entry => entry.id === site.identity.succession.id);
+    site.identity.succession = null;
+    site.identity.lastRecoveryYear = yearNow();
+    site.condition = round(clamp(Math.max(site.condition, 20) + 7, 0, 100), 1);
+    site.extent = round(clamp(site.extent + 3, 0, 100), 1);
+    site.phase = biomeFrontierPhaseFor(site.condition).id;
+    site.specialists.forEach(row => { if (row.status === "vanished") row.status = "living"; });
+    bump(model, "recoveries", 1);
+    adjustBiome(site, { vegetation: 0.02, erosion: -0.01, water: 0.004 });
+    clearActionLock(site);
+    const message = (successor?.label || "Successor community") + " removed from " + site.name + "; the native biome is returning.";
+    pushHistory(model, site, "recovery", message);
+    logEvent("SUCCESSOR BIOME RECOVERED · " + site.name.toUpperCase(), "#a9c58d");
+    settleJournal(model, site);
+    return { ok: true, site: site.id, successor: successor?.label || "", message: "NATIVE BIOME RECOVERING · " + site.name.toUpperCase() };
+}
+
+export function craftBiomeFrontierGood(siteId, goodId) {
+    const model = ensureBiomeFrontiers();
+    const site = siteById(model, siteId);
+    const identity = identityFor(site);
+    if (!site || !identity) return { ok: false, reason: "unknown-frontier-site" };
+    if (!site.surveyed) return { ok: false, reason: "survey-required" };
+    if (site.phase === "vanished") return { ok: false, reason: "site-vanished" };
+    if (site.identity.lastCraftYear === yearNow()) return { ok: false, reason: "one-craft-per-site-year" };
+    const good = identity.goods.find(entry => entry.id === String(goodId) && entry.crafted);
+    if (!good?.recipe) return { ok: false, reason: "unknown-processing-chain" };
+    const raw = Math.max(0, Math.floor(num(site.identity.goods?.[good.recipe.from], 0)));
+    if (raw < good.recipe.amount) return { ok: false, reason: "not-enough-raw-goods" };
+    if (!spend(good.recipe.cost)) return { ok: false, reason: "not-enough-resources" };
+    site.identity.goods[good.recipe.from] = raw - good.recipe.amount;
+    site.identity.goods[good.id] = clamp(Math.floor(num(site.identity.goods[good.id], 0)) + 1, 0, BIOME_FRONTIER_GOODS_CAP);
+    site.identity.lastCraftYear = yearNow();
+    bump(model, "crafted", 1);
+    pushHistory(model, site, "craft", good.label + " crafted from " + good.recipe.amount + " " + (identity.goods.find(entry => entry.id === good.recipe.from)?.label || good.recipe.from) + ".");
+    logEvent("FRONTIER WORKSHOP · " + good.label.toUpperCase() + " · " + site.name.toUpperCase(), "#d8bd82");
+    return { ok: true, site: site.id, good: good.id, label: good.label, amount: 1, message: "+" + good.label.toUpperCase() };
+}
+
+export function sellBiomeFrontierIdentityGood(siteId, goodId) {
+    const model = ensureBiomeFrontiers();
+    const site = siteById(model, siteId);
+    const identity = identityFor(site);
+    if (!site || !identity) return { ok: false, reason: "unknown-frontier-site" };
+    const good = identity.goods.find(entry => entry.id === String(goodId));
+    if (!good) return { ok: false, reason: "unknown-frontier-good" };
+    const stock = Math.max(0, Math.floor(num(site.identity.goods?.[good.id], 0)));
+    if (stock <= 0) return { ok: false, reason: "no-good-stored" };
+    const value = good.value * stock;
+    addResource("gold", value);
+    site.identity.goods[good.id] = 0;
+    site.sold = Math.max(0, Math.floor(num(site.sold, 0))) + 1;
+    bump(model, "goods", -stock);
+    bump(model, "sold", 1);
+    settleCommission(model, site, yearNow());
+    pushHistory(model, site, "trade", stock + " " + good.label + " sold for " + value + " gold.");
+    logEvent("FRONTIER GOODS SOLD · " + stock + " " + good.label.toUpperCase() + " FOR " + value + " GOLD", "#d8bd82");
+    return { ok: true, site: site.id, good: good.id, amount: stock, gold: value, message: "SOLD " + stock + " " + good.label.toUpperCase() + " · +" + value + "G" };
+}
+
 export function sellBiomeFrontierGood(siteId, goodId = null) {
     const model = ensureBiomeFrontiers();
     const site = siteById(model, siteId);
@@ -1243,6 +1710,11 @@ export function runBiomeFrontierAction(siteId, actionId) {
     if (action === "revive") return restoreBiomeFrontier(siteId);
     if (action === "harvest") return harvestBiomeFrontier(siteId);
     if (action === "stabilise") return stabiliseBiomeFrontier(siteId);
+    if (action === "signature") return advanceBiomeFrontierSignature(siteId);
+    if (action === "rewrite") return rewriteBiomeFrontierForm(siteId);
+    if (action === "revert") return revertBiomeFrontierForm(siteId);
+    if (action === "reconstruct") return reconstructBiomeFrontierLandscape(siteId);
+    if (action === "recover") return recoverBiomeFrontierSuccession(siteId);
     return { ok: false, reason: "unknown-frontier-action" };
 }
 
@@ -1265,6 +1737,8 @@ export function applyBiomeFrontierCatastrophe(siteId, kind = null, options = {})
         hazard.severity = severity;
         hazard.year = year;
     }
+    const identity = identityFor(site);
+    const successor = identity?.catastrophes?.[severity >= 0.68 ? 1 : 0] || identity?.catastrophes?.[0] || null;
     const vanished = site.condition < BIOME_FRONTIER_VANISH_CONDITION;
     if (vanished) {
         site.condition = 0;
@@ -1273,6 +1747,7 @@ export function applyBiomeFrontierCatastrophe(siteId, kind = null, options = {})
         site.species.forEach(row => { row.cover = 0; row.status = "vanished"; });
         site.specialists.forEach(row => { row.status = "vanished"; });
         site.goods.forEach(row => { row.stock = 0; });
+        if (site.identity) site.identity.succession = successor ? { id: successor.id, year, severity } : null;
         site.magic = round(clamp(site.magic - 10, 0, 100), 1);
         bump(model, "vanished", 1);
         if (state.morale != null) state.morale = clamp(num(state.morale, 50) - 1, 0, 100);
@@ -1281,6 +1756,16 @@ export function applyBiomeFrontierCatastrophe(siteId, kind = null, options = {})
         adjustBiome(site, { vegetation: -0.012 * severity, erosion: 0.008 * severity });
     }
     bump(model, "catastrophes", 1);
+    if (successor && site.identity) {
+        site.identity.succession = { id: successor.id, year, severity };
+        const effect = successor.effect || {};
+        if (effect.condition) site.condition = round(clamp(site.condition + effect.condition * 0.5, 0, 100), 1);
+        if (effect.corruption) site.corruption = round(clamp(site.corruption + effect.corruption, 0, 100), 1);
+        if (effect.water) adjustBiome(site, { water: effect.water });
+        if (effect.vegetation) adjustBiome(site, { vegetation: effect.vegetation });
+        if (effect.erosion) adjustBiome(site, { erosion: effect.erosion });
+        bump(model, "successions", 1);
+    }
     settleJournal(model, site);
     const message = (event?.label || "Ecological catastrophe") + " struck " + site.name + " at severity " + Math.round(severity * 100)
         + "% · condition " + Math.round(before) + " → " + Math.round(site.condition) + (vanished ? " · the site is gone" : "");
@@ -1298,11 +1783,96 @@ function transfigureSite(model, site, year) {
     site.aspect = "transfigured";
     site.aspectSince = year;
     site.transfiguredYear = year;
+    const identity = identityFor(site);
+    if (identity && site.identity && site.identity.form === 0) {
+        site.identity.form = Math.min(1, identity.forms.length);
+        site.identity.formSince = year;
+    }
     site.magic = round(clamp(site.magic + 8, 0, 100), 1);
     bump(model, "transfigured", 1);
     pushHistory(model, site, "magic", def.magicShift.label + ": " + def.magicShift.detail);
     logEvent("THE FRONTIER TURNS · " + site.name.toUpperCase() + " · " + def.magicShift.label.toUpperCase(), "#c9a6e6");
     return true;
+}
+
+function applyIdentityEffect(model, site, effect = {}) {
+    if (effect.condition) site.condition = round(clamp(num(site.condition, 0) + effect.condition, 0, 100), 1);
+    if (effect.magic) site.magic = round(clamp(num(site.magic, 0) + effect.magic, 0, 100), 1);
+    if (effect.corruption) site.corruption = round(clamp(num(site.corruption, 0) + effect.corruption, 0, 100), 1);
+    for (const resource of ["gold", "food", "wood", "stone"]) {
+        if (effect[resource]) addResource(resource, effect[resource]);
+    }
+    if (effect.vegetation || effect.water || effect.erosion) {
+        adjustBiome(site, {
+            vegetation: effect.vegetation || 0,
+            water: effect.water || 0,
+            erosion: effect.erosion || 0,
+        });
+    }
+}
+
+// Identity work is settled once a year with the ordinary frontier pass. It is
+// a bounded loop over fifteen sites and a handful of rows, never a per-tile or
+// per-frame scan. Climate successors lag the shared analogue signal by design;
+// a form or succession is a visible state, not a second map.
+function advanceIdentityYear(model, site, year) {
+    const identity = identityFor(site);
+    const row = site.identity;
+    if (!identity || !row || site.phase === "vanished") return 0;
+    let changed = 0;
+    const analog = clamp(site.climateAnalogIndex, 0, identity.climate.length);
+    while (row.climateStage < analog) {
+        const successor = identity.climate[row.climateStage];
+        row.climateStage += 1;
+        if (successor) {
+            applyIdentityEffect(model, site, successor.effect);
+            pushHistory(model, site, "successor", successor.label + " became the visible climate state: " + successor.detail);
+            logEvent("CLIMATE SUCCESSOR · " + successor.label.toUpperCase() + " · " + site.name.toUpperCase(), "#c7b27a");
+            changed += 1;
+        }
+    }
+    if (row.form > 0) {
+        const form = identity.forms[row.form - 1];
+        if (form) {
+            site.condition = round(clamp(site.condition + (row.form === 1 ? 0.35 : -0.15), 0, 100), 1);
+            site.magic = round(clamp(site.magic + 0.2, 0, 100), 1);
+            site.corruption = round(clamp(site.corruption + (row.form === 1 ? -0.15 : 0.2), 0, 100), 1);
+        }
+    }
+    if (row.succession) {
+        site.condition = round(clamp(site.condition + 0.3, 0, 100), 1);
+        site.corruption = round(clamp(site.corruption + 0.2, 0, 100), 1);
+    }
+    if (row.signature >= identity.signature.steps.length) {
+        site.condition = round(clamp(site.condition + 0.4, 0, 100), 1);
+    }
+    if (site.condition >= 30) {
+        const factor = 1 + row.form * 0.1 + (row.signature >= identity.signature.steps.length ? 0.15 : 0);
+        for (const good of identity.goods) {
+            if (good.crafted) continue;
+            const amount = Math.max(1, Math.round(good.annual * (0.4 + site.condition / 100) * factor * (site.protected ? 0.85 : 1)));
+            row.goods[good.id] = clamp(Math.floor(num(row.goods[good.id], 0)) + amount, 0, BIOME_FRONTIER_GOODS_CAP);
+        }
+    }
+    const risk = clamp(0.014 + (row.signature < 2 ? 0.012 : 0) + (row.form > 0 ? 0.007 : 0)
+        + (site.corruption > 50 ? 0.008 : 0) - (site.protected ? 0.006 : 0), 0.004, 0.045);
+    if (site.surveyed && unit(model.seed, hashString(site.id), year, 0x49444e) < risk) {
+        const disturbance = identity.disturbances[hash32(model.seed, hashString(site.id), year, 0x444953) % Math.max(1, identity.disturbances.length)];
+        if (disturbance) {
+            const severity = round(0.2 + unit(model.seed, hashString(site.id), year, 0x534556) * 0.6, 2);
+            row.disturbances.push({ id: disturbance.id, year, severity });
+            if (row.disturbances.length > BIOME_FRONTIER_IDENTITY_DISTURBANCE_LIMIT) {
+                row.disturbances.splice(0, row.disturbances.length - BIOME_FRONTIER_IDENTITY_DISTURBANCE_LIMIT);
+            }
+            site.condition = round(clamp(site.condition - (2 + severity * 5), 0, 100), 1);
+            site.extent = round(clamp(site.extent - severity * 1.2, 0, 100), 1);
+            bump(model, "identityDisturbances", 1);
+            pushHistory(model, site, "disturbance", disturbance.label + ": " + disturbance.effect + " · mitigate with " + disturbance.mitigation + ".");
+            logEvent("SIGNATURE DISTURBANCE · " + disturbance.label.toUpperCase() + " · " + site.name.toUpperCase(), "#d99a6c");
+            changed += 1;
+        }
+    }
+    return changed;
 }
 
 function advanceBiomeFrontierYear(model, site, year) {
@@ -1399,6 +1969,7 @@ function advanceBiomeFrontierYear(model, site, year) {
             good.stock = clamp(good.stock + amount, 0, BIOME_FRONTIER_GOODS_CAP);
         }
     }
+    const identityChanged = advanceIdentityYear(model, site, year);
     if (def.band === "historic" && year % 12 === 0) {
         const nextLayer = def.relics.find(layer => !site.layers.includes(layer));
         if (nextLayer) {
@@ -1423,7 +1994,7 @@ function advanceBiomeFrontierYear(model, site, year) {
     settleCommission(model, site, year);
     return {
         vanished: site.phase === "vanished",
-        changed: site.phase !== beforePhase || site.aspect !== beforeAspect || Boolean(catastrophe),
+        changed: site.phase !== beforePhase || site.aspect !== beforeAspect || Boolean(catastrophe) || identityChanged > 0,
         catastrophe: Boolean(catastrophe),
         condition: site.condition,
     };
@@ -1482,6 +2053,13 @@ export function serializeBiomeFrontierState() {
             specialists: site.specialists.map(row => ({ ...row })),
             hazards: site.hazards.map(row => ({ ...row })),
             goods: site.goods.map(row => ({ ...row })),
+            identity: site.identity ? {
+                ...site.identity,
+                goods: { ...site.identity.goods },
+                relics: [...site.identity.relics],
+                disturbances: site.identity.disturbances.map(row => ({ ...row })),
+                succession: site.identity.succession ? { ...site.identity.succession } : null,
+            } : null,
             commission: site.commission ? { ...site.commission, baseline: { ...site.commission.baseline } } : null,
             history: site.history.map(row => ({ ...row })),
         })),
@@ -1530,6 +2108,37 @@ export function validateBiomeFrontierSnapshot(snapshot) {
         }
         if (site.sold !== undefined && (!Number.isFinite(Number(site.sold)) || Number(site.sold) < 0)) throw new Error("Save data contains an invalid frontier sold counter.");
         if (site.commissions !== undefined && (!Number.isFinite(Number(site.commissions)) || Number(site.commissions) < 0)) throw new Error("Save data contains an invalid frontier commission counter.");
+        if (site.identity !== undefined && site.identity !== null) {
+            if (typeof site.identity !== "object" || Array.isArray(site.identity)) throw new Error("Save data contains an invalid frontier identity ledger.");
+            const identity = BIOME_FRONTIER_IDENTITIES[site.family];
+            if (!identity) throw new Error("Save data contains a frontier identity without a catalogue entry.");
+            const row = site.identity;
+            for (const [key, max] of [["signature", identity.signature.steps.length], ["form", identity.forms.length], ["climateStage", identity.climate.length], ["heritage", identity.works.length]]) {
+                const value = Number(row[key]);
+                if (!Number.isFinite(value) || value < 0 || value > max) throw new Error("Save data contains an out-of-range frontier identity " + key + ".");
+            }
+            if (row.goods !== undefined) {
+                if (!row.goods || typeof row.goods !== "object" || Array.isArray(row.goods)) throw new Error("Save data contains an invalid frontier identity goods ledger.");
+                const ids = new Set(identity.goods.map(entry => entry.id));
+                for (const [id, value] of Object.entries(row.goods)) {
+                    if (!ids.has(id)) throw new Error("Save data contains an unknown frontier identity good.");
+                    if (!Number.isFinite(Number(value)) || Number(value) < 0 || Number(value) > BIOME_FRONTIER_GOODS_CAP) throw new Error("Save data contains an out-of-range frontier identity good stock.");
+                }
+            }
+            if (row.relics !== undefined) {
+                if (!Array.isArray(row.relics) || row.relics.length > identity.relics.length
+                    || row.relics.some(label => !identity.relics.includes(String(label)))) throw new Error("Save data contains an invalid frontier identity relic layer.");
+            }
+            if (row.disturbances !== undefined) {
+                if (!Array.isArray(row.disturbances) || row.disturbances.length > BIOME_FRONTIER_IDENTITY_DISTURBANCE_LIMIT) throw new Error("Save data contains too many frontier identity disturbances.");
+                const ids = new Set(identity.disturbances.map(entry => entry.id));
+                if (row.disturbances.some(entry => !entry || typeof entry !== "object" || !ids.has(String(entry.id)))) throw new Error("Save data contains an invalid frontier identity disturbance.");
+            }
+            if (row.succession !== undefined && row.succession !== null) {
+                if (typeof row.succession !== "object" || Array.isArray(row.succession)
+                    || !identity.catastrophes.some(entry => entry.id === String(row.succession.id))) throw new Error("Save data contains an invalid frontier succession.");
+            }
+        }
         if (site.commission !== undefined && site.commission !== null) {
             if (typeof site.commission !== "object" || Array.isArray(site.commission)) throw new Error("Save data contains an invalid frontier commission.");
             const commission = BIOME_FRONTIER_BY_ID[site.family].commissions.find(entry => entry.id === site.commission.id);

@@ -1,13 +1,74 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.93.0`
-**Next development line:** `3.93.0-dev`
+**Current production version:** `3.94.0`
+**Next development line:** `3.94.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-11-28 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.94.0 — Biom-Identitäten: 519 neue Einträge und vier echte Mechaniken
+
+Jede der fünfzehn Frontier-Familien erhält eine eigene, im Spiel sichtbare
+Identität statt einer weiteren Zahlenvariante: **45 Keystone-Arten, 30
+Identitäts-Spezialisten mit Fähigkeitsbonus, 30 Signatur-Störungen, 60 Güter in
+Verarbeitungsketten, 48 Identitäts-Relikte, 30 magische Formen, 30
+Klima-Nachfolger, 30 Katastrophen-Nachfolger, 60 Signaturschritte und 6
+Rekonstruktionswerke**. Mit den Artengemeinschaften der Formen sind das **519
+neue, individuell benannte Einträge**. Der bestehende Kernkatalog bleibt bei
+450 Artengruppen, 225 Spezialisten, 225 Störungen, 150 Gütern, 225
+Relikt-Schichten, 360 Feldnotizen, 60 Zyklen und 45 Aufträgen; die neue Ebene
+ist additiv und wird aus demselben Ledger gelesen.
+
+**Vier echte Mechaniken:**
+
+- **.12 Magische Umschreibung:** `rewriteBiomeFrontierForm()` setzt eine von
+  zwei familieneigenen Formen dauerhaft, tauscht Palette, Gemeinschaft,
+  Spezialist und Leitgut und schreibt den Aspekt auf `transfigured`.
+  `revertBiomeFrontierForm()` holt die native Form zurück; beide Richtungen
+  schreiben in den SITE RECORD und verändern den verknüpften Atlas.
+- **.14 Historische Rekonstruktion:** Die historische Landschaft hat sechs
+  Werke vom Furchen-Survey bis zum Living Museum. Jede Stufe kostet echte
+  Ressourcen, zahlt Legitimität/Prestige, liest eine Relikt-Schicht und erhöht
+  `heritage`; der Zustand überlebt Save/Load.
+- **.15 Klimadrift:** Der bestehende Analogindex setzt jetzt einen benannten
+  Klima-Nachfolger mit eigener Palette, Gemeinschaft und Wirkung. Der Wechsel
+  läuft im begrenzten Jahrespass, nicht pro Frame, und bleibt über Jahrzehnte
+  sichtbar.
+- **.16 Katastrophe und Nachfolge:** Jede Katastrophe hinterlässt abhängig von
+  der Schwere einen von zwei Nachfolgebiomen. `recoverBiomeFrontierSuccession()`
+  entfernt ihn, hebt Condition/Extent und bringt die native Gemeinschaft zurück;
+  eine echte Vanished-Site wird weiterhin über `revive` wiederhergestellt.
+
+**Wirtschaft und Spielerweg:** Zwei Rohgüter pro Familie wachsen jährlich, zwei
+verarbeitete Güter entstehen nur über den Craft-Button aus Rohstoff plus
+Gold/Holz/Stein und zahlen beim Verkauf den höheren Preis. Ein Craft-Batch pro
+Site und Jahr; die Hauptaktion bleibt auf eine Frontier-Aktion pro Site und
+Jahr begrenzt. Spezialisten zahlen ihren Bonus bei jedem Signaturschritt, und
+abgeschlossene Signaturen erhöhen die jährliche Widerstandskraft.
+
+**UI:** Neue Blöcke für Signatur (4 Schritte plus Abschluss), Keystones,
+Identitäts-Spezialisten, Signatur-Störungen, beide Formen, beide
+Klima-Nachfolger, den aktiven Katastrophen-Nachfolger, sechs Rekonstruktions-
+werke, Identitäts-Relikte und die vierstufige Verarbeitungskette. Alle Blöcke
+sind auf Desktop und den sechs Mobile-/Querformat-Viewports ohne Überlauf;
+Craft- und Verkaufsbuttons treffen mobil 44 px.
+
+**Sicherheit:** `identity` ist ein additives, normalisiertes und validiertes
+Feld unter jedem bestehenden Site-DTO; `BIOME_FRONTIER_VERSION` und das
+Save-Schema bleiben unverändert. Alte Saves erhalten die Identität beim ersten
+`ensureBiomeFrontiers()` deterministisch. Der Jahrespass bleibt ein begrenzter
+Loop über 15 Sites; Störungsrisiko, Formeffekt und Nachfolgerzustand werden
+höchstens einmal pro Site und Jahr ausgewertet.
+
+**Verifikation:** 17 Frontier-Systemtests inklusive Katalogintegrität,
+Signatur/Form/Craft/Rekonstruktion/Nachfolge, Save-Roundtrip,
+25-Jahres-Determinismus und 300-Jahres-Soak; Desktop-Referenz 1440×900 mit
+15 Sites, 519 Identitätseinträgen, echten Signatur-/Form-/Craft-Klicks und 0
+Konsolen-/Assetfehlern; Mobil-/Querformat 360×640, 390×844, 414×896, 640×360,
+844×390 und 896×414 mit 0 Overflows und 44-px-Zielen.
 
 ## 3.93.0 — Frontier-Horizonte: 510 neue Einträge, sechs Stufen, vier Zyklen und rotierende Aufträge
 

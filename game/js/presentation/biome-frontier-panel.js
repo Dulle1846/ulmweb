@@ -59,6 +59,8 @@ function rewardText(reward = {}) {
         reward.corruption ? (reward.corruption > 0 ? "+" : "") + reward.corruption + " corruption" : "",
         reward.goods ? "+" + reward.goods + " goods" : "",
         reward.prestige ? "+" + reward.prestige + " prestige" : "",
+        reward.condition ? (reward.condition > 0 ? "+" : "") + reward.condition + " condition" : "",
+        reward.extent ? (reward.extent > 0 ? "+" : "") + reward.extent + " extent" : "",
         reward.charter ? "CROWN CHARTER" : "",
     ].filter(Boolean).join(" · ");
 }
@@ -119,6 +121,99 @@ function goodRow(site, good) {
         + '</div>';
 }
 
+function identitySpecialistRow(row) {
+    const bonus = Object.entries(row.bonus || {}).map(([key, value]) => "+" + value + " " + key).join(" · ");
+    return '<div class="biome-frontier__identity-specialist" data-frontier-identity-specialist="' + esc(row.id) + '">'
+        + '<span>✦</span><b>' + esc(row.label) + '</b><small>' + esc(row.ability) + ' · ' + esc(row.effect) + (bonus ? ' · SIGNATURE BONUS ' + esc(bonus) : '') + '</small></div>';
+}
+
+function identityDisturbanceRow(row) {
+    const known = row.year > 0;
+    return '<div class="biome-frontier__identity-hazard" data-frontier-identity-hazard="' + esc(row.id) + '">'
+        + '<b>' + esc(row.label) + '</b><small>' + esc(row.trigger) + '</small>'
+        + '<em>' + (known ? 'YEAR ' + number(row.year) + ' · SEVERITY ' + Math.round(row.severity * 100) + '% · ' + row.count + ' RECORDED' : 'NO EVENT RECORDED') + '</em>'
+        + '<p>' + esc(row.effect) + ' <strong>Mitigate:</strong> ' + esc(row.mitigation) + '.</p></div>';
+}
+
+function signatureBlock(identity) {
+    const signature = identity.signature;
+    return '<div class="biome-frontier__signature" data-frontier-signature="' + esc(signature.id) + '" data-frontier-signature-stage="' + signature.stage + '" data-frontier-signature-total="' + signature.total + '">'
+        + '<header><div><small>SIGNATURE PROCESS · ' + signature.stage + ' / ' + signature.total + '</small><b>' + esc(signature.label) + '</b></div><span>' + (signature.complete ? 'COMPLETE' : 'NEXT · ' + esc(signature.nextLabel)) + '</span></header>'
+        + '<p>' + esc(signature.detail) + '</p>'
+        + '<div class="biome-frontier__signature-steps">' + signature.steps.map(step => '<div class="biome-frontier__signature-step' + (step.complete ? ' is-done' : '') + (step.current ? ' is-now' : '') + '" data-frontier-signature-step="' + step.index + '" data-frontier-signature-step-state="' + (step.complete ? 'done' : step.current ? 'current' : 'locked') + '">'
+            + '<span>' + step.index + '</span><b>' + esc(step.label) + '</b><small>' + esc(step.rewardSummary) + '</small></div>').join("") + '</div>'
+        + (signature.complete ? '<small class="biome-frontier__signature-complete">' + esc(signature.completion.label) + ' · ' + esc(rewardText(signature.completion.reward)) + '</small>' : '')
+        + '</div>';
+}
+
+function formBoard(identity) {
+    return '<div class="biome-frontier__section">MAGICAL FORMS · PERMANENT REWRITE AND RETURN</div>'
+        + '<div class="biome-frontier__forms">' + identity.forms.map(form => '<article class="biome-frontier__form' + (form.active ? ' is-active' : '') + '" data-frontier-form="' + esc(form.id) + '" data-frontier-form-active="' + (form.active ? '1' : '0') + '">'
+            + '<header><b>' + esc(form.label) + '</b><span>' + form.index + ' / ' + identity.forms.length + (form.active ? ' · ACTIVE' : '') + '</span></header>'
+            + '<p>' + esc(form.detail) + '</p>'
+            + '<div class="biome-frontier__form-community">' + form.species.map(species => '<span class="biome-badge">' + esc(species) + '</span>').join("") + '</div>'
+            + '<small>SPECIALIST · ' + esc(form.specialist) + ' · GOOD · ' + esc(form.good) + '</small></article>').join("") + '</div>';
+}
+
+function climateBoard(identity) {
+    return '<div class="biome-frontier__section">CLIMATE SUCCESSORS · DECADES, NOT A LABEL</div>'
+        + '<div class="biome-frontier__successors">' + identity.climate.map(successor => '<article class="biome-frontier__successor' + (successor.active ? ' is-active' : '') + '" data-frontier-climate-successor="' + esc(successor.id) + '" data-frontier-climate-active="' + (successor.active ? '1' : '0') + '">'
+            + '<header><b>' + esc(successor.label) + '</b><span>' + (successor.active ? 'VISIBLE NOW' : 'STAGE ' + successor.index) + '</span></header>'
+            + '<p>' + esc(successor.detail) + '</p>'
+            + '<small>' + esc(rewardText(successor.effect)) + '</small></article>').join("") + '</div>';
+}
+
+function successionBlock(site, identity) {
+    if (!identity.succession) return '';
+    const vanished = site.phase === "vanished";
+    return '<div class="biome-frontier__succession" data-frontier-succession="' + esc(identity.succession.id) + '">'
+        + '<header><small>CATASTROPHE SUCCESSOR · YEAR ' + number(identity.succession.year) + ' · SEVERITY ' + Math.round(identity.succession.severity * 100) + '%</small><b>' + esc(identity.succession.label) + '</b></header>'
+        + '<p>' + esc(identity.succession.detail) + '</p>'
+        + '<small>' + esc(rewardText(identity.succession.effect)) + ' · ' + (vanished ? 'REVIVE THE SITE FIRST; RECOVER NATIVE BIOME follows in the action bar.' : 'RECOVER NATIVE BIOME is available in the action bar.') + '</small></div>';
+}
+
+function heritageBlock(identity) {
+    if (!identity.works.length) return '';
+    return '<div class="biome-frontier__section">HISTORIC LANDSCAPE · READ, RECONSTRUCT, OPEN</div>'
+        + '<div class="biome-frontier__works">' + identity.works.map(work => '<div class="biome-frontier__work' + (work.complete ? ' is-done' : '') + (work.current ? ' is-now' : '') + '" data-frontier-heritage-work="' + esc(work.id) + '" data-frontier-heritage-state="' + (work.complete ? 'done' : work.current ? 'current' : 'locked') + '">'
+            + '<span>' + work.stage + '</span><div><b>' + esc(work.label) + '</b><small>' + esc(work.detail) + '</small><em>' + esc(work.rewardSummary) + '</em></div></div>').join("") + '</div>';
+}
+
+function chainRow(site, good, identity) {
+    const crafted = Boolean(good.recipe);
+    const stock = number(good.stock);
+    const canCraft = crafted && good.canCraft && !identity.craftedThisYear;
+    const craftReason = !crafted ? '' : identity.craftedThisYear ? 'One workshop batch per site each year.' : good.canCraft ? 'Craft one batch.' : 'Needs the raw good and the recipe cost.';
+    return '<div class="biome-frontier__chain-row' + (crafted ? ' is-crafted' : '') + '" data-frontier-identity-good="' + esc(good.id) + '">'
+        + '<span><b>' + esc(good.label) + '</b><small>' + esc(good.note) + (crafted ? ' · PROCESSED' : ' · RAW') + ' · ' + number(good.value) + 'G each</small>'
+        + (good.recipe ? '<em>RECIPE · ' + good.recipe.amount + '× ' + esc((identity.chain.find(entry => entry.id === good.recipe.from) || {}).label || good.recipe.from) + ' + ' + esc(costLabel(good.recipe.cost)) + '</em>' : '') + '</span>'
+        + '<strong>' + stock + '</strong>'
+        + '<div class="biome-frontier__chain-actions">'
+        + (crafted ? '<button type="button" class="command-choice biome-frontier__button" data-command="frontier-craft" data-value="' + esc(site.id) + '" data-frontier-identity-good="' + esc(good.id) + '"' + (canCraft ? '' : ' disabled title="' + esc(craftReason) + '"') + '>CRAFT</button>' : '')
+        + (good.stock > 0 ? '<button type="button" class="command-choice biome-frontier__button" data-command="frontier-identity-sell" data-value="' + esc(site.id) + '" data-frontier-identity-good="' + esc(good.id) + '">SELL · ' + stock + '</button>' : '<em>NO STOCK</em>')
+        + '</div></div>';
+}
+
+function identityBlock(site) {
+    const identity = site.identity;
+    if (!identity) return '';
+    return '<div class="biome-frontier__identity" data-frontier-identity="' + esc(site.family) + '" data-frontier-form-stage="' + identity.formStage + '" data-frontier-heritage="' + identity.heritage + '" data-frontier-identity-relics="' + identity.identityRelics + '" data-frontier-identity-goods="' + identity.chain.reduce((sum, good) => sum + good.stock, 0) + '">'
+        + signatureBlock(identity)
+        + '<div class="biome-frontier__identity-head"><small>LIVE COMMUNITY · KEYSTONES, SPECIALISTS, DISTURBANCES</small><b>' + esc(identity.label || 'Native form') + '</b></div>'
+        + '<div class="biome-frontier__keystones">' + identity.keystones.map(row => '<div class="biome-frontier__keystone" data-frontier-keystone="' + esc(row.id) + '"><span>' + esc(row.kind.toUpperCase()) + '</span><b>' + esc(row.label) + '</b><small>' + esc(row.role) + '</small></div>').join("") + '</div>'
+        + '<div class="biome-frontier__identity-specialists">' + identity.specialists.map(identitySpecialistRow).join("") + '</div>'
+        + '<div class="biome-frontier__identity-hazards">' + identity.disturbances.map(identityDisturbanceRow).join("") + '</div>'
+        + formBoard(identity)
+        + climateBoard(identity)
+        + successionBlock(site, identity)
+        + heritageBlock(identity)
+        + '<div class="biome-frontier__section">FRONTIER RELICS · READ BY SIGNATURE WORK</div>'
+        + '<div class="biome-frontier__layers">' + identity.relics.map(relic => '<span class="biome-badge' + (relic.unlocked ? ' is-rare' : '') + '" data-frontier-identity-relic="' + esc(relic.label) + '" data-frontier-identity-relic-unlocked="' + (relic.unlocked ? '1' : '0') + '">' + (relic.unlocked ? '✦ ' : '◇ ') + esc(relic.label) + '</span>').join("") + '</div>'
+        + '<div class="biome-frontier__section">PROCESSING CHAINS · RAW TO CRAFTED</div>'
+        + '<div class="biome-frontier__chain">' + identity.chain.map(good => chainRow(site, good, identity)).join("") + '</div>'
+        + '</div>';
+}
+
 function actionRow(site, action) {
     return '<button type="button" class="command-choice biome-frontier__button" data-command="frontier-action" data-value="' + esc(site.id) + '" data-frontier-action="' + esc(action.id) + '"'
         + (action.enabled ? '' : ' disabled title="' + esc(action.reason) + '"') + '>'
@@ -145,10 +240,12 @@ function card(site, index) {
         + ' data-frontier-journal-tier="' + site.journalTier + '" data-frontier-charter="' + (site.charter ? "1" : "0") + '"'
         + ' data-frontier-cycle-harvests="' + site.cycleHarvests + '" data-frontier-cycle-completions="' + site.cycleCompletions + '"'
         + ' data-frontier-sold="' + number(site.sold) + '" data-frontier-commissions="' + number(site.commissions) + '"'
+        + ' data-frontier-identity-stage="' + (site.identity?.signature.stage || 0) + '" data-frontier-identity-total="' + (site.identity?.signature.total || 0) + '"'
+        + ' data-frontier-form-stage="' + (site.identity?.formStage || 0) + '" data-frontier-heritage="' + (site.identity?.heritage || 0) + '"'
         + (site.protected ? ' data-frontier-protected="1"' : '')
         + ((openFrontierFamily ? site.family === openFrontierFamily : index === 0) ? ' open' : '') + '>'
         + '<summary><span class="biome-frontier__glyph" style="--frontier-accent:' + esc(site.palette[1] || "#9fc08e") + '">' + esc(site.glyph) + '</span>'
-        + '<span class="biome-frontier__title"><b>' + esc(site.name) + '</b><small>' + esc(site.label) + ' · ' + esc(site.climateAnalog) + '</small></span>'
+        + '<span class="biome-frontier__title"><b>' + esc(site.name) + '</b><small>' + esc(site.label) + ' · ' + esc(site.climateAnalog) + (site.identityLabel ? ' · ' + esc(site.identityLabel) : '') + '</small></span>'
         + '<span class="biome-frontier__state">' + aspectBadge + (site.charter ? '<span class="biome-badge is-rare">CROWN CHARTER</span>' : '') + phaseBadge + '<small>' + (site.protected ? "CONSERVED" : "OPEN SITE") + ' · ' + number(site.goodsStock) + ' GOODS</small></span></summary>'
         + '<div class="biome-frontier__body">'
         + '<p class="biome-frontier__profile">' + esc(site.profile) + '</p>'
@@ -185,6 +282,7 @@ function card(site, index) {
         + (site.layers.length ? '<div class="biome-frontier__section">RELICT &amp; HISTORICAL LAYERS</div><div class="biome-frontier__layers">'
             + site.layers.map(layer => '<span class="biome-badge">' + esc(layer) + '</span>').join("") + '</div>' : '')
         + (site.magicShift ? '<div class="biome-frontier__magic"><b>MAGICAL SHIFT · ' + esc(site.magicShift.label) + '</b><p>' + esc(site.magicShift.detail) + '</p></div>' : '')
+        + identityBlock(site)
         + '<div class="biome-frontier__section">RARE GOODS</div><div class="biome-frontier__goods">' + site.goods.map(good => goodRow(site, good)).join("") + '</div>'
         + (site.history.length ? '<div class="biome-frontier__section">SITE RECORD</div><div class="biome-frontier__history">'
             + site.history.slice().reverse().map(row => '<div><b>YEAR ' + number(row.year) + ' · ' + esc(row.kind.toUpperCase()) + '</b><span>' + esc(row.text) + '</span></div>').join("") + '</div>' : '')
@@ -223,7 +321,7 @@ export function biomeFrontierBlock() {
     return '<section class="biome-frontier" data-biome-frontier="15" data-frontier-sites="' + number(sites.length) + '"'
         + ' data-frontier-vanished="' + number(stats.vanished) + '" data-frontier-conserved="' + number(stats.conserved) + '">'
         + '<div class="command-section-title">FRONTIER ECOSYSTEMS · SAVANNA, COAST, ICE, DEEP, MAGIC AND MEMORY</div>'
-        + '<p class="command-note biome-frontier__intro">Fifteen extreme and changing ecosystems are bound to the ordinary province atlas: savanna and dry woodland, mangrove, coral coast, alpine grassland, subarctic shrubland, ice desert, underground lakes, magical primeval forest, cursed wasteland, fungal and crystal ground, magically transfigured biomes, rare endemic communities, historical landforms, climate-shifted ecotones and catastrophe belts. Each site now carries thirty cohorts, fifteen rare specialists, fifteen named disturbances, ten rare goods, fifteen relict layers, twenty-four field notes in six tiers, four recurring cycles and three rotating six-year field commissions. The short cycles open harvest windows every few years; the long cycles return across decades with trade, diplomacy, garrison morale and magic. A commission is issued only after survey, counts only work done after issue, pays exactly once and expires with its period. Nothing here runs per frame or replaces the 36-region atlas.</p>'
+        + '<p class="command-note biome-frontier__intro">Fifteen extreme and changing ecosystems are bound to the ordinary province atlas: savanna and dry woodland, mangrove, coral coast, alpine grassland, subarctic shrubland, ice desert, underground lakes, magical primeval forest, cursed wasteland, fungal and crystal ground, magically transfigured biomes, rare endemic communities, historical landforms, climate-shifted ecotones and catastrophe belts. Each site now carries thirty core cohorts plus three keystone species and six form species, fifteen rare specialists plus two identity specialists and two form specialists, fifteen named disturbances plus two signature disturbances, ten rare goods plus two raw and two processed chain goods, fifteen relict layers plus three identity relics, twenty-four field notes in six tiers, four recurring cycles and three rotating six-year field commissions. A four-step signature process, two magical forms, two climate successors, two catastrophe successors and (for historical landscapes) six reconstruction works give every family its own visible arc. The short cycles open harvest windows every few years; the long cycles return across decades with trade, diplomacy, garrison morale and magic. Signature work is deliberate: one site action per year, processing once per year, and the ecological pass remains a single bounded yearly loop. Nothing here runs per frame or replaces the 36-region atlas.</p>'
         + '<div class="command-summary biome-frontier__summary">'
         + '<div><small>SITES</small><strong>' + number(sites.length) + ' / 15</strong></div>'
         + '<div><small>SURVEYED</small><strong>' + number(stats.surveyed) + ' / ' + number(sites.length) + '</strong></div>'
@@ -234,6 +332,10 @@ export function biomeFrontierBlock() {
         + '<div><small>FIELD NOTES</small><strong>' + number(stats.discoveries) + ' / ' + number(stats.journal) + '</strong></div>'
         + '<div><small>CHARTERS</small><strong>' + number(stats.charters) + ' / ' + number(sites.length) + '</strong></div>'
         + '<div><small>COMMISSIONS</small><strong>' + number(stats.commissions) + '</strong></div>'
+        + '<div><small>SIGNATURES</small><strong>' + number(stats.signatureSites) + ' / ' + number(sites.length) + '</strong></div>'
+        + '<div><small>ACTIVE FORMS</small><strong>' + number(stats.activeForms) + '</strong></div>'
+        + '<div><small>SUCCESSIONS</small><strong>' + number(stats.activeSuccessions) + '</strong></div>'
+        + '<div><small>IDENTITY GOODS</small><strong>' + number(stats.identityStock) + ' · ' + number(stats.processedStock) + ' crafted</strong></div>'
         + '</div>'
         + '<div class="biome-frontier__climate"><div><small>SHARED CLIMATE SIGNAL</small><b>Warming ' + signed(summary.climate.warming) + ' · drift ' + number(summary.climate.drift) + '</b><p>The same drift that moves the province woods shifts these analogue labels. Cold sites lose condition; warm and dry sites may gain it until drought or fire takes the difference.</p></div>'
         + '<div><small>RARE COMMUNITIES</small><b>' + number(stats.livingSpecialists) + ' / ' + number(stats.specialists) + ' specialist species living</b><p>A specialist vanishes below 30 condition and returns at 65. Conservation halves annual decline; stabilisation holds wild magic and corruption at a workable level.</p></div></div>'

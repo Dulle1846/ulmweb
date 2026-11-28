@@ -7,13 +7,16 @@ import {
     BIOME_FRONTIER_REQUIREMENTS, BIOME_FRONTIER_SITE_LIMIT,
 } from "../../js/world/biome-frontiers.js";
 import {
-    applyBiomeFrontierCatastrophe, biomeFrontierActionAvailability, biomeFrontierGuardrails,
-    biomeFrontierPhaseFor, biomeFrontierSite, biomeFrontierSummary, conserveBiomeFrontier,
-    ensureBiomeFrontiers, harvestBiomeFrontier, resetBiomeFrontiers, restoreBiomeFrontier,
-    restoreBiomeFrontierState, runBiomeFrontierAction, sellBiomeFrontierGood,
-    serializeBiomeFrontierState, stabiliseBiomeFrontier, surveyBiomeFrontier,
-    updateBiomeFrontiers, validateBiomeFrontierSnapshot, __internals,
+    advanceBiomeFrontierSignature, applyBiomeFrontierCatastrophe, biomeFrontierActionAvailability,
+    biomeFrontierGuardrails, biomeFrontierPhaseFor, biomeFrontierSite, biomeFrontierSummary,
+    conserveBiomeFrontier, craftBiomeFrontierGood, ensureBiomeFrontiers, harvestBiomeFrontier,
+    reconstructBiomeFrontierLandscape, recoverBiomeFrontierSuccession, resetBiomeFrontiers,
+    restoreBiomeFrontier, restoreBiomeFrontierState, revertBiomeFrontierForm,
+    rewriteBiomeFrontierForm, runBiomeFrontierAction, sellBiomeFrontierGood,
+    sellBiomeFrontierIdentityGood, serializeBiomeFrontierState, stabiliseBiomeFrontier,
+    surveyBiomeFrontier, updateBiomeFrontiers, validateBiomeFrontierSnapshot, __internals,
 } from "../../js/systems/biome-frontiers.js";
+import { BIOME_FRONTIER_IDENTITIES } from "../../js/world/biome-frontier-identities.js";
 
 function makeCanvas() {
     const context = {
@@ -110,6 +113,56 @@ test("all fifteen frontier ecosystems and their 1.2.23.2–16 points are complet
     assert.ok(biomeFrontierGuardrails().length >= 5);
     assert.equal(biomeFrontierPhaseFor(0).id, "vanished");
     assert.equal(biomeFrontierPhaseFor(70).id, "resilient");
+});
+
+test("every family has its own identity catalogue with forms, successors and a processing chain", () => {
+    const ids = Object.keys(BIOME_FRONTIER_IDENTITIES);
+    assert.equal(ids.length, 15);
+    const allIds = new Set();
+    const labels = new Set();
+    const addLabel = label => {
+        assert.ok(label && !labels.has(label), "duplicate identity label " + label);
+        labels.add(label);
+    };
+    let entries = 0;
+    for (const family of BIOME_FRONTIER_FAMILIES) {
+        const identity = BIOME_FRONTIER_IDENTITIES[family.id];
+        assert.ok(identity, family.id + " needs an identity");
+        assert.equal(identity.signature.steps.length, 4, family.id + " needs a four-step signature");
+        assert.ok(identity.signature.detail.length > 50 && identity.signature.action.length > 5, family.id + " needs a readable signature");
+        assert.equal(identity.keystones.length, 3, family.id + " needs three keystones");
+        assert.equal(identity.specialists.length, 2, family.id + " needs two identity specialists");
+        assert.equal(identity.disturbances.length, 2, family.id + " needs two signature disturbances");
+        assert.equal(identity.goods.length, 4, family.id + " needs four chain goods");
+        assert.equal(identity.goods.filter(good => good.crafted).length, 2, family.id + " needs two processed goods");
+        assert.equal(identity.relics.length, family.id === "historic-landform" ? 6 : 3, family.id + " needs identity relics");
+        assert.equal(identity.forms.length, 2, family.id + " needs two magical forms");
+        assert.equal(identity.climate.length, 2, family.id + " needs two climate successors");
+        assert.equal(identity.catastrophes.length, 2, family.id + " needs two catastrophe successors");
+        assert.equal(identity.works.length, family.id === "historic-landform" ? 6 : 0, family.id + " needs the right reconstruction works");
+        for (const form of identity.forms) {
+            assert.equal(form.species.length, 3, form.id + " needs three form species");
+            assert.ok(form.specialist && form.good && form.detail.length > 40, form.id + " needs a full community");
+            form.species.forEach(addLabel);
+            addLabel(form.specialist);
+            addLabel(form.good);
+            entries += form.species.length + 2;
+        }
+        for (const list of [identity.keystones, identity.specialists, identity.disturbances, identity.goods, identity.forms, identity.climate, identity.catastrophes]) {
+            for (const row of list) {
+                assert.ok(!allIds.has(row.id), "duplicate identity id " + row.id);
+                allIds.add(row.id);
+                addLabel(row.label);
+                entries += 1;
+            }
+        }
+        identity.relics.forEach(addLabel);
+        identity.signature.steps.forEach(row => addLabel(row.label));
+        identity.works.forEach(row => addLabel(row.label));
+        entries += identity.relics.length + identity.signature.steps.length + identity.works.length;
+    }
+    assert.equal(entries, 519, "the identity layer must contain 519 distinct named entries, got " + entries);
+    assert.equal(labels.size, 519, "every identity entry must have its own name");
 });
 
 test("the ledger starts one linked site per family with species, hazards, goods and a rare community", () => {
@@ -243,6 +296,84 @@ test("a catastrophe damages a site, can erase it, and revival restores three fou
     assert.equal(site.phase, "collapse");
     assert.equal(model.stats.revived, 1);
     assert.equal(site.history.some(row => row.kind === "revive"), true);
+});
+
+test("signature work, magical forms, processing, reconstruction and succession recovery are real actions", () => {
+    const model = setup();
+    const savanna = siteByFamily(model, "savanna-dry-woodland");
+    state.year = 1;
+    assert.equal(surveyBiomeFrontier(savanna.id).ok, true);
+    state.year = 2;
+    fund();
+    const signature = advanceBiomeFrontierSignature(savanna.id);
+    assert.equal(signature.ok, true);
+    assert.equal(savanna.identity.signature, 1);
+    assert.equal(savanna.identity.relics.length, 1, "the first signature step reads a relic");
+    assert.ok(biomeFrontierSite(savanna.id).identity.signature.steps[0].complete);
+
+    state.year = 3;
+    fund();
+    savanna.magic = 60;
+    const rewritten = rewriteBiomeFrontierForm(savanna.id);
+    assert.equal(rewritten.ok, true);
+    assert.equal(savanna.identity.form, 1);
+    assert.equal(savanna.aspect, "transfigured");
+    assert.equal(biomeFrontierSite(savanna.id).identity.form.active, true);
+    const formPalette = biomeFrontierSite(savanna.id).palette;
+    assert.notDeepEqual(formPalette, BIOME_FRONTIER_FAMILIES.find(row => row.id === savanna.family).palette);
+
+    state.year = 4;
+    fund();
+    assert.equal(revertBiomeFrontierForm(savanna.id).ok, true);
+    assert.equal(savanna.identity.form, 0);
+    assert.equal(biomeFrontierSite(savanna.id).identity.form, null);
+
+    const identity = BIOME_FRONTIER_IDENTITIES[savanna.family];
+    const raw = identity.goods.find(good => !good.crafted);
+    const crafted = identity.goods.find(good => good.crafted);
+    savanna.identity.goods[raw.id] = 4;
+    state.year = 5;
+    fund();
+    const made = craftBiomeFrontierGood(savanna.id, crafted.id);
+    assert.equal(made.ok, true);
+    assert.equal(savanna.identity.goods[raw.id], 2, "crafting consumes the raw good");
+    assert.equal(savanna.identity.goods[crafted.id], 1);
+    assert.equal(craftBiomeFrontierGood(savanna.id, crafted.id).reason, "one-craft-per-site-year");
+    const beforeSale = state.resources.gold;
+    assert.equal(sellBiomeFrontierIdentityGood(savanna.id, crafted.id).ok, true);
+    assert.ok(state.resources.gold > beforeSale);
+    assert.equal(savanna.identity.goods[crafted.id], 0);
+
+    const historic = siteByFamily(model, "historic-landform");
+    state.year = 6;
+    assert.equal(surveyBiomeFrontier(historic.id).ok, true);
+    state.year = 7;
+    fund();
+    const reconstructed = reconstructBiomeFrontierLandscape(historic.id);
+    assert.equal(reconstructed.ok, true);
+    assert.equal(historic.identity.heritage, 1);
+    assert.ok(historic.layers.length >= 2, "reconstruction adds a readable historical layer");
+    assert.ok(historic.identity.relics.length >= 1);
+
+    const catastrophe = siteByFamily(model, "catastrophe-belt");
+    catastrophe.condition = 80;
+    state.year = 8;
+    const hit = applyBiomeFrontierCatastrophe(catastrophe.id, null, { year: 8, severity: 0.8 });
+    assert.equal(hit.ok, true);
+    assert.ok(catastrophe.identity.succession, "a catastrophe leaves a visible successor biome");
+    assert.ok(biomeFrontierSite(catastrophe.id).identity.succession.label.length > 3);
+    state.year = 9;
+    fund();
+    const recovered = recoverBiomeFrontierSuccession(catastrophe.id);
+    assert.equal(recovered.ok, true);
+    assert.equal(catastrophe.identity.succession, null);
+
+    const snapshot = serializeBiomeFrontierState();
+    assert.equal(validateBiomeFrontierSnapshot(snapshot), true);
+    const savedIdentity = JSON.stringify(biomeFrontierSite(savanna.id).identity);
+    resetState();
+    restoreBiomeFrontierState(JSON.parse(JSON.stringify(snapshot)));
+    assert.equal(JSON.stringify(biomeFrontierSite(savanna.id).identity), savedIdentity, "identity state must survive save/load");
 });
 
 test("the annual pass shifts climate analogues, keeps sites bounded and is idempotent", () => {

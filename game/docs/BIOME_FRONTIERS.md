@@ -1,7 +1,10 @@
 # Frontier-Biome 1.2.23.2–16 — Savannen, Küsten, Eis, Tiefe, Magie und Erinnerung
 
-**Version:** 3.93.0  
+**Version:** 3.94.0
+
 **Katalog:** `js/world/biome-frontiers.js` + `js/world/biome-frontier-expansion.js` + `js/world/biome-frontier-lifeworks.js` + `js/world/biome-frontier-horizons.js`  
+**Identität:** `js/world/biome-frontier-identities.js`
+
 **Simulation:** `js/systems/biome-frontiers.js`  
 **UI:** `js/presentation/biome-frontier-panel.js` (im Biome-Panel)  
 **Jahrespass:** `updateBiomeFrontiers()` in `js/simulation/simulation.js`  
@@ -24,6 +27,68 @@ und 3 rotierende Feldaufträge**. Das sind **450 Artengruppen, 225
 Spezialisten, 225 Hazards, 150 Güter, 225 Relikt-Schichten, 360
 Langzeit-Feldnotizen, 60 Zyklen und 45 Aufträge** — 510 neue Katalogeinträge
 gegenüber 3.92.0 und 1740 Einträge insgesamt.
+
+### Identitätsebene 3.94.0 — 519 neue Einträge und vier echte Mechaniken
+
+Die 3.93.0-Tiefe war noch katalogisch: Jede Familie hatte viele Zeilen, aber
+alle Familien lasen sich wie dieselbe Frontier mit anderen Namen. 3.94.0 legt
+darüber eine zweite, mechanische Identitätsebene. Jede Site besitzt jetzt:
+
+| Identitätsfeld | pro Site | gesamt |
+| --- | ---: | ---: |
+| Keystone-Arten | 3 | **45** |
+| Identitäts-Spezialisten mit Fähigkeit | 2 | **30** |
+| Signatur-Störungen | 2 | **30** |
+| Roh- und verarbeitete Güter | 4 | **60** |
+| Identitäts-Relikte | 3 (historisch 6) | **48** |
+| Magische Formen | 2 | **30** |
+| Klima-Nachfolger | 2 | **30** |
+| Katastrophen-Nachfolger | 2 | **30** |
+| Signaturschritte | 4 | **60** |
+| Rekonstruktionswerke | 0 (historisch 6) | **6** |
+
+Dazu kommen die Artengemeinschaften der Formen (je 3 Arten, 1 Spezialist,
+1 Leitgut), sodass die Identitätsebene **519 individuell benannte Einträge**
+enthält. Der bestehende Kernkatalog bleibt unverändert bei 450 Artengruppen,
+225 Spezialisten, 225 Störungen, 150 Gütern, 225 Relikt-Schichten, 360
+Feldnotizen, 60 Zyklen und 45 Aufträgen.
+
+**Signaturprozess:** Vier Schritte pro Familie, jeweils mit eigener Aktion,
+Kosten und Belohnung. Jeder Schritt liest eine Identitäts-Relikt-Schicht; der
+Abschluss zahlt die große Belohnung und erhöht die jährliche Widerstandskraft.
+Die zwei Identitäts-Spezialisten zahlen ihren Bonus bei jedem Schritt, solange
+die Site über Condition 30 bleibt.
+
+**Verarbeitung:** Zwei Rohgüter wachsen jährlich, zwei verarbeitete Güter
+entstehen ausschließlich über `craftBiomeFrontierGood()` aus 2 Rohgütern plus
+Gold/Holz/Stein. Ein Batch pro Site und Jahr; der Verkauf läuft über den
+eigenen Button und zahlt den höheren Wert. Damit ist die Kette eine echte
+Wirtschaftsentscheidung, keine zweite Jahresproduktion.
+
+**Die vier Sonderpunkte:**
+
+- **1.2.23.12** — `rewriteBiomeFrontierForm()` setzt eine von zwei
+  familieneigenen Formen dauerhaft: Palette, Gemeinschaft, Spezialist und
+  Leitgut wechseln, der Aspekt wird `transfigured`. `revertBiomeFrontierForm()`
+  holt die native Form zurück. Beide Richtungen schreiben in den SITE RECORD.
+- **1.2.23.14** — `reconstructBiomeFrontierLandscape()` führt sechs Werke von
+  „Survey the Furrow“ bis „Found the Living Museum“. Jede Stufe kostet echte
+  Ressourcen, zahlt Legitimität/Prestige, liest eine Relikt-Schicht und erhöht
+  `heritage`. Die Werke sind nur auf der historischen Landschaft aktiv.
+- **1.2.23.15** — Der bestehende `climateAnalogIndex` setzt jetzt einen
+  benannten Klima-Nachfolger mit eigener Palette, Gemeinschaft und Wirkung.
+  Der Wechsel läuft im begrenzten Jahrespass, nicht pro Frame.
+- **1.2.23.16** — Jede Katastrophe hinterlässt abhängig von der Schwere einen
+  von zwei Nachfolgebiomen. `recoverBiomeFrontierSuccession()` entfernt ihn,
+  hebt Condition/Extent und bringt die native Gemeinschaft zurück; eine echte
+  Vanished-Site wird weiterhin über `revive` wiederhergestellt.
+
+**Save:** `identity` ist ein additives, normalisiertes und validiertes Feld
+unter jedem Site-DTO. `BIOME_FRONTIER_VERSION` und das Save-Schema bleiben
+unverändert; ein alter Save erhält die Identität beim ersten
+`ensureBiomeFrontiers()` deterministisch. Der Jahrespass bleibt ein begrenzter
+Loop über 15 Sites; Störungsrisiko, Formeffekt und Nachfolgerzustand werden
+höchstens einmal pro Site und Jahr ausgewertet.
 
 ### Vorher/Nachher je Kategorie
 

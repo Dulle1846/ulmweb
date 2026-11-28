@@ -1196,6 +1196,71 @@ body.ui-forest-symbolic .forest-atlas__card{--ui-paper-text:#f2e5c4;--ui-paper-m
 .biome-frontier__guide article p{margin:2px 0;font-size:8px;line-height:1.4;color:var(--frontier-muted)}
 .biome-frontier__guide article em{display:block;font-size:7px;line-height:1.35;color:var(--frontier-accent);opacity:.85;font-style:normal}
 .biome-frontier__guardrail{font-size:9px}
+.biome-frontier__identity{display:grid;gap:6px;padding:8px;border:1px solid var(--frontier-line);border-left:4px solid var(--frontier-accent);border-radius:5px;background:rgba(238,228,199,.24);min-width:0}
+.biome-frontier__signature{padding:7px 8px;border:1px solid var(--frontier-line);border-radius:5px;background:rgba(87,108,63,.07);min-width:0}
+.biome-frontier__signature header{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.biome-frontier__signature header small{display:block;font-size:7px;letter-spacing:.09em;color:var(--frontier-accent)}
+.biome-frontier__signature header b{display:block;font-size:10px;line-height:1.25}
+.biome-frontier__signature header>span{font-size:7.5px;letter-spacing:.05em;color:var(--frontier-muted);text-align:right;white-space:nowrap}
+.biome-frontier__signature p{margin:3px 0 5px;font-size:8px;line-height:1.4;color:var(--frontier-muted)}
+.biome-frontier__signature-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:4px}
+.biome-frontier__signature-step{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 5px;align-items:baseline;min-width:0;padding:5px 6px;border:1px solid var(--frontier-line);border-radius:4px;opacity:.62}
+.biome-frontier__signature-step>span{grid-row:1/3;font-size:11px;color:var(--frontier-accent)}
+.biome-frontier__signature-step b{font-size:8px;line-height:1.25;overflow-wrap:anywhere}
+.biome-frontier__signature-step small{grid-column:1/-1;font-size:7px;line-height:1.3;color:var(--frontier-muted)}
+.biome-frontier__signature-step.is-done{opacity:1;border-color:rgba(120,160,102,.65);background:rgba(87,108,63,.08)}
+.biome-frontier__signature-step.is-now{opacity:1;border-color:var(--frontier-accent);box-shadow:inset 0 0 0 1px var(--frontier-accent)}
+.biome-frontier__signature-complete{display:block;margin-top:5px;font-size:7.5px;line-height:1.35;color:var(--frontier-accent)}
+.biome-frontier__identity-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;align-items:baseline;padding-top:2px}
+.biome-frontier__identity-head small{font-size:7px;letter-spacing:.09em;color:var(--frontier-accent)}
+.biome-frontier__identity-head b{font-size:9px}
+.biome-frontier__keystones,.biome-frontier__identity-specialists,.biome-frontier__identity-hazards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px}
+.biome-frontier__keystone{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 6px;align-items:baseline;min-width:0;padding:5px 6px;border:1px solid var(--frontier-line);border-radius:4px}
+.biome-frontier__keystone>span{font-size:7px;letter-spacing:.06em;color:var(--frontier-accent)}
+.biome-frontier__keystone b{font-size:8.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.biome-frontier__keystone small{grid-column:1/-1;font-size:7.5px;line-height:1.35;color:var(--frontier-muted);overflow-wrap:anywhere}
+.biome-frontier__identity-specialist{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 6px;align-items:baseline;min-width:0;padding:5px 6px;border:1px solid var(--frontier-line);border-radius:4px}
+.biome-frontier__identity-specialist>span{font-size:9px;color:var(--frontier-accent)}
+.biome-frontier__identity-specialist b{font-size:8.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.biome-frontier__identity-specialist small{grid-column:1/-1;font-size:7.5px;line-height:1.35;color:var(--frontier-muted);overflow-wrap:anywhere}
+.biome-frontier__identity-hazard{min-width:0;padding:5px 6px;border:1px solid var(--frontier-line);border-radius:4px;background:rgba(120,100,80,.04)}
+.biome-frontier__identity-hazard b{display:block;font-size:8.5px}
+.biome-frontier__identity-hazard small{display:block;font-size:7.5px;line-height:1.3;color:var(--frontier-muted)}
+.biome-frontier__identity-hazard em{display:block;margin-top:2px;font-size:7px;letter-spacing:.05em;color:var(--frontier-accent);font-style:normal}
+.biome-frontier__identity-hazard p{margin:2px 0 0;font-size:7.5px;line-height:1.35;color:var(--frontier-muted)}
+.biome-frontier__identity-hazard p strong{color:var(--frontier-accent)}
+.biome-frontier__forms,.biome-frontier__successors{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:5px}
+.biome-frontier__form,.biome-frontier__successor{min-width:0;padding:6px 7px;border:1px solid var(--frontier-line);border-radius:5px;background:rgba(238,228,199,.25)}
+.biome-frontier__form.is-active,.biome-frontier__successor.is-active{border-color:var(--frontier-accent);box-shadow:inset 0 0 0 1px var(--frontier-accent);background:rgba(87,108,63,.09)}
+.biome-frontier__form header,.biome-frontier__successor header{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.biome-frontier__form header b,.biome-frontier__successor header b{font-size:8.5px;line-height:1.25}
+.biome-frontier__form header span,.biome-frontier__successor header span{font-size:7px;letter-spacing:.05em;color:var(--frontier-accent);white-space:nowrap}
+.biome-frontier__form p,.biome-frontier__successor p{margin:3px 0 4px;font-size:8px;line-height:1.4;color:var(--frontier-muted)}
+.biome-frontier__form-community{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:3px}
+.biome-frontier__form>small,.biome-frontier__successor>small{display:block;font-size:7px;line-height:1.35;color:var(--frontier-accent);overflow-wrap:anywhere}
+.biome-frontier__succession{padding:6px 7px;border:1px solid rgba(180,120,90,.55);border-left:3px solid #a86b4a;border-radius:5px;background:rgba(168,107,74,.07)}
+.biome-frontier__succession header small{display:block;font-size:7px;letter-spacing:.08em;color:#8f5a3a}
+.biome-frontier__succession header b{display:block;font-size:9.5px}
+.biome-frontier__succession p{margin:3px 0;font-size:8px;line-height:1.4;color:var(--frontier-muted)}
+.biome-frontier__succession>small{display:block;font-size:7.5px;line-height:1.35;color:var(--frontier-accent)}
+.biome-frontier__works{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:4px}
+.biome-frontier__work{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px;align-items:start;min-width:0;padding:5px 6px;border:1px solid var(--frontier-line);border-radius:4px;opacity:.7}
+.biome-frontier__work>span{font-size:10px;color:var(--frontier-accent)}
+.biome-frontier__work b{display:block;font-size:8px;line-height:1.25}
+.biome-frontier__work small{display:block;margin-top:1px;font-size:7px;line-height:1.3;color:var(--frontier-muted);overflow-wrap:anywhere}
+.biome-frontier__work em{display:block;margin-top:2px;font-size:7px;line-height:1.3;color:var(--frontier-accent);font-style:normal}
+.biome-frontier__work.is-done{opacity:1;border-color:rgba(120,160,102,.65);background:rgba(87,108,63,.08)}
+.biome-frontier__work.is-now{opacity:1;border-color:var(--frontier-accent);box-shadow:inset 0 0 0 1px var(--frontier-accent)}
+.biome-frontier__chain{display:grid;gap:4px}
+.biome-frontier__chain-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;min-width:0;padding:5px 6px;border:1px solid var(--frontier-line);border-radius:4px}
+.biome-frontier__chain-row b{display:block;font-size:9px}
+.biome-frontier__chain-row small{display:block;font-size:7.5px;line-height:1.35;color:var(--frontier-muted);overflow-wrap:anywhere}
+.biome-frontier__chain-row em{display:block;margin-top:2px;font-size:7px;line-height:1.3;color:var(--frontier-accent);font-style:normal;overflow-wrap:anywhere}
+.biome-frontier__chain-row>strong{font-size:11px}
+.biome-frontier__chain-row.is-crafted{border-left:3px solid var(--frontier-accent);background:rgba(87,108,63,.05)}
+.biome-frontier__chain-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px}
+.biome-frontier__chain-actions .biome-frontier__button{flex:1 1 110px;min-height:30px}
+.biome-frontier__chain-actions em{font-size:7px;letter-spacing:.06em;color:var(--frontier-muted);font-style:normal;align-self:center}
 @media(max-width:720px),(max-height:520px){
  .biome-frontier{margin-top:10px}
  .biome-frontier__summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
@@ -1281,6 +1346,54 @@ body.ui-forest-symbolic .forest-atlas__card{--ui-paper-text:#f2e5c4;--ui-paper-m
  .biome-frontier__guide article p{font-size:10.5px;line-height:1.55}
  .biome-frontier__guide article em{font-size:9px;overflow-wrap:anywhere}
  .biome-frontier__guardrail{font-size:10px}
+}
+@media(max-width:720px),(max-height:520px){
+ .biome-frontier__identity{padding:9px;gap:8px}
+ .biome-frontier__signature{padding:9px 10px}
+ .biome-frontier__signature header{flex-direction:column;gap:2px}
+ .biome-frontier__signature header small{font-size:9px}
+ .biome-frontier__signature header b{font-size:13px}
+ .biome-frontier__signature header>span{font-size:9.5px;text-align:left;white-space:normal}
+ .biome-frontier__signature p{font-size:10.5px;line-height:1.5}
+ .biome-frontier__signature-steps{grid-template-columns:minmax(0,1fr);gap:5px}
+ .biome-frontier__signature-step{padding:7px 8px}
+ .biome-frontier__signature-step>span{font-size:14px}
+ .biome-frontier__signature-step b{font-size:10.5px}
+ .biome-frontier__signature-step small{font-size:9.5px;line-height:1.4}
+ .biome-frontier__signature-complete{font-size:9.5px;line-height:1.45}
+ .biome-frontier__identity-head small{font-size:9px}
+ .biome-frontier__identity-head b{font-size:12px}
+ .biome-frontier__keystones,.biome-frontier__identity-specialists,.biome-frontier__identity-hazards{grid-template-columns:minmax(0,1fr);gap:5px}
+ .biome-frontier__keystone,.biome-frontier__identity-specialist,.biome-frontier__identity-hazard{padding:7px 8px}
+ .biome-frontier__keystone>span{font-size:8.5px}
+ .biome-frontier__keystone b,.biome-frontier__identity-specialist b{font-size:11px;white-space:normal}
+ .biome-frontier__keystone small,.biome-frontier__identity-specialist small{font-size:10px;line-height:1.45}
+ .biome-frontier__identity-specialist>span{font-size:12px}
+ .biome-frontier__identity-hazard b{font-size:11px}
+ .biome-frontier__identity-hazard small,.biome-frontier__identity-hazard p{font-size:10px;line-height:1.45}
+ .biome-frontier__identity-hazard em{font-size:9px;line-height:1.4}
+ .biome-frontier__forms,.biome-frontier__successors,.biome-frontier__works{grid-template-columns:minmax(0,1fr);gap:6px}
+ .biome-frontier__form,.biome-frontier__successor{padding:8px 9px}
+ .biome-frontier__form header b,.biome-frontier__successor header b{font-size:11px}
+ .biome-frontier__form header span,.biome-frontier__successor header span{font-size:8.5px}
+ .biome-frontier__form p,.biome-frontier__successor p{font-size:10.5px;line-height:1.45}
+ .biome-frontier__form>small,.biome-frontier__successor>small{font-size:9.5px;line-height:1.4}
+ .biome-frontier__succession{padding:8px 9px}
+ .biome-frontier__succession header small{font-size:9px}
+ .biome-frontier__succession header b{font-size:12px}
+ .biome-frontier__succession p{font-size:10.5px;line-height:1.45}
+ .biome-frontier__succession>small{font-size:9.5px;line-height:1.4}
+ .biome-frontier__work{padding:7px 8px}
+ .biome-frontier__work>span{font-size:13px}
+ .biome-frontier__work b{font-size:10.5px}
+ .biome-frontier__work small,.biome-frontier__work em{font-size:9.5px;line-height:1.4}
+ .biome-frontier__chain-row{padding:7px 8px}
+ .biome-frontier__chain-row b{font-size:11px}
+ .biome-frontier__chain-row small{font-size:10px;line-height:1.4}
+ .biome-frontier__chain-row em{font-size:9px;line-height:1.4}
+ .biome-frontier__chain-row>strong{font-size:14px}
+ .biome-frontier__chain-actions .biome-frontier__button{flex:1 1 100%;min-height:44px;font-size:10px}
+ .biome-frontier__chain-actions em{font-size:9px}
 }
 
 /* Phones get the whole viewport and a compact command banner so the register,

@@ -117,7 +117,11 @@ const auditLayout = async () => page.evaluate(() => {
     const selectors = [
         ".biome-frontier__summary", ".biome-frontier__climate", ".biome-frontier__card",
         ".biome-frontier__meters", ".biome-frontier__hazards", ".biome-frontier__species-list",
-        ".biome-frontier__specialists", ".biome-frontier__goods", ".biome-frontier__actions",
+        ".biome-frontier__specialists",         ".biome-frontier__goods", ".biome-frontier__actions",
+        ".biome-frontier__identity", ".biome-frontier__signature", ".biome-frontier__signature-step",
+        ".biome-frontier__keystone", ".biome-frontier__identity-specialist", ".biome-frontier__identity-hazard",
+        ".biome-frontier__forms", ".biome-frontier__form", ".biome-frontier__successors", ".biome-frontier__successor",
+        ".biome-frontier__works", ".biome-frontier__work", ".biome-frontier__chain", ".biome-frontier__chain-row",
         ".biome-frontier__details", ".biome-frontier__guide",
     ];
     const outside = [];
@@ -132,7 +136,7 @@ const auditLayout = async () => page.evaluate(() => {
             });
         }
     }
-    const buttons = [...root.querySelectorAll(".biome-frontier__actions button, .biome-frontier__good button")];
+    const buttons = [...root.querySelectorAll(".biome-frontier__actions button, .biome-frontier__good button, .biome-frontier__chain-actions button")];
     const overlaps = [];
     for (let index = 0; index < buttons.length; index += 1) {
         if (!isVisible(buttons[index])) continue;
@@ -221,6 +225,15 @@ try {
             specialists: root.querySelectorAll("[data-frontier-specialist]").length,
             hazards: root.querySelectorAll("[data-frontier-hazard]").length,
             goods: root.querySelectorAll("[data-frontier-good-row]").length,
+            keystones: root.querySelectorAll("[data-frontier-keystone]").length,
+            identitySpecialists: root.querySelectorAll("[data-frontier-identity-specialist]").length,
+            identityHazards: root.querySelectorAll("[data-frontier-identity-hazard]").length,
+            identityRelics: root.querySelectorAll("[data-frontier-identity-relic]").length,
+            forms: root.querySelectorAll("[data-frontier-form]").length,
+            successors: root.querySelectorAll("[data-frontier-climate-successor]").length,
+            works: root.querySelectorAll("[data-frontier-heritage-work]").length,
+            chainRows: root.querySelectorAll(".biome-frontier__chain-row[data-frontier-identity-good]").length,
+            signatures: root.querySelectorAll("[data-frontier-signature]").length,
             journal: root.querySelectorAll("[data-frontier-journal]").length,
             journalFound: root.querySelectorAll('[data-frontier-journal-unlocked="1"]').length,
             actions: root.querySelectorAll("[data-frontier-action]").length,
@@ -238,6 +251,15 @@ try {
     assert.equal(initial.specialists, 225, "the fifteen sites must mount fifteen rare species each");
     assert.equal(initial.hazards, 225, "the fifteen sites must mount fifteen hazards each");
     assert.equal(initial.goods, 150, "the fifteen sites must mount ten goods each");
+    assert.equal(initial.keystones, 45, "the fifteen sites must mount three identity keystones each");
+    assert.equal(initial.identitySpecialists, 30, "the fifteen sites must mount two identity specialists each");
+    assert.equal(initial.identityHazards, 30, "the fifteen sites must mount two identity disturbances each");
+    assert.equal(initial.identityRelics, 48, "fourteen sites carry three identity relics and the historic site carries six");
+    assert.equal(initial.forms, 30, "the fifteen sites must mount two magical forms each");
+    assert.equal(initial.successors, 30, "the fifteen sites must mount two climate successors each");
+    assert.equal(initial.works, 6, "the historic landscape must mount six reconstruction works");
+    assert.equal(initial.chainRows, 60, "the fifteen sites must mount four processing-chain goods each");
+    assert.equal(initial.signatures, 15, "every site must expose its signature process");
     assert.equal(initial.journal, 360, "the fifteen sites must mount twenty-four field notes each");
     assert.equal(initial.journalFound, 0, "field notes start locked");
     assert.ok(initial.actions >= 15, "every site must expose its action set");
@@ -280,6 +302,7 @@ try {
     }
     report.checks.cards = cards;
     await capture("savanna", page.locator('[data-frontier-family="savanna-dry-woodland"]'));
+    await capture("identity", page.locator('[data-frontier-family="savanna-dry-woodland"] .biome-frontier__identity'));
 
     const guide = page.locator('[data-frontier-guide="15"]');
     await activate(guide.locator("summary"));
@@ -477,6 +500,88 @@ try {
     assert.deepEqual(restoredTier.cycles, ["seasonal", "long", "pulse", "epoch"]);
     report.checks.persistence = restoredTier;
     await capture("tier-two-restored", page.locator('[data-frontier-family="savanna-dry-woodland"]'));
+
+    // New identity actions are exercised through the same player buttons: one
+    // signature step, one permanent form rewrite and one processing batch.
+    await nextFrontierYear();
+    const signatureButton = page.locator('[data-frontier-family="savanna-dry-woodland"] [data-frontier-action="signature"]');
+    assert.equal(await signatureButton.isDisabled(), false, "the signature process must be playable");
+    await activate(signatureButton);
+    await page.waitForFunction(() => document.querySelector('[data-frontier-family="savanna-dry-woodland"]')?.dataset.frontierIdentityStage === "1", null, { timeout: 20000 });
+    const signatureState = await page.evaluate(() => {
+        const card = document.querySelector('[data-frontier-family="savanna-dry-woodland"]');
+        return {
+            stage: card?.dataset.frontierIdentityStage,
+            total: card?.dataset.frontierIdentityTotal,
+            relics: card.querySelectorAll('[data-frontier-identity-relic-unlocked="1"]').length,
+            currentSteps: card.querySelectorAll('[data-frontier-signature-step-state="current"]').length,
+            doneSteps: card.querySelectorAll('[data-frontier-signature-step-state="done"]').length,
+        };
+    });
+    assert.equal(signatureState.stage, "1");
+    assert.equal(signatureState.total, "4");
+    assert.equal(signatureState.relics, 1, "the signature step must unlock a visible relic");
+    assert.equal(signatureState.doneSteps, 1);
+    report.checks.signature = signatureState;
+    await capture("action-signature", page.locator('[data-frontier-family="savanna-dry-woodland"] .biome-frontier__identity'));
+
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(250);
+    await page.evaluate(async () => {
+        const { state } = await import("./js/core/state.js");
+        state.year = Math.max(2, Number(state.year) + 1);
+        const site = state.biomeFrontiers.sites.find(row => row.family === "savanna-dry-woodland");
+        site.magic = 60;
+    });
+    await reopenBiome();
+    await openCard("savanna-dry-woodland");
+    const rewriteButton = page.locator('[data-frontier-family="savanna-dry-woodland"] [data-frontier-action="rewrite"]');
+    assert.equal(await rewriteButton.isDisabled(), false, "high wild magic must unlock a permanent form rewrite");
+    await activate(rewriteButton);
+    await page.waitForFunction(() => document.querySelector('[data-frontier-family="savanna-dry-woodland"]')?.dataset.frontierFormStage === "1", null, { timeout: 20000 });
+    const formState = await page.evaluate(() => {
+        const card = document.querySelector('[data-frontier-family="savanna-dry-woodland"]');
+        const active = card.querySelector('[data-frontier-form-active="1"]');
+        return {
+            stage: card?.dataset.frontierFormStage,
+            active: active?.dataset.frontierForm || "",
+            label: active?.querySelector("header b")?.textContent?.trim() || "",
+            palette: getComputedStyle(card.querySelector(".biome-frontier__glyph")).getPropertyValue("--frontier-accent").trim(),
+        };
+    });
+    assert.equal(formState.stage, "1");
+    assert.ok(formState.active, "the rewritten form must be visible on the site");
+    assert.ok(formState.label.length > 3);
+    report.checks.form = formState;
+    await capture("action-form", page.locator('[data-frontier-family="savanna-dry-woodland"] .biome-frontier__forms'));
+
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(250);
+    await page.evaluate(async () => {
+        const { state } = await import("./js/core/state.js");
+        const site = state.biomeFrontiers.sites.find(row => row.family === "savanna-dry-woodland");
+        site.identity.goods["sav-g-ember-pod"] = 5;
+    });
+    await reopenBiome();
+    await openCard("savanna-dry-woodland");
+    const craftButton = page.locator('[data-frontier-family="savanna-dry-woodland"] [data-command="frontier-craft"][data-frontier-identity-good="sav-g-firecord"]');
+    assert.equal(await craftButton.count(), 1, "the processed good must expose a player craft button");
+    assert.equal(await craftButton.isDisabled(), false, "raw stock and recipe cost must enable crafting");
+    await activate(craftButton);
+    await page.waitForFunction(async () => {
+        const { state } = await import("./js/core/state.js");
+        const site = state.biomeFrontiers.sites.find(row => row.family === "savanna-dry-woodland");
+        return site.identity.goods["sav-g-firecord"] === 1;
+    }, null, { timeout: 20000 });
+    const craftState = await page.evaluate(async () => {
+        const { state } = await import("./js/core/state.js");
+        const site = state.biomeFrontiers.sites.find(row => row.family === "savanna-dry-woodland");
+        return { raw: site.identity.goods["sav-g-ember-pod"], crafted: site.identity.goods["sav-g-firecord"] };
+    });
+    assert.equal(craftState.raw, 3);
+    assert.equal(craftState.crafted, 1);
+    report.checks.craft = craftState;
+    await capture("action-craft", page.locator('[data-frontier-family="savanna-dry-woodland"] .biome-frontier__chain'));
 
     await openAllCards();
     const finalLayout = await auditLayout();

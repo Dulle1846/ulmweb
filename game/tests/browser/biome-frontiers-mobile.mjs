@@ -168,6 +168,12 @@ async function runViewport(viewport, index) {
         journal: Number(element.dataset.frontierJournalCount),
         journalEntries: element.querySelectorAll("[data-frontier-journal]").length,
         journalTier: Number(element.dataset.frontierJournalTier),
+        identityStage: Number(element.dataset.frontierIdentityStage || 0),
+        identityTotal: Number(element.dataset.frontierIdentityTotal || 0),
+        formStage: Number(element.dataset.frontierFormStage || 0),
+        heritage: Number(element.dataset.frontierHeritage || 0),
+        identityRelics: Number(element.querySelector("[data-frontier-identity]")?.dataset.frontierIdentityRelics || 0),
+        identityGoods: Number(element.querySelector("[data-frontier-identity]")?.dataset.frontierIdentityGoods || 0),
         commission: element.querySelector("[data-frontier-commission]")?.dataset.frontierCommission || "",
         commissionPaid: element.querySelector("[data-frontier-commission]")?.dataset.frontierCommissionPaid || "",
         commissions: Number(element.dataset.frontierCommissions || 0),
@@ -206,6 +212,9 @@ async function runViewport(viewport, index) {
             ".biome-frontier__body", ".biome-frontier__meters", ".biome-frontier__hazards",
             ".biome-frontier__species", ".biome-frontier__specialist", ".biome-frontier__good",
             ".biome-frontier__journal-entry", ".biome-frontier__actions", ".biome-frontier__history", ".biome-frontier__guide article",
+            ".biome-frontier__identity", ".biome-frontier__signature", ".biome-frontier__signature-step", ".biome-frontier__keystone",
+            ".biome-frontier__identity-specialist", ".biome-frontier__identity-hazard", ".biome-frontier__form",
+            ".biome-frontier__successor", ".biome-frontier__work", ".biome-frontier__chain-row",
         ];
         for (const element of root.querySelectorAll(selectors.join(","))) {
             if (!isVisible(element)) continue;
@@ -222,7 +231,7 @@ async function runViewport(viewport, index) {
             return { label: button.id || button.dataset.frontierAction || button.parentElement?.dataset?.frontierFamily || button.textContent.trim().slice(0, 22), width: Math.round(rect.width), height: Math.round(rect.height) };
         }).filter(target => target.width < 44 || target.height < 44);
         const overlaps = [];
-        const actionButtons = [...root.querySelectorAll(".biome-frontier__actions button, .biome-frontier__good button")].filter(isVisible);
+        const actionButtons = [...root.querySelectorAll(".biome-frontier__actions button, .biome-frontier__good button, .biome-frontier__chain-actions button")].filter(isVisible);
         for (let first = 0; first < actionButtons.length; first += 1) {
             const a = actionButtons[first].getBoundingClientRect();
             for (let second = first + 1; second < actionButtons.length; second += 1) {
@@ -246,7 +255,7 @@ async function runViewport(viewport, index) {
             }
         }
         const clipped = [];
-        for (const element of root.querySelectorAll(".biome-frontier__title b, .biome-frontier__title small, .biome-frontier__species b, .biome-frontier__specialist b, .biome-frontier__journal-entry b, .biome-frontier__journal-entry small, .biome-frontier__good b, .biome-frontier__guide article p, .biome-frontier__guide article em")) {
+        for (const element of root.querySelectorAll(".biome-frontier__title b, .biome-frontier__title small, .biome-frontier__species b, .biome-frontier__specialist b, .biome-frontier__journal-entry b, .biome-frontier__journal-entry small, .biome-frontier__good b, .biome-frontier__guide article p, .biome-frontier__guide article em, .biome-frontier__signature-step b, .biome-frontier__signature-step small, .biome-frontier__keystone b, .biome-frontier__identity-specialist b, .biome-frontier__identity-hazard b, .biome-frontier__identity-hazard p, .biome-frontier__form b, .biome-frontier__form p, .biome-frontier__successor b, .biome-frontier__successor p, .biome-frontier__work b, .biome-frontier__work small, .biome-frontier__chain-row b, .biome-frontier__chain-row small")) {
             if (!isVisible(element)) continue;
             if (element.scrollWidth > element.clientWidth + 1) {
                 clipped.push({ className: String(element.className), text: element.textContent.trim().slice(0, 40) });
@@ -313,11 +322,29 @@ async function runViewport(viewport, index) {
         await page.waitForFunction(() => document.querySelectorAll("[data-frontier-point]").length === 15, null, { timeout: 60000 });
         const initial = await page.evaluate(() => ({
             cards: document.querySelectorAll("[data-frontier-site]").length,
+            keystones: document.querySelectorAll("[data-frontier-keystone]").length,
+            identitySpecialists: document.querySelectorAll("[data-frontier-identity-specialist]").length,
+            identityHazards: document.querySelectorAll("[data-frontier-identity-hazard]").length,
+            identityRelics: document.querySelectorAll("[data-frontier-identity-relic]").length,
+            forms: document.querySelectorAll("[data-frontier-form]").length,
+            successors: document.querySelectorAll("[data-frontier-climate-successor]").length,
+            works: document.querySelectorAll("[data-frontier-heritage-work]").length,
+            chainRows: document.querySelectorAll(".biome-frontier__chain-row[data-frontier-identity-good]").length,
+            signatures: document.querySelectorAll("[data-frontier-signature]").length,
             journal: document.querySelectorAll("[data-frontier-journal]").length,
             points: document.querySelectorAll("[data-frontier-point]").length,
             requirements: [...document.querySelectorAll("[data-frontier-point]")].map(entry => entry.dataset.frontierPoint),
         }));
         assert.equal(initial.cards, 15);
+        assert.equal(initial.keystones, 45);
+        assert.equal(initial.identitySpecialists, 30);
+        assert.equal(initial.identityHazards, 30);
+        assert.equal(initial.identityRelics, 48);
+        assert.equal(initial.forms, 30);
+        assert.equal(initial.successors, 30);
+        assert.equal(initial.works, 6);
+        assert.equal(initial.chainRows, 60);
+        assert.equal(initial.signatures, 15);
         assert.equal(initial.journal, 360, "all fifteen field journals must mount twenty-four notes");
         assert.equal(initial.points, 15);
         assert.deepEqual(initial.requirements, Array.from({ length: 15 }, (_, offset) => "1.2.23." + (offset + 2)));
@@ -476,6 +503,17 @@ async function runViewport(viewport, index) {
         await page.locator('[data-frontier-family="savanna-dry-woodland"] .biome-frontier__journal-tiers').scrollIntoViewIfNeeded();
         await capture("tier-two-journal");
         await assertLayout("tier-two");
+        await closeCard("savanna-dry-woodland");
+
+        await advanceYear();
+        await clickAction("savanna-dry-woodland", "signature");
+        const signatureCard = await readCard("savanna-dry-woodland");
+        assert.equal(signatureCard.identityStage, 1, "the mobile signature action must advance one visible step");
+        assert.equal(signatureCard.identityTotal, 4);
+        assert.equal(signatureCard.identityRelics, 1, "the mobile signature step must unlock a relic");
+        checks.signature = signatureCard;
+        await capture("signature");
+        await assertLayout("signature");
         await closeCard("savanna-dry-woodland");
 
         if (viewport.width === 640 && viewport.height === 360) {
