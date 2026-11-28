@@ -98,10 +98,25 @@ try {
     const resetsBeforeLoad = await page.evaluate(async () => (await import("./js/core/derived-views.js")).derivedViewResetCount());
     await page.evaluate(() => document.getElementById("load-btn")?.click());
     await page.waitForFunction(() => (document.querySelector("#status-message")?.textContent || "").includes("Loaded realm"), null, { timeout: 30000 });
-    await page.waitForFunction(name => {
-        const text = document.querySelector("#command-panel-content")?.textContent || "";
-        return text.includes(name) && !text.includes("STALE REALM");
-    }, savedName, { timeout: 30000 });
+    try {
+        await page.waitForFunction(name => {
+            const text = document.querySelector("#command-panel-content")?.textContent || "";
+            return text.includes(name) && !text.includes("STALE REALM");
+        }, savedName, { timeout: 30000 });
+    } catch (error) {
+        const diagnostic = await page.evaluate(async () => {
+            const { state } = await import("./js/core/state.js");
+            return {
+                panel: (document.querySelector("#command-panel-content")?.textContent || "").slice(0, 400),
+                status: document.querySelector("#status-message")?.textContent || "",
+                activeTab: document.querySelector('[data-command-tab].is-active')?.dataset.commandTab || "",
+                name: state.identity?.kingdomName || "",
+                modalHidden: document.querySelector("#command-modal")?.classList.contains("hidden")
+            };
+        });
+        console.log(JSON.stringify({ diagnostic, pageErrors, consoleErrors }, null, 2));
+        throw error;
+    }
     const panelText = await page.locator("#command-panel-content").textContent();
     assert.match(panelText, new RegExp(savedName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), "the open panel must rebuild from the loaded realm");
     assert.equal(/STALE REALM/.test(panelText), false, "the stale realm must disappear without a manual tab click");

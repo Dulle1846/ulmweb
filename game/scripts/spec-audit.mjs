@@ -1030,6 +1030,29 @@ const SYSTEM_SPECS = [
         ],
         tests: ["tests/presentation/panel-timing.test.js", "tests/ui/master-ui-contract.test.js", "tests/browser/low-end-panel-audit.mjs", "tests/browser/keyboard-accessibility.mjs", "tests/browser/biome-frontiers-mobile.mjs"]
     }),
+    section("3.14", "Save/load derived-view roundtrip", [
+        { id: "3.14.1", label: "A load resets every bounded derived view before warm-up", evidence: [
+            { file: "js/app/main.js", symbol: "invalidateDerivedViewsForLoadedRealm", role: "real load path" },
+            { file: "js/core/derived-views.js", symbol: "invalidateDerivedViewsForLoadedRealm", role: "DOM-free reset" },
+            { file: "js/core/derived-views.js", symbol: "derivedViewCacheStats", role: "bounded diagnostics" }
+        ], tests: ["tests/systems/save-load-derived-views.test.js"] },
+        { id: "3.14.2", label: "The open management ledger resolves itself after a realm load", evidence: [
+            { file: "js/app/main.js", symbol: "kac:realm-loaded", role: "post-render event" },
+            { file: "js/presentation/management-ui.js", symbol: "kac:realm-loaded", role: "visible panel refresh" },
+            { file: "docs/SAVE_LOAD_DERIVED_VIEWS.md", symbol: "management", role: "contract" }
+        ], tests: ["tests/browser/save-load-derived-views.mjs", "tests/ui/master-ui-contract.test.js"] },
+        { id: "3.14.3", label: "Additive fields and nested DTOs survive without a schema bump", evidence: [
+            { file: "js/core/save-validation.js", symbol: "SAVE_SCHEMA_VERSION = 15", role: "version guard" },
+            { file: "js/core/save-runtime.js", symbol: "createSaveSnapshot", role: "save path" },
+            { file: "tests/systems/save-load-derived-views.test.js", symbol: "legacy", role: "legacy defaults" }
+        ], tests: ["tests/systems/save-load-derived-views.test.js"] }
+    ], {
+        consumers: [
+            { file: "js/core/derived-views.js", symbol: "invalidateDerivedViewsForLoadedRealm", role: "single reset" },
+            { file: "js/app/main.js", symbol: "loadSnapshotIntoGame", role: "load wiring" }
+        ],
+        tests: ["tests/systems/save-load-derived-views.test.js", "tests/browser/save-load-derived-views.mjs"]
+    }),
     section("4.0", "Great World and long-running history", [
         {
             id: "4.0.1", label: "Multiple kingdoms and map regions",
@@ -1516,7 +1539,7 @@ export function runSpecAudit({ write = false } = {}) {
     const result = {
         version: 2,
         generatedBy: "scripts/spec-audit.mjs",
-        scope: "All numbered 1.1 and 1.2.1–1.2.18 requirements, including the 1.2.23.1.151–270 forest economy, culture, warfare and presentation with the field guide and the 1.2.23.2–16 frontier biome catalogue, plus the documented 2.x phases, 3.3–4.0 roadmap points, the 3.11 expedition chain, 3.8.14 noble arbitration, 3.9.12 atlas quest follow-ups, the 3.12 keyboard-only play contract and the 3.13 low-end panel audit contract.",
+        scope: "All numbered 1.1 and 1.2.1–1.2.18 requirements, including the 1.2.23.1.151–270 forest economy, culture, warfare and presentation with the field guide and the 1.2.23.2–16 frontier biome catalogue, plus the documented 2.x phases, 3.3–4.0 roadmap points, the 3.11 expedition chain, 3.8.14 noble arbitration, 3.9.12 atlas quest follow-ups, the 3.12 keyboard-only play contract, the 3.13 low-end panel audit contract and the 3.14 save/load derived-view roundtrip contract.",
         commit: readCommit(),
         sourceHash: hashFiles(allFiles),
         generatedAt: readCommitDate(),

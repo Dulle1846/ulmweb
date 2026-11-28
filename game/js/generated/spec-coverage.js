@@ -8,7 +8,7 @@ export const SPEC_COVERAGE = Object.freeze({
     "total": 1840,
     "implemented": 1840,
     "open": 0,
-    "sections": 48
+    "sections": 49
   },
   "nextSection": null,
   "collisions": [
@@ -723,6 +723,14 @@ export const SPEC_COVERAGE = Object.freeze({
       "title": "Low-end panel audit and bounded staging",
       "total": 6,
       "implemented": 6,
+      "open": 0,
+      "source": "system registry"
+    },
+    {
+      "id": "3.14",
+      "title": "Save/load derived-view roundtrip",
+      "total": 3,
+      "implemented": 3,
       "open": 0,
       "source": "system registry"
     },

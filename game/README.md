@@ -1,6 +1,6 @@
 # Kings & Cards
 
-**Production version:** 3.90.4
+**Production version:** 3.90.5
 **Next development line:** 3.91.0-dev
 **Production branch:** `ulmweb-branch`  
 **Production URL:** https://kings-and-cards.pages.dev/
@@ -47,6 +47,7 @@
 36. [Frontier-Biome 1.2.23.2–16](docs/BIOME_FRONTIERS.md) — fifteen extra ecosystems beyond the province woods: savanna and dry woodland, mangrove, coral coast, alpine grassland, subarctic shrub, ice desert, underground lakes, magic primeval forest, cursed wasteland, fungal and crystal ground, magically transfigured biomes, rare endemic communities, historic landforms, climate-shifted ecotones and catastrophe belts. Every site carries six to eight cohorts, three rare species, three named hazards, two goods, a climate analogue, relic layers and a real catastrophe; one bounded annual pass drives succession, magic, corruption and shifting climate analogues, while survey, deep survey, conservation, restoration, revival, harvest, stabilisation and sale spend real resources. Save-compatible additive ledger, fifteen-point field guide, 300-year soak and desktop/tablet player proof, now with a smartphone/landscape proof at 360×640, 390×844, 414×896, 640×360, 844×390 and 896×414 covering every action and all fifteen guide points, with the last decision shown directly above the action bar (v3.90.3).
 
 37. [Low-end panel audit](docs/LOW_END_PANEL_AUDIT.md) - bounded timing history for every panel, staged mounting and part-generated markup for all heavy decks, removal of dead hydration work, a real 4x-throttled Chromium proof across all 29 panels and a deterministic 25-year campaign inside the unchanged CPU budget, with in-place biome actions reusing the same bounded part producers (v3.90.4).
+38. [Save/load derived-view roundtrip](docs/SAVE_LOAD_DERIVED_VIEWS.md) — one bounded post-load invalidation for every module-level memo, survey, catalog and route cache, a visible management-panel refresh after the real load, additive save fields and nested DTOs without a schema bump, and a real browser proof that the loaded realm replaces stale derived views (v3.90.5).
 
 ## Development rules
 

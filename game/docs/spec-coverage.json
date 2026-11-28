@@ -9,7 +9,7 @@
     "total": 1840,
     "implemented": 1840,
     "open": 0,
-    "sections": 48
+    "sections": 49
   },
   "collisions": [
     {
@@ -50087,6 +50087,153 @@
       "implemented": 6,
       "open": 0,
       "total": 6
+    },
+    {
+      "id": "3.14",
+      "title": "Save/load derived-view roundtrip",
+      "points": [
+        {
+          "id": "3.14.1",
+          "label": "A load resets every bounded derived view before warm-up",
+          "evidence": [
+            {
+              "file": "js/app/main.js",
+              "symbol": "invalidateDerivedViewsForLoadedRealm",
+              "role": "real load path"
+            },
+            {
+              "file": "js/core/derived-views.js",
+              "symbol": "invalidateDerivedViewsForLoadedRealm",
+              "role": "DOM-free reset"
+            },
+            {
+              "file": "js/core/derived-views.js",
+              "symbol": "derivedViewCacheStats",
+              "role": "bounded diagnostics"
+            }
+          ],
+          "tests": [
+            "tests/systems/save-load-derived-views.test.js",
+            "tests/browser/save-load-derived-views.mjs",
+            "tests/systems/save-load-derived-views.test.js"
+          ],
+          "status": "implemented",
+          "missing": [],
+          "consumers": [
+            "js/core/derived-views.js#invalidateDerivedViewsForLoadedRealm (single reset)",
+            "js/app/main.js#loadSnapshotIntoGame (load wiring)",
+            "js/app/main.js#invalidateDerivedViewsForLoadedRealm (real load path)",
+            "js/core/derived-views.js#invalidateDerivedViewsForLoadedRealm (DOM-free reset)",
+            "js/core/derived-views.js#derivedViewCacheStats (bounded diagnostics)"
+          ],
+          "probe": null
+        },
+        {
+          "id": "3.14.2",
+          "label": "The open management ledger resolves itself after a realm load",
+          "evidence": [
+            {
+              "file": "js/app/main.js",
+              "symbol": "kac:realm-loaded",
+              "role": "post-render event"
+            },
+            {
+              "file": "js/presentation/management-ui.js",
+              "symbol": "kac:realm-loaded",
+              "role": "visible panel refresh"
+            },
+            {
+              "file": "docs/SAVE_LOAD_DERIVED_VIEWS.md",
+              "symbol": "management",
+              "role": "contract"
+            }
+          ],
+          "tests": [
+            "tests/systems/save-load-derived-views.test.js",
+            "tests/browser/save-load-derived-views.mjs",
+            "tests/browser/save-load-derived-views.mjs",
+            "tests/ui/master-ui-contract.test.js"
+          ],
+          "status": "implemented",
+          "missing": [],
+          "consumers": [
+            "js/core/derived-views.js#invalidateDerivedViewsForLoadedRealm (single reset)",
+            "js/app/main.js#loadSnapshotIntoGame (load wiring)",
+            "js/app/main.js#kac:realm-loaded (post-render event)",
+            "js/presentation/management-ui.js#kac:realm-loaded (visible panel refresh)",
+            "docs/SAVE_LOAD_DERIVED_VIEWS.md#management (contract)"
+          ],
+          "probe": null
+        },
+        {
+          "id": "3.14.3",
+          "label": "Additive fields and nested DTOs survive without a schema bump",
+          "evidence": [
+            {
+              "file": "js/core/save-validation.js",
+              "symbol": "SAVE_SCHEMA_VERSION = 15",
+              "role": "version guard"
+            },
+            {
+              "file": "js/core/save-runtime.js",
+              "symbol": "createSaveSnapshot",
+              "role": "save path"
+            },
+            {
+              "file": "tests/systems/save-load-derived-views.test.js",
+              "symbol": "legacy",
+              "role": "legacy defaults"
+            }
+          ],
+          "tests": [
+            "tests/systems/save-load-derived-views.test.js",
+            "tests/browser/save-load-derived-views.mjs",
+            "tests/systems/save-load-derived-views.test.js"
+          ],
+          "status": "implemented",
+          "missing": [],
+          "consumers": [
+            "js/core/derived-views.js#invalidateDerivedViewsForLoadedRealm (single reset)",
+            "js/app/main.js#loadSnapshotIntoGame (load wiring)",
+            "js/core/save-validation.js#SAVE_SCHEMA_VERSION = 15 (version guard)",
+            "js/core/save-runtime.js#createSaveSnapshot (save path)",
+            "tests/systems/save-load-derived-views.test.js#legacy (legacy defaults)"
+          ],
+          "probe": null
+        }
+      ],
+      "consumers": [
+        {
+          "file": "js/core/derived-views.js",
+          "symbol": "invalidateDerivedViewsForLoadedRealm",
+          "role": "single reset",
+          "valid": true
+        },
+        {
+          "file": "js/app/main.js",
+          "symbol": "loadSnapshotIntoGame",
+          "role": "load wiring",
+          "valid": true
+        }
+      ],
+      "tests": [
+        {
+          "file": "tests/systems/save-load-derived-views.test.js",
+          "valid": true
+        },
+        {
+          "file": "tests/browser/save-load-derived-views.mjs",
+          "valid": true
+        }
+      ],
+      "source": "",
+      "note": "",
+      "probeFunction": null,
+      "probeClimate": "temperate",
+      "probeExtra": {},
+      "implemented": 3,
+      "open": 0,
+      "total": 3
     },
     {
       "id": "4.0",

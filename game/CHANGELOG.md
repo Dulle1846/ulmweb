@@ -1,6 +1,6 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.90.4`
+**Current production version:** `3.90.5`
 **Next development line:** `3.91.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
@@ -8,6 +8,26 @@
 **Last repository verification:** 2026-11-28 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.90.5 — Save/load derived-view roundtrip
+
+Loading a realm replaces the live state beneath several bounded module-level
+memos. A single DOM-free invalidation now clears every survey, catalog, route,
+site, habitat, visibility and tuning cache after the snapshot is restored and
+before the existing warm-up pass. The management deck refreshes only its open
+panel on `kac:realm-loaded`, so a player reading a ledger sees the loaded realm
+without extra clicks or extra simulation work.
+
+A frontier action rebuilds its biome ledger through the same bounded part
+producers as a tab opening, so the new LAST DECISION result appears without a
+single large insertion task or losing the open card, scroll position and focus.
+
+Save schema 15 stays unchanged. The optional forest-industry fields and nested
+campaign/contract DTOs still travel through the real save pipeline, and legacy
+snapshots keep receiving the same bounded defaults. Focused tests prove that
+repeating the reset is idempotent and that all bounded derived caches are empty;
+the real-browser proof founds, saves, mutates, loads through the real button and
+verifies that the visible panel and the forest model resolve to the loaded realm.
 
 ## 3.90.4 — Low-end panel render audit
 
