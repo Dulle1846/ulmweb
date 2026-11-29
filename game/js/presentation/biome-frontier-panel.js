@@ -550,6 +550,8 @@ function frontierSummary(summary) {
 // part parser, syncNode and the attribute/header patch. Warm those exact
 // functions against a detached copy once the panel has painted: the idle work
 // touches no mounted node, yet the player's first click finds warm code.
+// Nothing here runs unless the biome panel is actually rendered, so the
+// measured cold start of the kingdom screen is untouched.
 let frontierWarmToken = 0;
 
 function warmFrontierPatch(site) {
