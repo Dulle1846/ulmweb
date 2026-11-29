@@ -9,6 +9,7 @@ import { getNobilityDefenseMultiplier } from "../systems/nobility.js";
 import { getEspionageWarModifiers } from "../systems/espionage.js";
 import { getSoldierPower,getSoldierArmor,recordMilitaryVictory,recordMilitaryWound,recordMilitaryCasualty } from "../systems/military.js";
 import { getJungleTacticsAt, getMountainTacticsAt, getVolcanoTacticsAt } from "../systems/resource-geography.js";
+import { waterCombatFactorAt } from "../systems/water.js";
 import { holdEndlessKeep, isEndlessEnabled } from "../systems/endless.js";
 import { getBiomeCombatModifiersAt, getSpecialBiomeInfluence } from "../systems/special-biome-couplings.js";
 const rand=(min,max)=>seededRand(min,max,"combat");
@@ -88,6 +89,9 @@ export function updateCombat(){
   // Ash, clinker and glowing lava slow an approach exactly as they slow a
   // villager. The profile is cached per tile, not recomputed per frame.
   const volcanoSpeed=volcano?Math.max(.34,Number(volcano.movementFactor)||1):1;
+  // 1.5: a ford, a bridge-less bank, a swamp or unsafe ice actually slows an
+  // approach. The read is one typed-grid lookup plus the derived works lattice.
+  const waterSpeed=Math.max(.58,waterCombatFactorAt(enemy.x,enemy.y));
   // One cached profile plus one atlas byte per raider. Blight and ash bleed
   // attackers without adding a region scan to the combat tick.
   const enemyBiome=getBiomeCombatModifiersAt(enemy.x,enemy.y);
@@ -98,7 +102,7 @@ export function updateCombat(){
    if(enemy.hp<=0)enemy.dead=true;
   }
   if(enemy.dead)continue;
-  if(dist>1.8){enemy.x+=Math.sign(dx)*0.065*jungleSpeed*mountainSpeed*volcanoSpeed;enemy.y+=Math.sign(dy)*0.065*jungleSpeed*mountainSpeed*volcanoSpeed;}
+  if(dist>1.8){enemy.x+=Math.sign(dx)*0.065*jungleSpeed*mountainSpeed*volcanoSpeed*waterSpeed;enemy.y+=Math.sign(dy)*0.065*jungleSpeed*mountainSpeed*volcanoSpeed*waterSpeed;}
   // Avalanche and supply attrition are battlefield events, not a stat on a
   // survey card. They use the seeded combat stream so replays stay identical.
   if(mountain&&tick%31===0&&rand(0,1)<Math.min(.26,(Number(mountain.avalanche)||0)*.16)){

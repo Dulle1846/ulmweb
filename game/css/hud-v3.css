@@ -1075,3 +1075,4 @@ body.reduce-interface-motion .tab-button{transition:none;animation:none}
 @media(max-width:400px){
   .realm-nav{grid-template-columns:repeat(5,minmax(0,1fr))}
 }
+.map-swatch--hydro-water{background:#3f7e92}.map-swatch--hydro-wet{background:#6f8557}.map-swatch--hydro-flood{background:#b9783f}.map-swatch--hydro-ice{background:#e8f2f4;box-shadow:inset 0 0 0 1px #9ab5bd}.map-swatch--hydro-work{background:#7fc7d0;border-radius:50%;box-shadow:inset 0 0 0 1px #2e4b4b}

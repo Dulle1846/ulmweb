@@ -17,6 +17,7 @@ import { regionalTimberGood, signatureTimberForRegionalType } from "../world/reg
 import { sawBatchFor, sawProfileAccepts, sawProfileFor } from "../world/forest-industries.js";
 import { findNearestResourceNode, getForestHabitatAt, harvestForest, extractStone } from "../systems/resource-geography.js";
 import { getHazardExtractionFactor } from "../systems/hazard-modifiers.js";
+import { waterIndustryFactorAt } from "../systems/water.js";
 
 import { recordResourceMovement } from "../systems/goods-book.js";
 
@@ -460,7 +461,10 @@ export function updateBuildingIncome() {
     if (productionTick) {
         for (const building of state.entities) {
             if (!building.dead && building.isBuilding() && RECIPES[building.type] && !RECIPES[building.type].custom && productionDue(tick, building, staggerProduction)) {
-                const efficiency = getBuildingEfficiency(building, workforce);
+                // 1.5: a mill race, reservoir release or reliable flow powers
+                // the same workshop. The factor is a bounded grid read and is
+                // exactly the value the water works deck reports.
+                const efficiency = getBuildingEfficiency(building, workforce) * waterIndustryFactorAt(building.x, building.y);
                 produceRecipe(building, workforce, production, efficiency, extraction);
                 requestStoredHauls(building);
                 // Construction is paid from the royal wood and stone stores,

@@ -19,6 +19,13 @@ npm run test:forest-stewardship-ui
 npm run test:tree-vegetation-ui
 ```
 
+`test:water-ui` founds a real realm, opens the WATER deck, reads all
+  twelve 1.5 points, jumps through river and wetland tiles, builds a real work
+  through the visible button, opens the works and codex decks, turns on the
+  water map layer and saves desktop plus smartphone references under
+  `artifacts/water/`. It needs the same Chromium/shared-library setup as the
+  other visual references.
+
 `test:tree-vegetation-ui` founds a real realm, opens the Explore deck, reads all
 fifteen 1.3 points on a wooded parcel, fells three named stems through the
 buttons, checks stock/wood/stumps, plants saplings through the existing crew,

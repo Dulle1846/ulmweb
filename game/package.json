@@ -1,6 +1,6 @@
 {
   "name": "kings-and-cards",
-  "version": "3.105.0",
+  "version": "3.106.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -89,6 +89,7 @@
     "test:expeditions": "node tests/browser/expeditions-ui.mjs",
     "test:tree-vegetation-ui": "node tests/browser/tree-vegetation-ui.mjs",
     "test:geology-ui": "node tests/browser/geology-ui.mjs",
+    "test:water-ui": "node tests/browser/water-ui.mjs",
     "test:nobility-ui": "node tests/browser/nobility-ui.mjs",
     "test:royal-crisis-ui": "node tests/browser/royal-crisis-ui.mjs",
     "test:royal-education-ui": "node tests/browser/royal-education-ui.mjs",

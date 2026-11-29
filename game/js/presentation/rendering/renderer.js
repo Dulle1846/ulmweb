@@ -17,6 +17,7 @@ import { worldWidth,worldHeight } from '../../world/world.js';
 import { drawWeatherOverlay } from './weather-overlay.js';
 import { drawDaylightOverlay } from './daylight.js';
 import { HAZARD_TERRAIN_STYLES, refreshHazardTerrainBake } from '../../systems/hazard-scars.js';
+import { WATER_TYPES, WATER_TYPE_BY_CODE, WATER_WORKS, waterSeasonAt } from '../../world/water.js';
 
 // Forest goods are visible on the atlas as a small drawn mark, not only as a
 // coloured survey square. The glyphs use the same marker category and colour as
@@ -556,6 +557,78 @@ function drawMapLayer(ctx,zoom,camera,canvas){
                     }
                 }
             }
+        }
+        ctx.globalAlpha=1;
+        ctx.restore();
+        return;
+    }
+    if(layer==="water"){
+        // 1.5 hydrology overlay: the same derived grid the water panel reads.
+        // Only visible, explored cells are looped, so the cost is bounded by
+        // the viewport rather than by world size.
+        const hydrology=state.hydrology;
+        if(!hydrology){ctx.restore();return;}
+        const season=waterSeasonAt(state.dayOfYear,state.worldOptions?.climate||"temperate");
+        const hydroCode=WATER_TYPE_BY_CODE;
+        for(let y=minY;y<=maxY;y++){
+            for(let x=minX;x<=maxX;x++){
+                if(!state.explored?.[x]?.[y])continue;
+                const index=y*hydrology.width+x;
+                const typeId=hydroCode[hydrology.type[index]]||"none";
+                const wet=hydrology.wet[index];
+                const channel=hydrology.channel[index]===1;
+                const distance=hydrology.waterDistance[index];
+                const aquatic=typeId!=="none"&&typeId!=="dry-channel";
+                if(!aquatic&&!wet&&!channel&&distance>1)continue;
+                const left=x*tileSize-camera.x,top=y*tileSize-camera.y;
+                if(left+tileSize<0||top+tileSize<0||left>canvas.width||top>canvas.height)continue;
+                if(aquatic){
+                    ctx.globalAlpha=.34;
+                    ctx.fillStyle=WATER_TYPES[typeId]?.colour||"#3f7e92";
+                    ctx.fillRect(left,top,tileSize,tileSize);
+                }else if(wet){
+                    ctx.globalAlpha=.26;
+                    ctx.fillStyle=wet===3?"#596f4b":wet===2?"#6f8557":"#8a9463";
+                    ctx.fillRect(left,top,tileSize,tileSize);
+                }else if(channel){
+                    ctx.globalAlpha=.62;
+                    ctx.fillStyle=typeId==="dry-channel"?"#a38d62":"#65aeb5";
+                    ctx.fillRect(left+Math.max(0,tileSize*.18),top+tileSize*.42,Math.max(1,tileSize*.64),Math.max(1,tileSize*.16));
+                }else{
+                    ctx.globalAlpha=.14;
+                    ctx.fillStyle="#c9b98b";
+                    ctx.fillRect(left,top,tileSize,tileSize);
+                }
+                const risk=(wet===1?.55:wet?.4:distance<=1?.34:distance<=2?.12:0)+season.floodBias*0.25;
+                if(risk>0.45){
+                    ctx.globalAlpha=Math.min(.55,.24+risk*.3);
+                    ctx.fillStyle="#b9783f";
+                    ctx.fillRect(left,top,tileSize,Math.max(1,tileSize*.16));
+                }
+                if(aquatic&&Number(hydrology.temperature[index])<0.28&&season.snowCover>0.5){
+                    ctx.globalAlpha=.54;
+                    ctx.fillStyle="#e8f2f4";
+                    ctx.fillRect(left,top,tileSize,tileSize);
+                }
+            }
+        }
+        ctx.globalAlpha=1;
+        const workColors={supply:"#7fc7d0",field:"#9fc47c",control:"#cfae6b",industry:"#b58b6a",crossing:"#ded6bd",harvest:"#83bcd0",repair:"#94bd8c"};
+        for(const [key,record] of Object.entries(state.water?.tiles||{})){
+            const [x,y]=key.split(":").map(Number);
+            if(x<minX||x>maxX||y<minY||y>maxY||!state.explored?.[x]?.[y])continue;
+            const workId=Object.keys(record.works||{}).find(id=>record.works[id]&&record.works[id].condition>0.05);
+            if(!workId)continue;
+            const workKind=WATER_WORKS[workId]?.kind;
+            const px=x*tileSize-camera.x+tileSize*.5,py=y*tileSize-camera.y+tileSize*.5;
+            ctx.globalAlpha=.92;
+            ctx.fillStyle=workColors[workKind]||"#8fc7c4";
+            ctx.beginPath();
+            ctx.arc(px,py,Math.max(1.6,Math.min(4,tileSize*.16)),0,Math.PI*2);
+            ctx.fill();
+            ctx.strokeStyle="#2e4b4b";
+            ctx.lineWidth=Math.max(.6,tileSize*.025);
+            ctx.stroke();
         }
         ctx.globalAlpha=1;
         ctx.restore();

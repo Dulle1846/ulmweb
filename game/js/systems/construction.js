@@ -13,6 +13,7 @@ import { volcanoProfileAt } from "../world/volcano-ecology.js";
 import { volcanoWorkUseAt } from "../world/volcano-works.js";
 import { getResourceSiteAt } from "./resource-geography.js";
 import { geologyConstructionAt, geologyIndustryEffects } from "./geology.js";
+import { waterSettlementScoreAt } from "./water.js";
 import { transitionGameplayAt } from "../world/transition-biomes.js";
 import { getWorkforceSnapshot } from "./economy.js";
 import { getResearchModifiers } from "./research.js";
@@ -145,6 +146,15 @@ export function siteSuitability(type, tx, ty) {
     if (isHousingType(type) && ecotone && ecotone.settlement < 0.14
         && (ecotone.tags.includes("bog") || ecotone.tags.includes("floodplain"))) {
         return { ok: false, reason: "WATERY ECOTONE HAS NO FIRM HOUSE FOOTING", transition: ecotone };
+    }
+    // 1.5: a household needs a viable water site, not a flood channel. The
+    // score is built from the same water table, flood band and levee lattice
+    // the water panel reports, so a protected bank stays attractive.
+    if (isHousingType(type)) {
+        try {
+            const waterScore = waterSettlementScoreAt(x, y);
+            if (waterScore < -0.12) return { ok: false, reason: "FLOOD-PRONE GROUND HAS NO SAFE HOUSE FOOTING", waterScore, transition: ecotone };
+        } catch { /* pure placement fixtures without hydrology */ }
     }
     if (type === TYPE.LUMBER || type === TYPE.FORESTER) {
         if (!node.forest || node.forest <= 0) return { ok: false, reason: "NO FOREST WITHIN WORKING RANGE" };

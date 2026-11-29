@@ -1,13 +1,61 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.105.0`
-**Next development line:** `3.105.0-dev`
+**Current production version:** `3.106.0`
+**Next development line:** `3.106.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-11-29 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.106.0 — Wasser 1.5: Hydrologie, Wasserland und lebendige Wasserwirtschaft
+
+Wasser ist jetzt eine eigene, mit der bestehenden Welt verbundene Schicht. Es
+gibt keine zweite Karte und keine zweite Ökonomie: Das Hydrologie-Raster wird
+einmal aus dem vorhandenen Höhen-, Feuchtigkeits- und Temperaturfeld sowie den
+bereits in den Boden geschnittenen Flusspfaden abgeleitet und nie gespeichert.
+Flussnamen, Quellen, Wasserfälle, Seen und Feuchtgebiete sind deterministisch
+aus dem Weltseed und der echten Geographie.
+
+**Hydrologie.** 26 Wasserklassen von Tiefsee und Küstenseichtwasser über
+Hauptstrom, Nebenfluss, Bach, Rinnsal, See, Teich, Marsch, Sumpf, Moor, Niedermoor,
+Aue, Delta und Ästuar bis zu Quelle, Wasserfall, Staubecken, Altwasser und
+Trockenbett. Ein D8-Gefälle, eine deterministische Höhen-Bucket-Akkumulation,
+eine Kanalmaske aus den realen Flussläufen und ein begrenzter BFS-Abstand zum
+Wasser bilden Flusshierarchie, Einzugsgebiet, Ufer, Auen und Feuchtgebiete.
+Seen, Quellen und Wasserfälle entstehen nur an geographisch plausiblen Stellen;
+Wasserfälle brauchen einen echten Absturz im Kanal.
+
+**Wasserzyklus.** Jahreszeiten und Klima steuern Schneeschmelze, Abfluss,
+Hochwasser-, Dürre- und Eisneigung. Grundwasser wird pro Geologieprovinz
+aufgeladen und durch Brunnen, Bewässerung und Industrie entnommen. Eisbildung
+berücksichtigt Temperatur, Schnee, Salzgehalt, Tiefe und Fließgeschwindigkeit;
+Navigation und Fischfang reagieren darauf.
+
+**Wasserbau und Wirtschaft.** Zwölf bezahlte Bauwerke (Brunnen, Zisterne,
+Bewässerung, Entwässerung, Deich, Staubecken, Mühlgraben, Brücke, Fähre,
+Fischerei, Filterbett, Feuchtgebietsrenaturierung) mit Unterhalt, Zustand,
+Ausbaustufen, Radien und echten Modi. Die jährliche Bilanz speist vorhandenes
+Essen, Holz, Stein und Gold; Trinkwasser beeinflusst Gesundheit und Sanitation,
+Bewässerung den Felderertrag, Wasser die Werkstatteffizienz, Navigation den
+Handelsanteil und Überquerungen Bewegung und Kampf. Häuser prüfen den
+Hochwasserstandort.
+
+**Ereignisse und UI.** Acht lokal bedingte Ereignisse (Hochwasser, Sturzflut,
+Dürre, Verunreinigung, Algenblüte, Eisstau, Ufererosion, Quellversiegen) mit
+Schaden, Reparaturkosten und Schutz durch Bauwerke. Der neue WATER-Tab hat acht
+Decks (Übersicht, Flüsse, Seen, Grundwasser, Feuchtgebiete, Bauwerke, Handel,
+Kodex), zwölf Punkte, zwölf Bauaktionen und mobile 44-px-Ziele. Die Kartenebene
+`WATER AND FLOOD` zeichnet Wasserklassen, Feuchtgebiete, Hochwasserband, Eis und
+Bauwerke aus demselben Raster.
+
+**Speicher und Determinismus.** Der Wasserspeicher ist optional und begrenzt
+(512 Tiles, 24 Ereignisse, 16 Funde, 3 Bauwerke pro Tile). Alte Spielstände
+laden ohne Wasserdatensatz; das Raster wird aus Seed und Terrain neu aufgebaut.
+Ein Test deckt den Runde-Trip und die Validierung ab, ein Browser-Test den
+Spielerweg auf Desktop und Smartphone, und die 25-Jahres-Kampagne läuft mit der
+Schicht aktiv.
 
 ## 3.105.0 — Geologie 1.4: Veredelung, Fernhandel, Ereignisse und Funde
 

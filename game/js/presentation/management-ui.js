@@ -16,6 +16,8 @@ import { startExpedition } from "../systems/expeditions.js";
 import { attuneSpecialBiome, cleanseSpecialBiome, sellSpecialGood } from "../systems/special-biome-state.js";
 import { resolveBiomeQuest, resolveBiomeQuestFollowUp, resolveBlightDecision } from "../systems/special-biome-couplings.js";
 import { refreshTransitionSurvey, refreshTreeVegetation, refreshVegetationDensity, renderExpeditionsPanel, setGeologyTab, stepTransitionSurvey } from "./expeditions-panel.js";
+import { focusWaterAt, jumpWaterFocus, refreshWater, renderWaterPanel, setWaterTab, stepWaterFocus } from "./water-panel.js";
+import { buildWaterWorkAt, repairWaterEventAt, repairWaterWorkAt, setWaterWorkModeAt, upgradeWaterWorkAt } from "../systems/water.js";
 import {
   buildSmelterGeologyAt, buildWorkshopGeologyAt, cancelGeologyTradeAt, deepenCaveGeologyAt,
   drainGeologyAt, exploreCaveGeologyAt, mapGeologyAt, mineGeologyAt, openMineGeologyAt,
@@ -1673,7 +1675,7 @@ function render(resetScroll=false){
  // inherit the previous frame's hidden state; otherwise the whole atlas stays
  // invisible even though its sixty cards are in the DOM.
  else panel.style.visibility="";
- const renderers={kingdom,government,politics,nobility:nobilityPanel,diplomacy,worldmap:renderWorldMapPanel,espionage:espionagePanel,decisions,cards,economy,resources,buildings,city,military,health:healthPanel,faith:faithPanel,justice:justicePanel,research:researchPanel,endeavours:()=>renderEndeavoursPanel(endeavourFunding),population:renderPopulationPanel,dynasty,creatures,biome:renderBiomePanel,forest:renderForestAtlasPanel,hazards:renderHazardPanel,chronicle,atelier:renderAiChroniclePanel,explore:renderExpeditionsPanel};
+ const renderers={kingdom,government,politics,nobility:nobilityPanel,diplomacy,worldmap:renderWorldMapPanel,espionage:espionagePanel,decisions,cards,economy,resources,buildings,city,military,health:healthPanel,faith:faithPanel,justice:justicePanel,research:researchPanel,endeavours:()=>renderEndeavoursPanel(endeavourFunding),population:renderPopulationPanel,dynasty,creatures,biome:renderBiomePanel,forest:renderForestAtlasPanel,hazards:renderHazardPanel,water:renderWaterPanel,chronicle,atelier:renderAiChroniclePanel,explore:renderExpeditionsPanel};
  // A new tab starts at its title, not at the scroll offset of the previous
  // panel. Reset the old, already-laid-out view before inserting the new DOM:
  // assigning scrollTop after innerHTML forces a synchronous layout of the
@@ -2111,6 +2113,30 @@ $("command-panel-content")?.addEventListener("click",e=>{
   setGeologyTab(button.dataset.geologyTab);
   const panel=$("command-panel-content");
   if(!panel||!refreshTransitionSurvey(panel))render(false);
+});
+ $("command-panel-content")?.addEventListener("click",e=>{
+  const tab=e.target.closest("[data-water-tab]");
+  if(tab){e.preventDefault();setWaterTab(tab.dataset.waterTab);const panel=$("command-panel-content");if(!panel||!refreshWater(panel))render(false);return;}
+  const step=e.target.closest("[data-water-step]");
+  if(step){e.preventDefault();stepWaterFocus(Number(step.dataset.waterStep));const panel=$("command-panel-content");if(!panel||!refreshWater(panel))render(false);return;}
+  const jump=e.target.closest("[data-water-jump]");
+  if(jump){e.preventDefault();jumpWaterFocus(jump.dataset.waterJump);const panel=$("command-panel-content");if(!panel||!refreshWater(panel))render(false);return;}
+  const jumpTile=e.target.closest("[data-water-jump-tile]");
+  if(jumpTile){e.preventDefault();const [x,y]=String(jumpTile.dataset.waterJumpTile||"").split(":").map(Number);if(focusWaterAt(x,y)){const panel=$("command-panel-content");if(!panel||!refreshWater(panel))render(false);}return;}
+  const action=e.target.closest("[data-water-action]");
+  if(!action)return;
+  e.preventDefault();
+  const x=Number(action.dataset.waterX),y=Number(action.dataset.waterY);
+  const work=action.dataset.waterWork,kind=action.dataset.waterAction;
+  let result={ok:false,reason:"Unknown water action"};
+  if(kind==="build"&&Number.isFinite(x)&&Number.isFinite(y))result=buildWaterWorkAt(x,y,work);
+  else if(kind==="upgrade"&&Number.isFinite(x)&&Number.isFinite(y))result=upgradeWaterWorkAt(x,y,work);
+  else if(kind==="repair"&&Number.isFinite(x)&&Number.isFinite(y))result=repairWaterWorkAt(x,y,work);
+  else if(kind==="mode"&&Number.isFinite(x)&&Number.isFinite(y))result=setWaterWorkModeAt(x,y,work,action.dataset.waterMode);
+  else if(kind==="event")result=repairWaterEventAt(action.dataset.waterEvent);
+  toast(String(result.message||result.reason||(result.ok?"WATER UPDATED":"ACTION REFUSED")).toUpperCase());
+  const panel=$("command-panel-content");
+  if(!panel||!refreshWater(panel))render(false);
 });
  $("command-panel-content")?.addEventListener("click",async e=>{
   const button=e.target.closest("[data-ai-command]");

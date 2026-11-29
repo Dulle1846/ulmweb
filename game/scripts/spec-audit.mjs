@@ -202,6 +202,32 @@ const DOC_SPECS = [
             { file: "js/core/save-runtime.js", symbol: "serializeGeology", role: "persistence" }
         ],
         tests: ["tests/world/geology.test.js", "tests/systems/geology.test.js", "tests/browser/geology-ui.mjs"]
+    },
+    {
+        id: "1.5", title: "Water, hydrology and aquatic land", file: "docs/WATER.md",
+        source: "docs/WATER.md",
+        consumers: [
+            { file: "js/world/water.js", symbol: "buildHydrology", role: "hydrology grid" },
+            { file: "js/world/water.js", symbol: "hydrologyProfileAt", role: "tile profile" },
+            { file: "js/world/water.js", symbol: "waterSeasonAt", role: "seasonal water cycle" },
+            { file: "js/world/water.js", symbol: "WATER_TYPES", role: "water classification" },
+            { file: "js/world/water.js", symbol: "WATER_WORKS", role: "works catalog" },
+            { file: "js/systems/water.js", symbol: "buildWaterWorkAt", role: "work action" },
+            { file: "js/systems/water.js", symbol: "updateWater", role: "annual ledger" },
+            { file: "js/systems/water.js", symbol: "updateWaterSeason", role: "seasonal ledger" },
+            { file: "js/systems/water.js", symbol: "waterSurveyAt", role: "survey" },
+            { file: "js/systems/water.js", symbol: "waterAgricultureFactorAt", role: "agriculture" },
+            { file: "js/systems/water.js", symbol: "waterIndustryFactorAt", role: "industry" },
+            { file: "js/systems/water.js", symbol: "waterSettlementScoreAt", role: "settlement siting" },
+            { file: "js/systems/fields.js", symbol: "waterAgricultureFactorAt", role: "crop growth and harvest" },
+            { file: "js/systems/health.js", symbol: "waterDrinkingCoverage", role: "public health" },
+            { file: "js/simulation/buildings.js", symbol: "waterIndustryFactorAt", role: "workshop efficiency" },
+            { file: "js/systems/construction.js", symbol: "waterSettlementScoreAt", role: "housing gate" },
+            { file: "js/presentation/water-panel.js", symbol: "renderWaterPanel", role: "management deck" },
+            { file: "js/presentation/rendering/renderer.js", symbol: "drawWorld", role: "map overlay" },
+            { file: "js/core/save-runtime.js", symbol: "serializeWater", role: "persistence" }
+        ],
+        tests: ["tests/systems/water.test.js", "tests/spec/spec-audit.test.js", "tests/browser/water-ui.mjs"]
     }
 ];
 

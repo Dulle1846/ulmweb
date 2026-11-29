@@ -2,13 +2,13 @@
 export const SPEC_COVERAGE = Object.freeze({
   "version": 2,
   "generatedBy": "scripts/spec-audit.mjs",
-  "commit": "0133b4669cf03e34154f1f90663caf699350b96c",
-  "sourceHash": "5f25f9df1a68dbc1d0a5fd8f7f3119a73236fe4c4497cdcefa30d6e3fa0d9df8",
+  "commit": "88c056a58ac304491dd5135450a08ebda72c2863",
+  "sourceHash": "5643ac60994ef900f7f5e6997273cd7186d49a748d6acdcaafd42c1ed448e4c5",
   "totals": {
-    "total": 1859,
-    "implemented": 1859,
+    "total": 1871,
+    "implemented": 1871,
     "open": 0,
-    "sections": 49
+    "sections": 50
   },
   "nextSection": null,
   "collisions": [
@@ -613,6 +613,14 @@ export const SPEC_COVERAGE = Object.freeze({
       "implemented": 10,
       "open": 0,
       "source": "docs/GEOLOGY_AND_SOIL.md"
+    },
+    {
+      "id": "1.5",
+      "title": "Water, hydrology and aquatic land",
+      "total": 12,
+      "implemented": 12,
+      "open": 0,
+      "source": "docs/WATER.md"
     },
     {
       "id": "2.1",

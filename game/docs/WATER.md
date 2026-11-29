@@ -1,0 +1,252 @@
+# Water, Hydrology and Aquatic Land — 1.5
+
+**Spec:** `1.5.1–1.5.12` · **Runtime:** `world/water.js`, `systems/water.js` · **Survey:** Realm Management → `WATER` · **Map layer:** `WATER AND FLOOD` · **Persistence:** bounded optional water ledger v1 (old saves load with no water record) · **Version:** `3.106.0`
+
+## What this layer is
+
+The realm already carved rivers into the shared height field, painted the sea,
+and used the same geometry for movement and resource geography. This layer does
+not create a second world map or a second economy. It derives **one compact
+hydrology grid** from the terrain, moisture, temperature and the real carved
+river paths, then records what the player does with that water in a small
+persistent ledger.
+
+Every river name, spring, waterfall, lake, wetland and flow value is a pure
+deterministic function of the world seed and the terrain the player already
+chose. The grid is built when a realm is founded or loaded and is never saved;
+only the works, drained/restored ground, province quality and event history are
+persisted. A fresh realm therefore has no water ledger until the player acts,
+and old saves remain playable without migration.
+
+## Content at a glance
+
+| Catalogue | Count | Used for |
+|---|---|---|
+| Water classes | 26 | ocean, sea, lake, river hierarchy, wetlands, spring, waterfall, reservoir, floodwater |
+| Player works | 12 | supply, irrigation, drainage, flood control, industry, crossings, fisheries, filtration, restoration |
+| Water goods | 6 | fish, reeds, salt, river clay, ice, watercress |
+| Water events | 8 | flood, flash flood, drought, contamination, algal bloom, ice jam, bank erosion, spring failure |
+| Requirements | 12 | the 1.5.1–1.5.12 player-facing manifest |
+| Province ledgers | 18 | one groundwater and quality record per existing geology province |
+| Works per tile | 3 | a bounded local work stack |
+| Work modes | 3 pairs | reservoir hold/release, irrigation full/thrifty, fishery sustain/harvest |
+
+The classes are not cosmetic labels. Each one carries aquatic, fish,
+navigable and colour data, and the survey derives depth, salinity, ice,
+navigability, clarity, nutrients, sediment, flood/drought/erosion risk and
+resource yields from it.
+
+## Hydrology grid
+
+`buildHydrology()` receives the existing world dimensions, sea level, climate,
+height field, moisture field, temperature field, pixel resolution and carved
+river paths. It builds:
+
+- a tile height, moisture and temperature grid;
+- local relief and a D8 steepest-descent flow direction;
+- flow accumulation through a deterministic height-bucket sweep, not a random
+  traversal;
+- an authoritative channel mask rasterised from the real carved river paths;
+- a multi-source BFS distance-to-water field capped at six tiles;
+- connected river components with peak flow, width, depth, grade, mouth type
+  and a stable generated name;
+- border-connected sea components and enclosed lake components with area,
+  maximum depth, surface, salinity, fish and a stable name;
+- wetland and floodplain candidates from low elevation, moisture, flat relief
+  and distance to water;
+- springs on high, wet, sloping ground, and waterfalls only on a real channel
+  cell with a real downstream drop.
+
+Rivers are classified as `major-river`, `river`, `minor-river`, `brook` or
+`stream` from their accumulated flow. A channel that meets the sea becomes an
+`estuary`; one that meets a lake becomes a `delta`. A carved channel above the
+waterline remains a `dry-channel`, not bare hillside. The river's width grows
+with discharge (up to six tiles), so a headwater brook and a major river do not
+paint the same line.
+
+The TILE grid is sized from the live world and bounded by
+`WATER_LIMITS` (48 river networks, 32 lakes, 16 springs, 12 waterfalls). The
+derived data uses typed arrays and is rebuilt only when the terrain version,
+seed, size, climate or sea level changes.
+
+## Water profile
+
+`hydrologyProfileAt()` is the read model shared by the survey, renderer,
+agriculture, construction and economic factors. For one tile it resolves:
+
+- class, depth, surface height, catchment, flow, direction and slope;
+- river/lake/spring/waterfall identity;
+- shoreline distance, wetland kind and floodplain state;
+- ice cover and frozen state from snow, water temperature, salinity, flow and
+  depth;
+- salinity, freshness, navigability and fish potential;
+- clarity, quality base, nutrients, sediment and contamination risk;
+- flood, drought and erosion risk;
+- habitat and the aquatic resources the tile can yield.
+
+Water quality has six player-facing grades: excellent, clean, usable,
+contaminated, dangerous and unusable. The persistent province ledger adds
+pollution, extraction, drought, quality and recharge to the physical profile,
+so a displayed grade cannot disagree with the health and farm consumers.
+
+## Seasons, flow and the water cycle
+
+`waterSeasonAt()` reads the existing seasonal curve and climate rainfall. It
+produces snow cover, melt, flow factor, ice bias, flood bias and drought bias.
+The same climate table is used for temperate, northern, taiga, tundra, snow,
+mountain, volcanic, coastal, savanna, swamp, Mediterranean, arid, enchanted and
+tropical worlds.
+
+- Spring snowmelt and rain raise flow and flood risk.
+- Summer warmth lowers flow and raises evaporation and drought stress.
+- Autumn rain and storms refill groundwater and raise flood risk.
+- Winter accumulates snow, reduces runoff and freezes still or shallow water.
+  Fast, deep or saline water resists ice.
+- Weather multiplies flow, flood and clarity (`storm`, `rain`, `snow`, clear).
+
+Groundwater is a per-province storage level with recharge from rain, snowmelt
+and wetlands, and extraction from wells, irrigation and industry. Drought
+draws it down and persists across the year; wells and irrigation can deplete a
+province; cisterns and reservoirs reduce dependence. A dry spring can fail as a
+real event and recover when the province recharges.
+
+## Water works and allocation
+
+All works spend the realm's existing wood, stone and gold, and all output goes
+into the existing food, wood, stone or gold stores. There is no parallel
+currency.
+
+| Work | Purpose | Requirement |
+|---|---|---|
+| Well | household drinking water, draws groundwater | groundwater |
+| Cistern | rain storage independent of the water table | land |
+| Irrigation channel | field yield and drought resilience | water nearby |
+| Drainage ditch | lowers the water table and flood risk | wet ground |
+| Levee | protects a floodplain band | floodplain |
+| Reservoir | stores the spring flood, supports summer flow | channel |
+| Mill race | workshop power from falling water | falling water |
+| Bridge | reliable crossing and trade route | channel |
+| Ferry | cheap crossing of a broad reach | water nearby |
+| Fishery | annual food catch with a sustainable mode | fish water |
+| Filter bed | raises drinking quality and lowers illness | settled bank |
+| Wetland restoration | restores habitat and natural flood protection | wet ground |
+
+Each work has a cost, yearly upkeep, radius, maximum level and condition. A
+storm or flood can damage it; the player repairs it through the same deck.
+Reservoir, irrigation and fishery also expose a real mode with a trade-off.
+Water allocation prioritises drinking supply and sanitation, then livestock and
+critical agriculture, then strategic industry. The annual pass charges
+operations from the treasury; an unpaid work stops contributing rather than
+producing free output.
+
+## Gameplay integration
+
+Water is read through small bounded functions, not by scanning the map:
+
+- **Fields:** `waterAgricultureFactorAt()` changes real crop growth and harvest.
+  Irrigation helps; floodwater, drought, salinity and poor drainage hurt.
+- **Health:** wells, cisterns and filters raise household coverage; province
+  quality and sanitation change illness pressure. Clean water is a real public
+  health input, not a number on a panel.
+- **Industry:** `waterIndustryFactorAt()` prices water availability and mill
+  power into workshop efficiency.
+- **Trade and navigation:** navigable rivers, lakes and coasts add a real
+  payout share to maritime lots; ice, low flow and waterfalls close the route.
+- **Combat and movement:** `waterCombatFactorAt()` and
+  `waterCrossingModeAt()` slow or block crossings; bridges, fords and ferries
+  restore a route, while frozen water is a seasonal risk rather than a free
+  road.
+- **Settlement siting:** `waterSettlementScoreAt()` rejects flood-prone house
+  footings in construction, while a levee can make the same bank buildable.
+- **AI and economy:** the annual water balance feeds the realm snapshot used by
+  advice, health, trade and works; no AI runs a per-tile hydrological search.
+
+## Events
+
+One water event per year is selected only from candidates that pass a real
+local precondition, with a deterministic seed and a maximum of one new event
+per year. Floods need a floodplain or channel and saturated ground; flash
+floods need steep wet catchments; droughts need low rainfall and summer heat;
+contamination needs a settled or industrial bank; algal blooms need warm,
+still, nutrient-rich water; ice jams need a frozen channel; bank erosion needs
+flow and slope; spring failure needs an over-drawn aquifer. Events damage works
+and quality, raise repair costs, and fade after their natural duration. The
+panel lists active events, their cause, severity, cost and the works that
+prevent them.
+
+## Deck and map
+
+`WATER` is a top-level Realm Management tab with eight decks:
+
+1. **Overview** — the twelve-point manifest, survey tile, facts, works,
+   connected water, step/jump controls and build actions.
+2. **Rivers** — every named river with grade, cells, flow, width, depth,
+   navigability and mouth.
+3. **Lakes** — named lakes with area, depth, salinity, fish and centre.
+4. **Groundwater** — each province's level, recharge, extraction, drought,
+   quality and stress.
+5. **Wetlands** — wetland cells, health, restoration and drainage.
+6. **Works** — every standing work with condition, mode, output, upkeep and
+   repair.
+7. **Trade** — navigable reaches, crossings, ferries, fisheries and the
+   navigation share.
+8. **Codex** — all twelve requirements, classes, works, goods and events.
+
+The HUD map layer `WATER AND FLOOD` draws water classes and works over the
+shared terrain. It is grouped with the existing map layers and uses the same
+legend, selection and zoom pipeline; it does not replace the base renderer.
+
+## Save, determinism and compatibility
+
+The water ledger is optional. `serializeWater()` writes the version, seed,
+year, tile works, province records, season, bounded events/history/discoveries,
+compendium, stats and last result. `restoreWater()` normalizes every field;
+`validateWaterSnapshot()` rejects malformed keys, unknown works, excess tiles,
+excess works per tile and oversized event ledgers. The hydrology grid is
+rebuilt from the saved world seed and terrain after load, so no derived array is
+stored and save size stays small. The same seed, actions and years produce the
+same water ledger; works and events can only change through player actions or
+the deterministic annual/seasonal passes.
+
+## Performance
+
+The hydrology grid is a single bounded pass over the world, with typed arrays,
+a height-bucket accumulation sweep and a capped BFS. On the standard 176×176
+seed used by the smoke run it builds in about 80 ms once at realm load, finding
+5 rivers, 56 river cells, 5 lakes, 16 springs, 2 waterfalls and 895 wetland
+cells. The annual pass reads only the bounded ledger and 18 province records;
+seasonal changes run four times per year. Per-tile effect reads are O(1) after
+a revision change. No water work is added to the per-frame loop or to every
+tick, and no distantly simulated tile is visited at full detail.
+
+## Verification
+
+The focused unit suite is `tests/systems/water.test.js` (13 tests: grid
+determinism, flow direction, river/lake/spring/waterfall plausibility, wetland
+classification on dry land, seasonal ice and thaw, quality, works, events, save
+round-trip and validation).
+`tests/spec/spec-audit.test.js` checks every point's live consumer. The player
+browser proof is `tests/browser/water-ui.mjs`, which founds a real realm, opens
+the deck, reads all twelve points, jumps through water tiles, builds a work,
+opens the works and codex decks, turns on the map layer and captures desktop and
+smartphone references under `artifacts/water/`. The deterministic campaign
+(`npm run test:campaign`, 25 years) exercises the same realm economy with the
+water layer active. Final verification for this version is recorded in
+`CHANGELOG.md`.
+
+## 1.5 point manifest
+
+| Point | Requirement | Status | Live evidence |
+|---|---|---|---|
+| 1.5.1 | Rivers and drainage networks | Implemented | `buildHydrology` D8 flow, channel mask, river hierarchy and `WATER` river deck |
+| 1.5.2 | Streams, brooks and small watercourses | Implemented | stream/brook classes, slope and flow hierarchy, dry channels and survey |
+| 1.5.3 | Lakes, ponds and inland basins | Implemented | enclosed water components, pond/lake/deep-lake/inland-sea classes, lake deck |
+| 1.5.4 | Waterfalls and cascades | Implemented | channel-drop detection, bounded ranked falls, cascade habitat and mill-race requirement |
+| 1.5.5 | Coastlines, shores and beaches | Implemented | border sea components, shallows, estuary/delta mouths, shore distance and coastal resources |
+| 1.5.6 | Springs and groundwater | Implemented | spring candidates, province water table, recharge/extraction, well, cistern and spring failure |
+| 1.5.7 | Swamps, marshes and wetlands | Implemented | wet/floodplain classification, marsh/swamp/bog/fen, drainage and restoration works |
+| 1.5.8 | Currents, flow and seasonal discharge | Implemented | flow accumulation, seasonal flow factor, weather factor, navigation and mill power |
+| 1.5.9 | Floods, floodplains and flood risk | Implemented | per-tile flood risk, flood/flash-flood events, levees, reservoirs, construction rejection |
+| 1.5.10 | Frozen water and ice | Implemented | snow/temperature/flow/depth ice model, frozen state, navigation block, ice-jam event |
+| 1.5.11 | Drinking water quality and safety | Implemented | quality grades, province pollution, wells/cisterns/filters, health and sanitation integration |
+| 1.5.12 | Water for farms, industry and trade | Implemented | field factor, workshop factor, fishery food, navigation payout, six water goods |

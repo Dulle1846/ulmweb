@@ -15,6 +15,7 @@ import { getCrossBiomeFarmYieldFactorAt, getCrossBiomeHarvestPressureAt } from "
 import { addLog } from "../core/event-log.js";
 import { forestCultureFarmFactor } from "./forest-culture.js";
 import { geologyFieldModifiersAt, geologyFloodSeasonAt } from "./geology.js";
+import { waterAgricultureFactorAt } from "./water.js";
 
 export const FIELD_STAGES = Object.freeze(["fallow", "sown", "growing", "ripe", "harvested"]);
 export const FIELD_LABELS = Object.freeze({
@@ -236,7 +237,10 @@ function seasonalFieldUpdate(farm, stables) {
     // read once per farm-day, never per frame, and is exactly the value shown
     // in the building register.
     const geology = geologyFieldModifiersAt(farm.x, farm.y);
-    const soilGrowth = clamp(geology.growthFactor * Math.max(1, number(geology.industryGrowth, 1)), 0.75, 1.26);
+    // 1.5: the same irrigation, drainage, flood and groundwater ledger the
+    // water panel shows prices the real growth. This is a bounded O(1) read.
+    const waterGrowth = waterAgricultureFactorAt(farm.x, farm.y);
+    const soilGrowth = clamp(geology.growthFactor * Math.max(1, number(geology.industryGrowth, 1)) * waterGrowth, 0.72, 1.32);
     const storedGrain = getAvailableOutput(farm, "grain");
     if (storedGrain > 0) requestHaul(farm, "grain", storedGrain);
     const operation = farm.construction && farm.construction.stage < 3 ? null : Boolean(farm.workerCount > 0);
@@ -331,7 +335,7 @@ function seasonalFieldUpdate(farm, stables) {
     } else if (season === 2) {
         if (field.stage === "ripe") {
             const pressure = getCrossBiomeHarvestPressureAt(farm.x, farm.y);
-            const yieldFactor = getHarvestYieldFactor() * ecotoneHarvestFactor(farm);
+            const yieldFactor = getHarvestYieldFactor() * ecotoneHarvestFactor(farm) * waterAgricultureFactorAt(farm.x, farm.y);
             field.lastYieldFactor = yieldFactor;
             field.pendingHarvest = Math.max(8, Math.round((10 + field.fertility / 8 + Math.min(12, field.growth / 10)) * yieldFactor));
             field.harvestTotal = field.pendingHarvest;
