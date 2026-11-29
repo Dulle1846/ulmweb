@@ -33,7 +33,7 @@ import { buildingFormFor } from "../world/building-forms.js";
 import { forestFaunaSummaryAt } from "../systems/forest-fauna.js";
 import { forestFaunaEcologyFor, forestFaunaEcologySummary } from "../world/forest-fauna-ecology.js";
 import { cleanBiomeWater, craftBiomeGoods, drainBiomeRegion, harvestBiomeResource, huntBiomeSpecies, irrigateBiomeRegion, reforestBiomeRegion, reintroduceBiomeSpecies, restoreBiomeRegion, sellBiomeCraft, sellBiomeGoods, setBiomeFocus, setBiomePolicy, setBiomeProtection, slashAndBurnBiomeRegion, surveyBiomeRegion } from "../systems/biome-resource-state.js";
-import { renderBiomePanel } from "./biome-panel.js";
+import { refreshBiomePanel, renderBiomePanel } from "./biome-panel.js";
 import { invalidateForestAtlasSurvey, renderForestAtlasPanel } from "./forest-atlas-panel.js";
 import { afforestForestRegion, buildForestInstitution, designateForestMonument, fundCitizenScience, protectForestRegion, reintroduceForestSpecies, setForestConservationLaw } from "../systems/forest-legacy.js";
 import { advanceBiomeFrontierOrder, collectBiomeFrontierNote, craftBiomeFrontierGood, runBiomeFrontierAction, sellBiomeFrontierGood, sellBiomeFrontierIdentityGood } from "../systems/biome-frontiers.js";
@@ -1587,13 +1587,30 @@ function captureBiomePanelState(panel){
 }
 function restoreBiomePanelState(panel,saved){
  if(!panel||!saved)return;
+ // The atlas renderer already mounts exactly the open regions from the same
+ // capture, so only touch a <details> whose state actually differs. Writing
+ // every card on a mature atlas invalidated the whole panel and the scroll
+ // write then forced the new DOM to lay out inside the action task.
+ const openRegions=new Set(saved.openRegions);
+ const openLedgers=new Set(saved.openLedgers);
  panel.querySelectorAll("[data-biome-region]").forEach(node=>{
   const id=node.dataset.biomeRegion;
-  node.open=saved.openRegions.includes(id);
+  const shouldOpen=openRegions.has(id);
+  if(node.open!==shouldOpen)node.open=shouldOpen;
+  if(!shouldOpen)return;
   const ledger=node.querySelector(".biome-system-ledger");
-  if(ledger)ledger.open=saved.openLedgers.includes(id);
+  const ledgerOpen=openLedgers.has(id);
+  if(ledger&&ledger.open!==ledgerOpen)ledger.open=ledgerOpen;
  });
- panel.scrollTop=saved.scrollTop;
+ // Restore the reading position on the next frame, before the first paint of
+ // the new panel, so a scrolled reader neither jumps nor pays for a forced
+ // synchronous layout on the click task.
+ if(saved.scrollTop){
+  const seq=panel.dataset.renderSeq;
+  requestAnimationFrame(()=>{
+   if(panel.isConnected&&panel.dataset.renderSeq===seq)panel.scrollTop=saved.scrollTop;
+  });
+ }
  if(saved.focus){
   const selector='[data-biome-region] [data-command="'+saved.focus.command+'"]'+(saved.focus.value?'[data-value="'+saved.focus.value+'"]':"");
   const next=panel.querySelector(selector);
@@ -1847,7 +1864,11 @@ function act(b){ const a=b.dataset.command,v=b.dataset.value;let r={ok:false,rea
   else if(a==="show-active-event")toast("ISSUE OPENED");
   else toast("DECISION RECORDED");
   if(a.startsWith("special-"))window.dispatchEvent(new CustomEvent("kac:special-biome-change"));
-  renderUI();render();
+  renderUI();
+  // A biome action only changes its own region and a few aggregate numbers.
+  // Refreshing the existing atlas DOM in place keeps the click task short on a
+  // throttled phone; a full rebuild remains the fallback for every other panel.
+  if(!(activePanel==="biome"&&(a.startsWith("biome-")||a.startsWith("frontier-"))&&refreshBiomePanel(a,b.dataset.value||null)))render();
  if(focus&&(!document.activeElement||document.activeElement===document.body||!document.activeElement.isConnected)){
   if(!restoreCommandFocus(focus))requestAnimationFrame(()=>{if(!document.activeElement||document.activeElement===document.body)restoreCommandFocus(focus);});
  }

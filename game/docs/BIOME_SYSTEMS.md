@@ -232,3 +232,22 @@ checks all 66 unique point ids and non-empty values, clicks irrigation,
 reforestation, water cleanup and slash-and-burn, saves/reloads and compares the
 serialized ecological record. It also keeps the 1.2.19 harvest/hunt/craft and
 frontier checks.
+
+## Interactive register (from 3.96.0)
+
+A yearly action no longer rebuilds the atlas. `refreshBiomePanel()` regenerates
+only the header, the changed region card and, when it is open, that card's body
+from `getBiomeEconomySnapshot()`. The other region summaries, the frontier
+register and the DOM nodes around them keep their identity, so the open card,
+an open 66-parameter ledger and the scroll offset survive the update. A full
+`renderBiomePanel()` rebuild remains the fallback for tab switches, year
+advances and any command that is not an atlas action.
+
+At 4× CPU throttle on 390×844 with all 36 regions discovered and surveyed (same
+fixture before and after), the atlas action dropped from 475.4 ms to
+159.7–202.1 ms click-to-second-frame; its longest main-thread task fell from
+445 ms to 67–87 ms, the refresh build measured 33–68 ms, and the atlas shrank
+from 36,872 to 2,857 DOM nodes (1.84 MB to 155 KB). A frontier action fell from
+716.1 ms to 276.5 ms click-to-second-frame and from a 703 ms task to 175 ms
+(refresh build 24.6 ms). The seasonal reference records the same open card, open
+ledger and `900 → 900` scroll retention after an action.

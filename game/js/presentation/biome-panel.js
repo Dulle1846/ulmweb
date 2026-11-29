@@ -8,7 +8,7 @@ import { getBiomeEconomySnapshot } from "../systems/biome-resource-state.js";
 import { getBiomeFrontierSupply } from "../systems/biome-market-link.js";
 import { BIOME_FOCUSES, BIOME_MARKET_CATEGORIES, BIOME_POLICIES, BIOME_RESOURCE_CATEGORIES } from "../world/biome-resource-data.js";
 import { BIOME_PLANTS } from "../world/biome-generation-data.js";
-import { biomeFrontierBlock } from "./biome-frontier-panel.js";
+import { biomeFrontierBlock, refreshBiomeFrontierBlock } from "./biome-frontier-panel.js";
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, character => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -176,7 +176,16 @@ function generationSection(region) {
         '<details class="biome-system-ledger"><summary>FULL GENERATION LEDGER · 54 PARAMETERS</summary><div class="biome-system-grid">' + rows + '</div></details>';
 }
 
-function regionCard(region, index) {
+// A closed region card does not need its body in the DOM: thirty-six bodies
+// made every yearly action rebuild more than three hundred kilobytes and six
+// thousand nodes even though the player can read one region at a time. Keep the
+// summaries mounted and fill a body from the current snapshot on first open.
+let openBiomeRegions = new Set();
+let biomePanelFresh = true;
+let biomeRegionsById = new Map();
+let biomeRegionTracking = false;
+
+function regionBody(region) {
     const resourceRows = region.resources.filter(row => row.discovered).map(row => resourceRow(region, row)).join("");
     const faunaRows = region.fauna.filter(row => row.discovered).map(row => faunaRow(region, row)).join("");
     const rareCount = region.resources.filter(row => row.discovered && row.rare).length;
@@ -196,9 +205,7 @@ function regionCard(region, index) {
     const focusButtons = Object.entries(BIOME_FOCUSES).map(([id, focus]) =>
         '<button type="button" class="biome-choice' + (region.focus === id ? " is-current" : "") + '" data-command="biome-focus" data-value="' + esc(region.id) + '" data-biome-focus="' + esc(id) + '"><strong>' + esc(focus.label.toUpperCase()) + '</strong><small>' + esc(focus.description) + '</small></button>'
     ).join("");
-    return '<details class="biome-region" data-biome-region="' + esc(region.id) + '"' + (index === 0 ? " open" : "") + '>' +
-        '<summary><span class="biome-region-mark" style="background:' + esc(region.color) + '"></span><span class="biome-region-title"><strong>' + esc(region.name) + '</strong><small>' + esc(region.biomeLabel) + ' · quality ' + region.quality + '/100' + (region.engineered ? " · engineered wetland" : "") + (region.protectedArea ? " · PROTECTED" : "") + '</small></span><span class="biome-region-stats"><b>' + region.economy.health + '</b><small>ECOLOGY</small></span><span class="biome-region-stats"><b>' + rareCount + '</b><small>RARE</small></span><span class="biome-region-stats"><b>' + region.economy.importDependency + '%</b><small>IMPORTS</small></span></summary>' +
-        '<div class="biome-region-body">' +
+    return (
         '<div class="biome-region-summary"><span><small>PRODUCTION</small><strong>' + esc(region.productionLabel) + '</strong></span><span><small>SPECIALISATION</small><strong>' + esc(region.focusLabel) + '</strong></span><span><small>POLICY</small><strong>' + esc(region.policyLabel) + '</strong></span><span><small>PRODUCTION COST</small><strong>×' + region.economy.productionCost.toFixed(2) + '</strong></span><span><small>SUPPLY BONUS</small><strong>+' + region.economy.supplyBonus + '</strong></span><span><small>IMPORT COVERAGE</small><strong>' + (region.economy.importCoverage.length ? region.economy.importCoverage.join(", ").toUpperCase() : "NONE") + '</strong></span></div>' +
         meter("VEGETATION", region.vegetation) + meter("SOIL HEALTH", region.soilHealth) + meter("FRESH WATER", region.water) +
         (region.discovered ? systemsSection(region) + generationSection(region) : '') +
@@ -211,31 +218,74 @@ function regionCard(region, index) {
         '<div class="command-section-title">PRODUCTION FOCUS</div><div class="biome-choice-grid">' + focusButtons + '</div>' +
         '<div class="command-section-title">KNOWN RESOURCES · ' + region.resources.filter(row => row.discovered).length + '</div><div class="biome-table">' + (resourceRows || '<p class="command-note">No resource has been recorded here. Survey the region to reveal its wealth.</p>') + '</div>' +
         '<div class="command-section-title">WILDLIFE · ' + region.fauna.filter(row => row.discovered).length + '</div><div class="biome-table">' + (faunaRows || '<p class="command-note">No species has been recorded here yet.</p>') + '</div>' +
-        '<p class="command-note">Rare deposits remain hidden until a survey. Extraction raises pressure and can exhaust a stock; non-renewable minerals never return. Hunting and logging change vegetation, soil and the predator–prey balance in later years.</p>' +
+        '<p class="command-note">Rare deposits remain hidden until a survey. Extraction raises pressure and can exhaust a stock; non-renewable minerals never return. Hunting and logging change vegetation, soil and the predator–prey balance in later years.</p>'
+    );
+}
+
+function regionSummary(region) {
+    const rareCount = region.resources.filter(row => row.discovered && row.rare).length;
+    return '<span class="biome-region-mark" style="background:' + esc(region.color) + '"></span>'
+        + '<span class="biome-region-title"><strong>' + esc(region.name) + '</strong><small>' + esc(region.biomeLabel) + ' · quality ' + region.quality + '/100'
+        + (region.engineered ? " · engineered wetland" : "") + (region.protectedArea ? " · PROTECTED" : "") + '</small></span>'
+        + '<span class="biome-region-stats"><b>' + region.economy.health + '</b><small>ECOLOGY</small></span>'
+        + '<span class="biome-region-stats"><b>' + rareCount + '</b><small>RARE</small></span>'
+        + '<span class="biome-region-stats"><b>' + region.economy.importDependency + '%</b><small>IMPORTS</small></span>';
+}
+
+function regionCard(region, index) {
+    const isOpen = biomePanelFresh ? index === 0 : openBiomeRegions.has(region.id);
+    return '<details class="biome-region" data-biome-region="' + esc(region.id) + '"' + (isOpen ? ' open data-biome-body-ready="1"' : '') + '>' +
+        '<summary>' + regionSummary(region) + '</summary>' +
+        '<div class="biome-region-body"' + (isOpen ? ' data-biome-body-ready="1"' : '') + '>' + (isOpen ? regionBody(region) : '') +
         '</div></details>';
 }
+
+function hydrateBiomeRegion(card) {
+    if (!card || card.dataset.biomeBodyReady === "1") return false;
+    const region = biomeRegionsById.get(card.dataset.biomeRegion);
+    const body = card.querySelector(".biome-region-body");
+    if (!region || !body) return false;
+    body.innerHTML = regionBody(region);
+    card.dataset.biomeBodyReady = "1";
+    body.dataset.biomeBodyReady = "1";
+    return true;
+}
+
+function trackBiomeRegions() {
+    if (biomeRegionTracking || typeof document === "undefined" || typeof document.addEventListener !== "function") return;
+    biomeRegionTracking = true;
+    // Capture fills the body before the browser toggles the card open, so a
+    // reader never sees an empty frame; toggle covers keyboard and scripted opens.
+    document.addEventListener("click", event => {
+        const summary = event.target?.closest?.("[data-biome-region] > summary");
+        if (summary) hydrateBiomeRegion(summary.parentElement);
+    }, true);
+    document.addEventListener("toggle", event => {
+        const card = event.target;
+        if (card?.matches?.("[data-biome-region]") && card.open) hydrateBiomeRegion(card);
+    }, true);
+}
+
 function historyEntry(entry) {
     return '<article class="command-history"><strong>YEAR ' + number(entry.year) + ' · ' + esc(String(entry.kind || "note").toUpperCase()) + '</strong><p>' + esc(entry.text) + '</p></article>';
 }
 
-export function renderBiomePanel() {
-    const atlas = getBiomeEconomySnapshot();
-    if (!atlas.available) {
-        return intro("THE LIVING LAND", "Biome atlas", "The atlas is generated with the realm. Start or load a realm to survey its resources and wildlife.") +
-            '<p class="command-note">No biome data is available in this session.</p>';
-    }
-    const season = seasonNames[state.seasonIndex] || "Spring";
-    const regions = atlas.regions.slice().sort((a, b) => a.index - b.index);
-    const importList = atlas.imports.length ? atlas.imports.map(value => '<span class="biome-badge is-danger">' + esc(value.toUpperCase()) + '</span>').join("") : '<span class="biome-badge">SELF-SUFFICIENT</span>';
-    const exportList = atlas.exports.length ? atlas.exports.slice(0, 10).map(value => '<span class="biome-badge is-rare">' + esc(value.toUpperCase()) + '</span>').join("") : '<span class="command-note">No export good is known yet.</span>';
+function frontierMarketChips() {
     const frontier = getBiomeFrontierSupply();
-    const frontierList = BIOME_MARKET_CATEGORIES.map(category => {
+    return BIOME_MARKET_CATEGORIES.map(category => {
         const row = frontier.categories?.[category];
         if (!row?.known) return '<span class="biome-badge">' + category.toUpperCase() + ' · UNCHARTED</span>';
         const effect = Math.round((Number(row.priceFactor || 1) - 1) * 100);
         return '<span class="biome-badge' + (effect > 0 ? ' is-rare' : '') + '">' + category.toUpperCase() + ' '
             + Math.round(Number(row.cover || 0) * 100) + '% STOCK · ' + (effect > 0 ? '+' : '') + effect + '% QUOTE</span>';
     }).join("");
+}
+
+function panelHeader(atlas, season) {
+    const regions = atlas.regions.slice().sort((a, b) => a.index - b.index);
+    const importList = atlas.imports.length ? atlas.imports.map(value => '<span class="biome-badge is-danger">' + esc(value.toUpperCase()) + '</span>').join("") : '<span class="biome-badge">SELF-SUFFICIENT</span>';
+    const exportList = atlas.exports.length ? atlas.exports.slice(0, 10).map(value => '<span class="biome-badge is-rare">' + esc(value.toUpperCase()) + '</span>').join("") : '<span class="command-note">No export good is known yet.</span>';
+    const frontierList = frontierMarketChips();
     const specialisations = atlas.specialisations.length ? atlas.specialisations.map(value => '<span class="biome-badge">' + esc(value.toUpperCase()) + '</span>').join("") : '<span class="command-note">No regional specialisation has emerged.</span>';
     const stats = atlas.stats || {};
     const systemRegions = regions.filter(region => region.systems);
@@ -251,10 +301,99 @@ export function renderBiomePanel() {
         '<div class="command-section-title">BIOME SYSTEMS · 1.2.21</div><div class="command-summary biome-system-summary"><div><small>CLIMATE ZONES</small><strong>' + systemZones.size + ' / 8</strong></div><div><small>SOIL TYPES</small><strong>' + systemSoils.size + ' / 14</strong></div><div><small>LOCAL VARIANTS</small><strong>' + systemVariants.size + '</strong></div><div><small>WATER-STRESSED</small><strong>' + waterStressed + '</strong></div><div><small>IRREVERSIBLE SCARS</small><strong>' + legacyScarred + '</strong></div><div><small>REGENERATING</small><strong>' + regenerating + '</strong></div></div>' +
         '<div class="command-section-title">REGIONAL ECONOMY</div><div class="biome-economy-grid"><div><small>PRODUCTION COST</small><strong>×' + Number(atlas.productionCost || 1).toFixed(2) + '</strong><span>Average of surveyed policies</span></div><div><small>TRADE REVENUE</small><strong>' + number(atlas.trade?.gold || 0) + ' G</strong><span>Goods actually sold</span></div><div><small>IMPORT DEPENDENCE</small><strong>' + (100 - Number(atlas.supplySecurity || 0)) + '%</strong><span>Core categories not found locally</span></div><div><small>POTENTIAL OUTPUT</small><strong>' + number(stats.potentialYield || 0) + '</strong><span>Raw goods available per year</span></div><div><small>CARAVAN SPEND</small><strong>' + number(atlas.trade?.caravanSpend || 0) + ' G</strong><span>Import substitution paid for</span></div></div>' +
         '<div class="biome-chip-line"><small>IMPORTED RAW MATERIALS</small>' + importList + '</div><div class="biome-chip-line"><small>REGIONAL EXPORTS</small>' + exportList + '</div><div class="biome-chip-line"><small>SPECIALISATIONS</small>' + specialisations + '</div>' +
-        '<div class="biome-chip-line"><small>FRONTIER MARKET</small>' + frontierList + '</div>' +
-        '<p class="command-note">The Regional Exchange reads these surveyed stocks on its next 90-day quote. Harvesting lowers stock and raises the quote; protection, fallow years and annual regrowth ease it. Stored frontier goods sell at the current market quote.</p>' +
-        biomeFrontierBlock() +
+        '<div class="biome-chip-line" data-biome-market><small>FRONTIER MARKET</small>' + frontierList + '</div>' +
+        '<p class="command-note">The Regional Exchange reads these surveyed stocks on its next 90-day quote. Harvesting lowers stock and raises the quote; protection, fallow years and annual regrowth ease it. Stored frontier goods sell at the current market quote.</p>';
+}
+
+function panelHistory(atlas) {
+    return '<div class="command-section-title">ECOLOGICAL RECORD</div><div class="command-history-list">' + ((atlas.history || []).map(historyEntry).join("") || '<p class="command-note">No ecological event has been recorded yet.</p>') + '</div>';
+}
+
+export function renderBiomePanel() {
+    const atlas = getBiomeEconomySnapshot();
+    if (!atlas.available) {
+        return intro("THE LIVING LAND", "Biome atlas", "The atlas is generated with the realm. Start or load a realm to survey its resources and wildlife.") +
+            '<p class="command-note">No biome data is available in this session.</p>';
+    }
+    // The rendered panel is still mounted while this markup is built, so its
+    // open cards name exactly which bodies belong inline. A freshly opened tab
+    // (no live cards) starts with its first region open.
+    trackBiomeRegions();
+    const liveRegions = typeof document === "undefined" ? []
+        : Array.from(document.querySelectorAll("#command-panel-content [data-biome-region]"));
+    if (liveRegions.length) {
+        biomePanelFresh = false;
+        openBiomeRegions = new Set(liveRegions.filter(node => node.open).map(node => node.dataset.biomeRegion));
+    } else {
+        biomePanelFresh = true;
+        openBiomeRegions = new Set();
+    }
+    const season = seasonNames[state.seasonIndex] || "Spring";
+    const regions = atlas.regions.slice().sort((a, b) => a.index - b.index);
+    biomeRegionsById = new Map(regions.map(region => [region.id, region]));
+    return '<div data-biome-header>' + panelHeader(atlas, season) + '</div>' +
+        '<div data-biome-frontier-slot>' + biomeFrontierBlock() + '</div>' +
         '<div class="command-section-title">DISCOVERED REGIONS · ' + regions.length + '</div><div class="biome-region-list">' + (regions.map(regionCard).join("") || '<p class="command-note">No region has been explored yet. Send expeditions or reveal the map to discover the first biome.</p>') + '</div>' +
-        '<div class="command-section-title">ECOLOGICAL RECORD</div><div class="command-history-list">' + ((atlas.history || []).map(historyEntry).join("") || '<p class="command-note">No ecological event has been recorded yet.</p>') + '</div>' +
+        '<div data-biome-history>' + panelHistory(atlas) + '</div>' +
         '<p class="command-note">The atlas is bounded to 36 regions and is saved with the realm. Rare deposits are not shown until explored and surveyed; every stock, population and policy survives a save and reload.</p>';
+}
+
+// A yearly atlas action changes one region and a handful of aggregate numbers.
+// Rebuilding all thirty-six summaries, the frontier register and the scroll
+// state on the click task froze the UI on a throttled phone, so refresh the
+// same builders in place. The frontier register does not read the atlas
+// economy, so it keeps its DOM (and any open card) untouched.
+export function refreshBiomePanel(command, regionId) {
+    if (typeof document === "undefined") return false;
+    const panel = document.getElementById("command-panel-content");
+    if (!panel) return false;
+    const isAtlas = typeof command === "string" && command.startsWith("biome-");
+    const isFrontier = typeof command === "string" && command.startsWith("frontier-");
+    if (!isAtlas && !isFrontier) return false;
+    const started = performance.now();
+    // A frontier action never reads the atlas economy: its own register and
+    // the market quote are the only changing pieces.
+    if (isFrontier) {
+        const market = panel.querySelector("[data-biome-market]");
+        if (!market || !refreshBiomeFrontierBlock(regionId)) return false;
+        market.innerHTML = '<small>FRONTIER MARKET</small>' + frontierMarketChips();
+        window.__panelTiming = { panel: "biome", renderMs: Math.round((performance.now() - started) * 10) / 10, refresh: true };
+        return true;
+    }
+    const header = panel.querySelector("[data-biome-header]");
+    const history = panel.querySelector("[data-biome-history]");
+    const list = panel.querySelector(".biome-region-list");
+    if (!header || !history || !list) return false;
+    const atlas = getBiomeEconomySnapshot();
+    if (!atlas.available) return false;
+    const regions = atlas.regions.slice().sort((a, b) => a.index - b.index);
+    const cards = Array.from(list.querySelectorAll("[data-biome-region]"));
+    if (!regions.length || cards.length !== regions.length) return false;
+    const byId = new Map(regions.map(region => [region.id, region]));
+    for (const card of cards) if (!byId.has(card.dataset.biomeRegion)) return false;
+    const season = seasonNames[state.seasonIndex] || "Spring";
+    const changed = regionId ? byId.get(regionId) : null;
+    biomeRegionsById = byId;
+    header.innerHTML = panelHeader(atlas, season);
+    for (const card of cards) {
+        const region = byId.get(card.dataset.biomeRegion);
+        // Every atlas action names its region; only that card and the open
+        // body can differ, so leave the other thirty-five summaries alone.
+        if (changed && region.id !== changed.id) continue;
+        const summary = card.querySelector("summary");
+        if (summary) summary.innerHTML = regionSummary(region);
+        if (!card.open) continue;
+        const body = card.querySelector(".biome-region-body");
+        if (!body) continue;
+        const ledgers = Array.from(body.querySelectorAll("details")).map(node => node.open);
+        body.innerHTML = regionBody(region);
+        Array.from(body.querySelectorAll("details")).forEach((node, index) => {
+            if (ledgers[index]) node.open = true;
+        });
+        card.dataset.biomeBodyReady = "1";
+        body.dataset.biomeBodyReady = "1";
+    }
+    history.innerHTML = panelHistory(atlas);
+    window.__panelTiming = { panel: "biome", renderMs: Math.round((performance.now() - started) * 10) / 10, refresh: true };
+    return true;
 }

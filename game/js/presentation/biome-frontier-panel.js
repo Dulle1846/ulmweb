@@ -367,6 +367,32 @@ function guide(summary) {
         + '<div class="biome-frontier__guide">' + rows + '</div></details>';
 }
 
+function frontierSummary(summary) {
+    const sites = summary.sites;
+    const stats = summary.stats;
+    return (''
+        + '<div class="command-summary biome-frontier__summary">'
+        + '<div><small>SITES</small><strong>' + number(sites.length) + ' / 15</strong></div>'
+        + '<div><small>SURVEYED</small><strong>' + number(stats.surveyed) + ' / ' + number(sites.length) + '</strong></div>'
+        + '<div><small>CONSERVED</small><strong>' + number(stats.conserved) + '</strong></div>'
+        + '<div><small>VANISHED</small><strong>' + number(stats.vanished) + '</strong></div>'
+        + '<div><small>AVERAGE CONDITION</small><strong>' + number(stats.averageCondition) + ' / 100</strong></div>'
+        + '<div><small>RARE GOODS</small><strong>' + number(stats.goods) + '</strong></div>'
+        + '<div><small>FIELD NOTES</small><strong>' + number(stats.discoveries) + ' / ' + number(stats.journal) + '</strong></div>'
+        + '<div><small>NEUE FELDNOTIZEN</small><strong>' + number(stats.fieldNotes) + ' / ' + number(stats.fieldNotesTotal) + '</strong></div>'
+        + '<div><small>FELDAUFTRÄGE</small><strong>' + number(stats.fieldOrders) + ' / 30</strong></div>'
+        + '<div><small>CHARTERS</small><strong>' + number(stats.charters) + ' / ' + number(sites.length) + '</strong></div>'
+        + '<div><small>COMMISSIONS</small><strong>' + number(stats.commissions) + '</strong></div>'
+        + '<div><small>SIGNATURES</small><strong>' + number(stats.signatureSites) + ' / ' + number(sites.length) + '</strong></div>'
+        + '<div><small>ACTIVE FORMS</small><strong>' + number(stats.activeForms) + '</strong></div>'
+        + '<div><small>SUCCESSIONS</small><strong>' + number(stats.activeSuccessions) + '</strong></div>'
+        + '<div><small>IDENTITY GOODS</small><strong>' + number(stats.identityStock) + ' · ' + number(stats.processedStock) + ' crafted</strong></div>'
+        + '</div>'
+        + '<div class="biome-frontier__climate"><div><small>SHARED CLIMATE SIGNAL</small><b>Warming ' + signed(summary.climate.warming) + ' · drift ' + number(summary.climate.drift) + '</b><p>The same drift that moves the province woods shifts these analogue labels. Cold sites lose condition; warm and dry sites may gain it until drought or fire takes the difference.</p></div>'
+        + '<div><small>RARE COMMUNITIES</small><b>' + number(stats.livingSpecialists) + ' / ' + number(stats.specialists) + ' specialist species living</b><p>A specialist vanishes below 30 condition and returns at 65. Conservation halves annual decline; stabilisation holds wild magic and corruption at a workable level.</p></div></div>'
+    );
+}
+
 export function biomeFrontierBlock() {
     // The panel is re-rendered after every action. Remember the card the player
     // opened last so the new DOM opens exactly that card and shows the result.
@@ -397,29 +423,38 @@ export function biomeFrontierBlock() {
         + ' data-frontier-vanished="' + number(stats.vanished) + '" data-frontier-conserved="' + number(stats.conserved) + '">'
         + '<div class="command-section-title">FRONTIER ECOSYSTEMS · SAVANNA, COAST, ICE, DEEP, MAGIC AND MEMORY</div>'
         + '<p class="command-note biome-frontier__intro">Fifteen extreme and changing ecosystems are bound to the ordinary province atlas: savanna and dry woodland, mangrove, coral coast, alpine grassland, subarctic shrubland, ice desert, underground lakes, magical primeval forest, cursed wasteland, fungal and crystal ground, magically transfigured biomes, rare endemic communities, historical landforms, climate-shifted ecotones and catastrophe belts. Each site now carries thirty core cohorts plus three keystone species and six form species, fifteen rare specialists plus two identity specialists and two form specialists, fifteen named disturbances plus two signature disturbances, ten rare goods plus two raw and two processed chain goods, fifteen relict layers plus three identity relics, twenty-four field notes in six tiers, five linked fieldwork notes, two three-step field orders, four core recurring cycles plus two identity cycles, and three rotating six-year field commissions. A four-step signature process, two magical forms, two climate successors, two catastrophe successors and (for historical landscapes) six reconstruction works give every family its own visible arc. The short cycles open harvest windows every few years; the long cycles return across decades with trade, diplomacy, garrison morale and magic. Signature work is deliberate: one site action per year, processing once per year, and the ecological pass remains a single bounded yearly loop. Nothing here runs per frame or replaces the 36-region atlas.</p>'
-        + '<div class="command-summary biome-frontier__summary">'
-        + '<div><small>SITES</small><strong>' + number(sites.length) + ' / 15</strong></div>'
-        + '<div><small>SURVEYED</small><strong>' + number(stats.surveyed) + ' / ' + number(sites.length) + '</strong></div>'
-        + '<div><small>CONSERVED</small><strong>' + number(stats.conserved) + '</strong></div>'
-        + '<div><small>VANISHED</small><strong>' + number(stats.vanished) + '</strong></div>'
-        + '<div><small>AVERAGE CONDITION</small><strong>' + number(stats.averageCondition) + ' / 100</strong></div>'
-        + '<div><small>RARE GOODS</small><strong>' + number(stats.goods) + '</strong></div>'
-        + '<div><small>FIELD NOTES</small><strong>' + number(stats.discoveries) + ' / ' + number(stats.journal) + '</strong></div>'
-        + '<div><small>NEUE FELDNOTIZEN</small><strong>' + number(stats.fieldNotes) + ' / ' + number(stats.fieldNotesTotal) + '</strong></div>'
-        + '<div><small>FELDAUFTRÄGE</small><strong>' + number(stats.fieldOrders) + ' / 30</strong></div>'
-        + '<div><small>CHARTERS</small><strong>' + number(stats.charters) + ' / ' + number(sites.length) + '</strong></div>'
-        + '<div><small>COMMISSIONS</small><strong>' + number(stats.commissions) + '</strong></div>'
-        + '<div><small>SIGNATURES</small><strong>' + number(stats.signatureSites) + ' / ' + number(sites.length) + '</strong></div>'
-        + '<div><small>ACTIVE FORMS</small><strong>' + number(stats.activeForms) + '</strong></div>'
-        + '<div><small>SUCCESSIONS</small><strong>' + number(stats.activeSuccessions) + '</strong></div>'
-        + '<div><small>IDENTITY GOODS</small><strong>' + number(stats.identityStock) + ' · ' + number(stats.processedStock) + ' crafted</strong></div>'
-        + '</div>'
-        + '<div class="biome-frontier__climate"><div><small>SHARED CLIMATE SIGNAL</small><b>Warming ' + signed(summary.climate.warming) + ' · drift ' + number(summary.climate.drift) + '</b><p>The same drift that moves the province woods shifts these analogue labels. Cold sites lose condition; warm and dry sites may gain it until drought or fire takes the difference.</p></div>'
-        + '<div><small>RARE COMMUNITIES</small><b>' + number(stats.livingSpecialists) + ' / ' + number(stats.specialists) + ' specialist species living</b><p>A specialist vanishes below 30 condition and returns at 65. Conservation halves annual decline; stabilisation holds wild magic and corruption at a workable level.</p></div></div>'
+        + '<div data-frontier-summary>' + frontierSummary(summary) + '</div>'
         + '<div class="biome-frontier__list">' + cards + '</div>'
         + guide(summary)
         + '<p class="command-note biome-frontier__guardrail">Guardrail: one bounded site per family, one yearly pass after the ordinary biome atlas, deterministic hashes instead of the shared RNG stream, an additive ledger under state.biomeFrontiers and save schema 15 unchanged.</p>'
         + '</section>';
+}
+
+
+// A frontier action changes its own site and the shared summary, never the
+// thirty-six atlas cards. Replace those two pieces in place so the register
+// and the atlas keep their DOM, open card and scroll position.
+export function refreshBiomeFrontierBlock(family) {
+    if (typeof document === "undefined") return false;
+    const block = document.querySelector("[data-biome-frontier]");
+    const list = block?.querySelector(".biome-frontier__list");
+    if (!block || !list) return false;
+    const summary = biomeFrontierSummary();
+    const sites = summary.sites;
+    const site = sites.find(entry => entry.family === family) || sites.find(entry => entry.family === openFrontierFamily);
+    if (!site) return false;
+    const old = block.querySelector('[data-frontier-family="' + site.family + '"]');
+    if (!old) return false;
+    frontierSitesByFamily = new Map(sites.map(entry => [entry.family, entry]));
+    const summaryNode = block.querySelector("[data-frontier-summary]");
+    if (summaryNode) summaryNode.innerHTML = frontierSummary(summary);
+    const index = sites.indexOf(site);
+    const holder = document.createElement("div");
+    holder.innerHTML = card(site, index);
+    const next = holder.firstElementChild;
+    if (!next) return false;
+    old.replaceWith(next);
+    return true;
 }
 
 export const __internals = Object.freeze({ card, guide, actionRow, goodRow, journalRow, meter, commissionCard, TIER_LABELS });

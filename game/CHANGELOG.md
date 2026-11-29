@@ -1,13 +1,42 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.95.2`
-**Next development line:** `3.95.2-dev`
+**Current production version:** `3.96.0`
+**Next development line:** `3.96.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-11-28 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.96.0 — Biom-Atlas reagiert ohne Neuaufbau des gesamten Registers
+
+Jede Atlas-Aktion baute bisher das komplette Biom-Panel neu auf: alle
+sechsunddreißig Regionskarten, das Frontier-Register und die Kopfzeilen wurden
+als neuer HTML-Block erzeugt, geparst und neu gelayoutet. Auf einem gedrosselten
+Telefon blockierte das den Klick-Task. Jetzt aktualisiert `refreshBiomePanel`
+denselben DOM-Baum: Kopfzeile, geänderte Regionskarte und – nur wenn offen –
+deren Körper entstehen aus dem aktuellen Schnappschuss; Frontier-Register,
+offene Karte, aufgeklapptes Ledger und Leseposition bleiben unverändert. Der
+vollständige Neuaufbau bleibt der Fallback für Tabwechsel, Jahreswechsel und
+jede andere Aktion.
+
+**Messung (4× CPU, 390×844, 36 entdeckte und vermessene Regionen, identischer
+Prüfstand vorher/nachher):** Die Atlas-Aktion brauchte **475,4 ms bis zum
+zweiten Frame** und einen **445-ms-Long-Task** bei **36.872 DOM-Knoten** und
+**1,84 MB** Markup. Jetzt liegen **159,7–202,1 ms** bis zum zweiten Frame, die
+längsten Tasks bei **67–87 ms** (Refresh-Bau **33–68 ms**) und der Atlas bei
+**2.857 Knoten** und **155 KB**. Eine Frontier-Aktion fiel von **716,1 ms** und
+einem **703-ms-Task** auf **276,5 ms** und einen **175-ms-Task** (Refresh-Bau
+**24,6 ms**). Karte, aufgeklapptes 66-Parameter-Ledger und Scrollposition
+(`900 → 900`) bleiben über die Aktion erhalten; die Werte der Karte stammen aus
+dem neuen Schnappschuss (`AFTER_ACTION`-Referenz: Bewässerung 0 → 22 %,
+Grundwasser 17 → 15 %).
+
+Zusätzlich erzeugt `getBiomeAtlasSnapshot` nur noch einen Schnappschuss je
+Region statt zwei; die Liste der entdeckten Regionen ist ein Filter derselben
+Runde. Keine Simulationsregel, kein Schwellenwert und kein Save-Schema ändert
+sich.
 
 ## 3.95.2 — Frontier-Register lädt geschlossene Standorte erst beim Öffnen
 
