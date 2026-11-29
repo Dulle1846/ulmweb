@@ -416,3 +416,55 @@
 .tree-point-grid span.is-active{color:#2e5f3e;background:#eaf2d7;font-weight:bold}
 @media(max-width:760px){.tree-summary{grid-template-columns:repeat(3,minmax(0,1fr))}.tree-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.tree-point-grid{grid-template-columns:1fr}.tree-layers{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.tree-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.tree-survey__head{flex-direction:column}.tree-survey__badge{flex:0 0 auto;width:100%;display:flex;align-items:baseline;justify-content:center;gap:5px}.tree-individuals,.tree-cohort-list,.tree-trait-list{grid-template-columns:1fr}.tree-facts{grid-template-columns:1fr}.tree-actions{flex-direction:column}.tree-action{width:100%}}
+
+/* 1.4 — geology and soil */
+.geology-summary{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:10px 0}
+.geology-summary>div{padding:7px 6px;border:1px solid #a89877;border-radius:6px;background:#f3eddb;text-align:center}
+.geology-summary small{display:block;color:#7b6d53;font:1000 6px/1.3 Arial,sans-serif;letter-spacing:.07em}
+.geology-summary strong{display:block;margin-top:3px;color:#3f3427;font:bold 13px Georgia,serif;overflow-wrap:anywhere}
+.geology-survey{padding:12px;border:2px solid #a08c68;border-left:6px solid #7d6544;border-radius:9px;background:linear-gradient(135deg,#f7f0dc,#efe7d1 58%,#eae0c8);color:#403628;box-shadow:inset 0 1px #fff9}
+.geology-survey__head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.geology-survey h4{margin:3px 0 4px;color:#3c2f1f;font:bold 16px Georgia,serif}
+.geology-survey p{margin:0;color:#675b45;font-size:8px;line-height:1.5}
+.geology-survey__badge{flex:0 0 64px;padding:6px;border:1px solid #b09a72;border-radius:7px;background:#f8f1dc;text-align:center}
+.geology-survey__badge b{display:block;color:#6b4e2c;font:bold 17px Georgia,serif}
+.geology-survey__badge small{display:block;margin-top:2px;color:#7d6c51;font:1000 6px Arial,sans-serif;letter-spacing:.08em}
+.geology-focus{display:flex;gap:8px;align-items:baseline;margin:6px 0;padding:5px 8px;border-radius:5px;background:#e9dcc0;color:#584934}
+.geology-focus small{font:1000 6px Arial,sans-serif;letter-spacing:.08em;color:#837154}
+.geology-focus strong{font:bold 11px Georgia,serif;color:#3f3427}
+.geology-focus span{margin-left:auto;font-size:7px;color:#7b6a4d}
+.geology-fractions{margin:7px 0}
+.geology-fractions>small,.geology-deposits>small,.geology-caves>small,.geology-neighbours>small{display:block;margin-bottom:4px;color:#7b6a4d;font:1000 6px Arial,sans-serif;letter-spacing:.07em}
+.geology-fraction-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.geology-fraction{padding:4px 5px;border:1px solid #c9b68f;border-radius:5px;background:#fbf5e5}
+.geology-fraction b{display:block;color:#5f4c33;font:1000 6px Arial,sans-serif;letter-spacing:.04em}
+.geology-fraction i{display:block;height:6px;margin:3px 0 2px;border-radius:3px;background:#ddd0b3;overflow:hidden}
+.geology-fraction i em{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#a08a5f,#6f5a3c)}
+.geology-fraction small{display:block;color:#77664a;font-size:6px;text-align:right}
+.geology-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:7px 0}
+.geology-facts>span{padding:4px 6px;border:1px dashed #c1aa80;border-radius:5px;background:#fbf4df}
+.geology-facts small{display:block;color:#8d7a58;font:1000 5.5px Arial,sans-serif;letter-spacing:.06em}
+.geology-facts b{display:block;margin-top:2px;color:#403628;font-size:7px;line-height:1.4}
+.geology-deposits,.geology-caves,.geology-neighbours{margin:7px 0}
+.geology-deposit,.geology-cave{display:flex;flex-direction:column;gap:2px;padding:6px 8px;border:1px solid #c0a778;border-radius:6px;background:#fbf2da}
+.geology-deposit.is-vein{border-color:#b08a5c;background:#f8ead0}
+.geology-deposit.is-exhausted,.geology-cave{opacity:.82}
+.geology-deposit b,.geology-cave b{color:#4a3824;font:bold 9px Georgia,serif}
+.geology-deposit small,.geology-cave small{color:#6d5b41;font-size:7px;line-height:1.4}
+.geology-deposit em,.geology-cave em{align-self:flex-start;padding:1px 5px;border-radius:8px;background:#e4d2ad;color:#5a472c;font:1000 6px Arial,sans-serif;letter-spacing:.05em;font-style:normal}
+.geology-neighbour-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:4px}
+.geology-neighbour{padding:4px 6px;border:1px solid #cdbb97;border-radius:5px;background:#f8f0dd}
+.geology-neighbour b{display:block;color:#4c3d29;font-size:7px}
+.geology-neighbour small{display:block;color:#7b6a4f;font-size:6px;line-height:1.35}
+.geology-use-note{margin:7px 0;padding:6px 8px;border-left:3px solid #8b7651;border-radius:4px;background:#f4ead3;color:#5a4a34;font-size:7.5px;line-height:1.5}
+.geology-use-note b{color:#3f3122}
+.geology-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px;margin:8px 0}
+.geology-action{min-height:44px;width:100%}
+.geology-result{margin:6px 0 0;padding:5px 8px;border-radius:5px;font:bold 7.5px Arial,sans-serif;letter-spacing:.03em}
+.geology-result.is-ok{background:#e3ecd2;color:#3c5a2c;border:1px solid #9db27c}
+.geology-result.is-fail{background:#f3dfd4;color:#7a3f2a;border:1px solid #c69a82}
+.geology-point-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;margin-top:6px}
+.geology-point-grid>span{padding:3px 5px;border:1px solid #cbb894;border-radius:4px;background:#f8efd9;color:#7b6a4f;font-size:6.5px;line-height:1.35}
+.geology-point-grid>span.is-active{border-color:#8b7651;background:#e9d9b8;color:#3f3122;font-weight:bold}
+@media(max-width:760px){.geology-summary{grid-template-columns:repeat(3,minmax(0,1fr))}.geology-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.geology-fraction-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.geology-point-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.geology-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.geology-survey__head{flex-direction:column}.geology-survey__badge{flex:0 0 auto;width:100%;display:flex;align-items:baseline;justify-content:center;gap:5px}.geology-facts{grid-template-columns:1fr}.geology-fraction-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.geology-actions{grid-template-columns:1fr}.geology-focus{flex-wrap:wrap}.geology-focus span{margin-left:0;width:100%}}

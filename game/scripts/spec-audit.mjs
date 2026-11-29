@@ -180,6 +180,28 @@ const DOC_SPECS = [
             { file: "js/core/save-runtime.js", symbol: "serializeTreeVegetation", role: "persistence" }
         ],
         tests: ["tests/world/tree-vegetation.test.js", "tests/systems/tree-vegetation.test.js", "tests/browser/tree-vegetation-ui.mjs"]
+    },
+    {
+        id: "1.4", title: "Geology and soil", file: "docs/GEOLOGY_AND_SOIL.md",
+        source: "docs/GEOLOGY_AND_SOIL.md",
+        consumers: [
+            { file: "js/world/geology.js", symbol: "geologyProfileAt", role: "simulation" },
+            { file: "js/world/geology.js", symbol: "GEOLOGY_SOIL_TYPES", role: "soil catalog" },
+            { file: "js/world/geology.js", symbol: "GEOLOGY_MINERALS", role: "mineral catalog" },
+            { file: "js/world/geology.js", symbol: "GEOLOGY_REGIONS", role: "province catalog" },
+            { file: "js/world/geology.js", symbol: "GEOLOGY_REQUIREMENTS", role: "manifest" },
+            { file: "js/systems/geology.js", symbol: "prospectGeologyAt", role: "prospection action" },
+            { file: "js/systems/geology.js", symbol: "mineGeologyAt", role: "extraction action" },
+            { file: "js/systems/geology.js", symbol: "terraceGeologyAt", role: "terrace action" },
+            { file: "js/systems/geology.js", symbol: "drainGeologyAt", role: "drainage action" },
+            { file: "js/systems/geology.js", symbol: "updateGeology", role: "annual ledger" },
+            { file: "js/systems/fields.js", symbol: "ensureFields", role: "agriculture" },
+            { file: "js/systems/construction.js", symbol: "beginConstruction", role: "construction foundation" },
+            { file: "js/presentation/rendering/terrain.js", symbol: "drawParcelTraces", role: "map marker" },
+            { file: "js/presentation/expeditions-panel.js", symbol: "geologySection", role: "survey" },
+            { file: "js/core/save-runtime.js", symbol: "serializeGeology", role: "persistence" }
+        ],
+        tests: ["tests/world/geology.test.js", "tests/systems/geology.test.js", "tests/browser/geology-ui.mjs"]
     }
 ];
 
@@ -1490,7 +1512,7 @@ export function runSpecAudit({ write = false } = {}) {
     const result = {
         version: 2,
         generatedBy: "scripts/spec-audit.mjs",
-        scope: "All numbered 1.1, 1.2.1–1.2.18 and 1.3 requirements, including the 1.2.23.1.151–270 forest economy, culture, warfare and presentation with the field guide, the 1.2.23.2–16 frontier biome catalogue, plus the documented 2.x phases, 3.3–4.0 roadmap points, the 3.11 expedition chain, 3.8.14 noble arbitration, 3.9.12 atlas quest follow-ups and the 3.12 keyboard-only play contract.",
+        scope: "All numbered 1.1, 1.2.1–1.2.18, 1.3 and 1.4 requirements, including the 1.2.23.1.151–270 forest economy, culture, warfare and presentation with the field guide, the 1.2.23.2–16 frontier biome catalogue, plus the documented 2.x phases, 3.3–4.0 roadmap points, the 3.11 expedition chain, 3.8.14 noble arbitration, 3.9.12 atlas quest follow-ups and the 3.12 keyboard-only play contract.",
         commit: readCommit(),
         sourceHash: hashFiles(allFiles),
         generatedAt: readCommitDate(),

@@ -14,6 +14,7 @@ import { vegetationDensityAt } from "../world/vegetation-density.js";
 import { getCrossBiomeFarmYieldFactorAt, getCrossBiomeHarvestPressureAt } from "./cross-biome-state.js";
 import { addLog } from "../core/event-log.js";
 import { forestCultureFarmFactor } from "./forest-culture.js";
+import { geologyFieldModifiersAt, geologyFloodSeasonAt } from "./geology.js";
 
 export const FIELD_STAGES = Object.freeze(["fallow", "sown", "growing", "ripe", "harvested"]);
 export const FIELD_LABELS = Object.freeze({
@@ -40,26 +41,52 @@ const pressureNoteRegions = new Set();
 let frostNoteYear = 0;
 let frostNoteEpoch = -1;
 const frostNoteRegions = new Set();
+let floodNoteYear = 0;
+let floodNoteEpoch = -1;
+const floodNoteRegions = new Set();
 
 function number(value, fallback = 0) { const parsed = Number(value); return Number.isFinite(parsed) ? parsed : fallback; }
+function clamp(value, min, max) { return Math.max(min, Math.min(max, number(value, min))); }
 function ensureField(farm) {
     let terrainFertility = 50;
-    try { terrainFertility = Number(getResourceSiteAt(farm.x, farm.y)?.fertility) || 50; } catch { /* legacy test fixture */ }
-    if (!farm.field || typeof farm.field !== "object") {
+    let geology = null;
+    try { geology = geologyFieldModifiersAt(farm.x, farm.y); terrainFertility = Math.max(1, number(geology.maxFertility, 50)); } catch {
+        try { terrainFertility = Number(getResourceSiteAt(farm.x, farm.y)?.fertility) || 50; } catch { /* legacy test fixture */ }
+    }
+    const fresh = !farm.field || typeof farm.field !== "object";
+    if (fresh) {
         farm.field = {
             stage: "fallow", growth: 0, fertility: terrainFertility, harvests: 0,
-            lastHarvestYear: 0, lastFrostYear: 0, sownYear: 0, pendingHarvest: 0, harvestTotal: 0,
-            maxFertility: terrainFertility, resting: false, lastDepletion: 0, lastReason: "Fallow"
+            lastHarvestYear: 0, lastFrostYear: 0, lastFloodYear: 0, sownYear: 0,
+            pendingHarvest: 0, harvestTotal: 0, maxFertility: terrainFertility,
+            resting: false, lastDepletion: 0, lastReason: "Fallow", geologyVersion: 1
         };
     }
     farm.field.stage = FIELD_STAGES.includes(farm.field.stage) ? farm.field.stage : "fallow";
     farm.field.growth = Math.max(0, Math.min(100, number(farm.field.growth)));
-    const maxFertility = Math.max(
-        number(farm.field.fertility, terrainFertility),
-        number(farm.field.maxFertility, terrainFertility),
-        terrainFertility
+    // The soil ceiling follows the named soil area, not a flat default. A 45
+    // point safety floor keeps a legacy starter farm on an unlucky tile from
+    // starving; a fresh farm gets the real local ceiling. Existing fertility is
+    // never cut by the migration, so an old save cannot lose a standing crop.
+    const geologyCeiling = Math.max(1, Math.min(100, terrainFertility));
+    const maxFertility = fresh ? geologyCeiling : Math.max(
+        geologyCeiling,
+        number(farm.field.fertility, geologyCeiling),
+        number(farm.field.maxFertility, geologyCeiling),
+        45
     );
     farm.field.maxFertility = Math.max(1, Math.min(100, maxFertility));
+    farm.field.lastFrostYear = Math.max(0, Math.floor(number(farm.field.lastFrostYear)));
+    farm.field.lastFloodYear = Math.max(0, Math.floor(number(farm.field.lastFloodYear)));
+    farm.field.geologyVersion = 1;
+    farm.field.geology = geology ? {
+        soil: geology.soilId, soilLabelDe: geology.soilLabelDe,
+        region: geology.regionId, regionLabelDe: geology.regionLabelDe,
+        maxFertility: geologyCeiling, erosion: geology.erosion,
+        floodRisk: geology.floodRisk, floodplain: Boolean(geology.floodplain),
+        terrace: Boolean(geology.terrace), drainage: Boolean(geology.drainage),
+        noteDe: geology.noteDe,
+    } : (farm.field.geology || null);
     farm.field.fertility = Math.max(0, Math.min(farm.field.maxFertility, number(farm.field.fertility, terrainFertility)));
     farm.field.harvests = Math.max(0, Math.floor(number(farm.field.harvests)));
     farm.field.pendingHarvest = Math.max(0, Math.floor(number(farm.field.pendingHarvest)));
@@ -100,6 +127,7 @@ export function restoreFields(snapshot) {
             harvests: Math.max(0, Math.floor(number(row.field.harvests))),
             lastHarvestYear: Math.max(0, Math.floor(number(row.field.lastHarvestYear))),
             lastFrostYear: Math.max(0, Math.floor(number(row.field.lastFrostYear))),
+            lastFloodYear: Math.max(0, Math.floor(number(row.field.lastFloodYear))),
             sownYear: Math.max(0, Math.floor(number(row.field.sownYear))),
             pendingHarvest: Math.max(0, Math.floor(number(row.field.pendingHarvest))),
             harvestTotal: Math.max(0, Math.floor(number(row.field.harvestTotal))),
@@ -145,7 +173,9 @@ function continueHarvest(farm, field) {
     field.harvests++;
     field.lastHarvestYear = state.year;
     const harvested = Math.max(1, number(field.harvestTotal, 1));
-    const depletion = BASE_DEPLETION + harvested * DEPLETION_PER_YIELD;
+    const soilPressure = geologyFieldModifiersAt(farm.x, farm.y);
+    const depletion = (BASE_DEPLETION + harvested * DEPLETION_PER_YIELD)
+        * clamp(soilPressure.depletionFactor, 0.72, 1.42);
     field.fertility = Math.max(MIN_FERTILITY, field.fertility - depletion);
     field.lastDepletion = depletion;
     const restThreshold = Math.max(15, field.maxFertility * REST_THRESHOLD_RATIO);
@@ -200,6 +230,11 @@ function recoverSoil(field, amount) {
 function seasonalFieldUpdate(farm, stables) {
     const field = ensureField(farm);
     const season = Math.max(0, Math.min(3, Math.floor(number(state.seasonIndex))));
+    // The same soil survey that names the ground prices the real growth. It is
+    // read once per farm-day, never per frame, and is exactly the value shown
+    // in the building register.
+    const geology = geologyFieldModifiersAt(farm.x, farm.y);
+    const soilGrowth = clamp(geology.growthFactor, 0.75, 1.18);
     const storedGrain = getAvailableOutput(farm, "grain");
     if (storedGrain > 0) requestHaul(farm, "grain", storedGrain);
     const operation = farm.construction && farm.construction.stage < 3 ? null : Boolean(farm.workerCount > 0);
@@ -252,6 +287,25 @@ function seasonalFieldUpdate(farm, stables) {
             }
         }
     }
+    if (season === 1 && field.lastFloodYear !== state.year) {
+        const flood = geologyFloodSeasonAt(farm.x, farm.y);
+        if (flood.flooded && field.growth > 0) {
+            const loss = Math.max(1, Math.round(field.growth * flood.severity * 0.35));
+            field.growth = Math.max(0, field.growth - loss);
+            field.lastFloodYear = state.year;
+            field.lastReason = "Flood — crop damaged";
+            if (floodNoteYear !== state.year || floodNoteEpoch !== state.worldEpoch) {
+                floodNoteYear = state.year;
+                floodNoteEpoch = state.worldEpoch;
+                floodNoteRegions.clear();
+            }
+            if (geology.regionId && !floodNoteRegions.has(geology.regionId)) {
+                floodNoteRegions.add(geology.regionId);
+                addLog("FLOOD · " + geology.regionLabelDe + " · " + Math.round(flood.risk * 100)
+                    + "% RISK · " + loss + "% GROWTH LOST", "#6d8a9a", "nature");
+            }
+        }
+    }
     if (season === 0) {
         if ((field.stage === "fallow" || field.stage === "harvested") && getPhysicalStock("grain") >= GRAIN_RESERVE) {
             field.lastReason = "Granary is full";
@@ -263,13 +317,13 @@ function seasonalFieldUpdate(farm, stables) {
             field.growth = 0;
             field.sownYear = state.year;
         } else if (field.stage === "sown") {
-            field.growth = Math.min(90, field.growth + (0.45 + field.fertility * 0.006) * winterGrowth);
+            field.growth = Math.min(90, field.growth + (0.45 + field.fertility * 0.006) * winterGrowth * soilGrowth);
         }
     } else if (season === 1) {
         const winterGrowth = Math.max(0.78, 1 - (Number(state.winter?.values?.clearancePenalty) || 0) * 0.4);
         if (field.stage === "sown" || field.stage === "growing") {
             field.stage = "growing";
-            field.growth = Math.min(100, field.growth + (0.9 + field.fertility * 0.009) * winterGrowth);
+            field.growth = Math.min(100, field.growth + (0.9 + field.fertility * 0.009) * winterGrowth * soilGrowth);
             if (field.growth >= 100) field.stage = "ripe";
         }
     } else if (season === 2) {
@@ -295,7 +349,7 @@ function seasonalFieldUpdate(farm, stables) {
             }
             continueHarvest(farm, field);
         } else if (field.stage === "growing") {
-            field.growth = Math.min(100, field.growth + 0.3);
+            field.growth = Math.min(100, field.growth + 0.3 * soilGrowth);
             if (field.growth >= 100) field.stage = "ripe";
         }
     } else {

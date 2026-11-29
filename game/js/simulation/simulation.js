@@ -36,6 +36,7 @@ import { updateFields } from "../systems/fields.js";
 import { updateForestFauna } from "../systems/forest-fauna.js";
 import { updateForestSuccession } from "../systems/forest-succession.js";
 import { updateTreeVegetation } from "../systems/tree-vegetation.js";
+import { updateGeology } from "../systems/geology.js";
 import { updateForestLegacy } from "../systems/forest-legacy.js";
 import { updateBiomeFrontiers } from "../systems/biome-frontiers.js";
 import { updateForestPannage } from "../systems/forest-pannage.js";
@@ -174,7 +175,8 @@ const ANNUAL_TASKS = [
     // 1.3: once a year, age the player's stumps and planted saplings. A realm
     // that never felled or planted does no work here; the pass only walks the
     // bounded tree-vegetation ledger, never the map.
-    { name: "treeVegetation", run(annual) { annual.treeVegetation = updateTreeVegetation(); } }
+    { name: "treeVegetation", run(annual) { annual.treeVegetation = updateTreeVegetation(); } },
+    { name: "geology", run(annual) { annual.geology = updateGeology(); } }
 ];
 
 let annualSlicingEnabled = false;

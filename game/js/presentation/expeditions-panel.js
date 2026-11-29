@@ -8,6 +8,8 @@ import { getTransitionSurvey, transitionAt, transitionGameplayFor } from "../wor
 import { getVegetationDensitySurvey, VEGETATION_REQUIREMENTS, vegetationStructureFacets } from "../world/vegetation-density.js";
 import { TREE_STUMP_LIFE_YEARS, TREE_VEGETATION_REQUIREMENTS } from "../world/tree-vegetation.js";
 import { treeVegetationSurvey } from "../systems/tree-vegetation.js";
+import { GEOLOGY_REQUIREMENTS } from "../world/geology.js";
+import { geologyRegionNeighboursAt, geologySurveyAt } from "../systems/geology.js";
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, character => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -143,6 +145,7 @@ function blightDecisionCard(decision, snapshot) {
 // bounded to one coarse grid and only runs when the panel is first painted or
 // when the world/year changes, never in the render or simulation loop.
 const SURVEY_TILE_LIMIT = 8;
+const GEOLOGY_SURVEY_LIMIT = 4;
 let surveyTiles = null;
 let surveyFocus = null;
 let surveyCacheKey = "";
@@ -196,6 +199,29 @@ function ensureSurveyTiles() {
     surveyTiles = found.slice(0, SURVEY_TILE_LIMIT);
     if (!surveyTiles.length) {
         surveyTiles.push({ x: Math.floor(centreX), y: Math.floor(centreY), label: "No distinct ecotone", distance: 0 });
+    }
+    // The 1.4 survey needs reachable proof of its own features. Append at most
+    // one bounded candidate each for a mineral deposit, an erodible terrace
+    // site, a flood plain and a cave, scanned on the same coarse grid. This is
+    // UI state only and runs when the panel is first painted, never per frame.
+    const wanted = { deposit: false, terrace: false, drainage: false, cave: false };
+    let geologyAdded = 0;
+    for (let y = margin; y < H && geologyAdded < GEOLOGY_SURVEY_LIMIT; y += step) {
+        for (let x = margin; x < W && geologyAdded < GEOLOGY_SURVEY_LIMIT; x += step) {
+            if (surveyTiles.some(tile => tile.x === x && tile.y === y)) continue;
+            const sample = geologySurveyAt(x, y).sample;
+            let label = "";
+            if (!wanted.deposit && sample.deposit?.resource) { wanted.deposit = true; label = "Lagerstätte"; }
+            else if (!wanted.terrace && sample.actions.terrace.ok) { wanted.terrace = true; label = "Terrassenhang"; }
+            else if (!wanted.drainage && sample.actions.drainage.ok && sample.flood.floodplain) { wanted.drainage = true; label = "Aue"; }
+            else if (!wanted.cave && sample.cave) { wanted.cave = true; label = "Höhle"; }
+            if (!label) continue;
+            surveyTiles.push({
+                x, y, label: "GEOLOGIE · " + label,
+                distance: Math.hypot(x + 0.5 - centreX, y + 0.5 - centreY),
+            });
+            geologyAdded++;
+        }
     }
     if (!surveyFocus || !surveyTiles.some(tile => tile.x === surveyFocus.x && tile.y === surveyFocus.y)) {
         surveyFocus = { x: surveyTiles[0].x, y: surveyTiles[0].y };
@@ -264,6 +290,8 @@ export function refreshTransitionSurvey(root = document) {
     if (density) density.innerHTML = vegetationDensitySection();
     const trees = root?.querySelector?.("[data-tree-vegetation-section]");
     if (trees) trees.innerHTML = treeVegetationSection();
+    const geology = root?.querySelector?.("[data-geology-section]");
+    if (geology) geology.innerHTML = geologySection();
     return true;
 }
 
@@ -280,6 +308,13 @@ export function refreshTreeVegetation(root = document) {
     const section = root?.querySelector?.("[data-tree-vegetation-section]");
     if (!section) return false;
     section.innerHTML = treeVegetationSection();
+    return true;
+}
+
+export function refreshGeology(root = document) {
+    const section = root?.querySelector?.("[data-geology-section]");
+    if (!section) return false;
+    section.innerHTML = geologySection();
     return true;
 }
 
@@ -420,6 +455,92 @@ function treeVegetationSection() {
         '</article>';
 }
 
+const GEOLOGY_FRACTION_LABELS = Object.freeze({
+    clay: "Ton", sand: "Sand", gravel: "Kies", rock: "Fels",
+    silt: "Schluff", organic: "Humus", chalk: "Kalk",
+});
+
+// 1.4 — the ground under the player's feet. A soil area, its real mixture and
+// fertility, erosion, flood-plain state, finite deposits, caves and the
+// regional province are all read from the same pure profile the field and the
+// builder use. The actions write only into the bounded geology ledger.
+function geologySection() {
+    const focus = surveyFocus || {
+        x: Math.floor((Number(state.worldW) || 1) / 2),
+        y: Math.floor((Number(state.worldH) || 1) / 2),
+    };
+    const survey = geologySurveyAt(focus.x, focus.y);
+    const sample = survey.sample;
+    const percent = value => Math.round((Number(value) || 0) * 100) + "%";
+    const fractions = Object.entries(GEOLOGY_FRACTION_LABELS).map(([id, label]) => {
+        const value = Number(sample.composition[id]) || 0;
+        return '<span class="geology-fraction" data-geology-fraction="' + esc(id) + '" data-geology-fraction-value="' + value + '"><b>' + esc(label) + '</b><i><em style="width:' + Math.max(1, Math.round(value * 100)) + '%"></em></i><small>' + Math.round(value * 100) + '%</small></span>';
+    }).join("");
+    const points = GEOLOGY_REQUIREMENTS.map(entry => {
+        const active = sample.requirements.includes(Number(entry.id.split(".").pop()));
+        return '<span class="' + (active ? "is-active" : "") + '" data-geology-point="' + esc(entry.id) + '">' + esc(entry.id) + ' · ' + esc(entry.labelDe) + '</span>';
+    }).join("");
+    const deposit = sample.deposit;
+    const depositRow = deposit
+        ? '<span class="geology-deposit' + (deposit.vein ? ' is-vein' : '') + (deposit.exhausted ? ' is-exhausted' : '') + '" data-geology-deposit="' + esc(deposit.id) + '" data-geology-verified="' + (deposit.verified ? "1" : "0") + '" data-geology-remaining="' + deposit.remaining + '"><b>' + esc(deposit.labelDe) + (deposit.vein ? ' · ERZADER' : ' · LAGERSTÄTTE') + '</b><small>' + (deposit.verified ? deposit.remaining + ' ' + esc(deposit.unit) + ' Vorrat · ' + deposit.depthM + ' m Tiefe' : 'Unvermessene Oberflächenspur · Prospektion nötig') + (deposit.vein ? ' · Streichen ' + deposit.strikeDeg + '° / Fallen ' + deposit.dipDeg + '°' : '') + '</small><em>' + esc(deposit.verified ? deposit.exhausted ? 'ERSCHÖPFT' : 'VERMESSEN' : 'UNGEPRÜFT') + '</em></span>'
+        : '<span class="command-note">Keine Lagerstätte an diesem Tile. Prospektion an einem anderen Tile kann Erz, Salz, Ton oder Grundwasser finden.</span>';
+    const cave = sample.cave;
+    const caveRow = cave
+        ? '<span class="geology-cave" data-geology-cave="' + esc(cave.kind) + '" data-geology-cave-stability="' + cave.stability + '"><b>' + esc(cave.labelDe) + '</b><small>' + cave.lengthM + ' m Länge · ' + cave.depthM + ' m Tiefe · Stabilität ' + Math.round(cave.stability * 100) + '%' + (cave.surveyed ? ' · vermessen' : ' · unvermessen') + '</small><em>' + esc(cave.noteDe) + '</em></span>'
+        : '<span class="command-note">Kein Hohlraum an diesem Tile. Kalk, Sandstein und Vulkangestein tragen die meisten Höhlen.</span>';
+    const neighbours = geologyRegionNeighboursAt(focus.x, focus.y);
+    const neighbourRows = neighbours.length
+        ? neighbours.map(entry => '<span class="geology-neighbour" data-geology-neighbour="' + esc(entry.id) + '"><b>' + esc(entry.labelDe) + '</b><small>' + esc(entry.soilLabelDe) + ' · ' + entry.distance + ' Tiles entfernt</small></span>').join("")
+        : '<span class="command-note">Innerhalb der Probe liegt nur diese eine Region.</span>';
+    const actions = sample.actions;
+    const actionButton = (action, label) => {
+        const cost = action.cost ? Object.entries(action.cost).filter(([, amount]) => Number(amount) > 0)
+            .map(([key, amount]) => amount + ' ' + String(key).toUpperCase()).join(' + ') : '';
+        return '<button type="button" class="command-choice geology-action" data-geology-action="' + esc(action.id) + '" data-geology-x="' + focus.x + '" data-geology-y="' + focus.y + '"' + (action.ok ? '' : ' disabled') + ' title="' + esc(action.ok ? label : action.reason) + '">' + esc(action.label || label) + (cost ? ' · ' + esc(cost) : '') + '</button>';
+    };
+    const last = state.geology?.lastResult
+        ? '<p class="geology-result ' + (state.geology.lastResult.ok ? 'is-ok' : 'is-fail') + '" data-geology-result="' + (state.geology.lastResult.ok ? 'ok' : 'fail') + '">' + esc(state.geology.lastResult.message || "Aktion ausgeführt") + '</p>'
+        : '';
+    const soil = sample.soil;
+    const region = sample.region;
+    const flood = sample.flood;
+    const erosion = sample.erosion;
+    const construction = sample.construction;
+    return '<div class="command-section-title">1.4 · GEOLOGIE UND BODEN</div>' +
+        '<div class="geology-summary"><div><small>UMGESETZT</small><strong>' + survey.implementedCount + ' / ' + survey.manifestCount + '</strong></div><div><small>BODENART</small><strong>' + esc(soil.labelDe) + '</strong></div><div><small>FRUCHTBARKEIT</small><strong>' + sample.fertility + '</strong></div><div><small>EROSION</small><strong>' + percent(erosion.risk) + '</strong></div><div><small>LAGERSTÄTTEN</small><strong>' + (deposit ? 1 : 0) + '</strong></div><div><small>HÖHLEN</small><strong>' + (cave ? 1 : 0) + '</strong></div></div>' +
+        '<article class="geology-survey" data-geology="' + esc(soil.id) + '" data-geology-region="' + esc(region.id) + '" data-geology-tile="' + focus.x + ':' + focus.y + '" data-geology-floodplain="' + (flood.floodplain ? "1" : "0") + '">' +
+        '<div class="geology-survey__head"><div><span class="special-biome-kicker">REGION · ' + esc(region.labelDe) + ' · ' + esc(sample.climate) + '</span><h4>' + esc(soil.labelDe) + ' · ' + esc(region.labelDe) + '</h4><p>' + esc(soil.noteDe) + ' ' + esc(region.noteDe) + '</p></div><div class="geology-survey__badge"><b>' + sample.fertility + '</b><small>FRUCHTBARKEIT</small></div></div>' +
+        '<div class="geology-focus"><small>BODENFLÄCHE</small><strong>' + focus.x + ' · ' + focus.y + '</strong><span>PREV/NEXT oben steuert auch diese Probe.</span></div>' +
+        '<div class="geology-fractions"><small>ZUSAMMENSETZUNG · 1.4.3</small><div class="geology-fraction-grid">' + fractions + '</div></div>' +
+        '<div class="geology-facts">' +
+        '<span data-geology-fact="soil" data-geology-soil="' + esc(soil.id) + '"><small>BODENART</small><b>' + esc(soil.labelDe) + ' · Fläche ' + sample.patch.x + ':' + sample.patch.y + ' · Faktor ' + sample.patch.fertilityFactor.toFixed(2) + '</b></span>' +
+        '<span data-geology-fact="fertility" data-geology-fertility="' + sample.fertility + '"><small>FRUCHTBARKEIT</small><b>' + sample.fertility + ' / 100 · roh ' + sample.rawFertility + '</b></span>' +
+        '<span data-geology-fact="erosion" data-geology-erosion="' + erosion.level + '" data-geology-erosion-risk="' + erosion.risk + '"><small>EROSION</small><b>' + percent(erosion.risk) + ' · ' + esc(erosion.levelDe) + ' · ' + erosion.soilLossCmPerYear + ' cm/J.</b></span>' +
+        '<span data-geology-fact="flood" data-geology-flood="' + flood.level + '" data-geology-flood-risk="' + flood.risk + '"><small>HOCHWASSER</small><b>' + (flood.floodplain ? 'Aue · ' : '') + percent(flood.risk) + ' · ' + esc(flood.levelDe) + ' · ' + flood.returnYears + ' J.</b></span>' +
+        '<span data-geology-fact="region" data-geology-region-label="' + esc(region.id) + '"><small>REGION</small><b>' + esc(region.labelDe) + ' · ' + esc(sample.climate) + '</b></span>' +
+        '<span data-geology-fact="aquifer" data-geology-aquifer="' + (sample.aquifer ? "1" : "0") + '"><small>GRUNDWASSER</small><b>' + (sample.aquifer ? 'wasserführend' : 'keine ergiebige Ader') + '</b></span>' +
+        '<span data-geology-fact="bearing" data-geology-bearing="' + construction.bearing + '"><small>TRAGFÄHIGKEIT</small><b>' + Math.round(construction.bearing * 100) + '% · ' + esc(construction.foundationLabelDe) + '</b></span>' +
+        '<span data-geology-fact="construction" data-geology-work-factor="' + construction.workFactor + '"><small>BAUWESEN</small><b>Bauzeit ×' + construction.workFactor.toFixed(2) + ' · Höhlenrisiko ' + Math.round(construction.caveRisk * 100) + '%</b></span>' +
+        '<span data-geology-fact="terrace" data-geology-terrace="' + (sample.terrace?.active ? "1" : "0") + '"><small>TERRASSEN</small><b>' + (sample.terrace?.active ? 'aktiv · Zustand ' + Math.round(sample.terrace.condition * 100) + '%' : 'keine') + '</b></span>' +
+        '<span data-geology-fact="drainage" data-geology-drainage="' + (sample.drainage?.active ? "1" : "0") + '"><small>ENTWÄSSERUNG</small><b>' + (sample.drainage?.active ? 'aktiv · Zustand ' + Math.round(sample.drainage.condition * 100) + '%' : 'keine') + '</b></span>' +
+        '<span data-geology-fact="silt" data-geology-silt="' + sample.silt + '"><small>SCHLAMM</small><b>' + sample.silt + ' / 5 · ' + (sample.silt > 0 ? 'fruchtbarer Auenauftrag' : 'kein Auftrag') + '</b></span>' +
+        '<span data-geology-fact="scar" data-geology-scar="' + sample.scar + '"><small>ABBAUNARBE</small><b>' + Math.round(sample.scar * 100) + '% · ' + (sample.scar > 0 ? 'Boden erholt sich' : 'unversehrt') + '</b></span>' +
+        '</div>' +
+        '<div class="geology-deposits"><small>MINERALVORKOMMEN UND ROHSTOFFLAGERSTÄTTEN · 1.4.6 / 1.4.7</small>' + depositRow + '</div>' +
+        '<div class="geology-caves"><small>HÖHLEN UND HOHLRÄUME · 1.4.8</small>' + caveRow + '</div>' +
+        '<div class="geology-neighbours"><small>REGIONEN IN DER NACHBARSCHAFT · 1.4.9</small><div class="geology-neighbour-list">' + neighbourRows + '</div></div>' +
+        '<p class="geology-use-note">Landwirtschaft liest dieselbe Fruchtbarkeit, Erosion und Hochwasserlage: <b>Wachstum ×' + sample.agriculture.growthFactor.toFixed(2) + '</b>, <b>Zehrung ×' + sample.agriculture.depletionFactor.toFixed(2) + '</b>. Bauwesen liest dieselbe Tragfähigkeit: <b>' + esc(construction.noteDe) + '</b></p>' +
+        '<div class="geology-actions">' +
+        actionButton(actions.prospect, 'PROSPEKTION') +
+        actionButton(actions.mine, 'ABBAUEN') +
+        actionButton(actions.terrace, 'TERRASSIEREN') +
+        actionButton(actions.drainage, 'ENTWÄSSERN') +
+        '</div>' +
+        last +
+        '<details class="geology-manifest"><summary>ALLE 10 PUNKTE · 1.4.1–10</summary><div class="geology-point-grid">' + points + '</div><p class="command-note">Alle 10 Punkte sind implementiert; farbig sind die Punkte, die an dieser Bodenfläche aktuell zutreffen. Prospektion, Abbau, Terrassen und Entwässerung schreiben in den begrenzten Geologie-Ledger; Erz und Stein zahlen in die bestehende Schatzkammer, nicht in eine zweite Ökonomie.</p></details>' +
+        '</article>';
+}
+
 function vegetationDensitySection() {
     const focus = surveyFocus || {
         x: Math.floor((Number(state.worldW) || 1) / 2),
@@ -508,6 +629,7 @@ export function renderExpeditionsPanel() {
         '<section class="transition-biome-section" data-transition-biome-section>' + transitionBiomeSection() + '</section>' +
         '<section class="vegetation-density-section" data-vegetation-density-section>' + vegetationDensitySection() + '</section>' +
         '<section class="tree-vegetation-section" data-tree-vegetation-section>' + treeVegetationSection() + '</section>' +
+        '<section class="geology-section" data-geology-section>' + geologySection() + '</section>' +
         specialBiomeSection() +
         '<p class="command-note">Expeditions are deliberately bounded: eight sites per world, one active party, 24 reports and 40 fragments. Each landmark carries at most one four-stage chain with eight short field notes. A cleared site can be surveyed again for a smaller cache, but its principal discovery is recorded only once.</p>';
 }

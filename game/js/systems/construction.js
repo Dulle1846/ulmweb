@@ -12,6 +12,7 @@ import { isWaterAt, worldWidth, worldHeight, revealArea, getHeightAt, getMoistur
 import { volcanoProfileAt } from "../world/volcano-ecology.js";
 import { volcanoWorkUseAt } from "../world/volcano-works.js";
 import { getResourceSiteAt } from "./resource-geography.js";
+import { geologyConstructionAt } from "./geology.js";
 import { transitionGameplayAt } from "../world/transition-biomes.js";
 import { getWorkforceSnapshot } from "./economy.js";
 import { getResearchModifiers } from "./research.js";
@@ -191,10 +192,21 @@ export function beginConstruction(entity, cost, { source = "build" } = {}) {
     if (!affordable(first)) return { ok: false, reason: "Not enough materials to open the site" };
     if (!chargeResources(first)) return { ok: false, reason: "Not enough materials to open the site" };
     const materialNeed = constructionMaterialNeed(total);
+    // The ground under the foundation is a real site condition: soft clay or
+    // peat needs a broader footing and more builder-days, solid rock is slower
+    // to cut but needs less preparation, and a cave makes the site cautious.
+    const geology = geologyConstructionAt(entity.x, entity.y);
     entity.construction = {
         version: 1, stage: 0, progress: 0, paused: false, source,
         totalCost: total, paid: { ...first }, delivered: {}, materialNeed,
         startedTick: state.tick || 0, completedTick: null,
+        foundation: {
+            soil: geology.soilId, soilLabelDe: geology.soilLabelDe,
+            bearing: geology.bearing, workFactor: geology.workFactor,
+            kind: geology.foundation, labelDe: geology.foundationLabelDe,
+            caveRisk: geology.caveRisk, floodRisk: geology.floodRisk,
+            noteDe: geology.noteDe,
+        },
         reason: CONSTRUCTION_STAGES[0].label, lastMaterial: null
     };
     entity.hp = Math.max(1, Math.round((Number(entity.maxHp) || 100) * 0.12));
@@ -318,7 +330,8 @@ export function updateConstruction() {
         const definition = CONSTRUCTION_STAGES[construction.stage] || CONSTRUCTION_STAGES[0];
         const requiredDays = Math.max(1, definition.days || 1);
         const winterWorkFactor = Math.max(0.8, 1 - (Number(state.winter?.values?.clearancePenalty) || 0) * 0.5);
-        construction.progress = Math.min(100, (Number(construction.progress) || 0) + (100 / requiredDays) * Math.min(2, builders) * winterWorkFactor * hazardWork);
+        const foundationWork = clamp(1 / Math.max(0.5, Number(construction.foundation?.workFactor) || 1), 0.75, 1.22);
+        construction.progress = Math.min(100, (Number(construction.progress) || 0) + (100 / requiredDays) * Math.min(2, builders) * winterWorkFactor * hazardWork * foundationWork);
         construction.reason = definition.label;
         if (construction.progress >= 100) advanceStage(site);
     }

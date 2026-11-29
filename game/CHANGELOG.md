@@ -1,13 +1,53 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.102.0`
-**Next development line:** `3.102.0-dev`
+**Current production version:** `3.103.0`
+**Next development line:** `3.103.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-11-29 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.103.0 — Geologie und Boden 1.4: Bodenarten, Lagerstätten und Höhlen
+
+Der Boden ist jetzt ein eigenes, lesbares System, ohne eine zweite Karte oder
+eine zweite Ökonomie zu öffnen. `geologyProfileAt()` liest dieselben Höhen-,
+Feuchte-, Temperatur- und Ressourcendaten wie Gelände, Wald und Landwirtschaft.
+Acht Bodenarten — Lehm, Ton, Sand, Kies, Fels, Schluff, Torf und Kalk — bilden
+Bodenflächen von etwa sieben Tiles. Jede Fläche trägt eine echte Mischung aus
+Ton, Sand, Kies, Fels, Schluff, Humus und Kalk, eine eigene Fruchtbarkeit und
+eine eigene Erosionsneigung.
+
+**Erosion** folgt Hang, Bodenart, Regen, Vegetation, Hecken, Terrassen und
+Entwässerung. **Überschwemmungsgebiete** liegen tief und feucht; ein Hochwasser
+ist ein regionales Ereignis, das die stehende Saat wirklich schneidet und
+fruchtbaren Schlamm hinterlässt. Zwölf geologische Provinzen — von Auenebene und
+Lössplateau über Kalkkarst und Granit-Hochland bis Moorbecken und Tundra-Schild
+— unterscheiden sich in Böden, Lagerstätten, Höhlen, Hochwasser und Erosion.
+
+**Lagerstätten** sind endlich: Sand, Kies, Ton, Stein, Marmor, Basalt, Torf,
+Salz, Gips, Schwefel, Muschelkalk, Raseneisen und Grundwasser als
+Oberflächenvorkommen; Eisen, Kupfer, Zinn, Blei, Gold, Silber und Edelsteine als
+Erzadern mit Streichen und Fallen. Prospektion kostet 6 Gold und vermisst
+Vorrat, Tiefe, Ader und Höhle; Abbau kostet 2 Gold, nimmt eine begrenzte Charge,
+zahlt in die bestehende Stein- oder Goldkammer und hinterlässt eine
+Abbaunarbe. **Höhlen** — Höhle, Halle, Erdfall, Lavaröhre, Felsdach, Kluft —
+liegen in Kalk-, Sandstein- und Vulkanprovinzen und verschlechtern den Baugrund.
+
+Landwirtschaft liest dieselbe Fruchtbarkeit, dasselbe Wachstum, dieselbe
+Zehrung, dasselbe Hochwasser und denselben Schlamm. Bauwesen speichert am
+Bauplatz eine echte Gründung: Boden, Tragfähigkeit, Bauzeitfaktor, Fundamentart,
+Höhlen- und Hochwasserrisiko. Terrassen und Entwässerung sind bezahlte,
+alternde Anlagen mit Reparaturbedarf; die jährliche Passage läuft nur über den
+begrenzten Geologie-Ledger (512 Tiles, 24 Einträge). Ein frisches Reich
+schreibt nichts und bleibt in Wirtschaft und Kampagne unverändert.
+
+**Verifikation:** 9 Welt-Tests und 10 System-Tests grün; Browser-Referenz
+`tests/browser/geology-ui.mjs` auf 1440×900 und 390×844 mit Prospektion, Abbau,
+Terrasse, Entwässerung, normalem Save/Continue, 44-px-Zielen und 0
+Konsolenfehlern; volle `npm test`-Suite und 25-Jahres-Kampagne grün. Die
+Dokumentation steht in `docs/GEOLOGY_AND_SOIL.md`.
 
 ## 3.102.0 — Bäume und Vegetation 1.3: Artenmerkmale, Kohortenalter und echte Hecken
 

@@ -2,13 +2,13 @@
 export const SPEC_COVERAGE = Object.freeze({
   "version": 2,
   "generatedBy": "scripts/spec-audit.mjs",
-  "commit": "c5f5504bead5658b284fa36603f12f320868bdb8",
-  "sourceHash": "aa88e56d5c906fc115d4ed8d1459055356c2e7e597c554649b538f00ccde6c81",
+  "commit": "9a638d4a03ba81153a2606f6fc0e3928bc8a07cc",
+  "sourceHash": "f1c355e21bc25097da1e58e07f4953f49b82a29c7a863b3199d445d818c0279a",
   "totals": {
-    "total": 1849,
-    "implemented": 1849,
+    "total": 1859,
+    "implemented": 1859,
     "open": 0,
-    "sections": 48
+    "sections": 49
   },
   "nextSection": null,
   "collisions": [
@@ -605,6 +605,14 @@ export const SPEC_COVERAGE = Object.freeze({
       "implemented": 15,
       "open": 0,
       "source": "docs/TREES_AND_VEGETATION.md"
+    },
+    {
+      "id": "1.4",
+      "title": "Geology and soil",
+      "total": 10,
+      "implemented": 10,
+      "open": 0,
+      "source": "docs/GEOLOGY_AND_SOIL.md"
     },
     {
       "id": "2.1",
