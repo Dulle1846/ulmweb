@@ -270,3 +270,20 @@ action fell from 167.4–183.6 ms to 69.7–94.8 ms click-to-second-frame and fr
 The panel keeps the same 15 site cards, the same open card, the same values and
 the `900 → 900` scroll offset; the remaining task is the fresh 15-site snapshot,
 the 56 KB parse, the 900-node walk and the browser layout of the tall card.
+
+## Part-level patch (from 3.98.0)
+
+The refresh no longer builds and parses the whole 56 KB site card. `cardParts()`
+renders the body as named single-root parts, each stamped with
+`data-frontier-part` and the markup it was rendered from; `patchFrontierCard()`
+compares those strings and parses/merges only the parts that changed (nine of
+thirty-one in the yearly-action measurement), leaving the rest of the mounted
+body untouched. `biomeFrontierSummary(family)` rebuilds just the acted site's
+view model and reuses the other fourteen while the model and year match.
+
+Same profile (4× CPU, 390×844, 36 regions): click-to-second-frame 125.3 → 67.4–
+118.8 ms, handler 51.8 → 25–32 ms, long task 93 → 56–72 ms, forced layout 13.5 →
+20.5–22.8 ms; the warm in-game actions measure 16.8–20.1 ms handler, 3.1–7.9 ms
+layout and 40.7–43.3 ms to the second frame. The patched card stays
+node-identical to a freshly built one, and the 900 → 900 scroll, open card and
+values survive every action.

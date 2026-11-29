@@ -267,78 +267,175 @@ let frontierOpenTracking = false;
 // body from the freshest snapshot the first time the player opens it.
 let frontierSitesByFamily = new Map();
 
-function cardBody(site) {
+const frontierPartCache = new Map();
+
+function part(key, html) {
+    if (!html) return null;
+    return { key, html: html.replace(/^<([a-z0-9]+)/i, '<$1 data-frontier-part="' + key + '"') };
+}
+
+// The open site body is patched from the post-action view model, not rebuilt.
+// Every part is a single root element stamped with its key and the markup it
+// was rendered from. A refresh compares the fresh part strings with that cache
+// and parses/merges only the parts whose values changed, so the 56 KB card is
+// never parsed and walked as a whole on a yearly action.
+function cardParts(site) {
     const actions = site.actions.length
         ? site.actions.map(action => actionRow(site, action)).join("")
         : '<span class="biome-badge">NO ACTION AVAILABLE THIS YEAR</span>';
-    return (''
-        + '<p class="biome-frontier__profile">' + esc(site.profile) + '</p>'
-        + '<div class="biome-chip-line"><small>' + esc(site.requirementPoint) + '</small>'
-        + chip("BAND", site.band) + chip("SOIL", site.soil) + chip("WATER", site.water) + chip("SEASON", site.seasonality)
-        + (site.originBiome ? chip("ORIGINAL BIOME", site.originBiome) : "") + '</div>'
-        + '<p class="command-note">' + esc(site.formation) + '</p>'
-        + '<div class="biome-frontier__meters">'
-        + meter("CONDITION", site.condition) + meter("EXTENT", site.extent)
-        + meter("WILD MAGIC", site.magic, "magic") + meter("CORRUPTION", site.corruption, "curse") + '</div>'
-        + '<div class="biome-chip-line"><small>CLIMATE</small>' + chip("ANALOGUE", site.climateAnalog)
-        + chip("PRESSURE", site.climatePressure + " / 100") + chip("AGE", number(site.ageYears) + " years")
-        + chip("PHASE", site.phaseLabel) + (site.vanishedYear ? chip("VANISHED", "year " + site.vanishedYear) : "")
-        + (site.transfiguredYear ? chip("TRANSFIGURED", "year " + site.transfiguredYear) : "") + '</div>'
-        + '<p class="command-note">' + esc(site.phaseDetail) + ' ' + esc(site.aspectDetail) + '</p>'
-        + (site.history.length ? '<p class="command-note biome-frontier__last"><b>LAST DECISION · YEAR ' + number(site.history[site.history.length - 1].year) + ' · ' + esc(site.history[site.history.length - 1].kind.toUpperCase()) + '</b> ' + esc(site.history[site.history.length - 1].text) + '</p>' : '')
-        + '<div class="biome-frontier__actions">' + actions + '</div>'
-        + '<p class="command-note">' + (site.actedThisYear
+    const parts = [
+        part("profile", '<p class="biome-frontier__profile">' + esc(site.profile) + '</p>'),
+        part("chips", '<div class="biome-chip-line"><small>' + esc(site.requirementPoint) + '</small>'
+            + chip("BAND", site.band) + chip("SOIL", site.soil) + chip("WATER", site.water) + chip("SEASON", site.seasonality)
+            + (site.originBiome ? chip("ORIGINAL BIOME", site.originBiome) : "") + '</div>'),
+        part("formation", '<p class="command-note">' + esc(site.formation) + '</p>'),
+        part("meters", '<div class="biome-frontier__meters">'
+            + meter("CONDITION", site.condition) + meter("EXTENT", site.extent)
+            + meter("WILD MAGIC", site.magic, "magic") + meter("CORRUPTION", site.corruption, "curse") + '</div>'),
+        part("climate", '<div class="biome-chip-line"><small>CLIMATE</small>' + chip("ANALOGUE", site.climateAnalog)
+            + chip("PRESSURE", site.climatePressure + " / 100") + chip("AGE", number(site.ageYears) + " years")
+            + chip("PHASE", site.phaseLabel) + (site.vanishedYear ? chip("VANISHED", "year " + site.vanishedYear) : "")
+            + (site.transfiguredYear ? chip("TRANSFIGURED", "year " + site.transfiguredYear) : "") + '</div>'),
+        part("phase", '<p class="command-note">' + esc(site.phaseDetail) + ' ' + esc(site.aspectDetail) + '</p>'),
+        part("last", site.history.length ? '<p class="command-note biome-frontier__last"><b>LAST DECISION · YEAR ' + number(site.history[site.history.length - 1].year) + ' · ' + esc(site.history[site.history.length - 1].kind.toUpperCase()) + '</b> ' + esc(site.history[site.history.length - 1].text) + '</p>' : ""),
+        part("actions", '<div class="biome-frontier__actions">' + actions + '</div>'),
+        part("acted", '<p class="command-note">' + (site.actedThisYear
             ? "One frontier action per site each year. The next annual pass reopens it."
             : site.protected
                 ? "A warden's agreement is in force: annual decline is halved and the rare community has priority."
-                : "Open site: harvest is cheaper now, but every take lowers condition and can cost a specialist.") + '</p>'
-        + '<div class="biome-frontier__section">ROTATING FIELD COMMISSION · SIX-YEAR WORK ORDER</div>'
-        + commissionCard(site)
-        + '<div class="biome-frontier__section">ZYKLEN · 6 RHYTHMEN · ERNTE- UND REGENERATIONSFENSTER</div>'
-        + '<div class="biome-frontier__cycles">' + site.cycles.map(cycleRow).join("") + '</div>'
-        + '<div class="biome-frontier__hazards">' + site.hazards.map(hazardRow).join("") + '</div>'
-        + '<div class="biome-frontier__section">SPECIES COHORTS · ' + number(site.livingSpecies) + ' LIVING</div>'
-        + '<div class="biome-frontier__species-list">' + site.species.map(speciesRow).join("") + '</div>'
-        + '<div class="biome-frontier__section">RARE COMMUNITY · ' + number(site.livingSpecialists) + ' / ' + number(site.specialists.length) + ' LIVING</div>'
-        + '<div class="biome-frontier__specialists">' + site.specialists.map(specialistRow).join("") + '</div>'
-        + '<div class="biome-frontier__section">FIELD JOURNAL · ' + number(site.journalUnlocked) + ' / ' + number(site.journalTotal) + ' RECORDED · TIER ' + site.journalTier + ' OPEN</div>'
-        + '<div class="biome-frontier__journal-tiers">' + site.journalTiers.map(group => journalTierBlock(site, group)).join("") + '</div>'
-        + (site.layers.length ? '<div class="biome-frontier__section">RELICT &amp; HISTORICAL LAYERS</div><div class="biome-frontier__layers">'
-            + site.layers.map(layer => '<span class="biome-badge">' + esc(layer) + '</span>').join("") + '</div>' : '')
-        + (site.magicShift ? '<div class="biome-frontier__magic"><b>MAGICAL SHIFT · ' + esc(site.magicShift.label) + '</b><p>' + esc(site.magicShift.detail) + '</p></div>' : '')
-        + identityBlock(site)
-        + fieldworkBlock(site)
-        + '<div class="biome-frontier__section">RARE GOODS</div><div class="biome-frontier__goods">' + site.goods.map(good => goodRow(site, good)).join("") + '</div>'
-        + (site.history.length ? '<div class="biome-frontier__section">SITE RECORD</div><div class="biome-frontier__history">'
-            + site.history.slice().reverse().map(row => '<div><b>YEAR ' + number(row.year) + ' · ' + esc(row.kind.toUpperCase()) + '</b><span>' + esc(row.text) + '</span></div>').join("") + '</div>' : '')
-        );
+                : "Open site: harvest is cheaper now, but every take lowers condition and can cost a specialist.") + '</p>'),
+        part("commissionHead", '<div class="biome-frontier__section">ROTATING FIELD COMMISSION · SIX-YEAR WORK ORDER</div>'),
+        part("commission", commissionCard(site)),
+        part("cyclesHead", '<div class="biome-frontier__section">ZYKLEN · 6 RHYTHMEN · ERNTE- UND REGENERATIONSFENSTER</div>'),
+        part("cycles", '<div class="biome-frontier__cycles">' + site.cycles.map(cycleRow).join("") + '</div>'),
+        part("hazards", '<div class="biome-frontier__hazards">' + site.hazards.map(hazardRow).join("") + '</div>'),
+        part("speciesHead", '<div class="biome-frontier__section">SPECIES COHORTS · ' + number(site.livingSpecies) + ' LIVING</div>'),
+        part("species", '<div class="biome-frontier__species-list">' + site.species.map(speciesRow).join("") + '</div>'),
+        part("specialistsHead", '<div class="biome-frontier__section">RARE COMMUNITY · ' + number(site.livingSpecialists) + ' / ' + number(site.specialists.length) + ' LIVING</div>'),
+        part("specialists", '<div class="biome-frontier__specialists">' + site.specialists.map(specialistRow).join("") + '</div>'),
+        part("journalHead", '<div class="biome-frontier__section">FIELD JOURNAL · ' + number(site.journalUnlocked) + ' / ' + number(site.journalTotal) + ' RECORDED · TIER ' + site.journalTier + ' OPEN</div>'),
+        part("journal", '<div class="biome-frontier__journal-tiers">' + site.journalTiers.map(group => journalTierBlock(site, group)).join("") + '</div>'),
+        part("layersHead", site.layers.length ? '<div class="biome-frontier__section">RELICT &amp; HISTORICAL LAYERS</div>' : ""),
+        part("layers", site.layers.length ? '<div class="biome-frontier__layers">' + site.layers.map(layer => '<span class="biome-badge">' + esc(layer) + '</span>').join("") + '</div>' : ""),
+        part("magic", site.magicShift ? '<div class="biome-frontier__magic"><b>MAGICAL SHIFT · ' + esc(site.magicShift.label) + '</b><p>' + esc(site.magicShift.detail) + '</p></div>' : ""),
+        part("identity", identityBlock(site)),
+        part("fieldwork", fieldworkBlock(site)),
+        part("goodsHead", '<div class="biome-frontier__section">RARE GOODS</div>'),
+        part("goods", '<div class="biome-frontier__goods">' + site.goods.map(good => goodRow(site, good)).join("") + '</div>'),
+        part("historyHead", site.history.length ? '<div class="biome-frontier__section">SITE RECORD</div>' : ""),
+        part("history", site.history.length ? '<div class="biome-frontier__history">'
+            + site.history.slice().reverse().map(row => '<div><b>YEAR ' + number(row.year) + ' · ' + esc(row.kind.toUpperCase()) + '</b><span>' + esc(row.text) + '</span></div>').join("") + '</div>' : ""),
+    ].filter(Boolean);
+    frontierPartCache.set(site.family, new Map(parts.map(entry => [entry.key, entry.html])));
+    return parts;
+}
+
+function cardBody(site) {
+    return cardParts(site).map(entry => entry.html).join("");
+}
+
+function cardSummary(site) {
+    const aspectBadge = site.aspect === "natural" ? "" : '<span class="biome-badge is-rare">' + esc(site.aspectLabel.toUpperCase()) + '</span>';
+    const phaseBadge = '<span class="biome-frontier__phase is-' + esc(site.phase) + '">' + esc(site.phaseLabel.toUpperCase()) + ' · ' + Math.round(site.condition) + '%</span>';
+    return '<summary><span class="biome-frontier__glyph" style="--frontier-accent:' + esc(site.palette[1] || "#9fc08e") + '">' + esc(site.glyph) + '</span>'
+        + '<span class="biome-frontier__title"><b>' + esc(site.name) + '</b><small>' + esc(site.label) + ' · ' + esc(site.climateAnalog) + (site.identityLabel ? ' · ' + esc(site.identityLabel) : '') + '</small></span>'
+        + '<span class="biome-frontier__state">' + aspectBadge + (site.charter ? '<span class="biome-badge is-rare">CROWN CHARTER</span>' : '') + phaseBadge + '<small>' + (site.protected ? "CONSERVED" : "OPEN SITE") + ' · ' + number(site.goodsStock) + ' GOODS</small></span></summary>';
+}
+
+function cardAttributes(site, isOpen) {
+    return {
+        class: "biome-frontier__card",
+        "data-frontier-site": site.id,
+        "data-frontier-family": site.family,
+        "data-frontier-phase": site.phase,
+        "data-frontier-aspect": site.aspect,
+        "data-frontier-condition": pct(site.condition),
+        "data-frontier-extent": pct(site.extent),
+        "data-frontier-magic": pct(site.magic),
+        "data-frontier-corruption": pct(site.corruption),
+        "data-frontier-surveyed": site.surveyed ? "1" : "0",
+        "data-frontier-deep-surveyed": site.deepSurveyed ? "1" : "0",
+        "data-frontier-species-count": number(site.livingSpecies),
+        "data-frontier-specialist-count": number(site.livingSpecialists),
+        "data-frontier-goods": number(site.goodsStock),
+        "data-frontier-journal-count": number(site.journalUnlocked),
+        "data-frontier-journal-total": number(site.journalTotal),
+        "data-frontier-journal-tier": site.journalTier,
+        "data-frontier-charter": site.charter ? "1" : "0",
+        "data-frontier-cycle-harvests": site.cycleHarvests,
+        "data-frontier-cycle-completions": site.cycleCompletions,
+        "data-frontier-sold": number(site.sold),
+        "data-frontier-commissions": number(site.commissions),
+        "data-frontier-identity-stage": site.identity?.signature.stage || 0,
+        "data-frontier-identity-total": site.identity?.signature.total || 0,
+        "data-frontier-form-stage": site.identity?.formStage || 0,
+        "data-frontier-heritage": site.identity?.heritage || 0,
+        "data-frontier-field-notes": number(site.fieldwork?.notesCollected || 0),
+        "data-frontier-field-orders": number(site.fieldwork?.ordersComplete || 0),
+        ...(site.protected ? { "data-frontier-protected": "1" } : {}),
+        ...(isOpen ? { open: "", "data-frontier-body-ready": "1" } : {}),
+    };
+}
+
+function attributeMarkup(attributes) {
+    return Object.entries(attributes).map(([name, value]) => value === "" ? name : name + '="' + esc(value) + '"').join(" ");
 }
 
 function card(site, index) {
-    const aspectBadge = site.aspect === "natural" ? "" : '<span class="biome-badge is-rare">' + esc(site.aspectLabel.toUpperCase()) + '</span>';
-    const phaseBadge = '<span class="biome-frontier__phase is-' + esc(site.phase) + '">' + esc(site.phaseLabel.toUpperCase()) + ' · ' + Math.round(site.condition) + '%</span>';
     const isOpen = openFrontierFamily ? site.family === openFrontierFamily : index === 0;
-    return '<details class="biome-frontier__card" data-frontier-site="' + esc(site.id) + '" data-frontier-family="' + esc(site.family) + '"'
-        + ' data-frontier-phase="' + esc(site.phase) + '" data-frontier-aspect="' + esc(site.aspect) + '"'
-        + ' data-frontier-condition="' + pct(site.condition) + '" data-frontier-extent="' + pct(site.extent) + '"'
-        + ' data-frontier-magic="' + pct(site.magic) + '" data-frontier-corruption="' + pct(site.corruption) + '"'
-        + ' data-frontier-surveyed="' + (site.surveyed ? "1" : "0") + '" data-frontier-deep-surveyed="' + (site.deepSurveyed ? "1" : "0") + '"'
-        + ' data-frontier-species-count="' + number(site.livingSpecies) + '"'
-        + ' data-frontier-specialist-count="' + number(site.livingSpecialists) + '" data-frontier-goods="' + number(site.goodsStock) + '"'
-        + ' data-frontier-journal-count="' + number(site.journalUnlocked) + '" data-frontier-journal-total="' + number(site.journalTotal) + '"'
-        + ' data-frontier-journal-tier="' + site.journalTier + '" data-frontier-charter="' + (site.charter ? "1" : "0") + '"'
-        + ' data-frontier-cycle-harvests="' + site.cycleHarvests + '" data-frontier-cycle-completions="' + site.cycleCompletions + '"'
-        + ' data-frontier-sold="' + number(site.sold) + '" data-frontier-commissions="' + number(site.commissions) + '"'
-        + ' data-frontier-identity-stage="' + (site.identity?.signature.stage || 0) + '" data-frontier-identity-total="' + (site.identity?.signature.total || 0) + '"'
-        + ' data-frontier-form-stage="' + (site.identity?.formStage || 0) + '" data-frontier-heritage="' + (site.identity?.heritage || 0) + '"'
-        + ' data-frontier-field-notes="' + number(site.fieldwork?.notesCollected || 0) + '" data-frontier-field-orders="' + number(site.fieldwork?.ordersComplete || 0) + '"'
-        + (site.protected ? ' data-frontier-protected="1"' : '')
-        + (isOpen ? ' open data-frontier-body-ready="1"' : '') + '>'
-        + '<summary><span class="biome-frontier__glyph" style="--frontier-accent:' + esc(site.palette[1] || "#9fc08e") + '">' + esc(site.glyph) + '</span>'
-        + '<span class="biome-frontier__title"><b>' + esc(site.name) + '</b><small>' + esc(site.label) + ' · ' + esc(site.climateAnalog) + (site.identityLabel ? ' · ' + esc(site.identityLabel) : '') + '</small></span>'
-        + '<span class="biome-frontier__state">' + aspectBadge + (site.charter ? '<span class="biome-badge is-rare">CROWN CHARTER</span>' : '') + phaseBadge + '<small>' + (site.protected ? "CONSERVED" : "OPEN SITE") + ' · ' + number(site.goodsStock) + ' GOODS</small></span></summary>'
-        + '<div class="biome-frontier__body"' + (isOpen ? ' data-frontier-body-ready="1"' : '') + '>' + (isOpen ? cardBody(site) : '')
-        + '</div></details>';
+    return '<details ' + attributeMarkup(cardAttributes(site, isOpen)) + '>'
+        + cardSummary(site)
+        + '<div class="biome-frontier__body"' + (isOpen ? ' data-frontier-body-ready="1"' : '') + '>'
+        + (isOpen ? cardBody(site) : '') + '</div></details>';
+}
+
+function patchCardAttributes(card, site) {
+    const wanted = cardAttributes(site, true);
+    for (const [name, value] of Object.entries(wanted)) {
+        if (card.getAttribute(name) !== String(value)) card.setAttribute(name, String(value));
+    }
+    for (const attribute of Array.from(card.attributes)) {
+        if (!(attribute.name in wanted)) card.removeAttribute(attribute.name);
+    }
+}
+
+// Merge the freshly built parts into the mounted body. Parts whose markup did
+// not change are not parsed or touched at all; changed parts are merged leaf by
+// leaf by syncNode, so untouched rows inside them keep their nodes too.
+function patchFrontierCard(card, site) {
+    const body = card.querySelector(".biome-frontier__body");
+    if (!body) return { changed: 0, bytes: 0 };
+    const previous = frontierPartCache.get(site.family);
+    const parts = cardParts(site);
+    const live = new Map();
+    for (const child of Array.from(body.children)) {
+        if (child.dataset.frontierPart) live.set(child.dataset.frontierPart, child);
+    }
+    let anchor = body.firstChild;
+    let changed = 0;
+    let bytes = 0;
+    for (const entry of parts) {
+        const node = live.get(entry.key);
+        if (!node) {
+            const holder = document.createElement("div");
+            holder.innerHTML = entry.html;
+            body.insertBefore(holder.firstElementChild, anchor);
+            changed++;
+            bytes += entry.html.length;
+            continue;
+        }
+        if (previous?.get(entry.key) !== entry.html) {
+            const holder = document.createElement("div");
+            holder.innerHTML = entry.html;
+            syncNode(node, holder.firstElementChild);
+            changed++;
+            bytes += entry.html.length;
+        }
+        anchor = node.nextSibling;
+        live.delete(entry.key);
+    }
+    for (const stale of live.values()) stale.remove();
+    return { changed, bytes };
 }
 
 // Click, Enter and Space all arrive as a click on the summary; capturing it
@@ -350,6 +447,7 @@ function hydrateFrontierCard(card) {
     const body = card.querySelector(".biome-frontier__body");
     if (!site || !body) return false;
     body.innerHTML = cardBody(site);
+    body.dataset.frontierBodyReady = "1";
     card.dataset.frontierBodyReady = "1";
     return true;
 }
@@ -533,7 +631,7 @@ export function refreshBiomeFrontierBlock(family) {
     const block = document.querySelector("[data-biome-frontier]");
     const list = block?.querySelector(".biome-frontier__list");
     if (!block || !list) return false;
-    const summary = biomeFrontierSummary();
+    const summary = biomeFrontierSummary(family);
     const sites = summary.sites;
     const site = sites.find(entry => entry.family === family) || sites.find(entry => entry.family === openFrontierFamily);
     if (!site) return false;
@@ -543,6 +641,15 @@ export function refreshBiomeFrontierBlock(family) {
     const summaryNode = block.querySelector("[data-frontier-summary]");
     if (summaryNode) syncMarkup(summaryNode, '<div data-frontier-summary>' + frontierSummary(summary) + '</div>');
     openFrontierFamily = site.family;
+    if (old.dataset.frontierBodyReady === "1") {
+        // The player's card is mounted: merge the new snapshot into it instead
+        // of parsing a fresh 56 KB card and diffing the whole tree.
+        patchCardAttributes(old, site);
+        const cardSummaryNode = old.querySelector("summary");
+        if (cardSummaryNode) syncMarkup(cardSummaryNode, cardSummary(site));
+        patchFrontierCard(old, site);
+        return true;
+    }
     const index = sites.indexOf(site);
     syncMarkup(old, card(site, index));
     return true;

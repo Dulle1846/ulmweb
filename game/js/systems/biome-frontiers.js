@@ -1502,11 +1502,25 @@ export function biomeFrontierSite(siteId) {
     return site ? siteSummary(site, model) : null;
 }
 
-export function biomeFrontierSummary() {
+let frontierSummaryCache = null;
+
+export function biomeFrontierSummary(refreshFamily = null) {
     const model = ensureBiomeFrontiers();
-    const sites = model.sites.map(site => siteSummary(site, model));
+    // A yearly action changes exactly one site. Reuse the other fourteen view
+    // models from the previous snapshot instead of rebuilding all fifteen
+    // (450 species cohorts, 225 specialists, journals) inside the click task.
+    // A new year, model or family fall back to the full snapshot.
+    let sites;
+    if (refreshFamily && frontierSummaryCache && frontierSummaryCache.model === model && frontierSummaryCache.year === model.lastUpdateYear) {
+        const refreshed = model.sites.find(site => site.family === refreshFamily || site.id === refreshFamily);
+        sites = refreshed
+            ? frontierSummaryCache.sites.map(view => view.family === refreshed.family ? siteSummary(refreshed, model) : view)
+            : model.sites.map(site => siteSummary(site, model));
+    } else {
+        sites = model.sites.map(site => siteSummary(site, model));
+    }
     const goods = sites.flatMap(site => site.goods.map(good => ({ ...good, siteId: site.id, siteName: site.name })));
-    return {
+    const summary = {
         version: model.version,
         seed: model.seed,
         year: model.lastUpdateYear,
@@ -1558,6 +1572,8 @@ export function biomeFrontierSummary() {
             atlasRegionId: site.atlasRegionId, atlasRegionName: site.atlasRegionName,
         })),
     };
+    frontierSummaryCache = { model, year: model.lastUpdateYear, sites };
+    return summary;
 }
 
 function clearActionLock(site) {

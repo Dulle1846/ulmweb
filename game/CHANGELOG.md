@@ -1,13 +1,47 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.97.0`
-**Next development line:** `3.97.0-dev`
+**Current production version:** `3.98.0`
+**Next development line:** `3.98.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-11-28 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.98.0 — Frontier-Aktion patcht aus dem Schnappschuss ohne Karten-Neuaufbau
+
+Die 3.97.0-Aktion baute für jede Jahresaktion noch die komplette Karte als
+56-KB-Marke, parste sie und glich 900 Knoten ab. Jetzt liefert der
+Register-Schnappschuss die Karte in benannten Teilen; jeder Teil ist ein
+einzelnes Wurzelelement mit `data-frontier-part`, dessen zuletzt gerenderte
+Marke am Knoten hängt. Der Refresh vergleicht die Teilmarken, parst und merged
+nur die geänderten Teile (im Messfall **9 von 31, 22 KB statt 56 KB**) und fasst
+unveränderte Teile nicht an. `biomeFrontierSummary(family)` baut nach einer
+Aktion außerdem nur den geänderten Standort neu; die anderen vierzehn
+Standortansichten (450 Species-Kohorten, 225 Spezialisten, Journale) kommen aus
+dem letzten Schnappschuss, solange Modell und Jahr gleich bleiben. Kein
+Simulations-, Schwellen- oder Save-Unterschied.
+
+**Messung (4× CPU, 390×844, 36 Regionen, dieselbe Aktion, dieselbe Sitzung):**
+Die Jahresaktion fiel von **125,3 ms auf 67,4–118,8 ms** bis zum zweiten Frame,
+der Klick-Handler von **51,8 ms auf 25–32 ms**, der Long-Task von **93 ms auf
+56–72 ms**; das erzwungene Layout bleibt bei **13,5 → 20,5–22,8 ms**, weil der
+Browser die neun geänderten Teile neu layoutet. Im eingeschwungenen Spiel
+(sechs Aktionen derselben Sitzung) liegt der Handler bei **16,8–20,1 ms**, das
+Layout bei **3,1–7,9 ms** und die sichtbare Antwort bei **40,7–43,3 ms**;
+Schnappschuss **1,3–2,7 ms**, Kopfzeilen-Patch **1,7–3,4 ms**, Karten-Patch
+**9,1–9,2 ms** (9 Teile, 22 KB). Die gepatchte Karte ist nach jeder Aktion
+knoten-identisch mit einer frisch gebauten (`isEqualNode`, sechs von sechs).
+
+**Untergrenze:** Die erste Aktion einer Sitzung trägt zusätzlich die
+V8-Kompilierung der neuen Patch-Pfade (rund 30 ms bei 4×); danach bleibt der
+Task unter 50 ms. Der verbleibende Rest ist der Browser-Layout/paint der neun
+geänderten Teile plus der Spiel-Frame; weiter reduzierbar nur durch Streichen
+sichtbarer Inhalte oder Verteilen der Zahlen auf spätere Frames, beides durch
+den Auftrag ausgeschlossen.
+
+---
 
 ## 3.97.0 — Frontier-Jahresaktion patcht nur noch die geänderten Zahlen
 
