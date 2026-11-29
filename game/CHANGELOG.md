@@ -1,13 +1,65 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.103.0`
-**Next development line:** `3.103.0-dev`
+**Current production version:** `3.104.0`
+**Next development line:** `3.104.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-11-29 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.104.0 — Geologie und Boden 1.4: Schichten, Bergwerke, Bodenchemie und Höhlenfahrten
+
+Die 1.4-Schicht ist jetzt ein Langzeitsystem statt einer einmaligen Prospektion.
+Alle zehn Punkte bleiben unverändert sichtbar und werden aus derselben reinen
+`geologyProfileAt()`-Sicht abgeleitet; neu sind Tiefe, Dauer und echte
+Entscheidungen an derselben endlichen Lagerstätte.
+
+**Kataloge.** 18 Böden, 18 geologische Provinzen, 24 Formationen, 16 Fossilien,
+38 Minerale und 12 Höhlenarten. Jede Provinz trägt eigene Boden-, Lagerstätten-,
+Höhlen- und Formationsgewichte; jede Bodenart hat pH und Salzgehalt, jede
+Formation Alter, Lithologie, Härte, Mächtigkeit, Wasserführung und
+Fossilchance. Die reine Schichtfolge umfasst zwei bis vier Formationen mit
+Tiefe, Grundgebirge und Aquifer.
+
+**Bodenchemie.** Acht abgeleitete Werte — pH, Stickstoff, Phosphor, Kalium,
+Humus, Salz, Verdichtung und Bodenindex — fließen in dieselbe Fruchtbarkeit und
+dasselbe Wachstum, die der Bauernhof liest. Fünf bezahlte Behandlungen (Kalken,
+Kompostieren, Mergeln, Gipsen, Gründüngen) wirken mehrere Jahre, altern und
+senken bzw. heben die realen Werte. Der Feldregister speichert Chemieindex, pH,
+Humus und Salz (`geologyVersion: 2`).
+
+**Dauerhafte Bergwerke.** Eine vermessene Lagerstätte kann als Bergwerk oder
+Steinbruch eröffnet werden (12–18 Gold plus Holz), fördert jährlich aus
+demselben endlichen Vorrat, nutzt ab, lässt sich zweimal ausbauen (Stufe 1–3)
+und instand setzen. Ungewartete Betriebe können einstürzen; jeder Betrieb
+schreibt in Förder-, Gefahren- und Betriebschronik. Handabbau und Betrieb teilen
+sich denselben Vorrat, es gibt keine zweite Rohstoffökonomie.
+
+**Höhlenfahrten.** Zwölf Höhlentypen tragen drei bis sieben echte Kammern mit
+Tiefe, Ganglänge, Risiko und möglichem Fund. Jede Fahrt kostet Nahrung, Gold und
+Holz, kartiert genau eine Kammer und kann Mineral, Fossil oder Grundwasser
+bergen; Steinschlag kostet die Ladung, nicht das Leben.
+
+**Kompendium und Gefahren.** Sechs Gruppen zu je 64 Einträgen (126 authored
+entries) sammeln Böden, Regionen, Formationen, Fossilien, Minerale und Höhlen
+durch Kartierung, Prospektion, Betrieb und Höhlenfahrt. Ein begrenztes
+Gefahrenregister (16 Einträge) hält Einstürze und Bergbaunarben fest. Die UI ist
+in sieben Decks geteilt: Übersicht, Boden, Schichten, Bergwerke, Höhlen,
+Kompendium; die ursprüngliche 10-Punkte-Prüfung und alle vier Feldaktionen
+bleiben in der Übersicht.
+
+**Save.** Geologie-Ledger v2 mit 512 Tiles, 24 History-Zeilen, 16 Gefahren und
+64 Einträgen je Kompendiumgruppe. Version-1-Saves werden ohne Datenverlust
+migriert: Prospektion, Abbau, Erschöpfung, Terrassen, Entwässerung, Schlamm,
+Narbe und Höhlenvermessung bleiben erhalten; neue Felder starten leer. Der
+nächste Save schreibt v2. Save-Schema bleibt unverändert.
+
+Dokumentation: `docs/GEOLOGY_AND_SOIL.md`. Verifikation: 15 fokussierte System-
+und 11 Welt-Tests, 1.797+ Game-Tests, 25-Jahres-Kampagne auf Node 20 und die
+Browser-Referenz 1440×900/390×844 mit Bergwerk, Behandlung, 20
+Kompendiumseinträgen, Save/Continue und 0 Konsolenfehlern.
 
 ## 3.103.0 — Geologie und Boden 1.4: Bodenarten, Lagerstätten und Höhlen
 

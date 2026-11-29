@@ -2,9 +2,9 @@
   "version": 2,
   "generatedBy": "scripts/spec-audit.mjs",
   "scope": "All numbered 1.1, 1.2.1–1.2.18, 1.3 and 1.4 requirements, including the 1.2.23.1.151–270 forest economy, culture, warfare and presentation with the field guide, the 1.2.23.2–16 frontier biome catalogue, plus the documented 2.x phases, 3.3–4.0 roadmap points, the 3.11 expedition chain, 3.8.14 noble arbitration, 3.9.12 atlas quest follow-ups and the 3.12 keyboard-only play contract.",
-  "commit": "651f0fae96a16bfc244d002ea3f1edfc5591a9ff",
-  "sourceHash": "cd4d7dd074502ef6f05fc63bcaf6356abaf1f49c6f273e160803ffd250f8f809",
-  "generatedAt": "2026-11-29T15:54:50+00:00",
+  "commit": "876ee72fffe553f61903b211e7d780bf6354056d",
+  "sourceHash": "5823ffa6f5217b059c56bc90449ca74fabd2211c4ef9b3ab3ca27e7af856b8bb",
+  "generatedAt": "2026-11-29T16:20:50+00:00",
   "totals": {
     "total": 1859,
     "implemented": 1859,
@@ -46253,7 +46253,7 @@
           "id": "1.4.1",
           "label": "Different soil types",
           "sourceStatus": "**implemented**",
-          "docEvidence": "Eight named soils (`loam, clay, sand, gravel, rock, silt, peat, chalk`) chosen by province and a seven-tile soil area; the survey names the soil, its area and its note.",
+          "docEvidence": "Eighteen named soils chosen by province and a seven-tile soil area; the survey names the soil, its area, its chemistry and its note.",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -46270,7 +46270,7 @@
             "js/systems/fields.js#ensureFields (agriculture)",
             "js/systems/construction.js#beginConstruction (construction foundation)",
             "js/presentation/rendering/terrain.js#drawParcelTraces (map marker)",
-            "js/presentation/expeditions-panel.js#geologySection (survey)",
+            "js/presentation/expeditions-panel.js#geologyDeckSection (survey)",
             "js/core/save-runtime.js#serializeGeology (persistence)"
           ],
           "tests": [
@@ -46284,7 +46284,7 @@
           "id": "1.4.2",
           "label": "Fertility of individual soil areas",
           "sourceStatus": "**implemented**",
-          "docEvidence": "`geologyRawFertility()`, the soil factor and the per-area `patchFertility` produce a real `8–100` ceiling; `geologyFieldModifiersAt()` is the same value a farm stores.",
+          "docEvidence": "`geologyRawFertility()`, the soil factor, the per-area `patchFertility` and the chemistry index produce a real `8–100` ceiling; `geologyFieldModifiersAt()` is the same value a farm stores.",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -46301,7 +46301,7 @@
             "js/systems/fields.js#ensureFields (agriculture)",
             "js/systems/construction.js#beginConstruction (construction foundation)",
             "js/presentation/rendering/terrain.js#drawParcelTraces (map marker)",
-            "js/presentation/expeditions-panel.js#geologySection (survey)",
+            "js/presentation/expeditions-panel.js#geologyDeckSection (survey)",
             "js/core/save-runtime.js#serializeGeology (persistence)"
           ],
           "tests": [
@@ -46315,7 +46315,7 @@
           "id": "1.4.3",
           "label": "Clay, sand, gravel and rock",
           "sourceStatus": "**implemented**",
-          "docEvidence": "`geologyCompositionFor()` returns seven normalized fractions; the survey draws clay, sand, gravel, rock, silt, humus and chalk. They drive drainage, bearing and fertility.",
+          "docEvidence": "`geologyCompositionFor()` returns seven normalized fractions; the survey draws clay, sand, gravel, rock, silt, humus and chalk. They drive drainage, bearing and chemistry.",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -46332,7 +46332,7 @@
             "js/systems/fields.js#ensureFields (agriculture)",
             "js/systems/construction.js#beginConstruction (construction foundation)",
             "js/presentation/rendering/terrain.js#drawParcelTraces (map marker)",
-            "js/presentation/expeditions-panel.js#geologySection (survey)",
+            "js/presentation/expeditions-panel.js#geologyDeckSection (survey)",
             "js/core/save-runtime.js#serializeGeology (persistence)"
           ],
           "tests": [
@@ -46363,7 +46363,7 @@
             "js/systems/fields.js#ensureFields (agriculture)",
             "js/systems/construction.js#beginConstruction (construction foundation)",
             "js/presentation/rendering/terrain.js#drawParcelTraces (map marker)",
-            "js/presentation/expeditions-panel.js#geologySection (survey)",
+            "js/presentation/expeditions-panel.js#geologyDeckSection (survey)",
             "js/core/save-runtime.js#serializeGeology (persistence)"
           ],
           "tests": [
@@ -46394,7 +46394,7 @@
             "js/systems/fields.js#ensureFields (agriculture)",
             "js/systems/construction.js#beginConstruction (construction foundation)",
             "js/presentation/rendering/terrain.js#drawParcelTraces (map marker)",
-            "js/presentation/expeditions-panel.js#geologySection (survey)",
+            "js/presentation/expeditions-panel.js#geologyDeckSection (survey)",
             "js/core/save-runtime.js#serializeGeology (persistence)"
           ],
           "tests": [
@@ -46408,7 +46408,7 @@
           "id": "1.4.6",
           "label": "Mineral deposits",
           "sourceStatus": "**implemented**",
-          "docEvidence": "Twenty finite minerals in eight-tile blocks, with reserve, richness, depth, verified state and permanent exhaustion; extraction pays the existing stone or gold treasury.",
+          "docEvidence": "Thirty-eight finite minerals in eight-tile blocks, with reserve, richness, depth, verified state, permanent exhaustion and a permanent works option; extraction pays the existing stone or gold treasury.",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -46425,7 +46425,7 @@
             "js/systems/fields.js#ensureFields (agriculture)",
             "js/systems/construction.js#beginConstruction (construction foundation)",
             "js/presentation/rendering/terrain.js#drawParcelTraces (map marker)",
-            "js/presentation/expeditions-panel.js#geologySection (survey)",
+            "js/presentation/expeditions-panel.js#geologyDeckSection (survey)",
             "js/core/save-runtime.js#serializeGeology (persistence)"
           ],
           "tests": [
@@ -46439,7 +46439,7 @@
           "id": "1.4.7",
           "label": "Ore veins and raw-material deposits",
           "sourceStatus": "**implemented**",
-          "docEvidence": "Iron, copper, tin, lead, gold, silver and gems are real veins with strike and dip; sand, gravel, clay, stone, marble, basalt, peat, salt and groundwater are surface deposits.",
+          "docEvidence": "Iron, copper, tin, lead, gold, silver, zinc, nickel, cobalt, manganese and gems are real veins with strike and dip; sand, gravel, clay, coal, stone, limestone, salt, gypsum, amber and groundwater are surface deposits.",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -46456,7 +46456,7 @@
             "js/systems/fields.js#ensureFields (agriculture)",
             "js/systems/construction.js#beginConstruction (construction foundation)",
             "js/presentation/rendering/terrain.js#drawParcelTraces (map marker)",
-            "js/presentation/expeditions-panel.js#geologySection (survey)",
+            "js/presentation/expeditions-panel.js#geologyDeckSection (survey)",
             "js/core/save-runtime.js#serializeGeology (persistence)"
           ],
           "tests": [
@@ -46470,7 +46470,7 @@
           "id": "1.4.8",
           "label": "Caves and underground cavities",
           "sourceStatus": "**implemented**",
-          "docEvidence": "Six cavity kinds in karst, sandstone and volcanic provinces, with length, depth, stability and hazard; they lower bearing, raise foundation work and are revealed by prospection.",
+          "docEvidence": "Twelve cavity kinds with three to seven authored chambers, depth, length, stability, hazard and finds; they lower bearing, raise foundation work, and are explored chamber by chamber.",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -46487,7 +46487,7 @@
             "js/systems/fields.js#ensureFields (agriculture)",
             "js/systems/construction.js#beginConstruction (construction foundation)",
             "js/presentation/rendering/terrain.js#drawParcelTraces (map marker)",
-            "js/presentation/expeditions-panel.js#geologySection (survey)",
+            "js/presentation/expeditions-panel.js#geologyDeckSection (survey)",
             "js/core/save-runtime.js#serializeGeology (persistence)"
           ],
           "tests": [
@@ -46501,7 +46501,7 @@
           "id": "1.4.9",
           "label": "Geological differences between regions",
           "sourceStatus": "**implemented**",
-          "docEvidence": "Twelve provinces with distinct soil weights, deposit suites, cave chances, flood and erosion tendencies, notes and a neighbouring-province survey.",
+          "docEvidence": "Eighteen provinces with distinct soil weights, deposit suites, cave kinds, formations, flood and erosion tendencies, specialties, notes and a neighbouring-province survey.",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -46518,7 +46518,7 @@
             "js/systems/fields.js#ensureFields (agriculture)",
             "js/systems/construction.js#beginConstruction (construction foundation)",
             "js/presentation/rendering/terrain.js#drawParcelTraces (map marker)",
-            "js/presentation/expeditions-panel.js#geologySection (survey)",
+            "js/presentation/expeditions-panel.js#geologyDeckSection (survey)",
             "js/core/save-runtime.js#serializeGeology (persistence)"
           ],
           "tests": [
@@ -46549,7 +46549,7 @@
             "js/systems/fields.js#ensureFields (agriculture)",
             "js/systems/construction.js#beginConstruction (construction foundation)",
             "js/presentation/rendering/terrain.js#drawParcelTraces (map marker)",
-            "js/presentation/expeditions-panel.js#geologySection (survey)",
+            "js/presentation/expeditions-panel.js#geologyDeckSection (survey)",
             "js/core/save-runtime.js#serializeGeology (persistence)"
           ],
           "tests": [
@@ -46641,7 +46641,7 @@
         },
         {
           "file": "js/presentation/expeditions-panel.js",
-          "symbol": "geologySection",
+          "symbol": "geologyDeckSection",
           "role": "survey",
           "valid": true
         },

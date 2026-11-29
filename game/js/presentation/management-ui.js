@@ -15,8 +15,8 @@ import { describeStanding } from "../systems/diplomatic-standing.js";
 import { startExpedition } from "../systems/expeditions.js";
 import { attuneSpecialBiome, cleanseSpecialBiome, sellSpecialGood } from "../systems/special-biome-state.js";
 import { resolveBiomeQuest, resolveBiomeQuestFollowUp, resolveBlightDecision } from "../systems/special-biome-couplings.js";
-import { refreshTransitionSurvey, refreshTreeVegetation, refreshVegetationDensity, renderExpeditionsPanel, stepTransitionSurvey } from "./expeditions-panel.js";
-import { drainGeologyAt, mineGeologyAt, prospectGeologyAt, terraceGeologyAt } from "../systems/geology.js";
+import { refreshTransitionSurvey, refreshTreeVegetation, refreshVegetationDensity, renderExpeditionsPanel, setGeologyTab, stepTransitionSurvey } from "./expeditions-panel.js";
+import { drainGeologyAt, exploreCaveGeologyAt, mapGeologyAt, mineGeologyAt, openMineGeologyAt, prospectGeologyAt, repairMineGeologyAt, terraceGeologyAt, treatSoilGeologyAt, upgradeMineGeologyAt } from "../systems/geology.js";
 import {
   buildTreeFirebreakAt, clearTreeStumpAt, fellTreeAt, manageTreeHedgeAt, plantTreesAt, treeGatherAt, treeMedicineAt,
 } from "../systems/tree-vegetation.js";
@@ -2063,12 +2063,36 @@ $("command-panel-content")?.addEventListener("click",e=>{
   const x=Number(button.dataset.geologyX),y=Number(button.dataset.geologyY);
   if(!Number.isFinite(x)||!Number.isFinite(y))return;
   const action=button.dataset.geologyAction;
-  const result=action==="prospect"?prospectGeologyAt(x,y)
+  const result=action==="map"?mapGeologyAt(x,y)
+    :action==="prospect"?prospectGeologyAt(x,y)
     :action==="mine"?mineGeologyAt(x,y)
+    :action==="openMine"?openMineGeologyAt(x,y)
+    :action==="upgradeMine"?upgradeMineGeologyAt(x,y)
+    :action==="repairMine"?repairMineGeologyAt(x,y)
+    :action==="explore"?exploreCaveGeologyAt(x,y)
     :action==="terrace"?terraceGeologyAt(x,y)
     :action==="drain"?drainGeologyAt(x,y)
     :{ok:false,reason:"Unknown geology action"};
   toast(String(result.message||result.reason||(result.ok?"GROUND UPDATED":"ACTION REFUSED")).toUpperCase());
+  const panel=$("command-panel-content");
+  if(!panel||!refreshTransitionSurvey(panel))render(false);
+});
+ $("command-panel-content")?.addEventListener("click",e=>{
+  const button=e.target.closest("[data-geology-treatment]");
+  if(!button)return;
+  e.preventDefault();
+  const x=Number(button.dataset.geologyX),y=Number(button.dataset.geologyY);
+  if(!Number.isFinite(x)||!Number.isFinite(y))return;
+  const result=treatSoilGeologyAt(x,y,button.dataset.geologyTreatment);
+  toast(String(result.message||result.reason||(result.ok?"SOIL TREATED":"ACTION REFUSED")).toUpperCase());
+  const panel=$("command-panel-content");
+  if(!panel||!refreshTransitionSurvey(panel))render(false);
+});
+ $("command-panel-content")?.addEventListener("click",e=>{
+  const button=e.target.closest("[data-geology-tab]");
+  if(!button)return;
+  e.preventDefault();
+  setGeologyTab(button.dataset.geologyTab);
   const panel=$("command-panel-content");
   if(!panel||!refreshTransitionSurvey(panel))render(false);
 });

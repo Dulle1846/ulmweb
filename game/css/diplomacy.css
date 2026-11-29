@@ -468,3 +468,85 @@
 .geology-point-grid>span.is-active{border-color:#8b7651;background:#e9d9b8;color:#3f3122;font-weight:bold}
 @media(max-width:760px){.geology-summary{grid-template-columns:repeat(3,minmax(0,1fr))}.geology-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.geology-fraction-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.geology-point-grid{grid-template-columns:1fr}}
 @media(max-width:560px){.geology-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.geology-survey__head{flex-direction:column}.geology-survey__badge{flex:0 0 auto;width:100%;display:flex;align-items:baseline;justify-content:center;gap:5px}.geology-facts{grid-template-columns:1fr}.geology-fraction-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.geology-actions{grid-template-columns:1fr}.geology-focus{flex-wrap:wrap}.geology-focus span{margin-left:0;width:100%}}
+
+/* 1.4 — the six-deck geology workspace. The overview keeps the original
+   ten-point proof; soil, strata, works, caves and compendium are separate
+   decks so thousands of hours of content never become one endless scroll. */
+.geology-tabs{display:flex;gap:4px;overflow-x:auto;padding:3px 0 5px;scrollbar-width:thin}
+.geology-tab{flex:0 0 auto;display:flex;align-items:baseline;gap:4px;min-height:38px;padding:6px 9px;border:1px solid #b7a07a;border-radius:6px;background:#f1e7d0;color:#6b583d;font:1000 7px Arial,sans-serif;letter-spacing:.05em;cursor:pointer;white-space:nowrap}
+.geology-tab small{padding:1px 4px;border-radius:7px;background:#e0d0ae;color:#6d5639;font:bold 6px Arial,sans-serif}
+.geology-tab.is-active{border-color:#6b5231;background:#5f4a30;color:#fbf3df}
+.geology-tab.is-active small{background:#8a6f45;color:#fff6e2}
+.geology-tab:hover{border-color:#8b714a}
+.geology-tab:focus-visible{outline:2px solid #8a6f45;outline-offset:2px}
+.geology-deck-panel[hidden]{display:none}
+.geology-deck-panel{animation:geology-deck-in .16s ease-out}
+@keyframes geology-deck-in{from{opacity:.55;transform:translateY(2px)}to{opacity:1;transform:none}}
+.geology-chem-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:8px 0}
+.geology-chem{display:flex;flex-direction:column;gap:2px;padding:6px 7px;border:1px solid #c3ae86;border-radius:6px;background:#fbf4e2}
+.geology-chem small{color:#847153;font:1000 5.8px Arial,sans-serif;letter-spacing:.06em}
+.geology-chem b{color:#3f3324;font:bold 12px Georgia,serif}
+.geology-chem i{display:block;height:5px;margin:2px 0;border-radius:3px;background:#e2d5ba;overflow:hidden}
+.geology-chem i em{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#8e9c62,#5f7440)}
+.geology-chem>em{color:#7c6a4e;font-size:6px;font-style:normal;line-height:1.3}
+.geology-treatments{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin:8px 0}
+.geology-treatment{min-height:44px;width:100%}
+.geology-strata{display:grid;gap:5px;margin:8px 0}
+.geology-stratum{padding:6px 8px;border:1px solid #bca77f;border-left:5px solid #8d7853;border-radius:6px;background:linear-gradient(90deg,#faf2dd,#f0e4c9)}
+.geology-stratum__head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.geology-stratum__head b{color:#443626;font:bold 10px Georgia,serif}
+.geology-stratum__head small{color:#7e6b4e;font-size:6.5px}
+.geology-stratum__bar{height:5px;margin:4px 0;border-radius:3px;background:#e0d2b4;overflow:hidden}
+.geology-stratum__bar span{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#a58b5d,#6d5331)}
+.geology-stratum p{margin:2px 0 0;color:#6b5a40;font-size:6.5px;line-height:1.45}
+.geology-fossils{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:5px;margin:7px 0}
+.geology-fossil{padding:6px 8px;border:1px dashed #b49a6e;border-radius:6px;background:#f7ecd5}
+.geology-fossil b{display:block;color:#54402a;font:bold 9px Georgia,serif}
+.geology-fossil small{display:block;margin-top:2px;color:#756246;font-size:6.5px;line-height:1.4}
+.geology-works{padding:9px;border:2px solid #9c835d;border-radius:8px;background:linear-gradient(135deg,#f6eedb,#ece0c6)}
+.geology-works.is-empty{border-style:dashed;background:#f6efdf}
+.geology-works__head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.geology-works h4{margin:3px 0 4px;color:#3f3121;font:bold 14px Georgia,serif}
+.geology-works p{margin:0;color:#6c5b43;font-size:7px;line-height:1.45}
+.geology-works__output{flex:0 0 72px;padding:6px;border:1px solid #b39a70;border-radius:6px;background:#fbf4e1;text-align:center;color:#5c4226;font:bold 18px Georgia,serif}
+.geology-works__output small{display:block;margin-top:2px;color:#816d50;font:1000 5.5px Arial,sans-serif;letter-spacing:.05em}
+.geology-history{display:grid;gap:3px;margin:7px 0}
+.geology-history-row{display:flex;gap:7px;align-items:baseline;padding:4px 7px;border:1px solid #cfbd9a;border-radius:5px;background:#faf3e1}
+.geology-history-row span{flex:0 0 44px;color:#8a7555;font:1000 6px Arial,sans-serif;letter-spacing:.04em}
+.geology-history-row p{margin:0;color:#5b4b36;font-size:6.8px;line-height:1.4}
+.geology-cave-deck{padding:9px;border:2px solid #8b8172;border-radius:8px;background:linear-gradient(135deg,#f2eee2,#e7e0cd)}
+.geology-cave__head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.geology-cave-deck h4{margin:3px 0 4px;color:#35362f;font:bold 14px Georgia,serif}
+.geology-cave-deck p{margin:0;color:#605b4d;font-size:7px;line-height:1.45}
+.geology-cave__progress{flex:0 0 70px;padding:6px;border:1px solid #a49a83;border-radius:6px;background:#f7f2e3;text-align:center;color:#45443a;font:bold 16px Georgia,serif}
+.geology-cave__progress small{display:block;margin-top:2px;color:#77705e;font:1000 5.5px Arial,sans-serif;letter-spacing:.05em}
+.geology-chambers{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:4px;margin:8px 0}
+.geology-chamber{display:flex;flex-direction:column;gap:2px;padding:5px 7px;border:1px solid #b6ab93;border-radius:5px;background:#f5f0e1;opacity:.82}
+.geology-chamber.is-mapped{border-color:#67765a;background:#e8eeda;opacity:1}
+.geology-chamber b{color:#414034;font:bold 8px Georgia,serif}
+.geology-chamber small{color:#6f6958;font-size:6px;line-height:1.35}
+.geology-chamber em{align-self:flex-start;padding:1px 4px;border-radius:6px;background:#ded7c2;color:#5c5749;font:1000 5.5px Arial,sans-serif;font-style:normal;letter-spacing:.04em}
+.geology-chamber.is-mapped em{background:#bccb9d;color:#3f512f}
+.geology-finds{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px;margin-top:6px}
+.geology-finds>small{grid-column:1/-1;color:#7b7059;font:1000 6px Arial,sans-serif;letter-spacing:.06em}
+.geology-find{padding:4px 6px;border:1px solid #c1b59a;border-radius:5px;background:#faf5e7}
+.geology-find b{display:block;color:#4f4736;font-size:7px}
+.geology-find small{display:block;color:#7c705a;font-size:6px}
+.geology-compendium-summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:8px 0}
+.geology-compendium-summary>div{padding:6px 5px;border:1px solid #bfa87e;border-radius:6px;background:#f7efdb;text-align:center}
+.geology-compendium-summary small{display:block;color:#7d6a4d;font:1000 5.8px Arial,sans-serif;letter-spacing:.05em}
+.geology-compendium-summary strong{display:block;margin-top:2px;color:#443625;font:bold 12px Georgia,serif}
+.geology-compendium{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}
+.geology-compendium-group{padding:7px 8px;border:1px solid #c3af88;border-radius:6px;background:#faf3e0}
+.geology-compendium-group__head{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:4px}
+.geology-compendium-group__head small{color:#7e6b4f;font:1000 6px Arial,sans-serif;letter-spacing:.06em}
+.geology-compendium-group__head b{color:#5b4529;font:bold 8px Arial,sans-serif}
+.geology-compendium-list{display:flex;flex-wrap:wrap;gap:3px}
+.geology-compendium-entry{padding:2px 5px;border:1px solid #c8b58e;border-radius:8px;background:#f1e6cc;color:#5c4a32;font-size:6px;line-height:1.35}
+.geology-hazards{display:grid;gap:4px;margin:7px 0}
+.geology-hazard{padding:5px 7px;border:1px solid #c29a80;border-left:4px solid #9a5a3c;border-radius:5px;background:#f6e7db}
+.geology-hazard span{color:#8a5c42;font:1000 6px Arial,sans-serif;letter-spacing:.04em}
+.geology-hazard p{margin:2px 0 0;color:#66412f;font-size:6.8px;line-height:1.4}
+.geology-hazard b{color:#4d2f21}
+@media(max-width:760px){.geology-chem-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.geology-compendium{grid-template-columns:1fr}.geology-compendium-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.geology-tab{min-height:44px;padding:8px 10px}.geology-chem-grid{grid-template-columns:1fr}.geology-treatments{grid-template-columns:1fr}.geology-stratum__head{flex-direction:column;gap:2px}.geology-works__head,.geology-cave__head{flex-direction:column}.geology-works__output,.geology-cave__progress{width:100%;flex:0 0 auto}.geology-compendium-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}

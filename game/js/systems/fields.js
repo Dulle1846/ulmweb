@@ -59,7 +59,7 @@ function ensureField(farm) {
             stage: "fallow", growth: 0, fertility: terrainFertility, harvests: 0,
             lastHarvestYear: 0, lastFrostYear: 0, lastFloodYear: 0, sownYear: 0,
             pendingHarvest: 0, harvestTotal: 0, maxFertility: terrainFertility,
-            resting: false, lastDepletion: 0, lastReason: "Fallow", geologyVersion: 1
+            resting: false, lastDepletion: 0, lastReason: "Fallow", geologyVersion: 2
         };
     }
     farm.field.stage = FIELD_STAGES.includes(farm.field.stage) ? farm.field.stage : "fallow";
@@ -78,13 +78,15 @@ function ensureField(farm) {
     farm.field.maxFertility = Math.max(1, Math.min(100, maxFertility));
     farm.field.lastFrostYear = Math.max(0, Math.floor(number(farm.field.lastFrostYear)));
     farm.field.lastFloodYear = Math.max(0, Math.floor(number(farm.field.lastFloodYear)));
-    farm.field.geologyVersion = 1;
+    farm.field.geologyVersion = 2;
     farm.field.geology = geology ? {
         soil: geology.soilId, soilLabelDe: geology.soilLabelDe,
         region: geology.regionId, regionLabelDe: geology.regionLabelDe,
         maxFertility: geologyCeiling, erosion: geology.erosion,
         floodRisk: geology.floodRisk, floodplain: Boolean(geology.floodplain),
         terrace: Boolean(geology.terrace), drainage: Boolean(geology.drainage),
+        chemistryIndex: geology.chemistryIndex, ph: geology.ph,
+        humusPct: geology.humusPct, salinity: geology.salinity,
         noteDe: geology.noteDe,
     } : (farm.field.geology || null);
     farm.field.fertility = Math.max(0, Math.min(farm.field.maxFertility, number(farm.field.fertility, terrainFertility)));

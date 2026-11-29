@@ -111,6 +111,10 @@ async function runViewport(viewport) {
             terraceDisabled: !actions("terrace") || actions("terrace").disabled,
             drainDisabled: !actions("drain") || actions("drain").disabled,
             result: section.querySelector("[data-geology-result]")?.textContent.trim() || "",
+            tabs: [...section.querySelectorAll("[data-geology-tab]")].map(node => node.dataset.geologyTab),
+            activeTab: section.querySelector("[data-geology-tab].is-active")?.dataset.geologyTab || "",
+            works: section.querySelector("[data-geology-works]")?.dataset.geologyWorks || null,
+            worksLevel: Number(section.querySelector("[data-geology-works]")?.dataset.geologyWorksLevel || 0),
             sectionOverflow: section.scrollWidth - section.clientWidth,
             documentOverflow: document.documentElement.scrollWidth - innerWidth,
             touchTargets: ["prospect", "mine", "terrace", "drain"].map(name => actions(name)).filter(Boolean)
@@ -205,6 +209,25 @@ async function runViewport(viewport) {
             "extraction must pay the existing stone or gold treasury");
         assert.ok(afterMine.gold >= 0 && afterMine.stone >= 0);
 
+        // The permanent works: open it from the works deck and prove that it
+        // schedules a real annual output from the same finite deposit.
+        assert.deepEqual(ground.tabs, ["overview", "soil", "strata", "works", "caves", "compendium"]);
+        await page.locator('[data-geology-tab="works"]').click();
+        await page.locator('[data-geology-panel="works"]').waitFor({ state: "visible", timeout: 10000 });
+        const worksButton = page.locator('[data-geology-panel="works"] [data-geology-action="openMine"]');
+        assert.equal(await worksButton.isDisabled(), false, "a verified deposit must offer a permanent works");
+        await worksButton.click();
+        await page.locator("[data-geology-works]").waitFor({ state: "visible", timeout: 10000 });
+        const works = await page.evaluate(async () => {
+            const { state } = await import("./js/core/state.js");
+            const { geologySurveyAt } = await import("./js/systems/geology.js");
+            return { pulse: Boolean(state.geology?.worksOpened), sample: geologySurveyAt(...document.querySelector("[data-geology]").dataset.geologyTile.split(":").map(Number)).sample.works };
+        });
+        assert.equal(works.pulse, true, "the works must enter the persistent ledger");
+        assert.ok(works.sample && works.sample.level === 1 && works.sample.annualOutput > 0);
+        await page.locator('[data-geology-tab="overview"]').click();
+        await page.locator('[data-geology-panel="overview"]').waitFor({ state: "visible", timeout: 10000 });
+
         // Terracing: a real, paid slope work that lowers erosion.
         ground = await stepUntil(data => !data.terraceDisabled);
         assert.equal(ground.terraceDisabled, false, "the survey must reach an erodible slope");
@@ -242,6 +265,29 @@ async function runViewport(viewport) {
         assert.equal(afterDrain.stone, beforeDrain.stone - 6, "drainage costs 6 stone");
         assert.ok(drained.floodRisk < ground.floodRisk, "drainage must lower the real flood risk");
 
+        // The chemistry deck: eight measured values and five real treatments.
+        await page.locator('[data-geology-tab="soil"]').click();
+        await page.locator('[data-geology-panel="soil"]').waitFor({ state: "visible", timeout: 10000 });
+        const chemCount = await page.locator('[data-geology-panel="soil"] [data-geology-chem]').count();
+        const treatmentButtons = page.locator('[data-geology-panel="soil"] [data-geology-treatment]');
+        assert.equal(chemCount, 8, "pH, N, P, K, humus, salinity, compaction and index must render");
+        assert.equal(await treatmentButtons.count(), 5, "all five soil treatments must be offered");
+        const beforeTreatment = await page.evaluate(async () => (await import("./js/core/state.js")).state.geology?.treatments || 0);
+        const enabledTreatment = page.locator('[data-geology-panel="soil"] [data-geology-treatment]:not([disabled])').first();
+        assert.equal(await enabledTreatment.count(), 1, "at least one treatment must be usable on the worked ground");
+        await enabledTreatment.click();
+        await page.waitForFunction(async before => ((await import("./js/core/state.js")).state.geology?.treatments || 0) > before, beforeTreatment, { timeout: 10000 });
+        const treated = await page.evaluate(async () => {
+            const [{ state }, { geologyCompendium }] = await Promise.all([
+                import("./js/core/state.js"), import("./js/systems/geology.js"),
+            ]);
+            return { treatments: state.geology?.treatments || 0, compendium: geologyCompendium().total };
+        });
+        assert.ok(treated.treatments > beforeTreatment, "a treatment must enter the persistent ledger");
+        assert.ok(treated.compendium >= 5, "surveying must fill the compendium");
+        await page.locator('[data-geology-tab="overview"]').click();
+        await page.locator('[data-geology-panel="overview"]').waitFor({ state: "visible", timeout: 10000 });
+
         await page.locator("[data-geology-section]").scrollIntoViewIfNeeded();
         const worked = await screenshot("worked");
 
@@ -254,12 +300,18 @@ async function runViewport(viewport) {
                 mined: snapshot.geology?.mined || 0,
                 terraced: snapshot.geology?.terraced || 0,
                 drained: snapshot.geology?.drained || 0,
+                works: snapshot.geology?.worksOpened || 0,
+                treatments: snapshot.geology?.treatments || 0,
+                compendium: Object.values(snapshot.geology?.compendium || {}).reduce((sum, list) => sum + (Array.isArray(list) ? list.length : 0), 0),
                 currentTiles: Object.keys(state.geology?.tiles || {}).length,
             };
         });
         assert.ok(saved.hasSave, "the normal save runtime must expose a snapshot");
         assert.ok(saved.tiles >= 2, "prospect, terrace and drainage must enter the normal save");
         assert.ok(saved.mined >= 1 && saved.terraced >= 1 && saved.drained >= 1);
+        assert.ok(saved.works >= 1, "the permanent works must enter the normal save");
+        assert.ok(saved.treatments >= 1, "the soil treatment must enter the normal save");
+        assert.ok(saved.compendium >= 5, "the compendium must enter the normal save");
 
         // The player's own save button and Continue path, not a test-only restore.
         if (await page.locator("#command-modal").isVisible()) {
@@ -296,6 +348,8 @@ async function runViewport(viewport) {
                 depositRemaining: deposit.deposit?.remaining,
                 terraceActive: terrace.terrace?.active,
                 drainageActive: drainage.drainage?.active,
+                worksActive: Boolean(deposit.works && !deposit.works.sealed),
+                compendium: Object.values(state.geology?.compendium || {}).reduce((sum, list) => sum + (Array.isArray(list) ? list.length : 0), 0),
                 floodRisk: drainage.flood.risk,
             };
         }, { deposit: depositTile, terrace: terraceTile, drain: drainTile });
@@ -305,6 +359,8 @@ async function runViewport(viewport) {
         assert.ok(restored.depositRemaining < prospected.remaining, "the remaining reserve must survive");
         assert.equal(restored.terraceActive, true, "the terrace must survive the player save path");
         assert.equal(restored.drainageActive, true, "the drainage must survive the player save path");
+        assert.equal(restored.worksActive, true, "the permanent works must survive the player save path");
+        assert.ok(restored.compendium >= 5, "the compendium must survive the player save path");
         assert.ok(restored.floodRisk < ground.floodRisk, "the restored drainage must still lower flood risk");
         const restoredShot = await screenshot("restored");
         assert.deepEqual(errors, [], "the player path must stay free of page/console errors");

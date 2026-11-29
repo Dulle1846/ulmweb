@@ -6,11 +6,13 @@ import { TYPE } from "../../js/core/types.js";
 import { beginConstruction } from "../../js/systems/construction.js";
 import { ensureFields, getFieldSnapshot } from "../../js/systems/fields.js";
 import {
-    GEOLOGY_SYSTEM_LIMITS, drainGeologyAt, ensureGeology, geologyConstructionAt,
-    geologyFieldModifiersAt, geologyFloodSeasonAt, geologyMarkerAt, geologyPulse,
-    geologyRecordAt, geologyRegionNeighboursAt, geologySurveyAt, mineGeologyAt,
-    prospectGeologyAt, resetGeology, restoreGeology, serializeGeology,
-    terraceGeologyAt, updateGeology, validateGeologySnapshot,
+    GEOLOGY_SYSTEM_LIMITS, drainGeologyAt, ensureGeology, exploreCaveGeologyAt,
+    geologyCompendium, geologyConstructionAt, geologyFieldModifiersAt, geologyFloodSeasonAt,
+    geologyMarkerAt, geologyPulse, geologyRecordAt, geologyRegionNeighboursAt,
+    geologySurveyAt, mapGeologyAt, mineGeologyAt, openMineGeologyAt, prospectGeologyAt,
+    repairMineGeologyAt, resetGeology, restoreGeology, serializeGeology,
+    terraceGeologyAt, treatSoilGeologyAt, updateGeology, upgradeMineGeologyAt,
+    validateGeologySnapshot,
 } from "../../js/systems/geology.js";
 
 function makeCanvas() {
@@ -67,9 +69,112 @@ test("the 1.4 ledger starts empty and declares its bounds", () => {
     assert.equal(GEOLOGY_SYSTEM_LIMITS.tileLimit, 512);
     assert.equal(GEOLOGY_SYSTEM_LIMITS.history, 24);
     assert.equal(GEOLOGY_SYSTEM_LIMITS.requirements, 10);
-    assert.equal(GEOLOGY_SYSTEM_LIMITS.soilTypes, 8);
-    assert.equal(GEOLOGY_SYSTEM_LIMITS.regions, 12);
+    assert.equal(GEOLOGY_SYSTEM_LIMITS.soilTypes, 18);
+    assert.equal(GEOLOGY_SYSTEM_LIMITS.regions, 18);
+    assert.equal(GEOLOGY_SYSTEM_LIMITS.formations, 24);
+    assert.equal(GEOLOGY_SYSTEM_LIMITS.minerals, 38);
+    assert.equal(GEOLOGY_SYSTEM_LIMITS.fossils, 16);
+    assert.equal(GEOLOGY_SYSTEM_LIMITS.caveKinds, 12);
+    assert.equal(GEOLOGY_SYSTEM_LIMITS.version, 2);
     assert.equal(geologyMarkerAt(0, 0), null);
+});
+
+test("mapping records the soil, strata and fossils in the bounded compendium", () => {
+    setup();
+    const found = findTile(sample => sample.strata.fossils.length > 0 || sample.formation);
+    assert.ok(found, "the test world must expose a formation to map");
+    const { x, y } = found;
+    const gold = state.resources.gold;
+    const result = mapGeologyAt(x, y);
+    assert.equal(result.ok, true, JSON.stringify(result));
+    assert.equal(state.resources.gold, gold - 4);
+    assert.equal(geologySurveyAt(x, y).sample.surveyed, true);
+    assert.equal(geologyRecordAt(x, y).mapped, true);
+    assert.ok(result.strata.layers.length >= 2);
+    const compendium = geologyCompendium();
+    assert.ok(compendium.counts.soils >= 1);
+    assert.ok(compendium.counts.regions >= 1);
+    assert.ok(compendium.counts.formations >= 2);
+    assert.ok(compendium.total >= 3);
+    assert.equal(mapGeologyAt(x, y).ok, false, "a surveyed tile cannot be mapped twice");
+    const marker = geologyMarkerAt(x, y);
+    assert.ok(marker === null || marker.kind.length > 2);
+});
+
+test("a permanent works produces annually from the finite deposit and can be upgraded", () => {
+    setup();
+    const found = findTile(sample => sample.deposit && sample.deposit.resource);
+    assert.ok(found, "the test world must carry a mineral deposit");
+    const { x, y } = found;
+    assert.equal(prospectGeologyAt(x, y).ok, true);
+    const opened = openMineGeologyAt(x, y);
+    assert.equal(opened.ok, true, JSON.stringify(opened));
+    const works = geologySurveyAt(x, y).sample.works;
+    assert.ok(works && works.level === 1 && works.annualOutput > 0);
+    const gold = state.resources.gold;
+    const stone = state.resources.stone;
+    const annual = updateGeology(1);
+    assert.equal(annual.worked, 1);
+    assert.ok(annual.produced > 0);
+    assert.ok(state.resources.gold > gold || state.resources.stone > stone);
+    assert.ok(geologyRecordAt(x, y).mined > 0);
+    assert.equal(mineGeologyAt(x, y).ok, false, "manual mining is replaced by the permanent works");
+    const upgraded = upgradeMineGeologyAt(x, y);
+    assert.equal(upgraded.ok, true, JSON.stringify(upgraded));
+    assert.equal(geologySurveyAt(x, y).sample.works.level, 2);
+    state.year = 80;
+    updateGeology(25);
+    const aged = geologySurveyAt(x, y).sample.works;
+    if (!aged.sealed && aged.condition < 0.9) {
+        const repaired = repairMineGeologyAt(x, y);
+        assert.equal(repaired.ok, true, JSON.stringify(repaired));
+        assert.ok(geologySurveyAt(x, y).sample.works.condition > aged.condition);
+    }
+});
+
+test("soil treatment changes the real chemistry, the field ceiling and the ledger", () => {
+    setup();
+    const found = findTile(sample => sample.actions.treatments.lime.ok);
+    assert.ok(found, "the test world must contain an acidic enough plot");
+    const { x, y } = found;
+    const before = found.survey.sample.chemistry;
+    const stone = state.resources.stone;
+    const result = treatSoilGeologyAt(x, y, "lime");
+    assert.equal(result.ok, true, JSON.stringify(result));
+    assert.equal(state.resources.stone, stone - 10);
+    assert.ok(result.after.ph > before.ph, "lime must raise the measured pH");
+    const after = geologySurveyAt(x, y).sample;
+    assert.equal(after.chemistry.ph, result.after.ph);
+    assert.equal(geologyRecordAt(x, y).treatments.lime.year, state.year);
+    assert.equal(treatSoilGeologyAt(x, y, "lime").ok, false, "a fresh treatment cannot be repeated");
+    const modifiers = geologyFieldModifiersAt(x, y);
+    assert.equal(modifiers.ph, result.after.ph);
+    assert.ok(modifiers.chemistryIndex > 0);
+    assert.equal(after.actions.treatments.lime.ok, false);
+});
+
+test("a cave is explored one chamber at a time and every chamber is bounded", () => {
+    setup();
+    const found = findTile(sample => sample.cave);
+    assert.ok(found, "the test world must carry a cave");
+    const { x, y } = found;
+    assert.equal(exploreCaveGeologyAt(x, y).ok, false, "a cave must be prospected before entry");
+    assert.equal(prospectGeologyAt(x, y).ok, true);
+    const cave = geologySurveyAt(x, y).sample.cave;
+    assert.ok(cave.surveyed && cave.chamberCount >= 2);
+    let result = null;
+    let guard = 0;
+    do {
+        result = exploreCaveGeologyAt(x, y);
+        guard++;
+    } while (result.ok && guard < 12);
+    assert.equal(guard, cave.chamberCount + 1);
+    const explored = geologySurveyAt(x, y).sample.cave;
+    assert.equal(explored.mapped, cave.chamberCount);
+    assert.ok(explored.chambers.every(chamber => chamber.mapped));
+    assert.ok(explored.finds.length <= cave.chamberCount);
+    assert.equal(exploreCaveGeologyAt(x, y).ok, false);
+    assert.equal(geologyCompendium().counts.caves >= 1, true);
 });
 
 test("prospecting reveals a finite deposit; mining pays the existing treasury and scars the soil", () => {
@@ -190,7 +295,7 @@ test("a real farm reads the named soil ceiling, growth and flood state", () => {
     };
     state.entities = [farm];
     ensureFields();
-    assert.equal(farm.field.geologyVersion, 1);
+    assert.equal(farm.field.geologyVersion, 2);
     assert.equal(farm.field.geology.soil, survey.sample.soil.id);
     assert.equal(farm.field.geology.soilLabelDe, survey.sample.soil.labelDe);
     assert.equal(farm.field.maxFertility, survey.sample.fertility);
@@ -199,6 +304,8 @@ test("a real farm reads the named soil ceiling, growth and flood state", () => {
     assert.equal(snapshot.length, 1);
     assert.equal(snapshot[0].geology.soil, survey.sample.soil.id);
     assert.ok(snapshot[0].geology.floodRisk >= 0);
+    assert.ok(snapshot[0].geology.chemistryIndex >= 0);
+    assert.ok(snapshot[0].geology.ph > 0);
     const modifiers = geologyFieldModifiersAt(x, y);
     assert.equal(modifiers.soilId, survey.sample.soil.id);
     assert.ok(modifiers.growthFactor >= 0.75 && modifiers.growthFactor <= 1.18);
@@ -255,7 +362,7 @@ test("the regional survey names neighbours and the map marker matches the deposi
     assert.ok(neighbours.every(entry => entry.id !== survey.sample.region.id));
     const marker = geologyMarkerAt(x, y);
     if (survey.sample.cave) assert.equal(marker?.kind, "cave");
-    else assert.ok(marker && ["vein", "quarry", "peat"].includes(marker.kind));
+    else assert.ok(marker && ["vein", "quarry", "peat", "coal"].includes(marker.kind));
 });
 
 test("the geology ledger round-trips through the normal save and rejects malformed data", () => {
@@ -271,7 +378,7 @@ test("the geology ledger round-trips through the normal save and rejects malform
     updateGeology(1);
 
     const snapshot = serializeGeology();
-    assert.equal(snapshot.version, 1);
+    assert.equal(snapshot.version, 2);
     assert.ok(Object.keys(snapshot.tiles).length >= 1);
     assert.ok(snapshot.history.length >= 2);
     const tiles = Object.keys(snapshot.tiles).length;
@@ -290,4 +397,43 @@ test("the geology ledger round-trips through the normal save and rejects malform
     assert.throws(() => validateGeologySnapshot({ version: 1, seed: 1, tiles: { "1:1": { silt: 99 } } }), /silt/);
     assert.throws(() => validateGeologySnapshot({ version: 1, seed: 1, tiles: { "bad": {} } }), /invalid geology tile/);
     assert.equal(restoreGeology(undefined), 0);
+});
+
+test("a version 1 save migrates into the version 2 ledger without losing its marks", () => {
+    setup();
+    const legacy = {
+        version: 1,
+        seed: SEED,
+        year: 7,
+        prospected: 1,
+        mined: 14,
+        terraced: 1,
+        drained: 0,
+        revision: 2,
+        tiles: {
+            "12:13": {
+                prospected: true,
+                prospectYear: 6,
+                mined: 14,
+                exhausted: false,
+                lastMineYear: 6,
+                terrace: { active: true, year: 5, condition: 0.8, repairedYear: 5 },
+                drainage: null,
+                silt: 0.5,
+                scar: 0.2,
+                caveSurveyed: false,
+            },
+        },
+        history: [{ action: "prospect", year: 6, dayOfYear: 2, x: 12, y: 13, label: "Test", amount: 14, note: "alt" }],
+    };
+    assert.equal(validateGeologySnapshot(legacy), true);
+    assert.equal(restoreGeology(legacy), 1);
+    assert.equal(state.geology.version, 2);
+    assert.equal(geologyRecordAt(12, 13).prospected, true);
+    assert.equal(geologyRecordAt(12, 13).mined, 14);
+    assert.equal(geologyRecordAt(12, 13).terrace.active, true);
+    assert.equal(geologyRecordAt(12, 13).works, null);
+    const migrated = serializeGeology();
+    assert.equal(migrated.version, 2);
+    assert.ok(migrated.history.length >= 1);
 });

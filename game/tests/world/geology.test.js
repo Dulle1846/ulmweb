@@ -1,10 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-    GEOLOGY_LIMITS, GEOLOGY_MINERALS, GEOLOGY_REGIONS, GEOLOGY_REQUIREMENTS,
-    GEOLOGY_SOIL_TYPES, geologyCompositionFor, geologyErosionFor, geologyFloodFor,
+    GEOLOGY_CAVE_KINDS, GEOLOGY_FORMATIONS, GEOLOGY_FOSSILS, GEOLOGY_LIMITS,
+    GEOLOGY_MINERALS, GEOLOGY_REGIONS, GEOLOGY_REQUIREMENTS, GEOLOGY_SOIL_TYPES,
+    geologyChemistryFor, geologyCompositionFor, geologyErosionFor, geologyFloodFor,
     geologyMarkerFor, geologyProfileAt, geologyRawFertility, geologyRegionFor,
-    geologySoilAreaFor, geologySoilById,
+    geologySoilAreaFor, geologySoilById, geologyStrataFor,
 } from "../../js/world/geology.js";
 
 const SEED = 20261129;
@@ -34,12 +35,15 @@ function profilesForGrid(size = 36, overrides = {}) {
 test("1.4 declares all ten points and a deep regional catalogue", () => {
     assert.equal(GEOLOGY_REQUIREMENTS.length, 10);
     assert.deepEqual(GEOLOGY_REQUIREMENTS.map(entry => entry.id), Array.from({ length: 10 }, (_, index) => "1.4." + (index + 1)));
-    assert.equal(GEOLOGY_SOIL_TYPES.length, 8);
-    assert.ok(GEOLOGY_SOIL_TYPES.every(soil => soil.composition && soil.fertility >= 0 && soil.bearing >= 0));
-    assert.equal(GEOLOGY_REGIONS.length, 12);
-    assert.ok(GEOLOGY_REGIONS.every(region => region.soilWeights.length >= 2 && region.deposits.length >= 2 && region.noteDe.length > 10));
-    assert.equal(Object.keys(GEOLOGY_MINERALS).length, 20);
-    assert.equal(GEOLOGY_LIMITS.version, 1);
+    assert.equal(GEOLOGY_SOIL_TYPES.length, 18);
+    assert.ok(GEOLOGY_SOIL_TYPES.every(soil => soil.composition && soil.fertility >= 0 && soil.bearing >= 0 && Number.isFinite(soil.ph)));
+    assert.equal(GEOLOGY_REGIONS.length, 18);
+    assert.ok(GEOLOGY_REGIONS.every(region => region.soilWeights.length >= 2 && region.deposits.length >= 2 && region.formations.length >= 3 && region.noteDe.length > 10));
+    assert.equal(Object.keys(GEOLOGY_MINERALS).length, 38);
+    assert.equal(GEOLOGY_FORMATIONS.length, 24);
+    assert.equal(GEOLOGY_FOSSILS.length, 16);
+    assert.equal(GEOLOGY_CAVE_KINDS.length, 12);
+    assert.equal(GEOLOGY_LIMITS.version, 2);
     assert.equal(GEOLOGY_LIMITS.tileLimit, 512);
     assert.ok(GEOLOGY_LIMITS.prospectCost.gold > 0);
     assert.ok(GEOLOGY_LIMITS.terraceCost.stone > 0);
@@ -71,8 +75,10 @@ test("soil areas produce several real soil types with a normalized mixture", () 
 });
 
 test("individual soil areas differ in fertility and named soil changes the ceiling", () => {
-    const loam = geologyProfileAt(30, 30, context({ x: 30, y: 30, terrainFertility: 70 }));
+    const loam = geologyProfileAt(44, 44, context({ x: 44, y: 44, terrainFertility: 70 }));
     const sand = geologyProfileAt(30, 30, context({ x: 30, y: 30, terrainFertility: 70, climate: "coastal", height: 0.34, moisture: 0.32 }));
+    assert.equal(loam.soil.id, "loam");
+    assert.equal(sand.soil.id, "sand");
     assert.ok(loam.fertility > sand.fertility, "loam must outyield sand: " + loam.fertility + " vs " + sand.fertility);
     assert.ok(loam.rawFertility > 0 && loam.agriculture.maxFertility === loam.fertility);
     assert.ok(loam.agriculture.growthFactor > 0.75 && loam.agriculture.growthFactor <= 1.18);
@@ -140,6 +146,52 @@ test("mineral deposits and ore veins are finite, deterministic and regional", ()
     assert.ok(cave.stability > 0 && cave.stability < 1);
     assert.ok(cave.lengthM > 0 && cave.labelDe.length > 2);
     assert.ok(geologyMarkerFor(context({ x: 51, y: 51 })) === null || geologyMarkerFor(context({ x: 51, y: 51 })).kind.length > 2);
+    assert.ok(deposit.noteDe.length > 5, "every mineral carries a use note");
+});
+
+test("stratigraphy stacks real formations with ages, aquifers and fossils", () => {
+    const rows = profilesForGrid(42, { height: 0.74, moisture: 0.44, climate: "mountain", slope: 0.34 });
+    const withFossil = rows.find(row => row.fossils.length > 0);
+    const withAquifer = rows.find(row => row.strata.aquifer);
+    assert.ok(withFossil, "a mountain grid must preserve at least one fossil");
+    assert.ok(withAquifer, "a mountain grid must contain an aquifer horizon");
+    for (const row of rows.slice(0, 90)) {
+        assert.ok(row.strata.layers.length >= 2 && row.strata.layers.length <= 4);
+        assert.ok(row.strata.totalDepthM > row.strata.layers[0].topM);
+        assert.ok(row.formation && row.formation.age.length > 2 && row.formation.lithology.length > 2);
+        let expectedTop = row.strata.layers[0].topM;
+        for (const layer of row.strata.layers) {
+            assert.equal(layer.topM, expectedTop);
+            assert.ok(layer.bottomM > layer.topM);
+            assert.ok(layer.thicknessM >= 1);
+            assert.ok(layer.hardness >= 0 && layer.hardness <= 1);
+            expectedTop = layer.bottomM;
+        }
+    }
+    const strata = geologyStrataFor(context({ x: 44, y: 44 }), geologyRegionFor(context({ x: 44, y: 44 })));
+    assert.ok(strata.layers.length >= 2);
+    assert.ok(strata.bedrock.length > 2);
+});
+
+test("soil chemistry derives pH, nutrients, salinity and real treatment response", () => {
+    const soil = geologySoilById("loam");
+    const region = geologyRegionFor(context());
+    const flood = geologyFloodFor(context({ moisture: 0.35, height: 0.6 }), region, soil);
+    const erosion = geologyErosionFor(context({ slope: 0.05 }), soil, region, { organic: 0.04 });
+    const base = geologyChemistryFor(context({ year: 10 }), soil, region, flood, erosion, { clay: 0.22, sand: 0.34, silt: 0.30, chalk: 0, organic: 0.04 }, null);
+    assert.ok(base.ph >= 6 && base.ph <= 7 && base.fertilityIndex > 30);
+    assert.ok(base.nitrogen > 20 && base.phosphorus > 20 && base.potassium > 20);
+    assert.ok(base.humusPct > 0.5 && base.salinity >= 0 && base.compaction > 0);
+    const limed = geologyChemistryFor(context({ year: 11 }), soil, region, flood, erosion, { clay: 0.22, sand: 0.34, silt: 0.30, chalk: 0, organic: 0.04 }, { lime: { year: 10, applications: 1 } });
+    assert.ok(limed.ph > base.ph, "lime must raise the pH");
+    const old = geologyChemistryFor(context({ year: 30 }), soil, region, flood, erosion, { clay: 0.22, sand: 0.34, silt: 0.30, chalk: 0, organic: 0.04 }, { lime: { year: 10, applications: 1 } });
+    assert.ok(old.ph < limed.ph, "a ten-year-old lime application must have faded");
+    const composted = geologyChemistryFor(context({ year: 11 }), soil, region, flood, erosion, { clay: 0.22, sand: 0.34, silt: 0.30, chalk: 0, organic: 0.04 }, { compost: { year: 10, applications: 2 } });
+    assert.ok(composted.nitrogen > base.nitrogen && composted.humusPct > base.humusPct);
+    const saline = geologyChemistryFor(context({ year: 10 }), geologySoilById("saline"), geologyRegionFor(context({ climate: "arid", moisture: 0.2 })), flood, erosion, { clay: 0.2, sand: 0.28, silt: 0.17, chalk: 0.1, organic: 0.02 }, null);
+    assert.ok(saline.salinity > 30 && saline.limiting === "Salz");
+    const gypseous = geologyChemistryFor(context({ year: 11 }), geologySoilById("saline"), geologyRegionFor(context({ climate: "arid", moisture: 0.2 })), flood, erosion, { clay: 0.2, sand: 0.28, silt: 0.17, chalk: 0.1, organic: 0.02 }, { gypsum: { year: 10, applications: 1 } });
+    assert.ok(gypseous.salinity < saline.salinity, "gypsum must lower salinity");
 });
 
 test("regions differ in soil, deposits, caves and note", () => {
@@ -172,6 +224,8 @@ test("agriculture and construction read the same profile as the survey", () => {
     assert.ok(profile.construction.workFactor >= 0.78);
     assert.ok(["shallow-footing", "broad-footing", "deep-piles"].includes(profile.construction.foundation));
     assert.ok(profile.construction.noteDe.length > 10);
+    assert.ok(profile.chemistry.fertilityIndex >= 0 && profile.chemistry.fertilityIndex <= 100);
+    assert.ok(profile.agriculture.chemistryIndex === profile.chemistry.fertilityIndex);
     assert.ok(profile.requirements.includes(1));
     assert.ok(profile.requirements.includes(2));
     assert.ok(profile.requirements.includes(3));

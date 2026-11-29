@@ -198,7 +198,7 @@ const DOC_SPECS = [
             { file: "js/systems/fields.js", symbol: "ensureFields", role: "agriculture" },
             { file: "js/systems/construction.js", symbol: "beginConstruction", role: "construction foundation" },
             { file: "js/presentation/rendering/terrain.js", symbol: "drawParcelTraces", role: "map marker" },
-            { file: "js/presentation/expeditions-panel.js", symbol: "geologySection", role: "survey" },
+            { file: "js/presentation/expeditions-panel.js", symbol: "geologyDeckSection", role: "survey" },
             { file: "js/core/save-runtime.js", symbol: "serializeGeology", role: "persistence" }
         ],
         tests: ["tests/world/geology.test.js", "tests/systems/geology.test.js", "tests/browser/geology-ui.mjs"]
