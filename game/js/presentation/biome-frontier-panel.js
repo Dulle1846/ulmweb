@@ -241,6 +241,51 @@ function fieldOrderRow(site, order) {
         + '</article>';
 }
 
+// The journal keeps its tier wrapper for layout, but each tier is a child
+// part: one unlock reparses and relays out its own tier, not all six.
+function journalParts(site) {
+    const children = site.journalTiers.map(group => part("journal-" + group.tier, journalTierBlock(site, group)));
+    return { html: '<div class="biome-frontier__journal-tiers">' + children.map(child => child.html).join("") + '</div>', children };
+}
+
+// The fieldwork section keeps one wrapper but is patched child by child: a
+// survey unlocks a note and a reward line, not the whole 9 KB section, so only
+// the changed rows are parsed, diffed and laid out.
+function fieldworkParts(site) {
+    const fieldwork = site.identity?.fieldwork || site.fieldwork;
+    if (!fieldwork) return null;
+    const head = part("fw-head", '<div class="biome-frontier__section">FELDFORSCHUNG · 5 NOTIZSTUFEN · 2 AUFTRÄGE · 2 ZUSATZZYKLEN</div>');
+    const intro = part("fw-intro", '<p class="biome-frontier__field-intro">Eine Notiz und ein Auftragsschritt pro Site und Jahr. Die Kette verlangt Vermessung, Tiefenvermessung, Signaturstufe, Relikt und je nach Biom Form, Nachfolger, Klimastufe oder Heritage. Jede Stufe zahlt sofort; die letzte Stufe und jeder Auftrag schließen mit einer eigenen Belohnung ab.</p>');
+    const notes = part("fw-notes", '<div class="biome-frontier__field-note-chain">' + fieldwork.notes.map(note => fieldNoteRow(site, note)).join('') + '</div>');
+    const orders = part("fw-orders", '<div class="biome-frontier__field-order-list">' + fieldwork.orders.map(order => fieldOrderRow(site, order)).join('') + '</div>');
+    const summary = part("fw-summary", '<div class="biome-frontier__field-summary"><span>NOTIZEN ' + number(fieldwork.notesCollected) + ' / ' + number(fieldwork.notesTotal) + (fieldwork.notesComplete ? ' · KETTE KOMPLETT' : '') + '</span><span>AUFTRÄGE ' + number(fieldwork.ordersComplete) + ' / ' + number(fieldwork.ordersTotal) + '</span><span>KETTENBELOHNUNG · ' + esc(fieldwork.chainRewardSummary) + '</span></div>');
+    const children = [head, intro, notes, orders, summary];
+    const html = '<section class="biome-frontier__fieldwork" data-frontier-fieldwork="' + esc(site.family) + '" data-frontier-field-notes="' + number(fieldwork.notesCollected) + '" data-frontier-field-notes-total="' + number(fieldwork.notesTotal) + '" data-frontier-field-orders="' + number(fieldwork.ordersComplete) + '" data-frontier-field-orders-total="' + number(fieldwork.ordersTotal) + '" data-frontier-field-note-complete="' + (fieldwork.notesComplete ? "1" : "0") + '">' + children.map(child => child.html).join('') + '</section>';
+    return { html, children };
+}
+
+function patchChildParts(parent, children, previousChildren) {
+    const previous = new Map(previousChildren.map(child => [child.key, child.html]));
+    const live = new Map();
+    for (const node of parent.children) {
+        if (node.dataset.frontierPart) live.set(node.dataset.frontierPart, node);
+    }
+    for (const child of children) {
+        const node = live.get(child.key);
+        if (!node) {
+            const holder = document.createElement("div");
+            holder.innerHTML = child.html;
+            parent.appendChild(holder.firstElementChild);
+        } else if (previous.get(child.key) !== child.html) {
+            const holder = document.createElement("div");
+            holder.innerHTML = child.html;
+            syncNode(node, holder.firstElementChild);
+        }
+        live.delete(child.key);
+    }
+    for (const stale of live.values()) stale.remove();
+}
+
 function fieldworkBlock(site) {
     const fieldwork = site.identity?.fieldwork || site.fieldwork;
     if (!fieldwork) return '';
@@ -269,9 +314,10 @@ let frontierSitesByFamily = new Map();
 
 const frontierPartCache = new Map();
 
-function part(key, html) {
+function part(key, html, children) {
     if (!html) return null;
-    return { key, html: html.replace(/^<([a-z0-9]+)/i, '<$1 data-frontier-part="' + key + '"') };
+    const markup = html.replace(/^<([a-z0-9]+)/i, '<$1 data-frontier-part="' + key + '"');
+    return children ? { key, html: markup, children } : { key, html: markup };
 }
 
 // The open site body is patched from the post-action view model, not rebuilt.
@@ -280,6 +326,8 @@ function part(key, html) {
 // and parses/merges only the parts whose values changed, so the 56 KB card is
 // never parsed and walked as a whole on a yearly action.
 function cardParts(site) {
+    const fieldwork = fieldworkParts(site);
+    const journal = journalParts(site);
     const actions = site.actions.length
         ? site.actions.map(action => actionRow(site, action)).join("")
         : '<span class="biome-badge">NO ACTION AVAILABLE THIS YEAR</span>';
@@ -314,19 +362,19 @@ function cardParts(site) {
         part("specialistsHead", '<div class="biome-frontier__section">RARE COMMUNITY · ' + number(site.livingSpecialists) + ' / ' + number(site.specialists.length) + ' LIVING</div>'),
         part("specialists", '<div class="biome-frontier__specialists">' + site.specialists.map(specialistRow).join("") + '</div>'),
         part("journalHead", '<div class="biome-frontier__section">FIELD JOURNAL · ' + number(site.journalUnlocked) + ' / ' + number(site.journalTotal) + ' RECORDED · TIER ' + site.journalTier + ' OPEN</div>'),
-        part("journal", '<div class="biome-frontier__journal-tiers">' + site.journalTiers.map(group => journalTierBlock(site, group)).join("") + '</div>'),
+        part("journal", journal.html, journal.children),
         part("layersHead", site.layers.length ? '<div class="biome-frontier__section">RELICT &amp; HISTORICAL LAYERS</div>' : ""),
         part("layers", site.layers.length ? '<div class="biome-frontier__layers">' + site.layers.map(layer => '<span class="biome-badge">' + esc(layer) + '</span>').join("") + '</div>' : ""),
         part("magic", site.magicShift ? '<div class="biome-frontier__magic"><b>MAGICAL SHIFT · ' + esc(site.magicShift.label) + '</b><p>' + esc(site.magicShift.detail) + '</p></div>' : ""),
         part("identity", identityBlock(site)),
-        part("fieldwork", fieldworkBlock(site)),
+        fieldwork && part("fieldwork", fieldwork.html, fieldwork.children),
         part("goodsHead", '<div class="biome-frontier__section">RARE GOODS</div>'),
         part("goods", '<div class="biome-frontier__goods">' + site.goods.map(good => goodRow(site, good)).join("") + '</div>'),
         part("historyHead", site.history.length ? '<div class="biome-frontier__section">SITE RECORD</div>' : ""),
         part("history", site.history.length ? '<div class="biome-frontier__history">'
             + site.history.slice().reverse().map(row => '<div><b>YEAR ' + number(row.year) + ' · ' + esc(row.kind.toUpperCase()) + '</b><span>' + esc(row.text) + '</span></div>').join("") + '</div>' : ""),
     ].filter(Boolean);
-    frontierPartCache.set(site.family, new Map(parts.map(entry => [entry.key, entry.html])));
+    frontierPartCache.set(site.family, new Map(parts.map(entry => [entry.key, entry])));
     return parts;
 }
 
@@ -424,10 +472,17 @@ function patchFrontierCard(card, site) {
             bytes += entry.html.length;
             continue;
         }
-        if (previous?.get(entry.key) !== entry.html) {
+        const before = previous?.get(entry.key);
+        if (before?.html !== entry.html) {
             const holder = document.createElement("div");
             holder.innerHTML = entry.html;
-            syncNode(node, holder.firstElementChild);
+            const next = holder.firstElementChild;
+            if (entry.children && before?.children) {
+                syncAttributes(node, next);
+                patchChildParts(node, entry.children, before.children);
+            } else {
+                syncNode(node, next);
+            }
             changed++;
             bytes += entry.html.length;
         }
@@ -491,6 +546,53 @@ function frontierSummary(summary) {
     );
 }
 
+// The first yearly action of a session used to pay V8 compilation for the
+// part parser, syncNode and the attribute/header patch. Warm those exact
+// functions against a detached copy once the panel has painted: the idle work
+// touches no mounted node, yet the player's first click finds warm code.
+let frontierWarmToken = 0;
+
+function warmFrontierPatch(site) {
+    if (!site || typeof document === "undefined") return false;
+
+    const holder = document.createElement("div");
+    const previousOpen = openFrontierFamily;
+    openFrontierFamily = site.family;
+    const markup = card(site, 0);
+    openFrontierFamily = previousOpen;
+    holder.innerHTML = markup;
+    const clone = holder.firstElementChild;
+    if (!clone) return false;
+    patchCardAttributes(clone, site);
+    const summaryNode = clone.querySelector("summary");
+    if (summaryNode) syncMarkup(summaryNode, cardSummary(site));
+    const parts = cardParts(site);
+    const fake = parts.map(entry => {
+        if (entry.children?.length) {
+            return { ...entry, html: entry.html + " ", children: entry.children.map((child, index) => index === 0 ? { ...child, html: child.html + " " } : child) };
+        }
+        return entry.key === "actions" ? { ...entry, html: entry.html + " " } : entry;
+    });
+    frontierPartCache.set(site.family, new Map(fake.map(entry => [entry.key, entry])));
+    patchFrontierCard(clone, site);
+    return true;
+}
+
+function scheduleFrontierWarmup(site) {
+    if (!site || typeof window === "undefined") return;
+    const token = ++frontierWarmToken;
+    const run = () => {
+        if (token !== frontierWarmToken) return;
+        warmFrontierPatch(site);
+    };
+    const afterPaint = () => {
+        if (typeof requestIdleCallback === "function") requestIdleCallback(run, { timeout: 1500 });
+        else setTimeout(run, 900);
+    };
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => requestAnimationFrame(afterPaint));
+    else afterPaint();
+}
+
 export function biomeFrontierBlock() {
     // The panel is re-rendered after every action. Remember the card the player
     // opened last so the new DOM opens exactly that card and shows the result.
@@ -517,6 +619,7 @@ export function biomeFrontierBlock() {
     frontierSitesByFamily = new Map(sites.map(site => [site.family, site]));
     const stats = summary.stats;
     const cards = sites.map(card).join("");
+    scheduleFrontierWarmup(sites.find(entry => entry.family === openFrontierFamily) || sites[0]);
     return '<section class="biome-frontier" data-biome-frontier="15" data-frontier-sites="' + number(sites.length) + '"'
         + ' data-frontier-vanished="' + number(stats.vanished) + '" data-frontier-conserved="' + number(stats.conserved) + '">'
         + '<div class="command-section-title">FRONTIER ECOSYSTEMS · SAVANNA, COAST, ICE, DEEP, MAGIC AND MEMORY</div>'
@@ -541,6 +644,21 @@ function syncKey(node) {
     return node.tagName + "|" + (typeof node.className === "string" ? node.className : "");
 }
 
+function syncAttributes(current, next) {
+    // Walk attributes without allocating a NamedNodeMap copy; this card is
+    // rebuilt on every yearly action and the walk must stay in single digits.
+    const attributes = next.attributes;
+    for (let index = 0; index < attributes.length; index++) {
+        const attribute = attributes[index];
+        if (current.getAttribute(attribute.name) !== attribute.value) current.setAttribute(attribute.name, attribute.value);
+    }
+    const currentAttributes = current.attributes;
+    for (let index = currentAttributes.length - 1; index >= 0; index--) {
+        const name = currentAttributes[index].name;
+        if (!next.hasAttribute(name)) current.removeAttribute(name);
+    }
+}
+
 function syncNode(current, next) {
     if (!current || !next) return;
     if (current.nodeType !== next.nodeType) {
@@ -556,18 +674,7 @@ function syncNode(current, next) {
         current.replaceWith(next.cloneNode(true));
         return;
     }
-    // Walk attributes without allocating a NamedNodeMap copy; this card is
-    // rebuilt on every yearly action and the walk must stay in single digits.
-    const attributes = next.attributes;
-    for (let index = 0; index < attributes.length; index++) {
-        const attribute = attributes[index];
-        if (current.getAttribute(attribute.name) !== attribute.value) current.setAttribute(attribute.name, attribute.value);
-    }
-    const currentAttributes = current.attributes;
-    for (let index = currentAttributes.length - 1; index >= 0; index--) {
-        const name = currentAttributes[index].name;
-        if (!next.hasAttribute(name)) current.removeAttribute(name);
-    }
+    syncAttributes(current, next);
     const currentCount = current.childNodes.length;
     const nextCount = next.childNodes.length;
     if (currentCount === nextCount) {
@@ -628,6 +735,7 @@ function syncMarkup(node, markup) {
 
 export function refreshBiomeFrontierBlock(family) {
     if (typeof document === "undefined") return false;
+    frontierWarmToken++;
     const block = document.querySelector("[data-biome-frontier]");
     const list = block?.querySelector(".biome-frontier__list");
     if (!block || !list) return false;

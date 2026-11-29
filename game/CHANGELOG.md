@@ -1,13 +1,45 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.98.0`
-**Next development line:** `3.98.0-dev`
+**Current production version:** `3.99.0`
+**Next development line:** `3.99.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-11-28 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.99.0 — Erste Frontier-Aktion einer Sitzung wird vorgewärmt
+
+Die 3.98.0-Aktion war eingeschwungen schnell, aber die **erste** Jahresaktion
+einer frischen Sitzung zahlte noch V8-Kompilierung für Parser, `syncNode`,
+Kopfzeilen- und Attribut-Patch und lag bei **56–72 ms** Long-Task. Jetzt legt
+das Panel nach dem ersten Paint einen Idle-Auftrag ab (`requestAnimationFrame`
+→ `requestIdleCallback` mit 1500-ms-Timeout, Fallback `setTimeout(900)`), der
+dieselben Funktionen auf einer **detached Kopie** der offenen Karte ausführt:
+Karte bauen, `patchCardAttributes`, `syncMarkup` der Kopfzeile,
+`patchFrontierCard` mit einem künstlich geänderten Teil. Kein montierter Knoten
+wird angefasst; ein Refresh oder Panel-Neurender entwertet den Auftrag über ein
+Token. Der Warm-up misst **15,5 ms** im Idle.
+
+Zusätzlich schrumpft das geänderte DOM: die Journal-Tiers sind eigene Teile
+(nur der Tier mit dem neuen Eintrag ändert sich, 9,9 KB → 1,7 KB) und die
+Feldwerk-Sektion wird Kind für Kind gepatcht (Notizkette, Aufträge, Summe)
+statt als 9,3-KB-Block. Im Messfall ändern sich 13 KB statt 22 KB.
+
+**Messung (4× CPU, 390×844, echte Spielsitzung, 36 Regionen, erste Aktion
+nach dem Öffnen):** Klick-Handler **54,8 → 21,6 ms**, erzwungenes Layout
+**19,9 → 15,0 ms**, Antwort bis zum zweiten Frame **60,8 → 48,8 ms**; die
+zweite Aktion misst 13,9 ms Handler / 6,7 ms Layout / 39,4 ms Antwort. Die
+gepatchte Karte bleibt knoten-identisch (`isEqualNode` 6/6), offene Karte,
+`<details>`-Zustand und Scrollposition bleiben erhalten.
+
+**Rest-Itemisierung der ersten Aktion:** 21,6 ms Handler = Schnappschuss
+2,2 + Karten-Patch 8,7 + Kommando/Toast/Dispatch ≈ 10,9; 17,4 ms Layout der
+geänderten Teile; Rest des Tasks ist Style-Recalc/Paint und der Spiel-Frame
+(15,6 ms bis zum zweiten Frame). Der erste Layoutdurchlauf der neu
+eingehängten Notiz-/Auftragszeilen ist der einzige verbleibende kalte Anteil;
+er ist sichtbar und wird nicht weiter zerlegt.
 
 ## 3.98.0 — Frontier-Aktion patcht aus dem Schnappschuss ohne Karten-Neuaufbau
 

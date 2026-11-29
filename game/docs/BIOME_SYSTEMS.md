@@ -271,6 +271,28 @@ The panel keeps the same 15 site cards, the same open card, the same values and
 the `900 → 900` scroll offset; the remaining task is the fresh 15-site snapshot,
 the 56 KB parse, the 900-node walk and the browser layout of the tall card.
 
+## Warm-up and nested parts (from 3.99.0)
+
+The first yearly action of a session now finds a warm patch path. After the
+frontier block renders, `scheduleFrontierWarmup` waits for the next two frames
+and then asks for idle time (`requestIdleCallback` with a 1500 ms timeout, or a
+900 ms `setTimeout` fallback). The callback builds the open card once more into
+a detached holder and runs `patchCardAttributes`, the header `syncMarkup` and
+`patchFrontierCard` against that detached copy with one deliberately changed
+part, so the parser, `syncNode`, `syncAttributes` and the child patch are all
+compiled and their inline caches filled before the player clicks. No mounted
+node is touched; a later panel render or any real refresh bumps
+`frontierWarmToken` and a stale callback returns without doing work.
+
+Two parts shrank as well. The journal renders one part per tier
+(`journal-1` … `journal-6`) instead of one 10 KB block, so an unlock reparses
+and relays out only its own tier. The fieldwork section keeps its wrapper but
+carries child parts (`fw-head`, `fw-intro`, `fw-notes`, `fw-orders`,
+`fw-summary`); `patchChildParts` compares each child string and parses/syncs
+only the rows whose values moved, while the wrapper attributes are synced
+separately. In the measured deep-survey action the changed bytes fall from
+22 KB to 13 KB, and the patched card stays node-identical to a fresh build.
+
 ## Part-level patch (from 3.98.0)
 
 The refresh no longer builds and parses the whole 56 KB site card. `cardParts()`
