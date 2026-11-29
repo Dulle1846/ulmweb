@@ -19,7 +19,19 @@ const ROOT = resolve(process.cwd());
 const SEED = Number(process.env.PERF_SEED || 20261108);
 const CLIMATE = process.env.PERF_CLIMATE || "temperate";
 const FORESTS = Number(process.env.PERF_FORESTS || 52);
-const VIEWPORT = { width: 1366, height: 768 };
+const MOBILE_PROFILE = process.env.PERF_MOBILE === "1";
+const VIEWPORT_REQUEST = /^(\d{3,4})x(\d{3,4})$/.exec((process.env.PERF_VIEWPORT || "").trim());
+if (process.env.PERF_VIEWPORT && !VIEWPORT_REQUEST) {
+    throw new Error("Invalid PERF_VIEWPORT: " + process.env.PERF_VIEWPORT + " (expected WIDTHxHEIGHT)");
+}
+const VIEWPORT = VIEWPORT_REQUEST
+    ? { width: Number(VIEWPORT_REQUEST[1]), height: Number(VIEWPORT_REQUEST[2]) }
+    : MOBILE_PROFILE ? { width: 390, height: 844 } : { width: 1366, height: 768 };
+const MAP_LAYER = process.env.PERF_MAP_LAYER || "";
+const WATER_SCENE = process.env.PERF_WATER_SCENE === "1";
+const SCREENSHOT = process.env.PERF_SCREENSHOT
+    ? resolve(ROOT, process.env.PERF_SCREENSHOT)
+    : null;
 const CPU_THROTTLE = Number(process.env.PERF_CPU_THROTTLE || 4);
 const FRAME_LIMIT = Number(process.env.PERF_FRAME_LIMIT || 60);
 const RENDER_SCALE = Number(process.env.PERF_RENDER_SCALE || 70);
@@ -185,7 +197,9 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage({
     viewport: VIEWPORT,
-    deviceScaleFactor: 1,
+    deviceScaleFactor: MOBILE_PROFILE ? 2 : 1,
+    isMobile: MOBILE_PROFILE,
+    hasTouch: MOBILE_PROFILE,
     reducedMotion: "reduce",
     ...(advancedFixture ? { storageState: advancedFixture.storageState } : {})
 });
@@ -466,6 +480,166 @@ async function heapUsed() {
     await cdp.send("HeapProfiler.collectGarbage");
     const usage = await cdp.send("Runtime.getHeapUsage");
     return Math.round(Number(usage.usedSize) || 0);
+}
+
+// Optional water-layer proof. The scene is presentation-only: it reveals the
+// realm, selects the requested map layer through the visible control, and puts
+// the camera on the densest hydrology window at the landscape zoom preset. It
+// never changes the world, simulation, water ledger or draw path.
+async function applyPerformanceScene() {
+    if (!MAP_LAYER && !WATER_SCENE) return null;
+    return page.evaluate(async ({ requestedLayer, waterScene }) => {
+        const [{ state }, { CELL, ZOOM_THRESHOLD_DISTRICTS, ZOOM_THRESHOLD_ROOFTOPS, ZOOM_THRESHOLD_INTERIORS, ZOOM_THRESHOLD_GROUND }, { ZOOM_PRESETS, resolveZoomLevel }, { clampCamera }, { waterSeasonAt }] = await Promise.all([
+            import("./js/core/state.js"),
+            import("./js/core/config.js"),
+            import("./js/core/zoom-model.js"),
+            import("./js/presentation/camera.js"),
+            import("./js/world/water.js")
+        ]);
+        if (requestedLayer) {
+            const select = document.getElementById("map-layer-select");
+            if (!select) throw new Error("Missing #map-layer-select for the performance scene");
+            select.value = requestedLayer;
+            select.dispatchEvent(new Event("change", { bubbles: true }));
+            if (state.mapLayer !== requestedLayer) {
+                throw new Error("Map layer did not switch to " + requestedLayer + ", got " + state.mapLayer);
+            }
+        }
+        if (!waterScene) {
+            return {
+                mapLayer: state.mapLayer,
+                viewport: [window.innerWidth, window.innerHeight],
+                canvas: { width: state.canvas.width, height: state.canvas.height },
+                zoom: state.zoom,
+                renderScale: state.renderScale
+            };
+        }
+        const hydrology = state.hydrology;
+        if (!hydrology) throw new Error("The water performance scene requires the derived hydrology grid");
+        const W = Math.max(1, Number(state.worldW) || hydrology.width);
+        const H = Math.max(1, Number(state.worldH) || hydrology.height);
+        // A realm under active cartography can see its whole surveyed map at
+        // the landscape zoom. Reveal it so the overlay is measured over the
+        // whole visible hydrology grid, not a mostly fogged opening village.
+        state.explored = Array.from({ length: W }, () => Array(H).fill(true));
+        state.fogDirty = true;
+        state.fogExploredRef = null;
+        const scale = Number(state.renderScale) || 1;
+        const zoom = ZOOM_PRESETS[0] * scale;
+        state.zoom = zoom;
+        state.zoomTarget = zoom;
+        state.zoomAnchor = null;
+        state.zoomLevel = resolveZoomLevel(zoom / scale, {
+            district: ZOOM_THRESHOLD_DISTRICTS,
+            rooftops: ZOOM_THRESHOLD_ROOFTOPS,
+            interiors: ZOOM_THRESHOLD_INTERIORS,
+            ground: ZOOM_THRESHOLD_GROUND
+        });
+        const cell = CELL * zoom;
+        const viewW = state.canvas.width;
+        const viewH = state.canvas.height;
+        // Prefix sum of cells the overlay actually paints, so the chosen
+        // camera is the real worst visible window instead of a river mouth
+        // that happens to be off screen.
+        const stride = hydrology.width + 1;
+        const prefix = new Int32Array((hydrology.width + 1) * (hydrology.height + 1));
+        for (let y = 0; y < hydrology.height; y++) {
+            let row = 0;
+            for (let x = 0; x < hydrology.width; x++) {
+                const index = y * hydrology.width + x;
+                const aquatic = hydrology.type[index] > 0 && hydrology.type[index] !== 23;
+                const drawn = aquatic || hydrology.wet[index] || hydrology.channel[index] === 1 || hydrology.waterDistance[index] <= 1;
+                row += drawn ? 1 : 0;
+                prefix[(y + 1) * stride + x + 1] = prefix[y * stride + x + 1] + row;
+            }
+        }
+        const windowCount = (x0, y0, x1, y1) => {
+            const left = Math.max(0, Math.min(hydrology.width - 1, x0));
+            const top = Math.max(0, Math.min(hydrology.height - 1, y0));
+            const right = Math.max(0, Math.min(hydrology.width - 1, x1));
+            const bottom = Math.max(0, Math.min(hydrology.height - 1, y1));
+            if (right < left || bottom < top) return 0;
+            return prefix[(bottom + 1) * stride + right + 1]
+                - prefix[top * stride + right + 1]
+                - prefix[(bottom + 1) * stride + left]
+                + prefix[top * stride + left];
+        };
+        const halfW = viewW / cell / 2;
+        const halfH = viewH / cell / 2;
+        let best = { x: W / 2, y: H / 2, score: -1 };
+        for (let y = 0; y < H; y += 3) {
+            for (let x = 0; x < W; x += 3) {
+                const score = windowCount(
+                    Math.floor(x - halfW), Math.floor(y - halfH),
+                    Math.ceil(x + halfW), Math.ceil(y + halfH)
+                );
+                // Prefer the same density away from the edge so the camera is
+                // not clamped onto a narrow corner of the map.
+                const edge = Math.min(x, y, W - x - 1, H - y - 1);
+                const total = score * 10 + Math.min(20, edge);
+                if (total > best.score) best = { x, y, score: total, visible: score };
+            }
+        }
+        state.camera.x = best.x * cell - viewW / 2;
+        state.camera.y = best.y * cell - viewH / 2;
+        clampCamera();
+        const minX = Math.max(0, Math.floor(state.camera.x / cell) - 1);
+        const minY = Math.max(0, Math.floor(state.camera.y / cell) - 1);
+        const maxX = Math.min(W - 1, Math.floor((state.camera.x + viewW) / cell) + 1);
+        const maxY = Math.min(H - 1, Math.floor((state.camera.y + viewH) / cell) + 1);
+        const season = waterSeasonAt(state.dayOfYear, state.worldOptions?.climate || "temperate");
+        let visibleCells = 0, visibleWater = 0, visibleWet = 0, visibleChannel = 0;
+        let visibleFlood = 0, visibleIce = 0;
+        for (let y = minY; y <= maxY; y++) {
+            for (let x = minX; x <= maxX; x++) {
+                visibleCells++;
+                const index = y * hydrology.width + x;
+                const typeId = hydrology.type[index];
+                const aquatic = typeId > 0 && typeId !== 23;
+                const wet = hydrology.wet[index];
+                const channel = hydrology.channel[index] === 1;
+                const distance = hydrology.waterDistance[index];
+                if (aquatic) visibleWater++;
+                if (wet) visibleWet++;
+                if (channel) visibleChannel++;
+                const risk = (wet === 1 ? 0.55 : wet ? 0.4 : distance <= 1 ? 0.34 : distance <= 2 ? 0.12 : 0)
+                    + season.floodBias * 0.25;
+                if (risk > 0.45) visibleFlood++;
+                if (aquatic && Number(hydrology.temperature[index]) < 0.28 && season.snowCover > 0.5) visibleIce++;
+            }
+        }
+        let visibleWorks = 0;
+        for (const key of Object.keys(state.water?.tiles || {})) {
+            const [x, y] = key.split(":").map(Number);
+            if (x < minX || x > maxX || y < minY || y > maxY) continue;
+            const record = state.water.tiles[key];
+            if (Object.keys(record?.works || {}).some(id => record.works[id]?.condition > 0.05)) visibleWorks++;
+        }
+        if (!visibleWater && !visibleWet && !visibleFlood) {
+            throw new Error("The water performance scene has no visible hydrology cells");
+        }
+        return {
+            mapLayer: state.mapLayer,
+            viewport: [window.innerWidth, window.innerHeight],
+            canvas: { width: viewW, height: viewH },
+            renderScale: scale,
+            zoom: state.zoom,
+            cssZoom: state.zoom / scale,
+            camera: { x: state.camera.x, y: state.camera.y },
+            world: { width: W, height: H, cell: CELL },
+            cameraCell: { x: best.x, y: best.y },
+            exploredTiles: W * H,
+            visibleCells,
+            visibleWater,
+            visibleWet,
+            visibleChannel,
+            visibleFlood,
+            visibleIce,
+            visibleWorks,
+            hydrology: { ...(hydrology.counts || {}) },
+            season: { dayOfYear: state.dayOfYear, floodBias: season.floodBias, snowCover: season.snowCover }
+        };
+    }, { requestedLayer: MAP_LAYER, waterScene: WATER_SCENE });
 }
 
 async function applyLowEndSettings() {
@@ -1149,6 +1323,13 @@ try {
     }
     await installAutoResolver();
     await applyLowEndSettings();
+    const performanceScene = await applyPerformanceScene();
+    if (MAP_LAYER && performanceScene?.mapLayer !== MAP_LAYER) {
+        throw new Error("Performance scene map layer mismatch: " + performanceScene?.mapLayer);
+    }
+    if (WATER_SCENE) {
+        console.log("WATER SCENE " + JSON.stringify(performanceScene));
+    }
     // Applying settings invalidates the terrain detail cache. Let the one-time
     // rebuild settle before sampling steady play; otherwise the quiet sample
     // measures a settings change, not the game's normal frame budget.
@@ -1387,7 +1568,9 @@ try {
 
     // Player-facing panel flow: page the register, search with a live caret,
     // clear it, then close and reopen. This runs after the measured phases so
-    // it cannot change their budgets.
+    // it cannot change their budgets. The mobile command deck hides this tab,
+    // so the desktop audit is not part of the small-viewport performance run.
+    if (!MOBILE_PROFILE) {
     await page.locator("#command-open-btn").click();
     await page.locator('[data-command-tab="population"]').click();
     await page.locator("#population-search").waitFor();
@@ -1438,6 +1621,31 @@ try {
     assert.ok(reopened, "closing and reopening should restore a populated panel");
     await page.locator("#command-close").click().catch(() => {});
     await resumeAfterPanel();
+    }
+    // Capture the reference view after every frame-measured window has closed
+    // but before save/load, so the loaded realm cannot reset the map layer or
+    // leave the terrain canvas mid-rebuild. A screenshot forces a compositor
+    // readback and V8/GC activity, so it must never run inside a gate window.
+    if (SCREENSHOT) {
+        const viewState = await page.evaluate(async () => {
+            const { state } = await import("./js/core/state.js");
+            const saved = { isPaused: state.isPaused, weather: state.weather, timeOfDay: state.timeOfDay };
+            state.isPaused = true;
+            state.weather = "clear";
+            state.timeOfDay = 12;
+            return saved;
+        });
+        await page.waitForTimeout(900);
+        await mkdir(resolve(SCREENSHOT, ".."), { recursive: true });
+        await page.screenshot({ path: SCREENSHOT, animations: "disabled" });
+        console.log("SCREENSHOT " + SCREENSHOT);
+        await page.evaluate(async saved => {
+            const { state } = await import("./js/core/state.js");
+            state.isPaused = saved.isPaused;
+            state.weather = saved.weather;
+            state.timeOfDay = saved.timeOfDay;
+        }, viewState);
+    }
     const saveLoad = await measureSaveLoad();
     const heapEnd = await heapUsed();
 
@@ -1447,6 +1655,9 @@ try {
         baseUrl,
         forests: FORESTS,
         viewport: VIEWPORT,
+        mobileProfile: MOBILE_PROFILE,
+        mapLayer: MAP_LAYER || null,
+        waterScene: performanceScene,
         cpuThrottle: CPU_THROTTLE,
         softwareCanvas: process.env.PERF_SOFTWARE_CANVAS === "1",
         frameLimit: FRAME_LIMIT,

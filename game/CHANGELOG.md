@@ -1,13 +1,34 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.106.0`
-**Next development line:** `3.106.0-dev`
+**Current production version:** `3.106.1`
+**Next development line:** `3.106.1-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-11-29 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.106.1 — Wasser 1.5: gemessener Overlay-Pfad
+
+Die `WATER AND FLOOD`-Karte war im Landschaftszoom korrekt, aber ihr
+Zeichenpfad malte jede Wasser-, Feucht-, Ufer- und Hochwasserzelle einzeln pro
+Frame. Der bestehende Low-End-Render-/FPS-Referenzlauf konnte mit aktivem
+Overlay die üblichen zwei Jahre im Fünf-Minuten-Fenster nicht abschließen.
+
+Der Overlay-Pfad fasst jetzt benachbarte Zellen gleichen Stils zu horizontalen
+Läufen zusammen, zeichnet die statische Hydrologie einmal pro Viewport in einen
+Cache, setzt die saisonale Hochwasser-/Eisschicht je Alpha-Stufe darüber und
+präsentiert das fertige Bild mit einem Blit. Wasserwerk-Punkte bleiben live.
+Der Determinismus, die Simulation, die Speicherstände und die Darstellung
+bleiben unverändert.
+
+Gemessen mit dem unveränderten Referenzlauf (1366×768 und 390×844, 70%
+Render Scale, 60-fps-Cap, 4× CPU-Throttle, zwei Jahre): Overlay-p95 16.8 ms in
+Ruhe und Dichte auf beiden Profilen; Desktop 4.11/2.23% über 33 ms und
+0.22/0.17% über 50 ms; Mobile 0.42/1.01% über 33 ms und 0/0% über 50 ms. Der
+saubere Desktop-Lauf hatte keine Long Tasks, Save 249 ms, Load 1581 ms. Details
+und die Baseline stehen in `docs/WATER.md`.
 
 ## 3.106.0 — Wasser 1.5: Hydrologie, Wasserland und lebendige Wasserwirtschaft
 

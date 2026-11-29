@@ -127,6 +127,14 @@ let visibleCarrierIdsCache=new Set();
 let visibleCarrierIdsUntil=0;
 let particleDrawCount=0;
 let floaterDrawCount=0;
+// The hydrology wash is static between camera, zoom, season and hydrology
+// changes. Rasterising it once per viewport removes tens of thousands of
+// per-frame fillRect/style writes on the zoomed-out map without changing a
+// pixel of the overlay.
+let waterOverlayCanvas=null;
+let waterOverlayKey="";
+let waterFrameCanvas=null;
+let waterFrameKey="";
 
 // Read-only diagnostics for the real-browser occlusion audit.
 export function visibleEntityIdsForTest(){return visibleEntitiesCache.map(entity=>entity.id);}
@@ -377,6 +385,114 @@ function drawRoadNetwork(ctx,zoom,camera,canvas){
 // These are presentation-only readings of the existing geography and road
 // records. They never mutate world state and are sampled coarsely so the
 // overlay stays cheap even on the colossal world sizes.
+
+// Paint the 1.5 hydrology base wash into any 2D context. Adjacent cells with
+// the same style are merged into one horizontal run; this preserves the wash
+// while removing the per-cell fillStyle/globalAlpha churn that dominated the
+// zoomed-out map. Narrow channels stay per-cell so their geometry is unchanged.
+// Flood bands and ice are seasonal and are painted live by paintWaterSeason().
+function paintWaterHydrology(target,hydrology,minX,minY,maxX,maxY,tileSize,camera){
+    const hydroCode=WATER_TYPE_BY_CODE;
+    const paintRun=(style,alpha,startX,endX,y,runHeight,offsetY=0)=>{
+        target.globalAlpha=alpha;
+        target.fillStyle=style;
+        target.fillRect(
+            startX*tileSize-camera.x,
+            y*tileSize-camera.y+offsetY,
+            (endX-startX+1)*tileSize,
+            runHeight
+        );
+    };
+    for(let y=minY;y<=maxY;y++){
+        let runStyle=null,runAlpha=0,runStart=0;
+        const flush=endX=>{
+            if(runStyle!==null&&endX>=runStart)paintRun(runStyle,runAlpha,runStart,endX,y,tileSize);
+            runStyle=null;
+        };
+        for(let x=minX;x<=maxX;x++){
+            if(!state.explored?.[x]?.[y]){flush(x-1);continue;}
+            const index=y*hydrology.width+x;
+            const typeId=hydroCode[hydrology.type[index]]||"none";
+            const wet=hydrology.wet[index];
+            const channel=hydrology.channel[index]===1;
+            const distance=hydrology.waterDistance[index];
+            const aquatic=typeId!=="none"&&typeId!=="dry-channel";
+            if(!aquatic&&!wet&&!channel&&distance>1){flush(x-1);continue;}
+            if(aquatic){
+                const style=WATER_TYPES[typeId]?.colour||"#3f7e92";
+                if(runStyle!==style||runAlpha!==.34){flush(x-1);runStart=x;runStyle=style;runAlpha=.34;}
+            }else if(wet){
+                const style=wet===3?"#596f4b":wet===2?"#6f8557":"#8a9463";
+                if(runStyle!==style||runAlpha!==.26){flush(x-1);runStart=x;runStyle=style;runAlpha=.26;}
+            }else if(channel){
+                flush(x-1);
+                target.globalAlpha=.62;
+                target.fillStyle=typeId==="dry-channel"?"#a38d62":"#65aeb5";
+                target.fillRect(x*tileSize-camera.x+Math.max(0,tileSize*.18),y*tileSize-camera.y+tileSize*.42,Math.max(1,tileSize*.64),Math.max(1,tileSize*.16));
+            }else{
+                if(runStyle!=="#c9b98b"||runAlpha!==.14){flush(x-1);runStart=x;runStyle="#c9b98b";runAlpha=.14;}
+            }
+        }
+        flush(maxX);
+    }
+    target.globalAlpha=1;
+}
+
+// Seasonal flood strips and ice ride above the cached base wash. Here too,
+// adjacent cells with the same alpha share a run, so a flooded spring map stays
+// cheap even though its band changes with the live season.
+function paintWaterSeason(target,hydrology,season,minX,minY,maxX,maxY,tileSize,camera){
+    const hydroCode=WATER_TYPE_BY_CODE;
+    const floodHeight=Math.max(1,tileSize*.16);
+    const paintRun=(style,alpha,startX,endX,y,runHeight,offsetY=0)=>{
+        target.globalAlpha=alpha;
+        target.fillStyle=style;
+        target.fillRect(
+            startX*tileSize-camera.x,
+            y*tileSize-camera.y+offsetY,
+            (endX-startX+1)*tileSize,
+            runHeight
+        );
+    };
+    for(let y=minY;y<=maxY;y++){
+        let floodStart=-1,floodAlpha=0;
+        const flushFlood=endX=>{
+            if(floodStart>=0&&endX>=floodStart)paintRun("#b9783f",floodAlpha,floodStart,endX,y,floodHeight);
+            floodStart=-1;
+        };
+        for(let x=minX;x<=maxX;x++){
+            if(!state.explored?.[x]?.[y]){flushFlood(x-1);continue;}
+            const index=y*hydrology.width+x;
+            const wet=hydrology.wet[index];
+            const distance=hydrology.waterDistance[index];
+            const risk=(wet===1?.55:wet?.4:distance<=1?.34:distance<=2?.12:0)+season.floodBias*0.25;
+            if(risk<=0.45){flushFlood(x-1);continue;}
+            const alpha=Math.min(.55,.24+risk*.3);
+            if(floodStart<0||alpha!==floodAlpha){flushFlood(x-1);floodStart=x;floodAlpha=alpha;}
+        }
+        flushFlood(maxX);
+        if(season.snowCover>0.5){
+            let iceStart=-1;
+            const flushIce=endX=>{
+                if(iceStart>=0&&endX>=iceStart)paintRun("#e8f2f4",.54,iceStart,endX,y,tileSize);
+                iceStart=-1;
+            };
+            for(let x=minX;x<=maxX;x++){
+                const index=y*hydrology.width+x;
+                const typeId=hydroCode[hydrology.type[index]]||"none";
+                const aquatic=typeId!=="none"&&typeId!=="dry-channel";
+                if(!state.explored?.[x]?.[y]||!aquatic||Number(hydrology.temperature[index])>=0.28){
+                    flushIce(x-1);
+                    continue;
+                }
+                if(iceStart<0)iceStart=x;
+            }
+            flushIce(maxX);
+        }
+    }
+    target.globalAlpha=1;
+}
+
 function drawMapLayer(ctx,zoom,camera,canvas){
     const layer=state.mapLayer;
     if(!layer||layer==="terrain")return;
@@ -564,55 +680,52 @@ function drawMapLayer(ctx,zoom,camera,canvas){
     }
     if(layer==="water"){
         // 1.5 hydrology overlay: the same derived grid the water panel reads.
-        // Only visible, explored cells are looped, so the cost is bounded by
-        // the viewport rather than by world size.
+        // Only visible, explored cells are painted, so the cost is bounded by
+        // the viewport rather than by world size. The wash only changes when
+        // the camera, zoom, season or derived grid changes, so it is cached for
+        // the intervening frames; work markers below stay live.
         const hydrology=state.hydrology;
         if(!hydrology){ctx.restore();return;}
         const season=waterSeasonAt(state.dayOfYear,state.worldOptions?.climate||"temperate");
-        const hydroCode=WATER_TYPE_BY_CODE;
-        for(let y=minY;y<=maxY;y++){
-            for(let x=minX;x<=maxX;x++){
-                if(!state.explored?.[x]?.[y])continue;
-                const index=y*hydrology.width+x;
-                const typeId=hydroCode[hydrology.type[index]]||"none";
-                const wet=hydrology.wet[index];
-                const channel=hydrology.channel[index]===1;
-                const distance=hydrology.waterDistance[index];
-                const aquatic=typeId!=="none"&&typeId!=="dry-channel";
-                if(!aquatic&&!wet&&!channel&&distance>1)continue;
-                const left=x*tileSize-camera.x,top=y*tileSize-camera.y;
-                if(left+tileSize<0||top+tileSize<0||left>canvas.width||top>canvas.height)continue;
-                if(aquatic){
-                    ctx.globalAlpha=.34;
-                    ctx.fillStyle=WATER_TYPES[typeId]?.colour||"#3f7e92";
-                    ctx.fillRect(left,top,tileSize,tileSize);
-                }else if(wet){
-                    ctx.globalAlpha=.26;
-                    ctx.fillStyle=wet===3?"#596f4b":wet===2?"#6f8557":"#8a9463";
-                    ctx.fillRect(left,top,tileSize,tileSize);
-                }else if(channel){
-                    ctx.globalAlpha=.62;
-                    ctx.fillStyle=typeId==="dry-channel"?"#a38d62":"#65aeb5";
-                    ctx.fillRect(left+Math.max(0,tileSize*.18),top+tileSize*.42,Math.max(1,tileSize*.64),Math.max(1,tileSize*.16));
-                }else{
-                    ctx.globalAlpha=.14;
-                    ctx.fillStyle="#c9b98b";
-                    ctx.fillRect(left,top,tileSize,tileSize);
-                }
-                const risk=(wet===1?.55:wet?.4:distance<=1?.34:distance<=2?.12:0)+season.floodBias*0.25;
-                if(risk>0.45){
-                    ctx.globalAlpha=Math.min(.55,.24+risk*.3);
-                    ctx.fillStyle="#b9783f";
-                    ctx.fillRect(left,top,tileSize,Math.max(1,tileSize*.16));
-                }
-                if(aquatic&&Number(hydrology.temperature[index])<0.28&&season.snowCover>0.5){
-                    ctx.globalAlpha=.54;
-                    ctx.fillStyle="#e8f2f4";
-                    ctx.fillRect(left,top,tileSize,tileSize);
-                }
+        const cacheKey=[
+            hydrology.key||"hydrology",camera.x,camera.y,zoom,canvas.width,canvas.height
+        ].join("|");
+        if(cacheKey!==waterOverlayKey){
+            if(!waterOverlayCanvas)waterOverlayCanvas=document.createElement("canvas");
+            if(waterOverlayCanvas.width!==canvas.width||waterOverlayCanvas.height!==canvas.height){
+                waterOverlayCanvas.width=canvas.width;
+                waterOverlayCanvas.height=canvas.height;
             }
+            const cacheCtx=waterOverlayCanvas.getContext("2d");
+            cacheCtx.setTransform(1,0,0,1,0,0);
+            cacheCtx.globalAlpha=1;
+            cacheCtx.clearRect(0,0,waterOverlayCanvas.width,waterOverlayCanvas.height);
+            paintWaterHydrology(cacheCtx,hydrology,minX,minY,maxX,maxY,tileSize,camera);
+            waterOverlayKey=cacheKey;
+        }
+        // The flood band moves continuously, but its alpha changes by less than
+        // one 8-bit step inside a 0.02 flood-bias bucket. Compose the seasonal
+        // layer over the cached base per bucket, then present the finished
+        // viewport with one blit instead of repainting the shoreline daily.
+        const frameKey=[
+            cacheKey,Math.round(season.floodBias*50),Math.round(season.snowCover*100)
+        ].join("|");
+        if(frameKey!==waterFrameKey){
+            if(!waterFrameCanvas)waterFrameCanvas=document.createElement("canvas");
+            if(waterFrameCanvas.width!==canvas.width||waterFrameCanvas.height!==canvas.height){
+                waterFrameCanvas.width=canvas.width;
+                waterFrameCanvas.height=canvas.height;
+            }
+            const frameCtx=waterFrameCanvas.getContext("2d");
+            frameCtx.setTransform(1,0,0,1,0,0);
+            frameCtx.globalAlpha=1;
+            frameCtx.clearRect(0,0,waterFrameCanvas.width,waterFrameCanvas.height);
+            frameCtx.drawImage(waterOverlayCanvas,0,0);
+            paintWaterSeason(frameCtx,hydrology,season,minX,minY,maxX,maxY,tileSize,camera);
+            waterFrameKey=frameKey;
         }
         ctx.globalAlpha=1;
+        ctx.drawImage(waterFrameCanvas,0,0);
         const workColors={supply:"#7fc7d0",field:"#9fc47c",control:"#cfae6b",industry:"#b58b6a",crossing:"#ded6bd",harvest:"#83bcd0",repair:"#94bd8c"};
         for(const [key,record] of Object.entries(state.water?.tiles||{})){
             const [x,y]=key.split(":").map(Number);

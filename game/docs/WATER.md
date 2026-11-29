@@ -1,6 +1,6 @@
 # Water, Hydrology and Aquatic Land — 1.5
 
-**Spec:** `1.5.1–1.5.12` · **Runtime:** `world/water.js`, `systems/water.js` · **Survey:** Realm Management → `WATER` · **Map layer:** `WATER AND FLOOD` · **Persistence:** bounded optional water ledger v1 (old saves load with no water record) · **Version:** `3.106.0`
+**Spec:** `1.5.1–1.5.12` · **Runtime:** `world/water.js`, `systems/water.js` · **Survey:** Realm Management → `WATER` · **Map layer:** `WATER AND FLOOD` · **Persistence:** bounded optional water ledger v1 (old saves load with no water record) · **Version:** `3.106.1`
 
 ## What this layer is
 
@@ -218,6 +218,42 @@ cells. The annual pass reads only the bounded ledger and 18 province records;
 seasonal changes run four times per year. Per-tile effect reads are O(1) after
 a revision change. No water work is added to the per-frame loop or to every
 tick, and no distantly simulated tile is visited at full detail.
+
+### WATER AND FLOOD map overlay
+
+`tests/browser/low-end-performance.mjs` is the shared render/FPS reference. It
+now accepts `PERF_MAP_LAYER=terrain|water`, `PERF_WATER_SCENE=1` (landscape zoom
+on the densest hydrology window) and `PERF_MOBILE=1` / `PERF_VIEWPORT=WxH`. The
+scene is presentation-only; years, render scale, CPU throttle, sample lengths
+and every gate stay unchanged. The standard desktop run uses 1366×768, 70%
+render scale, a 60 fps cap and 4× CPU throttle; the mobile run uses 390×844 with
+touch/mobile emulation. The 176×176 test realm exposes 24,640 cells at landscape
+zoom (10,680 water, 485 wetland, 10,852 flood band) on desktop and 8,930 cells
+(4,442 water, 189 wetland, 4,524 flood band) on mobile.
+
+The first implementation repainted every water, wetland, shoreline and flood
+cell each frame. It could not advance the standard two-year run inside the
+five-minute proof window. The overlay now merges adjacent equal-style cells into
+horizontal runs, caches the static hydrology wash per viewport, composes the
+seasonal flood/ice layer per alpha bucket, and presents the finished viewport
+with one blit. Water-work dots remain live so a newly built work appears
+immediately. Only the overlay draw path changed; simulation, save data and the
+map styling are untouched.
+
+| Phase, standard gate | Desktop terrain | Desktop water | Mobile terrain | Mobile water |
+| --- | ---: | ---: | ---: | ---: |
+| Frame p95 quiet / dense (≤ 33 ms) | 16.8 / 16.8 ms | 16.8 / 16.8 ms | 16.7 / 16.7 ms | 16.8 / 16.8 ms |
+| Frames > 33 ms quiet / dense (≤ 15%) | 1.48 / 1.92% | 4.11 / 2.23% | 0.21 / 0.67% | 0.42 / 1.01% |
+| Frames > 50 ms quiet / dense (≤ 3%) | 0 / 0.70% | 0.22 / 0.17% | 0 / 0% | 0 / 0% |
+| Canvas draw p95 quiet / dense | 8.0 / 6.1 ms | 11.5 / 9.2 ms | 5.5 / 6.8 ms | 6.2 / 8.0 ms |
+| Save / load (≤ 1000 / 2500 ms) | 255 / 1868 ms | 249 / 1581 ms | 321 / 2662 ms* | 305 / 2347 ms |
+
+The water frame gates pass on both profiles. The mobile baseline load in this
+shared container exceeded its unchanged budget by 162 ms; the water build loaded
+inside it. A separate mobile overlay run recorded two 52–63 ms host GC long
+tasks in the dense window while frame p95 stayed 16.8 ms; the clean desktop run
+recorded zero long tasks. The overlay's performance claim rests on the frame and
+draw gates, not on host GC timing.
 
 ## Verification
 
