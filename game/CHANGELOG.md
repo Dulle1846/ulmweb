@@ -1,13 +1,61 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.101.0`
-**Next development line:** `3.101.0-dev`
+**Current production version:** `3.102.0`
+**Next development line:** `3.102.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-11-29 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.102.0 — Bäume und Vegetation 1.3: Artenmerkmale, Kohortenalter und echte Hecken
+
+Die 1.3-Parzelle ist jetzt auch dort ein System, wo sie zuvor vor allem eine
+Sicht war. Jede Baumart trägt wirksame Merkmale für Wuchs, Lebensdauer,
+Holzausbeute, Holzpreis, Schatten, Trockenheit, Feuer und Bodenwirkung.
+`treeTraitsFor()` wird von Fällertrag, Holzpreis, Standortfit, natürlicher
+Verjüngung und Panel gemeinsam gelesen. Fällen zahlt deshalb je nach Art
+unterschiedlich viel Holz und Gold; abgestorbene Stämme liefern weniger und
+anderes Material.
+
+Pflanzungen tragen jetzt Alter, Vitalität, Standortfit und Herkunft. Sie
+wachsen über Setzling → jung → reif → alt → stehend abgestorben. Eine
+standortgerechte Pflanzung bleibt gesund und wird zur dauerhaften Kohorte;
+eine klimatisch oder nach Höhenstufe fremde Pflanzung ist ausdrücklich wählbar,
+verliert jährlich Vitalität und endet als tote Kohorte. Natürliche Kohorten
+altern auch ohne Spielereingriff mit dem Weltjahr und werden im Panel mit
+Stammzahl, Konkurrenz und Naturverjüngung geführt.
+
+**Hecken** sind eine echte Anlage: Hazel, Willow oder Rowan kosten Gold und
+Holz, altern, werden gepflegt, spenden Setzlingsschutz, bremsen Verdichtung und
+Erosion, senken die Brandgefahr und liefern jährlich Haselnüsse, Ruten oder
+Beeren in das bestehende Sammelregister. **Bodenflora** wird saisonal über alle
+erntbaren Kräuter, Blumen, Gräser und Farne gesammelt; **Heilmittel** wandelt
+gesammelte Heilpflanzen in den bestehenden königlichen Medizinvollrat um. Seltene
+Pflanzen hängen zusätzlich an Bestandsalter, Dichte und Boden.
+
+Die Bodenrückkopplung ist in beide Richtungen wirksam: Humus und Verdichtung
+bestimmen Keimung, Wachstum, Kohortenvitalität und Ertrag; die dominante Art
+prägt über ihr `soilHumus`-Merkmal die Bodenbewertung, Fällen, Pflanzen, Roden
+und Heckenpflege verändern den lokalen Boden, der Jahreslauf lässt ihn
+erholen. Das Wuchsmerkmal steuert die Setzlingsreife, und eine ausgewachsene
+Hecke ist Teil der gemeinsamen Feuersperre: sie verhindert neue Entzündung auf
+der Parzelle und dämpft die Ausbreitung, während eine tote Hecke diesen Schutz
+verliert. Alles bleibt im begrenzten 1.3-Ledger und in der bestehenden
+`forestStandAt()`-/`vegetationDensityAt()`-Sicht; keine zweite Karte, keine
+zweite Waldökonomie, keine Frame-Schleife. Alte Saves bleiben lesbar, weil alle
+neuen Felder optional sind.
+
+**Verifikation:** `npm test` grün mit **1.778 Tests** (0 Fehler), Syntax-/Import-Gate
+257 Quelldateien. Die deterministische 25-Jahres-Kampagne (Seed 20261108)
+besteht mit **10.040 Ticks**, Endjahr 26, **19,26 s** Laufzeit und
+**1,479 ms/Tick**; alle unveränderten Schwellen sind erfüllt. Der
+Browser-Referenzlauf `npm run test:tree-vegetation-ui` besteht auf **1440×900
+und 390×844** mit fünfzehn Punkten, Fällen, Sammeln, Hecke anlegen, Heilmittel,
+Brandschneise, Stumpfrodung, standortgerechter und fremder Artenwahl,
+Jahreszeitenwechsel, echtem Save/Continue-Ladevorgang, 44-px-Zielen und
+0 Konsolenfehlern.
 
 ## 3.101.0 — Bäume und Vegetation 1.3: echte Waldarbeit statt reiner Anzeige
 

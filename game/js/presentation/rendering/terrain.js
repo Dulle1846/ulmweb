@@ -47,7 +47,7 @@ import {
     visibleTileBounds,
 } from './terrain-detail-grid.js';
 import { getResourceNodeAt } from '../../systems/resource-geography.js';
-import { treeVegetationSaplingsAt, treeVegetationStumpsAt } from '../../systems/tree-vegetation.js';
+import { treeVegetationHedgeAt, treeVegetationSaplingsAt, treeVegetationStumpsAt } from '../../systems/tree-vegetation.js';
 import { forestFaunaAt, forestFaunaSignAt, forestInsectAt } from '../../systems/forest-fauna.js';
 import { forestMistFactor, solarVector } from './daylight.js';
 import {
@@ -5682,10 +5682,26 @@ function drawForestGround(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, cli
 function drawParcelTraces(ctx, px, py, cellPx, x, y, dayOfYear, climateKey) {
     const stumps = treeVegetationStumpsAt(x, y);
     const saplings = treeVegetationSaplingsAt(x, y);
-    if (!stumps && !saplings) return;
+    const hedge = treeVegetationHedgeAt(x, y);
+    if (!stumps && !saplings && !hedge) return;
     const s = cellPx / 48;
     const seed = treeClusterSeed(x, y, Number(state.worldSeed) || 1);
     const season = seasonalState(dayOfYear, climateKey);
+    if (hedge) {
+        const cover = Math.max(0.18, Math.min(1, Number(hedge.cover) || 0.3));
+        ctx.save();
+        ctx.globalAlpha = hedge.dead ? 0.42 : 0.72;
+        ctx.fillStyle = hedge.dead ? "#7a6a52" : season.foliageTurn > 0.62 ? "#9a7d35" : "#4e7d3b";
+        for (let index = 0; index < 5; index++) {
+            const bx = px + (0.12 + index * 0.19) * cellPx;
+            const by = py + (0.62 + (index % 2) * 0.06) * cellPx;
+            const r = (2.4 + cover * 2.2 + (index % 3) * 0.35) * s;
+            ctx.beginPath();
+            ctx.ellipse(bx, by, r, r * 0.62, -0.18, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
     for (let index = 0; index < Math.min(3, stumps); index++) {
         const r1 = treeClusterRoll(seed, 32 + index * 5);
         const r2 = treeClusterRoll(seed, 33 + index * 5);

@@ -299,10 +299,16 @@ function treeVegetationSection() {
         '<span class="tree-species" data-tree-species="' + esc(entry.id) + '"><b>' + esc(entry.label) + '</b><small>' + entry.percent + '% · ' + entry.heightM + ' m · ' + esc(entry.form) + '</small></span>'
     ).join("");
     const treeRows = (parcel.individuals || []).map((tree, index) =>
-        '<div class="tree-individual' + (tree.dead ? ' is-dead' : '') + '" data-tree-individual="' + index + '" data-tree-species="' + esc(tree.species) + '">' +
+        '<div class="tree-individual' + (tree.dead ? ' is-dead' : '') + (tree.cohort ? ' is-cohort' : '') + '" data-tree-individual="' + index + '" data-tree-species="' + esc(tree.species) + '">' +
         '<span class="tree-individual__mark">' + (tree.dead ? '†' : tree.conifer ? '▲' : '●') + '</span>' +
-        '<div><strong>' + esc(tree.label) + '</strong><small>' + esc(tree.ageLabel) + ' · ' + tree.heightM + ' m Höhe · ' + tree.crownM + ' m Krone' + (tree.dead ? ' · Totholz' : '') + '</small></div>' +
+        '<div><strong>' + esc(tree.label) + '</strong><small>' + esc(tree.ageLabel) + (tree.ageYears ? ' · ' + tree.ageYears + ' J.' : '') + ' · ' + tree.heightM + ' m Höhe · ' + tree.crownM + ' m Krone' + (tree.dead ? ' · Totholz' : '') + (tree.cohort ? ' · ' + esc(tree.origin === 'natural' ? 'Naturkohorte' : 'Pflanzkohorte') : '') + '</small></div>' +
         '<b>' + tree.heightM + '<small>m</small></b></div>'
+    ).join("");
+    const cohortRows = (parcel.cohorts || []).length
+        ? parcel.cohorts.map(cohort => '<span class="tree-cohort' + (cohort.dead ? ' is-dead' : '') + ' is-' + esc(cohort.origin) + '" data-tree-cohort="' + esc(cohort.id) + '" data-tree-cohort-stage="' + esc(cohort.stage) + '"><b>' + esc(cohort.label) + '</b><small>' + esc(cohort.stageLabelDe) + ' · ' + cohort.ageYears + ' J. · ' + cohort.count + ' Stämme · Fit ' + Math.round(cohort.siteFit * 100) + '% · Vitalität ' + Math.round(cohort.health * 100) + '%' + (cohort.foreign ? ' · standortfremd' : '') + '</small><em>' + esc(cohort.origin === 'natural' ? 'NATUR' : 'SPIELER') + '</em></span>').join("")
+        : '<span class="command-note">Noch keine Kohorte an diesem Tile.</span>';
+    const traitRows = Object.values(parcel.speciesTraits || {}).slice(0, 6).map(traits =>
+        '<span class="tree-trait" data-tree-trait="' + esc(traits.id) + '"><b>' + esc(traits.label) + '</b><small>Wuchs ' + Math.round(traits.growth * 100) + '% · Leben ' + traits.lifespan + ' J. · Holz ' + traits.timberYield.toFixed(2) + '× · Wert ' + traits.timberValue.toFixed(2) + '× · Trocken ' + Math.round(traits.drought * 100) + '% · Feuer ' + Math.round(traits.fire * 100) + '%</small></span>'
     ).join("");
     const ages = ['young', 'mature', 'old', 'dead'];
     const ageCounts = ages.map(age => (parcel.individuals || []).filter(tree => tree.ageClass === age).length);
@@ -321,12 +327,24 @@ function treeVegetationSection() {
     const fire = parcel.fire;
     const fell = parcel.actions?.fell || { ok: false, reason: "nicht verfügbar" };
     const plant = parcel.actions?.plant || { ok: false, reason: "nicht verfügbar" };
-    const planting = Array.isArray(parcel.planting) ? parcel.planting : [];
+    const planting = [...(Array.isArray(parcel.planting) ? parcel.planting : []),
+        ...(Array.isArray(parcel.plantingForeign) ? parcel.plantingForeign : [])];
     const plantPicker = planting.length
         ? '<label class="tree-plant-picker"><small>ARTENWAHL BEI DER AUFFORSTUNG</small><select data-tree-plant-species>' +
             planting.map((entry, index) => '<option value="' + esc(entry.id) + '"' + (index === 0 ? ' selected' : '') + '>' + esc(entry.label) + ' · ' + Math.round(entry.fit * 100) + '% · ' + esc(entry.note) + '</option>').join("") +
-            '</select><span>Nur standortgerechte Arten. Die Auswahl bestimmt die dauerhafte Folgekohorte.</span></label>'
+            '</select><span>Standortgerechte Arten gedeihen; fremde Arten sind ausdrücklich wählbar, kümmern aber und fallen aus.</span></label>'
         : '';
+    const hedge = parcel.hedge;
+    const hedgeAction = parcel.actions?.hedge || { ok: false, reason: "nicht verfügbar" };
+    const hedgeChoices = Array.isArray(hedgeAction.choices) ? hedgeAction.choices : [];
+    const hedgePicker = hedgeChoices.length
+        ? '<label class="tree-plant-picker"><small>HECKENART</small><select data-tree-hedge-species' + (hedge?.active ? ' disabled' : '') + '>' +
+            hedgeChoices.map((entry, index) => '<option value="' + esc(entry.id) + '"' + (index === 0 ? ' selected' : '') + '>' + esc(entry.label) + ' · ' + esc(entry.goods.join(', ')) + '</option>').join("") +
+            '</select><span>' + (hedge?.active ? 'Die bestehende Hecke wird gepflegt; Art bleibt erhalten.' : 'Hecken schützen Setzlinge, bremsen Erosion und liefern jährlich Früchte oder Ruten.') + '</span></label>'
+        : '';
+    const hedgeRows = hedge
+        ? '<span class="tree-hedge' + (hedge.active ? ' is-active' : ' is-dead') + '" data-tree-hedge="' + esc(hedge.species) + '" data-tree-hedge-active="' + (hedge.active ? '1' : '0') + '"><b>' + esc(hedge.label) + '</b><small>' + esc(hedge.ageLabel) + ' · ' + hedge.age + ' J. · ' + Math.round(hedge.health * 100) + '% Vitalität · ' + Math.round(hedge.cover * 100) + '% Deckung · Erosion −' + Math.round(hedge.effects.erosionProtection * 100) + '% · Setzlingsschutz +' + Math.round(hedge.effects.seedlingShelter * 100) + '% · Brandschutz +' + Math.round(hedge.effects.fireBreak * 100) + '%</small><em>' + (hedge.dead ? 'ABGESTORBEN' : 'AKTIV') + '</em></span>'
+        : '<span class="command-note">Keine Spielerhecke. Eine Hecke ist eine dauerhafte Anlage mit Kosten, Pflege und jährlichem Ertrag.</span>';
     const establishedRows = (parcel.established || []).length
         ? parcel.established.map(entry => '<span class="tree-established" data-tree-established="' + esc(entry.species) + '"><b>' + esc(entry.label) + '</b><small>' + entry.count + ' Stämme · seit ' + entry.year + '</small></span>').join("")
         : '<span class="command-note">Noch keine etablierte Pflanzung an diesem Tile.</span>';
@@ -340,6 +358,10 @@ function treeVegetationSection() {
     ].filter(Boolean).join(' · ') || 'keine lokale Wirkung';
     const targetTree = (parcel.individuals || [])[0];
     const fellLabel = targetTree ? "FÄLLEN · " + targetTree.label.toUpperCase() + " · " + targetTree.heightM + " m" : "BAUM FÄLLEN";
+    const dynamics = parcel.dynamics || {};
+    const medicineStock = Number(state.health?.medicineStock) || 0;
+    const herbCount = parcel.understory?.availableGoods?.length || 0;
+    const medicineCount = (parcel.understory?.medicinalGoods || []).length;
     const pointRows = TREE_VEGETATION_REQUIREMENTS.map(entry => {
         const active = parcel.requirements.includes(Number(entry.id.split(".").pop()));
         return '<span class="' + (active ? "is-active" : "") + '" data-tree-point="' + esc(entry.id) + '">' + esc(entry.id) + ' · ' + esc(entry.labelDe) + '</span>';
@@ -360,28 +382,38 @@ function treeVegetationSection() {
         '<div class="tree-species-list">' + (species || '<span class="tree-species is-empty"><b>Keine Baumkrone</b><small>Offenes Land</small></span>') + '</div>' +
         '<div class="tree-individuals">' + (treeRows || '<p class="command-note">Auf diesem Tile steht kein benannter Baum.</p>') + '</div>' +
         '<div class="tree-ages">' + ageBars + '</div>' +
+        '<div class="tree-cohorts"><small>KOHORTEN · ALTER UND VITALITÄT</small><div class="tree-cohort-list">' + cohortRows + '</div></div>' +
+        '<div class="tree-traits"><small>ARTMERKMALE · WIRKSAM IN ERTRAG, WACHSTUM UND RISIKO</small><div class="tree-trait-list">' + (traitRows || '<span class="command-note">Keine Baumart.</span>') + '</div></div>' +
         '<div class="tree-understory"><small>STRÄUCHER, HECKEN UND BODENFLORA</small><div class="tree-layers">' + layers + '</div></div>' +
+        '<div class="tree-hedge-box"><small>SPIELERHECKE</small>' + hedgeRows + '</div>' +
         '<div class="tree-rare-list"><small>SELTENE UND HEILPFLANZEN</small>' + rare + '</div>' +
         '<div class="tree-facts">' +
         '<span data-tree-soil="' + esc(soil.id) + '"><small>BODEN</small><b>' + esc(soil.labelDe) + ' · ' + soil.score + '</b></span>' +
         '<span data-tree-humus="' + soil.humusCm + '"><small>HUMUS</small><b>' + soil.humusCm + ' cm' + (soil.humusForm ? ' · ' + esc(soil.humusForm) : '') + '</b></span>' +
         '<span data-tree-altitude="' + esc(parcel.altitude.id) + '"><small>HÖHENLAGE</small><b>' + esc(parcel.altitude.labelDe) + ' · ' + esc(parcel.climate) + '</b></span>' +
-        '<span data-tree-fire="' + esc(fire.level) + '"><small>BRANDGEFAHR</small><b>' + percent(fire.risk) + ' · ' + esc(fire.levelDe) + '</b></span>' +
+        '<span data-tree-fire="' + esc(fire.level) + '" data-tree-fire-risk="' + fire.risk + '"><small>BRANDGEFAHR</small><b>' + percent(fire.risk) + ' · ' + esc(fire.levelDe) + '</b></span>' +
         '<span data-tree-phase="' + esc(parcel.leafPhase) + '"><small>LAUBWECHSEL</small><b>' + esc(parcel.leafPhaseLabelDe) + ' · ' + Math.round(parcel.deciduousShare * 100) + '% Laub</b></span>' +
         '<span data-tree-planted="' + parcel.planted + '"><small>SETZLINGE</small><b>' + parcel.planted + ' Pflanzung' + (parcel.planted === 1 ? '' : 'en') + '</b></span>' +
         '<span data-tree-established-count="' + (parcel.establishedCount || 0) + '"><small>ETABLIERT</small><b>' + (parcel.establishedCount || 0) + ' Stämme</b></span>' +
+        '<span data-tree-growth="' + (dynamics.growthFactor || 0) + '"><small>WACHSTUM / KEIMUNG</small><b>' + Math.round((dynamics.growthFactor || 0) * 100) + '% / ' + Math.round((dynamics.germination || 0) * 100) + '%</b></span>' +
+        '<span data-tree-regeneration="' + (dynamics.naturalRegeneration || 0) + '"><small>NATURVERJÜNGUNG</small><b>' + (dynamics.naturalRegeneration || 0) + ' Stämme · Konkurrenz ' + Math.round((dynamics.competition || 0) * 100) + '%</b></span>' +
+        '<span data-tree-hedge-effect="' + (hedge?.active ? 'active' : 'inactive') + '"><small>HECKE</small><b>' + (hedge ? esc(hedge.label) + ' · ' + Math.round(hedge.cover * 100) + '%' : 'keine') + '</b></span>' +
+        '<span data-tree-herbs="' + herbCount + '"><small>BODENFLORA</small><b>' + herbCount + ' erntbar · ' + medicineCount + ' Heilpflanzen · ' + medicineStock + ' Medizin</b></span>' +
         '<span data-tree-soil-effect="' + esc(soilEffectLabel) + '"><small>BODENWIRKUNG</small><b>' + esc(soilEffectLabel) + '</b></span>' +
         '<span data-tree-firebreak="' + (parcel.firebreak?.active ? 'active' : 'inactive') + '"><small>BRANDSCHNEISE</small><b>' + (parcel.firebreak?.active ? parcel.firebreak.daysLeft + ' Tage Schutz' : 'keine') + '</b></span>' +
         '</div>' +
-        '<p class="tree-fire-note">' + esc(fire.note) + ' Naturverjüngung und kontrolliertes Feuer laufen über das bestehende Forst-Sukzessionsmodell; Stümpfe bleiben ' + TREE_STUMP_LIFE_YEARS + ' Jahre sichtbar.</p>' +
+        '<p class="tree-fire-note">' + esc(fire.note) + ' Naturverjüngung, Konkurrenz und standortfremdes Ausfallen laufen über den bestehenden Bestand; Stümpfe bleiben ' + TREE_STUMP_LIFE_YEARS + ' Jahre sichtbar. Hecken und Kräuter schreiben in dasselbe Sammel- und Heilmittelregister.</p>' +
         '<div class="tree-established-list"><small>DAUERHAFTE PFLANZUNGEN</small>' + establishedRows + '</div>' +
         plantPicker +
+        hedgePicker +
         '<div class="tree-actions">' +
         '<button type="button" class="command-choice tree-action" data-tree-vegetation-action="fell" data-tree-x="' + focus.x + '" data-tree-y="' + focus.y + '"' + (fell.ok ? '' : ' disabled') + ' title="' + esc(fell.ok ? 'Einen Stamm entnehmen; der Stumpf bleibt stehen.' : fell.reason) + '">' + esc(fellLabel) + '</button>' +
         '<button type="button" class="command-choice tree-action" data-tree-vegetation-action="plant" data-tree-x="' + focus.x + '" data-tree-y="' + focus.y + '"' + (plant.ok ? '' : ' disabled') + ' title="' + esc(plant.ok ? 'Setzlinge der gewählten Art in eine Lichtung in Reichweite pflanzen.' : plant.reason) + '">AUFFORSTEN · ' + (plant.cost?.gold || 8) + ' GOLD + ' + (plant.cost?.food || 5) + ' NAHRUNG</button>' +
         '<button type="button" class="command-choice tree-action" data-tree-vegetation-action="gather" data-tree-x="' + focus.x + '" data-tree-y="' + focus.y + '"' + (gather.ok ? '' : ' disabled') + ' title="' + esc(gather.ok ? 'Reife Kräuter, Beeren und Waldprodukte über das bestehende Sammelregister ernten.' : gather.reason) + '">' + esc(gather.label || 'SAMMELN') + '</button>' +
         '<button type="button" class="command-choice tree-action" data-tree-vegetation-action="firebreak" data-tree-x="' + focus.x + '" data-tree-y="' + focus.y + '"' + (firebreak.ok ? '' : ' disabled') + ' title="' + esc(firebreak.ok ? 'Eine Brandschneise im bestehenden Forstschutz anlegen.' : firebreak.reason) + '">' + (firebreak.active ? 'BRANDSCHNEISE AKTIV · ' + firebreak.daysLeft + ' T' : 'BRANDSCHNEISE') + '</button>' +
         '<button type="button" class="command-choice tree-action" data-tree-vegetation-action="clearStump" data-tree-x="' + focus.x + '" data-tree-y="' + focus.y + '"' + (clearStump.ok ? '' : ' disabled') + ' title="' + esc(clearStump.ok ? 'Stumpf roden; der Boden wird entlastet.' : clearStump.reason) + '">STUMPF RODEN' + (clearStump.count ? ' · ' + clearStump.count : '') + '</button>' +
+        '<button type="button" class="command-choice tree-action" data-tree-vegetation-action="hedge" data-tree-x="' + focus.x + '" data-tree-y="' + focus.y + '"' + (hedgeAction.ok ? '' : ' disabled') + ' title="' + esc(hedgeAction.ok ? 'Hecke anlegen oder pflegen; Kosten, Dauer und Zustand sind echt.' : hedgeAction.reason) + '">' + (hedgeAction.label || 'HECKE ANLEGEN') + (hedgeAction.cost ? ' · ' + (hedgeAction.cost.gold || 0) + ' GOLD' + (hedgeAction.cost.wood ? ' + ' + hedgeAction.cost.wood + ' HOLZ' : '') : '') + '</button>' +
+        '<button type="button" class="command-choice tree-action" data-tree-vegetation-action="medicine" data-tree-x="' + focus.x + '" data-tree-y="' + focus.y + '"' + (parcel.actions?.medicine?.ok ? '' : ' disabled') + ' title="' + esc(parcel.actions?.medicine?.ok ? 'Gesammelte Heilpflanzen in den königlichen Heilmittelvorrat überführen.' : parcel.actions?.medicine?.reason || 'Erst Kräuter sammeln') + '">HEILMITTEL · ' + medicineStock + '</button>' +
         '</div>' +
         last +
         '<details class="tree-manifest"><summary>ALLE 15 PUNKTE · 1.3.1–15</summary><div class="tree-point-grid">' + pointRows + '</div><p class="command-note">Alle 15 Punkte sind implementiert; farbig sind die Punkte, die an dieser Parzelle aktuell zutreffen. Fällen, Sammeln, Artenwahl, Stumpfrodung und Brandschneise schreiben in bestehende Holz-, Sammel- und Forstschutzregister, nicht in eine zweite Ökonomie.</p></details>' +

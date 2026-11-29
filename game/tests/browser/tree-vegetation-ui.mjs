@@ -85,7 +85,10 @@ async function runViewport(viewport, index) {
         const gather = section.querySelector('[data-tree-vegetation-action="gather"]');
         const firebreak = section.querySelector('[data-tree-vegetation-action="firebreak"]');
         const clearStump = section.querySelector('[data-tree-vegetation-action="clearStump"]');
+        const hedgeButton = section.querySelector('[data-tree-vegetation-action="hedge"]');
+        const medicineButton = section.querySelector('[data-tree-vegetation-action="medicine"]');
         const speciesSelect = section.querySelector('[data-tree-plant-species]');
+        const hedge = section.querySelector('[data-tree-hedge]');
         return {
             tile: survey.dataset.treeVegetationTile,
             kind: survey.dataset.treeVegetation,
@@ -99,21 +102,31 @@ async function runViewport(viewport, index) {
             soil: section.querySelector("[data-tree-soil]")?.dataset.treeSoil,
             altitude: section.querySelector("[data-tree-altitude]")?.dataset.treeAltitude,
             fire: section.querySelector("[data-tree-fire]")?.dataset.treeFire,
+            fireRisk: Number(section.querySelector("[data-tree-fire]")?.dataset.treeFireRisk || 0),
             phase: section.querySelector("[data-tree-phase]")?.dataset.treePhase,
             stumps: Number(section.querySelector("[data-tree-vegetation] .tree-survey__badge b")?.textContent || 0),
             planted: Number(section.querySelector("[data-tree-planted]")?.dataset.treePlanted || 0),
             established: Number(section.querySelector("[data-tree-established-count]")?.dataset.treeEstablishedCount || 0),
             soilEffect: section.querySelector("[data-tree-soil-effect]")?.dataset.treeSoilEffect || "",
             firebreak: section.querySelector("[data-tree-firebreak]")?.dataset.treeFirebreak || "",
+            hedge: hedge?.dataset.treeHedge || null,
+            hedgeActive: hedge?.dataset.treeHedgeActive === "1",
+            cohorts: section.querySelectorAll("[data-tree-cohort]").length,
+            cohortStages: [...section.querySelectorAll("[data-tree-cohort]")].map(node => node.dataset.treeCohortStage),
+            traits: section.querySelectorAll("[data-tree-trait]").length,
+            regeneration: Number(section.querySelector("[data-tree-regeneration]")?.dataset.treeRegeneration || 0),
+            herbs: Number(section.querySelector("[data-tree-herbs]")?.dataset.treeHerbs || 0),
             speciesOptions: speciesSelect ? [...speciesSelect.options].map(option => option.value) : [],
             fellDisabled: !fell || fell.disabled,
             plantDisabled: !plant || plant.disabled,
             gatherDisabled: !gather || gather.disabled,
             firebreakDisabled: !firebreak || firebreak.disabled,
             clearStumpDisabled: !clearStump || clearStump.disabled,
+            hedgeDisabled: !hedgeButton || hedgeButton.disabled,
+            medicineDisabled: !medicineButton || medicineButton.disabled,
             sectionOverflow: section.scrollWidth - section.clientWidth,
             documentOverflow: document.documentElement.scrollWidth - innerWidth,
-            touchTargets: [fell, plant, gather, firebreak, clearStump].filter(Boolean).map(button => Math.round(button.getBoundingClientRect().height)),
+            touchTargets: [fell, plant, gather, firebreak, clearStump, hedgeButton, medicineButton].filter(Boolean).map(button => Math.round(button.getBoundingClientRect().height)),
         };
     });
     const stepNext = async () => {
@@ -192,6 +205,9 @@ async function runViewport(viewport, index) {
         assert.equal(parcel.kind, "wood", "the survey must reach a real wood: " + JSON.stringify(parcel));
         assert.equal(parcel.fellDisabled, false, "a wooded parcel must offer felling");
         assert.ok(parcel.species.length >= 1 && parcel.individuals >= 1, "named canopy and stems");
+        assert.ok(parcel.cohorts >= 1, "the parcel must name at least one aging cohort");
+        assert.ok(parcel.traits >= 1, "the parcel must expose the species traits that drive yield and growth");
+        assert.equal(parcel.hedgeDisabled, false, "a wooded parcel must offer a real hedge investment");
         assert.equal(parcel.layers.length, 6, "shrubs, hedges, flowers, grasses, ferns, herbs");
         assert.ok(parcel.rare.length >= 1, "a rich wood must name at least one rare plant");
         assert.ok(["poor", "thin", "moderate", "rich", "deep"].includes(parcel.soil));
@@ -258,6 +274,30 @@ async function runViewport(viewport, index) {
         assert.ok(gathered.history >= 1, "the gather action must write the existing forest-gathering ledger");
         assert.ok(gathered.message.length > 0, "the gather action must report its real goods");
 
+        // A hedge is a player-built, aging feature. Plant it through the visible
+        // control and verify the shared ledger and the fire/soil reading change.
+        const fireBeforeHedge = (await readParcel()).fireRisk;
+        await page.locator('[data-tree-vegetation-action="hedge"]').click();
+        await page.locator("[data-tree-result]").waitFor({ state: "visible", timeout: 10000 });
+        await page.waitForTimeout(120);
+        const hedged = await readParcel();
+        assert.equal(hedged.hedgeActive, true, "the planted hedge must appear as active");
+        assert.ok(hedged.hedge, "the hedge species must be named in the survey");
+        assert.ok(hedged.fireRisk < fireBeforeHedge, "the hedge must change the parcel fire reading");
+
+        if ((await readParcel()).medicineDisabled) {
+            await page.locator('[data-tree-vegetation-action="gather"]').click();
+            await page.locator("[data-tree-result]").waitFor({ state: "visible", timeout: 10000 });
+            await page.waitForTimeout(120);
+        }
+        const medicineBefore = await page.evaluate(async () => (await import("./js/core/state.js")).state.health?.medicineStock || 0);
+        assert.equal((await readParcel()).medicineDisabled, false, "gathered medicinal plants must enable the medicine action");
+        await page.locator('[data-tree-vegetation-action="medicine"]').click();
+        await page.locator("[data-tree-result]").waitFor({ state: "visible", timeout: 10000 });
+        await page.waitForTimeout(120);
+        const medicineAfter = await page.evaluate(async () => (await import("./js/core/state.js")).state.health?.medicineStock || 0);
+        assert.ok(medicineAfter > medicineBefore, "the medicine action must move real stock into royal medicine");
+
         await page.locator('[data-tree-vegetation-action="firebreak"]').click();
         await page.locator("[data-tree-result]").waitFor({ state: "visible", timeout: 10000 });
         await page.waitForTimeout(120);
@@ -319,6 +359,54 @@ async function runViewport(viewport, index) {
         });
         assert.ok(saved.hasSaveModule, "the save runtime exposes the normal snapshot");
         assert.ok(saved.tiles >= 1, "the felled/planted parcel enters the normal save");
+
+        // Change the season through the realm clock and reopen the survey; the
+        // leaf phase and seasonal flora are read from the same changed state.
+        const leafBeforeSeason = (await readParcel()).leaf;
+        await page.evaluate(async () => {
+            const { state } = await import("./js/core/state.js");
+            state.dayOfYear = 350;
+            state.seasonIndex = 3;
+            state.needsRender = true;
+        });
+        if (!(await page.locator("#command-modal").isVisible())) await openExplore();
+        await page.locator("#command-close").click();
+        await page.locator("#command-modal").waitFor({ state: "hidden", timeout: 10000 });
+        await openExplore();
+        const leafAfterSeason = (await readParcel()).leaf;
+        assert.notEqual(leafAfterSeason, leafBeforeSeason, "the seasonal pass must reach the parcel view");
+        await page.locator("#command-close").click();
+        await page.locator("#command-modal").waitFor({ state: "hidden", timeout: 10000 });
+
+        // The normal save button and Continue path is the player's own load
+        // path, not a test-only snapshot. Reload the page and verify the hedge,
+        // cohorts and planted parcel survive.
+        await page.locator("#save-btn").click();
+        await page.waitForTimeout(500);
+        await page.reload({ waitUntil: "domcontentloaded" });
+        await page.locator("#start-screen").waitFor({ state: "visible", timeout: 30000 });
+        await page.locator("#continue-game-btn").waitFor({ state: "visible", timeout: 10000 });
+        assert.equal(await page.locator("#continue-game-btn").isDisabled(), false, "the local save must be available to continue");
+        await page.locator("#continue-game-btn").click();
+        await page.waitForFunction(async () => (await import("./js/core/state.js")).state.hasStarted, null, { timeout: 45000 });
+        await openExplore();
+        const restoredParcel = await page.evaluate(async tile => {
+            const [x, y] = tile.split(":").map(Number);
+            const [{ treeVegetationParcelAt }, { state }] = await Promise.all([
+                import("./js/systems/tree-vegetation.js"), import("./js/core/state.js"),
+            ]);
+            const parcel = treeVegetationParcelAt(x, y);
+            return {
+                hedgeActive: Boolean(parcel.hedge?.active), species: parcel.hedge?.species || null,
+                cohorts: parcel.cohorts.length, planted: parcel.planted, stumps: parcel.stumps,
+                savedTile: Boolean(state.treeVegetation?.tiles[tile]),
+            };
+        }, parcel.tile);
+        assert.equal(restoredParcel.savedTile, true, "the hedge tile must survive the player save path");
+        assert.equal(restoredParcel.hedgeActive, true, "the hedge must survive the player save/load path");
+        assert.ok(restoredParcel.cohorts >= 1, "the aging cohorts must survive the player save/load path");
+        await screenshot("restored");
+
         await page.waitForTimeout(250);
         assert.deepEqual(errors, [], "the player path must stay free of page/console errors");
 

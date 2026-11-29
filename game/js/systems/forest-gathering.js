@@ -309,6 +309,29 @@ export function forestProductsAt(x, y, dayOfYear = state.dayOfYear) {
     };
 }
 
+// Shared hooks for the 1.3 hedge and medicinal-plant systems. They write into
+// the same forest-gathering ledger and royal medicine stock as every other
+// harvest; there is no second inventory.
+export function addForestGatheringStock(id, amount) {
+    const ledger = ensureForestGathering();
+    return addStock(ledger, id, amount);
+}
+
+/** Move already-gathered medicinal plants into the royal medicine stock. */
+export function convertForestMedicine(id, amount = 1) {
+    const ledger = ensureForestGathering();
+    const key = String(id);
+    if (!FOREST_GOODS[key]) return { ok: false, id: key, accepted: 0, reason: 'Unbekanntes Gut' };
+    const wanted = Math.max(0, Math.floor(number(amount, 1)));
+    const stock = Math.max(0, Math.floor(number(ledger.stock[key])));
+    const taken = Math.min(wanted, stock);
+    if (taken <= 0) return { ok: false, id: key, accepted: 0, reason: 'Kein Vorrat' };
+    const accepted = addMedicineStock(taken);
+    if (accepted <= 0) return { ok: false, id: key, accepted: 0, reason: 'Heilmittelvorrat ist voll' };
+    ledger.stock[key] = stock - accepted;
+    return { ok: true, id: key, accepted, stockAfter: ledger.stock[key] };
+}
+
 function addStock(ledger, id, amount, quality = null) {
     const key = String(id);
     if (!FOREST_GOODS[key] || !Number.isFinite(amount) || amount <= 0) return 0;

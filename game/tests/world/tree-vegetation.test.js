@@ -61,7 +61,7 @@ test("a parcel is deterministic and names species, ages, forms and sizes", () =>
     assert.deepEqual(second, first);
     assert.equal(first.version, TREE_VEGETATION_VERSION);
     assert.equal(first.speciesCount, 4);
-    assert.ok(first.individuals.length >= 1 && first.individuals.length <= 5);
+    assert.ok(first.individuals.length >= 1 && first.individuals.length <= 7);
     assert.ok(first.canopy.some(entry => entry.conifer === false));
     assert.ok(first.canopy.every(entry => entry.heightM > 0 && entry.percent > 0));
     assert.ok(new Set(first.individuals.map(tree => tree.ageClass)).size >= 1);

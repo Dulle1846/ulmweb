@@ -3,12 +3,17 @@ import assert from "node:assert/strict";
 import { state, resetState } from "../../js/core/state.js";
 import { initWorld } from "../../js/world/world.js";
 import { getResourceNodeAt } from "../../js/systems/resource-geography.js";
-import { TREE_ESTABLISHED_LIMIT, TREE_FELLED_PER_TILE_LIMIT, TREE_STUMP_LIFE_YEARS } from "../../js/world/tree-vegetation.js";
+import {
+    TREE_ESTABLISHED_LIMIT, TREE_FELLED_PER_TILE_LIMIT, TREE_HEDGE_COST,
+    TREE_STUMP_LIFE_YEARS, treeSaplingGrowthFor, treeSiteFitFor, treeTraitsFor, treeVegetationAt,
+} from "../../js/world/tree-vegetation.js";
+import { addForestGatheringStock } from "../../js/systems/forest-gathering.js";
+import { forestFireMayEnter } from "../../js/systems/forest-succession.js";
 import {
     TREE_PLANT_COST, TREE_STUMP_CLEAR_WOOD,
     TREE_VEGETATION_LIMITS, buildTreeFirebreakAt, clearTreeStumpAt, ensureTreeVegetation,
-    fellTreeAt, plantTreesAt, resetTreeVegetation, restoreTreeVegetation,
-    serializeTreeVegetation, treeFellingAvailability, treeGatherAt, treePlantingAvailability,
+    fellTreeAt, plantTreesAt, resetTreeVegetation,     restoreTreeVegetation, manageTreeHedgeAt,
+    serializeTreeVegetation, treeFellingAvailability, treeGatherAt, treeMedicineAt, treePlantingAvailability,
     treeStumpClearAvailability, treeVegetationParcelAt, treeVegetationPulse,
     treeVegetationSaplingsAt, treeVegetationStumpsAt, treeVegetationSurvey,
     updateTreeVegetation, validateTreeVegetationSnapshot,
@@ -29,6 +34,7 @@ const WORLD_OPTIONS = Object.freeze({
 });
 const SEED = 20261129;
 const STUMP_TILE_LIMIT = 512;
+const number = value => Number.isFinite(Number(value)) ? Number(value) : 0;
 
 function setup() {
     resetState();
@@ -304,4 +310,172 @@ test("gathering, stump clearing and firebreaks reuse the existing forest systems
     const protectedParcel = treeVegetationParcelAt(firebreak.x, firebreak.y);
     assert.equal(protectedParcel.firebreak.active, true);
     assert.ok(protectedParcel.firebreak.daysLeft > 0);
+});
+
+test("species traits are real, distinct and feeding the felling economy", () => {
+    setup();
+    const oak = treeTraitsFor("oak");
+    const birch = treeTraitsFor("birch");
+    const spruce = treeTraitsFor("spruce");
+    assert.ok(oak.lifespan > birch.lifespan);
+    assert.ok(oak.timberYield > birch.timberYield);
+    assert.ok(oak.timberValue > birch.timberValue);
+    assert.ok(birch.growth > oak.growth);
+    assert.ok(treeSaplingGrowthFor("birch") > treeSaplingGrowthFor("oak"));
+    assert.ok(spruce.fire > oak.fire);
+    assert.ok(spruce.soilHumus < oak.soilHumus);
+
+    const tile = forestTile(80);
+    const parcel = treeVegetationParcelAt(tile.x, tile.y);
+    const site = treeSiteFitFor("oak", parcel.stand, parcel.soil, parcel.altitude, parcel.climate);
+    const foreign = treeSiteFitFor("balsa", parcel.stand, parcel.soil, parcel.altitude, parcel.climate);
+    assert.equal(site.id, "oak");
+    assert.ok(site.fit >= 0.45);
+    assert.equal(foreign.foreign, true, "a tropical species must not silently count as native");
+    assert.ok(site.fit > foreign.fit);
+
+    const result = fellTreeAt(tile.x, tile.y);
+    assert.equal(result.ok, true, result.reason);
+    assert.ok(result.tree.yieldFactor > 0);
+    assert.ok(result.taken >= 2 && result.taken <= 16);
+    assert.ok(result.stockAfter < result.stockBefore);
+});
+
+test("foreign planting fails while a site-suited cohort ages into established trees", () => {
+    setup();
+    const tile = forestTile(100);
+    for (let index = 0; index < 6; index++) assert.equal(fellTreeAt(tile.x, tile.y).ok, true);
+    const offer = treeVegetationParcelAt(tile.x, tile.y);
+    const foreignChoice = offer.plantingForeign[0];
+    assert.ok(foreignChoice, "the chooser must expose a deliberate foreign choice");
+    const foreignPlanting = plantTreesAt(tile.x, tile.y, { species: foreignChoice.id });
+    assert.equal(foreignPlanting.ok, true, foreignPlanting.reason);
+    assert.equal(foreignPlanting.foreign, true);
+    for (let index = 0; index < 5; index++) {
+        state.year += 1;
+        updateTreeVegetation();
+    }
+    const failed = treeVegetationParcelAt(foreignPlanting.x, foreignPlanting.y);
+    const foreignCohort = failed.cohorts.find(cohort => cohort.species === foreignChoice.id && cohort.origin === 'established');
+    assert.ok(foreignCohort);
+    assert.equal(foreignCohort.dead, true, "a climate-foreign plantation must die rather than merely look foreign");
+    assert.equal(failed.established.find(entry => entry.species === foreignChoice.id)?.dead, true);
+
+    setup();
+    const suitedTile = forestTile(100);
+    for (let index = 0; index < 6; index++) assert.equal(fellTreeAt(suitedTile.x, suitedTile.y).ok, true);
+    const suitedOffer = treeVegetationParcelAt(suitedTile.x, suitedTile.y);
+    const suitedChoice = suitedOffer.planting[0];
+    const suitedPlanting = plantTreesAt(suitedTile.x, suitedTile.y, { species: suitedChoice.id });
+    assert.equal(suitedPlanting.ok, true, suitedPlanting.reason);
+    assert.equal(suitedPlanting.foreign, false);
+    for (let index = 0; index < 8; index++) {
+        state.year += 1;
+        updateTreeVegetation();
+    }
+    const grown = treeVegetationParcelAt(suitedPlanting.x, suitedPlanting.y);
+    const suitedCohort = grown.cohorts.find(cohort => cohort.species === suitedChoice.id && cohort.origin === 'established');
+    assert.ok(suitedCohort);
+    assert.equal(suitedCohort.dead, false);
+    assert.ok(suitedCohort.ageYears >= 8);
+    assert.ok(suitedCohort.health >= 0.5);
+});
+
+test("a hedge is an aging investment with soil, fire, crop and medicine effects", () => {
+    setup();
+    let tile = forestTile(80);
+    for (let y = 0; y < state.worldH && tile.node.forestFireRisk < 0.18; y++) {
+        for (let x = 0; x < state.worldW; x++) {
+            const node = getResourceNodeAt(x, y);
+            if (node?.forestCapacity >= 80 && number(node.forestFireRisk) >= 0.18) { tile = { x, y, node }; break; }
+        }
+        if (tile.node.forestFireRisk >= 0.18) break;
+    }
+    const before = treeVegetationParcelAt(tile.x, tile.y);
+    const gold = state.resources.gold;
+    const wood = state.resources.wood;
+    const hedge = manageTreeHedgeAt(tile.x, tile.y, { species: "hazel" });
+    assert.equal(hedge.ok, true, hedge.reason);
+    assert.equal(hedge.hedgeAction, "plant");
+    assert.equal(state.resources.gold, gold - TREE_HEDGE_COST.gold);
+    assert.equal(state.resources.wood, wood - TREE_HEDGE_COST.wood);
+    const after = treeVegetationParcelAt(tile.x, tile.y);
+    assert.equal(after.hedge.active, true);
+    assert.ok(after.hedge.effects.erosionProtection > 0.2);
+    assert.ok(after.fire.risk < before.fire.risk, "the hedge must actually lower fire risk");
+    assert.ok(after.soil.effect.compaction < 0, "the hedge must loosen the soil");
+    assert.ok(after.soil.effect.humus > 0, "the hedge must build humus");
+
+    state.year += 1;
+    updateTreeVegetation();
+    const grown = treeVegetationParcelAt(tile.x, tile.y);
+    assert.equal(grown.hedge.age, 1);
+    assert.equal(treeVegetationPulse().hedges, 1);
+    assert.ok(number(state.forestGathering?.stock?.hazelnuts) >= 1, "a bearing hedge must add a real harvest good");
+
+    addForestGatheringStock("herbs", 3);
+    const medicineBefore = number(state.health?.medicineStock);
+    const medicine = treeMedicineAt(tile.x, tile.y);
+    assert.equal(medicine.ok, true, medicine.reason);
+    assert.ok(number(state.health?.medicineStock) > medicineBefore);
+
+    const snapshot = serializeTreeVegetation();
+    restoreTreeVegetation(JSON.parse(JSON.stringify(snapshot)));
+    const restored = treeVegetationParcelAt(tile.x, tile.y);
+    assert.equal(restored.hedge.active, true);
+    assert.equal(restored.hedge.age, 1);
+    assert.ok(restored.hedge.cover > 0.3);
+
+    // A full hedge is part of the real fire gate, not only a lower number in
+    // the panel. A dead hedge leaves the parcel open again.
+    const record = state.treeVegetation.tiles[tile.x + ":" + tile.y];
+    record.hedge.cover = 0.82;
+    record.hedge.health = 1;
+    record.hedge.dead = false;
+    assert.equal(forestFireMayEnter(tile.x, tile.y), false);
+    record.hedge.dead = true;
+    assert.equal(forestFireMayEnter(tile.x, tile.y), true);
+});
+
+test("natural cohorts age and soil quality feeds germination, growth and rare plants", () => {
+    const sampleStand = {
+        forest: true, species: [{ id: "oak", weight: 4 }, { id: "birch", weight: 2 }],
+        ageClass: "mature", density: 0.6, canopy: 0.7, coniferShare: 0, deciduousShare: 1,
+        ground: { humus: 0.62, compaction: 0.1, flowers: 0.25, stumps: 0, litter: 0.5 },
+        understory: { shrub: 0.3, fern: 0.3, grass: 0.2, herb: 0.3 },
+        structure: { sapling: 0.3, medicinalHerbs: 0.35 }, moisture: 0.55, height: 0.45,
+        deadwood: 0.1, fireRisk: 0.2, goods: ["herbs", "wood-sorrel", "wild-garlic"],
+        dynamics: { soil: { mycorrhiza: 0.55, litterQuality: 0.6, humusDepthCm: 15 } },
+    };
+    const context = { seed: 20261129, climate: "temperate", dayOfYear: 150, stockRatio: 0.78 };
+    const early = treeVegetationAt(4, 4, { ...context, year: 1, stand: sampleStand });
+    const late = treeVegetationAt(4, 4, { ...context, year: 20, stand: sampleStand });
+    const earlyAges = early.cohorts.filter(cohort => cohort.origin === "natural").map(cohort => cohort.ageYears);
+    const lateAges = late.cohorts.filter(cohort => cohort.origin === "natural").map(cohort => cohort.ageYears);
+    assert.ok(earlyAges.length >= 1);
+    assert.ok(lateAges.length >= 1);
+    assert.ok(Math.max(...lateAges) > Math.max(...earlyAges), "natural cohorts must grow older without a player action");
+    assert.ok(late.dynamics.naturalRegeneration >= 1);
+
+    const poor = treeVegetationAt(4, 4, {
+        ...context, year: 5,
+        stand: { ...sampleStand, ground: { ...sampleStand.ground, humus: 0.12, compaction: 0.4 },
+            dynamics: { soil: { mycorrhiza: 0.15, litterQuality: 0.2, humusDepthCm: 2 } } },
+    });
+    const rich = treeVegetationAt(4, 4, {
+        ...context, year: 5,
+        stand: { ...sampleStand, ground: { ...sampleStand.ground, humus: 0.88, compaction: 0 },
+            dynamics: { soil: { mycorrhiza: 0.8, litterQuality: 0.8, humusDepthCm: 28 } } },
+    });
+    assert.ok(rich.soil.growthFactor > poor.soil.growthFactor);
+    assert.ok(rich.soil.germination > poor.soil.germination);
+    const oakSoil = treeVegetationAt(4, 4, {
+        ...context, year: 5, stand: { ...sampleStand, dominantSpecies: "oak", species: [{ id: "oak", weight: 5 }] },
+    });
+    const spruceSoil = treeVegetationAt(4, 4, {
+        ...context, year: 5, stand: { ...sampleStand, dominantSpecies: "spruce", species: [{ id: "spruce", weight: 5 }] },
+    });
+    assert.ok(oakSoil.soil.score > spruceSoil.soil.score, "humus-building species must improve the shared soil grade");
+    assert.ok(rich.dynamics.naturalRegeneration >= poor.dynamics.naturalRegeneration);
+    assert.ok(rich.planting[0].fit >= poor.planting[0].fit);
 });
