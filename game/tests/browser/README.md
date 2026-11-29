@@ -16,7 +16,14 @@ npm run test:keyboard
 npm run test:forester-stewardship
 npm run test:forester-stewardship-longrun
 npm run test:forest-stewardship-ui
+npm run test:tree-vegetation-ui
 ```
+
+`test:tree-vegetation-ui` founds a real realm, opens the Explore deck, reads all
+fifteen 1.3 points on a wooded parcel, fells three named stems through the
+buttons, checks stock/wood/stumps, plants saplings through the existing crew,
+and saves the realm. It runs at 1440 × 900 and 390 × 844 and writes panel plus
+before/after ground-zoom map references under `artifacts/tree-vegetation/`.
 
 `test:keyboard` is the keyboard-only player proof: pause with `P` from a
 focused control, arrow through both tablists, activate Bulk Repair and a market

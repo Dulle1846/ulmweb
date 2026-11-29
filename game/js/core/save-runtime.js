@@ -19,6 +19,7 @@ import { restoreResourceGeography, serializeResourceGeography } from "../systems
 import { restoreForestFauna, serializeForestFauna } from "../systems/forest-fauna.js";
 import { restoreForestGathering, serializeForestGathering } from "../systems/forest-gathering.js";
 import { restoreForestSuccession, serializeForestSuccession } from "../systems/forest-succession.js";
+import { restoreTreeVegetation, serializeTreeVegetation } from "../systems/tree-vegetation.js";
 import { restoreSwampWorks, serializeSwampWorks } from "../world/swamp-works.js";
 import { restoreMountainWorks, serializeMountainWorks } from "../world/mountain-works.js";
 import { restoreVolcanoWorks, serializeVolcanoWorks } from "../world/volcano-works.js";
@@ -240,6 +241,7 @@ export function createSaveSnapshot() {
         forestFauna: serializeForestFauna(),
         forestGathering: serializeForestGathering(),
         forestSuccession: serializeForestSuccession(),
+        treeVegetation: serializeTreeVegetation(),
         swampWorks: serializeSwampWorks(),
         mountainWorks: serializeMountainWorks(),
         volcanoWorks: serializeVolcanoWorks(),
@@ -332,6 +334,7 @@ export function restoreSaveSnapshot(snapshot) {
     restoreForestFauna(snapshot.forestFauna);
     restoreForestGathering(snapshot.forestGathering);
     restoreForestSuccession(snapshot.forestSuccession);
+    restoreTreeVegetation(snapshot.treeVegetation);
     restoreSwampWorks(snapshot.swampWorks);
     restoreMountainWorks(snapshot.mountainWorks);
     restoreVolcanoWorks(snapshot.volcanoWorks);

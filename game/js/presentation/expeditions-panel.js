@@ -6,6 +6,8 @@ import { getExpeditionSnapshot } from "../systems/expeditions.js";
 import { getSpecialBiomeSnapshot } from "../systems/special-biome-state.js";
 import { getTransitionSurvey, transitionAt, transitionGameplayFor } from "../world/transition-biomes.js";
 import { getVegetationDensitySurvey, VEGETATION_REQUIREMENTS, vegetationStructureFacets } from "../world/vegetation-density.js";
+import { TREE_STUMP_LIFE_YEARS, TREE_VEGETATION_REQUIREMENTS } from "../world/tree-vegetation.js";
+import { treeVegetationSurvey } from "../systems/tree-vegetation.js";
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, character => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -260,6 +262,8 @@ export function refreshTransitionSurvey(root = document) {
     section.innerHTML = transitionBiomeSection();
     const density = root?.querySelector?.("[data-vegetation-density-section]");
     if (density) density.innerHTML = vegetationDensitySection();
+    const trees = root?.querySelector?.("[data-tree-vegetation-section]");
+    if (trees) trees.innerHTML = treeVegetationSection();
     return true;
 }
 
@@ -268,6 +272,95 @@ export function refreshVegetationDensity(root = document) {
     if (!section) return false;
     section.innerHTML = vegetationDensitySection();
     return true;
+}
+
+const TREE_AGE_LABEL = Object.freeze({ young: 'JUNG', mature: 'REIF', old: 'ALT', dead: 'TOT' });
+
+export function refreshTreeVegetation(root = document) {
+    const section = root?.querySelector?.("[data-tree-vegetation-section]");
+    if (!section) return false;
+    section.innerHTML = treeVegetationSection();
+    return true;
+}
+
+// 1.3 — the player's own woodland parcel. Every number comes from the shared
+// stand and density profile; the actions are the only mutable part and they
+// write through the existing forest-stock and reforestation paths.
+function treeVegetationSection() {
+    const focus = surveyFocus || {
+        x: Math.floor((Number(state.worldW) || 1) / 2),
+        y: Math.floor((Number(state.worldH) || 1) / 2),
+    };
+    const survey = treeVegetationSurvey(focus.x, focus.y);
+    const parcel = survey.sample;
+    const pulse = survey.pulse;
+    const percent = value => Math.round((Number(value) || 0) * 100) + "%";
+    const species = (parcel.canopy || []).slice(0, 6).map(entry =>
+        '<span class="tree-species" data-tree-species="' + esc(entry.id) + '"><b>' + esc(entry.label) + '</b><small>' + entry.percent + '% · ' + entry.heightM + ' m · ' + esc(entry.form) + '</small></span>'
+    ).join("");
+    const treeRows = (parcel.individuals || []).map((tree, index) =>
+        '<div class="tree-individual' + (tree.dead ? ' is-dead' : '') + '" data-tree-individual="' + index + '" data-tree-species="' + esc(tree.species) + '">' +
+        '<span class="tree-individual__mark">' + (tree.dead ? '†' : tree.conifer ? '▲' : '●') + '</span>' +
+        '<div><strong>' + esc(tree.label) + '</strong><small>' + esc(tree.ageLabel) + ' · ' + tree.heightM + ' m Höhe · ' + tree.crownM + ' m Krone' + (tree.dead ? ' · Totholz' : '') + '</small></div>' +
+        '<b>' + tree.heightM + '<small>m</small></b></div>'
+    ).join("");
+    const ages = ['young', 'mature', 'old', 'dead'];
+    const ageCounts = ages.map(age => (parcel.individuals || []).filter(tree => tree.ageClass === age).length);
+    const ageTotal = Math.max(1, ageCounts.reduce((sum, count) => sum + count, 0));
+    const ageBars = ages.map((age, index) => {
+        const count = ageCounts[index];
+        return '<span class="tree-age" data-tree-age="' + age + '"><i style="width:' + Math.max(2, Math.round(count / ageTotal * 100)) + '%"></i><small>' + esc(TREE_AGE_LABEL[age]) + ' ' + count + '</small></span>';
+    }).join("");
+    const layers = (parcel.understory?.layers || []).map(layer =>
+        '<span class="tree-layer' + (layer.active ? ' is-active' : '') + '" data-tree-layer="' + esc(layer.id) + '"><b>' + esc(layer.labelDe) + '</b><small>' + percent(layer.cover) + '</small></span>'
+    ).join("");
+    const rare = parcel.understory?.rarePlants?.length
+        ? parcel.understory.rarePlants.map(plant => '<span class="tree-rare" data-tree-rare="' + esc(plant.id) + '"><b>' + esc(plant.labelDe) + '</b><small>' + esc(plant.rarity) + (plant.medicinal ? ' · Heilpflanze' : '') + ' · ' + esc(plant.note) + '</small></span>').join("")
+        : '<p class="command-note">Keine seltene Art an diesem Tile. Reichere Böden und alte Bestände tragen mehr.</p>';
+    const soil = parcel.soil;
+    const fire = parcel.fire;
+    const fell = parcel.actions?.fell || { ok: false, reason: "nicht verfügbar" };
+    const plant = parcel.actions?.plant || { ok: false, reason: "nicht verfügbar" };
+    const targetTree = (parcel.individuals || [])[0];
+    const fellLabel = targetTree ? "FÄLLEN · " + targetTree.label.toUpperCase() + " · " + targetTree.heightM + " m" : "BAUM FÄLLEN";
+    const pointRows = TREE_VEGETATION_REQUIREMENTS.map(entry => {
+        const active = parcel.requirements.includes(Number(entry.id.split(".").pop()));
+        return '<span class="' + (active ? "is-active" : "") + '" data-tree-point="' + esc(entry.id) + '">' + esc(entry.id) + ' · ' + esc(entry.labelDe) + '</span>';
+    }).join("");
+    const last = pulse.lastResult
+        ? '<p class="tree-result ' + (pulse.lastResult.ok ? "is-ok" : "is-fail") + '" data-tree-result="' + (pulse.lastResult.ok ? "ok" : "fail") + '">' + esc(pulse.lastResult.message || pulse.lastResult.reason || "Aktion ausgeführt") + '</p>'
+        : '';
+    const headline = parcel.forest
+        ? parcel.biome + ' · ' + parcel.leafPhaseLabelDe
+        : (parcel.densityLabel || 'Offenes Land');
+    return '<div class="command-section-title">1.3 · BÄUME UND VEGETATION</div>' +
+        '<div class="tree-summary"><div><small>UMGESETZT</small><strong>' + survey.implementedCount + ' / 15</strong></div><div><small>AKTIV AM TILE</small><strong>' + parcel.activeCount + ' / 15</strong></div><div><small>ARTEN</small><strong>' + parcel.speciesCount + '</strong></div><div><small>STÜMPFE</small><strong>' + parcel.stumps + '</strong></div><div><small>SELTENE PFLANZEN</small><strong>' + (parcel.understory?.rareCount || 0) + '</strong></div></div>' +
+        '<article class="tree-survey" data-tree-vegetation="' + (parcel.forest ? "wood" : "open") + '" data-tree-vegetation-tile="' + focus.x + ':' + focus.y + '" data-tree-density="' + parcel.densityBand + '" data-tree-leaf="' + esc(parcel.leafPhase) + '">' +
+        '<div class="tree-survey__head"><div><span class="special-biome-kicker">PARZELLE · STUFE ' + parcel.densityBand + ' / 5 · ' + esc(parcel.seasonLabel) + '</span><h4>' + esc(headline) + '</h4><p>' + (parcel.forest
+            ? parcel.speciesCount + ' Baumarten in der Krone, ' + parcel.individuals.length + ' benannte Stämme auf diesem Tile, ' + percent(parcel.density.density) + ' Vegetationsdichte. Boden: ' + esc(soil.labelDe) + ' (' + soil.score + '), Humus ' + soil.humusCm + ' cm.'
+            : 'Offene Vegetation ohne geschlossene Krone. Kraut-, Gras- und Strauchschicht tragen trotzdem die Bodenqualität ' + esc(soil.labelDe) + '.') + '</p></div><div class="tree-survey__badge"><b>' + parcel.stumps + '</b><small>STÜMPFE</small></div></div>' +
+        '<div class="tree-focus"><small>PARZELLE</small><strong>' + focus.x + ' · ' + focus.y + '</strong><span>PREV/NEXT oben steuert auch diese Probe.</span></div>' +
+        '<div class="tree-species-list">' + (species || '<span class="tree-species is-empty"><b>Keine Baumkrone</b><small>Offenes Land</small></span>') + '</div>' +
+        '<div class="tree-individuals">' + (treeRows || '<p class="command-note">Auf diesem Tile steht kein benannter Baum.</p>') + '</div>' +
+        '<div class="tree-ages">' + ageBars + '</div>' +
+        '<div class="tree-understory"><small>STRÄUCHER, HECKEN UND BODENFLORA</small><div class="tree-layers">' + layers + '</div></div>' +
+        '<div class="tree-rare-list"><small>SELTENE UND HEILPFLANZEN</small>' + rare + '</div>' +
+        '<div class="tree-facts">' +
+        '<span data-tree-soil="' + esc(soil.id) + '"><small>BODEN</small><b>' + esc(soil.labelDe) + ' · ' + soil.score + '</b></span>' +
+        '<span data-tree-humus="' + soil.humusCm + '"><small>HUMUS</small><b>' + soil.humusCm + ' cm' + (soil.humusForm ? ' · ' + esc(soil.humusForm) : '') + '</b></span>' +
+        '<span data-tree-altitude="' + esc(parcel.altitude.id) + '"><small>HÖHENLAGE</small><b>' + esc(parcel.altitude.labelDe) + ' · ' + esc(parcel.climate) + '</b></span>' +
+        '<span data-tree-fire="' + esc(fire.level) + '"><small>BRANDGEFAHR</small><b>' + percent(fire.risk) + ' · ' + esc(fire.levelDe) + '</b></span>' +
+        '<span data-tree-phase="' + esc(parcel.leafPhase) + '"><small>LAUBWECHSEL</small><b>' + esc(parcel.leafPhaseLabelDe) + ' · ' + Math.round(parcel.deciduousShare * 100) + '% Laub</b></span>' +
+        '<span data-tree-planted="' + parcel.planted + '"><small>SETZLINGE</small><b>' + parcel.planted + ' Pflanzung' + (parcel.planted === 1 ? '' : 'en') + '</b></span>' +
+        '</div>' +
+        '<p class="tree-fire-note">' + esc(fire.note) + ' Naturverjüngung und kontrolliertes Feuer laufen über das bestehende Forst-Sukzessionsmodell; Stümpfe bleiben ' + TREE_STUMP_LIFE_YEARS + ' Jahre sichtbar.</p>' +
+        '<div class="tree-actions">' +
+        '<button type="button" class="command-choice tree-action" data-tree-vegetation-action="fell" data-tree-x="' + focus.x + '" data-tree-y="' + focus.y + '"' + (fell.ok ? '' : ' disabled') + ' title="' + esc(fell.ok ? 'Einen Stamm entnehmen; der Stumpf bleibt stehen.' : fell.reason) + '">' + esc(fellLabel) + '</button>' +
+        '<button type="button" class="command-choice tree-action" data-tree-vegetation-action="plant" data-tree-x="' + focus.x + '" data-tree-y="' + focus.y + '"' + (plant.ok ? '' : ' disabled') + ' title="' + esc(plant.ok ? 'Setzlinge in eine Lichtung in Reichweite pflanzen.' : plant.reason) + '">AUFFORSTEN · ' + (plant.cost?.gold || 8) + ' GOLD + ' + (plant.cost?.food || 5) + ' NAHRUNG</button>' +
+        '</div>' +
+        last +
+        '<details class="tree-manifest"><summary>ALLE 15 PUNKTE · 1.3.1–15</summary><div class="tree-point-grid">' + pointRows + '</div><p class="command-note">Alle 15 Punkte sind implementiert; farbig sind die Punkte, die an dieser Parzelle aktuell zutreffen. Fällen und Aufforsten schreiben in das bestehende Holz- und Waldstock-Register, nicht in eine zweite Ökonomie.</p></details>' +
+        '</article>';
 }
 
 function vegetationDensitySection() {
@@ -357,6 +450,7 @@ export function renderExpeditionsPanel() {
         '<div class="command-section-title">FRAGMENTS & MAPS</div><div class="expedition-lore-list">' + lore + '</div>' +
         '<section class="transition-biome-section" data-transition-biome-section>' + transitionBiomeSection() + '</section>' +
         '<section class="vegetation-density-section" data-vegetation-density-section>' + vegetationDensitySection() + '</section>' +
+        '<section class="tree-vegetation-section" data-tree-vegetation-section>' + treeVegetationSection() + '</section>' +
         specialBiomeSection() +
         '<p class="command-note">Expeditions are deliberately bounded: eight sites per world, one active party, 24 reports and 40 fragments. Each landmark carries at most one four-stage chain with eight short field notes. A cleared site can be surveyed again for a smaller cache, but its principal discovery is recorded only once.</p>';
 }

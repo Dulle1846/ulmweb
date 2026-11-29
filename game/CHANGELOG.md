@@ -1,13 +1,51 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.99.0`
-**Next development line:** `3.99.0-dev`
+**Current production version:** `3.100.0`
+**Next development line:** `3.100.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
-**Last repository verification:** 2026-11-28 (UTC)
+**Last repository verification:** 2026-11-29 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.100.0 — Bäume und Vegetation 1.3 als echte Parzelle
+
+Die fünfzehn Punkte aus **1.3 Bäume und Vegetation** sind jetzt eine eigene,
+spielbare Schicht statt verstreuter Einzelmerkmale. Die neue Parzellenansicht
+im Explore-Tab (`1.3 · BÄUME UND VEGETATION`) liest denselben
+`forestStandAt()`- und `vegetationDensityAt()`-Bestand wie Renderer, Förster
+und Holzwirtschaft: Baumarten mit Mischungsanteil, Höhe und Wuchsform, junge,
+reife, alte und tote Stämme, Kronendichte, Sträucher/Büsche/Hecken, Blumen,
+Gräser, Farne und Kräuter, seltene und Heilpflanzen, Bodenstufe, Höhenlage,
+Klima, Laubphase und Brand-/Regenerationszustand. Kein zweiter Waldzustand,
+keine neue Karte.
+
+**Fällen** nimmt einen benannten Stamm über den bestehenden
+`harvestForest()`-Pfad aus dem echten Holzstock und schreibt den Stumpf mit
+Art, Alter, Höhe und Jahr in ein kleines, begrenztes Register (512 Parzellen,
+6 Stümpfe je Parzelle, 24 Einträge Historie). Der Stumpf bleibt **25 Jahre**
+sichtbar und wird vom Terrain aus demselben Register gezeichnet. **Aufforsten**
+ruft die vorhandene Pflanzentruppe (`reforestNearestForestTile`, 8 Gold + 5
+Nahrung) auf, stellt echten Bestand wieder her und zeigt die Setzlinge vier
+Wachstumsjahre lang. Alte Saves bleiben lesbar; ein Realm ohne Fällung oder
+Pflanzung führt im Jahreslauf nur über das leere Register.
+
+Die Jahresschicht altert nur das Register, nie die Karte. Die Parzellenprobe
+kostet rund 1 ms pro Panel-Aufbau und läuft ausschließlich beim Öffnen bzw. beim
+Jahreszeitenwechsel. Stümpfe und Setzlinge liegen als Vordergrundspur über
+Kronen und Unterwuchs, damit ein gefällter Stamm nicht hinter dem Restbestand
+verschwindet. Doku: [`docs/TREES_AND_VEGETATION.md`](docs/TREES_AND_VEGETATION.md).
+
+**Verifikation:** `npm test` grün mit **1.768 Tests** (0 Fehler), Syntax-/Import-
+Gate 257 Quelldateien. Die 25-Jahres-Kampagne (Seed 20261108) besteht mit
+**10.040 Ticks**, 26. Endjahr, 26,8 s Laufzeit und 1,663 ms pro Tick. Der neue
+Browser-Referenzlauf `npm run test:tree-vegetation-ui` besteht auf
+**1440×900 und 390×844**: alle 15 Punkte, 3 Stämme gefällt (**+24 Holz**,
+Bestand 97→73, 3 Stümpfe), 3 Setzlinge über die bestehende Truppe gepflanzt
+(**−8 Gold**, 22 Bestand zurück), Save mit einer Parzelle, keine Seiten- oder
+Konsolenfehler, kein horizontaler Überlauf und 44-px-Ziele auf dem Telefon.
+Referenzbilder: `artifacts/tree-vegetation/`.
 
 ## 3.99.0 — Erste Frontier-Aktion einer Sitzung wird vorgewärmt
 

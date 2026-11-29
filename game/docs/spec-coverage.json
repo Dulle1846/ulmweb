@@ -1,15 +1,15 @@
 {
   "version": 2,
   "generatedBy": "scripts/spec-audit.mjs",
-  "scope": "All numbered 1.1 and 1.2.1–1.2.18 requirements, including the 1.2.23.1.151–270 forest economy, culture, warfare and presentation with the field guide, the 1.2.23.2–16 frontier biome catalogue, plus the documented 2.x phases, 3.3–4.0 roadmap points, the 3.11 expedition chain, 3.8.14 noble arbitration, 3.9.12 atlas quest follow-ups and the 3.12 keyboard-only play contract.",
-  "commit": "fca41e56883df5617232bb98a36a6414f4109897",
-  "sourceHash": "3327ed8718f952c94c8dfe853e2de5bfe88ecadbab719976f4cb40a6e4ae1760",
-  "generatedAt": "2026-11-29T06:06:16+00:00",
+  "scope": "All numbered 1.1, 1.2.1–1.2.18 and 1.3 requirements, including the 1.2.23.1.151–270 forest economy, culture, warfare and presentation with the field guide, the 1.2.23.2–16 frontier biome catalogue, plus the documented 2.x phases, 3.3–4.0 roadmap points, the 3.11 expedition chain, 3.8.14 noble arbitration, 3.9.12 atlas quest follow-ups and the 3.12 keyboard-only play contract.",
+  "commit": "a84eebe9fd0a3ff1379c062740947ac686772a8b",
+  "sourceHash": "ecab95fc9ed642735e88fa1fe2a93c56b292bbe132c4616ff05f6bf8f72e1239",
+  "generatedAt": "2026-11-29T06:14:55+00:00",
   "totals": {
-    "total": 1834,
-    "implemented": 1834,
+    "total": 1849,
+    "implemented": 1849,
     "open": 0,
-    "sections": 47
+    "sections": 48
   },
   "collisions": [
     {
@@ -45656,6 +45656,467 @@
       "probeExtra": {},
       "probeAvailable": false,
       "probeObserved": 0,
+      "implemented": 15,
+      "open": 0,
+      "total": 15
+    },
+    {
+      "id": "1.3",
+      "title": "Trees and vegetation",
+      "points": [
+        {
+          "id": "1.3.1",
+          "label": "Different tree species",
+          "sourceStatus": "**implemented**",
+          "docEvidence": "Shared `FOREST_SPECIES` and regional species mixes; the parcel names up to five canopy cohorts with shares and timber. `treeVegetationAt()` `canopy`; `tests/world/tree-vegetation.test.js`.",
+          "status": "implemented",
+          "missing": [],
+          "consumers": [
+            "js/world/tree-vegetation.js#treeVegetationAt (simulation)",
+            "js/world/tree-vegetation.js#RARE_UNDERSTORY (understory catalog)",
+            "js/systems/tree-vegetation.js#fellTreeAt (felling action)",
+            "js/systems/tree-vegetation.js#plantTreesAt (afforestation action)",
+            "js/systems/tree-vegetation.js#updateTreeVegetation (annual ledger)",
+            "js/systems/resource-geography.js#harvestForest (shared stock)",
+            "js/systems/forest-succession.js#reforestNearestForestTile (planting crew)",
+            "js/presentation/rendering/terrain.js#drawParcelTraces (renderer)",
+            "js/presentation/expeditions-panel.js#treeVegetationSection (survey)",
+            "js/core/save-runtime.js#serializeTreeVegetation (persistence)"
+          ],
+          "tests": [
+            "tests/world/tree-vegetation.test.js",
+            "tests/systems/tree-vegetation.test.js"
+          ],
+          "probe": null
+        },
+        {
+          "id": "1.3.2",
+          "label": "Different sizes and growth forms",
+          "sourceStatus": "**implemented**",
+          "docEvidence": "Species height/crown/form plus young/mature/old/dead age scaling; each named stem carries height, crown and form. `buildIndividuals()`, `canopyCohorts()`.",
+          "status": "implemented",
+          "missing": [],
+          "consumers": [
+            "js/world/tree-vegetation.js#treeVegetationAt (simulation)",
+            "js/world/tree-vegetation.js#RARE_UNDERSTORY (understory catalog)",
+            "js/systems/tree-vegetation.js#fellTreeAt (felling action)",
+            "js/systems/tree-vegetation.js#plantTreesAt (afforestation action)",
+            "js/systems/tree-vegetation.js#updateTreeVegetation (annual ledger)",
+            "js/systems/resource-geography.js#harvestForest (shared stock)",
+            "js/systems/forest-succession.js#reforestNearestForestTile (planting crew)",
+            "js/presentation/rendering/terrain.js#drawParcelTraces (renderer)",
+            "js/presentation/expeditions-panel.js#treeVegetationSection (survey)",
+            "js/core/save-runtime.js#serializeTreeVegetation (persistence)"
+          ],
+          "tests": [
+            "tests/world/tree-vegetation.test.js",
+            "tests/systems/tree-vegetation.test.js"
+          ],
+          "probe": null
+        },
+        {
+          "id": "1.3.3",
+          "label": "Different tree densities",
+          "sourceStatus": "**implemented**",
+          "docEvidence": "The shared density bands and canopy closure decide the number of named stems (1–5) and the 1–5 density band. `treeVegetationAt().densityBand`.",
+          "status": "implemented",
+          "missing": [],
+          "consumers": [
+            "js/world/tree-vegetation.js#treeVegetationAt (simulation)",
+            "js/world/tree-vegetation.js#RARE_UNDERSTORY (understory catalog)",
+            "js/systems/tree-vegetation.js#fellTreeAt (felling action)",
+            "js/systems/tree-vegetation.js#plantTreesAt (afforestation action)",
+            "js/systems/tree-vegetation.js#updateTreeVegetation (annual ledger)",
+            "js/systems/resource-geography.js#harvestForest (shared stock)",
+            "js/systems/forest-succession.js#reforestNearestForestTile (planting crew)",
+            "js/presentation/rendering/terrain.js#drawParcelTraces (renderer)",
+            "js/presentation/expeditions-panel.js#treeVegetationSection (survey)",
+            "js/core/save-runtime.js#serializeTreeVegetation (persistence)"
+          ],
+          "tests": [
+            "tests/world/tree-vegetation.test.js",
+            "tests/systems/tree-vegetation.test.js"
+          ],
+          "probe": null
+        },
+        {
+          "id": "1.3.4",
+          "label": "Old, young and dead trees",
+          "sourceStatus": "**implemented**",
+          "docEvidence": "`ageStructure` selects young, mature and ancient stems; dead stems come from deadwood/disturbance. The survey renders each age class and a dead marker.",
+          "status": "implemented",
+          "missing": [],
+          "consumers": [
+            "js/world/tree-vegetation.js#treeVegetationAt (simulation)",
+            "js/world/tree-vegetation.js#RARE_UNDERSTORY (understory catalog)",
+            "js/systems/tree-vegetation.js#fellTreeAt (felling action)",
+            "js/systems/tree-vegetation.js#plantTreesAt (afforestation action)",
+            "js/systems/tree-vegetation.js#updateTreeVegetation (annual ledger)",
+            "js/systems/resource-geography.js#harvestForest (shared stock)",
+            "js/systems/forest-succession.js#reforestNearestForestTile (planting crew)",
+            "js/presentation/rendering/terrain.js#drawParcelTraces (renderer)",
+            "js/presentation/expeditions-panel.js#treeVegetationSection (survey)",
+            "js/core/save-runtime.js#serializeTreeVegetation (persistence)"
+          ],
+          "tests": [
+            "tests/world/tree-vegetation.test.js",
+            "tests/systems/tree-vegetation.test.js"
+          ],
+          "probe": null
+        },
+        {
+          "id": "1.3.5",
+          "label": "Tree species depending on the biome",
+          "sourceStatus": "**implemented**",
+          "docEvidence": "The 59 formations and 60 regional forest types already select species by site; the parcel reports the regional label, species mix and biome.",
+          "status": "implemented",
+          "missing": [],
+          "consumers": [
+            "js/world/tree-vegetation.js#treeVegetationAt (simulation)",
+            "js/world/tree-vegetation.js#RARE_UNDERSTORY (understory catalog)",
+            "js/systems/tree-vegetation.js#fellTreeAt (felling action)",
+            "js/systems/tree-vegetation.js#plantTreesAt (afforestation action)",
+            "js/systems/tree-vegetation.js#updateTreeVegetation (annual ledger)",
+            "js/systems/resource-geography.js#harvestForest (shared stock)",
+            "js/systems/forest-succession.js#reforestNearestForestTile (planting crew)",
+            "js/presentation/rendering/terrain.js#drawParcelTraces (renderer)",
+            "js/presentation/expeditions-panel.js#treeVegetationSection (survey)",
+            "js/core/save-runtime.js#serializeTreeVegetation (persistence)"
+          ],
+          "tests": [
+            "tests/world/tree-vegetation.test.js",
+            "tests/systems/tree-vegetation.test.js"
+          ],
+          "probe": null
+        },
+        {
+          "id": "1.3.6",
+          "label": "Tree species depending on altitude and climate",
+          "sourceStatus": "**implemented**",
+          "docEvidence": "`altitudeBandFor()` exposes lowland/hill/montane/subalpine and the climate string; formation selection already responds to height, temperature and climate.",
+          "status": "implemented",
+          "missing": [],
+          "consumers": [
+            "js/world/tree-vegetation.js#treeVegetationAt (simulation)",
+            "js/world/tree-vegetation.js#RARE_UNDERSTORY (understory catalog)",
+            "js/systems/tree-vegetation.js#fellTreeAt (felling action)",
+            "js/systems/tree-vegetation.js#plantTreesAt (afforestation action)",
+            "js/systems/tree-vegetation.js#updateTreeVegetation (annual ledger)",
+            "js/systems/resource-geography.js#harvestForest (shared stock)",
+            "js/systems/forest-succession.js#reforestNearestForestTile (planting crew)",
+            "js/presentation/rendering/terrain.js#drawParcelTraces (renderer)",
+            "js/presentation/expeditions-panel.js#treeVegetationSection (survey)",
+            "js/core/save-runtime.js#serializeTreeVegetation (persistence)"
+          ],
+          "tests": [
+            "tests/world/tree-vegetation.test.js",
+            "tests/systems/tree-vegetation.test.js"
+          ],
+          "probe": null
+        },
+        {
+          "id": "1.3.7",
+          "label": "Leaf change through the year",
+          "sourceStatus": "**implemented**",
+          "docEvidence": "`leafPhaseFor()` reads the shared `seasonalState()`: budding/leaf/turning/bare for deciduous woods, evergreen for conifers and tropical canopies. Survey refreshes on `kac:season-change`.",
+          "status": "implemented",
+          "missing": [],
+          "consumers": [
+            "js/world/tree-vegetation.js#treeVegetationAt (simulation)",
+            "js/world/tree-vegetation.js#RARE_UNDERSTORY (understory catalog)",
+            "js/systems/tree-vegetation.js#fellTreeAt (felling action)",
+            "js/systems/tree-vegetation.js#plantTreesAt (afforestation action)",
+            "js/systems/tree-vegetation.js#updateTreeVegetation (annual ledger)",
+            "js/systems/resource-geography.js#harvestForest (shared stock)",
+            "js/systems/forest-succession.js#reforestNearestForestTile (planting crew)",
+            "js/presentation/rendering/terrain.js#drawParcelTraces (renderer)",
+            "js/presentation/expeditions-panel.js#treeVegetationSection (survey)",
+            "js/core/save-runtime.js#serializeTreeVegetation (persistence)"
+          ],
+          "tests": [
+            "tests/world/tree-vegetation.test.js",
+            "tests/systems/tree-vegetation.test.js"
+          ],
+          "probe": null
+        },
+        {
+          "id": "1.3.8",
+          "label": "Trees can be felled",
+          "sourceStatus": "**implemented**",
+          "docEvidence": "`fellTreeAt()` selects a named stem, calls `harvestForest()` and adds the real timber to the realm. The button is disabled with a reason when the stock is too low or the parcel is full.",
+          "status": "implemented",
+          "missing": [],
+          "consumers": [
+            "js/world/tree-vegetation.js#treeVegetationAt (simulation)",
+            "js/world/tree-vegetation.js#RARE_UNDERSTORY (understory catalog)",
+            "js/systems/tree-vegetation.js#fellTreeAt (felling action)",
+            "js/systems/tree-vegetation.js#plantTreesAt (afforestation action)",
+            "js/systems/tree-vegetation.js#updateTreeVegetation (annual ledger)",
+            "js/systems/resource-geography.js#harvestForest (shared stock)",
+            "js/systems/forest-succession.js#reforestNearestForestTile (planting crew)",
+            "js/presentation/rendering/terrain.js#drawParcelTraces (renderer)",
+            "js/presentation/expeditions-panel.js#treeVegetationSection (survey)",
+            "js/core/save-runtime.js#serializeTreeVegetation (persistence)"
+          ],
+          "tests": [
+            "tests/world/tree-vegetation.test.js",
+            "tests/systems/tree-vegetation.test.js"
+          ],
+          "probe": null
+        },
+        {
+          "id": "1.3.9",
+          "label": "Stumps remain after felling",
+          "sourceStatus": "**implemented**",
+          "docEvidence": "Each felling writes a stump entry with species, age, height and year. The terrain draws the stump from the ledger and the survey ages the record; stumps persist 25 years. `drawParcelTraces()`.",
+          "status": "implemented",
+          "missing": [],
+          "consumers": [
+            "js/world/tree-vegetation.js#treeVegetationAt (simulation)",
+            "js/world/tree-vegetation.js#RARE_UNDERSTORY (understory catalog)",
+            "js/systems/tree-vegetation.js#fellTreeAt (felling action)",
+            "js/systems/tree-vegetation.js#plantTreesAt (afforestation action)",
+            "js/systems/tree-vegetation.js#updateTreeVegetation (annual ledger)",
+            "js/systems/resource-geography.js#harvestForest (shared stock)",
+            "js/systems/forest-succession.js#reforestNearestForestTile (planting crew)",
+            "js/presentation/rendering/terrain.js#drawParcelTraces (renderer)",
+            "js/presentation/expeditions-panel.js#treeVegetationSection (survey)",
+            "js/core/save-runtime.js#serializeTreeVegetation (persistence)"
+          ],
+          "tests": [
+            "tests/world/tree-vegetation.test.js",
+            "tests/systems/tree-vegetation.test.js"
+          ],
+          "probe": null
+        },
+        {
+          "id": "1.3.10",
+          "label": "Regrowing trees and afforestation",
+          "sourceStatus": "**implemented**",
+          "docEvidence": "Natural regrowth is the existing stock/succession model; the Aufforsten action calls `reforestNearestForestTile()`, pays gold/food, restores stock and records saplings for four growth years.",
+          "status": "implemented",
+          "missing": [],
+          "consumers": [
+            "js/world/tree-vegetation.js#treeVegetationAt (simulation)",
+            "js/world/tree-vegetation.js#RARE_UNDERSTORY (understory catalog)",
+            "js/systems/tree-vegetation.js#fellTreeAt (felling action)",
+            "js/systems/tree-vegetation.js#plantTreesAt (afforestation action)",
+            "js/systems/tree-vegetation.js#updateTreeVegetation (annual ledger)",
+            "js/systems/resource-geography.js#harvestForest (shared stock)",
+            "js/systems/forest-succession.js#reforestNearestForestTile (planting crew)",
+            "js/presentation/rendering/terrain.js#drawParcelTraces (renderer)",
+            "js/presentation/expeditions-panel.js#treeVegetationSection (survey)",
+            "js/core/save-runtime.js#serializeTreeVegetation (persistence)"
+          ],
+          "tests": [
+            "tests/world/tree-vegetation.test.js",
+            "tests/systems/tree-vegetation.test.js"
+          ],
+          "probe": null
+        },
+        {
+          "id": "1.3.11",
+          "label": "Forest fires and natural regeneration",
+          "sourceStatus": "**implemented**",
+          "docEvidence": "The shared succession model owns ignition, spread, firebreaks, controlled burns and recovery. The parcel reports fire risk, burned/recovering stage and the natural-regeneration note; it does not fork a second fire sim.",
+          "status": "implemented",
+          "missing": [],
+          "consumers": [
+            "js/world/tree-vegetation.js#treeVegetationAt (simulation)",
+            "js/world/tree-vegetation.js#RARE_UNDERSTORY (understory catalog)",
+            "js/systems/tree-vegetation.js#fellTreeAt (felling action)",
+            "js/systems/tree-vegetation.js#plantTreesAt (afforestation action)",
+            "js/systems/tree-vegetation.js#updateTreeVegetation (annual ledger)",
+            "js/systems/resource-geography.js#harvestForest (shared stock)",
+            "js/systems/forest-succession.js#reforestNearestForestTile (planting crew)",
+            "js/presentation/rendering/terrain.js#drawParcelTraces (renderer)",
+            "js/presentation/expeditions-panel.js#treeVegetationSection (survey)",
+            "js/core/save-runtime.js#serializeTreeVegetation (persistence)"
+          ],
+          "tests": [
+            "tests/world/tree-vegetation.test.js",
+            "tests/systems/tree-vegetation.test.js"
+          ],
+          "probe": null
+        },
+        {
+          "id": "1.3.12",
+          "label": "Shrubs, bushes and hedges",
+          "sourceStatus": "**implemented**",
+          "docEvidence": "`buildUnderstory()` names the shrub, hedge, flower, grass, fern and herb layers with cover values. Hedges appear on edges and clearings of wooded tiles.",
+          "status": "implemented",
+          "missing": [],
+          "consumers": [
+            "js/world/tree-vegetation.js#treeVegetationAt (simulation)",
+            "js/world/tree-vegetation.js#RARE_UNDERSTORY (understory catalog)",
+            "js/systems/tree-vegetation.js#fellTreeAt (felling action)",
+            "js/systems/tree-vegetation.js#plantTreesAt (afforestation action)",
+            "js/systems/tree-vegetation.js#updateTreeVegetation (annual ledger)",
+            "js/systems/resource-geography.js#harvestForest (shared stock)",
+            "js/systems/forest-succession.js#reforestNearestForestTile (planting crew)",
+            "js/presentation/rendering/terrain.js#drawParcelTraces (renderer)",
+            "js/presentation/expeditions-panel.js#treeVegetationSection (survey)",
+            "js/core/save-runtime.js#serializeTreeVegetation (persistence)"
+          ],
+          "tests": [
+            "tests/world/tree-vegetation.test.js",
+            "tests/systems/tree-vegetation.test.js"
+          ],
+          "probe": null
+        },
+        {
+          "id": "1.3.13",
+          "label": "Flowers, grasses, ferns and herbs",
+          "sourceStatus": "**implemented**",
+          "docEvidence": "The same layer reads the stand understorey and density structure; the survey shows each layer as active/inactive with a percentage.",
+          "status": "implemented",
+          "missing": [],
+          "consumers": [
+            "js/world/tree-vegetation.js#treeVegetationAt (simulation)",
+            "js/world/tree-vegetation.js#RARE_UNDERSTORY (understory catalog)",
+            "js/systems/tree-vegetation.js#fellTreeAt (felling action)",
+            "js/systems/tree-vegetation.js#plantTreesAt (afforestation action)",
+            "js/systems/tree-vegetation.js#updateTreeVegetation (annual ledger)",
+            "js/systems/resource-geography.js#harvestForest (shared stock)",
+            "js/systems/forest-succession.js#reforestNearestForestTile (planting crew)",
+            "js/presentation/rendering/terrain.js#drawParcelTraces (renderer)",
+            "js/presentation/expeditions-panel.js#treeVegetationSection (survey)",
+            "js/core/save-runtime.js#serializeTreeVegetation (persistence)"
+          ],
+          "tests": [
+            "tests/world/tree-vegetation.test.js",
+            "tests/systems/tree-vegetation.test.js"
+          ],
+          "probe": null
+        },
+        {
+          "id": "1.3.14",
+          "label": "Rare plants and medicinal plants",
+          "sourceStatus": "**implemented**",
+          "docEvidence": "`RARE_UNDERSTORY` maps twelve site-bound plants (Bärlauch, Baldrian, Eibe, Trüffel, Zunderschwamm and others) to soil, habitat and existing `FOREST_GOODS`. Findings show rarity, medicinal use and a note.",
+          "status": "implemented",
+          "missing": [],
+          "consumers": [
+            "js/world/tree-vegetation.js#treeVegetationAt (simulation)",
+            "js/world/tree-vegetation.js#RARE_UNDERSTORY (understory catalog)",
+            "js/systems/tree-vegetation.js#fellTreeAt (felling action)",
+            "js/systems/tree-vegetation.js#plantTreesAt (afforestation action)",
+            "js/systems/tree-vegetation.js#updateTreeVegetation (annual ledger)",
+            "js/systems/resource-geography.js#harvestForest (shared stock)",
+            "js/systems/forest-succession.js#reforestNearestForestTile (planting crew)",
+            "js/presentation/rendering/terrain.js#drawParcelTraces (renderer)",
+            "js/presentation/expeditions-panel.js#treeVegetationSection (survey)",
+            "js/core/save-runtime.js#serializeTreeVegetation (persistence)"
+          ],
+          "tests": [
+            "tests/world/tree-vegetation.test.js",
+            "tests/systems/tree-vegetation.test.js"
+          ],
+          "probe": null
+        },
+        {
+          "id": "1.3.15",
+          "label": "Vegetation depending on soil quality",
+          "sourceStatus": "**implemented**",
+          "docEvidence": "`soilFor()` derives poor/thin/moderate/rich/deep from humus, mycorrhiza, litter quality and compaction; the grade changes the favoured species and the rare-plant chance.",
+          "status": "implemented",
+          "missing": [],
+          "consumers": [
+            "js/world/tree-vegetation.js#treeVegetationAt (simulation)",
+            "js/world/tree-vegetation.js#RARE_UNDERSTORY (understory catalog)",
+            "js/systems/tree-vegetation.js#fellTreeAt (felling action)",
+            "js/systems/tree-vegetation.js#plantTreesAt (afforestation action)",
+            "js/systems/tree-vegetation.js#updateTreeVegetation (annual ledger)",
+            "js/systems/resource-geography.js#harvestForest (shared stock)",
+            "js/systems/forest-succession.js#reforestNearestForestTile (planting crew)",
+            "js/presentation/rendering/terrain.js#drawParcelTraces (renderer)",
+            "js/presentation/expeditions-panel.js#treeVegetationSection (survey)",
+            "js/core/save-runtime.js#serializeTreeVegetation (persistence)"
+          ],
+          "tests": [
+            "tests/world/tree-vegetation.test.js",
+            "tests/systems/tree-vegetation.test.js"
+          ],
+          "probe": null
+        }
+      ],
+      "consumers": [
+        {
+          "file": "js/world/tree-vegetation.js",
+          "symbol": "treeVegetationAt",
+          "role": "simulation",
+          "valid": true
+        },
+        {
+          "file": "js/world/tree-vegetation.js",
+          "symbol": "RARE_UNDERSTORY",
+          "role": "understory catalog",
+          "valid": true
+        },
+        {
+          "file": "js/systems/tree-vegetation.js",
+          "symbol": "fellTreeAt",
+          "role": "felling action",
+          "valid": true
+        },
+        {
+          "file": "js/systems/tree-vegetation.js",
+          "symbol": "plantTreesAt",
+          "role": "afforestation action",
+          "valid": true
+        },
+        {
+          "file": "js/systems/tree-vegetation.js",
+          "symbol": "updateTreeVegetation",
+          "role": "annual ledger",
+          "valid": true
+        },
+        {
+          "file": "js/systems/resource-geography.js",
+          "symbol": "harvestForest",
+          "role": "shared stock",
+          "valid": true
+        },
+        {
+          "file": "js/systems/forest-succession.js",
+          "symbol": "reforestNearestForestTile",
+          "role": "planting crew",
+          "valid": true
+        },
+        {
+          "file": "js/presentation/rendering/terrain.js",
+          "symbol": "drawParcelTraces",
+          "role": "renderer",
+          "valid": true
+        },
+        {
+          "file": "js/presentation/expeditions-panel.js",
+          "symbol": "treeVegetationSection",
+          "role": "survey",
+          "valid": true
+        },
+        {
+          "file": "js/core/save-runtime.js",
+          "symbol": "serializeTreeVegetation",
+          "role": "persistence",
+          "valid": true
+        }
+      ],
+      "tests": [
+        {
+          "file": "tests/world/tree-vegetation.test.js",
+          "valid": true
+        },
+        {
+          "file": "tests/systems/tree-vegetation.test.js",
+          "valid": true
+        }
+      ],
+      "source": "docs/TREES_AND_VEGETATION.md",
+      "note": "Parsed 15 numbered rows from docs/TREES_AND_VEGETATION.md.",
+      "probeFunction": null,
+      "probeClimate": "temperate",
+      "probeExtra": {},
       "implemented": 15,
       "open": 0,
       "total": 15

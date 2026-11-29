@@ -9,6 +9,7 @@ import { validateResourceGeographySnapshot } from "../systems/resource-geography
 import { validateForestFaunaSnapshot } from "../systems/forest-fauna.js";
 import { validateForestGatheringSnapshot } from "../systems/forest-gathering.js";
 import { validateForestSuccessionSnapshot } from "../systems/forest-succession.js";
+import { validateTreeVegetationSnapshot } from "../systems/tree-vegetation.js";
 import { validateSwampWorksSnapshot } from "../world/swamp-works.js";
 import { validateMountainWorksSnapshot } from "../world/mountain-works.js";
 import { validateVolcanoWorksSnapshot } from "../world/volcano-works.js";
@@ -238,6 +239,7 @@ export function validateSaveSnapshot(snapshot) {
     if (snapshot.forestFauna !== undefined) validateDomainSnapshot(snapshot.forestFauna, "forestFauna", validateForestFaunaSnapshot);
     if (snapshot.forestGathering !== undefined) validateDomainSnapshot(snapshot.forestGathering, "forestGathering", validateForestGatheringSnapshot);
     if (snapshot.forestSuccession !== undefined) validateDomainSnapshot(snapshot.forestSuccession, "forestSuccession", validateForestSuccessionSnapshot);
+    if (snapshot.treeVegetation !== undefined) validateDomainSnapshot(snapshot.treeVegetation, "treeVegetation", validateTreeVegetationSnapshot);
     if (snapshot.swampWorks !== undefined) validateDomainSnapshot(snapshot.swampWorks, "swampWorks", validateSwampWorksSnapshot);
     if (snapshot.mountainWorks !== undefined) validateDomainSnapshot(snapshot.mountainWorks, "mountainWorks", validateMountainWorksSnapshot);
     if (snapshot.volcanoWorks !== undefined) validateDomainSnapshot(snapshot.volcanoWorks, "volcanoWorks", validateVolcanoWorksSnapshot);

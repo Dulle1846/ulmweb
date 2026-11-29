@@ -2,13 +2,13 @@
 export const SPEC_COVERAGE = Object.freeze({
   "version": 2,
   "generatedBy": "scripts/spec-audit.mjs",
-  "commit": "fca41e56883df5617232bb98a36a6414f4109897",
-  "sourceHash": "3327ed8718f952c94c8dfe853e2de5bfe88ecadbab719976f4cb40a6e4ae1760",
+  "commit": "a84eebe9fd0a3ff1379c062740947ac686772a8b",
+  "sourceHash": "ecab95fc9ed642735e88fa1fe2a93c56b292bbe132c4616ff05f6bf8f72e1239",
   "totals": {
-    "total": 1834,
-    "implemented": 1834,
+    "total": 1849,
+    "implemented": 1849,
     "open": 0,
-    "sections": 47
+    "sections": 48
   },
   "nextSection": null,
   "collisions": [
@@ -597,6 +597,14 @@ export const SPEC_COVERAGE = Object.freeze({
       "implemented": 15,
       "open": 0,
       "source": "js/world/biome-frontiers.js"
+    },
+    {
+      "id": "1.3",
+      "title": "Trees and vegetation",
+      "total": 15,
+      "implemented": 15,
+      "open": 0,
+      "source": "docs/TREES_AND_VEGETATION.md"
     },
     {
       "id": "2.1",

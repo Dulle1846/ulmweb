@@ -1,0 +1,302 @@
+// Player proof for 1.3 Bäume und Vegetation.
+// Founds a realm through the visible start controls, opens the Explore deck,
+// reads all fifteen points on a real forest parcel, fells three trees through
+// the rendered buttons, checks stock/wood/stumps, plants saplings through the
+// existing crew, saves the realm once, and captures desktop + smartphone
+// references. It also pans the map onto the felled tile at ground zoom so the
+// stump overlay is visible in the screenshot.
+//
+// Usage: node tests/browser/tree-vegetation-ui.mjs
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { mkdir, readFile } from "node:fs/promises";
+import { dirname, extname, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { browserLaunchOptions, checkBrowser, printBrowserHelp } from "./browser-preflight.mjs";
+
+const gameRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+process.chdir(gameRoot);
+const seed = Number(process.env.TREE_UI_SEED || 20261129);
+const OUT = resolve(process.env.TREE_UI_OUT || "artifacts/tree-vegetation");
+const remoteBase = (process.env.TREE_UI_BASE_URL || "").trim().replace(/\/$/, "");
+const mimeTypes = {
+    ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8", ".json": "application/json", ".png": "image/png",
+    ".svg": "image/svg+xml", ".woff2": "font/woff2",
+};
+function staticServer() {
+    return createServer(async (request, response) => {
+        try {
+            const url = new URL(request.url || "/", "http://localhost");
+            const relative = decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname).slice(1);
+            const file = resolve(gameRoot, relative);
+            if (file !== gameRoot && !file.startsWith(gameRoot + sep)) { response.writeHead(403); response.end("Forbidden"); return; }
+            const body = await readFile(file);
+            response.writeHead(200, { "content-type": mimeTypes[extname(file)] || "application/octet-stream", "cache-control": "no-store" });
+            response.end(body);
+        } catch { response.writeHead(404); response.end("Not found"); }
+    });
+}
+
+const probe = await checkBrowser();
+if (!probe.ok) { printBrowserHelp(probe.error); process.exit(1); }
+await mkdir(OUT, { recursive: true });
+const { chromium } = await import("playwright");
+const server = remoteBase ? null : staticServer();
+if (server) await new Promise(done => server.listen(0, "127.0.0.1", done));
+const baseUrl = remoteBase || "http://127.0.0.1:" + server.address().port;
+const browser = await chromium.launch(browserLaunchOptions());
+const report = { seed, baseUrl, viewports: [], ok: false };
+
+async function runViewport(viewport, index) {
+    const context = await browser.newContext({
+        viewport, isMobile: viewport.width < 700, hasTouch: viewport.width < 700,
+        deviceScaleFactor: viewport.width < 700 ? 2 : 1, reducedMotion: "reduce",
+    });
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", error => errors.push("pageerror: " + error.message));
+    page.on("console", message => { if (message.type() === "error") errors.push("console: " + message.text()); });
+    const screenshot = async name => {
+        await page.waitForTimeout(180);
+        const path = resolve(OUT, `tree-vegetation-${viewport.width}x${viewport.height}-${name}.png`);
+        await page.screenshot({ path, fullPage: false });
+        return path;
+    };
+    const openExplore = async () => {
+        if (!(await page.locator("#command-modal").isVisible())) {
+            await page.locator("#command-open-btn").click();
+            await page.locator("#command-modal").waitFor({ state: "visible", timeout: 10000 });
+        }
+        const select = page.locator("#command-tab-select");
+        if (await select.isVisible()) await select.selectOption("explore");
+        else await page.locator('[data-command-tab="explore"]').click();
+        await page.locator("[data-tree-vegetation]").waitFor({ state: "visible", timeout: 30000 });
+        // On a phone the Explore deck hydrates progressively across frames.
+        // Wait for the bounded 15-point grid to finish mounting before reading
+        // the parcel, otherwise a mid-hydration snapshot can have fewer rows.
+        await page.waitForFunction(() => document.querySelectorAll("[data-tree-point]").length === 15, null, { timeout: 30000 });
+    };
+    const readParcel = () => page.evaluate(() => {
+        const section = document.querySelector("[data-tree-vegetation-section]");
+        const survey = section.querySelector("[data-tree-vegetation]");
+        const fell = section.querySelector('[data-tree-vegetation-action="fell"]');
+        const plant = section.querySelector('[data-tree-vegetation-action="plant"]');
+        return {
+            tile: survey.dataset.treeVegetationTile,
+            kind: survey.dataset.treeVegetation,
+            leaf: survey.dataset.treeLeaf,
+            points: [...section.querySelectorAll("[data-tree-point]")].map(node => node.dataset.treePoint),
+            activePoints: section.querySelectorAll("[data-tree-point].is-active").length,
+            species: [...section.querySelectorAll("[data-tree-species]")].map(node => node.textContent.trim()),
+            individuals: section.querySelectorAll("[data-tree-individual]").length,
+            layers: [...section.querySelectorAll("[data-tree-layer]")].map(node => node.dataset.treeLayer),
+            rare: [...section.querySelectorAll("[data-tree-rare]")].map(node => node.dataset.treeRare),
+            soil: section.querySelector("[data-tree-soil]")?.dataset.treeSoil,
+            altitude: section.querySelector("[data-tree-altitude]")?.dataset.treeAltitude,
+            fire: section.querySelector("[data-tree-fire]")?.dataset.treeFire,
+            phase: section.querySelector("[data-tree-phase]")?.dataset.treePhase,
+            stumps: Number(section.querySelector("[data-tree-vegetation] .tree-survey__badge b")?.textContent || 0),
+            planted: Number(section.querySelector("[data-tree-planted]")?.dataset.treePlanted || 0),
+            fellDisabled: !fell || fell.disabled,
+            plantDisabled: !plant || plant.disabled,
+            sectionOverflow: section.scrollWidth - section.clientWidth,
+            documentOverflow: document.documentElement.scrollWidth - innerWidth,
+            touchTargets: [fell, plant].filter(Boolean).map(button => Math.round(button.getBoundingClientRect().height)),
+        };
+    });
+    const stepNext = async () => {
+        const before = (await readParcel()).tile;
+        await page.locator('[data-transition-survey-step="1"]').click();
+        await page.waitForFunction(previous => {
+            const section = document.querySelector("[data-tree-vegetation-section]");
+            return section?.querySelector("[data-tree-vegetation]")?.dataset.treeVegetationTile !== previous;
+        }, before, { timeout: 10000 });
+        return (await readParcel()).tile;
+    };
+    const clickFell = async () => {
+        await page.locator('[data-tree-vegetation-action="fell"]').click();
+        await page.locator('[data-tree-result]').waitFor({ state: "visible", timeout: 10000 });
+        await page.waitForTimeout(120);
+    };
+    const frameCanvas = async (tile, name) => {
+        if (await page.locator("#command-modal").isVisible()) {
+            await page.locator("#command-close").click();
+            await page.locator("#command-modal").waitFor({ state: "hidden", timeout: 10000 });
+        }
+        await page.evaluate(async tile => {
+            const [{ state }, camera, config, notes] = await Promise.all([
+                import("./js/core/state.js"), import("./js/presentation/camera.js"),
+                import("./js/core/config.js"), import("./js/presentation/event-notifications.js"),
+            ]);
+            notes.clearTimelineNotifications();
+            document.querySelector("#action-toast")?.classList.add("hidden");
+            document.querySelector("#big-message-close")?.click?.();
+            const [x, y] = tile.split(":").map(Number);
+            state.zoom = 4.2;
+            state.zoomTarget = 4.2;
+            state.zoomAnchor = null;
+            state.camera.x = (x + 0.5) * config.CELL * state.zoom - state.canvas.width / 2;
+            state.camera.y = (y + 0.5) * config.CELL * state.zoom - state.canvas.height / 2;
+            camera.clampCamera();
+            state.needsRender = true;
+        }, tile);
+        await page.waitForTimeout(750);
+        await page.evaluate(async () => {
+            const notes = await import("./js/presentation/event-notifications.js");
+            notes.clearTimelineNotifications();
+            document.querySelector("#action-toast")?.classList.add("hidden");
+            document.querySelector("#big-message-close")?.click?.();
+        });
+        await page.waitForTimeout(250);
+        const path = resolve(OUT, `tree-vegetation-${viewport.width}x${viewport.height}-${name}.png`);
+        await page.locator("#canvas").screenshot({ path });
+        return path;
+    };
+
+    try {
+        await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded" });
+        await page.waitForTimeout(700);
+        await page.locator("#world-seed-input").fill(String(seed));
+        await page.locator("#player-name-input").fill("Tree Warden");
+        await page.locator("#start-new-game-btn").click();
+        await page.locator("#start-screen").waitFor({ state: "hidden", timeout: 45000 });
+        await page.waitForFunction(async () => (await import("./js/core/state.js")).state.hasStarted, null, { timeout: 30000 });
+        await page.evaluate(async () => {
+            const { state } = await import("./js/core/state.js");
+            state.isPaused = true;
+            state.resources.gold = Math.max(500, Number(state.resources.gold) || 0);
+            state.resources.food = Math.max(500, Number(state.resources.food) || 0);
+            state.resources.wood = Math.max(200, Number(state.resources.wood) || 0);
+        });
+
+        await openExplore();
+        let parcel = await readParcel();
+        for (let attempt = 0; attempt < 8 && (parcel.kind !== "wood" || parcel.fellDisabled); attempt++) {
+            await stepNext();
+            parcel = await readParcel();
+        }
+        assert.equal(parcel.points.length, 15, "all fifteen 1.3 points must render");
+        assert.deepEqual(parcel.points, Array.from({ length: 15 }, (_, i) => "1.3." + (i + 1)));
+        assert.equal(parcel.kind, "wood", "the survey must reach a real wood: " + JSON.stringify(parcel));
+        assert.equal(parcel.fellDisabled, false, "a wooded parcel must offer felling");
+        assert.ok(parcel.species.length >= 1 && parcel.individuals >= 1, "named canopy and stems");
+        assert.equal(parcel.layers.length, 6, "shrubs, hedges, flowers, grasses, ferns, herbs");
+        assert.ok(parcel.rare.length >= 1, "a rich wood must name at least one rare plant");
+        assert.ok(["poor", "thin", "moderate", "rich", "deep"].includes(parcel.soil));
+        assert.ok(parcel.altitude.length > 2);
+        assert.ok(["low", "moderate", "high", "severe", "extreme"].includes(parcel.fire));
+        assert.ok(["leaf", "budding", "turning", "bare", "evergreen"].includes(parcel.phase));
+        assert.ok(parcel.sectionOverflow <= 1, "the 1.3 section must not scroll horizontally: " + parcel.sectionOverflow);
+        assert.equal(parcel.documentOverflow, 0, "the page must not scroll horizontally");
+        if (viewport.width < 700) assert.ok(parcel.touchTargets.every(size => size >= 44), "44px touch targets: " + parcel.touchTargets);
+        await page.locator("[data-tree-vegetation-section]").scrollIntoViewIfNeeded();
+        const initial = await screenshot("parcel");
+        const mapBefore = await frameCanvas(parcel.tile, "map-before");
+        await openExplore();
+
+        const before = await page.evaluate(async tile => {
+            const [{ state }, { getResourceNodeAt }] = await Promise.all([
+                import("./js/core/state.js"), import("./js/systems/resource-geography.js"),
+            ]);
+            const [x, y] = tile.split(":").map(Number);
+            const node = getResourceNodeAt(x, y);
+            return { stock: node.forestStock, wood: state.resources.wood, stumps: state.treeVegetation ? Object.keys(state.treeVegetation.tiles).length : 0 };
+        }, parcel.tile);
+        await clickFell();
+        await clickFell();
+        await clickFell();
+        const afterFell = await readParcel();
+        const felled = await page.evaluate(async tile => {
+            const [{ state }, { getResourceNodeAt }] = await Promise.all([
+                import("./js/core/state.js"), import("./js/systems/resource-geography.js"),
+            ]);
+            const [x, y] = tile.split(":").map(Number);
+            const node = getResourceNodeAt(x, y);
+            return {
+                stock: node.forestStock, wood: state.resources.wood,
+                record: state.treeVegetation?.tiles[tile]?.felled.length || 0,
+                revision: state.terrainCacheRevision,
+                result: document.querySelector("[data-tree-result]")?.textContent.trim() || "",
+            };
+        }, parcel.tile);
+        assert.equal(afterFell.stumps, 3, "three stumps must be visible in the survey");
+        assert.equal(felled.record, 3, "three felled records in the bounded ledger");
+        assert.ok(felled.stock < before.stock, "the shared forest stock must fall");
+        assert.equal(felled.wood, before.wood + (before.stock - felled.stock), "wood comes from the removed stock");
+        assert.ok(felled.result.length > 0, "the player sees a result message");
+        const afterFelling = await screenshot("felled");
+
+        let planted = null;
+        if ((await readParcel()).plantDisabled) {
+            await clickFell();
+            await clickFell();
+            await clickFell();
+        }
+        const goldBefore = await page.evaluate(async () => (await import("./js/core/state.js")).state.resources.gold);
+        if (!(await readParcel()).plantDisabled) {
+            await page.locator('[data-tree-vegetation-action="plant"]').click();
+            await page.locator('[data-tree-result]').waitFor({ state: "visible", timeout: 10000 });
+            await page.waitForTimeout(150);
+            const afterPlant = await readParcel();
+            const resource = await page.evaluate(async () => {
+                const { state } = await import("./js/core/state.js");
+                const tiles = Object.values(state.treeVegetation?.tiles || {});
+                const saplings = tiles.reduce((sum, record) => sum + (record.planted?.length || 0), 0);
+                return {
+                    gold: state.resources.gold, food: state.resources.food,
+                    planted: state.treeVegetation?.planted || 0, saplings,
+                    survey: Number(document.querySelector("[data-tree-planted]")?.dataset.treePlanted || 0),
+                    message: document.querySelector("[data-tree-result]")?.textContent.trim() || "",
+                };
+            });
+            assert.ok(resource.saplings >= 1, "planting must write sapling records");
+            assert.equal(resource.gold, goldBefore - 8, "the existing planting crew costs 8 gold");
+            assert.ok(resource.planted >= 1, "the planting counter is persisted");
+            assert.match(resource.message, /Setzlinge|gepflanzt|nachgewachsen/);
+            planted = { ...resource, survey: afterPlant.planted };
+        }
+        assert.ok(planted, "the forest crew must accept an afforestation order after opening a gap");
+        await screenshot("planted");
+
+        // Pan the real map onto the felled parcel at ground zoom so the stump
+        // overlay is visible, then leave the deck for a clean player frame.
+        const mapShot = await frameCanvas(parcel.tile, "map-stumps");
+
+        const saved = await page.evaluate(async () => {
+            const [{ state }, save] = await Promise.all([import("./js/core/state.js"), import("./js/core/save-runtime.js")]);
+            const snapshot = save.createSaveSnapshot();
+            return { hasSaveModule: Boolean(snapshot), tiles: Object.keys(snapshot.treeVegetation?.tiles || {}).length };
+        });
+        assert.ok(saved.hasSaveModule, "the save runtime exposes the normal snapshot");
+        assert.equal(saved.tiles, 1, "the felled/planted parcel enters the normal save");
+        await page.waitForTimeout(250);
+        assert.deepEqual(errors, [], "the player path must stay free of page/console errors");
+
+        const result = {
+            viewport, parcel: { ...parcel, species: parcel.species.length, individuals: parcel.individuals, rare: parcel.rare.length },
+            felled: { ...felled, woodGain: felled.wood - before.wood, stockLoss: before.stock - felled.stock },
+            planted, saved, screenshots: { initial, afterFelling, mapBefore, mapShot },
+        };
+        report.viewports.push(result);
+        await context.close();
+        return result;
+    } catch (error) {
+        await screenshot("failure").catch(() => {});
+        await context.close();
+        throw error;
+    }
+}
+
+const requested = (process.env.TREE_UI_VIEWPORTS || "1440x900,390x844").split(",").map(value => {
+    const [width, height] = value.trim().split("x").map(Number);
+    return { width, height };
+});
+try {
+    for (const [index, viewport] of requested.entries()) report.viewports.push(await runViewport(viewport, index));
+    report.ok = true;
+    console.log(JSON.stringify(report, null, 2));
+} finally {
+    await browser.close();
+    if (server) await new Promise(done => server.close(done));
+}

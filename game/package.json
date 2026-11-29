@@ -1,6 +1,6 @@
 {
   "name": "kings-and-cards",
-  "version": "3.99.0",
+  "version": "3.100.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -87,6 +87,7 @@
     "test:colossal-growth": "node --expose-gc scripts/colossal-decade-growth.mjs",
     "test:campaign:browser": "node tests/browser/long-campaign.mjs",
     "test:expeditions": "node tests/browser/expeditions-ui.mjs",
+    "test:tree-vegetation-ui": "node tests/browser/tree-vegetation-ui.mjs",
     "test:nobility-ui": "node tests/browser/nobility-ui.mjs",
     "test:royal-crisis-ui": "node tests/browser/royal-crisis-ui.mjs",
     "test:royal-education-ui": "node tests/browser/royal-education-ui.mjs",

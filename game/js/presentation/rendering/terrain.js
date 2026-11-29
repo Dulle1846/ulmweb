@@ -47,6 +47,7 @@ import {
     visibleTileBounds,
 } from './terrain-detail-grid.js';
 import { getResourceNodeAt } from '../../systems/resource-geography.js';
+import { treeVegetationSaplingsAt, treeVegetationStumpsAt } from '../../systems/tree-vegetation.js';
 import { forestFaunaAt, forestFaunaSignAt, forestInsectAt } from '../../systems/forest-fauna.js';
 import { forestMistFactor, solarVector } from './daylight.js';
 import {
@@ -2196,6 +2197,13 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                 if (zoom >= 0.9 && s1 > 0.972) drawFallenLog(ctx, px, py, cellPx, stand, s2, s3, dayOfYear, climateKey);
                 if (zoom >= 0.8 && s3 > 0.945) drawStandingDeadwood(ctx, px, py, cellPx / 48, s2,
                     stand.disturbance === 'burned');
+                // Player-made stumps and saplings are a foreground trace: draw
+                // them after the canopy, understorey and goods so a felled stem
+                // cannot disappear behind the remaining crowns.
+                if (zoom >= 0.6) {
+                    drawParcelTraces(ctx, px, py, cellPx, x, y, dayOfYear, climateKey);
+                    state.terrainForestDetailPasses = (Number(state.terrainForestDetailPasses) || 0) + 1;
+                }
                 continue;
             }
 
@@ -5666,6 +5674,36 @@ function drawForestGround(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, cli
     ctx.lineCap = "butt";
     drawForestWetness(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, climateKey);
     ctx.restore();
+}
+
+// 1.3 — the player's own marks on a wood: stumps from felling and saplings
+// from afforestation. Only tiles with a ledger record are touched, so an
+// untouched realm pays two map lookups and nothing else.
+function drawParcelTraces(ctx, px, py, cellPx, x, y, dayOfYear, climateKey) {
+    const stumps = treeVegetationStumpsAt(x, y);
+    const saplings = treeVegetationSaplingsAt(x, y);
+    if (!stumps && !saplings) return;
+    const s = cellPx / 48;
+    const seed = treeClusterSeed(x, y, Number(state.worldSeed) || 1);
+    const season = seasonalState(dayOfYear, climateKey);
+    for (let index = 0; index < Math.min(3, stumps); index++) {
+        const r1 = treeClusterRoll(seed, 32 + index * 5);
+        const r2 = treeClusterRoll(seed, 33 + index * 5);
+        const r3 = treeClusterRoll(seed, 34 + index * 5);
+        drawStump(ctx,
+            px + (r1 - 0.5) * cellPx * 0.58,
+            py + (r2 - 0.42) * cellPx * 0.34,
+            s * (0.88 + r3 * 0.30), r2, false);
+    }
+    for (let index = 0; index < Math.min(2, saplings); index++) {
+        const r1 = treeClusterRoll(seed, 44 + index * 4);
+        const r2 = treeClusterRoll(seed, 45 + index * 4);
+        const r3 = treeClusterRoll(seed, 46 + index * 4);
+        drawSapling(ctx,
+            px + (r1 - 0.5) * cellPx * 0.52,
+            py + (r2 - 0.38) * cellPx * 0.30,
+            s * (0.80 + r3 * 0.26), r2, season.foliageTurn, season.snowCover, 0.62);
+    }
 }
 
 function drawForestFloor(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, climateKey, tick, zoom) {

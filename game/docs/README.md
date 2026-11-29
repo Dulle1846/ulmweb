@@ -25,6 +25,7 @@ For the current development stage, these documents focus on making the existing 
 - [Zoom and Building Placement](ZOOM_AND_BUILDING_PLACEMENT.md) — five detail levels including ground study, camera behaviour and drag-and-drop validation.
 - [Terrain Visual Reference](TERRAIN_VISUAL_REFERENCE.md) — committed four-season contact sheet for the four broad terrain bands, plus the ground-study reference and reproduction scripts.
 - [Laubwälder 1.2.1](FOREST_ECOLOGY.md) — shared forest ecology, all eight broadleaf species, fifteen formations, the 60-point audit and the forest visual references.
+- [Bäume und Vegetation 1.3](TREES_AND_VEGETATION.md) — the fifteen-point tree/vegetation register, the parcel survey, named stands and age classes, seasonal leaf change, felling with persistent stumps, planting through the shared reforestation crew, understory and rare plants, soil grades and the bounded save ledger (v3.100.0).
 - [Nadelwälder 1.2.2](CONIFER_FORESTS.md) — five conifer species, twelve conifer formations, seasonal larch needles, needle-floor ecology, conifer products and disturbance succession.
 - [Mischwälder 1.2.3](MIXED_FORESTS.md)
 - [Tropische Regenwälder 1.2.4](TROPICAL_RAINFORESTS.md) — 13 tropische Baumarten, zwölf Formationen, 65-Punkte-Audit, Wasser, Gefahren, Medizin, Landnutzung und Browser-Referenz.
