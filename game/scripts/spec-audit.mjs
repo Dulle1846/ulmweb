@@ -167,14 +167,19 @@ const DOC_SPECS = [
             { file: "js/world/tree-vegetation.js", symbol: "RARE_UNDERSTORY", role: "understory catalog" },
             { file: "js/systems/tree-vegetation.js", symbol: "fellTreeAt", role: "felling action" },
             { file: "js/systems/tree-vegetation.js", symbol: "plantTreesAt", role: "afforestation action" },
+            { file: "js/systems/tree-vegetation.js", symbol: "treeGatherAt", role: "seasonal gather action" },
+            { file: "js/systems/tree-vegetation.js", symbol: "buildTreeFirebreakAt", role: "firebreak action" },
+            { file: "js/systems/tree-vegetation.js", symbol: "clearTreeStumpAt", role: "stump clearing action" },
             { file: "js/systems/tree-vegetation.js", symbol: "updateTreeVegetation", role: "annual ledger" },
             { file: "js/systems/resource-geography.js", symbol: "harvestForest", role: "shared stock" },
+            { file: "js/systems/forest-gathering.js", symbol: "gatherForestProducts", role: "shared gather ledger" },
             { file: "js/systems/forest-succession.js", symbol: "reforestNearestForestTile", role: "planting crew" },
+            { file: "js/systems/forest-succession.js", symbol: "buildNearestForestFirebreak", role: "firebreak crew" },
             { file: "js/presentation/rendering/terrain.js", symbol: "drawParcelTraces", role: "renderer" },
             { file: "js/presentation/expeditions-panel.js", symbol: "treeVegetationSection", role: "survey" },
             { file: "js/core/save-runtime.js", symbol: "serializeTreeVegetation", role: "persistence" }
         ],
-        tests: ["tests/world/tree-vegetation.test.js", "tests/systems/tree-vegetation.test.js"]
+        tests: ["tests/world/tree-vegetation.test.js", "tests/systems/tree-vegetation.test.js", "tests/browser/tree-vegetation-ui.mjs"]
     }
 ];
 

@@ -16,7 +16,9 @@ import { startExpedition } from "../systems/expeditions.js";
 import { attuneSpecialBiome, cleanseSpecialBiome, sellSpecialGood } from "../systems/special-biome-state.js";
 import { resolveBiomeQuest, resolveBiomeQuestFollowUp, resolveBlightDecision } from "../systems/special-biome-couplings.js";
 import { refreshTransitionSurvey, refreshTreeVegetation, refreshVegetationDensity, renderExpeditionsPanel, stepTransitionSurvey } from "./expeditions-panel.js";
-import { fellTreeAt, plantTreesAt } from "../systems/tree-vegetation.js";
+import {
+  buildTreeFirebreakAt, clearTreeStumpAt, fellTreeAt, plantTreesAt, treeGatherAt,
+} from "../systems/tree-vegetation.js";
 import { getRoyalHouse, appointRoyalConsort, createRoyalChild, designateHeir } from "../systems/royal-dynasty.js";
 import { getRoyalEducationSnapshot, appointRoyalTutor, enrollRoyalStudent, holdRoyalAudience, dismissRoyalStudent } from "../systems/royal-education.js";
 import { getForeignMarriageSnapshot, marryForeignRealm } from "../systems/royal-marriage.js";
@@ -2038,7 +2040,13 @@ $("command-panel-content")?.addEventListener("click",e=>{
   const x=Number(button.dataset.treeX),y=Number(button.dataset.treeY);
   if(!Number.isFinite(x)||!Number.isFinite(y))return;
   const action=button.dataset.treeVegetationAction;
-  const result=action==="fell"?fellTreeAt(x,y):action==="plant"?plantTreesAt(x,y):{ok:false,reason:"Unknown woodland action"};
+  const species=button.closest(".tree-survey")?.querySelector("[data-tree-plant-species]")?.value;
+  const result=action==="fell"?fellTreeAt(x,y)
+    :action==="plant"?plantTreesAt(x,y,{species})
+    :action==="gather"?treeGatherAt(x,y)
+    :action==="firebreak"?buildTreeFirebreakAt(x,y)
+    :action==="clearStump"?clearTreeStumpAt(x,y)
+    :{ok:false,reason:"Unknown woodland action"};
   toast(String(result.message||result.reason||(result.ok?"WOODLAND UPDATED":"ACTION REFUSED")).toUpperCase());
   const panel=$("command-panel-content");
   if(!panel||!refreshTransitionSurvey(panel))render(false);

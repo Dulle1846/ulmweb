@@ -1,13 +1,43 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.100.0`
-**Next development line:** `3.100.0-dev`
+**Current production version:** `3.101.0`
+**Next development line:** `3.101.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-11-29 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.101.0 — Bäume und Vegetation 1.3: echte Waldarbeit statt reiner Anzeige
+
+Die 1.3-Parzelle ist jetzt ein Arbeitsort. **Sammeln** führt einen echten
+saisonalen Waldbesuch über das bestehende `gatherForestProducts()`-Register
+aus und nimmt reife seltene bzw. Heilpflanzen gezielt mit; **Artenwahl** bei
+der Aufforstung bietet drei standortgerechte Arten, prüft die Wahl gegen die
+Zielparzelle und schreibt sie in die Saatgutkohorte. Nach vier Wachstumsjahren
+wird daraus eine dauerhafte, gespeicherte `established`-Kohorte statt eines
+verschwindenden Setzlings. **STUMPF RODEN** entfernt einen alten Stumpf, liefert
+Brennholz und entlastet den Boden. **BRANDSCHNEISE** legt über die vorhandene
+Forstschutzlogik einen echten Schutzstreifen mit Kosten und Laufzeit an.
+
+Der lokale **Boden** reagiert jetzt auf Eingriffe: Fällen verdichtet und zehrt
+Humus, Pflanzen und Roden lockern ihn, der Jahreslauf heilt die Verdichtung.
+Die Wirkung ist auf ±0,18 begrenzt, pro Parzelle gespeichert und im Survey als
+BODENWIRKUNG sichtbar. Die Zahl benannter Stämme folgt zusätzlich dem echten
+Bestandsverhältnis, sodass wiederholtes Fällen die Parzelle sichtbar auslichtet.
+Unterwuchs und seltene Pflanzen folgen Jahreszeit und Reife; die 1.3-Karte
+bleibt eine ableitende Sicht auf `forestStandAt()`/`vegetationDensityAt()`,
+keine zweite Waldökonomie.
+
+Alte Saves bleiben lesbar: die neuen Felder sind optional und werden beim
+Laden ergänzt. **Verifikation:** `npm test` grün mit **1.774 Tests**
+(0 Fehler), Syntax-/Import-Gate 257 Quelldateien. Die deterministische
+25-Jahres-Kampagne (Seed 20261108) besteht mit **10.040 Ticks**, Endjahr 26,
+31,1 s Laufzeit und **2,207 ms/Tick**. Der Browser-Referenzlauf
+`npm run test:tree-vegetation-ui` besteht auf **1440×900 und 390×844**: alle
+15 Punkte, drei Fällungen, echte Sammelrunde, Brandschneise, Stumpfrodung,
+Artenwahl-Aufforstung, Save und 44-px-Ziele, 0 Konsolenfehler.
 
 ## 3.100.0 — Bäume und Vegetation 1.3 als echte Parzelle
 

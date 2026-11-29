@@ -82,6 +82,10 @@ async function runViewport(viewport, index) {
         const survey = section.querySelector("[data-tree-vegetation]");
         const fell = section.querySelector('[data-tree-vegetation-action="fell"]');
         const plant = section.querySelector('[data-tree-vegetation-action="plant"]');
+        const gather = section.querySelector('[data-tree-vegetation-action="gather"]');
+        const firebreak = section.querySelector('[data-tree-vegetation-action="firebreak"]');
+        const clearStump = section.querySelector('[data-tree-vegetation-action="clearStump"]');
+        const speciesSelect = section.querySelector('[data-tree-plant-species]');
         return {
             tile: survey.dataset.treeVegetationTile,
             kind: survey.dataset.treeVegetation,
@@ -98,11 +102,18 @@ async function runViewport(viewport, index) {
             phase: section.querySelector("[data-tree-phase]")?.dataset.treePhase,
             stumps: Number(section.querySelector("[data-tree-vegetation] .tree-survey__badge b")?.textContent || 0),
             planted: Number(section.querySelector("[data-tree-planted]")?.dataset.treePlanted || 0),
+            established: Number(section.querySelector("[data-tree-established-count]")?.dataset.treeEstablishedCount || 0),
+            soilEffect: section.querySelector("[data-tree-soil-effect]")?.dataset.treeSoilEffect || "",
+            firebreak: section.querySelector("[data-tree-firebreak]")?.dataset.treeFirebreak || "",
+            speciesOptions: speciesSelect ? [...speciesSelect.options].map(option => option.value) : [],
             fellDisabled: !fell || fell.disabled,
             plantDisabled: !plant || plant.disabled,
+            gatherDisabled: !gather || gather.disabled,
+            firebreakDisabled: !firebreak || firebreak.disabled,
+            clearStumpDisabled: !clearStump || clearStump.disabled,
             sectionOverflow: section.scrollWidth - section.clientWidth,
             documentOverflow: document.documentElement.scrollWidth - innerWidth,
-            touchTargets: [fell, plant].filter(Boolean).map(button => Math.round(button.getBoundingClientRect().height)),
+            touchTargets: [fell, plant, gather, firebreak, clearStump].filter(Boolean).map(button => Math.round(button.getBoundingClientRect().height)),
         };
     });
     const stepNext = async () => {
@@ -187,6 +198,10 @@ async function runViewport(viewport, index) {
         assert.ok(parcel.altitude.length > 2);
         assert.ok(["low", "moderate", "high", "severe", "extreme"].includes(parcel.fire));
         assert.ok(["leaf", "budding", "turning", "bare", "evergreen"].includes(parcel.phase));
+        assert.ok(parcel.speciesOptions.length >= 1, "the parcel must offer a native species choice");
+        assert.equal(parcel.gatherDisabled, false, "a wood must offer a real gather action");
+        assert.equal(parcel.firebreakDisabled, false, "a wood must offer a firebreak action");
+        assert.match(parcel.soilEffect, /Humus|Verdichtung|Wirkung/);
         assert.ok(parcel.sectionOverflow <= 1, "the 1.3 section must not scroll horizontally: " + parcel.sectionOverflow);
         assert.equal(parcel.documentOverflow, 0, "the page must not scroll horizontally");
         if (viewport.width < 700) assert.ok(parcel.touchTargets.every(size => size >= 44), "44px touch targets: " + parcel.touchTargets);
@@ -227,6 +242,33 @@ async function runViewport(viewport, index) {
         assert.ok(felled.result.length > 0, "the player sees a result message");
         const afterFelling = await screenshot("felled");
 
+        // The parcel now exposes the deepened 1.3 actions: a real gather visit,
+        // a firebreak in the existing succession model and stump clearing. Each
+        // writes through an already shared system and keeps the same tile in view.
+        await page.locator('[data-tree-vegetation-action="gather"]').click();
+        await page.locator("[data-tree-result]").waitFor({ state: "visible", timeout: 10000 });
+        await page.waitForTimeout(120);
+        const gathered = await page.evaluate(async () => {
+            const { state } = await import("./js/core/state.js");
+            return {
+                history: state.forestGathering?.history?.length || 0,
+                message: document.querySelector("[data-tree-result]")?.textContent.trim() || "",
+            };
+        });
+        assert.ok(gathered.history >= 1, "the gather action must write the existing forest-gathering ledger");
+        assert.ok(gathered.message.length > 0, "the gather action must report its real goods");
+
+        await page.locator('[data-tree-vegetation-action="firebreak"]').click();
+        await page.locator("[data-tree-result]").waitFor({ state: "visible", timeout: 10000 });
+        await page.waitForTimeout(120);
+        const protectedParcel = await readParcel();
+        assert.equal(protectedParcel.firebreak, "active", "the firebreak must be visible in the parcel");
+
+        await page.locator('[data-tree-vegetation-action="clearStump"]').click();
+        await page.locator("[data-tree-result]").waitFor({ state: "visible", timeout: 10000 });
+        await page.waitForTimeout(120);
+        assert.equal((await readParcel()).stumps, 2, "clearing one stump must leave two visible stumps");
+
         let planted = null;
         if ((await readParcel()).plantDisabled) {
             await clickFell();
@@ -235,6 +277,11 @@ async function runViewport(viewport, index) {
         }
         const goldBefore = await page.evaluate(async () => (await import("./js/core/state.js")).state.resources.gold);
         if (!(await readParcel()).plantDisabled) {
+            const speciesSelect = page.locator('[data-tree-plant-species]');
+            if (await speciesSelect.count()) {
+                const options = await speciesSelect.locator('option').evaluateAll(nodes => nodes.map(node => node.value));
+                if (options.length > 1) await speciesSelect.selectOption(options[1]);
+            }
             await page.locator('[data-tree-vegetation-action="plant"]').click();
             await page.locator('[data-tree-result]').waitFor({ state: "visible", timeout: 10000 });
             await page.waitForTimeout(150);
@@ -246,6 +293,7 @@ async function runViewport(viewport, index) {
                 return {
                     gold: state.resources.gold, food: state.resources.food,
                     planted: state.treeVegetation?.planted || 0, saplings,
+                    species: Object.values(state.treeVegetation?.tiles || {}).flatMap(record => record.planted || []).at(-1)?.species || "",
                     survey: Number(document.querySelector("[data-tree-planted]")?.dataset.treePlanted || 0),
                     message: document.querySelector("[data-tree-result]")?.textContent.trim() || "",
                 };
@@ -253,6 +301,7 @@ async function runViewport(viewport, index) {
             assert.ok(resource.saplings >= 1, "planting must write sapling records");
             assert.equal(resource.gold, goldBefore - 8, "the existing planting crew costs 8 gold");
             assert.ok(resource.planted >= 1, "the planting counter is persisted");
+            assert.ok(parcel.speciesOptions.includes(resource.species), "the planted species must be a recommended native species");
             assert.match(resource.message, /Setzlinge|gepflanzt|nachgewachsen/);
             planted = { ...resource, survey: afterPlant.planted };
         }
@@ -269,7 +318,7 @@ async function runViewport(viewport, index) {
             return { hasSaveModule: Boolean(snapshot), tiles: Object.keys(snapshot.treeVegetation?.tiles || {}).length };
         });
         assert.ok(saved.hasSaveModule, "the save runtime exposes the normal snapshot");
-        assert.equal(saved.tiles, 1, "the felled/planted parcel enters the normal save");
+        assert.ok(saved.tiles >= 1, "the felled/planted parcel enters the normal save");
         await page.waitForTimeout(250);
         assert.deepEqual(errors, [], "the player path must stay free of page/console errors");
 

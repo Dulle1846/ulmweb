@@ -315,12 +315,29 @@ function treeVegetationSection() {
         '<span class="tree-layer' + (layer.active ? ' is-active' : '') + '" data-tree-layer="' + esc(layer.id) + '"><b>' + esc(layer.labelDe) + '</b><small>' + percent(layer.cover) + '</small></span>'
     ).join("");
     const rare = parcel.understory?.rarePlants?.length
-        ? parcel.understory.rarePlants.map(plant => '<span class="tree-rare" data-tree-rare="' + esc(plant.id) + '"><b>' + esc(plant.labelDe) + '</b><small>' + esc(plant.rarity) + (plant.medicinal ? ' · Heilpflanze' : '') + ' · ' + esc(plant.note) + '</small></span>').join("")
+        ? parcel.understory.rarePlants.map(plant => '<span class="tree-rare' + (plant.available ? ' is-ready' : '') + '" data-tree-rare="' + esc(plant.id) + '" data-tree-rare-ready="' + (plant.available ? "1" : "0") + '"><b>' + esc(plant.labelDe) + '</b><small>' + esc(plant.rarity) + (plant.medicinal ? ' · Heilpflanze' : '') + ' · ' + esc(plant.note) + '</small><em>' + esc(plant.seasonLabel || (plant.available ? 'Jetzt sammelbar' : 'Außer Saison')) + '</em></span>').join("")
         : '<p class="command-note">Keine seltene Art an diesem Tile. Reichere Böden und alte Bestände tragen mehr.</p>';
     const soil = parcel.soil;
     const fire = parcel.fire;
     const fell = parcel.actions?.fell || { ok: false, reason: "nicht verfügbar" };
     const plant = parcel.actions?.plant || { ok: false, reason: "nicht verfügbar" };
+    const planting = Array.isArray(parcel.planting) ? parcel.planting : [];
+    const plantPicker = planting.length
+        ? '<label class="tree-plant-picker"><small>ARTENWAHL BEI DER AUFFORSTUNG</small><select data-tree-plant-species>' +
+            planting.map((entry, index) => '<option value="' + esc(entry.id) + '"' + (index === 0 ? ' selected' : '') + '>' + esc(entry.label) + ' · ' + Math.round(entry.fit * 100) + '% · ' + esc(entry.note) + '</option>').join("") +
+            '</select><span>Nur standortgerechte Arten. Die Auswahl bestimmt die dauerhafte Folgekohorte.</span></label>'
+        : '';
+    const establishedRows = (parcel.established || []).length
+        ? parcel.established.map(entry => '<span class="tree-established" data-tree-established="' + esc(entry.species) + '"><b>' + esc(entry.label) + '</b><small>' + entry.count + ' Stämme · seit ' + entry.year + '</small></span>').join("")
+        : '<span class="command-note">Noch keine etablierte Pflanzung an diesem Tile.</span>';
+    const gather = parcel.actions?.gather || { ok: false, reason: "nicht verfügbar" };
+    const firebreak = parcel.actions?.firebreak || { ok: false, reason: "nicht verfügbar" };
+    const clearStump = parcel.actions?.clearStump || { ok: false, reason: "nicht verfügbar" };
+    const soilEffect = soil.effect || { humus: 0, compaction: 0 };
+    const soilEffectLabel = [
+        soilEffect.humus ? 'Humus ' + (soilEffect.humus > 0 ? '+' : '') + soilEffect.humus : '',
+        soilEffect.compaction ? 'Verdichtung ' + (soilEffect.compaction > 0 ? '+' : '') + soilEffect.compaction : '',
+    ].filter(Boolean).join(' · ') || 'keine lokale Wirkung';
     const targetTree = (parcel.individuals || [])[0];
     const fellLabel = targetTree ? "FÄLLEN · " + targetTree.label.toUpperCase() + " · " + targetTree.heightM + " m" : "BAUM FÄLLEN";
     const pointRows = TREE_VEGETATION_REQUIREMENTS.map(entry => {
@@ -352,14 +369,22 @@ function treeVegetationSection() {
         '<span data-tree-fire="' + esc(fire.level) + '"><small>BRANDGEFAHR</small><b>' + percent(fire.risk) + ' · ' + esc(fire.levelDe) + '</b></span>' +
         '<span data-tree-phase="' + esc(parcel.leafPhase) + '"><small>LAUBWECHSEL</small><b>' + esc(parcel.leafPhaseLabelDe) + ' · ' + Math.round(parcel.deciduousShare * 100) + '% Laub</b></span>' +
         '<span data-tree-planted="' + parcel.planted + '"><small>SETZLINGE</small><b>' + parcel.planted + ' Pflanzung' + (parcel.planted === 1 ? '' : 'en') + '</b></span>' +
+        '<span data-tree-established-count="' + (parcel.establishedCount || 0) + '"><small>ETABLIERT</small><b>' + (parcel.establishedCount || 0) + ' Stämme</b></span>' +
+        '<span data-tree-soil-effect="' + esc(soilEffectLabel) + '"><small>BODENWIRKUNG</small><b>' + esc(soilEffectLabel) + '</b></span>' +
+        '<span data-tree-firebreak="' + (parcel.firebreak?.active ? 'active' : 'inactive') + '"><small>BRANDSCHNEISE</small><b>' + (parcel.firebreak?.active ? parcel.firebreak.daysLeft + ' Tage Schutz' : 'keine') + '</b></span>' +
         '</div>' +
         '<p class="tree-fire-note">' + esc(fire.note) + ' Naturverjüngung und kontrolliertes Feuer laufen über das bestehende Forst-Sukzessionsmodell; Stümpfe bleiben ' + TREE_STUMP_LIFE_YEARS + ' Jahre sichtbar.</p>' +
+        '<div class="tree-established-list"><small>DAUERHAFTE PFLANZUNGEN</small>' + establishedRows + '</div>' +
+        plantPicker +
         '<div class="tree-actions">' +
         '<button type="button" class="command-choice tree-action" data-tree-vegetation-action="fell" data-tree-x="' + focus.x + '" data-tree-y="' + focus.y + '"' + (fell.ok ? '' : ' disabled') + ' title="' + esc(fell.ok ? 'Einen Stamm entnehmen; der Stumpf bleibt stehen.' : fell.reason) + '">' + esc(fellLabel) + '</button>' +
-        '<button type="button" class="command-choice tree-action" data-tree-vegetation-action="plant" data-tree-x="' + focus.x + '" data-tree-y="' + focus.y + '"' + (plant.ok ? '' : ' disabled') + ' title="' + esc(plant.ok ? 'Setzlinge in eine Lichtung in Reichweite pflanzen.' : plant.reason) + '">AUFFORSTEN · ' + (plant.cost?.gold || 8) + ' GOLD + ' + (plant.cost?.food || 5) + ' NAHRUNG</button>' +
+        '<button type="button" class="command-choice tree-action" data-tree-vegetation-action="plant" data-tree-x="' + focus.x + '" data-tree-y="' + focus.y + '"' + (plant.ok ? '' : ' disabled') + ' title="' + esc(plant.ok ? 'Setzlinge der gewählten Art in eine Lichtung in Reichweite pflanzen.' : plant.reason) + '">AUFFORSTEN · ' + (plant.cost?.gold || 8) + ' GOLD + ' + (plant.cost?.food || 5) + ' NAHRUNG</button>' +
+        '<button type="button" class="command-choice tree-action" data-tree-vegetation-action="gather" data-tree-x="' + focus.x + '" data-tree-y="' + focus.y + '"' + (gather.ok ? '' : ' disabled') + ' title="' + esc(gather.ok ? 'Reife Kräuter, Beeren und Waldprodukte über das bestehende Sammelregister ernten.' : gather.reason) + '">' + esc(gather.label || 'SAMMELN') + '</button>' +
+        '<button type="button" class="command-choice tree-action" data-tree-vegetation-action="firebreak" data-tree-x="' + focus.x + '" data-tree-y="' + focus.y + '"' + (firebreak.ok ? '' : ' disabled') + ' title="' + esc(firebreak.ok ? 'Eine Brandschneise im bestehenden Forstschutz anlegen.' : firebreak.reason) + '">' + (firebreak.active ? 'BRANDSCHNEISE AKTIV · ' + firebreak.daysLeft + ' T' : 'BRANDSCHNEISE') + '</button>' +
+        '<button type="button" class="command-choice tree-action" data-tree-vegetation-action="clearStump" data-tree-x="' + focus.x + '" data-tree-y="' + focus.y + '"' + (clearStump.ok ? '' : ' disabled') + ' title="' + esc(clearStump.ok ? 'Stumpf roden; der Boden wird entlastet.' : clearStump.reason) + '">STUMPF RODEN' + (clearStump.count ? ' · ' + clearStump.count : '') + '</button>' +
         '</div>' +
         last +
-        '<details class="tree-manifest"><summary>ALLE 15 PUNKTE · 1.3.1–15</summary><div class="tree-point-grid">' + pointRows + '</div><p class="command-note">Alle 15 Punkte sind implementiert; farbig sind die Punkte, die an dieser Parzelle aktuell zutreffen. Fällen und Aufforsten schreiben in das bestehende Holz- und Waldstock-Register, nicht in eine zweite Ökonomie.</p></details>' +
+        '<details class="tree-manifest"><summary>ALLE 15 PUNKTE · 1.3.1–15</summary><div class="tree-point-grid">' + pointRows + '</div><p class="command-note">Alle 15 Punkte sind implementiert; farbig sind die Punkte, die an dieser Parzelle aktuell zutreffen. Fällen, Sammeln, Artenwahl, Stumpfrodung und Brandschneise schreiben in bestehende Holz-, Sammel- und Forstschutzregister, nicht in eine zweite Ökonomie.</p></details>' +
         '</article>';
 }
 

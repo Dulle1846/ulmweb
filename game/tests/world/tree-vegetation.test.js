@@ -138,6 +138,64 @@ test("understory names shrubs, hedges, flowers, grasses, ferns and herbs", () =>
     assert.ok(parcel.requirements.includes(14));
 });
 
+test("the understory follows the season and names what is ready to gather", () => {
+    const summer = treeVegetationAt(9, 3, context({
+        dayOfYear: 150, stand: stand({ productivity: 0.82 }),
+    }));
+    const winter = treeVegetationAt(9, 3, context({
+        dayOfYear: 350, stand: stand({ productivity: 0.82 }),
+    }));
+    const layer = (parcel, id) => parcel.understory.layers.find(entry => entry.id === id).cover;
+    assert.ok(layer(summer, "flowers") > layer(winter, "flowers"));
+    assert.ok(layer(summer, "herbs") > layer(winter, "herbs"));
+    assert.ok(layer(summer, "ferns") > layer(winter, "ferns"));
+    assert.ok(summer.understory.rarePlants.some(plant => plant.available));
+    assert.ok(winter.understory.rarePlants.some(plant => plant.available === false));
+    for (const plant of winter.understory.rarePlants) {
+        assert.match(plant.seasonLabel, /Saison|sammelbar/);
+    }
+    assert.ok(summer.seasonalGoods.length >= 1);
+});
+
+test("planting recommendations are native, soil-aware and established-aware", () => {
+    const rich = treeVegetationAt(10, 8, context({
+        stand: stand({ ground: { humus: 0.82, compaction: 0.04, flowers: 0.3 }, dynamics: { soil: { mycorrhiza: 0.7, litterQuality: 0.75, humusDepthCm: 20 } } }),
+    }));
+    const poor = treeVegetationAt(10, 8, context({
+        stand: stand({ ground: { humus: 0.24, compaction: 0.32, flowers: 0.1 }, dynamics: { soil: { mycorrhiza: 0.2, litterQuality: 0.25, humusDepthCm: 5 } } }),
+    }));
+    assert.equal(rich.planting.length, 3);
+    assert.equal(poor.planting.length, 3);
+    assert.equal(new Set(rich.planting.map(entry => entry.id)).size, 3);
+    assert.ok(rich.planting[0].fit >= rich.planting[1].fit);
+    assert.ok(rich.planting[0].fit >= rich.planting[2].fit);
+    assert.ok([...rich.planting, ...poor.planting].every(entry => entry.label.length > 2 && entry.note.length > 3));
+
+    const established = treeVegetationAt(10, 8, context({
+        records: { felled: [], planted: [], established: [{ species: "oak", label: "Oak", count: 5, year: 2 }], soil: { humus: 0.05, compaction: -0.02 } },
+    }));
+    assert.equal(established.establishedCount, 5);
+    assert.equal(established.established[0].species, "oak");
+    assert.ok(established.planting.some(entry => entry.id === "oak" && entry.note === "Bereits gepflanzt"));
+    assert.ok(established.requirements.includes(10));
+    assert.equal(established.soil.effect.humus, 0.05);
+});
+
+test("felling pressure reduces named stems and leaves the stumps visible", () => {
+    const full = treeVegetationAt(7, 7, context({ stockRatio: 1 }));
+    const cut = treeVegetationAt(7, 7, context({
+        stockRatio: 0.32,
+        records: {
+            felled: Array.from({ length: 4 }, (_, index) => ({ species: "oak", year: 1 + index, amount: 3 })),
+            planted: [],
+        },
+    }));
+    assert.ok(cut.individuals.length < full.individuals.length);
+    assert.equal(cut.stumps, 4);
+    assert.ok(cut.requirements.includes(9));
+    assert.ok(cut.stockRatio < full.stockRatio);
+});
+
 test("biome, altitude and climate reach the parcel and the fire reading", () => {
     const lowland = treeVegetationAt(6, 6, context({ stand: stand({ height: 0.3, regionalLabel: "Kiefern-Birkenwald", regionalTypeId: "1.2.23.1.011" }) }));
     const alpine = treeVegetationAt(6, 6, context({

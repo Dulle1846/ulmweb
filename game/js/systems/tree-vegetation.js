@@ -11,17 +11,20 @@ import { state } from "../core/state.js";
 import { addLog } from "../core/event-log.js";
 import { addResource } from "./resources.js";
 import { getResourceNodeAt, harvestForest } from "./resource-geography.js";
-import { FOREST_SPECIES } from "../world/forest-ecology.js";
+import { FOREST_GOODS, FOREST_SPECIES } from "../world/forest-ecology.js";
 import {
-    TREE_FELLED_PER_TILE_LIMIT, TREE_PLANTED_PER_TILE_LIMIT, TREE_SAPLING_GROWTH_YEARS,
-    TREE_STUMP_LIFE_YEARS, TREE_VEGETATION_REQUIREMENTS, TREE_VEGETATION_TILE_LIMIT,
+    TREE_ESTABLISHED_LIMIT, TREE_FELLED_PER_TILE_LIMIT, TREE_PLANTED_PER_TILE_LIMIT,
+    TREE_SAPLING_GROWTH_YEARS, TREE_SOIL_EFFECT_LIMIT, TREE_STUMP_LIFE_YEARS,
+    TREE_VEGETATION_REQUIREMENTS, TREE_VEGETATION_TILE_LIMIT,
     TREE_VEGETATION_VERSION, treeVegetationAt,
 } from "../world/tree-vegetation.js";
-import { reforestNearestForestTile } from "./forest-succession.js";
+import { buildNearestForestFirebreak, forestStewardshipAt, reforestNearestForestTile } from "./forest-succession.js";
+import { gatherForestProducts } from "./forest-gathering.js";
 
 export const TREE_FELL_MIN_STOCK = 8;
 export const TREE_PLANT_COST = Object.freeze({ gold: 8, food: 5 });
 export const TREE_HISTORY_LIMIT = 24;
+export const TREE_STUMP_CLEAR_WOOD = 2;
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, Number.isFinite(Number(value)) ? Number(value) : min));
 const number = (value, fallback = 0) => Number.isFinite(Number(value)) ? Number(value) : fallback;
@@ -78,7 +81,7 @@ function recordFor(model, x, y) {
     let record = model.tiles[key];
     if (!record) {
         if (Object.keys(model.tiles).length >= TREE_VEGETATION_TILE_LIMIT) return null;
-        record = { felled: [], planted: [] };
+        record = { felled: [], planted: [], established: [], soil: { humus: 0, compaction: 0 } };
         model.tiles[key] = record;
     }
     return record;
@@ -93,6 +96,7 @@ function trimTiles(model) {
         const latest = Math.max(
             ...(Array.isArray(record.felled) ? record.felled.map(entry => number(entry.year)) : [0]),
             ...(Array.isArray(record.planted) ? record.planted.map(entry => number(entry.year)) : [0]),
+            ...(Array.isArray(record.established) ? record.established.map(entry => number(entry.year)) : [0]),
         );
         return { key, latest };
     }).sort((a, b) => a.latest - b.latest);
@@ -107,6 +111,30 @@ function bumpVisual() {
     // detail cache is otherwise rebuilt on a year or day bucket, so one player
     // action asks for exactly one fresh viewport instead of waiting a season.
     state.terrainCacheRevision = (Number(state.terrainCacheRevision) || 0) + 1;
+}
+
+// Local soil pressure is the bridge between the 1.3 actions and the soil grade
+// the parcel reports. It is deliberately bounded, local and additive on old
+// saves; it never becomes a second map-wide soil simulation.
+function adjustSoil(record, humus = 0, compaction = 0) {
+    if (!record) return null;
+    const row = record.soil && typeof record.soil === "object" ? record.soil : (record.soil = { humus: 0, compaction: 0 });
+    row.humus = round(clamp(number(row.humus) + humus, -TREE_SOIL_EFFECT_LIMIT.humus, TREE_SOIL_EFFECT_LIMIT.humus), 3);
+    row.compaction = round(clamp(number(row.compaction) + compaction, -TREE_SOIL_EFFECT_LIMIT.compaction, TREE_SOIL_EFFECT_LIMIT.compaction), 3);
+    return row;
+}
+
+function rememberResult(result) {
+    const model = ensureTreeVegetation();
+    model.lastResult = result;
+    model.revision = Math.max(0, Math.floor(number(model.revision))) + 1;
+}
+
+function firebreakStatus(x, y) {
+    const status = forestStewardshipAt(x, y);
+    const day = Math.max(0, Math.floor(number(state.forestSuccession?.day)));
+    const left = Math.max(0, Math.floor(number(status.firebreakUntil) - day));
+    return { active: Boolean(status.firebreak && left > 0), daysLeft: left, until: status.firebreakUntil };
 }
 
 function tileContext(x, y, node) {
@@ -144,13 +172,15 @@ export function treeVegetationParcelAt(x, y, options = {}) {
     if (options.records === false) context.records = null;
     else context.records = treeVegetationRecordAt(x, y);
     const parcel = treeVegetationAt(Math.floor(x), Math.floor(y), context);
+    const firebreak = firebreakStatus(x, y);
     return {
         ...parcel,
         node,
         stock: number(node?.forestStock),
         capacity: number(node?.forestCapacity),
+        firebreak,
         record: context.records,
-        actions: treeVegetationActions(x, y, node, parcel),
+        actions: treeVegetationActions(x, y, node, { ...parcel, firebreak }),
     };
 }
 
@@ -215,6 +245,10 @@ export function fellTreeAt(x, y, options = {}) {
         dayOfYear: Math.max(0, Math.floor(number(state.dayOfYear, 0))),
     };
     record.felled.push(entry);
+    // Felling removes shade and litter but compacts the extraction track. The
+    // values are small and bounded; four cuts move a rich parcel at most one
+    // grade, and annual recovery can heal it again.
+    adjustSoil(record, -0.012, 0.028);
     if (record.felled.length > TREE_FELLED_PER_TILE_LIMIT) {
         record.felled.splice(0, record.felled.length - TREE_FELLED_PER_TILE_LIMIT);
     }
@@ -272,7 +306,17 @@ export function plantTreesAt(x, y, options = {}) {
     if (!record) return { ok: false, reason: "Der Pflanzregister ist voll" };
     const node = getResourceNodeAt(result.x, result.y);
     const stand = node?.forestStand;
-    const species = stand?.dominantSpecies
+    // The chosen species must be one of the native recommendations for this
+    // exact target parcel. UI and action share the same list, so an old action
+    // payload cannot plant a tropical species in a spruce stand.
+    const recommendations = treeVegetationAt(result.x, result.y, {
+        ...tileContext(result.x, result.y, node), records: record,
+    }).planting || [];
+    const requested = String(options.species || "");
+    const species = recommendations.some(entry => entry.id === requested)
+        ? requested
+        : recommendations[0]?.id
+        || stand?.dominantSpecies
         || stand?.species?.find(entry => FOREST_SPECIES[entry.id])?.id
         || "oak";
     const entry = {
@@ -285,6 +329,9 @@ export function plantTreesAt(x, y, options = {}) {
         stockAfter: number(node?.forestStock),
     };
     record.planted.push(entry);
+    // Young roots and canopy cover rebuild humus and loosen the extraction
+    // track left by the previous felling.
+    adjustSoil(record, 0.018, -0.024);
     if (record.planted.length > TREE_PLANTED_PER_TILE_LIMIT) {
         record.planted.splice(0, record.planted.length - TREE_PLANTED_PER_TILE_LIMIT);
     }
@@ -297,6 +344,7 @@ export function plantTreesAt(x, y, options = {}) {
         ok: true, action: "plant", x: result.x, y: result.y, targetX: result.x, targetY: result.y,
         species: entry.species, label: entry.label, count: entry.count,
         planted: result.planted, tiles: result.tiles, cost: availability.cost,
+        speciesChoice: Boolean(options.species && options.species === entry.species),
         message: entry.count + " " + entry.label + "-Setzlinge gepflanzt · " + result.planted + " Einheiten nachgewachsen",
     };
     model.lastResult = plantedResult;
@@ -311,14 +359,17 @@ export function plantTreesAt(x, y, options = {}) {
 }
 
 // Once a year: stumps weather away after their long visible life, planted
-// saplings grow through four year classes. Nothing here runs daily and nothing
-// touches a campaign that never felled or planted a tree.
+// saplings grow through four year classes and then become a permanent,
+// species-specific cohort on the parcel. Soil pressure from cuts and planting
+// recovers slowly. Nothing here runs daily and nothing touches a campaign that
+// never felled or planted a tree.
 export function updateTreeVegetation(years = 1) {
     const model = ensureTreeVegetation();
     const step = clamp(Math.floor(number(years, 1)), 1, 25);
     const year = Math.max(1, Math.floor(number(state.year, 1)));
     model.year = year;
     let grown = 0;
+    let established = 0;
     let pruned = 0;
     let stumps = 0;
     let saplings = 0;
@@ -327,52 +378,172 @@ export function updateTreeVegetation(years = 1) {
         if (Array.isArray(record.felled)) {
             const before = record.felled.length;
             record.felled = record.felled.filter(entry => year - number(entry.year, year) <= TREE_STUMP_LIFE_YEARS);
-            pruned += before - record.felled.length;
+            const lost = before - record.felled.length;
+            if (lost > 0) adjustSoil(record, 0.004 * Math.min(4, lost), 0);
+            pruned += lost;
             stumps += record.felled.length;
         }
         if (Array.isArray(record.planted)) {
             for (const entry of record.planted) entry.growth = Math.min(TREE_SAPLING_GROWTH_YEARS, number(entry.growth) + step);
-            const before = record.planted.length;
+            const matured = record.planted.filter(entry => number(entry.growth) >= TREE_SAPLING_GROWTH_YEARS);
             record.planted = record.planted.filter(entry => number(entry.growth) < TREE_SAPLING_GROWTH_YEARS);
-            grown += before - record.planted.length;
+            if (matured.length) {
+                if (!Array.isArray(record.established)) record.established = [];
+                for (const entry of matured) {
+                    const species = FOREST_SPECIES[entry.species] ? entry.species : null;
+                    if (!species) continue;
+                    const count = clamp(Math.floor(number(entry.count, 1)), 1, 12);
+                    const existing = record.established.find(row => row.species === species);
+                    if (existing) existing.count = clamp(Math.floor(number(existing.count) + count), 1, 12);
+                    else if (record.established.length < TREE_ESTABLISHED_LIMIT) {
+                        record.established.push({
+                            species,
+                            label: FOREST_SPECIES[species]?.label || entry.label || species,
+                            count,
+                            year,
+                        });
+                    } else {
+                        record.established[0].count = clamp(Math.floor(number(record.established[0].count) + count), 1, 12);
+                    }
+                    established += count;
+                }
+                adjustSoil(record, 0.008, -0.006);
+            }
+            grown += matured.length;
             saplings += record.planted.length;
         }
+        // Compaction heals from root growth and weather; humus drifts only a
+        // hair toward neutral so a planted parcel keeps its advantage.
+        if (record.soil && typeof record.soil === "object") {
+            record.soil.compaction = round(number(record.soil.compaction) * Math.max(0, 1 - 0.045 * step), 3);
+            record.soil.humus = round(number(record.soil.humus) * Math.max(0, 1 - 0.006 * step), 3);
+        }
     }
-    if (grown || pruned) {
+    if (grown || pruned || established) {
         model.grown += grown;
         model.prunedStumps += pruned;
         model.revision = Math.max(0, Math.floor(number(model.revision))) + 1;
         bumpVisual();
     }
-    return { grown, pruned, stumps, saplings, year };
+    return { grown, pruned, stumps, saplings, established, year };
 }
 
 export function treeVegetationPulse() {
     const model = validModel(state.treeVegetation) ? state.treeVegetation : null;
-    if (!model) return { felled: 0, planted: 0, grown: 0, stumps: 0, saplings: 0, tiles: 0, lastResult: null };
+    if (!model) return { felled: 0, planted: 0, grown: 0, establishment: 0, stumps: 0, saplings: 0, tiles: 0, lastResult: null };
     let stumps = 0;
     let saplings = 0;
+    let establishment = 0;
     for (const record of Object.values(model.tiles)) {
         stumps += Array.isArray(record?.felled) ? record.felled.length : 0;
         saplings += Array.isArray(record?.planted) ? record.planted.length : 0;
+        establishment += Array.isArray(record?.established)
+            ? record.established.reduce((sum, entry) => sum + Math.max(0, number(entry.count)), 0) : 0;
     }
     return {
         felled: model.felled, planted: model.planted, grown: model.grown,
-        prunedStumps: model.prunedStumps, stumps, saplings,
+        prunedStumps: model.prunedStumps, stumps, saplings, establishment,
         tiles: Object.keys(model.tiles).length, lastResult: model.lastResult || null,
     };
+}
+
+export function treeStumpClearAvailability(x, y) {
+    const record = treeVegetationRecordAt(x, y);
+    const count = Array.isArray(record?.felled) ? record.felled.length : 0;
+    if (!count) return { ok: false, count: 0, reason: "Kein Stumpf auf diesem Tile", wood: 0 };
+    return { ok: true, count, reason: "", wood: TREE_STUMP_CLEAR_WOOD };
+}
+
+export function clearTreeStumpAt(x, y) {
+    const tx = Math.floor(number(x));
+    const ty = Math.floor(number(y));
+    const model = ensureTreeVegetation();
+    const record = treeVegetationRecordAt(tx, ty);
+    const availability = treeStumpClearAvailability(tx, ty);
+    if (!availability.ok) return availability;
+    const stump = record.felled.shift();
+    if (!stump) return { ok: false, reason: "Kein Stumpf auf diesem Tile" };
+    const wood = Math.max(1, Math.min(TREE_STUMP_CLEAR_WOOD, Math.round(number(stump.amount) * 0.12) || TREE_STUMP_CLEAR_WOOD));
+    addResource("wood", wood);
+    adjustSoil(record, 0.004, -0.008);
+    model.prunedStumps = Math.max(0, Math.floor(number(model.prunedStumps))) + 1;
+    model.revision = Math.max(0, Math.floor(number(model.revision))) + 1;
+    model.lastActionYear = Math.max(1, Math.floor(number(state.year, 1)));
+    const result = {
+        ok: true, action: "clear", x: tx, y: ty, wood, stump, count: record.felled.length,
+        message: "Stumpf gerodet · +" + wood + " Holz · Boden entlastet",
+    };
+    model.lastResult = result;
+    model.history.push({
+        action: "clear", year: Math.max(1, Math.floor(number(state.year, 1))), dayOfYear: Math.max(0, Math.floor(number(state.dayOfYear))),
+        x: tx, y: ty, species: stump.species, label: stump.label, amount: wood,
+    });
+    if (model.history.length > TREE_HISTORY_LIMIT) model.history.splice(0, model.history.length - TREE_HISTORY_LIMIT);
+    bumpVisual();
+    addLog("STUMPF GERODET · +" + wood + " HOLZ", "#7d674a", "nature");
+    return result;
+}
+
+export function treeGatherAt(x, y) {
+    const parcel = treeVegetationParcelAt(x, y);
+    if (!parcel.forest) return { ok: false, reason: "Kein Wald auf diesem Tile" };
+    const focus = (parcel.understory?.rarePlants || [])
+        .filter(entry => entry.good && entry.available)
+        .map(entry => entry.good);
+    const result = gatherForestProducts(x, y, { focusGoods: focus });
+    if (!result.ok) return result;
+    const goods = (result.goods || []).map(good =>
+        good.amount + " " + (FOREST_GOODS[good.id]?.label || good.id));
+    const summary = {
+        ...result, action: "gather", x: parcel.x, y: parcel.y,
+        rare: Boolean(focus.length), focus,
+        message: goods.length ? goods.join(" · ") : "Waldbesuch abgeschlossen",
+    };
+    rememberResult(summary);
+    return summary;
+}
+
+export function treeFirebreakAt(x, y) {
+    const status = firebreakStatus(x, y);
+    if (status.active) return { ...status, ok: false, reason: "Brandschneise ist bereits aktiv" };
+    const node = getResourceNodeAt(Math.floor(x), Math.floor(y));
+    if (!node?.forestCapacity) return { ...status, ok: false, reason: "Kein schützenswerter Wald in Reichweite" };
+    return { ...status, ok: true, reason: "", label: "BRANDSCHNEISE" };
+}
+
+export function buildTreeFirebreakAt(x, y) {
+    const status = treeFirebreakAt(x, y);
+    if (!status.ok) return status;
+    const result = buildNearestForestFirebreak(x, y, 2);
+    if (!result.ok) return result;
+    const summary = {
+        ...result, action: "firebreak",
+        message: "Brandschneise · " + result.tiles + " Tiles · " + result.days + " Tage Schutz",
+    };
+    rememberResult(summary);
+    addLog("BRANDSCHNEISE ANGELEGT · " + result.tiles + " TILES", "#9a5c3a", "nature");
+    return summary;
 }
 
 export function treeVegetationActions(x, y, node = null, parcel = null) {
     const fell = treeFellingAvailability(x, y, node);
     const plant = treePlantingAvailability(x, y);
+    const gatherAvailable = Math.max(0, Number(parcel?.understory?.availableRareCount) || 0);
+    const firebreak = treeFirebreakAt(x, y);
+    const stump = treeStumpClearAvailability(x, y);
     return {
         fell: { ...fell, label: "BAUM FÄLLEN", id: "fell" },
-        plant: { ...plant, label: "AUFFORSTEN", id: "plant", cost: TREE_PLANT_COST },
-        gather: {
-            ok: Boolean(parcel?.forest || parcel?.understory?.rareCount),
-            label: "KRAUT & BEEREN SAMMELN", id: "gather",
+        plant: {
+            ...plant, label: "AUFFORSTEN", id: "plant", cost: TREE_PLANT_COST,
+            species: Array.isArray(parcel?.planting) ? parcel.planting : [],
         },
+        gather: {
+            ok: Boolean(parcel?.forest),
+            label: gatherAvailable ? "SAMMELN · " + gatherAvailable + " REIF" : "SAMMELN",
+            id: "gather", available: gatherAvailable,
+        },
+        firebreak: { ...firebreak, id: "firebreak" },
+        clearStump: { ...stump, id: "clearStump", label: "STUMPF RODEN" },
     };
 }
 
@@ -432,8 +603,21 @@ export function serializeTreeVegetation() {
                 year: clamp(Math.floor(number(entry.year, 1)), 1, 100000),
                 dayOfYear: clamp(Math.floor(number(entry.dayOfYear)), 0, 400),
             }));
-        if (!felled.length && !planted.length) continue;
-        tiles[key] = { felled, planted };
+        const established = (Array.isArray(record.established) ? record.established : [])
+            .slice(0, TREE_ESTABLISHED_LIMIT)
+            .map(entry => ({
+                species: String(entry.species || "oak").slice(0, 32),
+                label: String(entry.label || "").slice(0, 48),
+                count: clamp(Math.floor(number(entry.count, 1)), 1, 12),
+                year: clamp(Math.floor(number(entry.year, 1)), 1, 100000),
+            }));
+        const soil = record.soil && typeof record.soil === "object" ? {
+            humus: round(clamp(number(record.soil.humus), -TREE_SOIL_EFFECT_LIMIT.humus, TREE_SOIL_EFFECT_LIMIT.humus), 3),
+            compaction: round(clamp(number(record.soil.compaction), -TREE_SOIL_EFFECT_LIMIT.compaction, TREE_SOIL_EFFECT_LIMIT.compaction), 3),
+        } : null;
+        if (!felled.length && !planted.length && !established.length
+            && (!soil || (!soil.humus && !soil.compaction))) continue;
+        tiles[key] = { felled, planted, established, soil };
     }
     return {
         version: TREE_VEGETATION_VERSION,
@@ -447,7 +631,7 @@ export function serializeTreeVegetation() {
         revision: clamp(Math.floor(number(model.revision)), 0, 1000000),
         tiles,
         history: (Array.isArray(model.history) ? model.history : []).slice(-TREE_HISTORY_LIMIT).map(entry => ({
-            action: entry.action === "plant" ? "plant" : "fell",
+            action: ["fell", "plant", "clear"].includes(entry.action) ? entry.action : "fell",
             year: clamp(Math.floor(number(entry.year, 1)), 1, 100000),
             dayOfYear: clamp(Math.floor(number(entry.dayOfYear)), 0, 400),
             x: Math.floor(number(entry.x)), y: Math.floor(number(entry.y)),
@@ -486,6 +670,25 @@ export function validateTreeVegetationSnapshot(snapshot) {
         if (!Array.isArray(record.felled) || record.felled.length > TREE_FELLED_PER_TILE_LIMIT
             || !Array.isArray(record.planted) || record.planted.length > TREE_PLANTED_PER_TILE_LIMIT) {
             throw new Error("Save data contains an invalid tree-vegetation parcel list.");
+        }
+        if (record.established !== undefined) {
+            if (!Array.isArray(record.established) || record.established.length > TREE_ESTABLISHED_LIMIT) {
+                throw new Error("Save data contains an invalid established tree list.");
+            }
+            for (const entry of record.established) {
+                if (!entry || typeof entry.species !== "string" || !Number.isFinite(Number(entry.count))
+                    || Number(entry.count) < 1 || Number(entry.count) > 12) {
+                    throw new Error("Save data contains an invalid established tree cohort.");
+                }
+            }
+        }
+        if (record.soil !== undefined) {
+            if (!record.soil || typeof record.soil !== "object" || Array.isArray(record.soil)
+                || !Number.isFinite(Number(record.soil.humus)) || !Number.isFinite(Number(record.soil.compaction))
+                || Math.abs(Number(record.soil.humus)) > TREE_SOIL_EFFECT_LIMIT.humus + 0.001
+                || Math.abs(Number(record.soil.compaction)) > TREE_SOIL_EFFECT_LIMIT.compaction + 0.001) {
+                throw new Error("Save data contains an invalid tree-vegetation soil effect.");
+            }
         }
         for (const entry of record.felled) {
             if (!entry || typeof entry.species !== "string" || !Number.isFinite(Number(entry.year))
@@ -542,6 +745,16 @@ export function restoreTreeVegetation(snapshot) {
                 year: clamp(Math.floor(number(entry.year, 1)), 1, 100000),
                 dayOfYear: clamp(Math.floor(number(entry.dayOfYear)), 0, 400),
             })),
+            established: (Array.isArray(record.established) ? record.established : []).slice(0, TREE_ESTABLISHED_LIMIT).map(entry => ({
+                species: String(entry.species || "oak").slice(0, 32),
+                label: String(entry.label || "").slice(0, 48),
+                count: clamp(Math.floor(number(entry.count, 1)), 1, 12),
+                year: clamp(Math.floor(number(entry.year, 1)), 1, 100000),
+            })),
+            soil: record.soil && typeof record.soil === "object" ? {
+                humus: round(clamp(number(record.soil.humus), -TREE_SOIL_EFFECT_LIMIT.humus, TREE_SOIL_EFFECT_LIMIT.humus), 3),
+                compaction: round(clamp(number(record.soil.compaction), -TREE_SOIL_EFFECT_LIMIT.compaction, TREE_SOIL_EFFECT_LIMIT.compaction), 3),
+            } : { humus: 0, compaction: 0 },
         };
     }
     model.history = (Array.isArray(snapshot.history) ? snapshot.history : []).slice(-TREE_HISTORY_LIMIT);
@@ -555,4 +768,5 @@ export const TREE_VEGETATION_LIMITS = Object.freeze({
     fellPerTile: TREE_FELLED_PER_TILE_LIMIT, plantPerTile: TREE_PLANTED_PER_TILE_LIMIT,
     stumpLifeYears: TREE_STUMP_LIFE_YEARS, saplingGrowthYears: TREE_SAPLING_GROWTH_YEARS,
     history: TREE_HISTORY_LIMIT, fellMinStock: TREE_FELL_MIN_STOCK, plantCost: TREE_PLANT_COST,
+    establishedPerTile: TREE_ESTABLISHED_LIMIT, soilEffect: TREE_SOIL_EFFECT_LIMIT,
 });

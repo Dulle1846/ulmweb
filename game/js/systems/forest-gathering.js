@@ -384,6 +384,15 @@ export function gatherForestProducts(x, y, options = {}) {
     const candidates = products.goods
         .filter(good => FOREST_GOODS[good.id])
         .slice(0, 5);
+    // A parcel survey can point at the rare herbs that are actually present and
+    // in season. Keep that promise inside the existing gather visit instead of
+    // creating a second herb economy: focused goods join the same candidate
+    // list, the same cooldown and the same physical stock ledger.
+    const focusGoods = Array.isArray(options.focusGoods) ? options.focusGoods : [];
+    for (const id of focusGoods) {
+        const good = products.goods.find(entry => entry.id === id && FOREST_GOODS[entry.id]);
+        if (good && !candidates.some(entry => entry.id === id)) candidates.push(good);
+    }
     // A working visit always brings back some wood when the stand carries it;
     // the richer honey/berry/mast list must not crowd the timber out of the
     // five-item selection.

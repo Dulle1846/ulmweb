@@ -376,8 +376,17 @@
 .tree-facts small{display:block;color:#8a7d5f;font:1000 5.5px Arial,sans-serif;letter-spacing:.06em}
 .tree-facts b{display:block;margin-top:2px;color:#33463d;font-size:7px;line-height:1.35}
 .tree-fire-note{margin:7px 0;color:#6d6752;font-size:7px;line-height:1.45;font-style:italic}
-.tree-actions{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.tree-action{min-height:44px;padding:6px 10px;border:2px solid #20374d;border-radius:7px;background:linear-gradient(#f7d67f,#d69a37);color:#24384d;font:1000 7px/1.25 Arial,sans-serif;letter-spacing:.03em;cursor:pointer;box-shadow:0 2px 0 #20374d}
+.tree-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin:8px 0}
+.tree-plant-picker{display:block;margin:7px 0;padding:6px 8px;border:1px solid #c6ae7c;border-radius:6px;background:#fffaf0}
+.tree-plant-picker>small,.tree-established-list>small{display:block;color:#687253;font:1000 6px Arial,sans-serif;letter-spacing:.08em;margin-bottom:4px}
+.tree-plant-picker select{width:100%;min-height:44px;padding:5px 7px;border:2px solid #20374d;border-radius:6px;background:#fff;color:#24384d;font:700 8px Arial,sans-serif}
+.tree-plant-picker>span{display:block;margin-top:3px;color:#756a52;font-size:6px;line-height:1.35}
+.tree-established-list{margin:7px 0}
+.tree-established{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:4px 6px;margin-bottom:3px;border-left:3px solid #4f7a52;border-radius:4px;background:#eef5e6}
+.tree-established b{color:#33463d;font-size:8px}.tree-established small{color:#5f7358;font-size:6px}
+.tree-rare.is-ready{border-left-color:#2f7a42;background:#edf8e7}
+.tree-rare em{display:block;margin-top:2px;color:#2f6b3c;font:1000 5.5px Arial,sans-serif;letter-spacing:.04em;font-style:normal}
+.tree-action{min-height:44px;padding:6px 8px;border:2px solid #20374d;border-radius:7px;background:linear-gradient(#f7d67f,#d69a37);color:#24384d;font:1000 7px/1.25 Arial,sans-serif;letter-spacing:.03em;cursor:pointer;box-shadow:0 2px 0 #20374d}
 .tree-action:hover:not(:disabled){background:linear-gradient(#ffe9a5,#e2ad4e)}
 .tree-action:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 0 #20374d}
 .tree-action:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}

@@ -13,7 +13,7 @@
 // `systems/tree-vegetation.js`; this module stays pure. `records` is passed in
 // so the renderer, survey and save can never disagree about a stump.
 import {
-    FOREST_GOODS, FOREST_SPECIES, forestAgeScale, forestStandAt,
+    FOREST_GOODS, FOREST_SPECIES, forestAgeScale, forestGoodsFor, forestStandAt,
 } from './forest-ecology.js';
 import { vegetationDensityAt } from './vegetation-density.js';
 import { seasonalState } from './season.js';
@@ -24,6 +24,8 @@ export const TREE_FELLED_PER_TILE_LIMIT = 6;
 export const TREE_PLANTED_PER_TILE_LIMIT = 3;
 export const TREE_STUMP_LIFE_YEARS = 25;
 export const TREE_SAPLING_GROWTH_YEARS = 4;
+export const TREE_ESTABLISHED_LIMIT = 3;
+export const TREE_SOIL_EFFECT_LIMIT = Object.freeze({ humus: 0.18, compaction: 0.18 });
 
 export const TREE_VEGETATION_REQUIREMENTS = Object.freeze([
     { id: '1.3.1', key: 'tree-species', group: 'trees', label: 'Different tree species', labelDe: 'Verschiedene Baumarten' },
@@ -149,7 +151,12 @@ function buildIndividuals(stand, x, y, seed, stockRatio, records) {
         : Object.keys(stand.speciesWeights || {}).map(id => ({ id, weight: 1, label: FOREST_SPECIES[id]?.label || id }));
     const age = stand.ageStructure || { young: 0.14, mature: 0.77, old: 0.09 };
     const felled = Math.max(0, Number(records?.felled?.length) || 0);
-    const count = clamp(Math.round(number(stand.density, 0.4) * 5 + number(stand.canopy, 0) * 2), 1, 5);
+    // Density is not just a label: repeated felling lowers the shared stock and
+    // removes named stems from the parcel. The stock ratio keeps the reading
+    // anchored to the same resource node the lumber yard and renderer use.
+    const densityFactor = clamp(0.50 + stockRatio * 0.50, 0.50, 1);
+    const baseCount = Math.round((number(stand.density, 0.4) * 5 + number(stand.canopy, 0) * 2) * densityFactor);
+    const count = clamp(baseCount - Math.floor(felled * 0.8), 1, 5);
     const trees = [];
     for (let index = 0; index < count; index++) {
         const roll = unit(seed, x * 17 + index, y * 29 + index, 0x54524545);
@@ -214,9 +221,12 @@ function canopyCohorts(stand, seed, x, y) {
     });
 }
 
-function soilFor(stand, density, seed, x, y) {
-    const humus = number(stand?.ground?.humus);
-    const compaction = number(stand?.ground?.compaction);
+function soilFor(stand, density, seed, x, y, records = null) {
+    const effect = records?.soil || {};
+    const humusDelta = clamp(number(effect.humus), -TREE_SOIL_EFFECT_LIMIT.humus, TREE_SOIL_EFFECT_LIMIT.humus);
+    const compactionDelta = clamp(number(effect.compaction), -TREE_SOIL_EFFECT_LIMIT.compaction, TREE_SOIL_EFFECT_LIMIT.compaction);
+    const humus = clamp01(number(stand?.ground?.humus) + humusDelta);
+    const compaction = clamp01(number(stand?.ground?.compaction) + compactionDelta);
     const moisture = number(stand?.moisture, 0.55);
     const mycorrhiza = number(stand?.dynamics?.soil?.mycorrhiza);
     const litterQuality = number(stand?.dynamics?.soil?.litterQuality);
@@ -232,13 +242,62 @@ function soilFor(stand, density, seed, x, y) {
         labelDe: grade.labelDe,
         colour: grade.colour,
         score: round(score, 2),
-        humusCm: stand?.forest ? Math.max(1, Math.round(number(stand?.dynamics?.soil?.humusDepthCm, humus * 18))) : 0,
+        humusCm: stand?.forest ? Math.max(1, Math.round(number(stand?.dynamics?.soil?.humusDepthCm, humus * 18) + humusDelta * 16)) : 0,
         humusForm: stand?.dynamics?.soil?.humusForm || null,
         moisture: round(moisture, 2),
         compaction: round(compaction, 2),
         richness: round(clamp01(score * 0.7 + mycorrhiza * 0.15 + litterQuality * 0.15), 2),
         bias: grade.bias,
+        effect: {
+            humus: round(humusDelta, 3), compaction: round(compactionDelta, 3),
+            labelDe: humusDelta || compactionDelta ? 'Eingriffe wirken auf den Boden' : 'Keine lokale Bodenwirkung',
+        },
     };
+}
+
+function establishedFor(records) {
+    return (Array.isArray(records?.established) ? records.established : [])
+        .filter(entry => entry && FOREST_SPECIES[entry.species])
+        .slice(0, TREE_ESTABLISHED_LIMIT)
+        .map(entry => ({
+            species: entry.species,
+            label: FOREST_SPECIES[entry.species]?.label || entry.label || entry.species,
+            count: clamp(Math.floor(number(entry.count, 1)), 1, 12),
+            year: clamp(Math.floor(number(entry.year, 1)), 1, 100000),
+        }));
+}
+
+// The planting list is deliberately native-first: the regional stand, the soil
+// bias and the climate/altitude band all narrow the choice. The same list is
+// passed to the player and to the action, so a selected species cannot drift
+// from the one the parcel recommended.
+function plantingSpeciesFor(stand, soil, altitude, climate, records) {
+    if (!stand?.forest) return [];
+    const total = (stand.species || []).reduce((sum, entry) => sum + Math.max(0, number(entry.weight)), 0) || 1;
+    const existing = new Map((stand.species || []).map(entry => [entry.id, Math.max(0, number(entry.weight)) / total]));
+    const established = establishedFor(records);
+    const candidates = new Set([
+        ...existing.keys(),
+        ...(soil.bias || []),
+        ...established.map(entry => entry.species),
+    ]);
+    return [...candidates]
+        .filter(id => FOREST_SPECIES[id])
+        .map(id => {
+            const profile = FOREST_SPECIES[id];
+            const soilFit = (soil.bias || []).includes(id);
+            const standFit = existing.has(id);
+            const establishedFit = established.some(entry => entry.species === id);
+            const altitudeFit = altitude.id === 'subalpine' ? !profile.tropical : altitude.id === 'montane' ? !profile.tropical : true;
+            const climateFit = profile.tropical ? climate === 'tropical' : climate !== 'tropical';
+            const fit = clamp01(0.30 + (standFit ? 0.26 : 0) + (soilFit ? 0.24 : 0)
+                + (establishedFit ? 0.10 : 0) + (altitudeFit ? 0.08 : 0) + (climateFit ? 0.08 : 0));
+            const note = establishedFit ? 'Bereits gepflanzt' : soilFit ? 'Bodenfit'
+                : standFit ? 'Standstypisch' : profile.conifer ? 'Nadelholz' : 'Pionier';
+            return { id, label: profile.label, conifer: Boolean(profile.conifer), fit: round(fit, 2), note };
+        })
+        .sort((a, b) => b.fit - a.fit || a.label.localeCompare(b.label))
+        .slice(0, 3);
 }
 
 function habitatClassFor(stand) {
@@ -253,17 +312,23 @@ function habitatClassFor(stand) {
     return 'broadleaf';
 }
 
-function buildUnderstory(stand, density, seed, x, y, soil) {
+function buildUnderstory(stand, density, seed, x, y, soil, records = null, season = null, seasonalGoods = null) {
     if (!stand?.forest && !density) return null;
     const understory = stand?.understory || {};
     const densityShrub = number(density?.structure?.shrub) || number(density?.shrub);
     const shrubCover = clamp01(Math.max(number(understory.shrub), densityShrub) * 0.86 + number(understory.bramble) * 0.18 + (stand?.edge ? 0.10 : 0));
     const hedgeRoll = unit(seed, x * 5, y * 7, 0x48454447);
     const hedge = Boolean(stand?.forest && (stand.edge || number(stand.clearing) > 0.22) && hedgeRoll < 0.24 + shrubCover * 0.45);
-    const ferns = clamp01(Math.max(number(understory.fern), number(density?.understory) * 0.55));
-    const grasses = clamp01(Math.max(number(understory.grass), number(density?.grass), number(density?.structure?.herb) * 0.5));
-    const herbs = clamp01(Math.max(number(density?.structure?.herb), number(stand?.structure?.medicinalHerbs) * 0.7));
-    const flowers = clamp01(Math.max(number(stand?.ground?.flowers), number(density?.grass) * 0.16, number(stand?.clearing) * 0.4));
+    const seasonIndex = Math.max(0, Math.min(3, Math.floor(number(season?.season, 1))));
+    const snow = clamp01(number(season?.snowCover));
+    const flowerSeason = seasonIndex === 0 ? 1.12 : seasonIndex === 2 ? 0.52 : seasonIndex === 3 ? 0.12 : 1;
+    const herbSeason = seasonIndex === 0 ? 1.08 : seasonIndex === 2 ? 0.78 : seasonIndex === 3 ? 0.44 : 1;
+    const fernSeason = seasonIndex === 3 ? 0.36 : seasonIndex === 2 ? 0.82 : 1;
+    const grassSeason = seasonIndex === 3 ? 0.46 : seasonIndex === 2 ? 0.86 : 1;
+    const ferns = clamp01(Math.max(number(understory.fern), number(density?.understory) * 0.55) * fernSeason);
+    const grasses = clamp01(Math.max(number(understory.grass), number(density?.grass), number(density?.structure?.herb) * 0.5) * grassSeason * (1 - snow * 0.55));
+    const herbs = clamp01(Math.max(number(density?.structure?.herb), number(stand?.structure?.medicinalHerbs) * 0.7) * herbSeason);
+    const flowers = clamp01(Math.max(number(stand?.ground?.flowers), number(density?.grass) * 0.16, number(stand?.clearing) * 0.4) * flowerSeason * (1 - snow * 0.7));
     const flowersPresent = flowers > 0.10 || (flowers > 0.04 && density?.habitat === 'flower-meadow');
     const layers = [
         { id: 'shrubs', label: 'Sträucher', labelDe: 'Sträucher', cover: round(shrubCover, 2), active: shrubCover > 0.12 },
@@ -275,10 +340,13 @@ function buildUnderstory(stand, density, seed, x, y, soil) {
     ];
 
     const habitat = habitatClassFor(stand);
+    const established = establishedFor(records);
     const goods = new Set([
         ...(stand?.goods || []),
         ...(Array.isArray(stand?.species) ? stand.species.flatMap(entry => FOREST_SPECIES[entry.id]?.goods || []) : []),
+        ...established.flatMap(entry => FOREST_SPECIES[entry.species]?.goods || []),
     ]);
+    const availableGoods = seasonalGoods instanceof Set ? seasonalGoods : new Set();
     const rarePlants = RARE_UNDERSTORY.map(entry => {
         const soilFit = entry.soils.includes(soil.id);
         const habitatFit = habitat === entry.habitats[0] || entry.habitats.includes(habitat)
@@ -288,7 +356,8 @@ function buildUnderstory(stand, density, seed, x, y, soil) {
         const carried = goods.has(entry.id);
         const chance = (entry.rarity === 'rare' ? 0.16 : entry.rarity === 'uncommon' ? 0.34 : 0.62)
             * (soilFit ? 1 : 0.28) * (habitatFit ? 1 : 0.22)
-            * (carried ? 1.35 : 1) * (0.72 + soil.richness * 0.55);
+            * (carried ? 1.35 : 1) * (0.72 + soil.richness * 0.55)
+            * (1 + established.length * 0.04);
         const roll = unit(seed, x * 13 + entry.id.length, y * 17 + entry.labelDe.length, 0x52415245);
         return {
             id: entry.id,
@@ -298,6 +367,8 @@ function buildUnderstory(stand, density, seed, x, y, soil) {
             medicinal: entry.medicinal,
             note: entry.note,
             present: roll < chance,
+            available: roll < chance && availableGoods.has(entry.id),
+            seasonLabel: availableGoods.has(entry.id) ? 'Jetzt sammelbar' : 'Außer Saison',
             chance: round(clamp01(chance), 2),
             good: FOREST_GOODS[entry.id] ? entry.id : null,
         };
@@ -316,6 +387,8 @@ function buildUnderstory(stand, density, seed, x, y, soil) {
                 medicinal: fallback.medicinal,
                 note: fallback.note,
                 present: true,
+                available: availableGoods.has(fallback.id),
+                seasonLabel: availableGoods.has(fallback.id) ? 'Jetzt sammelbar' : 'Außer Saison',
                 chance: 0.2,
                 good: FOREST_GOODS[fallback.id] ? fallback.id : null,
             });
@@ -329,7 +402,10 @@ function buildUnderstory(stand, density, seed, x, y, soil) {
         layers,
         rarePlants: rarePlants.slice(0, 4),
         rareCount: rarePlants.length,
+        availableRareCount: rarePlants.filter(entry => entry.available).length,
         medicinalCount: rarePlants.filter(entry => entry.medicinal).length,
+        established,
+        establishedCount: established.reduce((sum, entry) => sum + entry.count, 0),
         soilFavoured: soil.bias.map(id => FOREST_SPECIES[id]?.label || id).slice(0, 3),
     };
 }
@@ -382,16 +458,21 @@ export function treeVegetationAt(x, y, context = {}) {
     const density = context.density || vegetationDensityAt(tx + 0.5, ty + 0.5, {
         seed, climate, dayOfYear, stand, year: number(context.year, 1),
     });
-    const soil = soilFor(stand, density, seed, tx, ty);
+    const soil = soilFor(stand, density, seed, tx, ty, context.records);
     const altitude = altitudeBandFor(number(stand?.height, context.height));
     const forest = Boolean(stand?.forest);
     const canopy = canopyCohorts(stand, seed, tx, ty);
     const parcel = buildIndividuals(stand, tx, ty, seed, stockRatio, context.records);
     const individuals = Array.isArray(parcel) ? parcel : parcel.trees;
-    const baselineStumps = Array.isArray(parcel) ? 0 : parcel.stumps;
+    const stumps = Array.isArray(parcel) ? 0 : parcel.stumps;
     const felled = Array.isArray(parcel) ? 0 : parcel.felled;
     const planted = Math.max(0, Number(context.records?.planted?.length) || 0);
-    const understory = buildUnderstory(stand, density, seed, tx, ty, soil);
+    const established = establishedFor(context.records);
+    const goods = forestGoodsFor(stand, dayOfYear, climate);
+    const seasonalGoods = new Set((goods || []).map(entry => entry.id));
+    const understory = buildUnderstory(stand, density, seed, tx, ty, soil,
+        context.records, season, seasonalGoods);
+    const planting = plantingSpeciesFor(stand, soil, altitude, climate, context.records);
     const leafPhase = leafPhaseFor(stand, season);
     const leafInfo = TREE_LEAF_PHASES[leafPhase];
     const fire = fireStateFor(stand, season);
@@ -407,13 +488,14 @@ export function treeVegetationAt(x, y, context = {}) {
     const youngTrees = individuals.filter(tree => tree.ageClass === 'young').length;
     const oldTrees = individuals.filter(tree => tree.ageClass === 'old').length;
     const deadTrees = individuals.filter(tree => tree.dead).length;
-    if (youngTrees > 0 && (oldTrees > 0 || deadTrees > 0 || baselineStumps > 0)) active.add(4);
+    if (youngTrees > 0 && (oldTrees > 0 || deadTrees > 0 || stumps > 0)) active.add(4);
     if (forest) active.add(5);
     if (forest && (altitude.id !== 'lowland' || climate !== 'temperate')) active.add(6);
     if (leafPhase !== 'evergreen' && number(stand?.deciduousShare, 0) > 0.15) active.add(7);
     if (forest && stockRatio > 0.02) active.add(8);
-    if (baselineStumps > 0) active.add(9);
-    if (number(stand?.structure?.sapling) > 0.18 || number(density?.structure?.seedlings) > 0.22 || planted > 0) active.add(10);
+    if (stumps > 0) active.add(9);
+    if (number(stand?.structure?.sapling) > 0.18 || number(density?.structure?.seedlings) > 0.22
+        || planted > 0 || established.length > 0 || stumps > 0) active.add(10);
     if (fire.risk > 0.16 || fire.burned || fire.recovering) active.add(11);
     if (understory && understory.layers.some(layer => (layer.id === 'shrubs' || layer.id === 'hedges') && layer.cover > 0.1)) active.add(12);
     if (understory && understory.layers.some(layer => ['flowers', 'grasses', 'ferns', 'herbs'].includes(layer.id) && layer.cover > 0.08)) active.add(13);
@@ -439,12 +521,19 @@ export function treeVegetationAt(x, y, context = {}) {
         speciesCount,
         heightSpread: round(heightSpread, 1),
         individuals,
-        stumps: baselineStumps,
+        stumps,
         felled,
         planted,
+        established,
+        establishedCount: established.reduce((sum, entry) => sum + entry.count, 0),
+        planting,
+        stockRatio: round(stockRatio, 2),
         understory,
         fire,
+        seasonalGoods: (goods || []).map(entry => entry.id).slice(0, 12),
         biome: stand?.regionalLabel || stand?.label || density?.habitatLabel || 'Offenes Land',
+        livingCount: individuals.filter(tree => !tree.dead).length,
+        deadCount: individuals.filter(tree => tree.dead).length,
         biomeId: stand?.regionalTypeId || stand?.type || density?.habitat || null,
         densityBand: number(density?.band, 0) + 1,
         densityLabel: density?.labelDe || density?.label || null,
