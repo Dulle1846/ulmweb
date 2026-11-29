@@ -236,7 +236,7 @@ function seasonalFieldUpdate(farm, stables) {
     // read once per farm-day, never per frame, and is exactly the value shown
     // in the building register.
     const geology = geologyFieldModifiersAt(farm.x, farm.y);
-    const soilGrowth = clamp(geology.growthFactor, 0.75, 1.18);
+    const soilGrowth = clamp(geology.growthFactor * Math.max(1, number(geology.industryGrowth, 1)), 0.75, 1.26);
     const storedGrain = getAvailableOutput(farm, "grain");
     if (storedGrain > 0) requestHaul(farm, "grain", storedGrain);
     const operation = farm.construction && farm.construction.stage < 3 ? null : Boolean(farm.workerCount > 0);

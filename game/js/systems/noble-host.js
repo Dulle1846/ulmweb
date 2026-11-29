@@ -49,7 +49,8 @@ function hostTarget(house) {
 function equipmentTarget(house) {
     return integer(clamp(
         Number(house.wealth) * 0.45 + (house.charter ? 12 : 0) +
-        Number(house.heldOffices) * 5 + Number(house.loyalty) * 0.15,
+        Number(house.heldOffices) * 5 + Number(house.loyalty) * 0.15 +
+        Math.max(0, Number(state.geology?.industry?.arms) || 0) * 0.08,
         0, 100
     ));
 }

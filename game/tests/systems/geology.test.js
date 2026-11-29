@@ -75,7 +75,11 @@ test("the 1.4 ledger starts empty and declares its bounds", () => {
     assert.equal(GEOLOGY_SYSTEM_LIMITS.minerals, 38);
     assert.equal(GEOLOGY_SYSTEM_LIMITS.fossils, 16);
     assert.equal(GEOLOGY_SYSTEM_LIMITS.caveKinds, 12);
-    assert.equal(GEOLOGY_SYSTEM_LIMITS.version, 2);
+    assert.equal(GEOLOGY_SYSTEM_LIMITS.discoveries, 8);
+    assert.equal(GEOLOGY_SYSTEM_LIMITS.quests, 3);
+    assert.equal(GEOLOGY_SYSTEM_LIMITS.goods, 8);
+    assert.equal(GEOLOGY_SYSTEM_LIMITS.contracts, 4);
+    assert.equal(GEOLOGY_SYSTEM_LIMITS.version, 3);
     assert.equal(geologyMarkerAt(0, 0), null);
 });
 
@@ -378,7 +382,7 @@ test("the geology ledger round-trips through the normal save and rejects malform
     updateGeology(1);
 
     const snapshot = serializeGeology();
-    assert.equal(snapshot.version, 2);
+    assert.equal(snapshot.version, 3);
     assert.ok(Object.keys(snapshot.tiles).length >= 1);
     assert.ok(snapshot.history.length >= 2);
     const tiles = Object.keys(snapshot.tiles).length;
@@ -399,7 +403,7 @@ test("the geology ledger round-trips through the normal save and rejects malform
     assert.equal(restoreGeology(undefined), 0);
 });
 
-test("a version 1 save migrates into the version 2 ledger without losing its marks", () => {
+test("a version 1 save migrates into the version 3 ledger without losing its marks", () => {
     setup();
     const legacy = {
         version: 1,
@@ -428,12 +432,12 @@ test("a version 1 save migrates into the version 2 ledger without losing its mar
     };
     assert.equal(validateGeologySnapshot(legacy), true);
     assert.equal(restoreGeology(legacy), 1);
-    assert.equal(state.geology.version, 2);
+    assert.equal(state.geology.version, 3);
     assert.equal(geologyRecordAt(12, 13).prospected, true);
     assert.equal(geologyRecordAt(12, 13).mined, 14);
     assert.equal(geologyRecordAt(12, 13).terrace.active, true);
     assert.equal(geologyRecordAt(12, 13).works, null);
     const migrated = serializeGeology();
-    assert.equal(migrated.version, 2);
+    assert.equal(migrated.version, 3);
     assert.ok(migrated.history.length >= 1);
 });

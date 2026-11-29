@@ -105,6 +105,9 @@ async function runViewport(viewport) {
             remaining: Number(deposit?.dataset.geologyRemaining || 0),
             cave: cave?.dataset.geologyCave || null,
             caveStability: Number(cave?.dataset.geologyCaveStability || 0),
+            caveChambers: Number(section.querySelector("[data-geology-cave-chambers]")?.dataset.geologyCaveChambers || 0),
+            caveMapped: Number(section.querySelector("[data-geology-cave-mapped]")?.dataset.geologyCaveMapped || 0),
+            caveDepth: Number(section.querySelector("[data-geology-cave-depth]")?.dataset.geologyCaveDepth || 0),
             neighbours: [...section.querySelectorAll("[data-geology-neighbour]")].map(node => node.dataset.geologyNeighbour),
             prospectDisabled: !actions("prospect") || actions("prospect").disabled,
             mineDisabled: !actions("mine") || actions("mine").disabled,
@@ -115,6 +118,15 @@ async function runViewport(viewport) {
             activeTab: section.querySelector("[data-geology-tab].is-active")?.dataset.geologyTab || "",
             works: section.querySelector("[data-geology-works]")?.dataset.geologyWorks || null,
             worksLevel: Number(section.querySelector("[data-geology-works]")?.dataset.geologyWorksLevel || 0),
+            worksChain: Number(section.querySelector("[data-geology-works-chain]")?.dataset.geologyWorksChain || 0),
+            worksMode: section.querySelector("[data-geology-works-chain]")?.dataset.geologyWorksMode || "",
+            industryMetal: Number(section.querySelector('[data-geology-industry="metal"]')?.dataset.geologyIndustryValue || 0),
+            industryTools: Number(section.querySelector('[data-geology-industry="tools"]')?.dataset.geologyIndustryValue || 0),
+            industryMaterials: Number(section.querySelector('[data-geology-industry="materials"]')?.dataset.geologyIndustryValue || 0),
+            tradeOffers: section.querySelectorAll("[data-geology-offer]").length,
+            contracts: section.querySelectorAll("[data-geology-contract]").length,
+            discoveries: section.querySelectorAll("[data-geology-discovery]").length,
+            activeHazards: section.querySelectorAll('[data-geology-hazard-active="1"]').length,
             sectionOverflow: section.scrollWidth - section.clientWidth,
             documentOverflow: document.documentElement.scrollWidth - innerWidth,
             touchTargets: ["prospect", "mine", "terrace", "drain"].map(name => actions(name)).filter(Boolean)
@@ -139,9 +151,28 @@ async function runViewport(viewport) {
         return ground;
     };
     const clickAction = async name => {
-        await page.locator(`[data-geology-action="${name}"]`).click();
+        await page.locator(`[data-geology-action="${name}"]`).first().click();
         await page.locator("[data-geology-result]").waitFor({ state: "visible", timeout: 10000 });
         await page.waitForTimeout(140);
+        return readGround();
+    };
+    const advanceYears = async count => {
+        await page.evaluate(async years => {
+            const [{ state }, { updateGeology }] = await Promise.all([
+                import("./js/core/state.js"), import("./js/systems/geology.js"),
+            ]);
+            state.isPaused = true;
+            for (let index = 0; index < years; index++) {
+                state.year = Math.max(1, Number(state.year) || 1) + 1;
+                updateGeology(1);
+            }
+        }, count);
+        await page.waitForTimeout(120);
+    };
+    const showTab = async tab => {
+        await page.locator(`[data-geology-tab="${tab}"]`).click();
+        await page.locator(`[data-geology-panel="${tab}"]`).waitFor({ state: "visible", timeout: 10000 });
+        await page.waitForTimeout(80);
         return readGround();
     };
 
@@ -211,7 +242,7 @@ async function runViewport(viewport) {
 
         // The permanent works: open it from the works deck and prove that it
         // schedules a real annual output from the same finite deposit.
-        assert.deepEqual(ground.tabs, ["overview", "soil", "strata", "works", "caves", "compendium"]);
+        assert.deepEqual(ground.tabs, ["overview", "soil", "strata", "works", "caves", "trade", "compendium"]);
         await page.locator('[data-geology-tab="works"]').click();
         await page.locator('[data-geology-panel="works"]').waitFor({ state: "visible", timeout: 10000 });
         const worksButton = page.locator('[data-geology-panel="works"] [data-geology-action="openMine"]');
@@ -225,6 +256,68 @@ async function runViewport(viewport) {
         });
         assert.equal(works.pulse, true, "the works must enter the persistent ledger");
         assert.ok(works.sample && works.sample.level === 1 && works.sample.annualOutput > 0);
+
+        // The 1.4 chain: a real smelter/saw and workshop turn the same finite
+        // output into stock, then a real annual pass fills it.
+        const smelted = await clickAction("buildSmelter");
+        assert.equal(smelted.worksChain, 2, JSON.stringify(smelted));
+        assert.equal(smelted.worksMode, "refine");
+        const workshopped = await clickAction("buildWorkshop");
+        assert.equal(workshopped.worksChain, 3, JSON.stringify(workshopped));
+        await advanceYears(2);
+        const refined = await showTab("works");
+        const chainShot = await screenshot("chain");
+        assert.ok(refined.industryMetal + refined.industryMaterials + refined.industryTools > 0,
+            "two annual passes must fill the refinery stock");
+        const chainState = await page.evaluate(async () => {
+            const { state } = await import("./js/core/state.js");
+            return { processed: state.geology?.industry?.processed || 0, refined: state.geology?.industry?.refined || 0, works: Object.values(state.geology?.tiles || {}).find(record => record.works)?.works || null };
+        });
+        assert.ok(chainState.processed > 0 && chainState.refined > 0, "the chain must process real units");
+        assert.equal(chainState.works.chain, 3);
+
+        // Regional trade: a missing neighbour mineral costs gold every year.
+        const tradeDeck = await showTab("trade");
+        assert.ok(tradeDeck.tradeOffers > 0, "the trading deck must offer real neighbour minerals");
+        const importButton = page.locator('[data-geology-panel="trade"] [data-geology-action="trade"][data-geology-direction="import"]').first();
+        assert.equal(await importButton.count(), 1, "an import button must be visible");
+        await importButton.click();
+        await page.locator("[data-geology-result]").waitFor({ state: "visible", timeout: 10000 });
+        await advanceYears(1);
+        const traded = await showTab("trade");
+        const tradeShot = await screenshot("trade");
+        assert.ok(traded.contracts >= 1, "the import must appear as a running contract");
+        const tradeState = await page.evaluate(async () => {
+            const { state } = await import("./js/core/state.js");
+            return { contracts: state.geology?.trade?.contracts || [], history: state.geology?.trade?.history || [] };
+        });
+        assert.ok(tradeState.contracts.some(entry => entry.status === "active"));
+        assert.ok(tradeState.history.length >= 1, "the annual delivery must enter the trade history");
+
+        // A real active event is repaired through the visible compendium action.
+        await page.evaluate(async () => {
+            const { state } = await import("./js/core/state.js");
+            const [x, y] = document.querySelector("[data-geology]").dataset.geologyTile.split(":").map(Number);
+            state.geology.hazards = [];
+            state.geology.hazards.push({
+                id: "browser-quake", kind: "earthquake", year: state.year, x, y,
+                label: "Erdbeben", note: "Der Boden bebt; der Betrieb meldet Schäden.",
+                severity: 0.7, active: true, repairedYear: 0,
+                repairCost: { stone: 2, wood: 2, gold: 2 },
+                preventionDe: "Sicherung senkt das Risiko.", effectDe: "Fundamente prüfen.",
+            });
+            state.geology.revision += 1;
+        });
+        const hazardsDeck = await showTab("compendium");
+        assert.ok(hazardsDeck.activeHazards >= 1, "the active event must render with its repair action");
+        await page.locator('[data-geology-panel="compendium"] [data-geology-action="repairHazard"]').first().click();
+        await page.locator("[data-geology-result]").waitFor({ state: "visible", timeout: 10000 });
+        await page.waitForTimeout(160);
+        const repaired = await page.evaluate(async () => {
+            const { state } = await import("./js/core/state.js");
+            return (state.geology?.hazards || []).filter(entry => entry.active).length;
+        });
+        assert.equal(repaired, 0, "the visible repair must clear the active event");
         await page.locator('[data-geology-tab="overview"]').click();
         await page.locator('[data-geology-panel="overview"]').waitFor({ state: "visible", timeout: 10000 });
 
@@ -251,6 +344,7 @@ async function runViewport(viewport) {
         assert.equal(ground.drainDisabled, false, "the survey must reach a flood plain");
         assert.equal(ground.floodplain, true);
         const drainTile = ground.tile;
+        const beforeDrainRisk = ground.floodRisk;
         const beforeDrain = await page.evaluate(async () => {
             const { state } = await import("./js/core/state.js");
             return { wood: state.resources.wood, stone: state.resources.stone };
@@ -288,6 +382,41 @@ async function runViewport(viewport) {
         await page.locator('[data-geology-tab="overview"]').click();
         await page.locator('[data-geology-panel="overview"]').waitFor({ state: "visible", timeout: 10000 });
 
+        // Underground discovery: walk to the cave candidate that the survey
+        // itself appended, prospect it, map every chamber and deepen the cave.
+        ground = await stepUntil(data => Boolean(data.cave), 32);
+        assert.ok(ground.cave, "the survey must reach the cave candidate");
+        const caveTile = ground.tile;
+        if (!ground.prospectDisabled) {
+            ground = await clickAction("prospect");
+            assert.equal(ground.depositVerified || Boolean(ground.cave), true);
+        }
+        const caveDeck = await showTab("caves");
+        const chamberCount = Math.max(1, caveDeck.caveChambers);
+        for (let index = 0; index < chamberCount; index++) {
+            const explore = page.locator('[data-geology-panel="caves"] [data-geology-action="explore"]');
+            if (await explore.isDisabled()) break;
+            await explore.click();
+            await page.waitForTimeout(110);
+        }
+        for (let index = 0; index < 6; index++) {
+            const deepen = page.locator('[data-geology-panel="caves"] [data-geology-action="deepen"]');
+            if (await deepen.isDisabled()) break;
+            await deepen.click();
+            await page.waitForTimeout(110);
+            const found = await page.evaluate(async () => (await import("./js/core/state.js")).state.geology?.discoveries?.length || 0);
+            if (found > 0) break;
+        }
+        const discoveries = await page.evaluate(async () => {
+            const { state } = await import("./js/core/state.js");
+            return { count: state.geology?.discoveries?.length || 0, depth: state.geology?.tiles?.[document.querySelector("[data-geology]").dataset.geologyTile]?.caveDepth || 0 };
+        });
+        assert.ok(discoveries.count >= 1, "deepening a fully mapped cave must produce a real find");
+        const foundDeck = await showTab("compendium");
+        assert.ok(foundDeck.discoveries >= 1, "the find must render in the compendium");
+
+        await page.locator('[data-geology-tab="overview"]').click();
+        await page.locator('[data-geology-panel="overview"]').waitFor({ state: "visible", timeout: 10000 });
         await page.locator("[data-geology-section]").scrollIntoViewIfNeeded();
         const worked = await screenshot("worked");
 
@@ -301,6 +430,10 @@ async function runViewport(viewport) {
                 terraced: snapshot.geology?.terraced || 0,
                 drained: snapshot.geology?.drained || 0,
                 works: snapshot.geology?.worksOpened || 0,
+                worksChain: Object.values(snapshot.geology?.tiles || {}).find(record => record.works)?.works?.chain || 0,
+                industryProcessed: snapshot.geology?.industry?.processed || 0,
+                contracts: snapshot.geology?.trade?.contracts?.length || 0,
+                discoveries: snapshot.geology?.discoveries?.length || 0,
                 treatments: snapshot.geology?.treatments || 0,
                 compendium: Object.values(snapshot.geology?.compendium || {}).reduce((sum, list) => sum + (Array.isArray(list) ? list.length : 0), 0),
                 currentTiles: Object.keys(state.geology?.tiles || {}).length,
@@ -310,6 +443,10 @@ async function runViewport(viewport) {
         assert.ok(saved.tiles >= 2, "prospect, terrace and drainage must enter the normal save");
         assert.ok(saved.mined >= 1 && saved.terraced >= 1 && saved.drained >= 1);
         assert.ok(saved.works >= 1, "the permanent works must enter the normal save");
+        assert.equal(saved.worksChain, 3, "the complete refinery chain must enter the normal save");
+        assert.ok(saved.industryProcessed > 0, "the refinery stock must enter the normal save");
+        assert.ok(saved.contracts >= 1, "the trade contract must enter the normal save");
+        assert.ok(saved.discoveries >= 1, "the underground find must enter the normal save");
         assert.ok(saved.treatments >= 1, "the soil treatment must enter the normal save");
         assert.ok(saved.compendium >= 5, "the compendium must enter the normal save");
 
@@ -349,10 +486,17 @@ async function runViewport(viewport) {
                 terraceActive: terrace.terrace?.active,
                 drainageActive: drainage.drainage?.active,
                 worksActive: Boolean(deposit.works && !deposit.works.sealed),
+                worksChain: deposit.works?.chain || 0,
+                worksMode: deposit.works?.mode || "",
+                industryProcessed: state.geology?.industry?.processed || 0,
+                contracts: (state.geology?.trade?.contracts || []).filter(entry => entry.status === "active").length,
+                activeHazards: (state.geology?.hazards || []).filter(entry => entry.active).length,
+                discoveries: state.geology?.discoveries?.length || 0,
+                caveDepth: (() => { const [cx, cy] = tiles.cave.split(":").map(Number); return geologySurveyAt(cx, cy).sample.cave?.depth || 0; })(),
                 compendium: Object.values(state.geology?.compendium || {}).reduce((sum, list) => sum + (Array.isArray(list) ? list.length : 0), 0),
                 floodRisk: drainage.flood.risk,
             };
-        }, { deposit: depositTile, terrace: terraceTile, drain: drainTile });
+        }, { deposit: depositTile, terrace: terraceTile, drain: drainTile, cave: caveTile });
         assert.ok(restored.tiles >= 2, "the geology ledger must survive the player save path");
         assert.ok(restored.mined >= 1, "extraction must survive the player save path");
         assert.equal(restored.depositVerified, true, "the verified deposit must survive the player save path");
@@ -360,8 +504,15 @@ async function runViewport(viewport) {
         assert.equal(restored.terraceActive, true, "the terrace must survive the player save path");
         assert.equal(restored.drainageActive, true, "the drainage must survive the player save path");
         assert.equal(restored.worksActive, true, "the permanent works must survive the player save path");
+        assert.equal(restored.worksChain, 3, "the refinery chain must survive the player save path");
+        assert.equal(restored.worksMode, "refine", "the works mode must survive the player save path");
+        assert.ok(restored.industryProcessed > 0, "the refinery stock must survive the player save path");
+        assert.ok(restored.contracts >= 1, "the trade contract must survive the player save path");
+        assert.equal(restored.activeHazards, 0, "the repaired event must stay repaired after Continue");
+        assert.ok(restored.discoveries >= 1, "the underground find must survive the player save path");
+        assert.ok(restored.caveDepth >= 1, "deep cave progress must survive the player save path");
         assert.ok(restored.compendium >= 5, "the compendium must survive the player save path");
-        assert.ok(restored.floodRisk < ground.floodRisk, "the restored drainage must still lower flood risk");
+        assert.ok(restored.floodRisk < beforeDrainRisk, "the restored drainage must still lower flood risk");
         const restoredShot = await screenshot("restored");
         assert.deepEqual(errors, [], "the player path must stay free of page/console errors");
 
@@ -374,13 +525,14 @@ async function runViewport(viewport) {
             drained,
             saved,
             restored,
-            screenshots: { initial, worked, restoredShot },
+            screenshots: { initial, chainShot, tradeShot, worked, restoredShot },
         };
         report.viewports.push(result);
         await context.close();
         return result;
     } catch (error) {
         await screenshot("failure").catch(() => {});
+        if (errors.length) console.error(errors.join("\n"));
         await context.close();
         throw error;
     }

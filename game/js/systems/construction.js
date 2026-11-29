@@ -12,7 +12,7 @@ import { isWaterAt, worldWidth, worldHeight, revealArea, getHeightAt, getMoistur
 import { volcanoProfileAt } from "../world/volcano-ecology.js";
 import { volcanoWorkUseAt } from "../world/volcano-works.js";
 import { getResourceSiteAt } from "./resource-geography.js";
-import { geologyConstructionAt } from "./geology.js";
+import { geologyConstructionAt, geologyIndustryEffects } from "./geology.js";
 import { transitionGameplayAt } from "../world/transition-biomes.js";
 import { getWorkforceSnapshot } from "./economy.js";
 import { getResearchModifiers } from "./research.js";
@@ -63,10 +63,16 @@ export function getBuildingCost(type, tx = null, ty = null) {
     // Completed craft technologies lower the material bill of every new site.
     // The discount is read from the same modifier block the rest of the realm
     // uses, so a displayed price is exactly what the treasury is charged.
-    const discount = Math.min(0.30, Math.max(0, Number(getResearchModifiers().buildDiscount) || 0) + Math.max(0, Number(getCivicModifiers().buildDiscount) || 0));
+    const researchDiscount = Math.min(0.30, Math.max(0, Number(getResearchModifiers().buildDiscount) || 0)
+        + Math.max(0, Number(getCivicModifiers().buildDiscount) || 0));
+    const industryDiscount = Math.max(0, Number(geologyIndustryEffects().buildDiscount) || 0);
+    // Industry stock is a separate saving, so a fully researched realm still
+    // feels the quarry and sawmill instead of both bonuses collapsing into the
+    // same 30% cap.
+    const discount = 1 - (1 - researchDiscount) * (1 - industryDiscount);
     const ruin = Number.isFinite(Number(tx)) && Number.isFinite(Number(ty))
         ? rebuildDiscountFor(type, Number(tx), Number(ty)) : null;
-    const totalDiscount = Math.min(0.55, discount + (ruin ? REBUILD_DISCOUNT : 0));
+    const totalDiscount = Math.min(0.65, discount + (ruin ? REBUILD_DISCOUNT : 0));
     if (totalDiscount <= 0) return { ...base };
     const cost = {};
     for (const [key, value] of Object.entries(base)) {
@@ -307,6 +313,9 @@ export function updateConstruction() {
     // Extreme seasons cost builder-days. Read the one bounded scalar once per
     // construction pass; it is exactly 1 in calm weather.
     const hazardWork = getHazardWorkFactor();
+    // Tools and sawn stone from the geology chain are consumed as real stocks;
+    // their bonus is read once per construction pass, never per frame.
+    const industryWork = Math.max(0.75, Math.min(1.25, Number(geologyIndustryEffects().buildSpeed) || 1));
     const sites = state.entities.filter(entity => !entity.dead && entity.isBuilding() && entity.construction && entity.construction.stage < 3);
     for (const site of sites) {
         const construction = site.construction;
@@ -331,7 +340,7 @@ export function updateConstruction() {
         const requiredDays = Math.max(1, definition.days || 1);
         const winterWorkFactor = Math.max(0.8, 1 - (Number(state.winter?.values?.clearancePenalty) || 0) * 0.5);
         const foundationWork = clamp(1 / Math.max(0.5, Number(construction.foundation?.workFactor) || 1), 0.75, 1.22);
-        construction.progress = Math.min(100, (Number(construction.progress) || 0) + (100 / requiredDays) * Math.min(2, builders) * winterWorkFactor * hazardWork * foundationWork);
+        construction.progress = Math.min(100, (Number(construction.progress) || 0) + (100 / requiredDays) * Math.min(2, builders) * winterWorkFactor * hazardWork * foundationWork * industryWork);
         construction.reason = definition.label;
         if (construction.progress >= 100) advanceStage(site);
     }

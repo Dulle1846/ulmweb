@@ -16,7 +16,13 @@ import { startExpedition } from "../systems/expeditions.js";
 import { attuneSpecialBiome, cleanseSpecialBiome, sellSpecialGood } from "../systems/special-biome-state.js";
 import { resolveBiomeQuest, resolveBiomeQuestFollowUp, resolveBlightDecision } from "../systems/special-biome-couplings.js";
 import { refreshTransitionSurvey, refreshTreeVegetation, refreshVegetationDensity, renderExpeditionsPanel, setGeologyTab, stepTransitionSurvey } from "./expeditions-panel.js";
-import { drainGeologyAt, exploreCaveGeologyAt, mapGeologyAt, mineGeologyAt, openMineGeologyAt, prospectGeologyAt, repairMineGeologyAt, terraceGeologyAt, treatSoilGeologyAt, upgradeMineGeologyAt } from "../systems/geology.js";
+import {
+  buildSmelterGeologyAt, buildWorkshopGeologyAt, cancelGeologyTradeAt, deepenCaveGeologyAt,
+  drainGeologyAt, exploreCaveGeologyAt, mapGeologyAt, mineGeologyAt, openMineGeologyAt,
+  prospectGeologyAt, repairGeologyHazardAt, repairMineGeologyAt, resolveGeologyQuestAt,
+  restoreWorksGeologyAt, secureGeologyAt, setWorksModeGeologyAt, signGeologyTradeAt,
+  terraceGeologyAt, treatSoilGeologyAt, upgradeMineGeologyAt,
+} from "../systems/geology.js";
 import {
   buildTreeFirebreakAt, clearTreeStumpAt, fellTreeAt, manageTreeHedgeAt, plantTreesAt, treeGatherAt, treeMedicineAt,
 } from "../systems/tree-vegetation.js";
@@ -2070,6 +2076,16 @@ $("command-panel-content")?.addEventListener("click",e=>{
     :action==="upgradeMine"?upgradeMineGeologyAt(x,y)
     :action==="repairMine"?repairMineGeologyAt(x,y)
     :action==="explore"?exploreCaveGeologyAt(x,y)
+    :action==="deepen"?deepenCaveGeologyAt(x,y)
+    :action==="buildSmelter"?buildSmelterGeologyAt(x,y)
+    :action==="buildWorkshop"?buildWorkshopGeologyAt(x,y)
+    :action==="setMode"?setWorksModeGeologyAt(x,y,button.dataset.geologyMode)
+    :action==="restoreWorks"?restoreWorksGeologyAt(x,y)
+    :action==="secure"?secureGeologyAt(x,y)
+    :action==="repairHazard"?repairGeologyHazardAt(x,y)
+    :action==="trade"?signGeologyTradeAt(x,y,button.dataset.geologyRegion,button.dataset.geologyMineral,button.dataset.geologyDirection,5)
+    :action==="cancelTrade"?cancelGeologyTradeAt(button.dataset.geologyContract)
+    :action==="quest"?resolveGeologyQuestAt(button.dataset.geologyQuestId,button.dataset.geologyChoice)
     :action==="terrace"?terraceGeologyAt(x,y)
     :action==="drain"?drainGeologyAt(x,y)
     :{ok:false,reason:"Unknown geology action"};

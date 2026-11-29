@@ -8,8 +8,11 @@ import { getTransitionSurvey, transitionAt, transitionGameplayFor } from "../wor
 import { getVegetationDensitySurvey, VEGETATION_REQUIREMENTS, vegetationStructureFacets } from "../world/vegetation-density.js";
 import { TREE_STUMP_LIFE_YEARS, TREE_VEGETATION_REQUIREMENTS } from "../world/tree-vegetation.js";
 import { treeVegetationSurvey } from "../systems/tree-vegetation.js";
-import { GEOLOGY_REQUIREMENTS } from "../world/geology.js";
-import { geologyCompendium, geologyRegionNeighboursAt, geologySurveyAt } from "../systems/geology.js";
+import { GEOLOGY_GOODS, GEOLOGY_LIMITS, GEOLOGY_MINERALS, GEOLOGY_REQUIREMENTS } from "../world/geology.js";
+import {
+    geologyCompendium, geologyIndustryEffects, geologyQuestProgress,
+    geologyRegionNeighboursAt, geologySurveyAt, geologyTradeOffersAt,
+} from "../systems/geology.js";
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, character => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -464,7 +467,7 @@ const GEOLOGY_FRACTION_LABELS = Object.freeze({
 // proof and the four field actions; the other decks expose the stratigraphy,
 // soil chemistry, permanent works, cave chambers and the compendium without
 // turning the panel into one endless scroll.
-const GEOLOGY_DECKS = Object.freeze(["overview", "soil", "strata", "works", "caves", "compendium"]);
+const GEOLOGY_DECKS = Object.freeze(["overview", "soil", "strata", "works", "caves", "trade", "compendium"]);
 let geologyDeck = "overview";
 
 export function setGeologyTab(tab) {
@@ -481,7 +484,15 @@ function geologyDeckSection() {
     const percent = value => Math.round((Number(value) || 0) * 100) + "%";
     const chemistry = sample.chemistry;
     const compendium = geologyCompendium();
+    const industry = geologyIndustryEffects();
+    const trade = geologyTradeOffersAt(focus.x, focus.y);
+    const quests = geologyQuestProgress();
+    const activeHazards = (Array.isArray(state.geology?.hazards) ? state.geology.hazards : []).filter(entry => entry.active);
+    const focusHazards = activeHazards.filter(entry => entry.x === focus.x && entry.y === focus.y);
     const marks = value => "◆".repeat(Math.max(1, Math.min(5, Math.round((Number(value) || 0) / 20))));
+    const money = value => Math.round((Number(value) || 0) * 10) / 10;
+    const costText = cost => Object.entries(cost || {}).filter(([, amount]) => Number(amount) > 0)
+        .map(([key, amount]) => amount + ' ' + String(key).toUpperCase()).join(' · ');
     const fractions = Object.entries(GEOLOGY_FRACTION_LABELS).map(([id, label]) => {
         const value = Number(sample.composition[id]) || 0;
         return '<span class="geology-fraction" data-geology-fraction="' + esc(id) + '" data-geology-fraction-value="' + value + '"><b>' + esc(label) + '</b><i><em style="width:' + Math.max(1, Math.round(value * 100)) + '%"></em></i><small>' + Math.round(value * 100) + '%</small></span>';
@@ -547,7 +558,6 @@ function geologyDeckSection() {
         })() + '</div></div>' +
         '<p class="geology-use-note">Landwirtschaft liest dieselbe Fruchtbarkeit, Chemie und Hochwasserlage: <b>Wachstum ×' + sample.agriculture.growthFactor.toFixed(2) + '</b>, <b>Zehrung ×' + sample.agriculture.depletionFactor.toFixed(2) + '</b>. Bauwesen liest dieselbe Tragfähigkeit und Schicht: <b>' + esc(construction.noteDe) + '</b></p>' +
         '<div class="geology-actions">' + actionButton(actions.map, 'KARTIEREN') + actionButton(actions.prospect, 'PROSPEKTION') + actionButton(actions.mine, 'ABBAUEN') + actionButton(actions.openMine, 'BERGWERK') + actionButton(actions.explore, 'HÖHLE') + actionButton(actions.terrace, 'TERRASSIEREN') + actionButton(actions.drainage, 'ENTWÄSSERN') + '</div>' +
-        latest +
         '<details class="geology-manifest"><summary>ALLE 10 PUNKTE · 1.4.1–10</summary><div class="geology-point-grid">' + points + '</div><p class="command-note">Alle 10 Punkte sind implementiert; farbig sind die Punkte, die an dieser Bodenfläche aktuell zutreffen. Kartierung, Prospektion, Abbau, Bergwerk, Höhlenfahrt, Terrassen und Entwässerung schreiben in den begrenzten Geologie-Ledger; Erz, Stein und Kohle zahlen in die bestehende Schatzkammer, nicht in eine zweite Ökonomie.</p></details>';
 
     const chemistryRow = (id, label, value, suffix, note) => '<span class="geology-chem" data-geology-chem="' + id + '" data-geology-chem-value="' + value + '"><small>' + esc(label) + '</small><b>' + value + esc(suffix || '') + '</b><i><em style="width:' + Math.max(2, Math.min(100, Number(value) || 0)) + '%"></em></i><em>' + esc(note || '') + '</em></span>';
@@ -598,44 +608,97 @@ function geologyDeckSection() {
 
     const chamberRows = cave ? cave.chambers.map(chamber => '<span class="geology-chamber' + (chamber.mapped ? ' is-mapped' : '') + '" data-geology-chamber="' + chamber.index + '" data-geology-chamber-depth="' + chamber.depthM + '" data-geology-chamber-mapped="' + (chamber.mapped ? '1' : '0') + '"><b>' + chamber.index + 1 + ' · ' + esc(chamber.labelDe) + '</b><small>' + chamber.depthM + ' m tief · ' + chamber.lengthM + ' m Gang · Risiko ' + Math.round(chamber.hazard * 100) + '%</small><em>' + (chamber.mapped ? 'KARTIERT' : chamber.findLabelDe ? 'Fund: ' + esc(chamber.findLabelDe) : 'unbekannt') + '</em></span>').join('') : '';
     const caveFinds = cave && cave.finds.length
-        ? cave.finds.map(find => '<span class="geology-find"><b>' + esc(find.labelDe) + '</b><small>Kammer ' + (find.chamber + 1) + ' · ' + find.amount + ' · Jahr ' + find.year + '</small></span>').join('')
+        ? cave.finds.map(find => '<span class="geology-find"><b>' + esc(find.labelDe) + '</b><small>' + (Number(find.chamber) < 0 ? 'Tiefenebene ' + Math.abs(Number(find.chamber)) : 'Kammer ' + (Number(find.chamber) + 1)) + ' · ' + find.amount + ' · Jahr ' + find.year + '</small></span>').join('')
         : '<span class="command-note">Noch kein Fund geborgen. Jede Kammer kann ein Mineral, Grundwasser oder ein Fossil tragen.</span>';
     const cavePanel = '<div class="command-section-title">HÖHLENEXPEDITION · KAMMER FÜR KAMMER</div>' +
         (cave ? '<article class="geology-cave-deck" data-geology-cave-kind="' + esc(cave.kind) + '" data-geology-cave-mapped="' + cave.mapped + '" data-geology-cave-chambers="' + cave.chamberCount + '"><div class="geology-cave__head"><div><span class="special-biome-kicker">' + esc(cave.labelDe) + ' · ' + cave.lengthM + ' m · STABILITÄT ' + Math.round(cave.stability * 100) + '%</span><h4>' + esc(cave.labelDe) + ' · ' + cave.chamberCount + ' Kammern</h4><p>' + esc(cave.noteDe) + '</p></div><b class="geology-cave__progress">' + cave.mapped + ' / ' + cave.chamberCount + '<small>KARTIERT</small></b></div><div class="geology-chambers">' + chamberRows + '</div><div class="geology-actions">' + actionButton(actions.explore, 'HÖHLE ERFORSCHEN') + '</div><div class="geology-finds"><small>GEBORGENE FUNDE</small>' + caveFinds + '</div></article>'
             : '<p class="command-note">Kein Hohlraum an diesem Tile. Höhlen entstehen in Kalk, Sandstein und Vulkangestein; Prospektion an einem anderen Tile kann eine Kammerfolge öffnen.</p>') +
         '<p class="command-note">Eine Höhlenfahrt kostet Nahrung, Gold und Holz und kartiert genau eine Kammer. Jede Kammer hat Tiefe, Länge, eigenes Risiko und einen möglichen Fund. Steinschlag kostet die Ladung, nicht das Leben; die Kammer bleibt vermessen.</p>';
 
+    const chain = works ? works.chain : 1;
+    const workMode = works ? works.mode : 'sell';
+    const stockChip = (id, value) => '<span class="geology-good" data-geology-industry="' + esc(id) + '" data-geology-industry-value="' + Math.floor(Number(value) || 0) + '"><small>' + esc(GEOLOGY_GOODS[id]?.labelDe || id) + '</small><b>' + number(value) + '</b></span>';
+    const industryRow = stockChip('metal', industry.metal) + stockChip('materials', industry.materials)
+        + stockChip('fuel', industry.fuel) + stockChip('tools', industry.tools)
+        + stockChip('arms', industry.arms) + stockChip('luxury', industry.luxury)
+        + stockChip('knowledge', industry.knowledge);
+    const oreRows = Object.entries(state.geology?.industry?.ore || {}).filter(([, value]) => Number(value) > 0)
+        .map(([id, value]) => '<span class="geology-ore" data-geology-ore="' + esc(id) + '" data-geology-ore-value="' + value + '"><b>' + esc(GEOLOGY_MINERALS[id]?.labelDe || id) + '</b><small>' + esc(GEOLOGY_GOODS.ore.labelDe) + ' · ' + number(value) + ' Einheiten</small></span>').join('');
+    const industryBlock = '<div class="command-section-title">VEREDELUNG · ROHSTOFF, WERKSTATT, WIRKUNG</div>' +
+        '<div class="geology-industry" data-geology-industry-total="' + (industry.tools + industry.materials + industry.arms) + '"><div class="geology-industry-grid">' + industryRow + '</div>' +
+        (oreRows ? '<div class="geology-ore-list">' + oreRows + '</div>' : '<p class="command-note">Noch kein Roherz eingelagert. Ein Betrieb im Modus VEREDELN sammelt die Förderung hier, statt sie sofort zu verkaufen.</p>') +
+        '<p class="command-note">Werkzeuge <b>Bauzeit ×' + industry.buildSpeed.toFixed(2) + '</b> · Baustoffe <b>Baupreis −' + Math.round(industry.buildDiscount * 100) + '%</b> · Feldwachstum <b>×' + industry.farmGrowth.toFixed(2) + '</b> · Garnison <b>+' + Math.round(industry.militaryBonus * 100) + '%</b> · Expeditionen <b>+' + Math.round(industry.expeditionBonus * 100) + '%</b>. Vorräte verschleißen jährlich; die Kette muss weiterlaufen.</p></div>';
+    const chainAction = (action, label, enabled, reason, cost, extra = '') => '<button type="button" class="command-choice geology-action" data-geology-action="' + esc(action) + '" data-geology-x="' + focus.x + '" data-geology-y="' + focus.y + '" ' + extra + (enabled ? '' : ' disabled') + ' title="' + esc(enabled ? label : reason) + '">' + esc(label) + (cost ? ' · ' + esc(costText(cost)) : '') + '</button>';
+    const chainBlock = works && !works.restored ? '<article class="geology-chain" data-geology-works-chain="' + chain + '" data-geology-works-mode="' + esc(workMode) + '" data-geology-works-restored="' + (works.restored ? '1' : '0') + '"><div class="geology-chain__head"><div><span class="special-biome-kicker">KETTE · STUFE ' + chain + ' / 3</span><h4>' + (chain >= 3 ? 'Werkstatt' : chain >= 2 ? 'Schmelze / Steinsäge' : 'Roher Betrieb') + ' · ' + (workMode === 'refine' ? 'VEREDELN' : 'VERKAUFEN') + '</h4><p>' + (works.sealed ? 'Der Betrieb ist stillgelegt. Renaturierung stellt die Fläche für die nächste Nutzung wieder her.' : chain >= 3 ? 'Die Werkstatt macht aus Metall Werkzeuge und Waffen; aus Edelstein oder Salz werden Luxuswaren. Ohne Brennstoff stockt die letzte Stufe.' : chain >= 2 ? 'Die Schmelze verarbeitet die endliche Förderung zu Metall, Baustoff oder Brennstoff. Eine Werkstatt fehlt noch.' : 'Die Förderung geht wie bisher in die Schatzkammer. Schmelze oder Steinsäge öffnen die Veredelung, ohne die Lagerstätte zu vergrößern.') + '</p></div><b class="geology-works__output">' + (works.sealed ? 0 : works.annualOutput) + '<small>' + esc(deposit?.unit || 't') + ' / JAHR</small></b></div>' +
+        '<div class="geology-facts"><span><small>VERKAUFT</small><b>' + number(works.produced) + ' ' + esc(deposit?.unit || 't') + '</b></span><span><small>VEREDELT</small><b>' + number(works.refined) + ' Einheiten</b></span><span><small>SICHERUNG</small><b>' + Math.round((sample.security || 0) * 100) + '%</b></span><span><small>EREIGNISSE</small><b>' + focusHazards.length + ' aktiv</b></span></div>' +
+        '<div class="geology-actions">' + chainAction('buildSmelter', 'SCHMELZE / SÄGE BAUEN', !works.sealed && chain < 2, works.sealed ? 'Stillgelegt' : chain >= 2 ? 'Bereits gebaut' : 'Stufe 2 bauen', GEOLOGY_LIMITS.smelterCost) +
+        chainAction('buildWorkshop', 'WERKSTATT BAUEN', !works.sealed && chain >= 2 && chain < 3, chain < 2 ? 'Erst Stufe 2' : 'Bereits gebaut', GEOLOGY_LIMITS.workshopCost) +
+        chainAction('setMode', 'VERKAUFEN', !works.sealed && workMode !== 'sell', 'Modus bereits aktiv', null, 'data-geology-mode="sell" ') +
+        chainAction('setMode', 'VEREDELN', !works.sealed && chain >= 2 && workMode !== 'refine', chain < 2 ? 'Erst Schmelze bauen' : 'Modus bereits aktiv', null, 'data-geology-mode="refine" ') +
+        chainAction('restoreWorks', 'RENATURIEREN', works.sealed, 'Betrieb läuft noch', { wood: 8, food: 6, gold: 5 }) +
+        chainAction('secure', 'SICHERN', sample.security < 0.75, 'Bereits stark gesichert', GEOLOGY_LIMITS.securityCost) + '</div></article>'
+        : works ? '<p class="command-note">Dieser Betrieb ist renaturiert. Fläche und Boden erholen sich; ein neuer Betrieb braucht eine neue Prospektion und eine neue Entscheidung.</p>' : '';
+    const focusHazardBlock = focusHazards.length ? '<div class="geology-active-hazard" data-geology-active-hazard="' + esc(focusHazards[0].kind) + '"><b>' + esc(focusHazards[0].label) + ' · AKTIV</b><small>' + esc(focusHazards[0].effectDe || focusHazards[0].note) + '</small><span>Wiederherstellung: ' + esc(costText(focusHazards[0].repairCost)) + '</span><div class="geology-actions">' + chainAction('repairHazard', 'WIEDERHERSTELLEN', true, '', focusHazards[0].repairCost) + chainAction('secure', 'VORSORGE SICHERN', sample.security < 0.75, 'Bereits stark gesichert', GEOLOGY_LIMITS.securityCost) + '</div></div>' : '<p class="command-note">Kein aktives geologisches Ereignis auf dieser Fläche. Vorsorge senkt das Risiko, bevor der nächste Stoß kommt.</p>';
+
+    const worksPanelV2 = chainBlock + industryBlock + focusHazardBlock + worksPanel;
+
+    const caveDepth = cave ? sample.cave.depth : 0;
+    const discoveries = Array.isArray(state.geology?.discoveries) ? state.geology.discoveries : [];
+    const discoveryRows = discoveries.length ? discoveries.slice().reverse().map(entry => '<span class="geology-discovery" data-geology-discovery="' + esc(entry.id) + '"><b>' + esc(entry.labelDe) + '</b><small>Jahr ' + entry.year + ' · ' + entry.x + ':' + entry.y + (entry.chamber < 0 ? ' · Tiefenebene ' + (-entry.chamber) : ' · Kammer ' + (entry.chamber + 1)) + '</small><em>' + esc(entry.noteDe) + '</em></span>').join('') : '<span class="command-note">Noch kein unterirdischer Fund. Jede kartierte Kammer und jede Tiefenebene kann einen Fund tragen; das Kompendium hält ihn dauerhaft.</span>';
+    const depthBlock = cave ? '<div class="geology-deep" data-geology-cave-depth="' + caveDepth + '" data-geology-cave-max-depth="' + cave.maxDepth + '"><div class="geology-deep__head"><div><span class="special-biome-kicker">TIEFENFORSCHUNG · EBENE ' + caveDepth + ' / ' + cave.maxDepth + '</span><h4>Unter der letzten Kammer</h4><p>Erst wenn alle ' + cave.chamberCount + ' Kammern kartiert sind, lässt sich tiefer graben. Jede Ebene kostet Ausrüstung und kann einen Fund, aber auch einen Einsturz bringen.</p></div><b class="geology-works__output">' + caveDepth + '<small>VON ' + cave.maxDepth + '</small></b></div><div class="geology-actions">' + chainAction('deepen', 'TIEFER GRABEN', cave.mapped >= cave.chamberCount && caveDepth < cave.maxDepth, cave.mapped < cave.chamberCount ? 'Erst alle Kammern kartieren' : 'Tiefste Ebene erreicht', GEOLOGY_LIMITS.deepCaveCost) + '</div></div>' : '';
+    const discoveryBlock = '<div class="command-section-title">FUNDE UNTER DER ERDE · ' + discoveries.length + ' / ' + compendium.manifest.discoveries + '</div>' +
+        '<div class="geology-discoveries" data-geology-discoveries="' + discoveries.length + '">' + discoveryRows + '</div>';
+    const cavePanelV2 = depthBlock + cavePanel + discoveryBlock;
+
+    const tradeOfferRows = trade.offers.length ? trade.offers.map(offer => '<article class="geology-trade-offer' + (offer.local ? ' is-local' : '') + '" data-geology-offer="' + esc(offer.regionId + ':' + offer.mineralId) + '" data-geology-offer-local="' + (offer.local ? '1' : '0') + '"><div class="geology-trade-offer__head"><div><span class="special-biome-kicker">' + esc(offer.labelDe) + ' · ' + offer.distance + ' TILES</span><h4>' + esc(offer.mineralLabelDe) + (offer.local ? ' · AUCH HIER' : ' · NUR DORT') + '</h4><p>' + esc(offer.noteDe) + '</p></div></div><div class="geology-trade-prices"><span><small>IMPORT</small><b>' + money(offer.importPrice) + ' G / EINHEIT</b></span><span><small>EXPORT</small><b>' + money(offer.exportPrice) + ' G / EINHEIT</b></span></div><div class="geology-actions"><button type="button" class="command-choice geology-action" data-geology-action="trade" data-geology-region="' + esc(offer.regionId) + '" data-geology-mineral="' + esc(offer.mineralId) + '" data-geology-direction="import" data-geology-x="' + focus.x + '" data-geology-y="' + focus.y + '">IMPORTIEREN · ' + money(offer.importPrice * 5) + ' G / 5</button><button type="button" class="command-choice geology-action" data-geology-action="trade" data-geology-region="' + esc(offer.regionId) + '" data-geology-mineral="' + esc(offer.mineralId) + '" data-geology-direction="export" data-geology-x="' + focus.x + '" data-geology-y="' + focus.y + '">EXPORTIEREN · ' + money(offer.exportPrice * 5) + ' G / 5</button></div></article>').join('') : '<p class="command-note">Keine Nachbarregion in Reichweite. Eine andere Bodenfläche kann näher an einer Handelsstraße liegen.</p>';
+    const contractRows = trade.contracts.filter(entry => entry.status === 'active').map(entry => '<div class="geology-contract" data-geology-contract="' + esc(entry.id) + '" data-geology-contract-status="' + esc(entry.status) + '"><div><b>' + esc(entry.direction === 'import' ? 'IMPORT · ' : 'EXPORT · ') + esc(entry.regionLabelDe) + '</b><small>' + esc(entry.labelDe) + ' · ' + entry.amount + ' / JAHR · ' + money(entry.price) + ' G · BIS ' + entry.endYear + ' · GELIEFERT ' + entry.delivered + '</small><em>' + esc(entry.lastNote) + '</em></div><button type="button" class="command-choice geology-action" data-geology-action="cancelTrade" data-geology-contract="' + esc(entry.id) + '" data-geology-x="' + focus.x + '" data-geology-y="' + focus.y + '">KÜNDIGEN</button></div>').join('');
+    const tradeHistory = trade.history.length ? trade.history.map(entry => '<div class="geology-history-row"><span>Jahr ' + entry.year + '</span><p>' + esc(entry.note || entry.label) + '</p></div>').join('') : '<p class="command-note">Noch keine Lieferung. Ein Vertrag liefert einmal jährlich; zwei Fehljahre beenden ihn.</p>';
+    const tradePanel = '<div class="command-section-title">FERNANDEL · ' + esc(trade.currentRegion.labelDe) + ' · ' + trade.active + ' / ' + trade.limit + ' VERTRÄGE</div>' +
+        '<p class="command-note">Der eigene Betrieb muss auf <b>VEREDELN</b> stehen, damit Roherz für Exporte entsteht. Importe füllen Lücken, die die eigene Region nicht deckt; der Preis driftet mit jedem Jahr. Ein Vertrag bindet Gold, aber keine zweite Währung.</p>' +
+        '<div class="geology-trade-offers">' + tradeOfferRows + '</div>' +
+        '<div class="command-section-title">LAUFENDE VERTRÄGE</div><div class="geology-contracts">' + (contractRows || '<p class="command-note">Kein laufender Vertrag. Höchstens ' + trade.limit + ' gleichzeitig; Importe kosten Gold pro Jahr, Exporte brauchen den Rohstoff im Lager.</p>') + '</div>' +
+        industryBlock + '<div class="command-section-title">HANDELSCHRONIK</div><div class="geology-history">' + tradeHistory + '</div>' +
+        '<p class="command-note">Die Regionen sind dieselben Provinzen wie im Boden- und Schichtendeck. Dieses Deck ist keine zweite Karte und keine zweite Ökonomie: es bewegt dieselben begrenzten Lagerstätten über Gold und den vorhandenen Ledger.</p>';
+
     const compendiumGroups = [
         ['soils', 'BÖDEN'], ['regions', 'REGIONEN'], ['formations', 'FORMATIONEN'],
         ['minerals', 'MINERALIEN'], ['fossils', 'FOSSILIEN'], ['caves', 'HÖHLEN'],
+        ['discoveries', 'TIEFENFUNDE'],
     ].map(([id, label]) => {
         const entries = compendium[id] || [];
         const chips = entries.length ? entries.map(entry => '<span class="geology-compendium-entry" data-geology-compendium-entry="' + esc(entry.id) + '"><b>' + esc(entry.labelDe) + '</b></span>').join('') : '<span class="command-note">Noch nichts kartiert.</span>';
         return '<div class="geology-compendium-group" data-geology-compendium="' + id + '"><div class="geology-compendium-group__head"><small>' + label + '</small><b>' + entries.length + ' / ' + compendium.manifest[id] + '</b></div><div class="geology-compendium-list">' + chips + '</div></div>';
     }).join('');
-    const hazards = Array.isArray(state.geology?.hazards) ? state.geology.hazards.slice().reverse().map(entry => '<div class="geology-hazard" data-geology-hazard="' + esc(entry.kind) + '"><span>Jahr ' + entry.year + ' · ' + entry.x + ':' + entry.y + '</span><p><b>' + esc(entry.label) + '</b> ' + esc(entry.note) + '</p></div>').join('') : '';
+    const hazards = Array.isArray(state.geology?.hazards) ? state.geology.hazards.slice().reverse().map(entry => '<div class="geology-hazard' + (entry.active ? ' is-active' : '') + '" data-geology-hazard="' + esc(entry.kind) + '" data-geology-hazard-active="' + (entry.active ? '1' : '0') + '"><span>Jahr ' + entry.year + ' · ' + entry.x + ':' + entry.y + (entry.active ? ' · AKTIV' : ' · wiederhergestellt ' + (entry.repairedYear || '')) + '</span><p><b>' + esc(entry.label) + '</b> ' + esc(entry.note) + '</p><small>' + esc(entry.preventionDe || '') + '</small>' + (entry.active ? '<div class="geology-actions"><button type="button" class="command-choice geology-action" data-geology-action="repairHazard" data-geology-x="' + entry.x + '" data-geology-y="' + entry.y + '">WIEDERHERSTELLEN · ' + esc(costText(entry.repairCost)) + '</button></div>' : '') + '</div>').join('') : '';
+    const questRows = quests.map(entry => '<article class="geology-quest' + (entry.status === 'resolved' ? ' is-resolved' : entry.status === 'available' ? ' is-available' : '') + '" data-geology-quest="' + esc(entry.id) + '" data-geology-quest-status="' + esc(entry.status) + '"><div class="geology-quest__head"><div><span class="special-biome-kicker">AUFTRAG · ' + esc(entry.targetKind === 'discoveries' ? 'FUNDE' : entry.targetKind === 'workshops' ? 'WERKSTÄTTEN' : 'VERTRÄGE') + ' · ' + Math.min(entry.target, entry.progress) + ' / ' + entry.target + '</span><h4>' + esc(entry.labelDe) + '</h4><p>' + esc(entry.descriptionDe) + '</p></div><b class="geology-works__output">' + Math.min(entry.target, entry.progress) + '<small>VON ' + entry.target + '</small></b></div>' +
+        (entry.status === 'resolved' ? '<p class="geology-result is-ok">Entschieden im Jahr ' + (entry.resolvedYear || entry.year) + ' · ' + esc(entry.choices.find(choice => choice.id === entry.choice)?.labelDe || entry.choice || '') + '</p>' : '<div class="geology-actions">' + entry.choices.map(choice => '<button type="button" class="command-choice geology-action" data-geology-action="quest" data-geology-quest-id="' + esc(entry.id) + '" data-geology-choice="' + esc(choice.id) + '" data-geology-x="' + focus.x + '" data-geology-y="' + focus.y + '"' + (entry.status === 'available' ? '' : ' disabled') + ' title="' + esc(choice.noteDe) + '">' + esc(choice.labelDe) + '</button>').join('') + '</div>') + '</article>').join('');
+    const discoveryPanel = '<div class="command-section-title">FUNDE UNTER DER ERDE · ' + compendium.counts.discoveries + ' / ' + compendium.manifest.discoveries + '</div><div class="geology-discoveries" data-geology-discoveries="' + compendium.counts.discoveries + '">' + discoveryRows + '</div>' +
+        '<div class="command-section-title">AUFTRÄGE · ENTSCHEIDUNGEN MIT FOLGEN</div><div class="geology-quests">' + (questRows || '<p class="command-note">Noch kein Auftrag. Zwei Funde, drei Werkstätten oder zwei Verträge öffnen den ersten.</p>') + '</div>';
     const compendiumPanel = '<div class="command-section-title">KOMPENDIUM · ' + compendium.total + ' / ' + compendium.manifestTotal + ' EINTRÄGE</div>' +
-        '<div class="geology-compendium-summary"><div><small>GESAMMELT</small><strong>' + compendium.total + '</strong></div><div><small>BÖDEN</small><strong>' + compendium.counts.soils + ' / ' + compendium.manifest.soils + '</strong></div><div><small>FORMATIONEN</small><strong>' + compendium.counts.formations + ' / ' + compendium.manifest.formations + '</strong></div><div><small>FOSSILIEN</small><strong>' + compendium.counts.fossils + ' / ' + compendium.manifest.fossils + '</strong></div><div><small>MINERALIEN</small><strong>' + compendium.counts.minerals + ' / ' + compendium.manifest.minerals + '</strong></div></div>' +
-        '<div class="geology-compendium">' + compendiumGroups + '</div>' +
+        '<div class="geology-compendium-summary"><div><small>GESAMMELT</small><strong>' + compendium.total + '</strong></div><div><small>BÖDEN</small><strong>' + compendium.counts.soils + ' / ' + compendium.manifest.soils + '</strong></div><div><small>FORMATIONEN</small><strong>' + compendium.counts.formations + ' / ' + compendium.manifest.formations + '</strong></div><div><small>FOSSILIEN</small><strong>' + compendium.counts.fossils + ' / ' + compendium.manifest.fossils + '</strong></div><div><small>TIEFENFUNDE</small><strong>' + compendium.counts.discoveries + ' / ' + compendium.manifest.discoveries + '</strong></div></div>' +
+        '<div class="geology-compendium">' + compendiumGroups + '</div>' + discoveryPanel +
         '<div class="command-section-title">GEFÄHRDUNGEN UND BERGBAUSCHRONIK</div><div class="geology-hazards">' + (hazards || '<p class="command-note">Keine geologische Gefahr im Ledger. Ungewartete Bergwerke und instabile Hänge bleiben die zwei realen Risiken.</p>') + '</div>' +
-        '<p class="command-note">Das Kompendium sammelt Böden, Regionen, Formationen, Fossilien, Minerale und Höhlentypen. Es ist auf 64 Einträge je Gruppe begrenzt und wächst nur durch Kartierung, Prospektion, Betrieb und Höhlenfahrt — kein passiver Map-Scan.</p>';
+        '<p class="command-note">Das Kompendium sammelt Böden, Regionen, Formationen, Fossilien, Minerale, Höhlentypen und Tiefenfunde. Es ist auf 64 Einträge je Gruppe begrenzt und wächst nur durch Kartierung, Prospektion, Betrieb, Höhlenfahrt und Tiefenforschung — kein passiver Map-Scan.</p>';
 
     return '<div class="command-section-title">1.4 · GEOLOGIE UND BODEN</div>' +
         '<div class="geology-tabs" role="tablist" aria-label="Geologie-Decks">' +
         tab('overview', 'ÜBERSICHT', survey.implementedCount + '/10') +
         tab('soil', 'BODEN', chemistry.fertilityIndex) +
         tab('strata', 'SCHICHTEN', sample.strata.formationCount) +
-        tab('works', 'BERGWERKE', compendium.counts.minerals) +
+        tab('works', 'BERGWERKE', works ? (works.chain + '/3') : '—') +
         tab('caves', 'HÖHLEN', cave ? cave.mapped + '/' + cave.chamberCount : '—') +
+        tab('trade', 'HANDEL', trade.active + '/' + trade.limit) +
         tab('compendium', 'KOMPENDIUM', compendium.total) +
         '</div>' +
         '<article class="geology-survey" data-geology="' + esc(sample.soil.id) + '" data-geology-region="' + esc(sample.region.id) + '" data-geology-tile="' + focus.x + ':' + focus.y + '" data-geology-floodplain="' + (flood.floodplain ? "1" : "0") + '" data-geology-chem="' + chemistry.fertilityIndex + '">' +
         panel('overview', overview) +
         panel('soil', soilPanel) +
         panel('strata', strataPanel) +
-        panel('works', worksPanel) +
-        panel('caves', cavePanel) +
+        panel('works', worksPanelV2) +
+        panel('caves', cavePanelV2) +
+        panel('trade', tradePanel) +
         panel('compendium', compendiumPanel) +
+        latest +
         '</article>';
 }
 

@@ -1,6 +1,6 @@
 # Geology and Soil — 1.4
 
-**Spec:** `1.4.1–1.4.10` · **Runtime:** `world/geology.js`, `systems/geology.js` · **Survey:** Explore → `1.4 · GEOLOGIE UND BODEN` · **Persistence:** bounded geology ledger v2 (optional on old saves; v1 migrates in place) · **Version:** `3.104.0`
+**Spec:** `1.4.1–1.4.10` · **Runtime:** `world/geology.js`, `systems/geology.js` · **Survey:** Explore → `1.4 · GEOLOGIE UND BODEN` · **Persistence:** bounded geology ledger v3 (optional on old saves; v1 and v2 migrate in place) · **Version:** `3.105.0`
 
 ## What this layer is
 
@@ -24,9 +24,9 @@ was built, which cave chambers were explored, and how much silt or extraction
 scar the soil carries. A fresh realm writes nothing, so its economy, terrain and
 campaign results are unchanged until the player acts.
 
-This document covers the 3.104.0 expansion. The ten spec points themselves are
-unchanged; the expansion deepens the same layer rather than adding a parallel
-system.
+This document covers the 3.105.0 long-game expansion. The ten spec points
+themselves are unchanged; the expansion deepens the same layer rather than
+adding a parallel map, economy or resource system.
 
 ## Content at a glance
 
@@ -40,9 +40,13 @@ system.
 | Cave kinds | 12 | chamber counts, depth, hazard, possible finds |
 | Soil treatments | 5 | lime, compost, marl, gypsum, green manure |
 | Works levels | 3 | mine/quarry output and wear |
-| Compendium slots | 6 × 64 | soils, regions, formations, minerals, fossils, caves |
+| Industry goods | 8 | ore, metal, materials, fuel, tools, arms, luxury, knowledge |
+| Geological events | 5 | earthquake, subsidence, landslide, groundwater, collapse |
+| Deep finds | 8 | authored underground discoveries with stock and lore |
+| Decision quests | 3 | court, guilds and envoys each choose a real reward |
+| Compendium slots | 7 × 64 | soils, regions, formations, minerals, fossils, caves, discoveries |
 
-The compendium therefore has 126 authored entries at launch
+The compendium therefore has 134 authored entries at launch
 (18 + 18 + 24 + 38 + 16 + 12), and a world can expose different subsets of them
 through its seed, climate and terrain.
 
@@ -291,25 +295,100 @@ screen, not only in the data model.
 - solid rock is slower to cut but needs less preparation;
 - the building register and the geology survey show the same foundation note.
 
+## Veredelung, Handel und Ereignisse (3.105.0)
+
+### One annual output, three stages
+
+A works keeps the same finite deposit and the same annual output. Its **mode**
+decides where that output goes:
+
+- **sell** is the default and preserves the original behaviour: ore pays gold,
+  stone/quarry output pays stone into the existing treasury.
+- **refine** keeps the output in the geology ledger as `ore` for that mineral.
+
+A works can build one **stage 2** works (24 stone, 16 wood, 12 gold): a smelter
+for ore/gem, a kiln for coal/peat, or a saw for stone/clay/sand/gravel. Stage 2
+turns the same annual units into `metal`, `fuel` or `materials`. A **stage 3**
+workshop (20 stone, 20 wood, 18 gold) turns metal into `tools` and, every other
+year, `arms`; gem/salt chains make `luxury`; stone chains make denser
+`materials`. A workshop needs fuel for its best output; without fuel the last
+step stalls, not the mine.
+
+The chain is deliberately coupled to existing systems:
+
+| Stock | Real effect |
+|---|---|
+| tools | build speed up to ×1.20; field growth up to ×1.08 |
+| materials | building cost up to −12% (stacks multiplicatively with research) |
+| arms | named soldiers up to +12% power; expeditions up to +16% score |
+| knowledge | trade prices up to −12%; expedition bonus up to +6% |
+
+Tools and arms wear out every year. The chain must keep producing; a stock is
+not a permanent unlock. All effects are capped and read once per construction
+pass, field-day or annual muster, not per frame.
+
+### Regional trade
+
+One **HANDEL** deck lists up to eight offers from the four nearest geological
+provinces. Each offer names a mineral the neighbour actually deposits, its
+import and export price, and whether the home province also carries it. A
+contract runs ten years, up to four at once, and delivers once per year. Imports
+cost gold and add ore; exports consume ore and pay gold. Prices drift yearly.
+Two missed years (no gold, or not enough ore) end the contract. This is the
+alternative when a local deposit is exhausted: the realm can import the missing
+input, or export a surplus that a refinery created.
+
+### Recurring geological events
+
+Every annual pass can raise one of five events on a surveyed, worked, terraced,
+drained or caved tile: earthquake, subsidence, landslide, groundwater change or
+collapse. The roll is deterministic from seed, year and eligible tiles, and is
+bounded to at most one event per annual call. Events write to the existing
+`hazards` ledger, the shared event timeline (`DISASTER`) and the log.
+
+An event is active until the player repairs it in the deck. Repair costs stone,
+wood, gold or food and clears the hazard; prevention (works level, terraces,
+drainage, `security`) lowers severity and can prevent the next one. A landslide
+searches adjacent tiles for a real road and destroys it; a collapse seals the
+works; earthquakes and subsidence damage works, terraces, drainage and nearby
+buildings. One active event per tile is enough to force a decision without
+creating a second disaster engine.
+
+### Deep finds and decision quests
+
+A fully mapped cave can be deepened up to twelve levels. Each level costs food,
+gold and wood, can fail with an accident, and otherwise draws from eight
+authored finds: ancient forge, drowned library, old mine, ritual grotto, fossil
+gallery, crystal seam, underground spring and sealed vault. Finds add knowledge
+and a real stock (tools, luxury, ore or materials), enter the compendium, and
+carry prestige/lore into the existing legacy record.
+
+Three quests open from play: two discoveries, three stage-3 workshops, or two
+active trade contracts. Each offers a choice between court, guilds and envoys
+(or crown, guilds and garrison) with real rewards: legitimacy, guild support,
+gold, tools, arms, materials, knowledge or a neighbour relation. A resolved
+quest is stored with its choice and never re-opened.
+
 ## Compendium and long-term play
 
-The compendium is the long-horizon layer: six groups, each capped at 64 entries,
-for 126 authored entries in total. Entries are earned by real play:
+The compendium is the long-horizon layer: seven groups, each capped at 64
+entries, for 134 authored entries in total. Entries are earned by real play:
 
 - **soils and regions** — mapping or prospecting a tile;
 - **formations and fossils** — mapping the strata of a tile;
 - **minerals** — prospecting a deposit or opening a works;
-- **caves** — prospecting or entering a cave.
+- **caves** — prospecting or entering a cave;
+- **discoveries** — a deep find in a fully mapped cave.
 
 Because a world only exposes a subset of provinces, formations and fossils, a
 single campaign is a survey of that seed. Different climates, seeds and
 far-flung regions complete the collection over many campaigns. The bounded
 ledger makes the collection cheap to keep: 512 tile records, 24 history rows,
-16 hazards and 64 entries per compendium group.
+24 hazards, 12 discoveries, 4 quests and 64 entries per compendium group.
 
 The repeatable loop is deliberately layered:
 
-1. **Survey** the 12 candidate tiles and read soil, strata, chemistry and
+1. **Survey** the candidate tiles and read soil, strata, chemistry and
    neighbours.
 2. **Map** a tile (4 gold) to record its formation and fossils.
 3. **Prospect** a deposit or cave (6 gold) to verify the reserve or chamber
@@ -317,10 +396,16 @@ The repeatable loop is deliberately layered:
 4. **Treat** the soil where the chemistry limits the field; the effect lasts
    years and can be renewed.
 5. **Open a works** and upgrade it, or take manual batches and move on.
-6. **Explore** a cave chamber by chamber for minerals and fossils.
-7. **Repair** terraces, drainage and works as they age.
-8. **Complete** the compendium across seeds and climates.
-9. **Read** the hazards and works chronicle to see the cost of neglect.
+6. **Build the chain** — smelter/saw, then workshop — and choose sell or refine.
+7. **Trade** a missing or surplus mineral with a neighbouring province.
+8. **Repair** terraces, drainage, works and active geological events as they
+   age or strike; secure the tile before the next one.
+9. **Explore** a cave chamber by chamber, then deepen it for authored finds.
+10. **Decide** the three quests and carry their effects into court, army or
+    diplomacy.
+11. **Renaturate** a sealed works when its deposit is exhausted; the ground
+    recovers and becomes available for another use.
+12. **Complete** the compendium across seeds and climates.
 
 ## Player flow
 
@@ -331,34 +416,46 @@ The repeatable loop is deliberately layered:
 3. **BODEN** shows the eight chemistry readings and the five treatments.
 4. **SCHICHTEN** shows the formation stack, ages, thicknesses, bedrock, aquifer
    and fossils.
-5. **BERGWERKE** shows a permanent works, its output, condition, level, reserve
-   and chronicle, or offers to open one.
-6. **HÖHLEN** shows the chamber chain, mapped fraction, finds and the next
-   expedition.
-7. **KOMPENDIUM** shows the six collections and the hazard record.
+5. **BERGWERKE** shows a permanent works, its output, condition, level, reserve,
+   chain, mode, security and chronicle, and offers the chain/renaturation
+   actions.
+6. **HÖHLEN** shows the chamber chain, mapped fraction, finds, cave depth and
+   the next expedition or deep dig.
+7. **HANDEL** shows neighbour offers, annual prices, running contracts, their
+   delivered/missed record and the trade chronicle.
+8. **KOMPENDIUM** shows the seven collections, the three quests and every active
+   or repaired hazard with its repair action.
 
 The original actions keep their costs: prospection 6 gold, extraction 2 gold,
 terracing 12 stone + 4 gold, drainage 8 wood + 6 stone. Mapping costs 4 gold;
 opening a works 12–18 gold plus wood; a cave expedition 12 food + 8 gold + 4
-wood. All payments go into the existing treasury.
+wood. Stage 2 costs 24 stone + 16 wood + 12 gold; the workshop 20 stone + 20
+wood + 18 gold; deep research 16 food + 12 gold + 6 wood; a trade broker 8 gold;
+security 10 stone + 6 wood; renaturation 8 wood + 6 food + 5 gold. All payments
+go into the existing treasury.
 
 ## Save compatibility
 
 `state.geology` is optional. `serializeGeology()` writes a versioned, bounded
-snapshot (512 tiles, 24 history rows, 16 hazards, 64 entries per compendium
-group) with only changed tiles. Old saves load without it.
+snapshot (512 tiles, 24 history rows, 24 hazards, 12 discoveries, 4 quests, 4
+active-contract slots and 64 entries per compendium group) with only changed
+tiles. Old saves load without it.
 
 Version 1 snapshots are accepted by validation and migrated in place:
 prospection, mined amounts, exhaustion, terraces, drainage, silt, scar and cave
 survey flags are preserved; the new fields start empty (`works: null`,
-`treatments: {}`, `caveMapped: 0`, empty compendium). A migrated model is
-immediately writable as version 2 and the next save writes version 2.
+`treatments: {}`, `caveMapped: 0`, empty compendium). Version 2 snapshots keep
+their tiles, works, caves and compendium; the v3 fields start empty (industry,
+trade, discoveries, quests, cave depth, security, chain stage 1, mode `sell`).
+Both migrations are immediately writable as version 3, and the next save writes
+version 3.
 
 Validation rejects a wrong version, an invalid tile key, a non-numeric
-extraction, out-of-range silt/scar/cave values, malformed terrace, drainage or
-works records, too many tiles/history/hazards and invalid compendium data.
-Restoration is exact; the terrain cache is invalidated once so exhausted markers
-and new works markers update.
+extraction, out-of-range silt/scar/cave/security values, malformed terrace,
+drainage or works records, too many tiles/history/hazards/discoveries/quests
+and invalid compendium or industry/trade data. Restoration is exact; the terrain
+cache is invalidated once so exhausted markers, refinery markers and new works
+markers update.
 
 Farm fields gain optional `lastFloodYear`, `geologyVersion: 2` and a small
 `geology` object (soil, region, ceiling, erosion, flood, terrace, drainage,
@@ -373,12 +470,15 @@ normalized on the next `ensureField()`. Save schema version is unchanged.
 - The map marker asks one cheap `geologyMarkerAt()` question per visible detail
   tile; it is skipped below 13 px per tile.
 - The annual pass walks only ledger tiles (maximum 512). It settles permanent
-  works only on tiles that have one.
+  works only on tiles that have one, checks at most four contracts and raises at
+  most one event; all three are bounded by the ledger, not by world size.
 - The field cache is invalidated by year, ledger revision and terrain revision,
   so a treatment is visible immediately without recomputing every farm daily.
 - The panel's candidate scan is bounded to the existing coarse survey grid and
   runs once when the panel is painted.
-- The compendium is six small arrays; it is never scanned by the simulation.
+- The compendium is seven small arrays; it is never scanned by the simulation.
+- Deep research is one bounded action at one cave; it does not create an
+  underground map or a per-tick scan.
 - No new timers, event listeners, arrays or per-frame allocations were added.
 
 ## The ten points
@@ -409,22 +509,33 @@ normalized on the next `ensureField()`. Save schema version is unchanged.
   cost/effect/field link, soil treatment and field chemistry, cave chamber
   exploration, real farm ceiling, construction foundation, regional flood
   seasons, map marker, neighbour survey, normal save round-trip, malformed-save
-  rejection and version-1 migration.
+  rejection and version-1 migration; the long-game suite covers v2 migration
+  and the new chain/trade/event/discovery save fields.
+- `tests/systems/geology-longgame.test.js` — refinery chain and treasury
+  preservation, stock effects on construction and field growth, import/export
+  contracts, security and active-event repair, 40-year event recurrence, cave
+  deepening, persistent discoveries/quests, v2→v3 migration and save round-trip.
 - `tests/browser/geology-ui.mjs` — 1440×900 and 390×844 player proof: ten
   points, seven fractions, province and neighbours, prospection, extraction,
-  permanent works opened from the works deck, a soil treatment applied from the
-  chemistry deck, 20 compendium entries, terrace, drainage, normal save/Continue
-  persistence of works/treatment/compendium, 44-px touch targets, 0 console
-  errors and screenshots.
+  permanent works, stage-2 and stage-3 construction, two annual refinery passes,
+  a signed import contract, an active earthquake repaired from the compendium,
+  cave deepening and a real underground find, 22 compendium entries, terrace,
+  drainage, normal save/Continue persistence of chain/stock/contracts/find,
+  44-px touch targets, 0 console errors and screenshots.
 
-Current verification is recorded in `CHANGELOG.md` for `3.104.0`.
+Current verification is recorded in `CHANGELOG.md` for `3.105.0`.
 
 ## Limits / next steps
 
 - Deposits are finite but do not regenerate; a realm can exhaust its easiest
-  stone and ore and must prospect farther out.
+  stone and ore and must prospect farther out, import through a trade contract,
+  or renaturate the sealed works.
 - Caves are explored as a bounded chain at one tile; they are not a separate
-  free-roaming underground map.
+  free-roaming underground map. Twelve deep levels are the authored limit.
+- A refinery needs fuel for the best stage-3 output; a realm without coal/peat
+  can still sell, or import fuel through trade.
+- Geological events are one per annual pass at most; they are recurring pressure
+  and a repair decision, not a separate disaster simulation.
 - Farm crop choice is still automatic; soil type changes the ceiling, growth,
   depletion, chemistry and flood loss, not the crop variety.
 - The map marker shows the seam, works or cave mouth, not a full geological map

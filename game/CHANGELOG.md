@@ -1,13 +1,63 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.104.0`
-**Next development line:** `3.104.0-dev`
+**Current production version:** `3.105.0`
+**Next development line:** `3.105.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-11-29 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.105.0 — Geologie 1.4: Veredelung, Fernhandel, Ereignisse und Funde
+
+Die bestehende 1.4-Schicht ist jetzt ein Langzeit-Gameplay-System. Keine zweite
+Karte, keine zweite Ökonomie: dieselben 512 Tiles, dieselben endlichen
+Lagerstätten und derselbe Jahreslauf tragen die neuen Entscheidungen.
+
+**Veredelungsketten.** Acht Güter (`ore`, `metal`, `materials`, `fuel`, `tools`,
+`arms`, `luxury`, `knowledge`) liegen im Geologie-Ledger. Ein Betrieb kann
+zwischen `sell` (unverändertes Schatzkammerverhalten) und `refine` wechseln.
+Stufe 2 (Schmelze, Steinsäge, Brennofen) verarbeitet die jährliche Förderung zu
+Metall, Baustoff oder Brennstoff; Stufe 3 (Werkstatt) macht daraus Werkzeuge,
+Waffen, Luxuswaren oder dichtere Baustoffe. Vorräte verschleißen jährlich und
+müssen durch laufende Förderung ersetzt werden.
+
+**Wirkung in bestehenden Systemen.** Werkzeuge beschleunigen Baustellen und
+heben das Feldwachstum, Baustoffe senken den Baupreis, Waffen erhöhen die
+Garnison und Expeditionen, Wissen senkt Handelsnebenkosten. Die Boni sind
+begrenzt und lesen dieselben Werte, die UI und Simulation anzeigen.
+
+**Regionaler Fernhandel.** Bis zu vier laufende Verträge mit Nachbarprovinzen,
+jeweils zehn Jahre, Import oder Export, jährliche Lieferung, Goldpreis,
+Preisdrift und zwei Fehljahre bis zum Scheitern. Importe schließen Lücken, die
+die eigene Provinz nicht deckt; Exporte brauchen Roherz aus der Veredelung.
+
+**Geologische Ereignisse.** Fünf wiederkehrende Ereignisse (Erdbeben, Setzung,
+Hangrutschung, Grundwasserwandel, Grubenkollaps) schreiben in das bestehende
+Gefahrenledger, die Ereignis-Timeline und den Log. Sie beschädigen Betriebe,
+Terrassen, Entwässerung und Gebäude, können Straßen verschütten und bleiben
+aktiv, bis der Spieler mit Material wiederherstellt. Sicherung und Ausbau senken
+das Risiko dauerhaft.
+
+**Unterirdische Funde und Aufträge.** Jede kartierte Kammer und jede der zwölf
+Tiefenebenen kann einen von acht authored Funden bergen. Funde speisen Wissen,
+Werkzeuge, Luxus, Erz oder Baustoffe, wandern ins Kompendium und öffnen drei
+Entscheidungsaufträge (Hof, Gilden, Gesandte) mit echten politischen,
+wirtschaftlichen oder diplomatischen Folgen.
+
+**UI und Save.** Sieben Geologie-Decks: Übersicht, Boden, Schichten, Bergwerke,
+Höhlen, Handel, Kompendium. Neue Aktionen für Kette, Modus, Renaturierung,
+Sicherung, Ereignisreparatur, Tiefenforschung, Verträge und Aufträge sind über
+dieselben `data-geology-*`-Hooks bedienbar. Ledger v3 speichert Industrie,
+Verträge, Ereignisse, Funde, Quests, Tiefe und Sicherung; v1- und v2-Saves
+migrieren verlustfrei, der nächste Save schreibt v3.
+
+Dokumentation: `docs/GEOLOGY_AND_SOIL.md`. Verifikation: fokussierte Geologie-
+System-/Welt-Tests inklusive 40-Jahres-Ereigniswiederkehr und v2-Migration,
+volle `npm test`, 25-Jahres-Kampagne auf Node 20 und die Browser-Referenz
+1440×900/390×844 mit Kette, Handel, Ereignisreparatur, Tiefenfund und
+Save/Continue.
 
 ## 3.104.0 — Geologie und Boden 1.4: Schichten, Bergwerke, Bodenchemie und Höhlenfahrten
 

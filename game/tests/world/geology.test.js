@@ -1,8 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-    GEOLOGY_CAVE_KINDS, GEOLOGY_FORMATIONS, GEOLOGY_FOSSILS, GEOLOGY_LIMITS,
-    GEOLOGY_MINERALS, GEOLOGY_REGIONS, GEOLOGY_REQUIREMENTS, GEOLOGY_SOIL_TYPES,
+    GEOLOGY_CAVE_KINDS, GEOLOGY_DEEP_FINDS, GEOLOGY_EVENTS, GEOLOGY_FORMATIONS,
+    GEOLOGY_FOSSILS, GEOLOGY_GOODS, GEOLOGY_LIMITS, GEOLOGY_MINERALS,
+    GEOLOGY_PROCESSING, GEOLOGY_QUESTS, GEOLOGY_REGIONS, GEOLOGY_REQUIREMENTS,
+    GEOLOGY_SOIL_TYPES, geologyDeepFindById, geologyEventById, geologyProcessingFor,
+    geologyQuestById,
     geologyChemistryFor, geologyCompositionFor, geologyErosionFor, geologyFloodFor,
     geologyMarkerFor, geologyProfileAt, geologyRawFertility, geologyRegionFor,
     geologySoilAreaFor, geologySoilById, geologyStrataFor,
@@ -43,8 +46,20 @@ test("1.4 declares all ten points and a deep regional catalogue", () => {
     assert.equal(GEOLOGY_FORMATIONS.length, 24);
     assert.equal(GEOLOGY_FOSSILS.length, 16);
     assert.equal(GEOLOGY_CAVE_KINDS.length, 12);
-    assert.equal(GEOLOGY_LIMITS.version, 2);
+    assert.equal(GEOLOGY_LIMITS.version, 3);
     assert.equal(GEOLOGY_LIMITS.tileLimit, 512);
+    assert.equal(Object.keys(GEOLOGY_GOODS).length, 8);
+    assert.equal(GEOLOGY_EVENTS.length, 5);
+    assert.equal(GEOLOGY_DEEP_FINDS.length, 8);
+    assert.equal(GEOLOGY_QUESTS.length, 3);
+    assert.equal(GEOLOGY_LIMITS.contractLimit, 4);
+    assert.equal(GEOLOGY_LIMITS.maxCaveDepth, 12);
+    assert.equal(geologyEventById('earthquake').labelDe, 'Erdbeben');
+    assert.equal(geologyDeepFindById('drowned-library').knowledge, 4);
+    assert.equal(geologyQuestById('archive').target, 2);
+    assert.equal(geologyProcessingFor('iron').stage2, 'metal');
+    assert.equal(geologyProcessingFor('clay').stage3, 'materials');
+    assert.ok(Object.values(GEOLOGY_PROCESSING).every(entry => entry.noteDe.length > 8));
     assert.ok(GEOLOGY_LIMITS.prospectCost.gold > 0);
     assert.ok(GEOLOGY_LIMITS.terraceCost.stone > 0);
 });

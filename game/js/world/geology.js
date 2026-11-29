@@ -17,7 +17,7 @@
 // ledger — reads the same functions, so a shown number can never disagree with
 // a harvested crop or a built foundation.
 
-export const GEOLOGY_VERSION = 2;
+export const GEOLOGY_VERSION = 3;
 
 export const GEOLOGY_REQUIREMENTS = Object.freeze([
     Object.freeze({ id: '1.4.1', key: 'soil-types', group: 'soil', label: 'Different soil types', labelDe: 'Verschiedene Bodenarten' }),
@@ -442,6 +442,134 @@ export const GEOLOGY_CAVE_KINDS = Object.freeze([
 
 const CAVE_KIND_BY_ID = Object.freeze(Object.fromEntries(GEOLOGY_CAVE_KINDS.map(entry => [entry.id, entry])));
 
+// 1.4 long game: a mine is not the end of the chain. Raw rock and ore can be
+// sold as before, or the player can invest in a smelter/saw and a workshop and
+// turn the same finite output into strategic goods. These are not a second
+// currency: they are bounded stocks that modify existing construction, farm,
+// military and expedition systems, and they wear out every year.
+export const GEOLOGY_GOODS = Object.freeze({
+    ore: Object.freeze({ id: 'ore', labelDe: 'Roherz', shortDe: 'ERZ', noteDe: 'Unverarbeitetes Gut aus einem Betrieb; wird über Handel oder Hütte weitergereicht.' }),
+    metal: Object.freeze({ id: 'metal', labelDe: 'Metall', shortDe: 'METALL', noteDe: 'Aus Erz geschmolzen; Grundlage für Werkzeuge, Waffen und feine Ware.' }),
+    materials: Object.freeze({ id: 'materials', labelDe: 'Baustoffe', shortDe: 'BAUSTOFF', noteDe: 'Gesägter Stein, Ziegel und Balken; senken den Materialaufwand neuer Bauten.' }),
+    fuel: Object.freeze({ id: 'fuel', labelDe: 'Brennstoff', shortDe: 'BRENNSTOFF', noteDe: 'Kohle, Torf und Holzkohle; ohne ihn schmelzen Hütten langsamer.' }),
+    tools: Object.freeze({ id: 'tools', labelDe: 'Werkzeuge', shortDe: 'WERKZEUG', noteDe: 'Beschleunigen Bauarbeiten und heben den Feldertrag, verschleißen aber jährlich.' }),
+    arms: Object.freeze({ id: 'arms', labelDe: 'Waffen & Rüstung', shortDe: 'AUSRÜSTUNG', noteDe: 'Stärken Garnison und Expeditionen, solange der Vorrat reicht.' }),
+    luxury: Object.freeze({ id: 'luxury', labelDe: 'Luxuswaren', shortDe: 'LUXUS', noteDe: 'Feine Metalle, Bernstein, Jade und Kristalle; für Fernhandel und Hofprestige.' }),
+    knowledge: Object.freeze({ id: 'knowledge', labelDe: 'Wissen', shortDe: 'WISSEN', noteDe: 'Aus Höhlen und alten Stätten; öffnet Erkundungsaufträge und bessere Handelsbedingungen.' }),
+});
+
+// Stage 2 is the first processing step, stage 3 the finished workshop step.
+// A deposit keeps its identity: iron makes metal and tools, coal makes fuel,
+// clay and stone make materials. The same finite reserve feeds every stage.
+export const GEOLOGY_PROCESSING = Object.freeze({
+    ore: Object.freeze({ stage2: 'metal', stage3: 'tools', fuelUse: 1, noteDe: 'Erz → Metall → Werkzeuge und Waffen' }),
+    gem: Object.freeze({ stage2: 'metal', stage3: 'luxury', fuelUse: 1, noteDe: 'Edelstein → feine Ware → Luxus und Prestige' }),
+    coal: Object.freeze({ stage2: 'fuel', stage3: 'fuel', fuelUse: 0, noteDe: 'Kohle → Brennstoff → dichter Koks' }),
+    peat: Object.freeze({ stage2: 'fuel', stage3: 'fuel', fuelUse: 0, noteDe: 'Torf → Brennstoff → getrocknete Ware' }),
+    stone: Object.freeze({ stage2: 'materials', stage3: 'materials', fuelUse: 0, noteDe: 'Bruchstein → Werksteine → Baustoffe' }),
+    clay: Object.freeze({ stage2: 'materials', stage3: 'materials', fuelUse: 1, noteDe: 'Ton → Ziegel → feine Baustoffe' }),
+    sand: Object.freeze({ stage2: 'materials', stage3: 'materials', fuelUse: 1, noteDe: 'Sand → Glas und Mörtel → Baustoffe' }),
+    gravel: Object.freeze({ stage2: 'materials', stage3: 'materials', fuelUse: 0, noteDe: 'Kies → Wege und Fundamente → Baustoffe' }),
+    salt: Object.freeze({ stage2: 'materials', stage3: 'luxury', fuelUse: 1, noteDe: 'Salz → Konservierung → Handelsware' }),
+    water: Object.freeze({ stage2: null, stage3: null, fuelUse: 0, noteDe: 'Grundwasser wird nicht verhüttet' }),
+});
+
+// Recurring geological events. They use the same annual cadence as works and
+// are also written into the existing hazard/event timeline, so a collapse is
+// visible beside storms and outbreaks, not in a private geology feed.
+export const GEOLOGY_EVENTS = Object.freeze([
+    Object.freeze({
+        id: 'earthquake', labelDe: 'Erdbeben', tone: '#b98b72',
+        noteDe: 'Ein Stoß erschüttert Schächte, Terrassen und Fundamente.',
+        repairDe: 'Schäden aufnehmen, Strecken sichern und Fundamente prüfen.',
+        preventionDe: 'Ausgebauter Betrieb, Terrassen und Sicherung senken das Risiko.',
+        repairCost: Object.freeze({ stone: 16, wood: 10, gold: 12 }),
+    }),
+    Object.freeze({
+        id: 'subsidence', labelDe: 'Setzung', tone: '#a8906a',
+        noteDe: 'Der Untergrund gibt nach; Gebäude neigen sich und Wege brechen.',
+        repairDe: 'Fundament unterfangen und den Hohlraum verfüllen.',
+        preventionDe: 'Entwässerung und verfüllte Altstrecken halten den Baugrund.',
+        repairCost: Object.freeze({ stone: 20, wood: 8, gold: 10 }),
+    }),
+    Object.freeze({
+        id: 'landslide', labelDe: 'Hangrutschung', tone: '#9c7f5a',
+        noteDe: 'Ein Hang rutscht ab, begräbt Wege und reißt die Krume mit.',
+        repairDe: 'Rutschung räumen, Weg wiederherstellen und Hang sichern.',
+        preventionDe: 'Terrassen, Hecken und Bewuchs halten den Hang.',
+        repairCost: Object.freeze({ wood: 12, stone: 12, gold: 8 }),
+    }),
+    Object.freeze({
+        id: 'groundwater', labelDe: 'Grundwasserwandel', tone: '#6d8fa0',
+        noteDe: 'Der Spiegel steigt oder fällt; Brunnen, Felder und Strecken ändern sich.',
+        repairDe: 'Wasser fassen, Dränung erneuern und Felder anpassen.',
+        preventionDe: 'Dränage und schonende Wasserhaltung verhindern Schäden.',
+        repairCost: Object.freeze({ wood: 10, stone: 8, gold: 6 }),
+    }),
+    Object.freeze({
+        id: 'collapse', labelDe: 'Grubenkollaps', tone: '#9a7d72',
+        noteDe: 'Ein ungewarteter Schacht stürzt ein; die Förderung endet.',
+        repairDe: 'Verschütteten Betrieb renaturieren und die Familie entschädigen.',
+        preventionDe: 'Instandhaltung und Ausbau verhindern den Kollaps.',
+        repairCost: Object.freeze({ wood: 10, food: 8, gold: 10 }),
+    }),
+]);
+
+const GEOLOGY_EVENT_BY_ID = Object.freeze(Object.fromEntries(GEOLOGY_EVENTS.map(entry => [entry.id, entry])));
+
+// Underground finds are authored, not random flavour. Each one feeds a real
+// stock or opens a decision, so a cave remains a long-term destination after
+// its last chamber is mapped.
+export const GEOLOGY_DEEP_FINDS = Object.freeze([
+    Object.freeze({ id: 'ancient-forge', labelDe: 'Alte Schmiede', knowledge: 3, prestige: 2, good: 'tools', amount: 6, noteDe: 'Ein versiegelter Herd mit Schlacke und Werkzeugen: altes Handwerk, neu nutzbar.' }),
+    Object.freeze({ id: 'drowned-library', labelDe: 'Versunkene Bibliothek', knowledge: 4, prestige: 2, good: 'knowledge', amount: 4, noteDe: 'Tontafeln und Karten in einer wassergefüllten Kammer; der Hof kann daraus lernen.' }),
+    Object.freeze({ id: 'old-mine', labelDe: 'Alter Bergbau', knowledge: 2, prestige: 1, good: 'ore', amount: 12, noteDe: 'Ein vergessener Stollen mit noch tragenden Strecken und einem Rest Erz.' }),
+    Object.freeze({ id: 'ritual-grotto', labelDe: 'Ritualgrotte', knowledge: 2, prestige: 3, good: 'luxury', amount: 3, noteDe: 'Zeichen an den Wänden und ein verschlossener Schrein: ein diplomatischer Anlass.' }),
+    Object.freeze({ id: 'fossil-gallery', labelDe: 'Fossiliengalerie', knowledge: 3, prestige: 1, good: 'knowledge', amount: 2, noteDe: 'Eine ganze Wand aus Meeresfossilien; die Gelehrten können die Schichten datieren.' }),
+    Object.freeze({ id: 'crystal-seam', labelDe: 'Kristallader', knowledge: 1, prestige: 2, good: 'luxury', amount: 5, noteDe: 'Klare Drusen in einer trockenen Kammer; begehrt am Hof und im Fernhandel.' }),
+    Object.freeze({ id: 'underground-spring', labelDe: 'Unterirdische Quelle', knowledge: 2, prestige: 1, good: 'materials', amount: 8, noteDe: 'Ein klarer Bach in der Tiefe; Wasser für die Siedlung und ein Anlass für Streit.' }),
+    Object.freeze({ id: 'sealed-vault', labelDe: 'Versiegelte Gruft', knowledge: 4, prestige: 4, good: 'luxury', amount: 2, noteDe: 'Ein verschlossener Raum mit alten Gaben; die Öffnung ist eine königliche Entscheidung.' }),
+]);
+
+const DEEP_FIND_BY_ID = Object.freeze(Object.fromEntries(GEOLOGY_DEEP_FINDS.map(entry => [entry.id, entry])));
+
+// Quests are the bridge from a found thing to the rest of the realm. They are
+// resolved by a real choice in the deck, not by a passive counter.
+export const GEOLOGY_QUESTS = Object.freeze([
+    Object.freeze({
+        id: 'archive', labelDe: 'Das Gedächtnis unter der Erde',
+        descriptionDe: 'Zwei unterirdische Funde liegen im Ledger. Der Hof, die Gilden und die Nachbarn wollen sie sehen.',
+        target: 2, targetKind: 'discoveries',
+        choices: Object.freeze([
+            Object.freeze({ id: 'court', labelDe: 'DEM HOF ÜBERGEBEN', noteDe: 'Legitimität und Klerus gewinnen; die Gilden bleiben außen vor.' }),
+            Object.freeze({ id: 'guilds', labelDe: 'DEN GILDEN ÜBERGEBEN', noteDe: 'Gold und Gildenvertrauen; der Hof verliert etwas Deutungshoheit.' }),
+            Object.freeze({ id: 'envoys', labelDe: 'DEN NACHBARN ZEIGEN', noteDe: 'Ein diplomatischer Anlass; die Beziehung zum ersten Nachbarn steigt.' }),
+        ]),
+    }),
+    Object.freeze({
+        id: 'masterworks', labelDe: 'Meisterwerke aus eigener Erde',
+        descriptionDe: 'Drei Betriebe sollen bis zur Werkstattkette ausgebaut sein.',
+        target: 3, targetKind: 'workshops',
+        choices: Object.freeze([
+            Object.freeze({ id: 'crown', labelDe: 'FÜR DIE KRONE ARBEITEN', noteDe: 'Prestige und Werkzeuge für den Hof.' }),
+            Object.freeze({ id: 'guilds', labelDe: 'DEN GILDEN FREIGEBEN', noteDe: 'Gold und Gildenvertrauen; der Hof erhält weniger.' }),
+            Object.freeze({ id: 'army', labelDe: 'DIE GARNISON AUSRÜSTEN', noteDe: 'Waffen und Rüstung für die bestehende Armee.' }),
+        ]),
+    }),
+    Object.freeze({
+        id: 'tradeWeb', labelDe: 'Straßen, die bleiben',
+        descriptionDe: 'Zwei laufende Fernhandelsverträge machen die Region unabhängiger von einzelnen Vorkommen.',
+        target: 2, targetKind: 'contracts',
+        choices: Object.freeze([
+            Object.freeze({ id: 'renew', labelDe: 'VERTRÄGE VERLÄNGERN', noteDe: 'Gold und ein Preisfaktor für neue Verträge.' }),
+            Object.freeze({ id: 'fortify', labelDe: 'STRASSEN SICHERN', noteDe: 'Baustoffe für den Ausbau und ein Sicherheitspolster.' }),
+            Object.freeze({ id: 'envoys', labelDe: 'GESANDTE SCHICKEN', noteDe: 'Diplomatische Beziehung und Wissen.' }),
+        ]),
+    }),
+]);
+
+const QUEST_BY_ID = Object.freeze(Object.fromEntries(GEOLOGY_QUESTS.map(entry => [entry.id, entry])));
+
 const clamp = (value, min, max) => Math.max(min, Math.min(max, Number.isFinite(Number(value)) ? Number(value) : min));
 const clamp01 = value => clamp(value, 0, 1);
 const number = (value, fallback = 0) => Number.isFinite(Number(value)) ? Number(value) : fallback;
@@ -497,6 +625,27 @@ export function geologyFossilById(id) {
 
 export function geologyCaveKindById(id) {
     return CAVE_KIND_BY_ID[id] || null;
+}
+
+export function geologyGoodById(id) {
+    return GEOLOGY_GOODS[id] || null;
+}
+
+export function geologyProcessingFor(kind) {
+    const mineral = GEOLOGY_MINERALS[kind];
+    return GEOLOGY_PROCESSING[mineral ? mineral.kind : kind] || GEOLOGY_PROCESSING.stone;
+}
+
+export function geologyEventById(id) {
+    return GEOLOGY_EVENT_BY_ID[id] || GEOLOGY_EVENTS[0];
+}
+
+export function geologyDeepFindById(id) {
+    return DEEP_FIND_BY_ID[id] || null;
+}
+
+export function geologyQuestById(id) {
+    return QUEST_BY_ID[id] || null;
 }
 
 // The raw terrain fertility formula is the same one the shared resource
@@ -1119,6 +1268,15 @@ export const GEOLOGY_LIMITS = Object.freeze({
         greenManure: Object.freeze({ food: 8, gold: 3 }),
     }),
     caveCost: Object.freeze({ food: 12, gold: 8, wood: 4 }),
+    smelterCost: Object.freeze({ stone: 24, wood: 16, gold: 12 }),
+    workshopCost: Object.freeze({ stone: 20, wood: 20, gold: 18 }),
+    deepCaveCost: Object.freeze({ food: 16, gold: 12, wood: 6 }),
+    tradeBrokerCost: Object.freeze({ gold: 8 }),
+    securityCost: Object.freeze({ stone: 10, wood: 6 }),
+    contractLimit: 4,
+    contractYears: 10,
+    maxCaveDepth: 12,
+    industryStockLimit: 1200,
     repairShare: 0.5,
     terraceLifeYears: 70,
     drainageLifeYears: 55,
