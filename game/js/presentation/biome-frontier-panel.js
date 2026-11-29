@@ -434,6 +434,100 @@ export function biomeFrontierBlock() {
 // A frontier action changes its own site and the shared summary, never the
 // thirty-six atlas cards. Replace those two pieces in place so the register
 // and the atlas keep their DOM, open card and scroll position.
+// Patch a live card against freshly built markup: only text and attribute
+// nodes whose value actually changed are touched. Replacing the whole ~900-node
+// open body forced a full layout pass inside the yearly action (~150 ms at 4x
+// CPU); walking the existing tree keeps untouched rows, focus and scroll.
+function syncKey(node) {
+    if (!node || node.nodeType !== 1) return "#" + (node?.nodeType ?? 0);
+    return node.tagName + "|" + (typeof node.className === "string" ? node.className : "");
+}
+
+function syncNode(current, next) {
+    if (!current || !next) return;
+    if (current.nodeType !== next.nodeType) {
+        current.replaceWith(next.cloneNode(true));
+        return;
+    }
+    if (current.nodeType === 3 || current.nodeType === 8) {
+        if (current.nodeValue !== next.nodeValue) current.nodeValue = next.nodeValue;
+        return;
+    }
+    if (current.nodeType !== 1) return;
+    if (current.tagName !== next.tagName) {
+        current.replaceWith(next.cloneNode(true));
+        return;
+    }
+    // Walk attributes without allocating a NamedNodeMap copy; this card is
+    // rebuilt on every yearly action and the walk must stay in single digits.
+    const attributes = next.attributes;
+    for (let index = 0; index < attributes.length; index++) {
+        const attribute = attributes[index];
+        if (current.getAttribute(attribute.name) !== attribute.value) current.setAttribute(attribute.name, attribute.value);
+    }
+    const currentAttributes = current.attributes;
+    for (let index = currentAttributes.length - 1; index >= 0; index--) {
+        const name = currentAttributes[index].name;
+        if (!next.hasAttribute(name)) current.removeAttribute(name);
+    }
+    const currentCount = current.childNodes.length;
+    const nextCount = next.childNodes.length;
+    if (currentCount === nextCount) {
+        for (let index = 0; index < currentCount; index++) syncNode(current.childNodes[index], next.childNodes[index]);
+        return;
+    }
+    const currentChildren = Array.from(current.childNodes);
+    const nextChildren = Array.from(next.childNodes);
+    // A section that gains or loses a row must not shift every following
+    // sibling: align by tag and class instead of position so one inserted
+    // paragraph does not re-materialise the whole open site body.
+    const currentKeys = currentChildren.map(syncKey);
+    const nextKeys = nextChildren.map(syncKey);
+    const rows = currentChildren.length;
+    const columns = nextChildren.length;
+    const table = Array.from({ length: rows + 1 }, () => new Uint16Array(columns + 1));
+    for (let row = rows - 1; row >= 0; row--) {
+        for (let column = columns - 1; column >= 0; column--) {
+            table[row][column] = currentKeys[row] === nextKeys[column]
+                ? table[row + 1][column + 1] + 1
+                : Math.max(table[row + 1][column], table[row][column + 1]);
+        }
+    }
+    let row = 0;
+    let column = 0;
+    while (row < rows && column < columns) {
+        if (currentKeys[row] === nextKeys[column]) {
+            syncNode(currentChildren[row], nextChildren[column]);
+            row++;
+            column++;
+        } else if (table[row + 1][column] >= table[row][column + 1]) {
+            currentChildren[row].remove();
+            row++;
+        } else {
+            current.insertBefore(nextChildren[column].cloneNode(true), currentChildren[row] || null);
+            column++;
+        }
+    }
+    while (row < rows) {
+        currentChildren[row].remove();
+        row++;
+    }
+    while (column < columns) {
+        current.appendChild(nextChildren[column].cloneNode(true));
+        column++;
+    }
+}
+
+function syncMarkup(node, markup) {
+    if (!node) return false;
+    const holder = document.createElement("div");
+    holder.innerHTML = markup;
+    const next = holder.firstElementChild;
+    if (!next) return false;
+    syncNode(node, next);
+    return true;
+}
+
 export function refreshBiomeFrontierBlock(family) {
     if (typeof document === "undefined") return false;
     const block = document.querySelector("[data-biome-frontier]");
@@ -447,13 +541,10 @@ export function refreshBiomeFrontierBlock(family) {
     if (!old) return false;
     frontierSitesByFamily = new Map(sites.map(entry => [entry.family, entry]));
     const summaryNode = block.querySelector("[data-frontier-summary]");
-    if (summaryNode) summaryNode.innerHTML = frontierSummary(summary);
+    if (summaryNode) syncMarkup(summaryNode, '<div data-frontier-summary>' + frontierSummary(summary) + '</div>');
+    openFrontierFamily = site.family;
     const index = sites.indexOf(site);
-    const holder = document.createElement("div");
-    holder.innerHTML = card(site, index);
-    const next = holder.firstElementChild;
-    if (!next) return false;
-    old.replaceWith(next);
+    syncMarkup(old, card(site, index));
     return true;
 }
 

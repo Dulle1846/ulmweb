@@ -251,3 +251,22 @@ from 36,872 to 2,857 DOM nodes (1.84 MB to 155 KB). A frontier action fell from
 716.1 ms to 276.5 ms click-to-second-frame and from a 703 ms task to 175 ms
 (refresh build 24.6 ms). The seasonal reference records the same open card, open
 ledger and `900 → 900` scroll retention after an action.
+
+## In-place site patch (from 3.97.0)
+
+A frontier yearly action no longer re-materialises the open site card. The
+panel builds the fresh card markup from the post-action snapshot and walks it
+against the mounted DOM in `syncNode()`: text, attributes and changed subtrees
+are written, unchanged rows keep their nodes. Lists that gain or lose a row are
+aligned by tag and class instead of by index, so one inserted "last decision"
+paragraph does not shift every following section into a mismatch. The frontier
+summary is patched the same way. A full `renderBiomeFrontierPanel()` rebuild is
+still the fallback for tab switches and year advances.
+
+At 4× CPU throttle on 390×844 with 36 atlas regions and one open site, the
+action fell from 167.4–183.6 ms to 69.7–94.8 ms click-to-second-frame and from a
+153–167 ms long task to 65–83 ms; the forced layout after the click dropped from
+58–95 ms to 7.8–10 ms, and the comparison now replaces no subtrees instead of 15.
+The panel keeps the same 15 site cards, the same open card, the same values and
+the `900 → 900` scroll offset; the remaining task is the fresh 15-site snapshot,
+the 56 KB parse, the 900-node walk and the browser layout of the tall card.

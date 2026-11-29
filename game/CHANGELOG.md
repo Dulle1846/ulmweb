@@ -1,13 +1,48 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.96.0`
-**Next development line:** `3.96.0-dev`
+**Current production version:** `3.97.0`
+**Next development line:** `3.97.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-11-28 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.97.0 — Frontier-Jahresaktion patcht nur noch die geänderten Zahlen
+
+Die 3.96.0-Refresh baute die offene Standortkarte noch als neuen HTML-Block
+(56 KB, 916 Knoten, 12.700 px Höhe) und ersetzte sie im Klick-Task. Das sparte
+den Atlas, kostete aber weiter einen langen Layout-Task. Jetzt vergleicht
+`syncNode` die frisch erzeugte Kartenmarke mit dem montierten DOM: Text- und
+Attributknoten werden nur bei echter Abweichung geschrieben, unveränderte
+Zeilen und Abschnitte behalten ihre Identität. Listen, die eine Zeile gewinnen
+oder verlieren, werden über Tag und Klasse ausgerichtet statt über den Index –
+eine neue „LAST DECISION“-Zeile verschiebt damit nicht mehr alle folgenden
+Abschnitte und löst keine Kettenreaktion aus. Die Frontier-Kopfzeile wird
+nach demselben Verfahren gepatcht; der vollständige Neuaufbau bleibt der
+Fallback für Tabwechsel und Jahreswechsel.
+
+**Messung (4× CPU, 390×844, 36 Regionen, offener Standort, gleiche Aktion und
+derselbe Prüfstand vorher/nachher):** Die Jahresaktion brauchte **167,4–183,6 ms
+bis zum zweiten Frame** und einen **153–167-ms-Long-Task**; das erzwungene
+Layout nach dem Klick lag bei **58–95 ms**, und der Vergleich ersetzte **15
+Teilbäume**. Jetzt liegen **69,7–94,8 ms** bis zum zweiten Frame, der längste
+Task bei **65–83 ms** und das Layout bei **7,8–10 ms**; **kein Teilbaum wird
+mehr ersetzt** (0 Ersetzungen, 0 verschobene Zeilen). Der Klick-Handler
+(Simulation, Schnappschuss, 56-KB-Parse, 900-Knoten-Abgleich) misst
+**33,5–64 ms**, die sichtbare Antwort inklusive zwei Frames **60–97 ms**.
+Karte, offener Körper, Fokus und Scrollposition (`900 → 900`) bleiben erhalten.
+
+**Untergrenze:** Der verbleibende Task liegt über den angepeilten 50 ms. Er
+besteht aus dem neuen Schnappschuss aller 15 Standorte (9–14 ms), dem Parse der
+Karte (3–5 ms), dem Abgleich der 900 Knoten (10–13 ms) und dem Browser-Layout
+der 12.700 px hohen Karte (8–10 ms). Weiter ginge es nur, indem sichtbare
+Karteninhalte entfallen oder die Zahlen auf einen späteren Frame verteilt
+werden; beides verbietet der Auftrag. Keine Simulationsregel, kein Schwellenwert
+und kein Save-Schema ändert sich.
+
+---
 
 ## 3.96.0 — Biom-Atlas reagiert ohne Neuaufbau des gesamten Registers
 
