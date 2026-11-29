@@ -361,12 +361,65 @@ export function geologyRegionNeighboursAt(x, y) {
 
 // ── agriculture and construction ──────────────────────────────
 
+// A farm asks for its soil once per day, but the answer only changes when the
+// year, the player's ledger or the terrain revision changes. This bounded cache
+// turns tens of thousands of daily full profiles into one profile per tile and
+// year. The epoch includes every input that can change the answer, so a player
+// action invalidates it immediately; the cache is deliberately not saved.
+const FIELD_CACHE_LIMIT = 4096;
+const fieldCache = new Map();
+let fieldCacheEpoch = null;
+let fieldCacheWorld = null;
+
+function fieldWorldChanged() {
+    const world = {
+        heightMap: state.heightMap,
+        moistureMap: state.moistureMap,
+        options: state.worldOptions,
+        seed: state.worldSeed,
+        resolution: state.terrainResolution,
+        sea: state.seaLevel,
+    };
+    if (!fieldCacheWorld
+        || fieldCacheWorld.heightMap !== world.heightMap
+        || fieldCacheWorld.moistureMap !== world.moistureMap
+        || fieldCacheWorld.options !== world.options
+        || fieldCacheWorld.seed !== world.seed
+        || fieldCacheWorld.resolution !== world.resolution
+        || fieldCacheWorld.sea !== world.sea) {
+        fieldCacheWorld = world;
+        fieldCache.clear();
+        fieldCacheEpoch = null;
+    }
+}
+
+function fieldEpoch() {
+    const model = validModel(state.geology) ? state.geology : null;
+    return [
+        Math.max(1, Math.floor(number(state.year, 1))),
+        model ? 1 : 0,
+        Math.max(0, Math.floor(number(model?.revision))),
+        Math.max(0, Math.floor(number(state.terrainCacheRevision))),
+    ].join(":");
+}
+
 export function geologyFieldModifiersAt(x, y) {
+    const tx = Math.floor(number(x));
+    const ty = Math.floor(number(y));
+    fieldWorldChanged();
+    const epoch = fieldEpoch();
+    if (fieldCacheEpoch !== epoch) {
+        fieldCache.clear();
+        fieldCacheEpoch = epoch;
+    }
+    const cacheKey = tx + ":" + ty;
+    const cached = fieldCache.get(cacheKey);
+    if (cached) return cached;
     try {
         const model = state.geology;
-        const record = validModel(model) ? model.tiles[tileKey(x, y)] || null : null;
-        const profile = geologyProfileAt(Math.floor(number(x)), Math.floor(number(y)), geologyContextAt(x, y, record));
-        return {
+        const record = validModel(model) ? model.tiles[tileKey(tx, ty)] || null : null;
+        const profile = geologyProfileAt(tx, ty, geologyContextAt(tx, ty, record));
+        const result = {
             ok: true,
             soilId: profile.soil.id,
             soilLabelDe: profile.soil.labelDe,
@@ -383,6 +436,9 @@ export function geologyFieldModifiersAt(x, y) {
             silt: number(record?.silt),
             noteDe: profile.agriculture.noteDe,
         };
+        if (fieldCache.size >= FIELD_CACHE_LIMIT) fieldCache.clear();
+        fieldCache.set(cacheKey, result);
+        return result;
     } catch {
         return {
             ok: false, soilId: "loam", soilLabelDe: "Lehm", regionId: "loess-plateau",
