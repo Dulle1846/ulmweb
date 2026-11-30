@@ -13,7 +13,10 @@
 import { seasonalState } from './season.js';
 
 export const WATER_VERSION = 1;
-export const WATER_GRID_VERSION = 1;
+// The grid gained basin/outlet/level fields in 3.108.0. It is derived on load
+// and never saved, so this version only invalidates an in-memory grid, not a
+// player's water ledger.
+export const WATER_GRID_VERSION = 2;
 
 // ── water classification ──────────────────────────────────────
 
@@ -275,6 +278,184 @@ function sampleAt(heights, pixW, pixH, resolution, x, y) {
     return Number(heights[py * pixW + px]) || 0;
 }
 
+// Follow the existing D8 drainage from a lake's lowest rim until it reaches
+// another lake, a river, the sea, or a closed sink. This is the only place a
+// lake outlet is derived; the renderer and simulation never guess a target.
+function traceLakeOutlet(start, flowTarget, waterComponent, channel, width, height, selfId = -1, limit = 96) {
+    let index = start;
+    const seen = new Set();
+    for (let step = 0; step < limit; step++) {
+        if (!Number.isInteger(index) || index < 0 || index >= width * height) return { kind: "none", index: -1 };
+        if (seen.has(index)) return { kind: "basin", index };
+        seen.add(index);
+        const component = waterComponent[index];
+        if (component === -2) return { kind: "sea", index };
+        if (component >= 0 && component !== selfId) return { kind: "lake", id: component, index };
+        // A rim cell can drain straight back into its own lake. That is a
+        // shoreline, not an outlet; keep following the D8 path until it leaves.
+        if (component === selfId) {
+            const insideTarget = flowTarget[index];
+            if (!Number.isInteger(insideTarget) || insideTarget === index) return { kind: "basin", index };
+            index = insideTarget;
+            continue;
+        }
+        if (channel[index]) return { kind: "river", index };
+        const target = flowTarget[index];
+        if (!Number.isInteger(target) || target === index) return { kind: "basin", index };
+        index = target;
+    }
+    return { kind: "basin", index };
+}
+
+// The one lake type rule. It is used both at generation and whenever a lake
+// level changes, so a shrinking lake can become a pond and a drying one can
+// stop being painted as water without inventing a second classification.
+function lakeTypeCode(lake) {
+    const area = Number(lake?.area) || 0;
+    const depth = Number(lake?.maxDepth) || 0;
+    return area <= 10 && depth <= 0.035 ? WATER_TYPE_CODES.pond
+        : area > 320 || depth > 0.1 ? WATER_TYPE_CODES["inland-sea"]
+            : depth > 0.045 && area > 12 ? WATER_TYPE_CODES["deep-lake"] : WATER_TYPE_CODES.lake;
+}
+
+function wetlandTypeCode(wet, moisture, aboveSea) {
+    if (wet === 3) return aboveSea < 0.02 ? WATER_TYPE_CODES.bog : WATER_TYPE_CODES.swamp;
+    if (wet === 2) return moisture > 0.8 ? WATER_TYPE_CODES.fen : WATER_TYPE_CODES.marsh;
+    return WATER_TYPE_CODES.floodplain;
+}
+
+// Recompute the six-tile distance field after a lake shoreline moves. This is
+// one bounded BFS per lake update, never a per-tile-per-frame scan. The queue is
+// stored on the grid and reused so a seasonal update does not allocate a new
+// 300k-cell array.
+function recomputeWaterDistance(hydrology) {
+    const { width, height, water, channel, waterDistance } = hydrology;
+    const n = width * height;
+    const queue = hydrology.waterQueue || (hydrology.waterQueue = new Int32Array(n));
+    waterDistance.fill(255);
+    let head = 0, tail = 0;
+    for (let index = 0; index < n; index++) {
+        if (!water[index] && !channel[index]) continue;
+        waterDistance[index] = 0;
+        queue[tail++] = index;
+    }
+    while (head < tail) {
+        const index = queue[head++];
+        const distance = waterDistance[index];
+        if (distance >= 6) continue;
+        const x = index % width, y = (index / width) | 0;
+        for (let direction = 0; direction < 4; direction++) {
+            const nx = x + (direction === 0 ? 1 : direction === 1 ? -1 : 0);
+            const ny = y + (direction === 2 ? 1 : direction === 3 ? -1 : 0);
+            if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+            const neighbour = ny * width + nx;
+            if (waterDistance[neighbour] <= distance + 1) continue;
+            waterDistance[neighbour] = distance + 1;
+            queue[tail++] = neighbour;
+        }
+    }
+}
+
+/**
+ * Apply the current lake levels to the one hydrology grid. Water, type,
+ * shoreline wetland, water distance and lake area/depth all move together, so
+ * the survey, map, flood footprint and farms cannot disagree about a drying
+ * or spilling lake. Called after a bounded seasonal/annual lake balance, never
+ * per frame. `baseType`/`baseWet` are snapshots of the static terrain classes.
+ */
+export function applyLakeLevels(hydrology) {
+    if (!hydrology?.lakeBasin || !hydrology.lakes?.length) return hydrology;
+    const { width, height, heights, water, channel, lakeBasin, lakes, type, wet } = hydrology;
+    const n = width * height;
+    const baseWet = hydrology.baseWet;
+    const baseType = hydrology.baseType;
+    if (baseWet) wet.set(baseWet);
+    if (baseType) type.set(baseType);
+    for (const lake of lakes) {
+        lake.area = 0;
+        lake.maxDepth = 0;
+        lake.waterCells = 0;
+    }
+    for (let index = 0; index < n; index++) {
+        const id = lakeBasin[index];
+        if (id < 0) continue;
+        const lake = lakes[id];
+        if (!lake || channel[index]) continue;
+        const current = Number(lake.level ?? lake.surface ?? hydrology.sea);
+        const isWet = heights[index] < current - 1e-9;
+        water[index] = isWet ? 1 : 0;
+        if (!isWet) continue;
+        lake.area += 1;
+        lake.waterCells += 1;
+        lake.maxDepth = Math.max(lake.maxDepth, current - heights[index]);
+    }
+    // A shallow lake edge is a real wetland, even above sea level. This is
+    // deliberately local to the current shoreline and disappears when the
+    // level drops; it is not a new global biome pass.
+    for (let index = 0; index < n; index++) {
+        if (!water[index] || lakeBasin[index] < 0) continue;
+        const lake = lakes[lakeBasin[index]];
+        if (!lake) continue;
+        const level = Number(lake.level ?? lake.surface ?? hydrology.sea);
+        const x = index % width, y = (index / width) | 0;
+        for (let oy = -1; oy <= 1; oy++) {
+            for (let ox = -1; ox <= 1; ox++) {
+                if (!ox && !oy) continue;
+                const nx = x + ox, ny = y + oy;
+                if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+                const neighbour = ny * width + nx;
+                if (water[neighbour] || channel[neighbour] || lakeBasin[neighbour] >= 0) continue;
+                if (wet[neighbour]) continue;
+                if (hydrology.slope[neighbour] > 0.42) continue;
+                if (heights[neighbour] > level + 0.014) continue;
+                wet[neighbour] = heights[neighbour] < level + 0.006 ? 1 : 2;
+            }
+        }
+    }
+    // Reclassify only lake basins and the dynamic shore. Base classes are
+    // restored first, so a lake that dries out becomes ordinary ground again.
+    for (let index = 0; index < n; index++) {
+        const id = lakeBasin[index];
+        if (id < 0) {
+            if (wet[index] && type[index] === WATER_TYPE_CODES.none) {
+                type[index] = wetlandTypeCode(wet[index], hydrology.moisture[index], heights[index] - hydrology.sea);
+            }
+            continue;
+        }
+        if (channel[index]) continue;
+        const lake = lakes[id];
+        if (!lake) continue;
+        if (water[index]) type[index] = lakeTypeCode(lake);
+        else if (wet[index]) type[index] = wetlandTypeCode(wet[index], hydrology.moisture[index], heights[index] - hydrology.sea);
+        else type[index] = WATER_TYPE_CODES.none;
+    }
+    recomputeWaterDistance(hydrology);
+    let lakeCells = 0, wetlandCells = 0;
+    for (let index = 0; index < n; index++) {
+        if (water[index] && lakeBasin[index] >= 0) lakeCells++;
+        if (wet[index] && !water[index]) wetlandCells++;
+    }
+    hydrology.counts.lakeCells = lakeCells;
+    hydrology.counts.wetlandCells = wetlandCells;
+    for (const lake of lakes) {
+        lake.area = lake.area || 0;
+        lake.maxDepth = Math.round((lake.maxDepth || 0) * 1000) / 1000;
+        lake.surface = Math.round((Number(lake.level ?? lake.surface ?? hydrology.sea)) * 1000) / 1000;
+        lake.dried = lake.area === 0;
+        const outletHeight = Number(lake.outletHeight);
+        const hasOutlet = Boolean(lake.outlet && lake.outlet.kind !== "basin" && lake.outlet.kind !== "none");
+        lake.spilling = hasOutlet && Number.isFinite(outletHeight)
+            && Number(lake.level) >= outletHeight - 1e-5
+            && (Number(lake.spill) > 1e-5 || Number(lake.level) > outletHeight + 1e-5);
+        lake.spill = lake.spilling ? Math.max(Number(lake.spill) || 0, Number(lake.level) - outletHeight) : 0;
+        lake.closed = !hasOutlet;
+        lake.fish = lake.area === 0 ? 0 : Math.round(clamp(0.12 + lake.area / 900 + lake.maxDepth * 1.2
+            - clamp01(lake.salinity) * 0.42, 0.02, 0.9) * 100) / 100;
+    }
+    hydrology.waterRevision = (Number(hydrology.waterRevision) || 0) + 1;
+    return hydrology;
+}
+
 /**
  * Build the one derived hydrology grid for a realm.
  *
@@ -404,6 +585,9 @@ export function buildHydrology({
         }
     }
 
+    const channelIndices = [];
+    for (let index = 0; index < n; index++) if (channel[index]) channelIndices.push(index);
+
     // Distance to the nearest water or channel, capped at six tiles. A multi-
     // source BFS is one pass and gives floodplains, wetlands and irrigation a
     // cheap local lookup instead of a per-call radius search.
@@ -488,7 +672,11 @@ export function buildHydrology({
         for (const index of cells) riverId[index] = id;
     }
 
-    // Water bodies: border-connected water is the sea, enclosed water is a lake.
+    // Water bodies: border-connected water is the sea, enclosed water is a
+    // lake. Every lake also gets a potential basin, its lowest rim, and the
+    // actual downstream target of that rim. The basin can extend above the
+    // current shoreline, which is what lets a level rise later flood real low
+    // ground instead of painting a new lake from nowhere.
     const waterComponent = new Int32Array(n).fill(-1);
     const visitedWater = new Uint8Array(n);
     const lakes = [];
@@ -518,7 +706,6 @@ export function buildHydrology({
                 componentQueue[qTail++] = neighbour;
             }
         }
-        const id = waterComponent[start];
         if (touchesBorder) {
             seaComponents.push({ cells: cells.length, depth: maxDepth });
             for (const index of cells) waterComponent[index] = -2;
@@ -531,18 +718,243 @@ export function buildHydrology({
                     area: cells.length,
                     maxDepth: Math.round(maxDepth * 1000) / 1000,
                     surface: Math.round(seaLevel * 1000) / 1000,
-                    salinity: climate === 'arid' ? 0.32 : 0,
+                    level: seaLevel,
+                    salinity: 0,
+                    pollution: 0,
                     fish: Math.round(Math.min(0.9, 0.3 + cells.length / 900 + maxDepth * 1.2) * 100) / 100,
                     centre: {
                         x: Math.round(centreX / cells.length),
                         y: Math.round(centreY / cells.length),
                     },
+                    highland: false,
+                    seedCells: cells,
                 });
                 for (const index of cells) waterComponent[index] = lakeId;
             }
         } else {
             for (const index of cells) waterComponent[index] = -3;
         }
+    }
+
+    // Give every lake one potential basin and one traced outlet. The lowest
+    // boundary cell is the rim; water below that rim is storage, while water
+    // above it spills through the existing D8 target.
+    const lakeBasin = new Int16Array(n).fill(-1);
+    const lakeGeometry = (lake) => {
+        const seedCells = lake.seedCells || [];
+        const seedMark = new Uint8Array(n);
+        for (const index of seedCells) {
+            seedMark[index] = 1;
+            lakeBasin[index] = lake.id;
+        }
+        let spillHeight = 1, outletIndex = -1, outletComponent = -1;
+        const considerBoundary = (index) => {
+            if (index < 0 || index >= n || seedMark[index]) return;
+            if (waterComponent[index] === -2) return;
+            if (heightGrid[index] < spillHeight) {
+                spillHeight = heightGrid[index];
+                outletIndex = index;
+                outletComponent = waterComponent[index];
+            }
+        };
+        for (const index of seedCells) {
+            const x = index % W, y = (index / W) | 0;
+            for (let oy = -1; oy <= 1; oy++) {
+                for (let ox = -1; ox <= 1; ox++) {
+                    if (!ox && !oy) continue;
+                    const nx = x + ox, ny = y + oy;
+                    if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+                    considerBoundary(ny * W + nx);
+                }
+            }
+        }
+        if (outletIndex < 0) {
+            spillHeight = 1;
+            outletIndex = lake.centre.y * W + lake.centre.x;
+        }
+        // Expand through connected ground below the rim, stopping at the sea,
+        // another lake and every channel. The channel is the outlet, not lake
+        // storage, so a low valley downstream is never absorbed into the lake.
+        let qHead = 0, qTail = 0;
+        for (const index of seedCells) componentQueue[qTail++] = index;
+        let floor = 1;
+        while (qHead < qTail) {
+            const index = componentQueue[qHead++];
+            floor = Math.min(floor, heightGrid[index]);
+            const x = index % W, y = (index / W) | 0;
+            for (let oy = -1; oy <= 1; oy++) {
+                for (let ox = -1; ox <= 1; ox++) {
+                    if (!ox && !oy) continue;
+                    const nx = x + ox, ny = y + oy;
+                    if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+                    const neighbour = ny * W + nx;
+                    if (lakeBasin[neighbour] >= 0) continue;
+                    if (waterComponent[neighbour] === -2) continue;
+                    if (waterComponent[neighbour] >= 0 && waterComponent[neighbour] !== lake.id) continue;
+                    if (channel[neighbour]) continue;
+                    if (heightGrid[neighbour] >= spillHeight - 1e-7) continue;
+                    lakeBasin[neighbour] = lake.id;
+                    floor = Math.min(floor, heightGrid[neighbour]);
+                    componentQueue[qTail++] = neighbour;
+                }
+            }
+        }
+        let outlet = traceLakeOutlet(outletIndex, flowTarget, waterComponent, channel, W, H, lake.id);
+        // Some carved basins have no D8 path to a channel because the local
+        // depression is real. If a genuine river channel at or below the rim
+        // is close enough to be the lake's drainage, connect to that existing
+        // reach rather than inventing a second river. Only the outlet target is
+        // added; river cells, ordering and flow still come from the shared grid.
+        if (outlet.kind === "basin" || outlet.kind === "none") {
+            let best = -1, bestDistance = Infinity;
+            const cx = lake.centre.x, cy = lake.centre.y;
+            for (const index of channelIndices) {
+                if (heightGrid[index] > spillHeight + 0.004) continue;
+                const dx = (index % W) - cx, dy = ((index / W) | 0) - cy;
+                const distance = Math.hypot(dx, dy);
+                if (distance > 9 || distance >= bestDistance) continue;
+                bestDistance = distance;
+                best = index;
+            }
+            if (best >= 0) outlet = { kind: "river", index: best };
+        }
+        let currentLevel = clamp(number(lake.level ?? lake.surface ?? seaLevel), 0, 1);
+        // The geometry rim uses all eight neighbours while the candidate scan
+        // used four. A diagonal low outlet can therefore be lower than the
+        // candidate estimate; cap the initial highland surface so a tarn does
+        // not start perched above the rim that actually drains it.
+        if (lake.highland && Number.isFinite(spillHeight)) currentLevel = Math.min(currentLevel, spillHeight - 0.001);
+        let area = 0, maxDepth = 0;
+        for (let cursor = 0; cursor < qTail; cursor++) {
+            const index = componentQueue[cursor];
+            if (channel[index]) continue;
+            const isWet = heightGrid[index] < currentLevel;
+            water[index] = isWet ? 1 : 0;
+            floor = Math.min(floor, heightGrid[index]);
+            if (!isWet) continue;
+            area += 1;
+            maxDepth = Math.max(maxDepth, currentLevel - heightGrid[index]);
+        }
+        lake.area = area;
+        lake.maxDepth = Math.round(maxDepth * 1000) / 1000;
+        lake.surface = Math.round(currentLevel * 1000) / 1000;
+        lake.floor = Math.round(floor * 1000) / 1000;
+        lake.outletHeight = Math.round(spillHeight * 1000) / 1000;
+        lake.outlet = outlet;
+        lake.outletPoint = outletIndex >= 0 ? { x: outletIndex % W, y: (outletIndex / W) | 0 } : { ...lake.centre };
+        lake.closed = outlet.kind === 'basin' || outlet.kind === 'none';
+        lake.fish = Math.round(Math.min(0.9, 0.18 + area / 900 + maxDepth * 1.2
+            + (lake.highland ? 0.08 : 0)) * (1 - clamp01(lake.salinity) * 0.65) * 100) / 100;
+        for (let cursor = 0; cursor < qTail; cursor++) {
+            waterComponent[componentQueue[cursor]] = lake.id;
+        }
+        delete lake.seedCells;
+    };
+    for (const lake of lakes) lakeGeometry(lake);
+
+    // Highland tarns: only a real closed sink with enough catchment and a
+    // rim that can hold water becomes a lake. A flat plain or a mountain peak
+    // has no ponded basin and is left dry. The scan is bounded by the lake
+    // budget and runs once at world load.
+    const highlandCandidates = [];
+    for (let index = 0; index < n; index++) {
+        if (lakes.length + highlandCandidates.length >= WATER_LIMITS.lakes) break;
+        if (highlandCandidates.length >= 16) break;
+        if (water[index] || channel[index] || flowTarget[index] !== index) continue;
+        const height = heightGrid[index];
+        if (height < seaLevel + 0.018 || height > 0.92) continue;
+        if (slope[index] > 0.32 || moistureGrid[index] < (climate === 'arid' ? 0.52 : 0.4)) continue;
+        if (flowAccum[index] < 6) continue;
+        const x = index % W, y = (index / W) | 0;
+        // A tarn needs a small ponded floor, not a single noise pit.
+        const cluster = [index];
+        const local = new Set(cluster);
+        let tooLarge = false;
+        for (let c = 0; c < cluster.length; c++) {
+            if (cluster.length > 48) { tooLarge = true; break; }
+            const cell = cluster[c];
+            const cx = cell % W, cy = (cell / W) | 0;
+            for (let d = 0; d < 4; d++) {
+                const nx = cx + DIRECTIONS[d][0], ny = cy + DIRECTIONS[d][1];
+                if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+                const neighbour = ny * W + nx;
+                if (local.has(neighbour) || water[neighbour] || channel[neighbour]) continue;
+                if (heightGrid[neighbour] > height + 0.004) continue;
+                local.add(neighbour); cluster.push(neighbour);
+            }
+        }
+        if (tooLarge || cluster.length < 5) continue;
+        let rimHeight = 1, rimIndex = -1;
+        for (const cell of cluster) {
+            const cx = cell % W, cy = (cell / W) | 0;
+            for (let d = 0; d < 4; d++) {
+                const nx = cx + DIRECTIONS[d][0], ny = cy + DIRECTIONS[d][1];
+                if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+                const neighbour = ny * W + nx;
+                if (local.has(neighbour) || water[neighbour] || channel[neighbour]) continue;
+                if (heightGrid[neighbour] < rimHeight) { rimHeight = heightGrid[neighbour]; rimIndex = neighbour; }
+            }
+        }
+        if (rimIndex < 0 || rimHeight <= height + 0.005 || rimHeight > height + 0.12) continue;
+        const level = Math.min(rimHeight - 0.001, height + 0.006 + moistureGrid[index] * 0.006);
+        if (level <= height + 0.001) continue;
+        if (lakes.some(entry => Math.hypot(entry.centre.x - x, entry.centre.y - y) < 7)) continue;
+        const candidate = { x, y, index, height, cluster, rimHeight, rimIndex, level };
+        highlandCandidates.push(candidate);
+    }
+    highlandCandidates.sort((a, b) => (b.level - b.height) * 20 + flowAccum[b.index] * 0.01
+        - ((a.level - a.height) * 20 + flowAccum[a.index] * 0.01) || a.y - b.y || a.x - b.x);
+    for (const candidate of highlandCandidates.slice(0, 8)) {
+        if (lakes.length >= WATER_LIMITS.lakes) break;
+        if (candidate.cluster.some(cell => lakeBasin[cell] >= 0)) continue;
+        if (lakes.some(entry => Math.hypot(entry.centre.x - candidate.x, entry.centre.y - candidate.y) < 6)) continue;
+        const id = lakes.length;
+        const lake = {
+            id,
+            name: waterNameFor(worldSeed, id + 31, true),
+            area: 0,
+            maxDepth: 0,
+            surface: candidate.level,
+            level: candidate.level,
+            salinity: 0,
+            pollution: 0,
+            fish: 0.1,
+            centre: { x: candidate.x, y: candidate.y },
+            highland: true,
+            seedCells: candidate.cluster,
+            outletHeight: candidate.rimHeight,
+            outletHint: candidate.rimIndex,
+        };
+        // Mark the whole candidate floor; water below the initial level is set
+        // by the geometry pass. The D8 target is already flowing into this sink.
+        lakes.push(lake);
+        lakeGeometry(lake);
+        if (lake.area < 4) {
+            // A candidate that cannot hold even a small pond is a dry hollow,
+            // not a decorative lake. Release its derived cells and keep it off
+            // the map; the next candidate reuses the id deterministically.
+            for (let index = 0; index < n; index++) {
+                if (lakeBasin[index] !== id) continue;
+                lakeBasin[index] = -1;
+                waterComponent[index] = -1;
+                water[index] = 0;
+            }
+            lakes.pop();
+            continue;
+        }
+        for (const cell of candidate.cluster) water[cell] = heightGrid[cell] < lake.level ? 1 : 0;
+    }
+    // The shoreline moved above sea level for tarns and the basin map is now
+    // final, so rebuild the one distance field the rest of the grid reads.
+    recomputeWaterDistance({
+        width: W, height: H, water, channel, waterDistance,
+    });
+    for (const river of rivers) {
+        const outlet = tileIndex(river.outlet.x, river.outlet.y, W);
+        if (water[outlet]) river.mouthType = 'sea';
+        else if (waterComponent[outlet] >= 0 || waterDistance[outlet] <= 1) river.mouthType = 'lake';
+        else river.mouthType = 'basin';
+        river.mouthKind = river.mouthType === 'sea' ? 'SEA MOUTH' : river.mouthType === 'lake' ? 'LAKE MOUTH' : 'INLAND BASIN';
     }
 
     // Base classification. Channel cells keep a river class even where their bed
@@ -580,6 +992,7 @@ export function buildHydrology({
         else if (near <= 2 && above < 0.05 && flat) wet[index] = 1;
         else if (m > 0.68 && above < 0.075 && relief < 0.3) wet[index] = 2;
     }
+    const baseWet = wet.slice();
 
     // Rivers override the base type, with delta/estuary mouths and dry upper
     // courses distinguished from the wetted lower reach.
@@ -677,14 +1090,15 @@ export function buildHydrology({
         type[fall.index] = code.waterfall;
     }
 
+    const baseType = type.slice();
     let riverCells = 0, lakeCells = 0, wetlandCells = 0;
     for (let index = 0; index < n; index++) {
         if (channel[index]) riverCells++;
-        if (waterComponent[index] >= 0) lakeCells++;
+        if (waterComponent[index] >= 0 && water[index]) lakeCells++;
         if (wet[index]) wetlandCells++;
     }
 
-    return {
+    const hydrology = {
         version: WATER_GRID_VERSION,
         seed: worldSeed,
         width: W, height: H, sea: seaLevel, climate,
@@ -712,6 +1126,9 @@ export function buildHydrology({
         streamThreshold,
         riverThreshold,
         majorThreshold,
+        lakeBasin,
+        baseWet,
+        baseType,
         counts: {
             rivers: rivers.length,
             riverCells,
@@ -723,6 +1140,11 @@ export function buildHydrology({
         },
         key: [worldSeed, W, H, res, seaLevel.toFixed(4), climate].join('|'),
     };
+    // Apply the initial levels after the static classes exist. This also sets
+    // the lake shoreline wetlands and the one distance field every consumer
+    // reads, so the first frame already agrees with the survey.
+    applyLakeLevels(hydrology);
+    return hydrology;
 }
 
 // ── seasonal water state ──────────────────────────────────────
@@ -762,7 +1184,7 @@ export function waterSeasonAt(dayOfYear, climate = 'temperate') {
     const droughtBias = clamp01(summer * 0.55 + (0.5 - rain) * 0.55);
     return {
         day: curve.day, season: curve.season, snowCover: curve.snowCover,
-        rain, melt, wetFlush, flowFactor,
+        rain, melt, wetFlush, flowFactor, warmth: summer, autumn,
         iceBias: iceBias * (climate === 'tropical' ? 0.1 : 1),
         floodBias, droughtBias,
     };
@@ -831,7 +1253,10 @@ export function hydrologyProfileAt(hydrology, x, y, {
     const channel = hydrology.channel[index] === 1;
     const isWater = hydrology.water[index] === 1;
     const wetCode = hydrology.wet[index];
-    const depth = isWater ? Math.max(0, sea - h) : 0;
+    // A lake has its own surface. Using sea - height here made every lake
+    // read as sea-level even after its level moved or it dried out.
+    const lakeLevel = number(lake?.level, sea);
+    const depth = isWater ? Math.max(0, (lake ? lakeLevel : sea) - h) : 0;
     const flow = channel ? (2.4 + hydrology.flowAccum[index] * 0.72) * season.flowFactor : 0;
     const slope = hydrology.slope[index];
     const shoreDistance = hydrology.waterDistance[index];
@@ -840,9 +1265,9 @@ export function hydrologyProfileAt(hydrology, x, y, {
     const spring = hydrology.springIndex?.[index] >= 0 ? hydrology.springs[hydrology.springIndex[index]] : null;
     const waterfall = hydrology.waterfallIndex?.[index] >= 0 ? hydrology.waterfalls[hydrology.waterfallIndex[index]] : null;
     const wet = wetCode === 1 ? 'floodplain' : wetCode === 2 ? 'marsh' : wetCode === 3 ? 'swamp' : null;
-    const salinity = typeDef.id === 'ocean' || typeDef.id === 'deep-ocean' || typeDef.id === 'inland-sea'
-        ? 1 : typeDef.id === 'shallow-sea' ? 0.9 : typeDef.id === 'estuary' ? 0.45
-            : lake && climate === 'arid' ? 0.32 : 0;
+    const salinity = lake ? clamp01(number(lake.salinity, 0))
+        : typeDef.id === 'ocean' || typeDef.id === 'deep-ocean' || typeDef.id === 'inland-sea'
+            ? 1 : typeDef.id === 'shallow-sea' ? 0.9 : typeDef.id === 'estuary' ? 0.45 : 0;
     const fresh = typeDef.aquatic && salinity < 0.2;
     const flowCooling = clamp01(flow / 45);
     const iceCover = waterIceCoverAt(hydrology, index, season, { flow, salinity, depth });
@@ -875,7 +1300,7 @@ export function hydrologyProfileAt(hydrology, x, y, {
         + (1 - flowCooling) * 0.12 + (lake ? 0.08 : 0));
     const resources = [];
     if (typeDef.aquatic || shoreDistance <= 1) {
-        if (typeDef.fish > 0) resources.push({ id: 'fish', yield: Math.round(typeDef.fish * 12 * (fresh ? 1 : 0.8)) });
+        if (typeDef.fish > 0) resources.push({ id: 'fish', yield: Math.round((lake ? number(lake.fish, typeDef.fish) : typeDef.fish) * 12 * (fresh ? 1 : 0.8)) });
         if (wet) { resources.push({ id: 'reeds', yield: wetCode === 3 ? 5 : 3 }); resources.push({ id: 'clay', yield: 1 }); }
         if (salinity > 0.5) resources.push({ id: 'salt', yield: 3 });
         if (frozen) resources.push({ id: 'ice', yield: 2 });
@@ -917,7 +1342,10 @@ export function hydrologyProfileAt(hydrology, x, y, {
         salinity: Math.round(salinity * 1000) / 1000,
         fresh,
         navigable, navigability: Math.round(navigability * 1000) / 1000,
-        fish: Math.round(typeDef.fish * 100) / 100,
+        fish: Math.round((lake ? number(lake.fish, typeDef.fish) : typeDef.fish) * 100) / 100,
+        lakeLevel: lake ? Math.round(lakeLevel * 1000) / 1000 : null,
+        lakeClosed: lake ? Boolean(lake.closed) : null,
+        lakeSpilling: lake ? Boolean(lake.spilling) : null,
         qualityBase, clarity: qualityBase,
         nutrients: Math.round(nutrients * 1000) / 1000,
         sediment: Math.round(sediment * 1000) / 1000,
@@ -946,16 +1374,18 @@ export function waterIceCoverAt(hydrology, index, season = null, overrides = {})
     if (!typeDef.aquatic) return 0;
     const curve = season || waterSeasonAt(0, hydrology.climate || 'temperate');
     const isWater = hydrology.water[index] === 1;
-    const depth = overrides.depth !== undefined ? overrides.depth : isWater ? Math.max(0, hydrology.sea - hydrology.heights[index]) : 0;
+    const lake = lakeForIndex(hydrology, index);
+    const lakeLevel = number(lake?.level, hydrology.sea);
+    const depth = overrides.depth !== undefined ? overrides.depth
+        : isWater ? Math.max(0, (lake ? lakeLevel : hydrology.sea) - hydrology.heights[index]) : 0;
     const flow = overrides.flow !== undefined ? overrides.flow
         : hydrology.channel[index] ? (2.4 + hydrology.flowAccum[index] * 0.72) * (curve.flowFactor || 1) : 0;
     let salinity = overrides.salinity;
     if (salinity === undefined) {
         const id = typeDef.id;
-        salinity = id === 'ocean' || id === 'deep-ocean' || id === 'inland-sea' ? 1
-            : id === 'shallow-sea' ? 0.9 : id === 'estuary' ? 0.45
-                : id === 'lake' || id === 'deep-lake' || id === 'pond'
-                    ? (hydrology.climate === 'arid' ? 0.32 : 0) : 0;
+        salinity = lake ? clamp01(number(lake.salinity, 0))
+            : id === 'ocean' || id === 'deep-ocean' || id === 'inland-sea' ? 1
+                : id === 'shallow-sea' ? 0.9 : id === 'estuary' ? 0.45 : 0;
     }
     return Math.round(clamp01(curve.snowCover * (1 - salinity * 0.5)
         + Math.max(0, 0.34 - hydrology.temperature[index]) * 1.7

@@ -137,6 +137,7 @@ let waterOverlayCameraY=NaN;
 let waterOverlayZoom=NaN;
 let waterOverlayHydrology=null;
 let waterOverlayRevision=0;
+let waterOverlayWaterRevision=-1;
 let waterOverlayBounds=null;
 let waterOverlayCells=null;
 let waterFrameCanvas=null;
@@ -764,7 +765,8 @@ function drawMapLayer(ctx,zoom,camera,canvas){
         const season=waterSeasonForState();
         if(!waterOverlayCanvas||waterOverlayCanvas.width!==canvas.width||waterOverlayCanvas.height!==canvas.height
             ||waterOverlayCameraX!==camera.x||waterOverlayCameraY!==camera.y
-            ||waterOverlayZoom!==zoom||waterOverlayHydrology!==hydrology){
+            ||waterOverlayZoom!==zoom||waterOverlayHydrology!==hydrology
+            ||waterOverlayWaterRevision!==(Number(hydrology.waterRevision)||0)){
             if(!waterOverlayCanvas)waterOverlayCanvas=document.createElement("canvas");
             if(waterOverlayCanvas.width!==canvas.width||waterOverlayCanvas.height!==canvas.height){
                 waterOverlayCanvas.width=canvas.width;
@@ -805,6 +807,7 @@ function drawMapLayer(ctx,zoom,camera,canvas){
             waterOverlayCameraY=camera.y;
             waterOverlayZoom=zoom;
             waterOverlayHydrology=hydrology;
+            waterOverlayWaterRevision=Number(hydrology.waterRevision)||0;
             waterOverlayRevision++;
         }
         // The flood band moves continuously, but its alpha changes by less than
