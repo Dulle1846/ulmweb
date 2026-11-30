@@ -347,8 +347,13 @@ test("procedural sweep: seeds keep water on the map, below sea and bounded", () 
         for (let index = 0; index < hydrology.water.length; index++) {
             if (!hydrology.water[index]) continue;
             waterCells++;
-            assert.ok(hydrology.heights[index] <= hydrology.sea + 0.02,
-                "seed " + seed + " has water above the sea line");
+            // Highland tarns legitimately sit above sea level. Any water above
+            // the sea line must belong to a real derived lake basin, not be a
+            // decorative blob painted on a slope.
+            if (hydrology.heights[index] > hydrology.sea + 0.02) {
+                assert.ok(hydrology.lakeBasin[index] >= 0,
+                    "seed " + seed + " has water above the sea line outside a lake basin");
+            }
             assert.ok(Number.isFinite(hydrology.type[index]));
         }
         const coverage = waterCells / hydrology.water.length;

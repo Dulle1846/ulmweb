@@ -93,6 +93,15 @@ async function runViewport(viewport) {
             enabledBuilds: buttons.filter(button => !button.disabled).length,
             enabledWork: buttons.find(button => !button.disabled)?.dataset.waterWork || "",
             result: section.querySelector("[data-water-result]")?.textContent.trim() || "",
+            lakeRows: [...section.querySelectorAll("[data-water-lake-entry]")].map(node => ({
+                id: node.dataset.waterLakeEntry,
+                level: Number(node.dataset.waterLakeLevel || 0),
+                status: node.dataset.waterLakeStatus || "",
+                closed: node.dataset.waterLakeClosed || "",
+                spill: Number(node.dataset.waterLakeSpill || 0),
+                salinity: Number(node.dataset.waterLakeSalinity || 0),
+                area: Number(node.dataset.waterLakeArea || 0),
+            })),
             sectionOverflow: section.scrollWidth - section.clientWidth,
             documentOverflow: document.documentElement.scrollWidth - innerWidth,
             touchTargets: [...section.querySelectorAll("[data-water-tab], [data-water-action], [data-water-jump]")]
@@ -153,7 +162,23 @@ async function runViewport(viewport) {
         const river = await clickJump("river");
         assert.ok(river.type !== "none", "the river jump must land on a named river or channel");
         assert.notEqual(river.tile, wetland.tile, "the river jump must move the survey again");
-
+        const lake = await clickJump("lake");
+        assert.ok(lake.type !== "none", "the lake jump must land on a real lake or shore tile");
+        await page.locator('[data-water-tab="lakes"]').click();
+        await page.locator('[data-water-panel="lakes"]').waitFor({ state: "visible", timeout: 10000 });
+        const lakeDeck = await readWater();
+        assert.ok(lakeDeck.lakeRows.length >= 1, "the lakes deck must list a real lake");
+        for (const row of lakeDeck.lakeRows) {
+            assert.ok(row.level > 0 && row.level <= 1, "the lake panel must show its independent level: " + row.level);
+            assert.ok(row.area >= 1 || row.status === "DRY", "the lake panel must show real current area or a dry basin");
+            assert.match(row.status, /DRY|SPILLING|CLOSED BASIN|OPEN/, "the lake panel must name its status");
+            assert.ok(row.closed === "true" || row.closed === "false");
+            assert.ok(row.salinity >= 0 && row.salinity <= 1);
+        }
+        assert.equal(lakeDeck.sectionOverflow <= 1, true, "the lakes deck must not scroll horizontally: " + lakeDeck.sectionOverflow);
+        const lakeShot = await screenshot("lakes");
+        await page.locator('[data-water-tab="overview"]').click();
+        await page.locator('[data-water-panel="overview"]').waitFor({ state: "visible", timeout: 10000 });
         await page.locator("[data-water-panel=\"overview\"] [data-water-action=\"build\"]:not([disabled])").first().click();
         await page.locator("[data-water-result]").waitFor({ state: "visible", timeout: 10000 });
         await page.waitForTimeout(160);
@@ -199,12 +224,20 @@ async function runViewport(viewport) {
         await page.locator("#map-layer-legend").waitFor({ state: "visible", timeout: 10000 });
         const legend = await page.locator("#map-layer-legend").innerText();
         assert.match(legend, /WATER AND FLOOD/);
+        assert.match(legend, /SEASONAL FLOOD-RISK BAND/i);
+        assert.match(legend, /ACTIVE FLOODWATER/i);
+        const legendBox = await page.locator("#map-layer-legend").boundingBox();
+        assert.ok(legendBox, "the WATER legend must have a visible box");
+        assert.ok(legendBox.x >= -1 && legendBox.x + legendBox.width <= viewport.width + 1,
+            "the WATER legend must not clip horizontally at " + viewport.width + "px");
+        assert.ok(legendBox.y >= -1 && legendBox.y + legendBox.height <= viewport.height + 1,
+            "the WATER legend must stay inside the viewport at " + viewport.height + "px");
         const layerShot = await screenshot("map-layer");
 
         assert.deepEqual(errors, [], "the water deck must not raise page errors");
         report.viewports.push({
-            viewport, overviewShot, codexShot, layerShot, water, riverType: river.type,
-            wetlandType: wetland.type, built, ledger, legend,
+            viewport, overviewShot, codexShot, lakeShot, layerShot, water, riverType: river.type,
+            wetlandType: wetland.type, lakeType: lake.type, lakeRows: lakeDeck.lakeRows, built, ledger, legend,
         });
         await context.close();
     } catch (error) {

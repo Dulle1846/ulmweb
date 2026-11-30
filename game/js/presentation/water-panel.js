@@ -20,6 +20,8 @@ const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({
 })[char]);
 const pct = value => Math.round((Number(value) || 0) * 100) + "%";
 const num = value => Math.round((Number(value) || 0) * 10) / 10;
+const levelText = value => (Number(value) || 0).toFixed(3);
+const saltText = value => (Math.max(0, Number(value) || 0) * 100).toFixed(1) + "% salt";
 const bar = (value, tone = "") => '<i class="water-meter' + (tone ? " is-" + tone : "") + '"><em style="width:' +
     Math.max(1, Math.min(100, Math.round((Number(value) || 0) * 100))) + '%"></em></i>';
 
@@ -143,6 +145,7 @@ function facts(sample) {
         '<span data-water-fact="wetland" data-water-wetland="' + esc(sample.wetland || "none") + '"><small>WETLAND</small><b>' + (sample.wetland ? esc(sample.wetland) : "none") + (sample.drained ? " · drained" : "") + (sample.restored ? " · restored" : "") + '</b></span>' +
         '<span data-water-fact="works" data-water-works="' + Object.keys(sample.works || {}).length + '"><small>WORKS</small><b>' + Object.keys(sample.works || {}).length + ' / 3 · ' + (sample.actions?.works?.filter(action => action.ok).length || 0) + ' buildable</b></span>' +
         '<span data-water-fact="crossing" data-water-crossing="' + esc(sample.crossingMode || "dry") + '"><small>CROSSING</small><b>' + esc(sample.crossingMode || "dry") + ' · speed ×' + num(sample.crossingSpeed || 1) + '</b></span>' +
+        (sample.lake ? '<span data-water-fact="lake-level" data-water-lake-level="' + esc(sample.lakeLevel) + '"><small>LAKE LEVEL</small><b>' + levelText(sample.lakeLevel) + ' · ' + (sample.lakeClosed ? "closed basin" : sample.lakeSpilling ? "spilling outlet" : "open outlet") + ' · ' + saltText(sample.salinity) + '</b></span>' : '') +
         "</div>";
 }
 
@@ -174,7 +177,7 @@ function focusCard(focus, sample) {
             .map(([id, label]) => '<button type="button" class="water-jump" data-water-jump="' + id + '">' + label + "</button>").join("") +
         "</div>" + facts(sample) +
         '<div class="water-navigation"><small>CONNECTED WATER</small><b>' +
-        (sample.river ? "River " + esc(sample.river.name) + " · flow " + num(sample.river.maxFlow || sample.flow) + " · " + num(sample.river.cells) + " cells" : sample.lake ? "Lake " + esc(sample.lake.name) + " · " + num(sample.lake.area) + " cells" : sample.spring ? "Spring " + esc(sample.spring.name) : "No named water body") +
+        (sample.river ? "River " + esc(sample.river.name) + " · flow " + num(sample.river.maxFlow || sample.flow) + " · " + num(sample.river.cells) + " cells" : sample.lake ? "Lake " + esc(sample.lake.name) + " · " + num(sample.lake.area) + " cells · level " + levelText(sample.lakeLevel) + (sample.lakeClosed ? " · closed basin" : sample.lakeSpilling ? " · spilling" : " · open outlet") : sample.spring ? "Spring " + esc(sample.spring.name) : "No named water body") +
         '</b><span>Catchment ' + num(sample.catchment) + ' · navigable ' + (sample.navigable ? "yes" : "no") + ' · ' + (hydrology ? hydrology.counts.riverCells + " channel cells" : "no grid") + "</span></div>" +
         "</article>";
 }
@@ -214,8 +217,11 @@ function rivers(focus, sample, net) {
 }
 
 function lakes(focus, sample, net) {
-    const list = net.lakes.slice(0, 14).map(lake =>
-        '<div class="water-row" data-water-lake-entry="' + esc(lake.id) + '"><div><b>' + esc(lake.name) + '</b><small>' + num(lake.area) + " cells · max depth " + num(lake.maxDepth) + " · surface " + num(lake.surface) + " · " + (lake.area > 320 ? "inland sea" : "lake basin") + " · fish " + pct(lake.fish) + '</small></div><span class="water-chip">' + (lake.salinity > 0.3 ? "BRACKISH" : "FRESH") + '</span>' + jumpButton(lake.centre, lake.name) + "</div>").join("");
+    const list = net.lakes.slice(0, 14).map(lake => {
+        const status = lake.dried ? "DRY" : lake.spilling ? "SPILLING" : lake.closed ? "CLOSED BASIN" : "OPEN";
+        const tone = lake.dried ? "warn" : lake.spilling ? "ok" : "";
+        return '<div class="water-row" data-water-lake-entry="' + esc(lake.id) + '" data-water-lake-level="' + esc(lake.level) + '" data-water-lake-status="' + esc(status) + '" data-water-lake-closed="' + (lake.closed ? "true" : "false") + '" data-water-lake-spill="' + esc(lake.spill) + '" data-water-lake-salinity="' + esc(lake.salinity) + '" data-water-lake-area="' + esc(lake.area) + '"><div><b>' + esc(lake.name) + '</b><small>' + num(lake.area) + " cells · level " + levelText(lake.level) + " · depth " + levelText(lake.maxDepth) + " · " + saltText(lake.salinity) + " · " + num(lake.pollution) + " load · fish " + pct(lake.fish) + (lake.spilling ? " · spills " + levelText(lake.spill) : lake.closed ? " · no outlet" : "") + '</small></div><span class="water-chip' + (tone ? " is-" + tone : "") + '">' + status + '</span>' + jumpButton(lake.centre, lake.name) + "</div>";
+    }).join("");
     const fisheries = (sample.actions?.works || []).filter(action => ["fishery", "reservoir", "irrigation", "ferry"].includes(action.id));
     return '<div class="water-section-title">LAKES AND INLAND BASINS · ' + net.lakes.length + " · " + net.counts.lakeCells + " CELLS</div>" +
         '<div class="water-list">' + (list || '<p class="command-note">No closed basin in this seed; rivers reach the sea directly.</p>') + "</div>" +

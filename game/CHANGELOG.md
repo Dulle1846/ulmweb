@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.107.1`
-**Next development line:** `3.107.1-dev`
+**Current production version:** `3.108.1`
+**Next development line:** `3.108.1-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -9,9 +9,59 @@
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
 
-## 3.107.1 — Bounded rendering for low-end devices
+## 3.108.1 — Bounded rendering for low-end devices
 
-The largest command panels now expose bounded producers that the staged hydrator mounts in short work items. Biome, frontier and exploration content shares the same part cache used by in-place yearly refreshes, so a staged mount and a normal action render identical markup. New geology and tree-vegetation decks join the staged Explore path and remain available through the ordinary renderer. Superseded staged activations close their own timing records, open detail categories remain available to keyboard and browser automation, and the existing 29-panel Chromium audit, four-times CPU throttle and render budgets stay unchanged. This release integrates those low-end paths with production's water, geology, soil, woodland and frontier work.
+The largest command panels now expose bounded producers that the staged hydrator mounts in short work items. Biome, frontier and exploration content shares the same part cache used by in-place yearly refreshes, so a staged mount and a normal action render identical markup. New geology and tree-vegetation decks join the staged Explore path and remain available through the ordinary renderer. The water deck is staged as bounded atomic panels, including the new lake level, basin, spill and salinity readings. Superseded staged activations close their own timing records, open detail categories remain available to keyboard and browser automation, and the full Chromium panel audit, four-times CPU throttle and render budgets stay unchanged. This release integrates those low-end paths with production's water, geology, soil, woodland and frontier work.
+
+## 3.108.0 — Wasser 1.5: echte Seenpegel, Becken, Überlauf und Salzhaushalt
+
+Jeder See ist jetzt ein eigenes Wasserkörpermodell innerhalb der bestehenden
+Hydrologie, keine zweite Karte und keine zweite Simulation. `buildHydrology()`
+leitet aus dem vorhandenen Höhenfeld ein potentielles Becken, den tiefsten Rand
+und ein echtes Abflussziel ab. Der Pegel steigt aus Regen, Schneeschmelze,
+Zufluss und Oberlauf-Überlauf und fällt durch Verdunstung, Entnahme und
+Dürre. Seen ohne Abfluss bleiben geschlossene Becken: Salz reichert sich an,
+und ein wieder geöffneter Überlauf verdünnt es. Hochlandstarns entstehen nur
+aus echten, ausreichend großen Senken mit Gefälle und Einzugsgebiet; trockene
+Mulden bleiben trocken.
+
+Die Seepegel, Salzkonzentration und Last liegen im begrenzten Wasserledger
+(`water.lakes`, optional in v1) und werden beim Laden auf das neu gebaute
+Hydrologieraster angewendet. Alte Saves ohne den Block erhalten die
+Hydrologie-Defaults. Ein Speicher-/Laderundlauf erhält die Pegel. Die
+Aktualisierung läuft vier Mal pro Jahr, nicht pro Tick oder Frame; Wasser,
+Ufertyp, Feuchtgebietsrand, Distanzfeld und Seefläche werden nur nach einer
+Pegeländerung neu abgeleitet.
+
+Ein überlaufender See speist denselben gerichteten Fluss und dasselbe
+begrenzte Flutraster wie ein Flutereignis. Verschmutzung wird weiterhin in
+Fließreihenfolge transportiert; Seen nehmen die Last ihres Zuflusses auf und
+geben sie am Ablauf wieder ab. Die WATER-Karte nennt jetzt ausdrücklich
+**Active floodwater** getrennt vom saisonalen Risikoband, und das Seen-Deck
+zeigt Pegel, Status, Salz, Fläche und Überlauf.
+
+Neue fokussierte Tests: geschlossene Salzakkumulation, Überlauf in einen
+bestehenden Kanal mit Flutfolge, aufgenommene und flussabwärts abgegebene
+Seeverschmutzung, Dürre-/Wiederauffüllung mit Uferfreilegung, Übereinstimmung
+von gemaltem Ufer, Becken und Flutraster, Altstand-Defaults und ein
+3-Seed-×-3-Größen-Geographietest gegen unerreichbare Hänge, dekoratives Wasser
+abseits eines Beckens, doppelte Seen und widersprüchliche Abflüsse.
+
+### Verifikation
+
+`npm test` lief vollständig mit 1.834/1.834 bestandenen Tests. Der deterministische
+25-Jahres-Campaign-Lauf endete mit Exit 0 und `campaignEra: common-weal`; der
+Browser-WATER-Lauf bestand bei 1440×900 und 390×844 ohne Console- oder
+Seitenfehler, mit See-Deck, Pegel/Status und beiden getrennten Legendenträgen.
+Die unveränderte Desktop-Referenz (1366×768, 4× CPU, 70 % Render-Scale) bestand
+alle Frame- und Ladebudgets (p95 16.8 ms, over-33 max. 2.77 %, over-50 max.
+0.43 %, Laden 2.0 s), aber nicht das Null-Long-Task-Gate: 3 Aufgaben von 51–56
+ms. Ein Terrain-Diagnoselauf ohne Wasser-Szene scheiterte am selben Host ebenfalls
+(p95 33.3 ms, 215-ms-Task), was den Befund als nicht WATER-spezifisch einordnet,
+aber nicht als bestanden ausgibt. Die mobile Referenz (390×844) bestand alle
+Budgets einschließlich null Long Tasks (p95 16.8 ms, over-50 0 %, Laden 2.07 s)
+und liegt damit unter dem bekannten 3.106.2-Baseline-Task von 71 ms. Die
+Desktop-Long-Task-Lücke bleibt offen; kein Schwellenwert wurde gesenkt.
 
 ## 3.107.0 — Wasser 1.5: unabhängiger Audit, Flutausbreitung und Wasserqualität flussabwärts
 

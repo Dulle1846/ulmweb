@@ -23,10 +23,10 @@ import { buildingLabel } from "./city-config.js";
 import { getTerrainSampleAt } from "./resource-geography.js";
 import { GEOLOGY_REGIONS, geologyRegionFor } from "../world/geology.js";
 import {
-    WATER_EVENTS, WATER_EVENT_IDS, WATER_GOODS, WATER_LIMITS, WATER_REQUIREMENTS,
-    WATER_TYPES, WATER_VERSION, WATER_WORKS, WATER_WORK_IDS, buildHydrology,
-    hydrologyIndexAt, hydrologyProfileAt, waterIceCoverAt, waterQualityGrade, waterSeasonAt,
-    waterWeatherFactor,
+    WATER_EVENTS, WATER_EVENT_IDS, WATER_GOODS, WATER_GRID_VERSION, WATER_LIMITS,
+    WATER_REQUIREMENTS, WATER_TYPES, WATER_VERSION, WATER_WORKS, WATER_WORK_IDS,
+    applyLakeLevels, buildHydrology, hydrologyIndexAt, hydrologyProfileAt,
+    waterIceCoverAt, waterQualityGrade, waterSeasonAt, waterWeatherFactor,
 } from "../world/water.js";
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, Number.isFinite(Number(value)) ? Number(value) : min));
@@ -129,6 +129,7 @@ function emptyModel(seed = 1) {
         year: Math.max(1, Math.floor(number(state.year, 1))),
         revision: 0,
         tiles: {},
+        lakes: {},
         regions: initialRegions(Math.max(1, Math.floor(number(seed, 1)))),
         season: { season: -1, flowFactor: 1, iceExtent: 0, day: 0, year: 0 },
         events: [],
@@ -234,6 +235,18 @@ function normalizeEvent(raw) {
     };
 }
 
+function normalizeLake(raw) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    return {
+        level: round(clamp(number(raw.level, 0.33), 0, 1), 4),
+        salinity: round(clamp(number(raw.salinity), 0, 1), 4),
+        pollution: round(clamp(number(raw.pollution), 0, 1), 4),
+        spill: round(clamp(number(raw.spill), 0, 1), 4),
+        closed: raw.closed === true,
+        lastYear: clamp(Math.floor(number(raw.lastYear)), 0, 100000),
+    };
+}
+
 function normalizeRegions(raw, seed) {
     const regions = initialRegions(seed);
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return regions;
@@ -271,6 +284,13 @@ export function normalizeWater(snapshot) {
         if (tile) model.tiles[key] = tile;
     }
     model.regions = normalizeRegions(snapshot.regions, seed);
+    const rawLakes = snapshot.lakes && typeof snapshot.lakes === "object" && !Array.isArray(snapshot.lakes) ? snapshot.lakes : {};
+    for (const [id, entry] of Object.entries(rawLakes).slice(0, WATER_LIMITS.lakes)) {
+        const numeric = Number(id);
+        if (!Number.isInteger(numeric) || numeric < 0 || numeric >= WATER_LIMITS.lakes) continue;
+        const lake = normalizeLake(entry);
+        if (lake) model.lakes[numeric] = lake;
+    }
     const season = snapshot.season && typeof snapshot.season === "object" ? snapshot.season : {};
     model.season = {
         season: clamp(Math.floor(number(season.season, -1)), -1, 3),
@@ -313,6 +333,7 @@ export function ensureWater() {
     if (!Array.isArray(state.water.events)) state.water.events = [];
     if (!Array.isArray(state.water.history)) state.water.history = [];
     if (!Array.isArray(state.water.discoveries)) state.water.discoveries = [];
+    if (!state.water.lakes || typeof state.water.lakes !== "object" || Array.isArray(state.water.lakes)) state.water.lakes = {};
     if (!state.water.compendium) state.water.compendium = emptyCompendium();
     if (!state.water.stats) state.water.stats = emptyStats();
     if (!state.water.regions || typeof state.water.regions !== "object") state.water.regions = initialRegions(state.water.seed);
@@ -346,7 +367,7 @@ export function resetHydrology() {
 export function ensureHydrology() {
     const current = state.hydrology;
     if (current
-        && current.version === 1
+        && current.version === WATER_GRID_VERSION
         && current.seed === state.worldSeed
         && current.width === state.worldW
         && current.height === state.worldH
@@ -372,6 +393,143 @@ export function ensureHydrology() {
     derivedCache = null;
     realmCache = null;
     return state.hydrology;
+}
+
+// ── lake state ───────────────────────────────────────────────
+
+// The hydrology grid is rebuilt from terrain, while lake levels, salinity and
+// pollution are player-world state. Keep those in the bounded ledger and apply
+// them to the fresh grid exactly once per revision. Matching by id is stable
+// because lake discovery is deterministic for a given seed/terrain.
+function ensureLakeState(model = ensureWater()) {
+    const hydrology = ensureHydrology();
+    if (!hydrology || !hydrology.lakes) return hydrology;
+    if (hydrology.lakeAppliedSeed === model.seed && hydrology.lakeAppliedRevision === model.revision) return hydrology;
+    const hasSavedLevels = hydrology.lakes.some(lake => model.lakes?.[lake.id]);
+    for (const lake of hydrology.lakes) {
+        const saved = model.lakes?.[lake.id];
+        if (saved) {
+            lake.level = round(clamp(number(saved.level, lake.level ?? lake.surface), 0, 1), 4);
+            lake.salinity = round(clamp(number(saved.salinity, lake.salinity), 0, 1), 4);
+            lake.pollution = round(clamp(number(saved.pollution, lake.pollution), 0, 1), 4);
+            lake.spill = round(clamp(number(saved.spill, lake.spill), 0, 1), 4);
+            lake.lastYear = clamp(Math.floor(number(saved.lastYear)), 0, 100000);
+        } else {
+            model.lakes = model.lakes || {};
+            model.lakes[lake.id] = {
+                level: round(clamp(number(lake.level, lake.surface ?? state.seaLevel ?? 0.33), 0, 1), 4),
+                salinity: round(clamp(number(lake.salinity), 0, 1), 4),
+                pollution: round(clamp(number(lake.pollution), 0, 1), 4),
+                spill: 0,
+                closed: Boolean(lake.closed),
+                lastYear: clamp(Math.floor(number(state.year, 1)), 0, 100000),
+            };
+            lake.lastYear = model.lakes[lake.id].lastYear;
+        }
+    }
+    // buildHydrology() already ran the initial level pass. Reapplying it for a
+    // fresh/legacy world with no saved levels would duplicate the whole-grid
+    // shoreline pass during realm load for no state change.
+    if (hasSavedLevels) applyLakeLevels(hydrology);
+    hydrology.lakeAppliedSeed = model.seed;
+    hydrology.lakeAppliedRevision = model.revision;
+    return hydrology;
+}
+
+// Bounded seasonal lake balance. Inflow is direct rain/snowmelt plus the
+// discharge of adjacent channels and upstream lake spills; outflow is
+// evaporation, lake-fed works and the spill over the rim. The pass touches the
+// lake ledger (at most 32) and the works ledger (at most 512), never every tile
+// per frame. The 25-year campaign runs this four times per year.
+function balanceLakes(model, season) {
+    const hydrology = ensureHydrology();
+    if (!hydrology?.lakes?.length) return 0;
+    const lakes = hydrology.lakes;
+    const inflow = new Float32Array(lakes.length);
+    const withdrawal = new Float32Array(lakes.length);
+    const chronicDrought = clamp01(number(state.environmentalHazards?.chronic?.droughtLevel));
+    let maxDrought = chronicDrought;
+    for (const region of Object.values(model.regions || {})) {
+        maxDrought = Math.max(maxDrought, clamp01(number(region.drought)));
+    }
+    // River discharge entering each lake: a channel cell on the basin edge.
+    for (let index = 0; index < hydrology.lakeBasin.length; index++) {
+        const id = hydrology.lakeBasin[index];
+        if (id < 0 || !hydrology.channel[index]) continue;
+        const x = index % hydrology.width, y = (index / hydrology.width) | 0;
+        for (let d = 0; d < 4; d++) {
+            const nx = x + (d === 0 ? 1 : d === 1 ? -1 : 0);
+            const ny = y + (d === 2 ? 1 : d === 3 ? -1 : 0);
+            if (nx < 0 || ny < 0 || nx >= hydrology.width || ny >= hydrology.height) continue;
+            const neighbour = ny * hydrology.width + nx;
+            if (hydrology.lakeBasin[neighbour] === id) {
+                inflow[id] += hydrology.flowAccum[index] * 0.00055 * season.flowFactor;
+            }
+        }
+    }
+    // Works on the lake basin withdraw from the same lake they stand on.
+    for (const [key, record] of Object.entries(model.tiles || {})) {
+        const [x, y] = key.split(":").map(Number);
+        const index = hydrologyIndexAt(hydrology, x, y);
+        if (index < 0) continue;
+        const id = hydrology.lakeBasin[index];
+        if (id < 0) continue;
+        for (const [workId, work] of Object.entries(record.works || {})) {
+            if (workId !== "irrigation" && workId !== "well" && workId !== "reservoir") continue;
+            withdrawal[id] += number(WATER_WORKS[workId]?.groundwaterUse, 0)
+                * Math.max(1, number(work.level, 1)) * clamp01(work.condition) * 0.00023;
+        }
+    }
+    const pending = new Float32Array(lakes.length);
+    hydrology.lakeSpill = new Float32Array(hydrology.width * hydrology.height);
+    const order = lakes.slice().sort((a, b) => number(b.level, 0) - number(a.level, 0) || a.id - b.id);
+    for (const lake of order) {
+        const id = lake.id;
+        const area = Math.max(8, number(lake.area, 8));
+        const rain = (season.rain * 0.0048 + season.melt * 0.0032 + (season.wetFlush || 0) * 0.0026);
+        const river = Math.min(0.012, number(inflow[id]) * 0.55);
+        const evaporation = 0.0018 + season.warmth * 0.0042 + maxDrought * 0.0028;
+        const use = number(withdrawal[id]) * (0.35 + maxDrought * 0.65);
+        const rawDelta = (rain + river + number(pending[id]) - evaporation - use) * (90 / area);
+        let level = clamp(number(lake.level, lake.surface ?? state.seaLevel ?? 0.33) + rawDelta,
+            number(lake.floor, 0), 1);
+        const outletHeight = number(lake.outletHeight, 1);
+        const hasOutlet = Boolean(lake.outlet && lake.outlet.kind !== "basin" && lake.outlet.kind !== "none");
+        lake.closed = !hasOutlet;
+        let spill = 0;
+        if (hasOutlet && level > outletHeight) {
+            spill = Math.min(0.12, level - outletHeight);
+            level = outletHeight;
+            if (lake.outlet.kind === "lake" && lakes[lake.outlet.id]) {
+                pending[lake.outlet.id] += spill * 0.65;
+            } else if (lake.outlet.kind === "river" && lake.outlet.index >= 0) {
+                hydrology.lakeSpill = hydrology.lakeSpill || new Float32Array(hydrology.width * hydrology.height);
+                hydrology.lakeSpill[lake.outlet.index] = Math.min(1, number(hydrology.lakeSpill[lake.outlet.index]) + spill * 8);
+            }
+        }
+        lake.level = round(level, 4);
+        lake.spill = round(spill, 4);
+        lake.spilling = spill > 0;
+        // Closed basins concentrate what evaporation leaves behind. A basin
+        // that reopens or spills flushes most of that salt downstream.
+        if (!hasOutlet) lake.salinity = clamp01(number(lake.salinity) + evaporation * 0.42 + 0.0012);
+        else if (spill > 0) lake.salinity = clamp01(number(lake.salinity) * 0.46);
+        else lake.salinity = clamp01(number(lake.salinity) * 0.985);
+        const upstreamLoad = number(hydrology.riverLakePollution?.[id], 0);
+        lake.pollution = clamp01(number(lake.pollution) * 0.9 + upstreamLoad * 0.1);
+        lake.fish = Math.round(clamp(0.12 + lake.area / 900 + number(lake.maxDepth) * 1.2
+            - lake.salinity * 0.42 - (season.iceBias > 0.55 ? 0.12 : 0), 0.02, 0.9) * 100) / 100;
+        lake.lastYear = Math.max(1, Math.floor(number(state.year, 1)));
+        model.lakes = model.lakes || {};
+        model.lakes[id] = {
+            level: lake.level, salinity: round(lake.salinity, 4), pollution: round(lake.pollution, 4),
+            spill: round(spill, 4), closed: Boolean(lake.closed), lastYear: lake.lastYear,
+        };
+    }
+    applyLakeLevels(hydrology);
+    hydrology.lakeAppliedSeed = model.seed;
+    hydrology.lakeAppliedRevision = model.revision;
+    return lakes.filter(lake => lake.spilling).length;
 }
 
 // ── terrain context and region ────────────────────────────────
@@ -433,7 +591,7 @@ function regionStateFor(model, region) {
 }
 
 function profileFor(x, y) {
-    const hydrology = ensureHydrology();
+    const hydrology = ensureLakeState();
     if (!hydrology) return null;
     return hydrologyProfileAt(hydrology, x, y, {
         dayOfYear: Number(state.dayOfYear) || 0,
@@ -588,7 +746,23 @@ function buildFloodField(model, hydrology, effectTiles) {
     if (!hydrology || !hydrology.heights) return { field: null, cells: 0, coverage: 0, maxDepth: 0 };
     const active = (model.events || []).filter(entry => entry.active
         && (entry.kind === "flood" || entry.kind === "flash-flood"));
-    if (!active.length) return { field: null, cells: 0, coverage: 0, maxDepth: 0 };
+    // A spilling lake is a real flood source, not a decorative shoreline. The
+    // synthetic source sits at the traced outlet, so the same bounded flood
+    // fill that rivers use raises depth downstream of the lake.
+    const sources = active.map(event => ({ event }));
+    for (const lake of hydrology.lakes || []) {
+        if (!lake.spilling || !lake.outletPoint) continue;
+        if (!lake.outlet || lake.outlet.kind !== "river") continue;
+        sources.push({
+            event: {
+                kind: "lake-spill", x: lake.outletPoint.x, y: lake.outletPoint.y,
+                year: Math.max(1, Math.floor(number(state.year, 1))), severity: clamp(0.3 + number(lake.spill) * 7, 0.3, 0.95),
+                lakeId: lake.id,
+            },
+            lake,
+        });
+    }
+    if (!sources.length) return { field: null, cells: 0, coverage: 0, maxDepth: 0 };
     const width = hydrology.width, height = hydrology.height;
     const n = width * height;
     const field = new Uint8Array(n);
@@ -604,9 +778,10 @@ function buildFloodField(model, hydrology, effectTiles) {
         reservoirGuard += clamp01(reservoir.condition) * (0.4 + Math.min(2, number(reservoir.level, 1)) * 0.2);
     }
     reservoirGuard = Math.min(0.35, reservoirGuard * 0.06);
-    for (const event of active.slice(-FLOOD_LIMITS.maxEvents)) {
+    for (const source of sources.slice(-FLOOD_LIMITS.maxEvents - 8)) {
+        const event = source.event;
         const eventYear = Math.max(1, Math.floor(number(event.year, now)));
-        const age = Math.max(0, now - eventYear);
+        const age = source.lake ? 0 : Math.max(0, now - eventYear);
         if (age > FLOOD_LIMITS.maxAge) continue;
         const severity = clamp(number(event.severity, 0.5), 0.25, 1) * Math.max(0.3, 1 - age * 0.28);
         const origin = hydrologyIndexAt(hydrology, event.x, event.y);
@@ -617,10 +792,12 @@ function buildFloodField(model, hydrology, effectTiles) {
         queue[tail++] = origin;
         visited[origin] = 1;
         const flash = event.kind === "flash-flood";
-        const rise = ((flash ? 0.022 : 0.014) + severity * (flash ? 0.045 : 0.03)) * (1 - reservoirGuard);
+        const fromLake = Boolean(source.lake);
+        const rise = ((flash ? 0.022 : fromLake ? 0.018 : 0.014)
+            + severity * (flash ? 0.045 : fromLake ? 0.04 : 0.03)) * (1 - reservoirGuard);
         const surface = hydrology.heights[origin] + 0.004 + rise;
-        const radius = (flash ? 3 : 4) + severity * (flash ? 6 : 9);
-        const budget = Math.min(FLOOD_LIMITS.maxCells, 420 + Math.round(severity * 780));
+        const radius = (flash ? 3 : fromLake ? 5 : 4) + severity * (flash ? 6 : fromLake ? 8 : 9);
+        const budget = Math.min(FLOOD_LIMITS.maxCells, 420 + Math.round(severity * (fromLake ? 640 : 780)));
         if (hydrology.water[origin] !== 1) {
             field[origin] = Math.max(field[origin], Math.round(clamp01(severity) * 255));
         }
@@ -701,7 +878,7 @@ function buildRiverQualityField(model, hydrology) {
         for (const index of cells) {
             penalty[index] = Math.min(48, Math.round(load * 55));
             const x = index % width, y = (index / width) | 0;
-            let wetlandBorder = 0;
+            let wetlandBorder = 0, lakeRelease = 0;
             for (let direction = 0; direction < 4; direction++) {
                 const nx = x + (direction === 0 ? 1 : direction === 1 ? -1 : 0);
                 const ny = y + (direction === 2 ? 1 : direction === 3 ? -1 : 0);
@@ -710,9 +887,14 @@ function buildRiverQualityField(model, hydrology) {
                 const component = hydrology.waterComponent[neighbour];
                 if (component >= 0 && component < lakes.length) {
                     lakes[component] = Math.max(lakes[component], clamp01(load * 1.2));
+                    // A lake that has accumulated a load releases it into an
+                    // adjacent channel. The next downstream cell carries it,
+                    // exactly like a province source upstream.
+                    lakeRelease = Math.max(lakeRelease, clamp01(number(hydrology.lakes?.[component]?.pollution)));
                 }
                 if (hydrology.wet?.[neighbour]) wetlandBorder += 1;
             }
+            if (lakeRelease > 0) load = Math.max(load, lakeRelease * 0.72);
             const region = regionForTile(x, y);
             let pollution = pollutionByRegion.get(region.id);
             if (pollution === undefined) {
@@ -753,7 +935,8 @@ export function waterFloodExtent() {
     const hydrology = state.hydrology;
     const model = ensureWater();
     const active = model.events.filter(entry => entry.active
-        && (entry.kind === "flood" || entry.kind === "flash-flood")).length;
+        && (entry.kind === "flood" || entry.kind === "flash-flood")).length
+        + (hydrology?.lakes || []).filter(lake => lake.spilling && lake.outlet?.kind === "river").length;
     if (!hydrology?.flood) return { cells: 0, coverage: 0, maxDepth: 0, active };
     return {
         cells: hydrology.floodCells || 0,
@@ -897,7 +1080,7 @@ export function waterSurveyAt(x, y) {
     const model = ensureWater();
     // Prime the derived footprint/pollution fields before the profile is read,
     // so the survey's quality and flood line match the map layer exactly.
-    if (ensureHydrology()) rebuildDerived(model);
+    if (ensureLakeState(model)) rebuildDerived(model);
     const profile = profileFor(x, y) || hydrologyProfileAt(null, x, y, {});
     const region = regionForTile(x, y);
     const regionState = regionStateFor(model, region);
@@ -1157,6 +1340,15 @@ function navigationScore(model) {
         if (river.grade === "major") navigable += 2;
         else if (river.grade === "river") navigable += 1;
     }
+    // An open, unfrozen lake is a navigable body in its own right; a dried or
+    // ice-locked one contributes nothing. The same ice function the map uses
+    // decides this, at the lake centroid only (bounded, not per lake tile).
+    for (const lake of hydrology.lakes || []) {
+        if (lake.dried || number(lake.area) < 8 || !lake.centre) continue;
+        const index = hydrologyIndexAt(hydrology, lake.centre.x, lake.centre.y);
+        if (index < 0 || waterIceCoverAt(hydrology, index, season) > 0.55) continue;
+        navigable += Math.min(3, number(lake.area) / 70) * (number(lake.salinity) > 0.35 ? 0.35 : 1);
+    }
     // A cascade is a real break in a reach, not only scenery.
     const falls = Math.min(0.2, (hydrology.waterfalls?.length || 0) * 0.02);
     return clamp01(0.12 + navigable * 0.035 + works.bridges * 0.015 + works.ferries * 0.02 + ports * 0.06
@@ -1165,6 +1357,7 @@ function navigationScore(model) {
 
 export function waterRealmSnapshot() {
     const model = ensureWater();
+    ensureLakeState(model);
     const key = String(model.revision) + "|" + state.year + "|" + state.seasonIndex
         + "|" + Math.floor((Number(state.tick) || 0) / 100)
         + "|" + String(state.worldSeed) + "|" + String(state.hydrology?.key || "none");
@@ -1175,6 +1368,16 @@ export function waterRealmSnapshot() {
     const works = worksInventory(model);
     const population = residentCount();
     const quality = regionWeightedQuality(model);
+    const hydrology = state.hydrology;
+    const lakes = (hydrology?.lakes || []).map(lake => ({
+        id: lake.id, name: lake.name, area: lake.area, maxDepth: lake.maxDepth,
+        surface: lake.surface, level: lake.level, outletHeight: lake.outletHeight,
+        closed: Boolean(lake.closed), spilling: Boolean(lake.spilling), spill: round(number(lake.spill), 3),
+        dried: Boolean(lake.dried), highland: Boolean(lake.highland),
+        salinity: round(number(lake.salinity), 3), pollution: round(number(lake.pollution), 3),
+        fish: round(number(lake.fish), 3), outlet: lake.outlet ? { ...lake.outlet } : null,
+        centre: lake.centre ? { ...lake.centre } : null,
+    }));
     let groundwaterStress = 0, drought = 0, shortage = 0, levelSum = 0, levelCount = 0;
     for (const region of Object.values(model.regions)) {
         groundwaterStress = Math.max(groundwaterStress, clamp01(number(region.extraction) / 8));
@@ -1209,6 +1412,9 @@ export function waterRealmSnapshot() {
         fisheryStock, reservoirStorage, foodOutput,
         iceExtent: round(clamp01(model.season.iceExtent), 3),
         wetlandHealth: round(clamp01(works.restorations * 0.12 + works.drainage * -0.02 + 0.48), 3),
+        lakes,
+        lakeSpilling: lakes.filter(lake => lake.spilling).length,
+        lakeDried: lakes.filter(lake => lake.dried).length,
         regions: Object.values(model.regions).map(region => ({ ...region })),
         industries: {
             millpower: clamp01(works.millraces * 0.12),
@@ -1342,8 +1548,10 @@ export function updateWaterSeason({ force = false } = {}) {
     const season = Math.floor((Number(state.dayOfYear) || 0) / 100) % 4;
     const currentYear = Math.max(1, Math.floor(number(state.year, 1)));
     if (!force && model.season.season === season && model.season.year === currentYear) return null;
+    ensureLakeState(model);
     const previous = model.season.season;
     const curve = waterSeasonAt(state.dayOfYear, state.worldOptions?.climate || "temperate");
+    const spillingLakes = balanceLakes(model, curve);
     const iceExtent = clamp01(curve.iceBias * (0.7 + curve.snowCover * 0.4));
     model.season = {
         season, day: Number(state.dayOfYear) || 0, year: currentYear,
@@ -1351,6 +1559,10 @@ export function updateWaterSeason({ force = false } = {}) {
         iceExtent: round(iceExtent, 3),
     };
     model.revision += 1;
+    if (state.hydrology) {
+        state.hydrology.lakeAppliedSeed = model.seed;
+        state.hydrology.lakeAppliedRevision = model.revision;
+    }
     derivedCache = null;
     realmCache = null;
     if (previous === 3 && season === 0) {
@@ -1361,7 +1573,7 @@ export function updateWaterSeason({ force = false } = {}) {
         const labels = ["THE THAW FEEDS THE STREAMS", "THE SUMMER FLOW FALLS", "AUTUMN RAIN REFILLS THE CHANNELS", "WINTER HOLDS THE WATER"];
         addLog(labels[season], "#6bb5c4", "water");
     }
-    return { ...model.season };
+    return { ...model.season, spillingLakes };
 }
 
 // ── annual balance ───────────────────────────────────────────
@@ -1857,6 +2069,7 @@ function annualEvents(model, season) {
 
 export function updateWater({ force = false } = {}) {
     const model = ensureWater();
+    ensureLakeState(model);
     const season = waterSeasonAt(state.dayOfYear, state.worldOptions?.climate || "temperate");
     updateWaterSeason({ force: force || model.season.season !== season.season });
     const sources = gatherAnnualSources(model);
@@ -1879,6 +2092,15 @@ export function updateWater({ force = false } = {}) {
             entry.resolvedYear = Math.max(1, Math.floor(number(state.year, 1)));
         }
     }
+    // Move the ledger revision and year before the snapshot so the one derived
+    // build inside waterRealmSnapshot() is already keyed to the settled state.
+    // The old code built the same flood/pollution lattice twice per annual pass.
+    model.year = Math.max(1, Math.floor(number(state.year, 1)));
+    model.revision += 1;
+    if (state.hydrology) {
+        state.hydrology.lakeAppliedSeed = model.seed;
+        state.hydrology.lakeAppliedRevision = model.revision;
+    }
     const snapshot = waterRealmSnapshot();
     model.stats = { ...emptyStats(), ...snapshot.works };
     model.stats.irrigatedArea = snapshot.irrigationArea;
@@ -1894,7 +2116,6 @@ export function updateWater({ force = false } = {}) {
     model.stats.foodOutput = works.food;
     model.stats.iceExtent = snapshot.iceExtent;
     model.stats.wetlandHealth = snapshot.wetlandHealth;
-    model.year = Math.max(1, Math.floor(number(state.year, 1)));
     pushHistory(model, {
         action: "survey", year: state.year,
         x: event?.x ?? Math.floor((Number(state.worldW) || 1) / 2),
@@ -1903,12 +2124,6 @@ export function updateWater({ force = false } = {}) {
         note: "quality " + snapshot.quality + " · groundwater stress " + Math.round(snapshot.groundwaterStress * 100) + "%"
             + (event ? " · " + event.label : ""),
     });
-    model.revision += 1;
-    derivedCache = null;
-    realmCache = null;
-    // Rebuild once after the new revision so the map overlay receives the
-    // settled flood footprint without running a simulation pass per frame.
-    rebuildDerived(model);
     const flood = waterFloodExtent();
     return {
         regions, works, event,
@@ -1926,6 +2141,9 @@ export function updateWater({ force = false } = {}) {
 
 export function serializeWater() {
     const model = ensureWater();
+    // Materialize the independent lake ledger at save time even if no season
+    // has run yet. A save taken on day one still restores the same levels.
+    ensureLakeState(model);
     return {
         version: WATER_VERSION,
         seed: model.seed,
@@ -1936,6 +2154,10 @@ export function serializeWater() {
             drained: Boolean(tile.drained), restored: Boolean(tile.restored), lastYear: tile.lastYear,
         }])),
         regions: Object.fromEntries(Object.entries(model.regions).map(([id, region]) => [id, { ...region }])),
+        lakes: Object.fromEntries(Object.entries(model.lakes || {}).map(([id, lake]) => [id, {
+            level: lake.level, salinity: lake.salinity, pollution: lake.pollution,
+            spill: lake.spill, closed: lake.closed, lastYear: lake.lastYear,
+        }])),
         season: { ...model.season },
         events: model.events.map(entry => ({ ...entry, repairCost: { ...entry.repairCost } })),
         history: model.history.map(entry => ({ ...entry })),
@@ -1950,6 +2172,10 @@ export function serializeWater() {
 
 export function restoreWater(snapshot) {
     state.water = normalizeWater(snapshot);
+    if (state.hydrology) {
+        state.hydrology.lakeAppliedSeed = null;
+        state.hydrology.lakeAppliedRevision = -1;
+    }
     derivedCache = null;
     realmCache = null;
     regionTileCache.clear();
@@ -1988,6 +2214,19 @@ export function validateWaterSnapshot(snapshot) {
     }
     if (snapshot.season !== undefined && (!snapshot.season || typeof snapshot.season !== "object" || Array.isArray(snapshot.season))) {
         throw new Error("Invalid water season record");
+    }
+    if (snapshot.lakes !== undefined) {
+        if (!snapshot.lakes || typeof snapshot.lakes !== "object" || Array.isArray(snapshot.lakes)) throw new Error("Invalid lake ledger");
+        if (Object.keys(snapshot.lakes).length > WATER_LIMITS.lakes) throw new Error("Lake ledger exceeds the limit");
+        for (const [id, lake] of Object.entries(snapshot.lakes)) {
+            if (!/^\d+$/.test(id) || Number(id) >= WATER_LIMITS.lakes) throw new Error("Invalid lake id");
+            if (!lake || typeof lake !== "object" || Array.isArray(lake)) throw new Error("Invalid lake record");
+            for (const field of ["level", "salinity", "pollution", "spill"]) {
+                if (lake[field] !== undefined && (!Number.isFinite(Number(lake[field])) || Number(lake[field]) < 0 || Number(lake[field]) > 1)) {
+                    throw new Error("Invalid lake " + field);
+                }
+            }
+        }
     }
     return true;
 }
@@ -2032,13 +2271,13 @@ export function waterEventList({ active = null } = {}) {
 }
 
 export function waterNetworkSnapshot() {
-    const hydrology = ensureHydrology();
+    const hydrology = ensureLakeState();
     if (!hydrology) {
         return { rivers: [], lakes: [], springs: [], waterfalls: [], counts: { rivers: 0, lakes: 0, springs: 0, waterfalls: 0 } };
     }
     return {
         rivers: hydrology.rivers.map(river => ({ ...river, outlet: { ...river.outlet } })),
-        lakes: hydrology.lakes.map(lake => ({ ...lake, centre: { ...lake.centre } })),
+        lakes: hydrology.lakes.map(lake => ({ ...lake, centre: { ...lake.centre }, outlet: lake.outlet ? { ...lake.outlet } : null })),
         springs: hydrology.springs.map(spring => ({ ...spring })),
         waterfalls: hydrology.waterfalls.map(fall => ({ ...fall })),
         counts: { ...hydrology.counts },

@@ -1,6 +1,6 @@
 # Water, Hydrology and Aquatic Land — 1.5
 
-**Spec:** `1.5.1–1.5.12` · **Runtime:** `world/water.js`, `systems/water.js` · **Survey:** Realm Management → `WATER` · **Map layer:** `WATER AND FLOOD` · **Persistence:** bounded optional water ledger v1 (old saves load with no water record; 3.107.0 adds two optional province fields with safe defaults) · **Version:** `3.107.0`
+**Spec:** `1.5.1–1.5.12` · **Runtime:** `world/water.js`, `systems/water.js` · **Survey:** Realm Management → `WATER` · **Map layer:** `WATER AND FLOOD` · **Persistence:** bounded optional water ledger v1 (old saves load with no water record; 3.107.0 adds two optional province fields; 3.108.0 adds an optional `lakes` map with safe hydrology defaults) · **Version:** `3.108.0`
 
 ## What this layer is
 
@@ -51,9 +51,13 @@ river paths. It builds:
 - connected river components with peak flow, width, depth, grade, mouth type
   and a stable generated name;
 - border-connected sea components and enclosed lake components with area,
-  maximum depth, surface, salinity, fish and a stable name;
+  maximum depth, level, floor, lowest rim, traced outlet target, closed-basin
+  state, salinity, pollution, fish and a stable name;
+- one potential lake basin around each lake and highland tarn candidates from
+  genuine sinks with enough catchment, flat enough ground and a rim that can
+  hold water; a hollow that cannot fill stays dry;
 - wetland and floodplain candidates from low elevation, moisture, flat relief
-  and distance to water;
+  and distance to water, plus the current shallow lake edge;
 - springs on high, wet, sloping ground, and waterfalls only on a real channel
   cell with a real downstream drop. Both are stored in tile-index arrays so a
   per-farm or per-settlement profile read is O(1) instead of a list search.
@@ -74,10 +78,12 @@ Two more derived fields are attached to the same grid by the water system, not
 saved, and rebuilt only when the terrain or water-ledger revision changes:
 
 - **Flood footprint** — an active flood is a byte depth field filled from the
-event origin over low ground, capped at 1,500 cells and four events. Levees can
-stop the fill, wetlands and reservoirs remove depth, and the field decays with
-the event's age. Farms, industry, combat, settlement siting and the map layer
-read this one field.
+event origin over low ground, capped at 1,500 cells and four events. A lake
+whose traced outlet is a channel adds a synthetic source at that outlet, so a
+real spill raises downstream depth through the same field. Levees can stop the
+fill, wetlands and reservoirs remove depth, and the field decays with the
+event's age. Farms, industry, combat, settlement siting and the map layer read
+this one field.
 - **Downstream load** — channel cells are walked in flow-accumulation order.
 Each province contributes its pollution, filters and restored or natural
 wetlands remove part of the load, and the byte result is attached to the
@@ -89,8 +95,10 @@ term is only what upstream ground sent downstream.
 `hydrologyProfileAt()` is the read model shared by the survey, renderer,
 agriculture, construction and economic factors. For one tile it resolves:
 
-- class, depth, surface height, catchment, flow, direction and slope;
-- river/lake/spring/waterfall identity;
+- class, depth, current lake level or sea surface, catchment, flow, direction
+  and slope;
+- river/lake/spring/waterfall identity, including closed-basin and spilling
+  state;
 - shoreline distance, wetland kind and floodplain state;
 - ice cover and frozen state from snow, water temperature, salinity, flow and
   depth;
@@ -247,30 +255,70 @@ stored and save size stays small. The same seed, actions and years produce the
 same water ledger; works and events can only change through player actions or
 the deterministic annual/seasonal passes.
 
+## 3.108.0 independent lake water bodies
+
+Every lake now has a level that is its own state. The terrain pass derives a
+potential basin (all connected ground below the lowest rim), the floor, the rim
+and an outlet target in the existing D8 drainage. A rim cell that drains back
+into its own lake is skipped as a shoreline; a nearby existing channel at or
+below the rim is used as the outlet when the local depression has no direct D8
+path. No river cell, river order or coast code is replaced.
+
+The seasonal balance (`balanceLakes`, four calls per year) adds direct rain,
+snowmelt, channel discharge and upstream lake spill, then subtracts evaporation,
+drought pressure and lake-fed works. The result is bounded to the lake ledger
+(at most 32 lakes), not applied per tile per frame. Closed basins accumulate
+salt from evaporation and release it only when the outlet exists and spills;
+an open lake flushes most of its salt on a real spill. Lake pollution takes the
+same upstream channel load as a river and is released by the lake at its outlet.
+
+A level change re-runs one derived pass over the grid: water mask, lake types,
+shoreline wetland, six-tile water distance, lake area/depth/fish, counts and the
+map cache revision. The renderer's WATER base wash now keys on that revision as
+well as camera/zoom, so the printed shoreline cannot stay on the old edge after
+a dry year. The survey and lake deck read the same level and status.
+
+### Proof
+
+`tests/systems/lake-model.test.js` covers closed-basin salt accumulation, forced
+spill into an existing channel plus downstream flood extent, upstream lake load
+and release, a 12-season drought/refill with exposed shoreline, current
+shoreline/basin/flood agreement, legacy save defaults and level round-trip, and
+a 3-seed × 3-size geographic sweep. The sweep rejects self-outlets, duplicate
+ids/centres, a rim below the floor, water above sea outside a basin, a lake
+whose centre is not water, a basin cell below its own level that is not painted,
+and highland lakes on a cliff. `water.test.js` remains the existing 18-test
+water suite and now allows a highland tarn above sea only when it belongs to a
+derived `lakeBasin`.
+
 ## Performance
 
 The hydrology grid is a single bounded pass over the world, with typed arrays,
 a height-bucket accumulation sweep and a capped BFS. On the standard 176×176
-seed used by the smoke run it builds in about 50–59 ms once at realm load,
-finding 5 rivers, 56 river cells, 5 lakes, 16 springs, 2 waterfalls and 895
-wetland cells. The annual pass reads only the bounded ledger and 18 province
-records; seasonal changes run four times per year. Per-tile effect reads are
-O(1) after a revision change. No water work is added to the per-frame loop or
-to every tick, and no distantly simulated tile is visited at full detail.
+seed used by the smoke run it builds in about 60–66 ms once at realm load
+(28–74 ms across repeated runs), finding 5 rivers, 56 river cells, 10 lakes,
+668 lake cells, 16 springs, 2 waterfalls and 969 wetland cells. A second
+standard seed builds in 60 ms with 3 lakes. The annual pass reads only the
+bounded ledger and 18 province records; seasonal lake changes run four times
+per year. Per-tile effect reads are O(1) after a revision change. No water work
+is added to the per-frame loop or to every tick, and no distantly simulated
+tile is visited at full detail. The highland candidate search is capped at 16
+candidates and 48 cells per candidate; uncapped plateau clusters were the one
+measured pathological case (14 s) and are rejected as too large to be a tarn.
 
-### 3.107.0 independent measurement
+### 3.108.0 independent measurement
 
 `scripts/water-second-pass-audit.mjs` measures the second-pass additions
 without a gate. On this machine (shared container, single process):
 
 | Measurement | Standard 176² | Colossal 576² |
 | --- | ---: | ---: |
-| `buildHydrology` | 50–59 ms | 364 ms |
-| Cold derived pass (effects + river load) | 0.5–2.4 ms | — |
-| Same pass with a severe flood | 0.4–3.9 ms | — |
-| Water survey read | 0.2–1.9 ms | — |
-| 25 water years, total / worst year | 27.5 / 7.9 ms | — |
-| Save / load (14.6 KB) | 0.34 / 1.76 ms | — |
+| `buildHydrology` (seed 20261129) | 66 ms | 155 ms |
+| Cold derived pass (effects + river load) | 3.3 ms | — |
+| Same pass with a severe flood | 1.6 ms | — |
+| Water survey read | 2.1 ms | — |
+| 25 water years, total / worst year | 79.0 / 16.2 ms | — |
+| Save / load (15.5 KB) | 1.0 / 2.0 ms | — |
 
 The flood fill is bounded to 1,500 cells; the actual severe-flood footprints in
 the sampled seeds were 2–33 cells because the carved valleys are narrow. The
@@ -279,14 +327,22 @@ generation. A new realm cannot reuse the previous realm's derived lattice: the
 cache key now includes the hydrology key and terrain version.
 
 The unchanged low-end reference was run on the WATER layer at 1366×768 with 4×
-CPU throttling, 70% render scale and two years. It passed every budget: p95 16.8
-ms in all five phases, worst over-33 ms 3.83% (limit 15%), over-50 ms 0.42%
-(limit 3%), zero long tasks, save 340 ms, load 1,648 ms. On 390×844 the frame and
-load budgets also passed (p95 16.8 ms, over-50 ≤0.21%, load 2,121–2,211 ms), but
-the zero-long-task budget did not: two runs measured 1–4 tasks of 52–82 ms. The
-pre-change 3.106.2 build measured one 71 ms task in the same quiet phase, so this
-is existing mobile host/simulation jitter rather than a water regression. It is
-left unfixed and visible rather than hidden by weakening the gate.
+CPU throttling, 70% render scale and two years. Frame and load budgets pass:
+p95 16.8 ms in all five phases, worst over-33 ms 2.77% (limit 15%), over-50 ms
+0.43% (limit 3%), save 267 ms, load 2,007 ms. The zero-long-task gate did not
+pass on desktop: the final run measured three tasks of 51–56 ms across the quiet
+and dense phases, and earlier runs measured 51–74 ms. A same-host diagnostic
+with the terrain layer and no water scene also failed (p95 33.3 ms, one 215 ms
+task), so the failure is not specific to the WATER overlay; it is nevertheless
+reported as a desktop gate failure, because the 3.107.0 desktop reference was
+clean. It is not claimed as a pass.
+
+On 390×844 the final run passed every budget: p95 16.8 ms in all five phases,
+over-33 at most 0.67%, over-50 0%, zero long tasks, save 253 ms, load 2,065 ms.
+The known pre-change 3.106.2 baseline had one 71 ms long task in the same quiet
+phase; the new mobile run clears it rather than hiding it. Both runs used the
+same years, render scale, throttle and tolerances as before; no gate was
+weakened.
 
 ### WATER AND FLOOD map overlay
 
@@ -406,17 +462,29 @@ The table lists the meaningful findings, not cosmetic preferences.
   now say so.
 - **“Movement”** is combat speed and the survey/map crossing read. Village
   pathfinding does not consult a water crossing yet; this is deferred.
-- **“Lakes feed navigation and drinking”** is true through the province water
-  and fisheries, but lakes still have no independent seasonal level or overflow
-  model. All open water sits on the same sea-level surface.
+- **“Lakes feed navigation and drinking”** was only partly true in 3.107: the
+  province/fishery path existed, but every lake used the sea-level surface.
+  Since 3.108 lakes carry independent levels, closed/spilling state, current
+  area and salt; drinking coverage still comes from works and the province
+  ledger, not a household-by-household lake allocation. That remaining
+  abstraction is named below.
 
 ## Remaining limitations and deferred work
 
 - Rivers are carved by the terrain generator and the D8 grid is derived beside
   that path. A carved cell can disagree with the D8 target in rare edge cases;
   the test now checks every D8 target but does not re-carve the art.
-- Lakes are enclosed cells below the sea surface. Highland lakes, lake-level
-  seasonality, overflow channels and real lake outflows remain deferred.
+- Lake outlets are derived geometrically from the D8 rim or a nearby existing
+  channel; this is not a hydrodynamic overflow solver. A fallback outlet can
+  connect a basin to a channel up to nine tiles away when the local D8 path
+  ends in another sink.
+- Highland tarns are limited to genuine sinks with enough catchment, gentle
+  enough ground and a rim that holds water. They are intentionally rarer than
+  lowland lakes and do not carve new terrain.
+- Lake levels are a bounded seasonal state, not a per-tile shallow-water model.
+  They feed shoreline, flood, fishery and navigation through the existing
+  providers; they do not simulate waves, sediment deltas or groundwater
+  exchange.
 - The flood is a capped BFS footprint with depth decay, not a shallow-water
   solver. Coastal storm surge still belongs to the coastal hazard system.
 - Pollution is a one-dimensional flow-ordered channel load plus a province
@@ -435,7 +503,7 @@ The table lists the meaningful findings, not cosmetic preferences.
 |---|---|---|---|
 | 1.5.1 | Rivers and drainage networks | Implemented | `buildHydrology` D8 flow, channel mask, river hierarchy and `WATER` river deck |
 | 1.5.2 | Streams, brooks and small watercourses | Implemented | stream/brook classes, slope and flow hierarchy, dry channels and survey |
-| 1.5.3 | Lakes, ponds and inland basins | Implemented | enclosed water components, pond/lake/deep-lake/inland-sea classes, lake deck |
+| 1.5.3 | Lakes, ponds and inland basins | Implemented | independent level, floor/rim, traced outlet, closed-basin salt, highland tarns, dynamic shoreline and lake deck |
 | 1.5.4 | Waterfalls and cascades | Implemented | channel-drop detection, bounded ranked falls, cascade habitat and mill-race requirement |
 | 1.5.5 | Coastlines, shores and beaches | Implemented | border sea components, shallows, estuary/delta mouths, shore distance and coastal resources |
 | 1.5.6 | Springs and groundwater | Implemented | spring candidates, province water table, recharge/extraction, well, cistern and spring failure |
