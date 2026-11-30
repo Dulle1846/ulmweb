@@ -1,13 +1,49 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.108.1`
-**Next development line:** `3.108.1-dev`
+**Current production version:** `3.108.2`
+**Next development line:** `3.108.2-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-11-30 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.108.2 — Wasser 1.5: Kaltstart amortisiert, Seenverhalten unverändert
+
+Diese Fassung ändert kein Seenverhalten und keinen Simulationswert. Sie macht
+den kalten Wasseraufbau beim Laden eines bereits erzeugten Realms billiger,
+indem der unveränderliche Basis-Hydrograph einmal aufgebaut und für denselben
+Seed, dieselben Optionen und dieselben Quell-Arrays als unabhängige Kopie
+wiederverwendet wird. Der erste Aufbau profitiert zusätzlich von einem
+Exact-Source-Sampling-Pfad (eine Quelle pro Zelle), einem zusammengelegten
+Wasser-/Hang-Durchlauf, einem entrollten D8-Nachbarschaftsvergleich in
+unveränderter Richtungsreihenfolge, der Bucket-Zuordnung im selben Flusslauf
+und wiederverwendeten `Int32Array`-Scratch-Puffern. Wasser- und Feuchttyp werden
+in einem gemeinsamen Kartenlauf gesetzt. Es gibt weiterhin keinen Per-Tile-
+Aufwand pro Frame; die saisonale Arbeit bleibt auf ihrem begrenzten Takt.
+
+Das eingefrorene Verhaltens-Orakel über zehn Seed-/Größen-/Klimafälle blieb
+bei **0 Abweichungen**. Die fokussierten Seen-/Wassertests bestehen 25/25. Der
+gepaarte Kaltstart-Audit auf demselben Host misst für standard 176² jetzt
+13,2–72,0 ms (Median 51,1) gegen 16,5–72,8 ms (Median 49,6) bei `8da41c1`; der
+Kopf liegt damit vollständig in der gemessenen Basis-Streuung. Der zweite
+Aufbau desselben Realms (der reale Ladepfad) braucht 3,2 ms Hydrologie statt
+128,6 ms bei `8da41c1`.
+
+### Verifikation
+
+Die mobile Referenz (390×844, 4× CPU, 70 % Render-Scale, zwei Jahre) besteht
+das unveränderte 2.500-ms-Ladebudget jetzt mit 1.888 ms (Breakdown-Lauf) bzw.
+2.094 ms (Lauf ohne Breakdown); p95 16,7–16,8 ms, over-50 0,21 %. Das
+Null-Long-Task-Gate bleibt auf beiden Commits offen: Kopf 1–4 Aufgaben von
+53–81 ms, `8da41c1` 1 Aufgabe von 58–88 ms je nach Lauf. Die Desktop-Referenz
+(1366×768) besteht Frame- und Ladebudgets (p95 16,8 ms, over-33 max. 1,92 %,
+over-50 max. 0,43 %, Load 1.586 ms) und scheitert wie zuvor nur am
+Null-Long-Task-Gate (1–2 Aufgaben, max. 62 ms); `8da41c1` zeigt dasselbe
+Muster. Vollständiges `npm test`: 1.834/1.834 grün. Der deterministische
+25-Jahres-Campaign-Lauf endet mit Exit 0 und `campaignEra: common-weal`.
+Schwellen, Jahre, FPS und Render-Scale wurden nicht gesenkt.
 
 ## 3.108.1 — Wasser 1.5: Generationskosten zurückgewonnen, Long-Task-Attribution
 

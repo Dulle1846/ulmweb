@@ -1,6 +1,6 @@
 # Water, Hydrology and Aquatic Land — 1.5
 
-**Spec:** `1.5.1–1.5.12` · **Runtime:** `world/water.js`, `systems/water.js` · **Survey:** Realm Management → `WATER` · **Map layer:** `WATER AND FLOOD` · **Persistence:** bounded optional water ledger v1 (old saves load with no water record; 3.107.0 adds two optional province fields; 3.108.0 adds an optional `lakes` map with safe hydrology defaults) · **Version:** `3.108.1`
+**Spec:** `1.5.1–1.5.12` · **Runtime:** `world/water.js`, `systems/water.js` · **Survey:** Realm Management → `WATER` · **Map layer:** `WATER AND FLOOD` · **Persistence:** bounded optional water ledger v1 (old saves load with no water record; 3.107.0 adds two optional province fields; 3.108.0 adds an optional `lakes` map with safe hydrology defaults) · **Version:** `3.108.2`
 
 ## What this layer is
 
@@ -369,6 +369,35 @@ host-sensitive task-count/load outcome, not a frame-budget regression. The
 latest run is reported as failing rather than substituted with the older clean
 run. Both runs used the same years, render scale, throttle and tolerances as
 before; no gate was weakened.
+
+### 3.108.2 cold reload reuse
+
+The immutable base grid is now kept once per seed/options/source-array identity
+and returned as an independent copy when the same realm is loaded again. The
+first build also samples exactly one source pixel per cell without bounds
+checks, merges water and slope, fills the flow buckets during the unrolled D8
+pass, reuses the bucket/order/feed buffers, and merges water type with the
+wetland pass. The seasonal path is untouched; there is still no per-tile work
+per frame.
+
+The frozen ten-case oracle (counts, lake records, rivers, springs, waterfalls,
+key arrays and revision) reports 0 differences. Focused lake/water tests: 25/25.
+Four interleaved cold standard-grid audit pairs on this host measure head
+13.2–72.0 ms (median 51.1) against 8da41c1 16.5–72.8 ms (median 49.6), so the
+head is inside the baseline spread. The real reload path measures 3.2 ms of
+hydrology after the first build, versus 128.6 ms at 8da41c1.
+
+The full-strength mobile reference still uses 390×844, 4× CPU throttling, 70%
+render scale and two years. Load now passes the unchanged 2,500 ms budget at
+1,888 ms (breakdown run) and 2,094 ms (no-breakdown run); p95 is 16.7–16.8 ms
+and over-50 is 0.21%. The zero-long-task gate remains pre-existing on both
+commits: head 1–4 tasks of 53–81 ms, 8da41c1 one 58–88 ms task in the sampled
+runs. Desktop 1366×768 passes frame and load budgets (p95 16.8 ms, over-33 max
+1.92%, over-50 max 0.43%, load 1,586 ms) and fails only the same zero-long-task
+gate (1–2 tasks, max 62 ms); 8da41c1 shows the same failure. The full suite
+passes 1,834/1,834 and the deterministic 25-year campaign exits 0 with
+`campaignEra: common-weal`. No threshold, year count, FPS cap or render scale
+was changed.
 
 ### WATER AND FLOOD map overlay
 
