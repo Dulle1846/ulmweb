@@ -1,6 +1,6 @@
 # Water, Hydrology and Aquatic Land — 1.5
 
-**Spec:** `1.5.1–1.5.12` · **Runtime:** `world/water.js`, `systems/water.js` · **Survey:** Realm Management → `WATER` · **Map layer:** `WATER AND FLOOD` · **Persistence:** bounded optional water ledger v1 (old saves load with no water record) · **Version:** `3.106.2`
+**Spec:** `1.5.1–1.5.12` · **Runtime:** `world/water.js`, `systems/water.js` · **Survey:** Realm Management → `WATER` · **Map layer:** `WATER AND FLOOD` · **Persistence:** bounded optional water ledger v1 (old saves load with no water record; 3.107.0 adds two optional province fields with safe defaults) · **Version:** `3.107.0`
 
 ## What this layer is
 
@@ -43,7 +43,7 @@ height field, moisture field, temperature field, pixel resolution and carved
 river paths. It builds:
 
 - a tile height, moisture and temperature grid;
-- local relief and a D8 steepest-descent flow direction;
+- local relief and a D8 steepest-descent flow target and direction;
 - flow accumulation through a deterministic height-bucket sweep, not a random
   traversal;
 - an authoritative channel mask rasterised from the real carved river paths;
@@ -55,7 +55,8 @@ river paths. It builds:
 - wetland and floodplain candidates from low elevation, moisture, flat relief
   and distance to water;
 - springs on high, wet, sloping ground, and waterfalls only on a real channel
-  cell with a real downstream drop.
+  cell with a real downstream drop. Both are stored in tile-index arrays so a
+  per-farm or per-settlement profile read is O(1) instead of a list search.
 
 Rivers are classified as `major-river`, `river`, `minor-river`, `brook` or
 `stream` from their accumulated flow. A channel that meets the sea becomes an
@@ -69,6 +70,20 @@ The TILE grid is sized from the live world and bounded by
 derived data uses typed arrays and is rebuilt only when the terrain version,
 seed, size, climate or sea level changes.
 
+Two more derived fields are attached to the same grid by the water system, not
+saved, and rebuilt only when the terrain or water-ledger revision changes:
+
+- **Flood footprint** — an active flood is a byte depth field filled from the
+event origin over low ground, capped at 1,500 cells and four events. Levees can
+stop the fill, wetlands and reservoirs remove depth, and the field decays with
+the event's age. Farms, industry, combat, settlement siting and the map layer
+read this one field.
+- **Downstream load** — channel cells are walked in flow-accumulation order.
+Each province contributes its pollution, filters and restored or natural
+wetlands remove part of the load, and the byte result is attached to the
+channel cell. The local province score still pays for its own source; the river
+term is only what upstream ground sent downstream.
+
 ## Water profile
 
 `hydrologyProfileAt()` is the read model shared by the survey, renderer,
@@ -81,7 +96,8 @@ agriculture, construction and economic factors. For one tile it resolves:
   depth;
 - salinity, freshness, navigability and fish potential;
 - clarity, quality base, nutrients, sediment and contamination risk;
-- flood, drought and erosion risk;
+- flood, drought and erosion risk, plus the current floodwater depth;
+- upstream pollution load and lake inflow load;
 - habitat and the aquatic resources the tile can yield.
 
 Water quality has six player-facing grades: excellent, clean, usable,
@@ -104,11 +120,21 @@ tropical worlds.
   Fast, deep or saline water resists ice.
 - Weather multiplies flow, flood and clarity (`storm`, `rain`, `snow`, clear).
 
-Groundwater is a per-province storage level with recharge from rain, snowmelt
-and wetlands, and extraction from wells, irrigation and industry. Drought
-draws it down and persists across the year; wells and irrigation can deplete a
-province; cisterns and reservoirs reduce dependence. A dry spring can fail as a
-real event and recover when the province recharges.
+Snowmelt and the rain-fed wet-season flush are separate now. A tropical or
+savanna river no longer receives a phantom snowmelt pulse: its spring rise comes
+from the wet-season flush, while the taiga, tundra, mountain and snow climates
+are driven by the pack. The full table is `CLIMATE_SNOWMELT` and
+`CLIMATE_WET_FLUSH` in `world/water.js`.
+
+Groundwater is a per-province storage level with recharge from rain, snowmelt,
+the wet-season flush and the province's share of wetlands. Wells, irrigation and
+industry extract from the same store. Drought and over-extraction draw it down
+and persist across years; wells and irrigation deplete a province; cisterns and
+reservoirs reduce dependence. A dry spring can fail as a real event and recover
+when the province recharges. A shortage is computed from demand against the
+usable table plus recharge and is applied with a priority: household supply
+first, then fisheries and irrigation, then industry. It is a bounded regional
+allocation, not a household-by-household queue.
 
 ## Water works and allocation
 
@@ -144,20 +170,25 @@ producing free output.
 Water is read through small bounded functions, not by scanning the map:
 
 - **Fields:** `waterAgricultureFactorAt()` changes real crop growth and harvest.
-  Irrigation helps; floodwater, drought, salinity and poor drainage hurt.
+  Irrigation helps; standing floodwater, drought, shortage, salinity and poor
+  drainage hurt. A flood is no longer only a risk number: its derived depth is
+  subtracted from the same growth factor the field panel reports.
 - **Health:** wells, cisterns and filters raise household coverage; province
-  quality and sanitation change illness pressure. Clean water is a real public
-  health input, not a number on a panel.
+  quality and sanitation change illness pressure. Well coverage is weighted by
+  the regional aquifer, so a drained province serves fewer households. Clean
+  water is a real public health input, not a number on a panel.
 - **Industry:** `waterIndustryFactorAt()` prices water availability and mill
-  power into workshop efficiency.
+  power into workshop efficiency, and a flooded workshop loses output.
 - **Trade and navigation:** navigable rivers, lakes and coasts add a real
-  payout share to maritime lots; ice, low flow and waterfalls close the route.
-- **Combat and movement:** `waterCombatFactorAt()` and
-  `waterCrossingModeAt()` slow or block crossings; bridges, fords and ferries
-  restore a route, while frozen water is a seasonal risk rather than a free
-  road.
+  payout share to maritime lots; ice, low flow and waterfalls reduce it.
+- **Combat and movement:** `waterCombatFactorAt()` slows combat across fords,
+  wetlands and ice; `waterCrossingModeAt()` is the shared read used by the
+  survey and panel, and returns bridge, ford, ice, flood or dry from the same
+  ice and flood fields. Village pathfinding is unchanged and does not yet price
+  a crossing; that is recorded as deferred, not as a shipped movement rule.
 - **Settlement siting:** `waterSettlementScoreAt()` rejects flood-prone house
-  footings in construction, while a levee can make the same bank buildable.
+  footings in construction and rejects ground under an active flood, while a
+  levee can make the same bank buildable.
 - **AI and economy:** the annual water balance feeds the realm snapshot used by
   advice, health, trade and works; no AI runs a per-tile hydrological search.
 
@@ -169,10 +200,18 @@ per year. Floods need a floodplain or channel and saturated ground; flash
 floods need steep wet catchments; droughts need low rainfall and summer heat;
 contamination needs a settled or industrial bank; algal blooms need warm,
 still, nutrient-rich water; ice jams need a frozen channel; bank erosion needs
-flow and slope; spring failure needs an over-drawn aquifer. Events damage works
-and quality, raise repair costs, and fade after their natural duration. The
-panel lists active events, their cause, severity, cost and the works that
-prevent them.
+flow and slope; spring failure needs an over-drawn aquifer.
+
+A flood event now creates a floodwater footprint over the surrounding low
+ground instead of damaging one tile and vanishing. The footprint follows
+connected ground below the local flood surface, can run further along a
+channel, is stopped by a maintained levee, loses depth to wetlands and
+reservoir storage, and decays over its three-year life. Fields inside the
+footprint lose soil; a structure at the peak can be wrecked; the same depth
+field slows combat and blocks house footings. A contamination or bloom event
+adds a persistent province shock that decays over several years instead of
+being erased by the next annual quality formula. The panel lists active
+events, their cause, severity, cost and the works that prevent them.
 
 ## Deck and map
 
@@ -212,12 +251,42 @@ the deterministic annual/seasonal passes.
 
 The hydrology grid is a single bounded pass over the world, with typed arrays,
 a height-bucket accumulation sweep and a capped BFS. On the standard 176×176
-seed used by the smoke run it builds in about 80 ms once at realm load, finding
-5 rivers, 56 river cells, 5 lakes, 16 springs, 2 waterfalls and 895 wetland
-cells. The annual pass reads only the bounded ledger and 18 province records;
-seasonal changes run four times per year. Per-tile effect reads are O(1) after
-a revision change. No water work is added to the per-frame loop or to every
-tick, and no distantly simulated tile is visited at full detail.
+seed used by the smoke run it builds in about 50–59 ms once at realm load,
+finding 5 rivers, 56 river cells, 5 lakes, 16 springs, 2 waterfalls and 895
+wetland cells. The annual pass reads only the bounded ledger and 18 province
+records; seasonal changes run four times per year. Per-tile effect reads are
+O(1) after a revision change. No water work is added to the per-frame loop or
+to every tick, and no distantly simulated tile is visited at full detail.
+
+### 3.107.0 independent measurement
+
+`scripts/water-second-pass-audit.mjs` measures the second-pass additions
+without a gate. On this machine (shared container, single process):
+
+| Measurement | Standard 176² | Colossal 576² |
+| --- | ---: | ---: |
+| `buildHydrology` | 50–59 ms | 364 ms |
+| Cold derived pass (effects + river load) | 0.5–2.4 ms | — |
+| Same pass with a severe flood | 0.4–3.9 ms | — |
+| Water survey read | 0.2–1.9 ms | — |
+| 25 water years, total / worst year | 27.5 / 7.9 ms | — |
+| Save / load (14.6 KB) | 0.34 / 1.76 ms | — |
+
+The flood fill is bounded to 1,500 cells; the actual severe-flood footprints in
+the sampled seeds were 2–33 cells because the carved valleys are narrow. The
+river walk visits only channel cells and region lookups are cached per
+generation. A new realm cannot reuse the previous realm's derived lattice: the
+cache key now includes the hydrology key and terrain version.
+
+The unchanged low-end reference was run on the WATER layer at 1366×768 with 4×
+CPU throttling, 70% render scale and two years. It passed every budget: p95 16.8
+ms in all five phases, worst over-33 ms 3.83% (limit 15%), over-50 ms 0.42%
+(limit 3%), zero long tasks, save 340 ms, load 1,648 ms. On 390×844 the frame and
+load budgets also passed (p95 16.8 ms, over-50 ≤0.21%, load 2,121–2,211 ms), but
+the zero-long-task budget did not: two runs measured 1–4 tasks of 52–82 ms. The
+pre-change 3.106.2 build measured one 71 ms task in the same quiet phase, so this
+is existing mobile host/simulation jitter rather than a water regression. It is
+left unfixed and visible rather than hidden by weakening the gate.
 
 ### WATER AND FLOOD map overlay
 
@@ -237,8 +306,11 @@ five-minute proof window. The overlay now merges adjacent equal-style cells into
 horizontal runs, caches the static hydrology wash per viewport, composes the
 seasonal flood/ice layer per alpha bucket, and presents the finished viewport
 with one blit. Water-work dots remain live so a newly built work appears
-immediately. Only the overlay draw path changed; simulation, save data and the
-map styling are untouched.
+immediately. Since 3.107.0 the seasonal layer also paints the real active-flood
+byte field and calls the same `waterIceCoverAt()` the survey and combat read;
+the frame cache carries the water-ledger revision, so a new flood or levee
+repaints without moving the camera. Simulation, save data and the map styling
+are otherwise untouched.
 
 | Phase, standard gate | Desktop terrain | Desktop water | Mobile terrain | Mobile water |
 | --- | ---: | ---: | ---: | ---: |
@@ -290,10 +362,12 @@ scene is unchanged.
 
 ## Verification
 
-The focused unit suite is `tests/systems/water.test.js` (13 tests: grid
-determinism, flow direction, river/lake/spring/waterfall plausibility, wetland
-classification on dry land, seasonal ice and thaw, quality, works, events, save
-round-trip and validation).
+The focused unit suite is `tests/systems/water.test.js` (18 tests: grid
+determinism, real flow-target direction, river/lake/spring/waterfall
+plausibility, wetland classification on dry land, flood spread/levee
+protection, downstream pollution and filter attenuation, climate snowmelt and
+wet-season flush, one shared ice model, legacy save defaults, seasonal ice and
+thaw, quality, works, events, save round-trip and validation).
 `tests/spec/spec-audit.test.js` checks every point's live consumer. The player
 browser proof is `tests/browser/water-ui.mjs`, which founds a real realm, opens
 the deck, reads all twelve points, jumps through water tiles, builds a work,
@@ -302,6 +376,58 @@ smartphone references under `artifacts/water/`. The deterministic campaign
 (`npm run test:campaign`, 25 years) exercises the same realm economy with the
 water layer active. Final verification for this version is recorded in
 `CHANGELOG.md`.
+
+## Second-pass audit — what changed in 3.107.0
+
+This pass was independent of the original completion report. It inspected the
+runtime, the consumers and the tests, then fixed the issues it could verify.
+The table lists the meaningful findings, not cosmetic preferences.
+
+| Priority | Finding | Evidence / root cause | Resolution |
+| --- | --- | --- | --- |
+| P1 | Floods did not propagate | `applyWaterEvent` destroyed one structure and damaged fields in a fixed radius; `floodRisk` was only a number and the overlay's flood band was season+wetness, never an event | Added the bounded derived flood footprint and `waterFloodAt()`, used by fields, industry, combat, siting and the map; fields inside the footprint are damaged; levees/reservoirs/wetlands attenuate |
+| P1 | Pollution never moved downstream | Quality was `province.quality` only; no flow-ordered walk existed | Added `buildRiverQualityField()` in flow-accumulation order, filters/restoration/natural wetlands attenuate, lake inflow recorded, `upstreamPollution` exposed in the survey |
+| P1 | Derived cache could be reused across realms | Key was `revision|seed|year`; a new world with the same counters in the same process served stale flood/pollution data | Hydrology key and terrain version are part of both derived and realm cache keys |
+| P1 | The uphill-flow test did not test uphill flow | It indexed `heights[flowDirection]` (a 0–7 code) instead of the downstream tile | Exported `flowTarget` and asserted the real target |
+| P1 | Recharge ignored snowmelt and wetlands and collided on id length | `unit(seed, year, region.id.length)` gave same-length provinces the same roll; only `season.rain` recharged | Hashed the full id; recharge now includes snowmelt, wet-season flush and wetland share |
+| P2 | Contamination events were erased | Event wrote `region.quality`, then the next annual formula overwrote it | Added a persisted decaying `shock` included in quality |
+| P2 | Two ice models | Survey used snow/temperature/flow/depth; map and combat used a bare snow+temperature threshold | One `waterIceCoverAt()` read by profile, map, combat and crossing |
+| P2 | Groundwater shortage had no economic effect | Extraction changed a panel number; irrigation/fishery output ignored it | Region `shortage` now scales irrigation, fisheries, wells and industry with a household-first priority; aquifer level weights well coverage and output |
+| P2 | Phantom snowmelt in hot climates | `melt = greenUp * 1.15` in every climate | Split `melt` from `wetFlush` with per-climate tables |
+| P2 | Dead ice-bias term | `0.36 - (0.5 + rain*0.02)` is always negative | Replaced with a warmth/snow term |
+| P2 | Province lookup on the farm-day path was uncached | `geologyRegionFor` samples terrain/noise for every read | Per-generation tile→province cache, cleared with the hydrology |
+| P2 | Spring/waterfall lookups were list scans | `hydrology.springs.find` and `waterfalls.find` in every profile | Tile-index arrays built once |
+| P2 | Waterfalls did not affect navigation | `navigationScore` counted grades only | Cascade count reduces the navigation share |
+
+### Claims corrected rather than implemented
+
+- **“Allocation priorities”** is a regional shortage multiplier with a
+  household-first order, not a per-household queue. The deck and this document
+  now say so.
+- **“Movement”** is combat speed and the survey/map crossing read. Village
+  pathfinding does not consult a water crossing yet; this is deferred.
+- **“Lakes feed navigation and drinking”** is true through the province water
+  and fisheries, but lakes still have no independent seasonal level or overflow
+  model. All open water sits on the same sea-level surface.
+
+## Remaining limitations and deferred work
+
+- Rivers are carved by the terrain generator and the D8 grid is derived beside
+  that path. A carved cell can disagree with the D8 target in rare edge cases;
+  the test now checks every D8 target but does not re-carve the art.
+- Lakes are enclosed cells below the sea surface. Highland lakes, lake-level
+  seasonality, overflow channels and real lake outflows remain deferred.
+- The flood is a capped BFS footprint with depth decay, not a shallow-water
+  solver. Coastal storm surge still belongs to the coastal hazard system.
+- Pollution is a one-dimensional flow-ordered channel load plus a province
+  source. It does not model sediment storage, groundwater contamination or
+  atmospheric deposition.
+- Ice is a cover/thickness scalar used for movement and navigation. Ice breaking,
+  weight limits and ice-jam geometry beyond the existing event are deferred.
+- Groundwater is 18 province stores, not a per-tile aquifer. Springs fail at the
+  province level; the named spring marker is not deleted.
+- Save schema remains water v1. `shortage` and `shock` are optional province
+  fields; older saves load them as zero without migration.
 
 ## 1.5 point manifest
 

@@ -1,13 +1,56 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.106.2`
-**Next development line:** `3.106.2-dev`
+**Current production version:** `3.107.0`
+**Next development line:** `3.107.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
-**Last repository verification:** 2026-11-29 (UTC)
+**Last repository verification:** 2026-11-30 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.107.0 — Wasser 1.5: unabhängiger Audit, Flutausbreitung und Wasserqualität flussabwärts
+
+Der unabhängige zweite Prüfgang hat die gemeldeten Wassersysteme am laufenden
+Code geprüft und mehrere echte Lücken gefunden. Die wichtigste: Eine Flut war
+bisher ein einzelner Schadenswurf an einem Feld und eine Risikozahl auf der
+Karte, keine Ausbreitung. Jetzt erzeugt ein Flutereignis ein begrenztes,
+abgeleitetes Überflutungsraster über das angrenzende tiefliegende Gelände. Es
+folgt verbundenem Boden unter der lokalen Wasserfläche, läuft entlang eines
+Kanals weiter, wird von Deichen gestoppt, von Feuchtgebieten und Staubecken in
+der Tiefe gemindert und klingt über die drei Jahre des Ereignisses ab. Felder
+im Raster verlieren Boden; Bekämpfung, Bauplatzprüfung und die Kartenebene
+lesen dasselbe Bytefeld. Das Raster wird nie gespeichert.
+
+Wasserqualität war nur eine Provinzzahl. Jetzt läuft eine belastungsgeordnete
+Kette die Flusszellen entlang: Verschmutzung wird flussabwärts getragen,
+Filterbeete, renaturierte und natürliche Feuchtgebiete nehmen einen Teil heraus,
+und Seen erhalten die Last ihres Zuflusses. Die Sauberkeit am Oberlauf ist damit
+nicht mehr die Sauberkeit an der Mündung. Ein alter Cache-Schlüssel konnte beim
+Neuaufbau einer Welt mit gleichem Seed, Jahr und Revisionsstand das alte
+Ableitungsraster wiederverwenden; der Schlüssel enthält jetzt Hydrologie und
+Terrainversion.
+
+Weitere Korrekturen: Grundwasser ladet sich aus Regen, Schneeschmelze,
+Feuchtsaison und dem Feuchtgebietsanteil der Provinz auf; die alte
+Schlüsselung nach ID-Länge gab gleich langen Provinzen identische Würfe.
+Wasserknappheit ist jetzt ein echter Provinzwert und drosselt Bewässerung,
+Fischerei, Brunnen und Industrie mit Vorrang für die Haushalte. Ein
+Verunreinigungsereignis hinterlässt einen abklingenden Qualitätsschock statt
+der nächsten Jahresformel zu erliegen. Eis hat ein einziges Modell für Umfrage,
+Karte, Kampf und Überquerung. Schneeschmelze und Feuchtsaison sind getrennt;
+heiße Klimate erhalten keinen Phantom-Schneeschmelzimpuls mehr. Die
+Provinzsuche und die Quellen-/Wasserfallindizes sind O(1).
+
+Der unabhängige Lauf misst auf 176×176: Hydrologie 50–59 ms beim Laden,
+Ableitung kalt 0.5–2.4 ms, mit schwerer Flut 0.4–3.9 ms, 25 Wasserjahre 27.5 ms
+im Ganzen (schlimmstes Jahr 7.9 ms), Speichern 14.6 KB in 0.34 ms, Laden 1.76
+ms. Auf 576×576 baut die Hydrologie in 364 ms. Die fokussierte Suite wuchs von
+13 auf 18 Tests: Flutausbreitung und Deichschutz, flussabwärts getragene Last
+und Filterwirkung, Klima-Schneeschmelze, ein gemeinsames Eismodell und sichere
+Altstand-Defaults. `docs/WATER.md` enthält die vollständige Befundtabelle und
+die ausdrücklich offenen Punkte (Seespiegel, Hochlandseen, Pfadfindung über
+Brücken, Grundwasser pro Kachel).
 
 ## 3.106.2 — Wasser 1.5: begrenzter Overlay-Hotpath und Long-Task-Attribution
 

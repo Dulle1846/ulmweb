@@ -625,6 +625,8 @@ export function buildHydrology({
     // Springs: high, wet, sloping ground. The scan is strided and the candidate
     // count is bounded, so this never becomes a whole-map per-year search.
     const springs = [];
+    const springIndex = new Int16Array(n).fill(-1);
+    const waterfallIndex = new Int16Array(n).fill(-1);
     const stride = Math.max(3, Math.round(W / 44));
     const springCandidates = [];
     for (let y = 1; y < H - 1; y += stride) {
@@ -650,6 +652,7 @@ export function buildHydrology({
             name: waterNameFor(worldSeed, springs.length + 17, true),
             flow: Math.round((1.4 + candidate.score * 4) * 10) / 10,
         });
+        springIndex[candidate.index] = springs.length - 1;
         type[candidate.index] = code.spring;
     }
 
@@ -670,6 +673,7 @@ export function buildHydrology({
         if (chosenFalls.length >= WATER_LIMITS.waterfalls) break;
         if (chosenFalls.some(entry => Math.hypot(entry.x - fall.x, entry.y - fall.y) < 4)) continue;
         chosenFalls.push({ x: fall.x, y: fall.y, drop: fall.drop, flow: fall.flow });
+        waterfallIndex[fall.index] = chosenFalls.length - 1;
         type[fall.index] = code.waterfall;
     }
 
@@ -695,12 +699,15 @@ export function buildHydrology({
         waterDistance,
         flowAccum,
         flowDirection,
+        flowTarget,
         riverId,
         waterComponent,
         rivers,
         lakes,
         springs,
         waterfalls,
+        springIndex,
+        waterfallIndex,
         seaComponents,
         streamThreshold,
         riverThreshold,
@@ -726,19 +733,36 @@ const CLIMATE_RAIN = Object.freeze({
     mediterranean: 0.38, arid: 0.18, enchanted: 0.52, tropical: 0.8,
 });
 
+// Not every climate stores its water as snow. The old curve treated any
+// spring green-up as snowmelt, which gave tropical and savanna rivers a
+// meltwater pulse they cannot physically have. Snowmelt and the rain-fed wet
+// season flush are separate contributors now: a taiga spring is driven by the
+// pack, a savanna spring by the monsoon, and neither pretends to be the other.
+const CLIMATE_SNOWMELT = Object.freeze({
+    snow: 1, tundra: 0.95, taiga: 0.95, mountain: 0.9, northern: 0.9,
+    temperate: 0.75, enchanted: 0.72, mediterranean: 0.4, coastal: 0.25,
+    arid: 0.15, swamp: 0.1, savanna: 0, tropical: 0, volcanic: 0,
+});
+const CLIMATE_WET_FLUSH = Object.freeze({
+    tropical: 1, savanna: 0.85, swamp: 0.55, coastal: 0.35, mediterranean: 0.25,
+    temperate: 0.15, enchanted: 0.15, northern: 0.12, taiga: 0.1, mountain: 0.1,
+    snow: 0.05, tundra: 0.05, arid: 0.05, volcanic: 0,
+});
+
 export function waterSeasonAt(dayOfYear, climate = 'temperate') {
     const curve = seasonalState(dayOfYear, climate);
     const rain = CLIMATE_RAIN[climate] ?? 0.5;
-    const melt = clamp01(curve.greenUp * 1.15);
+    const melt = clamp01(curve.greenUp * (CLIMATE_SNOWMELT[climate] ?? 0.7));
+    const wetFlush = clamp01(curve.greenUp * (CLIMATE_WET_FLUSH[climate] ?? 0.15));
     const autumn = clamp01(curve.foliageTurn);
     const summer = clamp01(curve.warmth);
-    const flowFactor = clamp(0.58 + rain * 0.45 + melt * 0.42 + autumn * 0.18 - summer * 0.26, 0.32, 1.9);
-    const iceBias = clamp01(curve.snowCover * 0.85 + Math.max(0, 0.36 - (0.5 + (CLIMATE_RAIN[climate] || 0) * 0.02)) * 0.4);
-    const floodBias = clamp01(0.18 + melt * 0.5 + autumn * 0.26 + (rain - 0.4) * 0.45);
+    const flowFactor = clamp(0.58 + rain * 0.45 + melt * 0.42 + wetFlush * 0.28 + autumn * 0.18 - summer * 0.26, 0.32, 1.9);
+    const iceBias = clamp01(curve.snowCover * 0.9 + Math.max(0, 0.18 - curve.warmth) * 0.25);
+    const floodBias = clamp01(0.18 + melt * 0.5 + wetFlush * 0.36 + autumn * 0.26 + (rain - 0.4) * 0.45);
     const droughtBias = clamp01(summer * 0.55 + (0.5 - rain) * 0.55);
     return {
         day: curve.day, season: curve.season, snowCover: curve.snowCover,
-        rain, melt, flowFactor,
+        rain, melt, wetFlush, flowFactor,
         iceBias: iceBias * (climate === 'tropical' ? 0.1 : 1),
         floodBias, droughtBias,
     };
@@ -811,17 +835,17 @@ export function hydrologyProfileAt(hydrology, x, y, {
     const flow = channel ? (2.4 + hydrology.flowAccum[index] * 0.72) * season.flowFactor : 0;
     const slope = hydrology.slope[index];
     const shoreDistance = hydrology.waterDistance[index];
-    const spring = hydrology.springs.find(entry => entry.x === (index % hydrology.width) && entry.y === ((index / hydrology.width) | 0)) || null;
-    const waterfall = hydrology.waterfalls.find(entry => entry.x === (index % hydrology.width) && entry.y === ((index / hydrology.width) | 0)) || null;
+    // Springs and waterfalls are indexed at build time. The old profile did a
+    // linear search over both lists on every settlement, farm and combat read.
+    const spring = hydrology.springIndex?.[index] >= 0 ? hydrology.springs[hydrology.springIndex[index]] : null;
+    const waterfall = hydrology.waterfallIndex?.[index] >= 0 ? hydrology.waterfalls[hydrology.waterfallIndex[index]] : null;
     const wet = wetCode === 1 ? 'floodplain' : wetCode === 2 ? 'marsh' : wetCode === 3 ? 'swamp' : null;
     const salinity = typeDef.id === 'ocean' || typeDef.id === 'deep-ocean' || typeDef.id === 'inland-sea'
         ? 1 : typeDef.id === 'shallow-sea' ? 0.9 : typeDef.id === 'estuary' ? 0.45
             : lake && climate === 'arid' ? 0.32 : 0;
     const fresh = typeDef.aquatic && salinity < 0.2;
     const flowCooling = clamp01(flow / 45);
-    const iceCover = typeDef.aquatic
-        ? clamp01(season.snowCover * (1 - salinity * 0.5) + Math.max(0, 0.34 - hydrology.temperature[index]) * 1.7 - flowCooling * 0.34 - depth * 0.9)
-        : 0;
+    const iceCover = waterIceCoverAt(hydrology, index, season, { flow, salinity, depth });
     const frozen = iceCover > 0.55;
     const waterTemperature = typeDef.aquatic
         ? clamp01(0.24 + hydrology.temperature[index] * 0.72 + (isWater ? 0.03 : 0) - iceCover * 0.24 - flowCooling * 0.06)
@@ -910,6 +934,32 @@ export function hydrologyProfileAt(hydrology, x, y, {
         season,
         requirements,
     };
+}
+
+// One ice model for the survey, the map overlay, movement and combat. The
+// old code painted ice from a bare snow/temperature threshold while the
+// profile used flow and depth; shallow ponds and deep lakes could disagree
+// with their own map symbol. Every caller now reads this function.
+export function waterIceCoverAt(hydrology, index, season = null, overrides = {}) {
+    if (!hydrology || !Number.isInteger(index) || index < 0 || index >= hydrology.type.length) return 0;
+    const typeDef = WATER_TYPES[WATER_TYPE_BY_CODE[hydrology.type[index]]] || WATER_TYPES.none;
+    if (!typeDef.aquatic) return 0;
+    const curve = season || waterSeasonAt(0, hydrology.climate || 'temperate');
+    const isWater = hydrology.water[index] === 1;
+    const depth = overrides.depth !== undefined ? overrides.depth : isWater ? Math.max(0, hydrology.sea - hydrology.heights[index]) : 0;
+    const flow = overrides.flow !== undefined ? overrides.flow
+        : hydrology.channel[index] ? (2.4 + hydrology.flowAccum[index] * 0.72) * (curve.flowFactor || 1) : 0;
+    let salinity = overrides.salinity;
+    if (salinity === undefined) {
+        const id = typeDef.id;
+        salinity = id === 'ocean' || id === 'deep-ocean' || id === 'inland-sea' ? 1
+            : id === 'shallow-sea' ? 0.9 : id === 'estuary' ? 0.45
+                : id === 'lake' || id === 'deep-lake' || id === 'pond'
+                    ? (hydrology.climate === 'arid' ? 0.32 : 0) : 0;
+    }
+    return Math.round(clamp01(curve.snowCover * (1 - salinity * 0.5)
+        + Math.max(0, 0.34 - hydrology.temperature[index]) * 1.7
+        - clamp01(flow / 45) * 0.34 - depth * 0.9) * 1000) / 1000;
 }
 
 export function waterQualityGrade(score) {

@@ -17,7 +17,7 @@ import { worldWidth,worldHeight } from '../../world/world.js';
 import { drawWeatherOverlay } from './weather-overlay.js';
 import { drawDaylightOverlay } from './daylight.js';
 import { HAZARD_TERRAIN_STYLES, refreshHazardTerrainBake } from '../../systems/hazard-scars.js';
-import { WATER_TYPES, WATER_TYPE_BY_CODE, WATER_WORKS, waterSeasonAt } from '../../world/water.js';
+import { WATER_TYPES, WATER_TYPE_BY_CODE, WATER_WORKS, waterIceCoverAt, waterSeasonAt } from '../../world/water.js';
 
 // Forest goods are visible on the atlas as a small drawn mark, not only as a
 // coloured survey square. The glyphs use the same marker category and colour as
@@ -143,6 +143,7 @@ let waterFrameCanvas=null;
 let waterFrameFloodBucket=null;
 let waterFrameSnowBucket=null;
 let waterFrameBaseRevision=-1;
+let waterFrameWaterRevision=-1;
 let waterSeasonDay=-1;
 let waterSeasonClimate="";
 let waterSeasonCache=null;
@@ -509,7 +510,6 @@ function paintWaterHydrology(target,hydrology,minX,minY,maxX,maxY,tileSize,camer
 // adjacent cells with the same alpha share a run, so a flooded spring map stays
 // cheap even though its band changes with the live season.
 function paintWaterSeason(target,hydrology,season,minX,minY,maxX,maxY,tileSize,camera){
-    const hydroCode=WATER_TYPE_BY_CODE;
     const floodHeight=Math.max(1,tileSize*.16);
     const paintRun=(style,alpha,startX,endX,y,runHeight,offsetY=0)=>{
         target.globalAlpha=alpha;
@@ -522,22 +522,32 @@ function paintWaterSeason(target,hydrology,season,minX,minY,maxX,maxY,tileSize,c
         );
     };
     for(let y=minY;y<=maxY;y++){
-        let floodStart=-1,floodAlpha=0;
-        const flushFlood=endX=>{
-            if(floodStart>=0&&endX>=floodStart)paintRun("#b9783f",floodAlpha,floodStart,endX,y,floodHeight);
-            floodStart=-1;
+        // The risk band and the active flood share one run cache. An active
+        // flood is painted in the stronger water colour; dry-season risk stays
+        // the lighter ochre line. Adjacent equal cells still merge.
+        let runStart=-1,runStyle=null,runAlpha=0;
+        const flush=endX=>{
+            if(runStart>=0&&endX>=runStart)paintRun(runStyle,runAlpha,runStart,endX,y,floodHeight);
+            runStart=-1;
         };
         for(let x=minX;x<=maxX;x++){
-            if(!state.explored?.[x]?.[y]){flushFlood(x-1);continue;}
+            if(!state.explored?.[x]?.[y]){flush(x-1);continue;}
             const index=y*hydrology.width+x;
-            const wet=hydrology.wet[index];
-            const distance=hydrology.waterDistance[index];
-            const risk=(wet===1?.55:wet?.4:distance<=1?.34:distance<=2?.12:0)+season.floodBias*0.25;
-            if(risk<=0.45){flushFlood(x-1);continue;}
-            const alpha=Math.min(.55,.24+risk*.3);
-            if(floodStart<0||alpha!==floodAlpha){flushFlood(x-1);floodStart=x;floodAlpha=alpha;}
+            const depth=hydrology.flood?hydrology.flood[index]/255:0;
+            let style=null,alpha=0;
+            if(depth>0.02){
+                style="#3f7d80";
+                alpha=Math.min(.62,.34+depth*.34);
+            }else{
+                const wet=hydrology.wet[index];
+                const distance=hydrology.waterDistance[index];
+                const risk=(wet===1?.55:wet?.4:distance<=1?.34:distance<=2?.12:0)+season.floodBias*0.25;
+                if(risk>0.45){style="#b9783f";alpha=Math.min(.55,.24+risk*.3);}
+            }
+            if(style===null){flush(x-1);continue;}
+            if(runStart<0||style!==runStyle||alpha!==runAlpha){flush(x-1);runStart=x;runStyle=style;runAlpha=alpha;}
         }
-        flushFlood(maxX);
+        flush(maxX);
         if(season.snowCover>0.5){
             let iceStart=-1;
             const flushIce=endX=>{
@@ -546,9 +556,7 @@ function paintWaterSeason(target,hydrology,season,minX,minY,maxX,maxY,tileSize,c
             };
             for(let x=minX;x<=maxX;x++){
                 const index=y*hydrology.width+x;
-                const typeId=hydroCode[hydrology.type[index]]||"none";
-                const aquatic=typeId!=="none"&&typeId!=="dry-channel";
-                if(!state.explored?.[x]?.[y]||!aquatic||Number(hydrology.temperature[index])>=0.28){
+                if(!state.explored?.[x]?.[y]||waterIceCoverAt(hydrology,index,season)<=0.55){
                     flushIce(x-1);
                     continue;
                 }
@@ -807,6 +815,10 @@ function drawMapLayer(ctx,zoom,camera,canvas){
         // this hot path now allocates nothing between calendar days.
         const floodBucket=Math.round(season.floodBias*50);
         const snowBucket=Math.round(season.snowCover*100);
+        // A new flood or levee changes the derived water revision without
+        // moving the camera. Repaint the seasonal layer for that revision so
+        // the map cannot keep showing yesterday's flood outline.
+        const waterRevision=Number(hydrology.waterRevision)||0;
         const frameBaseChanged=!waterFrameCanvas
             ||waterFrameCanvas.width!==canvas.width||waterFrameCanvas.height!==canvas.height
             ||waterFrameBaseRevision!==waterOverlayRevision;
@@ -817,7 +829,8 @@ function drawMapLayer(ctx,zoom,camera,canvas){
                 waterFrameCanvas.height=canvas.height;
             }
         }
-        if(frameBaseChanged||floodBucket!==waterFrameFloodBucket||snowBucket!==waterFrameSnowBucket){
+        if(frameBaseChanged||floodBucket!==waterFrameFloodBucket||snowBucket!==waterFrameSnowBucket
+            ||waterRevision!==waterFrameWaterRevision){
             const frameCtx=waterFrameCanvas.getContext("2d");
             frameCtx.setTransform(1,0,0,1,0,0);
             frameCtx.globalAlpha=1;
@@ -836,6 +849,7 @@ function drawMapLayer(ctx,zoom,camera,canvas){
             }
             waterFrameFloodBucket=floodBucket;
             waterFrameSnowBucket=snowBucket;
+            waterFrameWaterRevision=waterRevision;
             waterFrameBaseRevision=waterOverlayRevision;
         }
         ctx.globalAlpha=1;

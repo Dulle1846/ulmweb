@@ -5,14 +5,16 @@ import { initWorld } from "../../js/world/world.js";
 import { generateWorldData } from "../../js/world/terrain-model.js";
 import {
     WATER_EVENT_IDS, WATER_GOOD_IDS, WATER_LIMITS, WATER_REQUIREMENTS, WATER_TYPES,
-    WATER_WORK_IDS, buildHydrology, hydrologyIndexAt, waterSeasonAt,
+    WATER_WORK_IDS, buildHydrology, hydrologyIndexAt, hydrologyProfileAt,
+    waterIceCoverAt, waterSeasonAt,
 } from "../../js/world/water.js";
 import {
     WATER_SYSTEM_LIMITS, buildWaterWorkAt, ensureHydrology, ensureWater, repairWaterEventAt,
     repairWaterWorkAt, restoreWater, serializeWater, setWaterWorkModeAt, updateWater,
     validateWaterSnapshot, waterAgricultureFactorAt, waterCombatFactorAt, waterCompendium,
-    waterEffectsAt, waterEventList, waterHealthModifier, waterIndustryFactorAt, waterPulse,
-    waterQualityScore, waterRegionList, waterRealmSnapshot, waterSurveyAt, upgradeWaterWorkAt,
+    waterEffectsAt, waterEventList, waterFloodAt, waterFloodExtent, waterHealthModifier,
+    waterIndustryFactorAt, waterPulse, waterQualityScore, waterRegionList, waterRealmSnapshot,
+    waterRiverQualityAt, waterSurveyAt, upgradeWaterWorkAt,
 } from "../../js/systems/water.js";
 
 function makeCanvas() {
@@ -116,10 +118,13 @@ test("every channel flows strictly downhill and every river mouth is lower than 
         for (let x = 1; x < hydrology.width - 1; x++) {
             const index = hydrologyIndexAt(hydrology, x, y);
             if (!hydrology.channel[index]) continue;
-            const direction = hydrology.flowDirection[index];
-            if (direction < 0) continue;
+            // Compare the actual downstream neighbour, not flowDirection's
+            // 0–7 code (the old assertion indexed the height array by the code
+            // and could never see an uphill target).
+            const target = hydrology.flowTarget[index];
+            if (target === index) continue;
             checked++;
-            assert.ok(hydrology.heights[direction] <= hydrology.heights[index] + 1e-6,
+            assert.ok(hydrology.heights[target] <= hydrology.heights[index] + 1e-6,
                 "channel at " + x + "," + y + " points uphill");
         }
     }
@@ -355,6 +360,131 @@ test("procedural sweep: seeds keep water on the map, below sea and bounded", () 
     }
 });
 
+test("floodwater spreads over low ground, is bounded and a levee reduces it", () => {
+    setup();
+    const origin = findGrid((hydrology, index) => hydrology.channel[index] === 1
+        && !hydrology.water[index] && hydrology.riverId[index] >= 0);
+    assert.ok(origin, "a land channel is needed to anchor the flood");
+    const makeEvent = (revision) => {
+        state.water.events = [{
+            id: "flood:1:" + origin.x + ":" + origin.y, kind: "flood", year: 1,
+            x: origin.x, y: origin.y, label: "River flood", note: "test",
+            severity: 0.9, active: true, resolvedYear: 0,
+            repairCost: { gold: 5, wood: 4, stone: 2 }, effect: "test",
+        }];
+        state.water.revision = revision;
+    };
+    makeEvent(state.water.revision + 1);
+    waterEffectsAt(0, 0);
+    const open = waterFloodExtent();
+    assert.ok(open.cells > 2, "the flood must cover more than its origin, got " + open.cells);
+    assert.ok(open.cells <= 1500, "the flood footprint must stay bounded");
+    assert.ok(open.maxDepth > 0 && open.maxDepth <= 1);
+    assert.ok(waterFloodAt(origin.x, origin.y) > 0, "the origin sits under water");
+    const high = findGrid((hydrology, index) => !hydrology.water[index]
+        && !hydrology.channel[index] && hydrology.heights[index] > hydrology.heights[origin.index] + 0.15);
+    if (high) assert.equal(waterFloodAt(high.x, high.y), 0, "high ground behind the bank stays dry");
+
+    // A full levee ring on the origin protects its neighbourhood and takes
+    // cells out of the footprint; the simulation may not ignore it.
+    state.water.tiles[origin.x + ":" + origin.y] = {
+        works: { levee: { year: 1, condition: 1, level: 3, mode: null, lastYear: 0, output: 0, stock: 0, storage: 0 } },
+        drained: false, restored: false, lastYear: 1,
+    };
+    makeEvent(state.water.revision + 1);
+    waterEffectsAt(0, 0);
+    const protectedExtent = waterFloodExtent();
+    assert.ok(protectedExtent.cells < open.cells,
+        "a level-3 levee must shrink the flood (" + protectedExtent.cells + " vs " + open.cells + ")");
+});
+
+test("pollution travels downstream with the drainage and filters cut the load", () => {
+    setup();
+    for (const region of Object.values(state.water.regions)) region.pollution = 0.45;
+    state.water.revision += 1;
+    waterEffectsAt(0, 0);
+    const hydrology = state.hydrology;
+    const groups = new Map();
+    for (let index = 0; index < hydrology.channel.length; index++) {
+        if (!hydrology.channel[index] || hydrology.riverId[index] < 0) continue;
+        const id = hydrology.riverId[index];
+        if (!groups.has(id)) groups.set(id, []);
+        groups.get(id).push(index);
+    }
+    const cells = [...groups.values()].sort((a, b) => b.length - a.length)[0];
+    assert.ok(cells && cells.length >= 4, "a river with several channel cells is required");
+    cells.sort((a, b) => hydrology.flowAccum[a] - hydrology.flowAccum[b] || a - b);
+    const head = cells[0], mouth = cells[cells.length - 1];
+    const headX = head % hydrology.width, headY = (head / hydrology.width) | 0;
+    const mouthX = mouth % hydrology.width, mouthY = (mouth / hydrology.width) | 0;
+    const upstream = waterRiverQualityAt(headX, headY);
+    const downstream = waterRiverQualityAt(mouthX, mouthY);
+    assert.ok(downstream > upstream,
+        "downstream load " + downstream + " must exceed headwater load " + upstream);
+    assert.ok(waterSurveyAt(mouthX, mouthY).sample.upstreamPollution > 0,
+        "the survey must expose the upstream load it priced");
+
+    // A filter bed on an upper reach removes part of what the mouth sees. It
+    // has to stand below some accumulated load, not on the first headwater
+    // cell where the load is still zero.
+    const filterCell = cells[Math.max(1, Math.floor(cells.length / 3))];
+    const filterX = filterCell % hydrology.width, filterY = (filterCell / hydrology.width) | 0;
+    state.water.tiles[filterX + ":" + filterY] = {
+        works: { filter: { year: 1, condition: 1, level: 2, mode: null, lastYear: 0, output: 0, stock: 0, storage: 0 } },
+        drained: false, restored: false, lastYear: 1,
+    };
+    state.water.revision += 1;
+    waterEffectsAt(0, 0);
+    assert.ok(waterRiverQualityAt(mouthX, mouthY) < downstream,
+        "an upstream filter must lower the downstream load");
+});
+
+test("snowmelt belongs to snowy climates and the wet-season flush to wet ones", () => {
+    const tropical = waterSeasonAt(0, "tropical");
+    assert.equal(tropical.melt, 0, "tropical rivers do not receive snowmelt");
+    assert.ok(tropical.wetFlush > 0.5, "the tropical wet season still raises flow");
+    const taiga = waterSeasonAt(70, "taiga");
+    assert.ok(taiga.melt > 0.5, "the taiga spring is driven by the snow pack");
+    assert.ok(taiga.wetFlush < 0.2);
+    const temperate = waterSeasonAt(80, "temperate");
+    assert.ok(temperate.floodBias >= waterSeasonAt(180, "temperate").floodBias);
+});
+
+test("the survey, the map helper and combat share one ice model", () => {
+    setup();
+    const hydrology = state.hydrology;
+    const season = waterSeasonAt(350, OPTIONS.climate);
+    let aquatic = 0, frozen = 0;
+    for (let index = 0; index < hydrology.type.length; index += 3) {
+        const typeId = Object.keys(WATER_TYPES)[hydrology.type[index]];
+        const definition = WATER_TYPES[typeId];
+        if (!definition?.aquatic) continue;
+        aquatic++;
+        const profile = hydrologyProfileAt(hydrology, index % hydrology.width, (index / hydrology.width) | 0, {
+            dayOfYear: 350, climate: OPTIONS.climate, seaLevel: state.seaLevel, seed: SEED,
+        });
+        const expected = waterIceCoverAt(hydrology, index, season);
+        assert.equal(profile.iceCover, expected, "ice cover disagrees at " + index);
+        if (profile.frozen) frozen++;
+    }
+    assert.ok(aquatic > 0);
+    assert.ok(frozen > 0, "a late-autumn temperate map must expose some frozen water");
+});
+
+test("a legacy water snapshot gains the new region fields safely", () => {
+    setup();
+    const snapshot = serializeWater();
+    for (const region of Object.values(snapshot.regions)) {
+        delete region.shortage;
+        delete region.shock;
+    }
+    restoreWater(snapshot);
+    for (const region of Object.values(state.water.regions)) {
+        assert.equal(region.shortage, 0);
+        assert.equal(region.shock, 0);
+    }
+});
+
 test("a 25-year run keeps the ledger bounded and validates its save", () => {
     setup();
     for (let year = 1; year <= 25; year++) {
@@ -373,4 +503,6 @@ test("a 25-year run keeps the ledger bounded and validates its save", () => {
     const stats = waterRealmSnapshot();
     assert.ok(stats.quality >= 4 && stats.quality <= 98);
     assert.ok(Number.isFinite(stats.navigation));
+    assert.ok(stats.shortage >= 0 && stats.shortage <= 1);
+    assert.ok(stats.flood.cells <= 1500);
 });
