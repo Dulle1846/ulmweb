@@ -475,17 +475,25 @@ function balanceLakes(model, season) {
         maxDrought = Math.max(maxDrought, clamp01(number(region.drought)));
     }
     // River discharge entering each lake: a channel cell on the basin edge.
-    for (let index = 0; index < hydrology.lakeBasin.length; index++) {
-        const id = hydrology.lakeBasin[index];
-        if (id < 0 || !hydrology.channel[index]) continue;
-        const x = index % hydrology.width, y = (index / hydrology.width) | 0;
-        for (let d = 0; d < 4; d++) {
-            const nx = x + (d === 0 ? 1 : d === 1 ? -1 : 0);
-            const ny = y + (d === 2 ? 1 : d === 3 ? -1 : 0);
-            if (nx < 0 || ny < 0 || nx >= hydrology.width || ny >= hydrology.height) continue;
-            const neighbour = ny * hydrology.width + nx;
-            if (hydrology.lakeBasin[neighbour] === id) {
-                inflow[id] += hydrology.flowAccum[index] * 0.00055 * season.flowFactor;
+    // The immutable edge list is built with the grid, so the seasonal balance
+    // never scans the whole map merely to rediscover the same shoreline cells.
+    if (hydrology.lakeInflowEdges) {
+        for (const [id, index] of hydrology.lakeInflowEdges) {
+            if (id >= 0 && id < inflow.length) inflow[id] += hydrology.flowAccum[index] * 0.00055 * season.flowFactor;
+        }
+    } else {
+        for (let index = 0; index < hydrology.lakeBasin.length; index++) {
+            const id = hydrology.lakeBasin[index];
+            if (id < 0 || !hydrology.channel[index]) continue;
+            const x = index % hydrology.width, y = (index / hydrology.width) | 0;
+            for (let d = 0; d < 4; d++) {
+                const nx = x + (d === 0 ? 1 : d === 1 ? -1 : 0);
+                const ny = y + (d === 2 ? 1 : d === 3 ? -1 : 0);
+                if (nx < 0 || ny < 0 || nx >= hydrology.width || ny >= hydrology.height) continue;
+                const neighbour = ny * hydrology.width + nx;
+                if (hydrology.lakeBasin[neighbour] === id) {
+                    inflow[id] += hydrology.flowAccum[index] * 0.00055 * season.flowFactor;
+                }
             }
         }
     }
@@ -884,13 +892,19 @@ function buildFloodField(model, hydrology, effectTiles) {
     const queue = new Int32Array(FLOOD_LIMITS.maxCells);
     const leveeIndex = effectIndex("levee");
     const now = Math.max(1, Math.floor(number(state.year, 1)));
-    let reservoirGuard = 0;
-    for (const record of Object.values(model.tiles || {})) {
+    // Storage protects the province that built it, not every flood on the map.
+    // A single reservoir used to attenuate a flood in an unrelated region.
+    const reservoirsByRegion = new Map();
+    for (const [key, record] of Object.entries(model.tiles || {})) {
         const reservoir = record?.works?.reservoir;
         if (!reservoir || reservoir.condition <= 0.2) continue;
-        reservoirGuard += clamp01(reservoir.condition) * (0.4 + Math.min(2, number(reservoir.level, 1)) * 0.2);
+        const [x, y] = key.split(":").map(Number);
+        const id = regionForTile(x, y).id;
+        const guard = clamp01(reservoir.condition) * (0.4 + Math.min(2, number(reservoir.level, 1)) * 0.2);
+        reservoirsByRegion.set(id, (reservoirsByRegion.get(id) || 0) + guard);
     }
-    reservoirGuard = Math.min(0.35, reservoirGuard * 0.06);
+    const reservoirGuardAt = (x, y) => Math.min(0.35,
+        (reservoirsByRegion.get(regionForTile(x, y).id) || 0) * 0.06);
     for (const source of sources.slice(-FLOOD_LIMITS.maxEvents - 8)) {
         const event = source.event;
         const eventYear = Math.max(1, Math.floor(number(event.year, now)));
@@ -899,6 +913,7 @@ function buildFloodField(model, hydrology, effectTiles) {
         const severity = clamp(number(event.severity, 0.5), 0.25, 1) * Math.max(0.3, 1 - age * 0.28);
         const origin = hydrologyIndexAt(hydrology, event.x, event.y);
         if (origin < 0) continue;
+        const reservoirGuard = reservoirGuardAt(origin % width, (origin / width) | 0);
         visited.fill(0);
         distance.fill(0);
         let head = 0, tail = 0;
@@ -968,6 +983,7 @@ function buildFloodField(model, hydrology, effectTiles) {
         queue[tail++] = origin.index;
         visited[origin.index] = 1;
         const frozen = event.frozen === true;
+        const reservoirGuard = reservoirGuardAt(origin.x, origin.y);
         const rise = (0.012 + severity * 0.05) * (frozen ? 0.72 : 1) * (1 - reservoirGuard * 0.5);
         const surface = Math.max(hydrology.heights[origin.index], hydrology.sea) + 0.004 + rise;
         const radius = (3 + severity * 8) * (frozen ? 0.78 : 1);
@@ -1162,6 +1178,34 @@ function surgeDepthAtIndex(hydrology, index) {
     return hydrology.surge[index] / 255;
 }
 
+// Floodwater wears the works that stand in it. Control and crossing works
+// take the full load, so a levee can be overtopped, damaged and lose its
+// protection over successive events instead of being permanently invincible.
+function damageWaterWorksInFootprint(model, hydrology, field, base, source) {
+    if (!hydrology || !field) return 0;
+    const year = Math.max(1, Math.floor(number(state.year, 1)));
+    let damaged = 0;
+    for (const [key, record] of Object.entries(model.tiles || {})) {
+        const [x, y] = key.split(":").map(Number);
+        const index = hydrologyIndexAt(hydrology, x, y);
+        if (index < 0) continue;
+        const depth = number(field[index]) / 255;
+        if (depth < 0.12) continue;
+        for (const [id, work] of Object.entries(record?.works || {})) {
+            const definition = WATER_WORKS[id];
+            if (!definition) continue;
+            const exposure = definition.kind === "control" || definition.kind === "crossing" ? 1 : 0.45;
+            const loss = (number(base) + depth * 0.3) * exposure;
+            if (loss <= 0) continue;
+            work.condition = round(clamp01(number(work.condition, 1) - loss), 3);
+            work.lastWaterDamage = source;
+            work.lastYear = year;
+            damaged += 1;
+        }
+    }
+    return damaged;
+}
+
 // A storm surge is a real event in the existing water ledger, not a one-tile
 // hazard roll. It starts at a sea inlet, carries a bounded duration and applies
 // its one-time structural, field, population and salt damage only once. The
@@ -1211,6 +1255,8 @@ function applySurgeDamage(model, event) {
         if (surgeDepthAtIndex(hydrology, index) < 0.18) continue;
         if (destroyRoad(road.x, road.y).ok) roads += 1;
     }
+    const worksDamaged = damageWaterWorksInFootprint(model, hydrology, hydrology.surge,
+        0.06 + severity * 0.06, "storm-surge");
     // Salt reaches every province the surge actually touches. The full-grid
     // read is bounded to the event's capped footprint and happens once.
     for (let index = 0; index < hydrology.surge.length; index++) {
@@ -1237,9 +1283,10 @@ function applySurgeDamage(model, event) {
         fields + " field(s) salted",
         residents + " resident(s) injured",
         roads + " road lost",
+        worksDamaged ? worksDamaged + " water work(s) damaged" : "",
         foodLoss ? "food -" + foodLoss : "",
     ].filter(Boolean).join(" · ");
-    return { buildings, fields, residents, roads, regions: affectedRegions.size };
+    return { buildings, fields, residents, roads, works: worksDamaged, regions: affectedRegions.size };
 }
 
 /** Start a linked storm-surge event. Used by the coast-hazard pass and by the
@@ -2517,6 +2564,12 @@ function applyWaterEvent(model, candidate, severity, season) {
         const drowned = damageFieldsInActiveFlood(floodFieldLoss);
         if (drowned > 0) {
             effect += " · " + drowned + " field(s) drowned across the flood";
+            event.effect = effect;
+        }
+        const worksDamaged = damageWaterWorksInFootprint(model, state.hydrology, state.hydrology?.flood,
+            0.035 + severity * 0.04, definition.id);
+        if (worksDamaged > 0) {
+            effect += " · " + worksDamaged + " water work(s) damaged";
             event.effect = effect;
         }
     }

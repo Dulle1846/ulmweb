@@ -138,6 +138,7 @@ let waterOverlayZoom=NaN;
 let waterOverlayHydrology=null;
 let waterOverlayRevision=0;
 let waterOverlayWaterRevision=-1;
+let waterOverlayExploredRevision=-1;
 let waterOverlayBounds=null;
 let waterOverlayCells=null;
 let waterFrameCanvas=null;
@@ -543,12 +544,15 @@ function paintWaterSeason(target,hydrology,season,minX,minY,maxX,maxY,tileSize,c
             if(surge>0.02){
                 // A coastal surge is the same depth field with a distinct cold
                 // blue face, so the player can tell the sea from a river flood
-                // without a second overlay.
+                // without a second overlay. Two depth bands keep a deep coast
+                // readable while letting equal cells merge into one run; the
+                // old continuous alpha painted a separate translucent square
+                // on every tile and made the whole shore look gridded.
                 style="#2f8fa4";
-                alpha=Math.min(.72,.4+surge*.38);
+                alpha=surge>.4?.58:.46;
             }else if(depth>0.02){
                 style="#3f7d80";
-                alpha=Math.min(.62,.34+depth*.34);
+                alpha=depth>.35?.52:.4;
             }else{
                 const wet=hydrology.wet[index];
                 const distance=hydrology.waterDistance[index];
@@ -776,6 +780,7 @@ function drawMapLayer(ctx,zoom,camera,canvas){
         if(!waterOverlayCanvas||waterOverlayCanvas.width!==canvas.width||waterOverlayCanvas.height!==canvas.height
             ||waterOverlayCameraX!==camera.x||waterOverlayCameraY!==camera.y
             ||waterOverlayZoom!==zoom||waterOverlayHydrology!==hydrology
+            ||waterOverlayExploredRevision!==(Number(state.exploredRevision)||0)
             ||waterOverlayWaterRevision!==(Number(hydrology.waterRevision)||0)){
             if(!waterOverlayCanvas)waterOverlayCanvas=document.createElement("canvas");
             if(waterOverlayCanvas.width!==canvas.width||waterOverlayCanvas.height!==canvas.height){
@@ -818,6 +823,7 @@ function drawMapLayer(ctx,zoom,camera,canvas){
             waterOverlayZoom=zoom;
             waterOverlayHydrology=hydrology;
             waterOverlayWaterRevision=Number(hydrology.waterRevision)||0;
+            waterOverlayExploredRevision=Number(state.exploredRevision)||0;
             waterOverlayRevision++;
         }
         // The flood band moves continuously, but its alpha changes by less than

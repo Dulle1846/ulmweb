@@ -591,6 +591,7 @@ function cloneHydrology(source) {
         ...(lake.outletPoint ? { outletPoint: { ...lake.outletPoint } } : {}),
     }));
     out.lakeCells = source.lakeCells.map(cells => (cells ? cells.slice() : cells));
+    out.lakeInflowEdges = source.lakeInflowEdges ? source.lakeInflowEdges.map(edge => edge.slice()) : source.lakeInflowEdges;
     out.seaComponents = source.seaComponents ? source.seaComponents.slice() : source.seaComponents;
     out.counts = { ...source.counts };
     return out;
@@ -1188,6 +1189,23 @@ export function buildHydrology({
         river.mouthKind = river.mouthType === 'sea' ? 'SEA MOUTH' : river.mouthType === 'lake' ? 'LAKE MOUTH' : 'INLAND BASIN';
     }
 
+    // Cache the channel/basin edges that feed each lake. The seasonal balance
+    // used to scan every tile four times a year just to rediscover these few
+    // boundary cells; the set is immutable for the life of the grid.
+    const lakeInflowEdges = [];
+    for (let index = 0; index < n; index++) {
+        const id = lakeBasin[index];
+        if (id < 0 || !channel[index]) continue;
+        const x = index % W, y = (index / W) | 0;
+        for (const [dx, dy] of DIRECTIONS) {
+            const nx = x + dx, ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+            if (lakeBasin[ny * W + nx] !== id) continue;
+            lakeInflowEdges.push([id, index]);
+            break;
+        }
+    }
+
     // Base classification. Channel cells keep a river class even where their bed
     // is below sea level; the water body underneath still exists and is drawn.
     const type = new Uint8Array(n);
@@ -1345,6 +1363,7 @@ export function buildHydrology({
         flowTarget,
         riverId,
         waterComponent,
+        lakeInflowEdges,
         rivers,
         lakes,
         springs,

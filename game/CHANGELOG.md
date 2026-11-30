@@ -1,13 +1,56 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.108.4`
-**Next development line:** `3.108.4-dev`
+**Current production version:** `3.108.5`
+**Next development line:** `3.108.5-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-11-30 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.108.5 — Wasser 1.5: unabhängige zweite Prüfung
+
+Diese Fassung ist der unabhängige zweite Durchgang über die gesamte
+Wasser-Schicht. Der Code, nicht der Abschlussbericht, wurde geprüft:
+Hydrologie, Flutfüllung, Seebilanz, Grundwasser, Wasserqualität, Werke,
+Landwirtschaft, Gesundheit, Handel, Bewegung, Speicher und Karte. Vier reale
+Fehler wurden behoben.
+
+Ein Reservoir irgendwo im Reich dämpfte bisher jede Flut im ganzen Reich,
+weil der Schutz global summiert wurde. Der Schutz wird jetzt nach
+Geologie-Provinz summiert und nur auf Quellen in derselben Provinz angewandt;
+sechs lokale Reservoire senken eine lokale Flut, ein Reservoir in einer anderen
+Provinz verändert sie nicht mehr. Werke, die in einer Sturmflut oder einem
+Flusshochwasser stehen, verlieren jetzt Zustand: Deiche und Übergänge voll,
+andere Werke gedämpft. Ein geschwächter Deich kann beim nächsten Ereignis
+übertopft werden, statt dauerhaft unbesiegbar zu sein.
+
+Der zwischengespeicherte WATER-Layer kannte `exploredRevision` nicht. Neu
+erkundetes Wasser blieb unsichtbar, bis die Kamera sich bewegte; Exploration
+ist jetzt Teil des Cache-Schlüssels für Basis- und Saisonbild. Der saisonale
+Seezufluss scannte außerdem viermal pro Jahr die ganze Karte, um dieselben
+Kanal/Bassin-Kanten wiederzufinden. `buildHydrology()` speichert diese Kanten
+jetzt als `lakeInflowEdges`; die Bilanz liest die kleine Liste, mit dem alten
+Pfad nur als Legacy-Fallback. Die Karte nutzt zwei Tiefenbänder statt
+fortlaufender Alpha-Werte, damit gleiche Zellen wieder zu Läufen
+verschmelzen und eine Sturmflut als eine kalte Fläche statt als Kachelmosaik
+lesbar ist.
+
+Die fokussierte Wasser-/Küsten-Suite besteht 31/31, darunter ein Vier-Samen-
+Klima-Sweep für Flussmündungen, jedes D8-Ziel und Seezuflusskanten, ein
+provinzgebundener Reservoir-Regressionstest und der Deichverschleiß durch eine
+Sturmflut. Der unabhängige Benchmark misst 50,8 ms Hydrologie (Standard),
+193,9 ms (kolossal), 3,5 ms kalter Derived-Pass, 2,0 ms bei schwerer Flut,
+56,3 ms für 25 Wasserjahre (schlimmstes Jahr 14,1 ms) und 19 KB
+Speichern/Laden in 0,86/2,4 ms. Der Low-End-WATER-Lauf (1366×768, 70 %
+Render-Scale, 4× CPU-Drosselung, zwei Jahre) hält p95 16,8 ms, 3,34 % über
+33 ms, 0,70 % über 50 ms und Save/Load 269/1.880 ms. Nur das bereits vor
+3.108.5 rote Null-Long-Task-Gate meldet 3 Tasks (max. 77 ms); es wurde nicht
+abgeschwächt. Der deterministische 25-Jahres-Lauf endet mit `ok: true` und
+`common-weal`; der Spielerbeweis `tests/browser/water-ui.mjs` besteht auf
+1440×900 und 390×844. Dokumentation und generierte Spezifikationsabdeckung
+sind mit 3.108.5 synchronisiert.
 
 ## 3.108.4 — Wasser 1.5: Sturmflut trifft die Küste
 

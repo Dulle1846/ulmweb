@@ -691,6 +691,114 @@ test("land movement pays for real water crossings and a bridge removes the ford 
     assert.equal(waterSurveyAt(channel.x, channel.y).sample.travelCost, 1);
 });
 
+test("hydrology invariants hold across seeds and climates, not only the reference realm", () => {
+    for (const [seed, climate] of [[101, "tropical"], [202, "temperate"], [303, "coastal"], [424242, "coastal"]]) {
+        const data = generateWorldData(seed, { ...OPTIONS, climate });
+        const hydrology = buildHydrology({
+            seed, width: data.dims.w, height: data.dims.h, sea: data.sea, climate,
+            heights: data.heights, moistures: data.moistures, temperatures: data.temperatures,
+            resolution: data.resolution, pixW: data.pixW, pixH: data.pixH, riverPaths: data.rivers,
+        });
+        assert.ok(hydrology.counts.rivers > 0 && hydrology.counts.lakes > 0, "seed " + seed + " needs real water");
+        assert.ok(hydrology.lakeInflowEdges, "seed " + seed + " must cache its lake inflow edges");
+        for (const [id, index] of hydrology.lakeInflowEdges) {
+            assert.ok(id >= 0 && hydrology.lakeBasin[index] === id && hydrology.channel[index] === 1,
+                "seed " + seed + " has a bogus lake inflow edge");
+        }
+        for (const river of hydrology.rivers) {
+            const outlet = hydrologyIndexAt(hydrology, river.outlet.x, river.outlet.y);
+            assert.ok(hydrology.water[outlet] === 1 || hydrology.waterDistance[outlet] <= 1,
+                "seed " + seed + " has a river without a real mouth");
+        }
+        for (let index = 0; index < hydrology.channel.length; index++) {
+            if (!hydrology.channel[index]) continue;
+            const target = hydrology.flowTarget[index];
+            assert.ok(target === index || hydrology.heights[target] <= hydrology.heights[index] + 1e-6,
+                "seed " + seed + " has an uphill channel at " + index);
+        }
+    }
+});
+
+test("a reservoir only shields floods in its own province", () => {
+    setup();
+    const origin = findGrid((hydrology, index) => hydrology.channel[index] === 1
+        && !hydrology.water[index] && hydrology.riverId[index] >= 0);
+    assert.ok(origin);
+    const originRegion = surveyAt(origin.x, origin.y).region.id;
+    const makeEvent = revision => {
+        state.water.events = [{
+            id: "flood:1:" + origin.x + ":" + origin.y, kind: "flood", year: 1,
+            x: origin.x, y: origin.y, label: "River flood", note: "test",
+            severity: 0.9, active: true, resolvedYear: 0,
+            repairCost: { gold: 5, wood: 4, stone: 2 }, effect: "test",
+        }];
+        state.water.revision = revision;
+    };
+    const reservoir = () => ({ year: 1, condition: 1, level: 3, mode: null, lastYear: 0, output: 0, stock: 0, storage: 0 });
+    const sameRegion = [];
+    const otherRegion = [];
+    for (let y = 1; y < state.worldH - 1 && (sameRegion.length < 6 || otherRegion.length < 6); y++) {
+        for (let x = 1; x < state.worldW - 1; x++) {
+            if (state.hydrology.water[y * state.worldW + x]) continue;
+            const id = surveyAt(x, y).region.id;
+            if (id === originRegion && sameRegion.length < 6) sameRegion.push(x + ":" + y);
+            else if (id !== originRegion && otherRegion.length < 6) otherRegion.push(x + ":" + y);
+            if (sameRegion.length >= 6 && otherRegion.length >= 6) break;
+        }
+    }
+    assert.equal(sameRegion.length, 6);
+    assert.equal(otherRegion.length, 6);
+    makeEvent(state.water.revision + 1);
+    waterEffectsAt(0, 0);
+    const open = waterFloodExtent();
+    const openDepth = waterFloodAt(origin.x, origin.y);
+
+    state.water.tiles = {};
+    for (const key of otherRegion) state.water.tiles[key] = {
+        works: { reservoir: reservoir() }, drained: false, restored: false, lastYear: 1,
+    };
+    makeEvent(state.water.revision + 1);
+    waterEffectsAt(0, 0);
+    const foreign = waterFloodExtent();
+    assert.equal(foreign.cells, open.cells, "a reservoir in another province must not change this flood");
+    assert.equal(waterFloodAt(origin.x, origin.y), openDepth);
+
+    state.water.tiles = {};
+    for (const key of sameRegion) state.water.tiles[key] = {
+        works: { reservoir: reservoir() }, drained: false, restored: false, lastYear: 1,
+    };
+    makeEvent(state.water.revision + 1);
+    waterEffectsAt(0, 0);
+    const local = waterFloodExtent();
+    assert.ok(local.cells <= open.cells, "local storage must not enlarge the flood");
+    assert.ok(waterFloodAt(origin.x, origin.y) <= openDepth, "local storage must not deepen the flood");
+    assert.ok(local.cells < open.cells || waterFloodAt(origin.x, origin.y) < openDepth,
+        "six reservoirs in the flooded province must reduce its flood");
+});
+
+test("a surge wears the levees that stand in it, so flood defences can fail", () => {
+    setup(SEED, { ...OPTIONS, climate: "coastal" });
+    const shore = findCoastalLand();
+    const first = beginStormSurge({ x: shore.x, y: shore.y, severity: 0.9, heightM: 3.6 });
+    assert.equal(first.ok, true);
+    const key = first.event.x + ":" + first.event.y;
+    state.water.tiles[key] = {
+        // A weakened levee no longer overtops this surge. A full one would keep
+        // its own crest dry and correctly take no wave damage.
+        works: { levee: { year: 1, condition: 0.5, level: 1, mode: null, lastYear: 0, output: 0, stock: 0, storage: 0 } },
+        drained: false, restored: false, lastYear: 1,
+    };
+    state.water.revision += 1;
+    state.dayOfYear += 7;
+    const second = beginStormSurge({ x: shore.x, y: shore.y, severity: 0.9, heightM: 3.6 });
+    assert.equal(second.ok, true);
+    assert.ok(second.damage.works >= 1, "the surge must hit the levee standing in its footprint");
+    const levee = state.water.tiles[key].works.levee;
+    assert.ok(levee.condition < 0.5, "the levee must lose condition when overtopped");
+    assert.equal(levee.lastWaterDamage, "storm-surge");
+    assert.match(second.event.effect, /water work/i);
+});
+
 test("a 25-year run keeps the ledger bounded and validates its save", () => {
     setup();
     for (let year = 1; year <= 25; year++) {
