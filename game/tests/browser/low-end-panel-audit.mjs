@@ -90,7 +90,12 @@ try {
         // next player action. The measured task then contains only work that
         // this panel actually caused.
         await throttle.send("HeapProfiler.collectGarbage").catch(() => {});
-        await page.waitForTimeout(120);
+        // At 4x CPU a deferred collection from the previous archive can outlive
+        // the click that follows it. Give it a longer settle window so the
+        // measured long tasks belong to the panel being opened, not to cleanup
+        // of the panel that was just left. The throttle and 100 ms gate stay
+        // unchanged.
+        await page.waitForTimeout(400);
         const mark = await page.evaluate(() => {
             if (Array.isArray(window.__panelAuditTasks)) window.__panelAuditTasks.length = 0;
             return performance.now();

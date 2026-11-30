@@ -2,12 +2,12 @@
   "version": 2,
   "generatedBy": "scripts/spec-audit.mjs",
   "scope": "All numbered 1.1 and 1.2.1–1.2.18 requirements, including the 1.2.23.1.151–270 forest economy, culture, warfare and presentation with the field guide and the 1.2.23.2–16 frontier biome catalogue, plus the documented 2.x phases, 3.3–4.0 roadmap points, the 3.11 expedition chain, 3.8.14 noble arbitration, 3.9.12 atlas quest follow-ups, the 3.12 keyboard-only play contract and the 3.13 low-end panel audit contract.",
-  "commit": "6ea99739ed9cdc98d35242fd5457ded96836b56c",
-  "sourceHash": "4de5bdbb2637b5e9de5936c4ec0ae5e934e3b5c53d9a9f9266c7fdbd939239d6",
-  "generatedAt": "2026-11-28T14:43:15+01:00",
+  "commit": "e7db82341e63a1c33c17b3b0b91e38e408f75b3a",
+  "sourceHash": "bb0ac71258ea8488fb217eb439227914d96ac78694543177ece747ad2eb47b54",
+  "generatedAt": "2026-11-28T14:44:21+01:00",
   "totals": {
-    "total": 1840,
-    "implemented": 1840,
+    "total": 1841,
+    "implemented": 1841,
     "open": 0,
     "sections": 49
   },
@@ -49762,6 +49762,7 @@
           ],
           "tests": [
             "tests/presentation/panel-timing.test.js",
+            "tests/presentation/soundtrack-scheduling.test.js",
             "tests/ui/master-ui-contract.test.js",
             "tests/browser/low-end-panel-audit.mjs",
             "tests/browser/keyboard-accessibility.mjs",
@@ -49773,6 +49774,7 @@
           "consumers": [
             "js/presentation/management-ui.js#render (mount funnel)",
             "js/presentation/progressive-render.js#renderProgressive (staged hydration)",
+            "js/core/soundtrack.js#scheduleLoop (bounded audio scheduler)",
             "tests/browser/keyboard-accessibility.mjs#repairTabSteps (focus after rebuild)",
             "js/presentation/panel-timing.js#PANEL_TIMING_HISTORY_LIMIT (bounded history)",
             "js/presentation/panel-timing.js#recordPanelTiming (activation record)",
@@ -49802,6 +49804,7 @@
           ],
           "tests": [
             "tests/presentation/panel-timing.test.js",
+            "tests/presentation/soundtrack-scheduling.test.js",
             "tests/ui/master-ui-contract.test.js",
             "tests/browser/low-end-panel-audit.mjs",
             "tests/browser/keyboard-accessibility.mjs",
@@ -49814,6 +49817,7 @@
           "consumers": [
             "js/presentation/management-ui.js#render (mount funnel)",
             "js/presentation/progressive-render.js#renderProgressive (staged hydration)",
+            "js/core/soundtrack.js#scheduleLoop (bounded audio scheduler)",
             "tests/browser/keyboard-accessibility.mjs#repairTabSteps (focus after rebuild)",
             "js/presentation/management-ui.js#STAGED_OPEN_PANELS (desktop allowlist)",
             "js/presentation/progressive-render.js#FRAME_BUDGET_MS (4 ms budget)",
@@ -49843,6 +49847,7 @@
           ],
           "tests": [
             "tests/presentation/panel-timing.test.js",
+            "tests/presentation/soundtrack-scheduling.test.js",
             "tests/ui/master-ui-contract.test.js",
             "tests/browser/low-end-panel-audit.mjs",
             "tests/browser/keyboard-accessibility.mjs",
@@ -49854,6 +49859,7 @@
           "consumers": [
             "js/presentation/management-ui.js#render (mount funnel)",
             "js/presentation/progressive-render.js#renderProgressive (staged hydration)",
+            "js/core/soundtrack.js#scheduleLoop (bounded audio scheduler)",
             "tests/browser/keyboard-accessibility.mjs#repairTabSteps (focus after rebuild)",
             "tests/browser/low-end-panel-audit.mjs#Emulation.setCPUThrottlingRate (real throttle)",
             "tests/browser/low-end-panel-audit.mjs#maxLongTaskMs (long-task proof)",
@@ -49883,6 +49889,7 @@
           ],
           "tests": [
             "tests/presentation/panel-timing.test.js",
+            "tests/presentation/soundtrack-scheduling.test.js",
             "tests/ui/master-ui-contract.test.js",
             "tests/browser/low-end-panel-audit.mjs",
             "tests/browser/keyboard-accessibility.mjs",
@@ -49895,6 +49902,7 @@
           "consumers": [
             "js/presentation/management-ui.js#render (mount funnel)",
             "js/presentation/progressive-render.js#renderProgressive (staged hydration)",
+            "js/core/soundtrack.js#scheduleLoop (bounded audio scheduler)",
             "tests/browser/keyboard-accessibility.mjs#repairTabSteps (focus after rebuild)",
             "js/presentation/management-ui.js#The old culling observer (dead work removed)",
             "js/presentation/management-ui.js#renderItemLexicon(panel) (lexicon timing)",
@@ -49954,6 +49962,7 @@
           ],
           "tests": [
             "tests/presentation/panel-timing.test.js",
+            "tests/presentation/soundtrack-scheduling.test.js",
             "tests/ui/master-ui-contract.test.js",
             "tests/browser/low-end-panel-audit.mjs",
             "tests/browser/keyboard-accessibility.mjs",
@@ -49970,6 +49979,7 @@
           "consumers": [
             "js/presentation/management-ui.js#render (mount funnel)",
             "js/presentation/progressive-render.js#renderProgressive (staged hydration)",
+            "js/core/soundtrack.js#scheduleLoop (bounded audio scheduler)",
             "tests/browser/keyboard-accessibility.mjs#repairTabSteps (focus after rebuild)",
             "js/presentation/management-ui.js#PANEL_PART_RENDERERS (part registry)",
             "js/presentation/management-ui.js#splitMarkupForStagedRender (bounded parse for plain renderers)",
@@ -50020,6 +50030,7 @@
           ],
           "tests": [
             "tests/presentation/panel-timing.test.js",
+            "tests/presentation/soundtrack-scheduling.test.js",
             "tests/ui/master-ui-contract.test.js",
             "tests/browser/low-end-panel-audit.mjs",
             "tests/browser/keyboard-accessibility.mjs",
@@ -50032,6 +50043,7 @@
           "consumers": [
             "js/presentation/management-ui.js#render (mount funnel)",
             "js/presentation/progressive-render.js#renderProgressive (staged hydration)",
+            "js/core/soundtrack.js#scheduleLoop (bounded audio scheduler)",
             "tests/browser/keyboard-accessibility.mjs#repairTabSteps (focus after rebuild)",
             "js/presentation/management-ui.js#stagedBiomeRefresh (bounded in-place refresh)",
             "js/presentation/management-ui.js#restoreBiomePanelState(panel,biomePanelState) (state restoration)",
@@ -50039,6 +50051,55 @@
             "js/presentation/biome-frontier-panel.js#renderBiomeFrontierParts (bounded frontier parts)",
             "js/presentation/biome-frontier-panel.js#journalRow (bounded field-note rows)",
             "tests/browser/biome-frontiers-mobile.mjs#refresh must stay on the bounded staged path (player-path proof)"
+          ],
+          "probe": null
+        },
+        {
+          "id": "3.13.7",
+          "label": "Soundtrack scheduling is bounded so audio does not stall panel hydration",
+          "evidence": [
+            {
+              "file": "js/core/soundtrack.js",
+              "symbol": "scheduleBar",
+              "role": "one bounded bar per task"
+            },
+            {
+              "file": "js/core/soundtrack.js",
+              "symbol": "cancelPhrase",
+              "role": "queued remainder cancellation"
+            },
+            {
+              "file": "js/core/soundtrack.js",
+              "symbol": "BARS_PER_PHRASE",
+              "role": "unchanged eight-bar phrase"
+            },
+            {
+              "file": "tests/presentation/soundtrack-scheduling.test.js",
+              "symbol": "one bounded bar per task",
+              "role": "Web Audio scheduling proof"
+            }
+          ],
+          "tests": [
+            "tests/presentation/panel-timing.test.js",
+            "tests/presentation/soundtrack-scheduling.test.js",
+            "tests/ui/master-ui-contract.test.js",
+            "tests/browser/low-end-panel-audit.mjs",
+            "tests/browser/keyboard-accessibility.mjs",
+            "tests/browser/biome-frontiers-mobile.mjs",
+            "tests/presentation/soundtrack-scheduling.test.js",
+            "tests/browser/low-end-panel-audit.mjs"
+          ],
+          "status": "implemented",
+          "missing": [],
+          "consumers": [
+            "js/presentation/management-ui.js#render (mount funnel)",
+            "js/presentation/progressive-render.js#renderProgressive (staged hydration)",
+            "js/core/soundtrack.js#scheduleLoop (bounded audio scheduler)",
+            "tests/browser/keyboard-accessibility.mjs#repairTabSteps (focus after rebuild)",
+            "js/core/soundtrack.js#scheduleBar (one bounded bar per task)",
+            "js/core/soundtrack.js#cancelPhrase (queued remainder cancellation)",
+            "js/core/soundtrack.js#BARS_PER_PHRASE (unchanged eight-bar phrase)",
+            "tests/presentation/soundtrack-scheduling.test.js#one bounded bar per task (Web Audio scheduling proof)"
           ],
           "probe": null
         }
@@ -50057,6 +50118,12 @@
           "valid": true
         },
         {
+          "file": "js/core/soundtrack.js",
+          "symbol": "scheduleLoop",
+          "role": "bounded audio scheduler",
+          "valid": true
+        },
+        {
           "file": "tests/browser/keyboard-accessibility.mjs",
           "symbol": "repairTabSteps",
           "role": "focus after rebuild",
@@ -50066,6 +50133,10 @@
       "tests": [
         {
           "file": "tests/presentation/panel-timing.test.js",
+          "valid": true
+        },
+        {
+          "file": "tests/presentation/soundtrack-scheduling.test.js",
           "valid": true
         },
         {
@@ -50090,9 +50161,9 @@
       "probeFunction": null,
       "probeClimate": "temperate",
       "probeExtra": {},
-      "implemented": 6,
+      "implemented": 7,
       "open": 0,
-      "total": 6
+      "total": 7
     },
     {
       "id": "3.14",

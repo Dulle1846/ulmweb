@@ -1022,14 +1022,21 @@ const SYSTEM_SPECS = [
             { file: "js/presentation/biome-frontier-panel.js", symbol: "renderBiomeFrontierParts", role: "bounded frontier parts" },
             { file: "js/presentation/biome-frontier-panel.js", symbol: "journalRow", role: "bounded field-note rows" },
             { file: "tests/browser/biome-frontiers-mobile.mjs", symbol: "refresh must stay on the bounded staged path", role: "player-path proof" }
-        ], tests: ["tests/ui/master-ui-contract.test.js", "tests/browser/biome-frontiers-mobile.mjs"] }
+        ], tests: ["tests/ui/master-ui-contract.test.js", "tests/browser/biome-frontiers-mobile.mjs"] },
+        { id: "3.13.7", label: "Soundtrack scheduling is bounded so audio does not stall panel hydration", evidence: [
+            { file: "js/core/soundtrack.js", symbol: "scheduleBar", role: "one bounded bar per task" },
+            { file: "js/core/soundtrack.js", symbol: "cancelPhrase", role: "queued remainder cancellation" },
+            { file: "js/core/soundtrack.js", symbol: "BARS_PER_PHRASE", role: "unchanged eight-bar phrase" },
+            { file: "tests/presentation/soundtrack-scheduling.test.js", symbol: "one bounded bar per task", role: "Web Audio scheduling proof" }
+        ], tests: ["tests/presentation/soundtrack-scheduling.test.js", "tests/browser/low-end-panel-audit.mjs"] }
     ], {
         consumers: [
             { file: "js/presentation/management-ui.js", symbol: "render", role: "mount funnel" },
             { file: "js/presentation/progressive-render.js", symbol: "renderProgressive", role: "staged hydration" },
+            { file: "js/core/soundtrack.js", symbol: "scheduleLoop", role: "bounded audio scheduler" },
             { file: "tests/browser/keyboard-accessibility.mjs", symbol: "repairTabSteps", role: "focus after rebuild" }
         ],
-        tests: ["tests/presentation/panel-timing.test.js", "tests/ui/master-ui-contract.test.js", "tests/browser/low-end-panel-audit.mjs", "tests/browser/keyboard-accessibility.mjs", "tests/browser/biome-frontiers-mobile.mjs"]
+        tests: ["tests/presentation/panel-timing.test.js", "tests/presentation/soundtrack-scheduling.test.js", "tests/ui/master-ui-contract.test.js", "tests/browser/low-end-panel-audit.mjs", "tests/browser/keyboard-accessibility.mjs", "tests/browser/biome-frontiers-mobile.mjs"]
     }),
     section("3.14", "Save/load derived-view roundtrip", [
         { id: "3.14.1", label: "A load resets every bounded derived view before warm-up", evidence: [

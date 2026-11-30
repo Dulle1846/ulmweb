@@ -2,6 +2,9 @@
 let audioContext = null;
 let masterGain = null;
 let loopTimer = null;
+let phraseToken = 0;
+let phraseChannel = null;
+let phraseActive = false;
 let enabled = true;
 let volume = 0.22;
 let unlockBound = false;
@@ -10,6 +13,7 @@ const activeOscillators = new Set();
 const BPM = 82;
 const BEAT = 60 / BPM;
 const BAR = BEAT * 4;
+const BARS_PER_PHRASE = 8;
 const CHORDS = [
     [146.83, 174.61, 220.00], // D minor
     [116.54, 146.83, 174.61], // Bb major
@@ -32,7 +36,7 @@ function getContext() {
     masterGain.gain.value = volume;
     masterGain.connect(audioContext.destination);
     audioContext.addEventListener("statechange", () => {
-        if (audioContext?.state === "running" && enabled && !loopTimer) scheduleLoop();
+        if (audioContext?.state === "running" && enabled && !loopTimer && !phraseActive) scheduleLoop();
     });
     return audioContext;
 }
@@ -93,23 +97,76 @@ function tone(frequency, start, duration, type, gainValue, destination, attack =
     oscillator.stop(start + duration + 0.03);
 }
 
+function closePhraseChannel() {
+    if (!phraseChannel) return;
+    phraseChannel.port1.onmessage = null;
+    try { phraseChannel.port1.close(); } catch { /* already closed */ }
+    try { phraseChannel.port2.close(); } catch { /* already closed */ }
+    phraseChannel = null;
+}
+
+function cancelPhrase() {
+    // A phrase can still be scheduling its remaining bars when music is turned
+    // off or the context restarts. Invalidating the token stops those queued
+    // chunks from layering notes over the next phrase.
+    phraseToken++;
+    phraseActive = false;
+    closePhraseChannel();
+}
+
+function scheduleBar(bar, start, token) {
+    if (token !== phraseToken || !audioContext || !masterGain || !enabled) return false;
+    const chord = CHORDS[Math.floor(bar / 2)];
+    chord.forEach((frequency, index) => {
+        tone(frequency / 2, start + bar * BAR, BAR * 1.92, "triangle", 0.035 - index * 0.004, masterGain, 0.6);
+        tone(frequency, start + bar * BAR, BAR * 1.75, "sine", 0.016, masterGain, 0.45);
+    });
+    const melody = MELODY[Math.floor(bar / 2)];
+    melody.forEach((frequency, note) => {
+        if (!frequency) return;
+        tone(frequency, start + bar * BAR + note * BEAT / 2, BEAT * 0.72, "sine", 0.045, masterGain, 0.025);
+    });
+    return true;
+}
+
 function scheduleLoop() {
-    if (!audioContext || !masterGain || !enabled) return;
+    if (!audioContext || !masterGain || !enabled || phraseActive) return;
+    const token = ++phraseToken;
+    phraseActive = true;
     const start = audioContext.currentTime + 0.12;
-    for (let bar = 0; bar < 8; bar++) {
-        const chord = CHORDS[Math.floor(bar / 2)];
-        chord.forEach((frequency, index) => {
-            tone(frequency / 2, start + bar * BAR, BAR * 1.92, "triangle", 0.035 - index * 0.004, masterGain, 0.6);
-            tone(frequency, start + bar * BAR, BAR * 1.75, "sine", 0.016, masterGain, 0.45);
-        });
-        const melody = MELODY[Math.floor(bar / 2)];
-        melody.forEach((frequency, note) => {
-            if (!frequency) return;
-            tone(frequency, start + bar * BAR + note * BEAT / 2, BEAT * 0.72, "sine", 0.045, masterGain, 0.025);
-        });
+    let bar = 0;
+    const advance = () => {
+        if (token !== phraseToken || !phraseActive) return;
+        if (bar >= BARS_PER_PHRASE) {
+            phraseActive = false;
+            closePhraseChannel();
+            const loopDuration = BAR * BARS_PER_PHRASE;
+            loopTimer = window.setTimeout(scheduleLoop, Math.max(100, loopDuration * 1000 - 120));
+            return;
+        }
+        // Twelve voices used to be created for all eight bars in one task. At
+        // 4x CPU that single Web Audio scheduling pass was a 400-700 ms long
+        // task, long enough to stall a management panel opening. One bar per
+        // task keeps the same absolute start times and the same music, but each
+        // chunk is small enough to stay inside the low-end budget.
+        scheduleBar(bar++, start, token);
+        if (typeof window !== "undefined" && typeof window.MessageChannel === "function") {
+            if (phraseChannel) phraseChannel.port2.postMessage(0);
+            else window.setTimeout(advance, 0);
+        } else {
+            window.setTimeout(advance, 0);
+        }
+    };
+    if (typeof window !== "undefined" && typeof window.MessageChannel === "function") {
+        const channel = new window.MessageChannel();
+        phraseChannel = channel;
+        channel.port1.onmessage = () => {
+            if (channel === phraseChannel) advance();
+        };
+        channel.port2.postMessage(0);
+    } else {
+        window.setTimeout(advance, 0);
     }
-    const loopDuration = BAR * 8;
-    loopTimer = window.setTimeout(scheduleLoop, Math.max(100, loopDuration * 1000 - 120));
 }
 
 export function startSoundtrack() {
@@ -117,7 +174,7 @@ export function startSoundtrack() {
     const context = getContext();
     if (!context) return Promise.resolve(false);
     if (context.state === "running") {
-        if (!loopTimer) scheduleLoop();
+        if (!loopTimer && !phraseActive) scheduleLoop();
         return Promise.resolve(true);
     }
     // Do not await resume(): a blocked context can leave that promise pending
@@ -134,6 +191,7 @@ export function startSoundtrack() {
 export function stopSoundtrack() {
     if (loopTimer !== null) window.clearTimeout(loopTimer);
     loopTimer = null;
+    cancelPhrase();
     // Re-enabling immediately used to layer a fresh eight-bar phrase over the
     // still-sounding old one. Stop the scheduled voices so the toggle is a
     // clean restart, not two soundtracks in counterpoint.

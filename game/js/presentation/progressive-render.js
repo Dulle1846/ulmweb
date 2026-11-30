@@ -247,6 +247,12 @@ export function renderProgressive(container, markup, { immediate = 1, resetScrol
         // one bounded slice per frame and then hand over to the markup parts.
         if (more?.length && run.token === activeRuns.get(container)?.token) {
             parts.splice(run.partIndex, 0, ...more);
+            // A producer that hands over its own parts can still target a
+            // container from the markup it just generated. Register those
+            // selectors before the handed-over parts run, otherwise the target
+            // shell was already enqueued untracked and every record lands on
+            // the panel root instead of inside its section.
+            for (const next of more) registerPartSelectors(next, run.targetSelectors);
             run.parts = parts.length;
             publish({ parts: run.parts });
         }
@@ -271,6 +277,35 @@ export function renderProgressive(container, markup, { immediate = 1, resetScrol
             parent = run.targets.get(into) || container.querySelector(into) || container;
         }
         const roots = [...template.content.childNodes];
+        // A part is already one bounded producer result. Splitting its eight
+        // top-level elements into eight frames made the browser lay out the
+        // same panel eight times; on a 4x CPU budget that paint work, not the
+        // markup, became the long task. An atomic part mounts as one subtree
+        // in one bounded work item while the producer itself stays bounded.
+        if (value?.atomic === true && roots.length) {
+            const fragment = document.createDocumentFragment();
+            for (const root of roots) {
+                registerTreeTargets(root, run);
+                fragment.appendChild(root);
+            }
+            // A nested target can be generated after this part was prepared
+            // (the biome region list is written by an earlier part but its
+            // selector only appears in a later continuation). Resolve the
+            // target when the work item runs: by then the container is either
+            // mounted or still tracked as a queued shell.
+            const targetSelector = typeof value.into === "string" ? value.into : null;
+            const work = () => {
+                if (run.token !== activeRuns.get(container)?.token) return false;
+                const target = (targetSelector && container.querySelector(targetSelector))
+                    || (targetSelector && run.targets.get(targetSelector))
+                    || parent;
+                target.appendChild(fragment);
+                return true;
+            };
+            work.card = value.card === true;
+            queue.push(work);
+            return;
+        }
         for (const root of roots) enqueueTree(parent, root, queue, run.token, run);
     };
     activeRuns.set(container, run);

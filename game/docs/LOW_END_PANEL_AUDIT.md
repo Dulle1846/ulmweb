@@ -1,4 +1,4 @@
-# Low-end panel audit (3.91.1)
+# Low-end panel audit (3.92.1)
 
 The management deck is the part of Kings & Cards that grows most with a living
 realm. This release makes its cost visible and keeps every newly added panel on
@@ -64,6 +64,12 @@ the same bounded mount path that was already proven on phones.
   thunks alive after a panel completes or is cancelled, so switching through
   the whole deck does not make each later tab pay for an earlier archive's dead
   DOM or retained string buffers.
+- **Music scheduling no longer competes with a panel click.** The eight-bar
+  soundtrack phrase still creates the same 96 voices with the same absolute
+  start times, but one bar is scheduled per message task instead of all eight
+  inside one callback. At 4x CPU the old pass alone was a 400-700 ms long task;
+  stopping music invalidates the queued remainder so a restart cannot layer two
+  phrases.
 - **The 25-year gate keeps its 30-second budget.** Warehouse totals now follow
   direct writes incrementally and a validated geography is recognised without
   repeated helper calls. This removes test-only CPU contention from the
@@ -81,6 +87,7 @@ after a panel rebuild.
 
 ```bash
 npm run test:panel-audit
+node --test tests/presentation/soundtrack-scheduling.test.js
 npm run test:keyboard
 ```
 

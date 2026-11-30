@@ -197,14 +197,49 @@ function groupEntries(rows) {
     return { groups: visibleGroups, hiddenGroups: groups.length - visibleGroups.length };
 }
 
+// A search result must be visible at once. Browsing the archive opens enough of
+// the first categories to show a useful shelf (around sixteen records) and
+// every category that holds a player-made record; the remaining categories stay
+// one click away. Sixteen expanded groups used to shape and lay out all 120
+// reference rows in one click task, which was the dominant native cost of the
+// panel. Folded groups keep their rows in the producer and hydrate on demand,
+// so a crafted item is never hidden behind a fold.
+const DEFAULT_OPEN_ROWS = 16;
+export function openCategories(groups, expandAll) {
+    const opened = new Set();
+    if (expandAll) {
+        for (const [category] of groups) opened.add(category);
+        return opened;
+    }
+    let shown = 0;
+    for (const [category, groupRows] of groups) {
+        opened.add(category);
+        shown += groupRows.length;
+        if (shown >= DEFAULT_OPEN_ROWS) break;
+    }
+    for (const [category, groupRows] of groups) {
+        if (groupRows.some(row => row.origin === "crafted")) opened.add(category);
+    }
+    return opened;
+}
+
 function groupShell(groups) {
     const narrow = isNarrowViewport();
+    const opened = openCategories(groups, Boolean(query.trim()));
     return groups.map(([category, groupRows]) => {
-        if (narrow) lazyGroupRows.set(category, groupRows);
-        return '<details class="item-lexicon__group"' + (narrow ? ' data-item-group="' + esc(category) + '"' : ' open') + '>' +
+        const open = !narrow && opened.has(category);
+        const lazy = !open;
+        if (lazy) lazyGroupRows.set(category, groupRows);
+        const detailsAttrs = narrow || lazy
+            ? ' data-item-group="' + esc(category) + '"'
+            : (open ? ' open' : '');
+        const bodyAttrs = narrow || lazy
+            ? ' data-item-group-body'
+            : ' data-item-rows="' + esc(category) + '"';
+        return '<details class="item-lexicon__group"' + detailsAttrs + '>' +
             '<summary><span>' + esc(itemCategoryLabel(category).toUpperCase()) + '</span><b>' + groupRows.length + '</b></summary>' +
-            '<div class="item-lexicon__rows"' + (narrow ? ' data-item-group-body' : ' data-item-rows="' + esc(category) + '"') + '>' +
-            (narrow ? '' : groupRows.map(renderEntry).join("")) +
+            '<div class="item-lexicon__rows"' + bodyAttrs + '>' +
+            (lazy ? '' : groupRows.map(renderEntry).join("")) +
             '</div></details>';
     }).join("");
 }
@@ -234,6 +269,7 @@ function stagedLexiconParts(container) {
     const late = { catalog: null, signature: "", rows: [], visible: [], groups: [], hiddenGroups: 0 };
     return [
         () => {
+            lazyGroupRows.clear();
             if (!visibleLimit) visibleLimit = pageSize();
             late.catalog = getCatalog();
             if (activeCategory !== "all" && activeCategory !== "crafted" && !late.catalog.categoryCounts[activeCategory]) activeCategory = "all";
@@ -275,16 +311,22 @@ function stagedLexiconParts(container) {
                 '</div>';
             const search = '<label class="item-lexicon__search"><span>SEARCH THE WHOLE LEXICON</span><input id="item-lexicon-query" type="search" inputmode="search" autocomplete="off" spellcheck="false" placeholder="Timber, sword, book, workshop…" value="' + esc(query) + '" aria-label="Search all items"></label>';
             const meta = '<div class="item-lexicon__meta"><span>' + resultLabel + '</span><span>SHOWING ' + late.visible.length.toLocaleString("en-US") + ' / ' + rows.length.toLocaleString("en-US") + '</span></div>';
+            const opened = openCategories(late.groups, searchActive);
             const groupParts = [
                 { into: ".item-lexicon", html: '<div class="item-lexicon__groups"></div>' },
-                ...late.groups.map(([category, groupRows]) => ({
-                    into: ".item-lexicon__groups",
-                    html: '<details class="item-lexicon__group" open><summary><span>' + esc(itemCategoryLabel(category).toUpperCase()) + '</span><b>' + groupRows.length + '</b></summary>' +
-                        '<div class="item-lexicon__rows" data-item-rows="' + esc(category) + '"></div></details>'
-                }))
+                ...late.groups.map(([category, groupRows]) => {
+                    const open = opened.has(category);
+                    if (!open) lazyGroupRows.set(category, groupRows);
+                    return {
+                        into: ".item-lexicon__groups",
+                        html: '<details class="item-lexicon__group"' + (open ? ' open' : ' data-item-group="' + esc(category) + '"') + '><summary><span>' + esc(itemCategoryLabel(category).toUpperCase()) + '</span><b>' + groupRows.length + '</b></summary>' +
+                            '<div class="item-lexicon__rows"' + (open ? ' data-item-rows="' + esc(category) + '"' : ' data-item-group-body') + '></div></details>'
+                    };
+                })
             ];
             const rowParts = [];
             for (const [category, groupRows] of late.groups) {
+                if (!opened.has(category)) continue;
                 for (const slice of chunkRows(groupRows, STAGED_ROW_CHUNK)) {
                     rowParts.push({
                         into: '[data-item-rows="' + esc(category) + '"]',
@@ -319,6 +361,7 @@ function stagedLexiconParts(container) {
 
 function paint(container, { force = false, staged = false } = {}) {
     if (staged) return stagedLexiconParts(container);
+    lazyGroupRows.clear();
     const active = document.activeElement;
     const searchFocused = active?.id === "item-lexicon-query" && container.contains(active);
     const selectionStart = searchFocused ? active.selectionStart : null;

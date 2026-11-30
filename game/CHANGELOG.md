@@ -1,15 +1,15 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.91.2`
-**Next development line:** `3.91.0-dev`
+**Current production version:** `3.92.2`
+**Next development line:** `3.92.2-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
-**Last repository verification:** 2026-11-28 (UTC)
+**Last repository verification:** 2026-11-30 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
 
-## 3.91.2 — Save/load derived-view roundtrip
+## 3.92.2 — Save/load derived-view roundtrip
 
 Loading a realm replaces the live state beneath several bounded module-level
 memos. A single DOM-free invalidation now clears every survey, catalog, route,
@@ -21,6 +21,8 @@ without extra clicks or extra simulation work.
 A frontier action rebuilds its biome ledger through the same bounded part
 producers as a tab opening, so the new LAST DECISION result appears without a
 single large insertion task or losing the open card, scroll position and focus.
+This release carries the final 3.92.1 panel and audio budget work forward, so a
+loaded realm uses the folded Lexicon and skip-contained cards as well.
 
 Save schema 15 stays unchanged. The optional forest-industry fields and nested
 campaign/contract DTOs still travel through the real save pipeline, and legacy
@@ -29,12 +31,47 @@ repeating the reset is idempotent and that all bounded derived caches are empty;
 the real-browser proof founds, saves, mutates, loads through the real button and
 verifies that the visible panel and the forest model resolve to the loaded realm.
 
-## 3.91.1 — Low-end panel render audit
+## 3.92.0 — Frontier-Langzeitketten: 600 neue Einträge, drei Stufen und zwei Zyklen pro Site
 
-Every panel deck now has a bounded, inspectable mount budget and a real
-four-times-throttled Chromium proof. This is presentation instrumentation and
-bounded staging only: no save schema bump, no new RNG stream and no simulation
-or per-frame work.
+Der Frontier-Katalog verdoppelt seine Tiefe: **360 Artengruppen** (24 pro
+Site), **180 Spezialisten**, **180 benannte Störungen**, **120 Güter**, **180
+Relikt-Schichten**, **180 Feldnotizen** und **30 wiederkehrende Zyklen**. Jede
+der 15 Sites hat jetzt zwölf Feldnotizen in drei Stufen mit je vier Notizen.
+
+Die Kette liest echte Zähler: Survey, Deep Survey, Conservation, Restoration,
+Harvest, Stabilisation, Condition, Hazard, Klima-Analogstufe, Relikt-Schichten,
+lebende Spezialisten, Zyklus-Ernten und abgeschlossene Rotationen. Stufe 2
+öffnet erst nach allen vier Stufe-1-Notizen, Stufe 3 nach allen vier
+Stufe-2-Notizen; die erreichbare Stufe wird pro Aufruf einmal fixiert, damit
+eine Aktion nicht kaskadiert. Die Grants steigen von **18–34 Gold (T1)** über
+**40–76 Gold (T2)** auf **96–128 Gold (T3)** und zahlen zusätzlich Moral,
+Nahrung, Holz, Stein, Legitimität, Fraktionszustimmung, diplomatische
+Beziehungen oder Garnisonsmoral. Die letzte Stufe vergibt eine dauerhafte
+**Kronen-Charta**: +0,55 Condition pro Jahr und +8 % Güterertrag.
+
+Jede Site hat zwei Zyklen: eine **4-Jahres-Rotation** mit Harvest- und
+Regenerationsfenster und einen **20-Jahres-Bogen**. Harvests zahlen einmal pro
+Periode; die bezahlte Periode wird in `site.cycles` gespeichert, sodass
+Save/Load nicht doppelt zahlt. Lange Harvests schreiben in Ressourcen, Moral,
+Politik, Diplomatie, Soldatenmoral und Wildmagie/Korruption — die Biome sind
+damit sichtbar mit Wirtschaft, Krieg, Bevölkerung und Magie verbunden.
+
+**Sicherheit:** Save-Schema 15 und additives `state.biomeFrontiers` bleiben
+unverändert. Alte sechs Notizen behalten ihre IDs, werden den Stufen 1/1/1, 2/2
+und 3 zugeordnet und ihre Grants steigen mit der Stufe. Der Jahrespass bleibt
+ein Durchlauf über 15 Sites; die Zyklen laufen im selben Pass, ohne Per-Frame-
+oder Per-Tick-Arbeit. Unerforschte Sites bleiben wirtschaftlich stumm: die
+Ökologie läuft weiter, aber Feldnotizen und Zyklusfenster zahlen erst nach der
+ersten Survey. So bleiben lange Kampagnen deterministisch und werden nicht
+passiv durch Biome umbalanciert, die der Spieler nie betreten hat.
+
+**Verifikation:** 14 Systemtests inklusive Stufen-Gating, einmaliger
+T2-Belohnung, Save-Roundtrip, Zyklus- und Cross-System-Effekten, 25-Jahres-
+Determinismus und 300-Jahres-Soak; Desktop-Spielerpfad mit 360/180/180/120/180
+Einträgen und echtem Save/Reload; Mobile-/Querformat-Pfad auf sechs Viewports
+inklusive Stufe 1 → 2 und Save/Reload auf 640×360.
+
+## 3.92.1 — Low-End-Panels und Audio-Budget für das vertiefte Frontier-Register
 
 - **Panel timing is observable.** `window.__panelTiming` keeps its legacy flat
   fields and adds a history capped at 64 records, including generated parts,
@@ -47,9 +84,10 @@ or per-frame work.
 - **Heavy markup is generated in parts.** The forest atlas, people register,
   Royal Stores, building register, Lexicon, exploration and biome decks split
   section generation as well as DOM mounting. The forest survey streams one
-  bounded slice per frame while preserving the exact strided sample. The
-  expanded frontier register keeps its twelve cohorts, six specialists, six
-  hazards, four goods and six field notes per site inside these bounded parts.
+  bounded slice per frame while preserving the exact strided sample. Each of
+  the fifteen frontier sites now contributes bounded shells, cycles, hazards,
+  cohorts, specialists, tiered journals, relics, goods and site record parts
+  instead of one large producer and template parse.
 - **Low-end proof.** A software-canvas, 4x-throttled Chromium run visits every
   panel with real deck clicks and checks the recorded mounts against unchanged
   100 ms long-task and 33 ms frame budgets. The fifteen frontier ecosystem cards
@@ -60,6 +98,22 @@ or per-frame work.
   ledger after a frontier action reuses the same staged producers, so the new
   LAST DECISION and FIELD JOURNAL results appear without a single large
   insertion task or a lost open card, scroll position and focus.
+- **The Lexicon folds its long tail.** Browsing the archive opens enough of the
+  first categories for a useful shelf, plus every category that holds a
+  player-made record; the remaining categories hydrate when the player opens
+  them and every search result expands at once. Sixteen expanded groups had
+  shaped and laid out 120 reference rows in one click task, which was the
+  dominant native cost of the panel. A crafted item is never hidden, so the
+  workshop's direct link to a fresh weapon or book still lands on a visible
+  record.
+- **Store cards are skip-contained.** The Royal Stores detail and physical-goods
+  cards now join the same `content-visibility` boundary as the biome and forest
+  cards, so an offscreen chart or ledger line no longer relayouts with every
+  bounded mount.
+- **Audio scheduling is bounded too.** The procedural soundtrack keeps its
+  eight-bar phrase and all 96 voices, but schedules one bar per message task.
+  The previous single callback was a 400-700 ms long task at 4x CPU and stalled
+  panel hydration; stopping music now cancels the queued remainder.
 
 ## 3.91.0 — Frontier-Katalog: 326 neue Arten, Störungen, Güter und Feldnotizen
 
