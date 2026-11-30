@@ -1,13 +1,62 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.109.0`
-**Next development line:** `3.109.0-dev`
+**Current production version:** `3.109.1`
+**Next development line:** `3.109.1-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-11-30 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.109.1 — Wasser 1.5: Kolossaler Hydrologie-Erstbau entlastet
+
+Diese Fassung behebt den in 3.109.0 offen ausgewiesenen Kostenanstieg des
+kolossalen Hydrologie-Erstbaus, ohne die erzeugte Welt zu verändern. Der
+Profiler zeigte weder einen einzelnen neuen Heißpunkt noch einen D8-Fehler,
+sondern die Summe aus wiederholten Vollkarten-Durchläufen, viele pro Build neu
+allokierte Kartenarrays samt GC, redundanten Vollkarten-Arrays für Strahler,
+Queues und Gesehen-Marken, der Kaltstart-Interpretation der übergroßen
+`buildHydrology`-Funktion und einer Distanz-BFS, die zuerst jede Ozeanzelle in
+die Queue schob. Die Optimierung entfernt genau diese Ursachen:
+
+- Sampling, See-/Küstenmaske und Reliefsteigung laufen für exakte Quellen in
+einem Durchlauf; die allgemeine Samplerstrecke bleibt unverändert.
+- Basisklassifikation, Feuchtgebiete, Zähler, Wasserfall-Kandidaten und
+  Seezufluss-Kanten teilen sich einen Rasterdurchlauf; Fluss-Overrides laufen
+  nur noch über die wenigen Kanalzellen.
+- Ein wiederverwendeter `Int32Array`-Arbeitspuffer dient Pfadgraph,
+  Nebenfluss-, Distanz-, Fluss- und Seen-BFS. Pfadziel und Richtung stecken in
+  einem Wort; `feed`, drei volle Strahler-Arrays und `seedMark` entfallen.
+- Die Distanz-BFS startet nur am ersten Nicht-Quell-Ring statt an jeder
+  Ozeanzelle; der D8-Innenbereich überspringt acht Randprüfungen; der
+  Höhen-Bucket wird direkt berechnet.
+- Der gecachte Basis-Grid klont nur noch die Arrays, die eine saisonale
+  Aktualisierung wirklich verändert.
+
+**Gleichheitsbeweis:** 16/16 Hydrologie-Signaturen (Kanalzellen, Wasser-/Typ-/
+Feucht-Masken, `flowTarget`, `flowDirection`, `flowAccum`, Strahler-Ordnung,
+Breite, Wasserdistanz, Seebecken, Wasserkomponente, Fluss-ID, Seen, Flüsse,
+Mündungen, Seezuflüsse, Quellen und Wasserfälle) sind gegen den eingefrorenen
+3.109.0-Stand exakt gleich; zusätzlich 7/7 Flut-/Qualitätsfälle (Flutfeld,
+Surge, Last, Verschmutzung, Qualität entlang der Kanäle, Flutausdehnung).
+Terrain-Version, D8-Graph und Invarianten bleiben unverändert. Fokussiert:
+Wasser + See 36/36, 25-Jahres-Kampagne `ok: true` (`common-weal`, 3 Agenda-
+Stufen).
+
+**Gemessen** mit `scripts/water-second-pass-audit.mjs`: 43,3 / 34,4 / 26,5 ms
+für temperiert / arid / Schnee, 37,6 ms Standardgröße und 272,6 ms kolossal
+sequenziell (vorher 491,8 ms). In einer 8-Lauf-Session frischer Prozesse:
+kolossal 208,6 / 223,2 / 228,1 / 244,2 / 244,4 / 247,2 / 274,6 / 276,5 ms
+(Median 244,3, Spanne 67,9), Baseline im selben Lauf 247,5 / 272,1 / 276,6 /
+286,7 / 306,8 / 307,0 / 317,2 / 391,3 ms (Median 296,8). Standard temperiert
+46,7–65,5 ms (Median 50,4), arid 49,1–89,9 ms (Median 51,8), jeweils gegen
+Baseline 60,5–92,9 / 63,2–79,4 ms. Die 232-ms-Zielmedian und „kein Lauf über
+250 ms“ wurden in dieser Session wegen der starken Host-Streuung nicht sauber
+erreicht; die Einzelwerte und die Baseline derselben Session stehen oben, statt
+einen Lauf zu verstecken. 25 Wasserjahre: 75,61 ms gesamt / 10,16 ms
+schlimmstes Jahr. Speichern: 18.550 B. Die kolossale Hydrologie bleibt einmalige
+Ladezeit, kein Frame- oder Tick-Arbeitsschritt.
 
 ## 3.109.0 — Wasser 1.5: echtes Flussnetz, Nebenflüsse und Abflussgeometrie
 
