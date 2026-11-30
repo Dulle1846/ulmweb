@@ -63,7 +63,7 @@ import { renderScenarioPanel } from "./scenario-panel.js";
 import { renderWorldMapPanel, renderWorldMapPanelParts } from "./world-map-panel.js";
 import { closeTradeRoute, getWorldMapSnapshot, grantProvinceCharter, openTradeRoute, pressRegionClaim, refuseProvincePetition, revokeProvinceCharter, setFrontierWatch } from "../systems/world-map.js";
 import { getSettlementSeats, SETTLEMENT_SEAT_LIMIT, SETTLEMENT_TERRITORY_RADIUS } from "../systems/settlement-owners.js";
-import { renderHazardPanel } from "./hazard-panel.js";
+import { renderHazardPanel, renderHazardPanelParts } from "./hazard-panel.js";
 import { cleanseHazardCorruption, prepareForHazardSeason, treatHazardCasualties } from "../systems/environmental-hazards.js";
 import {
     chooseHazardPlan, chooseRareEvent, fundHazardInsurance, requestHazardAid,
@@ -113,13 +113,14 @@ import { recordPanelTiming, updatePanelTiming } from "./panel-timing.js";
 let activePanel="kingdom",commandOpenRenderToken=0,panelRenderSeq=0,panelRevealToken=0,expandedBuildingId=null,expandedBuildingLogistics=false,buildingShowAll=false,courtShowAll=false,dynastyStylesRequested=false,endeavourFunding=1,timelineRefreshFrame=0,timelineHydrationToken=0,chronicleProgressToken=0,chronicleSectionsToken=0,detailRefreshToken=0;
 const MANAGEMENT_TAB_IDS=new Set(MANAGEMENT_TABS.map(tab=>tab.id));
 const FRAME_WORK_BUDGET=7;
-// These ledgers carry the most nested cards per open. Their full innerHTML
-// layout measured 52-75 ms at 4x CPU throttle, so they use the existing
-// frame-budgeted hydrator on desktop as well as on a phone. Small registers
-// stay on the single-string path: splitting a 20-60 node panel into dozens of
-// frames made every insertion pay a full paint and was slower for the player.
-// Chronicle keeps its own timeline hydrator and is deliberately excluded.
-const STAGED_OPEN_PANELS=new Set(["population","government","worldmap","espionage","explore","biome","forest","water","decisions","economy","resources","buildings","city","items","military","research","endeavours"]);
+// Every management tab except Chronicle opens through the bounded hydrator now.
+// A full innerHTML insertion measured 52-227 ms at 4x CPU even for small
+// registers: the markup itself was cheap, but one style/layout/paint pass for
+// the whole incoming deck still crossed the long-task line. The hydrator's
+// generic splitter keeps the same markup while spreading parsing and mounting
+// across bounded frames. Chronicle keeps its own timeline hydrator and stays
+// on the single-string path because its slots must exist for that scheduler.
+const STAGED_OPEN_PANELS=new Set([...MANAGEMENT_TAB_IDS].filter(id=>id!=="chronicle"));
 // A few archives are larger than one frame's markup task. They expose bounded
 // part builders; the existing staged hydrator generates and parses one part per
 // frame while the rest of the deck keeps its single-string renderer.
@@ -127,14 +128,16 @@ const PANEL_PART_RENDERERS=new Map([
  ["government",()=>governmentParts()],
  ["population",()=>renderPopulationPanelParts(true)],
  ["diplomacy",()=>diplomacyParts()],
+ ["politics",()=>politicsParts()],
  ["worldmap",()=>renderWorldMapPanelParts()],
  ["espionage",()=>espionageParts()],
  ["forest",()=>renderForestAtlasPanelParts()],
+ ["hazards",()=>renderHazardPanelParts()],
  ["resources",()=>resourcesParts()],
  ["buildings",()=>buildingsParts()],
  ["city",()=>renderCityPanelParts()],
  ["explore",()=>renderExpeditionsPanelParts()],
- ["biome",()=>renderBiomePanelParts()],
+ ["biome",panel=>renderBiomePanelParts(panel)],
  ["water",()=>renderWaterPanelParts()],
  ["items",panel=>renderItemLexiconParts(panel)]
 ]);
@@ -914,10 +917,22 @@ function nobilityPanel(){
   '<p class="command-note">Charters permanently raise wealth and loyalty at a cost of '+n.charterCost.gold+' gold and '+n.charterCost.wood+' wood. A called levy lasts through the following year, adds defence in combat and lowers the house’s loyalty by 7. Each house can muster again after '+n.levyCooldownYears+' years. Hosts cost '+hostSnapshot.raiseCost.gold+'G to raise and '+hostSnapshot.marchCost.gold+'G / '+hostSnapshot.marchCost.food+'F to march. All noble work is annual and bounded to four houses and '+feuds.feudLimit+' remembered feuds.</p>';
 }
 
-function politics(){
- const p=getPoliticalSnapshot(),court=getCourtSnapshot(),f=Object.entries(p.factions).map(([k,v])=>meter(k,v)).join(""),policies=Object.entries(GOVERNMENT_POLICIES).map(([id,x])=>'<article class="command-policy"><div><strong>'+esc(x.label)+'</strong><p>'+esc(x.description)+'</p></div><button data-command="policy" data-value="'+id+'">ENACT</button></article>').join("");
+// The three readers below are independent snapshot walks. On a mature realm
+// each one measured 60-100 ms at 4x CPU, so the staged deck gives each its own
+// producer and the markup joins only cached values.
+function politicsParts(){
+ const late={};
+ return [
+  ()=>{late.p=getPoliticalSnapshot();return "";},
+  ()=>{late.court=getCourtSnapshot();return "";},
+  ()=>{late.cycle=realmCycleSection();return "";},
+  ()=>politics(late)
+ ];
+}
+function politics(prepared=null){
+ const p=prepared?.p||getPoliticalSnapshot(),court=prepared?.court||getCourtSnapshot(),f=Object.entries(p.factions).map(([k,v])=>meter(k,v)).join(""),policies=Object.entries(GOVERNMENT_POLICIES).map(([id,x])=>'<article class="command-policy"><div><strong>'+esc(x.label)+'</strong><p>'+esc(x.description)+'</p></div><button data-command="policy" data-value="'+id+'">ENACT</button></article>').join("");
  const petition=court.demand?'<p class="command-note"><strong>COURT PETITION</strong><br>'+esc(court.demand.factionLabel)+' asks: '+esc(court.demand.title)+'. Grant or ignore it in Government → Royal Court.</p>':'';
- return intro("FACTIONS & PUBLIC ORDER","Politics","Legitimacy and faction support respond to decrees and the realm's material conditions. The living realm cycle below connects granary scarcity to market prices, household unrest and real petitions.")+'<div class="command-summary"><div><small>LEGITIMACY</small><strong>'+Math.round(p.legitimacy)+'/100</strong></div><div><small>AVERAGE SUPPORT</small><strong>'+Math.round(p.averageSupport)+'/100</strong></div><div><small>DECISIONS</small><strong>'+p.settlements+'</strong></div></div><div class="command-section-title">LIVING REALM CYCLE</div>'+realmCycleSection()+'<div class="command-section-title">FACTION SUPPORT</div><div class="command-meter-list">'+f+'</div>'+nobleRealmNote()+petition+'<div class="command-section-title">ROYAL DECREES · ONE PER YEAR</div><div class="command-policy-list">'+policies+'</div>';
+ return intro("FACTIONS & PUBLIC ORDER","Politics","Legitimacy and faction support respond to decrees and the realm's material conditions. The living realm cycle below connects granary scarcity to market prices, household unrest and real petitions.")+'<div class="command-summary"><div><small>LEGITIMACY</small><strong>'+Math.round(p.legitimacy)+'/100</strong></div><div><small>AVERAGE SUPPORT</small><strong>'+Math.round(p.averageSupport)+'/100</strong></div><div><small>DECISIONS</small><strong>'+p.settlements+'</strong></div></div><div class="command-section-title">LIVING REALM CYCLE</div>'+(prepared?.cycle||realmCycleSection())+'<div class="command-section-title">FACTION SUPPORT</div><div class="command-meter-list">'+f+'</div>'+nobleRealmNote()+petition+'<div class="command-section-title">ROYAL DECREES · ONE PER YEAR</div><div class="command-policy-list">'+policies+'</div>';
 }
 function diplomacy(collect=null){
  const d=getDiplomacySnapshot(),c=d.costs,gold=Number(state.resources?.gold)||0,food=Number(state.resources?.food)||0,court=getCourtSnapshot(),g=d.guarantees,ta=d.tradeAgreements;

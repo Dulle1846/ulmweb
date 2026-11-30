@@ -821,156 +821,200 @@ function naturalCohortsFor(stand, density, seed, x, y, year, stockRatio, soil, a
 // is omitted the shared stand is built from the context exactly like the
 // renderer does. `context.records` is the small persistent felling/planting
 // ledger, if any.
-export function treeVegetationAt(x, y, context = {}) {
-    const tx = Math.floor(number(x));
-    const ty = Math.floor(number(y));
-    const seed = Math.max(1, Math.floor(number(context.seed)));
-    const climate = String(context.climate || 'temperate');
-    const year = Math.max(1, Math.floor(number(context.year, 1)));
-    const dayOfYear = number(context.dayOfYear, 150);
-    const season = seasonalState(dayOfYear, climate);
-    const stockRatio = clamp01(number(context.stockRatio, 1));
-    const stand = context.stand || forestStandAt(tx + 0.5, ty + 0.5, {
-        seed,
-        moisture: clamp01(number(context.moisture, 0.55)),
-        temperature: clamp01(number(context.temperature, 0.55)),
-        height: clamp01(number(context.height, 0.45)),
-        climate,
-        forests: number(context.forests, 52),
-        stockRatio,
-        rockLine: number(context.rockLine, 0.92),
-        succession: context.succession || null,
-        drainage: number(context.drainage, 0),
+// A mature woodland parcel used to be computed in one 140-170 ms producer at
+// 4x CPU. The three preparation stages below are pure and idempotent, so the
+// staged management deck can spread the same deterministic work over frames.
+// The ordinary single-string callers still run all stages in one turn.
+export function createTreeVegetationBuild(x, y, context = {}) {
+    return {
+        x: Math.floor(number(x)),
+        y: Math.floor(number(y)),
+        seed: Math.max(1, Math.floor(number(context.seed))),
+        climate: String(context.climate || 'temperate'),
+        year: Math.max(1, Math.floor(number(context.year, 1))),
+        dayOfYear: number(context.dayOfYear, 150),
+        season: seasonalState(number(context.dayOfYear, 150), String(context.climate || 'temperate')),
+        stockRatio: clamp01(number(context.stockRatio, 1)),
+        context,
+        stand: context.stand || null,
+        density: context.density || null,
+        prepared: { base: false, goods: false, understory: false },
+    };
+}
+
+export function prepareTreeVegetationBase(build) {
+    if (build.prepared.base) return build;
+    const stand = build.stand || forestStandAt(build.x + 0.5, build.y + 0.5, {
+        seed: build.seed,
+        moisture: clamp01(number(build.context.moisture, 0.55)),
+        temperature: clamp01(number(build.context.temperature, 0.55)),
+        height: clamp01(number(build.context.height, 0.45)),
+        climate: build.climate,
+        forests: number(build.context.forests, 52),
+        stockRatio: build.stockRatio,
+        rockLine: number(build.context.rockLine, 0.92),
+        succession: build.context.succession || null,
+        drainage: number(build.context.drainage, 0),
     });
-    const density = context.density || vegetationDensityAt(tx + 0.5, ty + 0.5, {
-        seed, climate, dayOfYear, stand, year: number(context.year, 1),
+    const density = build.density || vegetationDensityAt(build.x + 0.5, build.y + 0.5, {
+        seed: build.seed, climate: build.climate, dayOfYear: build.dayOfYear, stand,
+        year: number(build.context.year, 1),
     });
-    const soil = soilFor(stand, density, seed, tx, ty, context.records);
-    const altitude = altitudeBandFor(number(stand?.height, context.height));
-    const forest = Boolean(stand?.forest);
-    const canopy = canopyCohorts(stand, seed, tx, ty);
-    const parcel = buildIndividuals(stand, tx, ty, seed, stockRatio, context.records);
-    const baselineIndividuals = Array.isArray(parcel) ? parcel : parcel.trees;
-    const stumps = Array.isArray(parcel) ? 0 : parcel.stumps;
-    const felled = Array.isArray(parcel) ? 0 : parcel.felled;
-    const managedCohorts = managedCohortsFor(stand, context.records, year, soil, altitude, climate);
-    const naturalCohorts = naturalCohortsFor(stand, density, seed, tx, ty, year, stockRatio, soil, altitude, climate);
-    const cohorts = [...naturalCohorts, ...managedCohorts].slice(0, TREE_COHORT_LIMIT);
-    const individuals = [...cohorts.map(cohortTree), ...baselineIndividuals].slice(0, 7);
-    const planted = Math.max(0, Number(context.records?.planted?.length) || 0);
-    const established = establishedFor(context.records);
-    const goods = forestGoodsFor(stand && { ...stand, productivity: number(stand.productivity, 0.55) }, dayOfYear, climate);
-    const seasonalGoods = new Set((goods || []).map(entry => entry.id));
-    const understory = buildUnderstory(stand, density, seed, tx, ty, soil,
-        context.records, season, seasonalGoods);
-    const hedge = hedgeStateFor(context.records, year);
-    const planting = plantingSpeciesFor(stand, soil, altitude, climate, context.records);
-    const plantingForeign = foreignPlantingSpeciesFor(stand, soil, altitude, climate, context.records);
-    const leafPhase = leafPhaseFor(stand, season);
-    const leafInfo = TREE_LEAF_PHASES[leafPhase];
-    const fire = fireStateFor(stand, season);
-    if (hedge?.active) {
-        fire.risk = round(clamp01(fire.risk - hedge.effects.fireBreak * 0.5), 2);
-        fire.level = fire.risk > 0.62 ? 'severe' : fire.risk > 0.38 ? 'high' : fire.risk > 0.2 ? 'moderate' : 'low';
-        fire.levelDe = fire.risk > 0.62 ? 'sehr hoch' : fire.risk > 0.38 ? 'hoch' : fire.risk > 0.2 ? 'mäßig' : 'gering';
-        fire.hedgeProtected = true;
+    build.stand = stand;
+    build.density = density;
+    build.soil = soilFor(stand, density, build.seed, build.x, build.y, build.context.records);
+    build.altitude = altitudeBandFor(number(stand?.height, build.context.height));
+    build.forest = Boolean(stand?.forest);
+    build.canopy = canopyCohorts(stand, build.seed, build.x, build.y);
+    const individuals = buildIndividuals(stand, build.x, build.y, build.seed, build.stockRatio, build.context.records);
+    build.baselineIndividuals = Array.isArray(individuals) ? individuals : individuals.trees;
+    build.stumps = Array.isArray(individuals) ? 0 : individuals.stumps;
+    build.felled = Array.isArray(individuals) ? 0 : individuals.felled;
+    const managedCohorts = managedCohortsFor(stand, build.context.records, build.year, build.soil, build.altitude, build.climate);
+    const naturalCohorts = naturalCohortsFor(stand, density, build.seed, build.x, build.y, build.year, build.stockRatio, build.soil, build.altitude, build.climate);
+    build.managedCohorts = managedCohorts;
+    build.naturalCohorts = naturalCohorts;
+    build.cohorts = [...naturalCohorts, ...managedCohorts].slice(0, TREE_COHORT_LIMIT);
+    build.individuals = [...build.cohorts.map(cohortTree), ...build.baselineIndividuals].slice(0, 7);
+    build.planted = Math.max(0, Number(build.context.records?.planted?.length) || 0);
+    build.established = establishedFor(build.context.records);
+    build.prepared.base = true;
+    return build;
+}
+
+export function prepareTreeVegetationGoods(build) {
+    if (build.prepared.goods) return build;
+    prepareTreeVegetationBase(build);
+    build.goods = forestGoodsFor(build.stand && { ...build.stand, productivity: number(build.stand.productivity, 0.55) }, build.dayOfYear, build.climate);
+    build.seasonalGoods = new Set((build.goods || []).map(entry => entry.id));
+    build.prepared.goods = true;
+    return build;
+}
+
+export function prepareTreeVegetationUnderstory(build) {
+    if (build.prepared.understory) return build;
+    prepareTreeVegetationGoods(build);
+    build.understory = buildUnderstory(build.stand, build.density, build.seed, build.x, build.y, build.soil,
+        build.context.records, build.season, build.seasonalGoods);
+    build.hedge = hedgeStateFor(build.context.records, build.year);
+    build.planting = plantingSpeciesFor(build.stand, build.soil, build.altitude, build.climate, build.context.records);
+    build.plantingForeign = foreignPlantingSpeciesFor(build.stand, build.soil, build.altitude, build.climate, build.context.records);
+    build.leafPhase = leafPhaseFor(build.stand, build.season);
+    build.leafInfo = TREE_LEAF_PHASES[build.leafPhase];
+    build.fire = fireStateFor(build.stand, build.season);
+    if (build.hedge?.active) {
+        build.fire.risk = round(clamp01(build.fire.risk - build.hedge.effects.fireBreak * 0.5), 2);
+        build.fire.level = build.fire.risk > 0.62 ? 'severe' : build.fire.risk > 0.38 ? 'high' : build.fire.risk > 0.2 ? 'moderate' : 'low';
+        build.fire.levelDe = build.fire.risk > 0.62 ? 'sehr hoch' : build.fire.risk > 0.38 ? 'hoch' : build.fire.risk > 0.2 ? 'mäßig' : 'gering';
+        build.fire.hedgeProtected = true;
     }
-    if (understory) {
-        understory.hedge = hedge;
-        understory.hedgeCover = Math.max(number(understory.hedgeCover), number(hedge?.cover));
-        understory.medicinalGoods = [...new Set([...(understory.medicinalGoods || []), ...(hedge?.goods || []).filter(id => TREE_MEDICINAL_GOODS.has(id))])];
+    if (build.understory) {
+        build.understory.hedge = build.hedge;
+        build.understory.hedgeCover = Math.max(number(build.understory.hedgeCover), number(build.hedge?.cover));
+        build.understory.medicinalGoods = [...new Set([...(build.understory.medicinalGoods || []), ...(build.hedge?.goods || []).filter(id => TREE_MEDICINAL_GOODS.has(id))])];
     }
-    const speciesTraits = Object.fromEntries([...canopy, ...cohorts]
+    build.prepared.understory = true;
+    return build;
+}
+
+export function finishTreeVegetation(build) {
+    prepareTreeVegetationUnderstory(build);
+    const speciesTraits = Object.fromEntries([...build.canopy, ...build.cohorts]
         .filter(entry => entry.traits).map(entry => [entry.id || entry.species, entry.traits]));
-    const speciesCount = canopy.length || (Array.isArray(stand?.species) ? stand.species.length : 0);
-    const heightSpread = canopy.length > 1
-        ? Math.max(...canopy.map(entry => entry.heightM)) - Math.min(...canopy.map(entry => entry.heightM))
+    const speciesCount = build.canopy.length || (Array.isArray(build.stand?.species) ? build.stand.species.length : 0);
+    const heightSpread = build.canopy.length > 1
+        ? Math.max(...build.canopy.map(entry => entry.heightM)) - Math.min(...build.canopy.map(entry => entry.heightM))
         : 0;
-    const forms = new Set(canopy.map(entry => entry.form));
+    const forms = new Set(build.canopy.map(entry => entry.form));
     const active = new Set();
     if (speciesCount >= 2) active.add(1);
     if (heightSpread >= 1.2 || forms.size >= 2) active.add(2);
-    if (number(density?.density) >= 0.12 && number(density?.band, 0) >= 0) active.add(3);
-    const youngTrees = individuals.filter(tree => tree.ageClass === 'young').length;
-    const oldTrees = individuals.filter(tree => tree.ageClass === 'old').length;
-    const deadTrees = individuals.filter(tree => tree.dead).length;
-    if (youngTrees > 0 && (oldTrees > 0 || deadTrees > 0 || stumps > 0)) active.add(4);
-    if (cohorts.some(cohort => cohort.stage === 'mature' || cohort.stage === 'old')
-        && cohorts.some(cohort => cohort.stage === 'seedling' || cohort.stage === 'young')) active.add(4);
-    if (forest) active.add(5);
-    if (forest && (altitude.id !== 'lowland' || climate !== 'temperate')) active.add(6);
-    if (leafPhase !== 'evergreen' && number(stand?.deciduousShare, 0) > 0.15) active.add(7);
-    if (forest && stockRatio > 0.02) active.add(8);
-    if (stumps > 0) active.add(9);
-    if (number(stand?.structure?.sapling) > 0.18 || number(density?.structure?.seedlings) > 0.22
-        || planted > 0 || established.length > 0 || stumps > 0
-        || cohorts.some(cohort => cohort.origin === 'natural')) active.add(10);
-    if (fire.risk > 0.16 || fire.burned || fire.recovering) active.add(11);
-    if ((understory && understory.layers.some(layer => (layer.id === 'shrubs' || layer.id === 'hedges') && layer.cover > 0.1)) || hedge?.active) active.add(12);
-    if (understory && understory.layers.some(layer => ['flowers', 'grasses', 'ferns', 'herbs'].includes(layer.id) && layer.cover > 0.08)) active.add(13);
-    if (understory && understory.rareCount > 0) active.add(14);
-    if (soil.id) active.add(15);
+    if (number(build.density?.density) >= 0.12 && number(build.density?.band, 0) >= 0) active.add(3);
+    const youngTrees = build.individuals.filter(tree => tree.ageClass === 'young').length;
+    const oldTrees = build.individuals.filter(tree => tree.ageClass === 'old').length;
+    const deadTrees = build.individuals.filter(tree => tree.dead).length;
+    if (youngTrees > 0 && (oldTrees > 0 || deadTrees > 0 || build.stumps > 0)) active.add(4);
+    if (build.cohorts.some(cohort => cohort.stage === 'mature' || cohort.stage === 'old')
+        && build.cohorts.some(cohort => cohort.stage === 'seedling' || cohort.stage === 'young')) active.add(4);
+    if (build.forest) active.add(5);
+    if (build.forest && (build.altitude.id !== 'lowland' || build.climate !== 'temperate')) active.add(6);
+    if (build.leafPhase !== 'evergreen' && number(build.stand?.deciduousShare, 0) > 0.15) active.add(7);
+    if (build.forest && build.stockRatio > 0.02) active.add(8);
+    if (build.stumps > 0) active.add(9);
+    if (number(build.stand?.structure?.sapling) > 0.18 || number(build.density?.structure?.seedlings) > 0.22
+        || build.planted > 0 || build.established.length > 0 || build.stumps > 0
+        || build.cohorts.some(cohort => cohort.origin === 'natural')) active.add(10);
+    if (build.fire.risk > 0.16 || build.fire.burned || build.fire.recovering) active.add(11);
+    if ((build.understory && build.understory.layers.some(layer => (layer.id === 'shrubs' || layer.id === 'hedges') && layer.cover > 0.1)) || build.hedge?.active) active.add(12);
+    if (build.understory && build.understory.layers.some(layer => ['flowers', 'grasses', 'ferns', 'herbs'].includes(layer.id) && layer.cover > 0.08)) active.add(13);
+    if (build.understory && build.understory.rareCount > 0) active.add(14);
+    if (build.soil.id) active.add(15);
 
     const dynamics = {
-        naturalRegeneration: cohorts.filter(cohort => cohort.origin === 'natural' && !cohort.dead)
+        naturalRegeneration: build.cohorts.filter(cohort => cohort.origin === 'natural' && !cohort.dead)
             .reduce((sum, cohort) => sum + cohort.count, 0),
-        competition: round(clamp01(number(density?.density) * (0.55 + (1 - stockRatio) * 0.35)), 2),
-        mortality: deadTrees + cohorts.filter(cohort => cohort.dead).reduce((sum, cohort) => sum + cohort.count, 0),
-        growthFactor: soil.growthFactor,
-        germination: soil.germination,
-        cohortCount: cohorts.length,
-        managedCount: managedCohorts.length,
-        siteFitBest: planting.length ? Math.max(...planting.map(entry => entry.fit)) : null,
-        siteFitWorst: plantingForeign.length ? Math.min(...plantingForeign.map(entry => entry.fit)) : null,
+        competition: round(clamp01(number(build.density?.density) * (0.55 + (1 - build.stockRatio) * 0.35)), 2),
+        mortality: deadTrees + build.cohorts.filter(cohort => cohort.dead).reduce((sum, cohort) => sum + cohort.count, 0),
+        growthFactor: build.soil.growthFactor,
+        germination: build.soil.germination,
+        cohortCount: build.cohorts.length,
+        managedCount: build.managedCohorts.length,
+        siteFitBest: build.planting.length ? Math.max(...build.planting.map(entry => entry.fit)) : null,
+        siteFitWorst: build.plantingForeign.length ? Math.min(...build.plantingForeign.map(entry => entry.fit)) : null,
     };
     const requirements = [...active].sort((a, b) => a - b);
     return {
         version: TREE_VEGETATION_VERSION,
-        x: tx, y: ty, seed, climate, dayOfYear, season: season.season, seasonLabel: ['Frühling', 'Sommer', 'Herbst', 'Winter'][season.season],
-        forest,
-        stand,
-        density,
-        soil,
-        altitude,
-        leafPhase,
-        leafPhaseLabel: leafInfo.label,
-        leafPhaseLabelDe: leafInfo.labelDe,
-        deciduousShare: round(number(stand?.deciduousShare), 2),
-        foliageTurn: round(number(season.foliageTurn), 2),
-        greenUp: round(number(season.greenUp), 2),
-        year,
-        canopy,
+        x: build.x, y: build.y, seed: build.seed, climate: build.climate, dayOfYear: build.dayOfYear,
+        season: build.season.season, seasonLabel: ['Frühling', 'Sommer', 'Herbst', 'Winter'][build.season.season],
+        forest: build.forest,
+        stand: build.stand,
+        density: build.density,
+        soil: build.soil,
+        altitude: build.altitude,
+        leafPhase: build.leafPhase,
+        leafPhaseLabel: build.leafInfo.label,
+        leafPhaseLabelDe: build.leafInfo.labelDe,
+        deciduousShare: round(number(build.stand?.deciduousShare), 2),
+        foliageTurn: round(number(build.season.foliageTurn), 2),
+        greenUp: round(number(build.season.greenUp), 2),
+        year: build.year,
+        canopy: build.canopy,
         speciesCount,
         heightSpread: round(heightSpread, 1),
-        individuals,
-        cohorts,
+        individuals: build.individuals,
+        cohorts: build.cohorts,
         dynamics,
         speciesTraits,
-        hedge,
-        stumps,
-        felled,
-        planted,
-        established,
-        establishedCount: established.reduce((sum, entry) => sum + entry.count, 0),
-        planting,
-        plantingForeign,
-        stockRatio: round(stockRatio, 2),
-        understory,
-        fire,
-        seasonalGoods: (goods || []).map(entry => entry.id).slice(0, 12),
-        biome: stand?.regionalLabel || stand?.label || density?.habitatLabel || 'Offenes Land',
-        livingCount: individuals.filter(tree => !tree.dead).length,
-        deadCount: individuals.filter(tree => tree.dead).length,
-        biomeId: stand?.regionalTypeId || stand?.type || density?.habitat || null,
-        densityBand: number(density?.band, 0) + 1,
-        densityLabel: density?.labelDe || density?.label || null,
+        hedge: build.hedge,
+        stumps: build.stumps,
+        felled: build.felled,
+        planted: build.planted,
+        established: build.established,
+        establishedCount: build.established.reduce((sum, entry) => sum + entry.count, 0),
+        planting: build.planting,
+        plantingForeign: build.plantingForeign,
+        stockRatio: round(build.stockRatio, 2),
+        understory: build.understory,
+        fire: build.fire,
+        seasonalGoods: (build.goods || []).map(entry => entry.id).slice(0, 12),
+        biome: build.stand?.regionalLabel || build.stand?.label || build.density?.habitatLabel || 'Offenes Land',
+        livingCount: build.individuals.filter(tree => !tree.dead).length,
+        deadCount: build.individuals.filter(tree => tree.dead).length,
+        biomeId: build.stand?.regionalTypeId || build.stand?.type || build.density?.habitat || null,
+        densityBand: number(build.density?.band, 0) + 1,
+        densityLabel: build.density?.labelDe || build.density?.label || null,
         requirements,
         activeCount: requirements.length,
         implementedCount: TREE_VEGETATION_REQUIREMENTS.length,
         requirementIds: requirements.map(id => '1.3.' + id),
-        summary: (canopy.length ? canopy.slice(0, 3).map(entry => entry.label).join(' · ') : 'Keine Baumkrone')
-            + ' · ' + leafInfo.labelDe + ' · Boden ' + soil.score,
+        summary: (build.canopy.length ? build.canopy.slice(0, 3).map(entry => entry.label).join(' · ') : 'Keine Baumkrone')
+            + ' · ' + build.leafInfo.labelDe + ' · Boden ' + build.soil.score,
     };
+}
+
+export function treeVegetationAt(x, y, context = {}) {
+    return finishTreeVegetation(createTreeVegetationBuild(x, y, context));
 }
 
 export const __internals = { hash32, unit, pickWeighted, gradeFor, leafPhaseFor, altitudeBandFor };

@@ -1504,23 +1504,9 @@ export function biomeFrontierSite(siteId) {
 
 let frontierSummaryCache = null;
 
-export function biomeFrontierSummary(refreshFamily = null) {
-    const model = ensureBiomeFrontiers();
-    // A yearly action changes exactly one site. Reuse the other fourteen view
-    // models from the previous snapshot instead of rebuilding all fifteen
-    // (450 species cohorts, 225 specialists, journals) inside the click task.
-    // A new year, model or family fall back to the full snapshot.
-    let sites;
-    if (refreshFamily && frontierSummaryCache && frontierSummaryCache.model === model && frontierSummaryCache.year === model.lastUpdateYear) {
-        const refreshed = model.sites.find(site => site.family === refreshFamily || site.id === refreshFamily);
-        sites = refreshed
-            ? frontierSummaryCache.sites.map(view => view.family === refreshed.family ? siteSummary(refreshed, model) : view)
-            : model.sites.map(site => siteSummary(site, model));
-    } else {
-        sites = model.sites.map(site => siteSummary(site, model));
-    }
+function buildBiomeFrontierSummary(model, sites) {
     const goods = sites.flatMap(site => site.goods.map(good => ({ ...good, siteId: site.id, siteName: site.name })));
-    const summary = {
+    return {
         version: model.version,
         seed: model.seed,
         year: model.lastUpdateYear,
@@ -1572,8 +1558,44 @@ export function biomeFrontierSummary(refreshFamily = null) {
             atlasRegionId: site.atlasRegionId, atlasRegionName: site.atlasRegionName,
         })),
     };
-    frontierSummaryCache = { model, year: model.lastUpdateYear, sites };
-    return summary;
+}
+
+// A yearly action changes exactly one site. The staged panel advances one site
+// view per part so the fifteen snapshots never share a 250 ms producer; ordinary
+// callers still run the same stream to completion in one turn and get the same
+// single summary object. Cached, unchanged views are reused exactly as before.
+export function createBiomeFrontierSummaryStream(refreshFamily = null) {
+    const model = ensureBiomeFrontiers();
+    const cached = frontierSummaryCache;
+    const canReuse = Boolean(refreshFamily && cached && cached.model === model && cached.year === model.lastUpdateYear);
+    const refreshed = canReuse
+        ? model.sites.find(site => site.family === refreshFamily || site.id === refreshFamily)
+        : null;
+    const cachedSites = refreshed ? cached.sites : null;
+    const sites = new Array(model.sites.length);
+    return {
+        model,
+        count: sites.length,
+        step(index) {
+            const site = model.sites[index];
+            if (!site) return;
+            const previous = cachedSites?.[index];
+            if (!refreshed) sites[index] = siteSummary(site, model);
+            else if (previous && previous.family === refreshed.family) sites[index] = siteSummary(refreshed, model);
+            else sites[index] = previous || siteSummary(site, model);
+        },
+        result() {
+            const summary = buildBiomeFrontierSummary(model, sites);
+            frontierSummaryCache = { model, year: model.lastUpdateYear, sites };
+            return summary;
+        }
+    };
+}
+
+export function biomeFrontierSummary(refreshFamily = null) {
+    const stream = createBiomeFrontierSummaryStream(refreshFamily);
+    for (let index = 0; index < stream.count; index++) stream.step(index);
+    return stream.result();
 }
 
 function clearActionLock(site) {

@@ -1652,32 +1652,28 @@ export function getBiomeRegionSnapshot(regionId) {
     };
 }
 
-export function getBiomeAtlasSnapshot() {
-    const atlas = ensureBiomeAtlas();
-    if (!atlas) {
-        return {
-            available: false, version: VERSION, total: MAX_REGIONS, discovered: 0,
-            regions: [], surveyed: 0, rareKnown: 0, speciesKnown: 0, rareSpecies: 0,
-            history: [], stats: {}, trade: {}, imports: [], exports: [], specialisations: [], health: 0
-        };
-    }
-    syncBiomeDiscovery({ silent: true });
-    // One snapshot per region: the discovered list is a filter of the same
-    // pass, not a second walk over all thirty-six regions.
-    const allRegions = atlas.regions.map(region => getBiomeRegionSnapshot(region.id)).filter(Boolean);
-    const regions = allRegions.filter(region => region.discovered);
-    const surveyed = allRegions.filter(region => region.surveyLevel > 0).length;
-    const rareKnown = allRegions.reduce((sum, region) => sum + region.resources.filter(row => row.discovered && row.rare).length, 0);
+function unavailableBiomeAtlasSnapshot() {
+    return {
+        available: false, version: VERSION, total: MAX_REGIONS, discovered: 0,
+        regions: [], surveyed: 0, rareKnown: 0, speciesKnown: 0, rareSpecies: 0,
+        history: [], stats: {}, trade: {}, imports: [], exports: [], specialisations: [], health: 0
+    };
+}
+
+function assembleBiomeAtlasSnapshot(atlas, allRegions) {
+    const regions = allRegions.filter(Boolean).filter(region => region.discovered);
+    const surveyed = allRegions.filter(region => region?.surveyLevel > 0).length;
+    const rareKnown = allRegions.reduce((sum, region) => sum + (region?.resources || []).filter(row => row.discovered && row.rare).length, 0);
     const speciesKnown = new Set();
     let rareSpecies = 0;
     for (const region of allRegions) {
-        for (const row of region.fauna) {
+        for (const row of region?.fauna || []) {
             if (!row.discovered) continue;
             speciesKnown.add(row.id);
             if (row.rare) rareSpecies++;
         }
     }
-    const discoveredRegions = allRegions.filter(region => region.discovered);
+    const discoveredRegions = regions;
     const categories = new Set();
     for (const region of discoveredRegions) {
         for (const row of region.resources) if (row.discovered && !row.locallyExtinct) categories.add(row.category);
@@ -1712,22 +1708,119 @@ export function getBiomeAtlasSnapshot() {
     };
 }
 
-export function getBiomeEconomySnapshot() {
-    const atlas = getBiomeAtlasSnapshot();
+function withBiomeEconomy(atlas, precomputed = null) {
     if (!atlas.available) return atlas;
     const regions = atlas.regions;
-    const focusCounts = {};
-    for (const region of regions) focusCounts[region.focusLabel] = (focusCounts[region.focusLabel] || 0) + 1;
+    const focusCounts = precomputed?.focusCounts || {};
+    if (!precomputed) {
+        for (const region of regions) focusCounts[region.focusLabel] = (focusCounts[region.focusLabel] || 0) + 1;
+    }
     const supplySecurity = Math.max(0, 100 - atlas.imports.length * 11);
     return {
         ...atlas,
         focusCounts,
         supplySecurity,
         tradeValue: atlas.trade.gold || 0,
-        productionCost: regions.length
+        productionCost: precomputed ? precomputed.productionCost : (regions.length
             ? Math.round(regions.reduce((sum, region) => sum + region.economy.productionCost, 0) / regions.length * 100) / 100
-            : 1,
-        specialisedRegions: regions.filter(region => region.focus !== defaultFocusForBiome(region.biome)).length
+            : 1),
+        specialisedRegions: precomputed ? precomputed.specialisedRegions
+            : regions.filter(region => region.focus !== defaultFocusForBiome(region.biome)).length
+    };
+}
+
+export function getBiomeAtlasSnapshot() {
+    const atlas = ensureBiomeAtlas();
+    if (!atlas) return unavailableBiomeAtlasSnapshot();
+    syncBiomeDiscovery({ silent: true });
+    const allRegions = atlas.regions.map(region => getBiomeRegionSnapshot(region.id)).filter(Boolean);
+    return assembleBiomeAtlasSnapshot(atlas, allRegions);
+}
+
+export function getBiomeEconomySnapshot() {
+    return withBiomeEconomy(getBiomeAtlasSnapshot());
+}
+
+// The staged biome deck builds the same snapshot one region at a time. Each
+// getBiomeRegionSnapshot call measured close to ten milliseconds at 4x CPU;
+// doing all thirty-six in one part was the panel's largest click-adjacent
+// task. The stream lets the hydrator spend one bounded part per region and
+// assemble the identical economy snapshot only when every region is ready.
+export function createBiomeEconomySnapshotStream() {
+    const atlas = ensureBiomeAtlas();
+    if (!atlas) return { count: 0, assembleCount: 0, step() {}, assembleStep() {}, result: unavailableBiomeAtlasSnapshot };
+    syncBiomeDiscovery({ silent: true });
+    const ids = atlas.regions.map(region => region.id);
+    const allRegions = new Array(ids.length);
+    // The atlas snapshot also walked every region a second time after the
+    // per-region view models were ready. That 110-120 ms pass is split into one
+    // bounded accumulator step per region so no single producer crosses the
+    // 4x-CPU long-task line. The resulting object is byte-identical.
+    const staged = {
+        regions: [], surveyed: 0, rareKnown: 0, speciesKnown: new Set(), rareSpecies: 0,
+        categories: new Set(), exports: new Set(), focusLabels: new Set(),
+        healthSum: 0, stores: 0, productionCostSum: 0, specialisedRegions: 0, focusCounts: {}
+    };
+    return {
+        count: ids.length,
+        assembleCount: ids.length,
+        step(index) { allRegions[index] = getBiomeRegionSnapshot(ids[index]); },
+        assembleStep(index) {
+            const region = allRegions[index];
+            if (!region) return;
+            if (region.surveyLevel > 0) staged.surveyed++;
+            staged.rareKnown += (region.resources || []).filter(row => row.discovered && row.rare).length;
+            for (const row of region.fauna || []) {
+                if (!row.discovered) continue;
+                staged.speciesKnown.add(row.id);
+                if (row.rare) staged.rareSpecies++;
+            }
+            if (!region.discovered) return;
+            staged.regions.push(region);
+            for (const row of region.resources || []) {
+                if (row.discovered && !row.locallyExtinct) staged.categories.add(row.category);
+                staged.stores += row.stored || 0;
+            }
+            for (const good of region.economy?.exports || []) staged.exports.add(good);
+            staged.focusLabels.add(region.focusLabel);
+            staged.healthSum += region.economy.health;
+            staged.productionCostSum += region.economy.productionCost;
+            staged.focusCounts[region.focusLabel] = (staged.focusCounts[region.focusLabel] || 0) + 1;
+            if (region.focus !== defaultFocusForBiome(region.biome)) staged.specialisedRegions++;
+        },
+        result() {
+            const regions = staged.regions;
+            const imports = CORE_CATEGORIES.filter(category => !hasCoreCategory(staged.categories, category));
+            const snapshot = {
+                available: true,
+                version: atlas.version,
+                seed: atlas.seed,
+                total: MAX_REGIONS,
+                discovered: regions.length,
+                surveyed: staged.surveyed,
+                regions,
+                rareKnown: staged.rareKnown,
+                speciesKnown: staged.speciesKnown.size,
+                rareSpecies: staged.rareSpecies,
+                history: [...(atlas.history || [])].reverse().slice(0, 12),
+                migration: [...(atlas.migration || [])].slice(-8),
+                caravans: [...(atlas.caravans || [])].slice(-8),
+                stats: { ...atlas.stats },
+                trade: { ...atlas.trade },
+                imports,
+                exports: [...staged.exports].slice(0, 16),
+                specialisations: [...staged.focusLabels].slice(0, 8),
+                health: regions.length ? Math.round(staged.healthSum / regions.length) : 0,
+                stores: staged.stores
+            };
+            return withBiomeEconomy(snapshot, {
+                focusCounts: staged.focusCounts,
+                productionCost: regions.length
+                    ? Math.round(staged.productionCostSum / regions.length * 100) / 100
+                    : 1,
+                specialisedRegions: staged.specialisedRegions
+            });
+        }
     };
 }
 

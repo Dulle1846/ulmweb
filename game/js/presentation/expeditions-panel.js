@@ -14,7 +14,7 @@ import {
 // The staged path below advances the same scan in bounded slices.
 export { getVegetationDensitySurvey };
 import { TREE_STUMP_LIFE_YEARS, TREE_VEGETATION_REQUIREMENTS } from "../world/tree-vegetation.js";
-import { treeVegetationSurvey } from "../systems/tree-vegetation.js";
+import { createTreeVegetationSurveySteps, treeVegetationSurvey } from "../systems/tree-vegetation.js";
 import { GEOLOGY_GOODS, GEOLOGY_LIMITS, GEOLOGY_MINERALS, GEOLOGY_REQUIREMENTS } from "../world/geology.js";
 import {
     geologyCompendium, geologyIndustryEffects, geologyQuestProgress,
@@ -157,15 +157,17 @@ function blightDecisionCard(decision, snapshot) {
 // same strided sample is now advanced in bounded slices by the staged panel;
 // a synchronous caller still gets the complete list from ensureSurveyTiles().
 const SURVEY_TILE_LIMIT = 8;
-// Each staged slice samples eight candidate tiles. The previous sixteen-tile
-// slice measured 24–34 ms on a loaded low-end device; eight keeps the same
-// strided order while leaving the survey card's frame comfortably short.
-const SURVEY_SCAN_SLICE = 8;
+// Each staged slice samples one candidate tile. The original eight-tile slice
+// was 24–34 ms before the shared water profile joined the terrain read; the
+// same slice measured 441 ms at 4x CPU on a mature realm. The strided order and
+// result are unchanged, and each profile now owns its own bounded part.
+const SURVEY_SCAN_SLICE = 1;
 const GEOLOGY_SURVEY_LIMIT = 4;
 let surveyTiles = null;
 let surveyFocus = null;
 let surveyCacheKey = "";
 let surveyScan = null;
+let surveyGeologyScan = null;
 
 function surveyWorldKey() {
     return [state.worldSeed, state.worldW, state.worldH, state.year, state.worldOptions?.climate || ""].join(":");
@@ -191,6 +193,7 @@ function beginSurveyScan() {
     if (surveyTiles && surveyCacheKey === key) return null;
     if (surveyScan && surveyCacheKey === key) return surveyScan;
     surveyTiles = null;
+    surveyGeologyScan = null;
     surveyCacheKey = key;
     const W = Math.max(1, Math.floor(Number(state.worldW) || 1));
     const H = Math.max(1, Math.floor(Number(state.worldH) || 1));
@@ -209,34 +212,58 @@ function finishSurveyScan(scan) {
     if (!surveyTiles.length) {
         surveyTiles.push({ x: Math.floor(centreX), y: Math.floor(centreY), label: "No distinct ecotone", distance: 0 });
     }
+    surveyScan = null;
     // The 1.4 survey needs reachable proof of its own features. Append at most
     // one bounded candidate each for a mineral deposit, an erodible terrace
-    // site, a flood plain and a cave, scanned on the same coarse grid. This is
-    // UI state only and runs when the panel is first painted, never per frame.
-    const wanted = { deposit: false, terrace: false, drainage: false, cave: false };
-    let geologyAdded = 0;
-    for (let y = margin; y < H && geologyAdded < GEOLOGY_SURVEY_LIMIT; y += step) {
-        for (let x = margin; x < W && geologyAdded < GEOLOGY_SURVEY_LIMIT; x += step) {
-            if (surveyTiles.some(tile => tile.x === x && tile.y === y)) continue;
+    // site, a flood plain and a cave, scanned on the same coarse grid. That
+    // second world walk measured almost seven seconds at 4x CPU when it ran in
+    // the survey's last part, so it now owns its own one-tile-per-part stream.
+    surveyGeologyScan = {
+        W, H, step, margin, x: margin, y: margin, added: 0,
+        wanted: { deposit: false, terrace: false, drainage: false, cave: false }
+    };
+    return surveyTiles;
+}
+
+function advanceSurveyGeology(limit = 1) {
+    const scan = surveyGeologyScan;
+    if (!scan) return true;
+    const centreX = scan.W / 2;
+    const centreY = scan.H / 2;
+    let processed = 0;
+    while (scan.y < scan.H && scan.added < GEOLOGY_SURVEY_LIMIT && processed < limit) {
+        const x = scan.x;
+        const y = scan.y;
+        if (!surveyTiles.some(tile => tile.x === x && tile.y === y)) {
             const sample = geologySurveyAt(x, y).sample;
             let label = "";
-            if (!wanted.deposit && sample.deposit?.resource) { wanted.deposit = true; label = "Lagerstätte"; }
-            else if (!wanted.terrace && sample.actions.terrace.ok) { wanted.terrace = true; label = "Terrassenhang"; }
-            else if (!wanted.drainage && sample.actions.drainage.ok && sample.flood.floodplain) { wanted.drainage = true; label = "Aue"; }
-            else if (!wanted.cave && sample.cave) { wanted.cave = true; label = "Höhle"; }
-            if (!label) continue;
-            surveyTiles.push({
-                x, y, label: "GEOLOGIE · " + label,
-                distance: Math.hypot(x + 0.5 - centreX, y + 0.5 - centreY),
-            });
-            geologyAdded++;
+            if (!scan.wanted.deposit && sample.deposit?.resource) { scan.wanted.deposit = true; label = "Lagerstätte"; }
+            else if (!scan.wanted.terrace && sample.actions.terrace.ok) { scan.wanted.terrace = true; label = "Terrassenhang"; }
+            else if (!scan.wanted.drainage && sample.actions.drainage.ok && sample.flood.floodplain) { scan.wanted.drainage = true; label = "Aue"; }
+            else if (!scan.wanted.cave && sample.cave) { scan.wanted.cave = true; label = "Höhle"; }
+            if (label) {
+                surveyTiles.push({
+                    x, y, label: "GEOLOGIE · " + label,
+                    distance: Math.hypot(x + 0.5 - centreX, y + 0.5 - centreY)
+                });
+                scan.added++;
+            }
         }
+        scan.x += scan.step;
+        if (scan.x >= scan.W) {
+            scan.x = scan.margin;
+            scan.y += scan.step;
+        }
+        processed++;
     }
-    if (!surveyFocus || !surveyTiles.some(tile => tile.x === surveyFocus.x && tile.y === surveyFocus.y)) {
-        surveyFocus = { x: surveyTiles[0].x, y: surveyTiles[0].y };
+    if (scan.y >= scan.H || scan.added >= GEOLOGY_SURVEY_LIMIT) {
+        if (!surveyFocus || !surveyTiles.some(tile => tile.x === surveyFocus.x && tile.y === surveyFocus.y)) {
+            surveyFocus = { x: surveyTiles[0].x, y: surveyTiles[0].y };
+        }
+        surveyGeologyScan = null;
+        return true;
     }
-    surveyScan = null;
-    return surveyTiles;
+    return false;
 }
 
 function advanceSurveyScan(limit = SURVEY_SCAN_SLICE) {
@@ -281,9 +308,17 @@ function advanceSurveyScan(limit = SURVEY_SCAN_SLICE) {
     return true;
 }
 
+function surveyGeologyPartCount() {
+    const W = Math.max(1, Math.floor(Number(state.worldW) || 1));
+    const H = Math.max(1, Math.floor(Number(state.worldH) || 1));
+    const step = surveyCandidateStep(W, H);
+    return Math.ceil((W / step) * (H / step)) + 1;
+}
+
 function ensureSurveyTiles() {
-    if (surveyTiles && surveyCacheKey === surveyWorldKey()) return surveyTiles;
-    while (!advanceSurveyScan(Infinity)) { /* one bounded completion pass */ }
+    if (surveyTiles && surveyCacheKey === surveyWorldKey() && !surveyGeologyScan) return surveyTiles;
+    while (!advanceSurveyScan(Infinity)) { /* complete the coarse transition scan */ }
+    while (!advanceSurveyGeology(Infinity)) { /* complete the geology proof scan */ }
     return surveyTiles;
 }
 
@@ -368,10 +403,7 @@ function transitionBiomeSectionParts() {
 }
 
 function transitionBiomeSection() {
-    return transitionBiomeSectionParts().map(part => {
-        const value = typeof part === "function" ? part() : part;
-        return typeof value === "string" ? value : value?.html || "";
-    }).join("");
+    return joinParts(transitionBiomeSectionParts());
 }
 
 export function refreshTransitionSurvey(root = document) {
@@ -440,14 +472,39 @@ export function refreshGeology(root = document) {
 // 1.3 — the player's own woodland parcel. Every number comes from the shared
 // stand and density profile; the actions are the only mutable part and they
 // write through the existing forest-stock and reforestation paths.
-function treeVegetationSection() {
+// The tree survey is itself three deterministic readers: base stand/soil,
+// seasonal goods and the understory/actions wrapper. The old single producer
+// measured 160 ms at 4x CPU; each stage now stays inside one bounded part and
+// the markup part only joins the cached survey.
+function treeVegetationSectionParts() {
+    const late = { steps: null, survey: null, markup: null };
+    const steps = () => late.steps || (late.steps = (() => {
+        const focus = surveyFocus || {
+            x: Math.floor((Number(state.worldW) || 1) / 2),
+            y: Math.floor((Number(state.worldH) || 1) / 2),
+        };
+        return createTreeVegetationSurveySteps(focus.x, focus.y);
+    })());
+    return [
+        () => { steps().stepBase(); return ""; },
+        () => { steps().stepGoods(); return ""; },
+        () => { steps().stepUnderstory(); return ""; },
+        () => { if (!late.survey) late.survey = steps().finish(); return ""; },
+        () => {
+            if (!late.markup) late.markup = treeVegetationSection(late.survey);
+            return late.markup;
+        }
+    ];
+}
+
+function treeVegetationSection(survey = null) {
     const focus = surveyFocus || {
         x: Math.floor((Number(state.worldW) || 1) / 2),
         y: Math.floor((Number(state.worldH) || 1) / 2),
     };
-    const survey = treeVegetationSurvey(focus.x, focus.y);
-    const parcel = survey.sample;
-    const pulse = survey.pulse;
+    const current = survey || treeVegetationSurvey(focus.x, focus.y);
+    const parcel = current.sample;
+    const pulse = current.pulse;
     const percent = value => Math.round((Number(value) || 0) * 100) + "%";
     const species = (parcel.canopy || []).slice(0, 6).map(entry =>
         '<span class="tree-species" data-tree-species="' + esc(entry.id) + '"><b>' + esc(entry.label) + '</b><small>' + entry.percent + '% · ' + entry.heightM + ' m · ' + esc(entry.form) + '</small></span>'
@@ -527,7 +584,7 @@ function treeVegetationSection() {
         ? parcel.biome + ' · ' + parcel.leafPhaseLabelDe
         : (parcel.densityLabel || 'Offenes Land');
     return '<div class="command-section-title">1.3 · BÄUME UND VEGETATION</div>' +
-        '<div class="tree-summary"><div><small>UMGESETZT</small><strong>' + survey.implementedCount + ' / 15</strong></div><div><small>AKTIV AM TILE</small><strong>' + parcel.activeCount + ' / 15</strong></div><div><small>ARTEN</small><strong>' + parcel.speciesCount + '</strong></div><div><small>STÜMPFE</small><strong>' + parcel.stumps + '</strong></div><div><small>SELTENE PFLANZEN</small><strong>' + (parcel.understory?.rareCount || 0) + '</strong></div></div>' +
+        '<div class="tree-summary"><div><small>UMGESETZT</small><strong>' + current.implementedCount + ' / 15</strong></div><div><small>AKTIV AM TILE</small><strong>' + parcel.activeCount + ' / 15</strong></div><div><small>ARTEN</small><strong>' + parcel.speciesCount + '</strong></div><div><small>STÜMPFE</small><strong>' + parcel.stumps + '</strong></div><div><small>SELTENE PFLANZEN</small><strong>' + (parcel.understory?.rareCount || 0) + '</strong></div></div>' +
         '<article class="tree-survey" data-tree-vegetation="' + (parcel.forest ? "wood" : "open") + '" data-tree-vegetation-tile="' + focus.x + ':' + focus.y + '" data-tree-density="' + parcel.densityBand + '" data-tree-leaf="' + esc(parcel.leafPhase) + '">' +
         '<div class="tree-survey__head"><div><span class="special-biome-kicker">PARZELLE · STUFE ' + parcel.densityBand + ' / 5 · ' + esc(parcel.seasonLabel) + '</span><h4>' + esc(headline) + '</h4><p>' + (parcel.forest
             ? parcel.speciesCount + ' Baumarten in der Krone, ' + parcel.individuals.length + ' benannte Stämme auf diesem Tile, ' + percent(parcel.density.density) + ' Vegetationsdichte. Boden: ' + esc(soil.labelDe) + ' (' + soil.score + '), Humus ' + soil.humusCm + ' cm.'
@@ -915,39 +972,54 @@ function vegetationDensitySectionParts(survey = null) {
             return data.survey;
         },
         () => {
-            if (data.readings) return data.readings;
+            if (data.structure) return data.structure;
             const current = resolved();
             const sample = current.sample;
             const percent = value => Math.round((Number(value) || 0) * 100) + "%";
-            const drivers = sample ? sample.drivers.map(driver => '<span data-vegetation-driver="' + esc(driver.id) + '">' + esc(driver.labelDe || driver.label) + ' <b>' + (typeof driver.value === "number" ? percent(driver.value) : esc(driver.value)) + '</b></span>').join("") : "";
-            const effects = sample ? sample.effects.map(effect => '<span data-vegetation-effect="' + esc(effect.id) + '">' + esc(effect.labelDe || effect.label) + ' <b>' + percent(effect.value) + '</b></span>').join("") : "";
             const facets = sample ? vegetationStructureFacets(sample) : [];
-            const facetCells = facets.map(facet => '<span data-vegetation-facet="' + esc(facet.id) + '"><small>' + esc(facet.labelDe || facet.label) + '</small><b>' + percent(facet.value) + '</b></span>').join("");
-            const microLabels = (sample?.microhabitatLabels || []).map(label => '<span data-vegetation-microhabitat>' + esc(label) + '</span>').join("");
-            const sampleStrip = current.bands.filter(Boolean).slice(0, 5).map(entry => '<span data-vegetation-sample="' + entry.x + ':' + entry.y + '"><b>' + esc(entry.labelDe || entry.label) + '</b><small>' + entry.x + ' · ' + entry.y + ' · ' + Math.round(entry.density * 100) + '%</small></span>').join("");
-            data.readings = '<div class="vegetation-structure"><small>STRUKTUR & MIKROHABITATE · 18 ZUSATZMASSE</small><div class="vegetation-facets">' + facetCells + '</div>' + (microLabels ? '<div class="vegetation-microhabitats">' + microLabels + '</div>' : '') + '</div>' +
-                '<div class="vegetation-drivers">' + drivers + '</div>' +
-                '<div class="vegetation-effects">' + effects + '</div>' +
-                '<div class="vegetation-samples">' + sampleStrip + '</div>';
-            return data.readings;
+            data.structure = '<div class="vegetation-structure"><small>STRUKTUR & MIKROHABITATE · 18 ZUSATZMASSE</small><div class="vegetation-facets">' +
+                facets.map(facet => '<span data-vegetation-facet="' + esc(facet.id) + '"><small>' + esc(facet.labelDe || facet.label) + '</small><b>' + percent(facet.value) + '</b></span>').join("");
+            return data.structure;
         },
         () => {
-            if (data.manifest) return data.manifest;
-            const current = resolved();
-            const sample = current.sample;
-            const pointRows = VEGETATION_REQUIREMENTS.map(entry => '<span class="' + (sample?.requirements?.includes(Number(entry.id.split(".").pop())) ? "is-active" : "") + '" data-vegetation-point="' + esc(entry.id) + '">' + esc(entry.id) + ' · ' + esc(entry.labelDe) + '</span>').join("");
-            data.manifest = '<details class="vegetation-manifest"><summary>ALLE 70 PUNKTE · 1.2.18.1–70</summary><div class="vegetation-point-grid">' + pointRows + '</div><p class="command-note">Alle 70 Punkte sind implementiert; farbig sind die Punkte, die am gewählten Tile aktuell zutreffen. Darüber stehen 18 zusätzliche Strukturmasse und die erkannten Mikrohabitate, die aus demselben Relief-, Wald- und Feuchteprofil stammen.</p></details>' +
-                '</article>';
-            return data.manifest;
+            if (data.microhabitats !== undefined) return data.microhabitats;
+            const sample = resolved().sample;
+            const labels = (sample?.microhabitatLabels || []).map(label => '<span data-vegetation-microhabitat>' + esc(label) + '</span>').join("");
+            data.microhabitats = (labels ? '<div class="vegetation-microhabitats">' + labels + '</div>' : '') + '</div>';
+            return data.microhabitats;
         },
+        () => {
+            if (data.drivers) return data.drivers;
+            const sample = resolved().sample;
+            const percent = value => Math.round((Number(value) || 0) * 100) + "%";
+            data.drivers = '<div class="vegetation-drivers">' + (sample ? sample.drivers.map(driver => '<span data-vegetation-driver="' + esc(driver.id) + '">' + esc(driver.labelDe || driver.label) + ' <b>' + (typeof driver.value === "number" ? percent(driver.value) : esc(driver.value)) + '</b></span>').join("") : "") + '</div>';
+            return data.drivers;
+        },
+        () => {
+            if (data.effects) return data.effects;
+            const sample = resolved().sample;
+            const percent = value => Math.round((Number(value) || 0) * 100) + "%";
+            data.effects = '<div class="vegetation-effects">' + (sample ? sample.effects.map(effect => '<span data-vegetation-effect="' + esc(effect.id) + '">' + esc(effect.labelDe || effect.label) + ' <b>' + percent(effect.value) + '</b></span>').join("") : "") + '</div>';
+            return data.effects;
+        },
+        () => {
+            if (data.samples) return data.samples;
+            const current = resolved();
+            data.samples = '<div class="vegetation-samples">' + current.bands.filter(Boolean).slice(0, 5).map(entry => '<span data-vegetation-sample="' + entry.x + ':' + entry.y + '"><b>' + esc(entry.labelDe || entry.label) + '</b><small>' + entry.x + ' · ' + entry.y + ' · ' + Math.round(entry.density * 100) + '%</small></span>').join("") + '</div>';
+            return data.samples;
+        },
+        () => '<details class="vegetation-manifest"><summary>ALLE 70 PUNKTE · 1.2.18.1–70</summary><div class="vegetation-point-grid">',
+        ...Array.from({ length: Math.ceil(VEGETATION_REQUIREMENTS.length / 18) }, (_, chunk) => () => {
+            const sample = resolved().sample;
+            return VEGETATION_REQUIREMENTS.slice(chunk * 18, chunk * 18 + 18).map(entry => '<span class="' + (sample?.requirements?.includes(Number(entry.id.split(".").pop())) ? "is-active" : "") + '" data-vegetation-point="' + esc(entry.id) + '">' + esc(entry.id) + ' · ' + esc(entry.labelDe || entry.label) + '</span>').join("");
+        }),
+        () => '</div><p class="command-note">Alle 70 Punkte sind implementiert; farbig sind die Punkte, die am gewählten Tile aktuell zutreffen. Darüber stehen 18 zusätzliche Strukturmasse und die erkannten Mikrohabitate, die aus demselben Relief-, Wald- und Feuchteprofil stammen.</p></details>' +
+            '</article>',
     ];
 }
 
 function vegetationDensitySection(survey = null) {
-    return vegetationDensitySectionParts(survey).map(part => {
-        const value = typeof part === "function" ? part() : part;
-        return typeof value === "string" ? value : value?.html || "";
-    }).join("");
+    return joinParts(vegetationDensitySectionParts(survey));
 }
 
 // The rare-biome atlas carries a snapshot build plus five independent blocks.
@@ -1014,6 +1086,21 @@ function chunkRows(rows, size) {
     return chunks;
 }
 
+// The staged hydrator understands continuations; synchronous callers still need
+// one byte-identical string. Expand a part, its html thunk and any continued
+// parts in the same order the hydrator mounts them.
+function expandPart(part) {
+    const value = typeof part === "function" ? part() : part;
+    const html = typeof value === "string" ? value
+        : typeof value?.html === "function" ? value.html() : value?.html || "";
+    const more = Array.isArray(value?.more) ? value.more : [];
+    return html + (more.length ? more.map(expandPart).join("") : "");
+}
+
+function joinParts(parts) {
+    return parts.map(expandPart).join("");
+}
+
 // The Explore deck combines eight landmark cards with three independent
 // surveys. Building the whole markup in the click task measured too long on a
 // low-end phone, so the same content is exposed as bounded parts: each part is
@@ -1025,7 +1112,7 @@ export function renderExpeditionsPanelParts() {
         return [() => intro("THE WILDS BEYOND THE WALLS", "Awaiting the realm", "Landmarks, leaders and supplies become available when a campaign begins.") +
             '<div class="command-note">Found a realm and let its first day pass. The survey then seeds eight landmarks across the world.</div>'];
     }
-    const late = { snapshot: null, transitionParts: null, vegetationScan: null, vegetationParts: null };
+    const late = { snapshot: null, transitionParts: null, vegetationScan: null, vegetationParts: null, treeParts: null };
     // The snapshot is taken once, in the first prepared part, so every later
     // part reads the same survey even when they are spread across frames.
     const ready = () => late.snapshot || (late.snapshot = getExpeditionSnapshot());
@@ -1080,6 +1167,13 @@ export function renderExpeditionsPanelParts() {
             advanceSurveyScan();
             return "";
         }),
+        // The geology proof walk is a second coarse-grid pass. It now advances
+        // one candidate per part, so its expensive detail profile never lands
+        // in the transition card's producer.
+        ...Array.from({ length: surveyGeologyPartCount() }, () => () => {
+            advanceSurveyGeology();
+            return "";
+        }),
         () => { transitionParts()[0](); return ""; },
         () => '<section class="transition-biome-section" data-transition-biome-section>' + transitionParts()[1](),
         () => transitionParts()[2](),
@@ -1097,13 +1191,23 @@ export function renderExpeditionsPanelParts() {
             if (!late.vegetationScan) late.vegetationScan = createVegetationScan();
             while (!advanceVegetationScan(late.vegetationScan, Infinity)) { /* complete the strided sample */ }
             if (!late.vegetationParts) late.vegetationParts = vegetationDensitySectionParts(finishVegetationScan(late.vegetationScan));
-            return "";
+            const parts = late.vegetationParts.slice(1);
+            const value = part => typeof part === "function" ? part() : part;
+            // The density section now exposes all thirteen markup blocks, not
+            // just the first four. Continuations keep the exact joined string
+            // while every block stays its own bounded producer.
+            return {
+                html: "",
+                more: [
+                    () => '<section class="vegetation-density-section" data-vegetation-density-section>' + value(parts[0]),
+                    ...parts.slice(1, -1),
+                    () => value(parts[parts.length - 1]) + '</section>'
+                ]
+            };
         },
-        () => '<section class="vegetation-density-section" data-vegetation-density-section>' + late.vegetationParts[1](),
-        () => late.vegetationParts[2](),
-        () => late.vegetationParts[3](),
-        () => late.vegetationParts[4]() + '</section>',
-        () => '<section class="tree-vegetation-section" data-tree-vegetation-section>' + treeVegetationSection() + '</section>',
+        () => '<section class="tree-vegetation-section" data-tree-vegetation-section>',
+        ...(late.treeParts || (late.treeParts = treeVegetationSectionParts())),
+        () => '</section>',
         () => '<section class="geology-section" data-geology-section>' + geologyDeckSection() + '</section>',
         ...specialBiomeSectionParts(),
         '<p class="command-note">Expeditions are deliberately bounded: eight sites per world, one active party, 24 reports and 40 fragments. Each landmark carries at most one four-stage chain with eight short field notes. A cleared site can be surveyed again for a smaller cache, but its principal discovery is recorded only once.</p>'
@@ -1111,8 +1215,5 @@ export function renderExpeditionsPanelParts() {
 }
 
 export function renderExpeditionsPanel() {
-    return renderExpeditionsPanelParts().map(part => {
-        const value = typeof part === "function" ? part() : part;
-        return typeof value === "string" ? value : value?.html || "";
-    }).join("");
+    return joinParts(renderExpeditionsPanelParts());
 }

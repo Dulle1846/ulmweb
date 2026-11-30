@@ -10,7 +10,7 @@ import {
     advanceBiomeFrontierOrder, advanceBiomeFrontierSignature, applyBiomeFrontierCatastrophe, biomeFrontierActionAvailability,
     collectBiomeFrontierNote,
     biomeFrontierGuardrails, biomeFrontierPhaseFor, biomeFrontierSite, biomeFrontierSummary,
-    conserveBiomeFrontier, craftBiomeFrontierGood, ensureBiomeFrontiers, harvestBiomeFrontier,
+    conserveBiomeFrontier, createBiomeFrontierSummaryStream, craftBiomeFrontierGood, ensureBiomeFrontiers, harvestBiomeFrontier,
     reconstructBiomeFrontierLandscape, recoverBiomeFrontierSuccession, resetBiomeFrontiers,
     restoreBiomeFrontier, restoreBiomeFrontierState, revertBiomeFrontierForm,
     rewriteBiomeFrontierForm, runBiomeFrontierAction, sellBiomeFrontierGood,
@@ -233,6 +233,15 @@ test("the ledger starts one linked site per family with species, hazards, goods 
     assert.equal(first.id, model.sites[0].id);
     assert.ok(first.actions.length >= 1);
     assert.equal(first.actedThisYear, false);
+});
+
+test("the staged frontier summary is the same deterministic snapshot as one call", () => {
+    setup();
+    const direct = biomeFrontierSummary();
+    const stream = createBiomeFrontierSummaryStream();
+    assert.equal(stream.count, 15);
+    for (let index = 0; index < stream.count; index++) stream.step(index);
+    assert.equal(JSON.stringify(stream.result()), JSON.stringify(direct));
 });
 
 test("survey, deep survey, conservation, restoration, harvest and sale are real player actions", () => {

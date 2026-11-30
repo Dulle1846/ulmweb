@@ -4,11 +4,11 @@
 // one real action; no label is a decorative promise. Region cards stay
 // collapsed by default so a late-game atlas remains a bounded DOM cost.
 import { state } from "../core/state.js";
-import { getBiomeEconomySnapshot } from "../systems/biome-resource-state.js";
+import { createBiomeEconomySnapshotStream, getBiomeEconomySnapshot } from "../systems/biome-resource-state.js";
 import { getBiomeFrontierSupply } from "../systems/biome-market-link.js";
 import { BIOME_FOCUSES, BIOME_MARKET_CATEGORIES, BIOME_POLICIES, BIOME_RESOURCE_CATEGORIES } from "../world/biome-resource-data.js";
 import { BIOME_PLANTS } from "../world/biome-generation-data.js";
-import { biomeFrontierBlock, refreshBiomeFrontierBlock, renderBiomeFrontierParts } from "./biome-frontier-panel.js";
+import { biomeFrontierBlock, createPreparedBiomeFrontierSummary, refreshBiomeFrontierBlock, renderBiomeFrontierParts } from "./biome-frontier-panel.js";
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, character => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -309,22 +309,28 @@ function panelHistory(atlas) {
     return '<div class="command-section-title">ECOLOGICAL RECORD</div><div class="command-history-list">' + ((atlas.history || []).map(historyEntry).join("") || '<p class="command-note">No ecological event has been recorded yet.</p>') + '</div>';
 }
 
-function prepareBiomePanel() {
-    const atlas = getBiomeEconomySnapshot();
-    if (!atlas.available) return null;
-    // The rendered panel is still mounted while this markup is built, so its
-    // open cards name exactly which bodies belong inline. A freshly opened tab
-    // (no live cards) starts with its first region open.
-    trackBiomeRegions();
+function captureOpenBiomeRegions(panel) {
+    // Read the live deck before its nodes are replaced. A staged part runs after
+    // replacement, so the open-card state has to be captured in the click task.
     const liveRegions = typeof document === "undefined" ? []
-        : Array.from(document.querySelectorAll("#command-panel-content [data-biome-region]"));
-    if (liveRegions.length) {
-        biomePanelFresh = false;
-        openBiomeRegions = new Set(liveRegions.filter(node => node.open).map(node => node.dataset.biomeRegion));
-    } else {
-        biomePanelFresh = true;
-        openBiomeRegions = new Set();
-    }
+        : Array.from((panel || document).querySelectorAll("#command-panel-content [data-biome-region]"));
+    return liveRegions.length
+        ? { fresh: false, ids: new Set(liveRegions.filter(node => node.open).map(node => node.dataset.biomeRegion)) }
+        : { fresh: true, ids: new Set() };
+}
+
+function prepareBiomePanel(captured = captureOpenBiomeRegions()) {
+    const atlas = getBiomeEconomySnapshot();
+    return finalizeBiomePanel(atlas, captured);
+}
+
+function finalizeBiomePanel(atlas, captured) {
+    if (!atlas.available) return null;
+    // The captured panel still names exactly which bodies belong inline. A
+    // freshly opened tab (no live cards) starts with its first region open.
+    trackBiomeRegions();
+    biomePanelFresh = captured.fresh;
+    openBiomeRegions = new Set(captured.ids);
     const season = seasonNames[state.seasonIndex] || "Spring";
     const regions = atlas.regions.slice().sort((a, b) => a.index - b.index);
     biomeRegionsById = new Map(regions.map(region => [region.id, region]));
@@ -348,29 +354,80 @@ export function renderBiomePanel() {
 // The same atlas is also exposed as bounded producers for the staged panel
 // hydrator. Closed region cards stay as summaries; their bodies and the
 // frontier register hydrate from the same caches the in-place refresh uses.
-export function renderBiomePanelParts() {
-    const prepared = prepareBiomePanel();
-    if (!prepared) {
-        return [() => intro("THE LIVING LAND", "Biome atlas", "The atlas is generated with the realm. Start or load a realm to survey its resources and wildlife.") +
-            '<p class="command-note">No biome data is available in this session.</p>'];
-    }
-    const { atlas, season, regions } = prepared;
-    const frontierParts = renderBiomeFrontierParts();
-    frontierParts[0] = { into: ".biome-frontier-slot", html: frontierParts[0], atomic: true };
+export function renderBiomePanelParts(panel) {
+    // The region snapshots and the frontier register are the two heaviest
+    // readers in this panel. Building either in the click task measured
+    // 200-330 ms at 4x CPU on a mature realm, so each region snapshot and
+    // each open frontier body now runs as its own bounded producer. Open
+    // cards are captured before the hydrator replaces the old deck.
+    const captured = captureOpenBiomeRegions(panel);
+    const late = { prepared: undefined, frontier: null, frontierSummary: null };
+    const stream = createBiomeEconomySnapshotStream();
+    const frontierSummaryStream = createPreparedBiomeFrontierSummary();
+    const prepared = () => {
+        if (late.prepared === undefined) {
+            for (let index = 0; index < stream.count; index++) stream.step(index);
+            late.prepared = finalizeBiomePanel(stream.result(), captured);
+        }
+        return late.prepared;
+    };
+    const frontierParts = () => {
+        if (!late.frontier) {
+            late.frontier = renderBiomeFrontierParts(late.frontierSummary);
+            late.frontier[0] = { into: ".biome-frontier-slot", html: late.frontier[0], atomic: true };
+        }
+        return late.frontier;
+    };
+    const note = '<p class="command-note">The atlas is bounded to 36 regions and is saved with the realm. Rare deposits are not shown until explored and surveyed; every stock, population and policy survives a save and reload.</p>';
     return [
-        () => '<div data-biome-header>' + panelHeader(atlas, season) + '</div>',
+        ...Array.from({ length: stream.count }, (_, index) => () => {
+            stream.step(index);
+            return "";
+        }),
+        ...Array.from({ length: stream.assembleCount }, (_, index) => () => {
+            stream.assembleStep(index);
+            return "";
+        }),
+        () => { prepared(); return ""; },
+        () => {
+            const data = late.prepared;
+            return data
+                ? '<div data-biome-header>' + panelHeader(data.atlas, data.season) + '</div>'
+                : intro("THE LIVING LAND", "Biome atlas", "The atlas is generated with the realm. Start or load a realm to survey its resources and wildlife.") +
+                    '<p class="command-note">No biome data is available in this session.</p>';
+        },
+        ...Array.from({ length: frontierSummaryStream.count }, (_, index) => () => {
+            frontierSummaryStream.step(index);
+            return "";
+        }),
+        () => {
+            if (!late.frontierSummary) late.frontierSummary = frontierSummaryStream.result();
+            return "";
+        },
         () => '<div data-biome-frontier-slot>',
-        { html: "", more: frontierParts },
+        () => late.prepared ? { html: "", more: frontierParts() } : "",
         () => '</div>',
-        () => '<div class="command-section-title">DISCOVERED REGIONS · ' + regions.length + '</div><div class="biome-region-list">',
-        ...regions.map((region, index) => ({
+        () => {
+            const data = late.prepared;
+            return data
+                ? '<div class="command-section-title">DISCOVERED REGIONS · ' + data.regions.length + '</div><div class="biome-region-list">'
+                : "";
+        },
+        ...Array.from({ length: 36 }, (_, index) => ({
             into: ".biome-region-list",
-            html: () => regionCard(region, index),
+            html: () => {
+                const data = late.prepared;
+                const region = data?.regions[index];
+                return region ? regionCard(region, index) : "";
+            },
             atomic: true,
             card: true
         })),
-        () => '</div><div data-biome-history>' + panelHistory(atlas) + '</div>',
-        () => '<p class="command-note">The atlas is bounded to 36 regions and is saved with the realm. Rare deposits are not shown until explored and surveyed; every stock, population and policy survives a save and reload.</p>'
+        () => {
+            const data = late.prepared;
+            return data ? '</div><div data-biome-history>' + panelHistory(data.atlas) + '</div>' : "";
+        },
+        () => late.prepared ? note : ""
     ];
 }
 

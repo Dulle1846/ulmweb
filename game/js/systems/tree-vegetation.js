@@ -17,7 +17,10 @@ import {
     TREE_HEDGE_TEND_COST, TREE_MEDICINAL_GOODS, TREE_PLANTED_PER_TILE_LIMIT,
     TREE_SAPLING_GROWTH_YEARS, TREE_SOIL_EFFECT_LIMIT, TREE_STUMP_LIFE_YEARS,
     TREE_VEGETATION_REQUIREMENTS, TREE_VEGETATION_TILE_LIMIT,
-    TREE_VEGETATION_VERSION, hedgeStateFor, treeSaplingGrowthFor, treeSiteFitFor, treeTraitsFor, treeVegetationAt,
+    TREE_VEGETATION_VERSION, createTreeVegetationBuild, finishTreeVegetation,
+    hedgeStateFor, prepareTreeVegetationBase, prepareTreeVegetationGoods,
+    prepareTreeVegetationUnderstory, treeSaplingGrowthFor, treeSiteFitFor,
+    treeTraitsFor, treeVegetationAt,
 } from "../world/tree-vegetation.js";
 import { buildNearestForestFirebreak, forestStewardshipAt, reforestNearestForestTile } from "./forest-succession.js";
 import { addForestGatheringStock, convertForestMedicine, gatherForestProducts } from "./forest-gathering.js";
@@ -787,6 +790,46 @@ export function treeVegetationActions(x, y, node = null, parcel = null) {
         },
         firebreak: { ...firebreak, id: "firebreak" },
         clearStump: { ...stump, id: "clearStump", label: "STUMPF RODEN" },
+    };
+}
+
+// The staged Explore panel advances one deterministic reader per prepared part.
+// The ordinary renderer still calls treeVegetationSurvey() and gets one string;
+// both paths share the same world builders and the same tiny wrapper object.
+export function createTreeVegetationSurveySteps(x, y, options = {}) {
+    const tx = Math.floor(number(x));
+    const ty = Math.floor(number(y));
+    const node = options.node || getResourceNodeAt(tx, ty);
+    const context = tileContext(tx, ty, node);
+    context.records = treeVegetationRecordAt(tx, ty);
+    const build = createTreeVegetationBuild(tx, ty, context);
+    const finish = () => {
+        const parcel = finishTreeVegetation(build);
+        const firebreak = firebreakStatus(tx, ty);
+        const sample = {
+            ...parcel,
+            node,
+            stock: number(node?.forestStock),
+            capacity: number(node?.forestCapacity),
+            firebreak,
+            record: context.records,
+            actions: treeVegetationActions(tx, ty, node, { ...parcel, firebreak }),
+        };
+        return {
+            version: TREE_VEGETATION_VERSION,
+            manifestCount: TREE_VEGETATION_REQUIREMENTS.length,
+            implementedCount: TREE_VEGETATION_REQUIREMENTS.length,
+            tile: { x: tx, y: ty },
+            sample,
+            pulse: treeVegetationPulse(),
+            label: parcel.summary,
+        };
+    };
+    return {
+        stepBase: () => { prepareTreeVegetationBase(build); },
+        stepGoods: () => { prepareTreeVegetationGoods(build); },
+        stepUnderstory: () => { prepareTreeVegetationUnderstory(build); },
+        finish,
     };
 }
 

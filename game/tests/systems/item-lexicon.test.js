@@ -195,9 +195,9 @@ test("the save and management contracts actually wire the crafted archive", asyn
         "the staged desktop deck must split the lexicon's exact markup into bounded parts");
 });
 
-// The desktop deck mounts 120 reference rows. Sixteen expanded categories laid
-// all of them out in one click task, so only the first category and the
-// categories that hold a player-made record open by default. Everything else
+// The desktop deck mounts 120 reference rows. Opening sixteen rows across four
+// shelves laid all of them out in one deferred native task, so only the first
+// shelf and shelves that hold a player-made record open by default. The rest
 // stays one click away, and a search result is never folded.
 test("the archive folds reference categories but never hides a crafted record", () => {
     const base = { origin: "base" };
@@ -213,7 +213,8 @@ test("the archive folds reference categories but never hides a crafted record", 
     ];
     const browsing = openCategories(groups, false);
     assert.equal(browsing.has("resources"), true, "the first shelf opens");
-    assert.equal(browsing.has("food"), true, "the shelf grows to a useful sample");
+    assert.equal(browsing.has("materials"), false, "the broad reference tail folds");
+    assert.equal(browsing.has("food"), false, "reference shelves stay one click away");
     assert.equal(browsing.has("crafted"), true, "a crafted record must stay visible");
     assert.equal(browsing.has("last"), false, "the long tail stays folded");
     assert.equal(openCategories(groups, true).has("last"), true, "a search expands every matching category");

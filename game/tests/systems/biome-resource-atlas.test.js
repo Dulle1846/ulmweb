@@ -7,7 +7,7 @@ import {
     BIOME_RESOURCE_REQUIREMENTS, BIOME_WILDLIFE, BIOME_WILDLIFE_BY_ID, BIOME_CRAFT_RECIPE_BY_ID
 } from "../../js/world/biome-resource-data.js";
 import {
-    beginBiomeDensityFrame, craftBiomeGoods, estimateBiomePotentialYield, forestCoverShareAt, forestPointTier, generateBiomeAtlas, getBiomeAtlasSnapshot, getBiomeDensityCells, getBiomeEconomySnapshot, getBiomeOverlayCells, getBiomeRegionSnapshot, getBiomeRegionTileSnapshot, getBiomeResourceTileSamples, getBiomeTileSampleStats,
+    beginBiomeDensityFrame, craftBiomeGoods, createBiomeEconomySnapshotStream, estimateBiomePotentialYield, forestCoverShareAt, forestPointTier, generateBiomeAtlas, getBiomeAtlasSnapshot, getBiomeDensityCells, getBiomeEconomySnapshot, getBiomeOverlayCells, getBiomeRegionSnapshot, getBiomeRegionTileSnapshot, getBiomeResourceTileSamples, getBiomeTileSampleStats,
     harvestBiomeResource, huntBiomeSpecies, normalizeBiomeAtlasState, reintroduceBiomeSpecies, restoreBiomeRegion,
     invalidateBiomeTileCache, restoreBiomeAtlasState, sellBiomeCraft, sellBiomeGoods, serializeBiomeAtlasState, setBiomeFocus,
     setBiomePolicy, setBiomeProtection, shouldDrawForestPoints, surveyBiomeRegion, syncBiomeDiscovery,
@@ -295,6 +295,21 @@ test("1.2.19 extraction, habitat restoration and rare-goods trade are real actio
     assert.ok(Array.isArray(focused.focusCounts ? Object.keys(focused.focusCounts) : []));
     assert.ok(focused.supplySecurity >= 0 && focused.supplySecurity <= 100);
     assert.ok(focused.productionCost > 0);
+});
+
+test("the staged economy snapshot is the same deterministic view as one call", () => {
+    const atlas = setup(7171);
+    for (const region of atlas.regions.slice(0, 8)) {
+        region.discovered = true;
+        for (const row of region.resources) row.discovered = true;
+        for (const row of region.fauna) row.discovered = true;
+    }
+    const direct = getBiomeEconomySnapshot();
+    const stream = createBiomeEconomySnapshotStream();
+    assert.equal(stream.count, stream.assembleCount);
+    for (let index = 0; index < stream.count; index++) stream.step(index);
+    for (let index = 0; index < stream.assembleCount; index++) stream.assembleStep(index);
+    assert.equal(JSON.stringify(stream.result()), JSON.stringify(direct));
 });
 
 test("1.2.19 save round-trip preserves stocks, policies, discoveries and old saves remain safe", () => {

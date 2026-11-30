@@ -1,6 +1,7 @@
 // Player-facing frontier biome register. Pure reader plus real action buttons;
 // every annual consequence lives in the shared biome-frontier system module.
-import { biomeFrontierSummary } from "../systems/biome-frontiers.js";
+import { biomeFrontierSummary, createBiomeFrontierSummaryStream } from "../systems/biome-frontiers.js";
+import { BIOME_FRONTIER_FAMILIES, BIOME_FRONTIER_SITE_LIMIT } from "../world/biome-frontiers.js";
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, character => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -640,40 +641,75 @@ export function biomeFrontierBlock() {
 // hydrator. The production card already owns a lazy, keyed body cache; reusing
 // those exact parts keeps one hydration path for a tab opening and a yearly
 // action, so a staged mount cannot drift from the in-place refresh markup.
-export function renderBiomeFrontierParts() {
+// The frontier summary walks all fifteen sites. A staged caller advances one
+// site per part through the shared stream and hands the finished snapshot over;
+// the single-string path still asks the renderer to make one on demand.
+export function createPreparedBiomeFrontierSummary() {
+    return createBiomeFrontierSummaryStream();
+}
+
+export function prepareBiomeFrontierSummary() {
+    return biomeFrontierSummary();
+}
+
+export function renderBiomeFrontierParts(prepared = null) {
     trackFrontierOpenCard();
-    const summary = biomeFrontierSummary();
-    const sites = summary.sites;
-    const stats = summary.stats;
-    frontierSitesByFamily = new Map(sites.map(site => [site.family, site]));
-    scheduleFrontierWarmup(sites.find(entry => entry.family === openFrontierFamily) || sites[0]);
-    const header = () => '<section class="biome-frontier" data-biome-frontier="15" data-frontier-sites="' + number(sites.length) + '"'
-        + ' data-frontier-vanished="' + number(stats.vanished) + '" data-frontier-conserved="' + number(stats.conserved) + '">'
-        + '<div class="command-section-title">FRONTIER ECOSYSTEMS · SAVANNA, COAST, ICE, DEEP, MAGIC AND MEMORY</div>'
-        + '<p class="command-note biome-frontier__intro">Fifteen extreme and changing ecosystems are bound to the ordinary province atlas: savanna and dry woodland, mangrove, coral coast, alpine grassland, subarctic shrubland, ice desert, underground lakes, magical primeval forest, cursed wasteland, fungal and crystal ground, magically transfigured biomes, rare endemic communities, historical landforms, climate-shifted ecotones and catastrophe belts. Each site now carries thirty core cohorts plus three keystone species and six form species, fifteen rare specialists plus two identity specialists and two form specialists, fifteen named disturbances plus two signature disturbances, ten rare goods plus two raw and two processed chain goods, fifteen relict layers plus three identity relics, twenty-four field notes in six tiers, five linked fieldwork notes, two three-step field orders, four core recurring cycles plus two identity cycles, and three rotating six-year field commissions. A four-step signature process, two magical forms, two climate successors, two catastrophe successors and (for historical landscapes) six reconstruction works give every family its own visible arc. The short cycles open harvest windows every few years; the long cycles return across decades with trade, diplomacy, garrison morale and magic. Signature work is deliberate: one site action per year, processing once per year, and the ecological pass remains a single bounded yearly loop. Nothing here runs per frame or replaces the 36-region atlas.</p>'
-        + '<div data-frontier-summary>' + frontierSummary(summary) + '</div>'
-        + '<div class="biome-frontier__list">';
-    const parts = [header];
-    for (const [index, site] of sites.entries()) {
-        const open = openFrontierFamily ? site.family === openFrontierFamily : index === 0;
-        const shell = '<details ' + attributeMarkup(cardAttributes(site, open)) + '>'
-            + cardSummary(site)
-            + '<div class="biome-frontier__body"' + (open ? ' data-frontier-body-ready="1"' : '') + '></div></details>';
-        parts.push({ into: ".biome-frontier__list", html: () => shell, atomic: true, card: true });
-        const into = '[data-frontier-site="' + esc(site.id) + '"] > .biome-frontier__body';
-        const bodyParts = open ? cardParts(site) : [];
-        // An open card mounts every keyed part it needs. A closed card keeps
-        // ten empty slots: its body is hydrated from the same cache on click.
-        const slotCount = open ? Math.max(10, bodyParts.length) : 10;
-        for (let slot = 0; slot < slotCount; slot++) {
-            const value = bodyParts[slot]?.html || "";
-            parts.push({ into, html: () => value, atomic: true });
-        }
-    }
-    parts.push({ into: ".biome-frontier", html: () => guide(summary), atomic: true });
-    parts.push({ into: ".biome-frontier", atomic: true,
-        html: () => '<p class="command-note biome-frontier__guardrail">Guardrail: one bounded site per family, one yearly pass after the ordinary biome atlas, deterministic hashes instead of the shared RNG stream, an additive ledger under state.biomeFrontiers and save schema 15 unchanged.</p>' });
-    return parts;
+    const late = { summary: prepared, body: null };
+    const summary = () => late.summary || (late.summary = biomeFrontierSummary());
+    // Site ids come from the bounded family catalogue, so the shell and slot
+    // descriptors can be registered before the heavier summary is prepared.
+    const siteIds = BIOME_FRONTIER_FAMILIES.slice(0, BIOME_FRONTIER_SITE_LIMIT).map(def => "frontier-" + def.id);
+    const shells = siteIds.map((siteId, index) => ({
+        into: ".biome-frontier__list",
+        html: () => {
+            const site = summary().sites[index];
+            if (!site) return "";
+            const open = openFrontierFamily ? site.family === openFrontierFamily : index === 0;
+            return '<details ' + attributeMarkup(cardAttributes(site, open)) + '>'
+                + cardSummary(site)
+                + '<div class="biome-frontier__body"' + (open ? ' data-frontier-body-ready="1"' : '') + '></div></details>';
+        },
+        atomic: true,
+        card: true
+    }));
+    // Every card keeps ten bounded body slots. A closed card fills them
+    // from the shared cache on click; the open card receives its full body
+    // from a continuation after the shells have mounted.
+    const slots = siteIds.flatMap(siteId => Array.from({ length: 10 }, () => ({
+        into: '[data-frontier-site="' + esc(siteId) + '"] > .biome-frontier__body',
+        html: () => "",
+        atomic: true
+    })));
+    return [
+        () => {
+            const data = summary();
+            const sites = data.sites;
+            const stats = data.stats;
+            frontierSitesByFamily = new Map(sites.map(site => [site.family, site]));
+            scheduleFrontierWarmup(sites.find(entry => entry.family === openFrontierFamily) || sites[0]);
+            return '<section class="biome-frontier" data-biome-frontier="15" data-frontier-sites="' + number(sites.length) + '"'
+                + ' data-frontier-vanished="' + number(stats.vanished) + '" data-frontier-conserved="' + number(stats.conserved) + '">'
+                + '<div class="command-section-title">FRONTIER ECOSYSTEMS · SAVANNA, COAST, ICE, DEEP, MAGIC AND MEMORY</div>'
+                + '<p class="command-note biome-frontier__intro">Fifteen extreme and changing ecosystems are bound to the ordinary province atlas: savanna and dry woodland, mangrove, coral coast, alpine grassland, subarctic shrubland, ice desert, underground lakes, magical primeval forest, cursed wasteland, fungal and crystal ground, magically transfigured biomes, rare endemic communities, historical landforms, climate-shifted ecotones and catastrophe belts. Each site now carries thirty core cohorts plus three keystone species and six form species, fifteen rare specialists plus two identity specialists and two form specialists, fifteen named disturbances plus two signature disturbances, ten rare goods plus two raw and two processed chain goods, fifteen relict layers plus three identity relics, twenty-four field notes in six tiers, five linked fieldwork notes, two three-step field orders, four core recurring cycles plus two identity cycles, and three rotating six-year field commissions. A four-step signature process, two magical forms, two climate successors, two catastrophe successors and (for historical landscapes) six reconstruction works give every family its own visible arc. The short cycles open harvest windows every few years; the long cycles return across decades with trade, diplomacy, garrison morale and magic. Signature work is deliberate: one site action per year, processing once per year, and the ecological pass remains a single bounded yearly loop. Nothing here runs per frame or replaces the 36-region atlas.</p>'
+                + '<div data-frontier-summary>' + frontierSummary(data) + '</div>'
+                + '<div class="biome-frontier__list">';
+        },
+        ...shells,
+        ...slots,
+        () => {
+            const sites = summary().sites;
+            const site = sites.find((entry, index) => openFrontierFamily ? entry.family === openFrontierFamily : index === 0);
+            if (!site) return "";
+            if (!late.body) {
+                const into = '[data-frontier-site="' + esc(site.id) + '"] > .biome-frontier__body';
+                late.body = cardParts(site).filter(Boolean).map(value => ({ into, html: () => value.html, atomic: true }));
+            }
+            return late.body.length ? { html: "", more: late.body } : "";
+        },
+        { into: ".biome-frontier", html: () => guide(summary()), atomic: true },
+        { into: ".biome-frontier", atomic: true,
+            html: () => '<p class="command-note biome-frontier__guardrail">Guardrail: one bounded site per family, one yearly pass after the ordinary biome atlas, deterministic hashes instead of the shared RNG stream, an additive ledger under state.biomeFrontiers and save schema 15 unchanged.</p>' },
+    ];
 }
 
 
