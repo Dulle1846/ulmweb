@@ -95,7 +95,7 @@ import { getSettlementSnapshot, getServiceReason } from "../systems/settlement.j
 import { foresterRangeSummary } from "../systems/fields.js";
 import { renderCityPanel, renderCityPanelParts, handleCityPanelClick } from "./city-panel.js";
 import { openBuildPanel } from "./build-ui.js";
-import { renderItemLexicon } from "./item-lexicon-panel.js";
+import { renderItemLexicon, renderItemLexiconParts } from "./item-lexicon-panel.js";
 import { renderProgressive, cancelProgressiveRender } from "./progressive-render.js";
 import { recordPanelTiming, updatePanelTiming } from "./panel-timing.js";
 let activePanel="kingdom",commandOpenRenderToken=0,panelRenderSeq=0,panelRevealToken=0,expandedBuildingId=null,expandedBuildingLogistics=false,buildingShowAll=false,courtShowAll=false,dynastyStylesRequested=false,endeavourFunding=1,timelineRefreshFrame=0,timelineHydrationToken=0,chronicleProgressToken=0,chronicleSectionsToken=0,detailRefreshToken=0;
@@ -103,11 +103,11 @@ const MANAGEMENT_TAB_IDS=new Set(MANAGEMENT_TABS.map(tab=>tab.id));
 const FRAME_WORK_BUDGET=7;
 // These ledgers carry the most nested cards per open. Their full innerHTML
 // layout measured 52-75 ms at 4x CPU throttle, so they use the existing
-// frame-budgeted hydrator on desktop as well as on a phone. The newer
-// strategy, atlas, expedition, court and record panels join the same bounded
-// path: their cards grew with the living world while this set stayed small.
+// frame-budgeted hydrator on desktop as well as on a phone. Small registers
+// stay on the single-string path: splitting a 20-60 node panel into dozens of
+// frames made every insertion pay a full paint and was slower for the player.
 // Chronicle keeps its own timeline hydrator and is deliberately excluded.
-const STAGED_OPEN_PANELS=new Set(["kingdom","population","government","politics","nobility","diplomacy","worldmap","espionage","explore","biome","forest","hazards","decisions","cards","economy","resources","buildings","city","items","military","health","faith","justice","research","endeavours","dynasty","creatures","atelier"]);
+const STAGED_OPEN_PANELS=new Set(["population","government","worldmap","espionage","explore","biome","forest","decisions","economy","resources","buildings","city","items","military","research","endeavours"]);
 // A few archives are larger than one frame's markup task. They expose bounded
 // part builders; the existing staged hydrator generates and parses one part per
 // frame while the rest of the deck keeps its single-string renderer.
@@ -122,7 +122,8 @@ const PANEL_PART_RENDERERS=new Map([
  ["buildings",()=>buildingsParts()],
  ["city",()=>renderCityPanelParts()],
  ["explore",()=>renderExpeditionsPanelParts()],
- ["biome",()=>renderBiomePanelParts()]
+ ["biome",()=>renderBiomePanelParts()],
+ ["items",panel=>renderItemLexiconParts(panel)]
 ]);
 // The Lexicon deliberately stays on the generic splitter. Its full markup is
 // stable and its groups already own skip-contained record boundaries; feeding

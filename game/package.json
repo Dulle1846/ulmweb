@@ -1,6 +1,6 @@
 {
   "name": "kings-and-cards",
-  "version": "3.91.1",
+  "version": "3.92.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,7 +10,6 @@
     "test:e2e:setup": "node tests/browser/setup-e2e.mjs",
     "test:e2e": "node tests/browser/run-e2e.mjs",
     "test:keyboard": "node tests/browser/keyboard-accessibility.mjs",
-    "test:panel-audit": "node tests/browser/low-end-panel-audit.mjs",
     "test:endurance": "node tests/browser/endurance-60y.mjs",
     "test:endurance:smoke": "ENDURANCE_YEARS=20 node tests/browser/endurance-60y.mjs",
     "test:swamp-live": "node tests/browser/swamp-live-proof.mjs",
@@ -96,6 +95,7 @@
     "test:biome-seasonal": "node tests/browser/biome-seasonal-visual.mjs",
     "test:biome-identity-seasons": "node tests/browser/biome-identity-seasons.mjs",
     "test:scenario-start": "node tests/browser/scenario-start.mjs",
+    "test:panel-audit": "node tests/browser/low-end-panel-audit.mjs",
     "test:hazard-ui": "node tests/browser/hazard-panel-ui.mjs",
     "test:hazard-visibility": "node tests/browser/hazard-visibility-proof.mjs",
     "test:crown-dread-ui": "node tests/browser/crown-dread-ui.mjs",

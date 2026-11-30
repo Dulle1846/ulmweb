@@ -524,7 +524,7 @@ export function renderBiomePanelParts() {
                         buffer.push(thunk());
                         return "";
                     }),
-                    () => ({ into: ".biome-region-list", html: buffer.join("") })
+                    () => ({ into: ".biome-region-list", html: buffer.join(""), atomic: true, card: true })
                 ]
             };
         }),
