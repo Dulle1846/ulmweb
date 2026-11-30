@@ -2116,7 +2116,8 @@ function render(resetScroll=false){
  chronicleSectionsToken++;
  cancelTimelineRefresh();
  const panel=$("command-panel-content");if(!panel)return;
- panel.dataset.renderSeq=String(++panelRenderSeq);
+ const renderSeq=++panelRenderSeq;
+ panel.dataset.renderSeq=String(renderSeq);
  // A previous tab may still be hydrating across frames. Cancel it before the
  // incoming renderer replaces the panel, otherwise late chunks can append the
  // old ledger over the newly selected tab (most visible when returning to the
@@ -2182,7 +2183,6 @@ function render(resetScroll=false){
    // Building a mature ledger and parsing it in one frame left a 50-57 ms
    // task at 4x CPU throttle. Let the markup generation settle in this task;
    // parse and mount the first chunk in the next one.
-   const mountToken=revealToken;
    // A desktop record card now mounts atomically, so it must also be the only
    // card in its animation frame: appending two or three whole houses or
    // neighbouring courts in one task still forced a 55-60 ms style/layout pass
@@ -2195,7 +2195,13 @@ function render(resetScroll=false){
    const nodesPerFrame=narrowViewport()?(activePanel==="nobility"?3:2):2;
    const cardsPerFrame=1;
    requestAnimationFrame(()=>{
-    if(mountToken!==panelRevealToken)return;
+    // A superseded activation must never leave its own timing record half
+    // mounted. The render sequence and public record identify this exact
+    // activation; a newer tab owns the panel and will publish its own record.
+    if(panel.dataset.renderSeq!==String(renderSeq)||window.__panelTiming?.seq!==timingSeq){
+     updatePanelTiming(timingSeq,{stages:0,mountedNodes:0,totalMs:performance.now()-__t0,complete:true});
+     return;
+    }
     renderProgressive(panel,markup,{resetScroll,nodesPerFrame,cardsPerFrame,immediate:narrowViewport()?1:0,onDone:stats=>{
      updatePanelTiming(timingSeq,{...stats,complete:true});
      if(biomePanelState)restoreBiomePanelState(panel,biomePanelState);
