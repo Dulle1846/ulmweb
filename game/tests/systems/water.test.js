@@ -570,6 +570,90 @@ test("surge damage reaches buildings, fields, residents and fresh water and surv
     assert.equal(state.water.events.find(entry => entry.id === restoredEvent.id).recoveryFunded, true);
 });
 
+test("continental river networks keep hierarchy, downhill flow and discharge width", () => {
+    const seeds = [20261129, 20261201, 20261215, 20261220];
+    const climates = ["temperate", "arid", "snow"];
+    for (const climate of climates) {
+        for (const seed of seeds) {
+            const options = {
+                ...OPTIONS, size: "standard", climate,
+                aridity: climate === "arid" ? 72 : OPTIONS.aridity,
+            };
+            const data = generateWorldData(seed, options);
+            const hydrology = buildHydrology({
+                seed, width: data.dims.w, height: data.dims.h, sea: data.sea, climate,
+                heights: data.heights, moistures: data.moistures, temperatures: data.temperatures,
+                resolution: data.resolution, pixW: data.pixW, pixH: data.pixH, riverPaths: data.rivers,
+            });
+            const label = climate + " " + seed;
+            assert.ok(hydrology.maxStreamOrder >= 3,
+                label + " must have at least three Strahler orders, got " + hydrology.maxStreamOrder);
+            assert.ok(hydrology.confluenceCount > 0, label + " must contain a real confluence");
+            let channelCells = 0;
+            for (let index = 0; index < hydrology.channel.length; index++) {
+                if (!hydrology.channel[index]) continue;
+                channelCells += 1;
+                const target = hydrology.flowTarget[index];
+                assert.ok(target >= 0 && target < hydrology.channel.length, label + " channel target out of range");
+                if (target !== index) {
+                    assert.ok(hydrology.heights[target] <= hydrology.heights[index] + 1e-6,
+                        label + " uphill channel at " + index);
+                }
+                if (target !== index && hydrology.channel[target]) {
+                    assert.ok(hydrology.flowAccum[target] >= hydrology.flowAccum[index] - 1e-3,
+                        label + " discharge falls downstream at " + index);
+                    assert.ok(hydrology.channelWidth[target] >= hydrology.channelWidth[index] - 1e-6,
+                        label + " width falls downstream at " + index);
+                    assert.ok(hydrology.channelWidth[target] - hydrology.channelWidth[index] <= 0.56,
+                        label + " width jumps more than a river should at " + index);
+                }
+                // Every carved or derived reach must reach the sea, a lake or
+                // a real closed sink. A chain that wanders into dry land is a
+                // disconnected channel, not a river.
+                let cursor = index, steps = 0, reachesWater = false;
+                while (steps++ < 512) {
+                    if (hydrology.water[cursor] || hydrology.lakeBasin[cursor] >= 0) {
+                        reachesWater = true;
+                        break;
+                    }
+                    const next = hydrology.flowTarget[cursor];
+                    if (next === cursor) { reachesWater = true; break; }
+                    if (next < 0) break;
+                    cursor = next;
+                }
+                assert.ok(reachesWater, label + " disconnected channel at " + index);
+            }
+            assert.ok(channelCells > 50, label + " network is too sparse");
+            for (const river of hydrology.rivers) {
+                const outlet = hydrology.width * river.outlet.y + river.outlet.x;
+                assert.ok(hydrology.water[outlet] || hydrology.waterDistance[outlet] <= 1
+                    || river.mouthType === "basin", label + " river ends away from a coast or sink");
+                assert.ok(river.width > 0 && river.order > 0, label + " river has no reach geometry");
+            }
+        }
+    }
+});
+
+test("the same seed regenerates the same river hierarchy and discharge", () => {
+    const options = { ...OPTIONS, size: "standard", climate: "temperate" };
+    const build = () => {
+        const data = generateWorldData(SEED, options);
+        return buildHydrology({
+            seed: SEED, width: data.dims.w, height: data.dims.h, sea: data.sea,
+            climate: options.climate, heights: data.heights, moistures: data.moistures,
+            temperatures: data.temperatures, resolution: data.resolution, pixW: data.pixW,
+            pixH: data.pixH, riverPaths: data.rivers,
+        });
+    };
+    const first = build(), second = build();
+    assert.deepEqual(Array.from(first.channel), Array.from(second.channel));
+    assert.deepEqual(Array.from(first.streamOrder), Array.from(second.streamOrder));
+    assert.deepEqual(Array.from(first.flowAccum), Array.from(second.flowAccum));
+    assert.deepEqual(Array.from(first.channelWidth), Array.from(second.channelWidth));
+    assert.deepEqual(Array.from(first.orderCounts), Array.from(second.orderCounts));
+    assert.equal(first.maxStreamOrder, second.maxStreamOrder);
+});
+
 test("pollution travels downstream with the drainage and filters cut the load", () => {
     setup();
     for (const region of Object.values(state.water.regions)) region.pollution = 0.45;

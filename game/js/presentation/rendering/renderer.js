@@ -495,10 +495,29 @@ function paintWaterHydrology(target,hydrology,minX,minY,maxX,maxY,tileSize,camer
                 const style=wet===3?"#596f4b":wet===2?"#6f8557":"#8a9463";
                 if(runStyle!==style||runAlpha!==.26){flush(x-1);runStart=x;runStyle=style;runAlpha=.26;}
             }else if(channel){
+                // Draw the reach from this cell centre to its downstream cell.
+                // A diagonal line and round caps remove the old square stamp;
+                // the stroke width is the same accumulated discharge that sizes
+                // floods and irrigation, so mountain brooks stay hairline and
+                // lowland reaches visibly widen.
                 flush(x-1);
-                target.globalAlpha=.62;
-                target.fillStyle=typeId==="dry-channel"?"#a38d62":"#65aeb5";
-                target.fillRect(x*tileSize-camera.x+Math.max(0,tileSize*.18),y*tileSize-camera.y+tileSize*.42,Math.max(1,tileSize*.64),Math.max(1,tileSize*.16));
+                const next=hydrology.flowTarget?.[index];
+                const nextX=next!==undefined&&next!==index?next%hydrology.width:x;
+                const nextY=next!==undefined&&next!==index?(next/hydrology.width)|0:y;
+                const reach=Math.max(1,hydrology.channelWidth?.[index]||1);
+                target.globalAlpha=.68;
+                // A dry reach is still part of the drainage network on the
+                // WATER layer; paint it in the water family rather than the
+                // same ochre as the flood-risk band, which used to swallow the
+                // thinner tributaries at landscape zoom.
+                target.strokeStyle=typeId==="dry-channel"?"#4f8f99":"#65aeb5";
+                target.lineCap="round";
+                target.lineJoin="round";
+                target.lineWidth=Math.max(1,Math.min(tileSize*.86,reach*tileSize*.16));
+                target.beginPath();
+                target.moveTo(x*tileSize-camera.x+tileSize*.5,y*tileSize-camera.y+tileSize*.5);
+                target.lineTo(nextX*tileSize-camera.x+tileSize*.5,nextY*tileSize-camera.y+tileSize*.5);
+                target.stroke();
             }else{
                 if(runStyle!=="#c9b98b"||runAlpha!==.14){flush(x-1);runStart=x;runStyle="#c9b98b";runAlpha=.14;}
             }

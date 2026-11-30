@@ -756,6 +756,7 @@ function rebuildDerived(model) {
         hydrology.surgeCells = flood.surgeCells;
         hydrology.surgeMax = flood.surgeMaxDepth;
         hydrology.riverPollution = river.penalty;
+        hydrology.riverLoad = river.load;
         hydrology.riverLakePollution = river.lakes;
         // Presentation cache key: a new flood/levee changes this without any
         // camera movement, so the overlay knows to repaint its seasonal layer.
@@ -921,11 +922,19 @@ function buildFloodField(model, hydrology, effectTiles) {
         visited[origin] = 1;
         const flash = event.kind === "flash-flood";
         const fromLake = Boolean(source.lake);
+        // The same accumulated discharge that sizes the reach also sizes its
+        // flood wave. A headwater flood stays local; a high-order reach has the
+        // contributing area to raise a wider, longer footprint.
+        const reach = Math.max(0, number(hydrology.flowAccum[origin], 0));
+        const dischargeFactor = clamp(0.78 + Math.log2(1 + reach / 6) * 0.14, 0.78, 1.34);
         const rise = ((flash ? 0.022 : fromLake ? 0.018 : 0.014)
-            + severity * (flash ? 0.045 : fromLake ? 0.04 : 0.03)) * (1 - reservoirGuard);
+            + severity * (flash ? 0.045 : fromLake ? 0.04 : 0.03))
+            * (1 - reservoirGuard) * dischargeFactor;
         const surface = hydrology.heights[origin] + 0.004 + rise;
-        const radius = (flash ? 3 : fromLake ? 5 : 4) + severity * (flash ? 6 : fromLake ? 8 : 9);
-        const budget = Math.min(FLOOD_LIMITS.maxCells, 420 + Math.round(severity * (fromLake ? 640 : 780)));
+        const radius = ((flash ? 3 : fromLake ? 5 : 4) + severity * (flash ? 6 : fromLake ? 8 : 9))
+            * dischargeFactor;
+        const budget = Math.min(FLOOD_LIMITS.maxCells,
+            Math.round((420 + severity * (fromLake ? 640 : 780)) * Math.min(1.2, dischargeFactor)));
         if (hydrology.water[origin] !== 1) {
             field[origin] = Math.max(field[origin], Math.round(clamp01(severity) * 255));
         }
@@ -1070,60 +1079,103 @@ function buildRiverQualityField(model, hydrology) {
     const width = hydrology.width, height = hydrology.height;
     const n = width * height;
     const penalty = new Uint8Array(n);
+    const loadField = new Float32Array(n);
     const lakes = new Float32Array(hydrology.lakes?.length || 0);
-    if (!hydrology.channel || !hydrology.riverId) return { penalty, lakes };
-    const groups = new Map();
+    if (!hydrology.channel || !hydrology.riverId) return { penalty, load: loadField, lakes };
+    // Route on the actual flow graph. Sorting all channel cells by accumulated
+    // area is only a topological order for a single chain; on a branching
+    // network it would hand one tributary's load to an unrelated neighbour.
+    // `carried` accumulates upstream load and each cell passes its filtered,
+    // diluted load to its own flow target. That is still one pass per revision
+    // over the same accumulation and the same D8 tree the map draws.
+    const carried = new Float32Array(n);
+    const channelCells = [];
     for (let index = 0; index < n; index++) {
         if (!hydrology.channel[index] || hydrology.riverId[index] < 0) continue;
-        const riverId = hydrology.riverId[index];
-        let cells = groups.get(riverId);
-        if (!cells) { cells = []; groups.set(riverId, cells); }
-        cells.push(index);
+        channelCells.push(index);
+    }
+    channelCells.sort((a, b) => hydrology.flowAccum[a] - hydrology.flowAccum[b]
+        || hydrology.heights[b] - hydrology.heights[a] || a - b);
+    // A lake can discharge through an outlet cell a few tiles outside its
+    // painted water. Carry its load at that exact outlet rather than looking
+    // only at immediate neighbours.
+    const lakeOutlets = new Map();
+    for (const lake of hydrology.lakes || []) {
+        const outlet = lake?.outlet;
+        if (outlet?.kind !== "river" || !Number.isInteger(outlet.index) || outlet.index < 0) continue;
+        let ids = lakeOutlets.get(outlet.index);
+        if (!ids) { ids = []; lakeOutlets.set(outlet.index, ids); }
+        ids.push(lake.id);
     }
     const pollutionByRegion = new Map();
-    for (const cells of groups.values()) {
-        cells.sort((a, b) => hydrology.flowAccum[a] - hydrology.flowAccum[b]
-            || hydrology.heights[b] - hydrology.heights[a] || a - b);
-        let load = 0;
-        for (const index of cells) {
-            penalty[index] = Math.min(48, Math.round(load * 55));
-            const x = index % width, y = (index / width) | 0;
-            let wetlandBorder = 0, lakeRelease = 0;
-            for (let direction = 0; direction < 4; direction++) {
-                const nx = x + (direction === 0 ? 1 : direction === 1 ? -1 : 0);
-                const ny = y + (direction === 2 ? 1 : direction === 3 ? -1 : 0);
-                if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
-                const neighbour = ny * width + nx;
-                const component = hydrology.waterComponent[neighbour];
-                if (component >= 0 && component < lakes.length) {
-                    lakes[component] = Math.max(lakes[component], clamp01(load * 1.2));
-                    // A lake that has accumulated a load releases it into an
-                    // adjacent channel. The next downstream cell carries it,
-                    // exactly like a province source upstream.
-                    lakeRelease = Math.max(lakeRelease, clamp01(number(hydrology.lakes?.[component]?.pollution)));
-                }
-                if (hydrology.wet?.[neighbour]) wetlandBorder += 1;
+    for (const index of channelCells) {
+        const load = carried[index];
+        loadField[index] = load;
+        // Keep a positive trace visible downstream even when the float load is
+        // smaller than half a penalty point; a lake release must not vanish
+        // into integer rounding at its outlet.
+        penalty[index] = load > 0.001
+            ? Math.min(48, Math.max(1, Math.round(load * 55))) : 0;
+        const x = index % width, y = (index / width) | 0;
+        let wetlandBorder = 0, lakeRelease = 0;
+        const lakeNeighbours = [];
+        const outletLakeIds = lakeOutlets.get(index) || [];
+        for (const id of outletLakeIds) {
+            lakeRelease = Math.max(lakeRelease, clamp01(number(hydrology.lakes?.[id]?.pollution)));
+        }
+        for (let direction = 0; direction < 4; direction++) {
+            const nx = x + (direction === 0 ? 1 : direction === 1 ? -1 : 0);
+            const ny = y + (direction === 2 ? 1 : direction === 3 ? -1 : 0);
+            if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+            const neighbour = ny * width + nx;
+            const component = hydrology.waterComponent[neighbour];
+            if (component >= 0 && component < lakes.length) {
+                lakeNeighbours.push(component);
+                // A lake that has accumulated a load releases it into an
+                // adjacent channel. The next downstream cell carries it,
+                // exactly like a province source upstream.
+                lakeRelease = Math.max(lakeRelease, clamp01(number(hydrology.lakes?.[component]?.pollution)));
             }
-            if (lakeRelease > 0) load = Math.max(load, lakeRelease * 0.72);
-            const region = regionForTile(x, y);
-            let pollution = pollutionByRegion.get(region.id);
-            if (pollution === undefined) {
-                pollution = clamp01(number(model.regions[region.id]?.pollution, 0.04));
-                pollutionByRegion.set(region.id, pollution);
-            }
-            const record = model.tiles[x + ":" + y];
-            let attenuation = 1;
-            const filter = record?.works?.filter;
-            if (filter) attenuation *= 1 - clamp01(number(filter.condition, 1)) * 0.35;
-            const restoration = record?.works?.restoration;
-            if (restoration) attenuation *= 1 - clamp01(number(restoration.condition, 1)) * 0.2;
-            if (record?.drained) attenuation *= 1.06;
-            // Natural marsh on the bank is a filter too, not only a built one.
-            if (wetlandBorder) attenuation *= 1 - Math.min(0.18, wetlandBorder * 0.035);
-            load = clamp01(load * 0.92 * attenuation + pollution * 0.08);
+            if (hydrology.wet?.[neighbour]) wetlandBorder += 1;
+        }
+        let downstreamLoad = lakeRelease > 0 ? Math.max(load, lakeRelease * 0.72) : load;
+        const region = regionForTile(x, y);
+        let pollution = pollutionByRegion.get(region.id);
+        if (pollution === undefined) {
+            pollution = clamp01(number(model.regions[region.id]?.pollution, 0.04));
+            pollutionByRegion.set(region.id, pollution);
+        }
+        const record = model.tiles[x + ":" + y];
+        let attenuation = 1;
+        const filter = record?.works?.filter;
+        if (filter) attenuation *= 1 - clamp01(number(filter.condition, 1)) * 0.55;
+        const restoration = record?.works?.restoration;
+        if (restoration) attenuation *= 1 - clamp01(number(restoration.condition, 1)) * 0.2;
+        if (record?.drained) attenuation *= 1.06;
+        // Natural marsh on the bank is a filter too, not only a built one.
+        if (wetlandBorder) attenuation *= 1 - Math.min(0.18, wetlandBorder * 0.035);
+        // Larger accumulated discharge dilutes the same province load; a
+        // headwater brook carries it much farther than a major river.
+        const reachFlow = Math.max(0, number(hydrology.flowAccum[index], 0));
+        const dilution = 1 + Math.min(0.52, Math.log2(1 + reachFlow / 6) * 0.075);
+        // The filter sees the province source on its own tile as well as the
+        // load arriving from upstream, so a bed on a headwater still removes
+        // part of what that reach would otherwise carry.
+        downstreamLoad = clamp01(((downstreamLoad + pollution * 0.08) * 0.92 * attenuation) / dilution);
+        // The receiving lake reads the reach after its local source, so even a
+        // short headwater beside a province contributes a real load.
+        for (const component of lakeNeighbours) {
+            lakes[component] = Math.max(lakes[component], clamp01(downstreamLoad * 1.2));
+        }
+        for (const id of outletLakeIds) {
+            lakes[id] = Math.max(lakes[id], clamp01(downstreamLoad * 1.2));
+        }
+        const target = hydrology.flowTarget[index];
+        if (target !== index && target >= 0 && hydrology.channel[target]) {
+            carried[target] = clamp01(carried[target] + downstreamLoad);
         }
     }
-    return { penalty, lakes };
+    return { penalty, load: loadField, lakes };
 }
 
 export function waterEffectsAt(x, y) {
@@ -1410,7 +1462,8 @@ export function waterRiverQualityAt(x, y) {
     if (!hydrology?.riverPollution) return 0;
     const index = hydrologyIndexAt(hydrology, x, y);
     if (index < 0) return 0;
-    return hydrology.riverPollution[index];
+    const load = hydrology.riverLoad?.[index];
+    return load === undefined ? hydrology.riverPollution[index] : Math.round(load * 1000) / 1000;
 }
 
 // ── survey and actions ───────────────────────────────────────
@@ -1965,10 +2018,14 @@ export function waterAgricultureFactorAt(x, y) {
     const drought = number(regionState.drought, 0);
     const shortage = number(regionState.shortage, 0);
     const salinity = number(regionState.salinity, 0);
+    const reach = number(hydrology.channelWidth?.[index], 0);
     const curve = waterSeasonAt(state.dayOfYear, state.worldOptions?.climate || "temperate");
     const irrigation = clamp01(effects.irrigation * 0.32);
     const drainage = clamp01(effects.drainage * 0.22);
-    const waterAccess = shore <= 2 ? 0.055 : 0;
+    // A broad, high-discharge reach waters a wider bank than a headwater
+    // brook. This is the same reach width the map paints, not a farm-only
+    // moisture calculation.
+    const waterAccess = shore <= 2 ? 0.055 + Math.min(0.025, reach * 0.008) : 0;
     const floodRisk = (wet === 1 ? 0.42 : wet ? 0.3 : shore <= 2 ? 0.26 : 0) + curve.floodBias * 0.2;
     // Standing floodwater is a crop loss now, not only a risk line on the
     // survey. The levee in the same effect lattice reduces the depth it leaves.
@@ -2267,8 +2324,10 @@ function annualWorks(model, season) {
                 work.storage = clamp(number(work.storage) + inflow - release, 0, 120 + work.level * 60);
                 work.output = work.mode === "release" ? Math.round(number(work.storage) * 0.1) : 0;
             } else if (id === "irrigation") {
-                // Allocation, not a free yield: a short aquifer delivers less.
-                work.output = Math.round((profile?.shoreDistance <= 2 ? 3 : 1) * work.level
+                // Allocation, not a free yield: a short aquifer delivers less,
+                // and a broad reach can feed a larger channel than a brook.
+                const reachFactor = clamp(0.75 + number(profile?.channelWidth, 1) * 0.07, 0.75, 1.18);
+                work.output = Math.round((profile?.shoreDistance <= 2 ? 3 : 1) * work.level * reachFactor
                     * (work.mode === "thrifty" ? 0.7 : 1) * (1 - shortage * (shortagePriority[definition.kind] ?? 0.5)));
                 extracted += number(definition.groundwaterUse) * work.level * (work.mode === "thrifty" ? 0.6 : 1);
             } else if (id === "filter") {

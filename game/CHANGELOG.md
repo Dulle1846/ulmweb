@@ -1,13 +1,71 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.108.5`
-**Next development line:** `3.108.5-dev`
+**Current production version:** `3.109.0`
+**Next development line:** `3.109.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-11-30 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.109.0 — Wasser 1.5: echtes Flussnetz, Nebenflüsse und Abflussgeometrie
+
+Diese Fassung schließt die von der eigenen Prüfung offen gelassene P1-Lücke:
+Die Karte hatte nur wenige vom Terrain vorgezeichnete Quell-Mündungs-Pfade,
+keine echten Nebenflüsse und keine aus der Abflussmenge abgeleitete Breite.
+Terrain v4 zeichnet jetzt monotone Hauptbetten; `buildHydrology()` erweitert
+die Kanalmaske vom bestehenden Hauptkanal aus **rückwärts durch denselben
+D8-Baum**. Eine Zelle wird nur aufgenommen, wenn ihr eigener steilster Abstieg
+den Kanal erreicht und ihre Akkumulation den begrenzten Schwellwert überschreitet.
+Es gibt keine zweite Flussberechnung und keinen dekorativen Hangbach.
+
+`flowAccum` zählt pro Fläche eine Einheit plus ein kleines Feuchtegewicht. Aus
+demselben Kanalgraphen entstehen Strahler-Ordnung, Zusammenflüsse und die
+Breite `0.75 + log2(1 + Abfluss / 2.5) * 0.72` (maximal 6.4 Kacheln). Eine
+begrenzte Relaxation gleicht Höhen-Gleichstände aus, und eine kurze
+Rückstau-Rampe von höchstens 0.55 Kacheln verhindert den einen quadratischen
+Breitensprung an der Mündung eines Nebenflusses. Die Wasserprobe zeigt jetzt
+`discharge`, `streamOrder` und `channelWidth`; Flut, Qualität, Bewässerung und
+Werke lesen dieselbe Akkumulation.
+
+Die Flut skaliert Anstieg, Radius und Zellbudget mit dem Abfluss (begrenzt
+0.78–1.34×). Die Wasserqualität fließt nicht mehr in einer globalen Sortierung,
+sondern entlang des echten `flowTarget`-Graphen: Jede Zelle empfängt die Last
+aller oberhalb liegenden Kanäle, filtert und verdünnt sie und gibt sie an ihren
+eigenen Abfluss weiter. Seezuflüsse nutzen den verfolgten Auslassindex. Dadurch
+wirkt ein Filter an einem Nebenfluss wirklich auf die Mündung; der alte
+Sortierpfad hatte ihn an einen fremden Nachbarn gegeben. Die Karte zeichnet
+Kanäle als runde Linienzüge von Zellmitte zu Zellmitte; trockene Läufe bleiben
+im Wasserfarbband statt im Ocker der Hochwasserrisiko-Zone und sind dadurch bei
+Landschaftszoom lesbar.
+
+Alte Spielstände bleiben unverändert: v1/v2/v3 behalten ihren Generator, es gibt
+kein neues Save-Feld, und der abgeleitete Grid-Cache wird über
+`WATER_GRID_VERSION = 3` verworfen. Die neuen abgeleiteten Felder werden beim
+Klonen mitgeführt.
+
+Die fokussierte Wasser-Suite besteht 29/29, darunter ein Vier-Samen-
+Drei-Klima-Audit mit null bergauf fließenden Kanälen, null ohne Küste/See/
+Becken endenden Flüssen, null getrennten Segmenten, mindestens drei Strahler-
+Ordnungen, monotoner Breite und harten Zusammenflussprüfungen sowie eine
+exakte Seed-Regeneration. Terrain-Tiefe 23/23, See-Modell 7/7 und regionale
+Wälder 9/9 sind grün. Der 25-Jahres-Lauf endet `ok: true` mit
+`campaignEra: common-weal`, 10.040 Ticks bei 1,519 ms/Tick und ohne Game Over.
+Der Browserbeweis `tests/browser/water-ui.mjs` besteht auf 1440×900 und
+390×844 ohne Seiten- oder Konsolenfehler, ohne Legenden- oder Section-Overflow;
+seine WATER-Aufnahmen zeigen ein verbundenes Netz mit sichtbarem Nebenfluss und
+breiterem Hauptlauf.
+
+Gemessen mit `scripts/water-second-pass-audit.mjs`: 53,3 / 48,8 / 51,1 ms
+Hydrologie für temperiert / arid / Standardgröße; der kolossale Erstbau maß in
+diesem sequenziellen Audit 491,8 ms, in drei frischen Prozessen 282,1 / 235,5 /
+341,8 ms (Median 282 ms, 1,45× der 193,9-ms-Baseline). 25 Wasserjahre:
+85,86 ms gesamt / 10,19 ms schlimmstes Jahr (Baseline 80,91 ms). Speichern:
+18.550 B in 0,89 ms / 8,59 ms Laden (Baseline 19.030 B / 1,39 / 3,33 ms).
+Das kolossale Grid hat 331.776 Zellen und nur 447 Kanäle; pro Frame oder Tick
+kommt keine Vollkartenarbeit hinzu. Version, CHANGELOG, README, WATER.md und
+die generierte Spezifikationsabdeckung sind auf 3.109.0 synchronisiert.
 
 ## 3.108.5 — Wasser 1.5: unabhängige zweite Prüfung
 

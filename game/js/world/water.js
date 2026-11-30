@@ -19,7 +19,7 @@ export const WATER_VERSION = 2;
 // The grid gained basin/outlet/level fields in 3.108.0. It is derived on load
 // and never saved, so this version only invalidates an in-memory grid, not a
 // player's water ledger.
-export const WATER_GRID_VERSION = 2;
+export const WATER_GRID_VERSION = 3;
 
 // ── water classification ──────────────────────────────────────
 
@@ -683,6 +683,39 @@ export function buildHydrology({
     }
 
 
+    // Carved channels are rasterised from the real river paths before flow
+    // routing. Their order is the authoritative network: a main path runs to
+    // its mouth and each attached tributary runs into a junction already on the
+    // network. The D8 pass still supplies hillslope drainage, but channel cells
+    // follow this graph so a physical confluence cannot become two parallel
+    // sink chains merely because the carve left a low bank beside the centre.
+    const channel = new Uint8Array(n);
+    const pathNext = new Int32Array(n).fill(-1);
+    const pathDirection = new Int8Array(n).fill(-1);
+    for (const path of Array.isArray(riverPaths) ? riverPaths : []) {
+        let previous = -1;
+        for (const point of path || []) {
+            const x = Math.floor(number(point?.x) / res);
+            const y = Math.floor(number(point?.y) / res);
+            if (x < 0 || y < 0 || x >= W || y >= H) continue;
+            const cell = tileIndex(x, y, W);
+            channel[cell] = 1;
+            if (previous >= 0 && previous !== cell && pathNext[previous] < 0) {
+                const dx = (cell % W) - (previous % W);
+                const dy = ((cell / W) | 0) - ((previous / W) | 0);
+                for (let direction = 0; direction < DIRECTIONS.length; direction++) {
+                    if (DIRECTIONS[direction][0] !== dx || DIRECTIONS[direction][1] !== dy) continue;
+                    if (heightGrid[cell] <= heightGrid[previous] + 1e-6) {
+                        pathNext[previous] = cell;
+                        pathDirection[previous] = direction;
+                    }
+                    break;
+                }
+            }
+            previous = cell;
+        }
+    }
+
     // Flow direction: steepest descent on the eight-neighbour ring. Flats fall
     // to the lowest neighbour with a deterministic tie-break, otherwise become
     // a closed sink (which is exactly what a real depression is). The bucket
@@ -709,7 +742,10 @@ export function buildHydrology({
             bucketCount[bucket]++;
             flowTarget[index] = index;
             if (water[index]) continue;
-            feed[index] = 0.35 + moistureGrid[index] * 1.25;
+            // Every tile contributes its own area and a smaller moisture weight.
+            // The unit term makes flowAccum an actual upstream-area reading;
+            // moisture only lets wet ground feed a reach a little faster.
+            feed[index] = 1 + moistureGrid[index] * 0.6;
             let bestHeight = here;
             let bestTarget = index;
             let bestDirection = -1;
@@ -745,7 +781,11 @@ export function buildHydrology({
                 const value = heightGrid[index - W - 1];
                 if (value < bestHeight - 1e-6) { bestHeight = value; bestTarget = index - W - 1; bestDirection = 7; }
             }
-            if (bestDirection >= 0) {
+            const networked = pathNext[index];
+            if (!water[index] && networked >= 0 && networked !== index) {
+                flowTarget[index] = networked;
+                flowDirection[index] = pathDirection[index];
+            } else if (bestDirection >= 0) {
                 flowTarget[index] = bestTarget;
                 flowDirection[index] = bestDirection;
             } else {
@@ -772,20 +812,102 @@ export function buildHydrology({
         if (target !== index) flowAccum[target] += flowAccum[index];
     }
 
-    // Carved channels are rasterised from the real river paths. This is the
-    // authoritative channel mask; flow accumulation only sizes the hierarchy.
-    const channel = new Uint8Array(n);
-    for (const path of Array.isArray(riverPaths) ? riverPaths : []) {
-        for (const point of path || []) {
-            const x = Math.floor(number(point?.x) / res);
-            const y = Math.floor(number(point?.y) / res);
-            if (x < 0 || y < 0 || x >= W || y >= H) continue;
-            channel[tileIndex(x, y, W)] = 1;
+    // Carved trunks only cover the few source-to-sea paths. Extend the same
+    // channel mask upstream through the D8 tree wherever enough contributing
+    // area drains into it. These are real tributaries of the same accumulation
+    // network: the reverse walk starts at a carved channel and only accepts a
+    // cell whose own steepest descent reaches the current channel. There is no
+    // second flow field and no arbitrary decoration on a hillside.
+    const streamThreshold = Math.max(2, Math.round(W / 56));
+    const channelQueue = new Int32Array(n);
+    let channelHead = 0, channelTail = 0;
+    for (let index = 0; index < n; index++) {
+        if (channel[index]) channelQueue[channelTail++] = index;
+    }
+    while (channelHead < channelTail) {
+        const index = channelQueue[channelHead++];
+        const x = index % W, y = (index / W) | 0;
+        for (let oy = -1; oy <= 1; oy++) {
+            for (let ox = -1; ox <= 1; ox++) {
+                if (!ox && !oy) continue;
+                const nx = x + ox, ny = y + oy;
+                if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+                const neighbour = ny * W + nx;
+                if (channel[neighbour] || water[neighbour]) continue;
+                if (flowTarget[neighbour] !== index) continue;
+                if (flowAccum[neighbour] < streamThreshold) continue;
+                channel[neighbour] = 1;
+                channelQueue[channelTail++] = neighbour;
+            }
         }
     }
 
     const channelIndices = [];
     for (let index = 0; index < n; index++) if (channel[index]) channelIndices.push(index);
+
+    // Equal-height buckets can process a channel target before one of its
+    // upstream cells. Repair the few ties along the channel graph from high to
+    // low, so discharge and width never fall downstream. This is a bounded
+    // relaxation of the same accumulation array, not a second flow model.
+    const channelByHeight = channelIndices.slice().sort((a, b) => heightGrid[b] - heightGrid[a]
+        || a - b);
+    for (let pass = 0; pass < 2; pass++) {
+        for (const index of channelByHeight) {
+            const target = flowTarget[index];
+            if (target < 0 || target === index || !channel[target]) continue;
+            const carried = flowAccum[index] + Math.max(0, feed[target]);
+            if (flowAccum[target] < carried) flowAccum[target] = carried;
+        }
+    }
+
+    // One discharge reading for geometry, hierarchy, flood reach, quality
+    // dilution and irrigation. The channel graph above has already replaced
+    // the local D8 target on channel cells, so this is the same accumulation
+    // array every reader uses, not a separate river-only calculation.
+    const streamOrder = new Int8Array(n);
+    const channelWidth = new Float32Array(n);
+    const orderCounts = new Int32Array(8);
+    for (const index of channelIndices) {
+        const flow = Math.max(0, flowAccum[index]);
+        channelWidth[index] = Math.min(6.4, 0.75 + Math.log2(1 + flow / 2.5) * 0.72);
+    }
+    // A confluence can multiply catchment area in one tile. Give the upstream
+    // reach a short backwater ramp instead of a single square width jump: walk
+    // from the mouth upstream and lift each cell to at most 0.55 tiles below
+    // its downstream neighbour. This keeps the drawing continuous and still
+    // leaves the main stem widest.
+    const widthByFlow = channelIndices.slice().sort((a, b) => flowAccum[b] - flowAccum[a]
+        || a - b);
+    for (const index of widthByFlow) {
+        const target = flowTarget[index];
+        if (target < 0 || target === index || !channel[target]) continue;
+        const ceiling = channelWidth[target] - 0.55;
+        if (channelWidth[index] < ceiling) channelWidth[index] = ceiling;
+    }
+    const byFlow = channelIndices.slice().sort((a, b) => flowAccum[a] - flowAccum[b]
+        || heights[b] - heights[a] || a - b);
+    const best1 = new Int8Array(n);
+    const best2 = new Int8Array(n);
+    const upstreamCount = new Int8Array(n);
+    let maxStreamOrder = 0, confluenceCount = 0;
+    for (const index of byFlow) {
+        const order = upstreamCount[index] > 0
+            ? (best1[index] === best2[index] ? best1[index] + 1 : Math.max(best1[index], best2[index]))
+            : 1;
+        streamOrder[index] = order;
+        if (order < orderCounts.length) orderCounts[order] += 1;
+        if (order > maxStreamOrder) maxStreamOrder = order;
+        if (upstreamCount[index] >= 2) confluenceCount += 1;
+        const next = flowTarget[index];
+        if (next < 0 || next === index || !channel[next]) continue;
+        upstreamCount[next] += 1;
+        if (order > best1[next]) {
+            best2[next] = best1[next];
+            best1[next] = order;
+        } else if (order > best2[next]) {
+            best2[next] = order;
+        }
+    }
 
     // Distance to the nearest water or channel, capped at six tiles. A multi-
     // source BFS is one pass and gives floodplains, wetlands and irrigation a
@@ -823,7 +945,6 @@ export function buildHydrology({
     const riverId = new Int16Array(n).fill(-1);
     const visitedRiver = new Uint8Array(n);
     const rivers = [];
-    const streamThreshold = Math.max(2, Math.round(W / 44));
     const riverThreshold = Math.max(5, Math.round(W / 16));
     const majorThreshold = Math.max(11, Math.round(W / 7));
     const componentQueue = new Int32Array(n);
@@ -833,11 +954,13 @@ export function buildHydrology({
         componentQueue[qTail++] = start;
         visitedRiver[start] = 1;
         const cells = [];
-        let maxFlow = 0, minHeight = 1, outlet = start;
+        let maxFlow = 0, maxWidth = 1, maxOrder = 0, minHeight = 1, outlet = start;
         while (qHead < qTail) {
             const index = componentQueue[qHead++];
             cells.push(index);
             if (flowAccum[index] > maxFlow) maxFlow = flowAccum[index];
+            if (channelWidth[index] > maxWidth) maxWidth = channelWidth[index];
+            if (streamOrder[index] > maxOrder) maxOrder = streamOrder[index];
             if (heightGrid[index] < minHeight) { minHeight = heightGrid[index]; outlet = index; }
             const x = index % W, y = (index / W) | 0;
             for (let dy = -1; dy <= 1; dy++) {
@@ -854,7 +977,7 @@ export function buildHydrology({
         }
         if (rivers.length >= WATER_LIMITS.maxRiverNetworks) continue;
         const length = cells.length;
-        const grade = maxFlow >= majorThreshold ? 'major' : maxFlow >= riverThreshold ? 'river' : 'stream';
+        const grade = maxOrder >= 3 ? 'major' : maxOrder >= 2 ? 'river' : 'stream';
         const id = rivers.length;
         const name = waterNameFor(worldSeed, id, false);
         const point = { x: outlet % W, y: (outlet / W) | 0 };
@@ -862,10 +985,11 @@ export function buildHydrology({
             id, name, grade,
             cells: cells.length,
             length: cells.length,
-            maxFlow: Math.round(maxFlow),
+            maxFlow: Math.round(maxFlow * 10) / 10,
             // Display and movement geometry derived from the same discharge:
             // a headwater brook is one tile wide, a major river up to six.
-            width: Math.min(6, 1 + Math.round(maxFlow / 9)),
+            width: Math.min(6, Math.max(1, Math.round(maxWidth))),
+            order: maxOrder,
             depth: Math.round((0.35 + Math.sqrt(maxFlow) * 0.17) * 100) / 100,
             navigable: grade !== 'stream' && maxFlow >= riverThreshold * 2,
             outlet: point,
@@ -1361,6 +1485,11 @@ export function buildHydrology({
         flowAccum,
         flowDirection,
         flowTarget,
+        channelWidth,
+        streamOrder,
+        orderCounts,
+        maxStreamOrder,
+        confluenceCount,
         riverId,
         waterComponent,
         lakeInflowEdges,
@@ -1492,7 +1621,8 @@ export function hydrologyProfileAt(hydrology, x, y, {
             type: WATER_TYPES.none, typeId: 'none', label: WATER_TYPES.none.label,
             height: 0, sea: seaLevel ?? hydrology?.sea ?? 0.33, depth: 0,
             flow: 0, flowFactor: season.flowFactor, flowDirection: -1, flowLabel: '',
-            slope: 0, catchment: 0, channel: false, water: false,
+            slope: 0, catchment: 0, discharge: 0, streamOrder: 0, channelWidth: 0,
+            channel: false, water: false,
             river: null, lake: null, spring: null, waterfall: null,
             wet: 0, floodplain: false, wetland: null, shoreDistance: 99,
             iceCover: 0, frozen: false, waterTemperature: 0, salinity: 0,
@@ -1509,6 +1639,8 @@ export function hydrologyProfileAt(hydrology, x, y, {
     const lake = lakeForIndex(hydrology, index);
     const channel = hydrology.channel[index] === 1;
     const isWater = hydrology.water[index] === 1;
+    const reachWidth = channel ? number(hydrology.channelWidth?.[index], 1) : 0;
+    const streamOrder = channel ? number(hydrology.streamOrder?.[index], 1) : 0;
     const wetCode = hydrology.wet[index];
     // A lake has its own surface. Using sea - height here made every lake
     // read as sea-level even after its level moved or it dried out.
@@ -1547,6 +1679,7 @@ export function hydrologyProfileAt(hydrology, x, y, {
     const floodRisk = clamp01(
         (wetCode === 1 ? 0.5 : wetCode ? 0.36 : shoreDistance <= 2 ? 0.34 : shoreDistance <= 4 ? 0.12 : 0)
         + season.floodBias * (channel ? 0.42 : 0.18)
+        + (channel ? Math.min(0.12, reachWidth * 0.022) : 0)
         + (1 - clamp01((h - sea) / 0.1)) * 0.2
         - (lake ? 0.06 : 0)
     );
@@ -1589,6 +1722,9 @@ export function hydrologyProfileAt(hydrology, x, y, {
         flowLabel: hydrology.flowDirection[index] >= 0 ? DIRECTION_LABELS[hydrology.flowDirection[index]] : '',
         slope: Math.round(slope * 1000) / 1000,
         catchment: Math.round(hydrology.flowAccum[index]),
+        discharge: Math.round(number(hydrology.flowAccum[index]) * 10) / 10,
+        streamOrder,
+        channelWidth: Math.round(reachWidth * 100) / 100,
         channel, water: isWater,
         river, lake, spring, waterfall,
         wet: wetCode, wetland: wet, floodplain: wetCode === 1,

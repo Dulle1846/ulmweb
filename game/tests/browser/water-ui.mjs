@@ -218,10 +218,17 @@ async function runViewport(viewport) {
         assert.ok(ledger.quality >= 0 && ledger.quality <= 100);
 
         // The HUD water layer is a real selectable overlay with its own legend.
+        // Jump back to a real river and use the visible district zoom so the
+        // reference capture shows the reach network, not only one rooftop tile.
+        await page.locator('[data-water-tab="overview"]').click();
+        await page.locator('[data-water-panel="overview"]').waitFor({ state: "visible", timeout: 10000 });
+        await clickJump("river");
         await page.locator("#command-close").click();
         await page.locator("#command-modal").waitFor({ state: "hidden", timeout: 10000 });
         await page.locator("#map-layer-select").selectOption("water");
         await page.locator("#map-layer-legend").waitFor({ state: "visible", timeout: 10000 });
+        await page.locator('[data-zoom-level="2"]').click();
+        await page.waitForTimeout(450);
         const legend = await page.locator("#map-layer-legend").innerText();
         assert.match(legend, /WATER AND FLOOD/);
         assert.match(legend, /SEASONAL FLOOD-RISK BAND/i);

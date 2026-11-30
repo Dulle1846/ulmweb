@@ -1,6 +1,6 @@
 # Water, Hydrology and Aquatic Land — 1.5
 
-**Spec:** `1.5.1–1.5.12` · **Runtime:** `world/water.js`, `systems/water.js` · **Survey:** Realm Management → `WATER` · **Map layer:** `WATER AND FLOOD` · **Persistence:** bounded optional water ledger v2 (v1 saves load with neutral salinity/intrusion and no surge; 3.107.0 adds two optional province fields; 3.108.0 adds an optional `lakes` map with safe hydrology defaults; 3.108.4 adds a `storm-surge` event kind; 3.108.5 hardens flood defence, works damage and the map cache) · **Version:** `3.108.5`
+**Spec:** `1.5.1–1.5.12` · **Runtime:** `world/water.js`, `systems/water.js` · **Survey:** Realm Management → `WATER` · **Map layer:** `WATER AND FLOOD` · **Persistence:** bounded optional water ledger v2 (v1 saves load with neutral salinity/intrusion and no surge; 3.107.0 adds two optional province fields; 3.108.0 adds an optional `lakes` map with safe hydrology defaults; 3.108.4 adds a `storm-surge` event kind; 3.108.5 hardens flood defence, works damage and the map cache; 3.109.0 adds no save field and invalidates only the derived grid) · **Version:** `3.109.0`
 
 ## What this layer is
 
@@ -45,11 +45,18 @@ river paths. It builds:
 - a tile height, moisture and temperature grid;
 - local relief and a D8 steepest-descent flow target and direction;
 - flow accumulation through a deterministic height-bucket sweep, not a random
-  traversal;
-- an authoritative channel mask rasterised from the real carved river paths;
+  traversal; every tile contributes its own area plus a small moisture weight,
+  so the value is a contributing-area reading rather than a rank;
+- an authoritative channel mask rasterised from the real carved river paths and
+  then extended upstream through the same D8 reverse tree wherever a cell has
+  enough accumulated area; this creates real tributaries and confluences
+  without a second flow calculation;
+- Strahler stream order and per-cell channel width from that accumulation;
+  equal-height bucket ties are relaxed along the channel graph and a short
+  backwater ramp prevents a one-tile width jump at a confluence;
 - a multi-source BFS distance-to-water field capped at six tiles;
-- connected river components with peak flow, width, depth, grade, mouth type
-  and a stable generated name;
+- connected river components with peak flow, width, depth, grade, maximum
+  order, confluence count, mouth type and a stable generated name;
 - border-connected sea components and enclosed lake components with area,
   maximum depth, level, floor, lowest rim, traced outlet target, closed-basin
   state, salinity, pollution, fish and a stable name;
@@ -64,13 +71,16 @@ river paths. It builds:
 
 Rivers are classified as `major-river`, `river`, `minor-river`, `brook` or
 `stream` from their accumulated flow. A channel that meets the sea becomes an
-`estuary`; one that meets a lake becomes a `delta`. A carved channel above the
-waterline remains a `dry-channel`, not bare hillside. The river's width grows
-with discharge (up to six tiles), so a headwater brook and a major river do not
-paint the same line.
+`estuary`; one that meets a lake becomes a `delta`. A carved or derived channel
+above the waterline remains a `dry-channel`, not bare hillside; on the WATER
+overlay it is still painted as a reach so the network stays readable. The
+river's width grows with the same accumulated discharge (up to 6.4 tiles), so a
+headwater brook and a major river do not paint the same line. On continental
+maps the order audit routinely reaches Strahler 3–4, and the four-seed ×
+three-climate test rejects a network below order 3.
 
 The TILE grid is sized from the live world and bounded by
-`WATER_LIMITS` (48 river networks, 32 lakes, 16 springs, 12 waterfalls). The
+`WATER_LIMITS` (64 river networks, 32 lakes, 16 springs, 12 waterfalls). The
 derived data uses typed arrays and is rebuilt only when the terrain version,
 seed, size, climate or sea level changes.
 
@@ -78,25 +88,29 @@ Two more derived fields are attached to the same grid by the water system, not
 saved, and rebuilt only when the terrain or water-ledger revision changes:
 
 - **Flood footprint** — an active flood is a byte depth field filled from the
-event origin over low ground, capped at 1,500 cells and four events. A lake
-whose traced outlet is a channel adds a synthetic source at that outlet, so a
-real spill raises downstream depth through the same field. Levees can stop the
-fill, wetlands and reservoirs remove depth, and the field decays with the
-event's age. Farms, industry, combat, settlement siting and the map layer read
-this one field.
-- **Downstream load** — channel cells are walked in flow-accumulation order.
-Each province contributes its pollution, filters and restored or natural
-wetlands remove part of the load, and the byte result is attached to the
-channel cell. The local province score still pays for its own source; the river
-term is only what upstream ground sent downstream.
+  event origin over low ground, capped at 1,500 cells and four events. The
+  origin's accumulated discharge scales rise, radius and cell budget (bounded
+  0.78–1.34×), so a headwater flood stays local and a high-order reach can
+  raise a wider footprint. A lake whose traced outlet is a channel adds a
+  synthetic source at that outlet, so a real spill raises downstream depth
+  through the same field. Levees can stop the fill, wetlands and reservoirs
+  remove depth, and the field decays with the event's age. Farms, industry,
+  combat, settlement siting and the map layer read this one field.
+- **Downstream load** — channel cells are routed along the actual
+  `flowTarget` graph, not a global sorted list. Each cell receives the load
+  from every upstream channel, adds its province source, applies filters,
+  restored/natural wetlands and discharge dilution, then passes the result to
+  its own downstream target. Lake outlets use the traced outlet index. The
+  local province score still pays for its own source; the river term is only
+  what upstream ground sent downstream.
 
 ## Water profile
 
 `hydrologyProfileAt()` is the read model shared by the survey, renderer,
 agriculture, construction and economic factors. For one tile it resolves:
 
-- class, depth, current lake level or sea surface, catchment, flow, direction
-  and slope;
+- class, depth, current lake level or sea surface, catchment, discharge,
+  stream order, channel width, flow, direction and slope;
 - river/lake/spring/waterfall identity, including closed-basin and spilling
   state;
 - shoreline distance, wetland kind and floodplain state;
@@ -254,6 +268,10 @@ events, their cause, severity, cost and the works that prevent them.
 The HUD map layer `WATER AND FLOOD` draws water classes and works over the
 shared terrain. It is grouped with the existing map layers and uses the same
 legend, selection and zoom pipeline; it does not replace the base renderer.
+Connected reaches are stroked from cell centre to downstream centre with round
+caps and a width taken from `channelWidth`; dry reaches use the water family
+rather than the ochre flood-risk colour so tributaries remain legible at
+landscape zoom.
 
 ## Save, determinism and compatibility
 
@@ -266,6 +284,64 @@ rebuilt from the saved world seed and terrain after load, so no derived array is
 stored and save size stays small. The same seed, actions and years produce the
 same water ledger; works and events can only change through player actions or
 the deterministic annual/seasonal passes.
+
+## 3.109.0 drainage tree, Strahler orders and discharge geometry
+
+3.109.0 closes the P1 geographic gap left by the first two water passes. The
+old channel mask was only the handful of source-to-sea paths the terrain
+generator carved. It could not contain a real tributary, so stream order never
+reached three on many continental maps and width was effectively a per-river
+rank. The terrain generator now produces version-4 monotone trunks, and
+`buildHydrology()` extends the channel mask upstream from those trunks through
+the **same D8 reverse tree**. A cell joins only when its own steepest descent
+reaches an existing channel and its accumulated area clears a bounded
+threshold. Every accepted cell is therefore downstream-connected to a mouth;
+there is no second routing field and no decorative hillside stream.
+
+`flowAccum` adds one unit of area plus a moisture weight per contributing tile.
+The channel graph then computes Strahler order from the two highest orders
+entering each cell and counts confluences. A bounded high-to-low relaxation
+repairs equal-height ties so discharge and width cannot fall downstream. Width
+uses `0.75 + log2(1 + discharge / 2.5) * 0.72`, capped at 6.4 tiles; a
+backwater ramp lifts upstream cells by at most 0.55 tiles so a confluence
+does not produce a single square step. River metadata records peak flow, width,
+maximum order and grade from the same arrays.
+
+Flood rise, radius and cell budget multiply by a bounded discharge factor.
+Quality routes along `flowTarget`, so a filter on one tributary now affects its
+real mouth rather than the next cell in a global sort; lake load uses the traced
+outlet index and releases downstream. Irrigation and works read reach width from
+the profile, and the profile exposes `discharge`, `streamOrder` and
+`channelWidth` beside `catchment`. All of these are narrow, presentation-only
+readers of the one grid; the per-frame loop and the saved schema are unchanged.
+
+### Proof
+
+`tests/systems/water.test.js` now runs four seeds × three climates on standard
+continental maps and rejects any uphill channel, falling downstream width,
+single-edge width jump above 0.56 tiles, disconnected channel, river ending away
+from a coast/lake/valid basin, fewer than three Strahler orders, no confluence,
+too-sparse network, or order/width monotonicity failure. A second test rebuilds
+the same seed and compares channel, order, accumulation, width and order counts.
+Focused results on this head: water 29/29, terrain depth 23/23, lake model 7/7,
+regional forests 9/9. The browser `water-ui.mjs` proof passes on 1440×900 and
+390×844 with zero page/console errors and no legend or section overflow; its
+WATER-layer captures show the connected reaches, a visible branch and a wider
+main stem. The deterministic 25-year campaign ends `ok: true`,
+`campaignEra: common-weal`, 10,040 ticks at 1.519 ms/tick, no game over.
+
+### Bounded-cost measurements
+
+`scripts/water-second-pass-audit.mjs` on this container measured standard
+hydrology at **53.3 / 48.8 / 51.1 ms** for temperate / arid / standard-size, and
+**491.8 ms** for the colossal first build in that sequential audit run. A fresh
+process repeated the colossal cold build three times at **282.1 / 235.5 /
+341.8 ms** (median 282 ms), 1.45× the 193.9 ms baseline and consistent with the
+larger derived tree; the sequential audit outlier is reported rather than hidden.
+The 25-water-year ledger is **85.86 ms total / 10.19 ms worst year** (baseline
+80.91 ms), save is **18,550 B in 0.89 ms / 8.59 ms load** (baseline 19,030 B /
+1.39 / 3.33 ms). The colossal grid has 331,776 cells and only 447 channel cells;
+the expansion itself is small, and no full-map work is added per frame or tick.
 
 ## 3.108.0 independent lake water bodies
 
