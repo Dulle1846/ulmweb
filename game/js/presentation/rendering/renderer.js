@@ -528,15 +528,25 @@ function paintWaterSeason(target,hydrology,season,minX,minY,maxX,maxY,tileSize,c
         // the lighter ochre line. Adjacent equal cells still merge.
         let runStart=-1,runStyle=null,runAlpha=0;
         const flush=endX=>{
-            if(runStart>=0&&endX>=runStart)paintRun(runStyle,runAlpha,runStart,endX,y,floodHeight);
+            // Surge cells fill the whole tile so a coastal emergency reads at a
+            // glance; river floodwater keeps the established thin strip.
+            const runHeight=runStyle==="#2f8fa4"?tileSize:floodHeight;
+            if(runStart>=0&&endX>=runStart)paintRun(runStyle,runAlpha,runStart,endX,y,runHeight);
             runStart=-1;
         };
         for(let x=minX;x<=maxX;x++){
             if(!state.explored?.[x]?.[y]){flush(x-1);continue;}
             const index=y*hydrology.width+x;
             const depth=hydrology.flood?hydrology.flood[index]/255:0;
+            const surge=hydrology.surge?hydrology.surge[index]/255:0;
             let style=null,alpha=0;
-            if(depth>0.02){
+            if(surge>0.02){
+                // A coastal surge is the same depth field with a distinct cold
+                // blue face, so the player can tell the sea from a river flood
+                // without a second overlay.
+                style="#2f8fa4";
+                alpha=Math.min(.72,.4+surge*.38);
+            }else if(depth>0.02){
                 style="#3f7d80";
                 alpha=Math.min(.62,.34+depth*.34);
             }else{

@@ -215,6 +215,10 @@ const DOC_SPECS = [
             { file: "js/systems/water.js", symbol: "buildWaterWorkAt", role: "work action" },
             { file: "js/systems/water.js", symbol: "updateWater", role: "annual ledger" },
             { file: "js/systems/water.js", symbol: "updateWaterSeason", role: "seasonal ledger" },
+            { file: "js/systems/water.js", symbol: "beginStormSurge", role: "storm surge event" },
+            { file: "js/systems/water.js", symbol: "advanceStormSurges", role: "surge recession" },
+            { file: "js/systems/water.js", symbol: "waterSurgeAt", role: "surge depth read" },
+            { file: "js/world/coast-hazards.js", symbol: "updateCoastHazards", role: "coastal hazard trigger" },
             { file: "js/systems/water.js", symbol: "waterSurveyAt", role: "survey" },
             { file: "js/systems/water.js", symbol: "waterAgricultureFactorAt", role: "agriculture" },
             { file: "js/systems/water.js", symbol: "waterIndustryFactorAt", role: "industry" },
@@ -227,7 +231,7 @@ const DOC_SPECS = [
             { file: "js/presentation/rendering/renderer.js", symbol: "drawWorld", role: "map overlay" },
             { file: "js/core/save-runtime.js", symbol: "serializeWater", role: "persistence" }
         ],
-        tests: ["tests/systems/water.test.js", "tests/spec/spec-audit.test.js", "tests/browser/water-ui.mjs"]
+        tests: ["tests/systems/water.test.js", "tests/spec/spec-audit.test.js", "tests/browser/water-ui.mjs", "tests/browser/storm-surge-ui.mjs"]
     }
 ];
 

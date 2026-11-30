@@ -9,13 +9,16 @@ import {
     waterIceCoverAt, waterSeasonAt,
 } from "../../js/world/water.js";
 import {
-    WATER_SYSTEM_LIMITS, buildWaterWorkAt, ensureHydrology, ensureWater, repairWaterEventAt,
-    repairWaterWorkAt, restoreWater, serializeWater, setWaterWorkModeAt, updateWater,
+    WATER_SYSTEM_LIMITS, advanceStormSurges, beginStormSurge, buildWaterWorkAt,
+    ensureHydrology, ensureWater, repairWaterEventAt, repairWaterWorkAt, restoreWater,
+    serializeWater, setWaterWorkModeAt, stormSurgeRecession, updateWater, updateWaterSeason,
     validateWaterSnapshot, waterAgricultureFactorAt, waterCombatFactorAt, waterCompendium,
     waterEffectsAt, waterEventList, waterFloodAt, waterFloodExtent, waterHealthModifier,
     waterIndustryFactorAt, waterPulse, waterQualityScore, waterRegionList, waterRealmSnapshot,
-    waterRiverQualityAt, waterSurveyAt, waterTravelCostAt, upgradeWaterWorkAt,
+    waterRiverQualityAt, waterSurgeAt, waterSurveyAt, waterTravelCostAt, upgradeWaterWorkAt,
 } from "../../js/systems/water.js";
+import { TYPE } from "../../js/core/types.js";
+import { updateCoastHazards } from "../../js/world/coast-hazards.js";
 
 function makeCanvas() {
     const context = {
@@ -72,7 +75,7 @@ function action(sample, id) {
 test("1.5 catalogues declare every promised domain and stay bounded", () => {
     assert.equal(WATER_REQUIREMENTS.length, 12);
     assert.equal(WATER_WORK_IDS.length, 12);
-    assert.equal(WATER_EVENT_IDS.length, 8);
+    assert.equal(WATER_EVENT_IDS.length, 9);
     assert.equal(WATER_GOOD_IDS.length, 6);
     assert.ok(Object.keys(WATER_TYPES).length >= 20);
     for (const id of ["ocean", "inland-sea", "river", "major-river", "minor-river", "stream", "brook",
@@ -403,6 +406,170 @@ test("floodwater spreads over low ground, is bounded and a levee reduces it", ()
         "a level-3 levee must shrink the flood (" + protectedExtent.cells + " vs " + open.cells + ")");
 });
 
+function findCoastalLand() {
+    return findGrid((hydrology, index) => !hydrology.water[index] && !hydrology.channel[index]
+        && hydrology.waterDistance[index] <= 2);
+}
+
+function addCoastalEntitiesAround(shore) {
+    const building = { id: "surge-house", type: TYPE.FARM, x: shore.x, y: shore.y, hp: 100, maxHp: 100, isBuilding: () => true };
+    const field = { id: "surge-field", x: shore.x, y: shore.y, field: { fertility: 60 } };
+    const villager = { id: "surge-villager", type: TYPE.VILLAGER, x: shore.x, y: shore.y, hp: 80, maxHp: 80 };
+    state.entities = [building, field, villager];
+    return { building, field, villager };
+}
+
+test("a coastal storm surge floods the low shore, costs movement and recedes to dry land", () => {
+    setup(SEED, { ...OPTIONS, climate: "coastal" });
+    const hydrology = state.hydrology;
+    const shore = findCoastalLand();
+    assert.ok(shore, "the coastal seed needs a low shore tile");
+    const started = beginStormSurge({ x: shore.x, y: shore.y, severity: 0.86, heightM: 3.1 });
+    assert.equal(started.ok, true);
+    const event = started.event;
+    assert.equal(event.kind, "storm-surge");
+    assert.equal(event.active, true);
+    assert.ok(event.durationDays >= 65 && event.durationDays <= 180);
+
+    const originDepth = waterSurgeAt(event.x, event.y);
+    assert.ok(originDepth > 0.12, "the landfall must stand under real surge water, got " + originDepth);
+    assert.equal(waterSurgeAt(event.x, event.y), waterFloodAt(event.x, event.y));
+    const extent = waterFloodExtent();
+    assert.ok(extent.surgeCells > 4, "the surge must cover more than its landfall");
+    assert.ok(extent.surgeCells <= 1200, "the surge footprint must stay bounded");
+    assert.equal(extent.activeSurges, 1);
+    assert.ok(waterSurveyAt(event.x, event.y).sample.surgeDepth === originDepth);
+    assert.ok(waterTravelCostAt(event.x, event.y) > 1, "surge water must cost real travel time");
+    assert.ok(waterCombatFactorAt(event.x, event.y) < 1, "surge water must reduce defence");
+
+    // High ground behind the low shore stays dry; depth is not painted through
+    // an elevation wall merely because it is close to the sea.
+    const high = findGrid((h, index) => !h.water[index] && !h.channel[index]
+        && h.heights[index] > h.sea + 0.18);
+    if (high) assert.equal(waterSurgeAt(high.x, high.y), 0, "high ground must stay dry");
+
+    // The event is deterministic: the same year/day/landfall is idempotent.
+    const again = beginStormSurge({ x: shore.x, y: shore.y, severity: 0.86, heightM: 3.1 });
+    assert.equal(again.ok, true);
+    assert.equal(again.duplicate, true);
+    assert.equal(waterEventList({ active: true }).filter(entry => entry.kind === "storm-surge").length, 1);
+});
+
+test("the annual coast-hazard pass starts a real surge in the shared flood footprint", () => {
+    setup(SEED, { ...OPTIONS, climate: "coastal" });
+    state.year = 3;
+    state.dayOfYear = 150;
+    const result = updateCoastHazards({ force: true, focus: "surge" });
+    assert.ok(result.surge, "the coastal hazard pass must select a surge");
+    assert.ok(result.surge.eventId, "the hazard pass must start a water-ledger surge event");
+    assert.ok(result.surge.cells > 0, "the event must paint real surge cells");
+    assert.ok(waterFloodExtent().surgeCells > 0);
+    assert.ok(waterEventList({ active: true }).some(entry => entry.kind === "storm-surge"));
+});
+
+test("a frozen coast mutes the surge instead of pretending it is open water", () => {
+    setup(SEED, { ...OPTIONS, climate: "coastal" });
+    const shore = findCoastalLand();
+    const warm = beginStormSurge({ x: shore.x, y: shore.y, severity: 0.8, heightM: 3.2, frozen: false });
+    const warmDepth = waterSurgeAt(warm.event.x, warm.event.y);
+    const warmCells = waterFloodExtent().surgeCells;
+    setup(SEED, { ...OPTIONS, climate: "coastal" });
+    const shore2 = findCoastalLand();
+    const frozen = beginStormSurge({ x: shore2.x, y: shore2.y, severity: 0.8, heightM: 3.2, frozen: true });
+    assert.equal(frozen.event.frozen, true);
+    assert.ok(waterSurgeAt(frozen.event.x, frozen.event.y) < warmDepth,
+        "shore ice must reduce the open-water surge depth");
+    assert.ok(waterFloodExtent().surgeCells <= warmCells,
+        "shore ice must not push the surge farther inland");
+    assert.match(frozen.event.effect, /shore ice/i);
+});
+
+test("a levee lowers surge depth and the surge recedes on the seasonal cadence", () => {
+    setup(SEED, { ...OPTIONS, climate: "coastal" });
+    const shore = findCoastalLand();
+    const started = beginStormSurge({ x: shore.x, y: shore.y, severity: 0.86, heightM: 3.1 });
+    const event = started.event;
+    const baselineDepth = waterSurgeAt(event.x, event.y);
+    const baselineCells = waterFloodExtent().surgeCells;
+    assert.ok(baselineDepth > 0.1);
+
+    const key = event.x + ":" + event.y;
+    state.water.tiles[key] = {
+        works: { levee: { year: 1, condition: 1, level: 3, mode: null, lastYear: 0, output: 0, stock: 0, storage: 0 } },
+        drained: false, restored: false, lastYear: 1,
+    };
+    state.water.revision += 1;
+    const protectedDepth = waterSurgeAt(event.x, event.y);
+    assert.ok(protectedDepth < baselineDepth, "a levee must lower the landfall depth (" + protectedDepth + " vs " + baselineDepth + ")");
+    assert.ok(waterFloodExtent().surgeCells <= baselineCells, "a levee must not enlarge the surge");
+
+    state.dayOfYear = event.startedDay + Math.floor(event.durationDays * 0.6);
+    state.year = event.year;
+    updateWaterSeason({ force: true });
+    const midDepth = waterSurgeAt(event.x, event.y);
+    const midFactor = stormSurgeRecession(state.water.events.find(entry => entry.id === event.id));
+    assert.ok(midFactor < 1, "the surge must lose strength before its end");
+    assert.ok(midDepth < protectedDepth, "surge depth must fall as it recedes (" + midDepth + " vs " + protectedDepth + ")");
+
+    state.dayOfYear = event.startedDay + event.durationDays + 1;
+    state.year = event.year + 1;
+    updateWaterSeason({ force: true });
+    const retired = state.water.events.find(entry => entry.id === event.id);
+    assert.equal(retired.active, false);
+    assert.equal(waterSurgeAt(event.x, event.y), 0, "the retired surge must leave dry ground");
+    assert.equal(waterFloodExtent().surgeCells, 0);
+});
+
+test("surge damage reaches buildings, fields, residents and fresh water and survives a save", () => {
+    setup(SEED, { ...OPTIONS, climate: "coastal" });
+    const shore = findCoastalLand();
+    const targets = addCoastalEntitiesAround(shore);
+    const beforeAgriculture = waterAgricultureFactorAt(shore.x, shore.y);
+    const qualityBefore = waterQualityScore();
+    const started = beginStormSurge({ x: shore.x, y: shore.y, severity: 0.9, heightM: 3.6 });
+    const event = started.event;
+    assert.equal(started.ok, true);
+    assert.ok(started.damage.buildings >= 1, "the surge must damage a structure on the flooded shore");
+    assert.ok(started.damage.fields >= 1, "the surge must salt a field on the flooded shore");
+    assert.ok(started.damage.residents >= 1, "the surge must injure a resident on the flooded shore");
+    assert.ok(targets.building.hp < 100, "the structure must lose hit points");
+    assert.ok(targets.field.field.fertility < 60, "the field must lose fertility");
+    assert.ok(targets.villager.hp < 80, "the resident must lose health");
+    const salted = Object.values(state.water.regions).filter(region => region.salinity > 0);
+    assert.ok(salted.length >= 1, "the surge must leave salinity in a province");
+    assert.ok(salted.some(region => region.intrusion > 0), "the surge must leave marine intrusion");
+    assert.ok(waterSurveyAt(event.x, event.y).sample.groundwater.salinity > 0,
+        "the local well/aquifer read must carry the salt load");
+    assert.ok(waterSurveyAt(event.x, event.y).sample.groundwater.intrusion > 0,
+        "the local groundwater read must carry marine intrusion");
+    assert.ok(waterAgricultureFactorAt(shore.x, shore.y) < beforeAgriculture + 0.001,
+        "salt and standing water must not improve the field");
+    assert.ok(waterQualityScore() <= qualityBefore,
+        "surge salt and pollution must not improve the realm's drinking water");
+
+    const snapshot = serializeWater();
+    assert.equal(validateWaterSnapshot(snapshot), true);
+    const restored = JSON.parse(JSON.stringify(snapshot));
+    restoreWater(restored);
+    const restoredEvent = state.water.events.find(entry => entry.kind === "storm-surge");
+    assert.ok(restoredEvent && restoredEvent.active, "an in-progress surge must survive save/load");
+    assert.equal(restoredEvent.damageApplied, true);
+    assert.ok(waterSurgeAt(event.x, event.y) > 0 && waterSurgeAt(restoredEvent.x, restoredEvent.y) > 0);
+    assert.ok(waterSurgeAt(restoredEvent.x, restoredEvent.y) > 0);
+    assert.ok(Object.values(state.water.regions).some(region => region.salinity > 0),
+        "the salt load must survive save/load");
+
+    // Relief is a real action on the existing event surface. It funds recovery
+    // without deleting the live hazard before the coast drains.
+    state.resources.gold = 900;
+    state.resources.wood = 900;
+    state.resources.stone = 900;
+    const relief = repairWaterEventAt(restoredEvent.id);
+    assert.equal(relief.ok, true);
+    assert.equal(state.water.events.find(entry => entry.id === restoredEvent.id).active, true);
+    assert.equal(state.water.events.find(entry => entry.id === restoredEvent.id).recoveryFunded, true);
+});
+
 test("pollution travels downstream with the drainage and filters cut the load", () => {
     setup();
     for (const region of Object.values(state.water.regions)) region.pollution = 0.45;
@@ -479,14 +646,20 @@ test("the survey, the map helper and combat share one ice model", () => {
 test("a legacy water snapshot gains the new region fields safely", () => {
     setup();
     const snapshot = serializeWater();
+    snapshot.version = 1;
     for (const region of Object.values(snapshot.regions)) {
         delete region.shortage;
         delete region.shock;
+        delete region.salinity;
+        delete region.intrusion;
     }
     restoreWater(snapshot);
+    assert.equal(validateWaterSnapshot(snapshot), true, "a v1 water ledger must still validate");
     for (const region of Object.values(state.water.regions)) {
         assert.equal(region.shortage, 0);
         assert.equal(region.shock, 0);
+        assert.equal(region.salinity, 0);
+        assert.equal(region.intrusion, 0);
     }
 });
 

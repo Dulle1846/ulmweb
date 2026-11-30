@@ -1,13 +1,57 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.108.3`
-**Next development line:** `3.108.3-dev`
+**Current production version:** `3.108.4`
+**Next development line:** `3.108.4-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-11-30 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.108.4 — Wasser 1.5: Sturmflut trifft die Küste
+
+Diese Fassung macht die Küstensturmflut zu einem echten, vernetzten Ereignis im
+bestehenden Wasser-Ledger. Ein Küstensturm startet `beginStormSurge()` am
+nächsten Meereseinlass und der tiefsten angrenzenden Landzunge; ein inland- oder
+seennaher Kandidat wird abgelehnt, statt als Meeresflut gemalt zu werden. Der
+Fußabdruck fließt in dasselbe `buildFloodField()`-Hochwasser, das Ackerbau,
+Bewegung, Kampf und Karte bereits lesen. Eine eigene `hydrology.surge`-Schicht
+bleibt für Zuordnung, kaltblaue Darstellung und die Warnung im WATER-Deck
+erhalten.
+
+Tiefe fällt mit Höhe über dem Meer und Entfernung zur Küste; die inlandwärtige
+Kante trocknet auch früher, sodass die Dauer ebenfalls abnimmt. Deiche blocken
+und dämpfen, Reservoire senken den Anstieg, Küsteneis verringert Anstieg,
+Radius und Tiefe und schreibt den Eisrand in das Ereignis. Die einmalige
+Schadenspassage beschädigt Gebäude, salzt Felder, verletzt Bewohner, zerstört
+Straßen und schreibt Salz, Intrusion, Schock und Qualitätsverlust in die
+Provinzen. Dieselben Felder treiben Brunnen, Trinkwasser, Landwirtschaft und
+Fischerei. Das WATER-Deck warnt mit **STORM SURGE · COAST DRAINING** und bietet
+**FUND RECOVERY** über die vorhandene Ereignisreparatur; Hilfe finanziert die
+Erholung, hebt eine laufende Flut aber nicht auf.
+
+Die Ebbe läuft auf dem begrenzten saisonalen/jährlichen Takt, nie pro Tick oder
+Frame. Nach der Dauer wird das Ereignis stillgelegt und die Surge- sowie die
+Gesamtflutfläche gemeinsam trockengelegt. Bewegung und Kampf lesen bereits das
+Gesamtfeld: eine Surge-Kachel kostet 1,35–1,8 Wegezeit und senkt die
+Kampfgeschwindigkeit an der Küste auf 0,55. Das Wasser-Ledger ist jetzt v2;
+ein v1-Spielstand wird mit neutralem Salz/Intrusion und ohne Surge geladen.
+
+Fokussiert bestehen Wasser- und Küstenwerk-Tests 28/28, darunter Lebenszyklus,
+Deich-/Reservoir-Dämpfung, Küsteneis, Schaden, Speicher-Roundtrip und der
+echte jährliche Küsten-Hazard-Trigger. Der volle `npm test` besteht
+**1840/1840** inklusive Syntax-/UI-ID-Prüfung. Der deterministische 25-Jahres-
+Lauf endet mit `ok: true` und unveränderter Etappe `common-weal`. Der
+Low-End-Referenzlauf mit Wasser-Schicht hält p95 16,8 ms und alle bestehenden
+Frame-/Draw-Gates; die bereits vor 3.108.4 rote Null-Long-Task-Prüfung meldet
+weiterhin 2/1/1 Start-/Panel-Long-Tasks (53–77 ms) und wird als vorbestehend
+berichtet, nicht abgeschwächt. Der Spielerbeweis
+`tests/browser/storm-surge-ui.mjs` läuft auf 1440×900 und 390×844: echte
+Hazard-Passage, Banner und Tiefe im WATER-Deck, sichtbare WATER-Schicht,
+Rückzug und trockene Kachel nach der Dauer. WATER-Dokumentation,
+Spezifikationsabdeckung und die generierte Coverage-Datei sind mit 3.108.4
+synchronisiert.
 
 ## 3.108.3 — Wasser 1.5: Überquerungen kosten echte Wegezeit
 

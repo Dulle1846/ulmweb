@@ -12,7 +12,10 @@
 // ledger in systems/water.js stores only what the player changed.
 import { seasonalState } from './season.js';
 
-export const WATER_VERSION = 1;
+// v2 adds the optional coastal-surge event fields and province salinity /
+// intrusion. v1 snapshots load through the same normalizer with neutral
+// defaults, so an in-flight old save is never rejected.
+export const WATER_VERSION = 2;
 // The grid gained basin/outlet/level fields in 3.108.0. It is derived on load
 // and never saved, so this version only invalidates an in-memory grid, not a
 // player's water ledger.
@@ -206,6 +209,11 @@ export const WATER_EVENTS = Object.freeze({
         noteDe: 'Ein übernutzter Grundwasserleiter lässt eine Quelle versiegen.',
         preventionDe: 'Weniger Entnahme, Regenrückhalt und Zisternen halten die Quelle am Laufen.',
     }),
+    stormSurge: Object.freeze({
+        id: 'storm-surge', label: 'Coastal storm surge', labelDe: 'Sturmflut', kind: 'surge',
+        noteDe: 'Ein Sturm treibt das Meer über die niedrige Küste und die Flussmündung; das Wasser steht tiefer und länger als eine gewöhnliche Flut.',
+        preventionDe: 'Deiche, Rückhaltebecken, Drainage, wiederhergestellte Ufer und eine hochwasserfreie Siedlung mindern Tiefe und Dauer.',
+    }),
 });
 
 export const WATER_EVENT_IDS = Object.freeze(Object.keys(WATER_EVENTS));
@@ -222,6 +230,7 @@ export const WATER_LIMITS = Object.freeze({
     waterfalls: 12,
     worksPerTile: 3,
     maxRiverNetworks: 64,
+    surges: 4,
 });
 
 // Deterministic naming, so a river keeps its name across saves and reloads.

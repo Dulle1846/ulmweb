@@ -1,6 +1,6 @@
 # Water, Hydrology and Aquatic Land — 1.5
 
-**Spec:** `1.5.1–1.5.12` · **Runtime:** `world/water.js`, `systems/water.js` · **Survey:** Realm Management → `WATER` · **Map layer:** `WATER AND FLOOD` · **Persistence:** bounded optional water ledger v1 (old saves load with no water record; 3.107.0 adds two optional province fields; 3.108.0 adds an optional `lakes` map with safe hydrology defaults) · **Version:** `3.108.3`
+**Spec:** `1.5.1–1.5.12` · **Runtime:** `world/water.js`, `systems/water.js` · **Survey:** Realm Management → `WATER` · **Map layer:** `WATER AND FLOOD` · **Persistence:** bounded optional water ledger v2 (v1 saves load with neutral salinity/intrusion and no surge; 3.107.0 adds two optional province fields; 3.108.0 adds an optional `lakes` map with safe hydrology defaults; 3.108.4 adds a `storm-surge` event kind) · **Version:** `3.108.4`
 
 ## What this layer is
 
@@ -532,6 +532,50 @@ The table lists the meaningful findings, not cosmetic preferences.
   ledger, not a household-by-household lake allocation. That remaining
   abstraction is named below.
 
+### 3.108.4 coastal storm surge
+
+A coastal storm now starts a real `storm-surge` event in the existing water
+event ledger. `beginStormSurge()` chooses the nearest sea inlet, then the
+lowest adjacent landfall; an inland or lake-margin candidate is refused rather
+than painted as a marine surge. The surge footprint is added to the **same**
+`buildFloodField()` total flood surface that river floods, farms, travel,
+combat and the map already read. A separate `hydrology.surge` byte layer keeps
+attribution, cold-blue rendering and the panel warning distinct without a
+second water model.
+
+The surge surface is the sea plus severity-scaled rise, capped by
+`SURGE_LIMITS` (1,200 cells, two live events, 180 days). Depth falls with
+height above the sea and with distance from the shore; the far inland edge also
+loses its water earlier than the landfall, so duration falls off as well as
+depth. A levee blocks cells over its threshold and reduces depth; a reservoir
+lowers the initial rise. Frozen ground scales the rise, radius and depth down
+and writes the shore-ice note into the event instead of pretending it is open
+water.
+
+The one-time damage pass reads the derived surge field: buildings lose HP,
+fields are salted, residents are injured, roads are lost and the affected
+provinces gain `salinity`, `intrusion`, `shock` and a quality loss. The same
+province fields drive the existing well/groundwater, drinking coverage,
+agriculture and fishery paths; the panel warns with a **STORM SURGE · COAST
+DRAINING** banner and offers **FUND RECOVERY** through the normal water event
+repair action. Relief funds recovery but does not cancel a live surge.
+
+Recession advances on the bounded seasonal/annual cadence, never per tick or
+frame. The event retires at its duration; `hydrology.surge` and the total flood
+footprint clear together. Movement and combat already read the total flood
+field, so a surge tile costs 1.35–1.8 travel and drops coastal combat speed to
+0.55, exactly like river floodwater. The river flood test, coast-hazard test and
+new surge lifecycle, attenuation, frozen, damage/save and annual-trigger cases
+pass 28/28 in the focused water/coast run; the full `npm test` passes 1840/1840
+and the 25-year deterministic campaign exits 0 with era `common-weal` unchanged.
+The player proof is `tests/browser/storm-surge-ui.mjs` at 1440×900 and 390×844:
+it starts the surge through the real coast-hazard pass, reads the banner and
+depth, paints the WATER layer, advances the ledger to recession and checks the
+same tile is dry. The low-end WATER reference keeps p95 at 16.8 ms and every
+frame/draw gate; its pre-existing zero-long-task gate still reports 2/1/1
+startup/panel long tasks (53–77 ms), which remains a documented pre-existing
+release limitation rather than a gate weakened for this feature.
+
 ### 3.108.3 movement crossings
 
 Land movement now consumes the same crossing fields the survey exposes. The
@@ -561,8 +605,12 @@ water solver and not a hard new barrier.
   They feed shoreline, flood, fishery and navigation through the existing
   providers; they do not simulate waves, sediment deltas or groundwater
   exchange.
-- The flood is a capped BFS footprint with depth decay, not a shallow-water
-  solver. Coastal storm surge still belongs to the coastal hazard system.
+- The flood and surge are capped BFS footprints with depth decay, not a
+  shallow-water solver. A surge is a marine-driven layer of the same field, not
+  a wave, sediment or estuary-hydrodynamics model.
+- Surge damage is a bounded one-time pass over the capped footprint. It does not
+  model building-by-building floodproofing, insurance or evacuation queues;
+  recovery is the existing water-event repair payment.
 - Pollution is a one-dimensional flow-ordered channel load plus a province
   source. It does not model sediment storage, groundwater contamination or
   atmospheric deposition.
@@ -570,8 +618,9 @@ water solver and not a hard new barrier.
   weight limits and ice-jam geometry beyond the existing event are deferred.
 - Groundwater is 18 province stores, not a per-tile aquifer. Springs fail at the
   province level; the named spring marker is not deleted.
-- Save schema remains water v1. `shortage` and `shock` are optional province
-  fields; older saves load them as zero without migration.
+- Save schema is water v2. A v1 ledger is accepted and normalized with neutral
+  `salinity`/`intrusion`, no surge events and no new required fields; there is no
+  destructive migration. `shortage` and `shock` remain optional province fields.
 
 ## 1.5 point manifest
 
@@ -585,7 +634,7 @@ water solver and not a hard new barrier.
 | 1.5.6 | Springs and groundwater | Implemented | spring candidates, province water table, recharge/extraction, well, cistern and spring failure |
 | 1.5.7 | Swamps, marshes and wetlands | Implemented | wet/floodplain classification, marsh/swamp/bog/fen, drainage and restoration works |
 | 1.5.8 | Currents, flow and seasonal discharge | Implemented | flow accumulation, seasonal flow factor, weather factor, navigation, mill power and villager crossing cost |
-| 1.5.9 | Floods, floodplains and flood risk | Implemented | per-tile flood risk, flood/flash-flood events, levees, reservoirs, construction rejection |
-| 1.5.10 | Frozen water and ice | Implemented | snow/temperature/flow/depth ice model, frozen state, navigation block, ice-jam event |
+| 1.5.9 | Floods, floodplains and flood risk | Implemented | per-tile flood risk, flood/flash-flood and coastal storm-surge events, surge salinity/recession, levees, reservoirs, construction rejection |
+| 1.5.10 | Frozen water and ice | Implemented | snow/temperature/flow/depth ice model, frozen state, navigation block, ice-jam event, shore-ice surge attenuation |
 | 1.5.11 | Drinking water quality and safety | Implemented | quality grades, province pollution, wells/cisterns/filters, health and sanitation integration |
 | 1.5.12 | Water for farms, industry and trade | Implemented | field factor, workshop factor, fishery food, navigation payout, six water goods |
