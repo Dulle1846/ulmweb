@@ -2,13 +2,13 @@
 export const SPEC_COVERAGE = Object.freeze({
   "version": 2,
   "generatedBy": "scripts/spec-audit.mjs",
-  "commit": "e7db82341e63a1c33c17b3b0b91e38e408f75b3a",
-  "sourceHash": "bb0ac71258ea8488fb217eb439227914d96ac78694543177ece747ad2eb47b54",
+  "commit": "4110a2f7ddf1ab48abe5ec70b06dfbabc4c27f6c",
+  "sourceHash": "13b0157225412228a3e070d7a29219757ce6b558d8750d7f2f43ffe0370c91aa",
   "totals": {
-    "total": 1841,
-    "implemented": 1841,
+    "total": 1878,
+    "implemented": 1878,
     "open": 0,
-    "sections": 48
+    "sections": 51
   },
   "nextSection": null,
   "collisions": [
@@ -597,6 +597,30 @@ export const SPEC_COVERAGE = Object.freeze({
       "implemented": 15,
       "open": 0,
       "source": "js/world/biome-frontiers.js"
+    },
+    {
+      "id": "1.3",
+      "title": "Trees and vegetation",
+      "total": 15,
+      "implemented": 15,
+      "open": 0,
+      "source": "docs/TREES_AND_VEGETATION.md"
+    },
+    {
+      "id": "1.4",
+      "title": "Geology and soil",
+      "total": 10,
+      "implemented": 10,
+      "open": 0,
+      "source": "docs/GEOLOGY_AND_SOIL.md"
+    },
+    {
+      "id": "1.5",
+      "title": "Water, hydrology and aquatic land",
+      "total": 12,
+      "implemented": 12,
+      "open": 0,
+      "source": "docs/WATER.md"
     },
     {
       "id": "2.1",

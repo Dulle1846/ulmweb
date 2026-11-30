@@ -1,7 +1,10 @@
 # Frontier-Biome 1.2.23.2–16 — Savannen, Küsten, Eis, Tiefe, Magie und Erinnerung
 
-**Version:** 3.92.0  
-**Katalog:** `js/world/biome-frontiers.js` + `js/world/biome-frontier-expansion.js` + `js/world/biome-frontier-lifeworks.js`  
+**Version:** 3.95.1
+
+**Katalog:** `js/world/biome-frontiers.js` + `js/world/biome-frontier-expansion.js` + `js/world/biome-frontier-lifeworks.js` + `js/world/biome-frontier-horizons.js` + `js/world/biome-frontier-fieldwork.js`
+**Identität:** `js/world/biome-frontier-identities.js`
+
 **Simulation:** `js/systems/biome-frontiers.js`  
 **UI:** `js/presentation/biome-frontier-panel.js` (im Biome-Panel)  
 **Jahrespass:** `updateBiomeFrontiers()` in `js/simulation/simulation.js`  
@@ -17,31 +20,146 @@ magischer Urwald, verfluchtes Ödland, Pilz- und Kristallboden, magisch
 verwandelte Biome, seltene endemische Lebensgemeinschaften, historische
 Landschaftsformen, klimaverscho­bene Ökotone und Katastrophengürtel.
 
-Der Katalog ist **keine zweite Karte**. Der Deep-Pack 3.92.0 erweitert jede
-Familie auf **24 Kohorten, 12 seltene Arten, 12 benannte Störungen, 8 Güter,
-12 Relikt-Schichten und 12 Feldnotizen in drei Stufen**. Das sind **360
-Artengruppen, 180 Spezialisten, 180 Hazards, 120 Güter, 180 Relikt-Schichten,
-180 Langzeit-Feldnotizen und 30 wiederkehrende Zyklen** — 600 neue
-Katalogeinträge gegenüber 3.91.0.
+Der Katalog ist **keine zweite Karte**. Der Horizon-Pack 3.93.0 erweitert jede
+Familie auf **30 Kohorten, 15 seltene Arten, 15 benannte Störungen, 10 Güter,
+15 Relikt-Schichten, 24 Feldnotizen in sechs Stufen, 4 wiederkehrende Zyklen
+und 3 rotierende Feldaufträge**. 3.95.0 ergänzt **5 Feldnotizen, 2 Aufträge mit
+je 3 Schritten und 2 Identitätszyklen** pro Familie. Das sind **450
+Artengruppen, 225 Spezialisten, 225 Hazards, 150 Güter, 225 Relikt-Schichten,
+435 Feldnotizen (360 Kern + 75 Feldforschung), 90 Zyklen (60 Kern + 30
+Identität) und 75 Aufträge (45 Kern + 30 Feldforschung)** — 510 Katalogeinträge
+aus 3.93.0 plus 225 Feldforschungseinträge aus 3.95.0.
+
+### Identitätsebene 3.94.0 — 519 neue Einträge und vier echte Mechaniken
+
+Die 3.93.0-Tiefe war noch katalogisch: Jede Familie hatte viele Zeilen, aber
+alle Familien lasen sich wie dieselbe Frontier mit anderen Namen. 3.94.0 legt
+darüber eine zweite, mechanische Identitätsebene. Jede Site besitzt jetzt:
+
+| Identitätsfeld | pro Site | gesamt |
+| --- | ---: | ---: |
+| Keystone-Arten | 3 | **45** |
+| Identitäts-Spezialisten mit Fähigkeit | 2 | **30** |
+| Signatur-Störungen | 2 | **30** |
+| Roh- und verarbeitete Güter | 4 | **60** |
+| Identitäts-Relikte | 3 (historisch 6) | **48** |
+| Magische Formen | 2 | **30** |
+| Klima-Nachfolger | 2 | **30** |
+| Katastrophen-Nachfolger | 2 | **30** |
+| Signaturschritte | 4 | **60** |
+| Rekonstruktionswerke | 0 (historisch 6) | **6** |
+
+Dazu kommen die Artengemeinschaften der Formen (je 3 Arten, 1 Spezialist,
+1 Leitgut), sodass die Identitätsebene **519 individuell benannte Einträge**
+enthält. Der bestehende Kernkatalog bleibt unverändert bei 450 Artengruppen,
+225 Spezialisten, 225 Störungen, 150 Gütern, 225 Relikt-Schichten, 360
+Feldnotizen, 60 Zyklen und 45 Aufträgen.
+
+**Signaturprozess:** Vier Schritte pro Familie, jeweils mit eigener Aktion,
+Kosten und Belohnung. Jeder Schritt liest eine Identitäts-Relikt-Schicht; der
+Abschluss zahlt die große Belohnung und erhöht die jährliche Widerstandskraft.
+Die zwei Identitäts-Spezialisten zahlen ihren Bonus bei jedem Schritt, solange
+die Site über Condition 30 bleibt.
+
+**Verarbeitung:** Zwei Rohgüter wachsen jährlich, zwei verarbeitete Güter
+entstehen ausschließlich über `craftBiomeFrontierGood()` aus 2 Rohgütern plus
+Gold/Holz/Stein. Ein Batch pro Site und Jahr; der Verkauf läuft über den
+eigenen Button und zahlt den höheren Wert. Damit ist die Kette eine echte
+Wirtschaftsentscheidung, keine zweite Jahresproduktion.
+
+**Die vier Sonderpunkte:**
+
+- **1.2.23.12** — `rewriteBiomeFrontierForm()` setzt eine von zwei
+  familieneigenen Formen dauerhaft: Palette, Gemeinschaft, Spezialist und
+  Leitgut wechseln, der Aspekt wird `transfigured`. `revertBiomeFrontierForm()`
+  holt die native Form zurück. Beide Richtungen schreiben in den SITE RECORD.
+- **1.2.23.14** — `reconstructBiomeFrontierLandscape()` führt sechs Werke von
+  „Survey the Furrow“ bis „Found the Living Museum“. Jede Stufe kostet echte
+  Ressourcen, zahlt Legitimität/Prestige, liest eine Relikt-Schicht und erhöht
+  `heritage`. Die Werke sind nur auf der historischen Landschaft aktiv.
+- **1.2.23.15** — Der bestehende `climateAnalogIndex` setzt jetzt einen
+  benannten Klima-Nachfolger mit eigener Palette, Gemeinschaft und Wirkung.
+  Der Wechsel läuft im begrenzten Jahrespass, nicht pro Frame.
+- **1.2.23.16** — Jede Katastrophe hinterlässt abhängig von der Schwere einen
+  von zwei Nachfolgebiomen. `recoverBiomeFrontierSuccession()` entfernt ihn,
+  hebt Condition/Extent und bringt die native Gemeinschaft zurück; eine echte
+  Vanished-Site wird weiterhin über `revive` wiederhergestellt.
+
+**Save:** `identity` ist ein additives, normalisiertes und validiertes Feld
+unter jedem Site-DTO. `BIOME_FRONTIER_VERSION` und das Save-Schema bleiben
+unverändert; ein alter Save erhält die Identität beim ersten
+`ensureBiomeFrontiers()` deterministisch. Der Jahrespass bleibt ein begrenzter
+Loop über 15 Sites; Störungsrisiko, Formeffekt und Nachfolgerzustand werden
+höchstens einmal pro Site und Jahr ausgewertet.
+
+### Feldforschung 3.95.0 — 225 neue Einträge und drei echte Spielwege
+
+Die drei in 1.2.23.2–16 verlangten, bis 3.94.0 aber unveränderten
+Inhaltsarten sind jetzt eine eigene Schicht im bestehenden Ledger:
+
+| Kategorie | vor 3.95.0 pro Site | 3.95.0 pro Site | vorher gesamt | nachher gesamt |
+| --- | ---: | ---: | ---: | ---: |
+| Feldnotizen | 24 | **29** (24 Kern + 5 Feldforschung) | **360** | **435** |
+| Zyklen | 4 | **6** (4 Kern + 2 Identität) | **60** | **90** |
+| Aufträge | 3 | **5** (3 rotierend + 2 Feldforschung) | **45** | **75** |
+| Auftragsschritte | 0 | **6** (2 × 3) | **0** | **90** |
+| Individuell benannte Feldforschungseinträge | 0 | **15** | **0** | **225** |
+
+Die fünf Notizstufen sind **Fund → Untersuchung → Deutung →
+Schlussfolgerung → Umsetzung**. Jede Stufe hat eigene Voraussetzungen:
+Survey, Tiefenvermessung, Signaturstufe, Relikt sowie bei den Sonderbiomen
+Form, Nachfolger, Heritage oder Klimastufe. Die Kette zahlt pro Stufe und
+zusätzlich eine Abschlussbelohnung. Jeder Auftrag hat drei Schritte mit
+Ressourcenkosten, Sofortbelohnung und Abschlussbelohnung. Pro Site und Jahr
+ist genau eine neue Notiz und genau ein Auftragsschritt möglich; die
+bestehenden Kernaktionen behalten ihr eigenes Jahresbudget.
+
+| Punkt | Familie | Feldnotiz-Kette | Aufträge | Zyklen |
+| --- | --- | --- | --- | --- |
+| 1.2.23.2 | `savanna-dry-woodland` | Rotgras-Brandspur → Termitenhügel-Querschnitt → Herdenpfad im Gras → Feuerbruch-Charta → Redpass-Saatgutregister | Die rote Weide wieder öffnen · Saatgut und Markt zugleich | Rotgras-Weidejahr 5J · Große Herdenwanderung 13J |
+| 1.2.23.3 | `mangrove` | Wurzelnetz bei Ebbe → Salzkeil im Brackwasser → Krabbenkolonie am Schlick → Sturmflut-Markierung → Brackwater-Nursery-Charta | Den Creek wieder öffnen · Propagulen für den Markt | Gezeiten-Nursery-Rhythmus 5J · Delta-Jahrhundert 13J |
+| 1.2.23.4 | `coral-coast` | Korallenskelett am Riffdach → Fischzensus am Riffdach → Thermalquelle im Riff → Spawning-Reserve am Wehr → Turquoise-Riff-Charta | Das Riffdach stabilisieren · Perlenzement und Fischmarkt | Riff-Laichjahr 5J · Korallen-Generation 13J |
+| 1.2.23.5 | `alpine-grassland` | Schneekante am Grat → Weidegrenze im Fels → Lawinenzunge → Shieling-Urkunde → Hochweide-Charta | Die Hochweide sichern · Filz und Bergkäse | Schneeschmelz-Weidejahr 5J · Gletscher-Generation 13J |
+| 1.2.23.6 | `subarctic-shrub` | Tauwürfel im Torf → Beerenbank unter dem Moos → Permafrost-Sprung → Winterweide-Pakt → Dwarf-Birch-Winterregister | Den Tauwürfel-Pfad sperren · Beeren und Birkenteer | Tauwetter-Beerengang 5J · Permafrost-Generation 13J |
+| 1.2.23.7 | `ice-desert` | Blaueis-Transsekt → Krill-Schwarm unter dem Schelf → Spaltenmarke im Weiß → Polar-Refugium am Cairn → White-Shelf-Karte | Die Schelfkante vermessen · Eislinsen und Polar tauen | Shelf-Kernjahr 5J · Polare Generation 13J |
+| 1.2.23.8 | `underground-lakes` | Wasserstandsmarke im Sumpf → Blindfisch im Siphon → Kalzit-Säule im Dom → Tiefen-Refugium am Flutmark → Cathedral-Wasserbuch | Den Sumpf ledern · Lampenöl und Sumpfzement | Sumpf-Wasserjahr 5J · Höhlen-Generation 13J |
+| 1.2.23.9 | `magic-primeval` | Oath-Stein im Moos → Veil-Pfad bei Nacht → Court-Motte im Licht → Sleeping-Accord am Horn → Thorn-Court-Charta | Den Veil-Pfad öffnen · Court-Wein und Glamour-Tinte | Court-Jahreskreis 5J · Glamour-Generation 13J |
+| 1.2.23.10 | `cursed-wasteland` | Salzlinie im Grau → Namensstein ohne Namen → Grabmotte am Hügel → Grey-Watch-Pakt am Posten → Grey-Line-Wachtbuch | Die Salzlinie halten · Ward-Kreide und schwarzes Glas | Ward-Wachjahr 5J · Fluch-Generation 13J |
+| 1.2.23.11 | `fungal-crystal` | Leuchtspore im Schacht → Kristallstaub im Luftzug → Flutmolch im Sumpf → Prism-Vent-Charta am Schacht → Crowncap-Tiefenbuch | Den Vent frei halten · Kaltlicht und Prisma | Sporen-Ventjahr 5J · Kristall-Generation 13J |
+| 1.2.23.12 | `magic-transfigured` | Erste-Form-Narbe → Glaslaub im Echo → Zwei Formen an einem Pfad → Prism-Accord im Glas → Form-Grammatik-Register | Die Form lesen · Spiegellinse und Echokord | Formwechsel-Jahr 5J · Echo-Generation 13J |
+| 1.2.23.13 | `rare-community` | Relikt-Orchidee am Hang → Serpentin-Farn im Geröll → Metapopulations-Zählung → Guardian-Pakt am Stein → Refugium-Netzwerkbuch | Den Korridor öffnen · Saatgut-Tausch und Markt | Refugium-Austauschjahr 5J · Metapopulations-Generation 13J |
+| 1.2.23.14 | `historic-landform` | Pflugfurche unter Gras → Orchard-Wall im Boden → Charter-Stein am Hof → Living-Museum am Fundament → Old-Ridge-Heritage-Buch | Die alte Furche lesen · Apfel und Heritage-Mehl | Ernte-Erinnerungsjahr 5J · Heritage-Generation 13J |
+| 1.2.23.15 | `climate-shift` | Birkensteppe am Waldrand → Trockene Eiche im Wind → Wandernde Baumgrenze → Assisted-Migration-Pakt → Moving-Treeline-Register | Die Baumgrenze begleiten · Feather-Grass-Saatgut | Trockenjahr 5J · Klima-Generation 13J |
+| 1.2.23.16 | `catastrophe-belt` | Pionier-Salzmarschen → Asche-Birke nach dem Sturm → Offene Lagune im Bruch → Succession-Garden am Mound → Drowned-Coast-Wiederaufbau | Die Lagune wieder schließen · Pionierziegel und Storm Lash | Sturm-Nachfolgejahr 5J · Katastrophen-Generation 13J |
+
+**Zyklen:** Die fünfzehn kurzen Zyklen haben Periode 5, die fünfzehn langen
+Periode 13. Beide laufen im bestehenden `settleCycles()`-Jahrespass, zahlen
+ihre Harvest-/Regenerationsfenster und bleiben mit `identity: true` aus den
+alten Journal- und Kommissionszielen heraus. **Save:** `fieldwork` liegt
+additiv unter `identity`; `ensureBiomeFrontiers()` ergänzt es in alten Saves,
+`normalizeFieldworkState()` repariert fehlende oder überzählige Stufen, und
+die Validierung prüft Notiz-IDs, Reihenfolge, Auftragsstufen und Jahre.
 
 ### Vorher/Nachher je Kategorie
 
-| Kategorie | 3.91.0 pro Site | 3.92.0 pro Site | 3.91.0 gesamt | 3.92.0 gesamt |
+| Kategorie | 3.92.0 pro Site | 3.93.0 pro Site | 3.92.0 gesamt | 3.93.0 gesamt |
 | --- | ---: | ---: | ---: | ---: |
-| Artengruppen / Kohorten | 12 | **24** | 180 | **360** |
-| Seltene Spezialisten | 6 | **12** | 90 | **180** |
-| Benannte Störungen | 6 | **12** | 90 | **180** |
-| Seltene Güter | 4 | **8** | 60 | **120** |
-| Relikt-Schichten | 6 | **12** | 90 | **180** |
-| Feldnotizen | 6 | **12** | 90 | **180** |
-| Kettenstufen | 1 | **3** (4/4/4) | 1 | **3** |
-| Wiederkehrende Zyklen | 0 | **2** | 0 | **30** |
+| Artengruppen / Kohorten | 24 | **30** | 360 | **450** |
+| Seltene Spezialisten | 12 | **15** | 180 | **225** |
+| Benannte Störungen | 12 | **15** | 180 | **225** |
+| Seltene Güter | 8 | **10** | 120 | **150** |
+| Relikt-Schichten | 12 | **15** | 180 | **225** |
+| Feldnotizen | 12 | **24** | 180 | **360** |
+| Kettenstufen | 3 (4/4/4) | **6** (4/4/4/4/4/4) | 3 | **6** |
+| Wiederkehrende Zyklen | 2 | **4** | 30 | **60** |
+| Rotierende Aufträge | 0 | **3** | 0 | **45** |
 
-Die Feldnotizen zahlen jetzt **T1 18–34 Gold, T2 40–76 Gold, T3 96–128 Gold**
-(plus Moral, Nahrung, Holz, Stein, Legitimität, Beziehungen, Garnisonsmoral
-oder eine dauerhafte Kronen-Charta). Die kurzen Zyklen haben Periode 4, die
-langen Periode 20; jeder kurze Harvest zahlt 14–20 Gold, jeder lange 60–82 Gold
-und zusätzlich mindestens einen systemübergreifenden Effekt.
+Die Feldnotizen zahlen **T1 18–34 Gold, T2 40–76 Gold, T3 96–128 Gold, T4
+160–190 Gold, T5 240–285 Gold und T6 390–470 Gold** (plus Moral, Nahrung,
+Holz, Stein, Legitimität, Beziehungen, Garnisonsmoral, Prestige oder eine
+dauerhafte Kronen-Charta). Die kurzen Zyklen haben Periode 4 oder 8, die
+langen Periode 20 oder 24; jeder kurze Harvest zahlt 14–30 Gold, jeder lange
+92–110 Gold und zusätzlich mindestens einen systemübergreifenden Effekt.
 
 - Jedes der 15 Sites wird über einen stabilen Anker dem vorhandenen
   36-Regionen-Biome-Atlas zugeordnet (`atlasRegionId`, `atlasRegionName`).
@@ -70,14 +188,15 @@ Jede Familie in `BIOME_FRONTIER_FAMILIES` deklariert:
 | `soil`, `water`, `seasonality` | Standortfaktoren im Klartext |
 | `profile`, `formation` | ausführliche Spielerbeschreibung und Struktur |
 | `climateAnalog` | geordnete Klima-Analogie (langfristige Verschiebung) |
-| `species` | 24 Baum-, Pflanzen-, Tier-, Pilz-, Korallen- oder Flechtenkohorten |
-| `specialists` | 12 seltene Arten der regionalen Lebensgemeinschaft |
-| `hazards` | 12 benannte Störungsregime mit Auslöser und Wirkung |
-| `goods` | 8 seltene Güter mit Wert und Jahresertrag |
-| `journal` | 12 Feldnotizen in 3 Stufen, je 4 Notizen, mit steigender einmaliger Belohnung |
-| `cycles` | 2 wiederkehrende Zyklen: kurze 4-Jahres-Rotation und langer 20-Jahres-Bogen |
+| `species` | 30 Baum-, Pflanzen-, Tier-, Pilz-, Korallen- oder Flechtenkohorten |
+| `specialists` | 15 seltene Arten der regionalen Lebensgemeinschaft |
+| `hazards` | 15 benannte Störungsregime mit Auslöser und Wirkung |
+| `goods` | 10 seltene Güter mit Wert und Jahresertrag |
+| `journal` | 24 Feldnotizen in 6 Stufen, je 4 Notizen, mit steigender einmaliger Belohnung |
+| `cycles` | 4 wiederkehrende Zyklen: 4- und 8-Jahres-Fenster sowie 20- und 24-Jahres-Bögen |
+| `commissions` | 3 rotierende Aufträge pro Familie, 6 Jahre Laufzeit, einmalige Zahlung |
 | `catastrophes` | benannte Katastrophe(n) |
-| `relics` | 12 historische/Relikt-Schichten |
+| `relics` | 15 historische/Relikt-Schichten |
 | `magicShift` | magische Verwandlung mit eigenem Namen |
 | `site` | Name, Variante, Lore und Atlas-Anker |
 | `referenceSeed` | deterministischer Referenz-Seed |
@@ -106,8 +225,34 @@ gelesen. Jeder der 15 Punkte nennt in `consumer` seinen lebenden Verbraucher.
 | 1.2.23.16 | `catastrophe-belt` | The Drowned Coast | coastal, swamp, temperate, tropical | Pioneer Ground Beetle, Saltmarsh Sparrow, Grey Seal Pup | Salvage Driftwood, Saltmarsh Hay |
 
 Die Tabelle nennt die ursprünglichen Kernarten und -güter. Das Panel zeigt pro
-Site die vollen 24 Kohorten, 12 Spezialisten und 8 Güter; die neuen deep-pack
-Namen stehen ausschließlich in `biome-frontier-lifeworks.js`.
+Site die vollen 30 Kohorten, 15 Spezialisten, 15 Hazards, 10 Güter, 15
+Relikt-Schichten, 24 Feldnotizen und 4 Zyklen; die neuen Horizon-Namen stehen
+ausschließlich in `biome-frontier-horizons.js`.
+
+### Horizon-Pack 3.93.0 — Sechs Stufen, vier Fenster und rotierende Arbeit
+
+Jede Site erhält im neuen Datenmodul sechs Kohorten, drei Spezialisten, drei
+Störungen, zwei Güter, drei Relikt-Schichten, zwölf Feldnotizen in T4–T6, zwei
+Zyklen und drei Aufträge. Die zwölf neuen Notizen lesen zusätzlich Verkäufe,
+erfüllte Aufträge, Zyklus-Ernten, Regenerationen und vollständige Rotationen.
+Die sechs Stufen heißen **SURVEY, STEWARDSHIP, CHARTER, DEEP TIME, LEGACY,
+APEX**; jede Stufe öffnet erst nach allen vier Notizen der vorigen. T6 vergibt
+zusätzlich Prestige und schließt die Familie mit einer zweiten, größeren
+Langzeitbilanz ab.
+
+Die zwei neuen Zyklen sind ein **8-Jahres-Puls** und ein **24-Jahres-Epoch**.
+Der Puls gibt jeder Familie ein zweites kurzes Harvest-/Regenerationsfenster;
+der Epoch ist der längste Bogen im Katalog und zahlt bei jeder Ernte in
+Ressourcen, Moral, Legitimität, Beziehungen, Garnison und Güter.
+
+**Aufträge** werden nicht freiwillig angenommen: Nach der ersten Survey zieht
+die Site alle sechs Jahre einen von drei familieneigenen Aufträgen. Der Auftrag
+speichert `baseline` für Restoration, Harvest, Verkauf, Zyklus-Ernten und
+Rotationen; nur Arbeit nach der Ausgabe zählt. Bei Erfüllung zahlt er genau
+einmal, setzt `paid`, erhöht den Auftragszähler und schreibt in den SITE
+RECORD. Mit dem Periodenwechsel verfällt er und der nächste wird gezogen. So
+kann eine lange Kampagne nicht rückwirkend umbalanciert werden, und ein
+Save/Reload kann keine Zahlung verdoppeln.
 
 ### Content-Pack 3.92.0 — Die dreistufige Feldforschungskette
 
@@ -143,10 +288,18 @@ Jede Site folgt demselben mechanischen Rhythmus, aber mit eigenen Namen:
 Stufe 1 verlangt Survey, Deep Survey, Conservation und den ersten Harvest;
 Stufe 2 verbindet Restoration mit einer echten Zyklus-Ernte; Stufe 3 verlangt
 Hazard-Erfahrung, vier Restorationen, acht Zyklus-Ernten und fünf vollständige
-Rotationen. Die kurze Rotation öffnet alle vier Jahre ein Harvest-Fenster und
-danach ein Regenerationsfenster; der lange Bogen läuft über zwanzig Jahre und
-berührt bei jedem Harvest Wirtschaft, Moral, Politik, Diplomatie, Garnison
-und/oder Magie.
+Rotationen. T4 verlangt zwei Verkäufe, drei Zyklusfenster, eine Regeneration
+und zwei Aufträge; T5 fünf Verkäufe, sechs Fenster, drei Regenerationen und
+vier Aufträge; T6 zehn Verkäufe, zehn Fenster und acht Aufträge. Jede Stufe
+fixiert ihre erreichbaren Notizen pro Settle-Aufruf, damit eine Aktion nicht
+durch mehrere Stufen kaskadiert.
+
+Die vier Fenster: **seasonal** (4 Jahre), **pulse** (8), **long** (20) und
+**epoch** (24). Jedes kurze Fenster öffnet Harvest und danach Regeneration;
+jeder lange Bogen berührt bei jedem Harvest Wirtschaft, Moral, Politik,
+Diplomatie, Garnison und/oder Magie. Die Aufträge liegen quer dazu: Sie laufen
+sechs Jahre, werden erst nach der Survey ausgegeben und zahlen nur neue Arbeit
+derselben Periode.
 
 | Punkt | Familie | Kurzer Zyklus | Langer Zyklus |
 | --- | --- | --- | --- |
@@ -332,7 +485,7 @@ deaktivierten Button, nie als stummes `disabled`.
    einer zurück.
 8. **Güter:** jährlicher Ertrag nur bei Condition ≥ 30, unter Schutz etwas
    geringer, mit Kronen-Charta +8 %; Bestand ist auf 999 begrenzt.
-9. **Zyklen:** pro Site werden zwei Zyklen gelesen. Ein Harvest-Fenster zahlt
+9. **Zyklen:** pro Site werden vier Zyklen gelesen. Ein Harvest-Fenster zahlt
    einmal pro Periode, ein Regenerationsfenster hebt Condition und senkt
    Korruption, und eine volle Rotation erhöht den Zähler. Die bezahlten
    Perioden werden in `site.cycles` gespeichert, damit Save/Load keinen
@@ -342,13 +495,18 @@ deaktivierten Button, nie als stummes `disabled`.
    auszuzahlen. Lange Harvests schreiben zusätzlich in `state.resources`,
    `state.morale`, `state.politics`, `state.diplomacy`, Soldatenmoral und/oder
    Wildmagie.
-10. **Relikt-Schichten:** historische Sites lesen alle zwölf Jahre eine weitere
+10. **Aufträge:** nach der Survey zieht jede Site alle sechs Jahre einen von
+    drei familieneigenen Aufträgen. Die Ausgabe speichert die Ausgangszähler;
+    nur neue Restoration, neuer Harvest, neue Verkäufe, neue Zyklus-Ernten oder
+    neue Rotationen zählen. Erfüllung zahlt genau einmal und setzt `paid`;
+    Periodenwechsel verwirft den alten Auftrag und zieht den nächsten.
+11. **Relikt-Schichten:** historische Sites lesen alle zwölf Jahre eine weitere
     Schicht.
-11. **Feldnotizen:** deklarative Ziele werden nach jeder Aktion, jeder
+12. **Feldnotizen:** deklarative Ziele werden nach jeder Aktion, jeder
     Katastrophe und am Ende des Jahrespasses geprüft, aber erst nach der ersten
     Survey. Die beim Aufruf erreichbare Stufe ist fixiert; jede Notiz zahlt
     genau einmal und wird im Site-Verlauf gespeichert.
-12. **Phase:** pristine ≥ 82, resilient ≥ 62, strained ≥ 40, relict ≥ 18,
+13. **Phase:** pristine ≥ 82, resilient ≥ 62, strained ≥ 40, relict ≥ 18,
     collapse ≥ 1, vanished < 0,5.
 
 ## 6. Persistenz und Performance
@@ -359,9 +517,9 @@ deaktivierten Button, nie als stummes `disabled`.
   exakter JSON-Roundtrip garantiert ist.
 - `validateBiomeFrontierSnapshot()` prüft Version, Seed, 15 Sites, eindeutige
   Familien, Array-Grenzen und alle 0–100-Werte.
-- Jede Site hat höchstens 24 Arten, 12 Spezialisten, 12 Hazards, 8 Güter, 12
-  Feldnotizen, 2 Zyklen, 12 History-Zeilen und 12 Relikt-Schichten; der globale
-  Verlauf ist auf 48 Zeilen begrenzt.
+- Jede Site hat höchstens 30 Arten, 15 Spezialisten, 15 Hazards, 10 Güter, 24
+  Feldnotizen in 6 Stufen, 4 Zyklen, 3 Aufträge, 12 History-Zeilen und 15
+  Relikt-Schichten; der globale Verlauf ist auf 48 Zeilen begrenzt.
 - Der Jahrespass läuft über 15 Sites. Es gibt keinen Per-Frame-, Per-Tick- oder
   Per-Tile-Aufwand und keinen neuen Canvas.
 
@@ -372,12 +530,13 @@ den entdeckten Regionen. Jede Site ist ein `<details>`-Card mit:
 
 - Name, Familie, Klima-Analogie, Phase und Aspekt,
 - vier Metern (Condition, Extent, Wild Magic, Corruption),
-- zwölf Hazard-Karten mit Jahr und Severity,
-- zwei Zyklus-Karten mit Phase, Harvest-/Regenerationsfenster, Rotationen und
+- fünfzehn Hazard-Karten mit Jahr und Severity,
+- vier Zyklus-Karten mit Phase, Harvest-/Regenerationsfenster, Rotationen und
   Belohnungszeile,
-- Arten-Roster, seltener Gemeinschaft, zwölf Feldnotizen in drei Stufen und
-  zwölf Relikt-Schichten,
-- acht Gütern mit Bestand und Verkauf,
+- eine rotierende Auftragskarte mit Fortschritt, Restjahren, Ziel und Belohnung,
+- Arten-Roster, seltener Gemeinschaft, 24 Feldnotizen in sechs Stufen und
+  fünfzehn Relikt-Schichten,
+- zehn Gütern mit Bestand und Verkauf,
 - echten Aktionsbuttons mit Kosten und Begründung,
 - Site-Record und Field Guide 1.2.23.2–16.
 
@@ -396,35 +555,63 @@ schrumpft. Das gilt auch für kurze Querformate bis 960 px Breite, wo die
 Registerleiste sonst den gesamten Scrollport verbrauchen würde.
 
 Die Aktionsleiste steht direkt nach Condition, Ausdehnung, Klima und Phase,
-nicht erst unter Arten, Gütern und Geschichte. Auf schmalen Viewports sind
-Aktions-, Verkaufs-, Karten- und Guide-Schaltflächen mindestens 44×44 CSS-Pixel
-groß, der Field Guide wird einspaltig, und Karten- sowie Guide-Texte wachsen
-auf 10–12 px. Lange Site-Namen, Klima-Analogien und Hinweise umbrechen statt
+nicht erst unter Arten, Gütern und Geschichte. Alle Frontier-Schaltflächen sind
+mindestens 44×44 CSS-Pixel groß, auch auf Desktop und bei den Ketten- und
+Feldnotiz-Aktionen. Auf schmalen Viewports wird der Field Guide einspaltig, und
+Karten- sowie Guide-Texte wachsen auf 10–12 px. Lange Site-Namen, Klima-Analogien und Hinweise umbrechen statt
 abgeschnitten zu werden; deaktivierte Aktionen behalten einen lesbaren
 Kontrast und den sichtbaren Jahresgrund.
 
 ## 8. Verifikation
 
-- `tests/systems/biome-frontiers.test.js` — **14 Tests**: Katalog (24/12/12/8/12/12,
-  drei Stufen, zwei Zyklen), 15 Sites, Aktionen, Jahres-Sperre,
-  Katastrophe/Revival, Klima-Analogie, Atlas-Kopplung, Feldnotizen,
-  Stufen-Gating mit einmaliger T2-Belohnung, Save-Roundtrip, Zyklus- und
-  Cross-System-Effekte, 25-Jahres-Determinismus, 300-Jahres-Soak,
-  Action-Begründungen.
+- `tests/systems/biome-frontiers.test.js` — **15 Tests**: Katalog
+  (30/15/15/10/15/24, sechs Stufen, vier Zyklen, drei Aufträge), 15 Sites,
+  Aktionen, Jahres-Sperre, Katastrophe/Revival, Klima-Analogie, Atlas-Kopplung,
+  Feldnotizen, Stufen-Gating mit einmaliger T2-Belohnung, Auftrag genau einmal
+  und Periodenwechsel, Save-Roundtrip, Zyklus- und Cross-System-Effekte,
+  25-Jahres-Determinismus, 300-Jahres-Soak, Action-Begründungen.
 - `tests/browser/biome-frontiers-ui.mjs` — Desktop/Tablet-Spielerpfad: 15
-  Karten, **360 Kohorten, 180 Spezialisten, 180 Hazards, 120 Güter, 180
-  Feldnotizen**, 15 Guide-Punkte, Survey, Deep Survey, Conservation,
-  Restoration, Stufe 1 → Stufe 2, genau eine T2-Belohnung, echter Save/Reload
-  über `#save-btn` und `#continue-game-btn`, Layout-Audit und Screenshots.
+  Karten, **450 Kohorten, 225 Spezialisten, 225 Hazards, 150 Güter, 360
+  Feldnotizen**, 15 Guide-Punkte, Survey mit Auftragskarte, Deep Survey,
+  Conservation, Restoration, Stufe 1 → Stufe 2, genau eine T2-Belohnung, vier
+  Zyklen, echter Save/Reload über `#save-btn` und `#continue-game-btn`,
+  Layout-Audit und Screenshots.
 - `tests/browser/biome-frontiers-mobile.mjs` — Smartphone-Referenz auf
   360×640, 390×844 und 414×896 sowie 640×360, 844×390 und 896×414: alle 15
   Guide-Punkte werden einzeln gelesen, jede Site-Karte geöffnet und geschlossen
   und alle acht Aktionen (Survey, Deep Survey, Conservation, Restoration,
   Revival, Harvest, Stabilisation, Verkauf) über echte Touch-Ziele ausgeführt.
-  Zusätzlich läuft auf jedem Viewport die Kette Stufe 1 → Stufe 2; auf 640×360
-  wird sie gespeichert, neu geladen und unverändert wiedergefunden. 44-px-Ziele,
-  Textumbruch, Scrollport, Überlappung, Konsolen- und Assetfehler werden pro
-  Breite geprüft.
+  Zusätzlich läuft auf jedem Viewport die Kette Stufe 1 → Stufe 2, die
+  Auftragskarte wird nach der Survey geprüft und alle vier Zyklen werden
+  gelesen; auf 640×360 wird der Fortschritt gespeichert, neu geladen und
+  unverändert wiedergefunden. Die Basisprüfung umfasst 18 Checks und 12
+  Screenshots; nur 640×360 führt zusätzlich den Save/Reload-Check aus und
+  erreicht deshalb 19 Checks und 13 Screenshots. Der `lazyBodies`-Check prüft,
+  dass ein frisch gerendertes Register nur den offenen Standortkörper hält und
+  ein geschlossener Standort ihn beim Öffnen nachlädt. Der Test prüft beide
+  Sollzahlen explizit, damit kein unvollständiger Viewport als PASS zählt.
+  44-px-Ziele, Textumbruch, Scrollport, Überlappung, Konsolen- und Assetfehler
+  werden pro Breite geprüft.
+- `tests/browser/biome-frontiers-fieldwork-all.mjs` — vollständiger
+  Spieler-Durchlauf über alle 15 Biome und alle sieben Viewports
+  (1440×900 sowie die sechs mobilen Größen). Pro Biome werden Survey, Deep
+  Survey, vier Signaturstufen, alle fünf Feldnotizen, alle sechs
+  Auftragsschritte und beide Identitätszyklen ausschließlich über echte
+  Panel-Buttons ausgeführt. Jede Feldnotiz und jeder Auftragsschritt wird mit
+  Ressourcen vorher/nachher, deutschem Tooltip, sichtbarer Belohnung und
+  exaktem Soll-Delta protokolliert; Voraussetzungen werden negativ mit Grund
+  und positiv über den weiteren Spielweg geprüft. Beide Identitätszyklen
+  laufen durch echte Jahreswechsel bis Harvest, Regeneration und vollständige
+  Rotation; der Bericht enthält pro Familie alle Stufen, Beträge und
+  Zykluszähler.
+- **Ladeverhalten (ab 3.95.2):** Geschlossene Standortkarten halten nur ihre
+  Zusammenfassung im DOM; der Körper entsteht beim ersten Öffnen aus dem
+  aktuellen Schnappschuss. Gemessen mit 4× CPU-Drosselung auf 390×844:
+  **1.123 statt 13.050 Knoten**, **76 statt 758 KB** Register-Markup und
+  **12,5 s statt 37,8 s** bis zum vollständigen Register; alle fünfzehn Karten
+  einmal zu öffnen kostet **1,6 s**. Die drei Browser-Referenzen öffnen die
+  Standorte vor dem Zählen der Körperinhalte, sodass alle Sollzahlen
+  unverändert geprüft werden.
 - `scripts/biome-frontiers-soak.mjs` — drei Seeds × 300 Jahre, Bound- und
   Finite-Prüfung, JSON-Bericht.
 - `npm run spec:audit` — Sektion `1.2.23.2-16` ohne offene Punkte.
@@ -433,9 +620,9 @@ Kontrast und den sichtbaren Jahresgrund.
 
 1. Der Katalog ist reine Daten: kein Code, DOM, URL oder Save-Mutation aus einer
    Familiendefinition.
-2. Eine Site pro Familie, 15 insgesamt; alle Arrays sind begrenzt (24 Arten, 12
-   Spezialisten, 12 Hazards, 8 Güter, 12 Feldnotizen, 2 Zyklen, 12
-   Verlaufszeilen, 12 Relikt-Schichten).
+2. Eine Site pro Familie, 15 insgesamt; alle Arrays sind begrenzt (30 Arten, 15
+   Spezialisten, 15 Hazards, 10 Güter, 24 Feldnotizen in 6 Stufen, 4 Zyklen, 3
+   Aufträge, 12 Verlaufszeilen, 15 Relikt-Schichten).
 3. Der Jahrespass läuft einmal in der bestehenden Jahreskette.
 4. Deterministische Hashes aus Seed, Site und Jahr; kein Verbrauch des
    gemeinsamen Gameplay-RNG.

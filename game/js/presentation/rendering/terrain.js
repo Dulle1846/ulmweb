@@ -47,6 +47,8 @@ import {
     visibleTileBounds,
 } from './terrain-detail-grid.js';
 import { getResourceNodeAt } from '../../systems/resource-geography.js';
+import { treeVegetationHedgeAt, treeVegetationSaplingsAt, treeVegetationStumpsAt } from '../../systems/tree-vegetation.js';
+import { geologyMarkerAt } from '../../systems/geology.js';
 import { forestFaunaAt, forestFaunaSignAt, forestInsectAt } from '../../systems/forest-fauna.js';
 import { forestMistFactor, solarVector } from './daylight.js';
 import {
@@ -2196,6 +2198,13 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                 if (zoom >= 0.9 && s1 > 0.972) drawFallenLog(ctx, px, py, cellPx, stand, s2, s3, dayOfYear, climateKey);
                 if (zoom >= 0.8 && s3 > 0.945) drawStandingDeadwood(ctx, px, py, cellPx / 48, s2,
                     stand.disturbance === 'burned');
+                // Player-made stumps and saplings are a foreground trace: draw
+                // them after the canopy, understorey and goods so a felled stem
+                // cannot disappear behind the remaining crowns.
+                if (zoom >= 0.6) {
+                    drawParcelTraces(ctx, px, py, cellPx, x, y, dayOfYear, climateKey);
+                    state.terrainForestDetailPasses = (Number(state.terrainForestDetailPasses) || 0) + 1;
+                }
                 continue;
             }
 
@@ -5666,6 +5675,111 @@ function drawForestGround(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, cli
     ctx.lineCap = "butt";
     drawForestWetness(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, climateKey);
     ctx.restore();
+}
+
+// 1.3 — the player's own marks on a wood: stumps from felling and saplings
+// from afforestation. Only tiles with a ledger record are touched, so an
+// untouched realm pays two map lookups and nothing else.
+function drawParcelTraces(ctx, px, py, cellPx, x, y, dayOfYear, climateKey) {
+    const stumps = treeVegetationStumpsAt(x, y);
+    const saplings = treeVegetationSaplingsAt(x, y);
+    const hedge = treeVegetationHedgeAt(x, y);
+    const marker = geologyMarkerAt(x, y);
+    if (!stumps && !saplings && !hedge && !marker) return;
+    const s = cellPx / 48;
+    const seed = treeClusterSeed(x, y, Number(state.worldSeed) || 1);
+    const season = seasonalState(dayOfYear, climateKey);
+    // A mineral seam, a quarry face or a cave mouth is a real map feature, not
+    // only a line in the survey. It is drawn on the same detail pass as stumps
+    // and hedges and disappears at far zoom where it would become noise.
+    if (marker && cellPx >= 13) {
+        ctx.save();
+        ctx.globalAlpha = 0.62;
+        const mx = px + cellPx * 0.5;
+        const my = py + cellPx * 0.54;
+        if (marker.kind === 'cave') {
+            ctx.fillStyle = '#3c3931';
+            ctx.beginPath();
+            ctx.ellipse(mx, my, cellPx * 0.15, cellPx * 0.11, 0, Math.PI, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#a39a86';
+            ctx.lineWidth = Math.max(0.6, s * 0.7);
+            ctx.beginPath();
+            ctx.ellipse(mx, my, cellPx * 0.17, cellPx * 0.13, 0, Math.PI, Math.PI * 2);
+            ctx.stroke();
+        } else if (marker.kind === 'vein') {
+            ctx.fillStyle = marker.colour;
+            ctx.strokeStyle = '#4a4438';
+            ctx.lineWidth = Math.max(0.5, s * 0.55);
+            for (let index = 0; index < 3; index++) {
+                const ox = (treeClusterRoll(seed, 80 + index) - 0.5) * cellPx * 0.34;
+                const oy = (treeClusterRoll(seed, 83 + index) - 0.5) * cellPx * 0.22;
+                const r = cellPx * (0.035 + treeClusterRoll(seed, 86 + index) * 0.02);
+                ctx.beginPath();
+                ctx.moveTo(mx + ox, my + oy - r);
+                ctx.lineTo(mx + ox + r, my + oy);
+                ctx.lineTo(mx + ox, my + oy + r);
+                ctx.lineTo(mx + ox - r, my + oy);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            }
+        } else if (marker.kind === 'peat') {
+            ctx.strokeStyle = '#4a4030';
+            ctx.lineWidth = Math.max(1, s * 1.1);
+            for (let index = 0; index < 3; index++) {
+                const oy = (index - 1) * cellPx * 0.07;
+                ctx.beginPath();
+                ctx.moveTo(mx - cellPx * 0.17, my + oy);
+                ctx.lineTo(mx + cellPx * 0.17, my + oy - cellPx * 0.02);
+                ctx.stroke();
+            }
+        } else {
+            ctx.fillStyle = '#8f8b7d';
+            ctx.beginPath();
+            ctx.moveTo(mx - cellPx * 0.16, my + cellPx * 0.10);
+            ctx.lineTo(mx + cellPx * 0.02, my - cellPx * 0.10);
+            ctx.lineTo(mx + cellPx * 0.17, my + cellPx * 0.08);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = marker.colour;
+            ctx.fillRect(mx - cellPx * 0.07, my + cellPx * 0.02, cellPx * 0.05, cellPx * 0.045);
+        }
+        ctx.restore();
+    }
+    if (hedge) {
+        const cover = Math.max(0.18, Math.min(1, Number(hedge.cover) || 0.3));
+        ctx.save();
+        ctx.globalAlpha = hedge.dead ? 0.42 : 0.72;
+        ctx.fillStyle = hedge.dead ? "#7a6a52" : season.foliageTurn > 0.62 ? "#9a7d35" : "#4e7d3b";
+        for (let index = 0; index < 5; index++) {
+            const bx = px + (0.12 + index * 0.19) * cellPx;
+            const by = py + (0.62 + (index % 2) * 0.06) * cellPx;
+            const r = (2.4 + cover * 2.2 + (index % 3) * 0.35) * s;
+            ctx.beginPath();
+            ctx.ellipse(bx, by, r, r * 0.62, -0.18, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+    for (let index = 0; index < Math.min(3, stumps); index++) {
+        const r1 = treeClusterRoll(seed, 32 + index * 5);
+        const r2 = treeClusterRoll(seed, 33 + index * 5);
+        const r3 = treeClusterRoll(seed, 34 + index * 5);
+        drawStump(ctx,
+            px + (r1 - 0.5) * cellPx * 0.58,
+            py + (r2 - 0.42) * cellPx * 0.34,
+            s * (0.88 + r3 * 0.30), r2, false);
+    }
+    for (let index = 0; index < Math.min(2, saplings); index++) {
+        const r1 = treeClusterRoll(seed, 44 + index * 4);
+        const r2 = treeClusterRoll(seed, 45 + index * 4);
+        const r3 = treeClusterRoll(seed, 46 + index * 4);
+        drawSapling(ctx,
+            px + (r1 - 0.5) * cellPx * 0.52,
+            py + (r2 - 0.38) * cellPx * 0.30,
+            s * (0.80 + r3 * 0.26), r2, season.foliageTurn, season.snowCover, 0.62);
+    }
 }
 
 function drawForestFloor(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, climateKey, tick, zoom) {

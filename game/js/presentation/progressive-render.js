@@ -6,7 +6,12 @@
 // bounded tasks instead of one long input task.
 const FRAME_BUDGET_MS = 4;
 const PART_FRAME_BUDGET_MS = 8;
-const PARTS_PER_FRAME = 6;
+// Cheap continuations must not each consume a whole animation frame. The long
+// forest survey hands over thousands of tiny derived phases; capping them at
+// six per frame made the mature atlas take over 45 s to finish even though the
+// whole batch used only a few milliseconds of work. The 8 ms budget below still
+// bounds the task, so an expensive producer remains one per frame.
+const PARTS_PER_FRAME = 32;
 const NODES_PER_FRAME = 3;
 const activeRuns = new WeakMap();
 

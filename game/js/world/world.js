@@ -23,6 +23,7 @@ import {
     BIOME_TINT_COLORS, BIOME_WATER_TINT_COLORS
 } from './biome-generation.js';
 import { BIOME_GROUND_GRAIN } from './biome-generation-data.js';
+import { buildHydrology } from './water.js';
 
 export { normalizeWorldOptions, resolveWorldDimensions, seaLevelFor };
 
@@ -64,6 +65,9 @@ export function initWorld(seed = state.worldSeed, options = state.worldOptions, 
     state.worldSizeId = dims.id;
     state.seaLevel = seaLevelFor(state.worldOptions);
     state.terrainVersion = terrainVersion;
+    // The hydrology grid is derived from the new terrain and is never saved;
+    // drop the previous realm's grid so the first water lookup rebuilds it.
+    state.hydrology = null;
     state.fogCanvas = null;
     state.fogDirty = true;
     state.fogExploredRef = null;
@@ -80,6 +84,26 @@ export function initWorld(seed = state.worldSeed, options = state.worldOptions, 
     state.terrainPixW = worldData.pixW;
     state.terrainPixH = worldData.pixH;
     state.rivers = worldData.rivers;
+
+    // 1.5: one derived hydrology grid from the very same heights, moisture,
+    // temperature and carved river paths. It is built on the loading path and
+    // never saved, so the first farm, household or panel already reads it.
+    const hydrologyStarted = performance.now();
+    state.hydrology = buildHydrology({
+        seed: worldSeed,
+        width: dims.w, height: dims.h,
+        sea: state.seaLevel,
+        climate: state.worldOptions.climate,
+        heights: state.heightMap,
+        moistures: state.moistureMap,
+        temperatures: state.temperatureMap,
+        resolution: state.terrainResolution,
+        pixW: state.terrainPixW,
+        pixH: state.terrainPixH,
+        riverPaths: state.rivers,
+    });
+    state.hydrology.terrainVersion = terrainVersion;
+    markWorldTime("hydrologyMs", hydrologyStarted);
 
     const W = dims.w;
     const H = dims.h;

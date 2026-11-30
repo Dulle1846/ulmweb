@@ -28,6 +28,8 @@ const viewports = (requested.length ? requested : defaultViewports).map(value =>
 });
 const outputDir = resolve(process.env.FRONTIER_MOBILE_OUT || "artifacts/biome-frontiers-mobile");
 const seed = 20261228;
+const baseChecks = ["initial", "lazyBodies", "guide", "survey", "fieldwork", "conserve", "restore", "stabilise", "revive", "harvest", "sale", "harvest-sale", "deepSurvey", "tierOne", "tierTwo", "tier-two", "signature", "final"];
+const baseScreenshots = 12;
 const remoteBase = (process.env.FRONTIER_MOBILE_BASE_URL || "").trim().replace(/\/$/, "");
 const mimeTypes = {
     ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
@@ -98,6 +100,28 @@ async function runViewport(viewport, index) {
         await selectBiome();
         await page.locator("#command-panel-content [data-biome-frontier]").waitFor({ state: "visible", timeout: 60000 });
         await page.waitForFunction(() => document.querySelectorAll("[data-frontier-site]").length === 15, null, { timeout: 60000 });
+    };
+    // Closed site cards mount their body on first open. Expand every site
+    // through its real summary, read the full register, then restore the
+    // collapsed state the remaining player path expects.
+    const openAllCards = async () => {
+        await page.evaluate(async () => {
+            const cards = [...document.querySelectorAll("[data-frontier-site]")];
+            for (const card of cards) {
+                if (!card.open) card.querySelector("summary")?.click();
+                await new Promise(resolve => requestAnimationFrame(() => resolve()));
+            }
+        });
+        await page.waitForFunction(() => document.querySelectorAll("[data-frontier-field-note]").length === 75, null, { timeout: 30000 });
+    };
+    const closeAllCards = async () => {
+        await page.evaluate(async () => {
+            const cards = [...document.querySelectorAll("[data-frontier-site]")];
+            for (const card of cards) {
+                if (card.open) card.querySelector("summary")?.click();
+                await new Promise(resolve => requestAnimationFrame(() => resolve()));
+            }
+        });
     };
     const closeModal = async () => {
         await page.locator("#command-close").tap();
@@ -185,6 +209,21 @@ async function runViewport(viewport, index) {
         journal: Number(element.dataset.frontierJournalCount),
         journalEntries: element.querySelectorAll("[data-frontier-journal]").length,
         journalTier: Number(element.dataset.frontierJournalTier),
+        fieldNotes: Number(element.dataset.frontierFieldNotes || 0),
+        fieldOrders: Number(element.dataset.frontierFieldOrders || 0),
+        fieldNoteCount: element.querySelectorAll("[data-frontier-field-note]").length,
+        fieldOrderCount: element.querySelectorAll("[data-frontier-field-order]").length,
+        fieldStepCount: element.querySelectorAll("[data-frontier-field-step]").length,
+        fieldNoteComplete: element.querySelector("[data-frontier-fieldwork]")?.dataset.frontierFieldNoteComplete || "0",
+        identityStage: Number(element.dataset.frontierIdentityStage || 0),
+        identityTotal: Number(element.dataset.frontierIdentityTotal || 0),
+        formStage: Number(element.dataset.frontierFormStage || 0),
+        heritage: Number(element.dataset.frontierHeritage || 0),
+        identityRelics: Number(element.querySelector("[data-frontier-identity]")?.dataset.frontierIdentityRelics || 0),
+        identityGoods: Number(element.querySelector("[data-frontier-identity]")?.dataset.frontierIdentityGoods || 0),
+        commission: element.querySelector("[data-frontier-commission]")?.dataset.frontierCommission || "",
+        commissionPaid: element.querySelector("[data-frontier-commission]")?.dataset.frontierCommissionPaid || "",
+        commissions: Number(element.dataset.frontierCommissions || 0),
         charter: element.dataset.frontierCharter || "0",
         tierTwoFound: element.querySelectorAll('[data-frontier-journal-tier-block="2"] [data-frontier-journal-unlocked="1"]').length,
         cycles: [...element.querySelectorAll("[data-frontier-cycle]")].map(row => ({
@@ -220,6 +259,11 @@ async function runViewport(viewport, index) {
             ".biome-frontier__body", ".biome-frontier__meters", ".biome-frontier__hazards",
             ".biome-frontier__species", ".biome-frontier__specialist", ".biome-frontier__good",
             ".biome-frontier__journal-entry", ".biome-frontier__actions", ".biome-frontier__history", ".biome-frontier__guide article",
+            ".biome-frontier__identity", ".biome-frontier__signature", ".biome-frontier__signature-step", ".biome-frontier__keystone",
+            ".biome-frontier__identity-specialist", ".biome-frontier__identity-hazard", ".biome-frontier__form",
+            ".biome-frontier__successor", ".biome-frontier__work", ".biome-frontier__chain-row",
+            ".biome-frontier__fieldwork", ".biome-frontier__field-note", ".biome-frontier__field-order",
+            ".biome-frontier__field-step", ".biome-frontier__field-summary",
         ];
         for (const element of root.querySelectorAll(selectors.join(","))) {
             if (!isVisible(element)) continue;
@@ -236,7 +280,7 @@ async function runViewport(viewport, index) {
             return { label: button.id || button.dataset.frontierAction || button.parentElement?.dataset?.frontierFamily || button.textContent.trim().slice(0, 22), width: Math.round(rect.width), height: Math.round(rect.height) };
         }).filter(target => target.width < 44 || target.height < 44);
         const overlaps = [];
-        const actionButtons = [...root.querySelectorAll(".biome-frontier__actions button, .biome-frontier__good button")].filter(isVisible);
+        const actionButtons = [...root.querySelectorAll(".biome-frontier__actions button, .biome-frontier__good button, .biome-frontier__chain-actions button")].filter(isVisible);
         for (let first = 0; first < actionButtons.length; first += 1) {
             const a = actionButtons[first].getBoundingClientRect();
             for (let second = first + 1; second < actionButtons.length; second += 1) {
@@ -260,7 +304,7 @@ async function runViewport(viewport, index) {
             }
         }
         const clipped = [];
-        for (const element of root.querySelectorAll(".biome-frontier__title b, .biome-frontier__title small, .biome-frontier__species b, .biome-frontier__specialist b, .biome-frontier__journal-entry b, .biome-frontier__journal-entry small, .biome-frontier__good b, .biome-frontier__guide article p, .biome-frontier__guide article em")) {
+        for (const element of root.querySelectorAll(".biome-frontier__title b, .biome-frontier__title small, .biome-frontier__species b, .biome-frontier__specialist b, .biome-frontier__journal-entry b, .biome-frontier__journal-entry small, .biome-frontier__good b, .biome-frontier__guide article p, .biome-frontier__guide article em, .biome-frontier__signature-step b, .biome-frontier__signature-step small, .biome-frontier__keystone b, .biome-frontier__identity-specialist b, .biome-frontier__identity-hazard b, .biome-frontier__identity-hazard p, .biome-frontier__form b, .biome-frontier__form p, .biome-frontier__successor b, .biome-frontier__successor p, .biome-frontier__work b, .biome-frontier__work small, .biome-frontier__chain-row b, .biome-frontier__chain-row small")) {
             if (!isVisible(element)) continue;
             if (element.scrollWidth > element.clientWidth + 1) {
                 clipped.push({ className: String(element.className), text: element.textContent.trim().slice(0, 40) });
@@ -325,17 +369,76 @@ async function runViewport(viewport, index) {
 
         await openBiome();
         await page.waitForFunction(() => document.querySelectorAll("[data-frontier-point]").length === 15, null, { timeout: 60000 });
+        // A freshly rendered register keeps only the open card's body: that
+        // is what keeps the fifteen-site ledger inside the phone frame budget.
+        const lazyFresh = await page.evaluate(() => {
+            const cards = [...document.querySelectorAll("[data-frontier-site]")];
+            return {
+                cards: cards.length,
+                open: cards.filter(card => card.open).length,
+                closedWithNotes: cards.filter(card => !card.open && card.querySelector("[data-frontier-field-note]")).length,
+                openWithNotes: cards.filter(card => card.open && card.querySelectorAll("[data-frontier-field-note]").length === 5).length,
+            };
+        });
+        assert.deepEqual(lazyFresh, { cards: 15, open: 1, closedWithNotes: 0, openWithNotes: 1 });
+
+        await openAllCards();
         const initial = await page.evaluate(() => ({
             cards: document.querySelectorAll("[data-frontier-site]").length,
+            keystones: document.querySelectorAll("[data-frontier-keystone]").length,
+            identitySpecialists: document.querySelectorAll("[data-frontier-identity-specialist]").length,
+            identityHazards: document.querySelectorAll("[data-frontier-identity-hazard]").length,
+            identityRelics: document.querySelectorAll("[data-frontier-identity-relic]").length,
+            forms: document.querySelectorAll("[data-frontier-form]").length,
+            successors: document.querySelectorAll("[data-frontier-climate-successor]").length,
+            works: document.querySelectorAll("[data-frontier-heritage-work]").length,
+            chainRows: document.querySelectorAll(".biome-frontier__chain-row[data-frontier-identity-good]").length,
+            signatures: document.querySelectorAll("[data-frontier-signature]").length,
             journal: document.querySelectorAll("[data-frontier-journal]").length,
+            fieldNotes: document.querySelectorAll("[data-frontier-field-note]").length,
+            fieldOrders: document.querySelectorAll("[data-frontier-field-order]").length,
+            fieldSteps: document.querySelectorAll("[data-frontier-field-step]").length,
+            cycles: document.querySelectorAll("[data-frontier-cycle]").length,
             points: document.querySelectorAll("[data-frontier-point]").length,
             requirements: [...document.querySelectorAll("[data-frontier-point]")].map(entry => entry.dataset.frontierPoint),
         }));
         assert.equal(initial.cards, 15);
-        assert.equal(initial.journal, 180, "all fifteen field journals must mount twelve notes");
+        assert.equal(initial.keystones, 45);
+        assert.equal(initial.identitySpecialists, 30);
+        assert.equal(initial.identityHazards, 30);
+        assert.equal(initial.identityRelics, 48);
+        assert.equal(initial.forms, 30);
+        assert.equal(initial.successors, 30);
+        assert.equal(initial.works, 6);
+        assert.equal(initial.chainRows, 60);
+        assert.equal(initial.signatures, 15);
+        assert.equal(initial.journal, 360, "all fifteen field journals must mount twenty-four notes");
+        assert.equal(initial.fieldNotes, 75, "all fifteen sites must mount five linked fieldwork notes");
+        assert.equal(initial.fieldOrders, 30, "all fifteen sites must mount two fieldwork orders");
+        assert.equal(initial.fieldSteps, 90, "all fifteen sites must mount three steps per order");
+        assert.equal(initial.cycles, 90, "all fifteen sites must mount six cycles");
         assert.equal(initial.points, 15);
         assert.deepEqual(initial.requirements, Array.from({ length: 15 }, (_, offset) => "1.2.23." + (offset + 2)));
         checks.initial = initial;
+        await closeAllCards();
+        // Re-render through the real seasonal refresh, then open one closed
+        // site: its body mounts from the current snapshot on that tap.
+        await page.evaluate(() => window.dispatchEvent(new CustomEvent("kac:season-change")));
+        await page.waitForFunction(() => document.querySelectorAll("[data-frontier-site]").length === 15
+            && document.querySelectorAll("[data-frontier-field-note]").length === 5, null, { timeout: 20000 });
+        await openCard("savanna-dry-woodland");
+        const lazyOpened = await page.evaluate(() => {
+            const card = document.querySelector('[data-frontier-family="savanna-dry-woodland"]');
+            return {
+                open: card.open,
+                notes: card.querySelectorAll("[data-frontier-field-note]").length,
+                orders: card.querySelectorAll("[data-frontier-field-order]").length,
+                steps: card.querySelectorAll("[data-frontier-field-step]").length,
+            };
+        });
+        assert.deepEqual(lazyOpened, { open: true, notes: 5, orders: 2, steps: 6 });
+        await closeCard("savanna-dry-woodland");
+        checks.lazyBodies = { fresh: lazyFresh, opened: lazyOpened };
         await page.locator("[data-biome-frontier] > .command-section-title").scrollIntoViewIfNeeded();
         await capture("initial");
         await assertLayout("initial");
@@ -381,7 +484,8 @@ async function runViewport(viewport, index) {
         const afterSurvey = await readCard("savanna-dry-woodland");
         assert.equal(afterSurvey.surveyed, "1");
         assert.ok(afterSurvey.journal >= 1, "the survey must unlock its first field note");
-        assert.equal(afterSurvey.journalEntries, 12, "the field journal must mount all twelve notes");
+        assert.equal(afterSurvey.journalEntries, 24, "the field journal must mount all twenty-four notes");
+        assert.notEqual(afterSurvey.commission, "none", "the first survey must issue a rotating commission");
         assert.ok(afterSurvey.history.includes("survey"), "the survey result must be readable");
         assert.match(afterSurvey.lastDecision, /LAST DECISION · YEAR 1 · SURVEY Redpass Thornsea surveyed/);
         assert.equal(afterSurvey.actions.every(action => action.disabled), true, "a site must allow one action per year");
@@ -390,6 +494,34 @@ async function runViewport(viewport, index) {
         checks.survey = { before: beforeSurvey, after: afterSurvey, gold: [goldStart, goldAfterSurvey] };
         await capture("survey-result");
         await assertLayout("survey");
+
+        await openCard("savanna-dry-woodland");
+        const fieldNoteButton = card("savanna-dry-woodland").locator('[data-frontier-field-note="sav-fn-1"] [data-command="frontier-note"]');
+        assert.equal(await fieldNoteButton.count(), 1, "the first field-note stage must expose its button");
+        const noteBox = await fieldNoteButton.boundingBox();
+        assert.ok(noteBox && noteBox.width >= 44 && noteBox.height >= 44, "the field-note action must be a 44px touch target");
+        await fieldNoteButton.scrollIntoViewIfNeeded();
+        await fieldNoteButton.tap();
+        await page.waitForFunction(() => document.querySelector('[data-frontier-family="savanna-dry-woodland"]')?.dataset.frontierFieldNotes === "1", null, { timeout: 20000 });
+        const afterFieldNote = await readCard("savanna-dry-woodland");
+        assert.equal(afterFieldNote.fieldNotes, 1, "the field-note button must record a real note");
+        assert.equal(afterFieldNote.fieldNoteCount, 5, "all five note stages must stay mounted");
+        assert.equal(afterFieldNote.fieldOrderCount, 2, "both orders must stay mounted");
+        assert.equal(afterFieldNote.fieldStepCount, 6, "all six order steps must stay mounted");
+
+        await openCard("savanna-dry-woodland");
+        const fieldOrderButton = card("savanna-dry-woodland").locator('[data-frontier-field-order="sav-fo-1"] [data-command="frontier-order"]');
+        assert.equal(await fieldOrderButton.count(), 1, "the first order step must expose its button");
+        const orderBox = await fieldOrderButton.boundingBox();
+        assert.ok(orderBox && orderBox.width >= 44 && orderBox.height >= 44, "the field-order action must be a 44px touch target");
+        await fieldOrderButton.scrollIntoViewIfNeeded();
+        await fieldOrderButton.tap();
+        await page.waitForFunction(() => document.querySelector('[data-frontier-field-order="sav-fo-1"]')?.dataset.frontierFieldOrderStage === "1", null, { timeout: 20000 });
+        const afterFieldOrder = await readCard("savanna-dry-woodland");
+        assert.equal(afterFieldOrder.fieldOrders, 0, "one completed step must not count as a completed order");
+        checks.fieldwork = { afterFieldNote, afterFieldOrder };
+        await capture("fieldwork-result");
+        await assertLayout("fieldwork");
         await closeCard("savanna-dry-woodland");
 
         await clickAction("mangrove", "conserve");
@@ -459,7 +591,7 @@ async function runViewport(viewport, index) {
         await clickAction("savanna-dry-woodland", "deepSurvey");
         const afterDeep = await readCard("savanna-dry-woodland");
         assert.equal(afterDeep.deep, "1");
-        assert.equal(afterDeep.specialists, 12, "deep survey must read the living rare community");
+        assert.equal(afterDeep.specialists, 15, "deep survey must read the living rare community");
         assert.ok(afterDeep.history.includes("deep survey"));
         checks.deepSurvey = { before: beforeDeep, after: afterDeep };
         await capture("deep-survey-result");
@@ -482,13 +614,24 @@ async function runViewport(viewport, index) {
         assert.equal(tierTwoCard.tierTwoFound, 1, "exactly one tier-2 note must open");
         assert.equal(tierTwoCard.journalTier, 2);
         assert.equal(tierTwoCard.charter, "0");
-        assert.equal(tierTwoCard.cycles.length, 2, "both recurring cycles must be readable on mobile");
+        assert.equal(tierTwoCard.cycles.length, 6, "all four recurring and two identity cycles must be readable on mobile");
         checks.tierTwo = tierTwoCard;
         await capture("tier-two");
         await page.waitForTimeout(1900);
         await page.locator('[data-frontier-family="savanna-dry-woodland"] .biome-frontier__journal-tiers').scrollIntoViewIfNeeded();
         await capture("tier-two-journal");
         await assertLayout("tier-two");
+        await closeCard("savanna-dry-woodland");
+
+        await advanceYear();
+        await clickAction("savanna-dry-woodland", "signature");
+        const signatureCard = await readCard("savanna-dry-woodland");
+        assert.equal(signatureCard.identityStage, 1, "the mobile signature action must advance one visible step");
+        assert.equal(signatureCard.identityTotal, 4);
+        assert.equal(signatureCard.identityRelics, 1, "the mobile signature step must unlock a relic");
+        checks.signature = signatureCard;
+        await capture("signature");
+        await assertLayout("signature");
         await closeCard("savanna-dry-woodland");
 
         if (viewport.width === 640 && viewport.height === 360) {
@@ -506,7 +649,8 @@ async function runViewport(viewport, index) {
             assert.equal(restored.journal, 5, "the tier-2 progress must survive save/reload");
             assert.equal(restored.journalTier, 2);
             assert.equal(restored.tierTwoFound, 1);
-            assert.equal(restored.cycles.length, 2);
+            assert.equal(restored.cycles.length, 6);
+            assert.notEqual(restored.commission, "none", "save/reload must keep the active commission");
             checks.mobilePersistence = restored;
             await capture("tier-two-restored");
         }
@@ -515,9 +659,19 @@ async function runViewport(viewport, index) {
         await assertLayout("final");
         assert.deepEqual(errors, [], "no console or page errors");
         assert.deepEqual(badResponses, [], "no missing assets");
+        const persistenceCheck = viewport.width === 640 && viewport.height === 360;
+        const expectedChecks = persistenceCheck ? [...baseChecks, "mobilePersistence"] : [...baseChecks];
+        const expectedScreenshots = persistenceCheck ? baseScreenshots + 1 : baseScreenshots;
+        assert.deepEqual(Object.keys(checks).sort(), expectedChecks.sort(),
+            `${viewport.width}x${viewport.height}: every planned check must execute; 640x360 alone adds the save/reload check`);
+        assert.equal(screenshots.length, expectedScreenshots,
+            `${viewport.width}x${viewport.height}: expected ${expectedScreenshots} screenshots for ${expectedChecks.length} checks`);
 
         const summary = {
-            viewport, baseUrl, screenshots, checks,
+            viewport, baseUrl, ok: true, screenshots, checks,
+            checksExecuted: Object.keys(checks).length, checksExpected: expectedChecks.length,
+            screenshotsCaptured: screenshots.length, screenshotsExpected: expectedScreenshots,
+            optionalPersistenceCheck: persistenceCheck,
             pointsRead: pointReads.length,
             actions: ["survey", "conserve", "restore", "stabilise", "revive", "harvest", "sale", "deepSurvey"],
             errors, badResponses,
@@ -534,7 +688,9 @@ async function runViewport(viewport, index) {
             harvested: harvested.goods,
             sold: sold.goods,
             deep: afterDeep.deep,
-            screenshotCount: screenshots.length,
+            checks: Object.keys(checks).length, screenshots: screenshots.length,
+            expectedChecks: expectedChecks.length, expectedScreenshots,
+            optionalPersistenceCheck: persistenceCheck,
             errors: errors.length, badResponses: badResponses.length,
         }));
         return summary;

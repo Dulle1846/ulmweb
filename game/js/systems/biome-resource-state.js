@@ -1662,8 +1662,10 @@ export function getBiomeAtlasSnapshot() {
         };
     }
     syncBiomeDiscovery({ silent: true });
-    const regions = atlas.regions.filter(region => region.discovered).map(region => getBiomeRegionSnapshot(region.id)).filter(Boolean);
+    // One snapshot per region: the discovered list is a filter of the same
+    // pass, not a second walk over all thirty-six regions.
     const allRegions = atlas.regions.map(region => getBiomeRegionSnapshot(region.id)).filter(Boolean);
+    const regions = allRegions.filter(region => region.discovered);
     const surveyed = allRegions.filter(region => region.surveyLevel > 0).length;
     const rareKnown = allRegions.reduce((sum, region) => sum + region.resources.filter(row => row.discovered && row.rare).length, 0);
     const speciesKnown = new Set();

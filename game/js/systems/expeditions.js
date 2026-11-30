@@ -14,6 +14,7 @@ import { recordLegacy } from "./legacy.js";
 import { isWaterAt, revealArea, worldWidth, worldHeight } from "../world/world.js";
 import { transitionGameplayAt } from "../world/transition-biomes.js";
 import { getRouteMovementFactorAt } from "./resource-geography.js";
+import { geologyIndustryEffects } from "./geology.js";
 
 export const EXPEDITION_VERSION = 1;
 export const MAX_SITES = 8;
@@ -730,7 +731,8 @@ function resolveOutcome(active, site, person) {
     const claim = Number(site.chainStage) === 2 ? chainClaim(site.claim) : null;
     const chain = claim ? SITE_CHAINS[site.type]?.[claim] : null;
     const chainBonus = chain ? Number(chain.score) || 0 : 0;
-    const score = skill + supply.bonus + rng() * 46 - site.danger * 11 + (site.cleared ? -18 : 0) + chainBonus;
+    const equipmentBonus = Math.round(Math.max(0, Number(geologyIndustryEffects().expeditionBonus) || 0) * 30);
+    const score = skill + supply.bonus + rng() * 46 - site.danger * 11 + (site.cleared ? -18 : 0) + chainBonus + equipmentBonus;
     const tier = score >= 82 ? "triumph" : score >= 61 ? "success" : score >= 39 ? "costly" : "disaster";
     const type = SITE_BY_ID.get(site.type);
     const loreIndex = Math.floor(rng() * (type?.lore.length || 1));

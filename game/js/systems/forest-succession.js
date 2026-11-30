@@ -13,6 +13,7 @@ import {
 } from "../world/forest-ecology.js";
 import { forestBarkBeetlePressureAt } from "./forest-fauna.js";
 import { sacredGroveTileAt } from "../world/sacred-groves.js";
+import { hedgeStateFor } from "../world/tree-vegetation.js";
 import {
     buildForestSpatialIndex, forestBiodiversityFor, forestErosionFor,
     forestFireSpreadFor, forestFloodPressureFor, forestNeighbourOrderFor,
@@ -254,10 +255,23 @@ export function forestFirebreakAt(x, y) {
     return until > model.day ? until : 0;
 }
 
+// A maintained hedge is a real fire-resistance belt. Unlike a cleared
+// firebreak it does not stop every spark: a young hedge only slows the spread,
+// while a full, healthy hedge closes the parcel to a new ignition.
+export function forestHedgeFireProtectionAt(x, y) {
+    const model = state.treeVegetation;
+    if (!model?.tiles || typeof model.tiles !== "object") return 0;
+    const record = model.tiles[tileKey(x, y)];
+    if (!record?.hedge) return 0;
+    const hedge = hedgeStateFor(record, state.year);
+    return hedge?.active ? hedge.effects.fireBreak : 0;
+}
+
 // Shared gate for both ignition and spread. Keeping the rule here means a
-// protected strip cannot be bypassed by one of the two fire paths.
+// protected strip or a full hedge cannot be bypassed by one of the two fire
+// paths.
 export function forestFireMayEnter(x, y) {
-    return forestFirebreakAt(x, y) === 0;
+    return forestFirebreakAt(x, y) === 0 && forestHedgeFireProtectionAt(x, y) < 0.45;
 }
 
 export function forestSuccessionSummary(limit = 3) {
@@ -711,7 +725,9 @@ function spreadDisturbances(model) {
                 const targetFlood = forestFloodPressureFor(stand, { season, weather: state.weather });
                 if (targetFlood.pressure < 0.38) continue;
             }
-            if (roll > chance * fireRisk * spreadRiskFactor(record.kind, stand, forestBarkBeetlePressureAt(nx, ny))) continue;
+            const hedgeFactor = record.kind === "burned"
+                ? 1 - forestHedgeFireProtectionAt(nx, ny) * 0.8 : 1;
+            if (roll > chance * fireRisk * spreadRiskFactor(record.kind, stand, forestBarkBeetlePressureAt(nx, ny)) * hedgeFactor) continue;
             // A diverse, layered stand keeps more seed and shade after the
             // disturbance; an erodible open slope loses more of its stock.
             const erosion = forestErosionFor(stand);

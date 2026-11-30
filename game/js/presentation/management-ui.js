@@ -15,7 +15,19 @@ import { describeStanding } from "../systems/diplomatic-standing.js";
 import { startExpedition } from "../systems/expeditions.js";
 import { attuneSpecialBiome, cleanseSpecialBiome, sellSpecialGood } from "../systems/special-biome-state.js";
 import { resolveBiomeQuest, resolveBiomeQuestFollowUp, resolveBlightDecision } from "../systems/special-biome-couplings.js";
-import { refreshTransitionSurvey, refreshVegetationDensity, renderExpeditionsPanel, renderExpeditionsPanelParts, stepTransitionSurvey } from "./expeditions-panel.js";
+import { refreshTransitionSurvey, refreshTreeVegetation, refreshVegetationDensity, renderExpeditionsPanel, renderExpeditionsPanelParts, setGeologyTab, stepTransitionSurvey } from "./expeditions-panel.js";
+import { focusWaterAt, jumpWaterFocus, refreshWater, renderWaterPanel, renderWaterPanelParts, setWaterTab, stepWaterFocus } from "./water-panel.js";
+import { buildWaterWorkAt, repairWaterEventAt, repairWaterWorkAt, setWaterWorkModeAt, upgradeWaterWorkAt } from "../systems/water.js";
+import {
+  buildSmelterGeologyAt, buildWorkshopGeologyAt, cancelGeologyTradeAt, deepenCaveGeologyAt,
+  drainGeologyAt, exploreCaveGeologyAt, mapGeologyAt, mineGeologyAt, openMineGeologyAt,
+  prospectGeologyAt, repairGeologyHazardAt, repairMineGeologyAt, resolveGeologyQuestAt,
+  restoreWorksGeologyAt, secureGeologyAt, setWorksModeGeologyAt, signGeologyTradeAt,
+  terraceGeologyAt, treatSoilGeologyAt, upgradeMineGeologyAt,
+} from "../systems/geology.js";
+import {
+  buildTreeFirebreakAt, clearTreeStumpAt, fellTreeAt, manageTreeHedgeAt, plantTreesAt, treeGatherAt, treeMedicineAt,
+} from "../systems/tree-vegetation.js";
 import { getRoyalHouse, appointRoyalConsort, createRoyalChild, designateHeir } from "../systems/royal-dynasty.js";
 import { getRoyalEducationSnapshot, appointRoyalTutor, enrollRoyalStudent, holdRoyalAudience, dismissRoyalStudent } from "../systems/royal-education.js";
 import { getForeignMarriageSnapshot, marryForeignRealm } from "../systems/royal-marriage.js";
@@ -33,10 +45,10 @@ import { buildingFormFor } from "../world/building-forms.js";
 import { forestFaunaSummaryAt } from "../systems/forest-fauna.js";
 import { forestFaunaEcologyFor, forestFaunaEcologySummary } from "../world/forest-fauna-ecology.js";
 import { cleanBiomeWater, craftBiomeGoods, drainBiomeRegion, harvestBiomeResource, huntBiomeSpecies, irrigateBiomeRegion, reforestBiomeRegion, reintroduceBiomeSpecies, restoreBiomeRegion, sellBiomeCraft, sellBiomeGoods, setBiomeFocus, setBiomePolicy, setBiomeProtection, slashAndBurnBiomeRegion, surveyBiomeRegion } from "../systems/biome-resource-state.js";
-import { renderBiomePanel, renderBiomePanelParts } from "./biome-panel.js";
+import { refreshBiomePanel, renderBiomePanel, renderBiomePanelParts } from "./biome-panel.js";
 import { invalidateForestAtlasSurvey, renderForestAtlasPanel, renderForestAtlasPanelParts } from "./forest-atlas-panel.js";
 import { afforestForestRegion, buildForestInstitution, designateForestMonument, fundCitizenScience, protectForestRegion, reintroduceForestSpecies, setForestConservationLaw } from "../systems/forest-legacy.js";
-import { runBiomeFrontierAction, sellBiomeFrontierGood } from "../systems/biome-frontiers.js";
+import { advanceBiomeFrontierOrder, collectBiomeFrontierNote, craftBiomeFrontierGood, runBiomeFrontierAction, sellBiomeFrontierGood, sellBiomeFrontierIdentityGood } from "../systems/biome-frontiers.js";
 import { previewForestAmbience } from "../core/forest-ambience.js";
 import { forestPresentationProfile } from "../world/forest-presentation.js";
 import { forestMapFilters, forestPresentationSummary, resetForestMapFilters, setForestMapFilter } from "../systems/forest-presentation.js";
@@ -107,7 +119,7 @@ const FRAME_WORK_BUDGET=7;
 // stay on the single-string path: splitting a 20-60 node panel into dozens of
 // frames made every insertion pay a full paint and was slower for the player.
 // Chronicle keeps its own timeline hydrator and is deliberately excluded.
-const STAGED_OPEN_PANELS=new Set(["population","government","worldmap","espionage","explore","biome","forest","decisions","economy","resources","buildings","city","items","military","research","endeavours"]);
+const STAGED_OPEN_PANELS=new Set(["population","government","worldmap","espionage","explore","biome","forest","water","decisions","economy","resources","buildings","city","items","military","research","endeavours"]);
 // A few archives are larger than one frame's markup task. They expose bounded
 // part builders; the existing staged hydrator generates and parses one part per
 // frame while the rest of the deck keeps its single-string renderer.
@@ -123,6 +135,7 @@ const PANEL_PART_RENDERERS=new Map([
  ["city",()=>renderCityPanelParts()],
  ["explore",()=>renderExpeditionsPanelParts()],
  ["biome",()=>renderBiomePanelParts()],
+ ["water",()=>renderWaterPanelParts()],
  ["items",panel=>renderItemLexiconParts(panel)]
 ]);
 // The Lexicon deliberately stays on the generic splitter. Its full markup is
@@ -2075,13 +2088,30 @@ function captureBiomePanelState(panel){
 }
 function restoreBiomePanelState(panel,saved){
  if(!panel||!saved)return;
+ // The atlas renderer already mounts exactly the open regions from the same
+ // capture, so only touch a <details> whose state actually differs. Writing
+ // every card on a mature atlas invalidated the whole panel and the scroll
+ // write then forced the new DOM to lay out inside the action task.
+ const openRegions=new Set(saved.openRegions);
+ const openLedgers=new Set(saved.openLedgers);
  panel.querySelectorAll("[data-biome-region]").forEach(node=>{
   const id=node.dataset.biomeRegion;
-  node.open=saved.openRegions.includes(id);
+  const shouldOpen=openRegions.has(id);
+  if(node.open!==shouldOpen)node.open=shouldOpen;
+  if(!shouldOpen)return;
   const ledger=node.querySelector(".biome-system-ledger");
-  if(ledger)ledger.open=saved.openLedgers.includes(id);
+  const ledgerOpen=openLedgers.has(id);
+  if(ledger&&ledger.open!==ledgerOpen)ledger.open=ledgerOpen;
  });
- panel.scrollTop=saved.scrollTop;
+ // Restore the reading position on the next frame, before the first paint of
+ // the new panel, so a scrolled reader neither jumps nor pays for a forced
+ // synchronous layout on the click task.
+ if(saved.scrollTop){
+  const seq=panel.dataset.renderSeq;
+  requestAnimationFrame(()=>{
+   if(panel.isConnected&&panel.dataset.renderSeq===seq)panel.scrollTop=saved.scrollTop;
+  });
+ }
  if(saved.focus){
   const selector='[data-biome-region] [data-command="'+saved.focus.command+'"]'+(saved.focus.value?'[data-value="'+saved.focus.value+'"]':"");
   const next=panel.querySelector(selector);
@@ -2135,7 +2165,7 @@ function render(resetScroll=false){
  // inherit the previous frame's hidden state; otherwise the whole atlas stays
  // invisible even though its sixty cards are in the DOM.
  else panel.style.visibility="";
- const renderers={kingdom,government,politics,nobility:nobilityPanel,diplomacy,worldmap:renderWorldMapPanel,espionage:espionagePanel,decisions,cards,economy,resources,buildings,city,military,health:healthPanel,faith:faithPanel,justice:justicePanel,research:researchPanel,endeavours:()=>renderEndeavoursPanel(endeavourFunding),population:renderPopulationPanel,dynasty,creatures,biome:renderBiomePanel,forest:renderForestAtlasPanel,hazards:renderHazardPanel,chronicle,atelier:renderAiChroniclePanel,explore:renderExpeditionsPanel};
+ const renderers={kingdom,government,politics,nobility:nobilityPanel,diplomacy,worldmap:renderWorldMapPanel,espionage:espionagePanel,decisions,cards,economy,resources,buildings,city,military,health:healthPanel,faith:faithPanel,justice:justicePanel,research:researchPanel,endeavours:()=>renderEndeavoursPanel(endeavourFunding),population:renderPopulationPanel,dynasty,creatures,biome:renderBiomePanel,forest:renderForestAtlasPanel,hazards:renderHazardPanel,water:renderWaterPanel,chronicle,atelier:renderAiChroniclePanel,explore:renderExpeditionsPanel};
  // A new tab starts at its title, not at the scroll offset of the previous
  // panel. Reset the old, already-laid-out view before inserting the new DOM:
  // assigning scrollTop after innerHTML forces a synchronous layout of the
@@ -2305,7 +2335,11 @@ function act(b){ const a=b.dataset.command,v=b.dataset.value;let r={ok:false,rea
  else if(a==="biome-craft")r=craftBiomeGoods(v,b.dataset.biomeRecipe);
  else if(a==="biome-sell-craft")r=sellBiomeCraft(v,b.dataset.biomeRecipe);
  else if(a==="frontier-action")r=runBiomeFrontierAction(v,b.dataset.frontierAction);
+ else if(a==="frontier-note")r=collectBiomeFrontierNote(v,b.dataset.frontierFieldNoteId);
+ else if(a==="frontier-order")r=advanceBiomeFrontierOrder(v,b.dataset.frontierFieldOrderId);
  else if(a==="frontier-sell")r=sellBiomeFrontierGood(v,b.dataset.frontierGood);
+ else if(a==="frontier-craft")r=craftBiomeFrontierGood(v,b.dataset.frontierIdentityGood);
+ else if(a==="frontier-identity-sell")r=sellBiomeFrontierIdentityGood(v,b.dataset.frontierIdentityGood);
  else if(a==="expedition-start")r=startExpedition(v,$("expedition-leader-select")?.value,$("expedition-supply-select")?.value);
  else if(a==="endeavour-start")r=startEndeavour(v,{overseerId:$("endeavour-overseer-select")?.value||null,funding:endeavourFunding});
  else if(a==="endeavour-funding"){endeavourFunding=Math.max(0,Math.min(2,Number(v)||0));r={ok:true};}
@@ -2360,7 +2394,11 @@ function act(b){ const a=b.dataset.command,v=b.dataset.value;let r={ok:false,rea
   else if(a==="show-active-event")toast("ISSUE OPENED");
   else toast("DECISION RECORDED");
   if(a.startsWith("special-"))window.dispatchEvent(new CustomEvent("kac:special-biome-change"));
-  renderUI();render();
+  renderUI();
+  // A biome action only changes its own region and a few aggregate numbers.
+  // Refreshing the existing atlas DOM in place keeps the click task short on a
+  // throttled phone; a full rebuild remains the fallback for every other panel.
+  if(!(activePanel==="biome"&&(a.startsWith("biome-")||a.startsWith("frontier-"))&&refreshBiomePanel(a,b.dataset.value||null)))render();
  if(focus&&(!document.activeElement||document.activeElement===document.body||!document.activeElement.isConnected)){
   if(!restoreCommandFocus(focus))requestAnimationFrame(()=>{if(!document.activeElement||document.activeElement===document.body)restoreCommandFocus(focus);});
  }
@@ -2423,12 +2461,17 @@ export function setupManagementUI(){
   if(activePanel!=="explore"||$("command-modal")?.classList.contains("hidden"))return;
   const panel=$("command-panel-content");
   if(!panel)return;
-  const details=panel.querySelector("[data-vegetation-density-section] details.vegetation-manifest");
-  const wasOpen=Boolean(details?.open);
+  const densityDetails=panel.querySelector("[data-vegetation-density-section] details.vegetation-manifest");
+  const treeDetails=panel.querySelector("[data-tree-vegetation-section] details.tree-manifest");
+  const wasOpen=Boolean(densityDetails?.open);
+  const treeWasOpen=Boolean(treeDetails?.open);
   const scrollTop=panel.scrollTop;
   if(!refreshVegetationDensity(panel))return;
+  refreshTreeVegetation(panel);
   const next=panel.querySelector("[data-vegetation-density-section] details.vegetation-manifest");
   if(next&&wasOpen)next.open=true;
+  const nextTree=panel.querySelector("[data-tree-vegetation-section] details.tree-manifest");
+  if(nextTree&&treeWasOpen)nextTree.open=true;
   panel.scrollTop=scrollTop;
  });
  window.addEventListener("resize",()=>{if(activePanel==="dynasty")drawDynastyConnectors();});
@@ -2517,7 +2560,103 @@ export function setupManagementUI(){
    const panel=$("command-panel-content");
    if(!panel||!refreshTransitionSurvey(panel))render(false);
   }
- });
+});
+$("command-panel-content")?.addEventListener("click",e=>{
+  const button=e.target.closest("[data-tree-vegetation-action]");
+  if(!button)return;
+  e.preventDefault();
+  const x=Number(button.dataset.treeX),y=Number(button.dataset.treeY);
+  if(!Number.isFinite(x)||!Number.isFinite(y))return;
+  const action=button.dataset.treeVegetationAction;
+  const survey=button.closest(".tree-survey");
+  const species=survey?.querySelector("[data-tree-plant-species]")?.value;
+  const hedgeSpecies=survey?.querySelector("[data-tree-hedge-species]")?.value;
+  const result=action==="fell"?fellTreeAt(x,y)
+    :action==="plant"?plantTreesAt(x,y,{species})
+    :action==="gather"?treeGatherAt(x,y)
+    :action==="firebreak"?buildTreeFirebreakAt(x,y)
+    :action==="clearStump"?clearTreeStumpAt(x,y)
+    :action==="hedge"?manageTreeHedgeAt(x,y,{species:hedgeSpecies})
+    :action==="medicine"?treeMedicineAt(x,y)
+    :{ok:false,reason:"Unknown woodland action"};
+  toast(String(result.message||result.reason||(result.ok?"WOODLAND UPDATED":"ACTION REFUSED")).toUpperCase());
+  const panel=$("command-panel-content");
+  if(!panel||!refreshTransitionSurvey(panel))render(false);
+});
+ $("command-panel-content")?.addEventListener("click",e=>{
+  const button=e.target.closest("[data-geology-action]");
+  if(!button)return;
+  e.preventDefault();
+  const x=Number(button.dataset.geologyX),y=Number(button.dataset.geologyY);
+  if(!Number.isFinite(x)||!Number.isFinite(y))return;
+  const action=button.dataset.geologyAction;
+  const result=action==="map"?mapGeologyAt(x,y)
+    :action==="prospect"?prospectGeologyAt(x,y)
+    :action==="mine"?mineGeologyAt(x,y)
+    :action==="openMine"?openMineGeologyAt(x,y)
+    :action==="upgradeMine"?upgradeMineGeologyAt(x,y)
+    :action==="repairMine"?repairMineGeologyAt(x,y)
+    :action==="explore"?exploreCaveGeologyAt(x,y)
+    :action==="deepen"?deepenCaveGeologyAt(x,y)
+    :action==="buildSmelter"?buildSmelterGeologyAt(x,y)
+    :action==="buildWorkshop"?buildWorkshopGeologyAt(x,y)
+    :action==="setMode"?setWorksModeGeologyAt(x,y,button.dataset.geologyMode)
+    :action==="restoreWorks"?restoreWorksGeologyAt(x,y)
+    :action==="secure"?secureGeologyAt(x,y)
+    :action==="repairHazard"?repairGeologyHazardAt(x,y)
+    :action==="trade"?signGeologyTradeAt(x,y,button.dataset.geologyRegion,button.dataset.geologyMineral,button.dataset.geologyDirection,5)
+    :action==="cancelTrade"?cancelGeologyTradeAt(button.dataset.geologyContract)
+    :action==="quest"?resolveGeologyQuestAt(button.dataset.geologyQuestId,button.dataset.geologyChoice)
+    :action==="terrace"?terraceGeologyAt(x,y)
+    :action==="drain"?drainGeologyAt(x,y)
+    :{ok:false,reason:"Unknown geology action"};
+  toast(String(result.message||result.reason||(result.ok?"GROUND UPDATED":"ACTION REFUSED")).toUpperCase());
+  const panel=$("command-panel-content");
+  if(!panel||!refreshTransitionSurvey(panel))render(false);
+});
+ $("command-panel-content")?.addEventListener("click",e=>{
+  const button=e.target.closest("[data-geology-treatment]");
+  if(!button)return;
+  e.preventDefault();
+  const x=Number(button.dataset.geologyX),y=Number(button.dataset.geologyY);
+  if(!Number.isFinite(x)||!Number.isFinite(y))return;
+  const result=treatSoilGeologyAt(x,y,button.dataset.geologyTreatment);
+  toast(String(result.message||result.reason||(result.ok?"SOIL TREATED":"ACTION REFUSED")).toUpperCase());
+  const panel=$("command-panel-content");
+  if(!panel||!refreshTransitionSurvey(panel))render(false);
+});
+ $("command-panel-content")?.addEventListener("click",e=>{
+  const button=e.target.closest("[data-geology-tab]");
+  if(!button)return;
+  e.preventDefault();
+  setGeologyTab(button.dataset.geologyTab);
+  const panel=$("command-panel-content");
+  if(!panel||!refreshTransitionSurvey(panel))render(false);
+});
+ $("command-panel-content")?.addEventListener("click",e=>{
+  const tab=e.target.closest("[data-water-tab]");
+  if(tab){e.preventDefault();setWaterTab(tab.dataset.waterTab);const panel=$("command-panel-content");if(!panel||!refreshWater(panel))render(false);return;}
+  const step=e.target.closest("[data-water-step]");
+  if(step){e.preventDefault();stepWaterFocus(Number(step.dataset.waterStep));const panel=$("command-panel-content");if(!panel||!refreshWater(panel))render(false);return;}
+  const jump=e.target.closest("[data-water-jump]");
+  if(jump){e.preventDefault();jumpWaterFocus(jump.dataset.waterJump);const panel=$("command-panel-content");if(!panel||!refreshWater(panel))render(false);return;}
+  const jumpTile=e.target.closest("[data-water-jump-tile]");
+  if(jumpTile){e.preventDefault();const [x,y]=String(jumpTile.dataset.waterJumpTile||"").split(":").map(Number);if(focusWaterAt(x,y)){const panel=$("command-panel-content");if(!panel||!refreshWater(panel))render(false);}return;}
+  const action=e.target.closest("[data-water-action]");
+  if(!action)return;
+  e.preventDefault();
+  const x=Number(action.dataset.waterX),y=Number(action.dataset.waterY);
+  const work=action.dataset.waterWork,kind=action.dataset.waterAction;
+  let result={ok:false,reason:"Unknown water action"};
+  if(kind==="build"&&Number.isFinite(x)&&Number.isFinite(y))result=buildWaterWorkAt(x,y,work);
+  else if(kind==="upgrade"&&Number.isFinite(x)&&Number.isFinite(y))result=upgradeWaterWorkAt(x,y,work);
+  else if(kind==="repair"&&Number.isFinite(x)&&Number.isFinite(y))result=repairWaterWorkAt(x,y,work);
+  else if(kind==="mode"&&Number.isFinite(x)&&Number.isFinite(y))result=setWaterWorkModeAt(x,y,work,action.dataset.waterMode);
+  else if(kind==="event")result=repairWaterEventAt(action.dataset.waterEvent);
+  toast(String(result.message||result.reason||(result.ok?"WATER UPDATED":"ACTION REFUSED")).toUpperCase());
+  const panel=$("command-panel-content");
+  if(!panel||!refreshWater(panel))render(false);
+});
  $("command-panel-content")?.addEventListener("click",async e=>{
   const button=e.target.closest("[data-ai-command]");
   if(!button)return;
