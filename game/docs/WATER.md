@@ -170,10 +170,11 @@ currency.
 Each work has a cost, yearly upkeep, radius, maximum level and condition. A
 storm or flood can damage it; the player repairs it through the same deck.
 Reservoir, irrigation and fishery also expose a real mode with a trade-off.
-Water allocation prioritises drinking supply and sanitation, then livestock and
-critical agriculture, then strategic industry. The annual pass charges
-operations from the treasury; an unpaid work stops contributing rather than
-producing free output.
+Water allocation prioritises drinking supply and sanitation, then fisheries and
+critical irrigation, then the remaining works. Workshops and other buildings
+face a province shortage through their production factor, but they do not have
+a separately metered intake. The annual pass charges operations from the
+treasury; an unpaid work stops contributing rather than producing free output.
 
 ## Gameplay integration
 
