@@ -1,6 +1,6 @@
 # Water, Hydrology and Aquatic Land — 1.5
 
-**Spec:** `1.5.1–1.5.12` · **Runtime:** `world/water.js`, `systems/water.js` · **Survey:** Realm Management → `WATER` · **Map layer:** `WATER AND FLOOD` · **Persistence:** bounded optional water ledger v1 (old saves load with no water record) · **Version:** `3.106.1`
+**Spec:** `1.5.1–1.5.12` · **Runtime:** `world/water.js`, `systems/water.js` · **Survey:** Realm Management → `WATER` · **Map layer:** `WATER AND FLOOD` · **Persistence:** bounded optional water ledger v1 (old saves load with no water record) · **Version:** `3.106.2`
 
 ## What this layer is
 
@@ -254,6 +254,39 @@ inside it. A separate mobile overlay run recorded two 52–63 ms host GC long
 tasks in the dense window while frame p95 stayed 16.8 ms; the clean desktop run
 recorded zero long tasks. The overlay's performance claim rests on the frame and
 draw gates, not on host GC timing.
+
+### 3.106.2 long-task attribution
+
+`PERF_WATER_DIAG=1` adds harness-only timers around the water cache and the
+complete water branch; it does not change the scene, frame loop or gates. On the
+mobile profile the seasonal cache rebuilds cost **0.1–8.3 ms**, and on the
+day-100 season boundary the complete water branch (including work markers) is
+**under 2 ms**. The 48–62 ms world draw recorded on that frame is therefore
+outside the overlay. `PERF_WATER_DIAG` also showed no base rebuild at that
+boundary.
+
+The hot path was nevertheless tightened: the seasonal curve is cached per day,
+numeric cache revisions replace strings built every frame, and water-work
+markers are rebuilt only when the saved water ledger revision or year changes.
+The frame buffer is copied and presented only over the painted hydrology
+bounding box; transparent pixels outside are skipped. The visual reference is
+unchanged.
+
+Paired mobile evidence from the same reference, with the layer off:
+
+| Run | Layer | Long-task result |
+|---|---|---|
+| Mobile baseline 1 | terrain | 346 ms world spike at day 18 in the dense window |
+| Mobile baseline 2 | terrain | 0 long tasks in all phases |
+| Mobile baseline 3 | terrain | 54 ms quiet task (49.9 ms simulation) plus 98/83 ms panel tasks |
+| Mobile water, clean run | water | 0 long tasks in all phases; p95 16.7–16.8 ms; 0% over 50 ms; save 287 ms; load 2202 ms |
+| Mobile water, boundary run | water | one 53 ms task from 48.3 ms world draw + 3.8 ms simulation at day 100; all other phases clean |
+
+The 0-long-task gate is not stably achievable on this shared runner because
+independent simulation, terrain-boundary and GC stalls also appear with the
+layer off. The cache cadence is not the cause, so it was not weakened or
+reverted: flood alpha still uses the 0.02 bucket and the two-year, 4×, 70%
+scene is unchanged.
 
 ## Verification
 

@@ -2,9 +2,9 @@
   "version": 2,
   "generatedBy": "scripts/spec-audit.mjs",
   "scope": "All numbered 1.1, 1.2.1–1.2.18, 1.3 and 1.4 requirements, including the 1.2.23.1.151–270 forest economy, culture, warfare and presentation with the field guide, the 1.2.23.2–16 frontier biome catalogue, plus the documented 2.x phases, 3.3–4.0 roadmap points, the 3.11 expedition chain, 3.8.14 noble arbitration, 3.9.12 atlas quest follow-ups and the 3.12 keyboard-only play contract.",
-  "commit": "517d6ca69890de982f50e7d149f50638196bf187",
-  "sourceHash": "cb003e9b4624d451d3de6e274f11675464032c8c06f88cf9b181cfefc0a2216a",
-  "generatedAt": "2026-11-29T20:11:46+00:00",
+  "commit": "a803bdde6b54712fee321bf0fe21462e428ae538",
+  "sourceHash": "b332b599778fb432553be5c5ca6e86f7a8177e891b3040300b64d7dbe65928db",
+  "generatedAt": "2026-11-29T22:09:00+00:00",
   "totals": {
     "total": 1871,
     "implemented": 1871,

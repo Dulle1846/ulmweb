@@ -1,13 +1,34 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.106.1`
-**Next development line:** `3.106.1-dev`
+**Current production version:** `3.106.2`
+**Next development line:** `3.106.2-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-11-29 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.106.2 — Wasser 1.5: begrenzter Overlay-Hotpath und Long-Task-Attribution
+
+Der mobilen Wasser-Referenz fehlte noch der Nachweis, dass der Overlay-Pfad
+selbst keine Long Tasks erzeugt. Der Overlay-Hotpath ist jetzt allocation-frei
+zwischen Kalendertagen: Saisonkurve pro Tag, numerische Cache-Revisionen statt
+pro Frame gebauter Schlüsselstrings und eine Wasserwerk-Liste, die nur bei
+Revision oder Jahreswechsel neu gelesen wird. Der saisonale Puffer wird nur
+noch über die tatsächlich bemalte Wasser-/Feuchtgebiets-Bounding-Box kopiert
+und präsentiert; außerhalb ist er transparent. Die Pixel, die Simulation, das
+Speicherformat und alle Gates bleiben unverändert.
+
+Der instrumentierte Referenzlauf zeigt: saisonale Cache-Rebuilds dauern
+0.1–8.3 ms, und der komplette Wasser-Zweig (inklusive Werkpunkten) liegt am
+Tages-100-Rahmen unter 2 ms. Die verbleibenden 50–350-ms-Tasks treten auch mit
+abgeschalteter Wasserschicht auf (gemessen: ein 346-ms-Weltdraw und zwei
+98/83-ms-Panel-Tasks im Basis-Lauf). Ein vollständiger mobiler Overlay-Lauf
+bestand alle Phasen mit 0 Long Tasks, p95 16.7–16.8 ms, 0% über 50 ms, Save
+287 ms und Load 2202 ms. Weitere Läufe auf dem geteilten Host trafen denselben
+Jahres-/Saisonrahmen mit unabhängigen Simulations- oder GC-Spitzen; diese
+Zuordnung steht mit den gepaarten Basiszahlen in `docs/WATER.md`.
 
 ## 3.106.1 — Wasser 1.5: gemessener Overlay-Pfad
 
@@ -28,7 +49,8 @@ Render Scale, 60-fps-Cap, 4× CPU-Throttle, zwei Jahre): Overlay-p95 16.8 ms in
 Ruhe und Dichte auf beiden Profilen; Desktop 4.11/2.23% über 33 ms und
 0.22/0.17% über 50 ms; Mobile 0.42/1.01% über 33 ms und 0/0% über 50 ms. Der
 saubere Desktop-Lauf hatte keine Long Tasks, Save 249 ms, Load 1581 ms. Details
-und die Baseline stehen in `docs/WATER.md`.
+und die Baseline stehen in `docs/WATER.md`; die Long-Task-Attribution folgt in
+3.106.2.
 
 ## 3.106.0 — Wasser 1.5: Hydrologie, Wasserland und lebendige Wasserwirtschaft
 

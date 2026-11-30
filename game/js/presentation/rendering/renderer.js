@@ -132,9 +132,76 @@ let floaterDrawCount=0;
 // per-frame fillRect/style writes on the zoomed-out map without changing a
 // pixel of the overlay.
 let waterOverlayCanvas=null;
-let waterOverlayKey="";
+let waterOverlayCameraX=NaN;
+let waterOverlayCameraY=NaN;
+let waterOverlayZoom=NaN;
+let waterOverlayHydrology=null;
+let waterOverlayRevision=0;
+let waterOverlayBounds=null;
+let waterOverlayCells=null;
 let waterFrameCanvas=null;
-let waterFrameKey="";
+let waterFrameFloodBucket=null;
+let waterFrameSnowBucket=null;
+let waterFrameBaseRevision=-1;
+let waterSeasonDay=-1;
+let waterSeasonClimate="";
+let waterSeasonCache=null;
+let waterWorkModel=null;
+let waterWorkRevision=-1;
+let waterWorkYear=-1;
+let waterWorkMarkers=[];
+
+// The overlay is the only map layer that asks for the seasonal water curve
+// every frame. Cache it per calendar day so ordinary frames allocate nothing;
+// the curve itself remains the single source of flood and ice presentation.
+function waterSeasonForState(){
+    const day=Number(state.dayOfYear)||0;
+    const climate=state.worldOptions?.climate||"temperate";
+    if(day!==waterSeasonDay||climate!==waterSeasonClimate||!waterSeasonCache){
+        waterSeasonCache=waterSeasonAt(day,climate);
+        waterSeasonDay=day;
+        waterSeasonClimate=climate;
+    }
+    return waterSeasonCache;
+}
+
+// Water works are a saved ledger, not a per-frame scan. Rebuild the marker
+// list only when that ledger (or the year that can retire a work) changes.
+function waterWorkMarkersForState(){
+    const model=state.water;
+    const revision=Number(model?.revision)||0;
+    const year=Number(state.year)||0;
+    if(model!==waterWorkModel||revision!==waterWorkRevision||year!==waterWorkYear){
+        const markers=[];
+        const tiles=model?.tiles||{};
+        for(const key in tiles){
+            const record=tiles[key];
+            if(!record?.works)continue;
+            let workId=null;
+            for(const id in record.works){
+                const work=record.works[id];
+                if(work&&Number(work.condition)>0.05){workId=id;break;}
+            }
+            if(!workId)continue;
+            const colon=key.indexOf(":");
+            if(colon<1)continue;
+            const x=Number(key.slice(0,colon));
+            const y=Number(key.slice(colon+1));
+            if(!Number.isFinite(x)||!Number.isFinite(y))continue;
+            markers.push({x,y,kind:WATER_WORKS[workId]?.kind||""});
+        }
+        waterWorkMarkers=markers;
+        waterWorkModel=model;
+        waterWorkRevision=revision;
+        waterWorkYear=year;
+    }
+    return waterWorkMarkers;
+}
+
+const WATER_WORK_MARKER_COLORS=Object.freeze({
+    supply:"#7fc7d0",field:"#9fc47c",control:"#cfae6b",industry:"#b58b6a",
+    crossing:"#ded6bd",harvest:"#83bcd0",repair:"#94bd8c"
+});
 
 // Read-only diagnostics for the real-browser occlusion audit.
 export function visibleEntityIdsForTest(){return visibleEntitiesCache.map(entity=>entity.id);}
@@ -686,11 +753,10 @@ function drawMapLayer(ctx,zoom,camera,canvas){
         // the intervening frames; work markers below stay live.
         const hydrology=state.hydrology;
         if(!hydrology){ctx.restore();return;}
-        const season=waterSeasonAt(state.dayOfYear,state.worldOptions?.climate||"temperate");
-        const cacheKey=[
-            hydrology.key||"hydrology",camera.x,camera.y,zoom,canvas.width,canvas.height
-        ].join("|");
-        if(cacheKey!==waterOverlayKey){
+        const season=waterSeasonForState();
+        if(!waterOverlayCanvas||waterOverlayCanvas.width!==canvas.width||waterOverlayCanvas.height!==canvas.height
+            ||waterOverlayCameraX!==camera.x||waterOverlayCameraY!==camera.y
+            ||waterOverlayZoom!==zoom||waterOverlayHydrology!==hydrology){
             if(!waterOverlayCanvas)waterOverlayCanvas=document.createElement("canvas");
             if(waterOverlayCanvas.width!==canvas.width||waterOverlayCanvas.height!==canvas.height){
                 waterOverlayCanvas.width=canvas.width;
@@ -701,41 +767,88 @@ function drawMapLayer(ctx,zoom,camera,canvas){
             cacheCtx.globalAlpha=1;
             cacheCtx.clearRect(0,0,waterOverlayCanvas.width,waterOverlayCanvas.height);
             paintWaterHydrology(cacheCtx,hydrology,minX,minY,maxX,maxY,tileSize,camera);
-            waterOverlayKey=cacheKey;
+            // Present only the painted part of the wash. Outside this box the
+            // cache is transparent, so skipping it is pixel-identical while
+            // keeping the per-frame software blend proportional to real water
+            // rather than to the whole viewport.
+            const hydroCode=WATER_TYPE_BY_CODE;
+            let cellMinX=Infinity,cellMinY=Infinity,cellMaxX=-1,cellMaxY=-1;
+            for(let y=minY;y<=maxY;y++){
+                for(let x=minX;x<=maxX;x++){
+                    if(!state.explored?.[x]?.[y])continue;
+                    const index=y*hydrology.width+x;
+                    const typeId=hydroCode[hydrology.type[index]]||"none";
+                    const aquatic=typeId!=="none"&&typeId!=="dry-channel";
+                    if(!aquatic&&!hydrology.wet[index]&&hydrology.channel[index]!==1&&hydrology.waterDistance[index]>1)continue;
+                    if(x<cellMinX)cellMinX=x;
+                    if(x>cellMaxX)cellMaxX=x;
+                    if(y<cellMinY)cellMinY=y;
+                    if(y>cellMaxY)cellMaxY=y;
+                }
+            }
+            waterOverlayCells=cellMaxX>=cellMinX?{minX:cellMinX,minY:cellMinY,maxX:cellMaxX,maxY:cellMaxY}:null;
+            waterOverlayBounds=waterOverlayCells?{
+                x:Math.max(0,Math.floor(waterOverlayCells.minX*tileSize-camera.x)),
+                y:Math.max(0,Math.floor(waterOverlayCells.minY*tileSize-camera.y)),
+                w:Math.min(canvas.width,Math.ceil((waterOverlayCells.maxX+1)*tileSize-camera.x))-Math.max(0,Math.floor(waterOverlayCells.minX*tileSize-camera.x)),
+                h:Math.min(canvas.height,Math.ceil((waterOverlayCells.maxY+1)*tileSize-camera.y))-Math.max(0,Math.floor(waterOverlayCells.minY*tileSize-camera.y))
+            }:null;
+            waterOverlayCameraX=camera.x;
+            waterOverlayCameraY=camera.y;
+            waterOverlayZoom=zoom;
+            waterOverlayHydrology=hydrology;
+            waterOverlayRevision++;
         }
         // The flood band moves continuously, but its alpha changes by less than
         // one 8-bit step inside a 0.02 flood-bias bucket. Compose the seasonal
         // layer over the cached base per bucket, then present the finished
         // viewport with one blit instead of repainting the shoreline daily.
-        const frameKey=[
-            cacheKey,Math.round(season.floodBias*50),Math.round(season.snowCover*100)
-        ].join("|");
-        if(frameKey!==waterFrameKey){
+        // Numeric revisions and buckets replace the old per-frame key strings;
+        // this hot path now allocates nothing between calendar days.
+        const floodBucket=Math.round(season.floodBias*50);
+        const snowBucket=Math.round(season.snowCover*100);
+        const frameBaseChanged=!waterFrameCanvas
+            ||waterFrameCanvas.width!==canvas.width||waterFrameCanvas.height!==canvas.height
+            ||waterFrameBaseRevision!==waterOverlayRevision;
+        if(frameBaseChanged){
             if(!waterFrameCanvas)waterFrameCanvas=document.createElement("canvas");
             if(waterFrameCanvas.width!==canvas.width||waterFrameCanvas.height!==canvas.height){
                 waterFrameCanvas.width=canvas.width;
                 waterFrameCanvas.height=canvas.height;
             }
+        }
+        if(frameBaseChanged||floodBucket!==waterFrameFloodBucket||snowBucket!==waterFrameSnowBucket){
             const frameCtx=waterFrameCanvas.getContext("2d");
             frameCtx.setTransform(1,0,0,1,0,0);
             frameCtx.globalAlpha=1;
-            frameCtx.clearRect(0,0,waterFrameCanvas.width,waterFrameCanvas.height);
-            frameCtx.drawImage(waterOverlayCanvas,0,0);
-            paintWaterSeason(frameCtx,hydrology,season,minX,minY,maxX,maxY,tileSize,camera);
-            waterFrameKey=frameKey;
+            if(frameBaseChanged){
+                frameCtx.clearRect(0,0,waterFrameCanvas.width,waterFrameCanvas.height);
+            }else if(waterOverlayBounds){
+                frameCtx.clearRect(waterOverlayBounds.x,waterOverlayBounds.y,waterOverlayBounds.w,waterOverlayBounds.h);
+            }
+            if(waterOverlayBounds){
+                const {x,y,w,h}=waterOverlayBounds;
+                frameCtx.drawImage(waterOverlayCanvas,x,y,w,h,x,y,w,h);
+            }
+            if(waterOverlayCells){
+                const cells=waterOverlayCells;
+                paintWaterSeason(frameCtx,hydrology,season,cells.minX,cells.minY,cells.maxX,cells.maxY,tileSize,camera);
+            }
+            waterFrameFloodBucket=floodBucket;
+            waterFrameSnowBucket=snowBucket;
+            waterFrameBaseRevision=waterOverlayRevision;
         }
         ctx.globalAlpha=1;
-        ctx.drawImage(waterFrameCanvas,0,0);
-        const workColors={supply:"#7fc7d0",field:"#9fc47c",control:"#cfae6b",industry:"#b58b6a",crossing:"#ded6bd",harvest:"#83bcd0",repair:"#94bd8c"};
-        for(const [key,record] of Object.entries(state.water?.tiles||{})){
-            const [x,y]=key.split(":").map(Number);
+        if(waterOverlayBounds){
+            const {x,y,w,h}=waterOverlayBounds;
+            ctx.drawImage(waterFrameCanvas,x,y,w,h,x,y,w,h);
+        }
+        for(const marker of waterWorkMarkersForState()){
+            const x=marker.x,y=marker.y;
             if(x<minX||x>maxX||y<minY||y>maxY||!state.explored?.[x]?.[y])continue;
-            const workId=Object.keys(record.works||{}).find(id=>record.works[id]&&record.works[id].condition>0.05);
-            if(!workId)continue;
-            const workKind=WATER_WORKS[workId]?.kind;
             const px=x*tileSize-camera.x+tileSize*.5,py=y*tileSize-camera.y+tileSize*.5;
             ctx.globalAlpha=.92;
-            ctx.fillStyle=workColors[workKind]||"#8fc7c4";
+            ctx.fillStyle=WATER_WORK_MARKER_COLORS[marker.kind]||"#8fc7c4";
             ctx.beginPath();
             ctx.arc(px,py,Math.max(1.6,Math.min(4,tileSize*.16)),0,Math.PI*2);
             ctx.fill();

@@ -52,6 +52,7 @@ const TAIGA_SCENE_MS = Number(process.env.PERF_TAIGA_SCENE_MS || 6000);
 const TAIGA_TRANSITION_MS = Number(process.env.PERF_TAIGA_TRANSITION_MS || 2500);
 const TAIGA_SETTLE_MS = Number(process.env.PERF_TAIGA_SETTLE_MS || 2500);
 const WARMUP_MS = Number(process.env.PERF_WARMUP_MS || 0);
+const WATER_DIAG = process.env.PERF_WATER_DIAG === "1";
 const TAIGA_DRAW_CALL_BUDGET = Number(process.env.PERF_BUDGET_DRAW_CALLS || 1500);
 const TAIGA_ENTITY_BUDGET = Number(process.env.PERF_BUDGET_ENTITIES || 120);
 const TAIGA_DRAW_MS_BUDGET = Number(process.env.PERF_BUDGET_DRAW_MS || 16.7);
@@ -220,6 +221,7 @@ page.on("console", message => {
 // timestamps, so it cannot affect layout or gameplay.
 await page.addInitScript(() => {
     window.__KAC_PERF = { raf: [], longTasks: [], tickMs: [], uiChunkMs: [], friendlyMs: [], logisticsMs: [], workMs: [], draws: [], seasons: [] };
+    window.__KAC_WATER = [];
     window.addEventListener("kac:season-change", event => {
         if (window.__KAC_PERF.seasons.length < 1000) {
             window.__KAC_PERF.seasons.push({ at: performance.now(), ...(event.detail || {}) });
@@ -433,6 +435,31 @@ await page.route("**/js/presentation/rendering/renderer.js", async route => {
     for (const call of staticCalls) {
         if (!source.includes(call)) throw new Error("Could not instrument world layer " + call);
         source = source.replace(call, "if(!globalThis.__KAC_PERF_SKIP_STATIC)" + call);
+    }
+    if (WATER_DIAG) {
+        const branchMarker = 'if(layer==="water"){';
+        const baseMarker = "if(!waterOverlayCanvas||waterOverlayCanvas.width!==canvas.width";
+        const baseDoneMarker = "waterOverlayRevision++;";
+        const frameMarker = "if(frameBaseChanged||floodBucket!==waterFrameFloodBucket";
+        const frameDoneMarker = "waterFrameBaseRevision=waterOverlayRevision;";
+        const blitMarker = "ctx.drawImage(waterFrameCanvas,0,0);";
+        const waterDoneMarker = "ctx.globalAlpha=1;\n        ctx.restore();\n        return;\n    }\n    if(layer===\"roads\"){";
+        if (!source.includes(branchMarker) || !source.includes(baseMarker)
+            || !source.includes(baseDoneMarker) || !source.includes(frameMarker)
+            || !source.includes(frameDoneMarker) || !source.includes(blitMarker)
+            || !source.includes(waterDoneMarker)) {
+            throw new Error("Could not instrument the water overlay cache");
+        }
+        source = source.replace(branchMarker, branchMarker + "const __kacWaterStart=performance.now();");
+        source = source.replace(baseMarker, "const __kacBaseStart=performance.now();" + baseMarker);
+        source = source.replace(baseDoneMarker, baseDoneMarker
+            + 'if(globalThis.__KAC_WATER)globalThis.__KAC_WATER.push({kind:"base",at:performance.now(),ms:performance.now()-__kacBaseStart,day:state.dayOfYear,season:state.seasonIndex});');
+        source = source.replace(frameMarker, "const __kacFrameStart=performance.now();" + frameMarker);
+        source = source.replace(frameDoneMarker, frameDoneMarker
+            + 'if(globalThis.__KAC_WATER)globalThis.__KAC_WATER.push({kind:"frame",at:performance.now(),ms:performance.now()-__kacFrameStart,day:state.dayOfYear,season:state.seasonIndex,key:String(floodBucket)+"|"+String(snowBucket)});');
+        source = source.replace(blitMarker, blitMarker
+            + 'if(globalThis.__KAC_WATER){const __kacWaterMs=performance.now()-__kacWaterStart;if(__kacWaterMs>2)globalThis.__KAC_WATER.push({kind:"water",at:performance.now(),ms:__kacWaterMs,day:state.dayOfYear,season:state.seasonIndex,key:String(floodBucket)+"|"+String(snowBucket)});}');
+        source = source.replace(waterDoneMarker, "if(globalThis.__KAC_WATER){const __kacTotalMs=performance.now()-__kacWaterStart;if(__kacTotalMs>2)globalThis.__KAC_WATER.push({kind:\"total\",at:performance.now(),ms:__kacTotalMs,day:state.dayOfYear,season:state.seasonIndex,key:String(floodBucket)+\"|\"+String(snowBucket)});}\n" + waterDoneMarker);
     }
     const entityCalls = [
         "drawEntity(ctx, entity, tick, zoom, camera);",
@@ -787,6 +814,15 @@ function summarizePhase(name, payload) {
         over50Pct: intervals.length ? Math.round(intervals.filter(value => value > 50).length / intervals.length * 100000) / 1000 : null,
         longTasks: payload.longTasks.length,
         longTaskMaxMs: payload.longTasks.length ? Math.round(Math.max(...payload.longTasks.map(entry => entry.duration)) * 1000) / 1000 : 0,
+        waterEvents: (payload.waterEvents || []).map(entry => ({
+            kind: entry.kind,
+            offsetMs: Math.round((entry.at - (Number(payload.phaseStarted) || 0)) * 100) / 100,
+            ms: Math.round(Number(entry.ms) * 100) / 100,
+            day: entry.day,
+            season: entry.season,
+            key: entry.key || null
+        })),
+        waterEventCount: (payload.waterEvents || []).length,
         longTaskRows: payload.longTasks.map(entry => {
             const frames = Array.isArray(payload.raf) ? payload.raf : [];
             let before = -1;
@@ -886,7 +922,9 @@ async function stopPanelTrace(session, path) {
 async function samplePhase(name, durationMs, action = null) {
     // Settle the renderer's own heap before the measured window. This is setup,
     // not measurement: every task that starts after phaseStarted, including an
-    // allocation-triggered GC, is still counted by the gate.
+    // allocation-triggered GC, is still counted by the gate. Keep this to the
+    // in-page hook; a CDP forced collection can schedule its compacting pause
+    // inside the next measured window and was not part of the original run.
     await page.evaluate(() => {
         if (typeof globalThis.gc === "function") globalThis.gc();
     });
@@ -915,6 +953,7 @@ async function samplePhase(name, durationMs, action = null) {
         perf.draws.length = 0;
         perf.longTasks.length = 0;
                     perf.seasons.length = 0;
+        window.__KAC_WATER.length = 0;
         if (state.performanceProbe) {
             state.performanceProbe.frames.length = 0;
             state.performanceProbe.lastPresentedAt = 0;
@@ -942,6 +981,7 @@ async function samplePhase(name, durationMs, action = null) {
             phaseStarted,
             longTasks: perf.longTasks.filter(entry => entry.startTime >= phaseStarted),
             seasons: perf.seasons.filter(entry => entry.at >= phaseStarted),
+            waterEvents: (window.__KAC_WATER || []).filter(entry => entry.at >= phaseStarted).slice(0, 2000),
             panelTiming: window.__panelTiming || null,
             progressiveTiming: window.__progressiveTiming || null,
             state: {
