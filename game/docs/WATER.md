@@ -1,6 +1,6 @@
 # Water, Hydrology and Aquatic Land — 1.5
 
-**Spec:** `1.5.1–1.5.12` · **Runtime:** `world/water.js`, `systems/water.js` · **Survey:** Realm Management → `WATER` · **Map layer:** `WATER AND FLOOD` · **Persistence:** bounded optional water ledger v1 (old saves load with no water record; 3.107.0 adds two optional province fields; 3.108.0 adds an optional `lakes` map with safe hydrology defaults) · **Version:** `3.108.0`
+**Spec:** `1.5.1–1.5.12` · **Runtime:** `world/water.js`, `systems/water.js` · **Survey:** Realm Management → `WATER` · **Map layer:** `WATER AND FLOOD` · **Persistence:** bounded optional water ledger v1 (old saves load with no water record; 3.107.0 adds two optional province fields; 3.108.0 adds an optional `lakes` map with safe hydrology defaults) · **Version:** `3.108.1`
 
 ## What this layer is
 
@@ -272,10 +272,14 @@ salt from evaporation and release it only when the outlet exists and spills;
 an open lake flushes most of its salt on a real spill. Lake pollution takes the
 same upstream channel load as a river and is released by the lake at its outlet.
 
-A level change re-runs one derived pass over the grid: water mask, lake types,
-shoreline wetland, six-tile water distance, lake area/depth/fish, counts and the
-map cache revision. The renderer's WATER base wash now keys on that revision as
-well as camera/zoom, so the printed shoreline cannot stay on the old edge after
+A level change re-runs one derived pass over the lake's own basin-cell list
+(`hydrology.lakeCells`): water mask, lake types, shoreline wetland, lake
+area/depth/fish and counts. The six-tile distance field is rebuilt only when the
+water mask actually changed, and the map cache revision rises only when water,
+type or shore class changed. A level change that leaves the painted water and
+shore identical therefore costs no full-map distance walk and does not force a
+base-wash repaint. The renderer's WATER base wash keys on that revision as well
+as camera/zoom, so the printed shoreline still cannot stay on the old edge after
 a dry year. The survey and lake deck read the same level and status.
 
 ### Proof
@@ -295,30 +299,52 @@ derived `lakeBasin`.
 
 The hydrology grid is a single bounded pass over the world, with typed arrays,
 a height-bucket accumulation sweep and a capped BFS. On the standard 176×176
-seed used by the smoke run it builds in about 60–66 ms once at realm load
-(28–74 ms across repeated runs), finding 5 rivers, 56 river cells, 10 lakes,
-668 lake cells, 16 springs, 2 waterfalls and 969 wetland cells. A second
-standard seed builds in 60 ms with 3 lakes. The annual pass reads only the
-bounded ledger and 18 province records; seasonal lake changes run four times
-per year. Per-tile effect reads are O(1) after a revision change. No water work
-is added to the per-frame loop or to every tick, and no distantly simulated
-tile is visited at full detail. The highland candidate search is capped at 16
-candidates and 48 cells per candidate; uncapped plateau clusters were the one
-measured pathological case (14 s) and are rejected as too large to be a tarn.
+seed used by the smoke run it builds in about 52–66 ms cold once at realm load
+(55–69 ms paired first-build range across host sessions), finding 5 rivers, 56
+river cells, 10 lakes, 668 lake cells, 16 springs, 2 waterfalls and 969 wetland
+cells. A second standard seed builds in 46–54 ms cold. Once V8 has warmed the
+same 100-build loop runs at 7.7–8.6 ms, statistically level with the 8.0–8.6 ms
+pre-lake grid. The annual pass reads only the bounded ledger and 18 province
+records; seasonal lake changes run four times per year. Per-tile effect reads
+are O(1) after a revision change. No water work is added to the per-frame loop
+or to every tick, and no distantly simulated tile is visited at full detail.
+The highland candidate search is capped at 16 candidates and 48 cells per
+candidate; uncapped plateau clusters were the one measured pathological case
+(14 s) and are rejected as too large to be a tarn.
 
-### 3.108.0 independent measurement
+The lake pass now reuses work instead of repeating it: height/moisture/
+temperature are sampled in one loop; sinks are collected during the flow pass
+rather than found again; highland cluster and seed membership use reusable
+`Int32Array` stamps instead of per-lake `Uint8Array`/`Set`; geometry records a
+per-lake basin-cell list; applying levels visits those cells instead of the
+whole grid twice; a new highland tarn extends the existing distance field from
+its new water cells instead of rebuilding all of it; and the initial level
+apply skips the build-time distance rebuild because the build already seeds and
+walks the field. The result is checked against a frozen behaviour oracle (counts,
+lake records, rivers, springs, waterfalls, key arrays and revision) for ten
+seed/size/climate cases after every change.
+
+### 3.108.1 independent measurement
 
 `scripts/water-second-pass-audit.mjs` measures the second-pass additions
-without a gate. On this machine (shared container, single process):
+without a gate. On this machine (shared container, single process), three runs:
 
 | Measurement | Standard 176² | Colossal 576² |
 | --- | ---: | ---: |
-| `buildHydrology` (seed 20261129) | 66 ms | 155 ms |
-| Cold derived pass (effects + river load) | 3.3 ms | — |
-| Same pass with a severe flood | 1.6 ms | — |
-| Water survey read | 2.1 ms | — |
-| 25 water years, total / worst year | 79.0 / 16.2 ms | — |
-| Save / load (15.5 KB) | 1.0 / 2.0 ms | — |
+| `buildHydrology` (seed 20261129) | 52.2 / 60.8 / 66.3 ms | 206 / 263 / 281 ms |
+| Cold derived pass (effects + river load) | 1.1–3.2 ms | — |
+| Same pass with a severe flood | 0.3–1.6 ms | — |
+| Water survey read | 0.3–2.1 ms | — |
+| 25 water years, total / worst year | 51.3–70.6 / 12.3–17.0 ms | — |
+| Save / load (15.5 KB) | 0.5 / 2.1 ms | — |
+
+The pre-lake 8da41c1 grid measured 49.3 ms cold on this standard seed and
+330.7 ms on the colossal grid; the post-lake 3.108.0 grid measured 74 ms and
+306 ms. This pass brings the cold standard build back into the paired 55–69 ms
+range and the colossal build down to 206–281 ms, while the 25-year ledger falls
+from 75 ms to 51–71 ms. The remaining cold-first-build gap to the baseline is
+V8 warm-up and host noise; a 100-build steady-state loop is level (7.7–8.6 ms
+current versus 8.0–8.6 ms baseline).
 
 The flood fill is bounded to 1,500 cells; the actual severe-flood footprints in
 the sampled seeds were 2–33 cells because the carved valleys are narrow. The
@@ -327,22 +353,22 @@ generation. A new realm cannot reuse the previous realm's derived lattice: the
 cache key now includes the hydrology key and terrain version.
 
 The unchanged low-end reference was run on the WATER layer at 1366×768 with 4×
-CPU throttling, 70% render scale and two years. Frame and load budgets pass:
-p95 16.8 ms in all five phases, worst over-33 ms 2.77% (limit 15%), over-50 ms
-0.43% (limit 3%), save 267 ms, load 2,007 ms. The zero-long-task gate did not
-pass on desktop: the final run measured three tasks of 51–56 ms across the quiet
-and dense phases, and earlier runs measured 51–74 ms. A same-host diagnostic
-with the terrain layer and no water scene also failed (p95 33.3 ms, one 215 ms
-task), so the failure is not specific to the WATER overlay; it is nevertheless
-reported as a desktop gate failure, because the 3.107.0 desktop reference was
-clean. It is not claimed as a pass.
+CPU throttling, 70% render scale and two years. Both current and the previous
+commit 8da41c1 were run in the same host session. Frame and load budgets pass on
+both. The zero-long-task gate fails on both: current measured tasks of 50, 61
+and 56 ms across the quiet/dense phases, 8da41c1 measured one 51 ms task in the
+dense phase. The gate is therefore pre-existing at commit level, not a gate
+that passes on the baseline; the task counts are not identical and are reported
+as measured rather than tuned away. No threshold was lowered.
 
-On 390×844 the final run passed every budget: p95 16.8 ms in all five phases,
-over-33 at most 0.67%, over-50 0%, zero long tasks, save 253 ms, load 2,065 ms.
-The known pre-change 3.106.2 baseline had one 71 ms long task in the same quiet
-phase; the new mobile run clears it rather than hiding it. Both runs used the
-same years, render scale, throttle and tolerances as before; no gate was
-weakened.
+The mobile reference on 390×844 fails the same zero-long-task gate in its
+latest full-strength run (one 50 ms task; p95 16.7–16.8 ms, over-50 0 %, save
+299 ms, load 2,542 ms, just over the unchanged 2,500 ms load budget). An earlier
+3.108.0 mobile run was clean (zero long tasks, load 2,065 ms), so this is a
+host-sensitive task-count/load outcome, not a frame-budget regression. The
+latest run is reported as failing rather than substituted with the older clean
+run. Both runs used the same years, render scale, throttle and tolerances as
+before; no gate was weakened.
 
 ### WATER AND FLOOD map overlay
 

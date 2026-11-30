@@ -1,13 +1,54 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.108.0`
-**Next development line:** `3.108.0-dev`
+**Current production version:** `3.108.1`
+**Next development line:** `3.108.1-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-11-30 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.108.1 — Wasser 1.5: Generationskosten zurückgewonnen, Long-Task-Attribution
+
+Diese Fassung ändert kein Seenverhalten. Sie macht die 3.108.0er-Seenarbeit
+billiger und belegt die Desktop-Long-Task-Lücke erstmals direkt gegen den
+Vorher-Commit `8da41c1` auf demselben Host.
+
+Die Generierung sampelt Höhe, Feuchte und Temperatur in einem Durchlauf,
+sammelt Senken während des Flussdurchlaufs statt in einem zweiten Kartenlauf,
+nutzt wiederverwendbare `Int32Array`-Stempel für Hochland-Cluster und Seed-
+Zugehörigkeit statt `Set`/pro-See-`Uint8Array`, speichert die Beckenzellen je
+See und wendet Pegel nur noch auf diese Zellen an. Ein neuer Hochlandstarn
+erweitert das vorhandene Distanzfeld von seinen neuen Wasserzellen aus, statt
+es neu zu berechnen; der erste Pegel-Aufruf überspringt den doppelten
+Distanzaufbau, weil der Build das Feld bereits aufgebaut hat. Der saisonale
+Pegelabgleich berechnet das Sechs-Tile-Distanzfeld nur noch bei tatsächlich
+geänderter Wassermaske neu und erhöht die Kartenrevision nur bei geänderter
+Wasser-, Typ- oder Uferklasse.
+
+Ein eingefrorenes Verhaltens-Orakel (Zähler, Seen, Flüsse, Quellen, Wasserfälle,
+Schlüsselarrays und Revision) über zehn Seed-/Größen-/Klimafälle blieb nach
+jeder Änderung bei **0 Abweichungen**. Der gepaarte Kaltstart-Benchmark auf
+demselben Host misst 57,7–69,2 ms (Median 63,5) gegen 50,3–63,8 ms (Median
+53,7) bei `8da41c1`; der 100-Build-Warmlauf ist mit 7,7–8,6 ms gegenüber
+8,0–8,6 ms gleichauf. Der unabhängige Audit misst standard 52,2–66,3 ms
+(Median 60,8), colossal 206–281 ms statt 306 ms in 3.108.0 und 331 ms vor der
+Seenarbeit, sowie 51,3–70,6 ms für 25 Wasserjahre statt 75 ms.
+
+### Verifikation
+
+Fokussierte Seen-/Wassertests: 25/25. Vollständiges `npm test`: nach dem
+Regenerieren der Spec-Abdeckung 3.661/3.661. Der 25-Jahres-Campaign-Lauf endet
+mit Exit 0 und `campaignEra: common-weal`. Die Desktop-Referenz (1366×768, 4×
+CPU, 70 % Render-Scale, zwei Jahre) besteht alle Frame- und Ladebudgets, aber
+nicht das Null-Long-Task-Gate: current 50/61/56 ms, `8da41c1` 51 ms. Dasselbe
+Gate scheitert also auch auf dem Vorher-Commit; die Anzahl ist nicht identisch
+und wird nicht als bestanden ausgegeben. Die mobile Referenz (390×844) besteht
+alle Frame-Budgets (p95 16.7–16.8 ms, over-50 0 %), scheitert im letzten Lauf
+aber am Null-Long-Task-Gate (eine 50-ms-Aufgabe) und knapp am 2.500-ms-
+Ladebudget (2.542 ms); ein früherer 3.108.0-Lauf war sauber (2.065 ms). Kein
+Schwellenwert wurde gesenkt.
 
 ## 3.108.0 — Wasser 1.5: echte Seenpegel, Becken, Überlauf und Salzhaushalt
 
