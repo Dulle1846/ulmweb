@@ -2,9 +2,9 @@
   "version": 2,
   "generatedBy": "scripts/spec-audit.mjs",
   "scope": "All numbered 1.1, 1.2.1–1.2.18, 1.3 and 1.4 requirements, including the 1.2.23.1.151–270 forest economy, culture, warfare and presentation with the field guide, the 1.2.23.2–16 frontier biome catalogue, plus the documented 2.x phases, 3.3–4.0 roadmap points, the 3.11 expedition chain, 3.8.14 noble arbitration, 3.9.12 atlas quest follow-ups and the 3.12 keyboard-only play contract.",
-  "commit": "447ca4156cbddc4ef912382e35f37a0343ee3e04",
-  "sourceHash": "40436d77fa2ce2de45a62e12f77aaf2c2ff5d9bfbb5c6f4ee9eefd88b9a85998",
-  "generatedAt": "2026-11-30T13:47:45+00:00",
+  "commit": "27bfba0c6611798769deaad5156e608a26017bdc",
+  "sourceHash": "2b4257f691e0f7d4287b9951d5eb1f2f9f41e1c9918692718dde130088a6c9dc",
+  "generatedAt": "2026-11-30T15:54:22+00:00",
   "totals": {
     "total": 1871,
     "implemented": 1871,
@@ -46928,7 +46928,7 @@
           "id": "1.5.8",
           "label": "Currents, flow and seasonal discharge",
           "sourceStatus": "Implemented",
-          "docEvidence": "flow accumulation, seasonal flow factor, weather factor, navigation and mill power",
+          "docEvidence": "flow accumulation, seasonal flow factor, weather factor, navigation, mill power and villager crossing cost",
           "status": "implemented",
           "missing": [],
           "consumers": [

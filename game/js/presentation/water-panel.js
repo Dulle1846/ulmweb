@@ -144,7 +144,7 @@ function facts(sample) {
         '<span data-water-fact="season" data-water-season="' + esc(sample.season?.name || "") + '"><small>SEASON</small><b>' + esc(sample.season?.name || "—") + ' · melt ' + pct(sample.season?.melt || 0) + ' · ice ' + pct(sample.frozen) + '</b></span>' +
         '<span data-water-fact="wetland" data-water-wetland="' + esc(sample.wetland || "none") + '"><small>WETLAND</small><b>' + (sample.wetland ? esc(sample.wetland) : "none") + (sample.drained ? " · drained" : "") + (sample.restored ? " · restored" : "") + '</b></span>' +
         '<span data-water-fact="works" data-water-works="' + Object.keys(sample.works || {}).length + '"><small>WORKS</small><b>' + Object.keys(sample.works || {}).length + ' / 3 · ' + (sample.actions?.works?.filter(action => action.ok).length || 0) + ' buildable</b></span>' +
-        '<span data-water-fact="crossing" data-water-crossing="' + esc(sample.crossingMode || "dry") + '"><small>CROSSING</small><b>' + esc(sample.crossingMode || "dry") + ' · speed ×' + num(sample.crossingSpeed || 1) + '</b></span>' +
+        '<span data-water-fact="crossing" data-water-crossing="' + esc(sample.crossingMode || "dry") + '"><small>CROSSING</small><b>' + esc(sample.crossingMode || "dry") + ' · speed ×' + num(sample.crossingSpeed || 1) + ' · travel ×' + num(sample.travelCost || 1) + '</b></span>' +
         (sample.lake ? '<span data-water-fact="lake-level" data-water-lake-level="' + esc(sample.lakeLevel) + '"><small>LAKE LEVEL</small><b>' + levelText(sample.lakeLevel) + ' · ' + (sample.lakeClosed ? "closed basin" : sample.lakeSpilling ? "spilling outlet" : "open outlet") + ' · ' + saltText(sample.salinity) + '</b></span>' : '') +
         "</div>";
 }

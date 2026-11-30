@@ -1,6 +1,6 @@
 # Water, Hydrology and Aquatic Land — 1.5
 
-**Spec:** `1.5.1–1.5.12` · **Runtime:** `world/water.js`, `systems/water.js` · **Survey:** Realm Management → `WATER` · **Map layer:** `WATER AND FLOOD` · **Persistence:** bounded optional water ledger v1 (old saves load with no water record; 3.107.0 adds two optional province fields; 3.108.0 adds an optional `lakes` map with safe hydrology defaults) · **Version:** `3.108.2`
+**Spec:** `1.5.1–1.5.12` · **Runtime:** `world/water.js`, `systems/water.js` · **Survey:** Realm Management → `WATER` · **Map layer:** `WATER AND FLOOD` · **Persistence:** bounded optional water ledger v1 (old saves load with no water record; 3.107.0 adds two optional province fields; 3.108.0 adds an optional `lakes` map with safe hydrology defaults) · **Version:** `3.108.3`
 
 ## What this layer is
 
@@ -191,9 +191,14 @@ Water is read through small bounded functions, not by scanning the map:
   payout share to maritime lots; ice, low flow and waterfalls reduce it.
 - **Combat and movement:** `waterCombatFactorAt()` slows combat across fords,
   wetlands and ice; `waterCrossingModeAt()` is the shared read used by the
-  survey and panel, and returns bridge, ford, ice, flood or dry from the same
-  ice and flood fields. Village pathfinding is unchanged and does not yet price
-  a crossing; that is recorded as deferred, not as a shipped movement rule.
+  survey and panel, and returns bridge, ford, ice, open-water, flood or dry
+  from the same ice and flood fields; the survey shows both the combat speed
+  and the travel-time multiplier the pathfinder pays. Villager steering and A* now pay
+  `waterTravelCostAt()`: dry ground is 1, a ford 1.6, a frozen channel 1.45,
+  standing floodwater up to 1.8, and open lake water 2.35–2.8. A maintained
+  bridge or ferry removes the channel penalty. Path costs are cached with the
+  water revision, so a new bridge, flood or season invalidates the old route
+  without a per-frame water scan.
 - **Settlement siting:** `waterSettlementScoreAt()` rejects flood-prone house
   footings in construction and rejects ground under an active flood, while a
   levee can make the same bank buildable.
@@ -515,14 +520,30 @@ The table lists the meaningful findings, not cosmetic preferences.
 - **“Allocation priorities”** is a regional shortage multiplier with a
   household-first order, not a per-household queue. The deck and this document
   now say so.
-- **“Movement”** is combat speed and the survey/map crossing read. Village
-  pathfinding does not consult a water crossing yet; this is deferred.
+- **“Movement”** now includes the villager steering/A* cost from
+  `waterTravelCostAt()` as well as combat speed and the survey/map crossing
+  read. Water remains traversable rather than a hard barrier, so a realm with
+  no bridge cannot become permanently stranded; the route simply pays the ford,
+  ice, flood or wetland cost.
 - **“Lakes feed navigation and drinking”** was only partly true in 3.107: the
   province/fishery path existed, but every lake used the sea-level surface.
   Since 3.108 lakes carry independent levels, closed/spilling state, current
   area and salt; drinking coverage still comes from works and the province
   ledger, not a household-by-household lake allocation. That remaining
   abstraction is named below.
+
+### 3.108.3 movement crossings
+
+Land movement now consumes the same crossing fields the survey exposes. The
+step cost is bounded and read from the existing hydrology grid: dry ground 1,
+ford 1.6, frozen channel 1.45, floodwater 1.35–1.8, open lake water 2.35–2.8,
+and wetland 1.16–1.45. A bridge or ferry inside its existing effect radius
+removes the channel penalty. The villager direct steering and A* use the same
+read; the route cache includes the water-ledger revision so a new bridge, a
+flood or a seasonal freeze cannot serve an old route. The synthetic pathfinding
+tests with no hydrology keep unit cost, and the full water/pathfinding/roads
+focused run is 44/44. This is a movement-cost integration, not a per-tile
+water solver and not a hard new barrier.
 
 ## Remaining limitations and deferred work
 
@@ -563,7 +584,7 @@ The table lists the meaningful findings, not cosmetic preferences.
 | 1.5.5 | Coastlines, shores and beaches | Implemented | border sea components, shallows, estuary/delta mouths, shore distance and coastal resources |
 | 1.5.6 | Springs and groundwater | Implemented | spring candidates, province water table, recharge/extraction, well, cistern and spring failure |
 | 1.5.7 | Swamps, marshes and wetlands | Implemented | wet/floodplain classification, marsh/swamp/bog/fen, drainage and restoration works |
-| 1.5.8 | Currents, flow and seasonal discharge | Implemented | flow accumulation, seasonal flow factor, weather factor, navigation and mill power |
+| 1.5.8 | Currents, flow and seasonal discharge | Implemented | flow accumulation, seasonal flow factor, weather factor, navigation, mill power and villager crossing cost |
 | 1.5.9 | Floods, floodplains and flood risk | Implemented | per-tile flood risk, flood/flash-flood events, levees, reservoirs, construction rejection |
 | 1.5.10 | Frozen water and ice | Implemented | snow/temperature/flow/depth ice model, frozen state, navigation block, ice-jam event |
 | 1.5.11 | Drinking water quality and safety | Implemented | quality grades, province pollution, wells/cisterns/filters, health and sanitation integration |

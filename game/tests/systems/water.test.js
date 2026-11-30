@@ -14,7 +14,7 @@ import {
     validateWaterSnapshot, waterAgricultureFactorAt, waterCombatFactorAt, waterCompendium,
     waterEffectsAt, waterEventList, waterFloodAt, waterFloodExtent, waterHealthModifier,
     waterIndustryFactorAt, waterPulse, waterQualityScore, waterRegionList, waterRealmSnapshot,
-    waterRiverQualityAt, waterSurveyAt, upgradeWaterWorkAt,
+    waterRiverQualityAt, waterSurveyAt, waterTravelCostAt, upgradeWaterWorkAt,
 } from "../../js/systems/water.js";
 
 function makeCanvas() {
@@ -488,6 +488,34 @@ test("a legacy water snapshot gains the new region fields safely", () => {
         assert.equal(region.shortage, 0);
         assert.equal(region.shock, 0);
     }
+});
+
+test("land movement pays for real water crossings and a bridge removes the ford penalty", () => {
+    setup();
+    const dry = findGrid((hydrology, index) => !hydrology.water[index]
+        && !hydrology.channel[index] && hydrology.wet[index] === 0 && hydrology.waterDistance[index] > 6);
+    assert.ok(dry, "the seed needs dry inland ground for the baseline step");
+    assert.equal(waterTravelCostAt(dry.x, dry.y), 1, "ordinary dry ground must stay at unit cost");
+
+    const channel = findGrid((hydrology, index) => hydrology.channel[index] === 1
+        && !hydrology.water[index] && hydrology.riverId[index] >= 0);
+    assert.ok(channel, "the movement test needs a real ford");
+    const fordCost = waterTravelCostAt(channel.x, channel.y);
+    assert.ok(fordCost > 1.4, "a ford must cost real travel time, got " + fordCost);
+    assert.ok(waterSurveyAt(channel.x, channel.y).sample.travelCost === fordCost,
+        "the survey must expose the same movement cost the simulation pays");
+
+    const key = channel.x + ":" + channel.y;
+    state.water.tiles[key] = {
+        works: { bridge: { year: 1, condition: 1, level: 1, mode: null, lastYear: 0, output: 0, stock: 0, storage: 0 } },
+        drained: false, restored: false, lastYear: 1,
+    };
+    state.water.revision += 1;
+    const bridgeCost = waterTravelCostAt(channel.x, channel.y);
+    assert.equal(bridgeCost, 1, "a maintained bridge must remove the ford penalty");
+    assert.ok(bridgeCost < fordCost);
+    assert.equal(waterSurveyAt(channel.x, channel.y).sample.crossingMode, "bridge");
+    assert.equal(waterSurveyAt(channel.x, channel.y).sample.travelCost, 1);
 });
 
 test("a 25-year run keeps the ledger bounded and validates its save", () => {

@@ -1,13 +1,29 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.108.2`
-**Next development line:** `3.108.2-dev`
+**Current production version:** `3.108.3`
+**Next development line:** `3.108.3-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-11-30 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.108.3 — Wasser 1.5: Überquerungen kosten echte Wegezeit
+
+Diese Fassung schließt die in 3.108.2 ausdrücklich offene Bewegungslücke:
+Villager-Steering und A* lesen jetzt denselben Überquerungszustand wie Survey
+und Kampf. Trockenes Land kostet 1, eine Furt 1,6, ein gefrorener Kanal 1,45,
+Hochwasser 1,35–1,8, offenes Seewasser 2,35–2,8 und Feuchtgebiet 1,16–1,45.
+Eine Brücke oder Fähre im vorhandenen Wirkungsradius hebt den Kanalzuschlag
+auf. Der Routencache enthält die Wasser-Revision, damit eine neue Brücke, ein
+Hochwasser oder eine saisonale Vereisung keine alte Route weiterverwendet.
+
+Die Tile bleibt begehbar; es entsteht keine harte Barriere und kein Reich
+ohne Brücke wird abgeschnitten. Es gibt keinen neuen Per-Frame-Scan: der
+Zuschlag wird nur an bereits gelesenen Wasser-/Feucht-/Flutkacheln berechnet
+und ist auf trockenem Land sofort 1. Die fokussierten Wasser-, Pfad- und
+Straßentests bestehen 44/44.
 
 ## 3.108.2 — Wasser 1.5: Kaltstart amortisiert, Seenverhalten unverändert
 
