@@ -634,6 +634,7 @@
 .water-chip{flex:0 0 auto;padding:2px 5px;border-radius:7px;background:#dfe5d1;color:#4f6050;font:1000 5.4px Arial,sans-serif;letter-spacing:.04em}
 .water-chip.is-warn{background:#e9cbb6;color:#743f29}
 .water-event{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px;border:1px solid #bd8a6c;border-left:4px solid #a55f3f;border-radius:5px;background:#f7e7db;margin:4px 0}
+.water-surge{border-color:#6d9fa8;border-left-color:#2f8fa4;background:#e4f1f3}.water-surge b{color:#245b66}.water-surge small{color:#3f6870}
 .water-event>div{min-width:0}
 .water-event b{display:block;color:#6e3e2b;font:bold 7.4px Georgia,serif}
 .water-event small{display:block;color:#79573f;font-size:6.2px;line-height:1.35}

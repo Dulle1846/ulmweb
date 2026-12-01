@@ -12,11 +12,14 @@
 // ledger in systems/water.js stores only what the player changed.
 import { seasonalState } from './season.js';
 
-export const WATER_VERSION = 1;
+// v2 adds the optional coastal-surge event fields and province salinity /
+// intrusion. v1 snapshots load through the same normalizer with neutral
+// defaults, so an in-flight old save is never rejected.
+export const WATER_VERSION = 2;
 // The grid gained basin/outlet/level fields in 3.108.0. It is derived on load
 // and never saved, so this version only invalidates an in-memory grid, not a
 // player's water ledger.
-export const WATER_GRID_VERSION = 2;
+export const WATER_GRID_VERSION = 3;
 
 // ── water classification ──────────────────────────────────────
 
@@ -206,6 +209,11 @@ export const WATER_EVENTS = Object.freeze({
         noteDe: 'Ein übernutzter Grundwasserleiter lässt eine Quelle versiegen.',
         preventionDe: 'Weniger Entnahme, Regenrückhalt und Zisternen halten die Quelle am Laufen.',
     }),
+    stormSurge: Object.freeze({
+        id: 'storm-surge', label: 'Coastal storm surge', labelDe: 'Sturmflut', kind: 'surge',
+        noteDe: 'Ein Sturm treibt das Meer über die niedrige Küste und die Flussmündung; das Wasser steht tiefer und länger als eine gewöhnliche Flut.',
+        preventionDe: 'Deiche, Rückhaltebecken, Drainage, wiederhergestellte Ufer und eine hochwasserfreie Siedlung mindern Tiefe und Dauer.',
+    }),
 });
 
 export const WATER_EVENT_IDS = Object.freeze(Object.keys(WATER_EVENTS));
@@ -222,6 +230,7 @@ export const WATER_LIMITS = Object.freeze({
     waterfalls: 12,
     worksPerTile: 3,
     maxRiverNetworks: 64,
+    surges: 4,
 });
 
 // Deterministic naming, so a river keeps its name across saves and reloads.
@@ -395,7 +404,8 @@ function extendWaterDistance(hydrology, sources) {
  * or spilling lake. Called after a bounded seasonal/annual lake balance, never
  * per frame. `baseType`/`baseWet` are snapshots of the static terrain classes.
  */
-export function applyLakeLevels(hydrology, { refreshWater = true, refreshDistance = true } = {}) {
+export function applyLakeLevels(hydrology, { refreshWater = true, refreshDistance = true, initial = false } = {}) {
+    if (!initial) baseHydrologyCache = null;
     if (!hydrology?.lakeBasin || !hydrology.lakes?.length) return hydrology;
     const { width, height, heights, water, channel, lakeBasin, lakes, type, wet } = hydrology;
     const lakeCellsById = hydrology.lakeCells;
@@ -404,8 +414,13 @@ export function applyLakeLevels(hydrology, { refreshWater = true, refreshDistanc
     const baseType = hydrology.baseType;
     let waterMaskChanged = false;
     if (refreshWater) {
-        if (baseWet) wet.set(baseWet);
-        if (baseType) type.set(baseType);
+        // On the initial build type/wet already are the base snapshot. Avoid
+        // copying both full maps back over themselves before recomputing the
+        // same lake levels.
+        if (!initial) {
+            if (baseWet) wet.set(baseWet);
+            if (baseType) type.set(baseType);
+        }
         for (const lake of lakes) {
             lake.area = 0;
             lake.maxDepth = 0;
@@ -471,6 +486,9 @@ export function applyLakeLevels(hydrology, { refreshWater = true, refreshDistanc
                     if (type[neighbour] === WATER_TYPE_CODES.none) {
                         type[neighbour] = wetlandTypeCode(wet[neighbour], hydrology.moisture[neighbour], heights[neighbour] - hydrology.sea);
                     }
+                    // Seasonal calls recount the whole map below; the initial
+                    // build can keep its classification count incrementally.
+                    if (initial) hydrology.counts.wetlandCells += 1;
                 }
             }
         }
@@ -517,13 +535,15 @@ export function applyLakeLevels(hydrology, { refreshWater = true, refreshDistanc
         }
     }
     if (refreshDistance && waterMaskChanged) recomputeWaterDistance(hydrology);
-    let lakeCells = 0, wetlandCells = 0;
-    for (let index = 0; index < n; index++) {
-        if (water[index] && lakeBasin[index] >= 0) lakeCells++;
-        if (wet[index] && !water[index]) wetlandCells++;
+    if (!initial) {
+        let lakeCells = 0, wetlandCells = 0;
+        for (let index = 0; index < n; index++) {
+            if (water[index] && lakeBasin[index] >= 0) lakeCells++;
+            if (wet[index] && !water[index]) wetlandCells++;
+        }
+        hydrology.counts.lakeCells = lakeCells;
+        hydrology.counts.wetlandCells = wetlandCells;
     }
-    hydrology.counts.lakeCells = lakeCells;
-    hydrology.counts.wetlandCells = wetlandCells;
     for (const lake of lakes) {
         lake.area = lake.area || 0;
         lake.maxDepth = Math.round((lake.maxDepth || 0) * 1000) / 1000;
@@ -552,12 +572,11 @@ let baseHydrologyCache = null;
 function flowScratchFor(n) {
     if (!flowScratch || flowScratch.order.length !== n) {
         flowScratch = {
-            bucketOf: new Int16Array(n),
+            bucketOf: new Uint8Array(n),
             bucketCount: new Int32Array(FLOW_BUCKETS),
             bucketStart: new Int32Array(FLOW_BUCKETS),
             writeCursor: new Int32Array(FLOW_BUCKETS),
             order: new Int32Array(n),
-            feed: new Float32Array(n),
         };
     }
     return flowScratch;
@@ -567,10 +586,17 @@ function flowScratchFor(n) {
 // realm (same seed, options and source arrays) only needs an independent copy
 // of that base, not another full generation sweep. Copying typed arrays also
 // keeps the live grid free to mutate without touching the cached base.
+const MUTABLE_HYDROLOGY_VIEWS = new Set([
+    'water', 'type', 'wet', 'waterDistance',
+]);
 function cloneHydrology(source) {
     const out = { ...source };
+    // Terrain, flow, channel and classification snapshots are read-only after
+    // the build. Sharing them with the cached base avoids copying roughly a
+    // dozen full-map arrays on every load, while the arrays a seasonal update
+    // actually edits still get their own copy.
     for (const key of Object.keys(out)) {
-        if (ArrayBuffer.isView(out[key])) out[key] = out[key].slice();
+        if (ArrayBuffer.isView(out[key]) && MUTABLE_HYDROLOGY_VIEWS.has(key)) out[key] = out[key].slice();
     }
     out.rivers = source.rivers.map(river => ({ ...river, ...(river.outlet ? { outlet: { ...river.outlet } } : {}) }));
     out.springs = source.springs.map(spring => ({ ...spring }));
@@ -582,6 +608,7 @@ function cloneHydrology(source) {
         ...(lake.outletPoint ? { outletPoint: { ...lake.outletPoint } } : {}),
     }));
     out.lakeCells = source.lakeCells.map(cells => (cells ? cells.slice() : cells));
+    out.lakeInflowEdges = source.lakeInflowEdges ? source.lakeInflowEdges.map(edge => edge.slice()) : source.lakeInflowEdges;
     out.seaComponents = source.seaComponents ? source.seaComponents.slice() : source.seaComponents;
     out.counts = { ...source.counts };
     return out;
@@ -624,10 +651,12 @@ export function buildHydrology({
 
     const halfRes = res >> 1;
     const exactSource = pixW === W * res && pixH === H * res;
+    const water = new Uint8Array(n);
     if (exactSource) {
         // The generated terrain is exactly one source pixel per tile cell at
-        // this resolution. Skip the per-tile bounds test and multiplications
-        // that the general sampler needs; the cell centres stay identical.
+        // this resolution. Fill the height/moisture/temperature grids, the sea
+        // mask and the relief slope in one pass; slope can read the source
+        // neighbours directly instead of waiting for a second whole-grid walk.
         for (let y = 0; y < H; y++) {
             const row = (y * res + halfRes) * pixW + halfRes;
             for (let x = 0; x < W; x++) {
@@ -636,8 +665,31 @@ export function buildHydrology({
                 heightGrid[index] = heights[sampleIndex] || 0;
                 const moisture = moistures?.[sampleIndex] ?? 0.5;
                 const temperature = temperatures?.[sampleIndex] ?? 0.55;
-                moistureGrid[index] = moisture > 1 ? 1 : moisture < 0 ? 0 : Number.isFinite(Number(moisture)) ? Number(moisture) : 0;
-                temperatureGrid[index] = temperature > 1 ? 1 : temperature < 0 ? 0 : Number.isFinite(Number(temperature)) ? Number(temperature) : 0;
+                moistureGrid[index] = moisture > 1 ? 1 : moisture < 0 ? 0
+                    : moisture === moisture ? moisture : 0;
+                temperatureGrid[index] = temperature > 1 ? 1 : temperature < 0 ? 0
+                    : temperature === temperature ? temperature : 0;
+                const h = heightGrid[index];
+                water[index] = h < seaLevel ? 1 : 0;
+                let relief = 0, delta;
+                if (x > 0) {
+                    delta = h - heightGrid[index - 1]; if (delta < 0) delta = -delta;
+                    if (delta > relief) relief = delta;
+                }
+                if (x + 1 < W) {
+                    delta = h - Math.fround(heights[sampleIndex + res] || 0); if (delta < 0) delta = -delta;
+                    if (delta > relief) relief = delta;
+                }
+                if (y > 0) {
+                    delta = h - heightGrid[index - W]; if (delta < 0) delta = -delta;
+                    if (delta > relief) relief = delta;
+                }
+                if (y + 1 < H) {
+                    delta = h - Math.fround(heights[sampleIndex + pixW * res] || 0); if (delta < 0) delta = -delta;
+                    if (delta > relief) relief = delta;
+                }
+                const scaled = relief * 15;
+                slope[index] = scaled === scaled ? (scaled < 0 ? 0 : scaled > 1 ? 1 : scaled) : 0;
             }
         }
     } else {
@@ -651,27 +703,68 @@ export function buildHydrology({
                 heightGrid[index] = inside ? Number(heights[sampleIndex]) || 0 : 0;
                 const moisture = inside ? (moistures?.[sampleIndex] ?? 0.5) : 0.5;
                 const temperature = inside ? (temperatures?.[sampleIndex] ?? 0.55) : 0.55;
-                moistureGrid[index] = moisture > 1 ? 1 : moisture < 0 ? 0 : Number.isFinite(Number(moisture)) ? Number(moisture) : 0;
-                temperatureGrid[index] = temperature > 1 ? 1 : temperature < 0 ? 0 : Number.isFinite(Number(temperature)) ? Number(temperature) : 0;
+                moistureGrid[index] = moisture > 1 ? 1 : moisture < 0 ? 0
+                    : typeof moisture === 'number' ? (moisture === moisture ? moisture : 0)
+                        : Number.isFinite(Number(moisture)) ? Number(moisture) : 0;
+                temperatureGrid[index] = temperature > 1 ? 1 : temperature < 0 ? 0
+                    : typeof temperature === 'number' ? (temperature === temperature ? temperature : 0)
+                        : Number.isFinite(Number(temperature)) ? Number(temperature) : 0;
+            }
+        }
+        for (let y = 0; y < H; y++) {
+            for (let x = 0; x < W; x++) {
+                const index = y * W + x;
+                const h = heightGrid[index];
+                water[index] = h < seaLevel ? 1 : 0;
+                let relief = 0;
+                if (x > 0) relief = Math.max(relief, Math.abs(h - heightGrid[index - 1]));
+                if (x + 1 < W) relief = Math.max(relief, Math.abs(h - heightGrid[index + 1]));
+                if (y > 0) relief = Math.max(relief, Math.abs(h - heightGrid[index - W]));
+                if (y + 1 < H) relief = Math.max(relief, Math.abs(h - heightGrid[index + W]));
+                slope[index] = clamp01(relief * 15);
             }
         }
     }
 
-    const water = new Uint8Array(n);
-    for (let y = 0; y < H; y++) {
-        for (let x = 0; x < W; x++) {
-            const index = y * W + x;
-            const h = heightGrid[index];
-            water[index] = h < seaLevel ? 1 : 0;
-            let relief = 0;
-            if (x > 0) relief = Math.max(relief, Math.abs(h - heightGrid[index - 1]));
-            if (x + 1 < W) relief = Math.max(relief, Math.abs(h - heightGrid[index + 1]));
-            if (y > 0) relief = Math.max(relief, Math.abs(h - heightGrid[index - W]));
-            if (y + 1 < H) relief = Math.max(relief, Math.abs(h - heightGrid[index + W]));
-            slope[index] = clamp01(relief * 15);
+
+    // Carved channels are rasterised from the real river paths before flow
+    // routing. Their order is the authoritative network: a main path runs to
+    // its mouth and each attached tributary runs into a junction already on the
+    // network. The D8 pass still supplies hillslope drainage, but channel cells
+    // follow this graph so a physical confluence cannot become two parallel
+    // sink chains merely because the carve left a low bank beside the centre.
+    const channel = new Uint8Array(n);
+    // One work queue serves every BFS in this build. It starts as the path
+    // graph, then is reused for the tributary, distance, component and lake
+    // floods once each stage has consumed the previous contents. This keeps a
+    // colossal build from allocating four full-map Int32 buffers back to back.
+    const workQueue = new Int32Array(n);
+    const pathNext = workQueue;
+    for (const path of Array.isArray(riverPaths) ? riverPaths : []) {
+        let previous = -1;
+        for (const point of path || []) {
+            const x = Math.floor(number(point?.x) / res);
+            const y = Math.floor(number(point?.y) / res);
+            if (x < 0 || y < 0 || x >= W || y >= H) continue;
+            const cell = tileIndex(x, y, W);
+            channel[cell] = 1;
+            if (previous >= 0 && previous !== cell && pathNext[previous] === 0) {
+                const dx = (cell % W) - (previous % W);
+                const dy = ((cell / W) | 0) - ((previous / W) | 0);
+                for (let direction = 0; direction < DIRECTIONS.length; direction++) {
+                    if (DIRECTIONS[direction][0] !== dx || DIRECTIONS[direction][1] !== dy) continue;
+                    if (heightGrid[cell] <= heightGrid[previous] + 1e-6) {
+                        // Encode target and direction in one word; zero means no
+                        // carved path. This removes a second full-map byte array
+                        // and the per-build fill(-1) over the whole world.
+                        pathNext[previous] = ((cell + 1) << 3) | direction;
+                    }
+                    break;
+                }
+            }
+            previous = cell;
         }
     }
-
 
     // Flow direction: steepest descent on the eight-neighbour ring. Flats fall
     // to the lowest neighbour with a deterministic tie-break, otherwise become
@@ -679,66 +772,99 @@ export function buildHydrology({
     // index is filled in the same pass so the height sweep needs no second
     // whole-grid read.
     const flowTarget = new Int32Array(n);
-    const flowDirection = new Int8Array(n).fill(-1);
+    const flowDirection = new Int8Array(n);
     const scratch = flowScratchFor(n);
-    const feed = scratch.feed;
     const bucketOf = scratch.bucketOf;
     const bucketCount = scratch.bucketCount;
     const bucketStart = scratch.bucketStart;
     const writeCursor = scratch.writeCursor;
     const order = scratch.order;
-    feed.fill(0);
     bucketCount.fill(0);
     const sinks = [];
     for (let y = 0; y < H; y++) {
         for (let x = 0; x < W; x++) {
             const index = y * W + x;
             const here = heightGrid[index];
-            const bucket = Math.max(0, Math.min(FLOW_BUCKETS - 1, Math.floor(here * FLOW_BUCKETS)));
+            flowTarget[index] = index;
+            if (water[index]) {
+                flowDirection[index] = -1;
+                continue;
+            }
+            let bucket = (here * FLOW_BUCKETS) | 0;
+            if (bucket < 0) bucket = 0;
+            else if (bucket >= FLOW_BUCKETS) bucket = FLOW_BUCKETS - 1;
             bucketOf[index] = bucket;
             bucketCount[bucket]++;
-            flowTarget[index] = index;
-            if (water[index]) continue;
-            feed[index] = 0.35 + moistureGrid[index] * 1.25;
+            // Every tile contributes its own area and a smaller moisture weight.
+            // The unit term makes flowAccum an actual upstream-area reading;
+            // moisture only lets wet ground feed a reach a little faster.
             let bestHeight = here;
             let bestTarget = index;
             let bestDirection = -1;
-            if (x + 1 < W) {
-                const value = heightGrid[index + 1];
+            if (x > 0 && x + 1 < W && y > 0 && y + 1 < H) {
+                // Interior tiles own all eight neighbours. Skipping the eight
+                // edge tests is the same choice order and the same tie-break;
+                // only the border ring needs the guarded path.
+                let value = heightGrid[index + 1];
                 if (value < bestHeight - 1e-6) { bestHeight = value; bestTarget = index + 1; bestDirection = 0; }
-            }
-            if (x > 0) {
-                const value = heightGrid[index - 1];
+                value = heightGrid[index - 1];
                 if (value < bestHeight - 1e-6) { bestHeight = value; bestTarget = index - 1; bestDirection = 1; }
-            }
-            if (y + 1 < H) {
-                const value = heightGrid[index + W];
+                value = heightGrid[index + W];
                 if (value < bestHeight - 1e-6) { bestHeight = value; bestTarget = index + W; bestDirection = 2; }
-            }
-            if (y > 0) {
-                const value = heightGrid[index - W];
+                value = heightGrid[index - W];
                 if (value < bestHeight - 1e-6) { bestHeight = value; bestTarget = index - W; bestDirection = 3; }
-            }
-            if (x + 1 < W && y + 1 < H) {
-                const value = heightGrid[index + W + 1];
+                value = heightGrid[index + W + 1];
                 if (value < bestHeight - 1e-6) { bestHeight = value; bestTarget = index + W + 1; bestDirection = 4; }
-            }
-            if (x > 0 && y + 1 < H) {
-                const value = heightGrid[index + W - 1];
+                value = heightGrid[index + W - 1];
                 if (value < bestHeight - 1e-6) { bestHeight = value; bestTarget = index + W - 1; bestDirection = 5; }
-            }
-            if (x + 1 < W && y > 0) {
-                const value = heightGrid[index - W + 1];
+                value = heightGrid[index - W + 1];
                 if (value < bestHeight - 1e-6) { bestHeight = value; bestTarget = index - W + 1; bestDirection = 6; }
-            }
-            if (x > 0 && y > 0) {
-                const value = heightGrid[index - W - 1];
+                value = heightGrid[index - W - 1];
                 if (value < bestHeight - 1e-6) { bestHeight = value; bestTarget = index - W - 1; bestDirection = 7; }
+            } else {
+                if (x + 1 < W) {
+                    const value = heightGrid[index + 1];
+                    if (value < bestHeight - 1e-6) { bestHeight = value; bestTarget = index + 1; bestDirection = 0; }
+                }
+                if (x > 0) {
+                    const value = heightGrid[index - 1];
+                    if (value < bestHeight - 1e-6) { bestHeight = value; bestTarget = index - 1; bestDirection = 1; }
+                }
+                if (y + 1 < H) {
+                    const value = heightGrid[index + W];
+                    if (value < bestHeight - 1e-6) { bestHeight = value; bestTarget = index + W; bestDirection = 2; }
+                }
+                if (y > 0) {
+                    const value = heightGrid[index - W];
+                    if (value < bestHeight - 1e-6) { bestHeight = value; bestTarget = index - W; bestDirection = 3; }
+                }
+                if (x + 1 < W && y + 1 < H) {
+                    const value = heightGrid[index + W + 1];
+                    if (value < bestHeight - 1e-6) { bestHeight = value; bestTarget = index + W + 1; bestDirection = 4; }
+                }
+                if (x > 0 && y + 1 < H) {
+                    const value = heightGrid[index + W - 1];
+                    if (value < bestHeight - 1e-6) { bestHeight = value; bestTarget = index + W - 1; bestDirection = 5; }
+                }
+                if (x + 1 < W && y > 0) {
+                    const value = heightGrid[index - W + 1];
+                    if (value < bestHeight - 1e-6) { bestHeight = value; bestTarget = index - W + 1; bestDirection = 6; }
+                }
+                if (x > 0 && y > 0) {
+                    const value = heightGrid[index - W - 1];
+                    if (value < bestHeight - 1e-6) { bestHeight = value; bestTarget = index - W - 1; bestDirection = 7; }
+                }
             }
-            if (bestDirection >= 0) {
+            const networked = pathNext[index];
+            const networkTarget = networked ? (networked >> 3) - 1 : -1;
+            if (!water[index] && networkTarget >= 0 && networkTarget !== index) {
+                flowTarget[index] = networkTarget;
+                flowDirection[index] = networked & 7;
+            } else if (bestDirection >= 0) {
                 flowTarget[index] = bestTarget;
                 flowDirection[index] = bestDirection;
             } else {
+                flowDirection[index] = -1;
                 sinks.push(index);
             }
         }
@@ -752,82 +878,198 @@ export function buildHydrology({
         cursor += bucketCount[bucket];
     }
     for (let bucket = 0; bucket < FLOW_BUCKETS; bucket++) writeCursor[bucket] = bucketStart[bucket];
-    for (let index = 0; index < n; index++) order[writeCursor[bucketOf[index]]++] = index;
+    // Water contributes no area and always targets itself. It still receives
+    // the land area that drains into it, but it never needs a slot in the
+    // height order or an iteration of the accumulation walk. Leaving it out
+    // keeps the same land sums and the same mouth accumulation while skipping
+    // the ocean's share of two random-memory passes.
+    const landCount = cursor;
+    for (let index = 0; index < n; index++) {
+        if (water[index]) continue;
+        order[writeCursor[bucketOf[index]]++] = index;
+    }
 
     const flowAccum = new Float32Array(n);
-    for (let position = n - 1; position >= 0; position--) {
+    for (let position = landCount - 1; position >= 0; position--) {
         const index = order[position];
-        flowAccum[index] += feed[index];
+        // Every land tile contributes its own area and a smaller moisture
+        // weight. Deriving that weight here instead of storing another
+        // full-map array keeps the same arithmetic and cuts one allocation and
+        // one fill pass from a cold build.
+        flowAccum[index] += Math.fround(1 + moistureGrid[index] * 0.6);
         const target = flowTarget[index];
         if (target !== index) flowAccum[target] += flowAccum[index];
     }
 
-    // Carved channels are rasterised from the real river paths. This is the
-    // authoritative channel mask; flow accumulation only sizes the hierarchy.
-    const channel = new Uint8Array(n);
-    for (const path of Array.isArray(riverPaths) ? riverPaths : []) {
-        for (const point of path || []) {
-            const x = Math.floor(number(point?.x) / res);
-            const y = Math.floor(number(point?.y) / res);
-            if (x < 0 || y < 0 || x >= W || y >= H) continue;
-            channel[tileIndex(x, y, W)] = 1;
+    // Carved trunks only cover the few source-to-sea paths. Extend the same
+    // channel mask upstream through the D8 tree wherever enough contributing
+    // area drains into it. These are real tributaries of the same accumulation
+    // network: the reverse walk starts at a carved channel and only accepts a
+    // cell whose own steepest descent reaches the current channel. There is no
+    // second flow field and no arbitrary decoration on a hillside.
+    const streamThreshold = Math.max(2, Math.round(W / 56));
+    const channelQueue = workQueue;
+    let channelHead = 0, channelTail = 0;
+    for (let index = 0; index < n; index++) {
+        if (channel[index]) channelQueue[channelTail++] = index;
+    }
+    while (channelHead < channelTail) {
+        const index = channelQueue[channelHead++];
+        const x = index % W, y = (index / W) | 0;
+        for (let oy = -1; oy <= 1; oy++) {
+            for (let ox = -1; ox <= 1; ox++) {
+                if (!ox && !oy) continue;
+                const nx = x + ox, ny = y + oy;
+                if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+                const neighbour = ny * W + nx;
+                if (channel[neighbour] || water[neighbour]) continue;
+                if (flowTarget[neighbour] !== index) continue;
+                if (flowAccum[neighbour] < streamThreshold) continue;
+                channel[neighbour] = 1;
+                channelQueue[channelTail++] = neighbour;
+            }
         }
     }
 
     const channelIndices = [];
     for (let index = 0; index < n; index++) if (channel[index]) channelIndices.push(index);
 
+    // Equal-height buckets can process a channel target before one of its
+    // upstream cells. Repair the few ties along the channel graph from high to
+    // low, so discharge and width never fall downstream. This is a bounded
+    // relaxation of the same accumulation array, not a second flow model.
+    const channelByHeight = channelIndices.slice().sort((a, b) => heightGrid[b] - heightGrid[a]
+        || a - b);
+    for (let pass = 0; pass < 2; pass++) {
+        for (const index of channelByHeight) {
+            const target = flowTarget[index];
+            if (target < 0 || target === index || !channel[target]) continue;
+            const carried = flowAccum[index] + Math.max(0, water[target] ? 0 : Math.fround(1 + moistureGrid[target] * 0.6));
+            if (flowAccum[target] < carried) flowAccum[target] = carried;
+        }
+    }
+
+    // One discharge reading for geometry, hierarchy, flood reach, quality
+    // dilution and irrigation. The channel graph above has already replaced
+    // the local D8 target on channel cells, so this is the same accumulation
+    // array every reader uses, not a separate river-only calculation.
+    const streamOrder = new Int8Array(n);
+    const channelWidth = new Float32Array(n);
+    const orderCounts = new Int32Array(8);
+    for (const index of channelIndices) {
+        const flow = Math.max(0, flowAccum[index]);
+        channelWidth[index] = Math.min(6.4, 0.75 + Math.log2(1 + flow / 2.5) * 0.72);
+    }
+    // A confluence can multiply catchment area in one tile. Give the upstream
+    // reach a short backwater ramp instead of a single square width jump: walk
+    // from the mouth upstream and lift each cell to at most 0.55 tiles below
+    // its downstream neighbour. This keeps the drawing continuous and still
+    // leaves the main stem widest.
+    const widthByFlow = channelIndices.slice().sort((a, b) => flowAccum[b] - flowAccum[a]
+        || a - b);
+    for (const index of widthByFlow) {
+        const target = flowTarget[index];
+        if (target < 0 || target === index || !channel[target]) continue;
+        const ceiling = channelWidth[target] - 0.55;
+        if (channelWidth[index] < ceiling) channelWidth[index] = ceiling;
+    }
+    const byFlow = channelIndices.slice().sort((a, b) => flowAccum[a] - flowAccum[b]
+        || heights[b] - heights[a] || a - b);
+    // The hierarchy only ever touches channel cells (a few hundred even on a
+    // colossal map). Keep its three small counters sparse instead of zeroing
+    // three more full-map typed arrays that would never be read elsewhere.
+    const channelSlot = new Map();
+    for (let slot = 0; slot < channelIndices.length; slot++) channelSlot.set(channelIndices[slot], slot);
+    const best1 = new Int8Array(channelIndices.length);
+    const best2 = new Int8Array(channelIndices.length);
+    const upstreamCount = new Int8Array(channelIndices.length);
+    let maxStreamOrder = 0, confluenceCount = 0;
+    for (const index of byFlow) {
+        const slot = channelSlot.get(index);
+        const order = upstreamCount[slot] > 0
+            ? (best1[slot] === best2[slot] ? best1[slot] + 1 : Math.max(best1[slot], best2[slot]))
+            : 1;
+        streamOrder[index] = order;
+        if (order < orderCounts.length) orderCounts[order] += 1;
+        if (order > maxStreamOrder) maxStreamOrder = order;
+        if (upstreamCount[slot] >= 2) confluenceCount += 1;
+        const next = flowTarget[index];
+        if (next < 0 || next === index || !channel[next]) continue;
+        const nextSlot = channelSlot.get(next);
+        upstreamCount[nextSlot] += 1;
+        if (order > best1[nextSlot]) {
+            best2[nextSlot] = best1[nextSlot];
+            best1[nextSlot] = order;
+        } else if (order > best2[nextSlot]) {
+            best2[nextSlot] = order;
+        }
+    }
+
     // Distance to the nearest water or channel, capped at six tiles. A multi-
     // source BFS is one pass and gives floodplains, wetlands and irrigation a
     // cheap local lookup instead of a per-call radius search.
-    const waterDistance = new Uint8Array(n).fill(255);
-    const queue = new Int32Array(n);
-    let head = 0, tail = 0;
-    for (let index = 0; index < n; index++) {
-        if (water[index] || channel[index]) {
-            waterDistance[index] = 0;
-            queue[tail++] = index;
+    const waterDistance = new Uint8Array(n);
+    // Two sequential 4-neighbour sweeps give the exact capped Manhattan
+    // distance. This is the same field as the former multi-source BFS, but it
+    // replaces a ring scan plus a random-access queue with two linear passes.
+    // The forward sweep also seeds the source mask, so there is no separate
+    // initialization pass.
+    for (let y = 0; y < H; y++) {
+        const row = y * W;
+        for (let x = 0; x < W; x++) {
+            const index = row + x;
+            let distance = water[index] || channel[index] ? 0 : 255;
+            if (!distance) { waterDistance[index] = 0; continue; }
+            if (x > 0) {
+                const left = waterDistance[index - 1];
+                if (left < 6 && left + 1 < distance) distance = left + 1;
+            }
+            if (y > 0) {
+                const above = waterDistance[index - W];
+                if (above < 6 && above + 1 < distance) distance = above + 1;
+            }
+            waterDistance[index] = distance;
         }
     }
-    while (head < tail) {
-        const index = queue[head++];
-        const distance = waterDistance[index];
-        if (distance >= 6) continue;
-        const x = index % W, y = (index / W) | 0;
-        const next = distance + 1;
-        if (x + 1 < W && waterDistance[index + 1] > next) {
-            waterDistance[index + 1] = next; queue[tail++] = index + 1;
-        }
-        if (x > 0 && waterDistance[index - 1] > next) {
-            waterDistance[index - 1] = next; queue[tail++] = index - 1;
-        }
-        if (y + 1 < H && waterDistance[index + W] > next) {
-            waterDistance[index + W] = next; queue[tail++] = index + W;
-        }
-        if (y > 0 && waterDistance[index - W] > next) {
-            waterDistance[index - W] = next; queue[tail++] = index - W;
+    for (let y = H - 1; y >= 0; y--) {
+        const row = y * W;
+        for (let x = W - 1; x >= 0; x--) {
+            const index = row + x;
+            let distance = waterDistance[index];
+            if (!distance) continue;
+            if (x + 1 < W) {
+                const right = waterDistance[index + 1];
+                if (right < 6 && right + 1 < distance) distance = right + 1;
+            }
+            if (y + 1 < H) {
+                const below = waterDistance[index + W];
+                if (below < 6 && below + 1 < distance) distance = below + 1;
+            }
+            waterDistance[index] = distance > 6 ? 255 : distance;
         }
     }
+    const queue = workQueue;
 
     // River components: connected channel cells, sized by peak flow.
     const riverId = new Int16Array(n).fill(-1);
     const visitedRiver = new Uint8Array(n);
     const rivers = [];
-    const streamThreshold = Math.max(2, Math.round(W / 44));
     const riverThreshold = Math.max(5, Math.round(W / 16));
     const majorThreshold = Math.max(11, Math.round(W / 7));
-    const componentQueue = new Int32Array(n);
+    const componentQueue = workQueue;
     for (let start = 0; start < n; start++) {
         if (!channel[start] || visitedRiver[start]) continue;
         let qHead = 0, qTail = 0;
         componentQueue[qTail++] = start;
         visitedRiver[start] = 1;
         const cells = [];
-        let maxFlow = 0, minHeight = 1, outlet = start;
+        let maxFlow = 0, maxWidth = 1, maxOrder = 0, minHeight = 1, outlet = start;
         while (qHead < qTail) {
             const index = componentQueue[qHead++];
             cells.push(index);
             if (flowAccum[index] > maxFlow) maxFlow = flowAccum[index];
+            if (channelWidth[index] > maxWidth) maxWidth = channelWidth[index];
+            if (streamOrder[index] > maxOrder) maxOrder = streamOrder[index];
             if (heightGrid[index] < minHeight) { minHeight = heightGrid[index]; outlet = index; }
             const x = index % W, y = (index / W) | 0;
             for (let dy = -1; dy <= 1; dy++) {
@@ -844,7 +1086,7 @@ export function buildHydrology({
         }
         if (rivers.length >= WATER_LIMITS.maxRiverNetworks) continue;
         const length = cells.length;
-        const grade = maxFlow >= majorThreshold ? 'major' : maxFlow >= riverThreshold ? 'river' : 'stream';
+        const grade = maxOrder >= 3 ? 'major' : maxOrder >= 2 ? 'river' : 'stream';
         const id = rivers.length;
         const name = waterNameFor(worldSeed, id, false);
         const point = { x: outlet % W, y: (outlet / W) | 0 };
@@ -852,10 +1094,11 @@ export function buildHydrology({
             id, name, grade,
             cells: cells.length,
             length: cells.length,
-            maxFlow: Math.round(maxFlow),
+            maxFlow: Math.round(maxFlow * 10) / 10,
             // Display and movement geometry derived from the same discharge:
             // a headwater brook is one tile wide, a major river up to six.
-            width: Math.min(6, 1 + Math.round(maxFlow / 9)),
+            width: Math.min(6, Math.max(1, Math.round(maxWidth))),
+            order: maxOrder,
             depth: Math.round((0.35 + Math.sqrt(maxFlow) * 0.17) * 100) / 100,
             navigable: grade !== 'stream' && maxFlow >= riverThreshold * 2,
             outlet: point,
@@ -871,9 +1114,70 @@ export function buildHydrology({
     // current shoreline, which is what lets a level rise later flood real low
     // ground instead of painting a new lake from nowhere.
     const waterComponent = new Int32Array(n).fill(-1);
-    const visitedWater = new Uint8Array(n);
+    const visitedWater = visitedRiver;
+    visitedWater.fill(0);
     const lakes = [];
     const seaComponents = [];
+    // Border-connected sea is the overwhelming majority of water cells. Fill
+    // it in horizontal spans instead of one queue entry per ocean tile, then
+    // sort the few parts back into their row-major discovery order. Enclosed
+    // water still uses the original BFS below, so lake seed-cell order and all
+    // lake geometry stay byte-identical.
+    const fillSea = (start) => {
+        const stack = [];
+        let cells = 0, maxDepth = 0, min = start;
+        const pushSpan = (y, index) => {
+            const row = y * W;
+            let left = index, right = index;
+            while (left > row && water[left - 1]) left--;
+            while (right + 1 < row + W && water[right + 1]) right++;
+            let fresh = false;
+            for (let i = left; i <= right; i++) {
+                if (!visitedWater[i]) { fresh = true; break; }
+            }
+            if (!fresh) return -1;
+            for (let i = left; i <= right; i++) {
+                if (visitedWater[i]) continue;
+                visitedWater[i] = 1;
+                waterComponent[i] = -2;
+                cells++;
+                if (i < min) min = i;
+                const depth = seaLevel - heightGrid[i];
+                if (depth > maxDepth) maxDepth = depth;
+            }
+            stack.push(left, right, y);
+            return right - row;
+        };
+        pushSpan((start / W) | 0, start);
+        while (stack.length) {
+            const y = stack.pop(), right = stack.pop(), left = stack.pop();
+            const startX = left - y * W, endX = right - y * W;
+            for (const nextY of [y - 1, y + 1]) {
+                if (nextY < 0 || nextY >= H) continue;
+                const row = nextY * W;
+                let x = startX;
+                while (x <= endX) {
+                    const index = row + x;
+                    if (!water[index] || visitedWater[index]) { x++; continue; }
+                    const end = pushSpan(nextY, index);
+                    x = end >= 0 ? end + 1 : x + 1;
+                }
+            }
+        }
+        return { cells, depth: maxDepth, min };
+    };
+    for (let x = 0; x < W; x++) {
+        if (water[x] && !visitedWater[x]) seaComponents.push(fillSea(x));
+        const bottom = (H - 1) * W + x;
+        if (water[bottom] && !visitedWater[bottom]) seaComponents.push(fillSea(bottom));
+    }
+    for (let y = 1; y < H - 1; y++) {
+        const left = y * W, right = left + W - 1;
+        if (water[left] && !visitedWater[left]) seaComponents.push(fillSea(left));
+        if (water[right] && !visitedWater[right]) seaComponents.push(fillSea(right));
+    }
+    seaComponents.sort((a, b) => a.min - b.min);
+    for (const part of seaComponents) delete part.min;
     for (let start = 0; start < n; start++) {
         if (!water[start] || visitedWater[start]) continue;
         let qHead = 0, qTail = 0;
@@ -914,6 +1218,8 @@ export function buildHydrology({
         }
         const size = qTail;
         if (touchesBorder) {
+            // Defensive fallback: every border-connected component was already
+            // filled above, so this branch only protects future mask changes.
             seaComponents.push({ cells: size, depth: maxDepth });
             for (let cursor = 0; cursor < size; cursor++) waterComponent[componentQueue[cursor]] = -2;
         } else if (size >= 4) {
@@ -949,18 +1255,14 @@ export function buildHydrology({
     // above it spills through the existing D8 target.
     const lakeBasin = new Int16Array(n).fill(-1);
     const lakeCellsById = [];
-    const seedMark = new Int32Array(n);
-    let seedStamp = 0;
     const lakeGeometry = (lake) => {
         const seedCells = lake.seedCells || [];
-        const stamp = ++seedStamp;
         for (const index of seedCells) {
-            seedMark[index] = stamp;
             lakeBasin[index] = lake.id;
         }
         let spillHeight = 1, outletIndex = -1, outletComponent = -1;
         const considerBoundary = (index) => {
-            if (index < 0 || index >= n || seedMark[index] === stamp) return;
+            if (index < 0 || index >= n || lakeBasin[index] === lake.id) return;
             if (waterComponent[index] === -2) return;
             if (heightGrid[index] < spillHeight) {
                 spillHeight = heightGrid[index];
@@ -1070,7 +1372,10 @@ export function buildHydrology({
     // budget and runs once at world load; the sink list removes a second
     // whole-map pass after flow direction is known.
     const highlandCandidates = [];
-    const clusterMark = new Int32Array(n);
+    // Highland clusters are at most 48 cells and at most 16 candidates. Mark
+    // only those visited cells instead of allocating and zeroing a full-map
+    // stamp array on every build.
+    const clusterMark = new Map();
     let clusterStamp = 0;
     for (const index of sinks) {
         if (lakes.length + highlandCandidates.length >= WATER_LIMITS.lakes) break;
@@ -1084,7 +1389,7 @@ export function buildHydrology({
         // A tarn needs a small ponded floor, not a single noise pit.
         const cluster = [index];
         const stamp = ++clusterStamp;
-        clusterMark[index] = stamp;
+        clusterMark.set(index, stamp);
         let tooLarge = false;
         for (let c = 0; c < cluster.length; c++) {
             if (cluster.length > 48) { tooLarge = true; break; }
@@ -1094,9 +1399,9 @@ export function buildHydrology({
                 const nx = cx + DIRECTIONS[d][0], ny = cy + DIRECTIONS[d][1];
                 if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
                 const neighbour = ny * W + nx;
-                if (clusterMark[neighbour] === stamp || water[neighbour] || channel[neighbour]) continue;
+                if (clusterMark.get(neighbour) === stamp || water[neighbour] || channel[neighbour]) continue;
                 if (heightGrid[neighbour] > height + 0.004) continue;
-                clusterMark[neighbour] = stamp; cluster.push(neighbour);
+                clusterMark.set(neighbour, stamp); cluster.push(neighbour);
             }
         }
         if (tooLarge || cluster.length < 5) continue;
@@ -1107,7 +1412,7 @@ export function buildHydrology({
                 const nx = cx + DIRECTIONS[d][0], ny = cy + DIRECTIONS[d][1];
                 if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
                 const neighbour = ny * W + nx;
-                if (clusterMark[neighbour] === stamp || water[neighbour] || channel[neighbour]) continue;
+                if (clusterMark.get(neighbour) === stamp || water[neighbour] || channel[neighbour]) continue;
                 if (heightGrid[neighbour] < rimHeight) { rimHeight = heightGrid[neighbour]; rimIndex = neighbour; }
             }
         }
@@ -1169,7 +1474,7 @@ export function buildHydrology({
     // A local source update is equivalent to a full rebuild and much smaller
     // than touching every tile in the realm again.
     if (highlandWaterCells.length) {
-        extendWaterDistance({ width: W, height: H, water, waterDistance, waterQueue: queue }, highlandWaterCells);
+        extendWaterDistance({ width: W, height: H, water, waterDistance, waterQueue: workQueue }, highlandWaterCells);
     }
     for (const river of rivers) {
         const outlet = tileIndex(river.outlet.x, river.outlet.y, W);
@@ -1179,53 +1484,101 @@ export function buildHydrology({
         river.mouthKind = river.mouthType === 'sea' ? 'SEA MOUTH' : river.mouthType === 'lake' ? 'LAKE MOUTH' : 'INLAND BASIN';
     }
 
-    // Base classification. Channel cells keep a river class even where their bed
-    // is below sea level; the water body underneath still exists and is drawn.
+    // Cache the channel/basin edges that feed each lake. The seasonal balance
+    // used to scan every tile four times a year just to rediscover these few
+    // boundary cells; the set is immutable for the life of the grid.
+    const lakeInflowEdges = [];
+    // Base water classes, wetlands and river overrides all need the same
+    // per-tile inputs, and the waterfall candidates and headline counts do not
+    // change once they are read. One raster pass keeps a colossal build from
+    // walking the whole grid four separate times.
     const type = new Uint8Array(n);
     const wet = new Uint8Array(n);
     const code = WATER_TYPE_CODES;
-    for (let index = 0; index < n; index++) {
-        if (water[index]) {
-            const depth = seaLevel - heightGrid[index];
-            const component = waterComponent[index];
-            if (component === -2) {
-                type[index] = depth > 0.07 ? code['deep-ocean'] : depth > 0.025 ? code.ocean : code['shallow-sea'];
-            } else if (component >= 0 && component < lakes.length) {
-                const lake = lakes[component];
-                type[index] = lake.area <= 10 && lake.maxDepth <= 0.035 ? code.pond
-                    : lake.area > 320 || lake.maxDepth > 0.1 ? code['inland-sea']
-                        : lake.maxDepth > 0.045 && lake.area > 12 ? code['deep-lake'] : code.lake;
+    const waterfalls = [];
+    let riverCells = 0, lakeCells = 0, wetlandCells = 0;
+    for (let y = 0; y < H; y++) {
+        const row = y * W;
+        for (let x = 0; x < W; x++) {
+            const index = row + x;
+            const isChannel = channel[index] === 1;
+            const isWater = water[index] === 1;
+            if (isWater) {
+                const depth = seaLevel - heightGrid[index];
+                const component = waterComponent[index];
+                if (component === -2) {
+                    type[index] = depth > 0.07 ? code['deep-ocean'] : depth > 0.025 ? code.ocean : code['shallow-sea'];
+                } else if (component >= 0 && component < lakes.length) {
+                    const lake = lakes[component];
+                    type[index] = lake.area <= 10 && lake.maxDepth <= 0.035 ? code.pond
+                        : lake.area > 320 || lake.maxDepth > 0.1 ? code['inland-sea']
+                            : lake.maxDepth > 0.045 && lake.area > 12 ? code['deep-lake'] : code.lake;
+                } else {
+                    type[index] = depth > 0.05 ? code['deep-lake'] : code.lake;
+                }
             } else {
-                type[index] = depth > 0.05 ? code['deep-lake'] : code.lake;
+                // Wetlands and floodplains: low, wet, slowly drained ground near water.
+                const above = heightGrid[index] - seaLevel;
+                if (above <= 0.085) {
+                    const m = moistureGrid[index];
+                    const relief = slope[index];
+                    const near = waterDistance[index];
+                    const flat = relief < 0.42;
+                    if (m > 0.74 && above < 0.065 && flat) wet[index] = 3;
+                    else if (near <= 2 && above < 0.05 && flat) wet[index] = 1;
+                    else if (m > 0.68 && above < 0.075 && relief < 0.3) wet[index] = 2;
+                }
             }
-            continue;
+            if (wet[index]) {
+                const above = heightGrid[index] - seaLevel;
+                type[index] = wet[index] === 3
+                    ? (above < 0.02 ? code.bog : code.swamp)
+                    : wet[index] === 2
+                        ? (moistureGrid[index] > 0.8 ? code.fen : code.marsh)
+                        : code.floodplain;
+            }
+            if (isChannel) {
+                riverCells++;
+                if (!isWater) {
+                    const target = flowTarget[index];
+                    if (target !== index) {
+                        const drop = heightGrid[index] - heightGrid[target];
+                        if (drop >= 0.030) {
+                            waterfalls.push({ x, y, drop: Math.round(drop * 1000) / 1000, index, flow: Math.round(flowAccum[index] * 10) / 10 });
+                        }
+                    }
+                }
+            }
+            if (isWater && waterComponent[index] >= 0) lakeCells++;
+            if (wet[index]) wetlandCells++;
+            const basinId = lakeBasin[index];
+            if (basinId >= 0 && isChannel) {
+                for (let d = 0; d < DIRECTIONS.length; d++) {
+                    const nx = x + DIRECTIONS[d][0];
+                    const ny = y + DIRECTIONS[d][1];
+                    if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+                    if (lakeBasin[nx + ny * W] !== basinId) continue;
+                    lakeInflowEdges.push([basinId, index]);
+                    break;
+                }
+            }
         }
-        // Wetlands and floodplains: low, wet, slowly drained ground near water.
-        const h = heightGrid[index];
-        const above = h - seaLevel;
-        if (above > 0.085) continue;
-        const m = moistureGrid[index];
-        const relief = slope[index];
-        const near = waterDistance[index];
-        const flat = relief < 0.42;
-        if (m > 0.74 && above < 0.065 && flat) wet[index] = 3;
-        else if (near <= 2 && above < 0.05 && flat) wet[index] = 1;
-        else if (m > 0.68 && above < 0.075 && relief < 0.3) wet[index] = 2;
     }
     const baseWet = wet.slice();
 
-    // Rivers override the base type, with delta/estuary mouths and dry upper
-    // courses distinguished from the wetted lower reach.
-    for (let index = 0; index < n; index++) {
-        if (!channel[index] && !wet[index]) continue;
-        if (channel[index] && water[index]) {
-            const x = index % W, y = (index / W) | 0;
+    // Rivers override the base classes, with delta/estuary mouths and dry upper
+    // courses distinguished from the wetted lower reach. Only a few hundred
+    // cells carry a channel, so this is a short pass rather than another
+    // whole-map branch in the base classification loop.
+    for (const index of channelIndices) {
+        const x = index % W, y = (index / W) | 0;
+        if (water[index]) {
             let nextToSea = false, nextToLake = false;
             for (let d = 0; d < 4; d++) {
                 const nx = x + DIRECTIONS[d][0];
                 const ny = y + DIRECTIONS[d][1];
                 if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-                const neighbour = tileIndex(nx, ny, W);
+                const neighbour = nx + ny * W;
                 if (!water[neighbour]) continue;
                 if (waterComponent[neighbour] === -2) nextToSea = true;
                 else if (waterComponent[neighbour] >= 0) nextToLake = true;
@@ -1239,9 +1592,6 @@ export function buildHydrology({
             else if (river) type[index] = code.brook;
             else type[index] = code.stream;
         } else if (wet[index]) {
-            // A living wetland carries its own class; the water flag stays 0 so
-            // it is not mistaken for open water, but the panel and survey read
-            // bog, fen, marsh, swamp or floodplain instead of bare land.
             const above = heightGrid[index] - seaLevel;
             type[index] = wet[index] === 3
                 ? (above < 0.02 ? code.bog : code.swamp)
@@ -1249,8 +1599,6 @@ export function buildHydrology({
                     ? (moistureGrid[index] > 0.8 ? code.fen : code.marsh)
                     : code.floodplain;
         } else {
-            // A carved channel at or just above the waterline is a seasonal or
-            // dry reach, not bare hillside. The wet flag still marks a marsh.
             type[index] = code['dry-channel'];
         }
     }
@@ -1290,16 +1638,6 @@ export function buildHydrology({
     }
 
     // Waterfalls: real drops on a channel, not decoration on flat ground.
-    const waterfalls = [];
-    for (let index = 0; index < n; index++) {
-        if (!channel[index] || water[index]) continue;
-        const target = flowTarget[index];
-        if (target === index) continue;
-        const drop = heightGrid[index] - heightGrid[target];
-        if (drop < 0.030) continue;
-        const x = index % W, y = (index / W) | 0;
-        waterfalls.push({ x, y, drop: Math.round(drop * 1000) / 1000, index, flow: Math.round(flowAccum[index] * 10) / 10 });
-    }
     waterfalls.sort((a, b) => (b.drop * (1 + b.flow / 30)) - (a.drop * (1 + a.flow / 30)) || a.y - b.y || a.x - b.x);
     const chosenFalls = [];
     for (const fall of waterfalls) {
@@ -1311,12 +1649,6 @@ export function buildHydrology({
     }
 
     const baseType = type.slice();
-    let riverCells = 0, lakeCells = 0, wetlandCells = 0;
-    for (let index = 0; index < n; index++) {
-        if (channel[index]) riverCells++;
-        if (waterComponent[index] >= 0 && water[index]) lakeCells++;
-        if (wet[index]) wetlandCells++;
-    }
 
     const hydrology = {
         version: WATER_GRID_VERSION,
@@ -1334,8 +1666,14 @@ export function buildHydrology({
         flowAccum,
         flowDirection,
         flowTarget,
+        channelWidth,
+        streamOrder,
+        orderCounts,
+        maxStreamOrder,
+        confluenceCount,
         riverId,
         waterComponent,
+        lakeInflowEdges,
         rivers,
         lakes,
         springs,
@@ -1364,14 +1702,19 @@ export function buildHydrology({
     // Apply the initial levels after the static classes exist. This also sets
     // the lake shoreline wetlands and the one distance field every consumer
     // reads, so the first frame already agrees with the survey.
-    applyLakeLevels(hydrology, { refreshDistance: false });
+    applyLakeLevels(hydrology, { refreshDistance: false, initial: true });
+    // Keep the build as the cache base without copying it. The first seasonal
+    // mutation clears the cache before touching a cell, so a later build can
+    // never clone a mutated grid; until then a repeat build gets an independent
+    // copy. This removes four full-map copies and their GC churn from the cold
+    // path without changing the cache's safety contract.
     baseHydrologyCache = {
         key: cacheKey,
         heights,
         moistures,
         temperatures,
         riverPaths,
-        hydrology: cloneHydrology(hydrology),
+        hydrology,
     };
     return hydrology;
 }
@@ -1464,7 +1807,8 @@ export function hydrologyProfileAt(hydrology, x, y, {
             type: WATER_TYPES.none, typeId: 'none', label: WATER_TYPES.none.label,
             height: 0, sea: seaLevel ?? hydrology?.sea ?? 0.33, depth: 0,
             flow: 0, flowFactor: season.flowFactor, flowDirection: -1, flowLabel: '',
-            slope: 0, catchment: 0, channel: false, water: false,
+            slope: 0, catchment: 0, discharge: 0, streamOrder: 0, channelWidth: 0,
+            channel: false, water: false,
             river: null, lake: null, spring: null, waterfall: null,
             wet: 0, floodplain: false, wetland: null, shoreDistance: 99,
             iceCover: 0, frozen: false, waterTemperature: 0, salinity: 0,
@@ -1481,6 +1825,8 @@ export function hydrologyProfileAt(hydrology, x, y, {
     const lake = lakeForIndex(hydrology, index);
     const channel = hydrology.channel[index] === 1;
     const isWater = hydrology.water[index] === 1;
+    const reachWidth = channel ? number(hydrology.channelWidth?.[index], 1) : 0;
+    const streamOrder = channel ? number(hydrology.streamOrder?.[index], 1) : 0;
     const wetCode = hydrology.wet[index];
     // A lake has its own surface. Using sea - height here made every lake
     // read as sea-level even after its level moved or it dried out.
@@ -1519,6 +1865,7 @@ export function hydrologyProfileAt(hydrology, x, y, {
     const floodRisk = clamp01(
         (wetCode === 1 ? 0.5 : wetCode ? 0.36 : shoreDistance <= 2 ? 0.34 : shoreDistance <= 4 ? 0.12 : 0)
         + season.floodBias * (channel ? 0.42 : 0.18)
+        + (channel ? Math.min(0.12, reachWidth * 0.022) : 0)
         + (1 - clamp01((h - sea) / 0.1)) * 0.2
         - (lake ? 0.06 : 0)
     );
@@ -1561,6 +1908,9 @@ export function hydrologyProfileAt(hydrology, x, y, {
         flowLabel: hydrology.flowDirection[index] >= 0 ? DIRECTION_LABELS[hydrology.flowDirection[index]] : '',
         slope: Math.round(slope * 1000) / 1000,
         catchment: Math.round(hydrology.flowAccum[index]),
+        discharge: Math.round(number(hydrology.flowAccum[index]) * 10) / 10,
+        streamOrder,
+        channelWidth: Math.round(reachWidth * 100) / 100,
         channel, water: isWater,
         river, lake, spring, waterfall,
         wet: wetCode, wetland: wet, floodplain: wetCode === 1,

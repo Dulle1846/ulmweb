@@ -138,13 +138,14 @@ function facts(sample) {
         '<span data-water-fact="type" data-water-type="' + esc(sample.typeId) + '"><small>WATER TYPE</small><b>' + esc(sample.type?.label || sample.typeId) + (sample.water ? "" : " · dry") + '</b></span>' +
         '<span data-water-fact="region"><small>REGION</small><b>' + esc(sample.region.label) + ' · ' + esc(sample.region.specialty || sample.climate) + '</b></span>' +
         '<span data-water-fact="quality" data-water-quality="' + sample.quality.score + '"><small>QUALITY</small><b>' + sample.quality.score + ' · ' + esc(sample.quality.grade.label) + '</b>' + bar(sample.quality.score / 100, sample.quality.score >= 65 ? "ok" : "warn") + '</span>' +
-        '<span data-water-fact="groundwater" data-water-groundwater="' + sample.groundwater.level + '"><small>GROUNDWATER</small><b>' + pct(sample.groundwater.level) + ' · ' + sample.groundwater.depthM + ' m table · stress ' + pct(sample.groundwater.stress) + '</b>' + bar(sample.groundwater.level, sample.groundwater.stress > 0.6 ? "warn" : "ok") + '</span>' +
+        '<span data-water-fact="groundwater" data-water-groundwater="' + sample.groundwater.level + '" data-water-salinity="' + num(sample.groundwater.salinity || 0) + '"><small>GROUNDWATER</small><b>' + pct(sample.groundwater.level) + ' · ' + sample.groundwater.depthM + ' m table · stress ' + pct(sample.groundwater.stress) + (sample.groundwater.salinity > 0.01 ? ' · salt ' + pct(sample.groundwater.salinity) : '') + '</b>' + bar(sample.groundwater.level, sample.groundwater.stress > 0.6 || sample.groundwater.salinity > 0.1 ? "warn" : "ok") + '</span>' +
         '<span data-water-fact="flood" data-water-flood="' + sample.floodRisk + '"><small>FLOOD RISK</small><b>' + pct(sample.floodRisk) + (sample.floodplain ? " · floodplain" : "") + (sample.activeFlood > 0.02 ? " · " + pct(sample.activeFlood) + " FLOODWATER" : "") + '</b>' + bar(sample.floodRisk, sample.floodRisk > 0.55 || sample.activeFlood > 0.02 ? "warn" : "ok") + '</span>' +
         '<span data-water-fact="flow" data-water-flow="' + num(sample.flow) + '"><small>FLOW</small><b>' + num(sample.flow) + ' m³/s · width ' + num(sample.river?.width || 0) + ' · depth ' + num(sample.river?.depth || sample.depth) + '</b></span>' +
         '<span data-water-fact="season" data-water-season="' + esc(sample.season?.name || "") + '"><small>SEASON</small><b>' + esc(sample.season?.name || "—") + ' · melt ' + pct(sample.season?.melt || 0) + ' · ice ' + pct(sample.frozen) + '</b></span>' +
         '<span data-water-fact="wetland" data-water-wetland="' + esc(sample.wetland || "none") + '"><small>WETLAND</small><b>' + (sample.wetland ? esc(sample.wetland) : "none") + (sample.drained ? " · drained" : "") + (sample.restored ? " · restored" : "") + '</b></span>' +
         '<span data-water-fact="works" data-water-works="' + Object.keys(sample.works || {}).length + '"><small>WORKS</small><b>' + Object.keys(sample.works || {}).length + ' / 3 · ' + (sample.actions?.works?.filter(action => action.ok).length || 0) + ' buildable</b></span>' +
         '<span data-water-fact="crossing" data-water-crossing="' + esc(sample.crossingMode || "dry") + '"><small>CROSSING</small><b>' + esc(sample.crossingMode || "dry") + ' · speed ×' + num(sample.crossingSpeed || 1) + ' · travel ×' + num(sample.travelCost || 1) + '</b></span>' +
+        '<span data-water-fact="surge" data-water-surge-depth="' + num(sample.surgeDepth || 0) + '" data-water-surge-active="' + num(sample.surgeActive || 0) + '"><small>STORM SURGE</small><b>' + (sample.surgeDepth > 0.01 ? pct(sample.surgeDepth) + ' surge water' : sample.surgeActive ? sample.surgeActive + ' active · coast draining' : 'none · coast clear') + '</b>' + bar(sample.surgeDepth || 0, sample.surgeDepth > 0.02 ? "warn" : "ok") + '</span>' +
         (sample.lake ? '<span data-water-fact="lake-level" data-water-lake-level="' + esc(sample.lakeLevel) + '"><small>LAKE LEVEL</small><b>' + levelText(sample.lakeLevel) + ' · ' + (sample.lakeClosed ? "closed basin" : sample.lakeSpilling ? "spilling outlet" : "open outlet") + ' · ' + saltText(sample.salinity) + '</b></span>' : '') +
         "</div>";
 }
@@ -162,11 +163,16 @@ function workGrid(sample) {
 
 function focusCard(focus, sample) {
     const hydrology = state.hydrology;
-    const title = sample.river?.name || sample.lake?.name || sample.spring?.name || sample.type?.label || "Water survey";
-    const sub = sample.waterfall ? " · Cascade" : sample.channel ? " · Channel" : sample.water ? " · Water body" : " · Dry ground";
+    const surgeFlooded = Number(sample.surgeDepth) > 0.01;
+    const title = surgeFlooded ? "Storm-surge shore"
+        : sample.river?.name || sample.lake?.name || sample.spring?.name || sample.type?.label || "Water survey";
+    const sub = surgeFlooded ? " · Salt water inland · " + pct(sample.surgeDepth) + " deep"
+        : sample.waterfall ? " · Cascade" : sample.channel ? " · Channel" : sample.water ? " · Water body" : " · Dry ground";
     return '<article class="water-survey" data-water-survey="' + esc(sample.typeId) + '" data-water-x="' + focus.x + '" data-water-y="' + focus.y + '">' +
         '<div class="water-survey__head"><div><span class="special-biome-kicker">SURVEY TILE · ' + esc(sample.region.label) + ' · ' + esc(sample.habitat || "land") + '</span>' +
-        "<h4>" + esc(title) + sub + "</h4><p>" + esc(sample.type?.note || "A derived hydrology cell from the same terrain, climate and carved river network the world already uses.") + "</p></div>" +
+        "<h4>" + esc(title) + esc(sub) + "</h4><p>" + esc(surgeFlooded
+            ? "Marine water is standing here after the coastal storm; the province groundwater and the fields stay salted until it drains."
+            : sample.type?.note || "A derived hydrology cell from the same terrain, climate and carved river network the world already uses.") + "</p></div>" +
         '<div class="water-survey__badge"><b>' + sample.quality.score + '</b><small>WATER QUALITY</small></div></div>' +
         '<div class="water-focus"><small>WATER TILE</small><strong>' + focus.x + ' · ' + focus.y + '</strong>' +
         '<span class="water-focus__steps"><button type="button" class="transition-survey__step" data-water-step="-1" aria-label="Previous water tile">◀ PREV</button>' +
@@ -186,8 +192,13 @@ function overview(focus, sample, pulse, realm) {
     const result = state.water?.lastResult
         ? '<p class="water-result ' + (state.water.lastResult.ok ? "is-ok" : "is-fail") + '" data-water-result="' + (state.water.lastResult.ok ? "ok" : "fail") + '">' + esc(state.water.lastResult.message || "Action complete") + "</p>"
         : "";
-    const active = (sample.activeEvents || []).map(event => '<div class="water-event" data-water-event="' + esc(event.id) + '"><div><b>' + esc(event.definition?.label || event.kind) + '</b><small>Year ' + event.year + ' · severity ' + pct(event.severity) + ' · ' + esc(event.message || "") + '</small></div><button type="button" class="command-choice water-action" data-water-action="event" data-water-event="' + esc(event.id) + '"' + (event.repairCost ? "" : " disabled") + '>REPAIR DAMAGE · ' + esc(costText(event.repairCost)) + "</button></div>").join("");
-    return focusCard(focus, sample) +
+    const surges = waterEventList({ active: true }).filter(event => event.kind === "storm-surge");
+    const surgeWarning = surges.length
+        ? '<div class="water-event water-surge" data-water-surge-banner="active" data-water-surge-event="' + esc(surges[0].id) + '" data-water-surge-phase="' + num(surges[0].phase) + '" data-water-surge-peak="' + num(surges[0].peakM) + '"><div><b>STORM SURGE · COAST DRAINING</b><small>Year ' + surges[0].year + ' · ' + num(surges[0].peakM) + ' m peak · ' + pct(surges[0].phase) + ' of the surge remains · ' + num(surges[0].durationDays) + ' day event · ' + esc(surges[0].effect || "") + '</small></div>' +
+            '<button type="button" class="command-choice water-action" data-water-action="event" data-water-event="' + esc(surges[0].id) + '"' + (surges[0].recoveryFunded ? " disabled" : "") + '>' + (surges[0].recoveryFunded ? "RECOVERY FUNDED" : "FUND RECOVERY · " + esc(costText(surges[0].repairCost))) + "</button></div>"
+        : "";
+    const active = (sample.activeEvents || []).map(event => '<div class="water-event" data-water-event="' + esc(event.id) + '"><div><b>' + esc(event.definition?.label || event.kind) + '</b><small>Year ' + event.year + ' · severity ' + pct(event.severity) + ' · ' + esc(event.effect || event.message || "") + '</small></div><button type="button" class="command-choice water-action" data-water-action="event" data-water-event="' + esc(event.id) + '"' + (event.repairCost ? "" : " disabled") + '>REPAIR DAMAGE · ' + esc(costText(event.repairCost)) + "</button></div>").join("");
+    return surgeWarning + focusCard(focus, sample) +
         '<div class="water-section-title">BUILD WATER WORKS ON THIS TILE</div>' + workGrid(sample) +
         (active ? '<div class="water-section-title">ACTIVE WATER EVENTS HERE</div><div class="water-events">' + active + "</div>" : "") +
         '<div class="water-actions"><button type="button" class="command-choice water-action" data-water-action="survey" data-water-x="' + focus.x + '" data-water-y="' + focus.y + '">SURVEY AGAIN</button>' +

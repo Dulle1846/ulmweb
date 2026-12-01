@@ -491,7 +491,7 @@ export const REGIONAL_FOREST_TYPES = Object.freeze([
         short: 'Dornwald',
         profile: 'Niedrige, dornige Akazien und Commiphora über heißem, steinigem Boden; der trockenste Waldtyp des Spiels.',
         climates: ['savanna'], formations: ['savanna-woodland'],
-        temp: [0.55, 0.96], moisture: [0.06, 0.40], height: [0, 0.46], priority: 7,
+        temp: [0.55, 0.96], moisture: [0.06, 0.40], height: [0, 0.54], priority: 7,
         timber: 0.56, effects: { timber: 0.56, regrowth: 0.66, fire: 0.06, fauna: 0.84, forage: 1.0, work: 0.9 },
         species: { acacia: 0.38, camelthorn: 0.3, baobab: 0.1, marula: 0.1, juniper: 0.12 },
         goods: ['thorn-branches', 'gum-arabic', 'game', 'firewood', 'timber'],

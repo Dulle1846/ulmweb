@@ -15,6 +15,7 @@ import { addResource } from "../systems/resources.js";
 import { destroyRoad, getRoadAt, getRoadTiles } from "../systems/roads.js";
 import { coastProfileAt } from "./coast-ecology.js";
 import { coastWorkUseAt } from "./coast-works.js";
+import { beginStormSurge } from "../systems/water.js";
 
 export const COAST_HAZARD_CANDIDATE_LIMIT = 96;
 const WILD_SAMPLES = 20;
@@ -115,6 +116,24 @@ export function coastHazardCandidates() {
         add(roads[index].x, roads[index].y, { road: true });
     }
     const W = Number(state.worldW) || 0, H = Number(state.worldH) || 0;
+    // A wild row/column sample can land far inland, which made a "coastal"
+    // surge destroy a house but leave no water on the map. Add a bounded sample
+    // of the real low shoreline from the shared hydrology grid.
+    const hydrology = state.hydrology;
+    if (hydrology?.water && hydrology?.heights) {
+        const cells = W * H;
+        const stride = Math.max(1, Math.floor(cells / 240));
+        let found = 0;
+        for (let index = 1; index < cells - 1 && found < 12; index += stride) {
+            if (hydrology.water[index] || hydrology.channel[index]) continue;
+            if (hydrology.waterDistance[index] > 2) continue;
+            if (hydrology.heights[index] > hydrology.sea + 0.1) continue;
+            const x = index % W, y = (index / W) | 0;
+            if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) continue;
+            add(x, y);
+            found += 1;
+        }
+    }
     if (W > 2 && H > 2) {
         for (let index = 0; index < WILD_SAMPLES; index++) {
             const x = (index * 41 + Math.floor((Number(state.worldSeed) || 1) % 23) + Number(state.year || 1) * 13) % W;
@@ -243,9 +262,47 @@ export function updateCoastHazards({ force = false, focus = null } = {}) {
             if (destroyed.ok) events.push("DESTROYED " + destroyed.kind.toUpperCase());
         }
     }
+    // A coastal storm surge must become water on the map, not only a one-tile
+    // damage roll. The same event ledger and hydrology footprint now carry the
+    // surge inland and drain it over its bounded duration.
+    let surgeEvent = null;
+    let surgeSite = surge;
+    if (surge) {
+        const trySurge = candidate => beginStormSurge({
+            x: candidate.x,
+            y: candidate.y,
+            severity: candidate.profile.hazards.stormSurge,
+            heightM: candidate.profile.water.stormSurgeM,
+            frozen: Number(candidate.profile.ice) > 0.5,
+        });
+        let started = trySurge(surge);
+        // The highest profile score can sit on a wild inland sample where no
+        // sea reaches. Fall through the bounded candidate set to the real low
+        // shore so an accepted storm still produces water at the coast.
+        if (!started.ok) {
+            for (const candidate of candidates) {
+                if (candidate === surge) continue;
+                const profile = siteAt(candidate.x, candidate.y, candidate.use);
+                const next = trySurge({ ...candidate, profile });
+                if (!next.ok) continue;
+                started = next;
+                surgeSite = { ...candidate, profile };
+                break;
+            }
+        }
+        if (started.ok) {
+            surgeEvent = started.event;
+            events.push("SURGE WATER DRIVES INLAND · " + started.damage.buildings + " STRUCTURE(S) · " + started.damage.fields + " FIELD(S)");
+        }
+    }
     return {
         events, destroyed, candidates: candidates.length,
-        surge: surge ? { x: surge.x, y: surge.y, value: surge.profile.hazards.stormSurge, heightM: surge.profile.water.stormSurgeM } : null,
+        surge: surgeSite ? {
+            x: surgeSite.x, y: surgeSite.y, value: surgeSite.profile.hazards.stormSurge,
+            heightM: surgeSite.profile.water.stormSurgeM,
+            eventId: surgeEvent?.id || null,
+            cells: surgeEvent ? Number(state.hydrology?.surgeCells) || 0 : 0,
+        } : null,
         erosion: erosion ? { x: erosion.x, y: erosion.y, value: erosion.profile.hazards.erosion } : null,
         flood: flood ? { x: flood.x, y: flood.y, value: flood.profile.hazards.flood } : null,
         sandShift: sandShift ? { x: sandShift.x, y: sandShift.y, value: sandShift.profile.hazards.sandShift } : null,

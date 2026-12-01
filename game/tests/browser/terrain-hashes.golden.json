@@ -5,8 +5,8 @@
     "heightMap": {
       "kind": "Float32Array",
       "length": 495616,
-      "hashA": "9f0993d8",
-      "hashB": "8b1612c0"
+      "hashA": "15b9dcfc",
+      "hashB": "6c591d5e"
     },
     "moistureMap": {
       "kind": "Float32Array",

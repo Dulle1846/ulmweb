@@ -138,6 +138,7 @@ let waterOverlayZoom=NaN;
 let waterOverlayHydrology=null;
 let waterOverlayRevision=0;
 let waterOverlayWaterRevision=-1;
+let waterOverlayExploredRevision=-1;
 let waterOverlayBounds=null;
 let waterOverlayCells=null;
 let waterFrameCanvas=null;
@@ -494,10 +495,29 @@ function paintWaterHydrology(target,hydrology,minX,minY,maxX,maxY,tileSize,camer
                 const style=wet===3?"#596f4b":wet===2?"#6f8557":"#8a9463";
                 if(runStyle!==style||runAlpha!==.26){flush(x-1);runStart=x;runStyle=style;runAlpha=.26;}
             }else if(channel){
+                // Draw the reach from this cell centre to its downstream cell.
+                // A diagonal line and round caps remove the old square stamp;
+                // the stroke width is the same accumulated discharge that sizes
+                // floods and irrigation, so mountain brooks stay hairline and
+                // lowland reaches visibly widen.
                 flush(x-1);
-                target.globalAlpha=.62;
-                target.fillStyle=typeId==="dry-channel"?"#a38d62":"#65aeb5";
-                target.fillRect(x*tileSize-camera.x+Math.max(0,tileSize*.18),y*tileSize-camera.y+tileSize*.42,Math.max(1,tileSize*.64),Math.max(1,tileSize*.16));
+                const next=hydrology.flowTarget?.[index];
+                const nextX=next!==undefined&&next!==index?next%hydrology.width:x;
+                const nextY=next!==undefined&&next!==index?(next/hydrology.width)|0:y;
+                const reach=Math.max(1,hydrology.channelWidth?.[index]||1);
+                target.globalAlpha=.68;
+                // A dry reach is still part of the drainage network on the
+                // WATER layer; paint it in the water family rather than the
+                // same ochre as the flood-risk band, which used to swallow the
+                // thinner tributaries at landscape zoom.
+                target.strokeStyle=typeId==="dry-channel"?"#4f8f99":"#65aeb5";
+                target.lineCap="round";
+                target.lineJoin="round";
+                target.lineWidth=Math.max(1,Math.min(tileSize*.86,reach*tileSize*.16));
+                target.beginPath();
+                target.moveTo(x*tileSize-camera.x+tileSize*.5,y*tileSize-camera.y+tileSize*.5);
+                target.lineTo(nextX*tileSize-camera.x+tileSize*.5,nextY*tileSize-camera.y+tileSize*.5);
+                target.stroke();
             }else{
                 if(runStyle!=="#c9b98b"||runAlpha!==.14){flush(x-1);runStart=x;runStyle="#c9b98b";runAlpha=.14;}
             }
@@ -528,17 +548,30 @@ function paintWaterSeason(target,hydrology,season,minX,minY,maxX,maxY,tileSize,c
         // the lighter ochre line. Adjacent equal cells still merge.
         let runStart=-1,runStyle=null,runAlpha=0;
         const flush=endX=>{
-            if(runStart>=0&&endX>=runStart)paintRun(runStyle,runAlpha,runStart,endX,y,floodHeight);
+            // Surge cells fill the whole tile so a coastal emergency reads at a
+            // glance; river floodwater keeps the established thin strip.
+            const runHeight=runStyle==="#2f8fa4"?tileSize:floodHeight;
+            if(runStart>=0&&endX>=runStart)paintRun(runStyle,runAlpha,runStart,endX,y,runHeight);
             runStart=-1;
         };
         for(let x=minX;x<=maxX;x++){
             if(!state.explored?.[x]?.[y]){flush(x-1);continue;}
             const index=y*hydrology.width+x;
             const depth=hydrology.flood?hydrology.flood[index]/255:0;
+            const surge=hydrology.surge?hydrology.surge[index]/255:0;
             let style=null,alpha=0;
-            if(depth>0.02){
+            if(surge>0.02){
+                // A coastal surge is the same depth field with a distinct cold
+                // blue face, so the player can tell the sea from a river flood
+                // without a second overlay. Two depth bands keep a deep coast
+                // readable while letting equal cells merge into one run; the
+                // old continuous alpha painted a separate translucent square
+                // on every tile and made the whole shore look gridded.
+                style="#2f8fa4";
+                alpha=surge>.4?.58:.46;
+            }else if(depth>0.02){
                 style="#3f7d80";
-                alpha=Math.min(.62,.34+depth*.34);
+                alpha=depth>.35?.52:.4;
             }else{
                 const wet=hydrology.wet[index];
                 const distance=hydrology.waterDistance[index];
@@ -766,6 +799,7 @@ function drawMapLayer(ctx,zoom,camera,canvas){
         if(!waterOverlayCanvas||waterOverlayCanvas.width!==canvas.width||waterOverlayCanvas.height!==canvas.height
             ||waterOverlayCameraX!==camera.x||waterOverlayCameraY!==camera.y
             ||waterOverlayZoom!==zoom||waterOverlayHydrology!==hydrology
+            ||waterOverlayExploredRevision!==(Number(state.exploredRevision)||0)
             ||waterOverlayWaterRevision!==(Number(hydrology.waterRevision)||0)){
             if(!waterOverlayCanvas)waterOverlayCanvas=document.createElement("canvas");
             if(waterOverlayCanvas.width!==canvas.width||waterOverlayCanvas.height!==canvas.height){
@@ -808,6 +842,7 @@ function drawMapLayer(ctx,zoom,camera,canvas){
             waterOverlayZoom=zoom;
             waterOverlayHydrology=hydrology;
             waterOverlayWaterRevision=Number(hydrology.waterRevision)||0;
+            waterOverlayExploredRevision=Number(state.exploredRevision)||0;
             waterOverlayRevision++;
         }
         // The flood band moves continuously, but its alpha changes by less than

@@ -427,7 +427,7 @@ function carveWaterFeaturesLegacy(heights, width, height, seed, sea, options = {
     return rivers;
 }
 
-// ── water carving, generation versions 2 and 3 ─────────────────
+// ── water carving, generation versions 2, 3 and 4 ──────────────
 //
 // Version 1 lowered complete discs to `sea - 0.012`. That made flat plates
 // with vertical rims: at four samples per tile a small pond could only be an
@@ -437,9 +437,13 @@ function carveWaterFeaturesLegacy(heights, width, height, seed, sea, options = {
 // Version 3 keeps the same water bodies but blends the bank into the untouched
 // local slope. A fixed bank slope cut a shelf into steep hillsides and ended in
 // a one-sample wall; the blend reaches the original height with zero slope at
-// the outer edge instead. Saved realms keep their generation version: version
-// 2 remains available for old saves, version 1 for pre-v2 saves.
-export const TERRAIN_GENERATION_VERSION = 3;
+// the outer edge instead. Version 4 keeps that bank treatment but carves a
+// monotone bed and attaches real tributary reaches to the main channels, so
+// the derived hydrology can build one flow-accumulation tree instead of a set
+// of independent source-to-sea traces. Saved realms keep their generation
+// version: version 3 remains available for old saves, version 2 for older
+// saves, and version 1 for pre-v2 saves.
+export const TERRAIN_GENERATION_VERSION = 4;
 
 // A save without a version marker belongs to version 1. Versions 2 and 3 are
 // rebuilt with their original generator; an unknown newer version falls back to
@@ -502,10 +506,67 @@ function carveBasin(heights, width, height, cx, cy, radius, bed, bankSlope, bank
     }
 }
 
+function carveMonotoneRiverPath(heights, width, height, sea, path, channelWidth,
+    smoothBank, bedByIndex, { branch = false } = {}) {
+    if (!Array.isArray(path) || path.length < 2) return;
+    const limit = branch ? path.length - 1 : path.length;
+    if (limit < 1) return;
+    const source = path[0];
+    const mouth = path[path.length - 1];
+    const startBed = heights[source] - 0.028;
+    let endBed;
+    if (branch) {
+        const parentBed = bedByIndex[mouth];
+        endBed = Number.isFinite(parentBed)
+            ? parentBed + 0.0012
+            : heights[mouth] - 0.038;
+    } else {
+        endBed = heights[mouth] < sea - 0.002 ? sea - 0.018 : heights[mouth] - 0.042;
+    }
+    let previousBed = startBed;
+    for (let position = 0; position < limit; position++) {
+        const index = path[position];
+        const t = limit <= 1 ? 1 : position / (limit - 1);
+        let bed = startBed + (endBed - startBed) * t;
+        // Keep the centre line below every current side neighbour. This is the
+        // cheap equivalent of a hydraulic carve: the D8 network sees the bed as
+        // the lowest route without a second flow calculation in the terrain
+        // generator. Heights are mutated in path order, so the downstream cell
+        // is lowered again when its own turn arrives.
+        let localMin = heights[index];
+        const x = index % width, y = (index / width) | 0;
+        for (let oy = -1; oy <= 1; oy++) {
+            for (let ox = -1; ox <= 1; ox++) {
+                if (!ox && !oy) continue;
+                const nx = x + ox, ny = y + oy;
+                if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+                localMin = Math.min(localMin, heights[ny * width + nx]);
+            }
+        }
+        bed = Math.min(bed, heights[index] - 0.012, localMin - 0.006);
+        if (position > 0) bed = Math.min(bed, previousBed - 0.00018);
+        // A tributary must stay above the main bed at its junction, otherwise
+        // the D8 tree would reverse the branch into its parent.
+        if (branch && position === limit - 1) {
+            bed = Math.max(bed, endBed);
+            if (position > 0) bed = Math.min(bed, previousBed - 0.00018);
+        }
+        const px = x, py = y;
+        const wobble = 0.86 + 0.24 * Math.sin(px * 0.13 + py * 0.09 + (source % 29) * 0.17);
+        carveBasin(heights, width, height, px, py,
+            channelWidth * wobble * (branch ? 0.58 + 0.42 * t : 1),
+            bed, 0.028, 1.6, px * 0.7, py * 0.9, false, smoothBank,
+            branch ? 4 : 6);
+        bedByIndex[index] = bed;
+        previousBed = bed;
+    }
+}
+
 export function carveWaterFeatures(heights, width, height, seed, sea, options = {}) {
     const version = Number(options.__terrainVersion) || TERRAIN_GENERATION_VERSION;
     if (version < 2) return carveWaterFeaturesLegacy(heights, width, height, seed, sea, options);
     const smoothBank = version >= 3;
+    const monotoneCarve = version >= 4;
 
     const rand = hashSeed(seed ^ 0x9e3779b9);
     const riverSetting = sliderValue(options, 'rivers');
@@ -522,6 +583,7 @@ export function carveWaterFeatures(heights, width, height, seed, sea, options = 
     const channelWidth = 1.05 * resolution;
     const bodies = [];
     const rivers = [];
+    const networkBed = monotoneCarve ? new Float32Array(width * height).fill(NaN) : null;
     const width2 = width - 2;
 
     for (let attempt = 0; attempt < riverBudget * 18 && rivers.length < riverBudget; attempt++) {
@@ -567,19 +629,24 @@ export function carveWaterFeatures(heights, width, height, seed, sea, options = 
 
         if (path.length < 12) continue;
 
-        // Carve a valley with a soft cross-section. The bed only drops below
-        // sea level in the lower reaches, so a river is a dry valley on high
-        // ground and gains water as it descends instead of climbing a canal.
-        for (const index of path) {
-            const px = index % width;
-            const py = (index / width) | 0;
-            const wobble = 0.9 + 0.28 * Math.sin(px * 0.11 + py * 0.07 + (seed % 31) * 0.13);
-            // The bed is relative to the local ground. The channel is dry on
-            // high ground and fills only where its bed falls below sea level.
-            const bed = heights[index] - 0.045;
-            carveBasin(heights, width, height, px, py, channelWidth * wobble, bed,
-                0.030, 1.7 * resolution, px * 0.7, py * 0.9, false, smoothBank,
-                6 * resolution);
+        // Carve a valley with a soft cross-section. From version 4 the bed is
+        // strictly monotone along the path; the old local-height bed could rise
+        // downstream, leaving most channel cells as D8 sinks and preventing any
+        // real flow accumulation. High ground stays dry, but the whole reach is
+        // now a connected downhill route into its mouth or basin.
+        if (!monotoneCarve) {
+            for (const index of path) {
+                const px = index % width;
+                const py = (index / width) | 0;
+                const wobble = 0.9 + 0.28 * Math.sin(px * 0.11 + py * 0.07 + (seed % 31) * 0.13);
+                const bed = heights[index] - 0.045;
+                carveBasin(heights, width, height, px, py, channelWidth * wobble, bed,
+                    0.030, 1.7 * resolution, px * 0.7, py * 0.9, false, smoothBank,
+                    6 * resolution);
+            }
+        } else {
+            carveMonotoneRiverPath(heights, width, height, sea, path, channelWidth,
+                smoothBank, networkBed, { branch: false });
         }
         rivers.push(path);
     }

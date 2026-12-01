@@ -2,9 +2,9 @@
   "version": 2,
   "generatedBy": "scripts/spec-audit.mjs",
   "scope": "All numbered 1.1, 1.2.1–1.2.18, 1.3 and 1.4 requirements, including the 1.2.23.1.151–270 forest economy, culture, warfare and presentation with the field guide and the 1.2.23.2–16 frontier biome catalogue, plus the documented 2.x phases, 3.3–4.0 roadmap points, the 3.11 expedition chain, 3.8.14 noble arbitration, 3.9.12 atlas quest follow-ups, the 3.12 keyboard-only play contract and the 3.13 low-end panel audit contract.",
-  "commit": "48e2ddbb8e34dc580d54e2b017a8e4fa930bc5df",
-  "sourceHash": "0b22ae0d7d10cc20ef29593535d469bfc8a66259b2cd0b159afe92acdb7a3ade",
-  "generatedAt": "2026-11-30T19:05:36+01:00",
+  "commit": "07d26920434d9ae9d91ae37c1bdd1dea74734bcd",
+  "sourceHash": "25792490015a6a4cc013d37a07003902408e86c8ca6f2e071ec3cf8d6053495b",
+  "generatedAt": "2026-12-01T07:46:41+01:00",
   "totals": {
     "total": 1878,
     "implemented": 1878,
@@ -46695,6 +46695,10 @@
             "js/systems/water.js#buildWaterWorkAt (work action)",
             "js/systems/water.js#updateWater (annual ledger)",
             "js/systems/water.js#updateWaterSeason (seasonal ledger)",
+            "js/systems/water.js#beginStormSurge (storm surge event)",
+            "js/systems/water.js#advanceStormSurges (surge recession)",
+            "js/systems/water.js#waterSurgeAt (surge depth read)",
+            "js/world/coast-hazards.js#updateCoastHazards (coastal hazard trigger)",
             "js/systems/water.js#waterSurveyAt (survey)",
             "js/systems/water.js#waterAgricultureFactorAt (agriculture)",
             "js/systems/water.js#waterIndustryFactorAt (industry)",
@@ -46710,7 +46714,8 @@
           "tests": [
             "tests/systems/water.test.js",
             "tests/spec/spec-audit.test.js",
-            "tests/browser/water-ui.mjs"
+            "tests/browser/water-ui.mjs",
+            "tests/browser/storm-surge-ui.mjs"
           ],
           "probe": null
         },
@@ -46730,6 +46735,10 @@
             "js/systems/water.js#buildWaterWorkAt (work action)",
             "js/systems/water.js#updateWater (annual ledger)",
             "js/systems/water.js#updateWaterSeason (seasonal ledger)",
+            "js/systems/water.js#beginStormSurge (storm surge event)",
+            "js/systems/water.js#advanceStormSurges (surge recession)",
+            "js/systems/water.js#waterSurgeAt (surge depth read)",
+            "js/world/coast-hazards.js#updateCoastHazards (coastal hazard trigger)",
             "js/systems/water.js#waterSurveyAt (survey)",
             "js/systems/water.js#waterAgricultureFactorAt (agriculture)",
             "js/systems/water.js#waterIndustryFactorAt (industry)",
@@ -46745,7 +46754,8 @@
           "tests": [
             "tests/systems/water.test.js",
             "tests/spec/spec-audit.test.js",
-            "tests/browser/water-ui.mjs"
+            "tests/browser/water-ui.mjs",
+            "tests/browser/storm-surge-ui.mjs"
           ],
           "probe": null
         },
@@ -46765,6 +46775,10 @@
             "js/systems/water.js#buildWaterWorkAt (work action)",
             "js/systems/water.js#updateWater (annual ledger)",
             "js/systems/water.js#updateWaterSeason (seasonal ledger)",
+            "js/systems/water.js#beginStormSurge (storm surge event)",
+            "js/systems/water.js#advanceStormSurges (surge recession)",
+            "js/systems/water.js#waterSurgeAt (surge depth read)",
+            "js/world/coast-hazards.js#updateCoastHazards (coastal hazard trigger)",
             "js/systems/water.js#waterSurveyAt (survey)",
             "js/systems/water.js#waterAgricultureFactorAt (agriculture)",
             "js/systems/water.js#waterIndustryFactorAt (industry)",
@@ -46780,7 +46794,8 @@
           "tests": [
             "tests/systems/water.test.js",
             "tests/spec/spec-audit.test.js",
-            "tests/browser/water-ui.mjs"
+            "tests/browser/water-ui.mjs",
+            "tests/browser/storm-surge-ui.mjs"
           ],
           "probe": null
         },
@@ -46800,6 +46815,10 @@
             "js/systems/water.js#buildWaterWorkAt (work action)",
             "js/systems/water.js#updateWater (annual ledger)",
             "js/systems/water.js#updateWaterSeason (seasonal ledger)",
+            "js/systems/water.js#beginStormSurge (storm surge event)",
+            "js/systems/water.js#advanceStormSurges (surge recession)",
+            "js/systems/water.js#waterSurgeAt (surge depth read)",
+            "js/world/coast-hazards.js#updateCoastHazards (coastal hazard trigger)",
             "js/systems/water.js#waterSurveyAt (survey)",
             "js/systems/water.js#waterAgricultureFactorAt (agriculture)",
             "js/systems/water.js#waterIndustryFactorAt (industry)",
@@ -46815,7 +46834,8 @@
           "tests": [
             "tests/systems/water.test.js",
             "tests/spec/spec-audit.test.js",
-            "tests/browser/water-ui.mjs"
+            "tests/browser/water-ui.mjs",
+            "tests/browser/storm-surge-ui.mjs"
           ],
           "probe": null
         },
@@ -46835,6 +46855,10 @@
             "js/systems/water.js#buildWaterWorkAt (work action)",
             "js/systems/water.js#updateWater (annual ledger)",
             "js/systems/water.js#updateWaterSeason (seasonal ledger)",
+            "js/systems/water.js#beginStormSurge (storm surge event)",
+            "js/systems/water.js#advanceStormSurges (surge recession)",
+            "js/systems/water.js#waterSurgeAt (surge depth read)",
+            "js/world/coast-hazards.js#updateCoastHazards (coastal hazard trigger)",
             "js/systems/water.js#waterSurveyAt (survey)",
             "js/systems/water.js#waterAgricultureFactorAt (agriculture)",
             "js/systems/water.js#waterIndustryFactorAt (industry)",
@@ -46850,7 +46874,8 @@
           "tests": [
             "tests/systems/water.test.js",
             "tests/spec/spec-audit.test.js",
-            "tests/browser/water-ui.mjs"
+            "tests/browser/water-ui.mjs",
+            "tests/browser/storm-surge-ui.mjs"
           ],
           "probe": null
         },
@@ -46870,6 +46895,10 @@
             "js/systems/water.js#buildWaterWorkAt (work action)",
             "js/systems/water.js#updateWater (annual ledger)",
             "js/systems/water.js#updateWaterSeason (seasonal ledger)",
+            "js/systems/water.js#beginStormSurge (storm surge event)",
+            "js/systems/water.js#advanceStormSurges (surge recession)",
+            "js/systems/water.js#waterSurgeAt (surge depth read)",
+            "js/world/coast-hazards.js#updateCoastHazards (coastal hazard trigger)",
             "js/systems/water.js#waterSurveyAt (survey)",
             "js/systems/water.js#waterAgricultureFactorAt (agriculture)",
             "js/systems/water.js#waterIndustryFactorAt (industry)",
@@ -46885,7 +46914,8 @@
           "tests": [
             "tests/systems/water.test.js",
             "tests/spec/spec-audit.test.js",
-            "tests/browser/water-ui.mjs"
+            "tests/browser/water-ui.mjs",
+            "tests/browser/storm-surge-ui.mjs"
           ],
           "probe": null
         },
@@ -46905,6 +46935,10 @@
             "js/systems/water.js#buildWaterWorkAt (work action)",
             "js/systems/water.js#updateWater (annual ledger)",
             "js/systems/water.js#updateWaterSeason (seasonal ledger)",
+            "js/systems/water.js#beginStormSurge (storm surge event)",
+            "js/systems/water.js#advanceStormSurges (surge recession)",
+            "js/systems/water.js#waterSurgeAt (surge depth read)",
+            "js/world/coast-hazards.js#updateCoastHazards (coastal hazard trigger)",
             "js/systems/water.js#waterSurveyAt (survey)",
             "js/systems/water.js#waterAgricultureFactorAt (agriculture)",
             "js/systems/water.js#waterIndustryFactorAt (industry)",
@@ -46920,7 +46954,8 @@
           "tests": [
             "tests/systems/water.test.js",
             "tests/spec/spec-audit.test.js",
-            "tests/browser/water-ui.mjs"
+            "tests/browser/water-ui.mjs",
+            "tests/browser/storm-surge-ui.mjs"
           ],
           "probe": null
         },
@@ -46940,6 +46975,10 @@
             "js/systems/water.js#buildWaterWorkAt (work action)",
             "js/systems/water.js#updateWater (annual ledger)",
             "js/systems/water.js#updateWaterSeason (seasonal ledger)",
+            "js/systems/water.js#beginStormSurge (storm surge event)",
+            "js/systems/water.js#advanceStormSurges (surge recession)",
+            "js/systems/water.js#waterSurgeAt (surge depth read)",
+            "js/world/coast-hazards.js#updateCoastHazards (coastal hazard trigger)",
             "js/systems/water.js#waterSurveyAt (survey)",
             "js/systems/water.js#waterAgricultureFactorAt (agriculture)",
             "js/systems/water.js#waterIndustryFactorAt (industry)",
@@ -46955,7 +46994,8 @@
           "tests": [
             "tests/systems/water.test.js",
             "tests/spec/spec-audit.test.js",
-            "tests/browser/water-ui.mjs"
+            "tests/browser/water-ui.mjs",
+            "tests/browser/storm-surge-ui.mjs"
           ],
           "probe": null
         },
@@ -46963,7 +47003,7 @@
           "id": "1.5.9",
           "label": "Floods, floodplains and flood risk",
           "sourceStatus": "Implemented",
-          "docEvidence": "per-tile flood risk, flood/flash-flood events, levees, reservoirs, construction rejection",
+          "docEvidence": "per-tile flood risk, flood/flash-flood and coastal storm-surge events, surge salinity/recession, levees, reservoirs, construction rejection",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -46975,6 +47015,10 @@
             "js/systems/water.js#buildWaterWorkAt (work action)",
             "js/systems/water.js#updateWater (annual ledger)",
             "js/systems/water.js#updateWaterSeason (seasonal ledger)",
+            "js/systems/water.js#beginStormSurge (storm surge event)",
+            "js/systems/water.js#advanceStormSurges (surge recession)",
+            "js/systems/water.js#waterSurgeAt (surge depth read)",
+            "js/world/coast-hazards.js#updateCoastHazards (coastal hazard trigger)",
             "js/systems/water.js#waterSurveyAt (survey)",
             "js/systems/water.js#waterAgricultureFactorAt (agriculture)",
             "js/systems/water.js#waterIndustryFactorAt (industry)",
@@ -46990,7 +47034,8 @@
           "tests": [
             "tests/systems/water.test.js",
             "tests/spec/spec-audit.test.js",
-            "tests/browser/water-ui.mjs"
+            "tests/browser/water-ui.mjs",
+            "tests/browser/storm-surge-ui.mjs"
           ],
           "probe": null
         },
@@ -46998,7 +47043,7 @@
           "id": "1.5.10",
           "label": "Frozen water and ice",
           "sourceStatus": "Implemented",
-          "docEvidence": "snow/temperature/flow/depth ice model, frozen state, navigation block, ice-jam event",
+          "docEvidence": "snow/temperature/flow/depth ice model, frozen state, navigation block, ice-jam event, shore-ice surge attenuation",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -47010,6 +47055,10 @@
             "js/systems/water.js#buildWaterWorkAt (work action)",
             "js/systems/water.js#updateWater (annual ledger)",
             "js/systems/water.js#updateWaterSeason (seasonal ledger)",
+            "js/systems/water.js#beginStormSurge (storm surge event)",
+            "js/systems/water.js#advanceStormSurges (surge recession)",
+            "js/systems/water.js#waterSurgeAt (surge depth read)",
+            "js/world/coast-hazards.js#updateCoastHazards (coastal hazard trigger)",
             "js/systems/water.js#waterSurveyAt (survey)",
             "js/systems/water.js#waterAgricultureFactorAt (agriculture)",
             "js/systems/water.js#waterIndustryFactorAt (industry)",
@@ -47025,7 +47074,8 @@
           "tests": [
             "tests/systems/water.test.js",
             "tests/spec/spec-audit.test.js",
-            "tests/browser/water-ui.mjs"
+            "tests/browser/water-ui.mjs",
+            "tests/browser/storm-surge-ui.mjs"
           ],
           "probe": null
         },
@@ -47045,6 +47095,10 @@
             "js/systems/water.js#buildWaterWorkAt (work action)",
             "js/systems/water.js#updateWater (annual ledger)",
             "js/systems/water.js#updateWaterSeason (seasonal ledger)",
+            "js/systems/water.js#beginStormSurge (storm surge event)",
+            "js/systems/water.js#advanceStormSurges (surge recession)",
+            "js/systems/water.js#waterSurgeAt (surge depth read)",
+            "js/world/coast-hazards.js#updateCoastHazards (coastal hazard trigger)",
             "js/systems/water.js#waterSurveyAt (survey)",
             "js/systems/water.js#waterAgricultureFactorAt (agriculture)",
             "js/systems/water.js#waterIndustryFactorAt (industry)",
@@ -47060,7 +47114,8 @@
           "tests": [
             "tests/systems/water.test.js",
             "tests/spec/spec-audit.test.js",
-            "tests/browser/water-ui.mjs"
+            "tests/browser/water-ui.mjs",
+            "tests/browser/storm-surge-ui.mjs"
           ],
           "probe": null
         },
@@ -47080,6 +47135,10 @@
             "js/systems/water.js#buildWaterWorkAt (work action)",
             "js/systems/water.js#updateWater (annual ledger)",
             "js/systems/water.js#updateWaterSeason (seasonal ledger)",
+            "js/systems/water.js#beginStormSurge (storm surge event)",
+            "js/systems/water.js#advanceStormSurges (surge recession)",
+            "js/systems/water.js#waterSurgeAt (surge depth read)",
+            "js/world/coast-hazards.js#updateCoastHazards (coastal hazard trigger)",
             "js/systems/water.js#waterSurveyAt (survey)",
             "js/systems/water.js#waterAgricultureFactorAt (agriculture)",
             "js/systems/water.js#waterIndustryFactorAt (industry)",
@@ -47095,7 +47154,8 @@
           "tests": [
             "tests/systems/water.test.js",
             "tests/spec/spec-audit.test.js",
-            "tests/browser/water-ui.mjs"
+            "tests/browser/water-ui.mjs",
+            "tests/browser/storm-surge-ui.mjs"
           ],
           "probe": null
         }
@@ -47147,6 +47207,30 @@
           "file": "js/systems/water.js",
           "symbol": "updateWaterSeason",
           "role": "seasonal ledger",
+          "valid": true
+        },
+        {
+          "file": "js/systems/water.js",
+          "symbol": "beginStormSurge",
+          "role": "storm surge event",
+          "valid": true
+        },
+        {
+          "file": "js/systems/water.js",
+          "symbol": "advanceStormSurges",
+          "role": "surge recession",
+          "valid": true
+        },
+        {
+          "file": "js/systems/water.js",
+          "symbol": "waterSurgeAt",
+          "role": "surge depth read",
+          "valid": true
+        },
+        {
+          "file": "js/world/coast-hazards.js",
+          "symbol": "updateCoastHazards",
+          "role": "coastal hazard trigger",
           "valid": true
         },
         {
@@ -47227,6 +47311,10 @@
         },
         {
           "file": "tests/browser/water-ui.mjs",
+          "valid": true
+        },
+        {
+          "file": "tests/browser/storm-surge-ui.mjs",
           "valid": true
         }
       ],

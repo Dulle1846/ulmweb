@@ -18,7 +18,7 @@ import { state } from "../core/state.js";
 import { TYPE } from "../core/types.js";
 import { addResource } from "./resources.js";
 import { recordResourceMovement } from "./goods-book.js";
-import { destroyRoad, getRoadAt } from "./roads.js";
+import { destroyRoad, getRoadAt, getRoadTiles } from "./roads.js";
 import { buildingLabel } from "./city-config.js";
 import { getTerrainSampleAt } from "./resource-geography.js";
 import { GEOLOGY_REGIONS, geologyRegionFor } from "../world/geology.js";
@@ -51,6 +51,11 @@ const FLOOD_LIMITS = Object.freeze({
     maxEvents: 4,
     maxAge: 3,
 });
+const SURGE_LIMITS = Object.freeze({
+    maxCells: 1200,
+    maxEvents: 2,
+    maxDuration: 180,
+});
 
 export const WATER_SYSTEM_LIMITS = Object.freeze({
     version: WATER_VERSION,
@@ -63,6 +68,7 @@ export const WATER_SYSTEM_LIMITS = Object.freeze({
     goods: Object.keys(WATER_GOODS).length,
     requirements: WATER_REQUIREMENTS.length,
     maxWorksPerTile: WATER_LIMITS.worksPerTile,
+    surges: WATER_LIMITS.surges,
 });
 
 function tileKey(x, y) { return Math.floor(number(x)) + ":" + Math.floor(number(y)); }
@@ -116,6 +122,8 @@ function initialRegions(seed) {
             drought: 0,
             shortage: 0,
             shock: 0,
+            salinity: 0,
+            intrusion: 0,
             lastYear: 0,
         };
     });
@@ -151,7 +159,7 @@ function emptyStats() {
         irrigatedArea: 0, protectedArea: 0, drinkingCoverage: 0,
         navigation: 0, floodProtection: 0, quality: 80, groundwaterStress: 0,
         fisheryStock: 0, reservoirStorage: 0, population: 0, foodOutput: 0,
-        iceExtent: 0, wetlandHealth: 0,
+        iceExtent: 0, wetlandHealth: 0, surgeCells: 0, surgeMax: 0, salinity: 0,
     };
 }
 
@@ -215,6 +223,7 @@ function eventDefinition(value) {
 function normalizeEvent(raw) {
     if (!raw || typeof raw !== "object") return null;
     const definition = eventDefinition(raw.kind);
+    const surge = definition.kind === "surge";
     return {
         id: String(raw.id || (definition.id + ":" + raw.year + ":" + raw.x + ":" + raw.y)).slice(0, 96),
         kind: definition.id,
@@ -232,6 +241,17 @@ function normalizeEvent(raw) {
             stone: clamp(Math.floor(number(raw.repairCost.stone)), 0, 1000),
         } : { gold: 4, wood: 3, stone: 0 },
         effect: String(raw.effect || "").slice(0, 180),
+        // Optional surge record. A v1 save simply has none; a current surge
+        // restores its exact start day, duration and one-time-damage marker.
+        startedDay: surge ? clamp(Math.floor(number(raw.startedDay, state.dayOfYear || 0)), 0, 399) : 0,
+        durationDays: surge ? clamp(Math.floor(number(raw.durationDays, 90)), 1, 240) : 0,
+        peakM: surge ? round(clamp(number(raw.peakM, 2), 0, 12), 2) : 0,
+        frozen: surge ? raw.frozen === true : false,
+        damageApplied: surge ? raw.damageApplied === true : false,
+        recoveryFunded: surge ? raw.recoveryFunded === true : false,
+        phase: surge ? round(clamp(number(raw.phase, 1), 0, 1), 3) : 0,
+        landfallX: surge ? Math.floor(number(raw.landfallX, raw.x)) : 0,
+        landfallY: surge ? Math.floor(number(raw.landfallY, raw.y)) : 0,
     };
 }
 
@@ -261,10 +281,12 @@ function normalizeRegions(raw, seed) {
             recharge: round(clamp(number(entry.recharge), 0, 20), 3),
             extraction: round(clamp(number(entry.extraction), 0, 60), 3),
             drought: round(clamp(number(entry.drought), 0, 1), 3),
-            // Derived annually; kept in the save so an in-flight drought or
-            // contamination shock survives a reload instead of vanishing.
+            // Derived annually; kept in the save so an in-flight drought,
+            // contamination shock or storm-surge salt load survives a reload.
             shortage: round(clamp(number(entry.shortage), 0, 1), 3),
             shock: round(clamp(number(entry.shock), 0, 1), 3),
+            salinity: round(clamp(number(entry.salinity), 0, 1), 3),
+            intrusion: round(clamp(number(entry.intrusion), 0, 1), 3),
             lastYear: clamp(Math.floor(number(entry.lastYear)), 0, 100000),
         };
     }
@@ -453,17 +475,25 @@ function balanceLakes(model, season) {
         maxDrought = Math.max(maxDrought, clamp01(number(region.drought)));
     }
     // River discharge entering each lake: a channel cell on the basin edge.
-    for (let index = 0; index < hydrology.lakeBasin.length; index++) {
-        const id = hydrology.lakeBasin[index];
-        if (id < 0 || !hydrology.channel[index]) continue;
-        const x = index % hydrology.width, y = (index / hydrology.width) | 0;
-        for (let d = 0; d < 4; d++) {
-            const nx = x + (d === 0 ? 1 : d === 1 ? -1 : 0);
-            const ny = y + (d === 2 ? 1 : d === 3 ? -1 : 0);
-            if (nx < 0 || ny < 0 || nx >= hydrology.width || ny >= hydrology.height) continue;
-            const neighbour = ny * hydrology.width + nx;
-            if (hydrology.lakeBasin[neighbour] === id) {
-                inflow[id] += hydrology.flowAccum[index] * 0.00055 * season.flowFactor;
+    // The immutable edge list is built with the grid, so the seasonal balance
+    // never scans the whole map merely to rediscover the same shoreline cells.
+    if (hydrology.lakeInflowEdges) {
+        for (const [id, index] of hydrology.lakeInflowEdges) {
+            if (id >= 0 && id < inflow.length) inflow[id] += hydrology.flowAccum[index] * 0.00055 * season.flowFactor;
+        }
+    } else {
+        for (let index = 0; index < hydrology.lakeBasin.length; index++) {
+            const id = hydrology.lakeBasin[index];
+            if (id < 0 || !hydrology.channel[index]) continue;
+            const x = index % hydrology.width, y = (index / hydrology.width) | 0;
+            for (let d = 0; d < 4; d++) {
+                const nx = x + (d === 0 ? 1 : d === 1 ? -1 : 0);
+                const ny = y + (d === 2 ? 1 : d === 3 ? -1 : 0);
+                if (nx < 0 || ny < 0 || nx >= hydrology.width || ny >= hydrology.height) continue;
+                const neighbour = ny * hydrology.width + nx;
+                if (hydrology.lakeBasin[neighbour] === id) {
+                    inflow[id] += hydrology.flowAccum[index] * 0.00055 * season.flowFactor;
+                }
             }
         }
     }
@@ -584,7 +614,7 @@ function regionStateFor(model, region) {
         model.regions[region.id] = normalized[region.id] || {
             id: region.id, label: region.label, level: 0.55, base: 0.55,
             pollution: 0.04, quality: 84, recharge: 0, extraction: 0, drought: 0,
-            shortage: 0, shock: 0, lastYear: 0,
+            shortage: 0, shock: 0, salinity: 0, intrusion: 0, lastYear: 0,
         };
     }
     return model.regions[region.id];
@@ -632,6 +662,8 @@ function qualityForProfile(profile, regionState, tile, effects) {
         - pollution * 42
         - drought * 10
         - shock * 20
+        - number(regionState?.salinity) * 22
+        - number(regionState?.intrusion) * 12
         + filter * 11
         + restoration * 5
         - (tile?.drained ? 4 : 0)
@@ -656,6 +688,8 @@ function groundwaterForProfile(profile, regionState) {
         stress: round(clamp01(number(regionState?.extraction) / 8), 3),
         drought: round(clamp01(number(regionState?.drought)), 3),
         shortage: round(clamp01(number(regionState?.shortage)), 3),
+        salinity: round(clamp01(number(regionState?.salinity)), 3),
+        intrusion: round(clamp01(number(regionState?.intrusion)), 3),
     };
 }
 
@@ -718,13 +752,22 @@ function rebuildDerived(model) {
         hydrology.floodCells = flood.cells;
         hydrology.floodCoverage = flood.coverage;
         hydrology.floodMax = flood.maxDepth;
+        hydrology.surge = flood.surgeField;
+        hydrology.surgeCells = flood.surgeCells;
+        hydrology.surgeMax = flood.surgeMaxDepth;
         hydrology.riverPollution = river.penalty;
+        hydrology.riverLoad = river.load;
         hydrology.riverLakePollution = river.lakes;
         // Presentation cache key: a new flood/levee changes this without any
         // camera movement, so the overlay knows to repaint its seasonal layer.
         hydrology.waterRevision = model.revision;
     }
     derivedCache = { key, tiles, revision: model.revision, flood, river };
+    return derivedCache;
+}
+
+function ensureDerivedForRead(model = ensureWater()) {
+    if (!derivedCache || derivedCache.revision !== model.revision) rebuildDerived(model);
     return derivedCache;
 }
 
@@ -742,10 +785,88 @@ function effectsForModel(model, x, y) {
 // reservoirs take depth out of it, and the result is a single byte grid both
 // the simulation and the map overlay read. The pass is capped (FLOOD_LIMITS)
 // and rebuilt only when the water ledger revision changes.
+function surgeAgeDays(event, nowYear = state.year, nowDay = state.dayOfYear) {
+    const year = Math.max(1, Math.floor(number(event?.year, nowYear || 1)));
+    const started = clamp(Math.floor(number(event?.startedDay, 0)), 0, 399);
+    const day = ((Math.floor(number(nowDay, 0)) % 360) + 360) % 360;
+    return Math.max(0, (Math.max(1, Math.floor(number(nowYear, 1))) - year) * 360 + day - started);
+}
+
+function surgeDuration(event) {
+    return clamp(Math.floor(number(event?.durationDays, 90)), 1, SURGE_LIMITS.maxDuration);
+}
+
+/** 1 at landfall, falling to 0 at the end of the event's bounded duration. */
+export function stormSurgeRecession(event) {
+    const duration = surgeDuration(event);
+    const age = surgeAgeDays(event);
+    if (age >= duration) return 0;
+    return round(clamp(1 - Math.pow(age / duration, 1.35), 0, 1), 3);
+}
+
+function surgeSources(model) {
+    return (model.events || []).filter(entry => entry.active && entry.kind === "storm-surge")
+        .slice(-SURGE_LIMITS.maxEvents);
+}
+
+// A surge starts at the nearest real sea edge, not at an arbitrary inland
+// coordinate. The scan is bounded to 12 tiles around the coast-hazard target
+// and runs only when an event is born.
+function nearestSeaInlet(hydrology, x, y, radius = 12) {
+    const width = hydrology.width, height = hydrology.height;
+    const cx = Math.floor(number(x)), cy = Math.floor(number(y));
+    let best = null;
+    for (let oy = -radius; oy <= radius; oy++) {
+        for (let ox = -radius; ox <= radius; ox++) {
+            const sx = cx + ox, sy = cy + oy;
+            if (sx < 0 || sy < 0 || sx >= width || sy >= height) continue;
+            const index = sy * width + sx;
+            if (hydrology.waterComponent?.[index] !== -2) continue;
+            const score = Math.hypot(ox, oy);
+            if (!best || score < best.score) best = { x: sx, y: sy, index, score };
+        }
+    }
+    return best;
+}
+
+function surgeLandfallAt(hydrology, x, y) {
+    const originalX = Math.floor(number(x)), originalY = Math.floor(number(y));
+    const originalIndex = hydrologyIndexAt(hydrology, originalX, originalY);
+    const sea = nearestSeaInlet(hydrology, originalX, originalY, 14);
+    // Keep the caller's exact tile only when it is genuinely beside the sea.
+    // A riverbank or lake margin is not a marine landfall.
+    if (sea && sea.score <= 5 && originalIndex >= 0 && !hydrology.water[originalIndex]
+        && !hydrology.channel[originalIndex]) {
+        return { x: originalX, y: originalY, index: originalIndex, score: 0 };
+    }
+    let best = null;
+    const considerLand = (cx, cy, radius) => {
+        for (let oy = -radius; oy <= radius; oy++) {
+            for (let ox = -radius; ox <= radius; ox++) {
+                const nx = cx + ox, ny = cy + oy;
+                if (nx < 0 || ny < 0 || nx >= hydrology.width || ny >= hydrology.height) continue;
+                const index = ny * hydrology.width + nx;
+                if (hydrology.water[index] || hydrology.channel[index]) continue;
+                const distance = Math.hypot(nx - cx, ny - cy);
+                const score = distance + Math.hypot(nx - originalX, ny - originalY) * 0.05
+                    + hydrology.heights[index] * 4
+                    + Math.min(6, number(hydrology.waterDistance[index], 6)) * 0.3;
+                if (!best || score < best.score) best = { x: nx, y: ny, index, score };
+            }
+        }
+    };
+    if (sea) considerLand(sea.x, sea.y, 12);
+    // No sea within the bounded neighbourhood means the coast-hazard target is
+    // not a real coast. Refuse the event rather than painting a surge on an
+    // inland province where no marine water can reach.
+    return best;
+}
+
 function buildFloodField(model, hydrology, effectTiles) {
-    if (!hydrology || !hydrology.heights) return { field: null, cells: 0, coverage: 0, maxDepth: 0 };
+    if (!hydrology || !hydrology.heights) return { field: null, cells: 0, coverage: 0, maxDepth: 0, surgeField: null, surgeCells: 0, surgeMaxDepth: 0 };
     const active = (model.events || []).filter(entry => entry.active
         && (entry.kind === "flood" || entry.kind === "flash-flood"));
+    const surges = surgeSources(model).filter(entry => stormSurgeRecession(entry) > 0);
     // A spilling lake is a real flood source, not a decorative shoreline. The
     // synthetic source sits at the traced outlet, so the same bounded flood
     // fill that rivers use raises depth downstream of the lake.
@@ -762,22 +883,29 @@ function buildFloodField(model, hydrology, effectTiles) {
             lake,
         });
     }
-    if (!sources.length) return { field: null, cells: 0, coverage: 0, maxDepth: 0 };
+    if (!sources.length && !surges.length) return { field: null, cells: 0, coverage: 0, maxDepth: 0, surgeField: null, surgeCells: 0, surgeMaxDepth: 0 };
     const width = hydrology.width, height = hydrology.height;
     const n = width * height;
     const field = new Uint8Array(n);
+    const surgeField = new Uint8Array(n);
     const visited = new Uint8Array(n);
     const distance = new Uint8Array(n);
     const queue = new Int32Array(FLOOD_LIMITS.maxCells);
     const leveeIndex = effectIndex("levee");
     const now = Math.max(1, Math.floor(number(state.year, 1)));
-    let reservoirGuard = 0;
-    for (const record of Object.values(model.tiles || {})) {
+    // Storage protects the province that built it, not every flood on the map.
+    // A single reservoir used to attenuate a flood in an unrelated region.
+    const reservoirsByRegion = new Map();
+    for (const [key, record] of Object.entries(model.tiles || {})) {
         const reservoir = record?.works?.reservoir;
         if (!reservoir || reservoir.condition <= 0.2) continue;
-        reservoirGuard += clamp01(reservoir.condition) * (0.4 + Math.min(2, number(reservoir.level, 1)) * 0.2);
+        const [x, y] = key.split(":").map(Number);
+        const id = regionForTile(x, y).id;
+        const guard = clamp01(reservoir.condition) * (0.4 + Math.min(2, number(reservoir.level, 1)) * 0.2);
+        reservoirsByRegion.set(id, (reservoirsByRegion.get(id) || 0) + guard);
     }
-    reservoirGuard = Math.min(0.35, reservoirGuard * 0.06);
+    const reservoirGuardAt = (x, y) => Math.min(0.35,
+        (reservoirsByRegion.get(regionForTile(x, y).id) || 0) * 0.06);
     for (const source of sources.slice(-FLOOD_LIMITS.maxEvents - 8)) {
         const event = source.event;
         const eventYear = Math.max(1, Math.floor(number(event.year, now)));
@@ -786,6 +914,7 @@ function buildFloodField(model, hydrology, effectTiles) {
         const severity = clamp(number(event.severity, 0.5), 0.25, 1) * Math.max(0.3, 1 - age * 0.28);
         const origin = hydrologyIndexAt(hydrology, event.x, event.y);
         if (origin < 0) continue;
+        const reservoirGuard = reservoirGuardAt(origin % width, (origin / width) | 0);
         visited.fill(0);
         distance.fill(0);
         let head = 0, tail = 0;
@@ -793,11 +922,19 @@ function buildFloodField(model, hydrology, effectTiles) {
         visited[origin] = 1;
         const flash = event.kind === "flash-flood";
         const fromLake = Boolean(source.lake);
+        // The same accumulated discharge that sizes the reach also sizes its
+        // flood wave. A headwater flood stays local; a high-order reach has the
+        // contributing area to raise a wider, longer footprint.
+        const reach = Math.max(0, number(hydrology.flowAccum[origin], 0));
+        const dischargeFactor = clamp(0.78 + Math.log2(1 + reach / 6) * 0.14, 0.78, 1.34);
         const rise = ((flash ? 0.022 : fromLake ? 0.018 : 0.014)
-            + severity * (flash ? 0.045 : fromLake ? 0.04 : 0.03)) * (1 - reservoirGuard);
+            + severity * (flash ? 0.045 : fromLake ? 0.04 : 0.03))
+            * (1 - reservoirGuard) * dischargeFactor;
         const surface = hydrology.heights[origin] + 0.004 + rise;
-        const radius = (flash ? 3 : fromLake ? 5 : 4) + severity * (flash ? 6 : fromLake ? 8 : 9);
-        const budget = Math.min(FLOOD_LIMITS.maxCells, 420 + Math.round(severity * (fromLake ? 640 : 780)));
+        const radius = ((flash ? 3 : fromLake ? 5 : 4) + severity * (flash ? 6 : fromLake ? 8 : 9))
+            * dischargeFactor;
+        const budget = Math.min(FLOOD_LIMITS.maxCells,
+            Math.round((420 + severity * (fromLake ? 640 : 780)) * Math.min(1.2, dischargeFactor)));
         if (hydrology.water[origin] !== 1) {
             field[origin] = Math.max(field[origin], Math.round(clamp01(severity) * 255));
         }
@@ -840,13 +977,95 @@ function buildFloodField(model, hydrology, effectTiles) {
             }
         }
     }
-    let cells = 0, maxDepth = 0;
-    for (let index = 0; index < n; index++) {
-        if (!field[index]) continue;
-        cells += 1;
-        if (field[index] > maxDepth) maxDepth = field[index];
+    // A coastal surge is the same flood surface, driven by the sea instead of
+    // a river bank. It is separately layered for attribution, salinity and the
+    // panel, while the total field remains the one combat/farm/travel reads.
+    for (const event of surges) {
+        const recession = stormSurgeRecession(event);
+        if (recession <= 0) continue;
+        const severity = clamp(number(event.severity, 0.6), 0.25, 1);
+        const origin = surgeLandfallAt(hydrology, event.landfallX ?? event.x, event.landfallY ?? event.y);
+        if (!origin || origin.index < 0) continue;
+        visited.fill(0);
+        distance.fill(0);
+        let head = 0, tail = 0;
+        queue[tail++] = origin.index;
+        visited[origin.index] = 1;
+        const frozen = event.frozen === true;
+        const reservoirGuard = reservoirGuardAt(origin.x, origin.y);
+        const rise = (0.012 + severity * 0.05) * (frozen ? 0.72 : 1) * (1 - reservoirGuard * 0.5);
+        const surface = Math.max(hydrology.heights[origin.index], hydrology.sea) + 0.004 + rise;
+        const radius = (3 + severity * 8) * (frozen ? 0.78 : 1);
+        const inlandLimit = Math.min(6, 3 + severity * 5);
+        const budget = Math.min(SURGE_LIMITS.maxCells, 320 + Math.round(severity * 760));
+        if (hydrology.water[origin.index] !== 1) {
+            const originVector = effectTiles?.get(origin.x + ":" + origin.y);
+            const originLevee = originVector ? originVector[leveeIndex] : 0;
+            const relief = (surface - hydrology.heights[origin.index]) / Math.max(0.012, rise * 2.4);
+            const value = Math.round(clamp01(relief * recession * severity
+                * (1 - originLevee * 0.6) * (frozen ? 0.82 : 1)) * 255);
+            if (value > field[origin.index]) field[origin.index] = value;
+            if (value > surgeField[origin.index]) surgeField[origin.index] = value;
+        }
+        floodFill: while (head < tail) {
+            const index = queue[head++];
+            const distanceHere = distance[index];
+            if (distanceHere >= radius) continue;
+            const x = index % width, y = (index / width) | 0;
+            for (let oy = -1; oy <= 1; oy++) {
+                for (let ox = -1; ox <= 1; ox++) {
+                    if (!ox && !oy) continue;
+                    if (tail >= budget) break floodFill;
+                    const nx = x + ox, ny = y + oy;
+                    if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+                    const neighbour = ny * width + nx;
+                    if (visited[neighbour]) continue;
+                    if (hydrology.heights[neighbour] > surface) continue;
+                    const openWater = hydrology.water[neighbour] === 1;
+                    const neighbourChannel = hydrology.channel[neighbour] === 1;
+                    if (openWater && !neighbourChannel) continue;
+                    if (hydrology.waterDistance[neighbour] > inlandLimit) continue;
+                    const vector = effectTiles?.get(nx + ":" + ny);
+                    const levee = vector ? vector[leveeIndex] : 0;
+                    const drainage = vector ? vector[effectIndex("drainage")] : 0;
+                    if (levee >= 0.5 + severity * 0.2) continue;
+                    visited[neighbour] = 1;
+                    distance[neighbour] = distanceHere + 1;
+                    queue[tail++] = neighbour;
+                    if (openWater) continue;
+                    const relief = (surface - hydrology.heights[neighbour]) / Math.max(0.012, rise * 2.4);
+                    const distanceNorm = (distanceHere + 1) / (radius + 1);
+                    const inlandFalloff = 1 - Math.min(0.5, distanceNorm * 0.5);
+                    // Far cells lose their water first: the same storm has a
+                    // shorter effective duration at the inland edge than at the
+                    // shoreline, instead of the whole footprint vanishing at once.
+                    const localRecession = clamp01((recession - distanceNorm * 0.30)
+                        / Math.max(0.2, 1 - distanceNorm * 0.30));
+                    if (localRecession <= 0.01) continue;
+                    const depth = clamp01(relief * inlandFalloff * (1 - levee * 0.6)
+                        * (1 - drainage * 0.22) * localRecession * (frozen ? 0.82 : 1));
+                    const value = Math.round(depth * severity * 255);
+                    if (value > field[neighbour]) field[neighbour] = value;
+                    if (value > surgeField[neighbour]) surgeField[neighbour] = value;
+                }
+            }
+        }
     }
-    return { field, cells, coverage: cells / n, maxDepth: maxDepth / 255 };
+    let cells = 0, maxDepth = 0, surgeCells = 0, surgeMaxDepth = 0;
+    for (let index = 0; index < n; index++) {
+        if (field[index]) {
+            cells += 1;
+            if (field[index] > maxDepth) maxDepth = field[index];
+        }
+        if (surgeField[index]) {
+            surgeCells += 1;
+            if (surgeField[index] > surgeMaxDepth) surgeMaxDepth = surgeField[index];
+        }
+    }
+    return {
+        field, cells, coverage: cells / n, maxDepth: maxDepth / 255,
+        surgeField, surgeCells, surgeMaxDepth: surgeMaxDepth / 255,
+    };
 }
 
 // Pollution is produced in a province and then travels with the drainage, so
@@ -860,60 +1079,103 @@ function buildRiverQualityField(model, hydrology) {
     const width = hydrology.width, height = hydrology.height;
     const n = width * height;
     const penalty = new Uint8Array(n);
+    const loadField = new Float32Array(n);
     const lakes = new Float32Array(hydrology.lakes?.length || 0);
-    if (!hydrology.channel || !hydrology.riverId) return { penalty, lakes };
-    const groups = new Map();
+    if (!hydrology.channel || !hydrology.riverId) return { penalty, load: loadField, lakes };
+    // Route on the actual flow graph. Sorting all channel cells by accumulated
+    // area is only a topological order for a single chain; on a branching
+    // network it would hand one tributary's load to an unrelated neighbour.
+    // `carried` accumulates upstream load and each cell passes its filtered,
+    // diluted load to its own flow target. That is still one pass per revision
+    // over the same accumulation and the same D8 tree the map draws.
+    const carried = new Float32Array(n);
+    const channelCells = [];
     for (let index = 0; index < n; index++) {
         if (!hydrology.channel[index] || hydrology.riverId[index] < 0) continue;
-        const riverId = hydrology.riverId[index];
-        let cells = groups.get(riverId);
-        if (!cells) { cells = []; groups.set(riverId, cells); }
-        cells.push(index);
+        channelCells.push(index);
+    }
+    channelCells.sort((a, b) => hydrology.flowAccum[a] - hydrology.flowAccum[b]
+        || hydrology.heights[b] - hydrology.heights[a] || a - b);
+    // A lake can discharge through an outlet cell a few tiles outside its
+    // painted water. Carry its load at that exact outlet rather than looking
+    // only at immediate neighbours.
+    const lakeOutlets = new Map();
+    for (const lake of hydrology.lakes || []) {
+        const outlet = lake?.outlet;
+        if (outlet?.kind !== "river" || !Number.isInteger(outlet.index) || outlet.index < 0) continue;
+        let ids = lakeOutlets.get(outlet.index);
+        if (!ids) { ids = []; lakeOutlets.set(outlet.index, ids); }
+        ids.push(lake.id);
     }
     const pollutionByRegion = new Map();
-    for (const cells of groups.values()) {
-        cells.sort((a, b) => hydrology.flowAccum[a] - hydrology.flowAccum[b]
-            || hydrology.heights[b] - hydrology.heights[a] || a - b);
-        let load = 0;
-        for (const index of cells) {
-            penalty[index] = Math.min(48, Math.round(load * 55));
-            const x = index % width, y = (index / width) | 0;
-            let wetlandBorder = 0, lakeRelease = 0;
-            for (let direction = 0; direction < 4; direction++) {
-                const nx = x + (direction === 0 ? 1 : direction === 1 ? -1 : 0);
-                const ny = y + (direction === 2 ? 1 : direction === 3 ? -1 : 0);
-                if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
-                const neighbour = ny * width + nx;
-                const component = hydrology.waterComponent[neighbour];
-                if (component >= 0 && component < lakes.length) {
-                    lakes[component] = Math.max(lakes[component], clamp01(load * 1.2));
-                    // A lake that has accumulated a load releases it into an
-                    // adjacent channel. The next downstream cell carries it,
-                    // exactly like a province source upstream.
-                    lakeRelease = Math.max(lakeRelease, clamp01(number(hydrology.lakes?.[component]?.pollution)));
-                }
-                if (hydrology.wet?.[neighbour]) wetlandBorder += 1;
+    for (const index of channelCells) {
+        const load = carried[index];
+        loadField[index] = load;
+        // Keep a positive trace visible downstream even when the float load is
+        // smaller than half a penalty point; a lake release must not vanish
+        // into integer rounding at its outlet.
+        penalty[index] = load > 0.001
+            ? Math.min(48, Math.max(1, Math.round(load * 55))) : 0;
+        const x = index % width, y = (index / width) | 0;
+        let wetlandBorder = 0, lakeRelease = 0;
+        const lakeNeighbours = [];
+        const outletLakeIds = lakeOutlets.get(index) || [];
+        for (const id of outletLakeIds) {
+            lakeRelease = Math.max(lakeRelease, clamp01(number(hydrology.lakes?.[id]?.pollution)));
+        }
+        for (let direction = 0; direction < 4; direction++) {
+            const nx = x + (direction === 0 ? 1 : direction === 1 ? -1 : 0);
+            const ny = y + (direction === 2 ? 1 : direction === 3 ? -1 : 0);
+            if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+            const neighbour = ny * width + nx;
+            const component = hydrology.waterComponent[neighbour];
+            if (component >= 0 && component < lakes.length) {
+                lakeNeighbours.push(component);
+                // A lake that has accumulated a load releases it into an
+                // adjacent channel. The next downstream cell carries it,
+                // exactly like a province source upstream.
+                lakeRelease = Math.max(lakeRelease, clamp01(number(hydrology.lakes?.[component]?.pollution)));
             }
-            if (lakeRelease > 0) load = Math.max(load, lakeRelease * 0.72);
-            const region = regionForTile(x, y);
-            let pollution = pollutionByRegion.get(region.id);
-            if (pollution === undefined) {
-                pollution = clamp01(number(model.regions[region.id]?.pollution, 0.04));
-                pollutionByRegion.set(region.id, pollution);
-            }
-            const record = model.tiles[x + ":" + y];
-            let attenuation = 1;
-            const filter = record?.works?.filter;
-            if (filter) attenuation *= 1 - clamp01(number(filter.condition, 1)) * 0.35;
-            const restoration = record?.works?.restoration;
-            if (restoration) attenuation *= 1 - clamp01(number(restoration.condition, 1)) * 0.2;
-            if (record?.drained) attenuation *= 1.06;
-            // Natural marsh on the bank is a filter too, not only a built one.
-            if (wetlandBorder) attenuation *= 1 - Math.min(0.18, wetlandBorder * 0.035);
-            load = clamp01(load * 0.92 * attenuation + pollution * 0.08);
+            if (hydrology.wet?.[neighbour]) wetlandBorder += 1;
+        }
+        let downstreamLoad = lakeRelease > 0 ? Math.max(load, lakeRelease * 0.72) : load;
+        const region = regionForTile(x, y);
+        let pollution = pollutionByRegion.get(region.id);
+        if (pollution === undefined) {
+            pollution = clamp01(number(model.regions[region.id]?.pollution, 0.04));
+            pollutionByRegion.set(region.id, pollution);
+        }
+        const record = model.tiles[x + ":" + y];
+        let attenuation = 1;
+        const filter = record?.works?.filter;
+        if (filter) attenuation *= 1 - clamp01(number(filter.condition, 1)) * 0.55;
+        const restoration = record?.works?.restoration;
+        if (restoration) attenuation *= 1 - clamp01(number(restoration.condition, 1)) * 0.2;
+        if (record?.drained) attenuation *= 1.06;
+        // Natural marsh on the bank is a filter too, not only a built one.
+        if (wetlandBorder) attenuation *= 1 - Math.min(0.18, wetlandBorder * 0.035);
+        // Larger accumulated discharge dilutes the same province load; a
+        // headwater brook carries it much farther than a major river.
+        const reachFlow = Math.max(0, number(hydrology.flowAccum[index], 0));
+        const dilution = 1 + Math.min(0.52, Math.log2(1 + reachFlow / 6) * 0.075);
+        // The filter sees the province source on its own tile as well as the
+        // load arriving from upstream, so a bed on a headwater still removes
+        // part of what that reach would otherwise carry.
+        downstreamLoad = clamp01(((downstreamLoad + pollution * 0.08) * 0.92 * attenuation) / dilution);
+        // The receiving lake reads the reach after its local source, so even a
+        // short headwater beside a province contributes a real load.
+        for (const component of lakeNeighbours) {
+            lakes[component] = Math.max(lakes[component], clamp01(downstreamLoad * 1.2));
+        }
+        for (const id of outletLakeIds) {
+            lakes[id] = Math.max(lakes[id], clamp01(downstreamLoad * 1.2));
+        }
+        const target = hydrology.flowTarget[index];
+        if (target !== index && target >= 0 && hydrology.channel[target]) {
+            carried[target] = clamp01(carried[target] + downstreamLoad);
         }
     }
-    return { penalty, lakes };
+    return { penalty, load: loadField, lakes };
 }
 
 export function waterEffectsAt(x, y) {
@@ -931,19 +1193,267 @@ export function waterFloodAt(x, y) {
     return Math.round((hydrology.flood[index] / 255) * 1000) / 1000;
 }
 
+export function waterSurgeAt(x, y) {
+    ensureDerivedForRead();
+    const hydrology = state.hydrology;
+    if (!hydrology?.surge) return 0;
+    const index = hydrologyIndexAt(hydrology, x, y);
+    if (index < 0) return 0;
+    return Math.round((hydrology.surge[index] / 255) * 1000) / 1000;
+}
+
 export function waterFloodExtent() {
+    ensureDerivedForRead();
     const hydrology = state.hydrology;
     const model = ensureWater();
+    const surgeEvents = surgeSources(model);
     const active = model.events.filter(entry => entry.active
-        && (entry.kind === "flood" || entry.kind === "flash-flood")).length
+        && (entry.kind === "flood" || entry.kind === "flash-flood" || entry.kind === "storm-surge")).length
         + (hydrology?.lakes || []).filter(lake => lake.spilling && lake.outlet?.kind === "river").length;
-    if (!hydrology?.flood) return { cells: 0, coverage: 0, maxDepth: 0, active };
+    if (!hydrology?.flood) return {
+        cells: 0, coverage: 0, maxDepth: 0, active,
+        surgeCells: 0, surgeMaxDepth: 0, activeSurges: surgeEvents.length,
+    };
     return {
         cells: hydrology.floodCells || 0,
         coverage: round(hydrology.floodCoverage || 0, 3),
         maxDepth: round(hydrology.floodMax || 0, 3),
         active,
+        surgeCells: hydrology.surgeCells || 0,
+        surgeMaxDepth: round(hydrology.surgeMax || 0, 3),
+        activeSurges: surgeEvents.length,
     };
+}
+
+function surgeDepthAtIndex(hydrology, index) {
+    if (!hydrology?.surge || index < 0) return 0;
+    return hydrology.surge[index] / 255;
+}
+
+// Floodwater wears the works that stand in it. Control and crossing works
+// take the full load, so a levee can be overtopped, damaged and lose its
+// protection over successive events instead of being permanently invincible.
+function damageWaterWorksInFootprint(model, hydrology, field, base, source) {
+    if (!hydrology || !field) return 0;
+    const year = Math.max(1, Math.floor(number(state.year, 1)));
+    let damaged = 0;
+    for (const [key, record] of Object.entries(model.tiles || {})) {
+        const [x, y] = key.split(":").map(Number);
+        const index = hydrologyIndexAt(hydrology, x, y);
+        if (index < 0) continue;
+        const depth = number(field[index]) / 255;
+        if (depth < 0.12) continue;
+        for (const [id, work] of Object.entries(record?.works || {})) {
+            const definition = WATER_WORKS[id];
+            if (!definition) continue;
+            const exposure = definition.kind === "control" || definition.kind === "crossing" ? 1 : 0.45;
+            const loss = (number(base) + depth * 0.3) * exposure;
+            if (loss <= 0) continue;
+            work.condition = round(clamp01(number(work.condition, 1) - loss), 3);
+            work.lastWaterDamage = source;
+            work.lastYear = year;
+            damaged += 1;
+        }
+    }
+    return damaged;
+}
+
+// A storm surge is a real event in the existing water ledger, not a one-tile
+// hazard roll. It starts at a sea inlet, carries a bounded duration and applies
+// its one-time structural, field, population and salt damage only once. The
+// footprint itself is rebuilt by buildFloodField(), so map, combat, farms and
+// movement read the same water.
+function applySurgeDamage(model, event) {
+    const hydrology = state.hydrology;
+    if (!hydrology?.surge) return { buildings: 0, fields: 0, residents: 0, roads: 0, regions: 0 };
+    const severity = clamp(number(event.severity, 0.6), 0.25, 1);
+    let buildings = 0, fields = 0, residents = 0, roads = 0;
+    const affectedRegions = new Set();
+    for (const entity of state.entities || []) {
+        if (!entity || entity.dead) continue;
+        const index = hydrologyIndexAt(hydrology, entity.x, entity.y);
+        const depth = surgeDepthAtIndex(hydrology, index);
+        if (depth <= 0.04) continue;
+        if (isBuilding(entity) && entity.type !== TYPE.KEEP && entity.type !== TYPE.WONDER) {
+            const maxHp = Math.max(1, Number(entity.maxHp) || 100);
+            const hp = Math.max(1, Number(entity.hp) || maxHp);
+            const damage = Math.round((6 + depth * 38) * (0.7 + severity * 0.5));
+            entity.hp = Math.max(1, hp - damage);
+            entity.lastWaterDamage = "storm-surge";
+            entity.lastWaterDamageYear = Math.max(1, Math.floor(number(state.year, 1)));
+            buildings += 1;
+            continue;
+        }
+        if (entity.field) {
+            const loss = 1 + Math.round(depth * 5 + severity * 2);
+            entity.field.fertility = Math.max(1, Number(entity.field.fertility || 1) - loss);
+            entity.field.lastReason = "Salt water from a storm surge";
+            entity.field.lastWaterDamage = "storm-surge";
+            fields += 1;
+            continue;
+        }
+        if (entity.type === TYPE.VILLAGER && depth > 0.1 && residents < 8) {
+            const maxHp = Math.max(1, Number(entity.maxHp) || 60);
+            const hp = Math.max(1, Number(entity.hp) || maxHp);
+            entity.hp = Math.max(1, hp - Math.round(10 + depth * 26 + severity * 8));
+            entity.lastInjury = "storm-surge";
+            entity.lastInjuryYear = Math.max(1, Math.floor(number(state.year, 1)));
+            residents += 1;
+        }
+    }
+    for (const road of getRoadTiles().slice(0, 512)) {
+        if (roads >= 1) break;
+        const index = hydrologyIndexAt(hydrology, road.x, road.y);
+        if (surgeDepthAtIndex(hydrology, index) < 0.18) continue;
+        if (destroyRoad(road.x, road.y).ok) roads += 1;
+    }
+    const worksDamaged = damageWaterWorksInFootprint(model, hydrology, hydrology.surge,
+        0.06 + severity * 0.06, "storm-surge");
+    // Salt reaches every province the surge actually touches. The full-grid
+    // read is bounded to the event's capped footprint and happens once.
+    for (let index = 0; index < hydrology.surge.length; index++) {
+        if (hydrology.surge[index] < 24) continue;
+        const x = index % hydrology.width, y = (index / hydrology.width) | 0;
+        affectedRegions.add(regionForTile(x, y).id);
+        if (affectedRegions.size >= 24) break;
+    }
+    for (const id of affectedRegions) {
+        const region = model.regions[id];
+        if (!region) continue;
+        region.salinity = round(clamp01(number(region.salinity) + 0.035 + severity * 0.055), 3);
+        region.intrusion = round(clamp01(number(region.intrusion) + 0.025 + severity * 0.045), 3);
+        region.shock = round(clamp01(number(region.shock) + 0.12 + severity * 0.18), 3);
+        // The panel and public health read the settled quality immediately,
+        // not only after the next annual balance rewrites it.
+        region.quality = Math.round(clamp(number(region.quality, 82)
+            - 6 - severity * 8 - region.salinity * 18 - region.intrusion * 10, 4, 98));
+    }
+    const foodLoss = Math.min(Number(state.resources?.food) || 0, 2 + Math.round(severity * 4));
+    if (foodLoss > 0) addResource("food", -foodLoss);
+    event.effect = [
+        buildings + " structure(s) damaged",
+        fields + " field(s) salted",
+        residents + " resident(s) injured",
+        roads + " road lost",
+        worksDamaged ? worksDamaged + " water work(s) damaged" : "",
+        foodLoss ? "food -" + foodLoss : "",
+    ].filter(Boolean).join(" · ");
+    return { buildings, fields, residents, roads, works: worksDamaged, regions: affectedRegions.size };
+}
+
+/** Start a linked storm-surge event. Used by the coast-hazard pass and by the
+ * player proof; it is deterministic for the same year, location and severity. */
+export function beginStormSurge({ x, y, severity = 0.65, heightM = 2, frozen = false } = {}) {
+    const model = ensureWater();
+    const hydrology = ensureHydrology();
+    if (!hydrology) return { ok: false, reason: "Hydrology is not available" };
+    const landfall = surgeLandfallAt(hydrology, x, y);
+    if (!landfall) return { ok: false, reason: "No coastal landfall is available" };
+    const year = Math.max(1, Math.floor(number(state.year, 1)));
+    const day = ((Math.floor(number(state.dayOfYear, 0)) % 360) + 360) % 360;
+    const id = "storm-surge:" + year + ":" + landfall.x + ":" + landfall.y + ":" + day;
+    const existing = model.events.find(entry => entry.id === id && entry.active);
+    if (existing) return { ok: true, event: existing, duplicate: true };
+    const strength = clamp(number(severity, 0.65), 0.25, 1);
+    const event = {
+        id,
+        kind: "storm-surge",
+        year,
+        x: landfall.x,
+        y: landfall.y,
+        landfallX: landfall.x,
+        landfallY: landfall.y,
+        label: WATER_EVENTS.stormSurge.label,
+        note: WATER_EVENTS.stormSurge.noteDe,
+        severity: round(strength, 3),
+        active: true,
+        resolvedYear: 0,
+        repairCost: { gold: 12 + Math.round(strength * 14), wood: 6 + Math.round(strength * 8), stone: 3 + Math.round(strength * 6) },
+        effect: "The sea is crossing the low shore",
+        startedDay: day,
+        durationDays: Math.round(65 + strength * 85),
+        peakM: round(clamp(number(heightM, 2), 0, 12), 2),
+        frozen: frozen === true,
+        damageApplied: false,
+        recoveryFunded: false,
+        phase: 1,
+    };
+    const liveSurges = model.events.filter(entry => entry.active && entry.kind === "storm-surge");
+    if (liveSurges.length >= SURGE_LIMITS.maxEvents) {
+        const oldest = liveSurges[0];
+        oldest.active = false;
+        oldest.phase = 0;
+        oldest.resolvedYear = year;
+        oldest.effect = (oldest.effect || "") + " · superseded by the next surge";
+    }
+    model.events.push(event);
+    if (model.events.length > WATER_LIMITS.events) model.events = model.events.slice(-WATER_LIMITS.events);
+    model.lastEventYear = year;
+    const region = regionForTile(landfall.x, landfall.y);
+    const regionState = regionStateFor(model, region);
+    regionState.salinity = round(clamp01(number(regionState.salinity) + 0.06 + strength * 0.09), 3);
+    regionState.intrusion = round(clamp01(number(regionState.intrusion) + 0.05 + strength * 0.08), 3);
+    regionState.shock = round(clamp01(number(regionState.shock) + 0.18 + strength * 0.2), 3);
+    model.revision += 1;
+    derivedCache = null;
+    realmCache = null;
+    rebuildDerived(model);
+    const damage = applySurgeDamage(model, event);
+    event.damageApplied = true;
+    event.phase = stormSurgeRecession(event);
+    if (event.frozen) event.effect += " · shore ice muffles the first wave and leaves brash ice on the works";
+    discover(model, "events", event.kind, event.label);
+    addLog("STORM SURGE ON " + region.label.toUpperCase() + " · " + event.peakM + " M · "
+        + damage.buildings + " STRUCTURE(S) · " + damage.fields + " FIELD(S)", "#5aa8b8", "disaster");
+    try {
+        appendTimelineEvent(state.eventTimeline, {
+            tick: state.tick || 0,
+            year,
+            day: Math.max(1, Math.min(365, day || 1)),
+            category: "DISASTER",
+            severity: strength >= 0.7 ? 3 : strength >= 0.45 ? 2 : 1,
+            title: "COASTAL STORM SURGE",
+            text: event.effect + " · " + event.peakM + " m surge at " + landfall.x + ", " + landfall.y,
+            location: landfall.x + ", " + landfall.y,
+            source: "water",
+            templateId: "water-storm-surge",
+        });
+    } catch { /* optional timeline */ }
+    return { ok: true, event, landfall, damage };
+}
+
+/** Recede or retire active surges. Called on the bounded seasonal/annual
+ * cadence, never per tick or per frame. */
+export function advanceStormSurges() {
+    const model = ensureWater();
+    let changed = false;
+    const active = [];
+    for (const event of model.events) {
+        if (event.kind !== "storm-surge" || !event.active) continue;
+        const duration = surgeDuration(event);
+        const age = surgeAgeDays(event);
+        if (age >= duration) {
+            event.active = false;
+            event.resolvedYear = Math.max(1, Math.floor(number(state.year, 1)));
+            event.phase = 0;
+            event.effect = (event.effect || "") + " · the surge has receded";
+            addLog("THE STORM SURGE RECEDES · THE COAST DRAINS", "#7fb5bd", "water");
+            changed = true;
+            continue;
+        }
+        const phase = stormSurgeRecession(event);
+        if (Math.abs(number(event.phase, 1) - phase) > 0.02) {
+            event.phase = phase;
+            changed = true;
+        }
+        active.push(event);
+    }
+    if (changed) {
+        model.revision += 1;
+        derivedCache = null;
+        realmCache = null;
+    }
+    return { active: active.length, events: active, changed };
 }
 
 /** Upstream pollution load (0–48) at a channel tile, for the survey and tests. */
@@ -952,7 +1462,8 @@ export function waterRiverQualityAt(x, y) {
     if (!hydrology?.riverPollution) return 0;
     const index = hydrologyIndexAt(hydrology, x, y);
     if (index < 0) return 0;
-    return hydrology.riverPollution[index];
+    const load = hydrology.riverLoad?.[index];
+    return load === undefined ? hydrology.riverPollution[index] : Math.round(load * 1000) / 1000;
 }
 
 // ── survey and actions ───────────────────────────────────────
@@ -1086,6 +1597,7 @@ export function waterSurveyAt(x, y) {
     const regionState = regionStateFor(model, region);
     const tile = model.tiles[tileKey(x, y)] || null;
     const effects = effectsForModel(model, x, y);
+    const surgeDepth = waterSurgeAt(x, y);
     const weather = waterWeatherFactor(state.weather);
     const qualityBase = qualityForProfile(profile, regionState, tile, effects);
     const quality = {
@@ -1114,6 +1626,8 @@ export function waterSurveyAt(x, y) {
         travelCost: waterTravelCostAt(x, y),
         upstreamPollution: round(number(state.hydrology?.riverPollution?.[profile.index], 0), 1),
         floodExtent: waterFloodExtent(),
+        surgeDepth,
+        surgeActive: surgeSources(model).length,
         requirements: requirementsFor(profile, tile, regionState),
         floodRisk: round(clamp01(profile.floodRisk * weather.flood + Math.max(0, number(regionState.drought) * 0.05)
             - clamp01(effects.levee * 0.24 + effects.reservoir * 0.16 + effects.restoration * 0.12 + effects.drainage * 0.08)), 3),
@@ -1264,7 +1778,22 @@ export function repairWaterEventAt(eventId) {
     const model = ensureWater();
     const event = model.events.find(entry => entry.id === String(eventId));
     if (!event || !event.active) return { ok: false, reason: "No active water event with that record" };
+    if (event.kind === "storm-surge" && event.recoveryFunded) {
+        return { ok: false, reason: "Recovery is already funded for this surge" };
+    }
     if (!charge(event.repairCost)) return applyResult(model, { ok: false, action: "event", message: "The treasury cannot pay for the recovery work" });
+    if (event.kind === "storm-surge") {
+        // Relief is real, but it cannot wish the sea away. Funding recovery
+        // repairs the aftermath while the bounded surge footprint drains on its
+        // own schedule, so the player cannot cancel a live hazard for free.
+        event.recoveryFunded = true;
+        const region = regionStateFor(model, regionForTile(event.x, event.y));
+        region.shock = round(clamp01(number(region.shock) * 0.55), 3);
+        region.salinity = round(clamp01(number(region.salinity) * 0.8), 3);
+        pushHistory(model, { action: "event", year: state.year, x: event.x, y: event.y, label: event.label, note: "surge recovery funded" });
+        addLog("SURGE RECOVERY FUNDED: " + event.label.toUpperCase(), "#6bb5c4", "water");
+        return applyResult(model, { ok: true, action: "event", message: "Storm-surge recovery funded · repairs, clean water and salt relief begin while the coast drains" });
+    }
     event.active = false;
     event.resolvedYear = Math.max(1, Math.floor(number(state.year, 1)));
     pushHistory(model, { action: "event", year: state.year, x: event.x, y: event.y, label: event.label, note: "recovery funded" });
@@ -1380,17 +1909,21 @@ export function waterRealmSnapshot() {
         centre: lake.centre ? { ...lake.centre } : null,
     }));
     let groundwaterStress = 0, drought = 0, shortage = 0, levelSum = 0, levelCount = 0;
+    let salinity = 0, intrusion = 0;
     for (const region of Object.values(model.regions)) {
         groundwaterStress = Math.max(groundwaterStress, clamp01(number(region.extraction) / 8));
         drought = Math.max(drought, clamp01(number(region.drought)));
         shortage = Math.max(shortage, clamp01(number(region.shortage)));
+        salinity = Math.max(salinity, clamp01(number(region.salinity)));
+        intrusion = Math.max(intrusion, clamp01(number(region.intrusion)));
         levelSum += clamp01(number(region.level, 0.5));
         levelCount += 1;
     }
     // A well in a drained aquifer serves fewer households. The level is a
     // province mean here, a deliberate realm-scale abstraction, but it makes
     // depletion feed the same drinking coverage public health reads.
-    const aquiferFactor = clamp(0.6 + (levelCount ? levelSum / levelCount : 0.5) * 0.7, 0.6, 1.2);
+    const aquiferFactor = clamp(0.6 + (levelCount ? levelSum / levelCount : 0.5) * 0.7
+        - salinity * 0.32 - intrusion * 0.18, 0.4, 1.2);
     const wells = (works.wells + works.cisterns * 0.55 + countBuildings(TYPE.WELL) * 0.8
         + countBuildings(TYPE.BATHHOUSE) * 0.2) * aquiferFactor;
     const drinkingCoverage = population > 0 ? clamp01((wells * 7) / population) : 0;
@@ -1409,6 +1942,7 @@ export function waterRealmSnapshot() {
         works, population, drinkingCoverage: round(drinkingCoverage, 3),
         quality, groundwaterStress: round(groundwaterStress, 3), drought: round(drought, 3),
         shortage: round(shortage, 3), flood: waterFloodExtent(),
+        salinity: round(salinity, 3), intrusion: round(intrusion, 3),
         irrigationArea, floodProtection: round(floodProtection, 3), navigation: round(navigation, 3),
         fisheryStock, reservoirStorage, foodOutput,
         iceExtent: round(clamp01(model.season.iceExtent), 3),
@@ -1483,10 +2017,15 @@ export function waterAgricultureFactorAt(x, y) {
     const level = number(regionState.level, 0.5);
     const drought = number(regionState.drought, 0);
     const shortage = number(regionState.shortage, 0);
+    const salinity = number(regionState.salinity, 0);
+    const reach = number(hydrology.channelWidth?.[index], 0);
     const curve = waterSeasonAt(state.dayOfYear, state.worldOptions?.climate || "temperate");
     const irrigation = clamp01(effects.irrigation * 0.32);
     const drainage = clamp01(effects.drainage * 0.22);
-    const waterAccess = shore <= 2 ? 0.055 : 0;
+    // A broad, high-discharge reach waters a wider bank than a headwater
+    // brook. This is the same reach width the map paints, not a farm-only
+    // moisture calculation.
+    const waterAccess = shore <= 2 ? 0.055 + Math.min(0.025, reach * 0.008) : 0;
     const floodRisk = (wet === 1 ? 0.42 : wet ? 0.3 : shore <= 2 ? 0.26 : 0) + curve.floodBias * 0.2;
     // Standing floodwater is a crop loss now, not only a risk line on the
     // survey. The levee in the same effect lattice reduces the depth it leaves.
@@ -1495,8 +2034,8 @@ export function waterAgricultureFactorAt(x, y) {
         - floodRisk * 0.08 * weather.flood * (1 - clamp01(effects.levee * 0.4))
         - flood * 0.22 * (1 - clamp01(effects.levee * 0.5))
         - drought * 0.06 * (1 - irrigation * 0.8)
-        - shortage * 0.05 * (1 - irrigation * 0.8) + (level - 0.5) * 0.04
-        + (weather.flow - 1) * 0.015 - slope * 0.01;
+        - shortage * 0.05 * (1 - irrigation * 0.8) - salinity * 0.14
+        + (level - 0.5) * 0.04 + (weather.flow - 1) * 0.015 - slope * 0.01;
     return round(clamp(factor, 0.68, 1.18), 3);
 }
 
@@ -1585,6 +2124,9 @@ export function updateWaterSeason({ force = false } = {}) {
     const season = Math.floor((Number(state.dayOfYear) || 0) / 100) % 4;
     const currentYear = Math.max(1, Math.floor(number(state.year, 1)));
     if (!force && model.season.season === season && model.season.year === currentYear) return null;
+    // A surge has a bounded sub-year life. The seasonal boundary is the only
+    // cadence that advances it, so the render loop never walks the coast.
+    advanceStormSurges();
     ensureLakeState(model);
     const previous = model.season.season;
     const curve = waterSeasonAt(state.dayOfYear, state.worldOptions?.climate || "temperate");
@@ -1717,10 +2259,17 @@ function annualRegions(model, season, sources) {
         // A contamination or bloom shock decays over a few years instead of
         // being erased by the next annual quality formula.
         region.shock = round(clamp01(number(region.shock) * 0.5), 3);
+        // Salt and marine intrusion are a separate legacy from pollution: a
+        // surge can leave a fresh aquifer brackish for several years even after
+        // the visible flood has receded. Both decay only through recharge and
+        // the annual balance, never through a per-frame map scan.
+        region.salinity = round(clamp01(number(region.salinity) * 0.72), 3);
+        region.intrusion = round(clamp01(number(region.intrusion) * 0.66), 3);
         const pollutionSource = number(sources[region.id]);
         region.pollution = round(clamp01(number(region.pollution, 0.04) * 0.94 + pollutionSource * 0.12 - 0.006), 0, 1);
         region.quality = Math.round(clamp(86 - region.pollution * 58 - droughtLevel * 10
-            - Math.max(0, 0.35 - level) * 24 - region.shock * 20, 4, 98));
+            - Math.max(0, 0.35 - level) * 24 - region.shock * 20
+            - region.salinity * 24 - region.intrusion * 12, 4, 98));
         region.lastYear = Math.max(1, Math.floor(number(state.year, 1)));
         report.push({ ...region });
     }
@@ -1736,6 +2285,7 @@ function annualWorks(model, season) {
         const profile = profileFor(x, y);
         const regionState = model.regions[regionForTile(x, y).id];
         const shortage = number(regionState?.shortage, 0);
+        const salinity = number(regionState?.salinity, 0);
         // A coarse but real priority: household supply feels a shortage less
         // than irrigation or the fishery, and a cistern not at all. This is the
         // allocation order the deck describes, kept as a bounded multiplier.
@@ -1761,7 +2311,8 @@ function annualWorks(model, season) {
                 const sustainable = work.mode !== "harvest";
                 // A depleted or low-flow reach cannot carry a full fishery.
                 const capacity = (35 + Math.max(0, number(profile?.fish, 0.3)) * 45 + work.level * 12)
-                    * (1 - shortage * (shortagePriority[definition.kind] ?? 0.5)) * (profile?.frozen ? 0.55 : 1);
+                    * (1 - shortage * (shortagePriority[definition.kind] ?? 0.5))
+                    * (1 - salinity * 0.42) * (profile?.frozen ? 0.55 : 1);
                 const regen = sustainable ? Math.round(capacity * 0.22) : Math.round(capacity * 0.13);
                 const catchSize = Math.min(number(work.stock), Math.round(capacity * (sustainable ? 0.16 : 0.42)));
                 work.stock = clamp(Math.round(number(work.stock) + regen - catchSize), 0, Math.round(capacity));
@@ -1773,8 +2324,10 @@ function annualWorks(model, season) {
                 work.storage = clamp(number(work.storage) + inflow - release, 0, 120 + work.level * 60);
                 work.output = work.mode === "release" ? Math.round(number(work.storage) * 0.1) : 0;
             } else if (id === "irrigation") {
-                // Allocation, not a free yield: a short aquifer delivers less.
-                work.output = Math.round((profile?.shoreDistance <= 2 ? 3 : 1) * work.level
+                // Allocation, not a free yield: a short aquifer delivers less,
+                // and a broad reach can feed a larger channel than a brook.
+                const reachFactor = clamp(0.75 + number(profile?.channelWidth, 1) * 0.07, 0.75, 1.18);
+                work.output = Math.round((profile?.shoreDistance <= 2 ? 3 : 1) * work.level * reachFactor
                     * (work.mode === "thrifty" ? 0.7 : 1) * (1 - shortage * (shortagePriority[definition.kind] ?? 0.5)));
                 extracted += number(definition.groundwaterUse) * work.level * (work.mode === "thrifty" ? 0.6 : 1);
             } else if (id === "filter") {
@@ -2072,6 +2625,12 @@ function applyWaterEvent(model, candidate, severity, season) {
             effect += " · " + drowned + " field(s) drowned across the flood";
             event.effect = effect;
         }
+        const worksDamaged = damageWaterWorksInFootprint(model, state.hydrology, state.hydrology?.flood,
+            0.035 + severity * 0.04, definition.id);
+        if (worksDamaged > 0) {
+            effect += " · " + worksDamaged + " water work(s) damaged";
+            event.effect = effect;
+        }
     }
     discover(model, "events", event.kind, definition.label);
     addLog(definition.label.toUpperCase() + " · " + effect, "#6bb5c4", "disaster");
@@ -2106,6 +2665,7 @@ function annualEvents(model, season) {
 
 export function updateWater({ force = false } = {}) {
     const model = ensureWater();
+    advanceStormSurges();
     ensureLakeState(model);
     const season = waterSeasonAt(state.dayOfYear, state.worldOptions?.climate || "temperate");
     updateWaterSeason({ force: force || model.season.season !== season.season });
@@ -2153,6 +2713,9 @@ export function updateWater({ force = false } = {}) {
     model.stats.foodOutput = works.food;
     model.stats.iceExtent = snapshot.iceExtent;
     model.stats.wetlandHealth = snapshot.wetlandHealth;
+    model.stats.surgeCells = snapshot.flood.surgeCells || 0;
+    model.stats.surgeMax = snapshot.flood.surgeMax || 0;
+    model.stats.salinity = snapshot.salinity;
     pushHistory(model, {
         action: "survey", year: state.year,
         x: event?.x ?? Math.floor((Number(state.worldW) || 1) / 2),
@@ -2196,7 +2759,14 @@ export function serializeWater() {
             spill: lake.spill, closed: lake.closed, lastYear: lake.lastYear,
         }])),
         season: { ...model.season },
-        events: model.events.map(entry => ({ ...entry, repairCost: { ...entry.repairCost } })),
+        // Serialize every event through the same normalizer the load path uses.
+        // Older event creators did not write the optional surge record; without
+        // this an exact save/load round-trip would grow those fields only after
+        // loading and fail the canonical save test.
+        events: model.events.map(entry => {
+            const normalized = normalizeEvent(entry);
+            return { ...normalized, repairCost: { ...normalized.repairCost } };
+        }),
         history: model.history.map(entry => ({ ...entry })),
         discoveries: model.discoveries.map(entry => ({ ...entry })),
         compendium: Object.fromEntries(Object.entries(model.compendium).map(([kind, entries]) => [kind, entries.map(entry => ({ ...entry }))])),
@@ -2228,7 +2798,9 @@ export function restoreWater(snapshot) {
 
 export function validateWaterSnapshot(snapshot) {
     if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) throw new Error("Water snapshot must be an object");
-    if (snapshot.version !== WATER_VERSION) throw new Error("Unsupported water snapshot version");
+    // v1 is the pre-surge ledger. It is accepted and upgraded by normalizeWater
+    // so an old in-flight save keeps every tile, region, lake and event.
+    if (snapshot.version !== WATER_VERSION && snapshot.version !== 1) throw new Error("Unsupported water snapshot version");
     if (!snapshot.tiles || typeof snapshot.tiles !== "object" || Array.isArray(snapshot.tiles)) throw new Error("Water tiles must be an object");
     const keys = Object.keys(snapshot.tiles);
     if (keys.length > TILE_LIMIT) throw new Error("Water tiles exceed the ledger limit");

@@ -1,23 +1,269 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.109.0`
-**Next development line:** `3.109.0-dev`
+**Current production version:** `3.109.3`
+**Next development line:** `3.109.3-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
-**Last repository verification:** 2026-11-30 (UTC)
+**Last repository verification:** 2026-12-01 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
 
-## 3.109.0 — Bounded panels meet the crossing release
+## 3.109.3 — Bounded panels meet the colossal hydrology release
+
+This release folds production's rebuilt discharge-driven river network, its colossal cold-build cost work and the water-crossing release into the bounded low-end panel line. Every management panel except the Chronicle continues to mount through short producers; water, biome, frontier, exploration, geology, tree-vegetation and hazards share the same bounded part path used by in-place refreshes. Forest-atlas records remain atomic, closed cards and each keeps one bounded mount work item. No gate was weakened: `BLOCK_LIMIT=8`, desktop `nodesPerFrame=2`, `cardsPerFrame=1`, `PARTS_PER_FRAME=32`, `PART_FRAME_BUDGET_MS=8`, `SAVE_SCHEMA_VERSION=15` and the deterministic 25-year campaign stay at full strength.
+
+## 3.109.0-bounded — Bounded panels meet the crossing release
 
 This release merges production's water-crossing and cold-start work with the bounded low-end render line. Every management panel except the Chronicle mounts through short producers; water, biome, frontier, exploration, geology, tree-vegetation and hazards share the same bounded part path used by in-place refreshes. The forest atlas now counts each atomic record as one player-facing card, so a closed regional details card can no longer share a mount frame with another node. Under the unchanged four-times CPU throttle that removed the 618 ms forest mount task; all 30 tabs complete their history, the staged count is 29, and the measured render path stays under its budget.
 
 No gate was weakened: `BLOCK_LIMIT=8`, desktop `nodesPerFrame=2`, `cardsPerFrame=1`, `PARTS_PER_FRAME=32`, `PART_FRAME_BUDGET_MS=8`, `SAVE_SCHEMA_VERSION=15` and the 25-year campaign remain unchanged. No simulation or economy value was changed by the renderer fix.
 
-## 3.108.4 — Bounded rendering for low-end devices
+## 3.108.4-bounded — Bounded rendering for low-end devices
 
 The largest command panels now expose bounded producers that the staged hydrator mounts in short work items. Biome, frontier and exploration content shares the same part cache used by in-place yearly refreshes, so a staged mount and a normal action render identical markup. New geology and tree-vegetation decks join the staged Explore path and remain available through the ordinary renderer. The water deck is staged as bounded atomic panels, including the lake level, basin, spill and salinity readings. Superseded staged activations close their own timing records, open detail categories remain available to keyboard and browser automation, and the full Chromium panel audit, four-times CPU throttle and render budgets stay unchanged. This release integrates those low-end paths with production's water, geology, soil, woodland and frontier work.
+## 3.109.2 — Wasser 1.5: kolossaler Erstbau erreicht das Leistungsziel
+
+Diese Fassung schließt die kleine Restlücke, die 3.109.1 offen ausgewiesen hat,
+ohne einen einzigen erzeugten Weltwert zu ändern. Die verbliebene Zeit lag nicht
+in einem einzelnen D8- oder Sampling-Fehler, sondern in vier Restquellen:
+einem vollständigen Klon des Basis-Grids am Ende des Kaltbaus, einer unnötigen
+Vollkarten-Wiederherstellung und Nachzählung beim initialen Seen-Level, einem
+zweiten Vollkarten-Durchlauf für die Wasserdistanz und einem Scanline-Meerfüller,
+der jede Meereszelle einzeln prüfte.
+
+- Der Kaltbau legt seinen Grid jetzt ohne Vier-Array-Kopie in den Basis-Cache;
+  die erste saisonale Änderung verwirft den Cache, bevor sie eine Zelle berührt.
+  Ein erneuter Build bis dahin erhält weiterhin eine unabhängige Kopie.
+- Das initiale `applyLakeLevels` überspringt die redundanten `baseWet`/`baseType`-
+  Kopien und die Vollkarten-Nachzählung; die Zähler werden lokal fortgeschrieben.
+- Die 4-Nachbar-Distanz-BFS ist durch zwei lineare Manhattan-Sweeps ersetzt, die
+  dasselbe auf sechs gekappte Feld liefern; die Vorwärtswelle setzt zugleich die
+  Quellmaske, sodass ein Initialisierungsdurchlauf entfällt.
+- Randverbundenes Meer wird über horizontale Spans gefüllt und nach dem ersten
+  Zeilenindex sortiert; See-BFS und Saatreihenfolge bleiben unverändert.
+- Hochland-Cluster-Marken nutzen eine sparsame `Map` statt eines Vollkarten-
+  Stempels; Wasserzellen entfallen aus der Höhenordnung der Abflussakkumulation,
+  weil sie null beitragen und auf sich selbst zeigen. Landsummen und
+  Mündungsakkumulation bleiben exakt gleich.
+- Der gecachte Klon teilt statische `lakeBasin`/`waterComponent`-Arrays und kopiert
+  nur noch `water`/`type`/`wet`/`waterDistance`.
+
+**Gleichheitsbeweis:** erneut 16/16 Hydrologie-Signaturen exakt gleich zum
+eingefrorenen 3.109.0-Stand (Kanalmenge, Wasser-/Typ-/Feucht-Masken, `flowTarget`,
+`flowDirection`, `flowAccum`, Strahler-Ordnung, Breite, Wasserdistanz, Seebecken,
+Wasserkomponente, Fluss-ID, Flüsse, Seen, Mündungen, Seezuflüsse, Quellen und
+Wasserfälle) sowie 7/7 Flut-/Qualitätsfälle. Terrain-Version 4, D8-Reihenfolge und
+Invarianten sind unverändert. Fokussiert Wasser + See 36/36.
+
+**Gemessen** in einer ruhigen Sitzung, Kalibrierung (feste 50-Mio.-Schleife)
+vorher 228,88 / 239,33 / 257,85 / 229,40 / 315,79 ms und nachher 245,73 / 292,54 /
+240,96 / 227,40 / 244,27 ms. Zehn kolossale Läufe, je ein frischer Prozess,
+abwechselnd Baseline und neu: neu **175,9 / 174,4 / 197,4 / 194,2 / 180,3 /
+213,2 / 176,4 / 154,9 / 188,3 / 213,7 ms** (Median **184,3**, Maximum **213,7**,
+Spanne 58,8) gegen Baseline **275,0 / 381,9 / 245,4 / 310,9 / 296,9 / 322,4 /
+247,4 / 335,1 / 250,6 / 239,7 ms** (Median 286,0, Spanne 142,2). Standard
+temperiert neu 44,8–55,7 ms (Median 50,2), arid 42,1–56,7 ms (Median 46,6),
+Baseline 61,5–70,3 bzw. 53,9–96,8 ms. Damit sind **Median ≤ 232 ms, kein Lauf
+über 250 ms und Standard/arid ≤ 60 ms** in derselben kalibrierten Sitzung
+erreicht. Der sequenzielle Audit misst 39,8 / 46,5 / 34,1 ms (temperiert / arid /
+Schnee), 32,4 ms Standard und 130 ms kolossal im warmen Prozess. 25 Wasserjahre:
+69,55 ms gesamt / 10,15 ms schlimmstes Jahr; Speichern 18.550 B, 0,79/3,40 ms.
+Die kolossale Hydrologie bleibt einmalige Ladezeit ohne Frame- oder Tick-Arbeit.
+
+## 3.109.1 — Wasser 1.5: Kolossaler Hydrologie-Erstbau entlastet
+
+Diese Fassung behebt den in 3.109.0 offen ausgewiesenen Kostenanstieg des
+kolossalen Hydrologie-Erstbaus, ohne die erzeugte Welt zu verändern. Der
+Profiler zeigte weder einen einzelnen neuen Heißpunkt noch einen D8-Fehler,
+sondern die Summe aus wiederholten Vollkarten-Durchläufen, viele pro Build neu
+allokierte Kartenarrays samt GC, redundanten Vollkarten-Arrays für Strahler,
+Queues und Gesehen-Marken, der Kaltstart-Interpretation der übergroßen
+`buildHydrology`-Funktion und einer Distanz-BFS, die zuerst jede Ozeanzelle in
+die Queue schob. Die Optimierung entfernt genau diese Ursachen:
+
+- Sampling, See-/Küstenmaske und Reliefsteigung laufen für exakte Quellen in
+einem Durchlauf; die allgemeine Samplerstrecke bleibt unverändert.
+- Basisklassifikation, Feuchtgebiete, Zähler, Wasserfall-Kandidaten und
+  Seezufluss-Kanten teilen sich einen Rasterdurchlauf; Fluss-Overrides laufen
+  nur noch über die wenigen Kanalzellen.
+- Ein wiederverwendeter `Int32Array`-Arbeitspuffer dient Pfadgraph,
+  Nebenfluss-, Distanz-, Fluss- und Seen-BFS. Pfadziel und Richtung stecken in
+  einem Wort; `feed`, drei volle Strahler-Arrays und `seedMark` entfallen.
+- Die Distanz-BFS startet nur am ersten Nicht-Quell-Ring statt an jeder
+  Ozeanzelle; der D8-Innenbereich überspringt acht Randprüfungen; der
+  Höhen-Bucket wird direkt berechnet.
+- Der gecachte Basis-Grid klont nur noch die Arrays, die eine saisonale
+  Aktualisierung wirklich verändert.
+
+**Gleichheitsbeweis:** 16/16 Hydrologie-Signaturen (Kanalzellen, Wasser-/Typ-/
+Feucht-Masken, `flowTarget`, `flowDirection`, `flowAccum`, Strahler-Ordnung,
+Breite, Wasserdistanz, Seebecken, Wasserkomponente, Fluss-ID, Seen, Flüsse,
+Mündungen, Seezuflüsse, Quellen und Wasserfälle) sind gegen den eingefrorenen
+3.109.0-Stand exakt gleich; zusätzlich 7/7 Flut-/Qualitätsfälle (Flutfeld,
+Surge, Last, Verschmutzung, Qualität entlang der Kanäle, Flutausdehnung).
+Terrain-Version, D8-Graph und Invarianten bleiben unverändert. Fokussiert:
+Wasser + See 36/36, 25-Jahres-Kampagne `ok: true` (`common-weal`, 3 Agenda-
+Stufen).
+
+**Gemessen** mit `scripts/water-second-pass-audit.mjs`: 43,3 / 34,4 / 26,5 ms
+für temperiert / arid / Schnee, 37,6 ms Standardgröße und 272,6 ms kolossal
+sequenziell (vorher 491,8 ms). In einer 8-Lauf-Session frischer Prozesse:
+kolossal 208,6 / 223,2 / 228,1 / 244,2 / 244,4 / 247,2 / 274,6 / 276,5 ms
+(Median 244,3, Spanne 67,9), Baseline im selben Lauf 247,5 / 272,1 / 276,6 /
+286,7 / 306,8 / 307,0 / 317,2 / 391,3 ms (Median 296,8). Standard temperiert
+46,7–65,5 ms (Median 50,4), arid 49,1–89,9 ms (Median 51,8), jeweils gegen
+Baseline 60,5–92,9 / 63,2–79,4 ms. Die 232-ms-Zielmedian und „kein Lauf über
+250 ms“ wurden in dieser Session wegen der starken Host-Streuung nicht sauber
+erreicht; die Einzelwerte und die Baseline derselben Session stehen oben, statt
+einen Lauf zu verstecken. 25 Wasserjahre: 75,61 ms gesamt / 10,16 ms
+schlimmstes Jahr. Speichern: 18.550 B. Die kolossale Hydrologie bleibt einmalige
+Ladezeit, kein Frame- oder Tick-Arbeitsschritt.
+
+## 3.109.0 — Wasser 1.5: echtes Flussnetz, Nebenflüsse und Abflussgeometrie
+
+Diese Fassung schließt die von der eigenen Prüfung offen gelassene P1-Lücke:
+Die Karte hatte nur wenige vom Terrain vorgezeichnete Quell-Mündungs-Pfade,
+keine echten Nebenflüsse und keine aus der Abflussmenge abgeleitete Breite.
+Terrain v4 zeichnet jetzt monotone Hauptbetten; `buildHydrology()` erweitert
+die Kanalmaske vom bestehenden Hauptkanal aus **rückwärts durch denselben
+D8-Baum**. Eine Zelle wird nur aufgenommen, wenn ihr eigener steilster Abstieg
+den Kanal erreicht und ihre Akkumulation den begrenzten Schwellwert überschreitet.
+Es gibt keine zweite Flussberechnung und keinen dekorativen Hangbach.
+
+`flowAccum` zählt pro Fläche eine Einheit plus ein kleines Feuchtegewicht. Aus
+demselben Kanalgraphen entstehen Strahler-Ordnung, Zusammenflüsse und die
+Breite `0.75 + log2(1 + Abfluss / 2.5) * 0.72` (maximal 6.4 Kacheln). Eine
+begrenzte Relaxation gleicht Höhen-Gleichstände aus, und eine kurze
+Rückstau-Rampe von höchstens 0.55 Kacheln verhindert den einen quadratischen
+Breitensprung an der Mündung eines Nebenflusses. Die Wasserprobe zeigt jetzt
+`discharge`, `streamOrder` und `channelWidth`; Flut, Qualität, Bewässerung und
+Werke lesen dieselbe Akkumulation.
+
+Die Flut skaliert Anstieg, Radius und Zellbudget mit dem Abfluss (begrenzt
+0.78–1.34×). Die Wasserqualität fließt nicht mehr in einer globalen Sortierung,
+sondern entlang des echten `flowTarget`-Graphen: Jede Zelle empfängt die Last
+aller oberhalb liegenden Kanäle, filtert und verdünnt sie und gibt sie an ihren
+eigenen Abfluss weiter. Seezuflüsse nutzen den verfolgten Auslassindex. Dadurch
+wirkt ein Filter an einem Nebenfluss wirklich auf die Mündung; der alte
+Sortierpfad hatte ihn an einen fremden Nachbarn gegeben. Die Karte zeichnet
+Kanäle als runde Linienzüge von Zellmitte zu Zellmitte; trockene Läufe bleiben
+im Wasserfarbband statt im Ocker der Hochwasserrisiko-Zone und sind dadurch bei
+Landschaftszoom lesbar.
+
+Alte Spielstände bleiben unverändert: v1/v2/v3 behalten ihren Generator, es gibt
+kein neues Save-Feld, und der abgeleitete Grid-Cache wird über
+`WATER_GRID_VERSION = 3` verworfen. Die neuen abgeleiteten Felder werden beim
+Klonen mitgeführt.
+
+Die fokussierte Wasser-Suite besteht 29/29, darunter ein Vier-Samen-
+Drei-Klima-Audit mit null bergauf fließenden Kanälen, null ohne Küste/See/
+Becken endenden Flüssen, null getrennten Segmenten, mindestens drei Strahler-
+Ordnungen, monotoner Breite und harten Zusammenflussprüfungen sowie eine
+exakte Seed-Regeneration. Terrain-Tiefe 23/23, See-Modell 7/7 und regionale
+Wälder 9/9 sind grün. Der 25-Jahres-Lauf endet `ok: true` mit
+`campaignEra: common-weal`, 10.040 Ticks bei 1,519 ms/Tick und ohne Game Over.
+Der Browserbeweis `tests/browser/water-ui.mjs` besteht auf 1440×900 und
+390×844 ohne Seiten- oder Konsolenfehler, ohne Legenden- oder Section-Overflow;
+seine WATER-Aufnahmen zeigen ein verbundenes Netz mit sichtbarem Nebenfluss und
+breiterem Hauptlauf.
+
+Gemessen mit `scripts/water-second-pass-audit.mjs`: 53,3 / 48,8 / 51,1 ms
+Hydrologie für temperiert / arid / Standardgröße; der kolossale Erstbau maß in
+diesem sequenziellen Audit 491,8 ms, in drei frischen Prozessen 282,1 / 235,5 /
+341,8 ms (Median 282 ms, 1,45× der 193,9-ms-Baseline). 25 Wasserjahre:
+85,86 ms gesamt / 10,19 ms schlimmstes Jahr (Baseline 80,91 ms). Speichern:
+18.550 B in 0,89 ms / 8,59 ms Laden (Baseline 19.030 B / 1,39 / 3,33 ms).
+Das kolossale Grid hat 331.776 Zellen und nur 447 Kanäle; pro Frame oder Tick
+kommt keine Vollkartenarbeit hinzu. Version, CHANGELOG, README, WATER.md und
+die generierte Spezifikationsabdeckung sind auf 3.109.0 synchronisiert.
+
+## 3.108.5 — Wasser 1.5: unabhängige zweite Prüfung
+
+Diese Fassung ist der unabhängige zweite Durchgang über die gesamte
+Wasser-Schicht. Der Code, nicht der Abschlussbericht, wurde geprüft:
+Hydrologie, Flutfüllung, Seebilanz, Grundwasser, Wasserqualität, Werke,
+Landwirtschaft, Gesundheit, Handel, Bewegung, Speicher und Karte. Vier reale
+Fehler wurden behoben.
+
+Ein Reservoir irgendwo im Reich dämpfte bisher jede Flut im ganzen Reich,
+weil der Schutz global summiert wurde. Der Schutz wird jetzt nach
+Geologie-Provinz summiert und nur auf Quellen in derselben Provinz angewandt;
+sechs lokale Reservoire senken eine lokale Flut, ein Reservoir in einer anderen
+Provinz verändert sie nicht mehr. Werke, die in einer Sturmflut oder einem
+Flusshochwasser stehen, verlieren jetzt Zustand: Deiche und Übergänge voll,
+andere Werke gedämpft. Ein geschwächter Deich kann beim nächsten Ereignis
+übertopft werden, statt dauerhaft unbesiegbar zu sein.
+
+Der zwischengespeicherte WATER-Layer kannte `exploredRevision` nicht. Neu
+erkundetes Wasser blieb unsichtbar, bis die Kamera sich bewegte; Exploration
+ist jetzt Teil des Cache-Schlüssels für Basis- und Saisonbild. Der saisonale
+Seezufluss scannte außerdem viermal pro Jahr die ganze Karte, um dieselben
+Kanal/Bassin-Kanten wiederzufinden. `buildHydrology()` speichert diese Kanten
+jetzt als `lakeInflowEdges`; die Bilanz liest die kleine Liste, mit dem alten
+Pfad nur als Legacy-Fallback. Die Karte nutzt zwei Tiefenbänder statt
+fortlaufender Alpha-Werte, damit gleiche Zellen wieder zu Läufen
+verschmelzen und eine Sturmflut als eine kalte Fläche statt als Kachelmosaik
+lesbar ist.
+
+Die fokussierte Wasser-/Küsten-Suite besteht 31/31, darunter ein Vier-Samen-
+Klima-Sweep für Flussmündungen, jedes D8-Ziel und Seezuflusskanten, ein
+provinzgebundener Reservoir-Regressionstest und der Deichverschleiß durch eine
+Sturmflut. Der unabhängige Benchmark misst 50,8 ms Hydrologie (Standard),
+193,9 ms (kolossal), 3,5 ms kalter Derived-Pass, 2,0 ms bei schwerer Flut,
+56,3 ms für 25 Wasserjahre (schlimmstes Jahr 14,1 ms) und 19 KB
+Speichern/Laden in 0,86/2,4 ms. Der Low-End-WATER-Lauf (1366×768, 70 %
+Render-Scale, 4× CPU-Drosselung, zwei Jahre) hält p95 16,8 ms, 3,34 % über
+33 ms, 0,70 % über 50 ms und Save/Load 269/1.880 ms. Nur das bereits vor
+3.108.5 rote Null-Long-Task-Gate meldet 3 Tasks (max. 77 ms); es wurde nicht
+abgeschwächt. Der deterministische 25-Jahres-Lauf endet mit `ok: true` und
+`common-weal`; der Spielerbeweis `tests/browser/water-ui.mjs` besteht auf
+1440×900 und 390×844. Dokumentation und generierte Spezifikationsabdeckung
+sind mit 3.108.5 synchronisiert.
+
+## 3.108.4 — Wasser 1.5: Sturmflut trifft die Küste
+
+Diese Fassung macht die Küstensturmflut zu einem echten, vernetzten Ereignis im
+bestehenden Wasser-Ledger. Ein Küstensturm startet `beginStormSurge()` am
+nächsten Meereseinlass und der tiefsten angrenzenden Landzunge; ein inland- oder
+seennaher Kandidat wird abgelehnt, statt als Meeresflut gemalt zu werden. Der
+Fußabdruck fließt in dasselbe `buildFloodField()`-Hochwasser, das Ackerbau,
+Bewegung, Kampf und Karte bereits lesen. Eine eigene `hydrology.surge`-Schicht
+bleibt für Zuordnung, kaltblaue Darstellung und die Warnung im WATER-Deck
+erhalten.
+
+Tiefe fällt mit Höhe über dem Meer und Entfernung zur Küste; die inlandwärtige
+Kante trocknet auch früher, sodass die Dauer ebenfalls abnimmt. Deiche blocken
+und dämpfen, Reservoire senken den Anstieg, Küsteneis verringert Anstieg,
+Radius und Tiefe und schreibt den Eisrand in das Ereignis. Die einmalige
+Schadenspassage beschädigt Gebäude, salzt Felder, verletzt Bewohner, zerstört
+Straßen und schreibt Salz, Intrusion, Schock und Qualitätsverlust in die
+Provinzen. Dieselben Felder treiben Brunnen, Trinkwasser, Landwirtschaft und
+Fischerei. Das WATER-Deck warnt mit **STORM SURGE · COAST DRAINING** und bietet
+**FUND RECOVERY** über die vorhandene Ereignisreparatur; Hilfe finanziert die
+Erholung, hebt eine laufende Flut aber nicht auf.
+
+Die Ebbe läuft auf dem begrenzten saisonalen/jährlichen Takt, nie pro Tick oder
+Frame. Nach der Dauer wird das Ereignis stillgelegt und die Surge- sowie die
+Gesamtflutfläche gemeinsam trockengelegt. Bewegung und Kampf lesen bereits das
+Gesamtfeld: eine Surge-Kachel kostet 1,35–1,8 Wegezeit und senkt die
+Kampfgeschwindigkeit an der Küste auf 0,55. Das Wasser-Ledger ist jetzt v2;
+ein v1-Spielstand wird mit neutralem Salz/Intrusion und ohne Surge geladen.
+
+Fokussiert bestehen Wasser- und Küstenwerk-Tests 28/28, darunter Lebenszyklus,
+Deich-/Reservoir-Dämpfung, Küsteneis, Schaden, Speicher-Roundtrip und der
+echte jährliche Küsten-Hazard-Trigger. Der volle `npm test` besteht
+**1840/1840** inklusive Syntax-/UI-ID-Prüfung. Der deterministische 25-Jahres-
+Lauf endet mit `ok: true` und unveränderter Etappe `common-weal`. Der
+Low-End-Referenzlauf mit Wasser-Schicht hält p95 16,8 ms und alle bestehenden
+Frame-/Draw-Gates; die bereits vor 3.108.4 rote Null-Long-Task-Prüfung meldet
+weiterhin 2/1/1 Start-/Panel-Long-Tasks (53–77 ms) und wird als vorbestehend
+berichtet, nicht abgeschwächt. Der Spielerbeweis
+`tests/browser/storm-surge-ui.mjs` läuft auf 1440×900 und 390×844: echte
+Hazard-Passage, Banner und Tiefe im WATER-Deck, sichtbare WATER-Schicht,
+Rückzug und trockene Kachel nach der Dauer. WATER-Dokumentation,
+Spezifikationsabdeckung und die generierte Coverage-Datei sind mit 3.108.4
+synchronisiert.
 
 ## 3.108.3 — Wasser 1.5: Überquerungen kosten echte Wegezeit
 
