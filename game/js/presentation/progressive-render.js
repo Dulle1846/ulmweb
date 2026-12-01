@@ -6,7 +6,12 @@
 // bounded tasks instead of one long input task.
 const FRAME_BUDGET_MS = 4;
 const PART_FRAME_BUDGET_MS = 8;
-const PARTS_PER_FRAME = 6;
+// Cheap continuations must not each consume a whole animation frame. The long
+// forest survey hands over thousands of tiny derived phases; capping them at
+// six per frame made the mature atlas take over 45 s to finish even though the
+// whole batch used only a few milliseconds of work. The 8 ms budget below still
+// bounds the task, so an expensive producer remains one per frame.
+const PARTS_PER_FRAME = 32;
 const NODES_PER_FRAME = 3;
 const activeRuns = new WeakMap();
 
@@ -135,11 +140,17 @@ function enqueueTree(parent, node, queue, token, run) {
     registerNodeTargets(node, run);
     if (node.nodeType === 1 && node.matches(ATOMIC_RECORD_SELECTOR)) {
         registerTreeTargets(node, run);
-        queue.push(() => {
+        const work = () => {
             if (token !== run.token) return false;
             parent.appendChild(node);
             return true;
-        });
+        };
+        // An atomic record is still one player-facing card. Counting it keeps
+        // the one-card-per-frame contract for the forest atlas and frontier
+        // register too; otherwise a whole details card could share a mount task
+        // with another node and force a 600 ms style/layout pass at 4x CPU.
+        work.card = true;
+        queue.push(work);
         return node;
     }
     if (node.nodeType !== 1) {
@@ -399,6 +410,10 @@ export function renderProgressive(container, markup, { immediate = 1, resetScrol
             }
             count++;
             if (work.card) cards++;
+            // Once a record card has mounted, the rest of this frame belongs to
+            // the browser's style and layout pass. Do not add another node to
+            // that task, even a small one: the card alone is the bounded unit.
+            if (work.card && cards >= run.cardsPerFrame) break;
         }
         if (count > 0) {
             run.stages++;

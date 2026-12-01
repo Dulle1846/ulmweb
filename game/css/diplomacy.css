@@ -327,3 +327,340 @@
 .advisor-replace{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
 .advisor-replace select{flex:1 1 220px;min-width:0}
 @media(max-width:640px){.advisor-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* 1.3 Trees and vegetation — the parcel survey and its two player actions. */
+.tree-summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0}
+.tree-summary>div{padding:7px 6px;border:1px solid #9fa979;border-radius:6px;background:#f1f4df;text-align:center}
+.tree-summary small{display:block;color:#687253;font:1000 6px/1.3 Arial,sans-serif;letter-spacing:.07em}
+.tree-summary strong{display:block;margin-top:3px;color:#263b52;font:bold 14px Georgia,serif}
+.tree-survey{padding:12px;border:2px solid #88996b;border-left:6px solid #5c7d43;border-radius:9px;background:linear-gradient(135deg,#f7f2da,#edf3dd 58%,#e9eed3);color:#33463d;box-shadow:inset 0 1px #fff9}
+.tree-survey__head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.tree-survey h4{margin:3px 0 4px;color:#203c58;font:bold 16px Georgia,serif}
+.tree-survey p{margin:0;color:#5c5a47;font-size:8px;line-height:1.5}
+.tree-survey__badge{flex:0 0 56px;padding:6px;border:1px solid #93a273;border-radius:7px;background:#f8f3dc;text-align:center}
+.tree-survey__badge b{display:block;color:#6d5136;font:bold 16px Georgia,serif}
+.tree-survey__badge small{display:block;margin-top:2px;color:#6b7557;font:1000 6px Arial,sans-serif;letter-spacing:.08em}
+.tree-focus{display:flex;gap:7px;align-items:baseline;margin:7px 0;color:#6d6752;font-size:7px}
+.tree-focus small{font:1000 6px Arial,sans-serif;letter-spacing:.08em;color:#8a7d5f}
+.tree-focus strong{color:#263b52;font:bold 13px Georgia,serif}
+.tree-species-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:4px;margin:7px 0}
+.tree-species{padding:4px 6px;border:1px solid #b9c49a;border-radius:5px;background:#f8f7e6}
+.tree-species b{display:block;color:#2b4a36;font-size:8px}
+.tree-species small{display:block;margin-top:2px;color:#75705a;font-size:6px;line-height:1.3}
+.tree-individuals{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:4px;margin:7px 0}
+.tree-individual{display:flex;align-items:center;gap:6px;padding:4px 6px;border:1px solid #d5c9a0;border-radius:5px;background:#fffdf1}
+.tree-individual.is-dead{background:#efe8d8;border-style:dashed}
+.tree-individual.is-cohort{border-left:3px solid #5c7d43;background:#f4f8e9}
+.tree-cohorts,.tree-traits,.tree-hedge-box{margin:7px 0}
+.tree-cohorts>small,.tree-traits>small,.tree-hedge-box>small{display:block;color:#687253;font:1000 6px Arial,sans-serif;letter-spacing:.08em;margin-bottom:3px}
+.tree-cohort-list,.tree-trait-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:3px}
+.tree-cohort,.tree-trait{position:relative;display:block;padding:4px 6px;border:1px solid #c9c19d;border-radius:4px;background:#f7f4e2}
+.tree-cohort.is-natural{border-color:#93a273;background:#eef5e6}
+.tree-cohort.is-dead{border-style:dashed;background:#efe8d8}
+.tree-cohort b,.tree-trait b{display:block;color:#2b4a36;font-size:8px;padding-right:42px}
+.tree-cohort small,.tree-trait small{display:block;margin-top:2px;color:#75705a;font-size:6px;line-height:1.35}
+.tree-cohort em{position:absolute;right:5px;top:5px;color:#5f7358;font:1000 5.5px Arial,sans-serif;letter-spacing:.04em;font-style:normal}
+.tree-hedge{display:block;padding:5px 7px;border-left:3px solid #a87f3e;border-radius:5px;background:#fff8df}
+.tree-hedge.is-active{border-left-color:#2f7a42;background:#edf8e7}
+.tree-hedge.is-dead{border-left-color:#8a6a4a;background:#efe8d8;border-style:dashed}
+.tree-hedge b{display:block;color:#33463d;font-size:8px}
+.tree-hedge small{display:block;margin-top:2px;color:#5f7358;font-size:6px;line-height:1.4}
+.tree-hedge em{display:block;margin-top:2px;color:#2f6b3c;font:1000 5.5px Arial,sans-serif;letter-spacing:.04em;font-style:normal}
+.tree-individual__mark{flex:0 0 16px;color:#4f7038;text-align:center;font:bold 13px Georgia,serif}
+.tree-individual.is-dead .tree-individual__mark{color:#7a6a52}
+.tree-individual div{flex:1;min-width:0}
+.tree-individual strong{display:block;color:#263b52;font-size:8px}
+.tree-individual small{display:block;margin-top:1px;color:#75705a;font-size:6px;line-height:1.3}
+.tree-individual>b{color:#6d5136;font:bold 13px Georgia,serif;white-space:nowrap}
+.tree-individual>b small{margin-left:1px;color:#8a7d5f;font:900 6px Arial,sans-serif}
+.tree-ages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:6px 0}
+.tree-age{position:relative;padding:3px 4px 12px;border:1px solid #c9c19d;border-radius:4px;background:#f4f1df;overflow:hidden}
+.tree-age i{display:block;height:4px;border-radius:2px;background:#5c7d43}
+.tree-age small{position:absolute;left:4px;bottom:2px;color:#6d6752;font:1000 5.5px Arial,sans-serif;letter-spacing:.04em}
+.tree-understory,.tree-rare-list{margin:7px 0}
+.tree-understory>small,.tree-rare-list>small{display:block;color:#687253;font:1000 6px Arial,sans-serif;letter-spacing:.08em;margin-bottom:3px}
+.tree-layers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+.tree-layer{display:flex;justify-content:space-between;gap:4px;padding:3px 5px;border:1px solid #d5c9a0;border-radius:4px;background:#f7f4e2;color:#8a7d5f;font-size:6.5px}
+.tree-layer.is-active{border-color:#8fa16d;background:#eaf2d7;color:#2e5f3e;font-weight:bold}
+.tree-layer b{font-size:6.5px}
+.tree-layer small{font-size:6px}
+.tree-rare{display:block;padding:4px 6px;margin-bottom:3px;border-left:3px solid #a87f3e;border-radius:4px;background:#fff8df}
+.tree-rare b{display:block;color:#5c4423;font-size:8px}
+.tree-rare small{display:block;margin-top:2px;color:#756a52;font-size:6px;line-height:1.35}
+.tree-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:7px 0}
+.tree-facts>span{padding:4px 6px;border:1px dashed #c6ae7c;border-radius:5px;background:#fbf6e6}
+.tree-facts small{display:block;color:#8a7d5f;font:1000 5.5px Arial,sans-serif;letter-spacing:.06em}
+.tree-facts b{display:block;margin-top:2px;color:#33463d;font-size:7px;line-height:1.35}
+.tree-fire-note{margin:7px 0;color:#6d6752;font-size:7px;line-height:1.45;font-style:italic}
+.tree-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin:8px 0}
+.tree-plant-picker{display:block;margin:7px 0;padding:6px 8px;border:1px solid #c6ae7c;border-radius:6px;background:#fffaf0}
+.tree-plant-picker>small,.tree-established-list>small{display:block;color:#687253;font:1000 6px Arial,sans-serif;letter-spacing:.08em;margin-bottom:4px}
+.tree-plant-picker select{width:100%;min-height:44px;padding:5px 7px;border:2px solid #20374d;border-radius:6px;background:#fff;color:#24384d;font:700 8px Arial,sans-serif}
+.tree-plant-picker>span{display:block;margin-top:3px;color:#756a52;font-size:6px;line-height:1.35}
+.tree-established-list{margin:7px 0}
+.tree-established{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:4px 6px;margin-bottom:3px;border-left:3px solid #4f7a52;border-radius:4px;background:#eef5e6}
+.tree-established b{color:#33463d;font-size:8px}.tree-established small{color:#5f7358;font-size:6px}
+.tree-rare.is-ready{border-left-color:#2f7a42;background:#edf8e7}
+.tree-rare em{display:block;margin-top:2px;color:#2f6b3c;font:1000 5.5px Arial,sans-serif;letter-spacing:.04em;font-style:normal}
+.tree-action{min-height:44px;padding:6px 8px;border:2px solid #20374d;border-radius:7px;background:linear-gradient(#f7d67f,#d69a37);color:#24384d;font:1000 7px/1.25 Arial,sans-serif;letter-spacing:.03em;cursor:pointer;box-shadow:0 2px 0 #20374d}
+.tree-action:hover:not(:disabled){background:linear-gradient(#ffe9a5,#e2ad4e)}
+.tree-action:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 0 #20374d}
+.tree-action:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
+.tree-result{margin:6px 0;padding:5px 7px;border-radius:5px;font-size:7px;line-height:1.4}
+.tree-result.is-ok{background:#e4efce;border:1px solid #8fa16d;color:#2e5f3e}
+.tree-result.is-fail{background:#f6e3d4;border:1px solid #b98a63;color:#6d4023}
+.tree-manifest{margin-top:8px}
+.tree-manifest summary{cursor:pointer;color:#5b6549;font:1000 7px Arial,sans-serif;letter-spacing:.06em}
+.tree-point-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin-top:7px}
+.tree-point-grid span{padding:3px 4px;border-bottom:1px solid #e3d4ae;color:#6d6752;font-size:6.5px;line-height:1.3}
+.tree-point-grid span.is-active{color:#2e5f3e;background:#eaf2d7;font-weight:bold}
+@media(max-width:760px){.tree-summary{grid-template-columns:repeat(3,minmax(0,1fr))}.tree-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.tree-point-grid{grid-template-columns:1fr}.tree-layers{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.tree-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.tree-survey__head{flex-direction:column}.tree-survey__badge{flex:0 0 auto;width:100%;display:flex;align-items:baseline;justify-content:center;gap:5px}.tree-individuals,.tree-cohort-list,.tree-trait-list{grid-template-columns:1fr}.tree-facts{grid-template-columns:1fr}.tree-actions{flex-direction:column}.tree-action{width:100%}}
+
+/* 1.4 — geology and soil */
+.geology-summary{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:10px 0}
+.geology-summary>div{padding:7px 6px;border:1px solid #a89877;border-radius:6px;background:#f3eddb;text-align:center}
+.geology-summary small{display:block;color:#7b6d53;font:1000 6px/1.3 Arial,sans-serif;letter-spacing:.07em}
+.geology-summary strong{display:block;margin-top:3px;color:#3f3427;font:bold 13px Georgia,serif;overflow-wrap:anywhere}
+.geology-survey{padding:12px;border:2px solid #a08c68;border-left:6px solid #7d6544;border-radius:9px;background:linear-gradient(135deg,#f7f0dc,#efe7d1 58%,#eae0c8);color:#403628;box-shadow:inset 0 1px #fff9}
+.geology-survey__head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.geology-survey h4{margin:3px 0 4px;color:#3c2f1f;font:bold 16px Georgia,serif}
+.geology-survey p{margin:0;color:#675b45;font-size:8px;line-height:1.5}
+.geology-survey__badge{flex:0 0 64px;padding:6px;border:1px solid #b09a72;border-radius:7px;background:#f8f1dc;text-align:center}
+.geology-survey__badge b{display:block;color:#6b4e2c;font:bold 17px Georgia,serif}
+.geology-survey__badge small{display:block;margin-top:2px;color:#7d6c51;font:1000 6px Arial,sans-serif;letter-spacing:.08em}
+.geology-focus{display:flex;gap:8px;align-items:baseline;margin:6px 0;padding:5px 8px;border-radius:5px;background:#e9dcc0;color:#584934}
+.geology-focus small{font:1000 6px Arial,sans-serif;letter-spacing:.08em;color:#837154}
+.geology-focus strong{font:bold 11px Georgia,serif;color:#3f3427}
+.geology-focus span{margin-left:auto;font-size:7px;color:#7b6a4d}
+.geology-fractions{margin:7px 0}
+.geology-fractions>small,.geology-deposits>small,.geology-caves>small,.geology-neighbours>small{display:block;margin-bottom:4px;color:#7b6a4d;font:1000 6px Arial,sans-serif;letter-spacing:.07em}
+.geology-fraction-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.geology-fraction{padding:4px 5px;border:1px solid #c9b68f;border-radius:5px;background:#fbf5e5}
+.geology-fraction b{display:block;color:#5f4c33;font:1000 6px Arial,sans-serif;letter-spacing:.04em}
+.geology-fraction i{display:block;height:6px;margin:3px 0 2px;border-radius:3px;background:#ddd0b3;overflow:hidden}
+.geology-fraction i em{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#a08a5f,#6f5a3c)}
+.geology-fraction small{display:block;color:#77664a;font-size:6px;text-align:right}
+.geology-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:7px 0}
+.geology-facts>span{padding:4px 6px;border:1px dashed #c1aa80;border-radius:5px;background:#fbf4df}
+.geology-facts small{display:block;color:#8d7a58;font:1000 5.5px Arial,sans-serif;letter-spacing:.06em}
+.geology-facts b{display:block;margin-top:2px;color:#403628;font-size:7px;line-height:1.4}
+.geology-deposits,.geology-caves,.geology-neighbours{margin:7px 0}
+.geology-deposit,.geology-cave{display:flex;flex-direction:column;gap:2px;padding:6px 8px;border:1px solid #c0a778;border-radius:6px;background:#fbf2da}
+.geology-deposit.is-vein{border-color:#b08a5c;background:#f8ead0}
+.geology-deposit.is-exhausted,.geology-cave{opacity:.82}
+.geology-deposit b,.geology-cave b{color:#4a3824;font:bold 9px Georgia,serif}
+.geology-deposit small,.geology-cave small{color:#6d5b41;font-size:7px;line-height:1.4}
+.geology-deposit em,.geology-cave em{align-self:flex-start;padding:1px 5px;border-radius:8px;background:#e4d2ad;color:#5a472c;font:1000 6px Arial,sans-serif;letter-spacing:.05em;font-style:normal}
+.geology-neighbour-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:4px}
+.geology-neighbour{padding:4px 6px;border:1px solid #cdbb97;border-radius:5px;background:#f8f0dd}
+.geology-neighbour b{display:block;color:#4c3d29;font-size:7px}
+.geology-neighbour small{display:block;color:#7b6a4f;font-size:6px;line-height:1.35}
+.geology-use-note{margin:7px 0;padding:6px 8px;border-left:3px solid #8b7651;border-radius:4px;background:#f4ead3;color:#5a4a34;font-size:7.5px;line-height:1.5}
+.geology-use-note b{color:#3f3122}
+.geology-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px;margin:8px 0}
+.geology-action{min-height:44px;width:100%}
+.geology-result{margin:6px 0 0;padding:5px 8px;border-radius:5px;font:bold 7.5px Arial,sans-serif;letter-spacing:.03em}
+.geology-result.is-ok{background:#e3ecd2;color:#3c5a2c;border:1px solid #9db27c}
+.geology-result.is-fail{background:#f3dfd4;color:#7a3f2a;border:1px solid #c69a82}
+.geology-point-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;margin-top:6px}
+.geology-point-grid>span{padding:3px 5px;border:1px solid #cbb894;border-radius:4px;background:#f8efd9;color:#7b6a4f;font-size:6.5px;line-height:1.35}
+.geology-point-grid>span.is-active{border-color:#8b7651;background:#e9d9b8;color:#3f3122;font-weight:bold}
+@media(max-width:760px){.geology-summary{grid-template-columns:repeat(3,minmax(0,1fr))}.geology-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.geology-fraction-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.geology-point-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.geology-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.geology-survey__head{flex-direction:column}.geology-survey__badge{flex:0 0 auto;width:100%;display:flex;align-items:baseline;justify-content:center;gap:5px}.geology-facts{grid-template-columns:1fr}.geology-fraction-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.geology-actions{grid-template-columns:1fr}.geology-focus{flex-wrap:wrap}.geology-focus span{margin-left:0;width:100%}}
+
+/* 1.4 — the six-deck geology workspace. The overview keeps the original
+   ten-point proof; soil, strata, works, caves and compendium are separate
+   decks so thousands of hours of content never become one endless scroll. */
+.geology-tabs{display:flex;gap:4px;overflow-x:auto;padding:3px 0 5px;scrollbar-width:thin}
+.geology-tab{flex:0 0 auto;display:flex;align-items:baseline;gap:4px;min-height:38px;padding:6px 9px;border:1px solid #b7a07a;border-radius:6px;background:#f1e7d0;color:#6b583d;font:1000 7px Arial,sans-serif;letter-spacing:.05em;cursor:pointer;white-space:nowrap}
+.geology-tab small{padding:1px 4px;border-radius:7px;background:#e0d0ae;color:#6d5639;font:bold 6px Arial,sans-serif}
+.geology-tab.is-active{border-color:#6b5231;background:#5f4a30;color:#fbf3df}
+.geology-tab.is-active small{background:#8a6f45;color:#fff6e2}
+.geology-tab:hover{border-color:#8b714a}
+.geology-tab:focus-visible{outline:2px solid #8a6f45;outline-offset:2px}
+.geology-deck-panel[hidden]{display:none}
+.geology-deck-panel{animation:geology-deck-in .16s ease-out}
+@keyframes geology-deck-in{from{opacity:.55;transform:translateY(2px)}to{opacity:1;transform:none}}
+.geology-chem-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:8px 0}
+.geology-chem{display:flex;flex-direction:column;gap:2px;padding:6px 7px;border:1px solid #c3ae86;border-radius:6px;background:#fbf4e2}
+.geology-chem small{color:#847153;font:1000 5.8px Arial,sans-serif;letter-spacing:.06em}
+.geology-chem b{color:#3f3324;font:bold 12px Georgia,serif}
+.geology-chem i{display:block;height:5px;margin:2px 0;border-radius:3px;background:#e2d5ba;overflow:hidden}
+.geology-chem i em{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#8e9c62,#5f7440)}
+.geology-chem>em{color:#7c6a4e;font-size:6px;font-style:normal;line-height:1.3}
+.geology-treatments{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin:8px 0}
+.geology-treatment{min-height:44px;width:100%}
+.geology-strata{display:grid;gap:5px;margin:8px 0}
+.geology-stratum{padding:6px 8px;border:1px solid #bca77f;border-left:5px solid #8d7853;border-radius:6px;background:linear-gradient(90deg,#faf2dd,#f0e4c9)}
+.geology-stratum__head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.geology-stratum__head b{color:#443626;font:bold 10px Georgia,serif}
+.geology-stratum__head small{color:#7e6b4e;font-size:6.5px}
+.geology-stratum__bar{height:5px;margin:4px 0;border-radius:3px;background:#e0d2b4;overflow:hidden}
+.geology-stratum__bar span{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#a58b5d,#6d5331)}
+.geology-stratum p{margin:2px 0 0;color:#6b5a40;font-size:6.5px;line-height:1.45}
+.geology-fossils{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:5px;margin:7px 0}
+.geology-fossil{padding:6px 8px;border:1px dashed #b49a6e;border-radius:6px;background:#f7ecd5}
+.geology-fossil b{display:block;color:#54402a;font:bold 9px Georgia,serif}
+.geology-fossil small{display:block;margin-top:2px;color:#756246;font-size:6.5px;line-height:1.4}
+.geology-works{padding:9px;border:2px solid #9c835d;border-radius:8px;background:linear-gradient(135deg,#f6eedb,#ece0c6)}
+.geology-works.is-empty{border-style:dashed;background:#f6efdf}
+.geology-works__head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.geology-works h4{margin:3px 0 4px;color:#3f3121;font:bold 14px Georgia,serif}
+.geology-works p{margin:0;color:#6c5b43;font-size:7px;line-height:1.45}
+.geology-works__output{flex:0 0 72px;padding:6px;border:1px solid #b39a70;border-radius:6px;background:#fbf4e1;text-align:center;color:#5c4226;font:bold 18px Georgia,serif}
+.geology-works__output small{display:block;margin-top:2px;color:#816d50;font:1000 5.5px Arial,sans-serif;letter-spacing:.05em}
+.geology-history{display:grid;gap:3px;margin:7px 0}
+.geology-history-row{display:flex;gap:7px;align-items:baseline;padding:4px 7px;border:1px solid #cfbd9a;border-radius:5px;background:#faf3e1}
+.geology-history-row span{flex:0 0 44px;color:#8a7555;font:1000 6px Arial,sans-serif;letter-spacing:.04em}
+.geology-history-row p{margin:0;color:#5b4b36;font-size:6.8px;line-height:1.4}
+.geology-cave-deck{padding:9px;border:2px solid #8b8172;border-radius:8px;background:linear-gradient(135deg,#f2eee2,#e7e0cd)}
+.geology-cave__head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.geology-cave-deck h4{margin:3px 0 4px;color:#35362f;font:bold 14px Georgia,serif}
+.geology-cave-deck p{margin:0;color:#605b4d;font-size:7px;line-height:1.45}
+.geology-cave__progress{flex:0 0 70px;padding:6px;border:1px solid #a49a83;border-radius:6px;background:#f7f2e3;text-align:center;color:#45443a;font:bold 16px Georgia,serif}
+.geology-cave__progress small{display:block;margin-top:2px;color:#77705e;font:1000 5.5px Arial,sans-serif;letter-spacing:.05em}
+.geology-chambers{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:4px;margin:8px 0}
+.geology-chamber{display:flex;flex-direction:column;gap:2px;padding:5px 7px;border:1px solid #b6ab93;border-radius:5px;background:#f5f0e1;opacity:.82}
+.geology-chamber.is-mapped{border-color:#67765a;background:#e8eeda;opacity:1}
+.geology-chamber b{color:#414034;font:bold 8px Georgia,serif}
+.geology-chamber small{color:#6f6958;font-size:6px;line-height:1.35}
+.geology-chamber em{align-self:flex-start;padding:1px 4px;border-radius:6px;background:#ded7c2;color:#5c5749;font:1000 5.5px Arial,sans-serif;font-style:normal;letter-spacing:.04em}
+.geology-chamber.is-mapped em{background:#bccb9d;color:#3f512f}
+.geology-finds{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px;margin-top:6px}
+.geology-finds>small{grid-column:1/-1;color:#7b7059;font:1000 6px Arial,sans-serif;letter-spacing:.06em}
+.geology-find{padding:4px 6px;border:1px solid #c1b59a;border-radius:5px;background:#faf5e7}
+.geology-find b{display:block;color:#4f4736;font-size:7px}
+.geology-find small{display:block;color:#7c705a;font-size:6px}
+.geology-compendium-summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:8px 0}
+.geology-compendium-summary>div{padding:6px 5px;border:1px solid #bfa87e;border-radius:6px;background:#f7efdb;text-align:center}
+.geology-compendium-summary small{display:block;color:#7d6a4d;font:1000 5.8px Arial,sans-serif;letter-spacing:.05em}
+.geology-compendium-summary strong{display:block;margin-top:2px;color:#443625;font:bold 12px Georgia,serif}
+.geology-compendium{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}
+.geology-compendium-group{padding:7px 8px;border:1px solid #c3af88;border-radius:6px;background:#faf3e0}
+.geology-compendium-group__head{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:4px}
+.geology-compendium-group__head small{color:#7e6b4f;font:1000 6px Arial,sans-serif;letter-spacing:.06em}
+.geology-compendium-group__head b{color:#5b4529;font:bold 8px Arial,sans-serif}
+.geology-compendium-list{display:flex;flex-wrap:wrap;gap:3px}
+.geology-compendium-entry{padding:2px 5px;border:1px solid #c8b58e;border-radius:8px;background:#f1e6cc;color:#5c4a32;font-size:6px;line-height:1.35}
+.geology-hazards{display:grid;gap:4px;margin:7px 0}
+.geology-hazard{padding:5px 7px;border:1px solid #c29a80;border-left:4px solid #9a5a3c;border-radius:5px;background:#f6e7db}
+.geology-hazard span{color:#8a5c42;font:1000 6px Arial,sans-serif;letter-spacing:.04em}
+.geology-hazard p{margin:2px 0 0;color:#66412f;font-size:6.8px;line-height:1.4}
+.geology-hazard b{color:#4d2f21}
+@media(max-width:760px){.geology-chem-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.geology-compendium{grid-template-columns:1fr}.geology-compendium-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.geology-tab{min-height:44px;padding:8px 10px}.geology-chem-grid{grid-template-columns:1fr}.geology-treatments{grid-template-columns:1fr}.geology-stratum__head{flex-direction:column;gap:2px}.geology-works__head,.geology-cave__head{flex-direction:column}.geology-works__output,.geology-cave__progress{width:100%;flex:0 0 auto}.geology-compendium-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.geology-industry,.geology-chain,.geology-deep,.geology-trade-offer,.geology-contract,.geology-quest,.geology-active-hazard{min-width:0;box-sizing:border-box;border:1px solid #c9b58e;border-radius:7px;background:#f7efdc;padding:8px;margin:6px 0}
+.geology-industry-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.geology-good{display:flex;flex-direction:column;min-width:0;padding:5px;border:1px solid #d8c6a4;border-radius:5px;background:#fffaf0}
+.geology-good small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#806a48;font:1000 5.7px Arial,sans-serif;letter-spacing:.03em}
+.geology-good b{color:#4e3a24;font:1000 13px Arial,sans-serif;line-height:1.15}
+.geology-ore-list{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.geology-ore{display:flex;flex-direction:column;padding:4px 6px;border-radius:4px;background:#eee0c2}.geology-ore b{color:#6c4f2e;font:1000 6px Arial,sans-serif}.geology-ore small{color:#79684e;font-size:6px}
+.geology-chain__head,.geology-deep__head,.geology-trade-offer__head,.geology-quest__head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;min-width:0}
+.geology-chain__head>div,.geology-deep__head>div,.geology-trade-offer__head>div,.geology-quest__head>div{min-width:0}
+.geology-chain h4,.geology-deep h4,.geology-trade-offer h4,.geology-quest h4{margin:2px 0;color:#4e3a24;font:1000 9px Georgia,serif}
+.geology-chain p,.geology-deep p,.geology-trade-offer p,.geology-quest p{margin:2px 0;color:#715d42;font-size:6.8px;line-height:1.4}
+.geology-trade-prices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:5px 0}.geology-trade-prices span{display:flex;flex-direction:column;padding:4px;border-radius:4px;background:#efe2c6}.geology-trade-prices small{color:#806a48;font:1000 5.7px Arial,sans-serif}.geology-trade-prices b{color:#4e3a24;font-size:7px}
+.geology-trade-offers,.geology-contracts,.geology-quests,.geology-discoveries{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;min-width:0}
+.geology-contract{display:flex;justify-content:space-between;gap:6px;align-items:center;margin:0;min-width:0}.geology-contract>div{display:flex;flex-direction:column;min-width:0}.geology-contract b{color:#4e3a24;font-size:7.4px}.geology-contract small,.geology-contract em{overflow-wrap:anywhere;color:#6d5b42;font-size:6.3px;line-height:1.35}.geology-contract .command-choice{flex:0 0 auto}
+.geology-quest.is-available{border-color:#8a6f9e;background:#f3ecf5}.geology-quest.is-resolved{opacity:.78}.geology-quest .geology-actions{gap:4px;flex-wrap:wrap}.geology-quest .command-choice{font-size:5.8px;min-height:30px}
+.geology-discovery{display:flex;flex-direction:column;min-width:0;padding:6px;border:1px solid #b9a98a;border-radius:5px;background:#fffaf0}.geology-discovery b{color:#4e3a24;font-size:7.4px}.geology-discovery small{color:#806a48;font-size:6px}.geology-discovery em{color:#6d5b42;font-size:6.2px;line-height:1.35;overflow-wrap:anywhere}
+.geology-active-hazard{border-color:#ad7452;background:#f7e6d8}.geology-active-hazard b{color:#7d3f2b;font-size:8px}.geology-active-hazard small,.geology-active-hazard span{display:block;color:#6b4a38;font-size:6.5px;line-height:1.4;margin:2px 0}
+@media(max-width:900px){.geology-industry-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:560px){.geology-industry-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.geology-trade-offers,.geology-contracts,.geology-quests,.geology-discoveries{grid-template-columns:1fr}.geology-chain__head,.geology-deep__head,.geology-quest__head{flex-direction:column}.geology-contract{flex-direction:column;align-items:stretch}.geology-contract .command-choice{width:100%}}
+.water-panel{display:grid;gap:8px;min-width:0}
+.water-summary{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.water-summary>div{padding:7px 6px;border:1px solid #b9a27a;border-radius:7px;background:linear-gradient(160deg,#fbf5e6,#efe4ca);text-align:center;min-width:0}
+.water-summary small{display:block;color:#7c6848;font:1000 5.8px Arial,sans-serif;letter-spacing:.05em;overflow-wrap:anywhere}
+.water-summary strong{display:block;margin-top:2px;color:#314c50;font:bold 12px Georgia,serif;line-height:1.1}
+.water-summary--trade{grid-template-columns:repeat(6,minmax(0,1fr));margin:6px 0}
+.water-deck{min-width:0;border:1px solid #c3af88;border-radius:9px;background:linear-gradient(180deg,#f8f1df,#f2e8d1);overflow:hidden}
+.water-tabs{display:flex;flex-wrap:wrap;gap:3px;padding:5px;border-bottom:1px solid #c3af88;background:#e9dcc1}
+.water-tab{display:flex;align-items:center;gap:4px;padding:5px 8px;border:1px solid #beaa82;border-radius:5px;background:#f6eedb;color:#5c4b34;font:1000 6.4px Arial,sans-serif;letter-spacing:.05em;cursor:pointer}
+.water-tab small{padding:1px 4px;border-radius:7px;background:#ded0b2;color:#66563c;font:1000 5.5px Arial,sans-serif}
+.water-tab.is-active{border-color:#3f6b70;background:#315b60;color:#f7f2e3}
+.water-tab.is-active small{background:#6f9690;color:#f7f2e3}
+.water-deck-panel{padding:8px;min-width:0}
+.water-deck-panel[hidden]{display:none}
+.water-section-title{margin:8px 0 4px;padding-bottom:2px;border-bottom:1px solid #cdbb95;color:#4d5f58;font:1000 6.4px Arial,sans-serif;letter-spacing:.07em}
+.water-survey{padding:8px;border:2px solid #6f8b86;border-radius:8px;background:linear-gradient(150deg,#fbf7ea,#e8efe4);min-width:0}
+.water-survey__head{display:flex;justify-content:space-between;gap:9px;align-items:flex-start}
+.water-survey__head>div{min-width:0}
+.water-survey h4{margin:3px 0 4px;color:#28474a;font:bold 14px Georgia,serif;overflow-wrap:anywhere}
+.water-survey p{margin:0;color:#53645c;font-size:7px;line-height:1.45}
+.water-survey__badge{flex:0 0 64px;padding:6px;border:1px solid #7f9992;border-radius:6px;background:#f6f3e4;text-align:center;color:#2f5557;font:bold 16px Georgia,serif}
+.water-survey__badge small{display:block;margin-top:2px;color:#6c7c72;font:1000 5.4px Arial,sans-serif;letter-spacing:.04em}
+.water-focus{display:flex;align-items:center;gap:8px;margin:6px 0;padding:4px 6px;border:1px dashed #a9b9a8;border-radius:5px;background:#f7f4e5}
+.water-focus>small{color:#71806f;font:1000 5.8px Arial,sans-serif;letter-spacing:.05em}
+.water-focus>strong{color:#334d4c;font:bold 8px Georgia,serif}
+.water-focus>span{margin-left:auto;color:#73837a;font-size:6px}
+.water-focus__steps{display:flex;align-items:center;gap:5px}
+.water-jumps{display:flex;flex-wrap:wrap;gap:3px;margin:5px 0}
+.water-jump{padding:3px 7px;border:1px solid #a7b6a6;border-radius:9px;background:#eef0df;color:#48605b;font:1000 5.8px Arial,sans-serif;letter-spacing:.04em;cursor:pointer}
+.water-jump:hover{border-color:#5e807a;background:#dde9dc}
+.water-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:6px 0}
+.water-facts>span{display:flex;flex-direction:column;gap:2px;padding:5px 6px;border:1px solid #c6b891;border-radius:5px;background:#fcf7e9;min-width:0}
+.water-facts small{color:#7d6d50;font:1000 5.6px Arial,sans-serif;letter-spacing:.05em}
+.water-facts b{color:#46524a;font-size:6.9px;line-height:1.4;overflow-wrap:anywhere}
+.water-meter{display:block;height:4px;border-radius:3px;background:#ddd2b7;overflow:hidden}
+.water-meter em{display:block;height:100%;border-radius:3px;background:#5f8b80}
+.water-meter.is-warn em{background:#b06b45}
+.water-meter.is-ok em{background:#66895f}
+.water-navigation{display:flex;flex-direction:column;gap:2px;margin:6px 0;padding:5px 7px;border-left:3px solid #5b8078;background:#eef1e2}
+.water-navigation small{color:#758072;font:1000 5.7px Arial,sans-serif;letter-spacing:.05em}
+.water-navigation b{color:#3e5652;font-size:7px}
+.water-navigation span{color:#69766c;font-size:6.2px}
+.water-work-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:6px 0}
+.water-work{display:flex;flex-direction:column;gap:4px;padding:6px;border:1px solid #c8b78f;border-radius:6px;background:#fbf5e5;min-width:0}
+.water-work.is-locked{opacity:.72;background:#f1ead8}
+.water-work.is-ok{border-color:#8ea68e;background:#f4f6e5}
+.water-work__head{display:flex;justify-content:space-between;gap:6px;align-items:baseline}
+.water-work__head b{color:#3d524c;font:bold 8px Georgia,serif;overflow-wrap:anywhere}
+.water-work__head small{color:#7c6e51;font:1000 5.3px Arial,sans-serif;text-align:right;overflow-wrap:anywhere}
+.water-work p{margin:0;color:#6a6a55;font-size:6.2px;line-height:1.4;flex:1}
+.water-work .command-choice{width:100%;font-size:5.8px;min-height:28px}
+.water-actions{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:6px 0}
+.water-actions .command-choice{font-size:5.9px}
+.water-result{margin:5px 0 0;padding:5px 7px;border:1px solid #9cab8d;border-radius:5px;background:#eef3df;color:#415a39;font-size:6.6px;line-height:1.4}
+.water-result.is-fail{border-color:#bd9279;background:#f6e7db;color:#6c4432}
+.water-list{display:grid;gap:3px;margin:5px 0}
+.water-row{display:flex;align-items:center;gap:6px;padding:5px 6px;border:1px solid #c7b892;border-radius:5px;background:#fbf6e7;min-width:0}
+.water-row>div:first-child{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.water-row b{color:#40524c;font:bold 7.2px Georgia,serif;overflow-wrap:anywhere}
+.water-row small{color:#716e57;font-size:6.2px;line-height:1.35;overflow-wrap:anywhere}
+.water-row-jump,.water-mini{flex:0 0 auto;padding:3px 6px;border:1px solid #9cac97;border-radius:5px;background:#edf1df;color:#43594d;font:1000 5.5px Arial,sans-serif;letter-spacing:.04em;cursor:pointer}
+.water-mini[disabled]{opacity:.5;cursor:default}
+.water-row-actions{display:flex;gap:2px;flex-wrap:wrap;justify-content:flex-end}
+.water-chip{flex:0 0 auto;padding:2px 5px;border-radius:7px;background:#dfe5d1;color:#4f6050;font:1000 5.4px Arial,sans-serif;letter-spacing:.04em}
+.water-chip.is-warn{background:#e9cbb6;color:#743f29}
+.water-event{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px;border:1px solid #bd8a6c;border-left:4px solid #a55f3f;border-radius:5px;background:#f7e7db;margin:4px 0}
+.water-surge{border-color:#6d9fa8;border-left-color:#2f8fa4;background:#e4f1f3}.water-surge b{color:#245b66}.water-surge small{color:#3f6870}
+.water-event>div{min-width:0}
+.water-event b{display:block;color:#6e3e2b;font:bold 7.4px Georgia,serif}
+.water-event small{display:block;color:#79573f;font-size:6.2px;line-height:1.35}
+.water-event .command-choice{flex:0 0 auto;font-size:5.7px}
+.water-modes{display:grid;gap:4px;margin:5px 0}
+.water-mode-row{display:flex;justify-content:space-between;gap:6px;align-items:center;padding:5px 6px;border:1px solid #c7b892;border-radius:5px;background:#fbf6e7}
+.water-mode-row>span{color:#4d5c50;font:bold 7px Georgia,serif}
+.water-mode{padding:3px 6px;border:1px solid #b2b99a;border-radius:5px;background:#f1eeda;color:#606b55;font:1000 5.4px Arial,sans-serif;cursor:pointer}
+.water-mode.is-active{border-color:#51756a;background:#4f7569;color:#f7f2e3}
+.water-goods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:5px 0}
+.water-good{display:flex;flex-direction:column;gap:1px;padding:5px;border:1px solid #c9bb96;border-radius:5px;background:#fcf7e8;min-width:0}
+.water-good small{color:#4d5f55;font:1000 5.9px Arial,sans-serif;letter-spacing:.03em}
+.water-good b{color:#72705a;font-size:6px;font-weight:400;line-height:1.35}
+.water-compendium-group{padding:6px 7px;border:1px solid #c5b58f;border-radius:6px;background:#fbf5e6;margin:4px 0}
+.water-compendium-group>small{display:block;margin-bottom:3px;color:#7a6a4e;font:1000 5.8px Arial,sans-serif;letter-spacing:.05em;text-transform:uppercase}
+.water-compendium-list{display:flex;flex-wrap:wrap;gap:3px}
+.water-compendium-list span{padding:2px 5px;border:1px solid #bdc6a9;border-radius:8px;background:#eef0df;color:#4d6154;font-size:5.9px}
+.water-manifest{margin:7px 0;border:1px solid #c4b48e;border-radius:6px;background:#faf4e4;padding:6px 7px}
+.water-manifest summary{color:#54665a;font:1000 6.1px Arial,sans-serif;letter-spacing:.05em;cursor:pointer}
+.water-point-grid{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px}
+.water-point-grid span{padding:2px 5px;border:1px solid #c9bb98;border-radius:5px;color:#8a7b5d;font-size:5.8px}
+.water-point-grid span.is-active{border-color:#6f8c74;background:#e7eedb;color:#405a41}
+.water-history{display:grid;gap:3px;margin:5px 0}
+.water-history-row{display:flex;gap:7px;align-items:baseline;padding:4px 6px;border:1px solid #cfbd9a;border-radius:5px;background:#faf3e1}
+.water-history-row span{flex:0 0 48px;color:#8a7555;font:1000 5.8px Arial,sans-serif;letter-spacing:.04em}
+.water-history-row p{margin:0;color:#5b4b36;font-size:6.5px;line-height:1.4}
+@media(max-width:900px){.water-summary{grid-template-columns:repeat(3,minmax(0,1fr))}.water-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.water-work-grid{grid-template-columns:1fr}.water-goods{grid-template-columns:repeat(2,minmax(0,1fr))}.water-tab,.water-jump,.water-focus__steps button,.water-action,.water-mode,.water-work .command-choice{min-height:40px;padding-top:8px;padding-bottom:8px}}
+@media(max-width:560px){.water-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.water-tab,.water-action,.water-work .command-choice{min-height:44px;padding:7px 9px}.water-survey__head{flex-direction:column}.water-survey__badge{width:100%;flex:0 0 auto}.water-focus{flex-wrap:wrap}.water-focus>span{margin-left:0}.water-row{flex-wrap:wrap}.water-row-jump{margin-left:auto}.water-event{flex-direction:column;align-items:stretch}.water-event .command-choice{width:100%}.water-mode-row{flex-direction:column;align-items:stretch}.water-actions .command-choice{width:100%}.water-facts{grid-template-columns:1fr}}

@@ -9,6 +9,7 @@ import { addLog } from "../core/event-log.js";
 import { addResource } from "./resources.js";
 import { ensurePersonProfile, addPersonMemory } from "./people.js";
 import { getEndeavourModifiers } from "./endeavours.js";
+import { waterDrinkingCoverage, waterQualityScore } from "./water.js";
 
 export const HEALTH_INTERVAL = 20;
 export const HEALTH_HISTORY_LIMIT = 24;
@@ -237,13 +238,19 @@ function crowdingLevel() {
 
 export function getWaterCoverage() {
     const people = Math.max(1, residents().length);
-    return clamp(waterWells() * 6 / people, 0, 1);
+    // 1.5: wells, cisterns and filtered supply works carry real drinking water
+    // beyond the handful of vanilla Well buildings. The share is capped so a
+    // single pumped house never covers a whole city.
+    return clamp(waterWells() * 6 / people + waterDrinkingCoverage() * 0.55, 0, 1);
 }
 
 export function getSanitationScore() {
     const health = ensureHealth();
     const civic = Number(getEndeavourModifiers().health) || 0;
-    return clamp(Number(health.sanitation.score) + getWaterCoverage() * 35 + civic, 0, 100);
+    // Clean source water and filters help; a contaminated province costs the
+    // same sanitation score the health audit already reports.
+    const quality = (waterQualityScore() - 70) * 0.12;
+    return clamp(Number(health.sanitation.score) + getWaterCoverage() * 35 + civic + quality, 0, 100);
 }
 
 function activeHealerEntries() {

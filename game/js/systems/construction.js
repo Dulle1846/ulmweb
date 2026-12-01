@@ -12,6 +12,8 @@ import { isWaterAt, worldWidth, worldHeight, revealArea, getHeightAt, getMoistur
 import { volcanoProfileAt } from "../world/volcano-ecology.js";
 import { volcanoWorkUseAt } from "../world/volcano-works.js";
 import { getResourceSiteAt } from "./resource-geography.js";
+import { geologyConstructionAt, geologyIndustryEffects } from "./geology.js";
+import { waterSettlementScoreAt } from "./water.js";
 import { transitionGameplayAt } from "../world/transition-biomes.js";
 import { getWorkforceSnapshot } from "./economy.js";
 import { getResearchModifiers } from "./research.js";
@@ -62,10 +64,16 @@ export function getBuildingCost(type, tx = null, ty = null) {
     // Completed craft technologies lower the material bill of every new site.
     // The discount is read from the same modifier block the rest of the realm
     // uses, so a displayed price is exactly what the treasury is charged.
-    const discount = Math.min(0.30, Math.max(0, Number(getResearchModifiers().buildDiscount) || 0) + Math.max(0, Number(getCivicModifiers().buildDiscount) || 0));
+    const researchDiscount = Math.min(0.30, Math.max(0, Number(getResearchModifiers().buildDiscount) || 0)
+        + Math.max(0, Number(getCivicModifiers().buildDiscount) || 0));
+    const industryDiscount = Math.max(0, Number(geologyIndustryEffects().buildDiscount) || 0);
+    // Industry stock is a separate saving, so a fully researched realm still
+    // feels the quarry and sawmill instead of both bonuses collapsing into the
+    // same 30% cap.
+    const discount = 1 - (1 - researchDiscount) * (1 - industryDiscount);
     const ruin = Number.isFinite(Number(tx)) && Number.isFinite(Number(ty))
         ? rebuildDiscountFor(type, Number(tx), Number(ty)) : null;
-    const totalDiscount = Math.min(0.55, discount + (ruin ? REBUILD_DISCOUNT : 0));
+    const totalDiscount = Math.min(0.65, discount + (ruin ? REBUILD_DISCOUNT : 0));
     if (totalDiscount <= 0) return { ...base };
     const cost = {};
     for (const [key, value] of Object.entries(base)) {
@@ -139,6 +147,15 @@ export function siteSuitability(type, tx, ty) {
         && (ecotone.tags.includes("bog") || ecotone.tags.includes("floodplain"))) {
         return { ok: false, reason: "WATERY ECOTONE HAS NO FIRM HOUSE FOOTING", transition: ecotone };
     }
+    // 1.5: a household needs a viable water site, not a flood channel. The
+    // score is built from the same water table, flood band and levee lattice
+    // the water panel reports, so a protected bank stays attractive.
+    if (isHousingType(type)) {
+        try {
+            const waterScore = waterSettlementScoreAt(x, y);
+            if (waterScore < -0.12) return { ok: false, reason: "FLOOD-PRONE GROUND HAS NO SAFE HOUSE FOOTING", waterScore, transition: ecotone };
+        } catch { /* pure placement fixtures without hydrology */ }
+    }
     if (type === TYPE.LUMBER || type === TYPE.FORESTER) {
         if (!node.forest || node.forest <= 0) return { ok: false, reason: "NO FOREST WITHIN WORKING RANGE" };
     } else if (type === TYPE.QUARRY) {
@@ -191,10 +208,21 @@ export function beginConstruction(entity, cost, { source = "build" } = {}) {
     if (!affordable(first)) return { ok: false, reason: "Not enough materials to open the site" };
     if (!chargeResources(first)) return { ok: false, reason: "Not enough materials to open the site" };
     const materialNeed = constructionMaterialNeed(total);
+    // The ground under the foundation is a real site condition: soft clay or
+    // peat needs a broader footing and more builder-days, solid rock is slower
+    // to cut but needs less preparation, and a cave makes the site cautious.
+    const geology = geologyConstructionAt(entity.x, entity.y);
     entity.construction = {
         version: 1, stage: 0, progress: 0, paused: false, source,
         totalCost: total, paid: { ...first }, delivered: {}, materialNeed,
         startedTick: state.tick || 0, completedTick: null,
+        foundation: {
+            soil: geology.soilId, soilLabelDe: geology.soilLabelDe,
+            bearing: geology.bearing, workFactor: geology.workFactor,
+            kind: geology.foundation, labelDe: geology.foundationLabelDe,
+            caveRisk: geology.caveRisk, floodRisk: geology.floodRisk,
+            noteDe: geology.noteDe,
+        },
         reason: CONSTRUCTION_STAGES[0].label, lastMaterial: null
     };
     entity.hp = Math.max(1, Math.round((Number(entity.maxHp) || 100) * 0.12));
@@ -295,6 +323,9 @@ export function updateConstruction() {
     // Extreme seasons cost builder-days. Read the one bounded scalar once per
     // construction pass; it is exactly 1 in calm weather.
     const hazardWork = getHazardWorkFactor();
+    // Tools and sawn stone from the geology chain are consumed as real stocks;
+    // their bonus is read once per construction pass, never per frame.
+    const industryWork = Math.max(0.75, Math.min(1.25, Number(geologyIndustryEffects().buildSpeed) || 1));
     const sites = state.entities.filter(entity => !entity.dead && entity.isBuilding() && entity.construction && entity.construction.stage < 3);
     for (const site of sites) {
         const construction = site.construction;
@@ -318,7 +349,8 @@ export function updateConstruction() {
         const definition = CONSTRUCTION_STAGES[construction.stage] || CONSTRUCTION_STAGES[0];
         const requiredDays = Math.max(1, definition.days || 1);
         const winterWorkFactor = Math.max(0.8, 1 - (Number(state.winter?.values?.clearancePenalty) || 0) * 0.5);
-        construction.progress = Math.min(100, (Number(construction.progress) || 0) + (100 / requiredDays) * Math.min(2, builders) * winterWorkFactor * hazardWork);
+        const foundationWork = clamp(1 / Math.max(0.5, Number(construction.foundation?.workFactor) || 1), 0.75, 1.22);
+        construction.progress = Math.min(100, (Number(construction.progress) || 0) + (100 / requiredDays) * Math.min(2, builders) * winterWorkFactor * hazardWork * foundationWork * industryWork);
         construction.reason = definition.label;
         if (construction.progress >= 100) advanceStage(site);
     }

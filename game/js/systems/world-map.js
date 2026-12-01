@@ -639,7 +639,11 @@ function lotCost(resource) {
 }
 
 function lotPayout(resource) {
-    return Math.max(1, Math.floor(priceOf(resource) * TRADE_ROUTE_LOT * 0.7));
+    // 1.5: a navigable river, ferry or harbour lowers the cost of moving a lot.
+    // The share is the annual water snapshot, so a route's advertised payout
+    // and its settlement read the same number.
+    const navigation = Math.max(0, Math.min(1, Number(state.water?.stats?.navigation) || 0));
+    return Math.max(1, Math.floor(priceOf(resource) * TRADE_ROUTE_LOT * 0.7 * (1 + navigation * 0.15)));
 }
 
 function routeStatus(route, seat, realm) {

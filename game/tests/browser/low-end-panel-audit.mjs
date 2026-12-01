@@ -69,7 +69,7 @@ try {
     await page.locator("#start-screen").waitFor({ state: "hidden", timeout: 120000 });
 
     // Pause first so the measured work is panel work, then throttle the real
-    // renderer. Both settings stay active for all 29 tab switches.
+    // renderer. Both settings stay active for every tab switch in the deck.
     await page.locator("#pause-btn").click({ noWaitAfter: true });
     await page.waitForFunction(() => document.querySelector("#pause-text")?.textContent === "RESUME", null, { timeout: 5000 });
     await throttle.send("Emulation.setCPUThrottlingRate", { rate: 4 });

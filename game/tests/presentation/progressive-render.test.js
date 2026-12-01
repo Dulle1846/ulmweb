@@ -61,6 +61,12 @@ function element(className) {
   };
 }
 
+function forestRecord() {
+  const record = element("forest-atlas__card");
+  record.matches = selector => selector === "details.forest-atlas__card";
+  return record;
+}
+
 test("part thunks, html descriptors and continuations all stay in one bounded run", () => {
   const h = harness();
   try {
@@ -122,6 +128,28 @@ test("a queued shell registers as the target before its rows are generated", () 
     assert.equal(h.container.children[0], shell);
     assert.deepEqual(shell.childNodes, [row]);
     assert.equal(stats.complete ?? true, true);
+  } finally {
+    h.restore();
+  }
+});
+
+test("an atomic forest record still owns its own bounded mount frame", () => {
+  const card = forestRecord();
+  const row = element("row");
+  const h = harness([[card], [row]]);
+  try {
+    renderProgressive(h.container, [
+      '<details class="forest-atlas__card"></details>',
+      '<b>row</b>'
+    ], { cardsPerFrame: 1 });
+
+    h.frames.shift()(); // prepare both parts into one mount queue
+    assert.equal(h.container.children.length, 0, "no node mounts in the prepare frame");
+    h.frames.shift()(); // mount the atomic record
+    assert.deepEqual(h.container.children, [card]);
+
+    h.frames.shift()(); // the following node gets a separate frame
+    assert.deepEqual(h.container.children, [card, row]);
   } finally {
     h.restore();
   }

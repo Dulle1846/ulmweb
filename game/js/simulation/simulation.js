@@ -35,6 +35,9 @@ import { regrowForests } from "../systems/resource-geography.js";
 import { updateFields } from "../systems/fields.js";
 import { updateForestFauna } from "../systems/forest-fauna.js";
 import { updateForestSuccession } from "../systems/forest-succession.js";
+import { updateTreeVegetation } from "../systems/tree-vegetation.js";
+import { updateGeology } from "../systems/geology.js";
+import { updateWater, updateWaterSeason } from "../systems/water.js";
 import { updateForestLegacy } from "../systems/forest-legacy.js";
 import { updateBiomeFrontiers } from "../systems/biome-frontiers.js";
 import { updateForestPannage } from "../systems/forest-pannage.js";
@@ -169,7 +172,16 @@ const ANNUAL_TASKS = [
     // 1.2.23.2–16: one bounded frontier-ecosystem pass per year. It runs after
     // the atlas and the forest ledger so condition, climate analogue, magic and
     // catastrophe all read the same settled world.
-    { name: "biomeFrontiers", run(annual) { annual.biomeFrontiers = updateBiomeFrontiers(); } }
+    { name: "biomeFrontiers", run(annual) { annual.biomeFrontiers = updateBiomeFrontiers(); } },
+    // 1.3: once a year, age the player's stumps and planted saplings. A realm
+    // that never felled or planted does no work here; the pass only walks the
+    // bounded tree-vegetation ledger, never the map.
+    { name: "treeVegetation", run(annual) { annual.treeVegetation = updateTreeVegetation(); } },
+    { name: "geology", run(annual) { annual.geology = updateGeology(); } },
+    // 1.5: one bounded water year after the ground has settled. It reads the
+    // province aquifers, works and weather, not the tile grid; flood and drought
+    // damage still reaches the same buildings, fields and roads as every hazard.
+    { name: "water", run(annual) { annual.water = updateWater(); } }
 ];
 
 let annualSlicingEnabled = false;
@@ -222,7 +234,8 @@ function createAnnualMaintenance() {
         worldMap: null,
         winterAnnual: null,
         environmentalHazards: null,
-        biomeAtlas: null
+        biomeAtlas: null,
+        water: null
     };
 }
 
@@ -367,6 +380,8 @@ function finishSimulationTick(newborn, splitDaily = false) {
         // wildlife migration. It is skipped when no atlas exists or the season
         // was already settled by a load.
         updateBiomeAtlasSeason();
+        // Four per year: freeze/thaw, flow and the logged seasonal water face.
+        updateWaterSeason();
         if (typeof window !== "undefined") {
             window.dispatchEvent(new CustomEvent("kac:season-change", {
                 detail: { seasonIndex: state.seasonIndex, year: state.year, tick: state.tick }

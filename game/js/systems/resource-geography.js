@@ -54,6 +54,9 @@ function sampleTerrain(tx,ty){
         temperature:clamp(Number(state.temperatureMap?.[index] ?? 0.55)||0,0,1),
     };
 }
+// One exported sample keeps the geology layer on the exact same terrain read
+// as the resource layer instead of opening a second sampling path.
+export function getTerrainSampleAt(tx,ty){return sampleTerrain(tx,ty);}
 let validatedGeography=null,validatedWorldW=0,validatedWorldH=0;
 function ensureGeography(){
     const geo=state.resourceGeography;

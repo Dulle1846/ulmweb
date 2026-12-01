@@ -232,3 +232,80 @@ checks all 66 unique point ids and non-empty values, clicks irrigation,
 reforestation, water cleanup and slash-and-burn, saves/reloads and compares the
 serialized ecological record. It also keeps the 1.2.19 harvest/hunt/craft and
 frontier checks.
+
+## Interactive register (from 3.96.0)
+
+A yearly action no longer rebuilds the atlas. `refreshBiomePanel()` regenerates
+only the header, the changed region card and, when it is open, that card's body
+from `getBiomeEconomySnapshot()`. The other region summaries, the frontier
+register and the DOM nodes around them keep their identity, so the open card,
+an open 66-parameter ledger and the scroll offset survive the update. A full
+`renderBiomePanel()` rebuild remains the fallback for tab switches, year
+advances and any command that is not an atlas action.
+
+At 4× CPU throttle on 390×844 with all 36 regions discovered and surveyed (same
+fixture before and after), the atlas action dropped from 475.4 ms to
+159.7–202.1 ms click-to-second-frame; its longest main-thread task fell from
+445 ms to 67–87 ms, the refresh build measured 33–68 ms, and the atlas shrank
+from 36,872 to 2,857 DOM nodes (1.84 MB to 155 KB). A frontier action fell from
+716.1 ms to 276.5 ms click-to-second-frame and from a 703 ms task to 175 ms
+(refresh build 24.6 ms). The seasonal reference records the same open card, open
+ledger and `900 → 900` scroll retention after an action.
+
+## In-place site patch (from 3.97.0)
+
+A frontier yearly action no longer re-materialises the open site card. The
+panel builds the fresh card markup from the post-action snapshot and walks it
+against the mounted DOM in `syncNode()`: text, attributes and changed subtrees
+are written, unchanged rows keep their nodes. Lists that gain or lose a row are
+aligned by tag and class instead of by index, so one inserted "last decision"
+paragraph does not shift every following section into a mismatch. The frontier
+summary is patched the same way. A full `renderBiomeFrontierPanel()` rebuild is
+still the fallback for tab switches and year advances.
+
+At 4× CPU throttle on 390×844 with 36 atlas regions and one open site, the
+action fell from 167.4–183.6 ms to 69.7–94.8 ms click-to-second-frame and from a
+153–167 ms long task to 65–83 ms; the forced layout after the click dropped from
+58–95 ms to 7.8–10 ms, and the comparison now replaces no subtrees instead of 15.
+The panel keeps the same 15 site cards, the same open card, the same values and
+the `900 → 900` scroll offset; the remaining task is the fresh 15-site snapshot,
+the 56 KB parse, the 900-node walk and the browser layout of the tall card.
+
+## Warm-up and nested parts (from 3.99.0)
+
+The first yearly action of a session now finds a warm patch path. After the
+frontier block renders, `scheduleFrontierWarmup` waits for the next two frames
+and then asks for idle time (`requestIdleCallback` with a 1500 ms timeout, or a
+900 ms `setTimeout` fallback). The callback builds the open card once more into
+a detached holder and runs `patchCardAttributes`, the header `syncMarkup` and
+`patchFrontierCard` against that detached copy with one deliberately changed
+part, so the parser, `syncNode`, `syncAttributes` and the child patch are all
+compiled and their inline caches filled before the player clicks. No mounted
+node is touched; a later panel render or any real refresh bumps
+`frontierWarmToken` and a stale callback returns without doing work.
+
+Two parts shrank as well. The journal renders one part per tier
+(`journal-1` … `journal-6`) instead of one 10 KB block, so an unlock reparses
+and relays out only its own tier. The fieldwork section keeps its wrapper but
+carries child parts (`fw-head`, `fw-intro`, `fw-notes`, `fw-orders`,
+`fw-summary`); `patchChildParts` compares each child string and parses/syncs
+only the rows whose values moved, while the wrapper attributes are synced
+separately. In the measured deep-survey action the changed bytes fall from
+22 KB to 13 KB, and the patched card stays node-identical to a fresh build.
+
+## Part-level patch (from 3.98.0)
+
+The refresh no longer builds and parses the whole 56 KB site card. `cardParts()`
+renders the body as named single-root parts, each stamped with
+`data-frontier-part` and the markup it was rendered from; `patchFrontierCard()`
+compares those strings and parses/merges only the parts that changed (nine of
+thirty-one in the yearly-action measurement), leaving the rest of the mounted
+body untouched. `biomeFrontierSummary(family)` rebuilds just the acted site's
+view model and reuses the other fourteen while the model and year match.
+
+Same profile (4× CPU, 390×844, 36 regions): click-to-second-frame 125.3 → 67.4–
+118.8 ms, handler 51.8 → 25–32 ms, long task 93 → 56–72 ms, forced layout 13.5 →
+20.5–22.8 ms; the warm in-game actions measure 16.8–20.1 ms handler, 3.1–7.9 ms
+layout and 40.7–43.3 ms to the second frame. The patched card stays
+node-identical to a freshly built one, and the 900 → 900 scroll, open card and
+values survive every action.

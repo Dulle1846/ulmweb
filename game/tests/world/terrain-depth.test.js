@@ -312,7 +312,7 @@ test("terrain preview pixels and tile seams are stable", () => {
     assert.ok(image, "the preview must produce a pixel buffer without a DOM");
     // The 1.2.17 ecotone wash is an intentional visual layer; the height,
     // moisture and temperature goldens above remain unchanged.
-    assert.deepEqual(hashBytes(image.data), { hashA: "1fb5245e", hashB: "9fc1e468" });
+    assert.deepEqual(hashBytes(image.data), { hashA: "89556c96", hashB: "2433d734" });
     assert.deepEqual(terrainSeamSpikes(image, 4), [], "tile boundaries must not create pixel seams");
     clearWorldDataCache();
 });

@@ -128,7 +128,7 @@ test("pack manifests reject foreign fields, markup, future versions and unknown 
     assert.throws(() => validateDataPack(pack({ format: "other" })), /not a Kings/);
     assert.throws(() => validateDataPack(pack({ script: "alert(1)" })), /Unknown data-pack field/);
     assert.throws(() => validateDataPack(pack({ name: "<script>alert(1)</script>" })), /markup|characters/);
-    assert.throws(() => validateDataPack(pack({ gameVersion: "3.99.0" })), /newer game version/);
+    assert.throws(() => validateDataPack(pack({ gameVersion: "3.100.0" })), /newer game version/);
     assert.throws(() => validateDataPack(pack({ gameVersion: "4.0.0" })), /major game version/);
     assert.throws(() => validateDataPack(pack({ regions: [{ id: "moon-base", name: "Moon Base" }] })), /unknown province/);
     assert.throws(() => validateDataPack(pack({ scenarios: [scenario(), scenario()] })), /same id/);

@@ -309,6 +309,29 @@ export function forestProductsAt(x, y, dayOfYear = state.dayOfYear) {
     };
 }
 
+// Shared hooks for the 1.3 hedge and medicinal-plant systems. They write into
+// the same forest-gathering ledger and royal medicine stock as every other
+// harvest; there is no second inventory.
+export function addForestGatheringStock(id, amount) {
+    const ledger = ensureForestGathering();
+    return addStock(ledger, id, amount);
+}
+
+/** Move already-gathered medicinal plants into the royal medicine stock. */
+export function convertForestMedicine(id, amount = 1) {
+    const ledger = ensureForestGathering();
+    const key = String(id);
+    if (!FOREST_GOODS[key]) return { ok: false, id: key, accepted: 0, reason: 'Unbekanntes Gut' };
+    const wanted = Math.max(0, Math.floor(number(amount, 1)));
+    const stock = Math.max(0, Math.floor(number(ledger.stock[key])));
+    const taken = Math.min(wanted, stock);
+    if (taken <= 0) return { ok: false, id: key, accepted: 0, reason: 'Kein Vorrat' };
+    const accepted = addMedicineStock(taken);
+    if (accepted <= 0) return { ok: false, id: key, accepted: 0, reason: 'Heilmittelvorrat ist voll' };
+    ledger.stock[key] = stock - accepted;
+    return { ok: true, id: key, accepted, stockAfter: ledger.stock[key] };
+}
+
 function addStock(ledger, id, amount, quality = null) {
     const key = String(id);
     if (!FOREST_GOODS[key] || !Number.isFinite(amount) || amount <= 0) return 0;
@@ -384,6 +407,15 @@ export function gatherForestProducts(x, y, options = {}) {
     const candidates = products.goods
         .filter(good => FOREST_GOODS[good.id])
         .slice(0, 5);
+    // A parcel survey can point at the rare herbs that are actually present and
+    // in season. Keep that promise inside the existing gather visit instead of
+    // creating a second herb economy: focused goods join the same candidate
+    // list, the same cooldown and the same physical stock ledger.
+    const focusGoods = Array.isArray(options.focusGoods) ? options.focusGoods : [];
+    for (const id of focusGoods) {
+        const good = products.goods.find(entry => entry.id === id && FOREST_GOODS[entry.id]);
+        if (good && !candidates.some(entry => entry.id === id)) candidates.push(good);
+    }
     // A working visit always brings back some wood when the stand carries it;
     // the richer honey/berry/mast list must not crowd the timber out of the
     // five-item selection.

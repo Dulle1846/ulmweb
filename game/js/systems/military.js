@@ -24,6 +24,7 @@ import { getCrownDread, getFrontierPressure, normalizeCrownDreadReading } from "
 import { spawnEntity, canSpawnEntity } from "../world/entities.js";
 import { WORLD_WIDTH, WORLD_HEIGHT } from "../core/config.js";
 import { createCampaignState, normalizeCampaignState, validateCampaignState, getCampaignSnapshot } from "./feudal-campaigns.js";
+import { geologyIndustryEffects } from "./geology.js";
 
 export const MILITARY_INTERVAL = 10;
 export const MILITARY_HISTORY_LIMIT = 24;
@@ -695,8 +696,11 @@ export function getSoldierPower(entity) {
     // Better metallurgy and mechanical arts reach the drill yard as real power.
     const researchBonus = getResearchModifiers().militaryBonus;
     const endeavourBonus = 1 + Math.max(0, Number(getEndeavourModifiers().military) || 0);
+    // Ore → metal → arms is not a separate army: it raises the power of the
+    // existing soldiers while the stock lasts, then wears down again.
+    const industryBonus = 1 + Math.max(0, Number(geologyIndustryEffects().militaryBonus) || 0);
     return base * rankBonus * equipmentBonus * moraleBonus * mountBonus * woundPenalty *
-        (1 + getFaithModifiers().militaryMorale / 260) * researchBonus * getCitizenModifiers().militaryQuality * endeavourBonus;
+        (1 + getFaithModifiers().militaryMorale / 260) * researchBonus * getCitizenModifiers().militaryQuality * endeavourBonus * industryBonus;
 }
 
 export function getSoldierArmor(entity) {

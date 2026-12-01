@@ -200,23 +200,19 @@ function groupEntries(rows) {
 // A search result must be visible at once. Browsing the archive opens enough of
 // the first categories to show a useful shelf (around sixteen records) and
 // every category that holds a player-made record; the remaining categories stay
-// one click away. Sixteen expanded groups used to shape and lay out all 120
-// reference rows in one click task, which was the dominant native cost of the
-// panel. Folded groups keep their rows in the producer and hydrate on demand,
-// so a crafted item is never hidden behind a fold.
-const DEFAULT_OPEN_ROWS = 16;
+// one click away. The desktop lexicon used to expand the first sixteen rows,
+// which made Chromium shape and lay out every record box in one deferred pass
+// after hydration; at 4x CPU that native task alone measured 180-200 ms. Now the
+// first shelf and every shelf holding a crafted record open, so a player-made
+// item is never hidden behind a fold. The long reference tail stays one click
+// away, and a search still expands all of its matches immediately.
 export function openCategories(groups, expandAll) {
     const opened = new Set();
     if (expandAll) {
         for (const [category] of groups) opened.add(category);
         return opened;
     }
-    let shown = 0;
-    for (const [category, groupRows] of groups) {
-        opened.add(category);
-        shown += groupRows.length;
-        if (shown >= DEFAULT_OPEN_ROWS) break;
-    }
+    if (groups.length) opened.add(groups[0][0]);
     for (const [category, groupRows] of groups) {
         if (groupRows.some(row => row.origin === "crafted")) opened.add(category);
     }

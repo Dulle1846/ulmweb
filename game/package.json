@@ -1,6 +1,6 @@
 {
   "name": "kings-and-cards",
-  "version": "3.92.2",
+  "version": "3.109.4",
   "private": true,
   "type": "module",
   "scripts": {
@@ -54,6 +54,7 @@
     "test:forest-legacy-soak": "node scripts/forest-legacy-soak.mjs",
     "test:biome-frontiers": "node tests/browser/biome-frontiers-ui.mjs",
     "test:biome-frontiers-mobile": "node tests/browser/biome-frontiers-mobile.mjs",
+    "test:biome-frontiers-fieldwork-all": "node tests/browser/biome-frontiers-fieldwork-all.mjs",
     "test:biome-frontiers-soak": "node scripts/biome-frontiers-soak.mjs",
     "test:playability": "node tests/browser/playability-audit.mjs",
     "test:core-loop": "node tests/browser/core-loop-audit.mjs",
@@ -86,6 +87,9 @@
     "test:colossal-growth": "node --expose-gc scripts/colossal-decade-growth.mjs",
     "test:campaign:browser": "node tests/browser/long-campaign.mjs",
     "test:expeditions": "node tests/browser/expeditions-ui.mjs",
+    "test:tree-vegetation-ui": "node tests/browser/tree-vegetation-ui.mjs",
+    "test:geology-ui": "node tests/browser/geology-ui.mjs",
+    "test:water-ui": "node tests/browser/water-ui.mjs",
     "test:nobility-ui": "node tests/browser/nobility-ui.mjs",
     "test:royal-crisis-ui": "node tests/browser/royal-crisis-ui.mjs",
     "test:royal-education-ui": "node tests/browser/royal-education-ui.mjs",
@@ -95,7 +99,6 @@
     "test:biome-seasonal": "node tests/browser/biome-seasonal-visual.mjs",
     "test:biome-identity-seasons": "node tests/browser/biome-identity-seasons.mjs",
     "test:scenario-start": "node tests/browser/scenario-start.mjs",
-    "test:panel-audit": "node tests/browser/low-end-panel-audit.mjs",
     "test:hazard-ui": "node tests/browser/hazard-panel-ui.mjs",
     "test:hazard-visibility": "node tests/browser/hazard-visibility-proof.mjs",
     "test:crown-dread-ui": "node tests/browser/crown-dread-ui.mjs",

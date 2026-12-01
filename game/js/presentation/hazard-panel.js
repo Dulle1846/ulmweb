@@ -122,8 +122,21 @@ const riskPercent = value => Math.max(0, Math.min(100, Math.round(Number(value) 
 const INSURANCE_CAP = 120;
 const LOAN_PAYMENT = 24;
 
-export function renderHazardPanel() {
-    const snapshot = getHazardSnapshot();
+// The three ledgers below are separate bounded reads. They measured 60-100 ms
+// each at 4x CPU on a mature realm; the staged management deck gives each read
+// its own producer and the markup part joins only the cached snapshots.
+export function renderHazardPanelParts() {
+    const late = {};
+    return [
+        () => { late.snapshot = getHazardSnapshot(); return ""; },
+        () => { late.simulation = getHazardSimulationEffects(); return ""; },
+        () => { late.recovery = getDisasterRecoverySnapshot(); return ""; },
+        () => renderHazardPanel(late)
+    ];
+}
+
+export function renderHazardPanel(prepared = null) {
+    const snapshot = prepared?.snapshot || getHazardSnapshot();
     const profile = snapshot.profile;
     const mitigation = snapshot.mitigation;
     const chronic = snapshot.chronic;
@@ -131,12 +144,12 @@ export function renderHazardPanel() {
     const active = snapshot.active.slice().sort((a, b) => b.severity - a.severity);
     const climate = state.worldOptions?.climate || "temperate";
     const rare = snapshot.rare;
-    const simulation = getHazardSimulationEffects();
+    const simulation = prepared?.simulation || getHazardSimulationEffects();
     const pressure = active.filter(hazard => hazard.category !== "regional");
     const response = snapshot.response;
     const forecast = snapshot.forecast;
     const scars = snapshot.scars;
-    const recovery = getDisasterRecoverySnapshot();
+    const recovery = prepared?.recovery || getDisasterRecoverySnapshot();
     const planLocked = Boolean(response.plan && response.planSeason === state.seasonIndex && response.planYear === state.year);
     const bundleSpec = HAZARD_CATALOG.find(row => row.mechanic.startsWith("bundle:") && row.climates.includes(climate))?.spec;
     const activeByMechanic = new Map(active.map(hazard => [hazard.mechanic, hazard]));

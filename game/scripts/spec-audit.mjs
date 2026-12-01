@@ -158,6 +158,80 @@ const DOC_SPECS = [
             { file: "js/presentation/rendering/terrain.js", symbol: "seasonalTintOverlay", role: "renderer" }
         ],
         tests: ["tests/world/biome-generation.test.js", "tests/browser/biome-atlas-ui.mjs", "tests/browser/biome-atlas-visual.mjs"]
+    },
+    {
+        id: "1.3", title: "Trees and vegetation", file: "docs/TREES_AND_VEGETATION.md",
+        source: "docs/TREES_AND_VEGETATION.md",
+        consumers: [
+            { file: "js/world/tree-vegetation.js", symbol: "treeVegetationAt", role: "simulation" },
+            { file: "js/world/tree-vegetation.js", symbol: "RARE_UNDERSTORY", role: "understory catalog" },
+            { file: "js/systems/tree-vegetation.js", symbol: "fellTreeAt", role: "felling action" },
+            { file: "js/systems/tree-vegetation.js", symbol: "plantTreesAt", role: "afforestation action" },
+            { file: "js/systems/tree-vegetation.js", symbol: "treeGatherAt", role: "seasonal gather action" },
+            { file: "js/systems/tree-vegetation.js", symbol: "buildTreeFirebreakAt", role: "firebreak action" },
+            { file: "js/systems/tree-vegetation.js", symbol: "clearTreeStumpAt", role: "stump clearing action" },
+            { file: "js/systems/tree-vegetation.js", symbol: "updateTreeVegetation", role: "annual ledger" },
+            { file: "js/systems/resource-geography.js", symbol: "harvestForest", role: "shared stock" },
+            { file: "js/systems/forest-gathering.js", symbol: "gatherForestProducts", role: "shared gather ledger" },
+            { file: "js/systems/forest-succession.js", symbol: "reforestNearestForestTile", role: "planting crew" },
+            { file: "js/systems/forest-succession.js", symbol: "buildNearestForestFirebreak", role: "firebreak crew" },
+            { file: "js/presentation/rendering/terrain.js", symbol: "drawParcelTraces", role: "renderer" },
+            { file: "js/presentation/expeditions-panel.js", symbol: "treeVegetationSection", role: "survey" },
+            { file: "js/core/save-runtime.js", symbol: "serializeTreeVegetation", role: "persistence" }
+        ],
+        tests: ["tests/world/tree-vegetation.test.js", "tests/systems/tree-vegetation.test.js", "tests/browser/tree-vegetation-ui.mjs"]
+    },
+    {
+        id: "1.4", title: "Geology and soil", file: "docs/GEOLOGY_AND_SOIL.md",
+        source: "docs/GEOLOGY_AND_SOIL.md",
+        consumers: [
+            { file: "js/world/geology.js", symbol: "geologyProfileAt", role: "simulation" },
+            { file: "js/world/geology.js", symbol: "GEOLOGY_SOIL_TYPES", role: "soil catalog" },
+            { file: "js/world/geology.js", symbol: "GEOLOGY_MINERALS", role: "mineral catalog" },
+            { file: "js/world/geology.js", symbol: "GEOLOGY_REGIONS", role: "province catalog" },
+            { file: "js/world/geology.js", symbol: "GEOLOGY_REQUIREMENTS", role: "manifest" },
+            { file: "js/systems/geology.js", symbol: "prospectGeologyAt", role: "prospection action" },
+            { file: "js/systems/geology.js", symbol: "mineGeologyAt", role: "extraction action" },
+            { file: "js/systems/geology.js", symbol: "terraceGeologyAt", role: "terrace action" },
+            { file: "js/systems/geology.js", symbol: "drainGeologyAt", role: "drainage action" },
+            { file: "js/systems/geology.js", symbol: "updateGeology", role: "annual ledger" },
+            { file: "js/systems/fields.js", symbol: "ensureFields", role: "agriculture" },
+            { file: "js/systems/construction.js", symbol: "beginConstruction", role: "construction foundation" },
+            { file: "js/presentation/rendering/terrain.js", symbol: "drawParcelTraces", role: "map marker" },
+            { file: "js/presentation/expeditions-panel.js", symbol: "geologyDeckSection", role: "survey" },
+            { file: "js/core/save-runtime.js", symbol: "serializeGeology", role: "persistence" }
+        ],
+        tests: ["tests/world/geology.test.js", "tests/systems/geology.test.js", "tests/browser/geology-ui.mjs"]
+    },
+    {
+        id: "1.5", title: "Water, hydrology and aquatic land", file: "docs/WATER.md",
+        source: "docs/WATER.md",
+        consumers: [
+            { file: "js/world/water.js", symbol: "buildHydrology", role: "hydrology grid" },
+            { file: "js/world/water.js", symbol: "hydrologyProfileAt", role: "tile profile" },
+            { file: "js/world/water.js", symbol: "waterSeasonAt", role: "seasonal water cycle" },
+            { file: "js/world/water.js", symbol: "WATER_TYPES", role: "water classification" },
+            { file: "js/world/water.js", symbol: "WATER_WORKS", role: "works catalog" },
+            { file: "js/systems/water.js", symbol: "buildWaterWorkAt", role: "work action" },
+            { file: "js/systems/water.js", symbol: "updateWater", role: "annual ledger" },
+            { file: "js/systems/water.js", symbol: "updateWaterSeason", role: "seasonal ledger" },
+            { file: "js/systems/water.js", symbol: "beginStormSurge", role: "storm surge event" },
+            { file: "js/systems/water.js", symbol: "advanceStormSurges", role: "surge recession" },
+            { file: "js/systems/water.js", symbol: "waterSurgeAt", role: "surge depth read" },
+            { file: "js/world/coast-hazards.js", symbol: "updateCoastHazards", role: "coastal hazard trigger" },
+            { file: "js/systems/water.js", symbol: "waterSurveyAt", role: "survey" },
+            { file: "js/systems/water.js", symbol: "waterAgricultureFactorAt", role: "agriculture" },
+            { file: "js/systems/water.js", symbol: "waterIndustryFactorAt", role: "industry" },
+            { file: "js/systems/water.js", symbol: "waterSettlementScoreAt", role: "settlement siting" },
+            { file: "js/systems/fields.js", symbol: "waterAgricultureFactorAt", role: "crop growth and harvest" },
+            { file: "js/systems/health.js", symbol: "waterDrinkingCoverage", role: "public health" },
+            { file: "js/simulation/buildings.js", symbol: "waterIndustryFactorAt", role: "workshop efficiency" },
+            { file: "js/systems/construction.js", symbol: "waterSettlementScoreAt", role: "housing gate" },
+            { file: "js/presentation/water-panel.js", symbol: "renderWaterPanel", role: "management deck" },
+            { file: "js/presentation/rendering/renderer.js", symbol: "drawWorld", role: "map overlay" },
+            { file: "js/core/save-runtime.js", symbol: "serializeWater", role: "persistence" }
+        ],
+        tests: ["tests/systems/water.test.js", "tests/spec/spec-audit.test.js", "tests/browser/water-ui.mjs", "tests/browser/storm-surge-ui.mjs"]
     }
 ];
 
@@ -1547,7 +1621,7 @@ export function runSpecAudit({ write = false } = {}) {
     const result = {
         version: 2,
         generatedBy: "scripts/spec-audit.mjs",
-        scope: "All numbered 1.1 and 1.2.1–1.2.18 requirements, including the 1.2.23.1.151–270 forest economy, culture, warfare and presentation with the field guide and the 1.2.23.2–16 frontier biome catalogue, plus the documented 2.x phases, 3.3–4.0 roadmap points, the 3.11 expedition chain, 3.8.14 noble arbitration, 3.9.12 atlas quest follow-ups, the 3.12 keyboard-only play contract, the 3.13 low-end panel audit contract and the 3.14 save/load derived-view roundtrip contract.",
+        scope: "All numbered 1.1, 1.2.1–1.2.18, 1.3 and 1.4 requirements, including the 1.2.23.1.151–270 forest economy, culture, warfare and presentation with the field guide and the 1.2.23.2–16 frontier biome catalogue, plus the documented 2.x phases, 3.3–4.0 roadmap points, the 3.11 expedition chain, 3.8.14 noble arbitration, 3.9.12 atlas quest follow-ups, the 3.12 keyboard-only play contract, the 3.13 low-end panel audit contract and the 3.14 save/load derived-view roundtrip contract.",
         commit: readCommit(),
         sourceHash: hashFiles(allFiles),
         generatedAt: readCommitDate(),

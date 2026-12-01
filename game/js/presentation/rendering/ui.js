@@ -548,6 +548,11 @@ const MAP_LAYER_LEGENDS=Object.freeze({
         items:[["map-swatch--fallow","Fallow"],["map-swatch--sown","Sown"],["map-swatch--growing","Growing"],["map-swatch--ripe","Ripe"]],
         note:"Field colours read the persisted field stage. Harvest depends on the current season and farm labour."
     },
+    water:{
+        label:"WATER AND FLOOD",
+        items:[["map-swatch--hydro-water","Water body"],["map-swatch--hydro-wet","Wetland"],["map-swatch--hydro-flood","Seasonal flood-risk band"],["map-swatch--hydro-active","Active floodwater"],["map-swatch--hydro-surge","Coastal storm surge"],["map-swatch--hydro-ice","Ice"],["map-swatch--hydro-work","Water work"]],
+        note:"Reads the derived hydrology grid: current lake and river water, wetland, the ochre seasonal flood-risk band, the blue active-floodwater depth footprint, the cold-blue coastal storm-surge layer and ice, plus a dot for every standing water work. A spilling lake feeds the same active footprint as a river flood. Surge water drains over its bounded duration and leaves salt in the province ledger. No simulation state is changed by the overlay."
+    },
     biomes:{
         label:"BIOME ATLAS",
         items:[["map-swatch--biome","Surveyed region"],["map-swatch--forest-point","Forest point"],["map-swatch--rare","Rare deposit"],...resourceFamilyLegendItems],
