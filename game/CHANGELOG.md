@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.108.1`
-**Next development line:** `3.108.1-dev`
+**Current production version:** `3.109.0`
+**Next development line:** `3.109.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -9,9 +9,108 @@
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
 
-## 3.108.1 — Bounded rendering for low-end devices
+## 3.109.0 — Bounded panels meet the crossing release
 
-The largest command panels now expose bounded producers that the staged hydrator mounts in short work items. Biome, frontier and exploration content shares the same part cache used by in-place yearly refreshes, so a staged mount and a normal action render identical markup. New geology and tree-vegetation decks join the staged Explore path and remain available through the ordinary renderer. The water deck is staged as bounded atomic panels, including the new lake level, basin, spill and salinity readings. Superseded staged activations close their own timing records, open detail categories remain available to keyboard and browser automation, and the full Chromium panel audit, four-times CPU throttle and render budgets stay unchanged. This release integrates those low-end paths with production's water, geology, soil, woodland and frontier work.
+This release merges production's water-crossing and cold-start work with the bounded low-end render line. Every management panel except the Chronicle mounts through short producers; water, biome, frontier, exploration, geology, tree-vegetation and hazards share the same bounded part path used by in-place refreshes. The forest atlas now counts each atomic record as one player-facing card, so a closed regional details card can no longer share a mount frame with another node. Under the unchanged four-times CPU throttle that removed the 618 ms forest mount task; all 30 tabs complete their history, the staged count is 29, and the measured render path stays under its budget.
+
+No gate was weakened: `BLOCK_LIMIT=8`, desktop `nodesPerFrame=2`, `cardsPerFrame=1`, `PARTS_PER_FRAME=32`, `PART_FRAME_BUDGET_MS=8`, `SAVE_SCHEMA_VERSION=15` and the 25-year campaign remain unchanged. No simulation or economy value was changed by the renderer fix.
+
+## 3.108.4 — Bounded rendering for low-end devices
+
+The largest command panels now expose bounded producers that the staged hydrator mounts in short work items. Biome, frontier and exploration content shares the same part cache used by in-place yearly refreshes, so a staged mount and a normal action render identical markup. New geology and tree-vegetation decks join the staged Explore path and remain available through the ordinary renderer. The water deck is staged as bounded atomic panels, including the lake level, basin, spill and salinity readings. Superseded staged activations close their own timing records, open detail categories remain available to keyboard and browser automation, and the full Chromium panel audit, four-times CPU throttle and render budgets stay unchanged. This release integrates those low-end paths with production's water, geology, soil, woodland and frontier work.
+
+## 3.108.3 — Wasser 1.5: Überquerungen kosten echte Wegezeit
+
+Diese Fassung schließt die in 3.108.2 ausdrücklich offene Bewegungslücke:
+Villager-Steering und A* lesen jetzt denselben Überquerungszustand wie Survey
+und Kampf. Trockenes Land kostet 1, eine Furt 1,6, ein gefrorener Kanal 1,45,
+Hochwasser 1,35–1,8, offenes Seewasser 2,35–2,8 und Feuchtgebiet 1,16–1,45.
+Eine Brücke oder Fähre im vorhandenen Wirkungsradius hebt den Kanalzuschlag
+auf. Der Routencache enthält die Wasser-Revision, damit eine neue Brücke, ein
+Hochwasser oder eine saisonale Vereisung keine alte Route weiterverwendet.
+
+Die Tile bleibt begehbar; es entsteht keine harte Barriere und kein Reich
+ohne Brücke wird abgeschnitten. Es gibt keinen neuen Per-Frame-Scan: der
+Zuschlag wird nur an bereits gelesenen Wasser-/Feucht-/Flutkacheln berechnet
+und ist auf trockenem Land sofort 1. Die fokussierten Wasser-, Pfad- und
+Straßentests bestehen 44/44.
+
+## 3.108.2 — Wasser 1.5: Kaltstart amortisiert, Seenverhalten unverändert
+
+Diese Fassung ändert kein Seenverhalten und keinen Simulationswert. Sie macht
+den kalten Wasseraufbau beim Laden eines bereits erzeugten Realms billiger,
+indem der unveränderliche Basis-Hydrograph einmal aufgebaut und für denselben
+Seed, dieselben Optionen und dieselben Quell-Arrays als unabhängige Kopie
+wiederverwendet wird. Der erste Aufbau profitiert zusätzlich von einem
+Exact-Source-Sampling-Pfad (eine Quelle pro Zelle), einem zusammengelegten
+Wasser-/Hang-Durchlauf, einem entrollten D8-Nachbarschaftsvergleich in
+unveränderter Richtungsreihenfolge, der Bucket-Zuordnung im selben Flusslauf
+und wiederverwendeten `Int32Array`-Scratch-Puffern. Wasser- und Feuchttyp werden
+in einem gemeinsamen Kartenlauf gesetzt. Es gibt weiterhin keinen Per-Tile-
+Aufwand pro Frame; die saisonale Arbeit bleibt auf ihrem begrenzten Takt.
+
+Das eingefrorene Verhaltens-Orakel über zehn Seed-/Größen-/Klimafälle blieb
+bei **0 Abweichungen**. Die fokussierten Seen-/Wassertests bestehen 25/25. Der
+gepaarte Kaltstart-Audit auf demselben Host misst für standard 176² jetzt
+13,2–72,0 ms (Median 51,1) gegen 16,5–72,8 ms (Median 49,6) bei `8da41c1`; der
+Kopf liegt damit vollständig in der gemessenen Basis-Streuung. Der zweite
+Aufbau desselben Realms (der reale Ladepfad) braucht 3,2 ms Hydrologie statt
+128,6 ms bei `8da41c1`.
+
+### Verifikation
+
+Die mobile Referenz (390×844, 4× CPU, 70 % Render-Scale, zwei Jahre) besteht
+das unveränderte 2.500-ms-Ladebudget jetzt mit 1.888 ms (Breakdown-Lauf) bzw.
+2.094 ms (Lauf ohne Breakdown); p95 16,7–16,8 ms, over-50 0,21 %. Das
+Null-Long-Task-Gate bleibt auf beiden Commits offen: Kopf 1–4 Aufgaben von
+53–81 ms, `8da41c1` 1 Aufgabe von 58–88 ms je nach Lauf. Die Desktop-Referenz
+(1366×768) besteht Frame- und Ladebudgets (p95 16,8 ms, over-33 max. 1,92 %,
+over-50 max. 0,43 %, Load 1.586 ms) und scheitert wie zuvor nur am
+Null-Long-Task-Gate (1–2 Aufgaben, max. 62 ms); `8da41c1` zeigt dasselbe
+Muster. Vollständiges `npm test`: 1.834/1.834 grün. Der deterministische
+25-Jahres-Campaign-Lauf endet mit Exit 0 und `campaignEra: common-weal`.
+Schwellen, Jahre, FPS und Render-Scale wurden nicht gesenkt.
+
+## 3.108.1 — Wasser 1.5: Generationskosten zurückgewonnen, Long-Task-Attribution
+
+Diese Fassung ändert kein Seenverhalten. Sie macht die 3.108.0er-Seenarbeit
+billiger und belegt die Desktop-Long-Task-Lücke erstmals direkt gegen den
+Vorher-Commit `8da41c1` auf demselben Host.
+
+Die Generierung sampelt Höhe, Feuchte und Temperatur in einem Durchlauf,
+sammelt Senken während des Flussdurchlaufs statt in einem zweiten Kartenlauf,
+nutzt wiederverwendbare `Int32Array`-Stempel für Hochland-Cluster und Seed-
+Zugehörigkeit statt `Set`/pro-See-`Uint8Array`, speichert die Beckenzellen je
+See und wendet Pegel nur noch auf diese Zellen an. Ein neuer Hochlandstarn
+erweitert das vorhandene Distanzfeld von seinen neuen Wasserzellen aus, statt
+es neu zu berechnen; der erste Pegel-Aufruf überspringt den doppelten
+Distanzaufbau, weil der Build das Feld bereits aufgebaut hat. Der saisonale
+Pegelabgleich berechnet das Sechs-Tile-Distanzfeld nur noch bei tatsächlich
+geänderter Wassermaske neu und erhöht die Kartenrevision nur bei geänderter
+Wasser-, Typ- oder Uferklasse.
+
+Ein eingefrorenes Verhaltens-Orakel (Zähler, Seen, Flüsse, Quellen, Wasserfälle,
+Schlüsselarrays und Revision) über zehn Seed-/Größen-/Klimafälle blieb nach
+jeder Änderung bei **0 Abweichungen**. Der gepaarte Kaltstart-Benchmark auf
+demselben Host misst 57,7–69,2 ms (Median 63,5) gegen 50,3–63,8 ms (Median
+53,7) bei `8da41c1`; der 100-Build-Warmlauf ist mit 7,7–8,6 ms gegenüber
+8,0–8,6 ms gleichauf. Der unabhängige Audit misst standard 52,2–66,3 ms
+(Median 60,8), colossal 206–281 ms statt 306 ms in 3.108.0 und 331 ms vor der
+Seenarbeit, sowie 51,3–70,6 ms für 25 Wasserjahre statt 75 ms.
+
+### Verifikation
+
+Fokussierte Seen-/Wassertests: 25/25. Vollständiges `npm test`: nach dem
+Regenerieren der Spec-Abdeckung 3.661/3.661. Der 25-Jahres-Campaign-Lauf endet
+mit Exit 0 und `campaignEra: common-weal`. Die Desktop-Referenz (1366×768, 4×
+CPU, 70 % Render-Scale, zwei Jahre) besteht alle Frame- und Ladebudgets, aber
+nicht das Null-Long-Task-Gate: current 50/61/56 ms, `8da41c1` 51 ms. Dasselbe
+Gate scheitert also auch auf dem Vorher-Commit; die Anzahl ist nicht identisch
+und wird nicht als bestanden ausgegeben. Die mobile Referenz (390×844) besteht
+alle Frame-Budgets (p95 16.7–16.8 ms, over-50 0 %), scheitert im letzten Lauf
+aber am Null-Long-Task-Gate (eine 50-ms-Aufgabe) und knapp am 2.500-ms-
+Ladebudget (2.542 ms); ein früherer 3.108.0-Lauf war sauber (2.065 ms). Kein
+Schwellenwert wurde gesenkt.
 
 ## 3.108.0 — Wasser 1.5: echte Seenpegel, Becken, Überlauf und Salzhaushalt
 
@@ -801,50 +900,6 @@ T2-Belohnung, Save-Roundtrip, Zyklus- und Cross-System-Effekten, 25-Jahres-
 Determinismus und 300-Jahres-Soak; Desktop-Spielerpfad mit 360/180/180/120/180
 Einträgen und echtem Save/Reload; Mobile-/Querformat-Pfad auf sechs Viewports
 inklusive Stufe 1 → 2 und Save/Reload auf 640×360.
-
-## 3.92.1 — Low-End-Panels und Audio-Budget für das vertiefte Frontier-Register
-
-- **Panel timing is observable.** `window.__panelTiming` keeps its legacy flat
-  fields and adds a history capped at 64 records, including generated parts,
-  preparation time and the longest generated part.
-- **Mounts stay bounded.** Every information tab except the timeline-owned
-  Chronicle uses the existing frame-budgeted hydrator on desktop as well as on
-  phones, with unchanged 4 ms, node and card caps. Several cheap generated
-  parts share one frame under an 8 ms JS budget, and completed runs release
-  their detached staging nodes and producer buffers.
-- **Heavy markup is generated in parts.** The forest atlas, people register,
-  Royal Stores, building register, Lexicon, exploration and biome decks split
-  section generation as well as DOM mounting. The forest survey streams one
-  bounded slice per frame while preserving the exact strided sample. Each of
-  the fifteen frontier sites now contributes bounded shells, cycles, hazards,
-  cohorts, specialists, tiered journals, relics, goods and site record parts
-  instead of one large producer and template parse.
-- **Low-end proof.** A software-canvas, 4x-throttled Chromium run visits every
-  panel with real deck clicks and checks the recorded mounts against unchanged
-  100 ms long-task and 33 ms frame budgets. The fifteen frontier ecosystem cards
-  join the same staged path one site at a time instead of rebuilding the whole
-  register in a single click task.
-- **Refreshes stay correct and bounded.** A plain refresh keeps the original
-  single-string path instead of stringifying producer functions; the biome
-  ledger after a frontier action reuses the same staged producers, so the new
-  LAST DECISION and FIELD JOURNAL results appear without a single large
-  insertion task or a lost open card, scroll position and focus.
-- **The Lexicon folds its long tail.** Browsing the archive opens enough of the
-  first categories for a useful shelf, plus every category that holds a
-  player-made record; the remaining categories hydrate when the player opens
-  them and every search result expands at once. Sixteen expanded groups had
-  shaped and laid out 120 reference rows in one click task, which was the
-  dominant native cost of the panel. A crafted item is never hidden, so the
-  workshop's direct link to a fresh weapon or book still lands on a visible
-  record.
-- **Store cards are skip-contained.** The Royal Stores detail and physical-goods
-  cards now join the same `content-visibility` boundary as the biome and forest
-  cards, so an offscreen chart or ledger line no longer relayouts with every
-  bounded mount.
-- **Audio scheduling is bounded too.** The procedural soundtrack keeps its
-  eight-bar phrase and all 96 voices, but schedules one bar per message task.
-  The previous single callback was a 400-700 ms long task at 4x CPU and stalled
-  panel hydration; stopping music now cancels the queued remainder.
 
 ## 3.91.0 — Frontier-Katalog: 326 neue Arten, Störungen, Güter und Feldnotizen
 

@@ -21,6 +21,7 @@ import { getForestMovementFactorAt } from '../systems/resource-geography.js';
 import { skillForJob } from '../systems/skills.js';
 import { getHazardMovementFactor } from '../systems/hazard-modifiers.js';
 import { isHazardTileBlocked } from '../systems/hazard-scars.js';
+import { waterTravelCostAt } from '../systems/water.js';
 
 const MOVING_TYPES = new Set([
     TYPE.VILLAGER, TYPE.GUARD, TYPE.ARCHER, TYPE.KNIGHT, TYPE.PRIEST,
@@ -537,7 +538,8 @@ function moveToward(unit, dt, avoid = { x: 0, y: 0 }) {
 
     const targetTileX=Math.floor(unit.targetX),targetTileY=Math.floor(unit.targetY);
     if(unit.path&&(unit.pathTargetX!==targetTileX||unit.pathTargetY!==targetTileY||unit.pathVersion!==((state.buildingCollisionVersion||0)+':'+(state.roads?.revision||0))))unit.path=null;
-    const travelSpeed = (UNIT_SPEED[unit.type] || 1)*getRoadSpeedMultiplier(unit.x,unit.y)*getForestMovementFactorAt(unit.x,unit.y)*hazardTravelFactor;
+    const travelSpeed = (UNIT_SPEED[unit.type] || 1)*getRoadSpeedMultiplier(unit.x,unit.y)*getForestMovementFactorAt(unit.x,unit.y)*hazardTravelFactor
+        / waterTravelCostAt(unit.x,unit.y);
     if(unit.path&&followCachedPath(unit,dt,travelSpeed,avoid))return;
 
     const dx = unit.targetX - unit.x;
@@ -776,7 +778,7 @@ function findPathDirect(startX,startY,targetX,targetY,maxNodes=1800){
             const next=ny*W+nx;
             if(astarClosed[next]===generation||!isWalkable(nx+0.5,ny+0.5))continue;
             if(dx!==0&&dy!==0&&(!isWalkable(currentX+dx+0.5,currentY+0.5)||!isWalkable(currentX+0.5,currentY+dy+0.5)))continue;
-            const nextCost=currentG+stepCost*getRoadTravelCost(nx+0.5,ny+0.5);
+            const nextCost=currentG+stepCost*getRoadTravelCost(nx+0.5,ny+0.5)*waterTravelCostAt(nx+0.5,ny+0.5);
             const known=astarSeen[next]===generation?astarCost[next]:Infinity;
             if(nextCost>=known)continue;
             astarSeen[next]=generation;astarCost[next]=nextCost;astarParent[next]=current;
@@ -1032,7 +1034,7 @@ export function findPath(startX,startY,targetX,targetY,maxNodes=1800){
     // Road construction changes travel costs without changing walkability, so
     // it is part of the route-cache epoch even though it is not part of the
     // reachability-grid key.
-    const routeWorldKey = worldKey + ":" + (state.roads?.revision || 0);
+    const routeWorldKey = worldKey + ":" + (state.roads?.revision || 0) + ":" + (state.water?.revision || 0);
     if (pathResultWorldKey !== routeWorldKey) {
         pathResultCache.clear();
         pathResultWorldKey = routeWorldKey;

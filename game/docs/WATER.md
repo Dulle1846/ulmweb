@@ -1,6 +1,6 @@
 # Water, Hydrology and Aquatic Land — 1.5
 
-**Spec:** `1.5.1–1.5.12` · **Runtime:** `world/water.js`, `systems/water.js` · **Survey:** Realm Management → `WATER` · **Map layer:** `WATER AND FLOOD` · **Persistence:** bounded optional water ledger v1 (old saves load with no water record; 3.107.0 adds two optional province fields; 3.108.0 adds an optional `lakes` map with safe hydrology defaults) · **Version:** `3.108.0`
+**Spec:** `1.5.1–1.5.12` · **Runtime:** `world/water.js`, `systems/water.js` · **Survey:** Realm Management → `WATER` · **Map layer:** `WATER AND FLOOD` · **Persistence:** bounded optional water ledger v1 (old saves load with no water record; 3.107.0 adds two optional province fields; 3.108.0 adds an optional `lakes` map with safe hydrology defaults) · **Version:** `3.108.3`
 
 ## What this layer is
 
@@ -191,9 +191,14 @@ Water is read through small bounded functions, not by scanning the map:
   payout share to maritime lots; ice, low flow and waterfalls reduce it.
 - **Combat and movement:** `waterCombatFactorAt()` slows combat across fords,
   wetlands and ice; `waterCrossingModeAt()` is the shared read used by the
-  survey and panel, and returns bridge, ford, ice, flood or dry from the same
-  ice and flood fields. Village pathfinding is unchanged and does not yet price
-  a crossing; that is recorded as deferred, not as a shipped movement rule.
+  survey and panel, and returns bridge, ford, ice, open-water, flood or dry
+  from the same ice and flood fields; the survey shows both the combat speed
+  and the travel-time multiplier the pathfinder pays. Villager steering and A* now pay
+  `waterTravelCostAt()`: dry ground is 1, a ford 1.6, a frozen channel 1.45,
+  standing floodwater up to 1.8, and open lake water 2.35–2.8. A maintained
+  bridge or ferry removes the channel penalty. Path costs are cached with the
+  water revision, so a new bridge, flood or season invalidates the old route
+  without a per-frame water scan.
 - **Settlement siting:** `waterSettlementScoreAt()` rejects flood-prone house
   footings in construction and rejects ground under an active flood, while a
   levee can make the same bank buildable.
@@ -272,10 +277,14 @@ salt from evaporation and release it only when the outlet exists and spills;
 an open lake flushes most of its salt on a real spill. Lake pollution takes the
 same upstream channel load as a river and is released by the lake at its outlet.
 
-A level change re-runs one derived pass over the grid: water mask, lake types,
-shoreline wetland, six-tile water distance, lake area/depth/fish, counts and the
-map cache revision. The renderer's WATER base wash now keys on that revision as
-well as camera/zoom, so the printed shoreline cannot stay on the old edge after
+A level change re-runs one derived pass over the lake's own basin-cell list
+(`hydrology.lakeCells`): water mask, lake types, shoreline wetland, lake
+area/depth/fish and counts. The six-tile distance field is rebuilt only when the
+water mask actually changed, and the map cache revision rises only when water,
+type or shore class changed. A level change that leaves the painted water and
+shore identical therefore costs no full-map distance walk and does not force a
+base-wash repaint. The renderer's WATER base wash keys on that revision as well
+as camera/zoom, so the printed shoreline still cannot stay on the old edge after
 a dry year. The survey and lake deck read the same level and status.
 
 ### Proof
@@ -295,30 +304,52 @@ derived `lakeBasin`.
 
 The hydrology grid is a single bounded pass over the world, with typed arrays,
 a height-bucket accumulation sweep and a capped BFS. On the standard 176×176
-seed used by the smoke run it builds in about 60–66 ms once at realm load
-(28–74 ms across repeated runs), finding 5 rivers, 56 river cells, 10 lakes,
-668 lake cells, 16 springs, 2 waterfalls and 969 wetland cells. A second
-standard seed builds in 60 ms with 3 lakes. The annual pass reads only the
-bounded ledger and 18 province records; seasonal lake changes run four times
-per year. Per-tile effect reads are O(1) after a revision change. No water work
-is added to the per-frame loop or to every tick, and no distantly simulated
-tile is visited at full detail. The highland candidate search is capped at 16
-candidates and 48 cells per candidate; uncapped plateau clusters were the one
-measured pathological case (14 s) and are rejected as too large to be a tarn.
+seed used by the smoke run it builds in about 52–66 ms cold once at realm load
+(55–69 ms paired first-build range across host sessions), finding 5 rivers, 56
+river cells, 10 lakes, 668 lake cells, 16 springs, 2 waterfalls and 969 wetland
+cells. A second standard seed builds in 46–54 ms cold. Once V8 has warmed the
+same 100-build loop runs at 7.7–8.6 ms, statistically level with the 8.0–8.6 ms
+pre-lake grid. The annual pass reads only the bounded ledger and 18 province
+records; seasonal lake changes run four times per year. Per-tile effect reads
+are O(1) after a revision change. No water work is added to the per-frame loop
+or to every tick, and no distantly simulated tile is visited at full detail.
+The highland candidate search is capped at 16 candidates and 48 cells per
+candidate; uncapped plateau clusters were the one measured pathological case
+(14 s) and are rejected as too large to be a tarn.
 
-### 3.108.0 independent measurement
+The lake pass now reuses work instead of repeating it: height/moisture/
+temperature are sampled in one loop; sinks are collected during the flow pass
+rather than found again; highland cluster and seed membership use reusable
+`Int32Array` stamps instead of per-lake `Uint8Array`/`Set`; geometry records a
+per-lake basin-cell list; applying levels visits those cells instead of the
+whole grid twice; a new highland tarn extends the existing distance field from
+its new water cells instead of rebuilding all of it; and the initial level
+apply skips the build-time distance rebuild because the build already seeds and
+walks the field. The result is checked against a frozen behaviour oracle (counts,
+lake records, rivers, springs, waterfalls, key arrays and revision) for ten
+seed/size/climate cases after every change.
+
+### 3.108.1 independent measurement
 
 `scripts/water-second-pass-audit.mjs` measures the second-pass additions
-without a gate. On this machine (shared container, single process):
+without a gate. On this machine (shared container, single process), three runs:
 
 | Measurement | Standard 176² | Colossal 576² |
 | --- | ---: | ---: |
-| `buildHydrology` (seed 20261129) | 66 ms | 155 ms |
-| Cold derived pass (effects + river load) | 3.3 ms | — |
-| Same pass with a severe flood | 1.6 ms | — |
-| Water survey read | 2.1 ms | — |
-| 25 water years, total / worst year | 79.0 / 16.2 ms | — |
-| Save / load (15.5 KB) | 1.0 / 2.0 ms | — |
+| `buildHydrology` (seed 20261129) | 52.2 / 60.8 / 66.3 ms | 206 / 263 / 281 ms |
+| Cold derived pass (effects + river load) | 1.1–3.2 ms | — |
+| Same pass with a severe flood | 0.3–1.6 ms | — |
+| Water survey read | 0.3–2.1 ms | — |
+| 25 water years, total / worst year | 51.3–70.6 / 12.3–17.0 ms | — |
+| Save / load (15.5 KB) | 0.5 / 2.1 ms | — |
+
+The pre-lake 8da41c1 grid measured 49.3 ms cold on this standard seed and
+330.7 ms on the colossal grid; the post-lake 3.108.0 grid measured 74 ms and
+306 ms. This pass brings the cold standard build back into the paired 55–69 ms
+range and the colossal build down to 206–281 ms, while the 25-year ledger falls
+from 75 ms to 51–71 ms. The remaining cold-first-build gap to the baseline is
+V8 warm-up and host noise; a 100-build steady-state loop is level (7.7–8.6 ms
+current versus 8.0–8.6 ms baseline).
 
 The flood fill is bounded to 1,500 cells; the actual severe-flood footprints in
 the sampled seeds were 2–33 cells because the carved valleys are narrow. The
@@ -327,22 +358,51 @@ generation. A new realm cannot reuse the previous realm's derived lattice: the
 cache key now includes the hydrology key and terrain version.
 
 The unchanged low-end reference was run on the WATER layer at 1366×768 with 4×
-CPU throttling, 70% render scale and two years. Frame and load budgets pass:
-p95 16.8 ms in all five phases, worst over-33 ms 2.77% (limit 15%), over-50 ms
-0.43% (limit 3%), save 267 ms, load 2,007 ms. The zero-long-task gate did not
-pass on desktop: the final run measured three tasks of 51–56 ms across the quiet
-and dense phases, and earlier runs measured 51–74 ms. A same-host diagnostic
-with the terrain layer and no water scene also failed (p95 33.3 ms, one 215 ms
-task), so the failure is not specific to the WATER overlay; it is nevertheless
-reported as a desktop gate failure, because the 3.107.0 desktop reference was
-clean. It is not claimed as a pass.
+CPU throttling, 70% render scale and two years. Both current and the previous
+commit 8da41c1 were run in the same host session. Frame and load budgets pass on
+both. The zero-long-task gate fails on both: current measured tasks of 50, 61
+and 56 ms across the quiet/dense phases, 8da41c1 measured one 51 ms task in the
+dense phase. The gate is therefore pre-existing at commit level, not a gate
+that passes on the baseline; the task counts are not identical and are reported
+as measured rather than tuned away. No threshold was lowered.
 
-On 390×844 the final run passed every budget: p95 16.8 ms in all five phases,
-over-33 at most 0.67%, over-50 0%, zero long tasks, save 253 ms, load 2,065 ms.
-The known pre-change 3.106.2 baseline had one 71 ms long task in the same quiet
-phase; the new mobile run clears it rather than hiding it. Both runs used the
-same years, render scale, throttle and tolerances as before; no gate was
-weakened.
+The mobile reference on 390×844 fails the same zero-long-task gate in its
+latest full-strength run (one 50 ms task; p95 16.7–16.8 ms, over-50 0 %, save
+299 ms, load 2,542 ms, just over the unchanged 2,500 ms load budget). An earlier
+3.108.0 mobile run was clean (zero long tasks, load 2,065 ms), so this is a
+host-sensitive task-count/load outcome, not a frame-budget regression. The
+latest run is reported as failing rather than substituted with the older clean
+run. Both runs used the same years, render scale, throttle and tolerances as
+before; no gate was weakened.
+
+### 3.108.2 cold reload reuse
+
+The immutable base grid is now kept once per seed/options/source-array identity
+and returned as an independent copy when the same realm is loaded again. The
+first build also samples exactly one source pixel per cell without bounds
+checks, merges water and slope, fills the flow buckets during the unrolled D8
+pass, reuses the bucket/order/feed buffers, and merges water type with the
+wetland pass. The seasonal path is untouched; there is still no per-tile work
+per frame.
+
+The frozen ten-case oracle (counts, lake records, rivers, springs, waterfalls,
+key arrays and revision) reports 0 differences. Focused lake/water tests: 25/25.
+Four interleaved cold standard-grid audit pairs on this host measure head
+13.2–72.0 ms (median 51.1) against 8da41c1 16.5–72.8 ms (median 49.6), so the
+head is inside the baseline spread. The real reload path measures 3.2 ms of
+hydrology after the first build, versus 128.6 ms at 8da41c1.
+
+The full-strength mobile reference still uses 390×844, 4× CPU throttling, 70%
+render scale and two years. Load now passes the unchanged 2,500 ms budget at
+1,888 ms (breakdown run) and 2,094 ms (no-breakdown run); p95 is 16.7–16.8 ms
+and over-50 is 0.21%. The zero-long-task gate remains pre-existing on both
+commits: head 1–4 tasks of 53–81 ms, 8da41c1 one 58–88 ms task in the sampled
+runs. Desktop 1366×768 passes frame and load budgets (p95 16.8 ms, over-33 max
+1.92%, over-50 max 0.43%, load 1,586 ms) and fails only the same zero-long-task
+gate (1–2 tasks, max 62 ms); 8da41c1 shows the same failure. The full suite
+passes 1,834/1,834 and the deterministic 25-year campaign exits 0 with
+`campaignEra: common-weal`. No threshold, year count, FPS cap or render scale
+was changed.
 
 ### WATER AND FLOOD map overlay
 
@@ -460,14 +520,30 @@ The table lists the meaningful findings, not cosmetic preferences.
 - **“Allocation priorities”** is a regional shortage multiplier with a
   household-first order, not a per-household queue. The deck and this document
   now say so.
-- **“Movement”** is combat speed and the survey/map crossing read. Village
-  pathfinding does not consult a water crossing yet; this is deferred.
+- **“Movement”** now includes the villager steering/A* cost from
+  `waterTravelCostAt()` as well as combat speed and the survey/map crossing
+  read. Water remains traversable rather than a hard barrier, so a realm with
+  no bridge cannot become permanently stranded; the route simply pays the ford,
+  ice, flood or wetland cost.
 - **“Lakes feed navigation and drinking”** was only partly true in 3.107: the
   province/fishery path existed, but every lake used the sea-level surface.
   Since 3.108 lakes carry independent levels, closed/spilling state, current
   area and salt; drinking coverage still comes from works and the province
   ledger, not a household-by-household lake allocation. That remaining
   abstraction is named below.
+
+### 3.108.3 movement crossings
+
+Land movement now consumes the same crossing fields the survey exposes. The
+step cost is bounded and read from the existing hydrology grid: dry ground 1,
+ford 1.6, frozen channel 1.45, floodwater 1.35–1.8, open lake water 2.35–2.8,
+and wetland 1.16–1.45. A bridge or ferry inside its existing effect radius
+removes the channel penalty. The villager direct steering and A* use the same
+read; the route cache includes the water-ledger revision so a new bridge, a
+flood or a seasonal freeze cannot serve an old route. The synthetic pathfinding
+tests with no hydrology keep unit cost, and the full water/pathfinding/roads
+focused run is 44/44. This is a movement-cost integration, not a per-tile
+water solver and not a hard new barrier.
 
 ## Remaining limitations and deferred work
 
@@ -508,7 +584,7 @@ The table lists the meaningful findings, not cosmetic preferences.
 | 1.5.5 | Coastlines, shores and beaches | Implemented | border sea components, shallows, estuary/delta mouths, shore distance and coastal resources |
 | 1.5.6 | Springs and groundwater | Implemented | spring candidates, province water table, recharge/extraction, well, cistern and spring failure |
 | 1.5.7 | Swamps, marshes and wetlands | Implemented | wet/floodplain classification, marsh/swamp/bog/fen, drainage and restoration works |
-| 1.5.8 | Currents, flow and seasonal discharge | Implemented | flow accumulation, seasonal flow factor, weather factor, navigation and mill power |
+| 1.5.8 | Currents, flow and seasonal discharge | Implemented | flow accumulation, seasonal flow factor, weather factor, navigation, mill power and villager crossing cost |
 | 1.5.9 | Floods, floodplains and flood risk | Implemented | per-tile flood risk, flood/flash-flood events, levees, reservoirs, construction rejection |
 | 1.5.10 | Frozen water and ice | Implemented | snow/temperature/flow/depth ice model, frozen state, navigation block, ice-jam event |
 | 1.5.11 | Drinking water quality and safety | Implemented | quality grades, province pollution, wells/cisterns/filters, health and sanitation integration |

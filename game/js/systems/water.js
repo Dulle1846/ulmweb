@@ -1111,6 +1111,7 @@ export function waterSurveyAt(x, y) {
         activeFlood: waterFloodAt(x, y),
         crossingMode: waterCrossingModeAt(x, y),
         crossingSpeed: waterCombatFactorAt(x, y),
+        travelCost: waterTravelCostAt(x, y),
         upstreamPollution: round(number(state.hydrology?.riverPollution?.[profile.index], 0), 1),
         floodExtent: waterFloodExtent(),
         requirements: requirementsFor(profile, tile, regionState),
@@ -1536,9 +1537,45 @@ export function waterCrossingModeAt(x, y) {
     if (waterFloodAt(x, y) > 0.2) return "flood";
     if (effects.crossing > 0.15) return "bridge";
     const season = waterSeasonAt(state.dayOfYear, state.worldOptions?.climate || "temperate");
-    if (waterIceCoverAt(hydrology, index, season) > 0.55 && hydrology.channel[index]) return "ice";
+    if (waterIceCoverAt(hydrology, index, season) > 0.55
+        && (hydrology.channel[index] || hydrology.water[index])) return "ice";
     if (hydrology.channel[index]) return "ford";
+    if (hydrology.water[index]) return "open-water";
     return "dry";
+}
+
+/**
+ * Travel-time multiplier for one land step. This is the movement consumer of
+ * the same crossing/ice/flood fields the survey and combat read, not a second
+ * water model: dry ground costs 1, a ford or frozen channel costs more, a
+ * bridge or ferry removes the ford penalty, and standing floodwater, open lake
+ * water and wetland each price their own delay. It never blocks a tile that
+ * was walkable before, so existing realms cannot become disconnected when a
+ * bridge is absent; it only makes the water-aware route the cheaper one.
+ */
+export function waterTravelCostAt(x, y) {
+    const hydrology = state.hydrology;
+    if (!hydrology) return 1;
+    const index = hydrologyIndexAt(hydrology, x, y);
+    if (index < 0) return 1;
+    const flood = hydrology.flood ? number(hydrology.flood[index]) / 255 : 0;
+    if (flood > 0.2) return round(clamp(1.35 + flood * 0.45, 1.35, 1.8), 3);
+    const channel = hydrology.channel[index] === 1;
+    const openWater = hydrology.water[index] === 1 && !channel;
+    const wet = number(hydrology.wet[index]);
+    if (!channel && !openWater && wet <= 0) return 1;
+    if (channel) {
+        const effects = waterEffectsAt(x, y);
+        if (effects.crossing > 0.15) return 1;
+        const season = waterSeasonAt(state.dayOfYear, state.worldOptions?.climate || "temperate");
+        if (waterIceCoverAt(hydrology, index, season) > 0.55) return 1.45;
+        return 1.6;
+    }
+    if (openWater) {
+        const season = waterSeasonAt(state.dayOfYear, state.worldOptions?.climate || "temperate");
+        return waterIceCoverAt(hydrology, index, season) > 0.55 ? 2 : 2.8;
+    }
+    return wet === 3 ? 1.45 : wet === 2 ? 1.3 : 1.16;
 }
 
 // ── seasonal state ───────────────────────────────────────────

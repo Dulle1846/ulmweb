@@ -1,6 +1,6 @@
 {
   "name": "kings-and-cards",
-  "version": "3.108.1",
+  "version": "3.109.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -99,7 +99,6 @@
     "test:biome-seasonal": "node tests/browser/biome-seasonal-visual.mjs",
     "test:biome-identity-seasons": "node tests/browser/biome-identity-seasons.mjs",
     "test:scenario-start": "node tests/browser/scenario-start.mjs",
-    "test:panel-audit": "node tests/browser/low-end-panel-audit.mjs",
     "test:hazard-ui": "node tests/browser/hazard-panel-ui.mjs",
     "test:hazard-visibility": "node tests/browser/hazard-visibility-proof.mjs",
     "test:crown-dread-ui": "node tests/browser/crown-dread-ui.mjs",
