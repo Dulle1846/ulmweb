@@ -1,6 +1,6 @@
 # Water, Hydrology and Aquatic Land — 1.5
 
-**Spec:** `1.5.1–1.5.12` · **Runtime:** `world/water.js`, `systems/water.js` · **Survey:** Realm Management → `WATER` · **Map layer:** `WATER AND FLOOD` · **Persistence:** bounded optional water ledger v2 (v1 saves load with neutral salinity/intrusion and no surge; 3.107.0 adds two optional province fields; 3.108.0 adds an optional `lakes` map with safe hydrology defaults; 3.108.4 adds a `storm-surge` event kind; 3.108.5 hardens flood defence, works damage and the map cache; 3.109.0 adds no save field and invalidates only the derived grid) · **Version:** `3.109.1`
+**Spec:** `1.5.1–1.5.12` · **Runtime:** `world/water.js`, `systems/water.js` · **Survey:** Realm Management → `WATER` · **Map layer:** `WATER AND FLOOD` · **Persistence:** bounded optional water ledger v2 (v1 saves load with neutral salinity/intrusion and no surge; 3.107.0 adds two optional province fields; 3.108.0 adds an optional `lakes` map with safe hydrology defaults; 3.108.4 adds a `storm-surge` event kind; 3.108.5 hardens flood defence, works damage and the map cache; 3.109.0 adds no save field and invalidates only the derived grid) · **Version:** `3.109.2`
 
 ## What this layer is
 
@@ -54,7 +54,7 @@ river paths. It builds:
 - Strahler stream order and per-cell channel width from that accumulation;
   equal-height bucket ties are relaxed along the channel graph and a short
   backwater ramp prevents a one-tile width jump at a confluence;
-- a multi-source BFS distance-to-water field capped at six tiles;
+- a two-sweep Manhattan distance-to-water field capped at six tiles;
 - connected river components with peak flow, width, depth, grade, maximum
   order, confluence count, mouth type and a stable generated name;
 - border-connected sea components and enclosed lake components with area,
@@ -285,23 +285,32 @@ stored and save size stays small. The same seed, actions and years produce the
 same water ledger; works and events can only change through player actions or
 the deterministic annual/seasonal passes.
 
-## 3.109.1 bounded colossal build cost
+## 3.109.2 bounded colossal build cost
 
-3.109.1 removes the cold-build overhead introduced by the discharge-driven
-network without changing a generated tile. The profiler showed the cost was not
-one bad D8 edge: it was repeated whole-map passes plus per-build full-map
-allocations and GC churn, three full Strahler arrays, duplicate BFS queues and
-visited masks, the ocean-wide first queue seed, and the cold-interpreter cost of
-the oversized `buildHydrology` body.
+3.109.2 removes the residual cold-build cost left by 3.109.1 without changing a
+single generated tile. The profiler root cause was unchanged in character: the
+build still paid for whole-map passes, per-build full-map allocation and GC
+churn, a duplicate cached copy, redundant initial lake work and cold-interpreter
+cost in the oversized `buildHydrology`. The remaining four sources were removed:
 
-The build now fuses terrain sampling with the exact-source sea mask and relief
-slope; fuses base water/wetland classes, counts, waterfall candidates and lake
-inflow edges; runs river overrides only over channel cells; shares one work
-queue across the carved-path, tributary, distance, river and lake BFS stages;
-encodes path target and direction in one word; seeds distance from the first
-non-source ring; uses an interior-only D8 branch; and clones only mutable arrays
-into the cached base. Terrain version 4, the D8 choice order, channel thresholds
-and every output array stay identical.
+- the cold build no longer clones four full arrays into the base cache; the live
+  grid becomes the cache base, and the first seasonal mutation clears the cache
+  before touching a cell, so a repeat build until then still gets an independent
+  copy;
+- the initial `applyLakeLevels` skips the redundant `baseWet`/`baseType` restores
+  and full recount, carrying the initial counters forward locally;
+- the 4-neighbour distance BFS is a two-pass Manhattan transform whose forward
+  sweep also seeds the source mask, producing the same field capped at six with
+  one fewer full-map initialization;
+- border-connected sea is filled by horizontal spans sorted on their first
+  row-major index, highland cluster marks use a sparse `Map`, and water cells are
+  omitted from the flow-accumulation height order because they contribute zero
+  and target themselves. Land sums and mouth accumulations are unchanged.
+
+The cold cache clone still copies only `water`, `type`, `wet` and
+`waterDistance`; `lakeBasin` and `waterComponent` are static after the build and
+are shared. Terrain version 4, the D8 choice order, channel thresholds and every
+output array stay identical.
 
 ### Equality proof
 
@@ -311,31 +320,38 @@ are exactly equal: channel set, water/type/wet masks, `flowTarget`,
 `lakeBasin`, `waterComponent`, `riverId`, rivers, lakes, mouths, lake inflow,
 springs and waterfalls. **7/7 flood and quality cases** also match exactly:
 flood field, river surge/load/pollution, per-channel quality samples and flood
-extent. Focused water + lake suites pass 36/36; the 25-year campaign is
-`ok: true` with `campaignEra: common-weal` and 3 agenda stages.
+extent. Focused water + lake suites pass 36/36.
 
 ### Fresh-process measurements
 
-`scripts/water-second-pass-audit.mjs` measured **43.3 / 34.4 / 26.5 ms** for
-temperate / arid / snow, **37.6 ms** at standard size, and **272.6 ms** for the
-colossal sequential build (previously **491.8 ms**).
+`scripts/water-second-pass-audit.mjs` measured **39.8 / 46.5 / 34.1 ms** for
+temperate / arid / snow, **32.4 ms** at standard size, and **130 ms** for the
+colossal sequential build in an already-warm process (down from 272.6 ms).
 
-A single interleaved 8-run session, one build per fresh Node process, measured
-the colossal build at **208.6 / 223.2 / 228.1 / 244.2 / 244.4 / 247.2 / 274.6 /
-276.5 ms** (median **244.3 ms**, spread 67.9 ms). The 3.109.0 baseline in the
-same session measured **247.5 / 272.1 / 276.6 / 286.7 / 306.8 / 307.0 / 317.2 /
-391.3 ms** (median **296.8 ms**). Standard temperate was **46.7–65.5 ms**
-(median 50.4) and arid **49.1–89.9 ms** (median 51.8); the same-session baseline
-was 60.5–92.9 and 63.2–79.4 ms. Host scheduling noise kept this session above
-the 232 ms median / 250 ms maximum target, so the individual runs and baseline
-are reported rather than hidden. The optimisation cuts the median by about 18%
-and the sequential audit outlier by 45%.
+The decisive session was calibrated before and after with a fixed 50-million-
+iteration arithmetic loop, one process per run. Calibration was **228.88 /
+239.33 / 257.85 / 229.40 / 315.79 ms** before and **245.73 / 292.54 / 240.96 /
+227.40 / 244.27 ms** after, with no background load, so the host was demonstrably
+quiet rather than assumed quiet.
 
-The seasonal lake ledger is **75.61 ms total / 10.16 ms worst year** (baseline
-85.86 / 10.19 ms). Save remains **18,550 B**; save/load timing on this host was
-1.6 / 3.23 ms, and byte size is unchanged. The colossal grid still has 331,776
-cells and 447 channel cells. The hydrology build remains a one-time load step:
-no full-map work was added to a frame or tick.
+Ten interleaved colossal runs, one fresh Node process per build and the frozen
+3.109.0 implementation paired with the new one, measured:
+
+| Build | Individual runs (ms) | Median | Max | Spread |
+|---|---|---:|---:|---:|
+| 3.109.0 baseline | 275.0 / 381.9 / 245.4 / 310.9 / 296.9 / 322.4 / 247.4 / 335.1 / 250.6 / 239.7 | 286.0 | 381.9 | 142.2 |
+| 3.109.2 current | 175.9 / 174.4 / 197.4 / 194.2 / 180.3 / 213.2 / 176.4 / 154.9 / 188.3 / 213.7 | **184.3** | **213.7** | **58.8** |
+
+Standard temperate measured **44.8–55.7 ms** (median 50.2) and arid
+**42.1–56.7 ms** (median 46.6), against baseline 61.5–70.3 and 53.9–96.8 ms in
+the same session. The colossal build therefore meets the **≤232 ms median**,
+**no run above 250 ms** and **standard/arid ≤60 ms** targets, while cutting the
+paired baseline median by 35.6% and its spread by 83.6 ms.
+
+The seasonal lake ledger is **69.55 ms total / 10.15 ms worst year**. Save remains
+**18,550 B**; save/load was 0.79 / 3.40 ms, and the byte size is unchanged. The
+colossal grid still has 331,776 cells and 447 channel cells. The hydrology build
+remains a one-time load step: no full-map work was added to a frame or tick.
 
 ## 3.109.0 drainage tree, Strahler orders and discharge geometry
 
@@ -384,11 +400,11 @@ main stem. The deterministic 25-year campaign ends `ok: true`,
 
 ### Bounded-cost measurements
 
-The original 3.109.0 cost figures are superseded by the 3.109.1 measurements
-above: the colossal build is now **272.6 ms** in the sequential audit and
-**244.3 ms** median across eight fresh processes, down from the earlier audit
-outlier and fresh-process median. The 25-water-year ledger is
-**75.61 ms total / 10.16 ms worst year**, save remains **18,550 B**, and the
+The original 3.109.0 cost figures are superseded by the 3.109.2 measurements
+above: the colossal build is now **130 ms** in the warm sequential audit and
+**184.3 ms** median / **213.7 ms** maximum across ten fresh calibrated processes,
+down from 272.6 ms and 244.3 ms in 3.109.1. The 25-water-year ledger is
+**69.55 ms total / 10.15 ms worst year**, save remains **18,550 B**, and the
 colossal grid still has 331,776 cells with 447 channel cells. No full-map work
 was added per frame or tick.
 

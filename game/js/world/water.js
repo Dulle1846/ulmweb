@@ -404,7 +404,8 @@ function extendWaterDistance(hydrology, sources) {
  * or spilling lake. Called after a bounded seasonal/annual lake balance, never
  * per frame. `baseType`/`baseWet` are snapshots of the static terrain classes.
  */
-export function applyLakeLevels(hydrology, { refreshWater = true, refreshDistance = true } = {}) {
+export function applyLakeLevels(hydrology, { refreshWater = true, refreshDistance = true, initial = false } = {}) {
+    if (!initial) baseHydrologyCache = null;
     if (!hydrology?.lakeBasin || !hydrology.lakes?.length) return hydrology;
     const { width, height, heights, water, channel, lakeBasin, lakes, type, wet } = hydrology;
     const lakeCellsById = hydrology.lakeCells;
@@ -413,8 +414,13 @@ export function applyLakeLevels(hydrology, { refreshWater = true, refreshDistanc
     const baseType = hydrology.baseType;
     let waterMaskChanged = false;
     if (refreshWater) {
-        if (baseWet) wet.set(baseWet);
-        if (baseType) type.set(baseType);
+        // On the initial build type/wet already are the base snapshot. Avoid
+        // copying both full maps back over themselves before recomputing the
+        // same lake levels.
+        if (!initial) {
+            if (baseWet) wet.set(baseWet);
+            if (baseType) type.set(baseType);
+        }
         for (const lake of lakes) {
             lake.area = 0;
             lake.maxDepth = 0;
@@ -480,6 +486,9 @@ export function applyLakeLevels(hydrology, { refreshWater = true, refreshDistanc
                     if (type[neighbour] === WATER_TYPE_CODES.none) {
                         type[neighbour] = wetlandTypeCode(wet[neighbour], hydrology.moisture[neighbour], heights[neighbour] - hydrology.sea);
                     }
+                    // Seasonal calls recount the whole map below; the initial
+                    // build can keep its classification count incrementally.
+                    if (initial) hydrology.counts.wetlandCells += 1;
                 }
             }
         }
@@ -526,13 +535,15 @@ export function applyLakeLevels(hydrology, { refreshWater = true, refreshDistanc
         }
     }
     if (refreshDistance && waterMaskChanged) recomputeWaterDistance(hydrology);
-    let lakeCells = 0, wetlandCells = 0;
-    for (let index = 0; index < n; index++) {
-        if (water[index] && lakeBasin[index] >= 0) lakeCells++;
-        if (wet[index] && !water[index]) wetlandCells++;
+    if (!initial) {
+        let lakeCells = 0, wetlandCells = 0;
+        for (let index = 0; index < n; index++) {
+            if (water[index] && lakeBasin[index] >= 0) lakeCells++;
+            if (wet[index] && !water[index]) wetlandCells++;
+        }
+        hydrology.counts.lakeCells = lakeCells;
+        hydrology.counts.wetlandCells = wetlandCells;
     }
-    hydrology.counts.lakeCells = lakeCells;
-    hydrology.counts.wetlandCells = wetlandCells;
     for (const lake of lakes) {
         lake.area = lake.area || 0;
         lake.maxDepth = Math.round((lake.maxDepth || 0) * 1000) / 1000;
@@ -576,7 +587,7 @@ function flowScratchFor(n) {
 // of that base, not another full generation sweep. Copying typed arrays also
 // keeps the live grid free to mutate without touching the cached base.
 const MUTABLE_HYDROLOGY_VIEWS = new Set([
-    'water', 'type', 'wet', 'waterDistance', 'lakeBasin', 'waterComponent',
+    'water', 'type', 'wet', 'waterDistance',
 ]);
 function cloneHydrology(source) {
     const out = { ...source };
@@ -655,11 +666,9 @@ export function buildHydrology({
                 const moisture = moistures?.[sampleIndex] ?? 0.5;
                 const temperature = temperatures?.[sampleIndex] ?? 0.55;
                 moistureGrid[index] = moisture > 1 ? 1 : moisture < 0 ? 0
-                    : typeof moisture === 'number' ? (moisture === moisture ? moisture : 0)
-                        : Number.isFinite(Number(moisture)) ? Number(moisture) : 0;
+                    : moisture === moisture ? moisture : 0;
                 temperatureGrid[index] = temperature > 1 ? 1 : temperature < 0 ? 0
-                    : typeof temperature === 'number' ? (temperature === temperature ? temperature : 0)
-                        : Number.isFinite(Number(temperature)) ? Number(temperature) : 0;
+                    : temperature === temperature ? temperature : 0;
                 const h = heightGrid[index];
                 water[index] = h < seaLevel ? 1 : 0;
                 let relief = 0, delta;
@@ -763,7 +772,7 @@ export function buildHydrology({
     // index is filled in the same pass so the height sweep needs no second
     // whole-grid read.
     const flowTarget = new Int32Array(n);
-    const flowDirection = new Int8Array(n).fill(-1);
+    const flowDirection = new Int8Array(n);
     const scratch = flowScratchFor(n);
     const bucketOf = scratch.bucketOf;
     const bucketCount = scratch.bucketCount;
@@ -776,13 +785,16 @@ export function buildHydrology({
         for (let x = 0; x < W; x++) {
             const index = y * W + x;
             const here = heightGrid[index];
+            flowTarget[index] = index;
+            if (water[index]) {
+                flowDirection[index] = -1;
+                continue;
+            }
             let bucket = (here * FLOW_BUCKETS) | 0;
             if (bucket < 0) bucket = 0;
             else if (bucket >= FLOW_BUCKETS) bucket = FLOW_BUCKETS - 1;
             bucketOf[index] = bucket;
             bucketCount[bucket]++;
-            flowTarget[index] = index;
-            if (water[index]) continue;
             // Every tile contributes its own area and a smaller moisture weight.
             // The unit term makes flowAccum an actual upstream-area reading;
             // moisture only lets wet ground feed a reach a little faster.
@@ -852,6 +864,7 @@ export function buildHydrology({
                 flowTarget[index] = bestTarget;
                 flowDirection[index] = bestDirection;
             } else {
+                flowDirection[index] = -1;
                 sinks.push(index);
             }
         }
@@ -865,16 +878,25 @@ export function buildHydrology({
         cursor += bucketCount[bucket];
     }
     for (let bucket = 0; bucket < FLOW_BUCKETS; bucket++) writeCursor[bucket] = bucketStart[bucket];
-    for (let index = 0; index < n; index++) order[writeCursor[bucketOf[index]]++] = index;
+    // Water contributes no area and always targets itself. It still receives
+    // the land area that drains into it, but it never needs a slot in the
+    // height order or an iteration of the accumulation walk. Leaving it out
+    // keeps the same land sums and the same mouth accumulation while skipping
+    // the ocean's share of two random-memory passes.
+    const landCount = cursor;
+    for (let index = 0; index < n; index++) {
+        if (water[index]) continue;
+        order[writeCursor[bucketOf[index]]++] = index;
+    }
 
     const flowAccum = new Float32Array(n);
-    for (let position = n - 1; position >= 0; position--) {
+    for (let position = landCount - 1; position >= 0; position--) {
         const index = order[position];
         // Every land tile contributes its own area and a smaller moisture
         // weight. Deriving that weight here instead of storing another
         // full-map array keeps the same arithmetic and cuts one allocation and
         // one fill pass from a cold build.
-        flowAccum[index] += water[index] ? 0 : Math.fround(1 + moistureGrid[index] * 0.6);
+        flowAccum[index] += Math.fround(1 + moistureGrid[index] * 0.6);
         const target = flowTarget[index];
         if (target !== index) flowAccum[target] += flowAccum[index];
     }
@@ -986,48 +1008,47 @@ export function buildHydrology({
     // Distance to the nearest water or channel, capped at six tiles. A multi-
     // source BFS is one pass and gives floodplains, wetlands and irrigation a
     // cheap local lookup instead of a per-call radius search.
-    const waterDistance = new Uint8Array(n).fill(255);
-    const queue = workQueue;
-    for (let index = 0; index < n; index++) {
-        if (water[index] || channel[index]) waterDistance[index] = 0;
-    }
-    // Seed only the first non-source ring. Enqueuing every source tile made the
-    // BFS pop tens of thousands of already-finished cells on a colossal world;
-    // an interior sea tile contributes nothing once its shoreline is queued.
-    let head = 0, tail = 0;
+    const waterDistance = new Uint8Array(n);
+    // Two sequential 4-neighbour sweeps give the exact capped Manhattan
+    // distance. This is the same field as the former multi-source BFS, but it
+    // replaces a ring scan plus a random-access queue with two linear passes.
+    // The forward sweep also seeds the source mask, so there is no separate
+    // initialization pass.
     for (let y = 0; y < H; y++) {
         const row = y * W;
         for (let x = 0; x < W; x++) {
             const index = row + x;
-            if (waterDistance[index] === 0) continue;
-            if ((x > 0 && waterDistance[index - 1] === 0)
-                || (x + 1 < W && waterDistance[index + 1] === 0)
-                || (y > 0 && waterDistance[index - W] === 0)
-                || (y + 1 < H && waterDistance[index + W] === 0)) {
-                waterDistance[index] = 1;
-                queue[tail++] = index;
+            let distance = water[index] || channel[index] ? 0 : 255;
+            if (!distance) { waterDistance[index] = 0; continue; }
+            if (x > 0) {
+                const left = waterDistance[index - 1];
+                if (left < 6 && left + 1 < distance) distance = left + 1;
             }
+            if (y > 0) {
+                const above = waterDistance[index - W];
+                if (above < 6 && above + 1 < distance) distance = above + 1;
+            }
+            waterDistance[index] = distance;
         }
     }
-    while (head < tail) {
-        const index = queue[head++];
-        const distance = waterDistance[index];
-        if (distance >= 6) continue;
-        const x = index % W, y = (index / W) | 0;
-        const next = distance + 1;
-        if (x + 1 < W && waterDistance[index + 1] > next) {
-            waterDistance[index + 1] = next; queue[tail++] = index + 1;
-        }
-        if (x > 0 && waterDistance[index - 1] > next) {
-            waterDistance[index - 1] = next; queue[tail++] = index - 1;
-        }
-        if (y + 1 < H && waterDistance[index + W] > next) {
-            waterDistance[index + W] = next; queue[tail++] = index + W;
-        }
-        if (y > 0 && waterDistance[index - W] > next) {
-            waterDistance[index - W] = next; queue[tail++] = index - W;
+    for (let y = H - 1; y >= 0; y--) {
+        const row = y * W;
+        for (let x = W - 1; x >= 0; x--) {
+            const index = row + x;
+            let distance = waterDistance[index];
+            if (!distance) continue;
+            if (x + 1 < W) {
+                const right = waterDistance[index + 1];
+                if (right < 6 && right + 1 < distance) distance = right + 1;
+            }
+            if (y + 1 < H) {
+                const below = waterDistance[index + W];
+                if (below < 6 && below + 1 < distance) distance = below + 1;
+            }
+            waterDistance[index] = distance > 6 ? 255 : distance;
         }
     }
+    const queue = workQueue;
 
     // River components: connected channel cells, sized by peak flow.
     const riverId = new Int16Array(n).fill(-1);
@@ -1097,6 +1118,66 @@ export function buildHydrology({
     visitedWater.fill(0);
     const lakes = [];
     const seaComponents = [];
+    // Border-connected sea is the overwhelming majority of water cells. Fill
+    // it in horizontal spans instead of one queue entry per ocean tile, then
+    // sort the few parts back into their row-major discovery order. Enclosed
+    // water still uses the original BFS below, so lake seed-cell order and all
+    // lake geometry stay byte-identical.
+    const fillSea = (start) => {
+        const stack = [];
+        let cells = 0, maxDepth = 0, min = start;
+        const pushSpan = (y, index) => {
+            const row = y * W;
+            let left = index, right = index;
+            while (left > row && water[left - 1]) left--;
+            while (right + 1 < row + W && water[right + 1]) right++;
+            let fresh = false;
+            for (let i = left; i <= right; i++) {
+                if (!visitedWater[i]) { fresh = true; break; }
+            }
+            if (!fresh) return -1;
+            for (let i = left; i <= right; i++) {
+                if (visitedWater[i]) continue;
+                visitedWater[i] = 1;
+                waterComponent[i] = -2;
+                cells++;
+                if (i < min) min = i;
+                const depth = seaLevel - heightGrid[i];
+                if (depth > maxDepth) maxDepth = depth;
+            }
+            stack.push(left, right, y);
+            return right - row;
+        };
+        pushSpan((start / W) | 0, start);
+        while (stack.length) {
+            const y = stack.pop(), right = stack.pop(), left = stack.pop();
+            const startX = left - y * W, endX = right - y * W;
+            for (const nextY of [y - 1, y + 1]) {
+                if (nextY < 0 || nextY >= H) continue;
+                const row = nextY * W;
+                let x = startX;
+                while (x <= endX) {
+                    const index = row + x;
+                    if (!water[index] || visitedWater[index]) { x++; continue; }
+                    const end = pushSpan(nextY, index);
+                    x = end >= 0 ? end + 1 : x + 1;
+                }
+            }
+        }
+        return { cells, depth: maxDepth, min };
+    };
+    for (let x = 0; x < W; x++) {
+        if (water[x] && !visitedWater[x]) seaComponents.push(fillSea(x));
+        const bottom = (H - 1) * W + x;
+        if (water[bottom] && !visitedWater[bottom]) seaComponents.push(fillSea(bottom));
+    }
+    for (let y = 1; y < H - 1; y++) {
+        const left = y * W, right = left + W - 1;
+        if (water[left] && !visitedWater[left]) seaComponents.push(fillSea(left));
+        if (water[right] && !visitedWater[right]) seaComponents.push(fillSea(right));
+    }
+    seaComponents.sort((a, b) => a.min - b.min);
+    for (const part of seaComponents) delete part.min;
     for (let start = 0; start < n; start++) {
         if (!water[start] || visitedWater[start]) continue;
         let qHead = 0, qTail = 0;
@@ -1137,6 +1218,8 @@ export function buildHydrology({
         }
         const size = qTail;
         if (touchesBorder) {
+            // Defensive fallback: every border-connected component was already
+            // filled above, so this branch only protects future mask changes.
             seaComponents.push({ cells: size, depth: maxDepth });
             for (let cursor = 0; cursor < size; cursor++) waterComponent[componentQueue[cursor]] = -2;
         } else if (size >= 4) {
@@ -1289,7 +1372,10 @@ export function buildHydrology({
     // budget and runs once at world load; the sink list removes a second
     // whole-map pass after flow direction is known.
     const highlandCandidates = [];
-    const clusterMark = new Int32Array(n);
+    // Highland clusters are at most 48 cells and at most 16 candidates. Mark
+    // only those visited cells instead of allocating and zeroing a full-map
+    // stamp array on every build.
+    const clusterMark = new Map();
     let clusterStamp = 0;
     for (const index of sinks) {
         if (lakes.length + highlandCandidates.length >= WATER_LIMITS.lakes) break;
@@ -1303,7 +1389,7 @@ export function buildHydrology({
         // A tarn needs a small ponded floor, not a single noise pit.
         const cluster = [index];
         const stamp = ++clusterStamp;
-        clusterMark[index] = stamp;
+        clusterMark.set(index, stamp);
         let tooLarge = false;
         for (let c = 0; c < cluster.length; c++) {
             if (cluster.length > 48) { tooLarge = true; break; }
@@ -1313,9 +1399,9 @@ export function buildHydrology({
                 const nx = cx + DIRECTIONS[d][0], ny = cy + DIRECTIONS[d][1];
                 if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
                 const neighbour = ny * W + nx;
-                if (clusterMark[neighbour] === stamp || water[neighbour] || channel[neighbour]) continue;
+                if (clusterMark.get(neighbour) === stamp || water[neighbour] || channel[neighbour]) continue;
                 if (heightGrid[neighbour] > height + 0.004) continue;
-                clusterMark[neighbour] = stamp; cluster.push(neighbour);
+                clusterMark.set(neighbour, stamp); cluster.push(neighbour);
             }
         }
         if (tooLarge || cluster.length < 5) continue;
@@ -1326,7 +1412,7 @@ export function buildHydrology({
                 const nx = cx + DIRECTIONS[d][0], ny = cy + DIRECTIONS[d][1];
                 if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
                 const neighbour = ny * W + nx;
-                if (clusterMark[neighbour] === stamp || water[neighbour] || channel[neighbour]) continue;
+                if (clusterMark.get(neighbour) === stamp || water[neighbour] || channel[neighbour]) continue;
                 if (heightGrid[neighbour] < rimHeight) { rimHeight = heightGrid[neighbour]; rimIndex = neighbour; }
             }
         }
@@ -1616,14 +1702,19 @@ export function buildHydrology({
     // Apply the initial levels after the static classes exist. This also sets
     // the lake shoreline wetlands and the one distance field every consumer
     // reads, so the first frame already agrees with the survey.
-    applyLakeLevels(hydrology, { refreshDistance: false });
+    applyLakeLevels(hydrology, { refreshDistance: false, initial: true });
+    // Keep the build as the cache base without copying it. The first seasonal
+    // mutation clears the cache before touching a cell, so a later build can
+    // never clone a mutated grid; until then a repeat build gets an independent
+    // copy. This removes four full-map copies and their GC churn from the cold
+    // path without changing the cache's safety contract.
     baseHydrologyCache = {
         key: cacheKey,
         heights,
         moistures,
         temperatures,
         riverPaths,
-        hydrology: cloneHydrology(hydrology),
+        hydrology,
     };
     return hydrology;
 }

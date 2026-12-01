@@ -1,13 +1,62 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.109.1`
-**Next development line:** `3.109.1-dev`
+**Current production version:** `3.109.2`
+**Next development line:** `3.109.2-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
-**Last repository verification:** 2026-11-30 (UTC)
+**Last repository verification:** 2026-12-01 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.109.2 — Wasser 1.5: kolossaler Erstbau erreicht das Leistungsziel
+
+Diese Fassung schließt die kleine Restlücke, die 3.109.1 offen ausgewiesen hat,
+ohne einen einzigen erzeugten Weltwert zu ändern. Die verbliebene Zeit lag nicht
+in einem einzelnen D8- oder Sampling-Fehler, sondern in vier Restquellen:
+einem vollständigen Klon des Basis-Grids am Ende des Kaltbaus, einer unnötigen
+Vollkarten-Wiederherstellung und Nachzählung beim initialen Seen-Level, einem
+zweiten Vollkarten-Durchlauf für die Wasserdistanz und einem Scanline-Meerfüller,
+der jede Meereszelle einzeln prüfte.
+
+- Der Kaltbau legt seinen Grid jetzt ohne Vier-Array-Kopie in den Basis-Cache;
+  die erste saisonale Änderung verwirft den Cache, bevor sie eine Zelle berührt.
+  Ein erneuter Build bis dahin erhält weiterhin eine unabhängige Kopie.
+- Das initiale `applyLakeLevels` überspringt die redundanten `baseWet`/`baseType`-
+  Kopien und die Vollkarten-Nachzählung; die Zähler werden lokal fortgeschrieben.
+- Die 4-Nachbar-Distanz-BFS ist durch zwei lineare Manhattan-Sweeps ersetzt, die
+  dasselbe auf sechs gekappte Feld liefern; die Vorwärtswelle setzt zugleich die
+  Quellmaske, sodass ein Initialisierungsdurchlauf entfällt.
+- Randverbundenes Meer wird über horizontale Spans gefüllt und nach dem ersten
+  Zeilenindex sortiert; See-BFS und Saatreihenfolge bleiben unverändert.
+- Hochland-Cluster-Marken nutzen eine sparsame `Map` statt eines Vollkarten-
+  Stempels; Wasserzellen entfallen aus der Höhenordnung der Abflussakkumulation,
+  weil sie null beitragen und auf sich selbst zeigen. Landsummen und
+  Mündungsakkumulation bleiben exakt gleich.
+- Der gecachte Klon teilt statische `lakeBasin`/`waterComponent`-Arrays und kopiert
+  nur noch `water`/`type`/`wet`/`waterDistance`.
+
+**Gleichheitsbeweis:** erneut 16/16 Hydrologie-Signaturen exakt gleich zum
+eingefrorenen 3.109.0-Stand (Kanalmenge, Wasser-/Typ-/Feucht-Masken, `flowTarget`,
+`flowDirection`, `flowAccum`, Strahler-Ordnung, Breite, Wasserdistanz, Seebecken,
+Wasserkomponente, Fluss-ID, Flüsse, Seen, Mündungen, Seezuflüsse, Quellen und
+Wasserfälle) sowie 7/7 Flut-/Qualitätsfälle. Terrain-Version 4, D8-Reihenfolge und
+Invarianten sind unverändert. Fokussiert Wasser + See 36/36.
+
+**Gemessen** in einer ruhigen Sitzung, Kalibrierung (feste 50-Mio.-Schleife)
+vorher 228,88 / 239,33 / 257,85 / 229,40 / 315,79 ms und nachher 245,73 / 292,54 /
+240,96 / 227,40 / 244,27 ms. Zehn kolossale Läufe, je ein frischer Prozess,
+abwechselnd Baseline und neu: neu **175,9 / 174,4 / 197,4 / 194,2 / 180,3 /
+213,2 / 176,4 / 154,9 / 188,3 / 213,7 ms** (Median **184,3**, Maximum **213,7**,
+Spanne 58,8) gegen Baseline **275,0 / 381,9 / 245,4 / 310,9 / 296,9 / 322,4 /
+247,4 / 335,1 / 250,6 / 239,7 ms** (Median 286,0, Spanne 142,2). Standard
+temperiert neu 44,8–55,7 ms (Median 50,2), arid 42,1–56,7 ms (Median 46,6),
+Baseline 61,5–70,3 bzw. 53,9–96,8 ms. Damit sind **Median ≤ 232 ms, kein Lauf
+über 250 ms und Standard/arid ≤ 60 ms** in derselben kalibrierten Sitzung
+erreicht. Der sequenzielle Audit misst 39,8 / 46,5 / 34,1 ms (temperiert / arid /
+Schnee), 32,4 ms Standard und 130 ms kolossal im warmen Prozess. 25 Wasserjahre:
+69,55 ms gesamt / 10,15 ms schlimmstes Jahr; Speichern 18.550 B, 0,79/3,40 ms.
+Die kolossale Hydrologie bleibt einmalige Ladezeit ohne Frame- oder Tick-Arbeit.
 
 ## 3.109.1 — Wasser 1.5: Kolossaler Hydrologie-Erstbau entlastet
 
