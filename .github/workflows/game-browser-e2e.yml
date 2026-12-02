@@ -39,9 +39,9 @@ concurrency:
 
 jobs:
   browser-e2e:
-    name: Chromium gameplay smoke test
+    name: Chromium gameplay and Grove Atelier proof
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     outputs:
       started_at: ${{ steps.timing.outputs.started_at }}
       finished_at: ${{ steps.finish.outputs.finished_at }}
@@ -57,7 +57,7 @@ jobs:
       - name: Run local browser end-to-end test
         id: browser-e2e
         working-directory: game
-        timeout-minutes: 15
+        timeout-minutes: 30
         run: |
           set +e
           set -o pipefail
@@ -79,6 +79,16 @@ jobs:
         with:
           name: kings-and-cards-ui-viewport-review
           path: /tmp/kac-ui-viewport-review/*.png
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Upload Grove Atelier proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kings-and-cards-grove-atelier
+          path: |
+            game/artifacts/grove-atelier/grove-atelier.json
+            game/artifacts/grove-atelier/*.png
           if-no-files-found: warn
           retention-days: 7
       - name: Record test finish time

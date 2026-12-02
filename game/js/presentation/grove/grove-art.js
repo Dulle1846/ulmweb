@@ -94,9 +94,7 @@ export async function loadGroveArt(specimen) {
     if (source.artKind === "heirloom") {
         const leavesPromise = specimen.season === "winter"
             ? Promise.resolve(null)
-            : specimen.season === "summer"
-                ? loadImage(source.leaves)
-                : tintedStrip(source, specimen.palette, specimen.season === "autumn" ? 0.78 : 0.48);
+            : loadImage(source.leaves);
         const [shadow, trunk, leaves] = await Promise.all([
             loadImage(source.shadow),
             loadImage(source.trunk),
@@ -105,6 +103,12 @@ export async function loadGroveArt(specimen) {
         return {
             type: "heirloom", artScale: 1.16,
             shadow, trunk, leaves,
+            // Spring and autumn wash the authored green sheets after the first
+            // usable paint. Tinting a full eight-frame strip is the slowest
+            // part of opening; the player should not wait on it.
+            tint: leaves && specimen.season !== "summer"
+                ? { source, palette: specimen.palette, strength: specimen.season === "autumn" ? 0.78 : 0.48 }
+                : null,
             width: source.w, height: source.h, frames: source.frames,
             frameW: source.w, pivotX: source.pivotX, pivotY: source.pivotY,
         };
@@ -129,6 +133,11 @@ export async function loadGroveArt(specimen) {
         width: entry.w, height: entry.h, frames: 1,
         frameW: entry.w, pivotX: entry.pivotX, pivotY: entry.pivotY,
     };
+}
+
+export function tintGroveArt(tint) {
+    if (!tint?.source) return Promise.resolve(null);
+    return tintedStrip(tint.source, tint.palette, tint.strength);
 }
 
 export async function loadGroundArt(season) {

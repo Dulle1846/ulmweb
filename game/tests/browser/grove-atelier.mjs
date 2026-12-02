@@ -4,7 +4,10 @@
 // drives the real species/season/age/silhouette controls, plants through the
 // shared tree-vegetation register, and saves desktop plus smartphone references.
 //
-// Usage: npm run test:grove-atelier
+// Standard entry: npm run test:e2e (tests/browser/run-e2e.mjs)
+// The Pages deploy workflow runs the same entry before publishing.
+// The proof measures both 4x CPU open paths against OPEN_BOUNDS below:
+// early (before the 60-card Atlas settles) and after-settle.
 // Output: artifacts/grove-atelier/grove-atelier.json
 //         artifacts/grove-atelier/desktop-stage.png
 //         artifacts/grove-atelier/desktop-panel.png
@@ -22,6 +25,12 @@ process.chdir(gameRoot);
 const outputDir = resolve(process.env.GROVE_ATELIER_OUT || "artifacts/grove-atelier");
 const reportPath = resolve(outputDir, "grove-atelier.json");
 const seed = 20261108;
+// Four-times CPU throttling is the project's low-end browser reference. Current
+// shipped measurements are 0.3-0.6 s for every path with longest tasks under
+// 0.4 s. The bounds keep real headroom but are tight enough that any
+// multi-second open or task cannot pass.
+const OPEN_BOUNDS = Object.freeze({ elapsedMs: 1200, longestTaskMs: 600 });
+
 const mimeTypes = {
     ".html": "text/html; charset=utf-8",
     ".js": "text/javascript; charset=utf-8",
@@ -83,9 +92,9 @@ const server = createStaticServer();
 await new Promise(resolveListen => server.listen(0, "127.0.0.1", resolveListen));
 const baseUrl = "http://127.0.0.1:" + server.address().port;
 const browser = await chromium.launch(browserLaunchOptions());
-const evidence = { seed, ok: false, desktop: {}, mobile: {}, errors: [] };
+const evidence = { seed, ok: false, open: { bounds: OPEN_BOUNDS }, desktop: {}, mobile: {}, errors: [] };
 
-async function openAtelier(page, mobile = false) {
+async function reachAtelier(page, mobile = false, throttle = false) {
     await page.goto(baseUrl + "/", { waitUntil: "networkidle" });
     await page.locator("#world-seed-input").fill(String(seed));
     await page.locator("#player-name-input").fill("Grove Atelier");
@@ -93,6 +102,10 @@ async function openAtelier(page, mobile = false) {
     await page.locator("#start-screen").waitFor({ state: "hidden", timeout: 30000 });
     if (await page.locator("#realm-event-modal").isVisible()) await page.locator("#realm-event-dismiss").click();
     if ((await page.locator("#pause-text").innerText()).trim() !== "RESUME") await page.locator("#pause-btn").click();
+    // Throttle before the forest tab opens so the early path is measured while
+    // the Atlas is genuinely mounting cards, not on an empty command panel.
+    const cdp = throttle ? await page.context().newCDPSession(page) : null;
+    if (cdp) await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
     await page.locator("#command-open-btn").click();
     if (mobile || !(await page.locator('[data-command-tab="forest"]').isVisible())) {
         await page.locator("#command-tab-select").selectOption("forest");
@@ -103,16 +116,155 @@ async function openAtelier(page, mobile = false) {
     await page.locator("grove-atelier").scrollIntoViewIfNeeded();
     assert.equal(await page.locator("[data-grove-main]").count(), 0, "the atlas must not mount the portrait canvases before the player opens the Atelier");
     assert.match(await page.locator("[data-grove-open]").innerText(), /OPEN THE GROVE ATELIER/i);
-    // Click immediately, before the sixty-card atlas has settled. This is the
-    // real player path and exercises the bounded open fallback.
-    await page.locator("[data-grove-open]").click();
-    await page.locator("[data-grove-main]").waitFor({ state: "visible", timeout: 10000 });
+    return cdp;
+}
+
+async function measureOpen(page, label, cdp = null, { settle = false } = {}) {
+    if (!cdp) {
+        cdp = await page.context().newCDPSession(page);
+        await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+    }
+    if (!settle) {
+        await page.waitForFunction(() => {
+            const cards = document.querySelectorAll("#command-panel-content .forest-atlas__card").length;
+            return cards >= 20 && window.__panelTiming?.complete === false;
+        }, null, { timeout: 30000 });
+    }
+    await page.locator("grove-atelier").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(75);
+    await page.evaluate(() => {
+        window.__groveProbe = { start: 0, readyAt: 0, usableAt: 0, long: [], panelComplete: false, cardsAtClick: 0 };
+        const isUsable = () => {
+            const loading = document.querySelector("[data-grove-loading]");
+            const main = document.querySelector("[data-grove-main]");
+            const code = document.querySelector("[data-grove-code]")?.textContent || "";
+            return Boolean(main && main.clientWidth > 2 && loading?.classList.contains("is-hidden")
+                && /^[0-9A-Z]{7}-[A-Z]{5}$/.test(code));
+        };
+        const watchUsable = () => {
+            if (!isUsable()) return;
+            if (!window.__groveProbe.readyAt) window.__groveProbe.readyAt = performance.now();
+            requestAnimationFrame(() => {
+                if (!window.__groveProbe.usableAt) window.__groveProbe.usableAt = performance.now();
+            });
+        };
+        new MutationObserver(watchUsable).observe(document.querySelector("grove-atelier") || document.body, {
+            subtree: true, childList: true, attributes: true,
+        });
+        requestAnimationFrame(watchUsable);
+        if (!PerformanceObserver.supportedEntryTypes?.includes("longtask")) {
+            throw new Error("Chromium long-task timing is unavailable");
+        }
+        window.__groveProbeObserver = new PerformanceObserver(list => {
+            for (const entry of list.getEntries()) {
+                if (window.__groveProbe.start
+                    && entry.startTime >= window.__groveProbe.start
+                    && (!window.__groveProbe.usableAt || entry.startTime <= window.__groveProbe.usableAt)) {
+                    window.__groveProbe.long.push(Math.round(entry.duration));
+                }
+            }
+        });
+        window.__groveProbeObserver.observe({ entryTypes: ["longtask"] });
+        document.querySelector("[data-grove-open]").addEventListener("click", event => {
+            const probe = window.__groveProbe;
+            probe.panelComplete = window.__panelTiming?.complete === true;
+            probe.cardsAtClick = document.querySelectorAll("#command-panel-content .forest-atlas__card").length;
+            probe.start = event.timeStamp || performance.now();
+        }, { capture: true, once: true });
+    });
+    const button = await page.locator("[data-grove-open]").boundingBox();
+    assert.ok(button && button.width > 10 && button.height > 10, `${label}: the OPEN button must be hittable`);
+    // Real pointer hit testing, focus and event dispatch. The clock starts in
+    // the capture click listener at the event's own timestamp.
+    await page.mouse.click(button.x + button.width / 2, button.y + button.height / 2);
+    await page.waitForFunction(() => window.__groveProbe.start > 0, null, { timeout: 10000 });
     await page.waitForFunction(() => {
         const loading = document.querySelector("[data-grove-loading]");
-        return loading?.classList.contains("is-hidden");
-    }, null, { timeout: 20000 });
+        const main = document.querySelector("[data-grove-main]");
+        const code = document.querySelector("[data-grove-code]")?.textContent || "";
+        return Boolean(main && main.clientWidth > 2 && loading?.classList.contains("is-hidden")
+            && /^[0-9A-Z]{7}-[A-Z]{5}$/.test(code));
+    }, null, { timeout: 30000, polling: 50 });
+    const metrics = await page.evaluate(() => {
+        const probe = window.__groveProbe;
+        window.__groveProbeObserver.disconnect();
+        return {
+            elapsedMs: Math.round((probe.usableAt || probe.readyAt || performance.now()) - probe.start),
+            longestTaskMs: Math.max(0, ...probe.long),
+            longTaskCount: probe.long.length,
+            panelCompleteAtClick: probe.panelComplete,
+            cardsAtClick: probe.cardsAtClick,
+        };
+    });
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+    metrics.label = label;
+    metrics.bounds = OPEN_BOUNDS;
+    console.log(`${label} 4x open:`, JSON.stringify(metrics));
+    assert.ok(metrics.elapsedMs <= OPEN_BOUNDS.elapsedMs,
+        `${label}: 4x open took ${metrics.elapsedMs} ms, over the ${OPEN_BOUNDS.elapsedMs} ms bound`);
+    assert.ok(metrics.longestTaskMs <= OPEN_BOUNDS.longestTaskMs,
+        `${label}: longest task was ${metrics.longestTaskMs} ms, over the ${OPEN_BOUNDS.longestTaskMs} ms bound`);
+    return metrics;
+}
+
+async function verifyTint(page) {
+    const result = await page.evaluate(async () => {
+        const { generateGroveTree } = await import("./js/presentation/grove/grove-generator.js");
+        const { loadGroveArt, tintGroveArt } = await import("./js/presentation/grove/grove-art.js");
+        const specimen = generateGroveTree({
+            seed: 20261108, speciesId: "oak", season: "autumn",
+            age: 120, form: "natural", wind: 0.4,
+        });
+        const art = await loadGroveArt(specimen);
+        if (!art?.leaves || !art.tint) return { ok: false, reason: "autumn leaves did not expose a deferred tint" };
+        const mean = image => {
+            const canvas = document.createElement("canvas");
+            canvas.width = 64;
+            canvas.height = 64;
+            const ctx = canvas.getContext("2d", { alpha: true });
+            ctx.clearRect(0, 0, 64, 64);
+            ctx.drawImage(image, 0, 0, 64, 64);
+            const data = ctx.getImageData(0, 0, 64, 64).data;
+            let red = 0, green = 0, blue = 0, pixels = 0;
+            for (let index = 0; index < data.length; index += 4) {
+                if (data[index + 3] < 24) continue;
+                red += data[index];
+                green += data[index + 1];
+                blue += data[index + 2];
+                pixels += 1;
+            }
+            if (!pixels) return [0, 0, 0];
+            return [red / pixels, green / pixels, blue / pixels].map(value => Math.round(value));
+        };
+        const before = mean(art.leaves);
+        const tinted = await tintGroveArt(art.tint);
+        const after = mean(tinted);
+        const delta = Math.max(...before.map((value, index) => Math.abs(value - after[index])));
+        return { ok: Boolean(tinted) && delta >= 8, before, after, delta };
+    });
+    assert.ok(result.ok, `seasonal tint must visibly change the leaf colour: ${JSON.stringify(result)}`);
+    return result;
+}
+
+async function openAtelier(page, { mobile = false, label = "desktop early open", settle = false } = {}) {
+    const cdp = await reachAtelier(page, mobile, !settle);
+    if (settle) {
+        await page.waitForFunction(() => window.__panelTiming?.complete === true, null, { timeout: 90000 });
+        // Let the last progressive reveal frames finish; this is the settled
+        // path, not a measurement taken in the middle of atlas cleanup.
+        await page.waitForTimeout(400);
+    }
+    const metrics = await measureOpen(page, label, cdp, { settle });
+    assert.equal(metrics.panelCompleteAtClick, settle,
+        settle ? "the after-settle path must wait for the atlas" : "the early path must click while the atlas is still mounting cards");
+    assert.ok(metrics.cardsAtClick > 0, `${label}: the click must exercise a mounted Forest Atlas`);
+    await page.waitForFunction(() => {
+        const art = document.querySelector("grove-atelier")?._art;
+        return Boolean(art && art.leaves && !art.tint);
+    }, null, { timeout: 8000 });
     await page.waitForFunction(() => document.querySelectorAll("[data-grove-study-canvas]").length === 3, null, { timeout: 15000 });
     await page.waitForTimeout(250);
+    return metrics;
 }
 
 try {
@@ -122,7 +274,8 @@ try {
     const consoleErrors = [];
     page.on("pageerror", error => pageErrors.push(error.message));
     page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
-    await openAtelier(page);
+    const desktopOpen = await openAtelier(page, { label: "desktop early open" });
+    evidence.open.desktopEarly = desktopOpen;
 
     const desktop = await page.evaluate(() => {
         const el = document.querySelector("grove-atelier");
@@ -254,15 +407,23 @@ try {
 
     assert.deepEqual(pageErrors, [], "desktop page errors");
     assert.deepEqual(consoleErrors, [], "desktop console errors");
+    evidence.tint = await verifyTint(page);
     evidence.desktop = { ...desktop, firstFrame, secondFrame, plantStatus, beforePlant, afterPlant, pageErrors, consoleErrors };
     await context.close();
+
+    // The second half of the 4x contract: let the sixty-card atlas finish,
+    // then open the portrait from a settled panel on a fresh realm.
+    const settledContext = await browser.newContext({ viewport: { width: 1600, height: 1200 }, reducedMotion: "no-preference" });
+    const settledPage = await settledContext.newPage();
+    evidence.open.desktopAfterSettle = await openAtelier(settledPage, { label: "desktop after-settle open", settle: true });
+    await settledContext.close();
 
     const mobileContext = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "no-preference" });
     const mobilePage = await mobileContext.newPage();
     const mobileErrors = [];
     mobilePage.on("pageerror", error => mobileErrors.push(error.message));
     mobilePage.on("console", message => { if (message.type() === "error") mobileErrors.push(message.text()); });
-    await openAtelier(mobilePage, true);
+    evidence.open.mobileEarly = await openAtelier(mobilePage, { mobile: true, label: "mobile 390 early open" });
     const mobile = await mobilePage.evaluate(() => {
         const el = document.querySelector("grove-atelier");
         const canvas = el.querySelector("[data-grove-main]");
@@ -290,12 +451,22 @@ try {
     evidence.mobile = { ...mobile, errors: mobileErrors };
     await mobileContext.close();
 
+    const mobileSettledContext = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "no-preference" });
+    const mobileSettledPage = await mobileSettledContext.newPage();
+    evidence.open.mobileAfterSettle = await openAtelier(mobileSettledPage, {
+        mobile: true,
+        label: "mobile 390 after-settle open",
+        settle: true,
+    });
+    await mobileSettledContext.close();
+
     evidence.ok = true;
     await writeFile(reportPath, JSON.stringify(evidence, null, 2));
     console.log("Grove Atelier passed:", JSON.stringify({
         code: evidence.desktop.code,
         silhouette: evidence.desktop.silhouette,
         plantStatus: evidence.desktop.plantStatus,
+        open: evidence.open,
         desktop: evidence.desktop.canvas,
         mobile: evidence.mobile.canvas,
     }, null, 2));

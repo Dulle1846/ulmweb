@@ -1,5 +1,6 @@
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { spawn } from "node:child_process";
 import process from "node:process";
 import { checkBrowser, printBrowserHelp } from "./browser-preflight.mjs";
 
@@ -12,5 +13,41 @@ if (!probe.ok) {
     process.exit(1);
 }
 
+// Keep the proofs as separate, clearly named child tests. A failure names the
+// proof that broke, and the Grove Atelier still runs after a gameplay failure so
+// one broken gate does not hide the other.
+const tests = [
+    { name: "Browser gameplay smoke", script: "tests/browser/e2e.mjs" },
+    { name: "Grove Atelier desktop + 390px mobile proof", script: "tests/browser/grove-atelier.mjs" },
+];
+
 console.log("Browser preflight passed. Running browser E2E...");
-await import("./e2e.mjs");
+const failures = [];
+for (const test of tests) {
+    console.log(`\n=== ${test.name} ===`);
+    const code = await new Promise((resolveExit, reject) => {
+        const child = spawn(process.execPath, [resolve(gameRoot, test.script)], {
+            cwd: gameRoot,
+            env: process.env,
+            stdio: "inherit",
+        });
+        child.on("error", reject);
+        child.on("close", (status, signal) => {
+            if (signal) {
+                console.error(`${test.name} ended on signal ${signal}`);
+                resolveExit(1);
+                return;
+            }
+            resolveExit(status ?? 1);
+        });
+    });
+    if (code !== 0) failures.push(`${test.name} (exit ${code})`);
+}
+
+if (failures.length) {
+    console.error("\nBrowser E2E failed:");
+    for (const failure of failures) console.error(`- ${failure}`);
+    process.exitCode = 1;
+} else {
+    console.log("\nBrowser E2E passed: gameplay smoke and Grove Atelier desktop/mobile proof.");
+}

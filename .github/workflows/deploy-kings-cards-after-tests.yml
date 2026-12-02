@@ -71,9 +71,43 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+  browser-proof:
+    name: Browser gameplay and Grove Atelier proof
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up cached browser dependencies
+        uses: ./.github/actions/setup-game-e2e
+
+      - name: Run the standard browser E2E suite
+        working-directory: game
+        timeout-minutes: 30
+        run: |
+          set +e
+          set -o pipefail
+          npm run test:e2e 2>&1 | tee "$RUNNER_TEMP/browser-e2e.log"
+          code=$?
+          exit "$code"
+
+      - name: Upload browser proof artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kings-and-cards-browser-proof
+          path: |
+            ${{ runner.temp }}/browser-e2e.log
+            game/artifacts/grove-atelier/grove-atelier.json
+            game/artifacts/grove-atelier/*.png
+            /tmp/kac-ui-viewport-review/*.png
+          if-no-files-found: warn
+          retention-days: 7
+
   deploy:
     name: Deploy production to Cloudflare Pages
-    needs: test-and-build
+    needs: [test-and-build, browser-proof]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # The legacy "Production" environment is restricted to a retired branch so

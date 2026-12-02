@@ -25,7 +25,7 @@ import {
     groveCodeSpeciesId,
     groveSeedFromText,
 } from "./grove-generator.js";
-import { loadGroveArt, loadGroundArt } from "./grove-art.js";
+import { loadGroveArt, loadGroundArt, tintGroveArt } from "./grove-art.js";
 import { drawGroveScene } from "./grove-scene.js";
 
 const BaseElement = typeof HTMLElement === "undefined" ? class {} : HTMLElement;
@@ -155,6 +155,9 @@ class GroveAtelier extends BaseElement {
         this._spec = null;
         this._art = null;
         this._artToken = 0;
+        this._tintToken = 0;
+        this._tintHandle = 0;
+        this._tintTimer = 0;
         this._groundArt = null;
         this._groundSeason = "";
         this._groundToken = 0;
@@ -171,10 +174,10 @@ class GroveAtelier extends BaseElement {
         this._activated = false;
         this._idleHandle = 0;
         this._activationTimer = 0;
-        this._mountTimer = 0;
-        this._mountDeadline = 0;
         this._studyTimer = 0;
+        this._groundTimer = 0;
         this._studiesReady = false;
+        this._forceActivation = false;
         this._resumeOpen = false;
         if (rememberedGrove && rememberedGrove.world === (Number(state.worldSeed) || 0)) {
             this._seed = rememberedGrove.seed || this._seed;
@@ -229,42 +232,13 @@ class GroveAtelier extends BaseElement {
         }
     }
 
-    _deckHydrating() {
-        try {
-            return Boolean(window.__panelTiming && window.__panelTiming.complete === false);
-        } catch {
-            return false;
-        }
-    }
-
-    _showOpeningWait() {
-        const button = this.querySelector("[data-grove-open]");
-        if (!button) return;
-        button.disabled = true;
-        button.textContent = "GROWING THE ATLAS…";
-    }
-
     _mountFull(focus = false) {
-        if (this._mountedFull || this._mountTimer) return;
+        if (this._mountedFull) return;
         this._focusOnMount = Boolean(focus);
-        if (this._deckHydrating()) {
-            this._showOpeningWait();
-            // Never leave the player on a disabled button because a private
-            // timing flag stopped updating. Settle for six seconds at most.
-            this._mountDeadline = performance.now() + 6000;
-            const wait = () => {
-                this._mountTimer = 0;
-                if (!this.isConnected) return;
-                if (this._deckHydrating() && performance.now() < this._mountDeadline) {
-                    this._mountTimer = setTimeout(wait, 180);
-                    return;
-                }
-                this._mountDeadline = 0;
-                this._mountFullNow();
-            };
-            this._mountTimer = setTimeout(wait, 180);
-            return;
-        }
+        // Every full mount is deliberate: an explicit OPEN or a remembered
+        // session. Activate immediately even while the sixty-card atlas is
+        // still streaming; studies and ground sheets follow the first paint.
+        this._forceActivation = true;
         this._mountFullNow();
     }
 
@@ -324,11 +298,15 @@ class GroveAtelier extends BaseElement {
     disconnectedCallback() {
         this._stopClock();
         this._cancelActivation();
-        if (this._mountTimer) clearTimeout(this._mountTimer);
         if (this._studyTimer) clearTimeout(this._studyTimer);
-        this._mountTimer = 0;
-        this._mountDeadline = 0;
+        if (this._groundTimer) clearTimeout(this._groundTimer);
+        if (this._tintTimer) clearTimeout(this._tintTimer);
+        if (this._tintHandle && typeof cancelIdleCallback === "function") cancelIdleCallback(this._tintHandle);
         this._studyTimer = 0;
+        this._groundTimer = 0;
+        this._tintTimer = 0;
+        this._tintHandle = 0;
+        this._tintToken += 1;
         this._studiesReady = false;
         document.removeEventListener("visibilitychange", this._onVisibility);
         this._resizeObserver?.disconnect();
@@ -341,18 +319,21 @@ class GroveAtelier extends BaseElement {
     }
 
     _scheduleActivation() {
-        if (this._activated || this._idleHandle || this._activationTimer || !this._visible) return;
+        if (this._activated || this._idleHandle || this._activationTimer) return;
+        if (!this._forceActivation && !this._visible) return;
         const activate = () => {
             this._idleHandle = 0;
             this._activationTimer = 0;
             if (this._activated || !this.isConnected || !this._visible) return;
             this._activated = true;
+            this._forceActivation = false;
             this._setGrowing(true);
             this._generate();
-            this._scheduleStudies();
             this._startClock();
         };
-        if (typeof requestIdleCallback === "function") {
+        if (this._forceActivation) {
+            this._activationTimer = setTimeout(activate, 0);
+        } else if (typeof requestIdleCallback === "function") {
             this._idleHandle = requestIdleCallback(activate, { timeout: 420 });
         } else {
             this._activationTimer = setTimeout(activate, 140);
@@ -591,7 +572,7 @@ class GroveAtelier extends BaseElement {
         this._art = null;
         this._updateReadout();
         this._loadArt();
-        this._loadGround();
+        this._scheduleGround();
         this._persistSession();
     }
 
@@ -630,12 +611,49 @@ class GroveAtelier extends BaseElement {
             this._art = art;
             this._setGrowing(false);
             this._paintMain(true);
+            this._scheduleTint(art, token);
+            // The portrait is usable before the gallery is decoded; keep the
+            // three study sheets and their recolouring out of the open window.
+            this._scheduleStudies();
             if (!art) this._setStatus("The bough sheets are unavailable. The description still grows.");
         }).catch(() => {
             if (token !== this._artToken || !this.isConnected) return;
             this._setGrowing(false);
+            this._scheduleStudies();
             this._setStatus("The bough sheets could not be prepared.");
         });
+    }
+
+    _scheduleTint(art, token) {
+        if (!art?.tint) return;
+        const tintToken = ++this._tintToken;
+        const apply = () => {
+            this._tintHandle = 0;
+            this._tintTimer = 0;
+            if (token !== this._artToken || tintToken !== this._tintToken || !this.isConnected) return;
+            tintGroveArt(art.tint).then(leaves => {
+                if (!leaves || token !== this._artToken || tintToken !== this._tintToken || !this.isConnected) return;
+                this._art = { ...art, leaves, tint: null };
+                this._paintMain(true);
+            });
+        };
+        // The authored green strip is already a real, usable tree. Apply the
+        // seasonal wash once the opening interaction has been painted.
+        if (typeof requestIdleCallback === "function") {
+            this._tintHandle = requestIdleCallback(apply, { timeout: 700 });
+        } else {
+            this._tintTimer = setTimeout(apply, 80);
+        }
+    }
+
+    _scheduleGround() {
+        if (this._groundTimer) clearTimeout(this._groundTimer);
+        // The trunk and crown are the portrait. Ground cover follows after the
+        // first paint so the opening task stays small on a throttled device.
+        this._groundTimer = setTimeout(() => {
+            this._groundTimer = 0;
+            if (this.isConnected && this._activated) this._loadGround();
+        }, 180);
     }
 
     _loadGround() {
@@ -684,7 +702,7 @@ class GroveAtelier extends BaseElement {
         // The portrait is already useful before its three studies are decoded.
         // Keep the main canvas on the critical path and let the gallery populate
         // after the opening paint.
-        this._studyTimer = setTimeout(load, 260);
+        this._studyTimer = setTimeout(load, 400);
     }
 
     _makeStudies() {
@@ -715,6 +733,13 @@ class GroveAtelier extends BaseElement {
             this._studyArt = arts;
             this._resizeAll();
             this._paintGallery(true);
+            Promise.all(arts.map(art => art?.tint
+                ? tintGroveArt(art.tint).then(leaves => leaves ? { ...art, leaves, tint: null } : art)
+                : art)).then(tinted => {
+                if (token !== this._studyToken || !this.isConnected) return;
+                this._studyArt = tinted;
+                this._paintGallery(true);
+            });
         }).catch(() => {
             if (token !== this._studyToken) return;
             this._studyArt = [];
