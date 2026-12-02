@@ -8,7 +8,7 @@
 // player choices so the same lineage can be studied through its whole life.
 
 import { FOREST_GOODS, FOREST_SPECIES } from '../../world/forest-ecology.js';
-import { GROVE_SOURCE_BY_ID, HEIRLOOM_SOURCES } from './grove-art-data.js';
+import { GROVE_COMPANION_COUNT, GROVE_GRAFT_LIMIT, GROVE_SOURCE_BY_ID, HEIRLOOM_SOURCES } from './grove-art-data.js';
 
 export const GROVE_SEASONS = Object.freeze(["spring", "summer", "autumn", "winter"]);
 export const GROVE_FORMS = Object.freeze([
@@ -275,6 +275,182 @@ function formTransforms(form, random) {
     }
 }
 
+// A grove is more than one trunk. Two deterministic companions grow from the
+// same realm seed: a young tree at the shoulder and a sapling in the clearing.
+// They are real generated specimens with their own codes, not decorative
+// copies of the hero.
+const COMPANION_SPECIES = Object.freeze(["oak", "birch", "rowan", "maple", "linden", "elm", "willow"]);
+
+function companionsFor(base, options, seed) {
+    const random = rngFor((seed ^ 0x7f4a7c15) >>> 0);
+    const companions = [];
+    for (let index = 0; index < GROVE_COMPANION_COUNT; index++) {
+        const available = COMPANION_SPECIES.filter(id => id !== base.species.id
+            && id !== companions.at(-1)?.species.id && FOREST_SPECIES[id]);
+        const speciesId = available[Math.floor(random() * available.length) % available.length] || "birch";
+        const age = index === 0
+            ? Math.max(18, Math.min(150, 42 + Math.floor(random() * 74)))
+            : Math.max(8, Math.min(38, 13 + Math.floor(random() * 21)));
+        const form = index === 0 ? (random() < 0.5 ? "natural" : "airy") : "slender";
+        companions.push(generateGroveTree({
+            seed: (seed ^ Math.imul(index + 1, 0x27d4eb2d)) >>> 0,
+            speciesId,
+            season: options.season,
+            age,
+            form,
+            wind: clamp(number(options.wind, 0.45) * (0.72 + random() * 0.34), 0, 1),
+            withGrafts: false,
+        }));
+    }
+    return Object.freeze(companions);
+}
+
+// The shoulder tree and sapling are generated on demand, after the hero's
+// first paint. They are still a pure function of the hero, but they stay off
+// the low-end open path.
+export function generateGroveCompanions(specimen) {
+    if (!specimen?.species?.id) return [];
+    return companionsFor({ species: specimen.species }, {
+        season: specimen.season,
+        wind: specimen.wind,
+    }, specimen.seed);
+}
+
+// The authored trunk is the tree's heart, but its roots and the limbs that
+// carry a graft are grown structurally. Coordinates are in source-frame pixels,
+// the same local space drawSpecimen uses after its pivot translate, so one
+// skeleton scales and sways with every sheet.
+function skeletonFor(source, grafts, random, season) {
+    // Seasonal strips store the whole eight-frame sheet in `w` and the
+    // frame-local width in `frameW`; heirlooms already store one frame. Using
+    // the sheet width as the skeleton frame threw root flares and limbs far
+    // outside the authored tree on every seasonal companion. Read the exact
+    // seasonal entry, including its frame-local pivot.
+    const entry = source.seasons?.[season]
+        || source.seasons?.summer
+        || source.seasons?.spring
+        || source.seasons?.autumn
+        || source.seasons?.winter
+        || null;
+    const w = Math.max(1, Number(entry?.frameW) || Number(entry?.w) || Number(source.frameW) || source.w);
+    const h = Math.max(1, Number(entry?.h) || source.h);
+    const baseX = Number(entry?.pivotX ?? source.pivotX);
+    const baseY = Number(entry?.pivotY ?? source.pivotY);
+    const roots = [];
+    // Two short root flares, not a starburst. They read as the trunk meeting
+    // the clearing and stay behind the authored wood at every scale.
+    for (let index = 0; index < 2; index++) {
+        const side = index === 0 ? -1 : 1;
+        const startX = baseX + side * w * 0.012;
+        const startY = baseY - h * 0.008;
+        const length = w * (0.026 + random() * 0.018);
+        const endX = startX + side * length;
+        const endY = baseY + h * (0.014 + random() * 0.012);
+        roots.push(Object.freeze({
+            startX: round(startX, 2), startY: round(startY, 2),
+            controlX: round(startX + side * length * 0.46, 2),
+            controlY: round(baseY + (endY - baseY) * 0.35, 2),
+            endX: round(endX, 2), endY: round(endY, 2),
+            width: round(w * (0.0025 + random() * 0.0015), 2),
+        }));
+    }
+    // A graft limb is a two-tier branch: a curved main reach plus two short
+    // forks at its outer third. The forks are generated topology, not texture,
+    // and they stay behind the donor canopy. Graft limbs carry their donor
+    // index so the renderer can withhold them until that canopy has decoded.
+    const makeLimb = (startX, startY, controlX, controlY, endX, endY, width, kind, graftIndex) => {
+        const t = 0.64;
+        const mt = 1 - t;
+        const forkX = mt * mt * startX + 2 * mt * t * controlX + t * t * endX;
+        const forkY = mt * mt * startY + 2 * mt * t * controlY + t * t * endY;
+        const forks = [];
+        for (let index = 0; index < 2; index++) {
+            const side = index === 0 ? -1 : 1;
+            const reach = w * (0.018 + random() * 0.017);
+            const forkEndX = forkX + side * reach;
+            const forkEndY = forkY - h * (0.012 + random() * 0.022);
+            forks.push(Object.freeze({
+                startX: round(forkX, 2), startY: round(forkY, 2),
+                controlX: round(forkX + side * reach * 0.46, 2),
+                controlY: round(forkY - h * 0.006, 2),
+                endX: round(forkEndX, 2), endY: round(forkEndY, 2),
+                width: round(width * 0.55, 2),
+            }));
+        }
+        return Object.freeze({
+            kind, graftIndex,
+            startX: round(startX, 2), startY: round(startY, 2),
+            controlX: round(controlX, 2), controlY: round(controlY, 2),
+            endX: round(endX, 2), endY: round(endY, 2),
+            width: round(width, 2), forks: Object.freeze(forks),
+        });
+    };
+    const limbs = [];
+    if (grafts.length) {
+        for (let index = 0; index < grafts.length; index++) {
+            const graft = grafts[index];
+            const startX = baseX + (random() - 0.5) * w * 0.035;
+            const startY = baseY - h * (0.20 + random() * 0.055);
+            const endX = baseX + graft.x * w;
+            const endY = baseY + graft.y * h;
+            limbs.push(makeLimb(
+                startX, startY,
+                (startX + endX) / 2 + (random() - 0.5) * w * 0.05,
+                (startY + endY) / 2 - h * (0.005 + random() * 0.02),
+                endX, endY, w * (0.008 + random() * 0.003), "graft", index,
+            ));
+        }
+    }
+    // The authored sheets already carry their own branch silhouette, including
+    // the bare winter tree. Adding generated inner limbs on top produced long
+    // floating strokes where the hand-drawn trunk bends away from the centerline.
+    // The structural scaffold therefore contributes roots and graft carriers,
+    // not a second set of side branches.
+    return Object.freeze({ roots: Object.freeze(roots), limbs: Object.freeze(limbs) });
+}
+
+// Grafting is the generator's answer to a world of only eight hand-drawn
+// trees. A specimen keeps its own trunk and central crown, then borrows one or
+// two side crowns from the other owned heirloom sheets. The side crowns are
+// scaled, mirrored, tinted and animated independently, so every seed produces
+// a silhouette the artist never drew while every leaf still belongs to her.
+function graftsFor(source, species, season, age, random) {
+    if (source.artKind !== "heirloom" || season === "winter" || age < 30) return [];
+    const donors = HEIRLOOM_SOURCES.filter(row => row.id !== source.id);
+    if (!donors.length) return [];
+    const count = Math.min(GROVE_GRAFT_LIMIT, age >= 220 ? 2 : 1);
+    const spread = ["wide", "ancient"].includes(species.form) ? 1.18 : 1;
+    const grafts = [];
+    for (let index = 0; index < count; index++) {
+        // Two grafts must borrow two different crowns. Reusing the same donor on
+        // both sides would read as a mirrored duplicate rather than a graft.
+        const pool = donors.filter(row => !grafts.some(graft => graft.sourceId === row.id));
+        const donor = pool[Math.floor(random() * pool.length) % pool.length];
+        const side = index === 0 ? (random() < 0.5 ? -1 : 1) : (grafts[0]?.side || 1) * -1;
+        const scale = 0.34 + random() * 0.18;
+        const dx = side * (0.055 + random() * 0.09) * spread;
+        const dy = -(0.20 + random() * 0.10 + index * 0.025);
+        grafts.push(Object.freeze({
+            sourceId: donor.id,
+            side,
+            x: round(dx, 4),
+            y: round(dy, 4),
+            scale: round(scale, 3),
+            flip: side > 0 ? random() < 0.58 : random() < 0.42,
+            frameOffset: Math.floor(random() * 8),
+            alpha: round(0.80 + random() * 0.16, 2),
+            phase: round(random() * Math.PI * 2, 3),
+            tintStrength: season === "summer" ? 0 : season === "autumn" ? 0.60 : 0.36,
+            width: donor.w,
+            height: donor.h,
+            frames: donor.frames,
+            pivotX: donor.pivotX,
+            pivotY: donor.pivotY,
+        }));
+    }
+    return grafts;
+}
+
 /**
  * Grow a deterministic specimen. Every draw in the Atelier goes through this
  * function, including the three realm studies and the seed codes players share.
@@ -308,6 +484,9 @@ export function generateGroveTree(options = {}) {
         4, 360,
     ));
     const goods = goodsLabels(species);
+    const graftRandom = rngFor((seed ^ 0xd1b54a35) >>> 0);
+    const grafts = options.withGrafts === false ? [] : graftsFor(source, species, season, age, graftRandom);
+    const skeleton = skeletonFor(source, grafts, rngFor((seed ^ 0x9e3779b9) >>> 0), season);
     const leafDensity = season === "winter"
         ? 0
         : round(clamp((0.64 + ageProgress * 0.30 + random() * 0.10) * (season === "spring" ? 0.84 : 1), 0.36, 1), 2);
@@ -346,6 +525,8 @@ export function generateGroveTree(options = {}) {
             artKind: source.artKind,
             group: source.group || source.kind || "",
         }),
+        grafts: Object.freeze(grafts),
+        skeleton,
         traits: Object.freeze({
             timber: species.timber || 1,
             timberStars: starRating(species.timber),

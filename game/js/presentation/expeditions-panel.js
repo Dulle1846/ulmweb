@@ -14,7 +14,7 @@ import {
 // The staged path below advances the same scan in bounded slices.
 export { getVegetationDensitySurvey };
 import { TREE_STUMP_LIFE_YEARS, TREE_VEGETATION_REQUIREMENTS } from "../world/tree-vegetation.js";
-import { createTreeVegetationSurveySteps, treeVegetationSurvey } from "../systems/tree-vegetation.js";
+import { createTreeVegetationSurveySteps, groveSpecimens, treeVegetationSurvey } from "../systems/tree-vegetation.js";
 import { GEOLOGY_GOODS, GEOLOGY_LIMITS, GEOLOGY_MINERALS, GEOLOGY_REQUIREMENTS } from "../world/geology.js";
 import {
     geologyCompendium, geologyIndustryEffects, geologyQuestProgress,
@@ -165,12 +165,17 @@ const SURVEY_SCAN_SLICE = 1;
 const GEOLOGY_SURVEY_LIMIT = 4;
 let surveyTiles = null;
 let surveyFocus = null;
+// A named grove row deliberately points at a parcel that need not be one of the
+// generated transition seams. The staged geology scan must not silently snap
+// that choice back to its nearest seam while the player is reading it.
+let surveyFocusPinned = false;
 let surveyCacheKey = "";
 let surveyScan = null;
 let surveyGeologyScan = null;
 export function clearExpeditionSurveyCache() {
     surveyTiles = null;
     surveyFocus = null;
+    surveyFocusPinned = false;
     surveyCacheKey = "";
     // Item 29 stages the ecotone scan across markup parts. A load can land
     // mid-scan, so both in-flight cursors must be dropped with the finished list.
@@ -273,7 +278,7 @@ function advanceSurveyGeology(limit = 1) {
         processed++;
     }
     if (scan.y >= scan.H || scan.added >= GEOLOGY_SURVEY_LIMIT) {
-        if (!surveyFocus || !surveyTiles.some(tile => tile.x === surveyFocus.x && tile.y === surveyFocus.y)) {
+        if (!surveyFocusPinned && (!surveyFocus || !surveyTiles.some(tile => tile.x === surveyFocus.x && tile.y === surveyFocus.y))) {
             surveyFocus = { x: surveyTiles[0].x, y: surveyTiles[0].y };
         }
         surveyGeologyScan = null;
@@ -345,6 +350,7 @@ export function stepTransitionSurvey(direction = 1) {
     const current = Math.max(0, tiles.findIndex(tile => tile.x === surveyFocus?.x && tile.y === surveyFocus?.y));
     const next = (current + delta + tiles.length) % tiles.length;
     surveyFocus = { x: tiles[next].x, y: tiles[next].y };
+    surveyFocusPinned = false;
     return true;
 }
 
@@ -478,6 +484,23 @@ export function refreshTreeVegetation(root = document) {
     return true;
 }
 
+// A named specimen in Explore is a real map location, not just a label. The
+// button moves the shared survey focus to that parcel; the tree register then
+// re-reads the same deterministic tile (its owner, cohorts and soil included).
+export function focusExpeditionSurvey(x, y) {
+    const wx = Math.floor(Number(x));
+    const wy = Math.floor(Number(y));
+    if (!Number.isFinite(wx) || !Number.isFinite(wy)) return false;
+    const W = Math.max(1, Math.floor(Number(state.worldW) || 1));
+    const H = Math.max(1, Math.floor(Number(state.worldH) || 1));
+    surveyFocus = {
+        x: Math.max(0, Math.min(W - 1, wx)),
+        y: Math.max(0, Math.min(H - 1, wy)),
+    };
+    surveyFocusPinned = true;
+    return true;
+}
+
 export function refreshGeology(root = document) {
     const section = root?.querySelector?.("[data-geology-section]");
     if (!section) return false;
@@ -531,6 +554,16 @@ function treeVegetationSection(survey = null) {
         '<div><strong>' + esc(tree.label) + '</strong><small>' + esc(tree.ageLabel) + (tree.ageYears ? ' · ' + tree.ageYears + ' J.' : '') + ' · ' + tree.heightM + ' m Höhe · ' + tree.crownM + ' m Krone' + (tree.dead ? ' · Totholz' : '') + (tree.cohort ? ' · ' + esc(tree.origin === 'natural' ? 'Naturkohorte' : 'Pflanzkohorte') : '') + '</small></div>' +
         '<b>' + tree.heightM + '<small>m</small></b></div>'
     ).join("");
+    const namedGrove = groveSpecimens();
+    const namedGroveRows = namedGrove.length
+        ? namedGrove.slice(0, 6).map(row => {
+            const rowData = ' data-grove-code="' + esc(row.code) + '" data-grove-seed="' + Math.round(Number(row.seed) || 0) + '" data-grove-species="' + esc(row.species) + '" data-grove-age="' + Math.round(row.ageYears) + '" data-grove-form="' + esc(row.form || "natural") + '" data-grove-silhouette="' + esc(row.silhouetteId || "auto") + '"';
+            return '<div class="tree-grove-row">' +
+                '<button type="button" class="tree-species tree-grove-locate" data-explore-grove="' + esc(row.code) + '" data-explore-grove-x="' + esc(row.x) + '" data-explore-grove-y="' + esc(row.y) + '" data-explore-grove-age="' + Math.round(row.ageYears) + '" aria-label="' + esc(row.name) + ' auf der Parzelle ' + esc(row.x) + ', ' + esc(row.y) + ' untersuchen"><b>' + esc(row.name) + '</b><small>' + esc(row.speciesLabel || row.species) + ' · ' + Math.round(row.ageYears) + ' J. · ' + esc(row.x) + ', ' + esc(row.y) + '</small></button>' +
+                '<button type="button" class="tree-grove-study" data-explore-grove-study' + rowData + ' aria-label="' + esc(row.name) + ' im Grove-Atelier studieren">STUDY →</button>' +
+                '</div>';
+        }).join("")
+        : '<span class="command-note">Noch kein benannter Steckling. Das Grove-Atelier schreibt ihn beim Pflanzen in dieses Register.</span>';
     const cohortRows = (parcel.cohorts || []).length
         ? parcel.cohorts.map(cohort => '<span class="tree-cohort' + (cohort.dead ? ' is-dead' : '') + ' is-' + esc(cohort.origin) + '" data-tree-cohort="' + esc(cohort.id) + '" data-tree-cohort-stage="' + esc(cohort.stage) + '"><b>' + esc(cohort.label) + '</b><small>' + esc(cohort.stageLabelDe) + ' · ' + cohort.ageYears + ' J. · ' + cohort.count + ' Stämme · Fit ' + Math.round(cohort.siteFit * 100) + '% · Vitalität ' + Math.round(cohort.health * 100) + '%' + (cohort.foreign ? ' · standortfremd' : '') + '</small><em>' + esc(cohort.origin === 'natural' ? 'NATUR' : 'SPIELER') + '</em></span>').join("")
         : '<span class="command-note">Noch keine Kohorte an diesem Tile.</span>';
@@ -608,6 +641,8 @@ function treeVegetationSection(survey = null) {
         '<div class="tree-focus"><small>PARZELLE</small><strong>' + focus.x + ' · ' + focus.y + '</strong><span>PREV/NEXT oben steuert auch diese Probe.</span></div>' +
         '<div class="tree-species-list">' + (species || '<span class="tree-species is-empty"><b>Keine Baumkrone</b><small>Offenes Land</small></span>') + '</div>' +
         '<div class="tree-individuals">' + (treeRows || '<p class="command-note">Auf diesem Tile steht kein benannter Baum.</p>') + '</div>' +
+        '<div class="tree-named-grove" data-tree-named-grove="' + namedGrove.length + '"><small>GROVE-ATELIER · BENANNTE STECKLINGE · ' + namedGrove.length + '</small><div class="tree-species-list">' + namedGroveRows + '</div>' +
+        (namedGrove.length > 6 ? '<p class="command-note">' + (namedGrove.length - 6) + ' weitere im Atelier.</p>' : '') + '</div>' +
         '<div class="tree-ages">' + ageBars + '</div>' +
         '<div class="tree-cohorts"><small>KOHORTEN · ALTER UND VITALITÄT</small><div class="tree-cohort-list">' + cohortRows + '</div></div>' +
         '<div class="tree-traits"><small>ARTMERKMALE · WIRKSAM IN ERTRAG, WACHSTUM UND RISIKO</small><div class="tree-trait-list">' + (traitRows || '<span class="command-note">Keine Baumart.</span>') + '</div></div>' +

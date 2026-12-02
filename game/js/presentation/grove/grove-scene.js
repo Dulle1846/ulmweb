@@ -7,6 +7,8 @@
 // element owns the single animation clock and calls this once per painted
 // frame.
 
+import { GROVE_COMPANION_SLOTS } from './grove-art-data.js';
+
 const VW = 1000;
 const VH = 560;
 
@@ -285,15 +287,90 @@ function drawFlowers(ctx, specimen, frameW, height, pivotX, pivotY) {
     ctx.restore();
 }
 
-function drawSpecimen(ctx, art, specimen, anchorX, anchorY, time, frame, compact) {
+function drawSkeleton(ctx, specimen, grafts) {
+    const skeleton = specimen.skeleton;
+    if (!skeleton) return;
+    const loadedGrafts = new Set((grafts || []).map(graft => Number(graft.graftIndex)).filter(index => index >= 0));
+    // Shaded scaffold wood, not the sheet's highlight bark. A pale birch bark
+    // colour turns two root flares into white cracks on snow.
+    const bark = "#4a3828";
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = bark;
+    // Roots sit behind the authored trunk and give a grown base instead of a
+    // sprite placed on the clearing. Limbs run behind the trunk to each graft
+    // canopy, so the borrowed crown is carried by wood rather than floating.
+    for (const root of skeleton.roots || []) {
+        ctx.globalAlpha = 0.18;
+        ctx.lineWidth = Math.max(0.8, Number(root.width) || 1);
+        ctx.beginPath();
+        ctx.moveTo(root.startX, root.startY);
+        ctx.quadraticCurveTo(root.controlX, root.controlY, root.endX, root.endY);
+        ctx.stroke();
+    }
+    for (const limb of skeleton.limbs || []) {
+        // A graft limb is wood for a donor canopy. Withhold it until that
+        // canopy exists, otherwise a failed decode leaves a bare line in leaf.
+        if (limb.kind === "graft" && !loadedGrafts.has(Number(limb.graftIndex))) continue;
+        ctx.globalAlpha = 0.44;
+        ctx.lineWidth = Math.max(1, Number(limb.width) || 1);
+        ctx.beginPath();
+        ctx.moveTo(limb.startX, limb.startY);
+        ctx.quadraticCurveTo(limb.controlX, limb.controlY, limb.endX, limb.endY);
+        ctx.stroke();
+        for (const fork of limb.forks || []) {
+            ctx.lineWidth = Math.max(0.8, Number(fork.width) || 1);
+            ctx.beginPath();
+            ctx.moveTo(fork.startX, fork.startY);
+            ctx.quadraticCurveTo(fork.controlX, fork.controlY, fork.endX, fork.endY);
+            ctx.stroke();
+        }
+    }
+    ctx.restore();
+}
+
+function drawGrafts(ctx, art, specimen, grafts, time, frame) {
+    if (!grafts?.length) return;
+    const fw = art.frameW;
+    const h = art.height;
+    const wind = clamp(specimen.wind, 0, 1);
+    for (const graft of grafts) {
+        if (!graft.leaves) continue;
+        const originX = art.pivotX + graft.x * fw;
+        const originY = art.pivotY + graft.y * h;
+        const phase = Number(graft.phase) || 0;
+        const sway = Math.sin(time * (0.52 + wind * 0.9) + phase) * (0.004 + wind * 0.018);
+        const drift = Math.sin(time * (0.44 + wind * 0.7) + phase * 1.7) * wind * fw * 0.004;
+        const donorFrames = Math.max(1, Number(graft.frames) || 8);
+        const donorFrame = (frame + (Number(graft.frameOffset) || 0)) % donorFrames;
+        const donorWidth = Math.max(1, Number(graft.width) || graft.leaves.naturalWidth);
+        const donorHeight = Math.max(1, Number(graft.height) || graft.leaves.naturalHeight);
+        ctx.save();
+        try {
+            ctx.globalAlpha = clamp(Number(graft.alpha) || 0.88, 0, 1);
+            ctx.imageSmoothingEnabled = false;
+            ctx.translate(originX + drift, originY);
+            ctx.rotate(sway);
+            ctx.scale((Number(graft.scale) || 0.5) * (graft.flip ? -1 : 1), Number(graft.scale) || 0.5);
+            ctx.drawImage(graft.leaves, donorFrame * donorWidth, 0, donorWidth, donorHeight,
+                -Number(graft.pivotX || 0), -Number(graft.pivotY || 0), donorWidth, donorHeight);
+        } finally {
+            ctx.restore();
+        }
+    }
+}
+
+function drawSpecimen(ctx, art, specimen, anchorX, anchorY, time, frame, compact, options = {}) {
     if (!art) return;
     const virtualHeight = compact ? 280 : 380;
     const artScale = Number(art.artScale) || 1;
-    const base = Math.min(compact ? 0.86 : 1.48, virtualHeight / Math.max(1, art.height)) * artScale;
+    const base = Math.min(compact ? 0.86 : 1.62, virtualHeight / Math.max(1, art.height)) * artScale;
     const ageProgress = clamp((specimen.age - 6) / 300, 0, 1);
     const ageScale = 0.62 + ageProgress * 0.48;
-    const scaleX = base * specimen.scale.x * ageScale;
-    const scaleY = base * specimen.scale.y * ageScale;
+    const scaleMul = Number(options.scaleMul) || 1;
+    const scaleX = base * specimen.scale.x * ageScale * scaleMul;
+    const scaleY = base * specimen.scale.y * ageScale * scaleMul;
     const wind = clamp(specimen.wind, 0, 1);
     const sway = Math.sin(time * (0.55 + wind * 0.9) + hash(specimen.seed, 700) * 6.28)
         * (0.004 + wind * 0.024);
@@ -303,27 +380,35 @@ function drawSpecimen(ctx, art, specimen, anchorX, anchorY, time, frame, compact
 
     drawArtShadow(ctx, art, specimen, anchorX, anchorY, current, scaleX, scaleY, time);
     ctx.save();
-    ctx.imageSmoothingEnabled = false;
-    ctx.translate(anchorX, anchorY);
-    ctx.rotate(lean);
-    ctx.scale(scaleX, scaleY);
-    ctx.translate(-art.pivotX, -art.pivotY);
-    if (art.type === "heirloom") {
-        if (art.trunk) ctx.drawImage(art.trunk, current * fw, 0, fw, art.height, 0, 0, fw, art.height);
-        if (art.leaves) {
-            ctx.globalAlpha = 0.94;
-            ctx.drawImage(art.leaves, current * fw, 0, fw, art.height, 0, 0, fw, art.height);
-            ctx.globalAlpha = 1;
+    try {
+        ctx.globalAlpha = clamp(Number(options.alpha) || 1, 0, 1);
+        ctx.imageSmoothingEnabled = false;
+        ctx.translate(anchorX, anchorY);
+        ctx.rotate(lean);
+        ctx.scale(scaleX, scaleY);
+        ctx.translate(-art.pivotX, -art.pivotY);
+        if (art.type === "heirloom") {
+            const grafts = options.skipGrafts ? null : art.grafts;
+            drawSkeleton(ctx, specimen, grafts);
+            if (art.trunk) ctx.drawImage(art.trunk, current * fw, 0, fw, art.height, 0, 0, fw, art.height);
+            drawGrafts(ctx, art, specimen, grafts, time, current);
+            if (art.leaves) {
+                ctx.globalAlpha = 0.96;
+                ctx.drawImage(art.leaves, current * fw, 0, fw, art.height, 0, 0, fw, art.height);
+                ctx.globalAlpha = 1;
+            }
+            if (specimen.season === "winter") drawSnowCaps(ctx, specimen, fw, art.height, art.pivotX, art.pivotY, 0.78);
+            if (specimen.season === "spring") drawFlowers(ctx, specimen, fw, art.height, art.pivotX, art.pivotY);
+        } else if (art.tree) {
+            drawSkeleton(ctx, specimen, null);
+            ctx.drawImage(art.tree, current * fw, 0, fw, art.height, 0, 0, fw, art.height);
+            if (specimen.season === "winter" && art.type === "static") {
+                drawSnowCaps(ctx, specimen, fw, art.height, art.pivotX, art.pivotY, 0.4);
+            }
         }
-        if (specimen.season === "winter") drawSnowCaps(ctx, specimen, fw, art.height, art.pivotX, art.pivotY, 0.78);
-        if (specimen.season === "spring") drawFlowers(ctx, specimen, fw, art.height, art.pivotX, art.pivotY);
-    } else if (art.tree) {
-        ctx.drawImage(art.tree, current * fw, 0, fw, art.height, 0, 0, fw, art.height);
-        if (specimen.season === "winter" && art.type === "static") {
-            drawSnowCaps(ctx, specimen, fw, art.height, art.pivotX, art.pivotY, 0.4);
-        }
+    } finally {
+        ctx.restore();
     }
-    ctx.restore();
 }
 
 function drawParticles(ctx, width, height, specimen, time, night) {
@@ -429,7 +514,22 @@ export function drawGroveScene(ctx, width, height, specimen, art, options = {}) 
         drawGround(ctx, VW, VH, specimen, time, night);
         drawGroundArt(ctx, options.groundArt, specimen, time, frame, compact);
         if (!compact) drawBirds(ctx, VW, VH, specimen, time, night);
+        // A grove, not a specimen floating alone. The shoulder tree and the
+        // sapling are generated from the same realm seed and use their own
+        // authored sheets; the hero still owns the central clearing.
+        const companions = compact ? [] : (options.companions || []);
+        const drawCompanion = (companion, index) => {
+            const slot = GROVE_COMPANION_SLOTS[index];
+            if (!companion || !slot) return;
+            drawSpecimen(ctx, companion.art, companion.spec, VW * slot.x, slot.y,
+                time + slot.timeOffset, frame + slot.frameOffset, false,
+                { scaleMul: slot.scale, alpha: slot.alpha, skipGrafts: true });
+        };
+        // Keep the back companion behind the hero and the sapling in front,
+        // while placement stays in the shared catalog data.
+        for (let index = 0; index < companions.length - 1; index++) drawCompanion(companions[index], index);
         drawSpecimen(ctx, art, specimen, VW * 0.52, 444, time, frame, compact);
+        if (companions.length) drawCompanion(companions[companions.length - 1], companions.length - 1);
         drawParticles(ctx, VW, VH, specimen, time, night);
         if (!compact) drawForeground(ctx, VW, VH, specimen, time);
         drawVignette(ctx, VW, VH, night);

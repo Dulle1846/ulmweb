@@ -17,6 +17,7 @@ import {
     treeStumpClearAvailability, treeVegetationParcelAt, treeVegetationPulse,
     treeVegetationSaplingsAt, treeVegetationStumpsAt, treeVegetationSurvey,
     updateTreeVegetation, validateTreeVegetationSnapshot,
+    GROVE_SPECIMEN_LIMIT, groveSpecimens, recordGroveSpecimen,
 } from "../../js/systems/tree-vegetation.js";
 
 function makeCanvas() {
@@ -277,6 +278,58 @@ test("planted cohorts become permanent established trees and survive a save", ()
     const restored = treeVegetationParcelAt(planted.x, planted.y);
     assert.equal(restored.established[0].species, chosen.id);
     assert.ok(restored.establishedCount > 0);
+});
+
+test("a named grove cutting survives save, ages with the realm and stays bounded", () => {
+    setup();
+    const tile = forestTile();
+    const recorded = recordGroveSpecimen({
+        seed: 20261108,
+        code: "0ASDP09-OAKXX",
+        name: "The Hollow Canopy",
+        species: "oak",
+        form: "natural",
+        silhouetteId: "heirloom-oak",
+        sourceId: "heirloom-oak",
+        x: tile.x,
+        y: tile.y,
+    });
+    assert.equal(recorded.ok, true);
+    assert.equal(recorded.count, 1);
+    assert.equal(groveSpecimens().length, 1);
+    assert.equal(groveSpecimens()[0].name, "The Hollow Canopy");
+    assert.equal(groveSpecimens()[0].ageYears, 6);
+    state.year = 9;
+    assert.equal(groveSpecimens()[0].ageYears, 14, "a cutting's age follows the realm year");
+    const snapshot = serializeTreeVegetation();
+    assert.equal(snapshot.specimens.length, 1);
+    assert.equal(validateTreeVegetationSnapshot(snapshot), true);
+    resetTreeVegetation();
+    restoreTreeVegetation(JSON.parse(JSON.stringify(snapshot)));
+    assert.equal(groveSpecimens()[0].code, "0ASDP09-OAKXX");
+    assert.equal(groveSpecimens()[0].x, tile.x);
+    assert.equal(groveSpecimens()[0].silhouetteId, "heirloom-oak");
+
+    const bad = JSON.parse(JSON.stringify(snapshot));
+    bad.specimens[0].species = "not-a-tree";
+    assert.throws(() => validateTreeVegetationSnapshot(bad), /grove specimen/);
+    const legacy = JSON.parse(JSON.stringify(snapshot));
+    delete legacy.specimens;
+    assert.equal(validateTreeVegetationSnapshot(legacy), true, "older saves without the ledger stay valid");
+
+    resetTreeVegetation();
+    for (let index = 0; index < GROVE_SPECIMEN_LIMIT + 1; index++) {
+        const row = recordGroveSpecimen({
+            seed: 1000 + index, code: `000000${index % 10}-OAKXX`, name: `Cutting ${index}`,
+            species: "oak", x: tile.x + index, y: tile.y,
+        });
+        assert.equal(row.ok, true);
+    }
+    assert.equal(groveSpecimens().length, GROVE_SPECIMEN_LIMIT);
+    assert.equal(groveSpecimens()[0].name, `Cutting ${GROVE_SPECIMEN_LIMIT}`);
+    assert.equal(recordGroveSpecimen({ seed: 0, species: "oak", x: 1, y: 1 }).ok, false);
+    assert.equal(recordGroveSpecimen({ seed: 1, species: "oak", x: NaN, y: 1 }).ok, false);
+    assert.equal(recordGroveSpecimen({ seed: 1, species: "oak", x: -1, y: 1 }).ok, false);
 });
 
 test("gathering, stump clearing and firebreaks reuse the existing forest systems", () => {

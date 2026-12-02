@@ -28,6 +28,7 @@ import { addForestGatheringStock, convertForestMedicine, gatherForestProducts } 
 export const TREE_FELL_MIN_STOCK = 8;
 export const TREE_PLANT_COST = Object.freeze({ gold: 8, food: 5 });
 export const TREE_HISTORY_LIMIT = 24;
+export const GROVE_SPECIMEN_LIMIT = 36;
 export const TREE_STUMP_CLEAR_WOOD = 2;
 export const TREE_HEDGE_SPECIES = Object.freeze(['hazel', 'willow', 'rowan']);
 export const TREE_MEDICINE_BATCH = 3;
@@ -57,6 +58,7 @@ function emptyModel(seed = 1) {
         lastActionYear: 0,
         revision: 0,
         tiles: {},
+        specimens: [],
         history: [],
         lastResult: null,
     };
@@ -75,6 +77,76 @@ export function ensureTreeVegetation() {
 
 export function resetTreeVegetation() {
     state.treeVegetation = null;
+}
+
+function specimenString(value, length = 48) {
+    return String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, length);
+}
+
+function validSpecimenSeed(value) {
+    const seed = Math.floor(number(value));
+    return Number.isFinite(seed) && seed > 0 ? Math.min(0xffffffff, seed) : 0;
+}
+
+/**
+ * A planted cutting is also a named individual. The grove ledger stays next to
+ * the tree register so it is saved, bounded and additively restored with the
+ * same model old saves already use. It never changes forest stock; planting
+ * itself still goes through plantTreesAt().
+ */
+export function recordGroveSpecimen(options = {}) {
+    const seed = validSpecimenSeed(options.seed);
+    if (!seed) return { ok: false, reason: "invalid seed", count: 0 };
+    const x = Math.floor(number(options.x, NaN));
+    const y = Math.floor(number(options.y, NaN));
+    if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0) {
+        return { ok: false, reason: "invalid location", count: 0 };
+    }
+    const species = FOREST_SPECIES[options.species] ? String(options.species) : "oak";
+    const code = specimenString(options.code, 24).toUpperCase();
+    const name = specimenString(options.name, 72) || (FOREST_SPECIES[species]?.label || "Grove tree");
+    const model = ensureTreeVegetation();
+    if (!Array.isArray(model.specimens)) model.specimens = [];
+    const existing = model.specimens.find(entry => entry.seed === seed && entry.species === species
+        && Number(entry.x) === x && Number(entry.y) === y);
+    if (existing) return { ok: true, specimen: existing, count: model.specimens.length, duplicate: true, trimmed: false };
+    let trimmed = false;
+    if (model.specimens.length >= GROVE_SPECIMEN_LIMIT) {
+        model.specimens.shift();
+        trimmed = true;
+    }
+    const entry = {
+        seed,
+        code: code || `${seed}`,
+        name,
+        species,
+        speciesLabel: FOREST_SPECIES[species]?.label || species,
+        form: specimenString(options.form, 20) || "natural",
+        silhouetteId: specimenString(options.silhouetteId, 40) || "auto",
+        sourceId: specimenString(options.sourceId, 40),
+        x,
+        y,
+        plantedYear: Math.max(1, Math.floor(number(state.year, 1))),
+        plantedDay: Math.max(0, Math.floor(number(state.dayOfYear))),
+        health: 1,
+    };
+    model.specimens.push(entry);
+    model.revision = Math.max(0, Math.floor(number(model.revision))) + 1;
+    return { ok: true, specimen: entry, count: model.specimens.length, duplicate: false, trimmed };
+}
+
+export function groveSpecimens() {
+    const model = state.treeVegetation;
+    if (!validModel(model) || !Array.isArray(model.specimens)) return [];
+    const year = Math.max(1, Math.floor(number(state.year, 1)));
+    return model.specimens.slice(-GROVE_SPECIMEN_LIMIT).reverse().map(entry => {
+        const plantedYear = Math.max(1, Math.floor(number(entry.plantedYear, year)));
+        return {
+            ...entry,
+            ageYears: Math.max(6, Math.min(620, year - plantedYear + 6)),
+            speciesLabel: FOREST_SPECIES[entry.species]?.label || entry.speciesLabel || entry.species,
+        };
+    });
 }
 
 export function treeVegetationRecordAt(x, y) {
@@ -940,6 +1012,22 @@ export function serializeTreeVegetation() {
         lastActionYear: clamp(Math.floor(number(model.lastActionYear)), 0, 100000),
         revision: clamp(Math.floor(number(model.revision)), 0, 1000000),
         tiles,
+        specimens: (Array.isArray(model.specimens) ? model.specimens : [])
+            .slice(-GROVE_SPECIMEN_LIMIT)
+            .map(entry => ({
+                seed: clamp(Math.floor(number(entry.seed, 1)), 1, 0xffffffff),
+                code: String(entry.code || "").slice(0, 24),
+                name: String(entry.name || "").slice(0, 72),
+                species: String(entry.species || "oak").slice(0, 32),
+                form: String(entry.form || "natural").slice(0, 20),
+                silhouetteId: String(entry.silhouetteId || "auto").slice(0, 40),
+                sourceId: String(entry.sourceId || "").slice(0, 40),
+                x: Math.floor(number(entry.x)),
+                y: Math.floor(number(entry.y)),
+                plantedYear: clamp(Math.floor(number(entry.plantedYear, 1)), 1, 100000),
+                plantedDay: clamp(Math.floor(number(entry.plantedDay)), 0, 400),
+                health: clamp(number(entry.health, 1), 0, 1),
+            })),
         history: (Array.isArray(model.history) ? model.history : []).slice(-TREE_HISTORY_LIMIT).map(entry => ({
             action: ["fell", "plant", "clear", "hedge", "medicine"].includes(entry.action) ? entry.action : "fell",
             year: clamp(Math.floor(number(entry.year, 1)), 1, 100000),
@@ -1034,6 +1122,23 @@ export function validateTreeVegetationSnapshot(snapshot) {
             }
         }
     }
+    if (snapshot.specimens !== undefined) {
+        if (!Array.isArray(snapshot.specimens) || snapshot.specimens.length > GROVE_SPECIMEN_LIMIT) {
+            throw new Error("Save data contains an invalid grove specimen ledger.");
+        }
+        for (const entry of snapshot.specimens) {
+            if (!entry || typeof entry !== "object" || Array.isArray(entry)
+                || !Number.isFinite(Number(entry.seed)) || Number(entry.seed) <= 0
+                || !FOREST_SPECIES[entry.species]
+                || typeof entry.name !== "string" || !entry.name.trim()
+                || !Number.isFinite(Number(entry.x)) || Number(entry.x) < 0
+                || !Number.isFinite(Number(entry.y)) || Number(entry.y) < 0
+                || !Number.isFinite(Number(entry.plantedYear)) || Number(entry.plantedYear) < 1
+                || (entry.health !== undefined && (!Number.isFinite(Number(entry.health)) || Number(entry.health) < 0 || Number(entry.health) > 1))) {
+                throw new Error("Save data contains an invalid grove specimen.");
+            }
+        }
+    }
     if (snapshot.history !== undefined) {
         if (!Array.isArray(snapshot.history) || snapshot.history.length > TREE_HISTORY_LIMIT) {
             throw new Error("Save data contains an invalid tree-vegetation history.");
@@ -1112,6 +1217,23 @@ export function restoreTreeVegetation(snapshot) {
             } : null,
         };
     }
+    model.specimens = (Array.isArray(snapshot.specimens) ? snapshot.specimens : [])
+        .slice(-GROVE_SPECIMEN_LIMIT)
+        .map(entry => ({
+            seed: clamp(Math.floor(number(entry.seed, 1)), 1, 0xffffffff),
+            code: String(entry.code || "").slice(0, 24),
+            name: String(entry.name || "Grove tree").slice(0, 72),
+            species: FOREST_SPECIES[entry.species] ? String(entry.species) : "oak",
+            speciesLabel: FOREST_SPECIES[entry.species]?.label || "Oak",
+            form: String(entry.form || "natural").slice(0, 20),
+            silhouetteId: String(entry.silhouetteId || "auto").slice(0, 40),
+            sourceId: String(entry.sourceId || "").slice(0, 40),
+            x: Math.floor(number(entry.x)),
+            y: Math.floor(number(entry.y)),
+            plantedYear: clamp(Math.floor(number(entry.plantedYear)), 1, 100000),
+            plantedDay: clamp(Math.floor(number(entry.plantedDay)), 0, 400),
+            health: clamp(number(entry.health, 1), 0, 1),
+        }));
     model.history = (Array.isArray(snapshot.history) ? snapshot.history : []).slice(-TREE_HISTORY_LIMIT);
     state.treeVegetation = model;
     bumpVisual();
@@ -1125,5 +1247,5 @@ export const TREE_VEGETATION_LIMITS = Object.freeze({
     history: TREE_HISTORY_LIMIT, fellMinStock: TREE_FELL_MIN_STOCK, plantCost: TREE_PLANT_COST,
     establishedPerTile: TREE_ESTABLISHED_LIMIT, soilEffect: TREE_SOIL_EFFECT_LIMIT,
     hedgesPerTile: 1, hedgeLifeYears: TREE_HEDGE_LIFE_YEARS, hedgeCost: TREE_HEDGE_COST,
-    medicineBatch: TREE_MEDICINE_BATCH,
+    medicineBatch: TREE_MEDICINE_BATCH, groveSpecimens: GROVE_SPECIMEN_LIMIT,
 });

@@ -1,0 +1,132 @@
+# Grove Atelier
+
+The Grove Atelier is the living-tree portrait inside **FORESTS**. It grows a
+deterministic specimen from a seed, the realm's ecology and the owner's
+hand-drawn tree sheets, animates it on a canvas, and lets the player plant real
+cuttings through the existing tree register.
+
+## Artwork
+
+All runtime art is checked into `assets/grove/`. Nothing loads from Dropbox or
+another host. The shared Dropbox folder contains three files —
+`trees.aseprite`, `endless wind.aseprite` and `nature-free-sample.zip`; it holds
+no additional art beyond the sheets already owned and checked in here, so the
+new work composes those layers rather than importing a second pack.
+
+| Source | In the game |
+| --- | --- |
+| `trees.aseprite` — seven hand-drawn trees with separate Shadow, Trunk & Branches and Leaves layers | Eight-frame heirloom strips for oak, birch, rowan, elm, lime, maple and willow. Trunk, canopy and shadow are separate images, so the generator can keep a trunk while changing the crown. |
+| `endless wind.aseprite` — 30°, 45° and 65° views with the same layer split | The Endless Crown heirloom sheet. |
+| `nature-free-sample.zip` | Seasonal wind strips and ground cover from **Nature Free Sample** by mmorwynn. The pack permits commercial and non-commercial use; the files are not redistributed as an asset pack. The Atelier footer credits the artist. |
+
+Seasonal recolouring happens on the canvas. Heirloom sheets keep their authored
+light and shade and receive a colour wash over the same alpha silhouette.
+
+## Generation
+
+`grove-generator.js` is pure: no DOM, no image loading, no random stream that
+changes between calls. The same seed, species, season, age, form and wind always
+produce the same specimen, code and graft plan.
+
+- **Lineage.** A seed becomes a seven-character base-36 code plus a five-letter
+  species suffix. Pasting a full code restores both seed and species.
+- **Facts.** Species, age stage, height, crown, girth, leaf density, timber,
+  goods, understory and narrative are derived from the shared forest ecology.
+- **Grafts and scaffold.** A mature or ancient broadleaf borrows one or two
+  side crowns from the other owned heirloom sheets. The plan is deterministic
+  and carries the donor's real dimensions and pivot. The donor crown is scaled,
+  mirrored, tinted for the season and animated independently, then carried by a
+  generated, tapered limb that starts inside the authored trunk and forks once
+  at its outer third. Every graft limb is two-tier topology (main reach plus two
+  forks), not a single connector line. The generator also lays a small
+  deterministic root flare in source-frame space; it is drawn behind the trunk
+  and scales and sways with the sheet. The authored sheets already carry their
+  own branch silhouette, so the scaffold adds roots and graft carriers rather
+  than a second set of floating side branches. It reads each seasonal entry's
+  frame-local width and pivot (a seasonal sheet stores eight frames in `w`), so
+  short roots stay at the trunk rather than stretching across the strip. A graft
+  limb is withheld until its donor canopy has decoded, so a failed image never
+  leaves a bare line in leaf. This is a structural scaffold over the hand-drawn
+  wood, not a second tree drawn beside it.
+- **Companions.** After the hero is usable, the Atelier generates a shoulder
+  tree and a sapling from the same seed. They are complete generated specimens
+  with their own codes, not copies of the hero, and load behind the opening so
+  the low-end open path stays small.
+- **Winter.** A winter tree keeps its trunk and branches, loses its leaves and
+  receives snow caps. Grafts are skipped because there is no canopy to borrow.
+
+## Animation and bounds
+
+The host element owns the only clock.
+
+- The main portrait redraws at most about 15 frames per second; the three
+  studies at about 3.5.
+- A specimen uses the authored eight-frame wind loop, an independent graft sway
+  and companion sway. The scene adds bounded clouds, birds, particles, flowers,
+  grass and snow from the seed.
+- `IntersectionObserver` stops the clock off-screen, `visibilitychange` stops
+  it in a hidden tab, and reduced-motion shows one still frame per change.
+- Deferred work is staged: ground at 180 ms, studies at 400 ms, graft sheets at
+  900 ms and companions at 1100 ms. None of it is on the first-paint path.
+- Two graft canopies and two companions are the hard cap. Companion placement,
+  scale, opacity and phase live in the shared catalog data, not in the renderer.
+  Tints and decoded images use small LRUs.
+- Slider input is debounced by 70 ms, so a drag settles on one rebuild and one
+  sheet decode rather than one per pointer event. The visible ledger refreshes
+  once when the realm year changes, never per frame or per tick.
+
+The 4x-throttled Chromium proof opens the Atelier both while the sixty Forest
+Atlas cards are still mounting and after they settle, on desktop and at 390 px.
+It asserts a **1200 ms** open bound and a **600 ms** longest-task bound, verifies
+that the graft and companion images actually decoded, checks the seasonal tint
+by pixel colour, plants through the real register, advances the realm year and
+checks the visible ledger ages in place, verifies the named Explore row survives
+a panel rebuild, moves the parcel focus into both the tree and ecotone
+registers, and reopens the exact specimen from Explore in the Atelier, and
+checks the ledger row survives a panel rebuild. Current shipped measurements are
+roughly 0.35–0.8 s for every path.
+
+## Living grove ledger
+
+Planting is still the existing `plantTreesAt()` action: it spends gold and food,
+adds real stock to the shared forest tile and writes the normal tree-vegetation
+history. On success the Atelier also records a named specimen in the same
+tree-vegetation model:
+
+- bounded to **36** specimens; the oldest is trimmed when the cap is reached;
+- stores seed, displayed code, name, species, form, silhouette, source, planting
+  coordinates and planting year;
+- grows older with the realm year (`ageYears = currentYear - plantedYear + 6`);
+- survives the existing save/restore path and is optional for old saves;
+- appears in **YOUR LIVING GROVE**, where **STUDY** brings that exact seed and
+  species back into the portrait at its current age.
+
+The ledger is metadata beside the real tree register, not a second forest
+simulation. It never changes stock, growth or the annual tree-vegetation pass.
+The same named rows are shown in Explore → Woodland, so the planting is visible
+outside the Atelier without a second data source. Each named row has two
+actions: **LOCATE** moves the shared survey focus to that exact parcel and
+refreshes the transition, density, tree and geology readings together, while
+**STUDY** reopens that seed and species in the Atelier at its current age. A
+deliberate parcel focus survives the staged geology scan; stepping PREV/NEXT
+returns to the generated seam list.
+
+## Verification
+
+```sh
+cd game
+node --test tests/grove-generator.test.js tests/systems/tree-vegetation.test.js
+npm run test:grove-atelier
+npm test
+```
+
+The browser proof writes `artifacts/grove-atelier/grove-atelier.json` and the
+desktop/mobile stage and panel screenshots. The standard `npm run test:e2e`
+entry runs this proof together with the gameplay smoke test; the Pages deploy
+workflow depends on that same suite.
+
+Known limits: the trunk and canopies are authored strips with a generated
+root and graft-limb scaffold, not a bone-by-bone vascular simulation; a ledger's age is
+updated from the campaign year when the visible ledger refreshes rather than by
+an extra per-tree tick; the 60-year soak remains a nightly or explicit release
+check.

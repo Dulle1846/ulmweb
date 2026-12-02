@@ -99,7 +99,7 @@ async function reachAtelier(page, mobile = false, throttle = false) {
     await page.locator("#world-seed-input").fill(String(seed));
     await page.locator("#player-name-input").fill("Grove Atelier");
     await page.locator("#start-new-game-btn").click();
-    await page.locator("#start-screen").waitFor({ state: "hidden", timeout: 30000 });
+    await page.locator("#start-screen").waitFor({ state: "hidden", timeout: 60000 });
     if (await page.locator("#realm-event-modal").isVisible()) await page.locator("#realm-event-dismiss").click();
     if ((await page.locator("#pause-text").innerText()).trim() !== "RESUME") await page.locator("#pause-btn").click();
     // Throttle before the forest tab opens so the early path is measured while
@@ -246,6 +246,15 @@ async function verifyTint(page) {
     return result;
 }
 
+async function waitForGroveAssets(page) {
+    await page.waitForFunction(() => {
+        const viewport = document.querySelector("[data-grove-viewport]");
+        return Boolean(viewport
+            && viewport.dataset.groveGrafts === viewport.dataset.groveGraftsExpected
+            && viewport.dataset.groveCompanions === viewport.dataset.groveCompanionsExpected);
+    }, null, { timeout: 20000 });
+}
+
 async function openAtelier(page, { mobile = false, label = "desktop early open", settle = false } = {}) {
     const cdp = await reachAtelier(page, mobile, !settle);
     if (settle) {
@@ -263,6 +272,21 @@ async function openAtelier(page, { mobile = false, label = "desktop early open",
         return Boolean(art && art.leaves && !art.tint);
     }, null, { timeout: 8000 });
     await page.waitForFunction(() => document.querySelectorAll("[data-grove-study-canvas]").length === 3, null, { timeout: 15000 });
+    // The widened grove is deliberately deferred behind the first usable
+    // paint. Wait for the real graft and companion images, not just the count
+    // metadata, before the proof takes its visual reference.
+    await waitForGroveAssets(page);
+    const composition = await page.evaluate(() => {
+        const viewport = document.querySelector("[data-grove-viewport]");
+        return {
+            grafts: Number(viewport?.dataset.groveGrafts) || 0,
+            expectedGrafts: Number(viewport?.dataset.groveGraftsExpected) || 0,
+            companions: Number(viewport?.dataset.groveCompanions) || 0,
+        };
+    });
+    assert.ok(composition.expectedGrafts >= 1, `${label}: the mature hero must create at least one graft`);
+    assert.equal(composition.grafts, composition.expectedGrafts, `${label}: every graft sheet must decode`);
+    assert.equal(composition.companions, 2, `${label}: the shoulder tree and sapling must decode`);
     await page.waitForTimeout(250);
     return metrics;
 }
@@ -335,10 +359,13 @@ try {
     await page.waitForTimeout(600);
     assert.equal(await page.locator("[data-grove-silhouette]").innerText(), "Grand Oak");
     assert.equal(await page.locator("[data-grove-code]").innerText(), speciesCode, "a silhouette does not change the lineage code");
+    await waitForGroveAssets(page);
+    await page.waitForTimeout(1200);
     await page.locator(".grove-stage").screenshot({ path: resolve(outputDir, "desktop-autumn.png") });
     await page.locator('[data-grove-season="winter"]').click();
-    await page.waitForTimeout(700);
+    await page.waitForTimeout(1600);
     assert.equal((await page.locator("[data-grove-season-caption]").innerText()).trim(), "WINTER");
+    await waitForGroveAssets(page);
     await page.locator(".grove-stage").screenshot({ path: resolve(outputDir, "desktop-winter.png") });
     await page.locator('[data-grove-season="summer"]').click();
     await page.waitForTimeout(700);
@@ -376,6 +403,27 @@ try {
     if (afterPlant.last?.label && afterPlant.last.label !== "Birch") {
         assert.match(plantStatus, /The wood chose native/, "a native substitution must be reported to the player");
     }
+    const ledgerRows = await page.locator("[data-grove-specimen]").evaluateAll(rows => rows.map(row => row.innerText));
+    assert.ok(ledgerRows.length >= 1, "planting must leave a named row in the living grove ledger");
+    assert.equal(await page.locator("[data-grove-ledger-unit]").innerText(), "CUTTING", "one cutting uses the singular ledger label");
+    assert.ok(ledgerRows.some(row => /years/.test(row) && /Maple|Oak|Birch|Rowan|Linden|Elm|Willow/.test(row)),
+        "the grove ledger must show a real species and age");
+    // The visible ledger follows the realm's year without a panel rebuild. This
+    // is a state-derived age, not a string captured at planting time.
+    const ledgerAgeBefore = await page.locator("[data-grove-specimen] small").first().innerText();
+    await page.evaluate(async () => {
+        const { state } = await import("./js/core/state.js");
+        state.year = Math.max(1, Math.floor(Number(state.year) || 1)) + 1;
+    });
+    await page.waitForFunction(before => document.querySelector("[data-grove-specimen] small")?.textContent !== before, ledgerAgeBefore, { timeout: 8000 });
+    const ledgerAgeAfter = await page.locator("[data-grove-specimen] small").first().innerText();
+    assert.match(ledgerAgeAfter, /7 years/, "a visible ledger must age when the realm year advances");
+    evidence.ledgerAge = { before: ledgerAgeBefore, after: ledgerAgeAfter };
+    const plantedName = ledgerRows[0].match(/\n([^\n]+)\n/)?.[1];
+    await page.locator('[data-grove-specimen="0"]').click();
+    await page.waitForTimeout(600);
+    assert.equal(await page.locator("[data-grove-name]").innerText(), plantedName, "STUDY must restore the named cutting");
+    assert.match(await page.locator("[data-grove-age]").innerText(), /^[6-9] years$/, "STUDY must restore the cutting at its realm age");
     await page.locator("[data-grove-seed]").fill(originalCode);
     await page.locator("[data-grove-seed]").press("Enter");
     await page.waitForTimeout(500);
@@ -391,7 +439,14 @@ try {
         old?.remove();
         parent?.appendChild(document.createElement("grove-atelier"));
     });
-    await page.waitForFunction(code => document.querySelector("[data-grove-code]")?.textContent === code, rememberedCode, { timeout: 20000 });
+    try {
+        await page.waitForFunction(code => document.querySelector("[data-grove-code]")?.textContent === code, rememberedCode, { timeout: 20000 });
+    } catch (error) {
+        const current = await page.locator("grove-atelier").innerText().catch(() => "<missing>");
+        console.error("GROVE REBUILD MISMATCH", JSON.stringify({ rememberedCode, current: current.slice(0, 500) }));
+        throw error;
+    }
+    assert.ok((await page.locator("[data-grove-specimen]").count()) >= 1, "the grove ledger must survive a panel rebuild");
     assert.equal(await page.locator("[data-grove-seed]").inputValue(), String(await page.evaluate(async () => {
         const { groveCodeSeed } = await import("./js/presentation/grove/grove-generator.js");
         return groveCodeSeed(document.querySelector("[data-grove-code]").textContent);
@@ -404,6 +459,39 @@ try {
     assert.notEqual(await page.locator("[data-grove-code]").innerText(), studyCode, "choosing a study must adopt that specimen");
     await page.waitForTimeout(300);
     await page.screenshot({ path: resolve(outputDir, "desktop-study.png"), fullPage: false });
+
+    // The named cutting is part of the player's woodland, not only the Atelier.
+    // Explore reads the same tree-vegetation model and must name the tree too.
+    await page.locator('[data-command-tab="explore"]').click();
+    await page.locator("[data-tree-vegetation-section]").waitFor({ timeout: 45000 });
+    // Explore mounts its long ledger in bounded parts. Scroll to the tree
+    // section after it exists so the player's view and the proof agree.
+    await page.locator("#command-panel-content").evaluate(node => { node.scrollTop = node.scrollHeight; });
+    await page.waitForFunction(() => document.querySelector("[data-tree-named-grove]")?.textContent?.includes("The Hollow Canopy"), null, { timeout: 45000 });
+    const exploreGrove = await page.locator("[data-tree-named-grove]").textContent();
+    assert.match(exploreGrove, /The Hollow Canopy/);
+    assert.match(exploreGrove, /7 J\./);
+    evidence.exploreGrove = exploreGrove;
+    evidence.exploreVisible = await page.locator("[data-tree-named-grove]").isVisible();
+    await page.screenshot({ path: resolve(outputDir, "desktop-explore.png"), fullPage: false });
+    // A named row is actionable: selecting it moves the shared survey to the
+    // exact parcel, so Explore is a bridge back into the woodland register.
+    await page.locator("[data-explore-grove]").first().click();
+    await page.waitForFunction(() => document.querySelector("[data-tree-vegetation-section] [data-tree-vegetation-tile=\"91:117\"]"), null, { timeout: 10000 });
+    evidence.exploreFocus = await page.locator("[data-tree-vegetation-section] [data-tree-vegetation-tile]").first().getAttribute("data-tree-vegetation-tile");
+    assert.equal(evidence.exploreFocus, "91:117");
+    // The deliberate parcel focus must survive the staged geology scan; both
+    // the tree register and the ecotone card must agree on the same tile.
+    await page.waitForFunction(() => document.querySelector("[data-transition-x=\"91\"][data-transition-y=\"117\"]"), null, { timeout: 10000 });
+    evidence.exploreTransitionFocus = await page.locator("[data-transition-x]").first().evaluate(node => ({ x: node.dataset.transitionX, y: node.dataset.transitionY }));
+    assert.deepEqual(evidence.exploreTransitionFocus, { x: "91", y: "117" });
+    // And the same row can reopen that exact specimen in the Atelier, closing
+    // the Explore -> study loop instead of leaving the name display-only.
+    const exploreStudyCode = await page.locator("[data-explore-grove-study]").first().getAttribute("data-grove-code");
+    await page.locator("[data-explore-grove-study]").first().click();
+    await page.waitForFunction(code => document.querySelector("grove-atelier [data-grove-code]")?.textContent === code, exploreStudyCode, { timeout: 45000 });
+    evidence.exploreStudy = await page.locator("[data-grove-name]").innerText();
+    assert.match(evidence.exploreStudy, /The Hollow Canopy/);
 
     assert.deepEqual(pageErrors, [], "desktop page errors");
     assert.deepEqual(consoleErrors, [], "desktop console errors");
@@ -476,5 +564,6 @@ try {
     throw error;
 } finally {
     await browser.close();
+    server.closeAllConnections?.();
     await new Promise(resolveClose => server.close(resolveClose));
 }

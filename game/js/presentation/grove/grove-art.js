@@ -6,7 +6,7 @@
 // images and the recoloured canvases use small LRUs so a tour through the
 // gallery can never keep a pile of large strips alive.
 
-import { GROUND_SOURCES, GROVE_SOURCE_BY_ID } from './grove-art-data.js';
+import { GROUND_SOURCES, GROVE_COMPANION_COUNT, GROVE_GRAFT_LIMIT, GROVE_SOURCE_BY_ID } from './grove-art-data.js';
 
 const imageCache = new Map();
 const tintedCache = new Map();
@@ -138,6 +138,50 @@ export async function loadGroveArt(specimen) {
 export function tintGroveArt(tint) {
     if (!tint?.source) return Promise.resolve(null);
     return tintedStrip(tint.source, tint.palette, tint.strength);
+}
+
+/**
+ * Load the borrowed side crowns for a generated specimen. Grafts are kept out
+ * of the initial open path: the player gets the trunk and central crown first,
+ * then the wider grove silhouette arrives while the portrait is already
+ * readable. Each graft carries its own donor dimensions and pivot so the scene
+ * can place a complete hand-drawn canopy, not a stretched copy of the hero.
+ */
+export async function loadGroveGrafts(specimen) {
+    if (!Array.isArray(specimen?.grafts) || !specimen.grafts.length) return [];
+    const palette = specimen.palette || {};
+    const rows = await Promise.all(specimen.grafts.slice(0, GROVE_GRAFT_LIMIT).map(async (graft, graftIndex) => {
+        const source = GROVE_SOURCE_BY_ID[graft?.sourceId];
+        if (!source?.leaves) return null;
+        const raw = await loadImage(source.leaves);
+        if (!raw) return null;
+        let leaves = raw;
+        if (graft.tintStrength > 0) {
+            leaves = await tintedStrip(source, palette, graft.tintStrength) || raw;
+        }
+        return { ...graft, graftIndex, leaves };
+    }));
+    return rows.filter(Boolean);
+}
+
+/**
+ * The two companions are complete generated trees, not extra graft canopies.
+ * They load after the hero and are drawn at the shoulder and the clearing; the
+ * caller owns their bounds and animation cadence.
+ */
+export async function loadGroveCompanions(specimen) {
+    const list = Array.isArray(specimen) ? specimen : specimen?.companions;
+    if (!Array.isArray(list) || !list.length) return [];
+    const rows = await Promise.all(list.slice(0, GROVE_COMPANION_COUNT).map(async companion => {
+        const art = await loadGroveArt(companion);
+        if (!art) return null;
+        if (art.tint) {
+            const leaves = await tintGroveArt(art.tint);
+            if (leaves) return { spec: companion, art: { ...art, leaves, tint: null } };
+        }
+        return { spec: companion, art };
+    }));
+    return rows.filter(Boolean);
 }
 
 export async function loadGroundArt(season) {

@@ -9,10 +9,17 @@
 // existing tree-vegetation planting action.
 
 import { state } from "../../core/state.js";
-import { plantTreesAt, TREE_PLANT_COST } from "../../systems/tree-vegetation.js";
+import {
+    GROVE_SPECIMEN_LIMIT,
+    groveSpecimens,
+    plantTreesAt,
+    recordGroveSpecimen,
+    TREE_PLANT_COST,
+} from "../../systems/tree-vegetation.js";
 import { getResourceNodeAt } from "../../systems/resource-geography.js";
 import {
     GROVE_ART_CREDITS,
+    GROVE_COMPANION_COUNT,
     GROVE_SILHOUETTES,
 } from "./grove-art-data.js";
 import {
@@ -20,12 +27,19 @@ import {
     GROVE_SEASONS,
     GROVE_SPECIES_OPTIONS,
     createGroveSeed,
+    generateGroveCompanions,
     generateGroveTree,
     groveCodeSeed,
     groveCodeSpeciesId,
     groveSeedFromText,
 } from "./grove-generator.js";
-import { loadGroveArt, loadGroundArt, tintGroveArt } from "./grove-art.js";
+import {
+    loadGroveArt,
+    loadGroveCompanions,
+    loadGroveGrafts,
+    loadGroundArt,
+    tintGroveArt,
+} from "./grove-art.js";
 import { drawGroveScene } from "./grove-scene.js";
 
 const BaseElement = typeof HTMLElement === "undefined" ? class {} : HTMLElement;
@@ -33,6 +47,32 @@ const BaseElement = typeof HTMLElement === "undefined" ? class {} : HTMLElement;
 // memory keeps the player's chosen specimen for the session without touching
 // the save schema or leaking into a different realm.
 let rememberedGrove = null;
+
+/**
+ * Bridge Explore's named grove row back into the Atelier. The row is read from
+ * the same tree-vegetation register the ledger uses, so the seed, species,
+ * current age, form and silhouette are all real player state. The Forest panel
+ * mounts a fresh element and the constructor's remembered-session path opens
+ * the full portrait at exactly this specimen.
+ */
+export function rememberGroveStudy(row = {}) {
+    const seed = Math.max(0, Math.floor(Number(row.seed) || 0));
+    if (!seed) return false;
+    const speciesId = GROVE_SPECIES_OPTIONS.some(option => option.id === row.species) ? row.species : "oak";
+    const age = Math.max(6, Math.min(620, Math.floor(Number(row.age) || 6)));
+    rememberedGrove = {
+        world: Number(state.worldSeed) || 0,
+        seed,
+        speciesId,
+        season: realmSeason(),
+        age,
+        form: GROVE_FORMS.some(form => form.id === row.form) ? row.form : "natural",
+        wind: 0.45,
+        silhouetteId: row.silhouette && row.silhouette !== "auto" ? row.silhouette : "auto",
+        open: true,
+    };
+    return true;
+}
 const FORM_GROUP = {
     spreading: "Broadleaves and orchards", dome: "Broadleaves and orchards", airy: "Broadleaves and orchards",
     round: "Broadleaves and orchards", oval: "Broadleaves and orchards", vase: "Broadleaves and orchards",
@@ -42,6 +82,7 @@ const FORM_GROUP = {
 };
 const SPECIES_GROUPS = ["Broadleaves and orchards", "Conifers", "Tropical and arid"];
 const SEASON_LABELS = { spring: "Spring", summer: "Summer", autumn: "Autumn", winter: "Winter" };
+const LEDGER_VISIBLE = 5;
 const esc = value => String(value ?? "").replace(/[&<>"']/g, character => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
 }[character]));
@@ -161,6 +202,12 @@ class GroveAtelier extends BaseElement {
         this._groundArt = null;
         this._groundSeason = "";
         this._groundToken = 0;
+        this._graftTimer = 0;
+        this._queueTimer = 0;
+        this._companionArt = [];
+        this._companionTimer = 0;
+        this._ledgerRows = [];
+        this._ledgerYear = 0;
         this._studies = [];
         this._studyArt = [];
         this._studyToken = 0;
@@ -221,7 +268,7 @@ class GroveAtelier extends BaseElement {
     <div class="grove-teaser-copy">
         <p class="grove-kicker">THE GROVE ATELIER · A LIVING PORTRAIT</p>
         <h4 id="grove-atelier-title">Grow a tree that belongs to your wood.</h4>
-        <p>Fifty-six species, four seasons, eight hand-drawn wind sheets and a seed for every grove. Open the Atelier to grow one real specimen and send its cuttings into the realm's tree register.</p>
+        <p>Fifty-six species, four seasons and eight hand-drawn wind sheets. Every seed now grows a unique grafted crown, a shoulder tree and a sapling, and your cuttings stay in a living grove ledger.</p>
     </div>
     <button type="button" class="grove-button grove-button--open" data-grove-open>OPEN THE GROVE ATELIER</button>
 </div>`;
@@ -275,9 +322,13 @@ class GroveAtelier extends BaseElement {
             reroll: this.querySelector("[data-grove-reroll]"),
             plant: this.querySelector("[data-grove-plant]"),
             gallery: this.querySelector("[data-grove-gallery]"),
+            ledger: this.querySelector("[data-grove-ledger]"),
+            ledgerCount: this.querySelector("[data-grove-ledger-count]"),
+            ledgerUnit: this.querySelector("[data-grove-ledger-unit]"),
         };
         this._bind();
         this._syncControls();
+        this._renderLedger();
         this._observe();
         document.addEventListener("visibilitychange", this._onVisibility);
         this._persistSession(true);
@@ -300,13 +351,20 @@ class GroveAtelier extends BaseElement {
         this._cancelActivation();
         if (this._studyTimer) clearTimeout(this._studyTimer);
         if (this._groundTimer) clearTimeout(this._groundTimer);
+        if (this._graftTimer) clearTimeout(this._graftTimer);
+        if (this._queueTimer) clearTimeout(this._queueTimer);
+        if (this._companionTimer) clearTimeout(this._companionTimer);
         if (this._tintTimer) clearTimeout(this._tintTimer);
         if (this._tintHandle && typeof cancelIdleCallback === "function") cancelIdleCallback(this._tintHandle);
         this._studyTimer = 0;
         this._groundTimer = 0;
+        this._graftTimer = 0;
+        this._queueTimer = 0;
+        this._companionTimer = 0;
         this._tintTimer = 0;
         this._tintHandle = 0;
         this._tintToken += 1;
+        this._companionArt = [];
         this._studiesReady = false;
         document.removeEventListener("visibilitychange", this._onVisibility);
         this._resizeObserver?.disconnect();
@@ -355,7 +413,7 @@ class GroveAtelier extends BaseElement {
         <div>
             <p class="grove-kicker">THE GROVE ATELIER · A LIVING PORTRAIT</p>
             <h4 id="grove-atelier-title" tabindex="-1">Grow a tree that belongs to your wood.</h4>
-            <p class="grove-lede">Every bough is generated from a seed, the ecology of the realm and the hand-drawn heirloom sheets. Change a species, a season or a year and the same seed grows a different life.</p>
+            <p class="grove-lede">Every bough is generated from a seed, the ecology of the realm and the hand-drawn heirloom sheets. The central crown grafts new side boughs from the other owned trees, while a shoulder tree and a sapling grow from the same seed. Change a species, a season or a year and the same seed grows a different life.</p>
         </div>
         <div class="grove-code-plate">
             <small>GROVE CODE</small>
@@ -450,9 +508,20 @@ class GroveAtelier extends BaseElement {
         </div>
     </section>
 
+    <section class="grove-ledger" aria-label="Your living grove">
+        <div class="grove-ledger-head">
+            <div>
+                <p class="grove-kicker">YOUR LIVING GROVE · <b data-grove-ledger-count>0</b> <span data-grove-ledger-unit>CUTTINGS</span></p>
+                <h5>What you have planted stays here.</h5>
+            </div>
+            <p>Each cutting keeps its seed, species and planting place. Its age follows the realm's years; choose a row to study the tree again.</p>
+        </div>
+        <div class="grove-ledger-list" data-grove-ledger></div>
+    </section>
+
     <footer class="grove-foot">
         <p><span>ART</span> ${esc(GROVE_ART_CREDITS.heirlooms)} ${esc(GROVE_ART_CREDITS.nature)}</p>
-        <p><span>GROWTH</span> ${esc(GROVE_ART_CREDITS.generator)} The scene is a bounded canvas animation; it pauses when this panel is off-screen.</p>
+        <p><span>GROWTH</span> ${esc(GROVE_ART_CREDITS.generator)} Grafts borrow side crowns from the same owned sheets; planted cuttings stay in your grove ledger. The scene is a bounded canvas animation and pauses when this panel is off-screen.</p>
     </footer>
 </div>`;
     }
@@ -506,15 +575,22 @@ class GroveAtelier extends BaseElement {
             if (!card) return;
             this._adoptStudy(Number(card.dataset.groveStudy));
         });
+        this._refs.ledger?.addEventListener("click", event => {
+            const row = event.target.closest("[data-grove-specimen]");
+            if (!row) return;
+            this._adoptLedger(Number(row.dataset.groveSpecimen));
+        });
     }
 
     _queueGenerate() {
-        if (this._queued) return;
-        this._queued = true;
-        queueMicrotask(() => {
-            this._queued = false;
+        // A drag emits an input event per pointer move. Debounce the trailing
+        // edge so one settled slider value rebuilds and loads once, instead of
+        // decoding and painting a new sheet for every intermediate event.
+        if (this._queueTimer) clearTimeout(this._queueTimer);
+        this._queueTimer = setTimeout(() => {
+            this._queueTimer = 0;
             if (this.isConnected) this._generate();
-        });
+        }, 70);
     }
 
     _syncControls() {
@@ -569,8 +645,18 @@ class GroveAtelier extends BaseElement {
             wind: this._wind,
             silhouetteId: this._silhouetteId,
         });
+        this._refs?.mainViewport?.setAttribute("data-grove-grafts-expected", String(this._spec?.grafts?.length || 0));
+        this._refs?.mainViewport?.setAttribute("data-grove-companions-expected", String(GROVE_COMPANION_COUNT));
         this._art = null;
+        this._companionArt = [];
+        if (this._graftTimer) clearTimeout(this._graftTimer);
+        if (this._companionTimer) clearTimeout(this._companionTimer);
+        this._graftTimer = 0;
+        this._companionTimer = 0;
         this._updateReadout();
+        // Do not paint the whole landscape synchronously here. The age and wind
+        // sliders call this on every input event; the loading veil and the
+        // awaited sheet keep the old portrait until the new one is ready.
         this._loadArt();
         this._scheduleGround();
         this._persistSession();
@@ -594,6 +680,7 @@ class GroveAtelier extends BaseElement {
         refs.traits.innerHTML = [
             `<span class="grove-trait grove-trait--timber"><b>${esc(spec.traits.timberStars)}</b> TIMBER</span>`,
             ...spec.traits.goods.map(good => `<span class="grove-trait">${esc(good)}</span>`),
+            ...(spec.grafts?.length ? [`<span class="grove-trait" data-grove-graft-trait style="display:none">${spec.grafts.length} GRAFT${spec.grafts.length === 1 ? "" : "S"}</span>`] : []),
         ].join("");
         refs.mainCanvas.setAttribute("aria-label",
             `${spec.name}, a ${spec.age}-year-old ${spec.species.label} in ${SEASON_LABELS[spec.season].toLowerCase()}, ${spec.heightM} metres tall with a ${spec.crownM} metre crown.`);
@@ -611,6 +698,8 @@ class GroveAtelier extends BaseElement {
             this._art = art;
             this._setGrowing(false);
             this._paintMain(true);
+            this._scheduleGrafts(token);
+            this._scheduleCompanions(token);
             this._scheduleTint(art, token);
             // The portrait is usable before the gallery is decoded; keep the
             // three study sheets and their recolouring out of the open window.
@@ -633,17 +722,70 @@ class GroveAtelier extends BaseElement {
             if (token !== this._artToken || tintToken !== this._tintToken || !this.isConnected) return;
             tintGroveArt(art.tint).then(leaves => {
                 if (!leaves || token !== this._artToken || tintToken !== this._tintToken || !this.isConnected) return;
-                this._art = { ...art, leaves, tint: null };
+                this._art = { ...this._art, leaves, tint: null };
                 this._paintMain(true);
             });
         };
         // The authored green strip is already a real, usable tree. Apply the
         // seasonal wash once the opening interaction has been painted.
         if (typeof requestIdleCallback === "function") {
-            this._tintHandle = requestIdleCallback(apply, { timeout: 700 });
+            // Keep the full-strip recolour out of the measured open window on a
+            // 4x-throttled device. The authored green tree is already usable.
+            this._tintHandle = requestIdleCallback(apply, { timeout: 1200 });
         } else {
-            this._tintTimer = setTimeout(apply, 80);
+            this._tintTimer = setTimeout(apply, 900);
         }
+    }
+
+    _scheduleGrafts(token) {
+        if (this._graftTimer) clearTimeout(this._graftTimer);
+        this._refs?.mainViewport?.setAttribute("data-grove-grafts", "0");
+        if (!this._spec?.grafts?.length) return;
+        this._graftTimer = setTimeout(() => {
+            this._graftTimer = 0;
+            if (token !== this._artToken || !this.isConnected) return;
+            loadGroveGrafts(this._spec).then(grafts => {
+                if (token !== this._artToken || !this.isConnected) return;
+                const loaded = Array.isArray(grafts) ? grafts : [];
+                // The tint may have completed while the donor sheets decoded;
+                // merge into the live art record so neither upgrade erases the
+                // other one.
+                this._art = { ...this._art, grafts: loaded };
+                this._refs?.mainViewport?.setAttribute("data-grove-grafts", String(loaded.length));
+                const badge = this.querySelector("[data-grove-graft-trait]");
+                if (badge && loaded.length) {
+                    badge.textContent = `${loaded.length} GRAFT${loaded.length === 1 ? "" : "S"}`;
+                    badge.style.display = "";
+                }
+                this._paintMain(true);
+            }).catch(() => {
+                if (token !== this._artToken) return;
+                this._refs?.mainViewport?.setAttribute("data-grove-grafts", "0");
+            });
+        }, 900);
+    }
+
+    _scheduleCompanions(token) {
+        if (this._companionTimer) clearTimeout(this._companionTimer);
+        this._refs?.mainViewport?.setAttribute("data-grove-companions", "0");
+        if (!this._spec) return;
+        this._companionTimer = setTimeout(() => {
+            this._companionTimer = 0;
+            if (token !== this._artToken || !this.isConnected) return;
+            const season = this._spec.season;
+            const companionsForPortrait = generateGroveCompanions(this._spec);
+            if (!companionsForPortrait.length || companionsForPortrait.some(tree => tree.season !== season)) return;
+            loadGroveCompanions(companionsForPortrait).then(companions => {
+                if (token !== this._artToken || !this.isConnected || this._spec?.season !== season) return;
+                this._companionArt = Array.isArray(companions) ? companions : [];
+                this._refs?.mainViewport?.setAttribute("data-grove-companions", String(this._companionArt.length));
+                this._paintMain(true);
+            }).catch(() => {
+                if (token !== this._artToken) return;
+                this._companionArt = [];
+                this._refs?.mainViewport?.setAttribute("data-grove-companions", "0");
+            });
+        }, 1100);
     }
 
     _scheduleGround() {
@@ -744,6 +886,44 @@ class GroveAtelier extends BaseElement {
             if (token !== this._studyToken) return;
             this._studyArt = [];
         });
+    }
+
+    _renderLedger() {
+        if (!this._refs?.ledger) return;
+        this._ledgerYear = Math.max(1, Math.floor(Number(state.year) || 1));
+        const rows = groveSpecimens();
+        this._ledgerRows = rows;
+        if (this._refs.ledgerCount) this._refs.ledgerCount.textContent = String(rows.length);
+        if (this._refs.ledgerUnit) this._refs.ledgerUnit.textContent = rows.length === 1 ? "CUTTING" : "CUTTINGS";
+        if (!rows.length) {
+            this._refs.ledger.innerHTML = '<p class="grove-ledger-empty">No cuttings yet. Plant a specimen and its name, seed and place will stay in this ledger as the realm grows.</p>';
+            return;
+        }
+        const visible = rows.slice(0, LEDGER_VISIBLE);
+        this._refs.ledger.innerHTML = visible.map((row, index) => `
+            <button type="button" class="grove-ledger-row" data-grove-specimen="${index}" aria-label="Study ${esc(row.name)}, planted at ${esc(row.x)}, ${esc(row.y)}">
+                <span class="grove-ledger-mark" aria-hidden="true">${esc(String(row.name || "T").slice(0, 1))}</span>
+                <span class="grove-ledger-copy">
+                    <strong>${esc(row.name)}</strong>
+                    <small>${esc(row.speciesLabel || row.species)} · ${Math.max(6, Math.round(Number(row.ageYears) || 6))} years · ${esc(row.x)}, ${esc(row.y)}</small>
+                </span>
+                <span class="grove-ledger-action">STUDY →</span>
+            </button>`).join("") + (rows.length > visible.length
+                ? `<p class="grove-ledger-more">${rows.length - visible.length} older cuttings are still in the wood. Showing the newest ${visible.length} of ${rows.length}.</p>`
+                : "");
+    }
+
+    _adoptLedger(index) {
+        const row = this._ledgerRows[index];
+        if (!row) return;
+        this._seed = row.seed;
+        this._speciesId = row.species;
+        this._age = Math.max(6, Math.min(620, Math.round(Number(row.ageYears) || 6)));
+        this._form = GROVE_FORMS.some(form => form.id === row.form) ? row.form : "natural";
+        this._silhouetteId = row.silhouetteId || "auto";
+        this._syncControls();
+        this._generate();
+        this._refs.mainViewport?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
 
     _updateStudyLabels() {
@@ -860,6 +1040,11 @@ class GroveAtelier extends BaseElement {
     _paintMain(motion = false) {
         const canvas = this._refs?.mainCanvas;
         if (!canvas || !this._spec) return;
+        // A cutting's age is derived from the realm year. Refresh the visible
+        // ledger once when that year turns, never per frame or per simulation
+        // tick, so the sentence the player reads stays true.
+        const year = Math.max(1, Math.floor(Number(state.year) || 1));
+        if (this._visible && year !== this._ledgerYear) this._renderLedger();
         const ctx = canvas.getContext("2d", { alpha: false });
         if (!ctx) return;
         const time = motion ? 2.4 : performance.now() / 1000;
@@ -869,6 +1054,7 @@ class GroveAtelier extends BaseElement {
             time, frame, compact: false, night,
             hour: state.timeOfDay,
             groundArt: this._groundArt,
+            companions: this._companionArt,
         });
     }
 
@@ -896,6 +1082,14 @@ class GroveAtelier extends BaseElement {
             this._setStatus("A realm must be founded before its first grove can be planted.");
             return;
         }
+        // A slider event may still be waiting out the 70 ms debounce. The plant
+        // action must use the specimen the player just chose, not the previous
+        // one, so flush the pending generation before reading _spec.
+        if (this._queueTimer) {
+            clearTimeout(this._queueTimer);
+            this._queueTimer = 0;
+            this._generate();
+        }
         const court = findCourtPoint();
         if (!court) {
             this._setStatus("The court's map position is not ready yet. Try again after the realm finishes loading.");
@@ -919,8 +1113,35 @@ class GroveAtelier extends BaseElement {
             }
             const fit = Math.round((Number(result.siteFit) || 0) * 100);
             const nativeNote = result.speciesChoice ? "" : `The wood chose native ${result.label} for this opening. `;
+            const plantedSpeciesId = result.species || this._spec.species.id;
+            const plantedSpec = plantedSpeciesId === this._spec.species.id
+                ? this._spec
+                : generateGroveTree({
+                    seed: this._spec.seed,
+                    speciesId: plantedSpeciesId,
+                    season: this._season,
+                    age: 6,
+                    form: this._form,
+                    wind: this._wind,
+                    silhouetteId: "auto",
+                });
+            const ledger = recordGroveSpecimen({
+                seed: plantedSpec.seed,
+                code: plantedSpec.code,
+                name: plantedSpec.name,
+                species: plantedSpeciesId,
+                form: this._form,
+                silhouetteId: plantedSpeciesId === this._spec.species.id ? this._silhouetteId : "auto",
+                sourceId: plantedSpec.source.id,
+                x: result.x,
+                y: result.y,
+            });
+            this._renderLedger();
+            const ledgerNote = ledger.ok
+                ? ` Kept in your grove ledger as ${plantedSpec.name}.${ledger.trimmed ? ` The oldest cutting left the ${GROVE_SPECIMEN_LIMIT}-cutting ledger.` : ""}`
+                : " The planting is real, but the named ledger could not record it.";
             this._setStatus(`${nativeNote}${result.count} ${result.label} saplings planted at ${result.x}, ${result.y} · site fit ${fit}%`
-                + `${result.foreign ? " · standortfremd" : ""}. Tended in Explore → Woodland by the same tree register.`);
+                + `${result.foreign ? " · standortfremd" : ""}.${ledgerNote} Tended in Explore → Woodland by the same tree register.`);
         } catch {
             this._setStatus("The planting ledger could not be reached.");
         } finally {

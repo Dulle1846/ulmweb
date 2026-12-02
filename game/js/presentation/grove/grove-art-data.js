@@ -6,6 +6,15 @@
 // Files are checked in, optimised and never loaded from an external host.
 
 export const GROVE_ART_VERSION = 1;
+export const GROVE_COMPANION_COUNT = 2;
+export const GROVE_GRAFT_LIMIT = 2;
+// Companion placement is data, not a second hardcoded pair in the renderer.
+// The back tree and the foreground sapling share the hero's horizon but have
+// their own scale, opacity, phase and frame offset.
+export const GROVE_COMPANION_SLOTS = Object.freeze([
+    Object.freeze({ x: 0.245, y: 442, scale: 0.74, alpha: 0.88, timeOffset: 0.7, frameOffset: 2 }),
+    Object.freeze({ x: 0.755, y: 452, scale: 0.50, alpha: 0.96, timeOffset: 1.3, frameOffset: 5 }),
+]);
 
 export const GROVE_ART_CREDITS = Object.freeze({
     heirlooms: "Heirloom tree sheets and Endless Wind: the project owner's Aseprite artwork.",

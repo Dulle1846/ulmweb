@@ -1,13 +1,55 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.110.0`
-**Next development line:** `3.110.0-dev`
+**Current production version:** `3.111.0`
+**Next development line:** `3.111.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-12-02 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.111.0 — The Grove Atelier grows its own grove
+
+The living-tree portrait now composes the owner's hand-drawn heirloom sheets
+instead of showing one flat silhouette. A mature or ancient broadleaf borrows
+one or two side crowns from the other owned sheets; the generator records each
+donor's pivot and dimensions, then scales, mirrors, seasons, tints and animates
+the graft independently before carrying it on a generated, tapered and forked
+limb. A deterministic root flare is drawn behind the authored trunk; it scales
+and sways with the sheet, and the scaffold reads each seasonal frame's local
+width and pivot so short roots stay at the tree. The authored sheets already
+carry their own winter branches, so the scaffold adds roots and graft carriers
+rather than a second set of floating limbs. A graft limb is withheld until its
+donor canopy has decoded, and conifers keep their authored tiers. Eight authored
+trees now produce a much larger range of recognisable crowns and structural
+silhouettes without inventing leaves the artist did not draw. After the hero is usable, the Atelier grows a
+shoulder tree and a sapling from the same seed, both complete specimens with
+their own codes, and loads their sheets behind the opening so the low-end path
+stays fast.
+
+Planting a cutting through the existing register now writes a named specimen
+into the existing `treeVegetation` model. The ledger is optional and bounded to
+36 entries, survives the ordinary save/restore path, ages with the realm year
+and is visible in **YOUR LIVING GROVE**; **STUDY** restores the exact seed,
+species, form and age to the portrait. The same named rows also appear in
+Explore → Woodland, read from the same register; **LOCATE** moves the shared
+survey to that exact parcel and refreshes the ecotone, density, tree and geology
+readings together, while **STUDY** reopens the same seed and species in the
+Atelier at its current age. A deliberate parcel focus survives the staged
+geology scan, so a planted grove is not stranded or snapped back to a seam. It
+stores metadata beside the real tree register and never runs a second forest
+simulation. The visible ledger ages in place when the realm year turns, and
+slider input is debounced so a drag settles on one rebuild. The Atelier also
+keeps its staged ground/study/graft/companion loads, 15 fps main clock, 3.5 fps
+study clock, off-screen pause and reduced-motion still frames. New generator and
+persistence tests cover deterministic grafts, seasonal frame-space scaffolds,
+seasons, companions, the ledger round-trip, age, cap and legacy saves; the
+4x-throttled browser proof opens while the Forest Atlas cards are still mounting
+and after they settle, plants through the real action, advances the year and
+checks the visible ledger, verifies the named Explore row, its parcel focus in
+both registers and the Explore → Atelier study loop, and checks the ledger row
+survives a panel rebuild.
 
 ## 3.110.0 — Household wellbeing reaches the ledger
 

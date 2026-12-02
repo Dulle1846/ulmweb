@@ -15,7 +15,7 @@ import { describeStanding } from "../systems/diplomatic-standing.js";
 import { startExpedition } from "../systems/expeditions.js";
 import { attuneSpecialBiome, cleanseSpecialBiome, sellSpecialGood } from "../systems/special-biome-state.js";
 import { resolveBiomeQuest, resolveBiomeQuestFollowUp, resolveBlightDecision } from "../systems/special-biome-couplings.js";
-import { refreshTransitionSurvey, refreshTreeVegetation, refreshVegetationDensity, renderExpeditionsPanel, renderExpeditionsPanelParts, setGeologyTab, stepTransitionSurvey } from "./expeditions-panel.js";
+import { focusExpeditionSurvey, refreshTransitionSurvey, refreshTreeVegetation, refreshVegetationDensity, renderExpeditionsPanel, renderExpeditionsPanelParts, setGeologyTab, stepTransitionSurvey } from "./expeditions-panel.js";
 import { focusWaterAt, jumpWaterFocus, refreshWater, renderWaterPanel, renderWaterPanelParts, setWaterTab, stepWaterFocus } from "./water-panel.js";
 import { buildWaterWorkAt, repairWaterEventAt, repairWaterWorkAt, setWaterWorkModeAt, upgradeWaterWorkAt } from "../systems/water.js";
 import {
@@ -47,6 +47,7 @@ import { forestFaunaEcologyFor, forestFaunaEcologySummary } from "../world/fores
 import { cleanBiomeWater, craftBiomeGoods, drainBiomeRegion, harvestBiomeResource, huntBiomeSpecies, irrigateBiomeRegion, reforestBiomeRegion, reintroduceBiomeSpecies, restoreBiomeRegion, sellBiomeCraft, sellBiomeGoods, setBiomeFocus, setBiomePolicy, setBiomeProtection, slashAndBurnBiomeRegion, surveyBiomeRegion } from "../systems/biome-resource-state.js";
 import { refreshBiomePanel, renderBiomePanel, renderBiomePanelParts } from "./biome-panel.js";
 import { invalidateForestAtlasSurvey, renderForestAtlasPanel, renderForestAtlasPanelParts } from "./forest-atlas-panel.js";
+import { rememberGroveStudy } from "./grove/grove-element.js";
 import { afforestForestRegion, buildForestInstitution, designateForestMonument, fundCitizenScience, protectForestRegion, reintroduceForestSpecies, setForestConservationLaw } from "../systems/forest-legacy.js";
 import { advanceBiomeFrontierOrder, collectBiomeFrontierNote, craftBiomeFrontierGood, runBiomeFrontierAction, sellBiomeFrontierGood, sellBiomeFrontierIdentityGood } from "../systems/biome-frontiers.js";
 import { previewForestAmbience } from "../core/forest-ambience.js";
@@ -2582,6 +2583,31 @@ export function setupManagementUI(){
    const panel=$("command-panel-content");
    if(!panel||!refreshTransitionSurvey(panel))render(false);
   }
+});
+$("command-panel-content")?.addEventListener("click",e=>{
+  const row=e.target.closest("[data-explore-grove]");
+  if(!row)return;
+  e.preventDefault();
+  if(!focusExpeditionSurvey(row.dataset.exploreGroveX,row.dataset.exploreGroveY))return;
+  const panel=$("command-panel-content");
+  if(!panel||!refreshTransitionSurvey(panel))render(false);
+  toast((row.querySelector("b")?.textContent||"GROVE")+" · PARZELLE GEWÄHLT");
+});
+$("command-panel-content")?.addEventListener("click",e=>{
+  const study=e.target.closest("[data-explore-grove-study]");
+  if(!study)return;
+  e.preventDefault();
+  const row=study.closest(".tree-grove-row")?.querySelector("[data-explore-grove]");
+  if(!row)return;
+  if(!rememberGroveStudy({
+    seed: study.dataset.groveSeed,
+    species: study.dataset.groveSpecies,
+    age: study.dataset.groveAge,
+    form: study.dataset.groveForm,
+    silhouette: study.dataset.groveSilhouette,
+  }))return;
+  document.querySelector('[data-command-tab="forest"]')?.click();
+  toast((row.querySelector("b")?.textContent||"GROVE")+" · IM ATELIER GEÖFFNET");
 });
 $("command-panel-content")?.addEventListener("click",e=>{
   const button=e.target.closest("[data-tree-vegetation-action]");

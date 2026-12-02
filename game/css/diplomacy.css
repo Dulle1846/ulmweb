@@ -347,6 +347,14 @@
 .tree-species{padding:4px 6px;border:1px solid #b9c49a;border-radius:5px;background:#f8f7e6}
 .tree-species b{display:block;color:#2b4a36;font-size:8px}
 .tree-species small{display:block;margin-top:2px;color:#75705a;font-size:6px;line-height:1.3}
+.tree-named-grove{margin:8px 0;padding:6px 7px;border:1px solid #b9c49a;border-radius:6px;background:#f3f6e7}
+.tree-named-grove>small{display:block;color:#687253;font:1000 6px Arial,sans-serif;letter-spacing:.08em;margin-bottom:3px}
+.tree-named-grove .tree-species-list{margin:0}
+.tree-grove-row{display:flex;gap:4px;align-items:stretch;width:100%}
+.tree-grove-row .tree-species{flex:1;min-width:0;text-align:left;font:inherit;color:inherit;cursor:pointer;appearance:none;-webkit-appearance:none}
+.tree-grove-row .tree-species:hover,.tree-grove-row .tree-species:focus-visible{border-color:#687253;background:#fffdf1;outline:2px solid #8fa36a;outline-offset:1px}
+.tree-grove-study{flex:0 0 auto;padding:3px 6px;border:1px solid #687253;border-radius:5px;background:#eef3d8;color:#2b4a36;font:1000 6px Arial,sans-serif;letter-spacing:.08em;cursor:pointer}
+.tree-grove-study:hover,.tree-grove-study:focus-visible{background:#fffdf1;outline:2px solid #8fa36a;outline-offset:1px}
 .tree-individuals{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:4px;margin:7px 0}
 .tree-individual{display:flex;align-items:center;gap:6px;padding:4px 6px;border:1px solid #d5c9a0;border-radius:5px;background:#fffdf1}
 .tree-individual.is-dead{background:#efe8d8;border-style:dashed}

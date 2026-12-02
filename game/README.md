@@ -1,7 +1,7 @@
 # Kings & Cards
 
-**Production version:** 3.110.0
-**Next development line:** 3.110.0-dev
+**Production version:** 3.111.0
+**Next development line:** 3.111.0-dev
 **Production branch:** `ulmweb-branch`  
 **Production URL:** https://kings-and-cards.pages.dev/
 
@@ -50,6 +50,7 @@
 37. [Low-end panel audit](docs/LOW_END_PANEL_AUDIT.md) — bounded timing history for every panel, staged mounting and part-generated markup for all heavy decks, a real 4x-throttled Chromium proof across all 29 panels and a deterministic 25-year campaign inside the unchanged CPU budget; the Lexicon folds its long tail but keeps crafted records visible, store and biome cards stay skip-contained, and in-place biome actions reuse the same bounded producers (v3.92.1).
 38. [Save/load derived-view roundtrip](docs/SAVE_LOAD_DERIVED_VIEWS.md) — one bounded post-load invalidation for every module-level memo, survey, catalog and route cache, a visible management-panel refresh after the real load, additive save fields and nested DTOs without a schema bump, and a real browser proof that the loaded realm replaces stale derived views (v3.92.2).
 39. [Household wellbeing](docs/HOUSEHOLD_WELLBEING.md) — the five persistent needs become one bounded annual realm reading: a weighted 0–100 score, weakest need, a 0.94–1.03× building-output factor, −0.5 to +0.25 morale drift per morale check at the extremes and a survival-crisis override, exposed in PEOPLE and Statistics and read O(1) by the existing ledger and morale tick (v3.110.0).
+40. [Grove Atelier](docs/GROVE_ATELIER.md) — deterministic grafted trees with a generated root/limb scaffold from the owned Aseprite sheets, animated shoulder trees and saplings, 4x-throttled open bounds and a save-compatible named grove ledger shared with Explore → Woodland (v3.111.0).
 
 ## Development rules
 

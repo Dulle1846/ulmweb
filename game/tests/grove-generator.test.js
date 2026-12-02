@@ -6,6 +6,7 @@ import {
     GROVE_FORMS,
     GROVE_SEASONS,
     GROVE_SPECIES_OPTIONS,
+    generateGroveCompanions,
     generateGroveTree,
     groveAgeStage,
     groveCodeSeed,
@@ -15,6 +16,8 @@ import {
 } from "../js/presentation/grove/grove-generator.js";
 import {
     GROUND_SOURCES,
+    GROVE_COMPANION_COUNT,
+    GROVE_COMPANION_SLOTS,
     GROVE_SOURCES,
     HEIRLOOM_SOURCES,
     SEASONAL_SOURCES,
@@ -70,6 +73,75 @@ test("every playable species grows in every season with a real checked-in silhou
             assert.match(tree.palette.bark, /^#[0-9a-f]{6}$/i);
         }
     }
+});
+
+test("grafts are deterministic, use other owned sheets and vanish in winter", () => {
+    const input = { seed: 20261108, speciesId: "oak", season: "summer", age: 420 };
+    const first = generateGroveTree(input);
+    const second = generateGroveTree(input);
+    assert.deepEqual(first.grafts, second.grafts);
+    assert.equal(first.grafts.length, 2);
+    assert.equal(new Set(first.grafts.map(graft => graft.sourceId)).size, 2, "two grafts must use two different donors");
+    assert.deepEqual(first.skeleton, second.skeleton, "the structural scaffold is deterministic");
+    assert.equal(first.skeleton.roots.length, 2);
+    assert.equal(first.skeleton.limbs.length, 2, "each graft gets its own limb");
+    assert.ok(first.skeleton.limbs.every(limb => limb.kind === "graft" && limb.graftIndex >= 0));
+    assert.ok(first.skeleton.limbs.every(limb => limb.forks.length === 2), "each limb forks once at its outer third");
+    for (const point of [...first.skeleton.roots, ...first.skeleton.limbs, ...first.skeleton.limbs.flatMap(limb => limb.forks)]) {
+        for (const key of ["startX", "startY", "controlX", "controlY", "endX", "endY", "width"]) {
+            assert.ok(Number.isFinite(point[key]), `${key} must be a finite scaffold coordinate`);
+        }
+    }
+    for (const graft of first.grafts) {
+        assert.ok(graft.sourceId.startsWith("heirloom-"));
+        assert.notEqual(graft.sourceId, first.source.id);
+        assert.ok(graft.scale >= 0.34 && graft.scale <= 0.52);
+        assert.ok(graft.x !== 0 && Math.abs(graft.x) < 0.3);
+        assert.ok(graft.y < 0 && graft.y > -0.4);
+        assert.ok(graft.width > 0 && graft.pivotX > 0 && graft.frames === 8);
+    }
+    const otherSeed = generateGroveTree({ ...input, seed: 20261109 });
+    assert.notDeepEqual(first.grafts, otherSeed.grafts, "another seed must graft another crown");
+    assert.equal(generateGroveTree({ ...input, season: "winter" }).grafts.length, 0);
+    assert.equal(generateGroveTree({ ...input, age: 6 }).grafts.length, 0);
+    assert.equal(generateGroveTree({ ...input, age: 6 }).skeleton.limbs.length, 0, "a young tree keeps its authored branch silhouette");
+    assert.equal(generateGroveTree({ ...input, season: "winter" }).skeleton.limbs.length, 0, "winter keeps authored branches, not floating inner limbs");
+    const pine = generateGroveTree({ seed: 20261108, speciesId: "pine", season: "winter", age: 90 });
+    assert.equal(pine.species.form, "conifer");
+    assert.equal(pine.skeleton.limbs.length, 0, "conifers keep their authored tiers, without broadleaf scaffolding");
+    assert.equal(pine.skeleton.roots.length, 2);
+    // A seasonal sheet stores eight frames in `w`; the scaffold must use the
+    // frame-local width, or its short roots become long sticks beside the tree.
+    const seasonal = generateGroveTree({ seed: 20261108, speciesId: "oak", age: 6, silhouetteId: "oak_wind" });
+    const seasonalSource = GROVE_SOURCES.find(source => source.id === "oak_wind");
+    const seasonalEntry = seasonalSource.seasons[seasonal.season];
+    const frameW = Number(seasonalEntry.frameW) || seasonalEntry.w;
+    const scaffoldPoints = [
+        ...seasonal.skeleton.roots,
+        ...seasonal.skeleton.limbs,
+        ...seasonal.skeleton.limbs.flatMap(limb => limb.forks),
+    ];
+    for (const point of scaffoldPoints) {
+        assert.ok(Math.abs(point.endX - seasonalEntry.pivotX) < frameW * 0.25,
+            "seasonal scaffold coordinates must stay in the authored frame");
+    }
+});
+
+test("the shoulder tree and sapling grow on demand from the same seed", () => {
+    const specimen = generateGroveTree({ seed: 20261108, speciesId: "oak", season: "autumn", age: 180 });
+    const first = generateGroveCompanions(specimen);
+    const second = generateGroveCompanions(specimen);
+    assert.deepEqual(first, second);
+    assert.equal(first.length, GROVE_COMPANION_COUNT);
+    assert.equal(GROVE_COMPANION_SLOTS.length, GROVE_COMPANION_COUNT, "the scene has a placement for every companion");
+    assert.ok(GROVE_COMPANION_SLOTS[0].x < GROVE_COMPANION_SLOTS[1].x);
+    assert.ok(first[0].age > first[1].age);
+    assert.notEqual(first[0].species.id, first[1].species.id, "the shoulder tree and sapling use different species");
+    assert.notEqual(first[0].code, first[1].code);
+    assert.notEqual(first[0].seed, specimen.seed);
+    assert.ok(first.every(tree => tree.season === "autumn"));
+    assert.deepEqual(first[0].grafts, [], "companions keep their decode path small");
+    assert.deepEqual(generateGroveCompanions(null), []);
 });
 
 test("age stages, form and wind have bounded, visible effects", () => {
