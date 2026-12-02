@@ -74,8 +74,23 @@ function hasMeasuredHouseholdWellbeing(stored) {
     for (const key of HOUSEHOLD_NEED_KEYS) {
         if (!Number.isFinite(finiteScore(needs[key]))) return false;
     }
-    const survivalCrisis = Math.max(0, Math.floor(finiteScore(stored.survivalCrisis) || 0));
-    return survivalCrisis <= 0 || Number.isFinite(finiteScore(stored.survivalWorst));
+    let crisis = 0;
+    if (stored.crisis !== undefined) {
+        const count = finiteScore(stored.crisis);
+        if (!Number.isInteger(count) || count < 0 || count > sample) return false;
+        crisis = count;
+    }
+    let survivalCrisis = 0;
+    if (stored.survivalCrisis !== undefined) {
+        const count = finiteScore(stored.survivalCrisis);
+        if (!Number.isInteger(count) || count < 0 || count > sample || count > crisis) return false;
+        survivalCrisis = count;
+    }
+    if (survivalCrisis > 0) {
+        const worst = finiteScore(stored.survivalWorst);
+        if (!Number.isFinite(worst) || worst < 0 || worst >= HOUSEHOLD_CRISIS_NEED) return false;
+    }
+    return true;
 }
 function survivalShareFor(survivalCrisis, sample) {
     const boundedSample = Math.max(0, Math.floor(finiteScore(sample) || 0));
@@ -172,7 +187,10 @@ function buildHouseholdWellbeing({ score, sample, needs, worst, crisis, survival
     const crisisShare = normalizedSample ? round3(normalizedCrisis / normalizedSample) : 0;
     const survivalShare = survivalShareFor(normalizedSurvival, normalizedSample);
     const normalizedScore = clamp(score);
-    const normalizedSurvivalWorst = needValue(survivalWorst);
+    // No survival crisis means the sentinel is 100, never an arbitrary stored
+    // value. The empty default, a content realm and a purpose-only crisis all
+    // publish the same sentinel.
+    const normalizedSurvivalWorst = normalizedSurvival > 0 ? needValue(survivalWorst) : 100;
     return {
         score: normalizedScore,
         sample: normalizedSample,
@@ -414,9 +432,9 @@ export function updatePersonalAgency() {
     if (previous && previous.band !== wellbeing.band) {
         const detail = wellbeing.band === "strained"
             ? (wellbeing.survivalCrisis > 0
-                ? wellbeing.survivalCrisis + " in survival crisis · weakest survival need " + wellbeing.survivalWorst + "/100 · workshops ×" + wellbeing.workFactor
+                ? wellbeing.survivalCrisis + " in survival crisis · weakest survival need " + wellbeing.survivalWorst + "/100 · work spirit ×" + wellbeing.workFactor
                 : "weakest average: " + wellbeing.lowest.key + " " + wellbeing.lowest.value + "/100")
-            : "workshops ×" + wellbeing.workFactor + " · morale " + (wellbeing.moraleDrift >= 0 ? "+" : "") + wellbeing.moraleDrift + " per morale check";
+            : "work spirit ×" + wellbeing.workFactor + " · morale " + (wellbeing.moraleDrift >= 0 ? "+" : "") + wellbeing.moraleDrift + " per morale check";
         addLog("Household wellbeing is " + wellbeing.band + " (" + wellbeing.score + "/100) · " + detail,
             wellbeing.band === "strained" ? "#d08b5b" : wellbeing.band === "content" ? "#8fb573" : "#a3a3a3",
             "population");

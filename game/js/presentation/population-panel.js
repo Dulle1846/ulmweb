@@ -144,11 +144,11 @@ function wellbeingMarkup(snapshot) {
         ? " · " + crisis + (crisis === 1 ? " resident" : " residents") + " in crisis (worst " + esc(worst.key) + " " + number(worst.value) + "/100)"
         : "";
     const sentence = crisis > 0
-        ? (band === "content" ? "Content households lift the workshops, but some residents are in crisis."
+        ? (band === "content" ? "Content households lift building output, but some residents are in crisis."
             : band === "strained" ? "A critical need is unmet; the realm is strained."
                 : "The realm average is steady, but some residents are in crisis.")
-        : (band === "content" ? "Content households lift the workshops and the mood."
-            : band === "strained" ? "Strained households slow the workshops and darken the mood."
+        : (band === "content" ? "Content households lift building output and the mood."
+            : band === "strained" ? "Strained households slow building output and darken the mood."
                 : "Households are steady.");
     return '<p class="command-note"><strong>HOUSEHOLD WELLBEING ' + number(wellbeing.score) + ' / 100</strong> · work spirit ×' + amount(wellbeing.workFactor) + ' · morale ' + (Number(wellbeing.moraleDrift) >= 0 ? '+' : '') + amount(wellbeing.moraleDrift) + ' per morale check · weakest average ' + esc(lowest.key) + ' ' + number(lowest.value) + '/100' + crisisNote + '. ' + esc(sentence) + '</p>';
 }

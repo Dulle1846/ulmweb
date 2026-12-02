@@ -19,6 +19,7 @@ import {
 import { getBuildingEfficiency } from "../../js/systems/economy.js";
 import { updateMorale } from "../../js/systems/morale.js";
 import { restoreEconomyCycleState } from "../../js/systems/economy-cycle.js";
+
 import { getPopulationSnapshot } from "../../js/systems/population-register.js";
 import { buildStatisticsCatalog } from "../../js/systems/statistics.js";
 import { renderPopulationPanel } from "../../js/presentation/population-panel.js";
@@ -76,6 +77,7 @@ test("a snapshot without a measured sample cannot affect the realm", () => {
     state.economy.householdWellbeing = { score: 20, sample: 0 };
     assert.equal(getHouseholdWellbeing().sample, 0);
     assert.equal(getHouseholdWellbeing().score, HOUSEHOLD_WELLBEING_NEUTRAL);
+    assert.equal(getHouseholdWellbeing().survivalWorst, 100);
     assert.equal(householdWorkFactor(), 1);
     assert.equal(householdMoraleDrift(), 0);
     state.economy.householdWellbeing = { score: 20, sample: [3] };
@@ -116,7 +118,7 @@ test("the work factor and morale drift stay inside their bounds", () => {
 test("ordinary wellbeing is neutral and 90 is still steady", () => {
     for (const score of [55, 60, 70, 80, 87, 90]) {
         state.economy.householdWellbeing = { score, sample: 1, needs: ALL_GOOD };
-        assert.equal(householdWorkFactor(), 1, "score " + score + " must not change workshop output");
+        assert.equal(householdWorkFactor(), 1, "score " + score + " must not change building output");
         assert.equal(householdMoraleDrift(), 0, "score " + score + " must not change morale");
         assert.equal(getHouseholdWellbeing().band, "steady");
     }
@@ -151,7 +153,7 @@ test("one resident's survival crisis cancels the realm bonus", () => {
     assert.equal(snapshot.moraleDrift, householdMoraleDrift());
 });
 
-test("a non-survival crisis stays visible without stopping the workshops", () => {
+test("a non-survival crisis stays visible without slowing building output", () => {
     personWith({ ...ALL_GOOD, purpose: 0 });
     personWith(ALL_GOOD, 21, 20);
     state.year = 2;
@@ -162,7 +164,7 @@ test("a non-survival crisis stays visible without stopping the workshops", () =>
     assert.equal(snapshot.survivalCrisis, 0);
     assert.equal(snapshot.worst.key, "purpose");
     assert.equal(snapshot.band, "steady", "contentment cannot be claimed while a resident is in crisis");
-    assert.ok(snapshot.workFactor >= 1, "a non-survival crisis must not penalize the workshops");
+    assert.ok(snapshot.workFactor >= 1, "a non-survival crisis must not penalize building output");
     assert.ok(snapshot.moraleDrift >= 0, "a non-survival crisis must not poison the realm mood");
 });
 
@@ -201,7 +203,13 @@ test("a malformed high score cannot grant a hidden bonus", () => {
         { score: 95, sample: 3 },
         { score: 95, sample: 3, needs: {} },
         { score: 95, sample: 3, needs: { food: 90, rest: 90, safety: 90, belonging: 90 } },
-        { score: 95, sample: 3, needs: ALL_GOOD, survivalCrisis: 1 }
+        { score: 95, sample: 3, needs: ALL_GOOD, survivalCrisis: 1 },
+        { score: 95, sample: 3, needs: ALL_GOOD, crisis: 0, survivalCrisis: 1, survivalWorst: 0 },
+        { score: 95, sample: 3, needs: ALL_GOOD, crisis: 1, survivalCrisis: 1, survivalWorst: 80 },
+        { score: 95, sample: 3, needs: ALL_GOOD, crisis: "bad" },
+        { score: 95, sample: 3, needs: ALL_GOOD, crisis: 5 },
+        { score: 95, sample: 3, needs: ALL_GOOD, crisis: 1, survivalCrisis: 2, survivalWorst: 0 },
+        { score: 95, sample: 3, needs: ALL_GOOD, crisis: 1.5 }
     ]) {
         state.economy.householdWellbeing = malformed;
         const snapshot = getHouseholdWellbeing();
@@ -214,7 +222,7 @@ test("a malformed high score cannot grant a hidden bonus", () => {
     }
 });
 
-test("a survival count cannot exceed the crisis count", () => {
+test("impossible crisis counts read empty instead of awarding contentment", () => {
     state.economy.householdWellbeing = {
         score: 95,
         sample: 3,
@@ -224,12 +232,16 @@ test("a survival count cannot exceed the crisis count", () => {
         survivalWorst: 0
     };
     const snapshot = getHouseholdWellbeing();
+    assert.equal(snapshot.sample, 0);
+    assert.equal(snapshot.score, HOUSEHOLD_WELLBEING_NEUTRAL);
     assert.equal(snapshot.crisis, 0);
     assert.equal(snapshot.survivalCrisis, 0);
-    assert.equal(snapshot.band, "content");
-    assert.ok(snapshot.workFactor > 1);
-    assert.equal(snapshot.workFactor, householdWorkFactor());
-    assert.equal(snapshot.moraleDrift, householdMoraleDrift());
+    assert.equal(snapshot.survivalWorst, 100);
+    assert.equal(snapshot.band, "steady");
+    assert.equal(snapshot.workFactor, 1);
+    assert.equal(snapshot.moraleDrift, 0);
+    assert.equal(householdWorkFactor(), 1);
+    assert.equal(householdMoraleDrift(), 0);
 });
 
 test("the published effects exactly match the applied effects", () => {
@@ -342,7 +354,7 @@ test("the population register exposes the same wellbeing snapshot", () => {
     assert.equal(snapshot.wellbeing.workFactor, householdWorkFactor());
 });
 
-test("the PEOPLE panel shows no fabricated value before the first census", () => {
+test("the PEOPLE panel shows no fabricated value before the first wellbeing survey", () => {
     state.hasStarted = true;
     state.economy.householdWellbeing = {
         score: HOUSEHOLD_WELLBEING_NEUTRAL,

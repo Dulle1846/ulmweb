@@ -37,6 +37,7 @@ import { hasOverlandRoute } from "../../js/systems/logistics.js";
 import { getForestHabitatAt, getForestMovementFactorAt, getJungleTacticsAt, getMountainTacticsAt, getVolcanoTacticsAt } from "../../js/systems/resource-geography.js";
 import { forestReferenceScene } from "../../js/systems/forest-presentation.js";
 import { stepTransitionSurvey } from "../../js/presentation/expeditions-panel.js";
+import { getHouseholdWellbeing } from "../../js/systems/agency.js";
 
 const SEED = 20261127;
 const WORLD_SIZE = 128;
@@ -175,6 +176,32 @@ test("optional forest-industry and ageing entity fields survive the real save pi
     assert.equal(restoredSawmill.forestBatches, savedSawmill.forestBatches);
     assert.equal(restoredSawmill.lastAgedYear, savedSawmill.lastAgedYear);
     assert.equal(restoredVillager.lastAgedYear, savedVillager.lastAgedYear);
+});
+
+test("household wellbeing survives the real save pipeline", () => {
+    setupRealm();
+    state.economy.householdWellbeing = {
+        score: 73,
+        sample: 4,
+        needs: { food: 80, rest: 67, safety: 75, belonging: 70, purpose: 73 },
+        lowest: { key: "rest", value: 67 },
+        worst: { key: "food", value: 14 },
+        crisis: 1,
+        survivalCrisis: 1,
+        survivalWorst: 14,
+        year: 3
+    };
+    const saved = JSON.parse(JSON.stringify(createSaveSnapshot()));
+    assert.deepEqual(saved.economy.householdWellbeing, state.economy.householdWellbeing);
+
+    roundtrip(saved);
+    const restored = getHouseholdWellbeing();
+    assert.equal(restored.score, 73);
+    assert.equal(restored.sample, 4);
+    assert.equal(restored.crisis, 1);
+    assert.equal(restored.survivalCrisis, 1);
+    assert.equal(restored.survivalWorst, 14);
+    assert.equal(restored.year, 3);
 });
 
 test("nested campaign and contract DTOs survive the same real save path", () => {

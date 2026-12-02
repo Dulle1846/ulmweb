@@ -20,10 +20,10 @@ means an ordinary healthy realm carries no permanent modifier; only genuine
 strain or exceptional contentment moves the ledger. A survival crisis in any
 resident — food or safety below 15 — cancels the average's bonus and
 adds a bounded work and morale penalty, so one hungry resident cannot be
-averaged away. The existing workshop ledger and
+averaged away. The existing building ledger and
 the 45-tick morale update read that one value; the PEOPLE panel and Statistics
 expose the score, the weakest need and both effects, so a player can trace a
-strained household to slower workshops and a darker mood.
+strained household to slower building output and a darker mood.
 
 The snapshot is additive inside the existing economy save object, re-derived
 on load and neutral (60) for older saves. No schema bump, no per-frame scan and

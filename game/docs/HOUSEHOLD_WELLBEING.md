@@ -1,7 +1,7 @@
 # Household wellbeing
 
 **Status:** implemented on the `3.110.0-dev` line; focused tests and the deterministic 25-year campaign pass.
-**Scope:** the realm-level reading of the five persistent personal needs, its bounded effects on workshop output and morale, its PEOPLE/Statistics presentation and its additive save field.
+**Scope:** the realm-level reading of the five persistent personal needs, its bounded effects on building output and morale, its PEOPLE/Statistics presentation and its additive save field.
 
 ## Purpose
 
@@ -15,13 +15,13 @@ One annual pass — the existing `updatePersonalAgency()` pass that updates
 resident needs — publishes a single realm snapshot. The economy and morale
 systems read that snapshot in O(1). The player sees the same number in PEOPLE
 and Statistics, so the causal chain is legible: unmet needs → lower wellbeing →
-slower workshops and a darker mood.
+slower building output and a darker mood.
 
 A comfortable average cannot hide a hungry or threatened resident. The snapshot
 also counts personal crises. Any need below 15 marks a resident in crisis; food
 or safety at that level is a **survival crisis** and reaches the ledger and
 morale even when the realm average is high. A purpose or belonging crisis is
-shown to the player but does not stop the workshops.
+shown to the player but does not change building output.
 
 ## Score
 
@@ -75,9 +75,10 @@ inconsistent effects.
   linearly to ×1.03 at 100.
 - **Morale:** a piecewise drift added to the existing 45-tick morale delta.
   Scores from 55 to 90 add nothing. Below 55, the drift falls linearly to −0.5
-  at 0. Above 90, it rises linearly to +0.25 at 100. Direct effects — taverns,
-  temples, enemies, overcrowding, hunger, endeavours and hazards — remain
-  unchanged; wellbeing can only nudge the result at the extremes.
+  at 0. Above 90, it rises linearly to +0.25 at 100. The direct terms of that
+  45-tick delta — taverns, temples, enemies, overcrowding, hunger, endeavours
+  and hazards — remain unchanged. The building-efficiency seam is separate, so
+  tavern and temple building output does see the multiplier as well.
 
 A **survival crisis** overrides the average's bonus. Its severity is 1 at a
 need of 0 and falls to 0 at 15. The work factor is at most
@@ -85,8 +86,9 @@ need of 0 and falls to 0 at 15. The work factor is at most
 minimum *weight*, not a minimum whole percentage: a single resident at need 14
 with a small share costs roughly 0.07% output, while a widespread crisis at
 need 0 reaches the −6% floor. The morale drift becomes at most
-`−max(0.05, survivalShare × 0.6) × severity`, so a crisis always weighs on the
-mood instead of leaving a contentment bonus in place. A crisis in purpose or
+`−min(0.5, max(0.05, survivalShare × 0.6)) × severity`, then the whole drift is
+clamped to −0.5, so a crisis always weighs on the mood instead of leaving a
+contentment bonus in place. A crisis in purpose or
 belonging is counted and displayed but does not change these two effects.
 
 The wide neutral band is intentional. A mature realm should not carry a
@@ -124,13 +126,16 @@ field. Missing or malformed data reads as the empty neutral state:
 - work factor 1.0
 - morale drift 0
 - band `steady`
-- sample 0, year 0, no crisis
+- sample 0, year 0, no crisis, `survivalWorst` 100
 
 A snapshot is measured only when `sample > 0`, every one of the five needs is a
-finite number, and a claimed survival crisis has a finite `survivalWorst`. A
-stored score with `sample: 0`, missing or partial `needs`, or a survival crisis
-without its worst value is ignored by the panel, the ledger and the morale tick,
-because there is no complete resident measurement to score. A `null`, empty,
+finite number, any stored crisis counts are integers within `0..sample` with
+`survivalCrisis <= crisis`, and a claimed survival crisis has a
+`survivalWorst` between 0 and 14. A stored score with `sample: 0`, missing or
+partial `needs`, impossible counts, or a survival crisis without a genuine
+below-15 worst value is ignored by the panel, the ledger and the morale tick,
+because there is no complete resident measurement to score. When no survival
+crisis exists, the published `survivalWorst` is always the sentinel 100. A `null`, empty,
 array or non-numeric score is treated as missing rather than as 0, so one
 malformed field cannot put the realm at maximum strain. Crisis shares are always
 rebuilt from `crisis`/`survivalCrisis` and `sample`, `survivalCrisis` is clamped
