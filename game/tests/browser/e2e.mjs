@@ -218,22 +218,7 @@ try{
     // content instead of sampling the previous panel during the hand-off.
     const waitForPanelText=async(text,timeout=15000)=>page.waitForFunction(expected=>(document.querySelector("#command-panel-content")?.textContent||"").includes(expected),text,{timeout});
     const waitForPanelSelector=async(selector,minimum=1,timeout=15000)=>page.waitForFunction(({selector,minimum})=>document.querySelectorAll(selector).length>=minimum,{selector,minimum},{timeout});
-    // A tab click can start a second render just after the first one has
-    // mounted enough rows. Wait for the count to remain unchanged across four
-    // animation frames before asserting on it, so a replace-in-flight cannot
-    // make a complete ledger look partial.
-    const waitForStablePanelCount=async(selector,minimum=1,timeout=15000)=>page.evaluate(async({selector,minimum,timeout})=>{
-        const started=performance.now();
-        let previous=-1,stable=0;
-        while(performance.now()-started<timeout){
-            await new Promise(resolve=>requestAnimationFrame(resolve));
-            const current=document.querySelectorAll(selector).length;
-            if(current>=minimum&&current===previous)stable++;
-            else{previous=current;stable=0;}
-            if(stable>=4)return current;
-        }
-        return document.querySelectorAll(selector).length;
-    },{selector,minimum,timeout});
+    const waitForPanelCount=async(selector,expected,timeout=15000)=>page.waitForFunction(({selector,expected})=>document.querySelectorAll(selector).length===expected,{selector,expected},{timeout});
     await page.goto(baseUrl+"/",{waitUntil:"networkidle"});
     assert.equal(await page.title(),"KINGS & CARDS • Eternal Realm");
     assert.equal(await page.locator("#start-screen").isVisible(),true);
@@ -409,7 +394,9 @@ try{
     await page.locator('[data-kac-dock-action="dynasty"]').click();
     await waitForPanelText("Dynasty & lineage");
     assert.ok(await page.locator("#command-modal").isVisible(),"dynasty action must open the management dialog");
-    assert.equal(await page.locator("#command-panel-content .command-panel-intro h3").textContent(),"Dynasty & lineage");
+    const dynastyHeading=page.locator("#command-panel-content .command-panel-intro h3");
+    assert.equal(await dynastyHeading.textContent(),"Dynasty & lineage");
+    assert.equal(await dynastyHeading.isVisible(),true,"the dynasty heading must be visible, not only present in hidden DOM");
     assert.ok(await page.locator("#command-panel-content .dynasty-generation").count()>=1,"a new campaign must show its sovereign generation");
     await page.waitForFunction(()=>document.activeElement?.id==="command-close",null,{timeout:3000});
     await page.keyboard.press("Shift+Tab");
@@ -562,7 +549,9 @@ try{
     assert.ok(hazardTab.summary["FOOD & WATER DRAW"], "the hazard panel must expose the household demand row");
     await page.locator('[data-command-tab="kingdom"]').click();
     await waitForPanelText("Kingdom overview");
-    assert.equal(await page.locator("#command-panel-content .command-panel-intro h3").textContent(),"Kingdom overview","management must open on the live kingdom overview");
+    const kingdomHeading=page.locator("#command-panel-content .command-panel-intro h3");
+    assert.equal(await kingdomHeading.textContent(),"Kingdom overview","management must open on the live kingdom overview");
+    assert.equal(await kingdomHeading.isVisible(),true,"the kingdom heading must be visible, not only present in hidden DOM");
     await page.locator('[data-command-tab="kingdom"]').click();
     assert.equal(await page.locator("body > .command-deck").count(),0,"there must be no obscured duplicate navigation outside the dialog");
     await page.locator('[data-command-tab="government"]').click();
@@ -1159,11 +1148,12 @@ try{
     const expectedGoods=liveAudit.rows.map(row=>row.good).sort();
     assert.ok(expectedGoods.length>=49,"the live audit must cover every physical good and royal food");
     assert.equal(liveAudit.balanced,true,"the live audit must reconcile every good before the panel is read: "+JSON.stringify(liveAudit.rows.filter(row=>!row.balanced)));
-    assert.equal(await waitForStablePanelCount("#command-panel-content .logistics-audit",expectedGoods.length),expectedGoods.length,"the audit must render every physical good and royal food");
+    await waitForPanelCount("#command-panel-content .logistics-audit",expectedGoods.length);
     await waitForPanelText("MOVEMENT ARCHIVE");
     assert.ok((await page.locator("#command-panel-content").textContent()).includes("MOVEMENT ARCHIVE"),"transport overview must expose the movement archive");
     assert.ok((await page.locator("#command-panel-content").textContent()).includes("GOODS AUDIT"),"transport overview must expose the goods audit");
     assert.ok(await page.locator("#command-panel-content .warehouse-row").count()>=1,"the store overview must list every warehouse");
+    assert.equal(await page.locator("#command-panel-content .logistics-audit").count(),expectedGoods.length,"the audit must render every physical good and royal food");
     const renderedGoods=await page.locator("#command-panel-content .logistics-audit").evaluateAll(nodes=>nodes.map(node=>node.dataset.auditGood).sort());
     assert.deepEqual(renderedGoods,expectedGoods,"the rendered goods audit must cover exactly the live good set");
     const blockedAudit=await page.locator("#command-panel-content .logistics-audit.is-blocked").evaluateAll(nodes=>nodes.map(node=>({good:node.dataset.auditGood,text:node.textContent})));

@@ -172,50 +172,79 @@ jobs:
   forester:
     name: Forester stewardship audit
     runs-on: ubuntu-24.04
-    # Three ten-year seeds currently take about 400 s on the shared runner
-    # (measured: 373 s on 15fb11d and 372 s through seed 99 year 7 on 030792e).
-    # The old 6-minute step was shorter than the audit itself and killed a
-    # legitimate run before its final seed; the assertions and years are
-    # unchanged. Leave time for setup and artifact upload around the step.
-    timeout-minutes: 15
+    # Each ten-year seed takes about 130 s. Keep the original six-minute step
+    # ceiling per seed and the original twelve-minute job ceiling; the aggregate
+    # verifier below requires all three complete reports together.
+    timeout-minutes: 12
     outputs:
-      exit_code: ${{ steps.forester-longrun.outputs.exit_code }}
+      exit_code: ${{ steps.forester-summary.outputs.exit_code }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
       - name: Set up cached browser dependencies
         uses: ./.github/actions/setup-game-e2e
-      - name: Run three-seed Forester stewardship audit
-        id: forester-longrun
+      - name: Run seed 20261108 (ten years)
         working-directory: game
-        # The audit itself is the primary ceiling; this outer step timeout is
-        # only a safety net above the measured ~400 s runtime. A failed budget
-        # still fails the job and uploads the JSON written before the check.
-        timeout-minutes: 10
+        timeout-minutes: 6
         env:
-          FORESTER_LONGTERM_OUT: ${{ runner.temp }}/forester-stewardship-longrun
-          # Wall-clock ceiling for the shared runner, not a simulation
-          # tolerance: all three seeds still run ten full years with every
-          # assertion unchanged. The previous 330 s ceiling was below the
-          # measured 373-400 s runtime and could never pass; 540 s leaves room
-          # for the runner while keeping a real failure deadline.
-          FORESTER_TIME_BUDGET_MS: 540000
+          FORESTER_SEED: "20261108"
+          FORESTER_LONGTERM_OUT: ${{ runner.temp }}/forester-stewardship-longrun/20261108
+          FORESTER_REPORT: forester-20261108.json
+          FORESTER_TIME_BUDGET_MS: 330000
         run: |
           set +e
           set -o pipefail
-          npm run test:forester-stewardship-longrun 2>&1 | tee "$RUNNER_TEMP/forester-stewardship-longrun.log"
-          code=$?
+          npm run test:forester-stewardship-longrun 2>&1 | tee "$RUNNER_TEMP/forester-20261108.log"
+          exit "${PIPESTATUS[0]}"
+      - name: Run seed 7 (ten years)
+        working-directory: game
+        timeout-minutes: 6
+        env:
+          FORESTER_SEED: "7"
+          FORESTER_LONGTERM_OUT: ${{ runner.temp }}/forester-stewardship-longrun/7
+          FORESTER_REPORT: forester-7.json
+          FORESTER_TIME_BUDGET_MS: 330000
+        run: |
+          set +e
+          set -o pipefail
+          npm run test:forester-stewardship-longrun 2>&1 | tee "$RUNNER_TEMP/forester-7.log"
+          exit "${PIPESTATUS[0]}"
+      - name: Run seed 99 (ten years)
+        working-directory: game
+        timeout-minutes: 6
+        env:
+          FORESTER_SEED: "99"
+          FORESTER_LONGTERM_OUT: ${{ runner.temp }}/forester-stewardship-longrun/99
+          FORESTER_REPORT: forester-99.json
+          FORESTER_TIME_BUDGET_MS: 330000
+        run: |
+          set +e
+          set -o pipefail
+          npm run test:forester-stewardship-longrun 2>&1 | tee "$RUNNER_TEMP/forester-99.log"
+          exit "${PIPESTATUS[0]}"
+      - name: Verify all three seed reports
+        id: forester-summary
+        if: always()
+        working-directory: game
+        timeout-minutes: 2
+        env:
+          FORESTER_REPORT_DIR: ${{ runner.temp }}/forester-stewardship-longrun
+        run: |
+          set +e
+          set -o pipefail
+          node scripts/verify-forester-stewardship-reports.mjs 2>&1 | tee "$RUNNER_TEMP/forester-stewardship-summary.log"
+          code="${PIPESTATUS[0]}"
           echo "exit_code=$code" >> "$GITHUB_OUTPUT"
           exit "$code"
-      - name: Upload Forester stewardship audit
+      - name: Upload Forester seed reports and summary
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: kings-and-cards-forester-stewardship-longrun
           path: |
-            ${{ runner.temp }}/forester-stewardship-longrun/forester-stewardship-longrun.json
-            ${{ runner.temp }}/forester-stewardship-longrun/*.png
-            ${{ runner.temp }}/forester-stewardship-longrun.log
+            ${{ runner.temp }}/forester-stewardship-longrun/**/*.json
+            ${{ runner.temp }}/forester-stewardship-longrun/**/*.png
+            ${{ runner.temp }}/forester-*.log
           if-no-files-found: warn
           retention-days: 7
 

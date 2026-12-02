@@ -191,8 +191,8 @@ The GitHub workflow uses that command through the shared
   pairs for years 1, 5 and 10 and the stewardship panel captures. Set
   `FORESTER_SEED` to `20261108`, `7` or `99` to run one seed separately,
   `FORESTER_REPORT` to change the report filename, and
-  `FORESTER_TIME_BUDGET_MS` to override the runtime budget (the test default
-  is 240,000 ms; CI uses 540,000 ms for the shared runner).
+  `FORESTER_TIME_BUDGET_MS` to override the 240,000 ms default (CI gives each
+  seed 330,000 ms).
 - `CLIMATE_REFERENCE_OUT` - climate artifact directory, default
   `docs/terrain-reference`.
 - `FOREST_DETAIL_OUT` - detail-sheet artifact directory, default
@@ -281,13 +281,13 @@ responsive review are uploaded even when the test fails. Documentation-only
 pushes to `ulmweb-branch` skip this nine-minute browser matrix; the deploy
 workflow still runs `npm test` and moves the production marker to that HEAD.
 
-After a successful E2E run, the job runs the three-seed Forester stewardship
-audit with an explicit `FORESTER_TIME_BUDGET_MS=540000`. The audit writes its
-JSON report and PNG captures into
-`$RUNNER_TEMP/forester-stewardship-longrun`, and the job uploads them with the
-run log as `kings-and-cards-forester-stewardship-longrun`. Exceeding the budget
-fails the audit and therefore the job; the JSON is written before that check,
-so the artifact still contains the over-budget measurements.
+After a successful E2E run, the job runs one Forester stewardship step per
+seed, each with its own six-minute timeout and 330,000 ms budget. A final
+verifier reads all three reports, requires seeds `20261108`, `7` and `99` with
+ten complete years each, a fully grown forest, no page/console errors, and at
+least two distinct harvest totals; it writes a summary and fails the job if any
+report is missing or partial. The reports, screenshots and logs are uploaded as
+`kings-and-cards-forester-stewardship-longrun`.
 
 After the E2E step, the same job generates the four-season, four-zoom terrain
 reference, the 400-day season audit, the climate matrix/live check and the
