@@ -90,6 +90,24 @@ function hasMeasuredHouseholdWellbeing(stored) {
         const worst = finiteScore(stored.survivalWorst);
         if (!Number.isFinite(worst) || worst < 0 || worst >= HOUSEHOLD_CRISIS_NEED) return false;
     }
+    // A claimed crisis must name a genuine worst need below 15. Without this,
+    // a corrupt save can show "1 resident in crisis (worst food 100/100)" while
+    // still granting the contentment bonus.
+    if (stored.worst !== undefined) {
+        const worst = stored.worst;
+        if (!worst || typeof worst !== "object" || Array.isArray(worst)) return false;
+        if (!HOUSEHOLD_NEED_KEYS.includes(worst.key)) return false;
+        const value = finiteScore(worst.value);
+        if (!Number.isFinite(value) || value < 0 || value > 100) return false;
+        if (value < HOUSEHOLD_CRISIS_NEED) {
+            if (crisis <= 0) return false;
+            if ((worst.key === "food" || worst.key === "safety") && survivalCrisis <= 0) return false;
+        } else if (crisis > 0) {
+            return false;
+        }
+    } else if (crisis > 0) {
+        return false;
+    }
     return true;
 }
 function survivalShareFor(survivalCrisis, sample) {

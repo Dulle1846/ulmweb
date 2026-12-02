@@ -96,7 +96,8 @@ test("crisis shares are derived from counts, never trusted from disk", () => {
         survivalShare: 0,
         survivalWorst: 0,
         crisis: 1,
-        crisisShare: 0
+        crisisShare: 0,
+        worst: { key: "food", value: 0 }
     };
     const snapshot = getHouseholdWellbeing();
     assert.equal(snapshot.survivalShare, 0.1);
@@ -209,7 +210,10 @@ test("a malformed high score cannot grant a hidden bonus", () => {
         { score: 95, sample: 3, needs: ALL_GOOD, crisis: "bad" },
         { score: 95, sample: 3, needs: ALL_GOOD, crisis: 5 },
         { score: 95, sample: 3, needs: ALL_GOOD, crisis: 1, survivalCrisis: 2, survivalWorst: 0 },
-        { score: 95, sample: 3, needs: ALL_GOOD, crisis: 1.5 }
+        { score: 95, sample: 3, needs: ALL_GOOD, crisis: 1.5 },
+        { score: 95, sample: 3, needs: ALL_GOOD, crisis: 1, survivalCrisis: 0 },
+        { score: 95, sample: 3, needs: ALL_GOOD, crisis: 1, survivalCrisis: 0, worst: { key: "food", value: 0 } },
+        { score: 95, sample: 3, needs: ALL_GOOD, crisis: 1, survivalCrisis: 0, worst: { key: "food", value: 20 } }
     ]) {
         state.economy.householdWellbeing = malformed;
         const snapshot = getHouseholdWellbeing();
@@ -246,11 +250,12 @@ test("impossible crisis counts read empty instead of awarding contentment", () =
 
 test("the published effects exactly match the applied effects", () => {
     const cases = [
-        { score: 95, sample: 3, needs: ALL_GOOD, crisis: 3, survivalCrisis: 3, survivalWorst: 0 },
-        { score: 95, sample: 3, needs: ALL_GOOD, crisis: 2, survivalCrisis: 1, survivalWorst: 1 },
+        { score: 95, sample: 3, needs: ALL_GOOD, crisis: 3, survivalCrisis: 3, survivalWorst: 0, worst: { key: "food", value: 0 } },
+        { score: 95, sample: 3, needs: ALL_GOOD, crisis: 2, survivalCrisis: 1, survivalWorst: 1, worst: { key: "food", value: 1 } },
         { score: 54, sample: 7, needs: ALL_GOOD, crisis: 0, survivalCrisis: 0, survivalWorst: 100 },
-        { score: 20, sample: 3, needs: ALL_GOOD, crisis: 3, survivalCrisis: 3, survivalWorst: 14 },
-        { score: 91, sample: 3, needs: ALL_GOOD, crisis: 0, survivalCrisis: 0, survivalWorst: 100 }
+        { score: 20, sample: 3, needs: ALL_GOOD, crisis: 3, survivalCrisis: 3, survivalWorst: 14, worst: { key: "food", value: 14 } },
+        { score: 91, sample: 3, needs: ALL_GOOD, crisis: 0, survivalCrisis: 0, survivalWorst: 100 },
+        { score: 95, sample: 3, needs: ALL_GOOD, crisis: 1, survivalCrisis: 0, worst: { key: "purpose", value: 0 } }
     ];
     for (const reading of cases) {
         state.economy.householdWellbeing = reading;
@@ -271,6 +276,27 @@ test("the statistics catalogue does not expose the raw empty counter", () => {
     assert.ok(catalog.rows.some(row => row.display.includes("Awaiting the first wellbeing survey")));
     assert.ok(!catalog.rows.some(row => row.group === "ROYAL LEDGER" && /household wellbeing/i.test(row.label)),
         "the raw ledger must not contradict the empty census state");
+});
+
+test("the statistics catalogue exposes the measured wellbeing rows", () => {
+    state.hasStarted = true;
+    state.economy.householdWellbeing = {
+        score: 73,
+        sample: 4,
+        needs: { food: 80, rest: 67, safety: 75, belonging: 70, purpose: 73 },
+        lowest: { key: "rest", value: 67 },
+        worst: { key: "food", value: 14 },
+        crisis: 1,
+        survivalCrisis: 1,
+        survivalWorst: 14,
+        year: 3
+    };
+    const rows = buildStatisticsCatalog().rows.filter(row => row.group === "HOUSEHOLD WELLBEING");
+    assert.equal(rows.length, 8);
+    assert.ok(rows.some(row => row.label === "Annual household wellbeing" && row.value === 73));
+    assert.ok(rows.some(row => row.label === "Work spirit"));
+    assert.ok(rows.some(row => row.label === "Residents in crisis" && row.value === 1));
+    assert.ok(rows.some(row => row.label === "Worst single need" && row.display.includes("14")));
 });
 
 test("the yearly agency pass publishes the resident average and its weakest need", () => {

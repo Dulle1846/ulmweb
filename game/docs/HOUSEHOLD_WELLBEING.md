@@ -138,9 +138,12 @@ because there is no complete resident measurement to score. When no survival
 crisis exists, the published `survivalWorst` is always the sentinel 100. A `null`, empty,
 array or non-numeric score is treated as missing rather than as 0, so one
 malformed field cannot put the realm at maximum strain. Crisis shares are always
-rebuilt from `crisis`/`survivalCrisis` and `sample`, `survivalCrisis` is clamped
-to `crisis`, and the published effects use the same rounded share as the hot
-readers, so a save cannot claim a crisis share without the residents. The first
+rebuilt from `crisis`/`survivalCrisis` and `sample`, the counts and the claimed
+`worst` need are validated together, and a snapshot with impossible counts or a
+crisis that does not name a below-15 worst need is rejected as a whole. The
+published effects use the same rounded share as the hot readers, so a save
+cannot claim a crisis share without the residents or display a crisis without
+the matching worst need. The first
 annual agency pass after the load republishes the real values.
 
 ## Determinism and cost

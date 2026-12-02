@@ -144,9 +144,8 @@ function wellbeingMarkup(snapshot) {
         ? " · " + crisis + (crisis === 1 ? " resident" : " residents") + " in crisis (worst " + esc(worst.key) + " " + number(worst.value) + "/100)"
         : "";
     const sentence = crisis > 0
-        ? (band === "content" ? "Content households lift building output, but some residents are in crisis."
-            : band === "strained" ? "A critical need is unmet; the realm is strained."
-                : "The realm average is steady, but some residents are in crisis.")
+        ? (band === "strained" ? "A critical need is unmet; the realm is strained."
+            : "The realm average is steady, but some residents are in crisis.")
         : (band === "content" ? "Content households lift building output and the mood."
             : band === "strained" ? "Strained households slow building output and darken the mood."
                 : "Households are steady.");
