@@ -204,7 +204,7 @@ test("the statistics catalogue does not expose the raw empty counter", () => {
         needs: { food: 60, rest: 60, safety: 60, belonging: 60, purpose: 60 }
     };
     const catalog = buildStatisticsCatalog();
-    assert.ok(catalog.rows.some(row => row.display.includes("Awaiting the first annual census")));
+    assert.ok(catalog.rows.some(row => row.display.includes("Awaiting the first wellbeing survey")));
     assert.ok(!catalog.rows.some(row => row.group === "ROYAL LEDGER" && /household wellbeing/i.test(row.label)),
         "the raw ledger must not contradict the empty census state");
 });
@@ -298,7 +298,7 @@ test("the PEOPLE panel shows no fabricated value before the first census", () =>
         needs: { food: 60, rest: 60, safety: 60, belonging: 60, purpose: 60 }
     };
     const html = renderPopulationPanel();
-    assert.ok(html.includes("no census has run yet"));
+    assert.ok(html.includes("first wellbeing survey has not run yet"));
     assert.ok(!html.includes("HOUSEHOLD WELLBEING 60 / 100"));
 });
 

@@ -332,7 +332,7 @@ export function buildStatisticsCatalog() {
     add("population", "Average purpose need", round(average(livePeople.map(entity => entity.person.needs?.purpose))), { group: "AVERAGES", unit: "/ 100" });
     const wellbeing = getHouseholdWellbeing();
     if (!wellbeing.sample) {
-        add("population", "Annual household wellbeing", "Awaiting the first annual census", { group: "HOUSEHOLD WELLBEING" });
+        add("population", "Annual household wellbeing", "Awaiting the first wellbeing survey", { group: "HOUSEHOLD WELLBEING" });
     } else {
         add("population", "Annual household wellbeing", wellbeing.score, { group: "HOUSEHOLD WELLBEING", unit: "/ 100" });
         add("population", "Residents in sample", wellbeing.sample, { group: "HOUSEHOLD WELLBEING" });

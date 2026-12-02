@@ -135,7 +135,7 @@ function overviewMarkup(snapshot) {
 
 function wellbeingMarkup(snapshot) {
     const wellbeing = snapshot.wellbeing || {};
-    if (!wellbeing.sample) return '<p class="command-note">Household wellbeing is measured by the annual census; no census has run yet.</p>';
+    if (!wellbeing.sample) return '<p class="command-note">Household wellbeing is surveyed at each annual census; this realm\'s first wellbeing survey has not run yet.</p>';
     const band = wellbeing.band || "steady";
     const lowest = wellbeing.lowest || { key: "—", value: 0 };
     const worst = wellbeing.worst || lowest;

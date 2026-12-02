@@ -97,12 +97,12 @@ every year does not fill the log.
 ## Where the player sees it
 
 - **PEOPLE overview:** a `WELLBEING` tile beside citizens, households, loyalty
-  and happiness. Before the first annual census it shows `—`, not a fabricated
-  score.
+  and happiness. Before the first annual wellbeing survey it shows `—`, not a
+  fabricated score.
 - **PEOPLE register:** a note with the score, work spirit, morale drift, the
   weakest average, the single worst need, the number of residents in crisis and
   a one-line interpretation (`strained`, `steady`, `content`). Before the first
-  census the note says so instead of showing a value.
+  wellbeing survey the note says so instead of showing a value.
 - **Statistics → Population:** `HOUSEHOLD WELLBEING` and `HOUSEHOLD NEEDS ·
   ANNUAL` groups, including work spirit as a percentage of neutral, morale drift
   per morale check, the weakest average, the worst single need and crisis
