@@ -65,6 +65,7 @@ import {
 } from "../systems/forest-presentation.js";
 import { sacredGroveTileAt } from "../world/sacred-groves.js";
 import { FOREST_PROTECTION_STATES, forestPresentationProfile } from "../world/forest-presentation.js";
+import "./grove/grove-element.js";
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, character => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -2419,6 +2420,7 @@ export function renderForestAtlasPanelParts() {
                 + '<div><small>ECOLOGY SAMPLE</small><strong>' + number(survey.sampled) + ' STANDS</strong></div>'
                 + '</div>';
         },
+        () => '<grove-atelier></grove-atelier>',
         () => {
             const survey = ready();
             if (!survey) return "";

@@ -1,0 +1,309 @@
+// Browser proof for the Grove Atelier.
+//
+// Starts a real realm, opens FORESTS, verifies the animated heirloom portrait,
+// drives the real species/season/age/silhouette controls, plants through the
+// shared tree-vegetation register, and saves desktop plus smartphone references.
+//
+// Usage: npm run test:grove-atelier
+// Output: artifacts/grove-atelier/grove-atelier.json
+//         artifacts/grove-atelier/desktop-stage.png
+//         artifacts/grove-atelier/desktop-panel.png
+//         artifacts/grove-atelier/mobile-panel.png
+
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, extname, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { browserLaunchOptions, checkBrowser, printBrowserHelp } from "./browser-preflight.mjs";
+
+const gameRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+process.chdir(gameRoot);
+const outputDir = resolve(process.env.GROVE_ATELIER_OUT || "artifacts/grove-atelier");
+const reportPath = resolve(outputDir, "grove-atelier.json");
+const seed = 20261108;
+const mimeTypes = {
+    ".html": "text/html; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".json": "application/json",
+    ".png": "image/png",
+    ".svg": "image/svg+xml",
+    ".woff2": "font/woff2",
+};
+
+function createStaticServer() {
+    return createServer(async (request, response) => {
+        try {
+            const url = new URL(request.url || "/", "http://localhost");
+            const relative = decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname).slice(1);
+            const file = resolve(gameRoot, relative);
+            if (file !== gameRoot && !file.startsWith(gameRoot + sep)) {
+                response.writeHead(403);
+                response.end("Forbidden");
+                return;
+            }
+            const body = await readFile(file);
+            response.writeHead(200, {
+                "content-type": mimeTypes[extname(file)] || "application/octet-stream",
+                "cache-control": "no-store",
+            });
+            response.end(body);
+        } catch {
+            response.writeHead(404, { "content-type": "text/plain" });
+            response.end("Not found");
+        }
+    });
+}
+
+async function canvasSignature(page, selector) {
+    return page.locator(selector).evaluate(canvas => {
+        const ctx = canvas.getContext("2d");
+        const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        let hash = 2166136261 >>> 0;
+        const colors = new Set();
+        for (let i = 0; i < data.length; i += 4 * 97) {
+            hash ^= data[i] + data[i + 1] * 3 + data[i + 2] * 7 + data[i + 3] * 11;
+            hash = Math.imul(hash, 16777619) >>> 0;
+            colors.add(`${data[i]},${data[i + 1]},${data[i + 2]}`);
+        }
+        return { hash, colors: colors.size };
+    });
+}
+
+const probe = await checkBrowser();
+if (!probe.ok) {
+    printBrowserHelp(probe.error);
+    process.exit(1);
+}
+
+await mkdir(outputDir, { recursive: true });
+const { chromium } = await import("playwright");
+const server = createStaticServer();
+await new Promise(resolveListen => server.listen(0, "127.0.0.1", resolveListen));
+const baseUrl = "http://127.0.0.1:" + server.address().port;
+const browser = await chromium.launch(browserLaunchOptions());
+const evidence = { seed, ok: false, desktop: {}, mobile: {}, errors: [] };
+
+async function openAtelier(page, mobile = false) {
+    await page.goto(baseUrl + "/", { waitUntil: "networkidle" });
+    await page.locator("#world-seed-input").fill(String(seed));
+    await page.locator("#player-name-input").fill("Grove Atelier");
+    await page.locator("#start-new-game-btn").click();
+    await page.locator("#start-screen").waitFor({ state: "hidden", timeout: 30000 });
+    if (await page.locator("#realm-event-modal").isVisible()) await page.locator("#realm-event-dismiss").click();
+    if ((await page.locator("#pause-text").innerText()).trim() !== "RESUME") await page.locator("#pause-btn").click();
+    await page.locator("#command-open-btn").click();
+    if (mobile || !(await page.locator('[data-command-tab="forest"]').isVisible())) {
+        await page.locator("#command-tab-select").selectOption("forest");
+    } else {
+        await page.locator('[data-command-tab="forest"]').click();
+    }
+    await page.locator("grove-atelier").waitFor({ state: "visible", timeout: 20000 });
+    await page.locator("grove-atelier").scrollIntoViewIfNeeded();
+    assert.equal(await page.locator("[data-grove-main]").count(), 0, "the atlas must not mount the portrait canvases before the player opens the Atelier");
+    assert.match(await page.locator("[data-grove-open]").innerText(), /OPEN THE GROVE ATELIER/i);
+    // Click immediately, before the sixty-card atlas has settled. This is the
+    // real player path and exercises the bounded open fallback.
+    await page.locator("[data-grove-open]").click();
+    await page.locator("[data-grove-main]").waitFor({ state: "visible", timeout: 10000 });
+    await page.waitForFunction(() => {
+        const loading = document.querySelector("[data-grove-loading]");
+        return loading?.classList.contains("is-hidden");
+    }, null, { timeout: 20000 });
+    await page.waitForFunction(() => document.querySelectorAll("[data-grove-study-canvas]").length === 3, null, { timeout: 15000 });
+    await page.waitForTimeout(250);
+}
+
+try {
+    const context = await browser.newContext({ viewport: { width: 1600, height: 1200 }, reducedMotion: "no-preference" });
+    const page = await context.newPage();
+    const pageErrors = [];
+    const consoleErrors = [];
+    page.on("pageerror", error => pageErrors.push(error.message));
+    page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
+    await openAtelier(page);
+
+    const desktop = await page.evaluate(() => {
+        const el = document.querySelector("grove-atelier");
+        const canvas = el.querySelector("[data-grove-main]");
+        const study = el.querySelector('[data-grove-study-canvas="0"]');
+        return {
+            code: el.querySelector("[data-grove-code]")?.textContent || "",
+            name: el.querySelector("[data-grove-name]")?.textContent || "",
+            facts: [...el.querySelectorAll(".grove-facts dd")].map(node => node.textContent),
+            studies: [...el.querySelectorAll(".grove-study-body strong")].map(node => node.textContent),
+            silhouette: el.querySelector("[data-grove-silhouette]")?.textContent || "",
+            canvas: canvas ? { width: canvas.width, height: canvas.height, cssWidth: canvas.clientWidth, cssHeight: canvas.clientHeight } : null,
+            study: study ? { width: study.width, height: study.height } : null,
+            scrollWidth: el.scrollWidth,
+            clientWidth: el.clientWidth,
+            documentScrollWidth: document.documentElement.scrollWidth,
+            viewportWidth: innerWidth,
+        };
+    });
+    assert.match(desktop.code, /^[0-9A-Z]{7}-[A-Z]{5}$/, "a grove code must be visible");
+    assert.ok(desktop.name.length > 3, "the specimen must have a generated name");
+    assert.equal(desktop.facts.length, 6, "six specimen facts must be present");
+    assert.equal(desktop.facts[0], "Mature");
+    assert.equal(desktop.studies.length, 3, "three realm studies must be present");
+    assert.ok(desktop.studies.every(name => name && name !== "—"), "every study must have a name");
+    assert.ok(desktop.canvas && desktop.canvas.width > 600 && desktop.canvas.height > 300);
+    assert.ok(Math.abs(desktop.canvas.cssHeight / desktop.canvas.cssWidth - 0.5625) < 0.03, "the stage must keep its 16:9 shape");
+    assert.ok(desktop.study && desktop.study.width > 250 && desktop.study.height > 100);
+    assert.ok(desktop.scrollWidth <= desktop.clientWidth + 1, "the atelier must not overflow horizontally");
+    assert.ok(desktop.documentScrollWidth <= desktop.viewportWidth + 1, "the page must not scroll horizontally");
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "grove-atelier-title", "opening the Atelier must move focus to its heading");
+
+    const firstFrame = await canvasSignature(page, "[data-grove-main]");
+    assert.ok(firstFrame.colors > 12, "the stage must render a real scene, not a blank canvas");
+    await page.waitForTimeout(420);
+    const secondFrame = await canvasSignature(page, "[data-grove-main]");
+    assert.notEqual(firstFrame.hash, secondFrame.hash, "the grove must animate while visible");
+
+    await page.locator(".grove-stage").screenshot({ path: resolve(outputDir, "desktop-stage.png") });
+    await page.screenshot({ path: resolve(outputDir, "desktop-panel.png"), fullPage: false });
+
+    const originalCode = await page.locator("[data-grove-code]").innerText();
+    await page.locator("[data-grove-species]").selectOption("birch");
+    await page.waitForTimeout(250);
+    assert.ok((await page.locator("[data-grove-latin]").innerText()).startsWith("Birch"), "species selection must update the specimen");
+    const speciesCode = await page.locator("[data-grove-code]").innerText();
+    assert.notEqual(speciesCode, originalCode, "changing the species must change the grove code");
+    await page.locator('[data-grove-season="autumn"]').click();
+    await page.waitForTimeout(250);
+    assert.equal((await page.locator("[data-grove-season-caption]").innerText()).trim(), "AUTUMN");
+    await page.locator("[data-grove-age-range]").fill("420");
+    await page.locator("[data-grove-age-range]").dispatchEvent("input");
+    await page.waitForTimeout(250);
+    assert.equal(await page.locator("[data-grove-age]").innerText(), "420 years");
+    assert.equal(await page.locator("[data-grove-stage]").innerText(), "Ancient");
+    await page.locator("[data-grove-silhouette-select]").selectOption("heirloom-oak");
+    await page.waitForTimeout(600);
+    assert.equal(await page.locator("[data-grove-silhouette]").innerText(), "Grand Oak");
+    assert.equal(await page.locator("[data-grove-code]").innerText(), speciesCode, "a silhouette does not change the lineage code");
+    await page.locator(".grove-stage").screenshot({ path: resolve(outputDir, "desktop-autumn.png") });
+    await page.locator('[data-grove-season="winter"]').click();
+    await page.waitForTimeout(700);
+    assert.equal((await page.locator("[data-grove-season-caption]").innerText()).trim(), "WINTER");
+    await page.locator(".grove-stage").screenshot({ path: resolve(outputDir, "desktop-winter.png") });
+    await page.locator('[data-grove-season="summer"]').click();
+    await page.waitForTimeout(700);
+    await page.locator('[data-grove-season="spring"]').click();
+    await page.waitForTimeout(500);
+    const beforePlant = await page.evaluate(async () => {
+        const { state } = await import("./js/core/state.js");
+        return {
+            planted: Number(state.treeVegetation?.planted) || 0,
+            gold: Number(state.resources?.gold) || 0,
+            food: Number(state.resources?.food) || 0,
+            history: Number(state.treeVegetation?.history?.length) || 0,
+        };
+    });
+    await page.locator("[data-grove-plant]").click();
+    await page.waitForTimeout(500);
+    const plantStatus = await page.locator("[data-grove-status]").innerText();
+    assert.match(plantStatus, /saplings planted at \d+, \d+/, "the cuttings action must report a real planting site");
+    const afterPlant = await page.evaluate(async () => {
+        const { state } = await import("./js/core/state.js");
+        return {
+            planted: Number(state.treeVegetation?.planted) || 0,
+            gold: Number(state.resources?.gold) || 0,
+            food: Number(state.resources?.food) || 0,
+            history: Number(state.treeVegetation?.history?.length) || 0,
+            last: state.treeVegetation?.history?.at(-1) || null,
+        };
+    });
+    assert.ok(afterPlant.planted > beforePlant.planted, "planting must add real saplings to the shared register");
+    assert.ok(afterPlant.gold < beforePlant.gold && afterPlant.food < beforePlant.food, "planting must spend the shared tree-planting cost");
+    assert.ok(afterPlant.history > beforePlant.history);
+    assert.equal(afterPlant.last?.action, "plant");
+    assert.ok(afterPlant.last?.x >= 0 && afterPlant.last?.y >= 0);
+
+    if (afterPlant.last?.label && afterPlant.last.label !== "Birch") {
+        assert.match(plantStatus, /The wood chose native/, "a native substitution must be reported to the player");
+    }
+    await page.locator("[data-grove-seed]").fill(originalCode);
+    await page.locator("[data-grove-seed]").press("Enter");
+    await page.waitForTimeout(500);
+    assert.equal(await page.locator("[data-grove-code]").innerText(), originalCode, "pasting a full code must restore its seed");
+    assert.ok((await page.locator("[data-grove-latin]").innerText()).startsWith("Oak"), "pasting a full code must restore its species suffix");
+
+    // Switching management tabs destroys the panel. A fresh element must restore
+    // the specimen and reopen the portrait without a second teaser click.
+    const rememberedCode = await page.locator("[data-grove-code]").innerText();
+    await page.evaluate(() => {
+        const old = document.querySelector("grove-atelier");
+        const parent = old?.parentNode;
+        old?.remove();
+        parent?.appendChild(document.createElement("grove-atelier"));
+    });
+    await page.waitForFunction(code => document.querySelector("[data-grove-code]")?.textContent === code, rememberedCode, { timeout: 20000 });
+    assert.equal(await page.locator("[data-grove-seed]").inputValue(), String(await page.evaluate(async () => {
+        const { groveCodeSeed } = await import("./js/presentation/grove/grove-generator.js");
+        return groveCodeSeed(document.querySelector("[data-grove-code]").textContent);
+    })), "a fresh Atelier must restore the remembered seed");
+    await page.waitForFunction(() => document.querySelectorAll("[data-grove-study-canvas]").length === 3, null, { timeout: 15000 });
+
+    const studyCode = await page.locator("[data-grove-code]").innerText();
+    await page.locator('[data-grove-study="1"]').click();
+    await page.waitForTimeout(300);
+    assert.notEqual(await page.locator("[data-grove-code]").innerText(), studyCode, "choosing a study must adopt that specimen");
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: resolve(outputDir, "desktop-study.png"), fullPage: false });
+
+    assert.deepEqual(pageErrors, [], "desktop page errors");
+    assert.deepEqual(consoleErrors, [], "desktop console errors");
+    evidence.desktop = { ...desktop, firstFrame, secondFrame, plantStatus, beforePlant, afterPlant, pageErrors, consoleErrors };
+    await context.close();
+
+    const mobileContext = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "no-preference" });
+    const mobilePage = await mobileContext.newPage();
+    const mobileErrors = [];
+    mobilePage.on("pageerror", error => mobileErrors.push(error.message));
+    mobilePage.on("console", message => { if (message.type() === "error") mobileErrors.push(message.text()); });
+    await openAtelier(mobilePage, true);
+    const mobile = await mobilePage.evaluate(() => {
+        const el = document.querySelector("grove-atelier");
+        const canvas = el.querySelector("[data-grove-main]");
+        const controls = el.querySelector(".grove-control-deck");
+        return {
+            canvas: canvas ? { width: canvas.width, height: canvas.height, cssWidth: canvas.clientWidth, cssHeight: canvas.clientHeight } : null,
+            scrollWidth: el.scrollWidth,
+            clientWidth: el.clientWidth,
+            documentScrollWidth: document.documentElement.scrollWidth,
+            viewportWidth: innerWidth,
+            controlsWidth: controls?.clientWidth,
+            controlsScrollWidth: controls?.scrollWidth,
+            studies: getComputedStyle(el.querySelector(".grove-gallery")).gridTemplateColumns,
+        };
+    });
+    assert.ok(mobile.canvas && mobile.canvas.width > 280 && mobile.canvas.height > 150);
+    assert.ok(Math.abs(mobile.canvas.cssHeight / mobile.canvas.cssWidth - 0.5625) < 0.04, "mobile stage must stay 16:9");
+    assert.ok(mobile.scrollWidth <= mobile.clientWidth + 1, "mobile atelier must not overflow");
+    assert.ok(mobile.documentScrollWidth <= mobile.viewportWidth + 1, "mobile page must not scroll horizontally");
+    assert.ok(mobile.controlsScrollWidth <= mobile.controlsWidth + 1, "mobile controls must wrap, not scroll sideways");
+    assert.equal(mobile.studies.split(" ").length, 1, "mobile studies must be one column");
+    await mobilePage.locator(".grove-stage").screenshot({ path: resolve(outputDir, "mobile-stage.png") });
+    await mobilePage.screenshot({ path: resolve(outputDir, "mobile-panel.png"), fullPage: false });
+    assert.deepEqual(mobileErrors, [], "mobile page or console errors");
+    evidence.mobile = { ...mobile, errors: mobileErrors };
+    await mobileContext.close();
+
+    evidence.ok = true;
+    await writeFile(reportPath, JSON.stringify(evidence, null, 2));
+    console.log("Grove Atelier passed:", JSON.stringify({
+        code: evidence.desktop.code,
+        silhouette: evidence.desktop.silhouette,
+        plantStatus: evidence.desktop.plantStatus,
+        desktop: evidence.desktop.canvas,
+        mobile: evidence.mobile.canvas,
+    }, null, 2));
+} catch (error) {
+    evidence.errors.push(String(error?.stack || error));
+    await writeFile(reportPath, JSON.stringify(evidence, null, 2));
+    throw error;
+} finally {
+    await browser.close();
+    await new Promise(resolveClose => server.close(resolveClose));
+}
