@@ -54,8 +54,8 @@ residents, soldiers and the sovereign. It stores:
 | `crisis` | Residents with any need below 15 |
 | `survivalCrisis` | Residents with food or safety below 15 |
 | `crisisShare`, `survivalShare` | Crisis counts divided by `sample` (derived on load, never trusted from disk) |
-| `survivalWorst` | Lowest food-or-safety value held by any resident |
-| `workFactor` | Derived bounded workshop multiplier |
+| `survivalWorst` | Lowest food-or-safety value held by any resident; `100` when nobody is in a survival crisis |
+| `workFactor` | Derived bounded building-efficiency multiplier |
 | `moraleDrift` | Derived bounded morale change per 45-tick morale update |
 | `band` | `strained` (< 55 or a survival crisis), `steady` (55–90) or `content` (> 90 with no crisis) |
 | `year` | Publication year |
@@ -66,9 +66,12 @@ Both effects are re-derived from the stored score and survival-crisis fields on
 every read, so changing the tuning constants cannot leave a save with
 inconsistent effects.
 
-- **Workshop output:** a piecewise bounded multiplier on the existing
-  `getBuildingEfficiency()` result. Scores from 55 to 90 are neutral (×1.00).
-  Below 55, the factor falls linearly to ×0.94 at 0. Above 90, it rises
+- **Building efficiency:** a piecewise bounded multiplier on the existing
+  `getBuildingEfficiency()` result. It therefore reaches every output that
+  seam already serves — production buildings, the civic morale and gold from
+  taverns and temples, mine yield and construction — not just workshops. Direct
+  morale effects are separate and unchanged. Scores from 55 to 90 are neutral
+  (×1.00). Below 55, the factor falls linearly to ×0.94 at 0. Above 90, it rises
   linearly to ×1.03 at 100.
 - **Morale:** a piecewise drift added to the existing 45-tick morale delta.
   Scores from 55 to 90 add nothing. Below 55, the drift falls linearly to −0.5
@@ -78,12 +81,13 @@ inconsistent effects.
 
 A **survival crisis** overrides the average's bonus. Its severity is 1 at a
 need of 0 and falls to 0 at 15. The work factor is at most
-`1 − max(0.01, survivalShare × 0.1) × severity`, so even one resident costs at
-least 1% output and a widespread crisis reaches the −6% floor. The morale drift
-becomes at most `−max(0.05, survivalShare × 0.6) × severity`, so a crisis always
-weighs on the mood instead of leaving a contentment bonus in place. A crisis in
-purpose or belonging is counted and displayed but does not change these two
-effects.
+`1 − max(0.01, survivalShare × 0.1) × severity`. The `max(0.01, …)` term is a
+minimum *weight*, not a minimum whole percentage: a single resident at need 14
+with a small share costs roughly 0.07% output, while a widespread crisis at
+need 0 reaches the −6% floor. The morale drift becomes at most
+`−max(0.05, survivalShare × 0.6) × severity`, so a crisis always weighs on the
+mood instead of leaving a contentment bonus in place. A crisis in purpose or
+belonging is counted and displayed but does not change these two effects.
 
 The wide neutral band is intentional. A mature realm should not carry a
 permanent modifier just because its households are ordinary; the needs reach
@@ -122,12 +126,16 @@ field. Missing or malformed data reads as the empty neutral state:
 - band `steady`
 - sample 0, year 0, no crisis
 
-A snapshot is measured only when `sample > 0`. A stored score with `sample: 0`
-is ignored by the panel, the ledger and the morale tick, because no resident was
-actually measured. A `null`, empty, array or non-numeric score is treated as
-missing rather than as 0, so one malformed field cannot put the realm at maximum
-strain. Crisis shares are always rebuilt from `crisis`/`survivalCrisis` and
-`sample`, so a save cannot claim a crisis share without the residents. The first
+A snapshot is measured only when `sample > 0`, every one of the five needs is a
+finite number, and a claimed survival crisis has a finite `survivalWorst`. A
+stored score with `sample: 0`, missing or partial `needs`, or a survival crisis
+without its worst value is ignored by the panel, the ledger and the morale tick,
+because there is no complete resident measurement to score. A `null`, empty,
+array or non-numeric score is treated as missing rather than as 0, so one
+malformed field cannot put the realm at maximum strain. Crisis shares are always
+rebuilt from `crisis`/`survivalCrisis` and `sample`, `survivalCrisis` is clamped
+to `crisis`, and the published effects use the same rounded share as the hot
+readers, so a save cannot claim a crisis share without the residents. The first
 annual agency pass after the load republishes the real values.
 
 ## Determinism and cost

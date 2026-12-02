@@ -61,6 +61,28 @@ const finiteScore = value => {
     const numeric = Number(text);
     return Number.isFinite(numeric) ? numeric : NaN;
 };
+// One predicate owns what counts as a measured snapshot. The panel getter and
+// the two hot readers share it, so a malformed save cannot show an empty panel
+// while the ledger and morale tick still apply a stored bonus.
+function hasMeasuredHouseholdWellbeing(stored) {
+    if (!stored || typeof stored !== "object" || Array.isArray(stored)) return false;
+    if (!Number.isFinite(finiteScore(stored.score))) return false;
+    const sample = Math.floor(finiteScore(stored.sample) || 0);
+    if (sample <= 0) return false;
+    const needs = stored.needs;
+    if (!needs || typeof needs !== "object" || Array.isArray(needs)) return false;
+    for (const key of HOUSEHOLD_NEED_KEYS) {
+        if (!Number.isFinite(finiteScore(needs[key]))) return false;
+    }
+    const survivalCrisis = Math.max(0, Math.floor(finiteScore(stored.survivalCrisis) || 0));
+    return survivalCrisis <= 0 || Number.isFinite(finiteScore(stored.survivalWorst));
+}
+function survivalShareFor(survivalCrisis, sample) {
+    const boundedSample = Math.max(0, Math.floor(finiteScore(sample) || 0));
+    if (!boundedSample) return 0;
+    const boundedSurvival = Math.min(boundedSample, Math.max(0, Math.floor(finiteScore(survivalCrisis) || 0)));
+    return round3(boundedSurvival / boundedSample);
+}
 const clampShare = value => Math.max(0, Math.min(1, Number.isFinite(Number(value)) ? Number(value) : 0));
 const crisisWeight = share => share > 0 ? Math.max(0.01, Math.min(0.06, share * 0.1)) : 0;
 const survivalSeverity = worstValue => worstValue < HOUSEHOLD_CRISIS_NEED
@@ -146,9 +168,9 @@ function buildHouseholdWellbeing({ score, sample, needs, worst, crisis, survival
     for (const key of HOUSEHOLD_NEED_KEYS) normalizedNeeds[key] = needValue(needs?.[key]);
     const lowest = lowestNeed(normalizedNeeds);
     const normalizedCrisis = Math.min(normalizedSample, Math.max(0, Math.floor(finiteScore(crisis) || 0)));
-    const normalizedSurvival = Math.min(normalizedSample, Math.max(0, Math.floor(finiteScore(survivalCrisis) || 0)));
+    const normalizedSurvival = Math.min(normalizedCrisis, Math.max(0, Math.floor(finiteScore(survivalCrisis) || 0)));
     const crisisShare = normalizedSample ? round3(normalizedCrisis / normalizedSample) : 0;
-    const survivalShare = normalizedSample ? round3(normalizedSurvival / normalizedSample) : 0;
+    const survivalShare = survivalShareFor(normalizedSurvival, normalizedSample);
     const normalizedScore = clamp(score);
     const normalizedSurvivalWorst = needValue(survivalWorst);
     return {
@@ -186,19 +208,12 @@ function defaultHouseholdWellbeing() {
 
 export function getHouseholdWellbeing() {
     const stored = state.economy && typeof state.economy === "object" ? state.economy.householdWellbeing : null;
-    if (!stored || typeof stored !== "object" || Array.isArray(stored)) return defaultHouseholdWellbeing();
-    // There is no measured reading without a sample. A malformed or empty
-    // snapshot must not keep a score or an effect from disk.
+    // There is no measured reading without a sample, complete needs and a
+    // usable survival-worst value when a survival crisis is claimed. Anything
+    // incomplete reads as the empty neutral state everywhere.
+    if (!hasMeasuredHouseholdWellbeing(stored)) return defaultHouseholdWellbeing();
     const score = finiteScore(stored.score);
     const sample = Math.floor(finiteScore(stored.sample) || 0);
-    if (!Number.isFinite(score) || sample <= 0) return defaultHouseholdWellbeing();
-    const hasNeeds = Boolean(stored.needs && typeof stored.needs === "object" && !Array.isArray(stored.needs));
-    // A measured snapshot without its five need values is incomplete, not a
-    // license to invent 60s. A survival crisis without its worst value cannot
-    // be scored honestly either, so both read as the empty state.
-    if (!hasNeeds) return defaultHouseholdWellbeing();
-    const survivalCrisis = Math.max(0, Math.floor(finiteScore(stored.survivalCrisis) || 0));
-    if (survivalCrisis > 0 && !Number.isFinite(finiteScore(stored.survivalWorst))) return defaultHouseholdWellbeing();
     const needs = {};
     for (const key of HOUSEHOLD_NEED_KEYS) needs[key] = stored.needs[key];
     return buildHouseholdWellbeing({
@@ -207,33 +222,34 @@ export function getHouseholdWellbeing() {
         needs,
         worst: stored.worst,
         crisis: stored.crisis,
-        survivalCrisis,
+        survivalCrisis: stored.survivalCrisis,
         survivalWorst: stored.survivalWorst,
         year: stored.year
     });
 }
 
 // Hot-path readers used by the ledger and the morale tick. Both are scalar
-// reads and arithmetic only; they allocate nothing and require a measured
-// sample, so an empty save cannot penalize the realm.
+// reads and arithmetic only; they allocate nothing, share the measured guard
+// with the panel and use the same rounded share as the published snapshot, so
+// the displayed factors and the applied factors cannot drift apart.
 export function householdWorkFactor() {
     const stored = state.economy?.householdWellbeing;
-    const score = finiteScore(stored?.score);
-    const sample = Math.floor(finiteScore(stored?.sample) || 0);
-    if (!Number.isFinite(score) || sample <= 0) return 1;
-    const survivalCrisis = Math.max(0, Math.floor(finiteScore(stored?.survivalCrisis) || 0));
-    const survivalShare = Math.min(1, survivalCrisis / sample);
-    return workFactorFor(score, survivalShare, stored?.survivalWorst);
+    if (!hasMeasuredHouseholdWellbeing(stored)) return 1;
+    const score = clamp(stored.score);
+    const sample = Math.floor(finiteScore(stored.sample) || 0);
+    const crisis = Math.max(0, Math.floor(finiteScore(stored.crisis) || 0));
+    const survivalCrisis = Math.min(crisis, Math.max(0, Math.floor(finiteScore(stored.survivalCrisis) || 0)));
+    return workFactorFor(score, survivalShareFor(survivalCrisis, sample), stored.survivalWorst);
 }
 
 export function householdMoraleDrift() {
     const stored = state.economy?.householdWellbeing;
-    const score = finiteScore(stored?.score);
-    const sample = Math.floor(finiteScore(stored?.sample) || 0);
-    if (!Number.isFinite(score) || sample <= 0) return 0;
-    const survivalCrisis = Math.max(0, Math.floor(finiteScore(stored?.survivalCrisis) || 0));
-    const survivalShare = Math.min(1, survivalCrisis / sample);
-    return moraleDriftFor(score, survivalShare, stored?.survivalWorst);
+    if (!hasMeasuredHouseholdWellbeing(stored)) return 0;
+    const score = clamp(stored.score);
+    const sample = Math.floor(finiteScore(stored.sample) || 0);
+    const crisis = Math.max(0, Math.floor(finiteScore(stored.crisis) || 0));
+    const survivalCrisis = Math.min(crisis, Math.max(0, Math.floor(finiteScore(stored.survivalCrisis) || 0)));
+    return moraleDriftFor(score, survivalShareFor(survivalCrisis, sample), stored.survivalWorst);
 }
 
 function summarizeHouseholdWellbeing(entities, year) {

@@ -93,12 +93,12 @@ test("crisis shares are derived from counts, never trusted from disk", () => {
         survivalCrisis: 1,
         survivalShare: 0,
         survivalWorst: 0,
-        crisis: 0,
+        crisis: 1,
         crisisShare: 0
     };
     const snapshot = getHouseholdWellbeing();
     assert.equal(snapshot.survivalShare, 0.1);
-    assert.equal(snapshot.crisisShare, 0);
+    assert.equal(snapshot.crisisShare, 0.1);
     assert.equal(snapshot.band, "strained");
     assert.equal(snapshot.workFactor, 0.99);
     assert.equal(snapshot.moraleDrift, -0.06);
@@ -194,6 +194,58 @@ test("an incomplete measured snapshot reads empty instead of inventing needs", (
     state.economy.householdWellbeing = { score: 80, sample: 3, needs: ALL_GOOD, survivalCrisis: 1 };
     assert.equal(getHouseholdWellbeing().sample, 0);
     assert.equal(householdWorkFactor(), 1);
+});
+
+test("a malformed high score cannot grant a hidden bonus", () => {
+    for (const malformed of [
+        { score: 95, sample: 3 },
+        { score: 95, sample: 3, needs: {} },
+        { score: 95, sample: 3, needs: { food: 90, rest: 90, safety: 90, belonging: 90 } },
+        { score: 95, sample: 3, needs: ALL_GOOD, survivalCrisis: 1 }
+    ]) {
+        state.economy.householdWellbeing = malformed;
+        const snapshot = getHouseholdWellbeing();
+        assert.equal(snapshot.sample, 0, JSON.stringify(malformed));
+        assert.equal(snapshot.score, HOUSEHOLD_WELLBEING_NEUTRAL);
+        assert.equal(snapshot.workFactor, 1);
+        assert.equal(snapshot.moraleDrift, 0);
+        assert.equal(householdWorkFactor(), 1);
+        assert.equal(householdMoraleDrift(), 0);
+    }
+});
+
+test("a survival count cannot exceed the crisis count", () => {
+    state.economy.householdWellbeing = {
+        score: 95,
+        sample: 3,
+        needs: ALL_GOOD,
+        crisis: 0,
+        survivalCrisis: 1,
+        survivalWorst: 0
+    };
+    const snapshot = getHouseholdWellbeing();
+    assert.equal(snapshot.crisis, 0);
+    assert.equal(snapshot.survivalCrisis, 0);
+    assert.equal(snapshot.band, "content");
+    assert.ok(snapshot.workFactor > 1);
+    assert.equal(snapshot.workFactor, householdWorkFactor());
+    assert.equal(snapshot.moraleDrift, householdMoraleDrift());
+});
+
+test("the published effects exactly match the applied effects", () => {
+    const cases = [
+        { score: 95, sample: 3, needs: ALL_GOOD, crisis: 3, survivalCrisis: 3, survivalWorst: 0 },
+        { score: 95, sample: 3, needs: ALL_GOOD, crisis: 2, survivalCrisis: 1, survivalWorst: 1 },
+        { score: 54, sample: 7, needs: ALL_GOOD, crisis: 0, survivalCrisis: 0, survivalWorst: 100 },
+        { score: 20, sample: 3, needs: ALL_GOOD, crisis: 3, survivalCrisis: 3, survivalWorst: 14 },
+        { score: 91, sample: 3, needs: ALL_GOOD, crisis: 0, survivalCrisis: 0, survivalWorst: 100 }
+    ];
+    for (const reading of cases) {
+        state.economy.householdWellbeing = reading;
+        const snapshot = getHouseholdWellbeing();
+        assert.equal(snapshot.workFactor, householdWorkFactor(), JSON.stringify(reading));
+        assert.equal(snapshot.moraleDrift, householdMoraleDrift(), JSON.stringify(reading));
+    }
 });
 
 test("the statistics catalogue does not expose the raw empty counter", () => {
