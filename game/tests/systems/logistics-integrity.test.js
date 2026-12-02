@@ -990,6 +990,26 @@ test("49 two construction sites cannot reserve more stone blocks than the store 
     assertPhysicalBooks();
 });
 
+test("49b a construction delivery books its material as consumed exactly once", () => {
+    setup();
+    const warehouse = place(TYPE.WAREHOUSE, 30, 30);
+    warehouse.warehouse.stored.stoneBlocks = 10;
+    setAuditOpening(getPhysicalStockMap());
+    const site = place(TYPE.HOUSE, 40, 30);
+    site.construction = { stage: 0, progress: 0 };
+    const job = requestConstructionDelivery(site, "stoneBlocks", 6);
+    assert.ok(job, "the construction delivery should reserve material");
+    advance(80);
+    assert.equal(job.status, "done");
+    assert.equal(site.construction.delivered.stoneBlocks, 6);
+    assert.equal(warehouseStock(warehouse, "stoneBlocks"), 4);
+    const row = getGoodsAudit().rows.find(entry => entry.good === "stoneBlocks");
+    assert.equal(row.consumed, 6, "the site must book the delivered material as consumed once");
+    assert.equal(row.physical, 4);
+    assert.equal(row.balanced, true, "construction material must reconcile: " + JSON.stringify(row));
+    assertPhysicalBooks();
+});
+
 test("50 a real supply job uses free mill input capacity and releases it on cancellation", () => {
     setup();
     const warehouse = place(TYPE.WAREHOUSE, 30, 30);

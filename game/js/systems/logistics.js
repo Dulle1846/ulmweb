@@ -1007,6 +1007,15 @@ function deliverToDestination(job, carrier) {
     }
     if (job.to.kind === "construction") {
         if (!target.construction || target.construction.stage >= 3) return { ok: false, reason: "Construction is complete", missing: true };
+        // The carrier unloads into the site, where the material is spent. The
+        // physical stores lose it here, so the goods book must record a real
+        // consumption; a plain "delivered" transfer would leave the audit with
+        // production but no matching use and a permanent phantom difference.
+        recordGoodMovement({
+            type: "consumed", good: job.good, quantity,
+            from: { kind: "carrier", id: job.carrierId }, to: { kind: "construction", id: job.to.id },
+            cause: "construction-material", jobId: job.id
+        });
         markConstructionDelivered(target, job.good, quantity);
         recordDelivery(job, quantity);
         carrier.cargo = null;

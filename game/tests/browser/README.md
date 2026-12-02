@@ -191,7 +191,8 @@ The GitHub workflow uses that command through the shared
   pairs for years 1, 5 and 10 and the stewardship panel captures. Set
   `FORESTER_SEED` to `20261108`, `7` or `99` to run one seed separately,
   `FORESTER_REPORT` to change the report filename, and
-  `FORESTER_TIME_BUDGET_MS` to override the 240,000 ms runtime budget.
+  `FORESTER_TIME_BUDGET_MS` to override the runtime budget (the test default
+  is 240,000 ms; CI uses 540,000 ms for the shared runner).
 - `CLIMATE_REFERENCE_OUT` - climate artifact directory, default
   `docs/terrain-reference`.
 - `FOREST_DETAIL_OUT` - detail-sheet artifact directory, default
@@ -281,7 +282,7 @@ pushes to `ulmweb-branch` skip this nine-minute browser matrix; the deploy
 workflow still runs `npm test` and moves the production marker to that HEAD.
 
 After a successful E2E run, the job runs the three-seed Forester stewardship
-audit with an explicit `FORESTER_TIME_BUDGET_MS=240000`. The audit writes its
+audit with an explicit `FORESTER_TIME_BUDGET_MS=540000`. The audit writes its
 JSON report and PNG captures into
 `$RUNNER_TEMP/forester-stewardship-longrun`, and the job uploads them with the
 run log as `kings-and-cards-forester-stewardship-longrun`. Exceeding the budget

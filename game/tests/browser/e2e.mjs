@@ -218,6 +218,22 @@ try{
     // content instead of sampling the previous panel during the hand-off.
     const waitForPanelText=async(text,timeout=15000)=>page.waitForFunction(expected=>(document.querySelector("#command-panel-content")?.textContent||"").includes(expected),text,{timeout});
     const waitForPanelSelector=async(selector,minimum=1,timeout=15000)=>page.waitForFunction(({selector,minimum})=>document.querySelectorAll(selector).length>=minimum,{selector,minimum},{timeout});
+    // A tab click can start a second render just after the first one has
+    // mounted enough rows. Wait for the count to remain unchanged across four
+    // animation frames before asserting on it, so a replace-in-flight cannot
+    // make a complete ledger look partial.
+    const waitForStablePanelCount=async(selector,minimum=1,timeout=15000)=>page.evaluate(async({selector,minimum,timeout})=>{
+        const started=performance.now();
+        let previous=-1,stable=0;
+        while(performance.now()-started<timeout){
+            await new Promise(resolve=>requestAnimationFrame(resolve));
+            const current=document.querySelectorAll(selector).length;
+            if(current>=minimum&&current===previous)stable++;
+            else{previous=current;stable=0;}
+            if(stable>=4)return current;
+        }
+        return document.querySelectorAll(selector).length;
+    },{selector,minimum,timeout});
     await page.goto(baseUrl+"/",{waitUntil:"networkidle"});
     assert.equal(await page.title(),"KINGS & CARDS • Eternal Realm");
     assert.equal(await page.locator("#start-screen").isVisible(),true);
@@ -381,7 +397,7 @@ try{
     assert.equal(await economyNav.getAttribute("aria-current"),"page","the selected navigation item must expose aria-current=page");
     assert.equal(await economyNav.getAttribute("aria-pressed"),null,"navigation must not be announced as a toggle button");
     assert.ok(await page.locator("#command-modal").isVisible(),"keyboard activation must open the selected management screen");
-    assert.ok((await page.locator("#command-panel-content").innerText()).includes("Realm economy"),"keyboard activation must open the requested screen, not only change decoration");
+    assert.ok((await page.locator("#command-panel-content").textContent()).includes("Realm economy"),"keyboard activation must open the requested screen, not only change decoration");
     await page.locator("#command-close").click();
 
     // Phase 2 quick actions must open real game screens, not decorative controls.
@@ -391,9 +407,9 @@ try{
     assert.ok(globalDock.parent.includes("game-shell"),"the action bar must be a sibling of the game layout");
 
     await page.locator('[data-kac-dock-action="dynasty"]').click();
-    await page.waitForTimeout(150);
+    await waitForPanelText("Dynasty & lineage");
     assert.ok(await page.locator("#command-modal").isVisible(),"dynasty action must open the management dialog");
-    assert.equal(await page.locator("#command-panel-content .command-panel-intro h3").innerText(),"Dynasty & lineage");
+    assert.equal(await page.locator("#command-panel-content .command-panel-intro h3").textContent(),"Dynasty & lineage");
     assert.ok(await page.locator("#command-panel-content .dynasty-generation").count()>=1,"a new campaign must show its sovereign generation");
     await page.waitForFunction(()=>document.activeElement?.id==="command-close",null,{timeout:3000});
     await page.keyboard.press("Shift+Tab");
@@ -546,13 +562,13 @@ try{
     assert.ok(hazardTab.summary["FOOD & WATER DRAW"], "the hazard panel must expose the household demand row");
     await page.locator('[data-command-tab="kingdom"]').click();
     await waitForPanelText("Kingdom overview");
-    assert.equal(await page.locator("#command-panel-content .command-panel-intro h3").innerText(),"Kingdom overview","management must open on the live kingdom overview");
+    assert.equal(await page.locator("#command-panel-content .command-panel-intro h3").textContent(),"Kingdom overview","management must open on the live kingdom overview");
     await page.locator('[data-command-tab="kingdom"]').click();
     assert.equal(await page.locator("body > .command-deck").count(),0,"there must be no obscured duplicate navigation outside the dialog");
     await page.locator('[data-command-tab="government"]').click();
     assert.equal(await page.locator("#command-modal").isVisible(),true);
     await page.locator('[data-command="government-form"][data-value="council"]').click();
-    assert.ok((await page.locator("#command-panel-content").innerText()).includes("Crowned council"));
+    assert.ok((await page.locator("#command-panel-content").textContent()).includes("Crowned council"));
     // The royal advisor is a real resident, not a fixed label. The card must
     // expose the cited figures and the four decisions before evidence is asked.
     await page.locator("#command-panel-content .advisor-card").waitFor({ state: "visible", timeout: 10000 });
@@ -600,8 +616,8 @@ try{
     await page.locator('[data-command-tab="military"]').click();
     // Management panels hydrate progressively; wait for the selected panel's
     // heading before inspecting its live controls.
-    await page.waitForFunction(()=>document.querySelector("#command-panel-content")?.innerText.includes("Barracks & stables"),null,{timeout:10000});
-    assert.ok((await page.locator("#command-panel-content").innerText()).includes("Barracks & stables"));
+    await page.waitForFunction(()=>document.querySelector("#command-panel-content")?.textContent.includes("Barracks & stables"),null,{timeout:10000});
+    assert.ok((await page.locator("#command-panel-content").textContent()).includes("Barracks & stables"));
     const militaryBefore=await page.evaluate(async()=>{
         const {state}=await import("./js/core/state.js");
         return {population:state.entities.filter(entity=>!entity.dead&&entity.type===20).length,soldiers:state.entities.filter(entity=>!entity.dead&&entity.military).length};
@@ -625,7 +641,7 @@ try{
     assert.ok(drill&&drill.remaining>0,"training must start a real timed drill for a named soldier");
     await page.locator('[data-command-tab="health"]').click();
     await waitForPanelText("Sanitation, healers & medicine");
-    assert.ok((await page.locator("#command-panel-content").innerText()).includes("Sanitation, healers & medicine"));
+    assert.ok((await page.locator("#command-panel-content").textContent()).includes("Sanitation, healers & medicine"));
     await page.locator('[data-command="health-sanitation"]').click();
     const sanitationAfter=await page.evaluate(async()=>{
         const {state}=await import("./js/core/state.js");
@@ -717,7 +733,7 @@ try{
     await page.locator("#command-open-btn").click();
     await page.locator('[data-command-tab="faith"]').click();
     await waitForPanelText("Faith & culture");
-    assert.ok((await page.locator("#command-panel-content").innerText()).includes("Faith & culture"),"faith panel must render its own introduction");
+    assert.ok((await page.locator("#command-panel-content").textContent()).includes("Faith & culture"),"faith panel must render its own introduction");
     await page.locator("#faith-clergy-select").selectOption({index:1});
     await page.locator('[data-command="faith-appoint"]').click();
     await page.locator('[data-command="faith-festival"][data-value="harvest"]').click();
@@ -734,7 +750,7 @@ try{
     await clearRealmEvent();
     await page.locator('[data-command-tab="justice"]').click();
     await waitForPanelText("Justice & order");
-    assert.ok((await page.locator("#command-panel-content").innerText()).includes("Justice & order"),"justice panel must render its own introduction");
+    assert.ok((await page.locator("#command-panel-content").textContent()).includes("Justice & order"),"justice panel must render its own introduction");
     await page.locator("#justice-judge-select").selectOption({index:1});
     await page.locator('[data-command="justice-appoint"]').click();
     const caseFixture=await page.evaluate(async()=>{
@@ -768,7 +784,7 @@ try{
     await clearRealmEvent();
     await page.locator('[data-command-tab="research"]').click();
     await waitForPanelText("Research & knowledge");
-    assert.ok((await page.locator("#command-panel-content").innerText()).includes("Research & knowledge"),"research panel must render its own introduction");
+    assert.ok((await page.locator("#command-panel-content").textContent()).includes("Research & knowledge"),"research panel must render its own introduction");
     const researchStart=await page.evaluate(async()=>{
         const {state}=await import("./js/core/state.js");
         const {startResearch,getResearchModifiers}=await import("./js/systems/research.js");
@@ -781,7 +797,10 @@ try{
     assert.ok(researchStart.count>=1,"a completed technology must feed the shared modifier block");
     await clearRealmEvent();
     await page.locator('[data-command-tab="research"]').click();
-    await waitForPanelSelector("[data-research-tech]",24);
+    // The research panel mounts in bounded chunks; 24 rows only means the
+    // first chunks have landed, not that the five woodland technologies are
+    // missing. Wait for the full tree before counting it.
+    await waitForPanelSelector("[data-research-tech]",29);
     assert.equal(await page.locator("[data-research-tech]").count(),29,"all twenty-nine technologies must render");
     assert.ok(await page.locator('[data-research-tech][data-research-status="complete"]').count()>=1,"the completed technology must render as complete");
     const civilizationBeforeSave=await page.evaluate(async()=>{
@@ -843,7 +862,8 @@ try{
     await page.locator("#royal-consort-select").selectOption({index:1});
     await page.locator('[data-command="consort"]').click();
     await page.locator('[data-command="royal-birth"]').click();
-    assert.ok((await page.locator("#command-panel-content").innerText()).includes("LIVING ROYAL CHILDREN"));
+    await waitForPanelText("LIVING ROYAL CHILDREN");
+    assert.ok((await page.locator("#command-panel-content").textContent()).includes("LIVING ROYAL CHILDREN"));
 
     // The dynasty panel draws a connected network from persisted kinship edges.
     await page.locator('[data-command-tab="dynasty"]').click();
@@ -921,14 +941,14 @@ try{
     await page.locator('[data-command-tab="economy"]').click();
     await waitForPanelText("LATEST FINANCIAL SETTLEMENT");
     await page.locator("#command-panel-content .ledger-grid").waitFor({state:"visible",timeout:15000});
-    assert.ok((await page.locator("#command-panel-content").innerText()).includes("LATEST FINANCIAL SETTLEMENT"));
+    assert.ok((await page.locator("#command-panel-content").textContent()).includes("LATEST FINANCIAL SETTLEMENT"));
     assert.ok(await page.locator("#command-panel-content .ledger-grid").isVisible(),"economy must render the real ledger section");
     await page.locator('[data-command-tab="buildings"]').click();
     await waitForPanelText("Building register");
     // The management panel hydrates rows across frames. Wait for a finished
     // record with its atlas art, not the empty shell that arrives first.
     await waitForPanelSelector("#command-panel-content .building-record-art");
-    assert.ok((await page.locator("#command-panel-content").innerText()).includes("Building register"));
+    assert.ok((await page.locator("#command-panel-content").textContent()).includes("Building register"));
     assert.ok(await page.locator("#command-panel-content .building-record").count()>=1,"starting realm structures must be listed");
     assert.ok(await page.locator("#command-panel-content .building-record-art").count()>=1,"building register must show original sprite artwork");
     const buildingArtSources=await page.locator("#command-panel-content .building-record-art use").evaluateAll(nodes=>nodes.map(node=>node.getAttribute("href")));
@@ -1129,12 +1149,24 @@ try{
     if(await page.locator("#realm-event-modal").isVisible())await page.locator("#realm-event-dismiss").click();
     await page.locator('[data-command-tab="buildings"]').click();
     await waitForPanelText("MOVEMENT ARCHIVE");
-    await waitForPanelSelector("#command-panel-content .logistics-audit",10);
-    assert.ok((await page.locator("#command-panel-content").innerText()).includes("MOVEMENT ARCHIVE"),"transport overview must expose the movement archive");
-    assert.ok((await page.locator("#command-panel-content").innerText()).includes("GOODS AUDIT"),"transport overview must expose the goods audit");
+    // Read the live audit first, then require the hydrated panel to render
+    // exactly that complete good set. Sampling ten legacy rows let a leak in
+    // any later good stay hidden behind a green movement archive.
+    const liveAudit=await page.evaluate(async()=>{
+        const {getGoodsAudit}=await import("./js/systems/logistics.js");
+        return getGoodsAudit();
+    });
+    const expectedGoods=liveAudit.rows.map(row=>row.good).sort();
+    assert.ok(expectedGoods.length>=49,"the live audit must cover every physical good and royal food");
+    assert.equal(liveAudit.balanced,true,"the live audit must reconcile every good before the panel is read: "+JSON.stringify(liveAudit.rows.filter(row=>!row.balanced)));
+    assert.equal(await waitForStablePanelCount("#command-panel-content .logistics-audit",expectedGoods.length),expectedGoods.length,"the audit must render every physical good and royal food");
+    await waitForPanelText("MOVEMENT ARCHIVE");
+    assert.ok((await page.locator("#command-panel-content").textContent()).includes("MOVEMENT ARCHIVE"),"transport overview must expose the movement archive");
+    assert.ok((await page.locator("#command-panel-content").textContent()).includes("GOODS AUDIT"),"transport overview must expose the goods audit");
     assert.ok(await page.locator("#command-panel-content .warehouse-row").count()>=1,"the store overview must list every warehouse");
-    assert.ok(await page.locator("#command-panel-content .logistics-audit").count()>=10,"the audit must expose every physical good and royal food");
-    const blockedAudit=await page.locator("#command-panel-content .logistics-audit.is-blocked").evaluateAll(nodes=>nodes.map(node=>node.innerText));
+    const renderedGoods=await page.locator("#command-panel-content .logistics-audit").evaluateAll(nodes=>nodes.map(node=>node.dataset.auditGood).sort());
+    assert.deepEqual(renderedGoods,expectedGoods,"the rendered goods audit must cover exactly the live good set");
+    const blockedAudit=await page.locator("#command-panel-content .logistics-audit.is-blocked").evaluateAll(nodes=>nodes.map(node=>({good:node.dataset.auditGood,text:node.textContent})));
     assert.equal(blockedAudit.length,0,"a fresh realm must reconcile every physical good and royal food: "+JSON.stringify(blockedAudit));
     // The archive hydrates across animation frames and can be replaced by a
     // second tab render. Sample only after several consecutive frames agree;
@@ -1285,7 +1317,7 @@ try{
     await page.locator("#realm-event-choices .event-choice").first().click();
     await page.locator('[data-command-tab="cards"]').click();
     await waitForPanelText("Card management");
-    assert.ok((await page.locator("#command-panel-content").innerText()).includes("Card management"));
+    assert.ok((await page.locator("#command-panel-content").textContent()).includes("Card management"));
     await page.locator("#command-close").click();
 
     // A paused realm may still be inspected: clicking a structure with the
