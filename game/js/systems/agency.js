@@ -2,7 +2,8 @@
 import { state } from "../core/state.js";
 import { TYPE } from "../core/types.js";
 import { ROUTINE } from "../core/config.js";
-import { ensurePersonProfile, addPersonMemory } from "./people.js";
+import { addLog } from "../core/event-log.js";
+import { ensurePersonProfile, addPersonMemory, NEEDS } from "./people.js";
 
 const NEED_GOALS = Object.freeze({
     food: "secure_food",
@@ -12,6 +13,272 @@ const NEED_GOALS = Object.freeze({
     purpose: "find_purpose"
 });
 const clamp = value => Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+
+// Household wellbeing is the realm-facing reading of the five needs every
+// named resident already carries. It is published once per year by the same
+// pass that updates those needs, then read O(1) by the ledger and the morale
+// tick. The weights sum to one; the neutral score is the value older saves and
+// a realm without residents fall back to.
+export const HOUSEHOLD_WELLBEING_NEUTRAL = 60;
+export const HOUSEHOLD_NEED_KEYS = Object.freeze([...NEEDS]);
+export const HOUSEHOLD_NEED_WEIGHTS = Object.freeze({
+    food: 0.26,
+    rest: 0.16,
+    safety: 0.22,
+    belonging: 0.18,
+    purpose: 0.18
+});
+export const HOUSEHOLD_WORK_FACTOR_MIN = 0.94;
+export const HOUSEHOLD_WORK_FACTOR_MAX = 1.03;
+export const HOUSEHOLD_MORALE_DRIFT_MIN = -0.5;
+export const HOUSEHOLD_MORALE_DRIFT_MAX = 0.25;
+// A healthy realm sits between these two scores. The effect deliberately has
+// a wide neutral band: a mature realm should not carry a permanent modifier
+// merely because its households are ordinary. Genuine strain slows the
+// workshops; exceptional contentment is the only source of a bonus.
+export const HOUSEHOLD_STRAINED_BELOW = 55;
+export const HOUSEHOLD_CONTENT_AT = 90;
+// A need below this value is a personal crisis. Food and safety are the
+// survival needs: a resident at rock bottom there is hungry or in danger, and
+// that reaches the realm ledger even when the average is comfortable. A crisis
+// in purpose or belonging is still counted and shown, but it does not stop the
+// workshops.
+export const HOUSEHOLD_CRISIS_NEED = 15;
+
+const needValue = value => {
+    const numeric = finiteScore(value);
+    return Number.isFinite(numeric) ? Math.max(0, Math.min(100, numeric)) : 50;
+};
+const round1 = value => Math.round((Number(value) || 0) * 10) / 10;
+const round3 = value => Math.round((Number(value) || 0) * 1000) / 1000;
+// Stored save fields must be a number or a numeric string. Arrays, booleans
+// and objects are malformed, not clever ways to write 5 or 1.
+const finiteScore = value => {
+    if (typeof value === "number") return Number.isFinite(value) ? value : NaN;
+    if (typeof value !== "string") return NaN;
+    const text = value.trim();
+    if (text === "") return NaN;
+    const numeric = Number(text);
+    return Number.isFinite(numeric) ? numeric : NaN;
+};
+const clampShare = value => Math.max(0, Math.min(1, Number.isFinite(Number(value)) ? Number(value) : 0));
+const crisisWeight = share => share > 0 ? Math.max(0.01, Math.min(0.06, share * 0.1)) : 0;
+const survivalSeverity = worstValue => worstValue < HOUSEHOLD_CRISIS_NEED
+    ? 1 - worstValue / HOUSEHOLD_CRISIS_NEED : 0;
+
+// A resident with a fully met set of needs scores 100; a resident with none
+// met scores 0. The score is deliberately a weighted mean, not a minimum, so
+// one missing need visibly lowers the realm average without erasing the rest.
+export function householdWellbeingScore(person) {
+    const needs = person?.needs && typeof person.needs === "object" ? person.needs : {};
+    let score = 0;
+    for (const key of HOUSEHOLD_NEED_KEYS) score += needValue(needs[key]) * HOUSEHOLD_NEED_WEIGHTS[key];
+    return clamp(score);
+}
+
+// The average score sets a wide neutral band: ordinary realms carry no
+// permanent modifier. A survival crisis in any resident adds a bounded strain
+// on top, so one hungry or threatened resident cannot be averaged away.
+function workFactorFor(score, survivalShare = 0, survivalWorst = 100) {
+    const value = needValue(score);
+    let factor = 1;
+    if (value < HOUSEHOLD_STRAINED_BELOW) {
+        factor = HOUSEHOLD_WORK_FACTOR_MIN +
+            (value / HOUSEHOLD_STRAINED_BELOW) * (1 - HOUSEHOLD_WORK_FACTOR_MIN);
+    } else if (value > HOUSEHOLD_CONTENT_AT) {
+        factor = 1 + ((value - HOUSEHOLD_CONTENT_AT) / (100 - HOUSEHOLD_CONTENT_AT)) *
+            (HOUSEHOLD_WORK_FACTOR_MAX - 1);
+    }
+    const share = clampShare(survivalShare);
+    const severity = survivalSeverity(needValue(survivalWorst));
+    // A survival crisis cancels any average-score bonus; the realm cannot be
+    // "content" while a resident is hungry or in danger.
+    if (share > 0 && severity > 0) factor = Math.min(factor, 1 - crisisWeight(share) * severity);
+    return round3(Math.max(HOUSEHOLD_WORK_FACTOR_MIN, Math.min(HOUSEHOLD_WORK_FACTOR_MAX, factor)));
+}
+
+function moraleDriftFor(score, survivalShare = 0, survivalWorst = 100) {
+    const value = needValue(score);
+    let drift = 0;
+    if (value < HOUSEHOLD_STRAINED_BELOW) {
+        drift = HOUSEHOLD_MORALE_DRIFT_MIN * (1 - value / HOUSEHOLD_STRAINED_BELOW);
+    } else if (value > HOUSEHOLD_CONTENT_AT) {
+        drift = ((value - HOUSEHOLD_CONTENT_AT) / (100 - HOUSEHOLD_CONTENT_AT)) * HOUSEHOLD_MORALE_DRIFT_MAX;
+    }
+    const share = clampShare(survivalShare);
+    const severity = survivalSeverity(needValue(survivalWorst));
+    if (share > 0 && severity > 0) {
+        drift = Math.min(drift, -Math.max(0.05, Math.min(0.5, share * 0.6)) * severity);
+    }
+    return round3(Math.max(HOUSEHOLD_MORALE_DRIFT_MIN, Math.min(HOUSEHOLD_MORALE_DRIFT_MAX, drift)));
+}
+
+function bandFor(score, survivalShare = 0, survivalWorst = 100, crisisShare = 0) {
+    const value = needValue(score);
+    if (value < HOUSEHOLD_STRAINED_BELOW) return "strained";
+    if (clampShare(survivalShare) > 0 && survivalSeverity(needValue(survivalWorst)) > 0) return "strained";
+    if (value > HOUSEHOLD_CONTENT_AT && clampShare(crisisShare) === 0) return "content";
+    return "steady";
+}
+
+function lowestNeed(needs) {
+    let key = HOUSEHOLD_NEED_KEYS[0];
+    for (const candidate of HOUSEHOLD_NEED_KEYS) {
+        if (needs[candidate] < needs[key]) key = candidate;
+    }
+    return { key, value: needs[key] };
+}
+
+function normalizeWorst(stored, fallback) {
+    if (!stored || typeof stored !== "object" || Array.isArray(stored)) return fallback;
+    const key = HOUSEHOLD_NEED_KEYS.includes(stored.key) ? stored.key : fallback.key;
+    const value = finiteScore(stored.value);
+    return { key, value: Number.isFinite(value) ? needValue(value) : fallback.value };
+}
+
+// One builder owns the published shape. Defaults, a loaded save and the annual
+// pass all pass through it, so a snapshot with sample 0 cannot keep a score or
+// an effect from an unmeasured save, and crisis shares are always derived from
+// the counts rather than trusted from disk.
+function buildHouseholdWellbeing({ score, sample, needs, worst, crisis, survivalCrisis, survivalWorst, year }) {
+    const normalizedSample = Math.max(0, Math.floor(finiteScore(sample) || 0));
+    const normalizedNeeds = {};
+    for (const key of HOUSEHOLD_NEED_KEYS) normalizedNeeds[key] = needValue(needs?.[key]);
+    const lowest = lowestNeed(normalizedNeeds);
+    const normalizedCrisis = Math.min(normalizedSample, Math.max(0, Math.floor(finiteScore(crisis) || 0)));
+    const normalizedSurvival = Math.min(normalizedSample, Math.max(0, Math.floor(finiteScore(survivalCrisis) || 0)));
+    const crisisShare = normalizedSample ? round3(normalizedCrisis / normalizedSample) : 0;
+    const survivalShare = normalizedSample ? round3(normalizedSurvival / normalizedSample) : 0;
+    const normalizedScore = clamp(score);
+    const normalizedSurvivalWorst = needValue(survivalWorst);
+    return {
+        score: normalizedScore,
+        sample: normalizedSample,
+        needs: normalizedNeeds,
+        lowest,
+        worst: normalizeWorst(worst, lowest),
+        crisis: normalizedCrisis,
+        survivalCrisis: normalizedSurvival,
+        crisisShare,
+        survivalShare,
+        survivalWorst: normalizedSurvivalWorst,
+        workFactor: workFactorFor(normalizedScore, survivalShare, normalizedSurvivalWorst),
+        moraleDrift: moraleDriftFor(normalizedScore, survivalShare, normalizedSurvivalWorst),
+        band: bandFor(normalizedScore, survivalShare, normalizedSurvivalWorst, crisisShare),
+        year: Math.max(0, Math.floor(finiteScore(year) || 0))
+    };
+}
+
+function defaultHouseholdWellbeing() {
+    const needs = {};
+    for (const key of HOUSEHOLD_NEED_KEYS) needs[key] = HOUSEHOLD_WELLBEING_NEUTRAL;
+    return buildHouseholdWellbeing({
+        score: HOUSEHOLD_WELLBEING_NEUTRAL,
+        sample: 0,
+        needs,
+        worst: { key: HOUSEHOLD_NEED_KEYS[0], value: HOUSEHOLD_WELLBEING_NEUTRAL },
+        crisis: 0,
+        survivalCrisis: 0,
+        survivalWorst: HOUSEHOLD_WELLBEING_NEUTRAL,
+        year: 0
+    });
+}
+
+export function getHouseholdWellbeing() {
+    const stored = state.economy && typeof state.economy === "object" ? state.economy.householdWellbeing : null;
+    if (!stored || typeof stored !== "object" || Array.isArray(stored)) return defaultHouseholdWellbeing();
+    // There is no measured reading without a sample. A malformed or empty
+    // snapshot must not keep a score or an effect from disk.
+    const score = finiteScore(stored.score);
+    const sample = Math.floor(finiteScore(stored.sample) || 0);
+    if (!Number.isFinite(score) || sample <= 0) return defaultHouseholdWellbeing();
+    const hasNeeds = Boolean(stored.needs && typeof stored.needs === "object" && !Array.isArray(stored.needs));
+    // A measured snapshot without its five need values is incomplete, not a
+    // license to invent 60s. A survival crisis without its worst value cannot
+    // be scored honestly either, so both read as the empty state.
+    if (!hasNeeds) return defaultHouseholdWellbeing();
+    const survivalCrisis = Math.max(0, Math.floor(finiteScore(stored.survivalCrisis) || 0));
+    if (survivalCrisis > 0 && !Number.isFinite(finiteScore(stored.survivalWorst))) return defaultHouseholdWellbeing();
+    const needs = {};
+    for (const key of HOUSEHOLD_NEED_KEYS) needs[key] = stored.needs[key];
+    return buildHouseholdWellbeing({
+        score,
+        sample,
+        needs,
+        worst: stored.worst,
+        crisis: stored.crisis,
+        survivalCrisis,
+        survivalWorst: stored.survivalWorst,
+        year: stored.year
+    });
+}
+
+// Hot-path readers used by the ledger and the morale tick. Both are scalar
+// reads and arithmetic only; they allocate nothing and require a measured
+// sample, so an empty save cannot penalize the realm.
+export function householdWorkFactor() {
+    const stored = state.economy?.householdWellbeing;
+    const score = finiteScore(stored?.score);
+    const sample = Math.floor(finiteScore(stored?.sample) || 0);
+    if (!Number.isFinite(score) || sample <= 0) return 1;
+    const survivalCrisis = Math.max(0, Math.floor(finiteScore(stored?.survivalCrisis) || 0));
+    const survivalShare = Math.min(1, survivalCrisis / sample);
+    return workFactorFor(score, survivalShare, stored?.survivalWorst);
+}
+
+export function householdMoraleDrift() {
+    const stored = state.economy?.householdWellbeing;
+    const score = finiteScore(stored?.score);
+    const sample = Math.floor(finiteScore(stored?.sample) || 0);
+    if (!Number.isFinite(score) || sample <= 0) return 0;
+    const survivalCrisis = Math.max(0, Math.floor(finiteScore(stored?.survivalCrisis) || 0));
+    const survivalShare = Math.min(1, survivalCrisis / sample);
+    return moraleDriftFor(score, survivalShare, stored?.survivalWorst);
+}
+
+function summarizeHouseholdWellbeing(entities, year) {
+    const totals = {};
+    for (const key of HOUSEHOLD_NEED_KEYS) totals[key] = 0;
+    let scoreTotal = 0;
+    let sample = 0;
+    let crisis = 0;
+    let survivalCrisis = 0;
+    let worst = { key: HOUSEHOLD_NEED_KEYS[0], value: 100 };
+    let survivalWorst = 100;
+    for (const entity of entities) {
+        const person = entity.person;
+        if (!person?.needs) continue;
+        sample++;
+        let personCrisis = false;
+        let personSurvival = false;
+        for (const key of HOUSEHOLD_NEED_KEYS) {
+            const value = needValue(person.needs[key]);
+            totals[key] += value;
+            if (value < worst.value) worst = { key, value: round1(value) };
+            if (value < HOUSEHOLD_CRISIS_NEED) {
+                personCrisis = true;
+                if ((key === "food" || key === "safety") && value < survivalWorst) survivalWorst = value;
+            }
+            if ((key === "food" || key === "safety") && value < HOUSEHOLD_CRISIS_NEED) personSurvival = true;
+        }
+        if (personCrisis) crisis++;
+        if (personSurvival) survivalCrisis++;
+        scoreTotal += householdWellbeingScore(person);
+    }
+    const needs = {};
+    for (const key of HOUSEHOLD_NEED_KEYS) needs[key] = sample ? round1(totals[key] / sample) : HOUSEHOLD_WELLBEING_NEUTRAL;
+    const score = sample ? clamp(scoreTotal / sample) : HOUSEHOLD_WELLBEING_NEUTRAL;
+    return buildHouseholdWellbeing({
+        score,
+        sample,
+        needs,
+        worst: sample ? worst : { key: HOUSEHOLD_NEED_KEYS[0], value: HOUSEHOLD_WELLBEING_NEUTRAL },
+        crisis,
+        survivalCrisis,
+        survivalWorst: sample ? round1(survivalWorst) : HOUSEHOLD_WELLBEING_NEUTRAL,
+        year
+    });
+}
 
 function hasNearbyThreat(entity, enemies) {
     for (const enemy of enemies) {
@@ -121,6 +388,22 @@ export function updatePersonalAgency() {
         person.lastNeedsYear = year;
         if (transitionGoal(person, chooseGoal(person), year, tick)) goalChanges++;
         updated++;
+    }
+    // The same bounded resident list now publishes one realm-level reading.
+    // A band change is a player-visible event; repeating the same band every
+    // year would only fill the log, so the notice fires on the transition.
+    const wellbeing = summarizeHouseholdWellbeing(residents, year);
+    const previous = economy.householdWellbeing;
+    economy.householdWellbeing = wellbeing;
+    if (previous && previous.band !== wellbeing.band) {
+        const detail = wellbeing.band === "strained"
+            ? (wellbeing.survivalCrisis > 0
+                ? wellbeing.survivalCrisis + " in survival crisis · weakest survival need " + wellbeing.survivalWorst + "/100 · workshops ×" + wellbeing.workFactor
+                : "weakest average: " + wellbeing.lowest.key + " " + wellbeing.lowest.value + "/100")
+            : "workshops ×" + wellbeing.workFactor + " · morale " + (wellbeing.moraleDrift >= 0 ? "+" : "") + wellbeing.moraleDrift + " per morale check";
+        addLog("Household wellbeing is " + wellbeing.band + " (" + wellbeing.score + "/100) · " + detail,
+            wellbeing.band === "strained" ? "#d08b5b" : wellbeing.band === "content" ? "#8fb573" : "#a3a3a3",
+            "population");
     }
     return { updated, goalChanges };
 }

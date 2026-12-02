@@ -9,6 +9,7 @@ import { state } from "../core/state.js";
 import { TYPE } from "../core/types.js";
 import { isHousingType, housingCapacityFor } from "./city-config.js";
 import { ensurePersonProfile, PERSON_SPECIES } from "./people.js";
+import { getHouseholdWellbeing } from "./agency.js";
 import { RELIGIONS, TRADITIONS } from "./identity.js";
 
 export const POPULATION_REGISTER_VERSION = 1;
@@ -832,6 +833,7 @@ export function getPopulationSnapshot() {
         history: register.history.map(item => ({ ...item })),
         lastCensusYear: register.lastCensusYear,
         lastCensusTick: register.lastCensusTick,
+        wellbeing: getHouseholdWellbeing(),
         modifiers: getCitizenModifiers()
     };
 }

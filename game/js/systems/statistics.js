@@ -15,6 +15,7 @@ import { getJusticeSnapshot } from "./justice.js";
 import { getCourtSnapshot } from "./court.js";
 import { getJobSkill } from "./skills.js";
 import { getPathCacheStats } from "../simulation/villagers.js";
+import { getHouseholdWellbeing } from "./agency.js";
 
 export const STATISTICS_CATEGORIES = Object.freeze([
     { id: "overview", label: "Overview" },
@@ -46,7 +47,10 @@ const SKIPPED_KEYS = new Set([
     "id", "personid", "targetid", "seed", "worldseed", "version", "revision",
     "lasttick", "nextjobid", "nextcarrierid", "ctx", "canvas", "terraincanvas",
     "fogcanvas", "terrainCanvasEl", "terrainCleanCanvas", "minimapCanvas", "minimapCtx", "heightMap",
-    "moistureMap", "temperatureMap", "terrainCanvas", "hazardMoisture", "fogCanvas"
+    "moistureMap", "temperatureMap", "terrainCanvas", "hazardMoisture", "fogCanvas",
+    // The curated HOUSEHOLD WELLBEING rows own this field. The raw ledger tree
+    // must not expose a fabricated 60 when the annual sample is empty.
+    "householdwellbeing"
 ].map(key => key.toLowerCase()));
 const PRIMITIVE = value => value === null || ["string", "number", "boolean"].includes(typeof value);
 const categoryOrder = new Map(STATISTICS_CATEGORIES.map((entry, index) => [entry.id, index]));
@@ -326,6 +330,22 @@ export function buildStatisticsCatalog() {
     add("population", "Average morale need", round(average(livePeople.map(entity => entity.person.needs?.belonging))), { group: "AVERAGES", unit: "/ 100" });
     add("population", "Average safety need", round(average(livePeople.map(entity => entity.person.needs?.safety))), { group: "AVERAGES", unit: "/ 100" });
     add("population", "Average purpose need", round(average(livePeople.map(entity => entity.person.needs?.purpose))), { group: "AVERAGES", unit: "/ 100" });
+    const wellbeing = getHouseholdWellbeing();
+    if (!wellbeing.sample) {
+        add("population", "Annual household wellbeing", "Awaiting the first annual census", { group: "HOUSEHOLD WELLBEING" });
+    } else {
+        add("population", "Annual household wellbeing", wellbeing.score, { group: "HOUSEHOLD WELLBEING", unit: "/ 100" });
+        add("population", "Residents in sample", wellbeing.sample, { group: "HOUSEHOLD WELLBEING" });
+        add("population", "Residents in crisis", wellbeing.crisis, { group: "HOUSEHOLD WELLBEING" });
+        add("population", "Survival crises (food or safety)", wellbeing.survivalCrisis, { group: "HOUSEHOLD WELLBEING" });
+        add("population", "Work spirit", round(wellbeing.workFactor * 100), { group: "HOUSEHOLD WELLBEING", unit: "% of neutral" });
+        add("population", "Morale drift per morale check", round(wellbeing.moraleDrift * 100) / 100, { group: "HOUSEHOLD WELLBEING" });
+        add("population", "Weakest average need", humanizeKey(wellbeing.lowest.key) + " · " + wellbeing.lowest.value + "/100", { group: "HOUSEHOLD WELLBEING" });
+        add("population", "Worst single need", humanizeKey(wellbeing.worst.key) + " · " + wellbeing.worst.value + "/100", { group: "HOUSEHOLD WELLBEING" });
+        for (const need of ["food", "rest", "safety", "belonging", "purpose"]) {
+            add("population", "Annual " + humanizeKey(need) + " need", wellbeing.needs[need], { group: "HOUSEHOLD NEEDS · ANNUAL", unit: "/ 100" });
+        }
+    }
     for (const [species, count] of countBy(livePeople, entity => entity.person.species)) {
         add("population", "Residents", count, { group: "SPECIES · " + humanizeKey(species) });
         add("population", "Average age", round(average(livePeople.filter(entity => String(entity.person.species) === species).map(entity => entity.person.ageYears))), { group: "SPECIES · " + humanizeKey(species), unit: "years" });

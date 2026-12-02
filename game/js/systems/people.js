@@ -20,7 +20,7 @@ const FIRST_NAMES=["Aldric","Alwen","Bryn","Cedric","Dain","Eira","Elric","Fen",
 const FAMILY_NAMES=["Ashford","Blackbriar","Copperfield","Dawnmere","Elderbrook","Frostmantle","Goldleaf","Hollowmere","Ironwood","Juniper","Kestrel","Longstride","Moonbrook","Northwind","Oakenshield","Pineward","Quickwater","Ravencrest","Stonehelm","Thornfield","Umber","Valewood","Wintermere","Yarrow"];
 const SPECIES_IDS=Object.keys(PERSON_SPECIES);
 const TRAITS=["ambition","courage","compassion","greed","sociability","discipline","curiosity","piety","distrust","patience"];
-const NEEDS=["food","rest","safety","belonging","purpose"];
+export const NEEDS=["food","rest","safety","belonging","purpose"];
 const clamp=(value,fallback=50)=>Number.isFinite(Number(value))?Math.max(0,Math.min(100,Number(value))):fallback;
 const pick=(items,stream)=>items[randInt(0,items.length,stream)];
 function lifeStage(age,species){const maturity=PERSON_SPECIES[species]?.maturation??16;if(age<maturity)return "young";if(age<(PERSON_SPECIES[species]?.lifespan??80)*0.72)return "adult";return "elder";}

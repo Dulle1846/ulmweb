@@ -25,6 +25,7 @@ import {
 import { recordNaturalDeath } from "./mortality.js";
 import { getSpecialBiomeInfluence } from "./special-biome-couplings.js";
 import { getHazardFoodDemandFactor, getHazardWorkFactor } from "./hazard-modifiers.js";
+import { householdWorkFactor } from "./agency.js";
 
 export const ECONOMY_INTERVAL = 20;
 export const DAYS_PER_LEDGER = 20;
@@ -158,7 +159,7 @@ export function getBuildingEfficiency(building, workforce = null) {
     const biomeProduction = 1 + getSpecialBiomeInfluence().city.production;
     return Math.max(0, Math.min(1.15, Math.min(1, workers / capacity) * biomeProduction)) * productivity * getCitizenModifiers().productivity * skillFactor *
         Math.max(0.7, Math.min(1.30, 1 + Number(civicModifiers.production || 0))) *
-        getFoodCrisisProductivity() * getDebtProductivity() * getHazardWorkFactor();
+        getFoodCrisisProductivity() * getDebtProductivity() * getHazardWorkFactor() * householdWorkFactor();
 }
 
 // Startup warm-up for the modifier caches used by the first settlement

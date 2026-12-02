@@ -1,13 +1,35 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.109.4`
-**Next development line:** `3.109.4-dev`
+**Current production version:** `3.110.0`
+**Next development line:** `3.110.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
-**Last repository verification:** 2026-12-01 (UTC)
+**Last repository verification:** 2026-12-02 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.110.0 — Household wellbeing reaches the ledger
+
+The five needs every named resident already carries — food, rest, safety,
+belonging and purpose — now settle into one bounded annual household-wellbeing
+snapshot. The same yearly pass that updates those needs publishes the realm
+average, its weakest need, a bounded work-spirit factor (0.94–1.03×) and a
+bounded morale drift per morale check (−0.5 to +0.25). A wide neutral band
+means an ordinary healthy realm carries no permanent modifier; only genuine
+strain or exceptional contentment moves the ledger. A survival crisis in any
+resident — food or safety below 15 — cancels the average's bonus and
+adds a bounded work and morale penalty, so one hungry resident cannot be
+averaged away. The existing workshop ledger and
+the 45-tick morale update read that one value; the PEOPLE panel and Statistics
+expose the score, the weakest need and both effects, so a player can trace a
+strained household to slower workshops and a darker mood.
+
+The snapshot is additive inside the existing economy save object, re-derived
+on load and neutral (60) for older saves. No schema bump, no per-frame scan and
+no new random stream: one annual pass over the bounded resident list, one O(1)
+read per building settlement and per morale tick. The score is a weighted mean,
+so one unmet need lowers the average without erasing the other four.
 
 ## 3.109.4 — Save/load derived views on the bounded hydrology line
 

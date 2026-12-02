@@ -128,7 +128,29 @@ function populationIntro() {
 }
 
 function overviewMarkup(snapshot) {
-    return '<div id="population-overview" class="command-summary"><div><small>CITIZENS</small><strong>' + number(snapshot.population) + '</strong></div><div><small>HOUSEHOLDS</small><strong>' + number(snapshot.households.length) + '</strong></div><div><small>AVERAGE AGE</small><strong>' + snapshot.avgAge + '</strong></div><div><small>EMPLOYED</small><strong>' + number(snapshot.employed) + ' / ' + number(snapshot.civilians) + '</strong></div><div><small>LOYALTY</small><strong>' + snapshot.avgLoyalty + '</strong></div><div><small>HAPPINESS</small><strong>' + snapshot.avgHappiness + '</strong></div><div><small>BIRTHS</small><strong>' + number(snapshot.births) + '</strong></div><div><small>DEATHS</small><strong>' + number(snapshot.deaths) + '</strong></div></div>';
+    const wellbeing = snapshot.wellbeing || {};
+    const wellbeingScore = wellbeing.sample > 0 ? number(wellbeing.score) : "—";
+    return '<div id="population-overview" class="command-summary"><div><small>CITIZENS</small><strong>' + number(snapshot.population) + '</strong></div><div><small>HOUSEHOLDS</small><strong>' + number(snapshot.households.length) + '</strong></div><div><small>AVERAGE AGE</small><strong>' + snapshot.avgAge + '</strong></div><div><small>EMPLOYED</small><strong>' + number(snapshot.employed) + ' / ' + number(snapshot.civilians) + '</strong></div><div><small>LOYALTY</small><strong>' + snapshot.avgLoyalty + '</strong></div><div><small>HAPPINESS</small><strong>' + snapshot.avgHappiness + '</strong></div><div><small>WELLBEING</small><strong>' + wellbeingScore + '</strong></div><div><small>BIRTHS</small><strong>' + number(snapshot.births) + '</strong></div><div><small>DEATHS</small><strong>' + number(snapshot.deaths) + '</strong></div></div>';
+}
+
+function wellbeingMarkup(snapshot) {
+    const wellbeing = snapshot.wellbeing || {};
+    if (!wellbeing.sample) return '<p class="command-note">Household wellbeing is measured by the annual census; no census has run yet.</p>';
+    const band = wellbeing.band || "steady";
+    const lowest = wellbeing.lowest || { key: "—", value: 0 };
+    const worst = wellbeing.worst || lowest;
+    const crisis = Math.max(0, Number(wellbeing.crisis) || 0);
+    const crisisNote = crisis > 0
+        ? " · " + crisis + (crisis === 1 ? " resident" : " residents") + " in crisis (worst " + esc(worst.key) + " " + number(worst.value) + "/100)"
+        : "";
+    const sentence = crisis > 0
+        ? (band === "content" ? "Content households lift the workshops, but some residents are in crisis."
+            : band === "strained" ? "A critical need is unmet; the realm is strained."
+                : "The realm average is steady, but some residents are in crisis.")
+        : (band === "content" ? "Content households lift the workshops and the mood."
+            : band === "strained" ? "Strained households slow the workshops and darken the mood."
+                : "Households are steady.");
+    return '<p class="command-note"><strong>HOUSEHOLD WELLBEING ' + number(wellbeing.score) + ' / 100</strong> · work spirit ×' + amount(wellbeing.workFactor) + ' · morale ' + (Number(wellbeing.moraleDrift) >= 0 ? '+' : '') + amount(wellbeing.moraleDrift) + ' per morale check · weakest average ' + esc(lowest.key) + ' ' + number(lowest.value) + '/100' + crisisNote + '. ' + esc(sentence) + '</p>';
 }
 
 function populationView(snapshot) {
@@ -155,7 +177,7 @@ function populationView(snapshot) {
 function registerOpenMarkup(snapshot, view, staged) {
     const effects = snapshot.modifiers;
     return '<div class="population-effects"><span>TAX YIELD<b>×' + amount(effects.taxEfficiency) + '</b></span><span>BUILDING OUTPUT<b>×' + amount(effects.productivity) + '</b></span><span>LEGITIMACY PRESSURE<b>' + (effects.legitimacyPressure >= 0 ? "+" : "") + amount(effects.legitimacyPressure) + '</b></span><span>SOLDIER QUALITY<b>×' + amount(effects.militaryQuality) + '</b></span><span>HOUSEHOLD WEALTH<b>' + amount(snapshot.wealth) + ' GOLD</b></span><span>AVG TALENT<b>' + snapshot.avgTalent + '</b></span></div>' +
-        '<p class="command-note">Annual census year ' + (snapshot.lastCensusYear || "—") + ' · ' + (snapshot.civilians || 0) + ' civilians + ' + (snapshot.soldiers || 0) + ' soldiers · ' + number(snapshot.unhoused) + ' unhoused · ' + number(snapshot.emigration) + ' departures recorded. The panel updates as the simulation advances; no value is forecast or synthesized.</p>' +
+        '<p class="command-note">Annual census year ' + (snapshot.lastCensusYear || "—") + ' · ' + (snapshot.civilians || 0) + ' civilians + ' + (snapshot.soldiers || 0) + ' soldiers · ' + number(snapshot.unhoused) + ' unhoused · ' + number(snapshot.emigration) + ' departures recorded. The panel updates as the simulation advances; no value is forecast or synthesized.</p>' + wellbeingMarkup(snapshot) +
         '<div class="command-section-title">CITIZEN REGISTER · ' + number(snapshot.population) + ' RECORDED</div><div id="population-filter-bar" class="population-filter-bar">' + view.filterBar + '</div><div class="command-inline"><input id="population-search" type="search" value="' + esc(populationQuery) + '" placeholder="Search name, trade or household" aria-label="Search the citizen register"><span class="command-note">' + view.visible.length + ' matching · showing ' + (view.shown.length ? (view.citizenPage.start + 1) + '–' + view.citizenPage.end : '0') + ' of ' + view.visible.length + '</span></div>' +
         '<div id="population-citizen-list" class="population-citizen-list"' + (staged ? " data-population-citizen-stream" : "") + '>';
 }
