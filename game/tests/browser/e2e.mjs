@@ -218,7 +218,22 @@ try{
     // content instead of sampling the previous panel during the hand-off.
     const waitForPanelText=async(text,timeout=15000)=>page.waitForFunction(expected=>(document.querySelector("#command-panel-content")?.textContent||"").includes(expected),text,{timeout});
     const waitForPanelSelector=async(selector,minimum=1,timeout=15000)=>page.waitForFunction(({selector,minimum})=>document.querySelectorAll(selector).length>=minimum,{selector,minimum},{timeout});
-    const waitForPanelCount=async(selector,expected,timeout=15000)=>page.waitForFunction(({selector,expected})=>document.querySelectorAll(selector).length===expected,{selector,expected},{timeout});
+    const waitForPanelAudit=async(expected,timeout=15000)=>{
+        const handle=await page.waitForFunction(wanted=>{
+            const panel=document.querySelector("#command-panel-content");
+            if(!panel)return false;
+            const text=panel.textContent||"";
+            if(!text.includes("MOVEMENT ARCHIVE")||!text.includes("GOODS AUDIT"))return false;
+            const goods=[...panel.querySelectorAll(".logistics-audit")].map(node=>node.dataset.auditGood).sort();
+            if(goods.length!==wanted.length||goods.some((good,index)=>good!==wanted[index]))return false;
+            return {
+                goods,
+                warehouses:panel.querySelectorAll(".warehouse-row").length,
+                blocked:[...panel.querySelectorAll(".logistics-audit.is-blocked")].map(node=>({good:node.dataset.auditGood,text:node.textContent}))
+            };
+        },expected,{timeout});
+        return handle.jsonValue();
+    };
     await page.goto(baseUrl+"/",{waitUntil:"networkidle"});
     assert.equal(await page.title(),"KINGS & CARDS • Eternal Realm");
     assert.equal(await page.locator("#start-screen").isVisible(),true);
@@ -1148,16 +1163,11 @@ try{
     const expectedGoods=liveAudit.rows.map(row=>row.good).sort();
     assert.ok(expectedGoods.length>=49,"the live audit must cover every physical good and royal food");
     assert.equal(liveAudit.balanced,true,"the live audit must reconcile every good before the panel is read: "+JSON.stringify(liveAudit.rows.filter(row=>!row.balanced)));
-    await waitForPanelCount("#command-panel-content .logistics-audit",expectedGoods.length);
-    await waitForPanelText("MOVEMENT ARCHIVE");
-    assert.ok((await page.locator("#command-panel-content").textContent()).includes("MOVEMENT ARCHIVE"),"transport overview must expose the movement archive");
-    assert.ok((await page.locator("#command-panel-content").textContent()).includes("GOODS AUDIT"),"transport overview must expose the goods audit");
-    assert.ok(await page.locator("#command-panel-content .warehouse-row").count()>=1,"the store overview must list every warehouse");
-    assert.equal(await page.locator("#command-panel-content .logistics-audit").count(),expectedGoods.length,"the audit must render every physical good and royal food");
-    const renderedGoods=await page.locator("#command-panel-content .logistics-audit").evaluateAll(nodes=>nodes.map(node=>node.dataset.auditGood).sort());
-    assert.deepEqual(renderedGoods,expectedGoods,"the rendered goods audit must cover exactly the live good set");
-    const blockedAudit=await page.locator("#command-panel-content .logistics-audit.is-blocked").evaluateAll(nodes=>nodes.map(node=>({good:node.dataset.auditGood,text:node.textContent})));
-    assert.equal(blockedAudit.length,0,"a fresh realm must reconcile every physical good and royal food: "+JSON.stringify(blockedAudit));
+    const panelAudit=await waitForPanelAudit(expectedGoods);
+    assert.equal(panelAudit.goods.length,expectedGoods.length,"the audit must render every physical good and royal food");
+    assert.deepEqual(panelAudit.goods,expectedGoods,"the rendered goods audit must cover exactly the live good set");
+    assert.ok(panelAudit.warehouses>=1,"the store overview must list every warehouse");
+    assert.equal(panelAudit.blocked.length,0,"a fresh realm must reconcile every physical good and royal food: "+JSON.stringify(panelAudit.blocked));
     // The archive hydrates across animation frames and can be replaced by a
     // second tab render. Sample only after several consecutive frames agree;
     // the bound itself is still asserted at full strength.

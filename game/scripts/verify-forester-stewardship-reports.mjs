@@ -14,12 +14,8 @@ const dir = resolve(process.env.FORESTER_REPORT_DIR || "docs/forester-stewardshi
 const reports = [];
 
 for (const seed of EXPECTED_SEEDS) {
-    const candidates = [
-        resolve(dir, `forester-${seed}.json`),
-        resolve(dir, String(seed), `forester-${seed}.json`)
-    ];
-    const path = candidates.find(candidate => existsSync(candidate));
-    assert.ok(path, `missing report for seed ${seed} (looked in ${candidates.join(", ")})`);
+    const path = resolve(dir, String(seed), `forester-${seed}.json`);
+    assert.ok(existsSync(path), `missing report for seed ${seed}: ${path}`);
     const report = JSON.parse(await readFile(path, "utf8"));
     assert.equal(report.years, YEARS, `${path} must cover ten years`);
     assert.equal(report.timeBudgetMs, TIME_BUDGET_MS, `${path} must use the original per-seed budget`);
@@ -32,6 +28,10 @@ for (const seed of EXPECTED_SEEDS) {
     assert.deepEqual(result.rows.map(row => Number(row.year)),
         Array.from({length: YEARS}, (_, index) => index + 1),
         `seed ${seed} must record years 1 through 10 in order`);
+    const incompleteYears = result.rows.filter(row =>
+        row.status !== "Forest is fully grown" || !(Number(row.lowestFill) > 0.6));
+    assert.equal(incompleteYears.length, 0,
+        `seed ${seed} must end every year fully grown above 60% fill: ${JSON.stringify(incompleteYears)}`);
     assert.equal(result.final.year, YEARS, `seed ${seed} must end in year ${YEARS}`);
     assert.equal(result.final.status, "Forest is fully grown",
         `seed ${seed} must finish with a fully grown forest`);

@@ -186,13 +186,13 @@ The GitHub workflow uses that command through the shared
   `docs/forester-stewardship`. The audit writes `forester-stewardship.json`
   plus cut-over/progress/grown map and management screenshots.
 - `FORESTER_LONGTERM_OUT` - directory for the ten-year Forester evidence,
-  default `docs/forester-stewardship-longrun`. Three seeds write one
-  `forester-stewardship-longrun.json` with a `seeds` array plus cut/grown map
-  pairs for years 1, 5 and 10 and the stewardship panel captures. Set
-  `FORESTER_SEED` to `20261108`, `7` or `99` to run one seed separately,
-  `FORESTER_REPORT` to change the report filename, and
-  `FORESTER_TIME_BUDGET_MS` to override the 240,000 ms default (CI gives each
-  seed 330,000 ms).
+  default `docs/forester-stewardship-longrun`. The combined default run writes
+  one `forester-stewardship-longrun.json` with a `seeds` array plus cut/grown
+  map pairs for years 1, 5 and 10 and the stewardship panel captures. CI sets
+  `FORESTER_SEED` (`20261108`, `7` or `99`) and writes one
+  `forester-<seed>.json` per seed directory. `FORESTER_REPORT` changes the
+  report filename and `FORESTER_TIME_BUDGET_MS` overrides the 240,000 ms
+  default (CI gives each seed 330,000 ms).
 - `CLIMATE_REFERENCE_OUT` - climate artifact directory, default
   `docs/terrain-reference`.
 - `FOREST_DETAIL_OUT` - detail-sheet artifact directory, default
@@ -226,9 +226,9 @@ The GitHub workflow uses that command through the shared
   planted, with a 95.8 % low point and a 100 % end point in all 30 years. It
   samples the canvas to count the real red markers (one to three per cut, none
   after recovery), hashes the terrain raster on every cut/grown pair, and reads
-  the stewardship DOM every year. The three-seed run completes in 162.7 s under
-  its explicit 240 s budget. Images and JSON are written under
-  `docs/forester-stewardship-longrun/`.
+  the stewardship DOM every year. The three seeds take about 420 s locally;
+  CI runs them as three ~132 s steps under 330,000 ms each. Images and JSON are
+  written under `docs/forester-stewardship-longrun/`.
 - Legacy saves with missing logistics fields, legacy warehouse filters,
   fractional/negative stock, stale reservations and an oversized legacy job.
 - Recovery from a corrupt primary save through the device-local backup.
