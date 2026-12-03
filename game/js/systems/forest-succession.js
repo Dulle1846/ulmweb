@@ -34,6 +34,14 @@ const MAX_STEP_DAYS = 30;
 const EVENT_INTERVAL_DAYS = 140;
 const SPREAD_INTERVAL_DAYS = 12;
 const MAX_SPREAD_PER_PASS = 4;
+// A mature wetland can hold thousands of active disturbance records. The
+// twelve-day spread pass used to sweep every one in a single tick; on the 4x
+// low-end profile that was a 44-86 ms task and the only remaining swamp
+// cold-start long task. Sweep a deterministic rotating window instead. Every
+// record is still visited in insertion order, the cadence and the four-spread
+// cap are unchanged, and the complete roster is covered over consecutive
+// passes rather than in one frame.
+const SPREAD_SCAN_LIMIT = 192;
 const CONTROL_DAYS = 90;
 const FIREBREAK_DAYS = 1200;
 const FIREBREAK_RADIUS = 1;
@@ -72,6 +80,7 @@ function emptyModel(seed) {
         lastEventDay: 0,
         daysSinceEvent: 0,
         daysSinceSpread: 0,
+        spreadCursor: 0,
         spreadings: 0,
         suppressed: 0,
         planted: 0,
@@ -628,10 +637,19 @@ function spreadDisturbances(model) {
     // Spread order must stay in tile-creation order for deterministic saves.
     // Iterate the maintained active list (also insertion-ordered) instead of
     // every recovered record: a mature wetland can hold thousands of old
-    // scars, and re-evaluating each one every twelve days was the remaining
-    // low-end spike. The snapshot preserves the old "do not visit records
-    // created during this pass" rule.
-    const keys = activeKeyList(model).slice();
+    // scars. The snapshot preserves the old "do not visit records created
+    // during this pass" rule, while the rotating window bounds the tick.
+    const active = activeKeyList(model);
+    const total = active.length;
+    if (!total) {
+        model.spreadCursor = 0;
+        return 0;
+    }
+    const start = Math.max(0, Math.floor(number(model.spreadCursor))) % total;
+    const keys = [];
+    const scan = Math.min(total, SPREAD_SCAN_LIMIT);
+    for (let offset = 0; offset < scan; offset++) keys.push(active[(start + offset) % total]);
+    model.spreadCursor = (start + scan) % total;
     let tileCount = Object.keys(model.tiles).length;
     let spreads = 0;
 
@@ -1240,6 +1258,7 @@ export function serializeForestSuccession() {
         lastEventDay: Math.max(0, Math.floor(number(model.lastEventDay))),
         daysSinceEvent: Math.max(0, Math.floor(number(model.daysSinceEvent))),
         daysSinceSpread: Math.max(0, Math.floor(number(model.daysSinceSpread))),
+        spreadCursor: Math.max(0, Math.floor(number(model.spreadCursor))),
         spreadings: Math.max(0, Math.floor(number(model.spreadings))),
         suppressed: Math.max(0, Math.floor(number(model.suppressed))),
         planted: Math.max(0, Math.floor(number(model.planted))),
@@ -1429,6 +1448,7 @@ export function restoreForestSuccession(snapshot) {
         lastEventDay: Math.max(0, Math.floor(number(snapshot.lastEventDay))),
         daysSinceEvent: Math.max(0, Math.floor(number(snapshot.daysSinceEvent))),
         daysSinceSpread: Math.max(0, Math.floor(number(snapshot.daysSinceSpread))),
+        spreadCursor: Math.max(0, Math.floor(number(snapshot.spreadCursor))),
         spreadings: Math.max(0, Math.floor(number(snapshot.spreadings))),
         suppressed: Math.max(0, Math.floor(number(snapshot.suppressed))),
         planted: Math.max(0, Math.floor(number(snapshot.planted))),

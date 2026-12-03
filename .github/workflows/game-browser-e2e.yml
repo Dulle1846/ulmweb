@@ -24,6 +24,7 @@ on:
       - "!game/scripts/write-deployment-receipt.mjs"
       - "!game/scripts/verify-deployment-receipt.mjs"
       - "!game/scripts/sync-deployment-record.mjs"
+      - "!game/scripts/wait-for-browser-matrix.mjs"
       - "!game/tests/release/**"
       - ".github/workflows/game-browser-e2e.yml"
       - ".github/actions/setup-game-e2e/**"
@@ -143,9 +144,10 @@ jobs:
   coldstart:
     name: Swamp cold-start comparison
     runs-on: ubuntu-24.04
-    # Two full attempts plus the 120 s cooldown need about 19 minutes on a
-    # shared runner. The old job/step limits killed the retry before it could
-    # produce a verdict; the performance contract itself is unchanged.
+    # The exact comparison runs once. A retry cannot turn a red contract green:
+    # the receipt links this workflow as the matrix proof, so a flaky pass must
+    # be fixed rather than retried. The step and job ceilings cover one full
+    # savanna-plus-swamp comparison with artifact upload.
     timeout-minutes: 35
     steps:
       - name: Check out repository
@@ -156,23 +158,8 @@ jobs:
         working-directory: game
         timeout-minutes: 30
         run: |
-          set +e
-          for attempt in 1 2; do
-            echo "Cold-start comparison attempt ${attempt}/2"
-            npm run test:coldstart:compare 2>&1 | tee "$RUNNER_TEMP/swamp-coldstart-attempt-${attempt}.log"
-            code=${PIPESTATUS[0]}
-            if [ "$code" -eq 0 ]; then
-              break
-            fi
-            if [ "$attempt" -eq 1 ]; then
-              # The 4x-throttled app-work p95 is sensitive to noisy shared
-              # runners. Retry the identical contract after the other browser
-              # jobs have had time to finish; a second failure still fails CI.
-              echo "Cold-start comparison failed; cooling down before one exact retry."
-              sleep 120
-            fi
-          done
-          exit "$code"
+          set -o pipefail
+          npm run test:coldstart:compare 2>&1 | tee "$RUNNER_TEMP/swamp-coldstart.log"
       - name: Upload cold-start artifacts
         if: always()
         uses: actions/upload-artifact@v4
@@ -183,7 +170,7 @@ jobs:
             artifacts/swamp-coldstart-report.json
             artifacts/swamp-coldstart-swamp.json
             artifacts/swamp-coldstart-savanna.json
-            ${{ runner.temp }}/swamp-coldstart-attempt-*.log
+            ${{ runner.temp }}/swamp-coldstart.log
           if-no-files-found: warn
           retention-days: 7
 

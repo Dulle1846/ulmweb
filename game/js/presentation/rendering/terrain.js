@@ -26,7 +26,7 @@ import { drawTundra, drawTundraTree } from './tundra-render.js';
 import { drawTaiga, drawTaigaIce, drawTaigaTree } from './taiga-render.js';
 import { isSavannaSite, savannaProfileAt } from '../../world/savanna-ecology.js';
 import { drawSavanna, drawSavannaTree } from './savanna-render.js';
-import { isSwampSite, swampProfileAt } from '../../world/swamp-ecology.js';
+import { isSwampSite, swampProfileAt, swampWindTuftAt } from '../../world/swamp-ecology.js';
 import { drawSwamp, drawSwampTree } from './swamp-render.js';
 import { isMountainSite, mountainProfileAt } from '../../world/mountain-ecology.js';
 import { mountainWorkUseAt } from '../../world/mountain-works.js';
@@ -455,6 +455,10 @@ const DETAIL_BUILD_SLICE_MS = 3;
 // seasonal window. Spend the remaining frame headroom on another slice while
 // keeping a hard per-frame build budget.
 const DETAIL_BUILD_FRAME_MS = 3;
+// The baked ground and the generated grain were the only unsliced setup work
+// in a detail rebuild. Paint the ground in narrow horizontal bands so a
+// software canvas never has to scale a whole viewport in one task.
+const DETAIL_SETUP_BAND_PX = 48;
 // Terrain content changes (exploration, forest growth, roads, seasons) can
 // arrive many times per second. Aborting an in-progress multi-frame build on
 // every content-key change starves the cache forever: the detail layer never
@@ -638,11 +642,11 @@ function beginDetailBuild(zoom, cam, canvas, key, worldKey, surfaceCtx = null) {
     if (!stagingCtx) return null;
     const setupStart = performance.now();
     stagingCtx.clearRect(0, 0, staging.width, staging.height);
-    // The detail slices paint grain and objects over this base. Low-quality
-    // upscaling keeps the synchronous setup below a long-task frame while the
-    // finished layer still carries the full detail pass.
-    drawBakedGround(stagingCtx, zoom, cam, canvas, "low");
-    paintPaperTooth(stagingCtx, width, height);
+    // The first layer has nothing to show underneath, so paint its base at
+    // once. A replacement keeps the previous raster on screen and gets the same
+    // base through advanceDetailBuild's bounded bands; a full-view software
+    // scale on the rebuild path was the long task this path exists to avoid.
+    if (visible) drawBakedGround(stagingCtx, zoom, cam, canvas, "low");
     if (visible) {
         // Fog must cover unexplored tiles from the first progressive frame.
         // Decorations skip those tiles, so it can be painted before the slices.
@@ -667,6 +671,9 @@ function beginDetailBuild(zoom, cam, canvas, key, worldKey, surfaceCtx = null) {
         inkCursor: { x: null, y: null },
         inkDone: false,
         visible,
+        baseDone: visible,
+        baseY: 0,
+        toothDone: false,
         startedAt: setupStart,
         workMs: setupMs,
         steps: 1,
@@ -675,6 +682,19 @@ function beginDetailBuild(zoom, cam, canvas, key, worldKey, surfaceCtx = null) {
     state.terrainBuildThisFrame = setupMs;
     if (!visible) state.terrainCanvasEl.style.opacity = "1";
     return detailBuild;
+}
+
+// One horizontal band of the cached ground. Clipping keeps every band
+// pixel-identical to the old single full-view draw, including the soft-light
+// grain and seasonal tint, while bounding the scaling work inside a rebuild.
+function drawBakedGroundBand(ctx, zoom, cam, canvas, top, bottom, quality = "low") {
+    if (!(bottom > top)) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, top, canvas.width, bottom - top);
+    ctx.clip();
+    drawBakedGround(ctx, zoom, cam, canvas, quality);
+    ctx.restore();
 }
 
 function finishDetailBuild(surfaceCtx) {
@@ -720,6 +740,23 @@ function advanceDetailBuild(surfaceCtx, canvas) {
             sliceStart + DETAIL_BUILD_SLICE_MS,
             stepStart + DETAIL_BUILD_FRAME_MS
         );
+        if (!build.baseDone) {
+            const nextY = Math.min(build.height, build.baseY + DETAIL_SETUP_BAND_PX);
+            drawBakedGroundBand(build.stagingCtx, build.zoom, { x: build.camX, y: build.camY },
+                canvas, build.baseY, nextY);
+            build.baseY = nextY;
+            build.baseDone = nextY >= build.height;
+            build.steps += 1;
+            build.workMs += performance.now() - sliceStart;
+            continue;
+        }
+        if (!build.toothDone) {
+            build.toothDone = advancePaperTooth(build.width, build.height, sliceDeadline);
+            if (build.toothDone) drawPaperTooth(build.stagingCtx);
+            build.steps += 1;
+            build.workMs += performance.now() - sliceStart;
+            continue;
+        }
         if (!build.inkDone) {
             build.inkDone = drawGroundInk(
                 build.stagingCtx,
@@ -2349,14 +2386,35 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
 let paperToothCanvas = null;
 let paperToothW = 0;
 let paperToothH = 0;
-function paintPaperTooth(ctx, width, height) {
+let paperToothRow = 0;
+let paperToothSeed = 0x9e3779b9;
+let paperToothReady = false;
+function ensurePaperToothSurface(width, height) {
     if (!paperToothCanvas || paperToothW !== width || paperToothH !== height) {
         paperToothCanvas = document.createElement("canvas");
         paperToothCanvas.width = width;
         paperToothCanvas.height = height;
-        const pctx = paperToothCanvas.getContext("2d");
-        const image = pctx.createImageData(width, height);
-        let seed = 0x9e3779b9;
+        paperToothW = width;
+        paperToothH = height;
+        paperToothRow = 0;
+        paperToothSeed = 0x9e3779b9;
+        paperToothReady = false;
+    }
+    return paperToothCanvas.getContext("2d");
+}
+// Generate the grain in bounded horizontal bands. The per-pixel loop over a
+// full viewport used to run synchronously at the start of every decoration
+// rebuild and produced a 50-80 ms main-thread task on the 4x-CPU low-end
+// profile. The LCG continues down the image exactly as it did in one pass, so
+// the finished grain is pixel-identical; only the schedule changed.
+function advancePaperTooth(width, height, deadline) {
+    if (paperToothReady) return true;
+    const pctx = ensurePaperToothSurface(width, height);
+    if (!pctx) return false;
+    while (paperToothRow < height) {
+        const rows = Math.min(24, height - paperToothRow);
+        const image = pctx.createImageData(width, rows);
+        let seed = paperToothSeed;
         for (let i = 0; i < image.data.length; i += 4) {
             seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
             const shade = 58 + (seed >>> 24) * 0.55;
@@ -2365,10 +2423,16 @@ function paintPaperTooth(ctx, width, height) {
             image.data[i + 2] = shade;
             image.data[i + 3] = 40;
         }
-        pctx.putImageData(image, 0, 0);
-        paperToothW = width;
-        paperToothH = height;
+        paperToothSeed = seed;
+        pctx.putImageData(image, 0, paperToothRow);
+        paperToothRow += rows;
+        if (performance.now() >= deadline) break;
     }
+    paperToothReady = paperToothRow >= height;
+    return paperToothReady;
+}
+function drawPaperTooth(ctx) {
+    if (!paperToothReady || !paperToothCanvas) return;
     ctx.save();
     ctx.globalCompositeOperation = "soft-light";
     ctx.drawImage(paperToothCanvas, 0, 0);
@@ -8041,28 +8105,37 @@ export function drawGrasslandWindOverlay(ctx, zoom, cam, canvas, probe = null, t
                             hour: Number.isFinite(hour) ? hour : 12, weather: state.weather || "clear", wind,
                             use: grasslandUseAt(x, y),
                         };
-                        const tundraWind = isTundraSite(x + 0.5, y + 0.5, windContext)
-                            ? tundraProfileAt(x + 0.5, y + 0.5, windContext)
-                            : null;
-                        const taigaWind = !tundraWind && isTaigaSite(x + 0.5, y + 0.5, windContext)
-                            ? taigaProfileAt(x + 0.5, y + 0.5, windContext)
-                            : null;
-                        const desertWind = !tundraWind && !taigaWind && isDesertSite(x + 0.5, y + 0.5, windContext)
-                            ? desertProfileAt(x + 0.5, y + 0.5, windContext)
-                            : null;
-                        const steppeWind = !tundraWind && !taigaWind && !desertWind && isSteppeSite(x + 0.5, y + 0.5, windContext)
-                            ? steppeProfileAt(x + 0.5, y + 0.5, windContext)
-                            : null;
-                        const savannaWind = !tundraWind && !taigaWind && !desertWind && !steppeWind && openSavanna
-                            ? savannaProfileAt(x + 0.5, y + 0.5, windContext)
-                            : null;
-                        const swampWind = !tundraWind && !taigaWind && !desertWind && !steppeWind && openSwamp
-                            ? swampProfileAt(x + 0.5, y + 0.5, windContext)
-                            : null;
-                        const profile = swampWind || tundraWind || taigaWind || savannaWind || desertWind || steppeWind || grasslandProfileAt(x + 0.5, y + 0.5, windContext);
-                        if ((profile.sward?.tall || profile.desert || profile.tundra || profile.taiga || profile.savanna || profile.swamp)
-                            && profile.visual.windSway >= 0.14) {
-                            tuft = { sway: profile.visual.windSway, colour: profile.grassHex };
+                        if (openSwamp) {
+                            // Wetland tiles are the whole population of the swamp
+                            // climate. Asking for their complete profile here built
+                            // every flora, fauna, goods and feature collection for a
+                            // viewport of tiles that the overlay only reads two
+                            // numbers from. The dedicated query returns exactly the
+                            // same visible sway and reed colour, and lets the fill
+                            // stay inside its 2 ms frame budget.
+                            const swampTuft = swampWindTuftAt(x + 0.5, y + 0.5, windContext);
+                            if (swampTuft) tuft = swampTuft;
+                        } else {
+                            const tundraWind = isTundraSite(x + 0.5, y + 0.5, windContext)
+                                ? tundraProfileAt(x + 0.5, y + 0.5, windContext)
+                                : null;
+                            const taigaWind = !tundraWind && isTaigaSite(x + 0.5, y + 0.5, windContext)
+                                ? taigaProfileAt(x + 0.5, y + 0.5, windContext)
+                                : null;
+                            const desertWind = !tundraWind && !taigaWind && isDesertSite(x + 0.5, y + 0.5, windContext)
+                                ? desertProfileAt(x + 0.5, y + 0.5, windContext)
+                                : null;
+                            const steppeWind = !tundraWind && !taigaWind && !desertWind && isSteppeSite(x + 0.5, y + 0.5, windContext)
+                                ? steppeProfileAt(x + 0.5, y + 0.5, windContext)
+                                : null;
+                            const savannaWind = !tundraWind && !taigaWind && !desertWind && !steppeWind && openSavanna
+                                ? savannaProfileAt(x + 0.5, y + 0.5, windContext)
+                                : null;
+                            const profile = tundraWind || taigaWind || savannaWind || desertWind || steppeWind || grasslandProfileAt(x + 0.5, y + 0.5, windContext);
+                            if ((profile.sward?.tall || profile.desert || profile.tundra || profile.taiga || profile.savanna)
+                                && profile.visual.windSway >= 0.14) {
+                                tuft = { sway: profile.visual.windSway, colour: profile.grassHex };
+                            }
                         }
                     } else if (((x * 13 + y * 7) & 3) === 0) {
                         // The detailed canopy is baked into the terrain cache, but

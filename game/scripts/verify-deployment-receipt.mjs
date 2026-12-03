@@ -31,7 +31,7 @@ export function verifyDeploymentReceipt({
 }) {
     assert(receipt && typeof receipt === "object", "the receipt must be a JSON object.");
     assert(/^[0-9a-f]{40}$/.test(String(expectedCommit || "")), "the expected commit must be a full SHA.");
-    assert(receipt.schemaVersion === 1, "schemaVersion must be 1.");
+    assert(receipt.schemaVersion === 2, "schemaVersion must be 2.");
     assert(receipt.result === "success", "the overall result must be success.");
     assert(receipt.commit === expectedCommit, "the receipt commit does not match the deployed commit.");
     assert(marker && typeof marker === "object", "version.json is missing.");
@@ -99,6 +99,25 @@ export function verifyDeploymentReceipt({
     assert(receipt.browserE2E.runUrl === runUrl, "the browser E2E link does not match the deploy run.");
     assert(receipt.fullSuite.runUrl === runUrl, "the full-suite link does not match the deploy run.");
 
+    const matrix = receipt.fullMatrix;
+    assert(matrix && typeof matrix === "object", "the receipt needs the same-SHA full browser matrix result.");
+    assert(matrix.command === "Game Browser E2E workflow", "the full matrix command must be the Game Browser E2E workflow.");
+    assert(matrix.headSha === expectedCommit, "the full matrix head SHA does not match the deployment.");
+    if (matrix.result === "passed") {
+        assert(typeof matrix.workflow === "string" && matrix.workflow.length > 0, "the passed full matrix needs a workflow name.");
+        assert(/^\d+$/.test(String(matrix.runId || "")), "the passed full matrix needs a numeric run id.");
+        assert(/^\d+$/.test(String(matrix.runAttempt || "")), "the passed full matrix needs a numeric run attempt.");
+        assert(matrix.runUrl === `${ci.serverUrl}/${ci.repository}/actions/runs/${matrix.runId}`,
+            "the full matrix link does not match its run provenance.");
+        assert(matrix.checksUrl === checksUrl, "the full matrix needs the exact same-SHA checks link.");
+        assert(String(matrix.runId) !== String(ci.runId), "the full matrix must be a separate workflow run.");
+    } else if (matrix.result === "not-required") {
+        assert(typeof matrix.reason === "string" && matrix.reason.length > 0,
+            "a not-required full matrix needs an explicit reason.");
+    } else {
+        throw new Error("Deployment receipt: the full browser matrix is not green.");
+    }
+
     const base = normalizeProductionUrl(productionUrl);
     assert(receipt.live && receipt.live.versionUrl === `${base}/version.json`,
         "the live version URL does not name the canonical origin.");
@@ -138,7 +157,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
             expectedRunId: process.env.GITHUB_RUN_ID,
             productionUrl: process.env.PRODUCTION_URL,
         });
-        console.log(`Receipt verified for ${receipt.version} at ${receipt.commit}: ${receipt.fullSuite.pass}/${receipt.fullSuite.tests} tests, browser E2E ${receipt.browserE2E.result}`);
+        console.log(`Receipt verified for ${receipt.version} at ${receipt.commit}: ${receipt.fullSuite.pass}/${receipt.fullSuite.tests} tests, browser E2E ${receipt.browserE2E.result}, full matrix ${receipt.fullMatrix.result}`);
     } catch (error) {
         console.error(error?.message || error);
         process.exit(1);

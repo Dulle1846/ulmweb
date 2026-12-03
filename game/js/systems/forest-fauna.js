@@ -28,7 +28,7 @@ const MAX_HERDS = 240;
 // A single day must not resolve every due or crowded herd in one frame. The
 // budget is spread over the following days; the eighth-day refresh still
 // reaches every herd and the long-run audit verifies the bounded outcome.
-const MAX_HERD_RESOLVES_PER_DAY = 48;
+const MAX_HERD_RESOLVES_PER_DAY = 32;
 const HERD_REFRESH_DAYS = 8;
 // Camouflaged jungle species are harder to take in one visit. This is a
 // hunting-pressure rule, not a second population model: the herd still breeds,
@@ -38,7 +38,7 @@ const CAMOUFLAGED_SPECIES = new Set([
     "tarantula", "poison-dart-frog", "leaf-mimic-frog",
 ]);
 const MAX_INSECTS = 480;
-const INSECT_UPDATE_BATCHES = 8;
+const INSECT_UPDATE_BATCHES = 16;
 // Small woods still step every colony daily. Only the largest wetland insect
 // sets are spread over eight days; this keeps existing forest behaviour exact.
 const INSECT_DAILY_LIMIT = 240;
@@ -962,8 +962,14 @@ function buildFaunaPressureMaps(model) {
     return { preyTiles, predatorPressure };
 }
 
+const PREY_SET_CACHE = new WeakMap();
 function preyBiomassAt(preyTiles, x, y, species, radius = 4) {
-    const wanted = new Set(species || []);
+    const list = species || [];
+    let wanted = PREY_SET_CACHE.get(list);
+    if (!wanted) {
+        wanted = new Set(list);
+        PREY_SET_CACHE.set(list, wanted);
+    }
     if (!wanted.size) return 0;
     let total = 0;
     for (let dy = -radius; dy <= radius; dy++) {

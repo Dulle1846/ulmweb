@@ -12,6 +12,7 @@ on:
 permissions:
   contents: read
   deployments: write
+  actions: read
 
 concurrency:
   group: kings-cards-pages-production
@@ -123,9 +124,42 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  matrix-proof:
+    name: Require the same-SHA full browser matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      result: ${{ steps.wait.outputs.result }}
+      run_id: ${{ steps.wait.outputs.run_id }}
+      run_attempt: ${{ steps.wait.outputs.run_attempt }}
+      workflow: ${{ steps.wait.outputs.workflow }}
+      reason: ${{ steps.wait.outputs.reason }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Wait for the Game Browser E2E matrix at this exact SHA
+        id: wait
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_EVENT_BEFORE: ${{ github.event.before }}
+          MATRIX_WAIT_MS: "2700000"
+        run: node game/scripts/wait-for-browser-matrix.mjs
+
   deploy:
     name: Deploy production to Cloudflare Pages
-    needs: [test-and-build, browser-proof]
+    needs: [test-and-build, browser-proof, matrix-proof]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # The legacy "Production" environment is restricted to a retired branch so
@@ -193,6 +227,11 @@ jobs:
           FULL_TEST_SUMMARY: ${{ runner.temp }}/full-test-summary/full-test-summary.json
           BROWSER_E2E_RESULT: ${{ needs.browser-proof.result }}
           BROWSER_E2E_JOB: Browser gameplay and Grove Atelier proof
+          FULL_MATRIX_RESULT: ${{ needs.matrix-proof.outputs.result }}
+          FULL_MATRIX_RUN_ID: ${{ needs.matrix-proof.outputs.run_id }}
+          FULL_MATRIX_RUN_ATTEMPT: ${{ needs.matrix-proof.outputs.run_attempt }}
+          FULL_MATRIX_WORKFLOW: ${{ needs.matrix-proof.outputs.workflow }}
+          FULL_MATRIX_REASON: ${{ needs.matrix-proof.outputs.reason }}
           PRODUCTION_URL: https://kings-and-cards.pages.dev
           GITHUB_SHA: ${{ github.sha }}
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -300,7 +339,7 @@ jobs:
               expectedRunId: process.env.GITHUB_RUN_ID,
               productionUrl: process.env.PRODUCTION_URL,
           });
-          console.log(`Receipt served for ${receipt.version} at ${receipt.commit}: ${receipt.fullSuite.pass}/${receipt.fullSuite.tests} tests, browser E2E ${receipt.browserE2E.result}`);
+          console.log(`Receipt served for ${receipt.version} at ${receipt.commit}: ${receipt.fullSuite.pass}/${receipt.fullSuite.tests} tests, browser E2E ${receipt.browserE2E.result}, full matrix ${receipt.fullMatrix.result}`);
           NODE
           # A competing Git deployment used to become visible a few seconds
           # after the direct upload. Hold the marker briefly so the deploy job

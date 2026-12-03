@@ -504,6 +504,52 @@ export function isSwampSite(x, y, context = {}) {
     return swampPotentialAt(x, y, context) > 0.24;
 }
 
+/**
+ * The only two visual values the live wind overlay reads from a wetland tile:
+ * its sway and reed colour. The full profile builds flora, fauna, goods,
+ * features and economy collections for survey and gameplay; doing that for
+ * every tile admitted by the viewport wind cache was the swamp cold-start's
+ * dominant allocation cost. This derives exactly the same sway and colour from
+ * the same seasonal water model without materialising the profile.
+ *
+ * Returns null for a tile that is not a swamp site, and for a calm tile below
+ * the wind overlay's own sway threshold, so callers can use it as the complete
+ * gate for the wetland branch.
+ */
+export function swampWindTuftAt(x, y, context = {}) {
+    if (swampPotentialAt(x, y, context) <= 0.24) return null;
+    const seed = Number(context.seed) || 1;
+    const moisture = clamp01(context.moisture ?? 0.78);
+    const height = clamp01(context.height ?? 0.35);
+    const seaLevel = number(context.seaLevel, 0.33);
+    const dayOfYear = number(context.dayOfYear, 150);
+    const season = seasonKeyFor(dayOfYear);
+    const wind = Math.max(0.2, Math.min(2.5, number(context.wind, 1)));
+    const use = context.use && typeof context.use === "object" ? context.use : {};
+    const drained = Boolean(use.drained || use.state === "drained");
+    const peatCut = Boolean(use.peatCut || use.state === "peat-cut");
+    const reedsCut = Boolean(use.reedsCut || use.state === "reeds-cut");
+    const aboveSea = Math.max(0, height - seaLevel);
+    const waterRoll = coarse(seed, x, y, 5, 0x57415452);
+    const reedRoll = coarse(seed, x, y, 4, 0x52454544);
+    const base = seasonalState(dayOfYear, "swamp");
+    const springFlood = smoothstep(20, 115, dayOfYear) * (1 - smoothstep(145, 220, dayOfYear));
+    const autumnRefill = smoothstep(245, 300, dayOfYear) * (1 - smoothstep(350, 390, dayOfYear));
+    const seasonalPulse = clamp01(springFlood * 0.8 + autumnRefill * 0.45 + base.greenUp * 0.18);
+    const waterLevel = clamp01(0.38 + seasonalPulse * 0.42 + moisture * 0.24
+        - (season === "summer" ? 0.16 : 0) - (drained ? 0.16 : 0) - (peatCut ? 0.04 : 0));
+    const depth = clamp01((0.3 + waterRoll * 0.5 + waterLevel * 0.25) * (1 - aboveSea * 0.5)
+        - (drained ? 0.18 : 0) - (peatCut ? 0.05 : 0));
+    const shallow = clamp01(1 - smoothstep(0.34, 0.7, depth));
+    const reed = clamp01(reedRoll * 0.58 + moisture * 0.24 + shallow * 0.24 - (reedsCut ? 0.18 : 0));
+    const windSway = clamp01(0.2 + wind * 0.18 + reed * 0.24);
+    if (windSway < 0.14) return null;
+    return {
+        sway: windSway,
+        colour: hexColour(mixColour([112, 126, 72], [161, 158, 96], seasonalPulse * 0.5)),
+    };
+}
+
 /** Complete, pure wetland profile for one tile. */
 export function swampProfileAt(x, y, context = {}) {
     const seed = Number(context.seed) || 1;

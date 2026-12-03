@@ -10,6 +10,7 @@ import { promisify } from "node:util";
 import test from "node:test";
 
 import { syncDeploymentRecord } from "../../scripts/sync-deployment-record.mjs";
+import { browserMatrixRequired, waitForBrowserMatrix } from "../../scripts/wait-for-browser-matrix.mjs";
 import { buildDeploymentReceipt } from "../../scripts/write-deployment-receipt.mjs";
 import { verifyDeploymentReceipt } from "../../scripts/verify-deployment-receipt.mjs";
 
@@ -17,7 +18,7 @@ const exec = promisify(execFile);
 const summaryScript = fileURLToPath(new URL("../../scripts/full-test-summary.mjs", import.meta.url));
 const commit = "a".repeat(40);
 const marker = {
-    version: "3.113.3",
+    version: "3.113.4",
     commit,
     branch: "ulmweb-branch",
     builtAt: "2026-12-03T17:39:51.617Z",
@@ -97,7 +98,13 @@ function receipt() {
         runAttempt: "1",
         workflow: "Deploy Kings & Cards after green tests",
         browserE2eJob: "Browser gameplay and Grove Atelier proof",
-        packageVersion: "3.113.3",
+        fullMatrix: {
+            result: "passed",
+            runId: "47200123456",
+            runAttempt: "1",
+            workflow: "Game Browser E2E",
+        },
+        packageVersion: "3.113.4",
         productionUrl: "https://kings-and-cards.pages.dev",
         now: new Date("2026-12-03T17:52:56.675Z"),
     });
@@ -121,14 +128,23 @@ test("the receipt records exact counts, the gating browser job and same-run CI l
     assert.equal(built.browserE2E.command, "npm run test:e2e");
     assert.match(built.browserE2E.scope, /gating/);
     assert.equal(built.browserE2E.runUrl, built.ci.runUrl);
+    assert.deepEqual(built.fullMatrix, {
+        command: "Game Browser E2E workflow",
+        workflow: "Game Browser E2E",
+        result: "passed",
+        headSha: commit,
+        runId: "47200123456",
+        runAttempt: "1",
+        runUrl: "https://github.com/Dulle1846/ulmweb/actions/runs/47200123456",
+        checksUrl: `https://github.com/Dulle1846/ulmweb/commit/${commit}/checks`,
+    });
     assert.equal(built.ci.checksUrl, `https://github.com/Dulle1846/ulmweb/commit/${commit}/checks`);
-    assert.equal("fullMatrix" in built, false);
     verifyDeploymentReceipt({
         receipt: built,
         marker,
         summary,
         expectedCommit: commit,
-        expectedVersion: "3.113.3",
+        expectedVersion: "3.113.4",
         expectedServerUrl: "https://github.com",
         expectedRepository: "Dulle1846/ulmweb",
         expectedRunId: "47166288152",
@@ -143,7 +159,7 @@ test("the receipt validator rejects weakened counts, stale links and a non-green
         marker,
         summary,
         expectedCommit: commit,
-        expectedVersion: "3.113.3",
+        expectedVersion: "3.113.4",
         expectedServerUrl: "https://github.com",
         expectedRepository: "Dulle1846/ulmweb",
         expectedRunId: "47166288152",
@@ -154,7 +170,7 @@ test("the receipt validator rejects weakened counts, stale links and a non-green
         marker,
         summary,
         expectedCommit: "b".repeat(40),
-        expectedVersion: "3.113.3",
+        expectedVersion: "3.113.4",
         expectedServerUrl: "https://github.com",
         expectedRepository: "Dulle1846/ulmweb",
         expectedRunId: "47166288152",
@@ -184,6 +200,18 @@ test("the receipt validator rejects weakened counts, stale links and a non-green
         ...built,
         browserE2E: { ...built.browserE2E, result: "not-run" },
     }), /browser E2E gate/);
+    assert.throws(() => verify({
+        ...built,
+        fullMatrix: { ...built.fullMatrix, result: "failed" },
+    }), /full browser matrix is not green/);
+    assert.throws(() => verify({
+        ...built,
+        fullMatrix: { ...built.fullMatrix, runUrl: "https://example.invalid/old" },
+    }), /full matrix link/);
+    assert.throws(() => verify({
+        ...built,
+        fullMatrix: { ...built.fullMatrix, headSha: "b".repeat(40) },
+    }), /full matrix head SHA/);
     assert.throws(() => verifyDeploymentReceipt({
         receipt: built,
         marker,
@@ -221,9 +249,41 @@ test("the receipt builder refuses a marker version that differs from the package
         runAttempt: "1",
         workflow: "Deploy Kings & Cards after green tests",
         browserE2eJob: "Browser gameplay and Grove Atelier proof",
+        fullMatrix: { result: "passed", runId: "47200123456", runAttempt: "1", workflow: "Game Browser E2E" },
         packageVersion: "9.9.9",
         productionUrl: "https://kings-and-cards.pages.dev",
     }), /does not match the package version/);
+});
+
+test("the matrix gate follows the workflow path filter and refuses a missing run", async () => {
+    assert.equal(browserMatrixRequired(["game/js/systems/forest-fauna.js"]), true);
+    assert.equal(browserMatrixRequired([".github/workflows/game-browser-e2e.yml"]), true);
+    assert.equal(browserMatrixRequired(["game/docs/PERFORMANCE.md"]), false);
+    assert.equal(browserMatrixRequired(["game/CHANGELOG.md"]), false);
+    assert.equal(browserMatrixRequired(["game/scripts/write-deployment-receipt.mjs"]), false);
+    assert.equal(browserMatrixRequired(["game/tests/release/deployment-receipt.test.js"]), false);
+
+    const commit = "c".repeat(40);
+    let clock = 0;
+    await assert.rejects(waitForBrowserMatrix({
+        commit,
+        repository: "Dulle1846/ulmweb",
+        token: "token",
+        files: ["game/js/world/swamp-ecology.js"],
+        waitMs: 1,
+        pollMs: 1,
+        now: () => clock,
+        listRuns: async () => [],
+        sleepImpl: async () => { clock += 2; },
+    }), /No Game Browser E2E matrix run/);
+    const notRequired = await waitForBrowserMatrix({
+        commit,
+        repository: "Dulle1846/ulmweb",
+        token: "token",
+        files: ["game/CHANGELOG.md"],
+    });
+    assert.equal(notRequired.result, "not-required");
+    assert.match(notRequired.reason, /No browser-runtime path/);
 });
 
 async function serveRecord(payload) {

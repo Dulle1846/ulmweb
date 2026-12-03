@@ -1,13 +1,61 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.113.3`
-**Next development line:** `3.113.3-dev`
+**Current production version:** `3.113.4`
+**Next development line:** `3.113.4-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-12-03 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.113.4 — Swamp cold start pays its own bills
+
+The swamp cold-start gate was a real allocation and scheduling cost, not
+runner noise. Under the exact matrix profile (seed `20261152`, 85% forest, two
+years, 4x CPU throttle, software Canvas2D, 70% render scale, eight-second quiet
+window, no warm-up), the twelve-day disturbance-spread pass swept every active
+record in one simulation tick. `PERF_SIM_BREAKDOWN=1` measured 44–86 ms in that
+pass at ticks 12, 36, 48, 60, 72 and 84, one to two long tasks, and swamp
+app-work p95 at 25.6 ms against the savanna baseline's 21.9 ms. The daily fauna
+update then held the quiet floor at 16 ms of simulation work versus 10.2 ms in
+savanna.
+
+The spread pass now visits a deterministic rotating window of 192 active
+records per twelve-day pass. It keeps insertion order, the same twelve-day
+cadence and the same four-spread cap; every record is revisited over
+consecutive passes, but a single tick can no longer inherit a whole mature
+wetland's roster. Fauna work is bounded on the same cadence: at most 32 herd
+capacity resolves per day (was 48), insect colonies update in 16 seasonal
+batches instead of eight (30 colonies/day at the 480 cap), and the prey lookup
+reuses its species set instead of allocating one per herd. `spreadCursor` is an
+optional save field, so older snapshots restore at zero and every existing tile,
+stock and history value is preserved.
+
+The exact comparison now measures savanna p95 frame 33.4 ms and app-work
+18.6 ms against swamp p95 frame 33.4 ms and app-work 19.6 ms: zero long tasks in
+both runs, +0.0 ms frame delta and +1.0 ms app-work delta inside the unchanged
+3 ms allowance. The 33.4 ms absolute interval is this restored runner's 30 fps
+ceiling for both scenarios; the same-SHA CI matrix is the authority for the
+absolute 60 fps budget. Draw p95 is 13.5 ms in savanna and 11.3 ms in swamp.
+
+Verification: the exact cold-start comparator above; 29/29 focused succession,
+long-run succession, fauna and long-run fauna tests; the 25-year deterministic
+campaign at 10,040 ticks, 13/13 ambitions, 1.629 ms/tick, no stalls and no game
+over; the complete `npm test` suite at **1,942/1,942**, 0 skipped, 0 cancelled
+and 0 todo; and the unchanged fog sprite guard (four
+distinct lobes, four distinct gradients, twelve stops, four `beginPath`/`fill`
+pairs and the existing radius bounds).
+
+Release record: version `3.113.4`. The deploy workflow now waits for the
+complete same-SHA Game Browser E2E matrix before it uploads the runtime package
+and records that matrix run in the machine receipt instead of excluding it. The
+commit that contains this section is the release commit; the live
+https://kings-and-cards.pages.dev/deployment-receipt.json and
+https://kings-and-cards.pages.dev/version.json are generated from that commit
+and carry its exact SHA, the measured full-suite counts, the gating Browser E2E
+result, the passing full-matrix run link and the same-SHA checks link. No
+hand-copied hash is kept in this section.
 
 ## 3.113.3 — Optical 1.6 proved from a player's view
 
@@ -48,20 +96,15 @@ winter, rain, a settled pan, lit night windows and the forest floor. The
 725 KB founded-realm 23:00 night frame is added separately and is reproducible
 with `npm run test:player-night`.
 
-Deployment record: the deploy workflow writes a machine-generated receipt into
-the exact uploaded package. The live release record is
-https://kings-and-cards.pages.dev/deployment-receipt.json together with
-https://kings-and-cards.pages.dev/version.json. The receipt is generated from
-the SHA being deployed and records the version, full commit, package build
-time, receipt/deploy start time, exact full `npm test` counts (tests, pass,
-fail, skipped, cancelled, todo), the successful gating `npm run test:e2e` job
-and same-SHA CI links. It does not assert the separate concurrent Game Browser
-E2E matrix; that matrix is tracked on the same-SHA checks page. For this
-release it records **1,940/1,940** full-suite tests and a successful gating
-browser job. The deployed version is `3.113.3`; the exact final SHA is in the
-live receipt. The GitHub Pages mirror copies the canonical `version.json` and
-receipt after they are live, so both origins serve one release record. The
-canonical pair is authoritative; a mirror failure does not change production.
+Deployment record: 3.113.3 was written by the deploy workflow's
+machine-generated receipt into the exact uploaded package. Its receipt recorded
+the version, full commit, package build time, receipt/deploy start time, exact
+full `npm test` counts, the successful gating `npm run test:e2e` job and
+same-SHA CI links; for that release it recorded **1,940/1,940** full-suite
+tests and a successful gating browser job. The GitHub Pages mirror copied the
+canonical `version.json` and receipt after they were live, so both origins
+served one release record. The canonical pair was authoritative; a mirror
+failure does not change production.
 The browser optical proof asserts that the composed 23:00 frame is measurably
 darker than the same camera at noon and dusk (116.62 / 116.10 / 82.20 mean
 luma). The night frame is captured through the live detail/overlay settle

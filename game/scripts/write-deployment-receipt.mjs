@@ -27,6 +27,7 @@ export function buildDeploymentReceipt({
     runAttempt,
     workflow,
     browserE2eJob,
+    fullMatrix,
     packageVersion,
     productionUrl,
     now = new Date()
@@ -48,12 +49,44 @@ export function buildDeploymentReceipt({
     if (!/^\d+$/.test(String(runId || ""))) throw new Error("runId must be numeric.");
     if (!/^\d+$/.test(String(runAttempt || ""))) throw new Error("runAttempt must be numeric.");
 
+    if (!fullMatrix || typeof fullMatrix !== "object") {
+        throw new Error("the receipt needs the same-SHA full browser matrix result.");
+    }
+    const matrixResult = String(fullMatrix.result || "").trim().toLowerCase();
+    if (matrixResult !== "passed" && matrixResult !== "not-required") {
+        throw new Error(`the same-SHA full browser matrix must have passed, got '${matrixResult || "unset"}'.`);
+    }
+    if (matrixResult === "passed") {
+        if (!/^\d+$/.test(String(fullMatrix.runId || ""))) throw new Error("the passed browser matrix needs a numeric run id.");
+        if (!/^\d+$/.test(String(fullMatrix.runAttempt || ""))) throw new Error("the passed browser matrix needs a numeric run attempt.");
+        if (typeof fullMatrix.workflow !== "string" || !fullMatrix.workflow.trim()) {
+            throw new Error("the passed browser matrix needs a workflow name.");
+        }
+    } else if (typeof fullMatrix.reason !== "string" || !fullMatrix.reason.trim()) {
+        throw new Error("a not-required browser matrix needs an explicit reason.");
+    }
+
     const base = String(productionUrl || DEFAULT_PRODUCTION_URL).replace(/\/+$/, "");
     const server = String(serverUrl || "https://github.com").replace(/\/+$/, "");
     const runUrl = `${server}/${repository}/actions/runs/${runId}`;
     const checksUrl = `${server}/${repository}/commit/${commit}/checks`;
+    const fullMatrixRecord = matrixResult === "passed" ? {
+        command: "Game Browser E2E workflow",
+        workflow: fullMatrix.workflow.trim(),
+        result: "passed",
+        headSha: commit,
+        runId: String(fullMatrix.runId),
+        runAttempt: String(fullMatrix.runAttempt),
+        runUrl: `${server}/${repository}/actions/runs/${fullMatrix.runId}`,
+        checksUrl,
+    } : {
+        command: "Game Browser E2E workflow",
+        result: "not-required",
+        headSha: commit,
+        reason: fullMatrix.reason.trim(),
+    };
     return {
-        schemaVersion: 1,
+        schemaVersion: 2,
         version: marker.version,
         commit: marker.commit,
         branch: marker.branch || "unknown",
@@ -78,6 +111,7 @@ export function buildDeploymentReceipt({
             job: browserE2eJob,
             runUrl,
         },
+        fullMatrix: fullMatrixRecord,
         ci: {
             provider: "github-actions",
             serverUrl: server,
@@ -95,7 +129,7 @@ export function buildDeploymentReceipt({
         },
         notes: [
             "deploymentStartedAt is the UTC time the receipt was generated after the deploy checks and immediately before the Pages upload; the Cloudflare Pages deployment record is authoritative for upload completion.",
-            "fullSuite counts are parsed from this run's captured `npm test` output and account for every test; browserE2E is the successful gating job in this same run. The separate concurrent browser matrix is tracked on the same-SHA checks page and is not asserted by this receipt.",
+            "fullSuite counts are parsed from this run's captured `npm test` output and account for every test; browserE2E is the successful gating job in this same run. fullMatrix is the complete Game Browser E2E workflow for the same head SHA: it must have concluded successfully before this package was uploaded, and its run is linked here. A documentation- or receipt-only push that does not trigger the matrix records not-required with the reason instead of inventing a run.",
             "The exact commit and version above are authoritative. The live version.json in this package must carry the same values."
         ],
     };
@@ -106,6 +140,8 @@ async function main() {
     const summaryPath = resolve(process.env.FULL_TEST_SUMMARY || "");
     const browserE2eResult = String(process.env.BROWSER_E2E_RESULT || "").trim().toLowerCase();
     if (browserE2eResult !== "success") fail(`the gating browser E2E job must have succeeded, got '${browserE2eResult || "unset"}'.`);
+    const fullMatrixResult = String(process.env.FULL_MATRIX_RESULT || "").trim().toLowerCase();
+    if (!fullMatrixResult) fail("FULL_MATRIX_RESULT must name the same-SHA Game Browser E2E result.");
     if (!process.env.FULL_TEST_SUMMARY) fail("FULL_TEST_SUMMARY must point at the captured npm test summary.");
 
     let marker;
@@ -133,6 +169,13 @@ async function main() {
             runAttempt: String(process.env.GITHUB_RUN_ATTEMPT || "").trim(),
             workflow: String(process.env.GITHUB_WORKFLOW || "").trim(),
             browserE2eJob: String(process.env.BROWSER_E2E_JOB || "Browser gameplay and Grove Atelier proof").trim(),
+            fullMatrix: {
+                result: fullMatrixResult,
+                runId: String(process.env.FULL_MATRIX_RUN_ID || "").trim(),
+                runAttempt: String(process.env.FULL_MATRIX_RUN_ATTEMPT || "").trim(),
+                workflow: String(process.env.FULL_MATRIX_WORKFLOW || "Game Browser E2E").trim(),
+                reason: String(process.env.FULL_MATRIX_REASON || "").trim(),
+            },
             packageVersion,
             productionUrl: process.env.PRODUCTION_URL,
         });
@@ -148,7 +191,7 @@ async function main() {
             productionUrl: process.env.PRODUCTION_URL,
         });
         await writeFile(join(runtimeDir, "deployment-receipt.json"), `${JSON.stringify(receipt, null, 2)}\n`);
-        console.log(`Deployment receipt written for ${receipt.version} at ${receipt.commit} (${receipt.fullSuite.pass}/${receipt.fullSuite.tests} tests, ${receipt.fullSuite.skipped} skipped).`);
+        console.log(`Deployment receipt written for ${receipt.version} at ${receipt.commit} (${receipt.fullSuite.pass}/${receipt.fullSuite.tests} tests, ${receipt.fullSuite.skipped} skipped, full browser matrix ${receipt.fullMatrix.result}).`);
     } catch (error) {
         fail(error?.message || error);
     }

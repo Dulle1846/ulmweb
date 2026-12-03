@@ -19,7 +19,9 @@ jobs:
   build:
     name: Test and build GitHub Pages package
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # The canonical deploy now waits for the same-SHA browser matrix before it
+    # uploads the receipt; the mirror must outlive that wait.
+    timeout-minutes: 75
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -80,6 +82,8 @@ jobs:
           PRODUCTION_URL: https://kings-and-cards.pages.dev
           RUNTIME_DIR: artifacts/kings-and-cards-deploy/public
           FULL_TEST_SUMMARY: ${{ runner.temp }}/full-test-summary.json
+          SYNC_ATTEMPTS: "300"
+          SYNC_DELAY_MS: "10000"
         run: node scripts/sync-deployment-record.mjs
 
       - name: Upload GitHub Pages artifact

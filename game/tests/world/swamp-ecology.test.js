@@ -5,7 +5,7 @@ import {
     SWAMP_HERBS, SWAMP_LIMITS, SWAMP_MOSSES, SWAMP_REEDS, SWAMP_REQUIREMENTS,
     SWAMP_REQUIREMENT_IDS, SWAMP_SEDGES, SWAMP_SHRUBS, SWAMP_TREES,
     SWAMP_WATER_PLANTS, isSwampSite, swampGoodsFor, swampPotentialAt,
-    swampProductsAt, swampProfileAt, swampRequirement, swampSummary,
+    swampProductsAt, swampProfileAt, swampRequirement, swampSummary, swampWindTuftAt,
 } from "../../js/world/swamp-ecology.js";
 import { FOREST_GOODS } from "../../js/world/forest-ecology.js";
 import { forestDeliveryChannel } from "../../js/systems/forest-gathering.js";
@@ -163,6 +163,21 @@ test("the two-season survey reaches all 81 requirements and all ten formations",
     assert.deepEqual(SWAMP_REQUIREMENT_IDS.filter(id => !seen.has(id)), []);
     assert.deepEqual(Object.keys(SWAMP_FORMATIONS).filter(id => !formations.has(id)), []);
     assert.equal(formations.size, 10);
+});
+
+test("the wind overlay reads the exact wetland tuft without building a profile", () => {
+    for (const dayOfYear of [60, 140, 220, 320]) {
+        for (const [x, y] of [[1.5, 1.5], [12.5, 9.5], [27.5, 41.5], [44.5, 8.5]]) {
+            for (const use of [{ state: "wild" }, { state: "drained" }, { state: "reeds-cut" }]) {
+                const ctx = context({ dayOfYear, height: 0.35, moisture: 0.8, use });
+                const profile = swampProfileAt(x, y, ctx);
+                assert.deepEqual(swampWindTuftAt(x, y, ctx),
+                    { sway: profile.visual.windSway, colour: profile.grassHex },
+                    `wind tuft diverged from the profile at ${x},${y} on day ${dayOfYear} (${use.state})`);
+            }
+        }
+    }
+    assert.equal(swampWindTuftAt(1.5, 1.5, context({ climate: "savanna" })), null);
 });
 
 test("wetland is the dedicated swamp climate and nowhere else", () => {
