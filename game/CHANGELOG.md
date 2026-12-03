@@ -5,7 +5,7 @@
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
-**Last repository verification:** 2026-12-02 (UTC)
+**Last repository verification:** 2026-12-03 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
 
@@ -45,8 +45,15 @@ contact sheet (`docs/terrain-reference/player-evidence/`) shows the normal
 founding UI, a full day/night cycle, four zoom levels, the fog pair, autumn,
 winter, rain, a settled pan, lit night windows and the forest floor. A
 supplemental strip isolates the 06:15/17:45 shadow pair and adds a fresh
-founded-realm 23:00 frame under the final veil. The full suite and the
-production deployment are recorded below after this entry is published.
+founded-realm 23:00 frame under the final veil.
+
+Deployment record: the full suite is 1,933 tests green, the Game Quality and
+Game Browser E2E workflows succeeded, and the Pages deploy succeeded for
+commit `eb281068ce477e3828fa2ab00430c81c602883d7`. At verification time
+https://kings-and-cards.pages.dev/version.json reported `3.113.3` at that
+commit. The browser optical proof now also asserts that the composed 23:00
+frame is measurably darker than the same camera at noon and dusk; the
+supplement's night frame was a fixed-wait recapture, not a settle-probe frame.
 
 ## 3.113.2 — Low-end cold-start recovery for the optical forest wind
 

@@ -4,7 +4,7 @@
     "width": 1000,
     "height": 700
   },
-  "generatedAt": "2026-12-03T12:52:45.068Z",
+  "generatedAt": "2026-12-03T14:40:39.054Z",
   "scene": {
     "seed": 20261104,
     "world": {
@@ -39,7 +39,7 @@
     {
       "key": "building-6",
       "label": "Building · 06:00",
-      "hash": "f553882ca0537f76",
+      "hash": "23ea24fbc13c4769",
       "hour": 6,
       "level": null,
       "zoom": null,
@@ -110,7 +110,7 @@
     {
       "key": "building-12",
       "label": "Building · 12:00",
-      "hash": "79405552ce060fc6",
+      "hash": "69b5d4ce07e23e42",
       "hour": 12,
       "level": null,
       "zoom": null,
@@ -181,7 +181,7 @@
     {
       "key": "building-18",
       "label": "Building · 18:00",
-      "hash": "c0f1e8174498c4fe",
+      "hash": "d7b2704e461c2772",
       "hour": 18,
       "level": null,
       "zoom": null,
@@ -252,7 +252,7 @@
     {
       "key": "building-23",
       "label": "Building · 23:00",
-      "hash": "50905cf962cf16f2",
+      "hash": "676a993fa107c349",
       "hour": 23,
       "level": null,
       "zoom": null,
@@ -323,7 +323,7 @@
     {
       "key": "building-shadow",
       "label": "Building · noon rooftop shadow",
-      "hash": "d07eb08e887e8ab0",
+      "hash": "4bcd2e964c7d069a",
       "hour": null,
       "level": 3,
       "zoom": 0.95,
@@ -334,8 +334,8 @@
           "width": 586,
           "height": 481
         },
-        "transform": "translate(177.021px, 145.302px) scale(0.395833)",
-        "opacity": "0",
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
         "layer": {
           "width": 586,
           "height": 481
@@ -394,7 +394,7 @@
     {
       "key": "building-shadow-6",
       "label": "Building · 06:15 exterior shadow",
-      "hash": "69a069999d14600b",
+      "hash": "494ccba815348de0",
       "hour": 6.25,
       "level": 3,
       "zoom": 0.95,
@@ -465,7 +465,7 @@
     {
       "key": "building-shadow-12",
       "label": "Building · 12:00 exterior shadow",
-      "hash": "aef57895a0d38776",
+      "hash": "d9fba3427f405af5",
       "hour": 12,
       "level": 3,
       "zoom": 0.95,
@@ -536,7 +536,7 @@
     {
       "key": "building-shadow-18",
       "label": "Building · 17:45 exterior shadow",
-      "hash": "090a08d1cf366123",
+      "hash": "f4d456bbdae4c457",
       "hour": 17.75,
       "level": 3,
       "zoom": 0.95,
@@ -607,7 +607,7 @@
     {
       "key": "building-shadow-winter",
       "label": "Building · 06:15 winter shadow",
-      "hash": "72611f47417e3a68",
+      "hash": "1ba5a756507568f7",
       "hour": 6.25,
       "level": 3,
       "zoom": 0.95,
@@ -678,7 +678,7 @@
     {
       "key": "water-a",
       "label": "Water · ripples A",
-      "hash": "afe6e6a8d4b8a678",
+      "hash": "7d91686e0570a6c6",
       "hour": null,
       "level": null,
       "zoom": null,
@@ -749,7 +749,7 @@
     {
       "key": "water-b",
       "label": "Water · ripples B",
-      "hash": "1ae7fb29406ebe46",
+      "hash": "fc84735b47367d9f",
       "hour": null,
       "level": null,
       "zoom": null,
@@ -820,7 +820,7 @@
     {
       "key": "fog-clear",
       "label": "Fog weather · clear reference",
-      "hash": "7654668bc58c5b1f",
+      "hash": "ae42820d859726ee",
       "hour": null,
       "level": null,
       "zoom": null,
@@ -891,7 +891,7 @@
     {
       "key": "fog",
       "label": "Fog weather",
-      "hash": "1d5bf7614aa5fe07",
+      "hash": "38fc160c547c966b",
       "hour": null,
       "level": null,
       "zoom": null,
@@ -962,7 +962,7 @@
     {
       "key": "spring-motes",
       "label": "Spring · pollen and wind",
-      "hash": "9ce3dedce1e0737b",
+      "hash": "3ab5ff8827cc7ce0",
       "hour": null,
       "level": null,
       "zoom": null,
@@ -1033,7 +1033,7 @@
     {
       "key": "spring-wind",
       "label": "Spring · wind frame B",
-      "hash": "adf80f3db1391fe3",
+      "hash": "4869b9b72d1fe027",
       "hour": null,
       "level": null,
       "zoom": null,
@@ -1104,7 +1104,7 @@
     {
       "key": "summer-night",
       "label": "Summer night · fireflies",
-      "hash": "aadf58cfdcca7688",
+      "hash": "773aac3fa91b1780",
       "hour": null,
       "level": null,
       "zoom": null,
@@ -1175,7 +1175,7 @@
     {
       "key": "autumn-leaves",
       "label": "Autumn · leaves",
-      "hash": "38264535ee811f5e",
+      "hash": "28ff8f46b6dbdd74",
       "hour": null,
       "level": null,
       "zoom": null,
@@ -1246,7 +1246,7 @@
     {
       "key": "winter-frost",
       "label": "Winter · frost",
-      "hash": "0c0d6aeb71fb150f",
+      "hash": "ab5c617dfb0af35a",
       "hour": null,
       "level": null,
       "zoom": null,
@@ -1317,7 +1317,7 @@
     {
       "key": "zoom-1",
       "label": "Zoom 1 · 0.09x",
-      "hash": "06b64a3353de01e7",
+      "hash": "1d853d81a867bc17",
       "hour": null,
       "level": 1,
       "zoom": 0.09,
@@ -1388,7 +1388,7 @@
     {
       "key": "zoom-2",
       "label": "Zoom 2 · 0.3x",
-      "hash": "9d2997120b1ed56c",
+      "hash": "78b7aafabb852f35",
       "hour": null,
       "level": 2,
       "zoom": 0.3,
@@ -1459,7 +1459,7 @@
     {
       "key": "zoom-3",
       "label": "Zoom 3 · 0.95x",
-      "hash": "951f9b820cbcc531",
+      "hash": "3866b15be724b0c7",
       "hour": null,
       "level": 3,
       "zoom": 0.95,
@@ -1530,7 +1530,7 @@
     {
       "key": "zoom-4",
       "label": "Zoom 4 · 2.4x",
-      "hash": "8c93570a79af090c",
+      "hash": "1a62b898abb71c74",
       "hour": null,
       "level": 4,
       "zoom": 2.4,
@@ -1601,7 +1601,7 @@
     {
       "key": "zoom-5",
       "label": "Zoom 5 · 5.4x",
-      "hash": "98c781f90794f57d",
+      "hash": "7d563fc5ab56df9d",
       "hour": null,
       "level": 5,
       "zoom": 5.4,
@@ -1672,13 +1672,30 @@
   ],
   "fogPixels": {
     "clear": {
-      "mean": 105.36236147337,
-      "variance": 716.8416297823205,
+      "mean": 105.48721045296183,
+      "variance": 707.7523335241822,
       "samples": 2009
     },
     "fog": {
-      "mean": 112.50026351418605,
-      "variance": 723.4168908229476,
+      "mean": 112.72351916376331,
+      "variance": 723.5327137221102,
+      "samples": 2009
+    }
+  },
+  "buildingPixels": {
+    "noon": {
+      "mean": 116.62281772025892,
+      "variance": 1337.5848432079547,
+      "samples": 2009
+    },
+    "dusk": {
+      "mean": 116.10240169238479,
+      "variance": 983.7936689595499,
+      "samples": 2009
+    },
+    "night": {
+      "mean": 82.20416714783507,
+      "variance": 499.247608896545,
       "samples": 2009
     }
   },
@@ -1689,11 +1706,11 @@
   "waterCrop": {
     "a": {
       "blue": 63250,
-      "signature": 1213381305
+      "signature": 346494294
     },
     "b": {
       "blue": 63250,
-      "signature": 1356617209
+      "signature": 1741625173
     }
   },
   "shadowLuma": {
@@ -1709,11 +1726,11 @@
     },
     "12": {
       "left": {
-        "mean": 97.18152731481476,
+        "mean": 97.13291620370364,
         "dark": 70.3286
       },
       "right": {
-        "mean": 97.23394675925938,
+        "mean": 97.10315185185198,
         "dark": 61.8426
       }
     },
@@ -1731,7 +1748,7 @@
   "points": {
     "1.6.1": "Building shadows follow buildingShadowFor(); the same-hour left/right asymmetry is negative at dawn and flips positive at noon.",
     "1.6.2": "The four building frames record dawn, noon, dusk and midnight solar azimuths and elevations.",
-    "1.6.3": "Dusk/midnight frames include roof-anchored warm window lights; the unit test covers the full twilight blend at one-minute resolution.",
+    "1.6.3": "Dusk/midnight frames include roof-anchored warm window lights, and the same-camera composed frame is measurably darker at 23:00 than noon and dusk; the unit test covers the full twilight blend at one-minute resolution.",
     "1.6.4": "The fog frame and a same-camera, same-zoom clear reference record moving fog banks and a measured screen-luminance lift.",
     "1.6.5": "The live forest understory and canopy-leaf unit test prove per-tick vegetation movement; the spring hash pair is a smoke check because pollen also moves.",
     "1.6.6": "Water frame pair records live hydrology ripples over a real shallow sea; floodplain ground is excluded and the sampler has a hard examination cap.",

@@ -449,6 +449,10 @@ try {
     for (const hour of [6, 12, 18, 23]) {
         await evaluateScene({ hour, weather: "clear", tile: scene.building, zoom: 2.4, refresh: true });
         const frame = await capture("building-" + hour, "Building · " + String(hour).padStart(2, "0") + ":00", { hour });
+        // Same camera, same building: the composed frame must actually get
+        // darker at night. The unit test pins the veil alpha; this pins the
+        // player-visible pixels that a dropped overlay call would leave bright.
+        frame.pixels = await scenePixelStats();
         buildingShots.push(frame);
         assert.ok(Number.isFinite(frame.optical.sun.azimuth), "solar azimuth must be readable");
         if (hour === 6) assert.ok(frame.optical.sun.shadowX < 0, "dawn shadow points west");
@@ -458,6 +462,17 @@ try {
     }
     assert.equal(new Set(buildingShots.map(frame => frame.hash)).size, 4,
         "the four solar frames must be visually distinct");
+    const noonPixels = buildingShots.find(frame => frame.hour === 12).pixels;
+    const duskPixels = buildingShots.find(frame => frame.hour === 18).pixels;
+    const nightPixels = buildingShots.find(frame => frame.hour === 23).pixels;
+    assert.ok(nightPixels.mean < noonPixels.mean - 20,
+        "23:00 must darken the same frame measurably below noon: "
+        + noonPixels.mean.toFixed(2) + " -> " + nightPixels.mean.toFixed(2));
+    assert.ok(nightPixels.mean < duskPixels.mean - 10,
+        "23:00 must read darker than dusk, not only darker than noon: "
+        + duskPixels.mean.toFixed(2) + " -> " + nightPixels.mean.toFixed(2));
+    assert.ok(nightPixels.mean > 4,
+        "the night veil must stay readable, not collapse to black: " + nightPixels.mean.toFixed(2));
 
     // The interior study above shows the living rooms and the night windows.
     // This rooftop frame shows the cast shadow on the ground at the same sun,
@@ -655,13 +670,14 @@ try {
             optical: frame.optical,
         })),
         fogPixels: { clear: clearPixels, fog: fogPixels },
+        buildingPixels: { noon: noonPixels, dusk: duskPixels, night: nightPixels },
         waterPixels: waterShare,
         waterCrop: { a: waterCropA, b: waterCropB },
         shadowLuma,
         points: {
             "1.6.1": "Building shadows follow buildingShadowFor(); the same-hour left/right asymmetry is negative at dawn and flips positive at noon.",
             "1.6.2": "The four building frames record dawn, noon, dusk and midnight solar azimuths and elevations.",
-            "1.6.3": "Dusk/midnight frames include roof-anchored warm window lights; the unit test covers the full twilight blend at one-minute resolution.",
+            "1.6.3": "Dusk/midnight frames include roof-anchored warm window lights, and the same-camera composed frame is measurably darker at 23:00 than noon and dusk; the unit test covers the full twilight blend at one-minute resolution.",
             "1.6.4": "The fog frame and a same-camera, same-zoom clear reference record moving fog banks and a measured screen-luminance lift.",
             "1.6.5": "The live forest understory and canopy-leaf unit test prove per-tick vegetation movement; the spring hash pair is a smoke check because pollen also moves.",
             "1.6.6": "Water frame pair records live hydrology ripples over a real shallow sea; floodplain ground is excluded and the sampler has a hard examination cap.",
