@@ -48,16 +48,17 @@ winter, rain, a settled pan, lit night windows and the forest floor. The
 725 KB founded-realm 23:00 night frame is added separately and is reproducible
 with `npm run test:player-night`.
 
-Deployment record: the full suite is 1,933 tests green, the Game Quality and
-Game Browser E2E workflows succeeded, and the Pages deploy succeeded for
-commit `e98afff95bc8ebbc8bd91403024c51e6f50f918d`. At verification time
+Deployment record: the full suite is 1,933 tests green. Game Quality, Game
+Browser E2E (successful exact rerun of the noisy cold-start job) and the
+Pages deploy succeeded for commit
+`e336f0ebad7a6ab1822ee4b17ec22721cecb88d9`. At verification time
 https://kings-and-cards.pages.dev/version.json reported `3.113.3` at that
 commit. The browser optical proof asserts that the composed 23:00 frame is
 measurably darker than the same camera at noon and dusk (116.62 / 116.10 /
 82.20 mean luma). The night frame is captured through the live detail/overlay
-settle probes, not a fixed wait. Test- and documentation-only follow-ups may
-be deployed after that verified build; they do not change these readings or
-the rendering path.
+settle probes, not a fixed wait. The live version marker is authoritative for
+the exact deployed commit; later test- and documentation-only commits do not
+change these readings or the rendering path.
 
 ## 3.113.2 — Low-end cold-start recovery for the optical forest wind
 

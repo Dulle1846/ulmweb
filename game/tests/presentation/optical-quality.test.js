@@ -214,10 +214,18 @@ test("fog weather reaches the canvas as a veil plus readable banks", () => {
             "every budgeted fog bank must reach the composited frame");
         // The sprite is built once from four overlapping radial lobes. One
         // smooth radial wash would flatten the weather back into a screen tint.
-        assert.equal(spriteCalls.filter(([name]) => name === "arc").length, 4,
+        const spriteArcs = spriteCalls.filter(([name]) => name === "arc");
+        const spriteGradients = spriteCalls.filter(([name]) => name === "createRadialGradient");
+        assert.equal(spriteArcs.length, 4,
             "the fog sprite must keep its four irregular lobes");
-        assert.equal(spriteCalls.filter(([name]) => name === "createRadialGradient").length, 4,
+        assert.equal(new Set(spriteArcs.map(([, x, y, radius]) => `${x}:${y}:${radius}`)).size, 4,
+            "the four fog lobes must occupy distinct positions and radii, not stack on one spot");
+        assert.equal(spriteGradients.length, 4,
             "every fog lobe must carry its own density gradient");
+        assert.equal(new Set(spriteGradients.map(([, x0, y0, r0, x1, y1, r1]) => `${x0}:${y0}:${r0}:${x1}:${y1}:${r1}`)).size, 4,
+            "the four fog gradients must have distinct centres and radii");
+        assert.equal(spriteCalls.filter(([name]) => name === "gradient.addColorStop").length, 12,
+            "each fog lobe gradient must carry its full three-stop density ramp");
         const clear = fakeContext();
         assert.equal(drawFogBanks(clear.ctx, { width: 800, height: 600 }, 12, { fogBanks: 0 }), 0);
         assert.equal(clear.calls.length, 0, "clear weather must not paint a fog veil");

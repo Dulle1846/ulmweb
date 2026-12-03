@@ -47,5 +47,6 @@ Verification context:
 - 25-year deterministic campaign and 25-year save round-trip, green.
 - `npm run test:player-night` — the committed night-frame capture, green.
 - GitHub Game Quality, Game Browser E2E and the Pages deploy succeeded for the
-  release build; live `version.json` reported `3.113.3` for its final SHA. The
-  exact commit and URL are recorded in `CHANGELOG.md`.
+  release build; live `version.json` reported `3.113.3` for its SHA. The
+  verified release commit and live URL are recorded in `CHANGELOG.md`; the
+  live marker is authoritative for any later test/docs-only commit.
