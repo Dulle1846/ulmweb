@@ -220,12 +220,25 @@ test("fog weather reaches the canvas as a veil plus readable banks", () => {
             "the fog sprite must keep its four irregular lobes");
         assert.equal(new Set(spriteArcs.map(([, x, y, radius]) => `${x}:${y}:${radius}`)).size, 4,
             "the four fog lobes must occupy distinct positions and radii, not stack on one spot");
+        for (const [, , , radius] of spriteArcs) {
+            assert.ok(radius >= 70 && radius <= 122,
+                `a fog lobe radius must stay a local billow, not fill the sprite: ${radius}`);
+        }
+        assert.equal(spriteCalls.filter(([name]) => name === "beginPath").length, 4,
+            "each fog lobe must begin its own path, not one shared wash path");
+        assert.equal(spriteCalls.filter(([name]) => name === "fill").length, 4,
+            "each fog lobe must be filled separately, not one solid wash fill");
         assert.equal(spriteGradients.length, 4,
             "every fog lobe must carry its own density gradient");
         assert.equal(new Set(spriteGradients.map(([, x0, y0, r0, x1, y1, r1]) => `${x0}:${y0}:${r0}:${x1}:${y1}:${r1}`)).size, 4,
             "the four fog gradients must have distinct centres and radii");
-        assert.equal(spriteCalls.filter(([name]) => name === "gradient.addColorStop").length, 12,
+        const spriteStops = spriteCalls.filter(([name]) => name === "gradient.addColorStop");
+        assert.equal(spriteStops.length, 12,
             "each fog lobe gradient must carry its full three-stop density ramp");
+        for (const offset of [0, 0.48, 1]) {
+            assert.equal(spriteStops.filter(([, stop]) => stop === offset).length, 4,
+                `all four fog gradients must carry the ${offset} density stop`);
+        }
         const clear = fakeContext();
         assert.equal(drawFogBanks(clear.ctx, { width: 800, height: 600 }, 12, { fogBanks: 0 }), 0);
         assert.equal(clear.calls.length, 0, "clear weather must not paint a fog veil");
