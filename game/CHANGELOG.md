@@ -36,7 +36,7 @@ leaves and that the conifer resolves to an authored pine source. Fresh gates
 measure 479/173 ms (desktop early), 570/135 ms (desktop settled), 399/110 ms
 (mobile early) and 447/129 ms (mobile settled), with zero page or console
 errors. The
-full 1,913-test suite and the deterministic 25-year campaign remain green.
+full 1,914-test suite and the deterministic 25-year campaign remain green.
 
 ## 3.112.0 — Every Grove specimen grows its own skeleton
 
