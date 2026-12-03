@@ -49,6 +49,8 @@ Verification context:
 - The deploy workflow publishes the live release record at
   https://kings-and-cards.pages.dev/deployment-receipt.json and
   https://kings-and-cards.pages.dev/version.json. The receipt carries the exact
-  deployed commit, the measured full-suite and Browser E2E results, and the
-  same-SHA CI links; `CHANGELOG.md` cites those live files rather than a
-  repository-side SHA.
+  deployed commit, the measured full-suite counts, the gating browser E2E
+  result and same-SHA CI links, and marks the separate concurrent browser
+  matrix as not measured. The GitHub Pages mirror serves the same canonical
+  pair. `CHANGELOG.md` cites those live files rather than a repository-side
+  SHA.

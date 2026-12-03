@@ -203,16 +203,7 @@ jobs:
         run: |
           node game/scripts/write-deployment-receipt.mjs
           test -f "$RUNTIME_DIR/deployment-receipt.json"
-          node -e '
-            const fs = require("node:fs");
-            const receipt = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-            const marker = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
-            if (receipt.commit !== marker.commit) throw new Error("receipt commit does not match version.json");
-            if (receipt.version !== marker.version) throw new Error("receipt version does not match version.json");
-            if (!receipt.fullSuite || receipt.fullSuite.result !== "passed" || receipt.fullSuite.fail !== 0) throw new Error("receipt full suite is not green");
-            if (!receipt.browserE2E || receipt.browserE2E.result !== "passed") throw new Error("receipt browser E2E is not green");
-            console.log(`Receipt verified for ${receipt.version} at ${receipt.commit}: ${receipt.fullSuite.pass}/${receipt.fullSuite.pass} tests, browser E2E ${receipt.browserE2E.result}`);
-          ' "$RUNTIME_DIR/deployment-receipt.json" "$RUNTIME_DIR/version.json"
+          node game/scripts/verify-deployment-receipt.mjs "$RUNTIME_DIR/deployment-receipt.json" "$RUNTIME_DIR/version.json"
 
       - name: Deploy tested runtime to Pages
         env:
@@ -231,6 +222,7 @@ jobs:
         env:
           GITHUB_SHA: ${{ github.sha }}
           FULL_TEST_SUMMARY: ${{ runner.temp }}/full-test-summary/full-test-summary.json
+          PRODUCTION_URL: https://kings-and-cards.pages.dev
         run: |
           marker="$(mktemp)"
           trap 'rm -f "$marker"' EXIT
@@ -262,6 +254,7 @@ jobs:
           cat "$marker"
           node --input-type=module - "$marker" <<'NODE'
           import fs from "node:fs";
+          import { pathToFileURL } from "node:url";
 
           const expected = process.env.GITHUB_SHA;
           const sum = JSON.parse(fs.readFileSync(process.env.FULL_TEST_SUMMARY, "utf8"));
@@ -288,21 +281,17 @@ jobs:
           }
           if (!receipt) throw new Error("the deployment receipt never became available as JSON");
 
-          const fail = message => { throw new Error(message); };
-          if (receipt.schemaVersion !== 1 || receipt.result !== "success") fail("receipt is not a successful schemaVersion 1 record");
-          if (marker.commit !== expected) fail(`marker commit disagrees with ${expected}`);
-          if (receipt.ci.headSha !== expected) fail("receipt CI head SHA does not match the deployment");
-          if (receipt.version !== marker.version) fail("receipt version does not match version.json");
-          if (!receipt.fullSuite || receipt.fullSuite.result !== "passed" || receipt.fullSuite.fail !== 0) fail("receipt full suite is not green");
-          if (receipt.fullSuite.pass !== sum.pass || receipt.fullSuite.tests !== sum.tests) fail("receipt full-suite counts do not match the tested package");
-          if (!receipt.browserE2E || receipt.browserE2E.result !== "passed") fail("receipt browser E2E is not green");
-          if (receipt.live.versionUrl !== "https://kings-and-cards.pages.dev/version.json" || receipt.live.receiptUrl !== "https://kings-and-cards.pages.dev/deployment-receipt.json") fail("receipt live URLs do not name the canonical origin");
-          for (const link of [receipt.fullSuite.runUrl, receipt.browserE2E.runUrl, receipt.ci.runUrl, receipt.ci.checksUrl, receipt.live.versionUrl, receipt.live.receiptUrl]) {
-              if (typeof link !== "string" || !/^https:\/\//.test(link)) fail(`receipt has an invalid CI/live link: ${link}`);
-          }
-          if (!receipt.ci.runUrl.includes(expected) && !receipt.ci.checksUrl.includes(expected)) fail("receipt CI links are not for this SHA");
-          if (Number.isNaN(Date.parse(receipt.deploymentStartedAt))) fail("receipt has no valid deploymentStartedAt");
-          console.log(`Receipt served for ${receipt.version} at ${receipt.commit}: ${receipt.fullSuite.pass}/${receipt.fullSuite.pass} tests, browser E2E ${receipt.browserE2E.result}`);
+          const { verifyDeploymentReceipt } = await import(
+              pathToFileURL(`${process.cwd()}/game/scripts/verify-deployment-receipt.mjs`).href
+          );
+          verifyDeploymentReceipt({
+              receipt,
+              marker,
+              summary: sum,
+              expectedCommit: expected,
+              productionUrl: process.env.PRODUCTION_URL,
+          });
+          console.log(`Receipt served for ${receipt.version} at ${receipt.commit}: ${receipt.fullSuite.pass}/${receipt.fullSuite.tests} tests, browser E2E ${receipt.browserE2E.result}`);
           NODE
           # A competing Git deployment used to become visible a few seconds
           # after the direct upload. Hold the marker briefly so the deploy job

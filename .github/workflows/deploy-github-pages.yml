@@ -19,7 +19,7 @@ jobs:
   build:
     name: Test and build GitHub Pages package
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -60,6 +60,66 @@ jobs:
             }
             console.log(`Runtime marker version=${marker.version} commit=${marker.commit} builtAt=${marker.builtAt}`);
           '
+
+      - name: Use the canonical deployment record for this SHA
+        working-directory: game
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+          PRODUCTION_URL: https://kings-and-cards.pages.dev
+        run: |
+          node --input-type=module - <<'NODE'
+          import fs from "node:fs/promises";
+          import { pathToFileURL } from "node:url";
+
+          const expected = process.env.GITHUB_SHA;
+          const base = process.env.PRODUCTION_URL.replace(/\/+$/, "");
+          const root = "artifacts/kings-and-cards-deploy/public";
+          const sleep = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
+          let version;
+          let receipt;
+          for (let attempt = 1; attempt <= 60; attempt += 1) {
+              try {
+                  const [versionResponse, receiptResponse] = await Promise.all([
+                      fetch(`${base}/version.json?commit=${expected}&t=${Date.now()}`, { cache: "no-store" }),
+                      fetch(`${base}/deployment-receipt.json?commit=${expected}&t=${Date.now()}`, { cache: "no-store" }),
+                  ]);
+                  if (!versionResponse.ok || !receiptResponse.ok) {
+                      throw new Error(`HTTP ${versionResponse.status}/${receiptResponse.status}`);
+                  }
+                  const [versionText, receiptText] = await Promise.all([versionResponse.text(), receiptResponse.text()]);
+                  if (!versionText.trimStart().startsWith("{") || !receiptText.trimStart().startsWith("{")) {
+                      throw new Error("the canonical site served HTML instead of JSON");
+                  }
+                  const candidateVersion = JSON.parse(versionText);
+                  const candidateReceipt = JSON.parse(receiptText);
+                  if (candidateVersion.commit !== expected || candidateReceipt.commit !== expected) {
+                      throw new Error("the canonical record is not for this SHA yet");
+                  }
+                  if (candidateVersion.version !== candidateReceipt.version) {
+                      throw new Error("the canonical version marker and receipt disagree");
+                  }
+                  version = candidateVersion;
+                  receipt = candidateReceipt;
+                  break;
+              } catch (error) {
+                  console.log(`Canonical release record not ready (attempt ${attempt}/60): ${error.message}`);
+                  await sleep(10000);
+              }
+          }
+          if (!version || !receipt) throw new Error("the canonical release record never became available");
+          const { verifyDeploymentReceipt } = await import(
+              pathToFileURL(`${process.cwd()}/scripts/verify-deployment-receipt.mjs`).href
+          );
+          verifyDeploymentReceipt({
+              receipt,
+              marker: version,
+              expectedCommit: expected,
+              productionUrl: base,
+          });
+          await fs.writeFile(`${root}/version.json`, `${JSON.stringify(version, null, 2)}\n`);
+          await fs.writeFile(`${root}/deployment-receipt.json`, `${JSON.stringify(receipt, null, 2)}\n`);
+          console.log(`Mirror will serve the canonical release record for ${receipt.version} at ${receipt.commit}.`);
+          NODE
 
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v3
