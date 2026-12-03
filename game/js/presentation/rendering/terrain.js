@@ -8129,6 +8129,8 @@ export function drawGrasslandWindOverlay(ctx, zoom, cam, canvas, probe = null) {
         probe.cacheSize = windTileCache.size;
         probe.cacheGeneration = windTileCacheStats.generation;
         probe.canopyLeaves = canopyLeafCount;
+        probe.canopyBatches = canopyBatches.size;
+        probe.canopyFirstLeaf = canopyBatches.values().next().value?.leaves[0] ?? null;
     }
 }
 

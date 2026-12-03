@@ -90,6 +90,19 @@ function findTree(kind) {
     assert.fail("no sampled grassland profile contains a " + kind + " tree");
 }
 
+function assertLeafPair(first, second) {
+    assert.equal(first[4], -0.18, "the first canopy leaf keeps its authored rotation");
+    assert.equal(second[4], -0.42, "the second canopy leaf keeps its authored rotation");
+    const scale = first[2] / 1.55;
+    assert.ok(Math.abs(second[2] - 1.55 * scale) < 1e-6,
+        "both authored canopy leaves share the same width");
+    assert.ok(Math.abs(first[3] - 0.5 * scale) < 1e-6
+        && Math.abs(second[3] - 0.5 * scale) < 1e-6,
+    "both authored canopy leaves share the same height");
+    assert.ok(Math.abs(second[1] - (first[1] - 2.4 * scale)) < 1e-6,
+        "the second canopy leaf keeps its authored vertical offset");
+}
+
 function createRecorder(canvas = { width: 640, height: 480 }) {
     const operations = [];
     const target = {
@@ -571,14 +584,39 @@ test("forest understory joins the live wind overlay without a second renderer", 
         && operation.strokeStyle === "#466f36"),
     "the summer forest understory colour must reach the live overlay");
     const leaves = recorder.operations.filter(operation => operation.op === "ellipse"
-        && operation.fillStyle === "#466f36" && operation.globalAlpha > 0.08);
+        && operation.fillStyle === "#466f36");
     assert.ok(leaves.length > 0,
         "loose canopy leaves must catch the live wind above the baked crown");
     assert.equal(leaves.length, probe.canopyLeaves * 2,
         "every live canopy tuft must keep both authored leaf ellipses");
-    assert.equal(recorder.operations.filter(operation => operation.op === "fill"
-        && operation.fillStyle === "#466f36").length, 1,
-    "the live canopy must batch every loose leaf into one fill");
+    assert.equal(probe.canopyBatches, 1,
+        "one summer season must produce exactly one canopy style batch");
+    const canopyFills = recorder.operations.filter(operation => operation.op === "fill"
+        && operation.fillStyle === "#466f36");
+    assert.equal(canopyFills.length, probe.canopyBatches,
+        "the live canopy must batch every loose leaf into one fill per style");
+    assert.ok(probe.canopyFirstLeaf, "the probe must expose the first canopy leaf");
+    const expectedPair = canopyLeafEllipses(probe.canopyFirstLeaf);
+    const emittedPair = leaves.slice(0, 2).map(operation => operation.args);
+    for (let index = 0; index < 2; index++) {
+        const expected = expectedPair[index];
+        const emitted = emittedPair[index];
+        assert.ok(Math.abs(emitted[0] - expected.x) < 1e-5
+            && Math.abs(emitted[1] - expected.y) < 1e-5
+            && Math.abs(emitted[2] - expected.rx) < 1e-5
+            && Math.abs(emitted[3] - expected.ry) < 1e-5
+            && Math.abs(emitted[4] - expected.rotation) < 1e-5,
+        "the renderer must emit the authored canopy geometry for the first leaf");
+    }
+    for (let index = 0; index < leaves.length; index += 2) {
+        assertLeafPair(leaves[index].args, leaves[index + 1].args);
+    }
+    const lastUnderstory = recorder.operations.findLastIndex(operation => operation.op === "stroke"
+        && operation.strokeStyle === "#466f36");
+    const canopyFill = recorder.operations.findLastIndex(operation => operation.op === "fill"
+        && operation.fillStyle === "#466f36");
+    assert.ok(canopyFill > lastUnderstory,
+        "the batched canopy must be emitted after the understory strokes");
     const authored = canopyLeafEllipses({ px: 10, y: 20, sway: 2, s: 3 });
     assert.equal(authored.length, 2, "the canopy contract is two leaves per tuft");
     assert.ok(Math.abs(authored[0].x - 4.54) < 1e-9
@@ -597,7 +635,7 @@ test("forest understory joins the live wind overlay without a second renderer", 
     const later = renderOverlay(1280, 720, 1.2, {});
     const laterAgain = renderOverlay(1280, 720, 1.2, {});
     const leavesAt = recorder => recorder.operations.filter(operation => operation.op === "ellipse"
-        && operation.fillStyle === "#466f36" && operation.globalAlpha > 0.08)
+        && operation.fillStyle === "#466f36")
         .map(operation => operation.args[0]);
     assert.deepEqual(leavesAt(laterAgain), leavesAt(later),
         "the same wind tick must repeat exactly");

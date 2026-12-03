@@ -1,6 +1,6 @@
 # Optische Qualität 1.6
 
-**Status:** implemented and verified in Chromium Canvas2D for the 3.113.2 release; deployment follows the release gate.
+**Status:** implemented and verified in Chromium Canvas2D for the 3.113.2 release; verified live at `3b270a2` on 2026-12-03 and the full-strength relative browser cold-start gate passed. Its absolute p95/draw values remain in the CI artifact and are not re-claimed here.
 
 The realm already had a seasonal sun, a cached terrain layer, authored trees,
 weather overlays and five zoom bands. 1.6 does not add a second renderer or a

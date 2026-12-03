@@ -16,15 +16,17 @@ issued two independent Canvas2D fills per forest tuft. Under the shipped
 4x-throttled 70% render-scale profile that doubled p95 canvas draw from 6.3 ms
 to 12.5 ms and pushed both the savanna baseline and the swamp run to a 33.4 ms
 frame interval, so the cold-start comparison failed even though the frame path
-was bounded. Every loose leaf now joins one path and one fill per frame: the
-same two ellipses per tuft and the same continuous zoom fade, but the isolated
-renderer test's overlay median falls from 1.6–2.6 ms to 1.2–1.5 ms (3.66 ms in
-the loaded full-suite run, so the real verdict is the CI cold-start job). No
-tuft, scan, fill or frame budget was relaxed. Draw order now emits all loose
-leaves after the understory, and overlapping leaves composite once instead of
-once per fill; the two-ellipse geometry itself is unchanged. The 23-frame
-proof and all 29 focused optical tests are green; the full suite remains 1,930
-tests. No simulation, save schema or tick path changed.
+was bounded. Every loose leaf now joins one path and one fill per style: the
+same two ellipses per tuft and the same continuous zoom fade. No tuft, scan,
+fill or frame budget was relaxed. Draw order now emits all loose leaves after
+the understory, and overlapping leaves composite once instead of once per
+fill; the two-ellipse geometry itself is unchanged. The 23-frame proof and all
+29 focused optical tests are green; the full suite remains 1,930 tests. The
+full-strength relative cold-start gate, the 20-year endurance job and the
+production deploy all passed; at verification time
+https://kings-and-cards.pages.dev/version.json reported 3.113.2 at 3b270a2.
+The gate's absolute p95/draw values live in its CI artifact and are not
+re-claimed here; no simulation, save schema or tick path changed.
 
 ## 3.113.1 — Optical quality 1.6, point-by-point polish
 
