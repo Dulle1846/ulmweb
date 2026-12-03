@@ -33,7 +33,17 @@ jobs:
 
       - name: Run full game tests
         working-directory: game
-        run: npm test
+        run: |
+          set +e
+          set -o pipefail
+          npm test 2>&1 | tee "$RUNNER_TEMP/full-test.log"
+          code=${PIPESTATUS[0]}
+          set -e
+          if [ "$code" -ne 0 ]; then
+            exit "$code"
+          fi
+          node scripts/full-test-summary.mjs "$RUNNER_TEMP/full-test.log" > "$RUNNER_TEMP/full-test-summary.json"
+          cat "$RUNNER_TEMP/full-test-summary.json"
 
       - name: Build runtime-only Pages package
         working-directory: game
@@ -68,6 +78,14 @@ jobs:
         with:
           name: kings-and-cards-runtime
           path: game/artifacts/kings-and-cards-deploy/public
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Upload full-suite summary
+        uses: actions/upload-artifact@v4
+        with:
+          name: kings-and-cards-full-test-summary
+          path: ${{ runner.temp }}/full-test-summary.json
           if-no-files-found: error
           retention-days: 3
 
@@ -129,6 +147,12 @@ jobs:
           name: kings-and-cards-runtime
           path: ${{ runner.temp }}/kings-and-cards-runtime
 
+      - name: Download full-suite summary
+        uses: actions/download-artifact@v4
+        with:
+          name: kings-and-cards-full-test-summary
+          path: ${{ runner.temp }}/full-test-summary
+
       - name: Verify downloaded runtime
         env:
           RUNTIME_DIR: ${{ runner.temp }}/kings-and-cards-runtime
@@ -163,6 +187,33 @@ jobs:
           PAGES_PROJECT: kings-and-cards
         run: node game/scripts/enforce-pages-direct-upload.mjs
 
+      - name: Write and verify the deployment receipt in the uploaded package
+        env:
+          RUNTIME_DIR: ${{ runner.temp }}/kings-and-cards-runtime
+          FULL_TEST_SUMMARY: ${{ runner.temp }}/full-test-summary/full-test-summary.json
+          BROWSER_E2E_RESULT: ${{ needs.browser-proof.result }}
+          BROWSER_E2E_JOB: Browser gameplay and Grove Atelier proof
+          PRODUCTION_URL: https://kings-and-cards.pages.dev
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+          GITHUB_WORKFLOW: ${{ github.workflow }}
+        run: |
+          node game/scripts/write-deployment-receipt.mjs
+          test -f "$RUNTIME_DIR/deployment-receipt.json"
+          node -e '
+            const fs = require("node:fs");
+            const receipt = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            const marker = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+            if (receipt.commit !== marker.commit) throw new Error("receipt commit does not match version.json");
+            if (receipt.version !== marker.version) throw new Error("receipt version does not match version.json");
+            if (!receipt.fullSuite || receipt.fullSuite.result !== "passed" || receipt.fullSuite.fail !== 0) throw new Error("receipt full suite is not green");
+            if (!receipt.browserE2E || receipt.browserE2E.result !== "passed") throw new Error("receipt browser E2E is not green");
+            console.log(`Receipt verified for ${receipt.version} at ${receipt.commit}: ${receipt.fullSuite.pass}/${receipt.fullSuite.pass} tests, browser E2E ${receipt.browserE2E.result}`);
+          ' "$RUNTIME_DIR/deployment-receipt.json" "$RUNTIME_DIR/version.json"
+
       - name: Deploy tested runtime to Pages
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -176,12 +227,14 @@ jobs:
             --branch ulmweb-branch \
             --commit-hash "$GITHUB_SHA"
 
-      - name: Verify production serves the tested commit
+      - name: Verify production serves the tested commit and its receipt
         env:
           GITHUB_SHA: ${{ github.sha }}
+          FULL_TEST_SUMMARY: ${{ runner.temp }}/full-test-summary/full-test-summary.json
         run: |
           marker="$(mktemp)"
-          trap 'rm -f "$marker"' EXIT
+          receipt="$(mktemp)"
+          trap 'rm -f "$marker" "$receipt"' EXIT
           verified=0
           for attempt in $(seq 1 12); do
             if curl --fail --silent --show-error --location --max-time 20 \
@@ -209,9 +262,31 @@ jobs:
           fi
           cat "$marker"
           curl --fail --silent --show-error --location \
-            --retry 6 --retry-delay 5 --retry-connrefused \
-            https://kings-and-cards.pages.dev/ \
-            -o /dev/null
+            --retry 6 --retry-delay 5 --retry-connrefused --retry-all-errors \
+            "https://kings-and-cards.pages.dev/deployment-receipt.json?commit=$GITHUB_SHA&t=$(date +%s)" \
+            -o "$receipt"
+          node -e '
+            const fs = require("node:fs");
+            const expected = process.env.GITHUB_SHA;
+            const sum = JSON.parse(fs.readFileSync(process.env.FULL_TEST_SUMMARY, "utf8"));
+            const marker = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            const receipt = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+            const fail = message => { throw new Error(message); };
+            if (receipt.schemaVersion !== 1 || receipt.result !== "success") fail("receipt is not a successful schemaVersion 1 record");
+            if (marker.commit !== expected || receipt.commit !== expected) fail(`receipt/marker commit disagree with ${expected}`);
+            if (receipt.ci.headSha !== expected) fail("receipt CI head SHA does not match the deployment");
+            if (receipt.version !== marker.version) fail("receipt version does not match version.json");
+            if (!receipt.fullSuite || receipt.fullSuite.result !== "passed" || receipt.fullSuite.fail !== 0) fail("receipt full suite is not green");
+            if (receipt.fullSuite.pass !== sum.pass || receipt.fullSuite.tests !== sum.tests) fail("receipt full-suite counts do not match the tested package");
+            if (!receipt.browserE2E || receipt.browserE2E.result !== "passed") fail("receipt browser E2E is not green");
+            if (receipt.live.versionUrl !== "https://kings-and-cards.pages.dev/version.json" || receipt.live.receiptUrl !== "https://kings-and-cards.pages.dev/deployment-receipt.json") fail("receipt live URLs do not name the canonical origin");
+            for (const link of [receipt.fullSuite.runUrl, receipt.browserE2E.runUrl, receipt.ci.runUrl, receipt.ci.checksUrl, receipt.live.versionUrl, receipt.live.receiptUrl]) {
+              if (typeof link !== "string" || !/^https:\/\//.test(link)) fail(`receipt has an invalid CI/live link: ${link}`);
+            }
+            if (!receipt.ci.runUrl.includes(expected) && !receipt.ci.checksUrl.includes(expected)) fail("receipt CI links are not for this SHA");
+            if (Number.isNaN(Date.parse(receipt.deploymentStartedAt))) fail("receipt has no valid deploymentStartedAt");
+            console.log(`Receipt served for ${receipt.version} at ${receipt.commit}: ${receipt.fullSuite.pass}/${receipt.fullSuite.pass} tests, browser E2E ${receipt.browserE2E.result}`);
+          ' "$marker" "$receipt"
           # A competing Git deployment used to become visible a few seconds
           # after the direct upload. Hold the marker briefly so the deploy job
           # fails instead of certifying a race that has already overwritten it.
@@ -228,4 +303,4 @@ jobs:
               console.log(`Stability check ${process.argv[2]}/3: ${marker.commit}`);
             ' "$marker" "$attempt"
           done
-          echo "Production URL and version marker verified: https://kings-and-cards.pages.dev/"
+          echo "Production URL, version marker and deployment receipt verified: https://kings-and-cards.pages.dev/"

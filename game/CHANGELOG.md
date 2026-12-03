@@ -48,17 +48,19 @@ winter, rain, a settled pan, lit night windows and the forest floor. The
 725 KB founded-realm 23:00 night frame is added separately and is reproducible
 with `npm run test:player-night`.
 
-Deployment record: the full suite is 1,933 tests green. Game Quality, Game
-Browser E2E (successful exact rerun of the noisy cold-start job) and the
-Pages deploy succeeded for commit
-`e336f0ebad7a6ab1822ee4b17ec22721cecb88d9`. At verification time
-https://kings-and-cards.pages.dev/version.json reported `3.113.3` at that
-commit. The browser optical proof asserts that the composed 23:00 frame is
-measurably darker than the same camera at noon and dusk (116.62 / 116.10 /
-82.20 mean luma). The night frame is captured through the live detail/overlay
-settle probes, not a fixed wait. The live version marker is authoritative for
-the exact deployed commit; later test- and documentation-only commits do not
-change these readings or the rendering path.
+Deployment record: the deploy workflow writes a machine-generated receipt into
+the exact uploaded package. The live release record is
+https://kings-and-cards.pages.dev/deployment-receipt.json together with
+https://kings-and-cards.pages.dev/version.json. The receipt is generated from
+the SHA being deployed and records the version, full commit, package build
+time, receipt/deploy start time, the measured full `npm test` counts, the
+successful gating Browser E2E job and same-SHA CI run/checks links. For this
+release it records **1,933/1,933** full-suite tests and a successful Browser
+E2E. Those two live files are the authoritative release record. The browser
+optical proof asserts
+that the composed 23:00 frame is measurably darker than the same camera at noon
+and dusk (116.62 / 116.10 / 82.20 mean luma). The night frame is captured
+through the live detail/overlay settle probes, not a fixed wait.
 
 ## 3.113.2 — Low-end cold-start recovery for the optical forest wind
 

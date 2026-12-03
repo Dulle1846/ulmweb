@@ -17,7 +17,7 @@ Only the two GitHub-driven targets are published from now on:
 | Production (main) | https://kings-and-cards.pages.dev/ | `.github/workflows/deploy-kings-cards-after-tests.yml` |
 | Mirror | https://dulle1846.github.io/ulmweb/ | `.github/workflows/deploy-github-pages.yml` |
 
-Do not recreate Sites deployments for Kings & Cards. A push to `ulmweb-branch` deploys both remaining targets, so "deploy everything" means those two origins and a cache-busted `version.json` fetch as proof. Development browser checks use the local dev server or the live Pages deployment instead of a Sites preview.
+Do not recreate Sites deployments for Kings & Cards. A push to `ulmweb-branch` deploys both remaining targets, so "deploy everything" means those two origins and a cache-busted `version.json` fetch plus the canonical `/deployment-receipt.json` as proof. Development browser checks use the local dev server or the live Pages deployment instead of a Sites preview.
 
 ## Automatic deployment after green tests
 
@@ -42,7 +42,7 @@ The guard is covered by `tests/ci/production-head-guard.test.js` (current head a
 
 The repository also isolates the deploy environment. The new workflow uses `production-current`, whose deployment branch rule allows only `ulmweb-branch`. The legacy `Production` environment is retained for deployment history but its branch rule now allows only the non-existent retired branch `retired-production`. Any pre-guard workflow run, including an old run whose YAML has no head check, therefore cannot enter the production environment from `ulmweb-branch`. Environment branch rules are matched against the workflow run's `GITHUB_REF` and are configured in repository settings, not in the workflow YAML, so this protection applies even to immutable historical workflow definitions.
 
-The runtime build writes `version.json` into the package root with `commit`, `branch` and `builtAt`. The workflow verifies that the artifact's `commit` equals the workflow commit before upload, and after the Wrangler upload it fetches `https://kings-and-cards.pages.dev/version.json?commit=<sha>` and fails unless the served `commit` and timestamp match. It then holds the marker for three further ten-second checks so a late competing deployment makes the release job fail instead of silently overwriting the tested commit. A plain HTTP 200 is not accepted as proof of the release.
+The runtime build writes `version.json` into the package root with `commit`, `branch` and `builtAt`. The deploy job then writes `deployment-receipt.json` into the same package from the captured full-suite counts and the already-green `browser-proof` job; the receipt records the exact commit, version, timestamps, test counts, Browser E2E result and same-SHA CI links. The workflow verifies both files before upload, and after the Wrangler upload it fetches `https://kings-and-cards.pages.dev/version.json?commit=<sha>` and `/deployment-receipt.json` and fails unless the served commits, version, full-suite counts and gate results agree. It then holds the marker for three further ten-second checks so a late competing deployment makes the release job fail instead of silently overwriting the tested commit. A plain HTTP 200 is not accepted as proof of the release.
 
 ### Guarded release evidence
 
