@@ -1,6 +1,7 @@
 // Screen-space weather for the map layer.
 //
-// The simulation has three weather states (clear, rain, snow). The ground
+// The simulation has four weather states (clear, rain, snow, fog). Fog owns
+// its own banks in optical-atmosphere.js and has no particles here. The ground
 // palette reacts to them, but without a screen overlay a snowfall read as a
 // slightly cooler green rather than as weather. This module draws drifting
 // flakes or angled rain streaks over the composed map, using deterministic

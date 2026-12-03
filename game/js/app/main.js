@@ -1534,7 +1534,7 @@ function bindMenu(){
         const timeControl=document.getElementById("settings-time-of-day");
         if(timeControl){
             const current=Number(state.timeOfDay);
-            timeControl.value=String(Number.isFinite(current)?Math.max(0,Math.min(23,current)):12);
+            timeControl.value=String(Number.isFinite(current)?Math.max(0,Math.min(23.75,current)):12);
             timeControl.dispatchEvent(new Event("input"));
         }
         document.getElementById("settings-modal").classList.remove("hidden");
@@ -1634,7 +1634,9 @@ function bindMenu(){
     if(timeOfDayControl){
         const syncTimeOfDay=()=>{
             const value=Number(timeOfDayControl.value);
-            state.timeOfDay=Number.isFinite(value)?Math.max(0,Math.min(23,Math.round(value))):12;
+            // Keep the quarter-hour position the player dragged to; rounding to
+            // an integer here made the continuous dawn/dusk blend step hourly.
+            state.timeOfDay=Number.isFinite(value)?Math.max(0,Math.min(23.75,Math.round(value*4)/4)):12;
             settings.timeOfDay=state.timeOfDay;
             saveSettings(settings);
             const hour=Math.floor(state.timeOfDay)%24;
@@ -1644,7 +1646,7 @@ function bindMenu(){
             timeOfDayControl.setAttribute("aria-valuetext",label);
         };
         const initialTime=Number(state.timeOfDay);
-        timeOfDayControl.value=String(Number.isFinite(initialTime)?Math.max(0,Math.min(23,initialTime)):12);
+        timeOfDayControl.value=String(Number.isFinite(initialTime)?Math.max(0,Math.min(23.75,initialTime)):12);
         syncTimeOfDay();
         timeOfDayControl.addEventListener("input",syncTimeOfDay);
     }

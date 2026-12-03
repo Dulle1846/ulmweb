@@ -183,7 +183,7 @@ export function validateSaveSnapshot(snapshot) {
     }
     if (snapshot.timeOfDay !== undefined) {
         const hour = Number(snapshot.timeOfDay);
-        if (!Number.isFinite(hour) || hour < 0 || hour > 23) {
+        if (!Number.isFinite(hour) || hour < 0 || hour >= 24) {
             fail("Save data has an invalid time of day.", { code: "INVALID_TIME_OF_DAY", field: "timeOfDay", valueType: typeOf(snapshot.timeOfDay), phase: "structure" });
         }
     }

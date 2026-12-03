@@ -91,6 +91,14 @@ try {
     });
     assert.equal(await page.locator("#settings-time-of-day-value").textContent(), "00:00");
     assert.equal(await page.evaluate(async () => (await import("./js/core/state.js")).state.timeOfDay), 0);
+    // Dawn and dusk are continuous; the player control must expose the minutes
+    // that make that visible instead of snapping every drag to a whole hour.
+    await page.locator("#settings-time-of-day").evaluate(element => {
+        element.value = "18.25";
+        element.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    assert.equal(await page.locator("#settings-time-of-day-value").textContent(), "18:15");
+    assert.equal(await page.evaluate(async () => (await import("./js/core/state.js")).state.timeOfDay), 18.25);
     await page.locator("#settings-close").click();
 
     await page.addStyleTag({

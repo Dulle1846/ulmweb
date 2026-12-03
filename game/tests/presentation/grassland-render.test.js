@@ -446,9 +446,11 @@ function installOverlayWorld(width = 512, height = 512) {
     state.exploredRevision = 1;
 }
 
-function renderOverlay(width, height, zoom, probe) {
+function renderOverlay(width, height, zoom, probe, time = 10) {
     const recorder = createRecorder({ width, height });
-    drawGrasslandWindOverlay(recorder.ctx, zoom, { x: 0, y: 0 }, recorder.canvas, probe);
+    // The live overlay now follows a continuous frame clock. Tests pin it so a
+    // deterministic frame comparison cannot depend on wall-clock speed.
+    drawGrasslandWindOverlay(recorder.ctx, zoom, { x: 0, y: 0 }, recorder.canvas, probe, time);
     return recorder;
 }
 
@@ -505,12 +507,12 @@ test("the wind overlay obeys its hard per-frame tuft and scan budget", () => {
     assert.ok(count(budgetRecorder, "stroke") <= GRASSLAND_WIND_LIMITS.maxTufts * 2,
         "the overlay emitted more strokes than the tuft cap allows");
 
-    // Same world and tick must produce the same overlay sequence. This is the
-    // per-frame animated path, so it gets its own determinism check.
-    const overlayFirst = renderOverlay(1280, 720, 1.2, {});
-    const overlaySecond = renderOverlay(1280, 720, 1.2, {});
+    // Same world and animation clock must produce the same overlay sequence.
+    // This is the per-frame animated path, so it gets its own determinism check.
+    const overlayFirst = renderOverlay(1280, 720, 1.2, {}, 10);
+    const overlaySecond = renderOverlay(1280, 720, 1.2, {}, 10);
     assert.equal(serialise(overlayFirst), serialise(overlaySecond),
-        "the same world and tick must emit the identical wind overlay sequence");
+        "the same world and animation clock must emit the identical wind overlay sequence");
 
     // A normal wooded world is not allowed to hide every meadow. Forest
     // clearings are open ground and must reach the same overlay path.
@@ -631,16 +633,22 @@ test("forest understory joins the live wind overlay without a second renderer", 
         && Math.abs(authored[1].ry - 1.5) < 1e-9
         && Math.abs(authored[1].rotation + 0.42) < 1e-9,
     "the second canopy leaf keeps its authored offset, size and rotation");
-    state.tick += 600;
-    const later = renderOverlay(1280, 720, 1.2, {});
-    const laterAgain = renderOverlay(1280, 720, 1.2, {});
+    // 1.6.5 guards the player-visible behaviour: the wood must move on the
+    // presented frame clock, not only when the simulation tick happens to
+    // advance. The tick stays frozen for this comparison.
+    const frozenTick = state.tick;
+    const later = renderOverlay(1280, 720, 1.2, {}, 10.8);
+    const laterAgain = renderOverlay(1280, 720, 1.2, {}, 10.8);
     const leavesAt = recorder => recorder.operations.filter(operation => operation.op === "ellipse"
         && operation.fillStyle === "#466f36")
         .map(operation => operation.args[0]);
+    assert.equal(state.tick, frozenTick, "the sway check must not advance the simulation");
     assert.deepEqual(leavesAt(laterAgain), leavesAt(later),
-        "the same wind tick must repeat exactly");
+        "the same animation clock must repeat exactly");
     assert.notDeepEqual(leavesAt(later), leavesAt(recorder),
-        "canopy leaf x must move when the wind tick changes");
+        "canopy leaf x must move on the animation clock while the tick is frozen");
+    assert.ok(leavesAt(later).some((x, index) => Math.abs(x - leavesAt(recorder)[index]) > 0.25),
+        "the live canopy must shift visibly within a fraction of a second, not only by sub-pixels");
     assert.ok(probe.tufts <= GRASSLAND_WIND_LIMITS.maxTufts,
         "forest understory shares the same tuft cap");
 });

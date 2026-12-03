@@ -393,11 +393,34 @@ function paintBuildingSolarShadow(ctx, e, sx, sy, cellPx) {
     const solarShadow = buildingShadowFor(state.timeOfDay, lightNow.season, scale * 1.45, 1.15);
     if (solarShadow.alpha <= 0.002) return;
     ctx.save();
-    roundRect(ctx, left + 2 * scale + solarShadow.x * 0.55, top + 2 * scale + solarShadow.y * 0.55, w, h, 3 * scale);
-    ctx.fillStyle = `rgba(0,0,0,${(solarShadow.alpha * 0.55).toFixed(3)})`;
-    ctx.fill();
-    roundRect(ctx, left + 2 * scale + solarShadow.x, top + 2 * scale + solarShadow.y, w, h, 3 * scale);
-    ctx.fillStyle = `rgba(0,0,0,${solarShadow.alpha.toFixed(3)})`;
+    // One footprint shadow with a distance fade. The old pair of solid slabs
+    // read as translucent rectangles over water and grass at the closest zoom.
+    // Fading along the solar vector keeps the near edge grounded while the far
+    // edge dissolves, and a larger corner radius softens the silhouette.
+    const cx = left + w / 2;
+    const cy = top + h / 2;
+    // Start the fade at the building edge that the shadow leaves from, not at
+    // the building centre. At a low sun the visible strip lies entirely beyond
+    // the centre; a centre-to-tip gradient made that whole strip almost clear.
+    let edgeX = cx;
+    let edgeY = cy;
+    if (Math.abs(solarShadow.y) >= Math.abs(solarShadow.x)) {
+        edgeY = solarShadow.y < 0 ? top : top + h;
+    } else {
+        edgeX = solarShadow.x < 0 ? left : left + w;
+    }
+    let fill = `rgba(0,0,0,${solarShadow.alpha.toFixed(3)})`;
+    if (typeof ctx.createLinearGradient === 'function'
+        && (Math.abs(solarShadow.x) > 0.5 || Math.abs(solarShadow.y) > 0.5)) {
+        const gradient = ctx.createLinearGradient(edgeX, edgeY,
+            edgeX + solarShadow.x, edgeY + solarShadow.y);
+        gradient.addColorStop(0, `rgba(0,0,0,${solarShadow.alpha.toFixed(3)})`);
+        gradient.addColorStop(1, 'rgba(0,0,0,0.015)');
+        fill = gradient;
+    }
+    const radius = Math.max(3 * scale, Math.min(w, h) * 0.12);
+    roundRect(ctx, left + 2 * scale + solarShadow.x, top + 2 * scale + solarShadow.y, w, h, radius);
+    ctx.fillStyle = fill;
     ctx.fill();
     ctx.restore();
 }

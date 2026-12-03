@@ -4,34 +4,34 @@
     "width": 1000,
     "height": 700
   },
-  "generatedAt": "2026-11-26T01:19:46.208Z",
+  "generatedAt": "2026-12-03T11:19:05.340Z",
   "levels": [
     {
       "level": 1,
       "zoom": 0.09,
-      "treeDraws": 1203,
-      "peakDrawMs": 9.5,
+      "treeDraws": 1227,
+      "peakDrawMs": 28.700000002980232,
       "cacheMisses": 1
     },
     {
       "level": 2,
       "zoom": 0.3,
       "treeDraws": 737,
-      "peakDrawMs": 7.5999999940395355,
+      "peakDrawMs": 17.400000005960464,
       "cacheMisses": 2
     },
     {
       "level": 3,
       "zoom": 0.95,
       "treeDraws": 308,
-      "peakDrawMs": 10.900000005960464,
+      "peakDrawMs": 11.400000005960464,
       "cacheMisses": 3
     },
     {
       "level": 4,
       "zoom": 2.4,
       "treeDraws": 104,
-      "peakDrawMs": 3.9000000059604645,
+      "peakDrawMs": 8.700000002980232,
       "cacheMisses": 4
     }
   ],
@@ -44,7 +44,7 @@
   "zoom": {
     "beforeZoom": 0.3,
     "afterZoom": 0.354,
-    "duringTransform": "translate(37.383px, 39.3976px) scale(1.03837)"
+    "duringTransform": "translate(115.806px, 122.047px) scale(1.11887)"
   },
   "note": "Chromium in this container uses software rendering. Peak draw times are diagnostic, not device FPS claims."
 }

@@ -4,7 +4,7 @@ import test from "node:test";
 import { state } from "../../js/core/state.js";
 import {
     aerialPerspectiveFor, ambientFade, ambientKind, ambientMotes as ambientSamples,
-    beginOpticalFrame, drawAerialPerspective, drawAmbientMotes,
+    beginOpticalFrame, drawAerialPerspective, drawAmbientMotes, drawFogBanks,
     fogBanks, opticalBudgetFor, opticalDiagnostics,
     opticalWindMultiplier, waterRippleSamples,
 } from "../../js/presentation/rendering/optical-atmosphere.js";
@@ -136,6 +136,26 @@ test("seasonal ambient particle kinds respect weather, snow and night", () => {
     }
 });
 
+test("every particle kind fades across its dawn and dusk shoulder", () => {
+    for (let seasonIndex = 0; seasonIndex < 4; seasonIndex++) {
+        assert.equal(ambientFade({ seasonIndex, hour: 5.5 }), 0,
+            "season " + seasonIndex + " must not start the day population at full size");
+        assert.equal(ambientFade({ seasonIndex, hour: 6.5 }), 1);
+        assert.equal(ambientFade({ seasonIndex, hour: 19.5 }), 1);
+        assert.equal(ambientFade({ seasonIndex, hour: 20.5 }), 0,
+            "season " + seasonIndex + " must fade its day particles out before the kind switches");
+        let previous = ambientFade({ seasonIndex, hour: 19.4 });
+        for (let step = 1; step <= 120; step++) {
+            const hour = 19.4 + step / 60;
+            if (hour > 22) break;
+            const value = ambientFade({ seasonIndex, hour });
+            assert.ok(Math.abs(value - previous) <= 0.02,
+                "season " + seasonIndex + " particle opacity jumped at " + hour.toFixed(2));
+            previous = value;
+        }
+    }
+});
+
 test("ambient motes are deterministic, bounded and move with wind", () => {
     const first = ambientSamples(12.5, "leaf", 18, 1);
     const second = ambientSamples(12.5, "leaf", 18, 1);
@@ -163,6 +183,35 @@ test("ambient motes reach the canvas and stay out of the frame when disabled", (
     const none = fakeContext();
     assert.equal(drawAmbientMotes(none.ctx, { width: 800, height: 600 }, 1, "none", 10, 1), 0);
     assert.equal(none.calls.length, 0);
+});
+
+test("fog weather reaches the canvas as a veil plus readable banks", () => {
+    const previousDocument = globalThis.document;
+    globalThis.document = {
+        createElement() {
+            const sprite = fakeContext();
+            return {
+                width: 0, height: 0,
+                getContext: () => sprite.ctx,
+            };
+        },
+    };
+    try {
+        const recorder = fakeContext();
+        const count = drawFogBanks(recorder.ctx, { width: 800, height: 600 }, 12, { fogBanks: 5 });
+        assert.equal(count, 5);
+        assert.equal(opticalDiagnostics().fogBanks, 5);
+        assert.ok(recorder.calls.some(([name]) => name === "createRadialGradient"),
+            "fog needs its broad veil, not only isolated sprites");
+        assert.ok(recorder.calls.filter(([name]) => name === "drawImage").length === 5,
+            "every budgeted fog bank must reach the composited frame");
+        const clear = fakeContext();
+        assert.equal(drawFogBanks(clear.ctx, { width: 800, height: 600 }, 12, { fogBanks: 0 }), 0);
+        assert.equal(clear.calls.length, 0, "clear weather must not paint a fog veil");
+    } finally {
+        if (previousDocument === undefined) delete globalThis.document;
+        else globalThis.document = previousDocument;
+    }
 });
 
 test("fog banks drift deterministically and stay bounded", () => {
@@ -264,6 +313,14 @@ test("aerial haze is a screen wash and stays below the fog cap", () => {
     assert.equal(alpha, 0.12);
     assert.ok(recorder.calls.some(([name, ...args]) => name === "fillRect" && args[2] === 800 && args[3] === 600));
     assert.ok(recorder.calls.some(([name]) => name === "createRadialGradient"));
+    // 1.6.8 is about distance, not just a flat tint: the centre stop must be
+    // transparent and the outer stop must carry the full aerial alpha.
+    const stops = recorder.calls.filter(([name]) => name === "gradient.addColorStop");
+    assert.ok(stops.length >= 3, "the aerial wash must keep its radial falloff");
+    assert.match(String(stops[0][2]), /rgba\([^)]*, 0\)$/);
+    assert.doesNotMatch(String(stops[0][2]), /rgba\([^)]*, 1\)$/);
+    assert.match(String(stops.at(-1)[2]), /rgba\([^)]*, 1\)$/,
+        "the frame edge must receive the full haze wash");
     const clear = fakeContext();
     assert.equal(drawAerialPerspective(clear.ctx, { width: 10, height: 10 }, { alpha: 0, color: "#fff" }), 0);
     assert.equal(clear.calls.length, 0);

@@ -78,6 +78,7 @@ async function viewState() {
         return {
             opacity: element?.style.opacity ?? null,
             transform: element?.style.transform ?? null,
+            maskImage: element?.style.maskImage ?? "",
             cacheHits: Number(state.terrainCacheHits) || 0,
             cacheMisses: Number(state.terrainCacheMisses) || 0,
             treeDraws: Number(state.terrainTreeDraws) || 0,
@@ -200,6 +201,7 @@ try {
     assert.equal(duringPan.opacity, "1", "the cached layer disappeared during a pan");
     assert.match(duringPan.transform, /translate\([^)]*px, [^)]*px\)/, "the cached layer was not transformed during a pan");
     assert.equal(duringPan.cacheMisses, beforePan.cacheMisses, "the cache rebuilt repeatedly while panning");
+    assert.match(duringPan.maskImage, /linear-gradient/, "the moving raster edge was not feathered");
     await page.evaluate(() => clearInterval(window.__panTimer));
     let afterPan = duringPan;
     // As with the initial views, wait for the actual staged rebuild rather
@@ -210,6 +212,7 @@ try {
         if (afterPan.cacheMisses > duringPan.cacheMisses) break;
     }
     assert.equal(afterPan.opacity, "1", "the cached layer disappeared after the pan settled");
+    assert.equal(afterPan.maskImage, "", "the settled raster kept its moving-edge mask");
     assert.ok(afterPan.cacheMisses > duringPan.cacheMisses, "the cache was not refreshed after the pan settled");
     console.log(`pan: hits ${beforePan.cacheHits} -> ${afterPan.cacheHits} · misses ${beforePan.cacheMisses} -> ${afterPan.cacheMisses}`);
 
@@ -222,18 +225,24 @@ try {
         state.zoomTarget = state.zoom * 1.18;
         state.zoomAnchor = null;
     });
-    await page.waitForTimeout(80);
+    // Give the software animation clock enough frames to leave identity; the
+    // assertion below still requires a visibly scaled, feathered raster.
+    await page.waitForTimeout(500);
     const duringZoom = await viewState();
     assert.equal(duringZoom.opacity, "1", "the cached layer disappeared during a zoom");
     assert.match(duringZoom.transform, /scale\(/, "the cached layer was not scaled during a zoom");
     assert.equal(duringZoom.cacheMisses, beforeZoom.cacheMisses, "the cache rebuilt on every zoom frame");
+    assert.match(duringZoom.maskImage, /linear-gradient/, "the scaled raster edge was not feathered");
     const zoomTimeline = [];
     let afterZoom = duringZoom;
     // The software renderer runs the animation clock slower than a real GPU.
     // Wait for the actual rebuild instead of assuming a fixed 1.2 s budget; the
     // property under test is "one rebuild after the zoom settles", not a
     // particular wall-clock frame rate.
-    for (let index = 0; index < 30; index++) {
+    // The software rasteriser can spend several seconds finishing the zoom and
+    // the following decoration build. Wait for the actual miss, not a fixed
+    // wall-clock budget; the assertion still requires exactly that rebuild.
+    for (let index = 0; index < 80; index++) {
         await page.waitForTimeout(100);
         afterZoom = await viewState();
         zoomTimeline.push({
@@ -247,6 +256,7 @@ try {
     }
     console.log("Zoom timeline: " + JSON.stringify(zoomTimeline));
     assert.equal(afterZoom.opacity, "1", "the cached layer disappeared after the zoom settled");
+    assert.equal(afterZoom.maskImage, "", "the settled raster kept its zoom-edge mask");
     assert.ok(afterZoom.cacheMisses > duringZoom.cacheMisses, "the cache was not refreshed after the zoom settled");
     console.log(`zoom: ${beforeZoom.zoom.toFixed(3)} -> ${afterZoom.zoom.toFixed(3)} · misses ${beforeZoom.cacheMisses} -> ${afterZoom.cacheMisses}`);
 

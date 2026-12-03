@@ -126,7 +126,14 @@ function forestLayerOffset(camX, camY, cellPx, profile, layerId, strength) {
 // this to finish the one-time cold build while the start screen still covers the
 // realm, so the first playable frames already have a settled layer.
 export function isTerrainDetailSettled() {
-    return !detailBuild && Boolean(detailState);
+    if (detailBuild || !detailState) return false;
+    // A completed raster for the previous camera is not a settled view. Browser
+    // proofs used to accept it and captured the stale rectangle while the real
+    // target was still being staged. Keep this probe tied to the live viewport.
+    const camera = state.camera || {};
+    return Math.abs(detailState.zoom - state.zoom) < 0.0001
+        && Math.abs(detailState.camX - (Number(camera.x) || 0)) < 0.05
+        && Math.abs(detailState.camY - (Number(camera.y) || 0)) < 0.05;
 }
 
 // The WebGL path paints trees and understory on a second, independently sliced
@@ -692,6 +699,7 @@ function finishDetailBuild(surfaceCtx) {
     state.terrainCanvasEl.style.transformOrigin = "0 0";
     state.terrainCanvasEl.style.transform = "translate(0px, 0px) scale(1)";
     state.terrainCanvasEl.style.opacity = "1";
+    setDetailEdgeMask(state.terrainCanvasEl, false);
     snapshotForestRenderStats(build.revision);
     detailBuild = null;
     return true;
@@ -1198,6 +1206,19 @@ export function drawForestVisibility(ctx, canvas, camera, zoom) {
     ctx.restore();
 }
 
+function setDetailEdgeMask(surface, active) {
+    if (!surface) return;
+    const value = active
+        ? "linear-gradient(to right, transparent 0, black 18px, black calc(100% - 18px), transparent 100%), linear-gradient(to bottom, transparent 0, black 18px, black calc(100% - 18px), transparent 100%)"
+        : "";
+    if (surface.style.maskImage !== value) {
+        surface.style.maskImage = value;
+        surface.style.webkitMaskImage = value;
+        surface.style.maskComposite = active ? "intersect" : "";
+        surface.style.webkitMaskComposite = active ? "source-in" : "";
+    }
+}
+
 function drawPreviousDetailLayer(ctx, zoom, cam, canvas) {
     if (!detailState) return false;
     const renderScale = Number(state.renderScale) || 1;
@@ -1222,6 +1243,13 @@ function drawPreviousDetailLayer(ctx, zoom, cam, canvas) {
         if (surface.style.transformOrigin !== "0 0") surface.style.transformOrigin = "0 0";
         if (surface.style.transform !== transformValue) surface.style.transform = transformValue;
         if (surface.style.opacity !== "1") surface.style.opacity = "1";
+        // A moving raster has a hard rectangle edge where the newly exposed
+        // baked strip begins. Feather that edge so a pan does not draw a
+        // straight seam across the wood; the mask is removed once the layer is
+        // settled at identity.
+        setDetailEdgeMask(surface,
+            Math.abs(transform.x) > 1e-6 || Math.abs(transform.y) > 1e-6
+            || Math.abs(transform.scale - 1) > 1e-6);
     }
     drawDetailLayerGaps(ctx, zoom, cam, canvas, transform);
     state.terrainCacheHits = (Number(state.terrainCacheHits) || 0) + 1;
@@ -1299,13 +1327,23 @@ function drawCachedDecorations(ctx, zoom, cam, canvas) {
         && detailState.height === canvas.height
         && detailState.renderScale === renderScale;
     const worldMatches = detailState.worldKey === worldKey;
-    if (!surfaceMatches || !worldMatches) {
+    if (!surfaceMatches) {
+        // A different canvas size or render scale cannot reuse the old raster.
         state.terrainCanvasEl.style.transformOrigin = "0 0";
         state.terrainCanvasEl.style.opacity = "0";
         detailState = null;
         if (!settled) return false;
         beginDetailBuild(zoom, cam, canvas, key, worldKey);
         return false;
+    }
+    if (!worldMatches) {
+        // A world/terrain revision invalidates the decoration content, not the
+        // composited layer. Keep the old raster serving the viewport and stage
+        // the replacement offscreen; clearing it made a founded realm flash
+        // back to bare ground whenever late startup data bumped the world key.
+        if (!settled) return drawPreviousDetailLayer(ctx, zoom, cam, canvas);
+        beginDetailBuild(zoom, cam, canvas, key, worldKey, surfaceCtx);
+        return drawPreviousDetailLayer(ctx, zoom, cam, canvas);
     }
 
     const contentStale = detailState.key !== key;
@@ -7805,6 +7843,12 @@ export function drawGrassland(ctx, px, py, cellPx, profile, s1, s2, s3, tick, zo
 // A bounded animated overlay on top of the cached detail layer. Only wind is
 // redrawn per frame: a small, fixed number of tall-grass tufts near the camera
 // gives the meadow its wave motion without re-rasterising every planted tile.
+//
+// The overlay follows the presented frame clock, not the simulation tick. A
+// tick only changes once per in-game day (750 ms at 1x), so using it made the
+// grass and loose canopy leaves jump forward in visible steps. The optional
+// `time` argument is for deterministic render tests; production leaves it out
+// and gets a continuous performance clock even while the simulation is paused.
 export const GRASSLAND_WIND_LIMITS = Object.freeze({ maxTufts: 44, maxExamined: 260 });
 
 // The two loose leaves above a baked crown are presentation geometry, kept in
@@ -7860,7 +7904,7 @@ export function grasslandWindCacheStats() {
 
 // `probe` is optional instrumentation for the headless renderer test. It is
 // never allocated by the game loop; production calls pass no probe.
-export function drawGrasslandWindOverlay(ctx, zoom, cam, canvas, probe = null) {
+export function drawGrasslandWindOverlay(ctx, zoom, cam, canvas, probe = null, time = null) {
     const startedAt = performance.now();
     if (probe) { probe.examined = 0; probe.tufts = 0; probe.elapsedMs = 0; probe.cacheHits = 0; probe.cacheMisses = 0; }
     if (!state.heightMap || zoom < 0.55) return;
@@ -7878,7 +7922,15 @@ export function drawGrasslandWindOverlay(ctx, zoom, cam, canvas, probe = null) {
     const climateKey = state.worldOptions?.climate || "temperate";
     const hour = Number(state.timeOfDay);
     const tick = Number(state.tick) || 0;
+    const animationSeconds = Number.isFinite(Number(time))
+        ? Number(time)
+        : performance.now() / 1000;
+    // Reduced motion keeps the authored grass but holds it still instead of
+    // replacing the overlay or disabling the wind pass for other settings.
+    const motionSeconds = state.settings?.reduceMotion === true ? 0 : animationSeconds;
     const wind = windMultiplier();
+    // Hurry the wave a little in a storm, but keep the frame clock continuous.
+    const waveRate = 0.62 + Math.min(2.6, wind) * 0.22;
     const forests = state.worldOptions?.forests ?? 52;
     const bounds = visibleTileBounds({
         cellPx, cameraX: cam.x, cameraY: cam.y, width: canvas.width, height: canvas.height,
@@ -8043,7 +8095,7 @@ export function drawGrasslandWindOverlay(ctx, zoom, cam, canvas, probe = null) {
             const px = x * cellPx - cam.x + cellPx * (0.28 + ((x * 7 + y * 3) % 10) / 22);
             const py = y * cellPx - cam.y + cellPx * (0.35 + ((x * 3 + y * 7) % 10) / 28);
             if (px < -10 || py < -10 || px > canvas.width + 10 || py > canvas.height + 10) continue;
-            const wave = Math.sin(tick * 0.0019 + x * 0.17 + y * 0.11);
+            const wave = Math.sin(motionSeconds * waveRate + x * 0.17 + y * 0.11);
             const sway = wave * (2.6 + tuft.sway * 3.4) * s;
             if (tuft.forest) {
                 if (forestChance <= 0
@@ -8073,7 +8125,7 @@ export function drawGrasslandWindOverlay(ctx, zoom, cam, canvas, probe = null) {
                 // second per-frame tree pass or a cache rebuild.
                 const canopyFade = Math.max(0, Math.min(1, (s - 0.45) / 0.5));
                 if (canopyFade > 0.01) {
-                    const alpha = (0.13 + tuft.sway * 0.09) * overlayFade * canopyFade;
+                    const alpha = (0.18 + tuft.sway * 0.12) * overlayFade * canopyFade;
                     const style = tuft.colour + "|" + alpha.toFixed(3);
                     let batch = canopyBatches.get(style);
                     if (!batch) {

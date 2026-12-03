@@ -442,7 +442,9 @@ export function restoreSaveSnapshot(snapshot) {
     state.year = snapshot.year || 1;
     state.dayOfYear = snapshot.dayOfYear || 0;
     const savedHour = Number(snapshot.timeOfDay);
-    if (Number.isFinite(savedHour)) state.timeOfDay = Math.max(0, Math.min(23, Math.round(savedHour)));
+    // Keep the quarter-hour setting across a save/load. Older integer saves
+    // still load unchanged, and the renderer already accepts fractions.
+    if (Number.isFinite(savedHour)) state.timeOfDay = Math.max(0, Math.min(23.75, Math.round(savedHour * 4) / 4));
     const savedSpeed = Number(snapshot.gameSpeed);
     state.gameSpeed = [0.5, 1, 2, 4].includes(savedSpeed) ? savedSpeed : 1;
     state.creatureArchive = Array.isArray(snapshot.creatureArchive) ? snapshot.creatureArchive.filter(entry => entry && typeof entry === "object").slice(-100) : [];

@@ -210,7 +210,9 @@ export function normalizeSettings(rawSettings = {}) {
         frameLimit: FRAME_LIMITS.has(frameLimit) ? frameLimit : DEFAULT_SETTINGS.frameLimit,
         renderScale: RENDER_SCALES.has(renderScale) ? renderScale : DEFAULT_SETTINGS.renderScale,
         showFps: settings.showFps === true,
-        timeOfDay: Number.isFinite(timeOfDay) ? Math.max(0, Math.min(23, Math.round(timeOfDay))) : DEFAULT_SETTINGS.timeOfDay,
+        // Quarter-hour control: twilight is continuous, so the saved setting
+        // keeps its minutes instead of snapping to an hourly step.
+        timeOfDay: Number.isFinite(timeOfDay) ? Math.max(0, Math.min(23.75, Math.round(timeOfDay * 4) / 4)) : DEFAULT_SETTINGS.timeOfDay,
         forestAmbience: settings.forestAmbience !== false,
         forestAmbienceVolume: Number.isFinite(forestAmbienceVolume) ? Math.max(0, Math.min(1, forestAmbienceVolume)) : DEFAULT_SETTINGS.forestAmbienceVolume,
         forestSubtitles: settings.forestSubtitles === true,

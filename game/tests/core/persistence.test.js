@@ -102,7 +102,11 @@ test("settings are clamped and persisted with safe defaults",()=>{
     const sanitized=loadSettings();
     assert.equal(sanitized.frameLimit,60);
     assert.equal(sanitized.renderScale,1);
-    assert.equal(sanitized.timeOfDay,23);
+    assert.equal(sanitized.timeOfDay,23.75);
+
+    saveSettings({timeOfDay:19.25});
+    assert.equal(loadSettings().timeOfDay,19.25,
+        "the quarter-hour twilight setting must survive the settings round-trip");
 });
 
 test("a second save preserves the previous valid realm as a recovery backup",()=>{

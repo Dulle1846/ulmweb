@@ -24,6 +24,7 @@ function applyClimateDrift(weights, drift) {
     return {
         clear: Math.max(0.05, weights.clear + bias * 0.10),
         rain: Math.max(0, weights.rain - bias * 0.05),
+        fog: Math.max(0, (weights.fog || 0) - bias * 0.04),
         snow: Math.max(0, weights.snow - bias * 0.05)
     };
 }
@@ -37,14 +38,14 @@ export function weatherWeights(dayOfYear, climate = 'temperate', drift = 0) {
     // Frequent convective rain is the defining weather of the tropical realm.
     // There is no snow weight at all, even in the calendar winter.
     if (climate === 'tropical') {
-        return applyClimateDrift({ clear: 0.28, rain: 0.72, snow: 0 }, drift);
+        return applyClimateDrift({ clear: 0.28, rain: 0.72, fog: 0, snow: 0 }, drift);
     }
-    // Maritime weather is rainier than the temperate baseline. Fog and strong
-    // wind are derived from the coast profile rather than stored as extra
-    // weather states, so every existing save and weather consumer still works.
+    // Maritime weather is rainier than the temperate baseline, and the cold
+    // onshore air banks into fog. The fog state feeds the same render path as
+    // the rest of the weather table, so a player can actually encounter it.
     if (climate === 'coastal') {
         const coastalSnow = snowCover > 0.02 ? 0.42 * snowCover : 0;
-        return applyClimateDrift({ clear: 0.32, rain: 0.68, snow: coastalSnow }, drift);
+        return applyClimateDrift({ clear: 0.32, rain: 0.68, fog: 0.18, snow: coastalSnow }, drift);
     }
     // Snowlands spend most of the year under snowfall; a clear cold day is a
     // real break in the weather, and wet spring snow briefly turns to rain.
@@ -52,15 +53,18 @@ export function weatherWeights(dayOfYear, climate = 'temperate', drift = 0) {
         const snowWeight = 0.58 + snowCover * 0.24;
         const rainWeight = season === 0 ? 0.16 : 0.04;
         return applyClimateDrift({
-            clear: Math.max(0.12, 0.92 - snowWeight - rainWeight), rain: rainWeight, snow: snowWeight
+            clear: Math.max(0.12, 0.92 - snowWeight - rainWeight), rain: rainWeight, fog: 0.05, snow: snowWeight
         }, drift);
     }
     const clear = season === 1 ? 0.58 : season === 3 ? 0.26 : 0.40;
     const rain = season === 1 ? 0.42 : season === 3 ? 0.12 : season === 2 ? 0.48 : 0.52;
+    // Valley fog belongs to the cool, damp ends of the year. A hot summer noon
+    // stays clear or rainy, so the original summer table is unchanged.
+    const fog = season === 0 ? 0.10 : season === 2 ? 0.14 : season === 3 ? 0.06 : 0;
     // Snow follows the climate's actual cover; arid and mediterranean winters
     // therefore snow far less often than a northern one.
     const snow = snowCover > 0.02 ? 0.60 * snowCover : 0;
-    return applyClimateDrift({ clear, rain, snow }, drift);
+    return applyClimateDrift({ clear, rain, fog, snow }, drift);
 }
 
 export function weatherOptionsForDay(dayOfYear, climate = 'temperate', drift = 0) {
@@ -84,6 +88,10 @@ export function pickWeather(dayOfYear, roll, climate = 'temperate', drift = 0) {
 
 export function weatherAllowed(kind, dayOfYear, climate = 'temperate') {
     if (kind === 'snow') return seasonalState(dayOfYear, climate).snowCover > 0.02;
+    // Fog is a real weather state now, not a coast-only visual. Gate it by the
+    // same table that selects it so a summer day cannot start a fog spell that
+    // the rest of the year offers.
+    if (kind === 'fog') return weatherWeights(dayOfYear, climate).fog > 0;
     return kind === 'clear' || kind === 'rain';
 }
 
@@ -119,6 +127,7 @@ export function updateWeather() {
     const seasonName = SEASON_NAMES[seasonalState(state.dayOfYear, climate).season];
     if (state.weather === previousWeather) return;
     if (state.weather === 'rain') addLog('IT BEGINS TO RAIN', '#22d3ee');
+    if (state.weather === 'fog') addLog('FOG SETTLES OVER THE LAND', '#cbd5d1');
     if (state.weather === 'snow') addLog('SNOW FALLS OVER THE LAND', '#e0f2fe');
     if (state.weather === 'clear' && seasonName === 'winter') addLog('THE SKY CLEARS OVER THE FROST', '#dbeafe');
 }

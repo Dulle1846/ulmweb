@@ -1,13 +1,38 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.113.2`
-**Next development line:** `3.113.2-dev`
+**Current production version:** `3.113.3`
+**Next development line:** `3.113.3-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-12-02 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.113.3 — Optical 1.6 proved from a player's view
+
+Fog is now a real cool-season weather state a player can meet, not a renderer
+state that was never selected. It carries seeded, stratified banks and a lighter
+screen veil, so it reads as weather over the wood instead of a flat wash. The
+live grass, understory and loose-leaf wind now advances on the presented frame
+clock; it no longer freezes between 750 ms simulation ticks. Pollen, dust,
+leaves, frost and fireflies fade through one-hour dawn and dusk shoulders, so no
+particle screen switches on or off at full count. The time-of-day control moved
+to quarter-hour steps and saves the fraction, so dawn and dusk can be inspected
+without a one-hour jump.
+
+Solar building shadows now fade along the solar vector and use a larger corner
+radius; the old pair of solid slabs read as translucent rectangles over water
+at the closest zoom. A late world-key change now keeps the old layer visible while the replacement
+is prepared offscreen instead of flashing back to bare ground. The viewport-settled probe now also requires
+the raster to belong to the live camera, so browser evidence cannot accept a
+stale rectangle.
+
+Verification: the 23-frame optical proof and the terrain-stability browser
+reference are green, including the new pan tree-detail guard; the 25-year
+deterministic campaign and the 25-year save round-trip are green; the focused
+optical, weather, daylight and persistence suites are green. The full suite and
+the production deployment are recorded below after this entry is published.
 
 ## 3.113.2 — Low-end cold-start recovery for the optical forest wind
 

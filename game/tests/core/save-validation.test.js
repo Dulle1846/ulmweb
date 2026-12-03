@@ -73,6 +73,8 @@ test("time of day is optional for legacy saves but bounded when present", () => 
     assert.equal(validateSaveSnapshot(validSnapshot()), true);
     assert.equal(validateSaveSnapshot(validSnapshot({ timeOfDay: 0 })), true);
     assert.equal(validateSaveSnapshot(validSnapshot({ timeOfDay: 23 })), true);
+    assert.equal(validateSaveSnapshot(validSnapshot({ timeOfDay: 23.75 })), true,
+        "the quarter-hour twilight setting is a valid saved hour");
     rejects(validSnapshot({ timeOfDay: 24 }), { code: "INVALID_TIME_OF_DAY", field: "timeOfDay", phase: "structure" });
     rejects(validSnapshot({ timeOfDay: "night" }), { code: "INVALID_TIME_OF_DAY", field: "timeOfDay", phase: "structure" });
 });

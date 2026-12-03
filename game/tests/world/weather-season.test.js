@@ -16,6 +16,26 @@ test("no snowfall can start in summer or late spring", () => {
     assert.equal(weatherWeights(150).snow, 0);
 });
 
+test("fog is a real cool-season weather state a player can encounter", () => {
+    for (const day of [50, 250, 350]) {
+        const options = weatherOptionsForDay(day);
+        const fog = options.find(option => option.kind === "fog");
+        assert.ok(fog && fog.weight > 0, "day " + day + " must offer fog");
+        assert.equal(weatherAllowed("fog", day), true);
+    }
+    // Summer fog would contradict the warm-season table and the original
+    // clear/rain-only proof, so the state stays in the cool half of the year.
+    assert.equal(weatherAllowed("fog", 150), false);
+    assert.equal(weatherWeights(150).fog, 0);
+    // Fog is selected by the same deterministic roll as every other state, not
+    // injected by the renderer. A high spring roll must reach it.
+    assert.equal(pickWeather(50, 0.95), "fog");
+    assert.equal(pickWeather(50, 0.05), "clear");
+    // Coastal air carries more fog than the inland baseline without a second
+    // weather system.
+    assert.ok(weatherWeights(250, "coastal").fog > weatherWeights(250, "temperate").fog);
+});
+
 test("snow is possible only while the ground carries snow cover", () => {
     assert.ok(seasonalState(300).snowCover > 0.5);
     assert.ok(weatherOptionsForDay(300).some(option => option.kind === "snow"));

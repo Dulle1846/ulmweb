@@ -95,7 +95,7 @@ export function opticalBudgetFor({
         // distant pass cheap; a stride switch would make water detail pop at
         // one zoom value, which 1.6.10 forbids.
         waterStride: 2,
-        fogBanks: fog ? Math.max(3, Math.round(4 + distance * 3)) : 0,
+        fogBanks: fog ? Math.max(4, Math.round(5 + distance * 2)) : 0,
         nightLightCount: Math.round((16 + closeness * 96) * (0.7 + quality * 0.3)),
     });
 }
@@ -265,14 +265,25 @@ export function fogBanks(time, count = 5) {
     for (let index = 0; index < total; index++) {
         const seed = hash(index * 3.7 + 19.1);
         const speed = 0.004 + seed * 0.007;
-        const x = fract(seed * 5.3 + seconds * speed + Math.sin(seconds * 0.08 + index) * 0.012);
-        const y = fract(seed * 9.7 + seconds * speed * 0.42 + 0.08 + index * 0.13);
+        // Stratify the banks across the frame. Five independent seeds clumped
+        // into one bright corner in play and the rest of the viewport read as a
+        // flat tint; a spread base x plus a bounded drift keeps visible gaps
+        // between the billows. Y alternates so the bank mass does not sit in
+        // one horizontal stripe.
+        const baseX = (index + 0.5) / total;
+        const x = fract(baseX + (seed - 0.5) * 0.16
+            + seconds * speed + Math.sin(seconds * 0.08 + index) * 0.012);
+        const baseY = 0.22 + (index % 3) * 0.27;
+        const y = fract(baseY + (seed - 0.5) * 0.14
+            + seconds * speed * 0.42);
         banks.push({
             x,
             y,
-            radius: 0.22 + seed * 0.2,
-            alpha: 0.11 + seed * 0.11,
-            drift: Math.sin(seconds * 0.12 + index * 1.9) * 0.01,
+            // Smaller, more distinct billows over the broad veil. The previous
+            // 0.22-0.42 radii merged every bank into a uniform wash at 1440px.
+            radius: 0.10 + seed * 0.15,
+            alpha: 0.22 + seed * 0.16,
+            drift: Math.sin(seconds * 0.12 + index * 1.9) * 0.012,
         });
     }
     return banks;
@@ -304,9 +315,9 @@ function fogVeilFor(ctx, width, height) {
             width * 0.5, height * 0.5, Math.min(width, height) * 0.08,
             width * 0.5, height * 0.5, Math.max(width, height) * 0.72,
         );
-        gradient.addColorStop(0, 'rgba(220,232,231,0.075)');
-        gradient.addColorStop(0.55, 'rgba(220,232,231,0.14)');
-        gradient.addColorStop(1, 'rgba(220,232,231,0.25)');
+        gradient.addColorStop(0, 'rgba(220,232,231,0.02)');
+        gradient.addColorStop(0.55, 'rgba(220,232,231,0.075)');
+        gradient.addColorStop(1, 'rgba(220,232,231,0.18)');
         fogVeilCache = { ctx, width, height, gradient };
     }
     return fogVeilCache.gradient;
@@ -352,20 +363,34 @@ export function ambientKind({ seasonIndex = 1, hour = 12, weather = 'clear', sno
 
 // Normalised, deterministic motes. The returned positions are stable for a
 // given time and move smoothly as the clock advances.
-// Fireflies fade in and out through a one-hour dusk/dawn shoulder. The kind
-// can switch at 20:30/05:30 while the visible count is already zero.
+// Every kind fades through a one-hour dawn/dusk shoulder. The kind can switch
+// at 20:30/05:30 while the visible count is already zero, so pollen, dust,
+// leaves and frost cannot appear or vanish as a full-strength screen of motes.
 export function ambientFade({ seasonIndex = 1, hour = 12 } = {}) {
-    // Only summer fireflies have a dusk/dawn shoulder; pollen, dust, leaves
-    // and frost use the normal day/night kind gate above.
-    if (seasonIndex !== 1) return 1;
     const normalizedHour = normalizeTimeOfDay(hour);
-    if (normalizedHour >= 20.5 && normalizedHour < 21.5) {
-        return clamp01((normalizedHour - 20.5) / 1);
+    if (seasonIndex === 1) {
+        if (normalizedHour >= 20.5 && normalizedHour < 21.5) {
+            return clamp01(normalizedHour - 20.5);
+        }
+        if (normalizedHour >= 4.5 && normalizedHour < 5.5) {
+            return clamp01(5.5 - normalizedHour);
+        }
+        if (normalizedHour >= 21.5 || normalizedHour < 4.5) return 1;
     }
-    if (normalizedHour >= 4.5 && normalizedHour < 5.5) {
-        return clamp01((5.5 - normalizedHour) / 1);
+    // Daylight particles share the same shoulders in every season. At 05:30
+    // the kind flips from none to pollen/dust/frost while this count is still
+    // zero, then it grows in over the next hour.
+    if (normalizedHour >= 19.5 && normalizedHour <= 20.5) {
+        return clamp01(20.5 - normalizedHour);
     }
-    return normalizedHour >= 21.5 || normalizedHour < 4.5 ? 1 : 0;
+    if (normalizedHour >= 5.5 && normalizedHour <= 6.5) {
+        return clamp01(normalizedHour - 5.5);
+    }
+    // Outside the daylight window the kind is none for non-firefly seasons.
+    // Report zero rather than one so a caller that forgets the kind gate still
+    // cannot pop a full pollen screen on at dusk.
+    if (normalizedHour > 20.5 || normalizedHour < 5.5) return 0;
+    return 1;
 }
 
 export function ambientMotes(time, kind, count, wind = 1) {
