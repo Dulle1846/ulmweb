@@ -107,6 +107,7 @@ export function verifyDeploymentReceipt({
         assert(typeof matrix.workflow === "string" && matrix.workflow.length > 0, "the passed full matrix needs a workflow name.");
         assert(/^\d+$/.test(String(matrix.runId || "")), "the passed full matrix needs a numeric run id.");
         assert(/^\d+$/.test(String(matrix.runAttempt || "")), "the passed full matrix needs a numeric run attempt.");
+        assert(String(matrix.runAttempt) === "1", "the passed full matrix must be a first-attempt run.");
         assert(matrix.runUrl === `${ci.serverUrl}/${ci.repository}/actions/runs/${matrix.runId}`,
             "the full matrix link does not match its run provenance.");
         assert(matrix.checksUrl === checksUrl, "the full matrix needs the exact same-SHA checks link.");

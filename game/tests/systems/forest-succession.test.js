@@ -334,6 +334,46 @@ test("spread and control state survives a save and an older snapshot", () => {
     assert.ok(Array.isArray(state.forestSuccession.spreadHistory));
 });
 
+test("the rotating spread window restores its exact work-list order", () => {
+    const model = setup();
+    for (let i = 0; i < 12; i++) updateForestSuccession(30);
+    // A recovered tile that is later reignited keeps its old tile-map position
+    // but moves to the end of the live work list. Rebuilding from the tile map
+    // alone would put it back at the front and change the next spread window.
+    const key = Object.keys(model.tiles)[0];
+    const profile = FOREST_SUCCESSION_PROFILES[model.tiles[key].kind];
+    model.tiles[key].age = profile.recoveredDays;
+    model.activeKeys = model.activeKeys.filter(entry => entry !== key);
+    model.tiles[key] = { kind: "burned", age: 0, containedUntil: 0, year: 1, area: 1 };
+    model.activeKeys.push(key);
+    model.spreadCursor = 0;
+    model.daysSinceSpread = 11;
+    const savedOrder = [...model.activeKeys];
+    assert.equal(Object.keys(model.tiles)[0], key);
+    assert.equal(savedOrder[savedOrder.length - 1], key);
+
+    const snapshot = serializeForestSuccession();
+    for (let i = 0; i < 6; i++) updateForestSuccession(12);
+    const direct = JSON.stringify(serializeForestSuccession());
+    resetForestSuccession();
+    restoreForestSuccession(snapshot);
+    assert.deepEqual([...state.forestSuccession.activeKeys], savedOrder,
+        "restore must preserve the work-list order the cursor indexes");
+    for (let i = 0; i < 6; i++) updateForestSuccession(12);
+    const after = serializeForestSuccession();
+    const before = JSON.parse(direct);
+    // The succession snapshot does not own resourceGeography stock, so this
+    // isolated test compares the spread decisions and the resulting tile map;
+    // the live save restores the geography alongside it.
+    const decisions = history => history.map(({ stockBefore, stockAfter, ...entry }) => entry);
+    assert.deepEqual(after.activeKeys, before.activeKeys);
+    assert.equal(after.spreadCursor, before.spreadCursor);
+    assert.equal(after.spreadings, before.spreadings);
+    assert.deepEqual(decisions(after.spreadHistory), decisions(before.spreadHistory),
+        "the next spread passes must pick the same neighbours after a save and restore");
+    assert.deepEqual(after.tiles, before.tiles);
+});
+
 test("regime severity and refugia change disturbance spread", () => {
     const base = {
         coniferShare: 0.7, fireRisk: 0.5, pestRisk: 0.3,

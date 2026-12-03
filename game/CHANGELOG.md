@@ -1,13 +1,52 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.113.4`
-**Next development line:** `3.113.4-dev`
+**Current production version:** `3.113.5`
+**Next development line:** `3.113.5-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-12-03 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.113.5 — The spread window keeps its place
+
+The 3.113.4 rotating window saved its cursor but not the order the cursor
+indexes. A recovered tile that later reignites keeps its old tile-map position
+but moves to the end of the live work list, so a loaded game rebuilt a different
+order and could pick different neighbours on its next pass. Saves now carry
+`activeKeys` as the exact work-list order; restore filters it to records that
+are still active, appends any record a truncated list missed, and rebuilds the
+old way only for snapshots without the field. A regression test serializes,
+continues, restores and continues again, then requires the same active order,
+cursor, spread count, neighbour choices and tile map — including the reused
+recovered slot.
+
+The deploy gate is stricter too: only the first push attempt for the deployed
+SHA can prove the matrix. Manual dispatches are ignored, a completed matrix on
+attempt 2 is rejected, and both the receipt builder and verifier refuse a
+passed matrix whose attempt is not 1, so a rerun cannot become the release
+record. The cold-start comparator now fails when either scenario stops reporting
+app-work p95 instead of quietly dropping that half of the relative gate, and the
+machine summary prints both values. The wind-tuft parity test covers three water
+tables, six seasonal dates and all four uses, and the insect-batch comment now
+matches the real thirty-colonies-a-day, sixteen-day cadence.
+
+Verification: 35/35 focused succession, swamp-ecology and release tests; the
+25-year deterministic campaign at 10,040 ticks, 13/13 ambitions, 1.741 ms/tick,
+no stalls and no game over; the complete `npm test` suite at **1,944/1,944**,
+0 skipped, 0 cancelled and 0 todo; and the unchanged fog sprite guard (four
+distinct lobes, four distinct gradients, twelve stops, four `beginPath`/`fill`
+pairs and the existing radius bounds).
+
+Release record: version `3.113.5`. The deploy workflow waits for the complete
+same-SHA Game Browser E2E matrix, records that run in the machine receipt and
+refuses a rerun. The commit that contains this section is the release commit;
+the live https://kings-and-cards.pages.dev/deployment-receipt.json and
+https://kings-and-cards.pages.dev/version.json are generated from that commit
+and carry its exact SHA, the measured full-suite counts, the gating Browser E2E
+result, the passing full-matrix run link and the same-SHA checks link. No
+hand-copied hash is kept in this section.
 
 ## 3.113.4 — Swamp cold start pays its own bills
 
@@ -37,7 +76,7 @@ The exact comparison now measures savanna p95 frame 33.4 ms and app-work
 both runs, +0.0 ms frame delta and +1.0 ms app-work delta inside the unchanged
 3 ms allowance. The 33.4 ms absolute interval is this restored runner's 30 fps
 ceiling for both scenarios; the same-SHA CI matrix is the authority for the
-absolute 60 fps budget. Draw p95 is 13.5 ms in savanna and 11.3 ms in swamp.
+absolute 60 fps budget. Draw p95 is 13.5 ms in savanna and 11.2 ms in swamp.
 
 Verification: the exact cold-start comparator above; 29/29 focused succession,
 long-run succession, fauna and long-run fauna tests; the 25-year deterministic

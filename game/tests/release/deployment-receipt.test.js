@@ -10,7 +10,7 @@ import { promisify } from "node:util";
 import test from "node:test";
 
 import { syncDeploymentRecord } from "../../scripts/sync-deployment-record.mjs";
-import { browserMatrixRequired, waitForBrowserMatrix } from "../../scripts/wait-for-browser-matrix.mjs";
+import { browserMatrixRequired, matrixRunEligible, waitForBrowserMatrix } from "../../scripts/wait-for-browser-matrix.mjs";
 import { buildDeploymentReceipt } from "../../scripts/write-deployment-receipt.mjs";
 import { verifyDeploymentReceipt } from "../../scripts/verify-deployment-receipt.mjs";
 
@@ -18,7 +18,7 @@ const exec = promisify(execFile);
 const summaryScript = fileURLToPath(new URL("../../scripts/full-test-summary.mjs", import.meta.url));
 const commit = "a".repeat(40);
 const marker = {
-    version: "3.113.4",
+    version: "3.113.5",
     commit,
     branch: "ulmweb-branch",
     builtAt: "2026-12-03T17:39:51.617Z",
@@ -104,7 +104,7 @@ function receipt() {
             runAttempt: "1",
             workflow: "Game Browser E2E",
         },
-        packageVersion: "3.113.4",
+        packageVersion: "3.113.5",
         productionUrl: "https://kings-and-cards.pages.dev",
         now: new Date("2026-12-03T17:52:56.675Z"),
     });
@@ -144,7 +144,7 @@ test("the receipt records exact counts, the gating browser job and same-run CI l
         marker,
         summary,
         expectedCommit: commit,
-        expectedVersion: "3.113.4",
+        expectedVersion: "3.113.5",
         expectedServerUrl: "https://github.com",
         expectedRepository: "Dulle1846/ulmweb",
         expectedRunId: "47166288152",
@@ -159,7 +159,7 @@ test("the receipt validator rejects weakened counts, stale links and a non-green
         marker,
         summary,
         expectedCommit: commit,
-        expectedVersion: "3.113.4",
+        expectedVersion: "3.113.5",
         expectedServerUrl: "https://github.com",
         expectedRepository: "Dulle1846/ulmweb",
         expectedRunId: "47166288152",
@@ -170,7 +170,7 @@ test("the receipt validator rejects weakened counts, stale links and a non-green
         marker,
         summary,
         expectedCommit: "b".repeat(40),
-        expectedVersion: "3.113.4",
+        expectedVersion: "3.113.5",
         expectedServerUrl: "https://github.com",
         expectedRepository: "Dulle1846/ulmweb",
         expectedRunId: "47166288152",
@@ -212,6 +212,24 @@ test("the receipt validator rejects weakened counts, stale links and a non-green
         ...built,
         fullMatrix: { ...built.fullMatrix, headSha: "b".repeat(40) },
     }), /full matrix head SHA/);
+    assert.throws(() => verify({
+        ...built,
+        fullMatrix: { ...built.fullMatrix, runAttempt: "2" },
+    }), /first-attempt/);
+    assert.throws(() => buildDeploymentReceipt({
+        marker,
+        summary,
+        commit,
+        repository: "Dulle1846/ulmweb",
+        serverUrl: "https://github.com",
+        runId: "47166288152",
+        runAttempt: "1",
+        workflow: "Deploy Kings & Cards after green tests",
+        browserE2eJob: "Browser gameplay and Grove Atelier proof",
+        fullMatrix: { result: "passed", runId: "47200123456", runAttempt: "2", workflow: "Game Browser E2E" },
+        packageVersion: "3.113.5",
+        productionUrl: "https://kings-and-cards.pages.dev",
+    }), /first-attempt/);
     assert.throws(() => verifyDeploymentReceipt({
         receipt: built,
         marker,
@@ -253,6 +271,32 @@ test("the receipt builder refuses a marker version that differs from the package
         packageVersion: "9.9.9",
         productionUrl: "https://kings-and-cards.pages.dev",
     }), /does not match the package version/);
+});
+
+test("the matrix gate accepts only the first push attempt for the commit", async () => {
+    const commit = "c".repeat(40);
+    assert.equal(matrixRunEligible({ head_sha: commit, event: "push" }, commit), true);
+    assert.equal(matrixRunEligible({ head_sha: commit, event: "workflow_dispatch" }, commit), false);
+    assert.equal(matrixRunEligible({ head_sha: "b".repeat(40), event: "push" }, commit), false);
+    await assert.rejects(waitForBrowserMatrix({
+        commit,
+        repository: "Dulle1846/ulmweb",
+        token: "token",
+        files: ["game/js/systems/forest-fauna.js"],
+        waitMs: 1,
+        pollMs: 1,
+        now: () => 0,
+        listRuns: async () => ([{
+            id: 1,
+            head_sha: commit,
+            event: "push",
+            status: "completed",
+            conclusion: "success",
+            run_attempt: 2,
+            html_url: "https://github.com/Dulle1846/ulmweb/actions/runs/1",
+        }]),
+        sleepImpl: async () => {},
+    }), /rerun is not accepted/);
 });
 
 test("the matrix gate follows the workflow path filter and refuses a missing run", async () => {

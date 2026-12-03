@@ -166,14 +166,17 @@ test("the two-season survey reaches all 81 requirements and all ten formations",
 });
 
 test("the wind overlay reads the exact wetland tuft without building a profile", () => {
-    for (const dayOfYear of [60, 140, 220, 320]) {
-        for (const [x, y] of [[1.5, 1.5], [12.5, 9.5], [27.5, 41.5], [44.5, 8.5]]) {
-            for (const use of [{ state: "wild" }, { state: "drained" }, { state: "reeds-cut" }]) {
-                const ctx = context({ dayOfYear, height: 0.35, moisture: 0.8, use });
-                const profile = swampProfileAt(x, y, ctx);
-                assert.deepEqual(swampWindTuftAt(x, y, ctx),
-                    { sway: profile.visual.windSway, colour: profile.grassHex },
-                    `wind tuft diverged from the profile at ${x},${y} on day ${dayOfYear} (${use.state})`);
+    const waterTables = [[0.62, 0.34, 0.4], [0.8, 0.35, 1.2], [0.95, 0.42, 2.0]];
+    for (const [moisture, height, wind] of waterTables) {
+        for (const dayOfYear of [20, 60, 140, 220, 320, 360]) {
+            for (const [x, y] of [[1.5, 1.5], [12.5, 9.5], [27.5, 41.5], [44.5, 8.5]]) {
+                for (const use of [{ state: "wild" }, { state: "drained" }, { state: "reeds-cut" }, { state: "peat-cut" }]) {
+                    const ctx = context({ dayOfYear, height, moisture, wind, use });
+                    const profile = swampProfileAt(x, y, ctx);
+                    assert.deepEqual(swampWindTuftAt(x, y, ctx),
+                        { sway: profile.visual.windSway, colour: profile.grassHex },
+                        `wind tuft diverged from the profile at ${x},${y} on day ${dayOfYear} (${use.state}, moisture ${moisture}, height ${height}, wind ${wind})`);
+                }
             }
         }
     }

@@ -59,6 +59,9 @@ export function buildDeploymentReceipt({
     if (matrixResult === "passed") {
         if (!/^\d+$/.test(String(fullMatrix.runId || ""))) throw new Error("the passed browser matrix needs a numeric run id.");
         if (!/^\d+$/.test(String(fullMatrix.runAttempt || ""))) throw new Error("the passed browser matrix needs a numeric run attempt.");
+        if (String(fullMatrix.runAttempt) !== "1") {
+            throw new Error("the passed browser matrix must be a first-attempt run; a rerun cannot prove the gate.");
+        }
         if (typeof fullMatrix.workflow !== "string" || !fullMatrix.workflow.trim()) {
             throw new Error("the passed browser matrix needs a workflow name.");
         }

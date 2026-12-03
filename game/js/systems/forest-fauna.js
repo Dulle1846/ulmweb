@@ -1010,9 +1010,9 @@ function updateInsectPopulations(model) {
     const survivors = [];
     // Insect colonies are slow-moving and bounded. Updating all 480 every day
     // made a wetland with many carr tiles the only remaining >30 ms simulation
-    // tick. Update a deterministic quarter per day; the window rotates with the
-    // simulation day, so every colony still advances every four days and the
-    // result is reproducible across saves.
+    // tick. Small sets still step daily; a large set updates a deterministic
+    // sixteenth per day, so the 480-colony cap advances thirty colonies a day
+    // and every colony every sixteen days, reproducibly across saves.
     const batchSize = colonies.length <= INSECT_DAILY_LIMIT
         ? colonies.length
         : Math.max(1, Math.ceil(colonies.length / INSECT_UPDATE_BATCHES));

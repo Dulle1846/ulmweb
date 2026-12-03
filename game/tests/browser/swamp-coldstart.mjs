@@ -98,6 +98,9 @@ const swamp = reports.swamp;
 const savannaQuiet = quietPhase(savanna.report);
 const swampQuiet = quietPhase(swamp.report);
 
+const swampAppWork = Number(swampQuiet.probe?.appWorkP95Ms);
+const savannaAppWork = Number(savannaQuiet.probe?.appWorkP95Ms);
+const hasAppWork = Number.isFinite(swampAppWork) && Number.isFinite(savannaAppWork);
 const comparison = {
     schema: 1,
     baseUrl: BASE_URL || "local",
@@ -128,8 +131,9 @@ const comparison = {
     comparison: {
         p95DeltaMs: Math.round((swampQuiet.p95FrameMs - savannaQuiet.p95FrameMs) * 10) / 10,
         swampAtOrBelowBaseline: swampQuiet.p95FrameMs <= savannaQuiet.p95FrameMs + P95_TIMER_TOLERANCE_MS,
-        appWorkDeltaMs: Math.round(((Number(swampQuiet.probe?.appWorkP95Ms) || 0)
-            - (Number(savannaQuiet.probe?.appWorkP95Ms) || 0)) * 10) / 10,
+        appWorkDeltaMs: hasAppWork
+            ? Math.round((swampAppWork - savannaAppWork) * 10) / 10
+            : null,
         swampLongTasks: swampQuiet.longTasks,
         savannaLongTasks: savannaQuiet.longTasks
     }
@@ -149,10 +153,13 @@ if (swampQuiet.p95FrameMs > savannaQuiet.p95FrameMs + P95_TIMER_TOLERANCE_MS) {
     failures.push("swamp p95 " + swampQuiet.p95FrameMs + "ms exceeds savanna baseline "
         + savannaQuiet.p95FrameMs + "ms by more than the " + P95_TIMER_TOLERANCE_MS + "ms timer tick");
 }
-const swampAppWork = Number(swampQuiet.probe?.appWorkP95Ms);
-const savannaAppWork = Number(savannaQuiet.probe?.appWorkP95Ms);
-if (Number.isFinite(swampAppWork) && Number.isFinite(savannaAppWork)
-    && swampAppWork > savannaAppWork + APP_WORK_TOLERANCE_MS) {
+if (!Number.isFinite(savannaAppWork)) {
+    failures.push("savanna baseline did not report app-work p95; the relative gate would silently disappear");
+}
+if (!Number.isFinite(swampAppWork)) {
+    failures.push("swamp cold start did not report app-work p95; the relative gate would silently disappear");
+}
+if (hasAppWork && swampAppWork > savannaAppWork + APP_WORK_TOLERANCE_MS) {
     failures.push("swamp app-work p95 " + swampAppWork + "ms exceeds savanna baseline "
         + savannaAppWork + "ms by more than " + APP_WORK_TOLERANCE_MS + "ms");
 }
@@ -163,6 +170,7 @@ console.log("SWAMP_COLDSTART " + JSON.stringify({
     swamp: {
         p95FrameMs: swampQuiet.p95FrameMs,
         p95DrawMs: swampQuiet.canvasDrawP95Ms,
+        p95AppWorkMs: Number.isFinite(swampAppWork) ? swampAppWork : null,
         longTasks: swampQuiet.longTasks,
         longTaskMaxMs: swampQuiet.longTaskMaxMs,
         renderScale: swamp.report.renderScale,
@@ -171,6 +179,7 @@ console.log("SWAMP_COLDSTART " + JSON.stringify({
     savanna: {
         p95FrameMs: savannaQuiet.p95FrameMs,
         p95DrawMs: savannaQuiet.canvasDrawP95Ms,
+        p95AppWorkMs: Number.isFinite(savannaAppWork) ? savannaAppWork : null,
         longTasks: savannaQuiet.longTasks,
         longTaskMaxMs: savannaQuiet.longTaskMaxMs,
         renderScale: savanna.report.renderScale,

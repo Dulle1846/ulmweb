@@ -85,10 +85,16 @@ async function listMatrixRuns({ api, repository, commit, token }) {
     }
     const payload = await response.json();
     return (payload.workflow_runs || [])
-        .filter(run => run.head_sha === commit
-            && (run.event === "push" || run.event === "workflow_dispatch"))
+        .filter(run => matrixRunEligible(run, commit))
         .sort((a, b) => String(b.run_started_at || b.created_at)
             .localeCompare(String(a.run_started_at || a.created_at)));
+}
+
+// Only the push that delivered this commit may prove it. A manual dispatch is
+// not the release push, and a rerun is a second attempt at the same gate; the
+// deploy must never turn either into a pass.
+export function matrixRunEligible(run, commit) {
+    return run?.head_sha === commit && run.event === "push";
 }
 
 const sleep = milliseconds => new Promise(done => setTimeout(done, milliseconds));
@@ -123,10 +129,14 @@ export async function waitForBrowserMatrix({
         if (latest) {
             if (latest.status === "completed") {
                 if (latest.conclusion === "success") {
+                    const attempt = Number(latest.run_attempt || 1);
+                    if (attempt !== 1) {
+                        throw new Error(`The same-SHA Game Browser E2E matrix passed only on attempt ${attempt}; a rerun is not accepted as the first-attempt gate: ${latest.html_url}`);
+                    }
                     return {
                         result: "passed",
                         runId: String(latest.id),
-                        runAttempt: String(latest.run_attempt || 1),
+                        runAttempt: String(attempt),
                         workflow: latest.name || MATRIX_WORKFLOW_NAME,
                         runUrl: latest.html_url
                     };

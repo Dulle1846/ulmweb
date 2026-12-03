@@ -163,6 +163,46 @@ function activeKeyList(model) {
     return model.activeKeys;
 }
 
+// The rotating window's cursor indexes this order, not the tile map. A
+// recovered key that is later reused moves to the end of the live list while
+// its tile entry keeps its original insertion position, so rebuilding the list
+// from the tile map would make a loaded save spread in a different order. The
+// snapshot therefore carries the exact work-list order.
+function activeKeySnapshot(model) {
+    const keys = [];
+    const seen = new Set();
+    for (const key of activeKeyList(model)) {
+        if (!validKey(key) || seen.has(key)) continue;
+        if (!activeSuccessionRecord(model.tiles[key])) continue;
+        seen.add(key);
+        keys.push(key);
+    }
+    return keys;
+}
+
+function restoreActiveKeyOrder(model, saved) {
+    if (!Array.isArray(saved)) {
+        rebuildActiveKeys(model);
+        return;
+    }
+    const keys = [];
+    const seen = new Set();
+    for (const key of saved) {
+        if (!validKey(key) || seen.has(key)) continue;
+        if (!activeSuccessionRecord(model.tiles[key])) continue;
+        seen.add(key);
+        keys.push(key);
+    }
+    // A missing or truncated list must not hide an active record; append any
+    // record the snapshot did not name in tile order.
+    for (const key in model.tiles) {
+        if (seen.has(key) || !activeSuccessionRecord(model.tiles[key])) continue;
+        seen.add(key);
+        keys.push(key);
+    }
+    model.activeKeys = keys;
+}
+
 function activateKey(model, key) {
     const keys = activeKeyList(model);
     if (!keys.includes(key)) keys.push(key);
@@ -1258,6 +1298,7 @@ export function serializeForestSuccession() {
         lastEventDay: Math.max(0, Math.floor(number(model.lastEventDay))),
         daysSinceEvent: Math.max(0, Math.floor(number(model.daysSinceEvent))),
         daysSinceSpread: Math.max(0, Math.floor(number(model.daysSinceSpread))),
+        activeKeys: activeKeySnapshot(model),
         spreadCursor: Math.max(0, Math.floor(number(model.spreadCursor))),
         spreadings: Math.max(0, Math.floor(number(model.spreadings))),
         suppressed: Math.max(0, Math.floor(number(model.suppressed))),
@@ -1335,6 +1376,14 @@ export function validateForestSuccessionSnapshot(snapshot) {
     }
     const keys = Object.keys(snapshot.tiles);
     if (keys.length > MAX_TILES) throw new Error("Save data contains too many forest-succession tiles.");
+    if (snapshot.activeKeys !== undefined) {
+        if (!Array.isArray(snapshot.activeKeys) || snapshot.activeKeys.length > MAX_TILES) {
+            throw new Error("Save data contains an invalid forest-succession work list.");
+        }
+        for (const key of snapshot.activeKeys) {
+            if (!validKey(key)) throw new Error("Save data contains an invalid forest-succession work-list key.");
+        }
+    }
     for (const [key, record] of Object.entries(snapshot.tiles)) {
         if (!validKey(key) || !record || !FOREST_DISTURBANCE_KINDS.includes(record.kind)) {
             throw new Error("Save data contains an invalid forest-succession tile.");
@@ -1466,6 +1515,6 @@ export function restoreForestSuccession(snapshot) {
         activeKeys: [],
         revision: 0,
     };
-    rebuildActiveKeys(state.forestSuccession);
+    restoreActiveKeyOrder(state.forestSuccession, snapshot.activeKeys);
     return Object.keys(tiles).length;
 }
