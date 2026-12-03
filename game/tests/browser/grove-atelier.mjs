@@ -26,8 +26,8 @@ const outputDir = resolve(process.env.GROVE_ATELIER_OUT || "artifacts/grove-atel
 const reportPath = resolve(outputDir, "grove-atelier.json");
 const seed = 20261108;
 // Four-times CPU throttling is the project's low-end browser reference. Current
-// shipped measurements are 0.3-0.6 s for every path with longest tasks under
-// 0.4 s. The bounds keep real headroom but are tight enough that any
+// shipped measurements are 0.35-0.75 s for every open path with longest tasks
+// under 0.4 s. The bounds keep real headroom but are tight enough that any
 // multi-second open or task cannot pass.
 const OPEN_BOUNDS = Object.freeze({ elapsedMs: 1200, longestTaskMs: 600 });
 
@@ -207,6 +207,40 @@ async function measureOpen(page, label, cdp = null, { settle = false } = {}) {
     return metrics;
 }
 
+async function measureAncientFrame(page) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+    const render = await page.evaluate(() => {
+        const el = document.querySelector("grove-atelier");
+        const probe = { long: [], start: 0, renderMs: 0 };
+        window.__groveAncientProbe = probe;
+        const observer = new PerformanceObserver(list => {
+            for (const entry of list.getEntries()) {
+                if (probe.start && entry.startTime >= probe.start) probe.long.push(Math.round(entry.duration));
+            }
+        });
+        observer.observe({ entryTypes: ["longtask"] });
+        probe.start = performance.now();
+        el._paintMain(true);
+        probe.renderMs = Math.round(performance.now() - probe.start);
+        window.__groveAncientObserver = observer;
+        return probe.renderMs;
+    });
+    await page.waitForTimeout(260);
+    const result = await page.evaluate(() => {
+        const probe = window.__groveAncientProbe;
+        window.__groveAncientObserver?.disconnect();
+        return { renderMs: probe.renderMs, longestTaskMs: Math.max(0, ...probe.long) };
+    });
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+    assert.ok(render > 0, "the ancient tree frame must have a measurable render cost");
+    assert.ok(result.renderMs <= OPEN_BOUNDS.longestTaskMs,
+        `the ancient tree frame took ${result.renderMs} ms, over the ${OPEN_BOUNDS.longestTaskMs} ms render bound`);
+    assert.ok(result.longestTaskMs <= OPEN_BOUNDS.longestTaskMs,
+        `the ancient tree produced a ${result.longestTaskMs} ms task, over the ${OPEN_BOUNDS.longestTaskMs} ms bound`);
+    return result;
+}
+
 async function verifyTint(page) {
     const result = await page.evaluate(async () => {
         const { generateGroveTree } = await import("./js/presentation/grove/grove-generator.js");
@@ -245,6 +279,111 @@ async function verifyTint(page) {
         return { ok: Boolean(tinted) && delta >= 8, before, after, delta };
     });
     assert.ok(result.ok, `seasonal tint must visibly change the leaf colour: ${JSON.stringify(result)}`);
+    return result;
+}
+
+async function verifySeedVariation(page) {
+    const result = await page.evaluate(async () => {
+        const { generateGroveTree } = await import("./js/presentation/grove/grove-generator.js");
+        const { loadGroveArt } = await import("./js/presentation/grove/grove-art.js");
+        const { drawGroveScene } = await import("./js/presentation/grove/grove-scene.js");
+        const paint = async seed => {
+            const specimen = generateGroveTree({
+                seed, speciesId: "oak", season: "summer", age: 200,
+                form: "natural", wind: 0.3,
+            });
+            const art = await loadGroveArt(specimen);
+            const canvas = document.createElement("canvas");
+            canvas.width = 360;
+            canvas.height = 240;
+            const ctx = canvas.getContext("2d", { alpha: true });
+            drawGroveScene(ctx, canvas.width, canvas.height, specimen, art, {
+                time: 0, frame: 0, compact: true,
+            });
+            const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+            let hash = 2166136261 >>> 0;
+            for (let index = 0; index < pixels.length; index += 4 * 31) {
+                hash ^= pixels[index] + pixels[index + 1] * 3 + pixels[index + 2] * 7 + pixels[index + 3] * 11;
+                hash = Math.imul(hash, 16777619) >>> 0;
+            }
+            return { hash, branches: specimen.topology.segments.length, clusters: specimen.topology.clusters.length };
+        };
+        const first = await paint(20261108);
+        const second = await paint(20261109);
+        const firstAgain = await paint(20261108);
+        return { first, second, firstAgain };
+    });
+    assert.notEqual(result.first.hash, result.second.hash, "two seeds of one species must paint visibly different crowns");
+    assert.equal(result.first.hash, result.firstAgain.hash, "the same seed must paint the same crown again");
+    assert.notDeepEqual(
+        [result.first.branches, result.first.clusters],
+        [result.second.branches, result.second.clusters],
+    );
+    return result;
+}
+
+async function verifyLeafMask(page) {
+    const result = await page.evaluate(async () => {
+        const { generateGroveTree } = await import("./js/presentation/grove/grove-generator.js");
+        const { loadGroveArt } = await import("./js/presentation/grove/grove-art.js");
+        const specimen = generateGroveTree({
+            seed: 20261108, speciesId: "oak", season: "summer",
+            age: 200, form: "natural", wind: 0.35,
+        });
+        const art = await loadGroveArt(specimen);
+        if (!art?.leafMask || !art.leafPatches?.length) return { ok: false, reason: "no masked hero strip" };
+        const ctx = art.leafMask.getContext("2d");
+        const patch = art.leafPatches[0];
+        const alpha = (x, y) => ctx.getImageData(x, y, 1, 1).data[3];
+        const x0 = patch.sx;
+        const y0 = patch.sy;
+        const x1 = x0 + patch.sw - 1;
+        const y1 = y0 + patch.sh - 1;
+        const edge = Math.max(
+            alpha(x0, y0 + Math.floor(patch.sh / 2)),
+            alpha(x1, y0 + Math.floor(patch.sh / 2)),
+            alpha(x0 + Math.floor(patch.sw / 2), y0),
+            alpha(x0 + Math.floor(patch.sw / 2), y1),
+        );
+        let center = 0;
+        for (let y = y0 + Math.floor(patch.sh * 0.3); y < y0 + Math.ceil(patch.sh * 0.7); y += 2) {
+            for (let x = x0 + Math.floor(patch.sw * 0.3); x < x0 + Math.ceil(patch.sw * 0.7); x += 2) {
+                center = Math.max(center, alpha(x, y));
+            }
+        }
+        return { ok: true, edge, center, patches: art.leafPatches.length, maskWidth: art.leafMask.width };
+    });
+    assert.ok(result.ok, JSON.stringify(result));
+    assert.ok(result.center > 0, "the masked strip must keep authored leaf pixels in the patch center");
+    assert.ok(result.edge <= 2, `the masked strip must be transparent at every patch edge, got ${result.edge}`);
+    return result;
+}
+
+async function verifyWinterConifer(page) {
+    const result = await page.evaluate(async () => {
+        const { generateGroveTree } = await import("./js/presentation/grove/grove-generator.js");
+        const { loadGroveArt } = await import("./js/presentation/grove/grove-art.js");
+        const specimen = generateGroveTree({
+            seed: 20261108, speciesId: "pine", season: "winter",
+            age: 120, form: "natural", silhouetteId: "heirloom-oak",
+        });
+        const art = await loadGroveArt(specimen);
+        return {
+            habit: specimen.topology?.habit || "",
+            sourceId: specimen.source?.id || "",
+            artKind: specimen.source?.artKind || "",
+            leaves: Boolean(art?.leaves || art?.tree),
+            patches: art?.leafPatches?.length || 0,
+            masked: Boolean(art?.leafMask),
+        };
+    });
+    assert.equal(result.habit, "conifer");
+    assert.notEqual(result.artKind, "heirloom",
+        `an heirloom-silhouette conifer must use an authored conifer foliage sheet: ${JSON.stringify(result)}`);
+    assert.ok(["pine", "spruce"].includes(result.sourceId),
+        `a conifer must resolve to a conifer source: ${JSON.stringify(result)}`);
+    assert.ok(result.leaves && result.patches >= 1 && result.masked,
+        `a conifer must keep authored needles in winter: ${JSON.stringify(result)}`);
     return result;
 }
 
@@ -345,9 +484,9 @@ try {
     assert.ok(desktop.studies.every(name => name && name !== "—"), "every study must have a name");
     assert.ok(desktop.canvas && desktop.canvas.width > 600 && desktop.canvas.height > 300);
     assert.ok(Math.abs(desktop.canvas.cssHeight / desktop.canvas.cssWidth - 0.5625) < 0.03, "the stage must keep its 16:9 shape");
-    assert.ok(desktop.topology.branches >= 24, "the ancient screenshot hero must still expose grown branches");
-    assert.ok(desktop.topology.clusters >= 12, "the ancient screenshot hero must still expose leaf sites");
-    assert.notEqual(desktop.topology.hash, 0, "the ancient screenshot hero must carry its stable topology hash");
+    assert.ok(desktop.topology.branches >= 24, "the initial hero must expose grown branches");
+    assert.ok(desktop.topology.clusters >= 12, "the initial hero must expose leaf sites");
+    assert.notEqual(desktop.topology.hash, 0, "the initial hero must carry its stable topology hash");
     assert.ok(desktop.study && desktop.study.width > 250 && desktop.study.height > 100);
     assert.ok(desktop.scrollWidth <= desktop.clientWidth + 1, "the atelier must not overflow horizontally");
     assert.ok(desktop.documentScrollWidth <= desktop.viewportWidth + 1, "the page must not scroll horizontally");
@@ -393,12 +532,38 @@ try {
     await waitForGroveAssets(page);
     await page.waitForTimeout(900);
     await page.locator(".grove-stage").screenshot({ path: resolve(outputDir, "desktop-summer.png") });
+    const summerTopology = await page.evaluate(() => {
+        const viewport = document.querySelector("[data-grove-viewport]");
+        return {
+            season: document.querySelector("[data-grove-season-caption]")?.textContent?.trim() || "",
+            branches: Number(viewport?.dataset.groveBranches) || 0,
+            clusters: Number(viewport?.dataset.groveClusters) || 0,
+            hash: Number(viewport?.dataset.groveTopologyHash) || 0,
+        };
+    });
+    assert.ok(summerTopology.branches >= 140, "the ancient summer crown must reach the full segment budget");
+    assert.ok(summerTopology.clusters >= 160, "the ancient summer crown must reach the full cluster budget");
+    const ancientRender = await measureAncientFrame(page);
     await page.locator('[data-grove-season="spring"]').click();
     await page.waitForTimeout(500);
     await waitForGroveAssets(page);
     await page.waitForFunction(() => !document.querySelector("grove-atelier")?._art?.tint, null, { timeout: 12000 });
     await page.waitForTimeout(900);
     await page.locator(".grove-stage").screenshot({ path: resolve(outputDir, "desktop-spring.png") });
+    const screenshotTopology = await page.evaluate(() => {
+        const viewport = document.querySelector("[data-grove-viewport]");
+        return {
+            season: document.querySelector("[data-grove-season-caption]")?.textContent?.trim() || "",
+            branches: Number(viewport?.dataset.groveBranches) || 0,
+            clusters: Number(viewport?.dataset.groveClusters) || 0,
+            hash: Number(viewport?.dataset.groveTopologyHash) || 0,
+        };
+    });
+    assert.ok(screenshotTopology.branches > desktop.topology.branches,
+        "the ancient screenshot hero must expose more branches than the mature opening");
+    assert.ok(screenshotTopology.clusters > desktop.topology.clusters,
+        "the ancient screenshot hero must expose more leaf sites than the mature opening");
+    assert.notEqual(screenshotTopology.hash, 0);
     const beforePlant = await page.evaluate(async () => {
         const { state } = await import("./js/core/state.js");
         return {
@@ -524,7 +689,22 @@ try {
     assert.deepEqual(pageErrors, [], "desktop page errors");
     assert.deepEqual(consoleErrors, [], "desktop console errors");
     evidence.tint = await verifyTint(page);
-    evidence.desktop = { ...desktop, firstFrame, secondFrame, plantStatus, beforePlant, afterPlant, pageErrors, consoleErrors };
+    evidence.leafMask = await verifyLeafMask(page);
+    evidence.winterConifer = await verifyWinterConifer(page);
+    evidence.seedVariation = await verifySeedVariation(page);
+    evidence.desktop = {
+        ...desktop,
+        screenshotTopology,
+        summerTopology,
+        ancientRender,
+        firstFrame,
+        secondFrame,
+        plantStatus,
+        beforePlant,
+        afterPlant,
+        pageErrors,
+        consoleErrors,
+    };
     await context.close();
 
     // The second half of the 4x contract: let the sixty-card atlas finish,

@@ -101,31 +101,26 @@ function leafPatchesFor(key, image, frameW, height) {
             const x1 = Math.max(x0 + 1, Math.floor(minX + (col + 1) * cellW));
             const y1 = Math.max(y0 + 1, Math.floor(minY + (row + 1) * cellH));
             let occupied = 0;
-            const total = Math.max(1, (x1 - x0) * (y1 - y0));
-            for (let y = y0; y < y1; y++) {
-                for (let x = x0; x < x1; x++) {
-                    if (pixels[(y * sampleW + x) * 4 + 3] > 24) occupied++;
-                }
-            }
-            const density = occupied / total;
-            if (density < 0.12) continue;
-            // Trim to the occupied box inside the cell. A cell crop that keeps
-            // its transparent margin still shows a rectangular leaf edge once
-            // it is enlarged on the stage; the alpha-trimmed clump does not.
             let ax0 = x1;
             let ay0 = y1;
             let ax1 = x0;
             let ay1 = y0;
+            const total = Math.max(1, (x1 - x0) * (y1 - y0));
+            // One pass counts the cell and trims it to its occupied box. A
+            // crop that keeps a transparent margin still reads as a rectangle
+            // once enlarged; the alpha-trimmed clump does not.
             for (let y = y0; y < y1; y++) {
                 for (let x = x0; x < x1; x++) {
                     if (pixels[(y * sampleW + x) * 4 + 3] < 24) continue;
+                    occupied++;
                     if (x < ax0) ax0 = x;
                     if (x > ax1) ax1 = x;
                     if (y < ay0) ay0 = y;
                     if (y > ay1) ay1 = y;
                 }
             }
-            if (ax1 < ax0 || ay1 < ay0) continue;
+            const density = occupied / total;
+            if (density < 0.12 || ax1 < ax0 || ay1 < ay0) continue;
             patches.push(Object.freeze({
                 sx: Math.round((ax0 / sampleW) * frameW),
                 sy: Math.round((ay0 / sampleH) * height),
@@ -141,6 +136,83 @@ function leafPatchesFor(key, image, frameW, height) {
         leafPatchCache.delete(leafPatchCache.keys().next().value);
     }
     return result;
+}
+
+// The authored canopy is sampled as small cells, but a hard rectangular crop
+// still reads as a tile once the stage enlarges it. Build one masked copy of
+// the authored strip: every patch gets a soft oval alpha mask repeated on all
+// eight authored wind frames. The scene then draws the same strip with no
+// per-frame clip and no rectangular cut edge, while the art still animates.
+export function maskedLeafStripFor(image, patches, frameW, frames) {
+    if (!image || !Array.isArray(patches) || !patches.length || typeof document === "undefined") return null;
+    const width = Math.max(1, Number(image.naturalWidth) || Number(image.width) || 0);
+    const height = Math.max(1, Number(image.naturalHeight) || Number(image.height) || 0);
+    const frameWidth = Math.max(1, Number(frameW) || width);
+    const frameCount = Math.max(1, Number(frames) || Math.max(1, Math.round(width / frameWidth)));
+    if (!width || !height) return null;
+
+    // A single-frame mask is enough: the authored frames have the same canopy
+    // geometry, so repeat the mask across the strip instead of rebuilding the
+    // same 8 x 52 gradients.
+    const maskFrame = document.createElement("canvas");
+    maskFrame.width = frameWidth;
+    maskFrame.height = height;
+    const frameCtx = maskFrame.getContext("2d", { alpha: true });
+    if (!frameCtx) return null;
+    for (const patch of patches) {
+        const x = Math.max(0, Number(patch.sx) || 0);
+        const y = Math.max(0, Number(patch.sy) || 0);
+        const w = Math.max(2, Number(patch.sw) || 2);
+        const h = Math.max(2, Number(patch.sh) || 2);
+        // Build the mask in its own square, then scale that square into the
+        // patch rectangle. The radial stop reaches zero at the square edge, so
+        // the scaled ellipse reaches zero at both horizontal and vertical patch
+        // edges. (Gradient coordinates are easiest to reason about without a
+        // non-uniform transform on the shared frame canvas.)
+        const maxDim = Math.max(w, h);
+        const patchMask = document.createElement("canvas");
+        patchMask.width = maxDim;
+        patchMask.height = maxDim;
+        const patchCtx = patchMask.getContext("2d", { alpha: true });
+        if (!patchCtx) continue;
+        const gradient = patchCtx.createRadialGradient(maxDim / 2, maxDim / 2, maxDim * 0.18,
+            maxDim / 2, maxDim / 2, maxDim * 0.44);
+        gradient.addColorStop(0, "rgba(255,255,255,1)");
+        gradient.addColorStop(0.72, "rgba(255,255,255,0.98)");
+        gradient.addColorStop(1, "rgba(255,255,255,0)");
+        patchCtx.fillStyle = gradient;
+        patchCtx.fillRect(0, 0, maxDim, maxDim);
+        frameCtx.drawImage(patchMask, x, y, w, h);
+        // drawImage samples the last destination pixel inside the source
+        // square, so make the outer border explicitly transparent. Two source
+        // pixels remove the hard crop that remains just inside a feathered
+        // gradient; at stage scale it reads as an irregular leaf edge.
+        const edge = Math.min(2, Math.floor(Math.min(w, h) / 4));
+        frameCtx.globalCompositeOperation = "destination-out";
+        frameCtx.fillRect(x, y, w, edge);
+        frameCtx.fillRect(x, y + h - edge, w, edge);
+        frameCtx.fillRect(x, y, edge, h);
+        frameCtx.fillRect(x + w - edge, y, edge, h);
+        frameCtx.globalCompositeOperation = "source-over";
+    }
+    const mask = document.createElement("canvas");
+    mask.width = Math.max(1, frameWidth * frameCount);
+    mask.height = height;
+    const maskCtx = mask.getContext("2d", { alpha: true });
+    if (!maskCtx) return null;
+    for (let frame = 0; frame < frameCount; frame++) maskCtx.drawImage(maskFrame, frame * frameWidth, 0);
+
+    const masked = document.createElement("canvas");
+    masked.width = width;
+    masked.height = height;
+    const ctx = masked.getContext("2d", { alpha: true });
+    if (!ctx) return null;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(image, 0, 0);
+    ctx.globalCompositeOperation = "destination-in";
+    ctx.drawImage(mask, 0, 0);
+    ctx.globalCompositeOperation = "source-over";
+    return masked;
 }
 
 function loadImage(src) {
@@ -222,25 +294,37 @@ export async function loadGroveArt(specimen) {
     const source = GROVE_SOURCE_BY_ID[specimen?.source?.id] || specimen?.source;
     if (!source) return null;
     if (source.artKind === "heirloom") {
-        const leavesPromise = specimen.season === "winter"
-            ? Promise.resolve(null)
-            : loadImage(source.leaves);
+        // Broadleaf heirlooms are bare in winter. A conifer habit is evergreen
+        // even when the player selects an heirloom silhouette, so keep its
+        // authored leaf cells available instead of silently rendering a bare
+        // skeleton in the snow.
+        const evergreen = specimen.topology?.habit === "conifer";
+        const keepLeaves = specimen.season !== "winter" || evergreen;
+        const leavesPromise = keepLeaves
+            ? loadImage(source.leaves)
+            : Promise.resolve(null);
         const [shadow, trunk, leaves] = await Promise.all([
             loadImage(source.shadow),
             loadImage(source.trunk),
             leavesPromise,
         ]);
+        const patches = leaves ? leafPatchesFor(`${source.id}|leaves`, leaves, source.w, source.h) : Object.freeze([]);
+        const tint = leaves && (specimen.season === "autumn" || specimen.season === "spring")
+            ? { source, palette: specimen.palette, strength: specimen.season === "autumn" ? 0.78 : 0.48 }
+            : null;
         return {
             type: "heirloom", artScale: 1.16,
             shadow, trunk, leaves,
-            leafPatches: leaves ? leafPatchesFor(`${source.id}|leaves`, leaves, source.w, source.h) : [],
+            leafPatches: patches,
+            // A tinted strip is prepared after the opening paint. Until then
+            // the scene uses the clipped source patches; once the tint lands
+            // the caller rebuilds this mask from the tinted strip.
+            leafMask: tint ? null : maskedLeafStripFor(leaves, patches, source.w, source.frames),
             barkPattern: barkPatternFor(`${source.id}|bark|${specimen.season}`, trunk, source.w, source.h, source.pivotX, source.pivotY),
             // Spring and autumn wash the authored green sheets after the first
             // usable paint. Tinting a full eight-frame strip is the slowest
             // part of opening; the player should not wait on it.
-            tint: leaves && specimen.season !== "summer"
-                ? { source, palette: specimen.palette, strength: specimen.season === "autumn" ? 0.78 : 0.48 }
-                : null,
+            tint,
             width: source.w, height: source.h, frames: source.frames,
             frameW: source.w, pivotX: source.pivotX, pivotY: source.pivotY,
         };
@@ -249,10 +333,12 @@ export async function loadGroveArt(specimen) {
         const entry = seasonEntry(source, specimen.season);
         if (!entry) return null;
         const [tree, shadow] = await Promise.all([loadImage(entry.tree), loadImage(entry.shadow)]);
+        const patches = tree ? leafPatchesFor(`${source.id}|${specimen.season}|${entry.frameW}`, tree, entry.frameW, entry.h) : Object.freeze([]);
         return {
             type: "seasonal", artScale: 1.39,
             tree, shadow,
-            leafPatches: tree ? leafPatchesFor(`${source.id}|${specimen.season}|${entry.frameW}`, tree, entry.frameW, entry.h) : [],
+            leafPatches: patches,
+            leafMask: maskedLeafStripFor(tree, patches, entry.frameW, entry.frames || 8),
             barkPattern: barkPatternFor(`${source.id}|bark|${specimen.season}|${entry.frameW}`, tree, entry.frameW, entry.h, entry.pivotX, entry.pivotY),
             width: entry.frameW, height: entry.h, frames: entry.frames || 8,
             frameW: entry.frameW, pivotX: entry.pivotX, pivotY: entry.pivotY,
@@ -261,11 +347,13 @@ export async function loadGroveArt(specimen) {
     const entry = seasonEntry(source, specimen.season);
     if (!entry) return null;
     const [tree, shadow] = await Promise.all([loadImage(entry.tree), loadImage(entry.shadow)]);
+    const patches = tree ? leafPatchesFor(`${source.id}|${specimen.season}|${entry.w}`, tree, entry.w, entry.h) : Object.freeze([]);
     return {
         type: "static", artScale: 1.14,
         tree, shadow,
-        leafPatches: tree ? leafPatchesFor(`${source.id}|${specimen.season}|${entry.w}`, tree, entry.w, entry.h) : [],
-        barkPattern: barkPatternFor(`${source.id}|bark|${specimen.season}|${entry.w}`, tree, entry.w, entry.h, entry.pivotX, entry.pivotY),
+        leafPatches: patches,
+        leafMask: maskedLeafStripFor(tree, patches, entry.w, 1),
+        barkPattern: barkPatternFor(`${source.id}|bark|${specimen.season}`, tree, entry.w, entry.h, entry.pivotX, entry.pivotY),
         width: entry.w, height: entry.h, frames: 1,
         frameW: entry.w, pivotX: entry.pivotX, pivotY: entry.pivotY,
     };
@@ -313,7 +401,10 @@ export async function loadGroveCompanions(specimen) {
         if (!art) return null;
         if (art.tint) {
             const leaves = await tintGroveArt(art.tint);
-            if (leaves) return { spec: companion, art: { ...art, leaves, tint: null } };
+            if (leaves) return {
+                spec: companion,
+                art: { ...art, leaves, leafMask: maskedLeafStripFor(leaves, art.leafPatches, art.frameW, art.frames), tint: null },
+            };
         }
         return { spec: companion, art };
     }));

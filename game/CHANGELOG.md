@@ -1,13 +1,42 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.112.0`
-**Next development line:** `3.112.0-dev`
+**Current production version:** `3.112.1`
+**Next development line:** `3.112.1-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-12-02 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.112.1 — Masked Grove leaves and a stricter grown-tree proof
+
+The first seed-grown Grove release proved the skeleton but left two visible
+gaps. Authored leaf cells still carried a rectangular cut edge when the stage
+enlarged them, and the browser report recorded the mature opening topology
+rather than the ancient tree in its four-season screenshots. This pass bakes a
+feathered oval alpha mask and a transparent two-pixel source border into one
+copy of the authored eight-frame strip, preserving the hand-drawn wind loop
+while dissolving every rectangular tile edge. The proof reads the masked
+strip's alpha directly and asserts a transparent patch edge with authored
+pixels still present in the centre. The scene draws that masked strip directly,
+so there is no per-frame clip and no flat vector replacement. A winter conifer
+that uses an heirloom silhouette now keeps its authored needle cells instead of
+falling back to a bare skeleton. A conifer that still names a broadleaf
+heirloom, from an old save or a rapid species change, now resolves to its own
+authored pine or spruce sheet instead of wearing oak leaves on a pine skeleton;
+the Atelier control follows that resolved source.
+
+The proof now records both age-420 topologies (140/93 in spring and 140/160 in
+summer) beside the mature opening (50/71), measures the full ancient frame at
+13 ms with no long task, paints two seeds of one species into separate canvases
+and proves the images differ while the same seed repaints identically, checks
+the masked strip's edge alpha, and checks the winter heirloom conifer's masked
+leaves and that the conifer resolves to an authored pine source. Fresh gates
+measure 479/173 ms (desktop early), 570/135 ms (desktop settled), 399/110 ms
+(mobile early) and 447/129 ms (mobile settled), with zero page or console
+errors. The
+full 1,913-test suite and the deterministic 25-year campaign remain green.
 
 ## 3.112.0 — Every Grove specimen grows its own skeleton
 

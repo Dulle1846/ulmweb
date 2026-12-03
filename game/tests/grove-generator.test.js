@@ -129,6 +129,18 @@ test("season changes foliage and colour without redrawing the skeleton", () => {
     assert.ok(conifer.topology.clusters.length > 0, "evergreen conifers keep their needles through winter");
 });
 
+test("a conifer never wears a broadleaf heirloom crown", () => {
+    const pine = generateGroveTree({ seed: 771234, speciesId: "pine", season: "winter", age: 160, silhouetteId: "heirloom-oak" });
+    const spruce = generateGroveTree({ seed: 771234, speciesId: "spruce", season: "winter", age: 160, silhouetteId: "heirloom-rowan" });
+    for (const specimen of [pine, spruce]) {
+        assert.notEqual(specimen.source.artKind, "heirloom");
+        assert.ok(["pine", "spruce"].includes(specimen.source.id));
+    }
+    const oak = generateGroveTree({ seed: 771234, speciesId: "oak", season: "summer", age: 160, silhouetteId: "heirloom-oak" });
+    assert.equal(oak.source.id, "heirloom-oak");
+    assert.equal(oak.source.artKind, "heirloom");
+});
+
 test("species habits shape branching instead of one generic crown", () => {
     const conifer = generateGroveTree({ seed: 31337, speciesId: "pine", season: "summer", age: 200 });
     const palm = generateGroveTree({ seed: 31337, speciesId: "palm", season: "summer", age: 200 });
@@ -210,14 +222,15 @@ test("grafts are deterministic, use other owned sheets and vanish in winter", ()
     assert.notDeepEqual(first.grafts, otherSeed.grafts, "another seed must graft another crown");
     assert.equal(generateGroveTree({ ...input, season: "winter" }).grafts.length, 0);
     assert.equal(generateGroveTree({ ...input, age: 6 }).grafts.length, 0);
-    assert.equal(generateGroveTree({ ...input, age: 6 }).skeleton.limbs.length, 0, "a young tree keeps its authored branch silhouette");
-    assert.equal(generateGroveTree({ ...input, season: "winter" }).skeleton.limbs.length, 0, "winter keeps authored branches, not floating inner limbs");
+    assert.equal(generateGroveTree({ ...input, age: 6 }).skeleton.limbs.length, 0, "a young tree has no graft carrier yet");
+    assert.equal(generateGroveTree({ ...input, season: "winter" }).skeleton.limbs.length, 0, "winter has no graft canopy, so it adds no carrier limbs");
     const pine = generateGroveTree({ seed: 20261108, speciesId: "pine", season: "winter", age: 90 });
     assert.equal(pine.species.form, "conifer");
-    assert.equal(pine.skeleton.limbs.length, 0, "conifers keep their authored tiers, without broadleaf scaffolding");
+    assert.equal(pine.skeleton.limbs.length, 0, "a conifer graft plan has no broadleaf carrier limbs");
     assert.equal(pine.skeleton.roots.length, 2);
-    // A seasonal sheet stores eight frames in `w`; the scaffold must use the
-    // frame-local width, or its short roots become long sticks beside the tree.
+    // A seasonal sheet stores eight frames in `w`; the root scaffold must use
+    // the frame-local width, or its short roots become long sticks beside the
+    // generated trunk.
     const seasonal = generateGroveTree({ seed: 20261108, speciesId: "oak", age: 6, silhouetteId: "oak_wind" });
     const seasonalSource = GROVE_SOURCES.find(source => source.id === "oak_wind");
     const seasonalEntry = seasonalSource.seasons[seasonal.season];

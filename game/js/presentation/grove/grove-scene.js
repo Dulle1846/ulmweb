@@ -295,7 +295,10 @@ function drawTopologyBranch(ctx, startX, startY, controlX, controlY, endX, endY,
 function drawTopologyLeaves(ctx, art, specimen, offsets, time, frame) {
     const topology = specimen.topology;
     const clusters = topology?.clusters;
-    const image = art.leaves || art.tree;
+    const sourceImage = art.leaves || art.tree;
+    // The loader pre-masks the authored strip once. Until a deferred seasonal
+    // tint finishes, the source strip is still usable through the old clip.
+    const image = art.leafMask || sourceImage;
     const patches = art.leafPatches;
     if (!clusters?.length || !image || !patches?.length) return;
     const winter = specimen.season === "winter";
@@ -327,9 +330,11 @@ function drawTopologyLeaves(ctx, art, specimen, offsets, time, frame) {
         ctx.translate(x, y);
         ctx.rotate(cluster.angle * 0.18 + Math.sin(time * 0.55 + cluster.phase) * wind * 0.055);
         if (cluster.tone > 0.52) ctx.scale(-1, 1);
-        ctx.beginPath();
-        ctx.ellipse(0, 0, sw * 0.56, sh * 0.56, 0, 0, Math.PI * 2);
-        ctx.clip();
+        if (!art.leafMask) {
+            ctx.beginPath();
+            ctx.ellipse(0, 0, sw * 0.56, sh * 0.56, 0, 0, Math.PI * 2);
+            ctx.clip();
+        }
         ctx.drawImage(
             image,
             sourceFrame * art.frameW + sx,

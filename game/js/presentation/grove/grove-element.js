@@ -21,6 +21,7 @@ import {
     GROVE_ART_CREDITS,
     GROVE_COMPANION_COUNT,
     GROVE_SILHOUETTES,
+    GROVE_SOURCE_BY_ID,
 } from "./grove-art-data.js";
 import {
     GROVE_FORMS,
@@ -34,6 +35,7 @@ import {
     groveSeedFromText,
 } from "./grove-generator.js";
 import {
+    maskedLeafStripFor,
     loadGroveArt,
     loadGroveCompanions,
     loadGroveGrafts,
@@ -645,6 +647,14 @@ class GroveAtelier extends BaseElement {
             wind: this._wind,
             silhouetteId: this._silhouetteId,
         });
+        // The generator resolves a conifer away from a broadleaf heirloom
+        // crown; mirror that choice in the control so the label and the canvas
+        // never disagree.
+        if (this._spec?.species?.form === "conifer"
+            && GROVE_SOURCE_BY_ID[this._silhouetteId]?.artKind === "heirloom") {
+            this._silhouetteId = this._spec.source.id;
+            if (this._refs?.silhouetteSelect) this._refs.silhouetteSelect.value = this._silhouetteId;
+        }
         this._refs?.mainViewport?.setAttribute("data-grove-grafts-expected", String(this._spec?.grafts?.length || 0));
         this._refs?.mainViewport?.setAttribute("data-grove-companions-expected", String(GROVE_COMPANION_COUNT));
         this._refs?.mainViewport?.setAttribute("data-grove-topology-hash", String(this._spec?.topology?.hash ?? 0));
@@ -726,7 +736,11 @@ class GroveAtelier extends BaseElement {
             if (token !== this._artToken || tintToken !== this._tintToken || !this.isConnected) return;
             tintGroveArt(art.tint).then(leaves => {
                 if (!leaves || token !== this._artToken || tintToken !== this._tintToken || !this.isConnected) return;
-                this._art = { ...this._art, leaves, tint: null };
+                this._art = {
+                    ...this._art, leaves,
+                    leafMask: maskedLeafStripFor(leaves, this._art.leafPatches, this._art.frameW, this._art.frames),
+                    tint: null,
+                };
                 this._paintMain(true);
             });
         };
@@ -881,7 +895,9 @@ class GroveAtelier extends BaseElement {
             this._resizeAll();
             this._paintGallery(true);
             Promise.all(arts.map(art => art?.tint
-                ? tintGroveArt(art.tint).then(leaves => leaves ? { ...art, leaves, tint: null } : art)
+                ? tintGroveArt(art.tint).then(leaves => leaves
+                    ? { ...art, leaves, leafMask: maskedLeafStripFor(leaves, art.leafPatches, art.frameW, art.frames), tint: null }
+                    : art)
                 : art)).then(tinted => {
                 if (token !== this._studyToken || !this.isConnected) return;
                 this._studyArt = tinted;
