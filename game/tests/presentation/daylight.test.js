@@ -25,6 +25,19 @@ test("dawn, dusk and night have distinct regulated light", () => {
     assert.ok(night.night > 0.9);
 });
 
+test("the dawn and dusk veil fades without a lighting pop", () => {
+    for (const [start, end] of [[6.8, 8.0], [16.0, 18.0]]) {
+        let previous = daylightState(start, "summer").alpha;
+        let biggest = 0;
+        for (let hour = start + 0.01; hour <= end; hour += 0.01) {
+            const alpha = daylightState(hour, "summer").alpha;
+            biggest = Math.max(biggest, Math.abs(alpha - previous));
+            previous = alpha;
+        }
+        assert.ok(biggest < 0.02, `the warm veil jumped by ${biggest.toFixed(4)} between ${start} and ${end}`);
+    }
+});
+
 test("time of day wraps deterministically", () => {
     assert.equal(normalizeTimeOfDay(24), 0);
     assert.equal(normalizeTimeOfDay(-1), 23);

@@ -16,6 +16,11 @@ import { getLogisticsSnapshot, getCarriersForRender } from '../../systems/logist
 import { worldWidth,worldHeight } from '../../world/world.js';
 import { drawWeatherOverlay } from './weather-overlay.js';
 import { drawDaylightOverlay } from './daylight.js';
+import {
+    aerialPerspectiveFor, ambientKind, beginOpticalFrame, drawAerialPerspective,
+    drawAmbientMotes, drawFogBanks, drawNightLights, drawWaterMotion, opticalWindMultiplier,
+} from './optical-atmosphere.js';
+import { seasonalState } from '../../world/season.js';
 import { HAZARD_TERRAIN_STYLES, refreshHazardTerrainBake } from '../../systems/hazard-scars.js';
 import { WATER_TYPES, WATER_TYPE_BY_CODE, WATER_WORKS, waterIceCoverAt, waterSeasonAt } from '../../world/water.js';
 
@@ -301,6 +306,13 @@ function drawHazardOverlay(ctx, zoom, camera, canvas) {
 export function drawWorld() {
     const { ctx, canvas, camera, zoom, tick } = state;
     if (state.hazardTerrainDirty) refreshHazardTerrainBake();
+    const seasonIndex = Number(state.seasonIndex) || 0;
+    const seasonName = ["spring", "summer", "autumn", "winter"][seasonIndex] || "summer";
+    // One bounded optical reading per presented frame. It records the same
+    // solar vector the shadows use and caps every new overlay by zoom, render
+    // scale and the player's particle setting.
+    const opticalBudget = beginOpticalFrame({ season: seasonName });
+    const opticalTime = performance.now() / 1000;
     // Sight is anchored to the camera centre. This is the world point the
     // player is actually looking from; panning the camera moves the anchor.
     updateForestSightOrigin(canvas, camera, zoom);
@@ -314,6 +326,10 @@ export function drawWorld() {
     drawHazardTerrainMarks(ctx,zoom,camera,canvas,false);
     drawHazardOverlay(ctx,zoom,camera,canvas);
     drawLogisticsRoutes(ctx,zoom,camera,canvas);
+    // 1.6.6: moving highlights over the real derived hydrology grid. The wash
+    // itself stays cached; only a viewport-bounded sample of water cells is
+    // painted live.
+    drawWaterMotion(ctx, canvas, camera, zoom, opticalTime, opticalBudget);
 
     // ── Entities (sortiert nach Y für Pseudo-Tiefe) ──────────
     const cellPx = CELL * zoom;
@@ -393,10 +409,35 @@ export function drawWorld() {
     // tints the reduced sight below daily light and weather.
     drawForestVisibility(ctx, canvas, camera, zoom);
 
+    // 1.6.8: the far edge of the view is hazier than the centre. The effect is
+    // a continuous function of zoom, so crossing a zoom tier cannot pop it.
+    drawAerialPerspective(ctx, canvas, aerialPerspectiveFor({
+        zoom, renderScale: state.renderScale, weather: state.weather,
+        particleScale: opticalBudget.particles, hour: state.timeOfDay,
+        seasonIndex, forestPerformance: state.settings?.forestPerformance === true,
+        reducedMotion: state.settings?.reduceMotion === true,
+    }));
+
     // Daily light sits above the terrain and units, but below the weather and
     // vignette. At noon its alpha is zero, so the 100% default look is intact.
-    const seasonName = ["spring", "summer", "autumn", "winter"][Number(state.seasonIndex) || 0] || "summer";
     drawDaylightOverlay(ctx, canvas, state.timeOfDay, seasonName);
+    // 1.6.3: warm windows fade in through dusk. They sit above the daylight
+    // veil so the night reads as lit, not merely blue.
+    drawNightLights(ctx, canvas, camera, zoom, opticalBudget, visibleEntitiesCache);
+    // 1.6.7: season-appropriate ambient motes. Weather owns rain, snow and fog,
+    // so these only run in the clear window; reduced motion disables them.
+    const season = seasonalState(state.dayOfYear, state.worldOptions?.climate || 'temperate');
+    const moteKind = ambientKind({
+        seasonIndex, hour: state.timeOfDay, weather: state.weather,
+        snowCover: season.snowCover,
+    });
+    if (moteKind !== 'none' && opticalBudget.moteCount > 0) {
+        drawAmbientMotes(ctx, canvas, opticalTime, moteKind, opticalBudget.moteCount,
+            opticalWindMultiplier(state.weather));
+    }
+    // 1.6.4: fog weather becomes a real screen veil with slow banks, above the
+    // lit world and below the weather particles.
+    drawFogBanks(ctx, canvas, opticalTime, opticalBudget);
     // Screen-space weather sits above the map but below the vignette.
     drawWeatherOverlay(ctx, canvas);
 }

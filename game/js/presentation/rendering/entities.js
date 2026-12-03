@@ -9,6 +9,7 @@ import {
 import { TYPE, JOB_ICONS } from '../../core/types.js';
 import { state } from '../../core/state.js';
 import { drawAuthoredBuilding } from './building-art.js';
+import { buildingShadowFor } from './daylight.js';
 import { appearanceForEntity, appearanceColors } from '../../systems/appearance.js';
 
 // ═══════════════════════════════════════════════════════════════
@@ -105,8 +106,13 @@ function drawBuildingZone(ctx, e, sx, sy, cellPx) {
     const color = BUILDING_ROOF_COLOR[e.type] || "#8b8172";
 
     ctx.save();
-    ctx.fillStyle = "rgba(8, 15, 18, 0.48)";
-    ctx.fillRect(left + 2, top + 2, width, height);
+    // District footprints use the same solar direction as rooftop buildings.
+    // At this zoom the shadow is only a few pixels, but a zoom step must not
+    // flip it back to a fixed south-east stamp.
+    const season = ["spring", "summer", "autumn", "winter"][Math.max(0, Math.min(3, Number(state.seasonIndex) || 0))];
+    const shadow = buildingShadowFor(state.timeOfDay, season, Math.max(0.8, cellPx / CELL), 0.9);
+    ctx.fillStyle = `rgba(8, 15, 18, ${Math.min(0.5, shadow.alpha + 0.15).toFixed(3)})`;
+    ctx.fillRect(left + 2 + shadow.x * 0.6, top + 2 + shadow.y * 0.6, width, height);
     ctx.fillStyle = hexWithAlpha(color, 0.5);
     ctx.fillRect(left, top, width, height);
     ctx.strokeStyle = hexWithAlpha(color, 0.98);

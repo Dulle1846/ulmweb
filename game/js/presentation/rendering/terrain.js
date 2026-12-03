@@ -129,6 +129,17 @@ export function isTerrainDetailSettled() {
     return !detailBuild && Boolean(detailState);
 }
 
+// The WebGL path paints trees and understory on a second, independently sliced
+// overlay. Tests that compose a screenshot must wait for both layers, otherwise
+// a frame can contain the new ground and the previous view's (or no) trees.
+export function isTerrainOverlaySettled() {
+    if (overlayBuild || !overlayState) return false;
+    const camera = state.camera || {};
+    return Math.abs(overlayState.zoom - state.zoom) < 0.0001
+        && Math.abs(overlayState.camX - camera.x) < 0.05
+        && Math.abs(overlayState.camY - camera.y) < 0.05;
+}
+
 export function drawTerrain(ctx) {
     const zoom = state.zoom;
     const cam = state.camera;
@@ -1321,11 +1332,12 @@ function drawDetailLayerGaps(ctx, zoom, cam, canvas, transform) {
     const coveredHeight = Math.max(0, Math.min(canvas.height, rect.y + rect.height) - Math.max(0, rect.y));
     const coverage = (coveredWidth * coveredHeight) / Math.max(1, canvas.width * canvas.height);
     if (detailBuild) {
-        // A camera jump can leave the previous raster entirely off-screen. In
-        // that case hide its DOM layer so the browser does not composite a
-        // full-screen canvas that contributes no visible pixels. A normal pan
-        // keeps the old layer because it still covers most of the viewport.
-        if (coverage < 0.45) {
+        // A camera jump can leave the previous raster almost entirely off-screen.
+        // In that case hide its DOM layer so the browser does not composite a
+        // full-screen canvas that contributes almost no visible pixels. A normal
+        // pan or a preset zoom still keeps the old layer, which keeps the terrain
+        // detail continuous while the new raster is staged.
+        if (coverage < 0.25) {
             detailBuild.hideOld = true;
             if (state.terrainCanvasEl) state.terrainCanvasEl.style.opacity = "0";
         } else if (detailBuild.hideOld) {
@@ -1333,20 +1345,13 @@ function drawDetailLayerGaps(ctx, zoom, cam, canvas, transform) {
             if (state.terrainCanvasEl) state.terrainCanvasEl.style.opacity = "1";
         }
     }
-    if (rect.width <= 0 || rect.height <= 0) return;
-    // A settled layer covers the whole viewport. There is no uncovered strip
-    // to fill; the clipped ground/fog blit would otherwise reprocess a
-    // full-screen texture every frame on a low-end software rasteriser.
-    if (rect.x <= 0 && rect.y <= 0 && rect.x + rect.width >= canvas.width && rect.y + rect.height >= canvas.height) return;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, 0, canvas.width, canvas.height);
-    ctx.rect(rect.x, rect.y, rect.width, rect.height);
-    // The detail layer covers the inner rectangle. Everything outside it has
-    // to show the baked ground and fog immediately; otherwise a fast pan or a
-    // zoom reveals the dark stage background.
-    ctx.clip("evenodd");
-    if (detailBuild && coverage < 0.45) {
+    // When most of the previous raster is off-screen we hide its DOM layer and
+    // replace the whole viewport with the cheap baked ground. The old clip
+    // below must not be applied in that case: its interior was exactly the
+    // rectangle left transparent by the hidden layer (a dark band after every
+    // zoom or camera jump). Paint the underlay edge-to-edge instead.
+    const lowCoverage = Boolean(detailBuild) && (coverage < 0.25 || rect.width <= 0 || rect.height <= 0);
+    if (lowCoverage) {
         const signature = [
             canvas.width, canvas.height,
             Math.round(zoom * 100000),
@@ -1374,9 +1379,30 @@ function drawDetailLayerGaps(ctx, zoom, cam, canvas, transform) {
             gapKey = signature;
         }
         if (gapCtx) ctx.drawImage(gapCanvas, 0, 0);
-        ctx.restore();
         return;
     }
+    if (rect.width <= 0 || rect.height <= 0) return;
+    // A settled layer covers the whole viewport. There is no uncovered strip
+    // to fill; the clipped ground/fog blit would otherwise reprocess a
+    // full-screen texture every frame on a low-end software rasteriser.
+    if (rect.x <= 0 && rect.y <= 0 && rect.x + rect.width >= canvas.width && rect.y + rect.height >= canvas.height) return;
+    // Overlap the transformed layer by a few device pixels. The compositor
+    // rounds its scaled edge, which otherwise leaves a thin dark seam between
+    // the detailed raster and this baked underlay after a zoom step.
+    const seam = Math.max(2, Math.round(24 * (Number(state.renderScale) || 1)));
+    const innerX = rect.x + seam;
+    const innerY = rect.y + seam;
+    const innerRight = rect.x + rect.width - seam;
+    const innerBottom = rect.y + rect.height - seam;
+    if (innerRight <= innerX || innerBottom <= innerY) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, canvas.width, canvas.height);
+    ctx.rect(innerX, innerY, innerRight - innerX, innerBottom - innerY);
+    // The detail layer covers the inner rectangle. Everything outside it has
+    // to show the baked ground and fog immediately; otherwise a fast pan or a
+    // zoom reveals the dark stage background.
+    ctx.clip("evenodd");
     drawBakedGround(ctx, zoom, cam, canvas);
     drawFogOfWar(ctx, zoom, cam, canvas);
     ctx.restore();
@@ -7828,8 +7854,13 @@ export function grasslandWindCacheStats() {
 export function drawGrasslandWindOverlay(ctx, zoom, cam, canvas, probe = null) {
     const startedAt = performance.now();
     if (probe) { probe.examined = 0; probe.tufts = 0; probe.elapsedMs = 0; probe.cacheHits = 0; probe.cacheMisses = 0; }
-    if (!state.heightMap || zoom < 0.62) return;
+    if (!state.heightMap || zoom < 0.55) return;
     const cellPx = CELL * zoom;
+    // The live wind layer fades in over a short camera distance instead of
+    // popping into existence at one zoom value. Its alpha is the only visual
+    // budget cost; the per-frame tuft and scan caps stay unchanged.
+    const overlayFade = Math.max(0, Math.min(1, (zoom - 0.55) / 0.22));
+    const forestChance = Math.max(0, Math.min(1, (zoom - 0.62) / 0.35));
     if (cellPx < 14) return;
     const sea = state.seaLevel ?? 0.33;
     const dayOfYear = Number.isFinite(Number(state.dayOfYear))
@@ -7844,7 +7875,9 @@ export function drawGrasslandWindOverlay(ctx, zoom, cam, canvas, probe = null) {
         cellPx, cameraX: cam.x, cameraY: cam.y, width: canvas.width, height: canvas.height,
         worldWidth: worldW(), worldHeight: worldH(),
     });
-    const step = zoom >= 1.1 ? 2 : 3;
+    // A fixed lattice keeps the wind sample density continuous while the
+    // per-frame tuft and examined caps still bound the work.
+    const step = 2;
     const startX = Math.max(0, Math.floor(bounds.startX / step) * step);
     const startY = Math.max(0, Math.floor(bounds.startY / step) * step);
     let drawn = 0;
@@ -7962,6 +7995,23 @@ export function drawGrasslandWindOverlay(ctx, zoom, cam, canvas, probe = null) {
                             && profile.visual.windSway >= 0.14) {
                             tuft = { sway: profile.visual.windSway, colour: profile.grassHex };
                         }
+                    } else if (((x * 13 + y * 7) & 3) === 0) {
+                        // The detailed canopy is baked into the terrain cache, but
+                        // the forest floor still moves every frame. A sparse
+                        // understory blade keeps the wood visibly alive in wind
+                        // without duplicating a tree or touching the cache. Cache
+                        // the stable candidate and apply the zoom fade at draw
+                        // time; putting the fade in the key rebuilt the whole
+                        // viewport up to twenty times while zooming.
+                        const seasonIndex = Math.max(0, Math.min(3, Number(state.seasonIndex) || 0));
+                        const forestColour = seasonIndex === 2 ? "#75613a"
+                            : seasonIndex === 3 ? "#71805e"
+                                : seasonIndex === 0 ? "#587f40" : "#466f36";
+                        tuft = {
+                            sway: 0.52 + Math.max(0, wind - 1) * 0.12,
+                            colour: forestColour,
+                            forest: true,
+                        };
                     }
                 }
                 if (windTileCache.size >= WIND_TILE_CACHE_LIMIT) {
@@ -7980,15 +8030,39 @@ export function drawGrasslandWindOverlay(ctx, zoom, cam, canvas, probe = null) {
             if (px < -10 || py < -10 || px > canvas.width + 10 || py > canvas.height + 10) continue;
             const wave = Math.sin(tick * 0.0019 + x * 0.17 + y * 0.11);
             const sway = wave * (2.6 + tuft.sway * 3.4) * s;
-            ctx.globalAlpha = 0.2 + tuft.sway * 0.16;
-            ctx.strokeStyle = tuft.colour;
-            ctx.lineWidth = Math.max(0.7, 0.8 * s);
-            ctx.beginPath();
-            ctx.moveTo(px - 2.2 * s, py + 3 * s);
-            ctx.quadraticCurveTo(px - 1.2 * s + sway * 0.4, py - 2 * s, px - 1.4 * s + sway, py - 6.2 * s);
-            ctx.moveTo(px + 1.8 * s, py + 3 * s);
-            ctx.quadraticCurveTo(px + 2.4 * s + sway * 0.35, py - 1.5 * s, px + 2.1 * s + sway * 0.82, py - 5.2 * s);
-            ctx.stroke();
+            if (tuft.forest) {
+                if (forestChance <= 0
+                    || ((x * 29 + y * 17) % 100) / 100 >= forestChance) continue;
+                // Two low fronds, not a second canopy. They sit at the forest
+                // floor so a moving wood reads even while its baked crowns are
+                // waiting for the next settled rebuild.
+                ctx.globalAlpha = (0.16 + tuft.sway * 0.11) * overlayFade;
+                ctx.strokeStyle = tuft.colour;
+                ctx.lineWidth = Math.max(0.55, 0.62 * s);
+                ctx.beginPath();
+                ctx.moveTo(px - 1.6 * s, py + 2.6 * s);
+                ctx.quadraticCurveTo(px - 1.2 * s + sway * 0.38, py - 1.4 * s, px - 2.2 * s + sway * 0.9, py - 4.8 * s);
+                ctx.moveTo(px + 1.4 * s, py + 2.4 * s);
+                ctx.quadraticCurveTo(px + 1.8 * s + sway * 0.3, py - 1.2 * s, px + 2 * s + sway * 0.7, py - 3.8 * s);
+                ctx.stroke();
+                if (tuft.sway > 0.55 && s > 1.1) {
+                    ctx.globalAlpha = (0.2 + tuft.sway * 0.1) * overlayFade;
+                    ctx.fillStyle = tuft.colour;
+                    ctx.beginPath();
+                    ctx.ellipse(px + sway * 0.8, py - 2.2 * s, 1.5 * s, 0.55 * s, -0.35, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else {
+                ctx.globalAlpha = (0.2 + tuft.sway * 0.16) * overlayFade;
+                ctx.strokeStyle = tuft.colour;
+                ctx.lineWidth = Math.max(0.7, 0.8 * s);
+                ctx.beginPath();
+                ctx.moveTo(px - 2.2 * s, py + 3 * s);
+                ctx.quadraticCurveTo(px - 1.2 * s + sway * 0.4, py - 2 * s, px - 1.4 * s + sway, py - 6.2 * s);
+                ctx.moveTo(px + 1.8 * s, py + 3 * s);
+                ctx.quadraticCurveTo(px + 2.4 * s + sway * 0.35, py - 1.5 * s, px + 2.1 * s + sway * 0.82, py - 5.2 * s);
+                ctx.stroke();
+            }
             drawn += 1;
         }
     }

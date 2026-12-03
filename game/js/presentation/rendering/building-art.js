@@ -9,6 +9,7 @@ import { state } from '../../core/state.js';
 import { PLAN, normalizeLayout, roomsOf } from '../building-layout.js';
 import { getRoomFurniturePlan, MAX_FURNITURE_PER_ROOM } from '../../systems/furniture.js';
 import { buildingFormFor } from '../../world/building-forms.js';
+import { buildingShadowFor, daylightState } from './daylight.js';
 
 // Cost of rebuilding a structure in the workshop, in materials.
 export const REBUILD_COST = {
@@ -243,6 +244,25 @@ export function footprintOf(e) {
 const BUILDING_SPRITE_CACHE_LIMIT = 96;
 const BUILDING_SPRITE_BUILD_MS = 1;
 const buildingSprites = new Map();
+const BUILDING_SEASONS = ['spring', 'summer', 'autumn', 'winter'];
+let buildingLightKey = '';
+let buildingLightValue = null;
+
+// One solar reading per time/season. Building sprites are already rebuilt at
+// the simulation tick, so this only prevents a second trig pass per structure.
+function currentBuildingLight() {
+    const key = String(state.timeOfDay) + '|' + String(state.seasonIndex);
+    if (key === buildingLightKey) return buildingLightValue;
+    const season = BUILDING_SEASONS[Math.max(0, Math.min(3, Number(state.seasonIndex) || 0))];
+    buildingLightKey = key;
+    buildingLightValue = {
+        season,
+        key,
+        shadow: buildingShadowFor(state.timeOfDay, season, 1, 1),
+        light: daylightState(state.timeOfDay, season),
+    };
+    return buildingLightValue;
+}
 let buildingSpriteWindowStart = 0;
 let buildingSpriteWindowMs = 0;
 
@@ -251,6 +271,15 @@ let buildingSpriteWindowMs = 0;
 // previous sprite visible and refresh only a small slice each frame; a
 // structure is never missing, it merely catches its animation up a few frames
 // later.
+// Read-only proof helper: the requested structure's cached sprite must carry
+// the current solar light before a screenshot claims to show its shadow.
+export function buildingSpriteReady(id) {
+    const sprite = buildingSprites.get(String(id));
+    return Boolean(sprite)
+        && sprite.lightKey === currentBuildingLight().key
+        && sprite.tick === state.tick;
+}
+
 function buildingSpriteBudget() {
     const now = performance.now();
     if (now - buildingSpriteWindowStart >= 16) {
@@ -277,6 +306,7 @@ export function drawAuthoredBuilding(ctx, e, sx, sy, cellPx, tick, options = {})
     const top = sy + cellPx / 2 - h / 2;
 
     if (options.interior && state.zoomLevel >= 4) {
+        paintBuildingSolarShadow(ctx, e, sx, sy, cellPx);
         paintAuthoredBuilding(ctx, e, sx, sy, cellPx, tick, { ...options, selection: true });
         return;
     }
@@ -285,8 +315,10 @@ export function drawAuthoredBuilding(ctx, e, sx, sy, cellPx, tick, options = {})
     const cacheKey = String(e.id);
     const selected = state.selectedBuildingId === e.id;
     let sprite = buildingSprites.get(cacheKey);
+    const lightKey = currentBuildingLight().key;
     const stale = !sprite
         || sprite.tick !== tick
+        || sprite.lightKey !== lightKey
         || sprite.width !== Math.ceil(w) + sprite.padding * 2
         || sprite.height !== Math.ceil(h) + sprite.padding * 2
         || sprite.styleKey !== styleKey
@@ -296,6 +328,9 @@ export function drawAuthoredBuilding(ctx, e, sx, sy, cellPx, tick, options = {})
     // A stale one can wait for the next frame's budget slice.
     if (stale && (!sprite || buildingSpriteBudget())) {
         const buildStart = performance.now();
+        // The cast shadow is painted on the world canvas, so the sprite only
+        // needs room for flags and smoke. Keeping the old 28 px pad avoids
+        // multi-megabyte sprites at 5.4x and cannot clip a long winter shadow.
         const padding = Math.ceil(28 * scale);
         const width = Math.ceil(w) + padding * 2;
         const height = Math.ceil(h) + padding * 2;
@@ -317,7 +352,7 @@ export function drawAuthoredBuilding(ctx, e, sx, sy, cellPx, tick, options = {})
                 cellPx, tick, { ...options, interior: false, selection: false }
             );
         }
-        sprite = { canvas, padding, width, height, tick, styleKey, type: e.type, detail };
+        sprite = { canvas, padding, width, height, tick, styleKey, type: e.type, detail, lightKey };
         if (!buildingSprites.has(cacheKey) && buildingSprites.size >= BUILDING_SPRITE_CACHE_LIMIT) {
             const oldest = buildingSprites.keys().next().value;
             if (oldest !== undefined) buildingSprites.delete(oldest);
@@ -327,6 +362,10 @@ export function drawAuthoredBuilding(ctx, e, sx, sy, cellPx, tick, options = {})
     }
 
     if (!sprite) return;
+    // Draw the solar shadow outside the cached sprite. A capped sprite pad
+    // clipped the long winter-dawn shadow and forced every cached building to
+    // reserve that pad at every zoom level.
+    paintBuildingSolarShadow(ctx, e, sx, sy, cellPx);
     ctx.drawImage(sprite.canvas, left - sprite.padding, top - sprite.padding);
 
     // Selection changes independently of the building art, so keep it out of
@@ -343,6 +382,25 @@ export function drawAuthoredBuilding(ctx, e, sx, sy, cellPx, tick, options = {})
     }
 }
 
+// The cast shadow belongs to the world canvas, not to a building sprite. This
+// keeps one owner for the solar footprint, avoids clipping at a long winter
+// dawn and lets a large rooftop structure use a small texture.
+function paintBuildingSolarShadow(ctx, e, sx, sy, cellPx) {
+    const { w, h, scale } = buildingMetrics(e, cellPx);
+    const left = sx + cellPx / 2 - w / 2;
+    const top = sy + cellPx / 2 - h / 2;
+    const lightNow = currentBuildingLight();
+    const solarShadow = buildingShadowFor(state.timeOfDay, lightNow.season, scale * 1.45, 1.15);
+    ctx.save();
+    roundRect(ctx, left + 2 * scale + solarShadow.x * 0.55, top + 2 * scale + solarShadow.y * 0.55, w, h, 3 * scale);
+    ctx.fillStyle = `rgba(0,0,0,${(solarShadow.alpha * 0.55).toFixed(3)})`;
+    ctx.fill();
+    roundRect(ctx, left + 2 * scale + solarShadow.x, top + 2 * scale + solarShadow.y, w, h, 3 * scale);
+    ctx.fillStyle = `rgba(0,0,0,${solarShadow.alpha.toFixed(3)})`;
+    ctx.fill();
+    ctx.restore();
+}
+
 function paintAuthoredBuilding(ctx, e, sx, sy, cellPx, tick, options = {}) {
     const { w, h, scale, style, detail, form } = buildingMetrics(e, cellPx);
     const cx = sx + cellPx / 2;
@@ -352,14 +410,6 @@ function paintAuthoredBuilding(ctx, e, sx, sy, cellPx, tick, options = {}) {
     const box = { left, top, w, h, cx, cy, scale, detail, tick, style, e, cellPx, form };
 
     ctx.save();
-    // Soft two-step shadow keeps footprints grounded.
-    roundRect(ctx, left + 5 * scale, top + 5 * scale, w, h, 3 * scale);
-    ctx.fillStyle = 'rgba(0,0,0,0.16)';
-    ctx.fill();
-    roundRect(ctx, left + 2 * scale, top + 2 * scale, w, h, 3 * scale);
-    ctx.fillStyle = 'rgba(0,0,0,0.24)';
-    ctx.fill();
-
     if (options.interior && state.zoomLevel >= 4) drawAuthoredInterior(ctx, box);
     else {
         drawRooftopPlan(ctx, box);

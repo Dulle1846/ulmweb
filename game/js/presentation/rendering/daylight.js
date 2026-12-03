@@ -40,14 +40,19 @@ export function daylightState(value, season = "summer") {
         phase = "night";
         color = "#13233d";
         alpha = night * 0.34 * winter;
-    } else if (dawn && altitude < 0.35) {
+    } else if (dawn && altitude < 0.5) {
+        // Fade the warm veil to exactly zero at the shoulder. A hard switch
+        // at altitude 0.35 made the dawn wash drop from 0.10 to 0 in one
+        // minute, which read as a lamp being switched off.
         phase = "dawn";
         color = "#c77b42";
-        alpha = 0.10 + (1 - altitude / 0.35) * 0.13;
-    } else if (dusk && altitude < 0.35) {
+        const warm = clamp01(1 - altitude / 0.5);
+        alpha = (0.10 + 0.13 * warm) * warm;
+    } else if (dusk && altitude < 0.5) {
         phase = "dusk";
         color = "#b75f35";
-        alpha = 0.10 + (1 - altitude / 0.35) * 0.15;
+        const warm = clamp01(1 - altitude / 0.5);
+        alpha = (0.10 + 0.15 * warm) * warm;
     }
 
     return {
@@ -91,6 +96,43 @@ export function solarVector(value, season = "summer") {
         shadowY: -y / length,
         step: Math.max(0.55, Math.min(3, 1.05 / Math.max(0.25, tan))),
     };
+}
+
+// A building shadow is the same solar direction as the tree and shader
+// shadows, but its length follows the sun's height. At noon it points north
+// (the light side of the roof), at dawn west and at dusk east; the same
+// helper is used by rooftop buildings and district footprints so a zoom step
+// cannot silently switch back to a fixed south-east stamp.
+export function buildingShadowFor(value, season = "summer", scale = 1, height = 1) {
+    const sun = solarVector(value, season);
+    const light = daylightState(value, season);
+    const lift = Math.max(0.35, Math.min(6, Number(scale) || 1));
+    const body = Math.max(0.4, Math.min(4, Number(height) || 1));
+    // The reach is in screen pixels at the current cell scale. The previous
+    // value moved a large roof by only a few pixels, so the shadow existed in
+    // the data but was invisible to the player. One cell is 48 px at scale 1.
+    // The cap bounds the shadow to a readable length at every zoom. The shadow
+    // is painted on the world canvas, so this is not a sprite-padding limit.
+    const reach = Math.min(56 * lift,
+        (0.55 + (1.18 - Math.min(1.18, sun.elevation)) * 1.45)
+            * lift * (0.72 + body * 0.28) * 32);
+    return {
+        x: sun.shadowX * reach,
+        y: sun.shadowY * reach * 0.72,
+        reach,
+        alpha: Math.max(0.035, (0.18 + light.daylight * 0.09) * (1 - light.night * 0.62)),
+        elevation: sun.elevation,
+        azimuth: sun.azimuth,
+    };
+}
+
+// Warm windows fade in through dusk and stay on through the night. A hard
+// midnight switch would make the lighting pass look like a toggle instead of
+// a sunset.
+export function nightLightFactor(value, season = "summer") {
+    const light = daylightState(value, season);
+    const dusk = clamp01((0.24 - light.altitude) / 0.72);
+    return clamp01(Math.max(light.night, dusk) * (season === "winter" ? 1.12 : 1));
 }
 
 // Morning ground mist is a weather/soil state, not a constant decoration. It

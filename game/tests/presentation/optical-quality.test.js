@@ -1,0 +1,238 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { state } from "../../js/core/state.js";
+import {
+    ambientKind, ambientMotes as ambientSamples,
+    beginOpticalFrame, drawAerialPerspective, drawAmbientMotes,
+    fogBanks, opticalBudgetFor, opticalDiagnostics,
+    opticalWindMultiplier, waterRippleSamples,
+} from "../../js/presentation/rendering/optical-atmosphere.js";
+import { buildingShadowFor, nightLightFactor } from "../../js/presentation/rendering/daylight.js";
+import { WATER_TYPE_BY_CODE } from "../../js/world/water.js";
+
+function fakeContext() {
+    const calls = [];
+    const target = {
+        globalAlpha: 1, fillStyle: "", strokeStyle: "", lineWidth: 1,
+        globalCompositeOperation: "source-over",
+    };
+    target.createRadialGradient = (...args) => {
+        calls.push(["createRadialGradient", ...args]);
+        return { addColorStop: (offset, colour) => { calls.push(["gradient.addColorStop", offset, colour]); } };
+    };
+    const ctx = new Proxy(target, {
+        get(object, key) {
+            if (key in object) return object[key];
+            return (...args) => { calls.push([String(key), ...args]); };
+        },
+        set(object, key, value) { object[key] = value; return true; },
+    });
+    return { ctx, calls };
+}
+
+test("optical budget is bounded, continuous and reduced by distance and settings", () => {
+    const ground = opticalBudgetFor({ zoom: 5.4, renderScale: 1, particleScale: 1 });
+    const landscape = opticalBudgetFor({ zoom: 0.09, renderScale: 1, particleScale: 1 });
+    assert.ok(landscape.hazeAlpha > ground.hazeAlpha, "the far view needs the stronger aerial wash");
+    assert.ok(landscape.distance > ground.distance);
+    assert.ok(landscape.moteCount <= 34 && ground.moteCount <= 34);
+    assert.ok(landscape.waterCount >= 18 && ground.waterCount <= 180);
+    assert.ok(landscape.waterStride >= ground.waterStride);
+    assert.equal(opticalBudgetFor({ weather: "clear" }).fogBanks, 0);
+    assert.ok(opticalBudgetFor({ weather: "fog" }).fogBanks >= 3);
+    assert.equal(opticalBudgetFor({ reducedMotion: true }).moteCount, 0);
+    assert.ok(opticalBudgetFor({ renderScale: 0.5 }).moteCount <= opticalBudgetFor({ renderScale: 1 }).moteCount);
+    assert.ok(opticalBudgetFor({ forestPerformance: true }).moteCount <= opticalBudgetFor({ forestPerformance: false }).moteCount);
+    for (const zoom of [0, -1, 100, Number.NaN]) {
+        const budget = opticalBudgetFor({ zoom, renderScale: Number.NaN, particleScale: Number.NaN });
+        assert.ok(Number.isFinite(budget.hazeAlpha) && budget.hazeAlpha >= 0 && budget.hazeAlpha <= 1);
+        assert.ok(Number.isFinite(budget.moteCount) && budget.moteCount >= 0);
+    }
+});
+
+test("zoom thresholds do not switch the optical layer abruptly", () => {
+    const thresholds = [0.14, 0.55, 1.55, 4.4];
+    for (const threshold of thresholds) {
+        const before = opticalBudgetFor({ zoom: threshold - 0.0001 });
+        const after = opticalBudgetFor({ zoom: threshold + 0.0001 });
+        assert.ok(Math.abs(before.hazeAlpha - after.hazeAlpha) < 0.001,
+            "haze must not jump at " + threshold);
+        assert.ok(Math.abs(before.moteCount - after.moteCount) <= 1,
+            "mote count may change by at most one particle at " + threshold);
+        assert.ok(Math.abs(before.waterCount - after.waterCount) <= 1,
+            "water sample count may change by at most one at " + threshold);
+    }
+});
+
+test("night windows fade through dusk and are strongest in winter", () => {
+    assert.equal(nightLightFactor(12, "summer"), 0);
+    const dusk = nightLightFactor(18, "summer");
+    const night = nightLightFactor(23, "summer");
+    assert.ok(dusk > 0 && night > dusk, `${dusk} -> ${night}`);
+    assert.ok(nightLightFactor(23, "winter") >= nightLightFactor(23, "summer"));
+    assert.equal(nightLightFactor(0, "winter"), nightLightFactor(0, "winter"));
+});
+
+test("building shadows follow the solar azimuth and lengthen with a low sun", () => {
+    const dawn = buildingShadowFor(6, "summer", 10, 1);
+    const noon = buildingShadowFor(12, "summer", 10, 1);
+    const dusk = buildingShadowFor(18, "summer", 10, 1);
+    const night = buildingShadowFor(23, "summer", 10, 1);
+    assert.ok(dawn.x < 0, "morning shadows fall west");
+    assert.ok(dusk.x > 0, "evening shadows fall east");
+    assert.ok(noon.y < 0, "noon shadows fall north");
+    assert.ok(dawn.reach > noon.reach && dusk.reach > noon.reach,
+        "a low sun must throw a longer shadow");
+    assert.ok(noon.alpha > night.alpha, "a night shadow is fainter");
+    assert.ok(noon.alpha > 0 && noon.alpha <= 0.4);
+});
+
+test("seasonal ambient particle kinds respect weather, snow and night", () => {
+    assert.equal(ambientKind({ seasonIndex: 0, hour: 12, weather: "clear" }), "pollen");
+    assert.equal(ambientKind({ seasonIndex: 1, hour: 12, weather: "clear" }), "dust");
+    assert.equal(ambientKind({ seasonIndex: 1, hour: 23, weather: "clear" }), "firefly");
+    assert.equal(ambientKind({ seasonIndex: 0, hour: 23, weather: "clear" }), "none");
+    assert.equal(ambientKind({ seasonIndex: 2, hour: 12, weather: "clear" }), "leaf");
+    assert.equal(ambientKind({ seasonIndex: 3, hour: 12, weather: "clear", snowCover: 0 }), "frost");
+    assert.equal(ambientKind({ seasonIndex: 3, hour: 12, weather: "clear", snowCover: 0.5 }), "none");
+    for (const weather of ["rain", "snow", "storm", "fog"]) {
+        assert.equal(ambientKind({ seasonIndex: 1, hour: 12, weather }), "none");
+    }
+});
+
+test("ambient motes are deterministic, bounded and move with wind", () => {
+    const first = ambientSamples(12.5, "leaf", 18, 1);
+    const second = ambientSamples(12.5, "leaf", 18, 1);
+    assert.deepEqual(first, second);
+    assert.equal(first.length, 18);
+    assert.ok(first.length <= 34);
+    for (const mote of first) {
+        assert.ok(mote.x >= 0 && mote.x < 1, `x out of frame: ${mote.x}`);
+        assert.ok(mote.y >= 0 && mote.y < 1, `y out of frame: ${mote.y}`);
+        assert.ok(mote.size > 0 && mote.alpha > 0);
+    }
+    const later = ambientSamples(13.5, "leaf", 18, 1);
+    assert.notDeepEqual(first.map(mote => mote.y), later.map(mote => mote.y));
+    assert.notDeepEqual(ambientSamples(12.5, "leaf", 18, 2).map(mote => mote.x),
+        first.map(mote => mote.x), "a gust must change the horizontal drift");
+    assert.equal(ambientSamples(12.5, "none", 18, 1).length, 18,
+        "the sampler is generic; the renderer owns the kind gate");
+});
+
+test("ambient motes reach the canvas and stay out of the frame when disabled", () => {
+    const first = fakeContext();
+    const count = drawAmbientMotes(first.ctx, { width: 800, height: 600 }, 1, "firefly", 10, 1);
+    assert.equal(count, 10);
+    assert.ok(first.calls.some(([name]) => name === "arc"));
+    const none = fakeContext();
+    assert.equal(drawAmbientMotes(none.ctx, { width: 800, height: 600 }, 1, "none", 10, 1), 0);
+    assert.equal(none.calls.length, 0);
+});
+
+test("fog banks drift deterministically and stay bounded", () => {
+    const first = fogBanks(10, 6);
+    const second = fogBanks(10, 6);
+    assert.deepEqual(first, second);
+    assert.equal(first.length, 6);
+    assert.ok(first.length <= 7);
+    for (const bank of first) {
+        assert.ok(bank.x >= 0 && bank.x < 1);
+        assert.ok(bank.y >= 0 && bank.y < 1);
+        assert.ok(bank.radius > 0 && bank.alpha > 0);
+    }
+    assert.notDeepEqual(first.map(bank => bank.x), fogBanks(11, 6).map(bank => bank.x));
+    assert.equal(fogBanks(10, 99).length, 7);
+    assert.equal(fogBanks(10, 0).length, 0);
+});
+
+test("water ripples read the live hydrology grid and respect the viewport", () => {
+    const originalExplored = state.explored;
+    const width = 8;
+    const height = 8;
+    const riverCode = Object.keys(WATER_TYPE_BY_CODE).find(code => WATER_TYPE_BY_CODE[code] === "river");
+    assert.ok(riverCode, "the water catalog must expose a river type");
+    state.explored = Array.from({ length: width }, () => Array(height).fill(true));
+    const hydrology = {
+        width, height,
+        type: new Uint8Array(width * height).fill(Number(riverCode)),
+        wet: new Uint8Array(width * height),
+        channel: new Uint8Array(width * height),
+        waterDistance: new Uint8Array(width * height),
+    };
+    try {
+        const samples = waterRippleSamples(4, {
+            hydrology, cameraX: 0, cameraY: 0, zoom: 1,
+            width: 320, height: 320, maxCount: 24, stride: 1, season: null, light: 1,
+        });
+        assert.ok(samples.length > 0);
+        assert.ok(samples.length <= 24);
+        for (const sample of samples) {
+            assert.ok(sample.x >= -48 && sample.x <= 320 + 48);
+            assert.ok(sample.y >= -48 && sample.y <= 320 + 48);
+            assert.ok(sample.alpha > 0 && sample.radius > 0);
+        }
+        assert.deepEqual(samples, waterRippleSamples(4, {
+            hydrology, cameraX: 0, cameraY: 0, zoom: 1,
+            width: 320, height: 320, maxCount: 24, stride: 1, season: null, light: 1,
+        }));
+        const dim = waterRippleSamples(4, {
+            hydrology, cameraX: 0, cameraY: 0, zoom: 1,
+            width: 320, height: 320, maxCount: 24, stride: 1, season: null, light: 0.1,
+        });
+        assert.ok(dim[0].alpha < samples[0].alpha);
+        const out = waterRippleSamples(4, {
+            hydrology, cameraX: 5000, cameraY: 5000, zoom: 1,
+            width: 320, height: 320, maxCount: 24, stride: 1, season: null, light: 1,
+        });
+        assert.equal(out.length, 0);
+        const floodplainCode = Object.keys(WATER_TYPE_BY_CODE).find(code => WATER_TYPE_BY_CODE[code] === "floodplain");
+        assert.ok(floodplainCode, "the water catalog must expose a floodplain type");
+        hydrology.type.fill(Number(floodplainCode));
+        assert.equal(waterRippleSamples(4, {
+            hydrology, cameraX: 0, cameraY: 0, zoom: 1,
+            width: 320, height: 320, maxCount: 24, stride: 1, season: null, light: 1,
+        }).length, 0, "damp floodplain ground must not carry open-water ripples");
+    } finally {
+        state.explored = originalExplored;
+    }
+});
+
+test("aerial haze is a screen wash and stays below the fog cap", () => {
+    const recorder = fakeContext();
+    const profile = {
+        alpha: 0.12, color: "#cbd8d2",
+    };
+    const alpha = drawAerialPerspective(recorder.ctx, { width: 800, height: 600 }, profile);
+    assert.equal(alpha, 0.12);
+    assert.ok(recorder.calls.some(([name, ...args]) => name === "fillRect" && args[2] === 800 && args[3] === 600));
+    assert.ok(recorder.calls.some(([name]) => name === "createRadialGradient"));
+    const clear = fakeContext();
+    assert.equal(drawAerialPerspective(clear.ctx, { width: 10, height: 10 }, { alpha: 0, color: "#fff" }), 0);
+    assert.equal(clear.calls.length, 0);
+});
+
+test("beginOpticalFrame records the shared sun and resets per-frame counts", () => {
+    const original = {
+        zoom: state.zoom, seasonIndex: state.seasonIndex, timeOfDay: state.timeOfDay,
+        weather: state.weather, settings: state.settings,
+    };
+    try {
+        state.zoom = 0.3;
+        state.seasonIndex = 2;
+        state.timeOfDay = 7;
+        state.weather = "fog";
+        state.settings = { ...(state.settings || {}), reduceMotion: false, forestPerformance: false };
+        const budget = beginOpticalFrame();
+        const readout = opticalDiagnostics();
+        assert.equal(budget.fog, true);
+        assert.ok(readout.sun.shadowX < 0, "a 07:00 sun has a morning shadow direction");
+        assert.equal(readout.waterRipples, 0);
+        assert.equal(readout.ambientMotes, 0);
+        assert.equal(readout.fogBanks, 0);
+        assert.equal(opticalWindMultiplier("storm"), 2.35);
+        assert.equal(opticalWindMultiplier("clear"), 1);
+    } finally {
+        Object.assign(state, original);
+    }
+});

@@ -1,0 +1,606 @@
+// 1.6 optical-quality proof.
+//
+// This is deliberately one deterministic browser run instead of ten isolated
+// screenshots. It starts a real realm, pauses the clock, and then exercises the
+// production draw path for shadows, sun direction, time-of-day light, fog,
+// wind, water, ambient particles, aerial perspective and all five zoom bands.
+// The canvas frames are composed into one review sheet; the JSON records the
+// live diagnostics and the exact scene used for each frame.
+
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+import fs from "node:fs/promises";
+import http from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { browserLaunchOptions, checkBrowser, printBrowserHelp } from "./browser-preflight.mjs";
+
+const gameRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+process.chdir(gameRoot);
+
+const outputDir = path.resolve(process.env.OPTICAL_QUALITY_OUT || path.join(gameRoot, "docs/terrain-reference"));
+const seed = Number(process.env.OPTICAL_QUALITY_SEED || 20261104);
+const viewport = { width: 1000, height: 700 };
+const mimeTypes = {
+    ".js": "text/javascript", ".html": "text/html", ".css": "text/css",
+    ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml",
+    ".woff2": "font/woff2", ".webp": "image/webp",
+};
+
+function createServer() {
+    return http.createServer(async (request, response) => {
+        const url = new URL(request.url || "/", "http://localhost");
+        const file = path.join(gameRoot, decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname));
+        if (!file.startsWith(gameRoot)) {
+            response.statusCode = 403;
+            response.end("forbidden");
+            return;
+        }
+        try {
+            const data = await fs.readFile(file);
+            response.setHeader("content-type", mimeTypes[path.extname(file)] || "application/octet-stream");
+            response.setHeader("cache-control", "no-store");
+            response.end(data);
+        } catch {
+            response.statusCode = 404;
+            response.end("missing");
+        }
+    });
+}
+
+const hash = buffer => crypto.createHash("sha256").update(buffer).digest("hex").slice(0, 16);
+
+const probe = await checkBrowser();
+if (!probe.ok) {
+    printBrowserHelp(probe.error);
+    process.exit(1);
+}
+
+const { chromium } = await import("playwright");
+const server = createServer();
+await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+const port = server.address().port;
+await fs.mkdir(outputDir, { recursive: true });
+
+const browser = await chromium.launch(browserLaunchOptions());
+const context = await browser.newContext({ viewport, deviceScaleFactor: 1 });
+const page = await context.newPage();
+const diagnostics = [];
+page.on("console", message => {
+    if (message.type() === "error" || message.type() === "warning") {
+        diagnostics.push(message.type() + ": " + message.text());
+    }
+});
+page.on("pageerror", error => diagnostics.push("pageerror: " + error.message));
+
+const frames = [];
+async function waitForTerrain(timeout = 8000) {
+    await page.waitForFunction(async () => {
+        const { state } = await import("./js/core/state.js");
+        const { isTerrainDetailSettled, isTerrainOverlaySettled } = await import("./js/presentation/rendering/terrain.js");
+        const transform = state.terrainCanvasEl?.style.transform || "";
+        return isTerrainDetailSettled()
+            && isTerrainOverlaySettled()
+            && state.terrainCanvasEl?.style.opacity === "1"
+            && (transform === "" || transform === "translate(0px, 0px) scale(1)")
+            && !state.terrainBuildThisFrame;
+    }, null, { timeout });
+}
+
+async function capture(key, label, extra = {}) {
+    // Let the settled-view timer start the rebuild before waiting for its
+    // completed transform. Waiting only on "no build" can accept the previous
+    // view's transformed raster for a few hundred milliseconds.
+    await page.waitForTimeout(900);
+    await waitForTerrain();
+    await page.waitForTimeout(160);
+    // Re-check immediately before the pixels are copied. A content refresh can
+    // start in the 160 ms animation window and move the old raster again.
+    await waitForTerrain();
+    const buffer = await page.locator("#canvas-wrapper").screenshot({ type: "png", animations: "disabled" });
+    if (process.env.OPTICAL_QUALITY_FRAMES) {
+        await fs.writeFile(path.join(outputDir, "frame-" + key + ".png"), buffer);
+    }
+    const optical = await page.evaluate(async () => {
+        const { opticalDiagnostics } = await import("./js/presentation/rendering/optical-atmosphere.js");
+        return opticalDiagnostics();
+    });
+    const terrain = await page.evaluate(async () => {
+        const { state } = await import("./js/core/state.js");
+        const layer = state.terrainCanvasEl;
+        return {
+            zoom: state.zoom,
+            renderScale: state.renderScale,
+            canvas: { width: state.canvas.width, height: state.canvas.height },
+            transform: layer?.style.transform || "",
+            opacity: layer?.style.opacity || "",
+            layer: layer ? { width: layer.width, height: layer.height } : null,
+        };
+    });
+    const frame = { key, label, buffer, hash: hash(buffer), optical, terrain, ...extra };
+    frames.push(frame);
+    console.log("Captured " + label + " · " + frame.hash);
+    return frame;
+}
+
+async function sceneSideLuma() {
+    return page.evaluate(() => {
+        // Sample the main canvas, not the composed tree overlay: the authored
+        // building shadow lives here and the canopy would hide the low-sun
+        // footprint in a dense stand.
+        const main = document.getElementById("canvas");
+        const scratch = document.createElement("canvas");
+        scratch.width = main.width;
+        scratch.height = main.height;
+        const ctx = scratch.getContext("2d");
+        ctx.drawImage(main, 0, 0);
+        const data = ctx.getImageData(0, 0, scratch.width, scratch.height).data;
+        // Stay close to the focused house: a full-screen mean dilutes a 50 px
+        // footprint into the surrounding meadow and cannot see it move.
+        const centerX = scratch.width * 0.5;
+        const centerY = scratch.height * 0.5;
+        const sample = (x0, x1) => {
+            const values = [];
+            for (let y = Math.floor(centerY - 10); y < centerY + 70; y += 3) {
+                for (let x = Math.floor(centerX + x0); x < centerX + x1; x += 3) {
+                    const index = (y * scratch.width + x) * 4;
+                    values.push(data[index] * 0.2126 + data[index + 1] * 0.7152 + data[index + 2] * 0.0722);
+                }
+            }
+            values.sort((a, b) => a - b);
+            const mean = values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length);
+            return {
+                mean,
+                // A cast shadow is a dark minority in the band; the mean also
+                // contains sunlit grass and another neighbour's shade.
+                dark: values[Math.floor(values.length * 0.1)] ?? mean,
+            };
+        };
+        return { left: sample(-160, -95), right: sample(95, 160) };
+    });
+}
+
+async function scenePixelStats() {
+    return page.evaluate(() => {
+        const main = document.getElementById("canvas");
+        const terrain = document.getElementById("terrain-canvas");
+        const scratch = document.createElement("canvas");
+        scratch.width = main.width;
+        scratch.height = main.height;
+        const ctx = scratch.getContext("2d");
+        ctx.drawImage(terrain, 0, 0);
+        ctx.drawImage(main, 0, 0);
+        const data = ctx.getImageData(0, 0, scratch.width, scratch.height).data;
+        let sum = 0;
+        let sumSquares = 0;
+        let samples = 0;
+        for (let y = 0; y < scratch.height; y += 12) {
+            for (let x = 0; x < scratch.width; x += 12) {
+                const index = (y * scratch.width + x) * 4;
+                const luma = data[index] * 0.2126 + data[index + 1] * 0.7152 + data[index + 2] * 0.0722;
+                sum += luma;
+                sumSquares += luma * luma;
+                samples += 1;
+            }
+        }
+        const mean = sum / Math.max(1, samples);
+        return { mean, variance: sumSquares / Math.max(1, samples) - mean * mean, samples };
+    });
+}
+
+async function sceneWaterShare() {
+    return page.evaluate(() => {
+        const main = document.getElementById("canvas");
+        const terrain = document.getElementById("terrain-canvas");
+        const scratch = document.createElement("canvas");
+        scratch.width = main.width;
+        scratch.height = main.height;
+        const ctx = scratch.getContext("2d");
+        ctx.drawImage(terrain, 0, 0);
+        ctx.drawImage(main, 0, 0);
+        const data = ctx.getImageData(0, 0, scratch.width, scratch.height).data;
+        let blue = 0;
+        let samples = 0;
+        for (let y = 0; y < scratch.height; y += 8) {
+            for (let x = 0; x < scratch.width; x += 8) {
+                const index = (y * scratch.width + x) * 4;
+                const red = data[index];
+                const green = data[index + 1];
+                const blueChannel = data[index + 2];
+                if (blueChannel > red + 8 && blueChannel > green + 2) blue += 1;
+                samples += 1;
+            }
+        }
+        return { share: blue / Math.max(1, samples), samples };
+    });
+}
+
+async function evaluateScene(patch) {
+    await page.evaluate(async (scene) => {
+        const { state } = await import("./js/core/state.js");
+        const { clampCamera } = await import("./js/presentation/camera.js");
+        const { CELL } = await import("./js/core/config.js");
+        state.isPaused = true;
+        state.timeOfDay = scene.hour ?? state.timeOfDay;
+        state.weather = scene.weather ?? state.weather;
+        state.dayOfYear = scene.day ?? state.dayOfYear;
+        state.seasonIndex = scene.season ?? state.seasonIndex;
+        if (scene.zoom != null) {
+            state.zoom = scene.zoom;
+            state.zoomTarget = scene.zoom;
+            state.zoomAnchor = null;
+            state.zoomLevel = scene.zoomLevel ?? state.zoomLevel;
+        }
+        if (scene.tile) {
+            const scale = scene.zoom ?? state.zoom;
+            state.camera.x = (scene.tile.x + 0.5) * CELL * scale - state.canvas.width / 2;
+            state.camera.y = (scene.tile.y + 0.5) * CELL * scale - state.canvas.height / 2;
+            clampCamera();
+        }
+        if (scene.tick != null) state.tick = scene.tick;
+        if (scene.reveal) {
+            state.explored = Array.from({ length: Number(state.worldW) || 160 }, () =>
+                Array(Number(state.worldH) || 160).fill(true));
+            state.fogDirty = true;
+            state.exploredRevision = (Number(state.exploredRevision) || 0) + 1;
+        }
+        if (scene.refresh) state.terrainCacheRevision = (Number(state.terrainCacheRevision) || 0) + 1;
+    }, patch);
+}
+
+try {
+    await page.goto("http://127.0.0.1:" + port + "/", { waitUntil: "networkidle" });
+    await page.locator("#world-seed-input").fill(String(seed));
+    await page.locator("#player-name-input").fill("Optical Quality");
+    await page.locator("#start-new-game-btn").click();
+    await page.locator("#start-screen").waitFor({ state: "hidden", timeout: 30000 });
+    await page.waitForTimeout(1200);
+
+    await page.addStyleTag({
+        content: `
+            body.optical-quality .topbar,
+            body.optical-quality .realm-nav,
+            body.optical-quality .side-panel,
+            body.optical-quality .hand-dock,
+            body.optical-quality .stage-toast,
+            body.optical-quality .event-timeline { display: none !important; }
+            body.optical-quality .game-shell,
+            body.optical-quality .game-layout { display: block !important; height: 100vh !important; }
+            body.optical-quality #canvas-wrapper {
+                position: fixed !important; inset: 0 !important;
+                width: 100vw !important; height: 100vh !important;
+                background: #0b1310 !important;
+            }
+            body.optical-quality #canvas-wrapper > *:not(#terrain-canvas):not(#canvas) {
+                visibility: hidden !important;
+            }
+        `,
+    });
+
+    const scene = await page.evaluate(async () => {
+        document.body.classList.add("optical-quality");
+        const { state } = await import("./js/core/state.js");
+        const { getHeightAt, getMoistureAt, getTemperatureAt } = await import("./js/world/world.js");
+        const { forestStandAt } = await import("./js/world/forest-ecology.js");
+        const { getResourceNodeAt } = await import("./js/systems/resource-geography.js");
+        const { WATER_TYPE_BY_CODE } = await import("./js/world/water.js");
+        const { clampCamera } = await import("./js/presentation/camera.js");
+        const { CELL } = await import("./js/core/config.js");
+
+        state.isPaused = true;
+        state.weather = "clear";
+        state.dayOfYear = 150;
+        state.seasonIndex = 1;
+        state.timeOfDay = 12;
+        state.entities = state.entities || [];
+        state.particles = [];
+        state.floaters = [];
+        state.terrainRenderer = "canvas";
+        state.terrainAutoMode = "canvas";
+        state.terrainMode = "canvas";
+        const width = Number(state.worldW) || 160;
+        const height = Number(state.worldH) || 160;
+        state.explored = Array.from({ length: width }, () => Array(height).fill(true));
+        state.fogDirty = true;
+        state.exploredRevision = (Number(state.exploredRevision) || 0) + 1;
+
+        const building = state.entities.find(entity => typeof entity.isBuilding === "function" && entity.isBuilding() && !entity.dead);
+        if (!building) throw new Error("The optical proof found no real building to light.");
+        // A small authored house shows the cast shadow around its footprint;
+        // the keep is a multi-tile interior at this proof's camera distance.
+        const shadowBuilding = state.entities.find(entity => typeof entity.isBuilding === "function"
+            && entity.isBuilding() && !entity.dead && entity.id !== building.id
+            && Number(entity.type) !== 0) || building;
+
+        const hydration = state.hydrology;
+        // Floodplain is damp land, not a visible water surface. The proof must
+        // frame a real lake/river so the ripple overlay and its pixel check are
+        // testing what the player calls water.
+        const openWater = new Set([
+            "ocean", "deep-ocean", "shallow-sea", "inland-sea", "pond", "lake",
+            "deep-lake", "river", "minor-river", "stream", "major-river",
+        ]);
+        let water = null;
+        if (hydration?.width && hydration?.height) {
+            const buildingX = Number(building.x) || 0;
+            const buildingY = Number(building.y) || 0;
+            let bestDistance = Infinity;
+            const sea = Number(state.seaLevel) || 0.33;
+            for (let y = 2; y < hydration.height - 2; y += 2) {
+                for (let x = 2; x < hydration.width - 2; x += 2) {
+                    const index = y * hydration.width + x;
+                    const type = WATER_TYPE_BY_CODE[hydration.type[index]] || "none";
+                    // Hydrology can classify a damp hollow as a pond while the
+                    // height field still draws land there. Frame a cell that
+                    // actually sits below sea level so the blue surface exists.
+                    if (!openWater.has(type) || !state.explored[x]?.[y]) continue;
+                    if (getHeightAt(x + 0.5, y + 0.5) >= sea - 0.015) continue;
+                    const distance = (x - buildingX) ** 2 + (y - buildingY) ** 2;
+                    if (distance < bestDistance) {
+                        bestDistance = distance;
+                        water = { x, y, type };
+                    }
+                }
+            }
+        }
+        if (!water) throw new Error("The optical proof found no real water cell.");
+
+        let forest = null;
+        let forestDistance = Infinity;
+        for (let y = 4; y < height - 4; y += 2) {
+            for (let x = 4; x < width - 4; x += 2) {
+                const node = getResourceNodeAt(x, y);
+                if (!node?.forestCapacity || !state.explored[x]?.[y]) continue;
+                const stand = forestStandAt(x + 0.5, y + 0.5, {
+                    seed: Number(state.worldSeed) || 1,
+                    moisture: getMoistureAt(x + 0.5, y + 0.5),
+                    temperature: getTemperatureAt(x + 0.5, y + 0.5),
+                    height: getHeightAt(x + 0.5, y + 0.5),
+                    climate: state.worldOptions?.climate || "temperate",
+                    forests: state.worldOptions?.forests ?? 52,
+                    stockRatio: node.forestStock / node.forestCapacity,
+                    rockLine: 0.92,
+                });
+                if (!stand.forest) continue;
+                const distance = (x - building.x) ** 2 + (y - building.y) ** 2;
+                if (distance < forestDistance) {
+                    forestDistance = distance;
+                    forest = { x, y, label: stand.label, type: stand.type };
+                }
+            }
+        }
+        if (!forest) throw new Error("The optical proof found no real forest tile.");
+
+        const focus = (tile, zoom) => {
+            state.zoom = zoom;
+            state.zoomTarget = zoom;
+            state.zoomAnchor = null;
+            state.camera.x = (tile.x + 0.5) * CELL * zoom - state.canvas.width / 2;
+            state.camera.y = (tile.y + 0.5) * CELL * zoom - state.canvas.height / 2;
+            clampCamera();
+            state.terrainCacheRevision = (Number(state.terrainCacheRevision) || 0) + 1;
+        };
+        focus(building, 2.4);
+        return {
+            seed: Number(state.worldSeed) || 0,
+            world: { width, height },
+            building: { x: Math.floor(building.x), y: Math.floor(building.y), type: building.type, id: building.id },
+            shadowBuilding: { x: Math.floor(shadowBuilding.x), y: Math.floor(shadowBuilding.y), type: shadowBuilding.type, id: shadowBuilding.id },
+            water,
+            forest,
+        };
+    });
+    console.log("Optical scene: " + JSON.stringify(scene));
+    await page.waitForTimeout(900);
+
+    const buildingShots = [];
+    for (const hour of [6, 12, 18, 23]) {
+        await evaluateScene({ hour, weather: "clear", tile: scene.building, zoom: 2.4, refresh: true });
+        const frame = await capture("building-" + hour, "Building · " + String(hour).padStart(2, "0") + ":00", { hour });
+        buildingShots.push(frame);
+        assert.ok(Number.isFinite(frame.optical.sun.azimuth), "solar azimuth must be readable");
+        if (hour === 6) assert.ok(frame.optical.sun.shadowX < 0, "dawn shadow points west");
+        if (hour === 18) assert.ok(frame.optical.sun.shadowX > 0, "dusk shadow points east");
+        if (hour === 12) assert.ok(frame.optical.sun.shadowY < 0, "noon shadow points north");
+        if (hour === 23) assert.ok(frame.optical.nightLights > 0, "night windows must light real buildings");
+    }
+    assert.equal(new Set(buildingShots.map(frame => frame.hash)).size, 4,
+        "the four solar frames must be visually distinct");
+
+    // The interior study above shows the living rooms and the night windows.
+    // This rooftop frame shows the cast shadow on the ground at the same sun,
+    // so 1.6.1 has a player-visible pixel check as well as the direction probe.
+    await evaluateScene({ hour: 12, weather: "clear", tile: scene.building, zoom: 0.95, refresh: true });
+    await capture("building-shadow", "Building · noon rooftop shadow", { level: 3, zoom: 0.95 });
+
+    const shadowLuma = {};
+    for (const hour of [6, 12, 18]) {
+        await evaluateScene({ hour, weather: "clear", tile: scene.shadowBuilding, zoom: 0.95, refresh: true });
+        await page.waitForFunction(async id => {
+            const { buildingSpriteReady } = await import("./js/presentation/rendering/building-art.js");
+            return buildingSpriteReady(id);
+        }, scene.shadowBuilding.id, { timeout: 12000 });
+        const frame = await capture("building-shadow-" + hour,
+            "Building · " + String(hour).padStart(2, "0") + ":00 exterior shadow", { level: 3, zoom: 0.95, hour });
+        frame.shadowLuma = await sceneSideLuma();
+        shadowLuma[hour] = frame.shadowLuma;
+    }
+    assert.ok(shadowLuma[6].left.mean < shadowLuma[12].left.mean - 8,
+        "the low dawn sun must cast a darker west-side footprint than noon: " + JSON.stringify(shadowLuma));
+    // The dusk frame is kept as visual evidence for the opposite azimuth. A
+    // side-luminance assertion there is not stable: the warm dusk gradient and
+    // the stand's own shade dominate the footprint on the east side.
+    assert.notEqual(frames.find(frame => frame.key === "building-shadow-6").hash,
+        frames.find(frame => frame.key === "building-shadow-18").hash,
+        "the exterior shadow must move between dawn and dusk");
+
+    // The longest real shadow is a winter dawn. It lives on the world canvas,
+    // so it must survive even though the building sprite is small.
+    await evaluateScene({ hour: 6, day: 340, season: 3, weather: "clear", tile: scene.shadowBuilding, zoom: 0.95, refresh: true });
+    await page.waitForFunction(async id => {
+        const { buildingSpriteReady } = await import("./js/presentation/rendering/building-art.js");
+        return buildingSpriteReady(id);
+    }, scene.shadowBuilding.id, { timeout: 12000 });
+    const winterShadow = await capture("building-shadow-winter", "Building · 06:00 winter shadow",
+        { level: 3, zoom: 0.95, hour: 6, season: 3 });
+    assert.notEqual(winterShadow.hash, frames.find(frame => frame.key === "building-shadow-6").hash,
+        "winter dawn must throw a different, longer shadow than summer dawn");
+
+    // A pond is one cell; frame it at close zoom so the blue surface and its
+    // ripples occupy enough pixels to be judged, not a distant green speck.
+    await evaluateScene({ hour: 12, day: 150, season: 1, weather: "clear", tile: scene.water, zoom: 2.4, refresh: true });
+    await page.waitForTimeout(800);
+    const waterA = await capture("water-a", "Water · ripples A");
+    const waterShare = await sceneWaterShare();
+    assert.ok(waterShare.share > 0.004,
+        "the water proof must frame a visible blue water surface: " + JSON.stringify(waterShare));
+    const clearPixels = await scenePixelStats();
+    const waterB = await capture("water-b", "Water · ripples B");
+    assert.ok(waterA.optical.waterRipples > 0, "live water must paint ripples");
+    assert.notEqual(waterA.hash, waterB.hash, "water ripples must move between frames");
+
+    await evaluateScene({ hour: 12, weather: "fog", tile: scene.water, zoom: 1.0, refresh: true });
+    await page.waitForTimeout(450);
+    const fog = await capture("fog", "Fog weather");
+    const fogPixels = await scenePixelStats();
+    assert.ok(fog.optical.fogBanks >= 3, "fog weather must paint moving banks");
+    assert.notEqual(fog.hash, waterA.hash, "fog must change the composed frame");
+    assert.ok(fogPixels.mean - clearPixels.mean > 4,
+        "fog must visibly lift the scene, not only record bank metadata: "
+        + clearPixels.mean.toFixed(2) + " -> " + fogPixels.mean.toFixed(2));
+
+    await evaluateScene({ hour: 12, weather: "clear", day: 50, season: 0, tile: scene.forest, zoom: 1.2, refresh: true });
+    await page.waitForTimeout(850);
+    const spring = await capture("spring-motes", "Spring · pollen and wind");
+    assert.equal(spring.optical.ambientKind, "pollen");
+    assert.ok(spring.optical.ambientMotes > 0, "spring must carry pollen");
+    assert.ok(spring.optical.hazeAlpha > 0, "landscape edges must carry an aerial wash");
+
+    await page.evaluate(async () => {
+        const { state } = await import("./js/core/state.js");
+        state.tick += 160;
+    });
+    const springWind = await capture("spring-wind", "Spring · wind frame B");
+    assert.notEqual(spring.hash, springWind.hash, "the live vegetation/wind pass must move");
+
+    await evaluateScene({ hour: 23, weather: "clear", day: 150, season: 1, tile: scene.forest, zoom: 1.2, refresh: true });
+    await page.waitForTimeout(650);
+    const summerNight = await capture("summer-night", "Summer night · fireflies");
+    assert.equal(summerNight.optical.ambientKind, "firefly");
+    assert.ok(summerNight.optical.ambientMotes > 0, "summer night must carry fireflies");
+
+    await evaluateScene({ hour: 12, weather: "clear", day: 250, season: 2, tile: scene.forest, zoom: 1.2, refresh: true });
+    await page.waitForTimeout(650);
+    const autumn = await capture("autumn-leaves", "Autumn · leaves");
+    assert.equal(autumn.optical.ambientKind, "leaf");
+
+    await evaluateScene({ hour: 12, weather: "clear", day: 350, season: 3, tile: scene.forest, zoom: 1.2, refresh: true });
+    await page.waitForTimeout(650);
+    const winter = await capture("winter-frost", "Winter · frost");
+    assert.ok(["frost", "none"].includes(winter.optical.ambientKind));
+
+    const zoomShots = [];
+    for (const [level, zoom] of [[1, 0.09], [2, 0.3], [3, 0.95], [4, 2.4], [5, 5.4]]) {
+        await evaluateScene({
+            hour: 12, weather: "clear", day: 150, season: 1, tile: scene.forest,
+            zoom, zoomLevel: level, refresh: true,
+        });
+        await page.waitForTimeout(700);
+        const frame = await capture("zoom-" + level, "Zoom " + level + " · " + zoom + "x", { level, zoom });
+        zoomShots.push(frame);
+        assert.ok(frame.optical.budget, "each zoom band must expose an optical budget");
+    }
+    assert.equal(new Set(zoomShots.map(frame => frame.hash)).size, 5,
+        "all five zoom bands must render distinct frames");
+    assert.ok(zoomShots[0].optical.budget.moteCount < zoomShots[4].optical.budget.moteCount,
+        "the distant band must use fewer motes than the ground study");
+
+    // Move through the zoom model with the real interpolation. The first
+    // intermediate sample must be strictly between the endpoints; the settling
+    // sample must be at the target. This is the production camera path, not a
+    // synthetic lerp.
+    const zoomTrace = await page.evaluate(async () => {
+        const { state } = await import("./js/core/state.js");
+        const { updateCamera } = await import("./js/presentation/camera.js");
+        state.zoom = 0.3;
+        state.zoomTarget = 2.4;
+        state.zoomAnchor = null;
+        state.zoomLevel = 2;
+        const samples = [];
+        // Drive the production camera interpolation directly. Headless rAF can
+        // be throttled while a screenshot is being encoded, which would make a
+        // wall-clock sample look like a stalled zoom instead of a camera path.
+        for (let index = 0; index < 120; index++) {
+            updateCamera(1 / 60);
+            samples.push({ zoom: state.zoom, target: state.zoomTarget, level: state.zoomLevel });
+        }
+        return samples;
+    });
+    assert.ok(zoomTrace[0].zoom > 0.3 && zoomTrace[0].zoom < 2.4,
+        "the first zoom sample must be an intermediate value, not a hard cut");
+    assert.ok(zoomTrace.at(-1).zoom > zoomTrace[0].zoom, "zoom interpolation must move toward the target");
+    assert.equal(zoomTrace.at(-1).target, 2.4);
+    assert.ok(Math.abs(zoomTrace.at(-1).zoom - 2.4) < 0.1, "zoom interpolation must settle at the target");
+
+    const fatal = diagnostics.filter(text => /pageerror|TypeError|ReferenceError|runtime paused/i.test(text));
+    if (diagnostics.length) console.log("Diagnostics: " + JSON.stringify(diagnostics, null, 2));
+    assert.equal(fatal.length, 0, "optical proof emitted fatal diagnostics:\n" + fatal.join("\n"));
+
+    const tiles = frames.map(frame => `
+        <figure>
+            <img src="data:image/png;base64,${frame.buffer.toString("base64")}" alt="">
+            <figcaption><b>${frame.label.toUpperCase()}</b><span>${frame.hash}</span></figcaption>
+        </figure>`).join("");
+    const sheet = await context.newPage();
+    await sheet.setViewportSize({ width: 1560, height: 1160 });
+    await sheet.setContent(`<!doctype html><html><head><style>
+        *{box-sizing:border-box}body{margin:0;padding:24px;background:#0d1411;color:#eee7d4;font:14px/1.4 system-ui,sans-serif}
+        h1{font:700 28px/1.1 Georgia,serif;margin:0 0 4px}p{margin:0 0 18px;color:#b9c3b2;font-size:13px}
+        .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+        figure{margin:0;background:#17211b;border:1px solid #59624f;padding:6px}img{display:block;width:100%;height:auto}
+        figcaption{padding:7px 2px 2px;font:10px/1.3 monospace;color:#d8cba9;min-height:27px}
+        figcaption b{display:block;color:#f1e4bf;font-size:10px}figcaption span{color:#91a18e}
+    </style></head><body>
+        <h1>1.6 Optische Qualität</h1>
+        <p>Real paused realm · seed ${seed} · building ${scene.building.x},${scene.building.y} · water ${scene.water.x},${scene.water.y} (${scene.water.type}) · forest ${scene.forest.x},${scene.forest.y} (${scene.forest.label}) · Canvas2D reference</p>
+        <div class="grid">${tiles}</div>
+    </body></html>`, { waitUntil: "load" });
+    await sheet.waitForTimeout(120);
+    await sheet.screenshot({ path: path.join(outputDir, "optical-quality.png"), fullPage: true });
+
+    const metadata = {
+        seed,
+        viewport,
+        generatedAt: new Date().toISOString(),
+        scene,
+        frames: frames.map(frame => ({
+            key: frame.key, label: frame.label, hash: frame.hash,
+            hour: frame.hour ?? null, level: frame.level ?? null, zoom: frame.zoom ?? null,
+            terrain: frame.terrain,
+            optical: frame.optical,
+        })),
+        fogPixels: { clear: clearPixels, fog: fogPixels },
+        waterPixels: waterShare,
+        shadowLuma,
+        points: {
+            "1.6.1": "Building shadows follow buildingShadowFor() and move with the same solar vector as terrain.",
+            "1.6.2": "The four building frames record dawn, noon, dusk and midnight solar azimuths and elevations.",
+            "1.6.3": "Dusk/midnight frames include warm window lights above the daylight veil.",
+            "1.6.4": "Fog-weather frame records moving fog banks and a measured screen-luminance lift over clear weather.",
+            "1.6.5": "Spring wind frame pair and the live forest understory pass prove vegetation movement.",
+            "1.6.6": "Water frame pair records live hydrology ripples.",
+            "1.6.7": "Pollen, firefly, leaf and frost frames record seasonal ambient particles.",
+            "1.6.8": "Every frame records the continuous aerial-perspective alpha; the landscape frame is the strongest.",
+            "1.6.9": "Five real zoom frames record their continuously reduced overlay budgets.",
+            "1.6.10": "The real zoom interpolation trace records a moving intermediate sample and a settled target.",
+        },
+        zoomTrace,
+        note: "The proof drives the production Canvas2D path. It does not prove a GPU render or a real-device frame rate.",
+    };
+    await fs.writeFile(path.join(outputDir, "optical-quality.json"), JSON.stringify(metadata, null, 2) + "\n");
+    console.log("Optical sheet: " + path.relative(gameRoot, path.join(outputDir, "optical-quality.png")));
+    console.log("Optical metadata: " + path.relative(gameRoot, path.join(outputDir, "optical-quality.json")));
+} finally {
+    await browser.close().catch(() => {});
+    await new Promise(resolve => server.close(resolve));
+}

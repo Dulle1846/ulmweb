@@ -1,13 +1,50 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.112.1`
-**Next development line:** `3.112.1-dev`
+**Current production version:** `3.113.0`
+**Next development line:** `3.113.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-12-02 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.113.0 — Optical quality 1.6 across the realm map
+
+1.6 is complete as one shared, presentation-only optical layer over the
+systems the realm already had. Dynamic building shadows now use the same
+solar azimuth and height as the trees and the WebGL shadow march, so a dawn
+shadow lies west, noon stays short and north, and dusk turns east. The daily
+light pass warms the sun-facing side at dawn and dusk, cools the night and
+fades warm windows in through the dusk curve instead of switching them at
+midnight. Fog weather gains five to seven seeded, slow banks; rivers and lakes
+carry a bounded sample of live hydrology ripples; spring pollen, summer dust,
+autumn leaves, sparse winter frost and summer-night fireflies are drawn from
+deterministic motes. A continuous screen wash adds aerial perspective, and one
+log-scaled budget controls every overlay from `0.09x` to `5.4x` without a
+threshold table or a hard swap at a zoom tier.
+
+The terrain detail layer now paints a full-viewport low-coverage underlay when
+a hard camera jump hides the old raster, and overlaps the transformed edge by
+a few device pixels. This removes the dark band that a hidden layer could leave
+after a preset jump and the thin compositor seam at a scaled edge. The forest
+understory joins the existing wind overlay instead of introducing a second
+vegetation renderer. No simulation field, save field or tick path was added;
+all new work is capped per frame and driven by existing daylight, weather,
+hydrology and entity data.
+
+The optical/grassland presentation suite adds 19 focused tests: 11 optical
+tests plus 8 grassland tests, including the forest-understory pass and a
+zoom-through cache check. The complete suite is 1,928 tests, all green after the
+generated spec audit was refreshed. The browser proof captures 22 real Canvas2D
+frames covering four solar positions, a noon rooftop shadow, exterior dawn,
+noon and dusk shadows, a winter-dawn long shadow, open-water motion, fog, all
+four seasons' particles and all five zoom bands, and records the live budgets,
+solar readings and zoom trace in
+`docs/terrain-reference/optical-quality.json`; its contact sheet is
+`docs/terrain-reference/optical-quality.png`. The deterministic 25-year campaign
+remains green. The proof is a software-Chromium visual check, not a GPU or
+device-FPS claim. Full details: [Optical quality 1.6](docs/OPTICAL_QUALITY.md).
 
 ## 3.112.1 — Masked Grove leaves and a stricter grown-tree proof
 
