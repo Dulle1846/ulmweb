@@ -32,7 +32,7 @@ radius; the old pair of solid slabs read as translucent rectangles over water
 at the closest zoom. A late world-key change now keeps the old layer visible while the replacement
 is prepared offscreen instead of flashing back to bare ground. Both the viewport and
 overlay settle probes now also require the live raster content key, so browser evidence
-cannot accept a stale rectangle; `terrainSettleDiagnostics()` exposes the same reading.
+cannot accept a stale rectangle.
 Explore's named-grove row now refreshes its tree register synchronously, so a click
 during the staged panel join selects the parcel immediately; the browser proof reads
 the parcel from the row instead of a stale hard-coded tile.
@@ -43,9 +43,10 @@ deterministic campaign and the 25-year save round-trip are green; the focused
 optical, weather, daylight and persistence suites are green. An 18-frame player
 contact sheet (`docs/terrain-reference/player-evidence/`) shows the normal
 founding UI, a full day/night cycle, four zoom levels, the fog pair, autumn,
-winter, rain, a settled pan, lit night windows and the forest floor. The full
-suite and the production deployment are recorded below after this entry is
-published.
+winter, rain, a settled pan, lit night windows and the forest floor. A
+supplemental strip isolates the 06:15/17:45 shadow pair and adds a fresh
+founded-realm 23:00 frame under the final veil. The full suite and the
+production deployment are recorded below after this entry is published.
 
 ## 3.113.2 — Low-end cold-start recovery for the optical forest wind
 

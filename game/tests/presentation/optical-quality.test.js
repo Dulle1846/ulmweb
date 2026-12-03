@@ -187,9 +187,11 @@ test("ambient motes reach the canvas and stay out of the frame when disabled", (
 
 test("fog weather reaches the canvas as a veil plus readable banks", () => {
     const previousDocument = globalThis.document;
+    let spriteCalls = [];
     globalThis.document = {
         createElement() {
             const sprite = fakeContext();
+            spriteCalls = sprite.calls;
             return {
                 width: 0, height: 0,
                 getContext: () => sprite.ctx,
@@ -205,6 +207,12 @@ test("fog weather reaches the canvas as a veil plus readable banks", () => {
             "fog needs its broad veil, not only isolated sprites");
         assert.ok(recorder.calls.filter(([name]) => name === "drawImage").length === 5,
             "every budgeted fog bank must reach the composited frame");
+        // The sprite is built once from four overlapping radial lobes. One
+        // smooth radial wash would flatten the weather back into a screen tint.
+        assert.equal(spriteCalls.filter(([name]) => name === "arc").length, 4,
+            "the fog sprite must keep its four irregular lobes");
+        assert.equal(spriteCalls.filter(([name]) => name === "createRadialGradient").length, 4,
+            "every fog lobe must carry its own density gradient");
         const clear = fakeContext();
         assert.equal(drawFogBanks(clear.ctx, { width: 800, height: 600 }, 12, { fogBanks: 0 }), 0);
         assert.equal(clear.calls.length, 0, "clear weather must not paint a fog veil");
@@ -223,7 +231,12 @@ test("fog banks drift deterministically and stay bounded", () => {
     for (const bank of first) {
         assert.ok(bank.x >= 0 && bank.x < 1);
         assert.ok(bank.y >= 0 && bank.y < 1);
-        assert.ok(bank.radius > 0 && bank.alpha > 0);
+        // The tuned bank geometry is the player-visible fix; a regression to
+        // one broad, faint wash must fail here, not only in a screenshot.
+        assert.ok(bank.radius >= 0.085 && bank.radius <= 0.175,
+            `fog bank radius left its readable range: ${bank.radius}`);
+        assert.ok(bank.alpha >= 0.30 && bank.alpha <= 0.48,
+            `fog bank alpha left its readable range: ${bank.alpha}`);
     }
     assert.notDeepEqual(first.map(bank => bank.x), fogBanks(11, 6).map(bank => bank.x));
     assert.equal(fogBanks(10, 99).length, 7);

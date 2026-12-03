@@ -149,26 +149,6 @@ export function isTerrainOverlaySettled() {
         && Math.abs(overlayState.camY - camera.y) < 0.05;
 }
 
-// Read-only cache probe for browser proofs. It exposes which raster is serving
-// the viewport and which content key it was built for, so a test cannot accept
-// a settled camera over the previous season's or weather's pixels.
-export function terrainSettleDiagnostics() {
-    return {
-        mode: state.terrainMode || "",
-        contentKey: detailContentKey(),
-        detail: detailState ? {
-            key: detailState.key, zoom: detailState.zoom,
-            camX: detailState.camX, camY: detailState.camY,
-        } : null,
-        overlay: overlayState ? {
-            key: overlayState.key, zoom: overlayState.zoom,
-            camX: overlayState.camX, camY: overlayState.camY,
-        } : null,
-        detailBuilding: Boolean(detailBuild),
-        overlayBuilding: Boolean(overlayBuild),
-    };
-}
-
 export function drawTerrain(ctx) {
     const zoom = state.zoom;
     const cam = state.camera;

@@ -676,6 +676,12 @@ try {
     }));
     assert.match(groveTarget.x, /^\d+$/);
     assert.match(groveTarget.y, /^\d+$/);
+    // The row must point at the parcel the player actually planted, not at
+    // whatever tile the UI happens to print. This catches a stale ledger row.
+    assert.equal(groveTarget.x, String(afterPlant.last?.x),
+        "the named grove row must name the planted parcel's x");
+    assert.equal(groveTarget.y, String(afterPlant.last?.y),
+        "the named grove row must name the planted parcel's y");
     await page.locator("[data-explore-grove]").first().click();
     await page.waitForFunction(({ x, y }) => document.querySelector(`[data-tree-vegetation-section] [data-tree-vegetation-tile="${x}:${y}"]`), groveTarget, { timeout: 10000 });
     evidence.exploreFocus = await page.locator("[data-tree-vegetation-section] [data-tree-vegetation-tile]").first().getAttribute("data-tree-vegetation-tile");

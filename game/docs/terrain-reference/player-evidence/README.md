@@ -12,12 +12,23 @@ and water path is visible, while the starting realm keeps its real fog.
   05:30 / 06:00 / 12:00 / 18:15 / 23:00, zoom levels 1–4, a clear/fog pair at
   the same camera, autumn, winter with snow caps, rain over open water, a
   settled pan, lit night windows at close zoom and the forest floor.
+- `player-night-shadow-proof-3.113.3.png` — the isolated 06:15/17:45 shadow
+  pair from the canonical open-ground building, plus a fresh founded-realm
+  23:00 frame under the final 0.44 veil with lit windows.
 - The raw full-size frames stay out of Git; the sheet and this note are the
-  versioned evidence.
+  versioned evidence. The capture harness is a one-off review tool and is not
+  shipped; the reproducible gates are `npm run test:optical-quality`,
+  `npm run test:terrain-stability` and the regular browser E2E suite.
 
 The contact sheet is the reviewable summary. The numerical 23-frame proof is
 `../optical-quality.png`; it carries the shadow, ripple, mote and zoom
-assertions that a contact sheet cannot.
+assertions that a contact sheet cannot. One thumbnail (`night-house`) was
+captured before the final night-veil increase and is superseded by the fresh
+night frame in `player-night-shadow-proof-3.113.3.png`; the supplement's
+shadow pair is the isolated open-ground pair from the canonical browser proof
+(seed 20261104). A 0.30x realm frame is too wide to make a low-sun footprint
+legible, so the browser proof measures the west/east dark-percentile instead of
+pretending the wide shot is the shadow test.
 
 Verification context:
 

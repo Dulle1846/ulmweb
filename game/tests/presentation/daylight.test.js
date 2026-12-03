@@ -90,6 +90,12 @@ test("winter nights are deeper than summer nights", () => {
     const summer = daylightState(23, "summer");
     const winter = daylightState(23, "winter");
     assert.ok(winter.alpha > summer.alpha);
+    // A bright summer map needs a real moonlit veil, not late dusk. Keep the
+    // tuned floor so a quiet return to the old 0.34 wash fails the suite.
+    assert.ok(summer.alpha >= 0.39, `summer night veil is too shallow: ${summer.alpha}`);
+    assert.ok(winter.alpha >= 0.51, `winter night veil is too shallow: ${winter.alpha}`);
+    assert.ok(summer.alpha <= 0.45 && winter.alpha <= 0.6,
+        "the night veil must stay readable, not turn into a black screen");
 });
 
 test("the solar vector carries the daily azimuth and the seasonal height", () => {
