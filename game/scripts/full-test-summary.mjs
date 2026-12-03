@@ -11,9 +11,15 @@ if (!logPath) {
 }
 
 const text = await readFile(resolve(logPath), "utf8");
-const totals = [...text.matchAll(/^ℹ tests (\d+)$/gm)].map(match => Number(match[1]));
-const passes = [...text.matchAll(/^ℹ pass (\d+)$/gm)].map(match => Number(match[1]));
-const failures = [...text.matchAll(/^ℹ fail (\d+)$/gm)].map(match => Number(match[1]));
+// Node's default reporter is TAP when stdout is not a TTY, as in the runner,
+// and the spec reporter locally. Accept both aggregate summaries (and a
+// timestamped job-log prefix around the TAP lines).
+const aggregate = (name) => [
+    ...text.matchAll(new RegExp(`^(?:.*?Z )?(?:ℹ|#) ${name} (\\d+)$`, "gm"))
+].map(match => Number(match[1]));
+const totals = aggregate("tests");
+const passes = aggregate("pass");
+const failures = aggregate("fail");
 if (!totals.length || !passes.length || !failures.length) {
     console.error("The npm test log does not contain aggregate tests/pass/fail counts.");
     process.exit(1);
