@@ -1,13 +1,36 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.113.0`
-**Next development line:** `3.113.0-dev`
+**Current production version:** `3.113.1`
+**Next development line:** `3.113.1-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-12-02 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.113.1 — Optical quality 1.6, point-by-point polish
+
+Loose canopy leaf clusters now catch the same live wind tick as the forest
+understory, so a wood moves above the baked crown instead of only at ground
+level. The clusters are capped by the existing 44-tuft overlay budget and add
+no cache invalidation or world scan. Warm night windows are anchored on the
+roof rather than the building centre, so they read as windows at interior
+zoom rather than as lamps on the floor.
+
+The daylight veil now blends continuously through the night-phase boundary at
+solar altitude −0.15; the previous branch dropped alpha from 0.25 to 0.03 in one
+step. The overlay also keeps one gradient mode through the phase boundary,
+aerial perspective reads the mixed daylight colour, and solar building
+shadows fade to zero below the horizon instead of leaving a nocturnal
+footprint. Summer fireflies fade through a one-hour dusk/dawn shoulder. The
+canopy leaves fade continuously with zoom instead of switching at 0.7, and the
+empty-water ripple scan has a hard 6,000-cell cap. The proof grew to 23 frames
+with a same-camera clear reference for fog, a blue-only water-crop signature
+and a same-hour left/right shadow asymmetry assertion, so neither a uniform
+daylight wash nor drifting dust can fake the result. The focused optical suite
+is 29 tests, all green; the full suite is 1,930 tests. No simulation, save
+schema or tick path changed.
 
 ## 3.113.0 — Optical quality 1.6 across the realm map
 

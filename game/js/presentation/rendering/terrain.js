@@ -8052,6 +8052,26 @@ export function drawGrasslandWindOverlay(ctx, zoom, cam, canvas, probe = null) {
                     ctx.ellipse(px + sway * 0.8, py - 2.2 * s, 1.5 * s, 0.55 * s, -0.35, 0, Math.PI * 2);
                     ctx.fill();
                 }
+                // The canopy is baked into the terrain raster, but a few loose
+                // leaf clusters above it still catch the same wind tick. This
+                // keeps a wood visibly alive at rooftop distance without a
+                // second per-frame tree pass or a cache rebuild.
+                const canopyFade = Math.max(0, Math.min(1, (s - 0.45) / 0.5));
+                if (canopyFade > 0.01) {
+                    const canopyY = py - cellPx * (0.52 + ((x * 3 + y * 5) % 7) * 0.035);
+                    ctx.globalAlpha = (0.13 + tuft.sway * 0.09) * overlayFade * canopyFade;
+                    ctx.fillStyle = tuft.colour;
+                    for (let leaf = 0; leaf < 2; leaf++) {
+                        const side = leaf === 0 ? -1 : 1;
+                        ctx.beginPath();
+                        ctx.ellipse(
+                            px + side * (2.1 + leaf * 0.5) * s + sway * (0.42 + leaf * 0.12),
+                            canopyY - leaf * 2.4 * s,
+                            1.55 * s, 0.5 * s, -0.3 - side * 0.12, 0, Math.PI * 2,
+                        );
+                        ctx.fill();
+                    }
+                }
             } else {
                 ctx.globalAlpha = (0.2 + tuft.sway * 0.16) * overlayFade;
                 ctx.strokeStyle = tuft.colour;

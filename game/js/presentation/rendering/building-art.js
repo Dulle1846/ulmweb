@@ -391,6 +391,7 @@ function paintBuildingSolarShadow(ctx, e, sx, sy, cellPx) {
     const top = sy + cellPx / 2 - h / 2;
     const lightNow = currentBuildingLight();
     const solarShadow = buildingShadowFor(state.timeOfDay, lightNow.season, scale * 1.45, 1.15);
+    if (solarShadow.alpha <= 0.002) return;
     ctx.save();
     roundRect(ctx, left + 2 * scale + solarShadow.x * 0.55, top + 2 * scale + solarShadow.y * 0.55, w, h, 3 * scale);
     ctx.fillStyle = `rgba(0,0,0,${(solarShadow.alpha * 0.55).toFixed(3)})`;

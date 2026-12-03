@@ -17,7 +17,7 @@ import { worldWidth,worldHeight } from '../../world/world.js';
 import { drawWeatherOverlay } from './weather-overlay.js';
 import { drawDaylightOverlay } from './daylight.js';
 import {
-    aerialPerspectiveFor, ambientKind, beginOpticalFrame, drawAerialPerspective,
+    aerialPerspectiveFor, ambientFade, ambientKind, beginOpticalFrame, drawAerialPerspective,
     drawAmbientMotes, drawFogBanks, drawNightLights, drawWaterMotion, opticalWindMultiplier,
 } from './optical-atmosphere.js';
 import { seasonalState } from '../../world/season.js';
@@ -432,8 +432,12 @@ export function drawWorld() {
         snowCover: season.snowCover,
     });
     if (moteKind !== 'none' && opticalBudget.moteCount > 0) {
-        drawAmbientMotes(ctx, canvas, opticalTime, moteKind, opticalBudget.moteCount,
-            opticalWindMultiplier(state.weather));
+        const fade = ambientFade({ seasonIndex, hour: state.timeOfDay });
+        const count = Math.max(0, Math.round(opticalBudget.moteCount * fade));
+        if (count > 0) {
+            drawAmbientMotes(ctx, canvas, opticalTime, moteKind, count,
+                opticalWindMultiplier(state.weather));
+        }
     }
     // 1.6.4: fog weather becomes a real screen veil with slow banks, above the
     // lit world and below the weather particles.

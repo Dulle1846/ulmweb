@@ -569,6 +569,20 @@ test("forest understory joins the live wind overlay without a second renderer", 
     assert.ok(recorder.operations.some(operation => operation.op === "stroke"
         && operation.strokeStyle === "#466f36"),
     "the summer forest understory colour must reach the live overlay");
+    const leaves = recorder.operations.filter(operation => operation.op === "ellipse"
+        && operation.fillStyle === "#466f36" && operation.globalAlpha > 0.08);
+    assert.ok(leaves.length > 0,
+        "loose canopy leaves must catch the live wind above the baked crown");
+    state.tick += 600;
+    const later = renderOverlay(1280, 720, 1.2, {});
+    const laterAgain = renderOverlay(1280, 720, 1.2, {});
+    const leavesAt = recorder => recorder.operations.filter(operation => operation.op === "ellipse"
+        && operation.fillStyle === "#466f36" && operation.globalAlpha > 0.08)
+        .map(operation => operation.args[0]);
+    assert.deepEqual(leavesAt(laterAgain), leavesAt(later),
+        "the same wind tick must repeat exactly");
+    assert.notDeepEqual(leavesAt(later), leavesAt(recorder),
+        "canopy leaf x must move when the wind tick changes");
     assert.ok(probe.tufts <= GRASSLAND_WIND_LIMITS.maxTufts,
         "forest understory shares the same tuft cap");
 });

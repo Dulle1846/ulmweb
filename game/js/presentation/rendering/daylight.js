@@ -30,16 +30,33 @@ export function daylightState(value, season = "summer") {
     const daylight = clamp01(altitude * 1.25);
     const night = clamp01((-altitude - 0.08) / 0.72);
     const winter = season === "winter" ? 1.18 : season === "summer" ? 0.9 : 1;
-    const dawn = hour >= 4 && hour < 12;
-    const dusk = hour >= 12 && hour < 21;
+    // Keep the warm window open through the whole twilight blend. Starting
+    // dawn at exactly 04:00 or ending dusk at 21:00 would make the blend
+    // parameter jump while the solar altitude is still below the horizon.
+    const dawn = hour >= 3.5 && hour < 12;
+    const dusk = hour >= 12 && hour < 22;
+    const warmColor = dawn ? "#c77b42" : "#b75f35";
+    const warmAtHorizon = dawn ? 0.23 : 0.25;
     let phase = "day";
     let color = "#13233d";
     let alpha = 0;
+    // 1 is the directional dawn/dusk gradient, 0 is a flat veil. Consumers
+    // read this continuous value so the phase label never switches the shape.
+    let gradientStrength = 0;
 
     if (altitude < -0.15) {
         phase = "night";
-        color = "#13233d";
-        alpha = night * 0.34 * winter;
+        // The phase label can switch at -0.15, but the veil must not. Blend
+        // from the warm horizon colour into the night veil between solar
+        // altitude -0.15 (the phase boundary) and -0.65. A direct branch
+        // switch here dropped alpha from 0.25 to 0.03 in one time step and
+        // read as a lamp being extinguished at dusk.
+        const blend = dawn || dusk ? clamp01((-altitude - 0.15) / 0.5) : 1;
+        const smooth = blend * blend * (3 - 2 * blend);
+        const nightAlpha = night * 0.34 * winter;
+        alpha = warmAtHorizon * (1 - smooth) + nightAlpha * smooth;
+        color = mixColor(warmColor, "#13233d", smooth);
+        gradientStrength = (dawn || dusk) ? 1 - smooth : 0;
     } else if (dawn && altitude < 0.5) {
         // Fade the warm veil to exactly zero at the shoulder. A hard switch
         // at altitude 0.35 made the dawn wash drop from 0.10 to 0 in one
@@ -48,11 +65,13 @@ export function daylightState(value, season = "summer") {
         color = "#c77b42";
         const warm = clamp01(1 - altitude / 0.5);
         alpha = (0.10 + 0.13 * warm) * warm;
+        gradientStrength = warm;
     } else if (dusk && altitude < 0.5) {
         phase = "dusk";
         color = "#b75f35";
         const warm = clamp01(1 - altitude / 0.5);
         alpha = (0.10 + 0.15 * warm) * warm;
+        gradientStrength = warm;
     }
 
     return {
@@ -62,9 +81,26 @@ export function daylightState(value, season = "summer") {
         daylight,
         night,
         alpha: clamp01(alpha),
+        gradientStrength: clamp01(gradientStrength),
         color,
         season,
     };
+}
+
+function mixColor(from, to, amount) {
+    const parse = hex => {
+        const raw = String(hex).replace("#", "");
+        return [
+            parseInt(raw.slice(0, 2), 16) || 0,
+            parseInt(raw.slice(2, 4), 16) || 0,
+            parseInt(raw.slice(4, 6), 16) || 0,
+        ];
+    };
+    const a = parse(from);
+    const b = parse(to);
+    const t = clamp01(Number(amount) || 0);
+    return "#" + a.map((value, index) => Math.round(value + (b[index] - value) * t)
+        .toString(16).padStart(2, "0")).join("");
 }
 
 function rgba(hex, alpha) {
@@ -116,11 +152,18 @@ export function buildingShadowFor(value, season = "summer", scale = 1, height = 
     const reach = Math.min(56 * lift,
         (0.55 + (1.18 - Math.min(1.18, sun.elevation)) * 1.45)
             * lift * (0.72 + body * 0.28) * 32);
+    // No solar shadow survives below the horizon. The old 0.035 floor left a
+    // visible black footprint at 23:00; the horizon ramp fades it out before
+    // sunset instead of pretending the moon casts the same shadow.
+    // Start the ramp at the horizon shoulder. Below -0.03 no footprint is
+    // allowed; a faint sunset shadow at 18:00 is still readable and is gone by
+    // 18:10, when the solar altitude is already negative.
+    const horizon = clamp01((light.altitude + 0.03) / 0.2);
     return {
         x: sun.shadowX * reach,
         y: sun.shadowY * reach * 0.72,
         reach,
-        alpha: Math.max(0.035, (0.18 + light.daylight * 0.09) * (1 - light.night * 0.62)),
+        alpha: Math.max(0, (0.18 + light.daylight * 0.09) * (1 - light.night * 0.62) * horizon),
         elevation: sun.elevation,
         azimuth: sun.azimuth,
     };
@@ -158,18 +201,24 @@ export function drawDaylightOverlay(ctx, canvas, value, season = "summer") {
     if (width < 2 || height < 2) return false;
 
     ctx.save();
-    if (light.phase === "dawn" || light.phase === "dusk") {
-        // Warm the side the sun is on, not the whole view evenly. This keeps the
-        // dawn/dusk wash tied to the same solar direction as the cast shadows.
-        const sun = solarVector(value, season);
-        const fromLeft = sun.shadowX > 0;
-        const gradient = ctx.createLinearGradient(fromLeft ? 0 : width, 0, fromLeft ? width : 0, height * 0.55);
-        gradient.addColorStop(0, rgba(light.color, light.alpha));
-        gradient.addColorStop(0.55, rgba(light.color, light.alpha * 0.55));
-        gradient.addColorStop(1, rgba(light.color, light.alpha * 0.18));
-        ctx.fillStyle = gradient;
-    } else {
+    // Warm the side the sun is on, not the whole view evenly. The continuous
+    // gradientStrength is 1 at the warm shoulder and 0 deep at night; all
+    // three stops converge to the flat veil at 0, so the phase label cannot
+    // switch the overlay from a gradient to a flat fill in one frame.
+    const sun = solarVector(value, season);
+    const fromLeft = sun.shadowX > 0;
+    const strength = clamp01(light.gradientStrength);
+    if (strength <= 0.001) {
+        // At deep night every gradient stop is identical; a flat fill is the
+        // same pixels without allocating a screen-sized gradient each frame.
         ctx.fillStyle = rgba(light.color, light.alpha);
+    } else {
+        const gradient = ctx.createLinearGradient(fromLeft ? 0 : width, 0, fromLeft ? width : 0, height * 0.55);
+        const stop = factor => rgba(light.color, light.alpha * (1 - strength + factor * strength));
+        gradient.addColorStop(0, stop(1));
+        gradient.addColorStop(0.55, stop(0.55));
+        gradient.addColorStop(1, stop(0.18));
+        ctx.fillStyle = gradient;
     }
     ctx.fillRect(0, 0, width, height);
     ctx.restore();

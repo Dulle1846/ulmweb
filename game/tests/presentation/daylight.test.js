@@ -26,16 +26,56 @@ test("dawn, dusk and night have distinct regulated light", () => {
 });
 
 test("the dawn and dusk veil fades without a lighting pop", () => {
-    for (const [start, end] of [[6.8, 8.0], [16.0, 18.0]]) {
+    // Cover the whole warm shoulder and the night phase boundary. The old
+    // test stopped at 18.0 and therefore never crossed the real discontinuity
+    // at altitude -0.15, around 18.6/05.4.
+    for (const [start, end] of [[4.0, 8.0], [16.0, 22.0]]) {
         let previous = daylightState(start, "summer").alpha;
         let biggest = 0;
-        for (let hour = start + 0.01; hour <= end; hour += 0.01) {
+        for (let hour = start + 1 / 60; hour <= end; hour += 1 / 60) {
             const alpha = daylightState(hour, "summer").alpha;
             biggest = Math.max(biggest, Math.abs(alpha - previous));
             previous = alpha;
         }
-        assert.ok(biggest < 0.02, `the warm veil jumped by ${biggest.toFixed(4)} between ${start} and ${end}`);
+        assert.ok(biggest < 0.01,
+            `the veil jumped by ${biggest.toFixed(4)} between ${start} and ${end}`);
     }
+    for (const boundary of [5.4, 5.6, 18.5, 18.6, 20.99, 21.01]) {
+        const before = daylightState(boundary - 0.01, "summer");
+        const after = daylightState(boundary + 0.01, "summer");
+        assert.ok(Math.abs(before.alpha - after.alpha) < 0.01,
+            `the veil stepped at ${boundary}: ${before.alpha} -> ${after.alpha}`);
+    }
+});
+
+test("the phase boundary does not switch the overlay shape", () => {
+    for (const boundary of [5.45, 18.55]) {
+        const before = daylightState(boundary - 0.01, "summer");
+        const after = daylightState(boundary + 0.01, "summer");
+        assert.ok(Math.abs(before.gradientStrength - after.gradientStrength) < 0.02,
+            `the gradient strength jumped at ${boundary}: ${before.gradientStrength} -> ${after.gradientStrength}`);
+    }
+    const calls = [];
+    let gradients = 0;
+    const ctx = {
+        save() {}, restore() {},
+        createLinearGradient() {
+            gradients += 1;
+            return { addColorStop(offset, colour) { calls.push([offset, colour]); } };
+        },
+        fillRect() {},
+    };
+    const canvas = { width: 800, height: 600 };
+    for (const hour of [5.4, 5.5, 18.5, 18.6]) {
+        assert.equal(drawDaylightOverlay(ctx, canvas, hour, "summer"), true);
+    }
+    assert.equal(gradients, 4, "every twilight frame must use the same gradient mode");
+    assert.ok(calls.length >= 12, "the overlay must emit its three gradient stops");
+    // Deep night has zero gradient strength; a flat fill is pixel-identical to
+    // the converged gradient and avoids a screen-gradient allocation per frame.
+    assert.equal(daylightState(23, "summer").gradientStrength, 0);
+    assert.equal(drawDaylightOverlay(ctx, canvas, 23, "summer"), true);
+    assert.equal(gradients, 4, "deep night must not allocate another gradient");
 });
 
 test("time of day wraps deterministically", () => {

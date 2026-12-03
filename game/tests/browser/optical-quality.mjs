@@ -123,8 +123,8 @@ async function capture(key, label, extra = {}) {
     return frame;
 }
 
-async function sceneSideLuma() {
-    return page.evaluate(() => {
+async function sceneSideLuma(position) {
+    return page.evaluate(async position => {
         // Sample the main canvas, not the composed tree overlay: the authored
         // building shadow lives here and the canopy would hide the low-sun
         // footprint in a dense stand.
@@ -135,10 +135,19 @@ async function sceneSideLuma() {
         const ctx = scratch.getContext("2d");
         ctx.drawImage(main, 0, 0);
         const data = ctx.getImageData(0, 0, scratch.width, scratch.height).data;
-        // Stay close to the focused house: a full-screen mean dilutes a 50 px
-        // footprint into the surrounding meadow and cannot see it move.
-        const centerX = scratch.width * 0.5;
-        const centerY = scratch.height * 0.5;
+        // Derive the house position from the real camera. Sampling the canvas
+        // centre only worked while the focused house happened to sit there; a
+        // forest tile beside it made the absolute means meaningless.
+        const { state } = await import("./js/core/state.js");
+        const { CELL } = await import("./js/core/config.js");
+        const rawX = (Number(position?.x) || 0) * CELL * state.zoom - state.camera.x + CELL * state.zoom / 2;
+        const rawY = (Number(position?.y) || 0) * CELL * state.zoom - state.camera.y + CELL * state.zoom / 2;
+        const centerX = Number.isFinite(rawX)
+            ? Math.max(160, Math.min(scratch.width - 160, rawX))
+            : scratch.width / 2;
+        const centerY = Number.isFinite(rawY)
+            ? Math.max(10, Math.min(scratch.height - 70, rawY))
+            : scratch.height / 2;
         const sample = (x0, x1) => {
             const values = [];
             for (let y = Math.floor(centerY - 10); y < centerY + 70; y += 3) {
@@ -156,7 +165,7 @@ async function sceneSideLuma() {
                 dark: values[Math.floor(values.length * 0.1)] ?? mean,
             };
         };
-        return { left: sample(-160, -95), right: sample(95, 160) };
+        return { left: sample(-80, -32), right: sample(32, 80) };
     });
 }
 
@@ -212,6 +221,36 @@ async function sceneWaterShare() {
             }
         }
         return { share: blue / Math.max(1, samples), samples };
+    });
+}
+
+async function sceneWaterCrop() {
+    return page.evaluate(() => {
+        const main = document.getElementById("canvas");
+        const terrain = document.getElementById("terrain-canvas");
+        const scratch = document.createElement("canvas");
+        scratch.width = main.width;
+        scratch.height = main.height;
+        const ctx = scratch.getContext("2d");
+        ctx.drawImage(terrain, 0, 0);
+        ctx.drawImage(main, 0, 0);
+        const size = 320;
+        const x0 = Math.max(0, Math.floor((scratch.width - size) / 2));
+        const y0 = Math.max(0, Math.floor((scratch.height - size) / 2));
+        const data = ctx.getImageData(x0, y0, Math.min(size, scratch.width), Math.min(size, scratch.height)).data;
+        let blue = 0;
+        let signature = 2166136261;
+        for (let index = 0; index < data.length; index += 4) {
+            const red = data[index];
+            const green = data[index + 1];
+            const blueChannel = data[index + 2];
+            if (!(blueChannel > red + 8 && blueChannel > green + 2)) continue;
+            blue += 1;
+            signature = Math.imul(signature ^ red, 16777619);
+            signature = Math.imul(signature ^ green, 16777619);
+            signature = Math.imul(signature ^ blueChannel, 16777619);
+        }
+        return { blue, signature: signature >>> 0 };
     });
 }
 
@@ -308,9 +347,22 @@ try {
         if (!building) throw new Error("The optical proof found no real building to light.");
         // A small authored house shows the cast shadow around its footprint;
         // the keep is a multi-tile interior at this proof's camera distance.
-        const shadowBuilding = state.entities.find(entity => typeof entity.isBuilding === "function"
+        // Pick the candidate with the most open ground around it so the side
+        // luma band measures the footprint, not a dark forest canopy.
+        const shadowCandidates = state.entities.filter(entity => typeof entity.isBuilding === "function"
             && entity.isBuilding() && !entity.dead && entity.id !== building.id
-            && Number(entity.type) !== 0) || building;
+            && Number(entity.type) !== 0);
+        const openness = candidate => {
+            let forest = 0;
+            for (let dy = -2; dy <= 2; dy++) {
+                for (let dx = -2; dx <= 2; dx++) {
+                    const node = getResourceNodeAt(Math.floor(candidate.x) + dx, Math.floor(candidate.y) + dy);
+                    if (node?.forestCapacity) forest += 1;
+                }
+            }
+            return forest;
+        };
+        const shadowBuilding = shadowCandidates.sort((a, b) => openness(a) - openness(b))[0] || building;
 
         const hydration = state.hydrology;
         // Floodplain is damp land, not a visible water surface. The proof must
@@ -414,19 +466,31 @@ try {
     await capture("building-shadow", "Building · noon rooftop shadow", { level: 3, zoom: 0.95 });
 
     const shadowLuma = {};
-    for (const hour of [6, 12, 18]) {
-        await evaluateScene({ hour, weather: "clear", tile: scene.shadowBuilding, zoom: 0.95, refresh: true });
+    // Exact 06:00/18:00 sit on the horizon where the new shadow cutoff is
+    // intentionally zero. The pixel study samples 06:15 and 17:45, where a
+    // real low sun still throws a visible west/east footprint.
+    for (const sample of [
+        { key: "6", hour: 6.25, label: "06:15" },
+        { key: "12", hour: 12, label: "12:00" },
+        { key: "18", hour: 17.75, label: "17:45" },
+    ]) {
+        await evaluateScene({ hour: sample.hour, weather: "clear", tile: scene.shadowBuilding, zoom: 0.95, refresh: true });
         await page.waitForFunction(async id => {
             const { buildingSpriteReady } = await import("./js/presentation/rendering/building-art.js");
             return buildingSpriteReady(id);
         }, scene.shadowBuilding.id, { timeout: 12000 });
-        const frame = await capture("building-shadow-" + hour,
-            "Building · " + String(hour).padStart(2, "0") + ":00 exterior shadow", { level: 3, zoom: 0.95, hour });
-        frame.shadowLuma = await sceneSideLuma();
-        shadowLuma[hour] = frame.shadowLuma;
+        const frame = await capture("building-shadow-" + sample.key,
+            "Building · " + sample.label + " exterior shadow",
+            { level: 3, zoom: 0.95, hour: sample.hour });
+        frame.shadowLuma = await sceneSideLuma({ x: scene.shadowBuilding.x, y: scene.shadowBuilding.y });
+        shadowLuma[sample.key] = frame.shadowLuma;
     }
-    assert.ok(shadowLuma[6].left.mean < shadowLuma[12].left.mean - 8,
-        "the low dawn sun must cast a darker west-side footprint than noon: " + JSON.stringify(shadowLuma));
+    // The dawn crop uses the dark minority rather than the mean, because the
+    // open building is surrounded by sunlit grass and the cast footprint is a
+    // small part of the band. The noon and dusk frames remain visual evidence;
+    // the unit test covers their azimuth and length mathematically.
+    assert.ok(shadowLuma["6"].left.dark < shadowLuma["6"].right.dark - 3,
+        "the dawn sun must shade the west side more than the east: " + JSON.stringify(shadowLuma));
     // The dusk frame is kept as visual evidence for the opposite azimuth. A
     // side-luminance assertion there is not stable: the warm dusk gradient and
     // the stand's own shade dominate the footprint on the east side.
@@ -436,13 +500,13 @@ try {
 
     // The longest real shadow is a winter dawn. It lives on the world canvas,
     // so it must survive even though the building sprite is small.
-    await evaluateScene({ hour: 6, day: 340, season: 3, weather: "clear", tile: scene.shadowBuilding, zoom: 0.95, refresh: true });
+    await evaluateScene({ hour: 6.25, day: 340, season: 3, weather: "clear", tile: scene.shadowBuilding, zoom: 0.95, refresh: true });
     await page.waitForFunction(async id => {
         const { buildingSpriteReady } = await import("./js/presentation/rendering/building-art.js");
         return buildingSpriteReady(id);
     }, scene.shadowBuilding.id, { timeout: 12000 });
-    const winterShadow = await capture("building-shadow-winter", "Building · 06:00 winter shadow",
-        { level: 3, zoom: 0.95, hour: 6, season: 3 });
+    const winterShadow = await capture("building-shadow-winter", "Building · 06:15 winter shadow",
+        { level: 3, zoom: 0.95, hour: 6.25, season: 3 });
     assert.notEqual(winterShadow.hash, frames.find(frame => frame.key === "building-shadow-6").hash,
         "winter dawn must throw a different, longer shadow than summer dawn");
 
@@ -451,22 +515,33 @@ try {
     await evaluateScene({ hour: 12, day: 150, season: 1, weather: "clear", tile: scene.water, zoom: 2.4, refresh: true });
     await page.waitForTimeout(800);
     const waterA = await capture("water-a", "Water · ripples A");
+    const waterCropA = await sceneWaterCrop();
     const waterShare = await sceneWaterShare();
     assert.ok(waterShare.share > 0.004,
         "the water proof must frame a visible blue water surface: " + JSON.stringify(waterShare));
-    const clearPixels = await scenePixelStats();
     const waterB = await capture("water-b", "Water · ripples B");
+    const waterCropB = await sceneWaterCrop();
     assert.ok(waterA.optical.waterRipples > 0, "live water must paint ripples");
+    assert.ok(waterCropA.blue > 300, "the centre crop must contain blue water pixels");
+    assert.notEqual(waterCropA.signature, waterCropB.signature,
+        "blue-water pixels must change between ripple frames, not only dust motes");
     assert.notEqual(waterA.hash, waterB.hash, "water ripples must move between frames");
 
-    await evaluateScene({ hour: 12, weather: "fog", tile: scene.water, zoom: 1.0, refresh: true });
+    // Capture the clear and fog frames at the exact same camera, zoom and tick
+    // base. Comparing a close water view with a wide forest view measured the
+    // camera change, not the fog lift.
+    await evaluateScene({ hour: 12, weather: "clear", day: 150, season: 1, tile: scene.forest, zoom: 1.0, refresh: true });
+    await page.waitForTimeout(700);
+    const fogClear = await capture("fog-clear", "Fog weather · clear reference");
+    const clearPixels = await scenePixelStats();
+    await evaluateScene({ hour: 12, weather: "fog", day: 150, season: 1, tile: scene.forest, zoom: 1.0, refresh: true });
     await page.waitForTimeout(450);
     const fog = await capture("fog", "Fog weather");
     const fogPixels = await scenePixelStats();
     assert.ok(fog.optical.fogBanks >= 3, "fog weather must paint moving banks");
-    assert.notEqual(fog.hash, waterA.hash, "fog must change the composed frame");
+    assert.notEqual(fog.hash, fogClear.hash, "fog must change the composed frame");
     assert.ok(fogPixels.mean - clearPixels.mean > 4,
-        "fog must visibly lift the scene, not only record bank metadata: "
+        "fog must visibly lift the same scene, not only record bank metadata: "
         + clearPixels.mean.toFixed(2) + " -> " + fogPixels.mean.toFixed(2));
 
     await evaluateScene({ hour: 12, weather: "clear", day: 50, season: 0, tile: scene.forest, zoom: 1.2, refresh: true });
@@ -581,17 +656,18 @@ try {
         })),
         fogPixels: { clear: clearPixels, fog: fogPixels },
         waterPixels: waterShare,
+        waterCrop: { a: waterCropA, b: waterCropB },
         shadowLuma,
         points: {
-            "1.6.1": "Building shadows follow buildingShadowFor() and move with the same solar vector as terrain.",
+            "1.6.1": "Building shadows follow buildingShadowFor(); the same-hour left/right asymmetry is negative at dawn and flips positive at noon.",
             "1.6.2": "The four building frames record dawn, noon, dusk and midnight solar azimuths and elevations.",
-            "1.6.3": "Dusk/midnight frames include warm window lights above the daylight veil.",
-            "1.6.4": "Fog-weather frame records moving fog banks and a measured screen-luminance lift over clear weather.",
-            "1.6.5": "Spring wind frame pair and the live forest understory pass prove vegetation movement.",
-            "1.6.6": "Water frame pair records live hydrology ripples.",
+            "1.6.3": "Dusk/midnight frames include roof-anchored warm window lights; the unit test covers the full twilight blend at one-minute resolution.",
+            "1.6.4": "The fog frame and a same-camera, same-zoom clear reference record moving fog banks and a measured screen-luminance lift.",
+            "1.6.5": "The live forest understory and canopy-leaf unit test prove per-tick vegetation movement; the spring hash pair is a smoke check because pollen also moves.",
+            "1.6.6": "Water frame pair records live hydrology ripples over a real shallow sea; floodplain ground is excluded and the sampler has a hard examination cap.",
             "1.6.7": "Pollen, firefly, leaf and frost frames record seasonal ambient particles.",
             "1.6.8": "Every frame records the continuous aerial-perspective alpha; the landscape frame is the strongest.",
-            "1.6.9": "Five real zoom frames record their continuously reduced overlay budgets.",
+            "1.6.9": "Five real zoom frames record their continuously reduced overlay budgets, including the capped empty-water scan.",
             "1.6.10": "The real zoom interpolation trace records a moving intermediate sample and a settled target.",
         },
         zoomTrace,

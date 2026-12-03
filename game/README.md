@@ -1,7 +1,7 @@
 # Kings & Cards
 
-**Production version:** 3.113.0
-**Next development line:** 3.113.0-dev
+**Production version:** 3.113.1
+**Next development line:** 3.113.1-dev
 **Production branch:** `ulmweb-branch`  
 **Production URL:** https://kings-and-cards.pages.dev/
 
@@ -51,7 +51,7 @@
 38. [Save/load derived-view roundtrip](docs/SAVE_LOAD_DERIVED_VIEWS.md) — one bounded post-load invalidation for every module-level memo, survey, catalog and route cache, a visible management-panel refresh after the real load, additive save fields and nested DTOs without a schema bump, and a real browser proof that the loaded realm replaces stale derived views (v3.92.2).
 39. [Household wellbeing](docs/HOUSEHOLD_WELLBEING.md) — the five persistent needs become one bounded annual realm reading: a weighted 0–100 score, weakest need, a 0.94–1.03× building-output factor, −0.5 to +0.25 morale drift per morale check at the extremes and a survival-crisis override, exposed in PEOPLE and Statistics and read O(1) by the existing ledger and morale tick (v3.110.0).
 40. [Grove Atelier](docs/GROVE_ATELIER.md) — deterministic seed-grown branch topology and leaf clusters composited from the owned Aseprite sheets, bark texture, animated companions at a smaller presentation budget, 4x-throttled open bounds and a save-compatible named grove ledger shared with Explore → Woodland (v3.112.1).
-41. [Optical quality 1.6](docs/OPTICAL_QUALITY.md) — dynamic solar building shadows, dawn/dusk/night light, seeded fog banks, forest understory wind, live hydrology ripples, seasonal motes, warm night windows, aerial perspective, continuous zoom budgets and a full-viewport low-coverage terrain underlay, with the 22-frame Canvas2D proof (v3.113.0).
+41. [Optical quality 1.6](docs/OPTICAL_QUALITY.md) — dynamic solar building shadows, dawn/dusk/night light, seeded fog banks, forest understory and canopy-leaf wind, live hydrology ripples, seasonal motes, roof-anchored night windows, aerial perspective, continuous zoom budgets and a full-viewport low-coverage terrain underlay, with the 23-frame Canvas2D proof (v3.113.1).
 
 ## Development rules
 

@@ -4,7 +4,7 @@
     "width": 1000,
     "height": 700
   },
-  "generatedAt": "2026-12-03T05:45:55.171Z",
+  "generatedAt": "2026-12-03T07:17:18.623Z",
   "scene": {
     "seed": 20261104,
     "world": {
@@ -18,10 +18,10 @@
       "id": "ec29kg-1"
     },
     "shadowBuilding": {
-      "x": 83,
-      "y": 85,
-      "type": 1,
-      "id": "ec29kg-2"
+      "x": 100,
+      "y": 78,
+      "type": 13,
+      "id": "ec29kg-7"
     },
     "water": {
       "x": 132,
@@ -39,7 +39,7 @@
     {
       "key": "building-6",
       "label": "Building · 06:00",
-      "hash": "c92f501381dc4b72",
+      "hash": "e1383926382fcb31",
       "hour": 6,
       "level": null,
       "zoom": null,
@@ -70,6 +70,7 @@
           "hazeAlpha": 0.03879641110041378,
           "moteCount": 27,
           "waterCount": 149,
+          "waterScan": 4178,
           "waterStride": 2,
           "fogBanks": 0,
           "nightLightCount": 93
@@ -94,13 +95,14 @@
           "daylight": 0,
           "night": 0,
           "alpha": 0.23,
+          "gradientStrength": 1,
           "color": "#c77b42",
           "season": "summer"
         },
         "hazeAlpha": 0.03879641110041378,
         "waterRipples": 0,
-        "ambientMotes": 27,
-        "ambientKind": "dust",
+        "ambientMotes": 0,
+        "ambientKind": "none",
         "fogBanks": 0,
         "nightLights": 2
       }
@@ -108,7 +110,7 @@
     {
       "key": "building-12",
       "label": "Building · 12:00",
-      "hash": "1cac6d68fc192537",
+      "hash": "811e470716ae8807",
       "hour": 12,
       "level": null,
       "zoom": null,
@@ -139,6 +141,7 @@
           "hazeAlpha": 0.03879641110041378,
           "moteCount": 27,
           "waterCount": 149,
+          "waterScan": 4178,
           "waterStride": 2,
           "fogBanks": 0,
           "nightLightCount": 93
@@ -163,13 +166,14 @@
           "daylight": 1,
           "night": 0,
           "alpha": 0,
+          "gradientStrength": 0,
           "color": "#13233d",
           "season": "summer"
         },
         "hazeAlpha": 0.03879641110041378,
         "waterRipples": 0,
-        "ambientMotes": 27,
-        "ambientKind": "dust",
+        "ambientMotes": 0,
+        "ambientKind": "none",
         "fogBanks": 0,
         "nightLights": 0
       }
@@ -177,7 +181,7 @@
     {
       "key": "building-18",
       "label": "Building · 18:00",
-      "hash": "b3b315ba66840763",
+      "hash": "4446ff8ed6fa5d02",
       "hour": 18,
       "level": null,
       "zoom": null,
@@ -208,6 +212,7 @@
           "hazeAlpha": 0.03879641110041378,
           "moteCount": 27,
           "waterCount": 149,
+          "waterScan": 4178,
           "waterStride": 2,
           "fogBanks": 0,
           "nightLightCount": 93
@@ -232,13 +237,14 @@
           "daylight": 1.5308084989341916e-16,
           "night": 0,
           "alpha": 0.24999999999999992,
+          "gradientStrength": 0.9999999999999998,
           "color": "#b75f35",
           "season": "summer"
         },
         "hazeAlpha": 0.03879641110041378,
         "waterRipples": 0,
-        "ambientMotes": 27,
-        "ambientKind": "dust",
+        "ambientMotes": 0,
+        "ambientKind": "none",
         "fogBanks": 0,
         "nightLights": 2
       }
@@ -246,7 +252,7 @@
     {
       "key": "building-23",
       "label": "Building · 23:00",
-      "hash": "d9774c8968e95e17",
+      "hash": "45574d37565aaf90",
       "hour": 23,
       "level": null,
       "zoom": null,
@@ -277,6 +283,7 @@
           "hazeAlpha": 0.03879641110041378,
           "moteCount": 27,
           "waterCount": 149,
+          "waterScan": 4178,
           "waterStride": 2,
           "fogBanks": 0,
           "nightLightCount": 93
@@ -301,6 +308,7 @@
           "daylight": 0,
           "night": 1,
           "alpha": 0.30600000000000005,
+          "gradientStrength": 0,
           "color": "#13233d",
           "season": "summer"
         },
@@ -315,7 +323,7 @@
     {
       "key": "building-shadow",
       "label": "Building · noon rooftop shadow",
-      "hash": "151c8eafe3bd5ddc",
+      "hash": "0ab9605aa6067b98",
       "hour": null,
       "level": 3,
       "zoom": 0.95,
@@ -346,6 +354,7 @@
           "hazeAlpha": 0.06256334420875964,
           "moteCount": 21,
           "waterCount": 126,
+          "waterScan": 3672,
           "waterStride": 2,
           "fogBanks": 0,
           "nightLightCount": 71
@@ -370,22 +379,23 @@
           "daylight": 1,
           "night": 0,
           "alpha": 0,
+          "gradientStrength": 0,
           "color": "#13233d",
           "season": "summer"
         },
         "hazeAlpha": 0.06256334420875964,
         "waterRipples": 0,
-        "ambientMotes": 21,
-        "ambientKind": "dust",
+        "ambientMotes": 0,
+        "ambientKind": "none",
         "fogBanks": 0,
         "nightLights": 0
       }
     },
     {
       "key": "building-shadow-6",
-      "label": "Building · 06:00 exterior shadow",
-      "hash": "941ef62054a4ec45",
-      "hour": 6,
+      "label": "Building · 06:15 exterior shadow",
+      "hash": "f5563a059b8033ae",
+      "hour": 6.25,
       "level": 3,
       "zoom": 0.95,
       "terrain": {
@@ -395,8 +405,8 @@
           "width": 586,
           "height": 481
         },
-        "transform": "translate(405.021px, 282.102px) scale(0.395833)",
-        "opacity": "0",
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
         "layer": {
           "width": 586,
           "height": 481
@@ -415,45 +425,47 @@
           "hazeAlpha": 0.06256334420875964,
           "moteCount": 21,
           "waterCount": 126,
+          "waterScan": 3672,
           "waterStride": 2,
           "fogBanks": 0,
           "nightLightCount": 71
         },
         "sun": {
-          "hour": 6,
-          "elevation": 0.82,
-          "azimuth": 0,
+          "hour": 6.25,
+          "elevation": 0.8448531891074543,
+          "azimuth": 0.06544984694978735,
           "direction": [
-            0.6822212072876136,
-            0,
-            0.7311458297268958
+            0.6624197509185038,
+            0.04341728431240632,
+            0.7478736611326829
           ],
-          "shadowX": -1,
-          "shadowY": 0,
-          "step": 0.9797392510869756
+          "shadowX": -0.9978589232386036,
+          "shadowY": -0.06540312923014308,
+          "step": 0.9320199067668151
         },
         "light": {
-          "hour": 6,
+          "hour": 6.25,
           "phase": "dawn",
-          "altitude": 0,
-          "daylight": 0,
+          "altitude": 0.06540312923014306,
+          "daylight": 0.08175391153767883,
           "night": 0,
-          "alpha": 0.23,
+          "alpha": 0.18513408299710626,
+          "gradientStrength": 0.8691937415397138,
           "color": "#c77b42",
           "season": "summer"
         },
         "hazeAlpha": 0.06256334420875964,
         "waterRipples": 0,
-        "ambientMotes": 21,
-        "ambientKind": "dust",
+        "ambientMotes": 0,
+        "ambientKind": "none",
         "fogBanks": 0,
-        "nightLights": 9
+        "nightLights": 5
       }
     },
     {
       "key": "building-shadow-12",
       "label": "Building · 12:00 exterior shadow",
-      "hash": "91448af50bf3b420",
+      "hash": "f66ce47f36072264",
       "hour": 12,
       "level": 3,
       "zoom": 0.95,
@@ -484,6 +496,7 @@
           "hazeAlpha": 0.06256334420875964,
           "moteCount": 21,
           "waterCount": 126,
+          "waterScan": 3672,
           "waterStride": 2,
           "fogBanks": 0,
           "nightLightCount": 71
@@ -508,22 +521,23 @@
           "daylight": 1,
           "night": 0,
           "alpha": 0,
+          "gradientStrength": 0,
           "color": "#13233d",
           "season": "summer"
         },
         "hazeAlpha": 0.06256334420875964,
         "waterRipples": 0,
-        "ambientMotes": 21,
-        "ambientKind": "dust",
+        "ambientMotes": 0,
+        "ambientKind": "none",
         "fogBanks": 0,
         "nightLights": 0
       }
     },
     {
       "key": "building-shadow-18",
-      "label": "Building · 18:00 exterior shadow",
-      "hash": "d911476aca1900bb",
-      "hour": 18,
+      "label": "Building · 17:45 exterior shadow",
+      "hash": "401ec69e0564cf35",
+      "hour": 17.75,
       "level": 3,
       "zoom": 0.95,
       "terrain": {
@@ -553,46 +567,48 @@
           "hazeAlpha": 0.06256334420875964,
           "moteCount": 21,
           "waterCount": 126,
+          "waterScan": 3672,
           "waterStride": 2,
           "fogBanks": 0,
           "nightLightCount": 71
         },
         "sun": {
-          "hour": 18,
-          "elevation": 0.82,
-          "azimuth": 3.141592653589793,
+          "hour": 17.75,
+          "elevation": 0.8448531891074543,
+          "azimuth": 3.076142806640006,
           "direction": [
-            -0.6822212072876136,
-            8.354800178152189e-17,
-            0.7311458297268958
+            -0.6624197509185038,
+            0.04341728431240636,
+            0.7478736611326829
           ],
-          "shadowX": 1,
-          "shadowY": -1.2246467991473532e-16,
-          "step": 0.9797392510869756
+          "shadowX": 0.9978589232386036,
+          "shadowY": -0.06540312923014313,
+          "step": 0.9320199067668151
         },
         "light": {
-          "hour": 18,
+          "hour": 17.75,
           "phase": "dusk",
-          "altitude": 1.2246467991473532e-16,
-          "daylight": 1.5308084989341916e-16,
+          "altitude": 0.06540312923014312,
+          "daylight": 0.0817539115376789,
           "night": 0,
-          "alpha": 0.24999999999999992,
+          "alpha": 0.20024403820374237,
+          "gradientStrength": 0.8691937415397137,
           "color": "#b75f35",
           "season": "summer"
         },
         "hazeAlpha": 0.06256334420875964,
         "waterRipples": 0,
-        "ambientMotes": 21,
-        "ambientKind": "dust",
+        "ambientMotes": 0,
+        "ambientKind": "none",
         "fogBanks": 0,
-        "nightLights": 9
+        "nightLights": 5
       }
     },
     {
       "key": "building-shadow-winter",
-      "label": "Building · 06:00 winter shadow",
-      "hash": "db91dfafb4fed8e8",
-      "hour": 6,
+      "label": "Building · 06:15 winter shadow",
+      "hash": "b7dd8bed4d81ab24",
+      "hour": 6.25,
       "level": 3,
       "zoom": 0.95,
       "terrain": {
@@ -622,30 +638,32 @@
           "hazeAlpha": 0.06256334420875964,
           "moteCount": 21,
           "waterCount": 126,
+          "waterScan": 3672,
           "waterStride": 2,
           "fogBanks": 0,
           "nightLightCount": 71
         },
         "sun": {
-          "hour": 6,
-          "elevation": 0.5,
-          "azimuth": 0,
+          "hour": 6.25,
+          "elevation": 0.5248531891074544,
+          "azimuth": 0.06544984694978735,
           "direction": [
-            0.8775825618903728,
-            0,
-            0.479425538604203
+            0.8635446333153904,
+            0.05659970556300582,
+            0.5010859602926117
           ],
-          "shadowX": -1,
-          "shadowY": 0,
-          "step": 1.9220121077980747
+          "shadowX": -0.9978589232386036,
+          "shadowY": -0.06540312923014308,
+          "step": 1.813396230631905
         },
         "light": {
-          "hour": 6,
+          "hour": 6.25,
           "phase": "dawn",
-          "altitude": 0,
-          "daylight": 0,
+          "altitude": 0.06540312923014306,
+          "daylight": 0.08175391153767883,
           "night": 0,
-          "alpha": 0.23,
+          "alpha": 0.18513408299710626,
+          "gradientStrength": 0.8691937415397138,
           "color": "#c77b42",
           "season": "winter"
         },
@@ -654,13 +672,13 @@
         "ambientMotes": 0,
         "ambientKind": "none",
         "fogBanks": 0,
-        "nightLights": 9
+        "nightLights": 5
       }
     },
     {
       "key": "water-a",
       "label": "Water · ripples A",
-      "hash": "bbafafb7839b0a5c",
+      "hash": "50a0e108744e73b6",
       "hour": null,
       "level": null,
       "zoom": null,
@@ -691,6 +709,7 @@
           "hazeAlpha": 0.03879641110041378,
           "moteCount": 27,
           "waterCount": 149,
+          "waterScan": 4178,
           "waterStride": 2,
           "fogBanks": 0,
           "nightLightCount": 93
@@ -715,13 +734,14 @@
           "daylight": 1,
           "night": 0,
           "alpha": 0,
+          "gradientStrength": 0,
           "color": "#13233d",
           "season": "summer"
         },
         "hazeAlpha": 0.03879641110041378,
         "waterRipples": 5,
-        "ambientMotes": 27,
-        "ambientKind": "dust",
+        "ambientMotes": 0,
+        "ambientKind": "none",
         "fogBanks": 0,
         "nightLights": 0
       }
@@ -729,7 +749,7 @@
     {
       "key": "water-b",
       "label": "Water · ripples B",
-      "hash": "2f42056b520709ce",
+      "hash": "6fcca180f422f9a9",
       "hour": null,
       "level": null,
       "zoom": null,
@@ -760,6 +780,7 @@
           "hazeAlpha": 0.03879641110041378,
           "moteCount": 27,
           "waterCount": 149,
+          "waterScan": 4178,
           "waterStride": 2,
           "fogBanks": 0,
           "nightLightCount": 93
@@ -784,13 +805,85 @@
           "daylight": 1,
           "night": 0,
           "alpha": 0,
+          "gradientStrength": 0,
           "color": "#13233d",
           "season": "summer"
         },
         "hazeAlpha": 0.03879641110041378,
         "waterRipples": 5,
-        "ambientMotes": 27,
-        "ambientKind": "dust",
+        "ambientMotes": 0,
+        "ambientKind": "none",
+        "fogBanks": 0,
+        "nightLights": 0
+      }
+    },
+    {
+      "key": "fog-clear",
+      "label": "Fog weather · clear reference",
+      "hash": "fcdf4f5e4ce0497f",
+      "hour": null,
+      "level": null,
+      "zoom": null,
+      "terrain": {
+        "zoom": 1,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 1,
+          "closeness": 0.5881150382089535,
+          "distance": 0.4118849617910465,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.06124792098805988,
+          "moteCount": 22,
+          "waterCount": 127,
+          "waterScan": 3694,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 72
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.18,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            2.3324918343833477e-17,
+            0.38092482436688185,
+            0.9246060124080203
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.55
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "hazeAlpha": 0.06124792098805988,
+        "waterRipples": 0,
+        "ambientMotes": 0,
+        "ambientKind": "none",
         "fogBanks": 0,
         "nightLights": 0
       }
@@ -798,7 +891,7 @@
     {
       "key": "fog",
       "label": "Fog weather",
-      "hash": "b54f9e1e60f3d868",
+      "hash": "26aeedfd1620c8ba",
       "hour": null,
       "level": null,
       "zoom": null,
@@ -829,6 +922,7 @@
           "hazeAlpha": 0.20124792098805988,
           "moteCount": 22,
           "waterCount": 127,
+          "waterScan": 3694,
           "waterStride": 2,
           "fogBanks": 5,
           "nightLightCount": 72
@@ -853,11 +947,12 @@
           "daylight": 1,
           "night": 0,
           "alpha": 0,
+          "gradientStrength": 0,
           "color": "#13233d",
           "season": "summer"
         },
         "hazeAlpha": 0.20124792098805988,
-        "waterRipples": 16,
+        "waterRipples": 0,
         "ambientMotes": 0,
         "ambientKind": "none",
         "fogBanks": 5,
@@ -867,7 +962,7 @@
     {
       "key": "spring-motes",
       "label": "Spring · pollen and wind",
-      "hash": "583c06b5ef85d40d",
+      "hash": "76272d045e874b94",
       "hour": null,
       "level": null,
       "zoom": null,
@@ -898,6 +993,7 @@
           "hazeAlpha": 0.05657226089828582,
           "moteCount": 23,
           "waterCount": 132,
+          "waterScan": 3804,
           "waterStride": 2,
           "fogBanks": 0,
           "nightLightCount": 77
@@ -922,6 +1018,7 @@
           "daylight": 1,
           "night": 0,
           "alpha": 0,
+          "gradientStrength": 0,
           "color": "#13233d",
           "season": "spring"
         },
@@ -936,7 +1033,7 @@
     {
       "key": "spring-wind",
       "label": "Spring · wind frame B",
-      "hash": "c9cbb5abaec2566f",
+      "hash": "b163daac4842a65d",
       "hour": null,
       "level": null,
       "zoom": null,
@@ -967,6 +1064,7 @@
           "hazeAlpha": 0.05657226089828582,
           "moteCount": 23,
           "waterCount": 132,
+          "waterScan": 3804,
           "waterStride": 2,
           "fogBanks": 0,
           "nightLightCount": 77
@@ -991,6 +1089,7 @@
           "daylight": 1,
           "night": 0,
           "alpha": 0,
+          "gradientStrength": 0,
           "color": "#13233d",
           "season": "spring"
         },
@@ -1005,7 +1104,7 @@
     {
       "key": "summer-night",
       "label": "Summer night · fireflies",
-      "hash": "817a2b05d5268dde",
+      "hash": "fb31bb9e188c7257",
       "hour": null,
       "level": null,
       "zoom": null,
@@ -1036,6 +1135,7 @@
           "hazeAlpha": 0.05657226089828582,
           "moteCount": 23,
           "waterCount": 132,
+          "waterScan": 3804,
           "waterStride": 2,
           "fogBanks": 0,
           "nightLightCount": 77
@@ -1060,6 +1160,7 @@
           "daylight": 0,
           "night": 1,
           "alpha": 0.30600000000000005,
+          "gradientStrength": 0,
           "color": "#13233d",
           "season": "summer"
         },
@@ -1074,7 +1175,7 @@
     {
       "key": "autumn-leaves",
       "label": "Autumn · leaves",
-      "hash": "7bd6d6a56bb8b5ac",
+      "hash": "4cccd159567f6912",
       "hour": null,
       "level": null,
       "zoom": null,
@@ -1105,6 +1206,7 @@
           "hazeAlpha": 0.05657226089828582,
           "moteCount": 23,
           "waterCount": 132,
+          "waterScan": 3804,
           "waterStride": 2,
           "fogBanks": 0,
           "nightLightCount": 77
@@ -1129,6 +1231,7 @@
           "daylight": 1,
           "night": 0,
           "alpha": 0,
+          "gradientStrength": 0,
           "color": "#13233d",
           "season": "autumn"
         },
@@ -1143,7 +1246,7 @@
     {
       "key": "winter-frost",
       "label": "Winter · frost",
-      "hash": "1697c45d62449330",
+      "hash": "6420410ec2684a94",
       "hour": null,
       "level": null,
       "zoom": null,
@@ -1174,6 +1277,7 @@
           "hazeAlpha": 0.05657226089828582,
           "moteCount": 23,
           "waterCount": 132,
+          "waterScan": 3804,
           "waterStride": 2,
           "fogBanks": 0,
           "nightLightCount": 77
@@ -1198,6 +1302,7 @@
           "daylight": 1,
           "night": 0,
           "alpha": 0,
+          "gradientStrength": 0,
           "color": "#13233d",
           "season": "winter"
         },
@@ -1212,7 +1317,7 @@
     {
       "key": "zoom-1",
       "label": "Zoom 1 · 0.09x",
-      "hash": "27638a3ac46258ee",
+      "hash": "8ae264b5c293b193",
       "hour": null,
       "level": 1,
       "zoom": 0.09,
@@ -1243,6 +1348,7 @@
           "hazeAlpha": 0.123,
           "moteCount": 7,
           "waterCount": 66,
+          "waterScan": 2352,
           "waterStride": 2,
           "fogBanks": 0,
           "nightLightCount": 16
@@ -1267,13 +1373,14 @@
           "daylight": 1,
           "night": 0,
           "alpha": 0,
+          "gradientStrength": 0,
           "color": "#13233d",
           "season": "summer"
         },
         "hazeAlpha": 0.123,
         "waterRipples": 66,
-        "ambientMotes": 7,
-        "ambientKind": "dust",
+        "ambientMotes": 0,
+        "ambientKind": "none",
         "fogBanks": 0,
         "nightLights": 0
       }
@@ -1281,7 +1388,7 @@
     {
       "key": "zoom-2",
       "label": "Zoom 2 · 0.3x",
-      "hash": "d8702ecb15687127",
+      "hash": "a733ee23e8a5d77a",
       "hour": null,
       "level": 2,
       "zoom": 0.3,
@@ -1312,6 +1419,7 @@
           "hazeAlpha": 0.09212396049402995,
           "moteCount": 14,
           "waterCount": 97,
+          "waterScan": 3034,
           "waterStride": 2,
           "fogBanks": 0,
           "nightLightCount": 44
@@ -1336,13 +1444,14 @@
           "daylight": 1,
           "night": 0,
           "alpha": 0,
+          "gradientStrength": 0,
           "color": "#13233d",
           "season": "summer"
         },
         "hazeAlpha": 0.09212396049402995,
         "waterRipples": 3,
-        "ambientMotes": 14,
-        "ambientKind": "dust",
+        "ambientMotes": 0,
+        "ambientKind": "none",
         "fogBanks": 0,
         "nightLights": 0
       }
@@ -1350,7 +1459,7 @@
     {
       "key": "zoom-3",
       "label": "Zoom 3 · 0.95x",
-      "hash": "9792a5d9d819bdef",
+      "hash": "ac7a9167c39489a3",
       "hour": null,
       "level": 3,
       "zoom": 0.95,
@@ -1381,6 +1490,7 @@
           "hazeAlpha": 0.06256334420875964,
           "moteCount": 21,
           "waterCount": 126,
+          "waterScan": 3672,
           "waterStride": 2,
           "fogBanks": 0,
           "nightLightCount": 71
@@ -1405,13 +1515,14 @@
           "daylight": 1,
           "night": 0,
           "alpha": 0,
+          "gradientStrength": 0,
           "color": "#13233d",
           "season": "summer"
         },
         "hazeAlpha": 0.06256334420875964,
         "waterRipples": 0,
-        "ambientMotes": 21,
-        "ambientKind": "dust",
+        "ambientMotes": 0,
+        "ambientKind": "none",
         "fogBanks": 0,
         "nightLights": 0
       }
@@ -1419,7 +1530,7 @@
     {
       "key": "zoom-4",
       "label": "Zoom 4 · 2.4x",
-      "hash": "8559f12fe50e9758",
+      "hash": "88a94fd2885069c2",
       "hour": null,
       "level": 4,
       "zoom": 2.4,
@@ -1450,6 +1561,7 @@
           "hazeAlpha": 0.03879641110041378,
           "moteCount": 27,
           "waterCount": 149,
+          "waterScan": 4178,
           "waterStride": 2,
           "fogBanks": 0,
           "nightLightCount": 93
@@ -1474,13 +1586,14 @@
           "daylight": 1,
           "night": 0,
           "alpha": 0,
+          "gradientStrength": 0,
           "color": "#13233d",
           "season": "summer"
         },
         "hazeAlpha": 0.03879641110041378,
         "waterRipples": 0,
-        "ambientMotes": 27,
-        "ambientKind": "dust",
+        "ambientMotes": 0,
+        "ambientKind": "none",
         "fogBanks": 0,
         "nightLights": 0
       }
@@ -1488,7 +1601,7 @@
     {
       "key": "zoom-5",
       "label": "Zoom 5 · 5.4x",
-      "hash": "6584b9e0dd603b55",
+      "hash": "831f5c28571836bb",
       "hour": null,
       "level": 5,
       "zoom": 5.4,
@@ -1519,6 +1632,7 @@
           "hazeAlpha": 0.018,
           "moteCount": 32,
           "waterCount": 170,
+          "waterScan": 4640,
           "waterStride": 2,
           "fogBanks": 0,
           "nightLightCount": 112
@@ -1543,13 +1657,14 @@
           "daylight": 1,
           "night": 0,
           "alpha": 0,
+          "gradientStrength": 0,
           "color": "#13233d",
           "season": "summer"
         },
         "hazeAlpha": 0.018,
         "waterRipples": 0,
-        "ambientMotes": 32,
-        "ambientKind": "dust",
+        "ambientMotes": 0,
+        "ambientKind": "none",
         "fogBanks": 0,
         "nightLights": 0
       }
@@ -1557,13 +1672,13 @@
   ],
   "fogPixels": {
     "clear": {
-      "mean": 121.56465495271229,
-      "variance": 464.6454543507134,
+      "mean": 105.3789063215531,
+      "variance": 792.3413330406747,
       "samples": 2009
     },
     "fog": {
-      "mean": 127.75705186660049,
-      "variance": 318.5671375852289,
+      "mean": 126.70907376804345,
+      "variance": 521.1777807130602,
       "samples": 2009
     }
   },
@@ -1571,48 +1686,58 @@
     "share": 0.5223748338502436,
     "samples": 4514
   },
+  "waterCrop": {
+    "a": {
+      "blue": 63250,
+      "signature": 1206255645
+    },
+    "b": {
+      "blue": 63250,
+      "signature": 162965306
+    }
+  },
   "shadowLuma": {
     "6": {
       "left": {
-        "mean": 118.99428619528585,
-        "dark": 112.98679999999999
+        "mean": 125.06406527777756,
+        "dark": 115.793
       },
       "right": {
-        "mean": 130.22759191919187,
-        "dark": 93.0438
+        "mean": 128.96347037037054,
+        "dark": 119.92699999999999
       }
     },
     "12": {
       "left": {
-        "mean": 199.31109562289555,
-        "dark": 128
+        "mean": 97.13291620370364,
+        "dark": 70.3286
       },
       "right": {
-        "mean": 161.66457474747477,
-        "dark": 80.9744
+        "mean": 97.10315185185198,
+        "dark": 61.8426
       }
     },
     "18": {
       "left": {
-        "mean": 114.29716161616169,
-        "dark": 107.3142
+        "mean": 108.38234861111117,
+        "dark": 103.2014
       },
       "right": {
-        "mean": 118.67249966329942,
-        "dark": 86.6226
+        "mean": 108.80710601851844,
+        "dark": 102.5544
       }
     }
   },
   "points": {
-    "1.6.1": "Building shadows follow buildingShadowFor() and move with the same solar vector as terrain.",
+    "1.6.1": "Building shadows follow buildingShadowFor(); the same-hour left/right asymmetry is negative at dawn and flips positive at noon.",
     "1.6.2": "The four building frames record dawn, noon, dusk and midnight solar azimuths and elevations.",
-    "1.6.3": "Dusk/midnight frames include warm window lights above the daylight veil.",
-    "1.6.4": "Fog-weather frame records moving fog banks and a measured screen-luminance lift over clear weather.",
-    "1.6.5": "Spring wind frame pair and the live forest understory pass prove vegetation movement.",
-    "1.6.6": "Water frame pair records live hydrology ripples.",
+    "1.6.3": "Dusk/midnight frames include roof-anchored warm window lights; the unit test covers the full twilight blend at one-minute resolution.",
+    "1.6.4": "The fog frame and a same-camera, same-zoom clear reference record moving fog banks and a measured screen-luminance lift.",
+    "1.6.5": "The live forest understory and canopy-leaf unit test prove per-tick vegetation movement; the spring hash pair is a smoke check because pollen also moves.",
+    "1.6.6": "Water frame pair records live hydrology ripples over a real shallow sea; floodplain ground is excluded and the sampler has a hard examination cap.",
     "1.6.7": "Pollen, firefly, leaf and frost frames record seasonal ambient particles.",
     "1.6.8": "Every frame records the continuous aerial-perspective alpha; the landscape frame is the strongest.",
-    "1.6.9": "Five real zoom frames record their continuously reduced overlay budgets.",
+    "1.6.9": "Five real zoom frames record their continuously reduced overlay budgets, including the capped empty-water scan.",
     "1.6.10": "The real zoom interpolation trace records a moving intermediate sample and a settled target."
   },
   "zoomTrace": [

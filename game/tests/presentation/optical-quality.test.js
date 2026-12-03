@@ -3,12 +3,13 @@ import test from "node:test";
 
 import { state } from "../../js/core/state.js";
 import {
-    ambientKind, ambientMotes as ambientSamples,
+    aerialPerspectiveFor, ambientFade, ambientKind, ambientMotes as ambientSamples,
     beginOpticalFrame, drawAerialPerspective, drawAmbientMotes,
     fogBanks, opticalBudgetFor, opticalDiagnostics,
     opticalWindMultiplier, waterRippleSamples,
 } from "../../js/presentation/rendering/optical-atmosphere.js";
 import { buildingShadowFor, nightLightFactor } from "../../js/presentation/rendering/daylight.js";
+import { districtShadowAlpha } from "../../js/presentation/rendering/entities.js";
 import { WATER_TYPE_BY_CODE } from "../../js/world/water.js";
 
 function fakeContext() {
@@ -39,6 +40,8 @@ test("optical budget is bounded, continuous and reduced by distance and settings
     assert.ok(landscape.moteCount <= 34 && ground.moteCount <= 34);
     assert.ok(landscape.waterCount >= 18 && ground.waterCount <= 180);
     assert.ok(landscape.waterStride >= ground.waterStride);
+    assert.ok(landscape.waterScan < ground.waterScan && ground.waterScan <= 6000,
+        "the no-water scan cap must shrink with distance and stay bounded");
     assert.equal(opticalBudgetFor({ weather: "clear" }).fogBanks, 0);
     assert.ok(opticalBudgetFor({ weather: "fog" }).fogBanks >= 3);
     assert.equal(opticalBudgetFor({ reducedMotion: true }).moteCount, 0);
@@ -84,8 +87,40 @@ test("building shadows follow the solar azimuth and lengthen with a low sun", ()
     assert.ok(noon.y < 0, "noon shadows fall north");
     assert.ok(dawn.reach > noon.reach && dusk.reach > noon.reach,
         "a low sun must throw a longer shadow");
-    assert.ok(noon.alpha > night.alpha, "a night shadow is fainter");
+    assert.equal(night.alpha, 0, "no solar footprint survives below the horizon");
+    assert.equal(buildingShadowFor(18.1667, "summer", 10, 1).alpha, 0,
+        "18:10 is below the horizon and must have no footprint");
+    assert.equal(buildingShadowFor(18.3333, "summer", 10, 1).alpha, 0,
+        "18:20 is below the horizon and must have no footprint");
     assert.ok(noon.alpha > 0 && noon.alpha <= 0.4);
+    assert.equal(districtShadowAlpha({ alpha: 0 }), 0);
+    assert.ok(districtShadowAlpha({ alpha: 0.035 }) < 0.08,
+        "district contrast must fade with the rooftop shadow instead of adding a constant 0.15");
+    assert.ok(districtShadowAlpha({ alpha: noon.alpha }) > noon.alpha,
+        "a daytime district still gets its extra contrast");
+});
+
+test("aerial colour and fireflies cross their night boundaries without a pop", () => {
+    const channels = hex => [1, 3, 5].map(index => parseInt(String(hex).slice(index, index + 2), 16));
+    for (const boundary of [5.45, 18.55, 21.0]) {
+        const before = aerialPerspectiveFor({ hour: boundary - 0.01 });
+        const after = aerialPerspectiveFor({ hour: boundary + 0.01 });
+        const a = channels(before.color);
+        const b = channels(after.color);
+        assert.ok(Math.max(...a.map((value, index) => Math.abs(value - b[index]))) < 8,
+            `the aerial wash changed colour abruptly at ${boundary}: ${before.color} -> ${after.color}`);
+    }
+    assert.equal(ambientFade({ seasonIndex: 1, hour: 20.5 }), 0);
+    assert.equal(ambientFade({ seasonIndex: 1, hour: 21.5 }), 1);
+    assert.equal(ambientFade({ seasonIndex: 1, hour: 5.5 }), 0);
+    assert.equal(ambientFade({ seasonIndex: 1, hour: 4.5 }), 1);
+    let previous = ambientFade({ seasonIndex: 1, hour: 19.5 });
+    for (let hour = 19.5; hour <= 22; hour += 1 / 60) {
+        const value = ambientFade({ seasonIndex: 1, hour });
+        assert.ok(Math.abs(value - previous) <= 0.02,
+            `firefly count jumped at ${hour}: ${previous} -> ${value}`);
+        previous = value;
+    }
 });
 
 test("seasonal ambient particle kinds respect weather, snow and night", () => {
@@ -193,6 +228,28 @@ test("water ripples read the live hydrology grid and respect the viewport", () =
             hydrology, cameraX: 0, cameraY: 0, zoom: 1,
             width: 320, height: 320, maxCount: 24, stride: 1, season: null, light: 1,
         }).length, 0, "damp floodplain ground must not carry open-water ripples");
+
+        // An empty-water viewport must stop at the examination cap, not scan
+        // the whole visible lattice. The explicit explored mask also keeps this
+        // sampler independent of the module-global state.
+        const emptySize = 512;
+        const empty = {
+            width: emptySize, height: emptySize,
+            type: new Uint8Array(emptySize * emptySize),
+            wet: new Uint8Array(emptySize * emptySize),
+            channel: new Uint8Array(emptySize * emptySize),
+            waterDistance: new Uint8Array(emptySize * emptySize),
+        };
+        const scanStats = {};
+        const scanned = waterRippleSamples(0, {
+            hydrology: empty, cameraX: 0, cameraY: 0, zoom: 0.09,
+            width: 2560, height: 1440, maxCount: 18, maxExamined: 50, stride: 2,
+            season: null, light: 1, stats: scanStats,
+            explored: Array.from({ length: emptySize }, () => Array(emptySize).fill(true)),
+        });
+        assert.equal(scanned.length, 0);
+        assert.equal(scanStats.examined, 50, "the empty-water scan must stop at the cap");
+        assert.equal(scanStats.capped, true, "the cap must be reported as hit");
     } finally {
         state.explored = originalExplored;
     }

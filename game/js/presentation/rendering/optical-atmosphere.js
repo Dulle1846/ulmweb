@@ -35,6 +35,9 @@ const MAX_AMBIENT_MOTES = 34;
 const MAX_WATER_RIPPLES = 180;
 const MAX_FOG_BANKS = 7;
 const MAX_NIGHT_LIGHTS = 120;
+const WATER_SCAN_BASE = 900;
+const WATER_SCAN_PER_SAMPLE = 22;
+const MAX_WATER_SCAN = 6000;
 
 const clamp01 = value => Math.max(0, Math.min(1, Number(value) || 0));
 const fract = value => value - Math.floor(value);
@@ -68,6 +71,7 @@ export function opticalBudgetFor({
     const load = (0.52 + quality * 0.48) * (0.58 + particles * 0.42)
         * (forestPerformance ? 0.62 : 1) * (reducedMotion ? 0.35 : 1);
     const hazeBoost = fog ? 0.14 : wet ? 0.045 : weatherName === 'overcast' ? 0.025 : 0;
+    const waterCount = Math.max(18, Math.round((66 + closeness * 104) * load));
     return Object.freeze({
         zoom: cameraZoom,
         closeness,
@@ -81,7 +85,12 @@ export function opticalBudgetFor({
         // centre. Fog weather is the one condition that deliberately lifts it.
         hazeAlpha: clamp01((0.018 + distance * 0.105 + hazeBoost) * (0.65 + quality * 0.35)),
         moteCount: reducedMotion ? 0 : Math.round((7 + closeness * 25) * load),
-        waterCount: Math.max(18, Math.round((66 + closeness * 104) * load)),
+        waterCount,
+        // The sampler stops at waterCount, but an empty-water viewport could
+        // otherwise scan the whole visible lattice. This hard examination cap
+        // keeps the no-water case bounded as well.
+        waterScan: Math.min(MAX_WATER_SCAN,
+            Math.round(WATER_SCAN_BASE + waterCount * WATER_SCAN_PER_SAMPLE)),
         // Keep the scan lattice fixed. The sample cap already makes the
         // distant pass cheap; a stride switch would make water detail pop at
         // one zoom value, which 1.6.10 forbids.
@@ -155,10 +164,17 @@ export function aerialPerspectiveFor({
     const light = daylightState(hour, season);
     let color = '#cbd8d2';
     if (budget.fog) color = '#d7dedf';
-    else if (light.phase === 'dawn' || light.phase === 'dusk') color = '#d7ac7b';
-    else if (light.phase === 'night') color = '#1d2c40';
-    else if (budget.wet) color = '#b8c6cc';
-    const alpha = budget.hazeAlpha * (light.phase === 'night' ? 0.78 : 1);
+    else {
+        // Read the continuous daylight profile, not its phase label. At the
+        // night boundary the warm factor reaches zero and the cool factor
+        // starts from zero, so the aerial wash cannot jump from amber to blue.
+        const warm = clamp01(light.gradientStrength);
+        const cool = clamp01((light.night - 0.12) / 0.68);
+        color = mixHex('#cbd8d2', '#d7ac7b', warm);
+        color = mixHex(color, '#1d2c40', cool);
+        if (budget.wet) color = mixHex(color, '#b8c6cc', 0.55);
+    }
+    const alpha = budget.hazeAlpha * (1 - clamp01(light.night) * 0.22);
     return {
         ...budget,
         color,
@@ -168,20 +184,31 @@ export function aerialPerspectiveFor({
     };
 }
 
+function quantizeHex(hex) {
+    const raw = String(hex).replace('#', '');
+    return '#' + [0, 2, 4].map(index => {
+        const value = parseInt(raw.slice(index, index + 2), 16) || 0;
+        return Math.round(value / 8).toString(16).padStart(2, '0');
+    }).join('');
+}
+
 function hazeGradient(ctx, width, height, color) {
     // CanvasGradient belongs to one context. Cache the screen-sized wash by
-    // size and phase colour; the opacity is applied per frame with globalAlpha.
+    // size and a quantised colour; the continuous twilight colour otherwise
+    // allocated a new screen gradient on every frame. GlobalAlpha still carries
+    // the per-frame opacity, so the quantisation is invisible.
+    const cacheColor = quantizeHex(color);
     if (hazeCache.ctx !== ctx || hazeCache.width !== width || hazeCache.height !== height
-        || hazeCache.color !== color) {
+        || hazeCache.color !== cacheColor) {
         const gradient = ctx.createRadialGradient(
             width * 0.5, height * 0.46, Math.min(width, height) * 0.16,
             width * 0.5, height * 0.46, Math.max(width, height) * 0.78,
         );
-        gradient.addColorStop(0, rgba(color, 0));
-        gradient.addColorStop(0.58, rgba(color, 0.38));
-        gradient.addColorStop(0.82, rgba(color, 0.78));
-        gradient.addColorStop(1, rgba(color, 1));
-        hazeCache = { ctx, width, height, color, gradient };
+        gradient.addColorStop(0, rgba(cacheColor, 0));
+        gradient.addColorStop(0.58, rgba(cacheColor, 0.38));
+        gradient.addColorStop(0.82, rgba(cacheColor, 0.78));
+        gradient.addColorStop(1, rgba(cacheColor, 1));
+        hazeCache = { ctx, width, height, color: cacheColor, gradient };
     }
     return hazeCache.gradient;
 }
@@ -202,6 +229,22 @@ export function drawAerialPerspective(ctx, canvas, budget) {
     ctx.restore();
     diagnostics.hazeAlpha = Math.min(0.28, profile.alpha);
     return diagnostics.hazeAlpha;
+}
+
+function mixHex(from, to, amount) {
+    const parse = hex => {
+        const raw = String(hex).replace('#', '');
+        return [
+            parseInt(raw.slice(0, 2), 16) || 0,
+            parseInt(raw.slice(2, 4), 16) || 0,
+            parseInt(raw.slice(4, 6), 16) || 0,
+        ];
+    };
+    const a = parse(from);
+    const b = parse(to);
+    const t = clamp01(amount);
+    return '#' + a.map((value, index) => Math.round(value + (b[index] - value) * t)
+        .toString(16).padStart(2, '0')).join('');
 }
 
 function rgba(hex, alpha) {
@@ -300,7 +343,7 @@ export function ambientKind({ seasonIndex = 1, hour = 12, weather = 'clear', sno
     const weatherName = String(weather || 'clear').toLowerCase();
     if (weatherName === 'rain' || weatherName === 'snow' || weatherName === 'storm' || weatherName === 'fog') return 'none';
     const normalizedHour = normalizeTimeOfDay(hour);
-    const night = normalizedHour < 5.5 || normalizedHour >= 21;
+    const night = normalizedHour < 5.5 || normalizedHour >= 20.5;
     if (night) return seasonIndex === 1 ? 'firefly' : 'none';
     if (seasonIndex === 2) return 'leaf';
     if (seasonIndex === 3) return Number(snowCover) > 0.2 ? 'none' : 'frost';
@@ -309,6 +352,22 @@ export function ambientKind({ seasonIndex = 1, hour = 12, weather = 'clear', sno
 
 // Normalised, deterministic motes. The returned positions are stable for a
 // given time and move smoothly as the clock advances.
+// Fireflies fade in and out through a one-hour dusk/dawn shoulder. The kind
+// can switch at 20:30/05:30 while the visible count is already zero.
+export function ambientFade({ seasonIndex = 1, hour = 12 } = {}) {
+    // Only summer fireflies have a dusk/dawn shoulder; pollen, dust, leaves
+    // and frost use the normal day/night kind gate above.
+    if (seasonIndex !== 1) return 1;
+    const normalizedHour = normalizeTimeOfDay(hour);
+    if (normalizedHour >= 20.5 && normalizedHour < 21.5) {
+        return clamp01((normalizedHour - 20.5) / 1);
+    }
+    if (normalizedHour >= 4.5 && normalizedHour < 5.5) {
+        return clamp01((5.5 - normalizedHour) / 1);
+    }
+    return normalizedHour >= 21.5 || normalizedHour < 4.5 ? 1 : 0;
+}
+
 export function ambientMotes(time, kind, count, wind = 1) {
     const total = Math.max(0, Math.min(MAX_AMBIENT_MOTES, Math.floor(Number(count) || 0)));
     const seconds = Math.max(0, Number(time) || 0);
@@ -399,9 +458,12 @@ export function waterRippleSamples(time, {
     width = 0,
     height = 0,
     maxCount = 120,
+    maxExamined = MAX_WATER_SCAN,
     stride = 2,
     season = null,
     light = 1,
+    explored = null,
+    stats = null,
 } = {}) {
     if (!hydrology?.width || !hydrology?.height || width < 2 || height < 2) return [];
     const cellPx = 48 * Math.max(0.01, Number(zoom) || 1);
@@ -411,12 +473,19 @@ export function waterRippleSamples(time, {
     const maxY = Math.min(hydrology.height - 1, Math.ceil((cameraY + height) / cellPx) + 1);
     const step = Math.max(1, Math.floor(Number(stride) || 1));
     const cap = Math.max(0, Math.min(MAX_WATER_RIPPLES, Math.floor(Number(maxCount) || 0)));
+    const scanCap = Math.max(0, Math.floor(Number(maxExamined) || 0));
+    const exploredMask = explored || state.explored;
     const seconds = Math.max(0, Number(time) || 0);
     const daylight = clamp01(Number(light) || 0);
     const result = [];
+    let examined = 0;
+    let capped = false;
+    outer:
     for (let y = Math.max(0, Math.floor(minY / step) * step); y <= maxY && result.length < cap; y += step) {
         for (let x = Math.max(0, Math.floor(minX / step) * step); x <= maxX && result.length < cap; x += step) {
-            if (!state.explored?.[x]?.[y]) continue;
+            if (examined >= scanCap) { capped = true; break outer; }
+            examined += 1;
+            if (!exploredMask?.[x]?.[y]) continue;
             const index = y * hydrology.width + x;
             const typeId = WATER_TYPE_BY_CODE[hydrology.type[index]] || 'none';
             // A floodplain is damp ground, not an open surface. Painting moving
@@ -438,6 +507,10 @@ export function waterRippleSamples(time, {
             });
         }
     }
+    if (stats) {
+        stats.examined = examined;
+        stats.capped = capped;
+    }
     return result;
 }
 
@@ -453,9 +526,11 @@ export function drawWaterMotion(ctx, canvas, camera, zoom, time, budget) {
         width: Number(canvas.width) || 0,
         height: Number(canvas.height) || 0,
         maxCount: budget?.waterCount ?? 120,
+        maxExamined: budget?.waterScan ?? MAX_WATER_SCAN,
         stride: budget?.waterStride ?? 2,
         season,
         light,
+        explored: state.explored,
     });
     if (!samples.length) return 0;
     ctx.save();
@@ -529,15 +604,19 @@ export function drawNightLights(ctx, canvas, camera, zoom, budget, entities = nu
         // continuously instead of appearing at one zoom threshold.
         const paneFade = clamp01((cellPx - 8) / 20);
         if (paneFade > 0.01) {
+            // Anchor the panes on the roof rather than the building centre: at
+            // interior zoom the centre is the floor, which made the light read
+            // as two lamps lying on the boards instead of windows.
+            const paneY = py - cellPx * 0.2;
             ctx.globalAlpha = 0.7 * factor * paneFade;
             ctx.fillStyle = '#ffd27a';
             const w = Math.max(1.2, cellPx * 0.055);
             const h = Math.max(1.2, cellPx * 0.07);
-            ctx.fillRect(px - cellPx * 0.14, py - cellPx * 0.04, w, h);
-            ctx.fillRect(px + cellPx * 0.07, py - cellPx * 0.04, w, h);
+            ctx.fillRect(px - cellPx * 0.14, paneY, w, h);
+            ctx.fillRect(px + cellPx * 0.07, paneY, w, h);
             if (seed % 3 === 0) {
                 ctx.globalAlpha = 0.55 * factor * paneFade;
-                ctx.fillRect(px + cellPx * 0.02, py - cellPx * 0.18, w * 1.2, h);
+                ctx.fillRect(px + cellPx * 0.02, paneY - cellPx * 0.14, w * 1.2, h);
             }
         }
         drawn += 1;

@@ -95,6 +95,15 @@ function getBuildingSize(entity) {
     return { w: base.w * scale, h: base.h * scale };
 }
 
+// District footprints are darker than rooftop shadows, but their extra
+// contrast must fade with the same horizon factor. The old unconditional
+// +0.15 left a visible black block at 18:20 while the roof shadow was gone.
+export function districtShadowAlpha(shadow) {
+    if (!shadow || !(Number(shadow.alpha) > 0.002)) return 0;
+    const boost = 0.15 * Math.min(1, Number(shadow.alpha) / 0.25);
+    return Math.min(0.5, Number(shadow.alpha) + boost);
+}
+
 function drawBuildingZone(ctx, e, sx, sy, cellPx) {
     const size = getBuildingSize(e);
     const width = size.w * cellPx;
@@ -111,8 +120,11 @@ function drawBuildingZone(ctx, e, sx, sy, cellPx) {
     // flip it back to a fixed south-east stamp.
     const season = ["spring", "summer", "autumn", "winter"][Math.max(0, Math.min(3, Number(state.seasonIndex) || 0))];
     const shadow = buildingShadowFor(state.timeOfDay, season, Math.max(0.8, cellPx / CELL), 0.9);
-    ctx.fillStyle = `rgba(8, 15, 18, ${Math.min(0.5, shadow.alpha + 0.15).toFixed(3)})`;
-    ctx.fillRect(left + 2 + shadow.x * 0.6, top + 2 + shadow.y * 0.6, width, height);
+    const footprintAlpha = districtShadowAlpha(shadow);
+    if (footprintAlpha > 0.002) {
+        ctx.fillStyle = `rgba(8, 15, 18, ${footprintAlpha.toFixed(3)})`;
+        ctx.fillRect(left + 2 + shadow.x * 0.6, top + 2 + shadow.y * 0.6, width, height);
+    }
     ctx.fillStyle = hexWithAlpha(color, 0.5);
     ctx.fillRect(left, top, width, height);
     ctx.strokeStyle = hexWithAlpha(color, 0.98);
