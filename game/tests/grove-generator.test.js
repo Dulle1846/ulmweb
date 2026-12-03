@@ -39,6 +39,112 @@ test("grove generation is deterministic from seed and choices", () => {
     assert.equal(first.palette.leaf, second.palette.leaf);
 });
 
+test("the branch topology is seed-grown, deterministic and different for every seed", () => {
+    const input = { seed: 20261108, speciesId: "oak", season: "summer", age: 180, form: "natural" };
+    const first = generateGroveTree(input);
+    const second = generateGroveTree(input);
+    assert.deepEqual(first.topology, second.topology, "the grown topology must round-trip from the seed");
+    assert.ok(first.topology.segments.length > 20, "a mature hero must grow a real branch skeleton");
+    assert.ok(first.topology.clusters.length > 20, "a mature hero must place leaf sites on that skeleton");
+    assert.notEqual(first.topology.hash, 0);
+    const other = generateGroveTree({ ...input, seed: 20261109 });
+    assert.notEqual(first.topology.hash, other.topology.hash, "two seeds of one species must grow different skeletons");
+    assert.notDeepEqual(first.topology.segments, other.topology.segments);
+    assert.notDeepEqual(first.topology.clusters, other.topology.clusters);
+    const otherSpecies = generateGroveTree({ ...input, speciesId: "birch" });
+    assert.notDeepEqual(first.topology.segments, otherSpecies.topology.segments);
+});
+
+test("grown topology is finite, connected, tapered and bounded by its budget", () => {
+    for (const speciesId of ["oak", "pine", "willow", "palm", "bamboo"]) {
+        for (const season of GROVE_SEASONS) {
+            const tree = generateGroveTree({ seed: 424242, speciesId, season, age: 240 });
+            const topology = tree.topology;
+            assert.ok(topology.segments.length >= 8, `${speciesId}/${season} must grow a trunk and limbs`);
+            assert.ok(topology.segments.length <= topology.limits.segments);
+            assert.ok(topology.clusters.length <= topology.limits.clusters);
+            assert.ok(topology.height > 0 && topology.crownWidth > 0);
+            for (const [index, segment] of topology.segments.entries()) {
+                assert.ok(segment.id === index, "segments expose their draw index");
+                assert.ok(segment.parent < index, "every segment is attached to an earlier segment");
+                for (const key of ["x1", "y1", "cx", "cy", "x2", "y2", "w1", "w2", "flex"]) {
+                    assert.ok(Number.isFinite(segment[key]), `${speciesId}/${season} ${key} must be finite`);
+                }
+                assert.ok(segment.w1 > 0 && segment.w2 > 0, "branch taper stays positive");
+                if (segment.parent >= 0) {
+                    const parent = topology.segments[segment.parent];
+                    assert.ok(Math.abs(segment.x1 - parent.x2) < 0.02 && Math.abs(segment.y1 - parent.y2) < 0.02,
+                        `${speciesId}/${season} child limbs must start on their parent, not float`);
+                }
+            }
+            for (const cluster of topology.clusters) {
+                assert.ok(Number.isInteger(cluster.branch) && topology.segments[cluster.branch],
+                    "every leaf cluster hangs from a grown branch");
+                assert.ok(cluster.size > 0 && cluster.size < 3);
+                for (const key of ["x", "y", "angle", "phase", "variant"]) {
+                    assert.ok(Number.isFinite(cluster[key]), `${speciesId}/${season} ${key} must be finite`);
+                }
+            }
+            if (season === "winter" && topology.habit !== "conifer") {
+                assert.equal(topology.clusters.length, 0, "winter broadleaves keep bare generated limbs");
+            }
+        }
+    }
+});
+
+test("a specimen gains branch structure and leaf sites as it ages", () => {
+    const ages = [8, 40, 120, 300];
+    const trees = ages.map(age => generateGroveTree({ seed: 9182, speciesId: "oak", season: "summer", age }));
+    for (let index = 1; index < trees.length; index++) {
+        assert.ok(trees[index].topology.segments.length > trees[index - 1].topology.segments.length,
+            `${ages[index]} years must grow more branches than ${ages[index - 1]} years`);
+        assert.ok(trees[index].topology.clusters.length > trees[index - 1].topology.clusters.length,
+            `${ages[index]} years must carry more leaf sites than ${ages[index - 1]} years`);
+        assert.ok(trees[index].topology.height > trees[index - 1].topology.height,
+            `${ages[index]} years must grow taller`);
+        assert.ok(trees[index].topology.crownWidth > trees[index - 1].topology.crownWidth,
+            `${ages[index]} years must broaden its crown`);
+    }
+});
+
+test("season changes foliage and colour without redrawing the skeleton", () => {
+    const input = { seed: 771234, speciesId: "oak", age: 160, form: "natural" };
+    const spring = generateGroveTree({ ...input, season: "spring" });
+    const summer = generateGroveTree({ ...input, season: "summer" });
+    const autumn = generateGroveTree({ ...input, season: "autumn" });
+    const winter = generateGroveTree({ ...input, season: "winter" });
+    assert.deepEqual(spring.topology.segments, summer.topology.segments, "spring must not move the branches");
+    assert.deepEqual(winter.topology.segments, summer.topology.segments, "winter must expose the same branches");
+    assert.ok(spring.topology.clusters.length < summer.topology.clusters.length, "spring carries fewer visible leaf sites");
+    assert.ok(autumn.topology.clusters.length > 0);
+    assert.equal(winter.topology.clusters.length, 0, "oak winter is bare");
+    const springSize = spring.topology.clusters.reduce((sum, cluster) => sum + cluster.size, 0) / spring.topology.clusters.length;
+    const summerSize = summer.topology.clusters.reduce((sum, cluster) => sum + cluster.size, 0) / summer.topology.clusters.length;
+    assert.ok(springSize < summerSize, "spring buds are smaller than summer mass");
+    assert.notEqual(spring.palette.leaf, summer.palette.leaf);
+    assert.notEqual(autumn.palette.leaf, summer.palette.leaf);
+    assert.equal(winter.palette.leaf, null);
+    const conifer = generateGroveTree({ ...input, speciesId: "pine", season: "winter" });
+    assert.equal(conifer.topology.habit, "conifer");
+    assert.ok(conifer.topology.clusters.length > 0, "evergreen conifers keep their needles through winter");
+});
+
+test("species habits shape branching instead of one generic crown", () => {
+    const conifer = generateGroveTree({ seed: 31337, speciesId: "pine", season: "summer", age: 200 });
+    const palm = generateGroveTree({ seed: 31337, speciesId: "palm", season: "summer", age: 200 });
+    const willow = generateGroveTree({ seed: 31337, speciesId: "willow", season: "summer", age: 200 });
+    assert.equal(conifer.topology.habit, "conifer");
+    assert.equal(palm.topology.habit, "palm");
+    assert.equal(willow.topology.habit, "airy");
+    assert.ok(palm.topology.segments.length < conifer.topology.segments.length,
+        "a palm grows a crown of fronds, not a broadleaf fork tree");
+    assert.notDeepEqual(
+        conifer.topology.segments.map(segment => [segment.x2, segment.y2]),
+        willow.topology.segments.map(segment => [segment.x2, segment.y2]),
+        "habit must change the silhouette, not only the colour",
+    );
+});
+
 test("different seeds grow different lives and keep the seed code reversible", () => {
     const a = generateGroveTree({ seed: 11, speciesId: "oak", season: "summer" });
     const b = generateGroveTree({ seed: 12, speciesId: "oak", season: "summer" });
@@ -141,6 +247,9 @@ test("the shoulder tree and sapling grow on demand from the same seed", () => {
     assert.notEqual(first[0].seed, specimen.seed);
     assert.ok(first.every(tree => tree.season === "autumn"));
     assert.deepEqual(first[0].grafts, [], "companions keep their decode path small");
+    assert.ok(first.every(tree => tree.topology.limits.segments < specimen.topology.limits.segments),
+        "companions carry a smaller per-frame topology budget than the hero");
+    assert.ok(first.every(tree => tree.topology.clusters.length <= tree.topology.limits.clusters));
     assert.deepEqual(generateGroveCompanions(null), []);
 });
 

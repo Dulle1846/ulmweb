@@ -300,6 +300,7 @@ function companionsFor(base, options, seed) {
             form,
             wind: clamp(number(options.wind, 0.45) * (0.72 + random() * 0.34), 0, 1),
             withGrafts: false,
+            detail: "companion",
         }));
     }
     return Object.freeze(companions);
@@ -316,26 +317,43 @@ export function generateGroveCompanions(specimen) {
     }, specimen.seed);
 }
 
+// Seasonal strips store the whole eight-frame sheet in `w` and the frame-local
+// width in `frameW`; heirlooms already store one frame. Every generated scaffold
+// and topology reads this exact entry so a source-frame coordinate means the
+// same thing to the generator, the shadow, the authored canopy and the screen.
+function sourceFrame(source, season, stable = false) {
+    // A seasonal strip's winter frame is a few pixels narrower and its pivot is
+    // higher. That is right for painting the authored winter sheet, but wrong
+    // for the tree's skeleton: changing season must not shift every branch. The
+    // topology reads the canonical summer frame and the renderer re-anchors it
+    // to whichever authored pivot is on screen.
+    const entry = stable
+        ? (source.seasons?.summer || source.seasons?.spring || source.seasons?.autumn || source.seasons?.winter || null)
+        : (source.seasons?.[season]
+            || source.seasons?.summer
+            || source.seasons?.spring
+            || source.seasons?.autumn
+            || source.seasons?.winter
+            || null);
+    return {
+        entry,
+        w: Math.max(1, Number(entry?.frameW) || Number(entry?.w) || Number(source.frameW) || source.w),
+        h: Math.max(1, Number(entry?.h) || source.h),
+        pivotX: Number(entry?.pivotX ?? source.pivotX),
+        pivotY: Number(entry?.pivotY ?? source.pivotY),
+    };
+}
+
 // The authored trunk is the tree's heart, but its roots and the limbs that
 // carry a graft are grown structurally. Coordinates are in source-frame pixels,
 // the same local space drawSpecimen uses after its pivot translate, so one
 // skeleton scales and sways with every sheet.
 function skeletonFor(source, grafts, random, season) {
-    // Seasonal strips store the whole eight-frame sheet in `w` and the
-    // frame-local width in `frameW`; heirlooms already store one frame. Using
-    // the sheet width as the skeleton frame threw root flares and limbs far
-    // outside the authored tree on every seasonal companion. Read the exact
-    // seasonal entry, including its frame-local pivot.
-    const entry = source.seasons?.[season]
-        || source.seasons?.summer
-        || source.seasons?.spring
-        || source.seasons?.autumn
-        || source.seasons?.winter
-        || null;
-    const w = Math.max(1, Number(entry?.frameW) || Number(entry?.w) || Number(source.frameW) || source.w);
-    const h = Math.max(1, Number(entry?.h) || source.h);
-    const baseX = Number(entry?.pivotX ?? source.pivotX);
-    const baseY = Number(entry?.pivotY ?? source.pivotY);
+    const frame = sourceFrame(source, season);
+    const w = frame.w;
+    const h = frame.h;
+    const baseX = frame.pivotX;
+    const baseY = frame.pivotY;
     const roots = [];
     // Two short root flares, not a starburst. They read as the trunk meeting
     // the clearing and stay behind the authored wood at every scale.
@@ -407,6 +425,299 @@ function skeletonFor(source, grafts, random, season) {
     // The structural scaffold therefore contributes roots and graft carriers,
     // not a second set of side branches.
     return Object.freeze({ roots: Object.freeze(roots), limbs: Object.freeze(limbs) });
+}
+
+// The hero is no longer an authored silhouette with a scaffold hidden inside.
+// A specimen grows a complete branch tree from its seed: trunk, forked limbs,
+// twigs, species habit, taper, gravity droop and leaf-cluster sites. The
+// coordinates are source-frame pixels so the renderer can keep the sheets' pivot
+// and scale while replacing only the silhouette those sheets used to carry.
+const TOPOLOGY_LIMITS = Object.freeze({ segments: 140, clusters: 160 });
+
+function habitFor(species, form) {
+    if (species?.form === "conifer") return "conifer";
+    if (species?.form === "palm") return "palm";
+    if (species?.form === "bamboo") return "bamboo";
+    if (species?.form === "weeping") return "weeping";
+    if (species?.form === "banyan" || species?.form === "emergent") return "banyan";
+    if (species?.form === "scrub" || species?.form === "understorey") return "scrub";
+    if (species?.form === "airy") return "airy";
+    if (species?.form === "vase" || species?.form === "columnar") return "vase";
+    if (form === "wide" || species?.form === "broad") return "wide";
+    return "broadleaf";
+}
+
+function topologyFor(source, species, age, form, season, random, seed, detail = "hero") {
+    const frame = sourceFrame(source, season, true);
+    // Foliage randomness is a separate stream from structural randomness. A
+    // player changing season must not wake up to a different skeleton; only
+    // bud density, leaf colour and falling particles should change.
+    const clusterRandom = rngFor((seed ^ 0x27d4eb2f) >>> 0);
+    const w = frame.w;
+    const h = frame.h;
+    const baseX = frame.pivotX;
+    const baseY = frame.pivotY;
+    const ageProgress = clamp((age - 6) / 300, 0, 1);
+    const habit = habitFor(species, form);
+    const isConifer = habit === "conifer";
+    const isPalm = habit === "palm";
+    const isBamboo = habit === "bamboo";
+    const broadleaf = !isConifer && !isPalm && !isBamboo;
+    const maxDepth = ageProgress < 0.12 ? 1 : ageProgress < 0.42 ? 2 : 3;
+    // The hero is the full tree. A shoulder companion is still grown from its
+    // seed but gets a smaller topology budget; two background trees must never
+    // spend more per frame than the specimen the player is studying.
+    const detailScale = detail === "companion" ? 0.52 : detail === "study" ? 0.46 : 1;
+    const maxSegments = Math.round(TOPOLOGY_LIMITS.segments * detailScale);
+    const segments = [];
+    const clusters = [];
+    const springSparse = season === "spring";
+    const winterBare = season === "winter" && !isConifer;
+    const seasonBudget = springSparse ? 0.58 : season === "winter" ? 0.76 : 1;
+    const maxClusters = Math.round(TOPOLOGY_LIMITS.clusters * detailScale * (0.62 + ageProgress * 0.38) * seasonBudget);
+    const leafSize = (0.55 + ageProgress * 0.38) * (isConifer ? 0.62 : isPalm ? 0.88 : 1);
+
+    const addSegment = (parent, x1, y1, x2, y2, width1, width2, depth, kind, phase) => {
+        if (segments.length >= maxSegments) return -1;
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const length = Math.max(1, Math.hypot(dx, dy));
+        const bend = (random() - 0.5) * length * (isConifer ? 0.10 : 0.19);
+        const id = segments.length;
+        segments.push(Object.freeze({
+            id,
+            parent,
+            x1: round(x1, 2), y1: round(y1, 2),
+            cx: round((x1 + x2) / 2 - (dy / length) * bend, 2),
+            cy: round((y1 + y2) / 2 + (dx / length) * bend, 2),
+            x2: round(x2, 2), y2: round(y2, 2),
+            w1: round(Math.max(0.35, width1), 2),
+            w2: round(Math.max(0.22, width2), 2),
+            depth,
+            kind,
+            phase: round(phase, 3),
+            flex: round(
+                (kind === "trunk" ? 0.12 : kind === "root" ? 0.06 : 0.62)
+                    * (0.72 + random() * 0.56)
+                    * (isConifer ? 0.72 : 1),
+                3,
+            ),
+        }));
+        return id;
+    };
+
+    const addCluster = (x, y, angle, size, branch, depth) => {
+        // Build a generous candidate field, then select an even, deterministic
+        // subset after the skeleton is complete. Capping during a depth-first
+        // walk starves the last laterals and leaves one side of the crown bare.
+        if (winterBare || clusters.length >= 360) return;
+        if (springSparse && clusterRandom() < 0.28) return;
+        const seasonSize = season === "spring" ? 0.72 : season === "autumn" ? 0.94 : season === "winter" ? 0.64 : 1;
+        clusters.push(Object.freeze({
+            id: clusters.length,
+            x: round(x, 2), y: round(y, 2),
+            angle: round(angle, 3),
+            size: round(Math.max(0.28, size * leafSize * seasonSize), 3),
+            branch,
+            depth,
+            phase: round(clusterRandom() * Math.PI * 2, 3),
+            variant: Math.floor(clusterRandom() * 997),
+            frameOffset: Math.floor(clusterRandom() * 8),
+            tone: round(clusterRandom(), 3),
+        }));
+    };
+
+    const addTwigCluster = (x, y, angle, width, depth, branch) => {
+        // A twig tip carries a fan of clumps, not one stamped leaf sprite. The
+        // offsets are small enough to overlap and read as one leafy spray, but
+        // large enough that the crown has a soft, irregular edge.
+        const clumps = broadleaf ? 3 : 2;
+        const sideX = Math.cos(angle + Math.PI / 2);
+        const sideY = Math.sin(angle + Math.PI / 2);
+        for (let index = 0; index < clumps; index++) {
+            const spread = index - (clumps - 1) / 2;
+            const offset = spread * Math.max(7, width * 3.6);
+            addCluster(
+                x + sideX * offset + (clusterRandom() - 0.5) * width * 0.7,
+                y + sideY * offset + (clusterRandom() - 0.5) * width * 0.45,
+                angle + spread * 0.24,
+                0.78 + clusterRandom() * 0.38,
+                branch,
+                depth,
+            );
+        }
+    };
+
+    const droopFor = (depth) => (habit === "weeping" ? 0.24 : habit === "airy" ? 0.065
+        : habit === "wide" ? 0.08 : habit === "scrub" ? 0.15 : 0.12) * (0.65 + (3 - depth) * 0.10);
+    const spreadFor = (depth) => {
+        const base = isConifer ? 0.52 : isPalm ? 0.34 : isBamboo ? 0.30
+            : habit === "airy" ? 0.68 : habit === "scrub" ? 0.72 : habit === "vase" ? 0.50 : 0.56;
+        return base * (0.82 + random() * 0.36) * (depth <= 0 ? 0.88 : 1);
+    };
+
+    const growLimb = (parent, angle, length, width, depth, kind = "limb") => {
+        if (segments.length >= maxSegments) return -1;
+        const start = parent >= 0 ? segments[parent] : null;
+        const startX = start ? start.x2 : baseX;
+        const startY = start ? start.y2 : baseY;
+        const endX = startX + Math.cos(angle) * length;
+        const endY = startY + Math.sin(angle) * length;
+        const id = addSegment(parent, startX, startY, endX, endY,
+            width, width * (0.58 + random() * 0.16), depth, kind, random() * Math.PI * 2);
+        if (id < 0) return -1;
+        // Foliage sits along the branch, not only at its last twig. The fork
+        // points are where a real oak carries most of its leaf mass, and using
+        // them keeps the crown from hollowing out as the skeleton grows.
+        const forkChance = depth <= 0 ? 1 : depth === 1 ? 0.82 : depth === 2 ? 0.54 : 0.22;
+        if (clusterRandom() < forkChance) {
+            addCluster(endX, endY, angle, 0.78 + clusterRandom() * 0.40, id, depth);
+        }
+        if (depth <= 0 || segments.length >= maxSegments - 2) {
+            addTwigCluster(endX, endY, angle, width, depth, id);
+            if (habit === "banyan" && random() < 0.26) {
+                const fall = Math.max(h * 0.12, endY - baseY - h * 0.02);
+                addSegment(id, endX, endY, endX + (random() - 0.5) * w * 0.025, endY + fall,
+                    width * 0.20, width * 0.10, depth + 1, "root", random() * 6.28);
+            }
+            return id;
+        }
+        const childCount = depth >= 2 && random() < 0.17 ? 3 : 2;
+        for (let child = 0; child < childCount; child++) {
+            const side = childCount === 2 ? (child === 0 ? -1 : 1) : child - 1;
+            const childAngle = angle
+                + side * spreadFor(depth) * (0.74 + random() * 0.42)
+                + droopFor(depth);
+            growLimb(
+                id,
+                childAngle,
+                length * (0.62 + random() * 0.12) * (isConifer ? 0.88 : 1),
+                width * (0.58 + random() * 0.08),
+                depth - 1,
+                "limb",
+            );
+        }
+        // A mid-limb clump fills the crown without waiting for the last twig.
+        if (depth === 1 && random() < 0.55) {
+            addCluster(endX, endY, angle, 0.66 + clusterRandom() * 0.28, id, depth);
+        }
+        if (habit === "weeping" && depth <= 1) {
+            const hangLength = length * (0.52 + random() * 0.30);
+            addSegment(id, endX, endY, endX + (random() - 0.5) * length * 0.18, endY + hangLength,
+                width * 0.30, width * 0.16, depth + 1, "twig", random() * 6.28);
+            addTwigCluster(endX, endY + hangLength, Math.PI / 2, width * 0.4, depth, id);
+        }
+        return id;
+    };
+
+    const trunkCount = isPalm ? 5 : isBamboo ? 7 : 6;
+    const trunkHeight = h * (0.36 + ageProgress * 0.20)
+        * (isBamboo ? 1.08 : isPalm ? 1.04 : habit === "scrub" ? 0.76 : habit === "airy" ? 1.05 : habit === "vase" ? 1.04 : 1);
+    const trunkWidth = w * (isConifer ? 0.060 : isPalm ? 0.034 : isBamboo ? 0.028 : form === "wide" ? 0.054 : 0.048);
+    const trunkPhase = random() * Math.PI * 2;
+    const trunkNodes = [];
+    let parent = -1;
+    let cursorX = baseX;
+    let cursorY = baseY;
+    for (let index = 0; index < trunkCount; index++) {
+        const t = (index + 1) / trunkCount;
+        const x = baseX
+            + Math.sin(t * Math.PI * 0.92 + trunkPhase) * w * 0.012
+            + (form === "windswept" ? Math.sin(t * Math.PI) * w * 0.025 : 0)
+            + (random() - 0.5) * w * 0.006;
+        const y = baseY - trunkHeight * t;
+        const id = addSegment(parent, cursorX, cursorY, x, y,
+            trunkWidth * (1 - t * 0.30), trunkWidth * (1 - (t + 1 / trunkCount) * 0.30),
+            0, "trunk", trunkPhase + index * 0.42);
+        if (id < 0) break;
+        trunkNodes.push(id);
+        parent = id;
+        cursorX = x;
+        cursorY = y;
+    }
+
+    if (isPalm) {
+        const crownX = cursorX;
+        const crownY = cursorY;
+        const fronds = 8 + Math.floor(random() * 3);
+        for (let index = 0; index < fronds; index++) {
+            const angle = -Math.PI + ((index + 0.5) / fronds) * Math.PI + (random() - 0.5) * 0.18;
+            growLimb(parent, angle, trunkHeight * (0.28 + random() * 0.12), trunkWidth * 0.22, 1, "frond");
+        }
+        addTwigCluster(crownX, crownY, -Math.PI / 2, trunkWidth, 0, parent);
+    } else {
+        const lateralTarget = clamp(
+            Math.round(3 + ageProgress * 5 + (habit === "wide" ? 1 : 0)
+                + (habit === "scrub" ? 2 : habit === "airy" ? 1 : 0)
+                + (form === "ancient" ? 1 : 0)),
+            3, 9,
+        );
+        const usableNodes = trunkNodes.slice(1, Math.max(2, trunkNodes.length - (isConifer ? 0 : 1)));
+        for (let index = 0; index < lateralTarget; index++) {
+            const node = usableNodes[index % usableNodes.length];
+            if (node === undefined) break;
+            const t = (index + 1) / (lateralTarget + 1);
+            const side = index % 2 === 0 ? -1 : 1;
+            const angle = isConifer
+                ? (side > 0 ? 0.60 + random() * 0.34 : Math.PI - 0.60 - random() * 0.34)
+                : -Math.PI / 2 + side * (0.62 + random() * 0.36 + (habit === "wide" ? 0.16 : 0))
+                    + (habit === "vase" ? -0.10 : 0);
+            const length = trunkHeight * (isConifer ? 0.18 + random() * 0.07
+                : habit === "scrub" ? 0.18 + random() * 0.08
+                    : habit === "airy" ? 0.24 + random() * 0.10
+                        : 0.20 + random() * 0.08)
+                * (1 - t * 0.24);
+            const width = trunkWidth * (isConifer ? 0.46 : 0.40) * (1 - t * 0.20);
+            growLimb(node, angle, length, width, maxDepth, isConifer ? "needle" : "limb");
+        }
+        // The leader gives the crown a top instead of a flat row of laterals.
+        growLimb(parent,
+            -Math.PI / 2 + (random() - 0.5) * 0.25,
+            trunkHeight * (isConifer ? 0.14 : 0.18),
+            trunkWidth * 0.34,
+            Math.max(1, maxDepth - 1),
+            isConifer ? "needle" : "limb");
+    }
+
+    if (clusters.length > maxClusters) {
+        const pool = clusters.slice();
+        for (let index = pool.length - 1; index > 0; index--) {
+            const swap = Math.floor(clusterRandom() * (index + 1));
+            [pool[index], pool[swap]] = [pool[swap], pool[index]];
+        }
+        const chosen = pool.slice(0, maxClusters).sort((a, b) => a.id - b.id);
+        clusters.length = 0;
+        clusters.push(...chosen);
+    }
+
+    const xs = segments.flatMap(segment => [segment.x1, segment.x2]);
+    const ys = segments.flatMap(segment => [segment.y1, segment.y2]);
+    let topologyHash = 2166136261;
+    for (const segment of segments) {
+        for (const value of [segment.x1, segment.y1, segment.x2, segment.y2, segment.w1, segment.w2]) {
+            topologyHash ^= Math.round(value * 10) | 0;
+            topologyHash = Math.imul(topologyHash, 16777619) >>> 0;
+        }
+    }
+    for (const cluster of clusters) {
+        topologyHash ^= Math.round(cluster.x * 10) | 0;
+        topologyHash = Math.imul(topologyHash, 16777619) >>> 0;
+        topologyHash ^= Math.round(cluster.y * 10) | 0;
+        topologyHash = Math.imul(topologyHash, 16777619) >>> 0;
+    }
+    return Object.freeze({
+        version: 1,
+        habit,
+        frame: Object.freeze({ w, h, pivotX: baseX, pivotY: baseY }),
+        base: Object.freeze({ x: round(baseX, 2), y: round(baseY, 2) }),
+        height: round(trunkHeight, 2),
+        crownWidth: round(Math.max(...xs) - Math.min(...xs), 2),
+        top: round(Math.min(...ys), 2),
+        segments: Object.freeze(segments),
+        clusters: Object.freeze(clusters),
+        hash: topologyHash >>> 0,
+        limits: Object.freeze({ segments: maxSegments, clusters: maxClusters }),
+    });
 }
 
 // Grafting is the generator's answer to a world of only eight hand-drawn
@@ -487,6 +798,16 @@ export function generateGroveTree(options = {}) {
     const graftRandom = rngFor((seed ^ 0xd1b54a35) >>> 0);
     const grafts = options.withGrafts === false ? [] : graftsFor(source, species, season, age, graftRandom);
     const skeleton = skeletonFor(source, grafts, rngFor((seed ^ 0x9e3779b9) >>> 0), season);
+    const topology = topologyFor(
+        source,
+        species,
+        age,
+        form,
+        season,
+        rngFor((seed ^ 0x85ebca6b) >>> 0),
+        seed,
+        options.detail === "companion" ? "companion" : options.detail === "study" ? "study" : "hero",
+    );
     const leafDensity = season === "winter"
         ? 0
         : round(clamp((0.64 + ageProgress * 0.30 + random() * 0.10) * (season === "spring" ? 0.84 : 1), 0.36, 1), 2);
@@ -527,6 +848,7 @@ export function generateGroveTree(options = {}) {
         }),
         grafts: Object.freeze(grafts),
         skeleton,
+        topology,
         traits: Object.freeze({
             timber: species.timber || 1,
             timberStars: starRating(species.timber),

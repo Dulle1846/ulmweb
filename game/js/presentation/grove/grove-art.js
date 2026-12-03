@@ -10,8 +10,138 @@ import { GROUND_SOURCES, GROVE_COMPANION_COUNT, GROVE_GRAFT_LIMIT, GROVE_SOURCE_
 
 const imageCache = new Map();
 const tintedCache = new Map();
+const leafPatchCache = new Map();
+const barkPatternCache = new Map();
 const TINTED_LIMIT = 5;
 const IMAGE_LIMIT = 24;
+
+// The hand-drawn canopy is a mosaic of leaf clumps, not one flat shape. Sample
+// its alpha once at a third scale, find the occupied crown box, then return the
+// dense cells as reusable leaf patches. The generator owns where a cluster sits;
+// the authored sheet still owns every pixel that makes it a leaf. Sampling at a
+// third scale keeps this one-off read out of the low-end open budget.
+// A narrow clip of the authored trunk base, repeated as bark texture. This is
+// the one part of the old trunk sheet that survives naturally when the
+// silhouette becomes generated: its hand-drawn grain still dresses the wood in
+// every season, including the bare winter crown.
+function barkPatternFor(key, image, frameW, height, pivotX, pivotY) {
+    if (barkPatternCache.has(key)) return barkPatternCache.get(key);
+    if (!image || !frameW || !height || typeof document === "undefined") return null;
+    const sw = Math.max(6, Math.min(18, Math.round(frameW * 0.045)));
+    const sh = Math.max(18, Math.min(64, Math.round(height * 0.24)));
+    const sx = Math.max(0, Math.min(frameW - sw, Math.round(pivotX - sw / 2)));
+    const sy = Math.max(0, Math.min(height - sh, Math.round(pivotY - sh * 0.86)));
+    const canvas = document.createElement("canvas");
+    canvas.width = sw;
+    canvas.height = sh;
+    const ctx = canvas.getContext("2d", { alpha: true });
+    if (!ctx) return null;
+    try {
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(image, sx, sy, sw, sh, 0, 0, sw, sh);
+    } catch {
+        return null;
+    }
+    const pattern = ctx.createPattern(canvas, "repeat");
+    if (!pattern) return null;
+    barkPatternCache.set(key, pattern);
+    while (barkPatternCache.size > 12) {
+        barkPatternCache.delete(barkPatternCache.keys().next().value);
+    }
+    return pattern;
+}
+
+function leafPatchesFor(key, image, frameW, height) {
+    if (leafPatchCache.has(key)) return leafPatchCache.get(key);
+    if (!image || !frameW || !height || typeof document === "undefined") return [];
+    const sampleW = Math.max(18, Math.round(frameW / 3));
+    const sampleH = Math.max(18, Math.round(height / 3));
+    const canvas = document.createElement("canvas");
+    canvas.width = sampleW;
+    canvas.height = sampleH;
+    const ctx = canvas.getContext("2d", { alpha: true, willReadFrequently: true });
+    if (!ctx) return [];
+    ctx.imageSmoothingEnabled = false;
+    try {
+        ctx.drawImage(image, 0, 0, frameW, height, 0, 0, sampleW, sampleH);
+    } catch {
+        return [];
+    }
+    let pixels;
+    try {
+        pixels = ctx.getImageData(0, 0, sampleW, sampleH).data;
+    } catch {
+        return [];
+    }
+    let minX = sampleW;
+    let minY = sampleH;
+    let maxX = -1;
+    let maxY = -1;
+    for (let y = 0; y < sampleH; y++) {
+        for (let x = 0; x < sampleW; x++) {
+            if (pixels[(y * sampleW + x) * 4 + 3] < 24) continue;
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+        }
+    }
+    if (maxX < minX || maxY < minY) return Object.freeze([]);
+    const cols = 10;
+    const rows = 8;
+    const boxW = maxX - minX + 1;
+    const boxH = maxY - minY + 1;
+    const cellW = boxW / cols;
+    const cellH = boxH / rows;
+    const patches = [];
+    for (let row = 0; row < rows; row++) {
+        for (let col = 0; col < cols; col++) {
+            const x0 = Math.floor(minX + col * cellW);
+            const y0 = Math.floor(minY + row * cellH);
+            const x1 = Math.max(x0 + 1, Math.floor(minX + (col + 1) * cellW));
+            const y1 = Math.max(y0 + 1, Math.floor(minY + (row + 1) * cellH));
+            let occupied = 0;
+            const total = Math.max(1, (x1 - x0) * (y1 - y0));
+            for (let y = y0; y < y1; y++) {
+                for (let x = x0; x < x1; x++) {
+                    if (pixels[(y * sampleW + x) * 4 + 3] > 24) occupied++;
+                }
+            }
+            const density = occupied / total;
+            if (density < 0.12) continue;
+            // Trim to the occupied box inside the cell. A cell crop that keeps
+            // its transparent margin still shows a rectangular leaf edge once
+            // it is enlarged on the stage; the alpha-trimmed clump does not.
+            let ax0 = x1;
+            let ay0 = y1;
+            let ax1 = x0;
+            let ay1 = y0;
+            for (let y = y0; y < y1; y++) {
+                for (let x = x0; x < x1; x++) {
+                    if (pixels[(y * sampleW + x) * 4 + 3] < 24) continue;
+                    if (x < ax0) ax0 = x;
+                    if (x > ax1) ax1 = x;
+                    if (y < ay0) ay0 = y;
+                    if (y > ay1) ay1 = y;
+                }
+            }
+            if (ax1 < ax0 || ay1 < ay0) continue;
+            patches.push(Object.freeze({
+                sx: Math.round((ax0 / sampleW) * frameW),
+                sy: Math.round((ay0 / sampleH) * height),
+                sw: Math.max(2, Math.round(((ax1 - ax0 + 1) / sampleW) * frameW)),
+                sh: Math.max(2, Math.round(((ay1 - ay0 + 1) / sampleH) * height)),
+                density: Math.round(density * 100) / 100,
+            }));
+        }
+    }
+    const result = Object.freeze(patches);
+    leafPatchCache.set(key, result);
+    while (leafPatchCache.size > 14) {
+        leafPatchCache.delete(leafPatchCache.keys().next().value);
+    }
+    return result;
+}
 
 function loadImage(src) {
     if (!src) return Promise.resolve(null);
@@ -103,6 +233,8 @@ export async function loadGroveArt(specimen) {
         return {
             type: "heirloom", artScale: 1.16,
             shadow, trunk, leaves,
+            leafPatches: leaves ? leafPatchesFor(`${source.id}|leaves`, leaves, source.w, source.h) : [],
+            barkPattern: barkPatternFor(`${source.id}|bark|${specimen.season}`, trunk, source.w, source.h, source.pivotX, source.pivotY),
             // Spring and autumn wash the authored green sheets after the first
             // usable paint. Tinting a full eight-frame strip is the slowest
             // part of opening; the player should not wait on it.
@@ -120,6 +252,8 @@ export async function loadGroveArt(specimen) {
         return {
             type: "seasonal", artScale: 1.39,
             tree, shadow,
+            leafPatches: tree ? leafPatchesFor(`${source.id}|${specimen.season}|${entry.frameW}`, tree, entry.frameW, entry.h) : [],
+            barkPattern: barkPatternFor(`${source.id}|bark|${specimen.season}|${entry.frameW}`, tree, entry.frameW, entry.h, entry.pivotX, entry.pivotY),
             width: entry.frameW, height: entry.h, frames: entry.frames || 8,
             frameW: entry.frameW, pivotX: entry.pivotX, pivotY: entry.pivotY,
         };
@@ -130,6 +264,8 @@ export async function loadGroveArt(specimen) {
     return {
         type: "static", artScale: 1.14,
         tree, shadow,
+        leafPatches: tree ? leafPatchesFor(`${source.id}|${specimen.season}|${entry.w}`, tree, entry.w, entry.h) : [],
+        barkPattern: barkPatternFor(`${source.id}|bark|${specimen.season}|${entry.w}`, tree, entry.w, entry.h, entry.pivotX, entry.pivotY),
         width: entry.w, height: entry.h, frames: 1,
         frameW: entry.w, pivotX: entry.pivotX, pivotY: entry.pivotY,
     };

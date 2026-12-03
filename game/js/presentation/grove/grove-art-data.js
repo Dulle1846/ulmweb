@@ -8,13 +8,28 @@
 export const GROVE_ART_VERSION = 1;
 export const GROVE_COMPANION_COUNT = 2;
 export const GROVE_GRAFT_LIMIT = 2;
-// Companion placement is data, not a second hardcoded pair in the renderer.
-// The back tree and the foreground sapling share the hero's horizon but have
-// their own scale, opacity, phase and frame offset.
-export const GROVE_COMPANION_SLOTS = Object.freeze([
+// Companion placement is generated from the one count the generator, loader
+// and scene all read. The two hand-tuned presets preserve the opening pair;
+// a different count gets evenly spaced presentation slots instead of silently
+// rendering fewer companions than the data promised.
+const COMPANION_SLOT_PRESETS = Object.freeze([
     Object.freeze({ x: 0.245, y: 442, scale: 0.74, alpha: 0.88, timeOffset: 0.7, frameOffset: 2 }),
     Object.freeze({ x: 0.755, y: 452, scale: 0.50, alpha: 0.96, timeOffset: 1.3, frameOffset: 5 }),
 ]);
+export const GROVE_COMPANION_SLOTS = Object.freeze(
+    Array.from({ length: GROVE_COMPANION_COUNT }, (_, index) => {
+        if (COMPANION_SLOT_PRESETS[index]) return COMPANION_SLOT_PRESETS[index];
+        const x = GROVE_COMPANION_COUNT === 1 ? 0.5 : 0.20 + (index / (GROVE_COMPANION_COUNT - 1)) * 0.60;
+        return Object.freeze({
+            x,
+            y: 440 + (index % 2) * 10,
+            scale: Math.max(0.28, 0.74 - index * 0.11),
+            alpha: 0.88 + (index % 2) * 0.06,
+            timeOffset: 0.7 + index * 0.6,
+            frameOffset: 2 + index * 3,
+        });
+    }),
+);
 
 export const GROVE_ART_CREDITS = Object.freeze({
     heirlooms: "Heirloom tree sheets and Endless Wind: the project owner's Aseprite artwork.",

@@ -255,35 +255,200 @@ function drawArtShadow(ctx, art, specimen, anchorX, anchorY, frame, scaleX, scal
     ctx.restore();
 }
 
-function drawSnowCaps(ctx, specimen, frameW, height, pivotX, pivotY, alpha = 0.74) {
-    const seed = specimen.seed;
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.fillStyle = "#edf6fa";
-    for (let i = 0; i < 15; i++) {
-        const x = pivotX + (hash(seed, i + 400) - 0.5) * frameW * 0.78;
-        const y = pivotY - height * (0.40 + hash(seed, i + 430) * 0.46);
-        const w = 3 + hash(seed, i + 460) * 9;
-        ctx.beginPath();
-        ctx.ellipse(x, y, w, Math.max(1.2, w * 0.36), -0.1, 0, Math.PI * 2);
+function drawTopologyBranch(ctx, startX, startY, controlX, controlY, endX, endY, width1, width2, fill, highlight, texture = null) {
+    const dx = endX - startX;
+    const dy = endY - startY;
+    const length = Math.max(0.001, Math.hypot(dx, dy));
+    const nx = -dy / length;
+    const ny = dx / length;
+    const half1 = Math.max(0.2, width1 * 0.5);
+    const half2 = Math.max(0.16, width2 * 0.5);
+    ctx.beginPath();
+    ctx.moveTo(startX + nx * half1, startY + ny * half1);
+    ctx.quadraticCurveTo(controlX + nx * (half1 + half2) * 0.5, controlY + ny * (half1 + half2) * 0.5,
+        endX + nx * half2, endY + ny * half2);
+    ctx.lineTo(endX - nx * half2, endY - ny * half2);
+    ctx.quadraticCurveTo(controlX - nx * (half1 + half2) * 0.5, controlY - ny * (half1 + half2) * 0.5,
+        startX - nx * half1, startY - ny * half1);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (texture) {
+        ctx.save();
+        ctx.globalAlpha *= 0.52;
+        ctx.fillStyle = texture;
         ctx.fill();
+        ctx.restore();
     }
-    ctx.restore();
+    if (highlight) {
+        ctx.globalAlpha *= 0.34;
+        ctx.strokeStyle = highlight;
+        ctx.lineWidth = Math.max(0.35, Math.min(half1, half2) * 0.42);
+        ctx.beginPath();
+        ctx.moveTo(startX, startY);
+        ctx.quadraticCurveTo(controlX, controlY, endX, endY);
+        ctx.stroke();
+        ctx.globalAlpha /= 0.34;
+    }
 }
 
-function drawFlowers(ctx, specimen, frameW, height, pivotX, pivotY) {
-    if (specimen.season !== "spring" || specimen.species.form === "conifer") return;
-    const seed = specimen.seed;
+function drawTopologyLeaves(ctx, art, specimen, offsets, time, frame) {
+    const topology = specimen.topology;
+    const clusters = topology?.clusters;
+    const image = art.leaves || art.tree;
+    const patches = art.leafPatches;
+    if (!clusters?.length || !image || !patches?.length) return;
+    const winter = specimen.season === "winter";
+    if (winter && topology.habit !== "conifer") return;
+    const wind = clamp(specimen.wind, 0, 1);
+    const frames = Math.max(1, art.frames);
+    const season = specimen.season;
+    const spring = season === "spring";
+    // Authored cells are rectangular crops of a hand-drawn canopy. A soft oval
+    // clip removes the tile edge while leaving every leaf pixel authored and
+    // every cluster free to move with its twig.
+    const patchScale = spring ? 1.16 : season === "autumn" ? 1.36 : 1.34;
     ctx.save();
-    ctx.globalAlpha = 0.8;
-    ctx.fillStyle = specimen.palette.blossom || "#f0d6d8";
-    for (let i = 0; i < 18; i++) {
-        const x = pivotX + (hash(seed, i + 500) - 0.5) * frameW * 0.74;
-        const y = pivotY - height * (0.46 + hash(seed, i + 530) * 0.40);
+    ctx.imageSmoothingEnabled = false;
+    for (const cluster of clusters) {
+        const offset = offsets[cluster.branch] || { x: 0, y: 0 };
+        const flutter = Math.sin(time * (0.72 + wind * 1.25) + cluster.phase) * wind * 2.8 * (0.45 + cluster.depth * 0.12);
+        const lift = Math.cos(time * (0.61 + wind * 0.8) + cluster.phase * 1.4) * wind * 1.25;
+        const x = cluster.x + offset.x + flutter;
+        const y = cluster.y + offset.y + lift;
+        const patch = patches[cluster.variant % patches.length];
+        const size = cluster.size * patchScale * (0.92 + cluster.tone * 0.18);
+        const sw = patch.sw * size;
+        const sh = patch.sh * size;
+        const sourceFrame = (frame + cluster.frameOffset) % frames;
+        const sx = Math.min(patch.sx, Math.max(0, art.frameW - patch.sw));
+        ctx.globalAlpha = (winter ? 0.72 : spring ? 0.84 : 0.95) * (0.88 + cluster.tone * 0.12);
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(cluster.angle * 0.18 + Math.sin(time * 0.55 + cluster.phase) * wind * 0.055);
+        if (cluster.tone > 0.52) ctx.scale(-1, 1);
         ctx.beginPath();
-        ctx.arc(x, y, 1.1 + hash(seed, i + 560) * 2.1, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.ellipse(0, 0, sw * 0.56, sh * 0.56, 0, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(
+            image,
+            sourceFrame * art.frameW + sx,
+            patch.sy,
+            patch.sw,
+            patch.sh,
+            -sw * 0.5,
+            -sh * 0.62,
+            sw,
+            sh,
+        );
+        ctx.restore();
     }
+    ctx.restore();
+
+    if (spring) {
+        const blossom = specimen.palette?.blossom;
+        if (!blossom) return;
+        ctx.save();
+        ctx.fillStyle = blossom;
+        ctx.globalAlpha = 0.82;
+        for (const cluster of clusters) {
+            if (cluster.tone > 0.34) continue;
+            const offset = offsets[cluster.branch] || { x: 0, y: 0 };
+            const x = cluster.x + offset.x + Math.sin(time * 0.8 + cluster.phase) * 1.2;
+            const y = cluster.y + offset.y - 2.5;
+            ctx.beginPath();
+            ctx.arc(x, y, 1.5 + cluster.tone * 3.0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    } else if (season === "autumn") {
+        const accent = specimen.palette?.accent;
+        if (!accent) return;
+        ctx.save();
+        ctx.fillStyle = accent;
+        ctx.globalAlpha = 0.7;
+        for (const cluster of clusters) {
+            if (cluster.tone < 0.82) continue;
+            const offset = offsets[cluster.branch] || { x: 0, y: 0 };
+            ctx.beginPath();
+            ctx.arc(cluster.x + offset.x + 1.5, cluster.y + offset.y + 1, 1.2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+}
+
+function drawTopology(ctx, art, specimen, time, frame) {
+    const topology = specimen.topology;
+    if (!topology?.segments?.length) return;
+    const wind = clamp(specimen.wind, 0, 1);
+    const offsets = new Array(topology.segments.length);
+    for (let index = 0; index < topology.segments.length; index++) {
+        const segment = topology.segments[index];
+        const parentOffset = segment.parent >= 0 ? offsets[segment.parent] : { x: 0, y: 0 };
+        const breeze = Math.sin(time * (0.52 + wind * 1.08) + segment.phase)
+            * wind * segment.flex * (1.2 + segment.depth * 0.34);
+        offsets[index] = {
+            x: parentOffset.x * 0.78 + breeze,
+            y: parentOffset.y * 0.72 + Math.cos(time * (0.47 + wind * 0.84) + segment.phase * 1.3)
+                * wind * segment.flex * 0.34,
+        };
+    }
+    ctx.save();
+    // Seasonal sheets keep slightly different pivots. Re-anchor the stable
+    // topology to the sheet that is actually on screen so the trunk always
+    // meets its shadow and graft limbs, without moving the branches between
+    // seasons.
+    ctx.translate(art.pivotX - topology.frame.pivotX, art.pivotY - topology.frame.pivotY);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    const bark = specimen.palette?.bark || "#4a3828";
+    const barkLight = specimen.palette?.barkLight || "#80613e";
+    const winter = specimen.season === "winter";
+    for (let index = 0; index < topology.segments.length; index++) {
+        const segment = topology.segments[index];
+        const parentOffset = segment.parent >= 0 ? offsets[segment.parent] : { x: 0, y: 0 };
+        const ownOffset = offsets[index];
+        const startX = segment.x1 + parentOffset.x;
+        const startY = segment.y1 + parentOffset.y;
+        const endX = segment.x2 + ownOffset.x;
+        const endY = segment.y2 + ownOffset.y;
+        const controlX = segment.cx + (parentOffset.x + ownOffset.x) * 0.5;
+        const controlY = segment.cy + (parentOffset.y + ownOffset.y) * 0.5;
+        // Bark grain and the pale highlight are most of the cost of a branch.
+        // Keep them on the trunk and major forks where the player reads them;
+        // twig tips stay flat wood, which also keeps the 4x open task small.
+        const detailed = segment.kind === "trunk" || segment.depth >= 2;
+        drawTopologyBranch(ctx, startX, startY, controlX, controlY, endX, endY,
+            segment.w1, segment.w2, bark, detailed ? barkLight : null,
+            detailed ? art.barkPattern || null : null);
+        if (winter) {
+            const horizontal = Math.abs(endX - startX) > Math.abs(endY - startY) * 1.15;
+            if (segment.depth <= 1 || horizontal) {
+                ctx.save();
+                ctx.globalAlpha = horizontal ? 0.82 : 0.64;
+                ctx.fillStyle = "#f4fbff";
+                ctx.beginPath();
+                ctx.ellipse(endX, endY - segment.w2 * 0.34,
+                    Math.max(1.3, segment.w2 * 1.10), Math.max(0.6, segment.w2 * 0.32),
+                    -0.08, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+            if (horizontal && segment.w2 > 0.9) {
+                ctx.save();
+                ctx.globalAlpha = 0.76;
+                ctx.strokeStyle = "#ffffff";
+                ctx.lineWidth = Math.max(1.0, segment.w2 * 0.55);
+                ctx.beginPath();
+                ctx.moveTo(startX, startY - segment.w1 * 0.30);
+                ctx.quadraticCurveTo(controlX, controlY - segment.w2 * 0.40, endX, endY - segment.w2 * 0.34);
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+    }
+    drawTopologyLeaves(ctx, art, specimen, offsets, time, frame);
     ctx.restore();
 }
 
@@ -387,25 +552,14 @@ function drawSpecimen(ctx, art, specimen, anchorX, anchorY, time, frame, compact
         ctx.rotate(lean);
         ctx.scale(scaleX, scaleY);
         ctx.translate(-art.pivotX, -art.pivotY);
-        if (art.type === "heirloom") {
-            const grafts = options.skipGrafts ? null : art.grafts;
-            drawSkeleton(ctx, specimen, grafts);
-            if (art.trunk) ctx.drawImage(art.trunk, current * fw, 0, fw, art.height, 0, 0, fw, art.height);
-            drawGrafts(ctx, art, specimen, grafts, time, current);
-            if (art.leaves) {
-                ctx.globalAlpha = 0.96;
-                ctx.drawImage(art.leaves, current * fw, 0, fw, art.height, 0, 0, fw, art.height);
-                ctx.globalAlpha = 1;
-            }
-            if (specimen.season === "winter") drawSnowCaps(ctx, specimen, fw, art.height, art.pivotX, art.pivotY, 0.78);
-            if (specimen.season === "spring") drawFlowers(ctx, specimen, fw, art.height, art.pivotX, art.pivotY);
-        } else if (art.tree) {
-            drawSkeleton(ctx, specimen, null);
-            ctx.drawImage(art.tree, current * fw, 0, fw, art.height, 0, 0, fw, art.height);
-            if (specimen.season === "winter" && art.type === "static") {
-                drawSnowCaps(ctx, specimen, fw, art.height, art.pivotX, art.pivotY, 0.4);
-            }
-        }
+        // The owner's sheets remain the source of every leaf and graft, but
+        // the silhouette is now the specimen's own seed-grown topology. The
+        // authored trunk strip is retained in the loader as bark reference; it
+        // is no longer stamped over the generated wood.
+        const grafts = art.type === "heirloom" && !options.skipGrafts ? art.grafts : null;
+        drawSkeleton(ctx, specimen, grafts);
+        drawTopology(ctx, art, specimen, time, current);
+        if (grafts?.length) drawGrafts(ctx, art, specimen, grafts, time, current);
     } finally {
         ctx.restore();
     }

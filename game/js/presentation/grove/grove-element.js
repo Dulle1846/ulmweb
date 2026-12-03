@@ -647,6 +647,10 @@ class GroveAtelier extends BaseElement {
         });
         this._refs?.mainViewport?.setAttribute("data-grove-grafts-expected", String(this._spec?.grafts?.length || 0));
         this._refs?.mainViewport?.setAttribute("data-grove-companions-expected", String(GROVE_COMPANION_COUNT));
+        this._refs?.mainViewport?.setAttribute("data-grove-topology-hash", String(this._spec?.topology?.hash ?? 0));
+        this._refs?.mainViewport?.setAttribute("data-grove-branches", String(this._spec?.topology?.segments?.length || 0));
+        this._refs?.mainViewport?.setAttribute("data-grove-clusters", String(this._spec?.topology?.clusters?.length || 0));
+        this._refs?.mainViewport?.setAttribute("data-grove-habit", String(this._spec?.topology?.habit || ""));
         this._art = null;
         this._companionArt = [];
         if (this._graftTimer) clearTimeout(this._graftTimer);
@@ -866,6 +870,7 @@ class GroveAtelier extends BaseElement {
                 age,
                 form,
                 wind: 0.35 + (seed % 50) / 100,
+                detail: "study",
             });
         });
         this._studyArt = [];

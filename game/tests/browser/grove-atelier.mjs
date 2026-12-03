@@ -217,6 +217,8 @@ async function verifyTint(page) {
         });
         const art = await loadGroveArt(specimen);
         if (!art?.leaves || !art.tint) return { ok: false, reason: "autumn leaves did not expose a deferred tint" };
+        if (!art.leafPatches?.length) return { ok: false, reason: "the authored canopy exposed no leaf patches" };
+        if (!art.barkPattern) return { ok: false, reason: "the authored trunk exposed no bark texture" };
         const mean = image => {
             const canvas = document.createElement("canvas");
             canvas.width = 64;
@@ -282,12 +284,23 @@ async function openAtelier(page, { mobile = false, label = "desktop early open",
             grafts: Number(viewport?.dataset.groveGrafts) || 0,
             expectedGrafts: Number(viewport?.dataset.groveGraftsExpected) || 0,
             companions: Number(viewport?.dataset.groveCompanions) || 0,
+            expectedCompanions: Number(viewport?.dataset.groveCompanionsExpected) || 0,
+            branches: Number(viewport?.dataset.groveBranches) || 0,
+            clusters: Number(viewport?.dataset.groveClusters) || 0,
+            topologyHash: Number(viewport?.dataset.groveTopologyHash) || 0,
         };
     });
     assert.ok(composition.expectedGrafts >= 1, `${label}: the mature hero must create at least one graft`);
     assert.equal(composition.grafts, composition.expectedGrafts, `${label}: every graft sheet must decode`);
-    assert.equal(composition.companions, 2, `${label}: the shoulder tree and sapling must decode`);
+    assert.ok(composition.expectedCompanions >= 1, `${label}: the companion count must be positive`);
+    assert.equal(composition.companions, composition.expectedCompanions, `${label}: every companion slot must decode`);
+    assert.ok(composition.branches >= 24, `${label}: the hero must expose a grown branch topology`);
+    assert.ok(composition.clusters >= 12, `${label}: the hero must expose leaf clusters on that topology`);
+    assert.notEqual(composition.topologyHash, 0, `${label}: the grown topology must have a stable hash`);
     await page.waitForTimeout(250);
+    // Keep the exposed topology in the proof report as well as the assertion.
+    // The test proves it; the JSON artifact lets a release reviewer read it.
+    metrics.composition = composition;
     return metrics;
 }
 
@@ -311,6 +324,11 @@ try {
             facts: [...el.querySelectorAll(".grove-facts dd")].map(node => node.textContent),
             studies: [...el.querySelectorAll(".grove-study-body strong")].map(node => node.textContent),
             silhouette: el.querySelector("[data-grove-silhouette]")?.textContent || "",
+            topology: {
+                branches: Number(el.querySelector("[data-grove-viewport]")?.dataset.groveBranches) || 0,
+                clusters: Number(el.querySelector("[data-grove-viewport]")?.dataset.groveClusters) || 0,
+                hash: Number(el.querySelector("[data-grove-viewport]")?.dataset.groveTopologyHash) || 0,
+            },
             canvas: canvas ? { width: canvas.width, height: canvas.height, cssWidth: canvas.clientWidth, cssHeight: canvas.clientHeight } : null,
             study: study ? { width: study.width, height: study.height } : null,
             scrollWidth: el.scrollWidth,
@@ -327,6 +345,9 @@ try {
     assert.ok(desktop.studies.every(name => name && name !== "—"), "every study must have a name");
     assert.ok(desktop.canvas && desktop.canvas.width > 600 && desktop.canvas.height > 300);
     assert.ok(Math.abs(desktop.canvas.cssHeight / desktop.canvas.cssWidth - 0.5625) < 0.03, "the stage must keep its 16:9 shape");
+    assert.ok(desktop.topology.branches >= 24, "the ancient screenshot hero must still expose grown branches");
+    assert.ok(desktop.topology.clusters >= 12, "the ancient screenshot hero must still expose leaf sites");
+    assert.notEqual(desktop.topology.hash, 0, "the ancient screenshot hero must carry its stable topology hash");
     assert.ok(desktop.study && desktop.study.width > 250 && desktop.study.height > 100);
     assert.ok(desktop.scrollWidth <= desktop.clientWidth + 1, "the atelier must not overflow horizontally");
     assert.ok(desktop.documentScrollWidth <= desktop.viewportWidth + 1, "the page must not scroll horizontally");
@@ -369,8 +390,15 @@ try {
     await page.locator(".grove-stage").screenshot({ path: resolve(outputDir, "desktop-winter.png") });
     await page.locator('[data-grove-season="summer"]').click();
     await page.waitForTimeout(700);
+    await waitForGroveAssets(page);
+    await page.waitForTimeout(900);
+    await page.locator(".grove-stage").screenshot({ path: resolve(outputDir, "desktop-summer.png") });
     await page.locator('[data-grove-season="spring"]').click();
     await page.waitForTimeout(500);
+    await waitForGroveAssets(page);
+    await page.waitForFunction(() => !document.querySelector("grove-atelier")?._art?.tint, null, { timeout: 12000 });
+    await page.waitForTimeout(900);
+    await page.locator(".grove-stage").screenshot({ path: resolve(outputDir, "desktop-spring.png") });
     const beforePlant = await page.evaluate(async () => {
         const { state } = await import("./js/core/state.js");
         return {

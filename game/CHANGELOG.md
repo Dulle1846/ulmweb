@@ -1,13 +1,52 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.111.0`
-**Next development line:** `3.111.0-dev`
+**Current production version:** `3.112.0`
+**Next development line:** `3.112.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-12-02 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.112.0 — Every Grove specimen grows its own skeleton
+
+The Grove Atelier no longer stamps an authored tree silhouette and decorates
+it. Each specimen now grows a recursive branch topology from its saved seed:
+trunk, forked limbs, twigs, species-appropriate branching angles, taper, gravity
+droop and broadleaf, airy, scrub, vase, conifer, palm, bamboo, banyan and
+weeping habits. Terminal twigs carry fans of leaf clusters along the generated
+wood, so two seeds of one species produce visibly different skeletons and
+crowns, and a specimen gains branch depth, height, crown width and leaf sites as
+it ages. The topology is a frozen, deterministic part of the generated
+specimen, built once and cached; per-frame work is limited to hierarchical sway
+and particles.
+
+The owner's hand-drawn sheets remain the visual source. Leaf clusters are
+composited from alpha-trimmed cells sampled from the authored canopy and drawn
+through an oval authored-leaf mask, following every twig's sway. A narrow bark
+pattern is sampled from the authored trunk and repeated over the generated wood,
+so even the bare winter crown still carries the artist's grain. The authored
+shadow, donor canopies and graft limbs remain in place. Spring shows sparse
+smaller buds and blossoms, summer carries full mass, autumn uses the tinted
+sheet and fruit flecks, and winter exposes the same bare topology with snow
+ridges on upward-facing wood. All branches bend through a connected parent/child
+sway hierarchy rather than sliding as detached pieces.
+
+`GROVE_COMPANION_COUNT` now derives the presentation slots, the generator's
+companion loop and the loader cap. Companions are still complete grown trees but
+carry a smaller topology budget than the hero so three trees cannot multiply the
+per-frame cost. Focused tests cover determinism, branch connectivity and taper,
+age growth, season variation without skeleton drift, species habits, companion
+slots and the smaller companion budget. The full 1,913-test suite, the
+deterministic 25-year campaign and the 4x Grove proof at the unchanged
+1200/600 ms gates pass; the proof records fresh spring, summer, autumn and
+winter screenshots, checks the exposed branch count, cluster count and topology
+hash, and checks the authored leaf patches and bark texture. The fresh report's
+open paths measure 698/398 ms (desktop early), 734/234 ms (desktop settled),
+353/110 ms (mobile early) and 461/180 ms (mobile settled), with zero page or
+console errors and the exposed 50-branch/71-cluster topology recorded in the
+report.
 
 ## 3.111.0 — The Grove Atelier grows its own grove
 
