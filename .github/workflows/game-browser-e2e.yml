@@ -20,8 +20,10 @@ on:
       # The deploy receipt tooling and its tests do not change the runtime;
       # the production deploy still runs its own browser proof for every push.
       - "!game/scripts/full-test-summary.mjs"
+      - "!game/scripts/suite-summary.mjs"
       - "!game/scripts/write-deployment-receipt.mjs"
       - "!game/scripts/verify-deployment-receipt.mjs"
+      - "!game/scripts/sync-deployment-record.mjs"
       - "!game/tests/release/**"
       - ".github/workflows/game-browser-e2e.yml"
       - ".github/actions/setup-game-e2e/**"

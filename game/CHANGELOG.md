@@ -53,17 +53,19 @@ the exact uploaded package. The live release record is
 https://kings-and-cards.pages.dev/deployment-receipt.json together with
 https://kings-and-cards.pages.dev/version.json. The receipt is generated from
 the SHA being deployed and records the version, full commit, package build
-time, receipt/deploy start time, the measured full `npm test` counts (including
-skipped), the successful gating `npm run test:e2e` job, same-SHA CI links, and
-explicitly marks the separate concurrent Game Browser E2E matrix as **not
-measured**. For this release it records **1,937/1,937** full-suite tests and a
-successful gating browser job. The deployed version is `3.113.3`; the exact
-final SHA is in the live receipt. The GitHub Pages mirror copies the same
-canonical `version.json` and receipt, so both origins serve one release record.
-Those two canonical live files are authoritative. The browser optical proof
-asserts that the composed 23:00 frame is measurably darker than the same camera
-at noon and dusk (116.62 / 116.10 / 82.20 mean luma). The night frame is
-captured through the live detail/overlay settle probes, not a fixed wait.
+time, receipt/deploy start time, exact full `npm test` counts (tests, pass,
+fail, skipped, cancelled, todo), the successful gating `npm run test:e2e` job
+and same-SHA CI links. It does not assert the separate concurrent Game Browser
+E2E matrix; that matrix is tracked on the same-SHA checks page. For this
+release it records **1,939/1,939** full-suite tests and a successful gating
+browser job. The deployed version is `3.113.3`; the exact final SHA is in the
+live receipt. The GitHub Pages mirror copies the canonical `version.json` and
+receipt after they are live, so both origins serve one release record. The
+canonical pair is authoritative; a mirror failure does not change production.
+The browser optical proof asserts that the composed 23:00 frame is measurably
+darker than the same camera at noon and dusk (116.62 / 116.10 / 82.20 mean
+luma). The night frame is captured through the live detail/overlay settle
+probes, not a fixed wait.
 
 ## 3.113.2 — Low-end cold-start recovery for the optical forest wind
 

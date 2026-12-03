@@ -6,6 +6,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { validateTestSummary } from "./suite-summary.mjs";
 import { verifyDeploymentReceipt } from "./verify-deployment-receipt.mjs";
 
 const DEFAULT_PRODUCTION_URL = "https://kings-and-cards.pages.dev";
@@ -32,18 +33,19 @@ export function buildDeploymentReceipt({
     if (!marker || typeof marker !== "object") throw new Error("version.json is missing.");
     if (marker.commit !== commit) throw new Error("version.json commit does not match the deploy commit.");
     if (!marker.version) throw new Error("version.json has no version.");
-    if (!summary || summary.result !== "passed" || summary.fail !== 0) throw new Error("the full-suite summary is not green.");
-    for (const key of ["tests", "pass", "fail", "skipped"]) {
-        if (!Number.isInteger(summary[key]) || summary[key] < 0) throw new Error(`the full-suite summary has no valid ${key} count.`);
+    try {
+        validateTestSummary(summary);
+    } catch (error) {
+        throw new Error(`the full-suite summary is not green: ${error.message}`);
     }
-    if (summary.tests < 1 || summary.pass < 1) throw new Error("the full suite needs positive test and pass counts.");
-    if (summary.pass + summary.skipped > summary.tests) throw new Error("passing and skipped tests exceed the total.");
-    if (!repository || !repository.includes("/")) throw new Error("repository must be owner/repository.");
-    if (!runId) throw new Error("runId is required.");
+    if (!/^[^/]+\/[^/]+$/.test(String(repository || ""))) throw new Error("repository must be owner/repository.");
+    if (!/^\d+$/.test(String(runId || ""))) throw new Error("runId must be numeric.");
+    if (!/^\d+$/.test(String(runAttempt || ""))) throw new Error("runAttempt must be numeric.");
 
     const base = String(productionUrl || DEFAULT_PRODUCTION_URL).replace(/\/+$/, "");
-    const runUrl = `${String(serverUrl || "https://github.com").replace(/\/+$/, "")}/${repository}/actions/runs/${runId}`;
-    const checksUrl = `${String(serverUrl || "https://github.com").replace(/\/+$/, "")}/${repository}/commit/${commit}/checks`;
+    const server = String(serverUrl || "https://github.com").replace(/\/+$/, "");
+    const runUrl = `${server}/${repository}/actions/runs/${runId}`;
+    const checksUrl = `${server}/${repository}/commit/${commit}/checks`;
     return {
         schemaVersion: 1,
         version: marker.version,
@@ -59,6 +61,8 @@ export function buildDeploymentReceipt({
             pass: summary.pass,
             fail: summary.fail,
             skipped: summary.skipped,
+            cancelled: summary.cancelled,
+            todo: summary.todo,
             runUrl,
         },
         browserE2E: {
@@ -68,14 +72,9 @@ export function buildDeploymentReceipt({
             job: browserE2eJob,
             runUrl,
         },
-        fullMatrix: {
-            workflow: "Game Browser E2E",
-            result: "not-measured",
-            reason: "The separate browser matrix runs concurrently and is path-filtered; it is not the deployment gate and is not measured by this receipt.",
-            checksUrl,
-        },
         ci: {
             provider: "github-actions",
+            serverUrl: server,
             repository,
             workflow,
             runId,
@@ -90,7 +89,7 @@ export function buildDeploymentReceipt({
         },
         notes: [
             "deploymentStartedAt is the UTC time the receipt was generated after the deploy checks and immediately before the Pages upload; the Cloudflare Pages deployment record is authoritative for upload completion.",
-            "fullSuite counts are parsed from this run's captured `npm test` output; browserE2E is the successful gating job in this same run and does not claim the separate matrix.",
+            "fullSuite counts are parsed from this run's captured `npm test` output and account for every test; browserE2E is the successful gating job in this same run. The separate concurrent browser matrix is tracked on the same-SHA checks page and is not asserted by this receipt.",
             "The exact commit and version above are authoritative. The live version.json in this package must carry the same values."
         ],
     };

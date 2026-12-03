@@ -1,12 +1,15 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { once } from "node:events";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import test from "node:test";
 
+import { syncDeploymentRecord } from "../../scripts/sync-deployment-record.mjs";
 import { buildDeploymentReceipt } from "../../scripts/write-deployment-receipt.mjs";
 import { verifyDeploymentReceipt } from "../../scripts/verify-deployment-receipt.mjs";
 
@@ -19,7 +22,16 @@ const marker = {
     branch: "ulmweb-branch",
     builtAt: "2026-12-03T17:39:51.617Z",
 };
-const summary = { command: "npm test", result: "passed", tests: 1933, pass: 1933, fail: 0, skipped: 0 };
+const summary = {
+    command: "npm test",
+    result: "passed",
+    tests: 1937,
+    pass: 1937,
+    fail: 0,
+    skipped: 0,
+    cancelled: 0,
+    todo: 0,
+};
 
 async function parseSummary(text) {
     const directory = await mkdtemp(join(tmpdir(), "kac-release-receipt-"));
@@ -33,31 +45,45 @@ async function parseSummary(text) {
     }
 }
 
-test("the test summary parser accepts both TAP and spec aggregate formats", async () => {
+const tapSummary = (overrides = {}) => {
+    const counts = { tests: 1937, pass: 1937, fail: 0, skipped: 0, cancelled: 0, todo: 0, ...overrides };
+    return Object.entries(counts).map(([name, value]) => `# ${name} ${value}`).join("\n");
+};
+
+test("the test summary parser accepts exact TAP and spec summaries", async () => {
     const tap = await parseSummary([
         "ok 1 - a test",
-        "1..1933",
-        "# tests 1933",
-        "# pass 1933",
-        "# fail 0",
-        "# skipped 0",
+        "1..1937",
+        tapSummary(),
         "# duration_ms 237495.23",
     ].join("\n"));
     const spec = await parseSummary([
         "✔ a test",
-        "ℹ tests 1933",
-        "ℹ pass 1933",
+        "ℹ tests 1937",
+        "ℹ pass 1937",
         "ℹ fail 0",
         "ℹ skipped 0",
+        "ℹ cancelled 0",
+        "ℹ todo 0",
     ].join("\n"));
-    assert.deepEqual(tap, spec);
-    assert.deepEqual(tap, { command: "npm test", result: "passed", tests: 1933, pass: 1933, fail: 0, skipped: 0 });
+    assert.deepEqual(tap, summary);
+    assert.deepEqual(spec, summary);
 });
 
-test("the test summary parser rejects missing, failing and over-counted summaries", async () => {
+test("the test summary parser rejects incomplete, cancelled, todo and non-exact totals", async () => {
     await assert.rejects(parseSummary("no aggregate counts here\n"), /does not contain aggregate/);
-    await assert.rejects(parseSummary("# tests 2\n# pass 1\n# fail 1\n# skipped 0\n"), /Full suite failed/);
-    await assert.rejects(parseSummary("# tests 2\n# pass 3\n# fail 0\n# skipped 0\n"), /exceed the 2 total/);
+    await assert.rejects(parseSummary("# tests 2\n# pass 2\n# fail 0\n# skipped 0\n"),
+        /does not contain aggregate/);
+    await assert.rejects(parseSummary(tapSummary({ tests: 2, pass: 1, fail: 1 })),
+        /Full suite failed/);
+    await assert.rejects(parseSummary(tapSummary({ tests: 2, pass: 1, cancelled: 1 })),
+        /cancelled/);
+    await assert.rejects(parseSummary(tapSummary({ tests: 2, pass: 1, todo: 1 })),
+        /todo/);
+    await assert.rejects(parseSummary(tapSummary({ tests: 9999 })),
+        /account for 1937 of 9999/);
+    await assert.rejects(parseSummary(tapSummary({ tests: 2, pass: 3 })),
+        /account for 3 of 2/);
 });
 
 function receipt() {
@@ -76,16 +102,26 @@ function receipt() {
     });
 }
 
-test("the receipt builder records the measured suite, gating browser job and unmeasured matrix honestly", () => {
+test("the receipt records exact counts, the gating browser job and same-run CI links", () => {
     const built = receipt();
     assert.equal(built.commit, commit);
-    assert.equal(built.fullSuite.pass, 1933);
-    assert.equal(built.fullSuite.skipped, 0);
+    assert.deepEqual(built.fullSuite, {
+        command: "npm test",
+        result: "passed",
+        tests: 1937,
+        pass: 1937,
+        fail: 0,
+        skipped: 0,
+        cancelled: 0,
+        todo: 0,
+        runUrl: "https://github.com/Dulle1846/ulmweb/actions/runs/47166288152",
+    });
     assert.equal(built.browserE2E.result, "passed");
     assert.equal(built.browserE2E.command, "npm run test:e2e");
     assert.match(built.browserE2E.scope, /gating/);
-    assert.equal(built.fullMatrix.result, "not-measured");
-    assert.match(built.fullMatrix.reason, /not the deployment gate/);
+    assert.equal(built.browserE2E.runUrl, built.ci.runUrl);
+    assert.equal(built.ci.checksUrl, `https://github.com/Dulle1846/ulmweb/commit/${commit}/checks`);
+    assert.equal("fullMatrix" in built, false);
     verifyDeploymentReceipt({
         receipt: built,
         marker,
@@ -95,8 +131,15 @@ test("the receipt builder records the measured suite, gating browser job and unm
     });
 });
 
-test("the receipt validator rejects a mismatched commit or a weakened suite record", () => {
+test("the receipt validator rejects weakened counts, stale links and a non-green gate", () => {
     const built = receipt();
+    const verify = receipt => verifyDeploymentReceipt({
+        receipt,
+        marker,
+        summary,
+        expectedCommit: commit,
+        productionUrl: "https://kings-and-cards.pages.dev",
+    });
     assert.throws(() => verifyDeploymentReceipt({
         receipt: built,
         marker,
@@ -104,18 +147,114 @@ test("the receipt validator rejects a mismatched commit or a weakened suite reco
         expectedCommit: "b".repeat(40),
         productionUrl: "https://kings-and-cards.pages.dev",
     }), /does not match/);
-    assert.throws(() => verifyDeploymentReceipt({
-        receipt: { ...built, fullSuite: { ...built.fullSuite, pass: 1932 } },
-        marker,
-        summary,
-        expectedCommit: commit,
-        productionUrl: "https://kings-and-cards.pages.dev",
-    }), /pass count does not match/);
-    assert.throws(() => verifyDeploymentReceipt({
-        receipt: { ...built, fullMatrix: { ...built.fullMatrix, result: "passed" } },
-        marker,
-        summary,
-        expectedCommit: commit,
-        productionUrl: "https://kings-and-cards.pages.dev",
-    }), /must not claim/);
+    assert.throws(() => verify({
+        ...built,
+        fullSuite: { ...built.fullSuite, pass: 1936 },
+    }), /account for every test|pass count/);
+    assert.throws(() => verify({
+        ...built,
+        fullSuite: { ...built.fullSuite, tests: 9999 },
+    }), /account for every test/);
+    assert.throws(() => verify({
+        ...built,
+        fullSuite: { ...built.fullSuite, tests: 1938, cancelled: 1 },
+    }), /cancelled/);
+    assert.throws(() => verify({
+        ...built,
+        fullSuite: { ...built.fullSuite, runUrl: "https://example.invalid/old" },
+    }), /full-suite link/);
+    assert.throws(() => verify({
+        ...built,
+        ci: { ...built.ci, checksUrl: "https://example.invalid/old" },
+    }), /same-SHA checks link/);
+    assert.throws(() => verify({
+        ...built,
+        browserE2E: { ...built.browserE2E, result: "not-run" },
+    }), /browser E2E gate/);
+});
+
+async function serveRecord(payload) {
+    const server = createServer((request, response) => {
+        response.setHeader("content-type", "application/json");
+        response.end(JSON.stringify(request.url.startsWith("/version.json")
+            ? payload.marker
+            : payload.receipt));
+    });
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const base = `http://127.0.0.1:${server.address().port}`;
+    return { server, base };
+}
+
+test("the mirror copies the canonical pair only when its own summary and links agree", async () => {
+    const built = receipt();
+    const root = await mkdtemp(join(tmpdir(), "kac-release-mirror-"));
+    const serve = await serveRecord({ marker, receipt: built });
+    try {
+        const canonical = {
+            ...built,
+            live: {
+                versionUrl: `${serve.base}/version.json`,
+                receiptUrl: `${serve.base}/deployment-receipt.json`,
+            },
+        };
+        serve.server.removeAllListeners("request");
+        serve.server.on("request", (request, response) => {
+            response.setHeader("content-type", "application/json");
+            response.end(JSON.stringify(request.url.startsWith("/version.json") ? marker : canonical));
+        });
+        const synced = await syncDeploymentRecord({
+            expectedCommit: commit,
+            summary,
+            productionUrl: serve.base,
+            root,
+            attempts: 1,
+        });
+        assert.equal(synced.receipt.commit, commit);
+        assert.deepEqual(JSON.parse(await readFile(join(root, "deployment-receipt.json"), "utf8")), canonical);
+        assert.deepEqual(JSON.parse(await readFile(join(root, "version.json"), "utf8")), marker);
+    } finally {
+        serve.server.closeAllConnections?.();
+        serve.server.close();
+        await rm(root, { recursive: true, force: true });
+    }
+});
+
+test("the mirror refuses invented counts and a different summary", async () => {
+    const built = receipt();
+    const root = await mkdtemp(join(tmpdir(), "kac-release-mirror-bad-"));
+    const serve = await serveRecord({ marker, receipt: built });
+    try {
+        await assert.rejects(syncDeploymentRecord({
+            expectedCommit: commit,
+            summary: { ...summary, tests: 1938, pass: 1938 },
+            productionUrl: serve.base,
+            root,
+            attempts: 1,
+        }), /account for every test|count does not match/);
+        const invented = {
+            ...built,
+            fullSuite: { ...built.fullSuite, tests: 9999 },
+            live: {
+                versionUrl: `${serve.base}/version.json`,
+                receiptUrl: `${serve.base}/deployment-receipt.json`,
+            },
+        };
+        serve.server.removeAllListeners("request");
+        serve.server.on("request", (request, response) => {
+            response.setHeader("content-type", "application/json");
+            response.end(JSON.stringify(request.url.startsWith("/version.json") ? marker : invented));
+        });
+        await assert.rejects(syncDeploymentRecord({
+            expectedCommit: commit,
+            summary,
+            productionUrl: serve.base,
+            root,
+            attempts: 1,
+        }), /account for every test/);
+    } finally {
+        serve.server.closeAllConnections?.();
+        serve.server.close();
+        await rm(root, { recursive: true, force: true });
+    }
 });

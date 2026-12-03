@@ -4,6 +4,8 @@
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 
+import { TEST_SUMMARY_FIELDS, validateTestSummary } from "./suite-summary.mjs";
+
 const DEFAULT_PRODUCTION_URL = "https://kings-and-cards.pages.dev";
 
 function assert(condition, message) {
@@ -35,45 +37,56 @@ export function verifyDeploymentReceipt({
     assert(!Number.isNaN(Date.parse(receipt.builtAt)), "the receipt needs a valid builtAt timestamp.");
     assert(!Number.isNaN(Date.parse(receipt.deploymentStartedAt)), "the receipt needs a valid deploymentStartedAt timestamp.");
 
-    assert(receipt.ci && typeof receipt.ci === "object", "the receipt needs CI provenance.");
-    assert(receipt.ci.headSha === expectedCommit, "the receipt CI head SHA does not match the deployment.");
-    assert(typeof receipt.ci.runUrl === "string" && receipt.ci.runUrl.startsWith("https://"), "the receipt needs a CI run link.");
-    assert(typeof receipt.ci.checksUrl === "string" && receipt.ci.checksUrl.includes(expectedCommit), "the receipt needs a same-SHA checks link.");
+    const ci = receipt.ci;
+    assert(ci && typeof ci === "object", "the receipt needs CI provenance.");
+    assert(ci.headSha === expectedCommit, "the receipt CI head SHA does not match the deployment.");
+    assert(ci.provider === "github-actions", "the receipt CI provider must be github-actions.");
+    assert(typeof ci.serverUrl === "string" && /^https:\/\/[^/]+$/.test(ci.serverUrl), "the receipt needs a CI server URL.");
+    assert(/^[^/]+\/[^/]+$/.test(String(ci.repository || "")), "the receipt needs an owner/repository.");
+    assert(typeof ci.workflow === "string" && ci.workflow.length > 0, "the receipt needs the CI workflow name.");
+    assert(/^\d+$/.test(String(ci.runId || "")), "the receipt needs a numeric CI run id.");
+    assert(/^\d+$/.test(String(ci.runAttempt || "")), "the receipt needs a numeric CI run attempt.");
+    const runUrl = `${ci.serverUrl}/${ci.repository}/actions/runs/${ci.runId}`;
+    const checksUrl = `${ci.serverUrl}/${ci.repository}/commit/${expectedCommit}/checks`;
+    assert(ci.runUrl === runUrl, "the receipt CI run link does not match its run provenance.");
+    assert(ci.checksUrl === checksUrl, "the receipt needs an exact same-SHA checks link.");
 
     const suite = receipt.fullSuite;
     assert(suite && typeof suite === "object", "the receipt needs a full-suite result.");
     assert(suite.command === "npm test", "the full suite must be npm test.");
     assert(suite.result === "passed", "the full suite must be green.");
-    assert(isCount(suite.tests) && suite.tests > 0, "the full suite needs a positive test count.");
-    assert(isCount(suite.pass) && suite.pass > 0, "the full suite needs a positive pass count.");
+    for (const field of TEST_SUMMARY_FIELDS) {
+        assert(isCount(suite[field]), `the full suite has no valid ${field} count.`);
+    }
+    assert(suite.tests > 0, "the full suite needs a positive test count.");
+    assert(suite.pass > 0, "the full suite needs a positive pass count.");
     assert(suite.fail === 0, "the full suite has failures.");
-    assert(isCount(suite.skipped), "the full suite needs a skipped count.");
-    assert(suite.pass + suite.skipped <= suite.tests, "passing and skipped tests exceed the total.");
+    assert(suite.cancelled === 0, "the full suite has cancelled tests.");
+    assert(suite.todo === 0, "the full suite has todo tests.");
+    const accounted = suite.pass + suite.fail + suite.skipped + suite.cancelled + suite.todo;
+    assert(accounted === suite.tests, "the full suite counts do not account for every test.");
 
     if (summary) {
-        assert(summary.result === "passed" && summary.fail === 0, "the captured test summary is not green.");
-        assert(suite.tests === summary.tests, "the receipt total does not match the captured test summary.");
-        assert(suite.pass === summary.pass, "the receipt pass count does not match the captured test summary.");
-        assert(suite.fail === summary.fail, "the receipt fail count does not match the captured test summary.");
-        assert(suite.skipped === summary.skipped, "the receipt skipped count does not match the captured test summary.");
+        validateTestSummary(summary);
+        for (const field of TEST_SUMMARY_FIELDS) {
+            assert(suite[field] === summary[field],
+                `the receipt ${field} count does not match the captured test summary.`);
+        }
     }
 
     assert(receipt.browserE2E && typeof receipt.browserE2E === "object", "the receipt needs the browser E2E result.");
     assert(receipt.browserE2E.result === "passed", "the browser E2E gate is not green.");
     assert(receipt.browserE2E.command === "npm run test:e2e", "the browser E2E command must be npm run test:e2e.");
     assert(typeof receipt.browserE2E.scope === "string" && receipt.browserE2E.scope.length > 0, "the browser E2E scope must be explicit.");
-    assert(receipt.fullMatrix && receipt.fullMatrix.result === "not-measured",
-        "the receipt must not claim the separate concurrent browser matrix.");
+    assert(typeof receipt.browserE2E.job === "string" && receipt.browserE2E.job.length > 0, "the browser E2E job must be named.");
+    assert(receipt.browserE2E.runUrl === runUrl, "the browser E2E link does not match the deploy run.");
+    assert(receipt.fullSuite.runUrl === runUrl, "the full-suite link does not match the deploy run.");
 
     const base = normalizeProductionUrl(productionUrl);
     assert(receipt.live && receipt.live.versionUrl === `${base}/version.json`,
         "the live version URL does not name the canonical origin.");
     assert(receipt.live.receiptUrl === `${base}/deployment-receipt.json`,
         "the live receipt URL does not name the canonical origin.");
-    assert(typeof receipt.fullSuite.runUrl === "string" && receipt.fullSuite.runUrl.startsWith("https://"),
-        "the full-suite result needs a CI link.");
-    assert(typeof receipt.browserE2E.runUrl === "string" && receipt.browserE2E.runUrl.startsWith("https://"),
-        "the browser E2E result needs a CI link.");
     return receipt;
 }
 
