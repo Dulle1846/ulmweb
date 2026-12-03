@@ -75,6 +75,8 @@ jobs:
         working-directory: game
         env:
           GITHUB_SHA: ${{ github.sha }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
           PRODUCTION_URL: https://kings-and-cards.pages.dev
           RUNTIME_DIR: artifacts/kings-and-cards-deploy/public
           FULL_TEST_SUMMARY: ${{ runner.temp }}/full-test-summary.json

@@ -4,12 +4,13 @@
 // it can never describe a different commit than version.json in the same
 // package. The live files are the authoritative exact-SHA release record.
 import { readFile, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { validateTestSummary } from "./suite-summary.mjs";
-import { verifyDeploymentReceipt } from "./verify-deployment-receipt.mjs";
-
-const DEFAULT_PRODUCTION_URL = "https://kings-and-cards.pages.dev";
+import {
+    DEFAULT_PRODUCTION_URL,
+    verifyDeploymentReceipt,
+} from "./verify-deployment-receipt.mjs";
 
 function fail(message) {
     console.error(`Deployment receipt: ${message}`);
@@ -26,6 +27,7 @@ export function buildDeploymentReceipt({
     runAttempt,
     workflow,
     browserE2eJob,
+    packageVersion,
     productionUrl,
     now = new Date()
 }) {
@@ -33,6 +35,10 @@ export function buildDeploymentReceipt({
     if (!marker || typeof marker !== "object") throw new Error("version.json is missing.");
     if (marker.commit !== commit) throw new Error("version.json commit does not match the deploy commit.");
     if (!marker.version) throw new Error("version.json has no version.");
+    if (!packageVersion) throw new Error("package.json has no version.");
+    if (marker.version !== packageVersion) {
+        throw new Error("version.json version does not match the package version.");
+    }
     try {
         validateTestSummary(summary);
     } catch (error) {
@@ -104,11 +110,16 @@ async function main() {
 
     let marker;
     let summary;
+    let packageVersion;
     try {
         marker = JSON.parse(await readFile(join(runtimeDir, "version.json"), "utf8"));
         summary = JSON.parse(await readFile(summaryPath, "utf8"));
+        packageVersion = JSON.parse(await readFile(
+            resolve(dirname(fileURLToPath(import.meta.url)), "..", "package.json"),
+            "utf8"
+        )).version;
     } catch (error) {
-        fail(`could not read the version marker or test summary: ${error?.message || error}`);
+        fail(`could not read the version marker, package version or test summary: ${error?.message || error}`);
     }
 
     try {
@@ -122,6 +133,7 @@ async function main() {
             runAttempt: String(process.env.GITHUB_RUN_ATTEMPT || "").trim(),
             workflow: String(process.env.GITHUB_WORKFLOW || "").trim(),
             browserE2eJob: String(process.env.BROWSER_E2E_JOB || "Browser gameplay and Grove Atelier proof").trim(),
+            packageVersion,
             productionUrl: process.env.PRODUCTION_URL,
         });
         verifyDeploymentReceipt({
@@ -129,6 +141,10 @@ async function main() {
             marker,
             summary,
             expectedCommit: String(process.env.GITHUB_SHA || "").trim(),
+            expectedVersion: packageVersion,
+            expectedServerUrl: process.env.GITHUB_SERVER_URL,
+            expectedRepository: process.env.GITHUB_REPOSITORY,
+            expectedRunId: process.env.GITHUB_RUN_ID,
             productionUrl: process.env.PRODUCTION_URL,
         });
         await writeFile(join(runtimeDir, "deployment-receipt.json"), `${JSON.stringify(receipt, null, 2)}\n`);

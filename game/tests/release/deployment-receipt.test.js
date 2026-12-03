@@ -97,6 +97,7 @@ function receipt() {
         runAttempt: "1",
         workflow: "Deploy Kings & Cards after green tests",
         browserE2eJob: "Browser gameplay and Grove Atelier proof",
+        packageVersion: "3.113.3",
         productionUrl: "https://kings-and-cards.pages.dev",
         now: new Date("2026-12-03T17:52:56.675Z"),
     });
@@ -127,6 +128,10 @@ test("the receipt records exact counts, the gating browser job and same-run CI l
         marker,
         summary,
         expectedCommit: commit,
+        expectedVersion: "3.113.3",
+        expectedServerUrl: "https://github.com",
+        expectedRepository: "Dulle1846/ulmweb",
+        expectedRunId: "47166288152",
         productionUrl: "https://kings-and-cards.pages.dev",
     });
 });
@@ -138,6 +143,10 @@ test("the receipt validator rejects weakened counts, stale links and a non-green
         marker,
         summary,
         expectedCommit: commit,
+        expectedVersion: "3.113.3",
+        expectedServerUrl: "https://github.com",
+        expectedRepository: "Dulle1846/ulmweb",
+        expectedRunId: "47166288152",
         productionUrl: "https://kings-and-cards.pages.dev",
     });
     assert.throws(() => verifyDeploymentReceipt({
@@ -145,6 +154,10 @@ test("the receipt validator rejects weakened counts, stale links and a non-green
         marker,
         summary,
         expectedCommit: "b".repeat(40),
+        expectedVersion: "3.113.3",
+        expectedServerUrl: "https://github.com",
+        expectedRepository: "Dulle1846/ulmweb",
+        expectedRunId: "47166288152",
         productionUrl: "https://kings-and-cards.pages.dev",
     }), /does not match/);
     assert.throws(() => verify({
@@ -171,6 +184,46 @@ test("the receipt validator rejects weakened counts, stale links and a non-green
         ...built,
         browserE2E: { ...built.browserE2E, result: "not-run" },
     }), /browser E2E gate/);
+    assert.throws(() => verifyDeploymentReceipt({
+        receipt: built,
+        marker,
+        summary,
+        expectedCommit: commit,
+        expectedVersion: "9.9.9",
+        expectedServerUrl: "https://github.com",
+        expectedRepository: "Dulle1846/ulmweb",
+        expectedRunId: "47166288152",
+        productionUrl: "https://kings-and-cards.pages.dev",
+    }), /expected package version/);
+    const forged = {
+        ...built,
+        ci: {
+            ...built.ci,
+            serverUrl: "https://evil.example",
+            repository: "evil/repo",
+            runUrl: "https://evil.example/evil/repo/actions/runs/1",
+            checksUrl: `https://evil.example/evil/repo/commit/${commit}/checks`,
+        },
+        fullSuite: { ...built.fullSuite, runUrl: "https://evil.example/evil/repo/actions/runs/1" },
+        browserE2E: { ...built.browserE2E, runUrl: "https://evil.example/evil/repo/actions/runs/1" },
+    };
+    assert.throws(() => verify(forged), /CI server/);
+});
+
+test("the receipt builder refuses a marker version that differs from the package", () => {
+    assert.throws(() => buildDeploymentReceipt({
+        marker,
+        summary,
+        commit,
+        repository: "Dulle1846/ulmweb",
+        serverUrl: "https://github.com",
+        runId: "47166288152",
+        runAttempt: "1",
+        workflow: "Deploy Kings & Cards after green tests",
+        browserE2eJob: "Browser gameplay and Grove Atelier proof",
+        packageVersion: "9.9.9",
+        productionUrl: "https://kings-and-cards.pages.dev",
+    }), /does not match the package version/);
 });
 
 async function serveRecord(payload) {
@@ -203,11 +256,14 @@ test("the mirror copies the canonical pair only when its own summary and links a
             response.setHeader("content-type", "application/json");
             response.end(JSON.stringify(request.url.startsWith("/version.json") ? marker : canonical));
         });
+        await writeFile(join(root, "version.json"), JSON.stringify(marker));
         const synced = await syncDeploymentRecord({
             expectedCommit: commit,
             summary,
             productionUrl: serve.base,
             root,
+            expectedServerUrl: "https://github.com",
+            expectedRepository: "Dulle1846/ulmweb",
             attempts: 1,
         });
         assert.equal(synced.receipt.commit, commit);
@@ -225,11 +281,14 @@ test("the mirror refuses invented counts and a different summary", async () => {
     const root = await mkdtemp(join(tmpdir(), "kac-release-mirror-bad-"));
     const serve = await serveRecord({ marker, receipt: built });
     try {
+        await writeFile(join(root, "version.json"), JSON.stringify(marker));
         await assert.rejects(syncDeploymentRecord({
             expectedCommit: commit,
             summary: { ...summary, tests: 1938, pass: 1938 },
             productionUrl: serve.base,
             root,
+            expectedServerUrl: "https://github.com",
+            expectedRepository: "Dulle1846/ulmweb",
             attempts: 1,
         }), /account for every test|count does not match/);
         const invented = {
@@ -250,6 +309,8 @@ test("the mirror refuses invented counts and a different summary", async () => {
             summary,
             productionUrl: serve.base,
             root,
+            expectedServerUrl: "https://github.com",
+            expectedRepository: "Dulle1846/ulmweb",
             attempts: 1,
         }), /account for every test/);
     } finally {

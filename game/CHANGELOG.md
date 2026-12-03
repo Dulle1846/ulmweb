@@ -57,7 +57,7 @@ time, receipt/deploy start time, exact full `npm test` counts (tests, pass,
 fail, skipped, cancelled, todo), the successful gating `npm run test:e2e` job
 and same-SHA CI links. It does not assert the separate concurrent Game Browser
 E2E matrix; that matrix is tracked on the same-SHA checks page. For this
-release it records **1,939/1,939** full-suite tests and a successful gating
+release it records **1,940/1,940** full-suite tests and a successful gating
 browser job. The deployed version is `3.113.3`; the exact final SHA is in the
 live receipt. The GitHub Pages mirror copies the canonical `version.json` and
 receipt after they are live, so both origins serve one release record. The

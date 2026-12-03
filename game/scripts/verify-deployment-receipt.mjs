@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 
 import { TEST_SUMMARY_FIELDS, validateTestSummary } from "./suite-summary.mjs";
 
-const DEFAULT_PRODUCTION_URL = "https://kings-and-cards.pages.dev";
+export const DEFAULT_PRODUCTION_URL = "https://kings-and-cards.pages.dev";
 
 function assert(condition, message) {
     if (!condition) throw new Error(`Deployment receipt: ${message}`);
@@ -23,6 +23,10 @@ export function verifyDeploymentReceipt({
     marker,
     summary,
     expectedCommit,
+    expectedVersion,
+    expectedServerUrl,
+    expectedRepository,
+    expectedRunId,
     productionUrl = DEFAULT_PRODUCTION_URL
 }) {
     assert(receipt && typeof receipt === "object", "the receipt must be a JSON object.");
@@ -33,6 +37,10 @@ export function verifyDeploymentReceipt({
     assert(marker && typeof marker === "object", "version.json is missing.");
     assert(marker.commit === expectedCommit, "version.json commit does not match the deployed commit.");
     assert(receipt.version === marker.version, "the receipt version does not match version.json.");
+    if (expectedVersion) {
+        assert(receipt.version === expectedVersion, "the receipt version does not match the expected package version.");
+        assert(marker.version === expectedVersion, "version.json does not match the expected package version.");
+    }
     assert(typeof receipt.branch === "string" && receipt.branch.length > 0, "the receipt needs a branch.");
     assert(!Number.isNaN(Date.parse(receipt.builtAt)), "the receipt needs a valid builtAt timestamp.");
     assert(!Number.isNaN(Date.parse(receipt.deploymentStartedAt)), "the receipt needs a valid deploymentStartedAt timestamp.");
@@ -45,6 +53,15 @@ export function verifyDeploymentReceipt({
     assert(/^[^/]+\/[^/]+$/.test(String(ci.repository || "")), "the receipt needs an owner/repository.");
     assert(typeof ci.workflow === "string" && ci.workflow.length > 0, "the receipt needs the CI workflow name.");
     assert(/^\d+$/.test(String(ci.runId || "")), "the receipt needs a numeric CI run id.");
+    if (expectedServerUrl) {
+        assert(ci.serverUrl === normalizeProductionUrl(expectedServerUrl), "the receipt CI server does not match the expected server.");
+    }
+    if (expectedRepository) {
+        assert(ci.repository === expectedRepository, "the receipt CI repository does not match the expected repository.");
+    }
+    if (expectedRunId) {
+        assert(String(ci.runId) === String(expectedRunId), "the receipt CI run id does not match the expected run.");
+    }
     assert(/^\d+$/.test(String(ci.runAttempt || "")), "the receipt needs a numeric CI run attempt.");
     const runUrl = `${ci.serverUrl}/${ci.repository}/actions/runs/${ci.runId}`;
     const checksUrl = `${ci.serverUrl}/${ci.repository}/commit/${expectedCommit}/checks`;
@@ -115,6 +132,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
             marker,
             summary,
             expectedCommit: String(process.env.GITHUB_SHA || "").trim(),
+            expectedVersion: process.env.EXPECTED_VERSION,
+            expectedServerUrl: process.env.GITHUB_SERVER_URL,
+            expectedRepository: process.env.GITHUB_REPOSITORY,
+            expectedRunId: process.env.GITHUB_RUN_ID,
             productionUrl: process.env.PRODUCTION_URL,
         });
         console.log(`Receipt verified for ${receipt.version} at ${receipt.commit}: ${receipt.fullSuite.pass}/${receipt.fullSuite.tests} tests, browser E2E ${receipt.browserE2E.result}`);

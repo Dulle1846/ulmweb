@@ -201,6 +201,7 @@ jobs:
           GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
           GITHUB_WORKFLOW: ${{ github.workflow }}
         run: |
+          export EXPECTED_VERSION="$(node -p "require('./game/package.json').version")"
           node game/scripts/write-deployment-receipt.mjs
           test -f "$RUNTIME_DIR/deployment-receipt.json"
           node game/scripts/verify-deployment-receipt.mjs "$RUNTIME_DIR/deployment-receipt.json" "$RUNTIME_DIR/version.json"
@@ -221,9 +222,13 @@ jobs:
       - name: Verify production serves the tested commit and its receipt
         env:
           GITHUB_SHA: ${{ github.sha }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
           FULL_TEST_SUMMARY: ${{ runner.temp }}/full-test-summary/full-test-summary.json
           PRODUCTION_URL: https://kings-and-cards.pages.dev
         run: |
+          export EXPECTED_VERSION="$(node -p "require('./game/package.json').version")"
           marker="$(mktemp)"
           trap 'rm -f "$marker"' EXIT
           verified=0
@@ -289,6 +294,10 @@ jobs:
               marker,
               summary: sum,
               expectedCommit: expected,
+              expectedVersion: process.env.EXPECTED_VERSION,
+              expectedServerUrl: process.env.GITHUB_SERVER_URL,
+              expectedRepository: process.env.GITHUB_REPOSITORY,
+              expectedRunId: process.env.GITHUB_RUN_ID,
               productionUrl: process.env.PRODUCTION_URL,
           });
           console.log(`Receipt served for ${receipt.version} at ${receipt.commit}: ${receipt.fullSuite.pass}/${receipt.fullSuite.tests} tests, browser E2E ${receipt.browserE2E.result}`);
