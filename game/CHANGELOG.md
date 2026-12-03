@@ -43,17 +43,21 @@ deterministic campaign and the 25-year save round-trip are green; the focused
 optical, weather, daylight and persistence suites are green. An 18-frame player
 contact sheet (`docs/terrain-reference/player-evidence/`) shows the normal
 founding UI, a full day/night cycle, four zoom levels, the fog pair, autumn,
-winter, rain, a settled pan, lit night windows and the forest floor. A
-supplemental strip isolates the 06:15/17:45 shadow pair and adds a fresh
-founded-realm 23:00 frame under the final veil.
+winter, rain, a settled pan, lit night windows and the forest floor. The
+06:15/17:45 shadow pair remains in the canonical 23-frame optical proof; a
+725 KB founded-realm 23:00 night frame is added separately and is reproducible
+with `npm run test:player-night`.
 
 Deployment record: the full suite is 1,933 tests green, the Game Quality and
 Game Browser E2E workflows succeeded, and the Pages deploy succeeded for
-commit `eb281068ce477e3828fa2ab00430c81c602883d7`. At verification time
+commit `e98afff95bc8ebbc8bd91403024c51e6f50f918d`. At verification time
 https://kings-and-cards.pages.dev/version.json reported `3.113.3` at that
-commit. The browser optical proof now also asserts that the composed 23:00
-frame is measurably darker than the same camera at noon and dusk; the
-supplement's night frame was a fixed-wait recapture, not a settle-probe frame.
+commit. The browser optical proof asserts that the composed 23:00 frame is
+measurably darker than the same camera at noon and dusk (116.62 / 116.10 /
+82.20 mean luma). The night frame is captured through the live detail/overlay
+settle probes, not a fixed wait. Test- and documentation-only follow-ups may
+be deployed after that verified build; they do not change these readings or
+the rendering path.
 
 ## 3.113.2 — Low-end cold-start recovery for the optical forest wind
 

@@ -293,6 +293,13 @@ export function fogBanks(time, count = 5) {
 }
 
 let fogSprite = null;
+// Test-only seam: the sprite cache is intentionally process-wide so a real
+// session builds it once. Evidence tests need a cold build even when an
+// earlier test in the same process already warmed it. Nothing in the render
+// path calls this.
+export function resetFogSpriteCacheForTest() {
+    fogSprite = null;
+}
 function fogSpriteFor() {
     if (fogSprite) return fogSprite;
     if (typeof document === 'undefined') return null;

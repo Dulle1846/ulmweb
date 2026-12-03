@@ -6,7 +6,7 @@ import {
     aerialPerspectiveFor, ambientFade, ambientKind, ambientMotes as ambientSamples,
     beginOpticalFrame, drawAerialPerspective, drawAmbientMotes, drawFogBanks,
     fogBanks, opticalBudgetFor, opticalDiagnostics,
-    opticalWindMultiplier, waterRippleSamples,
+    opticalWindMultiplier, resetFogSpriteCacheForTest, waterRippleSamples,
 } from "../../js/presentation/rendering/optical-atmosphere.js";
 import { buildingShadowFor, nightLightFactor } from "../../js/presentation/rendering/daylight.js";
 import { districtShadowAlpha } from "../../js/presentation/rendering/entities.js";
@@ -187,6 +187,11 @@ test("ambient motes reach the canvas and stay out of the frame when disabled", (
 
 test("fog weather reaches the canvas as a veil plus readable banks", () => {
     const previousDocument = globalThis.document;
+    // The renderer caches one sprite per process. Force a cold build so this
+    // guard measures the actual lobe geometry, not whether a sibling test in
+    // the same process happened to draw fog first. The current test order is
+    // not part of the contract.
+    resetFogSpriteCacheForTest();
     let spriteCalls = [];
     globalThis.document = {
         createElement() {
