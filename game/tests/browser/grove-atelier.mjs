@@ -669,15 +669,22 @@ try {
     await page.screenshot({ path: resolve(outputDir, "desktop-explore.png"), fullPage: false });
     // A named row is actionable: selecting it moves the shared survey to the
     // exact parcel, so Explore is a bridge back into the woodland register.
+    // The parcel is state-derived, not a fixture: read the row's own chosen
+    // coordinates and require both registers to land on exactly that tile.
+    const groveTarget = await page.locator("[data-explore-grove]").first().evaluate(row => ({
+        x: String(row.dataset.exploreGroveX), y: String(row.dataset.exploreGroveY),
+    }));
+    assert.match(groveTarget.x, /^\d+$/);
+    assert.match(groveTarget.y, /^\d+$/);
     await page.locator("[data-explore-grove]").first().click();
-    await page.waitForFunction(() => document.querySelector("[data-tree-vegetation-section] [data-tree-vegetation-tile=\"91:117\"]"), null, { timeout: 10000 });
+    await page.waitForFunction(({ x, y }) => document.querySelector(`[data-tree-vegetation-section] [data-tree-vegetation-tile="${x}:${y}"]`), groveTarget, { timeout: 10000 });
     evidence.exploreFocus = await page.locator("[data-tree-vegetation-section] [data-tree-vegetation-tile]").first().getAttribute("data-tree-vegetation-tile");
-    assert.equal(evidence.exploreFocus, "91:117");
+    assert.equal(evidence.exploreFocus, groveTarget.x + ":" + groveTarget.y);
     // The deliberate parcel focus must survive the staged geology scan; both
     // the tree register and the ecotone card must agree on the same tile.
-    await page.waitForFunction(() => document.querySelector("[data-transition-x=\"91\"][data-transition-y=\"117\"]"), null, { timeout: 10000 });
+    await page.waitForFunction(({ x, y }) => document.querySelector(`[data-transition-x="${x}"][data-transition-y="${y}"]`), groveTarget, { timeout: 10000 });
     evidence.exploreTransitionFocus = await page.locator("[data-transition-x]").first().evaluate(node => ({ x: node.dataset.transitionX, y: node.dataset.transitionY }));
-    assert.deepEqual(evidence.exploreTransitionFocus, { x: "91", y: "117" });
+    assert.deepEqual(evidence.exploreTransitionFocus, groveTarget);
     // And the same row can reopen that exact specimen in the Atelier, closing
     // the Explore -> study loop instead of leaving the name display-only.
     const exploreStudyCode = await page.locator("[data-explore-grove-study]").first().getAttribute("data-grove-code");

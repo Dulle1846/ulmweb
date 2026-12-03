@@ -280,9 +280,12 @@ export function fogBanks(time, count = 5) {
             x,
             y,
             // Smaller, more distinct billows over the broad veil. The previous
-            // 0.22-0.42 radii merged every bank into a uniform wash at 1440px.
-            radius: 0.10 + seed * 0.15,
-            alpha: 0.22 + seed * 0.16,
+            // 0.22-0.42 radii merged every bank into a uniform wash at 1440px;
+            // the 0.10-0.25 set then read as a flat tint because each sprite
+            // core was only 0.72 opaque. Tighten the radius and carry the
+            // density in the sprite so gaps stay green and the banks read.
+            radius: 0.085 + seed * 0.09,
+            alpha: 0.30 + seed * 0.18,
             drift: Math.sin(seconds * 0.12 + index * 1.9) * 0.012,
         });
     }
@@ -298,12 +301,26 @@ function fogSpriteFor() {
     sprite.height = 256;
     const ctx = sprite.getContext('2d');
     if (!ctx) return null;
-    const gradient = ctx.createRadialGradient(128, 128, 8, 128, 128, 126);
-    gradient.addColorStop(0, 'rgba(231,238,237,0.72)');
-    gradient.addColorStop(0.42, 'rgba(222,232,232,0.32)');
-    gradient.addColorStop(1, 'rgba(218,229,231,0)');
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, 256, 256);
+    // Four overlapping lobes make an irregular bank instead of one smooth
+    // radial blur. The sprite is built once; the per-frame cost stays one
+    // drawImage per bank. Dense cores are what let a low bank alpha read as
+    // fog while the transparent outer lobes leave visible green gaps.
+    const lobes = [
+        [128, 122, 118, 0.56],
+        [78, 108, 82, 0.36],
+        [180, 112, 76, 0.32],
+        [124, 172, 88, 0.28],
+    ];
+    for (const [x, y, radius, alpha] of lobes) {
+        const gradient = ctx.createRadialGradient(x, y, 6, x, y, radius);
+        gradient.addColorStop(0, `rgba(235,242,241,${alpha})`);
+        gradient.addColorStop(0.48, `rgba(226,235,235,${alpha * 0.62})`);
+        gradient.addColorStop(1, 'rgba(218,229,231,0)');
+        ctx.fillStyle = gradient;
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fill();
+    }
     fogSprite = sprite;
     return sprite;
 }
@@ -315,9 +332,9 @@ function fogVeilFor(ctx, width, height) {
             width * 0.5, height * 0.5, Math.min(width, height) * 0.08,
             width * 0.5, height * 0.5, Math.max(width, height) * 0.72,
         );
-        gradient.addColorStop(0, 'rgba(220,232,231,0.02)');
-        gradient.addColorStop(0.55, 'rgba(220,232,231,0.075)');
-        gradient.addColorStop(1, 'rgba(220,232,231,0.18)');
+        gradient.addColorStop(0, 'rgba(220,232,231,0.008)');
+        gradient.addColorStop(0.55, 'rgba(220,232,231,0.035)');
+        gradient.addColorStop(1, 'rgba(220,232,231,0.11)');
         fogVeilCache = { ctx, width, height, gradient };
     }
     return fogVeilCache.gradient;
@@ -338,7 +355,7 @@ export function drawFogBanks(ctx, canvas, time, budget) {
     ctx.fillRect(0, 0, width, height);
     for (const bank of banks) {
         const radius = bank.radius * Math.max(width, height);
-        const size = radius * 2.35;
+        const size = radius * 2.1;
         const x = (bank.x + bank.drift) * width;
         const y = bank.y * height;
         ctx.globalAlpha = bank.alpha;

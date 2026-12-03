@@ -12,27 +12,40 @@ This is the canonical release and change record for the game. It is intentionall
 ## 3.113.3 — Optical 1.6 proved from a player's view
 
 Fog is now a real cool-season weather state a player can meet, not a renderer
-state that was never selected. It carries seeded, stratified banks and a lighter
-screen veil, so it reads as weather over the wood instead of a flat wash. The
-live grass, understory and loose-leaf wind now advances on the presented frame
-clock; it no longer freezes between 750 ms simulation ticks. Pollen, dust,
-leaves, frost and fireflies fade through one-hour dawn and dusk shoulders, so no
-particle screen switches on or off at full count. The time-of-day control moved
-to quarter-hour steps and saves the fraction, so dawn and dusk can be inspected
-without a one-hour jump.
+state that was never selected. It carries four to seven seeded, stratified banks
+(`0.30–0.48` alpha, `0.085–0.175` viewport radius) drawn as irregular four-lobe
+billows at `2.1×` radius over a much lighter veil (`0.008/0.035/0.11`). The
+smaller, denser cores read as local weather over the wood instead of a flat
+green wash. The live grass, understory and loose-leaf wind now advances on the
+presented frame clock; it no longer freezes between 750 ms simulation ticks.
+Pollen, dust, leaves, frost and fireflies fade through one-hour dawn and dusk
+shoulders, so no particle screen switches on or off at full count. The
+time-of-day control moved to quarter-hour steps and saves the fraction, so dawn
+and dusk can be inspected without a one-hour jump.
+
+The night veil is deeper, `0.44 × night × season` (0.396 in summer, 0.519 in
+winter), because the founded summer realm still read as late dusk at 23:00 in
+the player capture. The ramp and its one-minute continuity are unchanged.
 
 Solar building shadows now fade along the solar vector and use a larger corner
 radius; the old pair of solid slabs read as translucent rectangles over water
 at the closest zoom. A late world-key change now keeps the old layer visible while the replacement
-is prepared offscreen instead of flashing back to bare ground. The viewport-settled probe now also requires
-the raster to belong to the live camera, so browser evidence cannot accept a
-stale rectangle.
+is prepared offscreen instead of flashing back to bare ground. Both the viewport and
+overlay settle probes now also require the live raster content key, so browser evidence
+cannot accept a stale rectangle; `terrainSettleDiagnostics()` exposes the same reading.
+Explore's named-grove row now refreshes its tree register synchronously, so a click
+during the staged panel join selects the parcel immediately; the browser proof reads
+the parcel from the row instead of a stale hard-coded tile.
 
 Verification: the 23-frame optical proof and the terrain-stability browser
 reference are green, including the new pan tree-detail guard; the 25-year
 deterministic campaign and the 25-year save round-trip are green; the focused
-optical, weather, daylight and persistence suites are green. The full suite and
-the production deployment are recorded below after this entry is published.
+optical, weather, daylight and persistence suites are green. An 18-frame player
+contact sheet (`docs/terrain-reference/player-evidence/`) shows the normal
+founding UI, a full day/night cycle, four zoom levels, the fog pair, autumn,
+winter, rain, a settled pan, lit night windows and the forest floor. The full
+suite and the production deployment are recorded below after this entry is
+published.
 
 ## 3.113.2 — Low-end cold-start recovery for the optical forest wind
 

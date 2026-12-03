@@ -53,9 +53,14 @@ export function daylightState(value, season = "summer") {
         // read as a lamp being extinguished at dusk.
         const blend = dawn || dusk ? clamp01((-altitude - 0.15) / 0.5) : 1;
         const smooth = blend * blend * (3 - 2 * blend);
-        const nightAlpha = night * 0.34 * winter;
+        // A summer noon map is deliberately bright. The old 0.34 veil left
+        // the player's founded realm reading as late dusk at 23:00, so the
+        // night now cools to a clearly moonlit blue while the warm windows
+        // carry the readable detail. The night factor still ramps smoothly
+        // from the -0.15 phase boundary, so there is no lamp-switch step.
+        const nightAlpha = night * 0.44 * winter;
         alpha = warmAtHorizon * (1 - smooth) + nightAlpha * smooth;
-        color = mixColor(warmColor, "#13233d", smooth);
+        color = mixColor(warmColor, "#0f1d30", smooth);
         gradientStrength = (dawn || dusk) ? 1 - smooth : 0;
     } else if (dawn && altitude < 0.5) {
         // Fade the warm veil to exactly zero at the shoulder. A hard switch

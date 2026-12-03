@@ -2590,6 +2590,11 @@ $("command-panel-content")?.addEventListener("click",e=>{
   e.preventDefault();
   if(!focusExpeditionSurvey(row.dataset.exploreGroveX,row.dataset.exploreGroveY))return;
   const panel=$("command-panel-content");
+  // The tree register is the row's own destination. Refresh it synchronously
+  // so the chosen parcel is visible even while the staged Explore render is
+  // still joining its other sections; before this, a click during that join
+  // could leave the old tile on screen until the whole panel finished.
+  if(panel)refreshTreeVegetation(panel);
   if(!panel||!refreshTransitionSurvey(panel))render(false);
   toast((row.querySelector("b")?.textContent||"GROVE")+" · PARZELLE GEWÄHLT");
 });

@@ -4,34 +4,34 @@
     "width": 1000,
     "height": 700
   },
-  "generatedAt": "2026-12-03T11:19:05.340Z",
+  "generatedAt": "2026-12-03T12:59:03.603Z",
   "levels": [
     {
       "level": 1,
       "zoom": 0.09,
       "treeDraws": 1227,
-      "peakDrawMs": 28.700000002980232,
+      "peakDrawMs": 14.799999997019768,
       "cacheMisses": 1
     },
     {
       "level": 2,
       "zoom": 0.3,
       "treeDraws": 737,
-      "peakDrawMs": 17.400000005960464,
+      "peakDrawMs": 8.299999997019768,
       "cacheMisses": 2
     },
     {
       "level": 3,
       "zoom": 0.95,
       "treeDraws": 308,
-      "peakDrawMs": 11.400000005960464,
+      "peakDrawMs": 8.799999997019768,
       "cacheMisses": 3
     },
     {
       "level": 4,
       "zoom": 2.4,
       "treeDraws": 104,
-      "peakDrawMs": 8.700000002980232,
+      "peakDrawMs": 8.300000011920929,
       "cacheMisses": 4
     }
   ],
@@ -39,7 +39,7 @@
     "beforeMisses": 5,
     "duringMisses": 5,
     "afterMisses": 6,
-    "duringTransform": "translate(-208px, 0px) scale(1)"
+    "duringTransform": "translate(-144px, 0px) scale(1)"
   },
   "zoom": {
     "beforeZoom": 0.3,

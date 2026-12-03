@@ -131,7 +131,8 @@ export function isTerrainDetailSettled() {
     // proofs used to accept it and captured the stale rectangle while the real
     // target was still being staged. Keep this probe tied to the live viewport.
     const camera = state.camera || {};
-    return Math.abs(detailState.zoom - state.zoom) < 0.0001
+    return detailState.key === detailContentKey()
+        && Math.abs(detailState.zoom - state.zoom) < 0.0001
         && Math.abs(detailState.camX - (Number(camera.x) || 0)) < 0.05
         && Math.abs(detailState.camY - (Number(camera.y) || 0)) < 0.05;
 }
@@ -142,9 +143,30 @@ export function isTerrainDetailSettled() {
 export function isTerrainOverlaySettled() {
     if (overlayBuild || !overlayState) return false;
     const camera = state.camera || {};
-    return Math.abs(overlayState.zoom - state.zoom) < 0.0001
+    return overlayState.key === detailContentKey()
+        && Math.abs(overlayState.zoom - state.zoom) < 0.0001
         && Math.abs(overlayState.camX - camera.x) < 0.05
         && Math.abs(overlayState.camY - camera.y) < 0.05;
+}
+
+// Read-only cache probe for browser proofs. It exposes which raster is serving
+// the viewport and which content key it was built for, so a test cannot accept
+// a settled camera over the previous season's or weather's pixels.
+export function terrainSettleDiagnostics() {
+    return {
+        mode: state.terrainMode || "",
+        contentKey: detailContentKey(),
+        detail: detailState ? {
+            key: detailState.key, zoom: detailState.zoom,
+            camX: detailState.camX, camY: detailState.camY,
+        } : null,
+        overlay: overlayState ? {
+            key: overlayState.key, zoom: overlayState.zoom,
+            camX: overlayState.camX, camY: overlayState.camY,
+        } : null,
+        detailBuilding: Boolean(detailBuild),
+        overlayBuilding: Boolean(overlayBuild),
+    };
 }
 
 export function drawTerrain(ctx) {
