@@ -18,7 +18,7 @@
 //   PERF_BASE_URL=https://kings-and-cards.pages.dev npm run test:coldstart:compare
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
 const ROOT = resolve(process.cwd());
@@ -41,6 +41,7 @@ const SCENARIOS = [
 await mkdir(ARTIFACTS, { recursive: true });
 
 function runScenario({ name, climate }) {
+    const startedAt = Date.now();
     const env = {
         ...process.env,
         PERF_CLIMATE: climate,
@@ -63,6 +64,7 @@ function runScenario({ name, climate }) {
     return {
         name,
         climate,
+        startedAt,
         status: result.status,
         signal: result.signal,
         stdout: result.stdout || "",
@@ -73,10 +75,20 @@ function runScenario({ name, climate }) {
 async function readReport(run) {
     try {
         const report = JSON.parse(await readFile(REPORT, "utf8"));
+        const generatedAt = Date.parse(report.generatedAt);
+        // A failed launch can leave the previous scenario's report behind. A
+        // comparison against that report would silently compare a climate to
+        // itself, so require a report this invocation actually wrote.
+        if (!Number.isFinite(generatedAt) || generatedAt < run.startedAt) {
+            throw new Error("stale report from " + report.generatedAt + " (run started " + new Date(run.startedAt).toISOString() + ")");
+        }
+        if (report.climate !== run.climate) {
+            throw new Error("report climate " + report.climate + " does not match " + run.climate);
+        }
         await copyFile(REPORT, resolve(ARTIFACTS, "swamp-coldstart-" + run.name + ".json"));
         return report;
     } catch (error) {
-        throw new Error("No report for " + run.name + ": " + error.message + "\n" + run.stderr.slice(-4000));
+        throw new Error("No fresh report for " + run.name + ": " + error.message + "\n" + run.stderr.slice(-4000));
     }
 }
 
@@ -88,6 +100,7 @@ function quietPhase(report) {
 
 const reports = {};
 for (const scenario of SCENARIOS) {
+    await rm(REPORT, { force: true });
     const run = runScenario(scenario);
     await writeFile(resolve(ARTIFACTS, "swamp-coldstart-" + scenario.name + ".log"), run.stdout + run.stderr);
     reports[scenario.name] = { run, report: await readReport(run) };

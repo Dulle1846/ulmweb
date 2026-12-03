@@ -1,13 +1,42 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.113.5`
-**Next development line:** `3.113.5-dev`
+**Current production version:** `3.113.6`
+**Next development line:** `3.113.6-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-12-03 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.113.6 — Blocked routes stop repeating the world scan
+
+A blocked resident's A* search checked the same tile's water, hazard and
+building footprint again from every neighbour that reached it. The search now
+records the first result for its duration: a tile already discovered keeps its
+known cost, and a tile that cannot be entered is closed for that search. Route
+choice, direction order, node budget and result order are unchanged; only the
+repeated world lookups are removed. A 36-route blocked-wall microbenchmark
+(`maxNodes` 1800, three paired runs) reduced p95 search time from 6.4–9.0 ms to
+4.4–5.9 ms.
+
+The cold-start comparator also deletes the previous report before each scenario
+and rejects a report older than the run or from another climate. A browser that
+fails to start can no longer leave the previous scenario's report behind to be
+compared against itself.
+
+Verification: 32/32 focused pathfinding, road, hazard and villager-determinism
+tests; the 25-year deterministic campaign at 10,040 ticks, every requirement
+complete, 1.515 ms/tick; and the complete `npm test` suite at **1,944/1,944**,
+0 skipped, 0 cancelled and 0 todo. The unchanged fog sprite guard still has four
+distinct lobes, four distinct gradients, twelve stops, four `beginPath`/`fill`
+pairs and its existing radius bounds.
+
+Release record: version `3.113.6`. The deploy workflow waits for the complete
+same-SHA Game Browser E2E matrix and derives the live receipt and version marker
+from that exact commit. The authoritative cold-start result is the matrix job's
+saved report, not a local rerun; the gate and its 33 ms p95, 15% over-33 and
+zero-long-task limits are unchanged.
 
 ## 3.113.5 — The spread window keeps its place
 

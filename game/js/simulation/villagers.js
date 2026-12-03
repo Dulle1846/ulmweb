@@ -634,10 +634,9 @@ export function isWalkable(x, y) {
 // could collide in one movement call. The search is unchanged, but its state
 // now lives in reusable typed arrays with generation stamps, so a node costs
 // an array slot instead of an object and a hash entry.
-const ASTAR_DIRECTIONS = Object.freeze([
-    [-1, 0, 1], [1, 0, 1], [0, -1, 1], [0, 1, 1],
-    [-1, -1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [1, 1, Math.SQRT2]
-]);
+const ASTAR_DX = Object.freeze([-1, 1, 0, 0, -1, 1, -1, 1]);
+const ASTAR_DY = Object.freeze([0, 0, -1, 1, -1, -1, 1, 1]);
+const ASTAR_STEP = Object.freeze([1, 1, 1, 1, Math.SQRT2, Math.SQRT2, Math.SQRT2, Math.SQRT2]);
 let astarBufferSize = 0;
 let astarCost = new Float64Array(0);
 let astarParent = new Int32Array(0);
@@ -772,13 +771,20 @@ function findPathDirect(startX,startY,targetX,targetY,maxNodes=1800){
         }
         astarClosed[current]=generation;visited++;
         const currentX=current%W,currentY=Math.floor(current/W);
-        for(const [dx,dy,stepCost] of ASTAR_DIRECTIONS){
+        for(let direction=0;direction<8;direction++){
+            const dx=ASTAR_DX[direction],dy=ASTAR_DY[direction];
             const nx=currentX+dx,ny=currentY+dy;
             if(nx<0||ny<0||nx>=W||ny>=H)continue;
             const next=ny*W+nx;
-            if(astarClosed[next]===generation||!isWalkable(nx+0.5,ny+0.5))continue;
+            if(astarClosed[next]===generation)continue;
+            if(astarSeen[next]!==generation&&!isWalkable(nx+0.5,ny+0.5)){
+                // A tile that cannot be entered is closed for this search. It
+                // cannot become walkable while the search runs, so every other
+                // neighbour need not repeat the water/hazard/building checks.
+                astarClosed[next]=generation;continue;
+            }
             if(dx!==0&&dy!==0&&(!isWalkable(currentX+dx+0.5,currentY+0.5)||!isWalkable(currentX+0.5,currentY+dy+0.5)))continue;
-            const nextCost=currentG+stepCost*getRoadTravelCost(nx+0.5,ny+0.5)*waterTravelCostAt(nx+0.5,ny+0.5);
+            const nextCost=currentG+ASTAR_STEP[direction]*getRoadTravelCost(nx+0.5,ny+0.5)*waterTravelCostAt(nx+0.5,ny+0.5);
             const known=astarSeen[next]===generation?astarCost[next]:Infinity;
             if(nextCost>=known)continue;
             astarSeen[next]=generation;astarCost[next]=nextCost;astarParent[next]=current;
