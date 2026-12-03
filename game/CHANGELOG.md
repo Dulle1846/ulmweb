@@ -1,13 +1,30 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.113.1`
-**Next development line:** `3.113.1-dev`
+**Current production version:** `3.113.2`
+**Next development line:** `3.113.2-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-12-02 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.113.2 — Low-end cold-start recovery for the optical forest wind
+
+The loose canopy leaves added in 3.113.1 were visually correct but still
+issued two independent Canvas2D fills per forest tuft. Under the shipped
+4x-throttled 70% render-scale profile that doubled p95 canvas draw from 6.3 ms
+to 12.5 ms and pushed both the savanna baseline and the swamp run to a 33.4 ms
+frame interval, so the cold-start comparison failed even though the frame path
+was bounded. Every loose leaf now joins one path and one fill per frame: the
+same two ellipses per tuft and the same continuous zoom fade, but the isolated
+renderer test's overlay median falls from 1.6–2.6 ms to 1.2–1.5 ms (3.66 ms in
+the loaded full-suite run, so the real verdict is the CI cold-start job). No
+tuft, scan, fill or frame budget was relaxed. Draw order now emits all loose
+leaves after the understory, and overlapping leaves composite once instead of
+once per fill; the two-ellipse geometry itself is unchanged. The 23-frame
+proof and all 29 focused optical tests are green; the full suite remains 1,930
+tests. No simulation, save schema or tick path changed.
 
 ## 3.113.1 — Optical quality 1.6, point-by-point polish
 

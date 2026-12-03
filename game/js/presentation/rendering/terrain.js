@@ -7807,6 +7807,15 @@ export function drawGrassland(ctx, px, py, cellPx, profile, s1, s2, s3, tick, zo
 // gives the meadow its wave motion without re-rasterising every planted tile.
 export const GRASSLAND_WIND_LIMITS = Object.freeze({ maxTufts: 44, maxExamined: 260 });
 
+// The two loose leaves above a baked crown are presentation geometry, kept in
+// one place so the batched fill and the geometry guard cannot drift apart.
+export function canopyLeafEllipses({ px, y, sway, s }) {
+    return [
+        { x: px - 2.1 * s + sway * 0.42, y, rx: 1.55 * s, ry: 0.5 * s, rotation: -0.18 },
+        { x: px + 2.6 * s + sway * 0.54, y: y - 2.4 * s, rx: 1.55 * s, ry: 0.5 * s, rotation: -0.42 },
+    ];
+}
+
 // The animated overlay only needs four values from each tile: whether it can
 // grow a tall tuft, its sway strength, its grass colour and its alpha. Deriving
 // the complete ecology profile (grasses, trees, fauna, goods, soils, hazards)
@@ -7883,6 +7892,12 @@ export function drawGrasslandWindOverlay(ctx, zoom, cam, canvas, probe = null) {
     let drawn = 0;
     let examined = 0;
     let cacheHits = 0;
+    // Loose canopy leaves share one season colour, wind sway and zoom fade.
+    // Batch their ellipses by style into a single fill instead of issuing two
+    // fills for every forest tuft; the software Canvas2D cold-start path is
+    // sensitive to those per-tuft fill calls even though the tuft cap is small.
+    const canopyBatches = new Map();
+    let canopyLeafCount = 0;
     let cacheMisses = 0;
     const { maxTufts, maxExamined } = GRASSLAND_WIND_LIMITS;
     // The four cached visual values do not depend on the clock hour. Sway and
@@ -8058,19 +8073,19 @@ export function drawGrasslandWindOverlay(ctx, zoom, cam, canvas, probe = null) {
                 // second per-frame tree pass or a cache rebuild.
                 const canopyFade = Math.max(0, Math.min(1, (s - 0.45) / 0.5));
                 if (canopyFade > 0.01) {
-                    const canopyY = py - cellPx * (0.52 + ((x * 3 + y * 5) % 7) * 0.035);
-                    ctx.globalAlpha = (0.13 + tuft.sway * 0.09) * overlayFade * canopyFade;
-                    ctx.fillStyle = tuft.colour;
-                    for (let leaf = 0; leaf < 2; leaf++) {
-                        const side = leaf === 0 ? -1 : 1;
-                        ctx.beginPath();
-                        ctx.ellipse(
-                            px + side * (2.1 + leaf * 0.5) * s + sway * (0.42 + leaf * 0.12),
-                            canopyY - leaf * 2.4 * s,
-                            1.55 * s, 0.5 * s, -0.3 - side * 0.12, 0, Math.PI * 2,
-                        );
-                        ctx.fill();
+                    const alpha = (0.13 + tuft.sway * 0.09) * overlayFade * canopyFade;
+                    const style = tuft.colour + "|" + alpha.toFixed(3);
+                    let batch = canopyBatches.get(style);
+                    if (!batch) {
+                        batch = { alpha, colour: tuft.colour, leaves: [] };
+                        canopyBatches.set(style, batch);
                     }
+                    batch.leaves.push({
+                        px,
+                        y: py - cellPx * (0.52 + ((x * 3 + y * 5) % 7) * 0.035),
+                        sway, s,
+                    });
+                    canopyLeafCount += 1;
                 }
             } else {
                 ctx.globalAlpha = (0.2 + tuft.sway * 0.16) * overlayFade;
@@ -8086,6 +8101,21 @@ export function drawGrasslandWindOverlay(ctx, zoom, cam, canvas, probe = null) {
             drawn += 1;
         }
     }
+    for (const batch of canopyBatches.values()) {
+        ctx.globalAlpha = batch.alpha;
+        ctx.fillStyle = batch.colour;
+        ctx.beginPath();
+        for (const leaf of batch.leaves) {
+            // Two loose leaves on opposite sides of the baked crown. They stay
+            // in one path per style so the whole canopy costs one fill per
+            // frame in the normal single-season case.
+            for (const ellipse of canopyLeafEllipses(leaf)) {
+                ctx.ellipse(ellipse.x, ellipse.y, ellipse.rx, ellipse.ry,
+                    ellipse.rotation, 0, Math.PI * 2);
+            }
+        }
+        ctx.fill();
+    }
     ctx.restore();
     if (!stopped) windFillCursor = null;
     windTileCacheStats.hits += cacheHits;
@@ -8098,6 +8128,7 @@ export function drawGrasslandWindOverlay(ctx, zoom, cam, canvas, probe = null) {
         probe.cacheMisses = cacheMisses;
         probe.cacheSize = windTileCache.size;
         probe.cacheGeneration = windTileCacheStats.generation;
+        probe.canopyLeaves = canopyLeafCount;
     }
 }
 

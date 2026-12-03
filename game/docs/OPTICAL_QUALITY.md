@@ -1,6 +1,6 @@
 # Optische Qualität 1.6
 
-**Status:** implemented and verified in Chromium Canvas2D for the 3.113.1 release; deployment follows the release gate.
+**Status:** implemented and verified in Chromium Canvas2D for the 3.113.2 release; deployment follows the release gate.
 
 The realm already had a seasonal sun, a cached terrain layer, authored trees,
 weather overlays and five zoom bands. 1.6 does not add a second renderer or a
@@ -30,7 +30,7 @@ same functions, not separate effect tables.
 | **1.6.2 Sun position** | Dawn, noon, dusk and midnight produce different shadow directions and light. | `solarVector()` returns elevation, azimuth, direction, `shadowX`/`shadowY` and a bounded step. `beginOpticalFrame()` records the same reading once per frame. | Four building frames at 06:00, 12:00, 18:00 and 23:00; JSON diagnostics record azimuth, elevation and shadow signs. |
 | **1.6.3 Time-of-day lighting** | Dawn/dusk warm the sun-facing side; night cools the map; warm windows fade through dusk instead of switching at midnight. | `daylightState()` returns a continuous `gradientStrength` and a mixed colour; `drawDaylightOverlay()` uses the same gradient mode at every hour, with all stops converging to the flat veil at strength 0. `nightLightFactor()` and `drawNightLights()` place two roof-anchored warm panes and a soft glow over real buildings. | Unit tests sample the full 04:00–08:00 and 16:00–22:00 shoulders at one-minute steps and require no alpha step above 0.01, including the night-phase boundary at solar altitude −0.15; a recorder test proves the overlay stays in gradient mode across the 05:24–05:30 and 18:24–18:36 boundary samples, and the aerial colour is checked for a smooth channel change at both boundaries. The 23:00 frame requires `nightLights > 0`; every frame records phase and alpha. |
 | **1.6.4 Fog** | Fog weather becomes five to seven slow, seeded banks over the lit world instead of a flat green wash. | `fogBanks()` / `drawFogBanks()`; a low per-frame veil plus three to seven seeded banks, each capped at `0.11–0.22` alpha, and the count is budget-capped. | A same-camera, same-zoom, same-day clear reference frame and the `fog` frame require `fogBanks >= 3` and a measured scene-luminance lift; unit test proves deterministic drift and the seven-bank cap. |
-| **1.6.5 Vegetation in wind** | At rooftop/landscape zoom grass, the forest understory and loose canopy leaves move every frame; the baked crown silhouette keeps its authored seasonal wind and refreshes on the settled season/tick path. | Existing canopy wind; `drawGrasslandWindOverlay()` gains a bounded forest-understory pass plus two leaf clusters above each stable forest candidate, cached independently of the zoom fade; `opticalWindMultiplier()` drives the seasonal motes. | Understory unit test checks the live stroke and canopy-leaf fill, repeats the exact same tick, and proves the leaf x positions move on a later tick; a zoom-through test proves the wind cache is not cleared by the fade. The leaf pass fades continuously with zoom instead of switching at a threshold. The spring/wind hash pair is only a smoke check because pollen also moves. The crown silhouette itself stays baked, while the loose leaves visibly respond per frame. |
+| **1.6.5 Vegetation in wind** | At rooftop/landscape zoom grass, the forest understory and loose canopy leaves move every frame; the baked crown silhouette keeps its authored seasonal wind and refreshes on the settled season/tick path. | Existing canopy wind; `drawGrasslandWindOverlay()` gains a bounded forest-understory pass plus two leaf clusters above each stable forest candidate, cached independently of the zoom fade. All loose leaves share one path and one fill per frame; `opticalWindMultiplier()` drives the seasonal motes. | Understory unit test checks the live stroke and asserts every loose leaf is batched into one fill, repeats the exact same tick, and proves the leaf x positions move on a later tick; a zoom-through test proves the wind cache is not cleared by the fade. The leaf pass fades continuously with zoom instead of switching at a threshold. The spring/wind hash pair is only a smoke check because pollen also moves. The crown silhouette itself stays baked, while the loose leaves visibly respond per frame. |
 | **1.6.6 Water animation** | Rivers, lakes and other open water carry small moving highlights; floodplain ground is damp land and is deliberately excluded, as are ice and unexplored cells. | `waterRippleSamples()` reads the live hydrology grid and excludes floodplain ground; `drawWaterMotion()` paints a capped sample of arcs over the cached water wash. | Water A/B frames show a shallow-sea surface; the proof requires a measured blue-water share plus a changed signature of only the blue water pixels in a 320×320 centre crop, so dust motes cannot fake the ripple proof. Unit test asserts live hydrology use, viewport clipping, floodplain exclusion, the 180-sample cap and the hard 6,000-cell examination cap for an empty-water viewport. |
 | **1.6.7 Particle effects** | Pollen in spring, dust in summer, leaves in autumn, sparse frost in winter and fireflies on summer nights that fade in and out over a one-hour shoulder. Rain, snow and fog stay owned by weather. | `ambientKind()` / `ambientMotes()` / `drawAmbientMotes()`; deterministic positions and wind response, maximum 34 motes. | Four seasonal frames; unit tests cover kind selection, determinism, wind, the firefly fade, the aerial-colour boundary and the reduced-motion off path. |
 | **1.6.8 View distance / aerial perspective** | The screen edge is hazier than the centre; the effect grows with distance and fog, and turns cool at night. | `aerialPerspectiveFor()` / `drawAerialPerspective()` use one cached screen-sized radial gradient and a maximum alpha of 0.28. | Every frame records `hazeAlpha`; the landscape frame is the strongest; unit test caps fog haze. |
@@ -76,6 +76,10 @@ npm test
 npm run test:campaign
 ```
 
+`npm run test:coldstart:compare` exercises the 4x-throttled, 70%-scale
+savanna/swamp profile separately; the loose canopy is batched into one fill so
+the 44-tuft overlay adds one path, not 88 independent fills.
+
 `npm run test:optical-quality` starts a real seed, pauses the clock and drives
 the production Canvas2D path. It captures 23 frames: four solar positions, a noon rooftop shadow, exterior
 dawn/noon/dusk shadow frames, a winter-dawn long shadow, an open-water pair,
@@ -110,7 +114,12 @@ The full suite count is recorded in the release changelog after the final run.
   every frame. The baked crown silhouette keeps the existing canopy wind and
   does not sway independently between terrain-cache rebuilds, avoiding a
   second per-frame tree pass; the leaf clusters above it carry the visible
-  per-frame crown motion at the same bounded 44-tuft overlay budget.
+  per-frame crown motion at the same bounded 44-tuft overlay budget. They are
+  one Canvas2D fill per frame, not one fill per tuft; that keeps the
+  software-Canvas cold-start path inside its existing draw budget without
+  changing the two-ellipse geometry or the continuous zoom fade. The batch is
+  emitted after the understory, so overlapping leaves composite once rather
+  than once per fill; the rendered proof is the visual check for that ordering.
 - Fog banks, motes, water highlights and window lights are presentation only.
   They do not change yields, weather, hydrology, fire, growth or saves. The
   solar footprint fades to zero below the horizon; the warm window panes are

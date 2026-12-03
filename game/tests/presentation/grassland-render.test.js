@@ -18,6 +18,7 @@ import {
     drawTerrain,
     drawGrasslandTree,
     drawGrasslandWindOverlay,
+    canopyLeafEllipses,
     GRASSLAND_WIND_LIMITS,
     grasslandWindCacheStats,
 } from "../../js/presentation/rendering/terrain.js";
@@ -573,6 +574,25 @@ test("forest understory joins the live wind overlay without a second renderer", 
         && operation.fillStyle === "#466f36" && operation.globalAlpha > 0.08);
     assert.ok(leaves.length > 0,
         "loose canopy leaves must catch the live wind above the baked crown");
+    assert.equal(leaves.length, probe.canopyLeaves * 2,
+        "every live canopy tuft must keep both authored leaf ellipses");
+    assert.equal(recorder.operations.filter(operation => operation.op === "fill"
+        && operation.fillStyle === "#466f36").length, 1,
+    "the live canopy must batch every loose leaf into one fill");
+    const authored = canopyLeafEllipses({ px: 10, y: 20, sway: 2, s: 3 });
+    assert.equal(authored.length, 2, "the canopy contract is two leaves per tuft");
+    assert.ok(Math.abs(authored[0].x - 4.54) < 1e-9
+        && Math.abs(authored[0].y - 20) < 1e-9
+        && Math.abs(authored[0].rx - 4.65) < 1e-9
+        && Math.abs(authored[0].ry - 1.5) < 1e-9
+        && Math.abs(authored[0].rotation + 0.18) < 1e-9,
+    "the first canopy leaf keeps its authored offset, size and rotation");
+    assert.ok(Math.abs(authored[1].x - 18.88) < 1e-9
+        && Math.abs(authored[1].y - 12.8) < 1e-9
+        && Math.abs(authored[1].rx - 4.65) < 1e-9
+        && Math.abs(authored[1].ry - 1.5) < 1e-9
+        && Math.abs(authored[1].rotation + 0.42) < 1e-9,
+    "the second canopy leaf keeps its authored offset, size and rotation");
     state.tick += 600;
     const later = renderOverlay(1280, 720, 1.2, {});
     const laterAgain = renderOverlay(1280, 720, 1.2, {});
