@@ -237,8 +237,14 @@ export function entityShadowFor(value, season = "summer", scale = 1, weather = "
 // thousands of trees per re-raster and one short-lived object per tree was
 // enough garbage to show up as scavenge spikes on a throttled CPU. Callers that
 // keep the result (tests, previews) simply omit the last argument.
+// Module scope on purpose: a dense swamp calls this once per tree per bake, and
+// a per-call closure was another short-lived object on that path.
+function finiteOr(value, fallback) {
+    return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
 export function treeShadowFor(sun, light, scale = 1, ageScale = 1, shore = false, out = null) {
-    const numeric = (value, fallback) => (typeof value === "number" && Number.isFinite(value) ? value : fallback);
+    const numeric = finiteOr;
     const s = Math.max(0.2, Math.min(8, numeric(scale, 1)));
     const age = Math.max(0.4, Math.min(3, numeric(ageScale, 1)));
     const elevation = Math.max(0.12, Math.min(1.18, numeric(sun?.elevation, 0.8)));
