@@ -146,7 +146,12 @@ function currentEntityShadow(scale) {
 // the rooftops and the woods, so sunrise moves every shadow in the realm
 // together and a fog bank softens all of them instead of only the buildings.
 // One ellipse per visible body, capped by the existing entity culling; there is
-// no extra world scan and no per-frame allocation.
+// no extra world scan and no per-frame allocation. The fill colour is cached by
+// its quantised alpha and carries that alpha itself, so a pool costs one style
+// assignment and one fill instead of a save/restore pair around every body on
+// the cold-start path.
+let poolStyleAlpha = -1;
+let poolStyleFill = "";
 export function paintEntityShadow(ctx, px, py, scale, radius, alphaScale = 1) {
     if (!ctx) return 0;
     const pose = currentEntityShadow(scale);
@@ -158,15 +163,17 @@ export function paintEntityShadow(ctx, px, py, scale, radius, alphaScale = 1) {
     // it and the offset below pushes it past the feet.
     const rx = Math.max(1.1, body * 1.3 + pose.reach * 0.18);
     const ry = Math.max(0.8, body * 0.46 + pose.reach * 0.08);
-    ctx.save();
-    ctx.globalAlpha = Math.min(0.42, pose.alpha * Math.max(0.2, Number(alphaScale) || 1));
-    // Sky shadow, not soot: the daylight blend and night veil already own the
-    // palette, so the footprint only removes a little light from the ground.
-    ctx.fillStyle = "#070d12";
+    const alpha = Math.round(Math.min(0.42, pose.alpha * Math.max(0.2, Number(alphaScale) || 1)) * 100) / 100;
+    if (alpha !== poolStyleAlpha) {
+        poolStyleAlpha = alpha;
+        // Sky shadow, not soot: the daylight blend and night veil already own
+        // the palette, so the footprint only removes a little light.
+        poolStyleFill = `rgba(7, 13, 18, ${alpha})`;
+    }
+    ctx.fillStyle = poolStyleFill;
     ctx.beginPath();
     ctx.ellipse(px + pose.x * 0.8, py + pose.y * 0.8, rx, ry, pose.angle, 0, Math.PI * 2);
     ctx.fill();
-    ctx.restore();
     entityShadowPaints += 1;
     return 1;
 }

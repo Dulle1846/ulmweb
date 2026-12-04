@@ -21,7 +21,9 @@ rain and storm sit on the same table, and an unknown weather name falls back
 to a mild dim so an old save keeps its grounding.
 
 Every visible body now paints one sun-facing ground ellipse through the same
-shared reading, counted per presented frame. At 17:45 a villager carries a
+shared reading, counted per presented frame. Each pool bakes its alpha into a
+cached fill colour, so a body costs one style assignment and one fill rather
+than a save/restore pair on the cold-start path. At 17:45 a villager carries a
 readable pool to the east; at 23:00 the count is zero, because the sun is
 gone. The cached rooftop badge no longer bakes its own fixed pill, so noon has
 exactly one body shadow and midnight has none, at the zoom most players use. A
