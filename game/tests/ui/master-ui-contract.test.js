@@ -251,7 +251,7 @@ test("settings expose local save slots, import/export and version/credits metada
   assert.ok(html.includes('id="export-save-btn"'));
   assert.ok(html.includes('id="import-save-input"'));
   assert.ok(html.includes('id="save-archive-status"'));
-  assert.ok(html.includes("KINGS &amp; CARDS · <b>v3.113.7</b>"));
+  assert.ok(html.includes("KINGS &amp; CARDS · <b>v3.113.8</b>"));
   assert.ok(management.includes('data-command="crown-grain"'));
   assert.ok(management.includes('data-command="crown-water"'));
   assert.ok(management.includes('data-command="crown-housing"'));
@@ -266,7 +266,10 @@ test("settings expose local save slots, import/export and version/credits metada
   assert.ok(main.includes("setRealmTransition(true)"),"load must hold the transition gate");
   assert.ok(main.includes("await loadSnapshotIntoGame"),"load callers must await the gated path");
   assert.ok(main.includes("let loadInFlight=false"),"a second load must not start while one is gated");
-  assert.ok(inputJs.includes(".screen-overlay,.realm-transition"),"the load gate must block map shortcuts");
+  assert.ok((main.match(/loadInFlight/g)||[]).length>=6,"the archive import and the load path must share the in-flight guard");
+  assert.ok(inputJs.includes('querySelectorAll(".screen-overlay")'),"overlays must be read by their visible class");
+  assert.ok(inputJs.includes('getElementById("realm-transition")?.hidden===false'),"the realm gate is hidden by its hidden attribute, not the class");
+  assert.ok(inputJs.includes("stopImmediatePropagation"),"the realm gate must block document-level shortcuts while visible");
   assert.ok(main.includes("restoreEconomyCycleState"));
   assert.ok(economyCycle.includes("ECONOMY_HISTORY_LIMIT"));
   assert.ok(hud.includes(".save-slot"));

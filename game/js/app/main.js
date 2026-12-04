@@ -1263,6 +1263,11 @@ function exportRealm(){
 
 async function importRealm(file){
     if(!file)return;
+    if(loadInFlight){
+        setArchiveStatus("A realm load is already in progress.");
+        return;
+    }
+    loadInFlight=true;
     try{
         const payload=JSON.parse(await file.text());
         const snapshot=payload&&typeof payload==="object"&&payload.snapshot&&typeof payload.snapshot==="object"&&!Array.isArray(payload.snapshot)?payload.snapshot:payload;
@@ -1304,6 +1309,8 @@ async function importRealm(file){
     }catch(error){
         setArchiveStatus("Import failed: "+error.message);
         showStatus("Import failed: "+error.message);
+    }finally{
+        loadInFlight=false;
     }
 }
 

@@ -2040,6 +2040,22 @@ try{
         return {tick:state.tick,paused:state.isPaused};
     });
     assert.equal(loadedState.paused,true,"the restored realm must be paused before ecology is sampled");
+    assert.equal(await page.evaluate(()=>document.getElementById("realm-transition")?.hidden),true,"the realm gate must be closed after load");
+    // The gate is hidden with the `hidden` attribute, not the `.hidden` class.
+    // This real key press catches an input guard that reads the wrong one and
+    // leaves every map shortcut dead after the first load.
+    const cameraBeforeKey=await page.evaluate(async()=>(await import("./js/core/state.js")).state.camera.x);
+    await page.evaluate(()=>{if(document.activeElement instanceof HTMLElement)document.activeElement.blur();});
+    await page.keyboard.press("ArrowRight");
+    await page.waitForTimeout(120);
+    const cameraAfterRight=await page.evaluate(async()=>(await import("./js/core/state.js")).state.camera.x);
+    let keyboardMoved=cameraAfterRight!==cameraBeforeKey;
+    if(!keyboardMoved){
+        await page.keyboard.press("ArrowLeft");
+        await page.waitForTimeout(120);
+        keyboardMoved=(await page.evaluate(async()=>(await import("./js/core/state.js")).state.camera.x))!==cameraAfterRight;
+    }
+    assert.equal(keyboardMoved,true,"map arrow keys must pan the camera after the load gate closes");
     const loadedTick=loadedState.tick;
     const loadStatus=(await page.locator("#status-message").innerText()).trim();
     assert.ok(loadStatus.includes("Loaded realm"),"load must succeed; actual status: "+loadStatus);
