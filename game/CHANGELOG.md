@@ -18,7 +18,10 @@ tick. The pass now counts the tile map once and increments that count only when
 it inserts a disturbance, so the mature wetland is not copied on every miss.
 The deterministic attempt order, seed, thresholds and saved records are
 unchanged; this removes allocation and garbage-collection jitter rather than
-relaxing a budget.
+relaxing a budget. The daily predator-pressure neighbourhood also resolves its
+fixed 3.4-tile weights once and uses numeric tile keys, so a wetland with
+active wolf, lynx or bear herds no longer allocates thousands of short-lived
+coordinate strings per simulated day.
 
 Verification: the complete `npm test` suite at **1,944/1,944**, 0 skipped,
 0 cancelled and 0 todo; the 25-year campaign remains at **10,040 ticks** with

@@ -928,6 +928,22 @@ export function damageHazardHerds(fraction = 0.1, key = "hazard-herd") {
     return { affected, lost };
 }
 
+// The predator neighbourhood is fixed, so resolve its 3.4-tile footprint once
+// instead of calling Math.hypot for every predator cell on every simulated
+// day. The weights are the same values the old inline loop computed.
+const PREDATOR_OFFSETS = (() => {
+    const offsets = [];
+    for (let dy = -3; dy <= 3; dy++) {
+        for (let dx = -3; dx <= 3; dx++) {
+            const distance = Math.hypot(dx, dy);
+            if (distance > 3.4) continue;
+            offsets.push({ dx, dy, weight: Math.max(0, 1 - distance / 4) });
+        }
+    }
+    return Object.freeze(offsets);
+})();
+const PRESSURE_KEY_STRIDE = 100000;
+
 // A bounded trophic pass. Prey biomass and predator pressure are aggregated by
 // tile once per update, so adding wolves does not turn every prey herd into a
 // full scan of all 240 herds on every day.
@@ -950,14 +966,13 @@ function buildFaunaPressureMaps(model) {
     const predatorPressure = new Map();
     for (const [key, population] of predatorTiles) {
         const [x, y] = key.split(":").map(Number);
-        for (let dy = -3; dy <= 3; dy++) {
-            for (let dx = -3; dx <= 3; dx++) {
-                const distance = Math.hypot(dx, dy);
-                if (distance > 3.4) continue;
-                const target = (x + dx) + ":" + (y + dy);
-                const weight = Math.max(0, 1 - distance / 4);
-                predatorPressure.set(target, (predatorPressure.get(target) || 0) + population * weight * 0.035);
-            }
+        // Numeric keys avoid one short-lived string per neighbour cell per
+        // predator per day, which is the largest allocation source in the
+        // swamp quiet phase. Coordinates are small non-negative integers, so
+        // the stride cannot collide.
+        for (const offset of PREDATOR_OFFSETS) {
+            const target = (x + offset.dx) * PRESSURE_KEY_STRIDE + (y + offset.dy);
+            predatorPressure.set(target, (predatorPressure.get(target) || 0) + population * offset.weight * 0.035);
         }
     }
     return { preyTiles, predatorPressure };
@@ -1130,7 +1145,7 @@ export function updateForestFauna(days = 1) {
                 * (spec.predator && preyBiomass < 2 ? 1.7 : 1);
             const effectiveCapacity = Math.max(1, capacity * predatorCondition);
             const before = herd.population;
-            const predationPressure = spec.predator ? 0 : (pressureMaps.predatorPressure.get(herd.x + ":" + herd.y) || 0);
+            const predationPressure = spec.predator ? 0 : (pressureMaps.predatorPressure.get(herd.x * PRESSURE_KEY_STRIDE + herd.y) || 0);
             // 117/118/119 act on the same daily step as the existing herd
             // model. The record is pure; carrion is the only short-lived input
             // and it is bounded to the current tile.
