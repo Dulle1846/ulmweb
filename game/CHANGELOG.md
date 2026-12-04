@@ -1,13 +1,29 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.113.8`
-**Next development line:** `3.113.8-dev`
+**Current production version:** `3.113.9`
+**Next development line:** `3.113.9-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-12-03 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.113.9 — A disturbance spawn no longer rebuilds the wetland
+
+The cold-start gate exposed a late allocation in the forest disturbance pass.
+Each spawn attempt rebuilt an array of every disturbed tile just to compare it
+with the cap, and a dense swamp can make up to 96 rejected attempts in one
+tick. The pass now counts the tile map once and increments that count only when
+it inserts a disturbance, so the mature wetland is not copied on every miss.
+The deterministic attempt order, seed, thresholds and saved records are
+unchanged; this removes allocation and garbage-collection jitter rather than
+relaxing a budget.
+
+Verification: the complete `npm test` suite at **1,944/1,944**, 0 skipped,
+0 cancelled and 0 todo; the 25-year campaign remains at **10,040 ticks** with
+every requirement complete. No threshold, baseline, FPS, render scale, save
+format or tolerance changed.
 
 ## 3.113.8 — Map keys survive the realm gate
 

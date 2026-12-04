@@ -529,6 +529,11 @@ function spawnDisturbance(model) {
     const width = Number(state.worldW) || 0;
     const height = Number(state.worldH) || 0;
     if (!geo || !width || !height) return null;
+    // The rejection loop can make 96 attempts. Rebuilding a key array for the
+    // tile cap on every miss allocated the whole mature swamp repeatedly and
+    // produced avoidable GC jitter on the cold-start budget. The count only
+    // changes when this pass inserts a tile.
+    let tileCount = Object.keys(model.tiles).length;
     for (let attempt = 0; attempt < 96; attempt++) {
         const eventSeed = forestRngSeedFor("events", model.seed, model.events + 1, model.day + 1);
         const hash = hash32(eventSeed, attempt, 0x53544f52);
@@ -540,7 +545,7 @@ function spawnDisturbance(model) {
         // A recovered tile is available for a later disturbance. An active
         // fresh/regrowth/young/recovering tile is not disturbed again.
         if (existing && forestSuccessionStage(existing.kind, existing.age)?.id !== "recovered") continue;
-        if (!existing && Object.keys(model.tiles).length >= MAX_TILES) continue;
+        if (!existing && tileCount >= MAX_TILES) continue;
         if (!geo.forestCapacity?.[index] || Number(geo.forestStock?.[index] || 0) < 18) continue;
         const stand = standAtTile(geo, x, y);
         if (!stand?.forest || stand.type === "cutover") continue;
@@ -569,6 +574,7 @@ function spawnDisturbance(model) {
             typeId: stand.regionalTypeId || null, typeLabel: stand.regionalLabel || null,
             year: Math.max(1, Math.floor(number(state.year, 1))), area: 1,
         };
+        tileCount++;
         activateKey(model, key);
         model.events++;
         model.lastEventDay = model.day;
