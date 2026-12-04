@@ -149,6 +149,13 @@ export function isTerrainOverlaySettled() {
         && Math.abs(overlayState.camY - camera.y) < 0.05;
 }
 
+// The canopy raster is a sun-and-season surface. Weather repaints roofs and
+// bodies (see daylight.js) but a fog or storm change used to re-rasterise the
+// whole swamp viewport; this probe keeps that regression out for good.
+export function terrainDetailContentKeyForTest() {
+    return detailContentKey();
+}
+
 export function drawTerrain(ctx) {
     const zoom = state.zoom;
     const cam = state.camera;

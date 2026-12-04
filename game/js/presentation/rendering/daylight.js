@@ -244,17 +244,16 @@ function finiteOr(value, fallback) {
 }
 
 export function treeShadowFor(sun, light, scale = 1, ageScale = 1, shore = false, out = null) {
-    const numeric = finiteOr;
-    const s = Math.max(0.2, Math.min(8, numeric(scale, 1)));
-    const age = Math.max(0.4, Math.min(3, numeric(ageScale, 1)));
-    const elevation = Math.max(0.12, Math.min(1.18, numeric(sun?.elevation, 0.8)));
+    const s = Math.max(0.2, Math.min(8, finiteOr(scale, 1)));
+    const age = Math.max(0.4, Math.min(3, finiteOr(ageScale, 1)));
+    const elevation = Math.max(0.12, Math.min(1.18, finiteOr(sun?.elevation, 0.8)));
     const low = Math.max(0, 1.18 - elevation);
-    const horizon = light ? clamp01((numeric(light.altitude, 1) + 0.03) / 0.2) : 1;
+    const horizon = light ? clamp01((finiteOr(light.altitude, 1) + 0.03) / 0.2) : 1;
     const reach = (4.5 + age * 2.2) * s * (0.72 + low * 1.45);
     const result = out || { reach: 0, offsetX: 0, offsetY: 0, radiusX: 0, radiusY: 0, alpha: 0 };
     result.reach = reach;
-    result.offsetX = numeric(sun?.shadowX, 0.35) * reach;
-    result.offsetY = numeric(sun?.shadowY, -0.2) * reach * 0.55;
+    result.offsetX = finiteOr(sun?.shadowX, 0.35) * reach;
+    result.offsetY = finiteOr(sun?.shadowY, -0.2) * reach * 0.55;
     result.radiusX = (shore ? 9.5 : 7.4) * s * age;
     result.radiusY = (shore ? 2.9 : 2.5) * s * (0.7 + age * 0.3);
     // Canopy pools are baked into the terrain raster. Weather must not key that

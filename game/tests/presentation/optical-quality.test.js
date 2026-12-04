@@ -16,6 +16,7 @@ import {
     districtShadowAlpha, drawEntity, entityShadowPaintsForTest, paintEntityShadow,
     resetEntityShadowPaints,
 } from "../../js/presentation/rendering/entities.js";
+import { terrainDetailContentKeyForTest } from "../../js/presentation/rendering/terrain.js";
 import { TYPE } from "../../js/core/types.js";
 import { WATER_TYPE_BY_CODE } from "../../js/world/water.js";
 
@@ -581,5 +582,37 @@ test("beginOpticalFrame records the shared sun and resets per-frame counts", () 
         assert.equal(opticalWindMultiplier("clear"), 1);
     } finally {
         Object.assign(state, original);
+    }
+});
+
+test("the canopy content key ignores weather but follows the quarter-hour sun", () => {
+    const before = {
+        weather: state.weather,
+        timeOfDay: state.timeOfDay,
+        dayOfYear: state.dayOfYear,
+        seasonIndex: state.seasonIndex,
+        terrainCacheRevision: state.terrainCacheRevision,
+    };
+    try {
+        state.timeOfDay = 12;
+        state.dayOfYear = 150;
+        state.seasonIndex = 1;
+        state.terrainCacheRevision = 7;
+        state.weather = "clear";
+        const clear = terrainDetailContentKeyForTest();
+        for (const weather of ["fog", "storm", "rain", "snow", "overcast"]) {
+            state.weather = weather;
+            assert.equal(terrainDetailContentKeyForTest(), clear,
+                weather + " must not re-key the baked canopy");
+        }
+        state.timeOfDay = 12.25;
+        assert.notEqual(terrainDetailContentKeyForTest(), clear,
+            "a quarter-hour sun move must still re-key the canopy");
+    } finally {
+        state.weather = before.weather;
+        state.timeOfDay = before.timeOfDay;
+        state.dayOfYear = before.dayOfYear;
+        state.seasonIndex = before.seasonIndex;
+        state.terrainCacheRevision = before.terrainCacheRevision;
     }
 });
