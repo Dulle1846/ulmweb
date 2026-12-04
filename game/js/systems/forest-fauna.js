@@ -749,7 +749,7 @@ function maybeMigrate(model, herd, current, day, occupied) {
     // crowded. This is the difference between a corridor report and a corridor.
     if (!crowded && currentCorridor < 0.16) return false;
     const candidates = neighbourCandidates(herd, spec.mobility)
-        .filter(candidate => !occupied.get(candidate.x + ":" + candidate.y))
+        .filter(candidate => !occupied.get(candidate.x * PRESSURE_KEY_STRIDE + candidate.y))
         .filter(candidate => {
             const corridor = forestProcessFactorsFor({
                 herd, stand: candidate.stand, day: model.day,
@@ -953,7 +953,7 @@ function buildFaunaPressureMaps(model) {
     for (const herd of model.herds) {
         const spec = SIMULATED_SPECIES[herd.species];
         if (!spec) continue;
-        const key = herd.x + ":" + herd.y;
+        const key = herd.x * PRESSURE_KEY_STRIDE + herd.y;
         if (spec.predator) {
             predatorTiles.set(key, (predatorTiles.get(key) || 0) + Math.max(0, herd.population));
             continue;
@@ -965,7 +965,8 @@ function buildFaunaPressureMaps(model) {
     }
     const predatorPressure = new Map();
     for (const [key, population] of predatorTiles) {
-        const [x, y] = key.split(":").map(Number);
+        const x = Math.floor(key / PRESSURE_KEY_STRIDE);
+        const y = key % PRESSURE_KEY_STRIDE;
         // Numeric keys avoid one short-lived string per neighbour cell per
         // predator per day, which is the largest allocation source in the
         // swamp quiet phase. Coordinates are small non-negative integers, so
@@ -991,7 +992,7 @@ function preyBiomassAt(preyTiles, x, y, species, radius = 4) {
     for (let dy = -radius; dy <= radius; dy++) {
         for (let dx = -radius; dx <= radius; dx++) {
             if (Math.abs(dx) + Math.abs(dy) > radius + 1) continue;
-            const row = preyTiles.get((x + dx) + ":" + (y + dy));
+            const row = preyTiles.get((x + dx) * PRESSURE_KEY_STRIDE + (y + dy));
             if (!row) continue;
             for (const id of wanted) total += row.bySpecies[id] || 0;
         }
@@ -1100,7 +1101,7 @@ export function updateForestFauna(days = 1) {
         // contains two herds on one tile.
         const occupied = new Map();
         for (const herd of model.herds) {
-            const key = herd.x + ":" + herd.y;
+            const key = herd.x * PRESSURE_KEY_STRIDE + herd.y;
             occupied.set(key, (occupied.get(key) || 0) + 1);
         }
         let resolvedHerds = 0;
@@ -1172,11 +1173,11 @@ export function updateForestFauna(days = 1) {
             herd.trend = herd.population > before + 0.2 ? "growing" : herd.population < before - 0.2 ? "declining" : "stable";
             const oldX = herd.x, oldY = herd.y;
             if (canMigrate && maybeMigrate(model, herd, resolved || { capacity, stand: null }, model.day, occupied)) {
-                const oldKey = oldX + ":" + oldY;
+                const oldKey = oldX * PRESSURE_KEY_STRIDE + oldY;
                 const remaining = (occupied.get(oldKey) || 0) - 1;
                 if (remaining > 0) occupied.set(oldKey, remaining);
                 else occupied.delete(oldKey);
-                const newKey = herd.x + ":" + herd.y;
+                const newKey = herd.x * PRESSURE_KEY_STRIDE + herd.y;
                 occupied.set(newKey, (occupied.get(newKey) || 0) + 1);
             }
 
@@ -1194,7 +1195,7 @@ export function updateForestFauna(days = 1) {
                     !model.herds.some(other => other.x === candidate.x && other.y === candidate.y)
                     && !additions.some(other => other.x === candidate.x && other.y === candidate.y));
                 if (target) {
-                    const targetKey = target.x + ":" + target.y;
+                    const targetKey = target.x * PRESSURE_KEY_STRIDE + target.y;
                     occupied.set(targetKey, (occupied.get(targetKey) || 0) + 1);
                     const split = Math.max(1, Math.round(herd.population * 0.26 * 10) / 10);
                     herd.population = Math.round((herd.population - split) * 10) / 10;

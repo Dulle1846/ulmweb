@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.113.12`
-**Next development line:** `3.113.12-dev`
+**Current production version:** `3.113.13`
+**Next development line:** `3.113.13-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -9,13 +9,27 @@
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and same-SHA CI links.
 
-## 3.113.12 — Keep the cold-start comparison on the vsync tick
+## 3.113.13 — Allocate the fauna maps by coordinate
+
+The swamp cold start still sat close enough to the 5% missed-frame boundary
+that its p95 could land on the next vsync tick while savanna stayed on 16.7 ms,
+even though swamp app work was only 1.3 ms above the baseline. The daily
+predator-pressure and herd-occupancy maps now use the same numeric coordinate
+keys as the predator neighbourhood. This removes two short-lived strings per
+herd and per neighbouring prey cell per day without changing any herd decision,
+order or save field. The 25-year campaign completes at 10,040 ticks and the 43
+affected fauna and ecology tests pass. No threshold, scenario, FPS, render scale,
+save format or tolerance changed.
+
+## 3.113.12 — Release candidate: keep the cold-start comparison on the vsync tick
 
 The absolute cold-start budget now judges active app frames, so a host gap
 with no app work cannot fail a scenario that met every app budget. The
 swamp-versus-savanna p95 comparison stays on the raw vsync-quantized interval:
 that value is stable enough for a one-tick allowance, while active p95 is a
 continuous scheduler measurement and made two healthy runs differ by 2.5 ms.
+This candidate was superseded by 3.113.13 because the swamp tick still landed
+on the wrong side of the 5% missed-frame boundary.
 The budgets remain 33 ms p95, 15% over 33 ms, 3% over 50 ms, zero long tasks
 and swamp app work within 3 ms of savanna. Raw and active values are both
 reported. No threshold, scenario, FPS, render scale or tolerance changed.
