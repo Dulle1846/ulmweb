@@ -193,6 +193,12 @@ export function setupInput(){
     // a pointer. Text entry, open dialogs and focused controls keep their own
     // key handling.
     window.addEventListener("keydown",event=>{
+        // A load holds a full-screen gate while the first raster settles. No
+        // shortcut, pause toggle or load request may reach the realm under it.
+        if(document.getElementById("realm-transition")?.hidden===false){
+            event.preventDefault();
+            return;
+        }
         if(event.key==="Escape"){
             if(cardPointerId!==null)endCardDrag();
             if(state.buildTool){cancelWorkshopTool();return;}
@@ -463,7 +469,7 @@ function closeTopModal(){
 }
 function isMapInputBlocked(){
     if(state.buildTool||isWorkshopOpen()||state.directBuildType||getRoadBuildMode())return true;
-    for(const el of document.querySelectorAll(".screen-overlay")){
+    for(const el of document.querySelectorAll(".screen-overlay,.realm-transition")){
         if(!el.classList.contains("hidden"))return true;
     }
     return false;

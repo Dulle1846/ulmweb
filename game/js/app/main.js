@@ -1097,7 +1097,18 @@ async function loadSnapshotIntoGame(profile,snapshot){
     startSoundtrack().catch(()=>{});
 }
 
+let loadInFlight=false;
 async function loadCurrentGame(){
+    if(loadInFlight)return false;
+    loadInFlight=true;
+    try{
+        return await loadCurrentGameNow();
+    }finally{
+        loadInFlight=false;
+    }
+}
+
+async function loadCurrentGameNow(){
     if(globalThis.__KAC_LOAD_TIMES)globalThis.__KAC_LOAD_TIMES={};
     const loadStarted=performance.now();
     startSoundtrack().catch(()=>{});

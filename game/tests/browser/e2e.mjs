@@ -2478,11 +2478,17 @@ try{
     };
     const beforeSuccessfulImport=canonicalImportState(await captureRealmState(page));
     await page.evaluate(()=>{
+        const gate=document.getElementById("realm-transition");
+        window.__kacSawImportGate=false;
+        if(gate)new MutationObserver(()=>{
+            if(!gate.hidden)window.__kacSawImportGate=true;
+        }).observe(gate,{attributes:true,attributeFilter:["hidden"]});
         globalThis.__KAC_RESET_PROBE__.calls=0;
         globalThis.__KAC_AFTER_IMPORT__=state=>{state.isPaused=true;};
     });
     await page.locator("#import-save-input").setInputFiles(exportedPath);
     await page.waitForFunction(()=>document.querySelector("#status-message")?.textContent.includes("Realm imported"),null,{timeout:10000});
+    assert.equal(await page.evaluate(()=>window.__kacSawImportGate),true,"a successful import must hold the realm transition gate while the first terrain layer settles");
     assert.equal(await page.evaluate(()=>globalThis.__KAC_RESET_PROBE__?.calls),1,"a successful import must call resetForRun exactly once");
     assert.equal(await page.evaluate(async()=>{const {state}=await import("./js/core/state.js");return state.isPaused;}),true,"the successful-import continuity probe must freeze the restored realm before comparing it");
     const afterSuccessfulImport=canonicalImportState(await captureRealmState(page));

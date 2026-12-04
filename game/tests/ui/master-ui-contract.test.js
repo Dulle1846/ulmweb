@@ -265,6 +265,8 @@ test("settings expose local save slots, import/export and version/credits metada
   assert.ok(main.includes("await warmTerrainDetailForStart()"),"load must warm the terrain layer before showing it");
   assert.ok(main.includes("setRealmTransition(true)"),"load must hold the transition gate");
   assert.ok(main.includes("await loadSnapshotIntoGame"),"load callers must await the gated path");
+  assert.ok(main.includes("let loadInFlight=false"),"a second load must not start while one is gated");
+  assert.ok(inputJs.includes(".screen-overlay,.realm-transition"),"the load gate must block map shortcuts");
   assert.ok(main.includes("restoreEconomyCycleState"));
   assert.ok(economyCycle.includes("ECONOMY_HISTORY_LIMIT"));
   assert.ok(hud.includes(".save-slot"));
