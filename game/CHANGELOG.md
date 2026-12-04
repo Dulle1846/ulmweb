@@ -52,7 +52,9 @@ gates. On this VM the cold-start p95 sits on the 33.4 ms scheduler bucket in
 both climates, so only its relative delta and long-task count are readable
 locally; CI is authoritative. The measured comparison on this tree was a 0 ms
 p95 delta, +2.1 ms app work and zero long tasks in either climate, inside the
-unchanged 3 ms app-work budget. No budget was widened and no render scale or
+unchanged 3 ms app-work budget on a quiet runner; on a loaded runner both
+climates scale together, and the frame, long-task and relative gates still
+hold. No budget was widened and no render scale or
 frame limit changed; the save schema and the deterministic simulation are
 untouched.
 
