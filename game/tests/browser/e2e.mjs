@@ -830,13 +830,25 @@ try{
     await page.evaluate(()=>{
         const gate=document.getElementById("realm-transition");
         window.__kacSawRealmTransition=false;
+        window.__kacGateKeyBlocked=false;
+        window.__kacGateKeyLeaked=false;
+        window.__kacGateKeyChecked=false;
+        document.addEventListener("keydown",()=>{window.__kacGateKeyLeaked=true;},{once:true});
         if(gate)new MutationObserver(()=>{
-            if(!gate.hidden)window.__kacSawRealmTransition=true;
+            if(gate.hidden)return;
+            window.__kacSawRealmTransition=true;
+            if(window.__kacGateKeyChecked)return;
+            window.__kacGateKeyChecked=true;
+            const event=new KeyboardEvent("keydown",{key:"ArrowRight",bubbles:true,cancelable:true});
+            document.body.dispatchEvent(event);
+            window.__kacGateKeyBlocked=event.defaultPrevented;
         }).observe(gate,{attributes:true,attributeFilter:["hidden"]});
         document.querySelector("#load-btn").click();
     });
     await page.waitForFunction(()=>{const message=document.querySelector("#status-message")?.textContent||"";return message.includes("Loaded realm")||message.includes("Load failed")||message.includes("No valid saved realm");},null,{timeout:8000});
     assert.equal(await page.evaluate(()=>window.__kacSawRealmTransition),true,"loading must hold the realm transition gate while the first terrain layer settles");
+    assert.equal(await page.evaluate(()=>window.__kacGateKeyBlocked),true,"a map shortcut pressed while the gate is visible must be cancelled");
+    assert.equal(await page.evaluate(()=>window.__kacGateKeyLeaked),false,"a key pressed while the gate is visible must not reach document shortcut handlers");
     assert.ok((await page.locator("#status-message").innerText()).includes("Loaded realm"));
     // The gate freezes the loaded realm while it warms, then restores the
     // paused flag. Pause again through the real control before the next frame.
@@ -2492,7 +2504,8 @@ try{
         return selected;
     };
     const beforeSuccessfulImport=canonicalImportState(await captureRealmState(page));
-    await page.evaluate(()=>{
+    const exportedPayload=await readFile(exportedPath,"utf8");
+    await page.evaluate(payload=>{
         const gate=document.getElementById("realm-transition");
         window.__kacSawImportGate=false;
         if(gate)new MutationObserver(()=>{
@@ -2500,11 +2513,28 @@ try{
         }).observe(gate,{attributes:true,attributeFilter:["hidden"]});
         globalThis.__KAC_RESET_PROBE__.calls=0;
         globalThis.__KAC_AFTER_IMPORT__=state=>{state.isPaused=true;};
-    });
-    await page.locator("#import-save-input").setInputFiles(exportedPath);
+        window.__kacImportBusy=false;
+        const archive=document.getElementById("save-archive-status");
+        if(archive)new MutationObserver(()=>{
+            if(/already in progress/i.test(archive.textContent||""))window.__kacImportBusy=true;
+        }).observe(archive,{childList:true,characterData:true,subtree:true});
+        // Two change events in the same task: the first import holds the load
+        // lock while its file is parsed, so the second must be refused before
+        // it can reset the realm a second time.
+        const input=document.getElementById("import-save-input");
+        const send=name=>{
+            const transfer=new DataTransfer();
+            transfer.items.add(new File([payload],name,{type:"application/json"}));
+            input.files=transfer.files;
+            input.dispatchEvent(new Event("change",{bubbles:true}));
+        };
+        send("race-first.json");
+        send("race-second.json");
+    },exportedPayload);
     await page.waitForFunction(()=>document.querySelector("#status-message")?.textContent.includes("Realm imported"),null,{timeout:10000});
     assert.equal(await page.evaluate(()=>window.__kacSawImportGate),true,"a successful import must hold the realm transition gate while the first terrain layer settles");
     assert.equal(await page.evaluate(()=>globalThis.__KAC_RESET_PROBE__?.calls),1,"a successful import must call resetForRun exactly once");
+    assert.equal(await page.evaluate(()=>window.__kacImportBusy),true,"a second import started while one is gated must be refused by the shared load lock");
     assert.equal(await page.evaluate(async()=>{const {state}=await import("./js/core/state.js");return state.isPaused;}),true,"the successful-import continuity probe must freeze the restored realm before comparing it");
     const afterSuccessfulImport=canonicalImportState(await captureRealmState(page));
     for(const key of Object.keys(beforeSuccessfulImport)){

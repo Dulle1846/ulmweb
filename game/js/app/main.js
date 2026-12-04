@@ -1101,14 +1101,22 @@ async function loadSnapshotIntoGame(profile,snapshot){
 }
 
 let loadInFlight=false;
-async function loadCurrentGame(){
-    if(loadInFlight)return false;
+// One owner for the restore lock. Every gated caller releases it on both the
+// success and failure paths, so a failed import can never wedge later loads.
+async function runExclusiveLoad(work,onBusy=null){
+    if(loadInFlight){
+        if(onBusy)onBusy();
+        return false;
+    }
     loadInFlight=true;
     try{
-        return await loadCurrentGameNow();
+        return await work();
     }finally{
         loadInFlight=false;
     }
+}
+async function loadCurrentGame(){
+    return runExclusiveLoad(loadCurrentGameNow);
 }
 
 async function loadCurrentGameNow(){
@@ -1263,12 +1271,8 @@ function exportRealm(){
 
 async function importRealm(file){
     if(!file)return;
-    if(loadInFlight){
-        setArchiveStatus("A realm load is already in progress.");
-        return;
-    }
-    loadInFlight=true;
-    try{
+    return runExclusiveLoad(async()=>{
+        try{
         const payload=JSON.parse(await file.text());
         const snapshot=payload&&typeof payload==="object"&&payload.snapshot&&typeof payload.snapshot==="object"&&!Array.isArray(payload.snapshot)?payload.snapshot:payload;
         if(!snapshot||typeof snapshot!=="object"||Array.isArray(snapshot))throw new Error("The selected file does not contain a realm snapshot.");
@@ -1309,9 +1313,8 @@ async function importRealm(file){
     }catch(error){
         setArchiveStatus("Import failed: "+error.message);
         showStatus("Import failed: "+error.message);
-    }finally{
-        loadInFlight=false;
     }
+    },()=>setArchiveStatus("A realm load is already in progress."));
 }
 
 function renderScenarioPicker(){

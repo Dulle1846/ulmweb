@@ -195,7 +195,7 @@ export function setupInput(){
     // Capture before any document-level handler: the gate is modal, so M must
     // not toggle music and Escape must not close a panel underneath it.
     document.addEventListener("keydown",event=>{
-        if(document.getElementById("realm-transition")?.hidden===false){
+        if(realmGateOpen()){
             event.preventDefault();
             event.stopImmediatePropagation();
         }
@@ -203,7 +203,7 @@ export function setupInput(){
     window.addEventListener("keydown",event=>{
         // A load holds a full-screen gate while the first raster settles. No
         // shortcut, pause toggle or load request may reach the realm under it.
-        if(document.getElementById("realm-transition")?.hidden===false){
+        if(realmGateOpen()){
             event.preventDefault();
             return;
         }
@@ -475,13 +475,16 @@ function closeTopModal(){
         }
     }
 }
+// The gate is hidden with the `hidden` attribute, not the `.hidden` class.
+// One predicate owns that rule so the capture blocker, the shortcut guard and
+// the map-input guard cannot drift apart again.
+function realmGateOpen(){
+    return document.getElementById("realm-transition")?.hidden===false;
+}
 function isMapInputBlocked(){
     if(state.buildTool||isWorkshopOpen()||state.directBuildType||getRoadBuildMode())return true;
     for(const el of document.querySelectorAll(".screen-overlay")){
         if(!el.classList.contains("hidden"))return true;
     }
-    // The realm gate is hidden with the `hidden` attribute, not the `.hidden`
-    // class. Reading the class made a closed gate look permanently open and
-    // disabled every map shortcut for the rest of the session.
-    return document.getElementById("realm-transition")?.hidden===false;
+    return realmGateOpen();
 }

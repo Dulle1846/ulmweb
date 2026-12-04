@@ -1,13 +1,35 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.113.9`
-**Next development line:** `3.113.9-dev`
+**Current production version:** `3.113.10`
+**Next development line:** `3.113.10-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
-**Last repository verification:** 2026-12-03 (UTC)
+**Last repository verification:** 2026-12-04 (UTC)
 
-This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and same-SHA CI links.
+
+## 3.113.10 — One gate predicate, one load lock
+
+The 3.113.8 input fix read the realm gate in three separate places. Those
+copies are now one `realmGateOpen()` predicate used by the capture blocker, the
+window shortcut guard and the map-input guard, so the class-versus-attribute
+bug cannot return in one path while another stays correct. The archive import
+and the load button now share one `runExclusiveLoad()` owner that acquires and
+releases the in-flight lock on both success and failure.
+
+The browser proof now presses a real map key while the gate is visible and
+requires the event to be cancelled before any document shortcut handler sees
+it. It also dispatches two imports in the same task and requires the second to
+report that a load is already in progress, the realm to reset exactly once,
+and the complete exported state to round-trip unchanged.
+
+Verification: the complete `npm test` suite at **1,944/1,944**, 0 skipped,
+0 cancelled and 0 todo, and the affected browser E2E proof passes. 3.113.9 was
+verified by the full same-SHA browser matrix (run `47264548179`) and deployed
+at `5ad1fb3`; its canonical and mirror receipts served **1,944/1,944** tests
+with Browser E2E and the full matrix both passing. No threshold, baseline, FPS,
+render scale, save format or tolerance changed.
 
 ## 3.113.9 — A disturbance spawn no longer rebuilds the wetland
 

@@ -251,7 +251,7 @@ test("settings expose local save slots, import/export and version/credits metada
   assert.ok(html.includes('id="export-save-btn"'));
   assert.ok(html.includes('id="import-save-input"'));
   assert.ok(html.includes('id="save-archive-status"'));
-  assert.ok(html.includes("KINGS &amp; CARDS · <b>v3.113.9</b>"));
+  assert.ok(html.includes("KINGS &amp; CARDS · <b>v3.113.10</b>"));
   assert.ok(management.includes('data-command="crown-grain"'));
   assert.ok(management.includes('data-command="crown-water"'));
   assert.ok(management.includes('data-command="crown-housing"'));
@@ -265,9 +265,12 @@ test("settings expose local save slots, import/export and version/credits metada
   assert.ok(main.includes("await warmTerrainDetailForStart()"),"load must warm the terrain layer before showing it");
   assert.ok(main.includes("setRealmTransition(true)"),"load must hold the transition gate");
   assert.ok(main.includes("await loadSnapshotIntoGame"),"load callers must await the gated path");
-  assert.ok(main.includes("let loadInFlight=false"),"a second load must not start while one is gated");
-  assert.ok((main.match(/loadInFlight/g)||[]).length>=6,"the archive import and the load path must share the in-flight guard");
+  assert.ok(main.includes("function runExclusiveLoad"),"the load lock must have one owner");
+  assert.ok((main.match(/runExclusiveLoad\(/g)||[]).length>=2,"the archive import and the load path must share the exclusive load helper");
+  assert.ok((main.match(/loadInFlight/g)||[]).length>=4,"the exclusive load helper must hold and release the in-flight lock");
   assert.ok(inputJs.includes('querySelectorAll(".screen-overlay")'),"overlays must be read by their visible class");
+  assert.ok(inputJs.includes("function realmGateOpen()"),"one predicate must own the realm gate visibility rule");
+  assert.ok((inputJs.match(/realmGateOpen\(\)/g)||[]).length>=3,"every keyboard guard must use the shared gate predicate");
   assert.ok(inputJs.includes('getElementById("realm-transition")?.hidden===false'),"the realm gate is hidden by its hidden attribute, not the class");
   assert.ok(inputJs.includes("stopImmediatePropagation"),"the realm gate must block document-level shortcuts while visible");
   assert.ok(main.includes("restoreEconomyCycleState"));
