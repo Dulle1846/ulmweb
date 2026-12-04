@@ -1031,6 +1031,10 @@ async function loadSnapshotIntoGame(profile,snapshot){
         throw error;
     }
     markLoadTime("prepareMs",prepareStarted);
+    // Loading replaces the realm, including its paused flag. Keep the state the
+    // caller was in before the reset so a load from the settings archive while
+    // paused does not silently resume the new realm.
+    const wasPaused=state.isPaused===true;
     const resetStarted=performance.now();
     resetForRun(profile);
     markLoadTime("resetMs",resetStarted);
@@ -1075,7 +1079,6 @@ async function loadSnapshotIntoGame(profile,snapshot){
     const terrainWarmStarted=performance.now();
     // An in-progress session keeps its loop running. Freeze it while the gate
     // is up so the loaded tick is exactly the saved tick when it is revealed.
-    const wasPaused=state.isPaused===true;
     state.isPaused=true;
     try{
         await nextPaint();

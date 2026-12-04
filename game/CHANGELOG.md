@@ -16,7 +16,8 @@ holds a full-screen transition gate while the first terrain layer settles. The
 gate uses the same bounded banded build as a new realm; the simulation is
 paused for the wait, so the revealed tick is exactly the saved tick. Global
 shortcuts are blocked while it is up and a second load request is ignored, so
-two loads cannot race the same gate. The load and import browser proofs watch
+two loads cannot race the same gate. A load started from a paused realm keeps
+that pause instead of silently resuming the restored realm. The load and import browser proofs watch
 the gate open and close, the per-band fog is back at the same high quality as
 the old single pass, and the succession work-list snapshot and restore share
 one sanitizer instead of two copies.

@@ -658,28 +658,41 @@ async function loadRealm(session) {
         }));
         assert.equal(ready, true, "the mature save must offer a visible continue control: " + JSON.stringify(diagnostics));
     }
-    const loaded = await page.evaluate(async () => {
-        // Import before clicking: clicking loads synchronously and starts the
-        // real-time frame loop. Awaiting the import after the click lets one
-        // animation frame move villagers before the audit can pause them,
-        // which made a real-clock load differ from the saved checkpoint.
+    const click = await page.evaluate(async () => {
+        // The load path is asynchronous now: it restores the realm, holds the
+        // transition gate for two paints and warms the shared bands before it
+        // reports success. Pause before clicking so the gate restores that
+        // paused state, and the loaded tick is exactly the saved tick. Awaiting
+        // the import after the click instead would let one animation frame move
+        // villagers before the audit could pause them.
         const {state} = await import("./js/core/state.js");
         const button = document.getElementById("continue-game-btn");
         if (!button) return {ok: false};
+        state.isPaused = true;
         const started = performance.now();
         button.click();
-        state.isPaused = true;
-        const loadMs = Math.round((performance.now() - started) * 10) / 10;
+        return {ok: true, started};
+    });
+    assert.equal(click.ok, true, "the visible continue path must be available");
+    await page.waitForFunction(() => {
+        const message = document.getElementById("status-message")?.textContent || "";
+        return message.includes("Loaded realm") || message.includes("Load failed") ||
+            message.includes("No valid saved realm");
+    }, null, {timeout: 60000});
+    const loaded = await page.evaluate(async started => {
+        const {state} = await import("./js/core/state.js");
         return {
             ok: state.hasStarted === true,
-            loadMs,
+            loadMs: Math.round((performance.now() - started) * 10) / 10,
             tick: state.tick,
             year: state.year,
+            gateHidden: document.getElementById("realm-transition")?.hidden !== false,
             status: document.getElementById("status-message")?.textContent?.trim() || ""
         };
-    });
+    }, click.started);
     assert.equal(loaded.ok, true, "the visible continue path must load the realm");
     assert.match(loaded.status, /Loaded realm/i, "the visible load path must report success");
+    assert.equal(loaded.gateHidden, true, "the load gate must be closed after the realm is revealed");
     await syncUi(session);
     await runFor(300);
     const snapshot = await probe(session);
