@@ -108,6 +108,12 @@ The full suite count is recorded in the release changelog after the final run.
 - The browser proof uses software Chromium in this container. It proves the
   Canvas2D draw path and the rendered frames; it is **not** a GPU benchmark or
   a claim about a specific low-end device's FPS.
+- The cold-start comparison is a single-sample p95 gate. Its slow frames in
+  the swamp are simulation spikes (13–16 ms of tick work at the 4x throttle)
+  on top of the draw, not the optical layer; the same build measured 16.8 ms
+  p95 with zero long tasks on two separate CI runs. The gate keeps its full
+  threshold and is not retried for the swamp; only a savanna control whose
+  sole failures are its own timing buckets is sampled a second time.
 - 1.6.1/1.6.2 use authored, bounded cast shadows, not a per-pixel ray-marched
   shadow. A roof gets two fills (penumbra plus footprint). Every body at
   rooftop zoom or closer gets one rotated ellipse; the district badge band and
