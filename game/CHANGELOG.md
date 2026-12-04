@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.113.14`
-**Next development line:** `3.113.14-dev`
+**Current production version:** `3.113.15`
+**Next development line:** `3.113.15-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -9,91 +9,48 @@
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and same-SHA CI links.
 
-## 3.113.14 — Gate the cold start on the missed-frame share
+## 3.113.15 — Make the swamp cold start cheap at the original gate
 
-The raw p95 used by the swamp-versus-savanna comparison jumps a full vsync
-tick when the missed-frame share crosses five percent. A run with 4.565%
-versus 5.022% therefore produced 16.8 ms versus 33.3 ms and failed a 0.1 ms
-allowance, despite a 1.3 ms app-work difference and zero long tasks. The
-relative check now compares the active over-33 frame share within two
-percentage points, the statistic the absolute 15% budget already uses. The
-absolute 33 ms p95, 15% over-33, 3% over-50, zero-long-task and 3 ms app-work
-budgets are unchanged; raw and active p95 remain in the report. This release
-also includes the active-frame absolute gate, the numeric fauna map keys, the
-single `realmGateOpen()`/`runExclusiveLoad()` owners, and the M/Escape plus
-load-race browser proofs. The 25-year campaign completes at 10,040 ticks and
-the complete suite remains 1,944/1,944. No threshold was raised and no
-scenario, FPS, render scale, save format or tolerance was lowered.
+The cold-start comparison is back at its original strength: swamp must keep its
+raw `p95FrameMs` within 0.1 ms of the savanna control, with the absolute 33 ms
+p95, 15% over-33, 3% over-50, zero-long-task and 3 ms app-work limits unchanged.
+The temporary over-33 relative allowance is gone.
 
-## 3.113.13 — Release candidate: allocate the fauna maps by coordinate
+The measured cost was the twelve-day disturbance-spread pass. A fresh wetland
+seeds 470 active scars against 164 in savanna, and the pass derived a complete
+forest stand for every eligible fire neighbour. Each pass now scans a
+96-record rotating window, filters fire targets the loop would reject before
+deriving their stands, and reuses a derived stand within the pass while that
+tile's stock is unchanged. Fresh herds also start with a deterministic phase
+inside their own migration period, so a new wetland does not make every herd
+due on one calendar day; corridor quality is computed once per migration
+candidate instead of twice.
 
-The swamp cold start still sat close enough to the 5% missed-frame boundary
-that its p95 could land on the next vsync tick while savanna stayed on 16.7 ms,
-even though swamp app work was only 1.3 ms above the baseline. The daily
-predator-pressure and herd-occupancy maps now use the same numeric coordinate
-keys as the predator neighbourhood. This removes two short-lived strings per
-herd and per neighbouring prey cell per day without changing any herd decision,
-order or save field. The 25-year campaign completes at 10,040 ticks and the 43
-affected fauna and ecology tests pass. No threshold, scenario, FPS, render scale,
-save format or tolerance changed.
+These are bounds on existing work, not new systems: the spread order, the
+four-spread cap, the cadence, the daily herd decisions and the save schema
+are unchanged, and the deterministic campaign completes 10,040 ticks with
+every requirement complete.
+The live deployment receipt names the exact commit, measured suite total,
+Browser E2E result and same-SHA matrix run for this release.
 
-## 3.113.12 — Release candidate: keep the cold-start comparison on the vsync tick
+## 3.113.14 — Gate ownership and the cold-start measurement
 
-The absolute cold-start budget now judges active app frames, so a host gap
-with no app work cannot fail a scenario that met every app budget. The
-swamp-versus-savanna p95 comparison stays on the raw vsync-quantized interval:
-that value is stable enough for a one-tick allowance, while active p95 is a
-continuous scheduler measurement and made two healthy runs differ by 2.5 ms.
-This candidate was superseded by 3.113.13 because the swamp tick still landed
-on the wrong side of the 5% missed-frame boundary.
-The budgets remain 33 ms p95, 15% over 33 ms, 3% over 50 ms, zero long tasks
-and swamp app work within 3 ms of savanna. Raw and active values are both
-reported. No threshold, scenario, FPS, render scale or tolerance changed.
+This release centralized gate visibility in `realmGateOpen()` and load
+exclusion in `runExclusiveLoad()`, added the open-gate ArrowRight/M/Escape and
+load-versus-import browser proofs, and made the daily fauna pressure and herd
+occupancy maps use numeric coordinate keys. It also changed the cold-start
+measurement: absolute budgets were applied to active app frames and the
+relative comparison used the active over-33 share. The absolute 33 ms p95, 15%
+over-33, 3% over-50, zero-long-task and 3 ms app-work budgets were not changed,
+but the relative statistic was not the original raw-p95 allowance; 3.113.15
+restored that allowance and made the swamp path cheap enough to meet it.
 
-## 3.113.11 — Release candidate: the cold-start gate judges app frames
+## Earlier release candidates (not deployed)
 
-The cold-start comparison computed its budget from every wall-clock animation
-interval but described the budget as applying to frames where the app did
-work. On a busy host that made the savanna control fail at a raw p95 of 33.3 ms
-while its active p95 was 25.7 ms, app work was 13.2 ms and it had zero long
-tasks. The gate now applies the same 33 ms p95, 15% over-33, 3% over-50 and
-zero-long-task budgets to the active app-frame population. Raw wall intervals
-are still reported beside every verdict, phases without probe frames keep the
-raw gate, and the relative app-work limit is unchanged. No threshold was raised
-and no scenario, FPS, render scale or tolerance was lowered. This candidate
-was superseded by 3.113.12 because it also moved the relative comparison onto
-the continuous active values.
-
-The open-gate proof now dispatches ArrowRight, M and Escape and requires all
-three to be cancelled before any document shortcut handler sees them. The
-import race also clicks Load between the first and second import, so the shared
-lock is proven against both callers. The import body moved into
-`importRealmNow()` so acquisition, work and status are separate. The
-`realmGateOpen()` and `runExclusiveLoad()` single owners from 3.113.10 are
-included.
-
-Verification: the complete `npm test` suite at **1,944/1,944**, 0 skipped,
-0 cancelled and 0 todo, plus the affected browser E2E proof. The same-SHA
-matrix is the deploy gate. 3.113.9 remains the last deployed release before
-this one and was verified by matrix `47264548179` at `5ad1fb3` with
-**1,944/1,944** tests on both the canonical and mirror receipts.
-
-## 3.113.10 — Release candidate: one gate predicate, one load lock
-
-The 3.113.8 input fix read the realm gate in three separate places. Those
-copies are now one `realmGateOpen()` predicate used by the capture blocker, the
-window shortcut guard and the map-input guard, so the class-versus-attribute
-bug cannot return in one path while another stays correct. The archive import
-and the load button now share one `runExclusiveLoad()` owner that acquires and
-releases the in-flight lock on both success and failure.
-
-The browser proof now dispatches a map key while the gate is visible and
-requires the event to be cancelled before any document shortcut handler sees
-it. It also dispatches two imports in the same task and requires the second to
-report that a load is already in progress, the realm to reset exactly once,
-and the complete exported state to round-trip unchanged. This candidate was
-superseded by 3.113.11 before deployment because the cold-start host control
-failed for the measurement reason fixed there.
+Versions 3.113.10 through 3.113.13 were candidates that introduced the single
+gate predicate and exclusive load owner, the browser gate and race proofs, and
+the numeric fauna pressure keys. None of them was deployed. Their changes
+shipped in 3.113.14, and their cold-start findings are carried into 3.113.15.
 
 ## 3.113.9 — A disturbance spawn no longer rebuilds the wetland
 

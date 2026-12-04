@@ -763,9 +763,11 @@ export function forestNeighbourOrderFor(context = {}) {
 
 export function forestFireSpreadFor(context = {}) {
     const standAt = typeof context.standAt === "function" ? context.standAt : null;
+    const eligible = typeof context.eligible === "function" ? context.eligible : null;
     const season = String(context.season || "").toLowerCase();
     const drySeason = season === "summer" || season === "autumn" ? 1.15 : 1;
-    return freeze(forestNeighbourOrderFor(context).map(neighbour => {
+    const order = forestNeighbourOrderFor(context);
+    return freeze((eligible ? order.filter(neighbour => eligible(neighbour.x, neighbour.y)) : order).map(neighbour => {
         let stand = null;
         try { stand = standAt?.(neighbour.x + 0.5, neighbour.y + 0.5, context) || null; } catch { stand = null; }
         const base = clamp01(stand?.fireRisk ?? 0.35);

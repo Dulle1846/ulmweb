@@ -625,9 +625,15 @@ function initialHerd(tile) {
         // rises when this herd loses animals and decays during quiet days.
         huntingPressure: 0,
         lastHuntedDay: 0,
-        // A newly built wood starts settled; it should not migrate on the very
-        // first day merely because its lastMoved value is the year origin.
-        lastMoved: Number(state.dayOfYear) || 0,
+        // A newly built wood starts settled. Give every herd a deterministic
+        // phase inside its own migration period so a fresh wetland does not
+        // make every deer, boar and bird due on the same calendar day. The
+        // phase changes only when a fresh realm's herd is founded; saved herds
+        // keep their lastMoved value exactly.
+        lastMoved: ((Number(state.dayOfYear) || 0)
+            - Math.floor(unit(Number(state.worldSeed) || 1, tile.x * 31, tile.y * 17, 0x4d494752)
+                * Math.max(1, Math.floor(Number(spec.period) || 1)))
+            + DAYS_PER_YEAR) % DAYS_PER_YEAR,
     };
 }
 
@@ -748,14 +754,18 @@ function maybeMigrate(model, herd, current, day, occupied) {
     // A severely fragmented home range pins even a due herd unless it is truly
     // crowded. This is the difference between a corridor report and a corridor.
     if (!crowded && currentCorridor < 0.16) return false;
+    // Corridor quality is read by both the reachability filter and the score.
+    // Compute it once per candidate; a wetland migration can otherwise rebuild
+    // the same ecology record twice for every neighbouring wood.
     const candidates = neighbourCandidates(herd, spec.mobility)
         .filter(candidate => !occupied.get(candidate.x * PRESSURE_KEY_STRIDE + candidate.y))
-        .filter(candidate => {
-            const corridor = forestProcessFactorsFor({
+        .map(candidate => ({
+            ...candidate,
+            corridor: forestProcessFactorsFor({
                 herd, stand: candidate.stand, day: model.day,
-            }).corridorQuality;
-            return crowded ? corridor >= 0.08 : corridor >= 0.2;
-        });
+            }).corridorQuality,
+        }))
+        .filter(candidate => crowded ? candidate.corridor >= 0.08 : candidate.corridor >= 0.2);
     if (!candidates.length) return false;
     const currentScore = preferenceScore(currentStand, herd.species, model.day);
     let best = null;
@@ -767,9 +777,7 @@ function maybeMigrate(model, herd, current, day, occupied) {
     // same habitat value.
     let bestScore = currentScore + (crowded ? 0.015 : 0.08);
     for (const candidate of candidates) {
-        const corridor = forestProcessFactorsFor({
-            herd, stand: candidate.stand, day: model.day,
-        }).corridorQuality;
+        const corridor = candidate.corridor;
         const score = preferenceScore(candidate.stand, herd.species, model.day)
             + corridor * 0.18
             + unit(model.seed, candidate.x + herd.x, candidate.y + herd.y, day + hash32(model.seed, herd.x, herd.y, 0x4d494752)) * 0.02;

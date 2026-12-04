@@ -40,8 +40,10 @@ const MAX_SPREAD_PER_PASS = 4;
 // cold-start long task. Sweep a deterministic rotating window instead. Every
 // record is still visited in insertion order, the cadence and the four-spread
 // cap are unchanged, and the complete roster is covered over consecutive
-// passes rather than in one frame.
-const SPREAD_SCAN_LIMIT = 192;
+// passes rather than in one frame. Ninety-six records keep one pass below the
+// 16.7 ms frame budget at 4x, so a wetland with 470 seeded disturbances does
+// not spend a whole frame inside forestStandAt().
+const SPREAD_SCAN_LIMIT = 96;
 const CONTROL_DAYS = 90;
 const FIREBREAK_DAYS = 1200;
 const FIREBREAK_RADIUS = 1;
@@ -673,6 +675,34 @@ function spreadDisturbances(model) {
     const width = Number(state.worldW) || 0;
     const height = Number(state.worldH) || 0;
     if (!geo || !width || !height) return 0;
+    // A spread pass samples the same source and neighbour tiles repeatedly.
+    // forestStandAt() derives a large frozen record, so keep the pass-local
+    // result until that tile's stock changes. This is a pure memo: the key
+    // includes the stock, so no decision sees a stale stand.
+    const standCache = new Map();
+    const spreadStandAt = (x, y) => {
+        const tx = Math.floor(Number(x));
+        const ty = Math.floor(Number(y));
+        if (tx < 0 || ty < 0 || tx >= width || ty >= height) return null;
+        const index = ty * width + tx;
+        if (!geo.forestCapacity?.[index]) return null;
+        const stock = Number(geo.forestStock?.[index]) || 0;
+        const hit = standCache.get(index);
+        if (hit && hit.stock === stock) return hit.stand;
+        const stand = standAtTile(geo, tx, ty);
+        standCache.set(index, { stock, stand });
+        return stand;
+    };
+    const profiles = new Map();
+    const profileFor = kind => {
+        let profile = profiles.get(kind);
+        if (profile === undefined) {
+            profile = forestSuccessionProfile(kind);
+            profiles.set(kind, profile);
+        }
+        return profile;
+    };
+    const riskAwareKinds = new Set(["burned", "bark-beetle", "snowbreak", "drought-stressed", "windthrow", "flooded"]);
     // Spread order must stay in tile-creation order for deterministic saves.
     // Iterate the maintained active list (also insertion-ordered) instead of
     // every recovered record: a mature wetland can hold thousands of old
@@ -697,7 +727,7 @@ function spreadDisturbances(model) {
         const record = model.tiles[key];
         if (!record) continue;
         if (Math.max(0, number(record.containedUntil)) > model.day) continue;
-        const profile = forestSuccessionProfile(record.kind);
+        const profile = profileFor(record.kind);
         if (!profile?.spreadChance) continue;
         const stage = forestSuccessionStage(record.kind, record.age);
         if (!stage || stage.id === "recovered") continue;
@@ -711,7 +741,7 @@ function spreadDisturbances(model) {
         // Risk-aware kinds may spread into a nearby stand up to the highest
         // possible factor. The target's own pressure then decides whether the
         // crossing actually happens; broadleaf kinds keep the old threshold.
-        const riskAware = ["burned", "bark-beetle", "snowbreak", "drought-stressed", "windthrow", "flooded"].includes(record.kind);
+        const riskAware = riskAwareKinds.has(record.kind);
         if (roll > chance * (riskAware ? 1.5 : 1)) continue;
         // The shared neighbourhood order follows the current weather: a storm
         // pushes fire and windthrow downwind first, while a calm day still uses
@@ -726,7 +756,7 @@ function spreadDisturbances(model) {
             // a windthrow that survived its roll builds one source stand; the
             // earlier eager build for every active tile caused avoidable
             // cold-start long tasks in dense swamp realms.
-            const sourceStand = standAtTile(geo, x, y);
+            const sourceStand = spreadStandAt(x, y);
             if (sourceStand) {
                 gust = forestWindthrowFor(sourceStand, sourceStand.standAge ?? sourceStand.age);
                 chance *= 0.72 + gust.risk * 0.55;
@@ -735,7 +765,7 @@ function spreadDisturbances(model) {
             }
         }
         if (record.kind === "flooded") {
-            const sourceStand = standAtTile(geo, x, y);
+            const sourceStand = spreadStandAt(x, y);
             if (sourceStand) {
                 const sourceWater = forestWaterFlowFor(sourceStand);
                 chance *= 0.6 + sourceWater.flow * 0.7;
@@ -751,7 +781,20 @@ function spreadDisturbances(model) {
                 x, y, width, height, wind: state.weather,
                 season: ["spring", "summer", "autumn", "winter"][season],
                 seed: model.seed,
-                standAt: (sx, sy) => standAtTile(geo, Math.floor(sx), Math.floor(sy)),
+                // Forest fire samples every eligible target's stand before
+                // sorting. Drop targets the loop below would reject anyway
+                // (open ground, too little fuel, an active scar) so a wetland
+                // does not derive full stand records for open water and mud.
+                eligible: (nx, ny) => {
+                    if (nx < 0 || ny < 0 || nx >= width || ny >= height) return false;
+                    if (!forestFireMayEnter(nx, ny)) return false;
+                    const index = ny * width + nx;
+                    if (!geo.forestCapacity?.[index]) return false;
+                    if (Number(geo.forestStock?.[index] || 0) < 12) return false;
+                    const existing = model.tiles[tileKey(nx, ny)];
+                    return !(existing && activeSuccessionRecord(existing));
+                },
+                standAt: spreadStandAt,
             });
         }
         const start = record.kind === "burned" || record.kind === "windthrow"
@@ -771,7 +814,7 @@ function spreadDisturbances(model) {
             const index = ny * width + nx;
             const before = Math.max(0, Math.floor(number(geo.forestStock?.[index])));
             if (!geo.forestCapacity?.[index] || before < 12) continue;
-            const stand = standAtTile(geo, nx, ny);
+            const stand = spreadStandAt(nx, ny);
             if (!stand?.forest || stand.type === "cutover") continue;
             // Fire carries its own target risk from forestFireSpreadFor; a
             // flood can cross only into another wet low site. The shared
