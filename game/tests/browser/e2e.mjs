@@ -2031,8 +2031,9 @@ try{
     },null,{timeout:8000});
     assert.equal(await page.evaluate(()=>window.__kacSawRealmTransition),true,"loading must hold the realm transition gate while the first terrain layer settles");
     // The gate freezes the realm while the first raster warms, then restores
-    // the unpaused flag. Pause through the real control before the next tick.
-    await page.locator("#pause-btn").click();
+    // the caller's pause state. This load started from a paused realm, so the
+    // visible control must already read RESUME; clicking it here would resume
+    // the realm and let a frame move before the exact-tick assertion.
     await page.waitForFunction(()=>document.querySelector("#pause-text")?.textContent.trim()==="RESUME",null,{timeout:3000});
     const loadedState=await page.evaluate(async()=>{
         const {state}=await import("./js/core/state.js");
@@ -2097,19 +2098,17 @@ try{
     const loadRealm=async()=>{
         await page.evaluate(()=>{const status=document.querySelector("#status-message");if(status)status.textContent="";});
         await dismissRealmEvent();
-        // Loading always resumes the simulation, so pause inside the same
-        // synchronous task as the load click. The pause control's class is
-        // repainted by renderUI on the next frame and can still be stale here,
-        // so click it unconditionally instead of trusting the class.
-        await page.evaluate(()=>{
-            document.querySelector("#load-btn").click();
-            document.querySelector("#pause-btn")?.click();
-        });
+        // The load gate preserves the caller's pause state. Pause after the
+        // load only when the restored realm is actually running; clicking the
+        // control unconditionally would resume a realm that stayed paused.
+        await page.evaluate(()=>document.querySelector("#load-btn").click());
         await page.waitForFunction(()=>{
             const message=document.querySelector("#status-message")?.textContent||"";
             return message.includes("Loaded realm")||message.includes("Load failed")||message.includes("No valid saved realm");
         },null,{timeout:10000});
-        return (await page.locator("#status-message").textContent()||"").trim();
+        const status=(await page.locator("#status-message").textContent()||"").trim();
+        if(status.includes("Loaded realm"))await ensurePaused();
+        return status;
     };
     const ensurePaused=async()=>{
         let lastError=null;
