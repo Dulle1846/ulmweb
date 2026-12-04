@@ -8,9 +8,12 @@
 // on the same machine and in the same invocation. The contract is that the
 // swamp p95 frame interval stays within one 0.1 ms timer tick of the baseline,
 // that its instrumented app-work p95 leaves at least a 3 ms slice of the
-// 16.7 ms frame unused, and that neither run produces a long task. The
-// frame-interval allowance is the browser timer's own resolution; the app-work
-// guard still catches a regression that would consume the frame budget.
+// 16.7 ms frame unused, and that neither run produces a long task. Frame
+// intervals are taken from the active app population (the same population the
+// harness budget uses), so a host scheduler gap with no app work cannot make
+// the baseline or the comparison fail; raw wall intervals stay in the report.
+// The frame-interval allowance is the browser timer's own resolution; the
+// app-work guard still catches a regression that would consume the budget.
 //
 // Run locally:
 //   npm run test:coldstart:compare
@@ -105,6 +108,10 @@ function quietPhase(report) {
     return phase;
 }
 
+function activeP95(phase) {
+    return phase.activeP95FrameMs ?? phase.p95FrameMs;
+}
+
 const reports = {};
 for (const scenario of SCENARIOS) {
     await rm(REPORT, { force: true });
@@ -149,8 +156,8 @@ const comparison = {
         consoleErrors: swamp.report.consoleErrors || []
     },
     comparison: {
-        p95DeltaMs: Math.round((swampQuiet.p95FrameMs - savannaQuiet.p95FrameMs) * 10) / 10,
-        swampAtOrBelowBaseline: swampQuiet.p95FrameMs <= savannaQuiet.p95FrameMs + P95_TIMER_TOLERANCE_MS,
+        p95DeltaMs: Math.round((activeP95(swampQuiet) - activeP95(savannaQuiet)) * 10) / 10,
+        swampAtOrBelowBaseline: activeP95(swampQuiet) <= activeP95(savannaQuiet) + P95_TIMER_TOLERANCE_MS,
         appWorkDeltaMs: hasAppWork
             ? Math.round((swampAppWork - savannaAppWork) * 10) / 10
             : null,
@@ -169,9 +176,9 @@ if ((savanna.report.consoleErrors || []).length) failures.push("savanna console 
 if ((swamp.report.consoleErrors || []).length) failures.push("swamp console errors: " + swamp.report.consoleErrors.join(" | "));
 if (savannaQuiet.longTasks !== 0) failures.push("savanna baseline has " + savannaQuiet.longTasks + " long tasks");
 if (swampQuiet.longTasks !== 0) failures.push("swamp cold start has " + swampQuiet.longTasks + " long tasks");
-if (swampQuiet.p95FrameMs > savannaQuiet.p95FrameMs + P95_TIMER_TOLERANCE_MS) {
-    failures.push("swamp p95 " + swampQuiet.p95FrameMs + "ms exceeds savanna baseline "
-        + savannaQuiet.p95FrameMs + "ms by more than the " + P95_TIMER_TOLERANCE_MS + "ms timer tick");
+if (activeP95(swampQuiet) > activeP95(savannaQuiet) + P95_TIMER_TOLERANCE_MS) {
+    failures.push("swamp active p95 " + activeP95(swampQuiet) + "ms exceeds savanna baseline "
+        + activeP95(savannaQuiet) + "ms by more than the " + P95_TIMER_TOLERANCE_MS + "ms timer tick");
 }
 if (!Number.isFinite(savannaAppWork)) {
     failures.push("savanna baseline did not report app-work p95; the relative gate would silently disappear");
@@ -188,7 +195,7 @@ console.log("SWAMP_COLDSTART " + JSON.stringify({
     ok: failures.length === 0,
     baseUrl: comparison.baseUrl,
     swamp: {
-        p95FrameMs: swampQuiet.p95FrameMs,
+        p95FrameMs: activeP95(swampQuiet),
         p95DrawMs: swampQuiet.canvasDrawP95Ms,
         p95AppWorkMs: Number.isFinite(swampAppWork) ? swampAppWork : null,
         longTasks: swampQuiet.longTasks,
@@ -197,7 +204,7 @@ console.log("SWAMP_COLDSTART " + JSON.stringify({
         cpuThrottle: swamp.report.cpuThrottle
     },
     savanna: {
-        p95FrameMs: savannaQuiet.p95FrameMs,
+        p95FrameMs: activeP95(savannaQuiet),
         p95DrawMs: savannaQuiet.canvasDrawP95Ms,
         p95AppWorkMs: Number.isFinite(savannaAppWork) ? savannaAppWork : null,
         longTasks: savannaQuiet.longTasks,

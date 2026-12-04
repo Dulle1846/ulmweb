@@ -788,8 +788,9 @@ function summarizePhase(name, payload) {
         const frameCost = frame => Math.max(0, Number(frame.drawMs) || 0) + Math.max(0, Number(frame.simMs) || 0) + Math.max(0, Number(frame.uiMs) || 0);
     // A long wall-clock frame with almost no main-thread work is a browser or
     // host scheduling gap, not an app frame. Keep both readings: the raw wall
-    // interval is reported, and the budget is applied to frames where the app
-    // actually did work. Long tasks are still counted against the app.
+    // interval is reported, and the budget is applied to the active population
+    // where the app actually did work. Long tasks are still counted against
+    // the app, and phases with no probe frames keep the raw gate.
     const external = presented.filter(frame => Number(frame.intervalMs) > 50 && frameCost(frame) <= 2.5);
     const active = presented.filter(frame => !external.includes(frame));
     const intervalOf = frame => Number(frame.intervalMs);
@@ -800,6 +801,9 @@ function summarizePhase(name, payload) {
     const simSorted = presented.map(frame => Number(frame.simMs) || 0).sort((a, b) => a - b);
     const pctOver = (values, threshold) => values.length
         ? Math.round(values.filter(value => value > threshold).length / values.length * 100000) / 1000 : null;
+    const activeP95FrameMs = percentile(activeSorted, 0.95);
+    const activeOver33Pct = pctOver(activeSorted, 33);
+    const activeOver50Pct = pctOver(activeSorted, 50);
     return {
         name,
         year: payload.state.year,
@@ -812,6 +816,10 @@ function summarizePhase(name, payload) {
         p99FrameMs: percentile(sorted, 0.99),
         over33Pct: intervals.length ? Math.round(intervals.filter(value => value > 33).length / intervals.length * 100000) / 1000 : null,
         over50Pct: intervals.length ? Math.round(intervals.filter(value => value > 50).length / intervals.length * 100000) / 1000 : null,
+        activeP95FrameMs,
+        activeOver33Pct,
+        activeOver50Pct,
+        activeFrameCount: active.length,
         longTasks: payload.longTasks.length,
         longTaskMaxMs: payload.longTasks.length ? Math.round(Math.max(...payload.longTasks.map(entry => entry.duration)) * 1000) / 1000 : 0,
         waterEvents: (payload.waterEvents || []).map(entry => ({
@@ -1754,9 +1762,14 @@ if (!summary) failures.push("no performance summary was produced");
 if (summary) {
     for (const phase of summary.phases) {
         if (phase.frameCount < 20) failures.push(phase.name + " collected too few frames: " + phase.frameCount);
-        if (phase.p95FrameMs === null || phase.p95FrameMs > BUDGET.p95FrameMs) failures.push(phase.name + " p95 frame time " + phase.p95FrameMs + "ms exceeds " + BUDGET.p95FrameMs + "ms");
-        if (phase.over33Pct === null || phase.over33Pct > BUDGET.over33Pct * 100) failures.push(phase.name + " frames over 33ms " + phase.over33Pct + "% exceeds " + (BUDGET.over33Pct * 100) + "%");
-        if (phase.over50Pct === null || phase.over50Pct > BUDGET.over50Pct * 100) failures.push(phase.name + " frames over 50ms " + phase.over50Pct + "% exceeds " + (BUDGET.over50Pct * 100) + "%");
+        // The budget applies to active app frames. A phase without probe frames
+        // keeps the raw wall interval so a missing probe cannot remove the gate.
+        const frameP95 = phase.activeP95FrameMs ?? phase.p95FrameMs;
+        const over33Pct = phase.activeOver33Pct ?? phase.over33Pct;
+        const over50Pct = phase.activeOver50Pct ?? phase.over50Pct;
+        if (frameP95 === null || frameP95 > BUDGET.p95FrameMs) failures.push(phase.name + " active p95 frame time " + frameP95 + "ms exceeds " + BUDGET.p95FrameMs + "ms (raw " + phase.p95FrameMs + "ms)");
+        if (over33Pct === null || over33Pct > BUDGET.over33Pct * 100) failures.push(phase.name + " active frames over 33ms " + over33Pct + "% exceeds " + (BUDGET.over33Pct * 100) + "% (raw " + phase.over33Pct + "%)");
+        if (over50Pct === null || over50Pct > BUDGET.over50Pct * 100) failures.push(phase.name + " active frames over 50ms " + over50Pct + "% exceeds " + (BUDGET.over50Pct * 100) + "% (raw " + phase.over50Pct + "%)");
         if (phase.longTasks > BUDGET.longTasks) failures.push(phase.name + " has " + phase.longTasks + " long tasks");
         if (advancedFixture && phase.name === "quiet-loaded-advanced-realm" && phase.seasonChanges < 1) {
             failures.push(phase.name + " did not cross a season boundary");

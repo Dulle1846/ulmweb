@@ -839,15 +839,19 @@ try{
             window.__kacSawRealmTransition=true;
             if(window.__kacGateKeyChecked)return;
             window.__kacGateKeyChecked=true;
-            const event=new KeyboardEvent("keydown",{key:"ArrowRight",bubbles:true,cancelable:true});
-            document.body.dispatchEvent(event);
-            window.__kacGateKeyBlocked=event.defaultPrevented;
+            // Cover the three named regressions: a map pan, the M music toggle
+            // and Escape closing an overlay under the gate.
+            window.__kacGateKeyBlocked=["ArrowRight","m","Escape"].every(key=>{
+                const event=new KeyboardEvent("keydown",{key,bubbles:true,cancelable:true});
+                document.body.dispatchEvent(event);
+                return event.defaultPrevented;
+            });
         }).observe(gate,{attributes:true,attributeFilter:["hidden"]});
         document.querySelector("#load-btn").click();
     });
     await page.waitForFunction(()=>{const message=document.querySelector("#status-message")?.textContent||"";return message.includes("Loaded realm")||message.includes("Load failed")||message.includes("No valid saved realm");},null,{timeout:8000});
     assert.equal(await page.evaluate(()=>window.__kacSawRealmTransition),true,"loading must hold the realm transition gate while the first terrain layer settles");
-    assert.equal(await page.evaluate(()=>window.__kacGateKeyBlocked),true,"a map shortcut pressed while the gate is visible must be cancelled");
+    assert.equal(await page.evaluate(()=>window.__kacGateKeyBlocked),true,"map, music and Escape keys pressed while the gate is visible must be cancelled");
     assert.equal(await page.evaluate(()=>window.__kacGateKeyLeaked),false,"a key pressed while the gate is visible must not reach document shortcut handlers");
     assert.ok((await page.locator("#status-message").innerText()).includes("Loaded realm"));
     // The gate freezes the loaded realm while it warms, then restores the
@@ -2529,6 +2533,9 @@ try{
             input.dispatchEvent(new Event("change",{bubbles:true}));
         };
         send("race-first.json");
+        // The load button shares the same lock; it must not start a second
+        // restore while the first import is still reading its file.
+        document.querySelector("#load-btn")?.click();
         send("race-second.json");
     },exportedPayload);
     await page.waitForFunction(()=>document.querySelector("#status-message")?.textContent.includes("Realm imported"),null,{timeout:10000});

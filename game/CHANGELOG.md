@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.113.10`
-**Next development line:** `3.113.10-dev`
+**Current production version:** `3.113.11`
+**Next development line:** `3.113.11-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -9,7 +9,33 @@
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and same-SHA CI links.
 
-## 3.113.10 — One gate predicate, one load lock
+## 3.113.11 — The cold-start gate judges app frames
+
+The cold-start comparison computed its budget from every wall-clock animation
+interval but described the budget as applying to frames where the app did
+work. On a busy host that made the savanna control fail at a raw p95 of 33.3 ms
+while its active p95 was 25.7 ms, app work was 13.2 ms and it had zero long
+tasks. The gate now applies the same 33 ms p95, 15% over-33, 3% over-50 and
+zero-long-task budgets to the active app-frame population. Raw wall intervals
+are still reported beside every verdict, phases without probe frames keep the
+raw gate, and the relative app-work limit is unchanged. No threshold was raised
+and no scenario, FPS, render scale or tolerance was lowered.
+
+The open-gate proof now dispatches ArrowRight, M and Escape and requires all
+three to be cancelled before any document shortcut handler sees them. The
+import race also clicks Load between the first and second import, so the shared
+lock is proven against both callers. The import body moved into
+`importRealmNow()` so acquisition, work and status are separate. The
+`realmGateOpen()` and `runExclusiveLoad()` single owners from 3.113.10 are
+included.
+
+Verification: the complete `npm test` suite at **1,944/1,944**, 0 skipped,
+0 cancelled and 0 todo, plus the affected browser E2E proof. The same-SHA
+matrix is the deploy gate. 3.113.9 remains the last release before this one and
+was verified by matrix `47264548179` at `5ad1fb3` with **1,944/1,944** tests on
+both the canonical and mirror receipts.
+
+## 3.113.10 — Release candidate: one gate predicate, one load lock
 
 The 3.113.8 input fix read the realm gate in three separate places. Those
 copies are now one `realmGateOpen()` predicate used by the capture blocker, the
@@ -18,18 +44,13 @@ bug cannot return in one path while another stays correct. The archive import
 and the load button now share one `runExclusiveLoad()` owner that acquires and
 releases the in-flight lock on both success and failure.
 
-The browser proof now presses a real map key while the gate is visible and
+The browser proof now dispatches a map key while the gate is visible and
 requires the event to be cancelled before any document shortcut handler sees
 it. It also dispatches two imports in the same task and requires the second to
 report that a load is already in progress, the realm to reset exactly once,
-and the complete exported state to round-trip unchanged.
-
-Verification: the complete `npm test` suite at **1,944/1,944**, 0 skipped,
-0 cancelled and 0 todo, and the affected browser E2E proof passes. 3.113.9 was
-verified by the full same-SHA browser matrix (run `47264548179`) and deployed
-at `5ad1fb3`; its canonical and mirror receipts served **1,944/1,944** tests
-with Browser E2E and the full matrix both passing. No threshold, baseline, FPS,
-render scale, save format or tolerance changed.
+and the complete exported state to round-trip unchanged. This candidate was
+superseded by 3.113.11 before deployment because the cold-start host control
+failed for the measurement reason fixed there.
 
 ## 3.113.9 — A disturbance spawn no longer rebuilds the wetland
 
