@@ -164,13 +164,12 @@ test("tree pools stretch with a low sun and vanish below the horizon", () => {
     const shore = treeShadowFor(solarVector(12, "summer"), daylightState(12, "summer"), 1, 1, true);
     assert.ok(shore.radiusX > noon.radiusX && shore.alpha > noon.alpha,
         "a shore tree keeps a broader, stronger contact pool");
-    // Weather reaches the canopy: a foggy noon must not leave the woods at
-    // clear-sky strength while the rooftop beside them has dissolved.
-    const fog = treeShadowFor(solarVector(12, "summer"), daylightState(12, "summer"), 1, 1, false, "fog");
-    assert.ok(fog.alpha < noon.alpha * 0.5,
-        `fog must diffuse a tree pool: ${fog.alpha} vs ${noon.alpha}`);
-    const rainy = treeShadowFor(solarVector(12, "summer"), daylightState(12, "summer"), 1, 1, false, "rain");
-    assert.ok(fog.alpha < rainy.alpha && rainy.alpha < noon.alpha);
+    // Weather is deliberately not a canopy input: keying the baked raster on
+    // it re-rasterised a whole swamp viewport at every rain or fog transition.
+    const reused = { reach: 0, offsetX: 0, offsetY: 0, radiusX: 0, radiusY: 0, alpha: 0 };
+    const scratch = treeShadowFor(solarVector(12, "summer"), daylightState(12, "summer"), 1, 1, false, reused);
+    assert.equal(scratch, reused, "the bake path must reuse its shadow object");
+    assert.equal(scratch.alpha, noon.alpha);
     // A shadow exactly due north is -0, which must not fall back to the
     // default southward offset; that would bias the dawn pool by two pixels.
     const dueNorth = treeShadowFor({ shadowX: 0, shadowY: -0, elevation: 1 }, null, 1, 1);

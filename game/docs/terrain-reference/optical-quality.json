@@ -4,7 +4,7 @@
     "width": 1000,
     "height": 700
   },
-  "generatedAt": "2026-12-04T20:08:39.962Z",
+  "generatedAt": "2026-12-04T21:59:31.335Z",
   "scene": {
     "seed": 20261104,
     "world": {
@@ -44,7 +44,7 @@
     {
       "key": "building-6",
       "label": "Building · 06:00",
-      "hash": "9c4331c76058b0be",
+      "hash": "23f4b71cba701960",
       "hour": 6,
       "level": null,
       "zoom": null,
@@ -125,7 +125,7 @@
     {
       "key": "building-12",
       "label": "Building · 12:00",
-      "hash": "c4edde0b09959d38",
+      "hash": "1dd4acb8fdf52326",
       "hour": 12,
       "level": null,
       "zoom": null,
@@ -206,7 +206,7 @@
     {
       "key": "building-18",
       "label": "Building · 18:00",
-      "hash": "d5a235f3489b9bdd",
+      "hash": "55969a0cc466d409",
       "hour": 18,
       "level": null,
       "zoom": null,
@@ -287,7 +287,7 @@
     {
       "key": "building-23",
       "label": "Building · 23:00",
-      "hash": "517a5c51713d7079",
+      "hash": "11816587dfc348e9",
       "hour": 23,
       "level": null,
       "zoom": null,
@@ -368,7 +368,7 @@
     {
       "key": "building-noon-fog",
       "label": "Building · 12:00 in fog",
-      "hash": "2871047fd4aeec6e",
+      "hash": "43bbcd92421abc92",
       "hour": 12,
       "level": null,
       "zoom": null,
@@ -449,7 +449,7 @@
     {
       "key": "person-dusk",
       "label": "People · 17:45 long shadow",
-      "hash": "bbabdb6559ada11d",
+      "hash": "2641bf5013c71ed5",
       "hour": 17.75,
       "level": null,
       "zoom": null,
@@ -530,7 +530,7 @@
     {
       "key": "person-night",
       "label": "People · 23:00 no solar pool",
-      "hash": "0e185efede75ad0a",
+      "hash": "2fb15f72affbee92",
       "hour": 23,
       "level": null,
       "zoom": null,
@@ -611,7 +611,7 @@
     {
       "key": "building-shadow",
       "label": "Building · noon rooftop shadow",
-      "hash": "cee4c54f23e5501d",
+      "hash": "7f9c3253bb810e6b",
       "hour": null,
       "level": 3,
       "zoom": 0.95,
@@ -692,7 +692,7 @@
     {
       "key": "building-shadow-6",
       "label": "Building · 06:15 exterior shadow",
-      "hash": "a9fe85f557c84f40",
+      "hash": "d864b8b835570c2e",
       "hour": 6.25,
       "level": 3,
       "zoom": 0.95,
@@ -773,7 +773,7 @@
     {
       "key": "building-shadow-12",
       "label": "Building · 12:00 exterior shadow",
-      "hash": "35bed03627e1a05d",
+      "hash": "cfd781e233177032",
       "hour": 12,
       "level": 3,
       "zoom": 0.95,
@@ -854,7 +854,7 @@
     {
       "key": "building-shadow-18",
       "label": "Building · 17:45 exterior shadow",
-      "hash": "67ee8013dc4b0989",
+      "hash": "6d50042b164b1a8a",
       "hour": 17.75,
       "level": 3,
       "zoom": 0.95,
@@ -935,7 +935,7 @@
     {
       "key": "building-shadow-winter",
       "label": "Building · 06:15 winter shadow",
-      "hash": "0a0f8892cc32994b",
+      "hash": "96f791dbf7e61c4d",
       "hour": 6.25,
       "level": 3,
       "zoom": 0.95,
@@ -1016,7 +1016,7 @@
     {
       "key": "water-a",
       "label": "Water · ripples A",
-      "hash": "42d7af49f3644610",
+      "hash": "095177b72ce469ab",
       "hour": null,
       "level": null,
       "zoom": null,
@@ -1097,7 +1097,7 @@
     {
       "key": "water-b",
       "label": "Water · ripples B",
-      "hash": "64487fa76c71fa5a",
+      "hash": "a45260e2a6384a62",
       "hour": null,
       "level": null,
       "zoom": null,
@@ -1178,7 +1178,7 @@
     {
       "key": "fog-clear",
       "label": "Fog weather · clear reference",
-      "hash": "e0f145383521f559",
+      "hash": "0ecc46761829a494",
       "hour": null,
       "level": null,
       "zoom": null,
@@ -1259,7 +1259,7 @@
     {
       "key": "fog",
       "label": "Fog weather",
-      "hash": "9b5045ac9b25d3b7",
+      "hash": "4455c17f6bbb7131",
       "hour": null,
       "level": null,
       "zoom": null,
@@ -1340,7 +1340,7 @@
     {
       "key": "spring-motes",
       "label": "Spring · pollen and wind",
-      "hash": "fe94dcd6aec98214",
+      "hash": "bc108eeb243cb21d",
       "hour": null,
       "level": null,
       "zoom": null,
@@ -1421,7 +1421,7 @@
     {
       "key": "spring-wind",
       "label": "Spring · wind frame B",
-      "hash": "52526db5435b2b47",
+      "hash": "b0147b57ab27cb9b",
       "hour": null,
       "level": null,
       "zoom": null,
@@ -1502,7 +1502,7 @@
     {
       "key": "summer-night",
       "label": "Summer night · fireflies",
-      "hash": "f77da1a8028a9d5d",
+      "hash": "f57efb775743a340",
       "hour": null,
       "level": null,
       "zoom": null,
@@ -1583,7 +1583,7 @@
     {
       "key": "autumn-leaves",
       "label": "Autumn · leaves",
-      "hash": "010d2b5f950ed016",
+      "hash": "e68ce2bcbf6a376f",
       "hour": null,
       "level": null,
       "zoom": null,
@@ -1664,7 +1664,7 @@
     {
       "key": "winter-frost",
       "label": "Winter · frost",
-      "hash": "13f259e893519077",
+      "hash": "33b27905804550f8",
       "hour": null,
       "level": null,
       "zoom": null,
@@ -1745,7 +1745,7 @@
     {
       "key": "zoom-1",
       "label": "Zoom 1 · 0.09x",
-      "hash": "296d6b6aea1c2c14",
+      "hash": "b6bd4c6b1272ccda",
       "hour": null,
       "level": 1,
       "zoom": 0.09,
@@ -1826,7 +1826,7 @@
     {
       "key": "zoom-2",
       "label": "Zoom 2 · 0.3x",
-      "hash": "92f1bf47e276f2a2",
+      "hash": "656389178750e26e",
       "hour": null,
       "level": 2,
       "zoom": 0.3,
@@ -1907,7 +1907,7 @@
     {
       "key": "zoom-3",
       "label": "Zoom 3 · 0.95x",
-      "hash": "02319d70e6e20704",
+      "hash": "c2645aaf565148a0",
       "hour": null,
       "level": 3,
       "zoom": 0.95,
@@ -1988,7 +1988,7 @@
     {
       "key": "zoom-4",
       "label": "Zoom 4 · 2.4x",
-      "hash": "d7974dbd864da1ca",
+      "hash": "e90a603472e8cc35",
       "hour": null,
       "level": 4,
       "zoom": 2.4,
@@ -2069,7 +2069,7 @@
     {
       "key": "zoom-5",
       "label": "Zoom 5 · 5.4x",
-      "hash": "1f5a90cb3a7f3a02",
+      "hash": "799a5249754108da",
       "hour": null,
       "level": 5,
       "zoom": 5.4,
@@ -2150,30 +2150,30 @@
   ],
   "fogPixels": {
     "clear": {
-      "mean": 103.57087944250891,
-      "variance": 735.7420216709379,
+      "mean": 103.11168232951732,
+      "variance": 734.8481257919575,
       "samples": 2009
     },
     "fog": {
-      "mean": 110.70496645097053,
-      "variance": 656.8601643928687,
+      "mean": 110.37134634146337,
+      "variance": 673.8077104889417,
       "samples": 2009
     }
   },
   "buildingPixels": {
     "noon": {
-      "mean": 115.84617650572466,
-      "variance": 1383.2503793601409,
+      "mean": 115.80859910403225,
+      "variance": 1392.9827770018892,
       "samples": 2009
     },
     "dusk": {
-      "mean": 115.6476558486815,
-      "variance": 1008.0770794369328,
+      "mean": 115.62888073668546,
+      "variance": 1016.603109131167,
       "samples": 2009
     },
     "night": {
-      "mean": 81.5832227974115,
-      "variance": 503.9054936210423,
+      "mean": 81.55712105525119,
+      "variance": 509.14662032609704,
       "samples": 2009
     }
   },
@@ -2184,11 +2184,11 @@
   "waterCrop": {
     "a": {
       "blue": 62785,
-      "signature": 3833755737
+      "signature": 947362233
     },
     "b": {
-      "blue": 62784,
-      "signature": 739974716
+      "blue": 62785,
+      "signature": 2271814983
     }
   },
   "shadowLuma": {

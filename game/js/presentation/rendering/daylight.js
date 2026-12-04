@@ -237,7 +237,7 @@ export function entityShadowFor(value, season = "summer", scale = 1, weather = "
 // thousands of trees per re-raster and one short-lived object per tree was
 // enough garbage to show up as scavenge spikes on a throttled CPU. Callers that
 // keep the result (tests, previews) simply omit the last argument.
-export function treeShadowFor(sun, light, scale = 1, ageScale = 1, shore = false, weather = "clear", out = null) {
+export function treeShadowFor(sun, light, scale = 1, ageScale = 1, shore = false, out = null) {
     const numeric = (value, fallback) => (typeof value === "number" && Number.isFinite(value) ? value : fallback);
     const s = Math.max(0.2, Math.min(8, numeric(scale, 1)));
     const age = Math.max(0.4, Math.min(3, numeric(ageScale, 1)));
@@ -251,10 +251,11 @@ export function treeShadowFor(sun, light, scale = 1, ageScale = 1, shore = false
     result.offsetY = numeric(sun?.shadowY, -0.2) * reach * 0.55;
     result.radiusX = (shore ? 9.5 : 7.4) * s * age;
     result.radiusY = (shore ? 2.9 : 2.5) * s * (0.7 + age * 0.3);
-    // A canopy pool is a sun shadow like a roof's, so snow, rain and fog soften
-    // it by the same weather gain instead of leaving the woods sharp while a
-    // foggy rooftop has already dissolved.
-    result.alpha = (shore ? 0.18 : 0.16) * horizon * shadowWeatherGain(weather);
+    // Canopy pools are baked into the terrain raster. Weather must not key that
+    // raster: a swamp rain/fog transition would re-rasterise the whole viewport
+    // and cost more than the pool is worth. The sun and season already move it;
+    // roofs and bodies carry the weather diffusion.
+    result.alpha = (shore ? 0.18 : 0.16) * horizon;
     return result;
 }
 

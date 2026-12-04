@@ -50,7 +50,7 @@ import { getResourceNodeAt } from '../../systems/resource-geography.js';
 import { treeVegetationHedgeAt, treeVegetationSaplingsAt, treeVegetationStumpsAt } from '../../systems/tree-vegetation.js';
 import { geologyMarkerAt } from '../../systems/geology.js';
 import { forestFaunaAt, forestFaunaSignAt, forestInsectAt } from '../../systems/forest-fauna.js';
-import { daylightState, forestMistFactor, shadowWeatherGain, solarVector, treeShadowFor } from './daylight.js';
+import { daylightState, forestMistFactor, solarVector, treeShadowFor } from './daylight.js';
 import {
     forestBareShare, forestCanopyContrast, forestColorblind, forestMotionScale, forestParticleScale,
     forestPhenologyAt, forestPresentationProfileForStand, forestRenderTuning, forestSnowRetention,
@@ -603,10 +603,6 @@ function detailContentKey() {
         // The rebuild is still settled-only and sliced across frames, so a
         // drag cannot turn into one long task.
         Math.round(hour * 4) / 4,
-        // A canopy pool dims with the same weather gain as a roof footprint.
-        // Quantise that gain to a twentieth so a synonym for the same weather
-        // cannot force another full re-raster.
-        Math.round(shadowWeatherGain(state.weather) * 20) / 20,
         Number(state.exploredRevision) || 0,
         Number(state.terrainCacheRevision) || 0,
         // Raw forestVisualRevision changes almost every simulation step while
@@ -2993,7 +2989,7 @@ function drawTree(ctx, px, py, cellPx, tick, s1, s2, s3, zoom, temp, moisture, d
     // solar vector as the WebGL ground shadow, so morning and evening agree.
     // A low sun stretches that pool and a set sun removes it, exactly like the
     // rooftop footprint, so trees and houses cannot disagree about the hour.
-    const treeShadow = treeShadowFor(sun, light, s, ageScale, Boolean(shore), state.weather, treeShadowScratch);
+    const treeShadow = treeShadowFor(sun, light, s, ageScale, Boolean(shore), treeShadowScratch);
     ctx.fillStyle = `rgba(7, 15, 8, ${treeShadow.alpha.toFixed(3)})`;
     ctx.beginPath();
     ctx.ellipse(

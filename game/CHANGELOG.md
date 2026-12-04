@@ -37,10 +37,10 @@ Moving the sun control now re-bakes the woods at that control's own
 quarter-hour step. The canopy shade previously waited for a two-hour bucket
 while the rooftops had already moved, so a villager could stand in a noon
 shadow cast by a tree drawn for 10:00. The rebuild remains settled-only and
-sliced across frames, so a drag cannot become one long task. The canopy pool
-also reads the same weather gain as a rooftop, so fog diffuses the woods
-instead of leaving them sharp beside a dissolved roof; the raster key carries
-a quantised gain bucket, so only a real change of weather re-bakes it.
+sliced across frames, so a drag cannot become one long task. Weather is
+deliberately not part of that key: a swamp rain or fog transition would have
+re-rasterised the whole viewport, so canopy pools follow the sun and season
+while roofs and bodies carry the weather diffusion.
 
 The optical proof grew from 23 to 26 frames: the same noon in fog, a 17:45
 villager and a 23:00 villager without a solar pool, plus the per-frame count

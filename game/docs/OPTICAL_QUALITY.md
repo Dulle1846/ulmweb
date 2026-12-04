@@ -119,9 +119,9 @@ The full suite count is recorded in the release changelog after the final run.
   rooftop zoom or closer gets one rotated ellipse; the district badge band and
   the landscape band below a six-pixel cell keep their authored contact marks,
   and the cached rooftop badge no longer bakes a second fixed pill, so noon has
-  exactly one body shadow and midnight has none. Weather softens roof, body and canopy pools by the same gain, so a
-  foggy noon never leaves the woods sharp beside a dissolved rooftop, and the
-  canopy re-bakes when that gain bucket changes. There is no world scan for either, so the cost is
+  exactly one body shadow and midnight has none. Weather softens roof and body pools by the same gain; canopy pools
+  are baked and follow the sun and season only, because keying the raster on
+  weather re-rasterised a whole swamp viewport at every rain or fog transition. There is no world scan for either, so the cost is
   bounded by the entities the culling pass already keeps. The exterior dawn
   frame carries a dark-minority left/right assertion; the unit test covers the
   noon and dusk directions and lengths. The dusk frame is visual evidence
