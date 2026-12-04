@@ -168,16 +168,24 @@ function activeKeyList(model) {
 // its tile entry keeps its original insertion position, so rebuilding the list
 // from the tile map would make a loaded save spread in a different order. The
 // snapshot therefore carries the exact work-list order.
-function activeKeySnapshot(model) {
+function collectActiveKeys(model, source, appendMissing = false) {
     const keys = [];
     const seen = new Set();
-    for (const key of activeKeyList(model)) {
-        if (!validKey(key) || seen.has(key)) continue;
-        if (!activeSuccessionRecord(model.tiles[key])) continue;
+    const consider = key => {
+        if (!validKey(key) || seen.has(key)) return;
+        if (!activeSuccessionRecord(model.tiles[key])) return;
         seen.add(key);
         keys.push(key);
-    }
+    };
+    for (const key of source) consider(key);
+    // A missing or truncated saved list must not hide an active record; append
+    // any record it did not name in tile order.
+    if (appendMissing) for (const key in model.tiles) consider(key);
     return keys;
+}
+
+function activeKeySnapshot(model) {
+    return collectActiveKeys(model, activeKeyList(model));
 }
 
 function restoreActiveKeyOrder(model, saved) {
@@ -185,22 +193,7 @@ function restoreActiveKeyOrder(model, saved) {
         rebuildActiveKeys(model);
         return;
     }
-    const keys = [];
-    const seen = new Set();
-    for (const key of saved) {
-        if (!validKey(key) || seen.has(key)) continue;
-        if (!activeSuccessionRecord(model.tiles[key])) continue;
-        seen.add(key);
-        keys.push(key);
-    }
-    // A missing or truncated list must not hide an active record; append any
-    // record the snapshot did not name in tile order.
-    for (const key in model.tiles) {
-        if (seen.has(key) || !activeSuccessionRecord(model.tiles[key])) continue;
-        seen.add(key);
-        keys.push(key);
-    }
-    model.activeKeys = keys;
+    model.activeKeys = collectActiveKeys(model, saved, true);
 }
 
 function activateKey(model, key) {

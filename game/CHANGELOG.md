@@ -1,13 +1,30 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.113.6`
-**Next development line:** `3.113.6-dev`
+**Current production version:** `3.113.7`
+**Next development line:** `3.113.7-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-12-03 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder.
+
+## 3.113.7 — A loaded realm opens on a settled map
+
+Loading or importing a save from the boot menu, archive or in-game bar now
+holds a full-screen transition gate while the first terrain layer settles. The
+gate uses the same bounded banded build as a new realm; the simulation is
+paused for the wait, so the revealed tick is exactly the saved tick. The
+import browser proof watches the gate open and close, the per-band fog is back
+at the same high quality as the old single pass, and the succession work-list
+snapshot and restore share one sanitizer instead of two copies.
+
+Verification: the complete `npm test` suite at **1,944/1,944**, 0 skipped,
+0 cancelled and 0 todo; the deterministic 25-year campaign at 10,040 ticks with
+every requirement complete and 1.444 ms/tick; and the unchanged four-lobe fog
+sprite guard. The deploy workflow waits for the complete same-SHA Game Browser
+E2E matrix and derives the live receipt and version marker from this exact
+commit. No threshold, render scale, FPS or tolerance changed.
 
 ## 3.113.6 — Blocked routes stop repeating the world scan
 

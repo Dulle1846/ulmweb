@@ -251,7 +251,7 @@ test("settings expose local save slots, import/export and version/credits metada
   assert.ok(html.includes('id="export-save-btn"'));
   assert.ok(html.includes('id="import-save-input"'));
   assert.ok(html.includes('id="save-archive-status"'));
-  assert.ok(html.includes("KINGS &amp; CARDS · <b>v3.113.6</b>"));
+  assert.ok(html.includes("KINGS &amp; CARDS · <b>v3.113.7</b>"));
   assert.ok(management.includes('data-command="crown-grain"'));
   assert.ok(management.includes('data-command="crown-water"'));
   assert.ok(management.includes('data-command="crown-housing"'));
@@ -260,6 +260,11 @@ test("settings expose local save slots, import/export and version/credits metada
   assert.ok(main.includes("function renderSaveSlots()"));
   assert.ok(main.includes("function exportRealm()"));
   assert.ok(main.includes("async function importRealm(file)"));
+  assert.ok(html.includes('id="realm-transition"'),"loading a realm needs a transition gate");
+  assert.ok(main.includes("async function loadSnapshotIntoGame"),"loading must be able to wait for the first raster");
+  assert.ok(main.includes("await warmTerrainDetailForStart()"),"load must warm the terrain layer before showing it");
+  assert.ok(main.includes("setRealmTransition(true)"),"load must hold the transition gate");
+  assert.ok(main.includes("await loadSnapshotIntoGame"),"load callers must await the gated path");
   assert.ok(main.includes("restoreEconomyCycleState"));
   assert.ok(economyCycle.includes("ECONOMY_HISTORY_LIMIT"));
   assert.ok(hud.includes(".save-slot"));

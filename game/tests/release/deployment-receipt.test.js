@@ -18,7 +18,7 @@ const exec = promisify(execFile);
 const summaryScript = fileURLToPath(new URL("../../scripts/full-test-summary.mjs", import.meta.url));
 const commit = "a".repeat(40);
 const marker = {
-    version: "3.113.6",
+    version: "3.113.7",
     commit,
     branch: "ulmweb-branch",
     builtAt: "2026-12-03T17:39:51.617Z",
@@ -104,7 +104,7 @@ function receipt() {
             runAttempt: "1",
             workflow: "Game Browser E2E",
         },
-        packageVersion: "3.113.6",
+        packageVersion: "3.113.7",
         productionUrl: "https://kings-and-cards.pages.dev",
         now: new Date("2026-12-03T17:52:56.675Z"),
     });
@@ -144,7 +144,7 @@ test("the receipt records exact counts, the gating browser job and same-run CI l
         marker,
         summary,
         expectedCommit: commit,
-        expectedVersion: "3.113.6",
+        expectedVersion: "3.113.7",
         expectedServerUrl: "https://github.com",
         expectedRepository: "Dulle1846/ulmweb",
         expectedRunId: "47166288152",
@@ -159,7 +159,7 @@ test("the receipt validator rejects weakened counts, stale links and a non-green
         marker,
         summary,
         expectedCommit: commit,
-        expectedVersion: "3.113.6",
+        expectedVersion: "3.113.7",
         expectedServerUrl: "https://github.com",
         expectedRepository: "Dulle1846/ulmweb",
         expectedRunId: "47166288152",
@@ -170,7 +170,7 @@ test("the receipt validator rejects weakened counts, stale links and a non-green
         marker,
         summary,
         expectedCommit: "b".repeat(40),
-        expectedVersion: "3.113.6",
+        expectedVersion: "3.113.7",
         expectedServerUrl: "https://github.com",
         expectedRepository: "Dulle1846/ulmweb",
         expectedRunId: "47166288152",
@@ -227,7 +227,7 @@ test("the receipt validator rejects weakened counts, stale links and a non-green
         workflow: "Deploy Kings & Cards after green tests",
         browserE2eJob: "Browser gameplay and Grove Atelier proof",
         fullMatrix: { result: "passed", runId: "47200123456", runAttempt: "2", workflow: "Game Browser E2E" },
-        packageVersion: "3.113.6",
+        packageVersion: "3.113.7",
         productionUrl: "https://kings-and-cards.pages.dev",
     }), /first-attempt/);
     assert.throws(() => verifyDeploymentReceipt({

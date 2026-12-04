@@ -250,6 +250,13 @@ try {
     };
     await page.locator("#settings-btn").click();
     await page.locator("#settings-modal").waitFor({ state: "visible", timeout: 5000 });
+    await page.evaluate(() => {
+        const gate = document.getElementById("realm-transition");
+        window.__kacSawRealmTransition = false;
+        if (gate) new MutationObserver(() => {
+            if (!gate.hidden) window.__kacSawRealmTransition = true;
+        }).observe(gate, { attributes: true, attributeFilter: ["hidden"] });
+    });
     await page.locator("#import-save-input").setInputFiles({
         name: "same-profile-backup.json",
         mimeType: "application/json",
@@ -262,6 +269,8 @@ try {
     const sameProfileStatus = (await page.locator("#status-message").innerText()).trim();
     assert.ok(sameProfileStatus.includes("Realm imported"), "same-profile backup import must succeed; actual status: " + sameProfileStatus);
     await page.locator("#settings-modal").waitFor({ state: "hidden", timeout: 5000 });
+    assert.equal(await page.evaluate(() => window.__kacSawRealmTransition), true,
+        "import must hold the realm transition gate while the first terrain layer settles");
     // loadSnapshotIntoGame resumes the clock. Pause through the visible control
     // before comparing the exact imported tick, resources and statistics.
     await page.locator("#pause-btn").click();

@@ -828,13 +828,20 @@ try{
         state.justice.sentenceTotals.fine=0;
     });
     await page.evaluate(()=>{
+        const gate=document.getElementById("realm-transition");
+        window.__kacSawRealmTransition=false;
+        if(gate)new MutationObserver(()=>{
+            if(!gate.hidden)window.__kacSawRealmTransition=true;
+        }).observe(gate,{attributes:true,attributeFilter:["hidden"]});
         document.querySelector("#load-btn").click();
-        // Loading always resumes the simulation; pause synchronously before a
-        // frame can run. The button class is repainted later by renderUI.
-        document.querySelector("#pause-btn")?.click();
     });
-    await page.waitForFunction(()=>{const message=document.querySelector("#status-message")?.textContent||"";return message.includes("Loaded realm")||message.includes("Load failed")||message.includes("No valid saved realm");},null,{timeout:5000});
+    await page.waitForFunction(()=>{const message=document.querySelector("#status-message")?.textContent||"";return message.includes("Loaded realm")||message.includes("Load failed")||message.includes("No valid saved realm");},null,{timeout:8000});
+    assert.equal(await page.evaluate(()=>window.__kacSawRealmTransition),true,"loading must hold the realm transition gate while the first terrain layer settles");
     assert.ok((await page.locator("#status-message").innerText()).includes("Loaded realm"));
+    // The gate freezes the loaded realm while it warms, then restores the
+    // paused flag. Pause again through the real control before the next frame.
+    await page.locator("#pause-btn").click();
+    await page.waitForFunction(async()=>(await import("./js/core/state.js")).state.isPaused===true,null,{timeout:5000});
     assert.equal(await page.evaluate(async()=>(await import("./js/core/state.js")).state.hasStarted),true,"loading a realm must mark it started so the HUD and realm issues keep rendering");
     const afterLoad=await page.evaluate(async()=>{
         const {state}=await import("./js/core/state.js");
@@ -2011,17 +2018,21 @@ try{
     await page.locator("#speed-4").click();
     await page.evaluate(()=>{if(document.querySelector("#pause-text")?.textContent.trim()==="PAUSE")document.querySelector("#pause-btn")?.click();});
     await page.evaluate(()=>{
+        const gate=document.getElementById("realm-transition");
+        window.__kacSawRealmTransition=false;
+        if(gate)new MutationObserver(()=>{
+            if(!gate.hidden)window.__kacSawRealmTransition=true;
+        }).observe(gate,{attributes:true,attributeFilter:["hidden"]});
         document.querySelector("#load-btn").click();
-        // Loading always resets the pause flag, and renderUI paints the pause
-        // control on the next animation frame. Click it unconditionally here,
-        // in the same synchronous task as the load, instead of trusting a
-        // stale is-paused class that still belongs to the pre-save realm.
-        document.querySelector("#pause-btn")?.click();
     });
     await page.waitForFunction(()=>{
         const message=document.querySelector("#status-message")?.textContent||"";
         return message.includes("Loaded realm")||message.includes("Load failed")||message.includes("No valid saved realm");
-    },null,{timeout:5000});
+    },null,{timeout:8000});
+    assert.equal(await page.evaluate(()=>window.__kacSawRealmTransition),true,"loading must hold the realm transition gate while the first terrain layer settles");
+    // The gate freezes the realm while the first raster warms, then restores
+    // the unpaused flag. Pause through the real control before the next tick.
+    await page.locator("#pause-btn").click();
     await page.waitForFunction(()=>document.querySelector("#pause-text")?.textContent.trim()==="RESUME",null,{timeout:3000});
     const loadedState=await page.evaluate(async()=>{
         const {state}=await import("./js/core/state.js");

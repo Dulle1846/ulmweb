@@ -766,6 +766,13 @@ async function warmTerrainDetailForStart(){
     }
 }
 
+function setRealmTransition(active){
+    const gate=document.getElementById("realm-transition");
+    if(!gate)return;
+    gate.hidden=!active;
+    gate.setAttribute("aria-busy",active?"true":"false");
+}
+
 const LOADING_STAGES=Object.freeze([
     {id:"survey",progress:8,heading:"Surveying the land",copy:"The forge reads the seed, the waters and the first forests."},
     {id:"settle",progress:31,heading:"Raising the first settlement",copy:"The keep finds its footing. Households, stores and the opening muster take shape."},
@@ -1012,7 +1019,7 @@ function markLoadTime(name,startedAt){
     if(times&&Number.isFinite(startedAt))times[name]=Math.round((performance.now()-startedAt)*10)/10;
 }
 
-function loadSnapshotIntoGame(profile,snapshot){
+async function loadSnapshotIntoGame(profile,snapshot){
     let prepared;
     const prepareStarted=performance.now();
     try{
@@ -1060,6 +1067,24 @@ function loadSnapshotIntoGame(profile,snapshot){
     const savedSpeed=Number(state.gameSpeed);
     document.querySelectorAll(".speed-button").forEach(button=>button.classList.toggle("is-active",Number(button.dataset.speed)===savedSpeed));
     if(restored.hasSavedCamera)clampCamera();else centerCamera();
+    // A boot load has no previous raster. Hold a full-screen gate for one
+    // paint, then finish the same bounded bands the new-realm path warms behind
+    // its start screen. Without this, a load or import exposed the top-down
+    // first build to the player.
+    setRealmTransition(true);
+    const terrainWarmStarted=performance.now();
+    // An in-progress session keeps its loop running. Freeze it while the gate
+    // is up so the loaded tick is exactly the saved tick when it is revealed.
+    const wasPaused=state.isPaused===true;
+    state.isPaused=true;
+    try{
+        await nextPaint();
+        await warmTerrainDetailForStart();
+    }finally{
+        state.isPaused=wasPaused;
+        setRealmTransition(false);
+    }
+    markLoadTime("terrainWarmMs",terrainWarmStarted);
     document.getElementById("start-screen").classList.add("hidden");
     window.scrollTo(0, 0);
     if(!loopStarted){loopStarted=true;startGameLoop();}
@@ -1072,7 +1097,7 @@ function loadSnapshotIntoGame(profile,snapshot){
     startSoundtrack().catch(()=>{});
 }
 
-function loadCurrentGame(){
+async function loadCurrentGame(){
     if(globalThis.__KAC_LOAD_TIMES)globalThis.__KAC_LOAD_TIMES={};
     const loadStarted=performance.now();
     startSoundtrack().catch(()=>{});
@@ -1089,7 +1114,7 @@ function loadCurrentGame(){
     const rollbackSnapshot=rollbackProfile?createSaveSnapshot():null;
     markLoadTime("rollbackMs",rollbackStarted);
     try{
-        loadSnapshotIntoGame(profile,save.snapshot);
+        await loadSnapshotIntoGame(profile,save.snapshot);
         markLoadTime("totalMs",loadStarted);
         // A load replaces the realm under any toast left by the previous one.
         // Clear that action toast so it cannot report a trade or order that no
@@ -1107,7 +1132,7 @@ function loadCurrentGame(){
         let recovery="";
         if(rollbackProfile&&rollbackSnapshot&&!error?.preStateChange){
             try{
-                loadSnapshotIntoGame(rollbackProfile,rollbackSnapshot);
+                await loadSnapshotIntoGame(rollbackProfile,rollbackSnapshot);
                 recovery=" · previous realm restored";
             }catch(restoreError){
                 recovery=" · recovery also failed: "+restoreError.message;
@@ -1175,10 +1200,10 @@ function renderSaveSlots(){
         button.textContent=info?(profile.id===activeId?"RELOAD":"LOAD"):"NO SAVE";
         button.disabled=!info;
         button.title=info?"Load "+(profile.displayName||"this local realm"):"This profile has no saved realm";
-        button.addEventListener("click",()=>{
+        button.addEventListener("click",async()=>{
             try{
                 if(getActiveProfile()?.id!==profile.id)selectLocalProfile(profile.id);
-                if(loadCurrentGame()){
+                if(await loadCurrentGame()){
                     document.getElementById("settings-modal")?.classList.add("hidden");
                     setArchiveStatus("Loaded "+(profile.displayName||"local realm")+" · "+formatSaveDate(info.savedAt));
                 }
@@ -1244,10 +1269,10 @@ async function importRealm(file){
         const rollbackProfile=state.hasStarted&&state.activeProfileId?{id:state.activeProfileId,displayName:state.playerName}:null;
         const rollbackSnapshot=rollbackProfile?createSaveSnapshot():null;
         try{
-            loadSnapshotIntoGame(profile,preparedSnapshot);
+            await loadSnapshotIntoGame(profile,preparedSnapshot);
         }catch(error){
             if(rollbackProfile&&rollbackSnapshot&&!error?.preStateChange){
-                try{loadSnapshotIntoGame(rollbackProfile,rollbackSnapshot);}catch{/* keep the original error */}
+                try{await loadSnapshotIntoGame(rollbackProfile,rollbackSnapshot);}catch{/* keep the original error */}
             }
             throw error;
         }

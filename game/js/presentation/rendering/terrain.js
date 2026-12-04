@@ -756,7 +756,7 @@ function advanceDetailBuild(surfaceCtx, canvas) {
                 build.stagingCtx.beginPath();
                 build.stagingCtx.rect(0, build.baseY, build.width, nextY - build.baseY);
                 build.stagingCtx.clip();
-                drawFogOfWar(build.stagingCtx, build.zoom, { x: build.camX, y: build.camY }, canvas, "low");
+                drawFogOfWar(build.stagingCtx, build.zoom, { x: build.camX, y: build.camY }, canvas);
                 build.stagingCtx.restore();
             }
             build.baseY = nextY;

@@ -622,3 +622,15 @@
     .start-loading__track i{transition:none}
     .start-loading__chapter.is-changing{animation:none}
 }
+
+/* A save load can start with no previous raster. Hold the player behind this
+   gate until the banded first terrain layer has settled, so the startup wipe is
+   never visible. New realms use the start screen's loading stage instead. */
+.realm-transition{
+    position:fixed;inset:0;z-index:1300;display:grid;place-content:center;justify-items:center;gap:9px;
+    padding:24px;text-align:center;background:radial-gradient(circle at 50% 42%,#17251f,#060c0e 72%);
+    color:#eee1c4;
+}
+.realm-transition[hidden]{display:none!important}
+.realm-transition__label{font:700 13px/1.2 var(--ui-title-font,Georgia,serif);letter-spacing:.18em}
+.realm-transition__hint{max-width:320px;color:#aeb5a3;font:600 8px/1.5 var(--ui-body-font,Arial,sans-serif);letter-spacing:.12em;text-transform:uppercase}
