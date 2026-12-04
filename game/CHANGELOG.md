@@ -20,10 +20,18 @@ repeated world lookups are removed. A 36-route blocked-wall microbenchmark
 (`maxNodes` 1800, three paired runs) reduced p95 search time from 6.4–9.0 ms to
 4.4–5.9 ms.
 
-The cold-start comparator also deletes the previous report before each scenario
-and rejects a report older than the run or from another climate. A browser that
-fails to start can no longer leave the previous scenario's report behind to be
-compared against itself.
+The first visible terrain layer now paints its ground in the same bounded
+horizontal bands as a staged rebuild, with fog clipped to each band. The matrix
+run before this change recorded a 55 ms savanna long task while the visible
+path still performed one full-viewport ground scale; the first visible layer no
+longer scales the whole viewport in one task. The exact route around a
+blocking keep is pinned in the pathfinding test, so the walkability reuse cannot
+change direction order or tie-breaking unnoticed.
+
+The cold-start comparator also deletes the previous report before each scenario,
+passes a fresh nonce to its child and rejects a report whose nonce, age or
+climate does not belong to that run. A browser that fails to start can no longer
+leave the previous scenario's report behind to be compared against itself.
 
 Verification: 32/32 focused pathfinding, road, hazard and villager-determinism
 tests; the 25-year deterministic campaign at 10,040 ticks, every requirement

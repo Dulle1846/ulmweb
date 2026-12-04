@@ -641,16 +641,13 @@ function beginDetailBuild(zoom, cam, canvas, key, worldKey, surfaceCtx = null) {
     }
     if (!stagingCtx) return null;
     const setupStart = performance.now();
-    stagingCtx.clearRect(0, 0, staging.width, staging.height);
-    // The first layer has nothing to show underneath, so paint its base at
-    // once. A replacement keeps the previous raster on screen and gets the same
-    // base through advanceDetailBuild's bounded bands; a full-view software
-    // scale on the rebuild path was the long task this path exists to avoid.
-    if (visible) drawBakedGround(stagingCtx, zoom, cam, canvas, "low");
+    // Fill the same base colour drawBakedGround uses, so the bands that have
+    // not been painted yet read as dark ground rather than as a transparent
+    // canvas. Each band paints its own clipped fog with its ground; a full-
+    // viewport fog pass here would put the same unsliced scaling work back.
+    stagingCtx.fillStyle = "#0a120a";
+    stagingCtx.fillRect(0, 0, staging.width, staging.height);
     if (visible) {
-        // Fog must cover unexplored tiles from the first progressive frame.
-        // Decorations skip those tiles, so it can be painted before the slices.
-        drawFogOfWar(stagingCtx, zoom, cam, { width, height });
         state.terrainCanvasEl.style.transformOrigin = "0 0";
         state.terrainCanvasEl.style.transform = "translate(0px, 0px) scale(1)";
         state.terrainCanvasEl.style.opacity = "1";
@@ -658,7 +655,7 @@ function beginDetailBuild(zoom, cam, canvas, key, worldKey, surfaceCtx = null) {
     state.terrainTreeDraws = 0;
     resetTerrainDetailStats();
     const setupMs = performance.now() - setupStart;
-    detailBuild = {
+    const build = {
         staging, stagingCtx, zoom,
         camX: cam.x, camY: cam.y,
         key, worldKey,
@@ -671,17 +668,27 @@ function beginDetailBuild(zoom, cam, canvas, key, worldKey, surfaceCtx = null) {
         inkCursor: { x: null, y: null },
         inkDone: false,
         visible,
-        baseDone: visible,
+        // The visible cold start used to scale the whole viewport in one
+        // task, which is a >50 ms long task on the matrix profile. Paint its
+        // base in the same bounded bands as a staged rebuild; the fog is
+        // clipped to each band so unexplored ground is never exposed while
+        // the layer fills in.
+        baseDone: false,
         baseY: 0,
+        fogDuringBase: visible,
         toothDone: false,
         startedAt: setupStart,
         workMs: setupMs,
-        steps: 1,
+        steps: 0,
     };
-    state.terrainDecorationBuildMs = Math.round(setupMs);
-    state.terrainBuildThisFrame = setupMs;
-    if (!visible) state.terrainCanvasEl.style.opacity = "1";
-    return detailBuild;
+    detailBuild = build;
+    if (visible) advanceDetailBuild(surfaceCtx, canvas);
+    state.terrainDecorationBuildMs = Math.round(build.workMs);
+    if (!visible) {
+        state.terrainBuildThisFrame = setupMs;
+        state.terrainCanvasEl.style.opacity = "1";
+    }
+    return build;
 }
 
 // One horizontal band of the cached ground. Clipping keeps every band
@@ -744,6 +751,14 @@ function advanceDetailBuild(surfaceCtx, canvas) {
             const nextY = Math.min(build.height, build.baseY + DETAIL_SETUP_BAND_PX);
             drawBakedGroundBand(build.stagingCtx, build.zoom, { x: build.camX, y: build.camY },
                 canvas, build.baseY, nextY);
+            if (build.fogDuringBase) {
+                build.stagingCtx.save();
+                build.stagingCtx.beginPath();
+                build.stagingCtx.rect(0, build.baseY, build.width, nextY - build.baseY);
+                build.stagingCtx.clip();
+                drawFogOfWar(build.stagingCtx, build.zoom, { x: build.camX, y: build.camY }, canvas, "low");
+                build.stagingCtx.restore();
+            }
             build.baseY = nextY;
             build.baseDone = nextY >= build.height;
             build.steps += 1;

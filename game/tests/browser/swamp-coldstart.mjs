@@ -18,6 +18,7 @@
 //   PERF_BASE_URL=https://kings-and-cards.pages.dev npm run test:coldstart:compare
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
@@ -42,8 +43,10 @@ await mkdir(ARTIFACTS, { recursive: true });
 
 function runScenario({ name, climate }) {
     const startedAt = Date.now();
+    const nonce = randomUUID();
     const env = {
         ...process.env,
+        PERF_RUN_NONCE: nonce,
         PERF_CLIMATE: climate,
         PERF_FORESTS: String(FORESTS),
         PERF_SEED: String(SEED),
@@ -64,6 +67,7 @@ function runScenario({ name, climate }) {
     return {
         name,
         climate,
+        nonce,
         startedAt,
         status: result.status,
         signal: result.signal,
@@ -78,7 +82,10 @@ async function readReport(run) {
         const generatedAt = Date.parse(report.generatedAt);
         // A failed launch can leave the previous scenario's report behind. A
         // comparison against that report would silently compare a climate to
-        // itself, so require a report this invocation actually wrote.
+        // itself, so require the nonce this invocation passed to its child.
+        if (report.runNonce !== run.nonce) {
+            throw new Error("report nonce " + report.runNonce + " does not match this run");
+        }
         if (!Number.isFinite(generatedAt) || generatedAt < run.startedAt) {
             throw new Error("stale report from " + report.generatedAt + " (run started " + new Date(run.startedAt).toISOString() + ")");
         }

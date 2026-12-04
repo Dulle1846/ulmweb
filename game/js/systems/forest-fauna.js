@@ -40,7 +40,8 @@ const CAMOUFLAGED_SPECIES = new Set([
 const MAX_INSECTS = 480;
 const INSECT_UPDATE_BATCHES = 16;
 // Small woods still step every colony daily. Only the largest wetland insect
-// sets are spread over eight days; this keeps existing forest behaviour exact.
+// sets are spread over sixteen days (thirty colonies per day at the cap); this
+// keeps existing forest behaviour exact.
 const INSECT_DAILY_LIMIT = 240;
 const MAX_DAY_STEP = 30;
 const DAYS_PER_YEAR = 400;

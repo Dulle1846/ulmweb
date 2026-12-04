@@ -21,6 +21,13 @@ test("A-star finds a route around a blocking building footprint",()=>{
     assert.ok(route.length>8);
     assert.ok(route.some(node=>node.y<39||node.y>42));
     assert.ok(route.every(node=>isWalkable(node.x,node.y)));
+    // Pin the exact deterministic route. The walkability reuse must not change
+    // direction order or tie-breaking while it removes repeated checks.
+    assert.deepEqual(route,[
+        {x:36.5,y:40.5},{x:37.5,y:39.5},{x:38.5,y:38.5},
+        {x:39.5,y:38.5},{x:40.5,y:38.5},{x:41.5,y:38.5},
+        {x:42.5,y:38.5},{x:43.5,y:38.5},{x:44.5,y:39.5},{x:45.5,y:40.5}
+    ]);
 });
 
 test("A-star does not invent a route through a full-width water barrier",()=>{

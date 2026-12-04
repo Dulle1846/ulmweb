@@ -1737,6 +1737,7 @@ try {
         saveLoad,
         pageErrors: errors,
         consoleErrors,
+        runNonce: process.env.PERF_RUN_NONCE || null,
         generatedAt: new Date().toISOString()
     };
     await writeFile(OUT, JSON.stringify(summary, null, 2) + "\n");
