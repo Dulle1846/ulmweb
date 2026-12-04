@@ -20,10 +20,13 @@ while its contrast falls below half and its penumbra widens; snow, overcast,
 rain and storm sit on the same table, and an unknown weather name falls back
 to a mild dim so an old save keeps its grounding.
 
-Every visible body now paints one sun-facing ground ellipse through the same
-shared reading, counted per presented frame. Each pool bakes its alpha into a
-cached fill colour, so a body costs one style assignment and one fill rather
-than a save/restore pair on the cold-start path. At 17:45 a villager carries a
+Every body at rooftop zoom or closer now paints one sun-facing ground
+ellipse through the same shared reading, counted per presented frame. Each
+pool bakes its alpha into a cached fill colour, so a body costs one style
+assignment and one fill rather than a save/restore pair. The district badge
+band and the far landscape keep their authored contact marks: fifty live
+fills under fifty badges were enough to miss a vsync whenever the terrain
+bake sliced into the same frame. At 17:45 a villager carries a
 readable pool to the east; at 23:00 the count is zero, because the sun is
 gone. The cached rooftop badge no longer bakes its own fixed pill, so noon has
 exactly one body shadow and midnight has none, at the zoom most players use. A
@@ -42,13 +45,14 @@ a quantised gain bucket, so only a real change of weather re-bakes it.
 The optical proof grew from 23 to 26 frames: the same noon in fog, a 17:45
 villager and a 23:00 villager without a solar pool, plus the per-frame count
 of body shadows that reached the canvas. It also proves the quarter-hour sun
-step re-bakes the canopy raster through the real content key. The 1,949-test
-suite, the 26-frame optical proof and the gating Browser E2E are green on this
-tree. A clean local cold-start comparison reported a 0 ms p95 delta with zero
-long tasks in either climate; its absolute p95 stays unobservable on this VM
-because both runs sit on the 33.4 ms scheduler bucket. No budget was widened
-and no render scale or frame limit changed; the save schema and the
-deterministic simulation are untouched.
+step re-bakes the canopy raster through the real content key. The 1,950-test
+suite and the 26-frame optical proof are green on this tree; the same-SHA
+Browser E2E and the swamp-vs-savanna cold-start comparison remain the release
+gates. On this VM the cold-start p95 sits on the 33.4 ms scheduler bucket in
+both climates, so only its relative delta and long-task count are readable
+locally; CI is authoritative. No budget was widened and no render scale or
+frame limit changed; the save schema and the deterministic simulation are
+untouched.
 
 ## 3.113.15 — Make the swamp cold start cheap at the original gate
 

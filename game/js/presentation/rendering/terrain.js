@@ -2970,6 +2970,10 @@ function drawBareCrown(ctx, px, py, s, sway, seed, foliage, ink = "#6b5138", sca
     }
 }
 
+// One scratch result for every tree in a bake. Nothing reads it after the
+// ellipse is filled, so reusing it avoids one allocation per canopy pool.
+const treeShadowScratch = { reach: 0, offsetX: 0, offsetY: 0, radiusX: 0, radiusY: 0, alpha: 0 };
+
 function drawTree(ctx, px, py, cellPx, tick, s1, s2, s3, zoom, temp, moisture, dayOfYear, climateKey = "temperate", shore = null, stand = null, sun = null, sizeScale = 1, light = null) {
     const s = cellPx / 48 * Math.max(0.6, Math.min(1.6, Number(sizeScale) || 1));
     const treeForm = stand?.forest ? forestTreeForm(stand, s2) : null;
@@ -2989,7 +2993,7 @@ function drawTree(ctx, px, py, cellPx, tick, s1, s2, s3, zoom, temp, moisture, d
     // solar vector as the WebGL ground shadow, so morning and evening agree.
     // A low sun stretches that pool and a set sun removes it, exactly like the
     // rooftop footprint, so trees and houses cannot disagree about the hour.
-    const treeShadow = treeShadowFor(sun, light, s, ageScale, Boolean(shore), state.weather);
+    const treeShadow = treeShadowFor(sun, light, s, ageScale, Boolean(shore), state.weather, treeShadowScratch);
     ctx.fillStyle = `rgba(7, 15, 8, ${treeShadow.alpha.toFixed(3)})`;
     ctx.beginPath();
     ctx.ellipse(

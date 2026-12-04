@@ -260,6 +260,41 @@ test("a rooftop badge bakes no shadow and paints one sun pool", () => {
     }
 });
 
+test("the district badge band paints no live sun pool", () => {
+    const original = {
+        zoomLevel: state.zoomLevel, zoom: state.zoom, seasonIndex: state.seasonIndex,
+        timeOfDay: state.timeOfDay, weather: state.weather, canvas: state.canvas,
+        settings: state.settings, selectedBuildingId: state.selectedBuildingId,
+    };
+    try {
+        state.zoomLevel = 2;
+        state.zoom = 0.7;
+        state.seasonIndex = 1;
+        state.weather = "clear";
+        state.timeOfDay = 17.75;
+        state.canvas = { width: 800, height: 600 };
+        state.settings = { ...(state.settings || {}) };
+        state.selectedBuildingId = null;
+        const entity = {
+            id: "district-shadow-test", x: 2, y: 2, type: TYPE.VILLAGER, job: "woodcutter",
+            hp: 10, maxHp: 10, anim: 0, velocityX: 0, velocityY: 0, person: null,
+            isBuilding: () => false, isFriendly: () => true, isEnemy: () => false,
+        };
+        const district = fakeContext();
+        drawEntity(district.ctx, entity, 0, 0.7, { x: 0, y: 0 });
+        assert.equal(district.calls.filter(([name]) => name === "ellipse").length, 0,
+            "fifty district badges must not spend fifty live ground fills");
+        state.zoomLevel = 3;
+        state.zoom = 2.4;
+        const rooftop = fakeContext();
+        drawEntity(rooftop.ctx, entity, 0, 2.4, { x: 0, y: 0 });
+        assert.equal(rooftop.calls.filter(([name]) => name === "ellipse").length, 1,
+            "the rooftop body keeps its one live sun pool");
+    } finally {
+        Object.assign(state, original);
+    }
+});
+
 test("aerial colour and fireflies cross their night boundaries without a pop", () => {
     const channels = hex => [1, 3, 5].map(index => parseInt(String(hex).slice(index, index + 2), 16));
     for (const boundary of [5.45, 18.55, 21.0]) {

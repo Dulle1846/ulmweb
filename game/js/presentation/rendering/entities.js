@@ -899,7 +899,11 @@ function drawPersonRoleIcon(ctx, e, sx, sy, cellPx) {
     const py = sy + cellPx / 2;
     const radius = Math.max(5, Math.min(10, cellPx * 0.34));
     const palette = e.person ? appearanceColors(appearanceForEntity(e)) : null;
-    paintEntityShadow(ctx, px, py + radius + 2, cellPx / CELL, radius * 1.1, 0.9);
+    // The district band is the cold-start view: up to fifty badges per frame.
+    // A live sun pool there is a few pixels under a badge that already carries
+    // a dark rim, and those fifty fills were the difference between a 16.7 ms
+    // frame and a missed vsync while a terrain bake was slicing. Rooftop and
+    // interior bodies keep the pool, where a person is actually readable.
     ctx.save();
     ctx.fillStyle = "rgba(9,15,17,0.92)";
     ctx.beginPath(); ctx.arc(px, py, radius + 2, 0, Math.PI * 2); ctx.fill();

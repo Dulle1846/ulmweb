@@ -110,10 +110,10 @@ The full suite count is recorded in the release changelog after the final run.
   a claim about a specific low-end device's FPS.
 - 1.6.1/1.6.2 use authored, bounded cast shadows, not a per-pixel ray-marched
   shadow. A roof gets two fills (penumbra plus footprint). Every body at
-  district zoom or closer gets one rotated ellipse; the landscape band below a
-  six-pixel cell keeps its authored dot, and the cached rooftop badge no longer
-  bakes a second fixed pill, so noon has exactly one body shadow and midnight
-  has none. Weather softens roof, body and canopy pools by the same gain, so a
+  rooftop zoom or closer gets one rotated ellipse; the district badge band and
+  the landscape band below a six-pixel cell keep their authored contact marks,
+  and the cached rooftop badge no longer bakes a second fixed pill, so noon has
+  exactly one body shadow and midnight has none. Weather softens roof, body and canopy pools by the same gain, so a
   foggy noon never leaves the woods sharp beside a dissolved rooftop, and the
   canopy re-bakes when that gain bucket changes. There is no world scan for either, so the cost is
   bounded by the entities the culling pass already keeps. The exterior dawn
