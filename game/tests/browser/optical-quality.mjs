@@ -117,7 +117,14 @@ async function capture(key, label, extra = {}) {
             layer: layer ? { width: layer.width, height: layer.height } : null,
         };
     });
-    const frame = { key, label, buffer, hash: hash(buffer), optical, terrain, ...extra };
+    // The number of sun-facing ground pools that reached the world canvas on
+    // the last frame. A dropped body-shadow path reads as zero here instead of
+    // silently disappearing from the composed frame.
+    const entityShadows = await page.evaluate(async () => {
+        const { entityShadowPaintsForTest } = await import("./js/presentation/rendering/entities.js");
+        return entityShadowPaintsForTest();
+    });
+    const frame = { key, label, buffer, hash: hash(buffer), optical, terrain, entityShadows, ...extra };
     frames.push(frame);
     console.log("Captured " + label + " · " + frame.hash);
     return frame;
@@ -363,6 +370,14 @@ try {
             return forest;
         };
         const shadowBuilding = shadowCandidates.sort((a, b) => openness(a) - openness(b))[0] || building;
+        // A real villager near the keep is the body-shadow subject. Miniatures
+        // are too small to judge at landscape zoom; a person at rooftop zoom
+        // carries the readable sun-facing pool.
+        const people = state.entities.filter(entity => typeof entity.isFriendly === "function"
+            && entity.isFriendly() && !entity.isBuilding() && !entity.dead);
+        const person = people.sort((a, b) =>
+            ((a.x - building.x) ** 2 + (a.y - building.y) ** 2)
+            - ((b.x - building.x) ** 2 + (b.y - building.y) ** 2))[0] || null;
 
         const hydration = state.hydrology;
         // Floodplain is damp land, not a visible water surface. The proof must
@@ -438,6 +453,7 @@ try {
             world: { width, height },
             building: { x: Math.floor(building.x), y: Math.floor(building.y), type: building.type, id: building.id },
             shadowBuilding: { x: Math.floor(shadowBuilding.x), y: Math.floor(shadowBuilding.y), type: shadowBuilding.type, id: shadowBuilding.id },
+            person: person ? { x: Math.floor(person.x), y: Math.floor(person.y), id: person.id } : null,
             water,
             forest,
         };
@@ -462,9 +478,12 @@ try {
     }
     assert.equal(new Set(buildingShots.map(frame => frame.hash)).size, 4,
         "the four solar frames must be visually distinct");
-    const noonPixels = buildingShots.find(frame => frame.hour === 12).pixels;
+    const noonShot = buildingShots.find(frame => frame.hour === 12);
+    const noonPixels = noonShot.pixels;
     const duskPixels = buildingShots.find(frame => frame.hour === 18).pixels;
     const nightPixels = buildingShots.find(frame => frame.hour === 23).pixels;
+    assert.ok(noonShot.entityShadows > 0,
+        "a lit noon street must paint sun-facing ground pools for its people");
     assert.ok(nightPixels.mean < noonPixels.mean - 20,
         "23:00 must darken the same frame measurably below noon: "
         + noonPixels.mean.toFixed(2) + " -> " + nightPixels.mean.toFixed(2));
@@ -473,6 +492,34 @@ try {
         + duskPixels.mean.toFixed(2) + " -> " + nightPixels.mean.toFixed(2));
     assert.ok(nightPixels.mean > 4,
         "the night veil must stay readable, not collapse to black: " + nightPixels.mean.toFixed(2));
+
+    // Same camera, same hour, different weather: fog must diffuse the cast
+    // footprint rather than deleting it or rotating it. The diagnostics read the
+    // exact shadow the rooftop painter receives, so this is not a pixel guess.
+    const clearNoonShadow = noonShot.optical.shadow;
+    await evaluateScene({ hour: 12, weather: "fog", tile: scene.building, zoom: 2.4, refresh: true });
+    const foggedNoon = await capture("building-noon-fog", "Building · 12:00 in fog", { hour: 12, weather: "fog" });
+    assert.ok(foggedNoon.optical.shadow.alpha > 0
+        && foggedNoon.optical.shadow.alpha < clearNoonShadow.alpha * 0.5,
+        "fog must soften the cast shadow without deleting it: "
+        + clearNoonShadow.alpha.toFixed(3) + " -> " + foggedNoon.optical.shadow.alpha.toFixed(3));
+    assert.ok(foggedNoon.optical.shadow.softness > clearNoonShadow.softness,
+        "fog must request a wider penumbra than a clear noon");
+    assert.equal(foggedNoon.optical.shadow.reach, clearNoonShadow.reach,
+        "weather must not change the shadow length");
+
+    // Body shadows are the other half of 1.6.1: a villager, not only a roof.
+    // Dusk gives the longest readable pool; 23:00 must paint none at all.
+    if (!scene.person) throw new Error("The optical proof found no villager for the body-shadow study.");
+    await evaluateScene({ hour: 17.75, weather: "clear", tile: scene.person, zoom: 2.4, refresh: true });
+    const personDusk = await capture("person-dusk", "People · 17:45 long shadow", { hour: 17.75 });
+    assert.ok(personDusk.entityShadows > 0, "a lit person must paint a sun-facing ground pool");
+    assert.ok(personDusk.optical.shadow.alpha > 0.02,
+        "the dusk sun must still cast a footprint: " + personDusk.optical.shadow.alpha);
+    await evaluateScene({ hour: 23, weather: "clear", tile: scene.person, zoom: 2.4, refresh: true });
+    const personNight = await capture("person-night", "People · 23:00 no solar pool", { hour: 23 });
+    assert.equal(personNight.entityShadows, 0, "no body may carry a solar pool at 23:00");
+    assert.equal(personNight.optical.shadow.alpha, 0, "the shared sun must report no footprint at 23:00");
 
     // The interior study above shows the living rooms and the night windows.
     // This rooftop frame shows the cast shadow on the ground at the same sun,
@@ -589,6 +636,28 @@ try {
     const winter = await capture("winter-frost", "Winter · frost");
     assert.ok(["frost", "none"].includes(winter.optical.ambientKind));
 
+    // 1.6.2/1.6.10: moving only the sun, without the proof's explicit refresh,
+    // must invalidate the settled canopy raster through the real content key
+    // and then settle again on the new key. The canopy shade is baked, so this
+    // is the path a player actually exercises with the time-of-day control.
+    await evaluateScene({ hour: 12, weather: "clear", tile: scene.forest, zoom: 1.2, refresh: true });
+    await page.waitForTimeout(900);
+    await waitForTerrain();
+    await evaluateScene({ hour: 12.25, weather: "clear" });
+    const staleAfterSun = await page.evaluate(async () => {
+        const { isTerrainDetailSettled } = await import("./js/presentation/rendering/terrain.js");
+        return isTerrainDetailSettled();
+    });
+    assert.equal(staleAfterSun, false,
+        "a quarter-hour sun change must invalidate the settled canopy raster");
+    await page.waitForTimeout(900);
+    await waitForTerrain();
+    const settledAfterSun = await page.evaluate(async () => {
+        const { isTerrainDetailSettled } = await import("./js/presentation/rendering/terrain.js");
+        return isTerrainDetailSettled();
+    });
+    assert.equal(settledAfterSun, true, "the re-baked canopy must settle again");
+
     const zoomShots = [];
     for (const [level, zoom] of [[1, 0.09], [2, 0.3], [3, 0.95], [4, 2.4], [5, 5.4]]) {
         await evaluateScene({
@@ -666,6 +735,7 @@ try {
         frames: frames.map(frame => ({
             key: frame.key, label: frame.label, hash: frame.hash,
             hour: frame.hour ?? null, level: frame.level ?? null, zoom: frame.zoom ?? null,
+            entityShadows: frame.entityShadows ?? 0,
             terrain: frame.terrain,
             optical: frame.optical,
         })),
@@ -675,7 +745,7 @@ try {
         waterCrop: { a: waterCropA, b: waterCropB },
         shadowLuma,
         points: {
-            "1.6.1": "Building shadows follow buildingShadowFor(); the same-hour left/right asymmetry is negative at dawn and flips positive at noon.",
+            "1.6.1": "Rooftops, district footprints, trees and every visible person share one solar vector. buildingShadowFor() fades below the horizon and softens in fog without rotating; every visible body paints one sun-facing ground pool through paintEntityShadow(), counted per frame. The same-hour left/right asymmetry is negative at dawn.",
             "1.6.2": "The four building frames record dawn, noon, dusk and midnight solar azimuths and elevations.",
             "1.6.3": "Dusk/midnight frames include roof-anchored warm window lights, and the same-camera composed frame is measurably darker at 23:00 than noon and dusk; the unit test covers the full twilight blend at one-minute resolution.",
             "1.6.4": "The fog frame and a same-camera, same-zoom clear reference record moving fog banks and a measured screen-luminance lift.",

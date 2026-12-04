@@ -139,12 +139,32 @@ export function solarVector(value, season = "summer") {
     };
 }
 
+// Weather diffuses the sun, so a cast shadow loses contrast without vanishing.
+// Clear is the authored baseline; fog is the strongest diffuser and still keeps
+// a faint ground contact instead of switching shadows off with the weather.
+// Unknown or legacy weather strings fall back to a mild dim so a saved game
+// never loses its grounding when a new weather name reaches the renderer.
+const SHADOW_WEATHER_GAIN = Object.freeze({
+    clear: 1,
+    overcast: 0.52,
+    rain: 0.42,
+    storm: 0.30,
+    fog: 0.24,
+    snow: 0.58,
+});
+
+export function shadowWeatherGain(weather = "clear") {
+    const name = String(weather || "clear").toLowerCase();
+    return SHADOW_WEATHER_GAIN[name] ?? 0.85;
+}
+
 // A building shadow is the same solar direction as the tree and shader
 // shadows, but its length follows the sun's height. At noon it points north
 // (the light side of the roof), at dawn west and at dusk east; the same
 // helper is used by rooftop buildings and district footprints so a zoom step
-// cannot silently switch back to a fixed south-east stamp.
-export function buildingShadowFor(value, season = "summer", scale = 1, height = 1) {
+// cannot silently switch back to a fixed south-east stamp. Weather only scales
+// the contrast; direction, length and the below-horizon cutoff stay physical.
+export function buildingShadowFor(value, season = "summer", scale = 1, height = 1, weather = "clear") {
     const sun = solarVector(value, season);
     const light = daylightState(value, season);
     const lift = Math.max(0.35, Math.min(6, Number(scale) || 1));
@@ -164,13 +184,73 @@ export function buildingShadowFor(value, season = "summer", scale = 1, height = 
     // allowed; a faint sunset shadow at 18:00 is still readable and is gone by
     // 18:10, when the solar altitude is already negative.
     const horizon = clamp01((light.altitude + 0.03) / 0.2);
+    const gain = shadowWeatherGain(weather);
     return {
         x: sun.shadowX * reach,
         y: sun.shadowY * reach * 0.72,
         reach,
-        alpha: Math.max(0, (0.18 + light.daylight * 0.09) * (1 - light.night * 0.62) * horizon),
+        alpha: Math.max(0, (0.18 + light.daylight * 0.09) * (1 - light.night * 0.62) * horizon * gain),
+        // 0 is a hard clear-sky footprint, 1 is a fully diffused one. The
+        // painter widens its penumbra with this instead of guessing from the
+        // alpha, so a low sun in fog still reads as a shadow. 0.65 is the
+        // widest penumbra a heavy weather state may request.
+        softness: clamp01((1 - gain) * 0.65),
         elevation: sun.elevation,
         azimuth: sun.azimuth,
+    };
+}
+
+// People, deer and other small moving bodies need the same sun, but their
+// footprint is short: a few pixels of offset at noon, a stretched pool at a low
+// sun. The elevation curve matches buildingShadowFor() so a villager, a roof
+// and a tree always agree about where the light comes from. Returns a rotated
+// ground ellipse: (x, y) is the offset from the feet, `angle` follows the
+// shadow, and `alpha` already includes weather, daylight and the horizon.
+export function entityShadowFor(value, season = "summer", scale = 1, weather = "clear") {
+    const sun = solarVector(value, season);
+    const light = daylightState(value, season);
+    const s = Math.max(0.2, Math.min(8, Number(scale) || 1));
+    const gain = shadowWeatherGain(weather);
+    const horizon = clamp01((light.altitude + 0.03) / 0.2);
+    const low = Math.max(0, 1.18 - Math.min(1.18, sun.elevation));
+    // A small body is roughly a fifth of a roof, so the same normalized curve
+    // is scaled down instead of copied with another magic constant.
+    const reach = Math.min(22 * s, (0.55 + low * 1.45) * 4.6 * s);
+    const offsetY = sun.shadowY * reach * 0.72;
+    return {
+        x: sun.shadowX * reach,
+        y: offsetY,
+        reach,
+        angle: Math.atan2(offsetY, sun.shadowX * reach || 1e-6),
+        alpha: Math.max(0, (0.22 + light.daylight * 0.13) * gain
+            * (1 - light.night * 0.82) * horizon),
+        elevation: sun.elevation,
+    };
+}
+
+// The baked canopy pool under a tree. Trees are rasterised into the terrain
+// cache, so the same helper is used by the renderer instead of living only in
+// drawTree(): a low sun stretches the pool, a set sun removes it, and a shore
+// tree keeps its slightly stronger contact. All values are screen pixels at the
+// current cell scale, like the tree that casts them.
+export function treeShadowFor(sun, light, scale = 1, ageScale = 1, shore = false, weather = "clear") {
+    const numeric = (value, fallback) => (typeof value === "number" && Number.isFinite(value) ? value : fallback);
+    const s = Math.max(0.2, Math.min(8, numeric(scale, 1)));
+    const age = Math.max(0.4, Math.min(3, numeric(ageScale, 1)));
+    const elevation = Math.max(0.12, Math.min(1.18, numeric(sun?.elevation, 0.8)));
+    const low = Math.max(0, 1.18 - elevation);
+    const horizon = light ? clamp01((numeric(light.altitude, 1) + 0.03) / 0.2) : 1;
+    const reach = (4.5 + age * 2.2) * s * (0.72 + low * 1.45);
+    return {
+        reach,
+        offsetX: numeric(sun?.shadowX, 0.35) * reach,
+        offsetY: numeric(sun?.shadowY, -0.2) * reach * 0.55,
+        radiusX: (shore ? 9.5 : 7.4) * s * age,
+        radiusY: (shore ? 2.9 : 2.5) * s * (0.7 + age * 0.3),
+        // A canopy pool is a sun shadow like a roof's, so snow, rain and fog
+        // soften it by the same weather gain instead of leaving the woods
+        // sharp while a foggy rooftop has already dissolved.
+        alpha: (shore ? 0.18 : 0.16) * horizon * shadowWeatherGain(weather),
     };
 }
 

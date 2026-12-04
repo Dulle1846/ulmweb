@@ -7,7 +7,7 @@ import { state } from '../../core/state.js';
 import { TYPE } from '../../core/types.js';
 import { drawTerrain, drawForestVisibility, updateForestSightOrigin, isForestSightVisible } from './terrain.js';
 import { forestCoverShareAt, getBiomeDensityCells, getBiomeOverlayCells, shouldDrawForestPoints } from '../../systems/biome-resource-state.js';
-import { drawEntity } from './entities.js';
+import { drawEntity, resetEntityShadowPaints } from './entities.js';
 import { drawPlacementPreview } from './placement-preview.js';
 import { getRoadTiles,getRoadAt,ROAD_TYPES } from '../../systems/roads.js';
 import { getResourceNodeAt } from '../../systems/resource-geography.js';
@@ -352,6 +352,10 @@ export function drawWorld() {
             return isForestSightVisible(e.x,e.y);
         }).sort((a,b)=>a.y-b.y);
     }
+    // The per-frame entity-shadow counter is read by the optical proof. One
+    // integer reset per frame makes a dropped sun shadow visible to a test
+    // instead of silently disappearing from the composed canvas.
+    resetEntityShadowPaints();
     visibleEntitiesCache.forEach(entity => {
         // Nur sichtbare (explored) Entities
         const ex = Math.floor(entity.x);

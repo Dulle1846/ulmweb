@@ -9,7 +9,7 @@ import {
 import { TYPE, JOB_ICONS } from '../../core/types.js';
 import { state } from '../../core/state.js';
 import { drawAuthoredBuilding } from './building-art.js';
-import { buildingShadowFor } from './daylight.js';
+import { buildingShadowFor, entityShadowFor } from './daylight.js';
 import { appearanceForEntity, appearanceColors } from '../../systems/appearance.js';
 
 // ═══════════════════════════════════════════════════════════════
@@ -104,6 +104,73 @@ export function districtShadowAlpha(shadow) {
     return Math.min(0.5, Number(shadow.alpha) + boost);
 }
 
+// One sun reading per frame: every visible person shares the same hour, season
+// and weather, so the shadow pose is solved once instead of once per entity.
+// Plain scalars rather than a joined string key: this runs once per entity per
+// frame, and the old key allocated a string for every person in view.
+let entityShadowHour = NaN;
+let entityShadowSeason = -1;
+let entityShadowWeather = "";
+let entityShadowScale = -1;
+let entityShadowPose = null;
+let entityShadowPaints = 0;
+const ENTITY_SHADOW_SEASONS = ["spring", "summer", "autumn", "winter"];
+
+// Read-only diagnostics for the browser proof: the count of ground shadows
+// that actually reached the canvas on the last presented frame.
+export function resetEntityShadowPaints() { entityShadowPaints = 0; }
+export function entityShadowPaintsForTest() { return entityShadowPaints; }
+
+function currentEntityShadow(scale) {
+    const rawHour = Number(state.timeOfDay);
+    const hour = Number.isFinite(rawHour) ? rawHour : 12;
+    const seasonIndex = Math.max(0, Math.min(3, Number(state.seasonIndex) || 0));
+    const weather = String(state.weather || "clear");
+    const resolvedScale = Number(scale) || 1;
+    if (entityShadowPose
+        && hour === entityShadowHour
+        && seasonIndex === entityShadowSeason
+        && weather === entityShadowWeather
+        && resolvedScale === entityShadowScale) {
+        return entityShadowPose;
+    }
+    entityShadowHour = hour;
+    entityShadowSeason = seasonIndex;
+    entityShadowWeather = weather;
+    entityShadowScale = resolvedScale;
+    entityShadowPose = entityShadowFor(hour, ENTITY_SHADOW_SEASONS[seasonIndex], resolvedScale, weather);
+    return entityShadowPose;
+}
+
+// The ground pool under a person or animal. It follows the same solar vector as
+// the rooftops and the woods, so sunrise moves every shadow in the realm
+// together and a fog bank softens all of them instead of only the buildings.
+// One ellipse per visible body, capped by the existing entity culling; there is
+// no extra world scan and no per-frame allocation.
+export function paintEntityShadow(ctx, px, py, scale, radius, alphaScale = 1) {
+    if (!ctx) return 0;
+    const pose = currentEntityShadow(scale);
+    if (!pose || pose.alpha <= 0.004) return 0;
+    const body = Math.max(0, Number(radius) || 0);
+    // The pool is deliberately wider than the body. A same-size ellipse hides
+    // underneath the sprite at rooftop zoom, which made the shadow exist in the
+    // draw calls but not in the player's picture. The low-sun reach stretches
+    // it and the offset below pushes it past the feet.
+    const rx = Math.max(1.1, body * 1.3 + pose.reach * 0.18);
+    const ry = Math.max(0.8, body * 0.46 + pose.reach * 0.08);
+    ctx.save();
+    ctx.globalAlpha = Math.min(0.42, pose.alpha * Math.max(0.2, Number(alphaScale) || 1));
+    // Sky shadow, not soot: the daylight blend and night veil already own the
+    // palette, so the footprint only removes a little light from the ground.
+    ctx.fillStyle = "#070d12";
+    ctx.beginPath();
+    ctx.ellipse(px + pose.x * 0.8, py + pose.y * 0.8, rx, ry, pose.angle, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    entityShadowPaints += 1;
+    return 1;
+}
+
 function drawBuildingZone(ctx, e, sx, sy, cellPx) {
     const size = getBuildingSize(e);
     const width = size.w * cellPx;
@@ -119,7 +186,7 @@ function drawBuildingZone(ctx, e, sx, sy, cellPx) {
     // At this zoom the shadow is only a few pixels, but a zoom step must not
     // flip it back to a fixed south-east stamp.
     const season = ["spring", "summer", "autumn", "winter"][Math.max(0, Math.min(3, Number(state.seasonIndex) || 0))];
-    const shadow = buildingShadowFor(state.timeOfDay, season, Math.max(0.8, cellPx / CELL), 0.9);
+    const shadow = buildingShadowFor(state.timeOfDay, season, Math.max(0.8, cellPx / CELL), 0.9, state.weather || "clear");
     const footprintAlpha = districtShadowAlpha(shadow);
     if (footprintAlpha > 0.002) {
         ctx.fillStyle = `rgba(8, 15, 18, ${footprintAlpha.toFixed(3)})`;
@@ -780,6 +847,7 @@ function drawPersonDot(ctx, e, sx, sy, cellPx, overrideColor) {
     const px = sx + cellPx / 2;
     const py = sy + cellPx / 2;
 
+    paintEntityShadow(ctx, px, py + radius + 1, scale, radius * 1.15, 1.1);
     ctx.fillStyle = "#111";
     ctx.beginPath();
     ctx.arc(px, py, radius + 1, 0, Math.PI * 2);
@@ -800,10 +868,10 @@ function drawPersonMiniature(ctx, entity, sx, sy, cellPx, overrideColor) {
     const color = overrideColor || (palette ? palette.outfit : ROLE_COLORS[entity.type] || "#91a58f");
     const radius = Math.max(1.1, 2.2 * scale);
     ctx.save();
-    ctx.fillStyle = "rgba(0,0,0,0.35)";
-    ctx.beginPath();
-    ctx.ellipse(px + 0.5 * scale, py + 2 * scale, radius * 1.25, radius * 0.75, 0, 0, Math.PI * 2);
-    ctx.fill();
+    // At landscape distance a cell is a few pixels; a footprint there is sub-
+    // pixel noise and hundreds of extra fills on the cold-start path. The
+    // readable bands keep the shadow, the far map keeps its readable dots.
+    if (cellPx >= 6) paintEntityShadow(ctx, px, py + 2 * scale, scale, radius * 1.15, 1.1);
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.ellipse(px, py + 1.2 * scale, radius * 0.8, radius * 1.35, 0, 0, Math.PI * 2);
@@ -824,6 +892,7 @@ function drawPersonRoleIcon(ctx, e, sx, sy, cellPx) {
     const py = sy + cellPx / 2;
     const radius = Math.max(5, Math.min(10, cellPx * 0.34));
     const palette = e.person ? appearanceColors(appearanceForEntity(e)) : null;
+    paintEntityShadow(ctx, px, py + radius + 2, cellPx / CELL, radius * 1.1, 0.9);
     ctx.save();
     ctx.fillStyle = "rgba(9,15,17,0.92)";
     ctx.beginPath(); ctx.arc(px, py, radius + 2, 0, Math.PI * 2); ctx.fill();
@@ -863,13 +932,10 @@ function personIconSpriteFor(emoji, badgeColor, statusColor, baseRadius, scale, 
     if (!sctx) return null;
     sctx.translate(size / 2, size / 2);
 
-    sctx.globalAlpha = 0.25;
-    sctx.fillStyle = "#000";
-    sctx.beginPath();
-    sctx.ellipse(1 * scale, baseRadius + 4 * scale, baseRadius * 0.85, 3 * scale, 0, 0, Math.PI * 2);
-    sctx.fill();
-    sctx.globalAlpha = 1;
-
+    // No ground shadow belongs in this cached badge. The old sprite baked a
+    // fixed south-pointing pill under every resident, which survived midnight
+    // and doubled with the live sun pool at noon. paintEntityShadow() is the
+    // single owner of a body's ground shadow now.
     sctx.fillStyle = "#111";
     sctx.beginPath();
     sctx.arc(0, 0, baseRadius + 2 * scale, 0, Math.PI * 2);
@@ -942,6 +1008,9 @@ function drawPersonIcon(ctx, e, sx, sy, cellPx, tick) {
     const statusColor = isFleeing ? "#ef4444" : isWorking ? (palette ? palette.accent : "#f59e0b") : badgeColor;
     const sprite = personIconSpriteFor(emoji, badgeColor, statusColor, baseRadius, scale, e.isKing, isWorking);
 
+    // The badge floats; the sun-facing pool under it keeps the person on the
+    // ground at every hour instead of gluing a fixed blob under the feet.
+    paintEntityShadow(ctx, px, py + baseRadius * 1.02, scale, baseRadius * 0.95, 1);
     ctx.save();
     ctx.translate(px, py - 4 * scale + bobAmount);
     ctx.rotate(lean);
@@ -1044,16 +1113,13 @@ function drawPersonTopDown(ctx, entity, sx, sy, cellPx) {
     const px = sx + cellPx / 2;
     const py = sy + cellPx / 2;
 
+    // Ground contact first, in world space: a rotated body must not rotate its
+    // own shadow, because the light does not turn with the walk direction.
+    paintEntityShadow(ctx, px, py + 4 * scale, scale, 8.2 * scale, 1.05);
     ctx.save();
     ctx.translate(px, py);
     ctx.rotate(rotation);
     ctx.lineCap = "round";
-
-    // Separate silhouette on the ground.
-    ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
-    ctx.beginPath();
-    ctx.ellipse(1 * scale, 2 * scale, 6.1 * scale, 8.8 * scale, 0, 0, Math.PI * 2);
-    ctx.fill();
 
     // Boots and legs remain visible around the tunic.
     ctx.strokeStyle = "#2b2119";
@@ -1257,15 +1323,9 @@ function drawPersonIconGeneric(ctx, e, sx, sy, cellPx, tick, emoji, color) {
     const px = sx + cellPx / 2;
     const py = sy + cellPx / 2;
 
+    paintEntityShadow(ctx, px, py + baseRadius * 1.05, scale, baseRadius, 1);
     ctx.save();
     ctx.translate(px, py - 4 * scale + bob);
-
-    ctx.globalAlpha = 0.3;
-    ctx.fillStyle = "#000";
-    ctx.beginPath();
-    ctx.ellipse(1 * scale, baseRadius + 4 * scale, baseRadius * 0.8, 3 * scale, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalAlpha = 1;
 
     ctx.fillStyle = "#111";
     ctx.beginPath();

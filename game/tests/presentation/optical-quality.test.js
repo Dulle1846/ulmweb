@@ -8,8 +8,15 @@ import {
     fogBanks, opticalBudgetFor, opticalDiagnostics,
     opticalWindMultiplier, resetFogSpriteCacheForTest, waterRippleSamples,
 } from "../../js/presentation/rendering/optical-atmosphere.js";
-import { buildingShadowFor, nightLightFactor } from "../../js/presentation/rendering/daylight.js";
-import { districtShadowAlpha } from "../../js/presentation/rendering/entities.js";
+import {
+    buildingShadowFor, daylightState, entityShadowFor, nightLightFactor,
+    shadowWeatherGain, solarVector, treeShadowFor,
+} from "../../js/presentation/rendering/daylight.js";
+import {
+    districtShadowAlpha, drawEntity, entityShadowPaintsForTest, paintEntityShadow,
+    resetEntityShadowPaints,
+} from "../../js/presentation/rendering/entities.js";
+import { TYPE } from "../../js/core/types.js";
 import { WATER_TYPE_BY_CODE } from "../../js/world/water.js";
 
 function fakeContext() {
@@ -98,6 +105,159 @@ test("building shadows follow the solar azimuth and lengthen with a low sun", ()
         "district contrast must fade with the rooftop shadow instead of adding a constant 0.15");
     assert.ok(districtShadowAlpha({ alpha: noon.alpha }) > noon.alpha,
         "a daytime district still gets its extra contrast");
+});
+
+test("cast shadows soften in bad weather without leaving the ground", () => {
+    const clear = buildingShadowFor(12, "summer", 10, 1, "clear");
+    const rain = buildingShadowFor(12, "summer", 10, 1, "rain");
+    const storm = buildingShadowFor(12, "summer", 10, 1, "storm");
+    const fog = buildingShadowFor(12, "summer", 10, 1, "fog");
+    assert.ok(fog.alpha > 0 && fog.alpha < clear.alpha * 0.5,
+        `fog must diffuse the footprint, not delete it: ${fog.alpha} vs ${clear.alpha}`);
+    assert.ok(storm.alpha < rain.alpha && rain.alpha < clear.alpha);
+    assert.equal(fog.x, clear.x, "weather must not rotate the shadow");
+    assert.equal(fog.reach, clear.reach, "weather must not change the shadow length");
+    assert.equal(clear.softness, 0, "a clear noon keeps a hard footprint");
+    assert.ok(fog.softness > rain.softness && rain.softness > clear.softness,
+        "fog must request the widest penumbra");
+    assert.equal(shadowWeatherGain("clear"), 1);
+    assert.equal(shadowWeatherGain("fog"), 0.24);
+    assert.equal(shadowWeatherGain("unknown-weather"), 0.85,
+        "an unknown weather name must still ground a saved realm");
+    // The default argument stays the authored clear sky, so every existing
+    // caller that does not know about weather keeps its old shadow.
+    assert.deepEqual(buildingShadowFor(12, "summer", 10, 1), clear);
+});
+
+test("people shadows follow the sun, lengthen low and vanish at night", () => {
+    const dawn = entityShadowFor(6.25, "summer", 1, "clear");
+    const noon = entityShadowFor(12, "summer", 1, "clear");
+    const dusk = entityShadowFor(17.75, "summer", 1, "clear");
+    const night = entityShadowFor(23, "summer", 1, "clear");
+    assert.ok(dawn.x < 0, "a morning person casts west");
+    assert.ok(dusk.x > 0, "an evening person casts east");
+    assert.ok(noon.y < 0, "a noon person casts north");
+    assert.ok(dawn.reach > noon.reach && dusk.reach > noon.reach,
+        "a low sun must throw a longer body shadow");
+    assert.equal(night.alpha, 0, "no body shadow survives below the horizon");
+    assert.ok(noon.alpha > 0.2 && noon.alpha <= 0.35);
+    assert.ok(Number.isFinite(dawn.angle) && Number.isFinite(noon.angle));
+    assert.ok(entityShadowFor(12, "summer", 1, "fog").alpha < noon.alpha * 0.5);
+    assert.ok(entityShadowFor(12, "summer", 4, "clear").reach > noon.reach * 2,
+        "the footprint must scale with the cell size");
+    // The direction must agree with the rooftops at the same instant.
+    const roof = buildingShadowFor(6.25, "summer", 10, 1, "clear");
+    assert.equal(Math.sign(dawn.x), Math.sign(roof.x));
+    assert.equal(Math.sign(noon.y), Math.sign(roof.y));
+});
+
+test("tree pools stretch with a low sun and vanish below the horizon", () => {
+    const dawn = treeShadowFor(solarVector(6.25, "summer"), daylightState(6.25, "summer"), 1, 1);
+    const noon = treeShadowFor(solarVector(12, "summer"), daylightState(12, "summer"), 1, 1);
+    const night = treeShadowFor(solarVector(12, "summer"), daylightState(23, "summer"), 1, 1);
+    assert.ok(dawn.reach > noon.reach,
+        `a low sun must stretch the tree pool: ${dawn.reach} vs ${noon.reach}`);
+    assert.ok(dawn.offsetX < 0, "a morning tree pool points west");
+    assert.ok(noon.offsetY < 0, "a noon tree pool points north");
+    assert.equal(night.alpha, 0, "no tree pool survives below the horizon");
+    assert.ok(noon.alpha > 0 && noon.alpha <= 0.18);
+    const shore = treeShadowFor(solarVector(12, "summer"), daylightState(12, "summer"), 1, 1, true);
+    assert.ok(shore.radiusX > noon.radiusX && shore.alpha > noon.alpha,
+        "a shore tree keeps a broader, stronger contact pool");
+    // Weather reaches the canopy: a foggy noon must not leave the woods at
+    // clear-sky strength while the rooftop beside them has dissolved.
+    const fog = treeShadowFor(solarVector(12, "summer"), daylightState(12, "summer"), 1, 1, false, "fog");
+    assert.ok(fog.alpha < noon.alpha * 0.5,
+        `fog must diffuse a tree pool: ${fog.alpha} vs ${noon.alpha}`);
+    const rainy = treeShadowFor(solarVector(12, "summer"), daylightState(12, "summer"), 1, 1, false, "rain");
+    assert.ok(fog.alpha < rainy.alpha && rainy.alpha < noon.alpha);
+    // A shadow exactly due north is -0, which must not fall back to the
+    // default southward offset; that would bias the dawn pool by two pixels.
+    const dueNorth = treeShadowFor({ shadowX: 0, shadowY: -0, elevation: 1 }, null, 1, 1);
+    assert.ok(Object.is(dueNorth.offsetY, -0), "negative zero is a real direction, not missing data");
+    const fallback = treeShadowFor(null, null, 1.6, 0.6);
+    assert.ok(Number.isFinite(fallback.reach) && fallback.alpha > 0,
+        "a preview without a sun reading still gets a grounded tree");
+});
+
+test("entity ground shadows reach the canvas and stop at night", () => {
+    const original = {
+        timeOfDay: state.timeOfDay, seasonIndex: state.seasonIndex, weather: state.weather,
+    };
+    try {
+        state.seasonIndex = 1;
+        state.weather = "clear";
+        state.timeOfDay = 6.25;
+        resetEntityShadowPaints();
+        const dawn = fakeContext();
+        assert.equal(paintEntityShadow(dawn.ctx, 100, 100, 1, 6, 1), 1);
+        const ellipse = dawn.calls.find(([name]) => name === "ellipse");
+        assert.ok(ellipse, "a daylight body must paint one ground ellipse");
+        assert.ok(ellipse[1] < 100, `the dawn shadow must sit west of the body: ${ellipse[1]}`);
+        assert.ok(ellipse[3] > 0 && ellipse[4] > 0);
+        assert.equal(entityShadowPaintsForTest(), 1);
+        state.timeOfDay = 23;
+        const night = fakeContext();
+        assert.equal(paintEntityShadow(night.ctx, 100, 100, 1, 6, 1), 0);
+        assert.equal(night.calls.length, 0, "a night frame must not paint a solar pool");
+        resetEntityShadowPaints();
+        assert.equal(entityShadowPaintsForTest(), 0);
+    } finally {
+        Object.assign(state, original);
+    }
+});
+
+test("a rooftop badge bakes no shadow and paints one sun pool", () => {
+    const previousDocument = globalThis.document;
+    let spriteCalls = [];
+    globalThis.document = {
+        createElement() {
+            const sprite = fakeContext();
+            spriteCalls = sprite.calls;
+            return { width: 0, height: 0, getContext: () => sprite.ctx };
+        },
+    };
+    const original = {
+        zoomLevel: state.zoomLevel, zoom: state.zoom, seasonIndex: state.seasonIndex,
+        timeOfDay: state.timeOfDay, weather: state.weather, canvas: state.canvas,
+        settings: state.settings, selectedBuildingId: state.selectedBuildingId,
+    };
+    try {
+        state.zoomLevel = 3;
+        state.zoom = 2.4;
+        state.seasonIndex = 1;
+        state.weather = "clear";
+        state.timeOfDay = 17.75;
+        state.canvas = { width: 800, height: 600 };
+        state.settings = { ...(state.settings || {}) };
+        state.selectedBuildingId = null;
+        const entity = {
+            id: "badge-shadow-test", x: 2, y: 2, type: TYPE.VILLAGER, job: "woodcutter",
+            hp: 10, maxHp: 10, anim: 0, velocityX: 0, velocityY: 0, person: null,
+            isBuilding: () => false, isFriendly: () => true, isEnemy: () => false,
+        };
+        const dusk = fakeContext();
+        drawEntity(dusk.ctx, entity, 0, 2.4, { x: 0, y: 0 });
+        const duskEllipses = dusk.calls.filter(([name]) => name === "ellipse");
+        assert.equal(duskEllipses.length, 1,
+            "the badge must paint exactly one ground pool, not a baked duplicate");
+        assert.ok(duskEllipses[0][1] > 230,
+            "the dusk pool must sit east of the badge: " + duskEllipses[0][1]);
+        const baked = spriteCalls.filter(([name]) => name === "ellipse");
+        for (const [, x, y] of baked) {
+            assert.ok(y < 0,
+                `the cached badge sprite must not bake a ground shadow: ${x}, ${y}`);
+        }
+        state.timeOfDay = 23;
+        const night = fakeContext();
+        drawEntity(night.ctx, entity, 0, 2.4, { x: 0, y: 0 });
+        assert.equal(night.calls.filter(([name]) => name === "ellipse").length, 0,
+            "neither a baked nor a live pool may survive at 23:00");
+    } finally {
+        Object.assign(state, original);
+        if (previousDocument === undefined) delete globalThis.document;
+        else globalThis.document = previousDocument;
+    }
 });
 
 test("aerial colour and fireflies cross their night boundaries without a pop", () => {

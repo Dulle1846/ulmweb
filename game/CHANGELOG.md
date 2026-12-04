@@ -1,13 +1,52 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.113.15`
-**Next development line:** `3.113.15-dev`
+**Current production version:** `3.113.16`
+**Next development line:** `3.113.16-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-12-04 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and same-SHA CI links.
+
+## 3.113.16 — One weather-aware sun for roofs, trees and people
+
+1.6.1 now covers every cast shadow in the realm. Rooftops, district
+footprints, trees, villagers, soldiers and deer read one solar vector: a low
+sun throws a longer pool, noon keeps it short and northward, and no solar
+footprint survives below the horizon. Weather diffuses the footprint instead
+of switching it off. The same noon roof keeps its direction and length in fog
+while its contrast falls below half and its penumbra widens; snow, overcast,
+rain and storm sit on the same table, and an unknown weather name falls back
+to a mild dim so an old save keeps its grounding.
+
+Every visible body now paints one sun-facing ground ellipse through the same
+shared reading, counted per presented frame. At 17:45 a villager carries a
+readable pool to the east; at 23:00 the count is zero, because the sun is
+gone. The cached rooftop badge no longer bakes its own fixed pill, so noon has
+exactly one body shadow and midnight has none, at the zoom most players use. A
+roof gets a penumbra pass under its footprint, so a clear noon stays crisp
+while fog reads as a soft pool rather than a hard block.
+
+Moving the sun control now re-bakes the woods at that control's own
+quarter-hour step. The canopy shade previously waited for a two-hour bucket
+while the rooftops had already moved, so a villager could stand in a noon
+shadow cast by a tree drawn for 10:00. The rebuild remains settled-only and
+sliced across frames, so a drag cannot become one long task. The canopy pool
+also reads the same weather gain as a rooftop, so fog diffuses the woods
+instead of leaving them sharp beside a dissolved roof; the raster key carries
+a quantised gain bucket, so only a real change of weather re-bakes it.
+
+The optical proof grew from 23 to 26 frames: the same noon in fog, a 17:45
+villager and a 23:00 villager without a solar pool, plus the per-frame count
+of body shadows that reached the canvas. It also proves the quarter-hour sun
+step re-bakes the canopy raster through the real content key. The 1,949-test
+suite, the 26-frame optical proof and the gating Browser E2E are green on this
+tree. A clean local cold-start comparison reported a 0 ms p95 delta with zero
+long tasks in either climate; its absolute p95 stays unobservable on this VM
+because both runs sit on the 33.4 ms scheduler bucket. No budget was widened
+and no render scale or frame limit changed; the save schema and the
+deterministic simulation are untouched.
 
 ## 3.113.15 — Make the swamp cold start cheap at the original gate
 

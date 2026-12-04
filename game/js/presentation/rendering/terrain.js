@@ -50,7 +50,7 @@ import { getResourceNodeAt } from '../../systems/resource-geography.js';
 import { treeVegetationHedgeAt, treeVegetationSaplingsAt, treeVegetationStumpsAt } from '../../systems/tree-vegetation.js';
 import { geologyMarkerAt } from '../../systems/geology.js';
 import { forestFaunaAt, forestFaunaSignAt, forestInsectAt } from '../../systems/forest-fauna.js';
-import { forestMistFactor, solarVector } from './daylight.js';
+import { daylightState, forestMistFactor, shadowWeatherGain, solarVector, treeShadowFor } from './daylight.js';
 import {
     forestBareShare, forestCanopyContrast, forestColorblind, forestMotionScale, forestParticleScale,
     forestPhenologyAt, forestPresentationProfileForStand, forestRenderTuning, forestSnowRetention,
@@ -596,10 +596,17 @@ function detailContentKey() {
     return [
         detailWorldKey(),
         Math.floor(day / dayBucket),
-        // The time-of-day control is manual, not a running clock. A two-hour
-        // bucket keeps the canopy shade honest when the player moves the sun
-        // without forcing a terrain rebuild on every frame.
-        Math.floor(hour / 2),
+        // The time-of-day control is manual, not a running clock, and it moves
+        // in quarter-hour steps. Quantise to that same step so moving the sun
+        // immediately re-bakes the canopy shade instead of leaving the woods
+        // in the previous two-hour bucket while the rooftops already moved.
+        // The rebuild is still settled-only and sliced across frames, so a
+        // drag cannot turn into one long task.
+        Math.round(hour * 4) / 4,
+        // A canopy pool dims with the same weather gain as a roof footprint.
+        // Quantise that gain to a twentieth so a synonym for the same weather
+        // cannot force another full re-raster.
+        Math.round(shadowWeatherGain(state.weather) * 20) / 20,
         Number(state.exploredRevision) || 0,
         Number(state.terrainCacheRevision) || 0,
         // Raw forestVisualRevision changes almost every simulation step while
@@ -1775,7 +1782,7 @@ function drawDistantTree(ctx, px, py, cellPx, tick, s2, s3, stand, climate, dayO
 function drawForestGrove({
     ctx, stand, clusterSeed, clusterStep, cellPx, zoom, clusterLod,
     centerX, centerY, count, spread, temp, moisture, dayOfYear, climateKey, climate, sun, shoreDir,
-    camX = 0, camY = 0,
+    camX = 0, camY = 0, light = null,
 }) {
     const points = treeClusterLayout({
         centerX, centerY, stepPx: cellPx * clusterStep, seed: clusterSeed,
@@ -1803,7 +1810,7 @@ function drawForestGrove({
                 stand, climate, point.r3, point.r2, point.size);
         } else {
             drawTree(ctx, point.x + depth.x * 0.5, point.y + depth.y * 0.5, cellPx, state.tick, point.r1, point.r2, point.r3,
-                zoom, temp, moisture, dayOfYear, climateKey, shoreDir, stand, sun, point.size * 1.05);
+                zoom, temp, moisture, dayOfYear, climateKey, shoreDir, stand, sun, point.size * 1.05, light);
         }
     }
 }
@@ -1815,6 +1822,7 @@ function drawForestGrove({
 // replaces the old "one tree per tile" stamp without opening holes in the wood.
 function drawCanopyScatter({
     ctx, cam, x, y, cellPx, stand, zoom, temp, moisture, dayOfYear, climateKey, climate, sun, shoreDir,
+    light = null,
 }) {
     const worldSeed = Number(state.worldSeed) || 1;
     // Roof view samples a little less aggressively than the interior; both are
@@ -1840,7 +1848,7 @@ function drawCanopyScatter({
             state.terrainTreeDraws = (Number(state.terrainTreeDraws) || 0) + 1;
             drawTree(ctx, px, py, cellPx, state.tick,
                 treeClusterRoll(seed, 4), treeClusterRoll(seed, 5), treeClusterRoll(seed, 6),
-                zoom, temp, moisture, dayOfYear, climateKey, shoreDir, stand, sun, size);
+                zoom, temp, moisture, dayOfYear, climateKey, shoreDir, stand, sun, size, light);
         }
     }
 }
@@ -1858,6 +1866,7 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
     const seasonName = ["spring", "summer", "autumn", "winter"][climate.season] || "summer";
     const hour = Number(state.timeOfDay);
     const sun = solarVector(Number.isFinite(hour) ? hour : 12, seasonName);
+    const treeLight = daylightState(Number.isFinite(hour) ? hour : 12, seasonName);
     const forests = state.worldOptions?.forests ?? 52;
     const bounds = visibleTileBounds({
         cellPx, cameraX: cam.x, cameraY: cam.y, width: canvas.width, height: canvas.height,
@@ -2243,7 +2252,7 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                 if (clusterLod === "canopy") {
                     drawCanopyScatter({
                         ctx, cam, x, y, cellPx, stand, zoom, temp, moisture: m,
-                        dayOfYear, climateKey, climate, sun, shoreDir,
+                        dayOfYear, climateKey, climate, sun, shoreDir, light: treeLight,
                     });
                     if (stand.jungle && zoom >= 0.5 && s1 > 0.42) {
                         const jungleProbe = state.performanceProbe?.jungle;
@@ -2295,7 +2304,7 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                         count,
                         spread: stand.tropical ? 0.68 : stand.conifer ? 0.48 : 0.62,
                         temp, moisture: m, dayOfYear, climateKey, climate, sun, shoreDir,
-                        camX: cam.x, camY: cam.y,
+                        camX: cam.x, camY: cam.y, light: treeLight,
                     });
                 }
                 if (!detail) continue;
@@ -2961,7 +2970,7 @@ function drawBareCrown(ctx, px, py, s, sway, seed, foliage, ink = "#6b5138", sca
     }
 }
 
-function drawTree(ctx, px, py, cellPx, tick, s1, s2, s3, zoom, temp, moisture, dayOfYear, climateKey = "temperate", shore = null, stand = null, sun = null, sizeScale = 1) {
+function drawTree(ctx, px, py, cellPx, tick, s1, s2, s3, zoom, temp, moisture, dayOfYear, climateKey = "temperate", shore = null, stand = null, sun = null, sizeScale = 1, light = null) {
     const s = cellPx / 48 * Math.max(0.6, Math.min(1.6, Number(sizeScale) || 1));
     const treeForm = stand?.forest ? forestTreeForm(stand, s2) : null;
     const species = stand?.forest ? pickSpecies(stand, s3 ?? s2) : "oak";
@@ -2978,15 +2987,16 @@ function drawTree(ctx, px, py, cellPx, tick, s1, s2, s3, zoom, temp, moisture, d
     // baking hard directional shadows into the seasonal ground. Ancient trees
     // cast a broader, softer pool than saplings; its offset follows the same
     // solar vector as the WebGL ground shadow, so morning and evening agree.
-    const shadow = sun || { shadowX: 0.35, shadowY: -0.2 };
-    const shadowReach = (4.5 + ageScale * 2.2) * s;
-    ctx.fillStyle = shore ? "rgba(5, 12, 8, 0.18)" : "rgba(7, 15, 8, 0.16)";
+    // A low sun stretches that pool and a set sun removes it, exactly like the
+    // rooftop footprint, so trees and houses cannot disagree about the hour.
+    const treeShadow = treeShadowFor(sun, light, s, ageScale, Boolean(shore), state.weather);
+    ctx.fillStyle = `rgba(7, 15, 8, ${treeShadow.alpha.toFixed(3)})`;
     ctx.beginPath();
     ctx.ellipse(
-        px + 2.2 * s + (shore ? shore.x * 4 * s : 0) + shadow.shadowX * shadowReach,
-        py + 5.8 * s + (shore ? shore.y * 4 * s : 0) + shadow.shadowY * shadowReach * 0.55,
-        (shore ? 9.5 : 7.4) * s * ageScale,
-        (shore ? 2.9 : 2.5) * s * (0.7 + ageScale * 0.3),
+        px + 2.2 * s + (shore ? shore.x * 4 * s : 0) + treeShadow.offsetX,
+        py + 5.8 * s + (shore ? shore.y * 4 * s : 0) + treeShadow.offsetY,
+        treeShadow.radiusX,
+        treeShadow.radiusY,
         0.15, 0, Math.PI * 2
     );
     ctx.fill();

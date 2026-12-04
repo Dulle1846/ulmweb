@@ -28,7 +28,9 @@ import { state } from '../../core/state.js';
 import { forestParticleScale } from '../../systems/forest-presentation.js';
 import { seasonalState } from '../../world/season.js';
 import { WATER_TYPE_BY_CODE, waterIceCoverAt } from '../../world/water.js';
-import { daylightState, nightLightFactor, normalizeTimeOfDay, solarVector } from './daylight.js';
+import {
+    buildingShadowFor, daylightState, nightLightFactor, normalizeTimeOfDay, solarVector,
+} from './daylight.js';
 
 const TAU = Math.PI * 2;
 const MAX_AMBIENT_MOTES = 34;
@@ -108,6 +110,7 @@ const diagnostics = {
     budget: null,
     sun: null,
     light: null,
+    shadow: null,
     hazeAlpha: 0,
     waterRipples: 0,
     ambientMotes: 0,
@@ -130,6 +133,10 @@ export function beginOpticalFrame(overrides = {}) {
     diagnostics.budget = budget;
     diagnostics.sun = solarVector(hour, season);
     diagnostics.light = daylightState(hour, season);
+    // The same reading the rooftop painter uses, so the proof can compare a
+    // clear noon with a foggy noon without re-deriving the shadow in a test.
+    diagnostics.shadow = buildingShadowFor(hour, season, 1, 1,
+        overrides.weather ?? state.weather);
     diagnostics.hazeAlpha = 0;
     diagnostics.waterRipples = 0;
     diagnostics.ambientMotes = 0;
@@ -145,6 +152,7 @@ export function opticalDiagnostics() {
         budget: diagnostics.budget ? { ...diagnostics.budget } : null,
         sun: diagnostics.sun ? { ...diagnostics.sun } : null,
         light: diagnostics.light ? { ...diagnostics.light } : null,
+        shadow: diagnostics.shadow ? { ...diagnostics.shadow } : null,
     };
 }
 

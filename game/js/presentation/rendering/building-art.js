@@ -390,9 +390,22 @@ function paintBuildingSolarShadow(ctx, e, sx, sy, cellPx) {
     const left = sx + cellPx / 2 - w / 2;
     const top = sy + cellPx / 2 - h / 2;
     const lightNow = currentBuildingLight();
-    const solarShadow = buildingShadowFor(state.timeOfDay, lightNow.season, scale * 1.45, 1.15);
+    const solarShadow = buildingShadowFor(state.timeOfDay, lightNow.season, scale * 1.45, 1.15,
+        state.weather || "clear");
     if (solarShadow.alpha <= 0.002) return;
     ctx.save();
+    // A penumbra pass under the hard footprint. Clear weather keeps it narrow,
+    // rain, snow, storm and fog widen it while darkening it less, so the same
+    // roof reads as a crisp noon shadow on a clear day and as a soft pool under
+    // a fog bank. The two fills are the whole cost; no blur filter is used.
+    const radius = Math.max(3 * scale, Math.min(w, h) * 0.12);
+    const soft = Number(solarShadow.softness) || 0;
+    const grow = (1.2 + soft * 6) * scale;
+    ctx.fillStyle = `rgba(7,14,19,${(solarShadow.alpha * 0.34).toFixed(3)})`;
+    roundRect(ctx, left + 2 * scale + solarShadow.x * 1.02 - grow,
+        top + 2 * scale + solarShadow.y * 1.02 - grow,
+        w + grow * 2, h + grow * 2, radius + grow);
+    ctx.fill();
     // One footprint shadow with a distance fade. The old pair of solid slabs
     // read as translucent rectangles over water and grass at the closest zoom.
     // Fading along the solar vector keeps the near edge grounded while the far
@@ -409,16 +422,15 @@ function paintBuildingSolarShadow(ctx, e, sx, sy, cellPx) {
     } else {
         edgeX = solarShadow.x < 0 ? left : left + w;
     }
-    let fill = `rgba(0,0,0,${solarShadow.alpha.toFixed(3)})`;
+    let fill = `rgba(7,14,19,${solarShadow.alpha.toFixed(3)})`;
     if (typeof ctx.createLinearGradient === 'function'
         && (Math.abs(solarShadow.x) > 0.5 || Math.abs(solarShadow.y) > 0.5)) {
         const gradient = ctx.createLinearGradient(edgeX, edgeY,
             edgeX + solarShadow.x, edgeY + solarShadow.y);
-        gradient.addColorStop(0, `rgba(0,0,0,${solarShadow.alpha.toFixed(3)})`);
-        gradient.addColorStop(1, 'rgba(0,0,0,0.015)');
+        gradient.addColorStop(0, `rgba(7,14,19,${solarShadow.alpha.toFixed(3)})`);
+        gradient.addColorStop(1, 'rgba(7,14,19,0.015)');
         fill = gradient;
     }
-    const radius = Math.max(3 * scale, Math.min(w, h) * 0.12);
     roundRect(ctx, left + 2 * scale + solarShadow.x, top + 2 * scale + solarShadow.y, w, h, radius);
     ctx.fillStyle = fill;
     ctx.fill();
