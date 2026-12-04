@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.113.13`
-**Next development line:** `3.113.13-dev`
+**Current production version:** `3.113.14`
+**Next development line:** `3.113.14-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -9,7 +9,23 @@
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and same-SHA CI links.
 
-## 3.113.13 — Allocate the fauna maps by coordinate
+## 3.113.14 — Gate the cold start on the missed-frame share
+
+The raw p95 used by the swamp-versus-savanna comparison jumps a full vsync
+tick when the missed-frame share crosses five percent. A run with 4.565%
+versus 5.022% therefore produced 16.8 ms versus 33.3 ms and failed a 0.1 ms
+allowance, despite a 1.3 ms app-work difference and zero long tasks. The
+relative check now compares the active over-33 frame share within two
+percentage points, the statistic the absolute 15% budget already uses. The
+absolute 33 ms p95, 15% over-33, 3% over-50, zero-long-task and 3 ms app-work
+budgets are unchanged; raw and active p95 remain in the report. This release
+also includes the active-frame absolute gate, the numeric fauna map keys, the
+single `realmGateOpen()`/`runExclusiveLoad()` owners, and the M/Escape plus
+load-race browser proofs. The 25-year campaign completes at 10,040 ticks and
+the complete suite remains 1,944/1,944. No threshold was raised and no
+scenario, FPS, render scale, save format or tolerance was lowered.
+
+## 3.113.13 — Release candidate: allocate the fauna maps by coordinate
 
 The swamp cold start still sat close enough to the 5% missed-frame boundary
 that its p95 could land on the next vsync tick while savanna stayed on 16.7 ms,

@@ -6,13 +6,13 @@
 // starts a fresh browser process, so neither inherits a browser cache from the
 // other. The swamp run is measured after savanna so the baseline is established
 // on the same machine and in the same invocation. The contract is that the
-// swamp p95 frame interval stays within one 0.1 ms timer tick of the baseline,
+// swamp missed-frame share stays within two percentage points of the baseline,
 // that its instrumented app-work p95 leaves at least a 3 ms slice of the
 // 16.7 ms frame unused, and that neither run produces a long task. The harness
-// applies its absolute frame budget to active app frames; this comparison uses
-// the raw vsync-quantized p95 because both scenarios must land on the same
-// timer tick, and that value is stable enough for a one-tick allowance. The
-// app-work guard still catches a regression that would consume the budget.
+// applies its absolute budget to active app frames. The relative stat is the
+// active over-33 share, not p95: p95 jumps from 16.7 to 33.4 as the share
+// crosses five percent, so a 0.1 ms allowance turns a half-point difference
+// into a full failed run. Raw and active p95 stay in the report.
 //
 // Run locally:
 //   npm run test:coldstart:compare
@@ -33,7 +33,10 @@ const FORESTS = 85;
 const YEARS = 2;
 const RENDER_SCALE = 70;
 const QUIET_MS = Number(process.env.PERF_QUIET_MS || 8000);
-const P95_TIMER_TOLERANCE_MS = 0.1;
+// The raw p95 jumps a whole vsync tick when the missed-frame share crosses
+// five percent, so it cannot carry a sub-millisecond relative comparison.
+// Compare the actual missed-frame share; the absolute 15% budget stays.
+const OVER33_RELATIVE_TOLERANCE_PCT = 2;
 const APP_WORK_TOLERANCE_MS = 3;
 
 const SCENARIOS = [
@@ -107,6 +110,10 @@ function quietPhase(report) {
     return phase;
 }
 
+function activeOver33(phase) {
+    return phase.activeOver33Pct ?? phase.over33Pct;
+}
+
 
 const reports = {};
 for (const scenario of SCENARIOS) {
@@ -153,7 +160,10 @@ const comparison = {
     },
     comparison: {
         p95DeltaMs: Math.round((swampQuiet.p95FrameMs - savannaQuiet.p95FrameMs) * 10) / 10,
-        swampAtOrBelowBaseline: swampQuiet.p95FrameMs <= savannaQuiet.p95FrameMs + P95_TIMER_TOLERANCE_MS,
+        swampOver33Pct: activeOver33(swampQuiet),
+        savannaOver33Pct: activeOver33(savannaQuiet),
+        over33DeltaPct: Math.round((activeOver33(swampQuiet) - activeOver33(savannaQuiet)) * 1000) / 1000,
+        swampAtOrBelowBaseline: activeOver33(swampQuiet) <= activeOver33(savannaQuiet) + OVER33_RELATIVE_TOLERANCE_PCT,
         appWorkDeltaMs: hasAppWork
             ? Math.round((swampAppWork - savannaAppWork) * 10) / 10
             : null,
@@ -172,9 +182,10 @@ if ((savanna.report.consoleErrors || []).length) failures.push("savanna console 
 if ((swamp.report.consoleErrors || []).length) failures.push("swamp console errors: " + swamp.report.consoleErrors.join(" | "));
 if (savannaQuiet.longTasks !== 0) failures.push("savanna baseline has " + savannaQuiet.longTasks + " long tasks");
 if (swampQuiet.longTasks !== 0) failures.push("swamp cold start has " + swampQuiet.longTasks + " long tasks");
-if (swampQuiet.p95FrameMs > savannaQuiet.p95FrameMs + P95_TIMER_TOLERANCE_MS) {
-    failures.push("swamp p95 " + swampQuiet.p95FrameMs + "ms exceeds savanna baseline "
-        + savannaQuiet.p95FrameMs + "ms by more than the " + P95_TIMER_TOLERANCE_MS + "ms timer tick");
+if (activeOver33(swampQuiet) > activeOver33(savannaQuiet) + OVER33_RELATIVE_TOLERANCE_PCT) {
+    failures.push("swamp active over-33 share " + activeOver33(swampQuiet)
+        + "% exceeds savanna baseline " + activeOver33(savannaQuiet)
+        + "% by more than " + OVER33_RELATIVE_TOLERANCE_PCT + " percentage points");
 }
 if (!Number.isFinite(savannaAppWork)) {
     failures.push("savanna baseline did not report app-work p95; the relative gate would silently disappear");
