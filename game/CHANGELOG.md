@@ -58,6 +58,18 @@ hold. No budget was widened and no render scale or
 frame limit changed; the save schema and the deterministic simulation are
 untouched.
 
+The daily land pass now carries a frame budget. Fields, succession, fauna and
+pannage keep their exact order, but the presented loop stops between steps once
+five milliseconds are spent and resumes on the next frame without advancing the
+clock. A wetland day used to resolve all four in one frame; at the 4x low-end
+profile the fauna step alone measured 19-38 ms and succession 15 ms, which is
+why the swamp tail could miss a vsync while the savanna control stayed clean.
+The budget only decides where the frame boundary falls: every system still runs
+exactly once per day, in the same order, and no simulation tick runs in
+between. Headless callers and saves run the whole pass synchronously, and the
+25-year campaign on this tree is byte-identical to the previous one apart from
+its timing fields.
+
 ## 3.113.15 — Make the swamp cold start cheap at the original gate
 
 The cold-start comparison is back at its original strength: swamp must keep its
