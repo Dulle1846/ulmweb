@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.113.11`
-**Next development line:** `3.113.11-dev`
+**Current production version:** `3.113.12`
+**Next development line:** `3.113.12-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -9,7 +9,18 @@
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and same-SHA CI links.
 
-## 3.113.11 — The cold-start gate judges app frames
+## 3.113.12 — Keep the cold-start comparison on the vsync tick
+
+The absolute cold-start budget now judges active app frames, so a host gap
+with no app work cannot fail a scenario that met every app budget. The
+swamp-versus-savanna p95 comparison stays on the raw vsync-quantized interval:
+that value is stable enough for a one-tick allowance, while active p95 is a
+continuous scheduler measurement and made two healthy runs differ by 2.5 ms.
+The budgets remain 33 ms p95, 15% over 33 ms, 3% over 50 ms, zero long tasks
+and swamp app work within 3 ms of savanna. Raw and active values are both
+reported. No threshold, scenario, FPS, render scale or tolerance changed.
+
+## 3.113.11 — Release candidate: the cold-start gate judges app frames
 
 The cold-start comparison computed its budget from every wall-clock animation
 interval but described the budget as applying to frames where the app did
@@ -19,7 +30,9 @@ tasks. The gate now applies the same 33 ms p95, 15% over-33, 3% over-50 and
 zero-long-task budgets to the active app-frame population. Raw wall intervals
 are still reported beside every verdict, phases without probe frames keep the
 raw gate, and the relative app-work limit is unchanged. No threshold was raised
-and no scenario, FPS, render scale or tolerance was lowered.
+and no scenario, FPS, render scale or tolerance was lowered. This candidate
+was superseded by 3.113.12 because it also moved the relative comparison onto
+the continuous active values.
 
 The open-gate proof now dispatches ArrowRight, M and Escape and requires all
 three to be cancelled before any document shortcut handler sees them. The
@@ -31,9 +44,9 @@ included.
 
 Verification: the complete `npm test` suite at **1,944/1,944**, 0 skipped,
 0 cancelled and 0 todo, plus the affected browser E2E proof. The same-SHA
-matrix is the deploy gate. 3.113.9 remains the last release before this one and
-was verified by matrix `47264548179` at `5ad1fb3` with **1,944/1,944** tests on
-both the canonical and mirror receipts.
+matrix is the deploy gate. 3.113.9 remains the last deployed release before
+this one and was verified by matrix `47264548179` at `5ad1fb3` with
+**1,944/1,944** tests on both the canonical and mirror receipts.
 
 ## 3.113.10 — Release candidate: one gate predicate, one load lock
 
