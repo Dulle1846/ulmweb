@@ -205,7 +205,7 @@ test("a save in the middle of a sliced day completes the day and the next one", 
         assert.equal(digest(), expected,
             "a save mid-slice must persist the same completed day as the synchronous path");
         // One more day through the presented loop must run every land step
-        // again, which is what the reset in finishDailyLand guarantees.
+        // again, which beginDailyLand() guarantees at the start of that day.
         updateSimulation();
         while (hasPendingAnnualMaintenance()) advanceAnnualMaintenance();
         assert.equal(digest(), expectedNext,
