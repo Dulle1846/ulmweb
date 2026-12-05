@@ -24,12 +24,12 @@ export function formatTimeOfDay(value) {
 }
 
 // A smooth solar altitude: 0 at 06:00/18:00, +1 at noon, -1 at midnight.
-export function daylightState(value, season = "summer") {
+export function daylightState(value, season = "summer", seasonPhase = null) {
     const hour = normalizeTimeOfDay(value);
     const altitude = Math.sin(((hour - 6) / HOURS_PER_DAY) * TWO_PI);
     const daylight = clamp01(altitude * 1.25);
     const night = clamp01((-altitude - 0.08) / 0.72);
-    const winter = season === "winter" ? 1.18 : season === "summer" ? 0.9 : 1;
+    const seasonFactor = seasonalNightFactor(seasonPhase, season);
     // Keep the warm window open through the whole twilight blend. Starting
     // dawn at exactly 04:00 or ending dusk at 21:00 would make the blend
     // parameter jump while the solar altitude is still below the horizon.
@@ -58,7 +58,7 @@ export function daylightState(value, season = "summer") {
         // night now cools to a clearly moonlit blue while the warm windows
         // carry the readable detail. The night factor still ramps smoothly
         // from the -0.15 phase boundary, so there is no lamp-switch step.
-        const nightAlpha = night * 0.44 * winter;
+        const nightAlpha = night * 0.44 * seasonFactor;
         alpha = warmAtHorizon * (1 - smooth) + nightAlpha * smooth;
         color = mixColor(warmColor, "#0f1d30", smooth);
         gradientStrength = (dawn || dusk) ? 1 - smooth : 0;
@@ -151,15 +151,40 @@ export function seasonalSunStrength(phase) {
     return seasonalBlend(phase, SEASONAL_SUN_STRENGTH) ?? SEASONAL_SUN_STRENGTH[1];
 }
 
+const SEASON_NAMES = Object.freeze(["spring", "summer", "autumn", "winter"]);
+
 export function sunHeightForSeason(season) {
-    const index = ["spring", "summer", "autumn", "winter"].indexOf(season);
+    const index = SEASON_NAMES.indexOf(season);
     return SEASONAL_SUN_HEIGHT[index >= 0 ? index : 1];
+}
+
+// Triangular weight for one season, anchored mid-season like the palette: at
+// midsummer (phase 1.5) summer is pure, and a calendar boundary is a 50/50
+// blend of the two neighbours. The non-geometric seasonal factors use this so
+// they cannot snap while the palette and the sun are already blending.
+function seasonalWeight(phase, index) {
+    const raw = Number(phase);
+    if (!Number.isFinite(raw)) return 0;
+    const wrapped = ((raw % 4) + 4) % 4;
+    const anchored = ((wrapped - 0.5) % 4 + 4) % 4;
+    let distance = Math.abs(anchored - index);
+    distance = Math.min(distance, 4 - distance);
+    return Math.max(0, 1 - distance);
+}
+
+function seasonalNightFactor(phase, season) {
+    // Number(null) is 0, so an absent phase must be rejected before coercion.
+    if (phase === null || phase === undefined || !Number.isFinite(Number(phase))) {
+        return season === "winter" ? 1.18 : season === "summer" ? 0.9 : 1;
+    }
+    return 1 - 0.10 * seasonalWeight(phase, 1) + 0.18 * seasonalWeight(phase, 3);
 }
 
 // One horizon owner for the cast-shadow fade. The value is continuous from
 // below the horizon to the first ten minutes of daylight, so a sunrise shadow
-// grows in instead of popping on at 06:00; by 06:15 it is at full strength and
-// a sunset shadow is gone before 18:10. The signed solar altitude comes from
+// grows in instead of popping on at 06:00; by 06:15 it is already at 84% and
+// reaches full strength a few minutes later, and a sunset shadow is gone before
+// 18:10. The signed solar altitude comes from
 // daylightState(), so every caster and the ground shader agree.
 export function solarHorizonFactor(altitude) {
     const value = Number(altitude);
@@ -171,8 +196,8 @@ export function solarHorizonFactor(altitude) {
 // roofs and the WebGL shadow march. The sun rises in the east at 06:00, crosses
 // south at noon and sets west at 18:00. Its elevation follows the same daily
 // sine as daylightState(), scaled by the season's noon height, so a low sun
-// really is low: the dusk reach is more than double the noon reach, and the
-// ground shader can fade its cast shadows out at the same instant the roofs do.
+// really is low: a midsummer dusk reach is more than double the noon reach, and
+// the ground shader fades its cast shadows out at the same instant the roofs do.
 export function solarVector(value, season = "summer", seasonPhase = null) {
     const hour = normalizeTimeOfDay(value);
     const altitude = Math.sin(((hour - 6) / HOURS_PER_DAY) * TWO_PI);
@@ -230,7 +255,7 @@ export function shadowWeatherGain(weather = "clear") {
 // the contrast; direction, length and the below-horizon cutoff stay physical.
 export function buildingShadowFor(value, season = "summer", scale = 1, height = 1, weather = "clear", seasonPhase = null) {
     const sun = solarVector(value, season, seasonPhase);
-    const light = daylightState(value, season);
+    const light = daylightState(value, season, seasonPhase);
     const lift = Math.max(0.35, Math.min(6, Number(scale) || 1));
     const body = Math.max(0.4, Math.min(4, Number(height) || 1));
     // The reach is in screen pixels at the current cell scale. The previous
@@ -244,9 +269,10 @@ export function buildingShadowFor(value, season = "summer", scale = 1, height = 
     // No solar shadow survives below the horizon. The old 0.035 floor left a
     // visible black footprint at 23:00; the horizon ramp fades it out before
     // sunset instead of pretending the moon casts the same shadow.
-    // The shared horizon ramp is at full strength by 06:15/17:45, so golden
-    // hour really throws a long readable shadow, and it reaches zero just
-    // after sunset instead of leaving a footprint below the horizon.
+    // The shared horizon ramp is already strong at 06:15/17:45 and full a few
+    // minutes later, so golden hour really throws a long readable shadow, and
+    // it reaches zero just after sunset instead of leaving a footprint below
+    // the horizon.
     const horizon = solarHorizonFactor(light.altitude);
     const gain = shadowWeatherGain(weather);
     return {
@@ -272,7 +298,7 @@ export function buildingShadowFor(value, season = "summer", scale = 1, height = 
 // shadow, and `alpha` already includes weather, daylight and the horizon.
 export function entityShadowFor(value, season = "summer", scale = 1, weather = "clear", seasonPhase = null) {
     const sun = solarVector(value, season, seasonPhase);
-    const light = daylightState(value, season);
+    const light = daylightState(value, season, seasonPhase);
     const s = Math.max(0.2, Math.min(8, Number(scale) || 1));
     const gain = shadowWeatherGain(weather);
     const horizon = solarHorizonFactor(light.altitude);
@@ -339,29 +365,44 @@ export function treeShadowFor(sun, light, scale = 1, ageScale = 1, shore = false
 // Warm windows fade in through dusk and stay on through the night. A hard
 // midnight switch would make the lighting pass look like a toggle instead of
 // a sunset.
-export function nightLightFactor(value, season = "summer") {
-    const light = daylightState(value, season);
+export function nightLightFactor(value, season = "summer", seasonPhase = null) {
+    const light = daylightState(value, season, seasonPhase);
     const dusk = clamp01((0.24 - light.altitude) / 0.72);
-    return clamp01(Math.max(light.night, dusk) * (season === "winter" ? 1.12 : 1));
+    const continuous = seasonPhase !== null && seasonPhase !== undefined && Number.isFinite(Number(seasonPhase));
+    // The winter window boost follows the same mid-season weight as the veil,
+    // so late autumn does not jump 12% brighter at the calendar boundary.
+    const winter = continuous
+        ? 1 + 0.12 * seasonalWeight(seasonPhase, 3)
+        : season === "winter" ? 1.12 : 1;
+    return clamp01(Math.max(light.night, dusk) * winter);
 }
 
 // Morning ground mist is a weather/soil state, not a constant decoration. It
 // peaks shortly after dawn over damp stands and fades before noon; rain and fog
 // extend it, while a dry summer wood has almost none.
-export function forestMistFactor(value, moisture = 0.55, season = "summer", weather = "clear") {
+export function forestMistFactor(value, moisture = 0.55, season = "summer", weather = "clear", seasonPhase = null) {
     const hour = normalizeTimeOfDay(value);
     const morning = clamp01(1 - Math.abs(hour - 7.2) / 4.2);
     if (morning <= 0) return 0;
     const wet = clamp01((Number(moisture) - 0.34) / 0.46);
     const weatherName = String(weather || "clear").toLowerCase();
     const weatherBoost = weatherName === "fog" ? 0.48 : weatherName === "rain" || weatherName === "storm" ? 0.3 : weatherName === "overcast" ? 0.16 : 0;
-    const seasonal = season === "winter" ? 0.7 : season === "autumn" ? 1.12 : season === "spring" ? 1.06 : 0.82;
+    const continuous = seasonPhase !== null && seasonPhase !== undefined && Number.isFinite(Number(seasonPhase));
+    // Morning mist weights the four seasons continuously. The old branch table
+    // dropped 37% at the winter boundary in a single frame, at exactly the hour
+    // the mist is most visible.
+    const seasonal = continuous
+        ? 1.06 * seasonalWeight(seasonPhase, 0)
+            + 0.82 * seasonalWeight(seasonPhase, 1)
+            + 1.12 * seasonalWeight(seasonPhase, 2)
+            + 0.7 * seasonalWeight(seasonPhase, 3)
+        : season === "winter" ? 0.7 : season === "autumn" ? 1.12 : season === "spring" ? 1.06 : 0.82;
     return clamp01((morning * 0.72 + weatherBoost) * (0.22 + wet * 0.88) * seasonal);
 }
 
-export function drawDaylightOverlay(ctx, canvas, value, season = "summer") {
+export function drawDaylightOverlay(ctx, canvas, value, season = "summer", seasonPhase = null) {
     if (!ctx || !canvas) return false;
-    const light = daylightState(value, season);
+    const light = daylightState(value, season, seasonPhase);
     if (light.alpha <= 0.004) return false;
     const width = Number(canvas.width) || 0;
     const height = Number(canvas.height) || 0;
@@ -372,7 +413,7 @@ export function drawDaylightOverlay(ctx, canvas, value, season = "summer") {
     // gradientStrength is 1 at the warm shoulder and 0 deep at night; all
     // three stops converge to the flat veil at 0, so the phase label cannot
     // switch the overlay from a gradient to a flat fill in one frame.
-    const sun = solarVector(value, season);
+    const sun = solarVector(value, season, seasonPhase);
     const fromLeft = sun.shadowX > 0;
     const strength = clamp01(light.gradientStrength);
     if (strength <= 0.001) {

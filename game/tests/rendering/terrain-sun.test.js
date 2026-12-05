@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { state } from "../../js/core/state.js";
-import { buildingShadowFor, solarVector } from "../../js/presentation/rendering/daylight.js";
+import { buildingShadowFor, seasonalSunStrength, solarVector } from "../../js/presentation/rendering/daylight.js";
 import { terrainSunState } from "../../js/presentation/rendering/terrain-webgl.js";
 
 function withState(values, run) {
@@ -18,11 +18,11 @@ function withState(values, run) {
 
 test("the ground shader reads the same daily sun as every authored caster", () => {
     withState({ timeOfDay: 12, weather: "clear", zoom: 0.95 }, () => {
-        const noon = terrainSunState(1);
+        const noon = terrainSunState(1.5);
         state.timeOfDay = 6.25;
-        const dawn = terrainSunState(1);
+        const dawn = terrainSunState(1.5);
         state.timeOfDay = 23;
-        const night = terrainSunState(1);
+        const night = terrainSunState(1.5);
 
         assert.ok(dawn.slope < noon.slope,
             `a dawn sun needs a lower slope than noon: ${dawn.slope} vs ${noon.slope}`);
@@ -35,11 +35,26 @@ test("the ground shader reads the same daily sun as every authored caster", () =
         assert.ok(night.direction[2] > 0.3,
             "the night ground keeps a moonlit shading floor instead of going black");
 
-        const sun = solarVector(6.25, "summer");
+        const sun = solarVector(6.25, "summer", 1.5);
         assert.equal(dawn.shadowX, sun.shadowX,
             "the shader must use the shared shadow direction, not its own");
         assert.equal(dawn.shadowY, sun.shadowY);
         assert.equal(dawn.step, sun.step);
+
+        // The old equality above held even with a disconnected seasonal height:
+        // the normalized direction ignores elevation and both dawn steps clamp
+        // to 3. Compare a non-capped hour, where the height really changes the
+        // slope, and assert the shader reads the continuous shoulder value.
+        state.timeOfDay = 8;
+        const shoulder = solarVector(8, "summer", 1);
+        const named = solarVector(8, "summer");
+        const shaderShoulder = terrainSunState(1);
+        assert.ok(Math.abs(named.elevation - shoulder.elevation) > 0.01,
+            `the name-only fallback must differ from the continuous shoulder height: ${named.elevation} vs ${shoulder.elevation}`);
+        assert.ok(Math.abs(shaderShoulder.slope - Math.max(0.25, Math.tan(Math.max(0.05, shoulder.elevation)))) < 1e-9,
+            `the shader must read the continuous seasonal height: ${shaderShoulder.slope}`);
+        assert.ok(Math.abs(shaderShoulder.strength - seasonalSunStrength(1)) < 1e-9,
+            `the shader must read the continuous seasonal strength: ${shaderShoulder.strength}`);
 
         state.timeOfDay = 12;
         const roof = buildingShadowFor(12, "summer", 10, 1, "clear");

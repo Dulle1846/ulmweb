@@ -472,7 +472,10 @@ await page.route("**/js/presentation/rendering/renderer.js", async route => {
     }
     const screenCalls = [
         "drawForestVisibility(ctx, canvas, camera, zoom);",
-        "drawDaylightOverlay(ctx, canvas, state.timeOfDay, seasonName);",
+        // Match the call head, not the full argument list: the overlay gained a
+        // continuous season phase and may gain another optional input without
+        // silently disabling the whole low-end audit from instrumentation.
+        "drawDaylightOverlay(ctx, canvas, state.timeOfDay, seasonName",
         "drawWeatherOverlay(ctx, canvas);"
     ];
     for (const call of screenCalls) {

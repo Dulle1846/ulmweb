@@ -39,8 +39,17 @@ The visible footprints also got their shape. A district footprint is projected
 along the light as one rotated bar instead of a duplicated block; a body pool
 reaches further at golden hour and stays attached at the feet; a canopy pool
 stretches along the crown while its near edge stays under the trunk. The
-horizon ramp starts faint at sunrise, is at full strength by 06:15/17:45 and
-reaches zero just after sunset, so none of this pops on at a clock boundary.
+horizon ramp starts faint at sunrise, is already at 84% by 06:15/17:45, reaches
+full strength a few minutes later and reaches zero just after sunset; the
+automatic clock fades continuously, and the settings control resolves the same
+ramp at its own quarter-hour step.
+
+The remaining seasonal branches in the lighting layer now blend too. The night
+veil, the winter window glow and the morning forest mist weight the four
+seasons through the same continuous phase, so late autumn no longer steps 0.079
+alpha darker at 23:00 or drops 37% of its mist at dawn when winter starts. The
+midwinter and midsummer endpoints are unchanged; only the days between them
+move.
 
 The optical proof grew from 26 to 30 frames: the same district house at noon
 and 17:45, and the same wood at noon and 17:45, alongside the existing solar,
@@ -51,9 +60,9 @@ season boundary; the daylight suite now also requires a horizon-level dawn in
 every season, a continuous seasonal height and a summer golden-hour reach of at
 least 1.8× noon. The district bar has its own building-level draw test, and the
 district sun pose is cached once per frame instead of being re-solved for every
-block. The 1,963-test suite, the 30-frame Canvas2D proof and the daylight
-reference are green on this tree; no simulation path, save field or tick was
-touched.
+block, and its projection basis is cached with the pose. The 1,964-test suite,
+the 30-frame Canvas2D proof and the daylight reference are green on this tree;
+no simulation path, save field or tick was touched.
 
 ## 3.113.16 — One weather-aware sun for roofs, trees and people
 

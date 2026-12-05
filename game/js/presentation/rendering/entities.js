@@ -216,8 +216,21 @@ function currentDistrictShadow(scale) {
     districtShadowSeason = seasonIndex;
     districtShadowWeather = weather;
     districtShadowScale = resolvedScale;
-    districtShadowPose = buildingShadowFor(hour, ENTITY_SHADOW_SEASONS[seasonIndex], resolvedScale, 0.9,
+    const shadow = buildingShadowFor(hour, ENTITY_SHADOW_SEASONS[seasonIndex], resolvedScale, 0.9,
         weather, terrainSeasonPhase(day, seasonIndex));
+    // Every building in the band shares this sun, so its projection basis is
+    // part of the cache too. Only the building's own width and height vary; no
+    // atan2/cos/sin/hypot runs per structure.
+    const dirX = Number(shadow.x) || 0;
+    const dirY = Number(shadow.y) || 0;
+    const angle = Math.atan2(dirY, dirX);
+    districtShadowPose = {
+        shadow,
+        angle,
+        absCos: Math.abs(Math.cos(angle)),
+        absSin: Math.abs(Math.sin(angle)),
+        travel: Math.hypot(dirX, dirY) * 0.6,
+    };
     return districtShadowPose;
 }
 
@@ -235,25 +248,22 @@ function drawBuildingZone(ctx, e, sx, sy, cellPx) {
     // District footprints use the same solar direction as rooftop buildings.
     // At this zoom the shadow is only a few pixels, but a zoom step must not
     // flip it back to a fixed south-east stamp.
-    const shadow = currentDistrictShadow(Math.max(0.8, cellPx / CELL));
-    const footprintAlpha = districtShadowAlpha(shadow);
+    const pose = currentDistrictShadow(Math.max(0.8, cellPx / CELL));
+    const footprintAlpha = districtShadowAlpha(pose.shadow);
     if (footprintAlpha > 0.002) {
         // A cast shadow is a smear, not a second block. The old same-size
         // rectangle offset by the sun read as a duplicate building at golden
         // hour. Project the footprint along the light instead: the bar starts
         // at the near edge, keeps the building's cross-width and lengthens
-        // with the solar reach. One rotated fill, same cost as before.
-        const dirX = Number(shadow.x) || 0;
-        const dirY = Number(shadow.y) || 0;
-        const angle = Math.atan2(dirY, dirX);
-        const along = Math.abs(Math.cos(angle)) * width + Math.abs(Math.sin(angle)) * height;
-        const across = Math.abs(Math.sin(angle)) * width + Math.abs(Math.cos(angle)) * height;
-        const travel = Math.hypot(dirX, dirY) * 0.6;
+        // with the solar reach. The shared angle and basis come from the cached
+        // pose, so only this building's own width and height are projected.
+        const along = pose.absCos * width + pose.absSin * height;
+        const across = pose.absSin * width + pose.absCos * height;
         ctx.save();
         ctx.translate(centerX, centerY);
-        ctx.rotate(angle);
+        ctx.rotate(pose.angle);
         ctx.fillStyle = `rgba(8, 15, 18, ${footprintAlpha.toFixed(3)})`;
-        ctx.fillRect(-along * 0.5, -across * 0.42, along + travel, across * 0.84);
+        ctx.fillRect(-along * 0.5, -across * 0.42, along + pose.travel, across * 0.84);
         ctx.restore();
     }
     ctx.fillStyle = hexWithAlpha(color, 0.5);

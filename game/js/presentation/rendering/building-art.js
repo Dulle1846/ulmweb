@@ -267,7 +267,7 @@ function currentBuildingLight() {
         seasonPhase,
         key,
         shadow: buildingShadowFor(state.timeOfDay, season, 1, 1, "clear", seasonPhase),
-        light: daylightState(state.timeOfDay, season),
+        light: daylightState(state.timeOfDay, season, seasonPhase),
     };
     return buildingLightValue;
 }

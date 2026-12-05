@@ -137,7 +137,7 @@ export function beginOpticalFrame(overrides = {}) {
     // reading snapped every shadow at a season boundary; the phase keeps the
     // same curve the palette and the ground shader interpolate.
     diagnostics.sun = solarVector(hour, season, seasonPhase);
-    diagnostics.light = daylightState(hour, season);
+    diagnostics.light = daylightState(hour, season, seasonPhase);
     // The same reading the rooftop painter uses, so the proof can compare a
     // clear noon with a foggy noon without re-deriving the shadow in a test.
     diagnostics.shadow = buildingShadowFor(hour, season, 1, 1,
@@ -633,7 +633,8 @@ function nightGlowSpriteFor() {
 export function drawNightLights(ctx, canvas, camera, zoom, budget, entities = null) {
     if (!ctx || !canvas) return 0;
     const season = seasonNameFor(state.seasonIndex);
-    const factor = nightLightFactor(state.timeOfDay, season);
+    const factor = nightLightFactor(state.timeOfDay, season,
+        terrainSeasonPhase(state.dayOfYear, state.seasonIndex));
     if (factor <= 0.02) return 0;
     const sprite = nightGlowSpriteFor();
     if (!sprite) return 0;

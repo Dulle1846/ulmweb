@@ -161,27 +161,18 @@ export function terrainDetailContentKeyForTest() {
 // failing build's stage and cursor say whether it is stalled, restarting or
 // simply waiting for the content-settle window, instead of only a false.
 export function terrainDetailStateForTest() {
-    const camera = state.camera || {};
+    const build = detailBuild;
     return {
         settled: isTerrainDetailSettled(),
         detailKey: detailState?.key ?? null,
-        detailZoom: detailState?.zoom ?? null,
-        detailCamX: detailState?.camX ?? null,
-        detailCamY: detailState?.camY ?? null,
-        buildKey: detailBuild?.key ?? null,
-        buildZoom: detailBuild?.zoom ?? null,
-        buildCamX: detailBuild?.camX ?? null,
-        buildCamY: detailBuild?.camY ?? null,
-        buildSteps: detailBuild?.steps ?? 0,
-        buildWorkMs: detailBuild ? Math.round(detailBuild.workMs) : 0,
-        baseDone: detailBuild?.baseDone ?? null,
-        toothDone: detailBuild?.toothDone ?? null,
-        inkDone: detailBuild?.inkDone ?? null,
-        grainDone: detailBuild?.grainDone ?? null,
-        cursor: detailBuild?.cursor ? { ...detailBuild.cursor } : null,
-        liveZoom: Number(state.zoom) || 0,
-        liveCamX: Number(camera.x) || 0,
-        liveCamY: Number(camera.y) || 0,
+        buildKey: build?.key ?? null,
+        buildSteps: build?.steps ?? 0,
+        stage: !build ? "idle"
+            : !build.baseDone ? "base"
+                : !build.toothDone ? "tooth"
+                    : !build.inkDone ? "ink"
+                        : !build.grainDone ? "grain" : "decor",
+        cursor: build?.cursor ? { ...build.cursor } : null,
     };
 }
 
@@ -1900,9 +1891,9 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
     // One continuous seasonal height, the same curve the palette and the
     // ground shader use. A name-only sun snapped every canopy pool at a season
     // boundary even while the ground colours were blending.
-    const sun = solarVector(Number.isFinite(hour) ? hour : 12, seasonName,
-        terrainSeasonPhase(dayOfYear, state.seasonIndex));
-    const treeLight = daylightState(Number.isFinite(hour) ? hour : 12, seasonName);
+    const seasonPhase = terrainSeasonPhase(dayOfYear, state.seasonIndex);
+    const sun = solarVector(Number.isFinite(hour) ? hour : 12, seasonName, seasonPhase);
+    const treeLight = daylightState(Number.isFinite(hour) ? hour : 12, seasonName, seasonPhase);
     const forests = state.worldOptions?.forests ?? 52;
     const bounds = visibleTileBounds({
         cellPx, cameraX: cam.x, cameraY: cam.y, width: canvas.width, height: canvas.height,
@@ -2268,7 +2259,7 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                         drawBlossoms(ctx, px, py, cellPx, stand, s2, dayOfYear, climateKey);
                         state.terrainForestDetailPasses = (Number(state.terrainForestDetailPasses) || 0) + 1;
                     }
-                    const mist = forestMistFactor(Number.isFinite(hour) ? hour : 12, m, seasonName, state.weather)
+                    const mist = forestMistFactor(Number.isFinite(hour) ? hour : 12, m, seasonName, state.weather, seasonPhase)
                         * (Number(stand.regionalRender?.mist) || 1);
                     // 1.2.23.1.268: performance mode suppresses the far mist
                     // pass completely; a close study still keeps the weather

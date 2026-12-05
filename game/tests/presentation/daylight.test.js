@@ -2,8 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
     buildingShadowFor, daylightState, drawDaylightOverlay, entityShadowFor,
-    forestMistFactor, formatTimeOfDay, normalizeTimeOfDay, seasonalSunHeight,
-    seasonalSunStrength, solarHorizonFactor, solarVector, treeShadowFor,
+    forestMistFactor, formatTimeOfDay, nightLightFactor, normalizeTimeOfDay,
+    seasonalSunHeight, seasonalSunStrength, solarHorizonFactor, solarVector,
+    treeShadowFor,
 } from "../../js/presentation/rendering/daylight.js";
 
 test("noon is the uninstrumented default", () => {
@@ -162,10 +163,11 @@ test("golden hour throws a clearly longer footprint than noon", () => {
                 `summer dawn body reach is not visibly longer: ${dawnBody.reach} vs ${noonBody.reach}`);
         }
         // Winter noon is already a low sun, so its shadow is long too; the
-        // winter dawn must still be the longest footprint in the year.
+        // winter dawn must still clear the shortest noon by a wide margin. Its
+        // roof ties the summer dawn at the reach cap rather than exceeding it.
         assert.ok(dawnRoof.reach >= summerNoonRoof.reach * 1.5
             && dawnBody.reach >= summerNoonBody.reach * 1.2,
-            `winter dawn must be the longest shadow: ${dawnRoof.reach}/${summerNoonRoof.reach}`);
+            `winter dawn must stay far longer than the shortest noon: ${dawnRoof.reach}/${summerNoonRoof.reach}`);
         // A 06:15 footprint must be strong enough to read on the map, not a
         // two-percent ghost that only a pixel-diff test can find.
         assert.ok(dawnRoof.alpha >= 0.1, `${season} dawn roof shadow is too faint: ${dawnRoof.alpha}`);
@@ -198,6 +200,31 @@ test("the seasonal sun height is continuous and anchored at mid-season", () => {
     const midsummer = buildingShadowFor(12, "summer", 1.45, 1.15, "clear", 1.5);
     assert.ok(midsummer.reach < shoulder.reach - 8,
         `the sun must climb through the season: ${shoulder.reach} -> ${midsummer.reach}`);
+});
+
+test("the seasonal night, window and mist factors blend across the calendar", () => {
+    // The geometric sun is continuous, but the veil, the winter window boost
+    // and the morning mist were still discrete season branches. At 23:00 the
+    // veil stepped 0.079 alpha in one frame at the winter boundary; at dawn the
+    // mist dropped 37%. All three now read the same mid-season weight.
+    for (const boundary of [0, 1, 2, 3, 4]) {
+        const before = daylightState(23, "summer", boundary - 0.001).alpha;
+        const after = daylightState(23, "summer", boundary + 0.001).alpha;
+        assert.ok(Math.abs(before - after) < 0.003,
+            `the night veil jumped at season boundary ${boundary}: ${before} -> ${after}`);
+    }
+    const midsummer = daylightState(23, "summer", 1.5);
+    const midwinter = daylightState(23, "winter", 3.5);
+    assert.ok(midwinter.alpha > midsummer.alpha + 0.05,
+        `winter nights must still read deeper: ${midsummer.alpha} vs ${midwinter.alpha}`);
+    const glowBefore = nightLightFactor(21, "autumn", 2.999);
+    const glowAfter = nightLightFactor(21, "winter", 3.001);
+    assert.ok(Math.abs(glowBefore - glowAfter) < 0.003,
+        `the window glow jumped at the winter boundary: ${glowBefore} -> ${glowAfter}`);
+    const mistBefore = forestMistFactor(7.2, 0.8, "autumn", "clear", 2.999);
+    const mistAfter = forestMistFactor(7.2, 0.8, "winter", "clear", 3.001);
+    assert.ok(Math.abs(mistBefore - mistAfter) < 0.003,
+        `the morning mist jumped at the winter boundary: ${mistBefore} -> ${mistAfter}`);
 });
 
 test("a tree pool stretches with the low sun and stays under the trunk", () => {
