@@ -412,7 +412,7 @@ try {
                 + " canvas trees " + pair.canvas.treeDraws + ", webgl trees " + pair.webgl.treeDraws);
         }
         for (const channel of ["greenRed", "blueRed"]) {
-            assertClose(Math.abs(pair.canvas.stats[channel] - pair.webgl.stats[channel]), 12,
+            assertClose(Math.abs(pair.canvas.stats[channel] - pair.webgl.stats[channel]), 10,
                 "the WebGL ground must keep the Canvas2D colour balance at " + pair.key + " (" + channel + ")");
         }
         const sunDelta = Math.abs(Number(pair.canvas.optical.sun.elevation) - Number(pair.webgl.optical.sun.elevation));

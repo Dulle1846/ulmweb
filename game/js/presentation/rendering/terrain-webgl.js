@@ -64,7 +64,8 @@ uniform float uHighQuality;
 uniform float uSnowBias;
 // The Canvas2D ground is a baked, seasonally washed raster. The procedural
 // shader is deliberately lighter in geometry but its material mix sits darker;
-// one calm exposure, owned by terrainSunState(), keeps its mean at the baked
+// one calm exposure, computed by groundExposureForPhase() in the seasonal
+// palette and applied by terrainSunState(), keeps its mean at the baked
 // ground's level through the year instead of a per-feature brightness fudge.
 uniform float uGroundExposure;
 uniform float uAutumn;
