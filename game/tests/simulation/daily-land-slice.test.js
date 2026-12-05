@@ -65,6 +65,9 @@ function digest() {
         .filter(entity => !entity.dead && entity.type === TYPE.FARM)
         .map(entity => [entity.x, entity.y, entity.field?.crop, entity.field?.growth, entity.field?.stage])
         .sort((a, b) => (a[0] - b[0]) || (a[1] - b[1]));
+    const forestStock = state.resourceGeography?.forestStock
+        ? state.resourceGeography.forestStock.reduce((sum, value) => sum + value, 0)
+        : null;
     const pannage = state.entities
         .filter(entity => !entity.dead && entity.type === TYPE.STABLE)
         .map(entity => [entity.x, entity.y, entity.pannage?.days, entity.pannage?.fedTotal])
@@ -78,6 +81,7 @@ function digest() {
         herds,
         succession,
         fields,
+        forestStock,
         pannage,
     });
 }
@@ -136,6 +140,32 @@ test("the sliced daily land pass matches the synchronous campaign day for day", 
     const stable = state.entities.find(entity => !entity.dead && entity.type === TYPE.STABLE);
     const reserveDays = Number(stable?.pannage?.days ?? 40);
     assert.ok(reserveDays < 40, "the pannage step must consume reserve days");
+});
+
+test("the daily land pass regrows forest stock inside its own slice", () => {
+    prepare();
+    const geo = state.resourceGeography;
+    const stock = geo.forestStock;
+    const capacity = geo.forestCapacity;
+    const count = stock.length;
+    // regrowForests() runs with slice = state.tick % 400 during the day, and the
+    // tick increments before the land phase, so the coming day owns this band.
+    const slice = (state.tick + 1) % 400;
+    const start = Math.floor(count * slice / 400);
+    const end = Math.floor(count * (slice + 1) / 400);
+    let target = -1;
+    for (let index = start; index < end; index++) {
+        if (capacity[index] > 16) { target = index; break; }
+    }
+    assert.ok(target >= 0, "the fixture must hold a forested cell inside the day's slice");
+    // Start from full stands so the only deficit in the whole world is the
+    // target; any increase can only come from the land pass's own regrowth.
+    for (let index = 0; index < count; index++) stock[index] = capacity[index];
+    stock[target] = capacity[target] - 16;
+    const before = stock[target];
+    updateSimulation();
+    assert.ok(stock[target] > before,
+        "the daily land pass must restore the sliced forest stand");
 });
 
 test("a save in the middle of a sliced day completes the day and the next one", () => {
