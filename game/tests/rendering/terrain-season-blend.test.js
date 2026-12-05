@@ -17,6 +17,8 @@ test("the season phase follows the realm calendar", () => {
     assert.ok(Math.abs(groundExposureForPhase(0) - 1.12) < 1e-9, "the shoulder exposure is 1.12");
     assert.ok(Math.abs(groundExposureForPhase(4) - groundExposureForPhase(0)) < 1e-9,
         "the exposure has no seam at the calendar wrap");
+    assert.ok(Math.abs(groundExposureForPhase(undefined) - 1.12) < 1e-9,
+        "a missing phase falls back to the shoulder instead of NaN");
 });
 
 test("season weights stay normalised and share the boundary", () => {

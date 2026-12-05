@@ -202,7 +202,10 @@ function unitColor(color) {
 // It scales the final colour only; sun direction, shadow and horizon are
 // untouched. Continuous at the 4 -> 0 calendar wrap.
 export function groundExposureForPhase(phase) {
-    const wrapped = ((Number(phase) % 4) + 4) % 4;
+    const value = Number(phase);
+    // A missing phase must never reach the shader as NaN; the shoulder value
+    // is the neutral fallback, while every real caller passes a finite phase.
+    const wrapped = Number.isFinite(value) ? ((value % 4) + 4) % 4 : 0;
     return 0.96 + 0.16 * (1 + Math.cos((wrapped - 1) * Math.PI / 2));
 }
 
