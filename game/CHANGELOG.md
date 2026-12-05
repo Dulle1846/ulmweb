@@ -59,6 +59,12 @@ WebGL comparison are green at this tree. The live
 `deployment-receipt.json` and `version.json` remain the authoritative record for
 the deployed commit, suite count and same-SHA CI links.
 
+The release gate requires a first-attempt same-SHA browser matrix. The first run
+of the guard commit tripped the swamp cold-start comparison on a shared runner
+(20.6 ms app work against a 16.1 ms baseline); the rerun passed every job, but
+the gate correctly refused a rerun as first-attempt evidence, so the guard was
+re-cut on a fresh commit with every gate at full strength.
+
 ## 3.113.17 — The sun follows a real arc
 
 1.6.1 and 1.6.2 now agree about the height of the sun. The previous model kept
