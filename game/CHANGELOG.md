@@ -1,13 +1,58 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.113.17`
-**Next development line:** `3.113.17-dev`
+**Current production version:** `3.113.18`
+**Next development line:** `3.113.18-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-12-05 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and same-SHA CI links.
+
+## 3.113.18 — One season phase, one shadow cache, a verified WebGL ground
+
+The 1.6 design follow-up closes the gaps the previous audit named. The season
+phase now has one owner: `seasonPhase(dayOfYear, seasonIndex)` in
+`js/world/season.js`. `optical-atmosphere.js`, `building-art.js`,
+`entities.js`, `terrain.js`, `terrain-webgl.js` and `renderer.js` import it
+directly; `terrain-palette.js` no longer exports `terrainSeasonPhase`, so the
+shadow and light path cannot accidentally depend on terrain colours. A missing
+day still falls back to the discrete season index, and the palette test now
+imports the owner instead of the old wrapper. Test count is unchanged.
+
+The two body/district shadow caches were the same twenty-line comparison under
+two names. They are now one `createShadowPoseCache(build)` factory with the
+caller's scale and height in the key; the body passes `(scale, 1)` and the
+district `(cell scale, 0.9)`, and only the district resolver adds its projected
+bar basis. `terrainDetailStateForTest()` returns only `{ settled, key, stage }`
+and the browser proof reads that probe directly, so the proof no longer
+composes a second content-key helper and no build cursor is exposed for it.
+
+The optical proof grew from 30 to 32 frames. The two new frames are the same
+wood at 23:00 in fog on day 299 and day 301, across the autumn/winter calendar
+boundary; the assertions require at least three fog banks on both sides, a
+night veil above 0.3, and an alpha delta below 0.01. On the measured run the
+veil is 0.478808 at day 299 and 0.480392 at day 301, a 0.001584 delta instead
+of the old 0.079 step, and both frames carry six fog banks.
+
+The optional WebGL2 ground received its first player-view visual audit. The new
+`npm run test:webgl-ground` starts a real realm, keeps the shipped HUD, and
+captures the same open building at 06:15, noon, 17:45, 23:00, noon in fog and
+winter noon on both renderers. The original shader was about 25 luma darker in
+summer than the baked Canvas floor; `terrainSunState()` now returns one smooth
+ground exposure (1.28 at midsummer, 1.12 at the shoulders, 0.96 at midwinter)
+that lifts only the final colour, never the sun direction, shadow or horizon.
+The committed comparison measures a mean-luma difference of at most 7.3 across
+the six pairs (0.1 at night, 3.5 at noon), with identical sun elevation and
+roof-shadow alpha and the same WebGL player view under the real HUD. Artifacts:
+`docs/terrain-reference/webgl-ground/webgl-ground-comparison.png`,
+`webgl-ground-hero.png` and `webgl-ground.json`.
+
+The full suite is green at 1964/1964, unchanged from 3.113.17, including the
+syntax/import and UI-contract gate. The committed 32-frame proof and the six-pair
+WebGL comparison are green at this tree. The live
+`deployment-receipt.json` and `version.json` remain the authoritative record for
+the deployed commit, suite count and same-SHA CI links.
 
 ## 3.113.17 — The sun follows a real arc
 

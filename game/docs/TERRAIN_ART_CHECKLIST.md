@@ -70,7 +70,7 @@ The broader biome work is tracked in [FOREST_ECOLOGY.md](FOREST_ECOLOGY.md). It 
 
 ## Remaining limits
 
-- **Real-GPU validation of the optional WebGL path is still open.** The committed sheets use the production Canvas2D renderer and are deterministic at the fixed viewport and seed. They prove the production artwork and seasonal states, not a hardware-GPU colour response or frame time. The WebGL shader is covered by its contract and atlas tests; set `TERRAIN_REFERENCE_RENDERER=webgl` for a separate visual audit. See [TERRAIN_PERFORMANCE.md](TERRAIN_PERFORMANCE.md).
+- **Hardware-GPU colour and frame-time validation of the optional WebGL path is still open.** The committed season sheets use the production Canvas2D renderer and are deterministic at the fixed viewport and seed. The WebGL shader now has a committed six-time **software-WebGL2 player comparison** against Canvas2D in [`terrain-reference/webgl-ground/`](terrain-reference/webgl-ground/) (`npm run test:webgl-ground`), but that is a visual correctness audit on SwiftShader, not a hardware-GPU colour response or frame time. Set `TERRAIN_REFERENCE_RENDERER=webgl` for the magnified shader sheets. See [TERRAIN_PERFORMANCE.md](TERRAIN_PERFORMANCE.md).
 - The terrain is procedurally painted and textured. A future fully hand-painted bitmap/sprite pack could add authored landmarks, but it is not required for the current deterministic art direction.
 - The height field is intentionally compact (2–5 samples per tile). The bicubic reconstruction, noise and wear layers are display-side enhancements; gameplay height and water remain authoritative.
 

@@ -10,7 +10,7 @@ import { PLAN, normalizeLayout, roomsOf } from '../building-layout.js';
 import { getRoomFurniturePlan, MAX_FURNITURE_PER_ROOM } from '../../systems/furniture.js';
 import { buildingFormFor } from '../../world/building-forms.js';
 import { buildingShadowFor, daylightState } from './daylight.js';
-import { terrainSeasonPhase } from './terrain-palette.js';
+import { seasonPhase } from '../../world/season.js';
 
 // Cost of rebuilding a structure in the workshop, in materials.
 export const REBUILD_COST = {
@@ -260,14 +260,14 @@ function currentBuildingLight() {
     const key = String(state.timeOfDay) + '|' + String(day) + '|' + String(seasonIndex);
     if (key === buildingLightKey) return buildingLightValue;
     const season = BUILDING_SEASONS[seasonIndex];
-    const seasonPhase = terrainSeasonPhase(day, seasonIndex);
+    const phase = seasonPhase(day, seasonIndex);
     buildingLightKey = key;
     buildingLightValue = {
         season,
-        seasonPhase,
+        phase,
         key,
-        shadow: buildingShadowFor(state.timeOfDay, season, 1, 1, "clear", seasonPhase),
-        light: daylightState(state.timeOfDay, season, seasonPhase),
+        shadow: buildingShadowFor(state.timeOfDay, season, 1, 1, "clear", phase),
+        light: daylightState(state.timeOfDay, season, phase),
     };
     return buildingLightValue;
 }

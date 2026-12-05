@@ -8,7 +8,7 @@ import { drawSpecialBiomeOverlay } from './special-biome-render.js';
 import { getHeightAt, getMoistureAt, getTemperatureAt, worldWidth, worldHeight } from '../../world/world.js';
 import { drawTerrainGL } from './terrain-webgl.js';
 import { flowerBloom, foliageState } from './seasonal-foliage.js';
-import { seasonalState } from '../../world/season.js';
+import { seasonPhase, seasonalState } from '../../world/season.js';
 import {
     FOREST_SPECIES, forestCanopyShade, forestFaunaFor, forestLineOfSightBlocked, forestGoodsFor, forestMicrofaunaAt,
     forestClearingAt, forestPotentialAt, forestSightProfile, forestStandAt, forestTreeCopies, forestTreeForm,
@@ -51,7 +51,6 @@ import { treeVegetationHedgeAt, treeVegetationSaplingsAt, treeVegetationStumpsAt
 import { geologyMarkerAt } from '../../systems/geology.js';
 import { forestFaunaAt, forestFaunaSignAt, forestInsectAt } from '../../systems/forest-fauna.js';
 import { daylightState, forestMistFactor, solarVector, treeShadowFor } from './daylight.js';
-import { terrainSeasonPhase } from './terrain-palette.js';
 import {
     forestBareShare, forestCanopyContrast, forestColorblind, forestMotionScale, forestParticleScale,
     forestPhenologyAt, forestPresentationProfileForStand, forestRenderTuning, forestSnowRetention,
@@ -157,22 +156,20 @@ export function terrainDetailContentKeyForTest() {
     return detailContentKey();
 }
 
-// A read-only probe for browser proofs. When a re-bake does not settle, the
-// failing build's stage and cursor say whether it is stalled, restarting or
-// simply waiting for the content-settle window, instead of only a false.
+// A read-only probe for browser proofs: settled, the live content key and the
+// stage of the current slice. A failure says whether the raster is stale, still
+// baking or waiting for the content-settle window, without exposing the build
+// cursor or duplicating the content-key getter.
 export function terrainDetailStateForTest() {
     const build = detailBuild;
     return {
         settled: isTerrainDetailSettled(),
-        detailKey: detailState?.key ?? null,
-        buildKey: build?.key ?? null,
-        buildSteps: build?.steps ?? 0,
+        key: detailContentKey(),
         stage: !build ? "idle"
             : !build.baseDone ? "base"
                 : !build.toothDone ? "tooth"
                     : !build.inkDone ? "ink"
                         : !build.grainDone ? "grain" : "decor",
-        cursor: build?.cursor ? { ...build.cursor } : null,
     };
 }
 
@@ -1891,9 +1888,9 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
     // One continuous seasonal height, the same curve the palette and the
     // ground shader use. A name-only sun snapped every canopy pool at a season
     // boundary even while the ground colours were blending.
-    const seasonPhase = terrainSeasonPhase(dayOfYear, state.seasonIndex);
-    const sun = solarVector(Number.isFinite(hour) ? hour : 12, seasonName, seasonPhase);
-    const treeLight = daylightState(Number.isFinite(hour) ? hour : 12, seasonName, seasonPhase);
+    const phase = seasonPhase(dayOfYear, state.seasonIndex);
+    const sun = solarVector(Number.isFinite(hour) ? hour : 12, seasonName, phase);
+    const treeLight = daylightState(Number.isFinite(hour) ? hour : 12, seasonName, phase);
     const forests = state.worldOptions?.forests ?? 52;
     const bounds = visibleTileBounds({
         cellPx, cameraX: cam.x, cameraY: cam.y, width: canvas.width, height: canvas.height,

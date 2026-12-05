@@ -2,7 +2,7 @@
 // The climate palettes stay authoritative; seasons only shift their mood.
 
 import { TERRAIN_PALETTES } from '../../world/terrain-model.js';
-import { seasonalState, seasonPhase } from '../../world/season.js';
+import { seasonalState } from '../../world/season.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
@@ -193,16 +193,6 @@ export function terrainPaletteFor(climate, seasonIndex = 0) {
 
 function unitColor(color) {
     return [color[0] / 255, color[1] / 255, color[2] / 255];
-}
-
-// Continuous season phase: 0 is the first day of spring, 1 the first day of
-// summer, 2 autumn, 3 winter and 4 spring again. The surface blends across the
-// boundary instead of snapping when dayOfYear crosses 100.
-export function terrainSeasonPhase(dayOfYear, seasonIndex = 0) {
-    const day = Number(dayOfYear);
-    if (Number.isFinite(day)) return seasonPhase(day);
-    const season = ((Math.trunc(Number(seasonIndex) || 0) % 4) + 4) % 4;
-    return season;
 }
 
 // Triangular basis over the four seasons. At a season boundary the two

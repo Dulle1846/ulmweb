@@ -636,6 +636,31 @@ try {
     const winter = await capture("winter-frost", "Winter · frost");
     assert.ok(["frost", "none"].includes(winter.optical.ambientKind));
 
+    // The calendar boundary is the last place a seasonal light factor could
+    // step. Frame the same wood at 23:00 on the last autumn day and the first
+    // winter day under fog: the night veil and the moving banks must stay
+    // continuous across the new year, not only inside a season.
+    await evaluateScene({ hour: 23, weather: "fog", day: 299, season: 2, tile: scene.forest, zoom: 1.2, refresh: true });
+    await page.waitForTimeout(700);
+    const calendarAutumn = await capture("calendar-autumn-night", "Autumn · 23:00 fog · day 299",
+        { hour: 23, day: 299, weather: "fog" });
+    await evaluateScene({ hour: 23, weather: "fog", day: 301, season: 3, tile: scene.forest, zoom: 1.2, refresh: true });
+    await page.waitForTimeout(700);
+    const calendarWinter = await capture("calendar-winter-night", "Winter · 23:00 fog · day 301",
+        { hour: 23, day: 301, weather: "fog" });
+    const veilDelta = Math.abs(calendarAutumn.optical.light.alpha - calendarWinter.optical.light.alpha);
+    assert.ok(calendarAutumn.optical.fogBanks >= 3 && calendarWinter.optical.fogBanks >= 3,
+        "both calendar-boundary frames must show moving fog banks: "
+        + calendarAutumn.optical.fogBanks + " -> " + calendarWinter.optical.fogBanks);
+    assert.ok(calendarAutumn.optical.light.alpha > 0.3 && calendarWinter.optical.light.alpha > 0.3,
+        "both calendar-boundary frames must sit under the night veil: "
+        + calendarAutumn.optical.light.alpha.toFixed(3) + " -> "
+        + calendarWinter.optical.light.alpha.toFixed(3));
+    assert.ok(veilDelta < 0.01,
+        "the night veil must not step across the calendar boundary: "
+        + calendarAutumn.optical.light.alpha.toFixed(4) + " -> "
+        + calendarWinter.optical.light.alpha.toFixed(4) + " (delta " + veilDelta.toFixed(4) + ")");
+
     // Trees carry the third authored shadow path: their canopy pools are baked
     // into the terrain raster. Frame the same wood at noon and at golden hour
     // so the stretched pools and the sun-driven re-bake are visible evidence,
@@ -668,12 +693,8 @@ try {
     await page.waitForTimeout(900);
     await waitForTerrain();
     const probeSunSettle = () => page.evaluate(async () => {
-        const { terrainDetailContentKeyForTest, terrainDetailStateForTest } =
-            await import("./js/presentation/rendering/terrain.js");
-        return {
-            ...terrainDetailStateForTest(),
-            key: terrainDetailContentKeyForTest(),
-        };
+        const { terrainDetailStateForTest } = await import("./js/presentation/rendering/terrain.js");
+        return terrainDetailStateForTest();
     });
     // waitForTerrain polls asynchronously; its true can be one frame stale, so
     // give the freshly started slice a bounded window to finish and keep the
@@ -789,7 +810,8 @@ try {
         scene,
         frames: frames.map(frame => ({
             key: frame.key, label: frame.label, hash: frame.hash,
-            hour: frame.hour ?? null, level: frame.level ?? null, zoom: frame.zoom ?? null,
+            hour: frame.hour ?? null, day: frame.day ?? null,
+            level: frame.level ?? null, zoom: frame.zoom ?? null,
             entityShadows: frame.entityShadows ?? 0,
             terrain: frame.terrain,
             optical: frame.optical,
@@ -809,7 +831,7 @@ try {
             "1.6.7": "Pollen, firefly, leaf and frost frames record seasonal ambient particles.",
             "1.6.8": "Every frame records the continuous aerial-perspective alpha; the landscape frame is the strongest.",
             "1.6.9": "Five real zoom frames record their continuously reduced overlay budgets, including the capped empty-water scan.",
-            "1.6.10": "The real zoom interpolation trace records a moving intermediate sample and a settled target.",
+            "1.6.10": "The real zoom interpolation trace records a moving intermediate sample and a settled target; the paired 23:00 fog frames on day 299 and 301 record the continuous night veil (delta under 0.01) and moving fog banks across the calendar boundary.",
         },
         zoomTrace,
         note: "The proof drives the production Canvas2D path. It does not prove a GPU render or a real-device frame rate.",

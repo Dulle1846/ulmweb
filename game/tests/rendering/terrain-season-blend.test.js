@@ -1,16 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-    terrainSeasonPhase, seasonWeights, terrainPaletteFor, terrainPaletteForPhase, terrainShaderPaletteForPhase,
+    seasonWeights, terrainPaletteFor, terrainPaletteForPhase, terrainShaderPaletteForPhase,
 } from "../../js/presentation/rendering/terrain-palette.js";
+import { seasonPhase } from "../../js/world/season.js";
 
 test("the season phase follows the realm calendar", () => {
-    assert.equal(terrainSeasonPhase(0), 0);
-    assert.equal(terrainSeasonPhase(100), 1);
-    assert.equal(terrainSeasonPhase(150), 1.5);
-    assert.equal(terrainSeasonPhase(399), 3.99);
-    assert.equal(terrainSeasonPhase(400), 0);
-    assert.equal(terrainSeasonPhase(undefined, 2), 2);
+    assert.equal(seasonPhase(0), 0);
+    assert.equal(seasonPhase(100), 1);
+    assert.equal(seasonPhase(150), 1.5);
+    assert.equal(seasonPhase(399), 3.99);
+    assert.equal(seasonPhase(400), 0);
+    assert.equal(seasonPhase(undefined, 2), 2);
 });
 
 test("season weights stay normalised and share the boundary", () => {

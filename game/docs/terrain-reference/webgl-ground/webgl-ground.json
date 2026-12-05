@@ -1,0 +1,705 @@
+{
+  "seed": 20261205,
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "building": {
+    "x": 72,
+    "y": 81,
+    "id": "ec29n9-n",
+    "type": 67
+  },
+  "zoom": 0.95,
+  "generatedAt": "2026-12-05T08:38:33.228Z",
+  "renderer": {
+    "canvas": "Canvas2D",
+    "webgl": "WebGL2",
+    "surface": {
+      "hasSurface": true,
+      "name": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+    }
+  },
+  "pairs": [
+    {
+      "key": "dawn",
+      "label": "06:15",
+      "hour": 6.25,
+      "weather": "clear",
+      "day": 150,
+      "season": 1,
+      "canvas": {
+        "hash": "c28de446",
+        "stats": {
+          "width": 832,
+          "height": 631,
+          "mean": 91.8981813056199,
+          "r": 90.5542732079727,
+          "g": 107.30277794709252,
+          "b": 77.83749276179446,
+          "left": 119.53200894038103,
+          "right": 103.64466640119846,
+          "sideDelta": -15.88734253918257,
+          "top": 83.82776155954586
+        },
+        "sun": {
+          "hour": 6.25,
+          "elevation": 0.06671119181474593,
+          "altitude": 0.06540312923014306,
+          "azimuth": 0.06544984694978735,
+          "direction": [
+            0.9956393193450414,
+            0.06525764870488082,
+            0.06666172109729082
+          ],
+          "shadowX": -0.9978589232386036,
+          "shadowY": -0.06540312923014308,
+          "step": 3,
+          "horizon": 0.8378125470015896
+        },
+        "shadow": {
+          "x": -55.8800997013618,
+          "y": -2.637054170559369,
+          "reach": 56,
+          "alpha": 0.1569707592170314,
+          "softness": 0,
+          "elevation": 0.06671119181474593,
+          "azimuth": 0.06544984694978735
+        },
+        "light": {
+          "hour": 6.25,
+          "phase": "dawn",
+          "altitude": 0.06540312923014306,
+          "daylight": 0.08175391153767883,
+          "night": 0,
+          "alpha": 0.18513408299710626,
+          "gradientStrength": 0.8691937415397138,
+          "color": "#c77b42",
+          "season": "summer"
+        },
+        "hazeAlpha": 0.06256334420875964,
+        "fogBanks": 0
+      },
+      "webgl": {
+        "hash": "ce96dd39",
+        "stats": {
+          "width": 832,
+          "height": 631,
+          "mean": 84.63256836929578,
+          "r": 85.33916707302207,
+          "g": 100.36095978605388,
+          "b": 68.19757824881141,
+          "left": 111.28351831720886,
+          "right": 99.16118612233154,
+          "sideDelta": -12.122332194877316,
+          "top": 79.46178884742075
+        },
+        "sun": {
+          "hour": 6.25,
+          "elevation": 0.06671119181474593,
+          "altitude": 0.06540312923014306,
+          "azimuth": 0.06544984694978735,
+          "direction": [
+            0.9956393193450414,
+            0.06525764870488082,
+            0.06666172109729082
+          ],
+          "shadowX": -0.9978589232386036,
+          "shadowY": -0.06540312923014308,
+          "step": 3,
+          "horizon": 0.8378125470015896
+        },
+        "shadow": {
+          "x": -55.8800997013618,
+          "y": -2.637054170559369,
+          "reach": 56,
+          "alpha": 0.1569707592170314,
+          "softness": 0,
+          "elevation": 0.06671119181474593,
+          "azimuth": 0.06544984694978735
+        },
+        "light": {
+          "hour": 6.25,
+          "phase": "dawn",
+          "altitude": 0.06540312923014306,
+          "daylight": 0.08175391153767883,
+          "night": 0,
+          "alpha": 0.18513408299710626,
+          "gradientStrength": 0.8691937415397138,
+          "color": "#c77b42",
+          "season": "summer"
+        },
+        "hazeAlpha": 0.06256334420875964,
+        "fogBanks": 0
+      },
+      "lumaDelta": 7.265612936324118
+    },
+    {
+      "key": "noon",
+      "label": "12:00",
+      "hour": 12,
+      "weather": "clear",
+      "day": 150,
+      "season": 1,
+      "canvas": {
+        "hash": "d3c73655",
+        "stats": {
+          "width": 832,
+          "height": 631,
+          "mean": 89.20350278353447,
+          "r": 80.44805254175301,
+          "g": 107.19249055223699,
+          "b": 79.96996525661343,
+          "left": 119.05168698987592,
+          "right": 99.53870572164097,
+          "sideDelta": -19.512981268234952,
+          "top": 81.74695872132222
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "azimuth": 1.5707963267948966
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "hazeAlpha": 0.06256334420875964,
+        "fogBanks": 0
+      },
+      "webgl": {
+        "hash": "2b1e60de",
+        "stats": {
+          "width": 832,
+          "height": 631,
+          "mean": 85.72549359482304,
+          "r": 79.467549981714,
+          "g": 105.30418558758991,
+          "b": 72.40474521516518,
+          "left": 119.58123374803066,
+          "right": 97.66180059337867,
+          "sideDelta": -21.919433154651983,
+          "top": 83.25705709767658
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "azimuth": 1.5707963267948966
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "hazeAlpha": 0.06256334420875964,
+        "fogBanks": 0
+      },
+      "lumaDelta": 3.4780091887114395
+    },
+    {
+      "key": "dusk",
+      "label": "17:45",
+      "hour": 17.75,
+      "weather": "clear",
+      "day": 150,
+      "season": 1,
+      "canvas": {
+        "hash": "6a4463c3",
+        "stats": {
+          "width": 832,
+          "height": 631,
+          "mean": 89.88992975131049,
+          "r": 90.18300469340485,
+          "g": 104.16905781421431,
+          "b": 75.31772674631233,
+          "left": 117.1405395410551,
+          "right": 99.84120443562055,
+          "sideDelta": -17.29933510543455,
+          "top": 81.78575708291466
+        },
+        "sun": {
+          "hour": 17.75,
+          "elevation": 0.06671119181474598,
+          "altitude": 0.06540312923014312,
+          "azimuth": 3.076142806640006,
+          "direction": [
+            -0.9956393193450414,
+            0.06525764870488088,
+            0.06666172109729088
+          ],
+          "shadowX": 0.9978589232386036,
+          "shadowY": -0.06540312923014313,
+          "step": 3,
+          "horizon": 0.8378125470015901
+        },
+        "shadow": {
+          "x": 55.8800997013618,
+          "y": -2.637054170559371,
+          "reach": 56,
+          "alpha": 0.1569707592170315,
+          "softness": 0,
+          "elevation": 0.06671119181474598,
+          "azimuth": 3.076142806640006
+        },
+        "light": {
+          "hour": 17.75,
+          "phase": "dusk",
+          "altitude": 0.06540312923014312,
+          "daylight": 0.0817539115376789,
+          "night": 0,
+          "alpha": 0.20024403820374237,
+          "gradientStrength": 0.8691937415397137,
+          "color": "#b75f35",
+          "season": "summer"
+        },
+        "hazeAlpha": 0.06256334420875964,
+        "fogBanks": 0
+      },
+      "webgl": {
+        "hash": "d0dfbf56",
+        "stats": {
+          "width": 832,
+          "height": 631,
+          "mean": 87.31924740440489,
+          "r": 89.61113693161039,
+          "g": 103.25555246556138,
+          "b": 69.09105281604292,
+          "left": 109.66156262542266,
+          "right": 108.04849189359653,
+          "sideDelta": -1.6130707318261273,
+          "top": 82.24290091725742
+        },
+        "sun": {
+          "hour": 17.75,
+          "elevation": 0.06671119181474598,
+          "altitude": 0.06540312923014312,
+          "azimuth": 3.076142806640006,
+          "direction": [
+            -0.9956393193450414,
+            0.06525764870488088,
+            0.06666172109729088
+          ],
+          "shadowX": 0.9978589232386036,
+          "shadowY": -0.06540312923014313,
+          "step": 3,
+          "horizon": 0.8378125470015901
+        },
+        "shadow": {
+          "x": 55.8800997013618,
+          "y": -2.637054170559371,
+          "reach": 56,
+          "alpha": 0.1569707592170315,
+          "softness": 0,
+          "elevation": 0.06671119181474598,
+          "azimuth": 3.076142806640006
+        },
+        "light": {
+          "hour": 17.75,
+          "phase": "dusk",
+          "altitude": 0.06540312923014312,
+          "daylight": 0.0817539115376789,
+          "night": 0,
+          "alpha": 0.20024403820374237,
+          "gradientStrength": 0.8691937415397137,
+          "color": "#b75f35",
+          "season": "summer"
+        },
+        "hazeAlpha": 0.06256334420875964,
+        "fogBanks": 0
+      },
+      "lumaDelta": 2.570682346905599
+    },
+    {
+      "key": "night",
+      "label": "23:00",
+      "hour": 23,
+      "weather": "clear",
+      "day": 150,
+      "season": 1,
+      "canvas": {
+        "hash": "b8f308c7",
+        "stats": {
+          "width": 832,
+          "height": 631,
+          "mean": 66.19593314437807,
+          "r": 55.93799143605998,
+          "g": 76.61029310922834,
+          "b": 66.03951488784591,
+          "left": 82.28595340157624,
+          "right": 71.78555188953857,
+          "sideDelta": -10.50040151203767,
+          "top": 61.53380599485581
+        },
+        "sun": {
+          "hour": 23,
+          "elevation": 0.02,
+          "altitude": -0.9659258262890683,
+          "azimuth": 4.4505895925855405,
+          "direction": [
+            -0.2587672830189374,
+            -0.9657326475632301,
+            0.01999866669333308
+          ],
+          "shadowX": 0.2588190451025207,
+          "shadowY": 0.9659258262890683,
+          "step": 3,
+          "horizon": 0
+        },
+        "shadow": {
+          "x": 14.493866525741158,
+          "y": 38.946129315975234,
+          "reach": 56,
+          "alpha": 0,
+          "softness": 0,
+          "elevation": 0.02,
+          "azimuth": 4.4505895925855405
+        },
+        "light": {
+          "hour": 23,
+          "phase": "night",
+          "altitude": -0.9659258262890683,
+          "daylight": 0,
+          "night": 1,
+          "alpha": 0.396,
+          "gradientStrength": 0,
+          "color": "#0f1d30",
+          "season": "summer"
+        },
+        "hazeAlpha": 0.04879940848283252,
+        "fogBanks": 0
+      },
+      "webgl": {
+        "hash": "d13c46e8",
+        "stats": {
+          "width": 832,
+          "height": 631,
+          "mean": 66.1030377605754,
+          "r": 57.40237565524808,
+          "g": 78.11226075825917,
+          "b": 62.79447686821894,
+          "left": 77.27110361754903,
+          "right": 78.76314450962343,
+          "sideDelta": 1.4920408920743995,
+          "top": 59.53356181469273
+        },
+        "sun": {
+          "hour": 23,
+          "elevation": 0.02,
+          "altitude": -0.9659258262890683,
+          "azimuth": 4.4505895925855405,
+          "direction": [
+            -0.2587672830189374,
+            -0.9657326475632301,
+            0.01999866669333308
+          ],
+          "shadowX": 0.2588190451025207,
+          "shadowY": 0.9659258262890683,
+          "step": 3,
+          "horizon": 0
+        },
+        "shadow": {
+          "x": 14.493866525741158,
+          "y": 38.946129315975234,
+          "reach": 56,
+          "alpha": 0,
+          "softness": 0,
+          "elevation": 0.02,
+          "azimuth": 4.4505895925855405
+        },
+        "light": {
+          "hour": 23,
+          "phase": "night",
+          "altitude": -0.9659258262890683,
+          "daylight": 0,
+          "night": 1,
+          "alpha": 0.396,
+          "gradientStrength": 0,
+          "color": "#0f1d30",
+          "season": "summer"
+        },
+        "hazeAlpha": 0.04879940848283252,
+        "fogBanks": 0
+      },
+      "lumaDelta": 0.09289538380267004
+    },
+    {
+      "key": "fog",
+      "label": "12:00 fog",
+      "hour": 12,
+      "weather": "fog",
+      "day": 150,
+      "season": 1,
+      "canvas": {
+        "hash": "75d9f4b3",
+        "stats": {
+          "width": 832,
+          "height": 631,
+          "mean": 97.70342278231541,
+          "r": 89.09544145434597,
+          "g": 113.86153503291479,
+          "b": 90.15329185968548,
+          "left": 123.0362524027022,
+          "right": 113.23624649505523,
+          "sideDelta": -9.800005907646977,
+          "top": 83.11797174004572
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.0648,
+          "softness": 0.49400000000000005,
+          "elevation": 1.02,
+          "azimuth": 1.5707963267948966
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "hazeAlpha": 0.20256334420875965,
+        "fogBanks": 6
+      },
+      "webgl": {
+        "hash": "ecce5c2d",
+        "stats": {
+          "width": 832,
+          "height": 631,
+          "mean": 92.19811984436588,
+          "r": 86.42686745702791,
+          "g": 110.29014156406193,
+          "b": 79.87735051200781,
+          "left": 132.85985383577145,
+          "right": 102.83414395460812,
+          "sideDelta": -30.025709881163323,
+          "top": 88.57276732034705
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.0648,
+          "softness": 0.49400000000000005,
+          "elevation": 1.02,
+          "azimuth": 1.5707963267948966
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "hazeAlpha": 0.20256334420875965,
+        "fogBanks": 6
+      },
+      "lumaDelta": 5.505302937949537
+    },
+    {
+      "key": "winter",
+      "label": "winter 12:00",
+      "hour": 12,
+      "weather": "clear",
+      "day": 350,
+      "season": 3,
+      "canvas": {
+        "hash": "3d3540a8",
+        "stats": {
+          "width": 832,
+          "height": 631,
+          "mean": 104.4689842892844,
+          "r": 99.09057661831038,
+          "g": 117.41761207789833,
+          "b": 96.89876417164452,
+          "left": 124.12612430370716,
+          "right": 116.46331963541363,
+          "sideDelta": -7.662804668293532,
+          "top": 88.35022248017854
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 0.5,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            5.373643377032895e-17,
+            0.8775825618903728,
+            0.479425538604203
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 1.9220121077980747,
+          "horizon": 1
+        },
+        "shadow": {
+          "x": -3.0096919735845353e-15,
+          "y": -35.38944,
+          "reach": 49.152,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 0.5,
+          "azimuth": 1.5707963267948966
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "winter"
+        },
+        "hazeAlpha": 0.06256334420875964,
+        "fogBanks": 0
+      },
+      "webgl": {
+        "hash": "77e5a977",
+        "stats": {
+          "width": 832,
+          "height": 631,
+          "mean": 100.24417070482343,
+          "r": 96.14817749603803,
+          "g": 106.59361285505302,
+          "b": 97.99072176337926,
+          "left": 115.35297148257659,
+          "right": 107.82616163391333,
+          "sideDelta": -7.526809848663262,
+          "top": 88.23900374915297
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 0.5,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            5.373643377032895e-17,
+            0.8775825618903728,
+            0.479425538604203
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 1.9220121077980747,
+          "horizon": 1
+        },
+        "shadow": {
+          "x": -3.0096919735845353e-15,
+          "y": -35.38944,
+          "reach": 49.152,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 0.5,
+          "azimuth": 1.5707963267948966
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "winter"
+        },
+        "hazeAlpha": 0.06256334420875964,
+        "fogBanks": 0
+      },
+      "lumaDelta": 4.224813584460975
+    }
+  ],
+  "note": "Both passes use the shipped player view at 0.95x and the same fixed realm. The WebGL pass forces the optional WebGL2 ground and SwiftShader; it is a visual correctness audit, not a hardware-GPU frame-time claim."
+}

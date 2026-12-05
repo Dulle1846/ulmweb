@@ -1,6 +1,6 @@
 # Optische Qualität 1.6
 
-**Status:** implemented and verified in Chromium Canvas2D, last extended in the 3.113.17 release. The 30-frame optical proof and the daylight browser reference are green locally; the full-strength relative cold-start gate and Browser E2E run at this SHA in CI, and the live deployment check is recorded in the release changelog. Absolute p95/draw values remain in the CI artifact and are not re-claimed here.
+**Status:** implemented and verified in Chromium Canvas2D and in the optional WebGL2 ground path, last extended in the 3.113.18 release. The 32-frame optical proof, the six-time WebGL player comparison and the daylight browser reference are green locally; the full-strength relative cold-start gate and Browser E2E run at this SHA in CI, and the live deployment check is recorded in the release changelog. Absolute p95/draw values remain in the CI artifact and are not re-claimed here.
 
 The realm already had a seasonal sun, a cached terrain layer, authored trees,
 weather overlays and five zoom bands. 1.6 does not add a second renderer or a
@@ -113,6 +113,7 @@ node --test tests/presentation/optical-quality.test.js \
   tests/presentation/grassland-render.test.js \
   tests/rendering/terrain-detail-grid.test.js
 npm run test:optical-quality
+npm run test:webgl-ground
 npm test
 npm run test:campaign
 ```
@@ -122,13 +123,14 @@ savanna/swamp profile separately; the loose canopy is batched into one fill so
 the 44-tuft overlay adds one path, not 88 independent fills.
 
 `npm run test:optical-quality` starts a real seed, pauses the clock and drives
-the production Canvas2D path. It captures 30 frames: four solar positions, the
+the production Canvas2D path. It captures 32 frames: four solar positions, the
 same noon in fog, a dusk villager shadow and a 23:00 villager frame with none,
 a noon rooftop shadow, exterior dawn/noon/dusk shadow frames, a winter-dawn
 long shadow, the same district house at noon and 17:45, the same wood at noon
-and 17:45, an open-water pair, the same-scene clear reference and fog frame,
-spring pollen/wind, a summer firefly night, autumn leaves, winter frost and all
-five zoom bands. The water pair also carries a blue-only centre-crop signature,
+and 17:45, a 23:00 fog pair on day 299 and day 301 that pins the continuous
+night veil across the calendar boundary, an open-water pair, the same-scene
+clear reference and fog frame, spring pollen/wind, a summer firefly night,
+autumn leaves, winter frost and all five zoom bands. The water pair also carries a blue-only centre-crop signature,
 and the shadow pair uses a same-hour left/right asymmetry instead of an absolute
 luminance that the daylight veil could fake. Every frame records the number of
 body shadows that actually reached the canvas, so a dropped entity path fails
@@ -142,6 +144,24 @@ The latest run is recorded in `docs/terrain-reference/optical-quality.json`.
 The deterministic 25-year campaign is run separately from the optical changes
 because the new layer reads the existing simulation without adding a tick path.
 The full suite count is recorded in the release changelog after the final run.
+
+`npm run test:webgl-ground` is the player-view counterpart for the optional
+WebGL2 ground. It starts a real realm at seed 20261205, keeps the shipped HUD,
+and captures the same open building at 06:15, 12:00, 17:45, 23:00, 12:00 in
+fog and winter noon with both the production Canvas2D floor and the WebGL2
+floor. The two passes share the camera, weather, hour and scene; the script
+records the mean and side luminance, the shared sun elevation, roof-shadow
+alpha, night alpha and fog-bank count, and writes
+`docs/terrain-reference/webgl-ground/webgl-ground-comparison.png`,
+`webgl-ground-hero.png` and `webgl-ground.json`. Before this release the
+summer WebGL floor was about 25 luma darker than the baked Canvas floor. The
+shader now receives one smooth ground exposure from `terrainSunState()` (1.28
+at midsummer, 1.12 at the shoulders, 0.96 at midwinter) that scales only the
+final colour. The committed run is within 7.3 luma at every sampled frame
+(0.1 at night, 3.5 at noon); sun elevation and roof-shadow alpha are identical
+because both renderers read the same shared state. The hero frame shows the
+same WebGL ground under the real HUD. This is a software WebGL2 visual audit,
+not a hardware-GPU frame-time claim.
 
 ## Limits
 

@@ -16,12 +16,11 @@ import { getLogisticsSnapshot, getCarriersForRender } from '../../systems/logist
 import { worldWidth,worldHeight } from '../../world/world.js';
 import { drawWeatherOverlay } from './weather-overlay.js';
 import { drawDaylightOverlay } from './daylight.js';
-import { terrainSeasonPhase } from './terrain-palette.js';
 import {
     aerialPerspectiveFor, ambientFade, ambientKind, beginOpticalFrame, drawAerialPerspective,
     drawAmbientMotes, drawFogBanks, drawNightLights, drawWaterMotion, opticalWindMultiplier,
 } from './optical-atmosphere.js';
-import { seasonalState } from '../../world/season.js';
+import { seasonPhase, seasonalState } from '../../world/season.js';
 import { HAZARD_TERRAIN_STYLES, refreshHazardTerrainBake } from '../../systems/hazard-scars.js';
 import { WATER_TYPES, WATER_TYPE_BY_CODE, WATER_WORKS, waterIceCoverAt, waterSeasonAt } from '../../world/water.js';
 
@@ -426,7 +425,7 @@ export function drawWorld() {
     // Daily light sits above the terrain and units, but below the weather and
     // vignette. At noon its alpha is zero, so the 100% default look is intact.
     drawDaylightOverlay(ctx, canvas, state.timeOfDay, seasonName,
-        terrainSeasonPhase(state.dayOfYear, state.seasonIndex));
+        seasonPhase(state.dayOfYear, state.seasonIndex));
     // 1.6.3: warm windows fade in through dusk. They sit above the daylight
     // veil so the night reads as lit, not merely blue.
     drawNightLights(ctx, canvas, camera, zoom, opticalBudget, visibleEntitiesCache);

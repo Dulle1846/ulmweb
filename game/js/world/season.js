@@ -114,8 +114,16 @@ export function smoothstep(edge0, edge1, value) {
     return t * t * (3 - 2 * t);
 }
 
-export function seasonPhase(dayOfYear) {
-    return wrapDay(dayOfYear) / DAYS_PER_SEASON;
+// Continuous season phase: 0 is the first day of spring, 1 the first day of
+// summer, 2 autumn, 3 winter and 4 spring again. The surface blends across the
+// boundary instead of snapping when dayOfYear crosses 100. A missing day falls
+// back to the supplied season index, so renderers that only have the discrete
+// season still read the same phase owner as the calendar.
+export function seasonPhase(dayOfYear, seasonIndex = 0) {
+    const day = Number(dayOfYear);
+    if (Number.isFinite(day)) return wrapDay(day) / DAYS_PER_SEASON;
+    const season = ((Math.trunc(Number(seasonIndex) || 0) % 4) + 4) % 4;
+    return season;
 }
 
 export function seasonIndexAt(dayOfYear) {

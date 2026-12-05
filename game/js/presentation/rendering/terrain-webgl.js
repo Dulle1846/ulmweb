@@ -14,7 +14,8 @@ import { BUILDING_SIZE, CELL } from '../../core/config.js';
 import { state } from '../../core/state.js';
 import { getHeightAt, worldWidth, worldHeight } from '../../world/world.js';
 import { getRoadTiles } from '../../systems/roads.js';
-import { terrainSeasonPhase, terrainShaderPaletteForPhase } from './terrain-palette.js';
+import { seasonPhase } from '../../world/season.js';
+import { terrainShaderPaletteForPhase } from './terrain-palette.js';
 import { buildTerrainAtlas, TERRAIN_ATLAS_COLUMNS, TERRAIN_ATLAS_ROWS, TERRAIN_ATLAS_VARIANTS } from './terrain-atlas.js';
 import { buildHeightOcclusion } from './terrain-ao.js';
 import { seasonalSunStrength, shadowWeatherGain, solarHorizonFactor, solarVector } from './daylight.js';
@@ -61,6 +62,11 @@ uniform float uInspection;
 uniform float uSeed;
 uniform float uHighQuality;
 uniform float uSnowBias;
+// The Canvas2D ground is a baked, seasonally washed raster. The procedural
+// shader is deliberately lighter in geometry but its material mix sits darker;
+// one calm exposure, owned by terrainSunState(), keeps its mean at the baked
+// ground's level through the year instead of a per-feature brightness fudge.
+uniform float uGroundExposure;
 uniform float uAutumn;
 uniform float uWinter;
 uniform vec3 uGrass;
@@ -863,6 +869,13 @@ void main() {
     color = mix(color, color * vec3(0.940, 0.965, 0.955),
         smoothstep(0.56, 0.87, pigment) * 0.04);
 
+    // The optional WebGL surface is a live shader, not the baked Canvas raster.
+    // Its material stack omits the Canvas ground's seasonal tint wash and
+    // hand-painted grass, so a single calibrated exposure, computed with the
+    // season phase in terrainSunState(), holds the mean at the baked ground's
+    // level. Without it the same realm read about 25 luma darker in summer.
+    color *= uGroundExposure;
+
     // One muted grade over the whole sheet: less pure pigment, warmer paper
     // highlights and darker ink shadows.
     float finalLuma = dot(color, vec3(0.299, 0.587, 0.114));
@@ -1102,6 +1115,7 @@ function init() {
         seed: gl.getUniformLocation(program, "uSeed"),
         highQuality: gl.getUniformLocation(program, "uHighQuality"),
         snowBias: gl.getUniformLocation(program, "uSnowBias"),
+        groundExposure: gl.getUniformLocation(program, "uGroundExposure"),
         autumn: gl.getUniformLocation(program, "uAutumn"),
         winter: gl.getUniformLocation(program, "uWinter"),
         grass: gl.getUniformLocation(program, "uGrass"),
@@ -1412,7 +1426,7 @@ function uploadAtlasData() {
 }
 
 function setPalette() {
-    const phase = terrainSeasonPhase(state.dayOfYear, state.seasonIndex);
+    const phase = seasonPhase(state.dayOfYear, state.seasonIndex);
     const palette = terrainShaderPaletteForPhase(state.worldOptions?.climate, phase);
     gl.uniform3fv(uniforms.grass, palette.grass);
     gl.uniform3fv(uniforms.lush, palette.lush);
@@ -1439,6 +1453,7 @@ function setPalette() {
     gl.uniform1f(uniforms.sunShadowStrength, sun.strength);
     gl.uniform1f(uniforms.contourStrength, sun.contour);
     gl.uniform1f(uniforms.contourScale, 9.0);
+    gl.uniform1f(uniforms.groundExposure, sun.exposure);
 }
 
 // A realm year is 400 days. The season owns the apparent strength of the
@@ -1470,8 +1485,16 @@ export function terrainSunState(phase) {
     ];
     const weather = String(state.weather || "").toLowerCase();
     const zoom = Number(state.zoom) || 1;
+    // The baked Canvas floor, with its seasonal tint and painted grass, is
+    // brighter than the shader's material stack in summer and nearly equal in
+    // winter. This one smooth curve is anchored on the same phase as the
+    // palette: +28% at midsummer, +12% at the spring/autumn shoulders and -4%
+    // at midwinter, continuous across the calendar boundary. It is a colour
+    // grade, not a second sun; direction, shadow and horizon stay untouched.
+    const exposure = 0.96 + 0.16 * (1 + Math.cos((wrapped - 1) * Math.PI / 2));
     return {
         direction,
+        exposure,
         shadowX: solar.shadowX,
         shadowY: solar.shadowY,
         slope: Math.max(0.25, Math.tan(elevation)),

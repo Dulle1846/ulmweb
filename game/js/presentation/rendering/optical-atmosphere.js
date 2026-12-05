@@ -26,12 +26,11 @@
 
 import { state } from '../../core/state.js';
 import { forestParticleScale } from '../../systems/forest-presentation.js';
-import { seasonalState } from '../../world/season.js';
+import { seasonPhase, seasonalState } from '../../world/season.js';
 import { WATER_TYPE_BY_CODE, waterIceCoverAt } from '../../world/water.js';
 import {
     buildingShadowFor, daylightState, nightLightFactor, normalizeTimeOfDay, solarVector,
 } from './daylight.js';
-import { terrainSeasonPhase } from './terrain-palette.js';
 
 const TAU = Math.PI * 2;
 const MAX_AMBIENT_MOTES = 34;
@@ -130,18 +129,18 @@ export function beginOpticalFrame(overrides = {}) {
         reducedMotion: overrides.reducedMotion ?? state.settings?.reduceMotion === true,
     });
     const season = overrides.season ?? seasonNameFor(state.seasonIndex);
-    const seasonPhase = overrides.seasonPhase ?? terrainSeasonPhase(state.dayOfYear, state.seasonIndex);
+    const phase = overrides.seasonPhase ?? seasonPhase(state.dayOfYear, state.seasonIndex);
     const hour = overrides.hour ?? state.timeOfDay;
     diagnostics.budget = budget;
     // One continuous seasonal height for the shared sun. The old name-only
     // reading snapped every shadow at a season boundary; the phase keeps the
     // same curve the palette and the ground shader interpolate.
-    diagnostics.sun = solarVector(hour, season, seasonPhase);
-    diagnostics.light = daylightState(hour, season, seasonPhase);
+    diagnostics.sun = solarVector(hour, season, phase);
+    diagnostics.light = daylightState(hour, season, phase);
     // The same reading the rooftop painter uses, so the proof can compare a
     // clear noon with a foggy noon without re-deriving the shadow in a test.
     diagnostics.shadow = buildingShadowFor(hour, season, 1, 1,
-        overrides.weather ?? state.weather, seasonPhase);
+        overrides.weather ?? state.weather, phase);
     diagnostics.hazeAlpha = 0;
     diagnostics.waterRipples = 0;
     diagnostics.ambientMotes = 0;
@@ -634,7 +633,7 @@ export function drawNightLights(ctx, canvas, camera, zoom, budget, entities = nu
     if (!ctx || !canvas) return 0;
     const season = seasonNameFor(state.seasonIndex);
     const factor = nightLightFactor(state.timeOfDay, season,
-        terrainSeasonPhase(state.dayOfYear, state.seasonIndex));
+        seasonPhase(state.dayOfYear, state.seasonIndex));
     if (factor <= 0.02) return 0;
     const sprite = nightGlowSpriteFor();
     if (!sprite) return 0;

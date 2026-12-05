@@ -4,7 +4,7 @@
     "width": 1000,
     "height": 700
   },
-  "generatedAt": "2026-12-05T06:21:09.824Z",
+  "generatedAt": "2026-12-05T08:40:40.686Z",
   "scene": {
     "seed": 20261104,
     "world": {
@@ -44,8 +44,9 @@
     {
       "key": "building-6",
       "label": "Building · 06:00",
-      "hash": "46863da048439589",
+      "hash": "740a5be3b23bd2e3",
       "hour": 6,
+      "day": null,
       "level": null,
       "zoom": null,
       "entityShadows": 6,
@@ -127,8 +128,9 @@
     {
       "key": "building-12",
       "label": "Building · 12:00",
-      "hash": "90c51eb17a922596",
+      "hash": "f33b9543f953b265",
       "hour": 12,
+      "day": null,
       "level": null,
       "zoom": null,
       "entityShadows": 6,
@@ -210,8 +212,9 @@
     {
       "key": "building-18",
       "label": "Building · 18:00",
-      "hash": "9d257a768176dd58",
+      "hash": "1706ad0098e1e111",
       "hour": 18,
+      "day": null,
       "level": null,
       "zoom": null,
       "entityShadows": 6,
@@ -293,8 +296,9 @@
     {
       "key": "building-23",
       "label": "Building · 23:00",
-      "hash": "c29597cbbc09d732",
+      "hash": "e76a69d1e31fcde1",
       "hour": 23,
+      "day": null,
       "level": null,
       "zoom": null,
       "entityShadows": 0,
@@ -376,8 +380,9 @@
     {
       "key": "building-noon-fog",
       "label": "Building · 12:00 in fog",
-      "hash": "d0b6340d3c9f7e93",
+      "hash": "84ae850250fa87d4",
       "hour": 12,
+      "day": null,
       "level": null,
       "zoom": null,
       "entityShadows": 6,
@@ -459,8 +464,9 @@
     {
       "key": "person-dusk",
       "label": "People · 17:45 long shadow",
-      "hash": "120204dbba50f97e",
+      "hash": "9fba98652dc6e560",
       "hour": 17.75,
+      "day": null,
       "level": null,
       "zoom": null,
       "entityShadows": 7,
@@ -542,8 +548,9 @@
     {
       "key": "person-night",
       "label": "People · 23:00 no solar pool",
-      "hash": "fb8920392302c862",
+      "hash": "9cc139241330b63b",
       "hour": 23,
+      "day": null,
       "level": null,
       "zoom": null,
       "entityShadows": 0,
@@ -625,8 +632,9 @@
     {
       "key": "building-shadow",
       "label": "Building · noon rooftop shadow",
-      "hash": "9723332ebf1af323",
+      "hash": "6e5a80622b4f3f96",
       "hour": null,
+      "day": null,
       "level": 3,
       "zoom": 0.95,
       "entityShadows": 17,
@@ -708,8 +716,9 @@
     {
       "key": "building-shadow-6",
       "label": "Building · 06:15 exterior shadow",
-      "hash": "6baea8ae9e647830",
+      "hash": "9e0079e703fd9ce5",
       "hour": 6.25,
+      "day": null,
       "level": 3,
       "zoom": 0.95,
       "entityShadows": 5,
@@ -791,8 +800,9 @@
     {
       "key": "building-shadow-12",
       "label": "Building · 12:00 exterior shadow",
-      "hash": "fded53fff7706259",
+      "hash": "29957994fd56591e",
       "hour": 12,
+      "day": null,
       "level": 3,
       "zoom": 0.95,
       "entityShadows": 5,
@@ -874,8 +884,9 @@
     {
       "key": "building-shadow-18",
       "label": "Building · 17:45 exterior shadow",
-      "hash": "e07634c979f21f49",
+      "hash": "f47dbcd21abc2a00",
       "hour": 17.75,
+      "day": null,
       "level": 3,
       "zoom": 0.95,
       "entityShadows": 5,
@@ -957,8 +968,9 @@
     {
       "key": "building-shadow-winter",
       "label": "Building · 06:15 winter shadow",
-      "hash": "5eb1b79647306931",
+      "hash": "f0b9d26ad6d1285d",
       "hour": 6.25,
+      "day": null,
       "level": 3,
       "zoom": 0.95,
       "entityShadows": 5,
@@ -1040,8 +1052,9 @@
     {
       "key": "water-a",
       "label": "Water · ripples A",
-      "hash": "dfc9fc500b693201",
+      "hash": "b9fa64d346d575ac",
       "hour": null,
+      "day": null,
       "level": null,
       "zoom": null,
       "entityShadows": 0,
@@ -1123,8 +1136,9 @@
     {
       "key": "water-b",
       "label": "Water · ripples B",
-      "hash": "2c55ac6d5186a377",
+      "hash": "20365d0047774e7b",
       "hour": null,
+      "day": null,
       "level": null,
       "zoom": null,
       "entityShadows": 0,
@@ -1206,8 +1220,9 @@
     {
       "key": "fog-clear",
       "label": "Fog weather · clear reference",
-      "hash": "e86cb3f44b55fa9a",
+      "hash": "587f30466503bf95",
       "hour": null,
+      "day": null,
       "level": null,
       "zoom": null,
       "entityShadows": 12,
@@ -1289,8 +1304,9 @@
     {
       "key": "fog",
       "label": "Fog weather",
-      "hash": "46d6a9cbbc7dc340",
+      "hash": "5c67399316231068",
       "hour": null,
+      "day": null,
       "level": null,
       "zoom": null,
       "entityShadows": 12,
@@ -1372,8 +1388,9 @@
     {
       "key": "spring-motes",
       "label": "Spring · pollen and wind",
-      "hash": "3eabcc1bf6480dc8",
+      "hash": "ba1f97ff3ac13782",
       "hour": null,
+      "day": null,
       "level": null,
       "zoom": null,
       "entityShadows": 9,
@@ -1455,8 +1472,9 @@
     {
       "key": "spring-wind",
       "label": "Spring · wind frame B",
-      "hash": "f9c9d4157f865907",
+      "hash": "005f42cf3b521533",
       "hour": null,
+      "day": null,
       "level": null,
       "zoom": null,
       "entityShadows": 9,
@@ -1538,8 +1556,9 @@
     {
       "key": "summer-night",
       "label": "Summer night · fireflies",
-      "hash": "462ae8fce8ad7763",
+      "hash": "80bfe514a3a28c72",
       "hour": null,
+      "day": null,
       "level": null,
       "zoom": null,
       "entityShadows": 0,
@@ -1621,8 +1640,9 @@
     {
       "key": "autumn-leaves",
       "label": "Autumn · leaves",
-      "hash": "71623b2a40028111",
+      "hash": "c22d4b4e6505e5ca",
       "hour": null,
+      "day": null,
       "level": null,
       "zoom": null,
       "entityShadows": 9,
@@ -1704,8 +1724,9 @@
     {
       "key": "winter-frost",
       "label": "Winter · frost",
-      "hash": "60be26f4601cbf1c",
+      "hash": "c0b4b0d77c270a86",
       "hour": null,
+      "day": null,
       "level": null,
       "zoom": null,
       "entityShadows": 9,
@@ -1785,10 +1806,179 @@
       }
     },
     {
+      "key": "calendar-autumn-night",
+      "label": "Autumn · 23:00 fog · day 299",
+      "hash": "789608a52f1da1ba",
+      "hour": 23,
+      "day": 299,
+      "level": null,
+      "zoom": null,
+      "entityShadows": 0,
+      "terrain": {
+        "zoom": 1.2,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 1.2,
+          "closeness": 0.6326451343020397,
+          "distance": 0.3673548656979603,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": true,
+          "wet": false,
+          "hazeAlpha": 0.19657226089828583,
+          "moteCount": 23,
+          "waterCount": 132,
+          "waterScan": 3804,
+          "waterStride": 2,
+          "fogBanks": 6,
+          "nightLightCount": 77
+        },
+        "sun": {
+          "hour": 23,
+          "elevation": 0.02,
+          "altitude": -0.9659258262890683,
+          "azimuth": 4.4505895925855405,
+          "direction": [
+            -0.2587672830189374,
+            -0.9657326475632301,
+            0.01999866669333308
+          ],
+          "shadowX": 0.2588190451025207,
+          "shadowY": 0.9659258262890683,
+          "step": 3,
+          "horizon": 0
+        },
+        "light": {
+          "hour": 23,
+          "phase": "night",
+          "altitude": -0.9659258262890683,
+          "daylight": 0,
+          "night": 1,
+          "alpha": 0.478808,
+          "gradientStrength": 0,
+          "color": "#0f1d30",
+          "season": "autumn"
+        },
+        "shadow": {
+          "x": 14.493866525741158,
+          "y": 38.946129315975234,
+          "reach": 56,
+          "alpha": 0,
+          "softness": 0.49400000000000005,
+          "elevation": 0.02,
+          "azimuth": 4.4505895925855405
+        },
+        "hazeAlpha": 0.15332636350066295,
+        "waterRipples": 0,
+        "ambientMotes": 0,
+        "ambientKind": "none",
+        "fogBanks": 6,
+        "nightLights": 7
+      }
+    },
+    {
+      "key": "calendar-winter-night",
+      "label": "Winter · 23:00 fog · day 301",
+      "hash": "e8e242a62772f506",
+      "hour": 23,
+      "day": 301,
+      "level": null,
+      "zoom": null,
+      "entityShadows": 0,
+      "terrain": {
+        "zoom": 1.2,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 1.2,
+          "closeness": 0.6326451343020397,
+          "distance": 0.3673548656979603,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": true,
+          "wet": false,
+          "hazeAlpha": 0.19657226089828583,
+          "moteCount": 23,
+          "waterCount": 132,
+          "waterScan": 3804,
+          "waterStride": 2,
+          "fogBanks": 6,
+          "nightLightCount": 77
+        },
+        "sun": {
+          "hour": 23,
+          "elevation": 0.02,
+          "altitude": -0.9659258262890683,
+          "azimuth": 4.4505895925855405,
+          "direction": [
+            -0.2587672830189374,
+            -0.9657326475632301,
+            0.01999866669333308
+          ],
+          "shadowX": 0.2588190451025207,
+          "shadowY": 0.9659258262890683,
+          "step": 3,
+          "horizon": 0
+        },
+        "light": {
+          "hour": 23,
+          "phase": "night",
+          "altitude": -0.9659258262890683,
+          "daylight": 0,
+          "night": 1,
+          "alpha": 0.48039199999999993,
+          "gradientStrength": 0,
+          "color": "#0f1d30",
+          "season": "winter"
+        },
+        "shadow": {
+          "x": 14.493866525741158,
+          "y": 38.946129315975234,
+          "reach": 56,
+          "alpha": 0,
+          "softness": 0.49400000000000005,
+          "elevation": 0.02,
+          "azimuth": 4.4505895925855405
+        },
+        "hazeAlpha": 0.15332636350066295,
+        "waterRipples": 0,
+        "ambientMotes": 0,
+        "ambientKind": "none",
+        "fogBanks": 6,
+        "nightLights": 7
+      }
+    },
+    {
       "key": "forest-dusk",
       "label": "Woods · 17:45 stretched canopy pools",
-      "hash": "ce3e8300d228d769",
+      "hash": "b92b06c71e265126",
       "hour": 17.75,
+      "day": null,
       "level": null,
       "zoom": 1.2,
       "entityShadows": 9,
@@ -1870,8 +2060,9 @@
     {
       "key": "forest-noon",
       "label": "Woods · 12:00 compact canopy pools",
-      "hash": "c49610e10aaf8b2e",
+      "hash": "f719256130d3a66f",
       "hour": 12,
+      "day": null,
       "level": null,
       "zoom": 1.2,
       "entityShadows": 9,
@@ -1953,8 +2144,9 @@
     {
       "key": "district-dusk",
       "label": "District · 17:45 footprint shadow",
-      "hash": "22cca3b1dc60e984",
+      "hash": "c850938c720320ec",
       "hour": 17.75,
+      "day": null,
       "level": 2,
       "zoom": 0.42,
       "entityShadows": 0,
@@ -2036,8 +2228,9 @@
     {
       "key": "district-noon",
       "label": "District · 12:00 footprint shadow",
-      "hash": "9711085d023ac75b",
+      "hash": "2d5d5716aab1ce62",
       "hour": 12,
+      "day": null,
       "level": 2,
       "zoom": 0.42,
       "entityShadows": 0,
@@ -2119,8 +2312,9 @@
     {
       "key": "zoom-1",
       "label": "Zoom 1 · 0.09x",
-      "hash": "79596055f16c6cfa",
+      "hash": "0a3174cceacf027b",
       "hour": null,
+      "day": null,
       "level": 1,
       "zoom": 0.09,
       "entityShadows": 0,
@@ -2202,8 +2396,9 @@
     {
       "key": "zoom-2",
       "label": "Zoom 2 · 0.3x",
-      "hash": "1592970fb9ecc078",
+      "hash": "25d9b113532351d3",
       "hour": null,
+      "day": null,
       "level": 2,
       "zoom": 0.3,
       "entityShadows": 0,
@@ -2285,8 +2480,9 @@
     {
       "key": "zoom-3",
       "label": "Zoom 3 · 0.95x",
-      "hash": "05014dc68fedaa89",
+      "hash": "9d24922670dfb837",
       "hour": null,
+      "day": null,
       "level": 3,
       "zoom": 0.95,
       "entityShadows": 13,
@@ -2368,8 +2564,9 @@
     {
       "key": "zoom-4",
       "label": "Zoom 4 · 2.4x",
-      "hash": "98f896edce46ed56",
+      "hash": "81b646d83522d26c",
       "hour": null,
+      "day": null,
       "level": 4,
       "zoom": 2.4,
       "entityShadows": 7,
@@ -2451,8 +2648,9 @@
     {
       "key": "zoom-5",
       "label": "Zoom 5 · 5.4x",
-      "hash": "7b534f4894a4d69b",
+      "hash": "60ea8193431c5fbc",
       "hour": null,
+      "day": null,
       "level": 5,
       "zoom": 5.4,
       "entityShadows": 5,
@@ -2534,13 +2732,13 @@
   ],
   "fogPixels": {
     "clear": {
-      "mean": 103.165392434047,
-      "variance": 735.8098390651521,
+      "mean": 102.82959133897482,
+      "variance": 752.529144799948,
       "samples": 2009
     },
     "fog": {
-      "mean": 110.30763384768522,
-      "variance": 666.0590057281279,
+      "mean": 110.02345116973609,
+      "variance": 683.4957133014705,
       "samples": 2009
     }
   },
@@ -2556,8 +2754,8 @@
       "samples": 2009
     },
     "night": {
-      "mean": 81.47295699352887,
-      "variance": 507.7978962832849,
+      "mean": 81.50957142857116,
+      "variance": 511.3535599881925,
       "samples": 2009
     }
   },
@@ -2568,11 +2766,11 @@
   "waterCrop": {
     "a": {
       "blue": 62785,
-      "signature": 2719538059
+      "signature": 2695156282
     },
     "b": {
-      "blue": 62784,
-      "signature": 2809030538
+      "blue": 62785,
+      "signature": 2041491353
     }
   },
   "shadowLuma": {
@@ -2617,7 +2815,7 @@
     "1.6.7": "Pollen, firefly, leaf and frost frames record seasonal ambient particles.",
     "1.6.8": "Every frame records the continuous aerial-perspective alpha; the landscape frame is the strongest.",
     "1.6.9": "Five real zoom frames record their continuously reduced overlay budgets, including the capped empty-water scan.",
-    "1.6.10": "The real zoom interpolation trace records a moving intermediate sample and a settled target."
+    "1.6.10": "The real zoom interpolation trace records a moving intermediate sample and a settled target; the paired 23:00 fog frames on day 299 and 301 record the continuous night veil (delta under 0.01) and moving fog banks across the calendar boundary."
   },
   "zoomTrace": [
     {

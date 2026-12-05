@@ -20,11 +20,11 @@ settle probes before it writes the PNG and is not part of the 18-frame sheet.
 - The raw full-size contact-sheet frames stay out of Git; the sheet, the night
   frame and this note are the versioned evidence. The 18-frame sheet came from
   a one-off review harness that is not shipped. Reproducible commands are
-  `npm run test:optical-quality` (30-frame render proof),
+  `npm run test:optical-quality` (32-frame render proof),
   `npm run test:terrain-stability`, `npm run test:player-night` (night frame)
   and the regular browser E2E suite.
 
-The contact sheet is the reviewable summary. The numerical 30-frame proof is
+The contact sheet is the reviewable summary. The numerical 32-frame proof is
 `../optical-quality.png`; it carries the shadow, ripple, mote and zoom
 assertions that a contact sheet cannot. One thumbnail (`night-house`) was
 captured before the final night-veil increase and is superseded by
@@ -39,13 +39,16 @@ supplemental strip was removed because it duplicated the canonical pair.
 
 Verification context:
 
-- `npm run test:optical-quality` — 30-frame Canvas2D proof, green; the
+- `npm run test:optical-quality` — 32-frame Canvas2D proof, green; the
   composed 23:00 frame is now asserted darker than the same camera at noon and
   dusk, with lit windows still present.
 - `npm run test:terrain-stability` — four zoom levels, pan and zoom rebuilds,
   green.
 - 25-year deterministic campaign and 25-year save round-trip, green.
 - `npm run test:player-night` — the committed night-frame capture, green.
+- `npm run test:webgl-ground` — the WebGL2 player comparison against
+  Canvas2D, six paired frames, green; the artifact lives in
+  `../webgl-ground/`.
 - The deploy workflow publishes the live release record at
   https://kings-and-cards.pages.dev/deployment-receipt.json and
   https://kings-and-cards.pages.dev/version.json. The receipt carries the exact
