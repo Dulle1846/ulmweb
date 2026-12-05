@@ -2,9 +2,9 @@
   "version": 2,
   "generatedBy": "scripts/spec-audit.mjs",
   "scope": "All numbered 1.1, 1.2.1–1.2.18, 1.3 and 1.4 requirements, including the 1.2.23.1.151–270 forest economy, culture, warfare and presentation with the field guide and the 1.2.23.2–16 frontier biome catalogue, plus the documented 2.x phases, 3.3–4.0 roadmap points, the 3.11 expedition chain, 3.8.14 noble arbitration, 3.9.12 atlas quest follow-ups, the 3.12 keyboard-only play contract, the 3.13 low-end panel audit contract and the 3.14 save/load derived-view roundtrip contract.",
-  "commit": "da60c0f7f667e4fff9c26ac5c66a4ee610772f34",
-  "sourceHash": "de1b5735f7d5e38d208b1a8cb9cf1f6ee6cf0f96900617bb1384b5f56e979c31",
-  "generatedAt": "2026-12-04T23:07:34+00:00",
+  "commit": "af57dbf7f20b40fbf70936f40aed9ff859370681",
+  "sourceHash": "89694a9ac9a021277d212dccad118bf1ec186ff62e28feac7e04b7d33ff44c55",
+  "generatedAt": "2026-12-04T23:53:25+00:00",
   "totals": {
     "total": 1881,
     "implemented": 1881,

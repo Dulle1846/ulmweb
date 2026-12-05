@@ -325,7 +325,7 @@ export function advanceAnnualMaintenance() {
             return false;
         }
         if (pendingDayPhase === 5) {
-            if (advanceDailyLand(DAILY_LAND_SLICE_MS)) pendingDayPhase = 6;
+            if (advanceDailyLand(dailyLandSliceMs)) pendingDayPhase = 6;
             return false;
         }
         if (pendingDayPhase === 6) {
@@ -463,7 +463,20 @@ function finishDailyMiddle(newborn) {
 // frame that missed its deadline. Headless callers and saves always run every
 // step synchronously through finishDailyLand().
 const DAILY_LAND_STEPS = 4;
-const DAILY_LAND_SLICE_MS = 5;
+// Five milliseconds is about a third of the 16.7 ms frame once world drawing is
+// paid. Tests can lower it to force every step onto its own frame.
+let dailyLandSliceMs = 5;
+
+// Test-only probes: the cursor is deliberately not part of the save schema, so
+// the save/resume paths need a way to be driven from a known point.
+export function setDailyLandSliceMsForTest(value) {
+    const ms = Number(value);
+    dailyLandSliceMs = Number.isFinite(ms) && ms >= 0 ? ms : 5;
+}
+
+export function dailyLandProgressForTest() {
+    return { phase: pendingDayPhase, step: pendingDayLandStep };
+}
 
 function runDailyLandStep(step) {
     if (step === 0) {

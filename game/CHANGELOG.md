@@ -45,13 +45,13 @@ while roofs and bodies carry the weather diffusion.
 The optical proof grew from 23 to 26 frames: the same noon in fog, a 17:45
 villager and a 23:00 villager without a solar pool, plus the per-frame count
 of body shadows that reached the canvas. It also proves the quarter-hour sun
-step re-bakes the canopy raster through the real content key. The 1,950-test
+step re-bakes the canopy raster through the real content key. The 1,951-test
 suite and the 26-frame optical proof are green on this tree; the same-SHA
 Browser E2E and the swamp-vs-savanna cold-start comparison remain the release
 gates. On this VM the cold-start p95 sits on the 33.4 ms scheduler bucket in
 both climates, so only its relative delta and long-task count are readable
-locally; CI is authoritative. The measured comparison on this tree was a 0 ms
-p95 delta, +2.1 ms app work and zero long tasks in either climate, inside the
+locally; CI is authoritative. The measured comparison on the final tree was a 0 ms
+p95 delta, +0.7 ms app work and zero long tasks in either climate, inside the
 unchanged 3 ms app-work budget on a quiet runner; on a loaded runner both
 climates scale together, and the frame, long-task and relative gates still
 hold. No budget was widened and no render scale or
@@ -62,8 +62,9 @@ The daily land pass now carries a frame budget. Fields, succession, fauna and
 pannage keep their exact order, but the presented loop stops between steps once
 five milliseconds are spent and resumes on the next frame without advancing the
 clock. A wetland day used to resolve all four in one frame; at the 4x low-end
-profile the fauna step alone measured 19-38 ms and succession 15 ms, which is
-why the swamp tail could miss a vsync while the savanna control stayed clean.
+profile the fauna step alone measured 19-38 ms and succession 15 ms, so a day
+that was already late had no frame left to absorb them. The slice bounds that
+frame; it is a structural fix, not a claim that shared-runner variance is gone.
 The budget only decides where the frame boundary falls: every system still runs
 exactly once per day, in the same order, and no simulation tick runs in
 between. Headless callers and saves run the whole pass synchronously, and the

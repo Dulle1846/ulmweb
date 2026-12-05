@@ -1,0 +1,142 @@
+// Guards the daily land slice: the presented loop spreads fields, succession,
+// fauna and pannage over several frames, while headless callers and saves see
+// one deterministic pass. The cursor is not saved, so every resume path must
+// still run each system exactly once and land on the same state.
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { resetState, state } from "../../js/core/state.js";
+import { generateResourceGeography } from "../../js/systems/resource-geography.js";
+import {
+    advanceAnnualMaintenance,
+    dailyLandProgressForTest,
+    finishAnnualMaintenanceForSave,
+    hasPendingAnnualMaintenance,
+    setAnnualMaintenanceSlicing,
+    setDailyLandSliceMsForTest,
+    updateSimulation,
+} from "../../js/simulation/simulation.js";
+
+const DAYS = 24;
+
+function prepare() {
+    resetState();
+    state.hasStarted = true;
+    state.isPaused = false;
+    state.gameOver = false;
+    state.worldSeed = 20261152;
+    state.worldW = 48;
+    state.worldH = 48;
+    state.terrainResolution = 2;
+    state.terrainPixW = 96;
+    state.terrainPixH = 96;
+    state.worldOptions = { landmass: 50, ruggedness: 55, forests: 70, water: 48, climate: "swamp" };
+    state.heightMap = new Float32Array(96 * 96).fill(0.7);
+    state.moistureMap = new Float32Array(96 * 96).fill(0.85);
+    state.temperatureMap = new Float32Array(96 * 96).fill(0.55);
+    state.explored = Array.from({ length: 96 }, () => Array(96).fill(true));
+    state.resources = { wood: 5000, stone: 5000, gold: 5000, food: 5000 };
+    generateResourceGeography(state.worldSeed);
+}
+
+function digest() {
+    const herds = (state.forestFauna?.herds || [])
+        .map(herd => [herd.id, herd.x, herd.y, herd.population, herd.capacity])
+        .sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+    const succession = Object.entries(state.forestSuccession?.tiles || {})
+        .map(([key, record]) => [key, record.kind, record.age])
+        .sort((a, b) => a[0].localeCompare(b[0]));
+    const fields = (state.fields || [])
+        .map(field => [field.x, field.y, field.crop, field.growth, field.stage])
+        .sort((a, b) => (a[0] - b[0]) || (a[1] - b[1]));
+    return JSON.stringify({
+        tick: state.tick,
+        day: state.dayOfYear,
+        year: state.year,
+        resources: state.resources,
+        morale: state.morale,
+        population: state.population,
+        herds,
+        succession,
+        fields,
+    });
+}
+
+// Sliced: every updateSimulation() starts a day, then the loop drains the day
+// one phase per frame, exactly like game-loop.js.
+function runSliced(days) {
+    setAnnualMaintenanceSlicing(true);
+    // Force one land step per frame so the cursor is exercised every day
+    // instead of completing inside its first slice.
+    setDailyLandSliceMsForTest(0.0001);
+    for (let day = 0; day < days; day++) {
+        const before = state.tick;
+        updateSimulation();
+        assert.equal(state.tick, before + 1, "the tick advances once per day");
+        let frames = 0;
+        while (hasPendingAnnualMaintenance()) {
+            advanceAnnualMaintenance();
+            frames += 1;
+            assert.equal(state.tick, before + 1,
+                "no simulation tick may run while the day finishes in slices");
+            assert.ok(frames < 40, "the sliced day must always finish");
+        }
+        assert.ok(frames >= 6, "the forced slice must spread the day over frames");
+    }
+    setDailyLandSliceMsForTest(5);
+    setAnnualMaintenanceSlicing(false);
+}
+
+// Synchronous: the headless campaign path runs the complete tick in one call.
+function runSynchronous(days) {
+    setAnnualMaintenanceSlicing(false);
+    for (let day = 0; day < days; day++) updateSimulation();
+}
+
+test("the sliced daily land pass matches the synchronous campaign day for day", () => {
+    prepare();
+    runSliced(DAYS);
+    const sliced = digest();
+    const slicedTicks = state.tick;
+
+    prepare();
+    runSynchronous(DAYS);
+    assert.equal(state.tick, slicedTicks);
+    assert.equal(digest(), sliced,
+        "slicing may move the frame boundary but must not change the simulation");
+});
+
+test("a save in the middle of a sliced day completes the day exactly once", () => {
+    prepare();
+    runSynchronous(DAYS);
+    const expected = digest();
+
+    prepare();
+    setAnnualMaintenanceSlicing(true);
+    setDailyLandSliceMsForTest(0.0001);
+    for (let day = 0; day < DAYS - 1; day++) {
+        updateSimulation();
+        while (hasPendingAnnualMaintenance()) advanceAnnualMaintenance();
+    }
+    // Start the last day and stop with the land pass genuinely half done.
+    const tick = state.tick;
+    updateSimulation();
+    let guard = 0;
+    while (!(dailyLandProgressForTest().phase === 5 && dailyLandProgressForTest().step >= 1)) {
+        advanceAnnualMaintenance();
+        guard += 1;
+        assert.ok(guard < 30, "the test must reach the land phase");
+    }
+    assert.ok(dailyLandProgressForTest().step < 4,
+        "the save must land in the middle of the land pass");
+    assert.ok(hasPendingAnnualMaintenance(),
+        "the test must reach a day that is still in flight");
+    assert.equal(finishAnnualMaintenanceForSave(), true);
+    assert.equal(hasPendingAnnualMaintenance(), false,
+        "the save path must leave no pending maintenance behind");
+    assert.equal(state.tick, tick + 1, "the save path finishes the current day only");
+    assert.equal(digest(), expected,
+        "a save mid-slice must persist the same completed day as the synchronous path");
+    setDailyLandSliceMsForTest(5);
+    setAnnualMaintenanceSlicing(false);
+});
