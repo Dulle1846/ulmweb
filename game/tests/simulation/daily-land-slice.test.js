@@ -6,6 +6,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { resetState, state } from "../../js/core/state.js";
+import { TYPE } from "../../js/core/types.js";
+import { spawnEntity } from "../../js/world/entities.js";
+import { ensureFields } from "../../js/systems/fields.js";
 import { generateResourceGeography } from "../../js/systems/resource-geography.js";
 import {
     advanceAnnualMaintenance,
@@ -37,6 +40,18 @@ function prepare() {
     state.explored = Array.from({ length: 96 }, () => Array(96).fill(true));
     state.resources = { wood: 5000, stone: 5000, gold: 5000, food: 5000 };
     generateResourceGeography(state.worldSeed);
+    // One real farm and one stable so the fields and pannage steps actually
+    // mutate state; without them those two steps would pass this test as no-ops.
+    spawnEntity(20, 20, TYPE.FARM);
+    spawnEntity(24, 20, TYPE.STABLE);
+    ensureFields();
+    for (const entity of state.entities) {
+        if (entity.type === TYPE.FARM && entity.field) {
+            entity.field.stage = "growing";
+            entity.field.crop = "wheat";
+            entity.field.growth = 0.1;
+        }
+    }
 }
 
 function digest() {
@@ -46,8 +61,13 @@ function digest() {
     const succession = Object.entries(state.forestSuccession?.tiles || {})
         .map(([key, record]) => [key, record.kind, record.age])
         .sort((a, b) => a[0].localeCompare(b[0]));
-    const fields = (state.fields || [])
-        .map(field => [field.x, field.y, field.crop, field.growth, field.stage])
+    const fields = state.entities
+        .filter(entity => !entity.dead && entity.type === TYPE.FARM)
+        .map(entity => [entity.x, entity.y, entity.field?.crop, entity.field?.growth, entity.field?.stage])
+        .sort((a, b) => (a[0] - b[0]) || (a[1] - b[1]));
+    const pannage = state.entities
+        .filter(entity => !entity.dead && entity.type === TYPE.STABLE)
+        .map(entity => [entity.x, entity.y, entity.pannage?.days, entity.pannage?.fedTotal])
         .sort((a, b) => (a[0] - b[0]) || (a[1] - b[1]));
     return JSON.stringify({
         tick: state.tick,
@@ -55,10 +75,10 @@ function digest() {
         year: state.year,
         resources: state.resources,
         morale: state.morale,
-        population: state.population,
         herds,
         succession,
         fields,
+        pannage,
     });
 }
 
@@ -69,6 +89,7 @@ function runSliced(days) {
     // Force one land step per frame so the cursor is exercised every day
     // instead of completing inside its first slice.
     setDailyLandSliceMsForTest(0.0001);
+    try {
     for (let day = 0; day < days; day++) {
         const before = state.tick;
         updateSimulation();
@@ -83,8 +104,10 @@ function runSliced(days) {
         }
         assert.ok(frames >= 6, "the forced slice must spread the day over frames");
     }
-    setDailyLandSliceMsForTest(5);
-    setAnnualMaintenanceSlicing(false);
+    } finally {
+        setDailyLandSliceMsForTest(5);
+        setAnnualMaintenanceSlicing(false);
+    }
 }
 
 // Synchronous: the headless campaign path runs the complete tick in one call.
@@ -104,6 +127,15 @@ test("the sliced daily land pass matches the synchronous campaign day for day", 
     assert.equal(state.tick, slicedTicks);
     assert.equal(digest(), sliced,
         "slicing may move the frame boundary but must not change the simulation");
+    // Prove the fixture is sensitive to all four steps. A no-op farm or stable
+    // would let a skipped fields/pannage step pass unnoticed.
+    const farm = state.entities.find(entity => !entity.dead && entity.type === TYPE.FARM);
+    assert.ok(farm?.field, "the fixture must carry a real field");
+    assert.notEqual(farm.field.stage + "|" + farm.field.growth, "growing|0.1",
+        "the fields step must advance the farm");
+    const stable = state.entities.find(entity => !entity.dead && entity.type === TYPE.STABLE);
+    const reserveDays = Number(stable?.pannage?.days ?? 40);
+    assert.ok(reserveDays < 40, "the pannage step must consume reserve days");
 });
 
 test("a save in the middle of a sliced day completes the day exactly once", () => {

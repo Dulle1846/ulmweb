@@ -471,7 +471,9 @@ let dailyLandSliceMs = 5;
 // the save/resume paths need a way to be driven from a known point.
 export function setDailyLandSliceMsForTest(value) {
     const ms = Number(value);
-    dailyLandSliceMs = Number.isFinite(ms) && ms >= 0 ? ms : 5;
+    // Zero would mean "no budget" and quietly disable the bound; keep the
+    // production default instead.
+    dailyLandSliceMs = Number.isFinite(ms) && ms > 0 ? ms : 5;
 }
 
 export function dailyLandProgressForTest() {

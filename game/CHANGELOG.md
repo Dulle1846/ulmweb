@@ -45,13 +45,13 @@ while roofs and bodies carry the weather diffusion.
 The optical proof grew from 23 to 26 frames: the same noon in fog, a 17:45
 villager and a 23:00 villager without a solar pool, plus the per-frame count
 of body shadows that reached the canvas. It also proves the quarter-hour sun
-step re-bakes the canopy raster through the real content key. The 1,951-test
+step re-bakes the canopy raster through the real content key. The 1,953-test
 suite and the 26-frame optical proof are green on this tree; the same-SHA
 Browser E2E and the swamp-vs-savanna cold-start comparison remain the release
 gates. On this VM the cold-start p95 sits on the 33.4 ms scheduler bucket in
 both climates, so only its relative delta and long-task count are readable
 locally; CI is authoritative. The measured comparison on the final tree was a 0 ms
-p95 delta, +0.7 ms app work and zero long tasks in either climate, inside the
+p95 delta, +2.6 ms app work and zero long tasks in either climate, inside the
 unchanged 3 ms app-work budget on a quiet runner; on a loaded runner both
 climates scale together, and the frame, long-task and relative gates still
 hold. No budget was widened and no render scale or
