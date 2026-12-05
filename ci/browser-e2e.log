@@ -1,0 +1,134 @@
+
+> kings-and-cards@3.113.18 test:e2e
+> node tests/browser/run-e2e.mjs
+
+Browser preflight passed. Running browser E2E...
+
+=== Browser gameplay smoke ===
+Terrain hash snapshot: {"heightMap":{"kind":"Float32Array","length":495616,"hashA":"15b9dcfc","hashB":"6c591d5e"},"moistureMap":{"kind":"Float32Array","length":495616,"hashA":"1944b4f8","hashB":"ad8603a8"},"temperatureMap":{"kind":"Float32Array","length":495616,"hashA":"933677d4","hashB":"d00a02c0"},"explored":{"kind":"array","length":176,"hashA":"57e4bf98","hashB":"a50889ec"}}
+Military/public-health E2E: {"militaryAfterRecruit":{"population":22,"soldiers":3,"recruit":"Ysra Oakenshield"},"drill":{"name":"Elric Wintermere","remaining":37},"sanitationAfter":{"score":48,"latrines":1},"publicHealthAfter":{"quarantine":1,"healers":["Dain Ravencrest"],"medicine":7,"sanitation":48}}
+Faith/justice E2E: {"shrineSite":{"id":"ec29kg-1l","stage":0},"courtSite":{"id":"ec29kg-1m","stage":0},"faith":{"clergy":1,"history":2,"festival":"harvest"},"justice":{"judges":1,"history":4,"cases":2,"fines":1}}
+Creature dossier fixture: {"gold":196.6605023408064,"food":215,"dragons":["Stormmaw"]}
+Creature species fixture: [{"species":"dragon","isDragon":true,"icon":"🐉"},{"species":"wyvern","isDragon":false,"icon":"🦇"}]
+Forest product button E2E: {"buildingId":"ec29kg-b","buildingType":3,"original":{"x":85,"y":85},"node":{"x":85,"y":84},"day":82,"goods":["timber","firewood","beech-timber","elm-timber","linden-timber","maple-timber","oak-timber","maple-syrup","wild-garlic","herbs","wood-sorrel","honey","willow-withies","linden-flower","moss","game","mushrooms","lichen","fur","beeswax","hides"],"moved":false,"initialDay":82,"dayOfYear":82,"before":{"stock":{"herbs":9,"lichen":4},"total":13,"history":0,"nodeStock":145},"after":{"stock":{"herbs":9,"lichen":4,"timber":2,"firewood":2,"beech-timber":2,"elm-timber":2,"linden-timber":2},"total":23,"history":1,"nodeStock":135},"toast":"GATHERED 2 Timber · 2 Firewood · 2 Beech timber · 2 Elm timber · 2 Linden timber"}
+Herb and lichen gold delivery E2E: {"before":{"gold":164.78423372269984,"herbs":4,"lichen":3,"expectedGold":10},"after":{"gold":174.78423372269984,"herbs":0,"lichen":0,"toast":"DELIVERED 4 SOLD FOR 6G · 3 SOLD FOR 4G"}}
+Conifer renderer E2E: {"ids":["spruce","fir","pine","larch","juniper","yew","dwarf-pine","podocarpus","redwood","sitka","hemlock","aleppo-pine"],"hashes":{"spruce":"bb33ab8c","fir":"af08bbc8","pine":"383f98eb","larch":"3bcfe79f","juniper":"dda60611","yew":"5f8d730e","dwarf-pine":"3b21e890","podocarpus":"66c57ba3","redwood":"84a34a0a","sitka":"a5ab5d42","hemlock":"345074ab","aleppo-pine":"fbb7a240"}}
+Drag diagnostic: {"lastTarget":"canvas","selectedCard":"ORDINANCE HALLS OF HIGH SUMMER","handBefore":5,"handAfter":4,"toast":"CARD PLACED","placement":"CARD PLACED · SELECT ANOTHER CARD TO PLACE","eventVisible":false}
+Ecology save/load E2E: {"colonies":76,"colonyId":"i2l-r-bark-beetle","herbalDoses":2,"herbalTreated":2,"disease":"e2e-herbal-fever","soldiers":4,"healers":1,"medicineBrewed":7,"forestDay":93}
+Legacy-save and large-order E2E passed: {"legacyTick":870,"backupTick":414,"queue":72,"roundTrip":72}
+Browser E2E passed: world forge, seed, guardian/ward dossier links, memorial archive, on-demand card draw, safe card selection, real drag placement, settings, pause/resume, save/load; no page errors.
+
+=== Grove Atelier desktop + 390px mobile proof ===
+desktop early open 4x open: {"elapsedMs":280,"longestTaskMs":74,"longTaskCount":1,"panelCompleteAtClick":false,"cardsAtClick":24,"label":"desktop early open","bounds":{"elapsedMs":1200,"longestTaskMs":600}}
+desktop after-settle open 4x open: {"elapsedMs":233,"longestTaskMs":58,"longTaskCount":2,"panelCompleteAtClick":true,"cardsAtClick":60,"label":"desktop after-settle open","bounds":{"elapsedMs":1200,"longestTaskMs":600}}
+mobile 390 early open 4x open: {"elapsedMs":199,"longestTaskMs":56,"longTaskCount":1,"panelCompleteAtClick":false,"cardsAtClick":33,"label":"mobile 390 early open","bounds":{"elapsedMs":1200,"longestTaskMs":600}}
+mobile 390 after-settle open 4x open: {"elapsedMs":203,"longestTaskMs":60,"longTaskCount":1,"panelCompleteAtClick":true,"cardsAtClick":60,"label":"mobile 390 after-settle open","bounds":{"elapsedMs":1200,"longestTaskMs":600}}
+Grove Atelier passed: {
+  "code": "0CGNWM3-OAKXX",
+  "silhouette": "Grand Oak",
+  "plantStatus": "The wood chose native Maple for this opening. 3 Maple saplings planted at 118, 89 · site fit 98%. Kept in your grove ledger as The Hollow Canopy. Tended in Explore → Woodland by the same tree register.",
+  "open": {
+    "bounds": {
+      "elapsedMs": 1200,
+      "longestTaskMs": 600
+    },
+    "desktopEarly": {
+      "elapsedMs": 280,
+      "longestTaskMs": 74,
+      "longTaskCount": 1,
+      "panelCompleteAtClick": false,
+      "cardsAtClick": 24,
+      "label": "desktop early open",
+      "bounds": {
+        "elapsedMs": 1200,
+        "longestTaskMs": 600
+      },
+      "composition": {
+        "grafts": 1,
+        "expectedGrafts": 1,
+        "companions": 2,
+        "expectedCompanions": 2,
+        "branches": 50,
+        "clusters": 71,
+        "topologyHash": 1128133866
+      }
+    },
+    "desktopAfterSettle": {
+      "elapsedMs": 233,
+      "longestTaskMs": 58,
+      "longTaskCount": 2,
+      "panelCompleteAtClick": true,
+      "cardsAtClick": 60,
+      "label": "desktop after-settle open",
+      "bounds": {
+        "elapsedMs": 1200,
+        "longestTaskMs": 600
+      },
+      "composition": {
+        "grafts": 1,
+        "expectedGrafts": 1,
+        "companions": 2,
+        "expectedCompanions": 2,
+        "branches": 50,
+        "clusters": 71,
+        "topologyHash": 1128133866
+      }
+    },
+    "mobileEarly": {
+      "elapsedMs": 199,
+      "longestTaskMs": 56,
+      "longTaskCount": 1,
+      "panelCompleteAtClick": false,
+      "cardsAtClick": 33,
+      "label": "mobile 390 early open",
+      "bounds": {
+        "elapsedMs": 1200,
+        "longestTaskMs": 600
+      },
+      "composition": {
+        "grafts": 1,
+        "expectedGrafts": 1,
+        "companions": 2,
+        "expectedCompanions": 2,
+        "branches": 50,
+        "clusters": 71,
+        "topologyHash": 1128133866
+      }
+    },
+    "mobileAfterSettle": {
+      "elapsedMs": 203,
+      "longestTaskMs": 60,
+      "longTaskCount": 1,
+      "panelCompleteAtClick": true,
+      "cardsAtClick": 60,
+      "label": "mobile 390 after-settle open",
+      "bounds": {
+        "elapsedMs": 1200,
+        "longestTaskMs": 600
+      },
+      "composition": {
+        "grafts": 1,
+        "expectedGrafts": 1,
+        "companions": 2,
+        "expectedCompanions": 2,
+        "branches": 50,
+        "clusters": 71,
+        "topologyHash": 1128133866
+      }
+    }
+  },
+  "desktop": {
+    "width": 702,
+    "height": 395,
+    "cssWidth": 701,
+    "cssHeight": 395
+  },
+  "mobile": {
+    "width": 311,
+    "height": 175,
+    "cssWidth": 311,
+    "cssHeight": 174
+  }
+}
+
+Browser E2E passed: gameplay smoke and Grove Atelier desktop/mobile proof.

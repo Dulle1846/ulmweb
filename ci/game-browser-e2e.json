@@ -1,0 +1,14 @@
+{
+  "commit_sha": "6de8a9665e10e0f1d6d59803395a52330850563d",
+  "run_id": "47509565467",
+  "run_number": "941",
+  "workflow_name": "Game Browser E2E",
+  "run_url": "https://github.com/Dulle1846/ulmweb/actions/runs/47509565467",
+  "branch": "ulmweb-branch",
+  "started_at": "2026-12-05T10:28:52Z",
+  "finished_at": "2026-12-05T10:32:33Z",
+  "job_status": "success",
+  "workflow_result": "success",
+  "browser_e2e_exit_code": "0",
+  "forester_longrun_exit_code": "0"
+}
