@@ -217,10 +217,24 @@ test("the seasonal night, window and mist factors blend across the calendar", ()
     const midwinter = daylightState(23, "winter", 3.5);
     assert.ok(midwinter.alpha > midsummer.alpha + 0.05,
         `winter nights must still read deeper: ${midsummer.alpha} vs ${midwinter.alpha}`);
-    const glowBefore = nightLightFactor(21, "autumn", 2.999);
-    const glowAfter = nightLightFactor(21, "winter", 3.001);
+    // Exact mid-season equality with the old name-only table: the continuous
+    // path must not drift the winter/summer endpoints while blending between
+    // them. Otherwise the boundary test above would still pass.
+    assert.equal(midwinter.alpha, daylightState(23, "winter").alpha);
+    assert.equal(midsummer.alpha, daylightState(23, "summer").alpha);
+    assert.equal(forestMistFactor(7.2, 0.8, "winter", "clear", 3.5),
+        forestMistFactor(7.2, 0.8, "winter", "clear"));
+    assert.equal(forestMistFactor(7.2, 0.8, "summer", "clear", 1.5),
+        forestMistFactor(7.2, 0.8, "summer", "clear"));
+    // 18:30 is the useful window-glow shoulder; 21:00 clamps to 1 on both
+    // sides, so a boundary check there could never fail.
+    const glowBefore = nightLightFactor(18.5, "autumn", 2.999);
+    const glowAfter = nightLightFactor(18.5, "winter", 3.001);
+    assert.ok(glowBefore < 1 && glowAfter < 1,
+        `the glow shoulder must stay below its clamp: ${glowBefore}/${glowAfter}`);
     assert.ok(Math.abs(glowBefore - glowAfter) < 0.003,
         `the window glow jumped at the winter boundary: ${glowBefore} -> ${glowAfter}`);
+    assert.equal(nightLightFactor(18.5, "winter", 3.5), nightLightFactor(18.5, "winter"));
     const mistBefore = forestMistFactor(7.2, 0.8, "autumn", "clear", 2.999);
     const mistAfter = forestMistFactor(7.2, 0.8, "winter", "clear", 3.001);
     assert.ok(Math.abs(mistBefore - mistAfter) < 0.003,

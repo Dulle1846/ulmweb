@@ -39,8 +39,9 @@ The visible footprints also got their shape. A district footprint is projected
 along the light as one rotated bar instead of a duplicated block; a body pool
 reaches further at golden hour and stays attached at the feet; a canopy pool
 stretches along the crown while its near edge stays under the trunk. The
-horizon ramp starts faint at sunrise, is already at 84% by 06:15/17:45, reaches
-full strength a few minutes later and reaches zero just after sunset; the
+horizon ramp starts faint at sunrise, reaches 47–85% by 06:15/17:45 (85% at
+midsummer), is at full strength a few minutes later and reaches zero just after
+sunset; the
 automatic clock fades continuously, and the settings control resolves the same
 ramp at its own quarter-hour step.
 

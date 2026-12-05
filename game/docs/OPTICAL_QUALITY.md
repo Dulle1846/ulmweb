@@ -45,9 +45,10 @@ at the summer and winter dawn, so the winter dawn ties rather than exceeds the
 summer dawn.
 
 One horizon ramp (`(solar altitude + 0.01) / 0.09`) fades every caster at once.
-It starts from a faint footprint at sunrise, is already at 84% by 06:15 and
-17:45, reaches full strength a few minutes later, and reaches exactly zero by
-18:10. The ground shader uses the same ramp
+It starts from a faint footprint at sunrise, is already at up to 85% by 06:15
+and 17:45 at midsummer (47–68% in the other seasons), reaches full strength a
+few minutes later, and reaches exactly zero by 18:10. The ground shader uses the
+same ramp
 and the same weather table, so a foggy noon diffuses the hill shadow by the
 same gain as a roof, and at 23:00 the ground carries no cast shadow at all; a
 small moonlit diffuse floor keeps the contours readable without pretending the

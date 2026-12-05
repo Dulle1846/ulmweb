@@ -182,9 +182,9 @@ function seasonalNightFactor(phase, season) {
 
 // One horizon owner for the cast-shadow fade. The value is continuous from
 // below the horizon to the first ten minutes of daylight, so a sunrise shadow
-// grows in instead of popping on at 06:00; by 06:15 it is already at 84% and
-// reaches full strength a few minutes later, and a sunset shadow is gone before
-// 18:10. The signed solar altitude comes from
+// grows in instead of popping on at 06:00; by 06:15 it is already at 47–85%
+// depending on the season and reaches full strength a few minutes later, and a
+// sunset shadow is gone before 18:10. The signed solar altitude comes from
 // daylightState(), so every caster and the ground shader agree.
 export function solarHorizonFactor(altitude) {
     const value = Number(altitude);
@@ -269,10 +269,10 @@ export function buildingShadowFor(value, season = "summer", scale = 1, height = 
     // No solar shadow survives below the horizon. The old 0.035 floor left a
     // visible black footprint at 23:00; the horizon ramp fades it out before
     // sunset instead of pretending the moon casts the same shadow.
-    // The shared horizon ramp is already strong at 06:15/17:45 and full a few
-    // minutes later, so golden hour really throws a long readable shadow, and
-    // it reaches zero just after sunset instead of leaving a footprint below
-    // the horizon.
+    // The shared horizon ramp is already at 47–85% at 06:15/17:45 and full a
+    // few minutes later, so golden hour really throws a long readable shadow,
+    // and it reaches zero just after sunset instead of leaving a footprint
+    // below the horizon.
     const horizon = solarHorizonFactor(light.altitude);
     const gain = shadowWeatherGain(weather);
     return {
