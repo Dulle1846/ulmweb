@@ -1,13 +1,59 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.113.16`
-**Next development line:** `3.113.16-dev`
+**Current production version:** `3.113.17`
+**Next development line:** `3.113.17-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-12-05 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and same-SHA CI links.
+
+## 3.113.17 — The sun follows a real arc
+
+1.6.1 and 1.6.2 now agree about the height of the sun. The previous model kept
+a seasonal base and added a small daily term, so a summer sunrise was already
+about 47° above the horizon: the 06:15 and 12:00 roof shadows looked almost
+alike and golden hour never really arrived. The daily arc is now
+`sin((hour - 6) / 24 × 2π)` scaled by a continuous mid-season noon height
+(spring 45°, summer 58°, autumn 41°, winter 29°). The sun sits on the horizon
+at 06:00 and 18:00. Relative to its own noon reach, a 06:15 roof reaches about
+2.15× at midsummer, 1.5× in spring, 1.4× in autumn and 1.1× in winter, whose
+noon is already a low sun; a villager or deer reaches 2.8×/1.9×/1.8×/1.4×. The
+roof reach caps at the same maximum at the summer and winter dawn, and no
+footprint survives after sunset. The seasonal height blends with smoothstep at
+every boundary, so a season change moves the shadows over days instead of
+snapping them in one frame.
+
+The WebGL ground shader had kept its own seasonal elevation. It still cast hill
+shadows at 23:00, and it kept a hard noon shadow in fog while every roof had
+already faded. `terrainSunState()` now reads the same `solarVector()`, the same
+horizon ramp and the same weather table as the authored shadows. It reports
+zero strength at 18:10 and 23:00, walks a shorter ground step at noon and a
+longer one at dawn, and keeps a small moonlit diffuse floor so the contours do
+not disappear. Its cached close-view frame now keys the sun at the control's
+quarter-hour step instead of a two-hour bucket, so the hill shadows cannot lag
+behind the roofs.
+
+The visible footprints also got their shape. A district footprint is projected
+along the light as one rotated bar instead of a duplicated block; a body pool
+reaches further at golden hour and stays attached at the feet; a canopy pool
+stretches along the crown while its near edge stays under the trunk. The
+horizon ramp starts faint at sunrise, is at full strength by 06:15/17:45 and
+reaches zero just after sunset, so none of this pops on at a clock boundary.
+
+The optical proof grew from 26 to 30 frames: the same district house at noon
+and 17:45, and the same wood at noon and 17:45, alongside the existing solar,
+fog, villager, night, water, particle and zoom frames. A new
+`tests/rendering/terrain-sun.test.js` proves the ground shader reads the shared
+vector, horizon and fog gain, drops to zero after sunset and does not jump at a
+season boundary; the daylight suite now also requires a horizon-level dawn in
+every season, a continuous seasonal height and a summer golden-hour reach of at
+least 1.8× noon. The district bar has its own building-level draw test, and the
+district sun pose is cached once per frame instead of being re-solved for every
+block. The 1,963-test suite, the 30-frame Canvas2D proof and the daylight
+reference are green on this tree; no simulation path, save field or tick was
+touched.
 
 ## 3.113.16 — One weather-aware sun for roofs, trees and people
 

@@ -10,6 +10,7 @@ import { TYPE, JOB_ICONS } from '../../core/types.js';
 import { state } from '../../core/state.js';
 import { drawAuthoredBuilding } from './building-art.js';
 import { buildingShadowFor, entityShadowFor } from './daylight.js';
+import { terrainSeasonPhase } from './terrain-palette.js';
 import { appearanceForEntity, appearanceColors } from '../../systems/appearance.js';
 
 // ═══════════════════════════════════════════════════════════════
@@ -109,6 +110,7 @@ export function districtShadowAlpha(shadow) {
 // Plain scalars rather than a joined string key: this runs once per entity per
 // frame, and the old key allocated a string for every person in view.
 let entityShadowHour = NaN;
+let entityShadowDay = NaN;
 let entityShadowSeason = -1;
 let entityShadowWeather = "";
 let entityShadowScale = -1;
@@ -124,21 +126,25 @@ export function entityShadowPaintsForTest() { return entityShadowPaints; }
 function currentEntityShadow(scale) {
     const rawHour = Number(state.timeOfDay);
     const hour = Number.isFinite(rawHour) ? rawHour : 12;
+    const day = Number(state.dayOfYear) || 0;
     const seasonIndex = Math.max(0, Math.min(3, Number(state.seasonIndex) || 0));
     const weather = String(state.weather || "clear");
     const resolvedScale = Number(scale) || 1;
     if (entityShadowPose
         && hour === entityShadowHour
+        && day === entityShadowDay
         && seasonIndex === entityShadowSeason
         && weather === entityShadowWeather
         && resolvedScale === entityShadowScale) {
         return entityShadowPose;
     }
     entityShadowHour = hour;
+    entityShadowDay = day;
     entityShadowSeason = seasonIndex;
     entityShadowWeather = weather;
     entityShadowScale = resolvedScale;
-    entityShadowPose = entityShadowFor(hour, ENTITY_SHADOW_SEASONS[seasonIndex], resolvedScale, weather);
+    entityShadowPose = entityShadowFor(hour, ENTITY_SHADOW_SEASONS[seasonIndex], resolvedScale, weather,
+        terrainSeasonPhase(day, seasonIndex));
     return entityShadowPose;
 }
 
@@ -178,6 +184,43 @@ export function paintEntityShadow(ctx, px, py, scale, radius, alphaScale = 1) {
     return 1;
 }
 
+// The district band can hold fifty structures. They all share one hour, one
+// season, one weather state and one cell scale, so solving the sun per building
+// paid for fifty identical trig passes. Cache the pose exactly like the body
+// pool does; the projected bar below still runs per building because its width
+// is the building's own footprint.
+let districtShadowHour = NaN;
+let districtShadowDay = NaN;
+let districtShadowSeason = -1;
+let districtShadowWeather = "";
+let districtShadowScale = -1;
+let districtShadowPose = null;
+
+function currentDistrictShadow(scale) {
+    const rawHour = Number(state.timeOfDay);
+    const hour = Number.isFinite(rawHour) ? rawHour : 12;
+    const day = Number(state.dayOfYear) || 0;
+    const seasonIndex = Math.max(0, Math.min(3, Number(state.seasonIndex) || 0));
+    const weather = String(state.weather || "clear");
+    const resolvedScale = Number(scale) || 1;
+    if (districtShadowPose
+        && hour === districtShadowHour
+        && day === districtShadowDay
+        && seasonIndex === districtShadowSeason
+        && weather === districtShadowWeather
+        && resolvedScale === districtShadowScale) {
+        return districtShadowPose;
+    }
+    districtShadowHour = hour;
+    districtShadowDay = day;
+    districtShadowSeason = seasonIndex;
+    districtShadowWeather = weather;
+    districtShadowScale = resolvedScale;
+    districtShadowPose = buildingShadowFor(hour, ENTITY_SHADOW_SEASONS[seasonIndex], resolvedScale, 0.9,
+        weather, terrainSeasonPhase(day, seasonIndex));
+    return districtShadowPose;
+}
+
 function drawBuildingZone(ctx, e, sx, sy, cellPx) {
     const size = getBuildingSize(e);
     const width = size.w * cellPx;
@@ -192,12 +235,26 @@ function drawBuildingZone(ctx, e, sx, sy, cellPx) {
     // District footprints use the same solar direction as rooftop buildings.
     // At this zoom the shadow is only a few pixels, but a zoom step must not
     // flip it back to a fixed south-east stamp.
-    const season = ["spring", "summer", "autumn", "winter"][Math.max(0, Math.min(3, Number(state.seasonIndex) || 0))];
-    const shadow = buildingShadowFor(state.timeOfDay, season, Math.max(0.8, cellPx / CELL), 0.9, state.weather || "clear");
+    const shadow = currentDistrictShadow(Math.max(0.8, cellPx / CELL));
     const footprintAlpha = districtShadowAlpha(shadow);
     if (footprintAlpha > 0.002) {
+        // A cast shadow is a smear, not a second block. The old same-size
+        // rectangle offset by the sun read as a duplicate building at golden
+        // hour. Project the footprint along the light instead: the bar starts
+        // at the near edge, keeps the building's cross-width and lengthens
+        // with the solar reach. One rotated fill, same cost as before.
+        const dirX = Number(shadow.x) || 0;
+        const dirY = Number(shadow.y) || 0;
+        const angle = Math.atan2(dirY, dirX);
+        const along = Math.abs(Math.cos(angle)) * width + Math.abs(Math.sin(angle)) * height;
+        const across = Math.abs(Math.sin(angle)) * width + Math.abs(Math.cos(angle)) * height;
+        const travel = Math.hypot(dirX, dirY) * 0.6;
+        ctx.save();
+        ctx.translate(centerX, centerY);
+        ctx.rotate(angle);
         ctx.fillStyle = `rgba(8, 15, 18, ${footprintAlpha.toFixed(3)})`;
-        ctx.fillRect(left + 2 + shadow.x * 0.6, top + 2 + shadow.y * 0.6, width, height);
+        ctx.fillRect(-along * 0.5, -across * 0.42, along + travel, across * 0.84);
+        ctx.restore();
     }
     ctx.fillStyle = hexWithAlpha(color, 0.5);
     ctx.fillRect(left, top, width, height);

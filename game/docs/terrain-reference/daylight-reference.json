@@ -4,12 +4,12 @@
     "width": 1000,
     "height": 700
   },
-  "generatedAt": "2026-11-11T16:13:20.989Z",
+  "generatedAt": "2026-12-05T05:09:36.775Z",
   "tile": {
-    "x": 114,
-    "y": 46,
-    "type": "oakwood",
-    "label": "Oakwood",
+    "x": 80,
+    "y": 32,
+    "type": "ancient",
+    "label": "Ancient Woodland",
     "age": "ancient",
     "world": {
       "width": 176,
@@ -29,10 +29,11 @@
         "daylight": 0,
         "night": 0,
         "alpha": 0.23,
+        "gradientStrength": 1,
         "color": "#c77b42",
         "season": "summer"
       },
-      "hash": "605c94050022531d"
+      "hash": "792cb9883b2818cf"
     },
     {
       "day": 150,
@@ -46,10 +47,11 @@
         "daylight": 1,
         "night": 0,
         "alpha": 0,
+        "gradientStrength": 0,
         "color": "#13233d",
         "season": "summer"
       },
-      "hash": "f9fe4125a3e06279"
+      "hash": "a6c6352c28c6e240"
     },
     {
       "day": 150,
@@ -62,11 +64,12 @@
         "altitude": 1.2246467991473532e-16,
         "daylight": 1.5308084989341916e-16,
         "night": 0,
-        "alpha": 0.24999999999999994,
+        "alpha": 0.24999999999999992,
+        "gradientStrength": 0.9999999999999998,
         "color": "#b75f35",
         "season": "summer"
       },
-      "hash": "bc853233662aa652"
+      "hash": "9f9bb7052dc972fe"
     },
     {
       "day": 150,
@@ -79,11 +82,12 @@
         "altitude": -0.9659258262890683,
         "daylight": 0,
         "night": 1,
-        "alpha": 0.30600000000000005,
-        "color": "#13233d",
+        "alpha": 0.396,
+        "gradientStrength": 0,
+        "color": "#0f1d30",
         "season": "summer"
       },
-      "hash": "660c1abf1e09c81d"
+      "hash": "cdab40c14ea79db2"
     },
     {
       "day": 350,
@@ -97,10 +101,11 @@
         "daylight": 0,
         "night": 0,
         "alpha": 0.23,
+        "gradientStrength": 1,
         "color": "#c77b42",
         "season": "winter"
       },
-      "hash": "e97986a03045f479"
+      "hash": "bdb1e1b19fc4a7be"
     },
     {
       "day": 350,
@@ -114,10 +119,11 @@
         "daylight": 1,
         "night": 0,
         "alpha": 0,
+        "gradientStrength": 0,
         "color": "#13233d",
         "season": "winter"
       },
-      "hash": "c585bede9bfa47e7"
+      "hash": "125a67b47d062ce0"
     },
     {
       "day": 350,
@@ -130,11 +136,12 @@
         "altitude": 1.2246467991473532e-16,
         "daylight": 1.5308084989341916e-16,
         "night": 0,
-        "alpha": 0.24999999999999994,
+        "alpha": 0.24999999999999992,
+        "gradientStrength": 0.9999999999999998,
         "color": "#b75f35",
         "season": "winter"
       },
-      "hash": "4aaa50d5faf9a404"
+      "hash": "82fd23d11905fdf2"
     },
     {
       "day": 350,
@@ -147,11 +154,12 @@
         "altitude": -0.9659258262890683,
         "daylight": 0,
         "night": 1,
-        "alpha": 0.4012,
-        "color": "#13233d",
+        "alpha": 0.5192,
+        "gradientStrength": 0,
+        "color": "#0f1d30",
         "season": "winter"
       },
-      "hash": "84827998f1a0362f"
+      "hash": "25aca9a8873b1e63"
     }
   ],
   "mist": {

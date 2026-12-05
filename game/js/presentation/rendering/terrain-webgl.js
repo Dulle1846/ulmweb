@@ -17,7 +17,7 @@ import { getRoadTiles } from '../../systems/roads.js';
 import { terrainSeasonPhase, terrainShaderPaletteForPhase } from './terrain-palette.js';
 import { buildTerrainAtlas, TERRAIN_ATLAS_COLUMNS, TERRAIN_ATLAS_ROWS, TERRAIN_ATLAS_VARIANTS } from './terrain-atlas.js';
 import { buildHeightOcclusion } from './terrain-ao.js';
-import { solarVector } from './daylight.js';
+import { seasonalSunStrength, shadowWeatherGain, solarHorizonFactor, solarVector } from './daylight.js';
 import { advanceWearField, buildWearTargets, createWearField, encodeWearField, wearGridSize } from './terrain-wear.js';
 
 const VERTEX_SHADER = `#version 300 es
@@ -1431,7 +1431,7 @@ function setPalette() {
     gl.uniform1f(uniforms.winter, palette.winter);
     gl.uniform1f(uniforms.spring, palette.spring);
     gl.uniform1f(uniforms.summer, palette.summer);
-    const sun = sunState(phase);
+    const sun = terrainSunState(phase);
     gl.uniform3f(uniforms.sunDirection, sun.direction[0], sun.direction[1], sun.direction[2]);
     gl.uniform2f(uniforms.sunShadowDir, sun.shadowX, sun.shadowY);
     gl.uniform1f(uniforms.sunShadowStep, sun.step);
@@ -1441,50 +1441,44 @@ function setPalette() {
     gl.uniform1f(uniforms.contourScale, 9.0);
 }
 
-// A realm year is 400 days, so the sun turns once per year while its elevation
-// follows the season. Shadows stay stable within a day but travel across a
-// campaign, and the low winter sun reaches farthest across the ground.
-const SEASON_SUN = [
-    { elevation: 0.95, strength: 0.62 },
-    { elevation: 1.16, strength: 0.80 },
-    { elevation: 0.72, strength: 0.60 },
-    { elevation: 0.44, strength: 0.55 },
-];
-
-function sunState(phase) {
+// A realm year is 400 days. The season owns the apparent strength of the
+// light; height, direction, shadow length and the below-horizon cutoff come
+// from the daily solarVector() so the shader cannot disagree with the roofs.
+// Both seasonal curves live in daylight.js, anchored mid-season like the
+// palette, so retuning a season cannot leave the shader on a different sun.
+// The ground shader and the authored sprites share one sun. Direction, slope,
+// march step, height and the below-horizon cutoff all come from the same daily
+// solarVector() that the roofs, trees, villagers and deer read. Before this, the
+// shader mixed its own seasonal elevation with the daily azimuth, so at 23:00 it
+// still cast ground shadows that the rooftops had already dropped, and a foggy
+// noon kept a hard hill shadow while every roof was diffused. Exported so the
+// shared model has a unit proof without a GPU.
+export function terrainSunState(phase) {
     const wrapped = ((Number(phase) % 4) + 4) % 4;
-    // Sun elevation is anchored mid-season, matching the palette: the highest
-    // sun belongs to midsummer and the lowest to midwinter, not to the first
-    // day of those seasons.
-    const anchored = ((wrapped - 0.5) % 4 + 4) % 4;
-    const lower = Math.floor(anchored) % 4;
-    const raw = anchored - Math.floor(anchored);
-    const fraction = raw * raw * (3 - 2 * raw);
-    const from = SEASON_SUN[lower];
-    const to = SEASON_SUN[(lower + 1) % 4];
-    // The sun climbs and sinks across the season boundary instead of jumping.
-    const elevation = from.elevation + (to.elevation - from.elevation) * fraction;
-    const strength = from.strength + (to.strength - from.strength) * fraction;
-    // The seasonal sun gives the height; the daily phase gives the azimuth. A
-    // single solar vector keeps the cast-shadow direction synchronized with the
-    // canvas tree shadows and the canopy light shafts.
+    const strength = seasonalSunStrength(phase);
     const seasonName = ["spring", "summer", "autumn", "winter"][Math.floor(wrapped) % 4] || "summer";
-    const solar = solarVector(state.timeOfDay, seasonName);
-    const x = solar.direction[0];
-    const y = solar.direction[1];
-    const length = Math.hypot(x, y) || 1;
-    const tanElevation = Math.max(0.25, Math.tan(elevation));
+    const solar = solarVector(state.timeOfDay, seasonName, phase);
+    const elevation = Math.max(0.05, solar.elevation);
+    // Diffuse light keeps a moonlit floor: the night veil already cools and
+    // darkens the map, and a flat black ground would erase every contour. The
+    // floor is shading only; cast-shadow strength uses the hard horizon fade.
+    const shadeElevation = Math.max(0.42, elevation);
+    const direction = [
+        Math.cos(solar.azimuth) * Math.cos(shadeElevation),
+        Math.sin(solar.azimuth) * Math.cos(shadeElevation),
+        Math.sin(shadeElevation),
+    ];
     const weather = String(state.weather || "").toLowerCase();
-    const weatherFactor = weather === "rain" || weather === "storm" ? 0.55
-        : weather === "overcast" || weather === "fog" ? 0.75 : 1;
     const zoom = Number(state.zoom) || 1;
     return {
-        direction: [x, y, solar.direction[2]],
-        shadowX: -x / length,
-        shadowY: -y / length,
-        slope: tanElevation,
+        direction,
+        shadowX: solar.shadowX,
+        shadowY: solar.shadowY,
+        slope: Math.max(0.25, Math.tan(elevation)),
         step: solar.step,
-        strength: strength * weatherFactor,
+        // The same weather table and horizon ramp as the authored footprint,
+        // so fog softens the hill shadow by the same amount as a roof.
+        strength: strength * shadowWeatherGain(weather) * solarHorizonFactor(solar.altitude),
         contour: Math.max(0, Math.min(1, (0.95 - zoom) / 0.65)) * 0.75,
     };
 }
@@ -1610,7 +1604,10 @@ function currentGroundSignature(canvas) {
         Number(state.buildingCollisionVersion) || 0,
         Number(state.seaLevel) || 0,
         Math.floor(day / 8),
-        Math.floor(hour / 2),
+        // The canopy raster re-bakes on the control's quarter-hour step, so the
+        // cached ground frame must follow that same step: a two-hour bucket let
+        // a rooftop's sun change while the hill shadows under it stayed put.
+        Math.floor(hour * 4),
         String(state.weather || "clear"),
         // There is no moving water in a cacheable crop; the ripple clock is
         // deliberately absent because redrawing this frame would be pure waste.

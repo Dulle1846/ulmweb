@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-    daylightState, drawDaylightOverlay, forestMistFactor, formatTimeOfDay,
-    normalizeTimeOfDay, solarVector,
+    buildingShadowFor, daylightState, drawDaylightOverlay, entityShadowFor,
+    forestMistFactor, formatTimeOfDay, normalizeTimeOfDay, seasonalSunHeight,
+    seasonalSunStrength, solarHorizonFactor, solarVector, treeShadowFor,
 } from "../../js/presentation/rendering/daylight.js";
 
 test("noon is the uninstrumented default", () => {
@@ -113,6 +114,102 @@ test("the solar vector carries the daily azimuth and the seasonal height", () =>
         assert.ok(sun.step >= 0.55 && sun.step <= 3);
         assert.equal(sun.hour, normalizeTimeOfDay(hour));
     }
+});
+
+test("the sun really is low at dawn and set at night", () => {
+    // The old model kept a seasonal base, so a summer sunrise was already 47
+    // degrees up and its shadow barely differed from noon. The daily arc must
+    // reach the horizon at 06:00/18:00 and go below it after sunset.
+    for (const season of ["spring", "summer", "autumn", "winter"]) {
+        const dawn = solarVector(6, season);
+        const dusk = solarVector(18, season);
+        const noon = solarVector(12, season);
+        assert.ok(dawn.elevation <= 0.03, `${season} dawn sun is still high: ${dawn.elevation}`);
+        assert.ok(dusk.elevation <= 0.03, `${season} dusk sun is still high: ${dusk.elevation}`);
+        assert.ok(noon.elevation > 0.48, `${season} noon sun is too low: ${noon.elevation}`);
+        assert.ok(solarVector(23, season).altitude < -0.5,
+            `${season} midnight sun must be below the horizon`);
+        assert.equal(solarVector(23, season).horizon, 0);
+    }
+    assert.ok(solarVector(12, "summer").elevation > solarVector(12, "autumn").elevation);
+    assert.ok(solarVector(12, "autumn").elevation > solarVector(12, "winter").elevation);
+    // The horizon ramp is continuous and reaches zero only below the horizon.
+    assert.ok(solarHorizonFactor(0) > 0 && solarHorizonFactor(0) < 0.2,
+        "sunrise starts the fade from a faint footprint, not a hard edge");
+    assert.ok(solarHorizonFactor(0.03) > 0.3 && solarHorizonFactor(0.03) < 0.6);
+    assert.ok(solarHorizonFactor(-0.02) === 0);
+    assert.equal(solarHorizonFactor(0.2), 1);
+});
+
+test("golden hour throws a clearly longer footprint than noon", () => {
+    const summerNoonRoof = buildingShadowFor(12, "summer", 1.45, 1.15, "clear");
+    const summerNoonBody = entityShadowFor(12, "summer", 1, "clear");
+    for (const season of ["summer", "winter"]) {
+        const dawnRoof = buildingShadowFor(6.25, season, 1.45, 1.15, "clear");
+        const noonRoof = buildingShadowFor(12, season, 1.45, 1.15, "clear");
+        const dawnBody = entityShadowFor(6.25, season, 1, "clear");
+        const noonBody = entityShadowFor(12, season, 1, "clear");
+        assert.ok(dawnRoof.reach > noonRoof.reach,
+            `${season} dawn roof must reach past its noon shadow: ${dawnRoof.reach} vs ${noonRoof.reach}`);
+        assert.ok(dawnBody.reach > noonBody.reach,
+            `${season} dawn body must reach past its noon shadow: ${dawnBody.reach} vs ${noonBody.reach}`);
+        // A summer dawn is the sharpest comparison: the sun was forced high in
+        // the old model and the two shadows were nearly the same shape.
+        if (season === "summer") {
+            assert.ok(dawnRoof.reach > noonRoof.reach * 1.8,
+                `summer dawn roof reach is not visibly longer: ${dawnRoof.reach} vs ${noonRoof.reach}`);
+            assert.ok(dawnBody.reach > noonBody.reach * 1.8,
+                `summer dawn body reach is not visibly longer: ${dawnBody.reach} vs ${noonBody.reach}`);
+        }
+        // Winter noon is already a low sun, so its shadow is long too; the
+        // winter dawn must still be the longest footprint in the year.
+        assert.ok(dawnRoof.reach >= summerNoonRoof.reach * 1.5
+            && dawnBody.reach >= summerNoonBody.reach * 1.2,
+            `winter dawn must be the longest shadow: ${dawnRoof.reach}/${summerNoonRoof.reach}`);
+        // A 06:15 footprint must be strong enough to read on the map, not a
+        // two-percent ghost that only a pixel-diff test can find.
+        assert.ok(dawnRoof.alpha >= 0.1, `${season} dawn roof shadow is too faint: ${dawnRoof.alpha}`);
+        assert.ok(dawnBody.alpha >= 0.15, `${season} dawn body shadow is too faint: ${dawnBody.alpha}`);
+    }
+});
+
+test("the seasonal sun height is continuous and anchored at mid-season", () => {
+    // The palette blends the seasons; the sun must blend with it. A name-only
+    // sun snapped every roof, body, canopy pool and ground shadow at each
+    // season boundary even while the ground colours were still mixing.
+    assert.ok(Math.abs(seasonalSunHeight(0.5) - 0.78) < 1e-9, "mid-spring height");
+    assert.ok(Math.abs(seasonalSunHeight(1.5) - 1.02) < 1e-9, "midsummer height");
+    assert.ok(Math.abs(seasonalSunHeight(2.5) - 0.72) < 1e-9, "mid-autumn height");
+    assert.ok(Math.abs(seasonalSunHeight(3.5) - 0.5) < 1e-9, "midwinter height");
+    assert.ok(Math.abs(seasonalSunStrength(1.5) - 0.80) < 1e-9);
+    for (const boundary of [0, 1, 2, 3, 4, 5]) {
+        const before = seasonalSunHeight(boundary - 0.001);
+        const after = seasonalSunHeight(boundary + 0.001);
+        assert.ok(Math.abs(before - after) < 0.003,
+            `the seasonal sun height jumped at ${boundary}: ${before} -> ${after}`);
+        const roofBefore = buildingShadowFor(12, "summer", 1.45, 1.15, "clear", boundary - 0.001);
+        const roofAfter = buildingShadowFor(12, "summer", 1.45, 1.15, "clear", boundary + 0.001);
+        assert.ok(Math.abs(roofBefore.reach - roofAfter.reach) < 1,
+            `a roof shadow jumped at the season boundary ${boundary}: ${roofBefore.reach} -> ${roofAfter.reach}`);
+    }
+    // The curve really moves over a season: midsummer noon is much shorter
+    // than the spring/summer shoulder, not a flat table step.
+    const shoulder = buildingShadowFor(12, "summer", 1.45, 1.15, "clear", 0.999);
+    const midsummer = buildingShadowFor(12, "summer", 1.45, 1.15, "clear", 1.5);
+    assert.ok(midsummer.reach < shoulder.reach - 8,
+        `the sun must climb through the season: ${shoulder.reach} -> ${midsummer.reach}`);
+});
+
+test("a tree pool stretches with the low sun and stays under the trunk", () => {
+    const noon = treeShadowFor(solarVector(12, "summer"), daylightState(12, "summer"), 1, 1);
+    const dawn = treeShadowFor(solarVector(6.25, "summer"), daylightState(6.25, "summer"), 1, 1);
+    assert.ok(dawn.radiusX > noon.radiusX * 1.6,
+        `the dawn pool must stretch along the crown: ${dawn.radiusX} vs ${noon.radiusX}`);
+    // The near edge of the pool has to stay under the tree. A full-length
+    // offset detached it and read as a second tree stump at golden hour.
+    assert.ok(dawn.offsetX + dawn.radiusX > 0,
+        "the stretched pool must still touch the trunk");
+    assert.ok(dawn.offsetX < 0, "a morning pool must point west");
 });
 
 test("morning mist follows moisture, season and weather", () => {

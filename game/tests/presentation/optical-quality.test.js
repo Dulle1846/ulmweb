@@ -295,6 +295,54 @@ test("the district badge band paints no live sun pool", () => {
     }
 });
 
+test("a district building projects one sun bar instead of a duplicated block", () => {
+    const original = {
+        zoomLevel: state.zoomLevel, zoom: state.zoom, seasonIndex: state.seasonIndex,
+        dayOfYear: state.dayOfYear, timeOfDay: state.timeOfDay, weather: state.weather,
+        canvas: state.canvas, settings: state.settings, selectedBuildingId: state.selectedBuildingId,
+    };
+    try {
+        state.zoomLevel = 2;
+        state.zoom = 0.42;
+        state.seasonIndex = 1;
+        state.dayOfYear = 150;
+        state.weather = "clear";
+        state.timeOfDay = 17.75;
+        state.canvas = { width: 800, height: 600 };
+        state.settings = { ...(state.settings || {}) };
+        state.selectedBuildingId = null;
+        const building = {
+            id: "district-bar-test", x: 2, y: 2, type: TYPE.HOUSE, footprintScale: 1,
+            hp: 10, maxHp: 10, dead: false,
+            isBuilding: () => true, isFriendly: () => true, isEnemy: () => false,
+        };
+        const dusk = fakeContext();
+        drawEntity(dusk.ctx, building, 0, 0.42, { x: 0, y: 0 });
+        const rotate = dusk.calls.find(([name]) => name === "rotate");
+        assert.ok(rotate, "a district footprint must be projected, not only translated");
+        assert.ok(Math.abs(rotate[1]) < 0.2,
+            "a 17:45 footprint points east: " + rotate[1]);
+        const shadowFill = dusk.calls.find(([name]) => name === "fillRect");
+        assert.ok(shadowFill && shadowFill[3] > 30,
+            "the shadow bar must be longer than the house: " + JSON.stringify(shadowFill));
+
+        state.timeOfDay = 12;
+        const noon = fakeContext();
+        drawEntity(noon.ctx, building, 0, 0.42, { x: 0, y: 0 });
+        const noonRotate = noon.calls.find(([name]) => name === "rotate");
+        assert.ok(noonRotate && Math.abs(noonRotate[1] + Math.PI / 2) < 0.2,
+            "a noon footprint points north: " + (noonRotate ? noonRotate[1] : "missing"));
+
+        state.timeOfDay = 23;
+        const night = fakeContext();
+        drawEntity(night.ctx, building, 0, 0.42, { x: 0, y: 0 });
+        assert.equal(night.calls.find(([name]) => name === "rotate"), undefined,
+            "no projected bar may survive after sunset");
+    } finally {
+        Object.assign(state, original);
+    }
+});
+
 test("aerial colour and fireflies cross their night boundaries without a pop", () => {
     const channels = hex => [1, 3, 5].map(index => parseInt(String(hex).slice(index, index + 2), 16));
     for (const boundary of [5.45, 18.55, 21.0]) {

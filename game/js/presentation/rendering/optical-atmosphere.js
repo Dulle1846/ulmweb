@@ -31,6 +31,7 @@ import { WATER_TYPE_BY_CODE, waterIceCoverAt } from '../../world/water.js';
 import {
     buildingShadowFor, daylightState, nightLightFactor, normalizeTimeOfDay, solarVector,
 } from './daylight.js';
+import { terrainSeasonPhase } from './terrain-palette.js';
 
 const TAU = Math.PI * 2;
 const MAX_AMBIENT_MOTES = 34;
@@ -129,14 +130,18 @@ export function beginOpticalFrame(overrides = {}) {
         reducedMotion: overrides.reducedMotion ?? state.settings?.reduceMotion === true,
     });
     const season = overrides.season ?? seasonNameFor(state.seasonIndex);
+    const seasonPhase = overrides.seasonPhase ?? terrainSeasonPhase(state.dayOfYear, state.seasonIndex);
     const hour = overrides.hour ?? state.timeOfDay;
     diagnostics.budget = budget;
-    diagnostics.sun = solarVector(hour, season);
+    // One continuous seasonal height for the shared sun. The old name-only
+    // reading snapped every shadow at a season boundary; the phase keeps the
+    // same curve the palette and the ground shader interpolate.
+    diagnostics.sun = solarVector(hour, season, seasonPhase);
     diagnostics.light = daylightState(hour, season);
     // The same reading the rooftop painter uses, so the proof can compare a
     // clear noon with a foggy noon without re-deriving the shadow in a test.
     diagnostics.shadow = buildingShadowFor(hour, season, 1, 1,
-        overrides.weather ?? state.weather);
+        overrides.weather ?? state.weather, seasonPhase);
     diagnostics.hazeAlpha = 0;
     diagnostics.waterRipples = 0;
     diagnostics.ambientMotes = 0;

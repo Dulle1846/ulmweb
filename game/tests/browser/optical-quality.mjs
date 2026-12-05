@@ -636,6 +636,21 @@ try {
     const winter = await capture("winter-frost", "Winter · frost");
     assert.ok(["frost", "none"].includes(winter.optical.ambientKind));
 
+    // Trees carry the third authored shadow path: their canopy pools are baked
+    // into the terrain raster. Frame the same wood at noon and at golden hour
+    // so the stretched pools and the sun-driven re-bake are visible evidence,
+    // not only a unit-test number.
+    await evaluateScene({ hour: 17.75, weather: "clear", day: 150, season: 1, tile: scene.forest, zoom: 1.2, refresh: true });
+    await page.waitForTimeout(700);
+    const forestDusk = await capture("forest-dusk", "Woods · 17:45 stretched canopy pools",
+        { hour: 17.75, zoom: 1.2 });
+    await evaluateScene({ hour: 12, weather: "clear", day: 150, season: 1, tile: scene.forest, zoom: 1.2, refresh: true });
+    await page.waitForTimeout(700);
+    const forestNoon = await capture("forest-noon", "Woods · 12:00 compact canopy pools",
+        { hour: 12, zoom: 1.2 });
+    assert.notEqual(forestDusk.hash, forestNoon.hash,
+        "the canopy pools must move when only the sun moves");
+
     // 1.6.2/1.6.10: moving only the sun, without the proof's explicit refresh,
     // must invalidate the settled canopy raster through the real content key
     // and then settle again on the new key. The canopy shade is baked, so this
@@ -652,11 +667,51 @@ try {
         "a quarter-hour sun change must invalidate the settled canopy raster");
     await page.waitForTimeout(900);
     await waitForTerrain();
-    const settledAfterSun = await page.evaluate(async () => {
-        const { isTerrainDetailSettled } = await import("./js/presentation/rendering/terrain.js");
-        return isTerrainDetailSettled();
+    const probeSunSettle = () => page.evaluate(async () => {
+        const { terrainDetailContentKeyForTest, terrainDetailStateForTest } =
+            await import("./js/presentation/rendering/terrain.js");
+        return {
+            ...terrainDetailStateForTest(),
+            key: terrainDetailContentKeyForTest(),
+        };
     });
-    assert.equal(settledAfterSun, true, "the re-baked canopy must settle again");
+    // waitForTerrain polls asynchronously; its true can be one frame stale, so
+    // give the freshly started slice a bounded window to finish and keep the
+    // whole trace for a failure. The requirement stays "the new key settles".
+    let settledAfterSun = await probeSunSettle();
+    const sunTrace = [settledAfterSun];
+    for (let step = 0; step < 10 && !settledAfterSun.settled; step++) {
+        await page.waitForTimeout(400);
+        settledAfterSun = await probeSunSettle();
+        sunTrace.push(settledAfterSun);
+    }
+    if (!settledAfterSun.settled) {
+        console.log("Terrain after sun: " + JSON.stringify(sunTrace, null, 2));
+        if (diagnostics.length) console.log("Diagnostics: " + JSON.stringify(diagnostics, null, 2));
+    }
+    assert.equal(settledAfterSun.settled, true, "the re-baked canopy must settle again");
+
+    // District footprints are the third authored shadow path and the one a
+    // player sees while planning a settlement. Frame the same house at noon and
+    // at golden hour: the offset rectangle must move with the sun instead of
+    // staying a fixed south-east stamp, and it must stay attached to the block.
+    await evaluateScene({
+        hour: 17.75, weather: "clear", tile: scene.shadowBuilding,
+        zoom: 0.42, zoomLevel: 2, refresh: true,
+    });
+    const districtDusk = await capture("district-dusk", "District · 17:45 footprint shadow",
+        { level: 2, zoom: 0.42, hour: 17.75 });
+    await evaluateScene({
+        hour: 12, weather: "clear", tile: scene.shadowBuilding,
+        zoom: 0.42, zoomLevel: 2, refresh: true,
+    });
+    const districtNoon = await capture("district-noon", "District · 12:00 footprint shadow",
+        { level: 2, zoom: 0.42, hour: 12 });
+    assert.notEqual(districtDusk.hash, districtNoon.hash,
+        "the district footprint must move between noon and golden hour");
+    assert.ok(districtDusk.optical.sun.shadowX > 0 && districtDusk.optical.sun.shadowY < 0,
+        "a 17:45 sun must throw the district footprint east-north-east: "
+        + JSON.stringify(districtDusk.optical.sun));
 
     const zoomShots = [];
     for (const [level, zoom] of [[1, 0.09], [2, 0.3], [3, 0.95], [4, 2.4], [5, 5.4]]) {
@@ -745,7 +800,7 @@ try {
         waterCrop: { a: waterCropA, b: waterCropB },
         shadowLuma,
         points: {
-            "1.6.1": "Rooftops, district footprints, trees and every visible person share one solar vector. buildingShadowFor() fades below the horizon and softens in fog without rotating; every visible body paints one sun-facing ground pool through paintEntityShadow(), counted per frame. The same-hour left/right asymmetry is negative at dawn.",
+            "1.6.1": "Rooftops, district footprints, trees, every visible person and the WebGL ground shader share one daily solar vector and one horizon ramp. The sun is on the horizon at 06:00/18:00, so golden hour throws a footprint more than twice the noon reach; the district frames prove the offset block moves with it. Fog softens and widens every caster without rotating it, and no solar footprint survives below the horizon. Every visible body paints one sun-facing ground pool through paintEntityShadow(), counted per frame.",
             "1.6.2": "The four building frames record dawn, noon, dusk and midnight solar azimuths and elevations.",
             "1.6.3": "Dusk/midnight frames include roof-anchored warm window lights, and the same-camera composed frame is measurably darker at 23:00 than noon and dusk; the unit test covers the full twilight blend at one-minute resolution.",
             "1.6.4": "The fog frame and a same-camera, same-zoom clear reference record moving fog banks and a measured screen-luminance lift.",

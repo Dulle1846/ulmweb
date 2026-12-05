@@ -1,13 +1,17 @@
 # Optische Qualität 1.6
 
-**Status:** implemented and verified in Chromium Canvas2D, last extended in the 3.113.16 release. The 26-frame optical proof, the terrain-stability browser reference and the full-strength relative cold-start gate are green; the live deployment check is recorded in the release changelog. Absolute p95/draw values remain in the CI artifact and are not re-claimed here.
+**Status:** implemented and verified in Chromium Canvas2D, last extended in the 3.113.17 release. The 30-frame optical proof and the daylight browser reference are green locally; the full-strength relative cold-start gate and Browser E2E run at this SHA in CI, and the live deployment check is recorded in the release changelog. Absolute p95/draw values remain in the CI artifact and are not re-claimed here.
 
 The realm already had a seasonal sun, a cached terrain layer, authored trees,
 weather overlays and five zoom bands. 1.6 does not add a second renderer or a
 second world model. It completes one **presentation-only optical layer** over
-those existing seams. 3.113.16 deepened 1.6.1 so roofs, trees and every visible
-body share one weather-aware sun footprint, and made a sun change re-bake the
-canopy shade at the control's own quarter-hour step:
+those existing seams. 3.113.16 gave roofs, trees and every visible body one
+weather-aware sun footprint and made a sun change re-bake the canopy shade at
+the control's quarter-hour step. 3.113.17 finished 1.6.1 and 1.6.2: the sun now
+follows a real daily arc with the horizon at 06:00/18:00, the WebGL ground
+shader reads the same vector and horizon ramp as the authored shadows, and
+golden hour throws a readable long footprint on roofs, bodies, districts and
+canopy pools instead of an almost-noon one.
 
 - `js/presentation/rendering/daylight.js` owns the shared solar vector, the
   daylight veil and the new `buildingShadowFor()` / `nightLightFactor()` reads.
@@ -24,12 +28,43 @@ performance mode and reduced motion. There are no hard on/off zoom switches in
 the optical path; `0.09x`, `0.3x`, `0.95x`, `2.4x` and `5.4x` are samples of the
 same functions, not separate effect tables.
 
+### 1.6.1/1.6.2 deep pass — one sun for every surface
+
+The sun used to keep a seasonal base and add a small daily term, so a summer
+sunrise was already about 47° above the horizon and its footprint looked almost
+like noon. The solar arc is now `sin((hour - 6) / 24 × 2π)` scaled by a
+continuous mid-season noon height (spring `0.78 rad`/45°, summer
+`1.02 rad`/58°, autumn `0.72 rad`/41°, winter `0.5 rad`/29°): the sun sits on
+the horizon at 06:00 and 18:00, highest at midsummer noon and below ground at
+midnight. The seasonal height blends with smoothstep across season boundaries,
+so shadows move over days instead of snapping when a season ends. Relative to
+its own noon reach, a 06:15 roof reaches about 2.15× at midsummer, 1.5× in
+spring, 1.4× in autumn and 1.1× in winter, whose noon is already a low sun; a
+body reaches 2.8×, 1.9×, 1.8× and 1.4×. The roof reach caps at the same maximum
+at the summer and winter dawn, so the winter dawn ties rather than exceeds the
+summer dawn.
+
+One horizon ramp (`(solar altitude + 0.01) / 0.09`) fades every caster at once.
+It starts from a faint footprint at sunrise, is at full strength by 06:15 and
+17:45, and reaches exactly zero by 18:10. The ground shader uses the same ramp
+and the same weather table, so a foggy noon diffuses the hill shadow by the
+same gain as a roof, and at 23:00 the ground carries no cast shadow at all; a
+small moonlit diffuse floor keeps the contours readable without pretending the
+moon is the sun. The shader's cached close-view frame now keys its sun at the
+control's quarter-hour step instead of a two-hour bucket, so the ground cannot
+lag behind the roofs. A district footprint is projected along the light as a
+rotated bar instead of a duplicated block; a body pool uses the same reach curve
+and stays attached at the feet; a canopy pool stretches along the wide crown
+axis while its near edge stays under the trunk. The automatic clock fades all of
+this continuously; the settings control resolves the same ramp at its own
+quarter-hour step, where 06:00→06:15 is the last visible shadow step.
+
 ## The ten points
 
 | Point | Player-visible result | Implementation | Evidence |
 |---|---|---|---|
-| **1.6.1 Dynamic shadows** | Rooftops, district footprints, trees, villagers, soldiers and deer share one sun. A low sun throws a longer shadow; noon keeps it short and northward; fog, rain, snow and storms diffuse the rooftop and body footprint instead of switching it off, while the baked canopy shade keeps its own sun-and-season contact (weather never forces a swamp re-bake); no solar footprint survives below the horizon. | `buildingShadowFor()` and `entityShadowFor()` in `daylight.js`; authored sprites in `building-art.js`; district footprints and `paintEntityShadow()` in `entities.js`; the tree pool in `terrain.js` uses the same elevation curve and re-bakes when the sun moves a quarter hour. | `optical-quality.test.js` covers azimuth/length, weather gain, penumbra softness, the below-horizon cutoff and the drawn entity ellipse. A unit test proves the canopy content key is identical across clear, fog, storm, rain, snow and overcast while a quarter-hour sun move still re-keys it. The browser proof records the shared shadow model at unit scale (the painter passes its own roof scale and height): a noon frame, the same noon in fog (alpha falls below half, reach unchanged, penumbra widens), a 17:45 villager frame with a painted body pool, a 23:00 villager frame with none, a noon rooftop frame, exterior 06:15/12:00/17:45 frames and a winter-dawn frame. The 06:15 exterior frame measures the dark-minority percentile on the west and east side of an open-ground building; the west side must be darker. Shadows live on the world canvas, outside the cached building sprite, so a long winter reach cannot be clipped. |
-| **1.6.2 Sun position** | Dawn, noon, dusk and midnight produce different shadow directions and light, and moving the sun control turns every shadow in the realm, not only the rooftops. | `solarVector()` returns elevation, azimuth, direction, `shadowX`/`shadowY` and a bounded step. `beginOpticalFrame()` records the same reading once per frame. The terrain content key quantises the hour to the control's quarter-hour step, so the baked canopy shade re-stages with the sun instead of waiting for a two-hour bucket. | Four building frames at 06:00, 12:00, 18:00 and 23:00; JSON diagnostics record azimuth, elevation, shadow direction and alpha. Unit tests prove that a person, a roof and a tree agree on the direction at the same instant. |
+| **1.6.1 Dynamic shadows** | Rooftops, district footprints, trees, villagers, soldiers, deer and the WebGL ground share one daily sun. At midsummer golden hour throws a roof footprint more than twice its noon reach (1.5× in spring, 1.4× in autumn, 1.1× in winter, whose noon is already low); noon keeps it short and northward. Fog, rain, snow and storms diffuse every roof and body footprint without switching it off or rotating it, while baked canopy pools follow the sun and season only (weather never forces a swamp re-bake). No solar footprint survives below the horizon, on the canvas or in the ground shader. | `solarVector()`, `solarHorizonFactor()`, `seasonalSunHeight()`, `buildingShadowFor()` and `entityShadowFor()` in `daylight.js`; authored sprites in `building-art.js`; projected district bars and `paintEntityShadow()` in `entities.js` (one cached sun pose per frame); the tree pool in `terrain.js`; `terrainSunState()` in `terrain-webgl.js` drives the shader's slope, step and strength from the same curves. | `optical-quality.test.js` covers azimuth/length, weather gain, penumbra softness, the below-horizon cutoff and the drawn entity ellipse. `terrain-sun.test.js` proves the shader reads the same vector, horizon and weather gain and reports zero strength at 23:00 and 18:10. `daylight.test.js` requires a horizon-level dawn sun in every season, a summer golden-hour roof/body reach of at least 1.8× noon and a continuous seasonal height across every boundary; `optical-quality.test.js` draws a real district building and asserts its projected bar rotates from east at 17:45 to north at noon and disappears at night. The browser proof records a noon frame, the same noon in fog (alpha below half, reach unchanged, penumbra wider), a 17:45 villager, a 23:00 villager with none, a noon rooftop, exterior 06:15/12:00/17:45 frames, a winter-dawn frame, the same house at the district band at noon and 17:45, and the same wood at noon and 17:45. The 06:15 exterior frame measures the dark-minority percentile on the west and east side of an open-ground building; the west side must be darker. Shadows live on the world canvas, outside the cached building sprite, so a long winter reach cannot be clipped. |
+| **1.6.2 Sun position** | Dawn, noon, dusk and midnight produce different shadow directions, lengths and light; moving the control turns every roof, body, district footprint, tree pool and the ground shader, not only the rooftops. | `solarVector()` returns elevation, signed altitude, azimuth, direction, `shadowX`/`shadowY`, a bounded step and the horizon factor. `daylightState()` shares the same daily sine. `beginOpticalFrame()` records the reading once per frame. The terrain content key and the shader's close-view cache both quantise the hour at the control's quarter-hour step. | Four building frames at 06:00, 12:00, 18:00 and 23:00; JSON diagnostics record elevation, azimuth, direction and alpha. `daylight.test.js` proves a horizon-level dawn/dusk in every season, a higher summer noon than winter, a continuous seasonal height and a longer ground-march step at dawn; `terrain-sun.test.js` proves the shader moves with the same vector and does not jump at a season boundary. |
 | **1.6.3 Time-of-day lighting** | Dawn/dusk warm the sun-facing side; night cools the map; warm windows fade through dusk instead of switching at midnight. | `daylightState()` returns a continuous `gradientStrength` and a mixed colour; `drawDaylightOverlay()` uses the same gradient mode at every hour, with all stops converging to the flat veil at strength 0. The night veil is `0.44 × night × season` (0.396 in summer, 0.519 in winter). `nightLightFactor()` and `drawNightLights()` place two roof-anchored warm panes and a soft glow over real buildings. | Unit tests sample the full 04:00–08:00 and 16:00–22:00 shoulders at one-minute steps and require no alpha step above 0.01, including the night-phase boundary at solar altitude −0.15; a recorder test proves the overlay stays in gradient mode across the 05:24–05:30 and 18:24–18:36 boundary samples, and the aerial colour is checked for a smooth channel change at both boundaries. The 23:00 frame requires `nightLights > 0`; every frame records phase and alpha. The player sheet includes the same founded realm at 23:00, where the corner sample falls to a moonlit blue and the windows are lit. |
 | **1.6.4 Fog** | Fog weather becomes four to seven slow, seeded banks over the lit world instead of a flat green wash. | `fogBanks()` / `drawFogBanks()`; a low per-frame veil (`0.008` core, `0.035` mid, `0.11` edge) plus four to seven seeded, stratified banks at `0.30–0.48` alpha. Each bank is a four-lobe radial sprite drawn at `2.1×` its `0.085–0.175` viewport-axis radius, so the core stays dense and the gaps stay green. The count and size are budget-capped. | A same-camera, same-zoom, same-day clear reference frame and the `fog` frame require `fogBanks >= 3` and a measured scene-luminance lift; unit test proves deterministic drift and the seven-bank cap. The player fog frame shows local banks over the village, not one uniform tint. |
 | **1.6.5 Vegetation in wind** | At rooftop/landscape zoom grass, the forest understory and loose canopy leaves move every frame; the baked crown silhouette keeps its authored seasonal wind and refreshes on the settled season/tick path. | Existing canopy wind; `drawGrasslandWindOverlay()` gains a bounded forest-understory pass plus two leaf clusters above each stable forest candidate, cached independently of the zoom fade. All loose leaves share one path and one fill per frame. The overlay advances on `performance.now()/1000` (or the explicit test clock), not `state.tick`, so it keeps moving between 750 ms simulation ticks; reduced motion still freezes it. `opticalWindMultiplier()` drives the seasonal motes. | Understory unit test checks the live stroke and asserts every loose leaf is batched into one fill, repeats the exact same clock, and proves the leaf x positions move on a later clock while `state.tick` is frozen; a zoom-through test proves the wind cache is not cleared by the fade. The leaf pass fades continuously with zoom instead of switching at a threshold. The spring/wind hash pair is only a smoke check because pollen also moves. The crown silhouette itself stays baked, while the loose leaves visibly respond per frame. |
@@ -37,7 +72,7 @@ same functions, not separate effect tables.
 | **1.6.7 Particle effects** | Pollen in spring, dust in summer, leaves in autumn, sparse frost in winter and fireflies on summer nights that fade in and out over a one-hour shoulder. Rain, snow and fog stay owned by weather. | `ambientKind()` / `ambientMotes()` / `drawAmbientMotes()`; deterministic positions and wind response, maximum 34 motes. | Four seasonal frames; unit tests cover kind selection, determinism, wind, the firefly fade, the aerial-colour boundary and the reduced-motion off path. |
 | **1.6.8 View distance / aerial perspective** | The screen edge is hazier than the centre; the effect grows with distance and fog, and turns cool at night. | `aerialPerspectiveFor()` / `drawAerialPerspective()` use one cached screen-sized radial gradient and a maximum alpha of 0.28. | Every frame records `hazeAlpha`; the landscape frame is the strongest; unit test caps fog haze. |
 | **1.6.9 Zoom-dependent optimisation** | Distant views use fewer motes, water samples and window lights; close views get the full budget. Tree/canopy LOD remains the existing forest LOD. | `opticalBudgetFor()` derives counts continuously from zoom/render scale/particle settings. Caps: 34 motes, 180 water samples, 6,000 examined water cells, 7 fog banks, 120 night lights. | Five zoom frames record the budget; test asserts distant `moteCount` is below ground-study; unit test checks continuity around the old thresholds. |
-| **1.6.10 No abrupt visual changes** | Preset changes and wheel zoom keep the old terrain raster while the next one is staged; the optical budget is a continuous function, not a threshold table; moving the sun re-bakes the canopy shade in the same staged raster instead of flashing bare ground. | Existing `updateCamera()` interpolation; cached detail transform; full-viewport low-coverage underlay in `terrain.js`; continuous optical budgets. Both the detail and overlay settle probes also compare the live raster content key, so a stale canvas cannot pass as settled. | Real `updateCamera(1/60)` trace moves from 0.3 to 2.4 and settles at the target. No optical effect changes its visible alpha at a zoom tier; the wind layer's early-return boundary coincides with an overlay alpha that is already zero, and the canopy leaves fade continuously from 0.45 to 0.95. The daylight overlay keeps one gradient mode through the twilight colour blend, and fireflies fade before their kind switches. A quarter-hour sun change only replaces the settled raster once the new one completes. |
+| **1.6.10 No abrupt visual changes** | Preset changes and wheel zoom keep the old terrain raster while the next one is staged; the optical budget is a continuous function, not a threshold table; moving the sun re-bakes the canopy shade in the same staged raster instead of flashing bare ground; sunrise and sunset shadows fade continuously instead of popping at a clock boundary. | Existing `updateCamera()` interpolation; cached detail transform; full-viewport low-coverage underlay in `terrain.js`; continuous optical budgets; one continuous solar horizon ramp shared by every caster. Both the detail and overlay settle probes also compare the live raster content key, so a stale canvas cannot pass as settled. | Real `updateCamera(1/60)` trace moves from 0.3 to 2.4 and settles at the target. No optical effect changes its visible alpha at a zoom tier; the wind layer's early-return boundary coincides with an overlay alpha that is already zero, and the canopy leaves fade continuously from 0.45 to 0.95. The daylight overlay keeps one gradient mode through the twilight colour blend, and fireflies fade before their kind switches. A quarter-hour sun change only replaces the settled raster once the new one completes. |
 
 ## Draw order and bounds
 
@@ -71,6 +106,8 @@ cannot leave a one-pixel seam.
 ```bash
 cd game
 node --test tests/presentation/optical-quality.test.js \
+  tests/presentation/daylight.test.js \
+  tests/rendering/terrain-sun.test.js \
   tests/presentation/grassland-render.test.js \
   tests/rendering/terrain-detail-grid.test.js
 npm run test:optical-quality
@@ -83,10 +120,11 @@ savanna/swamp profile separately; the loose canopy is batched into one fill so
 the 44-tuft overlay adds one path, not 88 independent fills.
 
 `npm run test:optical-quality` starts a real seed, pauses the clock and drives
-the production Canvas2D path. It captures 26 frames: four solar positions, the
+the production Canvas2D path. It captures 30 frames: four solar positions, the
 same noon in fog, a dusk villager shadow and a 23:00 villager frame with none,
 a noon rooftop shadow, exterior dawn/noon/dusk shadow frames, a winter-dawn
-long shadow, an open-water pair, the same-scene clear reference and fog frame,
+long shadow, the same district house at noon and 17:45, the same wood at noon
+and 17:45, an open-water pair, the same-scene clear reference and fog frame,
 spring pollen/wind, a summer firefly night, autumn leaves, winter frost and all
 five zoom bands. The water pair also carries a blue-only centre-crop signature,
 and the shadow pair uses a same-hour left/right asymmetry instead of an absolute
@@ -116,21 +154,27 @@ The full suite count is recorded in the release changelog after the final run.
   sole failures are its own timing buckets is sampled a second time.
 - 1.6.1/1.6.2 use authored, bounded cast shadows, not a per-pixel ray-marched
   shadow. A roof gets two fills (penumbra plus footprint). Every body at
-  rooftop zoom or closer gets one rotated ellipse; the district badge band and
-  the landscape band below a six-pixel cell keep their authored contact marks,
-  and the cached rooftop badge no longer bakes a second fixed pill, so noon has
-  exactly one body shadow and midnight has none. Weather softens roof and body pools by the same gain; canopy pools
+  rooftop zoom or closer gets one rotated ellipse; the district band gets one
+  projected bar per building; the landscape band below a six-pixel cell keeps
+  its authored contact marks, and the cached rooftop badge no longer bakes a
+  second fixed pill, so noon has exactly one body shadow and midnight has none.
+  The daily arc is stylised to the realm clock (sunrise/sunset exactly at
+  06:00/18:00, season sets the noon height); it is not an astronomical
+  ephemeris. The ground shader keeps its fixed three-sample march; only the
+  slope, step and strength inputs changed, so a GPU frame costs the same.
+  Weather softens roof, body and ground shadows by the same gain; canopy pools
   are baked and follow the sun and season only, because keying the raster on
-  weather re-rasterised a whole swamp viewport at every rain or fog transition. There is no world scan for either, so the cost is
-  bounded by the entities the culling pass already keeps. The exterior dawn
-  frame carries a dark-minority left/right assertion; the unit test covers the
-  noon and dusk directions and lengths. The dusk frame is visual evidence
-  because the warm gradient and the stand's own shade make a symmetric pixel
-  assertion unstable. Weather attenuation is a fixed table (clear 1, snow 0.58,
-  overcast 0.52, rain 0.42, storm 0.30, fog 0.24, unknown 0.85) applied to the
-  same direction and length; fog never turns a shadow into a different shape.
-  The cast shadow is painted outside the building sprite, so a long winter reach
-  cannot be clipped; the 06:15 winter frame records that longest reach.
+  weather re-rasterised a whole swamp viewport at every rain or fog transition.
+  There is no world scan for either, so the cost is bounded by the entities the
+  culling pass already keeps. The exterior dawn frame carries a dark-minority
+  left/right assertion; the unit test covers the noon and dusk directions and
+  lengths. The dusk frame is visual evidence because the warm gradient and the
+  stand's own shade make a symmetric pixel assertion unstable. Weather
+  attenuation is a fixed table (clear 1, snow 0.58, overcast 0.52, rain 0.42,
+  storm 0.30, fog 0.24, unknown 0.85) applied to the same direction and length;
+  fog never turns a shadow into a different shape. The cast shadow is painted
+  outside the building sprite, so a long winter reach cannot be clipped; the
+  06:15 winter frame records that capped reach.
 - 1.6.5 moves ground vegetation, understory, loose canopy leaves and motes
   every frame. The baked crown silhouette keeps the existing canopy wind and
   does not sway independently between terrain-cache rebuilds, avoiding a

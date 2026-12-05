@@ -10,6 +10,7 @@ import { PLAN, normalizeLayout, roomsOf } from '../building-layout.js';
 import { getRoomFurniturePlan, MAX_FURNITURE_PER_ROOM } from '../../systems/furniture.js';
 import { buildingFormFor } from '../../world/building-forms.js';
 import { buildingShadowFor, daylightState } from './daylight.js';
+import { terrainSeasonPhase } from './terrain-palette.js';
 
 // Cost of rebuilding a structure in the workshop, in materials.
 export const REBUILD_COST = {
@@ -251,14 +252,21 @@ let buildingLightValue = null;
 // One solar reading per time/season. Building sprites are already rebuilt at
 // the simulation tick, so this only prevents a second trig pass per structure.
 function currentBuildingLight() {
-    const key = String(state.timeOfDay) + '|' + String(state.seasonIndex);
+    const day = Number(state.dayOfYear) || 0;
+    const seasonIndex = Math.max(0, Math.min(3, Number(state.seasonIndex) || 0));
+    // The continuous season phase moves the sun every day, so the light key
+    // must include the day: an hour/season key alone would hold yesterday's
+    // noon height across the whole season.
+    const key = String(state.timeOfDay) + '|' + String(day) + '|' + String(seasonIndex);
     if (key === buildingLightKey) return buildingLightValue;
-    const season = BUILDING_SEASONS[Math.max(0, Math.min(3, Number(state.seasonIndex) || 0))];
+    const season = BUILDING_SEASONS[seasonIndex];
+    const seasonPhase = terrainSeasonPhase(day, seasonIndex);
     buildingLightKey = key;
     buildingLightValue = {
         season,
+        seasonPhase,
         key,
-        shadow: buildingShadowFor(state.timeOfDay, season, 1, 1),
+        shadow: buildingShadowFor(state.timeOfDay, season, 1, 1, "clear", seasonPhase),
         light: daylightState(state.timeOfDay, season),
     };
     return buildingLightValue;
@@ -391,7 +399,7 @@ function paintBuildingSolarShadow(ctx, e, sx, sy, cellPx) {
     const top = sy + cellPx / 2 - h / 2;
     const lightNow = currentBuildingLight();
     const solarShadow = buildingShadowFor(state.timeOfDay, lightNow.season, scale * 1.45, 1.15,
-        state.weather || "clear");
+        state.weather || "clear", lightNow.seasonPhase);
     if (solarShadow.alpha <= 0.002) return;
     ctx.save();
     // A penumbra pass under the hard footprint. Clear weather keeps it narrow,

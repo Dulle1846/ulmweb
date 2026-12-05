@@ -5,10 +5,10 @@
     "height": 700
   },
   "tile": {
-    "x": 114,
-    "y": 46,
-    "type": "oakwood",
-    "label": "Oakwood",
+    "x": 80,
+    "y": 32,
+    "type": "ancient",
+    "label": "Ancient Woodland",
     "age": "ancient",
     "world": {
       "width": 176,
@@ -24,6 +24,6 @@
     "width": 500,
     "height": 500
   },
-  "sourceHash": "605c94050022531d",
+  "sourceHash": "792cb9883b2818cf",
   "note": "Real 500×500 crop of the saved summer-dawn frame on the oak tile. The horizontal ground vapour is drawn by drawForestMist; the warm veil is the daylight overlay."
 }

@@ -51,6 +51,7 @@ import { treeVegetationHedgeAt, treeVegetationSaplingsAt, treeVegetationStumpsAt
 import { geologyMarkerAt } from '../../systems/geology.js';
 import { forestFaunaAt, forestFaunaSignAt, forestInsectAt } from '../../systems/forest-fauna.js';
 import { daylightState, forestMistFactor, solarVector, treeShadowFor } from './daylight.js';
+import { terrainSeasonPhase } from './terrain-palette.js';
 import {
     forestBareShare, forestCanopyContrast, forestColorblind, forestMotionScale, forestParticleScale,
     forestPhenologyAt, forestPresentationProfileForStand, forestRenderTuning, forestSnowRetention,
@@ -154,6 +155,34 @@ export function isTerrainOverlaySettled() {
 // whole swamp viewport; this probe keeps that regression out for good.
 export function terrainDetailContentKeyForTest() {
     return detailContentKey();
+}
+
+// A read-only probe for browser proofs. When a re-bake does not settle, the
+// failing build's stage and cursor say whether it is stalled, restarting or
+// simply waiting for the content-settle window, instead of only a false.
+export function terrainDetailStateForTest() {
+    const camera = state.camera || {};
+    return {
+        settled: isTerrainDetailSettled(),
+        detailKey: detailState?.key ?? null,
+        detailZoom: detailState?.zoom ?? null,
+        detailCamX: detailState?.camX ?? null,
+        detailCamY: detailState?.camY ?? null,
+        buildKey: detailBuild?.key ?? null,
+        buildZoom: detailBuild?.zoom ?? null,
+        buildCamX: detailBuild?.camX ?? null,
+        buildCamY: detailBuild?.camY ?? null,
+        buildSteps: detailBuild?.steps ?? 0,
+        buildWorkMs: detailBuild ? Math.round(detailBuild.workMs) : 0,
+        baseDone: detailBuild?.baseDone ?? null,
+        toothDone: detailBuild?.toothDone ?? null,
+        inkDone: detailBuild?.inkDone ?? null,
+        grainDone: detailBuild?.grainDone ?? null,
+        cursor: detailBuild?.cursor ? { ...detailBuild.cursor } : null,
+        liveZoom: Number(state.zoom) || 0,
+        liveCamX: Number(camera.x) || 0,
+        liveCamY: Number(camera.y) || 0,
+    };
 }
 
 export function drawTerrain(ctx) {
@@ -1868,7 +1897,11 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
     const climate = seasonalState(dayOfYear, climateKey);
     const seasonName = ["spring", "summer", "autumn", "winter"][climate.season] || "summer";
     const hour = Number(state.timeOfDay);
-    const sun = solarVector(Number.isFinite(hour) ? hour : 12, seasonName);
+    // One continuous seasonal height, the same curve the palette and the
+    // ground shader use. A name-only sun snapped every canopy pool at a season
+    // boundary even while the ground colours were blending.
+    const sun = solarVector(Number.isFinite(hour) ? hour : 12, seasonName,
+        terrainSeasonPhase(dayOfYear, state.seasonIndex));
     const treeLight = daylightState(Number.isFinite(hour) ? hour : 12, seasonName);
     const forests = state.worldOptions?.forests ?? 52;
     const bounds = visibleTileBounds({

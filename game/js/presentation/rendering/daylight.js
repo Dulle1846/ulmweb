@@ -116,14 +116,75 @@ function rgba(hex, alpha) {
     return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-// A single solar vector drives the canopy shafts, tree shadows and the WebGL
-// shadow march. The sun rises in the east at 06:00, crosses south at noon and
-// sets west at 18:00; its seasonal height still comes from the calendar.
-export function solarVector(value, season = "summer") {
+// Noon height of the daily solar arc, in radians, anchored at mid-season like
+// the terrain palette: spring 0.78 (45°), summer 1.02 (58°), autumn 0.72
+// (41°), winter 0.5 (29°). The whole daily arc scales with this height. The
+// previous model kept a seasonal base and added a small daily term, so sunrise
+// was already 25-49 degrees above the horizon and a golden-hour roof shadow
+// looked almost identical to its noon shadow. The daily arc now reaches the
+// horizon at 06:00 and 18:00 in every season.
+const SEASONAL_SUN_HEIGHT = Object.freeze([0.78, 1.02, 0.72, 0.5]);
+const SEASONAL_SUN_STRENGTH = Object.freeze([0.62, 0.80, 0.60, 0.55]);
+
+function seasonalBlend(phase, values) {
+    const raw = Number(phase);
+    if (!Number.isFinite(raw)) return null;
+    const wrapped = ((raw % 4) + 4) % 4;
+    // Anchor the authored value at mid-season, matching the terrain palette:
+    // midsummer is the highest sun, not the first day of summer. Smoothstep
+    // leaves both sides of every boundary with zero slope, so a season change
+    // moves the shadows over days instead of snapping them in one frame.
+    const anchored = ((wrapped - 0.5) % 4 + 4) % 4;
+    const lower = Math.floor(anchored) % 4;
+    const t = anchored - Math.floor(anchored);
+    const smooth = t * t * (3 - 2 * t);
+    return values[lower] + (values[(lower + 1) % 4] - values[lower]) * smooth;
+}
+
+// Continuous seasonal curves shared by the authored shadows and the ground
+// shader. A caller with only a season name keeps the old mid-season table.
+export function seasonalSunHeight(phase) {
+    return seasonalBlend(phase, SEASONAL_SUN_HEIGHT) ?? SEASONAL_SUN_HEIGHT[1];
+}
+
+export function seasonalSunStrength(phase) {
+    return seasonalBlend(phase, SEASONAL_SUN_STRENGTH) ?? SEASONAL_SUN_STRENGTH[1];
+}
+
+export function sunHeightForSeason(season) {
+    const index = ["spring", "summer", "autumn", "winter"].indexOf(season);
+    return SEASONAL_SUN_HEIGHT[index >= 0 ? index : 1];
+}
+
+// One horizon owner for the cast-shadow fade. The value is continuous from
+// below the horizon to the first ten minutes of daylight, so a sunrise shadow
+// grows in instead of popping on at 06:00; by 06:15 it is at full strength and
+// a sunset shadow is gone before 18:10. The signed solar altitude comes from
+// daylightState(), so every caster and the ground shader agree.
+export function solarHorizonFactor(altitude) {
+    const value = Number(altitude);
+    if (!Number.isFinite(value)) return 1;
+    return clamp01((value + 0.01) / 0.09);
+}
+
+// A single solar vector drives the canopy shafts, tree shadows, the authored
+// roofs and the WebGL shadow march. The sun rises in the east at 06:00, crosses
+// south at noon and sets west at 18:00. Its elevation follows the same daily
+// sine as daylightState(), scaled by the season's noon height, so a low sun
+// really is low: the dusk reach is more than double the noon reach, and the
+// ground shader can fade its cast shadows out at the same instant the roofs do.
+export function solarVector(value, season = "summer", seasonPhase = null) {
     const hour = normalizeTimeOfDay(value);
-    const dayAltitude = Math.sin(((hour - 6) / HOURS_PER_DAY) * TWO_PI);
-    const seasonal = season === "winter" ? 0.5 : season === "summer" ? 0.82 : 0.65;
-    const elevation = Math.max(0.12, Math.min(1.18, seasonal + dayAltitude * 0.38));
+    const altitude = Math.sin(((hour - 6) / HOURS_PER_DAY) * TWO_PI);
+    const continuous = Number(seasonPhase);
+    const seasonal = seasonPhase !== null && seasonPhase !== undefined
+        && Number.isFinite(continuous)
+        ? seasonalSunHeight(continuous)
+        : sunHeightForSeason(season);
+    // Geometry needs a sun above the ground: at the horizon the shadow is
+    // faded out by solarHorizonFactor() anyway, and a zero tangent would turn
+    // the shader march into a divide by zero.
+    const elevation = Math.max(0.02, seasonal * altitude);
     const azimuth = ((hour - 6) / 12) * Math.PI;
     const x = Math.cos(azimuth) * Math.cos(elevation);
     const y = Math.sin(azimuth) * Math.cos(elevation);
@@ -131,11 +192,14 @@ export function solarVector(value, season = "summer") {
     const length = Math.hypot(x, y) || 1;
     const tan = Math.tan(elevation);
     return {
-        hour, elevation, azimuth,
+        hour, elevation, altitude, azimuth,
         direction: [x, y, z],
         shadowX: -x / length,
         shadowY: -y / length,
+        // A low sun needs a longer ground march. The shader still walks three
+        // fixed samples, so the step grows instead of the sample count.
         step: Math.max(0.55, Math.min(3, 1.05 / Math.max(0.25, tan))),
+        horizon: solarHorizonFactor(altitude),
     };
 }
 
@@ -164,8 +228,8 @@ export function shadowWeatherGain(weather = "clear") {
 // helper is used by rooftop buildings and district footprints so a zoom step
 // cannot silently switch back to a fixed south-east stamp. Weather only scales
 // the contrast; direction, length and the below-horizon cutoff stay physical.
-export function buildingShadowFor(value, season = "summer", scale = 1, height = 1, weather = "clear") {
-    const sun = solarVector(value, season);
+export function buildingShadowFor(value, season = "summer", scale = 1, height = 1, weather = "clear", seasonPhase = null) {
+    const sun = solarVector(value, season, seasonPhase);
     const light = daylightState(value, season);
     const lift = Math.max(0.35, Math.min(6, Number(scale) || 1));
     const body = Math.max(0.4, Math.min(4, Number(height) || 1));
@@ -180,10 +244,10 @@ export function buildingShadowFor(value, season = "summer", scale = 1, height = 
     // No solar shadow survives below the horizon. The old 0.035 floor left a
     // visible black footprint at 23:00; the horizon ramp fades it out before
     // sunset instead of pretending the moon casts the same shadow.
-    // Start the ramp at the horizon shoulder. Below -0.03 no footprint is
-    // allowed; a faint sunset shadow at 18:00 is still readable and is gone by
-    // 18:10, when the solar altitude is already negative.
-    const horizon = clamp01((light.altitude + 0.03) / 0.2);
+    // The shared horizon ramp is at full strength by 06:15/17:45, so golden
+    // hour really throws a long readable shadow, and it reaches zero just
+    // after sunset instead of leaving a footprint below the horizon.
+    const horizon = solarHorizonFactor(light.altitude);
     const gain = shadowWeatherGain(weather);
     return {
         x: sun.shadowX * reach,
@@ -206,16 +270,19 @@ export function buildingShadowFor(value, season = "summer", scale = 1, height = 
 // and a tree always agree about where the light comes from. Returns a rotated
 // ground ellipse: (x, y) is the offset from the feet, `angle` follows the
 // shadow, and `alpha` already includes weather, daylight and the horizon.
-export function entityShadowFor(value, season = "summer", scale = 1, weather = "clear") {
-    const sun = solarVector(value, season);
+export function entityShadowFor(value, season = "summer", scale = 1, weather = "clear", seasonPhase = null) {
+    const sun = solarVector(value, season, seasonPhase);
     const light = daylightState(value, season);
     const s = Math.max(0.2, Math.min(8, Number(scale) || 1));
     const gain = shadowWeatherGain(weather);
-    const horizon = clamp01((light.altitude + 0.03) / 0.2);
+    const horizon = solarHorizonFactor(light.altitude);
     const low = Math.max(0, 1.18 - Math.min(1.18, sun.elevation));
     // A small body is roughly a fifth of a roof, so the same normalized curve
-    // is scaled down instead of copied with another magic constant.
-    const reach = Math.min(22 * s, (0.55 + low * 1.45) * 4.6 * s);
+    // is scaled down instead of copied with another magic constant. The 8.2
+    // factor is what makes a 17:45 villager read as a cast shadow on the grass
+    // rather than a dark smudge under the boots; the noon cap keeps the pool
+    // short and grounded.
+    const reach = Math.min(26 * s, (0.55 + low * 1.45) * 8.2 * s);
     const offsetY = sun.shadowY * reach * 0.72;
     return {
         x: sun.shadowX * reach,
@@ -248,14 +315,19 @@ export function treeShadowFor(sun, light, scale = 1, ageScale = 1, shore = false
     const age = Math.max(0.4, Math.min(3, finiteOr(ageScale, 1)));
     const elevation = Math.max(0.12, Math.min(1.18, finiteOr(sun?.elevation, 0.8)));
     const low = Math.max(0, 1.18 - elevation);
-    const horizon = light ? clamp01((finiteOr(light.altitude, 1) + 0.03) / 0.2) : 1;
+    const horizon = light ? solarHorizonFactor(finiteOr(light.altitude, 1)) : 1;
     const reach = (4.5 + age * 2.2) * s * (0.72 + low * 1.45);
     const result = out || { reach: 0, offsetX: 0, offsetY: 0, radiusX: 0, radiusY: 0, alpha: 0 };
     result.reach = reach;
-    result.offsetX = finiteOr(sun?.shadowX, 0.35) * reach;
-    result.offsetY = finiteOr(sun?.shadowY, -0.2) * reach * 0.55;
-    result.radiusX = (shore ? 9.5 : 7.4) * s * age;
-    result.radiusY = (shore ? 2.9 : 2.5) * s * (0.7 + age * 0.3);
+    // Keep the near edge under the trunk: the old full-length offset detached
+    // the pool from the tree at a low sun. A third of the reach is enough to
+    // show the direction while the stretched radius carries the length.
+    result.offsetX = finiteOr(sun?.shadowX, 0.35) * reach * 0.34;
+    result.offsetY = finiteOr(sun?.shadowY, -0.2) * reach * 0.34;
+    // A canopy pool is a ground projection, not a circle. A low sun stretches
+    // it along the wide axis of the crown; a noon pool stays a compact ellipse.
+    result.radiusX = (shore ? 9.5 : 7.4) * s * age * (1 + low * 0.9);
+    result.radiusY = (shore ? 2.9 : 2.5) * s * (0.7 + age * 0.3) * (0.9 + low * 0.18);
     // Canopy pools are baked into the terrain raster. Weather must not key that
     // raster: a swamp rain/fog transition would re-rasterise the whole viewport
     // and cost more than the pool is worth. The sun and season already move it;
