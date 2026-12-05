@@ -567,6 +567,7 @@ async function checkPanel(session) {
 
 async function openCommandTab(session, tab) {
     const {page, runFor} = session;
+    const baseSeq = await page.evaluate(() => Number(window.__panelTiming?.seq) || 0);
     const opened = await page.evaluate(tab => {
         const visible = element => {
             if (!element) return false;
@@ -585,7 +586,17 @@ async function openCommandTab(session, tab) {
         return true;
     }, tab);
     assert.equal(opened, true, "the " + tab + " command tab must open");
-    await runFor(300);
+    // Heavy panels hydrate across animation frames. A fixed pause can capture
+    // a half-mounted register on a loaded runner (the filter bar mounts after
+    // the summary), so wait for the panel's own completion record instead.
+    let hydrated = false;
+    for (let guard = 0; guard < 120 && !hydrated; guard++) {
+        await runFor(100);
+        hydrated = await page.evaluate(([tabName, seq]) => Boolean(window.__panelTiming &&
+            window.__panelTiming.panel === tabName && window.__panelTiming.complete === true &&
+            Number(window.__panelTiming.seq) > seq), [tab, baseSeq]);
+    }
+    assert.equal(hydrated, true, "the " + tab + " panel must finish hydrating");
     return page.evaluate(() => {
         const modal = document.getElementById("command-modal");
         const content = document.getElementById("command-panel-content");
