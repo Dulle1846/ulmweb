@@ -90,20 +90,20 @@ function runSliced(days) {
     // instead of completing inside its first slice.
     setDailyLandSliceMsForTest(0.0001);
     try {
-    for (let day = 0; day < days; day++) {
-        const before = state.tick;
-        updateSimulation();
-        assert.equal(state.tick, before + 1, "the tick advances once per day");
-        let frames = 0;
-        while (hasPendingAnnualMaintenance()) {
-            advanceAnnualMaintenance();
-            frames += 1;
-            assert.equal(state.tick, before + 1,
-                "no simulation tick may run while the day finishes in slices");
-            assert.ok(frames < 40, "the sliced day must always finish");
+        for (let day = 0; day < days; day++) {
+            const before = state.tick;
+            updateSimulation();
+            assert.equal(state.tick, before + 1, "the tick advances once per day");
+            let frames = 0;
+            while (hasPendingAnnualMaintenance()) {
+                advanceAnnualMaintenance();
+                frames += 1;
+                assert.equal(state.tick, before + 1,
+                    "no simulation tick may run while the day finishes in slices");
+                assert.ok(frames < 40, "the sliced day must always finish");
+            }
+            assert.ok(frames >= 6, "the forced slice must spread the day over frames");
         }
-        assert.ok(frames >= 6, "the forced slice must spread the day over frames");
-    }
     } finally {
         setDailyLandSliceMsForTest(5);
         setAnnualMaintenanceSlicing(false);

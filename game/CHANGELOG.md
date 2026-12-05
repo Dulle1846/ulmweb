@@ -50,11 +50,13 @@ suite and the 26-frame optical proof are green on this tree; the same-SHA
 Browser E2E and the swamp-vs-savanna cold-start comparison remain the release
 gates. On this VM the cold-start p95 sits on the 33.4 ms scheduler bucket in
 both climates, so only its relative delta and long-task count are readable
-locally; CI is authoritative. The measured comparison on the final tree was a 0 ms
-p95 delta and 0.7-2.6 ms app work across the green runs, with zero long tasks in either climate, inside the
-unchanged 3 ms app-work budget on a quiet runner; on a loaded runner both
-climates scale together, and the frame, long-task and relative gates still
-hold. No budget was widened and no render scale or
+locally; CI is authoritative. Across the green runs the comparison held a 0 ms
+p95 delta and 0.7-3.0 ms of app work, with zero long tasks in either climate;
+the final run sat exactly on the unchanged 3 ms app-work budget, and on a
+loaded runner both climates scale together while the frame, long-task and
+relative gates still hold. The budget is checked between steps, so a single
+step (a mature wetland's fauna pass) still runs uninterrupted; what changed is
+that the four passes no longer share one frame. No budget was widened and no render scale or
 frame limit changed; the save schema and the deterministic simulation are
 untouched.
 

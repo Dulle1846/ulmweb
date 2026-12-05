@@ -200,6 +200,7 @@ let annualFinishPending = null;
 let pendingDayPhase = 0;
 let pendingDayNewborn = null;
 let pendingSettlementNeeds = false;
+// Cursor for the sliced land pass; beginDailyLand() is its day owner.
 let pendingDayLandStep = 0;
 
 export function setAnnualMaintenanceSlicing(enabled) {
@@ -211,7 +212,7 @@ export function resetAnnualMaintenance() {
     annualFinishPending = null;
     pendingDayPhase = 0;
     pendingDayNewborn = null;
-    pendingDayLandStep = 0;
+    beginDailyLand();
 }
 
 export function hasPendingAnnualMaintenance() {
@@ -367,11 +368,18 @@ export function finishAnnualMaintenanceForSave() {
     return true;
 }
 
+// Single owner for the per-day land cursor: every new day starts its land pass
+// at the first step, so a pass that was finished synchronously by a save cannot
+// leak its cursor into the next day.
+function beginDailyLand() {
+    pendingDayLandStep = 0;
+}
+
 function finishSimulationTick(newborn, splitDaily = false) {
     pendingDayPhase = 0;
     pendingDayNewborn = newborn;
     pendingSettlementNeeds = false;
-    pendingDayLandStep = 0;
+    beginDailyLand();
     const previousSeason = Number(state.seasonIndex) || 0;
     state.seasonIndex = Math.floor(state.dayOfYear / 100) % 4;
     // A live Explore survey must not keep displaying last season's density.
@@ -462,7 +470,15 @@ function finishDailyMiddle(newborn) {
 // fauna and pannage in a single frame; on the low-end profile that was the
 // frame that missed its deadline. Headless callers and saves always run every
 // step synchronously through finishDailyLand().
-const DAILY_LAND_STEPS = 4;
+const DAILY_LAND_STEPS = [
+    () => { updateFields(); },
+    () => {
+        updateForestSuccession();
+        if (state.resourceGeography) regrowForests(400, { slice: state.tick % 400, slices: 400 });
+    },
+    () => { updateForestFauna(); },
+    () => { updateForestPannage(); },
+];
 // Five milliseconds is about a third of the 16.7 ms frame once world drawing is
 // paid. Tests can lower it to force every step onto its own frame.
 let dailyLandSliceMs = 5;
@@ -480,35 +496,24 @@ export function dailyLandProgressForTest() {
     return { phase: pendingDayPhase, step: pendingDayLandStep };
 }
 
-function runDailyLandStep(step) {
-    if (step === 0) {
-        updateFields();
-    } else if (step === 1) {
-        updateForestSuccession();
-        if (state.resourceGeography) regrowForests(400, { slice: state.tick % 400, slices: 400 });
-    } else if (step === 2) {
-        updateForestFauna();
-    } else {
-        updateForestPannage();
-    }
-}
-
 // Returns true when the whole pass is done. A single step is never interrupted:
 // the budget is checked between steps, so every system still runs exactly once
-// per day in order.
+// per day in order. The cursor is reset by the next day's beginDailyLand() and
+// by resetAnnualMaintenance(), never mid-pass.
 function advanceDailyLand(budgetMs = 0) {
     const started = budgetMs > 0 ? performance.now() : 0;
-    while (pendingDayLandStep < DAILY_LAND_STEPS) {
-        runDailyLandStep(pendingDayLandStep);
+    while (pendingDayLandStep < DAILY_LAND_STEPS.length) {
+        DAILY_LAND_STEPS[pendingDayLandStep]();
         pendingDayLandStep += 1;
         if (budgetMs > 0 && performance.now() - started >= budgetMs) break;
     }
-    return pendingDayLandStep >= DAILY_LAND_STEPS;
+    return pendingDayLandStep >= DAILY_LAND_STEPS.length;
 }
 
+// Synchronous completion for headless callers and saves. The cursor is reset by
+// the day that follows, so a finished pass cannot skip or repeat a step.
 function finishDailyLand() {
     advanceDailyLand(0);
-    pendingDayLandStep = 0;
 }
 
 function finishDailyEconomy() {
