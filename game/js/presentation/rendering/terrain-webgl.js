@@ -15,7 +15,7 @@ import { state } from '../../core/state.js';
 import { getHeightAt, worldWidth, worldHeight } from '../../world/world.js';
 import { getRoadTiles } from '../../systems/roads.js';
 import { seasonPhase } from '../../world/season.js';
-import { terrainShaderPaletteForPhase } from './terrain-palette.js';
+import { groundExposureForPhase, terrainShaderPaletteForPhase } from './terrain-palette.js';
 import { buildTerrainAtlas, TERRAIN_ATLAS_COLUMNS, TERRAIN_ATLAS_ROWS, TERRAIN_ATLAS_VARIANTS } from './terrain-atlas.js';
 import { buildHeightOcclusion } from './terrain-ao.js';
 import { seasonalSunStrength, shadowWeatherGain, solarHorizonFactor, solarVector } from './daylight.js';
@@ -663,7 +663,10 @@ void main() {
         // white patch that reads as snow in July.
         float alpine = smoothstep(0.62, 0.86, elevW) * (1.0 - 0.30 * uSummer);
         float coldGround = smoothstep(0.28, 0.08, tempW) * (1.0 - 0.22 * uSummer);
-        float snow = clamp(alpine + coldGround + uSnowBias, 0.0, 1.0);
+        // The Canvas winter keeps green and brown ground under broken snow; a
+        // full coldGround + snowBias sum whited out the same realm in WebGL.
+        // Both contributors stay readable but no longer cover every pasture.
+        float snow = clamp(alpine + coldGround * 0.72 + uSnowBias * 0.55, 0.0, 1.0);
         // The carve wall around rivers is a one-texel drop in the data. It must
         // read as a bank, not as a ring of cliffs, so slopes near water are masked.
         float cliff = smoothstep(0.035, 0.095, slope) * (1.0 - snow * 0.70) * (1.0 - max(shoreCalm, bankClean));
@@ -1485,16 +1488,10 @@ export function terrainSunState(phase) {
     ];
     const weather = String(state.weather || "").toLowerCase();
     const zoom = Number(state.zoom) || 1;
-    // The baked Canvas floor, with its seasonal tint and painted grass, is
-    // brighter than the shader's material stack in summer and nearly equal in
-    // winter. This one smooth curve is anchored on the same phase as the
-    // palette: +28% at midsummer, +12% at the spring/autumn shoulders and -4%
-    // at midwinter, continuous across the calendar boundary. It is a colour
-    // grade, not a second sun; direction, shadow and horizon stay untouched.
-    const exposure = 0.96 + 0.16 * (1 + Math.cos((wrapped - 1) * Math.PI / 2));
     return {
         direction,
-        exposure,
+        // Owned with the seasonal palette; see groundExposureForPhase().
+        exposure: groundExposureForPhase(wrapped),
         shadowX: solar.shadowX,
         shadowY: solar.shadowY,
         slope: Math.max(0.25, Math.tan(elevation)),

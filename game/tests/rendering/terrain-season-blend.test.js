@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-    seasonWeights, terrainPaletteFor, terrainPaletteForPhase, terrainShaderPaletteForPhase,
+    groundExposureForPhase, seasonWeights, terrainPaletteFor, terrainPaletteForPhase, terrainShaderPaletteForPhase,
 } from "../../js/presentation/rendering/terrain-palette.js";
 import { seasonPhase } from "../../js/world/season.js";
 
@@ -12,6 +12,11 @@ test("the season phase follows the realm calendar", () => {
     assert.equal(seasonPhase(399), 3.99);
     assert.equal(seasonPhase(400), 0);
     assert.equal(seasonPhase(undefined, 2), 2);
+    assert.ok(Math.abs(groundExposureForPhase(1) - 1.28) < 1e-9, "summer exposure is anchored at 1.28");
+    assert.ok(Math.abs(groundExposureForPhase(3) - 0.96) < 1e-9, "winter exposure is anchored at 0.96");
+    assert.ok(Math.abs(groundExposureForPhase(0) - 1.12) < 1e-9, "the shoulder exposure is 1.12");
+    assert.ok(Math.abs(groundExposureForPhase(4) - groundExposureForPhase(0)) < 1e-9,
+        "the exposure has no seam at the calendar wrap");
 });
 
 test("season weights stay normalised and share the boundary", () => {

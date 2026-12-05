@@ -39,12 +39,17 @@ The optional WebGL2 ground received its first player-view visual audit. The new
 `npm run test:webgl-ground` starts a real realm, keeps the shipped HUD, and
 captures the same open building at 06:15, noon, 17:45, 23:00, noon in fog and
 winter noon on both renderers. The original shader was about 25 luma darker in
-summer than the baked Canvas floor; `terrainSunState()` now returns one smooth
-ground exposure (1.28 at midsummer, 1.12 at the shoulders, 0.96 at midwinter)
-that lifts only the final colour, never the sun direction, shadow or horizon.
-The committed comparison measures a mean-luma difference of at most 7.3 across
-the six pairs (0.1 at night, 3.5 at noon), with identical sun elevation and
-roof-shadow alpha and the same WebGL player view under the real HUD. Artifacts:
+summer than the baked Canvas floor; the seasonal palette owns
+`groundExposureForPhase()` (1.28 at midsummer, 1.12 at the shoulders, 0.96 at
+midwinter), and `terrainSunState()` lifts only the final colour, never the sun
+direction, shadow or horizon. The winter snow mix was reduced so the shader
+keeps the Canvas winter's green and brown ground instead of whiting out the
+pastures. The committed comparison measures a mean-luma difference of at most
+7.36 across the six pairs (0.12 at night, 3.46 at noon, 7.36 in winter), stays
+within 8 channel units of the Canvas green/blue balance, draws 326–385 trees in
+every pair, and keeps the low-sun side darker on both renderers at dawn and
+dusk, with identical sun elevation and roof-shadow alpha and the same WebGL
+player view under the real HUD. Artifacts:
 `docs/terrain-reference/webgl-ground/webgl-ground-comparison.png`,
 `webgl-ground-hero.png` and `webgl-ground.json`.
 

@@ -168,6 +168,8 @@ async function imageStats(buffer) {
             r: r / count,
             g: g / count,
             b: b / count,
+            greenRed: (g - r) / count,
+            blueRed: (b - r) / count,
             left: leftCount ? left / leftCount : 0,
             right: rightCount ? right / rightCount : 0,
             sideDelta: (rightCount ? right / rightCount : 0) - (leftCount ? left / leftCount : 0),
@@ -286,9 +288,14 @@ async function capture(shot, renderer) {
         const { state } = await import("./js/core/state.js");
         return state.terrainMode;
     });
+    const treeDraws = await page.evaluate(async () => {
+        const { state } = await import("./js/core/state.js");
+        return Number(state.terrainTreeDraws) || 0;
+    });
     console.log("Captured " + renderer + " " + shot.key + " · mode " + mode
-        + " · luma " + stats.mean.toFixed(2) + " · delta " + stats.sideDelta.toFixed(2));
-    return { shot, renderer, mode, buffer, file, stats, optical, hash: hash(buffer) };
+        + " · luma " + stats.mean.toFixed(2) + " · delta " + stats.sideDelta.toFixed(2)
+        + " · trees " + treeDraws);
+    return { shot, renderer, mode, buffer, file, stats, optical, treeDraws, hash: hash(buffer) };
 }
 
 async function useWebGL() {
@@ -347,17 +354,6 @@ try {
 
     console.log("Diagnostics so far: " + JSON.stringify(diagnostics));
 
-    if (process.env.WEBGL_GROUND_DEBUG === "1") {
-        await setScene({ ...scenes[1], building: found.building });
-        const hide = await page.addStyleTag({ content: "#canvas { visibility: hidden !important; }" });
-        await page.waitForTimeout(300);
-        const canvasOnly = await page.locator("#canvas-wrapper").screenshot({ type: "png", animations: "disabled" });
-        await fs.writeFile(path.join(frameDir, "debug-canvas-terrain.png"), canvasOnly);
-        console.log("Canvas terrain-only stats: " + JSON.stringify(await imageStats(canvasOnly)));
-        await hide.evaluate(element => element.remove());
-        await page.waitForTimeout(200);
-    }
-
     const surface = await useWebGL();
     if (!surface.hasSurface) throw new Error("The WebGL ground reference could not create a WebGL2 surface.");
     await page.waitForFunction(async () => {
@@ -381,44 +377,6 @@ try {
     }
     console.log("Diagnostics after WebGL frames: " + JSON.stringify(diagnostics));
 
-    if (process.env.WEBGL_GROUND_DEBUG === "1") {
-        await setScene({ ...scenes[1], building: found.building });
-        const hide = await page.addStyleTag({
-            content: "#canvas { visibility: hidden !important; } #terrain-canvas { opacity: 1 !important; }",
-        });
-        await page.waitForTimeout(400);
-        const glOnly = await page.locator("#canvas-wrapper").screenshot({ type: "png", animations: "disabled" });
-        await fs.writeFile(path.join(frameDir, "debug-gl-only.png"), glOnly);
-        console.log("GL-only stats: " + JSON.stringify(await imageStats(glOnly)));
-        await hide.evaluate(element => element.remove());
-        await page.waitForTimeout(300);
-        const debug = await page.evaluate(async () => {
-            const { state } = await import("./js/core/state.js");
-            const { terrainSunState } = await import("./js/presentation/rendering/terrain-webgl.js");
-            const { terrainShaderPaletteForPhase } = await import("./js/presentation/rendering/terrain-palette.js");
-            const { seasonPhase } = await import("./js/world/season.js");
-            const phase = seasonPhase(state.dayOfYear, state.seasonIndex);
-            const gl = state.terrainCanvasEl.getContext("webgl2");
-            return {
-                opacity: state.terrainCanvasEl.style.opacity,
-                transform: state.terrainCanvasEl.style.transform,
-                mode: state.terrainMode,
-                phase,
-                sun: terrainSunState(phase),
-                palette: terrainShaderPaletteForPhase("temperate", phase),
-                canvas: { width: state.terrainCanvasEl.width, height: state.terrainCanvasEl.height },
-                colorSpace: gl?.drawingBufferColorSpace,
-            };
-        });
-        console.log("WebGL debug: " + JSON.stringify(debug, null, 2));
-        await page.locator("#terrain-canvas").screenshot({
-            path: path.join(frameDir, "debug-terrain-canvas.png"), type: "png", animations: "disabled",
-        });
-        await page.locator("#canvas").screenshot({
-            path: path.join(frameDir, "debug-main-canvas.png"), type: "png", animations: "disabled",
-        });
-    }
-
     // Keep the player's real HUD for the hero frame. The map-only pairs are the
     // measured comparison; the hero proves the ground runs inside the game.
     await setScene({ ...scenes[1], building: found.building });
@@ -438,8 +396,8 @@ try {
             weather: shot.weather,
             day: shot.day,
             season: shot.season,
-            canvas: { mode: canvas.mode, hash: canvas.hash, buffer: canvas.buffer, stats: canvas.stats, optical: canvas.optical },
-            webgl: { mode: webgl.mode, hash: webgl.hash, buffer: webgl.buffer, stats: webgl.stats, optical: webgl.optical },
+            canvas: { mode: canvas.mode, hash: canvas.hash, buffer: canvas.buffer, stats: canvas.stats, optical: canvas.optical, treeDraws: canvas.treeDraws },
+            webgl: { mode: webgl.mode, hash: webgl.hash, buffer: webgl.buffer, stats: webgl.stats, optical: webgl.optical, treeDraws: webgl.treeDraws },
             lumaDelta,
         };
     });
@@ -448,7 +406,15 @@ try {
         if (pair.canvas.mode !== "canvas" || pair.webgl.mode !== "webgl") {
             throw new Error("The comparison did not run on both renderers: " + pair.key);
         }
-        assertClose(pair.lumaDelta, 20, "the WebGL ground must match the Canvas2D floor at " + pair.key);
+        assertClose(pair.lumaDelta, 10, "the WebGL ground must match the Canvas2D floor at " + pair.key);
+        if (!(pair.canvas.treeDraws > 0 && pair.webgl.treeDraws > 0)) {
+            throw new Error("A ground frame is missing its decoration layer: " + pair.key
+                + " canvas trees " + pair.canvas.treeDraws + ", webgl trees " + pair.webgl.treeDraws);
+        }
+        for (const channel of ["greenRed", "blueRed"]) {
+            assertClose(Math.abs(pair.canvas.stats[channel] - pair.webgl.stats[channel]), 12,
+                "the WebGL ground must keep the Canvas2D colour balance at " + pair.key + " (" + channel + ")");
+        }
         const sunDelta = Math.abs(Number(pair.canvas.optical.sun.elevation) - Number(pair.webgl.optical.sun.elevation));
         if (!(sunDelta < 1e-9)) throw new Error("The renderers disagree on the sun at " + pair.key);
         const shadowDelta = Math.abs(Number(pair.canvas.optical.shadow.alpha) - Number(pair.webgl.optical.shadow.alpha));
@@ -458,6 +424,13 @@ try {
     const dusk = pairs.find(pair => pair.key === "dusk");
     if (dawn.canvas.hash === dusk.canvas.hash || dawn.webgl.hash === dusk.webgl.hash) {
         throw new Error("Dawn and dusk must render distinct frames on both grounds.");
+    }
+    for (const pair of [dawn, dusk]) {
+        if (!(pair.canvas.stats.sideDelta < 0 && pair.webgl.stats.sideDelta < 0)) {
+            throw new Error("The low-sun side of the ground must be darker on both renderers at " + pair.key
+                + ": canvas " + pair.canvas.stats.sideDelta.toFixed(2)
+                + ", webgl " + pair.webgl.stats.sideDelta.toFixed(2));
+        }
     }
     const noon = pairs.find(pair => pair.key === "noon");
     const night = pairs.find(pair => pair.key === "night");
@@ -520,11 +493,11 @@ try {
             weather: pair.weather,
             day: pair.day,
             season: pair.season,
-            canvas: { hash: pair.canvas.hash, stats: pair.canvas.stats,
+            canvas: { hash: pair.canvas.hash, stats: pair.canvas.stats, treeDraws: pair.canvas.treeDraws,
                 sun: pair.canvas.optical.sun, shadow: pair.canvas.optical.shadow,
                 light: pair.canvas.optical.light, hazeAlpha: pair.canvas.optical.hazeAlpha,
                 fogBanks: pair.canvas.optical.fogBanks },
-            webgl: { hash: pair.webgl.hash, stats: pair.webgl.stats,
+            webgl: { hash: pair.webgl.hash, stats: pair.webgl.stats, treeDraws: pair.webgl.treeDraws,
                 sun: pair.webgl.optical.sun, shadow: pair.webgl.optical.shadow,
                 light: pair.webgl.optical.light, hazeAlpha: pair.webgl.optical.hazeAlpha,
                 fogBanks: pair.webgl.optical.fogBanks },

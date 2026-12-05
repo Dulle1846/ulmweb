@@ -150,18 +150,24 @@ WebGL2 ground. It starts a real realm at seed 20261205, keeps the shipped HUD,
 and captures the same open building at 06:15, 12:00, 17:45, 23:00, 12:00 in
 fog and winter noon with both the production Canvas2D floor and the WebGL2
 floor. The two passes share the camera, weather, hour and scene; the script
-records the mean and side luminance, the shared sun elevation, roof-shadow
-alpha, night alpha and fog-bank count, and writes
+records the mean and side luminance, green/blue colour balance, the shared sun
+elevation, roof-shadow alpha, night alpha, fog-bank count and the decoration
+tree count, and writes
 `docs/terrain-reference/webgl-ground/webgl-ground-comparison.png`,
 `webgl-ground-hero.png` and `webgl-ground.json`. Before this release the
 summer WebGL floor was about 25 luma darker than the baked Canvas floor. The
-shader now receives one smooth ground exposure from `terrainSunState()` (1.28
-at midsummer, 1.12 at the shoulders, 0.96 at midwinter) that scales only the
-final colour. The committed run is within 7.3 luma at every sampled frame
-(0.1 at night, 3.5 at noon); sun elevation and roof-shadow alpha are identical
-because both renderers read the same shared state. The hero frame shows the
-same WebGL ground under the real HUD. This is a software WebGL2 visual audit,
-not a hardware-GPU frame-time claim.
+seasonal palette now owns `groundExposureForPhase()` (1.28 at midsummer, 1.12
+at the shoulders, 0.96 at midwinter), and `terrainSunState()` applies it to the
+final colour only, never the sun direction, shadow or horizon. The winter snow
+mix was also reduced so the shader keeps the Canvas winter's green and brown
+ground instead of whiting out every pasture. The committed run is within 7.36
+luma at every sampled frame (0.12 at night, 3.46 at noon, 7.36 in winter) and
+within 8 channel units of the Canvas green/blue balance; every pair draws 326–
+385 trees, and the low-sun side is darker on both renderers at dawn and dusk.
+Sun elevation and roof-shadow alpha are identical because both renderers read
+the same shared state. The luma gate is 10, below the 20 the first pass allowed.
+The hero frame shows the same WebGL ground under the real HUD. This is a
+software WebGL2 visual audit, not a hardware-GPU frame-time claim.
 
 ## Limits
 

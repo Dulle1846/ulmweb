@@ -195,6 +195,17 @@ function unitColor(color) {
     return [color[0] / 255, color[1] / 255, color[2] / 255];
 }
 
+// The optional WebGL floor omits the baked Canvas ground's seasonal tint wash
+// and painted grass, so its material stack reads darker in summer. One smooth
+// exposure, owned with the seasonal palette, holds its mean at the baked floor:
+// +28% at midsummer, +12% at the spring/autumn shoulders, -4% at midwinter.
+// It scales the final colour only; sun direction, shadow and horizon are
+// untouched. Continuous at the 4 -> 0 calendar wrap.
+export function groundExposureForPhase(phase) {
+    const wrapped = ((Number(phase) % 4) + 4) % 4;
+    return 0.96 + 0.16 * (1 + Math.cos((wrapped - 1) * Math.PI / 2));
+}
+
 // Triangular basis over the four seasons. At a season boundary the two
 // neighbours share the weight; mid-season one weight is exactly one.
 export function seasonWeights(phase) {
