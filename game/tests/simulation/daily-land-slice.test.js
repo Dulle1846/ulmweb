@@ -138,37 +138,50 @@ test("the sliced daily land pass matches the synchronous campaign day for day", 
     assert.ok(reserveDays < 40, "the pannage step must consume reserve days");
 });
 
-test("a save in the middle of a sliced day completes the day exactly once", () => {
+test("a save in the middle of a sliced day completes the day and the next one", () => {
+    // Reference: the synchronous campaign through the saved day, plus one more
+    // day. The second day proves the cursor was reset after the save.
     prepare();
     runSynchronous(DAYS);
     const expected = digest();
+    runSynchronous(1);
+    const expectedNext = digest();
 
     prepare();
     setAnnualMaintenanceSlicing(true);
     setDailyLandSliceMsForTest(0.0001);
-    for (let day = 0; day < DAYS - 1; day++) {
+    try {
+        for (let day = 0; day < DAYS - 1; day++) {
+            updateSimulation();
+            while (hasPendingAnnualMaintenance()) advanceAnnualMaintenance();
+        }
+        // Start the last day and stop with the land pass genuinely half done.
+        const tick = state.tick;
+        updateSimulation();
+        let guard = 0;
+        while (!(dailyLandProgressForTest().phase === 5 && dailyLandProgressForTest().step >= 1)) {
+            advanceAnnualMaintenance();
+            guard += 1;
+            assert.ok(guard < 30, "the test must reach the land phase");
+        }
+        assert.ok(dailyLandProgressForTest().step < 4,
+            "the save must land in the middle of the land pass");
+        assert.ok(hasPendingAnnualMaintenance(),
+            "the test must reach a day that is still in flight");
+        assert.equal(finishAnnualMaintenanceForSave(), true);
+        assert.equal(hasPendingAnnualMaintenance(), false,
+            "the save path must leave no pending maintenance behind");
+        assert.equal(state.tick, tick + 1, "the save path finishes the current day only");
+        assert.equal(digest(), expected,
+            "a save mid-slice must persist the same completed day as the synchronous path");
+        // One more day through the presented loop must run every land step
+        // again, which is what the reset in finishDailyLand guarantees.
         updateSimulation();
         while (hasPendingAnnualMaintenance()) advanceAnnualMaintenance();
+        assert.equal(digest(), expectedNext,
+            "the day after a mid-slice save must match the synchronous campaign");
+    } finally {
+        setDailyLandSliceMsForTest(5);
+        setAnnualMaintenanceSlicing(false);
     }
-    // Start the last day and stop with the land pass genuinely half done.
-    const tick = state.tick;
-    updateSimulation();
-    let guard = 0;
-    while (!(dailyLandProgressForTest().phase === 5 && dailyLandProgressForTest().step >= 1)) {
-        advanceAnnualMaintenance();
-        guard += 1;
-        assert.ok(guard < 30, "the test must reach the land phase");
-    }
-    assert.ok(dailyLandProgressForTest().step < 4,
-        "the save must land in the middle of the land pass");
-    assert.ok(hasPendingAnnualMaintenance(),
-        "the test must reach a day that is still in flight");
-    assert.equal(finishAnnualMaintenanceForSave(), true);
-    assert.equal(hasPendingAnnualMaintenance(), false,
-        "the save path must leave no pending maintenance behind");
-    assert.equal(state.tick, tick + 1, "the save path finishes the current day only");
-    assert.equal(digest(), expected,
-        "a save mid-slice must persist the same completed day as the synchronous path");
-    setDailyLandSliceMsForTest(5);
-    setAnnualMaintenanceSlicing(false);
 });

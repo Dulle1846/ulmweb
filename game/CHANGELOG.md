@@ -5,7 +5,7 @@
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
-**Last repository verification:** 2026-12-04 (UTC)
+**Last repository verification:** 2026-12-05 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and same-SHA CI links.
 
@@ -51,7 +51,7 @@ Browser E2E and the swamp-vs-savanna cold-start comparison remain the release
 gates. On this VM the cold-start p95 sits on the 33.4 ms scheduler bucket in
 both climates, so only its relative delta and long-task count are readable
 locally; CI is authoritative. The measured comparison on the final tree was a 0 ms
-p95 delta, +2.6 ms app work and zero long tasks in either climate, inside the
+p95 delta and 0.7-2.6 ms app work across the green runs, with zero long tasks in either climate, inside the
 unchanged 3 ms app-work budget on a quiet runner; on a loaded runner both
 climates scale together, and the frame, long-task and relative gates still
 hold. No budget was widened and no render scale or
