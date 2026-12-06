@@ -247,6 +247,162 @@ export function shadowWeatherGain(weather = "clear") {
     return SHADOW_WEATHER_GAIN[name] ?? 0.85;
 }
 
+// A cast shadow is lit by the sky, not painted with soot. The tint follows the
+// sun's height: a high sun leaves a neutral cool shadow, a low golden-hour sun
+// a deeper blue one. The footprint stays in the same dark register on grass,
+// snow and stone, but the hue keeps dusk shadows from reading as black paint.
+export function shadowTintFor(altitude) {
+    const value = Number(altitude);
+    // 0 at a high sun, 1 at the horizon. A missing reading keeps the neutral
+    // noon tint instead of jumping to the blue end on a saved frame.
+    const low = Number.isFinite(value) ? clamp01((0.7 - value) / 0.7) : 0;
+    return [
+        Math.round(7 + low * 3),
+        Math.round(14 - low * 2),
+        Math.round(19 + low * 12),
+    ];
+}
+
+// The same tint as one canvas fill string. The painter calls this once per
+// shadow, exactly like the rgba string it replaced, so a visible street does
+// not gain an allocation.
+export function shadowFillStyle(altitude, alpha) {
+    const tint = shadowTintFor(altitude);
+    const value = Math.max(0, Math.min(1, Number(alpha) || 0));
+    return `rgba(${tint[0]},${tint[1]},${tint[2]},${value.toFixed(3)})`;
+}
+
+// A low sun is not only longer, it is softer: the light travels through more
+// atmosphere and the solar disc reads wider against the ground. This adds a
+// continuous solar penumbra to the authored weather diffusion, so a clear
+// golden-hour roof keeps an edge without looking like a noon stencil.
+export function solarShadowSoftness(elevation) {
+    const value = Number(elevation);
+    if (!Number.isFinite(value)) return 0;
+    return clamp01((0.55 - value) / 0.55) * 0.42;
+}
+
+// ── Projected building footprint ───────────────────────────────────
+// A cast shadow is the convex hull of the footprint and the same footprint
+// swept along the solar vector. The old painter translated an identical
+// rectangle, which read as a second roof at golden hour; the hull instead
+// keeps the near edge attached and tapers the silhouette with the light. The
+// function writes [x0,y0,x1,y1,…] into a caller-owned Float64Array and returns
+// the vertex count, so the per-frame painter allocates nothing.
+const HULL_POINTS = new Float64Array(16);
+const HULL_SORT = new Uint8Array(8);
+const HULL_LOWER = new Uint8Array(9);
+const HULL_UPPER = new Uint8Array(9);
+
+function hullCross(a, b, c) {
+    return (HULL_POINTS[b * 2] - HULL_POINTS[a * 2]) * (HULL_POINTS[c * 2 + 1] - HULL_POINTS[a * 2 + 1])
+        - (HULL_POINTS[b * 2 + 1] - HULL_POINTS[a * 2 + 1]) * (HULL_POINTS[c * 2] - HULL_POINTS[a * 2]);
+}
+
+export function shadowHullInto(out, width, height, offsetX, offsetY) {
+    if (!out || out.length < 16) return 0;
+    const w = Math.max(0, Number(width) || 0);
+    const h = Math.max(0, Number(height) || 0);
+    const dx = Number(offsetX) || 0;
+    const dy = Number(offsetY) || 0;
+    if (w <= 0 || h <= 0) return 0;
+    // An axis-aligned offset is the common case at noon and at the exact
+    // golden-hour azimuth; the footprint alone is already the hull.
+    if (Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6) {
+        out[0] = 0; out[1] = 0;
+        out[2] = w; out[3] = 0;
+        out[4] = w; out[5] = h;
+        out[6] = 0; out[7] = h;
+        return 4;
+    }
+    // Four footprint corners, then the same four corners swept by the light.
+    // Written straight into the module scratch: a visible street rebuilds this
+    // hull every frame, so even an eight-number literal would be garbage.
+    HULL_POINTS[0] = 0; HULL_POINTS[1] = 0;
+    HULL_POINTS[2] = w; HULL_POINTS[3] = 0;
+    HULL_POINTS[4] = w; HULL_POINTS[5] = h;
+    HULL_POINTS[6] = 0; HULL_POINTS[7] = h;
+    HULL_POINTS[8] = dx; HULL_POINTS[9] = dy;
+    HULL_POINTS[10] = w + dx; HULL_POINTS[11] = dy;
+    HULL_POINTS[12] = w + dx; HULL_POINTS[13] = h + dy;
+    HULL_POINTS[14] = dx; HULL_POINTS[15] = h + dy;
+    for (let i = 0; i < 8; i++) HULL_SORT[i] = i;
+    // Eight points: insertion sort by x, then y. A stable order keeps the
+    // emitted path deterministic, so the browser proof can hash a frame.
+    for (let i = 1; i < 8; i++) {
+        const value = HULL_SORT[i];
+        let j = i - 1;
+        while (j >= 0) {
+            const other = HULL_SORT[j];
+            const ax = HULL_POINTS[other * 2];
+            const bx = HULL_POINTS[value * 2];
+            if (ax < bx || (ax === bx && HULL_POINTS[other * 2 + 1] <= HULL_POINTS[value * 2 + 1])) break;
+            HULL_SORT[j + 1] = other;
+            j -= 1;
+        }
+        HULL_SORT[j + 1] = value;
+    }
+    let lower = 0;
+    for (let i = 0; i < 8; i++) {
+        const point = HULL_SORT[i];
+        while (lower >= 2 && hullCross(HULL_LOWER[lower - 2], HULL_LOWER[lower - 1], point) <= 0) lower -= 1;
+        HULL_LOWER[lower++] = point;
+    }
+    let upper = 0;
+    for (let i = 7; i >= 0; i--) {
+        const point = HULL_SORT[i];
+        while (upper >= 2 && hullCross(HULL_UPPER[upper - 2], HULL_UPPER[upper - 1], point) <= 0) upper -= 1;
+        HULL_UPPER[upper++] = point;
+    }
+    // The last point of each half is the first point of the other half.
+    lower -= 1;
+    upper -= 1;
+    const count = lower + upper;
+    for (let i = 0; i < lower; i++) {
+        const point = HULL_LOWER[i] * 2;
+        out[i * 2] = HULL_POINTS[point];
+        out[i * 2 + 1] = HULL_POINTS[point + 1];
+    }
+    for (let i = 0; i < upper; i++) {
+        const point = HULL_UPPER[i] * 2;
+        const target = (lower + i) * 2;
+        out[target] = HULL_POINTS[point];
+        out[target + 1] = HULL_POINTS[point + 1];
+    }
+    return count;
+}
+
+// Array form for tests and previews. The render path uses shadowHullInto().
+export function shadowHullFor(width, height, offsetX, offsetY) {
+    const scratch = new Float64Array(16);
+    const count = shadowHullInto(scratch, width, height, offsetX, offsetY);
+    const result = [];
+    for (let i = 0; i < count; i++) result.push([scratch[i * 2], scratch[i * 2 + 1]]);
+    return result;
+}
+
+// A penumbra is the hull grown outward from its own centre. Radial growth keeps
+// a clear noon footprint crisp and lets a foggy or low-sun one bleed into the
+// grass without a blur filter or a second offscreen canvas.
+export function expandShadowHullInto(out, hull, count, grow) {
+    if (!out || !hull || out.length < count * 2) return 0;
+    const amount = Math.max(0, Number(grow) || 0);
+    if (count < 3 || amount <= 0) return 0;
+    let cx = 0;
+    let cy = 0;
+    for (let i = 0; i < count; i++) { cx += hull[i * 2]; cy += hull[i * 2 + 1]; }
+    cx /= count;
+    cy /= count;
+    for (let i = 0; i < count; i++) {
+        const dx = hull[i * 2] - cx;
+        const dy = hull[i * 2 + 1] - cy;
+        const length = Math.hypot(dx, dy) || 1;
+        out[i * 2] = hull[i * 2] + dx / length * amount;
+        out[i * 2 + 1] = hull[i * 2 + 1] + dy / length * amount;
+    }
+    return count;
+}
+
 // A building shadow is the same solar direction as the tree and shader
 // shadows, but its length follows the sun's height. At noon it points north
 // (the light side of the roof), at dawn west and at dusk east; the same
@@ -263,7 +419,10 @@ export function buildingShadowFor(value, season = "summer", scale = 1, height = 
     // the data but was invisible to the player. One cell is 48 px at scale 1.
     // The cap bounds the shadow to a readable length at every zoom. The shadow
     // is painted on the world canvas, so this is not a sprite-padding limit.
-    const reach = Math.min(56 * lift,
+    // A taller body casts a longer footprint. The cap grows with the body too:
+    // otherwise every structure hit the same ceiling at golden hour and a watch
+    // tower threw exactly the shadow of a cottage.
+    const reach = Math.min(56 * lift * (0.7 + body * 0.3),
         (0.55 + (1.18 - Math.min(1.18, sun.elevation)) * 1.45)
             * lift * (0.72 + body * 0.28) * 32);
     // No solar shadow survives below the horizon. The old 0.035 floor left a
@@ -282,10 +441,12 @@ export function buildingShadowFor(value, season = "summer", scale = 1, height = 
         alpha: Math.max(0, (0.18 + light.daylight * 0.09) * (1 - light.night * 0.62) * horizon * gain),
         // 0 is a hard clear-sky footprint, 1 is a fully diffused one. The
         // painter widens its penumbra with this instead of guessing from the
-        // alpha, so a low sun in fog still reads as a shadow. 0.65 is the
-        // widest penumbra a heavy weather state may request.
-        softness: clamp01((1 - gain) * 0.65),
+        // alpha, so a low sun in fog still reads as a shadow. The solar term is
+        // the low-sun softening and the weather term the diffusion; both stay
+        // continuous, and 0.65 is the widest penumbra a heavy sky may request.
+        softness: clamp01((1 - gain) * 0.65 + solarShadowSoftness(sun.elevation)),
         elevation: sun.elevation,
+        altitude: light.altitude,
         azimuth: sun.azimuth,
     };
 }
@@ -318,6 +479,7 @@ export function entityShadowFor(value, season = "summer", scale = 1, weather = "
         alpha: Math.max(0, (0.22 + light.daylight * 0.13) * gain
             * (1 - light.night * 0.82) * horizon),
         elevation: sun.elevation,
+        altitude: light.altitude,
     };
 }
 
@@ -343,7 +505,7 @@ export function treeShadowFor(sun, light, scale = 1, ageScale = 1, shore = false
     const low = Math.max(0, 1.18 - elevation);
     const horizon = light ? solarHorizonFactor(finiteOr(light.altitude, 1)) : 1;
     const reach = (4.5 + age * 2.2) * s * (0.72 + low * 1.45);
-    const result = out || { reach: 0, offsetX: 0, offsetY: 0, radiusX: 0, radiusY: 0, alpha: 0 };
+    const result = out || { reach: 0, offsetX: 0, offsetY: 0, radiusX: 0, radiusY: 0, angle: 0, alpha: 0 };
     result.reach = reach;
     // Keep the near edge under the trunk: the old full-length offset detached
     // the pool from the tree at a low sun. A third of the reach is enough to
@@ -354,6 +516,11 @@ export function treeShadowFor(sun, light, scale = 1, ageScale = 1, shore = false
     // it along the wide axis of the crown; a noon pool stays a compact ellipse.
     result.radiusX = (shore ? 9.5 : 7.4) * s * age * (1 + low * 0.9);
     result.radiusY = (shore ? 2.9 : 2.5) * s * (0.7 + age * 0.3) * (0.9 + low * 0.18);
+    // The stretched crown projects along the light, so the ellipse's wide axis
+    // has to point away from the sun. The old fixed 0.15 rad made every tree
+    // pool lie east-west at every hour and disagree with the roof and body
+    // directions at noon. atan2 keeps the transition through north exact.
+    result.angle = Math.atan2(result.offsetY, result.offsetX);
     // Canopy pools are baked into the terrain raster. Weather must not key that
     // raster: a swamp rain/fog transition would re-rasterise the whole viewport
     // and cost more than the pool is worth. The sun and season already move it;

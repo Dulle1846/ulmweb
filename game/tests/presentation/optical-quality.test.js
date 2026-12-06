@@ -4,10 +4,13 @@ import test from "node:test";
 import { state } from "../../js/core/state.js";
 import {
     aerialPerspectiveFor, ambientFade, ambientKind, ambientMotes as ambientSamples,
-    beginOpticalFrame, drawAerialPerspective, drawAmbientMotes, drawFogBanks,
+    beginOpticalFrame, drawAerialPerspective, drawAmbientMotes, drawFogBanks, drawWaterMotion,
     fogBanks, opticalBudgetFor, opticalDiagnostics,
     opticalWindMultiplier, resetFogSpriteCacheForTest, waterRippleSamples,
 } from "../../js/presentation/rendering/optical-atmosphere.js";
+import {
+    buildingShadowHeightFor, buildingShadowPaintsForTest, resetBuildingShadowPaints,
+} from "../../js/presentation/rendering/building-art.js";
 import {
     buildingShadowFor, daylightState, entityShadowFor, nightLightFactor,
     shadowWeatherGain, solarVector, treeShadowFor,
@@ -26,9 +29,17 @@ function fakeContext() {
         globalAlpha: 1, fillStyle: "", strokeStyle: "", lineWidth: 1,
         globalCompositeOperation: "source-over",
     };
+    const gradient = (...args) => {
+        calls.push(["gradient", ...args]);
+        return { addColorStop: (offset, colour) => { calls.push(["gradient.addColorStop", offset, colour]); } };
+    };
     target.createRadialGradient = (...args) => {
         calls.push(["createRadialGradient", ...args]);
-        return { addColorStop: (offset, colour) => { calls.push(["gradient.addColorStop", offset, colour]); } };
+        return gradient(...args);
+    };
+    target.createLinearGradient = (...args) => {
+        calls.push(["createLinearGradient", ...args]);
+        return gradient(...args);
     };
     const ctx = new Proxy(target, {
         get(object, key) {
@@ -498,14 +509,36 @@ test("fog banks drift deterministically and stay bounded", () => {
     assert.equal(first.length, 6);
     assert.ok(first.length <= 7);
     for (const bank of first) {
-        assert.ok(bank.x >= 0 && bank.x < 1);
-        assert.ok(bank.y >= 0 && bank.y < 1);
+        // The drift wraps outside the viewport by more than half a bank, so a
+        // bank crossing the edge cannot teleport visibly.
+        assert.ok(bank.x >= -0.2 && bank.x <= 1.2, `fog bank x left its wrap range: ${bank.x}`);
+        assert.ok(bank.y >= -0.32 && bank.y <= 1.32, `fog bank y left its wrap range: ${bank.y}`);
         // The tuned bank geometry is the player-visible fix; a regression to
         // one broad, faint wash must fail here, not only in a screenshot.
         assert.ok(bank.radius >= 0.085 && bank.radius <= 0.175,
             `fog bank radius left its readable range: ${bank.radius}`);
         assert.ok(bank.alpha >= 0.30 && bank.alpha <= 0.48,
             `fog bank alpha left its readable range: ${bank.alpha}`);
+    }
+    assert.ok(first.filter(bank => bank.x > 0 && bank.x < 1 && bank.y > 0 && bank.y < 1).length >= 4,
+        "most banks must start on screen instead of hiding behind the wrap margin");
+    // A visible bank may drift but must never jump. The old fract() moved a
+    // bank from the right edge to the left edge in one frame.
+    for (let step = 0; step < 1200; step++) {
+        const time = step * 0.25;
+        const before = fogBanks(time, 6);
+        const after = fogBanks(time + 0.25, 6);
+        for (let index = 0; index < before.length; index++) {
+            const a = before[index];
+            const b = after[index];
+            const visible = a.x > 0 && a.x < 1 && a.y > 0 && a.y < 1
+                && b.x > 0 && b.x < 1 && b.y > 0 && b.y < 1;
+            if (!visible) continue;
+            assert.ok(Math.abs(a.x - b.x) < 0.02,
+                `a visible fog bank jumped in x at ${time}s: ${a.x} -> ${b.x}`);
+            assert.ok(Math.abs(a.y - b.y) < 0.02,
+                `a visible fog bank jumped in y at ${time}s: ${a.y} -> ${b.y}`);
+        }
     }
     assert.notDeepEqual(first.map(bank => bank.x), fogBanks(11, 6).map(bank => bank.x));
     assert.equal(fogBanks(10, 99).length, 7);
@@ -662,5 +695,159 @@ test("the canopy content key ignores weather but follows the quarter-hour sun", 
         state.dayOfYear = before.dayOfYear;
         state.seasonIndex = before.seasonIndex;
         state.terrainCacheRevision = before.terrainCacheRevision;
+    }
+});
+
+test("a body pool fades continuously to zero instead of switching at a zoom tier", () => {
+    const original = {
+        timeOfDay: state.timeOfDay, seasonIndex: state.seasonIndex, weather: state.weather,
+    };
+    try {
+        state.seasonIndex = 1;
+        state.weather = "clear";
+        state.timeOfDay = 17.75;
+        const off = fakeContext();
+        assert.equal(paintEntityShadow(off.ctx, 100, 100, 1, 6, 0), 0,
+            "a zero fade must not paint a full-strength pool");
+        assert.equal(off.calls.length, 0);
+        const faint = fakeContext();
+        assert.equal(paintEntityShadow(faint.ctx, 100, 100, 1, 6, 0.05), 1);
+        assert.ok(faint.calls.some(([name]) => name === "ellipse"),
+            "a partial fade must still reach the canvas, just lighter");
+    } finally {
+        Object.assign(state, original);
+    }
+});
+
+test("a rooftop building paints one projected hull, not a translated duplicate", () => {
+    const previousDocument = globalThis.document;
+    globalThis.document = {
+        createElement() {
+            const sprite = fakeContext();
+            return { width: 0, height: 0, getContext: () => sprite.ctx };
+        },
+    };
+    const original = {
+        zoomLevel: state.zoomLevel, zoom: state.zoom, seasonIndex: state.seasonIndex,
+        dayOfYear: state.dayOfYear, timeOfDay: state.timeOfDay, weather: state.weather,
+        canvas: state.canvas, settings: state.settings, selectedBuildingId: state.selectedBuildingId,
+        terrainVersion: state.terrainVersion,
+    };
+    try {
+        state.zoomLevel = 3;
+        state.zoom = 2.4;
+        state.seasonIndex = 1;
+        state.dayOfYear = 150;
+        state.weather = "clear";
+        state.timeOfDay = 12;
+        state.canvas = { width: 800, height: 600 };
+        state.settings = { ...(state.settings || {}) };
+        state.selectedBuildingId = null;
+        const building = {
+            id: "hull-shadow-test", x: 2, y: 2, type: TYPE.HOUSE, footprintScale: 1,
+            hp: 10, maxHp: 10, dead: false,
+            isBuilding: () => true, isFriendly: () => true, isEnemy: () => false,
+        };
+        resetBuildingShadowPaints();
+        const noon = fakeContext();
+        drawEntity(noon.ctx, building, 0, 2.4, { x: 0, y: 0 });
+        assert.equal(buildingShadowPaintsForTest(), 1,
+            "a daylight rooftop must paint exactly one projected hull");
+        const noonSegments = noon.calls.filter(([name]) => name === "lineTo").length;
+        assert.ok(noonSegments >= 3,
+            "the shadow must be a polygon hull, not one offset rectangle: " + noonSegments);
+        assert.ok(noon.calls.some(([name]) => name === "closePath"));
+        // A taller type must request a longer footprint than a low wall.
+        assert.ok(buildingShadowHeightFor(TYPE.TOWER) > buildingShadowHeightFor(TYPE.HOUSE));
+        assert.ok(buildingShadowHeightFor(TYPE.HOUSE) > buildingShadowHeightFor(TYPE.WALL));
+        // A low sun throws a longer hull than noon at the same camera.
+        state.timeOfDay = 17.75;
+        resetBuildingShadowPaints();
+        const dusk = fakeContext();
+        drawEntity(dusk.ctx, building, 0, 2.4, { x: 0, y: 0 });
+        assert.equal(buildingShadowPaintsForTest(), 1);
+        const duskX = Math.max(...dusk.calls.filter(([name]) => name === "lineTo").map(call => call[1]));
+        const noonX = Math.max(...noon.calls.filter(([name]) => name === "lineTo").map(call => call[1]));
+        assert.ok(duskX > noonX + 4,
+            `the dusk hull must reach east of the noon hull: ${noonX} -> ${duskX}`);
+        state.timeOfDay = 23;
+        resetBuildingShadowPaints();
+        const night = fakeContext();
+        drawEntity(night.ctx, building, 0, 2.4, { x: 0, y: 0 });
+        assert.equal(buildingShadowPaintsForTest(), 0, "no hull may survive below the horizon");
+    } finally {
+        Object.assign(state, original);
+        if (previousDocument === undefined) delete globalThis.document;
+        else globalThis.document = previousDocument;
+    }
+});
+
+test("water highlights rotate with the clock instead of ticking in place", () => {
+    const originalHydrology = state.hydrology;
+    const originalExplored = state.explored;
+    const originalSeason = { dayOfYear: state.dayOfYear, seasonIndex: state.seasonIndex };
+    state.dayOfYear = 150;
+    state.seasonIndex = 1;
+    const width = 6;
+    const height = 6;
+    const riverCode = Object.keys(WATER_TYPE_BY_CODE).find(code => WATER_TYPE_BY_CODE[code] === "river");
+    assert.ok(riverCode);
+    state.explored = Array.from({ length: width }, () => Array(height).fill(true));
+    state.hydrology = {
+        width, height,
+        type: new Uint8Array(width * height).fill(Number(riverCode)),
+        wet: new Uint8Array(width * height),
+        channel: new Uint8Array(width * height),
+        waterDistance: new Uint8Array(width * height),
+    };
+    try {
+        const budget = { waterCount: 20, waterScan: 200, waterStride: 1, zoom: 1 };
+        const first = fakeContext();
+        const count = drawWaterMotion(first.ctx, { width: 240, height: 240 }, { x: 0, y: 0 }, 1, 4, budget);
+        assert.ok(count > 0);
+        const second = fakeContext();
+        drawWaterMotion(second.ctx, { width: 240, height: 240 }, { x: 0, y: 0 }, 1, 5, budget);
+        const arcs = call => call.calls.filter(([name]) => name === "arc");
+        const a = arcs(first);
+        const b = arcs(second);
+        assert.ok(a.length > 0 && a.length === b.length);
+        assert.notEqual(a[0][4], b[0][4],
+            "the arc start angle must advance with the clock, not breathe in place");
+    } finally {
+        state.hydrology = originalHydrology;
+        state.explored = originalExplored;
+        state.dayOfYear = originalSeason.dayOfYear;
+        state.seasonIndex = originalSeason.seasonIndex;
+    }
+});
+
+test("roof, body and district shadows share one sky tint", () => {
+    const original = {
+        timeOfDay: state.timeOfDay, seasonIndex: state.seasonIndex, weather: state.weather,
+    };
+    try {
+        state.seasonIndex = 1;
+        state.weather = "clear";
+        state.timeOfDay = 12;
+        const noonRoof = buildingShadowFor(12, "summer", 1, 1);
+        const noonBody = entityShadowFor(12, "summer", 1);
+        assert.ok(Number.isFinite(noonRoof.altitude) && Number.isFinite(noonBody.altitude));
+        const channels = style => {
+            const match = /rgba\((\d+),(\d+),(\d+),([\d.]+)\)/.exec(String(style));
+            assert.ok(match, "the pool fill must stay a complete rgba string: " + style);
+            return match.slice(1, 4).map(Number);
+        };
+        const noon = fakeContext();
+        assert.equal(paintEntityShadow(noon.ctx, 100, 100, 1, 6, 1), 1);
+        const noonChannels = channels(noon.ctx.fillStyle);
+        state.timeOfDay = 17.75;
+        const dusk = fakeContext();
+        assert.equal(paintEntityShadow(dusk.ctx, 100, 100, 1, 6, 1), 1);
+        const duskChannels = channels(dusk.ctx.fillStyle);
+        assert.ok(duskChannels[2] >= noonChannels[2] + 8,
+            `a dusk body pool must pick up the sky blue: ${noon.ctx.fillStyle} -> ${dusk.ctx.fillStyle}`);
+        assert.ok(duskChannels[0] >= noonChannels[0]);
+    } finally {
+        Object.assign(state, original);
     }
 });

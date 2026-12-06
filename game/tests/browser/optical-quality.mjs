@@ -124,7 +124,16 @@ async function capture(key, label, extra = {}) {
         const { entityShadowPaintsForTest } = await import("./js/presentation/rendering/entities.js");
         return entityShadowPaintsForTest();
     });
-    const frame = { key, label, buffer, hash: hash(buffer), optical, terrain, entityShadows, ...extra };
+    // The projected rooftop hull is a separate painter. Count it as well, so a
+    // lost hull cannot hide behind a green body-shadow count.
+    const buildingShadows = await page.evaluate(async () => {
+        const { buildingShadowPaintsForTest } = await import("./js/presentation/rendering/building-art.js");
+        return buildingShadowPaintsForTest();
+    });
+    const frame = {
+        key, label, buffer, hash: hash(buffer), optical, terrain,
+        entityShadows, buildingShadows, ...extra,
+    };
     frames.push(frame);
     console.log("Captured " + label + " · " + frame.hash);
     return frame;
@@ -474,7 +483,13 @@ try {
         if (hour === 6) assert.ok(frame.optical.sun.shadowX < 0, "dawn shadow points west");
         if (hour === 18) assert.ok(frame.optical.sun.shadowX > 0, "dusk shadow points east");
         if (hour === 12) assert.ok(frame.optical.sun.shadowY < 0, "noon shadow points north");
-        if (hour === 23) assert.ok(frame.optical.nightLights > 0, "night windows must light real buildings");
+        if (hour === 23) {
+            assert.ok(frame.optical.nightLights > 0, "night windows must light real buildings");
+            assert.equal(frame.buildingShadows, 0, "no rooftop hull may survive below the horizon");
+        } else {
+            assert.ok(frame.buildingShadows > 0,
+                "a lit rooftop frame must paint its projected hull: " + hour);
+        }
     }
     assert.equal(new Set(buildingShots.map(frame => frame.hash)).size, 4,
         "the four solar frames must be visually distinct");
@@ -525,7 +540,9 @@ try {
     // This rooftop frame shows the cast shadow on the ground at the same sun,
     // so 1.6.1 has a player-visible pixel check as well as the direction probe.
     await evaluateScene({ hour: 12, weather: "clear", tile: scene.building, zoom: 0.95, refresh: true });
-    await capture("building-shadow", "Building · noon rooftop shadow", { level: 3, zoom: 0.95 });
+    const rooftopNoon = await capture("building-shadow", "Building · noon rooftop shadow", { level: 3, zoom: 0.95 });
+    assert.ok(rooftopNoon.buildingShadows > 0,
+        "the rooftop study must paint a projected roof hull, not only a sprite");
 
     const shadowLuma = {};
     // Exact 06:00/18:00 sit on the horizon where the new shadow cutoff is
@@ -545,6 +562,8 @@ try {
             "Building · " + sample.label + " exterior shadow",
             { level: 3, zoom: 0.95, hour: sample.hour });
         frame.shadowLuma = await sceneSideLuma({ x: scene.shadowBuilding.x, y: scene.shadowBuilding.y });
+        assert.ok(frame.buildingShadows > 0,
+            "the " + sample.label + " exterior frame must paint its projected hull");
         shadowLuma[sample.key] = frame.shadowLuma;
     }
     // The dawn crop uses the dark minority rather than the mean, because the
@@ -571,6 +590,7 @@ try {
         { level: 3, zoom: 0.95, hour: 6.25, season: 3 });
     assert.notEqual(winterShadow.hash, frames.find(frame => frame.key === "building-shadow-6").hash,
         "winter dawn must throw a different, longer shadow than summer dawn");
+    assert.ok(winterShadow.buildingShadows > 0, "the winter dawn hull must reach the canvas");
 
     // A pond is one cell; frame it at close zoom so the blue surface and its
     // ripples occupy enough pixels to be judged, not a distant green speck.
@@ -813,6 +833,7 @@ try {
             hour: frame.hour ?? null, day: frame.day ?? null,
             level: frame.level ?? null, zoom: frame.zoom ?? null,
             entityShadows: frame.entityShadows ?? 0,
+            buildingShadows: frame.buildingShadows ?? 0,
             terrain: frame.terrain,
             optical: frame.optical,
         })),
@@ -822,7 +843,7 @@ try {
         waterCrop: { a: waterCropA, b: waterCropB },
         shadowLuma,
         points: {
-            "1.6.1": "Rooftops, district footprints, trees, every visible person and the WebGL ground shader share one daily solar vector and one horizon ramp. The sun is on the horizon at 06:00/18:00, so golden hour throws a footprint more than twice the noon reach; the district frames prove the offset block moves with it. Fog softens and widens every caster without rotating it, and no solar footprint survives below the horizon. Every visible body paints one sun-facing ground pool through paintEntityShadow(), counted per frame.",
+            "1.6.1": "Rooftops, district footprints, trees, every visible person and the WebGL ground shader share one daily solar vector and one horizon ramp. A roof now casts the projected hull of its footprint and its sweep, with a per-type body height, a low-sun penumbra, a sky-tinted fill and a contact rim; the frames count the hulls that actually reached the canvas. The sun is on the horizon at 06:00/18:00, so golden hour throws a footprint more than twice the noon reach; the district frames prove the projected bar moves with it. Fog softens and widens every caster without rotating it, and no solar footprint survives below the horizon. Every visible body paints one sun-facing ground pool through paintEntityShadow(), counted per frame.",
             "1.6.2": "The four building frames record dawn, noon, dusk and midnight solar azimuths and elevations.",
             "1.6.3": "Dusk/midnight frames include roof-anchored warm window lights, and the same-camera composed frame is measurably darker at 23:00 than noon and dusk; the unit test covers the full twilight blend at one-minute resolution.",
             "1.6.4": "The fog frame and a same-camera, same-zoom clear reference record moving fog banks and a measured screen-luminance lift.",

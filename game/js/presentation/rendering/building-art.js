@@ -9,7 +9,9 @@ import { state } from '../../core/state.js';
 import { PLAN, normalizeLayout, roomsOf } from '../building-layout.js';
 import { getRoomFurniturePlan, MAX_FURNITURE_PER_ROOM } from '../../systems/furniture.js';
 import { buildingFormFor } from '../../world/building-forms.js';
-import { buildingShadowFor, daylightState } from './daylight.js';
+import {
+    buildingShadowFor, daylightState, expandShadowHullInto, shadowFillStyle, shadowHullInto,
+} from './daylight.js';
 import { seasonPhase } from '../../world/season.js';
 
 // Cost of rebuilding a structure in the workshop, in materials.
@@ -390,59 +392,118 @@ export function drawAuthoredBuilding(ctx, e, sx, sy, cellPx, tick, options = {})
     }
 }
 
+// A roof is not the same height as a curtain wall or a watch tower. These
+// multipliers feed the shared buildingShadowFor() reach, so a tower really
+// throws a longer footprint than a cottage at the same hour. 1 is the authored
+// mid-height default for every type that is not listed.
+const SHADOW_BODY_HEIGHT = Object.freeze({
+    [TYPE.WALL]: 0.45, [TYPE.WELL]: 0.5, [TYPE.FARM]: 0.7, [TYPE.BARREL]: 0.6,
+    [TYPE.TENT]: 0.8, [TYPE.HOUSE]: 0.95, [TYPE.STABLE]: 0.9,
+    [TYPE.LUMBER]: 0.8, [TYPE.QUARRY]: 0.7, [TYPE.GOLDMINE]: 0.8,
+    [TYPE.MARKET]: 0.85, [TYPE.TAVERN]: 1.0, [TYPE.BARRACKS]: 1.1,
+    [TYPE.STONE_HOUSE]: 1.2, [TYPE.SMITHY]: 1.15, [TYPE.WAREHOUSE]: 1.25,
+    [TYPE.TEMPLE]: 1.35, [TYPE.TOWN_HALL]: 1.35, [TYPE.MILL]: 1.35,
+    [TYPE.KEEP]: 1.6, [TYPE.WONDER]: 1.7, [TYPE.TOWER]: 1.9,
+});
+
+export function buildingShadowHeightFor(type) {
+    const value = SHADOW_BODY_HEIGHT[type];
+    return Number.isFinite(value) ? value : 1;
+}
+
+// Read-only proof counter: how many projected building hulls reached the world
+// canvas on the last presented frame.
+let buildingShadowPaints = 0;
+export function resetBuildingShadowPaints() { buildingShadowPaints = 0; }
+export function buildingShadowPaintsForTest() { return buildingShadowPaints; }
+
+const shadowHullScratch = new Float64Array(16);
+const shadowPenumbraScratch = new Float64Array(16);
+
+function traceShadowHull(ctx, points, count, baseX, baseY) {
+    if (count < 3) return false;
+    ctx.beginPath();
+    ctx.moveTo(baseX + points[0], baseY + points[1]);
+    for (let i = 1; i < count; i++) {
+        ctx.lineTo(baseX + points[i * 2], baseY + points[i * 2 + 1]);
+    }
+    ctx.closePath();
+    return true;
+}
+
 // The cast shadow belongs to the world canvas, not to a building sprite. This
 // keeps one owner for the solar footprint, avoids clipping at a long winter
-// dawn and lets a large rooftop structure use a small texture.
+// dawn and lets a large rooftop structure use a small texture. The silhouette
+// is the convex hull of the footprint and its sweep along the solar vector, so
+// it stays attached at the near edge and tapers away from the light instead of
+// duplicating the roof at an offset.
 function paintBuildingSolarShadow(ctx, e, sx, sy, cellPx) {
     const { w, h, scale } = buildingMetrics(e, cellPx);
     const left = sx + cellPx / 2 - w / 2;
     const top = sy + cellPx / 2 - h / 2;
     const lightNow = currentBuildingLight();
-    const solarShadow = buildingShadowFor(state.timeOfDay, lightNow.season, scale * 1.45, 1.15,
+    const bodyHeight = buildingShadowHeightFor(e.type);
+    const solarShadow = buildingShadowFor(state.timeOfDay, lightNow.season, scale * 1.45, bodyHeight,
         state.weather || "clear", lightNow.seasonPhase);
     if (solarShadow.alpha <= 0.002) return;
-    ctx.save();
-    // A penumbra pass under the hard footprint. Clear weather keeps it narrow,
-    // rain, snow, storm and fog widen it while darkening it less, so the same
-    // roof reads as a crisp noon shadow on a clear day and as a soft pool under
-    // a fog bank. The two fills are the whole cost; no blur filter is used.
+    const baseX = left + 2 * scale;
+    const baseY = top + 2 * scale;
+    const altitude = Number(lightNow.light?.altitude);
     const radius = Math.max(3 * scale, Math.min(w, h) * 0.12);
     const soft = Number(solarShadow.softness) || 0;
-    const grow = (1.2 + soft * 6) * scale;
-    ctx.fillStyle = `rgba(7,14,19,${(solarShadow.alpha * 0.34).toFixed(3)})`;
-    roundRect(ctx, left + 2 * scale + solarShadow.x * 1.02 - grow,
-        top + 2 * scale + solarShadow.y * 1.02 - grow,
-        w + grow * 2, h + grow * 2, radius + grow);
-    ctx.fill();
-    // One footprint shadow with a distance fade. The old pair of solid slabs
-    // read as translucent rectangles over water and grass at the closest zoom.
-    // Fading along the solar vector keeps the near edge grounded while the far
-    // edge dissolves, and a larger corner radius softens the silhouette.
-    const cx = left + w / 2;
-    const cy = top + h / 2;
-    // Start the fade at the building edge that the shadow leaves from, not at
-    // the building centre. At a low sun the visible strip lies entirely beyond
-    // the centre; a centre-to-tip gradient made that whole strip almost clear.
-    let edgeX = cx;
-    let edgeY = cy;
+    ctx.save();
+    // Contact occlusion: a narrow, sun-independent rim that keeps the structure
+    // planted at noon, when its projected hull is shortest. It fades with the
+    // same horizon factor as the cast shadow, so it never survives into night.
+    const contact = solarShadow.alpha * 0.24;
+    if (contact > 0.004) {
+        ctx.fillStyle = shadowFillStyle(altitude, contact);
+        roundRect(ctx, left - 1.4 * scale, top - 1.4 * scale,
+            w + 2.8 * scale, h + 2.8 * scale, radius + 1.4 * scale);
+        ctx.fill();
+    }
+    const count = shadowHullInto(shadowHullScratch, w, h, solarShadow.x, solarShadow.y);
+    if (count < 3) { ctx.restore(); return; }
+    // A penumbra hull under the footprint. Clear weather keeps it narrow, rain,
+    // snow, storm and fog widen it while darkening it less, and a low sun adds
+    // its own solar softening; the same roof reads as a crisp noon shadow on a
+    // clear day and as a soft pool under a fog bank or at golden hour.
+    const grow = (1.1 + soft * 6) * scale;
+    if (grow > 0.2) {
+        const penumbraCount = expandShadowHullInto(shadowPenumbraScratch, shadowHullScratch, count, grow);
+        if (traceShadowHull(ctx, shadowPenumbraScratch, penumbraCount, baseX, baseY)) {
+            ctx.fillStyle = shadowFillStyle(altitude, solarShadow.alpha * 0.30);
+            ctx.fill();
+        }
+    }
+    if (!traceShadowHull(ctx, shadowHullScratch, count, baseX, baseY)) {
+        ctx.restore();
+        return;
+    }
+    // Fade along the solar vector so the near edge stays grounded while the far
+    // edge dissolves. Start at the edge the shadow leaves from, not at the
+    // building centre: at a low sun the visible strip lies entirely beyond the
+    // centre and a centre-to-tip gradient made it almost clear.
+    let edgeX = left + w / 2;
+    let edgeY = top + h / 2;
     if (Math.abs(solarShadow.y) >= Math.abs(solarShadow.x)) {
         edgeY = solarShadow.y < 0 ? top : top + h;
     } else {
         edgeX = solarShadow.x < 0 ? left : left + w;
     }
-    let fill = `rgba(7,14,19,${solarShadow.alpha.toFixed(3)})`;
+    let fill = shadowFillStyle(altitude, solarShadow.alpha);
     if (typeof ctx.createLinearGradient === 'function'
         && (Math.abs(solarShadow.x) > 0.5 || Math.abs(solarShadow.y) > 0.5)) {
         const gradient = ctx.createLinearGradient(edgeX, edgeY,
             edgeX + solarShadow.x, edgeY + solarShadow.y);
-        gradient.addColorStop(0, `rgba(7,14,19,${solarShadow.alpha.toFixed(3)})`);
-        gradient.addColorStop(1, 'rgba(7,14,19,0.015)');
+        gradient.addColorStop(0, shadowFillStyle(altitude, solarShadow.alpha));
+        gradient.addColorStop(1, shadowFillStyle(altitude, 0.015));
         fill = gradient;
     }
-    roundRect(ctx, left + 2 * scale + solarShadow.x, top + 2 * scale + solarShadow.y, w, h, radius);
     ctx.fillStyle = fill;
     ctx.fill();
     ctx.restore();
+    buildingShadowPaints += 1;
 }
 
 function paintAuthoredBuilding(ctx, e, sx, sy, cellPx, tick, options = {}) {

@@ -270,6 +270,16 @@ function rgba(hex, alpha) {
 // ── 1.6.4 fog ──────────────────────────────────────────────────────
 // Normalised fog banks. Deterministic seeds keep the same weather frame stable
 // across two draws while the slow drift lets a bank cross the viewport.
+// Two-sided wrap for a slow drift. A plain fract() teleported a bank from the
+// right edge to the left in one frame; wrapping around a centre with a margin
+// wider than the sprite (0.7 of the viewport for x, 0.82 for y) puts the jump
+// fully offscreen, so the player only ever sees a bank drift in and out.
+function wrapSigned(value, span) {
+    const safe = Math.max(0.0001, Number(span) || 0);
+    const period = safe * 2;
+    return ((value + safe) % period + period) % period - safe;
+}
+
 export function fogBanks(time, count = 5) {
     const total = Math.max(0, Math.min(MAX_FOG_BANKS, Math.floor(Number(count) || 0)));
     const seconds = Number(time) || 0;
@@ -281,13 +291,16 @@ export function fogBanks(time, count = 5) {
         // into one bright corner in play and the rest of the viewport read as a
         // flat tint; a spread base x plus a bounded drift keeps visible gaps
         // between the billows. Y alternates so the bank mass does not sit in
-        // one horizontal stripe.
+        // one horizontal stripe. The base position is preserved; only the
+        // drift wraps, and it wraps while the bank is offscreen.
         const baseX = (index + 0.5) / total;
-        const x = fract(baseX + (seed - 0.5) * 0.16
-            + seconds * speed + Math.sin(seconds * 0.08 + index) * 0.012);
+        const driftX = (seed - 0.5) * 0.16
+            + seconds * speed + Math.sin(seconds * 0.08 + index) * 0.012;
+        const x = 0.5 + wrapSigned(baseX - 0.5 + driftX, 0.7);
         const baseY = 0.22 + (index % 3) * 0.27;
-        const y = fract(baseY + (seed - 0.5) * 0.14
-            + seconds * speed * 0.42);
+        const driftY = (seed - 0.5) * 0.14 + seconds * speed * 0.42
+            + Math.sin(seconds * 0.05 + index * 2.1) * 0.01;
+        const y = 0.5 + wrapSigned(baseY - 0.5 + driftY, 0.82);
         banks.push({
             x,
             y,
@@ -298,7 +311,6 @@ export function fogBanks(time, count = 5) {
             // density in the sprite so gaps stay green and the banks read.
             radius: 0.085 + seed * 0.09,
             alpha: 0.30 + seed * 0.18,
-            drift: Math.sin(seconds * 0.12 + index * 1.9) * 0.012,
         });
     }
     return banks;
@@ -375,7 +387,7 @@ export function drawFogBanks(ctx, canvas, time, budget) {
     for (const bank of banks) {
         const radius = bank.radius * Math.max(width, height);
         const size = radius * 2.1;
-        const x = (bank.x + bank.drift) * width;
+        const x = bank.x * width;
         const y = bank.y * height;
         ctx.globalAlpha = bank.alpha;
         ctx.drawImage(sprite, x - size * 0.5, y - size * 0.5, size, size);
@@ -565,6 +577,10 @@ export function waterRippleSamples(time, {
                 radius: cellPx * (0.13 + pulse * 0.11 + seed * 0.06),
                 alpha: (0.07 + pulse * 0.12) * (0.32 + daylight * 0.68),
                 sweep: (seed > 0.5 ? 1 : -1) * (0.45 + pulse * 0.35),
+                // The arc turns with the clock instead of breathing in place.
+                // The phase is a pure function of the cell, so two samples at
+                // the same time stay byte-identical and the proof can hash it.
+                phase: seed * TAU + x * 0.11 + y * 0.07,
             });
         }
     }
@@ -601,7 +617,11 @@ export function drawWaterMotion(ctx, canvas, camera, zoom, time, budget) {
         ctx.strokeStyle = 'rgba(211,239,241,0.95)';
         ctx.lineWidth = Math.max(0.7, Math.min(2.2, (budget?.zoom || zoom) * 0.45));
         ctx.beginPath();
-        ctx.arc(sample.x, sample.y, sample.radius, Math.PI * 0.16 * sample.sweep, Math.PI * 0.94 * sample.sweep);
+        // A slow rotation makes the highlight read as moving water rather than
+        // a field of static ticks. The arc keeps its authored span and only its
+        // start angle advances.
+        const start = (Number(time) || 0) * 0.35 + (sample.phase || 0);
+        ctx.arc(sample.x, sample.y, sample.radius, start, start + Math.PI * 0.78 * sample.sweep);
         ctx.stroke();
     }
     ctx.restore();

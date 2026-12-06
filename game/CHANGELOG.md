@@ -1,13 +1,61 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.113.18`
-**Next development line:** `3.113.18-dev`
+**Current production version:** `3.113.19`
+**Next development line:** `3.113.19-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
-**Last repository verification:** 2026-12-05 (UTC)
+**Last repository verification:** 2026-12-06 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and same-SHA CI links.
+
+## 3.113.19 — A projected roof, a turning canopy and a fog bank that stays put
+
+The 1.6 point-by-point pass starts with 1.6.1 and makes the rooftop as physical
+as the district band. The painter used to translate a same-size rounded
+rectangle along the solar vector; at golden hour it read as a second roof.
+`shadowHullInto()` now builds the convex hull of the footprint and the same
+footprint swept along the light (at most eight vertices, written into a
+caller-owned `Float64Array`, so a visible street allocates nothing per frame),
+and `expandShadowHullInto()` grows that hull for the penumbra. The painter
+fills a contact rim, a soft hull and a hard hull, keeping the along-the-light
+gradient so the near edge stays attached to the wall.
+
+The hull knows what cast it. A body-height table gives the watch tower 1.9, the
+royal keep 1.6, the cottage 0.95 and the curtain wall 0.45, and the reach cap
+scales with that height, so a tower no longer throws a cottage-sized shadow at
+17:45. `shadowTintFor()` lifts the shadow blue from 19 at a high sun to 30 at
+the horizon, so a dusk footprint keeps the cool sky instead of reading as black
+paint. `solarShadowSoftness()` adds a continuous low-sun penumbra on top of the
+weather diffusion: softness is 0 at a clear noon, 0.369 at 06:15 and 0.395 at
+the winter dawn. Tree canopy pools now return an angle and rotate with the
+light instead of keeping one fixed 0.15 rad axis, so a noon wood agrees with
+the roofs beside it.
+
+The other points were re-checked in order and three real regressions were fixed.
+1.6.4: `fract()` on the fog-bank drift teleported a bank from the right edge to
+the left in one frame; the drift now wraps around the frame centre with an
+offscreen margin (0.7 of the frame in x, 0.82 in y), and a 1,200-step unit test
+proves no visible bank jumps by more than 0.02. 1.6.6: the ripple arcs only
+breathed in place; their start angle now advances with the presentation clock.
+1.6.9/1.6.10: a miniature body shadow switched off at `cellPx >= 6`; it now
+fades continuously from a 4.5 to an 8 px cell, and `paintEntityShadow()` no
+longer floors a caller's fade at 0.2. 1.6.2, 1.6.3, 1.6.5, 1.6.7 and 1.6.8 keep
+their existing implementations and their proof frames.
+
+The 32-frame optical proof is green with new hull assertions: every lit rooftop
+frame must paint a projected hull, 23:00 must paint none, and the exterior
+06:15/17:45/winter frames must all reach the canvas. The run records 6 hulls on
+the rooftop street, 14 in the noon ground study and 0 at 23:00. The shared
+footprint diagnostic reaches 25.0 px at noon and the 56 px cap at golden hour,
+with alpha 0.270 at noon and 0.157 at the low sun. The enlarged 06:15 and 17:45
+exterior frames show one continuous west/east band attached to the wall.
+
+The full suite is green at 1973/1973, including the syntax/import and
+UI-contract gate (9 new presentation tests). The committed proof and metadata
+are `docs/terrain-reference/optical-quality.png` and `.json`; the live
+`deployment-receipt.json` and `version.json` remain the authoritative record for
+the deployed commit and suite count.
 
 ## 3.113.18 — One season phase, one shadow cache, a verified WebGL ground
 

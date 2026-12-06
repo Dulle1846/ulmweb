@@ -2,9 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
     buildingShadowFor, daylightState, drawDaylightOverlay, entityShadowFor,
-    forestMistFactor, formatTimeOfDay, nightLightFactor, normalizeTimeOfDay,
-    seasonalSunHeight, seasonalSunStrength, solarHorizonFactor, solarVector,
-    treeShadowFor,
+    expandShadowHullInto, forestMistFactor, formatTimeOfDay, nightLightFactor,
+    normalizeTimeOfDay, seasonalSunHeight, seasonalSunStrength, shadowFillStyle,
+    shadowHullFor, shadowHullInto, shadowTintFor, solarHorizonFactor,
+    solarShadowSoftness, solarVector, treeShadowFor,
 } from "../../js/presentation/rendering/daylight.js";
 
 test("noon is the uninstrumented default", () => {
@@ -277,4 +278,139 @@ test("the overlay is a no-op at noon and paints at night", () => {
     assert.deepEqual(calls[0], [0, 0, 800, 600]);
     assert.equal(drawDaylightOverlay(ctx, canvas, 6, "summer"), true);
     assert.equal(calls.length, 2);
+});
+
+function polygonArea(points) {
+    let area = 0;
+    for (let i = 0; i < points.length; i++) {
+        const [x1, y1] = points[i];
+        const [x2, y2] = points[(i + 1) % points.length];
+        area += x1 * y2 - x2 * y1;
+    }
+    return Math.abs(area) / 2;
+}
+
+test("a building shadow is a projected hull, not a translated roof", () => {
+    const footprint = shadowHullFor(40, 30, 0, 0);
+    assert.equal(footprint.length, 4, "a zero offset stays the footprint itself");
+    assert.equal(polygonArea(footprint), 1200);
+    for (const hours of [6.25, 9, 12, 15, 17.75]) {
+        const sun = solarVector(hours, "summer");
+        const shadow = buildingShadowFor(hours, "summer", 2, 1, "clear");
+        const hull = shadowHullFor(40, 30, shadow.x, shadow.y);
+        assert.ok(hull.length >= 4 && hull.length <= 8,
+            `a hull must stay a small polygon: ${hull.length}`);
+        // Every footprint corner is inside the hull's bounding box, and the
+        // hull reaches the swept far corner. An offset duplicate would fail
+        // the area/attachment assertion at a diagonal sun.
+        for (const [x, y] of [[0, 0], [40, 0], [40, 30], [0, 30]]) {
+            assert.ok(x >= Math.min(...hull.map(point => point[0])) - 1e-6);
+            assert.ok(x <= Math.max(...hull.map(point => point[0])) + 1e-6);
+            assert.ok(y >= Math.min(...hull.map(point => point[1])) - 1e-6);
+            assert.ok(y <= Math.max(...hull.map(point => point[1])) + 1e-6);
+        }
+        assert.ok(Math.max(...hull.map(point => point[0])) >= Math.max(40, 40 + shadow.x) - 1e-6);
+        assert.ok(Math.min(...hull.map(point => point[1])) <= Math.min(0, shadow.y) + 1e-6);
+        if (shadow.alpha > 0.01) {
+            assert.ok(polygonArea(hull) > polygonArea(footprint),
+                `a lit ${hours}:00 shadow must cover more than the footprint`);
+        }
+        // Convexity: every turn has the same sign.
+        let sign = 0;
+        for (let i = 0; i < hull.length; i++) {
+            const [ax, ay] = hull[i];
+            const [bx, by] = hull[(i + 1) % hull.length];
+            const [cx, cy] = hull[(i + 2) % hull.length];
+            const cross = (bx - ax) * (cy - by) - (by - ay) * (cx - bx);
+            if (Math.abs(cross) < 1e-9) continue;
+            const next = Math.sign(cross);
+            if (sign === 0) sign = next;
+            else assert.equal(next, sign, "the shadow hull must stay convex");
+        }
+        // The near edge stays attached: the footprint is inside the hull, so
+        // there is no gap between the wall base and its shadow.
+        assert.ok(hull.some(([x, y]) => x === 0 && y === 0)
+            || polygonArea(hull) >= polygonArea(footprint));
+    }
+});
+
+test("the penumbra grows the hull without moving its centre", () => {
+    const hull = new Float64Array(16);
+    const count = shadowHullInto(hull, 60, 40, 32, -8);
+    assert.ok(count >= 4);
+    const grown = new Float64Array(16);
+    assert.equal(expandShadowHullInto(grown, hull, count, 6), count);
+    const originalPoints = [];
+    const grownPoints = [];
+    for (let i = 0; i < count; i++) {
+        originalPoints.push([hull[i * 2], hull[i * 2 + 1]]);
+        grownPoints.push([grown[i * 2], grown[i * 2 + 1]]);
+    }
+    assert.ok(polygonArea(grownPoints) > polygonArea(originalPoints),
+        "the soft pass must be visibly wider than the hard footprint");
+    assert.equal(expandShadowHullInto(grown, hull, count, 0), 0,
+        "a hard clear noon must not request an empty penumbra");
+    assert.equal(shadowHullInto(new Float64Array(16), 0, 0, 4, 4), 0);
+});
+
+test("golden-hour shadows pick up the cool sky and soften continuously", () => {
+    const noon = shadowTintFor(1.02);
+    const horizon = shadowTintFor(0.03);
+    assert.ok(horizon[2] >= noon[2] + 8,
+        `a low sun must add blue to the shadow: ${noon} -> ${horizon}`);
+    assert.ok(horizon[0] >= noon[0] && horizon[1] <= noon[1]);
+    assert.ok(/^rgba\(\d+,\d+,\d+,0\.\d{3}\)$/.test(shadowFillStyle(0.03, 0.27)),
+        "the painter must receive a complete rgba fill: " + shadowFillStyle(0.03, 0.27));
+    let previous = shadowTintFor(solarVector(0, "summer").altitude);
+    for (let step = 1; step <= 1440; step++) {
+        const tint = shadowTintFor(solarVector(step / 60, "summer").altitude);
+        for (let channel = 0; channel < 3; channel++) {
+            assert.ok(Math.abs(tint[channel] - previous[channel]) <= 2,
+                `the shadow tint jumped at ${step / 60}:00`);
+        }
+        previous = tint;
+    }
+    assert.equal(solarShadowSoftness(1.02), 0, "a high summer sun keeps a crisp edge");
+    assert.ok(solarShadowSoftness(0.03) > 0.25, "the horizon must request a soft edge");
+    assert.equal(buildingShadowFor(12, "summer", 10, 1).softness, 0,
+        "the clear noon footprint must stay hard");
+    assert.ok(buildingShadowFor(17.75, "summer", 10, 1).softness > 0.25,
+        "golden hour must soften the same clear footprint");
+});
+
+test("every shadow value stays continuous across a whole day", () => {
+    const original = buildingShadowFor(0, "summer", 10, 1);
+    let previous = original;
+    for (let minute = 1; minute <= 1440; minute++) {
+        const hour = minute / 60;
+        const shadow = buildingShadowFor(hour, "summer", 10, 1);
+        assert.ok(Number.isFinite(shadow.x) && Number.isFinite(shadow.y)
+            && Number.isFinite(shadow.alpha) && Number.isFinite(shadow.reach));
+        assert.ok(Math.abs(shadow.reach - previous.reach) < 4,
+            `the roof reach jumped at ${hour}: ${previous.reach} -> ${shadow.reach}`);
+        assert.ok(Math.abs(shadow.x - previous.x) < 4,
+            `the shadow x jumped at ${hour}: ${previous.x} -> ${shadow.x}`);
+        assert.ok(Math.abs(shadow.y - previous.y) < 4,
+            `the shadow y jumped at ${hour}: ${previous.y} -> ${shadow.y}`);
+        assert.ok(Math.abs(shadow.alpha - previous.alpha) < 0.031,
+            `the shadow alpha jumped at ${hour}: ${previous.alpha} -> ${shadow.alpha}`);
+        previous = shadow;
+    }
+    // The tallest caster keeps a longer footprint than a low wall at the same
+    // hour, so a tower does not throw a cottage-sized shadow.
+    const tower = buildingShadowFor(15, "summer", 10, 1.9);
+    const house = buildingShadowFor(15, "summer", 10, 0.95);
+    const wall = buildingShadowFor(15, "summer", 10, 0.45);
+    assert.ok(tower.reach > house.reach && house.reach > wall.reach);
+});
+
+test("a canopy pool turns with the sun instead of keeping one angle", () => {
+    const dawn = treeShadowFor(solarVector(6.25, "summer"), daylightState(6.25, "summer"), 1, 1);
+    const noon = treeShadowFor(solarVector(12, "summer"), daylightState(12, "summer"), 1, 1);
+    const dusk = treeShadowFor(solarVector(17.75, "summer"), daylightState(17.75, "summer"), 1, 1);
+    assert.ok(Math.abs(Math.abs(dawn.angle) - Math.PI) < 0.12,
+        `a dawn pool must point west: ${dawn.angle}`);
+    assert.ok(Math.abs(noon.angle + Math.PI / 2) < 0.12,
+        `a noon pool must point north: ${noon.angle}`);
+    assert.ok(Math.abs(dusk.angle) < 0.12, `a dusk pool must point east: ${dusk.angle}`);
 });

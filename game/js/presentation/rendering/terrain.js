@@ -2996,7 +2996,7 @@ function drawBareCrown(ctx, px, py, s, sway, seed, foliage, ink = "#6b5138", sca
 
 // One scratch result for every tree in a bake. Nothing reads it after the
 // ellipse is filled, so reusing it avoids one allocation per canopy pool.
-const treeShadowScratch = { reach: 0, offsetX: 0, offsetY: 0, radiusX: 0, radiusY: 0, alpha: 0 };
+const treeShadowScratch = { reach: 0, offsetX: 0, offsetY: 0, radiusX: 0, radiusY: 0, angle: 0, alpha: 0 };
 
 function drawTree(ctx, px, py, cellPx, tick, s1, s2, s3, zoom, temp, moisture, dayOfYear, climateKey = "temperate", shore = null, stand = null, sun = null, sizeScale = 1, light = null) {
     const s = cellPx / 48 * Math.max(0.6, Math.min(1.6, Number(sizeScale) || 1));
@@ -3025,7 +3025,7 @@ function drawTree(ctx, px, py, cellPx, tick, s1, s2, s3, zoom, temp, moisture, d
         py + 5.8 * s + (shore ? shore.y * 4 * s : 0) + treeShadow.offsetY,
         treeShadow.radiusX,
         treeShadow.radiusY,
-        0.15, 0, Math.PI * 2
+        treeShadow.angle, 0, Math.PI * 2
     );
     ctx.fill();
 

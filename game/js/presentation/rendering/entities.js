@@ -9,7 +9,7 @@ import {
 import { TYPE, JOB_ICONS } from '../../core/types.js';
 import { state } from '../../core/state.js';
 import { drawAuthoredBuilding } from './building-art.js';
-import { buildingShadowFor, entityShadowFor } from './daylight.js';
+import { buildingShadowFor, entityShadowFor, shadowFillStyle } from './daylight.js';
 import { seasonPhase } from '../../world/season.js';
 import { appearanceForEntity, appearanceColors } from '../../systems/appearance.js';
 
@@ -175,6 +175,7 @@ const currentEntityShadow = createShadowPoseCache(({ hour, seasonName, weather, 
 // assignment and one fill instead of a save/restore pair around every body on
 // the cold-start path.
 let poolStyleAlpha = -1;
+let poolStyleTint = -1;
 let poolStyleFill = "";
 export function paintEntityShadow(ctx, px, py, scale, radius, alphaScale = 1) {
     if (!ctx) return 0;
@@ -187,12 +188,20 @@ export function paintEntityShadow(ctx, px, py, scale, radius, alphaScale = 1) {
     // it and the offset below pushes it past the feet.
     const rx = Math.max(1.1, body * 1.3 + pose.reach * 0.18);
     const ry = Math.max(0.8, body * 0.46 + pose.reach * 0.08);
-    const alpha = Math.round(Math.min(0.42, pose.alpha * Math.max(0.2, Number(alphaScale) || 1)) * 100) / 100;
-    if (alpha !== poolStyleAlpha) {
+    // A caller may fade the pool to zero with zoom. The old 0.2 floor kept a
+    // full-strength shadow after its zoom tier had already dropped the layer,
+    // which is exactly the kind of hard visual switch 1.6.10 forbids.
+    const fade = Number(alphaScale);
+    if (!(fade > 0)) return 0;
+    const alpha = Math.round(Math.min(0.42, pose.alpha * Math.min(1.2, fade)) * 100) / 100;
+    if (alpha <= 0) return 0;
+    // Sky shadow, not soot: the same tint owner as the rooftop hull. A low sun
+    // adds blue to the pool instead of leaving the body shadow black at dusk.
+    const tint = Math.round((Number(pose.altitude) || 0) * 40);
+    if (alpha !== poolStyleAlpha || tint !== poolStyleTint) {
         poolStyleAlpha = alpha;
-        // Sky shadow, not soot: the daylight blend and night veil already own
-        // the palette, so the footprint only removes a little light.
-        poolStyleFill = `rgba(7, 13, 18, ${alpha})`;
+        poolStyleTint = tint;
+        poolStyleFill = shadowFillStyle(pose.altitude, alpha);
     }
     ctx.fillStyle = poolStyleFill;
     ctx.beginPath();
@@ -249,7 +258,8 @@ function drawBuildingZone(ctx, e, sx, sy, cellPx) {
         ctx.save();
         ctx.translate(centerX, centerY);
         ctx.rotate(pose.angle);
-        ctx.fillStyle = `rgba(8, 15, 18, ${footprintAlpha.toFixed(3)})`;
+        // One tint owner for the district bar, every body and the rooftop hull.
+        ctx.fillStyle = shadowFillStyle(pose.shadow.altitude, footprintAlpha);
         ctx.fillRect(-along * 0.5, -across * 0.42, along + pose.travel, across * 0.84);
         ctx.restore();
     }
@@ -929,10 +939,13 @@ function drawPersonMiniature(ctx, entity, sx, sy, cellPx, overrideColor) {
     const color = overrideColor || (palette ? palette.outfit : ROLE_COLORS[entity.type] || "#91a58f");
     const radius = Math.max(1.1, 2.2 * scale);
     ctx.save();
-    // At landscape distance a cell is a few pixels; a footprint there is sub-
-    // pixel noise and hundreds of extra fills on the cold-start path. The
-    // readable bands keep the shadow, the far map keeps its readable dots.
-    if (cellPx >= 6) paintEntityShadow(ctx, px, py + 2 * scale, scale, radius * 1.15, 1.1);
+    // At landscape distance a cell is a few pixels and hundreds of extra fills
+    // would hit the cold-start path for sub-pixel footprints. The fade is
+    // continuous instead of a `cellPx >= 6` switch, so a wheel zoom cannot pop
+    // every miniature's shadow off in one frame. The readable bands keep the
+    // full pool; the far map keeps its readable dots.
+    const shadowFade = Math.max(0, Math.min(1, (cellPx - 4.5) / 3.5));
+    if (shadowFade > 0) paintEntityShadow(ctx, px, py + 2 * scale, scale, radius * 1.15, 1.1 * shadowFade);
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.ellipse(px, py + 1.2 * scale, radius * 0.8, radius * 1.35, 0, 0, Math.PI * 2);
