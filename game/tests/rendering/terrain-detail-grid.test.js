@@ -10,10 +10,26 @@ import {
     treeClusterLodForZoom,
     treeClusterSeed,
     treeClusterStepForZoom,
+    treeLodBlend,
     treeScatterChance,
     treeStepForZoom,
     visibleTileBounds,
 } from "../../js/presentation/rendering/terrain-detail-grid.js";
+
+test("the mass and canopy tree art crossfade instead of switching", () => {
+    assert.equal(treeLodBlend(0.49), 0, "the far wood must start as a mass");
+    assert.equal(treeLodBlend(0.5), 0, "the crossfade starts at 0.5");
+    assert.ok(Math.abs(treeLodBlend(0.55) - 0.5) < 1e-9,
+        "the old hard boundary is now half of each layer");
+    assert.equal(treeLodBlend(0.6), 1, "the authored canopy is complete at 0.6");
+    let previous = -1;
+    for (let zoom = 0.5; zoom <= 0.6001; zoom += 0.005) {
+        const value = treeLodBlend(zoom);
+        assert.ok(value >= 0 && value <= 1);
+        assert.ok(value >= previous - 1e-9, "tree blend must be monotonic");
+        previous = value;
+    }
+});
 
 const close = (actual, expected, epsilon = 1e-9) => {
     assert.ok(Math.abs(actual - expected) <= epsilon, actual + " !== " + expected);

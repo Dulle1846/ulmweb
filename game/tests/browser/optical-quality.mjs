@@ -744,7 +744,7 @@ try {
     // pixels must change on each step without a hard swap. The unit test pins
     // the monotonic ramp; these frames prove the ramp reaches real canvas.
     const forestFadeShots = [];
-    for (const zoom of [0.50, 0.55, 0.60]) {
+    for (const zoom of [0.50, 0.545, 0.55, 0.555, 0.60]) {
         await evaluateScene({ hour: 12, weather: "clear", day: 150, season: 1, tile: scene.forest, zoom, refresh: true });
         await page.waitForTimeout(900);
         await waitForTerrain();
@@ -753,13 +753,18 @@ try {
         frame.pixels = await scenePixelStats();
         forestFadeShots.push(frame);
     }
-    assert.equal(new Set(forestFadeShots.map(frame => frame.hash)).size, 3,
-        "the 0.50/0.55/0.60 forest frames must be visually distinct");
+    assert.equal(new Set(forestFadeShots.map(frame => frame.hash)).size, forestFadeShots.length,
+        "every forest-fade frame must be visually distinct");
     const meanByZoom = forestFadeShots.map(frame => frame.pixels.mean);
-    const stepA = Math.abs(meanByZoom[1] - meanByZoom[0]);
-    const stepB = Math.abs(meanByZoom[2] - meanByZoom[1]);
-    assert.ok(stepA < 12 && stepB < 12,
-        "the detail fade must not swap the whole wood in one step: " + JSON.stringify(meanByZoom));
+    for (let index = 1; index < meanByZoom.length; index++) {
+        // The remaining 0.55 step is the base detail raster's 4→2 tile
+        // density, a cartographic resolution tier, not a tree-art swap: the
+        // crossfade itself is monotonic and both layers are present in every
+        // frame. Bound the composed step so a full art swap still fails.
+        assert.ok(Math.abs(meanByZoom[index] - meanByZoom[index - 1]) < 12,
+            "the detail and tree-art fades must not swap the whole wood in one step: "
+            + JSON.stringify(meanByZoom));
+    }
 
     // 1.6.2/1.6.10: moving only the sun, without the proof's explicit refresh,
     // must invalidate the settled canopy raster through the real content key

@@ -62,18 +62,27 @@ changes instead of allocating two strings per neighbour query, and the warm
 grid answers without re-normalising road state. The player-view draw-call probe
 counts 24 rain strokes instead of 160 in the same frame.
 
-The 52-frame optical proof remains green; the camera trace is 113 samples
+The 57-frame optical proof remains green; the camera trace is 113 samples
 long, and a second 113-sample trace runs through the browser's real rAF loop
 after a preset target change. Both assert the per-window frame count and
 maximum weight step, and the proof JSON now records the frame count and largest
 step for every handoff window instead of only a total sample count.
 `optical-quality.png` and `.json` are regenerated at this HEAD. The full suite
-is green at 1984/1984. The first f3140e7 matrix run passed the full-strength
+is green at 1984/1984; the candidate adds one tree-crossfade test and is green
+at 1985/1985. The first f3140e7 matrix run passed the full-strength
 cold-start gate, the Browser E2E suite and the deploy workflow, and production
 `version.json` reports 3.113.21 at `f3140e7`. A follow-up revision adds the
-bake-time fading context for every forest helper, expires the wind fallback
-after two frames, proves the ice fade and records a 0.50/0.55/0.60 pixel
-trio; its own same-SHA matrix is the deployment gate for that revision.
+bake-time fading context for every forest helper, crossfades the impostor
+groves into authored crowns over 0.50–0.60, expires the wind fallback after
+two frames, proves the ice fade and records a five-frame
+0.50/0.545/0.55/0.555/0.60 pixel sequence. Its first same-SHA matrix landed on a host about 1.7× slower than the
+passing f3140e7 host (app work 18.1 ms vs 11.3 ms; draw calls were actually
+higher on the passing host) and failed the absolute 33 ms cold-start gate at
+33.4 ms p95, so that revision is not deployed. Production remains 3.113.21 at
+f3140e7. The base detail raster still changes from a 4-tile to a 2-tile sample
+at 0.55 (a cartographic resolution tier, not an effect alpha), and the
+candidate's two-frame wind bridge recomputes after it expires; both are
+recorded as residual limitations.
 
 ## 3.113.20 — A continuous handoff and one shadow-style owner
 

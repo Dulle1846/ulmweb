@@ -37,9 +37,21 @@ export function treeClusterStepForZoom(zoom) {
 
 // Below the rooftops threshold the grove is a canopy mass/impostor. At
 // rooftop and interior distance it is drawn as individual authored trees.
+// The art itself is crossfaded by `treeLodBlend`; this name still selects the
+// extras (fauna, icons, understorey) that belong to one tier.
 export function treeClusterLodForZoom(zoom) {
     const value = Number(zoom);
     return Number.isFinite(value) && value >= 0.55 ? "canopy" : "mass";
+}
+
+// Complementary mass/canopy alpha over the old 0.55 art boundary. At 0.50 the
+// impostor groves are fully opaque, at 0.60 the authored crowns are, and every
+// wheel step between paints both so the tier swap is no longer a pop.
+export function treeLodBlend(zoom) {
+    const value = Number(zoom);
+    if (!Number.isFinite(value) || value <= 0.5) return 0;
+    if (value >= 0.6) return 1;
+    return (value - 0.5) / 0.1;
 }
 
 function unsignedHash(value) {
@@ -92,9 +104,13 @@ export function treeScatterChance({
 // unbounded number of path operations at interior zoom.
 export function treeClusterCount({
     zoom = 1, copies = 1, canopy = 0.5, clearing = 0, edge = 0,
-    disturbance = null, roll = 0.5, cellTiles = 1,
+    disturbance = null, roll = 0.5, cellTiles = 1, lod: lodOverride = null,
 } = {}) {
-    const lod = treeClusterLodForZoom(zoom);
+    // The crossfade draws the impostor layer above 0.55 while the authored
+    // canopy fades in. Passing the override keeps the grove density at the
+    // mass value through the blend instead of collapsing to one tree at the old
+    // boundary (which was a second discrete change in the same frame).
+    const lod = lodOverride || treeClusterLodForZoom(zoom);
     const copyCount = Math.max(1, Math.min(3, Math.round(Number(copies) || 1)));
     const cover = Math.max(0, Math.min(1, Number(canopy) || 0));
     const open = Math.max(0, Math.min(1, Number(clearing) || 0));

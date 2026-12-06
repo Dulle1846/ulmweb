@@ -44,7 +44,7 @@ import { grasslandUseAt } from '../../systems/grassland-use.js';
 import {
     DETAIL_SETTLE_MS, alignToWorldGrid, detailLayerTransform, detailStepForZoom,
     transformedLayerRect, treeClusterCount, treeClusterLayout, treeClusterLodForZoom,
-    treeClusterRoll, treeClusterSeed, treeClusterStepForZoom, treeScatterChance, treeStepForZoom,
+    treeClusterRoll, treeClusterSeed, treeLodBlend, treeScatterChance, treeStepForZoom,
     visibleTileBounds,
 } from './terrain-detail-grid.js';
 import { getResourceNodeAt } from '../../systems/resource-geography.js';
@@ -1958,17 +1958,21 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
     // A wood is a scatter of groves, not a tree on every tile. The grove grid
     // is world-anchored and aligned to the detail lattice, so a sliced rebuild
     // visits each grove exactly once and panning cannot shift a crown.
-    const clusterStep = treeClusterStepForZoom(zoom);
-    const clusterGridX = alignToWorldGrid(bounds.startX, clusterStep);
-    const clusterGridY = alignToWorldGrid(bounds.startY, clusterStep);
     const clusterLod = treeClusterLodForZoom(zoom);
+    // The impostor grove keeps its coarse 2x2 lattice even while the close
+    // canopy fades in. It is the source layer of the crossfade, so its grid
+    // must not change with the art tier at 0.55.
+    const massStep = Math.max(2, detailStepForZoom(zoom));
+    const massGridX = alignToWorldGrid(bounds.startX, massStep);
+    const massGridY = alignToWorldGrid(bounds.startY, massStep);
+    const treeBlend = treeLodBlend(zoom);
 
     let x = Number.isInteger(cursor?.x) ? cursor.x : bounds.startX;
     let y = Number.isInteger(cursor?.y) ? cursor.y : bounds.startY;
     for (; x < bounds.endX; x++) {
         const detailColumn = x >= gridX && (x - gridX) % step === 0;
         const treeColumn = x >= treeGridX && (x - treeGridX) % treeStep === 0;
-        const clusterColumn = x >= clusterGridX && (x - clusterGridX) % clusterStep === 0;
+        const massColumn = x >= massGridX && (x - massGridX) % massStep === 0;
         for (; y < bounds.endY; y++) {
             // Resume at a tile boundary. The expensive work for one tile stays
             // inside this frame; the next chunk starts exactly here.
@@ -1980,8 +1984,8 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
             state.terrainDetailTiles = (Number(state.terrainDetailTiles) || 0) + 1;
             const detail = detailColumn && y >= gridY && (y - gridY) % step === 0;
             const treeSample = treeColumn && y >= treeGridY && (y - treeGridY) % treeStep === 0;
-            const clusterAnchor = clusterColumn && y >= clusterGridY
-                && (y - clusterGridY) % clusterStep === 0;
+            const massAnchor = massColumn && y >= massGridY
+                && (y - massGridY) % massStep === 0;
             // Most tiles are neither on the coarse ground lattice nor on the
             // tree lattice. Do not pay for three world samples, four hashes and
             // an ecosystem query only to discard the tile afterwards.
@@ -2323,11 +2327,17 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                 // same stand, species mix and season feed both, so a conifer
                 // cell stays a conifer wood and a rainforest cell stays wet,
                 // broad-leaved and multi-storey.
-                if (clusterLod === "canopy") {
+                // Both tree-art layers overlap across 0.50–0.60 instead of
+                // swapping at 0.55. The close canopy is sampled on every tile;
+                // the impostor grove keeps its own coarse anchors, so the two
+                // lattices stay independent and each fades complementarily.
+                if (treeBlend > 0.002) {
                     drawCanopyScatter({
-                        ctx, cam, x, y, cellPx, stand, zoom, temp, moisture: m,
+                        ctx: fadingContext(ctx, treeBlend), cam, x, y, cellPx, stand, zoom, temp, moisture: m,
                         dayOfYear, climateKey, climate, sun, shoreDir, light: treeLight,
                     });
+                }
+                if (clusterLod === "canopy") {
                     if (stand.jungle && zoom >= 0.5 && s1 > 0.42) {
                         const jungleProbe = state.performanceProbe?.jungle;
                         const jungleStarted = jungleProbe ? performance.now() : 0;
@@ -2348,38 +2358,36 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                     if (zoom >= 0.8 && s2 > 0.62) {
                         drawCanopyLight(ctx, px + cellPx * 0.5, py + cellPx * 0.5, cellPx, stand, s1, tick, sun);
                     }
-                } else if (clusterAnchor) {
-                    const clusterSeed = treeClusterSeed(x, y, Number(state.worldSeed) || 1);
-                    // Map glyphs and the moving fauna haze sit above the
-                    // crowns, so they are drawn after the cluster layer.
-                    if (detail) {
-                        drawForestMapIcons(ctx, px, py, cellPx, stand, s1);
-                        if (zoom >= 1.05 && s2 > 0.46 && !tuning.skipInsectCloud) {
-                            drawInsectCloud(ctx, px, py, cellPx, stand, s2, tick, zoom);
-                        }
-                        if (zoom >= 0.95 && s3 > 0.5 && !tuning.skipRegionBirds) {
-                            drawRegionBirds(ctx, px, py, cellPx, stand, s2, tick, zoom);
-                        }
-                    }
+                }
+                if (treeBlend < 0.998 && massAnchor) {
+                    const massSeed = treeClusterSeed(x, y, Number(state.worldSeed) || 1);
                     const count = treeClusterCount({
                         zoom,
                         copies: forestTreeCopies(stand),
                         canopy: stand.canopy,
                         clearing: stand.clearing,
                         disturbance: stand.disturbance || null,
-                        roll: treeClusterRoll(clusterSeed, 3),
-                        cellTiles: clusterStep,
+                        roll: treeClusterRoll(massSeed, 3),
+                        cellTiles: massStep,
+                        lod: "mass",
                     });
-                    const clusterCenterX = (x + clusterStep * (0.15 + treeClusterRoll(clusterSeed, 0) * 0.70)) * cellPx - cam.x;
-                    const clusterCenterY = (y + clusterStep * (0.15 + treeClusterRoll(clusterSeed, 1) * 0.70)) * cellPx - cam.y;
+                    const massCenterX = (x + massStep * (0.15 + treeClusterRoll(massSeed, 0) * 0.70)) * cellPx - cam.x;
+                    const massCenterY = (y + massStep * (0.15 + treeClusterRoll(massSeed, 1) * 0.70)) * cellPx - cam.y;
                     if (count > 0) drawForestGrove({
-                        ctx, stand, clusterSeed, clusterStep, cellPx, zoom, clusterLod,
-                        centerX: clusterCenterX, centerY: clusterCenterY,
+                        ctx: fadingContext(ctx, 1 - treeBlend),
+                        stand, clusterSeed: massSeed, clusterStep: massStep, cellPx, zoom, clusterLod: "mass",
+                        centerX: massCenterX, centerY: massCenterY,
                         count,
                         spread: stand.tropical ? 0.68 : stand.conifer ? 0.48 : 0.62,
                         temp, moisture: m, dayOfYear, climateKey, climate, sun, shoreDir,
                         camX: cam.x, camY: cam.y, light: treeLight,
                     });
+                }
+                if (treeBlend < 0.998 && massAnchor && detail) {
+                    // Map glyphs sit above the impostor groves. They fade with
+                    // the same source layer instead of vanishing at 0.55, which
+                    // was a second discrete change on that boundary.
+                    drawForestMapIcons(fadingContext(ctx, 1 - treeBlend), px, py, cellPx, stand, s1);
                 }
                 if (!detail) continue;
                 if (stand.clearing > 0.28) {
