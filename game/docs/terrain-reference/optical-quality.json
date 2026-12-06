@@ -4,7 +4,7 @@
     "width": 1000,
     "height": 700
   },
-  "generatedAt": "2026-12-06T11:46:09.350Z",
+  "generatedAt": "2026-12-06T13:26:51.067Z",
   "scene": {
     "seed": 20261104,
     "world": {
@@ -44,7 +44,7 @@
     {
       "key": "building-6",
       "label": "Building · 06:00",
-      "hash": "d16f91a1052f208b",
+      "hash": "8539c142790be4ea",
       "hour": 6,
       "day": null,
       "level": null,
@@ -131,7 +131,7 @@
     {
       "key": "building-12",
       "label": "Building · 12:00",
-      "hash": "7d546f4d56bf414a",
+      "hash": "7365428c281e1432",
       "hour": 12,
       "day": null,
       "level": null,
@@ -218,7 +218,7 @@
     {
       "key": "building-18",
       "label": "Building · 18:00",
-      "hash": "5022fab542a1e2b3",
+      "hash": "01b91c7251dcddee",
       "hour": 18,
       "day": null,
       "level": null,
@@ -305,7 +305,7 @@
     {
       "key": "building-23",
       "label": "Building · 23:00",
-      "hash": "c667c0400b2cd65d",
+      "hash": "4f169054caf7adc8",
       "hour": 23,
       "day": null,
       "level": null,
@@ -392,7 +392,7 @@
     {
       "key": "building-noon-fog",
       "label": "Building · 12:00 in fog",
-      "hash": "d628aade224ae297",
+      "hash": "6570766ef8cbe47e",
       "hour": 12,
       "day": null,
       "level": null,
@@ -479,7 +479,7 @@
     {
       "key": "person-dusk",
       "label": "People · 17:45 long shadow",
-      "hash": "0526649af25b899c",
+      "hash": "baa9cc50941f66e7",
       "hour": 17.75,
       "day": null,
       "level": null,
@@ -566,7 +566,7 @@
     {
       "key": "person-night",
       "label": "People · 23:00 no solar pool",
-      "hash": "5917405e0048ef38",
+      "hash": "826887632655277a",
       "hour": 23,
       "day": null,
       "level": null,
@@ -653,7 +653,7 @@
     {
       "key": "building-shadow",
       "label": "Building · noon rooftop shadow",
-      "hash": "0da3f68d69bcef4f",
+      "hash": "5a0e385c8634ffbf",
       "hour": null,
       "day": null,
       "level": 3,
@@ -740,7 +740,7 @@
     {
       "key": "building-shadow-6",
       "label": "Building · 06:15 exterior shadow",
-      "hash": "a328eb5f6a7ac7ca",
+      "hash": "b290dc04388a1091",
       "hour": 6.25,
       "day": null,
       "level": 3,
@@ -827,7 +827,7 @@
     {
       "key": "building-shadow-12",
       "label": "Building · 12:00 exterior shadow",
-      "hash": "e11205fdbfd8a1c3",
+      "hash": "f6c93c6431faf169",
       "hour": 12,
       "day": null,
       "level": 3,
@@ -914,7 +914,7 @@
     {
       "key": "building-shadow-18",
       "label": "Building · 17:45 exterior shadow",
-      "hash": "d6be0860359bd742",
+      "hash": "ad73e54a03e8e308",
       "hour": 17.75,
       "day": null,
       "level": 3,
@@ -1001,7 +1001,7 @@
     {
       "key": "building-shadow-winter",
       "label": "Building · 06:15 winter shadow",
-      "hash": "db59e57253161bf4",
+      "hash": "c6ab7ef3e7248cb6",
       "hour": 6.25,
       "day": null,
       "level": 3,
@@ -1088,7 +1088,7 @@
     {
       "key": "water-a",
       "label": "Water · ripples A",
-      "hash": "cbab73714b97ceed",
+      "hash": "7e6bb2847dd55193",
       "hour": null,
       "day": null,
       "level": null,
@@ -1175,7 +1175,7 @@
     {
       "key": "water-b",
       "label": "Water · ripples B",
-      "hash": "903d036e254b19b2",
+      "hash": "298d5e574b6f41ef",
       "hour": null,
       "day": null,
       "level": null,
@@ -1262,7 +1262,7 @@
     {
       "key": "fog-clear",
       "label": "Fog weather · clear reference",
-      "hash": "6125e4ce43249a3d",
+      "hash": "1f76d0455d20473c",
       "hour": null,
       "day": null,
       "level": null,
@@ -1349,7 +1349,7 @@
     {
       "key": "fog",
       "label": "Fog weather",
-      "hash": "425c6d4eca627c95",
+      "hash": "2c3f5896bb97f6cc",
       "hour": null,
       "day": null,
       "level": null,
@@ -1436,7 +1436,7 @@
     {
       "key": "spring-motes",
       "label": "Spring · pollen and wind",
-      "hash": "ad79ca1ffd25b28e",
+      "hash": "3b3b8372b39b509e",
       "hour": null,
       "day": null,
       "level": null,
@@ -1523,7 +1523,7 @@
     {
       "key": "spring-wind",
       "label": "Spring · wind frame B",
-      "hash": "cca8f206eec271a6",
+      "hash": "35faaebcde4cdd87",
       "hour": null,
       "day": null,
       "level": null,
@@ -1610,7 +1610,7 @@
     {
       "key": "summer-night",
       "label": "Summer night · fireflies",
-      "hash": "b4ddb65245ac4ab0",
+      "hash": "12158f0b7040b25d",
       "hour": null,
       "day": null,
       "level": null,
@@ -1697,7 +1697,7 @@
     {
       "key": "autumn-leaves",
       "label": "Autumn · leaves",
-      "hash": "74de6e983afb3ad1",
+      "hash": "69083e095e811764",
       "hour": null,
       "day": null,
       "level": null,
@@ -1784,7 +1784,7 @@
     {
       "key": "winter-frost",
       "label": "Winter · frost",
-      "hash": "150023e9ba0742ed",
+      "hash": "a9f57117b58880e7",
       "hour": null,
       "day": null,
       "level": null,
@@ -1871,7 +1871,7 @@
     {
       "key": "calendar-autumn-night",
       "label": "Autumn · 23:00 fog · day 299",
-      "hash": "f174c22e4f1ae1ea",
+      "hash": "915bc05b8723688c",
       "hour": 23,
       "day": 299,
       "level": null,
@@ -1958,7 +1958,7 @@
     {
       "key": "calendar-winter-night",
       "label": "Winter · 23:00 fog · day 301",
-      "hash": "88a65443ae7850bc",
+      "hash": "60ffad3c73c596af",
       "hour": 23,
       "day": 301,
       "level": null,
@@ -2045,7 +2045,7 @@
     {
       "key": "forest-dusk",
       "label": "Woods · 17:45 stretched canopy pools",
-      "hash": "747abc72b3604a88",
+      "hash": "784288d0c01c7a98",
       "hour": 17.75,
       "day": null,
       "level": null,
@@ -2132,7 +2132,7 @@
     {
       "key": "forest-noon",
       "label": "Woods · 12:00 compact canopy pools",
-      "hash": "dcbb77af7e02a966",
+      "hash": "7d91909e70d044cb",
       "hour": 12,
       "day": null,
       "level": null,
@@ -2219,7 +2219,7 @@
     {
       "key": "district-dusk",
       "label": "District · 17:45 footprint shadow",
-      "hash": "74008736774baa04",
+      "hash": "0670ac1bd7b3ea3d",
       "hour": 17.75,
       "day": null,
       "level": 2,
@@ -2306,7 +2306,7 @@
     {
       "key": "district-noon",
       "label": "District · 12:00 footprint shadow",
-      "hash": "138f41ffac765767",
+      "hash": "b42e4a98304503da",
       "hour": 12,
       "day": null,
       "level": 2,
@@ -2393,7 +2393,7 @@
     {
       "key": "zoom-1",
       "label": "Zoom 1 · 0.09x",
-      "hash": "9c77a4df4ba1f50f",
+      "hash": "a0ae4a1de2dccd3e",
       "hour": null,
       "day": null,
       "level": 1,
@@ -2480,7 +2480,7 @@
     {
       "key": "zoom-2",
       "label": "Zoom 2 · 0.3x",
-      "hash": "e38242cf701ef9ce",
+      "hash": "058c8f5cd35bf8fe",
       "hour": null,
       "day": null,
       "level": 2,
@@ -2567,7 +2567,7 @@
     {
       "key": "zoom-3",
       "label": "Zoom 3 · 0.95x",
-      "hash": "83b820d194baa29d",
+      "hash": "cedfe0766f515d37",
       "hour": null,
       "day": null,
       "level": 3,
@@ -2654,7 +2654,7 @@
     {
       "key": "zoom-4",
       "label": "Zoom 4 · 2.4x",
-      "hash": "4366867e74ae9275",
+      "hash": "64dfa76f41aa85cd",
       "hour": null,
       "day": null,
       "level": 4,
@@ -2741,7 +2741,7 @@
     {
       "key": "zoom-5",
       "label": "Zoom 5 · 5.4x",
-      "hash": "43d9437b0cd58d15",
+      "hash": "0d3a1b2bcb949c06",
       "hour": null,
       "day": null,
       "level": 5,
@@ -2828,7 +2828,7 @@
     {
       "key": "lod-1-2-0",
       "label": "LOD 1-2 · 0.132× · t=0.00",
-      "hash": "71b447eeb9f9d40d",
+      "hash": "aad380f2415ac361",
       "hour": null,
       "day": null,
       "level": 1,
@@ -2915,14 +2915,14 @@
     {
       "key": "lod-1-2-1",
       "label": "LOD 1-2 · 0.136× · t=0.25",
-      "hash": "8d58208822049402",
+      "hash": "3d6cdee714ea46ba",
       "hour": null,
       "day": null,
       "level": 1,
       "zoom": 0.1358,
       "entityShadows": 26,
       "buildingShadows": 0,
-      "entityLodBlends": 56,
+      "entityLodBlends": 26,
       "terrain": {
         "zoom": 0.1358,
         "renderScale": 1,
@@ -3002,14 +3002,14 @@
     {
       "key": "lod-1-2-2",
       "label": "LOD 1-2 · 0.140× · t=0.50",
-      "hash": "34e10bfef5fadedd",
+      "hash": "6226f78ae4b6a45c",
       "hour": null,
       "day": null,
       "level": 2,
       "zoom": 0.14,
       "entityShadows": 26,
       "buildingShadows": 0,
-      "entityLodBlends": 56,
+      "entityLodBlends": 26,
       "terrain": {
         "zoom": 0.14,
         "renderScale": 1,
@@ -3089,14 +3089,14 @@
     {
       "key": "lod-1-2-3",
       "label": "LOD 1-2 · 0.144× · t=0.75",
-      "hash": "5a6a6faf5d5e76b5",
+      "hash": "8e7d67550bfbbcac",
       "hour": null,
       "day": null,
       "level": 2,
       "zoom": 0.14420000000000002,
       "entityShadows": 26,
       "buildingShadows": 0,
-      "entityLodBlends": 56,
+      "entityLodBlends": 26,
       "terrain": {
         "zoom": 0.14420000000000002,
         "renderScale": 1,
@@ -3176,7 +3176,7 @@
     {
       "key": "lod-1-2-4",
       "label": "LOD 1-2 · 0.148× · t=1.00",
-      "hash": "d166f4845a852c7e",
+      "hash": "7fec841c3f8a23b6",
       "hour": null,
       "day": null,
       "level": 2,
@@ -3263,7 +3263,7 @@
     {
       "key": "lod-2-3-0",
       "label": "LOD 2-3 · 0.517× · t=0.00",
-      "hash": "2ae0bca07749a85f",
+      "hash": "f4a0b8d4112dad58",
       "hour": null,
       "day": null,
       "level": 2,
@@ -3350,7 +3350,7 @@
     {
       "key": "lod-2-3-1",
       "label": "LOD 2-3 · 0.534× · t=0.25",
-      "hash": "2510fb0ceadbc900",
+      "hash": "b9704f585892eada",
       "hour": null,
       "day": null,
       "level": 2,
@@ -3437,7 +3437,7 @@
     {
       "key": "lod-2-3-2",
       "label": "LOD 2-3 · 0.550× · t=0.50",
-      "hash": "93ddcda5a56ec851",
+      "hash": "4cdaf94c692d3b96",
       "hour": null,
       "day": null,
       "level": 3,
@@ -3524,7 +3524,7 @@
     {
       "key": "lod-2-3-3",
       "label": "LOD 2-3 · 0.567× · t=0.75",
-      "hash": "3e324a3833e6e1f4",
+      "hash": "af3ba53a1e2722c5",
       "hour": null,
       "day": null,
       "level": 3,
@@ -3611,7 +3611,7 @@
     {
       "key": "lod-2-3-4",
       "label": "LOD 2-3 · 0.583× · t=1.00",
-      "hash": "8a0eb8394882d673",
+      "hash": "820b499c13823907",
       "hour": null,
       "day": null,
       "level": 3,
@@ -3698,12 +3698,12 @@
     {
       "key": "lod-3-4-0",
       "label": "LOD 3-4 · 1.457× · t=0.00",
-      "hash": "fdd73f17361adc73",
+      "hash": "49b0143dee16b99c",
       "hour": null,
       "day": null,
       "level": 3,
       "zoom": 1.4569999999999999,
-      "entityShadows": 9,
+      "entityShadows": 10,
       "buildingShadows": 10,
       "entityLodBlends": 0,
       "terrain": {
@@ -3785,13 +3785,13 @@
     {
       "key": "lod-3-4-1",
       "label": "LOD 3-4 · 1.503× · t=0.25",
-      "hash": "29229d91831ca470",
+      "hash": "08a23efc1ed49aab",
       "hour": null,
       "day": null,
       "level": 3,
       "zoom": 1.5034999999999998,
       "entityShadows": 18,
-      "buildingShadows": 20,
+      "buildingShadows": 10,
       "entityLodBlends": 19,
       "terrain": {
         "zoom": 1.5034999999999998,
@@ -3872,13 +3872,13 @@
     {
       "key": "lod-3-4-2",
       "label": "LOD 3-4 · 1.550× · t=0.50",
-      "hash": "a4838ebb25ed5682",
+      "hash": "701c646067747cf1",
       "hour": null,
       "day": null,
       "level": 4,
       "zoom": 1.55,
       "entityShadows": 18,
-      "buildingShadows": 20,
+      "buildingShadows": 10,
       "entityLodBlends": 19,
       "terrain": {
         "zoom": 1.55,
@@ -3959,13 +3959,13 @@
     {
       "key": "lod-3-4-3",
       "label": "LOD 3-4 · 1.597× · t=0.75",
-      "hash": "5f89fa4979a0d616",
+      "hash": "489dd4867e22d9a0",
       "hour": null,
       "day": null,
       "level": 4,
       "zoom": 1.5965000000000003,
       "entityShadows": 18,
-      "buildingShadows": 20,
+      "buildingShadows": 10,
       "entityLodBlends": 19,
       "terrain": {
         "zoom": 1.5965000000000003,
@@ -4046,7 +4046,7 @@
     {
       "key": "lod-3-4-4",
       "label": "LOD 3-4 · 1.643× · t=1.00",
-      "hash": "0bfedbd3c4d4cca0",
+      "hash": "44f9406c6f47cf05",
       "hour": null,
       "day": null,
       "level": 4,
@@ -4133,7 +4133,7 @@
     {
       "key": "lod-4-5-0",
       "label": "LOD 4-5 · 4.136× · t=0.00",
-      "hash": "b77b21748de79e53",
+      "hash": "21884fd91ecef419",
       "hour": null,
       "day": null,
       "level": 4,
@@ -4220,7 +4220,7 @@
     {
       "key": "lod-4-5-1",
       "label": "LOD 4-5 · 4.268× · t=0.25",
-      "hash": "1a2c441c662ae8e7",
+      "hash": "45cdd6079f67b56b",
       "hour": null,
       "day": null,
       "level": 4,
@@ -4307,7 +4307,7 @@
     {
       "key": "lod-4-5-2",
       "label": "LOD 4-5 · 4.400× · t=0.50",
-      "hash": "00c65b041d62a411",
+      "hash": "4961c28edc429579",
       "hour": null,
       "day": null,
       "level": 5,
@@ -4394,7 +4394,7 @@
     {
       "key": "lod-4-5-3",
       "label": "LOD 4-5 · 4.532× · t=0.75",
-      "hash": "7723bcabf4183ead",
+      "hash": "4bd493e6729b65e5",
       "hour": null,
       "day": null,
       "level": 5,
@@ -4481,7 +4481,7 @@
     {
       "key": "lod-4-5-4",
       "label": "LOD 4-5 · 4.664× · t=1.00",
-      "hash": "2b58f2df3f3d91ff",
+      "hash": "f0f7320a23d652e6",
       "hour": null,
       "day": null,
       "level": 5,
@@ -4568,30 +4568,30 @@
   ],
   "fogPixels": {
     "clear": {
-      "mean": 102.87550881035354,
-      "variance": 746.2722165237519,
+      "mean": 102.51954086610266,
+      "variance": 751.4560160179099,
       "samples": 2009
     },
     "fog": {
-      "mean": 109.19709128919848,
-      "variance": 710.8282612113817,
+      "mean": 108.86325515181677,
+      "variance": 716.108679826053,
       "samples": 2009
     }
   },
   "buildingPixels": {
     "noon": {
-      "mean": 114.23826361373858,
-      "variance": 1369.6217050366758,
+      "mean": 114.22606839223533,
+      "variance": 1376.9559740548248,
       "samples": 2009
     },
     "dusk": {
-      "mean": 114.99794743653621,
-      "variance": 980.0072901596504,
+      "mean": 114.98297680438087,
+      "variance": 988.1430028144769,
       "samples": 2009
     },
     "night": {
-      "mean": 81.1125375808859,
-      "variance": 489.25263680503485,
+      "mean": 81.10535460428059,
+      "variance": 492.4512758453029,
       "samples": 2009
     }
   },
@@ -4602,11 +4602,11 @@
   "waterCrop": {
     "a": {
       "blue": 62785,
-      "signature": 1444505323
+      "signature": 1943586962
     },
     "b": {
       "blue": 62785,
-      "signature": 3780282350
+      "signature": 877455868
     }
   },
   "shadowLuma": {
@@ -4651,608 +4651,1025 @@
     "1.6.7": "Pollen, firefly, leaf and frost frames record seasonal ambient particles.",
     "1.6.8": "Every frame records the continuous aerial-perspective alpha; the landscape frame is the strongest.",
     "1.6.9": "Five real zoom frames record their continuously reduced overlay budgets, including the capped empty-water scan.",
-    "1.6.10": "Every entity LOD boundary is traversed in five frames across a symmetric continuous-zoom window. At 0.14 landscape dots fade into district badges and district bars fade in; at 0.55 district bars fade into authored roofs and badges into bodies; at 1.55 bodies fade into top-down figures; the 4.4 optical boundary is included with no entity double-draw. The centre frames record entityLodBlends > 0 for the three real handoffs; consecutive composed-frame luma deltas stay within 2.5× their median, so no boundary contains a hard optical or entity jump. The real zoom interpolation trace also records a moving intermediate sample and a settled target; the paired 23:00 fog frames on day 299 and 301 record the continuous night veil (delta under 0.01) and moving fog banks across the calendar boundary."
+    "1.6.10": "Every entity LOD boundary is traversed in five frames across a symmetric continuous-zoom window. At 0.14 landscape dots fade into district badges and district bars fade in; at 0.55 district bars fade into authored roofs and badges into bodies; at 1.55 bodies fade into top-down figures; the 4.4 optical boundary is included with no entity double-draw. The centre frames record entityLodBlends > 0 for the three real handoffs; consecutive composed-frame luma deltas stay within 2.5× their median, so no boundary contains a hard optical or entity jump. The production camera is also traced at 60 fps from 0.09 to 5.4: it spends at least six consecutive frames in every handoff window with no weight step above 0.2, so a preset click cannot skip the blend. The paired 23:00 fog frames on day 299 and 301 record the continuous night veil (delta under 0.01) and moving fog banks across the calendar boundary."
   },
   "zoomTrace": [
     {
-      "zoom": 0.5374670828939693,
-      "target": 2.4,
-      "level": 2
-    },
-    {
-      "zoom": 0.748081491760238,
-      "target": 2.4,
-      "level": 3
-    },
-    {
-      "zoom": 0.934879715250835,
-      "target": 2.4,
-      "level": 3
-    },
-    {
-      "zoom": 1.1005548772071045,
-      "target": 2.4,
-      "level": 3
-    },
-    {
-      "zoom": 1.247495564202545,
-      "target": 2.4,
-      "level": 3
-    },
-    {
-      "zoom": 1.3778202624840599,
-      "target": 2.4,
-      "level": 3
-    },
-    {
-      "zoom": 1.493407900798933,
-      "target": 2.4,
-      "level": 3
-    },
-    {
-      "zoom": 1.595924939452265,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 1.686849396145628,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 1.7674921549843756,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 1.8390158658717142,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 1.9024517067675442,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 1.9587142504783939,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.008614650317239,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.0528723347346682,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.092125379526265,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.1269397071553056,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.157817245820069,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.1852031658973714,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.209492298092234,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.231034825825982,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.250141333931589,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.267087286444754,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.282116998048319,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.2954471564274854,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3072699463186446,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3177558202921267,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3270559562160487,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3353044368312226,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3426201828606854,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3491086675240482,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.354863437175311,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3599674599876153,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3644943221293184,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3685092886769965,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.372070244560868,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3752285291085213,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3780296762188033,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3805140708371635,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3827175311970574,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3846718252217434,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3864051285315915,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3879424306601256,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.389305895335331,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.390515180020513,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3915877193216097,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.392538976346935,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3933826656432666,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3941309509224227,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3947946204290007,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3953832424776107,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3959053034020252,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3963683299051,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3967789975734184,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3971432271211492,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.397466269750688,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3977527828607568,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.398006897193464,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3982322763884047,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3984321698024087,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3986094593564538,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3987667010851528,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3989061619878407,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.399029852712558,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.399139556544142,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.39923685511436,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3993231512047495,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.399399688970925,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3994675718799265,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3995277786192237,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3995811772067346,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.39962853750529,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3996705423219677,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.39970779725232,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3997408394114177,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3997701451775946,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3997961370605307,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3998191897926953,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3998396357319742,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.399857769653369,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.3998738529988515,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.399888117646651,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
-    },
-    {
-      "zoom": 2.4,
-      "target": 2.4,
-      "level": 4
+      "zoom": 0.1337,
+      "target": 5.4,
+      "level": 1,
+      "active": true,
+      "lower": 1,
+      "upper": 2,
+      "weight": 0.04296874999999973
+    },
+    {
+      "zoom": 0.13580000000000003,
+      "target": 5.4,
+      "level": 1,
+      "active": true,
+      "lower": 1,
+      "upper": 2,
+      "weight": 0.15625000000000092
+    },
+    {
+      "zoom": 0.13790000000000002,
+      "target": 5.4,
+      "level": 1,
+      "active": true,
+      "lower": 1,
+      "upper": 2,
+      "weight": 0.31640625000000056
+    },
+    {
+      "zoom": 0.14,
+      "target": 5.4,
+      "level": 2,
+      "active": true,
+      "lower": 1,
+      "upper": 2,
+      "weight": 0.5
+    },
+    {
+      "zoom": 0.1421,
+      "target": 5.4,
+      "level": 2,
+      "active": true,
+      "lower": 1,
+      "upper": 2,
+      "weight": 0.6835937499999993
+    },
+    {
+      "zoom": 0.1442,
+      "target": 5.4,
+      "level": 2,
+      "active": true,
+      "lower": 1,
+      "upper": 2,
+      "weight": 0.8437499999999992
+    },
+    {
+      "zoom": 0.1463,
+      "target": 5.4,
+      "level": 2,
+      "active": true,
+      "lower": 1,
+      "upper": 2,
+      "weight": 0.9570312500000003
+    },
+    {
+      "zoom": 0.1484,
+      "target": 5.4,
+      "level": 2,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 0.52525,
+      "target": 5.4,
+      "level": 2,
+      "active": true,
+      "lower": 2,
+      "upper": 3,
+      "weight": 0.04296874999999973
+    },
+    {
+      "zoom": 0.5335000000000001,
+      "target": 5.4,
+      "level": 2,
+      "active": true,
+      "lower": 2,
+      "upper": 3,
+      "weight": 0.15625000000000092
+    },
+    {
+      "zoom": 0.5417500000000001,
+      "target": 5.4,
+      "level": 2,
+      "active": true,
+      "lower": 2,
+      "upper": 3,
+      "weight": 0.3164062500000006
+    },
+    {
+      "zoom": 0.55,
+      "target": 5.4,
+      "level": 3,
+      "active": true,
+      "lower": 2,
+      "upper": 3,
+      "weight": 0.5
+    },
+    {
+      "zoom": 0.55825,
+      "target": 5.4,
+      "level": 3,
+      "active": true,
+      "lower": 2,
+      "upper": 3,
+      "weight": 0.6835937499999993
+    },
+    {
+      "zoom": 0.5665,
+      "target": 5.4,
+      "level": 3,
+      "active": true,
+      "lower": 2,
+      "upper": 3,
+      "weight": 0.843749999999999
+    },
+    {
+      "zoom": 0.5747500000000001,
+      "target": 5.4,
+      "level": 3,
+      "active": true,
+      "lower": 2,
+      "upper": 3,
+      "weight": 0.9570312500000003
+    },
+    {
+      "zoom": 0.5830000000000001,
+      "target": 5.4,
+      "level": 3,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 1.1277042563334525,
+      "target": 5.4,
+      "level": 3,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 1.48025,
+      "target": 5.4,
+      "level": 3,
+      "active": true,
+      "lower": 3,
+      "upper": 4,
+      "weight": 0.04296875
+    },
+    {
+      "zoom": 1.5035,
+      "target": 5.4,
+      "level": 3,
+      "active": true,
+      "lower": 3,
+      "upper": 4,
+      "weight": 0.15625
+    },
+    {
+      "zoom": 1.52675,
+      "target": 5.4,
+      "level": 3,
+      "active": true,
+      "lower": 3,
+      "upper": 4,
+      "weight": 0.31640625
+    },
+    {
+      "zoom": 1.55,
+      "target": 5.4,
+      "level": 4,
+      "active": true,
+      "lower": 3,
+      "upper": 4,
+      "weight": 0.5
+    },
+    {
+      "zoom": 1.57325,
+      "target": 5.4,
+      "level": 4,
+      "active": true,
+      "lower": 3,
+      "upper": 4,
+      "weight": 0.68359375
+    },
+    {
+      "zoom": 1.5965,
+      "target": 5.4,
+      "level": 4,
+      "active": true,
+      "lower": 3,
+      "upper": 4,
+      "weight": 0.84375
+    },
+    {
+      "zoom": 1.61975,
+      "target": 5.4,
+      "level": 4,
+      "active": true,
+      "lower": 3,
+      "upper": 4,
+      "weight": 0.95703125
+    },
+    {
+      "zoom": 1.643,
+      "target": 5.4,
+      "level": 4,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 2.0678399192536396,
+      "target": 5.4,
+      "level": 4,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 2.4446391259729596,
+      "target": 5.4,
+      "level": 4,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 2.778830042951137,
+      "target": 5.4,
+      "level": 4,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 3.0752307969843296,
+      "target": 5.4,
+      "level": 4,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 3.3381146831947435,
+      "target": 5.4,
+      "level": 4,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 3.5712717743583875,
+      "target": 5.4,
+      "level": 4,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 3.7780635634769486,
+      "target": 5.4,
+      "level": 4,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 3.9614714273915053,
+      "target": 5.4,
+      "level": 4,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 4.124139610151965,
+      "target": 5.4,
+      "level": 4,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 4.268413345845858,
+      "target": 5.4,
+      "level": 4,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 4.396372670514301,
+      "target": 5.4,
+      "level": 4,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 4.5098624106312695,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 4.610518780498728,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 4.699792972019938,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 4.778972076951501,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 4.849197643276276,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 4.911482133229756,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 4.96672352026,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.015718235369727,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.059172649491678,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.097713257442008,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.131895710276659,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.162212826272831,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.189101696032161,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.212949984141936,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.234101518247215,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.252861246113106,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.269499632144618,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.284256556749955,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.297344774765523,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.308952982803739,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.319248539746498,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.328379879606416,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.336478651542787,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.343661617885466,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.35003233753104,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.355682658981294,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.360694044549546,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.365138744826298,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.369080840336832,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.372577165408616,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.375678127568188,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.378428434280998,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.380867737511831,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.383031205398606,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.384950029281567,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.3866518733978275,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.388161273724645,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.389499991721687,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.390687328072265,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.3917404009468495,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.3926743928006715,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.393502769263553,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.394237473277778,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.394889097282933,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.39546703593016,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.395979621527554,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.39643424416945,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.396837458281542,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.397195077117929,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.397512256572476,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.39779356951282,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.398043071708725,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.398264360305278,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.398460625683974,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.398634697459359,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.398789085274403,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.398926014982747,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.39904746073947,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.39915517346306,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.399250706078908,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.3993354359082755,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.399410584525541,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.399477235369985,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.399536349366047,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.39958877877725,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.399635279493531,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.399676521929123,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.39971310068811,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.399745543137004,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.399774317007946,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.399799837142128,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.3998224714706815,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.399842546319247,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.399860351112704,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.3998761425478925,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.399890148294486,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.4,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
     }
   ],
   "lodBoundaries": [
@@ -5265,53 +5682,53 @@
         "end": 0.14840000000000003
       },
       "deltas": [
-        9.91077132523143,
-        9.952505381944393,
-        10.13382210648144,
-        9.800276793981451
+        9.911853501157353,
+        9.962133883101798,
+        10.131890798611073,
+        9.833695515046275
       ],
-      "medianDelta": 9.952505381944393,
-      "maxDelta": 10.13382210648144,
+      "medianDelta": 9.962133883101798,
+      "maxDelta": 10.131890798611073,
       "centre": {
         "zoom": 0.14,
         "level": 2,
-        "entityLodBlends": 56,
-        "hash": "34e10bfef5fadedd"
+        "entityLodBlends": 26,
+        "hash": "6226f78ae4b6a45c"
       },
       "samples": [
         {
           "key": "lod-1-2-0",
           "zoom": 0.1316,
           "level": 1,
-          "hash": "71b447eeb9f9d40d",
+          "hash": "aad380f2415ac361",
           "entityLodBlends": 0
         },
         {
           "key": "lod-1-2-1",
           "zoom": 0.1358,
           "level": 1,
-          "hash": "8d58208822049402",
-          "entityLodBlends": 56
+          "hash": "3d6cdee714ea46ba",
+          "entityLodBlends": 26
         },
         {
           "key": "lod-1-2-2",
           "zoom": 0.14,
           "level": 2,
-          "hash": "34e10bfef5fadedd",
-          "entityLodBlends": 56
+          "hash": "6226f78ae4b6a45c",
+          "entityLodBlends": 26
         },
         {
           "key": "lod-1-2-3",
           "zoom": 0.14420000000000002,
           "level": 2,
-          "hash": "5a6a6faf5d5e76b5",
-          "entityLodBlends": 56
+          "hash": "8e7d67550bfbbcac",
+          "entityLodBlends": 26
         },
         {
           "key": "lod-1-2-4",
           "zoom": 0.14840000000000003,
           "level": 2,
-          "hash": "d166f4845a852c7e",
+          "hash": "7fec841c3f8a23b6",
           "entityLodBlends": 0
         }
       ]
@@ -5325,53 +5742,53 @@
         "end": 0.5830000000000001
       },
       "deltas": [
-        9.938817505786961,
-        20.624632060185196,
-        15.160427951388863,
-        16.404379484953708
+        10.010494936342512,
+        20.66636140046299,
+        15.200139409722206,
+        16.459094675925925
       ],
-      "medianDelta": 16.404379484953708,
-      "maxDelta": 20.624632060185196,
+      "medianDelta": 16.459094675925925,
+      "maxDelta": 20.66636140046299,
       "centre": {
         "zoom": 0.55,
         "level": 3,
         "entityLodBlends": 50,
-        "hash": "93ddcda5a56ec851"
+        "hash": "4cdaf94c692d3b96"
       },
       "samples": [
         {
           "key": "lod-2-3-0",
           "zoom": 0.517,
           "level": 2,
-          "hash": "2ae0bca07749a85f",
+          "hash": "f4a0b8d4112dad58",
           "entityLodBlends": 0
         },
         {
           "key": "lod-2-3-1",
           "zoom": 0.5335000000000001,
           "level": 2,
-          "hash": "2510fb0ceadbc900",
+          "hash": "b9704f585892eada",
           "entityLodBlends": 50
         },
         {
           "key": "lod-2-3-2",
           "zoom": 0.55,
           "level": 3,
-          "hash": "93ddcda5a56ec851",
+          "hash": "4cdaf94c692d3b96",
           "entityLodBlends": 50
         },
         {
           "key": "lod-2-3-3",
           "zoom": 0.5665,
           "level": 3,
-          "hash": "3e324a3833e6e1f4",
+          "hash": "af3ba53a1e2722c5",
           "entityLodBlends": 50
         },
         {
           "key": "lod-2-3-4",
           "zoom": 0.5830000000000001,
           "level": 3,
-          "hash": "8a0eb8394882d673",
+          "hash": "820b499c13823907",
           "entityLodBlends": 0
         }
       ]
@@ -5385,53 +5802,53 @@
         "end": 1.6430000000000002
       },
       "deltas": [
-        15.671493113425973,
-        15.537429195601774,
-        15.38205902777779,
-        14.158551070601824
+        15.64473420138883,
+        15.658759982638905,
+        15.012170109953727,
+        13.9970017361111
       ],
-      "medianDelta": 15.537429195601774,
-      "maxDelta": 15.671493113425973,
+      "medianDelta": 15.64473420138883,
+      "maxDelta": 15.658759982638905,
       "centre": {
         "zoom": 1.55,
         "level": 4,
         "entityLodBlends": 19,
-        "hash": "a4838ebb25ed5682"
+        "hash": "701c646067747cf1"
       },
       "samples": [
         {
           "key": "lod-3-4-0",
           "zoom": 1.4569999999999999,
           "level": 3,
-          "hash": "fdd73f17361adc73",
+          "hash": "49b0143dee16b99c",
           "entityLodBlends": 0
         },
         {
           "key": "lod-3-4-1",
           "zoom": 1.5034999999999998,
           "level": 3,
-          "hash": "29229d91831ca470",
+          "hash": "08a23efc1ed49aab",
           "entityLodBlends": 19
         },
         {
           "key": "lod-3-4-2",
           "zoom": 1.55,
           "level": 4,
-          "hash": "a4838ebb25ed5682",
+          "hash": "701c646067747cf1",
           "entityLodBlends": 19
         },
         {
           "key": "lod-3-4-3",
           "zoom": 1.5965000000000003,
           "level": 4,
-          "hash": "5f89fa4979a0d616",
+          "hash": "489dd4867e22d9a0",
           "entityLodBlends": 19
         },
         {
           "key": "lod-3-4-4",
           "zoom": 1.6430000000000002,
           "level": 4,
-          "hash": "0bfedbd3c4d4cca0",
+          "hash": "44f9406c6f47cf05",
           "entityLodBlends": 0
         }
       ]
@@ -5445,53 +5862,53 @@
         "end": 4.664000000000001
       },
       "deltas": [
-        11.492618171296327,
-        10.219102199074042,
-        9.181435648148115,
-        9.64353955439807
+        11.492721643518548,
+        10.21891631944441,
+        9.181199276620337,
+        9.64336412037029
       ],
-      "medianDelta": 10.219102199074042,
-      "maxDelta": 11.492618171296327,
+      "medianDelta": 10.21891631944441,
+      "maxDelta": 11.492721643518548,
       "centre": {
         "zoom": 4.4,
         "level": 5,
         "entityLodBlends": 0,
-        "hash": "00c65b041d62a411"
+        "hash": "4961c28edc429579"
       },
       "samples": [
         {
           "key": "lod-4-5-0",
           "zoom": 4.136,
           "level": 4,
-          "hash": "b77b21748de79e53",
+          "hash": "21884fd91ecef419",
           "entityLodBlends": 0
         },
         {
           "key": "lod-4-5-1",
           "zoom": 4.268000000000001,
           "level": 4,
-          "hash": "1a2c441c662ae8e7",
+          "hash": "45cdd6079f67b56b",
           "entityLodBlends": 0
         },
         {
           "key": "lod-4-5-2",
           "zoom": 4.4,
           "level": 5,
-          "hash": "00c65b041d62a411",
+          "hash": "4961c28edc429579",
           "entityLodBlends": 0
         },
         {
           "key": "lod-4-5-3",
           "zoom": 4.532,
           "level": 5,
-          "hash": "7723bcabf4183ead",
+          "hash": "4bd493e6729b65e5",
           "entityLodBlends": 0
         },
         {
           "key": "lod-4-5-4",
           "zoom": 4.664000000000001,
           "level": 5,
-          "hash": "2b58f2df3f3d91ff",
+          "hash": "f0f7320a23d652e6",
           "entityLodBlends": 0
         }
       ]

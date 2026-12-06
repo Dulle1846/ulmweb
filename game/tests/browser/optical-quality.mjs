@@ -913,25 +913,54 @@ try {
     const zoomTrace = await page.evaluate(async () => {
         const { state } = await import("./js/core/state.js");
         const { updateCamera } = await import("./js/presentation/camera.js");
-        state.zoom = 0.3;
-        state.zoomTarget = 2.4;
+        const { entityLodAt } = await import("./js/core/entity-lod.js");
+        state.zoom = 0.09;
+        state.zoomTarget = 5.4;
         state.zoomAnchor = null;
-        state.zoomLevel = 2;
+        state.zoomLevel = 1;
         const samples = [];
         // Drive the production camera interpolation directly. Headless rAF can
         // be throttled while a screenshot is being encoded, which would make a
         // wall-clock sample look like a stalled zoom instead of a camera path.
-        for (let index = 0; index < 120; index++) {
+        for (let index = 0; index < 900; index++) {
             updateCamera(1 / 60);
-            samples.push({ zoom: state.zoom, target: state.zoomTarget, level: state.zoomLevel });
+            const blend = entityLodAt(state.zoom, { active: false, lower: 0, upper: 0, weight: 0 });
+            samples.push({
+                zoom: state.zoom, target: state.zoomTarget, level: state.zoomLevel,
+                active: blend.active, lower: blend.lower, upper: blend.upper, weight: blend.weight,
+            });
+            if (state.zoom === state.zoomTarget) break;
         }
         return samples;
     });
-    assert.ok(zoomTrace[0].zoom > 0.3 && zoomTrace[0].zoom < 2.4,
+    assert.ok(zoomTrace[0].zoom > 0.09 && zoomTrace[0].zoom < 5.4,
         "the first zoom sample must be an intermediate value, not a hard cut");
     assert.ok(zoomTrace.at(-1).zoom > zoomTrace[0].zoom, "zoom interpolation must move toward the target");
-    assert.equal(zoomTrace.at(-1).target, 2.4);
-    assert.ok(Math.abs(zoomTrace.at(-1).zoom - 2.4) < 0.1, "zoom interpolation must settle at the target");
+    assert.equal(zoomTrace.at(-1).target, 5.4);
+    assert.ok(Math.abs(zoomTrace.at(-1).zoom - 5.4) < 0.1, "zoom interpolation must settle at the target");
+    const cameraWindows = new Map();
+    for (const sample of zoomTrace) {
+        if (!sample.active) continue;
+        const entry = cameraWindows.get(sample.lower) || [];
+        entry.push(sample);
+        cameraWindows.set(sample.lower, entry);
+    }
+    for (const boundary of [
+        { lower: 1, upper: 2 }, { lower: 2, upper: 3 }, { lower: 3, upper: 4 },
+    ]) {
+        const samples = cameraWindows.get(boundary.lower) || [];
+        assert.ok(samples.length >= 6,
+            "the production camera spent only " + samples.length
+            + " frames in the " + boundary.lower + "→" + boundary.upper + " window");
+        let previous = 0;
+        for (const sample of samples) {
+            assert.equal(sample.upper, boundary.upper);
+            assert.ok(Math.abs(sample.weight - previous) <= 0.2,
+                "the camera popped " + Math.abs(sample.weight - previous).toFixed(3)
+                + " of blend weight at " + boundary.lower + "→" + boundary.upper);
+            previous = sample.weight;
+        }
+    }
 
     const fatal = diagnostics.filter(text => /pageerror|TypeError|ReferenceError|runtime paused/i.test(text));
     if (diagnostics.length) console.log("Diagnostics: " + JSON.stringify(diagnostics, null, 2));
@@ -989,7 +1018,7 @@ try {
             "1.6.7": "Pollen, firefly, leaf and frost frames record seasonal ambient particles.",
             "1.6.8": "Every frame records the continuous aerial-perspective alpha; the landscape frame is the strongest.",
             "1.6.9": "Five real zoom frames record their continuously reduced overlay budgets, including the capped empty-water scan.",
-            "1.6.10": "Every entity LOD boundary is traversed in five frames across a symmetric continuous-zoom window. At 0.14 landscape dots fade into district badges and district bars fade in; at 0.55 district bars fade into authored roofs and badges into bodies; at 1.55 bodies fade into top-down figures; the 4.4 optical boundary is included with no entity double-draw. The centre frames record entityLodBlends > 0 for the three real handoffs; consecutive composed-frame luma deltas stay within 2.5× their median, so no boundary contains a hard optical or entity jump. The real zoom interpolation trace also records a moving intermediate sample and a settled target; the paired 23:00 fog frames on day 299 and 301 record the continuous night veil (delta under 0.01) and moving fog banks across the calendar boundary.",
+            "1.6.10": "Every entity LOD boundary is traversed in five frames across a symmetric continuous-zoom window. At 0.14 landscape dots fade into district badges and district bars fade in; at 0.55 district bars fade into authored roofs and badges into bodies; at 1.55 bodies fade into top-down figures; the 4.4 optical boundary is included with no entity double-draw. The centre frames record entityLodBlends > 0 for the three real handoffs; consecutive composed-frame luma deltas stay within 2.5× their median, so no boundary contains a hard optical or entity jump. The production camera is also traced at 60 fps from 0.09 to 5.4: it spends at least six consecutive frames in every handoff window with no weight step above 0.2, so a preset click cannot skip the blend. The paired 23:00 fog frames on day 299 and 301 record the continuous night veil (delta under 0.01) and moving fog banks across the calendar boundary.",
         },
         zoomTrace,
         lodBoundaries: lodProof,

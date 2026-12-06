@@ -14,6 +14,7 @@ import {
     interpolateZoom,
     cameraOffsetForAnchor
 } from '../core/zoom-model.js';
+import { paceEntityLodZoom } from '../core/entity-lod.js';
 
 const ZOOM_THRESHOLDS = {
     district: ZOOM_THRESHOLD_DISTRICTS,
@@ -36,7 +37,10 @@ function cssViewportSize() {
 }
 
 export function updateCamera(deltaSeconds = 1 / 60) {
-    state.zoom = interpolateZoom(state.zoom, state.zoomTarget, deltaSeconds, ZOOM_LERP);
+    const rawZoom = interpolateZoom(state.zoom, state.zoomTarget, deltaSeconds, ZOOM_LERP);
+    // A preset jump is fast enough to cross a handoff window in one frame. Pace
+    // the fallback on shared gates so the player always sees the blend play.
+    state.zoom = paceEntityLodZoom(state.zoom, rawZoom, state.zoomTarget, activeRenderScale());
 
     if (state.zoomAnchor) {
         const anchor = state.zoomAnchor;

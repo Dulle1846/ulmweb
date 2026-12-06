@@ -311,13 +311,19 @@ function buildingMetrics(e, cellPx) {
     return { w, h, scale, style, detail, form };
 }
 
+// A handoff between two authored tiers paints the solar hull only once. The
+// renderer owns that single paint and asks both tier passes to skip their own.
+export function drawBuildingSolarShadow(ctx, e, sx, sy, cellPx) {
+    paintBuildingSolarShadow(ctx, e, sx, sy, cellPx);
+}
+
 export function drawAuthoredBuilding(ctx, e, sx, sy, cellPx, tick, options = {}) {
     const { w, h, scale, style, detail, form } = buildingMetrics(e, cellPx);
     const left = sx + cellPx / 2 - w / 2;
     const top = sy + cellPx / 2 - h / 2;
 
     if (options.interior) {
-        paintBuildingSolarShadow(ctx, e, sx, sy, cellPx);
+        if (options.shadow !== false) paintBuildingSolarShadow(ctx, e, sx, sy, cellPx);
         paintAuthoredBuilding(ctx, e, sx, sy, cellPx, tick, {
             ...options, selection: options.selection !== false,
         });
@@ -378,7 +384,7 @@ export function drawAuthoredBuilding(ctx, e, sx, sy, cellPx, tick, options = {})
     // Draw the solar shadow outside the cached sprite. A capped sprite pad
     // clipped the long winter-dawn shadow and forced every cached building to
     // reserve that pad at every zoom level.
-    paintBuildingSolarShadow(ctx, e, sx, sy, cellPx);
+    if (options.shadow !== false) paintBuildingSolarShadow(ctx, e, sx, sy, cellPx);
     ctx.drawImage(sprite.canvas, left - sprite.padding, top - sprite.padding);
 
     // Selection changes independently of the building art, so keep it out of

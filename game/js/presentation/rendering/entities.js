@@ -5,11 +5,11 @@
 import {
     CELL, ICON_RADIUS, ROLE_COLORS,
     BUILDING_SIZE, BUILDING_ROOF_COLOR,
-    ZOOM_THRESHOLD_DISTRICTS, ZOOM_THRESHOLD_ROOFTOPS, ZOOM_THRESHOLD_INTERIORS,
 } from '../../core/config.js';
 import { TYPE, JOB_ICONS } from '../../core/types.js';
 import { state } from '../../core/state.js';
-import { drawAuthoredBuilding } from './building-art.js';
+import { ENTITY_LOD_BOUNDARIES, ENTITY_LOD_SCALE, entityLodAt } from '../../core/entity-lod.js';
+import { drawAuthoredBuilding, drawBuildingSolarShadow } from './building-art.js';
 import { buildingShadowHeightFor } from './building-shadow-height.js';
 import { buildingShadowFor, entityShadowFor, shadowFillStyle } from './daylight.js';
 import { seasonPhase } from '../../world/season.js';
@@ -29,42 +29,9 @@ import { appearanceForEntity, appearanceColors } from '../../systems/appearance.
 // 0.95, 2.4, 5.4) sit well outside every band. Only entities inside that band
 // pay the second draw, and only while zooming through it; a dense district at a
 // resting preset pays exactly what it paid before.
-const ENTITY_LOD_BOUNDARIES = Object.freeze([
-    { zoom: ZOOM_THRESHOLD_DISTRICTS, lower: 1, upper: 2 },
-    { zoom: ZOOM_THRESHOLD_ROOFTOPS, lower: 2, upper: 3 },
-    { zoom: ZOOM_THRESHOLD_INTERIORS, lower: 3, upper: 4 },
-]);
-const ENTITY_LOD_WINDOW = 0.06;
-const ENTITY_LOD_SCALE = 0.035;
-
 // One scratch result shared by every entity in a frame; drawEntity() reads the
 // module scalars below, so the transition path creates no object per caster.
 const lodProbe = { active: false, lower: 0, upper: 0, weight: 0 };
-
-function entityLodAt(effectiveZoom, out) {
-    out.active = false;
-    out.lower = 0;
-    out.upper = 0;
-    out.weight = 0;
-    if (!(effectiveZoom > 0)) return out;
-    for (let index = 0; index < ENTITY_LOD_BOUNDARIES.length; index++) {
-        const boundary = ENTITY_LOD_BOUNDARIES[index];
-        const half = boundary.zoom * ENTITY_LOD_WINDOW;
-        const start = boundary.zoom - half;
-        const end = boundary.zoom + half;
-        if (effectiveZoom <= start || effectiveZoom >= end) continue;
-        const t = (effectiveZoom - start) / (end - start);
-        // Cubic smoothstep, the same easing the daylight ramp uses: the blend
-        // starts and ends with zero slope, so crossing a window edge cannot
-        // read as a small kink either.
-        out.active = true;
-        out.lower = boundary.lower;
-        out.upper = boundary.upper;
-        out.weight = t * t * (3 - 2 * t);
-        return out;
-    }
-    return out;
-}
 
 let lodCacheZoom = NaN;
 let lodCacheScale = NaN;
@@ -96,19 +63,22 @@ export function entityLodBlendForTest(zoom, renderScale = 1) {
     return { ...result };
 }
 export function entityLodBoundariesForTest() {
-    return ENTITY_LOD_BOUNDARIES.map(boundary => ({
-        ...boundary,
-        start: boundary.zoom * (1 - ENTITY_LOD_WINDOW),
-        end: boundary.zoom * (1 + ENTITY_LOD_WINDOW),
-    }));
+    return ENTITY_LOD_BOUNDARIES.map(boundary => {
+        const half = boundary.zoom * 0.06;
+        return {
+            ...boundary,
+            start: boundary.zoom - half,
+            end: boundary.zoom + half,
+        };
+    });
 }
 
 // Paint exactly one tier. The caller owns global alpha and the centre-anchored
 // scale so both halves of a handoff agree about the pivot. Building tier 1 has
 // no building art (the terrain carries settlements at landscape zoom), which
 // makes the 1→2 handoff a fade-in of the district bars rather than a pop.
-function drawEntityTier(ctx, e, tier, tick, cellPx, sx, sy, alpha, scale) {
-    if (!(alpha > 0.002)) return;
+function drawEntityTier(ctx, e, tier, tick, cellPx, sx, sy, alpha, scale, options = null) {
+    if (!(alpha > 0.002)) return false;
     // The steady state adds no save/restore pair: only a blended tier pays the
     // wrapper. That keeps a dense district at a resting preset on the old path.
     const wrapped = alpha < 0.999 || scale !== 1;
@@ -122,22 +92,35 @@ function drawEntityTier(ctx, e, tier, tick, cellPx, sx, sy, alpha, scale) {
         ctx.translate(-cx, -cy);
     }
 
+    let painted = false;
     if (tier === 1) {
-        if (e.isFriendly()) drawPersonMiniature(ctx, e, sx, sy, cellPx);
-        else if (e.isEnemy()) drawPersonMiniature(ctx, e, sx, sy, cellPx, "#b84a43");
-        else if (e.type === TYPE.DEER) drawPersonMiniature(ctx, e, sx, sy, cellPx, "#a8865a");
+        if (e.isFriendly()) { drawPersonMiniature(ctx, e, sx, sy, cellPx); painted = true; }
+        else if (e.isEnemy()) { drawPersonMiniature(ctx, e, sx, sy, cellPx, "#b84a43"); painted = true; }
+        else if (e.type === TYPE.DEER) { drawPersonMiniature(ctx, e, sx, sy, cellPx, "#a8865a"); painted = true; }
     } else if (e.isBuilding()) {
-        if (tier === 2) drawBuildingZone(ctx, e, sx, sy, cellPx);
-        else drawAuthoredBuilding(ctx, e, sx, sy, cellPx, tick, { interior: tier >= 4 });
+        if (tier === 2) {
+            drawBuildingZone(ctx, e, sx, sy, cellPx);
+            painted = true;
+        } else {
+            drawAuthoredBuilding(ctx, e, sx, sy, cellPx, tick, {
+                interior: tier >= 4,
+                shadow: options?.shadow !== false,
+            });
+            painted = true;
+        }
     } else if (e.isFriendly()) {
         if (tier === 2) drawPersonRoleIcon(ctx, e, sx, sy, cellPx);
         else drawPersonIcon(ctx, e, sx, sy, cellPx, tick, tier >= 4);
+        painted = true;
     } else if (e.isEnemy()) {
         drawEnemyIcon(ctx, e, sx, sy, cellPx, tick);
+        painted = true;
     } else if (e.type === TYPE.DEER) {
         drawPersonDot(ctx, e, sx, sy, cellPx, "#a8865a");
+        painted = true;
     }
     if (wrapped) ctx.restore();
+    return painted;
 }
 
 export function drawEntity(ctx, e, tick, zoom, cam) {
@@ -165,11 +148,17 @@ export function drawEntity(ctx, e, tick, zoom, cam) {
     const twoTierArt = e.isBuilding() || e.isFriendly() || lodLower === 1;
 
     if (blend && twoTierArt) {
-        drawEntityTier(ctx, e, lodLower, tick, cellPx, sx, sy,
-            lowerAlpha, 1 - ENTITY_LOD_SCALE * lodWeight);
-        drawEntityTier(ctx, e, lodUpper, tick, cellPx, sx, sy,
-            upperAlpha, 1 + ENTITY_LOD_SCALE * (1 - lodWeight));
-        entityLodBlends += 1;
+        // Both authored tiers would otherwise paint the same solar hull and
+        // selection ring at half alpha. One hull is enough for this handoff.
+        const authoredHandoff = e.isBuilding() && lodLower === 3 && lodUpper === 4;
+        if (authoredHandoff) drawBuildingSolarShadow(ctx, e, sx, sy, cellPx);
+        const lowerPainted = drawEntityTier(ctx, e, lodLower, tick, cellPx, sx, sy,
+            lowerAlpha, 1 - ENTITY_LOD_SCALE * lodWeight,
+            authoredHandoff ? { shadow: false } : null);
+        const upperPainted = drawEntityTier(ctx, e, lodUpper, tick, cellPx, sx, sy,
+            upperAlpha, 1 + ENTITY_LOD_SCALE * (1 - lodWeight),
+            authoredHandoff ? { shadow: false } : null);
+        if (lowerPainted && upperPainted) entityLodBlends += 1;
     } else {
         drawEntityTier(ctx, e, zl, tick, cellPx, sx, sy, 1, 1);
     }
@@ -350,7 +339,54 @@ export function paintEntityShadow(ctx, px, py, scale, radius, alphaScale = 1) {
 // paid for fifty identical trig passes. The shared cache holds the pose and its
 // projection basis; the projected bar below still runs per building because its
 // width is the building's own footprint.
-const currentDistrictShadow = createShadowPoseCache(({ hour, seasonName, weather, scale, height, phase }) => {
+// A district mixes heights (a wall, a house and a keep share the band), so a
+// one-slot pose cache rebuilt the same solar vector for nearly every building
+// after the shared-height change. Key the pose by caster height instead. The
+// map is bounded by the small authored height table and cleared on overflow;
+// a static mixed district solves each distinct height once, not once per bar.
+let districtShadowPoseBuilds = 0;
+function createKeyedShadowPoseCache(build, limit = 32) {
+    const entries = new Map();
+    return function currentShadow(scaleValue, heightValue) {
+        const rawHour = Number(state.timeOfDay);
+        const nextHour = Number.isFinite(rawHour) ? rawHour : 12;
+        const nextDay = Number(state.dayOfYear) || 0;
+        const nextSeason = Math.max(0, Math.min(3, Number(state.seasonIndex) || 0));
+        const nextWeather = String(state.weather || "clear");
+        const nextScale = Number(scaleValue) || 1;
+        const nextHeight = Number(heightValue) || 1;
+        const cached = entries.get(nextHeight);
+        if (cached
+            && cached.hour === nextHour
+            && cached.day === nextDay
+            && cached.season === nextSeason
+            && cached.weather === nextWeather
+            && cached.scale === nextScale) {
+            return cached.pose;
+        }
+        const pose = build({
+            hour: nextHour,
+            seasonName: SHADOW_SEASONS[nextSeason],
+            weather: nextWeather,
+            scale: nextScale,
+            height: nextHeight,
+            phase: seasonPhase(nextDay, nextSeason),
+        });
+        if (entries.size >= limit) entries.clear();
+        entries.set(nextHeight, {
+            hour: nextHour,
+            day: nextDay,
+            season: nextSeason,
+            weather: nextWeather,
+            scale: nextScale,
+            pose,
+        });
+        districtShadowPoseBuilds += 1;
+        return pose;
+    };
+}
+
+const currentDistrictShadow = createKeyedShadowPoseCache(({ hour, seasonName, weather, scale, height, phase }) => {
     const shadow = buildingShadowFor(hour, seasonName, scale, height, weather, phase);
     const dirX = Number(shadow.x) || 0;
     const dirY = Number(shadow.y) || 0;
@@ -363,6 +399,9 @@ const currentDistrictShadow = createShadowPoseCache(({ hour, seasonName, weather
         travel: Math.hypot(dirX, dirY) * 0.6,
     };
 });
+
+export function resetDistrictShadowPoseBuilds() { districtShadowPoseBuilds = 0; }
+export function districtShadowPoseBuildsForTest() { return districtShadowPoseBuilds; }
 
 function drawBuildingZone(ctx, e, sx, sy, cellPx) {
     const size = getBuildingSize(e);

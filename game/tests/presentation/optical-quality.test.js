@@ -18,10 +18,13 @@ import {
     shadowWeatherGain, solarVector, treeShadowFor,
 } from "../../js/presentation/rendering/daylight.js";
 import { ZOOM_PRESETS, resolveZoomLevel } from "../../js/core/zoom-model.js";
+import { ENTITY_LOD_BOUNDARIES, entityLodAt } from "../../js/core/entity-lod.js";
+import { updateCamera } from "../../js/presentation/camera.js";
 import { seasonPhase } from "../../js/world/season.js";
 import {
     districtShadowAlpha, drawEntity, entityLodBlendForTest, entityLodBlendsForTest,
     entityLodBoundariesForTest, entityShadowPaintsForTest, paintEntityShadow,
+    resetDistrictShadowPoseBuilds, districtShadowPoseBuildsForTest,
     resetEntityLodBlends, resetEntityShadowPaints,
 } from "../../js/presentation/rendering/entities.js";
 import { terrainDetailContentKeyForTest } from "../../js/presentation/rendering/terrain.js";
@@ -66,6 +69,7 @@ function fakeContext() {
         calls.push(["createLinearGradient", ...args]);
         return gradient(...args);
     };
+    target.measureText = text => ({ width: String(text ?? "").length * 4 });
     const ctx = new Proxy(target, {
         get(object, key) {
             if (key in object) return object[key];
@@ -105,7 +109,6 @@ test("entity LOD handoffs are continuous across every tier boundary", () => {
             assert.equal(blend.upper, boundary.upper);
             assert.ok(blend.weight >= 0 && blend.weight <= 1);
             assert.ok(blend.weight >= previous, "the incoming tier must fade monotonically in");
-            assert.ok(blend.weight + (1 - blend.weight) === 1);
             previous = blend.weight;
         }
         // The blend is driven by continuous effective zoom, not by the integer
@@ -124,6 +127,202 @@ test("entity LOD handoffs are continuous across every tier boundary", () => {
     // Ground (4.4) changes the optical/ground treatment, not the entity art.
     assert.equal(entityLodBlendForTest(4.4, 1).active, false);
     assert.equal(entityLodBlendForTest(4.4 * (1 - 0.01), 1).active, false);
+});
+
+test("the camera paces preset jumps through every handoff window", () => {
+    const original = {
+        zoom: state.zoom, zoomTarget: state.zoomTarget, zoomAnchor: state.zoomAnchor,
+        zoomLevel: state.zoomLevel, renderScale: state.renderScale, canvas: state.canvas,
+        camera: state.camera, worldW: state.worldW, worldH: state.worldH,
+    };
+    try {
+        state.canvas = { width: 1366, height: 768 };
+        state.camera = { x: 0, y: 0 };
+        state.worldW = 200;
+        state.worldH = 200;
+        state.renderScale = 1;
+        state.zoomAnchor = null;
+        const runs = [];
+        for (const from of ZOOM_PRESETS) {
+            for (const to of ZOOM_PRESETS) {
+                if (from !== to) runs.push([from, to]);
+            }
+        }
+        runs.push([0.09, 5.4], [5.4, 0.09]);
+        for (const delta of [1 / 60, 1 / 30]) {
+            for (const [from, to] of runs) {
+                state.zoom = from;
+                state.zoomTarget = to;
+                const weights = new Map();
+                let frames = 0;
+                while (state.zoom !== to && frames < 3000) {
+                    updateCamera(delta);
+                    frames += 1;
+                    const effective = state.zoom / state.renderScale;
+                    const blend = entityLodAt(effective, { active: false, lower: 0, upper: 0, weight: 0 });
+                    if (blend.active) {
+                        const entry = weights.get(blend.lower) || { weights: [], lower: blend.lower, upper: blend.upper };
+                        entry.weights.push(blend.weight);
+                        weights.set(blend.lower, entry);
+                    }
+                }
+                assert.equal(state.zoom, to, `the camera must settle on ${to} from ${from}`);
+                assert.ok(frames < 3000, `the camera must not stall at ${from} -> ${to}`);
+                for (const boundary of ENTITY_LOD_BOUNDARIES) {
+                    const crossed = from < boundary.zoom && to > boundary.zoom;
+                    const reversed = from > boundary.zoom && to < boundary.zoom;
+                    if (!crossed && !reversed) continue;
+                    const entry = weights.get(boundary.lower);
+                    assert.ok(entry, `no ${boundary.lower}->${boundary.upper} samples at ${delta}s from ${from} to ${to}`);
+                    assert.equal(entry.lower, boundary.lower);
+                    assert.equal(entry.upper, boundary.upper);
+                    assert.ok(entry.weights.length >= 6,
+                        `only ${entry.weights.length} frames in the ${boundary.lower}->${boundary.upper} window`);
+                    let previous = reversed ? 1 : 0;
+                    for (const weight of entry.weights) {
+                        assert.ok(Math.abs(weight - previous) <= 0.2,
+                            `a ${Math.abs(weight - previous).toFixed(3)} weight step popped in the ${boundary.lower}->${boundary.upper} window`);
+                        previous = weight;
+                    }
+                }
+            }
+        }
+    } finally {
+        Object.assign(state, original);
+    }
+});
+
+// A context that records the alpha and accumulated scale of every visible
+// mark. The fake context has no real save stack, so this wrapper restores both
+// values itself; that makes the recorded values match what a canvas would use.
+function alphaScaleRecordingContext() {
+    const base = fakeContext();
+    const target = base.ctx;
+    const events = [];
+    const stack = [];
+    let scale = 1;
+    const ctx = new Proxy(target, {
+        get(object, key) {
+            if (key === "save") {
+                return () => {
+                    stack.push({ alpha: object.globalAlpha, scale });
+                    object.save();
+                };
+            }
+            if (key === "restore") {
+                return () => {
+                    const saved = stack.pop();
+                    object.restore();
+                    if (saved) {
+                        object.globalAlpha = saved.alpha;
+                        scale = saved.scale;
+                    }
+                };
+            }
+            if (key === "scale") {
+                return (sx, sy) => {
+                    scale *= sx;
+                    object.scale(sx, sy);
+                };
+            }
+            if (key === "fillRect" || key === "drawImage") {
+                return (...args) => {
+                    events.push({ name: key, alpha: object.globalAlpha, scale });
+                    object[key](...args);
+                };
+            }
+            return object[key];
+        },
+        set(object, key, value) { object[key] = value; return true; },
+    });
+    return { ctx, events };
+}
+
+test("the handoff paints complementary alpha and a centre-anchored scale", () => {
+    const previousDocument = globalThis.document;
+    globalThis.document = {
+        createElement() {
+            const sprite = fakeContext();
+            return { width: 0, height: 0, getContext: () => sprite.ctx };
+        },
+    };
+    const original = {
+        zoomLevel: state.zoomLevel, zoom: state.zoom, renderScale: state.renderScale,
+        seasonIndex: state.seasonIndex, dayOfYear: state.dayOfYear, timeOfDay: state.timeOfDay,
+        weather: state.weather, canvas: state.canvas, settings: state.settings,
+        selectedBuildingId: state.selectedBuildingId,
+    };
+    try {
+        state.zoomLevel = 4;
+        state.renderScale = 1;
+        state.seasonIndex = 1;
+        state.dayOfYear = 150;
+        state.weather = "clear";
+        state.timeOfDay = 12;
+        state.canvas = { width: 800, height: 600 };
+        state.settings = { ...(state.settings || {}) };
+        state.selectedBuildingId = null;
+        const building = {
+            id: "lod-alpha-building", x: 2, y: 2, type: TYPE.HOUSE, footprintScale: 1,
+            hp: 10, maxHp: 10, dead: false,
+            isBuilding: () => true, isFriendly: () => true, isEnemy: () => false,
+        };
+        state.zoom = 1.55;
+        resetBuildingShadowPaints();
+        const recording = alphaScaleRecordingContext();
+        drawEntity(recording.ctx, building, 0, 1.55, { x: 0, y: 0 });
+        const roofs = recording.events.filter(event => event.name === "drawImage");
+        const interiors = recording.events.filter(event => event.name === "fillRect");
+        assert.ok(roofs.some(event => Math.abs(event.alpha - 0.5) < 1e-9),
+            "the outgoing roof must paint at half alpha");
+        assert.ok(interiors.some(event => Math.abs(event.alpha - 0.5) < 1e-9),
+            "the incoming interior must paint at half alpha");
+        assert.ok(roofs.some(event => event.scale < 0.999),
+            "the outgoing tier must anchor its scale at the centre");
+        assert.ok(interiors.some(event => event.scale > 1.001),
+            "the incoming tier must anchor its scale at the centre");
+        assert.equal(buildingShadowPaintsForTest(), 1,
+            "the 3->4 handoff must paint the solar hull once, not once per tier");
+    } finally {
+        Object.assign(state, original);
+        if (previousDocument === undefined) delete globalThis.document;
+        else globalThis.document = previousDocument;
+    }
+});
+
+test("a mixed district solves each caster height once per static frame", () => {
+    const original = {
+        zoomLevel: state.zoomLevel, zoom: state.zoom, renderScale: state.renderScale,
+        seasonIndex: state.seasonIndex, dayOfYear: state.dayOfYear, timeOfDay: state.timeOfDay,
+        weather: state.weather, canvas: state.canvas,
+    };
+    try {
+        state.zoomLevel = 2;
+        state.zoom = 0.42;
+        state.renderScale = 1;
+        state.seasonIndex = 1;
+        state.dayOfYear = 153;
+        state.weather = "clear";
+        state.timeOfDay = 9.75;
+        state.canvas = { width: 800, height: 600 };
+        const types = [TYPE.HOUSE, TYPE.WALL, TYPE.TOWER];
+        const buildings = Array.from({ length: 60 }, (_, index) => ({
+            id: "district-cache-" + index, x: 2 + (index % 10), y: 2 + Math.floor(index / 10),
+            type: types[index % types.length], footprintScale: 1, hp: 10, maxHp: 10,
+            dead: false, isBuilding: () => true, isFriendly: () => true, isEnemy: () => false,
+        }));
+        resetDistrictShadowPoseBuilds();
+        const frame = fakeContext();
+        for (const building of buildings) drawEntity(frame.ctx, building, 0, 0.42, { x: 0, y: 0 });
+        const firstFrame = districtShadowPoseBuildsForTest();
+        assert.ok(firstFrame > 0 && firstFrame <= types.length,
+            `a mixed district solved ${firstFrame} poses for ${buildings.length} bars`);
+        for (const building of buildings) drawEntity(frame.ctx, building, 0, 0.42, { x: 0, y: 0 });
+        assert.equal(districtShadowPoseBuildsForTest(), firstFrame,
+            "an unchanged frame must reuse every cached height");
+    } finally {
+        Object.assign(state, original);
+    }
 });
 
 test("shadow fill styles reuse one bounded cache without changing the string", () => {

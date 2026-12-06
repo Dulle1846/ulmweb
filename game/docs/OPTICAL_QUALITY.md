@@ -1,6 +1,6 @@
 # Optische Qualität 1.6
 
-**Status:** implemented and verified in Chromium Canvas2D and in the optional WebGL2 ground path, last extended in the 3.113.20 release. The 52-frame optical proof and the six-time WebGL player comparison are green locally; the full-strength relative cold-start gate and Browser E2E run at this SHA in CI, and the live deployment check is recorded in the release changelog. Absolute p95/draw values remain in the CI artifact and are not re-claimed here.
+**Status:** implemented and verified in Chromium Canvas2D and in the optional WebGL2 ground path, last extended in the 3.113.21 release. The 52-frame optical proof, the 113-sample production-camera trace and the six-time WebGL player comparison are green locally; the full-strength relative cold-start gate and Browser E2E run at this SHA in CI, and the live deployment check is recorded in the release changelog. Absolute p95/draw values remain in the CI artifact and are not re-claimed here.
 
 The realm already had a seasonal sun, a cached terrain layer, authored trees,
 weather overlays and five zoom bands. 1.6 does not add a second renderer or a
@@ -132,6 +132,35 @@ hull and the district bar both read it, and the old hardcoded `0.9` is gone. A
 tower now throws the same long footprint in the district band as it does at
 rooftop zoom.
 
+### 3.113.21 deep pass — the camera cannot skip a window
+
+The first pass made the blend continuous but did not own the camera that
+traverses it. The exponential interpolation can cross the small 6% window in a
+single frame on a preset jump: 0.09→5.4 skipped all three entity windows, and
+0.3→0.95 and 0.95→2.4 crossed theirs in one or two frames. The static proof and
+the endpoint live screenshots could not see this because they parked directly
+at the window centre.
+
+`core/entity-lod.js` is now the shared owner of the boundaries and the window.
+It also exports `paceEntityLodZoom()`: the camera may move only to the next of
+eight gates inside a window when the raw step would pass it. The gates follow
+the direction of travel, never pass the requested target, and are skipped
+entirely away from a boundary. The production path therefore spends at least
+seven presented frames in each window even on a 0.09→5.4 preset click; at
+60 fps the largest smoothstep weight step is 0.184, below the 0.2 target. A
+focused test covers every ordered preset pair and the full jump at 60 and
+30 fps in both directions. The browser proof drives `updateCamera(1/60)` for
+the full range and asserts the same seven frames and maximum step per window.
+
+The district pose cache is now keyed by caster height. The shared-height change
+had made a mixed district alternate heights through a one-slot cache; 60 mixed
+bars re-solved the sun almost every bar. The bounded height map solves three
+poses for that street and reuses all of them on the next unchanged frame. At
+the 3→4 authored handoff, one solar hull is painted by the entity pass instead
+of once per tier. The blend counter now requires both tiers to have actually
+painted, which changes the 1→2 centre count from 56 to 26 without changing the
+art.
+
 ## The ten points
 
 | Point | Player-visible result | Implementation | Evidence |
@@ -145,7 +174,7 @@ rooftop zoom.
 | **1.6.7 Particle effects** | Pollen in spring, dust in summer, leaves in autumn, sparse frost in winter and fireflies on summer nights that fade in and out over a one-hour shoulder. Rain, snow and fog stay owned by weather. | `ambientKind()` / `ambientMotes()` / `drawAmbientMotes()`; deterministic positions and wind response, maximum 34 motes. | Four seasonal frames; unit tests cover kind selection, determinism, wind, the firefly fade, the aerial-colour boundary and the reduced-motion off path. |
 | **1.6.8 View distance / aerial perspective** | The screen edge is hazier than the centre; the effect grows with distance and fog, and turns cool at night. | `aerialPerspectiveFor()` / `drawAerialPerspective()` use one cached screen-sized radial gradient and a maximum alpha of 0.28. | Every frame records `hazeAlpha`; the landscape frame is the strongest; unit test caps fog haze. |
 | **1.6.9 Zoom-dependent optimisation** | Distant views use fewer motes, water samples, body shadows and window lights; close views get the full budget. Tree/canopy LOD remains the existing forest LOD. | `opticalBudgetFor()` derives counts continuously from zoom/render scale/particle settings; `paintEntityShadow()` accepts a continuous zoom fade instead of a tier switch. Caps: 34 motes, 180 water samples, 6,000 examined water cells, 7 fog banks, 120 night lights. | Five zoom frames record the budget; test asserts distant `moteCount` is below ground-study; unit test checks continuity around the old thresholds and proves a zero-fade body pool paints nothing while a partial fade still reaches the canvas. |
-| **1.6.10 No abrupt visual changes** | Preset changes and wheel zoom keep the old terrain raster while the next one is staged; the optical budget is a continuous function, not a threshold table; district bars, authored roofs, badges, bodies, interiors and health bars cross-fade across every entity tier boundary; miniature body shadows fade with the cell size instead of switching at a zoom tier; fog banks never teleport; moving the sun re-bakes the canopy shade in the same staged raster instead of flashing bare ground; sunrise and sunset shadows fade continuously instead of popping at a clock boundary. | Existing `updateCamera()` interpolation; the symmetric ±6% window and complementary alpha/scale in `entityLodAt()` / `drawEntity()` (`entities.js`); continuous optical budgets; one continuous solar horizon ramp and solar penumbra shared by every caster; offscreen fog wrap; cached shadow fill strings and one `buildingShadowHeightFor()` owner. Both the detail and overlay settle probes also compare the live raster content key, so a stale canvas cannot pass as settled. | Real `updateCamera(1/60)` trace moves from 0.3 to 2.4 and settles at the target. Five composed frames across each of the four boundaries prove the entity handoff: the centre frames record 56, 50 and 19 double-drawn entities at 1→2, 2→3 and 3→4, the 4.4 optical boundary records zero, and the largest consecutive luma delta stays below 2.5× the median (10.13/9.96, 20.58/16.49, 15.98/15.62, 11.49/10.22). Unit tests prove the window halves are symmetric, weights are monotonic, the edges rest at one tier, presets do not double-draw, and a person, building and deer follow the intended path. No optical effect changes its visible alpha at a zoom tier; the miniature pool fades from cell size 4.5 to 8, the wind layer's early-return boundary coincides with an overlay alpha that is already zero, and the canopy leaves fade continuously from 0.45 to 0.95. The daylight overlay keeps one gradient mode through the twilight colour blend, and fireflies fade before their kind switches. A quarter-hour sun change only replaces the settled raster once the new one completes. |
+| **1.6.10 No abrupt visual changes** | Preset changes and wheel zoom keep the old terrain raster while the next one is staged; the optical budget is a continuous function, not a threshold table; district bars, authored roofs, badges, bodies, interiors and health bars cross-fade across every entity tier boundary; miniature body shadows fade with the cell size instead of switching at a zoom tier; fog banks never teleport; moving the sun re-bakes the canopy shade in the same staged raster instead of flashing bare ground; sunrise and sunset shadows fade continuously instead of popping at a clock boundary. | Existing `updateCamera()` interpolation; the symmetric ±6% window and complementary alpha/scale in `entityLodAt()` / `drawEntity()` (`entities.js`); continuous optical budgets; one continuous solar horizon ramp and solar penumbra shared by every caster; offscreen fog wrap; cached shadow fill strings and one `buildingShadowHeightFor()` owner. Both the detail and overlay settle probes also compare the live raster content key, so a stale canvas cannot pass as settled. | Real `updateCamera(1/60)` trace moves from 0.09 to 5.4, settles at the target, and spends seven consecutive frames in every entity window with a largest blend step of 0.184. Five composed frames across each of the four boundaries prove the entity handoff: the centre frames record 26, 50 and 19 painted two-tier entities at 1→2, 2→3 and 3→4, the 4.4 optical boundary records zero, and the largest consecutive luma delta stays below 2.5× the median (10.13/9.96, 20.58/16.49, 15.82/15.72, 11.49/10.22). Unit tests prove the window halves are symmetric, weights are monotonic, the edges rest at one tier, presets do not double-draw, every ordered preset pair and the full jump at 60/30 fps keep their windows (at least six samples, maximum step 0.2), and a person, building and deer follow the intended path. No optical effect changes its visible alpha at a zoom tier; the miniature pool fades from cell size 4.5 to 8, the wind layer's early-return boundary coincides with an overlay alpha that is already zero, and the canopy leaves fade continuously from 0.45 to 0.95. The daylight overlay keeps one gradient mode through the twilight colour blend, and fireflies fade before their kind switches. A quarter-hour sun change only replaces the settled raster once the new one completes. |
 
 ## Draw order and bounds
 

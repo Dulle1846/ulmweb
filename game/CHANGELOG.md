@@ -1,13 +1,52 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.113.20`
-**Next development line:** `3.113.20-dev`
+**Current production version:** `3.113.21`
+**Next development line:** `3.113.21-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-12-06 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and same-SHA CI links.
+
+## 3.113.21 — The camera cannot skip the handoff
+
+The 3.113.20 windows were correct only when a frame happened to land inside one.
+The production camera interpolates exponentially toward a preset, so a jump
+from 0.09 to 5.4 crossed the entire 1→2 window in one frame, and the 0.3→0.95
+and 0.95→2.4 jumps crossed their windows in one or two frames. A player
+clicking a zoom preset still saw the old pop, even though every parked proof
+frame was smooth.
+
+The entity boundaries and window fraction now live in `core/entity-lod.js`, and
+`updateCamera()` paces the raw interpolation through eight gates per window.
+If one frame would pass a gate, it stops on that gate; the next frame continues
+toward the target. The fallback only engages near a handoff, never at a resting
+preset and never beyond the requested target. At 60 fps the production path
+spends seven presented frames in every window with a largest blend step of
+0.184. A focused test drives every ordered preset pair and the full
+landscape-to-ground jump at 60 and 30 fps, in both directions, and requires at
+least six samples and no weight step above 0.2. The browser proof now traces
+the real `updateCamera(1/60)` path from 0.09 to 5.4 and records the same seven
+frames per boundary at 0.184.
+
+Two smaller regressions from the first pass are closed. The district shadow
+cache had one slot while the shared-height change gave a mixed district several
+heights, so it re-solved the sun almost every building; it is now a bounded
+map keyed by caster height, and 60 mixed bars solve three poses on the first
+frame and zero on an unchanged frame. Both authored tiers of the 3→4 handoff
+painted the same solar hull and selection ring at half alpha; the hull is now
+painted once by the entity pass and both tiers skip their own. The blend
+counter also now counts only entities where both tiers actually painted, so
+the 1→2 count no longer includes buildings whose landscape tier is empty.
+The corrected centre counts are 26, 50 and 19 at 1→2, 2→3 and 3→4, and zero
+at 4.4.
+
+The 52-frame optical proof remains unchanged and green; the added camera trace
+is 113 samples long and asserts the per-window frame count and maximum weight
+step in the browser. The full suite is green at 1980/1980, and `optical-quality.png`
+and `.json` are regenerated at this HEAD. The deployed player traversal is
+recorded in the release summary once the deployment is verified.
 
 ## 3.113.20 — A continuous handoff and one shadow-style owner
 
