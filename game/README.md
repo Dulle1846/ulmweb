@@ -1,6 +1,6 @@
 # Kings & Cards
 
-**Production version:** 3.113.22
+**Release version:** 3.113.22 (the live `/version.json` is authoritative for the deployed commit)
 **Next development line:** 3.113.22-dev
 **Production branch:** `ulmweb-branch`  
 **Production URL:** https://kings-and-cards.pages.dev/

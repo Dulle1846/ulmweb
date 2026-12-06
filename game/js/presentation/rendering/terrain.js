@@ -837,9 +837,15 @@ function finishDetailBuild(surfaceCtx) {
     if (!build) return false;
     const finishStart = performance.now();
     if (!build.visible) {
+        // Decorations may leave the staging context at the forest fade alpha.
+        // Fog is an exploration mask, not authored detail: compose it at full
+        // opacity without resetting the context (reset would clear the bitmap).
+        build.stagingCtx.save();
+        build.stagingCtx.globalAlpha = 1;
         drawFogOfWar(build.stagingCtx, build.zoom, { x: build.camX, y: build.camY }, {
             width: build.width, height: build.height,
         });
+        build.stagingCtx.restore();
         // Composite at full alpha over a cleared surface. Neither the reused
         // surface nor the staging bake may leak a stale fade into this copy.
         resetCanvasDrawState(surfaceCtx);

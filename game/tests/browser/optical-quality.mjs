@@ -896,6 +896,73 @@ try {
         "the transition bake must reuse wrappers far more often than it creates them: "
         + JSON.stringify(transition.forest.stats));
 
+    // A staged rebuild at a partial fade must still paint the exploration fog
+    // at full opacity. Decorations leave the staging context at the forest
+    // fade alpha; if the finishing fog inherits it, unrevealed tiles become
+    // half-visible instead of black. Keep only a small explored pocket around
+    // the wood, bake at 0.49, and measure the fogged corner against the pocket.
+    const fogAlphaProof = {};
+    await page.evaluate(async ({ forest }) => {
+        const { state } = await import("./js/core/state.js");
+        const { clampCamera } = await import("./js/presentation/camera.js");
+        const { CELL } = await import("./js/core/config.js");
+        const width = state.explored.length;
+        const height = state.explored[0].length;
+        const cx = Math.round(forest.x), cy = Math.round(forest.y);
+        state.explored = Array.from({ length: width }, () => Array(height).fill(false));
+        for (let y = Math.max(0, cy - 6); y <= Math.min(height - 1, cy + 6); y++) {
+            for (let x = Math.max(0, cx - 6); x <= Math.min(width - 1, cx + 6); x++) {
+                state.explored[x][y] = true;
+            }
+        }
+        state.fogDirty = true;
+        state.exploredRevision = (Number(state.exploredRevision) || 0) + 1;
+        state.zoom = 0.49;
+        state.zoomTarget = 0.49;
+        state.zoomAnchor = null;
+        state.camera.x = (forest.x + 0.5) * CELL * 0.49 - state.canvas.width / 2;
+        state.camera.y = (forest.y + 0.5) * CELL * 0.49 - state.canvas.height / 2;
+        clampCamera();
+        state.terrainCacheRevision = (Number(state.terrainCacheRevision) || 0) + 1;
+    }, { forest: scene.fadeForest });
+    await page.waitForTimeout(1200);
+    await waitForTerrain();
+    fogAlphaProof.pixels = await page.evaluate(() => {
+        const canvas = document.getElementById("terrain-canvas");
+        const data = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+        const meanIn = (x0, x1, y0, y1) => {
+            let sum = 0, n = 0;
+            for (let y = Math.floor(y0); y < y1; y += 2) for (let x = Math.floor(x0); x < x1; x += 2) {
+                const index = (y * canvas.width + x) * 4;
+                sum += data[index] * 0.2126 + data[index + 1] * 0.7152 + data[index + 2] * 0.0722;
+                n += 1;
+            }
+            return sum / Math.max(1, n);
+        };
+        return {
+            centre: meanIn(canvas.width * 0.42, canvas.width * 0.58, canvas.height * 0.42, canvas.height * 0.58),
+            corner: meanIn(0, canvas.width * 0.1, 0, canvas.height * 0.1),
+        };
+    });
+    // Full fog intentionally keeps a trace of the ground (the mask is not
+    // pure black). A bake that inherited the 0.49 fade would land near 44 here,
+    // so 25 still separates full fog from a half-transparent mask.
+    assert.ok(fogAlphaProof.pixels.corner < 25,
+        "a staged partial-fade bake must keep unexplored ground fully fogged: "
+        + JSON.stringify(fogAlphaProof.pixels));
+    assert.ok(fogAlphaProof.pixels.centre > fogAlphaProof.pixels.corner + 20,
+        "the explored pocket must stay visible beside the fog: "
+        + JSON.stringify(fogAlphaProof.pixels));
+    await page.evaluate(async () => {
+        const { state } = await import("./js/core/state.js");
+        state.explored = Array.from({ length: state.explored.length }, () => Array(state.explored[0].length).fill(true));
+        state.fogDirty = true;
+        state.exploredRevision = (Number(state.exploredRevision) || 0) + 1;
+        state.terrainCacheRevision = (Number(state.terrainCacheRevision) || 0) + 1;
+    });
+    await page.waitForTimeout(900);
+    await waitForTerrain();
+
     // The restored band must include the jungle understory at full strength.
     // Switch the real stand to its tropical derivation, rebuild the same wood at
     // 0.55, and count the jungle layer that actually reached the bake.
@@ -1321,6 +1388,7 @@ try {
             zoom: frame.zoom, mean: frame.pixels.mean, hash: frame.hash, forest: frame.forest,
         })),
         jungleUnderstory: { hash: jungleFrame.hash, stats: jungleFrame.jungle },
+        partialFog: fogAlphaProof.pixels,
         wrapperPixels,
         shadowLuma,
         points: {

@@ -1,6 +1,6 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.113.22`
+**Release line:** `3.113.22` (the live `/version.json` is authoritative for the deployed commit)
 **Next development line:** `3.113.22-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
@@ -30,14 +30,14 @@ The real browser reference records the restored band at full strength. On a
 same 2-tile base raster as 0.95, 853 authored tree draws and 62 understory
 passes; 0.55 draws 757 trees and 62 understory passes; 0.58 draws 757 trees. A
 tropical 0.55 bake paints the jungle understory 306 times. Presented-frame p95
-is 17.0 ms at 0.52, 17.0 ms at 0.55 and 17.0 ms at 0.58, inside the unchanged
-33 ms budget. The seven-frame fade sweep measures 95.52, 88.78, 88.71, 95.67,
+is 17.0 ms at 0.52, 16.9 ms at 0.55 and 16.9 ms at 0.58, inside the unchanged
+33 ms budget. The seven-frame fade sweep measures 95.52, 88.78, 88.71, 95.68,
 95.41, 94.58 and 94.48 luma at 0.46/0.49/0.50/0.52/0.55/0.58/0.60: the largest
-consecutive step is 6.96, below the existing 12-luma gate.
+consecutive step is 6.97, below the existing 12-luma gate.
 
 The cache diagnostics run on the real bake path, not a microbenchmark. One
 completed 0.52, 0.55 or 0.58 bake creates zero alpha wrappers; the 0.49
-transition bake creates 2 wrappers and reuses them 773 times; the 0.46 bake
+transition bake creates 2 wrappers and reuses them 769 times; the 0.46 bake
 creates 1 and reuses it 32 times. That replaces the old roughly-one-wrapper-
 per-tile behaviour. The wrapper pixel harness now exercises a representative
 fade at 0.52, 0.55 and 0.58 as well as the real 0.49 fade; the cached proxy and
@@ -52,7 +52,10 @@ step measured 79.2 luma and looked washed out for one bake before a later
 rebuild. Both the detail and WebGL overlay paths now reset the staging and
 target draw state (alpha, composite, filter, clip/transform) before every bake
 and before every staged copy. The same transition now measures 95.5 luma and
-matches 0.55 within 0.3.
+matches 0.55 within 0.3. The finishing exploration fog is also composed at full
+opacity instead of inheriting the decoration fade: a staged 0.49 bake with only
+a small explored pocket measures 15.2 luma in the fogged corner against 83.6 in
+the pocket.
 
 What remains: the proof runs in software Chromium in this container, so it
 proves the Canvas2D draw path and the composed pixels, not a hardware-GPU frame
