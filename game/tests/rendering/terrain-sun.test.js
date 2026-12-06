@@ -5,6 +5,7 @@ import { state } from "../../js/core/state.js";
 import { buildingShadowFor, seasonalSunStrength, solarVector } from "../../js/presentation/rendering/daylight.js";
 import { terrainSunState } from "../../js/presentation/rendering/terrain-webgl.js";
 import { fadingContext, fadingContextStatsForTest, forestDetailFade } from "../../js/presentation/rendering/terrain.js";
+import { treeLodBlend } from "../../js/presentation/rendering/terrain-detail-grid.js";
 
 test("the forest floor fades in below the restored band and is full by 0.52", () => {
     assert.equal(forestDetailFade(0.4), 0, "far map must keep the floor off");
@@ -18,6 +19,7 @@ test("the forest floor fades in below the restored band and is full by 0.52", ()
         const value = forestDetailFade(zoom);
         assert.ok(value >= 0 && value <= 1, "fade must stay a budget: " + value);
         assert.ok(value >= previous - 1e-9, "fade must be monotonic at " + zoom.toFixed(3));
+        assert.equal(value, treeLodBlend(zoom), "the floor and canopy must share one ramp at " + zoom.toFixed(3));
         previous = value;
     }
     for (const zoom of [0.52, 0.55, 0.58, 0.6, 0.95]) {

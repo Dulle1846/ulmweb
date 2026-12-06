@@ -904,8 +904,6 @@ try {
     const fogAlphaProof = {};
     await page.evaluate(async ({ forest }) => {
         const { state } = await import("./js/core/state.js");
-        const { clampCamera } = await import("./js/presentation/camera.js");
-        const { CELL } = await import("./js/core/config.js");
         const width = state.explored.length;
         const height = state.explored[0].length;
         const cx = Math.round(forest.x), cy = Math.round(forest.y);
@@ -917,17 +915,8 @@ try {
         }
         state.fogDirty = true;
         state.exploredRevision = (Number(state.exploredRevision) || 0) + 1;
-        state.zoom = 0.49;
-        state.zoomTarget = 0.49;
-        state.zoomAnchor = null;
-        state.camera.x = (forest.x + 0.5) * CELL * 0.49 - state.canvas.width / 2;
-        state.camera.y = (forest.y + 0.5) * CELL * 0.49 - state.canvas.height / 2;
-        clampCamera();
-        state.terrainCacheRevision = (Number(state.terrainCacheRevision) || 0) + 1;
     }, { forest: scene.fadeForest });
-    await page.waitForTimeout(1200);
-    await waitForTerrain();
-    fogAlphaProof.pixels = await page.evaluate(() => {
+    const measurePartialFog = () => page.evaluate(() => {
         const canvas = document.getElementById("terrain-canvas");
         const data = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
         const meanIn = (x0, x1, y0, y1) => {
@@ -944,15 +933,33 @@ try {
             corner: meanIn(0, canvas.width * 0.1, 0, canvas.height * 0.1),
         };
     });
-    // Full fog intentionally keeps a trace of the ground (the mask is not
-    // pure black). A bake that inherited the 0.49 fade would land near 44 here,
-    // so 25 still separates full fog from a half-transparent mask.
-    assert.ok(fogAlphaProof.pixels.corner < 25,
-        "a staged partial-fade bake must keep unexplored ground fully fogged: "
-        + JSON.stringify(fogAlphaProof.pixels));
-    assert.ok(fogAlphaProof.pixels.centre > fogAlphaProof.pixels.corner + 20,
-        "the explored pocket must stay visible beside the fog: "
-        + JSON.stringify(fogAlphaProof.pixels));
+    for (const zoom of [0.49, 0.52]) {
+        await page.evaluate(async ({ forest, zoom }) => {
+            const { state } = await import("./js/core/state.js");
+            const { clampCamera } = await import("./js/presentation/camera.js");
+            const { CELL } = await import("./js/core/config.js");
+            state.zoom = zoom;
+            state.zoomTarget = zoom;
+            state.zoomAnchor = null;
+            state.camera.x = (forest.x + 0.5) * CELL * zoom - state.canvas.width / 2;
+            state.camera.y = (forest.y + 0.5) * CELL * zoom - state.canvas.height / 2;
+            clampCamera();
+            state.terrainCacheRevision = (Number(state.terrainCacheRevision) || 0) + 1;
+        }, { forest: scene.fadeForest, zoom });
+        await page.waitForTimeout(1200);
+        await waitForTerrain();
+        const pixels = await measurePartialFog();
+        // Full fog intentionally keeps a trace of the ground (the mask is not
+        // pure black). A bake that inherited the 0.49 fade would land near 44
+        // here, so 25 still separates full fog from a half-transparent mask.
+        assert.ok(pixels.corner < 25,
+            "a staged partial-fade bake at " + zoom + " must keep unexplored ground fully fogged: "
+            + JSON.stringify(pixels));
+        assert.ok(pixels.centre > pixels.corner + 20,
+            "the explored pocket at " + zoom + " must stay visible beside the fog: "
+            + JSON.stringify(pixels));
+        fogAlphaProof[zoom] = pixels;
+    }
     await page.evaluate(async () => {
         const { state } = await import("./js/core/state.js");
         state.explored = Array.from({ length: state.explored.length }, () => Array(state.explored[0].length).fill(true));
@@ -1058,6 +1065,150 @@ try {
     }
     assert.ok(wrapperPixels[0].bakeFade === 1 && wrapperPixels[1].bakeFade === 1 && wrapperPixels[2].bakeFade === 1,
         "the restored band must bake at full opacity");
+
+    // Cached-vs-raw parity on the real production bake, not a synthetic paint
+    // harness. At each restored zoom, freeze the content key, capture a fresh
+    // visible build, then request the normal settled cache refresh of the same
+    // view and compare every pixel of the resulting layer.
+    const bakeParity = [];
+    const waitForStableCache = async () => {
+        await page.waitForFunction(async () => {
+            const { state } = await import("./js/core/state.js");
+            const { isTerrainDetailSettled, terrainDetailStateForTest } = await import("./js/presentation/rendering/terrain.js");
+            return isTerrainDetailSettled()
+                && terrainDetailStateForTest().stage === "idle"
+                && !state.terrainBuildThisFrame;
+        }, null, { timeout: 8000 });
+        await page.waitForTimeout(250);
+    };
+    for (const zoom of [0.52, 0.55, 0.58]) {
+        await evaluateScene({
+            hour: 12, weather: "clear", tile: scene.fadeForest, zoom,
+            reveal: true, refresh: true,
+        });
+        await page.evaluate(async () => {
+            const { freezeTerrainDetailKeyForTest } = await import("./js/presentation/rendering/terrain.js");
+            freezeTerrainDetailKeyForTest(true);
+        });
+        await page.waitForTimeout(1100);
+        await waitForTerrain();
+        await waitForStableCache();
+        // Start from a fresh visible build with no cache at the frozen scene.
+        await page.evaluate(async () => {
+            const { invalidateTerrainDetailForTest } = await import("./js/presentation/rendering/terrain.js");
+            const { state } = await import("./js/core/state.js");
+            invalidateTerrainDetailForTest();
+            state.terrainCacheRevision = (Number(state.terrainCacheRevision) || 0) + 1;
+        });
+        await page.waitForTimeout(1100);
+        await waitForTerrain();
+        await waitForStableCache();
+        const baseline = await page.evaluate(async () => {
+            const { state } = await import("./js/core/state.js");
+            const canvas = document.getElementById("terrain-canvas");
+            const data = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+            let hash = 2166136261;
+            for (const value of data) hash = Math.imul(hash ^ value, 16777619);
+            window.__bakeParityBaseline = data;
+            return {
+                width: canvas.width, height: canvas.height, samples: data.length, hash: hash >>> 0,
+                camera: { x: state.camera.x, y: state.camera.y }, zoom: state.zoom,
+                visual: {
+                    tick: state.tick, dayOfYear: state.dayOfYear, year: state.year,
+                    timeOfDay: state.timeOfDay, weather: state.weather,
+                    forestVisualRevision: state.forestVisualRevision,
+                    terrainCacheRevision: state.terrainCacheRevision,
+                },
+                build: state.terrainForestBuildStats,
+                explored: state.explored.reduce((sum, row) => sum + row.filter(Boolean).length, 0),
+                exploredTotal: state.explored.length * (state.explored[0]?.length || 0),
+                stats: {
+                    treeDraws: state.terrainTreeDraws,
+                    canopyPasses: state.terrainForestCanopyPasses,
+                    understoryPasses: state.terrainForestUnderstoryPasses,
+                    detailTiles: state.terrainDetailTiles,
+                },
+            };
+        });
+        // Now run the normal settled cache refresh: a staged rebuild while the
+        // fresh layer stays visible, then copy it over the surface.
+        await page.evaluate(async () => {
+            const { rebuildTerrainDetailForTest } = await import("./js/presentation/rendering/terrain.js");
+            rebuildTerrainDetailForTest();
+        });
+        await page.waitForTimeout(1100);
+        await waitForTerrain();
+        await waitForStableCache();
+        const parity = await page.evaluate(async baseline => {
+            const { state } = await import("./js/core/state.js");
+            const canvas = document.getElementById("terrain-canvas");
+            const after = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+            const before = window.__bakeParityBaseline;
+            let mismatches = 0;
+            let first = null;
+            if (before && before.length === after.length) {
+                for (let index = 0; index < after.length; index += 4) {
+                    if (before[index] !== after[index]
+                        || before[index + 1] !== after[index + 1]
+                        || before[index + 2] !== after[index + 2]
+                        || before[index + 3] !== after[index + 3]) {
+                        if (!first) {
+                            const pixel = index / 4;
+                            first = { x: pixel % canvas.width, y: Math.floor(pixel / canvas.width) };
+                        }
+                        mismatches += 1;
+                    }
+                }
+            } else {
+                mismatches = -1;
+            }
+            let hash = 2166136261;
+            for (const value of after) hash = Math.imul(hash ^ value, 16777619);
+            const picks = [0, 4, 40, Math.floor(after.length / 2), after.length - 4]
+                .filter(index => index >= 0 && before && index + 4 <= after.length);
+            const samples = picks.map(index => ({
+                index,
+                before: before ? Array.from(before.slice(index, index + 4)) : null,
+                after: Array.from(after.slice(index, index + 4)),
+            }));
+            window.__bakeParityBaseline = null;
+            return {
+                ...baseline,
+                afterHash: hash >>> 0, mismatches, first, samples,
+                live: {
+                    treeDraws: state.terrainTreeDraws,
+                    canopyPasses: state.terrainForestCanopyPasses,
+                    understoryPasses: state.terrainForestUnderstoryPasses,
+                    detailTiles: state.terrainDetailTiles,
+                    camera: { x: state.camera.x, y: state.camera.y },
+                    zoom: state.zoom,
+                    visual: {
+                        tick: state.tick, dayOfYear: state.dayOfYear, year: state.year,
+                        timeOfDay: state.timeOfDay, weather: state.weather,
+                        forestVisualRevision: state.forestVisualRevision,
+                        terrainCacheRevision: state.terrainCacheRevision,
+                    },
+                    build: state.terrainForestBuildStats,
+                },
+                sameSize: canvas.width === baseline.width && canvas.height === baseline.height,
+            };
+        }, baseline);
+        assert.equal(parity.sameSize, true, "the fresh ." + zoom + " bake changed the canvas size");
+        assert.equal(parity.mismatches, 0,
+            "cached and fresh ." + zoom + " bakes must be pixel-identical: " + JSON.stringify(parity));
+        assert.equal(parity.afterHash, parity.hash,
+            "cached and fresh ." + zoom + " bakes must hash identically: " + JSON.stringify(parity));
+        parity.zoom = zoom;
+        bakeParity.push(parity);
+        await page.evaluate(async () => {
+            const { freezeTerrainDetailKeyForTest } = await import("./js/presentation/rendering/terrain.js");
+            freezeTerrainDetailKeyForTest(false);
+        });
+    }
+    console.log("Cached-vs-fresh bake parity: " + JSON.stringify(bakeParity.map(entry => ({
+        zoom: entry.zoom, hash: entry.hash, afterHash: entry.afterHash,
+        mismatches: entry.mismatches,
+    }))));
 
     // 1.6.2/1.6.10: moving only the sun, without the proof's explicit refresh,
     // must invalidate the settled canopy raster through the real content key
@@ -1388,7 +1539,11 @@ try {
             zoom: frame.zoom, mean: frame.pixels.mean, hash: frame.hash, forest: frame.forest,
         })),
         jungleUnderstory: { hash: jungleFrame.hash, stats: jungleFrame.jungle },
-        partialFog: fogAlphaProof.pixels,
+        partialFog: fogAlphaProof,
+        bakeParity: bakeParity.map(entry => ({
+            zoom: entry.zoom, width: entry.width, height: entry.height,
+            hash: entry.hash, afterHash: entry.afterHash, mismatches: entry.mismatches,
+        })),
         wrapperPixels,
         shadowLuma,
         points: {

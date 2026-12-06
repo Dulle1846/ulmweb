@@ -42,7 +42,7 @@ import { snowProfileAt } from '../../world/snow-ecology.js';
 import { drawSnowDetails, drawSnowGround, drawSnowTree, drawSnowWater } from './snow-render.js';
 import { grasslandUseAt } from '../../systems/grassland-use.js';
 import {
-    DETAIL_SETTLE_MS, FOREST_TIER_FULL, FOREST_TIER_START, alignToWorldGrid, detailLayerTransform,
+    DETAIL_SETTLE_MS, alignToWorldGrid, detailLayerTransform,
     detailStepForZoom, transformedLayerRect, treeClusterCount, treeClusterLayout,
     treeClusterLodForZoom, treeClusterRoll, treeClusterSeed, treeClusterStepForZoom,
     treeLodBlend, treeScatterChance, treeStepForZoom, visibleTileBounds,
@@ -72,7 +72,9 @@ export function zoomFade(value, start, end) {
 }
 
 export function forestDetailFade(zoom) {
-    return zoomFade(zoom, FOREST_TIER_START, FOREST_TIER_FULL);
+    // One owner for the authored-band ramp: the canopy crossfade and the baked
+    // floor/understorey fade must never drift apart at a band edit.
+    return treeLodBlend(zoom);
 }
 
 // A fading proxy makes the whole authored forest detail obey one bake-time
@@ -247,6 +249,35 @@ export function terrainDetailStateForTest() {
                     : !build.inkDone ? "ink"
                         : !build.grainDone ? "grain" : "decor",
     };
+}
+
+// Browser proofs freeze the content key after choosing one exact scene. Real
+// revisions can tick over while a bake is sliced; freezing keeps both the
+// cached and the fresh-rebuild half of a pixel comparison on the same inputs.
+let frozenDetailKey = null;
+export function freezeTerrainDetailKeyForTest(freeze = true) {
+    frozenDetailKey = freeze ? detailContentKey() : null;
+    return frozenDetailKey;
+}
+
+export function invalidateTerrainDetailForTest() {
+    // Drop the cached layer so the next draw runs the production visible-build
+    // path. Browser proofs use this to compare a completed cached bake with a
+    // fresh bake of the exact same view, not a synthetic paint harness.
+    detailBuild = null;
+    detailState = null;
+    observedView = "";
+    lastContentKey = "";
+    lastDetailBuildStartedAt = 0;
+}
+
+export function rebuildTerrainDetailForTest() {
+    // Start one staged rebuild while keeping the completed layer visible. This
+    // is the normal settled cache-refresh path, invoked on demand by a browser
+    // proof that has frozen the content key.
+    if (!detailState) return false;
+    beginDetailBuild(state.zoom, state.camera, state.canvas, detailContentKey(), detailWorldKey(), null);
+    return true;
 }
 
 export function drawTerrain(ctx) {
@@ -691,6 +722,7 @@ function detailWorldKey() {
 }
 
 function detailContentKey() {
+    if (frozenDetailKey !== null) return frozenDetailKey;
     const day = Number.isFinite(Number(state.dayOfYear))
         ? Number(state.dayOfYear)
         : (Number(state.seasonIndex) || 0) * 100;

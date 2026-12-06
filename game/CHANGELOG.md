@@ -1,13 +1,37 @@
 # Kings & Cards — Version and Development History
 
-**Release line:** `3.113.22` (the live `/version.json` is authoritative for the deployed commit)
-**Next development line:** `3.113.22-dev`
+**Release line:** `3.113.23` (the live `/version.json` is authoritative for the deployed commit)
+**Next development line:** `3.113.23-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-12-06 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and same-SHA CI links.
+
+## 3.113.23 — Forest cache parity and fog coverage
+
+This release closes the two verification gaps left by 3.113.22. The real
+production cache is now compared with a fresh build at **0.52, 0.55 and 0.58**,
+not only through the synthetic wrapper harness. The content key is frozen for
+the comparison, a fresh visible build is captured, and the normal settled cache
+refresh paints the same view; all three pairs are byte-identical and share the
+same full-layer hash. The partial-exploration fog proof now covers a restored
+0.52 bake as well as the 0.49 transition, so the fog alpha fix is guarded in
+the full-detail band too.
+
+The forest detail fade has one owner: `forestDetailFade()` delegates to the
+same `treeLodBlend()` ramp that drives the tree-layer crossfade. The tier
+constants, thresholds and frame budgets are unchanged. Test-only hooks freeze
+the detail content key, invalidate the cache and request one staged refresh;
+they are not called on any player path.
+
+Local verification on this head: `npm test` **1985/1985**, syntax/imports 273
+source files / 288 UI ids, focus rendering 18/18, the 60-frame optical proof
+green with the seven-frame fade sweep at 95.52/88.78/88.71/95.67/95.41/94.58/
+94.48 luma, and the real cache parity at 0.52/0.55/0.58 at zero mismatched
+pixels. The production deployment receipt and live player check are recorded
+below after the release gate.
 
 ## 3.113.22 — The restored forest band
 
@@ -30,19 +54,22 @@ The real browser reference records the restored band at full strength. On a
 same 2-tile base raster as 0.95, 853 authored tree draws and 62 understory
 passes; 0.55 draws 757 trees and 62 understory passes; 0.58 draws 757 trees. A
 tropical 0.55 bake paints the jungle understory 306 times. Presented-frame p95
-is 17.0 ms at 0.52, 16.9 ms at 0.55 and 16.9 ms at 0.58, inside the unchanged
-33 ms budget. The seven-frame fade sweep measures 95.52, 88.78, 88.71, 95.68,
+is 17.0 ms at each of 0.52, 0.55 and 0.58, inside the unchanged
+33 ms budget. The seven-frame fade sweep measures 95.52, 88.78, 88.71, 95.67,
 95.41, 94.58 and 94.48 luma at 0.46/0.49/0.50/0.52/0.55/0.58/0.60: the largest
-consecutive step is 6.97, below the existing 12-luma gate.
+consecutive step is 6.96, below the existing 12-luma gate.
 
 The cache diagnostics run on the real bake path, not a microbenchmark. One
 completed 0.52, 0.55 or 0.58 bake creates zero alpha wrappers; the 0.49
-transition bake creates 2 wrappers and reuses them 769 times; the 0.46 bake
+transition bake creates 2 wrappers and reuses them 771 times; the 0.46 bake
 creates 1 and reuses it 32 times. That replaces the old roughly-one-wrapper-
 per-tile behaviour. The wrapper pixel harness now exercises a representative
 fade at 0.52, 0.55 and 0.58 as well as the real 0.49 fade; the cached proxy and
 the explicitly faded raw context produce identical pixel hashes and identical
-leftover alpha in every case.
+leftover alpha in every case. The real cache is compared too: at each of
+0.52/0.55/0.58 a fresh visible build is captured, then the normal settled cache
+refresh paints the same view again. All three pairs match byte for byte and
+hash identically.
 
 The proof also caught a real transition defect rather than a measurement
 artifact. Every bake reuses its staging canvas, and a partial-fade bake left
