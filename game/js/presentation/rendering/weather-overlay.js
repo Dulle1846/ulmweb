@@ -15,6 +15,22 @@ import { forestParticleScale } from '../../systems/forest-presentation.js';
 
 const SNOW_COUNT = 170;
 const RAIN_COUNT = 160;
+// Weather particles are translucent and each used to own a fill/stroke call.
+// On the software-Canvas2D low-end profile 160 rain strokes were the largest
+// single source of draw calls. Group particles by a fine alpha step and paint
+// one path per step: the motion and density stay identical, while 160 calls
+// collapse to at most 26. The step is 0.02 alpha, below a visible difference.
+const WEATHER_ALPHA_BUCKETS = 26;
+
+function alphaBucket(alpha, min, max) {
+    const t = (alpha - min) / (max - min);
+    return Math.max(0, Math.min(WEATHER_ALPHA_BUCKETS - 1,
+        Math.round(t * (WEATHER_ALPHA_BUCKETS - 1))));
+}
+
+function bucketAlpha(index, min, max) {
+    return min + (index / (WEATHER_ALPHA_BUCKETS - 1)) * (max - min);
+}
 
 const fract = value => value - Math.floor(value);
 
@@ -74,10 +90,18 @@ export function drawWeatherOverlay(ctx, canvas, time = performance.now() / 1000)
         ctx.fillStyle = 'rgba(214, 233, 248, 0.10)';
         ctx.fillRect(0, 0, width, height);
         ctx.fillStyle = '#eef7ff';
+        const flakeBuckets = Array.from({ length: WEATHER_ALPHA_BUCKETS }, () => []);
         for (const flake of weatherParticles(time, 'snow', snowCount)) {
-            ctx.globalAlpha = flake.alpha;
+            flakeBuckets[alphaBucket(flake.alpha, 0.35, 0.9)].push(flake);
+        }
+        for (let index = 0; index < flakeBuckets.length; index += 1) {
+            const flakes = flakeBuckets[index];
+            if (!flakes.length) continue;
+            ctx.globalAlpha = bucketAlpha(index, 0.35, 0.9);
             ctx.beginPath();
-            ctx.arc(flake.x * width, flake.y * height, flake.size * unit * 1.05, 0, Math.PI * 2);
+            for (const flake of flakes) {
+                ctx.arc(flake.x * width, flake.y * height, flake.size * unit * 1.05, 0, Math.PI * 2);
+            }
             ctx.fill();
         }
     } else {
@@ -85,14 +109,23 @@ export function drawWeatherOverlay(ctx, canvas, time = performance.now() / 1000)
         ctx.fillRect(0, 0, width, height);
         ctx.strokeStyle = 'rgba(184, 214, 232, 0.55)';
         ctx.lineWidth = Math.max(1, unit * 0.7);
+        const dropBuckets = Array.from({ length: WEATHER_ALPHA_BUCKETS }, () => []);
         for (const drop of weatherParticles(time, 'rain', rainCount)) {
-            const x = drop.x * width;
-            const y = drop.y * height;
-            const length = (12 + drop.size * 10) * unit;
-            ctx.globalAlpha = 0.25 + drop.alpha * 0.45;
+            const alpha = 0.25 + drop.alpha * 0.45;
+            dropBuckets[alphaBucket(alpha, 0.4, 0.66)].push({ drop, alpha });
+        }
+        for (let index = 0; index < dropBuckets.length; index += 1) {
+            const drops = dropBuckets[index];
+            if (!drops.length) continue;
+            ctx.globalAlpha = bucketAlpha(index, 0.4, 0.66);
             ctx.beginPath();
-            ctx.moveTo(x, y);
-            ctx.lineTo(x - length * 0.22, y + length);
+            for (const { drop } of drops) {
+                const x = drop.x * width;
+                const y = drop.y * height;
+                const length = (12 + drop.size * 10) * unit;
+                ctx.moveTo(x, y);
+                ctx.lineTo(x - length * 0.22, y + length);
+            }
             ctx.stroke();
         }
     }

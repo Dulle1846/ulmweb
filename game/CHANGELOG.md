@@ -52,7 +52,12 @@ the 1→2 count no longer includes buildings whose landscape tier is empty.
 The corrected centre counts are 26, 50 and 19 at 1→2, 2→3 and 3→4, and zero
 at 4.4. Wind now has one weather table shared by the canopy, understory, loose
 leaves and optical motes, and the zoom-dependent fog count no longer rearranges
-the field.
+the field. The same pass trims the two largest software-Canvas costs: rain and
+snow are grouped into 26 alpha steps (160 rain strokes become at most 26
+without changing a drop's position or density), and A* reads road travel cost
+from a dense grid rebuilt only when the road revision changes instead of
+allocating two strings per neighbour query. The player-view draw-call probe
+counts 24 rain strokes instead of 160 in the same frame.
 
 The 52-frame optical proof remains green; the camera trace is 113 samples
 long, and a second 113-sample trace runs through the browser's real rAF loop

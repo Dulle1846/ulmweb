@@ -17,6 +17,18 @@ const ROAD_WEAR_TILE_LIMIT=5000;
 const ROAD_YEAR_LIMIT=1_000_000;
 let cachedRevision=-1;
 let cachedTiles=[];
+// A* asks for the cost of every neighbour on every expansion. Deriving that
+// from the string-keyed tile object allocated two strings and re-normalized the
+// road state for each query, which dominated pathfinding on the low-end
+// profile. Cache the derived cost and speed in dense arrays for the current
+// road revision instead. Both arrays use Float64 so values stay identical to
+// the per-tile arithmetic.
+let roadGridRevision=-1;
+let roadGridState=null;
+let roadGridWidth=0;
+let roadGridHeight=0;
+let roadTravelGrid=null;
+let roadSpeedGrid=null;
 
 function roundCondition(value){
     return Math.round(Math.max(ROAD_CONDITION_FLOOR,Math.min(100,Number(value)||0))*10)/10;
@@ -210,14 +222,48 @@ export function getRoadAt(x,y){
     return tile&&ROAD_TYPES[tile.type]?tile:null;
 }
 
+function ensureRoadGrids(){
+    const roads=ensureRoadState();
+    const width=worldWidth(),height=worldHeight();
+    if(roadTravelGrid&&roadGridState===roads&&roadGridRevision===roads.revision
+        &&roadGridWidth===width&&roadGridHeight===height)return;
+    if(!roadTravelGrid||roadGridWidth!==width||roadGridHeight!==height){
+        roadTravelGrid=new Float64Array(width*height);
+        roadSpeedGrid=new Float64Array(width*height);
+        roadGridWidth=width;
+        roadGridHeight=height;
+    }else{
+        roadTravelGrid.fill(0);
+        roadSpeedGrid.fill(0);
+    }
+    for(const key of Object.keys(roads.tiles)){
+        const tile=roads.tiles[key];
+        const style=ROAD_TYPES[tile?.type];
+        const point=tileFromKey(key);
+        if(!style||!point)continue;
+        const factor=conditionFactor(tile.condition);
+        const index=point.y*width+point.x;
+        roadTravelGrid[index]=style.travelCost/factor;
+        roadSpeedGrid[index]=style.speed*factor;
+    }
+    roadGridRevision=roads.revision;
+    roadGridState=roads;
+}
+
 export function getRoadSpeedMultiplier(x,y){
-    const road=getRoadAt(x,y);
-    return road?ROAD_TYPES[road.type].speed*conditionFactor(road.condition):1;
+    const tx=Math.floor(Number(x)),ty=Math.floor(Number(y));
+    if(!Number.isInteger(tx)||!Number.isInteger(ty)||tx<0||ty<0||tx>=worldWidth()||ty>=worldHeight())return 1;
+    ensureRoadGrids();
+    const speed=roadSpeedGrid[ty*roadGridWidth+tx];
+    return speed>0?speed:1;
 }
 
 export function getRoadTravelCost(x,y){
-    const road=getRoadAt(x,y);
-    return road?ROAD_TYPES[road.type].travelCost/conditionFactor(road.condition):1.25;
+    const tx=Math.floor(Number(x)),ty=Math.floor(Number(y));
+    if(!Number.isInteger(tx)||!Number.isInteger(ty)||tx<0||ty<0||tx>=worldWidth()||ty>=worldHeight())return 1.25;
+    ensureRoadGrids();
+    const cost=roadTravelGrid[ty*roadGridWidth+tx];
+    return cost>0?cost:1.25;
 }
 
 export function getRoadCount(){

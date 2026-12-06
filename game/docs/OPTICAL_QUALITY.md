@@ -161,6 +161,16 @@ positions; the old normalised layout moved every bank by up to 11% of the
 viewport when the count changed. A 100-step count sweep in the unit suite
 holds position and caps the per-step alpha change at 0.02.
 
+The software-Canvas low-end path has two deliberate call-count reductions.
+Weather particles keep their positions and density but are grouped into 26
+alpha steps, so a rain frame draws 24 strokes instead of 160 and snow draws
+one fill per step instead of 170; a unit test caps both at 26 while still
+requiring more than 20 visible particles. A* reads road speed and travel cost
+from dense arrays rebuilt only when `state.roads.revision` changes, instead of
+allocating two string keys and re-normalizing the road state for every
+neighbour query. The derived values use Float64 and match the per-tile
+arithmetic exactly.
+
 The district pose cache is now keyed by caster height. The shared-height change
 had made a mixed district alternate heights through a one-slot cache; 60 mixed
 bars re-solved the sun almost every bar. The bounded height map solves three

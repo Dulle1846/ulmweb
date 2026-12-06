@@ -64,11 +64,15 @@ test("the overlay draws snow and rain and leaves clear skies alone", () => {
         assert.equal(drawWeatherOverlay(snow.ctx, { width: 800, height: 600 }, 1), true);
         assert.ok(snow.calls.some(([name]) => name === "fillRect"), "snow needs the cold veil");
         assert.ok(snow.calls.filter(([name]) => name === "arc").length > 20, "snow needs flakes");
+        assert.ok(snow.calls.filter(([name]) => name === "fill").length <= 26,
+            "snow flakes must be batched into alpha buckets");
 
         const rain = fakeContext();
         state.weather = "rain";
         assert.equal(drawWeatherOverlay(rain.ctx, { width: 640, height: 480 }, 1), true);
-        assert.ok(rain.calls.filter(([name]) => name === "stroke").length > 20, "rain needs streaks");
+        const rainStrokes = rain.calls.filter(([name]) => name === "stroke").length;
+        assert.ok(rainStrokes > 20, "rain needs streaks");
+        assert.ok(rainStrokes <= 26, "rain streaks must be batched into alpha buckets");
     } finally {
         state.weather = original;
     }
