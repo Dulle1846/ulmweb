@@ -85,6 +85,15 @@ export function forestDetailFade(zoom) {
 // every tile in one bake uses the same few fade values. The cache is weak so a
 // replaced canvas cannot retain an old context.
 const fadingContextCache = new WeakMap();
+// A bounded set of wrappers is enough for every fade in one bake. The cap is
+// deliberately small: if a caller churns through 32 different alphas, keeping
+// them would leak more than the allocation saved, so the small map is dropped.
+const FADING_CONTEXT_CAP = 32;
+const fadingContextStats = { created: 0, reused: 0, clears: 0 };
+
+export function fadingContextStatsForTest() {
+    return { ...fadingContextStats };
+}
 
 export function fadingContext(ctx, fade) {
     const alpha = Math.max(0, Math.min(1, Number(fade)));
@@ -95,8 +104,14 @@ export function fadingContext(ctx, fade) {
         fadingContextCache.set(ctx, byAlpha);
     }
     const cached = byAlpha.get(alpha);
-    if (cached) return cached;
-    if (byAlpha.size >= 32) byAlpha.clear();
+    if (cached) {
+        fadingContextStats.reused += 1;
+        return cached;
+    }
+    if (byAlpha.size >= FADING_CONTEXT_CAP) {
+        byAlpha.clear();
+        fadingContextStats.clears += 1;
+    }
     const methods = new Map();
     const proxy = new Proxy(ctx, {
         get(target, property) {
@@ -119,6 +134,7 @@ export function fadingContext(ctx, fade) {
         },
     });
     byAlpha.set(alpha, proxy);
+    fadingContextStats.created += 1;
     return proxy;
 }
 import { drawTropicalBamboo, drawTropicalFloor, drawTropicalPalm, drawTropicalTree, drawTropicalUnderstory } from './tropical-render.js';

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { state } from "../../js/core/state.js";
 import { buildingShadowFor, seasonalSunStrength, solarVector } from "../../js/presentation/rendering/daylight.js";
 import { terrainSunState } from "../../js/presentation/rendering/terrain-webgl.js";
-import { fadingContext, forestDetailFade } from "../../js/presentation/rendering/terrain.js";
+import { fadingContext, fadingContextStatsForTest, forestDetailFade } from "../../js/presentation/rendering/terrain.js";
 
 test("the forest floor fades across the detail threshold instead of popping", () => {
     assert.equal(forestDetailFade(0.4), 0, "far map must keep the floor off");
@@ -31,10 +31,34 @@ test("a fading context scales every authored alpha, not only direct writes", () 
     faded.fill();
     assert.equal(fills, 1, "methods must reach the real context with its own this");
     assert.equal(fadingContext(target, 1), target, "a settled zoom must not pay for a proxy");
+    const statsBefore = fadingContextStatsForTest();
     assert.equal(fadingContext(target, 0.5), faded,
         "a bake must reuse one wrapper per context and alpha, not allocate per tile");
+    const statsAfterReuse = fadingContextStatsForTest();
+    assert.equal(statsAfterReuse.created, statsBefore.created,
+        "reuse must not create another wrapper");
+    assert.ok(statsAfterReuse.reused > statsBefore.reused, "reuse must be observable");
     assert.notEqual(fadingContext(target, 0.25), faded,
         "a different fade still gets its own wrapper");
+    assert.ok(fadingContextStatsForTest().created > statsAfterReuse.created,
+        "a new alpha must create exactly one wrapper");
+
+    // Nested fades compose multiplicatively. A helper that sets alpha inside a
+    // faded wrapper must still land on target * outer * inner.
+    const nestedTarget = { globalAlpha: 1 };
+    const nested = fadingContext(fadingContext(nestedTarget, 0.5), 0.8);
+    nested.globalAlpha = 1;
+    assert.ok(Math.abs(nestedTarget.globalAlpha - 0.4) < 1e-9,
+        "nested fades must compose multiplicatively");
+
+    // Churning past the cap clears the small map instead of growing forever.
+    const capTarget = { globalAlpha: 1 };
+    const clearsBefore = fadingContextStatsForTest().clears;
+    for (let index = 1; index <= 40; index += 1) {
+        fadingContext(capTarget, index / 100 + 0.001);
+    }
+    assert.ok(fadingContextStatsForTest().clears > clearsBefore,
+        "the bounded wrapper cache must clear instead of growing without limit");
 });
 
 function withState(values, run) {
