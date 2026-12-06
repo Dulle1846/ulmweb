@@ -901,8 +901,12 @@ test("fog banks drift deterministically and stay bounded", () => {
         // one broad, faint wash must fail here, not only in a screenshot.
         assert.ok(bank.radius >= 0.085 && bank.radius <= 0.175,
             `fog bank radius left its readable range: ${bank.radius}`);
-        assert.ok(bank.alpha >= 0.30 && bank.alpha <= 0.48,
-            `fog bank alpha left its readable range: ${bank.alpha}`);
+        assert.ok(bank.alpha >= 0 && bank.alpha <= 0.48,
+            `fog bank alpha left its range: ${bank.alpha}`);
+        if (bank.coverage >= 0.999) {
+            assert.ok(bank.alpha >= 0.30 && bank.alpha <= 0.48,
+                `a full fog bank alpha left its readable range: ${bank.alpha}`);
+        }
     }
     assert.ok(first.filter(bank => bank.x > 0 && bank.x < 1 && bank.y > 0 && bank.y < 1).length >= 4,
         "most banks must start on screen instead of hiding behind the wrap margin");
@@ -927,6 +931,46 @@ test("fog banks drift deterministically and stay bounded", () => {
     assert.notDeepEqual(first.map(bank => bank.x), fogBanks(11, 6).map(bank => bank.x));
     assert.equal(fogBanks(10, 99).length, 7);
     assert.equal(fogBanks(10, 0).length, 0);
+    // A zoom change alters the bank count. Surviving banks must keep their
+    // identity: the old normalised layout moved all six when a seventh joined.
+    let previous = null;
+    for (let count = 4; count <= 7.001; count += 0.1) {
+        const banks = fogBanks(10, count);
+        if (previous) {
+            for (let index = 0; index < Math.min(previous.length, banks.length); index++) {
+                assert.ok(Math.abs(previous[index].x - banks[index].x) < 1e-9,
+                    `a fog bank moved sideways when the budget rose to ${count}`);
+                assert.ok(Math.abs(previous[index].y - banks[index].y) < 1e-9,
+                    `a fog bank moved vertically when the budget rose to ${count}`);
+            }
+        }
+        previous = banks;
+    }
+});
+
+test("a zoom-dependent fog count fades one bank without moving the field", () => {
+    let previous = null;
+    for (let step = 0; step <= 100; step++) {
+        const count = 4 + (3 * step) / 100;
+        const banks = fogBanks(10, count);
+        assert.ok(banks.length >= 4 && banks.length <= 7);
+        if (previous) {
+            for (let index = 0; index < Math.min(previous.length, banks.length); index++) {
+                assert.ok(Math.abs(previous[index].x - banks[index].x) < 1e-9,
+                    "a fog bank moved when the zoom budget changed at step " + step);
+                assert.ok(Math.abs(previous[index].y - banks[index].y) < 1e-9,
+                    "a fog bank drifted vertically when the zoom budget changed at step " + step);
+                assert.ok(Math.abs(previous[index].alpha - banks[index].alpha) <= 0.02,
+                    "a fog bank alpha stepped at zoom budget " + count);
+            }
+        }
+        previous = banks;
+    }
+    const far = opticalBudgetFor({ zoom: 0.09, weather: "fog" });
+    const close = opticalBudgetFor({ zoom: 5.4, weather: "fog" });
+    assert.ok(far.fogBanks >= 4 && far.fogBanks <= 7);
+    assert.ok(close.fogBanks >= 4 && close.fogBanks <= 7);
+    assert.ok(far.fogBanks > close.fogBanks, "the far view keeps more fog banks");
 });
 
 test("fog banks wrap with the whole sprite offscreen on every canvas aspect", () => {

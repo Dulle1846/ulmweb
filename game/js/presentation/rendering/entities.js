@@ -8,7 +8,9 @@ import {
 } from '../../core/config.js';
 import { TYPE, JOB_ICONS } from '../../core/types.js';
 import { state } from '../../core/state.js';
-import { ENTITY_LOD_BOUNDARIES, ENTITY_LOD_SCALE, entityLodAt } from '../../core/entity-lod.js';
+import {
+    ENTITY_LOD_BOUNDARIES, ENTITY_LOD_SCALE, ENTITY_LOD_WINDOW_FRACTION, entityLodAt,
+} from '../../core/entity-lod.js';
 import { drawAuthoredBuilding, drawBuildingSolarShadow } from './building-art.js';
 import { buildingShadowHeightFor } from './building-shadow-height.js';
 import { buildingShadowFor, entityShadowFor, shadowFillStyle } from './daylight.js';
@@ -64,7 +66,7 @@ export function entityLodBlendForTest(zoom, renderScale = 1) {
 }
 export function entityLodBoundariesForTest() {
     return ENTITY_LOD_BOUNDARIES.map(boundary => {
-        const half = boundary.zoom * 0.06;
+        const half = boundary.zoom * ENTITY_LOD_WINDOW_FRACTION;
         return {
             ...boundary,
             start: boundary.zoom - half,

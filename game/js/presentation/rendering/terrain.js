@@ -5,6 +5,7 @@
 import { WORLD_W, WORLD_H, CELL } from '../../core/config.js';
 import { state } from '../../core/state.js';
 import { drawSpecialBiomeOverlay } from './special-biome-render.js';
+import { windMultiplierFor } from './wind.js';
 import { getHeightAt, getMoistureAt, getTemperatureAt, worldWidth, worldHeight } from '../../world/world.js';
 import { drawTerrainGL } from './terrain-webgl.js';
 import { flowerBloom, foliageState } from './seasonal-foliage.js';
@@ -77,14 +78,9 @@ const worldW = () => Number(state.worldW) || WORLD_W;
 const worldH = () => Number(state.worldH) || WORLD_H;
 
 // Wind is a weather state, not a permanent sine wave. Storms visibly bend the
-// canopy; calm weather leaves only the tree's own slow breathing motion.
-function windMultiplier() {
-    const weather = String(state.weather || "clear").toLowerCase();
-    if (weather === "storm") return 2.35;
-    if (weather === "rain") return 1.28;
-    if (weather === "fog") return 0.72;
-    return 1;
-}
+// canopy; calm weather leaves only the tree's own slow breathing motion. The
+// table is shared with the optical motes so both layers respond together.
+const windMultiplier = () => windMultiplierFor(state.weather);
 
 // Camera-dependent canopy depth. The phase is bounded to one tile, so the
 // offset can never detach a crown from its wood; it only shifts each regional

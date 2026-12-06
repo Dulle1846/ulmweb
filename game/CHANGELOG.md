@@ -30,6 +30,16 @@ least six samples and no weight step above 0.2. The browser proof now traces
 the real `updateCamera(1/60)` path from 0.09 to 5.4 and records the same seven
 frames per boundary at 0.184.
 
+Fog had the one remaining threshold pop. Its bank count was a whole-number
+budget (five to seven), and every bank was placed at `(index + 0.5) / total`,
+so losing one bank moved all the survivors by up to 11% of the viewport in a
+single zoom step. The budget is now the continuous range 4–7, each bank owns a
+fixed slot independent of the count, and the last slot's alpha is the
+fractional coverage. A zoom sweep therefore fades one bank out while every
+surviving bank keeps its position. The 34-test optical suite includes a
+100-step count sweep that asserts no position change and no alpha step above
+0.02.
+
 Two smaller regressions from the first pass are closed. The district shadow
 cache had one slot while the shared-height change gave a mixed district several
 heights, so it re-solved the sun almost every building; it is now a bounded
@@ -40,13 +50,17 @@ painted once by the entity pass and both tiers skip their own. The blend
 counter also now counts only entities where both tiers actually painted, so
 the 1→2 count no longer includes buildings whose landscape tier is empty.
 The corrected centre counts are 26, 50 and 19 at 1→2, 2→3 and 3→4, and zero
-at 4.4.
+at 4.4. Wind now has one weather table shared by the canopy, understory, loose
+leaves and optical motes, and the zoom-dependent fog count no longer rearranges
+the field.
 
-The 52-frame optical proof remains unchanged and green; the added camera trace
-is 113 samples long and asserts the per-window frame count and maximum weight
-step in the browser. The full suite is green at 1980/1980, and `optical-quality.png`
-and `.json` are regenerated at this HEAD. The deployed player traversal is
-recorded in the release summary once the deployment is verified.
+The 52-frame optical proof remains green; the camera trace is 113 samples
+long, and a second 113-sample trace runs through the browser's real rAF loop
+after a preset target change. Both assert the per-window frame count and
+maximum weight step. The full suite is green at 1981/1981, and
+`optical-quality.png` and `.json` are regenerated at this HEAD. The deployed
+player traversal is recorded in the release summary once the deployment is
+verified.
 
 ## 3.113.20 — A continuous handoff and one shadow-style owner
 

@@ -25,6 +25,7 @@
 //                                 camera zoom and daylight altitude.
 
 import { state } from '../../core/state.js';
+import { windMultiplierFor } from './wind.js';
 import { forestParticleScale } from '../../systems/forest-presentation.js';
 import { seasonPhase, seasonalState } from '../../world/season.js';
 import { WATER_TYPE_BY_CODE, waterIceCoverAt } from '../../world/water.js';
@@ -97,7 +98,10 @@ export function opticalBudgetFor({
         // distant pass cheap; a stride switch would make water detail pop at
         // one zoom value, which 1.6.10 forbids.
         waterStride: 2,
-        fogBanks: fog ? Math.max(4, Math.round(5 + distance * 2)) : 0,
+        // A fractional count lets the last bank fade through a zoom change.
+        // The positions themselves are fixed per slot, so raising or lowering
+        // the count never rearranges the banks already on screen.
+        fogBanks: fog ? 4 + distance * 3 : 0,
         nightLightCount: Math.round((16 + closeness * 96) * (0.7 + quality * 0.3)),
     });
 }
@@ -170,12 +174,17 @@ export function aerialPerspectiveFor({
     seasonIndex = 1,
     forestPerformance = false,
     reducedMotion = false,
+    budget = null,
 } = {}) {
-    const budget = opticalBudgetFor({ zoom, renderScale, weather, particleScale, forestPerformance, reducedMotion });
+    // The frame already built this exact profile in beginOpticalFrame(). Reuse
+    // it instead of solving the same continuous budgets a second time.
+    const profile = budget || opticalBudgetFor({
+        zoom, renderScale, weather, particleScale, forestPerformance, reducedMotion,
+    });
     const season = seasonNameFor(seasonIndex);
     const light = daylightState(hour, season);
     let color = '#cbd8d2';
-    if (budget.fog) color = '#d7dedf';
+    if (profile.fog) color = '#d7dedf';
     else {
         // Read the continuous daylight profile, not its phase label. At the
         // night boundary the warm factor reaches zero and the cool factor
@@ -184,11 +193,11 @@ export function aerialPerspectiveFor({
         const cool = clamp01((light.night - 0.12) / 0.68);
         color = mixHex('#cbd8d2', '#d7ac7b', warm);
         color = mixHex(color, '#1d2c40', cool);
-        if (budget.wet) color = mixHex(color, '#b8c6cc', 0.55);
+        if (profile.wet) color = mixHex(color, '#b8c6cc', 0.55);
     }
-    const alpha = budget.hazeAlpha * (1 - clamp01(light.night) * 0.22);
+    const alpha = profile.hazeAlpha * (1 - clamp01(light.night) * 0.22);
     return {
-        ...budget,
+        ...profile,
         color,
         alpha,
         phase: light.phase,
@@ -287,8 +296,18 @@ function wrapSigned(value, span) {
 // canvas. Any caller that draws MUST pass the live canvas: the 1:1 default
 // preserves the historical test span and cannot guarantee an offscreen wrap on
 // a portrait or 16:9 frame.
+// Fixed slot geometry. A budget change may add or remove the last slot, but
+// every surviving bank keeps its identity and position. The old
+// (index + 0.5) / total layout moved all banks whenever the count changed,
+// which made a foggy zoom step look like the whole field teleported.
+const FOG_SLOT_X = Object.freeze([0.5, 0.18, 0.82, 0.34, 0.66, 0.09, 0.91]);
+const FOG_SLOT_Y = Object.freeze([0.34, 0.62, 0.44, 0.72, 0.28, 0.56, 0.46]);
+
 export function fogBanks(time, count = 5, viewport = null) {
-    const total = Math.max(0, Math.min(MAX_FOG_BANKS, Math.floor(Number(count) || 0)));
+    const wanted = Math.max(0, Math.min(MAX_FOG_BANKS, Number(count) || 0));
+    // Include the partially covered slot so a fractional budget fades one
+    // bank in or out instead of snapping it at a whole-number boundary.
+    const total = Math.min(MAX_FOG_BANKS, Math.ceil(wanted - 1e-9));
     const seconds = Number(time) || 0;
     const viewWidth = Math.max(1, Number(viewport?.width) || 1);
     const viewHeight = Math.max(1, Number(viewport?.height) || 1);
@@ -316,19 +335,21 @@ export function fogBanks(time, count = 5, viewport = null) {
         // between the billows. Y alternates so the bank mass does not sit in
         // one horizontal stripe. The base position is preserved; only the
         // drift wraps, and it wraps while the bank is offscreen.
-        const baseX = (index + 0.5) / total;
+        const baseX = FOG_SLOT_X[index];
         const driftX = (seed - 0.5) * 0.16
             + seconds * speed + Math.sin(seconds * 0.08 + index) * 0.012;
         const x = 0.5 + wrapSigned(baseX - 0.5 + driftX, spanX);
-        const baseY = 0.22 + (index % 3) * 0.27;
+        const baseY = FOG_SLOT_Y[index];
         const driftY = (seed - 0.5) * 0.14 + seconds * speed * 0.42
             + Math.sin(seconds * 0.05 + index * 2.1) * 0.01;
         const y = 0.5 + wrapSigned(baseY - 0.5 + driftY, spanY);
+        const coverage = Math.max(0, Math.min(1, wanted - index));
         banks.push({
             x,
             y,
             radius,
-            alpha: 0.30 + seed * 0.18,
+            coverage,
+            alpha: (0.30 + seed * 0.18) * coverage,
             // Exposed for the wrap proof: the sprite extent and the span that
             // guarantees both wrap endpoints are fully outside the viewport.
             halfX,
@@ -738,9 +759,5 @@ export function drawNightLights(ctx, canvas, camera, zoom, budget, entities = nu
 
 // ── 1.6.5 wind direction for motes and undergrowth ─────────────────
 export function opticalWindMultiplier(weather = 'clear') {
-    const name = String(weather || 'clear').toLowerCase();
-    if (name === 'storm') return 2.35;
-    if (name === 'rain') return 1.28;
-    if (name === 'fog') return 0.72;
-    return 1;
+    return windMultiplierFor(weather);
 }

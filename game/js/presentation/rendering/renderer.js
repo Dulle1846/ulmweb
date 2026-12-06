@@ -423,6 +423,7 @@ export function drawWorld() {
         particleScale: opticalBudget.particles, hour: state.timeOfDay,
         seasonIndex, forestPerformance: state.settings?.forestPerformance === true,
         reducedMotion: state.settings?.reduceMotion === true,
+        budget: opticalBudget,
     }));
 
     // Daily light sits above the terrain and units, but below the weather and

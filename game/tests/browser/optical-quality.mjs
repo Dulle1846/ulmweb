@@ -938,29 +938,63 @@ try {
     assert.ok(zoomTrace.at(-1).zoom > zoomTrace[0].zoom, "zoom interpolation must move toward the target");
     assert.equal(zoomTrace.at(-1).target, 5.4);
     assert.ok(Math.abs(zoomTrace.at(-1).zoom - 5.4) < 0.1, "zoom interpolation must settle at the target");
-    const cameraWindows = new Map();
-    for (const sample of zoomTrace) {
-        if (!sample.active) continue;
-        const entry = cameraWindows.get(sample.lower) || [];
-        entry.push(sample);
-        cameraWindows.set(sample.lower, entry);
-    }
-    for (const boundary of [
-        { lower: 1, upper: 2 }, { lower: 2, upper: 3 }, { lower: 3, upper: 4 },
-    ]) {
-        const samples = cameraWindows.get(boundary.lower) || [];
-        assert.ok(samples.length >= 6,
-            "the production camera spent only " + samples.length
-            + " frames in the " + boundary.lower + "→" + boundary.upper + " window");
-        let previous = 0;
+    const assertCameraWindows = (samples, label) => {
+        const windows = new Map();
         for (const sample of samples) {
-            assert.equal(sample.upper, boundary.upper);
-            assert.ok(Math.abs(sample.weight - previous) <= 0.2,
-                "the camera popped " + Math.abs(sample.weight - previous).toFixed(3)
-                + " of blend weight at " + boundary.lower + "→" + boundary.upper);
-            previous = sample.weight;
+            if (!sample.active) continue;
+            const entry = windows.get(sample.lower) || [];
+            entry.push(sample);
+            windows.set(sample.lower, entry);
         }
-    }
+        for (const boundary of [
+            { lower: 1, upper: 2 }, { lower: 2, upper: 3 }, { lower: 3, upper: 4 },
+        ]) {
+            const entry = windows.get(boundary.lower) || [];
+            assert.ok(entry.length >= 6,
+                label + " spent only " + entry.length
+                + " frames in the " + boundary.lower + "→" + boundary.upper + " window");
+            let previous = 0;
+            for (const sample of entry) {
+                assert.equal(sample.upper, boundary.upper);
+                assert.ok(Math.abs(sample.weight - previous) <= 0.2,
+                    label + " popped " + Math.abs(sample.weight - previous).toFixed(3)
+                    + " of blend weight at " + boundary.lower + "→" + boundary.upper);
+                previous = sample.weight;
+            }
+        }
+    };
+    assertCameraWindows(zoomTrace, "the manual camera trace");
+
+    // The static loop above proves the interpolation function. This trace waits
+    // on the browser's own rAF while the game loop advances the camera, so a
+    // preset jump is proven on the path a player actually takes.
+    const rafTrace = await page.evaluate(async () => {
+        const { state } = await import("./js/core/state.js");
+        const { entityLodAt } = await import("./js/core/entity-lod.js");
+        state.zoom = 0.09;
+        state.zoomTarget = 0.09;
+        state.zoomAnchor = null;
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        state.zoomTarget = 5.4;
+        const samples = [];
+        const started = performance.now();
+        await new Promise(resolve => {
+            const tick = () => {
+                const blend = entityLodAt(state.zoom, { active: false, lower: 0, upper: 0, weight: 0 });
+                samples.push({
+                    zoom: state.zoom, active: blend.active, lower: blend.lower,
+                    upper: blend.upper, weight: blend.weight,
+                });
+                if (state.zoom === state.zoomTarget || performance.now() - started > 8000) resolve();
+                else requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+        });
+        return samples;
+    });
+    assert.ok(rafTrace.length > 20, "the real rAF preset trace did not run: " + rafTrace.length + " samples");
+    assert.equal(rafTrace.at(-1).zoom, 5.4, "the real rAF preset trace must reach the target");
+    assertCameraWindows(rafTrace, "the real rAF camera trace");
 
     const fatal = diagnostics.filter(text => /pageerror|TypeError|ReferenceError|runtime paused/i.test(text));
     if (diagnostics.length) console.log("Diagnostics: " + JSON.stringify(diagnostics, null, 2));
@@ -1018,9 +1052,10 @@ try {
             "1.6.7": "Pollen, firefly, leaf and frost frames record seasonal ambient particles.",
             "1.6.8": "Every frame records the continuous aerial-perspective alpha; the landscape frame is the strongest.",
             "1.6.9": "Five real zoom frames record their continuously reduced overlay budgets, including the capped empty-water scan.",
-            "1.6.10": "Every entity LOD boundary is traversed in five frames across a symmetric continuous-zoom window. At 0.14 landscape dots fade into district badges and district bars fade in; at 0.55 district bars fade into authored roofs and badges into bodies; at 1.55 bodies fade into top-down figures; the 4.4 optical boundary is included with no entity double-draw. The centre frames record entityLodBlends > 0 for the three real handoffs; consecutive composed-frame luma deltas stay within 2.5× their median, so no boundary contains a hard optical or entity jump. The production camera is also traced at 60 fps from 0.09 to 5.4: it spends at least six consecutive frames in every handoff window with no weight step above 0.2, so a preset click cannot skip the blend. The paired 23:00 fog frames on day 299 and 301 record the continuous night veil (delta under 0.01) and moving fog banks across the calendar boundary.",
+            "1.6.10": "Every entity LOD boundary is traversed in five frames across a symmetric continuous-zoom window. At 0.14 landscape dots fade into district badges and district bars fade in; at 0.55 district bars fade into authored roofs and badges into bodies; at 1.55 bodies fade into top-down figures; the 4.4 optical boundary is included with no entity double-draw. The centre frames record entityLodBlends > 0 for the three real handoffs; consecutive composed-frame luma deltas stay within 2.5× their median, so no boundary contains a hard optical or entity jump. The production camera is also traced at 60 fps from 0.09 to 5.4 and again through the browser's real rAF loop after a preset target change: both spend at least six consecutive frames in every handoff window with no weight step above 0.2, so a preset click cannot skip the blend. The paired 23:00 fog frames on day 299 and 301 record the continuous night veil (delta under 0.01) and moving fog banks across the calendar boundary.",
         },
         zoomTrace,
+        rafTrace: rafTrace.length,
         lodBoundaries: lodProof,
         note: "The proof drives the production Canvas2D path. It does not prove a GPU render or a real-device frame rate.",
     };
