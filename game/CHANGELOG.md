@@ -80,11 +80,14 @@ on a host about 1.7× slower than the passing f3140e7 host (app work 18.1 ms vs
 11.3 ms; draw calls were actually higher on the passing host) and failed the
 absolute 33 ms cold-start gate at 33.4 ms p95. The final 7b91bdf revision
 passed that same full-strength gate, the complete browser matrix and the
-deploy workflow; production `version.json` reports 3.113.21 at 7b91bdf. The
+deploy workflow; production reports 3.113.21, and its runtime package is the
+`7b91bdf` build (later docs-only commits may be named by `version.json` but do
+not change runtime code). The
 base detail raster still changes from a 4-tile to a 2-tile sample at 0.55, the
+impostor anchor grid inherits that step and quadruples the groves per area, the
 jungle understory still enters with the authored-canopy tier, and the
 five-frame proof bounds the composed step below 12 luma but does not isolate
-it to one layer; all three stay explicit residuals. The two-frame wind bridge
+it to one layer; all four stay explicit residuals. The two-frame wind bridge
 recomputes after it expires and is recorded as well.
 
 ## 3.113.20 — A continuous handoff and one shadow-style owner

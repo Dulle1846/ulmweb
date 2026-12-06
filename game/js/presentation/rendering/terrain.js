@@ -1959,9 +1959,10 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
     // is world-anchored and aligned to the detail lattice, so a sliced rebuild
     // visits each grove exactly once and panning cannot shift a crown.
     const clusterLod = treeClusterLodForZoom(zoom);
-    // The impostor grove keeps its coarse 2x2 lattice even while the close
-    // canopy fades in. It is the source layer of the crossfade, so its grid
-    // must not change with the art tier at 0.55.
+    // The impostor grove inherits the coarse detail lattice. At 0.55 that
+    // lattice steps 4→2, so the groves per area quadruple while the mass layer
+    // is still half opaque. This density step remains a known residual of the
+    // composed 0.55 change; the alpha crossfade itself is continuous.
     const massStep = Math.max(2, detailStepForZoom(zoom));
     const massGridX = alignToWorldGrid(bounds.startX, massStep);
     const massGridY = alignToWorldGrid(bounds.startY, massStep);

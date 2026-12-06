@@ -757,10 +757,11 @@ try {
         "every forest-fade frame must be visually distinct");
     const meanByZoom = forestFadeShots.map(frame => frame.pixels.mean);
     for (let index = 1; index < meanByZoom.length; index++) {
-        // The remaining 0.55 step is the base detail raster's 4→2 tile
-        // density, a cartographic resolution tier, not a tree-art swap: the
-        // crossfade itself is monotonic and both layers are present in every
-        // frame. Bound the composed step so a full art swap still fails.
+        // The 0.55 step composes three tiers with the end of the tree blend:
+        // the base raster's 4→2 density, the impostor anchor grid's 4→2
+        // density and the jungle understory. The blend itself is monotonic and
+        // both art layers are present, but the composed step is bounded, not
+        // zero; a full art swap still fails this bound.
         assert.ok(Math.abs(meanByZoom[index] - meanByZoom[index - 1]) < 12,
             "the detail and tree-art fades must not swap the whole wood in one step: "
             + JSON.stringify(meanByZoom));
