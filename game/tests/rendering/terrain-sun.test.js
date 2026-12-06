@@ -38,9 +38,10 @@ test("a fading context scales every authored alpha, not only direct writes", () 
     assert.equal(statsAfterReuse.created, statsBefore.created,
         "reuse must not create another wrapper");
     assert.ok(statsAfterReuse.reused > statsBefore.reused, "reuse must be observable");
+    const statsBeforeNew = fadingContextStatsForTest();
     assert.notEqual(fadingContext(target, 0.25), faded,
         "a different fade still gets its own wrapper");
-    assert.ok(fadingContextStatsForTest().created > statsAfterReuse.created,
+    assert.equal(fadingContextStatsForTest().created, statsBeforeNew.created + 1,
         "a new alpha must create exactly one wrapper");
 
     // Nested fades compose multiplicatively. A helper that sets alpha inside a
@@ -53,12 +54,20 @@ test("a fading context scales every authored alpha, not only direct writes", () 
 
     // Churning past the cap clears the small map instead of growing forever.
     const capTarget = { globalAlpha: 1 };
+    const firstCapWrapper = fadingContext(capTarget, 0.123);
     const clearsBefore = fadingContextStatsForTest().clears;
     for (let index = 1; index <= 40; index += 1) {
         fadingContext(capTarget, index / 100 + 0.001);
     }
-    assert.ok(fadingContextStatsForTest().clears > clearsBefore,
-        "the bounded wrapper cache must clear instead of growing without limit");
+    assert.equal(fadingContextStatsForTest().clears, clearsBefore + 1,
+        "the bounded wrapper cache must clear exactly once for this churn");
+    const afterClear = fadingContext(capTarget, 0.123);
+    assert.notEqual(afterClear, firstCapWrapper,
+        "after a clear the old wrapper must not be reused; it gets a fresh one");
+    capTarget.globalAlpha = 1;
+    afterClear.globalAlpha = 1;
+    assert.ok(Math.abs(capTarget.globalAlpha - 0.123) < 1e-9,
+        "the fresh wrapper must still apply the correct alpha");
 });
 
 function withState(values, run) {
