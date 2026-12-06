@@ -45,9 +45,13 @@ and that the largest consecutive boundary luma delta stays within 2.5× the
 median. The measured maxima/medians are 10.13/9.96 at 1→2, 20.58/16.49 at 2→3,
 15.98/15.62 at 3→4 and 11.49/10.22 at 4.4, so no boundary contains a hard
 optical or entity jump. The full suite is green at 1977/1977; `optical-quality.png`
-and `.json` are regenerated at this HEAD. The live player traversal at
-1366×768 and a portrait viewport is recorded below once the deployment is
-verified.
+and `.json` are regenerated at this HEAD. The deployed build was then checked
+as a player at 1366×768 and 390×844: both realms started from the real start
+flow, all five zoom presets resolved their tiers, parking at each threshold
+centre painted 52/52/29 (desktop) and 52/42/13 (portrait) double-tier entities
+at 0.14/0.55/1.55, the 4.4 boundary painted zero, and both runs emitted zero
+page or console errors. Production served `3.113.20` at commit `9dc4d65` with
+all six workflows green on their first attempt.
 
 ## 3.113.19 — A projected roof, a turning canopy and a fog bank that stays put
 

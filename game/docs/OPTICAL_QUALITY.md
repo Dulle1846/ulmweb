@@ -218,6 +218,14 @@ The deterministic 25-year campaign is run separately from the optical changes
 because the new layer reads the existing simulation without adding a tick path.
 The full suite count is recorded in the release changelog after the final run.
 
+The deployed 3.113.20 build was also checked as a player at 1366×768 and
+390×844. A real realm was founded through the start screen, all five zoom
+presets were clicked and each threshold centre was parked with the production
+`setZoomTarget()` camera path. Both viewports resolved tiers 1–5, painted both
+entity tiers at 0.14/0.55/1.55 (52/52/29 desktop, 52/42/13 portrait), painted
+none at 4.4, and recorded zero page or console errors. Production served
+version 3.113.20 at the release commit.
+
 The 3.113.20 run is green at 52 frames. The new assertions require a rooftop
 hull on every lit building frame, zero at 23:00, a projected hull on the
 06:15/12:00/17:45 and winter-dawn exterior frames, the dawn-side shadow
