@@ -26,7 +26,9 @@ runs:
       uses: actions/cache@v4
       with:
         path: ~/.cache/ms-playwright
-        key: playwright-${{ runner.os }}-${{ hashFiles('game/package-lock.json') }}
+        # The browser archive is architecture-specific; sharing this cache
+        # between x64 and Arm64 jobs restores an unrunnable Chromium.
+        key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('game/package-lock.json') }}
 
     - name: Install and verify Chromium
       shell: bash
