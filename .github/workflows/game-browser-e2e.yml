@@ -143,7 +143,11 @@ jobs:
 
   coldstart:
     name: Swamp cold-start comparison
-    runs-on: ubuntu-24.04
+    # The x64 standard pool mixes AWS and Azure hosts with a two-fold
+    # single-core spread; an absolute 60 fps gate is only meaningful on
+    # reproducible hardware. Test the Arm64 target on GitHub's native Arm
+    # runner instead.
+    runs-on: ubuntu-24.04-arm
     # The exact comparison runs once. A retry cannot turn a red contract green:
     # the receipt links this workflow as the matrix proof, so a flaky pass must
     # be fixed rather than retried. The step and job ceilings cover one full
