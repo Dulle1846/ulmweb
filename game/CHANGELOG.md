@@ -90,6 +90,13 @@ five-frame proof bounds the composed step below 12 luma but does not isolate
 it to one layer; all four stay explicit residuals. The two-frame wind bridge
 recomputes after it expires and is recorded as well.
 
+A follow-up removes per-tile allocation from the same bake: `fadingContext()`
+now reuses one Proxy and method Map per context and alpha in a WeakMap, capped
+at 32 entries. A bake of hundreds of forest tiles used to allocate a fresh
+wrapper for every tile even though it uses only a few fade values. The renderer
+test asserts reuse, multiplicative nested fades and the bounded clear; the
+fixtures and draw order are unchanged.
+
 ## 3.113.20 — A continuous handoff and one shadow-style owner
 
 Point 1.6.10 is now literally true for entities. `drawEntity()` used to choose
