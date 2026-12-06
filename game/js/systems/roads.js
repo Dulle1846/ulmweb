@@ -223,8 +223,17 @@ export function getRoadAt(x,y){
 }
 
 function ensureRoadGrids(){
-    const roads=ensureRoadState();
+    // The settled fast path must not normalise state on every A* query. The
+    // previous shape called ensureRoadState() first, which rewrote two year
+    // fields even when the revisioned grids were already valid, so the docs'
+    // "no re-normalisation per query" claim was false. Check the live object
+    // and its revision before touching state; any invalid/missing object still
+    // falls through to the owned normaliser below.
+    const current=state.roads;
     const width=worldWidth(),height=worldHeight();
+    if(roadTravelGrid&&current&&roadGridState===current&&roadGridRevision===current.revision
+        &&roadGridWidth===width&&roadGridHeight===height)return;
+    const roads=ensureRoadState();
     if(roadTravelGrid&&roadGridState===roads&&roadGridRevision===roads.revision
         &&roadGridWidth===width&&roadGridHeight===height)return;
     if(!roadTravelGrid||roadGridWidth!==width||roadGridHeight!==height){

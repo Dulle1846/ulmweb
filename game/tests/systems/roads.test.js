@@ -58,6 +58,20 @@ test("roads spend materials, upgrade in place and expose movement modifiers",()=
     assert.equal(placeRoad(20,20,"dirt").ok,false);
 });
 
+test("a warm road grid answers route queries without re-normalising state",()=>{
+    setup();
+    assert.equal(placeRoad(20,20,"dirt").ok,true);
+    // First query builds both revisioned grids.
+    getRoadTravelCost(20.5,20.5);
+    // Any value a normaliser would round, so a hidden ensureRoadState() call
+    // is observable. The hot A* path must leave it untouched.
+    state.roads.lastWearYear=1700.5;
+    assert.equal(getRoadTravelCost(20.5,20.5),1);
+    assert.equal(getRoadTravelCost(30.5,30.5),1.25);
+    assert.equal(state.roads.lastWearYear,1700.5,
+        "a settled road-grid query must not rewrite road state");
+});
+
 test("road removal refunds part of the material cost and invalidates the tile",()=>{
     setup();
     assert.equal(placeRoad(21,21,"paved").ok,true);

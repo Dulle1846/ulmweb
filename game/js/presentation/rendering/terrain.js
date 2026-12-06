@@ -58,6 +58,17 @@ import {
     forestSwayAmplitude, forestSwayFrequency, forestSymbolicMap,
 } from '../../systems/forest-presentation.js';
 import { FOREST_DANGER_ICONS, FOREST_USE_ICONS } from '../../world/forest-presentation.js';
+
+// The forest floor used to appear at one zoom value (0.55). Raster detail is
+// baked, so the fade has to live in the bake: the soil/litter wash and the
+// canopy shade are multiplied by this factor, which is 0 at 0.5 and 1 at 0.6.
+// That removes the binary pop while keeping the far map free of floor work.
+export function forestDetailFade(zoom) {
+    const value = Number(zoom);
+    if (!Number.isFinite(value) || value <= 0.5) return 0;
+    if (value >= 0.6) return 1;
+    return (value - 0.5) / 0.1;
+}
 import { drawTropicalBamboo, drawTropicalFloor, drawTropicalPalm, drawTropicalTree, drawTropicalUnderstory } from './tropical-render.js';
 import { drawJungleUnderstory } from './jungle-render.js';
 import { vegetationDensityAt, vegetationForestStand, vegetationGrassProfile } from '../../world/vegetation-density.js';
@@ -2229,8 +2240,9 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                     continue;
                 }
                 const tuning = forestRenderTuning(stand);
-                if (detail && zoom >= 0.55) {
-                    drawForestGround(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, climateKey);
+                const forestFade = forestDetailFade(zoom);
+                if (detail && forestFade > 0.002) {
+                    drawForestGround(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, climateKey, forestFade);
                     drawForestFloor(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, climateKey, tick, zoom);
                     state.terrainForestDetailPasses = (Number(state.terrainForestDetailPasses) || 0) + 2;
                     if (zoom >= 2.8 && !tuning.performance) {
@@ -2243,7 +2255,7 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                     // than a per-pixel screen pass and follows the same world
                     // lattice as the floor it darkens.
                     drawCanopyShade(ctx, px, py, cellPx, stand, sun, climate.snowCover,
-                        zoom >= 3 ? 0.46 : 1);
+                        (zoom >= 3 ? 0.46 : 1) * forestFade);
                     if (zoom >= 0.8) {
                         drawMast(ctx, px, py, cellPx, stand, dayOfYear, climateKey);
                         state.terrainForestDetailPasses = (Number(state.terrainForestDetailPasses) || 0) + 1;
@@ -2573,8 +2585,14 @@ function drawGroundInk(ctx, zoom, cam, canvas, cursor = null, deadline = Infinit
     if (!state.heightMap) return true;
     const cellPx = CELL * zoom;
     if (!(cellPx > 0)) return true;
-    const showContours = zoom <= 0.55;
-    const showCoast = zoom <= 0.8;
+    // Neither the topographic ink nor the coastal rim is a hard switch. The
+    // contour layer fades out between 0.52 and 0.58, the coast ink between 0.76
+    // and 0.84, so a wheel zoom never turns a whole map annotation off in one
+    // frame. Far values are exact 0/1 and keep the old early-out cost.
+    const contourFade = Math.max(0, Math.min(1, (0.58 - zoom) / 0.06));
+    const coastFade = Math.max(0, Math.min(1, (0.84 - zoom) / 0.08));
+    const showContours = contourFade > 0.002;
+    const showCoast = coastFade > 0.002;
     if (!showContours && !showCoast) return true;
     const W = worldW(), H = worldH();
     const sea = state.seaLevel ?? 0.33;
@@ -2608,7 +2626,12 @@ function drawGroundInk(ctx, zoom, cam, canvas, cursor = null, deadline = Infinit
                 || ((h >= sea) !== (right >= sea))
                 || ((h >= sea) !== (down >= sea));
 
-            if (showCoast && nearSea) drawCoastCell(ctx, x, y, stride, cellPx, cam, sea);
+            if (showCoast && nearSea) {
+                const baseAlpha = ctx.globalAlpha;
+                ctx.globalAlpha = baseAlpha * coastFade;
+                drawCoastCell(ctx, x, y, stride, cellPx, cam, sea);
+                ctx.globalAlpha = baseAlpha;
+            }
 
             // Bathymetry is already painted into the baked sea. Drawing land
             // contours over water turned the whole ocean into a scribbled
@@ -2622,9 +2645,12 @@ function drawGroundInk(ctx, zoom, cam, canvas, cursor = null, deadline = Infinit
                 const first = Math.max(0, Math.floor((minH - sea) * bands) + 1);
                 const last = Math.min(bands - 1, Math.floor((maxH - sea) * bands));
                 const corners = [h, right, downRight, down];
+                const baseAlpha = ctx.globalAlpha;
+                ctx.globalAlpha = baseAlpha * contourFade;
                 for (let band = first; band <= last && band - first < 3; band++) {
                     drawContourCell(ctx, x, y, stride, cellPx, cam, sea + band / bands, band % 5 === 0, corners);
                 }
+                ctx.globalAlpha = baseAlpha;
             }
         }
         if (cursor) cursor.x = x + stride;
@@ -5669,7 +5695,7 @@ function drawSymbolicForestTile(ctx, px, py, cellPx, stand, climate, seed) {
     ctx.restore();
 }
 
-function drawForestGround(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, climateKey) {
+function drawForestGround(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, climateKey, fade = 1) {
     const s = cellPx / 48;
     const season = seasonalState(dayOfYear, climateKey);
     if (stand.tropical) {
@@ -5690,13 +5716,13 @@ function drawForestGround(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, cli
         // low, brown canopy shadow keep a snowy stand distinct from an open
         // snowfield when the crowns themselves are bare.
         const litter = Math.max(0, Math.min(1, Number(stand.ground?.litter) || 0));
-        ctx.globalAlpha = 0.12 + (Number(stand.canopy) || 0) * 0.1;
+        ctx.globalAlpha = (0.12 + (Number(stand.canopy) || 0) * 0.1) * fade;
         ctx.fillStyle = "#3b2d20";
         ctx.beginPath();
         ctx.ellipse(px + (s2 - 0.5) * cellPx * 0.12, py + 5 * s,
             cellPx * 0.56, cellPx * 0.24, (s3 - 0.5) * 0.2, 0, Math.PI * 2);
         ctx.fill();
-        ctx.globalAlpha = 0.28 + litter * 0.3;
+        ctx.globalAlpha = (0.28 + litter * 0.3) * fade;
         for (let i = 0; i < 9; i++) {
             const angle = i * 2.399 + s1 * 6.2;
             ctx.fillStyle = i % 3 === 0 ? "#8a5a2f" : i % 3 === 1 ? "#6b4a2b" : "#4f3a27";
@@ -5718,7 +5744,7 @@ function drawForestGround(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, cli
     // and a full cell tint exposed the tile grid. Instead the floor is built from
     // leaf litter and humus specks, letting the baked ground and the leaf carpet
     // blend across tile borders.
-    ctx.globalAlpha = 0.42 + stand.ground.litter * 0.24;
+    ctx.globalAlpha = (0.42 + stand.ground.litter * 0.24) * fade;
     const coniferFloor = stand.coniferShare > 0.45;
     const regionalPalette = stand.regionalRender?.palette;
     const basePalette = Array.isArray(regionalPalette) && regionalPalette.length >= 3
@@ -5752,7 +5778,7 @@ function drawForestGround(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, cli
     // Broad, offset humus and moss stains sit under the leaf litter. They are
     // low-contrast and cross tile edges, so the forest floor reads as a painted
     // wash rather than a green lawn with isolated dots on it.
-    ctx.globalAlpha = 0.22 + (stand.ground.humus || 0) * 0.1;
+    ctx.globalAlpha = (0.22 + (stand.ground.humus || 0) * 0.1) * fade;
     ctx.fillStyle = mixHex(palette[1], "#3b2e1e", 0.28);
     for (let i = 0; i < 4; i++) {
         const angle = s1 * 6.283 + i * 2.4;
@@ -5763,7 +5789,7 @@ function drawForestGround(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, cli
             angle * 0.18, 0, Math.PI * 2);
         ctx.fill();
     }
-    ctx.globalAlpha = 0.22 + (stand.ground.moss || 0) * 0.12;
+    ctx.globalAlpha = (0.22 + (stand.ground.moss || 0) * 0.12) * fade;
     ctx.fillStyle = turn > 0.55 ? "#6a5732" : "#466435";
     ctx.beginPath();
     ctx.ellipse(px + (s2 - 0.5) * cellPx * 0.34, py + cellPx * 0.075,
@@ -5773,7 +5799,7 @@ function drawForestGround(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, cli
     // shadow (not a hard disc under each stem) makes the wood's interior
     // darker than the meadow even when the individual crowns are separated.
     const canopyCover = Math.max(0, Math.min(1, Number(stand.canopy) || 0));
-    ctx.globalAlpha = 0.06 + canopyCover * 0.08;
+    ctx.globalAlpha = (0.06 + canopyCover * 0.08) * fade;
     ctx.fillStyle = "#26331b";
     ctx.beginPath();
     ctx.ellipse(px + (s3 - 0.5) * cellPx * 0.18, py + 5 * s,
@@ -5795,7 +5821,7 @@ function drawForestGround(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, cli
 
     // Leaf clusters, not just isolated specks. Three overlapping leaves catch
     // the eye at rooftop zoom while still sitting low in the litter layer.
-    ctx.globalAlpha = 0.85 + (stand.ground.litter || 0) * 0.14;
+    ctx.globalAlpha = (0.85 + (stand.ground.litter || 0) * 0.14) * fade;
     for (let cluster = 0; cluster < 6; cluster++) {
         const cx0 = px + (s2 - 0.5) * cellPx * 0.52 + (cluster - 0.5) * cellPx * 0.22;
         const cy0 = py + cellPx * (0.03 + cluster * 0.045) + (s3 - 0.5) * cellPx * 0.1;
@@ -5823,7 +5849,7 @@ function drawForestGround(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, cli
 
     // Three bent pen strokes per tile: exposed twigs, root hairs and the tooth
     // of the paper. Without them the close-up floor stays unnaturally smooth.
-    ctx.globalAlpha = 0.44 + (stand.ground.litter || 0) * 0.14;
+    ctx.globalAlpha = (0.44 + (stand.ground.litter || 0) * 0.14) * fade;
     ctx.strokeStyle = turn > 0.5 ? "#452d18" : "#24351b";
     ctx.lineWidth = Math.max(0.7, 0.78 * s);
     ctx.lineCap = "round";
@@ -5840,7 +5866,7 @@ function drawForestGround(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, cli
 
     // Darker pockets of wet humus and bright moss give the litter depth without
     // introducing another large stamp.
-    ctx.globalAlpha = 0.42 + stand.ground.moss * 0.16;
+    ctx.globalAlpha = (0.42 + stand.ground.moss * 0.16) * fade;
     ctx.fillStyle = turn > 0.55 ? "#7b6538" : "#4f7038";
     for (let i = 0; i < 8; i++) {
         ctx.beginPath();
@@ -5850,7 +5876,7 @@ function drawForestGround(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, cli
     }
     // A few short green blades at the end restore the pen texture that the
     // opaque humus and leaf clusters otherwise cover at close zoom.
-    ctx.globalAlpha = 0.32;
+    ctx.globalAlpha = 0.32 * fade;
     ctx.strokeStyle = turn > 0.55 ? "#72602f" : "#35532a";
     ctx.lineWidth = Math.max(0.6, 0.72 * s);
     ctx.lineCap = "round";
@@ -7991,8 +8017,17 @@ const WIND_TILE_CACHE_LIMIT = 8192;
 // small per-frame budget. The result settles visually in a few frames without
 // ever blocking one frame on a whole viewport of ecosystem work.
 const WIND_FILL_BUDGET_MS = 2;
-const windTileCache = new Map();
+let windTileCache = new Map();
+// The cache key changes whenever the coarse day bucket, weather or wind step
+// changes (roughly every 1.5 s at 4x). Clearing the map emptied the whole
+// viewport until the cooperative fill cursor reached each tile again, so tufts
+// visibly blinked on those frames. Keep the previous generation as a fallback:
+// every tile that was cached still draws immediately, the new generation is
+// filled under the same 2 ms budget, and the old map is released on the next
+// key change.
+let windTilePreviousCache = new Map();
 let windTileCacheKey = "";
+let windTileStructureKey = "";
 let windFillCursor = null;
 let windFillKey = "";
 const windTileCacheStats = { hits: 0, misses: 0, generation: 0 };
@@ -8014,14 +8049,14 @@ function terrainContentSignature() {
 // Read-only diagnostic for the renderer regression tests. It reports only
 // counter values and the current cache size, never profile payloads.
 export function grasslandWindCacheStats() {
-    return { ...windTileCacheStats, size: windTileCache.size };
+    return { ...windTileCacheStats, size: windTileCache.size, previousSize: windTilePreviousCache.size };
 }
 
 // `probe` is optional instrumentation for the headless renderer test. It is
 // never allocated by the game loop; production calls pass no probe.
 export function drawGrasslandWindOverlay(ctx, zoom, cam, canvas, probe = null, time = null) {
     const startedAt = performance.now();
-    if (probe) { probe.examined = 0; probe.tufts = 0; probe.elapsedMs = 0; probe.cacheHits = 0; probe.cacheMisses = 0; }
+    if (probe) { probe.examined = 0; probe.tufts = 0; probe.elapsedMs = 0; probe.cacheHits = 0; probe.cacheMisses = 0; probe.cacheFallbacks = 0; }
     if (!state.heightMap || zoom < 0.55) return;
     const cellPx = CELL * zoom;
     // The live wind layer fades in over a short camera distance instead of
@@ -8066,13 +8101,19 @@ export function drawGrasslandWindOverlay(ctx, zoom, cam, canvas, probe = null, t
     const canopyBatches = new Map();
     let canopyLeafCount = 0;
     let cacheMisses = 0;
+    let cacheFallbacks = 0;
     const { maxTufts, maxExamined } = GRASSLAND_WIND_LIMITS;
     // The four cached visual values do not depend on the clock hour. Sway and
     // grass colour change with the season, weather and land use, so a coarse
     // day bucket and the real revision counters invalidate the tile cache.
     const dayBucket = Math.floor(dayOfYear / 8);
     const useBucket = Math.floor(tick / 400);
-    const nextCacheKey = [
+    // Structural inputs describe the world itself. A variant key (day bucket,
+    // weather, wind step, land-use bucket) may reuse the previous generation
+    // while the new one fills. Serving a tuft across a structural change would
+    // paint last world's grass into a new forest, so that boundary still clears
+    // both maps instead of falling back.
+    const structureKey = [
         Number(state.worldSeed) || 0, worldW(), worldH(),
         Number(state.terrainPixW) || 0, Number(state.terrainPixH) || 0,
         Number(state.terrainVersion) || 0, Math.round(sea * 1000),
@@ -8084,11 +8125,15 @@ export function drawGrasslandWindOverlay(ctx, zoom, cam, canvas, probe = null, t
         Number(state.buildingCollisionVersion) || 0,
         Math.floor((Number(state.forestVisualRevision) || 0) / 2000),
         Number(state.year) || 1, Number(state.seasonIndex) || 0,
-        dayBucket, state.weather || "clear", Math.round(wind * 20),
-        useBucket,
+    ].join("|");
+    const nextCacheKey = structureKey + "|" + [
+        dayBucket, state.weather || "clear", Math.round(wind * 20), useBucket,
     ].join("|");
     if (nextCacheKey !== windTileCacheKey) {
-        windTileCache.clear();
+        const structureChanged = structureKey !== windTileStructureKey;
+        windTilePreviousCache = structureChanged ? new Map() : windTileCache;
+        windTileCache = new Map();
+        windTileStructureKey = structureKey;
         windTileCacheKey = nextCacheKey;
         windFillCursor = null;
         windFillKey = "";
@@ -8120,6 +8165,16 @@ export function drawGrasslandWindOverlay(ctx, zoom, cam, canvas, probe = null, t
             if (!state.explored?.[x]?.[y]) continue;
             const tileKey = x + "|" + y;
             let tuft = windTileCache.get(tileKey);
+            if (tuft === undefined) {
+                const previous = windTilePreviousCache.get(tileKey);
+                if (previous !== undefined) {
+                    tuft = previous;
+                    windTileCache.set(tileKey, previous);
+                    cacheHits += 1;
+                    cacheFallbacks += 1;
+                    windTileCacheStats.fallbacks = (Number(windTileCacheStats.fallbacks) || 0) + 1;
+                }
+            }
             if (tuft === undefined) {
                 tuft = null;
                 const h = getHeightAt(x + 0.5, y + 0.5);
@@ -8302,6 +8357,7 @@ export function drawGrasslandWindOverlay(ctx, zoom, cam, canvas, probe = null, t
         probe.elapsedMs = performance.now() - startedAt;
         probe.cacheHits = cacheHits;
         probe.cacheMisses = cacheMisses;
+        probe.cacheFallbacks = cacheFallbacks;
         probe.cacheSize = windTileCache.size;
         probe.cacheGeneration = windTileCacheStats.generation;
         probe.canopyLeaves = canopyLeafCount;

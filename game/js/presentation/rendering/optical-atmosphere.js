@@ -609,7 +609,13 @@ export function waterRippleSamples(time, {
             // A floodplain is damp ground, not an open surface. Painting moving
             // arcs on it put water animation over grass in the player's view.
             if (typeId === 'none' || typeId === 'dry-channel' || typeId === 'floodplain') continue;
-            if (season && Number(season.snowCover) > 0.5 && waterIceCoverAt(hydrology, index, season) > 0.55) continue;
+            // Ice does not switch the ripples off at one cover value. The
+            // overlay fades out as the sheet closes (0.55 -> 0.75) so a cold
+            // snap reads as water stiffening, not as a whole lake blinking.
+            const ice = season && Number(season.snowCover) > 0.5
+                ? waterIceCoverAt(hydrology, index, season) : 0;
+            if (ice >= 0.75) continue;
+            const iceFade = clamp01((0.75 - ice) / 0.2);
             const seed = hash(x * 734.3 + y * 911.7);
             if (seed < 0.3) continue;
             const px = x * cellPx - cameraX + cellPx * (0.25 + seed * 0.5);
@@ -620,7 +626,7 @@ export function waterRippleSamples(time, {
                 x: px,
                 y: py,
                 radius: cellPx * (0.13 + pulse * 0.11 + seed * 0.06),
-                alpha: (0.07 + pulse * 0.12) * (0.32 + daylight * 0.68),
+                alpha: (0.07 + pulse * 0.12) * (0.32 + daylight * 0.68) * iceFade,
                 sweep: (seed > 0.5 ? 1 : -1) * (0.45 + pulse * 0.35),
                 // The arc turns with the clock instead of breathing in place.
                 // The phase is a pure function of the cell, so two samples at

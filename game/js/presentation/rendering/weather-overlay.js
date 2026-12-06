@@ -40,6 +40,61 @@ function hash(index) {
     return fract(value);
 }
 
+// The per-frame draw path used to allocate 160 particle objects, 160 rain
+// wrappers and 26 bucket arrays on every frame. At 60 fps that is roughly
+// 11k young-generation objects per second and produced visible GC spikes on
+// the 4x-throttled cold-start host. Positions and the bucket plan now live in
+// fixed typed arrays: an unchanged weather state allocates nothing.
+const MAX_WEATHER_PARTICLES = SNOW_COUNT;
+const particleX = new Float32Array(MAX_WEATHER_PARTICLES);
+const particleY = new Float32Array(MAX_WEATHER_PARTICLES);
+const particleSize = new Float32Array(MAX_WEATHER_PARTICLES);
+const particleAlpha = new Float32Array(MAX_WEATHER_PARTICLES);
+const bucketOf = new Uint8Array(MAX_WEATHER_PARTICLES);
+const bucketCounts = new Uint16Array(WEATHER_ALPHA_BUCKETS);
+const bucketOffsets = new Uint16Array(WEATHER_ALPHA_BUCKETS + 1);
+const bucketOrder = new Uint16Array(MAX_WEATHER_PARTICLES);
+const bucketCursor = new Uint16Array(WEATHER_ALPHA_BUCKETS);
+
+function fillWeatherParticles(time, kind, count) {
+    const seconds = Number(time) || 0;
+    const total = Math.max(1, Math.min(MAX_WEATHER_PARTICLES, Math.floor(count)));
+    const rain = kind === "rain";
+    for (let index = 0; index < total; index++) {
+        const seed = hash(index + (rain ? 4000 : 0));
+        const speed = rain ? 0.55 + seed * 0.55 : 0.035 + seed * 0.055;
+        const drift = rain ? 0.10 + seed * 0.06 : 0.02 + seed * 0.04;
+        const sway = kind === "snow" ? Math.sin(seconds * 0.7 + index) * 0.012 : 0;
+        particleX[index] = fract(seed * 5.3 + seconds * (drift * 0.35) + sway);
+        particleY[index] = fract(seed * 9.7 + seconds * speed);
+        particleSize[index] = 0.6 + seed * (rain ? 1.4 : 2.2);
+        particleAlpha[index] = 0.35 + seed * 0.55;
+    }
+    return total;
+}
+
+// Counting sort by alpha step, in place. Every particle lands in exactly one
+// bucket, so batching changes draw calls but never density.
+function planWeatherBuckets(count, rain) {
+    const min = rain ? 0.4 : 0.35;
+    const max = rain ? 0.66 : 0.9;
+    bucketCounts.fill(0);
+    for (let index = 0; index < count; index++) {
+        const alpha = rain ? 0.25 + particleAlpha[index] * 0.45 : particleAlpha[index];
+        const bucket = alphaBucket(alpha, min, max);
+        bucketOf[index] = bucket;
+        bucketCounts[bucket] += 1;
+    }
+    bucketOffsets[0] = 0;
+    for (let bucket = 0; bucket < WEATHER_ALPHA_BUCKETS; bucket++) {
+        bucketOffsets[bucket + 1] = bucketOffsets[bucket] + bucketCounts[bucket];
+        bucketCursor[bucket] = bucketOffsets[bucket];
+    }
+    for (let index = 0; index < count; index++) {
+        bucketOrder[bucketCursor[bucketOf[index]]++] = index;
+    }
+}
+
 export function weatherKind(weather) {
     const value = String(weather || '').toLowerCase();
     if (value === 'snow') return 'snow';
@@ -50,20 +105,15 @@ export function weatherKind(weather) {
 // Normalised particle positions in 0..1, animated by the given time in
 // seconds. Exported so the motion can be unit tested without a canvas.
 export function weatherParticles(time, kind, count) {
-    const seconds = Number(time) || 0;
-    const total = Math.max(1, Math.floor(count));
-    const result = [];
+    const total = fillWeatherParticles(time, kind, count);
+    const result = new Array(total);
     for (let index = 0; index < total; index++) {
-        const seed = hash(index + (kind === 'rain' ? 4000 : 0));
-        const speed = kind === 'rain' ? 0.55 + seed * 0.55 : 0.035 + seed * 0.055;
-        const drift = kind === 'rain' ? 0.10 + seed * 0.06 : 0.02 + seed * 0.04;
-        const sway = kind === 'snow' ? Math.sin(seconds * 0.7 + index) * 0.012 : 0;
-        result.push({
-            x: fract(seed * 5.3 + seconds * (drift * 0.35) + sway),
-            y: fract(seed * 9.7 + seconds * speed),
-            size: 0.6 + seed * (kind === 'rain' ? 1.4 : 2.2),
-            alpha: 0.35 + seed * 0.55,
-        });
+        result[index] = {
+            x: particleX[index],
+            y: particleY[index],
+            size: particleSize[index],
+            alpha: particleAlpha[index],
+        };
     }
     return result;
 }
@@ -90,17 +140,18 @@ export function drawWeatherOverlay(ctx, canvas, time = performance.now() / 1000)
         ctx.fillStyle = 'rgba(214, 233, 248, 0.10)';
         ctx.fillRect(0, 0, width, height);
         ctx.fillStyle = '#eef7ff';
-        const flakeBuckets = Array.from({ length: WEATHER_ALPHA_BUCKETS }, () => []);
-        for (const flake of weatherParticles(time, 'snow', snowCount)) {
-            flakeBuckets[alphaBucket(flake.alpha, 0.35, 0.9)].push(flake);
-        }
-        for (let index = 0; index < flakeBuckets.length; index += 1) {
-            const flakes = flakeBuckets[index];
-            if (!flakes.length) continue;
+        const flakeCount = fillWeatherParticles(time, 'snow', snowCount);
+        planWeatherBuckets(flakeCount, false);
+        for (let index = 0; index < WEATHER_ALPHA_BUCKETS; index += 1) {
+            const start = bucketOffsets[index];
+            const end = bucketOffsets[index + 1];
+            if (start === end) continue;
             ctx.globalAlpha = bucketAlpha(index, 0.35, 0.9);
             ctx.beginPath();
-            for (const flake of flakes) {
-                ctx.arc(flake.x * width, flake.y * height, flake.size * unit * 1.05, 0, Math.PI * 2);
+            for (let at = start; at < end; at++) {
+                const flake = bucketOrder[at];
+                ctx.arc(particleX[flake] * width, particleY[flake] * height,
+                    particleSize[flake] * unit * 1.05, 0, Math.PI * 2);
             }
             ctx.fill();
         }
@@ -109,20 +160,19 @@ export function drawWeatherOverlay(ctx, canvas, time = performance.now() / 1000)
         ctx.fillRect(0, 0, width, height);
         ctx.strokeStyle = 'rgba(184, 214, 232, 0.55)';
         ctx.lineWidth = Math.max(1, unit * 0.7);
-        const dropBuckets = Array.from({ length: WEATHER_ALPHA_BUCKETS }, () => []);
-        for (const drop of weatherParticles(time, 'rain', rainCount)) {
-            const alpha = 0.25 + drop.alpha * 0.45;
-            dropBuckets[alphaBucket(alpha, 0.4, 0.66)].push({ drop, alpha });
-        }
-        for (let index = 0; index < dropBuckets.length; index += 1) {
-            const drops = dropBuckets[index];
-            if (!drops.length) continue;
+        const dropCount = fillWeatherParticles(time, 'rain', rainCount);
+        planWeatherBuckets(dropCount, true);
+        for (let index = 0; index < WEATHER_ALPHA_BUCKETS; index += 1) {
+            const start = bucketOffsets[index];
+            const end = bucketOffsets[index + 1];
+            if (start === end) continue;
             ctx.globalAlpha = bucketAlpha(index, 0.4, 0.66);
             ctx.beginPath();
-            for (const { drop } of drops) {
-                const x = drop.x * width;
-                const y = drop.y * height;
-                const length = (12 + drop.size * 10) * unit;
+            for (let at = start; at < end; at++) {
+                const drop = bucketOrder[at];
+                const x = particleX[drop] * width;
+                const y = particleY[drop] * height;
+                const length = (12 + particleSize[drop] * 10) * unit;
                 ctx.moveTo(x, y);
                 ctx.lineTo(x - length * 0.22, y + length);
             }

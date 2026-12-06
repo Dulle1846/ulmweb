@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.113.21`
-**Next development line:** `3.113.21-dev`
+**Current production version:** `3.113.20`
+**Next development line:** `3.113.21-dev` (candidate; cold-start gate not yet green)
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -62,10 +62,14 @@ counts 24 rain strokes instead of 160 in the same frame.
 The 52-frame optical proof remains green; the camera trace is 113 samples
 long, and a second 113-sample trace runs through the browser's real rAF loop
 after a preset target change. Both assert the per-window frame count and
-maximum weight step. The full suite is green at 1981/1981, and
-`optical-quality.png` and `.json` are regenerated at this HEAD. The deployed
-player traversal is recorded in the release summary once the deployment is
-verified.
+maximum weight step, and the proof JSON now records the frame count and largest
+step for every handoff window instead of only a total sample count.
+`optical-quality.png` and `.json` are regenerated at this HEAD. The full suite
+is green locally at 1983/1983. Deployment is still blocked: the same-SHA
+cold-start job is red at 33.4 ms p95 (35.6% over 33 ms) on the slower x64 CI
+pool, while the gate has passed on a faster pool, so production remains on
+3.113.20 at `20596c0`. No live 3.113.21 player traversal is claimed until that
+gate is green.
 
 ## 3.113.20 — A continuous handoff and one shadow-style owner
 

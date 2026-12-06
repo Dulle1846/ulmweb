@@ -63,7 +63,8 @@ test("the overlay draws snow and rain and leaves clear skies alone", () => {
         state.weather = "snow";
         assert.equal(drawWeatherOverlay(snow.ctx, { width: 800, height: 600 }, 1), true);
         assert.ok(snow.calls.some(([name]) => name === "fillRect"), "snow needs the cold veil");
-        assert.ok(snow.calls.filter(([name]) => name === "arc").length > 20, "snow needs flakes");
+        assert.equal(snow.calls.filter(([name]) => name === "arc").length, 170,
+            "batching must preserve every snowflake, not only draw some");
         assert.ok(snow.calls.filter(([name]) => name === "fill").length <= 26,
             "snow flakes must be batched into alpha buckets");
 
@@ -73,6 +74,8 @@ test("the overlay draws snow and rain and leaves clear skies alone", () => {
         const rainStrokes = rain.calls.filter(([name]) => name === "stroke").length;
         assert.ok(rainStrokes > 20, "rain needs streaks");
         assert.ok(rainStrokes <= 26, "rain streaks must be batched into alpha buckets");
+        assert.equal(rain.calls.filter(([name]) => name === "moveTo").length, 160,
+            "alpha-bucket batching must keep all 160 rain drops");
     } finally {
         state.weather = original;
     }

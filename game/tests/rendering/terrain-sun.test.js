@@ -4,6 +4,23 @@ import assert from "node:assert/strict";
 import { state } from "../../js/core/state.js";
 import { buildingShadowFor, seasonalSunStrength, solarVector } from "../../js/presentation/rendering/daylight.js";
 import { terrainSunState } from "../../js/presentation/rendering/terrain-webgl.js";
+import { forestDetailFade } from "../../js/presentation/rendering/terrain.js";
+
+test("the forest floor fades across the detail threshold instead of popping", () => {
+    assert.equal(forestDetailFade(0.4), 0, "far map must keep the floor off");
+    assert.equal(forestDetailFade(0.5), 0, "the fade starts at 0.5");
+    assert.equal(forestDetailFade(0.6), 1, "the floor is fully baked at 0.6");
+    assert.equal(forestDetailFade(2.4), 1, "close zoom stays fully detailed");
+    let previous = -1;
+    for (let zoom = 0.5; zoom <= 0.6001; zoom += 0.005) {
+        const value = forestDetailFade(zoom);
+        assert.ok(value >= 0 && value <= 1, "fade must stay a budget: " + value);
+        assert.ok(value >= previous - 1e-9, "fade must be monotonic at " + zoom.toFixed(3));
+        previous = value;
+    }
+    assert.ok(forestDetailFade(0.55) > 0.45 && forestDetailFade(0.55) < 0.55,
+        "the old hard threshold is now the midpoint of a continuous ramp");
+});
 
 function withState(values, run) {
     const original = {};

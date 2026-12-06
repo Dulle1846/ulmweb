@@ -472,7 +472,12 @@ test("the wind tile cache reuses profiles and invalidates on weather", () => {
     state.weather = "storm";
     const weatherProbe = {};
     renderOverlay(1280, 720, 1.2, weatherProbe);
-    assert.ok(weatherProbe.cacheMisses > 0, "a weather change must invalidate every cached tile");
+    assert.ok(weatherProbe.cacheMisses + (weatherProbe.cacheFallbacks || 0) > 0,
+        "a weather change must invalidate every cached tile");
+    assert.ok(weatherProbe.cacheFallbacks > 0,
+        "the first frame after a key change must reuse the previous generation");
+    assert.equal(weatherProbe.tufts, firstProbe.tufts,
+        "a key change must not make tufts blink while the new cache fills");
     assert.ok(grasslandWindCacheStats().generation > generation,
         "weather invalidation must advance the cache generation");
 });

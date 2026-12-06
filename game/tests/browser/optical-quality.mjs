@@ -964,6 +964,24 @@ try {
         }
     };
     assertCameraWindows(zoomTrace, "the manual camera trace");
+    const cameraWindowStats = samples => {
+        const stats = [];
+        for (const boundary of [
+            { lower: 1, upper: 2 }, { lower: 2, upper: 3 }, { lower: 3, upper: 4 },
+        ]) {
+            const entry = samples.filter(sample => sample.active && sample.lower === boundary.lower);
+            let maxStep = 0;
+            let previous = 0;
+            for (const sample of entry) {
+                maxStep = Math.max(maxStep, Math.abs(sample.weight - previous));
+                previous = sample.weight;
+            }
+            stats.push({ window: boundary.lower + "→" + boundary.upper, frames: entry.length, maxStep });
+        }
+        return stats;
+    };
+    const manualWindows = cameraWindowStats(zoomTrace);
+    console.log("Manual camera windows: " + JSON.stringify(manualWindows));
 
     // The static loop above proves the interpolation function. This trace waits
     // on the browser's own rAF while the game loop advances the camera, so a
@@ -995,6 +1013,8 @@ try {
     assert.ok(rafTrace.length > 20, "the real rAF preset trace did not run: " + rafTrace.length + " samples");
     assert.equal(rafTrace.at(-1).zoom, 5.4, "the real rAF preset trace must reach the target");
     assertCameraWindows(rafTrace, "the real rAF camera trace");
+    const rafWindows = cameraWindowStats(rafTrace);
+    console.log("Real rAF camera windows: " + JSON.stringify(rafWindows));
 
     const fatal = diagnostics.filter(text => /pageerror|TypeError|ReferenceError|runtime paused/i.test(text));
     if (diagnostics.length) console.log("Diagnostics: " + JSON.stringify(diagnostics, null, 2));
@@ -1041,6 +1061,7 @@ try {
         buildingPixels: { noon: noonPixels, dusk: duskPixels, night: nightPixels },
         waterPixels: waterShare,
         waterCrop: { a: waterCropA, b: waterCropB },
+        cameraWindows: { manual: manualWindows, raf: rafWindows },
         shadowLuma,
         points: {
             "1.6.1": "Rooftops, district footprints, trees, every visible person and the WebGL ground shader share one daily solar vector and one horizon ramp. A roof now casts the projected hull of its footprint and its sweep, with a per-type body height, a low-sun penumbra, a sky-tinted fill and a contact rim; the frames count the hulls that actually reached the canvas. The sun is on the horizon at 06:00/18:00, so golden hour throws a footprint more than twice the noon reach; the district frames prove the projected bar moves with it. Fog softens and widens every caster without rotating it, and no solar footprint survives below the horizon. Every visible body above the miniature fade threshold and outside the deliberately pool-free district badge band paints one sun-facing ground pool through paintEntityShadow(), counted per frame.",
