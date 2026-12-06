@@ -347,6 +347,10 @@ export function paintEntityShadow(ctx, px, py, scale, radius, alphaScale = 1) {
 let districtShadowPoseBuilds = 0;
 function createKeyedShadowPoseCache(build, limit = 32) {
     const entries = new Map();
+    // A homogeneous street repeats one height. Keep that lookup on the same
+    // fast path as the old single-slot cache; only a genuinely mixed street
+    // falls through to the bounded height map.
+    let last = null;
     return function currentShadow(scaleValue, heightValue) {
         const rawHour = Number(state.timeOfDay);
         const nextHour = Number.isFinite(rawHour) ? rawHour : 12;
@@ -355,6 +359,15 @@ function createKeyedShadowPoseCache(build, limit = 32) {
         const nextWeather = String(state.weather || "clear");
         const nextScale = Number(scaleValue) || 1;
         const nextHeight = Number(heightValue) || 1;
+        if (last
+            && last.height === nextHeight
+            && last.hour === nextHour
+            && last.day === nextDay
+            && last.season === nextSeason
+            && last.weather === nextWeather
+            && last.scale === nextScale) {
+            return last.pose;
+        }
         const cached = entries.get(nextHeight);
         if (cached
             && cached.hour === nextHour
@@ -373,14 +386,16 @@ function createKeyedShadowPoseCache(build, limit = 32) {
             phase: seasonPhase(nextDay, nextSeason),
         });
         if (entries.size >= limit) entries.clear();
-        entries.set(nextHeight, {
+        last = {
+            height: nextHeight,
             hour: nextHour,
             day: nextDay,
             season: nextSeason,
             weather: nextWeather,
             scale: nextScale,
             pose,
-        });
+        };
+        entries.set(nextHeight, last);
         districtShadowPoseBuilds += 1;
         return pose;
     };

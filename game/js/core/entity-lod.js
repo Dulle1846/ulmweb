@@ -54,6 +54,9 @@ export function entityLodAt(effectiveZoom, out) {
 // stop on the gate instead. Gates run in the direction of travel, and a gate
 // beyond the requested target is never used, so pacing can never overshoot.
 export function paceEntityLodZoom(current, next, target, renderScale = 1) {
+    // The resting camera is the overwhelming majority of frames. Avoid the
+    // validation and boundary walk entirely when interpolation has settled.
+    if (next === target) return next;
     if (![current, next, target, renderScale].every(Number.isFinite)
         || current <= 0 || next <= 0 || target <= 0 || renderScale <= 0) {
         return next;
