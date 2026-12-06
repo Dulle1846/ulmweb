@@ -81,9 +81,11 @@ on a host about 1.7× slower than the passing f3140e7 host (app work 18.1 ms vs
 absolute 33 ms cold-start gate at 33.4 ms p95. The final 7b91bdf revision
 passed that same full-strength gate, the complete browser matrix and the
 deploy workflow; production `version.json` reports 3.113.21 at 7b91bdf. The
-base detail raster still changes from a 4-tile to a 2-tile sample at 0.55 (a
-cartographic resolution tier, not an effect alpha), and the two-frame wind
-bridge recomputes after it expires; both are recorded as residual limitations.
+base detail raster still changes from a 4-tile to a 2-tile sample at 0.55, the
+jungle understory still enters with the authored-canopy tier, and the
+five-frame proof bounds the composed step below 12 luma but does not isolate
+it to one layer; all three stay explicit residuals. The two-frame wind bridge
+recomputes after it expires and is recorded as well.
 
 ## 3.113.20 — A continuous handoff and one shadow-style owner
 
