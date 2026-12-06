@@ -80,12 +80,25 @@ export function forestDetailFade(zoom) {
 // incomplete (soil wash, regional texture, wetness and understorey each reset
 // it), which is exactly how the old 0.55 pop survived. Only used during the
 // 0.50–0.60 ramp, so normal zooms keep the raw context. Method wrappers are
-// cached per proxy; this is bake-time code, not a per-frame allocation.
+// cached per context and alpha. A bake visits hundreds of forest tiles and
+// used to allocate a fresh Proxy plus method Map for every tile, even though
+// every tile in one bake uses the same few fade values. The cache is weak so a
+// replaced canvas cannot retain an old context.
+const fadingContextCache = new WeakMap();
+
 export function fadingContext(ctx, fade) {
     const alpha = Math.max(0, Math.min(1, Number(fade)));
     if (alpha >= 0.999) return ctx;
+    let byAlpha = fadingContextCache.get(ctx);
+    if (!byAlpha) {
+        byAlpha = new Map();
+        fadingContextCache.set(ctx, byAlpha);
+    }
+    const cached = byAlpha.get(alpha);
+    if (cached) return cached;
+    if (byAlpha.size >= 32) byAlpha.clear();
     const methods = new Map();
-    return new Proxy(ctx, {
+    const proxy = new Proxy(ctx, {
         get(target, property) {
             const value = target[property];
             if (typeof value !== 'function') return value;
@@ -105,6 +118,8 @@ export function fadingContext(ctx, fade) {
             return true;
         },
     });
+    byAlpha.set(alpha, proxy);
+    return proxy;
 }
 import { drawTropicalBamboo, drawTropicalFloor, drawTropicalPalm, drawTropicalTree, drawTropicalUnderstory } from './tropical-render.js';
 import { drawJungleUnderstory } from './jungle-render.js';

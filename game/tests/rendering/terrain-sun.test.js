@@ -31,6 +31,10 @@ test("a fading context scales every authored alpha, not only direct writes", () 
     faded.fill();
     assert.equal(fills, 1, "methods must reach the real context with its own this");
     assert.equal(fadingContext(target, 1), target, "a settled zoom must not pay for a proxy");
+    assert.equal(fadingContext(target, 0.5), faded,
+        "a bake must reuse one wrapper per context and alpha, not allocate per tile");
+    assert.notEqual(fadingContext(target, 0.25), faded,
+        "a different fade still gets its own wrapper");
 });
 
 function withState(values, run) {
