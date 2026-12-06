@@ -63,11 +63,48 @@ import { FOREST_DANGER_ICONS, FOREST_USE_ICONS } from '../../world/forest-presen
 // baked, so the fade has to live in the bake: the soil/litter wash and the
 // canopy shade are multiplied by this factor, which is 0 at 0.5 and 1 at 0.6.
 // That removes the binary pop while keeping the far map free of floor work.
+export function zoomFade(value, start, end) {
+    const zoom = Number(value);
+    if (!Number.isFinite(zoom) || zoom <= start) return 0;
+    if (zoom >= end) return 1;
+    return (zoom - start) / (end - start);
+}
+
 export function forestDetailFade(zoom) {
-    const value = Number(zoom);
-    if (!Number.isFinite(value) || value <= 0.5) return 0;
-    if (value >= 0.6) return 1;
-    return (value - 0.5) / 0.1;
+    return zoomFade(zoom, 0.5, 0.6);
+}
+
+// A fading proxy makes the whole authored forest detail obey one bake-time
+// alpha, including helper functions that assign their own absolute
+// ctx.globalAlpha. Passing the factor through every draw primitive was
+// incomplete (soil wash, regional texture, wetness and understorey each reset
+// it), which is exactly how the old 0.55 pop survived. Only used during the
+// 0.50–0.60 ramp, so normal zooms keep the raw context. Method wrappers are
+// cached per proxy; this is bake-time code, not a per-frame allocation.
+export function fadingContext(ctx, fade) {
+    const alpha = Math.max(0, Math.min(1, Number(fade)));
+    if (alpha >= 0.999) return ctx;
+    const methods = new Map();
+    return new Proxy(ctx, {
+        get(target, property) {
+            const value = target[property];
+            if (typeof value !== 'function') return value;
+            let bound = methods.get(property);
+            if (!bound) {
+                bound = value.bind(target);
+                methods.set(property, bound);
+            }
+            return bound;
+        },
+        set(target, property, value) {
+            if (property === 'globalAlpha') {
+                target.globalAlpha = Math.max(0, Math.min(1, Number(value) * alpha));
+                return true;
+            }
+            target[property] = value;
+            return true;
+        },
+    });
 }
 import { drawTropicalBamboo, drawTropicalFloor, drawTropicalPalm, drawTropicalTree, drawTropicalUnderstory } from './tropical-render.js';
 import { drawJungleUnderstory } from './jungle-render.js';
@@ -1892,6 +1929,8 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
     const climate = seasonalState(dayOfYear, climateKey);
     const seasonName = ["spring", "summer", "autumn", "winter"][climate.season] || "summer";
     const hour = Number(state.timeOfDay);
+    const forestFade = forestDetailFade(zoom);
+    const forestCtx = forestFade < 0.999 ? fadingContext(ctx, forestFade) : ctx;
     // One continuous seasonal height, the same curve the palette and the
     // ground shader use. A name-only sun snapped every canopy pool at a season
     // boundary even while the ground colours were blending.
@@ -2240,13 +2279,13 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                     continue;
                 }
                 const tuning = forestRenderTuning(stand);
-                const forestFade = forestDetailFade(zoom);
                 if (detail && forestFade > 0.002) {
-                    drawForestGround(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, climateKey, forestFade);
-                    drawForestFloor(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, climateKey, tick, zoom);
+                    drawForestGround(forestCtx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, climateKey);
+                    drawForestFloor(forestCtx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, climateKey, tick, zoom);
                     state.terrainForestDetailPasses = (Number(state.terrainForestDetailPasses) || 0) + 2;
-                    if (zoom >= 2.8 && !tuning.performance) {
-                        drawCloseForestFloor(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, climateKey, zoom);
+                    const closeFade = zoomFade(zoom, 2.75, 2.85);
+                    if (closeFade > 0.002 && !tuning.performance) {
+                        drawCloseForestFloor(fadingContext(forestCtx, closeFade), px, py, cellPx, stand, s1, s2, s3, dayOfYear, climateKey, zoom);
                         state.terrainCloseDetailTiles = (Number(state.terrainCloseDetailTiles) || 0) + 1;
                         state.terrainForestDetailPasses = (Number(state.terrainForestDetailPasses) || 0) + 1;
                     }
@@ -2254,14 +2293,16 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                     // understorey. One cached soft sprite per tile is far cheaper
                     // than a per-pixel screen pass and follows the same world
                     // lattice as the floor it darkens.
-                    drawCanopyShade(ctx, px, py, cellPx, stand, sun, climate.snowCover,
-                        (zoom >= 3 ? 0.46 : 1) * forestFade);
-                    if (zoom >= 0.8) {
-                        drawMast(ctx, px, py, cellPx, stand, dayOfYear, climateKey);
+                    drawCanopyShade(forestCtx, px, py, cellPx, stand, sun, climate.snowCover,
+                        zoom >= 3 ? 0.46 : 1);
+                    const mastFade = zoomFade(zoom, 0.78, 0.84);
+                    if (mastFade > 0.002) {
+                        drawMast(fadingContext(forestCtx, mastFade), px, py, cellPx, stand, dayOfYear, climateKey);
                         state.terrainForestDetailPasses = (Number(state.terrainForestDetailPasses) || 0) + 1;
                     }
-                    if (zoom >= 0.62) {
-                        drawBlossoms(ctx, px, py, cellPx, stand, s2, dayOfYear, climateKey);
+                    const blossomFade = zoomFade(zoom, 0.60, 0.66);
+                    if (blossomFade > 0.002) {
+                        drawBlossoms(fadingContext(forestCtx, blossomFade), px, py, cellPx, stand, s2, dayOfYear, climateKey);
                         state.terrainForestDetailPasses = (Number(state.terrainForestDetailPasses) || 0) + 1;
                     }
                     const mist = forestMistFactor(Number.isFinite(hour) ? hour : 12, m, seasonName, state.weather, seasonPhase)
@@ -2269,8 +2310,9 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                     // 1.2.23.1.268: performance mode suppresses the far mist
                     // pass completely; a close study still keeps the weather
                     // that gives the wood its identity.
-                    if (zoom >= 0.85 && mist > 0.04 && (!tuning.performance || zoom >= 2.8)) {
-                        drawForestMist(ctx, px, py, cellPx, stand, s2, tick,
+                    const mistFade = zoomFade(zoom, 0.82, 0.88);
+                    if (mistFade > 0.002 && mist > 0.04 && (!tuning.performance || zoom >= 2.8)) {
+                        drawForestMist(fadingContext(forestCtx, mistFade), px, py, cellPx, stand, s2, tick,
                             mist * (zoom >= 3 ? 0.45 : 1));
                         state.terrainForestDetailPasses = (Number(state.terrainForestDetailPasses) || 0) + 1;
                     }
@@ -2347,7 +2389,7 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                     // Sampled crowns do not occupy every tile. The stand's own
                     // fern/shrub/berry layer fills the spaces between them
                     // without planting another tree on every tile.
-                    drawUnderstory(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, climateKey,
+                    drawUnderstory(forestCtx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, climateKey,
                         stand.type === "regenerating" || stand.type === "cutover");
                 }
                 if (clearingMeadow && grass && zoom >= 0.34) {
@@ -5695,7 +5737,7 @@ function drawSymbolicForestTile(ctx, px, py, cellPx, stand, climate, seed) {
     ctx.restore();
 }
 
-function drawForestGround(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, climateKey, fade = 1) {
+function drawForestGround(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, climateKey) {
     const s = cellPx / 48;
     const season = seasonalState(dayOfYear, climateKey);
     if (stand.tropical) {
@@ -5716,13 +5758,13 @@ function drawForestGround(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, cli
         // low, brown canopy shadow keep a snowy stand distinct from an open
         // snowfield when the crowns themselves are bare.
         const litter = Math.max(0, Math.min(1, Number(stand.ground?.litter) || 0));
-        ctx.globalAlpha = (0.12 + (Number(stand.canopy) || 0) * 0.1) * fade;
+        ctx.globalAlpha = 0.12 + (Number(stand.canopy) || 0) * 0.1;
         ctx.fillStyle = "#3b2d20";
         ctx.beginPath();
         ctx.ellipse(px + (s2 - 0.5) * cellPx * 0.12, py + 5 * s,
             cellPx * 0.56, cellPx * 0.24, (s3 - 0.5) * 0.2, 0, Math.PI * 2);
         ctx.fill();
-        ctx.globalAlpha = (0.28 + litter * 0.3) * fade;
+        ctx.globalAlpha = 0.28 + litter * 0.3;
         for (let i = 0; i < 9; i++) {
             const angle = i * 2.399 + s1 * 6.2;
             ctx.fillStyle = i % 3 === 0 ? "#8a5a2f" : i % 3 === 1 ? "#6b4a2b" : "#4f3a27";
@@ -5744,7 +5786,7 @@ function drawForestGround(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, cli
     // and a full cell tint exposed the tile grid. Instead the floor is built from
     // leaf litter and humus specks, letting the baked ground and the leaf carpet
     // blend across tile borders.
-    ctx.globalAlpha = (0.42 + stand.ground.litter * 0.24) * fade;
+    ctx.globalAlpha = 0.42 + stand.ground.litter * 0.24;
     const coniferFloor = stand.coniferShare > 0.45;
     const regionalPalette = stand.regionalRender?.palette;
     const basePalette = Array.isArray(regionalPalette) && regionalPalette.length >= 3
@@ -5778,7 +5820,7 @@ function drawForestGround(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, cli
     // Broad, offset humus and moss stains sit under the leaf litter. They are
     // low-contrast and cross tile edges, so the forest floor reads as a painted
     // wash rather than a green lawn with isolated dots on it.
-    ctx.globalAlpha = (0.22 + (stand.ground.humus || 0) * 0.1) * fade;
+    ctx.globalAlpha = 0.22 + (stand.ground.humus || 0) * 0.1;
     ctx.fillStyle = mixHex(palette[1], "#3b2e1e", 0.28);
     for (let i = 0; i < 4; i++) {
         const angle = s1 * 6.283 + i * 2.4;
@@ -5789,7 +5831,7 @@ function drawForestGround(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, cli
             angle * 0.18, 0, Math.PI * 2);
         ctx.fill();
     }
-    ctx.globalAlpha = (0.22 + (stand.ground.moss || 0) * 0.12) * fade;
+    ctx.globalAlpha = 0.22 + (stand.ground.moss || 0) * 0.12;
     ctx.fillStyle = turn > 0.55 ? "#6a5732" : "#466435";
     ctx.beginPath();
     ctx.ellipse(px + (s2 - 0.5) * cellPx * 0.34, py + cellPx * 0.075,
@@ -5799,7 +5841,7 @@ function drawForestGround(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, cli
     // shadow (not a hard disc under each stem) makes the wood's interior
     // darker than the meadow even when the individual crowns are separated.
     const canopyCover = Math.max(0, Math.min(1, Number(stand.canopy) || 0));
-    ctx.globalAlpha = (0.06 + canopyCover * 0.08) * fade;
+    ctx.globalAlpha = 0.06 + canopyCover * 0.08;
     ctx.fillStyle = "#26331b";
     ctx.beginPath();
     ctx.ellipse(px + (s3 - 0.5) * cellPx * 0.18, py + 5 * s,
@@ -5821,7 +5863,7 @@ function drawForestGround(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, cli
 
     // Leaf clusters, not just isolated specks. Three overlapping leaves catch
     // the eye at rooftop zoom while still sitting low in the litter layer.
-    ctx.globalAlpha = (0.85 + (stand.ground.litter || 0) * 0.14) * fade;
+    ctx.globalAlpha = 0.85 + (stand.ground.litter || 0) * 0.14;
     for (let cluster = 0; cluster < 6; cluster++) {
         const cx0 = px + (s2 - 0.5) * cellPx * 0.52 + (cluster - 0.5) * cellPx * 0.22;
         const cy0 = py + cellPx * (0.03 + cluster * 0.045) + (s3 - 0.5) * cellPx * 0.1;
@@ -5849,7 +5891,7 @@ function drawForestGround(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, cli
 
     // Three bent pen strokes per tile: exposed twigs, root hairs and the tooth
     // of the paper. Without them the close-up floor stays unnaturally smooth.
-    ctx.globalAlpha = (0.44 + (stand.ground.litter || 0) * 0.14) * fade;
+    ctx.globalAlpha = 0.44 + (stand.ground.litter || 0) * 0.14;
     ctx.strokeStyle = turn > 0.5 ? "#452d18" : "#24351b";
     ctx.lineWidth = Math.max(0.7, 0.78 * s);
     ctx.lineCap = "round";
@@ -5866,7 +5908,7 @@ function drawForestGround(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, cli
 
     // Darker pockets of wet humus and bright moss give the litter depth without
     // introducing another large stamp.
-    ctx.globalAlpha = (0.42 + stand.ground.moss * 0.16) * fade;
+    ctx.globalAlpha = 0.42 + stand.ground.moss * 0.16;
     ctx.fillStyle = turn > 0.55 ? "#7b6538" : "#4f7038";
     for (let i = 0; i < 8; i++) {
         ctx.beginPath();
@@ -5876,7 +5918,7 @@ function drawForestGround(ctx, px, py, cellPx, stand, s1, s2, s3, dayOfYear, cli
     }
     // A few short green blades at the end restore the pen texture that the
     // opaque humus and leaf clusters otherwise cover at close zoom.
-    ctx.globalAlpha = 0.32 * fade;
+    ctx.globalAlpha = 0.32;
     ctx.strokeStyle = turn > 0.55 ? "#72602f" : "#35532a";
     ctx.lineWidth = Math.max(0.6, 0.72 * s);
     ctx.lineCap = "round";
@@ -8026,6 +8068,13 @@ let windTileCache = new Map();
 // filled under the same 2 ms budget, and the old map is released on the next
 // key change.
 let windTilePreviousCache = new Map();
+// The previous generation is a two-frame visual bridge, never a permanent
+// store. Writing an old tuft into the new cache made it a hit forever, so a
+// weather change could freeze the old sway and colour for the rest of the
+// session. Draw from it for two frames while the new cache warms, then drop it
+// and let the normal per-tile path recompute every remaining tile.
+const WIND_FALLBACK_FRAMES = 2;
+let windTileFallbackFrames = 0;
 let windTileCacheKey = "";
 let windTileStructureKey = "";
 let windFillCursor = null;
@@ -8133,6 +8182,7 @@ export function drawGrasslandWindOverlay(ctx, zoom, cam, canvas, probe = null, t
         const structureChanged = structureKey !== windTileStructureKey;
         windTilePreviousCache = structureChanged ? new Map() : windTileCache;
         windTileCache = new Map();
+        windTileFallbackFrames = structureChanged ? 0 : WIND_FALLBACK_FRAMES;
         windTileStructureKey = structureKey;
         windTileCacheKey = nextCacheKey;
         windFillCursor = null;
@@ -8165,11 +8215,12 @@ export function drawGrasslandWindOverlay(ctx, zoom, cam, canvas, probe = null, t
             if (!state.explored?.[x]?.[y]) continue;
             const tileKey = x + "|" + y;
             let tuft = windTileCache.get(tileKey);
-            if (tuft === undefined) {
+            if (tuft === undefined && windTileFallbackFrames > 0) {
                 const previous = windTilePreviousCache.get(tileKey);
                 if (previous !== undefined) {
+                    // Draw-only bridge. Do not insert: the new generation must
+                    // still recompute this tile when its turn comes.
                     tuft = previous;
-                    windTileCache.set(tileKey, previous);
                     cacheHits += 1;
                     cacheFallbacks += 1;
                     windTileCacheStats.fallbacks = (Number(windTileCacheStats.fallbacks) || 0) + 1;
@@ -8349,6 +8400,8 @@ export function drawGrasslandWindOverlay(ctx, zoom, cam, canvas, probe = null, t
     }
     ctx.restore();
     if (!stopped) windFillCursor = null;
+    if (windTileFallbackFrames > 0) windTileFallbackFrames -= 1;
+    if (windTileFallbackFrames === 0) windTilePreviousCache.clear();
     windTileCacheStats.hits += cacheHits;
     windTileCacheStats.misses += cacheMisses;
     if (probe) {

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { state } from "../../js/core/state.js";
 import { buildingShadowFor, seasonalSunStrength, solarVector } from "../../js/presentation/rendering/daylight.js";
 import { terrainSunState } from "../../js/presentation/rendering/terrain-webgl.js";
-import { forestDetailFade } from "../../js/presentation/rendering/terrain.js";
+import { fadingContext, forestDetailFade } from "../../js/presentation/rendering/terrain.js";
 
 test("the forest floor fades across the detail threshold instead of popping", () => {
     assert.equal(forestDetailFade(0.4), 0, "far map must keep the floor off");
@@ -20,6 +20,17 @@ test("the forest floor fades across the detail threshold instead of popping", ()
     }
     assert.ok(forestDetailFade(0.55) > 0.45 && forestDetailFade(0.55) < 0.55,
         "the old hard threshold is now the midpoint of a continuous ramp");
+});
+
+test("a fading context scales every authored alpha, not only direct writes", () => {
+    let fills = 0;
+    const target = { globalAlpha: 0.4, fill() { fills += 1; } };
+    const faded = fadingContext(target, 0.5);
+    faded.globalAlpha = 0.8;
+    assert.equal(target.globalAlpha, 0.4, "the bake context must receive half of the authored alpha");
+    faded.fill();
+    assert.equal(fills, 1, "methods must reach the real context with its own this");
+    assert.equal(fadingContext(target, 1), target, "a settled zoom must not pay for a proxy");
 });
 
 function withState(values, run) {

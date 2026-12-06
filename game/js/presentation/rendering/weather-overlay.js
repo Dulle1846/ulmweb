@@ -45,7 +45,7 @@ function hash(index) {
 // 11k young-generation objects per second and produced visible GC spikes on
 // the 4x-throttled cold-start host. Positions and the bucket plan now live in
 // fixed typed arrays: an unchanged weather state allocates nothing.
-const MAX_WEATHER_PARTICLES = SNOW_COUNT;
+const MAX_WEATHER_PARTICLES = Math.max(SNOW_COUNT, RAIN_COUNT);
 const particleX = new Float32Array(MAX_WEATHER_PARTICLES);
 const particleY = new Float32Array(MAX_WEATHER_PARTICLES);
 const particleSize = new Float32Array(MAX_WEATHER_PARTICLES);

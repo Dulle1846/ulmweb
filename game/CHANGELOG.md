@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.113.20`
-**Next development line:** `3.113.21-dev` (candidate; cold-start gate not yet green)
+**Current production version:** `3.113.21`
+**Next development line:** `3.113.21-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -54,9 +54,12 @@ at 4.4. Wind now has one weather table shared by the canopy, understory, loose
 leaves and optical motes, and the zoom-dependent fog count no longer rearranges
 the field. The same pass trims the two largest software-Canvas costs: rain and
 snow are grouped into 26 alpha steps (160 rain strokes become at most 26
-without changing a drop's position or density), and A* reads road travel cost
-from a dense grid rebuilt only when the road revision changes instead of
-allocating two strings per neighbour query. The player-view draw-call probe
+without changing a drop's position or density). Positions and the bucket plan
+now live in fixed typed arrays, so an unchanged weather frame allocates no
+particles or buckets; the tests require exactly all 160 drops and 170 flakes.
+A* reads road travel cost from a dense grid rebuilt only when the road revision
+changes instead of allocating two strings per neighbour query, and the warm
+grid answers without re-normalising road state. The player-view draw-call probe
 counts 24 rain strokes instead of 160 in the same frame.
 
 The 52-frame optical proof remains green; the camera trace is 113 samples
@@ -65,11 +68,12 @@ after a preset target change. Both assert the per-window frame count and
 maximum weight step, and the proof JSON now records the frame count and largest
 step for every handoff window instead of only a total sample count.
 `optical-quality.png` and `.json` are regenerated at this HEAD. The full suite
-is green locally at 1983/1983. Deployment is still blocked: the same-SHA
-cold-start job is red at 33.4 ms p95 (35.6% over 33 ms) on the slower x64 CI
-pool, while the gate has passed on a faster pool, so production remains on
-3.113.20 at `20596c0`. No live 3.113.21 player traversal is claimed until that
-gate is green.
+is green at 1984/1984. The first f3140e7 matrix run passed the full-strength
+cold-start gate, the Browser E2E suite and the deploy workflow, and production
+`version.json` reports 3.113.21 at `f3140e7`. A follow-up revision adds the
+bake-time fading context for every forest helper, expires the wind fallback
+after two frames, proves the ice fade and records a 0.50/0.55/0.60 pixel
+trio; its own same-SHA matrix is the deployment gate for that revision.
 
 ## 3.113.20 — A continuous handoff and one shadow-style owner
 

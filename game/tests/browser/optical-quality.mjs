@@ -739,6 +739,28 @@ try {
     assert.notEqual(forestDusk.hash, forestNoon.hash,
         "the canopy pools must move when only the sun moves");
 
+    // 1.6.10: the baked forest floor used to appear at exactly 0.55. Frame the
+    // same wood on both sides of that old threshold and at it: the composed
+    // pixels must change on each step without a hard swap. The unit test pins
+    // the monotonic ramp; these frames prove the ramp reaches real canvas.
+    const forestFadeShots = [];
+    for (const zoom of [0.50, 0.55, 0.60]) {
+        await evaluateScene({ hour: 12, weather: "clear", day: 150, season: 1, tile: scene.forest, zoom, refresh: true });
+        await page.waitForTimeout(900);
+        await waitForTerrain();
+        const frame = await capture("forest-fade-" + String(zoom).replace(".", "-"),
+            "Woods · zoom " + zoom.toFixed(2) + " · detail fade", { zoom });
+        frame.pixels = await scenePixelStats();
+        forestFadeShots.push(frame);
+    }
+    assert.equal(new Set(forestFadeShots.map(frame => frame.hash)).size, 3,
+        "the 0.50/0.55/0.60 forest frames must be visually distinct");
+    const meanByZoom = forestFadeShots.map(frame => frame.pixels.mean);
+    const stepA = Math.abs(meanByZoom[1] - meanByZoom[0]);
+    const stepB = Math.abs(meanByZoom[2] - meanByZoom[1]);
+    assert.ok(stepA < 12 && stepB < 12,
+        "the detail fade must not swap the whole wood in one step: " + JSON.stringify(meanByZoom));
+
     // 1.6.2/1.6.10: moving only the sun, without the proof's explicit refresh,
     // must invalidate the settled canopy raster through the real content key
     // and then settle again on the new key. The canopy shade is baked, so this
@@ -1062,6 +1084,7 @@ try {
         waterPixels: waterShare,
         waterCrop: { a: waterCropA, b: waterCropB },
         cameraWindows: { manual: manualWindows, raf: rafWindows },
+        forestFadePixels: forestFadeShots.map(frame => ({ zoom: frame.zoom, mean: frame.pixels.mean, hash: frame.hash })),
         shadowLuma,
         points: {
             "1.6.1": "Rooftops, district footprints, trees, every visible person and the WebGL ground shader share one daily solar vector and one horizon ramp. A roof now casts the projected hull of its footprint and its sweep, with a per-type body height, a low-sun penumbra, a sky-tinted fill and a contact rim; the frames count the hulls that actually reached the canvas. The sun is on the horizon at 06:00/18:00, so golden hour throws a footprint more than twice the noon reach; the district frames prove the projected bar moves with it. Fog softens and widens every caster without rotating it, and no solar footprint survives below the horizon. Every visible body above the miniature fade threshold and outside the deliberately pool-free district badge band paints one sun-facing ground pool through paintEntityShadow(), counted per frame.",

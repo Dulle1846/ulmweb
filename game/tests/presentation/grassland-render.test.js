@@ -480,6 +480,15 @@ test("the wind tile cache reuses profiles and invalidates on weather", () => {
         "a key change must not make tufts blink while the new cache fills");
     assert.ok(grasslandWindCacheStats().generation > generation,
         "weather invalidation must advance the cache generation");
+    // The bridge is bounded. After it expires the old generation must be gone
+    // and the overlay must recompute rather than serve stale weather forever.
+    for (let frame = 0; frame < 3; frame++) renderOverlay(1280, 720, 1.2, {});
+    const settledProbe = {};
+    renderOverlay(1280, 720, 1.2, settledProbe);
+    assert.equal(settledProbe.cacheFallbacks, 0,
+        "the previous-generation cache must expire after two frames");
+    assert.ok(settledProbe.cacheMisses + settledProbe.cacheHits > 0,
+        "the settled frame must use the new generation, not the old map");
 });
 
 test("zooming through the understory fade does not clear the wind cache", () => {

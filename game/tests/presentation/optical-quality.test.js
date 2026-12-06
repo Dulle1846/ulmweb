@@ -1074,6 +1074,41 @@ test("water ripples read the live hydrology grid and respect the viewport", () =
             width: 320, height: 320, maxCount: 24, stride: 1, season: null, light: 1,
         }).length, 0, "damp floodplain ground must not carry open-water ripples");
 
+        // Ice used to switch every highlight off at 0.55 cover. The sampler
+        // now fades them; the same hydrology at three temperatures must lose
+        // alpha gradually and reach zero only at the hard 0.75 cutoff.
+        const iceSize = 8;
+        const iceHydrology = {
+            width: iceSize, height: iceSize,
+            type: new Uint8Array(iceSize * iceSize).fill(Number(riverCode)),
+            water: new Uint8Array(iceSize * iceSize),
+            channel: new Uint8Array(iceSize * iceSize),
+            flowAccum: new Float32Array(iceSize * iceSize),
+            temperature: new Float32Array(iceSize * iceSize),
+            waterDistance: new Uint8Array(iceSize * iceSize),
+            waterComponent: new Int16Array(iceSize * iceSize).fill(-1),
+            sea: 0.33,
+            lakes: [],
+        };
+        const winter = { snowCover: 0.51, flowFactor: 1 };
+        const iceSample = temperature => {
+            iceHydrology.temperature.fill(temperature);
+            return waterRippleSamples(4, {
+                hydrology: iceHydrology, cameraX: 0, cameraY: 0, zoom: 1,
+                width: 320, height: 320, maxCount: 24, stride: 1,
+                season: winter, light: 1,
+                explored: Array.from({ length: iceSize }, () => Array(iceSize).fill(true)),
+            });
+        };
+        const open = iceSample(0.34);
+        const closing = iceSample(0.25);
+        const shut = iceSample(0.15);
+        assert.ok(open.length > 0 && closing.length > 0,
+            "partial ice must still carry a fading highlight");
+        assert.ok(closing[0].alpha < open[0].alpha,
+            "more ice must lower the highlight alpha, not keep it constant");
+        assert.equal(shut.length, 0, "collapsed ice must stop the highlights");
+
         // An empty-water viewport must stop at the examination cap, not scan
         // the whole visible lattice. The explicit explored mask also keeps this
         // sampler independent of the module-global state.
