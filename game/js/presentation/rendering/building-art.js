@@ -13,6 +13,7 @@ import {
     buildingShadowFor, daylightState, expandShadowHullInto, shadowFillStyle, shadowHullInto,
 } from './daylight.js';
 import { seasonPhase } from '../../world/season.js';
+import { buildingShadowHeightFor } from './building-shadow-height.js';
 
 // Cost of rebuilding a structure in the workshop, in materials.
 export const REBUILD_COST = {
@@ -315,9 +316,11 @@ export function drawAuthoredBuilding(ctx, e, sx, sy, cellPx, tick, options = {})
     const left = sx + cellPx / 2 - w / 2;
     const top = sy + cellPx / 2 - h / 2;
 
-    if (options.interior && state.zoomLevel >= 4) {
+    if (options.interior) {
         paintBuildingSolarShadow(ctx, e, sx, sy, cellPx);
-        paintAuthoredBuilding(ctx, e, sx, sy, cellPx, tick, { ...options, selection: true });
+        paintAuthoredBuilding(ctx, e, sx, sy, cellPx, tick, {
+            ...options, selection: options.selection !== false,
+        });
         return;
     }
 
@@ -390,25 +393,6 @@ export function drawAuthoredBuilding(ctx, e, sx, sy, cellPx, tick, options = {})
         ctx.setLineDash([]);
         ctx.restore();
     }
-}
-
-// A roof is not the same height as a curtain wall or a watch tower. These
-// multipliers feed the shared buildingShadowFor() reach, so a tower really
-// throws a longer footprint than a cottage at the same hour. 1 is the authored
-// mid-height default for every type that is not listed.
-const SHADOW_BODY_HEIGHT = Object.freeze({
-    [TYPE.WALL]: 0.45, [TYPE.WELL]: 0.5, [TYPE.FARM]: 0.7, [TYPE.BARREL]: 0.6,
-    [TYPE.TENT]: 0.8, [TYPE.HOUSE]: 0.95, [TYPE.STABLE]: 0.9,
-    [TYPE.LUMBER]: 0.8, [TYPE.QUARRY]: 0.7, [TYPE.GOLDMINE]: 0.8,
-    [TYPE.MARKET]: 0.85, [TYPE.TAVERN]: 1.0, [TYPE.BARRACKS]: 1.1,
-    [TYPE.STONE_HOUSE]: 1.2, [TYPE.SMITHY]: 1.15, [TYPE.WAREHOUSE]: 1.25,
-    [TYPE.TEMPLE]: 1.35, [TYPE.TOWN_HALL]: 1.35, [TYPE.MILL]: 1.35,
-    [TYPE.KEEP]: 1.6, [TYPE.WONDER]: 1.7, [TYPE.TOWER]: 1.9,
-});
-
-export function buildingShadowHeightFor(type) {
-    const value = SHADOW_BODY_HEIGHT[type];
-    return Number.isFinite(value) ? value : 1;
 }
 
 // Read-only proof counter: how many projected building hulls reached the world
@@ -516,7 +500,7 @@ function paintAuthoredBuilding(ctx, e, sx, sy, cellPx, tick, options = {}) {
     const box = { left, top, w, h, cx, cy, scale, detail, tick, style, e, cellPx, form };
 
     ctx.save();
-    if (options.interior && state.zoomLevel >= 4) drawAuthoredInterior(ctx, box);
+    if (options.interior) drawAuthoredInterior(ctx, box);
     else {
         drawRooftopPlan(ctx, box);
         drawBuildingFormAccents(ctx, box);

@@ -5,10 +5,12 @@
 import {
     CELL, ICON_RADIUS, ROLE_COLORS,
     BUILDING_SIZE, BUILDING_ROOF_COLOR,
+    ZOOM_THRESHOLD_DISTRICTS, ZOOM_THRESHOLD_ROOFTOPS, ZOOM_THRESHOLD_INTERIORS,
 } from '../../core/config.js';
 import { TYPE, JOB_ICONS } from '../../core/types.js';
 import { state } from '../../core/state.js';
 import { drawAuthoredBuilding } from './building-art.js';
+import { buildingShadowHeightFor } from './building-shadow-height.js';
 import { buildingShadowFor, entityShadowFor, shadowFillStyle } from './daylight.js';
 import { seasonPhase } from '../../world/season.js';
 import { appearanceForEntity, appearanceColors } from '../../systems/appearance.js';
@@ -16,6 +18,127 @@ import { appearanceForEntity, appearanceColors } from '../../systems/appearance.
 // ═══════════════════════════════════════════════════════════════
 //  HAUPT-EINSTIEG
 // ═══════════════════════════════════════════════════════════════
+
+// ── Continuous entity LOD handoff ─────────────────────────────────
+// The tier itself still comes from resolveZoomLevel(), but the visual art no
+// longer switches on the threshold frame. Each LOD boundary owns a small
+// symmetric window in continuous effective zoom; inside it the outgoing tier
+// and the incoming tier are both painted with complementary alpha and a slight
+// centre-anchored scale. The window is a fixed fraction of the threshold, so it
+// is a few wheel notches at every level and the five normal presets (0.09, 0.3,
+// 0.95, 2.4, 5.4) sit well outside every band. Only entities inside that band
+// pay the second draw, and only while zooming through it; a dense district at a
+// resting preset pays exactly what it paid before.
+const ENTITY_LOD_BOUNDARIES = Object.freeze([
+    { zoom: ZOOM_THRESHOLD_DISTRICTS, lower: 1, upper: 2 },
+    { zoom: ZOOM_THRESHOLD_ROOFTOPS, lower: 2, upper: 3 },
+    { zoom: ZOOM_THRESHOLD_INTERIORS, lower: 3, upper: 4 },
+]);
+const ENTITY_LOD_WINDOW = 0.06;
+const ENTITY_LOD_SCALE = 0.035;
+
+// One scratch result shared by every entity in a frame; drawEntity() reads the
+// module scalars below, so the transition path creates no object per caster.
+const lodProbe = { active: false, lower: 0, upper: 0, weight: 0 };
+
+function entityLodAt(effectiveZoom, out) {
+    out.active = false;
+    out.lower = 0;
+    out.upper = 0;
+    out.weight = 0;
+    if (!(effectiveZoom > 0)) return out;
+    for (let index = 0; index < ENTITY_LOD_BOUNDARIES.length; index++) {
+        const boundary = ENTITY_LOD_BOUNDARIES[index];
+        const half = boundary.zoom * ENTITY_LOD_WINDOW;
+        const start = boundary.zoom - half;
+        const end = boundary.zoom + half;
+        if (effectiveZoom <= start || effectiveZoom >= end) continue;
+        const t = (effectiveZoom - start) / (end - start);
+        // Cubic smoothstep, the same easing the daylight ramp uses: the blend
+        // starts and ends with zero slope, so crossing a window edge cannot
+        // read as a small kink either.
+        out.active = true;
+        out.lower = boundary.lower;
+        out.upper = boundary.upper;
+        out.weight = t * t * (3 - 2 * t);
+        return out;
+    }
+    return out;
+}
+
+let lodCacheZoom = NaN;
+let lodCacheScale = NaN;
+let lodActive = false;
+let lodLower = 0;
+let lodUpper = 0;
+let lodWeight = 0;
+let entityLodBlends = 0;
+
+function updateEntityLod(zoom, renderScale) {
+    if (zoom === lodCacheZoom && renderScale === lodCacheScale) return;
+    lodCacheZoom = zoom;
+    lodCacheScale = renderScale;
+    const effective = zoom / (Number(renderScale) > 0 ? Number(renderScale) : 1);
+    entityLodAt(effective, lodProbe);
+    lodActive = lodProbe.active;
+    lodLower = lodProbe.lower;
+    lodUpper = lodProbe.upper;
+    lodWeight = lodProbe.weight;
+}
+
+// Read-only diagnostics: the count of entities that actually painted two LOD
+// tiers on the last presented frame, and the window edges for the proof.
+export function resetEntityLodBlends() { entityLodBlends = 0; }
+export function entityLodBlendsForTest() { return entityLodBlends; }
+export function entityLodBlendForTest(zoom, renderScale = 1) {
+    const effective = zoom / (Number(renderScale) > 0 ? Number(renderScale) : 1);
+    const result = entityLodAt(effective, { active: false, lower: 0, upper: 0, weight: 0 });
+    return { ...result };
+}
+export function entityLodBoundariesForTest() {
+    return ENTITY_LOD_BOUNDARIES.map(boundary => ({
+        ...boundary,
+        start: boundary.zoom * (1 - ENTITY_LOD_WINDOW),
+        end: boundary.zoom * (1 + ENTITY_LOD_WINDOW),
+    }));
+}
+
+// Paint exactly one tier. The caller owns global alpha and the centre-anchored
+// scale so both halves of a handoff agree about the pivot. Building tier 1 has
+// no building art (the terrain carries settlements at landscape zoom), which
+// makes the 1→2 handoff a fade-in of the district bars rather than a pop.
+function drawEntityTier(ctx, e, tier, tick, cellPx, sx, sy, alpha, scale) {
+    if (!(alpha > 0.002)) return;
+    // The steady state adds no save/restore pair: only a blended tier pays the
+    // wrapper. That keeps a dense district at a resting preset on the old path.
+    const wrapped = alpha < 0.999 || scale !== 1;
+    if (wrapped) ctx.save();
+    if (alpha < 0.999) ctx.globalAlpha *= alpha;
+    if (scale !== 1) {
+        const cx = sx + cellPx / 2;
+        const cy = sy + cellPx / 2;
+        ctx.translate(cx, cy);
+        ctx.scale(scale, scale);
+        ctx.translate(-cx, -cy);
+    }
+
+    if (tier === 1) {
+        if (e.isFriendly()) drawPersonMiniature(ctx, e, sx, sy, cellPx);
+        else if (e.isEnemy()) drawPersonMiniature(ctx, e, sx, sy, cellPx, "#b84a43");
+        else if (e.type === TYPE.DEER) drawPersonMiniature(ctx, e, sx, sy, cellPx, "#a8865a");
+    } else if (e.isBuilding()) {
+        if (tier === 2) drawBuildingZone(ctx, e, sx, sy, cellPx);
+        else drawAuthoredBuilding(ctx, e, sx, sy, cellPx, tick, { interior: tier >= 4 });
+    } else if (e.isFriendly()) {
+        if (tier === 2) drawPersonRoleIcon(ctx, e, sx, sy, cellPx);
+        else drawPersonIcon(ctx, e, sx, sy, cellPx, tick, tier >= 4);
+    } else if (e.isEnemy()) {
+        drawEnemyIcon(ctx, e, sx, sy, cellPx, tick);
+    } else if (e.type === TYPE.DEER) {
+        drawPersonDot(ctx, e, sx, sy, cellPx, "#a8865a");
+    }
+    if (wrapped) ctx.restore();
+}
 
 export function drawEntity(ctx, e, tick, zoom, cam) {
     if (e.dead) return;
@@ -30,28 +153,33 @@ export function drawEntity(ctx, e, tick, zoom, cam) {
     if (sx < -cellPx * 4 || sx > state.canvas.width + cellPx * 4) return;
     if (sy < -cellPx * 4 || sy > state.canvas.height + cellPx * 4) return;
 
-    // Landscape: inhabitants are tiny readable silhouettes; districts use profession badges.
-    if (zl === 1) {
-        if (e.isFriendly()) drawPersonMiniature(ctx, e, sx, sy, cellPx);
-        else if (e.isEnemy()) drawPersonMiniature(ctx, e, sx, sy, cellPx, "#b84a43");
-        else if (e.type === TYPE.DEER) drawPersonMiniature(ctx, e, sx, sy, cellPx, "#a8865a");
-        return;
+    updateEntityLod(zoom, state.renderScale);
+    // A manually driven zoomLevel (tests, saved odd states) stays authoritative
+    // unless it is one of the two tiers this window actually joins.
+    const blend = lodActive && (zl === lodLower || zl === lodUpper);
+    const lowerAlpha = blend ? 1 - lodWeight : 1;
+    const upperAlpha = lodWeight;
+    // Enemies and deer share one silhouette on tiers 2–4; painting that twice
+    // at half alpha would dirty the colour, so only the boundaries where the
+    // art really changes draw both. Buildings and people change at all three.
+    const twoTierArt = e.isBuilding() || e.isFriendly() || lodLower === 1;
+
+    if (blend && twoTierArt) {
+        drawEntityTier(ctx, e, lodLower, tick, cellPx, sx, sy,
+            lowerAlpha, 1 - ENTITY_LOD_SCALE * lodWeight);
+        drawEntityTier(ctx, e, lodUpper, tick, cellPx, sx, sy,
+            upperAlpha, 1 + ENTITY_LOD_SCALE * (1 - lodWeight));
+        entityLodBlends += 1;
+    } else {
+        drawEntityTier(ctx, e, zl, tick, cellPx, sx, sy, 1, 1);
     }
 
-    if (e.isBuilding()) {
-        if (zl === 2) drawBuildingZone(ctx, e, sx, sy, cellPx);
-        else drawAuthoredBuilding(ctx, e, sx, sy, cellPx, tick, { interior: zl >= 4 });
-    } else if (e.isFriendly()) {
-        if (zl === 2) drawPersonRoleIcon(ctx, e, sx, sy, cellPx);
-        else drawPersonIcon(ctx, e, sx, sy, cellPx, tick);
-    } else if (e.isEnemy()) {
-        drawEnemyIcon(ctx, e, sx, sy, cellPx, tick);
-    } else if (e.type === TYPE.DEER) {
-        drawPersonDot(ctx, e, sx, sy, cellPx, "#a8865a");
-    }
-
-    // Health bars are only useful once individual entities are readable.
-    if (zl >= 3 && e.hp < e.maxHp && e.hp > 0) {
+    // Health bars used to appear on the exact tier-3 frame. They now fade with
+    // the same handoff instead of popping while the badge becomes a body.
+    const healthAlpha = blend
+        ? (lodLower >= 3 ? lowerAlpha : 0) + (lodUpper >= 3 ? upperAlpha : 0)
+        : (zl >= 3 ? 1 : 0);
+    if (healthAlpha > 0.002 && e.hp < e.maxHp && e.hp > 0) {
         const pct = e.hp / e.maxHp;
         const scale = cellPx / CELL;
         const bw = 30 * scale;
@@ -59,10 +187,16 @@ export function drawEntity(ctx, e, tick, zoom, cam) {
         const bx = sx + cellPx / 2 - bw / 2;
         const by = sy - 10 * scale;
 
+        const wrapped = healthAlpha < 0.999;
+        if (wrapped) {
+            ctx.save();
+            ctx.globalAlpha *= healthAlpha;
+        }
         ctx.fillStyle = "#111";
         ctx.fillRect(bx, by, bw, bh);
         ctx.fillStyle = pct > 0.4 ? "#22cc44" : "#ee2222";
         ctx.fillRect(bx + 0.5, by + 0.5, (bw - 1) * pct, bh - 1);
+        if (wrapped) ctx.restore();
     }
 }
 
@@ -244,7 +378,7 @@ function drawBuildingZone(ctx, e, sx, sy, cellPx) {
     // District footprints use the same solar direction as rooftop buildings.
     // At this zoom the shadow is only a few pixels, but a zoom step must not
     // flip it back to a fixed south-east stamp.
-    const pose = currentDistrictShadow(Math.max(0.8, cellPx / CELL), 0.9);
+    const pose = currentDistrictShadow(Math.max(0.8, cellPx / CELL), buildingShadowHeightFor(e.type));
     const footprintAlpha = districtShadowAlpha(pose.shadow);
     if (footprintAlpha > 0.002) {
         // A cast shadow is a smear, not a second block. The old same-size
@@ -1058,8 +1192,8 @@ function personIconSpriteFor(emoji, badgeColor, statusColor, baseRadius, scale, 
     return sprite;
 }
 
-function drawPersonIcon(ctx, e, sx, sy, cellPx, tick) {
-    if (state.zoomLevel >= 4) {
+function drawPersonIcon(ctx, e, sx, sy, cellPx, tick, topDown = false) {
+    if (topDown) {
         drawPersonTopDown(ctx, e, sx, sy, cellPx);
         return;
     }

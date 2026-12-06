@@ -251,25 +251,60 @@ export function shadowWeatherGain(weather = "clear") {
 // sun's height: a high sun leaves a neutral cool shadow, a low golden-hour sun
 // a deeper blue one. The footprint stays in the same dark register on grass,
 // snow and stone, but the hue keeps dusk shadows from reading as black paint.
-export function shadowTintFor(altitude) {
+// Packed RGB keeps the hot style-cache key free of the temporary array that
+// shadowTintFor() must return for its callers. The three channels are rounded
+// exactly as before, so both paths agree byte for byte.
+function shadowTintPacked(altitude) {
     const value = Number(altitude);
     // 0 at a high sun, 1 at the horizon. A missing reading keeps the neutral
     // noon tint instead of jumping to the blue end on a saved frame.
     const low = Number.isFinite(value) ? clamp01((0.7 - value) / 0.7) : 0;
-    return [
-        Math.round(7 + low * 3),
-        Math.round(14 - low * 2),
-        Math.round(19 + low * 12),
-    ];
+    const red = Math.round(7 + low * 3);
+    const green = Math.round(14 - low * 2);
+    const blue = Math.round(19 + low * 12);
+    return (red << 16) | (green << 8) | blue;
 }
 
-// The same tint as one canvas fill string. The painter calls this once per
-// shadow, exactly like the rgba string it replaced, so a visible street does
-// not gain an allocation.
+export function shadowTintFor(altitude) {
+    const packed = shadowTintPacked(altitude);
+    return [(packed >> 16) & 255, (packed >> 8) & 255, packed & 255];
+}
+
+// A dense district asks for the same handful of shadow styles every frame:
+// the altitude moves slowly and the alpha comes from one of a few tiers. The
+// old function built a tint array and a fresh rgba string for every roof and
+// every district bar, which showed up as steady-state string churn on a
+// throttled CPU. Cache on the packed tint plus the quantized alpha, exactly the
+// precision the fill string keeps, and clear once when the bounded cache is
+// full. Steady state is a Map lookup and a string reference, not an allocation.
+const SHADOW_STYLE_CACHE_LIMIT = 512;
+const shadowStyleCache = new Map();
+
 export function shadowFillStyle(altitude, alpha) {
-    const tint = shadowTintFor(altitude);
+    // Quantize to the same 0.001 precision as toFixed(3), so two calls that
+    // would have produced the same string share one entry.
     const value = Math.max(0, Math.min(1, Number(alpha) || 0));
-    return `rgba(${tint[0]},${tint[1]},${tint[2]},${value.toFixed(3)})`;
+    const alphaKey = Math.round(value * 1000);
+    const packed = shadowTintPacked(altitude);
+    const key = packed * 1001 + alphaKey;
+    const cached = shadowStyleCache.get(key);
+    if (cached !== undefined) return cached;
+    const red = (packed >> 16) & 255;
+    const green = (packed >> 8) & 255;
+    const blue = packed & 255;
+    const style = `rgba(${red},${green},${blue},${value.toFixed(3)})`;
+    if (shadowStyleCache.size >= SHADOW_STYLE_CACHE_LIMIT) shadowStyleCache.clear();
+    shadowStyleCache.set(key, style);
+    return style;
+}
+
+// Read-only diagnostics for the bounded-cache test and the browser proof.
+export function shadowStyleCacheSizeForTest() {
+    return shadowStyleCache.size;
+}
+
+export function resetShadowStyleCacheForTest() {
+    shadowStyleCache.clear();
 }
 
 // A low sun is not only longer, it is softer: the light travels through more

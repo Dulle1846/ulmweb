@@ -14,6 +14,10 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { browserLaunchOptions, checkBrowser, printBrowserHelp } from "./browser-preflight.mjs";
+import {
+    ZOOM_THRESHOLD_DISTRICTS, ZOOM_THRESHOLD_ROOFTOPS, ZOOM_THRESHOLD_INTERIORS, ZOOM_THRESHOLD_GROUND,
+} from "../../js/core/config.js";
+import { resolveZoomLevel } from "../../js/core/zoom-model.js";
 
 const gameRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 process.chdir(gameRoot);
@@ -130,9 +134,15 @@ async function capture(key, label, extra = {}) {
         const { buildingShadowPaintsForTest } = await import("./js/presentation/rendering/building-art.js");
         return buildingShadowPaintsForTest();
     });
+    // The count of entities that painted two LOD tiers on the last presented
+    // frame. Zero at a resting preset, positive only inside a handoff window.
+    const entityLodBlends = await page.evaluate(async () => {
+        const { entityLodBlendsForTest } = await import("./js/presentation/rendering/entities.js");
+        return entityLodBlendsForTest();
+    });
     const frame = {
         key, label, buffer, hash: hash(buffer), optical, terrain,
-        entityShadows, buildingShadows, ...extra,
+        entityShadows, buildingShadows, entityLodBlends, ...extra,
     };
     frames.push(frame);
     console.log("Captured " + label + " · " + frame.hash);
@@ -238,6 +248,39 @@ async function sceneWaterShare() {
         }
         return { share: blue / Math.max(1, samples), samples };
     });
+}
+
+// A small fixed-grid luma sample of the composed terrain + entity canvas. Five
+// frames across one handoff window are compared with this; the camera scale is
+// the same step in every pair, so a hard tier switch shows up as an outlier
+// instead of hiding behind an absolute per-frame threshold.
+async function sceneLodRaster() {
+    return page.evaluate(() => {
+        const main = document.getElementById("canvas");
+        const terrain = document.getElementById("terrain-canvas");
+        const width = 96;
+        const height = 72;
+        const scratch = document.createElement("canvas");
+        scratch.width = width;
+        scratch.height = height;
+        const ctx = scratch.getContext("2d");
+        ctx.drawImage(terrain, 0, 0, width, height);
+        ctx.drawImage(main, 0, 0, width, height);
+        const data = ctx.getImageData(0, 0, width, height).data;
+        const values = new Array(width * height);
+        for (let index = 0; index < values.length; index++) {
+            const pixel = index * 4;
+            values[index] = data[pixel] * 0.2126 + data[pixel + 1] * 0.7152 + data[pixel + 2] * 0.0722;
+        }
+        return values;
+    });
+}
+
+function rasterDelta(a, b) {
+    let sum = 0;
+    const length = Math.min(a.length, b.length);
+    for (let index = 0; index < length; index++) sum += Math.abs(a[index] - b[index]);
+    return sum / Math.max(1, length);
 }
 
 async function sceneWaterCrop() {
@@ -770,6 +813,99 @@ try {
     assert.ok(zoomShots[0].optical.budget.moteCount < zoomShots[4].optical.budget.moteCount,
         "the distant band must use fewer motes than the ground study");
 
+    // ── 1.6.10 tier boundary traversal ─────────────────────────────
+    // Five frames across each handoff window, in both directions of the window
+    // (the window is symmetric, so one sweep covers zooming in and out). The
+    // camera scale changes by the same step in every pair; a hard LOD switch
+    // therefore stands out as a large outlier in the consecutive pixel delta.
+    // The centre frame must actually draw two tiers for the entity boundaries,
+    // which proves the proof is exercising the handoff rather than a static
+    // tier with a coincidental hash change.
+    const zoomThresholds = {
+        district: ZOOM_THRESHOLD_DISTRICTS,
+        rooftops: ZOOM_THRESHOLD_ROOFTOPS,
+        interiors: ZOOM_THRESHOLD_INTERIORS,
+        ground: ZOOM_THRESHOLD_GROUND,
+    };
+    const lodBoundaries = [
+        { lower: 1, upper: 2, zoom: ZOOM_THRESHOLD_DISTRICTS },
+        { lower: 2, upper: 3, zoom: ZOOM_THRESHOLD_ROOFTOPS },
+        { lower: 3, upper: 4, zoom: ZOOM_THRESHOLD_INTERIORS },
+        { lower: 4, upper: 5, zoom: ZOOM_THRESHOLD_GROUND },
+    ];
+    const lodProof = [];
+    for (const boundary of lodBoundaries) {
+        const start = boundary.zoom * 0.94;
+        const end = boundary.zoom * 1.06;
+        const samples = [];
+        for (let index = 0; index < 5; index++) {
+            const fraction = index / 4;
+            const zoom = start + (end - start) * fraction;
+            const level = resolveZoomLevel(zoom, zoomThresholds);
+            await evaluateScene({
+                hour: 12, weather: "clear", day: 150, season: 1,
+                tile: scene.building, zoom, zoomLevel: level, refresh: true,
+            });
+            await page.waitForTimeout(700);
+            const frame = await capture(
+                "lod-" + boundary.lower + "-" + boundary.upper + "-" + index,
+                "LOD " + boundary.lower + "-" + boundary.upper + " · "
+                    + zoom.toFixed(3) + "× · t=" + fraction.toFixed(2),
+                { level, zoom, lodBoundary: boundary.lower + "→" + boundary.upper, lodFraction: fraction },
+            );
+            frame.lodRaster = await sceneLodRaster();
+            samples.push(frame);
+        }
+        const deltas = [];
+        for (let index = 1; index < samples.length; index++) {
+            deltas.push(rasterDelta(samples[index - 1].lodRaster, samples[index].lodRaster));
+        }
+        const sorted = [...deltas].sort((a, b) => a - b);
+        const median = sorted[Math.floor(sorted.length / 2)];
+        const maxDelta = Math.max(...deltas);
+        const centre = samples[2];
+        const hashes = new Set(samples.map(frame => frame.hash));
+        assert.equal(hashes.size, 5,
+            "every boundary step must render a distinct frame for " + boundary.lower + "→" + boundary.upper);
+        if (boundary.upper <= 4) {
+            assert.ok(centre.entityLodBlends > 0,
+                "the centre frame of " + boundary.lower + "→" + boundary.upper
+                + " must paint both entity tiers: " + centre.entityLodBlends);
+        } else {
+            assert.equal(centre.entityLodBlends, 0,
+                "the ground boundary changes optics, not entity art");
+        }
+        // Smoothstep's steepest step is 1.5× its average, and the camera scale
+        // adds the same small step to every pair. A hard handoff would be many
+        // times the median; 2.5× plus a 4-luma floor leaves room for terrain
+        // texture while still failing a pop.
+        assert.ok(maxDelta <= Math.max(4, median * 2.5),
+            "entity LOD " + boundary.lower + "→" + boundary.upper
+            + " jumped between frames: " + JSON.stringify({ deltas, median, maxDelta }));
+        lodProof.push({
+            lower: boundary.lower,
+            upper: boundary.upper,
+            threshold: boundary.zoom,
+            window: { start, end },
+            deltas,
+            medianDelta: median,
+            maxDelta,
+            centre: {
+                zoom: centre.zoom,
+                level: centre.level,
+                entityLodBlends: centre.entityLodBlends,
+                hash: centre.hash,
+            },
+            samples: samples.map(frame => ({
+                key: frame.key, zoom: frame.zoom, level: frame.level,
+                hash: frame.hash, entityLodBlends: frame.entityLodBlends,
+            })),
+        });
+        console.log("LOD " + boundary.lower + "→" + boundary.upper
+            + " median " + median.toFixed(2) + " max " + maxDelta.toFixed(2)
+            + " blends " + centre.entityLodBlends);
+    }
+
     // Move through the zoom model with the real interpolation. The first
     // intermediate sample must be strictly between the endpoints; the settling
     // sample must be at the target. This is the production camera path, not a
@@ -834,6 +970,7 @@ try {
             level: frame.level ?? null, zoom: frame.zoom ?? null,
             entityShadows: frame.entityShadows ?? 0,
             buildingShadows: frame.buildingShadows ?? 0,
+            entityLodBlends: frame.entityLodBlends ?? 0,
             terrain: frame.terrain,
             optical: frame.optical,
         })),
@@ -852,9 +989,10 @@ try {
             "1.6.7": "Pollen, firefly, leaf and frost frames record seasonal ambient particles.",
             "1.6.8": "Every frame records the continuous aerial-perspective alpha; the landscape frame is the strongest.",
             "1.6.9": "Five real zoom frames record their continuously reduced overlay budgets, including the capped empty-water scan.",
-            "1.6.10": "The real zoom interpolation trace records a moving intermediate sample and a settled target; the paired 23:00 fog frames on day 299 and 301 record the continuous night veil (delta under 0.01) and moving fog banks across the calendar boundary.",
+            "1.6.10": "Every entity LOD boundary is traversed in five frames across a symmetric continuous-zoom window. At 0.14 landscape dots fade into district badges and district bars fade in; at 0.55 district bars fade into authored roofs and badges into bodies; at 1.55 bodies fade into top-down figures; the 4.4 optical boundary is included with no entity double-draw. The centre frames record entityLodBlends > 0 for the three real handoffs; consecutive composed-frame luma deltas stay within 2.5× their median, so no boundary contains a hard optical or entity jump. The real zoom interpolation trace also records a moving intermediate sample and a settled target; the paired 23:00 fog frames on day 299 and 301 record the continuous night veil (delta under 0.01) and moving fog banks across the calendar boundary.",
         },
         zoomTrace,
+        lodBoundaries: lodProof,
         note: "The proof drives the production Canvas2D path. It does not prove a GPU render or a real-device frame rate.",
     };
     await fs.writeFile(path.join(outputDir, "optical-quality.json"), JSON.stringify(metadata, null, 2) + "\n");

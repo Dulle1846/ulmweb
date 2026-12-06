@@ -1,13 +1,53 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.113.19`
-**Next development line:** `3.113.19-dev`
+**Current production version:** `3.113.20`
+**Next development line:** `3.113.20-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-12-06 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and same-SHA CI links.
+
+## 3.113.20 — A continuous handoff and one shadow-style owner
+
+Point 1.6.10 is now literally true for entities. `drawEntity()` used to choose
+the district bar or the authored roof from the integer `state.zoomLevel`, so
+crossing 0.55 replaced every flat block with a roof in one frame; badges,
+bodies, interiors and health bars had the same hard switch at their thresholds.
+The entity pass now owns a symmetric 6% window around each real handoff
+(0.14, 0.55 and 1.55) and paints the outgoing and incoming tiers with
+complementary cubic-smoothstep alpha plus a 0.965–1.035 centre-anchored scale.
+Health bars fade with the 2→3 weight. The five normal presets sit outside every
+window, and 4.4 changes the optical ground treatment only, so it does not
+double-draw entity art.
+
+The transition path is bounded: one module-level probe, five cached scalars and
+no per-entity blend state or per-caster allocation. Only art that actually
+changes draws twice; enemies and deer are identical on tiers 2–4 and still
+paint once. A dense district at a resting preset pays the old cost. The proof
+centre frames record 56, 50 and 19 double-drawn entities at 1→2, 2→3 and 3→4,
+and zero at the 4.4 boundary.
+
+Shadow strings no longer churn. `shadowFillStyle()` now caches on packed RGB
+plus alpha quantized to the same 0.001 precision as `toFixed(3)` in a bounded
+512-entry map (cleared once on overflow). The returned rgba string is
+byte-identical to the old function across 20,000 sampled altitude/alpha
+combinations. Caster height has one owner: `building-shadow-height.js` exports
+`buildingShadowHeightFor()`, and both the rooftop hull and the district bar read
+it instead of the old district-only `0.9`, so a tower now throws the same long
+footprint at both detail levels.
+
+The optical proof is extended from 32 to 52 frames with five composed frames
+across each of the four tier boundaries. It asserts that each centre frame of
+the three real handoffs paints two entity tiers, that the 4.4 frame paints none,
+and that the largest consecutive boundary luma delta stays within 2.5× the
+median. The measured maxima/medians are 10.13/9.96 at 1→2, 20.58/16.49 at 2→3,
+15.98/15.62 at 3→4 and 11.49/10.22 at 4.4, so no boundary contains a hard
+optical or entity jump. The full suite is green at 1977/1977; `optical-quality.png`
+and `.json` are regenerated at this HEAD. The live player traversal at
+1366×768 and a portrait viewport is recorded below once the deployment is
+verified.
 
 ## 3.113.19 — A projected roof, a turning canopy and a fog bank that stays put
 

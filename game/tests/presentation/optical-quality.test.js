@@ -9,16 +9,20 @@ import {
     opticalWindMultiplier, resetFogSpriteCacheForTest, waterRippleSamples,
 } from "../../js/presentation/rendering/optical-atmosphere.js";
 import {
-    buildingShadowHeightFor, buildingShadowPaintsForTest, resetBuildingShadowPaints,
+    buildingShadowPaintsForTest, resetBuildingShadowPaints,
 } from "../../js/presentation/rendering/building-art.js";
+import { buildingShadowHeightFor } from "../../js/presentation/rendering/building-shadow-height.js";
 import {
     buildingShadowFor, daylightState, entityShadowFor, nightLightFactor,
-    shadowFillStyle, shadowWeatherGain, solarVector, treeShadowFor,
+    resetShadowStyleCacheForTest, shadowFillStyle, shadowStyleCacheSizeForTest,
+    shadowWeatherGain, solarVector, treeShadowFor,
 } from "../../js/presentation/rendering/daylight.js";
+import { ZOOM_PRESETS, resolveZoomLevel } from "../../js/core/zoom-model.js";
 import { seasonPhase } from "../../js/world/season.js";
 import {
-    districtShadowAlpha, drawEntity, entityShadowPaintsForTest, paintEntityShadow,
-    resetEntityShadowPaints,
+    districtShadowAlpha, drawEntity, entityLodBlendForTest, entityLodBlendsForTest,
+    entityLodBoundariesForTest, entityShadowPaintsForTest, paintEntityShadow,
+    resetEntityLodBlends, resetEntityShadowPaints,
 } from "../../js/presentation/rendering/entities.js";
 import { terrainDetailContentKeyForTest } from "../../js/presentation/rendering/terrain.js";
 import { TYPE } from "../../js/core/types.js";
@@ -71,6 +75,166 @@ function fakeContext() {
     });
     return { ctx, calls };
 }
+
+test("entity LOD handoffs are continuous across every tier boundary", () => {
+    const thresholds = { district: 0.14, rooftops: 0.55, interiors: 1.55, ground: 4.4 };
+    const boundaries = entityLodBoundariesForTest();
+    assert.deepEqual(boundaries.map(boundary => boundary.zoom), [0.14, 0.55, 1.55]);
+    for (const boundary of boundaries) {
+        assert.equal(entityLodBlendForTest(boundary.start, 1).active, false,
+            "the window edge itself must be the resting tier, not a zero-weight blend");
+        assert.equal(entityLodBlendForTest(boundary.end, 1).active, false);
+        const midpoint = entityLodBlendForTest(boundary.zoom, 1);
+        assert.equal(midpoint.active, true, "the threshold must be inside the handoff window");
+        assert.equal(midpoint.lower, boundary.lower);
+        assert.equal(midpoint.upper, boundary.upper);
+        assert.ok(Math.abs(midpoint.weight - 0.5) < 1e-9, "the threshold must be the half-way frame");
+        assert.equal(resolveZoomLevel(boundary.zoom - 1e-6, thresholds), boundary.lower);
+        assert.equal(resolveZoomLevel(boundary.zoom, thresholds), boundary.upper);
+
+        let previous = -1;
+        for (let step = 0; step <= 40; step++) {
+            const zoom = boundary.start + (boundary.end - boundary.start) * (step / 40);
+            const blend = entityLodBlendForTest(zoom, 1);
+            if (step === 0 || step === 40) {
+                assert.equal(blend.active, false, "the window must end at both sides");
+                continue;
+            }
+            assert.equal(blend.active, true, "no frame may fall through the window at " + zoom);
+            assert.equal(blend.lower, boundary.lower);
+            assert.equal(blend.upper, boundary.upper);
+            assert.ok(blend.weight >= 0 && blend.weight <= 1);
+            assert.ok(blend.weight >= previous, "the incoming tier must fade monotonically in");
+            assert.ok(blend.weight + (1 - blend.weight) === 1);
+            previous = blend.weight;
+        }
+        // The blend is driven by continuous effective zoom, not by the integer
+        // tier: a downscaled canvas reaches the same boundary at a lower zoom.
+        const scaled = entityLodBlendForTest(boundary.zoom * 0.5, 0.5);
+        assert.equal(scaled.active, true);
+        assert.equal(scaled.lower, boundary.lower);
+        assert.equal(scaled.upper, boundary.upper);
+    }
+    // Every resting preset sits outside every window, so a normal player view
+    // never pays a double draw.
+    for (const preset of ZOOM_PRESETS) {
+        assert.equal(entityLodBlendForTest(preset, 1).active, false,
+            "preset " + preset + " must not be inside a handoff window");
+    }
+    // Ground (4.4) changes the optical/ground treatment, not the entity art.
+    assert.equal(entityLodBlendForTest(4.4, 1).active, false);
+    assert.equal(entityLodBlendForTest(4.4 * (1 - 0.01), 1).active, false);
+});
+
+test("shadow fill styles reuse one bounded cache without changing the string", () => {
+    resetShadowStyleCacheForTest();
+    const first = shadowFillStyle(1, 0.5);
+    assert.equal(first, "rgba(7,14,19,0.500)");
+    assert.equal(shadowStyleCacheSizeForTest(), 1);
+    for (let index = 0; index < 200; index++) shadowFillStyle(1, 0.5);
+    assert.equal(shadowStyleCacheSizeForTest(), 1, "a steady street must not grow the cache");
+    assert.equal(shadowFillStyle(1.0001, 0.5001), first,
+        "quantized altitude and alpha must hit the same entry");
+    assert.equal(shadowStyleCacheSizeForTest(), 1);
+    for (let index = 0; index < 700; index++) {
+        shadowFillStyle((index % 20) / 20, ((index * 7) % 100) / 100);
+    }
+    assert.ok(shadowStyleCacheSizeForTest() <= 512,
+        "the style cache must stay bounded: " + shadowStyleCacheSizeForTest());
+});
+
+test("drawEntity cross-fades both LOD tiers only inside the window", () => {
+    const previousDocument = globalThis.document;
+    globalThis.document = {
+        createElement() {
+            const sprite = fakeContext();
+            return { width: 0, height: 0, getContext: () => sprite.ctx };
+        },
+    };
+    const original = {
+        zoomLevel: state.zoomLevel, zoom: state.zoom, renderScale: state.renderScale,
+        seasonIndex: state.seasonIndex, dayOfYear: state.dayOfYear, timeOfDay: state.timeOfDay,
+        weather: state.weather, canvas: state.canvas, settings: state.settings,
+        selectedBuildingId: state.selectedBuildingId,
+    };
+    try {
+        state.zoomLevel = 3;
+        state.renderScale = 1;
+        state.seasonIndex = 1;
+        state.dayOfYear = 150;
+        state.weather = "clear";
+        state.timeOfDay = 12;
+        state.canvas = { width: 800, height: 600 };
+        state.settings = { ...(state.settings || {}) };
+        state.selectedBuildingId = null;
+        const building = {
+            id: "lod-building-test", x: 2, y: 2, type: TYPE.HOUSE, footprintScale: 1,
+            hp: 10, maxHp: 10, dead: false,
+            isBuilding: () => true, isFriendly: () => true, isEnemy: () => false,
+        };
+
+        // At the threshold, both the district bar and the authored roof paint.
+        state.zoom = 0.55;
+        state.zoomLevel = 3;
+        resetEntityLodBlends();
+        const blendFrame = fakeContext();
+        drawEntity(blendFrame.ctx, building, 0, 0.55, { x: 0, y: 0 });
+        assert.equal(entityLodBlendsForTest(), 1, "one entity must pay exactly one handoff");
+        assert.ok(blendFrame.calls.some(([name]) => name === "fillRect"),
+            "the outgoing district bar must still paint at the threshold");
+        assert.ok(blendFrame.calls.some(([name]) => name === "drawImage"),
+            "the incoming authored roof must paint at the threshold");
+
+        // Just outside the window the lower tier is gone: one roof, no bar, no
+        // per-entity transition state or double draw.
+        state.zoom = 0.55 * (1 + 0.061);
+        state.zoomLevel = 3;
+        resetEntityLodBlends();
+        const roofOnly = fakeContext();
+        drawEntity(roofOnly.ctx, building, 0, state.zoom, { x: 0, y: 0 });
+        assert.equal(entityLodBlendsForTest(), 0);
+        assert.ok(roofOnly.calls.some(([name]) => name === "drawImage"));
+        assert.equal(roofOnly.calls.filter(([name, text]) => name === "fillText"
+            && String(text || "").includes("RESIDENTIAL")).length, 0,
+            "the dormant district bar must not paint outside its window");
+
+        // A person changes badge art at the same boundary. The badge is text,
+        // the rooftop body is a cached sprite, so the two signatures differ.
+        const person = {
+            id: "lod-person-test", x: 2, y: 2, type: TYPE.VILLAGER,
+            hp: 10, maxHp: 10, dead: false, anim: 0, velocityX: 0, velocityY: 0,
+            person: null,
+            isBuilding: () => false, isFriendly: () => true, isEnemy: () => false,
+        };
+        state.zoom = 0.55;
+        state.zoomLevel = 3;
+        resetEntityLodBlends();
+        const personBlend = fakeContext();
+        drawEntity(personBlend.ctx, person, 0, 0.55, { x: 0, y: 0 });
+        assert.equal(entityLodBlendsForTest(), 1);
+        assert.ok(personBlend.calls.some(([name]) => name === "fillText"),
+            "the outgoing district badge must still paint");
+        assert.ok(personBlend.calls.some(([name]) => name === "drawImage"),
+            "the incoming person icon must paint");
+
+        // Enemies and deer are identical on tiers 2–4; they must not pay a
+        // second fill that would only darken the same silhouette.
+        const deer = {
+            id: "lod-deer-test", x: 2, y: 2, type: TYPE.DEER,
+            hp: 10, maxHp: 10, dead: false,
+            isBuilding: () => false, isFriendly: () => false, isEnemy: () => false,
+        };
+        state.zoom = 0.55;
+        state.zoomLevel = 3;
+        resetEntityLodBlends();
+        drawEntity(fakeContext().ctx, deer, 0, 0.55, { x: 0, y: 0 });
+        assert.equal(entityLodBlendsForTest(), 0, "unchanged silhouette must not double-paint");
+    } finally {
+        Object.assign(state, original);
+        if (previousDocument === undefined) delete globalThis.document;
+        else globalThis.document = previousDocument;
+    }
+});
 
 test("optical budget is bounded, continuous and reduced by distance and settings", () => {
     const ground = opticalBudgetFor({ zoom: 5.4, renderScale: 1, particleScale: 1 });
