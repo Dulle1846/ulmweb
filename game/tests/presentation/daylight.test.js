@@ -290,6 +290,22 @@ function polygonArea(points) {
     return Math.abs(area) / 2;
 }
 
+// Convex containment: a point inside the hull has the same turn sign against
+// every edge. Points on an edge (zero cross) count as inside.
+function containsPoint(points, x, y) {
+    let sign = 0;
+    for (let i = 0; i < points.length; i++) {
+        const [ax, ay] = points[i];
+        const [bx, by] = points[(i + 1) % points.length];
+        const cross = (bx - ax) * (y - ay) - (by - ay) * (x - ax);
+        if (Math.abs(cross) < 1e-9) continue;
+        const next = Math.sign(cross);
+        if (sign === 0) sign = next;
+        else if (next !== sign) return false;
+    }
+    return true;
+}
+
 test("a building shadow is a projected hull, not a translated roof", () => {
     const footprint = shadowHullFor(40, 30, 0, 0);
     assert.equal(footprint.length, 4, "a zero offset stays the footprint itself");
@@ -327,10 +343,13 @@ test("a building shadow is a projected hull, not a translated roof", () => {
             if (sign === 0) sign = next;
             else assert.equal(next, sign, "the shadow hull must stay convex");
         }
-        // The near edge stays attached: the footprint is inside the hull, so
-        // there is no gap between the wall base and its shadow.
-        assert.ok(hull.some(([x, y]) => x === 0 && y === 0)
-            || polygonArea(hull) >= polygonArea(footprint));
+        // The near edge stays attached: every footprint corner must actually
+        // lie inside the hull, so there is no gap between wall base and shadow
+        // and no displaced duplicate can pass as a projection.
+        for (const [x, y] of [[0, 0], [40, 0], [40, 30], [0, 30]]) {
+            assert.ok(containsPoint(hull, x, y),
+                `the ${hours}:00 hull must contain the footprint corner ${x},${y}`);
+        }
     }
 });
 

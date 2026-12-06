@@ -34,9 +34,12 @@ the roofs beside it.
 
 The other points were re-checked in order and three real regressions were fixed.
 1.6.4: `fract()` on the fog-bank drift teleported a bank from the right edge to
-the left in one frame; the drift now wraps around the frame centre with an
-offscreen margin (0.7 of the frame in x, 0.82 in y), and a 1,200-step unit test
-proves no visible bank jumps by more than 0.02. 1.6.6: the ripple arcs only
+the left in one frame; the drift now wraps per bank around the frame centre
+with a span that covers the square sprite's half-extent plus half the viewport
+(0.7 x / 0.82 y minimum, wider on portrait and 16:9), so both wrap endpoints are
+fully offscreen at every aspect. A 1,200-step continuity test and a 390x844 /
+1000x700 / 1600x900 wrap test prove no visible bank jumps by more than 0.02 and
+no wrap shows a sprite pixel. 1.6.6: the ripple arcs only
 breathed in place; their start angle now advances with the presentation clock.
 1.6.9/1.6.10: a miniature body shadow switched off at `cellPx >= 6`; it now
 fades continuously from a 4.5 to an 8 px cell, and `paintEntityShadow()` no
@@ -51,8 +54,8 @@ footprint diagnostic reaches 25.0 px at noon and the 56 px cap at golden hour,
 with alpha 0.270 at noon and 0.157 at the low sun. The enlarged 06:15 and 17:45
 exterior frames show one continuous west/east band attached to the wall.
 
-The full suite is green at 1973/1973, including the syntax/import and
-UI-contract gate (9 new presentation tests). The committed proof and metadata
+The full suite is green at 1974/1974, including the syntax/import and
+UI-contract gate (10 new presentation tests). The committed proof and metadata
 are `docs/terrain-reference/optical-quality.png` and `.json`; the live
 `deployment-receipt.json` and `version.json` remain the authoritative record for
 the deployed commit and suite count.

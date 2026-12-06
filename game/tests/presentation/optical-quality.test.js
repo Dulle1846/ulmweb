@@ -9,12 +9,14 @@ import {
     opticalWindMultiplier, resetFogSpriteCacheForTest, waterRippleSamples,
 } from "../../js/presentation/rendering/optical-atmosphere.js";
 import {
-    buildingShadowHeightFor, buildingShadowPaintsForTest, resetBuildingShadowPaints,
+    buildingShadowFillsForTest, buildingShadowHeightFor, buildingShadowPaintsForTest,
+    resetBuildingShadowPaints,
 } from "../../js/presentation/rendering/building-art.js";
 import {
     buildingShadowFor, daylightState, entityShadowFor, nightLightFactor,
-    shadowWeatherGain, solarVector, treeShadowFor,
+    shadowFillStyle, shadowWeatherGain, solarVector, treeShadowFor,
 } from "../../js/presentation/rendering/daylight.js";
+import { seasonPhase } from "../../js/world/season.js";
 import {
     districtShadowAlpha, drawEntity, entityShadowPaintsForTest, paintEntityShadow,
     resetEntityShadowPaints,
@@ -22,6 +24,26 @@ import {
 import { terrainDetailContentKeyForTest } from "../../js/presentation/rendering/terrain.js";
 import { TYPE } from "../../js/core/types.js";
 import { WATER_TYPE_BY_CODE } from "../../js/world/water.js";
+
+// A fake context that also records the fillStyle in force at each fill, so a
+// test can prove which tint a painter actually used instead of only that it
+// called fill().
+function styleRecordingContext() {
+    const base = fakeContext();
+    const fills = [];
+    const ctx = new Proxy(base.ctx, {
+        get(target, key) {
+            if (key === "fill" || key === "fillRect") {
+                return (...args) => {
+                    fills.push(String(target.fillStyle));
+                    target[key](...args);
+                };
+            }
+            return target[key];
+        },
+    });
+    return { ctx, fills };
+}
 
 function fakeContext() {
     const calls = [];
@@ -545,6 +567,59 @@ test("fog banks drift deterministically and stay bounded", () => {
     assert.equal(fogBanks(10, 0).length, 0);
 });
 
+test("fog banks wrap with the whole sprite offscreen on every canvas aspect", () => {
+    // The sprite is square and sized from the longest axis, so the fixed 0.7
+    // x span that was enough for the 1000x700 proof still showed a third of a
+    // bank on a 390x844 phone when it wrapped. The span must cover the sprite
+    // half-extent plus half the viewport in each normalised axis.
+    const viewports = [
+        { width: 390, height: 844 },
+        { width: 1000, height: 700 },
+        { width: 1600, height: 900 },
+    ];
+    const offscreen = (bank, axis) => {
+        const position = bank[axis];
+        const half = axis === "x" ? bank.halfX : bank.halfY;
+        return position - half >= 1 - 1e-9 || position + half <= 1e-9;
+    };
+    for (const viewport of viewports) {
+        const label = viewport.width + "x" + viewport.height;
+        for (const bank of fogBanks(10, 6, viewport)) {
+            assert.ok(bank.x >= 0.5 - bank.spanX && bank.x <= 0.5 + bank.spanX,
+                `${label}: fog bank x left its span: ${bank.x}`);
+            assert.ok(bank.y >= 0.5 - bank.spanY && bank.y <= 0.5 + bank.spanY,
+                `${label}: fog bank y left its span: ${bank.y}`);
+            assert.ok(0.5 + bank.spanX - bank.halfX > 1,
+                `${label}: the right x wrap still shows part of the sprite`);
+            assert.ok(0.5 - bank.spanX + bank.halfX < 0,
+                `${label}: the left x wrap still shows part of the sprite`);
+            assert.ok(0.5 + bank.spanY - bank.halfY > 1,
+                `${label}: the bottom y wrap still shows part of the sprite`);
+            assert.ok(0.5 - bank.spanY + bank.halfY < 0,
+                `${label}: the top y wrap still shows part of the sprite`);
+        }
+        // Walk the drift and check the actual jump frames, not only the bounds:
+        // both the last frame before a wrap and the first after it must be
+        // completely outside the viewport.
+        for (let step = 0; step < 2000; step++) {
+            const before = fogBanks(step * 0.25, 6, viewport);
+            const after = fogBanks(step * 0.25 + 0.25, 6, viewport);
+            for (let index = 0; index < before.length; index++) {
+                const a = before[index];
+                const b = after[index];
+                if (Math.abs(a.x - b.x) > 0.4) {
+                    assert.ok(offscreen(a, "x") && offscreen(b, "x"),
+                        `${label}: x wrap became visible at ${step * 0.25}s: ${a.x} -> ${b.x}`);
+                }
+                if (Math.abs(a.y - b.y) > 0.4) {
+                    assert.ok(offscreen(a, "y") && offscreen(b, "y"),
+                        `${label}: y wrap became visible at ${step * 0.25}s: ${a.y} -> ${b.y}`);
+                }
+            }
+        }
+    }
+});
+
 test("water ripples read the live hydrology grid and respect the viewport", () => {
     const originalExplored = state.explored;
     const width = 8;
@@ -813,6 +888,19 @@ test("water highlights rotate with the clock instead of ticking in place", () =>
         assert.ok(a.length > 0 && a.length === b.length);
         assert.notEqual(a[0][4], b[0][4],
             "the arc start angle must advance with the clock, not breathe in place");
+        // A negative sweep must be drawn anticlockwise. Without the flag the
+        // canvas walks the long way round (about 1.22 PI instead of 0.78 PI),
+        // turning half the highlights into near-full circles.
+        for (const call of [...a, ...b]) {
+            const start = call[4];
+            const end = call[5];
+            assert.equal(call[6], end < start,
+                "a negative water sweep must set anticlockwise");
+            assert.ok(Math.abs(end - start) <= Math.PI * 0.78 + 1e-9,
+                "a water highlight must keep its short authored span");
+        }
+        assert.ok([...a, ...b].some(call => call[5] < call[4]),
+            "the scene must include a negative sweep so the flag is exercised");
     } finally {
         state.hydrology = originalHydrology;
         state.explored = originalExplored;
@@ -824,19 +912,35 @@ test("water highlights rotate with the clock instead of ticking in place", () =>
 test("roof, body and district shadows share one sky tint", () => {
     const original = {
         timeOfDay: state.timeOfDay, seasonIndex: state.seasonIndex, weather: state.weather,
+        dayOfYear: state.dayOfYear, zoom: state.zoom, zoomLevel: state.zoomLevel,
+        canvas: state.canvas, settings: state.settings, selectedBuildingId: state.selectedBuildingId,
+    };
+    const previousDocument = globalThis.document;
+    globalThis.document = {
+        createElement() {
+            const sprite = fakeContext();
+            return { width: 0, height: 0, getContext: () => sprite.ctx };
+        },
     };
     try {
         state.seasonIndex = 1;
+        state.dayOfYear = 150;
         state.weather = "clear";
         state.timeOfDay = 12;
+        state.zoom = 2.4;
+        state.zoomLevel = 3;
+        state.canvas = { width: 800, height: 600 };
+        state.settings = { ...(state.settings || {}) };
+        state.selectedBuildingId = null;
         const noonRoof = buildingShadowFor(12, "summer", 1, 1);
         const noonBody = entityShadowFor(12, "summer", 1);
         assert.ok(Number.isFinite(noonRoof.altitude) && Number.isFinite(noonBody.altitude));
         const channels = style => {
             const match = /rgba\((\d+),(\d+),(\d+),([\d.]+)\)/.exec(String(style));
-            assert.ok(match, "the pool fill must stay a complete rgba string: " + style);
+            assert.ok(match, "the shadow fill must stay a complete rgba string: " + style);
             return match.slice(1, 4).map(Number);
         };
+        // A body pool is one ellipse and one fill: read the fillStyle it used.
         const noon = fakeContext();
         assert.equal(paintEntityShadow(noon.ctx, 100, 100, 1, 6, 1), 1);
         const noonChannels = channels(noon.ctx.fillStyle);
@@ -847,7 +951,54 @@ test("roof, body and district shadows share one sky tint", () => {
         assert.ok(duskChannels[2] >= noonChannels[2] + 8,
             `a dusk body pool must pick up the sky blue: ${noon.ctx.fillStyle} -> ${dusk.ctx.fillStyle}`);
         assert.ok(duskChannels[0] >= noonChannels[0]);
+
+        const building = {
+            id: "tint-shadow-test", x: 2, y: 2, type: TYPE.HOUSE, footprintScale: 1,
+            hp: 10, maxHp: 10, dead: false,
+            isBuilding: () => true, isFriendly: () => true, isEnemy: () => false,
+        };
+        // The roof painter logs every shadow fill it applies. At noon its hull
+        // is neutral; at dusk the same owner must lift the blue channel.
+        state.timeOfDay = 12;
+        resetBuildingShadowPaints();
+        drawEntity(fakeContext().ctx, building, 0, 2.4, { x: 0, y: 0 });
+        const roofNoonFills = buildingShadowFillsForTest();
+        assert.ok(roofNoonFills.length >= 2, "a noon roof must paint its shadow passes");
+        const roofNoon = channels(roofNoonFills.at(-1));
+        state.timeOfDay = 17.75;
+        resetBuildingShadowPaints();
+        drawEntity(fakeContext().ctx, building, 0, 2.4, { x: 0, y: 0 });
+        const roofDuskFills = buildingShadowFillsForTest();
+        assert.ok(roofDuskFills.length >= 2, "a dusk roof must paint its shadow passes");
+        const roofDusk = channels(roofDuskFills.at(-1));
+        assert.ok(roofDusk[2] >= roofNoon[2] + 8,
+            `a dusk roof hull must share the sky blue: ${roofNoonFills.at(-1)} -> ${roofDuskFills.at(-1)}`);
+
+        // The district bar is a single projected rect. Compare the fill it
+        // actually set against the style the shared tint owner produces for the
+        // same cached pose and hour, so a hardcoded black bar cannot pass.
+        state.zoomLevel = 2;
+        const districtStyle = hour => {
+            const pose = buildingShadowFor(hour, "summer", 2.4, 0.9, "clear", seasonPhase(150, 1));
+            return shadowFillStyle(pose.altitude, districtShadowAlpha(pose));
+        };
+        state.timeOfDay = 12;
+        const districtNoon = styleRecordingContext();
+        drawEntity(districtNoon.ctx, building, 0, 2.4, { x: 0, y: 0 });
+        const noonDistrictStyle = districtStyle(12);
+        assert.ok(districtNoon.fills.includes(noonDistrictStyle),
+            "the district bar must use the shared noon tint: " + noonDistrictStyle);
+        state.timeOfDay = 17.75;
+        const districtDusk = styleRecordingContext();
+        drawEntity(districtDusk.ctx, building, 0, 2.4, { x: 0, y: 0 });
+        const duskDistrictStyle = districtStyle(17.75);
+        assert.ok(districtDusk.fills.includes(duskDistrictStyle),
+            "the district bar must use the shared dusk tint: " + duskDistrictStyle);
+        assert.ok(channels(duskDistrictStyle)[2] >= channels(noonDistrictStyle)[2] + 8,
+            "the district bar tints toward the sky at dusk");
     } finally {
         Object.assign(state, original);
+        if (previousDocument === undefined) delete globalThis.document;
+        else globalThis.document = previousDocument;
     }
 });

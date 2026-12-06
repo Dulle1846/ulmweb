@@ -545,9 +545,9 @@ try {
         "the rooftop study must paint a projected roof hull, not only a sprite");
 
     const shadowLuma = {};
-    // Exact 06:00/18:00 sit on the horizon where the new shadow cutoff is
-    // intentionally zero. The pixel study samples 06:15 and 17:45, where a
-    // real low sun still throws a visible west/east footprint.
+    // Exact 06:00/18:00 sit on the horizon where the cast footprint is almost
+    // gone (alpha 0.02), so the pixel study samples 06:15 and 17:45, where a
+    // real low sun still throws a readable west/east band.
     for (const sample of [
         { key: "6", hour: 6.25, label: "06:15" },
         { key: "12", hour: 12, label: "12:00" },

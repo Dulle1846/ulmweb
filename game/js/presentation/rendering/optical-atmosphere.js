@@ -271,22 +271,41 @@ function rgba(hex, alpha) {
 // Normalised fog banks. Deterministic seeds keep the same weather frame stable
 // across two draws while the slow drift lets a bank cross the viewport.
 // Two-sided wrap for a slow drift. A plain fract() teleported a bank from the
-// right edge to the left in one frame; wrapping around a centre with a margin
-// wider than the sprite (0.7 of the viewport for x, 0.82 for y) puts the jump
-// fully offscreen, so the player only ever sees a bank drift in and out.
+// right edge to the left in one frame; wrapping around a centre with a span
+// wider than the sprite plus half the viewport puts the jump fully offscreen.
+// The span is per bank and per axis because the sprite is square and sized
+// from the longest canvas axis: on a portrait phone its half-width in
+// normalised x is much larger than on the 1000x700 proof, and a fixed 0.7 span
+// still showed a third of the bank when it wrapped.
 function wrapSigned(value, span) {
     const safe = Math.max(0.0001, Number(span) || 0);
     const period = safe * 2;
     return ((value + safe) % period + period) % period - safe;
 }
 
-export function fogBanks(time, count = 5) {
+export function fogBanks(time, count = 5, viewport = null) {
     const total = Math.max(0, Math.min(MAX_FOG_BANKS, Math.floor(Number(count) || 0)));
     const seconds = Number(time) || 0;
+    const viewWidth = Math.max(1, Number(viewport?.width) || 1);
+    const viewHeight = Math.max(1, Number(viewport?.height) || 1);
+    const viewMax = Math.max(viewWidth, viewHeight);
     const banks = [];
     for (let index = 0; index < total; index++) {
         const seed = hash(index * 3.7 + 19.1);
         const speed = 0.004 + seed * 0.007;
+        // Smaller, more distinct billows over the broad veil. The previous
+        // 0.22-0.42 radii merged every bank into a uniform wash at 1440px;
+        // the 0.10-0.25 set then read as a flat tint because each sprite
+        // core was only 0.72 opaque. Tighten the radius and carry the
+        // density in the sprite so gaps stay green and the banks read.
+        const radius = 0.085 + seed * 0.09;
+        // Half the sprite in normalised viewport units, exactly as
+        // drawFogBanks() sizes it. The wrap span covers half the viewport plus
+        // that half-sprite, with a small pad so no edge pixel survives.
+        const halfX = radius * 2.1 * 0.5 * viewMax / viewWidth;
+        const halfY = radius * 2.1 * 0.5 * viewMax / viewHeight;
+        const spanX = Math.max(0.7, 0.51 + halfX);
+        const spanY = Math.max(0.82, 0.51 + halfY);
         // Stratify the banks across the frame. Five independent seeds clumped
         // into one bright corner in play and the rest of the viewport read as a
         // flat tint; a spread base x plus a bounded drift keeps visible gaps
@@ -296,21 +315,22 @@ export function fogBanks(time, count = 5) {
         const baseX = (index + 0.5) / total;
         const driftX = (seed - 0.5) * 0.16
             + seconds * speed + Math.sin(seconds * 0.08 + index) * 0.012;
-        const x = 0.5 + wrapSigned(baseX - 0.5 + driftX, 0.7);
+        const x = 0.5 + wrapSigned(baseX - 0.5 + driftX, spanX);
         const baseY = 0.22 + (index % 3) * 0.27;
         const driftY = (seed - 0.5) * 0.14 + seconds * speed * 0.42
             + Math.sin(seconds * 0.05 + index * 2.1) * 0.01;
-        const y = 0.5 + wrapSigned(baseY - 0.5 + driftY, 0.82);
+        const y = 0.5 + wrapSigned(baseY - 0.5 + driftY, spanY);
         banks.push({
             x,
             y,
-            // Smaller, more distinct billows over the broad veil. The previous
-            // 0.22-0.42 radii merged every bank into a uniform wash at 1440px;
-            // the 0.10-0.25 set then read as a flat tint because each sprite
-            // core was only 0.72 opaque. Tighten the radius and carry the
-            // density in the sprite so gaps stay green and the banks read.
-            radius: 0.085 + seed * 0.09,
+            radius,
             alpha: 0.30 + seed * 0.18,
+            // Exposed for the wrap proof: the sprite extent and the span that
+            // guarantees both wrap endpoints are fully outside the viewport.
+            halfX,
+            halfY,
+            spanX,
+            spanY,
         });
     }
     return banks;
@@ -378,7 +398,7 @@ export function drawFogBanks(ctx, canvas, time, budget) {
     const width = Number(canvas.width) || 0;
     const height = Number(canvas.height) || 0;
     if (width < 2 || height < 2) return 0;
-    const banks = fogBanks(time, budget.fogBanks);
+    const banks = fogBanks(time, budget.fogBanks, { width, height });
     ctx.save();
     // A low-contrast veil ties the local banks into one readable weather state.
     // Without it five radial sprites over bright forest read as clear weather.
@@ -621,7 +641,11 @@ export function drawWaterMotion(ctx, canvas, camera, zoom, time, budget) {
         // a field of static ticks. The arc keeps its authored span and only its
         // start angle advances.
         const start = (Number(time) || 0) * 0.35 + (sample.phase || 0);
-        ctx.arc(sample.x, sample.y, sample.radius, start, start + Math.PI * 0.78 * sample.sweep);
+        // A negative sweep reverses the playhead; pass anticlockwise so the
+        // highlight keeps its short authored span instead of drawing the long
+        // way round the circle.
+        ctx.arc(sample.x, sample.y, sample.radius, start,
+            start + Math.PI * 0.78 * sample.sweep, sample.sweep < 0);
         ctx.stroke();
     }
     ctx.restore();
