@@ -10,10 +10,17 @@
 
 export const DETAIL_SETTLE_MS = 140;
 
+// The authored forest tier is complete before the first frame of the restored
+// 0.52–0.58 band. The old 0.55 boundary split that band into a coarse and a
+// dense half; the ramp now sits below it and every tier below is complete by
+// 0.52, so a player zooming through the band sees one stable wood.
+export const FOREST_TIER_START = 0.46;
+export const FOREST_TIER_FULL = 0.52;
+
 export function detailStepForZoom(zoom) {
     const value = Number(zoom);
     if (!Number.isFinite(value) || value <= 0) return 1;
-    return value < 0.16 ? 9 : value < 0.3 ? 6 : value < 0.55 ? 4 : value < 1.0 ? 2 : 1;
+    return value < 0.16 ? 9 : value < 0.3 ? 6 : value < FOREST_TIER_START ? 4 : value < 1.0 ? 2 : 1;
 }
 
 // Trees use a coarser lattice only at landscape distance. At district zoom
@@ -31,8 +38,12 @@ export function treeStepForZoom(zoom) {
 // it samples the half-tile candidate lattice in `terrain.js` instead.
 export function treeClusterStepForZoom(zoom) {
     const value = Number(zoom);
-    if (Number.isFinite(value) && value >= 0.55) return 1;
-    return Math.max(2, detailStepForZoom(value));
+    if (!Number.isFinite(value) || value <= 0) return 2;
+    // The impostor lattice may only become dense once the mass layer is
+    // effectively invisible. Moving it at the old 0.55 simultaneously with a
+    // still half-opaque mass layer quadrupled the groves in one frame.
+    if (treeLodBlend(value) >= 0.98) return Math.max(2, detailStepForZoom(value));
+    return Math.max(2, detailStepForZoom(Math.min(value, FOREST_TIER_START - 0.001)));
 }
 
 // Below the rooftops threshold the grove is a canopy mass/impostor. At
@@ -41,17 +52,18 @@ export function treeClusterStepForZoom(zoom) {
 // extras (fauna, icons, understorey) that belong to one tier.
 export function treeClusterLodForZoom(zoom) {
     const value = Number(zoom);
-    return Number.isFinite(value) && value >= 0.55 ? "canopy" : "mass";
+    return Number.isFinite(value) && value >= FOREST_TIER_START ? "canopy" : "mass";
 }
 
-// Complementary mass/canopy alpha over the old 0.55 art boundary. At 0.50 the
-// impostor groves are fully opaque, at 0.60 the authored crowns are, and every
-// wheel step between paints both so the tier swap is no longer a pop.
+// Complementary mass/canopy alpha. The handoff finishes before 0.52, where the
+// authored crowns are fully opaque and the mass layer is gone. Below 0.46 the
+// wood is still a mass silhouette; between the two every wheel step paints both
+// so the tier swap has no single-frame pop.
 export function treeLodBlend(zoom) {
     const value = Number(zoom);
-    if (!Number.isFinite(value) || value <= 0.5) return 0;
-    if (value >= 0.6) return 1;
-    return (value - 0.5) / 0.1;
+    if (!Number.isFinite(value) || value <= FOREST_TIER_START) return 0;
+    if (value >= FOREST_TIER_FULL) return 1;
+    return (value - FOREST_TIER_START) / (FOREST_TIER_FULL - FOREST_TIER_START);
 }
 
 function unsignedHash(value) {

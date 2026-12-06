@@ -223,6 +223,45 @@ async function scenePixelStats() {
     });
 }
 
+// The forest-tier proof must not mix in entity LOD. The keep and its district
+// labels crossfade at 0.55, which is exactly the forest band under test; those
+// tiles are UI, not the wood. Sample the authored terrain surface alone.
+async function sceneTerrainPixelStats() {
+    return page.evaluate(() => {
+        const terrain = document.getElementById("terrain-canvas");
+        const width = terrain.width;
+        const height = terrain.height;
+        // Read the terrain surface itself. Copying it into a scratch canvas
+        // first can observe a superseded GPU texture during a zoom handoff.
+        const ctx = terrain.getContext("2d");
+        const data = ctx.getImageData(0, 0, width, height).data;
+        let sum = 0;
+        let sumSquares = 0;
+        let green = 0;
+        let samples = 0;
+        for (let y = 0; y < height; y += 8) {
+            for (let x = 0; x < width; x += 8) {
+                const index = (y * width + x) * 4;
+                const red = data[index];
+                const greenChannel = data[index + 1];
+                const blue = data[index + 2];
+                const luma = red * 0.2126 + greenChannel * 0.7152 + blue * 0.0722;
+                sum += luma;
+                sumSquares += luma * luma;
+                if (greenChannel > red + 8 && greenChannel > blue + 4) green += 1;
+                samples += 1;
+            }
+        }
+        const mean = sum / Math.max(1, samples);
+        return {
+            mean,
+            variance: sumSquares / Math.max(1, samples) - mean * mean,
+            greenShare: green / Math.max(1, samples),
+            samples,
+        };
+    });
+}
+
 async function sceneWaterShare() {
     return page.evaluate(() => {
         const main = document.getElementById("canvas");
@@ -489,6 +528,30 @@ try {
             }
         }
         if (!forest) throw new Error("The optical proof found no real forest tile.");
+        // The restored-band proof needs a wood, not a wood beside the keep. The
+        // keep and its district labels crossfade at exactly 0.55; framing that
+        // handoff would mix UI entity tiers into the forest luma comparison.
+        // Score a deep forest tile by its own 7×7 canopy and distance to town.
+        let fadeForest = null;
+        let fadeScore = -Infinity;
+        for (let y = 6; y < height - 6; y += 2) {
+            for (let x = 6; x < width - 6; x += 2) {
+                const node = getResourceNodeAt(x, y);
+                if (!node?.forestCapacity || !state.explored[x]?.[y]) continue;
+                let canopy = 0;
+                let town = 0;
+                for (let dy = -3; dy <= 3; dy += 2) {
+                    for (let dx = -3; dx <= 3; dx += 2) {
+                        canopy += Number(getResourceNodeAt(x + dx, y + dy)?.forestCapacity) || 0;
+                    }
+                }
+                const buildingDistance = Math.hypot(x - building.x, y - building.y);
+                if (buildingDistance < 9) continue;
+                const score = canopy * 10 + buildingDistance;
+                if (score > fadeScore) { fadeScore = score; fadeForest = { x, y }; }
+            }
+        }
+        if (!fadeForest) throw new Error("The optical proof found no deep forest tile.");
 
         const focus = (tile, zoom) => {
             state.zoom = zoom;
@@ -508,6 +571,7 @@ try {
             person: person ? { x: Math.floor(person.x), y: Math.floor(person.y), id: person.id } : null,
             water,
             forest,
+            fadeForest,
         };
     });
     console.log("Optical scene: " + JSON.stringify(scene));
@@ -739,33 +803,194 @@ try {
     assert.notEqual(forestDusk.hash, forestNoon.hash,
         "the canopy pools must move when only the sun moves");
 
-    // 1.6.10: the baked forest floor used to appear at exactly 0.55. Frame the
-    // same wood on both sides of that old threshold and at it: the composed
-    // pixels must change on each step without a hard swap. The unit test pins
-    // the monotonic ramp; these frames prove the ramp reaches real canvas.
+    // 1.6.10: the restored 0.52–0.58 band must render the same complete forest
+    // tier as the next zoom step in. Frame the approach (.46/.49/.50), the band
+    // (.52/.55/.58) and the old endpoint (.60): each step must stay continuous,
+    // while .52/.55/.58 must all report one complete authored tier.
     const forestFadeShots = [];
-    for (const zoom of [0.50, 0.545, 0.55, 0.555, 0.60]) {
-        await evaluateScene({ hour: 12, weather: "clear", day: 150, season: 1, tile: scene.forest, zoom, refresh: true });
+    for (const zoom of [0.46, 0.49, 0.50, 0.52, 0.55, 0.58, 0.60]) {
+        await evaluateScene({ hour: 12, weather: "clear", day: 150, season: 1, tile: scene.fadeForest, zoom, refresh: true });
         await page.waitForTimeout(900);
         await waitForTerrain();
         const frame = await capture("forest-fade-" + String(zoom).replace(".", "-"),
-            "Woods · zoom " + zoom.toFixed(2) + " · detail fade", { zoom });
-        frame.pixels = await scenePixelStats();
+            "Woods · zoom " + zoom.toFixed(2) + " · restored detail", { zoom });
+        frame.pixels = await sceneTerrainPixelStats();
+        // Steady presented frames after the restored bake is complete. This is
+        // the full-strength existing 33 ms budget, measured in the real browser.
+        await page.evaluate(async () => {
+            const { state } = await import("./js/core/state.js");
+            state.performanceProbe = { frames: [], limit: 200000, lastPresentedAt: 0, lastRenderedAt: 0 };
+        });
+        await page.waitForTimeout(1200);
+        frame.forest = await page.evaluate(async (zoom) => {
+            const { state } = await import("./js/core/state.js");
+            const grid = await import("./js/presentation/rendering/terrain-detail-grid.js");
+            const { forestDetailFade } = await import("./js/presentation/rendering/terrain.js");
+            const frames = state.performanceProbe?.frames?.slice() || [];
+            const intervals = frames.map(entry => Number(entry.intervalMs) || 0)
+                .sort((a, b) => a - b);
+            const p95 = intervals.length
+                ? intervals[Math.min(intervals.length - 1, Math.ceil(intervals.length * 0.95) - 1)]
+                : null;
+            return {
+                stats: state.terrainForestBuildStats || null,
+                tiers: {
+                    detailStep: grid.detailStepForZoom(zoom),
+                    referenceDetailStep: grid.detailStepForZoom(0.95),
+                    treeBlend: grid.treeLodBlend(zoom),
+                    clusterLod: grid.treeClusterLodForZoom(zoom),
+                    detailFade: forestDetailFade(zoom),
+                },
+                frameP95: p95,
+                sampledFrames: intervals.length,
+            };
+        }, zoom);
         forestFadeShots.push(frame);
     }
     assert.equal(new Set(forestFadeShots.map(frame => frame.hash)).size, forestFadeShots.length,
         "every forest-fade frame must be visually distinct");
     const meanByZoom = forestFadeShots.map(frame => frame.pixels.mean);
     for (let index = 1; index < meanByZoom.length; index++) {
-        // The 0.55 step composes three tiers with the end of the tree blend:
-        // the base raster's 4→2 density, the impostor anchor grid's 4→2
-        // density and the jungle understory. The blend itself is monotonic and
-        // both art layers are present, but the composed step is bounded, not
-        // zero; a full art swap still fails this bound.
+        // The ramp into the restored band is continuous. The band itself is
+        // complete from 0.52 on, so no frame swaps from a coarse impostor wood
+        // to a half-transparent authored one.
         assert.ok(Math.abs(meanByZoom[index] - meanByZoom[index - 1]) < 12,
             "the detail and tree-art fades must not swap the whole wood in one step: "
             + JSON.stringify(meanByZoom));
     }
+    const byZoom = new Map(forestFadeShots.map(frame => [frame.zoom, frame]));
+    for (const zoom of [0.52, 0.55, 0.58]) {
+        const frame = byZoom.get(zoom);
+        assert.ok(frame?.forest, "the " + zoom + " frame must record its completed bake");
+        const tiers = frame.forest.tiers;
+        assert.equal(tiers.detailStep, tiers.referenceDetailStep,
+            "the restored band must use the same base raster as the next step in at " + zoom);
+        assert.equal(tiers.treeBlend, 1, "the authored canopy must be complete at " + zoom);
+        assert.equal(tiers.clusterLod, "canopy", "the canopy tier must own the extras at " + zoom);
+        assert.equal(frame.forest.stats.fadeWrappersCreated, 0,
+            "a complete restored bake must not allocate a fading wrapper at " + zoom);
+        assert.ok(frame.forest.stats.treeDraws > 0,
+            "the restored bake must actually draw the wood at " + zoom);
+        assert.ok(frame.forest.stats.understoryPasses > 0,
+            "the restored bake must draw the understory at " + zoom);
+        // The bake that follows the 0.50 partial fade used to inherit its
+        // leftover context alpha, producing a washed-out first .52 raster.
+        // Guard the actual pixels, not only the tier constants.
+        assert.ok(frame.pixels.mean > 90,
+            "the first complete bake must not inherit a partial fade at " + zoom
+            + ": " + frame.pixels.mean.toFixed(2));
+        assert.ok(frame.forest.sampledFrames >= 60,
+            "the browser frame sample at " + zoom + " is too short: " + frame.forest.sampledFrames);
+        assert.ok(frame.forest.frameP95 <= 33,
+            "the restored band must stay inside the full 33 ms frame budget at " + zoom
+            + ": " + frame.forest.frameP95);
+    }
+    // One real transition bake exercises the cached wrapper. It must reuse a
+    // handful of wrappers hundreds of times instead of creating one per tile.
+    const transition = byZoom.get(0.49);
+    assert.ok(transition?.forest, "the 0.49 transition bake must be recorded");
+    assert.ok(transition.forest.stats.fadeWrappersCreated <= 8,
+        "one transition bake may create only a handful of alpha wrappers: "
+        + transition.forest.stats.fadeWrappersCreated);
+    assert.ok(transition.forest.stats.fadeWrappersReused > transition.forest.stats.fadeWrappersCreated * 20,
+        "the transition bake must reuse wrappers far more often than it creates them: "
+        + JSON.stringify(transition.forest.stats));
+
+    // The restored band must include the jungle understory at full strength.
+    // Switch the real stand to its tropical derivation, rebuild the same wood at
+    // 0.55, and count the jungle layer that actually reached the bake.
+    const previousClimate = await page.evaluate(async () => {
+        const { state } = await import("./js/core/state.js");
+        return state.worldOptions?.climate || "temperate";
+    });
+    await page.evaluate(async ({ forest }) => {
+        const { state } = await import("./js/core/state.js");
+        const { clampCamera } = await import("./js/presentation/camera.js");
+        const { CELL } = await import("./js/core/config.js");
+        state.worldOptions = { ...state.worldOptions, climate: "tropical" };
+        state.zoom = 0.55;
+        state.zoomTarget = 0.55;
+        state.zoomAnchor = null;
+        state.camera.x = (forest.x + 0.5) * CELL * 0.55 - state.canvas.width / 2;
+        state.camera.y = (forest.y + 0.5) * CELL * 0.55 - state.canvas.height / 2;
+        clampCamera();
+        state.terrainCacheRevision = (Number(state.terrainCacheRevision) || 0) + 1;
+    }, { forest: scene.fadeForest });
+    await page.waitForTimeout(1200);
+    await waitForTerrain();
+    const jungleFrame = await capture("forest-jungle-055",
+        "Woods · zoom 0.55 · jungle understory restored", { zoom: 0.55, climate: "tropical" });
+    jungleFrame.jungle = await page.evaluate(async () => {
+        const { state } = await import("./js/core/state.js");
+        return state.terrainForestBuildStats || null;
+    });
+    assert.ok(jungleFrame.jungle?.jungleUnderstoryCalls > 0,
+        "the 0.55 jungle bake must paint the understory layer: "
+        + JSON.stringify(jungleFrame.jungle));
+    await page.evaluate(async (previousClimate) => {
+        const { state } = await import("./js/core/state.js");
+        state.worldOptions = { ...state.worldOptions, climate: previousClimate };
+        state.terrainCacheRevision = (Number(state.terrainCacheRevision) || 0) + 1;
+    }, previousClimate);
+    await page.waitForTimeout(900);
+    await waitForTerrain();
+
+    // Pixel equivalence of the cached wrapper path and an explicitly faded raw
+    // context. The restored frames pass alpha 1; the same harness also checks
+    // the transition fade where wrappers are actually created.
+    const wrapperPixels = await page.evaluate(async () => {
+        const { fadingContext, forestDetailFade } = await import("./js/presentation/rendering/terrain.js");
+        const canvas = document.createElement("canvas");
+        canvas.width = 48;
+        canvas.height = 48;
+        const ctx = canvas.getContext("2d");
+        const paint = (fade, cached) => {
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.globalAlpha = 1;
+            ctx.clearRect(0, 0, 48, 48);
+            const target = cached ? fadingContext(ctx, fade) : ctx;
+            const authored = [[0.55, "rgb(24, 86, 42)"], [0.32, "rgb(146, 170, 89)"], [0.8, "rgb(58, 44, 28)"]];
+            for (let index = 0; index < authored.length; index++) {
+                const [alpha, colour] = authored[index];
+                target.fillStyle = colour;
+                target.globalAlpha = cached ? alpha : alpha * fade;
+                target.fillRect(index * 12, index * 9, 20, 18);
+            }
+            const data = ctx.getImageData(0, 0, 48, 48).data;
+            let hash = 2166136261;
+            for (const value of data) hash = Math.imul(hash ^ value, 16777619);
+            return { hash: hash >>> 0, alpha: ctx.globalAlpha };
+        };
+        // The restored band bakes at alpha 1. Exercise the wrapper at those
+        // same zoom levels with a representative fade so the equivalence check
+        // is not a no-op there, and keep the real transition fade as well.
+        const samples = [];
+        for (const sample of [
+            { zoom: 0.52, wrapperFade: 0.35 },
+            { zoom: 0.55, wrapperFade: 0.5 },
+            { zoom: 0.58, wrapperFade: 0.65 },
+            { zoom: 0.49, wrapperFade: forestDetailFade(0.49) },
+        ]) {
+            const bakeFade = forestDetailFade(sample.zoom);
+            const raw = paint(sample.wrapperFade, false);
+            const cached = paint(sample.wrapperFade, true);
+            samples.push({
+                zoom: sample.zoom,
+                bakeFade,
+                fade: sample.wrapperFade,
+                raw, cached,
+                equal: raw.hash === cached.hash && raw.alpha === cached.alpha,
+            });
+        }
+        return samples;
+    });
+    for (const sample of wrapperPixels) {
+        assert.ok(sample.equal,
+            "the cached wrapper and the explicit raw fade must be pixel-identical at "
+            + sample.zoom + ": " + JSON.stringify(sample));
+    }
+    assert.ok(wrapperPixels[0].bakeFade === 1 && wrapperPixels[1].bakeFade === 1 && wrapperPixels[2].bakeFade === 1,
+        "the restored band must bake at full opacity");
 
     // 1.6.2/1.6.10: moving only the sun, without the proof's explicit refresh,
     // must invalidate the settled canopy raster through the real content key
@@ -1064,7 +1289,7 @@ try {
         figcaption b{display:block;color:#f1e4bf;font-size:10px}figcaption span{color:#91a18e}
     </style></head><body>
         <h1>1.6 Optische Qualität</h1>
-        <p>Real paused realm · seed ${seed} · building ${scene.building.x},${scene.building.y} · water ${scene.water.x},${scene.water.y} (${scene.water.type}) · forest ${scene.forest.x},${scene.forest.y} (${scene.forest.label}) · Canvas2D reference</p>
+        <p>Real paused realm · seed ${seed} · building ${scene.building.x},${scene.building.y} · water ${scene.water.x},${scene.water.y} (${scene.water.type}) · forest ${scene.forest.x},${scene.forest.y} (${scene.forest.label}) · deep forest ${scene.fadeForest.x},${scene.fadeForest.y} · Canvas2D reference</p>
         <div class="grid">${tiles}</div>
     </body></html>`, { waitUntil: "load" });
     await sheet.waitForTimeout(120);
@@ -1084,13 +1309,19 @@ try {
             entityLodBlends: frame.entityLodBlends ?? 0,
             terrain: frame.terrain,
             optical: frame.optical,
+            forest: frame.forest ?? null,
+            jungle: frame.jungle ?? null,
         })),
         fogPixels: { clear: clearPixels, fog: fogPixels },
         buildingPixels: { noon: noonPixels, dusk: duskPixels, night: nightPixels },
         waterPixels: waterShare,
         waterCrop: { a: waterCropA, b: waterCropB },
         cameraWindows: { manual: manualWindows, raf: rafWindows },
-        forestFadePixels: forestFadeShots.map(frame => ({ zoom: frame.zoom, mean: frame.pixels.mean, hash: frame.hash })),
+        forestFadePixels: forestFadeShots.map(frame => ({
+            zoom: frame.zoom, mean: frame.pixels.mean, hash: frame.hash, forest: frame.forest,
+        })),
+        jungleUnderstory: { hash: jungleFrame.hash, stats: jungleFrame.jungle },
+        wrapperPixels,
         shadowLuma,
         points: {
             "1.6.1": "Rooftops, district footprints, trees, every visible person and the WebGL ground shader share one daily solar vector and one horizon ramp. A roof now casts the projected hull of its footprint and its sweep, with a per-type body height, a low-sun penumbra, a sky-tinted fill and a contact rim; the frames count the hulls that actually reached the canvas. The sun is on the horizon at 06:00/18:00, so golden hour throws a footprint more than twice the noon reach; the district frames prove the projected bar moves with it. Fog softens and widens every caster without rotating it, and no solar footprint survives below the horizon. Every visible body above the miniature fade threshold and outside the deliberately pool-free district badge band paints one sun-facing ground pool through paintEntityShadow(), counted per frame.",
@@ -1101,7 +1332,7 @@ try {
             "1.6.6": "Water frame pair records live hydrology ripples over a real shallow sea; floodplain ground is excluded and the sampler has a hard examination cap.",
             "1.6.7": "Pollen, firefly, leaf and frost frames record seasonal ambient particles.",
             "1.6.8": "Every frame records the continuous aerial-perspective alpha; the landscape frame is the strongest.",
-            "1.6.9": "Five real zoom frames record their continuously reduced overlay budgets, including the capped empty-water scan.",
+            "1.6.9": "The restored 0.52–0.58 forest band uses the same 2-tile base lattice, full authored canopy and canopy extras as 0.95. The impostor lattice no longer quadruples while visible and is gone by 0.52, and the jungle understory paints at 0.55. Real frame samples at 0.52/0.55/0.58 stay under the full 33 ms p95 budget; the transition bake at 0.49 creates at most eight alpha wrappers and reuses each many times.",
             "1.6.10": "Every entity LOD boundary is traversed in five frames across a symmetric continuous-zoom window. At 0.14 landscape dots fade into district badges and district bars fade in; at 0.55 district bars fade into authored roofs and badges into bodies; at 1.55 bodies fade into top-down figures; the 4.4 optical boundary is included with no entity double-draw. The centre frames record entityLodBlends > 0 for the three real handoffs; consecutive composed-frame luma deltas stay within 2.5× their median, so no boundary contains a hard optical or entity jump. The production camera is also traced at 60 fps from 0.09 to 5.4 and again through the browser's real rAF loop after a preset target change: both spend at least six consecutive frames in every handoff window with no weight step above 0.2, so a preset click cannot skip the blend. The paired 23:00 fog frames on day 299 and 301 record the continuous night veil (delta under 0.01) and moving fog banks across the calendar boundary.",
         },
         zoomTrace,

@@ -42,10 +42,10 @@ import { snowProfileAt } from '../../world/snow-ecology.js';
 import { drawSnowDetails, drawSnowGround, drawSnowTree, drawSnowWater } from './snow-render.js';
 import { grasslandUseAt } from '../../systems/grassland-use.js';
 import {
-    DETAIL_SETTLE_MS, alignToWorldGrid, detailLayerTransform, detailStepForZoom,
-    transformedLayerRect, treeClusterCount, treeClusterLayout, treeClusterLodForZoom,
-    treeClusterRoll, treeClusterSeed, treeLodBlend, treeScatterChance, treeStepForZoom,
-    visibleTileBounds,
+    DETAIL_SETTLE_MS, FOREST_TIER_FULL, FOREST_TIER_START, alignToWorldGrid, detailLayerTransform,
+    detailStepForZoom, transformedLayerRect, treeClusterCount, treeClusterLayout,
+    treeClusterLodForZoom, treeClusterRoll, treeClusterSeed, treeClusterStepForZoom,
+    treeLodBlend, treeScatterChance, treeStepForZoom, visibleTileBounds,
 } from './terrain-detail-grid.js';
 import { getResourceNodeAt } from '../../systems/resource-geography.js';
 import { treeVegetationHedgeAt, treeVegetationSaplingsAt, treeVegetationStumpsAt } from '../../systems/tree-vegetation.js';
@@ -61,8 +61,9 @@ import { FOREST_DANGER_ICONS, FOREST_USE_ICONS } from '../../world/forest-presen
 
 // The forest floor used to appear at one zoom value (0.55). Raster detail is
 // baked, so the fade has to live in the bake: the soil/litter wash and the
-// canopy shade are multiplied by this factor, which is 0 at 0.5 and 1 at 0.6.
-// That removes the binary pop while keeping the far map free of floor work.
+// canopy shade are multiplied by this factor, which is 0 at 0.46 and 1 at
+// 0.52. The restored band starts fully detailed; only the approach to it is
+// crossfaded, so 0.55 no longer carries a half-strength forest.
 export function zoomFade(value, start, end) {
     const zoom = Number(value);
     if (!Number.isFinite(zoom) || zoom <= start) return 0;
@@ -71,7 +72,7 @@ export function zoomFade(value, start, end) {
 }
 
 export function forestDetailFade(zoom) {
-    return zoomFade(zoom, 0.5, 0.6);
+    return zoomFade(zoom, FOREST_TIER_START, FOREST_TIER_FULL);
 }
 
 // A fading proxy makes the whole authored forest detail obey one bake-time
@@ -624,7 +625,7 @@ const FOREST_SIGHT_MIN_DISTANCE = 2.1;
 // Cache-build diagnostics. These are written only while a decoration raster is
 // being built, never on a presented frame, and keep the close pass honest about
 // how many visible tiles it actually visited.
-function snapshotForestRenderStats(revision = Number(state.terrainCacheRevision) || 0) {
+function snapshotForestRenderStats(revision = Number(state.terrainCacheRevision) || 0, fadeCreated = 0, fadeReused = 0) {
     // One frozen record per completed raster. Browser proofs can read the work
     // of a finished build instead of sampling a half-reset live counter. The
     // revision is captured when the build starts, so an old detailed raster
@@ -646,6 +647,13 @@ function snapshotForestRenderStats(revision = Number(state.terrainCacheRevision)
         closeInsectTiles: Number(state.terrainCloseInsectTiles) || 0,
         closeFaunaTiles: Number(state.terrainCloseFaunaTiles) || 0,
         treeDraws: Number(state.terrainTreeDraws) || 0,
+        jungleUnderstoryCalls: Number(state.terrainJungleUnderstoryCalls) || 0,
+        // Real per-bake wrapper work, not a cumulative process counter. At the
+        // restored band both fades are complete, so a bake legitimately creates
+        // zero wrappers; a transition bake must reuse one per alpha hundreds of
+        // times instead of allocating once per forest tile.
+        fadeWrappersCreated: Math.max(0, Number(fadeCreated) || 0),
+        fadeWrappersReused: Math.max(0, Number(fadeReused) || 0),
     });
 }
 
@@ -667,6 +675,7 @@ function resetTerrainDetailStats() {
     state.terrainForestBirdPasses = 0;
     state.terrainForestDetailPasses = 0;
     state.terrainForestFaunaPasses = 0;
+    state.terrainJungleUnderstoryCalls = 0;
 }
 
 function detailWorldKey() {
@@ -742,6 +751,7 @@ function beginDetailBuild(zoom, cam, canvas, key, worldKey, surfaceCtx = null) {
         stagingCtx = detailStageCtx;
     }
     if (!stagingCtx) return null;
+    resetCanvasDrawState(stagingCtx);
     const setupStart = performance.now();
     // Fill the same base colour drawBakedGround uses, so the bands that have
     // not been painted yet read as dark ground rather than as a transparent
@@ -756,6 +766,7 @@ function beginDetailBuild(zoom, cam, canvas, key, worldKey, surfaceCtx = null) {
     }
     state.terrainTreeDraws = 0;
     resetTerrainDetailStats();
+    const fadeAtStart = fadingContextStatsForTest();
     const setupMs = performance.now() - setupStart;
     const build = {
         staging, stagingCtx, zoom,
@@ -779,6 +790,7 @@ function beginDetailBuild(zoom, cam, canvas, key, worldKey, surfaceCtx = null) {
         baseY: 0,
         fogDuringBase: visible,
         toothDone: false,
+        fadeAtStart,
         startedAt: setupStart,
         workMs: setupMs,
         steps: 0,
@@ -806,6 +818,20 @@ function drawBakedGroundBand(ctx, zoom, cam, canvas, top, bottom, quality = "low
     ctx.restore();
 }
 
+// A bake paints through helpers that set globalAlpha and sometimes leave it
+// behind (the fading proxy deliberately scales absolute alpha). Both staging
+// and visible surfaces are reused across bakes, so a partial-fade bake used to
+// hand the next full-detail bake a context at e.g. 2/3 alpha: a .50 -> .52
+// zoom step produced a washed-out forest raster for one bake. Reset the draw
+// state before every bake and before compositing a finished stage.
+function resetCanvasDrawState(ctx) {
+    if (!ctx) return;
+    if (typeof ctx.reset === "function") ctx.reset();
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+    if ("filter" in ctx) ctx.filter = "none";
+}
+
 function finishDetailBuild(surfaceCtx) {
     const build = detailBuild;
     if (!build) return false;
@@ -814,6 +840,9 @@ function finishDetailBuild(surfaceCtx) {
         drawFogOfWar(build.stagingCtx, build.zoom, { x: build.camX, y: build.camY }, {
             width: build.width, height: build.height,
         });
+        // Composite at full alpha over a cleared surface. Neither the reused
+        // surface nor the staging bake may leak a stale fade into this copy.
+        resetCanvasDrawState(surfaceCtx);
         surfaceCtx.clearRect(0, 0, detailCanvas.width, detailCanvas.height);
         surfaceCtx.drawImage(build.staging, 0, 0);
     }
@@ -831,7 +860,10 @@ function finishDetailBuild(surfaceCtx) {
     state.terrainCanvasEl.style.transform = "translate(0px, 0px) scale(1)";
     state.terrainCanvasEl.style.opacity = "1";
     setDetailEdgeMask(state.terrainCanvasEl, false);
-    snapshotForestRenderStats(build.revision);
+    const fadeAtFinish = fadingContextStatsForTest();
+    snapshotForestRenderStats(build.revision,
+        fadeAtFinish.created - build.fadeAtStart.created,
+        fadeAtFinish.reused - build.fadeAtStart.reused);
     detailBuild = null;
     return true;
 }
@@ -985,13 +1017,15 @@ function overlayStageSurface(canvas) {
 function startOverlayBuild(zoom, cam, canvas, key, worldKey, renderScale, signature) {
     const stage = overlayStageSurface(canvas);
     if (!stage) return false;
+    resetCanvasDrawState(stage);
     stage.clearRect(0, 0, overlayStageCanvas.width, overlayStageCanvas.height);
     state.terrainTreeDraws = 0;
     resetTerrainDetailStats();
+    const fadeAtStart = fadingContextStatsForTest();
     overlayBuild = {
         stage, zoom, camX: cam.x, camY: cam.y, key, worldKey, renderScale,
         revision: Number(state.terrainCacheRevision) || 0,
-        width: canvas.width, height: canvas.height, signature,
+        width: canvas.width, height: canvas.height, signature, fadeAtStart,
         cursor: { x: null, y: null }, startedAt: performance.now(), workMs: 0,
     };
     state.terrainDecorationBuildMs = 0;
@@ -1013,6 +1047,7 @@ function advanceOverlayBuild(canvas) {
     state.terrainDecorationBuildMs = Math.round(build.workMs);
     state.terrainBuildThisFrame = stepMs;
     if (!done) return false;
+    resetCanvasDrawState(overlayCtx);
     overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
     overlayCtx.drawImage(overlayStageCanvas, 0, 0);
     overlayState = {
@@ -1021,7 +1056,10 @@ function advanceOverlayBuild(canvas) {
         width: build.width, height: build.height,
     };
     state.terrainCacheMisses = (Number(state.terrainCacheMisses) || 0) + 1;
-    snapshotForestRenderStats(build.revision);
+    const fadeAtFinish = fadingContextStatsForTest();
+    snapshotForestRenderStats(build.revision,
+        fadeAtFinish.created - build.fadeAtStart.created,
+        fadeAtFinish.reused - build.fadeAtStart.reused);
     overlayBuild = null;
     return true;
 }
@@ -1990,11 +2028,10 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
     // is world-anchored and aligned to the detail lattice, so a sliced rebuild
     // visits each grove exactly once and panning cannot shift a crown.
     const clusterLod = treeClusterLodForZoom(zoom);
-    // The impostor grove inherits the coarse detail lattice. At 0.55 that
-    // lattice steps 4→2, so the groves per area quadruple while the mass layer
-    // is still half opaque. This density step remains a known residual of the
-    // composed 0.55 change; the alpha crossfade itself is continuous.
-    const massStep = Math.max(2, detailStepForZoom(zoom));
+    // The impostor grove keeps the coarse lattice for as long as it is visible.
+    // Its dense step is only allowed once the mass layer has faded out, so the
+    // old 0.55 density jump cannot land on a half-opaque canopy.
+    const massStep = treeClusterStepForZoom(zoom);
     const massGridX = alignToWorldGrid(bounds.startX, massStep);
     const massGridY = alignToWorldGrid(bounds.startY, massStep);
     const treeBlend = treeLodBlend(zoom);
@@ -2359,10 +2396,12 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                 // same stand, species mix and season feed both, so a conifer
                 // cell stays a conifer wood and a rainforest cell stays wet,
                 // broad-leaved and multi-storey.
-                // Both tree-art layers overlap across 0.50–0.60 instead of
+                // Both tree-art layers overlap across 0.46–0.52 instead of
                 // swapping at 0.55. The close canopy is sampled on every tile;
                 // the impostor grove keeps its own coarse anchors, so the two
                 // lattices stay independent and each fades complementarily.
+                // By 0.52 the authored layer is complete and the restored band
+                // draws it alone.
                 if (treeBlend > 0.002) {
                     drawCanopyScatter({
                         ctx: fadingContext(ctx, treeBlend), cam, x, y, cellPx, stand, zoom, temp, moisture: m,
@@ -2370,11 +2409,16 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                     });
                 }
                 if (clusterLod === "canopy") {
-                    if (stand.jungle && zoom >= 0.5 && s1 > 0.42) {
+                    // The understory is authored detail like the floor and
+                    // canopy. Fade it with the same bake alpha instead of
+                    // switching it on at 0.50, where the tropical band could
+                    // gain a whole fern storey in one zoom step.
+                    if (stand.jungle && forestFade > 0.002 && s1 > 0.42) {
                         const jungleProbe = state.performanceProbe?.jungle;
                         const jungleStarted = jungleProbe ? performance.now() : 0;
-                        drawJungleUnderstory(ctx, px - cellPx * 0.12, py - cellPx * 0.12,
+                        drawJungleUnderstory(forestCtx, px - cellPx * 0.12, py - cellPx * 0.12,
                             cellPx * 1.2, stand, s1, s2, s3);
+                        state.terrainJungleUnderstoryCalls = (Number(state.terrainJungleUnderstoryCalls) || 0) + 1;
                         if (jungleStarted) {
                             const elapsed = performance.now() - jungleStarted;
                             jungleProbe.understoryCalls += 1;
@@ -2425,7 +2469,7 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                 if (stand.clearing > 0.28) {
                     if (zoom >= 0.34) drawForestClearing(ctx, px, py, cellPx, stand, s1, s2, dayOfYear, climateKey);
                     if (zoom >= 0.8 && s2 > 0.55) drawCanopyLight(ctx, px, py, cellPx, stand, s1, tick, sun);
-                } else if (zoom >= 0.5 && s1 > 0.42 && !stand.jungle) {
+                } else if (forestFade > 0.002 && s1 > 0.42 && !stand.jungle) {
                     // Sampled crowns do not occupy every tile. The stand's own
                     // fern/shrub/berry layer fills the spaces between them
                     // without planting another tree on every tile.

@@ -6,20 +6,23 @@ import { buildingShadowFor, seasonalSunStrength, solarVector } from "../../js/pr
 import { terrainSunState } from "../../js/presentation/rendering/terrain-webgl.js";
 import { fadingContext, fadingContextStatsForTest, forestDetailFade } from "../../js/presentation/rendering/terrain.js";
 
-test("the forest floor fades across the detail threshold instead of popping", () => {
+test("the forest floor fades in below the restored band and is full by 0.52", () => {
     assert.equal(forestDetailFade(0.4), 0, "far map must keep the floor off");
-    assert.equal(forestDetailFade(0.5), 0, "the fade starts at 0.5");
-    assert.equal(forestDetailFade(0.6), 1, "the floor is fully baked at 0.6");
+    assert.equal(forestDetailFade(0.46), 0, "the fade starts below the restored band");
+    assert.ok(Math.abs(forestDetailFade(0.49) - 0.5) < 1e-9, "the midpoint is below 0.52");
+    assert.equal(forestDetailFade(0.52), 1, "the floor is fully baked at the restored band");
+    assert.equal(forestDetailFade(0.55), 1, "0.55 carries the complete floor");
     assert.equal(forestDetailFade(2.4), 1, "close zoom stays fully detailed");
     let previous = -1;
-    for (let zoom = 0.5; zoom <= 0.6001; zoom += 0.005) {
+    for (let zoom = 0.46; zoom <= 0.5201; zoom += 0.002) {
         const value = forestDetailFade(zoom);
         assert.ok(value >= 0 && value <= 1, "fade must stay a budget: " + value);
         assert.ok(value >= previous - 1e-9, "fade must be monotonic at " + zoom.toFixed(3));
         previous = value;
     }
-    assert.ok(forestDetailFade(0.55) > 0.45 && forestDetailFade(0.55) < 0.55,
-        "the old hard threshold is now the midpoint of a continuous ramp");
+    for (const zoom of [0.52, 0.55, 0.58, 0.6, 0.95]) {
+        assert.equal(forestDetailFade(zoom), 1, "no half-transparent restored wood at " + zoom);
+    }
 });
 
 test("a fading context scales every authored alpha, not only direct writes", () => {

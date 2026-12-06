@@ -16,18 +16,21 @@ import {
     visibleTileBounds,
 } from "../../js/presentation/rendering/terrain-detail-grid.js";
 
-test("the mass and canopy tree art crossfade instead of switching", () => {
-    assert.equal(treeLodBlend(0.49), 0, "the far wood must start as a mass");
-    assert.equal(treeLodBlend(0.5), 0, "the crossfade starts at 0.5");
-    assert.ok(Math.abs(treeLodBlend(0.55) - 0.5) < 1e-9,
-        "the old hard boundary is now half of each layer");
-    assert.equal(treeLodBlend(0.6), 1, "the authored canopy is complete at 0.6");
+test("the mass and canopy tree art crossfade below the restored band", () => {
+    assert.equal(treeLodBlend(0.45), 0, "the far wood must start as a mass");
+    assert.equal(treeLodBlend(0.46), 0, "the crossfade starts below the restored band");
+    assert.ok(Math.abs(treeLodBlend(0.49) - 0.5) < 1e-9,
+        "the midpoint sits below the first restored frame");
+    assert.equal(treeLodBlend(0.52), 1, "the authored canopy is complete at 0.52");
     let previous = -1;
-    for (let zoom = 0.5; zoom <= 0.6001; zoom += 0.005) {
+    for (let zoom = 0.46; zoom <= 0.5201; zoom += 0.002) {
         const value = treeLodBlend(zoom);
         assert.ok(value >= 0 && value <= 1);
         assert.ok(value >= previous - 1e-9, "tree blend must be monotonic");
         previous = value;
+    }
+    for (const zoom of [0.52, 0.55, 0.58, 0.6, 0.95]) {
+        assert.equal(treeLodBlend(zoom), 1, "the restored band draws one complete tier at " + zoom);
     }
 });
 
@@ -87,13 +90,17 @@ test("tree lattice is world-anchored and denser at district zoom", () => {
     assert.equal(alignToWorldGrid(first + 2, 2), first + 2);
 });
 
-test("grove cells snap to the detail lattice and only reach the canopy at rooftop zoom", () => {
+test("grove cells stay coarse while the mass layer shows and reach canopy by 0.52", () => {
     assert.equal(treeClusterStepForZoom(0.09), 9);
     assert.equal(treeClusterStepForZoom(0.3), 4);
-    assert.equal(treeClusterStepForZoom(0.55), 1);
-    assert.equal(treeClusterStepForZoom(0.95), 1);
-    assert.equal(treeClusterStepForZoom(2.4), 1);
+    assert.equal(treeClusterStepForZoom(0.49), 4,
+        "the visible mass layer must not quadruple mid-fade");
+    assert.equal(treeClusterStepForZoom(0.52), 2);
+    assert.equal(treeClusterStepForZoom(0.55), 2);
+    assert.equal(treeClusterStepForZoom(0.95), 2);
+    assert.equal(treeClusterStepForZoom(2.4), 2);
     assert.equal(treeClusterLodForZoom(0.3), "mass");
+    assert.equal(treeClusterLodForZoom(0.52), "canopy");
     assert.equal(treeClusterLodForZoom(0.55), "canopy");
     assert.equal(treeClusterLodForZoom(0.95), "canopy");
     assert.equal(treeClusterLodForZoom(2.4), "canopy");
@@ -168,9 +175,20 @@ test("zoom steps stay stable and do not introduce a camera phase", () => {
     assert.equal(detailStepForZoom(0.14), 9);
     assert.equal(detailStepForZoom(0.16), 6);
     assert.equal(detailStepForZoom(0.3), 4);
+    assert.equal(detailStepForZoom(0.459), 4);
+    assert.equal(detailStepForZoom(0.46), 2);
+    assert.equal(detailStepForZoom(0.52), 2);
     assert.equal(detailStepForZoom(0.55), 2);
+    assert.equal(detailStepForZoom(0.58), 2);
     assert.equal(detailStepForZoom(1), 1);
     assert.equal(detailStepForZoom(2.4), 1);
+    for (const zoom of [0.52, 0.55, 0.58]) {
+        assert.equal(detailStepForZoom(zoom), detailStepForZoom(0.95),
+            "the restored band must use the same base raster as the next step in at " + zoom);
+        assert.equal(treeClusterLodForZoom(zoom), "canopy");
+        assert.equal(treeClusterStepForZoom(zoom), treeClusterStepForZoom(0.95));
+        assert.equal(treeLodBlend(zoom), 1);
+    }
 });
 
 test("cached detail transform preserves every world point during pan", () => {

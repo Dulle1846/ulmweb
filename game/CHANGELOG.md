@@ -1,13 +1,65 @@
 # Kings & Cards — Version and Development History
 
-**Current production version:** `3.113.21`
-**Next development line:** `3.113.21-dev`
+**Current production version:** `3.113.22`
+**Next development line:** `3.113.22-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-12-06 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and same-SHA CI links.
+
+## 3.113.22 — The restored forest band
+
+The 0.55 wood was still the degraded band. The detail raster coarsened from a
+2-tile to a 4-tile sample at 0.55, the impostor anchor grid inherited that step
+and quadrupled its groves while the mass layer was still half opaque, and the
+jungle understory only entered at that boundary. The authored tier is now
+complete before the band starts: `FOREST_TIER_START = 0.46` and
+`FOREST_TIER_FULL = 0.52` own one continuous handoff. From 0.46 the base raster
+uses the same 2-tile step as 0.58 and 0.95, the authored canopy and its extras
+fade in through the same bake alpha, and the impostor lattice stays coarse
+until the mass layer is effectively gone (blend >= 0.98) before it may become
+dense. By 0.52 the authored canopy is alone. The jungle and temperate
+understory now fade with the same detail alpha instead of switching on at 0.50,
+so a tropical player crossing that zoom cannot gain a whole fern storey in one
+step.
+
+The real browser reference records the restored band at full strength. On a
+1000x700 Canvas2D viewport of a founded realm's ancient wood, 0.52 draws the
+same 2-tile base raster as 0.95, 853 authored tree draws and 62 understory
+passes; 0.55 draws 757 trees and 62 understory passes; 0.58 draws 757 trees. A
+tropical 0.55 bake paints the jungle understory 306 times. Presented-frame p95
+is 17.0 ms at 0.52, 17.0 ms at 0.55 and 17.0 ms at 0.58, inside the unchanged
+33 ms budget. The seven-frame fade sweep measures 95.52, 88.78, 88.71, 95.67,
+95.41, 94.58 and 94.48 luma at 0.46/0.49/0.50/0.52/0.55/0.58/0.60: the largest
+consecutive step is 6.96, below the existing 12-luma gate.
+
+The cache diagnostics run on the real bake path, not a microbenchmark. One
+completed 0.52, 0.55 or 0.58 bake creates zero alpha wrappers; the 0.49
+transition bake creates 2 wrappers and reuses them 773 times; the 0.46 bake
+creates 1 and reuses it 32 times. That replaces the old roughly-one-wrapper-
+per-tile behaviour. The wrapper pixel harness now exercises a representative
+fade at 0.52, 0.55 and 0.58 as well as the real 0.49 fade; the cached proxy and
+the explicitly faded raw context produce identical pixel hashes and identical
+leftover alpha in every case.
+
+The proof also caught a real transition defect rather than a measurement
+artifact. Every bake reuses its staging canvas, and a partial-fade bake left
+`globalAlpha` at its fade value on that context. The first full bake after the
+0.50 frame therefore painted the whole wood at two-thirds alpha: the .50 -> .52
+step measured 79.2 luma and looked washed out for one bake before a later
+rebuild. Both the detail and WebGL overlay paths now reset the staging and
+target draw state (alpha, composite, filter, clip/transform) before every bake
+and before every staged copy. The same transition now measures 95.5 luma and
+matches 0.55 within 0.3.
+
+What remains: the proof runs in software Chromium in this container, so it
+proves the Canvas2D draw path and the composed pixels, not a hardware-GPU frame
+time on a specific low-end device. The 0.46-0.52 approach still paints the mass
+and authored layers together by design; that overlap is the crossfade, and the
+restored 0.52-0.58 band itself draws the authored layer alone. No tier
+reduction is left at 0.55.
 
 ## 3.113.21 — The camera cannot skip the handoff
 
