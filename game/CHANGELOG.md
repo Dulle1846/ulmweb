@@ -40,7 +40,9 @@ with a span that covers the square sprite's half-extent plus half the viewport
 fully offscreen at every aspect. A 1,200-step continuity test and a 390x844 /
 1000x700 / 1600x900 wrap test prove no visible bank jumps by more than 0.02 and
 no wrap shows a sprite pixel. 1.6.6: the ripple arcs only
-breathed in place; their start angle now advances with the presentation clock.
+breathed in place; their start angle now advances with the presentation clock,
+and a negative sweep is drawn anticlockwise so it keeps its short authored
+span instead of running almost the whole circle.
 1.6.9/1.6.10: a miniature body shadow switched off at `cellPx >= 6`; it now
 fades continuously from a 4.5 to an 8 px cell, and `paintEntityShadow()` no
 longer floors a caller's fade at 0.2. 1.6.2, 1.6.3, 1.6.5, 1.6.7 and 1.6.8 keep

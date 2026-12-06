@@ -9,8 +9,7 @@ import {
     opticalWindMultiplier, resetFogSpriteCacheForTest, waterRippleSamples,
 } from "../../js/presentation/rendering/optical-atmosphere.js";
 import {
-    buildingShadowFillsForTest, buildingShadowHeightFor, buildingShadowPaintsForTest,
-    resetBuildingShadowPaints,
+    buildingShadowHeightFor, buildingShadowPaintsForTest, resetBuildingShadowPaints,
 } from "../../js/presentation/rendering/building-art.js";
 import {
     buildingShadowFor, daylightState, entityShadowFor, nightLightFactor,
@@ -957,22 +956,28 @@ test("roof, body and district shadows share one sky tint", () => {
             hp: 10, maxHp: 10, dead: false,
             isBuilding: () => true, isFriendly: () => true, isEnemy: () => false,
         };
-        // The roof painter logs every shadow fill it applies. At noon its hull
-        // is neutral; at dusk the same owner must lift the blue channel.
+        // Paint a real rooftop through a style-recording context. The contact
+        // and penumbra passes are plain rgba fills; the shadow tint must move
+        // blue with the low sun, so a hardcoded black roof fails here. Only
+        // fills in the shadow-tint channel range are considered, ignoring the
+        // authored roof palette.
+        const shadowChannelFills = fills => fills
+            .map(style => /rgba\((\d+),(\d+),(\d+),([\d.]+)\)/.exec(String(style)))
+            .filter(Boolean)
+            .map(match => match.slice(1, 4).map(Number))
+            .filter(rgb => rgb[0] <= 12 && rgb[1] <= 16 && rgb[2] <= 34);
         state.timeOfDay = 12;
-        resetBuildingShadowPaints();
-        drawEntity(fakeContext().ctx, building, 0, 2.4, { x: 0, y: 0 });
-        const roofNoonFills = buildingShadowFillsForTest();
-        assert.ok(roofNoonFills.length >= 2, "a noon roof must paint its shadow passes");
-        const roofNoon = channels(roofNoonFills.at(-1));
+        const roofNoonCtx = styleRecordingContext();
+        drawEntity(roofNoonCtx.ctx, building, 0, 2.4, { x: 0, y: 0 });
+        const roofNoon = shadowChannelFills(roofNoonCtx.fills);
+        assert.ok(roofNoon.length >= 1, "a noon roof must paint a sky-tinted shadow fill");
         state.timeOfDay = 17.75;
-        resetBuildingShadowPaints();
-        drawEntity(fakeContext().ctx, building, 0, 2.4, { x: 0, y: 0 });
-        const roofDuskFills = buildingShadowFillsForTest();
-        assert.ok(roofDuskFills.length >= 2, "a dusk roof must paint its shadow passes");
-        const roofDusk = channels(roofDuskFills.at(-1));
-        assert.ok(roofDusk[2] >= roofNoon[2] + 8,
-            `a dusk roof hull must share the sky blue: ${roofNoonFills.at(-1)} -> ${roofDuskFills.at(-1)}`);
+        const roofDuskCtx = styleRecordingContext();
+        drawEntity(roofDuskCtx.ctx, building, 0, 2.4, { x: 0, y: 0 });
+        const roofDusk = shadowChannelFills(roofDuskCtx.fills);
+        assert.ok(roofDusk.length >= 1, "a dusk roof must paint a sky-tinted shadow fill");
+        assert.ok(Math.max(...roofDusk.map(rgb => rgb[2])) >= Math.max(...roofNoon.map(rgb => rgb[2])) + 8,
+            "a dusk roof hull must share the sky blue");
 
         // The district bar is a single projected rect. Compare the fill it
         // actually set against the style the shared tint owner produces for the

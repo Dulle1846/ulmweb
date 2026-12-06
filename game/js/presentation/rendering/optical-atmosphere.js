@@ -283,6 +283,10 @@ function wrapSigned(value, span) {
     return ((value + safe) % period + period) % period - safe;
 }
 
+// The viewport is optional only so the pure sampler can be tested without a
+// canvas. Any caller that draws MUST pass the live canvas: the 1:1 default
+// preserves the historical test span and cannot guarantee an offscreen wrap on
+// a portrait or 16:9 frame.
 export function fogBanks(time, count = 5, viewport = null) {
     const total = Math.max(0, Math.min(MAX_FOG_BANKS, Math.floor(Number(count) || 0)));
     const seconds = Number(time) || 0;

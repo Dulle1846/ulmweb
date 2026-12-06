@@ -412,17 +412,10 @@ export function buildingShadowHeightFor(type) {
 }
 
 // Read-only proof counter: how many projected building hulls reached the world
-// canvas on the last presented frame, and the shadow fills they used, so a test
-// can prove the roof shares the body/district sky tint instead of trusting a
-// hardcoded call.
+// canvas on the last presented frame.
 let buildingShadowPaints = 0;
-const buildingShadowFills = [];
-export function resetBuildingShadowPaints() {
-    buildingShadowPaints = 0;
-    buildingShadowFills.length = 0;
-}
+export function resetBuildingShadowPaints() { buildingShadowPaints = 0; }
 export function buildingShadowPaintsForTest() { return buildingShadowPaints; }
-export function buildingShadowFillsForTest() { return buildingShadowFills.slice(); }
 
 const shadowHullScratch = new Float64Array(16);
 const shadowPenumbraScratch = new Float64Array(16);
@@ -468,7 +461,6 @@ function paintBuildingSolarShadow(ctx, e, sx, sy, cellPx) {
         roundRect(ctx, left - 1.4 * scale, top - 1.4 * scale,
             w + 2.8 * scale, h + 2.8 * scale, radius + 1.4 * scale);
         ctx.fill();
-        buildingShadowFills.push(String(ctx.fillStyle));
     }
     const count = shadowHullInto(shadowHullScratch, w, h, solarShadow.x, solarShadow.y);
     if (count < 3) { ctx.restore(); return; }
@@ -482,7 +474,6 @@ function paintBuildingSolarShadow(ctx, e, sx, sy, cellPx) {
         if (traceShadowHull(ctx, shadowPenumbraScratch, penumbraCount, baseX, baseY)) {
             ctx.fillStyle = shadowFillStyle(altitude, solarShadow.alpha * 0.30);
             ctx.fill();
-            buildingShadowFills.push(String(ctx.fillStyle));
         }
     }
     if (!traceShadowHull(ctx, shadowHullScratch, count, baseX, baseY)) {
@@ -512,7 +503,6 @@ function paintBuildingSolarShadow(ctx, e, sx, sy, cellPx) {
     }
     ctx.fillStyle = fill;
     ctx.fill();
-    buildingShadowFills.push(hullFill);
     ctx.restore();
     buildingShadowPaints += 1;
 }
