@@ -75,14 +75,15 @@ cold-start gate, the Browser E2E suite and the deploy workflow, and production
 bake-time fading context for every forest helper, crossfades the impostor
 groves into authored crowns over 0.50–0.60, expires the wind fallback after
 two frames, proves the ice fade and records a five-frame
-0.50/0.545/0.55/0.555/0.60 pixel sequence. Its first same-SHA matrix landed on a host about 1.7× slower than the
-passing f3140e7 host (app work 18.1 ms vs 11.3 ms; draw calls were actually
-higher on the passing host) and failed the absolute 33 ms cold-start gate at
-33.4 ms p95, so that revision is not deployed. Production remains 3.113.21 at
-f3140e7. The base detail raster still changes from a 4-tile to a 2-tile sample
-at 0.55 (a cartographic resolution tier, not an effect alpha), and the
-candidate's two-frame wind bridge recomputes after it expires; both are
-recorded as residual limitations.
+0.50/0.545/0.55/0.555/0.60 pixel sequence. An earlier same-SHA matrix landed
+on a host about 1.7× slower than the passing f3140e7 host (app work 18.1 ms vs
+11.3 ms; draw calls were actually higher on the passing host) and failed the
+absolute 33 ms cold-start gate at 33.4 ms p95. The final 7b91bdf revision
+passed that same full-strength gate, the complete browser matrix and the
+deploy workflow; production `version.json` reports 3.113.21 at 7b91bdf. The
+base detail raster still changes from a 4-tile to a 2-tile sample at 0.55 (a
+cartographic resolution tier, not an effect alpha), and the two-frame wind
+bridge recomputes after it expires; both are recorded as residual limitations.
 
 ## 3.113.20 — A continuous handoff and one shadow-style owner
 
