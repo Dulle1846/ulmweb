@@ -424,7 +424,14 @@ jobs:
     name: Record workflow run receipt
     needs:
       - browser-e2e
+      - live-proofs
+      - coldstart
+      - optical
       - forester
+      - terrain
+      - climate-reference
+      - forest-reference
+      - endurance-20y
     if: always()
     runs-on: ubuntu-24.04
     permissions:
@@ -447,6 +454,14 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           BRANCH: ${{ github.ref_name }}
           JOB_RESULT: ${{ needs.browser-e2e.result }}
+          LIVE_PROOFS_RESULT: ${{ needs.live-proofs.result }}
+          COLDSTART_RESULT: ${{ needs.coldstart.result }}
+          OPTICAL_RESULT: ${{ needs.optical.result }}
+          FORESTER_RESULT: ${{ needs.forester.result }}
+          TERRAIN_RESULT: ${{ needs.terrain.result }}
+          CLIMATE_REFERENCE_RESULT: ${{ needs.climate-reference.result }}
+          FOREST_REFERENCE_RESULT: ${{ needs.forest-reference.result }}
+          ENDURANCE_RESULT: ${{ needs.endurance-20y.result }}
           E2E_EXIT_CODE: ${{ needs.browser-e2e.outputs.e2e_exit_code }}
           FORESTER_EXIT_CODE: ${{ needs.forester.outputs.exit_code || 'not-run' }}
           STARTED_AT: ${{ needs.browser-e2e.outputs.started_at }}
@@ -456,11 +471,17 @@ jobs:
           forester_exit="${FORESTER_EXIT_CODE:-not-run}"
           started_at="${STARTED_AT:-unknown}"
           finished_at="${FINISHED_AT:-unknown}"
-          if [ "${JOB_RESULT:-unknown}" = "success" ]; then
-            overall_result="success"
-          else
-            overall_result="${JOB_RESULT:-unknown}"
-          fi
+          overall_result="success"
+          for result in "${JOB_RESULT:-unknown}" "${LIVE_PROOFS_RESULT:-unknown}" \
+            "${COLDSTART_RESULT:-unknown}" "${OPTICAL_RESULT:-unknown}" \
+            "${FORESTER_RESULT:-unknown}" "${TERRAIN_RESULT:-unknown}" \
+            "${CLIMATE_REFERENCE_RESULT:-unknown}" "${FOREST_REFERENCE_RESULT:-unknown}" \
+            "${ENDURANCE_RESULT:-unknown}"; do
+            if [ "$result" != "success" ]; then
+              overall_result="$result"
+              break
+            fi
+          done
           cat > "$RUNNER_TEMP/game-browser-e2e.json" <<JSON
           {
             "commit_sha": "${COMMIT_SHA}",
@@ -473,6 +494,17 @@ jobs:
             "finished_at": "${finished_at}",
             "job_status": "${JOB_RESULT:-unknown}",
             "workflow_result": "${overall_result}",
+            "matrix_results": {
+              "browser-e2e": "${JOB_RESULT:-unknown}",
+              "live-proofs": "${LIVE_PROOFS_RESULT:-unknown}",
+              "coldstart": "${COLDSTART_RESULT:-unknown}",
+              "optical": "${OPTICAL_RESULT:-unknown}",
+              "forester": "${FORESTER_RESULT:-unknown}",
+              "terrain": "${TERRAIN_RESULT:-unknown}",
+              "climate-reference": "${CLIMATE_REFERENCE_RESULT:-unknown}",
+              "forest-reference": "${FOREST_REFERENCE_RESULT:-unknown}",
+              "endurance-20y": "${ENDURANCE_RESULT:-unknown}"
+            },
             "browser_e2e_exit_code": "${e2e_exit}",
             "forester_longrun_exit_code": "${forester_exit}"
           }

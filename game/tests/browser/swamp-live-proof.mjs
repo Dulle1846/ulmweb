@@ -22,6 +22,7 @@ const VIEWPORT = { width: 1440, height: 1000 };
 const OUT = resolve(ROOT, "..", "artifacts");
 const FULL_SHOT = resolve(OUT, "swamp-live-proof.png");
 const MAP_SHOT = resolve(OUT, "swamp-live-proof-map.png");
+const LANDSCAPE_SHOT = resolve(OUT, "swamp-live-proof-landscape.png");
 const REPORT = resolve(OUT, "swamp-live-proof.json");
 const MIME = {
     ".html": "text/html; charset=utf-8",
@@ -354,6 +355,79 @@ try {
     await page.screenshot({ path: FULL_SHOT });
     await page.locator("#canvas-wrapper").screenshot({ path: MAP_SHOT });
 
+    // The release is about the restored 0.55 full-detail band, so the live
+    // proof captures that band as well as the close rooftop view. At 0.55 the
+    // authored canopy and understory are complete; the production cache must
+    // refresh through one completed build before the screenshot is taken.
+    const landscapeBefore = await page.evaluate(async () => {
+        const { terrainDetailBuildStatsForTest } = await import("/js/presentation/rendering/terrain.js");
+        return terrainDetailBuildStatsForTest();
+    });
+    const landscapeStarted = Date.now();
+    await page.evaluate(async ({ tile }) => {
+        const [{ state }, { CELL }, { clampCamera }] = await Promise.all([
+            import("/js/core/state.js"),
+            import("/js/core/config.js"),
+            import("/js/presentation/camera.js")
+        ]);
+        const zoom = 0.55;
+        state.zoom = zoom;
+        state.zoomTarget = zoom;
+        state.zoomAnchor = null;
+        state.camera.x = (tile.x + 0.5) * CELL * zoom - state.canvas.width / 2;
+        state.camera.y = (tile.y + 0.5) * CELL * zoom - state.canvas.height / 2;
+        clampCamera();
+        state.isPaused = true;
+        state.weather = "clear";
+        state.weatherTimer = 0;
+        const { renderUI } = await import("/js/presentation/rendering/ui.js");
+        renderUI();
+    }, { tile: world.sight });
+    const landscape = await page.evaluate(async ({ before, startedAt }) => {
+        const [{ state }, { terrainDetailBuildStatsForTest }] = await Promise.all([
+            import("/js/core/state.js"),
+            import("/js/presentation/rendering/terrain.js")
+        ]);
+        // A serial only marks a build start, so wait for the frozen build
+        // snapshot that is written when the completed layer paints. A weather
+        // change can enqueue a second refresh; require both the serial and the
+        // completed snapshot to stay unchanged across two observations.
+        let last = null;
+        let lastDetail = null;
+        let stable = 0;
+        for (let attempt = 0; attempt < 60; attempt++) {
+            const stats = terrainDetailBuildStatsForTest();
+            const detail = state.terrainForestBuildStats || null;
+            if (stats.serial > before.serial && detail?.at >= startedAt) {
+                if (last && last.serial === stats.serial && lastDetail?.at === detail.at) stable += 1;
+                else stable = 0;
+                last = stats;
+                lastDetail = detail;
+                if (stable >= 2) break;
+            } else {
+                stable = 0;
+                last = null;
+                lastDetail = null;
+            }
+            await new Promise(resolve => setTimeout(resolve, 250));
+        }
+        return {
+            zoom: state.zoom,
+            build: last || terrainDetailBuildStatsForTest(),
+            detail: lastDetail || state.terrainForestBuildStats || null,
+            cache: {
+                hits: Number(state.terrainCacheHits) || 0,
+                misses: Number(state.terrainCacheMisses) || 0
+            }
+        };
+    }, { before: landscapeBefore, startedAt: landscapeStarted });
+    assert.equal(landscape.zoom, 0.55, "the landscape capture must sit in the restored 0.55 band");
+    assert.ok(landscape.detail?.at >= landscapeStarted,
+        "the 0.55 cache refresh must complete after the capture starts: " + JSON.stringify(landscape));
+    assert.ok(landscape.detail?.treeDraws > 0,
+        "the 0.55 landscape must draw authored trees: " + JSON.stringify(landscape.detail));
+    await page.locator("#canvas-wrapper").screenshot({ path: LANDSCAPE_SHOT });
+
     const performance = await page.evaluate(async () => {
         const { state } = await import("/js/core/state.js");
         state.performanceProbe = { frames: [], limit: 240 };
@@ -407,8 +481,9 @@ try {
         survey,
         gathering: gathered,
         wetlandWorks,
+        landscape,
         performance,
-        screenshots: [FULL_SHOT, MAP_SHOT],
+        screenshots: [FULL_SHOT, MAP_SHOT, LANDSCAPE_SHOT],
         pageErrors,
         consoleErrors,
         failedRequests
@@ -432,6 +507,13 @@ try {
         swampSpecific: gathered.ledgerSpecific,
         summary: gathered.summary,
         delivery: gathered.delivery,
+        landscape: {
+            zoom: landscape.zoom,
+            build: landscape.build,
+            trees: landscape.detail?.treeDraws ?? 0,
+            understory: landscape.detail?.understoryPasses ?? 0,
+            screenshot: LANDSCAPE_SHOT
+        },
         performance,
         screenshots: report.screenshots,
         errors: { page: pageErrors.length, console: consoleErrors.length, failedRequests: failedRequests.length }

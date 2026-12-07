@@ -302,7 +302,7 @@ savanna/swamp profile separately; the loose canopy is batched into one fill so
 the 44-tuft overlay adds one path, not 88 independent fills.
 
 `npm run test:optical-quality` starts a real seed, pauses the clock and drives
-the production Canvas2D path. It captures 52 frames: four solar positions, the
+the production Canvas2D path. It captures 60 frames: four solar positions, the
 same noon in fog, a dusk villager shadow and a 23:00 villager frame with none,
 a noon rooftop shadow, exterior dawn/noon/dusk shadow frames, a winter-dawn
 long shadow, the same district house at noon and 17:45, the same wood at noon

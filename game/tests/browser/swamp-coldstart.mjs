@@ -132,6 +132,31 @@ async function measureScenario(scenario) {
     return { run, report: await readReport(run) };
 }
 
+// A browser that cannot launch, crashes before the probe writes a report or
+// leaves a stale report is still a failed cold-start gate. It must publish the
+// stage and the child's last words, exactly like a measured regression, instead
+// of disappearing behind a sign-in-only raw log.
+async function failBeforeMeasurement(stage, error) {
+    const message = String(error && error.message ? error.message : error)
+        .split("\n").slice(0, 12).join(" | ");
+    const line = "stage " + stage + ": " + message;
+    console.log("::error title=Swamp cold-start " + stage + "::" + line);
+    console.error("COLDSTART COMPARISON FAILED\n" + line);
+    if (process.env.GITHUB_STEP_SUMMARY) {
+        await appendFile(process.env.GITHUB_STEP_SUMMARY, [
+            "### Cold-start comparison",
+            "",
+            "**FAILED before a measurement was available (" + stage + "):**",
+            "",
+            "```",
+            message,
+            "```",
+            "",
+        ].join("\n"));
+    }
+    process.exit(1);
+}
+
 function isTimerBucketNoise(run, report) {
     if (run.status === 0) return false;
     if ((report.pageErrors || []).length || (report.consoleErrors || []).length) return false;
@@ -148,19 +173,31 @@ function isTimerBucketNoise(run, report) {
 }
 
 const reports = {};
-reports.savanna = await measureScenario(SCENARIOS[0]);
+try {
+    reports.savanna = await measureScenario(SCENARIOS[0]);
+} catch (error) {
+    await failBeforeMeasurement("savanna", error);
+}
 let savannaAttempts = 1;
 if (isTimerBucketNoise(reports.savanna.run, reports.savanna.report)) {
     savannaAttempts = 2;
-    const retry = await measureScenario(SCENARIOS[0]);
-    const firstP95 = quietPhase(reports.savanna.report).p95FrameMs;
-    const retryQuiet = quietPhase(retry.report);
-    const retryClean = retryQuiet.longTasks === 0
-        && !(retry.report.pageErrors || []).length
-        && !(retry.report.consoleErrors || []).length;
-    if (retryClean && retryQuiet.p95FrameMs < firstP95) reports.savanna = retry;
+    try {
+        const retry = await measureScenario(SCENARIOS[0]);
+        const firstP95 = quietPhase(reports.savanna.report).p95FrameMs;
+        const retryQuiet = quietPhase(retry.report);
+        const retryClean = retryQuiet.longTasks === 0
+            && !(retry.report.pageErrors || []).length
+            && !(retry.report.consoleErrors || []).length;
+        if (retryClean && retryQuiet.p95FrameMs < firstP95) reports.savanna = retry;
+    } catch {
+        // Keep the first complete baseline; a failed retry must not hide it.
+    }
 }
-reports.swamp = await measureScenario(SCENARIOS[1]);
+try {
+    reports.swamp = await measureScenario(SCENARIOS[1]);
+} catch (error) {
+    await failBeforeMeasurement("swamp", error);
+}
 
 const savanna = reports.savanna;
 const swamp = reports.swamp;
