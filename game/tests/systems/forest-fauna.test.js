@@ -204,3 +204,18 @@ test("detailed stand structure raises the habitat score that drives herd capacit
     }
     assert.equal(forestFaunaHabitatScore(null, "deer", 150), 0.35);
 });
+
+test("the habitat test hook follows a same-day stand mutation instead of the simulation memo", () => {
+    const stand = {
+        density: 0.3, canopy: 0.2, edge: false, clearing: 0, ageClass: "young",
+        ground: { litter: 0.1 }, understory: { fern: 0.1 }, fauna: [], goods: [],
+    };
+    const before = forestFaunaHabitatScore(stand, "deer", 150);
+    stand.density = 0.9;
+    stand.canopy = 0.9;
+    stand.edge = true;
+    stand.ground.litter = 0.8;
+    stand.understory.fern = 0.8;
+    const after = forestFaunaHabitatScore(stand, "deer", 150);
+    assert.ok(after > before, "a mutable stand inspected by the test hook must show its current habitat");
+});

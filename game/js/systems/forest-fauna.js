@@ -362,7 +362,7 @@ function ensureInsectCollection(model) {
 // The detailed ecology record is pure and deterministic. Cache it per stand
 // object for one calendar day: a herd resolution or migration scan reads the
 // same record instead of rebuilding thirty guilds for every candidate.
-const ECOLOGY_CACHE = new WeakMap();
+let ECOLOGY_CACHE = new WeakMap();
 function ecologyFor(stand, day) {
     if (!stand?.forest) return null;
     if (stand.faunaEcology?.signals) return stand.faunaEcology.signals;
@@ -465,7 +465,7 @@ export function forestProcessFactorsFor({
 // Pure for a stand/species/day except for the mutable day cache. A migration
 // scan asks for the same neighbour score from several herds, so memoising it
 // removes most of the repeated work without changing a single value.
-const PREFERENCE_CACHE = new WeakMap();
+let PREFERENCE_CACHE = new WeakMap();
 function preferenceScore(stand, species, day) {
     if (!stand) return 0.35;
     const keyDay = ((Math.floor(number(day)) % DAYS_PER_YEAR) + DAYS_PER_YEAR) % DAYS_PER_YEAR;
@@ -486,7 +486,6 @@ function computePreferenceScore(stand, species, day) {
     let score = 0.32 + (stand?.density || 0.55) * 0.2
         + (stand?.canopy || 0.5) * 0.1 + (stand?.ground?.litter || 0.3) * 0.09
         + (stand?.understory?.fern || 0.2) * 0.08;
-    if (!stand) return 0.35;
     // The detailed structure is the habitat the herd actually occupies. These
     // terms feed the same preference score that decides carrying capacity and
     // migration, so a deadwood-rich edge is not merely a prettier panel.
@@ -595,9 +594,12 @@ function computePreferenceScore(stand, species, day) {
 }
 
 // Exposed for the focused habitat test. The production path is
-// carryingCapacity(), which calls the same preference score.
+// carryingCapacity(), which calls the same preference score. This test hook
+// deliberately bypasses the day memo: a caller inspecting a mutable stand must
+// see that stand's current values, not the simulation's derived snapshot.
 export function forestFaunaHabitatScore(stand, species, day = state.dayOfYear) {
-    return preferenceScore(stand, species, day);
+    if (!stand) return 0.35;
+    return computePreferenceScore(stand, species, day);
 }
 
 function carryingCapacity(herd, stand, node, day) {
@@ -727,6 +729,10 @@ export function warmForestFaunaCaches() {
 
 export function resetForestFauna() {
     state.forestFauna = null;
+    // Derived ecology and preference views are keyed by stand objects. A new
+    // realm may reuse the same object identities, so drop them with the model.
+    ECOLOGY_CACHE = new WeakMap();
+    PREFERENCE_CACHE = new WeakMap();
 }
 
 function addHistory(model, entry) {
