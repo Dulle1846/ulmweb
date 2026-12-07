@@ -6,6 +6,14 @@
 // wind, water, ambient particles, aerial perspective and all five zoom bands.
 // The canvas frames are composed into one review sheet; the JSON records the
 // live diagnostics and the exact scene used for each frame.
+//
+// Usage:
+//   npm run test:optical-quality
+//   OPTICAL_QUALITY_URL=https://kings-and-cards.pages.dev npm run test:optical-quality
+//
+// Without OPTICAL_QUALITY_URL the script serves game/ locally. With it, the
+// same proof runs against the deployed origin and records its version.json
+// marker alongside the frame evidence.
 
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
@@ -23,6 +31,7 @@ const gameRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../
 process.chdir(gameRoot);
 
 const outputDir = path.resolve(process.env.OPTICAL_QUALITY_OUT || path.join(gameRoot, "docs/terrain-reference"));
+const sourceUrl = String(process.env.OPTICAL_QUALITY_URL || "").trim();
 const seed = Number(process.env.OPTICAL_QUALITY_SEED || 20261104);
 const viewport = { width: 1000, height: 700 };
 const mimeTypes = {
@@ -61,9 +70,21 @@ if (!probe.ok) {
 }
 
 const { chromium } = await import("playwright");
-const server = createServer();
-await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
-const port = server.address().port;
+let server = null;
+let target = sourceUrl;
+if (!target) {
+    server = createServer();
+    await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+    target = "http://127.0.0.1:" + server.address().port + "/";
+}
+let sourceVersion = null;
+if (sourceUrl) {
+    const response = await fetch(new URL("/version.json", sourceUrl), { cache: "no-store" });
+    assert.ok(response.ok, "the deployed origin must serve version.json");
+    sourceVersion = await response.json();
+    assert.match(String(sourceVersion.version || ""), /^\d+\.\d+\.\d+$/, "version.json must name a release");
+    assert.match(String(sourceVersion.commit || ""), /^[0-9a-f]{40}$/, "version.json must name the deployed commit");
+}
 await fs.mkdir(outputDir, { recursive: true });
 
 const browser = await chromium.launch(browserLaunchOptions());
@@ -386,7 +407,7 @@ async function evaluateScene(patch) {
 }
 
 try {
-    await page.goto("http://127.0.0.1:" + port + "/", { waitUntil: "networkidle" });
+    await page.goto(target, { waitUntil: "networkidle" });
     await page.locator("#world-seed-input").fill(String(seed));
     await page.locator("#player-name-input").fill("Optical Quality");
     await page.locator("#start-new-game-btn").click();
@@ -1594,6 +1615,11 @@ try {
         zoomTrace,
         rafTrace: rafTrace.length,
         lodBoundaries: lodProof,
+        source: {
+            mode: sourceUrl ? "deployed" : "local",
+            url: sourceUrl || target,
+            version: sourceVersion,
+        },
         note: "The proof drives the production Canvas2D path. It does not prove a GPU render or a real-device frame rate.",
     };
     await fs.writeFile(path.join(outputDir, "optical-quality.json"), JSON.stringify(metadata, null, 2) + "\n");
@@ -1601,5 +1627,5 @@ try {
     console.log("Optical metadata: " + path.relative(gameRoot, path.join(outputDir, "optical-quality.json")));
 } finally {
     await browser.close().catch(() => {});
-    await new Promise(resolve => server.close(resolve));
+    if (server) await new Promise(resolve => server.close(resolve));
 }
