@@ -123,6 +123,10 @@ const diagnostics = {
     nightLights: 0,
 };
 
+let frameSeason = null;
+let framePhase = null;
+let frameLight = null;
+
 export function beginOpticalFrame(overrides = {}) {
     const budget = opticalBudgetFor({
         zoom: overrides.zoom ?? state.zoom,
@@ -136,11 +140,16 @@ export function beginOpticalFrame(overrides = {}) {
     const phase = overrides.seasonPhase ?? seasonPhase(state.dayOfYear, state.seasonIndex);
     const hour = overrides.hour ?? state.timeOfDay;
     diagnostics.budget = budget;
+    // One reading per presented frame. The water and night-window passes read
+    // this exact solution; they must not call daylightState again.
+    frameSeason = season;
+    framePhase = phase;
+    frameLight = daylightState(hour, season, phase);
+    diagnostics.light = frameLight;
     // One continuous seasonal height for the shared sun. The old name-only
     // reading snapped every shadow at a season boundary; the phase keeps the
     // same curve the palette and the ground shader interpolate.
     diagnostics.sun = solarVector(hour, season, phase);
-    diagnostics.light = daylightState(hour, season, phase);
     // The same reading the rooftop painter uses, so the proof can compare a
     // clear noon with a foggy noon without re-deriving the shadow in a test.
     diagnostics.shadow = buildingShadowFor(hour, season, 1, 1,
@@ -660,7 +669,9 @@ export function waterRippleSamples(time, {
 export function drawWaterMotion(ctx, canvas, camera, zoom, time, budget) {
     if (!ctx || !canvas || !state.hydrology) return 0;
     const season = seasonalState(state.dayOfYear, state.worldOptions?.climate || 'temperate');
-    const light = daylightState(state.timeOfDay, seasonNameFor(state.seasonIndex)).daylight;
+    const light = frameLight
+        ? frameLight.daylight
+        : daylightState(state.timeOfDay, seasonNameFor(state.seasonIndex)).daylight;
     const samples = waterRippleSamples(time, {
         hydrology: state.hydrology,
         cameraX: Number(camera?.x) || 0,
@@ -721,9 +732,9 @@ function nightGlowSpriteFor() {
 
 export function drawNightLights(ctx, canvas, camera, zoom, budget, entities = null) {
     if (!ctx || !canvas) return 0;
-    const season = seasonNameFor(state.seasonIndex);
-    const factor = nightLightFactor(state.timeOfDay, season,
-        seasonPhase(state.dayOfYear, state.seasonIndex));
+    const season = frameSeason ?? seasonNameFor(state.seasonIndex);
+    const phase = framePhase ?? seasonPhase(state.dayOfYear, state.seasonIndex);
+    const factor = nightLightFactor(state.timeOfDay, season, phase, frameLight);
     if (factor <= 0.02) return 0;
     const sprite = nightGlowSpriteFor();
     if (!sprite) return 0;

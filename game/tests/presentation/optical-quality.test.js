@@ -4,7 +4,7 @@ import test from "node:test";
 import { state } from "../../js/core/state.js";
 import {
     aerialDaylightForTest, aerialPerspectiveFor, ambientFade, ambientKind, ambientMotes as ambientSamples,
-    beginOpticalFrame, drawAerialPerspective, drawAmbientMotes, drawFogBanks, drawWaterMotion,
+    beginOpticalFrame, drawAerialPerspective, drawAmbientMotes, drawFogBanks, drawNightLights, drawWaterMotion,
     fogBanks, opticalBudgetFor, opticalDiagnostics,
     opticalWindMultiplier, resetFogSpriteCacheForTest, waterRippleSamples,
 } from "../../js/presentation/rendering/optical-atmosphere.js";
@@ -1207,6 +1207,32 @@ test("beginOpticalFrame records the shared sun and resets per-frame counts", () 
         assert.equal(readout.fogBanks, 0);
         assert.equal(opticalWindMultiplier("storm"), 2.35);
         assert.equal(opticalWindMultiplier("clear"), 1);
+    } finally {
+        Object.assign(state, original);
+    }
+});
+
+test("night windows consume the frame's single daylight reading", () => {
+    const original = {
+        zoom: state.zoom, seasonIndex: state.seasonIndex, timeOfDay: state.timeOfDay,
+        dayOfYear: state.dayOfYear, weather: state.weather, settings: state.settings,
+    };
+    try {
+        state.zoom = 1;
+        state.seasonIndex = 1;
+        state.dayOfYear = 172;
+        state.timeOfDay = 12;
+        state.weather = "clear";
+        state.settings = { ...(state.settings || {}), reduceMotion: false, forestPerformance: false };
+        const budget = beginOpticalFrame();
+        const frameLight = opticalDiagnostics().light;
+        assert.equal(frameLight.phase, "day");
+        state.timeOfDay = 23;
+        assert.equal(drawNightLights(fakeContext().ctx, { width: 400, height: 300 }, { x: 0, y: 0 }, 1, budget, []), 0,
+            "a noon frame must not light windows after the clock jumps mid-frame");
+        assert.equal(nightLightFactor(23, "summer", seasonPhase(172, 1), frameLight), 0);
+        assert.ok(nightLightFactor(23, "summer", seasonPhase(172, 1)) > 0,
+            "the night window still lights when no frame reading is supplied");
     } finally {
         Object.assign(state, original);
     }

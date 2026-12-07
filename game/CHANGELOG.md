@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Release line:** `3.113.26` (the live `/version.json` is authoritative for the deployed commit)
-**Next development line:** `3.113.26-dev`
+**Release line:** `3.113.27` (the live `/version.json` is authoritative for the deployed commit)
+**Next development line:** `3.113.27-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -10,19 +10,16 @@
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and same-run CI links; the matrix proof may name an earlier runtime head.
 
 <!-- release-facts:start -->
-**Release facts (generated from `release-manifest.json`):**
-
-**Version:** `3.113.26` · **runtime commit:** [`a5af9eb`](https://github.com/Dulle1846/ulmweb/commit/a5af9eb01c69287904e7062fd7a1487459257473) · **full suite:** 1998/1998 passed
-
-**Runtime deploy:** [run 47868860149](https://github.com/Dulle1846/ulmweb/actions/runs/47868860149) attempt 1 · **full browser matrix:** [run 47868860221](https://github.com/Dulle1846/ulmweb/actions/runs/47868860221) attempt 1
-
-| Proof viewport | Coverage | Artifacts |
-|---|---|---|
-| desktop 1000×700 | 60 frames · p95 18.5 / 17.2 / 17 ms | [JSON](/proofs/optical-quality-live-3.113.26-1000x700.json) · [sheet](/proofs/optical-quality-live-3.113.26-1000x700.png) |
-| portrait 390×844 | 60 frames · p95 17 / 17 / 17 ms | [JSON](/proofs/optical-quality-live-3.113.26-390x844.json) · [sheet](/proofs/optical-quality-live-3.113.26-390x844.png) |
-
-`/version.json` is authoritative for the live docs/test head; `release-manifest.json` is the single source for version, proven runtime commit, test count, deploy/matrix identities and both proofs.
+_Release facts are not finalized yet. The deploy writes them from `release-manifest.json`._
 <!-- release-facts:end -->
+
+## 3.113.27 — One daylight reading for every optical pass
+
+The water highlights and roof-anchored night windows now paint from the exact
+daylight solution the frame already records. They no longer call
+`daylightState()` a second time, so the whole optical frame has one owner and
+one season phase; the aerial wash was already wired this way in 3.113.26. No
+threshold, budget, save field or deterministic tick changed.
 
 ## 3.113.26 — Dual-viewport optical evidence and one release manifest
 

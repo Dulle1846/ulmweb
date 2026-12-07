@@ -567,16 +567,16 @@ export function treeShadowFor(sun, light, scale = 1, ageScale = 1, shore = false
 // Warm windows fade in through dusk and stay on through the night. A hard
 // midnight switch would make the lighting pass look like a toggle instead of
 // a sunset.
-export function nightLightFactor(value, season = "summer", seasonPhase = null) {
-    const light = daylightState(value, season, seasonPhase);
-    const dusk = clamp01((0.24 - light.altitude) / 0.72);
+export function nightLightFactor(value, season = "summer", seasonPhase = null, light = null) {
+    const reading = light || daylightState(value, season, seasonPhase);
+    const dusk = clamp01((0.24 - reading.altitude) / 0.72);
     const continuous = seasonPhase !== null && seasonPhase !== undefined && Number.isFinite(Number(seasonPhase));
     // The winter window boost follows the same mid-season weight as the veil,
     // so late autumn does not jump 12% brighter at the calendar boundary.
     const winter = continuous
         ? 1 + 0.12 * seasonalWeight(seasonPhase, 3)
         : season === "winter" ? 1.12 : 1;
-    return clamp01(Math.max(light.night, dusk) * winter);
+    return clamp01(Math.max(reading.night, dusk) * winter);
 }
 
 // Morning ground mist is a weather/soil state, not a constant decoration. It
