@@ -46,10 +46,11 @@ export function browserMatrixRequired(files) {
     return false;
 }
 
-function changedFiles(base, head) {
+function changedFiles(base, head, cwd = process.cwd()) {
     if (!base || /^0+$/.test(base) || !head) return null;
     try {
         return execFileSync("git", ["diff", "--name-only", base, head], {
+            cwd,
             encoding: "utf8",
             stdio: ["ignore", "pipe", "pipe"]
         }).split("\n").map(line => line.trim()).filter(Boolean);
@@ -105,9 +106,10 @@ const sleep = milliseconds => new Promise(done => setTimeout(done, milliseconds)
 // browser runtime. Walk first parents until that commit and demand its own
 // first-attempt matrix; a red runtime cannot be certified by a docs commit on
 // top of it. Unknown history fails closed instead of inventing a pass.
-function readCommitParents(commit) {
+function readCommitParents(commit, cwd) {
     try {
         return execFileSync("git", ["rev-list", "--parents", "-n", "1", commit], {
+            cwd,
             encoding: "utf8",
             stdio: ["ignore", "pipe", "pipe"]
         }).trim().split(/\s+/).filter(Boolean);
@@ -117,11 +119,15 @@ function readCommitParents(commit) {
 }
 
 export function findRuntimeAncestor(commit, {
-    parentsOf = readCommitParents,
-    filesBetween = changedFiles,
+    cwd = process.cwd(),
+    parentsOf = sha => readCommitParents(sha, cwd),
+    filesBetween = (parent, child) => changedFiles(parent, child, cwd),
     required = browserMatrixRequired,
     maxDepth = 400
 } = {}) {
+    // Only the first-parent diff is inspected. A merge that brings runtime
+    // changes from another branch therefore counts as runtime at the merge
+    // commit itself, which is the conservative choice.
     let current = String(commit || "").trim().toLowerCase();
     if (!/^[0-9a-f]{40}$/.test(current)) return null;
     for (let depth = 0; depth < maxDepth; depth += 1) {
@@ -225,6 +231,7 @@ async function main() {
         run_url: matrix.runUrl || "",
         head_sha: matrix.runtimeCommit || commit
     });
+    if (matrix.reason) console.log(matrix.reason);
     console.log(`Full browser matrix: ${matrix.result}${matrix.runUrl ? " " + matrix.runUrl : ""} (runtime ${matrix.runtimeCommit || commit}).`);
 }
 

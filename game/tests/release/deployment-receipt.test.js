@@ -441,6 +441,84 @@ test("the ancestor walker follows first parents across docs commits and fails cl
     assert.equal(findRuntimeAncestor(head, { parentsOf: () => null }), null);
 });
 
+test("the real git walker finds the runtime parent through a docs commit", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "kac-ancestor-"));
+    try {
+        await exec("git", ["init", "-q"], { cwd: dir });
+        await exec("git", ["config", "user.email", "gate@example.invalid"], { cwd: dir });
+        await exec("git", ["config", "user.name", "Gate Test"], { cwd: dir });
+        await writeFile(join(dir, "runtime.js"), "export const value = 1;\n");
+        await exec("git", ["add", "runtime.js"], { cwd: dir });
+        await exec("git", ["commit", "-qm", "runtime"], { cwd: dir });
+        const runtime = (await exec("git", ["rev-parse", "HEAD"], { cwd: dir })).stdout.trim();
+        await writeFile(join(dir, "CHANGELOG.md"), "docs\n");
+        await exec("git", ["add", "CHANGELOG.md"], { cwd: dir });
+        await exec("git", ["commit", "-qm", "docs"], { cwd: dir });
+        const docs = (await exec("git", ["rev-parse", "HEAD"], { cwd: dir })).stdout.trim();
+        assert.equal(findRuntimeAncestor(docs, { cwd: dir }), runtime);
+        assert.equal(findRuntimeAncestor(runtime, { cwd: dir }), runtime);
+        assert.equal(findRuntimeAncestor("f".repeat(40), { cwd: dir }), null);
+    } finally {
+        await rm(dir, { recursive: true, force: true });
+    }
+});
+
+function globMatches(file, pattern) {
+    const escaped = pattern
+        .replace(/[.+^${}()|[\]\\]/g, "\\$&")
+        .replace(/\*\*/g, "\u0000")
+        .replace(/\*/g, "[^/]*")
+        .replace(/\u0000/g, ".*");
+    return new RegExp("^" + escaped + "$").test(file);
+}
+
+async function workflowPathPatterns() {
+    const text = await readFile(new URL("../../../.github/workflows/game-browser-e2e.yml", import.meta.url), "utf8");
+    const lines = text.split("\n");
+    const start = lines.findIndex(line => /^\s*paths:\s*$/.test(line));
+    assert.notEqual(start, -1, "the E2E workflow must declare a paths filter");
+    const patterns = [];
+    for (let index = start + 1; index < lines.length; index += 1) {
+        const line = lines[index];
+        if (!line.trim() || line.trim().startsWith("#")) continue;
+        const match = line.match(/^\s*-\s*["']([^"']+)["']\s*$/);
+        if (!match) break;
+        patterns.push(match[1]);
+    }
+    return patterns;
+}
+
+test("the deploy gate path contract mirrors the E2E workflow", async () => {
+    const patterns = await workflowPathPatterns();
+    const cases = [
+        ["game/js/systems/forest-fauna.js", true],
+        ["game/tests/browser/swamp-coldstart.mjs", true],
+        ["game/scripts/player-tools.mjs", true],
+        ["game/scripts/wait-for-browser-matrix.mjs", false],
+        ["game/tests/release/deployment-receipt.test.js", false],
+        ["game/docs/PERFORMANCE.md", false],
+        ["game/CHANGELOG.md", false],
+        ["game/artifacts/swamp.json", false],
+        ["game/reports/swamp.json", false],
+        [".github/workflows/game-browser-e2e.yml", true],
+        [".github/actions/setup-game-e2e/action.yml", true],
+        [".github/workflows/deploy-kings-cards-after-tests.yml", false],
+        ["README.md", false],
+    ];
+    for (const [file, expected] of cases) {
+        let matches = false;
+        for (const pattern of patterns) {
+            if (pattern.startsWith("!")) {
+                if (globMatches(file, pattern.slice(1))) matches = false;
+            } else if (globMatches(file, pattern)) {
+                matches = true;
+            }
+        }
+        assert.equal(matches, expected, `the E2E workflow path filter disagrees for ${file}`);
+        assert.equal(browserMatrixRequired([file]), expected, `the deploy gate disagrees for ${file}`);
+    }
+});
+
 async function serveRecord(payload) {
     const server = createServer((request, response) => {
         response.setHeader("content-type", "application/json");
