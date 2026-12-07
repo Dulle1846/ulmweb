@@ -19,6 +19,8 @@ The cache is cleared with the forest habitat cache, so a restored realm cannot
 inherit a previous realm's travel view. A focused test pins same-tile reuse,
 works-revision invalidation, day invalidation and cache clearing.
 
+The daily fauna pass also stops rebuilding the full parasite/cycle record for every migration candidate: corridor quality is read from the cached ecology signals, and a stand/species/day preference score is memoised while all values remain identical. The 25-year campaign output matches the previous head byte for byte except its timing field, while measured tick cost fell from 1.378 ms to 1.320 ms.
+
 The cold-start evidence writer now publishes only the savanna/swamp pair that
 the gate actually judged. Previously a rejected retry could overwrite the
 per-scenario JSON files while the report still described the chosen first pair,
@@ -31,9 +33,10 @@ is the checked-out commit and its source hash covers the release tree, including
 uncommitted changes that ship in the following commit; the report no longer
 invites the reader to mistake one for the other.
 
-Local verification on this head: `npm test` **1986/1986**, the focused swamp,
-spec-audit and UI-contract tests, and the deterministic 25-year campaign on
-this unchanged runtime. The
+Local verification on this head: `npm test` **1986/1986**, the focused fauna,
+swamp, spec-audit and UI-contract tests, and the deterministic 25-year campaign,
+whose state output is identical to the previous head apart from its timing
+field. The
 same-SHA full browser matrix, cold-start comparison and production proof remain
 the release gates; this section is not deployment evidence. The live
 `/version.json` and `deployment-receipt.json` are authoritative for what shipped.

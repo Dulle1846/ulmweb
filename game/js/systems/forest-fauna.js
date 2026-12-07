@@ -37,6 +37,14 @@ const CAMOUFLAGED_SPECIES = new Set([
     "jaguar", "ocelot", "bushmaster", "anaconda", "iguana", "vine-snake",
     "tarantula", "poison-dart-frog", "leaf-mimic-frog",
 ]);
+// These guild lists are read thousands of times during a wetland migration
+// wave. Sets keep the membership test allocation-free on the daily path.
+const DEER_GUILD = new Set(["deer", "roe-deer", "moose", "reindeer"]);
+const BIRD_GUILD = new Set(["owl", "woodpecker", "raptor"]);
+const PARASITE_BIRD_GUILD = new Set(["owl", "woodpecker", "songbird", "crossbill", "capercaillie"]);
+const HARE_GUILD = new Set(["deer", "roe-deer", "hare"]);
+const TROPICAL_CANOPY_GUILD = new Set(["howler-monkey", "spider-monkey", "toucan", "macaw"]);
+const TROPICAL_GAME_GUILD = new Set(["tapir", "agouti", "paca"]);
 const MAX_INSECTS = 480;
 const INSECT_UPDATE_BATCHES = 16;
 // Small woods still step every colony daily. Only the largest wetland insect
@@ -395,13 +403,13 @@ export function forestProcessFactorsFor({
     const species = String(herd.species || "");
     const hostFactor = number(PARASITE_HOST_FACTORS[species], 0.18);
     let parasiteBase;
-    if (["deer", "roe-deer", "moose", "reindeer"].includes(species)) {
+    if (DEER_GUILD.has(species)) {
         parasiteBase = signals.parasiteDeer ?? signals.parasiteLoad ?? 0;
     } else if (species === "boar") {
         parasiteBase = signals.parasiteBoar ?? number(signals.parasiteLoad) * 0.72;
     } else if (species === "fox") {
         parasiteBase = signals.parasiteFox ?? number(signals.parasiteLoad) * 0.55;
-    } else if (["owl", "woodpecker", "songbird", "crossbill", "capercaillie"].includes(species)) {
+    } else if (PARASITE_BIRD_GUILD.has(species)) {
         parasiteBase = signals.parasiteSongbird ?? number(signals.parasiteLoad) * hostFactor;
     } else {
         parasiteBase = number(signals.parasiteLoad) * hostFactor;
@@ -454,7 +462,26 @@ export function forestProcessFactorsFor({
     };
 }
 
+// Pure for a stand/species/day except for the mutable day cache. A migration
+// scan asks for the same neighbour score from several herds, so memoising it
+// removes most of the repeated work without changing a single value.
+const PREFERENCE_CACHE = new WeakMap();
 function preferenceScore(stand, species, day) {
+    if (!stand) return 0.35;
+    const keyDay = ((Math.floor(number(day)) % DAYS_PER_YEAR) + DAYS_PER_YEAR) % DAYS_PER_YEAR;
+    let cached = PREFERENCE_CACHE.get(stand);
+    if (!cached || cached.day !== keyDay) {
+        cached = { day: keyDay, scores: new Map() };
+        PREFERENCE_CACHE.set(stand, cached);
+    }
+    const hit = cached.scores.get(species);
+    if (hit !== undefined) return hit;
+    const score = computePreferenceScore(stand, species, day);
+    cached.scores.set(species, score);
+    return score;
+}
+
+function computePreferenceScore(stand, species, day) {
     const season = seasonFor(day);
     let score = 0.32 + (stand?.density || 0.55) * 0.2
         + (stand?.canopy || 0.5) * 0.1 + (stand?.ground?.litter || 0.3) * 0.09
@@ -477,7 +504,7 @@ function preferenceScore(stand, species, day) {
     const ecology = ecologyFor(stand, day);
     if (ecology) {
         const fauna = ecology;
-        if (["deer", "roe-deer", "moose", "reindeer"].includes(species)) {
+        if (DEER_GUILD.has(species)) {
             score += fauna.deer * 0.12 - fauna.predation * 0.05;
         }
         if (species === "boar") score += fauna.boar * 0.12;
@@ -486,10 +513,10 @@ function preferenceScore(stand, species, day) {
         if (species === "lynx") score += fauna.lynx * 0.18 + fauna.rabbit * 0.04;
         if (species === "beaver") score += fauna.beaver * 0.20;
         if (species === "otter") score += fauna.fish * 0.18 + fauna.waterQuality * 0.10;
-        if (["owl", "woodpecker", "raptor"].includes(species)) score += fauna.biodiversity * 0.05;
+        if (BIRD_GUILD.has(species)) score += fauna.biodiversity * 0.05;
     }
 
-    if (["deer", "roe-deer", "hare"].includes(species)) {
+    if (HARE_GUILD.has(species)) {
         score += stand.edge ? 0.18 : 0;
         score += stand.clearing > 0.25 ? 0.14 : 0;
         score += stand.ageClass === "young" ? 0.08 : 0;
@@ -542,21 +569,21 @@ function preferenceScore(stand, species, day) {
         score += Math.min(0.06, (Number(litterProfile.depthCm) || 0) / 120)
             + (Number(deadwoodProfile.fallen) || 0) * 0.05;
     }
-    if (["howler-monkey", "spider-monkey", "toucan", "macaw"].includes(species)) {
+    if (TROPICAL_CANOPY_GUILD.has(species)) {
         score += (stand.tropical?.features?.["1.2.4.12"] || 0) * 0.2;
         score += (stand.tropical?.features?.["1.2.4.7"] || 0) * 0.16;
         score += (stand.understory?.shrub || 0) * 0.08;
         score += (Number(structure.lianaCover) || 0) * 0.05
             + (Number(structure.epiphyteCover) || 0) * 0.04;
     }
-    if (["tapir", "agouti", "paca"].includes(species)) {
+    if (TROPICAL_GAME_GUILD.has(species)) {
         score += (stand.ground?.litter || 0) * 0.18;
         score += (stand.tropical?.features?.["1.2.4.45"] || 0) * 0.12;
         score += (stand.tropical?.water?.pools || 0) * 0.08;
     }
     if (species === "jaguar" || species === "ocelot") {
         score += (stand.tropical?.features?.["1.2.4.55"] || 0) * 0.15;
-        score += (stand.fauna || []).filter(id => ["tapir", "agouti", "paca"].includes(id)).length * 0.07;
+        score += (stand.fauna || []).filter(id => TROPICAL_GAME_GUILD.has(id)).length * 0.07;
     }
     if (species === "songbird") {
         score += stand.edge ? 0.14 : 0;
@@ -732,6 +759,11 @@ function daysSince(lastMoved, day) {
     return ((Number(day) || 0) - (Number(lastMoved) || 0) + DAYS_PER_YEAR) % DAYS_PER_YEAR;
 }
 
+function corridorQualityFor(stand, day) {
+    const signals = ecologyFor(stand, day);
+    return Math.round(clamp(number(signals?.corridor), 0, 1) * 1000) / 1000;
+}
+
 function maybeMigrate(model, herd, current, day, occupied) {
     const spec = SIMULATED_SPECIES[herd.species];
     if (!spec) return false;
@@ -748,9 +780,7 @@ function maybeMigrate(model, herd, current, day, occupied) {
     // spring dispersal and autumn range shifts.
     if (!crowded && season !== "spring" && season !== "autumn") return false;
     const currentStand = current.stand || standAt(herd.x, herd.y);
-    const currentCorridor = forestProcessFactorsFor({
-        herd, stand: currentStand, day: model.day,
-    }).corridorQuality;
+    const currentCorridor = corridorQualityFor(currentStand, model.day);
     // A severely fragmented home range pins even a due herd unless it is truly
     // crowded. This is the difference between a corridor report and a corridor.
     if (!crowded && currentCorridor < 0.16) return false;
@@ -761,9 +791,7 @@ function maybeMigrate(model, herd, current, day, occupied) {
         .filter(candidate => !occupied.get(candidate.x * PRESSURE_KEY_STRIDE + candidate.y))
         .map(candidate => ({
             ...candidate,
-            corridor: forestProcessFactorsFor({
-                herd, stand: candidate.stand, day: model.day,
-            }).corridorQuality,
+            corridor: corridorQualityFor(candidate.stand, model.day),
         }))
         .filter(candidate => crowded ? candidate.corridor >= 0.08 : candidate.corridor >= 0.2);
     if (!candidates.length) return false;
