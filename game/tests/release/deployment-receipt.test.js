@@ -10,7 +10,7 @@ import { promisify } from "node:util";
 import test from "node:test";
 
 import { syncDeploymentRecord } from "../../scripts/sync-deployment-record.mjs";
-import { browserMatrixRequired, matrixRunEligible, waitForBrowserMatrix } from "../../scripts/wait-for-browser-matrix.mjs";
+import { browserMatrixRequired, findRuntimeAncestor, matrixRunEligible, waitForBrowserMatrix } from "../../scripts/wait-for-browser-matrix.mjs";
 import { buildDeploymentReceipt } from "../../scripts/write-deployment-receipt.mjs";
 import { verifyDeploymentReceipt } from "../../scripts/verify-deployment-receipt.mjs";
 
@@ -100,6 +100,7 @@ function receipt(fullMatrix) {
         browserE2eJob: "Browser gameplay and Grove Atelier proof",
         fullMatrix: fullMatrix || {
             result: "passed",
+            runtimeCommit: commit,
             runId: "47200123456",
             runAttempt: "1",
             workflow: "Game Browser E2E",
@@ -133,7 +134,7 @@ test("the receipt records exact counts, the gating browser job and same-run CI l
         workflow: "Game Browser E2E",
         result: "passed",
         headSha: commit,
-        deploymentHeadSha: commit,
+        runtimeHeadSha: commit,
         runId: "47200123456",
         runAttempt: "1",
         runUrl: "https://github.com/Dulle1846/ulmweb/actions/runs/47200123456",
@@ -163,8 +164,8 @@ test("a documentation-only deployment records the runtime ancestor whose matrix 
         workflow: "Game Browser E2E",
     });
     assert.equal(built.commit, commit);
-    assert.equal(built.fullMatrix.headSha, runtime);
-    assert.equal(built.fullMatrix.deploymentHeadSha, commit);
+    assert.equal(built.fullMatrix.headSha, commit);
+    assert.equal(built.fullMatrix.runtimeHeadSha, runtime);
     assert.equal(built.fullMatrix.checksUrl,
         `https://github.com/Dulle1846/ulmweb/commit/${runtime}/checks`);
     verifyDeploymentReceipt({
@@ -238,7 +239,7 @@ test("the receipt validator rejects weakened counts, stale links and a non-green
     }), /full matrix link/);
     assert.throws(() => verify({
         ...built,
-        fullMatrix: { ...built.fullMatrix, deploymentHeadSha: "b".repeat(40) },
+        fullMatrix: { ...built.fullMatrix, headSha: "b".repeat(40) },
     }), /full matrix deployment head SHA/);
     assert.throws(() => verify({
         ...built,
@@ -254,10 +255,24 @@ test("the receipt validator rejects weakened counts, stale links and a non-green
         runAttempt: "1",
         workflow: "Deploy Kings & Cards after green tests",
         browserE2eJob: "Browser gameplay and Grove Atelier proof",
-        fullMatrix: { result: "passed", runId: "47200123456", runAttempt: "2", workflow: "Game Browser E2E" },
+        fullMatrix: { result: "passed", runtimeCommit: commit, runId: "47200123456", runAttempt: "2", workflow: "Game Browser E2E" },
         packageVersion: "3.113.16",
         productionUrl: "https://kings-and-cards.pages.dev",
     }), /first-attempt/);
+    assert.throws(() => buildDeploymentReceipt({
+        marker,
+        summary,
+        commit,
+        repository: "Dulle1846/ulmweb",
+        serverUrl: "https://github.com",
+        runId: "47166288152",
+        runAttempt: "1",
+        workflow: "Deploy Kings & Cards after green tests",
+        browserE2eJob: "Browser gameplay and Grove Atelier proof",
+        fullMatrix: { result: "passed", runId: "47200123456", runAttempt: "1", workflow: "Game Browser E2E" },
+        packageVersion: "3.113.16",
+        productionUrl: "https://kings-and-cards.pages.dev",
+    }), /runtime head SHA/);
     assert.throws(() => verifyDeploymentReceipt({
         receipt: built,
         marker,
@@ -394,6 +409,36 @@ test("the matrix gate follows the workflow path filter and refuses a missing run
         files: ["game/CHANGELOG.md"],
         runtimeAncestorFinder: () => null,
     }), /No runtime-changing ancestor could be certified/);
+});
+
+test("the ancestor walker follows first parents across docs commits and fails closed", () => {
+    const root = "1".repeat(40);
+    const runtime = "2".repeat(40);
+    const docs = "3".repeat(40);
+    const head = "4".repeat(40);
+    const graph = {
+        [head]: [head, docs, "5".repeat(40)],
+        [docs]: [docs, runtime],
+        [runtime]: [runtime, root],
+        [root]: [root],
+    };
+    const filesBetween = (parent, child) => child === runtime
+        ? ["game/js/systems/forest-fauna.js"]
+        : ["game/CHANGELOG.md"];
+    assert.equal(findRuntimeAncestor(head, {
+        parentsOf: sha => graph[sha],
+        filesBetween,
+    }), runtime);
+    assert.equal(findRuntimeAncestor(root, {
+        parentsOf: sha => graph[sha],
+        filesBetween,
+    }), root);
+    assert.equal(findRuntimeAncestor(head, {
+        parentsOf: sha => graph[sha],
+        filesBetween,
+        maxDepth: 1,
+    }), null);
+    assert.equal(findRuntimeAncestor(head, { parentsOf: () => null }), null);
 });
 
 async function serveRecord(payload) {

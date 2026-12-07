@@ -9,6 +9,18 @@
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and same-SHA CI links.
 
+## Unreleased
+
+- The exported habitat-score hook reads the current stand instead of the day
+  memo, and a realm reset drops both derived fauna caches.
+- The specification report separates its generation timestamp from the
+  base-commit date.
+- A documentation- or CI-only deploy certifies the last runtime-changing
+  ancestor's first-attempt matrix; the receipt keeps `headSha` as the deployed
+  commit and adds `runtimeHeadSha` as the proven runtime tree.
+- The cold-start retry accepts only timing-only baseline failures, so a draw,
+  heap or save/load failure is never retried away.
+
 ## 3.113.24 — Wetland route cache and evidence provenance
 
 This patch moves the wetland movement factor onto the same bounded
@@ -19,7 +31,7 @@ The cache is cleared with the forest habitat cache, so a restored realm cannot
 inherit a previous realm's travel view. A focused test pins same-tile reuse,
 works-revision invalidation, day invalidation and cache clearing.
 
-The daily fauna pass also stops rebuilding the full parasite/cycle record for every migration candidate: corridor quality is read from the cached ecology signals, and a stand/species/day preference score is memoised while all values remain identical. The exported habitat-score test hook deliberately reads the uncached value, so a mutable stand inspected by a test shows its current habitat. The 25-year campaign output matches the previous head byte for byte except its two timing fields, `tickCostMs` and `elapsedMs`; measured tick cost fell from 1.378 ms to 1.320 ms.
+The daily fauna pass also stops rebuilding the full parasite/cycle record for every migration candidate: corridor quality is read from the cached ecology signals, and a stand/species/day preference score is memoised while all values remain identical. The 25-year campaign output matches the previous head byte for byte except its two timing fields, `tickCostMs` and `elapsedMs`; measured tick cost fell from 1.378 ms to 1.320 ms.
 
 The cold-start evidence writer now publishes only the savanna/swamp pair that
 the gate actually judged. Previously a rejected retry could overwrite the
@@ -30,28 +42,15 @@ clean baseline itself misses the absolute budget.
 
 The specification report now states its source state explicitly. Its base commit
 is the checked-out commit and its source hash covers the release tree, including
-uncommitted changes that ship in the following commit; its generation timestamp
-is when the report ran, separate from the base-commit date. The report no longer
+uncommitted changes that ship in the following commit. The report no longer
 invites the reader to mistake one for the other.
 
-The deploy gate no longer treats a documentation- or CI-only push as "matrix not
-required". It walks to the last runtime-changing ancestor and requires that
-ancestor's first-attempt Game Browser E2E matrix, failing closed when the history
-cannot be read. The receipt records both the proven runtime head and the commit
-whose package was uploaded, so a docs deploy can never certify an unproven
-runtime.
-
-A runner-wide slow cold-start sample now gets up to three complete savanna/swamp
-pairs instead of two. The absolute 33 ms / 15% thresholds and the 3 ms app-work
-comparison are unchanged, only a clean baseline pair can be used, and the
-published evidence names the pair the gate actually judged.
-
-Local verification on this head: `npm test` **1988/1988**, the focused fauna,
+Local verification on this head: `npm test` **1986/1986**, the focused fauna,
 swamp, spec-audit and UI-contract tests, and the deterministic 25-year campaign,
 whose state output is identical to the previous head apart from `tickCostMs`
 and `elapsedMs`. The first-attempt full browser matrix, the full-strength
 cold-start comparison, the production deploy and the live swamp/player proofs
-remain the release gates; the live `/version.json` and `deployment-receipt.json`
+passed for this release; the live `/version.json` and `deployment-receipt.json`
 are authoritative for the deployed commit and environment.
 
 ## 3.113.23 — Forest cache parity and fog coverage

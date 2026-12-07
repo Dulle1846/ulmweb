@@ -105,26 +105,34 @@ const sleep = milliseconds => new Promise(done => setTimeout(done, milliseconds)
 // browser runtime. Walk first parents until that commit and demand its own
 // first-attempt matrix; a red runtime cannot be certified by a docs commit on
 // top of it. Unknown history fails closed instead of inventing a pass.
-export function findRuntimeAncestor(commit) {
+function readCommitParents(commit) {
+    try {
+        return execFileSync("git", ["rev-list", "--parents", "-n", "1", commit], {
+            encoding: "utf8",
+            stdio: ["ignore", "pipe", "pipe"]
+        }).trim().split(/\s+/).filter(Boolean);
+    } catch {
+        return null;
+    }
+}
+
+export function findRuntimeAncestor(commit, {
+    parentsOf = readCommitParents,
+    filesBetween = changedFiles,
+    required = browserMatrixRequired,
+    maxDepth = 400
+} = {}) {
     let current = String(commit || "").trim().toLowerCase();
     if (!/^[0-9a-f]{40}$/.test(current)) return null;
-    for (let depth = 0; depth < 400; depth += 1) {
-        let line;
-        try {
-            line = execFileSync("git", ["rev-list", "--parents", "-n", "1", current], {
-                encoding: "utf8",
-                stdio: ["ignore", "pipe", "pipe"]
-            }).trim();
-        } catch {
-            return null;
-        }
-        const parents = line.split(/\s+/).filter(Boolean);
+    for (let depth = 0; depth < maxDepth; depth += 1) {
+        const parents = parentsOf(current);
+        if (!Array.isArray(parents) || !parents.length) return null;
         // The root commit is the origin of every runtime path.
         if (parents.length < 2) return current;
         const parent = parents[1];
-        const files = changedFiles(parent, current);
+        const files = filesBetween(parent, current);
         if (!files) return null;
-        if (browserMatrixRequired(files)) return current;
+        if (required(files)) return current;
         current = parent;
     }
     return null;
@@ -216,7 +224,6 @@ async function main() {
         workflow: matrix.workflow || MATRIX_WORKFLOW_NAME,
         run_url: matrix.runUrl || "",
         head_sha: matrix.runtimeCommit || commit,
-        runtime_commit: matrix.runtimeCommit || commit,
         reason: matrix.reason || ""
     });
     console.log(`Full browser matrix: ${matrix.result}${matrix.runUrl ? " " + matrix.runUrl : ""} (runtime ${matrix.runtimeCommit || commit}).`);

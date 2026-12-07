@@ -20,8 +20,8 @@
 // code result: when the control's only failures are its timing-bucket
 // assertions, it is measured once more and the better sample is used. If the
 // whole runner is slow and the baseline misses the absolute 33 ms / 15%
-// budget with clean counters, the complete pair is measured up to three times
-// and used only when a new baseline is clean. No threshold changes.
+// budget with clean counters, the complete pair is measured once more and used
+// only when the new baseline is clean. No threshold changes.
 //
 // Run locally:
 //   npm run test:coldstart:compare
@@ -51,9 +51,7 @@ const P95_TIMER_TOLERANCE_MS = 0.1;
 const APP_WORK_TOLERANCE_MS = 3;
 // The child harness owns these absolute gates. They are duplicated here only
 // to recognise a runner-wide slow sample, never to replace the child's check.
-const ABSOLUTE_P95_MS = 33;
-const ABSOLUTE_OVER33_PCT = 15;
-const MAX_PAIR_ATTEMPTS = 3;
+
 
 const SCENARIOS = [
     { name: "savanna", climate: "savanna" },
@@ -180,6 +178,15 @@ async function failBeforeMeasurement(stage, error) {
     process.exit(1);
 }
 
+// Every line the child printed must be a timing assertion. A budget, draw
+// call, heap or save/load failure must still fail the gate.
+function onlyTimingFailures(run) {
+    const lines = (run.stderr || "").split("\n")
+        .map(line => line.trim())
+        .filter(line => line && line !== "LOW-END PERFORMANCE AUDIT FAILED");
+    return lines.length > 0 && lines.every(line => /p95 frame time|frames over 33ms/.test(line));
+}
+
 function isTimerBucketNoise(run, report) {
     if (run.status === 0) return false;
     if ((report.pageErrors || []).length || (report.consoleErrors || []).length) return false;
@@ -187,12 +194,7 @@ function isTimerBucketNoise(run, report) {
     if (!quiet || quiet.longTasks > 0) return false;
     if (!(quiet.p95FrameMs > 16.8 && quiet.p95FrameMs <= 50)) return false;
     if (quiet.over50Pct > 0 || quiet.over33Pct > 20) return false;
-    // Every line the child printed must be a timing assertion. A budget, draw
-    // call, heap or save/load failure must still fail the gate.
-    const lines = (run.stderr || "").split("\n")
-        .map(line => line.trim())
-        .filter(line => line && line !== "LOW-END PERFORMANCE AUDIT FAILED");
-    return lines.length > 0 && lines.every(line => /p95 frame time|frames over 33ms/.test(line));
+    return onlyTimingFailures(run);
 }
 
 async function measurePair() {
@@ -226,11 +228,11 @@ async function measurePair() {
     return { savanna, swamp, savannaAttempts };
 }
 
-// A shared runner can be slow for a whole pair: the baseline itself misses the
-// absolute 33 ms / 15% budget while every long-task and error counter is clean.
-// That sample says nothing about the swamp, so measure the pair again with the
+// A shared runner can be slow for a whole pair: the baseline itself fails only
+// its timing assertions while every long-task and error counter is clean. That
+// sample says nothing about the swamp, so measure the pair once more with the
 // same thresholds and use it only when the baseline is clean. A real regression
-// fails every pair; one slow VM must not be mistaken for one.
+// with a draw, heap or save/load failure is never retried away.
 function baselineMissedRunnerBudget(savanna) {
     if (savanna.run.status === 0) return false;
     if ((savanna.report.pageErrors || []).length || (savanna.report.consoleErrors || []).length) return false;
@@ -241,23 +243,18 @@ function baselineMissedRunnerBudget(savanna) {
         // The main report validation turns this into a stage annotation.
         return false;
     }
-    return quiet.longTasks === 0
-        && (quiet.p95FrameMs > ABSOLUTE_P95_MS || quiet.over33Pct > ABSOLUTE_OVER33_PCT);
+    return quiet.longTasks === 0 && onlyTimingFailures(savanna.run);
 }
 
 let pair = await measurePair();
 let pairAttempts = 1;
-while (pairAttempts < MAX_PAIR_ATTEMPTS && baselineMissedRunnerBudget(pair.savanna)) {
-    pairAttempts += 1;
+if (baselineMissedRunnerBudget(pair.savanna)) {
+    pairAttempts = 2;
     try {
         const retry = await measurePair();
-        if (!baselineMissedRunnerBudget(retry.savanna)) {
-            pair = retry;
-            break;
-        }
+        if (!baselineMissedRunnerBudget(retry.savanna)) pair = retry;
     } catch {
-        // Keep the completed pair; the gate still fails on its baseline.
-        break;
+        // Keep the first complete pair; the gate still fails on its baseline.
     }
 }
 const reports = { savanna: pair.savanna, swamp: pair.swamp };

@@ -53,48 +53,39 @@ export function buildDeploymentReceipt({
         throw new Error("the receipt needs the same-SHA full browser matrix result.");
     }
     const matrixResult = String(fullMatrix.result || "").trim().toLowerCase();
-    if (matrixResult !== "passed" && matrixResult !== "not-required") {
-        throw new Error(`the same-SHA full browser matrix must have passed, got '${matrixResult || "unset"}'.`);
+    if (matrixResult !== "passed") {
+        throw new Error(`the full browser matrix must have passed, got '${matrixResult || "unset"}'.`);
     }
-    const runtimeHeadSha = String(fullMatrix.runtimeCommit || fullMatrix.headSha || commit).trim().toLowerCase();
-    if (matrixResult === "passed") {
-        if (!/^[0-9a-f]{40}$/.test(runtimeHeadSha)) {
-            throw new Error("the passed browser matrix needs the full runtime head SHA it proved.");
-        }
-        if (!/^\d+$/.test(String(fullMatrix.runId || ""))) throw new Error("the passed browser matrix needs a numeric run id.");
-        if (!/^\d+$/.test(String(fullMatrix.runAttempt || ""))) throw new Error("the passed browser matrix needs a numeric run attempt.");
-        if (String(fullMatrix.runAttempt) !== "1") {
-            throw new Error("the passed browser matrix must be a first-attempt run; a rerun cannot prove the gate.");
-        }
-        if (typeof fullMatrix.workflow !== "string" || !fullMatrix.workflow.trim()) {
-            throw new Error("the passed browser matrix needs a workflow name.");
-        }
-    } else if (typeof fullMatrix.reason !== "string" || !fullMatrix.reason.trim()) {
-        throw new Error("a not-required browser matrix needs an explicit reason.");
+    const runtimeHeadSha = String(fullMatrix.runtimeCommit || "").trim().toLowerCase();
+    if (!/^[0-9a-f]{40}$/.test(runtimeHeadSha)) {
+        throw new Error("the passed browser matrix needs the full runtime head SHA it proved.");
+    }
+    if (!/^\d+$/.test(String(fullMatrix.runId || ""))) throw new Error("the passed browser matrix needs a numeric run id.");
+    if (!/^\d+$/.test(String(fullMatrix.runAttempt || ""))) throw new Error("the passed browser matrix needs a numeric run attempt.");
+    if (String(fullMatrix.runAttempt) !== "1") {
+        throw new Error("the passed browser matrix must be a first-attempt run; a rerun cannot prove the gate.");
+    }
+    if (typeof fullMatrix.workflow !== "string" || !fullMatrix.workflow.trim()) {
+        throw new Error("the passed browser matrix needs a workflow name.");
     }
 
     const base = String(productionUrl || DEFAULT_PRODUCTION_URL).replace(/\/+$/, "");
     const server = String(serverUrl || "https://github.com").replace(/\/+$/, "");
     const runUrl = `${server}/${repository}/actions/runs/${runId}`;
     const checksUrl = `${server}/${repository}/commit/${commit}/checks`;
-    const fullMatrixRecord = matrixResult === "passed" ? {
+    const fullMatrixRecord = {
         command: "Game Browser E2E workflow",
         workflow: fullMatrix.workflow.trim(),
         result: "passed",
-        // The proven runtime head is the current SHA for a runtime push, or the
-        // last runtime-changing ancestor for a documentation/CI-only push.
-        headSha: runtimeHeadSha,
-        deploymentHeadSha: commit,
+        // headSha keeps its schema-2 meaning: the commit whose package was
+        // deployed. runtimeHeadSha is the commit the matrix actually proved,
+        // which is an ancestor for a documentation/CI-only deploy.
+        headSha: commit,
+        runtimeHeadSha,
         runId: String(fullMatrix.runId),
         runAttempt: String(fullMatrix.runAttempt),
         runUrl: `${server}/${repository}/actions/runs/${fullMatrix.runId}`,
         checksUrl: `${server}/${repository}/commit/${runtimeHeadSha}/checks`,
-    } : {
-        command: "Game Browser E2E workflow",
-        result: "not-required",
-        headSha: runtimeHeadSha,
-        deploymentHeadSha: commit,
-        reason: fullMatrix.reason.trim(),
     };
     return {
         schemaVersion: 2,
@@ -140,7 +131,7 @@ export function buildDeploymentReceipt({
         },
         notes: [
             "deploymentStartedAt is the UTC time the receipt was generated after the deploy checks and immediately before the Pages upload; the Cloudflare Pages deployment record is authoritative for upload completion.",
-            "fullSuite counts are parsed from this run's captured `npm test` output and account for every test; browserE2E is the successful gating job in this same run. fullMatrix is the complete Game Browser E2E workflow at the proven runtime head SHA: the current commit for a runtime push, or the last runtime-changing ancestor for a documentation/CI-only push. It must have concluded successfully before this package was uploaded, and its run is linked here. fullMatrix.deploymentHeadSha is the commit whose package was actually uploaded.",
+            "fullSuite counts are parsed from this run's captured `npm test` output and account for every test; browserE2E is the successful gating job in this same run. fullMatrix is the complete Game Browser E2E workflow at the proven runtime head SHA: the current commit for a runtime push, or the last runtime-changing ancestor for a documentation/CI-only push. It must have concluded successfully before this package was uploaded, and its run is linked here. fullMatrix.headSha remains the deployed commit; fullMatrix.runtimeHeadSha names the commit whose tree the matrix actually proved.",
             "The exact commit and version above are authoritative. The live version.json in this package must carry the same values."
         ],
     };
