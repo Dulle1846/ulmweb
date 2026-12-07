@@ -50,7 +50,7 @@ export function buildDeploymentReceipt({
     if (!/^\d+$/.test(String(runAttempt || ""))) throw new Error("runAttempt must be numeric.");
 
     if (!fullMatrix || typeof fullMatrix !== "object") {
-        throw new Error("the receipt needs the same-SHA full browser matrix result.");
+        throw new Error("the receipt needs the full browser matrix result.");
     }
     const matrixResult = String(fullMatrix.result || "").trim().toLowerCase();
     if (matrixResult !== "passed") {
@@ -143,7 +143,7 @@ async function main() {
     const browserE2eResult = String(process.env.BROWSER_E2E_RESULT || "").trim().toLowerCase();
     if (browserE2eResult !== "success") fail(`the gating browser E2E job must have succeeded, got '${browserE2eResult || "unset"}'.`);
     const fullMatrixResult = String(process.env.FULL_MATRIX_RESULT || "").trim().toLowerCase();
-    if (!fullMatrixResult) fail("FULL_MATRIX_RESULT must name the same-SHA Game Browser E2E result.");
+    if (!fullMatrixResult) fail("FULL_MATRIX_RESULT must name the Game Browser E2E result.");
     if (!process.env.FULL_TEST_SUMMARY) fail("FULL_TEST_SUMMARY must point at the captured npm test summary.");
 
     let marker;
@@ -177,7 +177,6 @@ async function main() {
                 runAttempt: String(process.env.FULL_MATRIX_RUN_ATTEMPT || "").trim(),
                 workflow: String(process.env.FULL_MATRIX_WORKFLOW || "Game Browser E2E").trim(),
                 runtimeCommit: String(process.env.FULL_MATRIX_RUNTIME_COMMIT || "").trim(),
-                reason: String(process.env.FULL_MATRIX_REASON || "").trim(),
             },
             packageVersion,
             productionUrl: process.env.PRODUCTION_URL,

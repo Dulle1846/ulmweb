@@ -9,19 +9,16 @@
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and same-SHA CI links.
 
-## Unreleased
-
-- The exported habitat-score hook reads the current stand instead of the day
-  memo, and a realm reset drops both derived fauna caches.
-- The specification report separates its generation timestamp from the
-  base-commit date.
-- A documentation- or CI-only deploy certifies the last runtime-changing
-  ancestor's first-attempt matrix; the receipt keeps `headSha` as the deployed
-  commit and adds `runtimeHeadSha` as the proven runtime tree.
-- The cold-start retry accepts only timing-only baseline failures, so a draw,
-  heap or save/load failure is never retried away.
-
 ## 3.113.24 — Wetland route cache and evidence provenance
+
+The exported habitat-score hook reads the current stand instead of the day
+memo, and a realm reset drops both derived fauna caches. The specification
+report separates its generation timestamp from the base-commit date. A
+documentation- or CI-only deploy now certifies the last runtime-changing
+ancestor's first-attempt matrix: the receipt keeps `headSha` as the deployed
+commit and adds `runtimeHeadSha` as the proven runtime tree. The cold-start
+retry accepts only timing-only baseline failures, so a draw, heap or save/load
+failure is never retried away.
 
 This patch moves the wetland movement factor onto the same bounded
 tile/day/works-revision cache the other seasonal climates already use. The
@@ -45,7 +42,7 @@ is the checked-out commit and its source hash covers the release tree, including
 uncommitted changes that ship in the following commit. The report no longer
 invites the reader to mistake one for the other.
 
-Local verification on this head: `npm test` **1986/1986**, the focused fauna,
+Local verification on this head: `npm test` **1989/1989**, the focused fauna,
 swamp, spec-audit and UI-contract tests, and the deterministic 25-year campaign,
 whose state output is identical to the previous head apart from `tickCostMs`
 and `elapsedMs`. The first-attempt full browser matrix, the full-strength

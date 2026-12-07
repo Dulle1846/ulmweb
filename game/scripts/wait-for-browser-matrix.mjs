@@ -27,8 +27,8 @@ const EXCLUDED_GAME_SCRIPTS = new Set([
 ]);
 
 // Mirror of the `paths` filter in .github/workflows/game-browser-e2e.yml.
-// Keeping it in code makes the receipt's "not required" case auditable and
-// testable instead of relying on an implicit workflow skip.
+// Keeping it in code makes the skip auditable and testable instead of relying
+// on an implicit workflow decision.
 export function browserMatrixRequired(files) {
     for (const file of files) {
         if (typeof file !== "string" || !file) continue;
@@ -223,8 +223,7 @@ async function main() {
         run_attempt: matrix.runAttempt || "",
         workflow: matrix.workflow || MATRIX_WORKFLOW_NAME,
         run_url: matrix.runUrl || "",
-        head_sha: matrix.runtimeCommit || commit,
-        reason: matrix.reason || ""
+        head_sha: matrix.runtimeCommit || commit
     });
     console.log(`Full browser matrix: ${matrix.result}${matrix.runUrl ? " " + matrix.runUrl : ""} (runtime ${matrix.runtimeCommit || commit}).`);
 }

@@ -137,7 +137,6 @@ jobs:
       run_attempt: ${{ steps.wait.outputs.run_attempt }}
       workflow: ${{ steps.wait.outputs.workflow }}
       head_sha: ${{ steps.wait.outputs.head_sha }}
-      reason: ${{ steps.wait.outputs.reason }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -233,7 +232,6 @@ jobs:
           FULL_MATRIX_RUN_ATTEMPT: ${{ needs.matrix-proof.outputs.run_attempt }}
           FULL_MATRIX_WORKFLOW: ${{ needs.matrix-proof.outputs.workflow }}
           FULL_MATRIX_RUNTIME_COMMIT: ${{ needs.matrix-proof.outputs.head_sha }}
-          FULL_MATRIX_REASON: ${{ needs.matrix-proof.outputs.reason }}
           PRODUCTION_URL: https://kings-and-cards.pages.dev
           GITHUB_SHA: ${{ github.sha }}
           GITHUB_REPOSITORY: ${{ github.repository }}

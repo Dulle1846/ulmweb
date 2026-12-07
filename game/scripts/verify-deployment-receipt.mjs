@@ -100,7 +100,7 @@ export function verifyDeploymentReceipt({
     assert(receipt.fullSuite.runUrl === runUrl, "the full-suite link does not match the deploy run.");
 
     const matrix = receipt.fullMatrix;
-    assert(matrix && typeof matrix === "object", "the receipt needs the same-SHA full browser matrix result.");
+    assert(matrix && typeof matrix === "object", "the receipt needs the full browser matrix result.");
     assert(matrix.command === "Game Browser E2E workflow", "the full matrix command must be the Game Browser E2E workflow.");
     assert(matrix.headSha === expectedCommit, "the full matrix deployment head SHA does not match the deployment.");
     // Older schema-2 receipts proved the deployed head itself. New ones may
