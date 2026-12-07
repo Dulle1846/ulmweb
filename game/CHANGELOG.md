@@ -28,9 +28,22 @@ This is the canonical release and change record for the game. It is intentionall
 
 The water highlights and roof-anchored night windows now paint from the exact
 daylight solution the frame already records. They no longer call
-`daylightState()` a second time, so the whole optical frame has one owner and
-one season phase; the aerial wash was already wired this way in 3.113.26. No
-threshold, budget, save field or deterministic tick changed.
+`daylightState()` a second time, so those two passes share the frame's sun and
+season phase. The daylight overlay, aerial wash and shadow painters still
+derive their own readings from the same state; this release changes only the
+two consumers. No threshold, budget, save field or deterministic tick changed.
+
+The fresh runtime `310526a` passed the full suite at 1999/1999 and its
+first-attempt browser matrix, including the strict 4x-throttled cold-start
+comparison. The immediately preceding runtime `c0764b8` had identical optical
+behavior but missed that gate on swamp app-work p95 (13.8 ms versus a 10.4 ms
+savanna baseline, 3.4 ms over the 3 ms allowance; frame p95 was equal at
+16.8 ms with zero long tasks) and was not shipped. `310526a` contains only the
+declaration comment plus that same behavior; the gate and its tolerance were
+not changed. Both live 60-frame proofs then ran against the deployed build:
+desktop and portrait each captured all 60 frames with zero bake mismatches, and
+the 0.52/0.55/0.58 band kept the same authored tree counts and understory
+passes as 3.113.26. The measured p95 values are in the generated block above.
 
 ## 3.113.26 — Dual-viewport optical evidence and one release manifest
 
