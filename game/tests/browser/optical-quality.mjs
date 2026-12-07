@@ -1136,7 +1136,7 @@ try {
         await page.waitForTimeout(1100);
         await waitForTerrain();
         await waitForStableCache();
-        const baseline = await page.evaluate(async () => {
+        const captureBakeBaseline = async () => page.evaluate(async () => {
             const { state } = await import("./js/core/state.js");
             const canvas = document.getElementById("terrain-canvas");
             const data = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
@@ -1163,17 +1163,36 @@ try {
                 },
             };
         });
+        let baseline = await captureBakeBaseline();
         // Now run the normal settled cache refresh: a staged rebuild while the
         // fresh layer stays visible, then copy it over the surface. The serial
         // probe proves that a second build really started and was staged.
-        const buildBefore = await page.evaluate(async () => {
+        let buildBefore = await page.evaluate(async () => {
             const { terrainDetailBuildStatsForTest } = await import("./js/presentation/rendering/terrain.js");
             return terrainDetailBuildStatsForTest();
         });
-        const rebuildStarted = await page.evaluate(async () => {
+        let rebuildStarted = await page.evaluate(async () => {
             const { rebuildTerrainDetailForTest } = await import("./js/presentation/rendering/terrain.js");
             return rebuildTerrainDetailForTest();
         });
+        if (!rebuildStarted) {
+            // A canvas/surface replacement can clear the completed layer in the
+            // animation frame between the settled check and the request. That is
+            // a stale-view race, not a cache-parity result: wait for the identical
+            // view to settle again and recapture the baseline before retrying.
+            await page.waitForTimeout(1100);
+            await waitForTerrain();
+            await waitForStableCache();
+            baseline = await captureBakeBaseline();
+            buildBefore = await page.evaluate(async () => {
+                const { terrainDetailBuildStatsForTest } = await import("./js/presentation/rendering/terrain.js");
+                return terrainDetailBuildStatsForTest();
+            });
+            rebuildStarted = await page.evaluate(async () => {
+                const { rebuildTerrainDetailForTest } = await import("./js/presentation/rendering/terrain.js");
+                return rebuildTerrainDetailForTest();
+            });
+        }
         assert.equal(rebuildStarted, true, "the ." + zoom + " cache refresh must start");
         await page.waitForTimeout(1100);
         await waitForTerrain();
