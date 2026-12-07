@@ -50,6 +50,29 @@ export function browserMatrixRequired(files) {
     return false;
 }
 
+// A test file is not part of the shipped browser runtime. A push that only
+// changes tests still runs the full matrix (browserMatrixRequired above), but
+// it cannot move the runtime identity the receipt certifies. Otherwise a test
+// fix on top of a proven runtime could never deploy without inventing a new
+// proof for code that did not change.
+export function runtimeChangeRequired(files) {
+    for (const file of files) {
+        if (typeof file !== "string" || !file) continue;
+        if (file === ".github/workflows/game-browser-e2e.yml"
+            || file.startsWith(".github/actions/setup-game-e2e/")) {
+            return true;
+        }
+        if (!file.startsWith("game/")) continue;
+        if (file.endsWith(".md")) continue;
+        if (/^game\/(docs|artifacts|reports)\//.test(file)) continue;
+        if (EXCLUDED_GAME_SCRIPTS.has(file)) continue;
+        if (EXCLUDED_METADATA_FILES.has(file)) continue;
+        if (file.startsWith("game/tests/")) continue;
+        return true;
+    }
+    return false;
+}
+
 function changedFiles(base, head, cwd = process.cwd()) {
     if (!base || /^0+$/.test(base) || !head) return null;
     try {
@@ -126,7 +149,7 @@ export function findRuntimeAncestor(commit, {
     cwd = process.cwd(),
     parentsOf = sha => readCommitParents(sha, cwd),
     filesBetween = (parent, child) => changedFiles(parent, child, cwd),
-    required = browserMatrixRequired,
+    required = runtimeChangeRequired,
     maxDepth = 400
 } = {}) {
     // Only the first-parent diff is inspected. A merge that brings runtime
@@ -203,12 +226,19 @@ export async function waitForBrowserMatrix({
     if (!/^[^/]+\/[^/]+$/.test(String(repository || ""))) throw new Error("The matrix repository must be owner/repository.");
     let targetCommit = String(commit).toLowerCase();
     let reason = "";
-    if (files && !browserMatrixRequired(files)) {
+    if (files && !runtimeChangeRequired(files)) {
         const ancestor = runtimeAncestorFinder(commit);
         if (!/^[0-9a-f]{40}$/i.test(String(ancestor || "")) || ancestor === commit) {
             throw new Error("No runtime-changing ancestor could be certified for this documentation/CI-only push; refusing to deploy without a browser matrix.");
         }
         targetCommit = String(ancestor).toLowerCase();
+        // A test-only push still triggers its own matrix. Require that run as
+        // well, then certify the proven runtime ancestor in the receipt.
+        if (browserMatrixRequired(files)) {
+            await waitForCommitMatrix({
+                targetCommit: String(commit).toLowerCase(), repository, token, api, waitMs, pollMs, now, listRuns, sleepImpl
+            });
+        }
         reason = "No browser-runtime path was changed by this push; certified the last runtime-changing ancestor " + targetCommit + " instead.";
     }
     const matrix = await waitForCommitMatrix({

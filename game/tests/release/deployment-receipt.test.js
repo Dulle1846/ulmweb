@@ -10,7 +10,7 @@ import { promisify } from "node:util";
 import test from "node:test";
 
 import { syncDeploymentRecord } from "../../scripts/sync-deployment-record.mjs";
-import { browserMatrixRequired, findRuntimeAncestor, matrixRunEligible, waitForBrowserMatrix } from "../../scripts/wait-for-browser-matrix.mjs";
+import { browserMatrixRequired, findRuntimeAncestor, matrixRunEligible, runtimeChangeRequired, waitForBrowserMatrix } from "../../scripts/wait-for-browser-matrix.mjs";
 import { buildDeploymentReceipt } from "../../scripts/write-deployment-receipt.mjs";
 import { verifyDeploymentReceipt } from "../../scripts/verify-deployment-receipt.mjs";
 
@@ -349,6 +349,10 @@ test("the matrix gate follows the workflow path filter and refuses a missing run
     assert.equal(browserMatrixRequired(["game/CHANGELOG.md"]), false);
     assert.equal(browserMatrixRequired(["game/scripts/write-deployment-receipt.mjs"]), false);
     assert.equal(browserMatrixRequired(["game/tests/release/deployment-receipt.test.js"]), false);
+    assert.equal(runtimeChangeRequired(["game/js/systems/forest-fauna.js"]), true);
+    assert.equal(runtimeChangeRequired(["game/tests/browser/swamp-coldstart.mjs"]), false);
+    assert.equal(runtimeChangeRequired(["game/tests/release/deployment-receipt.test.js"]), false);
+    assert.equal(runtimeChangeRequired(["game/CHANGELOG.md"]), false);
 
     const commit = "c".repeat(40);
     let clock = 0;
@@ -384,6 +388,32 @@ test("the matrix gate follows the workflow path filter and refuses a missing run
     assert.equal(ancestor.runId, "9");
     assert.equal(ancestor.runtimeCommit, runtime);
     assert.match(ancestor.reason, /last runtime-changing ancestor/);
+
+    const testMatrix = "e".repeat(40);
+    const seen = [];
+    const testOnly = await waitForBrowserMatrix({
+        commit,
+        repository: "Dulle1846/ulmweb",
+        token: "token",
+        files: ["game/tests/browser/swamp-coldstart.mjs"],
+        runtimeAncestorFinder: () => runtime,
+        listRuns: async ({ commit: head }) => {
+            seen.push(head);
+            return [{
+                id: head === commit ? 11 : 12,
+                head_sha: head,
+                event: "push",
+                status: "completed",
+                conclusion: "success",
+                run_attempt: 1,
+                html_url: "https://github.com/Dulle1846/ulmweb/actions/runs/" + (head === commit ? 11 : 12),
+            }];
+        },
+    });
+    assert.equal(testOnly.runId, "12");
+    assert.equal(testOnly.runtimeCommit, runtime);
+    assert.deepEqual(seen.sort(), [commit, runtime].sort());
+    assert.match(testOnly.reason, /No browser-runtime path/);
 
     await assert.rejects(waitForBrowserMatrix({
         commit,
