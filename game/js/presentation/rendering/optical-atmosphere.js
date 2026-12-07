@@ -123,6 +123,8 @@ const diagnostics = {
     nightLights: 0,
 };
 
+// beginOpticalFrame() replaces these once per presented frame. Water and night
+// windows read them instead of solving a second daylight state.
 let frameSeason = null;
 let framePhase = null;
 let frameLight = null;
