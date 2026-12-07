@@ -30,7 +30,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { appendFile, copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
 const ROOT = resolve(process.cwd());
@@ -60,6 +60,13 @@ const SCENARIOS = [
 ];
 
 await mkdir(ARTIFACTS, { recursive: true });
+// Evidence from an earlier local pair must never be uploaded as this run's
+// result if this invocation stops before it selects a pair.
+for (const scenario of SCENARIOS) {
+    await rm(resolve(ARTIFACTS, "swamp-coldstart-" + scenario.name + ".json"), { force: true });
+    await rm(resolve(ARTIFACTS, "swamp-coldstart-" + scenario.name + ".log"), { force: true });
+}
+await rm(resolve(ARTIFACTS, "swamp-coldstart-report.json"), { force: true });
 
 function runScenario({ name, climate }) {
     const startedAt = Date.now();
@@ -112,11 +119,20 @@ async function readReport(run) {
         if (report.climate !== run.climate) {
             throw new Error("report climate " + report.climate + " does not match " + run.climate);
         }
-        await copyFile(REPORT, resolve(ARTIFACTS, "swamp-coldstart-" + run.name + ".json"));
         return report;
     } catch (error) {
         throw new Error("No fresh report for " + run.name + ": " + error.message + "\n" + run.stderr.slice(-4000));
     }
+}
+
+// Publish the pair the gate judged, after every retry decision is final. A
+// rejected retry must not leave per-scenario evidence that contradicts the
+// report's chosen pair.
+async function publishScenarioEvidence(name, measurement) {
+    await writeFile(resolve(ARTIFACTS, "swamp-coldstart-" + name + ".json"),
+        JSON.stringify(measurement.report, null, 2) + "\n");
+    await writeFile(resolve(ARTIFACTS, "swamp-coldstart-" + name + ".log"),
+        measurement.run.stdout + measurement.run.stderr);
 }
 
 function quietPhase(report) {
@@ -241,6 +257,8 @@ if (baselineMissedRunnerBudget(pair.savanna)) {
 }
 const reports = { savanna: pair.savanna, swamp: pair.swamp };
 const savannaAttempts = pair.savannaAttempts;
+await publishScenarioEvidence("savanna", pair.savanna);
+await publishScenarioEvidence("swamp", pair.swamp);
 
 const savanna = reports.savanna;
 const swamp = reports.swamp;

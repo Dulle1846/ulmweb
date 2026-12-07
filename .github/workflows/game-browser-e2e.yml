@@ -145,10 +145,11 @@ jobs:
   coldstart:
     name: Swamp cold-start comparison
     runs-on: ubuntu-24.04
-    # The exact comparison runs once. A retry cannot turn a red contract green:
-    # the receipt links this workflow as the matrix proof, so a flaky pass must
-    # be fixed rather than retried. The step and job ceilings cover one full
-    # savanna-plus-swamp comparison with artifact upload.
+    # The comparison measures one complete savanna-plus-swamp pair. That pair is
+    # repeated only when the clean savanna baseline itself misses the absolute
+    # budget, and only the pair the gate judged is published; a rerun cannot
+    # turn a real regression green. The step and job ceilings cover one full
+    # pair, its baseline retry and the artifact upload.
     timeout-minutes: 35
     steps:
       - name: Check out repository
@@ -176,10 +177,11 @@ jobs:
         with:
           name: kings-and-cards-coldstart
           path: |
-            artifacts/low-end-performance.json
             artifacts/swamp-coldstart-report.json
             artifacts/swamp-coldstart-swamp.json
             artifacts/swamp-coldstart-savanna.json
+            artifacts/swamp-coldstart-swamp.log
+            artifacts/swamp-coldstart-savanna.log
             ${{ runner.temp }}/swamp-coldstart.log
           if-no-files-found: warn
           retention-days: 7

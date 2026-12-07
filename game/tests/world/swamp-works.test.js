@@ -8,6 +8,9 @@ import {
 } from "../../js/world/swamp-works.js";
 import { swampProfileAt, swampRequirementAudit } from "../../js/world/swamp-ecology.js";
 import { performSwampWork, swampWorkAvailability } from "../../js/systems/forest-gathering.js";
+import {
+    clearForestHabitatCache, forestMovementCacheStats, getForestMovementFactorAt,
+} from "../../js/systems/resource-geography.js";
 
 const BASE = Object.freeze({
     seed: 20261115, seaLevel: 0.33, climate: "swamp", temperature: 0.5,
@@ -116,4 +119,31 @@ test("player wetland works spend real resources and deliver goods", () => {
     const repeated = performSwampWork(site.x, site.y, "fishing", { dayOfYear: 62 });
     assert.equal(repeated.ok, false);
     assert.match(repeated.reason, /recover/);
+});
+
+test("swamp movement reuses a tile/day/revision cache that clears with the habitat", () => {
+    resetState();
+    state.worldSeed = BASE.seed;
+    state.worldOptions = { climate: "swamp", forests: 85 };
+    state.dayOfYear = 60;
+    state.swampWorks = createSwampWorksState();
+    clearForestHabitatCache();
+
+    const wild = getForestMovementFactorAt(12.3, 7.8);
+    assert.equal(forestMovementCacheStats().swamp, 1);
+    // The cache is keyed by the floored tile, not the caller's sub-tile point.
+    assert.equal(getForestMovementFactorAt(12.9, 7.1), wild);
+    assert.equal(forestMovementCacheStats().swamp, 1);
+
+    applySwampWork(12, 7, "boardwalk", { day: 60 });
+    const worked = getForestMovementFactorAt(12.3, 7.8);
+    assert.ok(worked > wild, "a boardwalk must lower the wetland movement cost");
+    assert.equal(forestMovementCacheStats().swamp, 2);
+
+    state.dayOfYear = 61;
+    getForestMovementFactorAt(12.3, 7.8);
+    assert.equal(forestMovementCacheStats().swamp, 3);
+
+    clearForestHabitatCache();
+    assert.equal(forestMovementCacheStats().swamp, 0);
 });

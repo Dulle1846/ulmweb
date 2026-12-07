@@ -1,13 +1,42 @@
 # Kings & Cards — Version and Development History
 
-**Release line:** `3.113.23` (the live `/version.json` is authoritative for the deployed commit)
-**Next development line:** `3.113.23-dev`
+**Release line:** `3.113.24` (the live `/version.json` is authoritative for the deployed commit)
+**Next development line:** `3.113.24-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-12-07 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and same-SHA CI links.
+
+## 3.113.24 — Wetland route cache and evidence provenance
+
+This patch moves the wetland movement factor onto the same bounded
+tile/day/works-revision cache the other seasonal climates already use. The
+factor formula, its 0.54 floor and save data are unchanged; a repeated villager
+or carrier query reuses a scalar instead of rebuilding the swamp works profile.
+The cache is cleared with the forest habitat cache, so a restored realm cannot
+inherit a previous realm's travel view. A focused test pins same-tile reuse,
+works-revision invalidation, day invalidation and cache clearing.
+
+The cold-start evidence writer now publishes only the savanna/swamp pair that
+the gate actually judged. Previously a rejected retry could overwrite the
+per-scenario JSON files while the report still described the chosen first pair,
+so the uploaded evidence could contradict itself. The CI job comment also
+matches the implemented contract: one complete pair, repeated only when the
+clean baseline itself misses the absolute budget.
+
+The specification report now states its source state explicitly. Its base commit
+is the checked-out commit and its source hash covers the release tree, including
+uncommitted changes that ship in the following commit; the report no longer
+invites the reader to mistake one for the other.
+
+Local verification on this head: `npm test` **1986/1986**, the focused swamp,
+spec-audit and UI-contract tests, and the deterministic 25-year campaign on
+this unchanged runtime. The
+same-SHA full browser matrix, cold-start comparison and production proof remain
+the release gates; this section is not deployment evidence. The live
+`/version.json` and `deployment-receipt.json` are authoritative for what shipped.
 
 ## 3.113.23 — Forest cache parity and fog coverage
 
@@ -37,8 +66,7 @@ The cold-start comparison now gives each fresh browser process a 20 s runner
 cooldown, so the previous Chromium teardown cannot turn a clean swamp sample
 into the next timer bucket.
 **Released as `3.113.23`.** The live `/version.json` is authoritative for the
-deployed commit; the runtime shipped at `64d594a`, and the later commits only
-correct release evidence. The same-SHA browser matrix passed in full,
+deployed commit. The same-SHA browser matrix passed in full,
 including the new optical cache/fog job, the cold-start comparison, the
 20-year endurance audit and the live swamp proof. Production deployed to
 https://kings-and-cards.pages.dev/ and its `/version.json` names the live
