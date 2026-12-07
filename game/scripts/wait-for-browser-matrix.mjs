@@ -7,8 +7,9 @@
 // run identity that the deployment receipt links.
 //
 // Documentation- and receipt-only pushes do not trigger the matrix workflow.
-// For those, the same path filter the workflow uses marks the matrix as not
-// required instead of waiting forever.
+// For those, the same path filter the workflow uses finds the last
+// runtime-changing ancestor and requires its first-attempt matrix; a docs
+// commit must never certify a runtime that has not passed the full gate.
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
@@ -99,6 +100,73 @@ export function matrixRunEligible(run, commit) {
 
 const sleep = milliseconds => new Promise(done => setTimeout(done, milliseconds));
 
+// A documentation- or receipt-only push does not trigger the browser matrix.
+// Its runtime tree is still the tree of the last commit that did change the
+// browser runtime. Walk first parents until that commit and demand its own
+// first-attempt matrix; a red runtime cannot be certified by a docs commit on
+// top of it. Unknown history fails closed instead of inventing a pass.
+export function findRuntimeAncestor(commit) {
+    let current = String(commit || "").trim().toLowerCase();
+    if (!/^[0-9a-f]{40}$/.test(current)) return null;
+    for (let depth = 0; depth < 400; depth += 1) {
+        let line;
+        try {
+            line = execFileSync("git", ["rev-list", "--parents", "-n", "1", current], {
+                encoding: "utf8",
+                stdio: ["ignore", "pipe", "pipe"]
+            }).trim();
+        } catch {
+            return null;
+        }
+        const parents = line.split(/\s+/).filter(Boolean);
+        // The root commit is the origin of every runtime path.
+        if (parents.length < 2) return current;
+        const parent = parents[1];
+        const files = changedFiles(parent, current);
+        if (!files) return null;
+        if (browserMatrixRequired(files)) return current;
+        current = parent;
+    }
+    return null;
+}
+
+async function waitForCommitMatrix({
+    targetCommit, repository, token, api, waitMs, pollMs, now, listRuns, sleepImpl
+}) {
+    const deadline = now() + waitMs;
+    let latest = null;
+    while (now() <= deadline) {
+        const runs = await listRuns({ api, repository, commit: targetCommit, token });
+        latest = runs[0] || null;
+        if (latest) {
+            if (latest.status === "completed") {
+                if (latest.conclusion === "success") {
+                    const attempt = Number(latest.run_attempt || 1);
+                    if (attempt !== 1) {
+                        throw new Error(`The Game Browser E2E matrix at ${targetCommit} passed only on attempt ${attempt}; a rerun is not accepted as the first-attempt gate: ${latest.html_url}`);
+                    }
+                    return {
+                        result: "passed",
+                        runId: String(latest.id),
+                        runAttempt: String(attempt),
+                        workflow: latest.name || MATRIX_WORKFLOW_NAME,
+                        runUrl: latest.html_url
+                    };
+                }
+                throw new Error(`The Game Browser E2E matrix at ${targetCommit} concluded '${latest.conclusion}': ${latest.html_url}`);
+            }
+            console.log(`Waiting for Game Browser E2E run ${latest.id} (${latest.status}) at ${targetCommit}.`);
+        } else {
+            console.log(`No Game Browser E2E run for ${targetCommit} yet; waiting.`);
+        }
+        await sleepImpl(pollMs);
+    }
+    if (latest) {
+        throw new Error(`The Game Browser E2E matrix at ${targetCommit} did not finish before the deploy deadline: ${latest.html_url}`);
+    }
+    throw new Error(`No Game Browser E2E matrix run was found for ${targetCommit}.`);
+}
+
 export async function waitForBrowserMatrix({
     commit,
     repository,
@@ -110,49 +178,29 @@ export async function waitForBrowserMatrix({
     files = changedFiles(base, commit),
     now = () => Date.now(),
     listRuns = options => listMatrixRuns(options),
-    sleepImpl = sleep
+    sleepImpl = sleep,
+    runtimeAncestorFinder = findRuntimeAncestor
 }) {
     if (!/^[0-9a-f]{40}$/i.test(String(commit || ""))) throw new Error("The matrix commit must be a full SHA.");
     if (!/^[^/]+\/[^/]+$/.test(String(repository || ""))) throw new Error("The matrix repository must be owner/repository.");
+    let targetCommit = String(commit).toLowerCase();
+    let reason = "";
     if (files && !browserMatrixRequired(files)) {
-        return {
-            result: "not-required",
-            reason: "No browser-runtime path was changed by this push, so the Game Browser E2E workflow was not triggered."
-        };
-    }
-
-    const deadline = now() + waitMs;
-    let latest = null;
-    while (now() <= deadline) {
-        const runs = await listRuns({ api, repository, commit, token });
-        latest = runs[0] || null;
-        if (latest) {
-            if (latest.status === "completed") {
-                if (latest.conclusion === "success") {
-                    const attempt = Number(latest.run_attempt || 1);
-                    if (attempt !== 1) {
-                        throw new Error(`The same-SHA Game Browser E2E matrix passed only on attempt ${attempt}; a rerun is not accepted as the first-attempt gate: ${latest.html_url}`);
-                    }
-                    return {
-                        result: "passed",
-                        runId: String(latest.id),
-                        runAttempt: String(attempt),
-                        workflow: latest.name || MATRIX_WORKFLOW_NAME,
-                        runUrl: latest.html_url
-                    };
-                }
-                throw new Error(`The same-SHA Game Browser E2E matrix concluded '${latest.conclusion}': ${latest.html_url}`);
-            }
-            console.log(`Waiting for Game Browser E2E run ${latest.id} (${latest.status}) at ${commit}.`);
-        } else {
-            console.log(`No Game Browser E2E run for ${commit} yet; waiting.`);
+        const ancestor = runtimeAncestorFinder(commit);
+        if (!/^[0-9a-f]{40}$/i.test(String(ancestor || "")) || ancestor === commit) {
+            throw new Error("No runtime-changing ancestor could be certified for this documentation/CI-only push; refusing to deploy without a browser matrix.");
         }
-        await sleepImpl(pollMs);
+        targetCommit = String(ancestor).toLowerCase();
+        reason = "No browser-runtime path was changed by this push; certified the last runtime-changing ancestor " + targetCommit + " instead.";
     }
-    if (latest) {
-        throw new Error(`The same-SHA Game Browser E2E matrix did not finish before the deploy deadline: ${latest.html_url}`);
-    }
-    throw new Error(`No Game Browser E2E matrix run was found for ${commit}.`);
+    const matrix = await waitForCommitMatrix({
+        targetCommit, repository, token, api, waitMs, pollMs, now, listRuns, sleepImpl
+    });
+    return {
+        ...matrix,
+        runtimeCommit: targetCommit,
+        reason
+    };
 }
 
 async function main() {
@@ -167,9 +215,11 @@ async function main() {
         run_attempt: matrix.runAttempt || "",
         workflow: matrix.workflow || MATRIX_WORKFLOW_NAME,
         run_url: matrix.runUrl || "",
+        head_sha: matrix.runtimeCommit || commit,
+        runtime_commit: matrix.runtimeCommit || commit,
         reason: matrix.reason || ""
     });
-    console.log(`Full browser matrix: ${matrix.result}${matrix.runUrl ? " " + matrix.runUrl : ""}.`);
+    console.log(`Full browser matrix: ${matrix.result}${matrix.runUrl ? " " + matrix.runUrl : ""} (runtime ${matrix.runtimeCommit || commit}).`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

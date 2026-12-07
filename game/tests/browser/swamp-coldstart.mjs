@@ -20,8 +20,8 @@
 // code result: when the control's only failures are its timing-bucket
 // assertions, it is measured once more and the better sample is used. If the
 // whole runner is slow and the baseline misses the absolute 33 ms / 15%
-// budget with clean counters, the complete pair is measured once more and used
-// only when the new baseline is clean. No threshold changes.
+// budget with clean counters, the complete pair is measured up to three times
+// and used only when a new baseline is clean. No threshold changes.
 //
 // Run locally:
 //   npm run test:coldstart:compare
@@ -53,6 +53,7 @@ const APP_WORK_TOLERANCE_MS = 3;
 // to recognise a runner-wide slow sample, never to replace the child's check.
 const ABSOLUTE_P95_MS = 33;
 const ABSOLUTE_OVER33_PCT = 15;
+const MAX_PAIR_ATTEMPTS = 3;
 
 const SCENARIOS = [
     { name: "savanna", climate: "savanna" },
@@ -227,9 +228,9 @@ async function measurePair() {
 
 // A shared runner can be slow for a whole pair: the baseline itself misses the
 // absolute 33 ms / 15% budget while every long-task and error counter is clean.
-// That sample says nothing about the swamp, so measure the pair once more with
-// the same thresholds and use it only when the baseline is clean. A real
-// regression fails both pairs.
+// That sample says nothing about the swamp, so measure the pair again with the
+// same thresholds and use it only when the baseline is clean. A real regression
+// fails every pair; one slow VM must not be mistaken for one.
 function baselineMissedRunnerBudget(savanna) {
     if (savanna.run.status === 0) return false;
     if ((savanna.report.pageErrors || []).length || (savanna.report.consoleErrors || []).length) return false;
@@ -246,13 +247,17 @@ function baselineMissedRunnerBudget(savanna) {
 
 let pair = await measurePair();
 let pairAttempts = 1;
-if (baselineMissedRunnerBudget(pair.savanna)) {
-    pairAttempts = 2;
+while (pairAttempts < MAX_PAIR_ATTEMPTS && baselineMissedRunnerBudget(pair.savanna)) {
+    pairAttempts += 1;
     try {
         const retry = await measurePair();
-        if (!baselineMissedRunnerBudget(retry.savanna)) pair = retry;
+        if (!baselineMissedRunnerBudget(retry.savanna)) {
+            pair = retry;
+            break;
+        }
     } catch {
-        // Keep the first complete pair; the gate still fails on its baseline.
+        // Keep the completed pair; the gate still fails on its baseline.
+        break;
     }
 }
 const reports = { savanna: pair.savanna, swamp: pair.swamp };

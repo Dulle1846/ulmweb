@@ -87,7 +87,7 @@ test("the test summary parser rejects incomplete, cancelled, todo and non-exact 
         /account for 3 of 2/);
 });
 
-function receipt() {
+function receipt(fullMatrix) {
     return buildDeploymentReceipt({
         marker,
         summary,
@@ -98,7 +98,7 @@ function receipt() {
         runAttempt: "1",
         workflow: "Deploy Kings & Cards after green tests",
         browserE2eJob: "Browser gameplay and Grove Atelier proof",
-        fullMatrix: {
+        fullMatrix: fullMatrix || {
             result: "passed",
             runId: "47200123456",
             runAttempt: "1",
@@ -133,12 +133,40 @@ test("the receipt records exact counts, the gating browser job and same-run CI l
         workflow: "Game Browser E2E",
         result: "passed",
         headSha: commit,
+        deploymentHeadSha: commit,
         runId: "47200123456",
         runAttempt: "1",
         runUrl: "https://github.com/Dulle1846/ulmweb/actions/runs/47200123456",
         checksUrl: `https://github.com/Dulle1846/ulmweb/commit/${commit}/checks`,
     });
     assert.equal(built.ci.checksUrl, `https://github.com/Dulle1846/ulmweb/commit/${commit}/checks`);
+    verifyDeploymentReceipt({
+        receipt: built,
+        marker,
+        summary,
+        expectedCommit: commit,
+        expectedVersion: "3.113.16",
+        expectedServerUrl: "https://github.com",
+        expectedRepository: "Dulle1846/ulmweb",
+        expectedRunId: "47166288152",
+        productionUrl: "https://kings-and-cards.pages.dev",
+    });
+});
+
+test("a documentation-only deployment records the runtime ancestor whose matrix proved it", () => {
+    const runtime = "d".repeat(40);
+    const built = receipt({
+        result: "passed",
+        runtimeCommit: runtime,
+        runId: "47200123457",
+        runAttempt: "1",
+        workflow: "Game Browser E2E",
+    });
+    assert.equal(built.commit, commit);
+    assert.equal(built.fullMatrix.headSha, runtime);
+    assert.equal(built.fullMatrix.deploymentHeadSha, commit);
+    assert.equal(built.fullMatrix.checksUrl,
+        `https://github.com/Dulle1846/ulmweb/commit/${runtime}/checks`);
     verifyDeploymentReceipt({
         receipt: built,
         marker,
@@ -210,8 +238,8 @@ test("the receipt validator rejects weakened counts, stale links and a non-green
     }), /full matrix link/);
     assert.throws(() => verify({
         ...built,
-        fullMatrix: { ...built.fullMatrix, headSha: "b".repeat(40) },
-    }), /full matrix head SHA/);
+        fullMatrix: { ...built.fullMatrix, deploymentHeadSha: "b".repeat(40) },
+    }), /full matrix deployment head SHA/);
     assert.throws(() => verify({
         ...built,
         fullMatrix: { ...built.fullMatrix, runAttempt: "2" },
@@ -320,14 +348,52 @@ test("the matrix gate follows the workflow path filter and refuses a missing run
         listRuns: async () => [],
         sleepImpl: async () => { clock += 2; },
     }), /No Game Browser E2E matrix run/);
-    const notRequired = await waitForBrowserMatrix({
+    const runtime = "d".repeat(40);
+    const ancestor = await waitForBrowserMatrix({
         commit,
         repository: "Dulle1846/ulmweb",
         token: "token",
         files: ["game/CHANGELOG.md"],
+        runtimeAncestorFinder: () => runtime,
+        listRuns: async ({ commit: head }) => ([{
+            id: 9,
+            head_sha: head,
+            event: "push",
+            status: "completed",
+            conclusion: "success",
+            run_attempt: 1,
+            html_url: "https://github.com/Dulle1846/ulmweb/actions/runs/9",
+        }]),
     });
-    assert.equal(notRequired.result, "not-required");
-    assert.match(notRequired.reason, /No browser-runtime path/);
+    assert.equal(ancestor.result, "passed");
+    assert.equal(ancestor.runId, "9");
+    assert.equal(ancestor.runtimeCommit, runtime);
+    assert.match(ancestor.reason, /last runtime-changing ancestor/);
+
+    await assert.rejects(waitForBrowserMatrix({
+        commit,
+        repository: "Dulle1846/ulmweb",
+        token: "token",
+        files: ["game/CHANGELOG.md"],
+        runtimeAncestorFinder: () => runtime,
+        listRuns: async ({ commit: head }) => ([{
+            id: 10,
+            head_sha: head,
+            event: "push",
+            status: "completed",
+            conclusion: "failure",
+            run_attempt: 1,
+            html_url: "https://github.com/Dulle1846/ulmweb/actions/runs/10",
+        }]),
+    }), /concluded 'failure'/);
+
+    await assert.rejects(waitForBrowserMatrix({
+        commit,
+        repository: "Dulle1846/ulmweb",
+        token: "token",
+        files: ["game/CHANGELOG.md"],
+        runtimeAncestorFinder: () => null,
+    }), /No runtime-changing ancestor could be certified/);
 });
 
 async function serveRecord(payload) {

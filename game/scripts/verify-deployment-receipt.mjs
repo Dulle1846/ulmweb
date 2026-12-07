@@ -102,7 +102,9 @@ export function verifyDeploymentReceipt({
     const matrix = receipt.fullMatrix;
     assert(matrix && typeof matrix === "object", "the receipt needs the same-SHA full browser matrix result.");
     assert(matrix.command === "Game Browser E2E workflow", "the full matrix command must be the Game Browser E2E workflow.");
-    assert(matrix.headSha === expectedCommit, "the full matrix head SHA does not match the deployment.");
+    const deploymentHeadSha = matrix.deploymentHeadSha || matrix.headSha;
+    assert(deploymentHeadSha === expectedCommit, "the full matrix deployment head SHA does not match the deployment.");
+    assert(/^[0-9a-f]{40}$/.test(String(matrix.headSha || "")), "the full matrix runtime head SHA must be a full SHA.");
     if (matrix.result === "passed") {
         assert(typeof matrix.workflow === "string" && matrix.workflow.length > 0, "the passed full matrix needs a workflow name.");
         assert(/^\d+$/.test(String(matrix.runId || "")), "the passed full matrix needs a numeric run id.");
@@ -110,7 +112,8 @@ export function verifyDeploymentReceipt({
         assert(String(matrix.runAttempt) === "1", "the passed full matrix must be a first-attempt run.");
         assert(matrix.runUrl === `${ci.serverUrl}/${ci.repository}/actions/runs/${matrix.runId}`,
             "the full matrix link does not match its run provenance.");
-        assert(matrix.checksUrl === checksUrl, "the full matrix needs the exact same-SHA checks link.");
+        assert(matrix.checksUrl === `${ci.serverUrl}/${ci.repository}/commit/${matrix.headSha}/checks`,
+            "the full matrix needs the exact runtime-head checks link.");
         assert(String(matrix.runId) !== String(ci.runId), "the full matrix must be a separate workflow run.");
     } else if (matrix.result === "not-required") {
         assert(typeof matrix.reason === "string" && matrix.reason.length > 0,

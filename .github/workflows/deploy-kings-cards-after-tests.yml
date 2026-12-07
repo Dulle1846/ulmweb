@@ -125,7 +125,7 @@ jobs:
           retention-days: 7
 
   matrix-proof:
-    name: Require the same-SHA full browser matrix
+    name: Require the first-attempt full browser matrix
     runs-on: ubuntu-latest
     timeout-minutes: 55
     permissions:
@@ -136,6 +136,7 @@ jobs:
       run_id: ${{ steps.wait.outputs.run_id }}
       run_attempt: ${{ steps.wait.outputs.run_attempt }}
       workflow: ${{ steps.wait.outputs.workflow }}
+      head_sha: ${{ steps.wait.outputs.head_sha }}
       reason: ${{ steps.wait.outputs.reason }}
     steps:
       - name: Check out repository
@@ -146,7 +147,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Wait for the Game Browser E2E matrix at this exact SHA
+      - name: Wait for the Game Browser E2E matrix at this runtime head
         id: wait
         env:
           GH_TOKEN: ${{ github.token }}
@@ -231,6 +232,7 @@ jobs:
           FULL_MATRIX_RUN_ID: ${{ needs.matrix-proof.outputs.run_id }}
           FULL_MATRIX_RUN_ATTEMPT: ${{ needs.matrix-proof.outputs.run_attempt }}
           FULL_MATRIX_WORKFLOW: ${{ needs.matrix-proof.outputs.workflow }}
+          FULL_MATRIX_RUNTIME_COMMIT: ${{ needs.matrix-proof.outputs.head_sha }}
           FULL_MATRIX_REASON: ${{ needs.matrix-proof.outputs.reason }}
           PRODUCTION_URL: https://kings-and-cards.pages.dev
           GITHUB_SHA: ${{ github.sha }}

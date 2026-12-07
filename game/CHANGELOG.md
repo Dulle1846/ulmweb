@@ -30,10 +30,23 @@ clean baseline itself misses the absolute budget.
 
 The specification report now states its source state explicitly. Its base commit
 is the checked-out commit and its source hash covers the release tree, including
-uncommitted changes that ship in the following commit; the report no longer
+uncommitted changes that ship in the following commit; its generation timestamp
+is when the report ran, separate from the base-commit date. The report no longer
 invites the reader to mistake one for the other.
 
-Local verification on this head: `npm test` **1986/1986**, the focused fauna,
+The deploy gate no longer treats a documentation- or CI-only push as "matrix not
+required". It walks to the last runtime-changing ancestor and requires that
+ancestor's first-attempt Game Browser E2E matrix, failing closed when the history
+cannot be read. The receipt records both the proven runtime head and the commit
+whose package was uploaded, so a docs deploy can never certify an unproven
+runtime.
+
+A runner-wide slow cold-start sample now gets up to three complete savanna/swamp
+pairs instead of two. The absolute 33 ms / 15% thresholds and the 3 ms app-work
+comparison are unchanged, only a clean baseline pair can be used, and the
+published evidence names the pair the gate actually judged.
+
+Local verification on this head: `npm test` **1988/1988**, the focused fauna,
 swamp, spec-audit and UI-contract tests, and the deterministic 25-year campaign,
 whose state output is identical to the previous head apart from `tickCostMs`
 and `elapsedMs`. The first-attempt full browser matrix, the full-strength
