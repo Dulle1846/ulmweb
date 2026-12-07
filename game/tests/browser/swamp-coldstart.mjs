@@ -28,7 +28,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { appendFile, copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
 const ROOT = resolve(process.cwd());
@@ -209,6 +209,26 @@ const comparison = {
     }
 };
 await writeFile(resolve(ARTIFACTS, "swamp-coldstart-report.json"), JSON.stringify(comparison, null, 2) + "\n");
+if (process.env.GITHUB_STEP_SUMMARY) {
+    const summary = [
+        "### Cold-start comparison",
+        "",
+        "| scene | p95 frame | p95 draw | p95 app work | over 33 ms | long tasks |",
+        "| --- | ---: | ---: | ---: | ---: | ---: |",
+        ...[
+            ["savanna", savannaQuiet],
+            ["swamp", swampQuiet],
+        ].map(([name, phase]) => "| " + name + " | " + phase.p95FrameMs + " ms | "
+            + phase.probe?.drawP95Ms + " ms | " + phase.probe?.appWorkP95Ms + " ms | "
+            + phase.over33Pct + "% | " + phase.longTasks + " |"),
+        "",
+        "```json",
+        JSON.stringify(comparison.comparison, null, 2),
+        "```",
+        "",
+    ].join("\n");
+    await appendFile(process.env.GITHUB_STEP_SUMMARY, summary);
+}
 
 const failures = [];
 if (savanna.run.status !== 0) failures.push("savanna harness exited " + savanna.run.status);

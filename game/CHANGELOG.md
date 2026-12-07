@@ -29,7 +29,7 @@ they are not called on any player path.
 
 Local verification on this head: `npm test` **1985/1985**, syntax/imports 273
 source files / 288 UI ids, focus rendering 18/18, the 60-frame optical proof
-green with the seven-frame fade sweep at 95.52/88.78/88.71/95.67/95.41/94.58/
+green with the seven-frame fade sweep at 95.52/88.77/88.71/95.68/95.41/94.58/
 94.48 luma, and the real cache parity at 0.52/0.55/0.58 at zero mismatched
 pixels. The proof also asserts that the second build serial advanced and that
 the refresh used the staged path, so it cannot pass on an unchanged canvas.
@@ -60,14 +60,14 @@ The real browser reference records the restored band at full strength. On a
 same 2-tile base raster as 0.95, 853 authored tree draws and 62 understory
 passes; 0.55 draws 757 trees and 62 understory passes; 0.58 draws 757 trees. A
 tropical 0.55 bake paints the jungle understory 306 times. Presented-frame p95
-is about 17 ms at each of 0.52, 0.55 and 0.58 (17.0 in the committed run), inside the unchanged
-33 ms budget. The seven-frame fade sweep measures 95.52, 88.78, 88.71, 95.67,
+is 16.9 ms at 0.52, 16.9 ms at 0.55 and 17.1 ms at 0.58 (the committed reference), inside the unchanged
+33 ms budget. The seven-frame fade sweep measures 95.52, 88.77, 88.71, 95.68,
 95.41, 94.58 and 94.48 luma at 0.46/0.49/0.50/0.52/0.55/0.58/0.60: the largest
-consecutive step is 6.96, below the existing 12-luma gate.
+consecutive step is 6.97, below the existing 12-luma gate.
 
 The cache diagnostics run on the real bake path, not a microbenchmark. One
 completed 0.52, 0.55 or 0.58 bake creates zero alpha wrappers; the 0.49
-transition bake creates 2 wrappers and reuses them about 770 times; the 0.46 bake
+transition bake creates 2 wrappers and reuses them 772 times; the 0.46 bake
 creates 1 and reuses it about 30 times. That replaces the old roughly-one-wrapper-
 per-tile behaviour. The wrapper pixel harness now exercises a representative
 fade at 0.52, 0.55 and 0.58 as well as the real 0.49 fade; the cached proxy and

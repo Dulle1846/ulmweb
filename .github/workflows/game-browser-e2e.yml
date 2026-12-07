@@ -174,6 +174,33 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  optical:
+    name: Optical cache and fog proof
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up cached browser dependencies
+        uses: ./.github/actions/setup-game-e2e
+      - name: Run the 60-frame optical and cache-parity proof
+        working-directory: game
+        timeout-minutes: 15
+        run: |
+          set -o pipefail
+          npm run test:optical-quality 2>&1 | tee "$RUNNER_TEMP/optical-quality.log"
+      - name: Upload optical proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kings-and-cards-optical-quality
+          path: |
+            game/docs/terrain-reference/optical-quality.json
+            game/docs/terrain-reference/optical-quality.png
+            ${{ runner.temp }}/optical-quality.log
+          if-no-files-found: warn
+          retention-days: 7
+
   forester:
     name: Forester stewardship audit
     runs-on: ubuntu-24.04
