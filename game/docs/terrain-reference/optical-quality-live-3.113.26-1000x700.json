@@ -11,7 +11,7 @@
     "width": 1000,
     "height": 700
   },
-  "generatedAt": "2026-12-07T14:25:12.569Z",
+  "generatedAt": "2026-12-07T17:05:28.640Z",
   "scene": {
     "seed": 20261104,
     "world": {
@@ -55,7 +55,7 @@
     {
       "key": "building-6",
       "label": "Building · 06:00",
-      "hash": "09e967d90c59d2f3",
+      "hash": "506b30e3a11cd299",
       "hour": 6,
       "day": null,
       "level": null,
@@ -144,7 +144,7 @@
     {
       "key": "building-12",
       "label": "Building · 12:00",
-      "hash": "cca77bb15bc5dd95",
+      "hash": "c76214b2771eb77a",
       "hour": 12,
       "day": null,
       "level": null,
@@ -233,7 +233,7 @@
     {
       "key": "building-18",
       "label": "Building · 18:00",
-      "hash": "a4425a76f5c81334",
+      "hash": "4b083d978c162664",
       "hour": 18,
       "day": null,
       "level": null,
@@ -322,7 +322,7 @@
     {
       "key": "building-23",
       "label": "Building · 23:00",
-      "hash": "054261b06c63973f",
+      "hash": "626a7e66941cb255",
       "hour": 23,
       "day": null,
       "level": null,
@@ -411,7 +411,7 @@
     {
       "key": "building-noon-fog",
       "label": "Building · 12:00 in fog",
-      "hash": "e578c91be8fb1096",
+      "hash": "0db9c1b79c0dffd8",
       "hour": 12,
       "day": null,
       "level": null,
@@ -500,7 +500,7 @@
     {
       "key": "person-dusk",
       "label": "People · 17:45 long shadow",
-      "hash": "be3e42db0fe58821",
+      "hash": "1e37c6ca4c16d6be",
       "hour": 17.75,
       "day": null,
       "level": null,
@@ -589,7 +589,7 @@
     {
       "key": "person-night",
       "label": "People · 23:00 no solar pool",
-      "hash": "c461cebf207e01c1",
+      "hash": "1f7585ac5c9ae3ca",
       "hour": 23,
       "day": null,
       "level": null,
@@ -678,7 +678,7 @@
     {
       "key": "building-shadow",
       "label": "Building · noon rooftop shadow",
-      "hash": "1ed1038d712ad19d",
+      "hash": "1f465a710863c713",
       "hour": null,
       "day": null,
       "level": 3,
@@ -767,7 +767,7 @@
     {
       "key": "building-shadow-6",
       "label": "Building · 06:15 exterior shadow",
-      "hash": "61ff85b74aac46be",
+      "hash": "ce28a53b2d82877f",
       "hour": 6.25,
       "day": null,
       "level": 3,
@@ -856,7 +856,7 @@
     {
       "key": "building-shadow-12",
       "label": "Building · 12:00 exterior shadow",
-      "hash": "43330c54e288cf52",
+      "hash": "e7bb60e6e567e29d",
       "hour": 12,
       "day": null,
       "level": 3,
@@ -945,7 +945,7 @@
     {
       "key": "building-shadow-18",
       "label": "Building · 17:45 exterior shadow",
-      "hash": "762d31806e03e0ad",
+      "hash": "fac0b5419a555013",
       "hour": 17.75,
       "day": null,
       "level": 3,
@@ -1034,7 +1034,7 @@
     {
       "key": "building-shadow-winter",
       "label": "Building · 06:15 winter shadow",
-      "hash": "67e2fcade172f330",
+      "hash": "8a7e595b6cbce5c3",
       "hour": 6.25,
       "day": null,
       "level": 3,
@@ -1123,7 +1123,7 @@
     {
       "key": "water-a",
       "label": "Water · ripples A",
-      "hash": "7bbc981528a5aa5a",
+      "hash": "89d1ae394eed3ba2",
       "hour": null,
       "day": null,
       "level": null,
@@ -1212,7 +1212,7 @@
     {
       "key": "water-b",
       "label": "Water · ripples B",
-      "hash": "76236520bb4d2983",
+      "hash": "6a14a79e031d76a8",
       "hour": null,
       "day": null,
       "level": null,
@@ -1301,7 +1301,7 @@
     {
       "key": "fog-clear",
       "label": "Fog weather · clear reference",
-      "hash": "503184c1902a976a",
+      "hash": "8a39486df4cdff9d",
       "hour": null,
       "day": null,
       "level": null,
@@ -1390,7 +1390,7 @@
     {
       "key": "fog",
       "label": "Fog weather",
-      "hash": "fb17e0a2d66bcd29",
+      "hash": "0b32124b38371679",
       "hour": null,
       "day": null,
       "level": null,
@@ -1479,7 +1479,7 @@
     {
       "key": "spring-motes",
       "label": "Spring · pollen and wind",
-      "hash": "ad8e9adc354219f2",
+      "hash": "ba7b5ab3a9f03491",
       "hour": null,
       "day": null,
       "level": null,
@@ -1568,7 +1568,7 @@
     {
       "key": "spring-wind",
       "label": "Spring · wind frame B",
-      "hash": "9fa9a62093e6eb84",
+      "hash": "3cf12bee3c1e3e5a",
       "hour": null,
       "day": null,
       "level": null,
@@ -1657,7 +1657,7 @@
     {
       "key": "summer-night",
       "label": "Summer night · fireflies",
-      "hash": "4e8f2a3b7306cc5b",
+      "hash": "91290783e3e2110c",
       "hour": null,
       "day": null,
       "level": null,
@@ -1746,7 +1746,7 @@
     {
       "key": "autumn-leaves",
       "label": "Autumn · leaves",
-      "hash": "3064456b92aa341b",
+      "hash": "98c7d20224cf42eb",
       "hour": null,
       "day": null,
       "level": null,
@@ -1835,7 +1835,7 @@
     {
       "key": "winter-frost",
       "label": "Winter · snow-covered",
-      "hash": "698c021f16c2b85f",
+      "hash": "368c42b2ab1c1435",
       "hour": null,
       "day": null,
       "level": null,
@@ -1924,7 +1924,7 @@
     {
       "key": "calendar-autumn-night",
       "label": "Autumn · 23:00 fog · day 299",
-      "hash": "156bd8b3553ea629",
+      "hash": "81de5d1686d065b7",
       "hour": 23,
       "day": 299,
       "level": null,
@@ -2013,7 +2013,7 @@
     {
       "key": "calendar-winter-night",
       "label": "Winter · 23:00 fog · day 301",
-      "hash": "6f00ac3c298e75e2",
+      "hash": "da5c9eead942d236",
       "hour": 23,
       "day": 301,
       "level": null,
@@ -2102,7 +2102,7 @@
     {
       "key": "forest-dusk",
       "label": "Woods · 17:45 stretched canopy pools",
-      "hash": "a693babdf9cb3cf4",
+      "hash": "c92fc385d89c267e",
       "hour": 17.75,
       "day": null,
       "level": null,
@@ -2191,7 +2191,7 @@
     {
       "key": "forest-noon",
       "label": "Woods · 12:00 compact canopy pools",
-      "hash": "291b1e3e343ba4b9",
+      "hash": "8ea152bcdec08441",
       "hour": 12,
       "day": null,
       "level": null,
@@ -2280,7 +2280,7 @@
     {
       "key": "forest-fade-0-46",
       "label": "Woods · zoom 0.46 · restored detail",
-      "hash": "784e70b048595e06",
+      "hash": "87ec5ddd1ef6a889",
       "hour": null,
       "day": null,
       "level": null,
@@ -2366,7 +2366,7 @@
       "forest": {
         "stats": {
           "revision": 26,
-          "at": 1796653404655,
+          "at": 1796663017089,
           "detailTiles": 725,
           "detailPasses": 0,
           "canopyPasses": 0,
@@ -2392,7 +2392,7 @@
           "clusterLod": "canopy",
           "detailFade": 0
         },
-        "frameP95": 17,
+        "frameP95": 19.7,
         "sampledFrames": 72
       },
       "jungle": null
@@ -2400,7 +2400,7 @@
     {
       "key": "forest-fade-0-49",
       "label": "Woods · zoom 0.49 · restored detail",
-      "hash": "b4ade9100646d7b7",
+      "hash": "acf286bdb22462b4",
       "hour": null,
       "day": null,
       "level": null,
@@ -2486,7 +2486,7 @@
       "forest": {
         "stats": {
           "revision": 27,
-          "at": 1796653409109,
+          "at": 1796663021671,
           "detailTiles": 621,
           "detailPasses": 280,
           "canopyPasses": 0,
@@ -2503,7 +2503,7 @@
           "treeDraws": 1128,
           "jungleUnderstoryCalls": 0,
           "fadeWrappersCreated": 2,
-          "fadeWrappersReused": 772
+          "fadeWrappersReused": 779
         },
         "tiers": {
           "detailStep": 2,
@@ -2512,15 +2512,15 @@
           "clusterLod": "canopy",
           "detailFade": 0.49999999999999956
         },
-        "frameP95": 17,
-        "sampledFrames": 72
+        "frameP95": 17.1,
+        "sampledFrames": 73
       },
       "jungle": null
     },
     {
       "key": "forest-fade-0-5",
       "label": "Woods · zoom 0.50 · restored detail",
-      "hash": "dda02f902a7337f8",
+      "hash": "722e47010a57803b",
       "hour": null,
       "day": null,
       "level": null,
@@ -2606,7 +2606,7 @@
       "forest": {
         "stats": {
           "revision": 28,
-          "at": 1796653412615,
+          "at": 1796663025093,
           "detailTiles": 621,
           "detailPasses": 280,
           "canopyPasses": 0,
@@ -2623,7 +2623,7 @@
           "treeDraws": 1128,
           "jungleUnderstoryCalls": 0,
           "fadeWrappersCreated": 2,
-          "fadeWrappersReused": 772
+          "fadeWrappersReused": 771
         },
         "tiers": {
           "detailStep": 2,
@@ -2632,7 +2632,7 @@
           "clusterLod": "canopy",
           "detailFade": 0.6666666666666664
         },
-        "frameP95": 16.9,
+        "frameP95": 17,
         "sampledFrames": 72
       },
       "jungle": null
@@ -2640,7 +2640,7 @@
     {
       "key": "forest-fade-0-52",
       "label": "Woods · zoom 0.52 · restored detail",
-      "hash": "9588a2b0e687e950",
+      "hash": "8fc9e9f900314dfa",
       "hour": null,
       "day": null,
       "level": null,
@@ -2726,7 +2726,7 @@
       "forest": {
         "stats": {
           "revision": 29,
-          "at": 1796653415822,
+          "at": 1796663028609,
           "detailTiles": 621,
           "detailPasses": 280,
           "canopyPasses": 0,
@@ -2752,7 +2752,7 @@
           "clusterLod": "canopy",
           "detailFade": 1
         },
-        "frameP95": 17.1,
+        "frameP95": 18.5,
         "sampledFrames": 72
       },
       "jungle": null
@@ -2760,7 +2760,7 @@
     {
       "key": "forest-fade-0-55",
       "label": "Woods · zoom 0.55 · restored detail",
-      "hash": "03a2613df628b156",
+      "hash": "821c03ae15074c40",
       "hour": null,
       "day": null,
       "level": null,
@@ -2846,7 +2846,7 @@
       "forest": {
         "stats": {
           "revision": 30,
-          "at": 1796653419245,
+          "at": 1796663031939,
           "detailTiles": 525,
           "detailPasses": 280,
           "canopyPasses": 0,
@@ -2872,7 +2872,7 @@
           "clusterLod": "canopy",
           "detailFade": 1
         },
-        "frameP95": 17,
+        "frameP95": 17.2,
         "sampledFrames": 72
       },
       "jungle": null
@@ -2880,7 +2880,7 @@
     {
       "key": "forest-fade-0-58",
       "label": "Woods · zoom 0.58 · restored detail",
-      "hash": "9004f18ce230049b",
+      "hash": "59b08cbb58bb2e63",
       "hour": null,
       "day": null,
       "level": null,
@@ -2966,7 +2966,7 @@
       "forest": {
         "stats": {
           "revision": 31,
-          "at": 1796653422590,
+          "at": 1796663035592,
           "detailTiles": 525,
           "detailPasses": 280,
           "canopyPasses": 0,
@@ -3000,7 +3000,7 @@
     {
       "key": "forest-fade-0-6",
       "label": "Woods · zoom 0.60 · restored detail",
-      "hash": "c9494fdb802268de",
+      "hash": "cb74d60bc0cae159",
       "hour": null,
       "day": null,
       "level": null,
@@ -3086,7 +3086,7 @@
       "forest": {
         "stats": {
           "revision": 32,
-          "at": 1796653425973,
+          "at": 1796663038738,
           "detailTiles": 437,
           "detailPasses": 297,
           "canopyPasses": 0,
@@ -3120,7 +3120,7 @@
     {
       "key": "forest-jungle-055",
       "label": "Woods · zoom 0.55 · jungle understory restored",
-      "hash": "b5e49e25d5c7d41b",
+      "hash": "4476b31e4f2fde73",
       "hour": null,
       "day": null,
       "level": null,
@@ -3206,7 +3206,7 @@
       "forest": null,
       "jungle": {
         "revision": 36,
-        "at": 1796653433892,
+        "at": 1796663047009,
         "detailTiles": 525,
         "detailPasses": 280,
         "canopyPasses": 0,
@@ -3229,7 +3229,7 @@
     {
       "key": "district-dusk",
       "label": "District · 17:45 footprint shadow",
-      "hash": "cd2da3fadab5efa5",
+      "hash": "57ec577f7c277a00",
       "hour": 17.75,
       "day": null,
       "level": 2,
@@ -3318,7 +3318,7 @@
     {
       "key": "district-noon",
       "label": "District · 12:00 footprint shadow",
-      "hash": "dcbfbe07c9aa9452",
+      "hash": "8e8c214b95d18dda",
       "hour": 12,
       "day": null,
       "level": 2,
@@ -3407,7 +3407,7 @@
     {
       "key": "zoom-1",
       "label": "Zoom 1 · 0.09x",
-      "hash": "d0a035df66dddd6c",
+      "hash": "4ea9f0a890e43749",
       "hour": null,
       "day": null,
       "level": 1,
@@ -3496,7 +3496,7 @@
     {
       "key": "zoom-2",
       "label": "Zoom 2 · 0.3x",
-      "hash": "f3f74e8fe739d8ba",
+      "hash": "abe6e6252487b38d",
       "hour": null,
       "day": null,
       "level": 2,
@@ -3585,7 +3585,7 @@
     {
       "key": "zoom-3",
       "label": "Zoom 3 · 0.95x",
-      "hash": "0618c7ee4f522164",
+      "hash": "48c38c6f00ae8739",
       "hour": null,
       "day": null,
       "level": 3,
@@ -3674,7 +3674,7 @@
     {
       "key": "zoom-4",
       "label": "Zoom 4 · 2.4x",
-      "hash": "1e777bf4091a5e7a",
+      "hash": "ce73a76925e45a56",
       "hour": null,
       "day": null,
       "level": 4,
@@ -3763,7 +3763,7 @@
     {
       "key": "zoom-5",
       "label": "Zoom 5 · 5.4x",
-      "hash": "6d5b761ce11fe243",
+      "hash": "75cbd94dc9850d7b",
       "hour": null,
       "day": null,
       "level": 5,
@@ -3852,7 +3852,7 @@
     {
       "key": "lod-1-2-0",
       "label": "LOD 1-2 · 0.132× · t=0.00",
-      "hash": "76f4b71d6600df5c",
+      "hash": "296337ac5351e9ed",
       "hour": null,
       "day": null,
       "level": 1,
@@ -3941,7 +3941,7 @@
     {
       "key": "lod-1-2-1",
       "label": "LOD 1-2 · 0.136× · t=0.25",
-      "hash": "32a92df5bb19344c",
+      "hash": "6cf40509bfb36166",
       "hour": null,
       "day": null,
       "level": 1,
@@ -4030,7 +4030,7 @@
     {
       "key": "lod-1-2-2",
       "label": "LOD 1-2 · 0.140× · t=0.50",
-      "hash": "e09f6885e23c2f5f",
+      "hash": "575df4e5127d042d",
       "hour": null,
       "day": null,
       "level": 2,
@@ -4119,7 +4119,7 @@
     {
       "key": "lod-1-2-3",
       "label": "LOD 1-2 · 0.144× · t=0.75",
-      "hash": "7d4b29f72dd65963",
+      "hash": "35866c255e54957b",
       "hour": null,
       "day": null,
       "level": 2,
@@ -4208,7 +4208,7 @@
     {
       "key": "lod-1-2-4",
       "label": "LOD 1-2 · 0.148× · t=1.00",
-      "hash": "3281fc1854384241",
+      "hash": "f1ca9227e34705f7",
       "hour": null,
       "day": null,
       "level": 2,
@@ -4297,7 +4297,7 @@
     {
       "key": "lod-2-3-0",
       "label": "LOD 2-3 · 0.517× · t=0.00",
-      "hash": "167d446e9d2212f0",
+      "hash": "4d89c583d44b9436",
       "hour": null,
       "day": null,
       "level": 2,
@@ -4386,7 +4386,7 @@
     {
       "key": "lod-2-3-1",
       "label": "LOD 2-3 · 0.534× · t=0.25",
-      "hash": "408ca01d346dabc2",
+      "hash": "03b3210e4a884a05",
       "hour": null,
       "day": null,
       "level": 2,
@@ -4475,7 +4475,7 @@
     {
       "key": "lod-2-3-2",
       "label": "LOD 2-3 · 0.550× · t=0.50",
-      "hash": "04998a7e66592a4d",
+      "hash": "486d3133f9c80cbc",
       "hour": null,
       "day": null,
       "level": 3,
@@ -4564,7 +4564,7 @@
     {
       "key": "lod-2-3-3",
       "label": "LOD 2-3 · 0.567× · t=0.75",
-      "hash": "834ad88919051304",
+      "hash": "8e93392defa1aa75",
       "hour": null,
       "day": null,
       "level": 3,
@@ -4653,7 +4653,7 @@
     {
       "key": "lod-2-3-4",
       "label": "LOD 2-3 · 0.583× · t=1.00",
-      "hash": "142151dc814a622f",
+      "hash": "3d3eff407ecd2ac4",
       "hour": null,
       "day": null,
       "level": 3,
@@ -4742,12 +4742,12 @@
     {
       "key": "lod-3-4-0",
       "label": "LOD 3-4 · 1.457× · t=0.00",
-      "hash": "114927b0e6d3b5a4",
+      "hash": "931ac98052f9ef6b",
       "hour": null,
       "day": null,
       "level": 3,
       "zoom": 1.4569999999999999,
-      "entityShadows": 9,
+      "entityShadows": 10,
       "buildingShadows": 10,
       "entityLodBlends": 0,
       "terrain": {
@@ -4831,7 +4831,7 @@
     {
       "key": "lod-3-4-1",
       "label": "LOD 3-4 · 1.503× · t=0.25",
-      "hash": "c90d94d5903415ab",
+      "hash": "e78d9ac7b460d4f4",
       "hour": null,
       "day": null,
       "level": 3,
@@ -4920,7 +4920,7 @@
     {
       "key": "lod-3-4-2",
       "label": "LOD 3-4 · 1.550× · t=0.50",
-      "hash": "2d1e202c359c96f8",
+      "hash": "7978c57ef8a6b077",
       "hour": null,
       "day": null,
       "level": 4,
@@ -5009,7 +5009,7 @@
     {
       "key": "lod-3-4-3",
       "label": "LOD 3-4 · 1.597× · t=0.75",
-      "hash": "aa7401f6e4433ea1",
+      "hash": "31f5e6657886ad64",
       "hour": null,
       "day": null,
       "level": 4,
@@ -5098,7 +5098,7 @@
     {
       "key": "lod-3-4-4",
       "label": "LOD 3-4 · 1.643× · t=1.00",
-      "hash": "9a34d053f6c6fbdb",
+      "hash": "8bb55ab3af6f748a",
       "hour": null,
       "day": null,
       "level": 4,
@@ -5187,7 +5187,7 @@
     {
       "key": "lod-4-5-0",
       "label": "LOD 4-5 · 4.136× · t=0.00",
-      "hash": "ec43f2c87ab69fd1",
+      "hash": "863294624717b841",
       "hour": null,
       "day": null,
       "level": 4,
@@ -5276,7 +5276,7 @@
     {
       "key": "lod-4-5-1",
       "label": "LOD 4-5 · 4.268× · t=0.25",
-      "hash": "88c673a5bfbbb5ca",
+      "hash": "181d93eed53a36a8",
       "hour": null,
       "day": null,
       "level": 4,
@@ -5365,7 +5365,7 @@
     {
       "key": "lod-4-5-2",
       "label": "LOD 4-5 · 4.400× · t=0.50",
-      "hash": "197abaebb9648629",
+      "hash": "4260ab45c273a669",
       "hour": null,
       "day": null,
       "level": 5,
@@ -5454,7 +5454,7 @@
     {
       "key": "lod-4-5-3",
       "label": "LOD 4-5 · 4.532× · t=0.75",
-      "hash": "0b691608101a8e91",
+      "hash": "63fd31ed153aefb6",
       "hour": null,
       "day": null,
       "level": 5,
@@ -5543,7 +5543,7 @@
     {
       "key": "lod-4-5-4",
       "label": "LOD 4-5 · 4.664× · t=1.00",
-      "hash": "5757945f99c0e037",
+      "hash": "56c8f0d0f35cfdc8",
       "hour": null,
       "day": null,
       "level": 5,
@@ -5632,30 +5632,30 @@
   ],
   "fogPixels": {
     "clear": {
-      "mean": 103.10865993031376,
-      "variance": 740.2318963936686,
+      "mean": 102.74128899950233,
+      "variance": 754.546352891779,
       "samples": 2009
     },
     "fog": {
-      "mean": 110.31011189646613,
-      "variance": 714.3058129005258,
+      "mean": 110.04133638626175,
+      "variance": 714.9612176380961,
       "samples": 2009
     }
   },
   "buildingPixels": {
     "noon": {
-      "mean": 114.23776585365893,
-      "variance": 1369.6839002382458,
+      "mean": 114.27411299153842,
+      "variance": 1370.719920298503,
       "samples": 2009
     },
     "dusk": {
-      "mean": 114.9996118466905,
-      "variance": 980.0126695831405,
+      "mean": 115.0073384768547,
+      "variance": 981.3661703255693,
       "samples": 2009
     },
     "night": {
-      "mean": 81.13530841214525,
-      "variance": 489.3749403357315,
+      "mean": 81.12199163763049,
+      "variance": 489.95543482339053,
       "samples": 2009
     }
   },
@@ -5666,11 +5666,11 @@
   "waterCrop": {
     "a": {
       "blue": 62785,
-      "signature": 3922572759
+      "signature": 2586051764
     },
     "b": {
       "blue": 62785,
-      "signature": 1920425021
+      "signature": 2839346945
     }
   },
   "cameraWindows": {
@@ -5713,11 +5713,11 @@
     {
       "zoom": 0.46,
       "mean": 95.52025334514909,
-      "hash": "784e70b048595e06",
+      "hash": "87ec5ddd1ef6a889",
       "forest": {
         "stats": {
           "revision": 26,
-          "at": 1796653404655,
+          "at": 1796663017089,
           "detailTiles": 725,
           "detailPasses": 0,
           "canopyPasses": 0,
@@ -5743,18 +5743,18 @@
           "clusterLod": "canopy",
           "detailFade": 0
         },
-        "frameP95": 17,
+        "frameP95": 19.7,
         "sampledFrames": 72
       }
     },
     {
       "zoom": 0.49,
-      "mean": 88.77630079751906,
-      "hash": "b4ade9100646d7b7",
+      "mean": 88.77431431103238,
+      "hash": "acf286bdb22462b4",
       "forest": {
         "stats": {
           "revision": 27,
-          "at": 1796653409109,
+          "at": 1796663021671,
           "detailTiles": 621,
           "detailPasses": 280,
           "canopyPasses": 0,
@@ -5771,7 +5771,7 @@
           "treeDraws": 1128,
           "jungleUnderstoryCalls": 0,
           "fadeWrappersCreated": 2,
-          "fadeWrappersReused": 772
+          "fadeWrappersReused": 779
         },
         "tiers": {
           "detailStep": 2,
@@ -5780,18 +5780,18 @@
           "clusterLod": "canopy",
           "detailFade": 0.49999999999999956
         },
-        "frameP95": 17,
-        "sampledFrames": 72
+        "frameP95": 17.1,
+        "sampledFrames": 73
       }
     },
     {
       "zoom": 0.5,
-      "mean": 88.7104400531682,
-      "hash": "dda02f902a7337f8",
+      "mean": 88.71231958351812,
+      "hash": "722e47010a57803b",
       "forest": {
         "stats": {
           "revision": 28,
-          "at": 1796653412615,
+          "at": 1796663025093,
           "detailTiles": 621,
           "detailPasses": 280,
           "canopyPasses": 0,
@@ -5808,7 +5808,7 @@
           "treeDraws": 1128,
           "jungleUnderstoryCalls": 0,
           "fadeWrappersCreated": 2,
-          "fadeWrappersReused": 772
+          "fadeWrappersReused": 771
         },
         "tiers": {
           "detailStep": 2,
@@ -5817,18 +5817,18 @@
           "clusterLod": "canopy",
           "detailFade": 0.6666666666666664
         },
-        "frameP95": 16.9,
+        "frameP95": 17,
         "sampledFrames": 72
       }
     },
     {
       "zoom": 0.52,
-      "mean": 95.67107558706238,
-      "hash": "9588a2b0e687e950",
+      "mean": 95.68034421798848,
+      "hash": "8fc9e9f900314dfa",
       "forest": {
         "stats": {
           "revision": 29,
-          "at": 1796653415822,
+          "at": 1796663028609,
           "detailTiles": 621,
           "detailPasses": 280,
           "canopyPasses": 0,
@@ -5854,18 +5854,18 @@
           "clusterLod": "canopy",
           "detailFade": 1
         },
-        "frameP95": 17.1,
+        "frameP95": 18.5,
         "sampledFrames": 72
       }
     },
     {
       "zoom": 0.55,
-      "mean": 95.41056411165285,
-      "hash": "03a2613df628b156",
+      "mean": 95.41084457244135,
+      "hash": "821c03ae15074c40",
       "forest": {
         "stats": {
           "revision": 30,
-          "at": 1796653419245,
+          "at": 1796663031939,
           "detailTiles": 525,
           "detailPasses": 280,
           "canopyPasses": 0,
@@ -5891,18 +5891,18 @@
           "clusterLod": "canopy",
           "detailFade": 1
         },
-        "frameP95": 17,
+        "frameP95": 17.2,
         "sampledFrames": 72
       }
     },
     {
       "zoom": 0.58,
-      "mean": 94.58438976517503,
-      "hash": "9004f18ce230049b",
+      "mean": 94.58432069118302,
+      "hash": "59b08cbb58bb2e63",
       "forest": {
         "stats": {
           "revision": 31,
-          "at": 1796653422590,
+          "at": 1796663035592,
           "detailTiles": 525,
           "detailPasses": 280,
           "canopyPasses": 0,
@@ -5934,12 +5934,12 @@
     },
     {
       "zoom": 0.6,
-      "mean": 94.47634014178128,
-      "hash": "c9494fdb802268de",
+      "mean": 94.47559503766064,
+      "hash": "cb74d60bc0cae159",
       "forest": {
         "stats": {
           "revision": 32,
-          "at": 1796653425973,
+          "at": 1796663038738,
           "detailTiles": 437,
           "detailPasses": 297,
           "canopyPasses": 0,
@@ -5971,10 +5971,10 @@
     }
   ],
   "jungleUnderstory": {
-    "hash": "b5e49e25d5c7d41b",
+    "hash": "4476b31e4f2fde73",
     "stats": {
       "revision": 36,
-      "at": 1796653433892,
+      "at": 1796663047009,
       "detailTiles": 525,
       "detailPasses": 280,
       "canopyPasses": 0,
@@ -5996,7 +5996,7 @@
   },
   "partialFog": {
     "0.49": {
-      "centre": 83.55652471358434,
+      "centre": 83.56884964539003,
       "corner": 15.219807733333276,
       "build": {
         "serial": 34,
@@ -6004,7 +6004,7 @@
       }
     },
     "0.52": {
-      "centre": 86.40784364429906,
+      "centre": 86.4297500272777,
       "corner": 15.5888562666666,
       "build": {
         "serial": 35,
@@ -6017,8 +6017,8 @@
       "zoom": 0.52,
       "width": 586,
       "height": 481,
-      "hash": 4151788965,
-      "afterHash": 4151788965,
+      "hash": 1774858218,
+      "afterHash": 1774858218,
       "mismatches": 0,
       "buildProof": {
         "serialBefore": 39,
@@ -6026,7 +6026,7 @@
         "staged": true,
         "stats": {
           "revision": 39,
-          "at": 1796653439239,
+          "at": 1796663052220,
           "detailTiles": 621,
           "detailPasses": 280,
           "canopyPasses": 0,
@@ -6051,8 +6051,8 @@
       "zoom": 0.55,
       "width": 586,
       "height": 481,
-      "hash": 2566884991,
-      "afterHash": 2566884991,
+      "hash": 3481319077,
+      "afterHash": 3481319077,
       "mismatches": 0,
       "buildProof": {
         "serialBefore": 41,
@@ -6060,7 +6060,7 @@
         "staged": true,
         "stats": {
           "revision": 41,
-          "at": 1796653441972,
+          "at": 1796663054969,
           "detailTiles": 525,
           "detailPasses": 280,
           "canopyPasses": 0,
@@ -6085,8 +6085,8 @@
       "zoom": 0.58,
       "width": 586,
       "height": 481,
-      "hash": 3140715233,
-      "afterHash": 3140715233,
+      "hash": 762790235,
+      "afterHash": 762790235,
       "mismatches": 0,
       "buildProof": {
         "serialBefore": 43,
@@ -6094,7 +6094,7 @@
         "staged": true,
         "stats": {
           "revision": 43,
-          "at": 1796653444671,
+          "at": 1796663057571,
           "detailTiles": 525,
           "detailPasses": 280,
           "canopyPasses": 0,
@@ -7248,53 +7248,53 @@
         "end": 0.14840000000000003
       },
       "deltas": [
-        10.08138981481477,
-        10.11045147569439,
-        10.241709172453673,
-        9.90196623263885
+        10.081320572916622,
+        10.112708217592543,
+        10.239477459490713,
+        9.907871585648113
       ],
-      "medianDelta": 10.11045147569439,
-      "maxDelta": 10.241709172453673,
+      "medianDelta": 10.112708217592543,
+      "maxDelta": 10.239477459490713,
       "centre": {
         "zoom": 0.14,
         "level": 2,
         "entityLodBlends": 26,
-        "hash": "e09f6885e23c2f5f"
+        "hash": "575df4e5127d042d"
       },
       "samples": [
         {
           "key": "lod-1-2-0",
           "zoom": 0.1316,
           "level": 1,
-          "hash": "76f4b71d6600df5c",
+          "hash": "296337ac5351e9ed",
           "entityLodBlends": 0
         },
         {
           "key": "lod-1-2-1",
           "zoom": 0.1358,
           "level": 1,
-          "hash": "32a92df5bb19344c",
+          "hash": "6cf40509bfb36166",
           "entityLodBlends": 26
         },
         {
           "key": "lod-1-2-2",
           "zoom": 0.14,
           "level": 2,
-          "hash": "e09f6885e23c2f5f",
+          "hash": "575df4e5127d042d",
           "entityLodBlends": 26
         },
         {
           "key": "lod-1-2-3",
           "zoom": 0.14420000000000002,
           "level": 2,
-          "hash": "7d4b29f72dd65963",
+          "hash": "35866c255e54957b",
           "entityLodBlends": 26
         },
         {
           "key": "lod-1-2-4",
           "zoom": 0.14840000000000003,
           "level": 2,
-          "hash": "3281fc1854384241",
+          "hash": "f1ca9227e34705f7",
           "entityLodBlends": 0
         }
       ]
@@ -7308,53 +7308,53 @@
         "end": 0.5830000000000001
       },
       "deltas": [
-        15.140761371527796,
-        14.546040480324038,
-        15.133247743055518,
-        16.45772297453706
+        15.157528153935196,
+        14.537842303240721,
+        15.150853501157382,
+        16.51615251736111
       ],
-      "medianDelta": 15.140761371527796,
-      "maxDelta": 16.45772297453706,
+      "medianDelta": 15.157528153935196,
+      "maxDelta": 16.51615251736111,
       "centre": {
         "zoom": 0.55,
         "level": 3,
         "entityLodBlends": 50,
-        "hash": "04998a7e66592a4d"
+        "hash": "486d3133f9c80cbc"
       },
       "samples": [
         {
           "key": "lod-2-3-0",
           "zoom": 0.517,
           "level": 2,
-          "hash": "167d446e9d2212f0",
+          "hash": "4d89c583d44b9436",
           "entityLodBlends": 0
         },
         {
           "key": "lod-2-3-1",
           "zoom": 0.5335000000000001,
           "level": 2,
-          "hash": "408ca01d346dabc2",
+          "hash": "03b3210e4a884a05",
           "entityLodBlends": 50
         },
         {
           "key": "lod-2-3-2",
           "zoom": 0.55,
           "level": 3,
-          "hash": "04998a7e66592a4d",
+          "hash": "486d3133f9c80cbc",
           "entityLodBlends": 50
         },
         {
           "key": "lod-2-3-3",
           "zoom": 0.5665,
           "level": 3,
-          "hash": "834ad88919051304",
+          "hash": "8e93392defa1aa75",
           "entityLodBlends": 50
         },
         {
           "key": "lod-2-3-4",
           "zoom": 0.5830000000000001,
           "level": 3,
-          "hash": "142151dc814a622f",
+          "hash": "3d3eff407ecd2ac4",
           "entityLodBlends": 0
         }
       ]
@@ -7368,53 +7368,53 @@
         "end": 1.6430000000000002
       },
       "deltas": [
-        15.444184548611092,
-        15.73226542245374,
-        15.091362008101882,
-        14.14139725115738
+        15.77565486111106,
+        15.708031741898198,
+        15.029983767361086,
+        14.055162008101853
       ],
-      "medianDelta": 15.444184548611092,
-      "maxDelta": 15.73226542245374,
+      "medianDelta": 15.708031741898198,
+      "maxDelta": 15.77565486111106,
       "centre": {
         "zoom": 1.55,
         "level": 4,
         "entityLodBlends": 19,
-        "hash": "2d1e202c359c96f8"
+        "hash": "7978c57ef8a6b077"
       },
       "samples": [
         {
           "key": "lod-3-4-0",
           "zoom": 1.4569999999999999,
           "level": 3,
-          "hash": "114927b0e6d3b5a4",
+          "hash": "931ac98052f9ef6b",
           "entityLodBlends": 0
         },
         {
           "key": "lod-3-4-1",
           "zoom": 1.5034999999999998,
           "level": 3,
-          "hash": "c90d94d5903415ab",
+          "hash": "e78d9ac7b460d4f4",
           "entityLodBlends": 19
         },
         {
           "key": "lod-3-4-2",
           "zoom": 1.55,
           "level": 4,
-          "hash": "2d1e202c359c96f8",
+          "hash": "7978c57ef8a6b077",
           "entityLodBlends": 19
         },
         {
           "key": "lod-3-4-3",
           "zoom": 1.5965000000000003,
           "level": 4,
-          "hash": "aa7401f6e4433ea1",
+          "hash": "31f5e6657886ad64",
           "entityLodBlends": 19
         },
         {
           "key": "lod-3-4-4",
           "zoom": 1.6430000000000002,
           "level": 4,
-          "hash": "9a34d053f6c6fbdb",
+          "hash": "8bb55ab3af6f748a",
           "entityLodBlends": 0
         }
       ]
@@ -7428,67 +7428,70 @@
         "end": 4.664000000000001
       },
       "deltas": [
-        11.492401533564843,
-        10.21884360532404,
-        9.181012644675892,
-        9.64332216435177
+        11.491814525462994,
+        10.21866932870367,
+        9.180982465277745,
+        9.64331229745362
       ],
-      "medianDelta": 10.21884360532404,
-      "maxDelta": 11.492401533564843,
+      "medianDelta": 10.21866932870367,
+      "maxDelta": 11.491814525462994,
       "centre": {
         "zoom": 4.4,
         "level": 5,
         "entityLodBlends": 0,
-        "hash": "197abaebb9648629"
+        "hash": "4260ab45c273a669"
       },
       "samples": [
         {
           "key": "lod-4-5-0",
           "zoom": 4.136,
           "level": 4,
-          "hash": "ec43f2c87ab69fd1",
+          "hash": "863294624717b841",
           "entityLodBlends": 0
         },
         {
           "key": "lod-4-5-1",
           "zoom": 4.268000000000001,
           "level": 4,
-          "hash": "88c673a5bfbbb5ca",
+          "hash": "181d93eed53a36a8",
           "entityLodBlends": 0
         },
         {
           "key": "lod-4-5-2",
           "zoom": 4.4,
           "level": 5,
-          "hash": "197abaebb9648629",
+          "hash": "4260ab45c273a669",
           "entityLodBlends": 0
         },
         {
           "key": "lod-4-5-3",
           "zoom": 4.532,
           "level": 5,
-          "hash": "0b691608101a8e91",
+          "hash": "63fd31ed153aefb6",
           "entityLodBlends": 0
         },
         {
           "key": "lod-4-5-4",
           "zoom": 4.664000000000001,
           "level": 5,
-          "hash": "5757945f99c0e037",
+          "hash": "56c8f0d0f35cfdc8",
           "entityLodBlends": 0
         }
       ]
     }
   ],
   "source": {
-    "mode": "local",
-    "url": "http://127.0.0.1:43301/",
+    "mode": "deployed",
+    "url": "https://kings-and-cards.pages.dev",
     "version": {
       "version": "3.113.26",
-      "commit": null,
-      "branch": null,
-      "builtAt": null,
-      "source": "local"
+      "commit": "a5af9eb01c69287904e7062fd7a1487459257473",
+      "branch": "ulmweb-branch",
+      "builtAt": "2026-12-07T16:42:28.665Z",
+      "source": "github-actions",
+      "releaseCommit": null,
+      "releaseManifest": "/release-manifest.json",
+      "releaseManifestVersion": "3.113.26"
     }
   },
   "note": "The proof drives the production Canvas2D path. It does not prove a GPU render or a real-device frame rate."

@@ -1,10 +1,66 @@
 # Optische Qualität 1.6
 
 <!-- release-facts:start -->
-_Release facts are not finalized yet. The deploy writes them from `release-manifest.json`._
+**Release facts (generated from `release-manifest.json`):**
+
+**Version:** `3.113.26` · **runtime commit:** [`a5af9eb`](https://github.com/Dulle1846/ulmweb/commit/a5af9eb01c69287904e7062fd7a1487459257473) · **full suite:** 1998/1998 passed
+
+**Runtime deploy:** [run 47868860149](https://github.com/Dulle1846/ulmweb/actions/runs/47868860149) attempt 1 · **full browser matrix:** [run 47868860221](https://github.com/Dulle1846/ulmweb/actions/runs/47868860221) attempt 1
+
+| Proof viewport | Coverage | Artifacts |
+|---|---|---|
+| desktop 1000×700 | 60 frames · p95 18.5 / 17.2 / 17 ms | [JSON](/proofs/optical-quality-live-3.113.26-1000x700.json) · [sheet](/proofs/optical-quality-live-3.113.26-1000x700.png) |
+| portrait 390×844 | 60 frames · p95 17 / 17 / 17 ms | [JSON](/proofs/optical-quality-live-3.113.26-390x844.json) · [sheet](/proofs/optical-quality-live-3.113.26-390x844.png) |
+
+`/version.json` is authoritative for the live docs/test head; `release-manifest.json` is the single source for version, proven runtime commit, test count, deploy/matrix identities and both proofs.
 <!-- release-facts:end -->
 
-**Status:** implemented and verified in Chromium Canvas2D and in the test-only WebGL2 reference path (the shipped game forces Canvas2D), and live in release 3.113.25. The release gate is the same-SHA full browser matrix, the full-strength cold-start comparison (absolute 33 ms p95 gate) and the Pages deploy; production is current only when `/version.json` names the deployed commit. The measured visual runtime tree is `6e323d2`; the current production tree also contains the behavior-neutral dead-shadow cleanup in `4d9a32a`, which passed 1994/1994 tests and matrix `47830475663`. `/version.json` is authoritative for the latest docs/test head. The 60-frame optical proof (including the seven-frame 0.46/0.49/0.50/0.52/0.55/0.58/0.60 forest-fade sequence), the 113-sample production-camera trace, the six-time WebGL player comparison and the live founded-realm 3.113.25 proof below are green. The restored 0.52-0.58 band draws the complete authored tier: 2-tile base raster, full canopy and understory, with zero alpha wrappers per bake; the 0.49 transition bake creates 2 wrappers and reuses them 783 times in the live run (the committed reference JSON records its own count and timestamp). Presented-frame p95 in the committed reference is 17.0/16.9/16.9 ms at 0.52/0.55/0.58; the live run measured 17.1/17.0/17.2 ms (software Canvas2D, not hardware). Absolute p95/draw values for the rest of the matrix remain in the CI artifact and are not re-claimed here.
+**Status:** implemented and verified in Chromium Canvas2D and in the test-only WebGL2 reference path (the shipped game forces Canvas2D), and live in the current release. The generated block above is the only source for the version, runtime commit, test count, deploy/matrix identities and both proof p95 values. The release gate is the same-SHA full browser matrix (including the 4x-throttled cold-start comparison) and the Pages deploy; production is current only when `/version.json` names the deployed commit. Both the 1000×700 and 390×844 60-frame proofs now come from the deployed origin, so the earlier desktop-only scope is closed. The restored 0.52–0.58 band draws the complete authored tier: 2-tile base raster, full canopy and understory, with zero alpha wrappers per bake; the 0.49 transition bake creates at most eight wrappers and reuses each many times. Cached-vs-fresh bake parity is zero mismatches in both viewports. The ten `points` entries in `release-manifest.json` bind each 1.6.1–1.6.10 acceptance to the exact frames that measure it; `tests/presentation/optical-quality-live-proof.test.js` re-runs those measurements in both proofs instead of checking only that a frame exists.
+
+### Live 3.113.26 dual-viewport proof
+
+The current deploy was measured twice through the same 60-frame optical harness,
+once at 1000×700 and once at 390×844, with seed 20261104, render scale 1,
+Canvas2D and the clock paused. Both runs recorded the deployed marker and commit
+in their own metadata (`source.mode: deployed`), captured all 60 frames and
+passed every browser assertion. There were no page errors; the only diagnostics
+were the known AudioContext-until-gesture and Canvas2D `willReadFrequently`
+warnings.
+
+The player-visible measurements:
+
+- **1.6.1 / 1.6.2, shadows and sun** — at 06:15 the exterior hull throws west
+  (`shadow.x -56`) and at 17:45 east (`+56`); noon uses `elevation 1.02` and a
+  short northward reach. Roof and body pools reach both canvases, and at 23:00
+  the shadow alpha is zero while roof-anchored window lights take over (2 on
+  desktop, 1 in the portrait crop). The four solar azimuths are distinct.
+- **1.6.3, time-of-day light** — the composed night frame is measurably darker
+  than noon: building-pixel mean 81.12 vs 114.27 on desktop and 89.63 vs 126.77
+  in portrait.
+- **1.6.4, fog** — six seeded banks lift the same-camera scene mean from 102.74
+  to 110.04 luma on desktop and from 107.04 to 113.52 in portrait; the clear
+  reference has zero banks.
+- **1.6.5 / 1.6.6, wind and water** — the spring wind pair changes its composed
+  hash. Both water frames sample five live hydrology ripples and change only
+  blue-water pixels; the two crops keep their pixel count but change signature.
+  Floodplain ground stays excluded.
+- **1.6.7, particles** — pollen, firefly and leaf frames paint moving motes in
+  both viewports; the snow-covered winter frame records `none`, because frost is
+  the clear-air winter case and yields to snow.
+- **1.6.8, haze** — the aerial wash measures 0.123 at 0.09×, 0.0388 at 2.4×,
+  0.018 at 5.4× and 0.201 in fog in both viewports, so distance and fog
+  strengthen it without a tier step.
+- **1.6.9, zoom budget** — the 0.52/0.55/0.58 band stays inside the 33 ms p95
+  budget in both viewports and draws 853/757/757 authored trees with 62
+  understory passes on desktop, 548/498/471 with 32 in portrait. The 0.49
+  transition creates wrappers; the full-detail bakes create none.
+- **1.6.10, no abrupt changes** — every entity LOD boundary is sampled five
+  times. Centre blends are 26/50/19/0 on desktop and 26/41/16/0 in portrait for
+  the 0.14/0.55/1.55/4.4 boundaries; the largest luma delta stays below 2.5×
+  its median. Both the manual camera and the real rAF path spend seven frames
+  in every 1→2, 2→3 and 3→4 handoff, with a largest weight step of 0.18359375.
+  Cached-vs-fresh bake parity is zero mismatches at all three bands in both
+  viewports.
 
 ### Live 3.113.25 proof
 
@@ -562,14 +618,15 @@ the proof. It writes `optical-quality.png` and `optical-quality.json` to
 settled target. It also compares the composed clear and fog frames' sampled
 luminance, so fog cannot pass on metadata alone.
 
-The latest local browser run is recorded in `docs/terrain-reference/optical-quality.json`.
-The live 3.113.25 optical proof is `docs/terrain-reference/optical-quality-live-3.113.25.json`;
+The latest live desktop proof is `docs/terrain-reference/optical-quality-live-3.113.26-1000x700.json`
+and the live portrait proof is `docs/terrain-reference/optical-quality-live-3.113.26-390x844.json`;
+the previous release proof remains at `docs/terrain-reference/optical-quality-live-3.113.25.json`;
 the previous forest-band live proof remains in `docs/terrain-reference/live-forest-055.json`
 with its two settled screenshots. Running `OPTICAL_QUALITY_URL=https://kings-and-cards.pages.dev npm run test:optical-quality`
 repeats the live proof and records the deployed `/version.json` marker.
 The deterministic 25-year campaign is run separately from the optical changes
 because the new layer reads the existing simulation without adding a tick path.
-The full suite count is recorded in the release changelog after the final run.
+The generated release-facts block records the full suite count after the final run.
 
 The deployed 3.113.20 build was also checked as a player at 1366×768 and
 390×844. A real realm was founded through the start screen, all five zoom
