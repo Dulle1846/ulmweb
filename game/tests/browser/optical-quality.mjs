@@ -707,8 +707,9 @@ try {
         frames.find(frame => frame.key === "building-shadow-18").hash,
         "the exterior shadow must move between dawn and dusk");
 
-    // The longest real shadow is a winter dawn. It lives on the world canvas,
-    // so it must survive even though the building sprite is small.
+    // The lowest real dawn sun is a winter dawn. Its reach is capped, but its
+    // penumbra is the widest; it lives on the world canvas, so it must survive
+    // even though the building sprite is small.
     await evaluateScene({ hour: 6.25, day: 340, season: 3, weather: "clear", tile: scene.shadowBuilding, zoom: 0.95, refresh: true });
     await page.waitForFunction(async id => {
         const { buildingSpriteReady } = await import("./js/presentation/rendering/building-art.js");
@@ -716,8 +717,15 @@ try {
     }, scene.shadowBuilding.id, { timeout: 12000 });
     const winterShadow = await capture("building-shadow-winter", "Building · 06:15 winter shadow",
         { level: 3, zoom: 0.95, hour: 6.25, season: 3 });
-    assert.notEqual(winterShadow.hash, frames.find(frame => frame.key === "building-shadow-6").hash,
-        "winter dawn must throw a different, longer shadow than summer dawn");
+    const summerShadow = frames.find(frame => frame.key === "building-shadow-6");
+    assert.notEqual(winterShadow.hash, summerShadow.hash,
+        "winter dawn must throw a different, softer shadow than summer dawn");
+    assert.equal(winterShadow.optical.shadow.reach, summerShadow.optical.shadow.reach,
+        "a winter dawn has the same capped reach as a summer dawn at this scale");
+    assert.ok(winterShadow.optical.shadow.softness > summerShadow.optical.shadow.softness,
+        "the lower winter sun must widen the penumbra");
+    assert.ok(winterShadow.optical.shadow.elevation < summerShadow.optical.shadow.elevation,
+        "the winter dawn sun must sit lower than the summer dawn sun");
     assert.ok(winterShadow.buildingShadows > 0, "the winter dawn hull must reach the canvas");
 
     // A pond is one cell; frame it at close zoom so the blue surface and its

@@ -252,8 +252,8 @@ const BUILDING_SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 let buildingLightKey = '';
 let buildingLightValue = null;
 
-// One solar reading per time/season. Building sprites are already rebuilt at
-// the simulation tick, so this only prevents a second trig pass per structure.
+// One daylight reading per time/season. Building sprites are already rebuilt
+// at the simulation tick, so this only prevents a second trig pass per structure.
 function currentBuildingLight() {
     const day = Number(state.dayOfYear) || 0;
     const seasonIndex = Math.max(0, Math.min(3, Number(state.seasonIndex) || 0));
@@ -269,7 +269,6 @@ function currentBuildingLight() {
         season,
         phase,
         key,
-        shadow: buildingShadowFor(state.timeOfDay, season, 1, 1, "clear", phase),
         light: daylightState(state.timeOfDay, season, phase),
     };
     return buildingLightValue;
