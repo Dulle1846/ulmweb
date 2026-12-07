@@ -282,6 +282,12 @@ console.log("SWAMP_COLDSTART " + JSON.stringify({
 }));
 
 if (failures.length) {
+    const annotation = "swamp p95 " + swampQuiet.p95FrameMs
+        + "ms (draw " + swampQuiet.canvasDrawP95Ms + "ms, app " + swampAppWork
+        + "ms) vs savanna p95 " + savannaQuiet.p95FrameMs
+        + "ms (draw " + savannaQuiet.canvasDrawP95Ms + "ms, app " + savannaAppWork
+        + "ms): " + failures.join(" | ");
+    console.log("::error title=Swamp cold-start::" + annotation);
     console.error("COLDSTART COMPARISON FAILED\n" + failures.join("\n"));
     process.exit(1);
 }

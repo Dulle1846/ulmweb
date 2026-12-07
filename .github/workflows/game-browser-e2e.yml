@@ -160,6 +160,15 @@ jobs:
         run: |
           set -o pipefail
           npm run test:coldstart:compare 2>&1 | tee "$RUNNER_TEMP/swamp-coldstart.log"
+      - name: Publish the cold-start result
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/swamp-coldstart.log" ]; then
+            echo '### Cold-start result' >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            grep 'SWAMP_COLDSTART' "$RUNNER_TEMP/swamp-coldstart.log" | tail -n 1 >> "$GITHUB_STEP_SUMMARY" || true
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Upload cold-start artifacts
         if: always()
         uses: actions/upload-artifact@v4
