@@ -934,6 +934,10 @@ try {
         };
     });
     for (const zoom of [0.49, 0.52]) {
+        const fogBuildBefore = await page.evaluate(async () => {
+            const { terrainDetailBuildStatsForTest } = await import("./js/presentation/rendering/terrain.js");
+            return terrainDetailBuildStatsForTest();
+        });
         await page.evaluate(async ({ forest, zoom }) => {
             const { state } = await import("./js/core/state.js");
             const { clampCamera } = await import("./js/presentation/camera.js");
@@ -948,6 +952,14 @@ try {
         }, { forest: scene.fadeForest, zoom });
         await page.waitForTimeout(1200);
         await waitForTerrain();
+        const fogBuildAfter = await page.evaluate(async () => {
+            const { terrainDetailBuildStatsForTest } = await import("./js/presentation/rendering/terrain.js");
+            return terrainDetailBuildStatsForTest();
+        });
+        assert.ok(fogBuildAfter.serial > fogBuildBefore.serial,
+            "the fog probe at " + zoom + " must complete a fresh bake");
+        assert.equal(fogBuildAfter.staged, true,
+            "the fog probe at " + zoom + " must use the staged path");
         const pixels = await measurePartialFog();
         // Full fog intentionally keeps a trace of the ground (the mask is not
         // pure black). A bake that inherited the 0.49 fade would land near 44
@@ -958,7 +970,7 @@ try {
         assert.ok(pixels.centre > pixels.corner + 20,
             "the explored pocket at " + zoom + " must stay visible beside the fog: "
             + JSON.stringify(pixels));
-        fogAlphaProof[zoom] = pixels;
+        fogAlphaProof[zoom] = { ...pixels, build: fogBuildAfter };
     }
     await page.evaluate(async () => {
         const { state } = await import("./js/core/state.js");
@@ -1090,9 +1102,6 @@ try {
             const { freezeTerrainDetailKeyForTest } = await import("./js/presentation/rendering/terrain.js");
             freezeTerrainDetailKeyForTest(true);
         });
-        await page.waitForTimeout(1100);
-        await waitForTerrain();
-        await waitForStableCache();
         // Start from a fresh visible build with no cache at the frozen scene.
         await page.evaluate(async () => {
             const { invalidateTerrainDetailForTest } = await import("./js/presentation/rendering/terrain.js");
@@ -1131,14 +1140,28 @@ try {
             };
         });
         // Now run the normal settled cache refresh: a staged rebuild while the
-        // fresh layer stays visible, then copy it over the surface.
-        await page.evaluate(async () => {
-            const { rebuildTerrainDetailForTest } = await import("./js/presentation/rendering/terrain.js");
-            rebuildTerrainDetailForTest();
+        // fresh layer stays visible, then copy it over the surface. The serial
+        // probe proves that a second build really started and was staged.
+        const buildBefore = await page.evaluate(async () => {
+            const { terrainDetailBuildStatsForTest } = await import("./js/presentation/rendering/terrain.js");
+            return terrainDetailBuildStatsForTest();
         });
+        const rebuildStarted = await page.evaluate(async () => {
+            const { rebuildTerrainDetailForTest } = await import("./js/presentation/rendering/terrain.js");
+            return rebuildTerrainDetailForTest();
+        });
+        assert.equal(rebuildStarted, true, "the ." + zoom + " cache refresh must start");
         await page.waitForTimeout(1100);
         await waitForTerrain();
         await waitForStableCache();
+        const buildAfter = await page.evaluate(async () => {
+            const { terrainDetailBuildStatsForTest } = await import("./js/presentation/rendering/terrain.js");
+            return terrainDetailBuildStatsForTest();
+        });
+        assert.ok(buildAfter.serial > buildBefore.serial,
+            "the ." + zoom + " cache refresh must start a second build");
+        assert.equal(buildAfter.staged, true,
+            "the ." + zoom + " refresh must use the staged path");
         const parity = await page.evaluate(async baseline => {
             const { state } = await import("./js/core/state.js");
             const canvas = document.getElementById("terrain-canvas");
@@ -1199,6 +1222,12 @@ try {
         assert.equal(parity.afterHash, parity.hash,
             "cached and fresh ." + zoom + " bakes must hash identically: " + JSON.stringify(parity));
         parity.zoom = zoom;
+        parity.buildProof = {
+            serialBefore: buildBefore.serial,
+            serialAfter: buildAfter.serial,
+            staged: buildAfter.staged,
+            stats: parity.live.build,
+        };
         bakeParity.push(parity);
         await page.evaluate(async () => {
             const { freezeTerrainDetailKeyForTest } = await import("./js/presentation/rendering/terrain.js");
@@ -1543,6 +1572,7 @@ try {
         bakeParity: bakeParity.map(entry => ({
             zoom: entry.zoom, width: entry.width, height: entry.height,
             hash: entry.hash, afterHash: entry.afterHash, mismatches: entry.mismatches,
+            buildProof: entry.buildProof,
         })),
         wrapperPixels,
         shadowLuma,

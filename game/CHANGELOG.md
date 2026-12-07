@@ -17,8 +17,9 @@ not only through the synthetic wrapper harness. The content key is frozen for
 the comparison, a fresh visible build is captured, and the normal settled cache
 refresh paints the same view; all three pairs are byte-identical and share the
 same full-layer hash. The partial-exploration fog proof now covers a restored
-0.52 bake as well as the 0.49 transition, so the fog alpha fix is guarded in
-the full-detail band too.
+0.52 bake as well as the 0.49 transition: 0.49 exercises the partial-fade
+alpha path, while 0.52 proves fog composition and pocket visibility in the
+full-detail band.
 
 The forest detail fade has one owner: `forestDetailFade()` delegates to the
 same `treeLodBlend()` ramp that drives the tree-layer crossfade. The tier
@@ -30,8 +31,13 @@ Local verification on this head: `npm test` **1985/1985**, syntax/imports 273
 source files / 288 UI ids, focus rendering 18/18, the 60-frame optical proof
 green with the seven-frame fade sweep at 95.52/88.78/88.71/95.67/95.41/94.58/
 94.48 luma, and the real cache parity at 0.52/0.55/0.58 at zero mismatched
-pixels. The production deployment receipt and live player check are recorded
-below after the release gate.
+pixels. The proof also asserts that the second build serial advanced and that
+the refresh used the staged path, so it cannot pass on an unchanged canvas.
+The cold-start comparison now gives each fresh browser process a 20 s runner
+cooldown, so the previous Chromium teardown cannot turn a clean swamp sample
+into the next timer bucket.
+The production deployment receipt and live player check are added to this
+record once the Pages matrix and deploy pass.
 
 ## 3.113.22 — The restored forest band
 
@@ -54,15 +60,15 @@ The real browser reference records the restored band at full strength. On a
 same 2-tile base raster as 0.95, 853 authored tree draws and 62 understory
 passes; 0.55 draws 757 trees and 62 understory passes; 0.58 draws 757 trees. A
 tropical 0.55 bake paints the jungle understory 306 times. Presented-frame p95
-is 17.0 ms at each of 0.52, 0.55 and 0.58, inside the unchanged
+is about 17 ms at each of 0.52, 0.55 and 0.58 (17.0 in the committed run), inside the unchanged
 33 ms budget. The seven-frame fade sweep measures 95.52, 88.78, 88.71, 95.67,
 95.41, 94.58 and 94.48 luma at 0.46/0.49/0.50/0.52/0.55/0.58/0.60: the largest
 consecutive step is 6.96, below the existing 12-luma gate.
 
 The cache diagnostics run on the real bake path, not a microbenchmark. One
 completed 0.52, 0.55 or 0.58 bake creates zero alpha wrappers; the 0.49
-transition bake creates 2 wrappers and reuses them 771 times; the 0.46 bake
-creates 1 and reuses it 32 times. That replaces the old roughly-one-wrapper-
+transition bake creates 2 wrappers and reuses them about 770 times; the 0.46 bake
+creates 1 and reuses it about 30 times. That replaces the old roughly-one-wrapper-
 per-tile behaviour. The wrapper pixel harness now exercises a representative
 fade at 0.52, 0.55 and 0.58 as well as the real 0.49 fade; the cached proxy and
 the explicitly faded raw context produce identical pixel hashes and identical

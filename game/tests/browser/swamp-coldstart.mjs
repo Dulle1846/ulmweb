@@ -4,8 +4,10 @@
 // the same seed, viewport, 4x CPU throttle, software Canvas2D, 70% render
 // scale, 85% forest cover, measurement durations and no warm-up. Each scenario
 // starts a fresh browser process, so neither inherits a browser cache from the
-// other. The swamp run is measured after savanna so the baseline is established
-// on the same machine and in the same invocation. The contract is that the
+// other. Every process starts after a fixed 20 s runner cooldown so the previous
+// Chromium teardown cannot compete with the new measurement. The swamp run is
+// measured after savanna so the baseline is established on the same machine and
+// in the same invocation. The contract is that the
 // swamp p95 frame interval stays within one 0.1 ms timer tick of the baseline,
 // that its instrumented app-work p95 leaves at least a 3 ms slice of the
 // 16.7 ms frame unused, and that neither run produces a long task. The
@@ -38,6 +40,11 @@ const FORESTS = 85;
 const YEARS = 2;
 const RENDER_SCALE = 70;
 const QUIET_MS = Number(process.env.PERF_QUIET_MS || 8000);
+// Let the previous Chromium process release its threads and memory before the
+// subject starts. Without this gap the swamp run shares the runner with the
+// baseline's teardown and can land a p95 sample in the next timer bucket while
+// its draw and long-task counters are clean.
+const SCENARIO_COOLDOWN_MS = Number(process.env.PERF_COOLDOWN_MS || 20000);
 const P95_TIMER_TOLERANCE_MS = 0.1;
 const APP_WORK_TOLERANCE_MS = 3;
 
@@ -112,7 +119,13 @@ function quietPhase(report) {
     return phase;
 }
 
+async function settleRunner() {
+    if (SCENARIO_COOLDOWN_MS <= 0) return;
+    await new Promise(resolve => setTimeout(resolve, SCENARIO_COOLDOWN_MS));
+}
+
 async function measureScenario(scenario) {
+    await settleRunner();
     await rm(REPORT, { force: true });
     const run = runScenario(scenario);
     await writeFile(resolve(ARTIFACTS, "swamp-coldstart-" + scenario.name + ".log"), run.stdout + run.stderr);

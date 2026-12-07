@@ -1,6 +1,6 @@
 # Optische Qualität 1.6
 
-**Status:** implemented and verified locally in Chromium Canvas2D and in the test-only WebGL2 reference path (the shipped game forces Canvas2D) as release 3.113.23. Local proof is not a deployment: the release gate is the same-SHA full browser matrix, the full-strength cold-start comparison (absolute 33 ms p95 gate) and the Pages deploy; production is current only when `/version.json` names the deployed commit. The 60-frame optical proof (including the seven-frame 0.46/0.49/0.50/0.52/0.55/0.58/0.60 forest-fade sequence), the 113-sample production-camera trace and the six-time WebGL player comparison are green locally. The restored 0.52-0.58 band now draws the complete authored tier: 2-tile base raster, full canopy and understory, with zero alpha wrappers per bake; the 0.49 transition bake creates 2 wrappers and reuses them 771 times. Presented-frame p95 is 17.0/17.0/17.0 ms at 0.52/0.55/0.58. Absolute p95/draw values for the rest of the matrix remain in the CI artifact and are not re-claimed here.
+**Status:** implemented and verified locally in Chromium Canvas2D and in the test-only WebGL2 reference path (the shipped game forces Canvas2D) as release 3.113.23. Local proof is not a deployment: the release gate is the same-SHA full browser matrix, the full-strength cold-start comparison (absolute 33 ms p95 gate) and the Pages deploy; production is current only when `/version.json` names the deployed commit. The 60-frame optical proof (including the seven-frame 0.46/0.49/0.50/0.52/0.55/0.58/0.60 forest-fade sequence), the 113-sample production-camera trace and the six-time WebGL player comparison are green locally. The restored 0.52-0.58 band now draws the complete authored tier: 2-tile base raster, full canopy and understory, with zero alpha wrappers per bake; the 0.49 transition bake creates 2 wrappers and reuses them about 770 times. Presented-frame p95 is about 17 ms at each of 0.52/0.55/0.58 (17.0 in the committed run). Absolute p95/draw values for the rest of the matrix remain in the CI artifact and are not re-claimed here.
 
 The realm already had a seasonal sun, a cached terrain layer, authored trees,
 weather overlays and five zoom bands. 1.6 does not add a second renderer or a
@@ -208,20 +208,22 @@ draws 757. A tropical 0.55 bake paints the jungle understory 306 times. The
 seven fade frames measure 95.52, 88.78, 88.71, 95.67, 95.41, 94.58 and 94.48
 luma at 0.46/0.49/0.50/0.52/0.55/0.58/0.60; the largest consecutive step is
 6.96, inside the existing 12-luma continuity gate. Presented-frame p95 is
-17.0 ms at each of 0.52/0.55/0.58, inside the unchanged 33 ms
-budget.
+about 17 ms at each of 0.52/0.55/0.58 (17.0 in the committed run),
+inside the unchanged 33 ms budget.
 
 The diagnostics count wrappers on a completed bake, not in a benchmark. One
 0.52, 0.55 or 0.58 bake creates zero wrappers; the 0.49 transition bake
-creates 2 and reuses them 771 times; the 0.46 bake creates 1 and reuses it 32
-times. The old path allocated roughly one proxy per tile. A pixel harness also
+creates 2 and reuses them about 770 times; the 0.46 bake creates 1 and reuses it
+about 30 times. The old path allocated roughly one proxy per tile. A pixel harness also
 paints through `fadingContext(ctx, fade)` and through the raw context with
 explicitly multiplied alphas at 0.52/0.55/0.58 (representative fades 0.35, 0.5
 and 0.65) and at the real 0.49 fade. Every pair produces the same pixel hash
 and the same leftover context alpha. The production cache itself is compared
 at 0.52/0.55/0.58: a fresh visible build is captured with the content key
 frozen, then the normal settled cache refresh paints the same view, and every
-pixel and the full-layer hash match. The fog proof now covers both the partial
+pixel and the full-layer hash match. The proof asserts that the second build
+serial advanced and that the refresh used the staged path, so an unchanged
+canvas cannot pass. The fog proof now covers both the partial
 0.49 transition and a fully restored 0.52 bake with an explored pocket.
 
 The proof caught a real context-lifetime defect on the way. A bake reuses its

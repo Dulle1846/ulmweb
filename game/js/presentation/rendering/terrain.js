@@ -255,6 +255,11 @@ export function terrainDetailStateForTest() {
 // revisions can tick over while a bake is sliced; freezing keeps both the
 // cached and the fresh-rebuild half of a pixel comparison on the same inputs.
 let frozenDetailKey = null;
+let detailBuildSerial = 0;
+let lastDetailBuildStaged = false;
+export function terrainDetailBuildStatsForTest() {
+    return { serial: detailBuildSerial, staged: lastDetailBuildStaged };
+}
 export function freezeTerrainDetailKeyForTest(freeze = true) {
     frozenDetailKey = freeze ? detailContentKey() : null;
     return frozenDetailKey;
@@ -828,6 +833,8 @@ function beginDetailBuild(zoom, cam, canvas, key, worldKey, surfaceCtx = null) {
         steps: 0,
     };
     detailBuild = build;
+    detailBuildSerial += 1;
+    lastDetailBuildStaged = !visible;
     if (visible) advanceDetailBuild(surfaceCtx, canvas);
     state.terrainDecorationBuildMs = Math.round(build.workMs);
     if (!visible) {
