@@ -10,7 +10,18 @@
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and same-run CI links; the matrix proof may name an earlier runtime head.
 
 <!-- release-facts:start -->
-_Release facts are not finalized yet. The deploy writes them from `release-manifest.json`._
+**Release facts (generated from `release-manifest.json`):**
+
+**Version:** `3.113.27` · **runtime commit:** [`310526a`](https://github.com/Dulle1846/ulmweb/commit/310526a384745cf4ef363e3ee9a9fa780d904589) · **full suite:** 1999/1999 passed
+
+**Runtime deploy:** [run 47909896184](https://github.com/Dulle1846/ulmweb/actions/runs/47909896184) attempt 1 · **full browser matrix:** [run 47909896254](https://github.com/Dulle1846/ulmweb/actions/runs/47909896254) attempt 1
+
+| Proof viewport | Coverage | Artifacts |
+|---|---|---|
+| desktop 1000×700 | 60 frames · p95 17.5 / 17 / 16.9 ms | [JSON](/proofs/optical-quality-live-3.113.27-1000x700.json) · [sheet](/proofs/optical-quality-live-3.113.27-1000x700.png) |
+| portrait 390×844 | 60 frames · p95 20.1 / 17.2 / 17.1 ms | [JSON](/proofs/optical-quality-live-3.113.27-390x844.json) · [sheet](/proofs/optical-quality-live-3.113.27-390x844.png) |
+
+`/version.json` is authoritative for the live docs/test head; `release-manifest.json` is the single source for version, proven runtime commit, test count, deploy/matrix identities and both proofs.
 <!-- release-facts:end -->
 
 ## 3.113.27 — One daylight reading for every optical pass

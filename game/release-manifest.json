@@ -1,28 +1,42 @@
 {
   "schemaVersion": 1,
   "app": "kings-and-cards",
-  "finalized": false,
+  "finalized": true,
   "version": "3.113.27",
   "branch": "ulmweb-branch",
   "productionUrl": "https://kings-and-cards.pages.dev",
   "repository": "Dulle1846/ulmweb",
   "serverUrl": "https://github.com",
-  "runtime": null,
+  "runtime": {
+    "commit": "310526a384745cf4ef363e3ee9a9fa780d904589",
+    "deployRunId": "47909896184",
+    "deployRunAttempt": "1",
+    "matrixRunId": "47909896254",
+    "matrixRunAttempt": "1",
+    "tests": {
+      "tests": 1999,
+      "pass": 1999,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0
+    }
+  },
   "proofs": {
     "desktop": {
       "viewport": {
         "width": 1000,
         "height": 700
       },
-      "path": "docs/terrain-reference/optical-quality-live-3.113.26-1000x700.json",
-      "sheet": "docs/terrain-reference/optical-quality-live-3.113.26-1000x700.png",
-      "livePath": "/proofs/optical-quality-live-3.113.26-1000x700.json",
-      "liveSheet": "/proofs/optical-quality-live-3.113.26-1000x700.png",
+      "path": "docs/terrain-reference/optical-quality-live-3.113.27-1000x700.json",
+      "sheet": "docs/terrain-reference/optical-quality-live-3.113.27-1000x700.png",
+      "livePath": "/proofs/optical-quality-live-3.113.27-1000x700.json",
+      "liveSheet": "/proofs/optical-quality-live-3.113.27-1000x700.png",
       "frames": 60,
       "p95": [
-        18.5,
-        17.2,
-        17
+        17.5,
+        17,
+        16.9
       ]
     },
     "portrait": {
@@ -30,15 +44,15 @@
         "width": 390,
         "height": 844
       },
-      "path": "docs/terrain-reference/optical-quality-live-3.113.26-390x844.json",
-      "sheet": "docs/terrain-reference/optical-quality-live-3.113.26-390x844.png",
-      "livePath": "/proofs/optical-quality-live-3.113.26-390x844.json",
-      "liveSheet": "/proofs/optical-quality-live-3.113.26-390x844.png",
+      "path": "docs/terrain-reference/optical-quality-live-3.113.27-390x844.json",
+      "sheet": "docs/terrain-reference/optical-quality-live-3.113.27-390x844.png",
+      "livePath": "/proofs/optical-quality-live-3.113.27-390x844.json",
+      "liveSheet": "/proofs/optical-quality-live-3.113.27-390x844.png",
       "frames": 60,
       "p95": [
-        17,
-        17,
-        17
+        20.1,
+        17.2,
+        17.1
       ]
     }
   },

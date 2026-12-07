@@ -1,12 +1,36 @@
 # Optische Qualität 1.6
 
 <!-- release-facts:start -->
-_Release facts are not finalized yet. The deploy writes them from `release-manifest.json`._
+**Release facts (generated from `release-manifest.json`):**
+
+**Version:** `3.113.27` · **runtime commit:** [`310526a`](https://github.com/Dulle1846/ulmweb/commit/310526a384745cf4ef363e3ee9a9fa780d904589) · **full suite:** 1999/1999 passed
+
+**Runtime deploy:** [run 47909896184](https://github.com/Dulle1846/ulmweb/actions/runs/47909896184) attempt 1 · **full browser matrix:** [run 47909896254](https://github.com/Dulle1846/ulmweb/actions/runs/47909896254) attempt 1
+
+| Proof viewport | Coverage | Artifacts |
+|---|---|---|
+| desktop 1000×700 | 60 frames · p95 17.5 / 17 / 16.9 ms | [JSON](/proofs/optical-quality-live-3.113.27-1000x700.json) · [sheet](/proofs/optical-quality-live-3.113.27-1000x700.png) |
+| portrait 390×844 | 60 frames · p95 20.1 / 17.2 / 17.1 ms | [JSON](/proofs/optical-quality-live-3.113.27-390x844.json) · [sheet](/proofs/optical-quality-live-3.113.27-390x844.png) |
+
+`/version.json` is authoritative for the live docs/test head; `release-manifest.json` is the single source for version, proven runtime commit, test count, deploy/matrix identities and both proofs.
 <!-- release-facts:end -->
 
 **Status:** implemented and verified in Chromium Canvas2D and in the test-only WebGL2 reference path (the shipped game forces Canvas2D), and live in the current release. The generated block above is the only source for the version, runtime commit, test count, deploy/matrix identities and both proof p95 values. The release gate is the same-SHA full browser matrix (including the 4x-throttled cold-start comparison) and the Pages deploy; production is current only when `/version.json` names the deployed commit. Both the 1000×700 and 390×844 60-frame proofs now come from the deployed origin, so the earlier desktop-only scope is closed. The restored 0.52–0.58 band draws the complete authored tier: 2-tile base raster, full canopy and understory, with zero alpha wrappers per bake; the 0.49 transition bake creates at most eight wrappers and reuses each many times. Cached-vs-fresh bake parity is zero mismatches in both viewports. The ten `points` entries in `release-manifest.json` bind each 1.6.1–1.6.10 acceptance to the exact frames that measure it; `tests/presentation/optical-quality-live-proof.test.js` re-runs those measurements in both proofs instead of checking only that a frame exists.
 
-### Live 3.113.26 dual-viewport proof
+### Live 3.113.27 single-reading proof
+
+The current deploy was measured twice through the same 60-frame harness, once at
+1000×700 and once at 390×844, after water highlights and night windows were
+switched to the frame's single daylight reading. Both runs recorded the deployed
+marker and commit, captured all 60 frames and passed every browser assertion;
+there were no page errors beyond the known AudioContext and Canvas2D warnings.
+The 0.52/0.55/0.58 band drew 853/757/757 authored trees with 62 understory
+passes on desktop and 548/498/471 with 32 in portrait, and cached-vs-fresh bake
+parity was zero mismatches in both viewports. The measured p95 values are in the
+generated block above; the point-to-frame evidence is the same ten-point set
+that 3.113.26 proved.
+
+### Live 3.113.26 dual-viewport proof (previous release)
 
 The current deploy was measured twice through the same 60-frame optical harness,
 once at 1000×700 and once at 390×844, with seed 20261104, render scale 1,
@@ -608,9 +632,11 @@ the proof. It writes `optical-quality.png` and `optical-quality.json` to
 settled target. It also compares the composed clear and fog frames' sampled
 luminance, so fog cannot pass on metadata alone.
 
-The latest live desktop proof is `docs/terrain-reference/optical-quality-live-3.113.26-1000x700.json`
-and the live portrait proof is `docs/terrain-reference/optical-quality-live-3.113.26-390x844.json`;
-the previous release proof remains at `docs/terrain-reference/optical-quality-live-3.113.25.json`;
+The latest live desktop proof is `docs/terrain-reference/optical-quality-live-3.113.27-1000x700.json`
+and the live portrait proof is `docs/terrain-reference/optical-quality-live-3.113.27-390x844.json`;
+the previous dual-viewport proof remains at
+`docs/terrain-reference/optical-quality-live-3.113.26-1000x700.json` and
+`docs/terrain-reference/optical-quality-live-3.113.26-390x844.json`;
 the previous forest-band live proof remains in `docs/terrain-reference/live-forest-055.json`
 with its two settled screenshots. Running `OPTICAL_QUALITY_URL=https://kings-and-cards.pages.dev npm run test:optical-quality`
 repeats the live proof and records the deployed `/version.json` marker.
