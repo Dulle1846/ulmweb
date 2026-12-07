@@ -12,7 +12,7 @@
 | desktop 1000×700 | 60 frames · p95 17.5 / 17 / 16.9 ms | [JSON](/proofs/optical-quality-live-3.113.27-1000x700.json) · [sheet](/proofs/optical-quality-live-3.113.27-1000x700.png) |
 | portrait 390×844 | 60 frames · p95 20.1 / 17.2 / 17.1 ms | [JSON](/proofs/optical-quality-live-3.113.27-390x844.json) · [sheet](/proofs/optical-quality-live-3.113.27-390x844.png) |
 
-`/version.json` is authoritative for the live docs/test head; `release-manifest.json` is the single source for version, proven runtime commit, test count, deploy/matrix identities and both proofs.
+`/version.json` is authoritative for the live docs/test head; `release-manifest.json` is the single source for version, proven runtime commit, test count, deploy/matrix identities and both proofs. The runtime deploy above is the deployment that first shipped this runtime; a later docs/test-head deployment serves the same runtime and is identified by the live receipt.
 <!-- release-facts:end -->
 
 **Status:** implemented and verified in Chromium Canvas2D and in the test-only WebGL2 reference path (the shipped game forces Canvas2D), and live in the current release. The generated block above is the only source for the version, runtime commit, test count, deploy/matrix identities and both proof p95 values. The release gate is the same-SHA full browser matrix (including the 4x-throttled cold-start comparison) and the Pages deploy; production is current only when `/version.json` names the deployed commit. Both the 1000×700 and 390×844 60-frame proofs now come from the deployed origin, so the earlier desktop-only scope is closed. The restored 0.52–0.58 band draws the complete authored tier: 2-tile base raster, full canopy and understory, with zero alpha wrappers per bake; the 0.49 transition bake creates at most eight wrappers and reuses each many times. Cached-vs-fresh bake parity is zero mismatches in both viewports. The ten `points` entries in `release-manifest.json` bind each 1.6.1–1.6.10 acceptance to the exact frames that measure it; `tests/presentation/optical-quality-live-proof.test.js` re-runs those measurements in both proofs instead of checking only that a frame exists.
@@ -21,8 +21,9 @@
 
 The current deploy was measured twice through the same 60-frame harness, once at
 1000×700 and once at 390×844, after water highlights and night windows were
-switched to the frame's single daylight reading. Both runs recorded the deployed
-marker and commit, captured all 60 frames and passed every browser assertion;
+switched to the frame's single daylight reading (the daylight overlay, aerial
+wash and shadow painters still derive their own readings from the same state).
+Both runs recorded the deployed marker and commit, captured all 60 frames and passed every browser assertion;
 there were no page errors beyond the known AudioContext and Canvas2D warnings.
 The 0.52/0.55/0.58 band drew 853/757/757 authored trees with 62 understory
 passes on desktop and 548/498/471 with 32 in portrait, and cached-vs-fresh bake

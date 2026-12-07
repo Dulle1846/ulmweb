@@ -139,7 +139,7 @@ export function renderReleaseFacts(manifest) {
         "|---|---|---|",
         proofs,
         "",
-        "`/version.json` is authoritative for the live docs/test head; `release-manifest.json` is the single source for version, proven runtime commit, test count, deploy/matrix identities and both proofs.",
+        "`/version.json` is authoritative for the live docs/test head; `release-manifest.json` is the single source for version, proven runtime commit, test count, deploy/matrix identities and both proofs. The runtime deploy above is the deployment that first shipped this runtime; a later docs/test-head deployment serves the same runtime and is identified by the live receipt.",
     ].join("\n");
 }
 

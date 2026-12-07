@@ -21,7 +21,7 @@ This is the canonical release and change record for the game. It is intentionall
 | desktop 1000×700 | 60 frames · p95 17.5 / 17 / 16.9 ms | [JSON](/proofs/optical-quality-live-3.113.27-1000x700.json) · [sheet](/proofs/optical-quality-live-3.113.27-1000x700.png) |
 | portrait 390×844 | 60 frames · p95 20.1 / 17.2 / 17.1 ms | [JSON](/proofs/optical-quality-live-3.113.27-390x844.json) · [sheet](/proofs/optical-quality-live-3.113.27-390x844.png) |
 
-`/version.json` is authoritative for the live docs/test head; `release-manifest.json` is the single source for version, proven runtime commit, test count, deploy/matrix identities and both proofs.
+`/version.json` is authoritative for the live docs/test head; `release-manifest.json` is the single source for version, proven runtime commit, test count, deploy/matrix identities and both proofs. The runtime deploy above is the deployment that first shipped this runtime; a later docs/test-head deployment serves the same runtime and is identified by the live receipt.
 <!-- release-facts:end -->
 
 ## 3.113.27 — One daylight reading for every optical pass

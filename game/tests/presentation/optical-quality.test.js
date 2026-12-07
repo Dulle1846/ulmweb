@@ -1235,6 +1235,7 @@ test("night windows consume the frame's single daylight reading", () => {
             "the night window still lights when no frame reading is supplied");
     } finally {
         Object.assign(state, original);
+        beginOpticalFrame();
     }
 });
 
@@ -1357,9 +1358,15 @@ test("a rooftop building paints one projected hull, not a translated duplicate",
 test("water highlights rotate with the clock instead of ticking in place", () => {
     const originalHydrology = state.hydrology;
     const originalExplored = state.explored;
-    const originalSeason = { dayOfYear: state.dayOfYear, seasonIndex: state.seasonIndex };
+    const originalSeason = {
+        dayOfYear: state.dayOfYear, seasonIndex: state.seasonIndex, timeOfDay: state.timeOfDay,
+        weather: state.weather, settings: state.settings,
+    };
     state.dayOfYear = 150;
     state.seasonIndex = 1;
+    state.timeOfDay = 12;
+    state.weather = "clear";
+    state.settings = { ...(state.settings || {}), reduceMotion: false, forestPerformance: false };
     const width = 6;
     const height = 6;
     const riverCode = Object.keys(WATER_TYPE_BY_CODE).find(code => WATER_TYPE_BY_CODE[code] === "river");
@@ -1373,6 +1380,7 @@ test("water highlights rotate with the clock instead of ticking in place", () =>
         waterDistance: new Uint8Array(width * height),
     };
     try {
+        beginOpticalFrame();
         const budget = { waterCount: 20, waterScan: 200, waterStride: 1, zoom: 1 };
         const first = fakeContext();
         const count = drawWaterMotion(first.ctx, { width: 240, height: 240 }, { x: 0, y: 0 }, 1, 4, budget);
@@ -1398,11 +1406,22 @@ test("water highlights rotate with the clock instead of ticking in place", () =>
         }
         assert.ok([...a, ...b].some(call => call[5] < call[4]),
             "the scene must include a negative sweep so the flag is exercised");
+        // The water pass must paint the noon frame it began with, not solve a
+        // second reading after the clock jumps mid-frame.
+        state.timeOfDay = 23;
+        const afterJump = fakeContext();
+        drawWaterMotion(afterJump.ctx, { width: 240, height: 240 }, { x: 0, y: 0 }, 1, 5, budget);
+        assert.deepEqual(arcs(afterJump), b,
+            "water highlights must consume the frame's daylight reading");
     } finally {
         state.hydrology = originalHydrology;
         state.explored = originalExplored;
         state.dayOfYear = originalSeason.dayOfYear;
         state.seasonIndex = originalSeason.seasonIndex;
+        state.timeOfDay = originalSeason.timeOfDay;
+        state.weather = originalSeason.weather;
+        state.settings = originalSeason.settings;
+        beginOpticalFrame();
     }
 });
 
