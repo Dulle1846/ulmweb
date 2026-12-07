@@ -365,12 +365,18 @@ try {
     });
     const landscapeStarted = Date.now();
     await page.evaluate(async ({ tile }) => {
-        const [{ state }, { CELL }, { clampCamera }] = await Promise.all([
+        const [{ state }, { CELL }, { clampCamera }, { revealArea }] = await Promise.all([
             import("/js/core/state.js"),
             import("/js/core/config.js"),
-            import("/js/presentation/camera.js")
+            import("/js/presentation/camera.js"),
+            import("/js/world/world.js")
         ]);
         const zoom = 0.55;
+        // A 0.55 landscape covers far more ground than the freshly founded
+        // realm has explored. Reveal the same area a player would uncover
+        // while surveying the wetland, so the evidence shows the band rather
+        // than mostly unexplored veil.
+        revealArea(tile.x, tile.y, 32);
         state.zoom = zoom;
         state.zoomTarget = zoom;
         state.zoomAnchor = null;

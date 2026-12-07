@@ -201,8 +201,18 @@ try {
 
 const savanna = reports.savanna;
 const swamp = reports.swamp;
-const savannaQuiet = quietPhase(savanna.report);
-const swampQuiet = quietPhase(swamp.report);
+let savannaQuiet;
+let swampQuiet;
+try {
+    savannaQuiet = quietPhase(savanna.report);
+} catch (error) {
+    await failBeforeMeasurement("savanna report", error);
+}
+try {
+    swampQuiet = quietPhase(swamp.report);
+} catch (error) {
+    await failBeforeMeasurement("swamp report", error);
+}
 
 const swampAppWork = Number(swampQuiet.probe?.appWorkP95Ms);
 const savannaAppWork = Number(savannaQuiet.probe?.appWorkP95Ms);

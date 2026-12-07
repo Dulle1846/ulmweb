@@ -134,6 +134,7 @@ jobs:
           path: |
             artifacts/swamp-live-proof.png
             artifacts/swamp-live-proof-map.png
+            artifacts/swamp-live-proof-landscape.png
             artifacts/swamp-live-proof.json
             artifacts/mountain-live-proof.png
             artifacts/mountain-live-proof-map.png
@@ -465,12 +466,15 @@ jobs:
           E2E_EXIT_CODE: ${{ needs.browser-e2e.outputs.e2e_exit_code }}
           FORESTER_EXIT_CODE: ${{ needs.forester.outputs.exit_code || 'not-run' }}
           STARTED_AT: ${{ needs.browser-e2e.outputs.started_at }}
-          FINISHED_AT: ${{ needs.browser-e2e.outputs.finished_at }}
+          BROWSER_FINISHED_AT: ${{ needs.browser-e2e.outputs.finished_at }}
         run: |
           e2e_exit="${E2E_EXIT_CODE:-not-run}"
           forester_exit="${FORESTER_EXIT_CODE:-not-run}"
           started_at="${STARTED_AT:-unknown}"
-          finished_at="${FINISHED_AT:-unknown}"
+          browser_finished_at="${BROWSER_FINISHED_AT:-unknown}"
+          # The record is written after every matrix job has reported, so this
+          # is the first timestamp that actually covers the whole matrix.
+          finished_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           overall_result="success"
           for result in "${JOB_RESULT:-unknown}" "${LIVE_PROOFS_RESULT:-unknown}" \
             "${COLDSTART_RESULT:-unknown}" "${OPTICAL_RESULT:-unknown}" \
@@ -492,6 +496,7 @@ jobs:
             "branch": "${BRANCH}",
             "started_at": "${started_at}",
             "finished_at": "${finished_at}",
+            "browser_e2e_finished_at": "${browser_finished_at}",
             "job_status": "${JOB_RESULT:-unknown}",
             "workflow_result": "${overall_result}",
             "matrix_results": {

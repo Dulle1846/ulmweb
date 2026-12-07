@@ -36,17 +36,20 @@ the refresh used the staged path, so it cannot pass on an unchanged canvas.
 The cold-start comparison now gives each fresh browser process a 20 s runner
 cooldown, so the previous Chromium teardown cannot turn a clean swamp sample
 into the next timer bucket.
-**Released as `3.113.23` at `64d594a`.** The same-SHA browser matrix passed in
-full, including the new optical cache/fog job, the cold-start comparison, the
-20-year endurance audit and the live swamp proof. Production deployed to
-https://kings-and-cards.pages.dev/ and its `/version.json` names this commit.
-The live player check founded a fresh realm, watched the simulation advance,
-and found no page, console or failed-request errors. The production swamp
-proof passed the same check and now also captures the restored 0.55 landscape,
-where the completed build draws authored trees and understory. The matrix
-receipt aggregates every job, so a red optical, cold-start, reference, live or
-endurance job can no longer be recorded as a green run. Full repository tests
-on this release: **1985/1985**.
+**Released as `3.113.23` at `c0c779c`.** The runtime itself shipped at
+`64d594a`; `c0c779c` is the release-evidence follow-up that is now live. The
+same-SHA browser matrix passed in full, including the new optical cache/fog
+job, the cold-start comparison, the 20-year endurance audit and the live swamp
+proof. Production deployed to https://kings-and-cards.pages.dev/ and its
+`/version.json` names `c0c779c`. The live player check founded a fresh realm,
+watched the simulation advance, and found no page, console or failed-request
+errors. The production swamp proof passed the same check and now also captures
+the restored 0.55 landscape, where the completed build draws 556 authored
+trees. The understory evidence comes from the 60-frame optical proof; the swamp
+itself has no forest understory layer, so the live capture claims trees only.
+The matrix receipt aggregates every job, so a red optical, cold-start,
+reference, live or endurance job can no longer be recorded as a green run.
+Full repository tests on this release: **1985/1985**.
 
 ## 3.113.22 — The restored forest band
 
