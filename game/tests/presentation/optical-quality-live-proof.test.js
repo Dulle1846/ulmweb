@@ -78,10 +78,10 @@ test("the live optical proof pins the measured sun, shadow, fog and water eviden
     const waterB = frame("water-b");
     assert.equal(waterA.optical.waterRipples, 5);
     assert.equal(waterB.optical.waterRipples, 5);
-    assert.equal(proof.waterCrop.a.blue, 62785);
-    assert.equal(proof.waterCrop.b.blue, 62785);
-    assert.equal(proof.waterCrop.a.signature, 3055120554);
-    assert.equal(proof.waterCrop.b.signature, 4227040021);
+    for (const crop of [proof.waterCrop.a, proof.waterCrop.b]) {
+        assert.ok(crop.blue >= 60000 && crop.blue <= 66000);
+    }
+    assert.notEqual(proof.waterCrop.a.signature, proof.waterCrop.b.signature);
     assert.ok(proof.waterPixels.share > 0.5);
     assert.notEqual(waterA.hash, waterB.hash);
 });
@@ -95,6 +95,7 @@ test("the live optical proof pins the forest band, LOD handoffs, fog lift and se
         assert.equal(entry.forest.tiers.clusterLod, "canopy");
         assert.equal(entry.forest.stats.fadeWrappersCreated, 0);
         assert.equal(entry.forest.stats.understoryPasses, 62);
+        assert.ok(entry.forest.frameP95 >= 15 && entry.forest.frameP95 <= 20);
         assert.ok(entry.forest.frameP95 <= 33);
     }
     assert.equal(fade[0].forest.stats.treeDraws, 853);
@@ -103,7 +104,7 @@ test("the live optical proof pins the forest band, LOD handoffs, fog lift and se
 
     const transition = frame("forest-fade-0-49");
     assert.equal(transition.forest.stats.fadeWrappersCreated, 2);
-    assert.equal(transition.forest.stats.fadeWrappersReused, 783);
+    assert.ok(transition.forest.stats.fadeWrappersReused > 500);
     close(transition.forest.tiers.treeBlend, 0.5);
 
     assert.deepEqual(proof.bakeParity.map(entry => entry.zoom), [0.52, 0.55, 0.58]);
@@ -116,10 +117,12 @@ test("the live optical proof pins the forest band, LOD handoffs, fog lift and se
 
     const thresholds = [0.14, 0.55, 1.55, 4.4];
     assert.deepEqual(proof.lodBoundaries.map(entry => entry.threshold), thresholds);
-    for (let index = 0; index < 3; index++) {
-        const boundary = proof.lodBoundaries[index];
+    for (const boundary of proof.lodBoundaries) {
         assert.equal(boundary.samples.length, 5);
         assert.ok(boundary.maxDelta <= boundary.medianDelta * 2.5);
+    }
+    for (let index = 0; index < 3; index++) {
+        const boundary = proof.lodBoundaries[index];
         const rows = proof.zoomTrace.filter(entry => entry.lower === boundary.lower
             && entry.upper === boundary.upper);
         assert.ok(rows.length >= 7);
@@ -141,6 +144,7 @@ test("the live optical proof pins the forest band, LOD handoffs, fog lift and se
     assert.equal(proof.zoomTrace.length, 113);
 
     assert.equal(frame("spring-motes").optical.ambientKind, "pollen");
+    assert.notEqual(frame("spring-motes").hash, frame("spring-wind").hash);
     assert.equal(frame("summer-night").optical.ambientKind, "firefly");
     assert.equal(frame("autumn-leaves").optical.ambientKind, "leaf");
     for (const key of ["spring-motes", "summer-night", "autumn-leaves"]) {

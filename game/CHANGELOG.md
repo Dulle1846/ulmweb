@@ -38,11 +38,12 @@ times while 0.52/0.55/0.58 created none, and cached-vs-fresh bake parity was
 zero mismatches at all three bands. Presented-frame p95 was 17.1/17.0/17.2 ms
 at 0.52/0.55/0.58 under software Canvas2D. The deployed `version.json` marker
 is recorded inside `docs/terrain-reference/optical-quality-live-3.113.25.json`.
-The measured runtime tree `6e323d2` passed 1991/1991 and first-attempt matrix
-`47811490583`, including the 4x-throttled swamp cold-start comparison. The
-current production head `91b72da` is a docs/test-only descendant of that tree:
-its receipt names 1993/1993 tests and first-attempt matrix `47821900731`, and
-`/version.json` is authoritative for the deployed commit.
+The measured visual runtime tree `6e323d2` passed 1991/1991 and first-attempt
+matrix `47811490583`, including the 4x-throttled swamp cold-start comparison.
+The `4d9a32a` deploy adds the numeric evidence regression and removes one
+unused cached shadow; its receipt names 1994/1994 tests and first-attempt matrix
+`47830475663`. The cleanup does not change a rendered pixel, and
+`/version.json` is authoritative for the latest docs/test head.
 
 ## 3.113.24 — Wetland route cache and evidence provenance
 
