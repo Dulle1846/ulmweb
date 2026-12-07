@@ -430,8 +430,9 @@ try {
     assert.equal(landscape.zoom, 0.55, "the landscape capture must sit in the restored 0.55 band");
     assert.ok(landscape.detail?.at >= landscapeStarted,
         "the 0.55 cache refresh must complete after the capture starts: " + JSON.stringify(landscape));
-    assert.ok(landscape.detail?.treeDraws > 0,
-        "the 0.55 landscape must draw authored trees: " + JSON.stringify(landscape.detail));
+    assert.ok(landscape.detail?.treeDraws > 100,
+        "the 0.55 landscape must draw a dense authored layer, not one token tree: "
+        + JSON.stringify(landscape.detail));
     await page.locator("#canvas-wrapper").screenshot({ path: LANDSCAPE_SHOT });
 
     const performance = await page.evaluate(async () => {
