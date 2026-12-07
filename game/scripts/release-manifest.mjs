@@ -103,6 +103,7 @@ export function validateReleaseManifest(manifest, { packageVersion, gameRoot = G
         const proofPath = resolve(gameRoot, manifest.proofs[id].path);
         const proof = JSON.parse(readFileSync(proofPath, "utf8"));
         if (proof.source?.mode !== "deployed") fail(`${id} proof was not captured from a deployed origin.`);
+        if (proof.source?.url !== manifest.productionUrl) fail(`${id} proof origin does not match productionUrl.`);
         if (proof.source?.version?.version !== manifest.version) fail(`${id} proof version does not match the manifest.`);
         if (proof.source?.version?.commit !== runtime.commit) fail(`${id} proof commit does not match the runtime commit.`);
         if (proof.viewport?.width !== manifest.proofs[id].viewport.width

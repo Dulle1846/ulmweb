@@ -28,10 +28,22 @@ function framesFor(id) {
 
 function assertPoint(id, point, check) {
     const frames = framesFor(id);
+    const used = new Set();
     for (const key of manifest.points[point]) {
         assert.ok(frames.byKey.has(key), `${point} names missing frame ${key} in ${id}`);
     }
-    check(frames);
+    check({
+        proof: frames.proof,
+        frame: key => {
+            used.add(key);
+            return frames.frame(key);
+        },
+    });
+    assert.deepEqual(
+        [...used].sort(),
+        [...manifest.points[point]].sort(),
+        `${point} measures a different frame set than the manifest names in ${id}`,
+    );
 }
 
 test("both release proofs are complete 60-frame evidence sets with manifest-bound points", () => {
@@ -44,6 +56,11 @@ test("both release proofs are complete 60-frame evidence sets with manifest-boun
         assert.equal(proof.points && Object.keys(proof.points).length, 10);
         assert.deepEqual(Object.keys(proof.points), POINT_IDS);
         assert.equal(proof.zoomTrace.length, 113);
+        assert.equal(proof.cameraWindows.manual.length, 3);
+        assert.equal(proof.cameraWindows.raf.length, 3);
+        for (const camera of [proof.cameraWindows.manual, proof.cameraWindows.raf]) {
+            assert.ok(camera.every(entry => entry.frames >= 7 && entry.maxStep <= 0.2));
+        }
         assert.equal(proof.bakeParity.length, 3);
         assert.ok(proof.bakeParity.every(entry => entry.mismatches === 0
             && entry.hash === entry.afterHash));
@@ -67,6 +84,14 @@ test("1.6.1 to 1.6.5 are measured in the frames the manifest names", () => {
             assert.equal(frame("building-23").entityShadows, 0);
             assert.ok(frame("person-dusk").entityShadows > 0);
             assert.equal(frame("person-night").entityShadows, 0);
+            assert.ok(frame("building-shadow-6").buildingShadows > 0);
+            assert.ok(frame("building-shadow-6").optical.shadow.x < 0);
+            assert.ok(frame("building-shadow-18").buildingShadows > 0);
+            assert.ok(frame("building-shadow-18").optical.shadow.x > 0);
+            assert.ok(frame("building-shadow-winter").buildingShadows > 0);
+            assert.ok(frame("building-shadow-winter").optical.shadow.x < 0);
+            assert.ok(proof.shadowLuma["6"].left.dark < proof.shadowLuma["6"].right.dark);
+            assert.ok(proof.shadowLuma["18"].right.dark < proof.shadowLuma["18"].left.dark);
             for (const key of ["building-6", "building-12", "building-18"]) {
                 assert.ok(frame(key).buildingShadows > 0);
                 assert.ok(frame(key).entityShadows > 0);
@@ -81,7 +106,9 @@ test("1.6.1 to 1.6.5 are measured in the frames the manifest names", () => {
         });
         assertPoint(id, "1.6.3", ({ frame, proof }) => {
             assert.equal(frame("building-12").optical.nightLights, 0);
+            assert.ok(frame("building-18").optical.nightLights > 0);
             assert.ok(frame("building-23").optical.nightLights > 0);
+            assert.equal(frame("building-noon-fog").optical.nightLights, 0);
             assert.ok(proof.buildingPixels.night.mean < proof.buildingPixels.noon.mean);
             assert.ok(proof.buildingPixels.night.mean < proof.buildingPixels.dusk.mean);
         });
@@ -135,6 +162,9 @@ test("1.6.6 to 1.6.10 are measured in the frames the manifest names", () => {
             assert.ok(frame("forest-fade-0-49").forest.stats.fadeWrappersCreated <= 8);
         });
         assertPoint(id, "1.6.10", ({ frame, proof }) => {
+            for (const key of manifest.points["1.6.10"]) {
+                assert.ok(Number.isFinite(frame(key).entityLodBlends));
+            }
             const centres = proof.lodBoundaries.slice(0, 3).map(entry => entry.centre.entityLodBlends);
             assert.ok(centres.every(value => value > 0));
             assert.equal(proof.lodBoundaries[3].centre.entityLodBlends, 0);
