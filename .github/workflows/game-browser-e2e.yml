@@ -148,6 +148,11 @@ jobs:
   coldstart:
     name: Swamp cold-start comparison
     runs-on: ubuntu-24.04
+    # The cold-start contract is a wall-clock comparison on one shared runner.
+    # Run it after the 20-year endurance audit so the heavyweight browser job
+    # cannot steal the frame samples the comparison is measuring. Thresholds,
+    # durations, render scale and CPU throttle stay exactly as they are.
+    needs: endurance-20y
     # The comparison measures one complete savanna-plus-swamp pair. That pair is
     # repeated only when the clean savanna baseline itself misses the absolute
     # budget, and only the pair the gate judged is published; a rerun cannot
