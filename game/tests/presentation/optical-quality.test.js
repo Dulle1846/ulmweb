@@ -1091,12 +1091,12 @@ test("water ripples read the live hydrology grid and respect the viewport", () =
             lakes: [],
         };
         const winter = { snowCover: 0.51, flowFactor: 1 };
-        const iceSample = temperature => {
+        const iceSample = (temperature, season = winter) => {
             iceHydrology.temperature.fill(temperature);
             return waterRippleSamples(4, {
                 hydrology: iceHydrology, cameraX: 0, cameraY: 0, zoom: 1,
                 width: 320, height: 320, maxCount: 24, stride: 1,
-                season: winter, light: 1,
+                season, light: 1,
                 explored: Array.from({ length: iceSize }, () => Array(iceSize).fill(true)),
             });
         };
@@ -1108,6 +1108,14 @@ test("water ripples read the live hydrology grid and respect the viewport", () =
         assert.ok(closing[0].alpha < open[0].alpha,
             "more ice must lower the highlight alpha, not keep it constant");
         assert.equal(shut.length, 0, "collapsed ice must stop the highlights");
+        // A cold, snowless frost can freeze the same river before snow cover
+        // crosses the old 0.5 gate. The water temperature must trigger the ice
+        // model so the player does not see open-water arcs over a frozen sheet.
+        const coldSnap = { snowCover: 0.2, flowFactor: 1 };
+        assert.ok(iceSample(0.34, coldSnap).length > 0,
+            "warm water in a light-snow winter must keep its highlights");
+        assert.equal(iceSample(0, coldSnap).length, 0,
+            "cold water must freeze even when snow cover is below the old gate");
 
         // An empty-water viewport must stop at the examination cap, not scan
         // the whole visible lattice. The explicit explored mask also keeps this

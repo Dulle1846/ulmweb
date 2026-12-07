@@ -260,11 +260,164 @@ uses the authored layer alone. No tier reduction remains at 0.55.
 | **1.6.3 Time-of-day lighting** | Dawn/dusk warm the sun-facing side; night cools the map; warm windows fade through dusk instead of switching at midnight. | `daylightState()` returns a continuous `gradientStrength` and a mixed colour; `drawDaylightOverlay()` uses the same gradient mode at every hour, with all stops converging to the flat veil at strength 0. The night veil is `0.44 × night × season` (0.396 in summer, 0.519 in winter, blended across the calendar so late autumn does not step darker at the boundary). `nightLightFactor()` and `drawNightLights()` place two roof-anchored warm panes and a soft glow over real buildings; the winter window boost and the morning mist weight blend through the same continuous phase. | Unit tests sample the full 04:00–08:00 and 16:00–22:00 shoulders at one-minute steps and require no alpha step above 0.01, including the night-phase boundary at solar altitude −0.15; the calendar test checks every season boundary for the veil, window boost and mist; a recorder test proves the overlay stays in gradient mode across the 05:24–05:30 and 18:24–18:36 boundary samples, and the aerial colour is checked for a smooth channel change at both boundaries. The 23:00 frame requires `nightLights > 0`; every frame records phase and alpha. The calendar-boundary pair uses the seeded weather fog at 23:00; the separate seasonal morning-mist curve is covered by the calendar unit test, not by that pair. The player sheet includes the same founded realm at 23:00, where the corner sample falls to a moonlit blue and the windows are lit. |
 | **1.6.4 Fog** | Fog weather becomes four to seven slow, seeded banks over the lit world instead of a flat green wash. The count is fractional with zoom, and each bank keeps a fixed slot identity so a budget change fades one bank instead of rearranging the field. The banks drift and wrap fully offscreen, so no bank teleports from one edge to the other. | `fogBanks()` / `drawFogBanks()`; a low per-frame veil (`0.008` core, `0.035` mid, `0.11` edge) plus four to seven seeded, stratified banks at `0.30–0.48` alpha. Each bank is a four-lobe radial sprite drawn at `2.1×` its `0.085–0.175` viewport-axis radius, so the core stays dense and the gaps stay green. Drift wraps per bank around the frame centre with a span that covers the square sprite's half-extent plus half the viewport (`0.7` x, `0.82` y minimum, wider on portrait and 16:9), so the jump happens with the whole sprite offscreen at every aspect. The count and size are budget-capped. | A same-camera, same-zoom, same-day clear reference frame and the `fog` frame require `fogBanks >= 3` and a measured scene-luminance lift; unit test proves deterministic drift, the seven-bank cap, 1,200 quarter-second steps with no visible bank jump above 0.02, and fully offscreen wrap endpoints at 390x844, 1000x700 and 1600x900. The player fog frame shows local banks over the village, not one uniform tint. A 100-step count sweep proves every surviving bank keeps its position and the fractional bank's alpha changes by at most 0.02 per step. |
 | **1.6.5 Vegetation in wind** | Above 0.55×, grass, the forest understory and loose canopy leaves move every frame; exactly at 0.55× the overlay alpha is still zero, and it ramps to full strength by 0.77×. Below that the crowns are a baked landscape silhouette that refreshes on the settled season/tick path, not a per-frame layer. The live tufts are deliberately not drawn at 0.09×, where a cell is under three pixels. | Existing canopy wind; `drawGrasslandWindOverlay()` gains a bounded forest-understory pass plus two leaf clusters above each stable forest candidate, cached independently of the zoom fade. All loose leaves share one path and one fill per frame. The overlay advances on `performance.now()/1000` (or the explicit test clock), not `state.tick`, so it keeps moving between 750 ms simulation ticks; reduced motion still freezes it. `opticalWindMultiplier()` drives the seasonal motes. | Understory unit test checks the live stroke and asserts every loose leaf is batched into one fill, repeats the exact same clock, and proves the leaf x positions move on a later clock while `state.tick` is frozen; a zoom-through test proves the wind cache is not cleared by the fade. The leaf pass fades continuously with zoom instead of switching at a threshold. A tile-cache key change (weather, day bucket, wind step) keeps the previous generation for exactly two draw frames so the field does not blink, but never writes those old tuples into the new cache; after the bridge expires they are dropped and every tile is recomputed, with a test that proves the fallback reaches zero. The spring/wind hash pair is only a smoke check because pollen also moves. The crown silhouette itself stays baked, while the loose leaves visibly respond per frame. |
-| **1.6.6 Water animation** | Rivers, lakes and other open water carry small highlights that rotate and breathe; floodplain ground is damp land and is deliberately excluded. Ice fades the highlights out continuously between 0.55 and 0.75 cover instead of switching them off at one value, and unexplored cells stay excluded. | `waterRippleSamples()` reads the live hydrology grid and excludes floodplain ground; `drawWaterMotion()` paints a capped sample of arcs over the cached water wash. Each arc advances its start angle with the presentation clock, so the highlight travels instead of ticking in place; a negative sweep is drawn anticlockwise so every arc keeps its short authored 0.78π span instead of running the long way round. | Water A/B frames show a shallow-sea surface; the proof requires a measured blue-water share plus a changed signature of only the blue water pixels in a 320×320 centre crop, so dust motes cannot fake the ripple proof. Unit test asserts live hydrology use, viewport clipping, floodplain exclusion, the 180-sample cap, the hard 6,000-cell examination cap for an empty-water viewport, a changed arc angle between two clock samples at the same hydrology, and the anticlockwise flag plus short span on a real negative-sweep arc. |
-| **1.6.7 Particle effects** | Pollen in spring, dust in summer, leaves in autumn, sparse frost in winter and fireflies on summer nights that fade in and out over a one-hour shoulder. Rain, snow and fog stay owned by weather. | `ambientKind()` / `ambientMotes()` / `drawAmbientMotes()`; deterministic positions and wind response, maximum 34 motes. | Four seasonal frames; unit tests cover kind selection, determinism, wind, the firefly fade, the aerial-colour boundary and the reduced-motion off path. |
+| **1.6.6 Water animation** | Rivers, lakes and other open water carry small highlights that rotate and breathe; floodplain ground is damp land and is deliberately excluded. Ice fades the highlights out continuously between 0.55 and 0.75 cover instead of switching them off at one value, and unexplored cells stay excluded. | `waterRippleSamples()` reads the live hydrology grid and excludes floodplain ground; `drawWaterMotion()` paints a capped sample of arcs over the cached water wash. Each arc advances its start angle with the presentation clock, so the highlight travels instead of ticking in place; a negative sweep is drawn anticlockwise so every arc keeps its short authored 0.78π span instead of running the long way round. | Water A/B frames show a shallow-sea surface; the proof requires a measured blue-water share plus a changed signature of only the blue water pixels in a 320×320 centre crop, so dust motes cannot fake the ripple proof. Unit test asserts live hydrology use, viewport clipping, floodplain exclusion, the 180-sample cap, the hard 6,000-cell examination cap for an empty-water viewport, a changed arc angle between two clock samples at the same hydrology, and the anticlockwise flag plus short span on a real negative-sweep arc. 3.113.25 adds a cold snowless snap: ice is evaluated from water temperature as well as snow cover, so warm water keeps highlights while a frozen river stops them. |
+| **1.6.7 Particle effects** | Pollen in spring, dust in summer, leaves in autumn, sparse frost in clear snowless winter air and fireflies on summer nights that fade in and out over a one-hour shoulder. Rain, snow and fog stay owned by weather; snow cover suppresses airborne frost because the falling snow owns the winter layer. | `ambientKind()` / `ambientMotes()` / `drawAmbientMotes()`; deterministic positions and wind response, maximum 34 motes. | Four seasonal frames; unit tests cover kind selection, determinism, wind, the firefly fade, the aerial-colour boundary and the reduced-motion off path. The winter reference frame is snow-covered and records `none`, not frost; the test suite pins both that suppression and the clear-air frost case. |
 | **1.6.8 View distance / aerial perspective** | The screen edge is hazier than the centre; the effect grows with distance and fog, and turns cool at night. | `aerialPerspectiveFor()` / `drawAerialPerspective()` use one cached screen-sized radial gradient and a maximum alpha of 0.28. | Every frame records `hazeAlpha`; the landscape frame is the strongest; unit test caps fog haze. |
 | **1.6.9 Zoom-dependent optimisation** | Distant views use fewer motes, water samples, body shadows and window lights; close views get the full budget. The authored forest tier is complete before the 0.52 band. The mass/canopy art crossfades over 0.46–0.52, the base raster reaches its 2-tile step at 0.46, the impostor lattice stays coarse until the mass layer is effectively gone and then returns to the 2-tile base step, and the temperate and jungle understory fade with the same bake alpha. No tier reduction remains at 0.55. | `opticalBudgetFor()` derives counts continuously from zoom/render scale/particle settings; `paintEntityShadow()` accepts a continuous zoom fade instead of a tier switch. Caps: 34 motes, 180 water samples, 6,000 examined water cells, 7 fog banks, 120 night lights. | Seven fade frames and five budget frames record the tier; the test asserts the 0.52/0.55/0.58 bakes use the same base step as 0.95, draw the understory, create zero wrappers and stay under the 33 ms p95 gate. Unit tests prove the tier constants, the fade bands and that a zero-fade body pool paints nothing while a partial fade still reaches the canvas. |
 | **1.6.10 No abrupt visual changes** | Preset changes and wheel zoom keep the old terrain raster while the next one is staged; the whole authored forest detail bakes through continuous ramps (forest detail 0.46–0.52, blossoms 0.60–0.66, mast 0.78–0.84, mist 0.82–0.88, close study 2.75–2.85), map contours fade over 0.52–0.58 and the coastal rim over 0.76–0.84; the optical budget is a continuous function, not a threshold table; district bars, authored roofs, badges, bodies, interiors and health bars cross-fade across every entity tier boundary; tree impostors cross-fade into authored crowns over 0.46–0.52 and the base raster reaches its 2-tile step at 0.46; miniature body shadows fade with the cell size instead of switching at a zoom tier; fog banks never teleport; moving the sun re-bakes the canopy shade in the same staged raster instead of flashing bare ground; sunrise and sunset shadows fade continuously instead of popping at a clock boundary. | Existing `updateCamera()` interpolation with shared per-window gates from `core/entity-lod.js`, so a preset jump spends at least seven frames in each handoff instead of crossing it in one frame; the symmetric ±6% window and complementary alpha/scale in `entityLodAt()` / `drawEntity()` (`entities.js`); continuous optical budgets; one continuous solar horizon ramp and solar penumbra shared by every caster; offscreen fog wrap; cached shadow fill strings and one `buildingShadowHeightFor()` owner. Both the detail and overlay settle probes also compare the live raster content key, so a stale canvas cannot pass as settled. | Real `updateCamera(1/60)` trace moves from 0.09 to 5.4, settles at the target, and spends seven consecutive frames in every entity window with a largest blend step of 0.184; a second trace waits on the browser's own rAF after a preset target change and records the same 113 samples. The fog field keeps fixed bank slots and fades a fractional last bank, so its 4–7 zoom budget cannot rearrange the banks. Five composed frames across each of the four boundaries prove the entity handoff: the centre frames record 26, 50 and 19 painted two-tier entities at 1→2, 2→3 and 3→4, the 4.4 optical boundary records zero, and the largest consecutive luma delta stays below 2.5× the median (10.13/9.96, 20.58/16.49, 15.82/15.72, 11.49/10.22). Unit tests prove the window halves are symmetric, weights are monotonic, the edges rest at one tier, presets do not double-draw, every ordered preset pair and the full jump at 60/30 fps keep their windows (at least six samples, maximum step 0.2), and a person, building and deer follow the intended path. Every effect owned by the optical layer changes its visible alpha continuously at a zoom tier; the miniature pool fades from cell size 4.5 to 8, the wind layer's early-return boundary coincides with an overlay alpha that is already zero, and the canopy leaves fade continuously from 0.45 to 0.95. Terrain's authored forest detail uses a bake-time fading context that multiplies every helper's own alpha, so soil, regional ground, wetness, floor, understorey, mast, blossoms and mist all fade instead of assigning through the ramp; a unit test proves the floor ramp is monotonic from 0 at 0.46 to 1 at 0.52, and a browser sequence frames the same wood at 0.46/0.49/0.50/0.52/0.55/0.58/0.60, requires seven distinct compositions and bounds each consecutive mean step below 12 luma. The measured largest step is 6.97. The restored 0.52-0.58 frames use the same 2-tile base step, full authored canopy and understory as 0.95; no residual tier remains there. The 0.46-0.52 approach paints both tree layers by design as the crossfade. A reused staging surface is reset before every bake and before every staged copy, so a partial fade cannot leak its alpha into the next complete wood (the first .52 bake after .50 used to render at two-thirds alpha). The finishing exploration fog is composed at full opacity inside a save/restore, because a reset there would clear the staged bitmap; a .49 bake with a six-tile explored pocket measures 15.2 luma in the fogged corner against 83.6 in the pocket, so a half-transparent mask cannot pass. Ice fades the water highlights from 0.55 to 0.75 cover, with a three-temperature test proving the alpha falls to zero without a step. The daylight overlay keeps one gradient mode through the twilight colour blend, and fireflies fade before their kind switches. A quarter-hour sun change only replaces the settled raster once the new one completes. |
+
+## Point-by-point player acceptance (3.113.25)
+
+This is the release walkthrough for the ten points, not a second effect table.
+The automated reference drives the same production path and records the exact
+frame names, hashes, counts and timestamp in
+`docs/terrain-reference/optical-quality.json`; use that file for numbers rather
+than copying a figure that a later run can change. The scenes below are the
+ones a player can inspect from a founded realm with the clock paused.
+
+### 1.6.1 Dynamic shadows
+
+Open a founded realm on a clear noon and look at a street from rooftop zoom.
+Every roof casts a short, northward footprint; the footprint is a tapered
+projection of the roof and its sweep, not a second roof offset by a few pixels.
+At 06:15 the same street throws a long west-pointing hull, and at 17:45 a long
+east-pointing one, with the near edge still attached to the wall. A watch tower
+throws a longer hull than a cottage, a wall the shortest; a foggy noon keeps the
+same direction and reach but widens and weakens the footprint instead of
+removing it. At 23:00 no roof, district, body or tree carries a solar
+footprint, because the sun is below the horizon. The same hour rotates the
+district bars, the villager and deer pools, and the baked tree canopy pool, so
+no two surfaces disagree about where the light is. The optional WebGL2 ground
+reads the same vector and horizon ramp; the shipped game still forces Canvas2D.
+
+The browser reference captures the noon rooftop, the 06:15/12:00/17:45/winter
+exteriors, the same district house at noon and 17:45, the same wood at noon and
+17:45, and a 23:00 villager with no pool. It counts the projected hulls that
+actually reached the canvas (not only the metadata) and measures the dawn-side
+left/right luminance asymmetry. The unit suite additionally proves that the
+hull contains its footprint, that the penumbra grows without moving the centre,
+and that a tower, house and wall have distinct heights. This is an authored,
+bounded shadow model, not a per-pixel ray march; a low-sun hull may cross a
+neighbouring building, and the type heights are art multipliers rather than
+surveyed storeys.
+
+### 1.6.2 Sun position
+
+Move the time control from dawn through noon, dusk and midnight. The shadow
+direction and length turn with the sun, not only on the rooftops: the district
+footprint, every visible person and animal, the canopy pool and the WebGL
+ground move together. The sun is on the horizon at 06:00 and 18:00 in every
+season and reaches its seasonal noon height; summer noon is higher than winter
+noon. The control and the terrain cache quantise the hour at the same
+quarter-hour step, so a ground shader cannot lag a quarter-hour behind the
+roofs. The reference records elevation, azimuth, direction and alpha at four
+building frames; `daylight.test.js` covers the continuous seasonal height and
+the longer ground march at dawn.
+
+### 1.6.3 Time-of-day lighting
+
+At dawn and dusk the side facing the sun warms while the rest of the map stays
+readable; at night the map cools to a moonlit blue and warm windows appear on
+real roofs. The windows fade in through dusk rather than switching at
+midnight, and the night veil, window boost and morning mist blend across the
+calendar instead of stepping at a season boundary. Noon is the uninstrumented
+baseline: alpha is zero, so the original artwork remains the default. The
+reference records the 06:00/12:00/18:00/23:00 building frames and the 23:00
+window count; the unit tests sample the 04:00–08:00 and 16:00–22:00 shoulders
+at one-minute resolution and keep the overlay in one gradient mode through the
+twilight colour blend.
+
+### 1.6.4 Fog
+
+In fog weather the flat green wash is replaced by seeded, stratified banks over
+the lit world, with a low veil tying them together. The bank count follows a
+continuous zoom budget; raising or lowering the budget adds or fades the last
+bank without moving the banks already on screen. The banks drift slowly and
+wrap while the whole sprite is offscreen, so a bank never teleports across the
+viewport. A clear frame and a fog frame at the same camera, zoom and day prove a
+measured luminance lift rather than metadata alone; the unit suite sweeps the
+count and the wrap at portrait, 1000x700 and 16:9 sizes. Fog is presentation
+only and does not change yields, weather or hydrology.
+
+### 1.6.5 Vegetation in wind
+
+At 0.55x and above, the forest understory and loose canopy leaves move every
+frame, and grassland tufts sway with the same wind multiplier; at exactly 0.55x
+the overlay has not yet gained visible alpha, and it ramps in continuously.
+The animation uses the presentation clock, not the 750 ms simulation tick, so
+the wood keeps moving between ticks. Reduced motion freezes the same geometry
+instead of deleting it. The baked crown silhouette remains part of the terrain
+raster; the live understory and leaf clusters are the per-frame layer above it.
+A weather or day-cache change keeps the previous tuft generation for a bounded
+bridge so the field does not blink while the new generation fills, and a zoom
+sweep proves the fade does not clear that cache.
+
+### 1.6.6 Water animation
+
+Look at a river, lake or shallow sea: small highlights rotate and breathe over
+the cached water wash, with a short authored arc rather than a field of static
+ticks. Floodplain ground is damp land and is deliberately excluded, as are
+unexplored cells. Ice does not switch the highlights off at a single value: the
+overlay fades as cover closes and stops at the hard cutoff. The 3.113.25 audit
+closed a cold-snap gap here: a shallow river can freeze from water temperature
+even when snow cover is still below half, so the sampler now evaluates the ice
+model for cold water as well as snowy water. Warm water keeps the fast path.
+The reference records a blue-water crop signature and a changed ripple
+signature at the same hydrology; the unit suite pins the viewport clip,
+floodplain exclusion, sample and examination caps, the rotating arc, the
+anticlockwise negative sweep, and the cold-snowless ice case.
+
+### 1.6.7 Particle effects
+
+Clear spring air carries pollen, summer carries dust, autumn carries leaves and
+a clear winter can carry sparse frost; summer nights carry fireflies that fade
+through a one-hour dusk shoulder. Rain, snow and fog own the weather
+particles, and the ambient layer yields to them. The winter reference frame is
+snow-covered and therefore records no airborne frost: once snow owns the
+ground, falling snow is the winter particle layer, while `ambientKind()` keeps
+the clear-air frost case for a dry, snowless winter. Every kind is deterministic,
+bounded by the continuous optical budget, and reduced motion turns the count to
+zero without changing the weather.
+
+### 1.6.8 View distance and atmospheric perspective
+
+At the landscape band the screen edge is hazier than the centre; the wash grows
+with distance and fog and cools at night, with a capped maximum alpha. Zooming
+in clears the centre while keeping the edge falloff continuous, so a tier
+boundary cannot pop the haze. Every reference frame records `hazeAlpha`; the
+landscape frame is the strongest, and the unit test checks the radial stops and
+the cap. This is a screen-space atmospheric cue, not a change to vision,
+discovery or sight radius.
+
+### 1.6.9 Zoom-dependent optimisation
+
+The five resting preset bands should keep the same world but spend less work
+at distance: fewer motes, water samples and examination cells, fewer body
+pools and window lights, and a smaller haze/particle budget. Close views get the
+full budget. The authored forest tier is complete before 0.52: the base raster
+uses the 2-tile step, the authored canopy and understory own the wood at 0.52–
+0.58, the impostor lattice is coarse only while the mass layer is visible, and
+no tier reduction remains at 0.55. Every count is a continuous function of
+zoom, render scale, particle setting and forest performance mode, not a table
+of hard switches. The reference records five budget frames and the forest
+0.52/0.55/0.58 bake stats; the unit suite checks the caps and the monotonic
+budget.
+
+### 1.6.10 No abrupt visual changes
+
+Click a far preset and then a close one. The camera passes through each entity
+handoff rather than skipping it: district badges fade into bars, bars into
+authored roofs, badges into bodies and bodies into top-down figures, with a
+short centre-anchored scale and a maximum smoothstep step below 0.2. The old
+terrain raster keeps serving the viewport while the next one is staged; moving
+the sun re-bakes the canopy shade in the same staged raster instead of flashing
+bare ground. Fog banks hold their slots while their count fades, and the
+sunrise/sunset horizon ramp fades every caster continuously. The reference
+records seven-frame traversals through every entity window in both the manual
+update and the browser rAF path, five composed frames per boundary with luma
+deltas below 2.5× their median, and the seven-frame forest fade with a largest
+step below 12 luma. The full pixel-equivalence assertion lives in this browser
+gate, not in the Node suite; the timings are software Chromium Canvas2D.
 
 ## Draw order and bounds
 

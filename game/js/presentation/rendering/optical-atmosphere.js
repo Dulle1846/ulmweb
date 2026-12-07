@@ -612,8 +612,14 @@ export function waterRippleSamples(time, {
             // Ice does not switch the ripples off at one cover value. The
             // overlay fades out as the sheet closes (0.55 -> 0.75) so a cold
             // snap reads as water stiffening, not as a whole lake blinking.
-            const ice = season && Number(season.snowCover) > 0.5
-                ? waterIceCoverAt(hydrology, index, season) : 0;
+            // Do not gate this on snow cover alone: a clear, snowless frost can
+            // freeze a shallow river from water temperature before the first
+            // snow settles. The cheap temperature check keeps the per-cell ice
+            // model off warm water while still covering that cold-snap case.
+            const waterTemperature = Number(hydrology.temperature?.[index]);
+            const canCarryIce = season && (Number(season.snowCover) > 0.5
+                || (Number.isFinite(waterTemperature) && waterTemperature < 0.34));
+            const ice = canCarryIce ? waterIceCoverAt(hydrology, index, season) : 0;
             if (ice >= 0.75) continue;
             const iceFade = clamp01((0.75 - ice) / 0.2);
             const seed = hash(x * 734.3 + y * 911.7);

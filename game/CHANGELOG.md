@@ -1,13 +1,35 @@
 # Kings & Cards — Version and Development History
 
-**Release line:** `3.113.24` (the live `/version.json` is authoritative for the deployed commit)
-**Next development line:** `3.113.24-dev`
+**Release line:** `3.113.25` (the live `/version.json` is authoritative for the deployed commit)
+**Next development line:** `3.113.25-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-12-07 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and same-run CI links; the matrix proof may name an earlier runtime head.
+
+## 3.113.25 — Optical 1.6 final point audit
+
+The ten 1.6 points are present on the shipped Canvas2D path and in the browser
+optical reference. This release closes the one cold-snap hole the final audit
+found in 1.6.6: the water-ripple sampler only consulted the ice model after
+snow cover passed 0.5, so a clear, snowless frost could freeze a shallow river
+from water temperature while open-water arcs kept playing. The sampler now
+checks a cold water cell as well as snow cover, so ice fades and stops the
+highlight at the same 0.55–0.75 cover window in both cases. Warm water keeps
+the old fast path, so the per-cell ice model does not run on ordinary summer
+water. The focused test adds a cold snowless snap and a warm control; no
+simulation, save or tick path changed.
+
+The final point audit also corrected the winter evidence wording: the reference
+seed reaches winter with snow on the ground, so the winter frame is
+snow-covered rather than an airborne-frost frame. Frost remains the clear-air
+winter case (`ambientKind()` returns it when snow cover is low) and is
+deliberately suppressed once snow owns the ground. The point-by-point player
+acceptance checklist and the live 3.113.25 proof are added in
+`docs/OPTICAL_QUALITY.md` and the reference JSON beside it; the measured
+counts and timestamp live there, not in this summary.
 
 ## 3.113.24 — Wetland route cache and evidence provenance
 

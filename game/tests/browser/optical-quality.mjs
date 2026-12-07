@@ -760,7 +760,10 @@ try {
 
     await evaluateScene({ hour: 12, weather: "clear", day: 350, season: 3, tile: scene.forest, zoom: 1.2, refresh: true });
     await page.waitForTimeout(650);
-    const winter = await capture("winter-frost", "Winter · frost");
+    // This reference seed reaches winter with snow on the ground. Frost is the
+    // clear-air case and deliberately yields to snow cover; the unit suite
+    // pins that distinction separately.
+    const winter = await capture("winter-frost", "Winter · snow-covered");
     assert.ok(["frost", "none"].includes(winter.optical.ambientKind));
 
     // The calendar boundary is the last place a seasonal light factor could
@@ -1582,8 +1585,8 @@ try {
             "1.6.3": "Dusk/midnight frames include roof-anchored warm window lights, and the same-camera composed frame is measurably darker at 23:00 than noon and dusk; the unit test covers the full twilight blend at one-minute resolution.",
             "1.6.4": "The fog frame and a same-camera, same-zoom clear reference record moving fog banks and a measured screen-luminance lift.",
             "1.6.5": "The live forest understory and canopy-leaf unit test prove per-tick vegetation movement; the spring hash pair is a smoke check because pollen also moves.",
-            "1.6.6": "Water frame pair records live hydrology ripples over a real shallow sea; floodplain ground is excluded and the sampler has a hard examination cap.",
-            "1.6.7": "Pollen, firefly, leaf and frost frames record seasonal ambient particles.",
+            "1.6.6": "Water frame pair records live hydrology ripples over a real shallow sea; floodplain ground is excluded, a cold snowless snap still freezes the surface, and the sampler has a hard examination cap.",
+            "1.6.7": "Pollen, firefly and leaf frames record moving ambient particles. This winter reference frame is snow-covered and records no airborne frost; frost is the clear-air winter case and deliberately yields to snow cover.",
             "1.6.8": "Every frame records the continuous aerial-perspective alpha; the landscape frame is the strongest.",
             "1.6.9": "The restored 0.52–0.58 forest band uses the same 2-tile base lattice, full authored canopy and canopy extras as 0.95. The impostor lattice no longer quadruples while visible and is gone by 0.52, and the jungle understory paints at 0.55. Real frame samples at 0.52/0.55/0.58 stay under the full 33 ms p95 budget; the transition bake at 0.49 creates at most eight alpha wrappers and reuses each many times.",
             "1.6.10": "Every entity LOD boundary is traversed in five frames across a symmetric continuous-zoom window. At 0.14 landscape dots fade into district badges and district bars fade in; at 0.55 district bars fade into authored roofs and badges into bodies; at 1.55 bodies fade into top-down figures; the 4.4 optical boundary is included with no entity double-draw. The centre frames record entityLodBlends > 0 for the three real handoffs; consecutive composed-frame luma deltas stay within 2.5× their median, so no boundary contains a hard optical or entity jump. The production camera is also traced at 60 fps from 0.09 to 5.4 and again through the browser's real rAF loop after a preset target change: both spend at least six consecutive frames in every handoff window with no weight step above 0.2, so a preset click cannot skip the blend. The paired 23:00 fog frames on day 299 and 301 record the continuous night veil (delta under 0.01) and moving fog banks across the calendar boundary.",
