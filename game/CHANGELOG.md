@@ -31,6 +31,16 @@ acceptance checklist and the live 3.113.25 proof are added in
 `docs/OPTICAL_QUALITY.md` and the reference JSON beside it; the measured
 counts and timestamp live there, not in this summary.
 
+The live page `3.113.25` at `6e323d2` then ran the same 60-frame proof against
+production: all ten points passed, both camera traces spent seven frames in
+every entity handoff, the 0.49 bake created 2 wrappers and reused them 783
+times while 0.52/0.55/0.58 created none, and cached-vs-fresh bake parity was
+zero mismatches at all three bands. Presented-frame p95 was 17.1/17.0/17.2 ms
+at 0.52/0.55/0.58 under software Canvas2D. The deployed `version.json` marker
+is recorded inside `docs/terrain-reference/optical-quality-live-3.113.25.json`.
+The full suite passed 1991/1991 and the first-attempt browser matrix, including
+the 4x-throttled swamp cold-start comparison, passed before the deploy.
+
 ## 3.113.24 — Wetland route cache and evidence provenance
 
 ### .55 forest band — live proof and limits (2026-12-07)

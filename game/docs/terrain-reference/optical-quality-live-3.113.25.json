@@ -1,0 +1,7488 @@
+{
+  "seed": 20261104,
+  "viewport": {
+    "width": 1000,
+    "height": 700
+  },
+  "generatedAt": "2026-12-07T11:51:49.283Z",
+  "scene": {
+    "seed": 20261104,
+    "world": {
+      "width": 176,
+      "height": 176
+    },
+    "building": {
+      "x": 88,
+      "y": 88,
+      "type": 0,
+      "id": "ec29kg-1"
+    },
+    "shadowBuilding": {
+      "x": 100,
+      "y": 78,
+      "type": 13,
+      "id": "ec29kg-7"
+    },
+    "person": {
+      "x": 89,
+      "y": 86,
+      "id": "ec29kg-v"
+    },
+    "water": {
+      "x": 132,
+      "y": 108,
+      "type": "shallow-sea"
+    },
+    "forest": {
+      "x": 88,
+      "y": 86,
+      "label": "Ancient Woodland",
+      "type": "ancient"
+    },
+    "fadeForest": {
+      "x": 86,
+      "y": 58
+    }
+  },
+  "frames": [
+    {
+      "key": "building-6",
+      "label": "Building · 06:00",
+      "hash": "37726eaf315e8cf9",
+      "hour": 6,
+      "day": null,
+      "level": null,
+      "zoom": null,
+      "entityShadows": 6,
+      "buildingShadows": 6,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 2.4,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 2.4,
+          "closeness": 0.8019389419008212,
+          "distance": 0.19806105809917884,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.03879641110041378,
+          "moteCount": 27,
+          "waterCount": 149,
+          "waterScan": 4178,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 93
+        },
+        "sun": {
+          "hour": 6,
+          "elevation": 0.02,
+          "altitude": 0,
+          "azimuth": 0,
+          "direction": [
+            0.9998000066665778,
+            0,
+            0.01999866669333308
+          ],
+          "shadowX": -1,
+          "shadowY": 0,
+          "step": 3,
+          "horizon": 0.11111111111111112
+        },
+        "light": {
+          "hour": 6,
+          "phase": "dawn",
+          "altitude": 0,
+          "daylight": 0,
+          "night": 0,
+          "alpha": 0.23,
+          "gradientStrength": 1,
+          "color": "#c77b42",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -56,
+          "y": 0,
+          "reach": 56,
+          "alpha": 0.02,
+          "softness": 0.4047272727272727,
+          "elevation": 0.02,
+          "altitude": 0,
+          "azimuth": 0
+        },
+        "hazeAlpha": 0.03879641110041378,
+        "waterRipples": 0,
+        "ambientMotes": 14,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 2
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "building-12",
+      "label": "Building · 12:00",
+      "hash": "bcb83357444d5c9b",
+      "hour": 12,
+      "day": null,
+      "level": null,
+      "zoom": null,
+      "entityShadows": 6,
+      "buildingShadows": 6,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 2.4,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 2.4,
+          "closeness": 0.8019389419008212,
+          "distance": 0.19806105809917884,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.03879641110041378,
+          "moteCount": 27,
+          "waterCount": 149,
+          "waterScan": 4178,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 93
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.03879641110041378,
+        "waterRipples": 0,
+        "ambientMotes": 27,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "building-18",
+      "label": "Building · 18:00",
+      "hash": "fc67e72c8a4adf88",
+      "hour": 18,
+      "day": null,
+      "level": null,
+      "zoom": null,
+      "entityShadows": 6,
+      "buildingShadows": 6,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 2.4,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 2.4,
+          "closeness": 0.8019389419008212,
+          "distance": 0.19806105809917884,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.03879641110041378,
+          "moteCount": 27,
+          "waterCount": 149,
+          "waterScan": 4178,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 93
+        },
+        "sun": {
+          "hour": 18,
+          "elevation": 0.02,
+          "altitude": 1.2246467991473532e-16,
+          "azimuth": 3.141592653589793,
+          "direction": [
+            -0.9998000066665778,
+            1.2244018779517268e-16,
+            0.01999866669333308
+          ],
+          "shadowX": 1,
+          "shadowY": -1.2246467991473532e-16,
+          "step": 3,
+          "horizon": 0.11111111111111249
+        },
+        "light": {
+          "hour": 18,
+          "phase": "dusk",
+          "altitude": 1.2246467991473532e-16,
+          "daylight": 1.5308084989341916e-16,
+          "night": 0,
+          "alpha": 0.24999999999999992,
+          "gradientStrength": 0.9999999999999998,
+          "color": "#b75f35",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": 56,
+          "y": -4.9377758941621275e-15,
+          "reach": 56,
+          "alpha": 0.020000000000000247,
+          "softness": 0.4047272727272727,
+          "elevation": 0.02,
+          "altitude": 1.2246467991473532e-16,
+          "azimuth": 3.141592653589793
+        },
+        "hazeAlpha": 0.03879641110041378,
+        "waterRipples": 0,
+        "ambientMotes": 27,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 2
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "building-23",
+      "label": "Building · 23:00",
+      "hash": "283bf56fb22bdd7a",
+      "hour": 23,
+      "day": null,
+      "level": null,
+      "zoom": null,
+      "entityShadows": 0,
+      "buildingShadows": 0,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 2.4,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 2.4,
+          "closeness": 0.8019389419008212,
+          "distance": 0.19806105809917884,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.03879641110041378,
+          "moteCount": 27,
+          "waterCount": 149,
+          "waterScan": 4178,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 93
+        },
+        "sun": {
+          "hour": 23,
+          "elevation": 0.02,
+          "altitude": -0.9659258262890683,
+          "azimuth": 4.4505895925855405,
+          "direction": [
+            -0.2587672830189374,
+            -0.9657326475632301,
+            0.01999866669333308
+          ],
+          "shadowX": 0.2588190451025207,
+          "shadowY": 0.9659258262890683,
+          "step": 3,
+          "horizon": 0
+        },
+        "light": {
+          "hour": 23,
+          "phase": "night",
+          "altitude": -0.9659258262890683,
+          "daylight": 0,
+          "night": 1,
+          "alpha": 0.396,
+          "gradientStrength": 0,
+          "color": "#0f1d30",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": 14.493866525741158,
+          "y": 38.946129315975234,
+          "reach": 56,
+          "alpha": 0,
+          "softness": 0.4047272727272727,
+          "elevation": 0.02,
+          "altitude": -0.9659258262890683,
+          "azimuth": 4.4505895925855405
+        },
+        "hazeAlpha": 0.03026120065832275,
+        "waterRipples": 0,
+        "ambientMotes": 27,
+        "ambientKind": "firefly",
+        "fogBanks": 0,
+        "nightLights": 2
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "building-noon-fog",
+      "label": "Building · 12:00 in fog",
+      "hash": "47c37079259528e7",
+      "hour": 12,
+      "day": null,
+      "level": null,
+      "zoom": null,
+      "entityShadows": 6,
+      "buildingShadows": 6,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 2.4,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 2.4,
+          "closeness": 0.8019389419008212,
+          "distance": 0.19806105809917884,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": true,
+          "wet": false,
+          "hazeAlpha": 0.17879641110041378,
+          "moteCount": 27,
+          "waterCount": 149,
+          "waterScan": 4178,
+          "waterStride": 2,
+          "fogBanks": 4.5941831742975365,
+          "nightLightCount": 93
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.0648,
+          "softness": 0.49400000000000005,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.17879641110041378,
+        "waterRipples": 0,
+        "ambientMotes": 0,
+        "ambientKind": "none",
+        "fogBanks": 5,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "person-dusk",
+      "label": "People · 17:45 long shadow",
+      "hash": "7f791cb1b39dc9c6",
+      "hour": 17.75,
+      "day": null,
+      "level": null,
+      "zoom": null,
+      "entityShadows": 7,
+      "buildingShadows": 8,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 2.4,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 2.4,
+          "closeness": 0.8019389419008212,
+          "distance": 0.19806105809917884,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.03879641110041378,
+          "moteCount": 27,
+          "waterCount": 149,
+          "waterScan": 4178,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 93
+        },
+        "sun": {
+          "hour": 17.75,
+          "elevation": 0.06671119181474598,
+          "altitude": 0.06540312923014312,
+          "azimuth": 3.076142806640006,
+          "direction": [
+            -0.9956393193450414,
+            0.06525764870488088,
+            0.06666172109729088
+          ],
+          "shadowX": 0.9978589232386036,
+          "shadowY": -0.06540312923014313,
+          "step": 3,
+          "horizon": 0.8378125470015901
+        },
+        "light": {
+          "hour": 17.75,
+          "phase": "dusk",
+          "altitude": 0.06540312923014312,
+          "daylight": 0.0817539115376789,
+          "night": 0,
+          "alpha": 0.20024403820374237,
+          "gradientStrength": 0.8691937415397137,
+          "color": "#b75f35",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": 55.8800997013618,
+          "y": -2.637054170559371,
+          "reach": 56,
+          "alpha": 0.1569707592170315,
+          "softness": 0.36905690806873936,
+          "elevation": 0.06671119181474598,
+          "altitude": 0.06540312923014312,
+          "azimuth": 3.076142806640006
+        },
+        "hazeAlpha": 0.03879641110041378,
+        "waterRipples": 0,
+        "ambientMotes": 27,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 4
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "person-night",
+      "label": "People · 23:00 no solar pool",
+      "hash": "b2d25c55fb4aa9c4",
+      "hour": 23,
+      "day": null,
+      "level": null,
+      "zoom": null,
+      "entityShadows": 0,
+      "buildingShadows": 0,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 2.4,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 2.4,
+          "closeness": 0.8019389419008212,
+          "distance": 0.19806105809917884,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.03879641110041378,
+          "moteCount": 27,
+          "waterCount": 149,
+          "waterScan": 4178,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 93
+        },
+        "sun": {
+          "hour": 23,
+          "elevation": 0.02,
+          "altitude": -0.9659258262890683,
+          "azimuth": 4.4505895925855405,
+          "direction": [
+            -0.2587672830189374,
+            -0.9657326475632301,
+            0.01999866669333308
+          ],
+          "shadowX": 0.2588190451025207,
+          "shadowY": 0.9659258262890683,
+          "step": 3,
+          "horizon": 0
+        },
+        "light": {
+          "hour": 23,
+          "phase": "night",
+          "altitude": -0.9659258262890683,
+          "daylight": 0,
+          "night": 1,
+          "alpha": 0.396,
+          "gradientStrength": 0,
+          "color": "#0f1d30",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": 14.493866525741158,
+          "y": 38.946129315975234,
+          "reach": 56,
+          "alpha": 0,
+          "softness": 0.4047272727272727,
+          "elevation": 0.02,
+          "altitude": -0.9659258262890683,
+          "azimuth": 4.4505895925855405
+        },
+        "hazeAlpha": 0.03026120065832275,
+        "waterRipples": 0,
+        "ambientMotes": 27,
+        "ambientKind": "firefly",
+        "fogBanks": 0,
+        "nightLights": 4
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "building-shadow",
+      "label": "Building · noon rooftop shadow",
+      "hash": "a6201266f07c7140",
+      "hour": null,
+      "day": null,
+      "level": 3,
+      "zoom": 0.95,
+      "entityShadows": 17,
+      "buildingShadows": 14,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 0.95,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 0.95,
+          "closeness": 0.5755871980118129,
+          "distance": 0.4244128019881871,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.06256334420875964,
+          "moteCount": 21,
+          "waterCount": 126,
+          "waterScan": 3672,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 71
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.06256334420875964,
+        "waterRipples": 0,
+        "ambientMotes": 21,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "building-shadow-6",
+      "label": "Building · 06:15 exterior shadow",
+      "hash": "4e8b1315f022b4cd",
+      "hour": 6.25,
+      "day": null,
+      "level": 3,
+      "zoom": 0.95,
+      "entityShadows": 5,
+      "buildingShadows": 6,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 0.95,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 0.95,
+          "closeness": 0.5755871980118129,
+          "distance": 0.4244128019881871,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.06256334420875964,
+          "moteCount": 21,
+          "waterCount": 126,
+          "waterScan": 3672,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 71
+        },
+        "sun": {
+          "hour": 6.25,
+          "elevation": 0.06671119181474593,
+          "altitude": 0.06540312923014306,
+          "azimuth": 0.06544984694978735,
+          "direction": [
+            0.9956393193450414,
+            0.06525764870488082,
+            0.06666172109729082
+          ],
+          "shadowX": -0.9978589232386036,
+          "shadowY": -0.06540312923014308,
+          "step": 3,
+          "horizon": 0.8378125470015896
+        },
+        "light": {
+          "hour": 6.25,
+          "phase": "dawn",
+          "altitude": 0.06540312923014306,
+          "daylight": 0.08175391153767883,
+          "night": 0,
+          "alpha": 0.18513408299710626,
+          "gradientStrength": 0.8691937415397138,
+          "color": "#c77b42",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -55.8800997013618,
+          "y": -2.637054170559369,
+          "reach": 56,
+          "alpha": 0.1569707592170314,
+          "softness": 0.3690569080687394,
+          "elevation": 0.06671119181474593,
+          "altitude": 0.06540312923014306,
+          "azimuth": 0.06544984694978735
+        },
+        "hazeAlpha": 0.06256334420875964,
+        "waterRipples": 0,
+        "ambientMotes": 16,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 5
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "building-shadow-12",
+      "label": "Building · 12:00 exterior shadow",
+      "hash": "57503bb0088a37aa",
+      "hour": 12,
+      "day": null,
+      "level": 3,
+      "zoom": 0.95,
+      "entityShadows": 5,
+      "buildingShadows": 6,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 0.95,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 0.95,
+          "closeness": 0.5755871980118129,
+          "distance": 0.4244128019881871,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.06256334420875964,
+          "moteCount": 21,
+          "waterCount": 126,
+          "waterScan": 3672,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 71
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.06256334420875964,
+        "waterRipples": 0,
+        "ambientMotes": 21,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "building-shadow-18",
+      "label": "Building · 17:45 exterior shadow",
+      "hash": "be0c38cf71f9cb24",
+      "hour": 17.75,
+      "day": null,
+      "level": 3,
+      "zoom": 0.95,
+      "entityShadows": 5,
+      "buildingShadows": 6,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 0.95,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 0.95,
+          "closeness": 0.5755871980118129,
+          "distance": 0.4244128019881871,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.06256334420875964,
+          "moteCount": 21,
+          "waterCount": 126,
+          "waterScan": 3672,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 71
+        },
+        "sun": {
+          "hour": 17.75,
+          "elevation": 0.06671119181474598,
+          "altitude": 0.06540312923014312,
+          "azimuth": 3.076142806640006,
+          "direction": [
+            -0.9956393193450414,
+            0.06525764870488088,
+            0.06666172109729088
+          ],
+          "shadowX": 0.9978589232386036,
+          "shadowY": -0.06540312923014313,
+          "step": 3,
+          "horizon": 0.8378125470015901
+        },
+        "light": {
+          "hour": 17.75,
+          "phase": "dusk",
+          "altitude": 0.06540312923014312,
+          "daylight": 0.0817539115376789,
+          "night": 0,
+          "alpha": 0.20024403820374237,
+          "gradientStrength": 0.8691937415397137,
+          "color": "#b75f35",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": 55.8800997013618,
+          "y": -2.637054170559371,
+          "reach": 56,
+          "alpha": 0.1569707592170315,
+          "softness": 0.36905690806873936,
+          "elevation": 0.06671119181474598,
+          "altitude": 0.06540312923014312,
+          "azimuth": 3.076142806640006
+        },
+        "hazeAlpha": 0.06256334420875964,
+        "waterRipples": 0,
+        "ambientMotes": 21,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 5
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "building-shadow-winter",
+      "label": "Building · 06:15 winter shadow",
+      "hash": "7c2ca9697a978d97",
+      "hour": 6.25,
+      "day": null,
+      "level": 3,
+      "zoom": 0.95,
+      "entityShadows": 5,
+      "buildingShadows": 6,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 0.95,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 0.95,
+          "closeness": 0.5755871980118129,
+          "distance": 0.4244128019881871,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.06256334420875964,
+          "moteCount": 21,
+          "waterCount": 126,
+          "waterScan": 3672,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 71
+        },
+        "sun": {
+          "hour": 6.25,
+          "elevation": 0.03310444789112921,
+          "altitude": 0.06540312923014306,
+          "azimuth": 0.06544984694978735,
+          "direction": [
+            0.9973121941442864,
+            0.06536729471207968,
+            0.03309840167037163
+          ],
+          "shadowX": -0.9978589232386036,
+          "shadowY": -0.06540312923014306,
+          "step": 3,
+          "horizon": 0.8378125470015896
+        },
+        "light": {
+          "hour": 6.25,
+          "phase": "dawn",
+          "altitude": 0.06540312923014306,
+          "daylight": 0.08175391153767883,
+          "night": 0,
+          "alpha": 0.18513408299710626,
+          "gradientStrength": 0.8691937415397138,
+          "color": "#c77b42",
+          "season": "winter"
+        },
+        "shadow": {
+          "x": -55.8800997013618,
+          "y": -2.637054170559368,
+          "reach": 56,
+          "alpha": 0.1569707592170314,
+          "softness": 0.3947202397922286,
+          "elevation": 0.03310444789112921,
+          "altitude": 0.06540312923014306,
+          "azimuth": 0.06544984694978735
+        },
+        "hazeAlpha": 0.06256334420875964,
+        "waterRipples": 0,
+        "ambientMotes": 0,
+        "ambientKind": "none",
+        "fogBanks": 0,
+        "nightLights": 5
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "water-a",
+      "label": "Water · ripples A",
+      "hash": "49b96702b3efcdba",
+      "hour": null,
+      "day": null,
+      "level": null,
+      "zoom": null,
+      "entityShadows": 0,
+      "buildingShadows": 0,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 2.4,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 2.4,
+          "closeness": 0.8019389419008212,
+          "distance": 0.19806105809917884,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.03879641110041378,
+          "moteCount": 27,
+          "waterCount": 149,
+          "waterScan": 4178,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 93
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.03879641110041378,
+        "waterRipples": 5,
+        "ambientMotes": 27,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "water-b",
+      "label": "Water · ripples B",
+      "hash": "1e2bd944df1aa97b",
+      "hour": null,
+      "day": null,
+      "level": null,
+      "zoom": null,
+      "entityShadows": 0,
+      "buildingShadows": 0,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 2.4,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 2.4,
+          "closeness": 0.8019389419008212,
+          "distance": 0.19806105809917884,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.03879641110041378,
+          "moteCount": 27,
+          "waterCount": 149,
+          "waterScan": 4178,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 93
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.03879641110041378,
+        "waterRipples": 5,
+        "ambientMotes": 27,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "fog-clear",
+      "label": "Fog weather · clear reference",
+      "hash": "2f68f177f727c908",
+      "hour": null,
+      "day": null,
+      "level": null,
+      "zoom": null,
+      "entityShadows": 12,
+      "buildingShadows": 13,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 1,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 1,
+          "closeness": 0.5881150382089535,
+          "distance": 0.4118849617910465,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.06124792098805988,
+          "moteCount": 22,
+          "waterCount": 127,
+          "waterScan": 3694,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 72
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.06124792098805988,
+        "waterRipples": 0,
+        "ambientMotes": 22,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "fog",
+      "label": "Fog weather",
+      "hash": "afe889705fabb4c8",
+      "hour": null,
+      "day": null,
+      "level": null,
+      "zoom": null,
+      "entityShadows": 12,
+      "buildingShadows": 13,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 1,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 1,
+          "closeness": 0.5881150382089535,
+          "distance": 0.4118849617910465,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": true,
+          "wet": false,
+          "hazeAlpha": 0.20124792098805988,
+          "moteCount": 22,
+          "waterCount": 127,
+          "waterScan": 3694,
+          "waterStride": 2,
+          "fogBanks": 5.2356548853731395,
+          "nightLightCount": 72
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.0648,
+          "softness": 0.49400000000000005,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.20124792098805988,
+        "waterRipples": 0,
+        "ambientMotes": 0,
+        "ambientKind": "none",
+        "fogBanks": 6,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "spring-motes",
+      "label": "Spring · pollen and wind",
+      "hash": "53d457cad90f118f",
+      "hour": null,
+      "day": null,
+      "level": null,
+      "zoom": null,
+      "entityShadows": 9,
+      "buildingShadows": 10,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 1.2,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 1.2,
+          "closeness": 0.6326451343020397,
+          "distance": 0.3673548656979603,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.05657226089828582,
+          "moteCount": 23,
+          "waterCount": 132,
+          "waterScan": 3804,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 77
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 0.78,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            4.353089943986278e-17,
+            0.7109135380122773,
+            0.7032794192004101
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 1.0613977809297677,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "spring"
+        },
+        "shadow": {
+          "x": -2.2141614128584144e-15,
+          "y": -26.035199999999996,
+          "reach": 36.16,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 0.78,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.05657226089828582,
+        "waterRipples": 0,
+        "ambientMotes": 23,
+        "ambientKind": "pollen",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "spring-wind",
+      "label": "Spring · wind frame B",
+      "hash": "3d451b5150cff8c5",
+      "hour": null,
+      "day": null,
+      "level": null,
+      "zoom": null,
+      "entityShadows": 9,
+      "buildingShadows": 10,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 1.2,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 1.2,
+          "closeness": 0.6326451343020397,
+          "distance": 0.3673548656979603,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.05657226089828582,
+          "moteCount": 23,
+          "waterCount": 132,
+          "waterScan": 3804,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 77
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 0.78,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            4.353089943986278e-17,
+            0.7109135380122773,
+            0.7032794192004101
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 1.0613977809297677,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "spring"
+        },
+        "shadow": {
+          "x": -2.2141614128584144e-15,
+          "y": -26.035199999999996,
+          "reach": 36.16,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 0.78,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.05657226089828582,
+        "waterRipples": 0,
+        "ambientMotes": 23,
+        "ambientKind": "pollen",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "summer-night",
+      "label": "Summer night · fireflies",
+      "hash": "61f9190aedd0feba",
+      "hour": null,
+      "day": null,
+      "level": null,
+      "zoom": null,
+      "entityShadows": 0,
+      "buildingShadows": 0,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 1.2,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 1.2,
+          "closeness": 0.6326451343020397,
+          "distance": 0.3673548656979603,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.05657226089828582,
+          "moteCount": 23,
+          "waterCount": 132,
+          "waterScan": 3804,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 77
+        },
+        "sun": {
+          "hour": 23,
+          "elevation": 0.02,
+          "altitude": -0.9659258262890683,
+          "azimuth": 4.4505895925855405,
+          "direction": [
+            -0.2587672830189374,
+            -0.9657326475632301,
+            0.01999866669333308
+          ],
+          "shadowX": 0.2588190451025207,
+          "shadowY": 0.9659258262890683,
+          "step": 3,
+          "horizon": 0
+        },
+        "light": {
+          "hour": 23,
+          "phase": "night",
+          "altitude": -0.9659258262890683,
+          "daylight": 0,
+          "night": 1,
+          "alpha": 0.396,
+          "gradientStrength": 0,
+          "color": "#0f1d30",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": 14.493866525741158,
+          "y": 38.946129315975234,
+          "reach": 56,
+          "alpha": 0,
+          "softness": 0.4047272727272727,
+          "elevation": 0.02,
+          "altitude": -0.9659258262890683,
+          "azimuth": 4.4505895925855405
+        },
+        "hazeAlpha": 0.04412636350066294,
+        "waterRipples": 0,
+        "ambientMotes": 23,
+        "ambientKind": "firefly",
+        "fogBanks": 0,
+        "nightLights": 7
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "autumn-leaves",
+      "label": "Autumn · leaves",
+      "hash": "f273932d2b1eb741",
+      "hour": null,
+      "day": null,
+      "level": null,
+      "zoom": null,
+      "entityShadows": 9,
+      "buildingShadows": 10,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 1.2,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 1.2,
+          "closeness": 0.6326451343020397,
+          "distance": 0.3673548656979603,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.05657226089828582,
+          "moteCount": 23,
+          "waterCount": 132,
+          "waterScan": 3804,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 77
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 0.72,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            4.603482398865196e-17,
+            0.751805729140895,
+            0.6593846719714731
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 1.197170709530978,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "autumn"
+        },
+        "shadow": {
+          "x": -2.3846322472997262e-15,
+          "y": -28.03968,
+          "reach": 38.944,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 0.72,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.05657226089828582,
+        "waterRipples": 0,
+        "ambientMotes": 23,
+        "ambientKind": "leaf",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "winter-frost",
+      "label": "Winter · snow-covered",
+      "hash": "e75082f88a33e67c",
+      "hour": null,
+      "day": null,
+      "level": null,
+      "zoom": null,
+      "entityShadows": 9,
+      "buildingShadows": 10,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 1.2,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 1.2,
+          "closeness": 0.6326451343020397,
+          "distance": 0.3673548656979603,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.05657226089828582,
+          "moteCount": 23,
+          "waterCount": 132,
+          "waterScan": 3804,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 77
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 0.5,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            5.373643377032895e-17,
+            0.8775825618903728,
+            0.479425538604203
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 1.9220121077980747,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "winter"
+        },
+        "shadow": {
+          "x": -3.0096919735845353e-15,
+          "y": -35.38944,
+          "reach": 49.152,
+          "alpha": 0.27,
+          "softness": 0.03818181818181821,
+          "elevation": 0.5,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.05657226089828582,
+        "waterRipples": 0,
+        "ambientMotes": 0,
+        "ambientKind": "none",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "calendar-autumn-night",
+      "label": "Autumn · 23:00 fog · day 299",
+      "hash": "d040c14ad77fb179",
+      "hour": 23,
+      "day": 299,
+      "level": null,
+      "zoom": null,
+      "entityShadows": 0,
+      "buildingShadows": 0,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 1.2,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 1.2,
+          "closeness": 0.6326451343020397,
+          "distance": 0.3673548656979603,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": true,
+          "wet": false,
+          "hazeAlpha": 0.19657226089828583,
+          "moteCount": 23,
+          "waterCount": 132,
+          "waterScan": 3804,
+          "waterStride": 2,
+          "fogBanks": 5.1020645970938805,
+          "nightLightCount": 77
+        },
+        "sun": {
+          "hour": 23,
+          "elevation": 0.02,
+          "altitude": -0.9659258262890683,
+          "azimuth": 4.4505895925855405,
+          "direction": [
+            -0.2587672830189374,
+            -0.9657326475632301,
+            0.01999866669333308
+          ],
+          "shadowX": 0.2588190451025207,
+          "shadowY": 0.9659258262890683,
+          "step": 3,
+          "horizon": 0
+        },
+        "light": {
+          "hour": 23,
+          "phase": "night",
+          "altitude": -0.9659258262890683,
+          "daylight": 0,
+          "night": 1,
+          "alpha": 0.478808,
+          "gradientStrength": 0,
+          "color": "#0f1d30",
+          "season": "autumn"
+        },
+        "shadow": {
+          "x": 14.493866525741158,
+          "y": 38.946129315975234,
+          "reach": 56,
+          "alpha": 0,
+          "softness": 0.8987272727272728,
+          "elevation": 0.02,
+          "altitude": -0.9659258262890683,
+          "azimuth": 4.4505895925855405
+        },
+        "hazeAlpha": 0.15332636350066295,
+        "waterRipples": 0,
+        "ambientMotes": 0,
+        "ambientKind": "none",
+        "fogBanks": 6,
+        "nightLights": 7
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "calendar-winter-night",
+      "label": "Winter · 23:00 fog · day 301",
+      "hash": "d15ab4b8b317faa4",
+      "hour": 23,
+      "day": 301,
+      "level": null,
+      "zoom": null,
+      "entityShadows": 0,
+      "buildingShadows": 0,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 1.2,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 1.2,
+          "closeness": 0.6326451343020397,
+          "distance": 0.3673548656979603,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": true,
+          "wet": false,
+          "hazeAlpha": 0.19657226089828583,
+          "moteCount": 23,
+          "waterCount": 132,
+          "waterScan": 3804,
+          "waterStride": 2,
+          "fogBanks": 5.1020645970938805,
+          "nightLightCount": 77
+        },
+        "sun": {
+          "hour": 23,
+          "elevation": 0.02,
+          "altitude": -0.9659258262890683,
+          "azimuth": 4.4505895925855405,
+          "direction": [
+            -0.2587672830189374,
+            -0.9657326475632301,
+            0.01999866669333308
+          ],
+          "shadowX": 0.2588190451025207,
+          "shadowY": 0.9659258262890683,
+          "step": 3,
+          "horizon": 0
+        },
+        "light": {
+          "hour": 23,
+          "phase": "night",
+          "altitude": -0.9659258262890683,
+          "daylight": 0,
+          "night": 1,
+          "alpha": 0.48039199999999993,
+          "gradientStrength": 0,
+          "color": "#0f1d30",
+          "season": "winter"
+        },
+        "shadow": {
+          "x": 14.493866525741158,
+          "y": 38.946129315975234,
+          "reach": 56,
+          "alpha": 0,
+          "softness": 0.8987272727272728,
+          "elevation": 0.02,
+          "altitude": -0.9659258262890683,
+          "azimuth": 4.4505895925855405
+        },
+        "hazeAlpha": 0.15332636350066295,
+        "waterRipples": 0,
+        "ambientMotes": 0,
+        "ambientKind": "none",
+        "fogBanks": 6,
+        "nightLights": 7
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "forest-dusk",
+      "label": "Woods · 17:45 stretched canopy pools",
+      "hash": "363fc4ad1102ae03",
+      "hour": 17.75,
+      "day": null,
+      "level": null,
+      "zoom": 1.2,
+      "entityShadows": 9,
+      "buildingShadows": 10,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 1.2,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 1.2,
+          "closeness": 0.6326451343020397,
+          "distance": 0.3673548656979603,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.05657226089828582,
+          "moteCount": 23,
+          "waterCount": 132,
+          "waterScan": 3804,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 77
+        },
+        "sun": {
+          "hour": 17.75,
+          "elevation": 0.06671119181474598,
+          "altitude": 0.06540312923014312,
+          "azimuth": 3.076142806640006,
+          "direction": [
+            -0.9956393193450414,
+            0.06525764870488088,
+            0.06666172109729088
+          ],
+          "shadowX": 0.9978589232386036,
+          "shadowY": -0.06540312923014313,
+          "step": 3,
+          "horizon": 0.8378125470015901
+        },
+        "light": {
+          "hour": 17.75,
+          "phase": "dusk",
+          "altitude": 0.06540312923014312,
+          "daylight": 0.0817539115376789,
+          "night": 0,
+          "alpha": 0.20024403820374237,
+          "gradientStrength": 0.8691937415397137,
+          "color": "#b75f35",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": 55.8800997013618,
+          "y": -2.637054170559371,
+          "reach": 56,
+          "alpha": 0.1569707592170315,
+          "softness": 0.36905690806873936,
+          "elevation": 0.06671119181474598,
+          "altitude": 0.06540312923014312,
+          "azimuth": 3.076142806640006
+        },
+        "hazeAlpha": 0.05657226089828582,
+        "waterRipples": 0,
+        "ambientMotes": 23,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 7
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "forest-noon",
+      "label": "Woods · 12:00 compact canopy pools",
+      "hash": "69790f124ee434f4",
+      "hour": 12,
+      "day": null,
+      "level": null,
+      "zoom": 1.2,
+      "entityShadows": 9,
+      "buildingShadows": 10,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 1.2,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 1.2,
+          "closeness": 0.6326451343020397,
+          "distance": 0.3673548656979603,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.05657226089828582,
+          "moteCount": 23,
+          "waterCount": 132,
+          "waterScan": 3804,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 77
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.05657226089828582,
+        "waterRipples": 0,
+        "ambientMotes": 23,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "forest-fade-0-46",
+      "label": "Woods · zoom 0.46 · restored detail",
+      "hash": "b44f32eb6e7b42e8",
+      "hour": null,
+      "day": null,
+      "level": null,
+      "zoom": 0.46,
+      "entityShadows": 0,
+      "buildingShadows": 0,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 0.46,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 0.46,
+          "closeness": 0.39845616175192305,
+          "distance": 0.6015438382480769,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.08116210301604808,
+          "moteCount": 17,
+          "waterCount": 107,
+          "waterScan": 3254,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 54
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.08116210301604808,
+        "waterRipples": 1,
+        "ambientMotes": 17,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": {
+        "stats": {
+          "revision": 26,
+          "at": 1796644202825,
+          "detailTiles": 725,
+          "detailPasses": 0,
+          "canopyPasses": 0,
+          "understoryPasses": 0,
+          "mistPasses": 0,
+          "blossomPasses": 0,
+          "mastPasses": 0,
+          "insectPasses": 0,
+          "birdPasses": 0,
+          "faunaPasses": 0,
+          "closeDetailTiles": 0,
+          "closeInsectTiles": 0,
+          "closeFaunaTiles": 0,
+          "treeDraws": 347,
+          "jungleUnderstoryCalls": 0,
+          "fadeWrappersCreated": 1,
+          "fadeWrappersReused": 35
+        },
+        "tiers": {
+          "detailStep": 2,
+          "referenceDetailStep": 2,
+          "treeBlend": 0,
+          "clusterLod": "canopy",
+          "detailFade": 0
+        },
+        "frameP95": 17.1,
+        "sampledFrames": 73
+      },
+      "jungle": null
+    },
+    {
+      "key": "forest-fade-0-49",
+      "label": "Woods · zoom 0.49 · restored detail",
+      "hash": "9c35548f7e137ca3",
+      "hour": null,
+      "day": null,
+      "level": null,
+      "zoom": 0.49,
+      "entityShadows": 0,
+      "buildingShadows": 0,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 0.49,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 0.49,
+          "closeness": 0.4138869347758824,
+          "distance": 0.5861130652241175,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.07954187184853234,
+          "moteCount": 17,
+          "waterCount": 109,
+          "waterScan": 3298,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 56
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.07954187184853234,
+        "waterRipples": 0,
+        "ambientMotes": 17,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": {
+        "stats": {
+          "revision": 27,
+          "at": 1796644207558,
+          "detailTiles": 621,
+          "detailPasses": 280,
+          "canopyPasses": 0,
+          "understoryPasses": 62,
+          "mistPasses": 0,
+          "blossomPasses": 0,
+          "mastPasses": 0,
+          "insectPasses": 0,
+          "birdPasses": 0,
+          "faunaPasses": 0,
+          "closeDetailTiles": 0,
+          "closeInsectTiles": 0,
+          "closeFaunaTiles": 0,
+          "treeDraws": 1128,
+          "jungleUnderstoryCalls": 0,
+          "fadeWrappersCreated": 2,
+          "fadeWrappersReused": 783
+        },
+        "tiers": {
+          "detailStep": 2,
+          "referenceDetailStep": 2,
+          "treeBlend": 0.49999999999999956,
+          "clusterLod": "canopy",
+          "detailFade": 0.49999999999999956
+        },
+        "frameP95": 17,
+        "sampledFrames": 73
+      },
+      "jungle": null
+    },
+    {
+      "key": "forest-fade-0-5",
+      "label": "Woods · zoom 0.50 · restored detail",
+      "hash": "2a37a7687461d256",
+      "hour": null,
+      "day": null,
+      "level": null,
+      "zoom": 0.5,
+      "entityShadows": 0,
+      "buildingShadows": 0,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 0.5,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 0.5,
+          "closeness": 0.4188212306101721,
+          "distance": 0.5811787693898278,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.07902377078593192,
+          "moteCount": 17,
+          "waterCount": 110,
+          "waterScan": 3320,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 56
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.07902377078593192,
+        "waterRipples": 0,
+        "ambientMotes": 17,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": {
+        "stats": {
+          "revision": 28,
+          "at": 1796644210826,
+          "detailTiles": 621,
+          "detailPasses": 280,
+          "canopyPasses": 0,
+          "understoryPasses": 62,
+          "mistPasses": 0,
+          "blossomPasses": 0,
+          "mastPasses": 0,
+          "insectPasses": 0,
+          "birdPasses": 0,
+          "faunaPasses": 0,
+          "closeDetailTiles": 0,
+          "closeInsectTiles": 0,
+          "closeFaunaTiles": 0,
+          "treeDraws": 1128,
+          "jungleUnderstoryCalls": 0,
+          "fadeWrappersCreated": 2,
+          "fadeWrappersReused": 768
+        },
+        "tiers": {
+          "detailStep": 2,
+          "referenceDetailStep": 2,
+          "treeBlend": 0.6666666666666664,
+          "clusterLod": "canopy",
+          "detailFade": 0.6666666666666664
+        },
+        "frameP95": 17,
+        "sampledFrames": 72
+      },
+      "jungle": null
+    },
+    {
+      "key": "forest-fade-0-52",
+      "label": "Woods · zoom 0.52 · restored detail",
+      "hash": "06d1f98c8a6d6692",
+      "hour": null,
+      "day": null,
+      "level": null,
+      "zoom": 0.52,
+      "entityShadows": 0,
+      "buildingShadows": 1,
+      "entityLodBlends": 1,
+      "terrain": {
+        "zoom": 0.52,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 0.52,
+          "closeness": 0.42840047157468814,
+          "distance": 0.5715995284253119,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.07801795048465775,
+          "moteCount": 18,
+          "waterCount": 111,
+          "waterScan": 3342,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 57
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.07801795048465775,
+        "waterRipples": 0,
+        "ambientMotes": 18,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": {
+        "stats": {
+          "revision": 29,
+          "at": 1796644214141,
+          "detailTiles": 621,
+          "detailPasses": 280,
+          "canopyPasses": 0,
+          "understoryPasses": 62,
+          "mistPasses": 0,
+          "blossomPasses": 0,
+          "mastPasses": 0,
+          "insectPasses": 0,
+          "birdPasses": 0,
+          "faunaPasses": 0,
+          "closeDetailTiles": 0,
+          "closeInsectTiles": 0,
+          "closeFaunaTiles": 0,
+          "treeDraws": 853,
+          "jungleUnderstoryCalls": 0,
+          "fadeWrappersCreated": 0,
+          "fadeWrappersReused": 0
+        },
+        "tiers": {
+          "detailStep": 2,
+          "referenceDetailStep": 2,
+          "treeBlend": 1,
+          "clusterLod": "canopy",
+          "detailFade": 1
+        },
+        "frameP95": 17.2,
+        "sampledFrames": 72
+      },
+      "jungle": null
+    },
+    {
+      "key": "forest-fade-0-55",
+      "label": "Woods · zoom 0.55 · restored detail",
+      "hash": "a67991053b8447c9",
+      "hour": null,
+      "day": null,
+      "level": null,
+      "zoom": 0.55,
+      "entityShadows": 0,
+      "buildingShadows": 0,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 0.55,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 0.55,
+          "closeness": 0.44209972570404815,
+          "distance": 0.5579002742959518,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.07657952880107494,
+          "moteCount": 18,
+          "waterCount": 112,
+          "waterScan": 3364,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 58
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.07657952880107494,
+        "waterRipples": 0,
+        "ambientMotes": 18,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": {
+        "stats": {
+          "revision": 30,
+          "at": 1796644217625,
+          "detailTiles": 525,
+          "detailPasses": 280,
+          "canopyPasses": 0,
+          "understoryPasses": 62,
+          "mistPasses": 0,
+          "blossomPasses": 0,
+          "mastPasses": 0,
+          "insectPasses": 0,
+          "birdPasses": 0,
+          "faunaPasses": 0,
+          "closeDetailTiles": 0,
+          "closeInsectTiles": 0,
+          "closeFaunaTiles": 0,
+          "treeDraws": 757,
+          "jungleUnderstoryCalls": 0,
+          "fadeWrappersCreated": 0,
+          "fadeWrappersReused": 0
+        },
+        "tiers": {
+          "detailStep": 2,
+          "referenceDetailStep": 2,
+          "treeBlend": 1,
+          "clusterLod": "canopy",
+          "detailFade": 1
+        },
+        "frameP95": 17,
+        "sampledFrames": 72
+      },
+      "jungle": null
+    },
+    {
+      "key": "forest-fade-0-58",
+      "label": "Woods · zoom 0.58 · restored detail",
+      "hash": "16966a0867998616",
+      "hour": null,
+      "day": null,
+      "level": null,
+      "zoom": 0.58,
+      "entityShadows": 0,
+      "buildingShadows": 0,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 0.58,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 0.58,
+          "closeness": 0.45507123420970363,
+          "distance": 0.5449287657902964,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.07521752040798112,
+          "moteCount": 18,
+          "waterCount": 113,
+          "waterScan": 3386,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 60
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.07521752040798112,
+        "waterRipples": 0,
+        "ambientMotes": 18,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": {
+        "stats": {
+          "revision": 31,
+          "at": 1796644220940,
+          "detailTiles": 525,
+          "detailPasses": 280,
+          "canopyPasses": 0,
+          "understoryPasses": 62,
+          "mistPasses": 0,
+          "blossomPasses": 0,
+          "mastPasses": 0,
+          "insectPasses": 0,
+          "birdPasses": 0,
+          "faunaPasses": 0,
+          "closeDetailTiles": 0,
+          "closeInsectTiles": 0,
+          "closeFaunaTiles": 0,
+          "treeDraws": 757,
+          "jungleUnderstoryCalls": 0,
+          "fadeWrappersCreated": 0,
+          "fadeWrappersReused": 0
+        },
+        "tiers": {
+          "detailStep": 2,
+          "referenceDetailStep": 2,
+          "treeBlend": 1,
+          "clusterLod": "canopy",
+          "detailFade": 1
+        },
+        "frameP95": 17.1,
+        "sampledFrames": 72
+      },
+      "jungle": null
+    },
+    {
+      "key": "forest-fade-0-6",
+      "label": "Woods · zoom 0.60 · restored detail",
+      "hash": "8d17ce3e75471b81",
+      "hour": null,
+      "day": null,
+      "level": null,
+      "zoom": 0.6,
+      "entityShadows": 0,
+      "buildingShadows": 0,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 0.6,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 0.6,
+          "closeness": 0.46335132670325824,
+          "distance": 0.5366486732967417,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.07434811069615788,
+          "moteCount": 19,
+          "waterCount": 114,
+          "waterScan": 3408,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 60
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.07434811069615788,
+        "waterRipples": 0,
+        "ambientMotes": 19,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": {
+        "stats": {
+          "revision": 32,
+          "at": 1796644224390,
+          "detailTiles": 437,
+          "detailPasses": 297,
+          "canopyPasses": 0,
+          "understoryPasses": 43,
+          "mistPasses": 0,
+          "blossomPasses": 0,
+          "mastPasses": 0,
+          "insectPasses": 0,
+          "birdPasses": 0,
+          "faunaPasses": 0,
+          "closeDetailTiles": 0,
+          "closeInsectTiles": 0,
+          "closeFaunaTiles": 0,
+          "treeDraws": 653,
+          "jungleUnderstoryCalls": 0,
+          "fadeWrappersCreated": 0,
+          "fadeWrappersReused": 0
+        },
+        "tiers": {
+          "detailStep": 2,
+          "referenceDetailStep": 2,
+          "treeBlend": 1,
+          "clusterLod": "canopy",
+          "detailFade": 1
+        },
+        "frameP95": 17.2,
+        "sampledFrames": 73
+      },
+      "jungle": null
+    },
+    {
+      "key": "forest-jungle-055",
+      "label": "Woods · zoom 0.55 · jungle understory restored",
+      "hash": "46476a17ebad86f4",
+      "hour": null,
+      "day": null,
+      "level": null,
+      "zoom": 0.55,
+      "entityShadows": 0,
+      "buildingShadows": 0,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 0.55,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 0.55,
+          "closeness": 0.44209972570404815,
+          "distance": 0.5579002742959518,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.07657952880107494,
+          "moteCount": 18,
+          "waterCount": 112,
+          "waterScan": 3364,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 58
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.07657952880107494,
+        "waterRipples": 0,
+        "ambientMotes": 18,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": {
+        "revision": 36,
+        "at": 1796644232161,
+        "detailTiles": 525,
+        "detailPasses": 280,
+        "canopyPasses": 0,
+        "understoryPasses": 0,
+        "mistPasses": 0,
+        "blossomPasses": 0,
+        "mastPasses": 0,
+        "insectPasses": 0,
+        "birdPasses": 0,
+        "faunaPasses": 0,
+        "closeDetailTiles": 0,
+        "closeInsectTiles": 0,
+        "closeFaunaTiles": 0,
+        "treeDraws": 845,
+        "jungleUnderstoryCalls": 306,
+        "fadeWrappersCreated": 0,
+        "fadeWrappersReused": 0
+      }
+    },
+    {
+      "key": "district-dusk",
+      "label": "District · 17:45 footprint shadow",
+      "hash": "1144aa8fa0534953",
+      "hour": 17.75,
+      "day": null,
+      "level": 2,
+      "zoom": 0.42,
+      "entityShadows": 0,
+      "buildingShadows": 0,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 0.42,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 0.42,
+          "closeness": 0.37623727498672266,
+          "distance": 0.6237627250132773,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.08349508612639413,
+          "moteCount": 16,
+          "waterCount": 105,
+          "waterScan": 3210,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 52
+        },
+        "sun": {
+          "hour": 17.75,
+          "elevation": 0.06671119181474598,
+          "altitude": 0.06540312923014312,
+          "azimuth": 3.076142806640006,
+          "direction": [
+            -0.9956393193450414,
+            0.06525764870488088,
+            0.06666172109729088
+          ],
+          "shadowX": 0.9978589232386036,
+          "shadowY": -0.06540312923014313,
+          "step": 3,
+          "horizon": 0.8378125470015901
+        },
+        "light": {
+          "hour": 17.75,
+          "phase": "dusk",
+          "altitude": 0.06540312923014312,
+          "daylight": 0.0817539115376789,
+          "night": 0,
+          "alpha": 0.20024403820374237,
+          "gradientStrength": 0.8691937415397137,
+          "color": "#b75f35",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": 55.8800997013618,
+          "y": -2.637054170559371,
+          "reach": 56,
+          "alpha": 0.1569707592170315,
+          "softness": 0.36905690806873936,
+          "elevation": 0.06671119181474598,
+          "altitude": 0.06540312923014312,
+          "azimuth": 3.076142806640006
+        },
+        "hazeAlpha": 0.08349508612639413,
+        "waterRipples": 0,
+        "ambientMotes": 16,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 12
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "district-noon",
+      "label": "District · 12:00 footprint shadow",
+      "hash": "f3573c58e403da0f",
+      "hour": 12,
+      "day": null,
+      "level": 2,
+      "zoom": 0.42,
+      "entityShadows": 0,
+      "buildingShadows": 0,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 0.42,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 0.42,
+          "closeness": 0.37623727498672266,
+          "distance": 0.6237627250132773,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.08349508612639413,
+          "moteCount": 16,
+          "waterCount": 105,
+          "waterScan": 3210,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 52
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.08349508612639413,
+        "waterRipples": 0,
+        "ambientMotes": 16,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "zoom-1",
+      "label": "Zoom 1 · 0.09x",
+      "hash": "1f75b447043c3779",
+      "hour": null,
+      "day": null,
+      "level": 1,
+      "zoom": 0.09,
+      "entityShadows": 0,
+      "buildingShadows": 0,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 0.09,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(282.054px, 154.404px) scale(0.214286)",
+        "opacity": "0",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 0.09,
+          "closeness": 0,
+          "distance": 1,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.123,
+          "moteCount": 7,
+          "waterCount": 66,
+          "waterScan": 2352,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 16
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.123,
+        "waterRipples": 66,
+        "ambientMotes": 7,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "zoom-2",
+      "label": "Zoom 2 · 0.3x",
+      "hash": "d0010b58e371b564",
+      "hour": null,
+      "day": null,
+      "level": 2,
+      "zoom": 0.3,
+      "entityShadows": 0,
+      "buildingShadows": 0,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 0.3,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 0.3,
+          "closeness": 0.2940575191044768,
+          "distance": 0.7059424808955232,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.09212396049402995,
+          "moteCount": 14,
+          "waterCount": 97,
+          "waterScan": 3034,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 44
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.09212396049402995,
+        "waterRipples": 3,
+        "ambientMotes": 14,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "zoom-3",
+      "label": "Zoom 3 · 0.95x",
+      "hash": "a1efe78deac3b2e8",
+      "hour": null,
+      "day": null,
+      "level": 3,
+      "zoom": 0.95,
+      "entityShadows": 13,
+      "buildingShadows": 13,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 0.95,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 0.95,
+          "closeness": 0.5755871980118129,
+          "distance": 0.4244128019881871,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.06256334420875964,
+          "moteCount": 21,
+          "waterCount": 126,
+          "waterScan": 3672,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 71
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.06256334420875964,
+        "waterRipples": 0,
+        "ambientMotes": 21,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "zoom-4",
+      "label": "Zoom 4 · 2.4x",
+      "hash": "21c900c43a06d961",
+      "hour": null,
+      "day": null,
+      "level": 4,
+      "zoom": 2.4,
+      "entityShadows": 7,
+      "buildingShadows": 7,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 2.4,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 2.4,
+          "closeness": 0.8019389419008212,
+          "distance": 0.19806105809917884,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.03879641110041378,
+          "moteCount": 27,
+          "waterCount": 149,
+          "waterScan": 4178,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 93
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.03879641110041378,
+        "waterRipples": 0,
+        "ambientMotes": 27,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "zoom-5",
+      "label": "Zoom 5 · 5.4x",
+      "hash": "ca8cf82cfa461816",
+      "hour": null,
+      "day": null,
+      "level": 5,
+      "zoom": 5.4,
+      "entityShadows": 5,
+      "buildingShadows": 5,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 5.4,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 5.4,
+          "closeness": 1,
+          "distance": 0,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.018,
+          "moteCount": 32,
+          "waterCount": 170,
+          "waterScan": 4640,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 112
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.018,
+        "waterRipples": 0,
+        "ambientMotes": 32,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "lod-1-2-0",
+      "label": "LOD 1-2 · 0.132× · t=0.00",
+      "hash": "29198deadf9f4f15",
+      "hour": null,
+      "day": null,
+      "level": 1,
+      "zoom": 0.1316,
+      "entityShadows": 26,
+      "buildingShadows": 0,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 0.1316,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 0.1316,
+          "closeness": 0.09280053077768807,
+          "distance": 0.907199469222312,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.11325594426834276,
+          "moteCount": 9,
+          "waterCount": 76,
+          "waterScan": 2572,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 25
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.11325594426834276,
+        "waterRipples": 18,
+        "ambientMotes": 9,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "lod-1-2-1",
+      "label": "LOD 1-2 · 0.136× · t=0.25",
+      "hash": "cfbf7aeaa3aa623d",
+      "hour": null,
+      "day": null,
+      "level": 1,
+      "zoom": 0.1358,
+      "entityShadows": 26,
+      "buildingShadows": 0,
+      "entityLodBlends": 26,
+      "terrain": {
+        "zoom": 0.1358,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 0.1358,
+          "closeness": 0.10047360170661072,
+          "distance": 0.8995263982933893,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.11245027182080587,
+          "moteCount": 10,
+          "waterCount": 76,
+          "waterScan": 2572,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 26
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.11245027182080587,
+        "waterRipples": 11,
+        "ambientMotes": 10,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "lod-1-2-2",
+      "label": "LOD 1-2 · 0.140× · t=0.50",
+      "hash": "352e692338f6df45",
+      "hour": null,
+      "day": null,
+      "level": 2,
+      "zoom": 0.14,
+      "entityShadows": 26,
+      "buildingShadows": 0,
+      "entityLodBlends": 26,
+      "terrain": {
+        "zoom": 0.14,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 0.14,
+          "closeness": 0.10791293833835178,
+          "distance": 0.8920870616616482,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.11166914147447306,
+          "moteCount": 10,
+          "waterCount": 77,
+          "waterScan": 2594,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 26
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.11166914147447306,
+        "waterRipples": 10,
+        "ambientMotes": 10,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "lod-1-2-3",
+      "label": "LOD 1-2 · 0.144× · t=0.75",
+      "hash": "aa58344f27a39a16",
+      "hour": null,
+      "day": null,
+      "level": 2,
+      "zoom": 0.14420000000000002,
+      "entityShadows": 26,
+      "buildingShadows": 0,
+      "entityLodBlends": 26,
+      "terrain": {
+        "zoom": 0.14420000000000002,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 0.14420000000000002,
+          "closeness": 0.11513236059076282,
+          "distance": 0.8848676394092372,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.1109111021379699,
+          "moteCount": 10,
+          "waterCount": 78,
+          "waterScan": 2616,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 27
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.1109111021379699,
+        "waterRipples": 5,
+        "ambientMotes": 10,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "lod-1-2-4",
+      "label": "LOD 1-2 · 0.148× · t=1.00",
+      "hash": "d1fa196b80303a51",
+      "hour": null,
+      "day": null,
+      "level": 2,
+      "zoom": 0.14840000000000003,
+      "entityShadows": 0,
+      "buildingShadows": 0,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 0.14840000000000003,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 0.14840000000000003,
+          "closeness": 0.12214449780738482,
+          "distance": 0.8778555021926152,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.11017482773022459,
+          "moteCount": 10,
+          "waterCount": 79,
+          "waterScan": 2638,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 28
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.11017482773022459,
+        "waterRipples": 5,
+        "ambientMotes": 10,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "lod-2-3-0",
+      "label": "LOD 2-3 · 0.517× · t=0.00",
+      "hash": "f05e98f95a866086",
+      "hour": null,
+      "day": null,
+      "level": 2,
+      "zoom": 0.517,
+      "entityShadows": 0,
+      "buildingShadows": 0,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 0.517,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 0.517,
+          "closeness": 0.4269873181433844,
+          "distance": 0.5730126818566156,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.07816633159494463,
+          "moteCount": 18,
+          "waterCount": 110,
+          "waterScan": 3320,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 57
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.07816633159494463,
+        "waterRipples": 0,
+        "ambientMotes": 18,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "lod-2-3-1",
+      "label": "LOD 2-3 · 0.534× · t=0.25",
+      "hash": "d6e41a5e59564d0f",
+      "hour": null,
+      "day": null,
+      "level": 2,
+      "zoom": 0.5335000000000001,
+      "entityShadows": 24,
+      "buildingShadows": 26,
+      "entityLodBlends": 50,
+      "terrain": {
+        "zoom": 0.5335000000000001,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 0.5335000000000001,
+          "closeness": 0.4346603890723071,
+          "distance": 0.5653396109276929,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.07736065914740775,
+          "moteCount": 18,
+          "waterCount": 111,
+          "waterScan": 3342,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 58
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.07736065914740775,
+        "waterRipples": 0,
+        "ambientMotes": 18,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "lod-2-3-2",
+      "label": "LOD 2-3 · 0.550× · t=0.50",
+      "hash": "35e21bfe2d7c708f",
+      "hour": null,
+      "day": null,
+      "level": 3,
+      "zoom": 0.55,
+      "entityShadows": 24,
+      "buildingShadows": 26,
+      "entityLodBlends": 50,
+      "terrain": {
+        "zoom": 0.55,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 0.55,
+          "closeness": 0.44209972570404815,
+          "distance": 0.5579002742959518,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.07657952880107494,
+          "moteCount": 18,
+          "waterCount": 112,
+          "waterScan": 3364,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 58
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.07657952880107494,
+        "waterRipples": 0,
+        "ambientMotes": 18,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "lod-2-3-3",
+      "label": "LOD 2-3 · 0.567× · t=0.75",
+      "hash": "9794b318bcadcf17",
+      "hour": null,
+      "day": null,
+      "level": 3,
+      "zoom": 0.5665,
+      "entityShadows": 24,
+      "buildingShadows": 26,
+      "entityLodBlends": 50,
+      "terrain": {
+        "zoom": 0.5665,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 0.5665,
+          "closeness": 0.44931914795645916,
+          "distance": 0.5506808520435409,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.07582148946457179,
+          "moteCount": 18,
+          "waterCount": 113,
+          "waterScan": 3386,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 59
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.07582148946457179,
+        "waterRipples": 0,
+        "ambientMotes": 18,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "lod-2-3-4",
+      "label": "LOD 2-3 · 0.583× · t=1.00",
+      "hash": "5f2ec2d5bcd50b28",
+      "hour": null,
+      "day": null,
+      "level": 3,
+      "zoom": 0.5830000000000001,
+      "entityShadows": 23,
+      "buildingShadows": 24,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 0.5830000000000001,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 0.5830000000000001,
+          "closeness": 0.45633128517308114,
+          "distance": 0.5436687148269188,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.07508521505682647,
+          "moteCount": 18,
+          "waterCount": 113,
+          "waterScan": 3386,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 60
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.07508521505682647,
+        "waterRipples": 0,
+        "ambientMotes": 18,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "lod-3-4-0",
+      "label": "LOD 3-4 · 1.457× · t=0.00",
+      "hash": "b75bb5558f81292f",
+      "hour": null,
+      "day": null,
+      "level": 3,
+      "zoom": 1.4569999999999999,
+      "entityShadows": 10,
+      "buildingShadows": 10,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 1.4569999999999999,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 1.4569999999999999,
+          "closeness": 0.6800417242738893,
+          "distance": 0.3199582757261107,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.05159561895124162,
+          "moteCount": 24,
+          "waterCount": 137,
+          "waterScan": 3914,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 81
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.05159561895124162,
+        "waterRipples": 0,
+        "ambientMotes": 24,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "lod-3-4-1",
+      "label": "LOD 3-4 · 1.503× · t=0.25",
+      "hash": "169536b32732aa6a",
+      "hour": null,
+      "day": null,
+      "level": 3,
+      "zoom": 1.5034999999999998,
+      "entityShadows": 20,
+      "buildingShadows": 10,
+      "entityLodBlends": 20,
+      "terrain": {
+        "zoom": 1.5034999999999998,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 1.5034999999999998,
+          "closeness": 0.687714795202812,
+          "distance": 0.312285204797188,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.05078994650370473,
+          "moteCount": 24,
+          "waterCount": 138,
+          "waterScan": 3936,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 82
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.05078994650370473,
+        "waterRipples": 0,
+        "ambientMotes": 24,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "lod-3-4-2",
+      "label": "LOD 3-4 · 1.550× · t=0.50",
+      "hash": "f745f5c0a3007805",
+      "hour": null,
+      "day": null,
+      "level": 4,
+      "zoom": 1.55,
+      "entityShadows": 18,
+      "buildingShadows": 10,
+      "entityLodBlends": 19,
+      "terrain": {
+        "zoom": 1.55,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 1.55,
+          "closeness": 0.695154131834553,
+          "distance": 0.304845868165447,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.05000881615737193,
+          "moteCount": 24,
+          "waterCount": 138,
+          "waterScan": 3936,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 83
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.05000881615737193,
+        "waterRipples": 0,
+        "ambientMotes": 24,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "lod-3-4-3",
+      "label": "LOD 3-4 · 1.597× · t=0.75",
+      "hash": "a11a823a6259345e",
+      "hour": null,
+      "day": null,
+      "level": 4,
+      "zoom": 1.5965000000000003,
+      "entityShadows": 18,
+      "buildingShadows": 10,
+      "entityLodBlends": 19,
+      "terrain": {
+        "zoom": 1.5965000000000003,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 1.5965000000000003,
+          "closeness": 0.7023735540869641,
+          "distance": 0.2976264459130359,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.04925077682086877,
+          "moteCount": 25,
+          "waterCount": 139,
+          "waterScan": 3958,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 83
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.04925077682086877,
+        "waterRipples": 0,
+        "ambientMotes": 25,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "lod-3-4-4",
+      "label": "LOD 3-4 · 1.643× · t=1.00",
+      "hash": "3d1adfa436958759",
+      "hour": null,
+      "day": null,
+      "level": 4,
+      "zoom": 1.6430000000000002,
+      "entityShadows": 9,
+      "buildingShadows": 10,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 1.6430000000000002,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 1.6430000000000002,
+          "closeness": 0.7093856913035861,
+          "distance": 0.2906143086964139,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.04851450241312346,
+          "moteCount": 25,
+          "waterCount": 140,
+          "waterScan": 3980,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 84
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.04851450241312346,
+        "waterRipples": 0,
+        "ambientMotes": 25,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "lod-4-5-0",
+      "label": "LOD 4-5 · 4.136× · t=0.00",
+      "hash": "fcc1bc8e0a96e826",
+      "hour": null,
+      "day": null,
+      "level": 4,
+      "zoom": 4.136,
+      "entityShadows": 5,
+      "buildingShadows": 5,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 4.136,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 4.136,
+          "closeness": 0.9348687409397287,
+          "distance": 0.06513125906027128,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.024838782201328485,
+          "moteCount": 30,
+          "waterCount": 163,
+          "waterScan": 4486,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 106
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.024838782201328485,
+        "waterRipples": 0,
+        "ambientMotes": 30,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "lod-4-5-1",
+      "label": "LOD 4-5 · 4.268× · t=0.25",
+      "hash": "998e10e140983716",
+      "hour": null,
+      "day": null,
+      "level": 4,
+      "zoom": 4.268000000000001,
+      "entityShadows": 5,
+      "buildingShadows": 5,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 4.268000000000001,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 4.268000000000001,
+          "closeness": 0.9425418118686515,
+          "distance": 0.05745818813134851,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.024033109753791592,
+          "moteCount": 31,
+          "waterCount": 164,
+          "waterScan": 4508,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 106
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.024033109753791592,
+        "waterRipples": 0,
+        "ambientMotes": 31,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "lod-4-5-2",
+      "label": "LOD 4-5 · 4.400× · t=0.50",
+      "hash": "f1c6e4fc4fe80deb",
+      "hour": null,
+      "day": null,
+      "level": 5,
+      "zoom": 4.4,
+      "entityShadows": 5,
+      "buildingShadows": 5,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 4.4,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 4.4,
+          "closeness": 0.9499811485003924,
+          "distance": 0.05001885149960761,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.0232519794074588,
+          "moteCount": 31,
+          "waterCount": 165,
+          "waterScan": 4530,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 107
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.0232519794074588,
+        "waterRipples": 0,
+        "ambientMotes": 31,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "lod-4-5-3",
+      "label": "LOD 4-5 · 4.532× · t=0.75",
+      "hash": "930ec97b95fd5ce1",
+      "hour": null,
+      "day": null,
+      "level": 5,
+      "zoom": 4.532,
+      "entityShadows": 5,
+      "buildingShadows": 5,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 4.532,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 4.532,
+          "closeness": 0.9572005707528035,
+          "distance": 0.042799429247196485,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.02249394007095563,
+          "moteCount": 31,
+          "waterCount": 166,
+          "waterScan": 4552,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 108
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.02249394007095563,
+        "waterRipples": 0,
+        "ambientMotes": 31,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    },
+    {
+      "key": "lod-4-5-4",
+      "label": "LOD 4-5 · 4.664× · t=1.00",
+      "hash": "9db30a297b5b763f",
+      "hour": null,
+      "day": null,
+      "level": 5,
+      "zoom": 4.664000000000001,
+      "entityShadows": 5,
+      "buildingShadows": 5,
+      "entityLodBlends": 0,
+      "terrain": {
+        "zoom": 4.664000000000001,
+        "renderScale": 1,
+        "canvas": {
+          "width": 586,
+          "height": 481
+        },
+        "transform": "translate(0px, 0px) scale(1)",
+        "opacity": "1",
+        "layer": {
+          "width": 586,
+          "height": 481
+        }
+      },
+      "optical": {
+        "budget": {
+          "zoom": 4.664000000000001,
+          "closeness": 0.9642127079694255,
+          "distance": 0.03578729203057451,
+          "quality": 1,
+          "particles": 1,
+          "reducedMotion": false,
+          "fog": false,
+          "wet": false,
+          "hazeAlpha": 0.021757665663210322,
+          "moteCount": 31,
+          "waterCount": 166,
+          "waterScan": 4552,
+          "waterStride": 2,
+          "fogBanks": 0,
+          "nightLightCount": 109
+        },
+        "sun": {
+          "hour": 12,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966,
+          "direction": [
+            3.2046921849152113e-17,
+            0.5233659512516495,
+            0.852108021949363
+          ],
+          "shadowX": -6.123233995736766e-17,
+          "shadowY": -1,
+          "step": 0.6449114838246277,
+          "horizon": 1
+        },
+        "light": {
+          "hour": 12,
+          "phase": "day",
+          "altitude": 1,
+          "daylight": 1,
+          "night": 0,
+          "alpha": 0,
+          "gradientStrength": 0,
+          "color": "#13233d",
+          "season": "summer"
+        },
+        "shadow": {
+          "x": -1.532278075093168e-15,
+          "y": -18.017279999999996,
+          "reach": 25.023999999999997,
+          "alpha": 0.27,
+          "softness": 0,
+          "elevation": 1.02,
+          "altitude": 1,
+          "azimuth": 1.5707963267948966
+        },
+        "hazeAlpha": 0.021757665663210322,
+        "waterRipples": 0,
+        "ambientMotes": 31,
+        "ambientKind": "dust",
+        "fogBanks": 0,
+        "nightLights": 0
+      },
+      "forest": null,
+      "jungle": null
+    }
+  ],
+  "fogPixels": {
+    "clear": {
+      "mean": 102.70349447486323,
+      "variance": 749.276475515022,
+      "samples": 2009
+    },
+    "fog": {
+      "mean": 110.0466637132902,
+      "variance": 712.836601428251,
+      "samples": 2009
+    }
+  },
+  "buildingPixels": {
+    "noon": {
+      "mean": 114.10247605774049,
+      "variance": 1377.559516802985,
+      "samples": 2009
+    },
+    "dusk": {
+      "mean": 114.85725823792986,
+      "variance": 989.1676632282433,
+      "samples": 2009
+    },
+    "night": {
+      "mean": 81.01499651567924,
+      "variance": 492.96252394299245,
+      "samples": 2009
+    }
+  },
+  "waterPixels": {
+    "share": 0.5206025697828977,
+    "samples": 4514
+  },
+  "waterCrop": {
+    "a": {
+      "blue": 62785,
+      "signature": 3055120554
+    },
+    "b": {
+      "blue": 62785,
+      "signature": 4227040021
+    }
+  },
+  "cameraWindows": {
+    "manual": [
+      {
+        "window": "1→2",
+        "frames": 7,
+        "maxStep": 0.18359374999999944
+      },
+      {
+        "window": "2→3",
+        "frames": 7,
+        "maxStep": 0.1835937499999994
+      },
+      {
+        "window": "3→4",
+        "frames": 7,
+        "maxStep": 0.18359375
+      }
+    ],
+    "raf": [
+      {
+        "window": "1→2",
+        "frames": 7,
+        "maxStep": 0.18359374999999944
+      },
+      {
+        "window": "2→3",
+        "frames": 7,
+        "maxStep": 0.1835937499999994
+      },
+      {
+        "window": "3→4",
+        "frames": 7,
+        "maxStep": 0.18359375
+      }
+    ]
+  },
+  "forestFadePixels": [
+    {
+      "zoom": 0.46,
+      "mean": 95.52025334514909,
+      "hash": "b44f32eb6e7b42e8",
+      "forest": {
+        "stats": {
+          "revision": 26,
+          "at": 1796644202825,
+          "detailTiles": 725,
+          "detailPasses": 0,
+          "canopyPasses": 0,
+          "understoryPasses": 0,
+          "mistPasses": 0,
+          "blossomPasses": 0,
+          "mastPasses": 0,
+          "insectPasses": 0,
+          "birdPasses": 0,
+          "faunaPasses": 0,
+          "closeDetailTiles": 0,
+          "closeInsectTiles": 0,
+          "closeFaunaTiles": 0,
+          "treeDraws": 347,
+          "jungleUnderstoryCalls": 0,
+          "fadeWrappersCreated": 1,
+          "fadeWrappersReused": 35
+        },
+        "tiers": {
+          "detailStep": 2,
+          "referenceDetailStep": 2,
+          "treeBlend": 0,
+          "clusterLod": "canopy",
+          "detailFade": 0
+        },
+        "frameP95": 17.1,
+        "sampledFrames": 73
+      }
+    },
+    {
+      "zoom": 0.49,
+      "mean": 88.77431431103238,
+      "hash": "9c35548f7e137ca3",
+      "forest": {
+        "stats": {
+          "revision": 27,
+          "at": 1796644207558,
+          "detailTiles": 621,
+          "detailPasses": 280,
+          "canopyPasses": 0,
+          "understoryPasses": 62,
+          "mistPasses": 0,
+          "blossomPasses": 0,
+          "mastPasses": 0,
+          "insectPasses": 0,
+          "birdPasses": 0,
+          "faunaPasses": 0,
+          "closeDetailTiles": 0,
+          "closeInsectTiles": 0,
+          "closeFaunaTiles": 0,
+          "treeDraws": 1128,
+          "jungleUnderstoryCalls": 0,
+          "fadeWrappersCreated": 2,
+          "fadeWrappersReused": 783
+        },
+        "tiers": {
+          "detailStep": 2,
+          "referenceDetailStep": 2,
+          "treeBlend": 0.49999999999999956,
+          "clusterLod": "canopy",
+          "detailFade": 0.49999999999999956
+        },
+        "frameP95": 17,
+        "sampledFrames": 73
+      }
+    },
+    {
+      "zoom": 0.5,
+      "mean": 88.71231958351812,
+      "hash": "2a37a7687461d256",
+      "forest": {
+        "stats": {
+          "revision": 28,
+          "at": 1796644210826,
+          "detailTiles": 621,
+          "detailPasses": 280,
+          "canopyPasses": 0,
+          "understoryPasses": 62,
+          "mistPasses": 0,
+          "blossomPasses": 0,
+          "mastPasses": 0,
+          "insectPasses": 0,
+          "birdPasses": 0,
+          "faunaPasses": 0,
+          "closeDetailTiles": 0,
+          "closeInsectTiles": 0,
+          "closeFaunaTiles": 0,
+          "treeDraws": 1128,
+          "jungleUnderstoryCalls": 0,
+          "fadeWrappersCreated": 2,
+          "fadeWrappersReused": 768
+        },
+        "tiers": {
+          "detailStep": 2,
+          "referenceDetailStep": 2,
+          "treeBlend": 0.6666666666666664,
+          "clusterLod": "canopy",
+          "detailFade": 0.6666666666666664
+        },
+        "frameP95": 17,
+        "sampledFrames": 72
+      }
+    },
+    {
+      "zoom": 0.52,
+      "mean": 95.68034421798848,
+      "hash": "06d1f98c8a6d6692",
+      "forest": {
+        "stats": {
+          "revision": 29,
+          "at": 1796644214141,
+          "detailTiles": 621,
+          "detailPasses": 280,
+          "canopyPasses": 0,
+          "understoryPasses": 62,
+          "mistPasses": 0,
+          "blossomPasses": 0,
+          "mastPasses": 0,
+          "insectPasses": 0,
+          "birdPasses": 0,
+          "faunaPasses": 0,
+          "closeDetailTiles": 0,
+          "closeInsectTiles": 0,
+          "closeFaunaTiles": 0,
+          "treeDraws": 853,
+          "jungleUnderstoryCalls": 0,
+          "fadeWrappersCreated": 0,
+          "fadeWrappersReused": 0
+        },
+        "tiers": {
+          "detailStep": 2,
+          "referenceDetailStep": 2,
+          "treeBlend": 1,
+          "clusterLod": "canopy",
+          "detailFade": 1
+        },
+        "frameP95": 17.2,
+        "sampledFrames": 72
+      }
+    },
+    {
+      "zoom": 0.55,
+      "mean": 95.41084457244135,
+      "hash": "a67991053b8447c9",
+      "forest": {
+        "stats": {
+          "revision": 30,
+          "at": 1796644217625,
+          "detailTiles": 525,
+          "detailPasses": 280,
+          "canopyPasses": 0,
+          "understoryPasses": 62,
+          "mistPasses": 0,
+          "blossomPasses": 0,
+          "mastPasses": 0,
+          "insectPasses": 0,
+          "birdPasses": 0,
+          "faunaPasses": 0,
+          "closeDetailTiles": 0,
+          "closeInsectTiles": 0,
+          "closeFaunaTiles": 0,
+          "treeDraws": 757,
+          "jungleUnderstoryCalls": 0,
+          "fadeWrappersCreated": 0,
+          "fadeWrappersReused": 0
+        },
+        "tiers": {
+          "detailStep": 2,
+          "referenceDetailStep": 2,
+          "treeBlend": 1,
+          "clusterLod": "canopy",
+          "detailFade": 1
+        },
+        "frameP95": 17,
+        "sampledFrames": 72
+      }
+    },
+    {
+      "zoom": 0.58,
+      "mean": 94.58432069118302,
+      "hash": "16966a0867998616",
+      "forest": {
+        "stats": {
+          "revision": 31,
+          "at": 1796644220940,
+          "detailTiles": 525,
+          "detailPasses": 280,
+          "canopyPasses": 0,
+          "understoryPasses": 62,
+          "mistPasses": 0,
+          "blossomPasses": 0,
+          "mastPasses": 0,
+          "insectPasses": 0,
+          "birdPasses": 0,
+          "faunaPasses": 0,
+          "closeDetailTiles": 0,
+          "closeInsectTiles": 0,
+          "closeFaunaTiles": 0,
+          "treeDraws": 757,
+          "jungleUnderstoryCalls": 0,
+          "fadeWrappersCreated": 0,
+          "fadeWrappersReused": 0
+        },
+        "tiers": {
+          "detailStep": 2,
+          "referenceDetailStep": 2,
+          "treeBlend": 1,
+          "clusterLod": "canopy",
+          "detailFade": 1
+        },
+        "frameP95": 17.1,
+        "sampledFrames": 72
+      }
+    },
+    {
+      "zoom": 0.6,
+      "mean": 94.47559503766064,
+      "hash": "8d17ce3e75471b81",
+      "forest": {
+        "stats": {
+          "revision": 32,
+          "at": 1796644224390,
+          "detailTiles": 437,
+          "detailPasses": 297,
+          "canopyPasses": 0,
+          "understoryPasses": 43,
+          "mistPasses": 0,
+          "blossomPasses": 0,
+          "mastPasses": 0,
+          "insectPasses": 0,
+          "birdPasses": 0,
+          "faunaPasses": 0,
+          "closeDetailTiles": 0,
+          "closeInsectTiles": 0,
+          "closeFaunaTiles": 0,
+          "treeDraws": 653,
+          "jungleUnderstoryCalls": 0,
+          "fadeWrappersCreated": 0,
+          "fadeWrappersReused": 0
+        },
+        "tiers": {
+          "detailStep": 2,
+          "referenceDetailStep": 2,
+          "treeBlend": 1,
+          "clusterLod": "canopy",
+          "detailFade": 1
+        },
+        "frameP95": 17.2,
+        "sampledFrames": 73
+      }
+    }
+  ],
+  "jungleUnderstory": {
+    "hash": "46476a17ebad86f4",
+    "stats": {
+      "revision": 36,
+      "at": 1796644232161,
+      "detailTiles": 525,
+      "detailPasses": 280,
+      "canopyPasses": 0,
+      "understoryPasses": 0,
+      "mistPasses": 0,
+      "blossomPasses": 0,
+      "mastPasses": 0,
+      "insectPasses": 0,
+      "birdPasses": 0,
+      "faunaPasses": 0,
+      "closeDetailTiles": 0,
+      "closeInsectTiles": 0,
+      "closeFaunaTiles": 0,
+      "treeDraws": 845,
+      "jungleUnderstoryCalls": 306,
+      "fadeWrappersCreated": 0,
+      "fadeWrappersReused": 0
+    }
+  },
+  "partialFog": {
+    "0.49": {
+      "centre": 83.56884964539003,
+      "corner": 15.219807733333276,
+      "build": {
+        "serial": 34,
+        "staged": true
+      }
+    },
+    "0.52": {
+      "centre": 86.4297500272777,
+      "corner": 15.5888562666666,
+      "build": {
+        "serial": 35,
+        "staged": true
+      }
+    }
+  },
+  "bakeParity": [
+    {
+      "zoom": 0.52,
+      "width": 586,
+      "height": 481,
+      "hash": 1774858218,
+      "afterHash": 1774858218,
+      "mismatches": 0,
+      "buildProof": {
+        "serialBefore": 39,
+        "serialAfter": 40,
+        "staged": true,
+        "stats": {
+          "revision": 39,
+          "at": 1796644236074,
+          "detailTiles": 621,
+          "detailPasses": 280,
+          "canopyPasses": 0,
+          "understoryPasses": 62,
+          "mistPasses": 0,
+          "blossomPasses": 0,
+          "mastPasses": 0,
+          "insectPasses": 0,
+          "birdPasses": 0,
+          "faunaPasses": 0,
+          "closeDetailTiles": 0,
+          "closeInsectTiles": 0,
+          "closeFaunaTiles": 0,
+          "treeDraws": 853,
+          "jungleUnderstoryCalls": 0,
+          "fadeWrappersCreated": 0,
+          "fadeWrappersReused": 0
+        }
+      }
+    },
+    {
+      "zoom": 0.55,
+      "width": 586,
+      "height": 481,
+      "hash": 3481319077,
+      "afterHash": 3481319077,
+      "mismatches": 0,
+      "buildProof": {
+        "serialBefore": 41,
+        "serialAfter": 42,
+        "staged": true,
+        "stats": {
+          "revision": 41,
+          "at": 1796644238774,
+          "detailTiles": 525,
+          "detailPasses": 280,
+          "canopyPasses": 0,
+          "understoryPasses": 62,
+          "mistPasses": 0,
+          "blossomPasses": 0,
+          "mastPasses": 0,
+          "insectPasses": 0,
+          "birdPasses": 0,
+          "faunaPasses": 0,
+          "closeDetailTiles": 0,
+          "closeInsectTiles": 0,
+          "closeFaunaTiles": 0,
+          "treeDraws": 757,
+          "jungleUnderstoryCalls": 0,
+          "fadeWrappersCreated": 0,
+          "fadeWrappersReused": 0
+        }
+      }
+    },
+    {
+      "zoom": 0.58,
+      "width": 586,
+      "height": 481,
+      "hash": 762790235,
+      "afterHash": 762790235,
+      "mismatches": 0,
+      "buildProof": {
+        "serialBefore": 43,
+        "serialAfter": 44,
+        "staged": true,
+        "stats": {
+          "revision": 43,
+          "at": 1796644241523,
+          "detailTiles": 525,
+          "detailPasses": 280,
+          "canopyPasses": 0,
+          "understoryPasses": 62,
+          "mistPasses": 0,
+          "blossomPasses": 0,
+          "mastPasses": 0,
+          "insectPasses": 0,
+          "birdPasses": 0,
+          "faunaPasses": 0,
+          "closeDetailTiles": 0,
+          "closeInsectTiles": 0,
+          "closeFaunaTiles": 0,
+          "treeDraws": 757,
+          "jungleUnderstoryCalls": 0,
+          "fadeWrappersCreated": 0,
+          "fadeWrappersReused": 0
+        }
+      }
+    }
+  ],
+  "wrapperPixels": [
+    {
+      "zoom": 0.52,
+      "bakeFade": 1,
+      "fade": 0.35,
+      "raw": {
+        "hash": 4125617077,
+        "alpha": 0.27999999999999997
+      },
+      "cached": {
+        "hash": 4125617077,
+        "alpha": 0.27999999999999997
+      },
+      "equal": true
+    },
+    {
+      "zoom": 0.55,
+      "bakeFade": 1,
+      "fade": 0.5,
+      "raw": {
+        "hash": 1871635573,
+        "alpha": 0.4
+      },
+      "cached": {
+        "hash": 1871635573,
+        "alpha": 0.4
+      },
+      "equal": true
+    },
+    {
+      "zoom": 0.58,
+      "bakeFade": 1,
+      "fade": 0.65,
+      "raw": {
+        "hash": 2921057397,
+        "alpha": 0.52
+      },
+      "cached": {
+        "hash": 2921057397,
+        "alpha": 0.52
+      },
+      "equal": true
+    },
+    {
+      "zoom": 0.49,
+      "bakeFade": 0.49999999999999956,
+      "fade": 0.49999999999999956,
+      "raw": {
+        "hash": 1871635573,
+        "alpha": 0.3999999999999997
+      },
+      "cached": {
+        "hash": 1871635573,
+        "alpha": 0.3999999999999997
+      },
+      "equal": true
+    }
+  ],
+  "shadowLuma": {
+    "6": {
+      "left": {
+        "mean": 125.151648148148,
+        "dark": 115.79180000000001
+      },
+      "right": {
+        "mean": 129.17196851851858,
+        "dark": 119.7156
+      }
+    },
+    "12": {
+      "left": {
+        "mean": 98.07434444444443,
+        "dark": 70.3286
+      },
+      "right": {
+        "mean": 98.58707175925936,
+        "dark": 61.6896
+      }
+    },
+    "18": {
+      "left": {
+        "mean": 108.57819398148138,
+        "dark": 103.2014
+      },
+      "right": {
+        "mean": 109.01839675925919,
+        "dark": 102.5544
+      }
+    }
+  },
+  "points": {
+    "1.6.1": "Rooftops, district footprints, trees, every visible person and the WebGL ground shader share one daily solar vector and one horizon ramp. A roof now casts the projected hull of its footprint and its sweep, with a per-type body height, a low-sun penumbra, a sky-tinted fill and a contact rim; the frames count the hulls that actually reached the canvas. The sun is on the horizon at 06:00/18:00, so golden hour throws a footprint more than twice the noon reach; the district frames prove the projected bar moves with it. Fog softens and widens every caster without rotating it, and no solar footprint survives below the horizon. Every visible body above the miniature fade threshold and outside the deliberately pool-free district badge band paints one sun-facing ground pool through paintEntityShadow(), counted per frame.",
+    "1.6.2": "The four building frames record dawn, noon, dusk and midnight solar azimuths and elevations.",
+    "1.6.3": "Dusk/midnight frames include roof-anchored warm window lights, and the same-camera composed frame is measurably darker at 23:00 than noon and dusk; the unit test covers the full twilight blend at one-minute resolution.",
+    "1.6.4": "The fog frame and a same-camera, same-zoom clear reference record moving fog banks and a measured screen-luminance lift.",
+    "1.6.5": "The live forest understory and canopy-leaf unit test prove per-tick vegetation movement; the spring hash pair is a smoke check because pollen also moves.",
+    "1.6.6": "Water frame pair records live hydrology ripples over a real shallow sea; floodplain ground is excluded, a cold snowless snap still freezes the surface, and the sampler has a hard examination cap.",
+    "1.6.7": "Pollen, firefly and leaf frames record moving ambient particles. This winter reference frame is snow-covered and records no airborne frost; frost is the clear-air winter case and deliberately yields to snow cover.",
+    "1.6.8": "Every frame records the continuous aerial-perspective alpha; the landscape frame is the strongest.",
+    "1.6.9": "The restored 0.52–0.58 forest band uses the same 2-tile base lattice, full authored canopy and canopy extras as 0.95. The impostor lattice no longer quadruples while visible and is gone by 0.52, and the jungle understory paints at 0.55. Real frame samples at 0.52/0.55/0.58 stay under the full 33 ms p95 budget; the transition bake at 0.49 creates at most eight alpha wrappers and reuses each many times.",
+    "1.6.10": "Every entity LOD boundary is traversed in five frames across a symmetric continuous-zoom window. At 0.14 landscape dots fade into district badges and district bars fade in; at 0.55 district bars fade into authored roofs and badges into bodies; at 1.55 bodies fade into top-down figures; the 4.4 optical boundary is included with no entity double-draw. The centre frames record entityLodBlends > 0 for the three real handoffs; consecutive composed-frame luma deltas stay within 2.5× their median, so no boundary contains a hard optical or entity jump. The production camera is also traced at 60 fps from 0.09 to 5.4 and again through the browser's real rAF loop after a preset target change: both spend at least six consecutive frames in every handoff window with no weight step above 0.2, so a preset click cannot skip the blend. The paired 23:00 fog frames on day 299 and 301 record the continuous night veil (delta under 0.01) and moving fog banks across the calendar boundary."
+  },
+  "zoomTrace": [
+    {
+      "zoom": 0.1337,
+      "target": 5.4,
+      "level": 1,
+      "active": true,
+      "lower": 1,
+      "upper": 2,
+      "weight": 0.04296874999999973
+    },
+    {
+      "zoom": 0.13580000000000003,
+      "target": 5.4,
+      "level": 1,
+      "active": true,
+      "lower": 1,
+      "upper": 2,
+      "weight": 0.15625000000000092
+    },
+    {
+      "zoom": 0.13790000000000002,
+      "target": 5.4,
+      "level": 1,
+      "active": true,
+      "lower": 1,
+      "upper": 2,
+      "weight": 0.31640625000000056
+    },
+    {
+      "zoom": 0.14,
+      "target": 5.4,
+      "level": 2,
+      "active": true,
+      "lower": 1,
+      "upper": 2,
+      "weight": 0.5
+    },
+    {
+      "zoom": 0.1421,
+      "target": 5.4,
+      "level": 2,
+      "active": true,
+      "lower": 1,
+      "upper": 2,
+      "weight": 0.6835937499999993
+    },
+    {
+      "zoom": 0.1442,
+      "target": 5.4,
+      "level": 2,
+      "active": true,
+      "lower": 1,
+      "upper": 2,
+      "weight": 0.8437499999999992
+    },
+    {
+      "zoom": 0.1463,
+      "target": 5.4,
+      "level": 2,
+      "active": true,
+      "lower": 1,
+      "upper": 2,
+      "weight": 0.9570312500000003
+    },
+    {
+      "zoom": 0.1484,
+      "target": 5.4,
+      "level": 2,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 0.52525,
+      "target": 5.4,
+      "level": 2,
+      "active": true,
+      "lower": 2,
+      "upper": 3,
+      "weight": 0.04296874999999973
+    },
+    {
+      "zoom": 0.5335000000000001,
+      "target": 5.4,
+      "level": 2,
+      "active": true,
+      "lower": 2,
+      "upper": 3,
+      "weight": 0.15625000000000092
+    },
+    {
+      "zoom": 0.5417500000000001,
+      "target": 5.4,
+      "level": 2,
+      "active": true,
+      "lower": 2,
+      "upper": 3,
+      "weight": 0.3164062500000006
+    },
+    {
+      "zoom": 0.55,
+      "target": 5.4,
+      "level": 3,
+      "active": true,
+      "lower": 2,
+      "upper": 3,
+      "weight": 0.5
+    },
+    {
+      "zoom": 0.55825,
+      "target": 5.4,
+      "level": 3,
+      "active": true,
+      "lower": 2,
+      "upper": 3,
+      "weight": 0.6835937499999993
+    },
+    {
+      "zoom": 0.5665,
+      "target": 5.4,
+      "level": 3,
+      "active": true,
+      "lower": 2,
+      "upper": 3,
+      "weight": 0.843749999999999
+    },
+    {
+      "zoom": 0.5747500000000001,
+      "target": 5.4,
+      "level": 3,
+      "active": true,
+      "lower": 2,
+      "upper": 3,
+      "weight": 0.9570312500000003
+    },
+    {
+      "zoom": 0.5830000000000001,
+      "target": 5.4,
+      "level": 3,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 1.1277042563334525,
+      "target": 5.4,
+      "level": 3,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 1.48025,
+      "target": 5.4,
+      "level": 3,
+      "active": true,
+      "lower": 3,
+      "upper": 4,
+      "weight": 0.04296875
+    },
+    {
+      "zoom": 1.5035,
+      "target": 5.4,
+      "level": 3,
+      "active": true,
+      "lower": 3,
+      "upper": 4,
+      "weight": 0.15625
+    },
+    {
+      "zoom": 1.52675,
+      "target": 5.4,
+      "level": 3,
+      "active": true,
+      "lower": 3,
+      "upper": 4,
+      "weight": 0.31640625
+    },
+    {
+      "zoom": 1.55,
+      "target": 5.4,
+      "level": 4,
+      "active": true,
+      "lower": 3,
+      "upper": 4,
+      "weight": 0.5
+    },
+    {
+      "zoom": 1.57325,
+      "target": 5.4,
+      "level": 4,
+      "active": true,
+      "lower": 3,
+      "upper": 4,
+      "weight": 0.68359375
+    },
+    {
+      "zoom": 1.5965,
+      "target": 5.4,
+      "level": 4,
+      "active": true,
+      "lower": 3,
+      "upper": 4,
+      "weight": 0.84375
+    },
+    {
+      "zoom": 1.61975,
+      "target": 5.4,
+      "level": 4,
+      "active": true,
+      "lower": 3,
+      "upper": 4,
+      "weight": 0.95703125
+    },
+    {
+      "zoom": 1.643,
+      "target": 5.4,
+      "level": 4,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 2.0678399192536396,
+      "target": 5.4,
+      "level": 4,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 2.4446391259729596,
+      "target": 5.4,
+      "level": 4,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 2.778830042951137,
+      "target": 5.4,
+      "level": 4,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 3.0752307969843296,
+      "target": 5.4,
+      "level": 4,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 3.3381146831947435,
+      "target": 5.4,
+      "level": 4,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 3.5712717743583875,
+      "target": 5.4,
+      "level": 4,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 3.7780635634769486,
+      "target": 5.4,
+      "level": 4,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 3.9614714273915053,
+      "target": 5.4,
+      "level": 4,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 4.124139610151965,
+      "target": 5.4,
+      "level": 4,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 4.268413345845858,
+      "target": 5.4,
+      "level": 4,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 4.396372670514301,
+      "target": 5.4,
+      "level": 4,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 4.5098624106312695,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 4.610518780498728,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 4.699792972019938,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 4.778972076951501,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 4.849197643276276,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 4.911482133229756,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 4.96672352026,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.015718235369727,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.059172649491678,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.097713257442008,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.131895710276659,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.162212826272831,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.189101696032161,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.212949984141936,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.234101518247215,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.252861246113106,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.269499632144618,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.284256556749955,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.297344774765523,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.308952982803739,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.319248539746498,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.328379879606416,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.336478651542787,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.343661617885466,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.35003233753104,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.355682658981294,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.360694044549546,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.365138744826298,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.369080840336832,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.372577165408616,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.375678127568188,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.378428434280998,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.380867737511831,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.383031205398606,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.384950029281567,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.3866518733978275,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.388161273724645,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.389499991721687,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.390687328072265,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.3917404009468495,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.3926743928006715,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.393502769263553,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.394237473277778,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.394889097282933,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.39546703593016,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.395979621527554,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.39643424416945,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.396837458281542,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.397195077117929,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.397512256572476,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.39779356951282,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.398043071708725,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.398264360305278,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.398460625683974,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.398634697459359,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.398789085274403,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.398926014982747,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.39904746073947,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.39915517346306,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.399250706078908,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.3993354359082755,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.399410584525541,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.399477235369985,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.399536349366047,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.39958877877725,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.399635279493531,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.399676521929123,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.39971310068811,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.399745543137004,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.399774317007946,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.399799837142128,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.3998224714706815,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.399842546319247,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.399860351112704,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.3998761425478925,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.399890148294486,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    },
+    {
+      "zoom": 5.4,
+      "target": 5.4,
+      "level": 5,
+      "active": false,
+      "lower": 0,
+      "upper": 0,
+      "weight": 0
+    }
+  ],
+  "rafTrace": 113,
+  "lodBoundaries": [
+    {
+      "lower": 1,
+      "upper": 2,
+      "threshold": 0.14,
+      "window": {
+        "start": 0.1316,
+        "end": 0.14840000000000003
+      },
+      "deltas": [
+        10.08557586805551,
+        10.11527349537032,
+        10.23216574074071,
+        9.927021585648115
+      ],
+      "medianDelta": 10.11527349537032,
+      "maxDelta": 10.23216574074071,
+      "centre": {
+        "zoom": 0.14,
+        "level": 2,
+        "entityLodBlends": 26,
+        "hash": "352e692338f6df45"
+      },
+      "samples": [
+        {
+          "key": "lod-1-2-0",
+          "zoom": 0.1316,
+          "level": 1,
+          "hash": "29198deadf9f4f15",
+          "entityLodBlends": 0
+        },
+        {
+          "key": "lod-1-2-1",
+          "zoom": 0.1358,
+          "level": 1,
+          "hash": "cfbf7aeaa3aa623d",
+          "entityLodBlends": 26
+        },
+        {
+          "key": "lod-1-2-2",
+          "zoom": 0.14,
+          "level": 2,
+          "hash": "352e692338f6df45",
+          "entityLodBlends": 26
+        },
+        {
+          "key": "lod-1-2-3",
+          "zoom": 0.14420000000000002,
+          "level": 2,
+          "hash": "aa58344f27a39a16",
+          "entityLodBlends": 26
+        },
+        {
+          "key": "lod-1-2-4",
+          "zoom": 0.14840000000000003,
+          "level": 2,
+          "hash": "d1fa196b80303a51",
+          "entityLodBlends": 0
+        }
+      ]
+    },
+    {
+      "lower": 2,
+      "upper": 3,
+      "threshold": 0.55,
+      "window": {
+        "start": 0.517,
+        "end": 0.5830000000000001
+      },
+      "deltas": [
+        15.194498321759264,
+        14.637305613425918,
+        15.183309403935162,
+        16.456028327546296
+      ],
+      "medianDelta": 15.194498321759264,
+      "maxDelta": 16.456028327546296,
+      "centre": {
+        "zoom": 0.55,
+        "level": 3,
+        "entityLodBlends": 50,
+        "hash": "35e21bfe2d7c708f"
+      },
+      "samples": [
+        {
+          "key": "lod-2-3-0",
+          "zoom": 0.517,
+          "level": 2,
+          "hash": "f05e98f95a866086",
+          "entityLodBlends": 0
+        },
+        {
+          "key": "lod-2-3-1",
+          "zoom": 0.5335000000000001,
+          "level": 2,
+          "hash": "d6e41a5e59564d0f",
+          "entityLodBlends": 50
+        },
+        {
+          "key": "lod-2-3-2",
+          "zoom": 0.55,
+          "level": 3,
+          "hash": "35e21bfe2d7c708f",
+          "entityLodBlends": 50
+        },
+        {
+          "key": "lod-2-3-3",
+          "zoom": 0.5665,
+          "level": 3,
+          "hash": "9794b318bcadcf17",
+          "entityLodBlends": 50
+        },
+        {
+          "key": "lod-2-3-4",
+          "zoom": 0.5830000000000001,
+          "level": 3,
+          "hash": "5f2ec2d5bcd50b28",
+          "entityLodBlends": 0
+        }
+      ]
+    },
+    {
+      "lower": 3,
+      "upper": 4,
+      "threshold": 1.55,
+      "window": {
+        "start": 1.4569999999999999,
+        "end": 1.6430000000000002
+      },
+      "deltas": [
+        15.605735040509202,
+        15.525390306712994,
+        14.970729137731439,
+        13.911854861111117
+      ],
+      "medianDelta": 15.525390306712994,
+      "maxDelta": 15.605735040509202,
+      "centre": {
+        "zoom": 1.55,
+        "level": 4,
+        "entityLodBlends": 19,
+        "hash": "f745f5c0a3007805"
+      },
+      "samples": [
+        {
+          "key": "lod-3-4-0",
+          "zoom": 1.4569999999999999,
+          "level": 3,
+          "hash": "b75bb5558f81292f",
+          "entityLodBlends": 0
+        },
+        {
+          "key": "lod-3-4-1",
+          "zoom": 1.5034999999999998,
+          "level": 3,
+          "hash": "169536b32732aa6a",
+          "entityLodBlends": 20
+        },
+        {
+          "key": "lod-3-4-2",
+          "zoom": 1.55,
+          "level": 4,
+          "hash": "f745f5c0a3007805",
+          "entityLodBlends": 19
+        },
+        {
+          "key": "lod-3-4-3",
+          "zoom": 1.5965000000000003,
+          "level": 4,
+          "hash": "a11a823a6259345e",
+          "entityLodBlends": 19
+        },
+        {
+          "key": "lod-3-4-4",
+          "zoom": 1.6430000000000002,
+          "level": 4,
+          "hash": "3d1adfa436958759",
+          "entityLodBlends": 0
+        }
+      ]
+    },
+    {
+      "lower": 4,
+      "upper": 5,
+      "threshold": 4.4,
+      "window": {
+        "start": 4.136,
+        "end": 4.664000000000001
+      },
+      "deltas": [
+        11.491131597222251,
+        10.218846093749969,
+        9.180878993055524,
+        9.643229890046214
+      ],
+      "medianDelta": 10.218846093749969,
+      "maxDelta": 11.491131597222251,
+      "centre": {
+        "zoom": 4.4,
+        "level": 5,
+        "entityLodBlends": 0,
+        "hash": "f1c6e4fc4fe80deb"
+      },
+      "samples": [
+        {
+          "key": "lod-4-5-0",
+          "zoom": 4.136,
+          "level": 4,
+          "hash": "fcc1bc8e0a96e826",
+          "entityLodBlends": 0
+        },
+        {
+          "key": "lod-4-5-1",
+          "zoom": 4.268000000000001,
+          "level": 4,
+          "hash": "998e10e140983716",
+          "entityLodBlends": 0
+        },
+        {
+          "key": "lod-4-5-2",
+          "zoom": 4.4,
+          "level": 5,
+          "hash": "f1c6e4fc4fe80deb",
+          "entityLodBlends": 0
+        },
+        {
+          "key": "lod-4-5-3",
+          "zoom": 4.532,
+          "level": 5,
+          "hash": "930ec97b95fd5ce1",
+          "entityLodBlends": 0
+        },
+        {
+          "key": "lod-4-5-4",
+          "zoom": 4.664000000000001,
+          "level": 5,
+          "hash": "9db30a297b5b763f",
+          "entityLodBlends": 0
+        }
+      ]
+    }
+  ],
+  "source": {
+    "mode": "deployed",
+    "url": "https://kings-and-cards.pages.dev",
+    "version": {
+      "version": "3.113.25",
+      "commit": "6e323d22f34252a03d76e9f911c2c237258e982d",
+      "branch": "ulmweb-branch",
+      "builtAt": "2026-12-07T11:38:31.257Z",
+      "source": "github-actions"
+    }
+  },
+  "note": "The proof drives the production Canvas2D path. It does not prove a GPU render or a real-device frame rate."
+}

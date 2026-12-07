@@ -1,8 +1,73 @@
 # Optische Qualität 1.6
 
-**Status:** implemented and verified in Chromium Canvas2D and in the test-only WebGL2 reference path (the shipped game forces Canvas2D), and live in release 3.113.24. The release gate is the same-SHA full browser matrix, the full-strength cold-start comparison (absolute 33 ms p95 gate) and the Pages deploy; production is current only when `/version.json` names the deployed commit. The 60-frame optical proof (including the seven-frame 0.46/0.49/0.50/0.52/0.55/0.58/0.60 forest-fade sequence), the 113-sample production-camera trace, the six-time WebGL player comparison and the live founded-realm proof below are green. The restored 0.52-0.58 band draws the complete authored tier: 2-tile base raster, full canopy and understory, with zero alpha wrappers per bake; the 0.49 transition bake creates 2 wrappers and reuses them about 770 times (the committed reference JSON records the exact count and timestamp). Presented-frame p95 in the committed reference is 16.9/16.9/17.1 ms at 0.52/0.55/0.58; the live run measured 17.2/18.0/16.9 ms (software Canvas2D, not hardware). Absolute p95/draw values for the rest of the matrix remain in the CI artifact and are not re-claimed here.
+**Status:** implemented and verified in Chromium Canvas2D and in the test-only WebGL2 reference path (the shipped game forces Canvas2D), and live in release 3.113.25. The release gate is the same-SHA full browser matrix, the full-strength cold-start comparison (absolute 33 ms p95 gate) and the Pages deploy; production is current only when `/version.json` names the deployed commit. The 60-frame optical proof (including the seven-frame 0.46/0.49/0.50/0.52/0.55/0.58/0.60 forest-fade sequence), the 113-sample production-camera trace, the six-time WebGL player comparison and the live founded-realm 3.113.25 proof below are green. The restored 0.52-0.58 band draws the complete authored tier: 2-tile base raster, full canopy and understory, with zero alpha wrappers per bake; the 0.49 transition bake creates 2 wrappers and reuses them 783 times in the live run (the committed reference JSON records its own count and timestamp). Presented-frame p95 in the committed reference is 17.0/16.9/16.9 ms at 0.52/0.55/0.58; the live run measured 17.1/17.0/17.2 ms (software Canvas2D, not hardware). Absolute p95/draw values for the rest of the matrix remain in the CI artifact and are not re-claimed here.
 
-### Live 3.113.24 proof
+### Live 3.113.25 proof
+
+On 2026-12-07 `/version.json` on `https://kings-and-cards.pages.dev` returned version
+`3.113.25`, commit `6e323d22f34252a03d76e9f911c2c237258e982d`, branch
+`ulmweb-branch`, `builtAt 2026-12-07T11:38:31.257Z`. The same 60-frame optical
+proof then ran against that deployed origin (seed 20261104, 1000x700, render
+scale 1, Canvas2D, clock paused) and recorded the deployed marker in its own
+metadata as `source.mode: deployed`. All 60 frames and all ten point assertions
+passed. There were no page errors; the only diagnostic entries were the known
+AudioContext-until-gesture and Canvas2D `willReadFrequently` warnings.
+
+The player-visible measurements from that live run:
+
+- **1.6.1 / 1.6.2, shadows and sun** — 06:00 and 18:00 put the sun on the
+  horizon (`elevation 0.02`); the 06:15 exterior throws its hull west
+  (`shadow.x -56`) and 17:45 throws it east (`+56`), while noon has
+  `elevation 1.02` and a short northward reach (`shadow.y -18.0`). Six rooftop
+  hulls and six body pools reached the canvas at each of those sun positions.
+  At 23:00 both counters are zero and the shadow alpha is zero; warm windows
+  replace the solar footprint.
+- **1.6.3, time-of-day light** — the same composed scene averaged 114.10 at
+  noon, 114.86 at dusk and 81.01 at 23:00 luma. The 23:00 frame records two
+  roof-anchored window lights.
+- **1.6.4, fog** — the fog frame drew six seeded banks and lifted the scene
+  mean from 102.70 to 110.05 luma at the same camera and zoom; the clear
+  reference had zero banks.
+- **1.6.5 / 1.6.6, wind and water** — the spring wind pair and the water pair
+  each changed their composed frame hash at the same state. The water pair
+  sampled five live hydrology ripples and changed only blue-water pixels:
+  62,785 blue pixels kept the same count but changed signature from
+  `3055120554` to `4227040021`. Floodplain ground is excluded by the sampler.
+- **1.6.7, particles** — spring pollen (23), summer-night fireflies (23) and
+  autumn leaves (23) reached the canvas. The winter reference frame is
+  snow-covered and correctly records `none`; frost is the clear-air winter
+  case and yields to falling snow.
+- **1.6.8, haze** — the aerial wash measured 0.123 at 0.09x, 0.0388 at 2.4x,
+  0.018 at 5.4x and 0.201 in fog, so distance and fog strengthen it without a
+  tier step.
+- **1.6.9, zoom budget** — from 0.09x to 5.4x the motes rose 7/14/21/27/32,
+  water samples 66/97/126/149/170 and night lights 16/44/71/93/112. Fog banks
+  stay at zero in clear weather. The counts are continuous and bounded.
+- **1.6.10, no abrupt changes** — both the manual `updateCamera(1/60)` and the
+  browser rAF path spent seven frames in every 1→2, 2→3 and 3→4 handoff with a
+  largest weight step of 0.18359375. The centre frames painted 26, 50 and 19
+  two-tier entities. Boundary luma medians/maxima were 10.12/10.23,
+  15.19/16.46, 15.53/15.61 and 10.22/11.49, all well below the 2.5× limit. The
+  seven-frame forest fade had a largest step of 6.97 luma. The 0.49 transition
+  created 2 wrappers and reused them 783 times; 0.52/0.55/0.58 created none.
+  Cached-vs-fresh bake parity was 0 mismatches over 586×481 pixels at each of
+  those three bands, and the 0.49 partial-fog frame kept its centre at 83.6
+  luma against a 15.2 fogged corner.
+- **Performance** — presented-frame p95 at 0.52/0.55/0.58 was
+  17.1/17.0/17.2 ms, with 853/757/757 authored tree draws and 62 understory
+  passes; 0.55 and 0.58 remain under the 33 ms full-strength gate. This is
+  software Canvas2D, not a hardware-GPU claim.
+
+The run writes the same sheet and metadata as the committed reference. The live
+metadata is preserved at
+`docs/terrain-reference/optical-quality-live-3.113.25.json`; the reference
+sheet is `docs/terrain-reference/optical-quality.png`. The live
+`deployment-receipt.json` names 1991/1991 full-suite tests, a passed
+`npm run test:e2e` job and the passed first-attempt full browser matrix at the
+same head, run `47811490583`; that matrix includes the 4x-throttled swamp
+cold-start comparison.
+
+### Live 3.113.24 proof (previous release)
 
 On 2026-12-07 the live page `3.113.24` at `b94ffef` (its receipt names `aa5c4a0` as the proven runtime tree) rendered a founded realm (seed 20261104, 1000x700, render scale 1, Canvas2D) at the restored band. At 0.52/0.55/0.58 the live bake reported the same 2-tile base step as 0.95, `treeBlend 1` and `clusterLod "canopy"`. The 0.55 and 0.58 frames each drew 757 authored trees and 62 understory passes; 0.52 drew 853 because its wider view contains more tiles. The 0.55 bake reported **0 wrappers created and 0 reused**: at full detail the bake alpha is 1, so `fadingContext()` returns the raw context. The wrapper path is exercised by the 0.49 transition, which created 2 wrappers and reused them 768 times on this live run; the committed reference records the same order of magnitude. A tropical realm at 0.55 recorded a settled bake with 902 authored tree draws and 310 jungle-understory calls. Presented-frame p95 was 17.2/18.0/16.9 ms at 0.52/0.55/0.58. After the paused probe, resuming the simulation advanced the tick from 62 to 65, with zero page, console or failed-request errors. The evidence is `docs/terrain-reference/live-forest-055.json` plus the settled screenshots `live-forest-055.png` and `live-forest-055-tropical.png`.
 
@@ -473,7 +538,7 @@ long shadow, the same district house at noon and 17:45, the same wood at noon
 and 17:45, a 23:00 fog pair on day 299 and day 301 that pins the continuous
 night veil across the calendar boundary, an open-water pair, the same-scene
 clear reference and fog frame, spring pollen/wind, a summer firefly night,
-autumn leaves, winter frost, all five zoom bands and five frames across each
+autumn leaves, a snow-covered winter frame, all five zoom bands and five frames across each
 of the four tier boundaries (the entity handoff at 0.14/0.55/1.55 and the
 optical-only 4.4 boundary). The water pair also carries a blue-only centre-crop signature,
 and the shadow pair uses a same-hour left/right asymmetry instead of an absolute
@@ -485,9 +550,11 @@ the proof. It writes `optical-quality.png` and `optical-quality.json` to
 settled target. It also compares the composed clear and fog frames' sampled
 luminance, so fog cannot pass on metadata alone.
 
-The latest browser run is recorded in `docs/terrain-reference/optical-quality.json`.
-The deployed live proof is recorded in `docs/terrain-reference/live-forest-055.json`
-and the two settled screenshots beside it.
+The latest local browser run is recorded in `docs/terrain-reference/optical-quality.json`.
+The live 3.113.25 optical proof is `docs/terrain-reference/optical-quality-live-3.113.25.json`;
+the previous forest-band live proof remains in `docs/terrain-reference/live-forest-055.json`
+with its two settled screenshots. Running `OPTICAL_QUALITY_URL=https://kings-and-cards.pages.dev npm run test:optical-quality`
+repeats the live proof and records the deployed `/version.json` marker.
 The deterministic 25-year campaign is run separately from the optical changes
 because the new layer reads the existing simulation without adding a tick path.
 The full suite count is recorded in the release changelog after the final run.
