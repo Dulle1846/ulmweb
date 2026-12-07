@@ -11,6 +11,43 @@ This is the canonical release and change record for the game. It is intentionall
 
 ## 3.113.24 — Wetland route cache and evidence provenance
 
+### .55 forest band — live proof and limits (2026-12-07)
+
+The .55 band is not a new renderer in this release. It is the band restored by
+3.113.22 and verified by 3.113.23, now recorded against the live page 3.113.24
+at `b94ffef` (its receipt names `aa5c4a0` as the proven runtime tree). On a founded seed-20261104 realm at 1000x700 and render
+scale 1 (Canvas2D), the live .52/.55/.58 frames all report detailStep 2 (the
+same base raster as 0.95), `treeBlend 1` and `clusterLod "canopy"`. The .55 and
+.58 frames each draw 757 authored trees and 62 understory passes; .52 draws 853
+because its wider view contains more tiles. The .55 band is the .58 band in
+practice: the same base raster, authored canopy and understory, with no
+.55-only reduction. The .55 bake reports 0 wrappers
+created and 0 reused: at full detail the bake alpha is 1, so `fadingContext()`
+returns the raw context. The wrapper path is exercised by the .49 transition,
+which creates 2 wrappers and reuses them about 770 times; the committed
+reference JSON records the exact count and timestamp. A tropical settled .55
+bake records 902 authored tree draws and 310 jungle-understory calls.
+Presented-frame p95 was 17.2/18.0/16.9 ms at .52/.55/.58, and resuming the
+paused probe advanced the simulation tick 62→65 with no page, console or
+failed-request errors.
+
+The pixel-equivalence proof is the browser optical gate
+(`npm run test:optical-quality`, part of the browser matrix), not `npm test`;
+Node has no Canvas. That gate proves the cached wrapper and raw context produce
+the same faded pixels at .52/.55/.58 and that the real production cache matches
+a fresh bake with zero mismatched pixels. Frame timings are software Chromium
+Canvas2D, not a hardware GPU or a specific low-end-device benchmark. The live
+proof uses settled frames; continuous zoom continuity is covered by the browser
+reference's seven-frame fade. The 0.46-0.52 approach still paints the mass and
+authored layers together as the crossfade; the restored 0.52-0.58 band uses the
+authored layer alone, and no tier reduction remains at .55.
+
+Evidence: `docs/terrain-reference/live-forest-055.json`,
+`live-forest-055.png` and `live-forest-055-tropical.png`. The docs-only deploy
+that carries this record keeps `aa5c4a0` as the runtime head in
+`deployment-receipt.json`; `/version.json` names the docs commit itself. The
+measured live page was `b94ffef`, which serves the same `aa5c4a0` runtime tree.
+
 The exported habitat-score hook reads the current stand instead of the day
 memo, and a realm reset drops both derived fauna caches. The specification
 report separates its generation timestamp from the base-commit date. A
@@ -109,8 +146,8 @@ complete before the band starts: `FOREST_TIER_START = 0.46` and
 `FOREST_TIER_FULL = 0.52` own one continuous handoff. From 0.46 the base raster
 uses the same 2-tile step as 0.58 and 0.95, the authored canopy and its extras
 fade in through the same bake alpha, and the impostor lattice stays coarse
-until the mass layer is effectively gone (blend >= 0.98) before it may become
-dense. By 0.52 the authored canopy is alone. The jungle and temperate
+until the mass layer is effectively gone (blend >= 0.98) before it returns to
+the 2-tile base step. By 0.52 the authored canopy is alone. The jungle and temperate
 understory now fade with the same detail alpha instead of switching on at 0.50,
 so a tropical player crossing that zoom cannot gain a whole fern storey in one
 step.
@@ -118,8 +155,9 @@ step.
 The real browser reference records the restored band at full strength. On a
 1000x700 Canvas2D viewport of a founded realm's ancient wood, 0.52 draws the
 same 2-tile base raster as 0.95, 853 authored tree draws and 62 understory
-passes; 0.55 draws 757 trees and 62 understory passes; 0.58 draws 757 trees. A
-tropical 0.55 bake paints the jungle understory 306 times. Presented-frame p95
+passes; 0.55 draws 757 trees and 62 understory passes; 0.58 draws 757 trees. The
+committed reference records 306 jungle-understory calls for a tropical 0.55
+bake; the live settled run recorded 310. Presented-frame p95
 is 16.9 ms at 0.52, 16.9 ms at 0.55 and 17.1 ms at 0.58 (the committed reference), inside the unchanged
 33 ms budget. The seven-frame fade sweep measures 95.52, 88.77, 88.71, 95.68,
 95.41, 94.58 and 94.48 luma at 0.46/0.49/0.50/0.52/0.55/0.58/0.60: the largest
@@ -127,8 +165,9 @@ consecutive step is 6.97, below the existing 12-luma gate.
 
 The cache diagnostics run on the real bake path, not a microbenchmark. One
 completed 0.52, 0.55 or 0.58 bake creates zero alpha wrappers; the 0.49
-transition bake creates 2 wrappers and reuses them 772 times; the 0.46 bake
-creates 1 and reuses it about 30 times. That replaces the old roughly-one-wrapper-
+transition bake creates 2 wrappers and reuses them about 770 times; the 0.46
+bake creates 1 and reuses it about 30 times. The committed reference JSON
+carries the exact counts and its generation timestamp. That replaces the old roughly-one-wrapper-
 per-tile behaviour. The wrapper pixel harness now exercises a representative
 fade at 0.52, 0.55 and 0.58 as well as the real 0.49 fade; the cached proxy and
 the explicitly faded raw context produce identical pixel hashes and identical
@@ -152,10 +191,11 @@ the pocket.
 
 What remains: the proof runs in software Chromium in this container, so it
 proves the Canvas2D draw path and the composed pixels, not a hardware-GPU frame
-time on a specific low-end device. The 0.46-0.52 approach still paints the mass
-and authored layers together by design; that overlap is the crossfade, and the
-restored 0.52-0.58 band itself draws the authored layer alone. No tier
-reduction is left at 0.55.
+time on a specific low-end device. The real pixel-equivalence assertion is the
+browser optical gate, not the Node `npm test` suite. The 0.46-0.52 approach
+still paints the mass and authored layers together by design; that overlap is
+the crossfade, and the restored 0.52-0.58 band itself draws the authored layer
+alone. No tier reduction is left at 0.55.
 
 ## 3.113.21 — The camera cannot skip the handoff
 

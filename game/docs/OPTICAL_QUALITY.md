@@ -1,6 +1,12 @@
 # Optische Qualität 1.6
 
-**Status:** implemented and verified locally in Chromium Canvas2D and in the test-only WebGL2 reference path (the shipped game forces Canvas2D) as release 3.113.23 (the optical code is unchanged in 3.113.24). Local proof is not a deployment: the release gate is the same-SHA full browser matrix, the full-strength cold-start comparison (absolute 33 ms p95 gate) and the Pages deploy; production is current only when `/version.json` names the deployed commit. The 60-frame optical proof (including the seven-frame 0.46/0.49/0.50/0.52/0.55/0.58/0.60 forest-fade sequence), the 113-sample production-camera trace and the six-time WebGL player comparison are green locally. The restored 0.52-0.58 band now draws the complete authored tier: 2-tile base raster, full canopy and understory, with zero alpha wrappers per bake; the 0.49 transition bake creates 2 wrappers and reuses them 772 times. Presented-frame p95 is 16.9/16.9/17.1 ms at 0.52/0.55/0.58 (the committed reference). Absolute p95/draw values for the rest of the matrix remain in the CI artifact and are not re-claimed here.
+**Status:** implemented and verified in Chromium Canvas2D and in the test-only WebGL2 reference path (the shipped game forces Canvas2D), and live in release 3.113.24. The release gate is the same-SHA full browser matrix, the full-strength cold-start comparison (absolute 33 ms p95 gate) and the Pages deploy; production is current only when `/version.json` names the deployed commit. The 60-frame optical proof (including the seven-frame 0.46/0.49/0.50/0.52/0.55/0.58/0.60 forest-fade sequence), the 113-sample production-camera trace, the six-time WebGL player comparison and the live founded-realm proof below are green. The restored 0.52-0.58 band draws the complete authored tier: 2-tile base raster, full canopy and understory, with zero alpha wrappers per bake; the 0.49 transition bake creates 2 wrappers and reuses them about 770 times (the committed reference JSON records the exact count and timestamp). Presented-frame p95 in the committed reference is 16.9/16.9/17.1 ms at 0.52/0.55/0.58; the live run measured 17.2/18.0/16.9 ms (software Canvas2D, not hardware). Absolute p95/draw values for the rest of the matrix remain in the CI artifact and are not re-claimed here.
+
+### Live 3.113.24 proof
+
+On 2026-12-07 the live page `3.113.24` at `b94ffef` (its receipt names `aa5c4a0` as the proven runtime tree) rendered a founded realm (seed 20261104, 1000x700, render scale 1, Canvas2D) at the restored band. At 0.52/0.55/0.58 the live bake reported the same 2-tile base step as 0.95, `treeBlend 1` and `clusterLod "canopy"`. The 0.55 and 0.58 frames each drew 757 authored trees and 62 understory passes; 0.52 drew 853 because its wider view contains more tiles. The 0.55 bake reported **0 wrappers created and 0 reused**: at full detail the bake alpha is 1, so `fadingContext()` returns the raw context. The wrapper path is exercised by the 0.49 transition, which created 2 wrappers and reused them 768 times on this live run; the committed reference records the same order of magnitude. A tropical realm at 0.55 recorded a settled bake with 902 authored tree draws and 310 jungle-understory calls. Presented-frame p95 was 17.2/18.0/16.9 ms at 0.52/0.55/0.58. After the paused probe, resuming the simulation advanced the tick from 62 to 65, with zero page, console or failed-request errors. The evidence is `docs/terrain-reference/live-forest-055.json` plus the settled screenshots `live-forest-055.png` and `live-forest-055-tropical.png`.
+
+A docs-only deploy can move `/version.json` to a newer commit without changing the runtime; `deployment-receipt.json` keeps `aa5c4a0` as `runtimeHeadSha` and names the docs commit as `headSha`. The live page that was measured was `b94ffef`; its runtime tree is the same `aa5c4a0` tree.
 
 The realm already had a seasonal sun, a cached terrain layer, authored trees,
 weather overlays and five zoom bands. 1.6 does not add a second renderer or a
@@ -197,14 +203,15 @@ jungle understory. The three changes now sit on one continuous tier:
 reaches its 2-tile step at 0.46 and keeps it through the restored band; the
 authored canopy and the understory fade in through the same bake alpha from
 0.46 to 0.52; the impostor lattice keeps its coarse step until the mass layer
-is effectively gone (blend >= 0.98), then becomes dense. At 0.52 the authored
-layer is alone. The understory gate is the fade itself, not a 0.50 threshold,
+is effectively gone (blend >= 0.98), then returns to the 2-tile base step and
+the authored canopy owns the wood. At 0.52 the authored layer is alone. The understory gate is the fade itself, not a 0.50 threshold,
 so the tropical fern storey fades in instead of appearing in one step.
 
 Measured in the real 1000x700 Canvas2D reference on the founded realm's
 ancient wood: 0.52 draws 853 authored trees on the same base tier as 0.95 and
 62 understory passes; 0.55 draws 757 trees and 62 understory passes; 0.58
-draws 757. A tropical 0.55 bake paints the jungle understory 306 times. The
+draws 757. The committed reference records 306 jungle-understory calls for a
+tropical 0.55 bake; the live settled run recorded 310. The
 seven fade frames measure 95.52, 88.77, 88.71, 95.68, 95.41, 94.58 and 94.48
 luma at 0.46/0.49/0.50/0.52/0.55/0.58/0.60; the largest consecutive step is
 6.97, inside the existing 12-luma continuity gate. Presented-frame p95 is
@@ -213,8 +220,10 @@ reference), inside the unchanged 33 ms budget.
 
 The diagnostics count wrappers on a completed bake, not in a benchmark. One
 0.52, 0.55 or 0.58 bake creates zero wrappers; the 0.49 transition bake
-creates 2 and reuses them 772 times; the 0.46 bake creates 1 and reuses it
-about 30 times. The old path allocated roughly one proxy per tile. A pixel harness also
+creates 2 and reuses them about 770 times; the 0.46 bake creates 1 and reuses
+it about 30 times. The old path allocated roughly one proxy per tile. The
+committed reference JSON carries the exact counts and its generation timestamp,
+so these numbers do not need to be hard-coded again. A pixel harness also
 paints through `fadingContext(ctx, fade)` and through the raw context with
 explicitly multiplied alphas at 0.52/0.55/0.58 (representative fades 0.35, 0.5
 and 0.65) and at the real 0.49 fade. Every pair produces the same pixel hash
@@ -236,7 +245,9 @@ The same .50 -> .52 step is back to 95.5 and agrees with 0.55 within 0.3 luma.
 
 What remains: the browser proof is software Chromium in this container, so it
 is a Canvas2D pixel and frame-time proof, not a hardware-GPU benchmark on a
-specific low-end device. The 0.46-0.52 approach still paints the mass and
+specific low-end device. The real pixel-equivalence assertion runs in the
+browser optical gate (`npm run test:optical-quality`), not the Node `npm test`
+suite, which has no Canvas. The 0.46-0.52 approach still paints the mass and
 authored layers together as the crossfade; the restored 0.52-0.58 band itself
 uses the authored layer alone. No tier reduction remains at 0.55.
 
@@ -252,7 +263,7 @@ uses the authored layer alone. No tier reduction remains at 0.55.
 | **1.6.6 Water animation** | Rivers, lakes and other open water carry small highlights that rotate and breathe; floodplain ground is damp land and is deliberately excluded. Ice fades the highlights out continuously between 0.55 and 0.75 cover instead of switching them off at one value, and unexplored cells stay excluded. | `waterRippleSamples()` reads the live hydrology grid and excludes floodplain ground; `drawWaterMotion()` paints a capped sample of arcs over the cached water wash. Each arc advances its start angle with the presentation clock, so the highlight travels instead of ticking in place; a negative sweep is drawn anticlockwise so every arc keeps its short authored 0.78π span instead of running the long way round. | Water A/B frames show a shallow-sea surface; the proof requires a measured blue-water share plus a changed signature of only the blue water pixels in a 320×320 centre crop, so dust motes cannot fake the ripple proof. Unit test asserts live hydrology use, viewport clipping, floodplain exclusion, the 180-sample cap, the hard 6,000-cell examination cap for an empty-water viewport, a changed arc angle between two clock samples at the same hydrology, and the anticlockwise flag plus short span on a real negative-sweep arc. |
 | **1.6.7 Particle effects** | Pollen in spring, dust in summer, leaves in autumn, sparse frost in winter and fireflies on summer nights that fade in and out over a one-hour shoulder. Rain, snow and fog stay owned by weather. | `ambientKind()` / `ambientMotes()` / `drawAmbientMotes()`; deterministic positions and wind response, maximum 34 motes. | Four seasonal frames; unit tests cover kind selection, determinism, wind, the firefly fade, the aerial-colour boundary and the reduced-motion off path. |
 | **1.6.8 View distance / aerial perspective** | The screen edge is hazier than the centre; the effect grows with distance and fog, and turns cool at night. | `aerialPerspectiveFor()` / `drawAerialPerspective()` use one cached screen-sized radial gradient and a maximum alpha of 0.28. | Every frame records `hazeAlpha`; the landscape frame is the strongest; unit test caps fog haze. |
-| **1.6.9 Zoom-dependent optimisation** | Distant views use fewer motes, water samples, body shadows and window lights; close views get the full budget. The authored forest tier is complete before the 0.52 band. The mass/canopy art crossfades over 0.46–0.52, the base raster reaches its 2-tile step at 0.46, the impostor lattice stays coarse until the mass layer is effectively gone and only then becomes dense, and the temperate and jungle understory fade with the same bake alpha. No tier reduction remains at 0.55. | `opticalBudgetFor()` derives counts continuously from zoom/render scale/particle settings; `paintEntityShadow()` accepts a continuous zoom fade instead of a tier switch. Caps: 34 motes, 180 water samples, 6,000 examined water cells, 7 fog banks, 120 night lights. | Seven fade frames and five budget frames record the tier; the test asserts the 0.52/0.55/0.58 bakes use the same base step as 0.95, draw the understory, create zero wrappers and stay under the 33 ms p95 gate. Unit tests prove the tier constants, the fade bands and that a zero-fade body pool paints nothing while a partial fade still reaches the canvas. |
+| **1.6.9 Zoom-dependent optimisation** | Distant views use fewer motes, water samples, body shadows and window lights; close views get the full budget. The authored forest tier is complete before the 0.52 band. The mass/canopy art crossfades over 0.46–0.52, the base raster reaches its 2-tile step at 0.46, the impostor lattice stays coarse until the mass layer is effectively gone and then returns to the 2-tile base step, and the temperate and jungle understory fade with the same bake alpha. No tier reduction remains at 0.55. | `opticalBudgetFor()` derives counts continuously from zoom/render scale/particle settings; `paintEntityShadow()` accepts a continuous zoom fade instead of a tier switch. Caps: 34 motes, 180 water samples, 6,000 examined water cells, 7 fog banks, 120 night lights. | Seven fade frames and five budget frames record the tier; the test asserts the 0.52/0.55/0.58 bakes use the same base step as 0.95, draw the understory, create zero wrappers and stay under the 33 ms p95 gate. Unit tests prove the tier constants, the fade bands and that a zero-fade body pool paints nothing while a partial fade still reaches the canvas. |
 | **1.6.10 No abrupt visual changes** | Preset changes and wheel zoom keep the old terrain raster while the next one is staged; the whole authored forest detail bakes through continuous ramps (forest detail 0.46–0.52, blossoms 0.60–0.66, mast 0.78–0.84, mist 0.82–0.88, close study 2.75–2.85), map contours fade over 0.52–0.58 and the coastal rim over 0.76–0.84; the optical budget is a continuous function, not a threshold table; district bars, authored roofs, badges, bodies, interiors and health bars cross-fade across every entity tier boundary; tree impostors cross-fade into authored crowns over 0.46–0.52 and the base raster reaches its 2-tile step at 0.46; miniature body shadows fade with the cell size instead of switching at a zoom tier; fog banks never teleport; moving the sun re-bakes the canopy shade in the same staged raster instead of flashing bare ground; sunrise and sunset shadows fade continuously instead of popping at a clock boundary. | Existing `updateCamera()` interpolation with shared per-window gates from `core/entity-lod.js`, so a preset jump spends at least seven frames in each handoff instead of crossing it in one frame; the symmetric ±6% window and complementary alpha/scale in `entityLodAt()` / `drawEntity()` (`entities.js`); continuous optical budgets; one continuous solar horizon ramp and solar penumbra shared by every caster; offscreen fog wrap; cached shadow fill strings and one `buildingShadowHeightFor()` owner. Both the detail and overlay settle probes also compare the live raster content key, so a stale canvas cannot pass as settled. | Real `updateCamera(1/60)` trace moves from 0.09 to 5.4, settles at the target, and spends seven consecutive frames in every entity window with a largest blend step of 0.184; a second trace waits on the browser's own rAF after a preset target change and records the same 113 samples. The fog field keeps fixed bank slots and fades a fractional last bank, so its 4–7 zoom budget cannot rearrange the banks. Five composed frames across each of the four boundaries prove the entity handoff: the centre frames record 26, 50 and 19 painted two-tier entities at 1→2, 2→3 and 3→4, the 4.4 optical boundary records zero, and the largest consecutive luma delta stays below 2.5× the median (10.13/9.96, 20.58/16.49, 15.82/15.72, 11.49/10.22). Unit tests prove the window halves are symmetric, weights are monotonic, the edges rest at one tier, presets do not double-draw, every ordered preset pair and the full jump at 60/30 fps keep their windows (at least six samples, maximum step 0.2), and a person, building and deer follow the intended path. Every effect owned by the optical layer changes its visible alpha continuously at a zoom tier; the miniature pool fades from cell size 4.5 to 8, the wind layer's early-return boundary coincides with an overlay alpha that is already zero, and the canopy leaves fade continuously from 0.45 to 0.95. Terrain's authored forest detail uses a bake-time fading context that multiplies every helper's own alpha, so soil, regional ground, wetness, floor, understorey, mast, blossoms and mist all fade instead of assigning through the ramp; a unit test proves the floor ramp is monotonic from 0 at 0.46 to 1 at 0.52, and a browser sequence frames the same wood at 0.46/0.49/0.50/0.52/0.55/0.58/0.60, requires seven distinct compositions and bounds each consecutive mean step below 12 luma. The measured largest step is 6.97. The restored 0.52-0.58 frames use the same 2-tile base step, full authored canopy and understory as 0.95; no residual tier remains there. The 0.46-0.52 approach paints both tree layers by design as the crossfade. A reused staging surface is reset before every bake and before every staged copy, so a partial fade cannot leak its alpha into the next complete wood (the first .52 bake after .50 used to render at two-thirds alpha). The finishing exploration fog is composed at full opacity inside a save/restore, because a reset there would clear the staged bitmap; a .49 bake with a six-tile explored pocket measures 15.2 luma in the fogged corner against 83.6 in the pocket, so a half-transparent mask cannot pass. Ice fades the water highlights from 0.55 to 0.75 cover, with a three-temperature test proving the alpha falls to zero without a step. The daylight overlay keeps one gradient mode through the twilight colour blend, and fireflies fade before their kind switches. A quarter-hour sun change only replaces the settled raster once the new one completes. |
 
 ## Draw order and bounds
@@ -321,7 +332,9 @@ the proof. It writes `optical-quality.png` and `optical-quality.json` to
 settled target. It also compares the composed clear and fog frames' sampled
 luminance, so fog cannot pass on metadata alone.
 
-The latest run is recorded in `docs/terrain-reference/optical-quality.json`.
+The latest browser run is recorded in `docs/terrain-reference/optical-quality.json`.
+The deployed live proof is recorded in `docs/terrain-reference/live-forest-055.json`
+and the two settled screenshots beside it.
 The deterministic 25-year campaign is run separately from the optical changes
 because the new layer reads the existing simulation without adding a tick path.
 The full suite count is recorded in the release changelog after the final run.
@@ -371,7 +384,15 @@ software WebGL2 visual audit, not a hardware-GPU frame-time claim.
 
 - The browser proof uses software Chromium in this container. It proves the
   Canvas2D draw path and the rendered frames; it is **not** a GPU benchmark or
-  a claim about a specific low-end device's FPS.
+  a claim about a specific low-end device's FPS. The p95 values in this
+  document come from that software Canvas2D run.
+- The real pixel-equivalence assertion is the browser optical gate
+  (`npm run test:optical-quality`, run by the browser matrix), not the Node
+  `npm test` suite: Node has no Canvas and cannot compare composited pixels.
+  The gate compares the cached wrapper with the raw context at 0.52/0.55/0.58
+  and compares the real production cache with a fresh bake; all pairs are
+  zero-mismatch. The live proof uses settled frames; continuous zoom
+  continuity is covered by the browser reference's seven-frame fade.
 - The cold-start comparison is a single-sample p95 gate. Its slow frames in
   the swamp are simulation spikes (13–16 ms of tick work at the 4x throttle)
   on top of the draw, not the optical layer; the same build measured 16.8 ms

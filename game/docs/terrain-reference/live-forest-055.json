@@ -1,0 +1,91 @@
+{
+  "capturedAt": "2026-12-07T08:44:14.954Z",
+  "tropicalCapturedAt": "2026-12-07T09:10:09.992Z",
+  "url": "https://kings-and-cards.pages.dev/",
+  "version": "3.113.24",
+  "deployedPageSha": "b94ffef47053d59d150492743c1feeb5ed3ddd82",
+  "runtimeHeadSha": "aa5c4a072615b507b6ee3d24bfeb908e78fbfaf2",
+  "seed": 20261104,
+  "viewport": { "width": 1000, "height": 700 },
+  "backingCanvas": { "width": 586, "height": 481 },
+  "renderScale": 1,
+  "renderer": "canvas2d",
+  "forest": {
+    "x": 86,
+    "y": 58,
+    "label": "Ancient Mixed Wood",
+    "type": "mixed-ancient"
+  },
+  "temperate": [
+    {
+      "zoom": 0.52,
+      "settled": true,
+      "detailStep": 2,
+      "referenceDetailStep": 2,
+      "treeBlend": 1,
+      "clusterLod": "canopy",
+      "treeDraws": 853,
+      "understoryPasses": 62,
+      "fadeWrappersCreated": 0,
+      "fadeWrappersReused": 0,
+      "frameP95Ms": 17.2
+    },
+    {
+      "zoom": 0.55,
+      "settled": true,
+      "detailStep": 2,
+      "referenceDetailStep": 2,
+      "treeBlend": 1,
+      "clusterLod": "canopy",
+      "treeDraws": 757,
+      "understoryPasses": 62,
+      "fadeWrappersCreated": 0,
+      "fadeWrappersReused": 0,
+      "frameP95Ms": 18.0
+    },
+    {
+      "zoom": 0.58,
+      "settled": true,
+      "detailStep": 2,
+      "referenceDetailStep": 2,
+      "treeBlend": 1,
+      "clusterLod": "canopy",
+      "treeDraws": 757,
+      "understoryPasses": 62,
+      "fadeWrappersCreated": 0,
+      "fadeWrappersReused": 0,
+      "frameP95Ms": 16.9
+    }
+  ],
+  "transition": {
+    "zoom": 0.49,
+    "settled": true,
+    "fadeWrappersCreated": 2,
+    "fadeWrappersReused": 768
+  },
+  "tropical": {
+    "zoom": 0.55,
+    "settled": true,
+    "detailStep": 2,
+    "treeBlend": 1,
+    "clusterLod": "canopy",
+    "treeDraws": 902,
+    "jungleUnderstoryCalls": 310,
+    "fadeWrappersCreated": 0,
+    "fadeWrappersReused": 0
+  },
+  "simulation": {
+    "tickBefore": 62,
+    "tickAfter": 65
+  },
+  "errors": {
+    "page": [],
+    "console": [],
+    "failedRequests": []
+  },
+  "screenshots": [
+    "live-forest-055.png",
+    "live-forest-055-tropical.png"
+  ],
+  "note": "The temperate and tropical screenshots were captured only after isTerrainDetailSettled() and style.opacity === '1'; the tropical capture records stage 'idle'."
+}
