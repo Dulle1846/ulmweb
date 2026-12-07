@@ -11,7 +11,8 @@
 // runtime-changing ancestor and requires its first-attempt matrix; a docs
 // commit must never certify a runtime that has not passed the full gate.
 import { execFileSync } from "node:child_process";
-import { appendFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 export const MATRIX_WORKFLOW_FILE = "game-browser-e2e.yml";
@@ -28,6 +29,24 @@ const EXCLUDED_GAME_SCRIPTS = new Set([
     "game/scripts/sync-release-facts.mjs"
 ]);
 const EXCLUDED_METADATA_FILES = new Set(["game/release-manifest.json"]);
+
+// The release manifest names the commit whose proofs and first-attempt matrix
+// were certified. A later test-only commit must not walk underneath it, because
+// the declared runtime may itself sit on a test-only commit whose earlier tree
+// does not have an accepted matrix. Unknown or unfinalized manifests return null.
+function declaredReleaseRuntime() {
+    for (const candidate of [resolve(process.cwd(), "game/release-manifest.json"), resolve(process.cwd(), "release-manifest.json")]) {
+        try {
+            const manifest = JSON.parse(readFileSync(candidate, "utf8"));
+            if (manifest?.finalized && /^[0-9a-f]{40}$/.test(String(manifest.runtime?.commit || ""))) {
+                return manifest.runtime.commit;
+            }
+        } catch {
+            // Try the other location; a missing manifest is not a runtime guess.
+        }
+    }
+    return null;
+}
 
 // Mirror of the `paths` filter in .github/workflows/game-browser-e2e.yml.
 // Keeping it in code makes the skip auditable and testable instead of relying
@@ -150,6 +169,7 @@ export function findRuntimeAncestor(commit, {
     parentsOf = sha => readCommitParents(sha, cwd),
     filesBetween = (parent, child) => changedFiles(parent, child, cwd),
     required = runtimeChangeRequired,
+    declaredRuntime = declaredReleaseRuntime(),
     maxDepth = 400
 } = {}) {
     // Only the first-parent diff is inspected. A merge that brings runtime
@@ -158,6 +178,7 @@ export function findRuntimeAncestor(commit, {
     let current = String(commit || "").trim().toLowerCase();
     if (!/^[0-9a-f]{40}$/.test(current)) return null;
     for (let depth = 0; depth < maxDepth; depth += 1) {
+        if (declaredRuntime && current === String(declaredRuntime).toLowerCase()) return current;
         const parents = parentsOf(current);
         if (!Array.isArray(parents) || !parents.length) return null;
         // The root commit is the origin of every runtime path.

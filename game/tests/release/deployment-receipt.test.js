@@ -459,6 +459,21 @@ test("the ancestor walker follows first parents across docs commits and fails cl
         parentsOf: sha => graph[sha],
         filesBetween,
     }), runtime);
+    const testOnlyRuntime = "6".repeat(40);
+    const testOnlyHead = "7".repeat(40);
+    const testOnlyGraph = {
+        [testOnlyHead]: [testOnlyHead, docs],
+        [docs]: [docs, testOnlyRuntime],
+        [testOnlyRuntime]: [testOnlyRuntime, root],
+        [root]: [root],
+    };
+    assert.equal(findRuntimeAncestor(testOnlyHead, {
+        parentsOf: sha => testOnlyGraph[sha],
+        filesBetween: (parent, child) => child === testOnlyRuntime
+            ? ["game/tests/browser/swamp-coldstart.mjs"]
+            : ["game/CHANGELOG.md"],
+        declaredRuntime: testOnlyRuntime,
+    }), testOnlyRuntime);
     assert.equal(findRuntimeAncestor(root, {
         parentsOf: sha => graph[sha],
         filesBetween,
