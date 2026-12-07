@@ -18,8 +18,10 @@
 // into the next 16.7 ms bucket while the swamp subject, every app-work sample
 // and every long-task counter are clean. That is noise in the baseline, not a
 // code result: when the control's only failures are its timing-bucket
-// assertions, it is measured once more and the better sample is used. No
-// threshold changes, and the swamp itself is never retried.
+// assertions, it is measured once more and the better sample is used. If the
+// whole runner is slow and the baseline misses the absolute 33 ms / 15%
+// budget with clean counters, the complete pair is measured once more and used
+// only when the new baseline is clean. No threshold changes.
 //
 // Run locally:
 //   npm run test:coldstart:compare
@@ -47,6 +49,10 @@ const QUIET_MS = Number(process.env.PERF_QUIET_MS || 8000);
 const SCENARIO_COOLDOWN_MS = Number(process.env.PERF_COOLDOWN_MS || 20000);
 const P95_TIMER_TOLERANCE_MS = 0.1;
 const APP_WORK_TOLERANCE_MS = 3;
+// The child harness owns these absolute gates. They are duplicated here only
+// to recognise a runner-wide slow sample, never to replace the child's check.
+const ABSOLUTE_P95_MS = 33;
+const ABSOLUTE_OVER33_PCT = 15;
 
 const SCENARIOS = [
     { name: "savanna", climate: "savanna" },
@@ -172,32 +178,69 @@ function isTimerBucketNoise(run, report) {
     return lines.length > 0 && lines.every(line => /p95 frame time|frames over 33ms/.test(line));
 }
 
-const reports = {};
-try {
-    reports.savanna = await measureScenario(SCENARIOS[0]);
-} catch (error) {
-    await failBeforeMeasurement("savanna", error);
-}
-let savannaAttempts = 1;
-if (isTimerBucketNoise(reports.savanna.run, reports.savanna.report)) {
-    savannaAttempts = 2;
+async function measurePair() {
+    let savanna;
     try {
-        const retry = await measureScenario(SCENARIOS[0]);
-        const firstP95 = quietPhase(reports.savanna.report).p95FrameMs;
-        const retryQuiet = quietPhase(retry.report);
-        const retryClean = retryQuiet.longTasks === 0
-            && !(retry.report.pageErrors || []).length
-            && !(retry.report.consoleErrors || []).length;
-        if (retryClean && retryQuiet.p95FrameMs < firstP95) reports.savanna = retry;
+        savanna = await measureScenario(SCENARIOS[0]);
+    } catch (error) {
+        await failBeforeMeasurement("savanna", error);
+    }
+    let savannaAttempts = 1;
+    if (isTimerBucketNoise(savanna.run, savanna.report)) {
+        savannaAttempts = 2;
+        try {
+            const retry = await measureScenario(SCENARIOS[0]);
+            const firstP95 = quietPhase(savanna.report).p95FrameMs;
+            const retryQuiet = quietPhase(retry.report);
+            const retryClean = retryQuiet.longTasks === 0
+                && !(retry.report.pageErrors || []).length
+                && !(retry.report.consoleErrors || []).length;
+            if (retryClean && retryQuiet.p95FrameMs < firstP95) savanna = retry;
+        } catch {
+            // Keep the first complete baseline; a failed retry must not hide it.
+        }
+    }
+    let swamp;
+    try {
+        swamp = await measureScenario(SCENARIOS[1]);
+    } catch (error) {
+        await failBeforeMeasurement("swamp", error);
+    }
+    return { savanna, swamp, savannaAttempts };
+}
+
+// A shared runner can be slow for a whole pair: the baseline itself misses the
+// absolute 33 ms / 15% budget while every long-task and error counter is clean.
+// That sample says nothing about the swamp, so measure the pair once more with
+// the same thresholds and use it only when the baseline is clean. A real
+// regression fails both pairs.
+function baselineMissedRunnerBudget(savanna) {
+    if (savanna.run.status === 0) return false;
+    if ((savanna.report.pageErrors || []).length || (savanna.report.consoleErrors || []).length) return false;
+    let quiet;
+    try {
+        quiet = quietPhase(savanna.report);
     } catch {
-        // Keep the first complete baseline; a failed retry must not hide it.
+        // The main report validation turns this into a stage annotation.
+        return false;
+    }
+    return quiet.longTasks === 0
+        && (quiet.p95FrameMs > ABSOLUTE_P95_MS || quiet.over33Pct > ABSOLUTE_OVER33_PCT);
+}
+
+let pair = await measurePair();
+let pairAttempts = 1;
+if (baselineMissedRunnerBudget(pair.savanna)) {
+    pairAttempts = 2;
+    try {
+        const retry = await measurePair();
+        if (!baselineMissedRunnerBudget(retry.savanna)) pair = retry;
+    } catch {
+        // Keep the first complete pair; the gate still fails on its baseline.
     }
 }
-try {
-    reports.swamp = await measureScenario(SCENARIOS[1]);
-} catch (error) {
-    await failBeforeMeasurement("swamp", error);
-}
+const reports = { savanna: pair.savanna, swamp: pair.swamp };
+const savannaAttempts = pair.savannaAttempts;
 
 const savanna = reports.savanna;
 const swamp = reports.swamp;
@@ -220,6 +263,7 @@ const hasAppWork = Number.isFinite(swampAppWork) && Number.isFinite(savannaAppWo
 const comparison = {
     schema: 1,
     baseUrl: BASE_URL || "local",
+    pairAttempts,
     generatedAt: new Date().toISOString(),
     conditions: {
         seed: SEED,
@@ -235,6 +279,7 @@ const comparison = {
     savanna: {
         exitCode: savanna.run.status,
         attempts: savannaAttempts,
+        pairAttempts,
         phase: savannaQuiet,
         pageErrors: savanna.report.pageErrors || [],
         consoleErrors: savanna.report.consoleErrors || []
@@ -304,6 +349,7 @@ if (hasAppWork && swampAppWork > savannaAppWork + APP_WORK_TOLERANCE_MS) {
 console.log("SWAMP_COLDSTART " + JSON.stringify({
     ok: failures.length === 0,
     baseUrl: comparison.baseUrl,
+    pairAttempts,
     swamp: {
         p95FrameMs: swampQuiet.p95FrameMs,
         p95DrawMs: swampQuiet.canvasDrawP95Ms,

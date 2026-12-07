@@ -50,7 +50,10 @@ landscape, where the completed build draws the authored trees recorded in
 60-frame optical proof; the swamp itself has no forest understory layer, so
 the live capture claims trees only. The matrix receipt aggregates every job,
 so a red optical, cold-start, reference, live or endurance job can no longer
-be recorded as a green run. Full repository tests on this release:
+be recorded as a green run. The cold-start gate keeps its absolute 33 ms and
+15% budgets: when the savanna baseline itself misses them with clean
+long-task and error counters, the complete pair is measured once more and used
+only if the new baseline is clean. Full repository tests on this release:
 **1985/1985**.
 
 ## 3.113.22 — The restored forest band
