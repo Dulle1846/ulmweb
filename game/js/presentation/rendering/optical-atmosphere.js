@@ -165,6 +165,13 @@ export function opticalDiagnostics() {
 }
 
 // ── 1.6.8 atmospheric perspective ──────────────────────────────────
+// The aerial wash is the only other consumer of the daylight state. Keep its
+// season-phase hand-off in one test-visible function so the ownership cannot
+// drift back to a second season-name reading.
+export function aerialDaylightForTest({ hour = 12, seasonIndex = 1, seasonPhase = null } = {}) {
+    return daylightState(hour, seasonNameFor(seasonIndex), seasonPhase);
+}
+
 export function aerialPerspectiveFor({
     zoom = 1,
     renderScale = 1,
@@ -172,6 +179,7 @@ export function aerialPerspectiveFor({
     particleScale = 1,
     hour = 12,
     seasonIndex = 1,
+    seasonPhase: explicitSeasonPhase = null,
     forestPerformance = false,
     reducedMotion = false,
     budget = null,
@@ -181,8 +189,9 @@ export function aerialPerspectiveFor({
     const profile = budget || opticalBudgetFor({
         zoom, renderScale, weather, particleScale, forestPerformance, reducedMotion,
     });
-    const season = seasonNameFor(seasonIndex);
-    const light = daylightState(hour, season);
+    // The renderer passes the same continuous phase it gave beginOpticalFrame().
+    // Aerial haze must not solve a second daylight reading from the season name.
+    const light = aerialDaylightForTest({ hour, seasonIndex, seasonPhase: explicitSeasonPhase });
     let color = '#cbd8d2';
     if (profile.fog) color = '#d7dedf';
     else {

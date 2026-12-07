@@ -27,6 +27,7 @@ export function verifyDeploymentReceipt({
     expectedServerUrl,
     expectedRepository,
     expectedRunId,
+    expectedReleaseManifest = null,
     productionUrl = DEFAULT_PRODUCTION_URL
 }) {
     assert(receipt && typeof receipt === "object", "the receipt must be a JSON object.");
@@ -120,6 +121,38 @@ export function verifyDeploymentReceipt({
         "the full matrix needs the exact runtime-head checks link.");
     assert(String(matrix.runId) !== String(ci.runId), "the full matrix must be a separate workflow run.");
 
+    if (receipt.releaseManifest) {
+        const release = receipt.releaseManifest;
+        assert(release.schemaVersion === 1 && release.finalized === true,
+            "the served release manifest record is not a finalized schema-1 record.");
+        assert(release.version === receipt.version, "the release manifest version does not match the receipt.");
+        assert(release.commit === runtimeHeadSha, "the release manifest commit does not match the proved runtime.");
+        for (const field of TEST_SUMMARY_FIELDS) {
+            assert(release.tests && release.tests[field] === suite[field],
+                `the release manifest ${field} count does not match the receipt.`);
+        }
+        assert(String(release.matrix?.runId) === String(matrix.runId),
+            "the release manifest matrix run does not match the receipt.");
+        assert(String(release.matrix?.runAttempt) === String(matrix.runAttempt),
+            "the release manifest matrix attempt does not match the receipt.");
+        assert(release.proofs && Object.keys(release.proofs).length === 2,
+            "the release manifest record must carry both viewport proofs.");
+        for (const proof of Object.values(release.proofs)) {
+            assert(proof.frames === 60, "a release proof must record 60 frames.");
+            assert(Array.isArray(proof.p95) && proof.p95.length === 3,
+                "a release proof must carry three p95 readings.");
+            assert(String(proof.path || "").startsWith("/proofs/") && String(proof.sheet || "").startsWith("/proofs/"),
+                "a release proof must link served proof artifacts.");
+        }
+    }
+    if (expectedReleaseManifest?.finalized) {
+        assert(receipt.releaseManifest, "the finalized release manifest is not represented in the receipt.");
+        assert(expectedReleaseManifest.version === receipt.releaseManifest.version,
+            "the finalized manifest version does not match the receipt.");
+        assert(expectedReleaseManifest.runtime.commit === receipt.releaseManifest.commit,
+            "the finalized manifest commit does not match the receipt.");
+    }
+
     const base = normalizeProductionUrl(productionUrl);
     assert(receipt.live && receipt.live.versionUrl === `${base}/version.json`,
         "the live version URL does not name the canonical origin.");
@@ -148,6 +181,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         const summary = process.env.FULL_TEST_SUMMARY
             ? parseJson(await readFile(process.env.FULL_TEST_SUMMARY, "utf8"), "the test summary")
             : undefined;
+        const expectedReleaseManifest = process.env.RELEASE_MANIFEST
+            ? parseJson(await readFile(process.env.RELEASE_MANIFEST, "utf8"), "the release manifest")
+            : null;
         verifyDeploymentReceipt({
             receipt,
             marker,
@@ -157,6 +193,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
             expectedServerUrl: process.env.GITHUB_SERVER_URL,
             expectedRepository: process.env.GITHUB_REPOSITORY,
             expectedRunId: process.env.GITHUB_RUN_ID,
+            expectedReleaseManifest,
             productionUrl: process.env.PRODUCTION_URL,
         });
         console.log(`Receipt verified for ${receipt.version} at ${receipt.commit}: ${receipt.fullSuite.pass}/${receipt.fullSuite.tests} tests, browser E2E ${receipt.browserE2E.result}, full matrix ${receipt.fullMatrix.result}`);

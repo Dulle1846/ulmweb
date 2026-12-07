@@ -309,10 +309,12 @@ export function drawWorld() {
     if (state.hazardTerrainDirty) refreshHazardTerrainBake();
     const seasonIndex = Number(state.seasonIndex) || 0;
     const seasonName = ["spring", "summer", "autumn", "winter"][seasonIndex] || "summer";
+    const daylightPhase = seasonPhase(state.dayOfYear, state.seasonIndex);
     // One bounded optical reading per presented frame. It records the same
     // solar vector the shadows use and caps every new overlay by zoom, render
-    // scale and the player's particle setting.
-    const opticalBudget = beginOpticalFrame({ season: seasonName });
+    // scale and the player's particle setting. The phase is solved once here
+    // and shared with the aerial wash and the daylight overlay.
+    const opticalBudget = beginOpticalFrame({ season: seasonName, seasonPhase: daylightPhase });
     const opticalTime = performance.now() / 1000;
     // Sight is anchored to the camera centre. This is the world point the
     // player is actually looking from; panning the camera moves the anchor.
@@ -421,15 +423,15 @@ export function drawWorld() {
     drawAerialPerspective(ctx, canvas, aerialPerspectiveFor({
         zoom, renderScale: state.renderScale, weather: state.weather,
         particleScale: opticalBudget.particles, hour: state.timeOfDay,
-        seasonIndex, forestPerformance: state.settings?.forestPerformance === true,
+        seasonIndex, seasonPhase: daylightPhase,
+        forestPerformance: state.settings?.forestPerformance === true,
         reducedMotion: state.settings?.reduceMotion === true,
         budget: opticalBudget,
     }));
 
     // Daily light sits above the terrain and units, but below the weather and
     // vignette. At noon its alpha is zero, so the 100% default look is intact.
-    drawDaylightOverlay(ctx, canvas, state.timeOfDay, seasonName,
-        seasonPhase(state.dayOfYear, state.seasonIndex));
+    drawDaylightOverlay(ctx, canvas, state.timeOfDay, seasonName, daylightPhase);
     // 1.6.3: warm windows fade in through dusk. They sit above the daylight
     // veil so the night reads as lit, not merely blue.
     drawNightLights(ctx, canvas, camera, zoom, opticalBudget, visibleEntitiesCache);

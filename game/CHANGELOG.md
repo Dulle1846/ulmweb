@@ -9,6 +9,21 @@
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and same-run CI links; the matrix proof may name an earlier runtime head.
 
+<!-- release-facts:start -->
+_Release facts are not finalized yet. The deploy writes them from `release-manifest.json`._
+<!-- release-facts:end -->
+
+## 3.113.26 — Dual-viewport optical evidence and one release manifest
+
+The 1.6 optical work now has a fresh, same-build proof at 1000x700 and
+390x844, both captured from the deployed origin. Release identities, test
+counts, deploy and matrix runs, both proofs and their artifacts live in
+`release-manifest.json`; the docs block above, the changelog, the served
+receipt and the evidence test consume that record. The aerial-perspective path
+now receives the same continuous season phase as the rest of the frame, so
+there is one daylight reading. No simulation, save or deterministic tick path
+changed.
+
 ## 3.113.25 — Optical 1.6 final point audit
 
 The ten 1.6 points are present on the shipped Canvas2D path and in the browser

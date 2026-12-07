@@ -7,6 +7,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { validateTestSummary } from "./suite-summary.mjs";
+import { validateReleaseManifest } from "./release-manifest.mjs";
 import {
     DEFAULT_PRODUCTION_URL,
     verifyDeploymentReceipt,
@@ -29,6 +30,7 @@ export function buildDeploymentReceipt({
     browserE2eJob,
     fullMatrix,
     packageVersion,
+    releaseManifest = null,
     productionUrl,
     now = new Date()
 }) {
@@ -67,6 +69,50 @@ export function buildDeploymentReceipt({
     }
     if (typeof fullMatrix.workflow !== "string" || !fullMatrix.workflow.trim()) {
         throw new Error("the passed browser matrix needs a workflow name.");
+    }
+
+    let releaseRecord = null;
+    if (releaseManifest?.finalized) {
+        try {
+            validateReleaseManifest(releaseManifest, { packageVersion });
+        } catch (error) {
+            throw new Error(`the finalized release manifest is invalid: ${error.message}`);
+        }
+        const runtime = releaseManifest.runtime;
+        if (releaseManifest.version !== marker.version) {
+            throw new Error("the release manifest version does not match version.json.");
+        }
+        if (runtime.commit !== runtimeHeadSha) {
+            throw new Error("the release manifest runtime commit does not match the proved matrix head.");
+        }
+        if (String(runtime.matrixRunId) !== String(fullMatrix.runId)
+            || String(runtime.matrixRunAttempt) !== String(fullMatrix.runAttempt)) {
+            throw new Error("the release manifest matrix identity does not match the passed matrix.");
+        }
+        for (const field of ["tests", "pass", "fail", "skipped", "cancelled", "todo"]) {
+            if (runtime.tests[field] !== summary[field]) {
+                throw new Error(`the release manifest ${field} count does not match the full suite.`);
+            }
+        }
+        releaseRecord = {
+            schemaVersion: releaseManifest.schemaVersion,
+            version: releaseManifest.version,
+            commit: runtime.commit,
+            finalized: true,
+            tests: { ...runtime.tests },
+            matrix: {
+                runId: String(runtime.matrixRunId),
+                runAttempt: String(runtime.matrixRunAttempt),
+                runtimeCommit: runtime.commit,
+            },
+            proofs: Object.fromEntries(Object.entries(releaseManifest.proofs).map(([id, proof]) => [id, {
+                viewport: { ...proof.viewport },
+                frames: proof.frames,
+                p95: [...proof.p95],
+                path: proof.livePath,
+                sheet: proof.liveSheet,
+            }])),
+        };
     }
 
     const base = String(productionUrl || DEFAULT_PRODUCTION_URL).replace(/\/+$/, "");
@@ -114,6 +160,7 @@ export function buildDeploymentReceipt({
             runUrl,
         },
         fullMatrix: fullMatrixRecord,
+        ...(releaseRecord ? { releaseManifest: releaseRecord } : {}),
         ci: {
             provider: "github-actions",
             serverUrl: server,
@@ -161,9 +208,19 @@ async function main() {
     }
 
     try {
+        let releaseManifest = null;
+        try {
+            releaseManifest = JSON.parse(await readFile(
+                resolve(dirname(fileURLToPath(import.meta.url)), "..", "release-manifest.json"),
+                "utf8"
+            ));
+        } catch (error) {
+            if (error?.code !== "ENOENT") fail(`could not read release-manifest.json: ${error?.message || error}`);
+        }
         const receipt = buildDeploymentReceipt({
             marker,
             summary,
+            releaseManifest,
             commit: String(process.env.GITHUB_SHA || "").trim().toLowerCase(),
             repository: String(process.env.GITHUB_REPOSITORY || "").trim(),
             serverUrl: process.env.GITHUB_SERVER_URL,

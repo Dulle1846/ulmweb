@@ -23,12 +23,26 @@ function gitValue(args) {
 }
 
 const packageInfo = JSON.parse(await readFile(join(GAME_ROOT, "package.json"), "utf8"));
+let releaseManifest = null;
+try {
+    releaseManifest = JSON.parse(await readFile(join(GAME_ROOT, "release-manifest.json"), "utf8"));
+    if (releaseManifest.version !== packageInfo.version) {
+        throw new Error(`release manifest version ${releaseManifest.version} does not match package ${packageInfo.version}`);
+    }
+} catch (error) {
+    if (error?.code !== "ENOENT") throw error;
+}
 const buildInfo = {
     version: packageInfo.version,
+    // commit is always the live docs/test head. releaseCommit is the runtime
+    // tree the full matrix and both optical proofs actually measured.
     commit: process.env.GITHUB_SHA || process.env.CF_PAGES_COMMIT_SHA || process.env.BUILD_COMMIT || gitValue(["rev-parse", "HEAD"]) || "unknown",
     branch: process.env.GITHUB_REF_NAME || process.env.CF_PAGES_BRANCH || process.env.BUILD_BRANCH || gitValue(["rev-parse", "--abbrev-ref", "HEAD"]) || "unknown",
     builtAt: new Date().toISOString(),
-    source: process.env.GITHUB_ACTIONS === "true" ? "github-actions" : process.env.CF_PAGES === "1" ? "cloudflare-pages" : "local"
+    source: process.env.GITHUB_ACTIONS === "true" ? "github-actions" : process.env.CF_PAGES === "1" ? "cloudflare-pages" : "local",
+    releaseCommit: releaseManifest?.runtime?.commit || null,
+    releaseManifest: releaseManifest ? "/release-manifest.json" : null,
+    releaseManifestVersion: releaseManifest?.version || null
 };
 
 async function listFiles(directory, root = directory) {
@@ -50,6 +64,14 @@ await mkdir(OUTPUT_ROOT, { recursive: true });
 
 await cp(join(GAME_ROOT, "index.html"), join(OUTPUT_ROOT, "index.html"));
 await writeFile(join(OUTPUT_ROOT, "version.json"), `${JSON.stringify(buildInfo, null, 2)}\n`);
+if (releaseManifest) {
+    await cp(join(GAME_ROOT, "release-manifest.json"), join(OUTPUT_ROOT, "release-manifest.json"));
+    await mkdir(join(OUTPUT_ROOT, "proofs"), { recursive: true });
+    for (const proof of Object.values(releaseManifest.proofs)) {
+        await cp(join(GAME_ROOT, proof.path), join(OUTPUT_ROOT, "proofs", proof.path.split("/").at(-1)));
+        await cp(join(GAME_ROOT, proof.sheet), join(OUTPUT_ROOT, "proofs", proof.sheet.split("/").at(-1)));
+    }
+}
 for (const directory of RUNTIME_DIRS) {
     await cp(join(GAME_ROOT, directory), join(OUTPUT_ROOT, directory), {
         recursive: true,

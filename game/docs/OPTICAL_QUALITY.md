@@ -1,5 +1,9 @@
 # Optische Qualität 1.6
 
+<!-- release-facts:start -->
+_Release facts are not finalized yet. The deploy writes them from `release-manifest.json`._
+<!-- release-facts:end -->
+
 **Status:** implemented and verified in Chromium Canvas2D and in the test-only WebGL2 reference path (the shipped game forces Canvas2D), and live in release 3.113.25. The release gate is the same-SHA full browser matrix, the full-strength cold-start comparison (absolute 33 ms p95 gate) and the Pages deploy; production is current only when `/version.json` names the deployed commit. The measured visual runtime tree is `6e323d2`; the current production tree also contains the behavior-neutral dead-shadow cleanup in `4d9a32a`, which passed 1994/1994 tests and matrix `47830475663`. `/version.json` is authoritative for the latest docs/test head. The 60-frame optical proof (including the seven-frame 0.46/0.49/0.50/0.52/0.55/0.58/0.60 forest-fade sequence), the 113-sample production-camera trace, the six-time WebGL player comparison and the live founded-realm 3.113.25 proof below are green. The restored 0.52-0.58 band draws the complete authored tier: 2-tile base raster, full canopy and understory, with zero alpha wrappers per bake; the 0.49 transition bake creates 2 wrappers and reuses them 783 times in the live run (the committed reference JSON records its own count and timestamp). Presented-frame p95 in the committed reference is 17.0/16.9/16.9 ms at 0.52/0.55/0.58; the live run measured 17.1/17.0/17.2 ms (software Canvas2D, not hardware). Absolute p95/draw values for the rest of the matrix remain in the CI artifact and are not re-claimed here.
 
 ### Live 3.113.25 proof

@@ -23,8 +23,11 @@ const EXCLUDED_GAME_SCRIPTS = new Set([
     "game/scripts/write-deployment-receipt.mjs",
     "game/scripts/verify-deployment-receipt.mjs",
     "game/scripts/sync-deployment-record.mjs",
-    "game/scripts/wait-for-browser-matrix.mjs"
+    "game/scripts/wait-for-browser-matrix.mjs",
+    "game/scripts/release-manifest.mjs",
+    "game/scripts/sync-release-facts.mjs"
 ]);
+const EXCLUDED_METADATA_FILES = new Set(["game/release-manifest.json"]);
 
 // Mirror of the `paths` filter in .github/workflows/game-browser-e2e.yml.
 // Keeping it in code makes the skip auditable and testable instead of relying
@@ -40,6 +43,7 @@ export function browserMatrixRequired(files) {
         if (file.endsWith(".md")) continue;
         if (/^game\/(docs|artifacts|reports)\//.test(file)) continue;
         if (EXCLUDED_GAME_SCRIPTS.has(file)) continue;
+        if (EXCLUDED_METADATA_FILES.has(file)) continue;
         if (file.startsWith("game/tests/release/")) continue;
         return true;
     }

@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { state } from "../../js/core/state.js";
 import {
-    aerialPerspectiveFor, ambientFade, ambientKind, ambientMotes as ambientSamples,
+    aerialDaylightForTest, aerialPerspectiveFor, ambientFade, ambientKind, ambientMotes as ambientSamples,
     beginOpticalFrame, drawAerialPerspective, drawAmbientMotes, drawFogBanks, drawWaterMotion,
     fogBanks, opticalBudgetFor, opticalDiagnostics,
     opticalWindMultiplier, resetFogSpriteCacheForTest, waterRippleSamples,
@@ -736,6 +736,28 @@ test("a district building projects one sun bar instead of a duplicated block", (
     } finally {
         Object.assign(state, original);
     }
+});
+
+test("the aerial path uses the frame's continuous season phase, not a second season reading", () => {
+    // The renderer solves seasonPhase once and gives it to beginOpticalFrame(),
+    // aerialPerspectiveFor() and drawDaylightOverlay(). Aerial haze used to take
+    // only seasonIndex and solve its own daylight state from the season name,
+    // which drifted at the boundary between named seasons.
+    const phase = seasonPhase(150, 1);
+    const aerial = aerialDaylightForTest({ hour: 23, seasonIndex: 1, seasonPhase: phase });
+    const direct = daylightState(23, "summer", phase);
+    assert.equal(aerial.phase, direct.phase);
+    assert.equal(aerial.alpha, direct.alpha);
+    assert.equal(aerial.color, direct.color);
+    assert.equal(aerial.night, direct.night);
+    const midwinter = aerialDaylightForTest({ hour: 23, seasonIndex: 1, seasonPhase: phase + 2 });
+    assert.ok(midwinter.alpha > aerial.alpha + 0.01,
+        `the explicit phase must deepen the night veil: ${aerial.alpha} -> ${midwinter.alpha}`);
+    // The public wash still exposes the same phase/altitude pair; the phase is
+    // applied inside the shared daylight owner, not solved a second time.
+    const wash = aerialPerspectiveFor({ hour: 23, seasonIndex: 1, seasonPhase: phase });
+    assert.equal(wash.phase, direct.phase);
+    assert.equal(wash.altitude, direct.altitude);
 });
 
 test("aerial colour and fireflies cross their night boundaries without a pop", () => {

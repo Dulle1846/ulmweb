@@ -33,7 +33,15 @@ process.chdir(gameRoot);
 const outputDir = path.resolve(process.env.OPTICAL_QUALITY_OUT || path.join(gameRoot, "docs/terrain-reference"));
 const sourceUrl = String(process.env.OPTICAL_QUALITY_URL || "").trim();
 const seed = Number(process.env.OPTICAL_QUALITY_SEED || 20261104);
-const viewport = { width: 1000, height: 700 };
+const viewportMatch = /^(\d+)x(\d+)$/.exec(String(process.env.OPTICAL_QUALITY_VIEWPORT || "1000x700").trim());
+if (!viewportMatch) throw new Error("OPTICAL_QUALITY_VIEWPORT must look like 1000x700.");
+const viewport = { width: Number(viewportMatch[1]), height: Number(viewportMatch[2]) };
+const proofName = String(process.env.OPTICAL_QUALITY_NAME
+    || (viewport.width === 1000 && viewport.height === 700 ? "optical-quality" : "optical-quality-" + viewport.width + "x" + viewport.height)).trim();
+if (!/^[a-z0-9][a-z0-9.-]*$/.test(proofName) || proofName.includes("..")) {
+    throw new Error("OPTICAL_QUALITY_NAME must be a lowercase file stem without traversal.");
+}
+const packageVersion = JSON.parse(await fs.readFile(path.join(gameRoot, "package.json"), "utf8")).version;
 const mimeTypes = {
     ".js": "text/javascript", ".html": "text/html", ".css": "text/css",
     ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml",
@@ -1591,9 +1599,10 @@ try {
         <div class="grid">${tiles}</div>
     </body></html>`, { waitUntil: "load" });
     await sheet.waitForTimeout(120);
-    await sheet.screenshot({ path: path.join(outputDir, "optical-quality.png"), fullPage: true });
+    await sheet.screenshot({ path: path.join(outputDir, proofName + ".png"), fullPage: true });
 
     const metadata = {
+        proof: { name: proofName, viewport },
         seed,
         viewport,
         generatedAt: new Date().toISOString(),
@@ -1645,13 +1654,13 @@ try {
         source: {
             mode: sourceUrl ? "deployed" : "local",
             url: sourceUrl || target,
-            version: sourceVersion,
+            version: sourceVersion || { version: packageVersion, commit: null, branch: null, builtAt: null, source: "local" },
         },
         note: "The proof drives the production Canvas2D path. It does not prove a GPU render or a real-device frame rate.",
     };
-    await fs.writeFile(path.join(outputDir, "optical-quality.json"), JSON.stringify(metadata, null, 2) + "\n");
-    console.log("Optical sheet: " + path.relative(gameRoot, path.join(outputDir, "optical-quality.png")));
-    console.log("Optical metadata: " + path.relative(gameRoot, path.join(outputDir, "optical-quality.json")));
+    await fs.writeFile(path.join(outputDir, proofName + ".json"), JSON.stringify(metadata, null, 2) + "\n");
+    console.log("Optical sheet: " + path.relative(gameRoot, path.join(outputDir, proofName + ".png")));
+    console.log("Optical metadata: " + path.relative(gameRoot, path.join(outputDir, proofName + ".json")));
 } finally {
     await browser.close().catch(() => {});
     if (server) await new Promise(resolve => server.close(resolve));
