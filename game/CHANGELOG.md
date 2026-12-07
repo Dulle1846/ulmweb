@@ -53,8 +53,10 @@ so a red optical, cold-start, reference, live or endurance job can no longer
 be recorded as a green run. The cold-start gate keeps its absolute 33 ms and
 15% budgets: when the savanna baseline itself misses them with clean
 long-task and error counters, the complete pair is measured once more and used
-only if the new baseline is clean. Full repository tests on this release:
-**1985/1985**.
+only if the new baseline is clean. Swamp route queries now reuse the same
+bounded tile/day/revision movement cache as the other climates; the factor is
+unchanged, but villagers no longer rebuild the wetland work profile on every
+step. Full repository tests on this release: **1985/1985**.
 
 ## 3.113.22 — The restored forest band
 

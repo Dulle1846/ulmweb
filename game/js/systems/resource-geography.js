@@ -407,6 +407,7 @@ const forestMovementCache = new Map();
 const mountainMovementCache = new Map();
 const volcanoMovementCache = new Map();
 const snowMovementCache = new Map();
+const swampMovementCache = new Map();
 const volcanoTacticsCache = new Map();
 
 export function clearForestHabitatCache() {
@@ -424,6 +425,7 @@ export function clearForestHabitatCache() {
     mountainMovementCache.clear();
     volcanoMovementCache.clear();
     snowMovementCache.clear();
+    swampMovementCache.clear();
     volcanoTacticsCache.clear();
     jungleTacticsCache.clear();
 }
@@ -434,6 +436,7 @@ export function forestMovementCacheStats() {
         mountain: mountainMovementCache.size,
         volcano: volcanoMovementCache.size,
         snow: snowMovementCache.size,
+        swamp: swampMovementCache.size,
         volcanoTactics: volcanoTacticsCache.size,
         jungleTactics: jungleTacticsCache.size
     };
@@ -518,12 +521,21 @@ function terrainMovementFactorAt(x, y) {
     // for carts and pack animals. The floor keeps a route possible; the effect
     // is a genuine cost, not an impassable wall.
     if (climate === "swamp") {
+        const tx = Math.floor(x), ty = Math.floor(y);
+        const key = (Number(state.worldSeed) || 0) + ":" + tx + ":" + ty
+            + ":" + Math.floor(Number(state.dayOfYear) || 0)
+            + ":" + (Number(state.swampWorks?.revision) || 0);
+        const cached = swampMovementCache.get(key);
+        if (cached !== undefined) return cached;
         const seasonal = seasonalState(Number(state.dayOfYear) || 0, "swamp");
         const flood = seasonal.season === 0 ? (1 - seasonal.greenUp) * 0.16 : 0;
-        const works = swampWorkUseAt(x, y);
+        const works = swampWorkUseAt(tx, ty);
         const boardwalk = works.boardwalk ? 0.18 : 0;
         const drained = works.drained ? 0.05 : 0;
-        return clamp(0.72 - seasonal.snowCover * 0.08 - flood + boardwalk + drained, 0.54, 0.94);
+        const factor = clamp(0.72 - seasonal.snowCover * 0.08 - flood + boardwalk + drained, 0.54, 0.94);
+        if (swampMovementCache.size >= MOVEMENT_CACHE_LIMIT) swampMovementCache.clear();
+        swampMovementCache.set(key, factor);
+        return factor;
     }
     // Volcanic ground is priced by the same profile the renderer and survey
     // use: fresh lava, ash, unstable crevices and steep cones cost time, while
