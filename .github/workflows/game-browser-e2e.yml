@@ -103,6 +103,16 @@ jobs:
             game/artifacts/grove-atelier/*.png
           if-no-files-found: warn
           retention-days: 7
+      - name: Upload living-world ambience proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kings-and-cards-ambience-audio
+          path: |
+            game/artifacts/ambience-audio/ambience-audio.json
+            game/artifacts/ambience-audio/*.png
+          if-no-files-found: warn
+          retention-days: 7
       - name: Record test finish time
         id: finish
         if: always()

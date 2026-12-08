@@ -122,7 +122,11 @@ try {
     await page.locator("#command-panel-content .forest-atlas__card").first().waitFor({ state: "visible", timeout: 15000 });
     // Cards are the primary atlas content and mount before the reference
     // sections; wait for the guide before reading its rendered values.
-    await page.waitForFunction(() => document.querySelectorAll("#command-panel-content [data-presentation-point]").length === 30, null, { timeout: 45000 });
+    // The atlas panel streams its sections in; wait for the shell attribute and
+    // the full guide together, otherwise a complete guide can be read against
+    // the previous (empty) shell and report zero points.
+    await page.waitForFunction(() => document.querySelectorAll("#command-panel-content [data-presentation-point]").length === 30
+        && document.querySelector("#command-panel-content [data-forest-presentation]")?.dataset.forestPresentation === "30", null, { timeout: 45000 });
     const baseline = await page.evaluate(() => {
         const guide = document.querySelector("[data-presentation-guide]");
         const point = guide?.querySelector("[data-presentation-point] p");
@@ -317,6 +321,11 @@ try {
     await page.locator("#command-modal").waitFor({ state: "visible", timeout: 10000 });
     await page.locator('[data-command-tab="forest"]').click();
     await page.locator("#command-panel-content [data-forest-presentation]").waitFor({ state: "visible", timeout: 15000 });
+    // The panel hydrates across frames; the shell becomes visible before its
+    // field guide and settings chips arrive. Wait for the complete presentation
+    // block before measuring fonts, otherwise the read can catch an empty guide.
+    await page.waitForFunction(() => document.querySelectorAll("#command-panel-content [data-presentation-point]").length === 30
+        && document.querySelector("#command-panel-content [data-forest-presentation]")?.dataset.forestPresentation === "30", null, { timeout: 45000 });
     const active = await page.evaluate(() => {
         const swatch = document.querySelector(".forest-atlas__legend-swatch");
         const note = document.querySelector(".forest-atlas__presentation .command-note");
@@ -332,7 +341,10 @@ try {
             noteFont: note ? parseFloat(getComputedStyle(note).fontSize) : 0,
             pointFont: point ? parseFloat(getComputedStyle(point).fontSize) : 0,
             guideText: (document.querySelector("[data-presentation-guide]")?.textContent || "").replace(/\s+/g, " ").trim(),
-            settingsText: document.querySelector(".forest-atlas__presentation-settings")?.innerText.replace(/\s+/g, " ").trim() || "",
+            // The atlas uses content-visibility for offscreen sections, so
+            // innerText can legitimately be empty until the block is scrolled
+            // into view. The text content is the same player-facing copy.
+            settingsText: (document.querySelector(".forest-atlas__presentation-settings")?.textContent || "").replace(/\s+/g, " ").trim(),
         };
     });
     evidence.active = active;

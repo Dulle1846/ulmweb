@@ -37,8 +37,8 @@ import { drawWorld } from "../presentation/rendering/renderer.js";
 import { setupInput } from "../presentation/input.js";
 import { renderUI,renderInitialUI,showBigMessage,setupMapViewControls } from "../presentation/rendering/ui.js";
 import { createLocalProfile,getActiveProfile,readLocalSave,writeLocalSave,getLocalSaveInfo,listLocalProfiles,selectLocalProfile,loadSettings,saveSettings } from "../core/persistence.js";
-import { startSoundtrack,setMusicEnabled,setMusicVolume,applySoundtrackSettings } from "../core/soundtrack.js";
-import { applyForestAmbienceSettings } from "../core/forest-ambience.js";
+import { startSoundtrack,setMusicEnabled,setMusicVolume,applySoundtrackSettings,setSoundtrackLoadPaused } from "../core/soundtrack.js";
+import { applyForestAmbienceSettings, setForestAmbienceLoadPaused, setForestScene } from "../core/forest-ambience.js";
 import { forestPresentationSettings, invalidateForestPresentationCache } from "../systems/forest-presentation.js";
 import {getRandomStreamSnapshot,restoreRandomStreams} from "../core/random.js";
 import {ensurePersonProfile,normalizePersonProfile,normalizePersonMemorial,MAX_PERSON_ARCHIVE} from "../systems/people.js";
@@ -1119,7 +1119,13 @@ async function loadCurrentGame(){
 async function loadCurrentGameNow(){
     if(globalThis.__KAC_LOAD_TIMES)globalThis.__KAC_LOAD_TIMES={};
     const loadStarted=performance.now();
-    startSoundtrack().catch(()=>{});
+    // Silence the old realm before reading or restoring a snapshot. The scene
+    // is cleared as well so a failed load cannot briefly play the replaced
+    // realm's bed; the 1.8 s scene sampler restores whichever realm is on
+    // screen once the overlay comes down.
+    setForestAmbienceLoadPaused(true);
+    setSoundtrackLoadPaused(true);
+    try{
     const profile=getActiveProfile();
     if(!profile){showStatus("Create or select a local player profile first.");return false;}
     const readStarted=performance.now();
@@ -1159,6 +1165,13 @@ async function loadCurrentGameNow(){
         }
         showStatus("Load failed: "+error.message+recovery);
         return false;
+    }
+    }finally{
+        // The restore path owns the scene now; the bounded gameplay sampler
+        // will publish the loaded wood, tide and realm on its next tick.
+        setForestScene(null,{});
+        setForestAmbienceLoadPaused(false);
+        setSoundtrackLoadPaused(false);
     }
 }
 
@@ -1654,7 +1667,7 @@ function bindMenu(){
     const forestAmbienceToggle=document.getElementById("settings-forest-ambience-toggle");
     if(forestAmbienceToggle){forestAmbienceToggle.checked=settings.forestAmbience!==false;forestAmbienceToggle.addEventListener("change",event=>{settings.forestAmbience=event.target.checked;applyInterfaceSettings();saveSettings(settings);});}
     const forestAmbienceVolume=document.getElementById("settings-forest-ambience-volume");
-    if(forestAmbienceVolume){forestAmbienceVolume.value=String(Math.round(Number(settings.forestAmbienceVolume??0.3)*100));forestAmbienceVolume.addEventListener("input",event=>{settings.forestAmbienceVolume=Number(event.target.value)/100;applyForestAmbienceSettings(forestPresentationSettings());saveSettings(settings);});}
+    if(forestAmbienceVolume){forestAmbienceVolume.value=String(Math.round(Number(settings.forestAmbienceVolume??0.3)*100));forestAmbienceVolume.addEventListener("input",event=>{settings.forestAmbienceVolume=Number(event.target.value)/100;state.settings=settings;applyForestAmbienceSettings(forestPresentationSettings());saveSettings(settings);});}
     const forestSubtitlesToggle=document.getElementById("settings-forest-subtitles-toggle");
     if(forestSubtitlesToggle){forestSubtitlesToggle.checked=settings.forestSubtitles===true;forestSubtitlesToggle.addEventListener("change",event=>{settings.forestSubtitles=event.target.checked;applyInterfaceSettings();saveSettings(settings);});}
     const forestColorblindToggle=document.getElementById("settings-forest-colorblind-toggle");

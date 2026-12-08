@@ -51,6 +51,7 @@
     "test:forest-industry-ui": "node tests/browser/forest-industry-ui.mjs",
     "test:forest-presentation-ui": "node tests/browser/forest-presentation-ui.mjs",
     "test:forest-presentation-mobile": "node tests/browser/forest-presentation-mobile.mjs",
+    "test:ambience": "node tests/browser/ambience-audio.mjs",
     "test:forest-war-ui": "node tests/browser/forest-war-ui.mjs",
     "test:forest-legacy-mobile": "node tests/browser/forest-legacy-mobile.mjs",
     "test:forest-legacy-soak": "node scripts/forest-legacy-soak.mjs",

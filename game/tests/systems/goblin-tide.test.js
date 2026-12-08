@@ -9,6 +9,7 @@ import { ensureForestFauna } from "../../js/systems/forest-fauna.js";
 import {
     barterWithGoblins, createGoblinTideState, driveOffGoblinWave, ensureGoblinTide,
     goblinHabitatScore, goblinRouteScore, goblinTideAudioScene, goblinTideSnapshot, GOBLIN_TIDE_LIMITS,
+    livingWorldAudioScene,
     guideGoblinWave, offerGoblinTribute, planMigrationRoute, restoreGoblinTide,
     serializeGoblinTide, spawnGoblinWave, updateGoblinTide, updateGoblinTideYear,
     validateGoblinTideSnapshot,
@@ -466,6 +467,33 @@ test("schema 16 adds a quiet tide to legacy saves", () => {
     const snapshot = { saveSchemaVersion: 15 };
     SAVE_SCHEMA_MIGRATIONS[15](snapshot);
     assert.equal(snapshot.goblinTide, null);
+});
+
+test("the realm layer follows a real settled building and fades in open country", () => {
+    setup();
+    state.canvas = { width: 800, height: 600 };
+    state.zoom = 1;
+    state.camera = { x: 20 * 48 - 400, y: 20 * 48 - 300 };
+    state.entities = [];
+    const empty = livingWorldAudioScene();
+    assert.equal(empty.realm.intensity, 0);
+    assert.equal(empty.realm.settled, false);
+    assert.equal(empty.realm.nearestDistance, null);
+
+    state.entities = [{
+        id: "hearth-house", type: TYPE.HOUSE, x: 20, y: 20, hp: 100,
+        isBuilding: () => true, isKing: false,
+    }];
+    const near = livingWorldAudioScene();
+    assert.equal(near.realm.settled, true);
+    assert.equal(near.realm.type, TYPE.HOUSE);
+    assert.ok(near.realm.intensity > 0.95, "a house at the camera centre must own the hearth layer");
+    assert.ok(near.realm.nearestDistance < 2);
+
+    state.camera = { x: 44 * 48 - 400, y: 44 * 48 - 300 };
+    const far = livingWorldAudioScene();
+    assert.equal(far.realm.intensity, 0, "open country must fade the realm layer out completely");
+    assert.ok(far.realm.nearestDistance > 26);
 });
 
 test("the migration deck draws every band, tribe and action from the saved model", () => {

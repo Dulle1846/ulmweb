@@ -13,7 +13,7 @@ import { updateMinimap } from "../presentation/rendering/minimap.js";
 import { flushPresentationEffects } from "../presentation/effects.js";
 import { forestReferenceScene } from "../systems/forest-presentation.js";
 import { setForestScene } from "../core/forest-ambience.js";
-import { goblinTideAudioScene, goblinTideCueText } from "../systems/goblin-tide.js";
+import { goblinTideCueText, livingWorldAudioScene } from "../systems/goblin-tide.js";
 
 let loopStarted=false;
 let lastRenderTimestamp=0;
@@ -167,10 +167,12 @@ function gameLoop(timestamp){
     // birds; near a band the same scheduler shares its turns with drums and a
     // low drone. On open road with no wood the drone is the entire bed, so the
     // migration remains audible wherever it crosses.
-    const tide=goblinTideAudioScene();
-    const tideLayer={...tide,text:goblinTideCueText(tide)};
-    if(scene.available||tide.intensity>0.04)setForestScene(scene.available?scene.profile:null,{...scene,tide:tideLayer});
-    else setForestScene(null,{...scene,tide:tideLayer});
+    const living=livingWorldAudioScene();
+    const tideLayer={...living.tide,text:goblinTideCueText(living.tide)};
+    // The realm reading is a distance to a real completed building, so the
+    // hearth layer fades in over the fields and out in open country. It is
+    // presentation-only; the simulation never reads it back.
+    setForestScene(scene.available?scene.profile:null,{...scene,tide:tideLayer,realm:living.realm});
    }
    // Simulation and camera updates stay smooth, while expensive world drawing
    // follows the selected 60/30 FPS cap. A sub-millisecond tolerance avoids

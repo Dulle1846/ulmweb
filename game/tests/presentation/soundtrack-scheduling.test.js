@@ -79,7 +79,10 @@ globalThis.document = {
     addEventListener(name, listener) { listeners.set("doc:" + name, listener); }
 };
 
-const { startSoundtrack, stopSoundtrack, isSoundtrackEnabled } = await import("../../js/core/soundtrack.js");
+const {
+    startSoundtrack, stopSoundtrack, isSoundtrackEnabled,
+    setSoundtrackLoadPaused, soundtrackStatus,
+} = await import("../../js/core/soundtrack.js");
 
 function runChunk() {
     const next = queuedChunks.shift();
@@ -121,5 +124,17 @@ test("a soundtrack phrase is scheduled one bounded bar per task", async () => {
     assert.equal(await startSoundtrack(), true, "the phrase can be restarted after a stop");
     for (let chunk = 0; chunk < 9; chunk++) runChunk();
     assert.equal(createdOscillators.length, 192, "a restart schedules a fresh phrase without losing notes");
+    stopSoundtrack();
+});
+
+test("a load pause stops the phrase and refuses a new one until the restore ends", async () => {
+    setSoundtrackLoadPaused(true);
+    assert.equal(soundtrackStatus().paused, true);
+    assert.equal(soundtrackStatus().voices, 0, "stopping for a load must stop every queued voice");
+    assert.equal(soundtrackStatus().loopTimer, false);
+    assert.equal(await startSoundtrack(), false, "no phrase may start while a restore is in flight");
+    setSoundtrackLoadPaused(false);
+    assert.equal(soundtrackStatus().paused, false);
+    assert.equal(await startSoundtrack(), true, "the saved theme may resume after the restore");
     stopSoundtrack();
 });

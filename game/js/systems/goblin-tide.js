@@ -694,10 +694,19 @@ function addScar(model, x, y, kind, label, intensity = 0.5, tribeId = null) {
     return model.scars[0];
 }
 
-function nearestSettlement(x, y) {
+function nearestSettlement(x, y, limit = Infinity) {
     let best = null;
     let bestDistance = Infinity;
-    for (const entity of state.entities || []) {
+    const entities = state.entities || [];
+    // The audio reading caps its scan on the shared one-second presentation
+    // cadence. Simulation callers use the default (the whole bounded entity
+    // list), so their decisions and determinism are unchanged.
+    const requested = Number(limit);
+    const count = Number.isFinite(requested)
+        ? Math.min(entities.length, Math.max(0, Math.floor(requested)))
+        : entities.length;
+    for (let index = 0; index < count; index++) {
+        const entity = entities[index];
         if (!entity || entity.dead || entity.construction) continue;
         if (![TYPE.HOUSE, TYPE.FARM, TYPE.MILL, TYPE.BARRACKS, TYPE.WAREHOUSE, TYPE.TAVERN].includes(entity.type)) continue;
         const distance = Math.hypot((Number(entity.x) || 0) - x, (Number(entity.y) || 0) - y);
@@ -1708,6 +1717,32 @@ export function goblinTideAudioScene() {
         waveName: nearest.name,
         distance: Math.round(best),
         tribeId: nearest.tribeId,
+    };
+}
+
+// The two living-world readings that shape the ambience: the nearest migration
+// band and the nearest settled building. Both use the same camera-centre
+// coordinates as the forest reference scene and the existing route scan, so
+// audio adds no second world model and never writes to the simulation. A realm
+// layer is present near a real house or farm and fades out in open country.
+export function livingWorldAudioScene() {
+    const tide = goblinTideAudioScene();
+    const canvas = state.canvas;
+    const zoom = Number(state.zoom) || 1;
+    const camera = state.camera || { x: 0, y: 0 };
+    const centerX = canvas && zoom > 0 ? (camera.x + canvas.width / 2) / (CELL * zoom) : 0;
+    const centerY = canvas && zoom > 0 ? (camera.y + canvas.height / 2) / (CELL * zoom) : 0;
+    const nearest = nearestSettlement(centerX, centerY, 1200);
+    const distance = nearest ? nearest.distance : null;
+    const intensity = distance === null ? 0 : round2(clamp(1 - distance / 26, 0, 1));
+    return {
+        tide,
+        realm: {
+            intensity,
+            nearestDistance: distance === null ? null : round1(distance),
+            type: nearest?.entity?.type ?? null,
+            settled: Boolean(nearest),
+        },
     };
 }
 

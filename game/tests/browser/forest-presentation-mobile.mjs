@@ -228,7 +228,9 @@ for (const viewport of viewports) {
                 noteFont: note ? parseFloat(getComputedStyle(note).fontSize) : 0,
                 cardFont: card ? parseFloat(getComputedStyle(card).fontSize) : 0,
                 summaryText: document.querySelector(".forest-atlas__presentation-summary")?.innerText.replace(/\s+/g, " ").trim() || "",
-                settingsText: document.querySelector(".forest-atlas__presentation-settings")?.innerText.replace(/\s+/g, " ").trim() || "",
+                // content-visibility can make innerText empty for an offscreen
+                // atlas section; textContent is the same player-facing copy.
+                settingsText: (document.querySelector(".forest-atlas__presentation-settings")?.textContent || "").replace(/\s+/g, " ").trim(),
                 docWidth: document.documentElement.scrollWidth,
                 bodyWidth: document.body.scrollWidth,
                 viewWidth: window.innerWidth,
@@ -591,7 +593,9 @@ for (const viewport of viewports) {
                 chipPattern: chip ? getComputedStyle(chip).backgroundImage : "",
                 pointFont: point ? parseFloat(getComputedStyle(point).fontSize) : 0,
                 noteFont: note ? parseFloat(getComputedStyle(note).fontSize) : 0,
-                settingsText: document.querySelector(".forest-atlas__presentation-settings")?.innerText.replace(/\s+/g, " ").trim() || "",
+                // content-visibility can make innerText empty for an offscreen
+                // atlas section; textContent is the same player-facing copy.
+                settingsText: (document.querySelector(".forest-atlas__presentation-settings")?.textContent || "").replace(/\s+/g, " ").trim(),
                 cardTextLuminance: textLuminance(document.querySelector(".forest-atlas__card .forest-atlas__title strong")),
                 guideTextLuminance: textLuminance(document.querySelector(".forest-atlas__guide-point h4")),
                 cardBackground: firstCard ? getComputedStyle(firstCard).backgroundColor : "",

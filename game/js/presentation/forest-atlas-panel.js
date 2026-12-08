@@ -2235,7 +2235,13 @@ function presentationSettingsMarkup(data) {
 
 function presentationParts() {
     const data = {};
-    return {
+    // This section opens wrappers (the presentation shell, the field-guide
+    // details and its grid) and closes them after the thirty point cards. The
+    // staged renderer parses each part as a complete HTML fragment, so handing
+    // those wrappers over as separate parts auto-closed them and mounted the
+    // guide outside its own section. Join the section once here; progressive
+    // mounting still splits the resulting nodes across frames.
+    const parts = {
         html: "",
         more: [
             () => { data.settings = forestPresentationSettings(); return ""; },
@@ -2328,6 +2334,7 @@ function presentationParts() {
             }),
         ],
     };
+    return { html: joinParts(parts) };
 }
 
 function presentationBlock() {

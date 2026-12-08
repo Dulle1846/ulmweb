@@ -1,6 +1,7 @@
 // Original, procedural Kings & Cards theme. One calm orchestral-style loop.
 let audioContext = null;
 let masterGain = null;
+let analyser = null;
 let loopTimer = null;
 let phraseToken = 0;
 let phraseChannel = null;
@@ -8,6 +9,9 @@ let phraseActive = false;
 let enabled = true;
 let volume = 0.22;
 let unlockBound = false;
+let gestureBound = false;
+let loadPaused = false;
+let loadPauses = 0;
 const activeOscillators = new Set();
 
 const BPM = 82;
@@ -34,11 +38,38 @@ function getContext() {
     audioContext = new Context();
     masterGain = audioContext.createGain();
     masterGain.gain.value = volume;
-    masterGain.connect(audioContext.destination);
+    // The analyser sits in the master path so the browser proof measures the
+    // same signal the speakers receive. It is one node, created once, and the
+    // soundtrack never polls it during play.
+    if (typeof audioContext.createAnalyser === "function") {
+        analyser = audioContext.createAnalyser();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.15;
+        masterGain.connect(analyser);
+        analyser.connect(audioContext.destination);
+    } else {
+        // A minimal test double may not implement the analyser; the music path
+        // must still work, and the diagnostic probe reports no-context.
+        masterGain.connect(audioContext.destination);
+    }
     audioContext.addEventListener("statechange", () => {
-        if (audioContext?.state === "running" && enabled && !loopTimer && !phraseActive) scheduleLoop();
+        if (audioContext?.state === "running" && enabled && !loadPaused && !loopTimer && !phraseActive) scheduleLoop();
     });
     return audioContext;
+}
+
+// A permanent, cheap capture listener. It creates the context on the first real
+// gesture; if the context is already running it only makes sure the loop is
+// alive. It never allocates per animation frame and never blocks the gesture.
+function bindGesture() {
+    if (gestureBound || typeof window === "undefined") return;
+    gestureBound = true;
+    const wake = () => {
+        if (enabled) startSoundtrack().catch(() => {});
+    };
+    window.addEventListener("pointerdown", wake, true);
+    window.addEventListener("keydown", wake, true);
+    window.addEventListener("touchend", wake, true);
 }
 
 function primeContext(context) {
@@ -170,7 +201,7 @@ function scheduleLoop() {
 }
 
 export function startSoundtrack() {
-    if (!enabled) return Promise.resolve(false);
+    if (!enabled || loadPaused) return Promise.resolve(false);
     const context = getContext();
     if (!context) return Promise.resolve(false);
     if (context.state === "running") {
@@ -202,16 +233,37 @@ export function stopSoundtrack() {
 }
 
 if (typeof document !== "undefined") {
+    bindGesture();
     document.addEventListener("visibilitychange", () => {
-        if (!document.hidden) startSoundtrack().catch(() => {});
+        if (document.hidden) {
+            // Scheduled notes are stopped rather than left to ring into a
+            // hidden tab. The context itself is retained; the next visible
+            // gesture (or a context that is still running) restarts the loop.
+            stopSoundtrack();
+            return;
+        }
+        if (audioContext && audioContext.state === "running" && enabled && !loadPaused) {
+            if (!loopTimer && !phraseActive) scheduleLoop();
+        } else if (audioContext) {
+            bindUnlock();
+        }
     });
-    window.addEventListener("pageshow", () => { startSoundtrack().catch(() => {}); });
+    // pageshow used to construct an AudioContext outside any gesture, which is
+    // exactly the blocked-autoplay warning the player saw. It now only revives
+    // an already-created context and never creates one.
+    window.addEventListener("pageshow", () => {
+        if (audioContext && audioContext.state === "running" && enabled && !loadPaused) {
+            if (!loopTimer && !phraseActive) scheduleLoop();
+        } else if (audioContext) {
+            bindUnlock();
+        }
+    });
 }
 
 export function setMusicEnabled(value) {
     enabled = Boolean(value);
     if (enabled) {
-        if (masterGain && audioContext) masterGain.gain.setTargetAtTime(volume, audioContext.currentTime, 0.12);
+        if (masterGain && audioContext) masterGain.gain.setTargetAtTime(loadPaused ? 0 : volume, audioContext.currentTime, 0.12);
         startSoundtrack().catch(() => {});
     } else {
         stopSoundtrack();
@@ -222,14 +274,38 @@ export function setMusicEnabled(value) {
 export function setMusicVolume(value) {
     volume = Math.max(0, Math.min(1, Number(value) || 0));
     if (masterGain && audioContext) {
-        masterGain.gain.setTargetAtTime(enabled ? volume : 0, audioContext.currentTime, 0.08);
+        masterGain.gain.setTargetAtTime(enabled && !loadPaused ? volume : 0, audioContext.currentTime, 0.08);
     }
 }
 
 export function applySoundtrackSettings(settings) {
     enabled = settings.musicEnabled !== false;
     volume = Math.max(0, Math.min(1, Number(settings.musicVolume ?? 0.22)));
-    if (masterGain && audioContext) masterGain.gain.setTargetAtTime(enabled ? volume : 0, audioContext.currentTime, 0.08);
+    if (masterGain && audioContext) masterGain.gain.setTargetAtTime(enabled && !loadPaused ? volume : 0, audioContext.currentTime, 0.08);
+}
+
+// A saved-realm restore is a silent operation. The old theme is faded out and
+// every scheduled note is stopped before the snapshot is read; the next visible
+// frame restores the saved volume if music is enabled. This is deliberately
+// separate from the enabled toggle, so turning music back on during a load
+// cannot leak a phrase into the restore.
+export function setSoundtrackLoadPaused(paused) {
+    const next = Boolean(paused);
+    if (loadPaused === next) return;
+    loadPaused = next;
+    if (loadPaused) {
+        loadPauses += 1;
+        stopSoundtrack();
+        if (masterGain && audioContext) masterGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.04);
+        return;
+    }
+    if (!enabled) return;
+    if (masterGain && audioContext) masterGain.gain.setTargetAtTime(volume, audioContext.currentTime, 0.2);
+    if (audioContext?.state === "running") {
+        if (!loopTimer && !phraseActive) scheduleLoop();
+    } else if (audioContext) {
+        bindUnlock();
+    }
 }
 
 export function toggleSoundtrack() {
@@ -239,4 +315,63 @@ export function toggleSoundtrack() {
 
 export function isSoundtrackEnabled() {
     return enabled;
+}
+
+export function soundtrackStatus() {
+    return {
+        enabled,
+        paused: loadPaused,
+        loadPaused,
+        loadPauses,
+        volume,
+        contextState: audioContext?.state || "none",
+        running: Boolean(audioContext && audioContext.state === "running" && masterGain
+            && (phraseActive || loopTimer !== null || activeOscillators.size > 0)),
+        loopTimer: Boolean(loopTimer),
+        phraseActive,
+        voices: activeOscillators.size,
+        master: masterGain ? Math.round(masterGain.gain.value * 10000) / 10000 : 0,
+    };
+}
+
+// Diagnostic-only audible proof for the browser test; the game never polls it.
+export function soundtrackProbe(durationMs = 140) {
+    if (!audioContext || !analyser) {
+        return Promise.resolve({ ok: false, reason: "no-context", rms: 0, peak: 0, samples: 0, status: soundtrackStatus() });
+    }
+    if (audioContext.state !== "running") {
+        return Promise.resolve({ ok: false, reason: "not-running", rms: 0, peak: 0, samples: 0, status: soundtrackStatus() });
+    }
+    const data = new Float32Array(analyser.fftSize);
+    const startedAt = typeof performance !== "undefined" ? performance.now() : Date.now();
+    const duration = Math.max(48, Math.min(1000, Number(durationMs) || 140));
+    return new Promise(resolve => {
+        let sum = 0;
+        let peak = 0;
+        let samples = 0;
+        const read = () => {
+            analyser.getFloatTimeDomainData(data);
+            for (let index = 0; index < data.length; index++) {
+                const value = data[index];
+                sum += value * value;
+                if (Math.abs(value) > peak) peak = Math.abs(value);
+            }
+            samples++;
+            const elapsed = (typeof performance !== "undefined" ? performance.now() : Date.now()) - startedAt;
+            if (elapsed < duration) {
+                setTimeout(read, 16);
+                return;
+            }
+            resolve({
+                ok: true,
+                reason: null,
+                rms: Math.round(Math.sqrt(sum / Math.max(1, samples * data.length)) * 1e6) / 1e6,
+                peak: Math.round(peak * 1e6) / 1e6,
+                samples,
+                durationMs: Math.round(elapsed),
+                status: soundtrackStatus(),
+            });
+        };
+        read();
+    });
 }

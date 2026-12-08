@@ -5,7 +5,7 @@
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
-**Last repository verification:** 2026-12-07 (UTC)
+**Last repository verification:** 2026-12-08 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and same-run CI links; the matrix proof may name an earlier runtime head.
 
@@ -47,6 +47,42 @@ low drone, drums and a three-note horn or reed motif as the nearest band
 approaches, with the forest bed keeping its own cues. A first contact also
 raises the HUD warning with a direct link to MIGRATIONS. The layer is saved as
 schema 16 and older realms migrate to a quiet road.
+
+### The living world is now audible
+
+The ambience and theme now unlock from the player's first real gesture instead
+of an idle page load. The start screen creates no `AudioContext`; a founding or
+Continue click creates the two buses and resumes them inside that gesture. The
+forest bed, migration drone and settled-hearth fifth are separate master-path
+layers whose gains fade over the same bounded scene buckets, so crossing a wood
+or walking from open country into a completed realm is a short crossfade rather
+than a cut. The hearth reading reuses the tide's bounded nearest-building scan;
+the simulation never reads any audio value and the 25-year campaign hash is
+unchanged.
+
+Saving or restoring a realm and a hidden tab are explicit silences: scheduled
+notes, beds and cue timers stop, and a visible tab only revives a context that
+already exists. The existing Settings → Forest ambience toggle and 0–100 volume
+slider write through the saved preferences path, with the volume reaching the
+live master gain immediately.
+
+The Forest Atlas field guide now stays inside its presentation section when the
+panel hydrates progressively, so its thirty live ambience and accessibility
+readings and the settings chips remain visible alongside the controls they
+describe.
+
+The strict browser proof starts at zero contexts, founds a realm with a real
+click and observes two running contexts with master-path RMS `0.00365` for the
+forest and `0.01028` for the theme. Moving from dry grass `1.2.23.1.040` to
+`1.2.23.1.041` raises the forest mix `0.398 → 0.444`; spawning a real migration
+band raises the tide bus to `0.807` and measured RMS `0.00447 → 0.00726`; walking
+back to the capital raises the hearth bus to `0.820` with RMS `0.00490`. A mute
+and 65% volume survive reload, Continue starts both buses again at RMS `0.00805`,
+the HUD Load pause counters move while the bed and voices stop, and the session
+finishes with zero autoplay warnings, page errors or console errors. A headless
+master analyser proves the graph is producing samples; it cannot prove a physical
+speaker was heard, so `tests/browser/ambience-audio.mjs` remains the regression
+gate for the running, non-silent graph.
 
 ## 3.113.27 — One daylight reading for every optical pass
 

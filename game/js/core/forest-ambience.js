@@ -12,24 +12,56 @@ import { forestSoundCue, forestSubtitlesEnabled } from '../systems/forest-presen
 
 let audioContext = null;
 let masterGain = null;
-let bedGain = null;
-let bedFilter = null;
-let bedSource = null;
+let analyser = null;
+let activeBed = null;
 let bedNoise = null;
-let gustOscillator = null;
-let gustGain = null;
-let tideOscillator = null;
-let tideGain = null;
 let cueTimer = 0;
 let enabled = true;
 let volume = 0.3;
 let currentProfile = null;
 let currentScene = null;
+let currentMix = Object.freeze({ forest: 0, tide: 0, realm: 0 });
+let currentTargets = Object.freeze({ bed: 0, tide: 0, realm: 0 });
 let lastCue = null;
 const cueHistory = [];
 let unlockBound = false;
 let lastSceneKey = '';
+// Load/save restore and a hidden tab are explicit silences. They are separate
+// flags so returning to a visible tab cannot override a load that is still in
+// flight, and ending a load cannot make a hidden tab audible.
+let loadPaused = false;
+let hiddenPaused = false;
+let loadPauses = 0;
 const activeVoices = new Set();
+const BED_FADE_IN = 0.9;
+const BED_FADE_OUT = 0.75;
+const clamp = (value, min, max) => Math.max(min, Math.min(max, Number(value) || 0));
+
+// The audible balance of the three living-world layers. This is the one place
+// that translates a wood, a migration band and a settled realm into numbers;
+// the oscillator builder below only turns those numbers into sound. Keeping it
+// pure makes the mix testable without an AudioContext and keeps audio state out
+// of the simulation, which never calls this module.
+export function ambienceMix(profile, scene = {}) {
+    const sound = profile?.sound || {};
+    const density = clamp(sound.density ?? 0.5, 0.1, 1);
+    const silence = clamp(sound.silence ?? 0, 0, 1);
+    const weather = String(scene?.weather || 'clear').toLowerCase();
+    const weatherGain = weather === 'storm' ? 1.55 : weather === 'rain' ? 1.22
+        : weather === 'snow' ? 0.74 : 1;
+    const tideIntensity = clamp(scene?.tide?.intensity, 0, 1);
+    const realmIntensity = clamp(scene?.realm?.intensity, 0, 1);
+    const forest = profile
+        ? clamp((0.62 + density * 0.38) * (1 - silence * 0.72) * weatherGain / 1.55, 0, 1)
+        : 0;
+    const tide = tideIntensity > 0.04 ? clamp(0.16 + tideIntensity * 0.84, 0, 1) : 0;
+    const realm = realmIntensity > 0.02 ? clamp(0.18 + realmIntensity * 0.82, 0, 1) : 0;
+    return { forest, tide, realm };
+}
+
+function sceneHasSound(mix = currentMix) {
+    return Boolean(currentProfile) || mix.tide > 0.04 || mix.realm > 0.02;
+}
 
 function canUseAudio() {
     return typeof window !== 'undefined'
@@ -43,35 +75,68 @@ function getContext() {
     audioContext = new Context();
     masterGain = audioContext.createGain();
     masterGain.gain.value = enabled ? volume : 0;
-    masterGain.connect(audioContext.destination);
+    // The analyser sits inside the master path, not on a detached branch, so
+    // the diagnostic probe reads exactly what reaches the speakers. It adds no
+    // per-frame game work: samples are only pulled by the browser's audio
+    // thread, and the probe itself is called only by the browser proof.
+    if (typeof audioContext.createAnalyser === 'function') {
+        analyser = audioContext.createAnalyser();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.15;
+        masterGain.connect(analyser);
+        analyser.connect(audioContext.destination);
+    } else {
+        masterGain.connect(audioContext.destination);
+    }
     audioContext.addEventListener('statechange', () => {
-        if (audioContext?.state === 'running' && enabled && currentProfile && !cueTimer) {
+        if (audioContext?.state === 'running' && enabled && !loadPaused && !hiddenPaused
+            && sceneHasSound() && !activeBed) {
             buildBed();
-            scheduleNextCue(600);
+            if (!cueTimer) scheduleNextCue(600);
         }
     });
     return audioContext;
 }
 
+function primeContext(context) {
+    // One silent sample inside the gesture is the portable iOS/Safari unlock.
+    try {
+        const buffer = context.createBuffer(1, 1, context.sampleRate || 22050);
+        const source = context.createBufferSource();
+        source.buffer = buffer;
+        source.connect(context.destination);
+        source.start(0);
+    } catch { /* the statechange listener still owns the fallback */ }
+}
+
+// Only a real gesture may create the ambience context. Scene ticks, pageshow
+// and visibility events call bindUnlock(), which installs this listener but
+// never constructs an AudioContext on its own.
 function bindUnlock() {
     if (unlockBound || typeof window === 'undefined') return;
     unlockBound = true;
     const unlock = () => {
-        if (!enabled) return;
+        if (!enabled || loadPaused) return;
         const context = getContext();
         if (!context) return;
-        context.resume().then(() => {
-            if (audioContext?.state === 'running') {
-                window.removeEventListener('pointerdown', unlock, true);
-                window.removeEventListener('keydown', unlock, true);
-                window.removeEventListener('touchend', unlock, true);
-                unlockBound = false;
-                if (currentProfile && !cueTimer) {
-                    buildBed();
-                    scheduleNextCue(500);
-                }
+        const ready = () => {
+            if (context.state !== 'running') return;
+            window.removeEventListener('pointerdown', unlock, true);
+            window.removeEventListener('keydown', unlock, true);
+            window.removeEventListener('touchend', unlock, true);
+            unlockBound = false;
+            if (sceneHasSound() && !loadPaused && !hiddenPaused) {
+                if (!activeBed) buildBed();
+                if (!cueTimer && (currentProfile || currentMix.tide > 0.04)) scheduleNextCue(500);
             }
-        }).catch(() => {});
+        };
+        if (context.state === 'running') {
+            primeContext(context);
+            ready();
+            return;
+        }
+        primeContext(context);
+        context.resume().then(ready).catch(() => {});
     };
     window.addEventListener('pointerdown', unlock, true);
     window.addEventListener('keydown', unlock, true);
@@ -117,85 +182,166 @@ const BED_FILTERS = Object.freeze({
     'heath-wind': { type: 'bandpass', frequency: 1200, q: 0.4, gain: 0.04 },
 });
 
-function stopBed() {
-    try { bedSource?.stop(); } catch { /* already stopped */ }
-    try { gustOscillator?.stop(); } catch { /* already stopped */ }
-    try { tideOscillator?.stop(); } catch { /* already stopped */ }
-    try { tideOscillator?.disconnect(); } catch { /* already disconnected */ }
-    try { tideGain?.disconnect(); } catch { /* already disconnected */ }
-    try { bedSource?.disconnect(); } catch { /* already disconnected */ }
-    try { gustOscillator?.disconnect(); } catch { /* already disconnected */ }
-    try { gustGain?.disconnect(); } catch { /* already disconnected */ }
-    try { bedFilter?.disconnect(); } catch { /* already disconnected */ }
-    try { bedGain?.disconnect(); } catch { /* already disconnected */ }
-    bedSource = null;
-    gustOscillator = null;
-    gustGain = null;
-    tideOscillator = null;
-    tideGain = null;
-    bedFilter = null;
-    bedGain = null;
-    bedNoise = null;
+function disposeBed(bed) {
+    if (!bed) return;
+    for (const node of bed.nodes) {
+        try { node.stop?.(); } catch { /* already stopped */ }
+        try { node.disconnect?.(); } catch { /* already disconnected */ }
+    }
+}
+
+// Rebuilds used to stop the old bed and start the new one in the same task,
+// which was an audible cut whenever the player crossed into a new wood, a band
+// came near or a settlement filled the frame. The old bus now fades on its own
+// short envelope while the new one rises underneath it. Both envelopes are
+// scheduled once; there is no per-frame gain writing in the game loop.
+function retireBed(fade = BED_FADE_OUT) {
+    const bed = activeBed;
+    activeBed = null;
+    if (!bed || !audioContext) return;
+    const now = audioContext.currentTime;
+    const stopAt = now + Math.max(0.08, fade) + 0.06;
+    for (const gain of bed.gains) {
+        try {
+            gain.gain.cancelScheduledValues(now);
+            gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + Math.max(0.08, fade));
+        } catch { /* a suspended context still has a valid graph */ }
+    }
+    for (const source of bed.sources) {
+        try { source.stop(stopAt); } catch { /* already stopped */ }
+    }
+    if (typeof window !== 'undefined') {
+        window.setTimeout(() => disposeBed(bed), (Math.max(0.08, fade) + 0.25) * 1000);
+    }
+}
+
+function stopBed(fade = BED_FADE_OUT) {
+    retireBed(fade);
+    currentTargets = Object.freeze({ bed: 0, tide: 0, realm: 0 });
+}
+
+function stopActiveVoices() {
+    for (const oscillator of activeVoices) {
+        try { oscillator.stop(); } catch { /* already stopped */ }
+    }
+    activeVoices.clear();
 }
 
 function buildBed() {
     const context = audioContext;
-    if (!context || !masterGain || !enabled) return;
-    stopBed();
-    const tide = currentScene?.tide;
-    const tideIntensity = Math.max(0, Math.min(1, Number(tide?.intensity) || 0));
+    if (!context || !masterGain || !enabled || loadPaused || hiddenPaused) return;
+    const mix = ambienceMix(currentProfile, currentScene);
+    currentMix = mix;
+    if (!sceneHasSound(mix)) {
+        stopBed(0.2);
+        return;
+    }
+    retireBed(BED_FADE_OUT);
+    const bed = { nodes: [], sources: [], gains: [], gain: null };
+    const now = context.currentTime;
+    let bedTarget = 0;
+    let tideTarget = 0;
+    let realmTarget = 0;
+
     if (currentProfile) {
         const sound = currentProfile.sound || {};
         const settings = BED_FILTERS[sound.bed] || BED_FILTERS['broadleaf-rustle'];
-        const silence = Math.max(0, Math.min(1, Number(sound.silence) || 0));
-        const density = Math.max(0.1, Math.min(1, Number(sound.density) || 0.5));
+        const silence = clamp(sound.silence, 0, 1);
+        const density = clamp(sound.density || 0.5, 0.1, 1);
         const weather = String(currentScene?.weather || 'clear').toLowerCase();
         const weatherGain = weather === 'storm' ? 1.7 : weather === 'rain' ? 1.28 : weather === 'snow' ? 0.72 : 1;
+        const base = settings.gain * density * weatherGain * (1 - silence * 0.82);
+        bedTarget = Math.max(0.0002, base * (0.7 + mix.forest * 0.3));
 
         bedNoise = noiseBuffer(2);
-        bedSource = context.createBufferSource();
-        bedSource.buffer = bedNoise;
-        bedSource.loop = true;
-
-        bedFilter = context.createBiquadFilter();
-        bedFilter.type = settings.type;
-        bedFilter.frequency.value = settings.frequency;
-        bedFilter.Q.value = settings.q;
-
-        bedGain = context.createGain();
-        const base = settings.gain * density * weatherGain * (1 - silence * 0.82);
-        bedGain.gain.value = Math.max(0.0001, base);
-
-        bedSource.connect(bedFilter);
-        bedFilter.connect(bedGain);
-        bedGain.connect(masterGain);
+        const source = context.createBufferSource();
+        source.buffer = bedNoise;
+        source.loop = true;
+        const filter = context.createBiquadFilter();
+        filter.type = settings.type;
+        filter.frequency.value = settings.frequency;
+        filter.Q.value = settings.q;
+        const gain = context.createGain();
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(bedTarget, now + BED_FADE_IN);
+        source.connect(filter);
+        filter.connect(gain);
+        gain.connect(masterGain);
 
         // A very slow gust modulator keeps the bed from sounding like a flat hiss.
-        gustOscillator = context.createOscillator();
-        gustOscillator.type = 'sine';
-        gustOscillator.frequency.value = 0.055 + (currentProfile.wind?.gust || 0.6) * 0.05;
-        gustGain = context.createGain();
-        gustGain.gain.value = Math.max(0.0001, base * 0.42);
-        gustOscillator.connect(gustGain);
-        gustGain.connect(bedGain.gain);
-        gustOscillator.start();
-        bedSource.start();
+        const gust = context.createOscillator();
+        gust.type = 'sine';
+        gust.frequency.value = 0.055 + (currentProfile.wind?.gust || 0.6) * 0.05;
+        const gustGain = context.createGain();
+        gustGain.gain.value = Math.max(0.0001, bedTarget * 0.42);
+        gust.connect(gustGain);
+        gustGain.connect(gain.gain);
+        gust.start(now);
+        source.start(now);
+        bed.nodes.push(source, filter, gain, gust, gustGain);
+        bed.sources.push(source, gust);
+        bed.gain = gain;
+        bed.gains.push(gain);
     }
 
     // A tide near the camera adds a low, breathing drone. It is one oscillator
-    // and one gain, rebuilt only when the scene key changes; no per-frame audio
+    // and one gain, rebuilt only when a scene bucket changes; no per-frame audio
     // work is added to the simulation or the render loop. When the band is on
     // open road with no wood around, this is the whole bed and still works.
-    if (tideIntensity > 0.04) {
-        tideOscillator = context.createOscillator();
-        tideOscillator.type = 'sine';
-        tideOscillator.frequency.value = 48 + tideIntensity * 14;
-        tideGain = context.createGain();
-        tideGain.gain.value = Math.max(0.0001, 0.012 + tideIntensity * 0.022);
-        tideOscillator.connect(tideGain);
-        tideGain.connect(masterGain);
-        tideOscillator.start();
+    if (mix.tide > 0.04) {
+        const tide = currentScene?.tide;
+        const intensity = clamp(tide?.intensity, 0, 1);
+        const oscillator = context.createOscillator();
+        oscillator.type = 'sine';
+        oscillator.frequency.value = 48 + intensity * 14;
+        const gain = context.createGain();
+        tideTarget = Math.max(0.0002, 0.006 + mix.tide * 0.03);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(tideTarget, now + BED_FADE_IN);
+        oscillator.connect(gain);
+        gain.connect(masterGain);
+        oscillator.start(now);
+        bed.nodes.push(oscillator, gain);
+        bed.sources.push(oscillator);
+        if (!bed.gain) bed.gain = gain;
+        bed.gains.push(gain);
     }
+
+    // A settled realm has its own continuous layer: a warm low fifth that is
+    // present near houses and fades out as the camera leaves the fields. It is
+    // generated from the same nearest-building reading the tide uses, not a
+    // second world scan or a saved audio state.
+    if (mix.realm > 0.02) {
+        const realm = clamp(currentScene?.realm?.intensity, 0, 1);
+        const low = context.createOscillator();
+        low.type = 'triangle';
+        low.frequency.value = 82 + realm * 8;
+        const fifth = context.createOscillator();
+        fifth.type = 'sine';
+        fifth.frequency.value = 123 + realm * 12;
+        const gain = context.createGain();
+        realmTarget = Math.max(0.0002, 0.0025 + mix.realm * 0.012);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(realmTarget, now + BED_FADE_IN);
+        low.connect(gain);
+        fifth.connect(gain);
+        gain.connect(masterGain);
+        low.start(now);
+        fifth.start(now);
+        bed.nodes.push(low, fifth, gain);
+        bed.sources.push(low, fifth);
+        if (!bed.gain) bed.gain = gain;
+        bed.gains.push(gain);
+    }
+
+    if (!bed.nodes.length) return;
+    activeBed = bed;
+    currentTargets = Object.freeze({
+        bed: Math.round(bedTarget * 10000) / 10000,
+        tide: Math.round(tideTarget * 10000) / 10000,
+        realm: Math.round(realmTarget * 10000) / 10000,
+    });
 }
 
 function tone(frequency, start, duration, type, gainValue, destination, glide = 0) {
@@ -392,24 +538,27 @@ function emitCue(cue) {
 }
 
 function scheduleNextCue(delayMs = null) {
-    const tideHere = Math.max(0, Math.min(1, Number(currentScene?.tide?.intensity) || 0)) > 0.04;
-    if (typeof window === 'undefined' || !enabled || (!currentProfile && !tideHere)) return;
+    const tideHere = currentMix.tide > 0.04;
+    if (typeof window === 'undefined' || !enabled || loadPaused || hiddenPaused) return;
+    if (!currentProfile && !tideHere) return;
     if (cueTimer) window.clearTimeout(cueTimer);
-    const density = Math.max(0.1, Math.min(1, Number(currentProfile.sound?.density) || 0.5));
-    const silence = Math.max(0, Math.min(1, Number(currentProfile.sound?.silence) || 0));
+    const sound = currentProfile?.sound;
+    const density = clamp(sound?.density || 0.5, 0.1, 1);
+    const silence = clamp(sound?.silence, 0, 1);
     const wait = delayMs ?? (4200 + (1 - density) * 6200 + silence * 9000 + Math.random() * 2200);
     cueTimer = window.setTimeout(() => {
         cueTimer = 0;
         const tide = currentScene?.tide;
-        const tideIntensity = Math.max(0, Math.min(1, Number(tide?.intensity) || 0));
-        if (!enabled || !audioContext || (!currentProfile && tideIntensity <= 0.04)) return;
+        const tideIntensity = clamp(tide?.intensity, 0, 1);
+        if (!enabled || loadPaused || hiddenPaused || !audioContext || audioContext.state !== 'running'
+            || !sceneHasSound()) return;
         // Near a band the forest still speaks, but the tide takes some of the
         // turns. The probability is the audible reading of distance and size.
-        if (!currentProfile || (tideIntensity > 0.12 && Math.random() < 0.28 + tideIntensity * 0.42)) {
+        if (tideIntensity > 0.12 && (!currentProfile || Math.random() < 0.28 + tideIntensity * 0.42)) {
             const text = String(tide?.text || (tide?.waveName ? tide.waveName + ' moves through the trees.' : 'A goblin tide is near.'));
             emitCue({ kind: 'tide', text });
             playTideCue(tide);
-        } else {
+        } else if (currentProfile) {
             const cue = forestSoundCue(currentProfile, currentScene || {}, Math.random(), Math.random());
             if (cue.kind === 'silence') {
                 emitCue({ ...cue, text: cue.text || 'The old wood holds its silence.' });
@@ -425,8 +574,10 @@ function scheduleNextCue(delayMs = null) {
 export function setForestScene(profile, scene = {}) {
     currentProfile = profile || null;
     currentScene = scene || {};
-    const tideBucket = Math.round(Math.max(0, Math.min(1, Number(currentScene.tide?.intensity) || 0)) * 4) / 4;
-    if (!enabled || (!currentProfile && tideBucket <= 0.04)) {
+    currentMix = ambienceMix(currentProfile, currentScene);
+    const tideBucket = Math.round(currentMix.tide * 4) / 4;
+    const realmBucket = Math.round(currentMix.realm * 4) / 4;
+    if (!enabled || loadPaused || hiddenPaused || !sceneHasSound()) {
         if (lastSceneKey) {
             stopBed();
             lastSceneKey = '';
@@ -434,43 +585,75 @@ export function setForestScene(profile, scene = {}) {
         }
         return;
     }
-    const key = [currentProfile?.id || 'tide-road', currentScene.weather, currentScene.season, Math.floor((Number(currentScene.hour) || 0) / 6), tideBucket].join('|');
-    if (key !== lastSceneKey) {
-        lastSceneKey = key;
-        if (audioContext?.state === 'running') buildBed();
-    }
+    const key = [currentProfile?.id || 'tide-road', currentScene.weather, currentScene.season,
+        Math.floor((Number(currentScene.hour) || 0) / 6), tideBucket, realmBucket].join('|');
     if (audioContext?.state !== 'running') {
-        const context = getContext();
-        context?.resume?.().catch(() => {});
+        // A scene tick may ask for audio, but only the player's gesture may
+        // create or resume the context. Keep the listener armed and wait.
         bindUnlock();
         return;
     }
-    if (!cueTimer) scheduleNextCue(currentProfile ? 900 : 1200);
+    if (key !== lastSceneKey || !activeBed) {
+        lastSceneKey = key;
+        buildBed();
+    }
+    if (!cueTimer && (currentProfile || tideBucket > 0.04)) {
+        scheduleNextCue(currentProfile ? 900 : 1200);
+    }
 }
 
 export function startForestAmbience() {
-    if (!enabled) return false;
-    const context = getContext();
-    if (!context) return false;
-    if (context.state === 'running') {
-        if (currentProfile) {
-            buildBed();
-            if (!cueTimer) scheduleNextCue(800);
-        }
-        return true;
+    if (!enabled || loadPaused || hiddenPaused) return false;
+    if (!audioContext) {
+        bindUnlock();
+        return false;
     }
-    context.resume().catch(() => {});
-    bindUnlock();
-    return false;
+    if (audioContext.state !== 'running') {
+        bindUnlock();
+        return false;
+    }
+    if (sceneHasSound()) {
+        if (!activeBed) buildBed();
+        if (!cueTimer && currentProfile) scheduleNextCue(800);
+    }
+    return true;
 }
 
 export function stopForestAmbience() {
     if (typeof window !== 'undefined' && cueTimer) window.clearTimeout(cueTimer);
     cueTimer = 0;
-    stopBed();
+    stopActiveVoices();
+    stopBed(0.25);
+    lastSceneKey = '';
+}
+
+// The load path calls this before a snapshot replaces the realm and clears it
+// after the restore. No cue is scheduled and no oscillator is created while a
+// save is being read or restored; if the restore fails, the old realm's sound
+// returns because its scene is still the current one.
+export function setForestAmbienceLoadPaused(paused) {
+    const next = Boolean(paused);
+    if (loadPaused === next) return;
+    loadPaused = next;
+    if (loadPaused) {
+        loadPauses += 1;
+        if (typeof window !== 'undefined' && cueTimer) window.clearTimeout(cueTimer);
+        cueTimer = 0;
+        stopActiveVoices();
+        stopBed(0.2);
+        return;
+    }
+    if (enabled && !hiddenPaused && audioContext?.state === 'running' && sceneHasSound()) {
+        lastSceneKey = '';
+        buildBed();
+        if (!cueTimer && currentProfile) scheduleNextCue(900);
+    } else if (enabled && !hiddenPaused) {
+        bindUnlock();
+    }
 }
 
 export function applyForestAmbienceSettings(settings = {}) {
+    const wasEnabled = enabled;
     enabled = settings.forestAmbience !== false;
     volume = Math.max(0, Math.min(1, Number(settings.forestAmbienceVolume ?? 0.3)));
     if (masterGain && audioContext) {
@@ -478,20 +661,93 @@ export function applyForestAmbienceSettings(settings = {}) {
     }
     if (!enabled) {
         stopForestAmbience();
-    } else if (currentProfile) {
-        startForestAmbience();
+        return;
+    }
+    // The click that turns ambience back on is itself a gesture. Creating the
+    // context here means unmuting is audible immediately instead of waiting for
+    // an unrelated later click. A normal startup applies settings with
+    // wasEnabled still true, so it cannot construct a context before a gesture.
+    if (!wasEnabled && !audioContext) {
+        const context = getContext();
+        if (context) {
+            primeContext(context);
+            context.resume?.().catch(() => {});
+            bindUnlock();
+        }
+    }
+    if (audioContext?.state === 'running') {
+        if (sceneHasSound() && !activeBed) buildBed();
+        if (!cueTimer && sceneHasSound() && (currentProfile || currentMix.tide > 0.04)) scheduleNextCue(800);
+    } else {
+        bindUnlock();
     }
 }
 
 export function forestAmbienceStatus() {
     return {
         enabled,
-        running: Boolean(audioContext && audioContext.state === 'running' && bedSource),
+        paused: loadPaused || hiddenPaused,
+        loadPaused,
+        hiddenPaused,
+        loadPauses,
+        contextState: audioContext?.state || 'none',
+        running: Boolean(audioContext && audioContext.state === 'running' && activeBed),
         profileId: currentProfile?.id || null,
         bed: currentProfile?.sound?.bed || null,
         volume,
+        master: masterGain ? Math.round(masterGain.gain.value * 10000) / 10000 : 0,
+        mix: { ...currentMix },
+        targets: { ...currentTargets },
+        voices: activeVoices.size,
         lastCue,
     };
+}
+
+// Diagnostic-only audible proof. The analyser lives in the master path, so a
+// silent context, a muted master gain or a stopped bed reads as silence rather
+// than as a successful code path. The game loop never calls this.
+export function forestAmbienceProbe(durationMs = 140) {
+    if (!audioContext || !analyser) {
+        return Promise.resolve({ ok: false, reason: 'no-context', rms: 0, peak: 0, samples: 0, status: forestAmbienceStatus() });
+    }
+    if (audioContext.state !== 'running' || !activeBed) {
+        return Promise.resolve({ ok: false, reason: 'not-running', rms: 0, peak: 0, samples: 0, status: forestAmbienceStatus() });
+    }
+    const data = new Float32Array(analyser.fftSize);
+    const startedAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const duration = Math.max(48, Math.min(1000, Number(durationMs) || 140));
+    return new Promise(resolve => {
+        let sum = 0;
+        let peak = 0;
+        let samples = 0;
+        let peakAt = 0;
+        const read = () => {
+            analyser.getFloatTimeDomainData(data);
+            for (let index = 0; index < data.length; index++) {
+                const value = data[index];
+                sum += value * value;
+                if (Math.abs(value) > peak) peak = Math.abs(value);
+                if (Math.abs(value) > Math.abs(peakAt)) peakAt = value;
+            }
+            samples++;
+            const elapsed = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - startedAt;
+            if (elapsed < duration) {
+                setTimeout(read, 16);
+                return;
+            }
+            resolve({
+                ok: true,
+                reason: null,
+                rms: Math.round(Math.sqrt(sum / Math.max(1, samples * data.length)) * 1e6) / 1e6,
+                peak: Math.round(peak * 1e6) / 1e6,
+                peakAt: Math.round(peakAt * 1e6) / 1e6,
+                samples,
+                durationMs: Math.round(elapsed),
+                status: forestAmbienceStatus(),
+            });
+        };
+        read();
+    });
 }
 
 export function forestAmbienceLastCue() {
@@ -509,6 +765,7 @@ export function forestAmbienceHistory() {
 // A user-gesture preview for the migration panel. It deliberately does not
 // require the forest ambience toggle: the player asked to hear this cue.
 export function previewGoblinTideAmbience(scene = {}, seedText = '') {
+    if (loadPaused || hiddenPaused) return { kind: 'tide', text: 'Audio is paused while the realm loads.' };
     const context = getContext();
     if (!context) return { kind: 'tide', text: 'Audio is unavailable in this browser.' };
     primeContext(context);
@@ -529,6 +786,9 @@ export function previewGoblinTideAmbience(scene = {}, seedText = '') {
     if (enabled) scheduleNextCue(6500);
     if (restore) {
         window.setTimeout(() => {
+            // The player may have switched ambience back on while the preview
+            // was ringing; never silence a bus they just deliberately enabled.
+            if (enabled) return;
             try { masterGain?.gain.setTargetAtTime(0, audioContext.currentTime, 0.12); } catch { /* context closed */ }
         }, 3600);
     }
@@ -537,6 +797,7 @@ export function previewGoblinTideAmbience(scene = {}, seedText = '') {
 
 export function previewForestAmbience(profile, scene = {}, kind = 'bird') {
     if (!profile) return { ok: false, reason: 'no-wood', cue: null, text: '' };
+    if (loadPaused || hiddenPaused) return { ok: false, reason: 'paused', cue: null, text: '' };
     const cue = forestSoundCue(profile, scene, 0.5, 0.5, kind);
     const spoken = {
         ...cue,
@@ -555,12 +816,14 @@ export function previewForestAmbience(profile, scene = {}, kind = 'bird') {
         if (enabled) scheduleNextCue(6500);
         if (restore) {
             window.setTimeout(() => {
+                if (enabled) return;
                 try { masterGain?.gain.setTargetAtTime(0, audioContext.currentTime, 0.12); } catch { /* context closed */ }
             }, 3600);
         }
         return true;
     };
     if (context.state === 'running') return { ok: start(), reason: null, cue: spoken, text: spoken.text };
+    primeContext(context);
     context.resume().then(() => {
         if (audioContext?.state === 'running') start();
     }).catch(() => {});
@@ -570,10 +833,28 @@ export function previewForestAmbience(profile, scene = {}, kind = 'bird') {
 if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
+            hiddenPaused = true;
             if (typeof window !== 'undefined' && cueTimer) window.clearTimeout(cueTimer);
             cueTimer = 0;
-        } else if (enabled && currentProfile) {
-            setForestScene(currentProfile, currentScene || {});
+            stopActiveVoices();
+            stopBed(0.18);
+            return;
+        }
+        hiddenPaused = false;
+        if (!enabled || loadPaused) return;
+        if (audioContext?.state === 'running') {
+            lastSceneKey = '';
+            if (sceneHasSound()) {
+                buildBed();
+                if (!cueTimer && (currentProfile || currentMix.tide > 0.04)) scheduleNextCue(1200);
+            }
+        } else {
+            bindUnlock();
         }
     });
 }
+
+// The first real gesture arms both the context and the saved scene. Installing
+// this at module load means a player who has never touched the game yet creates
+// no AudioContext while the start screen, pageshow or a restored tab is idle.
+if (typeof window !== 'undefined') bindUnlock();
