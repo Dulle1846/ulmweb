@@ -465,7 +465,13 @@ function renderViewHud(){
     const layerSelect=document.getElementById("map-layer-select");
     if(layerSelect&&layerSelect.value!==state.mapLayer)layerSelect.value=state.mapLayer||"terrain";
     renderMapLayerLegend();
-    document.querySelectorAll(".zoom-preset").forEach(button=>button.classList.toggle("is-active",Number(button.dataset.zoomLevel)===state.zoomLevel));
+    // The active tier was only a CSS class, so a screen reader could not tell
+    // which zoom level the realm was showing. Publish it as a toggle state too.
+    document.querySelectorAll(".zoom-preset").forEach(button=>{
+        const active=Number(button.dataset.zoomLevel)===state.zoomLevel;
+        button.classList.toggle("is-active",active);
+        button.setAttribute("aria-pressed",String(active));
+    });
     document.querySelectorAll(".speed-button").forEach(button=>button.classList.toggle("is-active",Number(button.dataset.speed)===state.gameSpeed));
     document.getElementById("pause-btn")?.classList.toggle("is-paused",state.isPaused);
     setText("pause-text",state.isPaused?"RESUME":"PAUSE");
