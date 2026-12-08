@@ -1,7 +1,18 @@
 # Optische Qualität 1.6
 
 <!-- release-facts:start -->
-_Release facts are not finalized yet. The deploy writes them from `release-manifest.json`._
+**Release facts (generated from `release-manifest.json`):**
+
+**Version:** `3.114.0` · **runtime commit:** [`52967c6`](https://github.com/Dulle1846/ulmweb/commit/52967c66bdb81d9143d763db5ae498c2d6d79fd3) · **full suite:** 2013/2013 passed
+
+**Runtime deploy:** [run 47950583927](https://github.com/Dulle1846/ulmweb/actions/runs/47950583927) attempt 1 · **full browser matrix:** [run 47950584096](https://github.com/Dulle1846/ulmweb/actions/runs/47950584096) attempt 1
+
+| Proof viewport | Coverage | Artifacts |
+|---|---|---|
+| desktop 1000×700 | 60 frames · p95 17 / 17.1 / 16.9 ms | [JSON](/proofs/optical-quality-live-3.114.0-1000x700.json) · [sheet](/proofs/optical-quality-live-3.114.0-1000x700.png) |
+| portrait 390×844 | 60 frames · p95 17.1 / 17 / 17 ms | [JSON](/proofs/optical-quality-live-3.114.0-390x844.json) · [sheet](/proofs/optical-quality-live-3.114.0-390x844.png) |
+
+`/version.json` is authoritative for the live docs/test head; `release-manifest.json` is the single source for version, proven runtime commit, test count, deploy/matrix identities and both proofs. The runtime deploy above is the deployment that first shipped this runtime; a later docs/test-head deployment serves the same runtime and is identified by the live receipt.
 <!-- release-facts:end -->
 
 **Status:** implemented and verified in Chromium Canvas2D and in the test-only WebGL2 reference path (the shipped game forces Canvas2D), and live in the current release. The generated block above is the only source for the version, runtime commit, test count, deploy/matrix identities and both proof p95 values. The release gate is the same-SHA full browser matrix (including the 4x-throttled cold-start comparison) and the Pages deploy; production is current only when `/version.json` names the deployed commit. Both the 1000×700 and 390×844 60-frame proofs now come from the deployed origin, so the earlier desktop-only scope is closed. The restored 0.52–0.58 band draws the complete authored tier: 2-tile base raster, full canopy and understory, with zero alpha wrappers per bake; the 0.49 transition bake creates at most eight wrappers and reuses each many times. Cached-vs-fresh bake parity is zero mismatches in both viewports. The ten `points` entries in `release-manifest.json` bind each 1.6.1–1.6.10 acceptance to the exact frames that measure it; `tests/presentation/optical-quality-live-proof.test.js` re-runs those measurements in both proofs instead of checking only that a frame exists.

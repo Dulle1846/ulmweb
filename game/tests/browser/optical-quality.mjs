@@ -1044,12 +1044,22 @@ try {
     }, { forest: scene.fadeForest });
     await page.waitForTimeout(1200);
     await waitForTerrain();
-    const jungleFrame = await capture("forest-jungle-055",
-        "Woods · zoom 0.55 · jungle understory restored", { zoom: 0.55, climate: "tropical" });
-    jungleFrame.jungle = await page.evaluate(async () => {
-        const { state } = await import("./js/core/state.js");
-        return state.terrainForestBuildStats || null;
-    });
+    // The tropical switch starts a fresh staged raster while the previous bake
+    // may still be finishing its slices. Under load the settled probe can see
+    // the old raster for one more capture, so retry the same live frame until
+    // the new jungle bake is the one recorded. A missing understory still fails
+    // every attempt; this only removes the race between two honest bakes.
+    let jungleFrame = null;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+        if (attempt) await page.waitForTimeout(1200);
+        jungleFrame = await capture("forest-jungle-055",
+            "Woods · zoom 0.55 · jungle understory restored", { zoom: 0.55, climate: "tropical" });
+        jungleFrame.jungle = await page.evaluate(async () => {
+            const { state } = await import("./js/core/state.js");
+            return state.terrainForestBuildStats || null;
+        });
+        if (Number(jungleFrame.jungle?.jungleUnderstoryCalls) > 0) break;
+    }
     assert.ok(jungleFrame.jungle?.jungleUnderstoryCalls > 0,
         "the 0.55 jungle bake must paint the understory layer: "
         + JSON.stringify(jungleFrame.jungle));
