@@ -744,6 +744,19 @@
   .build-panel .build-options{flex:0 0 auto}
 }
 
+@media(max-width:616px){
+  /* At 561-616 px the brand and the ten header actions shared one row: the
+     actions were squeezed into ~290 px and wrapped into five rows while most
+     of the brand row sat empty. Give the actions their own full-width row so
+     a small tablet keeps the same controls in two rows and the map begins
+     higher on the page. */
+  .topbar{
+    grid-template-columns:minmax(0,1fr);
+    grid-template-areas:"brand" "actions" "middle" "resources";
+  }
+  .header-actions{justify-content:flex-start}
+}
+
 @media(max-width:560px){
   :root{--hud-dock-height:192px}
   .topbar{
