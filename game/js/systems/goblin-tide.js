@@ -438,6 +438,7 @@ function buildLandRoute(start, end, tribe, { avoid = null } = {}) {
         // If a remembered battlefield closes every road, relax only that one
         // constraint. Water, roofs and the guided capital remain hard; a band
         // never chords through a settlement just because a scar boxed it in.
+        // This fallback is a fresh first-attempt route, never a visual shortcut.
         context = createRouteContext(tribe, avoid, true);
         path = landPath(start, end, context);
     }
