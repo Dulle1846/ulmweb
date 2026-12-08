@@ -121,6 +121,52 @@ jobs:
         if: always()
         run: echo "finished_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
 
+  low-end-performance:
+    name: Low-end frame and long-task guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up cached browser dependencies
+        uses: ./.github/actions/setup-game-e2e
+      - name: Run 600x900, 4x CPU quiet regression gate
+        working-directory: game
+        timeout-minutes: 9
+        env:
+          PERF_VIEWPORT: 600x900
+          PERF_MOBILE: "1"
+          PERF_CPU_THROTTLE: "4"
+          PERF_ADVANCED_SAVE: "1"
+          PERF_ADVANCED_YEARS: "25"
+          PERF_SEED: "20261108"
+          PERF_CLIMATE: temperate
+          PERF_FORESTS: "52"
+          PERF_YEARS: "1"
+          PERF_RENDER_SCALE: "70"
+          PERF_QUIET_MS: "12000"
+          PERF_DENSE_MS: "6000"
+          PERF_PANEL_MS: "3000"
+          PERF_WAR_MS: "3000"
+          PERF_WARMUP_MS: "2000"
+          PERF_SIM_BREAKDOWN: "1"
+          PERF_DEEP_BREAKDOWN: "1"
+          PERF_SOFTWARE_CANVAS: "1"
+          PERF_GATE_PHASES: quiet-loaded-advanced-realm
+        run: |
+          set -o pipefail
+          node tests/browser/low-end-performance.mjs 2>&1 | tee "$RUNNER_TEMP/low-end-performance.log"
+      - name: Upload low-end performance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kings-and-cards-low-end-performance
+          path: |
+            artifacts/low-end-performance.json
+            ${{ runner.temp }}/low-end-performance.log
+          if-no-files-found: warn
+          retention-days: 7
+
   live-proofs:
     name: Live hazard, swamp and mountain proofs
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -461,6 +507,7 @@ jobs:
     name: Record workflow run receipt
     needs:
       - browser-e2e
+      - low-end-performance
       - live-proofs
       - coldstart
       - optical
@@ -491,6 +538,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           BRANCH: ${{ github.ref_name }}
           JOB_RESULT: ${{ needs.browser-e2e.result }}
+          LOW_END_RESULT: ${{ needs.low-end-performance.result }}
           LIVE_PROOFS_RESULT: ${{ needs.live-proofs.result }}
           COLDSTART_RESULT: ${{ needs.coldstart.result }}
           OPTICAL_RESULT: ${{ needs.optical.result }}
@@ -512,7 +560,7 @@ jobs:
           # is the first timestamp that actually covers the whole matrix.
           finished_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           overall_result="success"
-          for result in "${JOB_RESULT:-unknown}" "${LIVE_PROOFS_RESULT:-unknown}" \
+          for result in "${JOB_RESULT:-unknown}" "${LOW_END_RESULT:-unknown}" "${LIVE_PROOFS_RESULT:-unknown}" \
             "${COLDSTART_RESULT:-unknown}" "${OPTICAL_RESULT:-unknown}" \
             "${FORESTER_RESULT:-unknown}" "${TERRAIN_RESULT:-unknown}" \
             "${CLIMATE_REFERENCE_RESULT:-unknown}" "${FOREST_REFERENCE_RESULT:-unknown}" \
@@ -537,6 +585,7 @@ jobs:
             "workflow_result": "${overall_result}",
             "matrix_results": {
               "browser-e2e": "${JOB_RESULT:-unknown}",
+              "low-end-performance": "${LOW_END_RESULT:-unknown}",
               "live-proofs": "${LIVE_PROOFS_RESULT:-unknown}",
               "coldstart": "${COLDSTART_RESULT:-unknown}",
               "optical": "${OPTICAL_RESULT:-unknown}",

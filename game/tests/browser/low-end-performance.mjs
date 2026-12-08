@@ -48,6 +48,11 @@ const WAR_MS = Number(process.env.PERF_WAR_MS || 8000);
 const SIM_ONLY_MS = Number(process.env.PERF_SIM_ONLY_MS || 0);
 const DEEP_BREAKDOWN = process.env.PERF_DEEP_BREAKDOWN === "1";
 const REPORT_ONLY = process.env.PERF_REPORT_ONLY === "1";
+// A deploy gate may certify only the steady quiet phase. Panel and war phases
+// intentionally exercise cold command surfaces whose budgets are wider than
+// the simulation frame budget and are not part of this regression guard.
+const GATE_PHASES = String(process.env.PERF_GATE_PHASES || "")
+    .split(",").map(value => value.trim()).filter(Boolean);
 const TAIGA_SCENES = process.env.PERF_TAIGA_SCENES === "1";
 const TAIGA_SCENE_MS = Number(process.env.PERF_TAIGA_SCENE_MS || 6000);
 const TAIGA_TRANSITION_MS = Number(process.env.PERF_TAIGA_TRANSITION_MS || 2500);
@@ -73,6 +78,8 @@ const BUDGET = Object.freeze({
     longTasks: Number(process.env.PERF_BUDGET_LONG_TASKS || 0),
     saveMs: Number(process.env.PERF_BUDGET_SAVE_MS || 1000),
     loadMs: Number(process.env.PERF_BUDGET_LOAD_MS || 2500),
+    layoutCount: Number(process.env.PERF_BUDGET_LAYOUT || 80),
+    recalcStyleCount: Number(process.env.PERF_BUDGET_STYLE || 100),
     taigaDrawCalls: TAIGA_DRAW_CALL_BUDGET,
     taigaEntities: TAIGA_ENTITY_BUDGET,
     taigaDrawMs: TAIGA_DRAW_MS_BUDGET
@@ -1863,11 +1870,14 @@ if (consoleErrors.length) failures.push("console errors: " + consoleErrors.join(
 if (!summary) failures.push("no performance summary was produced");
 if (summary) {
     for (const phase of summary.phases) {
+        if (GATE_PHASES.length && !GATE_PHASES.includes(phase.name)) continue;
         if (phase.frameCount < 20) failures.push(phase.name + " collected too few frames: " + phase.frameCount);
         if (phase.p95FrameMs === null || phase.p95FrameMs > BUDGET.p95FrameMs) failures.push(phase.name + " p95 frame time " + phase.p95FrameMs + "ms exceeds " + BUDGET.p95FrameMs + "ms");
         if (phase.over33Pct === null || phase.over33Pct > BUDGET.over33Pct * 100) failures.push(phase.name + " frames over 33ms " + phase.over33Pct + "% exceeds " + (BUDGET.over33Pct * 100) + "%");
         if (phase.over50Pct === null || phase.over50Pct > BUDGET.over50Pct * 100) failures.push(phase.name + " frames over 50ms " + phase.over50Pct + "% exceeds " + (BUDGET.over50Pct * 100) + "%");
         if (phase.longTasks > BUDGET.longTasks) failures.push(phase.name + " has " + phase.longTasks + " long tasks");
+        if (Number(phase.metrics?.layoutCount || 0) > BUDGET.layoutCount) failures.push(phase.name + " forced " + phase.metrics.layoutCount + " layouts (budget " + BUDGET.layoutCount + ")");
+        if (Number(phase.metrics?.recalcStyleCount || 0) > BUDGET.recalcStyleCount) failures.push(phase.name + " forced " + phase.metrics.recalcStyleCount + " style recalcs (budget " + BUDGET.recalcStyleCount + ")");
         if (advancedFixture && phase.name === "quiet-loaded-advanced-realm" && phase.seasonChanges < 1) {
             failures.push(phase.name + " did not cross a season boundary");
         }
@@ -1878,8 +1888,8 @@ if (summary) {
             if (phase.name.startsWith("taiga-unexplored") && !(phase.fogTiles > 0)) failures.push(phase.name + " did not exercise the active fog path: fogTiles=" + phase.fogTiles);
         }
     }
-    if (summary.heap.steadyGrowthPct !== null && summary.heap.steadyGrowthPct > 25) failures.push("warm retained JS heap grew by " + summary.heap.steadyGrowthPct + "%");
-    if (summary.saveLoad) {
+    if (!GATE_PHASES.length && summary.heap.steadyGrowthPct !== null && summary.heap.steadyGrowthPct > 25) failures.push("warm retained JS heap grew by " + summary.heap.steadyGrowthPct + "%");
+    if (summary.saveLoad && !GATE_PHASES.length) {
         if (!(summary.saveLoad.saveMs <= BUDGET.saveMs)) failures.push("save took " + summary.saveLoad.saveMs + "ms, budget " + BUDGET.saveMs + "ms");
         if (!(summary.saveLoad.loadMs <= BUDGET.loadMs)) failures.push("load took " + summary.saveLoad.loadMs + "ms, budget " + BUDGET.loadMs + "ms");
         if (!(summary.saveLoad.status || "").includes("Loaded realm")) failures.push("load did not report a loaded realm: " + summary.saveLoad.status);

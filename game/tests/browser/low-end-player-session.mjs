@@ -162,7 +162,7 @@ async function shot(name) {
     if (!evidenceStyle) {
         // Keep transient event cards out of every evidence still. A stylesheet
         // rule survives any HUD re-render, unlike a one-shot class change.
-        await page.addStyleTag({ content: "#realm-event-modal,#big-message{display:none !important}" });
+        await page.addStyleTag({ content: "#realm-event-modal,#big-message,#event-notification{display:none !important}" });
         evidenceStyle = true;
     }
     // Hide blocking transient layers without a module import, so a slow or
@@ -259,6 +259,24 @@ async function pauseRealm() {
     await page.waitForTimeout(160);
 }
 
+async function centerOnRealm() {
+    await page.evaluate(async () => {
+        const [{ state }, { clampCamera }, { drawWorld }, { CELL }] = await Promise.all([
+            import("./js/core/state.js"),
+            import("./js/presentation/camera.js"),
+            import("./js/presentation/rendering/renderer.js"),
+            import("./js/core/config.js")
+        ]);
+        const building = state.entities.find(entity => !entity.dead && entity.isBuilding?.());
+        if (!building) return;
+        state.camera.x = (building.x + 0.5) * CELL * state.zoom - state.canvas.width / 2;
+        state.camera.y = (building.y + 0.5) * CELL * state.zoom - state.canvas.height / 2;
+        clampCamera();
+        drawWorld();
+    });
+    await page.waitForTimeout(500);
+}
+
 async function openPanel(tab) {
     await dismiss();
     if (!(await page.locator("#command-modal").isVisible().catch(() => false))) {
@@ -339,6 +357,7 @@ try {
     assert.ok(before.buildings >= 40, "the mature realm must retain its city");
     await pauseRealm();
     await dismiss();
+    await centerOnRealm();
     await shot("01-city-600x900.png");
     // The building click needs the live loop; it is paused again for evidence.
     await page.evaluate(async () => {
@@ -433,7 +452,9 @@ try {
         const content = document.querySelector("#tab-content");
         const panel = content?.closest(".side-panel") || document.querySelector(".side-panel");
         content?.scrollIntoView({ block: "center" });
-        if (panel) panel.scrollTop = Math.max(0, (content?.offsetTop || 0) - 20);
+        if (panel) panel.scrollTop = panel.scrollHeight;
+        if (content) content.scrollTop = content.scrollHeight;
+        window.scrollTo(0, document.documentElement.scrollHeight);
     });
     await page.waitForTimeout(300);
     const buy = page.locator('#tab-content [data-trade="buy"]:not([disabled])').first();
@@ -495,7 +516,10 @@ try {
     await shot("07-army-600x900.png");
     assert.ok(militaryAfter.military.soldiers >= 1, "the realm must keep a real garrison during the war");
 
-    // Exploration: launch a real party from the Explore deck.
+    // Exploration: record the starting party state, then launch a real party
+    // from the Explore deck. A pre-existing party is evidence of the system but
+    // is not counted as a launch by this session.
+    const exploreBefore = await stateSnapshot();
     await openPanel("explore");
     await page.waitForFunction(() => document.querySelectorAll("[data-expedition-site]").length > 0, null, { timeout: 15000 });
     const leader = page.locator("#expedition-leader-select");
@@ -512,8 +536,13 @@ try {
     }
     const exploreAfter = await stateSnapshot();
     await shot("08-exploration-600x900.png");
-    assert.ok(launched || exploreAfter.exploration.active > 0 || exploreAfter.exploration.completed > 0,
-        "the session must launch or already have an active expedition");
+    if (launched) {
+        assert.ok(exploreAfter.exploration.active || exploreAfter.exploration.completed > 0,
+            "clicking launch must produce an active or completed expedition");
+    } else {
+        assert.ok(exploreBefore.exploration.active > 0 || exploreAfter.exploration.active > 0,
+            "without a free launch button the realm must already have an active expedition");
+    }
 
     // Let the unpaused realm run for a short low-end sample. This is the same
     // 600x900 / 4x profile used by the performance audit, not a desktop sample.
@@ -525,7 +554,18 @@ try {
         const { state } = await import("./js/core/state.js");
         state.isPaused = false;
     });
-    await page.waitForTimeout(6000);
+    await page.waitForTimeout(4000);
+    // Do not start the measured window while a screenshot/cache/GC tail is
+    // still landing. Wait for 2.5 s without a new long task, bounded so a
+    // genuinely periodic hitch is measured rather than hidden.
+    await page.evaluate(async () => {
+        const deadline = performance.now() + 15000;
+        while (performance.now() < deadline) {
+            const last = window.__KAC_SESSION.longTasks[window.__KAC_SESSION.longTasks.length - 1];
+            if (!last || performance.now() - last.start >= 2500) break;
+            await new Promise(resolve => setTimeout(resolve, 250));
+        }
+    });
     let profiler = null;
     if (process.env.PERF_CPU_PROFILE) {
         profiler = await page.context().newCDPSession(page);
@@ -596,7 +636,7 @@ try {
         trade: { beforeGold: tradeBefore.resources.gold, afterGold: tradeAfter.resources.gold },
         diplomacy: { before: diplomacyBefore.diplomacy, after: diplomacyAfter.diplomacy, declaredWar: warClicked },
         military: militaryAfter.military,
-        exploration: { launched, stats: exploreAfter.exploration },
+        exploration: { launched, before: exploreBefore.exploration, after: exploreAfter.exploration },
         performance: perf,
         ...(cpuProfile ? { cpuProfile } : {}),
         final,

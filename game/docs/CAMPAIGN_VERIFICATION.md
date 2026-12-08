@@ -160,7 +160,7 @@ PERF_DEEP_BREAKDOWN=1 PERF_SOFTWARE_CANVAS=1 \
 node tests/browser/low-end-performance.mjs
 ```
 
-| Quiet low-end window (instrumented) | Baseline `da66b8b` | After daily slices | After trade-board fix |
+| Local quiet low-end window (instrumented) | Baseline `da66b8b` | After daily slices | After trade-board fix |
 | --- | ---: | ---: | ---: |
 | Frame interval p95 | 16.8 ms | 16.8 ms | 16.8 ms (vsync floor) |
 | Frames >33 ms | 2.601% | 0.985% | 1.549% |
@@ -198,3 +198,14 @@ The deterministic guard in `tests/simulation/daily-land-slice.test.js` forces
 exhausted budgets and proves that one frame cannot run ahead by more than one
 farm or one herd and that a save between realm slices resumes at the correct
 seam. The browser low-end harness keeps the frame, long-task and DOM budgets.
+The `Low-end frame and long-task guard` job runs that quiet phase on every game
+push at the same 600×900, 4×, software-canvas profile and fails on the published
+frame, long-task, layout and style-recalc budgets.
+
+The separate **deployed player run** is a live play session, not the quiet
+harness. On production commit `046281ee` it completed the city expansion, a
+gold trade, a declaration of war, a garrison recruit and the Explore deck at
+600×900. It reported **p95 16.8 ms**, no page or console errors, and four long
+tasks up to **79 ms** while the camera and new construction-site cache settled;
+that is the honest steady sample, not zero. The local quiet window remains the
+zero-long-task regression measurement above.
