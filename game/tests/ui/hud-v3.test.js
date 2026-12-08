@@ -39,12 +39,14 @@ test("the banner header is a two-row royal grid with a resource ledger",()=>{
   assert.ok(hud.includes(".resource-delta.is-negative"));
 });
 
-test("small tablets give the header actions a full-width row instead of a five-row column",()=>{
-  const start=hud.indexOf("@media(max-width:616px){");
+test("small tablets give the header actions a full-width row instead of a four-row column",()=>{
+  const start=hud.indexOf("@media(max-width:720px){");
   const end=hud.indexOf("@media(max-width:560px){",start);
-  assert.ok(start>=0,"the 561-616px header rule must exist");
+  assert.ok(start>=0,"the 561-720px header rule must exist");
   assert.ok(end>start,"the small-tablet rule must sit before the phone rule");
   const block=hud.slice(start,end);
+  assert.ok(block.includes("grid-template-columns:minmax(0,1fr)"),
+    "the header must collapse to one column, not only name the areas");
   assert.ok(block.includes('grid-template-areas:"brand" "actions" "middle" "resources"'),
     "the header actions need their own full-width row at small-tablet widths");
   assert.ok(block.includes(".header-actions{justify-content:flex-start}"),

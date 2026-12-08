@@ -744,15 +744,17 @@
   .build-panel .build-options{flex:0 0 auto}
 }
 
-@media(max-width:616px){
-  /* At 561-616 px the brand and the ten header actions shared one row: the
-     actions were squeezed into ~290 px and wrapped into five rows while most
-     of the brand row sat empty. Give the actions their own full-width row so
-     a small tablet keeps the same controls in two rows and the map begins
-     higher on the page. */
+@media(max-width:720px){
+  /* At 561-720 px the brand and the ten header actions shared one row: the
+     actions were squeezed into a 300-400 px column and wrapped into four or
+     five rows. Give the actions their own full-width row so the same controls
+     stay scannable in two rows; at the narrow end this also shortens the
+     header, and on touch screens the shorter action block pays back the extra
+     brand row. */
   .topbar{
     grid-template-columns:minmax(0,1fr);
     grid-template-areas:"brand" "actions" "middle" "resources";
+    row-gap:4px;
   }
   .header-actions{justify-content:flex-start}
 }

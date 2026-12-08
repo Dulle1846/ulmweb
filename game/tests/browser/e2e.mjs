@@ -2800,6 +2800,29 @@ try{
         await page.locator("#realm-event-dismiss").click();
         await page.locator("#realm-event-modal").waitFor({state:"hidden",timeout:3000});
     }
+
+    // 600 px sits between the phone matrix entry and the 768 px tablet entry,
+    // where the brand and header controls previously shared one row and left
+    // the controls in a four-row side column. Assert the computed layout, not
+    // only the stylesheet text, so a cascade regression cannot hide here.
+    await page.setViewportSize({width:600,height:900});
+    await page.waitForTimeout(80);
+    const smallTabletHeader=await page.evaluate(()=>{
+        const topbar=document.querySelector(".topbar").getBoundingClientRect();
+        const actionsElement=document.querySelector(".header-actions");
+        const actions=actionsElement.getBoundingClientRect();
+        const rows=[];
+        for(const rect of [...actionsElement.children].filter(el=>el.getClientRects().length).map(el=>el.getBoundingClientRect()).sort((a,b)=>a.top-b.top)){
+            const row=rows.find(item=>rect.top<item.bottom-1);
+            if(row)row.bottom=Math.max(row.bottom,rect.bottom);
+            else rows.push({top:rect.top,bottom:rect.bottom});
+        }
+        return {topbarWidth:topbar.width,actionsWidth:actions.width,actionsLeft:actions.left,actionsRight:actions.right,rows:rows.length,documentWidth:document.documentElement.scrollWidth};
+    });
+    assert.ok(smallTabletHeader.actionsWidth>=smallTabletHeader.topbarWidth-24,"600px header actions must use the full header row: "+JSON.stringify(smallTabletHeader));
+    assert.ok(smallTabletHeader.actionsLeft<=12&&smallTabletHeader.actionsRight>=smallTabletHeader.topbarWidth-12,"600px header actions must start at the left edge and stay inside the header: "+JSON.stringify(smallTabletHeader));
+    assert.ok(smallTabletHeader.rows<=3,"600px header actions must not collapse into a four- or five-row column: "+JSON.stringify(smallTabletHeader));
+    assert.ok(smallTabletHeader.documentWidth<=601,"600px header must not create horizontal overflow: "+JSON.stringify(smallTabletHeader));
     await page.setViewportSize({width:1600,height:1000});
     assert.deepEqual(errors,[],"browser runtime must not emit uncaught page errors");
     assert.deepEqual(consoleErrors,[],"browser runtime must not emit console errors");
