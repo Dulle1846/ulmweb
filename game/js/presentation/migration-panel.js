@@ -26,7 +26,7 @@ function button(label, command, value, disabled = false, note = "") {
         + (note ? ' title="' + esc(note) + '"' : "") + '>' + esc(label) + '</button>';
 }
 
-function waveCard(wave, snapshot) {
+function waveCard(wave) {
     const actions = wave.actions || {};
     const memory = (wave.memory || []).slice(0, 3)
         .map(entry => '<li><small>Y' + esc(entry.year) + ' D' + esc(entry.day) + '</small> ' + esc(entry.text) + '</li>').join("");
@@ -67,6 +67,7 @@ function waveCard(wave, snapshot) {
         + (wave.guided ? '<span class="is-good">Guided <b>yes</b></span>' : "")
         + '</div>'
         + '<div class="tide-actions">' + actionButtons + '</div>'
+        + (actions.lockReason ? '<p class="command-note tide-action-lock">' + esc(actions.lockReason) + '</p>' : "")
         + (memory ? '<details class="tide-memory"><summary>What this band remembers</summary><ul>' + memory + '</ul></details>' : "")
         + '</article>';
 }
@@ -131,7 +132,7 @@ export function renderMigrationPanel(prepared = null) {
               + '<p class="command-note">Pressure still gathers from the wider world, the herds and the years since the last crossing. '
               + 'The next band usually enters in spring or autumn, and an empty road is not an empty forest: forage and old camps remain.</p>'
               + button("PREVIEW THE TIDE AMBIENCE", "tide-ambience", "", false, "Hear the drums and the low drone the road would use.") + '</section>'
-            : '<section class="tide-waves">' + waves.map(wave => waveCard(wave, snapshot)).join("") + '</section>')
+            : '<section class="tide-waves">' + waves.map(wave => waveCard(wave)).join("") + '</section>')
         + '<section class="tide-section"><div class="command-section-heading"><h3>THE THREE PEOPLE</h3>'
         + '<p class="command-note">Regard is earned by tribute, guidance and barter, and spent by raids and the garrison. It survives the wave.</p></div>'
         + '<div class="tide-tribes">' + tribes.map(tribeCard).join("") + '</div></section>'
@@ -156,37 +157,9 @@ export function renderMigrationPanel(prepared = null) {
         + '</div>';
 }
 
-// The panel is already modest, but the opening still goes through the shared
-// hydrator. These parts compute the snapshot once and then emit one section per
-// frame instead of a single large parse.
+// The opening hydrator expects parts, but the panel has exactly one reading of
+// the saved model. Returning the full renderer as its single part keeps open,
+// refresh and mid-session redraw on the same content, counts and action lock.
 export function renderMigrationPanelParts() {
-    const late = {};
-    return [
-        () => { late.snapshot = goblinTideSnapshot(); return ""; },
-        () => {
-            const snapshot = late.snapshot;
-            const waves = snapshot.waves || [];
-            return '<div class="tide-panel"><div class="command-heading"><div>'
-                + '<p class="command-eyebrow">LIVING WORLD · ANNUAL MIGRATION</p><h2>THE GOBLIN TIDE</h2>'
-                + '<p class="command-lede">Three tribes remember their own roads across the same herds, fields and walls the realm uses.</p></div>'
-                + '<div class="tide-pressure"><strong>' + pct(snapshot.pressure) + '</strong><span>TIDE PRESSURE</span></div></div>'
-                + '<div class="tide-summary"><div><strong>' + number(waves.length) + '</strong><span>BANDS</span></div>'
-                + '<div><strong>' + number(snapshot.totalPopulation) + '</strong><span>MOUTHS</span></div>'
-                + '<div><strong>' + number(snapshot.threat) + '</strong><span>HIGHEST THREAT</span></div></div>';
-        },
-        () => {
-            const waves = late.snapshot.waves || [];
-            return waves.length
-                ? '<section class="tide-waves">' + waves.map(wave => waveCard(wave, late.snapshot)).join("") + '</section>'
-                : '<section class="tide-quiet"><h3>The roads are quiet.</h3><p class="command-note">Pressure gathers from herds and years; the next band enters in spring or autumn.</p></section>';
-        },
-        () => '<section class="tide-section"><h3>THE THREE PEOPLE</h3><div class="tide-tribes">'
-            + (late.snapshot.tribes || []).map(tribeCard).join("") + '</div></section>',
-        () => '<section class="tide-section"><h3>MARKS ON THE LAND</h3>' + scarRows(late.snapshot.scars || []) + '</section>'
-            + '<section class="tide-section"><h3>THE ROAD REMEMBERS</h3>' + historyRows(late.snapshot.history || []) + '</section>',
-        () => '<section class="tide-section tide-audio"><div class="tide-audio-row">'
-            + button("PREVIEW THE TIDE AMBIENCE", "tide-ambience", "") + '<span>'
-            + (late.snapshot.audio?.waveName ? esc(late.snapshot.audio.waveName) + ' · ' + Math.round((late.snapshot.audio.intensity || 0) * 100) + '% audible' : "No band near the camera.")
-            + '</span></div></section><p class="command-footnote">Bounded to six bands, twelve waypoints and ninety-six marks. Saved with the realm.</p></div>',
-    ];
+    return [() => renderMigrationPanel()];
 }

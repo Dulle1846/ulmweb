@@ -43,6 +43,14 @@ function setup(seed = 20261207) {
     return state.goblinTide;
 }
 
+function advanceDay() {
+    state.dayOfYear += 1;
+    if (state.dayOfYear >= 400) {
+        state.dayOfYear = 0;
+        state.year += 1;
+    }
+}
+
 test("the goblin tide is a bounded, deterministic route over passable ground", () => {
     setup();
     const route = planMigrationRoute("mossfang", { seed: 77, start: { x: 2, y: 24 } });
@@ -152,6 +160,137 @@ test("foraging consumes a real herd and a real field, and a hungry band raids re
     assert.ok(model.scars.some(scar => scar.kind === "raid" || scar.kind === "field"));
 });
 
+test("old camp ground feeds the next band and a battlefield yields less", () => {
+    const hungerAt = scars => {
+        setup();
+        const wave = spawnGoblinWave({ tribeId: "mossfang" }).wave;
+        wave.x = 20;
+        wave.y = 20;
+        wave.hunger = 100;
+        wave.stage = "camped";
+        wave.pauseDays = 3;
+        wave.tributeDays = 0;
+        state.entities = [];
+        state.forestFauna.herds = [];
+        state.goblinTide.scars = scars;
+        state.tick += 1;
+        updateGoblinTide();
+        return wave.hunger;
+    };
+    const wild = hungerAt([]);
+    const oldCamp = hungerAt([{ x: 20, y: 20, kind: "settle", tribeId: "mossfang", label: "old gardens", intensity: 0.6, age: 8, year: 1 }]);
+    const battle = hungerAt([{ x: 20, y: 20, kind: "battle", tribeId: "ashgrin", label: "broken line", intensity: 0.7, age: 2, year: 7 }]);
+    assert.ok(oldCamp < wild, "a saved camp scar must add real forage");
+    assert.ok(battle > wild, "a remembered battlefield must yield less than open ground");
+});
+
+test("guidance avoids the capital and keeps the whole new road clear of it", () => {
+    setup();
+    state.entities = [{
+        id: "royal-keep", type: TYPE.HOUSE, x: 20, y: 20, hp: 100,
+        isBuilding: () => true, isKing: true,
+    }];
+    const wave = spawnGoblinWave({ tribeId: "mossfang" }).wave;
+    wave.x = 2;
+    wave.y = 20;
+    wave.actionDay = 0;
+    const result = guideGoblinWave(wave.id);
+    assert.equal(result.ok, true);
+    for (let index = 1; index < wave.route.length; index++) {
+        const from = wave.route[index - 1];
+        const to = wave.route[index];
+        const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) * 2));
+        for (let step = 0; step <= steps; step++) {
+            const t = step / steps;
+            const x = from.x + (to.x - from.x) * t;
+            const y = from.y + (to.y - from.y) * t;
+            assert.ok(Math.hypot(x - 20, y - 20) >= 7, "guidance crossed the capital at " + x + ":" + y);
+        }
+    }
+});
+
+test("a failed drive really raids a nearby store and a settling band does not", () => {
+    setup();
+    const wave = spawnGoblinWave({ tribeId: "mossfang" }).wave;
+    wave.x = 20;
+    wave.y = 20;
+    wave.warriors = 100;
+    wave.hunger = 60;
+    wave.tributeDays = 0;
+    const field = { id: "drive-field", type: TYPE.FARM, x: 20, y: 20, hp: 20, field: { growth: 80, stage: 3, pendingHarvest: 0 } };
+    state.entities = [field];
+    state.military = { strengthPower: 1, strengthSoldiers: 1 };
+    const foodBefore = state.resources.food;
+    const result = driveOffGoblinWave(wave.id);
+    assert.equal(result.ok, false);
+    assert.ok(result.taken > 0, "a repelled drive must take a real store");
+    assert.ok(state.resources.food < foodBefore - GOBLIN_ACTION_COSTS.drive.food, "the failed drive must cost more than its order");
+    assert.equal(wave.raids, 1);
+    assert.ok(field.hp < 20);
+    assert.ok(state.goblinTide.scars.some(scar => scar.kind === "raid"));
+
+    state.goblinTide.waves = [];
+    const settling = spawnGoblinWave({ tribeId: "ashgrin" }).wave;
+    settling.x = 20;
+    settling.y = 20;
+    settling.hunger = 95;
+    settling.stage = "settling";
+    settling.endDays = 3;
+    settling.tributeDays = 0;
+    const foodAtSettling = state.resources.food;
+    const growthAtSettling = field.field.growth;
+    state.tick += 1;
+    updateGoblinTide();
+    assert.equal(settling.raids, 0, "a settling camp must not raid its own ground");
+    assert.equal(state.resources.food, foodAtSettling);
+    assert.equal(field.field.growth, growthAtSettling, "a settling camp must not strip the field either");
+});
+
+test("regard keeps a well-fed tribe out of a nearby field", () => {
+    const raidAt = regard => {
+        setup();
+        const wave = spawnGoblinWave({ tribeId: "mossfang" }).wave;
+        wave.x = 20;
+        wave.y = 20;
+        wave.hunger = 95;
+        wave.stage = "camped";
+        wave.pauseDays = 3;
+        wave.tributeDays = 0;
+        state.entities = [{
+            id: "field-regard", type: TYPE.FARM, x: 20, y: 20, hp: 20,
+            field: { growth: 80, stage: 3, pendingHarvest: 0 },
+        }];
+        state.forestFauna.herds = [];
+        state.military = { strengthPower: 0, strengthSoldiers: 0 };
+        state.goblinTide.tribes.find(row => row.id === "mossfang").regard = regard;
+        state.tick += 1;
+        updateGoblinTide();
+        return { raids: wave.raids, food: state.resources.food };
+    };
+    const hostile = raidAt(0);
+    const friendly = raidAt(100);
+    assert.ok(hostile.raids > 0, "a hungry stranger must still raid");
+    assert.equal(friendly.raids, 0, "a tribe with real regard must hold back");
+    assert.ok(friendly.food > hostile.food, "the friendly band must not take the same stores");
+});
+
+test("a band is approached once a day and a settling camp cannot be bought back into motion", () => {
+    setup();
+    const wave = spawnGoblinWave({ tribeId: "mossfang" }).wave;
+    assert.equal(offerGoblinTribute(wave.id).ok, true);
+    assert.equal(guideGoblinWave(wave.id).ok, false, "the same day must not allow a second action");
+    assert.equal(wave.stage, "camped");
+    advanceDay();
+    wave.stage = "settling";
+    const before = JSON.stringify(wave);
+    assert.equal(offerGoblinTribute(wave.id).ok, false, "a settling band is no longer a parley");
+    assert.equal(JSON.stringify(wave), before, "a rejected action must not mutate the band");
+    const snapshot = goblinTideSnapshot();
+    assert.equal(snapshot.waves[0].actions.locked, true);
+    assert.match(snapshot.waves[0].actions.lockReason, /settling/i);
+    assert.match(renderMigrationPanel(), /settling/i);
+});
+
 test("tribute, guidance and barter are real exchanges that change regard and the route", () => {
     const model = setup();
     const result = spawnGoblinWave({ tribeId: "mossfang" });
@@ -166,6 +305,8 @@ test("tribute, guidance and barter are real exchanges that change regard and the
     assert.ok(wave.tributeDays > 0);
     assert.ok(tribe.regard > 0);
 
+    assert.equal(guideGoblinWave(wave.id).ok, false, "one band can only be approached once per day");
+    advanceDay();
     const oldRoute = JSON.stringify(wave.route);
     const guide = guideGoblinWave(wave.id);
     assert.equal(guide.ok, true);
@@ -173,6 +314,7 @@ test("tribute, guidance and barter are real exchanges that change regard and the
     assert.equal(wave.guided, true);
 
     tribe.regard = 30;
+    advanceDay();
     const goldBeforeBarter = state.resources.gold;
     const barter = barterWithGoblins(wave.id);
     assert.equal(barter.ok, true);
@@ -241,6 +383,76 @@ test("a tampered scar or counter cannot escape its bounds on restore", () => {
     assert.equal(model.version, state.goblinTide.version);
 });
 
+test("nested tide records are rejected instead of crashing restore or the deck", () => {
+    setup();
+    spawnGoblinWave({ tribeId: "mossfang" });
+    const original = serializeGoblinTide();
+    const mutations = [
+        snapshot => { snapshot.waves[0].trail = [null]; },
+        snapshot => { snapshot.waves[0].route = [null, { x: 1, y: 1 }]; },
+        snapshot => { snapshot.waves[0].memory = [null]; },
+        snapshot => { snapshot.scars = [null]; },
+        snapshot => { snapshot.history = [null]; },
+        snapshot => { snapshot.tribes[0].memory = [null]; },
+    ];
+    for (const mutate of mutations) {
+        const snapshot = structuredClone(original);
+        mutate(snapshot);
+        assert.throws(() => validateGoblinTideSnapshot(snapshot), /goblin-tide/);
+    }
+    assert.equal(validateGoblinTideSnapshot(original), true);
+});
+
+test("every leg of a migration route stays on dry land and a ford touches real water", () => {
+    setup();
+    for (let seed = 1; seed <= 12; seed++) {
+        const route = planMigrationRoute("mossfang", { seed, start: { x: 2, y: 20 }, end: { x: 46, y: 20 } });
+        assert.ok(route.length >= 2);
+        for (let index = 1; index < route.length; index++) {
+            const from = route[index - 1];
+            const to = route[index];
+            const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) * 2));
+            for (let step = 0; step <= steps; step++) {
+                const t = step / steps;
+                const x = Math.round(from.x + (to.x - from.x) * t);
+                const y = Math.round(from.y + (to.y - from.y) * t);
+                assert.ok(goblinHabitatScore(x, y, { preference: ["forest"], aversion: ["desert"] }) > -100,
+                    "leg " + index + " crossed water at " + x + ":" + y);
+            }
+        }
+        for (const node of route.filter(entry => entry.kind === "ford")) {
+            const wet = [[1, 0], [-1, 0], [0, 1], [0, -1]]
+                .filter(([dx, dy]) => goblinHabitatScore(node.x + dx, node.y + dy, { preference: [], aversion: [] }) <= -100).length;
+            assert.ok(wet >= 1, "a ford must actually stand beside water");
+        }
+    }
+
+    // Carve a real lake and force a crossing. The route must walk around it,
+    // never chord over it because every waypoint happened to be dry.
+    for (let x = 20; x <= 28; x++) {
+        for (let y = 12; y <= 34; y++) {
+            for (let px = 0; px < 2; px++) {
+                for (let py = 0; py < 2; py++) {
+                    state.heightMap[(y * 2 + py) * state.terrainPixW + x * 2 + px] = 0.16;
+                }
+            }
+        }
+    }
+    const lakeRoute = planMigrationRoute("mossfang", { seed: 9, start: { x: 2, y: 20 }, end: { x: 46, y: 20 } });
+    assert.ok(lakeRoute.length >= 2);
+    for (let index = 1; index < lakeRoute.length; index++) {
+        const from = lakeRoute[index - 1];
+        const to = lakeRoute[index];
+        const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) * 2));
+        for (let step = 0; step <= steps; step++) {
+            const t = step / steps;
+            const x = Math.round(from.x + (to.x - from.x) * t);
+            const y = Math.round(from.y + (to.y - from.y) * t);
+            assert.ok(goblinHabitatScore(x, y, { preference: [], aversion: [] }) > -100, "the lake was crossed at " + x + ":" + y);
+        }
+    }
+});
+
 test("invalid tide snapshots are rejected before they can reach the realm", () => {
     assert.equal(validateGoblinTideSnapshot(undefined), true);
     assert.equal(validateGoblinTideSnapshot(null), true);
@@ -268,6 +480,7 @@ test("the migration deck draws every band, tribe and action from the saved model
     assert.ok(!/NaN|undefined/.test(markup), "the ledger must never print a missing number");
     const parts = renderMigrationPanelParts();
     const joined = parts.map(part => part()).join("");
+    assert.equal(joined, markup, "opening and refresh must use one panel renderer");
     assert.ok(joined.includes("THE GOBLIN TIDE"));
     assert.ok(joined.includes("BANDS"));
     assert.equal(model.waves.length, 1);

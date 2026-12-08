@@ -15,10 +15,10 @@
 import { BUILDING_SIZE, CELL } from "../core/config.js";
 import { state } from "../core/state.js";
 import { TYPE } from "../core/types.js";
-import { getTerrainProfileAt, worldHeight, worldWidth } from "../world/world.js";
+import { getHeightAt, getTerrainProfileAt, worldHeight, worldWidth } from "../world/world.js";
 import {
     GOBLIN_ACTION_COSTS, GOBLIN_EVENT_TEXT, GOBLIN_REWARD, GOBLIN_TIDE_VERSION,
-    GOBLIN_TRIBES, goblinStageLabel, goblinTribe, goblinWaveName,
+    GOBLIN_TRIBES, GOBLIN_WAVE_STAGES, goblinStageLabel, goblinTribe, goblinWaveName,
 } from "../world/goblin-tide-data.js";
 import { addLog } from "./events.js";
 import { recordResourceMovement } from "./goods-book.js";
@@ -36,11 +36,33 @@ const MAX_POPULATION = 420;
 const MIN_POPULATION = 24;
 const DAYS_PER_YEAR = 400;
 const CAMP_INTERVAL = 7;
-const TIDE_SEED_SALT = 0x54494445;
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, Number(value) || 0));
 const round1 = value => Math.round(value * 10) / 10;
 const round2 = value => Math.round(value * 100) / 100;
+const finite = value => Number.isFinite(Number(value));
+
+// One approach per band per day. The key is absolute, so the same calendar day
+// in a later year is a fresh window, while a day boundary cannot be farmed by
+// reopening the panel or calling the action twice from the console.
+function actionDayKey() {
+    return Math.max(1, Math.floor(Number(state.year) || 1)) * DAYS_PER_YEAR
+        + Math.max(0, Math.floor(Number(state.dayOfYear) || 0));
+}
+
+function actionWindow(wave) {
+    if (!wave) return { reason: "wave-not-found" };
+    if (wave.stage === "settling") return { reason: "The band is settling; let the camp finish." };
+    if (wave.stage === "broken") return { reason: "The band is already broken." };
+    if (Number(wave.actionDay) === actionDayKey()) {
+        return { reason: "The crown has already approached this band today." };
+    }
+    return null;
+}
+
+function markAction(wave) {
+    wave.actionDay = actionDayKey();
+}
 
 function hash32(seed, a, b, salt = 0) {
     let value = (Number(seed) >>> 0) ^ Math.imul((Number(a) | 0) + 1, 0x9e3779b1)
@@ -60,10 +82,6 @@ function tideSeed() {
 
 function seasonIndex() {
     return Math.floor((Number(state.dayOfYear) || 0) / 100) % 4;
-}
-
-function seasonName() {
-    return ["spring", "summer", "autumn", "winter"][seasonIndex()] || "spring";
 }
 
 function worldSize() {
@@ -128,30 +146,329 @@ export function goblinRouteScore(x, y, tribe = GOBLIN_TRIBES[0]) {
     let score = goblinHabitatScore(x, y, tribe);
     if (buildingAtTile(x, y)) score -= 22;
     for (const scar of state.goblinTide?.scars || []) {
-        if (scar.kind !== "battle" || scar.tribeId !== tribe.id) continue;
-        if (Number(scar.age) > 25) continue;
-        const distance = Math.hypot((Number(scar.x) || 0) - x, (Number(scar.y) || 0) - y);
-        if (distance < 10) score -= (10 - distance) * 0.8;
+        if (scar.tribeId !== tribe.id) continue;
+        const age = Number(scar.age);
+        if (scar.kind === "battle" && age <= 25) {
+            const distance = Math.hypot((Number(scar.x) || 0) - x, (Number(scar.y) || 0) - y);
+            if (distance < 10) score -= (10 - distance) * 0.8;
+        }
+        // A settled camp leaves worked ground and old gardens. The same tribe
+        // reads it as a reason to return; another tribe reads only a memory.
+        if (scar.kind === "settle" && age <= 60) {
+            const distance = Math.hypot((Number(scar.x) || 0) - x, (Number(scar.y) || 0) - y);
+            if (distance < 7) score += (7 - distance) * 0.35;
+        }
     }
     return score;
 }
 
-function bestNearbyTile(x, y, tribe, radius = 5) {
+// Route geometry uses the height field directly, not the richer habitat call:
+// a path step only needs to know whether the tile is dry land above the sea.
+function routeGroundPassable(x, y) {
     const { w, h } = worldSize();
-    let best = null;
-    let bestScore = -Infinity;
-    for (let dy = -radius; dy <= radius; dy++) {
-        for (let dx = -radius; dx <= radius; dx++) {
-            const tx = clamp(Math.round(x) + dx, 0, w - 1);
-            const ty = clamp(Math.round(y) + dy, 0, h - 1);
-            const score = goblinRouteScore(tx, ty, tribe);
-            if (score > bestScore) {
-                bestScore = score;
-                best = { x: tx, y: ty, score: round2(score) };
+    const tx = Math.floor(Number(x));
+    const ty = Math.floor(Number(y));
+    if (!Number.isInteger(tx) || !Number.isInteger(ty) || tx < 0 || ty < 0 || tx >= w || ty >= h) return false;
+    try {
+        return getHeightAt(tx + 0.5, ty + 0.5) > (Number(state.seaLevel) || 0.33) + 0.004;
+    } catch {
+        return false;
+    }
+}
+
+function nearestRouteTile(point, radius = 12, preferExplored = false, reject = null) {
+    const { w, h } = worldSize();
+    const x = clamp(Math.floor(Number(point?.x) || 0), 0, w - 1);
+    const y = clamp(Math.floor(Number(point?.y) || 0), 0, h - 1);
+    const accepts = (tx, ty) => routeGroundPassable(tx, ty) && !reject?.(tx, ty);
+    if (accepts(x, y) && (!preferExplored || state.explored?.[x]?.[y])) return { x, y };
+    for (let distance = 1; distance <= radius; distance++) {
+        for (let dy = -distance; dy <= distance; dy++) {
+            for (let dx = -distance; dx <= distance; dx++) {
+                if (Math.max(Math.abs(dx), Math.abs(dy)) !== distance) continue;
+                const tx = x + dx;
+                const ty = y + dy;
+                if (tx < 0 || ty < 0 || tx >= w || ty >= h) continue;
+                if (!accepts(tx, ty)) continue;
+                if (preferExplored && !state.explored?.[tx]?.[ty]) continue;
+                return { x: tx, y: ty };
             }
         }
     }
-    return bestScore > -60 ? best : { x: clamp(Math.round(x), 0, w - 1), y: clamp(Math.round(y), 0, h - 1), score: -60 };
+    return null;
+}
+
+// One route context owns every avoidance rule for one planning pass: water is
+// hard, buildings and the capital are hard, and a battlefield is a ten-tile
+// hard memory for the tribe that lost there. It also caches dry land, so the
+// BFS and the segment audit never re-read the height field per neighbour.
+function createRouteContext(tribe, avoid = null, ignoreBattle = false) {
+    const { w, h } = worldSize();
+    const total = w * h;
+    const sea = Number(state.seaLevel) || 0.33;
+    const resolution = Number(state.terrainResolution) || 1;
+    const heightMap = state.heightMap;
+    const pixW = Number(state.terrainPixW) || w * resolution;
+    const pixH = Number(state.terrainPixH) || h * resolution;
+    const dry = new Uint8Array(total);
+    const blocked = new Uint8Array(total);
+    const indexOf = (x, y) => Math.floor(y) * w + Math.floor(x);
+    const isDry = (x, y) => {
+        const tx = Math.floor(Number(x));
+        const ty = Math.floor(Number(y));
+        if (!Number.isInteger(tx) || !Number.isInteger(ty) || tx < 0 || ty < 0 || tx >= w || ty >= h) return false;
+        const index = ty * w + tx;
+        if (dry[index]) return dry[index] === 1;
+        const px = Math.floor((tx + 0.5) * resolution);
+        const py = Math.floor((ty + 0.5) * resolution);
+        const value = px >= 0 && py >= 0 && px < pixW && py < pixH ? heightMap[py * pixW + px] : 0;
+        dry[index] = value > sea + 0.004 ? 1 : 2;
+        return dry[index] === 1;
+    };
+    const open = (x, y) => isDry(x, y) && !blocked[indexOf(x, y)];
+    const mark = (x, y) => {
+        if (x >= 0 && y >= 0 && x < w && y < h) blocked[y * w + x] = 1;
+    };
+    {
+        if (!ignoreBattle) for (const scar of state.goblinTide?.scars || []) {
+            if (!scar || scar.kind !== "battle" || scar.tribeId !== tribe.id || Number(scar.age) > 25) continue;
+            const sx = Math.floor(Number(scar.x) || 0);
+            const sy = Math.floor(Number(scar.y) || 0);
+            for (let y = Math.max(0, sy - 10); y <= Math.min(h - 1, sy + 10); y++) {
+                for (let x = Math.max(0, sx - 10); x <= Math.min(w - 1, sx + 10); x++) {
+                    if ((x - sx) * (x - sx) + (y - sy) * (y - sy) <= 100) mark(x, y);
+                }
+            }
+        }
+        for (const entity of state.entities || []) {
+            if (!entity || entity.dead) continue;
+            let building = false;
+            try { building = typeof entity.isBuilding === "function" && entity.isBuilding(); } catch { building = false; }
+            if (!building) continue;
+            const base = BUILDING_SIZE[entity.type] || { w: 1, h: 1 };
+            const scale = Math.max(0.25, Math.min(6, Number(entity.footprintScale) || 1));
+            const halfW = base.w * scale / 2, halfH = base.h * scale / 2;
+            const centerX = Number(entity.x) + 0.5, centerY = Number(entity.y) + 0.5;
+            const minX = Math.max(0, Math.floor(centerX - halfW - 0.5));
+            const maxX = Math.min(w - 1, Math.ceil(centerX + halfW - 0.5));
+            const minY = Math.max(0, Math.floor(centerY - halfH - 0.5));
+            const maxY = Math.min(h - 1, Math.ceil(centerY + halfH - 0.5));
+            for (let y = minY; y <= maxY; y++) {
+                for (let x = minX; x <= maxX; x++) {
+                    if (x + 0.5 >= centerX - halfW && x + 0.5 < centerX + halfW
+                        && y + 0.5 >= centerY - halfH && y + 0.5 < centerY + halfH) mark(x, y);
+                }
+            }
+        }
+        if (avoid) {
+            const ax = Math.floor(Number(avoid.x) || 0);
+            const ay = Math.floor(Number(avoid.y) || 0);
+            for (let y = Math.max(0, ay - 8); y <= Math.min(h - 1, ay + 8); y++) {
+                for (let x = Math.max(0, ax - 8); x <= Math.min(w - 1, ax + 8); x++) {
+                    if ((x - ax) * (x - ax) + (y - ay) * (y - ay) <= 64) mark(x, y);
+                }
+            }
+        }
+    }
+    return { w, h, total, isDry, open, blocked, indexOf };
+}
+
+// A straight leg is safe only when every half-tile sample is dry land and
+// clear of the same obstacles as the path. This is the same rule the player
+// sees on the map, not a decorative waypoint label.
+function routeSegmentClear(from, to, context) {
+    if (!from || !to) return false;
+    const passable = context ? (x, y) => context.open(x, y) : routeGroundPassable;
+    const distance = Math.hypot(Number(to.x) - Number(from.x), Number(to.y) - Number(from.y));
+    const steps = Math.max(1, Math.ceil(distance * 2));
+    let previousX = Math.floor(Number(from.x));
+    let previousY = Math.floor(Number(from.y));
+    for (let step = 0; step <= steps; step++) {
+        const t = step / steps;
+        const x = Number(from.x) + (Number(to.x) - Number(from.x)) * t;
+        const y = Number(from.y) + (Number(to.y) - Number(from.y)) * t;
+        if (!passable(x, y) || !passable(Math.round(x), Math.round(y))) return false;
+        const tileX = Math.floor(x);
+        const tileY = Math.floor(y);
+        // A diagonal sample must not shave a water corner. Axis-aligned steps
+        // and a real one-tile ford remain legal; a chord across a lake does not.
+        if (tileX !== previousX && tileY !== previousY
+            && (!passable(tileX, previousY) || !passable(previousX, tileY))) return false;
+        previousX = tileX;
+        previousY = tileY;
+    }
+    return true;
+}
+
+function fordAtRoute(x, y, context = null) {
+    const dry = context ? (tx, ty) => context.isDry(tx, ty) : routeGroundPassable;
+    if (!dry(x, y)) return false;
+    let water = 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        if (!dry(x + dx, y + dy)) water += 1;
+    }
+    if (water < 2) return false;
+    const profile = terrainAt(x, y);
+    return Boolean(profile && Number(profile.h) - Number(profile.sea) < 0.055);
+}
+
+// A bounded land path. A* with a Manhattan heuristic visits the corridor, not
+// the whole map, so a seasonal spawn or a guide click does not spend tens of
+// milliseconds on a large realm. The heuristic is admissible for four-neighbour
+// movement, so the path stays shortest among the allowed tiles.
+function landPath(start, end, context) {
+    const { w, h, total, open, indexOf } = context;
+    const startIndex = indexOf(start.x, start.y);
+    const endIndex = indexOf(end.x, end.y);
+    if (startIndex === endIndex) return [start];
+    // The endpoints are always legal even when a roof or old scar touches them.
+    context.blocked[startIndex] = 0;
+    context.blocked[endIndex] = 0;
+    const cameFrom = new Int32Array(total).fill(-2);
+    const gScore = new Int32Array(total).fill(0x7fffffff);
+    const heap = new Int32Array(Math.min(total * 4, 140000));
+    let heapSize = 0;
+    const endX = endIndex % w;
+    const endY = Math.floor(endIndex / w);
+    const heuristic = index => Math.abs(index % w - endX) + Math.abs(Math.floor(index / w) - endY);
+    const push = (index, score) => {
+        if (heapSize >= heap.length) return false;
+        let at = heapSize++;
+        heap[at] = index;
+        const f = score + heuristic(index);
+        while (at > 0) {
+            const parent = (at - 1) >> 1;
+            const parentIndex = heap[parent];
+            const parentF = gScore[parentIndex] + heuristic(parentIndex);
+            if (parentF < f || (parentF === f && parentIndex <= index)) break;
+            heap[at] = parentIndex;
+            at = parent;
+        }
+        heap[at] = index;
+        return true;
+    };
+    const pop = () => {
+        const top = heap[0];
+        const last = heap[--heapSize];
+        if (heapSize > 0) {
+            let at = 0;
+            while (true) {
+                const left = at * 2 + 1;
+                if (left >= heapSize) break;
+                const right = left + 1;
+                let child = left;
+                if (right < heapSize) {
+                    const leftF = gScore[heap[left]] + heuristic(heap[left]);
+                    const rightF = gScore[heap[right]] + heuristic(heap[right]);
+                    if (rightF < leftF || (rightF === leftF && heap[right] < heap[left])) child = right;
+                }
+                const childF = gScore[heap[child]] + heuristic(heap[child]);
+                const lastF = gScore[last] + heuristic(last);
+                if (lastF < childF || (lastF === childF && last <= heap[child])) break;
+                heap[at] = heap[child];
+                at = child;
+            }
+            heap[at] = last;
+        }
+        return top;
+    };
+    const closed = new Uint8Array(total);
+    gScore[startIndex] = 0;
+    cameFrom[startIndex] = -1;
+    push(startIndex, 0);
+    const moves = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    let visited = 0;
+    while (heapSize > 0 && visited < total) {
+        const index = pop();
+        if (closed[index]) continue;
+        closed[index] = 1;
+        visited += 1;
+        if (index === endIndex) break;
+        const x = index % w;
+        const y = Math.floor(index / w);
+        for (const [dx, dy] of moves) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+            const next = ny * w + nx;
+            if (closed[next]) continue;
+            if (!open(nx, ny) && next !== endIndex) continue;
+            const tentative = gScore[index] + 1;
+            if (tentative >= gScore[next]) continue;
+            gScore[next] = tentative;
+            cameFrom[next] = index;
+            if (!push(next, tentative)) return null;
+        }
+    }
+    if (cameFrom[endIndex] === -2) return null;
+    const path = [];
+    for (let index = endIndex; index !== -1; index = cameFrom[index]) {
+        path.push({ x: index % w, y: Math.floor(index / w) });
+        if (path.length > total) return null;
+    }
+    path.reverse();
+    return path;
+}
+
+function directLineRoute(start, end, context) {
+    if (!routeSegmentClear(start, end, context)) return null;
+    const route = [{ x: start.x, y: start.y, kind: "start" }];
+    const maxBends = Math.min(MAX_WAYPOINTS - 2, 9);
+    for (let index = 1; index <= maxBends; index++) {
+        const t = index / (maxBends + 1);
+        const node = {
+            x: Math.round(start.x + (end.x - start.x) * t),
+            y: Math.round(start.y + (end.y - start.y) * t),
+        };
+        const previous = route[route.length - 1];
+        if (node.x === previous.x && node.y === previous.y) continue;
+        route.push({ ...node, kind: fordAtRoute(node.x, node.y, context) ? "ford" : "march" });
+    }
+    route.push({ x: end.x, y: end.y, kind: "camp" });
+    return route.slice(0, MAX_WAYPOINTS);
+}
+
+function buildLandRoute(start, end, tribe, { avoid = null } = {}) {
+    const hard = createRouteContext(tribe, avoid);
+    const direct = directLineRoute(start, end, hard);
+    if (direct) return direct;
+    let context = hard;
+    let path = landPath(start, end, context);
+    if (!path) {
+        // If a remembered battlefield closes every road, relax only that one
+        // constraint. Water, roofs and the guided capital remain hard; a band
+        // never chords through a settlement just because a scar boxed it in.
+        context = createRouteContext(tribe, avoid, true);
+        path = landPath(start, end, context);
+    }
+    if (!path || !path.length) return [];
+    const route = [{ x: start.x, y: start.y, kind: "start" }];
+    const last = path[path.length - 1];
+    if (path.length === 1) return [...route, { x: last.x, y: last.y, kind: "camp" }];
+    const maxBends = Math.min(MAX_WAYPOINTS - 3, 9);
+    const stride = Math.max(1, Math.floor((path.length - 1) / (maxBends + 1)));
+    let anchor = 0;
+    for (let index = stride; index < path.length - 1 && route.length <= maxBends; index += stride) {
+        let pick = -1;
+        for (let candidate = index; candidate > anchor; candidate--) {
+            if (routeSegmentClear(path[anchor], path[candidate], context)) {
+                pick = candidate;
+                break;
+            }
+        }
+        if (pick < 0) continue;
+        const node = path[pick];
+        route.push({ x: node.x, y: node.y, kind: fordAtRoute(node.x, node.y, context) ? "ford" : "march" });
+        anchor = pick;
+    }
+    if (anchor < path.length - 1) {
+        if (!routeSegmentClear(path[anchor], last, context)) {
+            const bridge = path[path.length - 2];
+            route.push({ x: bridge.x, y: bridge.y, kind: fordAtRoute(bridge.x, bridge.y, context) ? "ford" : "march" });
+        }
+        route.push({ x: last.x, y: last.y, kind: "camp" });
+    }
+    return route.slice(0, MAX_WAYPOINTS);
 }
 
 function perimeterTile(index, seed, w, h) {
@@ -253,33 +570,24 @@ function oppositePoint(start, tribe, seed, avoid = null) {
 }
 
 // A bounded migration route: a start at a remembered edge, a far destination
-// with the best habitat, and ten readable bends. Each bend is snapped to a
-// passable tile, so a band never walks through open sea.
+// with the best habitat, and up to ten readable waypoints. The whole road is a
+// bounded four-neighbour land path, not independently snapped bends, so water,
+// roofs, battlefields and an avoided capital constrain every leg.
 export function planMigrationRoute(tribeInput = GOBLIN_TRIBES[0], options = {}) {
     const tribe = typeof tribeInput === "string" ? goblinTribe(tribeInput) : tribeInput;
     const seed = Number(options.seed) || tideSeed();
-    const start = options.start
+    const startCandidate = options.start
         ? { x: clamp(options.start.x, 0, worldSize().w - 1), y: clamp(options.start.y, 0, worldSize().h - 1) }
         : edgeStart(tribe, seed);
-    const end = options.end || oppositePoint(start, tribe, seed, options.avoid || null);
-    const route = [{ x: start.x, y: start.y, kind: "start" }];
-    const dx = end.x - start.x;
-    const dy = end.y - start.y;
-    const length = Math.max(1, Math.hypot(dx, dy));
-    const px = -dy / length;
-    const py = dx / length;
-    const bends = Math.min(MAX_WAYPOINTS - 2, Math.max(5, Math.round(length / 11)));
-    for (let index = 1; index <= bends; index++) {
-        const t = index / (bends + 1);
-        const sway = (unit(seed, index, 41, 0x524f5554) - 0.5) * Math.min(18, length * 0.24);
-        const targetX = start.x + dx * t + px * sway;
-        const targetY = start.y + dy * t + py * sway;
-        const tile = bestNearbyTile(targetX, targetY, tribe, 4);
-        route.push({ ...tile, kind: index === Math.ceil(bends / 2) ? "ford" : "march" });
-    }
-    const finalTile = bestNearbyTile(end.x, end.y, tribe, 3);
-    route.push({ ...finalTile, kind: "camp" });
-    return route;
+    const start = nearestRouteTile(startCandidate, 12, Boolean(options.start && state.explored),
+        (x, y) => buildingAtTile(x, y)) || nearestRouteTile(startCandidate, 12);
+    if (!start) return [];
+    const endCandidate = options.end || oppositePoint(start, tribe, seed, options.avoid || null);
+    const end = nearestRouteTile(endCandidate, 12, false, (x, y) => buildingAtTile(x, y))
+        || nearestRouteTile(endCandidate, 12);
+    if (!end) return [];
+    const route = buildLandRoute(start, end, tribe, { avoid: options.avoid || null });
+    return route.length >= 2 ? route : [];
 }
 
 function createTribeState(tribe) {
@@ -475,6 +783,7 @@ export function spawnGoblinWave(options = {}) {
         died: 0,
         guided: false,
         met: true,
+        actionDay: 0,
         lastEvent: "The band crosses the boundary at first light.",
         lastRaidLogDay: -99,
         memory: [],
@@ -520,15 +829,26 @@ function maybeSpawnWave(model) {
 }
 
 function forageWave(model, wave, tribe) {
-    if (wave.tributeDays > 0) return;
+    // A settling band is becoming a camp, not working the realm. It neither
+    // raids nor strips a field, so the panel state and the land agree.
+    if (wave.tributeDays > 0 || wave.stage === "settling") return;
     const x = Math.floor(Number(wave.x) || 0);
     const y = Math.floor(Number(wave.y) || 0);
     let gained = 0;
+    let oldGround = 0;
+    let battleGround = 0;
+    for (const scar of model.scars || []) {
+        if (!scar || Math.hypot((Number(scar.x) || 0) - x, (Number(scar.y) || 0) - y) > 3) continue;
+        if ((scar.kind === "settle" || scar.kind === "camp") && Number(scar.age) >= 1 && Number(scar.age) <= 60) oldGround += 1;
+        if (scar.kind === "battle" && Number(scar.age) <= 25) battleGround += 1;
+    }
     // Farms are a real food store: growth is consumed, not a scripted raid.
     // A band that is not hungry grazes the wild herd line instead of stripping
     // the realm's crops, so an ignored migration is a cost, not a permanent tax.
+    // A people with real regard avoids a friendly field unless it is starving.
+    const allied = Number(tribe.regard) >= 45;
     let fields = 0;
-    if (wave.hunger >= 42) {
+    if (wave.hunger >= 42 && (!allied || wave.hunger >= 72)) {
         for (const entity of state.entities || []) {
             if (!entity || entity.dead || entity.type !== TYPE.FARM || !entity.field) continue;
             if (Math.abs(Number(entity.x) - x) > 2 || Math.abs(Number(entity.y) - y) > 2) continue;
@@ -556,18 +876,27 @@ function forageWave(model, wave, tribe) {
         herds += 1;
         if (herds >= 2) break;
     }
+    // `tribe` here is the saved policy row (regard, fear, memory). The authored
+    // forage rate lives on the immutable tribe definition, not on that row.
+    const forageRate = Number(goblinTribe(tribe.id || wave.tribeId).forage) || 1;
     if (!gained) {
         const profile = terrainAt(x, y);
         const wild = profile && ["forest", "dense-forest", "taiga", "meadow", "grass", "savanna", "steppe", "beach"].includes(profile.biome);
-        if (wild) gained = 0.45 * tribe.forage;
+        if (wild) gained = 0.45 * forageRate;
     }
+    // A real mark is also a food store. Old camp gardens and a settled clearing
+    // feed the next band; a recent battlefield is avoided and yields less.
+    if (oldGround) gained += Math.min(2.4, oldGround * 0.8) * forageRate;
+    if (battleGround) gained *= 0.72;
     if (gained <= 0) return;
     wave.hunger = clamp(wave.hunger - gained, 0, 120);
     wave.lootFood = round1(wave.lootFood + gained * 0.25);
     wave.foraged += 1;
     model.stats.foraged += 1;
     if (wave.foraged % 9 === 0) {
-        wave.lastEvent = fields ? "The foragers strip the edge of a ripe field." : "The band eats from the herd line and moves on.";
+        wave.lastEvent = oldGround
+            ? "The foragers dig the old camp gardens and leave the field edge alone."
+            : fields ? "The foragers strip the edge of a ripe field." : "The band eats from the herd line and moves on.";
         rememberWave(wave, wave.lastEvent);
         if (fields) addScar(model, x, y, "field", "A field edge stripped by goblin foragers.", 0.35, wave.tribeId);
     }
@@ -575,6 +904,14 @@ function forageWave(model, wave, tribe) {
 
 function raidSettlement(model, wave, near, tribe) {
     if (!near || wave.tributeDays > 0) return;
+    // Regard changes the next decision, not only the barter button. A tribe
+    // that has been fed or guided holds back unless hunger overrides it, while
+    // a grudge or a bold people lowers that restraint.
+    const regard = Number(tribe.regard) || 0;
+    const aggression = Number(goblinTribe(tribe.id).aggression) || 0.4;
+    const restraint = 34 + aggression * 26 + Math.min(12, (Number(tribe.grudges) || 0) * 3);
+    if (wave.hunger < 68 && regard >= restraint) return;
+    if (regard >= restraint + 22) return;
     const entity = near.entity;
     const defense = militaryPower();
     const threshold = Math.max(8, wave.warriors * 2.4);
@@ -767,7 +1104,8 @@ export function updateGoblinTide() {
             if (wave.pauseDays <= 0 && wave.tributeDays <= 0) wave.stage = "migrating";
         }
         const near = nearestSettlement(wave.x, wave.y);
-        if (near && near.distance <= 2.6 && wave.tributeDays <= 0 && wave.stage !== "broken" && wave.hunger > 28) {
+        if (near && near.distance <= 2.6 && wave.tributeDays <= 0 && wave.stage !== "broken"
+            && wave.stage !== "settling" && wave.hunger > 28) {
             raidSettlement(model, wave, near, tribe);
         }
         populationChange(model, wave, tribe);
@@ -811,11 +1149,14 @@ function findWave(id) {
 export function offerGoblinTribute(id) {
     const { model, wave } = findWave(id);
     if (!wave) return { ok: false, reason: "wave-not-found" };
+    const window = actionWindow(wave);
+    if (window) return { ok: false, reason: "action-window", message: window.reason };
     const food = GOBLIN_ACTION_COSTS.tribute.food;
     const gold = GOBLIN_ACTION_COSTS.tribute.gold;
     if ((Number(state.resources.food) || 0) < food || (Number(state.resources.gold) || 0) < gold) {
         return { ok: false, reason: "tribute-cost" };
     }
+    markAction(wave);
     addResource("food", -food);
     addResource("gold", -gold);
     recordResourceMovement("food", -food, "goblin-tribute", {
@@ -846,14 +1187,34 @@ export function offerGoblinTribute(id) {
 export function guideGoblinWave(id) {
     const { model, wave } = findWave(id);
     if (!wave) return { ok: false, reason: "wave-not-found" };
+    const window = actionWindow(wave);
+    if (window) return { ok: false, reason: "action-window", message: window.reason };
     const gold = GOBLIN_ACTION_COSTS.guide.gold;
     if ((Number(state.resources.gold) || 0) < gold) return { ok: false, reason: "guide-cost" };
-    addResource("gold", -gold);
     const king = (state.entities || []).find(entity => entity && !entity.dead && entity.isKing);
     const avoid = king ? { x: Number(king.x), y: Number(king.y) } : null;
     const start = { x: Math.floor(Number(wave.x) || 0), y: Math.floor(Number(wave.y) || 0) };
+    const oldCamp = wave.route?.[wave.route.length - 1] || null;
     const tribe = goblinTribe(wave.tribeId);
-    wave.route = planMigrationRoute(tribe, { seed: model.seed + 771, start, avoid });
+    const { w, h } = worldSize();
+    // Guidance must visibly turn the road, not merely relabel it. Pick the far
+    // corner that is furthest from the capital and from the old destination,
+    // so a player can read the new line on the map immediately.
+    const destination = [
+        { x: 1, y: 1 }, { x: w - 2, y: 1 }, { x: 1, y: h - 2 }, { x: w - 2, y: h - 2 },
+    ].filter(point => Math.hypot(point.x - start.x, point.y - start.y) > 3)
+        .sort((a, b) => {
+            const score = point => (avoid ? Math.hypot(point.x - avoid.x, point.y - avoid.y) * 2 : 0)
+                + (oldCamp ? Math.hypot(point.x - oldCamp.x, point.y - oldCamp.y) * 2 : 0)
+                + Math.hypot(point.x - start.x, point.y - start.y) * 0.1;
+            return score(b) - score(a);
+        })[0] || null;
+    let nextRoute = planMigrationRoute(tribe, { seed: model.seed + 771, start, end: destination, avoid });
+    if (nextRoute.length < 2) nextRoute = planMigrationRoute(tribe, { seed: model.seed + 771, start, avoid });
+    if (nextRoute.length < 2) return { ok: false, reason: "no-route" };
+    markAction(wave);
+    addResource("gold", -gold);
+    wave.route = nextRoute;
     wave.routeIndex = Math.min(1, wave.route.length - 1);
     wave.routeProgress = 0;
     wave.x = wave.route[0].x;
@@ -875,9 +1236,12 @@ export function guideGoblinWave(id) {
 export function driveOffGoblinWave(id) {
     const { model, wave } = findWave(id);
     if (!wave) return { ok: false, reason: "wave-not-found" };
+    const window = actionWindow(wave);
+    if (window) return { ok: false, reason: "action-window", message: window.reason };
     const food = GOBLIN_ACTION_COSTS.drive.food;
     if (militaryPower() <= 0) return { ok: false, reason: "garrison-required" };
     if ((Number(state.resources.food) || 0) < food) return { ok: false, reason: "drive-cost" };
+    markAction(wave);
     addResource("food", -food);
     const power = Math.max(1, militaryPower());
     const difficulty = Math.max(1, wave.warriors * 4 + wave.fear * 0.4);
@@ -913,24 +1277,56 @@ export function driveOffGoblinWave(id) {
     wave.population = Math.max(MIN_POPULATION, wave.population - loss);
     wave.fear = clamp(wave.fear - 4, 0, 100);
     wave.morale = clamp(wave.morale + 3, 0, 100);
-    wave.raids += 1;
     state.morale = Math.max(0, (Number(state.morale) || 0) - 2.5);
     tribe.regard = clamp(tribe.regard + GOBLIN_REWARD.driveRegard + 4, -100, 100);
     tribe.grudges += 1;
-    wave.lastEvent = "The line holds; the band slips into the trees and takes a store.";
+    // A repelled drive has a real consequence: the surviving band takes the
+    // nearest store, not just a counter. This shares the same resource, scar
+    // and log path as a hungry raid.
+    const near = nearestSettlement(wave.x, wave.y);
+    let taken = 0;
+    if (near && near.distance <= 6) {
+        const entity = near.entity;
+        const food = Math.min(Math.max(0, Number(state.resources.food) || 0), Math.max(1, wave.population * 0.055));
+        const gold = Math.min(Math.max(0, Number(state.resources.gold) || 0), Math.max(0.5, wave.population * 0.012));
+        if (food > 0) {
+            addResource("food", -food);
+            recordResourceMovement("food", -food, "goblin-drive", {
+                from: { kind: "realm", id: "royal-stores" },
+                to: { kind: "goblin-wave", id: wave.id },
+                key: "tide-drive:" + wave.id + ":" + state.tick,
+            });
+        }
+        if (gold > 0) addResource("gold", -gold);
+        wave.lootFood = round1(wave.lootFood + food);
+        wave.lootGold = round1(wave.lootGold + gold);
+        wave.hunger = clamp(wave.hunger - 8 - food * 0.25, 0, 120);
+        wave.raids += 1;
+        model.stats.raids += 1;
+        taken = food;
+        if (Number(entity.hp) > 1) entity.hp = Math.max(1, Number(entity.hp) - (1 + wave.population * 0.012));
+        entity.goblinDamagedYear = Math.max(1, Number(state.year) || 1);
+        addScar(model, entity.x, entity.y, "raid", "A store emptied after the garrison was driven back.", 0.6, wave.tribeId);
+        wave.lastEvent = "The line holds; the band slips into the trees and takes " + Math.round(food) + " food.";
+        addLog(wave.name.toUpperCase() + " TAKES " + Math.round(food) + " FOOD AFTER THE DRIVE", "#d19a7c", "tide");
+    } else {
+        wave.lastEvent = "The line holds; the band slips away into the trees.";
+    }
     rememberWave(wave, wave.lastEvent);
-    addHistory(model, "drive-failed", wave.name + " slips away from the garrison.", wave);
-    addLog("THE GARRISON IS DRIVEN BACK · " + wave.name.toUpperCase() + " HOLDS THE ROAD", "#d19a7c", "tide");
-    return { ok: false, reason: "drive-repelled", message: "The band holds the road." };
+    addHistory(model, "drive-failed", wave.name + " slips away from the garrison" + (taken ? " and empties a store." : "."), wave);
+    return { ok: false, reason: "drive-repelled", message: "The band holds the road.", taken };
 }
 
 export function barterWithGoblins(id) {
     const { model, wave } = findWave(id);
     if (!wave) return { ok: false, reason: "wave-not-found" };
+    const window = actionWindow(wave);
+    if (window) return { ok: false, reason: "action-window", message: window.reason };
     const tribe = tribeState(model, wave.tribeId);
     if (tribe.regard < 20) return { ok: false, reason: "regard-too-low" };
     const food = GOBLIN_ACTION_COSTS.barter.food;
     if ((Number(state.resources.food) || 0) < food) return { ok: false, reason: "barter-cost" };
+    markAction(wave);
     addResource("food", -food);
     addResource("gold", GOBLIN_REWARD.barterGold);
     wave.hunger = clamp(wave.hunger - 6, 0, 120);
@@ -942,9 +1338,9 @@ export function barterWithGoblins(id) {
     tribe.gifts += 1;
     tribe.lastContactYear = Math.max(1, Number(state.year) || 1);
     model.stats.barter += 1;
-    addHistory(model, "barter", wave.name + " trades amber for food.", wave);
+    addHistory(model, "barter", wave.name + " trades food for amber and salt.", wave);
     addLog("Goblin barter · " + wave.name + " · +" + GOBLIN_REWARD.barterGold + " gold", "#a9c38b", "tide");
-    return { ok: true, message: "The band trades amber and salt for food.", gold: GOBLIN_REWARD.barterGold };
+    return { ok: true, message: "The band trades amber and salt for your food.", gold: GOBLIN_REWARD.barterGold };
 }
 
 export function serializeGoblinTide() {
@@ -968,6 +1364,64 @@ export function serializeGoblinTide() {
     }));
 }
 
+function validMemoryList(list, limit, withDay = false) {
+    return Array.isArray(list) && list.length <= limit && list.every(entry =>
+        entry && typeof entry === "object" && !Array.isArray(entry)
+        && finite(entry.year) && typeof entry.text === "string" && entry.text.length > 0 && entry.text.length <= 240
+        && (!withDay || finite(entry.day)));
+}
+
+function validRouteRecord(node) {
+    return Boolean(node && typeof node === "object" && !Array.isArray(node)
+        && finite(node.x) && finite(node.y)
+        && (node.score === undefined || finite(node.score))
+        && (node.kind === undefined || typeof node.kind === "string"));
+}
+
+function validTrailRecord(point) {
+    return Boolean(point && typeof point === "object" && !Array.isArray(point)
+        && finite(point.x) && finite(point.y) && finite(point.day));
+}
+
+function validScarRecord(scar) {
+    return Boolean(scar && typeof scar === "object" && !Array.isArray(scar)
+        && finite(scar.x) && finite(scar.y) && finite(scar.intensity) && finite(scar.age) && finite(scar.year)
+        && typeof scar.kind === "string" && scar.kind.length > 0
+        && typeof scar.label === "string" && scar.label.length > 0
+        && (scar.tribeId === undefined || scar.tribeId === null || typeof scar.tribeId === "string"));
+}
+
+function validHistoryRecord(entry) {
+    return Boolean(entry && typeof entry === "object" && !Array.isArray(entry)
+        && finite(entry.day) && finite(entry.year) && typeof entry.type === "string"
+        && typeof entry.text === "string" && entry.text.length > 0
+        && (entry.waveId === undefined || entry.waveId === null || typeof entry.waveId === "string"));
+}
+
+const REQUIRED_WAVE_NUMBERS = [
+    "hunger", "fear", "cohesion", "morale", "fatigue", "pace", "warriors", "foragers",
+    "scouts", "young", "elders", "routeIndex", "routeProgress", "pauseDays", "tributeDays",
+    "campDays", "endDays", "trailDay", "lootFood", "lootGold", "raids", "foraged", "born", "died",
+    "lastRaidLogDay",
+];
+
+function knownTribeId(id) {
+    return GOBLIN_TRIBES.some(tribe => tribe.id === id);
+}
+
+function validWaveRecord(wave) {
+    if (!wave || typeof wave !== "object" || Array.isArray(wave) || !String(wave.id || "") || !knownTribeId(wave.tribeId)) return false;
+    if (!GOBLIN_WAVE_STAGES.includes(wave.stage)) return false;
+    if (!finite(wave.x) || !finite(wave.y) || !finite(wave.population)
+        || Number(wave.population) < 0 || Number(wave.population) > MAX_POPULATION) return false;
+    if (REQUIRED_WAVE_NUMBERS.some(key => !finite(wave[key]))) return false;
+    if (wave.actionDay !== undefined && !finite(wave.actionDay)) return false;
+    if (!Array.isArray(wave.route) || wave.route.length < 2 || wave.route.length > MAX_WAYPOINTS) return false;
+    if (!Array.isArray(wave.trail) || wave.trail.length > MAX_TRAIL) return false;
+    if (wave.memory !== undefined && !validMemoryList(wave.memory, MAX_MEMORY, true)) return false;
+    return true;
+}
+
 export function validateGoblinTideSnapshot(snapshot) {
     if (snapshot === undefined || snapshot === null) return true;
     if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot) || snapshot.version !== VERSION) {
@@ -977,28 +1431,35 @@ export function validateGoblinTideSnapshot(snapshot) {
         throw new Error("Save data contains an invalid goblin-tide wave list.");
     }
     for (const wave of snapshot.waves) {
-        if (!wave || typeof wave !== "object" || !String(wave.id || "") || !goblinTribe(wave.tribeId)
-            || !Number.isFinite(Number(wave.x)) || !Number.isFinite(Number(wave.y))
-            || !Number.isFinite(Number(wave.population)) || Number(wave.population) < 0 || Number(wave.population) > MAX_POPULATION
-            || !Array.isArray(wave.route) || wave.route.length < 2 || wave.route.length > MAX_WAYPOINTS
-            || !Array.isArray(wave.trail) || wave.trail.length > MAX_TRAIL) {
-            throw new Error("Save data contains an invalid goblin-tide wave.");
-        }
+        if (!validWaveRecord(wave)) throw new Error("Save data contains an invalid goblin-tide wave.");
         for (const node of wave.route) {
-            if (!node || !Number.isFinite(Number(node.x)) || !Number.isFinite(Number(node.y))) {
-                throw new Error("Save data contains an invalid goblin-tide route.");
-            }
+            if (!validRouteRecord(node)) throw new Error("Save data contains an invalid goblin-tide route.");
+        }
+        for (const point of wave.trail) {
+            if (!validTrailRecord(point)) throw new Error("Save data contains an invalid goblin-tide trail.");
         }
     }
     if (!Array.isArray(snapshot.tribes) || snapshot.tribes.length !== GOBLIN_TRIBES.length
-        || snapshot.tribes.some(row => !row || !goblinTribe(row.id))) {
+        || snapshot.tribes.some(row => !row || typeof row !== "object" || Array.isArray(row)
+            || !knownTribeId(row.id)
+            || (row.memory !== undefined && !validMemoryList(row.memory, 8)))) {
         throw new Error("Save data contains an invalid goblin-tide tribe list.");
     }
-    if (snapshot.scars !== undefined && (!Array.isArray(snapshot.scars) || snapshot.scars.length > MAX_SCARS)) {
-        throw new Error("Save data contains an invalid goblin-tide scar list.");
+    if (snapshot.scars !== undefined) {
+        if (!Array.isArray(snapshot.scars) || snapshot.scars.length > MAX_SCARS
+            || snapshot.scars.some(scar => !validScarRecord(scar))) {
+            throw new Error("Save data contains an invalid goblin-tide scar list.");
+        }
     }
-    if (snapshot.history !== undefined && (!Array.isArray(snapshot.history) || snapshot.history.length > MAX_HISTORY)) {
-        throw new Error("Save data contains an invalid goblin-tide history.");
+    if (snapshot.history !== undefined) {
+        if (!Array.isArray(snapshot.history) || snapshot.history.length > MAX_HISTORY
+            || snapshot.history.some(entry => !validHistoryRecord(entry))) {
+            throw new Error("Save data contains an invalid goblin-tide history.");
+        }
+    }
+    if (snapshot.stats !== undefined && snapshot.stats !== null
+        && (typeof snapshot.stats !== "object" || Array.isArray(snapshot.stats))) {
+        throw new Error("Save data contains an invalid goblin-tide state.");
     }
     return true;
 }
@@ -1011,31 +1472,58 @@ export function restoreGoblinTide(snapshot) {
     model.day = clamp(Math.floor(Number(snapshot.day) || 0), 0, DAYS_PER_YEAR - 1);
     model.tick = Math.max(0, Math.floor(Number(snapshot.tick) || 0));
     const { w, h } = worldSize();
-    model.waves = snapshot.waves.map(wave => ({
-        ...wave,
-        x: clamp(Number(wave.x), 0, w - 1),
-        y: clamp(Number(wave.y), 0, h - 1),
-        population: clamp(Number(wave.population), 0, MAX_POPULATION),
-        hunger: clamp(Number(wave.hunger), 0, 120),
-        fear: clamp(Number(wave.fear), 0, 100),
-        cohesion: clamp(Number(wave.cohesion), 0, 100),
-        morale: clamp(Number(wave.morale), 0, 100),
-        fatigue: clamp(Number(wave.fatigue), 0, 100),
-        routeIndex: Math.max(0, Math.floor(Number(wave.routeIndex) || 0)),
-        routeProgress: clamp(Number(wave.routeProgress), 0, 1),
-        route: wave.route.map(node => ({
+    model.waves = snapshot.waves.map(wave => {
+        const route = wave.route.map(node => ({
             x: clamp(Math.floor(Number(node.x)), 0, w - 1),
             y: clamp(Math.floor(Number(node.y)), 0, h - 1),
             ...(Number.isFinite(Number(node.score)) ? { score: round2(Number(node.score)) } : {}),
             kind: String(node.kind || "march"),
-        })),
-        trail: (wave.trail || []).slice(-MAX_TRAIL).map(point => ({
-            x: round1(clamp(Number(point.x), 0, w - 1)),
-            y: round1(clamp(Number(point.y), 0, h - 1)),
-            day: Math.max(0, Math.floor(Number(point.day) || 0)),
-        })),
-        memory: (wave.memory || []).slice(0, MAX_MEMORY),
-    }));
+        }));
+        const population = clamp(Number(wave.population), 0, MAX_POPULATION);
+        return {
+            ...wave,
+            x: clamp(Number(wave.x), 0, w - 1),
+            y: clamp(Number(wave.y), 0, h - 1),
+            population,
+            warriors: clamp(Math.round(Number(wave.warriors)), 0, population),
+            foragers: clamp(Math.round(Number(wave.foragers)), 0, population),
+            scouts: clamp(Math.round(Number(wave.scouts)), 0, population),
+            young: clamp(Math.round(Number(wave.young)), 0, population),
+            elders: clamp(Math.round(Number(wave.elders)), 0, population),
+            hunger: clamp(Number(wave.hunger), 0, 120),
+            fear: clamp(Number(wave.fear), 0, 100),
+            cohesion: clamp(Number(wave.cohesion), 0, 100),
+            morale: clamp(Number(wave.morale), 0, 100),
+            fatigue: clamp(Number(wave.fatigue), 0, 100),
+            pace: clamp(Number(wave.pace), 0.1, 2),
+            routeIndex: clamp(Math.floor(Number(wave.routeIndex)), 0, route.length - 1),
+            routeProgress: clamp(Number(wave.routeProgress), 0, 1),
+            pauseDays: Math.max(0, Math.floor(Number(wave.pauseDays) || 0)),
+            tributeDays: Math.max(0, Math.floor(Number(wave.tributeDays) || 0)),
+            campDays: Math.max(0, Math.floor(Number(wave.campDays) || 0)),
+            endDays: Math.max(0, Math.floor(Number(wave.endDays) || 0)),
+            trailDay: Math.max(0, Math.floor(Number(wave.trailDay) || 0)),
+            lootFood: Math.max(0, Number(wave.lootFood) || 0),
+            lootGold: Math.max(0, Number(wave.lootGold) || 0),
+            raids: Math.max(0, Math.floor(Number(wave.raids) || 0)),
+            foraged: Math.max(0, Math.floor(Number(wave.foraged) || 0)),
+            born: Math.max(0, Math.floor(Number(wave.born) || 0)),
+            died: Math.max(0, Math.floor(Number(wave.died) || 0)),
+            actionDay: Math.max(0, Math.floor(Number(wave.actionDay) || 0)),
+            lastRaidLogDay: Math.floor(Number(wave.lastRaidLogDay) || -99),
+            route,
+            trail: (wave.trail || []).slice(-MAX_TRAIL).map(point => ({
+                x: round1(clamp(Number(point.x), 0, w - 1)),
+                y: round1(clamp(Number(point.y), 0, h - 1)),
+                day: Math.max(0, Math.floor(Number(point.day) || 0)),
+            })),
+            memory: (wave.memory || []).slice(0, MAX_MEMORY).map(entry => ({
+                day: Math.max(0, Math.floor(Number(entry.day) || 0)),
+                year: Math.max(1, Math.floor(Number(entry.year) || 1)),
+                text: String(entry.text).slice(0, 150),
+            })),
+        };
+    });
     model.tribes = GOBLIN_TRIBES.map(tribe => {
         const saved = snapshot.tribes.find(row => row?.id === tribe.id);
         const fresh = createTribeState(tribe);
@@ -1050,7 +1538,10 @@ export function restoreGoblinTide(snapshot) {
             met: saved.met === true,
             lastContactYear: Math.max(0, Math.floor(Number(saved.lastContactYear) || 0)),
             lastContactDay: Math.max(0, Math.floor(Number(saved.lastContactDay) || 0)),
-            memory: Array.isArray(saved.memory) ? saved.memory.slice(0, 8) : [],
+            memory: Array.isArray(saved.memory) ? saved.memory.slice(0, 8).map(entry => ({
+                year: Math.max(1, Math.floor(Number(entry.year) || 1)),
+                text: String(entry.text).slice(0, 150),
+            })) : [],
         };
     });
     model.scars = (snapshot.scars || []).slice(0, MAX_SCARS).map(scar => ({
@@ -1063,7 +1554,13 @@ export function restoreGoblinTide(snapshot) {
         year: Math.max(1, Math.floor(Number(scar.year) || 1)),
         ...(scar.tribeId ? { tribeId: String(scar.tribeId) } : {}),
     }));
-    model.history = (snapshot.history || []).slice(0, MAX_HISTORY);
+    model.history = (snapshot.history || []).slice(0, MAX_HISTORY).map(entry => ({
+        day: Math.max(0, Math.floor(Number(entry.day) || 0)),
+        year: Math.max(1, Math.floor(Number(entry.year) || 1)),
+        type: String(entry.type).slice(0, 40),
+        waveId: entry.waveId === null || entry.waveId === undefined ? null : String(entry.waveId).slice(0, 80),
+        text: String(entry.text).slice(0, 170),
+    }));
     const savedStats = snapshot.stats && typeof snapshot.stats === "object" ? snapshot.stats : {};
     model.stats = Object.fromEntries(Object.keys(model.stats).map(key => [
         key,
@@ -1076,15 +1573,19 @@ export function restoreGoblinTide(snapshot) {
     return model.waves.length;
 }
 
-function actionState(model, wave, tribe) {
+function actionState(wave, tribe) {
     const food = Number(state.resources?.food) || 0;
     const gold = Number(state.resources?.gold) || 0;
     const power = militaryPower();
+    const window = actionWindow(wave);
+    const allowed = !window;
     return {
-        tribute: { available: wave.tributeDays <= 0 && food >= GOBLIN_ACTION_COSTS.tribute.food && gold >= GOBLIN_ACTION_COSTS.tribute.gold, cost: GOBLIN_ACTION_COSTS.tribute },
-        guide: { available: gold >= GOBLIN_ACTION_COSTS.guide.gold, cost: GOBLIN_ACTION_COSTS.guide },
-        drive: { available: food >= GOBLIN_ACTION_COSTS.drive.food && power > 0, cost: GOBLIN_ACTION_COSTS.drive, power, difficulty: Math.max(1, wave.warriors * 4 + wave.fear * 0.4) },
-        barter: { available: tribe.regard >= 20 && food >= GOBLIN_ACTION_COSTS.barter.food, cost: GOBLIN_ACTION_COSTS.barter, regard: tribe.regard },
+        locked: !allowed,
+        lockReason: window ? window.reason : "",
+        tribute: { available: allowed && wave.tributeDays <= 0 && food >= GOBLIN_ACTION_COSTS.tribute.food && gold >= GOBLIN_ACTION_COSTS.tribute.gold, cost: GOBLIN_ACTION_COSTS.tribute },
+        guide: { available: allowed && gold >= GOBLIN_ACTION_COSTS.guide.gold, cost: GOBLIN_ACTION_COSTS.guide },
+        drive: { available: allowed && food >= GOBLIN_ACTION_COSTS.drive.food && power > 0, cost: GOBLIN_ACTION_COSTS.drive, power, difficulty: Math.max(1, wave.warriors * 4 + wave.fear * 0.4) },
+        barter: { available: allowed && tribe.regard >= 20 && food >= GOBLIN_ACTION_COSTS.barter.food, cost: GOBLIN_ACTION_COSTS.barter, regard: tribe.regard },
     };
 }
 
@@ -1136,7 +1637,7 @@ export function goblinTideSnapshot() {
                 memory: (wave.memory || []).slice(0, 4),
                 distance: distanceToRealm(wave),
                 threat: waveThreat(wave),
-                actions: actionState(model, wave, tribe),
+                actions: actionState(wave, tribe),
             };
         })
         .sort((a, b) => b.threat - a.threat);
