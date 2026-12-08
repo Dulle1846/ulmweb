@@ -82,6 +82,19 @@ test("the card hotbar is gone and cards are drawn only on request",()=>{
     "the reveal must re-measure when the chunked HUD or closing overlay changes the card height");
   assert.ok(management.includes("revealObserver.observe(section)"),
     "the reveal observer must watch the card inspector itself");
+  assert.ok(management.includes('addEventListener("scroll",onCardRevealScroll,{passive:true})'),
+    "the player's own rail scroll must cancel every pending reveal pass");
+  assert.ok(management.includes('panel.addEventListener("wheel",onCardRevealIntent') &&
+    management.includes('panel.addEventListener("touchstart",onCardRevealIntent'),
+    "wheel and touch intent must cancel the reveal immediately");
+  assert.ok(management.includes('document.addEventListener("pointerdown",onCardRevealIntent') &&
+    management.includes('document.addEventListener("keydown",onCardRevealIntent'),
+    "pointer and keyboard intent must cancel even when they land outside the rail");
+  assert.ok(management.includes("Math.abs(revealPanel.scrollTop-revealScrollTop)<=1") &&
+    management.includes("revealScrollTop=panel.scrollTop"),
+    "the reveal must own only its exact programmatic scroll position, never a player's move");
+  assert.ok(management.includes("if(!revealPanel)return;"),
+    "a cancelled reveal must not place the inspector from its final timer");
   assert.ok(management.includes("TAP THE MAP TO PLACE IT"),
     "the phone selection toast must point at the map placement step");
   assert.ok(html.includes("DRAW IN THE CARDS TAB"));

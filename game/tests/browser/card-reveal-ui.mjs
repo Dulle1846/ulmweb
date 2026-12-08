@@ -92,11 +92,28 @@ try {
         "a selected card must be fully visible in the desktop side panel");
     await page.screenshot({ path: "artifacts/card-reveal-desktop.png" });
 
-    // A player scrolling during the settle loop must not be overridden.
+    // A player wheel immediately after selecting must win, including while the
+    // reveal's own programmatic scroll is still settling. Wait past the final
+    // 1.2 s settle beat to prove no later pass pulls the rail back down.
+    const panelBox = await page.locator(".side-panel").boundingBox();
+    assert.ok(panelBox, "the desktop side panel must be measurable");
+    await selectFreshCard(0);
+    await page.mouse.move(panelBox.x + panelBox.width / 2, panelBox.y + Math.min(120, panelBox.height / 2));
+    await page.mouse.wheel(0, -480);
+    await page.waitForTimeout(1600);
+    const immediateScroll = await geometry();
+    assert.ok(immediateScroll.selected, "the immediate scroll must keep its selected card");
+    assert.ok(immediateScroll.panelScroll <= 2,
+        "an immediate player wheel must cancel every pending reveal pass");
+
+    // The same rule applies once the card has been revealed: dragging the rail
+    // back to the top must stay at the top.
     await selectFreshCard(250);
+    await page.waitForFunction(() => (document.querySelector(".side-panel")?.scrollTop ?? 0) > 2, null, { timeout: 3000 });
     const beforeScroll = await geometry();
-    await page.evaluate(() => { const panel = document.querySelector(".side-panel"); if (panel) panel.scrollTop = 0; });
-    await page.waitForTimeout(900);
+    await page.mouse.move(panelBox.x + panelBox.width / 2, panelBox.y + Math.min(120, panelBox.height / 2));
+    await page.mouse.wheel(0, -480);
+    await page.waitForTimeout(1600);
     const scrolled = await geometry();
     assert.ok(scrolled.panelScroll <= 2, "the reveal retries must stop when the player scrolls the rail");
     assert.equal(scrolled.selected, beforeScroll.selected, "the scroll check must not change the selected card");

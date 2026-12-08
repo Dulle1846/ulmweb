@@ -272,11 +272,30 @@ function setCommandModalOpen(open){
 // window is told to tap a map that ignores the tap.
 const TAP_PLACEMENT_QUERY="(max-width: 640px), (pointer: coarse)";
 const isTapPlacementViewport=()=>Boolean(window.matchMedia?.(TAP_PLACEMENT_QUERY).matches);
-let revealObserver=null,revealFrame=0,revealTimer=0;
+let revealObserver=null,revealFrame=0,revealTimer=0,revealPanel=null,revealScrollTop=null;
+function onCardRevealIntent(){
+ // Wheel, touch, keyboard and pointer contact are unambiguous player intent.
+ cancelCardReveal();
+}
+function onCardRevealScroll(){
+ // The reveal owns only the exact rail position it just set. Any other scroll
+ // position is the player taking control, even in the same frame as our move.
+ if(revealPanel&&revealScrollTop!==null&&Math.abs(revealPanel.scrollTop-revealScrollTop)<=1)return;
+ cancelCardReveal();
+}
 function cancelCardReveal(){
  if(revealObserver){revealObserver.disconnect();revealObserver=null;}
  if(revealFrame){cancelAnimationFrame(revealFrame);revealFrame=0;}
  if(revealTimer){clearTimeout(revealTimer);revealTimer=0;}
+ if(revealPanel){
+  revealPanel.removeEventListener("scroll",onCardRevealScroll);
+  revealPanel.removeEventListener("wheel",onCardRevealIntent);
+  revealPanel.removeEventListener("touchstart",onCardRevealIntent);
+  revealPanel=null;
+ }
+ document.removeEventListener("pointerdown",onCardRevealIntent,true);
+ document.removeEventListener("keydown",onCardRevealIntent,true);
+ revealScrollTop=null;
 }
 function placeCardInspector(){
  const panel=document.querySelector(".side-panel");
@@ -288,17 +307,29 @@ function placeCardInspector(){
  // map in place: the next action is a tap on the map, so moving the page down
  // to the inspector would hide the board and break placement.
  const hiddenBelow=sectionRect.bottom-panelRect.bottom;
- if(hiddenBelow>0)panel.scrollTop=Math.min(panel.scrollHeight,panel.scrollTop+hiddenBelow+8);
+ if(hiddenBelow<=0)return;
+ panel.scrollTop=Math.min(panel.scrollHeight,panel.scrollTop+hiddenBelow+8);
+ // Record the browser's clamped result, not the requested value, so this
+ // programmatic move is the only position the reveal treats as its own.
+ revealScrollTop=panel.scrollTop;
 }
 function scheduleCardReveal(){
  if(revealFrame)cancelAnimationFrame(revealFrame);
- revealFrame=requestAnimationFrame(()=>{revealFrame=0;placeCardInspector();});
+ revealFrame=requestAnimationFrame(()=>{revealFrame=0;if(revealPanel)placeCardInspector();});
 }
 function revealSelectedCard(){
  cancelCardReveal();
  const panel=document.querySelector(".side-panel");
  const section=panel?.querySelector(".card-section");
  if(!panel||!section)return;
+ revealPanel=panel;
+ panel.addEventListener("scroll",onCardRevealScroll,{passive:true});
+ panel.addEventListener("wheel",onCardRevealIntent,{passive:true});
+ panel.addEventListener("touchstart",onCardRevealIntent,{passive:true});
+ // Pointer contact and keys may land outside the rail (including its
+ // scrollbar), so watch the document for those two unbubbled intents.
+ document.addEventListener("pointerdown",onCardRevealIntent,{passive:true,capture:true});
+ document.addEventListener("keydown",onCardRevealIntent,true);
  // The HUD renders in chunks and the closing command overlay settles a task
  // later. Measure again whenever the rail or inspector actually changes size,
  // rather than guessing a fixed number of beats that a slow phone can outrun.
@@ -309,8 +340,14 @@ function revealSelectedCard(){
  }
  scheduleCardReveal();
  // Final measured pass also covers an engine without ResizeObserver and stops
- // the observer once the panel has had ample time to settle.
- revealTimer=setTimeout(()=>{cancelCardReveal();placeCardInspector();},1200);
+ // the observer once the panel has had ample time to settle. If the player has
+ // already scrolled, onCardRevealScroll cleared this timer and this callback
+ // never runs.
+ revealTimer=setTimeout(()=>{
+  if(!revealPanel)return;
+  cancelCardReveal();
+  placeCardInspector();
+ },1200);
 }
 function hydrateLazySelect(select){
  if(!select||!select.dataset.lazyOptions||select.dataset.lazyOptionsReady)return;
