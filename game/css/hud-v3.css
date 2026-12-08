@@ -1103,10 +1103,5 @@ body.reduce-interface-motion .tab-button{transition:none;animation:none}
    whatever the width. */
 @media(pointer:coarse){
   .topbar .header-actions .control-button,
-  .topbar .header-actions .speed-button,
-  .topbar .zoom-button,
-  .topbar .zoom-preset{min-height:44px;min-width:44px;padding:0 10px;font-size:8px}
-  .topbar .zoom-button{width:44px;height:44px;font-size:18px}
-  .topbar .zoom-preset{min-width:44px;height:44px;font-size:9px}
-  .topbar .header-actions{gap:6px}
+  .topbar .header-actions .speed-button{min-height:44px;min-width:44px}
 }
