@@ -2832,6 +2832,30 @@ try{
     assert.ok(smallTabletHeader.minimapTextGap>=2,"600px minimap label and realm must not touch: "+JSON.stringify(smallTabletHeader));
     assert.ok(smallTabletHeader.minimapFrameWidth<=180,"600px minimap frame must stay compact for a long realm name: "+JSON.stringify(smallTabletHeader));
     assert.ok(smallTabletHeader.documentWidth<=601,"600px header must not create horizontal overflow: "+JSON.stringify(smallTabletHeader));
+
+    // A 768 px touch tablet gets 44 px targets, which wrap the old side column
+    // into three rows even though the same width is fine with a mouse.
+    const touchSession=await page.context().newCDPSession(page);
+    await touchSession.send("Emulation.setTouchEmulationEnabled",{enabled:true,maxTouchPoints:5});
+    await page.setViewportSize({width:768,height:900});
+    await page.waitForTimeout(100);
+    const coarseTablet=await page.evaluate(()=>{
+        const topbar=document.querySelector(".topbar").getBoundingClientRect();
+        const actionsElement=document.querySelector(".header-actions");
+        const actions=actionsElement.getBoundingClientRect();
+        const rows=[];
+        for(const rect of [...actionsElement.children].filter(el=>el.getClientRects().length).map(el=>el.getBoundingClientRect()).sort((a,b)=>a.top-b.top)){
+            const row=rows.find(item=>rect.top<item.bottom-1);
+            if(row)row.bottom=Math.max(row.bottom,rect.bottom);
+            else rows.push({top:rect.top,bottom:rect.bottom});
+        }
+        return {coarse:matchMedia("(pointer:coarse)").matches,topbarWidth:topbar.width,topbarHeight:topbar.height,actionsWidth:actions.width,rows:rows.length,documentWidth:document.documentElement.scrollWidth};
+    });
+    assert.equal(coarseTablet.coarse,true,"the 768px tablet check must emulate a coarse pointer");
+    assert.ok(coarseTablet.actionsWidth>=coarseTablet.topbarWidth-24,"coarse 768px header actions must use the full header row: "+JSON.stringify(coarseTablet));
+    assert.ok(coarseTablet.rows<=2,"coarse 768px header actions must stay in two rows: "+JSON.stringify(coarseTablet));
+    assert.ok(coarseTablet.documentWidth<=769,"coarse 768px header must not create horizontal overflow: "+JSON.stringify(coarseTablet));
+    await touchSession.send("Emulation.setTouchEmulationEnabled",{enabled:false,maxTouchPoints:1});
     await page.setViewportSize({width:1600,height:1000});
     assert.deepEqual(errors,[],"browser runtime must not emit uncaught page errors");
     assert.deepEqual(consoleErrors,[],"browser runtime must not emit console errors");

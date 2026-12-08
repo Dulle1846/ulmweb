@@ -40,9 +40,9 @@ test("the banner header is a two-row royal grid with a resource ledger",()=>{
 });
 
 test("small tablets give the header actions a full-width row instead of a four-row column",()=>{
-  const start=hud.indexOf("@media(max-width:759px){");
+  const start=hud.indexOf("@media(max-width:759px),(pointer:coarse) and (max-width:799px){");
   const end=hud.indexOf("@media(max-width:560px){",start);
-  assert.ok(start>=0,"the 561-759px header rule must exist");
+  assert.ok(start>=0,"the small-tablet and coarse-tablet header rule must exist");
   assert.ok(end>start,"the small-tablet rule must sit before the phone rule");
   const block=hud.slice(start,end);
   assert.ok(block.includes("grid-template-columns:minmax(0,1fr)"),
