@@ -736,7 +736,10 @@ export function forestAmbienceStatus() {
         hiddenPaused,
         loadPauses,
         contextState: audioContext?.state || 'none',
-        running: Boolean(audioContext && audioContext.state === 'running' && activeBed),
+        // A bed behind a muted master is not running audio. Reporting it as
+        // running hid the load-clears-scene race during player checks.
+        running: Boolean(audioContext && audioContext.state === 'running' && activeBed
+            && masterGain && masterGain.gain.value > 0.0001),
         profileId: currentProfile?.id || null,
         bed: currentProfile?.sound?.bed || null,
         volume,
