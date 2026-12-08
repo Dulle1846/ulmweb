@@ -67,6 +67,23 @@ test("the card hotbar is gone and cards are drawn only on request",()=>{
   assert.ok(management.includes('data-command="draw-card"'),"the deck panel must offer an explicit draw action");
   assert.ok(management.includes("drawPlayerCard"),"the draw action must go through the on-demand draw helper");
   assert.ok(management.includes('data-command="select-card"'));
+  assert.ok(management.includes('if(a==="select-card")revealSelectedCard();'),
+    "selecting a card must reveal the inspector instead of leaving it clipped below the fold");
+  assert.ok(management.indexOf('if(a==="select-card")revealSelectedCard();')
+    > management.indexOf("The selected-card markup is taller"),
+    "the reveal must run after renderUI has inserted the taller selected-card markup");
+  assert.ok(management.includes("hiddenBelow=sectionRect.bottom-panelRect.bottom"),
+    "the card reveal must scroll only the side panel by the clipped amount");
+  assert.ok(management.includes('section.scrollIntoView({block:"nearest"})'),
+    "the non-scrolling mobile panel must reveal the card through the page instead");
+  assert.ok(management.includes('matchMedia("(max-width: 900px)")'),
+    "the reveal must choose the rail or page by the layout breakpoint, not a transient overflow");
+  assert.ok(management.includes("new ResizeObserver(scheduleCardReveal)"),
+    "the reveal must re-measure when the chunked HUD or closing overlay changes the card height");
+  assert.ok(management.includes("revealObserver.observe(section)"),
+    "the reveal observer must watch the card inspector itself");
+  assert.ok(management.includes("SCROLL UP AND TAP THE MAP"),
+    "the phone selection toast must tell the player how to reach the map");
   assert.ok(html.includes("DRAW IN THE CARDS TAB"));
 });
 

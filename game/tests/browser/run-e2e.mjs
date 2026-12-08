@@ -18,6 +18,7 @@ if (!probe.ok) {
 // one broken gate does not hide the other.
 const tests = [
     { name: "Browser gameplay smoke", script: "tests/browser/e2e.mjs" },
+    { name: "Selected-card reveal desktop + mobile proof", script: "tests/browser/card-reveal-ui.mjs" },
     { name: "Living-world ambience real-gesture proof", script: "tests/browser/ambience-audio.mjs" },
     { name: "Grove Atelier desktop + 390px mobile proof", script: "tests/browser/grove-atelier.mjs" },
 ];

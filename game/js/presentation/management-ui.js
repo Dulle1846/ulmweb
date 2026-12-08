@@ -262,6 +262,54 @@ function setCommandModalOpen(open){
  // serve the previous hidden style to an immediate open assertion.
  modal.style.setProperty("visibility",open?"visible":"hidden","important");
 }
+// Selecting a card closes the ledger over the world map. On a short desktop
+// viewport the side panel is already scrolled above the card inspector, so the
+// player was told to drag a card that was only a clipped sliver at the bottom
+// edge. On desktop move the panel rail just far enough into view; on a phone
+// the rail is part of the page, so bring the inspector into the viewport.
+let revealObserver=null,revealFrame=0,revealTimer=0;
+function cancelCardReveal(){
+ if(revealObserver){revealObserver.disconnect();revealObserver=null;}
+ if(revealFrame){cancelAnimationFrame(revealFrame);revealFrame=0;}
+ if(revealTimer){clearTimeout(revealTimer);revealTimer=0;}
+}
+function placeCardInspector(){
+ const panel=document.querySelector(".side-panel");
+ const section=panel?.querySelector(".card-section");
+ if(!panel||!section)return;
+ const panelRect=panel.getBoundingClientRect(),sectionRect=section.getBoundingClientRect();
+ // Desktop keeps the card inspector inside a scrolling rail. Mobile stacks
+ // the rail below the map with overflow visible, so scrolling the panel there
+ // is a no-op; reveal the inspector through the page instead.
+ if(!window.matchMedia("(max-width: 900px)").matches){
+  const hiddenBelow=sectionRect.bottom-panelRect.bottom;
+  if(hiddenBelow>0)panel.scrollTop=Math.min(panel.scrollHeight,panel.scrollTop+hiddenBelow+8);
+ }else if(sectionRect.top<0||sectionRect.bottom>window.innerHeight){
+  section.scrollIntoView({block:"nearest"});
+ }
+}
+function scheduleCardReveal(){
+ if(revealFrame)cancelAnimationFrame(revealFrame);
+ revealFrame=requestAnimationFrame(()=>{revealFrame=0;placeCardInspector();});
+}
+function revealSelectedCard(){
+ cancelCardReveal();
+ const panel=document.querySelector(".side-panel");
+ const section=panel?.querySelector(".card-section");
+ if(!panel||!section)return;
+ // The HUD renders in chunks and the closing command overlay settles a task
+ // later. Measure again whenever the rail or inspector actually changes size,
+ // rather than guessing a fixed number of beats that a slow phone can outrun.
+ if(typeof ResizeObserver==="function"){
+  revealObserver=new ResizeObserver(scheduleCardReveal);
+  revealObserver.observe(panel);
+  revealObserver.observe(section);
+ }
+ scheduleCardReveal();
+ // Final measured pass also covers an engine without ResizeObserver and stops
+ // the observer once the panel has had ample time to settle.
+ revealTimer=setTimeout(()=>{cancelCardReveal();placeCardInspector();},1200);
+}
 function hydrateLazySelect(select){
  if(!select||!select.dataset.lazyOptions||select.dataset.lazyOptionsReady)return;
  const options=lazyOptionSets.get(select.dataset.lazyOptions);
@@ -2375,7 +2423,7 @@ function act(b){ const a=b.dataset.command,v=b.dataset.value;let r={ok:false,rea
  if(r.ok){
   if(a==="foreign-marriage")toast(String(r.message||"FOREIGN MARRIAGE SEALED").toUpperCase());
   else if(a==="draw-card")toast(r.card.name+" DRAWN · SELECT IT TO PLACE IT");
-  else if(a==="select-card")toast("CARD SELECTED — DRAG OR TAP IT ONTO THE MAP");
+  else if(a==="select-card")toast(window.matchMedia("(max-width: 900px)").matches?"CARD SELECTED — SCROLL UP AND TAP THE MAP":"CARD SELECTED — DRAG OR TAP IT ONTO THE MAP");
   else if(a.startsWith("diplomacy-"))toast(String(r.message||"DIPLOMACY UPDATED").toUpperCase());
   else if(a.startsWith("world-"))toast(String(r.message||"WORLD MAP UPDATED").toUpperCase());
   else if(a.startsWith("council-"))toast(String(r.message||r.result||"COUNCIL UPDATED").toUpperCase());
@@ -2419,6 +2467,9 @@ function act(b){ const a=b.dataset.command,v=b.dataset.value;let r={ok:false,rea
   else toast("DECISION RECORDED");
   if(a.startsWith("special-"))window.dispatchEvent(new CustomEvent("kac:special-biome-change"));
   renderUI();
+  // The selected-card markup is taller than the empty inspector. Reveal only
+  // after that render so the measured height is the real, post-selection one.
+  if(a==="select-card")revealSelectedCard();
   // A biome action only changes its own region and a few aggregate numbers.
   // Refreshing the existing atlas DOM in place keeps the click task short on a
   // throttled phone; a full rebuild remains the fallback for every other panel.

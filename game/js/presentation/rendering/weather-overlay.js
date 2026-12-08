@@ -150,8 +150,14 @@ export function drawWeatherOverlay(ctx, canvas, time = performance.now() / 1000)
             ctx.beginPath();
             for (let at = start; at < end; at++) {
                 const flake = bucketOrder[at];
-                ctx.arc(particleX[flake] * width, particleY[flake] * height,
-                    particleSize[flake] * unit * 1.05, 0, Math.PI * 2);
+                const x = particleX[flake] * width;
+                const y = particleY[flake] * height;
+                const radius = particleSize[flake] * unit * 1.05;
+                // Start a new subpath for every flake. Without this, each arc
+                // joins the previous flake with a straight edge and the shared
+                // path fills into screen-spanning white wedges.
+                ctx.moveTo(x + radius, y);
+                ctx.arc(x, y, radius, 0, Math.PI * 2);
             }
             ctx.fill();
         }

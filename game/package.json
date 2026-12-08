@@ -61,6 +61,7 @@
     "test:biome-frontiers-soak": "node scripts/biome-frontiers-soak.mjs",
     "test:playability": "node tests/browser/playability-audit.mjs",
     "test:core-loop": "node tests/browser/core-loop-audit.mjs",
+    "test:card-reveal": "node tests/browser/card-reveal-ui.mjs",
     "test:first-session-guidance": "node tests/browser/first-session-guidance.mjs",
     "test:founding-autosave": "node tests/browser/founding-autosave.mjs",
     "test:first-hour-clarity": "node tests/browser/first-hour-clarity.mjs",

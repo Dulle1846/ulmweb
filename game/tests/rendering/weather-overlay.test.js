@@ -65,6 +65,12 @@ test("the overlay draws snow and rain and leaves clear skies alone", () => {
         assert.ok(snow.calls.some(([name]) => name === "fillRect"), "snow needs the cold veil");
         assert.equal(snow.calls.filter(([name]) => name === "arc").length, 170,
             "batching must preserve every snowflake, not only draw some");
+        assert.equal(snow.calls.filter(([name]) => name === "moveTo").length, 170,
+            "every flake needs its own subpath; joined arcs fill into giant white wedges");
+        snow.calls.forEach(([name], index) => {
+            if (name === "arc") assert.equal(snow.calls[index - 1]?.[0], "moveTo",
+                "every flake arc must begin a fresh subpath immediately before it");
+        });
         assert.ok(snow.calls.filter(([name]) => name === "fill").length <= 26,
             "snow flakes must be batched into alpha buckets");
 
