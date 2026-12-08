@@ -1,13 +1,27 @@
 {
   "schemaVersion": 1,
   "app": "kings-and-cards",
-  "finalized": false,
+  "finalized": true,
   "version": "3.114.0",
   "branch": "ulmweb-branch",
   "productionUrl": "https://kings-and-cards.pages.dev",
   "repository": "Dulle1846/ulmweb",
   "serverUrl": "https://github.com",
-  "runtime": null,
+  "runtime": {
+    "commit": "ce7283733d0bed1404cc7fd972756a9ea7877b5a",
+    "deployRunId": "47990634078",
+    "deployRunAttempt": "1",
+    "matrixRunId": "47990634035",
+    "matrixRunAttempt": "1",
+    "tests": {
+      "tests": 2027,
+      "pass": 2027,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0
+    }
+  },
   "proofs": {
     "desktop": {
       "viewport": {
@@ -20,9 +34,9 @@
       "liveSheet": "/proofs/optical-quality-live-3.114.0-1000x700.png",
       "frames": 60,
       "p95": [
-        18.9,
-        17.3,
-        18.1
+        16.9,
+        17.5,
+        17.6
       ]
     },
     "portrait": {
@@ -36,9 +50,9 @@
       "liveSheet": "/proofs/optical-quality-live-3.114.0-390x844.png",
       "frames": 60,
       "p95": [
-        17.3,
-        17.4,
-        18.2
+        17,
+        17,
+        17.3
       ]
     }
   },

@@ -1059,6 +1059,11 @@ try {
             return state.terrainForestBuildStats || null;
         });
         if (Number(jungleFrame.jungle?.jungleUnderstoryCalls) > 0) break;
+        // A miss is a diagnostic probe, not a proving frame. Keeping it in the
+        // release proof would make the proof 61 frames and fail the manifest's
+        // exact 60-frame gate even though the retried frame proves the bake.
+        const stale = frames.indexOf(jungleFrame);
+        if (stale >= 0) frames.splice(stale, 1);
     }
     assert.ok(jungleFrame.jungle?.jungleUnderstoryCalls > 0,
         "the 0.55 jungle bake must paint the understory layer: "

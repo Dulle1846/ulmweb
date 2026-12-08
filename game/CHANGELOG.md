@@ -12,14 +12,14 @@ This is the canonical release and change record for the game. It is intentionall
 <!-- release-facts:start -->
 **Release facts (generated from `release-manifest.json`):**
 
-**Version:** `3.114.0` · **runtime commit:** [`27578bb`](https://github.com/Dulle1846/ulmweb/commit/27578bba692c1199b4b95510cfcb6da8630e149e) · **full suite:** 2020/2020 passed
+**Version:** `3.114.0` · **runtime commit:** [`ce72837`](https://github.com/Dulle1846/ulmweb/commit/ce7283733d0bed1404cc7fd972756a9ea7877b5a) · **full suite:** 2027/2027 passed
 
-**Runtime deploy:** [run 47974507920](https://github.com/Dulle1846/ulmweb/actions/runs/47974507920) attempt 1 · **full browser matrix:** [run 47974507818](https://github.com/Dulle1846/ulmweb/actions/runs/47974507818) attempt 1
+**Runtime deploy:** [run 47990634078](https://github.com/Dulle1846/ulmweb/actions/runs/47990634078) attempt 1 · **full browser matrix:** [run 47990634035](https://github.com/Dulle1846/ulmweb/actions/runs/47990634035) attempt 1
 
 | Proof viewport | Coverage | Artifacts |
 |---|---|---|
-| desktop 1000×700 | 60 frames · p95 18.9 / 17.3 / 18.1 ms | [JSON](/proofs/optical-quality-live-3.114.0-1000x700.json) · [sheet](/proofs/optical-quality-live-3.114.0-1000x700.png) |
-| portrait 390×844 | 60 frames · p95 17.3 / 17.4 / 18.2 ms | [JSON](/proofs/optical-quality-live-3.114.0-390x844.json) · [sheet](/proofs/optical-quality-live-3.114.0-390x844.png) |
+| desktop 1000×700 | 60 frames · p95 16.9 / 17.5 / 17.6 ms | [JSON](/proofs/optical-quality-live-3.114.0-1000x700.json) · [sheet](/proofs/optical-quality-live-3.114.0-1000x700.png) |
+| portrait 390×844 | 60 frames · p95 17 / 17 / 17.3 ms | [JSON](/proofs/optical-quality-live-3.114.0-390x844.json) · [sheet](/proofs/optical-quality-live-3.114.0-390x844.png) |
 
 `/version.json` is authoritative for the live docs/test head; `release-manifest.json` is the single source for version, proven runtime commit, test count, deploy/matrix identities and both proofs. The runtime deploy above is the deployment that first shipped this runtime; a later docs/test-head deployment serves the same runtime and is identified by the live receipt.
 <!-- release-facts:end -->
@@ -71,15 +71,16 @@ panel hydrates progressively, so its thirty live ambience and accessibility
 readings and the settings chips remain visible alongside the controls they
 describe.
 
-The strict browser proof starts at zero contexts, founds a realm with a real
-click and observes two running contexts with master-path RMS `0.00365` for the
-forest and `0.01028` for the theme. Moving from dry grass `1.2.23.1.040` to
+The strict browser proof now runs against the deployed build at commit
+`ce72837`: it starts at zero contexts, founds a realm with a real click and
+observes two running contexts with master-path RMS `0.00455` for the forest and
+`0.01499` for the theme. Moving from dry grass `1.2.23.1.040` to
 `1.2.23.1.041` raises the forest mix `0.398 → 0.444`; spawning a real migration
-band raises the tide bus to `0.807` and measured RMS `0.00447 → 0.00726`; walking
-back to the capital raises the hearth bus to `0.820` with RMS `0.00490`. A mute
-and 65% volume survive reload, Continue starts both buses again at RMS `0.00805`,
+band raises the tide bus to `0.807` and measured RMS `0.00464 → 0.00749`; walking
+back to the capital raises the hearth bus to `0.820` with RMS `0.00532`. A mute
+and 65% volume survive reload, Continue starts both buses again at RMS `0.00895`,
 the HUD Load pause counters move while the bed and voices stop, and the session
-finishes with zero autoplay warnings, page errors or console errors. A headless
+finishes with zero autoplay warnings, page errors and console errors. A headless
 master analyser proves the graph is producing samples; it cannot prove a physical
 speaker was heard, so `tests/browser/ambience-audio.mjs` remains the regression
 gate for the running, non-silent graph.
