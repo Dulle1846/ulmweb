@@ -10,7 +10,18 @@
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and same-run CI links; the matrix proof may name an earlier runtime head.
 
 <!-- release-facts:start -->
-_Release facts are not finalized yet. The deploy writes them from `release-manifest.json`._
+**Release facts (generated from `release-manifest.json`):**
+
+**Version:** `3.114.0` · **runtime commit:** [`ba776c2`](https://github.com/Dulle1846/ulmweb/commit/ba776c27424b6876c7c049062fd6d84acdb2612c) · **full suite:** 2028/2028 passed
+
+**Runtime deploy:** [run 48038209552](https://github.com/Dulle1846/ulmweb/actions/runs/48038209552) attempt 1 · **full browser matrix:** [run 48038209615](https://github.com/Dulle1846/ulmweb/actions/runs/48038209615) attempt 1
+
+| Proof viewport | Coverage | Artifacts |
+|---|---|---|
+| desktop 1000×700 | 60 frames · p95 17 / 17 / 17.1 ms | [JSON](/proofs/optical-quality-live-3.114.0-1000x700.json) · [sheet](/proofs/optical-quality-live-3.114.0-1000x700.png) |
+| portrait 390×844 | 60 frames · p95 17 / 17.1 / 16.9 ms | [JSON](/proofs/optical-quality-live-3.114.0-390x844.json) · [sheet](/proofs/optical-quality-live-3.114.0-390x844.png) |
+
+`/version.json` is authoritative for the live docs/test head; `release-manifest.json` is the single source for version, proven runtime commit, test count, deploy/matrix identities and both proofs. The runtime deploy above is the deployment that first shipped this runtime; a later docs/test-head deployment serves the same runtime and is identified by the live receipt.
 <!-- release-facts:end -->
 
 ## 3.114.0 — The Goblin Tide
@@ -65,14 +76,15 @@ readings and the settings chips remain visible alongside the controls they
 describe.
 
 The strict browser proof now runs against the deployed build at commit
-`ce72837`: it starts at zero contexts, founds a realm with a real click and
-observes two running contexts with master-path RMS `0.00455` for the forest and
-`0.01499` for the theme. Moving from dry grass `1.2.23.1.040` to
+`ba776c2`: it starts at zero contexts, founds a realm with a real click and
+observes two running contexts with master-path RMS `0.00428` for the forest and
+`0.01295` for the theme. Moving from dry grass `1.2.23.1.040` to
 `1.2.23.1.041` raises the forest mix `0.398 → 0.444`; spawning a real migration
-band raises the tide bus to `0.807` and measured RMS `0.00464 → 0.00749`; walking
-back to the capital raises the hearth bus to `0.820` with RMS `0.00532`. A mute
-and 65% volume survive reload, Continue starts both buses again at RMS `0.00895`,
-the HUD Load pause counters move while the bed and voices stop, and the session
+band raises the tide bus to `0.807` and measured RMS `0.00482 → 0.00761`; walking
+back to the capital raises the hearth bus to `0.820` with RMS `0.00559`. A mute
+and 65% volume survive reload, Continue starts both buses again at RMS `0.00586`,
+the HUD Load pause counters move while the bed, theme and voices stop at master
+RMS `0`, the hidden-tab probe is silent on both master paths, and the session
 finishes with zero autoplay warnings, page errors and console errors. A headless
 master analyser proves the graph is producing samples; it cannot prove a physical
 speaker was heard, so `tests/browser/ambience-audio.mjs` remains the regression
