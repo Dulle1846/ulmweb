@@ -17,6 +17,8 @@ import { pathToFileURL } from "node:url";
 
 export const MATRIX_WORKFLOW_FILE = "game-browser-e2e.yml";
 export const MATRIX_WORKFLOW_NAME = "Game Browser E2E";
+export const BROWSER_JOB_NAME = "Chromium gameplay and Grove Atelier proof";
+export const PRODUCTION_BRANCH = "ulmweb-branch";
 
 const EXCLUDED_GAME_SCRIPTS = new Set([
     "game/scripts/full-test-summary.mjs",
@@ -142,7 +144,9 @@ async function listMatrixRuns({ api, repository, commit, token }) {
 // not the release push, and a rerun is a second attempt at the same gate; the
 // deploy must never turn either into a pass.
 export function matrixRunEligible(run, commit) {
-    return run?.head_sha === commit && run.event === "push";
+    return run?.head_sha === commit
+        && run.event === "push"
+        && run.head_branch === PRODUCTION_BRANCH;
 }
 
 const sleep = milliseconds => new Promise(done => setTimeout(done, milliseconds));
@@ -192,8 +196,38 @@ export function findRuntimeAncestor(commit, {
     return null;
 }
 
+async function listMatrixJobs({ api, repository, runId, token }) {
+    const response = await fetch(
+        `${api}/repos/${repository}/actions/runs/${runId}/jobs?per_page=100`,
+        {
+            headers: {
+                Accept: "application/vnd.github+json",
+                Authorization: `Bearer ${token}`,
+                "X-GitHub-Api-Version": "2022-11-28"
+            }
+        }
+    );
+    if (!response.ok) {
+        throw new Error(`GitHub Actions browser-job lookup failed: HTTP ${response.status} ${(await response.text()).slice(0, 300)}`);
+    }
+    const payload = await response.json();
+    return payload.jobs || [];
+}
+
+async function requireGreenBrowserJob({ api, repository, runId, token, listJobs }) {
+    const jobs = await listJobs({ api, repository, runId, token });
+    const job = jobs.find(candidate => candidate?.name === BROWSER_JOB_NAME);
+    if (!job) {
+        throw new Error(`The Game Browser E2E run has no '${BROWSER_JOB_NAME}' job; refusing to certify a workflow without the named browser gate.`);
+    }
+    if (job.conclusion !== "success") {
+        throw new Error(`The '${BROWSER_JOB_NAME}' job concluded '${job.conclusion || "unset"}'; refusing to certify it.`);
+    }
+    return job;
+}
+
 async function waitForCommitMatrix({
-    targetCommit, repository, token, api, waitMs, pollMs, now, listRuns, sleepImpl
+    targetCommit, repository, token, api, waitMs, pollMs, now, listRuns, listJobs, sleepImpl
 }) {
     const deadline = now() + waitMs;
     let latest = null;
@@ -207,6 +241,9 @@ async function waitForCommitMatrix({
                     if (attempt !== 1) {
                         throw new Error(`The Game Browser E2E matrix at ${targetCommit} passed only on attempt ${attempt}; a rerun is not accepted as the first-attempt gate: ${latest.html_url}`);
                     }
+                    await requireGreenBrowserJob({
+                        api, repository, token, runId: String(latest.id), listJobs
+                    });
                     return {
                         result: "passed",
                         runId: String(latest.id),
@@ -240,6 +277,7 @@ export async function waitForBrowserMatrix({
     files = changedFiles(base, commit),
     now = () => Date.now(),
     listRuns = options => listMatrixRuns(options),
+    listJobs = options => listMatrixJobs(options),
     sleepImpl = sleep,
     runtimeAncestorFinder = findRuntimeAncestor
 }) {
@@ -257,13 +295,13 @@ export async function waitForBrowserMatrix({
         // well, then certify the proven runtime ancestor in the receipt.
         if (browserMatrixRequired(files)) {
             await waitForCommitMatrix({
-                targetCommit: String(commit).toLowerCase(), repository, token, api, waitMs, pollMs, now, listRuns, sleepImpl
+                targetCommit: String(commit).toLowerCase(), repository, token, api, waitMs, pollMs, now, listRuns, listJobs, sleepImpl
             });
         }
         reason = "No browser-runtime path was changed by this push; certified the last runtime-changing ancestor " + targetCommit + " instead.";
     }
     const matrix = await waitForCommitMatrix({
-        targetCommit, repository, token, api, waitMs, pollMs, now, listRuns, sleepImpl
+        targetCommit, repository, token, api, waitMs, pollMs, now, listRuns, listJobs, sleepImpl
     });
     return {
         ...matrix,

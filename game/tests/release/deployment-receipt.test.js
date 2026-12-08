@@ -329,9 +329,11 @@ test("the receipt builder refuses a marker version that differs from the package
 
 test("the matrix gate accepts only the first push attempt for the commit", async () => {
     const commit = "c".repeat(40);
-    assert.equal(matrixRunEligible({ head_sha: commit, event: "push" }, commit), true);
-    assert.equal(matrixRunEligible({ head_sha: commit, event: "workflow_dispatch" }, commit), false);
-    assert.equal(matrixRunEligible({ head_sha: "b".repeat(40), event: "push" }, commit), false);
+    assert.equal(matrixRunEligible({ head_sha: commit, event: "push", head_branch: "ulmweb-branch" }, commit), true);
+    assert.equal(matrixRunEligible({ head_sha: commit, event: "workflow_dispatch", head_branch: "ulmweb-branch" }, commit), false);
+    assert.equal(matrixRunEligible({ head_sha: "b".repeat(40), event: "push", head_branch: "ulmweb-branch" }, commit), false);
+    assert.equal(matrixRunEligible({ head_sha: commit, event: "push", head_branch: "feature" }, commit), false,
+        "a push run from another branch must never certify production");
     await assert.rejects(waitForBrowserMatrix({
         commit,
         repository: "Dulle1846/ulmweb",
@@ -344,6 +346,7 @@ test("the matrix gate accepts only the first push attempt for the commit", async
             id: 1,
             head_sha: commit,
             event: "push",
+            head_branch: "ulmweb-branch",
             status: "completed",
             conclusion: "success",
             run_attempt: 2,
@@ -351,6 +354,38 @@ test("the matrix gate accepts only the first push attempt for the commit", async
         }]),
         sleepImpl: async () => {},
     }), /rerun is not accepted/);
+});
+
+test("the browser gate requires the named job itself, not only a green workflow", async () => {
+    const commit = "c".repeat(40);
+    const run = {
+        id: 21,
+        head_sha: commit,
+        event: "push",
+        head_branch: "ulmweb-branch",
+        status: "completed",
+        conclusion: "success",
+        run_attempt: 1,
+        html_url: "https://github.com/Dulle1846/ulmweb/actions/runs/21",
+    };
+    const request = listJobs => waitForBrowserMatrix({
+        commit,
+        repository: "Dulle1846/ulmweb",
+        token: "token",
+        files: ["game/js/systems/forest-fauna.js"],
+        waitMs: 1,
+        pollMs: 1,
+        now: () => 0,
+        listRuns: async () => [run],
+        listJobs,
+        sleepImpl: async () => {},
+    });
+    await assert.rejects(request(async () => ([{ name: "Some other job", conclusion: "success" }])),
+        /has no 'Chromium gameplay and Grove Atelier proof' job/);
+    await assert.rejects(request(async () => ([{ name: "Chromium gameplay and Grove Atelier proof", conclusion: "skipped" }])),
+        /concluded 'skipped'/);
+    const passed = await request(async () => ([{ name: "Chromium gameplay and Grove Atelier proof", conclusion: "success" }]));
+    assert.equal(passed.result, "passed");
 });
 
 test("the matrix gate follows the workflow path filter and refuses a missing run", async () => {
@@ -389,11 +424,13 @@ test("the matrix gate follows the workflow path filter and refuses a missing run
             id: 9,
             head_sha: head,
             event: "push",
+            head_branch: "ulmweb-branch",
             status: "completed",
             conclusion: "success",
             run_attempt: 1,
             html_url: "https://github.com/Dulle1846/ulmweb/actions/runs/9",
         }]),
+        listJobs: async () => ([{ name: "Chromium gameplay and Grove Atelier proof", conclusion: "success" }]),
     });
     assert.equal(ancestor.result, "passed");
     assert.equal(ancestor.runId, "9");
@@ -414,12 +451,14 @@ test("the matrix gate follows the workflow path filter and refuses a missing run
                 id: head === commit ? 11 : 12,
                 head_sha: head,
                 event: "push",
+                head_branch: "ulmweb-branch",
                 status: "completed",
                 conclusion: "success",
                 run_attempt: 1,
                 html_url: "https://github.com/Dulle1846/ulmweb/actions/runs/" + (head === commit ? 11 : 12),
             }];
         },
+        listJobs: async () => ([{ name: "Chromium gameplay and Grove Atelier proof", conclusion: "success" }]),
     });
     assert.equal(testOnly.runId, "12");
     assert.equal(testOnly.runtimeCommit, runtime);
@@ -436,6 +475,7 @@ test("the matrix gate follows the workflow path filter and refuses a missing run
             id: 10,
             head_sha: head,
             event: "push",
+            head_branch: "ulmweb-branch",
             status: "completed",
             conclusion: "failure",
             run_attempt: 1,
