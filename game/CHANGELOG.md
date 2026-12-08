@@ -10,18 +10,7 @@
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and same-run CI links; the matrix proof may name an earlier runtime head.
 
 <!-- release-facts:start -->
-**Release facts (generated from `release-manifest.json`):**
-
-**Version:** `3.114.0` · **runtime commit:** [`ba776c2`](https://github.com/Dulle1846/ulmweb/commit/ba776c27424b6876c7c049062fd6d84acdb2612c) · **full suite:** 2028/2028 passed
-
-**Runtime deploy:** [run 48038209552](https://github.com/Dulle1846/ulmweb/actions/runs/48038209552) attempt 1 · **full browser matrix:** [run 48038209615](https://github.com/Dulle1846/ulmweb/actions/runs/48038209615) attempt 1
-
-| Proof viewport | Coverage | Artifacts |
-|---|---|---|
-| desktop 1000×700 | 60 frames · p95 17 / 17 / 17.1 ms | [JSON](/proofs/optical-quality-live-3.114.0-1000x700.json) · [sheet](/proofs/optical-quality-live-3.114.0-1000x700.png) |
-| portrait 390×844 | 60 frames · p95 17 / 17.1 / 16.9 ms | [JSON](/proofs/optical-quality-live-3.114.0-390x844.json) · [sheet](/proofs/optical-quality-live-3.114.0-390x844.png) |
-
-`/version.json` is authoritative for the live docs/test head; `release-manifest.json` is the single source for version, proven runtime commit, test count, deploy/matrix identities and both proofs. The runtime deploy above is the deployment that first shipped this runtime; a later docs/test-head deployment serves the same runtime and is identified by the live receipt.
+_Release facts are not finalized yet. The deploy writes them from `release-manifest.json`._
 <!-- release-facts:end -->
 
 ## 3.114.0 — The Goblin Tide
