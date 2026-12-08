@@ -159,12 +159,15 @@ jobs:
     name: Swamp cold-start comparison
     runs-on: ubuntu-24.04
     # The cold-start contract is a wall-clock comparison on one shared runner.
-    # Run it after the 20-year endurance audit so the heavyweight browser job
-    # cannot steal the frame samples the comparison is measuring. Thresholds,
-    # durations, render scale and CPU throttle stay exactly as they are. The
-    # same first-attempt pair is retried on a fresh runner when the whole host
-    # lands both control and subject in one slow timer bucket.
-    needs: endurance-20y
+    # Every other browser job must be finished before it starts: a terrain
+    # reference, a forest proof or the endurance audit running beside it steals
+    # the frame samples this comparison measures, and a host under that load
+    # lands both control and subject at the 33 ms ceiling, which is what turned
+    # most releases red. Thresholds, durations, render scale and CPU throttle
+    # stay exactly as they are - this only buys the measurement a quiet host.
+    # The same first-attempt pair is retried on a fresh runner when the whole
+    # host lands both control and subject in one slow timer bucket.
+    needs: [browser-e2e, live-proofs, optical, forester, terrain, climate-reference, forest-reference, endurance-20y]
     # The comparison measures one complete savanna-plus-swamp pair. That pair is
     # repeated only when the clean savanna baseline itself misses the absolute
     # budget, and only the pair the gate judged is published; a rerun cannot
