@@ -241,8 +241,8 @@ try {
         return ambience.forestAmbienceProbe(220);
     });
     report.biome = {
-        from: { profileId: initialForest.profileId, bed: initialForest.bed, mix: initialForest.mix },
-        to: { profileId: biomeStatus.profileId, bed: biomeStatus.bed, mix: biomeStatus.mix },
+        from: { profileId: initialForest.profileId, bed: initialForest.bed, mix: initialForest.mix, targets: initialForest.targets },
+        to: { profileId: biomeStatus.profileId, bed: biomeStatus.bed, mix: biomeStatus.mix, targets: biomeStatus.targets },
         target: differentWood,
         camera: cameraDebug,
         probe: { rms: biomeProbe.rms, ok: biomeProbe.ok },
@@ -250,10 +250,10 @@ try {
     console.log("AUDIO BIOME", JSON.stringify({ initial: initialForest.profileId, target: differentWood, sampled: biomeStatus.profileId }));
     assert.notEqual(initialForest.profileId, biomeStatus.profileId, "camera movement must change the sampled regional wood");
     assert.ok(biomeStatus.targets.bed > 0, "the new wood must build a real bed");
-    const forestMixChanged = Math.abs(biomeStatus.mix.forest - initialForest.mix.forest) > 0.002
-        || biomeStatus.bed !== initialForest.bed;
-    assert.ok(forestMixChanged,
-        "the biome change must move the audible mix: " + JSON.stringify(report.biome));
+    assert.ok(Math.abs(biomeStatus.mix.forest - initialForest.mix.forest) > 0.002,
+        "the biome change must move the forest mix: " + JSON.stringify(report.biome));
+    assert.ok(Math.abs(biomeStatus.targets.bed - initialForest.targets.bed) > 0.00005,
+        "the biome change must move the real bed gain, not only the derived mix: " + JSON.stringify(report.biome));
     assert.equal(biomeProbe.ok, true);
     assert.ok(biomeProbe.rms > 0.0005, "the new wood must still be non-silent");
 
@@ -325,6 +325,11 @@ try {
         return { ...best, buildings: buildings.length };
     });
     const wildStatus = await waitForStatus(page, status => status.mix.realm === 0 && status.targets.realm === 0, 15000);
+    await page.waitForTimeout(1200);
+    const wildProbe = await page.evaluate(async () => {
+        const ambience = await import("./js/core/forest-ambience.js");
+        return ambience.forestAmbienceProbe(220);
+    });
     const home = await page.evaluate(async () => {
         const { state } = await import("./js/core/state.js");
         const building = state.entities.find(entity => !entity.dead && !entity.construction
@@ -342,15 +347,20 @@ try {
     });
     report.realm = {
         wilderness,
-        wild: { mix: wildStatus.mix, targets: wildStatus.targets },
+        wild: { mix: wildStatus.mix, targets: wildStatus.targets, rms: wildProbe.rms },
         home,
         home: { mix: homeStatus.mix, targets: homeStatus.targets, rms: homeProbe.rms },
     };
     assert.ok(wildStatus.mix.realm === 0, "open country must fade the realm layer completely");
     assert.ok(homeStatus.mix.realm > 0.5, "the settled fields must raise the hearth bus: " + JSON.stringify(homeStatus.mix));
-    assert.ok(homeStatus.targets.realm > 0, "the hearth must have a real gain target");
+    assert.ok(homeStatus.targets.realm >= wildStatus.targets.realm + 0.002,
+        "the settled realm must add a real hearth gain, not only a scene number: " + JSON.stringify(report.realm));
+    assert.equal(wildProbe.ok, true);
     assert.equal(homeProbe.ok, true);
     assert.ok(homeProbe.rms > 0.0005, "the combined realm mix must remain non-silent");
+    assert.ok(Math.abs(homeProbe.rms - wildProbe.rms) > 0.0001,
+        "moving from wilderness to a settled realm must change measured output energy: "
+        + wildProbe.rms + " -> " + homeProbe.rms);
 
     // ── Persisted mute and volume ────────────────────────────────────
     await page.locator("#settings-btn").click();
@@ -463,17 +473,44 @@ try {
     });
     await page.waitForTimeout(250);
     const hidden = await page.evaluate(async () => {
-        const ambience = await import("./js/core/forest-ambience.js");
-        return ambience.forestAmbienceStatus();
+        const [{ forestAmbienceStatus }, { soundtrackStatus }] = await Promise.all([
+            import("./js/core/forest-ambience.js"),
+            import("./js/core/soundtrack.js"),
+        ]);
+        return { forest: forestAmbienceStatus(), soundtrack: soundtrackStatus() };
     });
-    report.hidden = { paused: hidden.hiddenPaused, running: hidden.running, voices: hidden.voices };
-    assert.equal(hidden.hiddenPaused, true, "a hidden tab must latch the ambience pause");
-    assert.equal(hidden.running, false, "a hidden tab must stop the bed rather than keep scheduling");
+    report.hidden = {
+        forest: { paused: hidden.forest.hiddenPaused, running: hidden.forest.running, voices: hidden.forest.voices },
+        soundtrack: { paused: hidden.soundtrack.hiddenPaused, running: hidden.soundtrack.running, voices: hidden.soundtrack.voices },
+    };
+    assert.equal(hidden.forest.hiddenPaused, true, "a hidden tab must latch the ambience pause");
+    assert.equal(hidden.forest.running, false, "a hidden tab must stop the bed rather than keep scheduling");
+    assert.equal(hidden.soundtrack.hiddenPaused, true, "a hidden tab must latch the soundtrack pause too");
+    assert.equal(hidden.soundtrack.running, false, "a hidden tab must stop the theme rather than restart it");
+    // pageshow must not revive either bus while the tab is hidden; this is the
+    // exact path that previously restarted the theme outside a visible tab.
+    await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
+    await page.waitForTimeout(300);
+    const hiddenAfterPageShow = await page.evaluate(async () => {
+        const [{ forestAmbienceStatus }, { soundtrackStatus }] = await Promise.all([
+            import("./js/core/forest-ambience.js"),
+            import("./js/core/soundtrack.js"),
+        ]);
+        return { forest: forestAmbienceStatus(), soundtrack: soundtrackStatus() };
+    });
+    report.hidden.afterPageShow = {
+        forest: { running: hiddenAfterPageShow.forest.running, voices: hiddenAfterPageShow.forest.voices },
+        soundtrack: { running: hiddenAfterPageShow.soundtrack.running, voices: hiddenAfterPageShow.soundtrack.voices },
+    };
+    assert.equal(hiddenAfterPageShow.forest.running, false, "pageshow must not revive the bed in a hidden tab");
+    assert.equal(hiddenAfterPageShow.soundtrack.running, false, "pageshow must not revive the theme in a hidden tab");
     await page.evaluate(async () => {
         Object.defineProperty(document, "hidden", { configurable: true, get: () => false });
         document.dispatchEvent(new Event("visibilitychange"));
     });
     await waitForStatus(page, status => status.hiddenPaused === false && status.running && status.targets.bed > 0, 15000);
+    await page.waitForFunction(async () => (await import("./js/core/soundtrack.js")).soundtrackStatus().running,
+        null, { timeout: 15000 });
 
     const loadPause = await page.evaluate(async () => {
         const ambience = await import("./js/core/forest-ambience.js");

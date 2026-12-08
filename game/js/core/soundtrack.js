@@ -11,6 +11,7 @@ let volume = 0.22;
 let unlockBound = false;
 let gestureBound = false;
 let loadPaused = false;
+let hiddenPaused = false;
 let loadPauses = 0;
 const activeOscillators = new Set();
 
@@ -53,7 +54,8 @@ function getContext() {
         masterGain.connect(audioContext.destination);
     }
     audioContext.addEventListener("statechange", () => {
-        if (audioContext?.state === "running" && enabled && !loadPaused && !loopTimer && !phraseActive) scheduleLoop();
+        if (audioContext?.state === "running" && enabled && !loadPaused && !hiddenPaused
+            && !loopTimer && !phraseActive) scheduleLoop();
     });
     return audioContext;
 }
@@ -161,7 +163,7 @@ function scheduleBar(bar, start, token) {
 }
 
 function scheduleLoop() {
-    if (!audioContext || !masterGain || !enabled || phraseActive) return;
+    if (!audioContext || !masterGain || !enabled || loadPaused || hiddenPaused || phraseActive) return;
     const token = ++phraseToken;
     phraseActive = true;
     const start = audioContext.currentTime + 0.12;
@@ -201,7 +203,7 @@ function scheduleLoop() {
 }
 
 export function startSoundtrack() {
-    if (!enabled || loadPaused) return Promise.resolve(false);
+    if (!enabled || loadPaused || hiddenPaused) return Promise.resolve(false);
     const context = getContext();
     if (!context) return Promise.resolve(false);
     if (context.state === "running") {
@@ -239,10 +241,15 @@ if (typeof document !== "undefined") {
             // Scheduled notes are stopped rather than left to ring into a
             // hidden tab. The context itself is retained; the next visible
             // gesture (or a context that is still running) restarts the loop.
+            hiddenPaused = true;
             stopSoundtrack();
+            if (masterGain && audioContext) masterGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.04);
             return;
         }
-        if (audioContext && audioContext.state === "running" && enabled && !loadPaused) {
+        hiddenPaused = false;
+        if (!enabled || loadPaused) return;
+        if (audioContext?.state === "running") {
+            if (masterGain) masterGain.gain.setTargetAtTime(volume, audioContext.currentTime, 0.2);
             if (!loopTimer && !phraseActive) scheduleLoop();
         } else if (audioContext) {
             bindUnlock();
@@ -250,9 +257,11 @@ if (typeof document !== "undefined") {
     });
     // pageshow used to construct an AudioContext outside any gesture, which is
     // exactly the blocked-autoplay warning the player saw. It now only revives
-    // an already-created context and never creates one.
+    // an already-created context, never creates one, and never restarts a
+    // phrase while the document is hidden.
     window.addEventListener("pageshow", () => {
-        if (audioContext && audioContext.state === "running" && enabled && !loadPaused) {
+        if (document.hidden) return;
+        if (audioContext?.state === "running" && enabled && !loadPaused) {
             if (!loopTimer && !phraseActive) scheduleLoop();
         } else if (audioContext) {
             bindUnlock();
@@ -263,7 +272,7 @@ if (typeof document !== "undefined") {
 export function setMusicEnabled(value) {
     enabled = Boolean(value);
     if (enabled) {
-        if (masterGain && audioContext) masterGain.gain.setTargetAtTime(loadPaused ? 0 : volume, audioContext.currentTime, 0.12);
+        if (masterGain && audioContext) masterGain.gain.setTargetAtTime(loadPaused || hiddenPaused ? 0 : volume, audioContext.currentTime, 0.12);
         startSoundtrack().catch(() => {});
     } else {
         stopSoundtrack();
@@ -274,14 +283,14 @@ export function setMusicEnabled(value) {
 export function setMusicVolume(value) {
     volume = Math.max(0, Math.min(1, Number(value) || 0));
     if (masterGain && audioContext) {
-        masterGain.gain.setTargetAtTime(enabled && !loadPaused ? volume : 0, audioContext.currentTime, 0.08);
+        masterGain.gain.setTargetAtTime(enabled && !loadPaused && !hiddenPaused ? volume : 0, audioContext.currentTime, 0.08);
     }
 }
 
 export function applySoundtrackSettings(settings) {
     enabled = settings.musicEnabled !== false;
     volume = Math.max(0, Math.min(1, Number(settings.musicVolume ?? 0.22)));
-    if (masterGain && audioContext) masterGain.gain.setTargetAtTime(enabled && !loadPaused ? volume : 0, audioContext.currentTime, 0.08);
+    if (masterGain && audioContext) masterGain.gain.setTargetAtTime(enabled && !loadPaused && !hiddenPaused ? volume : 0, audioContext.currentTime, 0.08);
 }
 
 // A saved-realm restore is a silent operation. The old theme is faded out and
@@ -299,7 +308,7 @@ export function setSoundtrackLoadPaused(paused) {
         if (masterGain && audioContext) masterGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.04);
         return;
     }
-    if (!enabled) return;
+    if (!enabled || hiddenPaused) return;
     if (masterGain && audioContext) masterGain.gain.setTargetAtTime(volume, audioContext.currentTime, 0.2);
     if (audioContext?.state === "running") {
         if (!loopTimer && !phraseActive) scheduleLoop();
@@ -320,8 +329,9 @@ export function isSoundtrackEnabled() {
 export function soundtrackStatus() {
     return {
         enabled,
-        paused: loadPaused,
+        paused: loadPaused || hiddenPaused,
         loadPaused,
+        hiddenPaused,
         loadPauses,
         volume,
         contextState: audioContext?.state || "none",

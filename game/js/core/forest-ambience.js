@@ -201,6 +201,17 @@ function retireBed(fade = BED_FADE_OUT) {
     if (!bed || !audioContext) return;
     const now = audioContext.currentTime;
     const stopAt = now + Math.max(0.08, fade) + 0.06;
+    // The gust oscillator drives the bed gain itself. Disconnect it before
+    // fading, otherwise the old layer keeps being modulated (and can invert
+    // phase) through the whole fade, making a load/hide stop or crossfade
+    // audibly hang around instead of going quiet.
+    for (const modulator of bed.modulators) {
+        try {
+            modulator.gain.cancelScheduledValues(now);
+            modulator.gain.setValueAtTime(0, now);
+        } catch { /* suspended graph */ }
+        try { modulator.disconnect(); } catch { /* already disconnected */ }
+    }
     for (const gain of bed.gains) {
         try {
             gain.gain.cancelScheduledValues(now);
@@ -238,7 +249,7 @@ function buildBed() {
         return;
     }
     retireBed(BED_FADE_OUT);
-    const bed = { nodes: [], sources: [], gains: [], gain: null };
+    const bed = { nodes: [], sources: [], gains: [], modulators: [], gain: null };
     const now = context.currentTime;
     let bedTarget = 0;
     let tideTarget = 0;
@@ -281,6 +292,7 @@ function buildBed() {
         source.start(now);
         bed.nodes.push(source, filter, gain, gust, gustGain);
         bed.sources.push(source, gust);
+        bed.modulators.push(gustGain);
         bed.gain = gain;
         bed.gains.push(gain);
     }

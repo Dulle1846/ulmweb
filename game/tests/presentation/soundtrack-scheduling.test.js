@@ -76,6 +76,7 @@ globalThis.window = {
     addEventListener(name, listener) { listeners.set(name, listener); }
 };
 globalThis.document = {
+    hidden: false,
     addEventListener(name, listener) { listeners.set("doc:" + name, listener); }
 };
 
@@ -136,5 +137,22 @@ test("a load pause stops the phrase and refuses a new one until the restore ends
     setSoundtrackLoadPaused(false);
     assert.equal(soundtrackStatus().paused, false);
     assert.equal(await startSoundtrack(), true, "the saved theme may resume after the restore");
+    stopSoundtrack();
+});
+
+test("a hidden tab stops the theme and pageshow cannot revive it", async () => {
+    assert.equal(await startSoundtrack(), true, "the visible theme is running before the tab hides");
+    document.hidden = true;
+    listeners.get("doc:visibilitychange")();
+    assert.equal(soundtrackStatus().hiddenPaused, true, "hiding the tab must latch the theme pause");
+    assert.equal(soundtrackStatus().running, false, "hiding the tab must stop the phrase");
+    assert.equal(soundtrackStatus().voices, 0, "hiding the tab must stop every scheduled voice");
+    listeners.get("pageshow")();
+    assert.equal(soundtrackStatus().running, false, "pageshow must not restart the theme while hidden");
+    assert.equal(await startSoundtrack(), false, "a hidden tab may not start a phrase");
+    document.hidden = false;
+    listeners.get("doc:visibilitychange")();
+    assert.equal(soundtrackStatus().hiddenPaused, false);
+    assert.equal(soundtrackStatus().running, true, "returning to the tab may revive the theme");
     stopSoundtrack();
 });

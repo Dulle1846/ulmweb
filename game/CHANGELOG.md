@@ -10,18 +10,7 @@
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and same-run CI links; the matrix proof may name an earlier runtime head.
 
 <!-- release-facts:start -->
-**Release facts (generated from `release-manifest.json`):**
-
-**Version:** `3.114.0` · **runtime commit:** [`ce72837`](https://github.com/Dulle1846/ulmweb/commit/ce7283733d0bed1404cc7fd972756a9ea7877b5a) · **full suite:** 2027/2027 passed
-
-**Runtime deploy:** [run 47990634078](https://github.com/Dulle1846/ulmweb/actions/runs/47990634078) attempt 1 · **full browser matrix:** [run 47990634035](https://github.com/Dulle1846/ulmweb/actions/runs/47990634035) attempt 1
-
-| Proof viewport | Coverage | Artifacts |
-|---|---|---|
-| desktop 1000×700 | 60 frames · p95 16.9 / 17.5 / 17.6 ms | [JSON](/proofs/optical-quality-live-3.114.0-1000x700.json) · [sheet](/proofs/optical-quality-live-3.114.0-1000x700.png) |
-| portrait 390×844 | 60 frames · p95 17 / 17 / 17.3 ms | [JSON](/proofs/optical-quality-live-3.114.0-390x844.json) · [sheet](/proofs/optical-quality-live-3.114.0-390x844.png) |
-
-`/version.json` is authoritative for the live docs/test head; `release-manifest.json` is the single source for version, proven runtime commit, test count, deploy/matrix identities and both proofs. The runtime deploy above is the deployment that first shipped this runtime; a later docs/test-head deployment serves the same runtime and is identified by the live receipt.
+_Release facts are not finalized yet. The deploy writes them from `release-manifest.json`._
 <!-- release-facts:end -->
 
 ## 3.114.0 — The Goblin Tide
@@ -61,10 +50,13 @@ the simulation never reads any audio value and the 25-year campaign hash is
 unchanged.
 
 Saving or restoring a realm and a hidden tab are explicit silences: scheduled
-notes, beds and cue timers stop, and a visible tab only revives a context that
-already exists. The existing Settings → Forest ambience toggle and 0–100 volume
-slider write through the saved preferences path, with the volume reaching the
-live master gain immediately.
+notes, beds and cue timers stop in both the forest and the theme, `pageshow`
+cannot revive either bus while the document is hidden, and a visible tab only
+revives a context that already exists. Retiring a forest bed also disconnects
+its gust modulator before the gain fade, so a load/hide stop or a crossfade
+cannot keep breathing through the old layer. The existing Settings → Forest
+ambience toggle and 0–100 volume slider write through the saved preferences
+path, with the volume reaching the live master gain immediately.
 
 The Forest Atlas field guide now stays inside its presentation section when the
 panel hydrates progressively, so its thirty live ambience and accessibility
