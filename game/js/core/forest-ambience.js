@@ -242,18 +242,34 @@ function stopActiveVoices() {
     activeVoices.clear();
 }
 
-// Hidden tabs and save restores are literal silences, not only bed fades. A
-// very fast master ramp closes the few milliseconds before the stopped sources
-// release, and still restores smoothly when a visible tab resumes.
-function silenceMaster(seconds = 0.005) {
+// Hidden tabs and save restores are literal silences, not only bed fades. The
+// master is stepped to zero at the current time, so the next rendered quantum
+// is already silent; a target ramp here left a measurable tail on the master
+// path and made the load-pause proof timing-dependent.
+function silenceMaster() {
     if (!masterGain || !audioContext) return;
-    try { masterGain.gain.setTargetAtTime(0, audioContext.currentTime, Math.max(0.001, seconds)); } catch { /* suspended context */ }
+    const now = audioContext.currentTime;
+    try {
+        masterGain.gain.cancelScheduledValues(now);
+        masterGain.gain.setValueAtTime(0, now);
+    } catch { /* suspended context */ }
 }
 
 function restoreMaster(seconds = 0.2) {
     if (!masterGain || !audioContext) return;
     const level = enabled && !loadPaused && !hiddenPaused ? volume : 0;
-    try { masterGain.gain.setTargetAtTime(level, audioContext.currentTime, Math.max(0.001, seconds)); } catch { /* suspended context */ }
+    const now = audioContext.currentTime;
+    try {
+        masterGain.gain.cancelScheduledValues(now);
+        masterGain.gain.setTargetAtTime(level, now, Math.max(0.001, seconds));
+    } catch { /* suspended context */ }
+}
+
+function layerLevels(mix) {
+    return {
+        tide: mix.tide > 0.04 ? Math.max(0.0002, 0.006 + mix.tide * 0.03) : 0,
+        realm: mix.realm > 0.02 ? Math.max(0.0002, 0.0025 + mix.realm * 0.012) : 0,
+    };
 }
 
 function buildBed() {
@@ -266,11 +282,11 @@ function buildBed() {
         return;
     }
     retireBed(BED_FADE_OUT);
-    const bed = { nodes: [], sources: [], gains: [], modulators: [], gain: null };
+    const levels = layerLevels(mix);
+    const bed = { nodes: [], sources: [], gains: [], modulators: [], gain: null,
+        tideGain: null, tideLevel: levels.tide, realmGain: null, realmLevel: levels.realm };
     const now = context.currentTime;
     let bedTarget = 0;
-    let tideTarget = 0;
-    let realmTarget = 0;
 
     if (currentProfile) {
         const sound = currentProfile.sound || {};
@@ -314,20 +330,19 @@ function buildBed() {
         bed.gains.push(gain);
     }
 
-    // A tide near the camera adds a low, breathing drone. It is one oscillator
-    // and one gain, rebuilt only when a scene bucket changes; no per-frame audio
-    // work is added to the simulation or the render loop. When the band is on
-    // open road with no wood around, this is the whole bed and still works.
-    if (mix.tide > 0.04) {
+    // A tide near the camera adds a low, breathing drone. It is generated with
+    // the bed and then only its gain is written when the tide band changes; the
+    // noise buffer and all oscillators stay put, so a moving tide costs two
+    // AudioParam writes instead of rebuilding the whole wood.
+    {
         const tide = currentScene?.tide;
         const intensity = clamp(tide?.intensity, 0, 1);
         const oscillator = context.createOscillator();
         oscillator.type = 'sine';
         oscillator.frequency.value = 48 + intensity * 14;
         const gain = context.createGain();
-        tideTarget = Math.max(0.0002, 0.006 + mix.tide * 0.03);
         gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(tideTarget, now + BED_FADE_IN);
+        gain.gain.linearRampToValueAtTime(Math.max(0.0001, levels.tide), now + BED_FADE_IN);
         oscillator.connect(gain);
         gain.connect(masterGain);
         oscillator.start(now);
@@ -335,13 +350,14 @@ function buildBed() {
         bed.sources.push(oscillator);
         if (!bed.gain) bed.gain = gain;
         bed.gains.push(gain);
+        bed.tideGain = gain;
     }
 
     // A settled realm has its own continuous layer: a warm low fifth that is
     // present near houses and fades out as the camera leaves the fields. It is
     // generated from the same nearest-building reading the tide uses, not a
     // second world scan or a saved audio state.
-    if (mix.realm > 0.02) {
+    {
         const realm = clamp(currentScene?.realm?.intensity, 0, 1);
         const low = context.createOscillator();
         low.type = 'triangle';
@@ -350,9 +366,8 @@ function buildBed() {
         fifth.type = 'sine';
         fifth.frequency.value = 123 + realm * 12;
         const gain = context.createGain();
-        realmTarget = Math.max(0.0002, 0.0025 + mix.realm * 0.012);
         gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(realmTarget, now + BED_FADE_IN);
+        gain.gain.linearRampToValueAtTime(Math.max(0.0001, levels.realm), now + BED_FADE_IN);
         low.connect(gain);
         fifth.connect(gain);
         gain.connect(masterGain);
@@ -362,14 +377,37 @@ function buildBed() {
         bed.sources.push(low, fifth);
         if (!bed.gain) bed.gain = gain;
         bed.gains.push(gain);
+        bed.realmGain = gain;
     }
 
-    if (!bed.nodes.length) return;
     activeBed = bed;
     currentTargets = Object.freeze({
         bed: Math.round(bedTarget * 10000) / 10000,
-        tide: Math.round(tideTarget * 10000) / 10000,
-        realm: Math.round(realmTarget * 10000) / 10000,
+        tide: Math.round(levels.tide * 10000) / 10000,
+        realm: Math.round(levels.realm * 10000) / 10000,
+    });
+}
+
+// Tide and realm bands move on the 1.8 s scene cadence. Writing only the two
+// layer gains keeps the bed continuous and avoids regenerating a two-second
+// noise buffer while the player rides through a migration.
+function applyLayerMix() {
+    const bed = activeBed;
+    if (!bed || !audioContext) return;
+    const levels = layerLevels(currentMix);
+    const now = audioContext.currentTime;
+    if (bed.tideGain && Math.abs(bed.tideLevel - levels.tide) > 0.0002) {
+        bed.tideGain.gain.setTargetAtTime(Math.max(0.0001, levels.tide), now, 0.35);
+        bed.tideLevel = levels.tide;
+    }
+    if (bed.realmGain && Math.abs(bed.realmLevel - levels.realm) > 0.0002) {
+        bed.realmGain.gain.setTargetAtTime(Math.max(0.0001, levels.realm), now, 0.35);
+        bed.realmLevel = levels.realm;
+    }
+    currentTargets = Object.freeze({
+        bed: currentTargets.bed,
+        tide: Math.round(levels.tide * 10000) / 10000,
+        realm: Math.round(levels.realm * 10000) / 10000,
     });
 }
 
@@ -618,8 +656,12 @@ export function setForestScene(profile, scene = {}) {
         }
         return;
     }
+    // Tide and realm buckets are deliberately not part of the rebuild key:
+    // they are continuous layers whose gain is retargeted below. Including
+    // them regenerated the wood's noise buffer every time a band crossed a
+    // bucket boundary, which was audible work the player never asked for.
     const key = [currentProfile?.id || 'tide-road', currentScene.weather, currentScene.season,
-        Math.floor((Number(currentScene.hour) || 0) / 6), tideBucket, realmBucket].join('|');
+        Math.floor((Number(currentScene.hour) || 0) / 6)].join('|');
     if (audioContext?.state !== 'running') {
         // A scene tick may ask for audio, but only the player's gesture may
         // create or resume the context. Keep the listener armed and wait.
@@ -629,6 +671,8 @@ export function setForestScene(profile, scene = {}) {
     if (key !== lastSceneKey || !activeBed) {
         lastSceneKey = key;
         buildBed();
+    } else {
+        applyLayerMix();
     }
     if (!cueTimer && (currentProfile || tideBucket > 0.04)) {
         scheduleNextCue(currentProfile ? 900 : 1200);

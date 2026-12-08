@@ -486,15 +486,21 @@ try {
     });
     await page.waitForTimeout(300);
     const hidden = await page.evaluate(async () => {
-        const [{ forestAmbienceStatus, forestAmbienceProbe }, { soundtrackStatus }] = await Promise.all([
+        const [{ forestAmbienceStatus, forestAmbienceProbe }, { soundtrackStatus, soundtrackProbe }] = await Promise.all([
             import("./js/core/forest-ambience.js"),
             import("./js/core/soundtrack.js"),
         ]);
-        return { forest: forestAmbienceStatus(), soundtrack: soundtrackStatus(), silence: await forestAmbienceProbe(240) };
+        return {
+            forest: forestAmbienceStatus(),
+            soundtrack: soundtrackStatus(),
+            silence: await forestAmbienceProbe(240),
+            musicSilence: await soundtrackProbe(240),
+        };
     });
     report.hidden.forest = { paused: hidden.forest.hiddenPaused, running: hidden.forest.running, voices: hidden.forest.voices };
     report.hidden.soundtrack = { paused: hidden.soundtrack.hiddenPaused, running: hidden.soundtrack.running, voices: hidden.soundtrack.voices };
     report.hidden.silence = { ok: hidden.silence.ok, rms: hidden.silence.rms, samples: hidden.silence.samples };
+    report.hidden.musicSilence = { ok: hidden.musicSilence.ok, rms: hidden.musicSilence.rms, samples: hidden.musicSilence.samples };
     assert.equal(hidden.forest.hiddenPaused, true, "a hidden tab must latch the ambience pause");
     assert.equal(hidden.forest.running, false, "a hidden tab must stop the bed rather than keep scheduling");
     assert.equal(hidden.forest.voices, 0, "a hidden tab must stop the buffer cue and every other voice");
@@ -503,6 +509,9 @@ try {
     assert.equal(hidden.silence.ok, true, "the master path must stay measurable while hidden");
     assert.ok(hidden.silence.rms < 0.0001,
         "a hidden tab must be silent on the real master path, got RMS " + hidden.silence.rms);
+    assert.equal(hidden.musicSilence.ok, true, "the music master path must stay measurable while hidden");
+    assert.ok(hidden.musicSilence.rms < 0.0001,
+        "a hidden tab must be silent on the music master path, got RMS " + hidden.musicSilence.rms);
     // pageshow must not revive either bus while the tab is hidden; this is the
     // exact path that previously restarted the theme outside a visible tab.
     await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
@@ -538,25 +547,46 @@ try {
     });
     assert.equal(loadCue.ok, true, "the hush cue must start before the direct load silence test");
     const loadPause = await page.evaluate(async () => {
-        const ambience = await import("./js/core/forest-ambience.js");
+        const [ambience, soundtrack] = await Promise.all([
+            import("./js/core/forest-ambience.js"),
+            import("./js/core/soundtrack.js"),
+        ]);
         ambience.setForestAmbienceLoadPaused(true);
+        soundtrack.setSoundtrackLoadPaused(true);
+        // The master is stepped to zero synchronously; one render quantum is
+        // enough for the analyser and the status read to see the new value.
+        await new Promise(resolve => setTimeout(resolve, 40));
         const paused = ambience.forestAmbienceStatus();
+        const musicPaused = soundtrack.soundtrackStatus();
         const silence = await ambience.forestAmbienceProbe(240);
+        const musicSilence = await soundtrack.soundtrackProbe(240);
         ambience.setForestAmbienceLoadPaused(false);
+        soundtrack.setSoundtrackLoadPaused(false);
         return {
-            paused: { paused: paused.paused, running: paused.running, voices: paused.voices },
+            paused: { paused: paused.paused, running: paused.running, voices: paused.voices, master: paused.master },
+            musicPaused: { paused: musicPaused.paused, running: musicPaused.running, voices: musicPaused.voices, master: musicPaused.master },
             silence: { ok: silence.ok, rms: silence.rms },
+            musicSilence: { ok: musicSilence.ok, rms: musicSilence.rms },
             resumed: ambience.forestAmbienceStatus(),
+            musicResumed: soundtrack.soundtrackStatus(),
         };
     });
     report.loadPause.direct = loadPause;
     assert.equal(loadPause.paused.paused, true);
     assert.equal(loadPause.paused.running, false, "a load pause must stop the bed");
     assert.equal(loadPause.paused.voices, 0, "a load pause must stop scheduled cue voices");
+    assert.equal(loadPause.paused.master, 0, "a load pause must step the forest master to zero immediately");
+    assert.equal(loadPause.musicPaused.paused, true);
+    assert.equal(loadPause.musicPaused.running, false, "a load pause must stop the theme");
+    assert.equal(loadPause.musicPaused.master, 0, "a load pause must step the music master to zero immediately");
     assert.equal(loadPause.silence.ok, true);
     assert.ok(loadPause.silence.rms < 0.0001,
         "a load pause must silence the master path, got RMS " + loadPause.silence.rms);
+    assert.equal(loadPause.musicSilence.ok, true);
+    assert.ok(loadPause.musicSilence.rms < 0.0001,
+        "a load pause must silence the music master path, got RMS " + loadPause.musicSilence.rms);
     assert.equal(loadPause.resumed.paused, false);
+    assert.equal(loadPause.musicResumed.paused, false);
 
     // ── Reload with ambience enabled, continue as the first gesture ──
     // This is the ordinary returning-player path: no context may exist on the

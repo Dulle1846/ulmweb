@@ -234,6 +234,17 @@ export function stopSoundtrack() {
     activeOscillators.clear();
 }
 
+// Hidden tabs and save restores step the master to zero now. A target ramp
+// left a short audible tail and made the silence proof depend on probe timing.
+function muteMasterNow() {
+    if (!masterGain || !audioContext) return;
+    const now = audioContext.currentTime;
+    try {
+        masterGain.gain.cancelScheduledValues(now);
+        masterGain.gain.setValueAtTime(0, now);
+    } catch { /* suspended context */ }
+}
+
 if (typeof document !== "undefined") {
     bindGesture();
     document.addEventListener("visibilitychange", () => {
@@ -243,7 +254,7 @@ if (typeof document !== "undefined") {
             // gesture (or a context that is still running) restarts the loop.
             hiddenPaused = true;
             stopSoundtrack();
-            if (masterGain && audioContext) masterGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.04);
+            muteMasterNow();
             return;
         }
         hiddenPaused = false;
@@ -305,7 +316,7 @@ export function setSoundtrackLoadPaused(paused) {
     if (loadPaused) {
         loadPauses += 1;
         stopSoundtrack();
-        if (masterGain && audioContext) masterGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.04);
+        muteMasterNow();
         return;
     }
     if (!enabled || hiddenPaused) return;
