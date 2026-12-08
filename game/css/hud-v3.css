@@ -1095,3 +1095,25 @@ body.reduce-interface-motion .tab-button{transition:none;animation:none}
   #map-layer-legend{max-width:calc(100vw - 20px)}
   #map-layer-legend .map-legend-item{white-space:normal;min-width:0}
 }
+
+/* Touch targets, part two: the 44 px block above loses to the narrow-screen
+   rules further down this file (same specificity, later in the sheet), so on a
+   real phone the header buttons were still 28 px tall. This block sits last and
+   names the topbar, so it wins at any width without adding the extra padding
+   and font size that made the header wrap into a third row. */
+@media(pointer:coarse){
+  .topbar .header-actions .control-button,
+  .topbar .header-actions .speed-button{min-height:44px;min-width:44px}
+  .zoom-button{width:44px;height:44px;font-size:18px}
+  .zoom-preset{min-width:44px;height:44px;font-size:9px}
+}
+
+/* The taller targets make the phone header two rows instead of one, which used
+   to push the map under the compact workshop picker. Reserve those 32 px in the
+   map itself so the picker keeps sitting below the canvas at 390x844. */
+@media(pointer:coarse) and (max-width:720px){
+  .world-stage{
+    height:clamp(240px,calc(48vh - 32px),520px);
+    height:clamp(240px,calc(48svh - 32px),520px);
+  }
+}

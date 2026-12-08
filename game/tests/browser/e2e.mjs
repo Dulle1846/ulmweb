@@ -1449,6 +1449,16 @@ try{
     await page.evaluate(()=>scrollTo(0,0));
     await page.waitForTimeout(200);
     assert.equal(await page.evaluate(()=>matchMedia("(pointer: coarse)").matches),true,"the phone workshop test must run with a coarse pointer");
+    const phoneTargets=await page.evaluate(()=>[...document.querySelectorAll(".header-actions .control-button, .header-actions .speed-button, .zoom-button, .zoom-preset")]
+        .filter(element=>element.offsetParent!==null)
+        .map(element=>{
+            const rect=element.getBoundingClientRect();
+            return {label:element.id||element.textContent.trim(),width:rect.width,height:rect.height};
+        }));
+    assert.ok(phoneTargets.length>=10,"the phone header must expose its controls");
+    for(const target of phoneTargets){
+        assert.ok(target.width>=43.5&&target.height>=43.5,`phone touch target ${target.label} must be at least 44 px: ${target.width}x${target.height}`);
+    }
     if(await page.locator("#event-notification").isVisible())await page.locator("#event-notification-close").click();
     if(!(await page.evaluate(async()=>(await import("./js/core/state.js")).state.isPaused))){
         await page.locator("#pause-btn").click();
