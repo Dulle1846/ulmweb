@@ -1095,13 +1095,3 @@ body.reduce-interface-motion .tab-button{transition:none;animation:none}
   #map-layer-legend{max-width:calc(100vw - 20px)}
   #map-layer-legend .map-legend-item{white-space:normal;min-width:0}
 }
-
-/* Touch targets, part two: the 44 px block above loses to the narrow-screen
-   rules further down this file (same specificity, later in the sheet), so on a
-   real phone the header buttons were still 28 px tall - the exact device the
-   block exists for. This one sits last and names the topbar, so it wins
-   whatever the width. */
-@media(pointer:coarse){
-  .topbar .header-actions .control-button,
-  .topbar .header-actions .speed-button{min-height:44px;min-width:44px}
-}
