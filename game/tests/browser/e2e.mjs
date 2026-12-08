@@ -1542,10 +1542,12 @@ try{
     await page.waitForTimeout(200);
     const shortPhonePicker=await page.evaluate(()=>{
         const panel=document.querySelector("#workshop-panel").getBoundingClientRect();
-        const canvas=document.querySelector("#canvas").getBoundingClientRect();
-        return {panelTop:panel.top,canvasBottom:canvas.bottom};
+        const canvas=document.querySelector("#canvas"),rect=canvas.getBoundingClientRect();
+        const hit=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2);
+        return {panelTop:panel.top,canvasBottom:rect.bottom,mapHit:hit===canvas};
     });
     assert.ok(shortPhonePicker.panelTop>=shortPhonePicker.canvasBottom-1,"the 390x640 phone picker must not cover the map: panel "+shortPhonePicker.panelTop+" vs canvas "+shortPhonePicker.canvasBottom);
+    assert.equal(shortPhonePicker.mapHit,true,"the open-sheet map must stay tappable at 390x640");
     await phoneClient.send("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true,screenWidth:390,screenHeight:844});
     await page.evaluate(()=>scrollTo(0,0));
     await page.waitForTimeout(200);
