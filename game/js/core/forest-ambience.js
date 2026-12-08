@@ -808,6 +808,16 @@ export function forestAmbienceHistory() {
 // returned either way, so the feature works with sound muted or unavailable.
 // A user-gesture preview for the migration panel. It deliberately does not
 // require the forest ambience toggle: the player asked to hear this cue.
+// Both atlas previews temporarily open the master when the ambience toggle is
+// off, then return to silence. Keep that restore in one place so the two
+// preview paths cannot drift apart.
+function restorePreviewMasterLater() {
+    window.setTimeout(() => {
+        if (enabled) return;
+        try { masterGain?.gain.setTargetAtTime(0, audioContext.currentTime, 0.12); } catch { /* context closed */ }
+    }, 3600);
+}
+
 export function previewGoblinTideAmbience(scene = {}, seedText = '') {
     if (loadPaused || hiddenPaused) return { kind: 'tide', text: 'Audio is paused while the realm loads.' };
     const context = getContext();
@@ -828,14 +838,7 @@ export function previewGoblinTideAmbience(scene = {}, seedText = '') {
     const cue = { kind: 'tide', text, seedText };
     emitCue(cue);
     if (enabled) scheduleNextCue(6500);
-    if (restore) {
-        window.setTimeout(() => {
-            // The player may have switched ambience back on while the preview
-            // was ringing; never silence a bus they just deliberately enabled.
-            if (enabled) return;
-            try { masterGain?.gain.setTargetAtTime(0, audioContext.currentTime, 0.12); } catch { /* context closed */ }
-        }, 3600);
-    }
+    if (restore) restorePreviewMasterLater();
     return cue;
 }
 
@@ -858,12 +861,7 @@ export function previewForestAmbience(profile, scene = {}, kind = 'bird') {
         // A requested cue must be readable and audible before the next automatic
         // one; otherwise a scheduled bird or instrument can cut it off mid-line.
         if (enabled) scheduleNextCue(6500);
-        if (restore) {
-            window.setTimeout(() => {
-                if (enabled) return;
-                try { masterGain?.gain.setTargetAtTime(0, audioContext.currentTime, 0.12); } catch { /* context closed */ }
-            }, 3600);
-        }
+        if (restore) restorePreviewMasterLater();
         return true;
     };
     if (context.state === 'running') return { ok: start(), reason: null, cue: spoken, text: spoken.text };
