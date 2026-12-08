@@ -152,7 +152,21 @@ export function setupInput(){
         // The hand dock and zoom/minimap controls overlay the canvas rectangle.
         // Releasing on one of those controls must never place the selected card.
         const releasedOnMap=document.elementFromPoint(event.clientX,event.clientY)===canvas;
-        if(inside&&releasedOnMap&&state.cardPreview?.valid&&!isWorkshopOpen()&&placeCurrentCard(state.cardPreview.tx,state.cardPreview.ty))showToast("CARD PLACED");
+        if(inside&&releasedOnMap&&!isWorkshopOpen()){
+            const preview=state.cardPreview;
+            if(preview?.valid){
+                // The preview can be legal and the placement still fail, for
+                // example when the stores moved while the card was dragging.
+                if(placeCurrentCard(preview.tx,preview.ty))showToast("CARD PLACED");
+                else showToast("THE CARD COULD NOT BE PLACED THERE");
+            }else if(preview&&preview.reason){
+                // A refused release used to do nothing at all: the card snapped
+                // back and the player had to guess why. Repeat the reason the
+                // drag status already showed.
+                showToast(String(preview.reason).toUpperCase());
+                if(placementStatus){placementStatus.textContent=preview.reason;placementStatus.dataset.valid="false";}
+            }
+        }
         endCardDrag();
         renderUI();
     });
