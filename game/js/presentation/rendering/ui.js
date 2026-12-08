@@ -260,7 +260,8 @@ function tabSignature(){
     // summary gold is patched in place below instead.
     return "trade:"+JSON.stringify(state.market?.prices||{})+":"+JSON.stringify(state.market?.priceHistory||{})+":"+
         (state.market?.partners||[]).map(p=>p.id+":"+JSON.stringify(p.stock)+":"+p.treasury).join("|")+
-        ":goods:"+MARKET_GOODS.map(good=>good+":"+getAvailableWarehouseStock(good)).join(",")+
+        // Warehouse stock is patched into the existing rows below. Including
+        // it here rebuilt every partner row whenever a store accepted goods.
         ":frontier:"+Number(state.biomeAtlas?.stats?.harvests||0)+":"+Number(state.biomeAtlas?.stats?.crafts||0);
 }
 
@@ -318,8 +319,8 @@ function renderTrade(container){
             const goodLabel=String(GOODS[good]?.label||good);
             const sellAmount=sellQuote.ok?String(Number.isInteger(sellQuote.amount)?sellQuote.amount:Number(sellQuote.amount.toFixed(1))):"5";
             const store=getAvailableWarehouseStock(good);
-            return '<div class="trade-resource goods-market-row"><div><strong>'+esc(goodLabel.toUpperCase())+'</strong><small>'+
-            'BASE '+Number(prices[good]||1).toFixed(2)+' GOLD · PARTNER '+(partner.stock[good]||0)+' · STORED '+store+'</small></div>'+
+            return '<div class="trade-resource goods-market-row" data-trade-good="'+good+'"><div><strong>'+esc(goodLabel.toUpperCase())+'</strong><small>'+
+            'BASE '+Number(prices[good]||1).toFixed(2)+' GOLD · PARTNER '+(partner.stock[good]||0)+' · STORED <span data-trade-stored>'+store+'</span></small></div>'+
             '<div class="trade-actions"><button data-trade="buy" data-good="'+good+'" data-partner="'+partner.id+'" data-quantity="5" title="'+(buyQuote.ok?'Buy 5 '+esc(goodLabel)+' for '+buyQuote.gold+' gold':'Buy 5 '+esc(goodLabel))+'">BUY 5'+(buyQuote.ok?' · '+buyQuote.gold+'G':'')+'</button>'+
             '<button data-trade="sell" data-good="'+good+'" data-partner="'+partner.id+'" data-quantity="5" title="'+(sellQuote.ok?'Sell '+sellAmount+' '+esc(goodLabel)+' for '+sellQuote.gold+' gold':'Sell '+esc(goodLabel))+'">SELL '+sellAmount+(sellQuote.ok?' · '+sellQuote.gold+'G':'')+'</button></div></div>';
         }).join("");
@@ -346,6 +347,12 @@ function renderTradeSummary(){
     const node=document.querySelector("#tab-content .trade-summary strong");
     const next="YOUR GOLD: "+Math.floor(state.resources.gold);
     if(node&&node.textContent!==next)node.textContent=next;
+    document.querySelectorAll("#tab-content [data-trade-good]").forEach(row=>{
+        const label=row.querySelector("[data-trade-stored]");
+        if(!label)return;
+        const value=String(getAvailableWarehouseStock(row.dataset.tradeGood));
+        if(label.textContent!==value)label.textContent=value;
+    });
 }
 
 function renderTabContent(){

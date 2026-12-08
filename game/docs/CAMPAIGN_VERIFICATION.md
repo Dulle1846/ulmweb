@@ -202,10 +202,11 @@ The `Low-end frame and long-task guard` job runs that quiet phase on every game
 push at the same 600×900, 4×, software-canvas profile and fails on the published
 frame, long-task, layout and style-recalc budgets.
 
-The separate **deployed player run** is a live play session, not the quiet
-harness. On production commit `046281ee` it completed the city expansion, a
-gold trade, a declaration of war, a garrison recruit and the Explore deck at
-600×900. It reported **p95 16.8 ms**, no page or console errors, and four long
-tasks up to **79 ms** while the camera and new construction-site cache settled;
-that is the honest steady sample, not zero. The local quiet window remains the
-zero-long-task regression measurement above.
+The separate **player run** is a live play session, not the quiet harness. It
+runs the same **600×900 CSS pixels at DPR 2**, 4× CPU and software canvas. After
+the warehouse-stock split, its local four-second sample completed the city
+expansion, a gold trade, a declaration of war, a garrison recruit and a fresh
+expedition launch with **p95 16.8 ms, 0 long tasks and a 50 ms maximum**. The
+earlier deployed build at `046281ee` reported four long tasks up to 79 ms; that
+was the evidence that led to the stock split. The exact post-deploy repeat is
+kept in `artifacts/player-session-final/`.

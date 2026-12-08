@@ -118,7 +118,8 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage({
     viewport: VIEWPORT,
-    deviceScaleFactor: 1,
+    // Match the mobile low-end gate: 600x900 CSS pixels at DPR 2.
+    deviceScaleFactor: 2,
     isMobile: true,
     hasTouch: true,
     reducedMotion: "reduce",
