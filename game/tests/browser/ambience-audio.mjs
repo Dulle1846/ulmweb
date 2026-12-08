@@ -467,26 +467,42 @@ try {
 
     // Directly exercise the same pause the restore uses, so the test can see
     // the voices are actually stopped, not merely skipped by a timing window.
+    // Start a real buffer-source cue first: a hush source used to outlive both
+    // hide and load because only oscillators were tracked.
+    const cueBeforeHide = await page.evaluate(async () => {
+        const [ambience, presentation] = await Promise.all([
+            import("./js/core/forest-ambience.js"),
+            import("./js/systems/forest-presentation.js"),
+        ]);
+        const scene = presentation.forestReferenceScene();
+        return ambience.previewForestAmbience(scene.profile, scene, "hush");
+    });
+    report.hidden = { cue: { ok: cueBeforeHide.ok, kind: cueBeforeHide.cue?.kind || null } };
+    assert.equal(cueBeforeHide.ok, true, "the hush cue must start before the silence test");
+    assert.equal(cueBeforeHide.cue?.kind, "hush");
     await page.evaluate(async () => {
         Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
         document.dispatchEvent(new Event("visibilitychange"));
     });
-    await page.waitForTimeout(250);
+    await page.waitForTimeout(300);
     const hidden = await page.evaluate(async () => {
-        const [{ forestAmbienceStatus }, { soundtrackStatus }] = await Promise.all([
+        const [{ forestAmbienceStatus, forestAmbienceProbe }, { soundtrackStatus }] = await Promise.all([
             import("./js/core/forest-ambience.js"),
             import("./js/core/soundtrack.js"),
         ]);
-        return { forest: forestAmbienceStatus(), soundtrack: soundtrackStatus() };
+        return { forest: forestAmbienceStatus(), soundtrack: soundtrackStatus(), silence: await forestAmbienceProbe(240) };
     });
-    report.hidden = {
-        forest: { paused: hidden.forest.hiddenPaused, running: hidden.forest.running, voices: hidden.forest.voices },
-        soundtrack: { paused: hidden.soundtrack.hiddenPaused, running: hidden.soundtrack.running, voices: hidden.soundtrack.voices },
-    };
+    report.hidden.forest = { paused: hidden.forest.hiddenPaused, running: hidden.forest.running, voices: hidden.forest.voices };
+    report.hidden.soundtrack = { paused: hidden.soundtrack.hiddenPaused, running: hidden.soundtrack.running, voices: hidden.soundtrack.voices };
+    report.hidden.silence = { ok: hidden.silence.ok, rms: hidden.silence.rms, samples: hidden.silence.samples };
     assert.equal(hidden.forest.hiddenPaused, true, "a hidden tab must latch the ambience pause");
     assert.equal(hidden.forest.running, false, "a hidden tab must stop the bed rather than keep scheduling");
+    assert.equal(hidden.forest.voices, 0, "a hidden tab must stop the buffer cue and every other voice");
     assert.equal(hidden.soundtrack.hiddenPaused, true, "a hidden tab must latch the soundtrack pause too");
     assert.equal(hidden.soundtrack.running, false, "a hidden tab must stop the theme rather than restart it");
+    assert.equal(hidden.silence.ok, true, "the master path must stay measurable while hidden");
+    assert.ok(hidden.silence.rms < 0.0001,
+        "a hidden tab must be silent on the real master path, got RMS " + hidden.silence.rms);
     // pageshow must not revive either bus while the tab is hidden; this is the
     // exact path that previously restarted the theme outside a visible tab.
     await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
@@ -512,17 +528,34 @@ try {
     await page.waitForFunction(async () => (await import("./js/core/soundtrack.js")).soundtrackStatus().running,
         null, { timeout: 15000 });
 
+    const loadCue = await page.evaluate(async () => {
+        const [ambience, presentation] = await Promise.all([
+            import("./js/core/forest-ambience.js"),
+            import("./js/systems/forest-presentation.js"),
+        ]);
+        const scene = presentation.forestReferenceScene();
+        return ambience.previewForestAmbience(scene.profile, scene, "hush");
+    });
+    assert.equal(loadCue.ok, true, "the hush cue must start before the direct load silence test");
     const loadPause = await page.evaluate(async () => {
         const ambience = await import("./js/core/forest-ambience.js");
         ambience.setForestAmbienceLoadPaused(true);
         const paused = ambience.forestAmbienceStatus();
+        const silence = await ambience.forestAmbienceProbe(240);
         ambience.setForestAmbienceLoadPaused(false);
-        return { paused: { paused: paused.paused, running: paused.running, voices: paused.voices }, resumed: ambience.forestAmbienceStatus() };
+        return {
+            paused: { paused: paused.paused, running: paused.running, voices: paused.voices },
+            silence: { ok: silence.ok, rms: silence.rms },
+            resumed: ambience.forestAmbienceStatus(),
+        };
     });
     report.loadPause.direct = loadPause;
     assert.equal(loadPause.paused.paused, true);
     assert.equal(loadPause.paused.running, false, "a load pause must stop the bed");
     assert.equal(loadPause.paused.voices, 0, "a load pause must stop scheduled cue voices");
+    assert.equal(loadPause.silence.ok, true);
+    assert.ok(loadPause.silence.rms < 0.0001,
+        "a load pause must silence the master path, got RMS " + loadPause.silence.rms);
     assert.equal(loadPause.resumed.paused, false);
 
     // ── Reload with ambience enabled, continue as the first gesture ──
@@ -556,7 +589,16 @@ try {
     assert.ok(reloadProbe.contexts.filter(state => state === "running").length >= 2,
         "continue must unlock both the music and ambience contexts");
     assert.equal(reloadProbe.probe.ok, true);
-    assert.ok(reloadProbe.probe.rms > 0.0005, "continue must start a non-silent ambience bed, got RMS " + reloadProbe.probe.rms);
+    assert.ok(reloadProbe.probe.rms > 0.0005,
+        "continue must start a non-silent ambience bed, got RMS " + reloadProbe.probe.rms
+        + " " + JSON.stringify({
+            master: reloadProbe.probe.status?.master,
+            volume: reloadProbe.probe.status?.volume,
+            loadPaused: reloadProbe.probe.status?.loadPaused,
+            hiddenPaused: reloadProbe.probe.status?.hiddenPaused,
+            running: reloadProbe.probe.status?.running,
+            targets: reloadProbe.probe.status?.targets,
+        }));
 
     const autoplay = [...consoleWarnings, ...errors].filter(entry => {
         const text = typeof entry === "string" ? entry : entry.text;
@@ -566,6 +608,7 @@ try {
     assert.equal(autoplay.length, 0, "no autoplay warning or blocked play may remain: " + JSON.stringify(autoplay));
     assert.equal(errors.length, 0, "no page errors may occur: " + JSON.stringify(errors));
     assert.equal(consoleErrors.length, 0, "no console errors may occur: " + JSON.stringify(consoleErrors));
+    assert.equal(consoleWarnings.length, 0, "no console warnings may occur in a normal session: " + JSON.stringify(consoleWarnings));
 
     const expectedCommit = process.env.AUDIO_EXPECT_COMMIT || "";
     if (expectedCommit) {

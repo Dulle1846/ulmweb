@@ -50,13 +50,14 @@ the simulation never reads any audio value and the 25-year campaign hash is
 unchanged.
 
 Saving or restoring a realm and a hidden tab are explicit silences: scheduled
-notes, beds and cue timers stop in both the forest and the theme, `pageshow`
-cannot revive either bus while the document is hidden, and a visible tab only
-revives a context that already exists. Retiring a forest bed also disconnects
-its gust modulator before the gain fade, so a load/hide stop or a crossfade
-cannot keep breathing through the old layer. The existing Settings → Forest
-ambience toggle and 0–100 volume slider write through the saved preferences
-path, with the volume reaching the live master gain immediately.
+notes, beds, hush/weather buffer cues and cue timers stop in both the forest and
+the theme, the forest master is muted for the restore/hide, `pageshow` cannot
+revive either bus while the document is hidden, and a visible tab only revives a
+context that already exists. Retiring a forest bed also disconnects its gust
+modulator before the gain fade, so a load/hide stop or a crossfade cannot keep
+breathing through the old layer. The existing Settings → Forest ambience toggle
+and 0–100 volume slider write through the saved preferences path, with the
+volume reaching the live master gain immediately.
 
 The Forest Atlas field guide now stays inside its presentation section when the
 panel hydrates progressively, so its thirty live ambience and accessibility

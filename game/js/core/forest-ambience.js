@@ -233,15 +233,36 @@ function stopBed(fade = BED_FADE_OUT) {
 }
 
 function stopActiveVoices() {
-    for (const oscillator of activeVoices) {
-        try { oscillator.stop(); } catch { /* already stopped */ }
+    // This set holds oscillators and buffer sources. Hush and weather cues are
+    // buffer sources too; they used to outlive a hide/load because only
+    // oscillators were stopped.
+    for (const voice of activeVoices) {
+        try { voice.stop(); } catch { /* already stopped */ }
     }
     activeVoices.clear();
+}
+
+// Hidden tabs and save restores are literal silences, not only bed fades. A
+// very fast master ramp closes the few milliseconds before the stopped sources
+// release, and still restores smoothly when a visible tab resumes.
+function silenceMaster(seconds = 0.005) {
+    if (!masterGain || !audioContext) return;
+    try { masterGain.gain.setTargetAtTime(0, audioContext.currentTime, Math.max(0.001, seconds)); } catch { /* suspended context */ }
+}
+
+function restoreMaster(seconds = 0.2) {
+    if (!masterGain || !audioContext) return;
+    const level = enabled && !loadPaused && !hiddenPaused ? volume : 0;
+    try { masterGain.gain.setTargetAtTime(level, audioContext.currentTime, Math.max(0.001, seconds)); } catch { /* suspended context */ }
 }
 
 function buildBed() {
     const context = audioContext;
     if (!context || !masterGain || !enabled || loadPaused || hiddenPaused) return;
+    // The load finally block clears the scene and silences the master before
+    // the next sampler tick rebuilds this bed. Restore the saved volume here as
+    // well, otherwise the first restored bed would connect to a silent master.
+    restoreMaster();
     const mix = ambienceMix(currentProfile, currentScene);
     currentMix = mix;
     if (!sceneHasSound(mix)) {
@@ -489,9 +510,11 @@ function playHush(profile = currentProfile) {
     source.connect(filter);
     filter.connect(gain);
     gain.connect(masterGain);
+    activeVoices.add(source);
     source.start(now);
     source.stop(now + 3.1);
     source.addEventListener('ended', () => {
+        activeVoices.delete(source);
         try { source.disconnect(); } catch { /* already disconnected */ }
         try { filter.disconnect(); } catch { /* already disconnected */ }
         try { gain.disconnect(); } catch { /* already disconnected */ }
@@ -528,9 +551,11 @@ function playWeather(profile = currentProfile) {
     source.connect(filter);
     filter.connect(gain);
     gain.connect(masterGain);
+    activeVoices.add(source);
     source.start(now);
     source.stop(now + 2.5);
     source.addEventListener('ended', () => {
+        activeVoices.delete(source);
         try { source.disconnect(); } catch { /* already disconnected */ }
         try { filter.disconnect(); } catch { /* already disconnected */ }
         try { gain.disconnect(); } catch { /* already disconnected */ }
@@ -653,7 +678,15 @@ export function setForestAmbienceLoadPaused(paused) {
         cueTimer = 0;
         stopActiveVoices();
         stopBed(0.2);
+        silenceMaster();
         return;
+    }
+    if (enabled && !hiddenPaused) {
+        // Restore even before the 1.8 s scene sampler publishes the loaded
+        // wood. The restore path clears the scene in its finally block, so
+        // waiting for sceneHasSound() here left the master at zero until some
+        // later unrelated setting change.
+        restoreMaster();
     }
     if (enabled && !hiddenPaused && audioContext?.state === 'running' && sceneHasSound()) {
         lastSceneKey = '';
@@ -669,7 +702,7 @@ export function applyForestAmbienceSettings(settings = {}) {
     enabled = settings.forestAmbience !== false;
     volume = Math.max(0, Math.min(1, Number(settings.forestAmbienceVolume ?? 0.3)));
     if (masterGain && audioContext) {
-        masterGain.gain.setTargetAtTime(enabled ? volume : 0, audioContext.currentTime, 0.08);
+        masterGain.gain.setTargetAtTime(enabled && !loadPaused && !hiddenPaused ? volume : 0, audioContext.currentTime, 0.08);
     }
     if (!enabled) {
         stopForestAmbience();
@@ -722,7 +755,7 @@ export function forestAmbienceProbe(durationMs = 140) {
     if (!audioContext || !analyser) {
         return Promise.resolve({ ok: false, reason: 'no-context', rms: 0, peak: 0, samples: 0, status: forestAmbienceStatus() });
     }
-    if (audioContext.state !== 'running' || !activeBed) {
+    if (audioContext.state !== 'running') {
         return Promise.resolve({ ok: false, reason: 'not-running', rms: 0, peak: 0, samples: 0, status: forestAmbienceStatus() });
     }
     const data = new Float32Array(analyser.fftSize);
@@ -850,10 +883,12 @@ if (typeof document !== 'undefined') {
             cueTimer = 0;
             stopActiveVoices();
             stopBed(0.18);
+            silenceMaster();
             return;
         }
         hiddenPaused = false;
         if (!enabled || loadPaused) return;
+        restoreMaster();
         if (audioContext?.state === 'running') {
             lastSceneKey = '';
             if (sceneHasSound()) {
