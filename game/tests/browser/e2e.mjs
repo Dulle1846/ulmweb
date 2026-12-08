@@ -1455,16 +1455,21 @@ try{
             const rect=element.getBoundingClientRect();
             return {label:element.id||element.textContent.trim(),width:rect.width,height:rect.height};
         }));
-    assert.ok(phoneTargets.length>=10,"the phone header must expose its controls");
+    assert.ok(phoneTargets.length>=20,"the phone header must expose every control");
     for(const target of phoneTargets){
         assert.ok(target.width>=43.5&&target.height>=43.5,`phone touch target ${target.label} must be at least 44 px: ${target.width}x${target.height}`);
     }
-    const layerHit=await page.evaluate(()=>{
+    for(const id of ["warning-inbox-btn","save-btn","load-btn","build-open-btn","workshop-open-btn","command-open-btn","settings-btn","audio-mute-btn","pause-btn","speed-0-5","speed-1","speed-2","speed-4","zoom-out","zoom-in"]){
+        assert.ok(phoneTargets.some(target=>target.label===id),`the phone header must expose ${id}`);
+    }
+    const layerHits=await page.evaluate(()=>{
         const select=document.querySelector("#map-layer-select"),rect=select.getBoundingClientRect();
-        const hit=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2);
-        return {hit:hit===select?"select":hit?.id?`#${hit.id}`:(hit?.className||hit?.tagName||"none")};
+        return [0.2,0.5,0.8].map(fraction=>{
+            const hit=document.elementFromPoint(rect.left+rect.width*fraction,rect.top+rect.height/2);
+            return hit===select?"select":hit?.id?`#${hit.id}`:(hit?.className||hit?.tagName||"none");
+        });
     });
-    assert.equal(layerHit.hit,"select",`the phone zoom panel must not cover the map-layer picker: hit ${layerHit.hit}`);
+    assert.deepEqual(layerHits,["select","select","select"],`the phone zoom panel must not cover the map-layer picker: hits ${layerHits.join(", ")}`);
     if(await page.locator("#event-notification").isVisible())await page.locator("#event-notification-close").click();
     if(!(await page.evaluate(async()=>(await import("./js/core/state.js")).state.isPaused))){
         await page.locator("#pause-btn").click();
@@ -1532,6 +1537,18 @@ try{
     assert.equal(phonePicker.picking,true,"an unselected phone workshop must be a compact picker");
     assert.ok(phonePicker.panelTop>=phonePicker.canvasBottom-1,"the phone picker must not cover the map: panel "+phonePicker.panelTop+" vs canvas "+phonePicker.canvasBottom);
     assert.match(phonePicker.meta,/Select any structure/i,"the picker must explain the map gesture");
+    await phoneClient.send("Emulation.setDeviceMetricsOverride",{width:390,height:640,deviceScaleFactor:1,mobile:true,screenWidth:390,screenHeight:640});
+    await page.evaluate(()=>scrollTo(0,0));
+    await page.waitForTimeout(200);
+    const shortPhonePicker=await page.evaluate(()=>{
+        const panel=document.querySelector("#workshop-panel").getBoundingClientRect();
+        const canvas=document.querySelector("#canvas").getBoundingClientRect();
+        return {panelTop:panel.top,canvasBottom:canvas.bottom};
+    });
+    assert.ok(shortPhonePicker.panelTop>=shortPhonePicker.canvasBottom-1,"the 390x640 phone picker must not cover the map: panel "+shortPhonePicker.panelTop+" vs canvas "+shortPhonePicker.canvasBottom);
+    await phoneClient.send("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true,screenWidth:390,screenHeight:844});
+    await page.evaluate(()=>scrollTo(0,0));
+    await page.waitForTimeout(200);
     const emptyMapPoint=await page.evaluate(async()=>{
         const {state}=await import("./js/core/state.js");
         const {buildingAtTile}=await import("./js/presentation/build-mode.js");

@@ -1114,11 +1114,15 @@ body.reduce-interface-motion .tab-button{transition:none;animation:none}
 }
 
 /* The taller targets make the phone header two rows instead of one, which used
-   to push the map under the compact workshop picker. Reserve those 32 px only
-   while the sheet is open, so the map keeps its full height otherwise. */
+   to push the map under the compact workshop picker. While the sheet is open,
+   size the map from the space left after the header, navigation and picker (495
+   px) instead of assuming a 390x844 viewport, so a 640 px phone still leaves
+   32 px between the canvas and the picker. Other times the map keeps its full
+   height. */
 @media(pointer:coarse) and (max-width:720px){
   body.workshop-open .world-stage{
-    height:clamp(240px,calc(48vh - 32px),520px);
-    height:clamp(240px,calc(48svh - 32px),520px);
+    min-height:0;
+    height:clamp(100px,calc(100vh - 495px),373px);
+    height:clamp(100px,calc(100svh - 495px),373px);
   }
 }
