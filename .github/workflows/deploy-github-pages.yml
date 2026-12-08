@@ -47,16 +47,15 @@ jobs:
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/full-test-summary
 
-      - name: Build runtime-only Pages package
-        working-directory: game
-        env:
-          # workflow_run's default GITHUB_SHA can be a newer default-branch
-          # commit; name the certified commit explicitly instead.
-          BUILD_COMMIT: ${{ github.event.workflow_run.head_sha }}
-          BUILD_BRANCH: ulmweb-branch
-        run: npm run build:runtime
+      - name: Download the canonical runtime package
+        uses: actions/download-artifact@v4
+        with:
+          name: kings-and-cards-runtime
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          path: game/artifacts/kings-and-cards-deploy/public
 
-      - name: Verify runtime marker
+      - name: Verify the downloaded runtime marker
         working-directory: game
         env:
           RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
@@ -71,6 +70,10 @@ jobs:
             }
             if (marker.version !== pkg.version) {
               console.error(`Runtime marker version ${marker.version} does not match package ${pkg.version}`);
+              process.exit(1);
+            }
+            if (!fs.existsSync("artifacts/kings-and-cards-deploy/public/index.html")) {
+              console.error("The downloaded runtime package has no index.html");
               process.exit(1);
             }
             if (!marker.builtAt || Number.isNaN(Date.parse(marker.builtAt))) {

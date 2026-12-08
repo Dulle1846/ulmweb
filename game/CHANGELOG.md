@@ -7,7 +7,7 @@
 **Production URL:** https://kings-and-cards.pages.dev/  
 **Last repository verification:** 2026-12-08 (UTC)
 
-This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and same-run CI links; the matrix proof may name an earlier runtime head.
+This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and authenticated CI links; the browser gate may name an earlier runtime head on a docs-only push.
 
 <!-- release-facts:start -->
 _Release facts are not finalized yet. The deploy writes them from `release-manifest.json`._

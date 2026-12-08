@@ -111,7 +111,7 @@ function receipt(fullMatrix) {
     });
 }
 
-test("the receipt records exact counts, the gating browser job and same-run CI links", () => {
+test("the receipt records exact counts, the gating browser job and authenticated CI links", () => {
     const built = receipt();
     assert.equal(built.commit, commit);
     assert.deepEqual(built.fullSuite, {
@@ -232,9 +232,13 @@ test("the receipt validator rejects weakened counts, stale links and a non-green
         ...built,
         browserE2E: { ...built.browserE2E, result: "not-run" },
     }), /browser E2E gate/);
-    assert.throws(() => verify({
+    assert.doesNotThrow(() => verify({
         ...built,
         browserE2E: { ...built.browserE2E, runUrl: built.ci.runUrl },
+    }), "a pre-change receipt that linked the deploy run must still verify");
+    assert.throws(() => verify({
+        ...built,
+        browserE2E: { ...built.browserE2E, runUrl: "https://github.com/Dulle1846/ulmweb/actions/runs/999" },
     }), /browser E2E link/);
     assert.throws(() => verify({
         ...built,

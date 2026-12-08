@@ -36,10 +36,8 @@ const buildInfo = {
     version: packageInfo.version,
     // commit is always the live docs/test head. releaseCommit is the runtime
     // tree the full matrix and both optical proofs actually measured.
-    // BUILD_COMMIT is explicit for workflow_run mirrors, where GITHUB_SHA can
-    // name the default branch's newest commit instead of the certified one.
-    commit: process.env.BUILD_COMMIT || process.env.GITHUB_SHA || process.env.CF_PAGES_COMMIT_SHA || gitValue(["rev-parse", "HEAD"]) || "unknown",
-    branch: process.env.BUILD_BRANCH || process.env.GITHUB_REF_NAME || process.env.CF_PAGES_BRANCH || gitValue(["rev-parse", "--abbrev-ref", "HEAD"]) || "unknown",
+    commit: process.env.GITHUB_SHA || process.env.CF_PAGES_COMMIT_SHA || process.env.BUILD_COMMIT || gitValue(["rev-parse", "HEAD"]) || "unknown",
+    branch: process.env.GITHUB_REF_NAME || process.env.CF_PAGES_BRANCH || process.env.BUILD_BRANCH || gitValue(["rev-parse", "--abbrev-ref", "HEAD"]) || "unknown",
     builtAt: new Date().toISOString(),
     source: process.env.GITHUB_ACTIONS === "true" ? "github-actions" : process.env.CF_PAGES === "1" ? "cloudflare-pages" : "local",
     releaseCommit: releaseManifest?.runtime?.commit || null,

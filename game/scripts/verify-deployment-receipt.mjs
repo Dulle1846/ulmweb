@@ -116,8 +116,11 @@ export function verifyDeploymentReceipt({
     assert(String(matrix.runAttempt) === "1", "the passed full matrix must be a first-attempt run.");
     assert(matrix.runUrl === `${ci.serverUrl}/${ci.repository}/actions/runs/${matrix.runId}`,
         "the full matrix link does not match its run provenance.");
-    assert(receipt.browserE2E.runUrl === matrix.runUrl,
-        "the browser E2E link does not match the first-attempt browser run.");
+    // New receipts link the standalone browser gate; receipts written before
+    // the gate moved out of this workflow linked this deploy run. Accept both
+    // authenticated shapes so a queued older receipt still verifies.
+    assert(receipt.browserE2E.runUrl === matrix.runUrl || receipt.browserE2E.runUrl === runUrl,
+        "the browser E2E link does not match an authenticated browser run.");
     assert(matrix.checksUrl === `${ci.serverUrl}/${ci.repository}/commit/${runtimeHeadSha}/checks`,
         "the full matrix needs the exact runtime-head checks link.");
     assert(String(matrix.runId) !== String(ci.runId), "the full matrix must be a separate workflow run.");

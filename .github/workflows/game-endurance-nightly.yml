@@ -1,8 +1,8 @@
 name: Game Endurance Nightly
 
 # The full 60-year browser endurance audit is intentionally not on every push.
-# It is a deep soak test, while game-browser-e2e.yml runs a 20-year audit with
-# real saves, loads, UI probes and the final FPS sample on every commit.
+# It is a deep soak test; the nightly Game Browser E2E matrix keeps the 20-year
+# audit with real saves, loads, UI probes and the final FPS sample.
 on:
   schedule:
     - cron: "17 3 * * *"
