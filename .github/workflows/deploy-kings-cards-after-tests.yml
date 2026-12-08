@@ -223,11 +223,22 @@ jobs:
         run: |
           # Pages Functions are resolved from the current working directory.
           # game/functions/api/chronicle.js is the server-side AI proxy.
+          # A single Pages API 5xx must not cost a full rerun: retry the upload
+          # three times with a short backoff before failing the job.
           cd game
-          npx --yes wrangler@3.114.17 pages deploy "${{ runner.temp }}/kings-and-cards-runtime" \
-            --project-name kings-and-cards \
-            --branch ulmweb-branch \
-            --commit-hash "$GITHUB_SHA"
+          attempt=1
+          while :; do
+            status=0
+            npx --yes wrangler@3.114.17 pages deploy "${{ runner.temp }}/kings-and-cards-runtime" \
+              --project-name kings-and-cards \
+              --branch ulmweb-branch \
+              --commit-hash "$GITHUB_SHA" || status=$?
+            if [ "$status" -eq 0 ]; then break; fi
+            if [ "$attempt" -ge 3 ]; then exit "$status"; fi
+            echo "::warning::Pages deploy attempt $attempt failed; retrying in $((attempt * 10))s"
+            sleep $((attempt * 10))
+            attempt=$((attempt + 1))
+          done
 
       - name: Verify production serves the tested commit and its receipt
         env:
