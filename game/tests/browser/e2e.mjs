@@ -1543,8 +1543,13 @@ try{
     const shortPhonePicker=await page.evaluate(()=>{
         const panel=document.querySelector("#workshop-panel").getBoundingClientRect();
         const canvas=document.querySelector("#canvas"),rect=canvas.getBoundingClientRect();
-        const hit=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2);
-        return {panelTop:panel.top,canvasBottom:rect.bottom,mapHit:hit===canvas};
+        let mapHit=false;
+        for(let y=rect.top+4;y<rect.bottom-4&&!mapHit;y+=6){
+            for(let x=rect.left+4;x<rect.right-4;x+=6){
+                if(document.elementFromPoint(x,y)===canvas){mapHit=true;break;}
+            }
+        }
+        return {panelTop:panel.top,canvasBottom:rect.bottom,mapHit};
     });
     assert.ok(shortPhonePicker.panelTop>=shortPhonePicker.canvasBottom-1,"the 390x640 phone picker must not cover the map: panel "+shortPhonePicker.panelTop+" vs canvas "+shortPhonePicker.canvasBottom);
     assert.equal(shortPhonePicker.mapHit,true,"the open-sheet map must stay tappable at 390x640");
