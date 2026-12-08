@@ -686,18 +686,6 @@
   .ruler-trend{font-size:6px}
 }
 
-/* Touch targets: the header controls are 28 px tall on desktop, which is fine
-   for a mouse and cramped for a thumb. On a coarse pointer they get a real
-   44 px target so a phone player can hit SAVE, BUILD or PAUSE without
-   mis-tapping the neighbour. */
-@media(pointer:coarse){
-  .header-actions .control-button,
-  .header-actions .speed-button,
-  .zoom-button,
-  .zoom-preset{min-height:44px;min-width:44px;padding:0 10px}
-  .header-actions{gap:6px}
-}
-
 @media(max-width:1180px){
   :root{--hud-rail-width:84px;--hud-panel-width:318px;--hud-dock-height:168px}
   .realm-resource-chip{min-width:74px;padding-right:7px}
@@ -1096,11 +1084,12 @@ body.reduce-interface-motion .tab-button{transition:none;animation:none}
   #map-layer-legend .map-legend-item{white-space:normal;min-width:0}
 }
 
-/* Touch targets, part two: the 44 px block above loses to the narrow-screen
-   rules further down this file (same specificity, later in the sheet), so on a
-   real phone the header buttons were still 28 px tall. This block sits last and
-   names the topbar, so it wins at any width without adding the extra padding
-   and font size that made the header wrap into a third row. */
+/* Touch targets: the header controls are 28 px tall on desktop, which is fine
+   for a mouse and cramped for a thumb. On a coarse pointer they get a real
+   44 px target so a phone player can hit SAVE, BUILD or PAUSE without
+   mis-tapping the neighbour. This block sits last because the narrow-screen
+   rules further up the sheet also size these controls; naming the topbar lets
+   it win at every width without inflating the header into a third row. */
 @media(pointer:coarse){
   .topbar .header-actions .control-button,
   .topbar .header-actions .speed-button{min-height:44px;min-width:44px}
@@ -1108,11 +1097,27 @@ body.reduce-interface-motion .tab-button{transition:none;animation:none}
   .zoom-preset{min-width:44px;height:44px;font-size:9px}
 }
 
+/* Five 44 px presets plus the two zoom buttons would form a 331 px bar and
+   cover the map-layer picker on a 390 px phone. Stack the presets under the
+   zoom buttons instead: still a 44 px target each, but only 148 px wide. */
+@media(pointer:coarse) and (max-width:560px){
+  .zoom-panel{
+    display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:44px auto;
+    gap:4px;padding:4px;
+  }
+  #zoom-out{grid-column:1;grid-row:1}
+  #zoom-in{grid-column:3;grid-row:1}
+  .zoom-presets{
+    grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(3,44px);
+    gap:4px;padding:4px 0 0;border-top:1px solid #b99a5933;border-left:0;
+  }
+}
+
 /* The taller targets make the phone header two rows instead of one, which used
-   to push the map under the compact workshop picker. Reserve those 32 px in the
-   map itself so the picker keeps sitting below the canvas at 390x844. */
+   to push the map under the compact workshop picker. Reserve those 32 px only
+   while the sheet is open, so the map keeps its full height otherwise. */
 @media(pointer:coarse) and (max-width:720px){
-  .world-stage{
+  body.workshop-open .world-stage{
     height:clamp(240px,calc(48vh - 32px),520px);
     height:clamp(240px,calc(48svh - 32px),520px);
   }

@@ -1450,7 +1450,7 @@ try{
     await page.waitForTimeout(200);
     assert.equal(await page.evaluate(()=>matchMedia("(pointer: coarse)").matches),true,"the phone workshop test must run with a coarse pointer");
     const phoneTargets=await page.evaluate(()=>[...document.querySelectorAll(".header-actions .control-button, .header-actions .speed-button, .zoom-button, .zoom-preset")]
-        .filter(element=>element.offsetParent!==null)
+        .filter(element=>element.getClientRects().length>0)
         .map(element=>{
             const rect=element.getBoundingClientRect();
             return {label:element.id||element.textContent.trim(),width:rect.width,height:rect.height};
@@ -1459,6 +1459,12 @@ try{
     for(const target of phoneTargets){
         assert.ok(target.width>=43.5&&target.height>=43.5,`phone touch target ${target.label} must be at least 44 px: ${target.width}x${target.height}`);
     }
+    const layerHit=await page.evaluate(()=>{
+        const select=document.querySelector("#map-layer-select"),rect=select.getBoundingClientRect();
+        const hit=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2);
+        return {hit:hit===select?"select":hit?.id?`#${hit.id}`:(hit?.className||hit?.tagName||"none")};
+    });
+    assert.equal(layerHit.hit,"select",`the phone zoom panel must not cover the map-layer picker: hit ${layerHit.hit}`);
     if(await page.locator("#event-notification").isVisible())await page.locator("#event-notification-close").click();
     if(!(await page.evaluate(async()=>(await import("./js/core/state.js")).state.isPaused))){
         await page.locator("#pause-btn").click();
