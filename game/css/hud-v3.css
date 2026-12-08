@@ -686,6 +686,18 @@
   .ruler-trend{font-size:6px}
 }
 
+/* Touch targets: the header controls are 28 px tall on desktop, which is fine
+   for a mouse and cramped for a thumb. On a coarse pointer they get a real
+   44 px target so a phone player can hit SAVE, BUILD or PAUSE without
+   mis-tapping the neighbour. */
+@media(pointer:coarse){
+  .header-actions .control-button,
+  .header-actions .speed-button,
+  .zoom-button,
+  .zoom-preset{min-height:44px;min-width:44px;padding:0 10px}
+  .header-actions{gap:6px}
+}
+
 @media(max-width:1180px){
   :root{--hud-rail-width:84px;--hud-panel-width:318px;--hud-dock-height:168px}
   .realm-resource-chip{min-width:74px;padding-right:7px}
