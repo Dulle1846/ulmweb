@@ -259,10 +259,6 @@ function restoreMaster(seconds = 0.2) {
 function buildBed() {
     const context = audioContext;
     if (!context || !masterGain || !enabled || loadPaused || hiddenPaused) return;
-    // The load finally block clears the scene and silences the master before
-    // the next sampler tick rebuilds this bed. Restore the saved volume here as
-    // well, otherwise the first restored bed would connect to a silent master.
-    restoreMaster();
     const mix = ambienceMix(currentProfile, currentScene);
     currentMix = mix;
     if (!sceneHasSound(mix)) {
