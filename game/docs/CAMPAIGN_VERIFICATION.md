@@ -198,15 +198,16 @@ The deterministic guard in `tests/simulation/daily-land-slice.test.js` forces
 exhausted budgets and proves that one frame cannot run ahead by more than one
 farm or one herd and that a save between realm slices resumes at the correct
 seam. The browser low-end harness keeps the frame, long-task and DOM budgets.
-The `Low-end frame and long-task guard` job runs that quiet phase on every game
-push at the same 600×900, 4×, software-canvas profile and fails on the published
-frame, long-task, layout and style-recalc budgets.
+The `Low-end frame and long-task guard` job runs the quiet phase and an open
+regional-exchange phase on every game push at the same 600×900, 4×,
+software-canvas profile and fails on the published frame, long-task, layout and
+style-recalc budgets.
 
 The separate **player run** is a live play session, not the quiet harness. It
 runs the same **600×900 CSS pixels at DPR 2**, 4× CPU and software canvas. After
 the warehouse-stock split, its local four-second sample completed the city
 expansion, a gold trade, a declaration of war, a garrison recruit and a fresh
-expedition launch with **p95 16.8 ms, 0 long tasks and a 50 ms maximum**. The
+expedition launch with **p95 16.8 ms, 0 long tasks and a 33.4 ms maximum**. The
 earlier deployed build at `046281ee` reported four long tasks up to 79 ms; that
 was the evidence that led to the stock split. The exact post-deploy repeat is
 kept in `artifacts/player-session-final/`.

@@ -1723,6 +1723,14 @@ try {
     await page.locator("#command-close").click().catch(() => {});
     await resumeAfterPanel();
 
+    // Keep the exchange open while stores accept goods. This is the flow that
+    // used to rebuild every partner row and produce a 60-100ms hitch; the
+    // quiet phase alone cannot see it.
+    await page.locator("#tab-2").click();
+    await page.waitForTimeout(400);
+    const tradePhase = await samplePhase("trade-panel-open", Math.min(PANEL_MS, 4000));
+    await page.locator("#tab-0").click();
+
     // Player-facing panel flow: page the register, search with a live caret,
     // clear it, then close and reopen. This runs after the measured phases so
     // it cannot change their budgets. The mobile command deck hides this tab,
@@ -1845,7 +1853,7 @@ try {
             steadyGrowthPct: heapWarmStart ? Math.round((heapEnd - heapWarmStart) / heapWarmStart * 10000) / 100 : null
         },
         taiga: taigaInfo ? { ...taigaInfo, phases: taigaPhases.map(phase => phase.name) } : null,
-        phases: [...(simOnly ? [simOnly] : []), quiet, dense, ...taigaPhases, panel, nobilityPanel, warPhase],
+        phases: [...(simOnly ? [simOnly] : []), quiet, dense, ...taigaPhases, panel, nobilityPanel, warPhase, tradePhase],
         simBreakdown,
         simMaxBreakdown,
         simRows,

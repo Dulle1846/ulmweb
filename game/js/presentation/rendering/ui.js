@@ -319,12 +319,12 @@ function renderTrade(container){
             const goodLabel=String(GOODS[good]?.label||good);
             const sellAmount=sellQuote.ok?String(Number.isInteger(sellQuote.amount)?sellQuote.amount:Number(sellQuote.amount.toFixed(1))):"5";
             const store=getAvailableWarehouseStock(good);
-            return '<div class="trade-resource goods-market-row" data-trade-good="'+good+'"><div><strong>'+esc(goodLabel.toUpperCase())+'</strong><small>'+
+            return '<div class="trade-resource goods-market-row" data-trade-good="'+good+'" data-trade-stock="'+store+'"><div><strong>'+esc(goodLabel.toUpperCase())+'</strong><small>'+
             'BASE '+Number(prices[good]||1).toFixed(2)+' GOLD · PARTNER '+(partner.stock[good]||0)+' · STORED <span data-trade-stored>'+store+'</span></small></div>'+
             '<div class="trade-actions"><button data-trade="buy" data-good="'+good+'" data-partner="'+partner.id+'" data-quantity="5" title="'+(buyQuote.ok?'Buy 5 '+esc(goodLabel)+' for '+buyQuote.gold+' gold':'Buy 5 '+esc(goodLabel))+'">BUY 5'+(buyQuote.ok?' · '+buyQuote.gold+'G':'')+'</button>'+
             '<button data-trade="sell" data-good="'+good+'" data-partner="'+partner.id+'" data-quantity="5" title="'+(sellQuote.ok?'Sell '+sellAmount+' '+esc(goodLabel)+' for '+sellQuote.gold+' gold':'Sell '+esc(goodLabel))+'">SELL '+sellAmount+(sellQuote.ok?' · '+sellQuote.gold+'G':'')+'</button></div></div>';
         }).join("");
-        return '<article class="trade-partner"><div class="trade-partner-head"><div><strong>'+esc(partner.name)+'</strong>'+
+        return '<article class="trade-partner" data-trade-partner="'+esc(partner.id)+'"><div class="trade-partner-head"><div><strong>'+esc(partner.name)+'</strong>'+
             '<small>'+esc(partner.region)+' · '+esc(partner.specialty)+'</small></div><span class="trade-treasury">✦ '+partner.treasury+' gold</span></div>'+
             '<div class="goods-market-head">GENERAL GOODS · PHYSICAL STOCK</div>'+goodRows+
             '<div class="goods-market-head">ROYAL RESOURCES</div>'+rows+'</article>';
@@ -347,6 +347,9 @@ function renderTradeSummary(){
     const node=document.querySelector("#tab-content .trade-summary strong");
     const next="YOUR GOLD: "+Math.floor(state.resources.gold);
     if(node&&node.textContent!==next)node.textContent=next;
+    // Quote buttons stay on the last full-board render. Recomputing four
+    // partner factor sets here costs more than the board rebuild it replaced;
+    // switching tabs or any price/partner change refreshes the whole board.
     document.querySelectorAll("#tab-content [data-trade-good]").forEach(row=>{
         const label=row.querySelector("[data-trade-stored]");
         if(!label)return;

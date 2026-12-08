@@ -152,7 +152,7 @@ jobs:
           PERF_SIM_BREAKDOWN: "1"
           PERF_DEEP_BREAKDOWN: "1"
           PERF_SOFTWARE_CANVAS: "1"
-          PERF_GATE_PHASES: quiet-loaded-advanced-realm
+          PERF_GATE_PHASES: quiet-loaded-advanced-realm,trade-panel-open
         run: |
           set -o pipefail
           node tests/browser/low-end-performance.mjs 2>&1 | tee "$RUNNER_TEMP/low-end-performance.log"
