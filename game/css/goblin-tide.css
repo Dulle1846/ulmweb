@@ -1,0 +1,541 @@
+/* The Goblin Tide — parchment migration ledger.
+   Cards carry the tribe's own ink (--tide) and a warmer highlight
+   (--tide-accent). The layout is a single readable column on phones and a
+   two-column band/tribe grid on a wide command deck. */
+
+.tide-panel {
+    --tide-ink: #3b3022;
+    --tide-muted: #75644c;
+    --tide-line: rgba(122, 96, 58, 0.32);
+    color: var(--tide-ink);
+    padding: 2px 2px 14px;
+}
+
+.tide-panel h2,
+.tide-panel h3 {
+    font-family: Georgia, "Palatino Linotype", "Book Antiqua", serif;
+    color: #352a1c;
+}
+
+.tide-panel h2 {
+    margin: 2px 0 4px;
+    font-size: clamp(20px, 2.4vw, 30px);
+    font-variant: small-caps;
+    letter-spacing: 0.06em;
+}
+
+.tide-panel .command-lede {
+    max-width: 76ch;
+    color: var(--tide-muted);
+}
+
+.tide-panel .command-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--tide-line);
+}
+
+.tide-pressure {
+    flex: 0 0 auto;
+    min-width: 104px;
+    padding: 10px 12px;
+    border: 1px solid rgba(126, 89, 42, 0.5);
+    border-radius: 5px;
+    background:
+        radial-gradient(circle at 30% 15%, rgba(255, 248, 216, 0.7), transparent 55%),
+        linear-gradient(145deg, #ead7ab, #d4b982);
+    box-shadow: inset 0 0 0 1px rgba(255, 250, 225, 0.45), 0 2px 6px rgba(58, 43, 23, 0.18);
+    text-align: center;
+}
+
+.tide-pressure strong {
+    display: block;
+    font-family: Georgia, serif;
+    font-size: 28px;
+    line-height: 1;
+    color: #6d3f26;
+}
+
+.tide-pressure span,
+.tide-pressure small {
+    display: block;
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    color: #6f5839;
+}
+
+.tide-pressure small {
+    margin-top: 3px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+}
+
+.tide-summary {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+    margin: 12px 0 16px;
+}
+
+.tide-summary > div {
+    padding: 9px 10px;
+    border: 1px solid var(--tide-line);
+    border-radius: 4px;
+    background: linear-gradient(160deg, rgba(255, 249, 226, 0.72), rgba(226, 207, 168, 0.42));
+}
+
+.tide-summary strong {
+    display: block;
+    font-family: Georgia, serif;
+    font-size: 20px;
+    color: #443522;
+}
+
+.tide-summary span {
+    display: block;
+    margin-top: 1px;
+    font-size: 7.5px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    color: #7b674b;
+}
+
+.tide-waves {
+    display: grid;
+    gap: 12px;
+    margin: 4px 0 18px;
+}
+
+.tide-wave-card {
+    position: relative;
+    padding: 13px 14px 12px;
+    border: 1px solid rgba(105, 83, 48, 0.4);
+    border-left: 5px solid var(--tide, #5b6b46);
+    border-radius: 5px;
+    background:
+        radial-gradient(ellipse at 92% 3%, color-mix(in srgb, var(--tide-accent, #c9a95f) 18%, transparent), transparent 42%),
+        linear-gradient(155deg, rgba(255, 250, 233, 0.88), rgba(228, 211, 175, 0.66));
+    box-shadow: 0 1px 0 rgba(255, 253, 240, 0.7) inset, 0 3px 10px rgba(56, 42, 22, 0.14);
+}
+
+.tide-wave-card > header,
+.tide-tribe-card > header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.tide-wave-card h3,
+.tide-tribe-card h3 {
+    margin: 0;
+    font-size: 17px;
+    letter-spacing: 0.03em;
+}
+
+.tide-wave-card .command-eyebrow,
+.tide-tribe-card .command-eyebrow {
+    margin: 0 0 2px;
+    color: color-mix(in srgb, var(--tide, #5b6b46) 78%, #3a2c1b);
+    font-size: 8px;
+    letter-spacing: 0.12em;
+}
+
+.tide-wave-count,
+.tide-regard {
+    flex: 0 0 auto;
+    min-width: 68px;
+    text-align: right;
+}
+
+.tide-wave-count strong,
+.tide-regard strong {
+    display: block;
+    font-family: Georgia, serif;
+    font-size: 25px;
+    line-height: 1;
+    color: color-mix(in srgb, var(--tide, #435535) 74%, #2c2115);
+}
+
+.tide-wave-count span,
+.tide-regard span {
+    font-size: 7px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: #7a6548;
+}
+
+.tide-wave-note {
+    margin: 8px 0;
+    padding: 7px 9px;
+    border-left: 3px solid var(--tide-accent, #c9a95f);
+    background: rgba(255, 250, 235, 0.55);
+    color: #51422f;
+    font-size: 10px;
+    line-height: 1.45;
+}
+
+.tide-wave-stats,
+.tide-ledger {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 14px;
+    margin: 7px 0;
+    color: #6b5a41;
+    font-size: 9px;
+}
+
+.tide-wave-stats b,
+.tide-ledger b {
+    color: #3d2f1d;
+}
+
+.tide-ledger {
+    padding-top: 7px;
+    border-top: 1px dashed rgba(112, 86, 50, 0.32);
+}
+
+.tide-ledger .is-good {
+    color: #47623a;
+}
+
+.tide-meters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px 14px;
+    margin: 8px 0;
+}
+
+.tide-meter {
+    display: grid;
+    grid-template-columns: 62px minmax(0, 1fr) 24px;
+    align-items: center;
+    gap: 7px;
+    color: #6f5c41;
+    font-size: 8px;
+    letter-spacing: 0.06em;
+}
+
+.tide-meter i {
+    display: block;
+    height: 7px;
+    overflow: hidden;
+    border: 1px solid rgba(108, 83, 48, 0.52);
+    border-radius: 5px;
+    background: rgba(215, 195, 156, 0.65);
+}
+
+.tide-meter i b {
+    display: block;
+    height: 100%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #8d7442, #c6a75c);
+}
+
+.tide-meter.is-threat i b {
+    background: linear-gradient(90deg, #8d4b35, #c58954);
+}
+
+.tide-meter.is-warn i b {
+    background: linear-gradient(90deg, #8d6a35, #c7a552);
+}
+
+.tide-meter strong {
+    color: #4e3d28;
+    font-size: 9px;
+    text-align: right;
+}
+
+.tide-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.tide-action {
+    min-height: 30px;
+    padding: 5px 9px;
+    border: 1px solid rgba(105, 79, 43, 0.55);
+    border-radius: 3px;
+    background: linear-gradient(#f6ecd2, #e2cfa7);
+    color: #45351f;
+    font-family: var(--ui-title-font, Georgia, serif);
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+}
+
+.tide-action:hover:not(:disabled) {
+    border-color: #8d6a34;
+    background: linear-gradient(#fff6dd, #ecd9ae);
+}
+
+.tide-memory {
+    margin-top: 9px;
+    color: #6a5941;
+    font-size: 9px;
+}
+
+.tide-memory summary {
+    cursor: pointer;
+    color: #7b5b32;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+}
+
+.tide-memory ul,
+.tide-tribe-memory {
+    margin: 6px 0 0;
+    padding-left: 16px;
+    line-height: 1.5;
+}
+
+.tide-tribes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.tide-tribe-card {
+    padding: 12px;
+    border: 1px solid rgba(105, 83, 48, 0.4);
+    border-top: 4px solid var(--tide, #5b6b46);
+    border-radius: 5px;
+    background:
+        radial-gradient(ellipse at 12% 0%, color-mix(in srgb, var(--tide) 12%, transparent), transparent 52%),
+        linear-gradient(160deg, rgba(255, 250, 234, 0.84), rgba(227, 209, 174, 0.55));
+}
+
+.tide-tribe-card .command-note {
+    margin: 7px 0;
+    padding: 6px 8px;
+    background: rgba(255, 250, 235, 0.45);
+    font-size: 9px;
+}
+
+.tide-customs {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 3px 9px;
+    margin: 9px 0;
+    font-size: 9px;
+}
+
+.tide-customs dt {
+    color: #7a6548;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.tide-customs dd {
+    margin: 0;
+    color: #4a3a26;
+}
+
+.tide-contact {
+    margin: 7px 0 0;
+    color: #6a5941;
+    font-size: 8.5px;
+}
+
+.tide-tribe-memory {
+    font-size: 8.5px;
+    color: #6a5941;
+}
+
+.tide-section {
+    margin: 18px 0 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--tide-line);
+}
+
+.tide-section h3 {
+    margin: 0 0 4px;
+    font-size: 15px;
+    font-variant: small-caps;
+    letter-spacing: 0.05em;
+}
+
+.tide-scar-list {
+    display: grid;
+    gap: 5px;
+    margin-top: 8px;
+}
+
+.tide-scar {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 6px 9px;
+    border: 1px solid rgba(105, 83, 48, 0.25);
+    border-radius: 3px;
+    background: rgba(255, 250, 235, 0.4);
+}
+
+.tide-scar-mark {
+    flex: 0 0 auto;
+    width: 11px;
+    height: 11px;
+    border: 1px solid #5b4a30;
+    border-radius: 50% 40% 55% 45%;
+    background: #8a7248;
+    opacity: 0.7;
+}
+
+.tide-scar-mark.is-camp { border-radius: 50%; background: #7d6742; }
+.tide-scar-mark.is-field { border-radius: 2px 8px 3px 7px; background: #a08a4b; }
+.tide-scar-mark.is-raid { background: #8a4434; }
+.tide-scar-mark.is-battle { background: #693126; }
+.tide-scar-mark.is-settle { border-radius: 40% 60% 50% 45%; background: #4e6240; }
+
+.tide-scar strong {
+    display: block;
+    color: #493a26;
+    font-size: 9.5px;
+    font-weight: 600;
+}
+
+.tide-scar small {
+    color: #7d6a4d;
+    font-size: 8px;
+}
+
+.tide-scar-list + .command-note,
+.tide-section .command-note {
+    color: #746247;
+    font-size: 9px;
+}
+
+.tide-audio-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+    color: #6a5941;
+    font-size: 9px;
+}
+
+.tide-quiet {
+    margin: 14px 0;
+    padding: 16px;
+    border: 1px solid rgba(105, 83, 48, 0.3);
+    border-radius: 5px;
+    background:
+        radial-gradient(ellipse at 85% 10%, rgba(150, 132, 86, 0.14), transparent 48%),
+        linear-gradient(160deg, rgba(255, 250, 234, 0.68), rgba(229, 214, 183, 0.46));
+}
+
+.tide-quiet h3 {
+    margin: 2px 0 6px;
+    font-size: 20px;
+    font-variant: small-caps;
+}
+
+.command-history-row {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr) auto;
+    gap: 9px;
+    align-items: baseline;
+    padding: 6px 2px;
+    border-bottom: 1px solid rgba(113, 86, 50, 0.22);
+    font-size: 9px;
+}
+
+.command-history-when {
+    color: #7d6647;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.command-history-what {
+    color: #4b3a25;
+}
+
+.command-history-flag {
+    color: #8a6a3a;
+    font-size: 7px;
+    letter-spacing: 0.07em;
+}
+
+.command-footnote {
+    margin: 16px 0 0;
+    padding-top: 8px;
+    border-top: 1px dashed rgba(113, 86, 50, 0.3);
+    color: #837055;
+    font-size: 7.5px;
+    letter-spacing: 0.03em;
+}
+
+@media (max-width: 980px) {
+    .tide-tribes {
+        grid-template-columns: 1fr;
+    }
+
+    .tide-summary {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 560px) {
+    .tide-panel .command-heading {
+        flex-direction: column;
+        gap: 9px;
+    }
+
+    .tide-pressure {
+        width: 100%;
+        min-width: 0;
+        display: flex;
+        align-items: baseline;
+        justify-content: center;
+        gap: 7px;
+        padding: 6px 8px;
+    }
+
+    .tide-pressure strong {
+        font-size: 20px;
+    }
+
+    .tide-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .tide-meters {
+        grid-template-columns: 1fr;
+    }
+
+    .tide-actions {
+        flex-direction: column;
+    }
+
+    .tide-action {
+        width: 100%;
+        min-height: 34px;
+    }
+
+    .tide-audio-row {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .command-history-row {
+        grid-template-columns: 62px minmax(0, 1fr);
+    }
+
+    .command-history-flag {
+        grid-column: 2;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tide-panel * {
+        transition: none !important;
+        animation: none !important;
+    }
+}

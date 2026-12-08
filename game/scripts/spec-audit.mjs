@@ -1124,7 +1124,7 @@ const SYSTEM_SPECS = [
             { file: "docs/SAVE_LOAD_DERIVED_VIEWS.md", symbol: "management", role: "contract" }
         ], tests: ["tests/browser/save-load-derived-views.mjs", "tests/ui/master-ui-contract.test.js"] },
         { id: "3.14.3", label: "Additive fields and nested DTOs survive without a schema bump", evidence: [
-            { file: "js/core/save-validation.js", symbol: "SAVE_SCHEMA_VERSION = 15", role: "version guard" },
+            { file: "js/core/save-validation.js", symbol: "SAVE_SCHEMA_VERSION = 16", role: "version guard" },
             { file: "js/core/save-runtime.js", symbol: "createSaveSnapshot", role: "save path" },
             { file: "tests/systems/save-load-derived-views.test.js", symbol: "legacy", role: "legacy defaults" }
         ], tests: ["tests/systems/save-load-derived-views.test.js"] }

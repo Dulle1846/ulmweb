@@ -7,6 +7,7 @@ import { validateSettlementOwnersSnapshot } from "../systems/settlement-owners.j
 import { validateCitySnapshot } from "../systems/logistics.js";
 import { validateResourceGeographySnapshot } from "../systems/resource-geography.js";
 import { validateForestFaunaSnapshot } from "../systems/forest-fauna.js";
+import { validateGoblinTideSnapshot } from "../systems/goblin-tide.js";
 import { validateForestGatheringSnapshot } from "../systems/forest-gathering.js";
 import { validateForestSuccessionSnapshot } from "../systems/forest-succession.js";
 import { validateTreeVegetationSnapshot } from "../systems/tree-vegetation.js";
@@ -45,7 +46,7 @@ import { DIPLOMACY_MISSION_LIMIT, DIPLOMACY_MISSION_GOALS, DIPLOMACY_MISSION_STA
 import { ROYAL_CURRICULA, ROYAL_EDUCATION_HISTORY_LIMIT, ROYAL_EDUCATION_LIMIT, ROYAL_EDUCATION_STAGES } from "../systems/royal-education.js";
 import { resolveWorldDimensions } from "../world/terrain-model.js";
 
-export const SAVE_SCHEMA_VERSION = 15;
+export const SAVE_SCHEMA_VERSION = 16;
 
 const RESOURCE_KEYS = Object.freeze(["wood", "stone", "gold", "food"]);
 const RESOURCE_KEY_SET = new Set(RESOURCE_KEYS);
@@ -239,6 +240,7 @@ export function validateSaveSnapshot(snapshot) {
     if (snapshot.forestLegacy !== undefined) validateDomainSnapshot(snapshot.forestLegacy, "forestLegacy", validateForestLegacySnapshot);
     if (snapshot.biomeFrontiers !== undefined) validateDomainSnapshot(snapshot.biomeFrontiers, "biomeFrontiers", validateBiomeFrontierSnapshot);
     if (snapshot.forestFauna !== undefined) validateDomainSnapshot(snapshot.forestFauna, "forestFauna", validateForestFaunaSnapshot);
+    if (snapshot.goblinTide !== undefined) validateDomainSnapshot(snapshot.goblinTide, "goblinTide", validateGoblinTideSnapshot);
     if (snapshot.forestGathering !== undefined) validateDomainSnapshot(snapshot.forestGathering, "forestGathering", validateForestGatheringSnapshot);
     if (snapshot.forestSuccession !== undefined) validateDomainSnapshot(snapshot.forestSuccession, "forestSuccession", validateForestSuccessionSnapshot);
     if (snapshot.treeVegetation !== undefined) validateDomainSnapshot(snapshot.treeVegetation, "treeVegetation", validateTreeVegetationSnapshot);

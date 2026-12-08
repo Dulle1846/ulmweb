@@ -13,6 +13,7 @@ import { updateMinimap } from "../presentation/rendering/minimap.js";
 import { flushPresentationEffects } from "../presentation/effects.js";
 import { forestReferenceScene } from "../systems/forest-presentation.js";
 import { setForestScene } from "../core/forest-ambience.js";
+import { goblinTideAudioScene, goblinTideCueText } from "../systems/goblin-tide.js";
 
 let loopStarted=false;
 let lastRenderTimestamp=0;
@@ -162,7 +163,14 @@ function gameLoop(timestamp){
    if(!worldOccluded&&state.hasStarted&&timestamp-lastForestAudioAt>=1800){
     lastForestAudioAt=timestamp;
     const scene=forestReferenceScene();
-    if(scene.available)setForestScene(scene.profile,scene);
+    // The tide is a second, saved audio reading. A wood still owns its bed and
+    // birds; near a band the same scheduler shares its turns with drums and a
+    // low drone. On open road with no wood the drone is the entire bed, so the
+    // migration remains audible wherever it crosses.
+    const tide=goblinTideAudioScene();
+    const tideLayer={...tide,text:goblinTideCueText(tide)};
+    if(scene.available||tide.intensity>0.04)setForestScene(scene.available?scene.profile:null,{...scene,tide:tideLayer});
+    else setForestScene(null,{...scene,tide:tideLayer});
    }
    // Simulation and camera updates stay smooth, while expensive world drawing
    // follows the selected 60/30 FPS cap. A sub-millisecond tolerance avoids

@@ -17,6 +17,7 @@ export const MANAGEMENT_TABS = Object.freeze([
     Object.freeze({ id: "biome", label: "BIOMES", icon: "crown" }),
     Object.freeze({ id: "forest", label: "FORESTS", icon: "book" }),
     Object.freeze({ id: "hazards", label: "HAZARDS", icon: "scales" }),
+    Object.freeze({ id: "migrations", label: "MIGRATIONS", icon: "dragon" }),
     Object.freeze({ id: "water", label: "WATER", icon: "scales" }),
     Object.freeze({ id: "decisions", label: "DECISIONS", icon: "seal" }),
     Object.freeze({ id: "cards", label: "CARDS", icon: "cards" }),

@@ -16,6 +16,7 @@ import { getServiceBuildingsForOverlay } from '../../systems/settlement.js';
 import { getLogisticsSnapshot, getCarriersForRender } from '../../systems/logistics.js';
 import { worldWidth,worldHeight } from '../../world/world.js';
 import { drawWeatherOverlay } from './weather-overlay.js';
+import { drawGoblinTide } from './goblin-tide-render.js';
 import { drawDaylightOverlay } from './daylight.js';
 import {
     aerialPerspectiveFor, ambientFade, ambientKind, beginOpticalFrame, drawAerialPerspective,
@@ -371,6 +372,9 @@ export function drawWorld() {
     });
     drawConstructionSites(ctx,zoom,camera,canvas);
     drawCarriers(ctx,zoom,camera,canvas);
+    // The tide is painted above the terrain and below particles. It is a
+    // bounded read of saved bands and scars, never a second source of state.
+    drawGoblinTide(ctx, canvas, camera, zoom, tick);
 
     // ── Card placement preview ───────────────────────────────
     if (!state.cardPreview || isForestSightVisible(state.cardPreview.tx + 0.5, state.cardPreview.ty + 0.5)) {

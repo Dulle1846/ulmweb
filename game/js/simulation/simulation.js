@@ -34,6 +34,7 @@ import { updateConstruction } from "../systems/construction.js";
 import { regrowForests } from "../systems/resource-geography.js";
 import { updateFields } from "../systems/fields.js";
 import { updateForestFauna } from "../systems/forest-fauna.js";
+import { updateGoblinTide, updateGoblinTideYear } from "../systems/goblin-tide.js";
 import { updateForestSuccession } from "../systems/forest-succession.js";
 import { updateTreeVegetation } from "../systems/tree-vegetation.js";
 import { updateGeology } from "../systems/geology.js";
@@ -166,6 +167,10 @@ const ANNUAL_TASKS = [
     // regeneration, extraction pressure, pollination, predation, migration and
     // regional trade. The pass is skipped entirely when no atlas is present.
     { name: "biomeAtlas", run(annual) { annual.biomeAtlas = updateBiomeAtlasAnnual(); } },
+    // The tide reads the settled regional ecology and the year's stores. It
+    // spawns or settles at most one new band per year; daily movement remains
+    // in its own bounded pass below.
+    { name: "goblinTideYear", run(annual) { annual.goblinTideYear = updateGoblinTideYear(); } },
     // 1.2.23.1.271–300: one bounded legacy pass per year. It runs after the
     // atlas so every regional consequence reads the same settled ecology.
     { name: "forestLegacy", run(annual) { annual.forestLegacy = updateForestLegacy(); } },
@@ -238,6 +243,7 @@ function createAnnualMaintenance() {
         winterAnnual: null,
         environmentalHazards: null,
         biomeAtlas: null,
+        goblinTideYear: null,
         water: null
     };
 }
@@ -538,6 +544,10 @@ function finishDailyEconomy() {
 }
 
 function finishDailyRealm() {
+    // One bounded tide pass per day: at most six bands move, forage and
+    // negotiate. It runs after the economy and garrison settled so a raid
+    // reads the same stores and strength the player sees.
+    updateGoblinTide();
     checkRandomEvents();
     updateWeather(); updateMorale(); updateMarket(); updateEconomy(); updateRealmCycle(); updateHealth(); updateAmbitions();
     // Endless ages advance once per 25 years. A collapse is a recoverable

@@ -51,6 +51,11 @@ export const SAVE_SCHEMA_MIGRATIONS = Object.freeze({
         // legacy realm keeps its diplomacy and settlements; the new layer is
         // derived quietly on the next annual survey instead of inventing routes.
         if(snapshot.worldMap===undefined)snapshot.worldMap=null;
+    },
+    15:snapshot=>{
+        // Schema 16 adds the goblin tide. A legacy realm begins with a quiet
+        // road; the first wave enters from the normal seasonal pressure.
+        if(snapshot.goblinTide===undefined)snapshot.goblinTide=null;
     }
 });
 

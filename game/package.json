@@ -1,6 +1,6 @@
 {
   "name": "kings-and-cards",
-  "version": "3.113.27",
+  "version": "3.114.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -25,6 +25,7 @@
     "test:savanna-reference": "node tests/browser/savanna-reference.mjs",
     "test:start-cinematic": "node tests/browser/start-cinematic.mjs",
     "test:forest-reference": "node tests/browser/forest-reference.mjs",
+    "test:goblin-tide": "node tests/browser/goblin-tide.mjs",
     "test:regional-forest-reference": "node tests/browser/regional-forest-reference.mjs",
     "test:forest-dynamics-live": "node tests/browser/forest-dynamics-live-proof.mjs",
     "test:grove-atelier": "node tests/browser/grove-atelier.mjs",

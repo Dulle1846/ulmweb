@@ -17,6 +17,7 @@ import { restoreRoads, serializeRoads } from "../systems/roads.js";
 import { restoreSettlementOwners, serializeSettlementOwners } from "../systems/settlement-owners.js";
 import { restoreResourceGeography, serializeResourceGeography } from "../systems/resource-geography.js";
 import { restoreForestFauna, serializeForestFauna } from "../systems/forest-fauna.js";
+import { restoreGoblinTide, serializeGoblinTide } from "../systems/goblin-tide.js";
 import { restoreForestGathering, serializeForestGathering } from "../systems/forest-gathering.js";
 import { restoreForestSuccession, serializeForestSuccession } from "../systems/forest-succession.js";
 import { restoreTreeVegetation, serializeTreeVegetation } from "../systems/tree-vegetation.js";
@@ -241,6 +242,7 @@ export function createSaveSnapshot() {
         roads: serializeRoads(),
         resourceGeography: serializeResourceGeography(),
         forestFauna: serializeForestFauna(),
+        goblinTide: serializeGoblinTide(),
         forestGathering: serializeForestGathering(),
         forestSuccession: serializeForestSuccession(),
         treeVegetation: serializeTreeVegetation(),
@@ -336,6 +338,7 @@ export function restoreSaveSnapshot(snapshot) {
     restoreRoads(snapshot.roads);
     restoreResourceGeography(snapshot.resourceGeography);
     restoreForestFauna(snapshot.forestFauna);
+    restoreGoblinTide(snapshot.goblinTide);
     restoreForestGathering(snapshot.forestGathering);
     restoreForestSuccession(snapshot.forestSuccession);
     restoreTreeVegetation(snapshot.treeVegetation);

@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Release line:** `3.113.27` (the live `/version.json` is authoritative for the deployed commit)
-**Next development line:** `3.113.27-dev`
+**Release line:** `3.114.0` (the live `/version.json` is authoritative for the deployed commit)
+**Next development line:** `3.114.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -10,19 +10,32 @@
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and same-run CI links; the matrix proof may name an earlier runtime head.
 
 <!-- release-facts:start -->
-**Release facts (generated from `release-manifest.json`):**
-
-**Version:** `3.113.27` · **runtime commit:** [`310526a`](https://github.com/Dulle1846/ulmweb/commit/310526a384745cf4ef363e3ee9a9fa780d904589) · **full suite:** 1999/1999 passed
-
-**Runtime deploy:** [run 47909896184](https://github.com/Dulle1846/ulmweb/actions/runs/47909896184) attempt 1 · **full browser matrix:** [run 47909896254](https://github.com/Dulle1846/ulmweb/actions/runs/47909896254) attempt 1
-
-| Proof viewport | Coverage | Artifacts |
-|---|---|---|
-| desktop 1000×700 | 60 frames · p95 17.5 / 17 / 16.9 ms | [JSON](/proofs/optical-quality-live-3.113.27-1000x700.json) · [sheet](/proofs/optical-quality-live-3.113.27-1000x700.png) |
-| portrait 390×844 | 60 frames · p95 20.1 / 17.2 / 17.1 ms | [JSON](/proofs/optical-quality-live-3.113.27-390x844.json) · [sheet](/proofs/optical-quality-live-3.113.27-390x844.png) |
-
-`/version.json` is authoritative for the live docs/test head; `release-manifest.json` is the single source for version, proven runtime commit, test count, deploy/matrix identities and both proofs. The runtime deploy above is the deployment that first shipped this runtime; a later docs/test-head deployment serves the same runtime and is identified by the live receipt.
+_Release facts are not finalized yet. The deploy writes them from `release-manifest.json`._
 <!-- release-facts:end -->
+
+## 3.114.0 — The Goblin Tide
+
+Three authored goblin peoples now cross the same saved world the realm uses.
+Each band is one aggregate population with warriors, foragers, scouts, young,
+elders, hunger, fear, cohesion, morale, fatigue, loot and a remembered route;
+the simulation never creates thousands of entity objects. A daily pass moves all
+bands at the six-band cap over passable ground, forages real forest herds, strips
+real field growth only when the band is hungry, takes real stores when the
+garrison cannot answer, camps, leaves scars and fades after settling or breaking.
+Routes are deterministic from the world seed and every waypoint is snapped to
+land; building footprints and the tribe's own recent battlefields push the road
+elsewhere.
+
+The new **MIGRATIONS** deck shows pressure, each band's condition and threat,
+tribe regard and memory, marks on the land and the crossing record. Four real
+exchanges are offered: tribute, guidance away from the capital, a garrison
+drive and barter once regard is earned. The map paints a bounded layer of
+little figures, camp rings, a saved trampled trail, route ink and fading scars;
+the ambience adds a
+low drone, drums and a three-note horn or reed motif as the nearest band
+approaches, with the forest bed keeping its own cues. A first contact also
+raises the HUD warning with a direct link to MIGRATIONS. The layer is saved as
+schema 16 and older realms migrate to a quiet road.
 
 ## 3.113.27 — One daylight reading for every optical pass
 

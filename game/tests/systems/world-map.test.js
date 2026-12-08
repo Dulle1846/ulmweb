@@ -460,11 +460,12 @@ test("a legacy world map without charter fields loads as crown rule and normaliz
     assert.equal(snapshot.regions.find(region => region.id === "crown-march").levy, snapshot.regions.find(region => region.id === "crown-march").levyBase);
 });
 
-test("schema 15 migrates a legacy realm to a quiet world map and keeps it savable", () => {
+test("schema 16 migrates a legacy realm to a quiet world map and keeps it savable", () => {
     const legacy = migrateSaveSnapshot({ saveSchemaVersion: 14 });
-    assert.equal(SAVE_SCHEMA_VERSION, 15);
-    assert.equal(legacy.saveSchemaVersion, 15);
+    assert.equal(SAVE_SCHEMA_VERSION, 16);
+    assert.equal(legacy.saveSchemaVersion, 16);
     assert.equal(legacy.worldMap, null);
+    assert.equal(legacy.goblinTide, null);
     const quiet = normalizeWorldMapSnapshot(legacy.worldMap);
     assert.equal(quiet.routes.length, 0);
     assert.equal(quiet.lastUpdateYear, 0);

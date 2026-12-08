@@ -1,27 +1,13 @@
 {
   "schemaVersion": 1,
   "app": "kings-and-cards",
-  "finalized": true,
-  "version": "3.113.27",
+  "finalized": false,
+  "version": "3.114.0",
   "branch": "ulmweb-branch",
   "productionUrl": "https://kings-and-cards.pages.dev",
   "repository": "Dulle1846/ulmweb",
   "serverUrl": "https://github.com",
-  "runtime": {
-    "commit": "310526a384745cf4ef363e3ee9a9fa780d904589",
-    "deployRunId": "47909896184",
-    "deployRunAttempt": "1",
-    "matrixRunId": "47909896254",
-    "matrixRunAttempt": "1",
-    "tests": {
-      "tests": 1999,
-      "pass": 1999,
-      "fail": 0,
-      "skipped": 0,
-      "cancelled": 0,
-      "todo": 0
-    }
-  },
+  "runtime": null,
   "proofs": {
     "desktop": {
       "viewport": {

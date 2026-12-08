@@ -50,7 +50,9 @@ import { invalidateForestAtlasSurvey, renderForestAtlasPanel, renderForestAtlasP
 import { rememberGroveStudy } from "./grove/grove-element.js";
 import { afforestForestRegion, buildForestInstitution, designateForestMonument, fundCitizenScience, protectForestRegion, reintroduceForestSpecies, setForestConservationLaw } from "../systems/forest-legacy.js";
 import { advanceBiomeFrontierOrder, collectBiomeFrontierNote, craftBiomeFrontierGood, runBiomeFrontierAction, sellBiomeFrontierGood, sellBiomeFrontierIdentityGood } from "../systems/biome-frontiers.js";
-import { previewForestAmbience } from "../core/forest-ambience.js";
+import { previewForestAmbience, previewGoblinTideAmbience } from "../core/forest-ambience.js";
+import { barterWithGoblins, driveOffGoblinWave, goblinTideAudioScene, goblinTideCueText, guideGoblinWave, offerGoblinTribute } from "../systems/goblin-tide.js";
+import { renderMigrationPanel, renderMigrationPanelParts } from "./migration-panel.js";
 import { forestPresentationProfile } from "../world/forest-presentation.js";
 import { forestMapFilters, forestPresentationSummary, resetForestMapFilters, setForestMapFilter } from "../systems/forest-presentation.js";
 import { timberMarketSummary, sellRegionalTimber, TIMBER_SALE_LOT } from "../systems/regional-timber-market.js";
@@ -134,6 +136,7 @@ const PANEL_PART_RENDERERS=new Map([
  ["espionage",()=>espionageParts()],
  ["forest",()=>renderForestAtlasPanelParts()],
  ["hazards",()=>renderHazardPanelParts()],
+ ["migrations",()=>renderMigrationPanelParts()],
  ["resources",()=>resourcesParts()],
  ["buildings",()=>buildingsParts()],
  ["city",()=>renderCityPanelParts()],
@@ -2181,7 +2184,7 @@ function render(resetScroll=false){
  // inherit the previous frame's hidden state; otherwise the whole atlas stays
  // invisible even though its sixty cards are in the DOM.
  else panel.style.visibility="";
- const renderers={kingdom,government,politics,nobility:nobilityPanel,diplomacy,worldmap:renderWorldMapPanel,espionage:espionagePanel,decisions,cards,economy,resources,buildings,city,military,health:healthPanel,faith:faithPanel,justice:justicePanel,research:researchPanel,endeavours:()=>renderEndeavoursPanel(endeavourFunding),population:renderPopulationPanel,dynasty,creatures,biome:renderBiomePanel,forest:renderForestAtlasPanel,hazards:renderHazardPanel,water:renderWaterPanel,chronicle,atelier:renderAiChroniclePanel,explore:renderExpeditionsPanel};
+ const renderers={kingdom,government,politics,nobility:nobilityPanel,diplomacy,worldmap:renderWorldMapPanel,espionage:espionagePanel,decisions,cards,economy,resources,buildings,city,military,health:healthPanel,faith:faithPanel,justice:justicePanel,research:researchPanel,endeavours:()=>renderEndeavoursPanel(endeavourFunding),population:renderPopulationPanel,dynasty,creatures,biome:renderBiomePanel,forest:renderForestAtlasPanel,hazards:renderHazardPanel,migrations:renderMigrationPanel,water:renderWaterPanel,chronicle,atelier:renderAiChroniclePanel,explore:renderExpeditionsPanel};
  // A new tab starts at its title, not at the scroll offset of the previous
  // panel. Reset the old, already-laid-out view before inserting the new DOM:
  // assigning scrollTop after innerHTML forces a synchronous layout of the
@@ -2319,6 +2322,10 @@ function act(b){ const a=b.dataset.command,v=b.dataset.value;let r={ok:false,rea
   const building=state.entities.find(item=>!item.dead&&String(item.id)===String(v));
   r=building?placeManualOrder(building,b.dataset.manualOrder,b.dataset.good,Number(b.dataset.quantity)):{ok:false,reason:"building-not-found"};
  }
+ else if(a==="tide-tribute")r=offerGoblinTribute(v);
+ else if(a==="tide-guide")r=guideGoblinWave(v);
+ else if(a==="tide-drive")r=driveOffGoblinWave(v);
+ else if(a==="tide-barter")r=barterWithGoblins(v);
  else if(a==="hazard-prepare")r=prepareForHazardSeason();
  else if(a==="hazard-treat")r=treatHazardCasualties();
  else if(a==="hazard-cleanse")r=cleanseHazardCorruption();
@@ -2406,6 +2413,7 @@ function act(b){ const a=b.dataset.command,v=b.dataset.value;let r={ok:false,rea
   else if(a.startsWith("special-biome-"))toast("RARE BIOME UPDATED");
   else if(a.startsWith("biome-"))toast(String(r.message||"BIOME ATLAS UPDATED").toUpperCase());
   else if(a.startsWith("hazard-"))toast(String(r.message||"HAZARD RESPONSE RECORDED").toUpperCase());
+  else if(a.startsWith("tide-"))toast(String(r.message||r.reason||"TIDE EXCHANGE RECORDED").replaceAll("-"," ").toUpperCase());
   else if(a==="open-atelier")toast("ATELIER OPEN");
   else if(a==="show-active-event")toast("ISSUE OPENED");
   else toast("DECISION RECORDED");
@@ -3056,6 +3064,15 @@ $("command-panel-content")?.addEventListener("click",e=>{
    const result=mediateForestConflict(cultureMediate.dataset.cultureMediate);
    if(result.ok){toast("WOOD-RIGHT DISPUTE SETTLED · "+result.conflict.label);renderUI();render();}
    else toast(String(result.reason||"MEDIATION FAILED").toUpperCase());
+   return;
+  }
+  // A tide preview is a real gesture. It deliberately bypasses the forest bed
+  // so a player on an empty road still hears the drums and the horn.
+  const tideCue=e.target.closest('[data-command="tide-ambience"]');
+  if(tideCue){
+   const scene=goblinTideAudioScene();
+   const cue=previewGoblinTideAmbience({...scene,text:goblinTideCueText(scene)}, scene.waveName||"empty-road");
+   toast(String(cue.text||"THE ROAD IS QUIET").toUpperCase());
    return;
   }
   const forestTipTarget=e.target.closest("[data-forest-tip]");

@@ -56,6 +56,26 @@ export function getRealmWarningSnapshot() {
     if (state.raidActive) {
         entries.push(entry("raid", "RAID", "Hostiles are inside the realm", "military"));
     }
+    const tideWaves = (state.goblinTide?.waves || []).filter(wave => wave && wave.stage !== "broken");
+    if (tideWaves.length) {
+        const king = (state.entities || []).find(entity => entity && !entity.dead && entity.isKing);
+        const nearest = tideWaves.reduce((best, wave) => {
+            if (!best) return wave;
+            const dx = (Number(wave.x) || 0) - Number(king?.x ?? state.worldW / 2);
+            const dy = (Number(wave.y) || 0) - Number(king?.y ?? state.worldH / 2);
+            const bx = (Number(best.x) || 0) - Number(king?.x ?? state.worldW / 2);
+            const by = (Number(best.y) || 0) - Number(king?.y ?? state.worldH / 2);
+            return Math.hypot(dx, dy) < Math.hypot(bx, by) ? wave : best;
+        }, null);
+        const distance = Math.round(Math.hypot(
+            (Number(nearest.x) || 0) - Number(king?.x ?? state.worldW / 2),
+            (Number(nearest.y) || 0) - Number(king?.y ?? state.worldH / 2)
+        ));
+        const mouths = tideWaves.reduce((sum, wave) => sum + Math.max(0, Math.round(Number(wave.population) || 0)), 0);
+        entries.push(entry("goblin-tide", "GOBLIN TIDE · " + String(nearest.name || "A band").toUpperCase(),
+            tideWaves.length + " band" + (tideWaves.length === 1 ? "" : "s") + " · nearest " + distance + " tiles · " + mouths + " mouths",
+            "migrations"));
+    }
 
     const damage = getRealmDamageSnapshot();
     if (damage.damaged > 0) {

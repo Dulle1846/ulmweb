@@ -224,7 +224,7 @@ test("nested campaign and contract DTOs survive the same real save path", () => 
 });
 
 test("a synthetic legacy snapshot gains bounded additive defaults without a schema bump", () => {
-    assert.equal(SAVE_SCHEMA_VERSION, 15, "item 30 must not bump the save schema");
+    assert.equal(SAVE_SCHEMA_VERSION, 16, "the tide is the only schema-16 addition");
     const { sawmill } = setupRealm();
     sawmill.sawProfile = "old-saw";
     sawmill.forestMode = "old-mode";

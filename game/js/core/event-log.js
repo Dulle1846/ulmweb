@@ -6,14 +6,14 @@ import { appendTimelineEvent } from "./event-timeline.js";
 const TIMELINE_CATEGORY = Object.freeze({
     realm: "COURT", dynasty: "COURT", issue: "COURT", resolution: "COURT",
     family: "PEOPLE", population: "PEOPLE", death: "PEOPLE", health: "DISASTER",
-    military: "WAR", warfare: "WAR", raid: "WAR", diplomacy: "COURT",
+    military: "WAR", warfare: "WAR", raid: "WAR", tide: "WAR", diplomacy: "COURT",
     economy: "ECONOMY", trade: "ECONOMY", faith: "FAITH", justice: "COURT",
     nature: "NATURE", weather: "NATURE", disaster: "DISASTER", creature: "NATURE",
     chronicle: "COURT", milestone: "COURT"
 });
 
 function timelineSeverity(kind) {
-    if (kind === "milestone" || kind === "dynasty" || kind === "warfare" || kind === "raid") return 3;
+    if (kind === "milestone" || kind === "dynasty" || kind === "warfare" || kind === "raid" || kind === "tide") return 3;
     if (kind === "death" || kind === "issue" || kind === "resolution" || kind === "military") return 2;
     return 1;
 }
