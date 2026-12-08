@@ -248,3 +248,19 @@ test("save-runtime carries optional nested campaign and contract DTOs without a 
     assert.deepEqual(normalizeMilitaryState(legacy.military).campaigns.active, []);
     assert.deepEqual(normalizeNobilityState(legacy.nobility).contracts.active, []);
 });
+
+test("a theatre offered by the world panel keeps its real name when the aim is opened", () => {
+    startRealm();
+    // The live game never fills state.worldMap.kingdoms: the WORLD panel builds
+    // its theatres from DIPLOMATIC_REALMS. Aiming at one of those used to store the
+    // raw id as the display name, so the campaign card, the log and the world map
+    // read "northmere" instead of "Northmere Guild".
+    state.worldMap = { kingdoms: [] };
+    const aimed = aimCampaign({ aim: "watch", theatre: "northmere" });
+    assert.equal(aimed.ok, true, aimed.reason);
+    assert.notEqual(aimed.campaign.theatreName, "northmere", "the raw theatre id must not be shown as the name");
+    assert.match(aimed.campaign.theatreName, /Northmere/, "the campaign carries the realm name the player chose");
+    const committed = commitCampaign(aimed.campaign.id);
+    assert.equal(committed.ok, true, committed.reason);
+    assert.ok(Number.isFinite(committed.campaign.power), "the contract prices a real theatre");
+});

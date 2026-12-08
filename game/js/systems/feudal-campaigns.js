@@ -9,6 +9,8 @@ import { state } from "../core/state.js";
 import { rand } from "../core/random.js";
 import { addLog } from "../core/event-log.js";
 import { addResource } from "./resources.js";
+import { DIPLOMATIC_REALMS } from "./diplomacy-config.js";
+import { getWorldMapSnapshot } from "./world-map.js";
 import { recordResourceMovement } from "./goods-book.js";
 
 export const CAMPAIGN_GOAL = 100;
@@ -333,12 +335,16 @@ export function aimCampaign({ aim, theatre, houseId = null } = {}) {
     let sequence = campaigns.aimsOpened + 1;
     let id = "campaign-" + yearNow() + "-" + sequence;
     while (campaigns.active.some(entry => entry.id === id)) id = "campaign-" + yearNow() + "-" + (++sequence);
-    const kingdom = (state.worldMap?.kingdoms || []).find(entry => String(entry.id) === theatreId);
+    // Theatres are the diplomatic realms the WORLD panel offers, and that panel
+    // builds them from DIPLOMATIC_REALMS - they are not stored in state.worldMap.
+    // Reading the snapshot's own source keeps the campaign card, the log and the
+    // world map showing "Northmere Guild" instead of the raw id "northmere".
+    const theatreName = DIPLOMATIC_REALMS.find(entry => String(entry.id) === theatreId)?.name || theatreId;
     const campaign = normalizeCampaign({
         id,
         aim,
         theatre: theatreId,
-        theatreName: kingdom?.name || theatreId,
+        theatreName,
         houseId: house ? house.id : null,
         houseName: house ? house.familyName : null,
         stage: "aim",
@@ -380,9 +386,13 @@ export function commitCampaign(id) {
             to: { kind: "campaign", id: campaign.id }
         });
     }
-    const kingdom = (state.worldMap?.kingdoms || []).find(entry => String(entry.id) === campaign.theatre);
-    const contested = Math.max(0, Number(kingdom?.contested) || 0);
-    const control = clamp(Number(kingdom?.control) || 50, 0, 100);
+    // The theatre's contested count and control live in the world-map snapshot,
+    // which is what the campaign panel shows when the aim is chosen. Reading
+    // state.worldMap.kingdoms returned nothing, so every contract priced its
+    // frontier at control 50 and contested 0 whatever the player had selected.
+    const theatre = getWorldMapSnapshot().kingdoms.find(entry => String(entry.id) === campaign.theatre);
+    const contested = Math.max(0, Number(theatre?.contested) || 0);
+    const control = clamp(Number(theatre?.control) ?? 50, 0, 100);
     campaign.stage = "committed";
     campaign.committedYear = yearNow();
     campaign.power = clamp(power, 0, 1000);
