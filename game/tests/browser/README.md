@@ -274,32 +274,25 @@ configured directory for review.
 
 ## CI
 
-`.github/workflows/game-browser-e2e.yml` runs on pull requests and on pushes to
-`ulmweb-branch`, installs the pinned dependency, caches Chromium, runs the
-verified `--with-deps` setup, and then runs `npm run test:e2e`. Screenshots from the
-responsive review are uploaded even when the test fails. Documentation-only
-pushes to `ulmweb-branch` skip this nine-minute browser matrix; the deploy
-workflow still runs `npm test` and moves the production marker to that HEAD.
+A push to `ulmweb-branch` runs exactly one full `npm test` job and one browser
+job. The browser job in `.github/workflows/game-browser-e2e.yml` installs the
+pinned dependency, caches Chromium, runs the verified `--with-deps` setup and
+`npm run test:e2e`, and uploads the responsive screenshots even on failure. The
+production deploy waits for that first-attempt browser run; it does not run a
+second E2E copy. Duplicate push checks in the review workflows are disabled, so
+a commit no longer gets four copies of the same suite or an extra row of red Xs.
+Documentation-only pushes still move production without a runtime browser run,
+as before.
 
-After a successful E2E run, the job runs one Forester stewardship step per
-seed, each with its own six-minute timeout and 330,000 ms budget. A final
-verifier reads all three reports, requires seeds `20261108`, `7` and `99` with
-ten complete years each, a fully grown forest, no page/console errors, and at
-least two distinct harvest totals; it writes a summary and fails the job if any
-report is missing or partial. The reports, screenshots and logs are uploaded as
-`kings-and-cards-forester-stewardship-longrun`.
-
-After the E2E step, the same job generates the four-season, four-zoom terrain
-reference, the 400-day season audit, the climate matrix/live check and the
-forest formation/season reference into `$RUNNER_TEMP/terrain-reference`. It
-uploads `contact-sheet.png`, `season-transition.png`, `tree-seasons.png`,
-`reference.json`, `season-year.json`, `climate-reference.png`,
-`climate-reference.json`, `climate-live.png`, `climate-live.json`,
-`climate-live/*.png`, `forest-reference.png`, `forest-seasons.png` and
-`forest-reference.json` as the `kings-and-cards-terrain-reference` artifact.
-All four generation steps also run when the E2E step fails, so a failed
-gameplay run still produces the visual surface report and the weather/foliage
-records.
+The deeper references are preserved on the nightly schedule or a manual
+`Game Browser E2E` dispatch. That includes the three-seed ten-year Forester audit
+(seeds `20261108`, `7` and `99`, each with its own six-minute timeout and
+330,000 ms budget), the four-season terrain reference, the 400-day season audit,
+the climate matrix/live check, the forest formation/season reference, the live
+hazard/swamp/mountain proofs, the optical proof, the 20-year endurance audit and
+the swamp cold-start comparison. They are not on the push critical path, so a
+routine deploy finishes in minutes instead of waiting for the long cold-start
+chain.
 
 
 ## Low-end performance audit

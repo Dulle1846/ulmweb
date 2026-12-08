@@ -97,7 +97,6 @@ export function verifyDeploymentReceipt({
     assert(receipt.browserE2E.command === "npm run test:e2e", "the browser E2E command must be npm run test:e2e.");
     assert(typeof receipt.browserE2E.scope === "string" && receipt.browserE2E.scope.length > 0, "the browser E2E scope must be explicit.");
     assert(typeof receipt.browserE2E.job === "string" && receipt.browserE2E.job.length > 0, "the browser E2E job must be named.");
-    assert(receipt.browserE2E.runUrl === runUrl, "the browser E2E link does not match the deploy run.");
     assert(receipt.fullSuite.runUrl === runUrl, "the full-suite link does not match the deploy run.");
 
     const matrix = receipt.fullMatrix;
@@ -117,6 +116,8 @@ export function verifyDeploymentReceipt({
     assert(String(matrix.runAttempt) === "1", "the passed full matrix must be a first-attempt run.");
     assert(matrix.runUrl === `${ci.serverUrl}/${ci.repository}/actions/runs/${matrix.runId}`,
         "the full matrix link does not match its run provenance.");
+    assert(receipt.browserE2E.runUrl === matrix.runUrl,
+        "the browser E2E link does not match the first-attempt browser run.");
     assert(matrix.checksUrl === `${ci.serverUrl}/${ci.repository}/commit/${runtimeHeadSha}/checks`,
         "the full matrix needs the exact runtime-head checks link.");
     assert(String(matrix.runId) !== String(ci.runId), "the full matrix must be a separate workflow run.");

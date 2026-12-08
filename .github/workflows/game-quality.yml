@@ -1,12 +1,9 @@
 name: Game Quality
 
+# Pushes to the production branch are certified once by the deploy workflow.
+# This workflow stays on pull requests so review gets an independent suite
+# without adding a second red full-test job to every production commit.
 on:
-  push:
-    branches:
-      - ulmweb-branch
-    paths:
-      - "game/**"
-      - ".github/workflows/game-quality.yml"
   pull_request:
     branches:
       - ulmweb-branch

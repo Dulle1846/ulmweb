@@ -16,6 +16,8 @@ permissions:
 
 concurrency:
   group: kings-cards-pages-production
+  # Keep each commit's check instead of turning an older commit red with a
+  # cancellation. The pipeline is now short enough that queuing is bounded.
   cancel-in-progress: false
 
 jobs:
@@ -90,44 +92,10 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
-  browser-proof:
-    name: Browser gameplay and Grove Atelier proof
-    runs-on: ubuntu-24.04
-    timeout-minutes: 35
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up cached browser dependencies
-        uses: ./.github/actions/setup-game-e2e
-
-      - name: Run the standard browser E2E suite
-        working-directory: game
-        timeout-minutes: 30
-        run: |
-          set +e
-          set -o pipefail
-          npm run test:e2e 2>&1 | tee "$RUNNER_TEMP/browser-e2e.log"
-          code=$?
-          exit "$code"
-
-      - name: Upload browser proof artifacts
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: kings-and-cards-browser-proof
-          path: |
-            ${{ runner.temp }}/browser-e2e.log
-            game/artifacts/grove-atelier/grove-atelier.json
-            game/artifacts/grove-atelier/*.png
-            /tmp/kac-ui-viewport-review/*.png
-          if-no-files-found: warn
-          retention-days: 7
-
   matrix-proof:
-    name: Require the first-attempt full browser matrix
+    name: Require the first-attempt browser gate
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 20
     permissions:
       contents: read
       actions: read
@@ -154,12 +122,14 @@ jobs:
           GITHUB_SHA: ${{ github.sha }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_EVENT_BEFORE: ${{ github.event.before }}
-          MATRIX_WAIT_MS: "2700000"
+          # The push matrix is now the single browser E2E job; a missing or
+          # slow run should fail the deploy quickly, not hold it for 45 min.
+          MATRIX_WAIT_MS: "900000"
         run: node game/scripts/wait-for-browser-matrix.mjs
 
   deploy:
     name: Deploy production to Cloudflare Pages
-    needs: [test-and-build, browser-proof, matrix-proof]
+    needs: [test-and-build, matrix-proof]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # The legacy "Production" environment is restricted to a retired branch so
@@ -225,8 +195,9 @@ jobs:
         env:
           RUNTIME_DIR: ${{ runner.temp }}/kings-and-cards-runtime
           FULL_TEST_SUMMARY: ${{ runner.temp }}/full-test-summary/full-test-summary.json
-          BROWSER_E2E_RESULT: ${{ needs.browser-proof.result }}
-          BROWSER_E2E_JOB: Browser gameplay and Grove Atelier proof
+          BROWSER_E2E_RESULT: ${{ needs.matrix-proof.outputs.result }}
+          BROWSER_E2E_JOB: Chromium gameplay and Grove Atelier proof
+          BROWSER_E2E_RUN_ID: ${{ needs.matrix-proof.outputs.run_id }}
           FULL_MATRIX_RESULT: ${{ needs.matrix-proof.outputs.result }}
           FULL_MATRIX_RUN_ID: ${{ needs.matrix-proof.outputs.run_id }}
           FULL_MATRIX_RUN_ATTEMPT: ${{ needs.matrix-proof.outputs.run_attempt }}

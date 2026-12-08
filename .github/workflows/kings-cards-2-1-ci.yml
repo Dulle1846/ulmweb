@@ -10,9 +10,10 @@ on:
     paths:
       - "game/**"
       - ".github/workflows/kings-cards-2-1-ci.yml"
+  # ulmweb-branch is certified by the canonical deploy workflow; keeping this
+  # push trigger would run the same full suite twice on every release commit.
   push:
     branches:
-      - ulmweb-branch
       - kac-2.1-stability-performance
     paths:
       - "game/**"

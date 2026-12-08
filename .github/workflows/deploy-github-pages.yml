@@ -1,65 +1,72 @@
 name: Deploy Kings & Cards to GitHub Pages
 
+# The canonical Cloudflare deploy owns the tests, the browser gate and the
+# release receipt. The mirror starts only after that run is green, reuses its
+# captured full-suite summary, and never runs a second copy of the suite.
 on:
-  push:
+  workflow_run:
+    workflows:
+      - Deploy Kings & Cards after green tests
+    types:
+      - completed
     branches:
       - ulmweb-branch
-  workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
 concurrency:
   group: kings-cards-github-pages
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
-    name: Test and build GitHub Pages package
+    name: Build the GitHub Pages mirror
+    if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    # The canonical deploy now waits for the same-SHA browser matrix before it
-    # uploads the receipt; the mirror must outlive that wait.
-    timeout-minutes: 75
+    timeout-minutes: 15
     steps:
-      - name: Check out repository
+      - name: Check out the certified runtime commit
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      - name: Run full game tests
-        working-directory: game
-        run: |
-          set +e
-          set -o pipefail
-          npm test 2>&1 | tee "$RUNNER_TEMP/full-test.log"
-          code=$?
-          set -e
-          if [ "$code" -ne 0 ]; then
-            exit "$code"
-          fi
-          node scripts/full-test-summary.mjs "$RUNNER_TEMP/full-test.log" > "$RUNNER_TEMP/full-test-summary.json"
-          cat "$RUNNER_TEMP/full-test-summary.json"
+      - name: Download the canonical full-suite summary
+        uses: actions/download-artifact@v4
+        with:
+          name: kings-and-cards-full-test-summary
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/full-test-summary
 
       - name: Build runtime-only Pages package
         working-directory: game
+        env:
+          # workflow_run's default GITHUB_SHA can be a newer default-branch
+          # commit; name the certified commit explicitly instead.
+          BUILD_COMMIT: ${{ github.event.workflow_run.head_sha }}
+          BUILD_BRANCH: ulmweb-branch
         run: npm run build:runtime
 
       - name: Verify runtime marker
         working-directory: game
         env:
-          GITHUB_SHA: ${{ github.sha }}
+          RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           node -e '
             const fs = require("node:fs");
             const marker = JSON.parse(fs.readFileSync("artifacts/kings-and-cards-deploy/public/version.json", "utf8"));
             const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
-            if (marker.commit !== process.env.GITHUB_SHA) {
-              console.error(`Runtime marker commit ${marker.commit} does not match ${process.env.GITHUB_SHA}`);
+            if (marker.commit !== process.env.RELEASE_SHA) {
+              console.error(`Runtime marker commit ${marker.commit} does not match ${process.env.RELEASE_SHA}`);
               process.exit(1);
             }
             if (marker.version !== pkg.version) {
@@ -73,17 +80,17 @@ jobs:
             console.log(`Runtime marker version=${marker.version} commit=${marker.commit} builtAt=${marker.builtAt}`);
           '
 
-      - name: Use the canonical deployment record for this SHA
+      - name: Copy the canonical deployment record into the mirror
         working-directory: game
         env:
-          GITHUB_SHA: ${{ github.sha }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          GITHUB_SERVER_URL: ${{ github.server_url }}
+          EXPECTED_COMMIT: ${{ github.event.workflow_run.head_sha }}
           PRODUCTION_URL: https://kings-and-cards.pages.dev
           RUNTIME_DIR: artifacts/kings-and-cards-deploy/public
-          FULL_TEST_SUMMARY: ${{ runner.temp }}/full-test-summary.json
-          SYNC_ATTEMPTS: "300"
-          SYNC_DELAY_MS: "10000"
+          FULL_TEST_SUMMARY: ${{ runner.temp }}/full-test-summary/full-test-summary.json
+          # The canonical deploy has already finished, so this should be one
+          # read. Keep a short bounded retry for edge propagation.
+          SYNC_ATTEMPTS: "12"
+          SYNC_DELAY_MS: "5000"
         run: node scripts/sync-deployment-record.mjs
 
       - name: Upload GitHub Pages artifact
@@ -94,6 +101,7 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     needs: build
+    if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:

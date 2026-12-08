@@ -1,15 +1,15 @@
 name: Game Browser E2E
 
-# The browser checks are independent of each other. Keep them in separate
-# jobs so a slow cold-start or terrain audit cannot serialize the whole suite.
-# The full 60-year endurance run lives in game-endurance-nightly.yml; every
-# push still runs a 20-year browser audit with real saves, loads and FPS checks.
+# One gameplay browser gate runs for every push and pull request. The deeper
+# visual, forester, endurance and cold-start proofs are preserved but run on the
+# nightly schedule or manual dispatch, so a push never waits for the 20-minute
+# cold-start chain. The full 60-year soak remains in game-endurance-nightly.yml.
 on:
   push:
     branches:
       - ulmweb-branch
-    # Documentation-only pushes skip the nine-minute browser matrix. The
-    # deploy workflow still runs npm test and moves production to the new HEAD.
+    # Documentation-only pushes skip the gameplay browser gate. The deploy
+    # workflow still runs npm test and certifies the last runtime ancestor.
     paths:
       - "game/**"
       - "!game/docs/**"
@@ -18,7 +18,7 @@ on:
       - "!game/artifacts/**"
       - "!game/reports/**"
       # The deploy receipt tooling and its tests do not change the runtime;
-      # the production deploy still runs its own browser proof for every push.
+      # the production deploy still runs its own browser gate for every push.
       - "!game/scripts/full-test-summary.mjs"
       - "!game/scripts/suite-summary.mjs"
       - "!game/scripts/write-deployment-receipt.mjs"
@@ -40,6 +40,9 @@ on:
       - "game/**"
       - ".github/workflows/game-browser-e2e.yml"
       - ".github/actions/setup-game-e2e/**"
+  schedule:
+    # Deep browser proofs after the nightly 60-year endurance run.
+    - cron: "23 4 * * *"
   workflow_dispatch:
 
 permissions:
@@ -120,6 +123,7 @@ jobs:
 
   live-proofs:
     name: Live hazard, swamp and mountain proofs
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -157,6 +161,7 @@ jobs:
 
   coldstart:
     name: Swamp cold-start comparison
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     # The cold-start contract is a wall-clock comparison on one shared runner.
     # Every other browser job must be finished before it starts: a terrain
@@ -211,6 +216,7 @@ jobs:
 
   optical:
     name: Optical cache and fog proof
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -238,6 +244,7 @@ jobs:
 
   forester:
     name: Forester stewardship audit
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     # Each ten-year seed takes about 130 s. Keep the original six-minute step
     # ceiling per seed and the original twelve-minute job ceiling; the aggregate
@@ -317,6 +324,7 @@ jobs:
 
   terrain:
     name: Terrain and seasonal reference
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     # Software WebGL captures vary with runner load (observed 4:36-8:00+). The
     # generous step budget prevents a false timeout; all assertions stay.
@@ -354,6 +362,7 @@ jobs:
 
   climate-reference:
     name: Climate visual reference
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -383,6 +392,7 @@ jobs:
 
   forest-reference:
     name: Forest ecology reference
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -410,6 +420,7 @@ jobs:
 
   endurance-20y:
     name: 20-year browser endurance audit
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -458,7 +469,7 @@ jobs:
       - climate-reference
       - forest-reference
       - endurance-20y
-    if: always()
+    if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     permissions:
       contents: write

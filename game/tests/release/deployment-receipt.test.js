@@ -128,7 +128,10 @@ test("the receipt records exact counts, the gating browser job and same-run CI l
     assert.equal(built.browserE2E.result, "passed");
     assert.equal(built.browserE2E.command, "npm run test:e2e");
     assert.match(built.browserE2E.scope, /gating/);
-    assert.equal(built.browserE2E.runUrl, built.ci.runUrl);
+    assert.equal(built.browserE2E.runUrl, built.fullMatrix.runUrl,
+        "the browser gate must link to the first-attempt browser run");
+    assert.notEqual(built.browserE2E.runUrl, built.ci.runUrl,
+        "the browser gate is a separate workflow run from the deploy");
     assert.deepEqual(built.fullMatrix, {
         command: "Game Browser E2E workflow",
         workflow: "Game Browser E2E",
@@ -229,6 +232,10 @@ test("the receipt validator rejects weakened counts, stale links and a non-green
         ...built,
         browserE2E: { ...built.browserE2E, result: "not-run" },
     }), /browser E2E gate/);
+    assert.throws(() => verify({
+        ...built,
+        browserE2E: { ...built.browserE2E, runUrl: built.ci.runUrl },
+    }), /browser E2E link/);
     assert.throws(() => verify({
         ...built,
         fullMatrix: { ...built.fullMatrix, result: "failed" },

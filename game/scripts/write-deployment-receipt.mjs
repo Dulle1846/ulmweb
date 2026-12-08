@@ -1,8 +1,8 @@
 // Write the public deployment receipt into the exact runtime package that is
 // about to be uploaded. The receipt is generated from the deploy run's commit,
-// the captured full-suite counts and the already-green browser-proof job, so
-// it can never describe a different commit than version.json in the same
-// package. The live files are the authoritative exact-SHA release record.
+// the captured full-suite counts and the already-green first-attempt browser
+// run, so it can never describe a different commit than version.json in the
+// same package. The live files are the authoritative exact-SHA release record.
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -28,6 +28,7 @@ export function buildDeploymentReceipt({
     runAttempt,
     workflow,
     browserE2eJob,
+    browserE2eRunId = null,
     fullMatrix,
     packageVersion,
     releaseManifest = null,
@@ -118,6 +119,9 @@ export function buildDeploymentReceipt({
     const base = String(productionUrl || DEFAULT_PRODUCTION_URL).replace(/\/+$/, "");
     const server = String(serverUrl || "https://github.com").replace(/\/+$/, "");
     const runUrl = `${server}/${repository}/actions/runs/${runId}`;
+    const browserRunId = String(browserE2eRunId || "").trim() || String(fullMatrix.runId || runId).trim();
+    if (!/^\d+$/.test(browserRunId)) throw new Error("the browser E2E gate needs a numeric run id.");
+    const browserRunUrl = `${server}/${repository}/actions/runs/${browserRunId}`;
     const checksUrl = `${server}/${repository}/commit/${commit}/checks`;
     const fullMatrixRecord = {
         command: "Game Browser E2E workflow",
@@ -155,9 +159,9 @@ export function buildDeploymentReceipt({
         browserE2E: {
             command: "npm run test:e2e",
             result: "passed",
-            scope: "The gating `npm run test:e2e` browser job in this deploy run.",
+            scope: "The gating `npm run test:e2e` browser job in the first-attempt Game Browser E2E run.",
             job: browserE2eJob,
-            runUrl,
+            runUrl: browserRunUrl,
         },
         fullMatrix: fullMatrixRecord,
         ...(releaseRecord ? { releaseManifest: releaseRecord } : {}),
@@ -178,7 +182,7 @@ export function buildDeploymentReceipt({
         },
         notes: [
             "deploymentStartedAt is the UTC time the receipt was generated after the deploy checks and immediately before the Pages upload; the Cloudflare Pages deployment record is authoritative for upload completion.",
-            "fullSuite counts are parsed from this run's captured `npm test` output and account for every test; browserE2E is the successful gating job in this same run. fullMatrix is the complete Game Browser E2E workflow at the proven runtime head SHA: the current commit for a runtime push, or the last runtime-changing ancestor for a documentation/CI-only push. It must have concluded successfully before this package was uploaded, and its run is linked here. fullMatrix.headSha remains the deployed commit; fullMatrix.runtimeHeadSha names the commit whose tree the matrix actually proved.",
+            "fullSuite counts are parsed from this run's captured `npm test` output and account for every test. browserE2E is the gating `npm run test:e2e` job in the first-attempt Game Browser E2E run linked here. fullMatrix is that same workflow run at the proven runtime head SHA: the current commit for a runtime push, or the last runtime-changing ancestor for a documentation/CI-only push. It must have concluded successfully before this package was uploaded. The deep visual and endurance proofs run nightly and on manual dispatch; the push gate always includes the complete gameplay E2E suite. fullMatrix.headSha remains the deployed commit; fullMatrix.runtimeHeadSha names the commit whose tree the browser run actually proved.",
             "The exact commit and version above are authoritative. The live version.json in this package must carry the same values."
         ],
     };
@@ -188,7 +192,7 @@ async function main() {
     const runtimeDir = resolve(process.env.RUNTIME_DIR || "artifacts/kings-and-cards-deploy/public");
     const summaryPath = resolve(process.env.FULL_TEST_SUMMARY || "");
     const browserE2eResult = String(process.env.BROWSER_E2E_RESULT || "").trim().toLowerCase();
-    if (browserE2eResult !== "success") fail(`the gating browser E2E job must have succeeded, got '${browserE2eResult || "unset"}'.`);
+    if (!["success", "passed"].includes(browserE2eResult)) fail(`the gating browser E2E job must have succeeded, got '${browserE2eResult || "unset"}'.`);
     const fullMatrixResult = String(process.env.FULL_MATRIX_RESULT || "").trim().toLowerCase();
     if (!fullMatrixResult) fail("FULL_MATRIX_RESULT must name the Game Browser E2E result.");
     if (!process.env.FULL_TEST_SUMMARY) fail("FULL_TEST_SUMMARY must point at the captured npm test summary.");
@@ -227,7 +231,8 @@ async function main() {
             runId: String(process.env.GITHUB_RUN_ID || "").trim(),
             runAttempt: String(process.env.GITHUB_RUN_ATTEMPT || "").trim(),
             workflow: String(process.env.GITHUB_WORKFLOW || "").trim(),
-            browserE2eJob: String(process.env.BROWSER_E2E_JOB || "Browser gameplay and Grove Atelier proof").trim(),
+            browserE2eJob: String(process.env.BROWSER_E2E_JOB || "Chromium gameplay and Grove Atelier proof").trim(),
+            browserE2eRunId: String(process.env.BROWSER_E2E_RUN_ID || process.env.GITHUB_RUN_ID || "").trim(),
             fullMatrix: {
                 result: fullMatrixResult,
                 runId: String(process.env.FULL_MATRIX_RUN_ID || "").trim(),

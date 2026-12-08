@@ -117,8 +117,9 @@ async function main() {
         await readFile(summaryPath, "utf8"),
         "the mirror test summary"
     );
+    const expectedCommit = String(process.env.EXPECTED_COMMIT || process.env.GITHUB_SHA || "").trim().toLowerCase();
     const result = await syncDeploymentRecord({
-        expectedCommit: String(process.env.GITHUB_SHA || "").trim().toLowerCase(),
+        expectedCommit,
         summary,
         productionUrl: process.env.PRODUCTION_URL,
         root: resolve(process.env.RUNTIME_DIR || DEFAULT_ROOT),
