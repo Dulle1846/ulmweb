@@ -3,14 +3,14 @@
 <!-- release-facts:start -->
 **Release facts (generated from `release-manifest.json`):**
 
-**Version:** `3.114.0` · **runtime commit:** [`52967c6`](https://github.com/Dulle1846/ulmweb/commit/52967c66bdb81d9143d763db5ae498c2d6d79fd3) · **full suite:** 2013/2013 passed
+**Version:** `3.114.0` · **runtime commit:** [`27578bb`](https://github.com/Dulle1846/ulmweb/commit/27578bba692c1199b4b95510cfcb6da8630e149e) · **full suite:** 2020/2020 passed
 
-**Runtime deploy:** [run 47950583927](https://github.com/Dulle1846/ulmweb/actions/runs/47950583927) attempt 1 · **full browser matrix:** [run 47950584096](https://github.com/Dulle1846/ulmweb/actions/runs/47950584096) attempt 1
+**Runtime deploy:** [run 47974507920](https://github.com/Dulle1846/ulmweb/actions/runs/47974507920) attempt 1 · **full browser matrix:** [run 47974507818](https://github.com/Dulle1846/ulmweb/actions/runs/47974507818) attempt 1
 
 | Proof viewport | Coverage | Artifacts |
 |---|---|---|
-| desktop 1000×700 | 60 frames · p95 17 / 17.1 / 16.9 ms | [JSON](/proofs/optical-quality-live-3.114.0-1000x700.json) · [sheet](/proofs/optical-quality-live-3.114.0-1000x700.png) |
-| portrait 390×844 | 60 frames · p95 17.1 / 17 / 17 ms | [JSON](/proofs/optical-quality-live-3.114.0-390x844.json) · [sheet](/proofs/optical-quality-live-3.114.0-390x844.png) |
+| desktop 1000×700 | 60 frames · p95 18.9 / 17.3 / 18.1 ms | [JSON](/proofs/optical-quality-live-3.114.0-1000x700.json) · [sheet](/proofs/optical-quality-live-3.114.0-1000x700.png) |
+| portrait 390×844 | 60 frames · p95 17.3 / 17.4 / 18.2 ms | [JSON](/proofs/optical-quality-live-3.114.0-390x844.json) · [sheet](/proofs/optical-quality-live-3.114.0-390x844.png) |
 
 `/version.json` is authoritative for the live docs/test head; `release-manifest.json` is the single source for version, proven runtime commit, test count, deploy/matrix identities and both proofs. The runtime deploy above is the deployment that first shipped this runtime; a later docs/test-head deployment serves the same runtime and is identified by the live receipt.
 <!-- release-facts:end -->
