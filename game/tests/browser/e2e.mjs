@@ -2819,12 +2819,18 @@ try{
         }
         const minimapHeading=[...document.querySelectorAll(".minimap-heading span")].map(el=>el.getBoundingClientRect());
         const minimapTextGap=minimapHeading.length>1?Math.round(minimapHeading[1].left-minimapHeading[0].right):0;
-        return {topbarWidth:topbar.width,actionsWidth:actions.width,actionsLeft:actions.left,actionsRight:actions.right,rows:rows.length,minimapTextGap,documentWidth:document.documentElement.scrollWidth};
+        const realmLabel=document.querySelector(".minimap-heading span:last-child");
+        const originalRealm=realmLabel.textContent;
+        realmLabel.textContent="The Extremely Long Realm";
+        const minimapFrameWidth=document.querySelector(".minimap-frame").getBoundingClientRect().width;
+        realmLabel.textContent=originalRealm;
+        return {topbarWidth:topbar.width,actionsWidth:actions.width,actionsLeft:actions.left,actionsRight:actions.right,rows:rows.length,minimapTextGap,minimapFrameWidth,documentWidth:document.documentElement.scrollWidth};
     });
     assert.ok(smallTabletHeader.actionsWidth>=smallTabletHeader.topbarWidth-24,"600px header actions must use the full header row: "+JSON.stringify(smallTabletHeader));
     assert.ok(smallTabletHeader.actionsLeft<=12&&smallTabletHeader.actionsRight>=smallTabletHeader.topbarWidth-12,"600px header actions must start at the left edge and stay inside the header: "+JSON.stringify(smallTabletHeader));
-    assert.ok(smallTabletHeader.rows<=3,"600px header actions must not collapse into a four- or five-row column: "+JSON.stringify(smallTabletHeader));
+    assert.ok(smallTabletHeader.rows<=2,"600px header actions must stay in two rows: "+JSON.stringify(smallTabletHeader));
     assert.ok(smallTabletHeader.minimapTextGap>=2,"600px minimap label and realm must not touch: "+JSON.stringify(smallTabletHeader));
+    assert.ok(smallTabletHeader.minimapFrameWidth<=180,"600px minimap frame must stay compact for a long realm name: "+JSON.stringify(smallTabletHeader));
     assert.ok(smallTabletHeader.documentWidth<=601,"600px header must not create horizontal overflow: "+JSON.stringify(smallTabletHeader));
     await page.setViewportSize({width:1600,height:1000});
     assert.deepEqual(errors,[],"browser runtime must not emit uncaught page errors");

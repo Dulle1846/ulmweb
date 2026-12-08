@@ -301,11 +301,11 @@
   box-shadow:0 5px 16px #000a,inset 0 1px #f0d9a01f;
 }
 .minimap-heading{
-  display:flex;justify-content:space-between;gap:4px;
+  gap:4px;
   padding:1px 2px 5px;color:#c6b189;
   font:700 7px var(--ui-title-font);letter-spacing:.16em;
 }
-.minimap-heading span:last-child{color:#e0c184}
+.minimap-heading span:last-child{min-width:0;max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e0c184}
 #minimap{width:124px;height:124px;border:1px solid #b99a5933;border-radius:2px}
 
 /* ── 6. Right-hand administration panel and card inspector ────────── */
@@ -745,13 +745,12 @@
   .build-panel .build-options{flex:0 0 auto}
 }
 
-@media(max-width:720px){
-  /* At 561-720 px the brand and the ten header actions shared one row: the
-     actions were squeezed into a 300-400 px column and wrapped into four or
+@media(max-width:759px){
+  /* At 561-759 px the brand and the ten header actions shared one row: the
+     actions were squeezed into a 300-400 px column and wrapped into three to
      five rows. Give the actions their own full-width row so the same controls
-     stay scannable in two rows; at the narrow end this also shortens the
-     header, and on touch screens the shorter action block pays back the extra
-     brand row. */
+     stay scannable in two rows. At 760 px the old side column regains two rows
+     and a shorter header, so the override stops there. */
   .topbar{
     grid-template-columns:minmax(0,1fr);
     grid-template-areas:"brand" "actions" "middle" "resources";
