@@ -4,6 +4,7 @@
 
 import { state } from "../core/state.js";
 import { goblinTideSnapshot } from "../systems/goblin-tide.js";
+import { getMilitarySnapshot } from "../systems/military.js";
 import { GOBLIN_ACTION_COSTS, GOBLIN_REWARD } from "../world/goblin-tide-data.js";
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -110,6 +111,9 @@ function historyRows(history) {
 
 export function renderMigrationPanel(prepared = null) {
     const snapshot = prepared || goblinTideSnapshot();
+    // Read the muster through the snapshot: it measures a fresh or legacy
+    // realm once, so the panel cannot claim 0 power beside a staffed barracks.
+    const garrisonPower = getMilitarySnapshot().strengthPower;
     const waves = snapshot.waves || [];
     const tribes = snapshot.tribes || [];
     const season = ["SPRING", "SUMMER", "AUTUMN", "WINTER"][Number(state.seasonIndex) || 0] || "SPRING";
@@ -125,7 +129,7 @@ export function renderMigrationPanel(prepared = null) {
         + '<div><strong>' + number(snapshot.totalPopulation) + '</strong><span>MOUTHS IN THE REALM</span></div>'
         + '<div><strong>' + (snapshot.nearestDistance === null ? "—" : number(snapshot.nearestDistance)) + '</strong><span>TILES TO THE KEEP</span></div>'
         + '<div><strong>' + number(snapshot.threat) + '</strong><span>HIGHEST THREAT</span></div>'
-        + '<div><strong>' + esc(state.military?.strengthPower ? Math.round(state.military.strengthPower) : 0) + '</strong><span>GARRISON POWER</span></div>'
+        + '<div><strong>' + number(garrisonPower) + '</strong><span>GARRISON POWER</span></div>'
         + '</div>'
         + (quiet
             ? '<section class="tide-quiet"><p class="command-eyebrow">NO BAND IN SIGHT</p><h3>The roads are quiet.</h3>'

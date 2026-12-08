@@ -827,6 +827,11 @@ export function getMilitarySnapshot() {
         candidates,
         capacity,
         garrison: soldiers.length,
+        // The muster reading the courts and the migration panel quote. Exposed
+        // here so a reader never has to reach into military state directly and
+        // show a stale zero while the barracks is visibly staffed.
+        strengthPower: military.strengthPower,
+        strengthSoldiers: military.strengthSoldiers,
         barracks: barracks.length,
         stables: stables.length,
         freeBeds: Math.max(0, capacity - soldiers.length),

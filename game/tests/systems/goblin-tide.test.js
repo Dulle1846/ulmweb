@@ -16,6 +16,8 @@ import {
 } from "../../js/systems/goblin-tide.js";
 import { GOBLIN_ACTION_COSTS } from "../../js/world/goblin-tide-data.js";
 import { renderMigrationPanel, renderMigrationPanelParts } from "../../js/presentation/migration-panel.js";
+import { getMilitarySnapshot, normalizeMilitaryState } from "../../js/systems/military.js";
+import { initStartingKingdom } from "../../js/world/entities.js";
 import { getRealmWarningSnapshot } from "../../js/presentation/realm-warning-snapshot.js";
 
 function setup(seed = 20261207) {
@@ -526,4 +528,29 @@ test("audio follows the nearest band and stays silent on an empty road", () => {
     assert.ok(scene.intensity > 0);
     assert.equal(scene.drums, true);
     assert.ok(model.audio === undefined, "the scene is a reading, not state stored on the model");
+});
+
+test("a fresh realm's migration deck quotes the muster power, not a stale zero", () => {
+    // The live defect: a new realm has guards from the first tick, but no annual
+    // muster yet, so military.strengthPower is still 0 and the deck read that raw
+    // field - "GARRISON POWER 0" beside a staffed barracks and a 40-threat band.
+    resetState();
+    state.worldSeed = 7719;
+    state.tick = 20;
+    state.year = 1;
+    state.dayOfYear = 20;
+    state.seasonIndex = 0;
+    state.resources = { wood: 400, stone: 300, gold: 400, food: 400 };
+    initStartingKingdom();
+    state.military = { ...normalizeMilitaryState(state.military), strengthYear: 0, strengthPower: 0, strengthSoldiers: 0 };
+    state.military.strengthPower = 0;
+    state.military.strengthSoldiers = 0;
+    assert.equal(state.military.strengthPower, 0, "no muster has run yet");
+    // Draw the deck first: whatever it prints now is what a player sees on day 1.
+    const shown = renderMigrationPanel().match(/<strong>([^<]*)<\/strong><span>GARRISON POWER<\/span>/);
+    assert.ok(shown, "the deck must print a garrison power figure");
+    const snapshot = getMilitarySnapshot();
+    assert.ok(snapshot.strengthPower > 0, "the opening garrison has real power");
+    assert.equal(Number(shown[1].replace(/,/g, "")), Math.round(snapshot.strengthPower),
+        "the deck must quote the muster instead of a stale zero");
 });
