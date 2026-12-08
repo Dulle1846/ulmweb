@@ -224,7 +224,8 @@ jobs:
           # Pages Functions are resolved from the current working directory.
           # game/functions/api/chronicle.js is the server-side AI proxy.
           # A single Pages API 5xx must not cost a full rerun: retry the upload
-          # three times with a short backoff before failing the job.
+          # five times with exponential backoff (10s, 20s, 40s, 80s) before
+          # failing the job. The observed 503 outlived a 30-second window.
           cd game
           attempt=1
           while :; do
@@ -234,9 +235,10 @@ jobs:
               --branch ulmweb-branch \
               --commit-hash "$GITHUB_SHA" || status=$?
             if [ "$status" -eq 0 ]; then break; fi
-            if [ "$attempt" -ge 3 ]; then exit "$status"; fi
-            echo "::warning::Pages deploy attempt $attempt failed; retrying in $((attempt * 10))s"
-            sleep $((attempt * 10))
+            if [ "$attempt" -ge 5 ]; then exit "$status"; fi
+            delay=$((10 << (attempt - 1)))
+            echo "::warning::Pages deploy attempt $attempt failed; retrying in ${delay}s"
+            sleep "$delay"
             attempt=$((attempt + 1))
           done
 
