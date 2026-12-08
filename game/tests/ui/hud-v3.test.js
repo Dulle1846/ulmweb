@@ -74,10 +74,10 @@ test("the card hotbar is gone and cards are drawn only on request",()=>{
     "the reveal must run after renderUI has inserted the taller selected-card markup");
   assert.ok(management.includes("hiddenBelow=sectionRect.bottom-panelRect.bottom"),
     "the card reveal must scroll only the side panel by the clipped amount");
-  assert.ok(management.includes('if(window.matchMedia("(max-width: 900px)").matches)return;'),
+  assert.ok(management.includes("if(isTapPlacementViewport())return;"),
     "phones must keep the map in place so the next tap can place the card");
-  assert.ok(management.includes('matchMedia("(max-width: 900px)")'),
-    "the reveal must choose the rail by the layout breakpoint, not a transient overflow");
+  assert.ok(management.includes('TAP_PLACEMENT_QUERY="(max-width: 640px), (pointer: coarse)"'),
+    "the reveal must ask the same question input.js asks before it arms a tap placement");
   assert.ok(management.includes("new ResizeObserver(scheduleCardReveal)"),
     "the reveal must re-measure when the chunked HUD or closing overlay changes the card height");
   assert.ok(management.includes("revealObserver.observe(section)"),

@@ -267,6 +267,11 @@ function setCommandModalOpen(open){
 // player was told to drag a card that was only a clipped sliver at the bottom
 // edge. On desktop move the panel rail just far enough into view; a phone keeps
 // the map in place because the selected card is placed with the next map tap.
+// input.js only arms tap-to-place on a narrow or coarse-pointer viewport. The
+// reveal and the selection prompt must ask the same question, or a 641-900 px
+// window is told to tap a map that ignores the tap.
+const TAP_PLACEMENT_QUERY="(max-width: 640px), (pointer: coarse)";
+const isTapPlacementViewport=()=>Boolean(window.matchMedia?.(TAP_PLACEMENT_QUERY).matches);
 let revealObserver=null,revealFrame=0,revealTimer=0;
 function cancelCardReveal(){
  if(revealObserver){revealObserver.disconnect();revealObserver=null;}
@@ -277,7 +282,7 @@ function placeCardInspector(){
  const panel=document.querySelector(".side-panel");
  const section=panel?.querySelector(".card-section");
  if(!panel||!section)return;
- if(window.matchMedia("(max-width: 900px)").matches)return;
+ if(isTapPlacementViewport())return;
  const panelRect=panel.getBoundingClientRect(),sectionRect=section.getBoundingClientRect();
  // Desktop keeps the card inspector inside a scrolling rail. Phones keep the
  // map in place: the next action is a tap on the map, so moving the page down
@@ -2420,7 +2425,7 @@ function act(b){ const a=b.dataset.command,v=b.dataset.value;let r={ok:false,rea
  if(r.ok){
   if(a==="foreign-marriage")toast(String(r.message||"FOREIGN MARRIAGE SEALED").toUpperCase());
   else if(a==="draw-card")toast(r.card.name+" DRAWN · SELECT IT TO PLACE IT");
-  else if(a==="select-card")toast(window.matchMedia("(max-width: 900px)").matches?"CARD SELECTED — TAP THE MAP TO PLACE IT":"CARD SELECTED — DRAG OR TAP IT ONTO THE MAP");
+  else if(a==="select-card")toast(isTapPlacementViewport()?"CARD SELECTED — TAP THE MAP TO PLACE IT":"CARD SELECTED — DRAG IT ONTO THE MAP");
   else if(a.startsWith("diplomacy-"))toast(String(r.message||"DIPLOMACY UPDATED").toUpperCase());
   else if(a.startsWith("world-"))toast(String(r.message||"WORLD MAP UPDATED").toUpperCase());
   else if(a.startsWith("council-"))toast(String(r.message||r.result||"COUNCIL UPDATED").toUpperCase());
