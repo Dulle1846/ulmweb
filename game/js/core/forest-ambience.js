@@ -284,7 +284,7 @@ function buildBed() {
     retireBed(BED_FADE_OUT);
     const levels = layerLevels(mix);
     const bed = { nodes: [], sources: [], gains: [], modulators: [], gain: null,
-        tideGain: null, tideLevel: levels.tide, realmGain: null, realmLevel: levels.realm };
+        tideGain: null, tideLevel: levels.tide,         realmGain: null, realmLevel: 0 };
     const now = context.currentTime;
     let bedTarget = 0;
 
@@ -330,11 +330,11 @@ function buildBed() {
         bed.gains.push(gain);
     }
 
-    // A tide near the camera adds a low, breathing drone. It is generated with
-    // the bed and then only its gain is written when the tide band changes; the
-    // noise buffer and all oscillators stay put, so a moving tide costs two
-    // AudioParam writes instead of rebuilding the whole wood.
-    {
+    // A tide near the camera adds a low, breathing drone. It is generated once
+    // when the band first arrives and then only its gain is written as the
+    // tide moves; the noise buffer and oscillators stay put. A wood that never
+    // sees a band never pays for the drone.
+    if (levels.tide > 0) {
         const tide = currentScene?.tide;
         const intensity = clamp(tide?.intensity, 0, 1);
         const oscillator = context.createOscillator();
@@ -357,7 +357,7 @@ function buildBed() {
     // present near houses and fades out as the camera leaves the fields. It is
     // generated from the same nearest-building reading the tide uses, not a
     // second world scan or a saved audio state.
-    {
+    if (levels.realm > 0) {
         const realm = clamp(currentScene?.realm?.intensity, 0, 1);
         const low = context.createOscillator();
         low.type = 'triangle';
@@ -383,8 +383,8 @@ function buildBed() {
     activeBed = bed;
     currentTargets = Object.freeze({
         bed: Math.round(bedTarget * 10000) / 10000,
-        tide: Math.round(levels.tide * 10000) / 10000,
-        realm: Math.round(levels.realm * 10000) / 10000,
+        tide: Math.round((bed.tideGain ? levels.tide : 0) * 10000) / 10000,
+        realm: Math.round((bed.realmGain ? levels.realm : 0) * 10000) / 10000,
     });
 }
 
@@ -396,6 +396,8 @@ function applyLayerMix() {
     if (!bed || !audioContext) return;
     const levels = layerLevels(currentMix);
     const now = audioContext.currentTime;
+    if (levels.tide > 0 && !bed.tideGain) return buildBed();
+    if (levels.realm > 0 && !bed.realmGain) return buildBed();
     if (bed.tideGain && Math.abs(bed.tideLevel - levels.tide) > 0.0002) {
         bed.tideGain.gain.setTargetAtTime(Math.max(0.0001, levels.tide), now, 0.35);
         bed.tideLevel = levels.tide;
