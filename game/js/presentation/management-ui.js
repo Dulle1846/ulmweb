@@ -265,8 +265,8 @@ function setCommandModalOpen(open){
 // Selecting a card closes the ledger over the world map. On a short desktop
 // viewport the side panel is already scrolled above the card inspector, so the
 // player was told to drag a card that was only a clipped sliver at the bottom
-// edge. On desktop move the panel rail just far enough into view; on a phone
-// the rail is part of the page, so bring the inspector into the viewport.
+// edge. On desktop move the panel rail just far enough into view; a phone keeps
+// the map in place because the selected card is placed with the next map tap.
 let revealObserver=null,revealFrame=0,revealTimer=0;
 function cancelCardReveal(){
  if(revealObserver){revealObserver.disconnect();revealObserver=null;}
@@ -277,16 +277,13 @@ function placeCardInspector(){
  const panel=document.querySelector(".side-panel");
  const section=panel?.querySelector(".card-section");
  if(!panel||!section)return;
+ if(window.matchMedia("(max-width: 900px)").matches)return;
  const panelRect=panel.getBoundingClientRect(),sectionRect=section.getBoundingClientRect();
- // Desktop keeps the card inspector inside a scrolling rail. Mobile stacks
- // the rail below the map with overflow visible, so scrolling the panel there
- // is a no-op; reveal the inspector through the page instead.
- if(!window.matchMedia("(max-width: 900px)").matches){
-  const hiddenBelow=sectionRect.bottom-panelRect.bottom;
-  if(hiddenBelow>0)panel.scrollTop=Math.min(panel.scrollHeight,panel.scrollTop+hiddenBelow+8);
- }else if(sectionRect.top<0||sectionRect.bottom>window.innerHeight){
-  section.scrollIntoView({block:"nearest"});
- }
+ // Desktop keeps the card inspector inside a scrolling rail. Phones keep the
+ // map in place: the next action is a tap on the map, so moving the page down
+ // to the inspector would hide the board and break placement.
+ const hiddenBelow=sectionRect.bottom-panelRect.bottom;
+ if(hiddenBelow>0)panel.scrollTop=Math.min(panel.scrollHeight,panel.scrollTop+hiddenBelow+8);
 }
 function scheduleCardReveal(){
  if(revealFrame)cancelAnimationFrame(revealFrame);
@@ -2423,7 +2420,7 @@ function act(b){ const a=b.dataset.command,v=b.dataset.value;let r={ok:false,rea
  if(r.ok){
   if(a==="foreign-marriage")toast(String(r.message||"FOREIGN MARRIAGE SEALED").toUpperCase());
   else if(a==="draw-card")toast(r.card.name+" DRAWN · SELECT IT TO PLACE IT");
-  else if(a==="select-card")toast(window.matchMedia("(max-width: 900px)").matches?"CARD SELECTED — SCROLL UP AND TAP THE MAP":"CARD SELECTED — DRAG OR TAP IT ONTO THE MAP");
+  else if(a==="select-card")toast(window.matchMedia("(max-width: 900px)").matches?"CARD SELECTED — TAP THE MAP TO PLACE IT":"CARD SELECTED — DRAG OR TAP IT ONTO THE MAP");
   else if(a.startsWith("diplomacy-"))toast(String(r.message||"DIPLOMACY UPDATED").toUpperCase());
   else if(a.startsWith("world-"))toast(String(r.message||"WORLD MAP UPDATED").toUpperCase());
   else if(a.startsWith("council-"))toast(String(r.message||r.result||"COUNCIL UPDATED").toUpperCase());

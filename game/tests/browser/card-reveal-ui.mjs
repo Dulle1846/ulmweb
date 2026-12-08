@@ -107,11 +107,16 @@ try {
     await selectFreshCard();
     const mobile = await geometry();
     assert.ok(mobile.selected, "the phone must select a card");
-    assert.ok(mobile.card.top >= 0 && mobile.card.bottom <= mobile.viewport + 1,
-        "a selected card must be fully visible in the phone viewport");
-    assert.match(await page.locator("#action-toast").innerText(), /SCROLL UP AND TAP THE MAP/,
-        "the phone must tell the player how to get back to the map");
+    assert.ok(mobile.pageScroll <= 2, "selecting a card must leave the phone map in place for the placing tap");
+    assert.match(await page.locator("#action-toast").innerText(), /TAP THE MAP TO PLACE IT/,
+        "the phone must tell the player how to place the selected card");
     await page.screenshot({ path: "artifacts/card-reveal-mobile.png" });
+    // The inspector is still reachable for inspection when the player asks for it.
+    await page.evaluate(() => document.querySelector(".card-section").scrollIntoView({ block: "center" }));
+    await page.waitForTimeout(300);
+    const inspected = await geometry();
+    assert.ok(inspected.card.top >= 0 && inspected.card.bottom <= inspected.viewport + 1,
+        "the phone card inspector must be fully visible once the player scrolls to it");
 
     assert.deepEqual(pageErrors, []);
     assert.deepEqual(consoleErrors, []);

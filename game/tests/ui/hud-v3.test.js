@@ -74,16 +74,16 @@ test("the card hotbar is gone and cards are drawn only on request",()=>{
     "the reveal must run after renderUI has inserted the taller selected-card markup");
   assert.ok(management.includes("hiddenBelow=sectionRect.bottom-panelRect.bottom"),
     "the card reveal must scroll only the side panel by the clipped amount");
-  assert.ok(management.includes('section.scrollIntoView({block:"nearest"})'),
-    "the non-scrolling mobile panel must reveal the card through the page instead");
+  assert.ok(management.includes('if(window.matchMedia("(max-width: 900px)").matches)return;'),
+    "phones must keep the map in place so the next tap can place the card");
   assert.ok(management.includes('matchMedia("(max-width: 900px)")'),
-    "the reveal must choose the rail or page by the layout breakpoint, not a transient overflow");
+    "the reveal must choose the rail by the layout breakpoint, not a transient overflow");
   assert.ok(management.includes("new ResizeObserver(scheduleCardReveal)"),
     "the reveal must re-measure when the chunked HUD or closing overlay changes the card height");
   assert.ok(management.includes("revealObserver.observe(section)"),
     "the reveal observer must watch the card inspector itself");
-  assert.ok(management.includes("SCROLL UP AND TAP THE MAP"),
-    "the phone selection toast must tell the player how to reach the map");
+  assert.ok(management.includes("TAP THE MAP TO PLACE IT"),
+    "the phone selection toast must point at the map placement step");
   assert.ok(html.includes("DRAW IN THE CARDS TAB"));
 });
 
