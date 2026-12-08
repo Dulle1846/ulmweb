@@ -1666,6 +1666,36 @@ function bindMenu(){
     // the soundtrack settings and never enter a save snapshot.
     const forestAmbienceToggle=document.getElementById("settings-forest-ambience-toggle");
     if(forestAmbienceToggle){forestAmbienceToggle.checked=settings.forestAmbience!==false;forestAmbienceToggle.addEventListener("change",event=>{settings.forestAmbience=event.target.checked;applyInterfaceSettings();saveSettings(settings);});}
+    // A player who wants silence mid-game should not have to hunt through the
+    // settings sheet. One HUD control mutes both audio buses and writes the
+    // same persisted settings the sheet writes, so the two cannot drift.
+    const audioMuteButton=document.getElementById("audio-mute-btn");
+    const audioMuted=()=>settings.musicEnabled===false&&settings.forestAmbience===false;
+    const syncAudioMuteButton=()=>{
+        if(!audioMuteButton)return;
+        const muted=audioMuted();
+        audioMuteButton.setAttribute("aria-pressed",muted?"true":"false");
+        audioMuteButton.classList.toggle("is-muted",muted);
+        audioMuteButton.title=muted?"Unmute all sound":"Mute all sound";
+        audioMuteButton.setAttribute("aria-label",muted?"Unmute all sound":"Mute all sound");
+        if(musicToggle)musicToggle.checked=settings.musicEnabled!==false;
+        const ambienceToggle=document.getElementById("settings-forest-ambience-toggle");
+        if(ambienceToggle)ambienceToggle.checked=settings.forestAmbience!==false;
+    };
+    audioMuteButton?.addEventListener("click",()=>{
+        const mute=!audioMuted();
+        settings.musicEnabled=!mute;
+        settings.forestAmbience=!mute;
+        state.settings=settings;
+        setMusicEnabled(settings.musicEnabled);
+        applyForestAmbienceSettings(forestPresentationSettings());
+        saveSettings(settings);
+        syncAudioMuteButton();
+    });
+    for(const id of ["settings-music-toggle","settings-forest-ambience-toggle"]){
+        document.getElementById(id)?.addEventListener("change",syncAudioMuteButton);
+    }
+    syncAudioMuteButton();
     const forestAmbienceVolume=document.getElementById("settings-forest-ambience-volume");
     if(forestAmbienceVolume){forestAmbienceVolume.value=String(Math.round(Number(settings.forestAmbienceVolume??0.3)*100));forestAmbienceVolume.addEventListener("input",event=>{settings.forestAmbienceVolume=Number(event.target.value)/100;state.settings=settings;applyForestAmbienceSettings(forestPresentationSettings());saveSettings(settings);});}
     const forestSubtitlesToggle=document.getElementById("settings-forest-subtitles-toggle");

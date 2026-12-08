@@ -3285,8 +3285,12 @@ $("command-panel-content")?.addEventListener("click",e=>{
   // A nested dossier owns Escape; management must not close underneath it.
   const commandModal=$("command-modal");
   if(!commandModal||commandModal.classList.contains("hidden"))return;
+  // Only a dialog that is actually on screen may own Escape. The title screen
+  // is a role=dialog overlay that is left in the layout tree after a realm
+  // starts, so testing the "hidden" class alone made Escape a no-op in the
+  // management deck.
   const above=[...document.querySelectorAll('[role="dialog"][aria-modal="true"]')].some(dialog=>
-   dialog!==commandModal&&!dialog.classList.contains("hidden"));
+   dialog!==commandModal&&dialog.id!=="start-screen"&&!dialog.classList.contains("hidden")&&dialog.getClientRects().length>0);
   if(!above)setCommandModalOpen(false);
  });
  // The closed shell is kept in the layout tree, but Chromium still defers some
