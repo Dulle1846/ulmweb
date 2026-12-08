@@ -140,3 +140,61 @@ documented savanna seeds, and `npm run test:campaign:sweep:taiga` exits 0 with
 seeds `20261108`, `20261110` and `20261111`. Both sweeps have every campaign
 requirement true, no game over, no stalled sites and no worker phase with more
 than one order.
+
+### Low-end daily maintenance profile (2026-12-08)
+
+The same 25-year temperate realm (`20261108`, 74 residents, 55 buildings) was
+loaded through the production CONTINUE path at **600×900**, mobile emulation,
+render scale 70, software canvas and **4× CPU throttling**. The harness ran the
+real game loop and crossed the day-200 season boundary during a 12-second quiet
+window. Baseline is the deployed build at commit `da66b8b`; after is the same
+fixture with the resumable daily passes.
+
+```sh
+PERF_VIEWPORT=600x900 PERF_MOBILE=1 PERF_CPU_THROTTLE=4 \
+PERF_ADVANCED_SAVE=1 PERF_ADVANCED_YEARS=25 PERF_SEED=20261108 \
+PERF_CLIMATE=temperate PERF_FORESTS=52 PERF_YEARS=1 PERF_RENDER_SCALE=70 \
+PERF_QUIET_MS=12000 PERF_DENSE_MS=6000 PERF_PANEL_MS=3000 \
+PERF_WAR_MS=3000 PERF_WARMUP_MS=2000 PERF_REPORT_ONLY=1 \
+PERF_DEEP_BREAKDOWN=1 PERF_SOFTWARE_CANVAS=1 \
+node tests/browser/low-end-performance.mjs
+```
+
+| Quiet low-end window (instrumented) | Baseline `da66b8b` | After daily slices | After trade-board fix |
+| --- | ---: | ---: | ---: |
+| Frame interval p95 | 16.8 ms | 16.8 ms | 16.8 ms (vsync floor) |
+| Frames >33 ms | 2.601% | 0.985% | 1.549% |
+| Frames >50 ms | 0.434% | 0% | 0% |
+| Long tasks (>50 ms) | 3 | 1 | **0** |
+| Longest long task | 134 ms | 50 ms | **none** |
+| App-work p95 | 15.2 ms | 10.7 ms | 10.0 ms |
+| Tick work p95 | 11.7 ms | 8.9 ms | 0.3 ms |
+| Layout / style recalcs | 41 / 47 | 29 / 37 | 28 / 36 |
+| Longest daily land step | 129 ms fauna + 46 ms fields | 28.5 ms fauna + 9.3 ms fields | 28.5 ms fauna + 9.3 ms fields |
+| Longest realm step | 53 ms health in the same frame | 15.7 ms health, isolated frame | 15.7 ms health, isolated frame |
+
+The uninstrumented baseline run (the harness without the deep sub-step wrappers)
+saw the same spike as **6** long tasks with a **149 ms** maximum; the table uses
+the instrumented pair so both columns carry identical measurement overhead.
+The material win is the removed season-boundary stack. Fields and forest fauna
+now resume at farm/herd boundaries under a 5 ms slice; the daily realm settles
+across pre-health, health and post-health frames. No simulation system, order
+or save field was removed.
+
+The player-session proof exposed one more consumer that the quiet fixture did
+not isolate: the regional-exchange board was rebuilt on every simulation tick
+because its cache signature included `state.tick`. The full partner board took
+about 42 ms of main-thread self time at 4×. The signature now omits the tick and
+the summary gold is patched in place, so the board changes only when a quote,
+price history or partner stock changes. In the 600×900 player session, repeat
+steady samples hold **16.7–16.8 ms p95**; the clean run had **0 long tasks and a
+50 ms maximum**, and a repeat under the same script recorded two adjacent
+draw/GC hitches (108 ms maximum) while simulation stayed at 1.1 ms. Those
+outliers are canvas/GC work after the camera moved to the new construction site,
+not the removed per-tick trade rebuild; the city and trade flow stayed readable
+in both runs.
+
+The deterministic guard in `tests/simulation/daily-land-slice.test.js` forces
+exhausted budgets and proves that one frame cannot run ahead by more than one
+farm or one herd and that a save between realm slices resumes at the correct
+seam. The browser low-end harness keeps the frame, long-task and DOM budgets.

@@ -440,8 +440,9 @@ export function warmFieldHarvestFactors() {
     return warmed;
 }
 
-export function updateFields() {
-    if (!state.hasStarted || state.isPaused || state.gameOver) return null;
+let pendingFieldPass = null;
+
+function beginFieldPass() {
     const workforce = getWorkforceSnapshot();
     const farms = [];
     const foresters = [];
@@ -457,15 +458,78 @@ export function updateFields() {
             stables.push(entity);
         }
     }
-    for (const farm of farms) {
-        farm.workerCount = workforce.workersByBuilding.get(farm) || 0;
-        seasonalFieldUpdate(farm, stables);
+    return {
+        workforce, farms, foresters, stables,
+        farmIndex: 0, foresterIndex: 0,
+        tick: Number(state.tick) || 0,
+        epoch: Number(state.worldEpoch) || 0
+    };
+}
+
+function pendingFieldPassIsCurrent() {
+    return pendingFieldPass
+        && pendingFieldPass.tick === (Number(state.tick) || 0)
+        && pendingFieldPass.epoch === (Number(state.worldEpoch) || 0);
+}
+
+// Read-only cursor for the deterministic slice guard. The production loop never
+// reads it; a test can prove one frame cannot skip ahead by more than one farm
+// or forester when the budget is deliberately exhausted.
+export function fieldPassProgressForTest() {
+    if (!pendingFieldPass) return null;
+    return {
+        farmIndex: pendingFieldPass.farmIndex,
+        farmCount: pendingFieldPass.farms.length,
+        foresterIndex: pendingFieldPass.foresterIndex,
+        foresterCount: pendingFieldPass.foresters.length,
+    };
+}
+
+// One farm or forester per frame is enough: the seasonal harvest can resolve a
+// real regional pressure record and a farm can own a large field. The complete
+// pass still runs in the original order with no other system between slices.
+export function advanceFieldSlice(budgetMs = 4) {
+    if (!state.hasStarted || state.isPaused || state.gameOver) {
+        pendingFieldPass = null;
+        return true;
     }
-    for (const forester of foresters) {
-        forester.workerCount = workforce.workersByBuilding.get(forester) || 0;
-        foresterUpdate(forester, workforce);
+    if (!pendingFieldPassIsCurrent()) pendingFieldPass = beginFieldPass();
+    const pass = pendingFieldPass;
+    const started = budgetMs > 0 ? performance.now() : 0;
+    while (pass.farmIndex < pass.farms.length) {
+        const farm = pass.farms[pass.farmIndex];
+        farm.workerCount = pass.workforce.workersByBuilding.get(farm) || 0;
+        seasonalFieldUpdate(farm, pass.stables);
+        pass.farmIndex += 1;
+        if (budgetMs > 0 && performance.now() - started >= budgetMs) return false;
     }
-    return farms.length;
+    while (pass.foresterIndex < pass.foresters.length) {
+        const forester = pass.foresters[pass.foresterIndex];
+        forester.workerCount = pass.workforce.workersByBuilding.get(forester) || 0;
+        foresterUpdate(forester, pass.workforce);
+        pass.foresterIndex += 1;
+        if (budgetMs > 0 && performance.now() - started >= budgetMs) return false;
+    }
+    pendingFieldPass = null;
+    return true;
+}
+
+// Synchronous caller: finish any in-flight pass, then run the whole day in the
+// same order the presented loop would have run across frames.
+export function resetFieldPass() {
+    pendingFieldPass = null;
+}
+
+export function updateFields() {
+    if (!state.hasStarted || state.isPaused || state.gameOver) {
+        pendingFieldPass = null;
+        return null;
+    }
+    while (pendingFieldPass) advanceFieldSlice(0);
+    pendingFieldPass = beginFieldPass();
+    const farms = pendingFieldPass.farms.length;
+    advanceFieldSlice(0);
+    return farms;
 }
 
 export function getFieldSnapshot() {

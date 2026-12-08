@@ -8,13 +8,15 @@ import test from "node:test";
 import { resetState, state } from "../../js/core/state.js";
 import { TYPE } from "../../js/core/types.js";
 import { spawnEntity } from "../../js/world/entities.js";
-import { ensureFields } from "../../js/systems/fields.js";
+import { ensureFields, fieldPassProgressForTest } from "../../js/systems/fields.js";
+import { forestFaunaProgressForTest } from "../../js/systems/forest-fauna.js";
 import { generateResourceGeography } from "../../js/systems/resource-geography.js";
 import {
     advanceAnnualMaintenance,
     dailyLandProgressForTest,
     finishAnnualMaintenanceForSave,
     hasPendingAnnualMaintenance,
+    resetAnnualMaintenance,
     setAnnualMaintenanceSlicing,
     setDailyLandSliceMsForTest,
     updateSimulation,
@@ -24,6 +26,7 @@ const DAYS = 24;
 
 function prepare() {
     resetState();
+    resetAnnualMaintenance();
     state.hasStarted = true;
     state.isPaused = false;
     state.gameOver = false;
@@ -104,7 +107,11 @@ function runSliced(days) {
                 frames += 1;
                 assert.equal(state.tick, before + 1,
                     "no simulation tick may run while the day finishes in slices");
-                assert.ok(frames < 40, "the sliced day must always finish");
+                // Fields and forest fauna are resumable at farm/herd
+                // boundaries, so a mature fixture can legitimately need more
+                // than one frame per land step. The bound still catches a
+                // cursor that never reaches the end of the day.
+                assert.ok(frames < 200, "the sliced day must always finish");
             }
             assert.ok(frames >= 6, "the forced slice must spread the day over frames");
         }
@@ -166,6 +173,87 @@ test("the daily land pass regrows forest stock inside its own slice", () => {
     updateSimulation();
     assert.ok(stock[target] > before,
         "the daily land pass must restore the sliced forest stand");
+});
+
+test("one bounded frame advances at most one farm or one herd", () => {
+    prepare();
+    setAnnualMaintenanceSlicing(true);
+    setDailyLandSliceMsForTest(0.0001);
+    try {
+        updateSimulation();
+        let lastField = null;
+        let lastHerd = null;
+        let frames = 0;
+        const realmPhases = new Set();
+        while (hasPendingAnnualMaintenance()) {
+            const before = dailyLandProgressForTest();
+            if (before.phase) realmPhases.add(before.phase);
+            advanceAnnualMaintenance();
+            frames += 1;
+            const field = fieldPassProgressForTest();
+            if (field) {
+                assert.ok(field.farmCount > 0,
+                    "the fixture must exercise at least one real farm");
+                if (lastField) assert.ok(field.farmIndex <= lastField.farmIndex + 1,
+                    "one frame must not run ahead of one farm");
+                if (lastField) assert.ok(field.foresterIndex <= lastField.foresterIndex + 1,
+                    "one frame must not run ahead of one forester");
+            }
+            lastField = field;
+            const herd = forestFaunaProgressForTest();
+            if (herd) {
+                assert.ok(herd.herdCount > 0,
+                    "the fixture must exercise at least one real herd");
+                if (lastHerd) assert.ok(herd.herdIndex <= lastHerd.herdIndex + 1,
+                    "one frame must not run ahead of one herd");
+            }
+            lastHerd = herd;
+            assert.ok(frames < 200, "the bounded day must still finish");
+        }
+        assert.ok(frames >= 8, "the forced slices must spread the day over frames");
+        // The daily realm no longer settles health, morale, the market and the
+        // end-of-day checks in one frame. These three phase observations are
+        // the durable guard against that stack returning.
+        assert.ok(realmPhases.has(7) && realmPhases.has(8) && realmPhases.has(9),
+            "the realm must settle across its pre-health, health and post-health frames");
+    } finally {
+        setDailyLandSliceMsForTest(5);
+        setAnnualMaintenanceSlicing(false);
+    }
+});
+
+test("a save between realm slices resumes at the correct seam", () => {
+    const days = 3;
+    prepare();
+    runSynchronous(days);
+    const expected = digest();
+
+    for (const targetPhase of [7, 8, 9]) {
+        prepare();
+        setAnnualMaintenanceSlicing(true);
+        setDailyLandSliceMsForTest(0.0001);
+        try {
+            for (let day = 0; day < days - 1; day++) {
+                updateSimulation();
+                while (hasPendingAnnualMaintenance()) advanceAnnualMaintenance();
+            }
+            updateSimulation();
+            let guard = 0;
+            while (dailyLandProgressForTest().phase !== targetPhase) {
+                advanceAnnualMaintenance();
+                guard += 1;
+                assert.ok(guard < 300, "the test must reach realm phase " + targetPhase);
+            }
+            assert.equal(finishAnnualMaintenanceForSave(), true);
+            assert.equal(hasPendingAnnualMaintenance(), false,
+                "the save must leave no pending realm slice behind");
+            assert.equal(digest(), expected,
+                "a save at realm phase " + targetPhase + " must not replay an earlier slice");
+        } finally {
+            setDailyLandSliceMsForTest(5);
+            setAnnualMaintenanceSlicing(false);
+        }
+    }
 });
 
 test("a save in the middle of a sliced day completes the day and the next one", () => {

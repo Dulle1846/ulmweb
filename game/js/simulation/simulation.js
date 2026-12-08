@@ -32,8 +32,8 @@ import { updateCraftProduction } from "../systems/craft-production.js";
 import { updateVillagers } from "./villagers.js";
 import { updateConstruction } from "../systems/construction.js";
 import { regrowForests } from "../systems/resource-geography.js";
-import { updateFields } from "../systems/fields.js";
-import { updateForestFauna } from "../systems/forest-fauna.js";
+import { advanceFieldSlice, resetFieldPass } from "../systems/fields.js";
+import { advanceForestFaunaSlice, resetForestFaunaSlice } from "../systems/forest-fauna.js";
 import { updateGoblinTide, updateGoblinTideYear } from "../systems/goblin-tide.js";
 import { updateForestSuccession } from "../systems/forest-succession.js";
 import { updateTreeVegetation } from "../systems/tree-vegetation.js";
@@ -217,6 +217,8 @@ export function resetAnnualMaintenance() {
     annualFinishPending = null;
     pendingDayPhase = 0;
     pendingDayNewborn = null;
+    resetFieldPass();
+    resetForestFaunaSlice();
     beginDailyLand();
 }
 
@@ -341,8 +343,18 @@ export function advanceAnnualMaintenance() {
             return false;
         }
         if (pendingDayPhase === 7) {
+            pendingDayPhase = 8;
+            finishDailyRealmPreHealth();
+            return false;
+        }
+        if (pendingDayPhase === 8) {
+            pendingDayPhase = 9;
+            finishDailyRealmHealth();
+            return false;
+        }
+        if (pendingDayPhase === 9) {
             pendingDayPhase = 0;
-            finishDailyRealm();
+            finishDailyRealmPostHealth();
             return true;
         }
         if (annualFinishPending) {
@@ -477,12 +489,12 @@ function finishDailyMiddle(newborn) {
 // frame that missed its deadline. Headless callers and saves always run every
 // step synchronously through finishDailyLand().
 const DAILY_LAND_STEPS = [
-    () => { updateFields(); },
+    budgetMs => advanceFieldSlice(budgetMs),
     () => {
         updateForestSuccession();
         if (state.resourceGeography) regrowForests(400, { slice: state.tick % 400, slices: 400 });
     },
-    () => { updateForestFauna(); },
+    budgetMs => advanceForestFaunaSlice(budgetMs),
     () => { updateForestPannage(); },
 ];
 // Five milliseconds is about a third of the 16.7 ms frame once world drawing is
@@ -509,7 +521,11 @@ export function dailyLandProgressForTest() {
 function advanceDailyLand(budgetMs = 0) {
     const started = budgetMs > 0 ? performance.now() : 0;
     while (pendingDayLandStep < DAILY_LAND_STEPS.length) {
-        DAILY_LAND_STEPS[pendingDayLandStep]();
+        const done = DAILY_LAND_STEPS[pendingDayLandStep](budgetMs);
+        // A resumable step returns false when it reached its frame budget. The
+        // cursor stays on that step, so no later land system can run before the
+        // fields or herd pass has finished in the original order.
+        if (done === false) break;
         pendingDayLandStep += 1;
         if (budgetMs > 0 && performance.now() - started >= budgetMs) break;
     }
@@ -543,13 +559,25 @@ function finishDailyEconomy() {
     updateExpeditions();
 }
 
-function finishDailyRealm() {
+// The realm phase is split at the health seam. Every system keeps its exact
+// original order and reads the same state as before, but the health update no
+// longer stacks on top of morale, the market and the realm cycle in one low-end
+// frame. Headless callers and saves still run all three pieces synchronously.
+function finishDailyRealmPreHealth() {
     // One bounded tide pass per day: at most six bands move, forage and
     // negotiate. It runs after the economy and garrison settled so a raid
     // reads the same stores and strength the player sees.
     updateGoblinTide();
     checkRandomEvents();
-    updateWeather(); updateMorale(); updateMarket(); updateEconomy(); updateRealmCycle(); updateHealth(); updateAmbitions();
+    updateWeather(); updateMorale(); updateMarket(); updateEconomy(); updateRealmCycle();
+}
+
+function finishDailyRealmHealth() {
+    updateHealth();
+}
+
+function finishDailyRealmPostHealth() {
+    updateAmbitions();
     // Endless ages advance once per 25 years. A collapse is a recoverable
     // setback in an endless realm rather than a terminal game-over.
     updateEndlessRealm();
@@ -592,6 +620,12 @@ function finishDailyRealm() {
     }
 }
 
+function finishDailyRealm() {
+    finishDailyRealmPreHealth();
+    finishDailyRealmHealth();
+    finishDailyRealmPostHealth();
+}
+
 function finishDailyRemainder() {
     finishDailyLand();
     finishDailyEconomy();
@@ -605,7 +639,11 @@ function completeAnnualDay() {
     if (pendingDayPhase <= 4) finishDailyMiddle(pendingDayNewborn);
     if (pendingDayPhase <= 5) finishDailyLand();
     if (pendingDayPhase <= 6) finishDailyEconomy();
-    finishDailyRealm();
+    // The realm phase is three ordered slices now. A save between them must
+    // resume at the right seam instead of replaying morale, market or health.
+    if (pendingDayPhase <= 7) finishDailyRealmPreHealth();
+    if (pendingDayPhase <= 8) finishDailyRealmHealth();
+    finishDailyRealmPostHealth();
     pendingDayNewborn = null;
     pendingSettlementNeeds = false;
     pendingDayPhase = 0;

@@ -46,6 +46,7 @@ const DENSE_MS = Number(process.env.PERF_DENSE_MS || 10000);
 const PANEL_MS = Number(process.env.PERF_PANEL_MS || 8000);
 const WAR_MS = Number(process.env.PERF_WAR_MS || 8000);
 const SIM_ONLY_MS = Number(process.env.PERF_SIM_ONLY_MS || 0);
+const DEEP_BREAKDOWN = process.env.PERF_DEEP_BREAKDOWN === "1";
 const REPORT_ONLY = process.env.PERF_REPORT_ONLY === "1";
 const TAIGA_SCENES = process.env.PERF_TAIGA_SCENES === "1";
 const TAIGA_SCENE_MS = Number(process.env.PERF_TAIGA_SCENE_MS || 6000);
@@ -231,6 +232,7 @@ await page.addInitScript(() => {
     window.__KAC_SIM_SAMPLES = {};
     window.__KAC_SIM_ROWS = {};
     window.__KAC_LOAD_TIMES = {};
+    window.__KAC_DEEP = { fauna: [], fields: [] };
     const sample = timestamp => {
         const frames = window.__KAC_PERF.raf;
         if (frames.length < 200000) frames.push(timestamp);
@@ -316,6 +318,55 @@ if (process.env.PERF_LOAD_BREAKDOWN === "1") {
             source = source.replace(marker, `{const __kacT=performance.now();${marker}globalThis.__KAC_LOAD_TIMES.${key}=performance.now()-__kacT;}`);
         }
         await route.fulfill({ response, body: source });
+    });
+}
+
+if (DEEP_BREAKDOWN) {
+    // Test-only sub-step timing for the two daily land systems that can exceed
+    // a low-end frame. The wrappers add two performance.now() reads and never
+    // change an argument, order or state transition.
+    await page.route("**/js/systems/forest-fauna.js", async route => {
+        const response = await route.fetch();
+        let source = await response.text();
+        const marker = "export function updateForestFauna(days = 1) {";
+        if (!source.includes(marker)) throw new Error("Could not instrument forest fauna");
+        source = source.replace(marker,
+            "const __kacDeepT=(name,fn)=>{const t=performance.now();try{return fn();}finally{const ms=performance.now()-t;" +
+            "const rows=globalThis.__KAC_DEEP?.fauna;if(rows&&rows.length<100000)rows.push({name,ms});}};\n" + marker
+        );
+        for (const [find, replacement] of [
+            ["const pressureMaps = buildFaunaPressureMaps(model);", "const pressureMaps = __kacDeepT(\"pressureMaps\",()=>buildFaunaPressureMaps(model));"],
+            ["resolved = resolveHerd(herd, model.day);", "resolved = __kacDeepT(\"resolveHerd\",()=>resolveHerd(herd, model.day));"],
+            ["if (canMigrate && maybeMigrate(model, herd, resolved || { capacity, stand: null }, model.day, occupied)) {", "if (canMigrate && __kacDeepT(\"maybeMigrate\",()=>maybeMigrate(model, herd, resolved || { capacity, stand: null }, model.day, occupied))) {"],
+            ["updateInsectPopulations(model);", "__kacDeepT(\"insects\",()=>updateInsectPopulations(model));"],
+            ["decayCarrion(model);", "__kacDeepT(\"carrion\",()=>decayCarrion(model));"]
+        ]) {
+            if (!source.includes(find)) throw new Error("Could not instrument forest fauna: " + find);
+            source = source.replace(find, replacement);
+        }
+        const headers = { ...response.headers() };
+        delete headers["content-encoding"]; delete headers["content-length"]; delete headers["transfer-encoding"];
+        await route.fulfill({ status: response.status(), headers, body: source });
+    });
+    await page.route("**/js/systems/fields.js", async route => {
+        const response = await route.fetch();
+        let source = await response.text();
+        const marker = "export function updateFields() {";
+        if (!source.includes(marker)) throw new Error("Could not instrument fields");
+        source = source.replace(marker,
+            "const __kacDeepT=(name,fn)=>{const t=performance.now();try{return fn();}finally{const ms=performance.now()-t;" +
+            "const rows=globalThis.__KAC_DEEP?.fields;if(rows&&rows.length<100000)rows.push({name,ms});}};\n" + marker
+        );
+        for (const [find, replacement] of [
+            ["seasonalFieldUpdate(farm, pass.stables);", "__kacDeepT(\"farm\",()=>seasonalFieldUpdate(farm, pass.stables));"],
+            ["foresterUpdate(forester, pass.workforce);", "__kacDeepT(\"forester\",()=>foresterUpdate(forester, pass.workforce));"]
+        ]) {
+            if (!source.includes(find)) throw new Error("Could not instrument fields: " + find);
+            source = source.replace(find, replacement);
+        }
+        const headers = { ...response.headers() };
+        delete headers["content-encoding"]; delete headers["content-length"]; delete headers["transfer-encoding"];
+        await route.fulfill({ status: response.status(), headers, body: source });
     });
 }
 
@@ -817,6 +868,8 @@ function summarizePhase(name, payload) {
         over50Pct: intervals.length ? Math.round(intervals.filter(value => value > 50).length / intervals.length * 100000) / 1000 : null,
         longTasks: payload.longTasks.length,
         longTaskMaxMs: payload.longTasks.length ? Math.round(Math.max(...payload.longTasks.map(entry => entry.duration)) * 1000) / 1000 : 0,
+        metrics: payload.metrics || null,
+        deep: payload.deep || null,
         waterEvents: (payload.waterEvents || []).map(entry => ({
             kind: entry.kind,
             offsetMs: Math.round((entry.at - (Number(payload.phaseStarted) || 0)) * 100) / 100,
@@ -931,6 +984,13 @@ async function samplePhase(name, durationMs, action = null) {
     await page.evaluate(() => {
         if (typeof globalThis.gc === "function") globalThis.gc();
     });
+    // CDP's cumulative counters are the only non-invasive view of style and
+    // layout work. They are sampled just outside each phase and reported as a
+    // delta, so a DOM write that forces a synchronous layout is visible even
+    // when it does not become a long task.
+    const metricsStart = Object.fromEntries(
+        (await cdp.send("Performance.getMetrics")).metrics.map(entry => [entry.name, entry.value])
+    );
     const tracePhase = process.env.PERF_PANEL_TRACE === name;
     const quietTrace = process.env.PERF_QUIET_TRACE === "1" && name.startsWith("quiet") && durationMs > 12000;
     const tracePath = resolve(ROOT, "..", "artifacts", tracePhase ? "panel-trace.json" : "quiet-trace.json");
@@ -957,6 +1017,10 @@ async function samplePhase(name, durationMs, action = null) {
         perf.longTasks.length = 0;
                     perf.seasons.length = 0;
         window.__KAC_WATER.length = 0;
+        if (globalThis.__KAC_DEEP) {
+            globalThis.__KAC_DEEP.fauna.length = 0;
+            globalThis.__KAC_DEEP.fields.length = 0;
+        }
         if (state.performanceProbe) {
             state.performanceProbe.frames.length = 0;
             state.performanceProbe.lastPresentedAt = 0;
@@ -1012,6 +1076,49 @@ async function samplePhase(name, durationMs, action = null) {
             },
             heapUsedBytes: 0
         };
+    });
+    const metricsEnd = Object.fromEntries(
+        (await cdp.send("Performance.getMetrics")).metrics.map(entry => [entry.name, entry.value])
+    );
+    const metricDelta = {};
+    for (const [key, value] of Object.entries(metricsEnd)) {
+        if (typeof value !== "number" || typeof metricsStart[key] !== "number") continue;
+        metricDelta[key] = value - metricsStart[key];
+    }
+    payload.metrics = {
+        layoutCount: Math.round(Number(metricDelta.LayoutCount) || 0),
+        recalcStyleCount: Math.round(Number(metricDelta.RecalcStyleCount) || 0),
+        layoutDurationMs: Math.round((Number(metricDelta.LayoutDuration) || 0) * 1000) / 1000,
+        recalcStyleDurationMs: Math.round((Number(metricDelta.RecalcStyleDuration) || 0) * 1000) / 1000,
+        taskDurationMs: Math.round((Number(metricDelta.TaskDuration) || 0) * 1000) / 1000,
+        scriptDurationMs: Math.round((Number(metricDelta.ScriptDuration) || 0) * 1000) / 1000,
+        v8CompileDurationMs: Math.round((Number(metricDelta.V8CompileDuration) || 0) * 1000) / 1000,
+        heapDeltaBytes: Math.round(Number(metricDelta.JSHeapUsedSize) || 0)
+    };
+    payload.deep = await page.evaluate(() => {
+        const summarize = rows => {
+            const groups = new Map();
+            for (const row of rows || []) {
+                const entry = groups.get(row.name) || { name: row.name, count: 0, totalMs: 0, maxMs: 0, samples: [] };
+                entry.count += 1;
+                entry.totalMs += Number(row.ms) || 0;
+                entry.maxMs = Math.max(entry.maxMs, Number(row.ms) || 0);
+                if (entry.samples.length < 4000) entry.samples.push(Number(row.ms) || 0);
+                groups.set(row.name, entry);
+            }
+            return [...groups.values()].map(entry => {
+                const sorted = entry.samples.slice().sort((a, b) => a - b);
+                return {
+                    name: entry.name,
+                    count: entry.count,
+                    totalMs: Math.round(entry.totalMs * 1000) / 1000,
+                    medianMs: sorted.length ? Math.round(sorted[Math.floor(sorted.length * 0.5)] * 1000) / 1000 : 0,
+                    p95Ms: sorted.length ? Math.round(sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))] * 1000) / 1000 : 0,
+                    maxMs: Math.round(entry.maxMs * 1000) / 1000
+                };
+            }).sort((a, b) => b.maxMs - a.maxMs);
+        };
+        return { fauna: summarize(globalThis.__KAC_DEEP?.fauna), fields: summarize(globalThis.__KAC_DEEP?.fields) };
     });
     payload.heapUsedBytes = await heapUsed();
     return summarizePhase(name, payload);

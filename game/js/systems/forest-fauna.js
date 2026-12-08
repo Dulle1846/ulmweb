@@ -728,6 +728,7 @@ export function warmForestFaunaCaches() {
 }
 
 export function resetForestFauna() {
+    pendingFaunaDay = null;
     state.forestFauna = null;
     // Derived ecology and preference views are keyed by stand objects. A new
     // realm may reuse the same object identities, so drop them with the model.
@@ -1129,138 +1130,212 @@ function updateInsectPopulations(model) {
     return model.insects;
 }
 
+let pendingFaunaDay = null;
+
+function beginFaunaDay(model, stepsRemaining) {
+    model.day = (model.day + 1) % DAYS_PER_YEAR;
+    const additions = [];
+    const pressureMaps = buildFaunaPressureMaps(model);
+    // One occupancy map per day instead of rebuilding a Set for every
+    // migrating herd. Counts preserve the old behaviour even if a save
+    // contains two herds on one tile.
+    const occupied = new Map();
+    for (const herd of model.herds) {
+        const key = herd.x * PRESSURE_KEY_STRIDE + herd.y;
+        occupied.set(key, (occupied.get(key) || 0) + 1);
+    }
+    return {
+        season: seasonFor(model.day), additions, pressureMaps, occupied,
+        resolvedHerds: 0, herdIndex: 0, stepsRemaining
+    };
+}
+
+function processFaunaHerd(model, herd, herdIndex, dayState) {
+    const spec = SIMULATED_SPECIES[herd.species];
+    if (!spec) return;
+    const { season, pressureMaps, occupied, additions } = dayState;
+    // Habitat and carrying capacity move much more slowly than a day.
+    // Refresh an eighth of the herds per day, and resolve immediately
+    // only when the herd is due to migrate or is crowding its range.
+    // The old daily resolve over every herd rebuilt habitat objects for
+    // a whole wetland every tick, which was the remaining low-end
+    // simulation spike after the renderer fixes. Splitting the due
+    // herds over two days prevents the periodic migration wave from
+    // resolving all of them in one frame.
+    const due = daysSince(herd.lastMoved, model.day) >= spec.period;
+    const dueTurn = (model.day + herdIndex) % 2 === 0;
+    const crowded = herd.population > Math.max(1, Number(herd.capacity) || 1) * 0.94;
+    const refresh = (model.day + herdIndex) % HERD_REFRESH_DAYS === 0;
+    let resolved = null;
+    if (((due && dueTurn) || crowded || refresh) && dayState.resolvedHerds < MAX_HERD_RESOLVES_PER_DAY) {
+        dayState.resolvedHerds += 1;
+        resolved = resolveHerd(herd, model.day);
+        if (!resolved) {
+            herd.population = Math.max(0, herd.population - 1);
+            return;
+        }
+        herd.capacity = Math.round(resolved.capacity * 10) / 10;
+    }
+    const canMigrate = Boolean(resolved) || (!due && !crowded);
+    const capacity = resolved ? resolved.capacity : Math.max(1, Number(herd.capacity) || 1);
+    const crowding = herd.population / Math.max(1, capacity);
+    const winterReproduction = Number(spec.winterReproduction ?? 0.85);
+    const reproduction = spec.reproduction * (season === "spring" ? 1.18 : season === "winter" ? winterReproduction : 1);
+    const hunting = clamp(number(herd.huntingPressure), 0, 2);
+    // Winter is a lean season, not a population reset. The old 1.55
+    // multiplier removed roughly seven eighths of every herd by spring.
+    const preyBiomass = spec.predator
+        ? preyBiomassAt(pressureMaps.preyTiles, herd.x, herd.y, spec.prey || [], 4) : 0;
+    const predatorCondition = spec.predator ? clamp(0.42 + preyBiomass / 24, 0.42, 1.3) : 1;
+    const mortality = spec.mortality * (season === "winter" ? 0.95 : 0.9)
+        * (spec.predator && preyBiomass < 2 ? 1.7 : 1);
+    const effectiveCapacity = Math.max(1, capacity * predatorCondition);
+    const before = herd.population;
+    const predationPressure = spec.predator ? 0 : (pressureMaps.predatorPressure.get(herd.x * PRESSURE_KEY_STRIDE + herd.y) || 0);
+    // 117/118/119 act on the same daily step as the existing herd
+    // model. The record is pure; carrion is the only short-lived input
+    // and it is bounded to the current tile.
+    const process = resolved?.stand ? forestProcessFactorsFor({
+        herd, stand: resolved.stand, day: model.day,
+        carrion: carrionAt(model, herd.x, herd.y),
+        predatorPressure: predationPressure, preyBiomass,
+    }) : null;
+    const cycleFactor = process?.cycleFactor || 1;
+    const next = clamp(before + forestHerdGrowth({
+        population: before, capacity: effectiveCapacity * cycleFactor,
+        reproduction: reproduction * predatorCondition * cycleFactor, mortality, huntingPressure: hunting,
+        predationPressure,
+    }), 0, effectiveCapacity * cycleFactor * 1.35);
+    if (next > before + 0.05) model.stats.births++;
+    if (next < before - 0.05) model.stats.deaths++;
+    // Actual loss, not net growth, feeds scavengers. A herd that
+    // births and dies in the same day still leaves the winter/predation
+    // carcasses the guild cleans up.
+    const losses = forestHerdLoss({ population: before, mortality, huntingPressure: hunting, predationPressure });
+    addCarrion(model, herd.x, herd.y, Math.min(before, losses) * 0.55);
+    herd.population = Math.round(next * 10) / 10;
+    herd.huntingPressure = Math.max(0, Math.round(hunting * 0.985 * 1000) / 1000);
+    herd.trend = herd.population > before + 0.2 ? "growing" : herd.population < before - 0.2 ? "declining" : "stable";
+    const oldX = herd.x, oldY = herd.y;
+    if (canMigrate && maybeMigrate(model, herd, resolved || { capacity, stand: null }, model.day, occupied)) {
+        const oldKey = oldX * PRESSURE_KEY_STRIDE + oldY;
+        const remaining = (occupied.get(oldKey) || 0) - 1;
+        if (remaining > 0) occupied.set(oldKey, remaining);
+        else occupied.delete(oldKey);
+        const newKey = herd.x * PRESSURE_KEY_STRIDE + herd.y;
+        occupied.set(newKey, (occupied.get(newKey) || 0) + 1);
+    }
+
+    // A crowded herd disperses a small satellite group into a
+    // neighbouring wood. The cap is a hard save/performance bound.
+    // A realm that has never dispersed gets one bootstrap opportunity
+    // at a lower overshoot, so a quiet seed still founds a second
+    // range. After that the normal 1.26 threshold prevents the annual
+    // fragmentation that the old 1.18 rule allowed under the new
+    // cycle coupling.
+    const splitThreshold = Number(model.stats.splits) === 0 ? 1.1 : 1.26;
+    if (herd.population > effectiveCapacity * cycleFactor * splitThreshold && model.herds.length + additions.length < MAX_HERDS) {
+        const candidates = neighbourCandidates(herd, 1);
+        const target = candidates.find(candidate =>
+            !model.herds.some(other => other.x === candidate.x && other.y === candidate.y)
+            && !additions.some(other => other.x === candidate.x && other.y === candidate.y));
+        if (target) {
+            const targetKey = target.x * PRESSURE_KEY_STRIDE + target.y;
+            occupied.set(targetKey, (occupied.get(targetKey) || 0) + 1);
+            const split = Math.max(1, Math.round(herd.population * 0.26 * 10) / 10);
+            herd.population = Math.round((herd.population - split) * 10) / 10;
+            const splitSequence = Number(model.stats.splits) || 0;
+            additions.push({
+                id: herd.id + "s" + splitSequence.toString(36),
+                species: herd.species, x: target.x, y: target.y,
+                population: split,
+                capacity: Math.max(split, Math.round(carryingCapacity({ species: herd.species, x: target.x, y: target.y }, target.stand, target.node, model.day) * 10) / 10),
+                trend: "growing", lastMoved: model.day,
+                huntingPressure: 0, lastHuntedDay: model.day,
+            });
+            model.stats.splits++;
+            addHistory(model, { day: model.day, kind: "dispersal", species: herd.species, from: [herd.x, herd.y], to: [target.x, target.y], population: split });
+        }
+    }
+}
+
+function finishFaunaDay(model, dayState) {
+    if (dayState.additions.length) model.herds.push(...dayState.additions);
+    model.herds = model.herds.filter(herd => herd.population >= 0.4);
+    updateInsectPopulations(model);
+    decayCarrion(model);
+    model.herds = model.herds.slice(0, MAX_HERDS);
+}
+
+function advanceFaunaSlice(model, budgetMs, stepsRemaining) {
+    let pending = pendingFaunaDay;
+    if (!pending || pending.model !== model) {
+        pending = {
+            model,
+            stepsRemaining: Math.max(1, Math.floor(number(stepsRemaining, 1))),
+            day: null
+        };
+        pending.day = beginFaunaDay(model, pending.stepsRemaining);
+        pendingFaunaDay = pending;
+    }
+    const started = budgetMs > 0 ? performance.now() : 0;
+    for (;;) {
+        const day = pending.day;
+        while (day.herdIndex < model.herds.length) {
+            const herdIndex = day.herdIndex;
+            processFaunaHerd(model, model.herds[herdIndex], herdIndex, day);
+            day.herdIndex += 1;
+            if (budgetMs > 0 && performance.now() - started >= budgetMs) return false;
+        }
+        finishFaunaDay(model, day);
+        pending.stepsRemaining -= 1;
+        if (pending.stepsRemaining <= 0) {
+            pendingFaunaDay = null;
+            return true;
+        }
+        pending.day = beginFaunaDay(model, pending.stepsRemaining);
+        if (budgetMs > 0 && performance.now() - started >= budgetMs) return false;
+    }
+}
+
+export function advanceForestFaunaSlice(budgetMs = 4) {
+    const model = ensureForestFauna();
+    if (!model) return true;
+    const budget = Number(budgetMs);
+    return advanceFaunaSlice(model, Number.isFinite(budget) && budget > 0 ? budget : 0, 1);
+}
+
+export function hasPendingForestFauna() {
+    return pendingFaunaDay !== null;
+}
+
+// Read-only cursor for the deterministic slice guard. A frame must never walk
+// more than one herd when its slice budget is already spent.
+export function forestFaunaProgressForTest() {
+    if (!pendingFaunaDay) return null;
+    return {
+        herdIndex: pendingFaunaDay.day.herdIndex,
+        herdCount: pendingFaunaDay.model.herds.length,
+        stepsRemaining: pendingFaunaDay.stepsRemaining,
+    };
+}
+
+export function resetForestFaunaSlice() {
+    pendingFaunaDay = null;
+}
+
 export function updateForestFauna(days = 1) {
+    // A direct caller (tests, the campaign, a save) owns the complete day. If
+    // the presented loop left a herd pass in flight, finish it first so the
+    // synchronous caller never observes a half-updated woodland.
+    while (pendingFaunaDay) {
+        const pending = pendingFaunaDay;
+        advanceFaunaSlice(pending.model, 0, pending.stepsRemaining);
+    }
     const model = ensureForestFauna();
     if (!model) return null;
     const steps = Math.max(1, Math.min(MAX_DAY_STEP, Math.floor(number(days, 1))));
-    for (let step = 0; step < steps; step++) {
-        model.day = (model.day + 1) % DAYS_PER_YEAR;
-        const season = seasonFor(model.day);
-        const additions = [];
-        const pressureMaps = buildFaunaPressureMaps(model);
-        // One occupancy map per day instead of rebuilding a Set for every
-        // migrating herd. Counts preserve the old behaviour even if a save
-        // contains two herds on one tile.
-        const occupied = new Map();
-        for (const herd of model.herds) {
-            const key = herd.x * PRESSURE_KEY_STRIDE + herd.y;
-            occupied.set(key, (occupied.get(key) || 0) + 1);
-        }
-        let resolvedHerds = 0;
-        for (let herdIndex = 0; herdIndex < model.herds.length; herdIndex++) {
-            const herd = model.herds[herdIndex];
-            const spec = SIMULATED_SPECIES[herd.species];
-            if (!spec) continue;
-            // Habitat and carrying capacity move much more slowly than a day.
-            // Refresh an eighth of the herds per day, and resolve immediately
-            // only when the herd is due to migrate or is crowding its range.
-            // The old daily resolve over every herd rebuilt habitat objects for
-            // a whole wetland every tick, which was the remaining low-end
-            // simulation spike after the renderer fixes. Splitting the due
-            // herds over two days prevents the periodic migration wave from
-            // resolving all of them in one frame.
-            const due = daysSince(herd.lastMoved, model.day) >= spec.period;
-            const dueTurn = (model.day + herdIndex) % 2 === 0;
-            const crowded = herd.population > Math.max(1, Number(herd.capacity) || 1) * 0.94;
-            const refresh = (model.day + herdIndex) % HERD_REFRESH_DAYS === 0;
-            let resolved = null;
-            if (((due && dueTurn) || crowded || refresh) && resolvedHerds < MAX_HERD_RESOLVES_PER_DAY) {
-                resolvedHerds += 1;
-                resolved = resolveHerd(herd, model.day);
-                if (!resolved) {
-                    herd.population = Math.max(0, herd.population - 1);
-                    continue;
-                }
-                herd.capacity = Math.round(resolved.capacity * 10) / 10;
-            }
-            const canMigrate = Boolean(resolved) || (!due && !crowded);
-            const capacity = resolved ? resolved.capacity : Math.max(1, Number(herd.capacity) || 1);
-            const crowding = herd.population / Math.max(1, capacity);
-            const winterReproduction = Number(spec.winterReproduction ?? 0.85);
-            const reproduction = spec.reproduction * (season === "spring" ? 1.18 : season === "winter" ? winterReproduction : 1);
-            const hunting = clamp(number(herd.huntingPressure), 0, 2);
-            // Winter is a lean season, not a population reset. The old 1.55
-            // multiplier removed roughly seven eighths of every herd by spring.
-            const preyBiomass = spec.predator
-                ? preyBiomassAt(pressureMaps.preyTiles, herd.x, herd.y, spec.prey || [], 4) : 0;
-            const predatorCondition = spec.predator ? clamp(0.42 + preyBiomass / 24, 0.42, 1.3) : 1;
-            const mortality = spec.mortality * (season === "winter" ? 0.95 : 0.9)
-                * (spec.predator && preyBiomass < 2 ? 1.7 : 1);
-            const effectiveCapacity = Math.max(1, capacity * predatorCondition);
-            const before = herd.population;
-            const predationPressure = spec.predator ? 0 : (pressureMaps.predatorPressure.get(herd.x * PRESSURE_KEY_STRIDE + herd.y) || 0);
-            // 117/118/119 act on the same daily step as the existing herd
-            // model. The record is pure; carrion is the only short-lived input
-            // and it is bounded to the current tile.
-            const process = resolved?.stand ? forestProcessFactorsFor({
-                herd, stand: resolved.stand, day: model.day,
-                carrion: carrionAt(model, herd.x, herd.y),
-                predatorPressure: predationPressure, preyBiomass,
-            }) : null;
-            const cycleFactor = process?.cycleFactor || 1;
-            const next = clamp(before + forestHerdGrowth({
-                population: before, capacity: effectiveCapacity * cycleFactor,
-                reproduction: reproduction * predatorCondition * cycleFactor, mortality, huntingPressure: hunting,
-                predationPressure,
-            }), 0, effectiveCapacity * cycleFactor * 1.35);
-            if (next > before + 0.05) model.stats.births++;
-            if (next < before - 0.05) model.stats.deaths++;
-            // Actual loss, not net growth, feeds scavengers. A herd that
-            // births and dies in the same day still leaves the winter/predation
-            // carcasses the guild cleans up.
-            const losses = forestHerdLoss({ population: before, mortality, huntingPressure: hunting, predationPressure });
-            addCarrion(model, herd.x, herd.y, Math.min(before, losses) * 0.55);
-            herd.population = Math.round(next * 10) / 10;
-            herd.huntingPressure = Math.max(0, Math.round(hunting * 0.985 * 1000) / 1000);
-            herd.trend = herd.population > before + 0.2 ? "growing" : herd.population < before - 0.2 ? "declining" : "stable";
-            const oldX = herd.x, oldY = herd.y;
-            if (canMigrate && maybeMigrate(model, herd, resolved || { capacity, stand: null }, model.day, occupied)) {
-                const oldKey = oldX * PRESSURE_KEY_STRIDE + oldY;
-                const remaining = (occupied.get(oldKey) || 0) - 1;
-                if (remaining > 0) occupied.set(oldKey, remaining);
-                else occupied.delete(oldKey);
-                const newKey = herd.x * PRESSURE_KEY_STRIDE + herd.y;
-                occupied.set(newKey, (occupied.get(newKey) || 0) + 1);
-            }
-
-            // A crowded herd disperses a small satellite group into a
-            // neighbouring wood. The cap is a hard save/performance bound.
-            // A realm that has never dispersed gets one bootstrap opportunity
-            // at a lower overshoot, so a quiet seed still founds a second
-            // range. After that the normal 1.26 threshold prevents the annual
-            // fragmentation that the old 1.18 rule allowed under the new
-            // cycle coupling.
-            const splitThreshold = Number(model.stats.splits) === 0 ? 1.1 : 1.26;
-            if (herd.population > effectiveCapacity * cycleFactor * splitThreshold && model.herds.length + additions.length < MAX_HERDS) {
-                const candidates = neighbourCandidates(herd, 1);
-                const target = candidates.find(candidate =>
-                    !model.herds.some(other => other.x === candidate.x && other.y === candidate.y)
-                    && !additions.some(other => other.x === candidate.x && other.y === candidate.y));
-                if (target) {
-                    const targetKey = target.x * PRESSURE_KEY_STRIDE + target.y;
-                    occupied.set(targetKey, (occupied.get(targetKey) || 0) + 1);
-                    const split = Math.max(1, Math.round(herd.population * 0.26 * 10) / 10);
-                    herd.population = Math.round((herd.population - split) * 10) / 10;
-                    const splitSequence = Number(model.stats.splits) || 0;
-                    additions.push({
-                        id: herd.id + "s" + splitSequence.toString(36),
-                        species: herd.species, x: target.x, y: target.y,
-                        population: split,
-                        capacity: Math.max(split, Math.round(carryingCapacity({ species: herd.species, x: target.x, y: target.y }, target.stand, target.node, model.day) * 10) / 10),
-                        trend: "growing", lastMoved: model.day,
-                        huntingPressure: 0, lastHuntedDay: model.day,
-                    });
-                    model.stats.splits++;
-                    addHistory(model, { day: model.day, kind: "dispersal", species: herd.species, from: [herd.x, herd.y], to: [target.x, target.y], population: split });
-                }
-            }
-        }
-        if (additions.length) model.herds.push(...additions);
-        model.herds = model.herds.filter(herd => herd.population >= 0.4);
-        updateInsectPopulations(model);
-        decayCarrion(model);
-    }
-    model.herds = model.herds.slice(0, MAX_HERDS);
+    advanceFaunaSlice(model, 0, steps);
     return model;
 }
 

@@ -255,7 +255,10 @@ function tabSignature(){
         state.health?.cases,state.health?.recovered,state.health?.outbreakActive,
         JSON.stringify(state.hiddenRealm?.activeThreads||[]),state.hiddenRealm?.completedThreads?.length,
         ...Object.values(state.resources)].join("|");
-    return "trade:"+state.tick+":"+JSON.stringify(state.market?.prices||{})+":"+JSON.stringify(state.market?.priceHistory||{})+":"+
+    // The board does not print the tick. Rebuilding all partner rows on every
+    // simulation tick was the remaining low-end trade-panel hitch; the
+    // summary gold is patched in place below instead.
+    return "trade:"+JSON.stringify(state.market?.prices||{})+":"+JSON.stringify(state.market?.priceHistory||{})+":"+
         (state.market?.partners||[]).map(p=>p.id+":"+JSON.stringify(p.stock)+":"+p.treasury).join("|")+
         ":goods:"+MARKET_GOODS.map(good=>good+":"+getAvailableWarehouseStock(good)).join(",")+
         ":frontier:"+Number(state.biomeAtlas?.stats?.harvests||0)+":"+Number(state.biomeAtlas?.stats?.crafts||0);
@@ -338,9 +341,16 @@ function renderTrade(container){
         '<div class="trade-partners">'+markup+'</div>';
 }
 
+function renderTradeSummary(){
+    if(state.selectedTab!==2)return;
+    const node=document.querySelector("#tab-content .trade-summary strong");
+    const next="YOUR GOLD: "+Math.floor(state.resources.gold);
+    if(node&&node.textContent!==next)node.textContent=next;
+}
+
 function renderTabContent(){
     const container=document.getElementById("tab-content");if(!container)return;
-    const signature=tabSignature();if(signature===lastTabSignature)return;
+    const signature=tabSignature();if(signature===lastTabSignature){renderTradeSummary();return;}
     lastTabSignature=signature;
     if(state.selectedTab===0)renderEvents(container);
     else if(state.selectedTab===1)renderStatistics(container);
