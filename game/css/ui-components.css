@@ -67,3 +67,6 @@ html.ui-high-contrast body :is(.game-shell,.screen-overlay)
 @media(max-height:700px){.ui-window{max-height:calc(100vh - 12px);max-height:calc(100dvh - 12px)}}
 
 .ui-window--founding{--ui-window-width:620px}
+
+/* The trade partner card keeps the dark exchange surface after the design-system cream card rule. */
+#tab-content .trade-partner{background:rgba(13,21,23,.96);color:#e7dcc4}

@@ -1022,7 +1022,7 @@ kbd {padding:4px 6px;border:1px solid rgba(221,190,126,.2);border-radius:5px;bac
 .trade-partners {display:flex;flex-direction:column;gap:10px}
 #tab-content .trade-partner {content-visibility:auto;contain-intrinsic-size:auto 520px}
 #tab-content .trade-resource {content-visibility:auto;contain-intrinsic-size:auto 44px}
-.trade-partner {padding:10px;border:1px solid rgba(221,190,126,.14);border-radius:8px;background:rgba(255,255,255,.025)}
+.trade-partner {padding:10px;border:1px solid rgba(221,190,126,.14);border-radius:8px;background:rgba(13,21,23,.94)}
 .trade-partner-head {display:flex;justify-content:space-between;gap:8px;margin-bottom:8px}
 .trade-partner-head strong {display:block;color:#e7dcc4;font-size:10px}
 .trade-partner-head small {display:block;margin-top:3px;color:#82928a;font-size:8px}
@@ -1061,7 +1061,7 @@ kbd {padding:4px 6px;border:1px solid rgba(221,190,126,.2);border-radius:5px;bac
     .side-panel {flex-basis:48%}
 }
 
-.price-chart {display:flex;flex-direction:column;gap:7px;margin:10px 0 13px;padding:9px;border:1px solid rgba(221,190,126,.12);border-radius:8px;background:rgba(0,0,0,.12)}
+.price-chart {display:flex;flex-direction:column;gap:4px;margin:6px 0 8px;padding:6px;border:1px solid rgba(221,190,126,.12);border-radius:8px;background:rgba(0,0,0,.12)}
 .price-chart-row {display:grid;grid-template-columns:44px 1fr 42px;align-items:end;gap:8px}
 .price-chart-row>strong {align-self:center;color:#9ba79d;font-size:8px;letter-spacing:.1em}
 .price-chart-row>b {align-self:center;color:#e4c78d;font-family:Georgia,serif;font-size:10px;text-align:right}
@@ -1069,7 +1069,7 @@ kbd {padding:4px 6px;border:1px solid rgba(221,190,126,.2);border-radius:5px;bac
 .frontier-supply .price-chart-row>small {align-self:center;color:#84938b;font-size:8px;line-height:1.35}
 .frontier-supply .price-chart-row>b.is-up {color:#d9a879}
 .frontier-supply {margin-top:0}
-.price-bars {display:flex;align-items:end;gap:3px;height:50px;padding:3px 0 0;border-bottom:1px solid rgba(221,190,126,.15)}
+.price-bars {display:flex;align-items:end;gap:2px;height:26px;padding:2px 0 0;border-bottom:1px solid rgba(221,190,126,.15)}
 .price-bar {flex:1;min-width:3px;border-radius:2px 2px 0 0;background:linear-gradient(180deg,#e2c182,#8b7246);opacity:.78}
 .price-bar:last-child {background:linear-gradient(180deg,#f1d79f,#b68d4e);opacity:1}
 

@@ -139,7 +139,6 @@ await cdp.send("Performance.enable");
 await cdp.send("Emulation.setCPUThrottlingRate", { rate: CPU_THROTTLE });
 await page.addInitScript(detail => {
     window.__KAC_SESSION = { frames: [], longTasks: [] };
-    window.__KAC_SESSION_TRADE_DETAIL = detail === "default" ? "full" : "compact";
     window.__KAC_TRADE_MARKS = [];
     for (const name of ["kac:trade-notes", "kac:trade-chart"]) {
         window.addEventListener(name, () => window.__KAC_TRADE_MARKS.push({ name: name.slice(4), at: performance.now() }));
@@ -265,6 +264,8 @@ async function writeActionEvidence(action, extra) {
     const evidence = {
         schemaVersion: 1,
         capturedAt: new Date().toISOString(),
+        generatedAt: new Date().toISOString(),
+        budget: { p95Ms: 55, longTasks: 50 },
         host: baseUrl,
         ...extra,
         window: {
@@ -612,6 +613,15 @@ try {
     }, null, { timeout: 30000 });
     await dismiss();
     await page.waitForTimeout(1200);
+    // Select the detail level through the shipped settings control, not a test
+    // hook. The saved settings record can differ from the init-script value.
+    await page.locator("#settings-btn").click();
+    const forestToggle = page.locator("#settings-forest-performance-toggle");
+    await forestToggle.waitFor({ state: "attached", timeout: 10000 });
+    const wantPerformance = DETAIL !== "default";
+    if ((await forestToggle.isChecked()) !== wantPerformance) await forestToggle.click();
+    await page.locator("#settings-close").click();
+    await page.waitForTimeout(300);
 
     const before = await stateSnapshot();
     assert.ok(before.year >= YEARS, "the mature realm must retain its saved year");
@@ -720,37 +730,6 @@ try {
     await dismiss();
     await centerOnTile(builtSite);
     await shot("02-city-expanded-600x900.png");
-    // Capture the readable trade still before the war closes the trade road.
-    // This is evidence tooling and sits outside the measured window.
-    await closePanel();
-    await page.locator("#tab-2").click();
-    await page.waitForFunction(() => /REGIONAL EXCHANGE/.test(document.querySelector("#tab-content")?.textContent || ""), null, { timeout: 15000 });
-    const preTradePartner = page.locator("#tab-content [data-trade-partner]").first();
-    await preTradePartner.waitFor({ state: "attached", timeout: 15000 });
-    const chartNode = page.locator("#tab-content .frontier-supply").first();
-    if (await chartNode.count().catch(() => 0)) {
-        await chartNode.evaluate(element => element.scrollIntoView({ block: "start" }));
-        await page.waitForTimeout(300);
-        await shot("03a-trade-chart-600x900.png");
-    }
-    const historyNode = page.locator("#tab-content .price-chart:not(.frontier-supply)").last();
-    if (await historyNode.count().catch(() => 0)) {
-        await historyNode.evaluate(element => element.scrollIntoView({ block: "start" }));
-        await page.waitForTimeout(250);
-        await shot("03b-trade-history-600x900.png");
-    }
-    const noteNodes = page.locator("#tab-content .trade-note");
-    const noteCount = Math.min(3, await noteNodes.count().catch(() => 0));
-    for (let index = 0; index < noteCount; index++) {
-        await noteNodes.nth(index).evaluate(element => element.scrollIntoView({ block: "center" }));
-        await page.waitForTimeout(200);
-        await shot("03c-trade-note-" + (index + 1) + "-600x900.png");
-    }
-    await preTradePartner.evaluate(element => element.scrollIntoView({ block: "center" }));
-    // Let content-visibility paint the scrolled partner card before the still.
-    await page.waitForTimeout(800);
-    await shot("03-trade-600x900.png");
-    await closePanel();
     // The measured window starts before the build delivers and stays open
     // through the trade audit and the battle. Screenshots are evidence tooling
     // and are captured after the window closes.
@@ -778,7 +757,7 @@ try {
     // Trade through the regional exchange. The first enabled lot is a real
     // partner sale and deposits physical goods; capture the settled board.
     await closePanel();
-    await page.evaluate(() => { window.__KAC_TRADE_OPEN_T0 = performance.now(); window.__KAC_TRADE_MARKS = []; });
+    await page.evaluate(() => { window.__KAC_TRADE_OPEN_T0 = performance.now(); window.__KAC_TRADE_MARKS = []; window.__KAC_TRADE_DETAIL_MARKED = false; });
     // Re-apply the detail level immediately before the board is built. The
     // settings loader can replace state.settings after startup, which would
     // silently skip the chart on a default run.
@@ -962,6 +941,38 @@ try {
     await dismiss();
     await centerOnTile(builtSite);
     await shot("02b-city-completed-600x900.png");
+
+    // Trade stills are captured after the measured window. The board was built
+    // fresh inside the window, so these stills show the same mounted chart and
+    // notes without pre-mounting them before the measurement.
+    await closePanel();
+    await page.locator("#tab-2").click();
+    await page.waitForFunction(() => /REGIONAL EXCHANGE/.test(document.querySelector("#tab-content")?.textContent || ""), null, { timeout: 15000 });
+    const preTradePartner = page.locator("#tab-content [data-trade-partner]").first();
+    await preTradePartner.waitFor({ state: "attached", timeout: 15000 });
+    const chartNode = page.locator("#tab-content .frontier-supply").first();
+    if (await chartNode.count().catch(() => 0)) {
+        await chartNode.evaluate(element => element.scrollIntoView({ block: "start" }));
+        await page.waitForTimeout(300);
+        await shot("03a-trade-chart-600x900.png");
+    }
+    const historyNode = page.locator("#tab-content .price-chart:not(.frontier-supply)").last();
+    if (await historyNode.count().catch(() => 0)) {
+        await historyNode.evaluate(element => element.scrollIntoView({ block: "start" }));
+        await page.waitForTimeout(250);
+        await shot("03b-trade-history-600x900.png");
+    }
+    const noteNodes = page.locator("#tab-content .trade-note");
+    const noteCount = Math.min(3, await noteNodes.count().catch(() => 0));
+    for (let index = 0; index < noteCount; index++) {
+        await noteNodes.nth(index).evaluate(element => element.scrollIntoView({ block: "center" }));
+        await page.waitForTimeout(200);
+        await shot("03c-trade-note-" + (index + 1) + "-600x900.png");
+    }
+    await preTradePartner.evaluate(element => element.scrollIntoView({ block: "start" }));
+    await page.waitForTimeout(800);
+    await shot("03-trade-600x900.png");
+    await closePanel();
 
     // Exploration: record the starting party state, then launch a real party
     // from the Explore deck. A pre-existing party is evidence of the system but
