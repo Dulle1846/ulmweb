@@ -633,13 +633,18 @@ try {
         parent?.appendChild(document.createElement("grove-atelier"));
     });
     try {
-        // The rebuilt host can wait behind the Forest Atlas stream on a loaded CI
-        // runner. The assertion is unchanged; only the deadline covers that
-        // unrelated startup work. A missing or wrong code still fails.
+        // A rebuilt element only paints once it is connected and on screen, and a
+        // cold CI runner can take much longer than a warm desktop to get there.
+        await page.locator("grove-atelier").waitFor({ state: "visible", timeout: 20000 });
+        await page.locator("grove-atelier").scrollIntoViewIfNeeded().catch(() => {});
         await page.waitForFunction(code => document.querySelector("[data-grove-code]")?.textContent === code, rememberedCode, { timeout: 45000 });
     } catch (error) {
         const current = await page.locator("grove-atelier").innerText().catch(() => "<missing>");
-        console.error("GROVE REBUILD MISMATCH", JSON.stringify({ rememberedCode, current: current.slice(0, 500) }));
+        const shape = await page.evaluate(() => {
+            const el = document.querySelector("grove-atelier");
+            return { connected: !!el?.isConnected, children: el?.childElementCount ?? -1, code: el?.querySelector("[data-grove-code]")?.textContent ?? null };
+        }).catch(() => null);
+        console.error("GROVE REBUILD MISMATCH", JSON.stringify({ rememberedCode, shape, current: current.slice(0, 500) }));
         throw error;
     }
     assert.ok((await page.locator("[data-grove-specimen]").count()) >= 1, "the grove ledger must survive a panel rebuild");
