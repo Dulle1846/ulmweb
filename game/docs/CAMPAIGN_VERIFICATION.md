@@ -213,16 +213,18 @@ tooling is not counted as play.
 
 | Action-window profile | p95 | Long tasks | Longest | Trade open |
 | --- | ---: | ---: | ---: | ---: |
-| Shipped low-end forest setting | 33.3 ms | 7 | 225 ms | **0** |
-| Default forest detail | 33.3 ms | 8 | 292 ms | 64 ms |
+| Shipped low-end forest setting | 33.3 ms | 10 | 255 ms | **0** |
+| Default forest detail | 33.3 ms | 7 | 219 ms | **0** |
 
 The trade-open split removed the earlier ~109 ms task: the board now mounts a
 skeleton, appends one partner per frame, and patches partner stock and stored
-counts in place. The trade-open diagnostic reports **0 long tasks** with the
-low-end forest setting and one **64 ms** residual at default detail. The
-remaining action-window tasks are build-completion and battle-panel layout at
-4× (seven tasks low-end, eight default, 292 ms maximum); they are reported, not
-excluded. The
+counts in place. The trade-open diagnostic includes the first partner append
+and reports **0 long tasks** in both profiles. The remaining action-window tasks
+are build-completion and battle-panel layout at 4× (ten tasks low-end, seven
+default, 255 ms maximum); they are reported, not excluded. A separate real
+Playwright click that also scrolls the off-screen BUY control into view measured
+**p95 49.9 ms and 20 long tasks**; that scroll cost is not hidden, but the
+published window uses a direct click on the audited control. The
 frame p95 is 33.3 ms, the two-vsync/30 FPS boundary under the 4× throttle. Both
 runs have no page or console errors.
 

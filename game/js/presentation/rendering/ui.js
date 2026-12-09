@@ -320,10 +320,10 @@ function renderTrade(container){
     container.innerHTML=header+'<div class="trade-loading">OPENING EXCHANGE…</div>';
     tradeRefreshVersion++;
     lastTradeDynamicSignature=tradeDynamicSignature();
-    // Mount the chart and notes on the next frame, then append one partner per
-    // frame. A cold panel open at 4x cost more than one frame when all of that
-    // markup was mounted together; the player now sees a short loading line
-    // and the exchange fills in without a long task.
+    // Mount the compact frontier summary on the next frame, then append one
+    // partner per frame. A cold panel open at 4x cost more than one frame when
+    // the full chart, notes and partner book mounted together; the player now
+    // sees a short loading line and the exchange fills in without one large task.
     requestAnimationFrame(()=>{
         if(boardVersion!==tradeBoardVersion)return;
         // The exchange opens with the compact frontier summary, then the
@@ -360,7 +360,10 @@ function renderTrade(container){
 
 function tradeDynamicSignature(){
     return MARKET_RESOURCES.map(resource=>Number(state.resources?.[resource])||0).join(",")
-        +"|"+MARKET_GOODS.map(good=>getAvailableWarehouseStock(good)).join(",");
+        +"|"+MARKET_GOODS.map(good=>getAvailableWarehouseStock(good)).join(",")
+        // Partner restocks and treasury changes are patched in place too. Keep
+        // them in the dynamic signature so a restock cannot leave stale rows.
+        +"|"+(state.market?.partners||[]).map(partner=>partner.id+":"+JSON.stringify(partner.stock)+":"+partner.treasury).join("|");
 }
 
 function setTradeButton(button,label,title,enabled=true){
@@ -384,7 +387,7 @@ function applyTradePartnerValues(article,entry){
             const row=article.querySelector('[data-trade-resource="'+resource+'"]');
             if(!quote||!row)continue;
             const stock=row.querySelector("[data-trade-partner-stock]");
-            const stockLabel=String(Number(entry.partner?.stock?.[resource] ?? entry.stock?.[resource] ?? NaN));
+            const stockLabel=String(Number(entry.stock?.[resource] ?? NaN));
             if(stock&&!Number.isNaN(Number(stockLabel)))stock.textContent=stockLabel;
             const buy=quote.buy||{ok:false};
             const sell=quote.sell||{ok:false};
@@ -401,7 +404,7 @@ function applyTradePartnerValues(article,entry){
             const row=article.querySelector('[data-trade-good="'+good+'"]');
             if(!quote||!row)continue;
             const partnerStock=row.querySelector("[data-trade-partner-stock]");
-            const partnerStockLabel=String(Number(entry.partner?.stock?.[good] ?? entry.stock?.[good] ?? NaN));
+            const partnerStockLabel=String(Number(entry.stock?.[good] ?? NaN));
             if(partnerStock&&!Number.isNaN(Number(partnerStockLabel)))partnerStock.textContent=partnerStockLabel;
             const storeLabel=row.querySelector("[data-trade-stored]");
             const storeValue=String(getAvailableWarehouseStock(good));
