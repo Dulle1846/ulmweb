@@ -4,12 +4,16 @@
   "tradeOpen": {
     "longTasks": [
       {
-        "start": 584,
-        "duration": 61
+        "start": 670,
+        "duration": 89
       },
       {
-        "start": 969,
-        "duration": 79
+        "start": 843,
+        "duration": 52
+      },
+      {
+        "start": 907,
+        "duration": 52
       }
     ]
   },
@@ -53,7 +57,7 @@
         "wood": 1399.8302190859408,
         "stone": 1323.2618300489262,
         "gold": 4503.937871748352,
-        "food": 2329.9385012579087
+        "food": 2325.9385012579087
       },
       "sites": 1
     },
@@ -87,7 +91,7 @@
     }
   },
   "trade": {
-    "beforeGold": 4521.936824636925,
+    "beforeGold": 4523.762422385325,
     "afterGold": 4507.762422385325,
     "bought": {
       "partner": "Northmere Guild",
@@ -243,119 +247,139 @@
     }
   },
   "performance": {
-    "durationMs": 33699,
-    "frames": 1840,
+    "durationMs": 34286,
+    "frames": 1858,
     "p50Ms": 16.69999999999709,
-    "p95Ms": 33.29999999999927,
-    "maxMs": 349.8999999999942,
-    "longTasks": 7,
-    "longTaskMaxMs": 260,
+    "p95Ms": 33.30000000000291,
+    "maxMs": 300,
+    "longTasks": 11,
+    "longTaskMaxMs": 217,
     "longTaskStarts": [
-      415,
-      13162,
-      13548,
-      32389,
-      32440,
-      32881,
-      33143
+      425,
+      4943,
+      11717,
+      13325,
+      13499,
+      13563,
+      17549,
+      32969,
+      33026,
+      33555,
+      33773
     ],
     "longTaskEntries": [
       {
-        "start": 415,
+        "start": 425,
+        "duration": 77
+      },
+      {
+        "start": 4943,
         "duration": 67
       },
       {
-        "start": 13162,
-        "duration": 61
+        "start": 11717,
+        "duration": 53
       },
       {
-        "start": 13548,
-        "duration": 79
+        "start": 13325,
+        "duration": 89
       },
       {
-        "start": 32389,
-        "duration": 50
+        "start": 13499,
+        "duration": 52
       },
       {
-        "start": 32440,
-        "duration": 117
+        "start": 13563,
+        "duration": 52
       },
       {
-        "start": 32881,
-        "duration": 260
+        "start": 17549,
+        "duration": 55
       },
       {
-        "start": 33143,
-        "duration": 106
+        "start": 32969,
+        "duration": 57
+      },
+      {
+        "start": 33026,
+        "duration": 153
+      },
+      {
+        "start": 33555,
+        "duration": 217
+      },
+      {
+        "start": 33773,
+        "duration": 91
       }
     ],
     "tradeDetailMarks": [],
     "marks": [
       {
         "name": "window-start",
-        "at": 20
+        "at": 24
       },
       {
         "name": "build-complete",
-        "at": 12458
+        "at": 12520
       },
       {
         "name": "trade-clicked",
-        "at": 12966
+        "at": 13219
       },
       {
         "name": "trade-partner-mounted",
-        "at": 13361
+        "at": 13749
       },
       {
         "name": "buy-clicked",
-        "at": 14307
+        "at": 14983
       },
       {
         "name": "trade-audited",
-        "at": 15730
+        "at": 16434
       },
       {
         "name": "diplomacy-open",
-        "at": 16806
+        "at": 17468
       },
       {
         "name": "war-clicked",
-        "at": 17051
+        "at": 17785
       },
       {
         "name": "military-open",
-        "at": 18600
+        "at": 19385
       },
       {
         "name": "battle-open",
-        "at": 20443
+        "at": 21723
       },
       {
         "name": "battle-ready",
-        "at": 32823
+        "at": 33447
       },
       {
         "name": "battle-clicked",
-        "at": 33303
+        "at": 33887
       }
     ]
   },
   "final": {
-    "tick": 10400,
-    "year": 27,
+    "tick": 10398,
+    "year": 26,
     "population": 75,
     "buildings": 56,
     "operationalBuildings": 56,
     "constructionSites": 0,
     "constructionSiteIds": [],
     "resources": {
-      "wood": 1463.2171738822346,
-      "stone": 1351.7947756831425,
-      "gold": 4556.823936646,
-      "food": 2461.368721683476
+      "wood": 1461.2270712924617,
+      "stone": 1351.7996453124933,
+      "gold": 4525.073709399798,
+      "food": 2457.348721683476
     },
-    "morale": 90,
+    "morale": 99,
     "diplomacy": {
       "none": 3,
       "trade": 0,
@@ -363,9 +387,9 @@
       "war": 1
     },
     "military": {
-      "soldiers": 4,
-      "casualties": 0,
-      "losses": 0
+      "soldiers": 3,
+      "casualties": 1,
+      "losses": 1
     },
     "exploration": {
       "sites": 8,

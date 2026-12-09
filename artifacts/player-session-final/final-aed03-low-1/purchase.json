@@ -7,8 +7,15 @@
     "width": 62.21875,
     "height": 25
   },
-  "beforeGold": 4549.073709399798,
-  "immediateGold": 4530.073709399798,
-  "afterGold": 4530.073709399798,
+  "beforeGold": 4549.073936646,
+  "immediateGold": 4530.073936646,
+  "afterGold": 4530.073936646,
+  "storedBefore": 42,
+  "storedImmediate": 42,
+  "storedAfter": 47,
+  "unitsMoved": 5,
+  "goldDelta": -19,
+  "ledgerGold": 19,
+  "log": "",
   "clickedAfterStill": true
 }

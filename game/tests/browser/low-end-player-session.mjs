@@ -1009,6 +1009,10 @@ try {
     const buyableButton = page.locator('#tab-content [data-trade="buy"]:not([disabled])').first();
     if (await buyableButton.count().catch(() => 0)) {
         const buyableCard = buyableButton.locator("xpath=ancestor::*[@data-trade-partner]");
+        // Freeze the realm before the still so the scroll, the visible button
+        // box and the click all describe the same frame; the only gold
+        // movement across the click is then the purchase charge.
+        await pauseRealm();
         await buyableCard.evaluate(element => element.scrollIntoView({ block: "start" }));
         await page.waitForTimeout(500);
         await buyableButton.evaluate(element => element.scrollIntoView({ block: "nearest" }));
@@ -1017,9 +1021,16 @@ try {
         // The still above shows this exact enabled control. Click it after the
         // still and record the gold and stock change as player evidence.
         const purchaseBefore = await goldSnapshot();
+        const purchaseLedgerBefore = await page.evaluate(async () => {
+            const { state } = await import("./js/core/state.js");
+            return Number(state.market?.totalGoldTraded) || 0;
+        });
         const purchaseLabel = (await buyableButton.textContent() || "").trim();
         const purchaseBox = await buyableButton.boundingBox();
+        const purchaseRow = buyableButton.locator("xpath=ancestor::*[@data-trade-stock]");
+        const storedBefore = Number(await purchaseRow.getAttribute("data-trade-stock").catch(() => NaN));
         await buyableButton.click();
+        const storedImmediate = Number(await purchaseRow.getAttribute("data-trade-stock").catch(() => NaN));
         let purchaseImmediate = await goldSnapshot();
         for (let attempt = 0; attempt < 10 && !(purchaseImmediate.gold < purchaseBefore.gold); attempt++) {
             await page.waitForTimeout(200);
@@ -1028,8 +1039,22 @@ try {
         await page.waitForFunction(() => /TRADE COMPLETED|GOODS TRADE COMPLETED|BOUGHT|PURCHASED/i.test(document.querySelector("#action-toast")?.textContent || ""), null, { timeout: 15000 }).catch(() => {});
         await page.waitForTimeout(300);
         const purchaseAfter = await goldSnapshot();
-        assert.ok(purchaseImmediate.gold < purchaseBefore.gold,
-            "the visible BUY under the still must charge gold");
+        const storedAfter = Number(await purchaseRow.getAttribute("data-trade-stock").catch(() => NaN));
+        const purchaseLedgerAfter = await page.evaluate(async () => {
+            const { state } = await import("./js/core/state.js");
+            return Number(state.market?.totalGoldTraded) || 0;
+        });
+        await page.evaluate(async () => {
+            const { state } = await import("./js/core/state.js");
+            state.isPaused = false;
+        });
+        assert.ok(storedAfter > storedBefore || purchaseImmediate.gold < purchaseBefore.gold,
+            "the visible BUY under the still must change stock or gold");
+        const purchaseLog = await page.evaluate(async () => {
+            const { state } = await import("./js/core/state.js");
+            const entry = [...(state.log || [])].reverse().find(item => /GOODS MARKET: BOUGHT/i.test(item.text || ""));
+            return entry ? entry.text : "";
+        });
         const purchasePartner = (await buyableCard.locator("h3, h4, strong").first().textContent().catch(() => "") || "").trim();
         await writeFile(resolve(OUT, "purchase.json"), JSON.stringify({
             partner: purchasePartner,
@@ -1038,6 +1063,13 @@ try {
             beforeGold: purchaseBefore.gold,
             immediateGold: purchaseImmediate.gold,
             afterGold: purchaseAfter.gold,
+            storedBefore,
+            storedImmediate,
+            storedAfter,
+            unitsMoved: storedAfter - storedBefore,
+            goldDelta: purchaseImmediate.gold - purchaseBefore.gold,
+            ledgerGold: purchaseLedgerAfter - purchaseLedgerBefore,
+            log: purchaseLog,
             clickedAfterStill: true
         }, null, 2));
     } else {

@@ -213,25 +213,25 @@ tooling is not counted as play.
 
 | Run | Detail | Chart + notes | p95 | Long tasks | Longest |
 | --- | --- | --- | ---: | ---: | ---: |
-| Low 1 | Shipped low-end forest | Hidden, one note | 33.3 ms | 8 | 283 ms |
-| Low 2 | Shipped low-end forest | Hidden, one note | 33.3 ms | 7 | 350 ms |
-| Low 3 | Shipped low-end forest | Hidden, one note | 33.3 ms | 10 | 367 ms |
-| Default 1 | Default forest detail | **Mounted** | 33.3 ms | 6 | 317 ms |
-| Default 2 | Default forest detail | **Mounted** | 33.2 ms | 6 | 317 ms |
-| Default 3 | Default forest detail | **Mounted** | 33.3 ms | 6 | 383 ms |
+| Low 1 | Shipped low-end forest | Hidden, one note | 33.3 ms | 7 | 300 ms |
+| Low 2 | Shipped low-end forest | Hidden, one note | 33.3 ms | 11 | 300 ms |
+| Low 3 | Shipped low-end forest | Hidden, one note | 33.2 ms | 7 | 283 ms |
+| Default 1 | Default forest detail | **Mounted** | 33.4 ms | 16 | 367 ms |
+| Default 2 | Default forest detail | **Mounted** | 33.3 ms | 9 | 350 ms |
+| Default 3 | Default forest detail | **Mounted** | 33.3 ms | 9 | 300 ms |
 
 The published player-session budget is **p95 <= 55 ms and <= 50 long tasks**,
 the same numbers in the committed guard and this document. All six runs are on
-the measured app commit **aed03d3** and pass with 21.7 ms and 40 tasks of margin
+the measured app commit **db1f09e** and pass with 21.6 ms and 34 tasks of margin
 at the slowest point. Each artifact records the commit, host, viewport, throttle,
 detail setting, the phase marks in true order, frame stats, the attributed long
 tasks, the 55/50 budget and a real `generatedAt`.
 
 Every default run mounts the chart and notes after `trade-clicked` and before
 `trade-partner-mounted`, through the shipped settings path. The measured
-click-to-notes delay is **66, 238 and 292 ms**; chart-to-partner is **197, 299
-and 192 ms**. The low-end click-to-partner delay is **874, 395 and 728 ms**.
-Default minus low-end is **-611, +142 and -244 ms**, so the chart and notes add
+click-to-notes delay is **236, 222 and 104 ms**; chart-to-partner is **289, 239
+and 347 ms**. The low-end click-to-partner delay is **527, 530 and 545 ms**.
+Default minus low-end is **-2, -69 and -152 ms**, so the chart and notes add
 no consistent positive time at the board level. The default setting absorbs
 them inside the same budget; the low-end setting keeps the compact board and
 one visible note.
@@ -239,7 +239,7 @@ one visible note.
 | Player action | Before | After |
 |---|---|---|
 | Build a timber cottage | stage 0, 55 operational buildings | **stage 3 at tick 10,204**, 56 operational buildings |
-| Click the still's Ironvale `BUY 5 · 19G` | 4,571.07 gold | **4,561.82 gold at settlement**, audit clean |
+| Click the still's Ironvale `BUY 5 · 19G` | 4,549.07 gold, 42 logs | **4,530.07 gold, 47 logs**, ledger charge 19 |
 | Fight the Northmere forest battle | 0 battles, control 96 | **1 battle, 1 victory, control 100**, 1 wounded |
 | Launch an expedition | no active party | **active party** |
 
@@ -258,13 +258,15 @@ the 900 px viewport. The committed still shows the partner header, all eight
 rows and the gold BUY buttons with no footer overlap. The partner column is
 taller than 340 px and scrolls inside the tab; the header and the first rows
 remain reachable. The committed `purchase.json` records the Ironvale
-`BUY 5 · 19G` control at x=448, y=512, 62x25 px, clicked through Playwright at
-the pointer after the still, with gold falling from 4,571.07 to 4,561.82. The committed receipt records the exact gold change; the test asserts a
-price decrease, not the label total. No store mutation or evaluated click is
-used.
+`BUY 5 · 19G` control at x=448, y=512, 62x25 px. The realm is paused before the
+still, so no market tick moves gold during the click. Playwright clicks the
+control at the pointer after the still. Gold falls from 4,549.07 to 4,530.07
+(exactly 19), held logs rise from 42 to 47 (exactly 5), and the market ledger
+records the same 19 gold charge. The quote, the treasury delta, the stock delta
+and the ledger reconcile. No store mutation or evaluated click is used.
 
-The measured app commit is **aed03d3** and the evidence packaging commit is
-**408f320**. They carry the same app runtime; the packaging commit adds
+The measured app commit is **db1f09e** and the evidence packaging commit is
+**EVIDENCE_COMMIT**. They carry the same app runtime; the packaging commit adds
 only these artifacts, the screenshots, the documented numbers and the test
 harness. The deployed commit hash is reported by `/version.json` on both hosts; it carries this file and the evidence directory.
 The earlier deployed build at `046281ee` reported four long tasks up to 79 ms;

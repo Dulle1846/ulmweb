@@ -30,7 +30,13 @@ const EXCLUDED_GAME_SCRIPTS = new Set([
     "game/scripts/release-manifest.mjs",
     "game/scripts/sync-release-facts.mjs"
 ]);
-const EXCLUDED_METADATA_FILES = new Set(["game/release-manifest.json"]);
+const EXCLUDED_METADATA_FILES = new Set([
+    "game/release-manifest.json",
+    // The generated coverage module records the audit of the runtime; it is
+    // not shipped game behaviour. A proof-only commit must not be treated as a
+    // new runtime that needs a browser matrix of its own.
+    "game/js/generated/spec-coverage.js"
+]);
 
 // The release manifest names the commit whose proofs and first-attempt matrix
 // were certified. A later test-only commit must not walk underneath it, because

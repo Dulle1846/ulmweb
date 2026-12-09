@@ -4,12 +4,12 @@
   "tradeOpen": {
     "longTasks": [
       {
-        "start": 531,
-        "duration": 92
+        "start": 742,
+        "duration": 62
       },
       {
-        "start": 1116,
-        "duration": 61
+        "start": 951,
+        "duration": 89
       }
     ]
   },
@@ -53,7 +53,7 @@
         "wood": 1399.8302190859408,
         "stone": 1323.2618300489262,
         "gold": 4503.937871748352,
-        "food": 2325.9385012579087
+        "food": 2329.9385012579087
       },
       "sites": 1
     },
@@ -87,7 +87,7 @@
     }
   },
   "trade": {
-    "beforeGold": 4523.762422385325,
+    "beforeGold": 4521.936824636925,
     "afterGold": 4507.762422385325,
     "bought": {
       "partner": "Northmere Guild",
@@ -243,124 +243,119 @@
     }
   },
   "performance": {
-    "durationMs": 34614,
-    "frames": 1894,
+    "durationMs": 34558,
+    "frames": 1839,
     "p50Ms": 16.69999999999709,
     "p95Ms": 33.30000000000291,
-    "maxMs": 283.3000000000029,
-    "longTasks": 8,
-    "longTaskMaxMs": 198,
+    "maxMs": 299.90000000000146,
+    "longTasks": 7,
+    "longTaskMaxMs": 222,
     "longTaskStarts": [
-      508,
-      13080,
-      13665,
-      17338,
-      17496,
-      33335,
-      33852,
-      34051
+      10162,
+      13620,
+      13829,
+      17609,
+      33369,
+      33800,
+      34022
     ],
     "longTaskEntries": [
       {
-        "start": 508,
-        "duration": 57
+        "start": 10162,
+        "duration": 73
       },
       {
-        "start": 13080,
-        "duration": 92
+        "start": 13620,
+        "duration": 62
       },
       {
-        "start": 13665,
-        "duration": 61
+        "start": 13829,
+        "duration": 89
       },
       {
-        "start": 17338,
-        "duration": 65
+        "start": 17609,
+        "duration": 50
       },
       {
-        "start": 17496,
-        "duration": 52
+        "start": 33369,
+        "duration": 120
       },
       {
-        "start": 33335,
-        "duration": 149
+        "start": 33800,
+        "duration": 222
       },
       {
-        "start": 33852,
-        "duration": 198
-      },
-      {
-        "start": 34051,
-        "duration": 102
+        "start": 34022,
+        "duration": 93
       }
     ],
     "tradeDetailMarks": [],
     "marks": [
       {
         "name": "window-start",
-        "at": 16
+        "at": 19
       },
       {
         "name": "build-complete",
-        "at": 12424
+        "at": 12751
       },
       {
         "name": "trade-clicked",
-        "at": 13003
+        "at": 13302
       },
       {
         "name": "trade-partner-mounted",
-        "at": 13877
+        "at": 13829
       },
       {
         "name": "buy-clicked",
-        "at": 14763
+        "at": 15013
       },
       {
         "name": "trade-audited",
-        "at": 16152
+        "at": 16550
       },
       {
         "name": "diplomacy-open",
-        "at": 17192
+        "at": 17527
       },
       {
         "name": "war-clicked",
-        "at": 17608
+        "at": 17865
       },
       {
         "name": "military-open",
-        "at": 19224
+        "at": 19536
       },
       {
         "name": "battle-open",
-        "at": 21556
+        "at": 21305
       },
       {
         "name": "battle-ready",
-        "at": 33765
+        "at": 33716
       },
       {
         "name": "battle-clicked",
-        "at": 34211
+        "at": 34152
       }
     ]
   },
   "final": {
-    "tick": 10403,
-    "year": 27,
+    "tick": 10397,
+    "year": 26,
     "population": 75,
     "buildings": 56,
     "operationalBuildings": 56,
     "constructionSites": 0,
     "constructionSiteIds": [],
     "resources": {
-      "wood": 1464.1386582610596,
-      "stone": 1351.7946453124932,
-      "gold": 4546.133333605512,
-      "food": 2427.3702259882575
+      "wood": 1461.2271738822346,
+      "stone": 1350.924247501895,
+      "gold": 4525.073936646,
+      "food": 2469.268721683476
     },
-    "morale": 92,
+    "morale": 100,
     "diplomacy": {
       "none": 3,
       "trade": 0,

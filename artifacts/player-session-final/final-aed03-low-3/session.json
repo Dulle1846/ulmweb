@@ -4,16 +4,12 @@
   "tradeOpen": {
     "longTasks": [
       {
-        "start": 693,
-        "duration": 88
+        "start": 601,
+        "duration": 70
       },
       {
-        "start": 994,
-        "duration": 83
-      },
-      {
-        "start": 1113,
-        "duration": 53
+        "start": 813,
+        "duration": 52
       }
     ]
   },
@@ -57,7 +53,7 @@
         "wood": 1399.8302190859408,
         "stone": 1323.2618300489262,
         "gold": 4503.937871748352,
-        "food": 2329.9385012579087
+        "food": 2325.9385012579087
       },
       "sites": 1
     },
@@ -247,134 +243,119 @@
     }
   },
   "performance": {
-    "durationMs": 34599,
-    "frames": 1848,
+    "durationMs": 33316,
+    "frames": 1857,
     "p50Ms": 16.69999999999709,
-    "p95Ms": 33.30000000000291,
-    "maxMs": 366.70000000000437,
-    "longTasks": 10,
-    "longTaskMaxMs": 257,
+    "p95Ms": 33.19999999999709,
+    "maxMs": 283.1999999999971,
+    "longTasks": 7,
+    "longTaskMaxMs": 195,
     "longTaskStarts": [
-      377,
-      13352,
-      13653,
-      13773,
-      17091,
-      17732,
-      19226,
-      33216,
-      33812,
-      34069
+      457,
+      13241,
+      13454,
+      32048,
+      32102,
+      32597,
+      32793
     ],
     "longTaskEntries": [
       {
-        "start": 377,
-        "duration": 68
+        "start": 457,
+        "duration": 66
       },
       {
-        "start": 13352,
-        "duration": 88
+        "start": 13241,
+        "duration": 70
       },
       {
-        "start": 13653,
-        "duration": 83
+        "start": 13454,
+        "duration": 52
       },
       {
-        "start": 13773,
+        "start": 32048,
         "duration": 53
       },
       {
-        "start": 17091,
-        "duration": 61
+        "start": 32102,
+        "duration": 166
       },
       {
-        "start": 17732,
-        "duration": 51
+        "start": 32597,
+        "duration": 195
       },
       {
-        "start": 19226,
-        "duration": 50
-      },
-      {
-        "start": 33216,
-        "duration": 127
-      },
-      {
-        "start": 33812,
-        "duration": 257
-      },
-      {
-        "start": 34069,
-        "duration": 99
+        "start": 32793,
+        "duration": 95
       }
     ],
     "tradeDetailMarks": [],
     "marks": [
       {
         "name": "window-start",
-        "at": 22
+        "at": 20
       },
       {
         "name": "build-complete",
-        "at": 12535
+        "at": 12517
       },
       {
         "name": "trade-clicked",
-        "at": 13212
+        "at": 13099
       },
       {
         "name": "trade-partner-mounted",
-        "at": 13940
+        "at": 13644
       },
       {
         "name": "buy-clicked",
-        "at": 15176
+        "at": 14499
       },
       {
         "name": "trade-audited",
-        "at": 16627
+        "at": 15933
       },
       {
         "name": "diplomacy-open",
-        "at": 17680
+        "at": 16900
       },
       {
         "name": "war-clicked",
-        "at": 18000
+        "at": 17129
       },
       {
         "name": "military-open",
-        "at": 19611
+        "at": 18700
       },
       {
         "name": "battle-open",
-        "at": 21916
+        "at": 20865
       },
       {
         "name": "battle-ready",
-        "at": 33632
+        "at": 32532
       },
       {
         "name": "battle-clicked",
-        "at": 34200
+        "at": 32923
       }
     ]
   },
   "final": {
-    "tick": 10402,
-    "year": 27,
+    "tick": 10397,
+    "year": 26,
     "population": 75,
     "buildings": 56,
     "operationalBuildings": 56,
     "constructionSites": 0,
     "constructionSiteIds": [],
     "resources": {
-      "wood": 1464.1388409706092,
-      "stone": 1351.7946453124932,
-      "gold": 4549.986742771226,
-      "food": 2426.3602259882578
+      "wood": 1461.2271738822346,
+      "stone": 1350.924247501895,
+      "gold": 4525.073936646,
+      "food": 2457.348721683476
     },
-    "morale": 90,
+    "morale": 100,
     "diplomacy": {
       "none": 3,
       "trade": 0,
