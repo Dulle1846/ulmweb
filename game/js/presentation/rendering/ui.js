@@ -366,13 +366,20 @@ function renderTrade(container){
             }).join("");
             return '<div class="price-chart-row"><strong>'+resource.toUpperCase()+'</strong><div class="price-bars">'+bars+'</div><b>'+Number(prices[resource]).toFixed(2)+'</b></div>';
         }).join("");
+        // The default detail mounts the notes and the full price history in
+        // the same board frame as the frontier summary. They are real DOM,
+        // not a placeholder. Partners still append one per frame; the chart
+        // and notes must not be canceled by a later board signature refresh.
         container.innerHTML=header+
             '<div class="trade-summary"><span>FRONTIER SUPPLY</span><strong>CHARTED BIOMES → NEXT QUOTE</strong></div>'+
             '<div class="price-chart frontier-supply">'+frontierRows+'</div>'+
-            '<div data-trade-detail>'+(fullTradeDetail?'':notesMarkup)+'</div>'+
+            notesMarkup+
+            (fullTradeDetail?'<div class="price-chart">'+chartMarkup+'</div>':'')+
             '<div class="trade-partners" data-trade-partner-list></div>';
-        const detailHost=container.querySelector("[data-trade-detail]");
-        let detailStage=fullTradeDetail?"notes":"partners";
+        if(fullTradeDetail){
+            window.dispatchEvent(new Event("kac:trade-notes"));
+            window.dispatchEvent(new Event("kac:trade-chart"));
+        }
         let index=0;
         const appendPartner=()=>{
             if(boardVersion!==tradeBoardVersion)return;
@@ -382,25 +389,7 @@ function renderTrade(container){
             if(list)list.insertAdjacentHTML("beforeend",tradePartnerMarkup(partner,prices));
             if(index<partners.length)requestAnimationFrame(appendPartner);
         };
-        const mountDetail=()=>{
-            if(boardVersion!==tradeBoardVersion)return;
-            if(detailStage==="notes"&&detailHost){
-                detailHost.insertAdjacentHTML("beforeend",notesMarkup);
-                window.dispatchEvent(new Event("kac:trade-notes"));
-                detailStage="chart";
-                requestAnimationFrame(mountDetail);
-                return;
-            }
-            if(detailStage==="chart"&&detailHost){
-                detailHost.insertAdjacentHTML("beforeend",'<div class="price-chart">'+chartMarkup+'</div>');
-                window.dispatchEvent(new Event("kac:trade-chart"));
-                detailStage="partners";
-                requestAnimationFrame(mountDetail);
-                return;
-            }
-            requestAnimationFrame(appendPartner);
-        };
-        requestAnimationFrame(mountDetail);
+        requestAnimationFrame(appendPartner);
     });
 }
 
