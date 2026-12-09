@@ -33,3 +33,7 @@ jobs:
       - name: Run game tests and syntax check
         working-directory: game
         run: npm test
+
+      - name: Verify evidence index and docs citations
+        working-directory: game
+        run: npm run verify:evidence

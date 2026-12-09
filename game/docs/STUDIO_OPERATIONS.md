@@ -1,3 +1,5 @@
+> **Historical handbook.** This page records the 2026-11-05 studio process. It is not the current release record. Read `AGENTS.md` for the operating contract and `game/docs/CAMPAIGN_VERIFICATION.md` for the current shipped proof.
+
 # Kings & Cards — Studio Operations Handbook
 
 Last updated: 2026-11-05
@@ -9,7 +11,7 @@ Last updated: 2026-11-05
 - Game source root: `game/`
 - Production URL: https://kings-and-cards.pages.dev/
 - Hosting: Cloudflare Pages (static site)
-- Current production release: 3.3 road construction foundation, PR #27, merge commit `fe248e694b50477136f3cdb3a182466788fe1c32`.
+- Release at the last review: 3.3 road construction foundation, PR #27, merge commit `fe248e694b50477136f3cdb3a182466788fe1c32`. This is history, not the current live hash.
 - No Vercel production deployment is intended.
 - The legacy `workers.dev` endpoint, if still active, is a separate Worker and must not be confused with Pages.
 
