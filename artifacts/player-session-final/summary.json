@@ -1,0 +1,290 @@
+[
+  {
+    "run": "final-aed03-default-1",
+    "appCommit": "aed03d3d2f9f36912ce0f825a6e3e4c10e270371",
+    "evidenceCommit": "EVIDENCE_COMMIT",
+    "host": "https://kings-and-cards.pages.dev",
+    "viewport": {
+      "width": 600,
+      "height": 900
+    },
+    "cpuThrottle": 4,
+    "detailProfile": "default",
+    "p95Ms": 33.3,
+    "longTasks": 6,
+    "maxMs": 316.7,
+    "phaseOrder": [
+      "window-start",
+      "build-complete",
+      "trade-clicked",
+      "trade-notes",
+      "trade-chart",
+      "trade-partner-mounted",
+      "buy-clicked",
+      "trade-audited",
+      "diplomacy-open",
+      "war-clicked",
+      "military-open",
+      "battle-open",
+      "battle-ready",
+      "battle-clicked"
+    ],
+    "budget": {
+      "p95Ms": 55,
+      "longTasks": 50
+    },
+    "generatedAt": "2026-12-09T10:38:25.842Z",
+    "purchase": {
+      "partner": "Ironvale Caravans",
+      "label": "BUY 5 \u00b7 19G",
+      "box": {
+        "x": 447.5625,
+        "y": 512.15625,
+        "width": 62.21875,
+        "height": 25
+      },
+      "beforeGold": 4571.073936646,
+      "immediateGold": 4561.823936646,
+      "clickedAfterStill": true
+    }
+  },
+  {
+    "run": "final-aed03-default-2",
+    "appCommit": "aed03d3d2f9f36912ce0f825a6e3e4c10e270371",
+    "evidenceCommit": "EVIDENCE_COMMIT",
+    "host": "https://kings-and-cards.pages.dev",
+    "viewport": {
+      "width": 600,
+      "height": 900
+    },
+    "cpuThrottle": 4,
+    "detailProfile": "default",
+    "p95Ms": 33.2,
+    "longTasks": 6,
+    "maxMs": 316.8,
+    "phaseOrder": [
+      "window-start",
+      "build-complete",
+      "trade-clicked",
+      "trade-notes",
+      "trade-chart",
+      "trade-partner-mounted",
+      "buy-clicked",
+      "trade-audited",
+      "diplomacy-open",
+      "war-clicked",
+      "military-open",
+      "battle-open",
+      "battle-ready",
+      "battle-clicked"
+    ],
+    "budget": {
+      "p95Ms": 55,
+      "longTasks": 50
+    },
+    "generatedAt": "2026-12-09T10:45:45.423Z",
+    "purchase": {
+      "partner": "Ironvale Caravans",
+      "label": "BUY 5 \u00b7 19G",
+      "box": {
+        "x": 447.5625,
+        "y": 512.15625,
+        "width": 62.21875,
+        "height": 25
+      },
+      "beforeGold": 4549.073936646,
+      "immediateGold": 4530.073936646,
+      "clickedAfterStill": true
+    }
+  },
+  {
+    "run": "final-aed03-default-3",
+    "appCommit": "aed03d3d2f9f36912ce0f825a6e3e4c10e270371",
+    "evidenceCommit": "EVIDENCE_COMMIT",
+    "host": "https://kings-and-cards.pages.dev",
+    "viewport": {
+      "width": 600,
+      "height": 900
+    },
+    "cpuThrottle": 4,
+    "detailProfile": "default",
+    "p95Ms": 33.3,
+    "longTasks": 6,
+    "maxMs": 383.3,
+    "phaseOrder": [
+      "window-start",
+      "build-complete",
+      "trade-clicked",
+      "trade-notes",
+      "trade-chart",
+      "trade-partner-mounted",
+      "buy-clicked",
+      "trade-audited",
+      "diplomacy-open",
+      "war-clicked",
+      "military-open",
+      "battle-open",
+      "battle-ready",
+      "battle-clicked"
+    ],
+    "budget": {
+      "p95Ms": 55,
+      "longTasks": 50
+    },
+    "generatedAt": "2026-12-09T10:42:59.702Z",
+    "purchase": {
+      "partner": "Ironvale Caravans",
+      "label": "BUY 5 \u00b7 19G",
+      "box": {
+        "x": 447.5625,
+        "y": 512.15625,
+        "width": 62.21875,
+        "height": 25
+      },
+      "beforeGold": 4549.073936646,
+      "immediateGold": 4530.073936646,
+      "clickedAfterStill": true
+    }
+  },
+  {
+    "run": "final-aed03-low-1",
+    "appCommit": "aed03d3d2f9f36912ce0f825a6e3e4c10e270371",
+    "evidenceCommit": "EVIDENCE_COMMIT",
+    "host": "https://kings-and-cards.pages.dev",
+    "viewport": {
+      "width": 600,
+      "height": 900
+    },
+    "cpuThrottle": 4,
+    "detailProfile": "low",
+    "p95Ms": 33.3,
+    "longTasks": 8,
+    "maxMs": 283.3,
+    "phaseOrder": [
+      "window-start",
+      "build-complete",
+      "trade-clicked",
+      "trade-partner-mounted",
+      "buy-clicked",
+      "trade-audited",
+      "diplomacy-open",
+      "war-clicked",
+      "military-open",
+      "battle-open",
+      "battle-ready",
+      "battle-clicked"
+    ],
+    "budget": {
+      "p95Ms": 55,
+      "longTasks": 50
+    },
+    "generatedAt": "2026-12-09T10:48:22.460Z",
+    "purchase": {
+      "partner": "Ironvale Caravans",
+      "label": "BUY 5 \u00b7 19G",
+      "box": {
+        "x": 447.5625,
+        "y": 512.78125,
+        "width": 62.21875,
+        "height": 25
+      },
+      "beforeGold": 4549.073709399798,
+      "immediateGold": 4530.073709399798,
+      "clickedAfterStill": true
+    }
+  },
+  {
+    "run": "final-aed03-low-2",
+    "appCommit": "aed03d3d2f9f36912ce0f825a6e3e4c10e270371",
+    "evidenceCommit": "EVIDENCE_COMMIT",
+    "host": "https://kings-and-cards.pages.dev",
+    "viewport": {
+      "width": 600,
+      "height": 900
+    },
+    "cpuThrottle": 4,
+    "detailProfile": "low",
+    "p95Ms": 33.3,
+    "longTasks": 7,
+    "maxMs": 349.9,
+    "phaseOrder": [
+      "window-start",
+      "build-complete",
+      "trade-clicked",
+      "trade-partner-mounted",
+      "buy-clicked",
+      "trade-audited",
+      "diplomacy-open",
+      "war-clicked",
+      "military-open",
+      "battle-open",
+      "battle-ready",
+      "battle-clicked"
+    ],
+    "budget": {
+      "p95Ms": 55,
+      "longTasks": 50
+    },
+    "generatedAt": "2026-12-09T10:50:34.953Z",
+    "purchase": {
+      "partner": "Ironvale Caravans",
+      "label": "BUY 5 \u00b7 19G",
+      "box": {
+        "x": 447.5625,
+        "y": 512.78125,
+        "width": 62.21875,
+        "height": 25
+      },
+      "beforeGold": 4549.073936646,
+      "immediateGold": 4530.073936646,
+      "clickedAfterStill": true
+    }
+  },
+  {
+    "run": "final-aed03-low-3",
+    "appCommit": "aed03d3d2f9f36912ce0f825a6e3e4c10e270371",
+    "evidenceCommit": "EVIDENCE_COMMIT",
+    "host": "https://kings-and-cards.pages.dev",
+    "viewport": {
+      "width": 600,
+      "height": 900
+    },
+    "cpuThrottle": 4,
+    "detailProfile": "low",
+    "p95Ms": 33.3,
+    "longTasks": 10,
+    "maxMs": 366.7,
+    "phaseOrder": [
+      "window-start",
+      "build-complete",
+      "trade-clicked",
+      "trade-partner-mounted",
+      "buy-clicked",
+      "trade-audited",
+      "diplomacy-open",
+      "war-clicked",
+      "military-open",
+      "battle-open",
+      "battle-ready",
+      "battle-clicked"
+    ],
+    "budget": {
+      "p95Ms": 55,
+      "longTasks": 50
+    },
+    "generatedAt": "2026-12-09T10:52:53.724Z",
+    "purchase": {
+      "partner": "Ironvale Caravans",
+      "label": "BUY 5 \u00b7 19G",
+      "box": {
+        "x": 447.5625,
+        "y": 512.78125,
+        "width": 62.21875,
+        "height": 25
+      },
+      "beforeGold": 4549.073709399798,
+      "immediateGold": 4530.073709399798,
+      "clickedAfterStill": true
+    }
+  }
+]

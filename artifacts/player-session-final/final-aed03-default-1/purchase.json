@@ -1,0 +1,14 @@
+{
+  "partner": "Ironvale Caravans",
+  "label": "BUY 5 · 19G",
+  "box": {
+    "x": 447.5625,
+    "y": 512.15625,
+    "width": 62.21875,
+    "height": 25
+  },
+  "beforeGold": 4571.073936646,
+  "immediateGold": 4561.823936646,
+  "afterGold": 4551.133560851715,
+  "clickedAfterStill": true
+}

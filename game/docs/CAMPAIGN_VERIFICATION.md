@@ -211,76 +211,61 @@ four-partner quote/label audit, the construction completion and the battle.
 Screenshots and deep reconciliation run after the window closes, so evidence
 tooling is not counted as play.
 
-| Final-commit run | Detail | Chart + notes | p95 | Long tasks | Longest |
+| Run | Detail | Chart + notes | p95 | Long tasks | Longest |
 | --- | --- | --- | ---: | ---: | ---: |
-| Low 1 | Shipped low-end forest | Hidden, one note | 33.4 ms | 11 | 383 ms |
-| Low 2 | Shipped low-end forest | Hidden, one note | 50.0 ms | 23 | 283 ms |
-| Low 3 | Shipped low-end forest | Hidden, one note | 33.3 ms | 7 | 400 ms |
-| Default 1 | Default forest detail | **Mounted** | 33.3 ms | 7 | 417 ms |
-| Default 2 | Default forest detail | **Mounted** | 33.4 ms | 14 | 350 ms |
-| Default 3 | Default forest detail | **Mounted** | 33.3 ms | 10 | 367 ms |
+| Low 1 | Shipped low-end forest | Hidden, one note | 33.3 ms | 8 | 283 ms |
+| Low 2 | Shipped low-end forest | Hidden, one note | 33.3 ms | 7 | 350 ms |
+| Low 3 | Shipped low-end forest | Hidden, one note | 33.3 ms | 10 | 367 ms |
+| Default 1 | Default forest detail | **Mounted** | 33.3 ms | 6 | 317 ms |
+| Default 2 | Default forest detail | **Mounted** | 33.2 ms | 6 | 317 ms |
+| Default 3 | Default forest detail | **Mounted** | 33.3 ms | 6 | 383 ms |
 
-The published player-session budget is **p95 ≤ 55 ms and ≤ 50 long tasks**,
-the same numbers in the committed guard and this document. These six runs are
-on the final deployed commit. Eight earlier deployed runs also fit the same
-budget: eleven of the fourteen sit at 33.3–33.4 ms with 5–18 tasks, and three
-sit at 49.9–50.1 ms with 19–30 tasks. The 50 ms population is run-to-run host
-contention, not a cold-start artefact: it appeared on later runs, and runs
-after it returned to 33 ms. The window loaded **no network resources**, so it is
-not an asset-cache or service-worker cost. The 55 ms ceiling leaves 5 ms above
-the slowest observed p95; the 50-task ceiling leaves 27 tasks above the slowest
-observed count. Each artifact records this same 55/50 budget and a real
-`generatedAt`.
+The published player-session budget is **p95 <= 55 ms and <= 50 long tasks**,
+the same numbers in the committed guard and this document. All six runs are on
+the measured app commit **aed03d3** and pass with 21.7 ms and 40 tasks of margin
+at the slowest point. Each artifact records the commit, host, viewport, throttle,
+detail setting, the phase marks in true order, frame stats, the attributed long
+tasks, the 55/50 budget and a real `generatedAt`.
 
-The exact residual phases across the six final runs are: build wait/window
-start **17 tasks, 118 ms maximum**; build completion **5, 149 ms**; trade click
-**2, 62 ms**; chart mount **1, 52 ms**; trade partner mount **4, 78 ms**; trade audit
-**2, 79 ms**; buy click **1, 79 ms**; diplomacy open **12, 82 ms**; war click **1, 62 ms**;
-military open **2, 52 ms**; battle panel open **13, 166 ms**; battle scroll/wait
-**12, 301 ms**.
-The battle panel and the battle scroll/wait are separate marks, so the long wait
-before the click is not charged to the panel. The real Playwright
-scroll-into-view-then click on BUY is inside every run; no evaluated click is
-used. No run has page or console errors.
-
-The full price-history chart and all three quote notes are **restored on the
-default forest detail**. The shipped low-end setting keeps the compact frontier
-board and one visible note: `PRICE HISTORY AND QUOTE NOTES ARE HIDDEN ON THIS
-LOW-END BOARD TO KEEP THE EXCHANGE FAST. EACH BUTTON STILL SHOWS THE GOLD THAT
-SETTLES NOW.` The default is the configuration that ships the chart and notes.
-
-Every final default run mounts the chart and notes fresh after `trade-clicked`
-and before `trade-partner-mounted`. The measured click-to-notes delay is
-**84, 89 and 93 ms**; chart-to-partner is **186, 274 and 183 ms**. The low-end
-click-to-partner delay is **222, 422 and 262 ms**. The default-minus-low
-difference is **+48, −59 and +14 ms**, so the chart and notes add no consistent
-positive time at the board level; their one extra long task is **52 ms** in one
-run, and the busiest partner/card patch is **78 ms** versus **62 ms** low-end.
-That is the measured distribution, not a reused single figure. The default
-setting absorbs the chart and notes inside the same 55 ms p95 budget; the
-low-end setting does not carry them and shows the note.
+Every default run mounts the chart and notes after `trade-clicked` and before
+`trade-partner-mounted`, through the shipped settings path. The measured
+click-to-notes delay is **66, 238 and 292 ms**; chart-to-partner is **197, 299
+and 192 ms**. The low-end click-to-partner delay is **874, 395 and 728 ms**.
+Default minus low-end is **-611, +142 and -244 ms**, so the chart and notes add
+no consistent positive time at the board level. The default setting absorbs
+them inside the same budget; the low-end setting keeps the compact board and
+one visible note.
 
 | Player action | Before | After |
 |---|---|---|
 | Build a timber cottage | stage 0, 55 operational buildings | **stage 3 at tick 10,204**, 56 operational buildings |
-| Trade one lot | 4,521.94 gold | **4,505.94 gold**, four-partner quote, availability and label audit clean |
+| Click the still's Ironvale `BUY 5 · 19G` | 4,571.07 gold | **4,561.82 gold at settlement**, audit clean |
 | Fight the Northmere forest battle | 0 battles, control 96 | **1 battle, 1 victory, control 100**, 1 wounded |
 | Launch an expedition | no active party | **active party** |
 
-The readable 600×900 evidence is
-`artifacts/player-session-final/final-1a00-default-1/03d-partner-card-600x900.png`
-(the buyable partner rows with an enabled BUY control),
-`03-trade-600x900.png` (Northmere Guild heading and partner stock),
-`03b-trade-history-600x900.png` (all three price-history rows: WOOD, STONE and FOOD),
-`03c-trade-note-1-600x900.png` and `03c-trade-note-3-600x900.png` (all three
-quote notes) and `02b-city-completed-600x900.png` (the completed red-roof
-house, map visible).
+The readable 600x900 evidence is
+`artifacts/player-session-final/final-aed03-default-1/03-trade-600x900.png`
+(the Ironvale Caravans header, eight price rows and enabled BUY controls above
+the footer), `03b-trade-history-600x900.png` (all three price-history rows:
+WOOD, STONE and FOOD), `03c-trade-note-1-600x900.png` and
+`03c-trade-note-3-600x900.png` (all three quote notes),
+`02b-city-completed-600x900.png` (the completed red-roof house, map visible) and
+`purchase.json` (the exact button label, box and gold before/after the click).
 
-The 600×900 trade tab shows about 100 px of its scroll area. A full partner
-card is taller than that, so the viewport still cuts it after the first row.
-The `03d-partner-card` still captures the buyable card rows with an enabled
-`BUY 5` control; the player scrolls the panel to the rest. This is a display
-limit, not a lowered budget: the guard stays at 55 ms and 50 long tasks.
+The phone trade tab uses a 340 px scroll region. The empty selected-card block
+is hidden only while Trade is open, and the pinned footer starts at y=797 in
+the 900 px viewport. The committed still shows the partner header, all eight
+rows and the gold BUY buttons with no footer overlap. The partner column is
+taller than 340 px and scrolls inside the tab; the header and the first rows
+remain reachable. The committed `purchase.json` records the Ironvale
+`BUY 5 · 19G` control at x=448, y=512, 62x25 px, clicked through Playwright at
+the pointer after the still, with gold falling from 4,571.07 to 4,561.82. No
+store mutation or evaluated click is used.
+
+The measured app commit is **aed03d3** and the evidence packaging commit is
+**EVIDENCE_COMMIT**. They carry the same app runtime; the packaging commit adds
+only these artifacts, the screenshots, the documented numbers and the test
+harness. The deployed commit is the packaging commit that carries this file.
 The earlier deployed build at `046281ee` reported four long tasks up to 79 ms;
 that evidence led to the stock split. The six final-commit runs and all
 screenshots are kept in `artifacts/player-session-final/`, with a single

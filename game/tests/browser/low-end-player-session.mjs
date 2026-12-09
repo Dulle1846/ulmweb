@@ -769,7 +769,12 @@ try {
     // session. A tab that is already selected keeps the old board, which would
     // bypass the chart/notes mount and make the measurement meaningless.
     await page.locator("#tab-0").click();
-    await page.locator("#tab-2").click();
+    const tradeTab = page.locator("#tab-2");
+    const tradeTabBox = await tradeTab.boundingBox();
+    await page.mouse.move(tradeTabBox.x + tradeTabBox.width / 2, tradeTabBox.y + tradeTabBox.height / 2);
+    await page.mouse.down();
+    await actionMark("trade-clicked");
+    await page.mouse.up();
     // A tab switch can re-apply the saved interface settings. Set the detail
     // level again before the scheduled trade frame mounts the chart.
     await page.evaluate(async detail => {
@@ -780,7 +785,6 @@ try {
         window.__KAC_TRADE_MARKS.push({ name, at: performance.now() - window.__KAC_TRADE_OPEN_T0 });
     }, name);
     await tradeMark("clicked");
-    await actionMark("trade-clicked");
         await page.waitForFunction(() => /REGIONAL EXCHANGE/.test(document.querySelector("#tab-content")?.textContent || ""), null, { timeout: 15000 });
     await tradeMark("content-ready");
     // Keep the first partner heading at the top of the viewport. The player
@@ -1010,6 +1014,32 @@ try {
         await buyableButton.evaluate(element => element.scrollIntoView({ block: "nearest" }));
         await page.waitForTimeout(300);
         await shot("03-trade-600x900.png");
+        // The still above shows this exact enabled control. Click it after the
+        // still and record the gold and stock change as player evidence.
+        const purchaseBefore = await goldSnapshot();
+        const purchaseLabel = (await buyableButton.textContent() || "").trim();
+        const purchaseBox = await buyableButton.boundingBox();
+        await buyableButton.click();
+        let purchaseImmediate = await goldSnapshot();
+        for (let attempt = 0; attempt < 10 && !(purchaseImmediate.gold < purchaseBefore.gold); attempt++) {
+            await page.waitForTimeout(200);
+            purchaseImmediate = await goldSnapshot();
+        }
+        await page.waitForFunction(() => /TRADE COMPLETED|GOODS TRADE COMPLETED|BOUGHT|PURCHASED/i.test(document.querySelector("#action-toast")?.textContent || ""), null, { timeout: 15000 }).catch(() => {});
+        await page.waitForTimeout(300);
+        const purchaseAfter = await goldSnapshot();
+        assert.ok(purchaseImmediate.gold < purchaseBefore.gold,
+            "the visible BUY under the still must charge gold");
+        const purchasePartner = (await buyableCard.locator("h3, h4, strong").first().textContent().catch(() => "") || "").trim();
+        await writeFile(resolve(OUT, "purchase.json"), JSON.stringify({
+            partner: purchasePartner,
+            label: purchaseLabel,
+            box: purchaseBox,
+            beforeGold: purchaseBefore.gold,
+            immediateGold: purchaseImmediate.gold,
+            afterGold: purchaseAfter.gold,
+            clickedAfterStill: true
+        }, null, 2));
     } else {
         await preTradePartner.evaluate(element => element.scrollIntoView({ block: "start" }));
         await page.waitForTimeout(800);
