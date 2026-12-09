@@ -312,7 +312,7 @@ export function getTradePartnerQuotes(partnerId, context = null) {
         buy: quoteGoodSettlement(partner, good, "buy", GOOD_MARKET_LOT, factors),
         sell: quoteGoodSettlement(partner, good, "sell", GOOD_MARKET_LOT, factors)
     }]));
-    return { resources, goods, treasury: partner.treasury };
+    return { resources, goods, treasury: partner.treasury, stock: { ...partner.stock } };
 }
 
 export function getTradeBoardQuotes() {

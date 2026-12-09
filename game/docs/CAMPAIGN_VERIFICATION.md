@@ -204,23 +204,36 @@ style-recalc budgets. Both gated phases report **16.7 ms p95 and 0 long tasks**;
 the open exchange audit reads four partners with no count, quote, availability or label mismatch.
 
 The separate **player run** is a live play session, not the quiet harness. It
-runs the same **600×900 CSS pixels at DPR 2**, 4× CPU and software canvas,
-with the game's low-end forest performance setting enabled. Its
-latest eight-second sample follows a completed build, a settled trade and a
-forest battle: **p95 16.8 ms and 0 long tasks**, with no page or console
-errors. The sample starts only after the final zoom animation and its
-terrain-detail rebuild settle; measuring an in-flight zoom charged a one-time
-threshold crossing to steady play. The session now asserts the same 33 ms p95
-and zero-long-task budget as the quiet gate. The same run proves the state
-changes:
+runs the same **600×900 CSS pixels at DPR 2**, 4× CPU and software canvas. The
+measured window now starts before the player-built site delivers and closes
+after the Northmere battle resolves. It includes the full trade-panel open, the
+four-partner quote/label audit, the construction completion and the battle.
+Screenshots and deep reconciliation run after the window closes, so evidence
+tooling is not counted as play.
+
+| Action-window profile | p95 | Long tasks | Longest | Trade open |
+| --- | ---: | ---: | ---: | ---: |
+| Shipped low-end forest setting | 33.3 ms | 9 | 220 ms | **0** |
+| Default forest detail | 33.3 ms | 9 | 217 ms | **0** |
+
+The trade-open split removed the earlier ~109 ms task: the board now mounts a
+skeleton, appends one partner per frame, and patches partner stock and stored
+counts in place. The trade-open diagnostic reports **0 long tasks** in both
+profiles. The residual action-window tasks are build-completion and battle-panel
+layout at 4× (nine tasks, 220 ms maximum); they are reported, not excluded. The
+frame p95 is 33.3 ms, the two-vsync/30 FPS boundary under the 4× throttle. Both
+runs have no page or console errors.
 
 | Player action | Before | After |
 |---|---|---|
 | Build a timber cottage | stage 0, 55 operational buildings | **stage 3 at tick 10,204**, 56 operational buildings |
-| Trade one lot | 4,523.76 gold | **4,507.76 gold**, four-partner count, quote, availability and label audit clean |
+| Trade one lot | 4,521.94 gold | **4,505.94 gold**, four-partner quote, availability and label audit clean |
 | Fight the Northmere forest battle | 0 battles, control 96 | **1 battle, 1 victory, control 100**, 1 wounded |
 | Launch an expedition | no active party | **active party** |
 
+The readable 600×900 evidence is `artifacts/player-session-action-low/03-trade-600x900.png`
+(Northmere Guild heading plus `BUY 5 · 13G` / `SELL 5 · 5G`) and
+`02b-city-completed-600x900.png` (the completed red-roof house, map visible).
 The earlier deployed build at `046281ee` reported four long tasks up to 79 ms;
 that evidence led to the stock split. The exact post-deploy repeat for this build
 is kept in `artifacts/player-session-final/`.
