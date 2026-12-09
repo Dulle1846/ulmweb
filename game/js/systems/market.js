@@ -236,24 +236,91 @@ export function getTradePartners() {
 // diplomatic terms and the current health, faith, court, research, debt and
 // weather factors. Keep those factors in one place so the buttons can show the
 // exact gold the player is about to pay or receive.
-function getTradeFactors(partnerId) {
-    const terms = getDiplomaticTradeTerms(state.diplomacy, partnerId, getCourtModifiers().tradeBonus);
+// Most quote terms are realm-wide. Read those once when the board refreshes
+// every partner, then multiply in that partner's diplomacy terms. Reading them
+// four times made a label refresh cost more than the board rebuild it replaced.
+function tradeModifierContext() {
     const healthTerms = getHealthEconomicEffects();
     const faithTerms = getFaithModifiers();
     const justiceTerms = getJusticeModifiers();
     const researchTerms = getResearchModifiers();
     const eraTradeFactor = Math.max(1, Math.min(1.20, Number(state.ambitions?.era?.agenda?.modifiers?.tradeFactor) || 1));
-    const tradeFactor = Math.max(0.55, faithTerms.tradeFactor * justiceTerms.tradeFactor * researchTerms.tradeFactor * (1 + getEndeavourModifiers().trade) * eraTradeFactor * getNavalTradeBonus());
-    const demandFactor = 1 + Math.max(0, Number(faithTerms.festivalDemand) || 0);
-    const debtFactor = getDebtMarketFactor();
-    const spyTerms = getEspionageMarketTerms();
-    const hazardBuy = getHazardTradeBuyFactor();
-    const hazardSell = getHazardTradeSellFactor();
+    const tradeFactor = Math.max(0.55, faithTerms.tradeFactor * justiceTerms.tradeFactor * researchTerms.tradeFactor
+        * (1 + getEndeavourModifiers().trade) * eraTradeFactor * getNavalTradeBonus());
+    return {
+        healthTerms, faithTerms, tradeFactor,
+        demandFactor: 1 + Math.max(0, Number(faithTerms.festivalDemand) || 0),
+        debtFactor: getDebtMarketFactor(),
+        spyTerms: getEspionageMarketTerms(),
+        hazardBuy: getHazardTradeBuyFactor(),
+        hazardSell: getHazardTradeSellFactor(),
+        courtTradeBonus: getCourtModifiers().tradeBonus
+    };
+}
+
+function combineTradeFactors(partnerId, context) {
+    const terms = getDiplomaticTradeTerms(state.diplomacy, partnerId, context.courtTradeBonus);
+    const { healthTerms, faithTerms, tradeFactor, demandFactor, debtFactor, spyTerms, hazardBuy, hazardSell } = context;
     return {
         terms,
         buyFactor: terms.buyFactor * (1 + healthTerms.tradePenalty) * debtFactor / tradeFactor * spyTerms.buyFactor * hazardBuy,
         sellFactor: terms.sellFactor * (1 - healthTerms.tradePenalty) * tradeFactor * demandFactor / debtFactor * spyTerms.sellFactor * hazardSell
     };
+}
+
+let tradeQuoteContextCache = null;
+
+// The full board primes this once while it is being built. Incremental label
+// refreshes then reuse the same realm-wide terms instead of recomputing every
+// modifier system for each partner or each warehouse deposit.
+const tradePartnerFactorCache = new WeakMap();
+
+function factorsForContext(partnerId, context) {
+    let partnerFactors = tradePartnerFactorCache.get(context);
+    if (!partnerFactors) {
+        partnerFactors = new Map();
+        tradePartnerFactorCache.set(context, partnerFactors);
+    }
+    if (!partnerFactors.has(partnerId)) {
+        partnerFactors.set(partnerId, combineTradeFactors(partnerId, context));
+    }
+    return partnerFactors.get(partnerId);
+}
+
+export function primeTradeQuoteContext() {
+    tradeQuoteContextCache = tradeModifierContext();
+    return tradeQuoteContextCache;
+}
+
+function getTradeFactors(partnerId) {
+    return combineTradeFactors(partnerId, tradeModifierContext());
+}
+
+// One batched read for every visible partner. The UI uses it to refresh counts,
+// quotes, availability and button labels after a store or treasury changes,
+// without regenerating the board markup.
+export function getTradePartnerQuotes(partnerId, context = null) {
+    ensureMarket();
+    const partner = state.market.partners.find(item => item.id === partnerId);
+    if (!partner) return null;
+    const factors = factorsForContext(partner.id, context || tradeQuoteContextCache || tradeModifierContext());
+    const resources = Object.fromEntries(MARKET_RESOURCES.map(resource => [resource, {
+        buy: quoteSettlement(partner, resource, "buy", 5, factors),
+        sell: quoteSettlement(partner, resource, "sell", 5, factors)
+    }]));
+    const goods = Object.fromEntries(MARKET_GOODS.map(good => [good, {
+        buy: quoteGoodSettlement(partner, good, "buy", GOOD_MARKET_LOT, factors),
+        sell: quoteGoodSettlement(partner, good, "sell", GOOD_MARKET_LOT, factors)
+    }]));
+    return { resources, goods, treasury: partner.treasury };
+}
+
+export function getTradeBoardQuotes() {
+    ensureMarket();
+    const context = tradeModifierContext();
+    return Object.fromEntries(state.market.partners.map(partner =>
+        [partner.id, getTradePartnerQuotes(partner.id, context)]
+    ));
 }
 
 function quoteSettlement(partner, resource, direction, quantity, factors) {

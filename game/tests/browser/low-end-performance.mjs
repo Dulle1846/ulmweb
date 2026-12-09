@@ -1407,6 +1407,7 @@ async function settleTaigaScene(beforeMisses) {
 
 await mkdir(resolve(ROOT, "..", "artifacts"), { recursive: true });
 let summary;
+let tradeAudit = null;
 try {
     // Preload the low-end profile before the realm is founded. The production
     // settings path reads the same localStorage record on startup; applying
@@ -1729,6 +1730,48 @@ try {
     await page.locator("#tab-2").click();
     await page.waitForTimeout(400);
     const tradePhase = await samplePhase("trade-panel-open", Math.min(PANEL_MS, 4000));
+    // Settle one HUD pass and the staged quote frames before reading the board.
+    await page.evaluate(async () => {
+        const { renderUI } = await import("./js/presentation/rendering/ui.js");
+        renderUI();
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
+    await page.waitForTimeout(500);
+    tradeAudit = await page.evaluate(async () => {
+        const [{ getTradePartnerQuotes, MARKET_RESOURCES, MARKET_GOODS }] = await Promise.all([
+            import("./js/systems/market.js")
+        ]);
+        const partners = [...document.querySelectorAll("#tab-content [data-trade-partner]")];
+        const book = Object.fromEntries(partners.map(article =>
+            [article.dataset.tradePartner, getTradePartnerQuotes(article.dataset.tradePartner)]
+        ));
+        const issues = [];
+        document.querySelectorAll("#tab-content [data-trade-partner]").forEach(article => {
+            const entry = book[article.dataset.tradePartner];
+            if (!entry) { issues.push("missing partner " + article.dataset.tradePartner); return; }
+            for (const resource of MARKET_RESOURCES) {
+                const quote = entry.resources?.[resource];
+                const row = article.querySelector('[data-trade-resource="' + resource + '"]');
+                if (!quote || !row) continue;
+                const buy = "BUY 5" + (quote.buy?.ok ? " · " + quote.buy.gold + "G" : "");
+                const amount = quote.sell?.ok ? String(Number.isInteger(quote.sell.amount) ? quote.sell.amount : Number(Number(quote.sell.amount).toFixed(1))) : "5";
+                const sell = "SELL " + amount + (quote.sell?.ok ? " · " + quote.sell.gold + "G" : "");
+                if (row.querySelector('[data-trade="buy"]')?.textContent !== buy) issues.push("buy " + resource + " ui=" + row.querySelector('[data-trade="buy"]')?.textContent + " expected=" + buy);
+                if (row.querySelector('[data-trade="sell"]')?.textContent !== sell) issues.push("sell " + resource + " ui=" + row.querySelector('[data-trade="sell"]')?.textContent + " expected=" + sell);
+            }
+            for (const good of MARKET_GOODS) {
+                const quote = entry.goods?.[good];
+                const row = article.querySelector('[data-trade-good="' + good + '"]');
+                if (!quote || !row) continue;
+                const buy = "BUY 5" + (quote.buy?.ok ? " · " + quote.buy.gold + "G" : "");
+                const amount = quote.sell?.ok ? String(Number.isInteger(quote.sell.amount) ? quote.sell.amount : Number(Number(quote.sell.amount).toFixed(1))) : "5";
+                const sell = "SELL " + amount + (quote.sell?.ok ? " · " + quote.sell.gold + "G" : "");
+                if (row.querySelector('[data-trade="buy"]')?.textContent !== buy) issues.push("buy " + good + " ui=" + row.querySelector('[data-trade="buy"]')?.textContent + " expected=" + buy);
+                if (row.querySelector('[data-trade="sell"]')?.textContent !== sell) issues.push("sell " + good + " ui=" + row.querySelector('[data-trade="sell"]')?.textContent + " expected=" + sell);
+            }
+        });
+        return { issues, partners: Object.keys(book).length };
+    });
     await page.locator("#tab-0").click();
 
     // Player-facing panel flow: page the register, search with a live caret,
@@ -1860,6 +1903,7 @@ try {
         simTickTotals,
         denseSimRows,
         saveLoad,
+        tradeAudit,
         pageErrors: errors,
         consoleErrors,
         runNonce: process.env.PERF_RUN_NONCE || null,
@@ -1877,6 +1921,11 @@ if (errors.length) failures.push("page errors: " + errors.join(" | "));
 if (consoleErrors.length) failures.push("console errors: " + consoleErrors.join(" | "));
 if (!summary) failures.push("no performance summary was produced");
 if (summary) {
+    if (GATE_PHASES.includes("trade-panel-open") && !tradeAudit) failures.push("the open exchange produced no label audit");
+    if (GATE_PHASES.includes("trade-panel-open") && tradeAudit?.issues?.length) {
+        failures.push("open exchange labels disagree with current state: " + tradeAudit.issues.slice(0, 6).join(", "));
+    }
+    if (GATE_PHASES.includes("trade-panel-open") && tradeAudit && tradeAudit.partners < 2) failures.push("the open exchange audit saw fewer than two partners");
     for (const phase of summary.phases) {
         if (GATE_PHASES.length && !GATE_PHASES.includes(phase.name)) continue;
         if (phase.frameCount < 20) failures.push(phase.name + " collected too few frames: " + phase.frameCount);

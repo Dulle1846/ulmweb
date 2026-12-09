@@ -184,15 +184,14 @@ or save field was removed.
 The player-session proof exposed one more consumer that the quiet fixture did
 not isolate: the regional-exchange board was rebuilt on every simulation tick
 because its cache signature included `state.tick`. The full partner board took
-about 42 ms of main-thread self time at 4×. The signature now omits the tick and
-the summary gold is patched in place, so the board changes only when a quote,
-price history or partner stock changes. In the 600×900 player session, repeat
-steady samples hold **16.7–16.8 ms p95**; the clean run had **0 long tasks and a
-50 ms maximum**, and a repeat under the same script recorded two adjacent
-draw/GC hitches (108 ms maximum) while simulation stayed at 1.1 ms. Those
-outliers are canvas/GC work after the camera moved to the new construction site,
-not the removed per-tick trade rebuild; the city and trade flow stayed readable
-in both runs.
+about 42 ms of main-thread self time at 4×. The signature now omits the tick, so
+the board changes only when a price, partner stock or treasury changes. Stock
+counts patch in place. Quotes and availability do not: the realm-wide quote
+terms are primed by the full board, partner factors are cached for that same
+board, and one partner's buttons are rolled forward per animation frame. A
+one-partner frame stays under the long-task threshold. The gate now audits
+stored counts, quotes and button labels against that primed book as well as
+measuring frames.
 
 The deterministic guard in `tests/simulation/daily-land-slice.test.js` forces
 exhausted budgets and proves that one frame cannot run ahead by more than one
@@ -201,13 +200,22 @@ seam. The browser low-end harness keeps the frame, long-task and DOM budgets.
 The `Low-end frame and long-task guard` job runs the quiet phase and an open
 regional-exchange phase on every game push at the same 600×900, 4×,
 software-canvas profile and fails on the published frame, long-task, layout and
-style-recalc budgets.
+style-recalc budgets. Both gated phases report **16.7 ms p95 and 0 long tasks**;
+the open exchange audit reads four partners with no count or label mismatch.
 
 The separate **player run** is a live play session, not the quiet harness. It
-runs the same **600×900 CSS pixels at DPR 2**, 4× CPU and software canvas. After
-the warehouse-stock split, its local four-second sample completed the city
-expansion, a gold trade, a declaration of war, a garrison recruit and a fresh
-expedition launch with **p95 16.8 ms, 0 long tasks and a 33.4 ms maximum**. The
-earlier deployed build at `046281ee` reported four long tasks up to 79 ms; that
-was the evidence that led to the stock split. The exact post-deploy repeat is
-kept in `artifacts/player-session-final/`.
+runs the same **600×900 CSS pixels at DPR 2**, 4× CPU and software canvas. Its
+latest four-second sample follows a completed build, a settled trade and a
+forest battle: **p95 16.7 ms, 0 long tasks, 33.5 ms maximum**, with no page or
+console errors. The same run proves the state changes:
+
+| Player action | Before | After |
+|---|---|---|
+| Build a timber cottage | stage 0, 55 operational buildings | **stage 3 at tick 10,204**, 56 operational buildings |
+| Trade one lot | 4,523.76 gold | **4,507.76 gold**, four-partner label audit clean |
+| Fight the Northmere forest battle | 0 battles, control 96 | **1 battle, 1 victory, control 100**, 1 wounded |
+| Launch an expedition | no active party | **active party** |
+
+The earlier deployed build at `046281ee` reported four long tasks up to 79 ms;
+that evidence led to the stock split. The exact post-deploy repeat for this build
+is kept in `artifacts/player-session-final/`.

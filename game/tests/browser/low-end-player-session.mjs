@@ -158,7 +158,7 @@ page.on("console", message => {
 
 const shots = [];
 let evidenceStyle = false;
-async function shot(name) {
+async function shot(name, { keepToast = false } = {}) {
     await mkdir(OUT, { recursive: true });
     if (!evidenceStyle) {
         // Keep transient event cards out of every evidence still. A stylesheet
@@ -176,12 +176,16 @@ async function shot(name) {
             element.style.setProperty("display", "none", "important");
         }
     }).catch(() => {});
-    await page.evaluate(async () => {
+    await page.evaluate(async keepToast => {
         const { state } = await import("./js/core/state.js");
         // Evidence is captured in daylight for a readable city.
         state.timeOfDay = 12;
         state.weather = "clear";
-    }).catch(() => {});
+        const toast = document.getElementById("action-toast");
+        if (toast) toast.style.display = keepToast ? "" : "none";
+        const placement = document.getElementById("placement-status");
+        if (placement) placement.style.display = "none";
+    }, keepToast).catch(() => {});
     await page.waitForTimeout(220);
     const file = resolve(OUT, name);
     await page.screenshot({ path: file, animations: "disabled" });
@@ -202,13 +206,85 @@ async function stateSnapshot() {
             year: state.year,
             population: state.entities.filter(entity => !entity.dead && entity.type === 20).length,
             buildings: state.entities.filter(entity => !entity.dead && entity.isBuilding?.()).length,
+            operationalBuildings: state.entities.filter(entity => !entity.dead && entity.isBuilding?.() && (!entity.construction || Number(entity.construction.stage) >= 3)).length,
             constructionSites: state.entities.filter(entity => !entity.dead && entity.construction && entity.construction.stage < 3).length,
+            constructionSiteIds: state.entities.filter(entity => !entity.dead && entity.construction && entity.construction.stage < 3).map(entity => entity.id),
             resources: { ...state.resources },
             morale: Math.round(Number(state.morale) || 0),
             diplomacy: getDiplomacySnapshot().counts,
-            military: { soldiers: getMilitarySnapshot().soldiers.length },
+            military: (() => {
+                const snapshot = getMilitarySnapshot();
+                return { soldiers: snapshot.soldiers.length, casualties: snapshot.recentCasualties.length, losses: snapshot.losses };
+            })(),
             exploration: { ...getExpeditionSnapshot().stats }
         };
+    });
+}
+
+async function forestWarfareAudit() {
+    return page.evaluate(async () => {
+        const { forestWarfareSummary } = await import("./js/systems/forest-warfare.js");
+        const summary = forestWarfareSummary();
+        return {
+            totals: { ...summary.totals },
+            fronts: summary.fronts.map(front => ({
+                realmId: front.realmId, wars: front.war, battles: front.battles, victories: front.victories,
+                control: front.control, ownerId: front.ownerId, warExhaustion: front.warExhaustion
+            })),
+            history: summary.history.slice(0, 2)
+        };
+    });
+}
+
+async function tradeDomAudit() {
+    return page.evaluate(async () => {
+        const [{ state }, { getTradeBoardQuotes, MARKET_RESOURCES, MARKET_GOODS }, { getAvailableWarehouseStock }, { GOODS }] = await Promise.all([
+            import("./js/core/state.js"),
+            import("./js/systems/market.js"),
+            import("./js/systems/logistics.js"),
+            import("./js/systems/city-config.js")
+        ]);
+        const book = getTradeBoardQuotes();
+        const issues = [];
+        const expectedButton = quote => {
+            const ok = Boolean(quote?.ok);
+            const amount = ok ? String(Number.isInteger(quote.amount) ? quote.amount : Number(Number(quote.amount).toFixed(1))) : "5";
+            return { ok, amount };
+        };
+        document.querySelectorAll("#tab-content [data-trade-partner]").forEach(article => {
+            const id = article.dataset.tradePartner;
+            const entry = book[id];
+            if (!entry) { issues.push("missing partner " + id); return; }
+            const treasury = article.querySelector(".trade-treasury")?.textContent || "";
+            if (!treasury.includes(String(Math.floor(Number(entry.treasury) || 0)))) issues.push("treasury " + id);
+            for (const resource of MARKET_RESOURCES) {
+                const quote = entry.resources?.[resource];
+                const row = article.querySelector('[data-trade-resource="' + resource + '"]');
+                if (!quote || !row) continue;
+                const buy = row.querySelector('[data-trade="buy"]');
+                const sell = row.querySelector('[data-trade="sell"]');
+                const buyExpected = "BUY 5" + (quote.buy?.ok ? " · " + quote.buy.gold + "G" : "");
+                const sellQuote = expectedButton(quote.sell);
+                const sellExpected = "SELL " + sellQuote.amount + (quote.sell?.ok ? " · " + quote.sell.gold + "G" : "");
+                if (buy?.textContent !== buyExpected) issues.push("buy " + id + " " + resource + ": " + buy?.textContent);
+                if (sell?.textContent !== sellExpected) issues.push("sell " + id + " " + resource + ": " + sell?.textContent);
+            }
+            for (const good of MARKET_GOODS) {
+                const quote = entry.goods?.[good];
+                const row = article.querySelector('[data-trade-good="' + good + '"]');
+                if (!quote || !row) continue;
+                const buy = row.querySelector('[data-trade="buy"]');
+                const sell = row.querySelector('[data-trade="sell"]');
+                const stored = row.querySelector("[data-trade-stored]")?.textContent;
+                if (stored !== String(getAvailableWarehouseStock(good))) issues.push("stored " + good + ": " + stored + " != " + getAvailableWarehouseStock(good));
+                const buyExpected = "BUY 5" + (quote.buy?.ok ? " · " + quote.buy.gold + "G" : "");
+                const sellQuote = expectedButton(quote.sell);
+                const sellExpected = "SELL " + sellQuote.amount + (quote.sell?.ok ? " · " + quote.sell.gold + "G" : "");
+                if (buy?.textContent !== buyExpected) issues.push("buy " + id + " " + good + ": " + buy?.textContent + " != " + buyExpected);
+                if (sell?.textContent !== sellExpected) issues.push("sell " + id + " " + good + ": " + sell?.textContent + " != " + sellExpected);
+            }
+        });
+        return { issues, gold: Number(state.resources.gold) || 0, partners: Object.keys(book).length };
     });
 }
 
@@ -330,6 +406,43 @@ async function panAndFindBuildSite(type) {
     return site;
 }
 
+async function constructionState(site) {
+    return page.evaluate(async site => {
+        const [{ state }] = await Promise.all([import("./js/core/state.js")]);
+        const building = state.entities.find(entity => !entity.dead && entity.isBuilding?.()
+            && (site.id
+                ? String(entity.id) === String(site.id)
+                : Math.abs(entity.x - site.x) < 0.01 && Math.abs(entity.y - site.y) < 0.01));
+        if (!building) return null;
+        return {
+            id: building.id,
+            type: building.type,
+            x: building.x,
+            y: building.y,
+            stage: Number(building.construction?.stage ?? 3),
+            progress: Number(building.construction?.progress ?? 0),
+            completedTick: building.construction?.completedTick ?? null,
+            reason: building.construction?.reason ?? "COMPLETED"
+        };
+    }, site);
+}
+
+async function centerOnTile(site) {
+    await page.evaluate(async site => {
+        const [{ state }, { clampCamera }, { drawWorld }, { CELL }] = await Promise.all([
+            import("./js/core/state.js"),
+            import("./js/presentation/camera.js"),
+            import("./js/presentation/rendering/renderer.js"),
+            import("./js/core/config.js")
+        ]);
+        state.camera.x = (site.x + 0.5) * CELL * state.zoom - state.canvas.width / 2;
+        state.camera.y = (site.y + 0.5) * CELL * state.zoom - state.canvas.height / 2;
+        clampCamera();
+        drawWorld();
+    }, site);
+    await page.waitForTimeout(400);
+}
+
 let summary;
 try {
     await page.goto(baseUrl + "/", { waitUntil: "networkidle", timeout: 120000 });
@@ -372,12 +485,15 @@ try {
     // A mature city can be too dense for a 4x4 cottage. Try the smaller
     // housing and service plots in the same shipped build dialog until one has
     // a visible legal site; every candidate is an ordinary player building.
+    // Prefer a visible cottage or stone house over the tiny tent. A completed
+    // tent is correct state, but a house gives the player-facing city shot a
+    // clear new structure at the edge of the district.
     const candidates = [
-        { category: "housing", type: 60 },
         { category: "housing", type: 1 },
         { category: "housing", type: 61 },
         { category: "services", type: 65 },
-        { category: "services", type: 69 }
+        { category: "services", type: 69 },
+        { category: "housing", type: 60 }
     ];
     // The mature capital fills the whole 600px district view. Pull back to the
     // landscape ring with the visible zoom control, exactly as a player would,
@@ -429,7 +545,7 @@ try {
                 directBuildType: state.directBuildType,
                 resources: state.resources
             };
-        }, [60, 1, 61, 65, 69]);
+        }, [1, 61, 65, 69, 60]);
         console.error("PLACEMENT DIAGNOSTIC " + JSON.stringify(placement));
     }
     assert.ok(site, "the mature city must have one visible legal building site");
@@ -440,45 +556,80 @@ try {
     assert.ok(afterBuild.constructionSites > before.constructionSites, "the building click must open a real construction site");
     assert.ok(afterBuild.resources.wood < before.resources.wood || afterBuild.resources.stone < before.resources.stone,
         "placing the building must charge real materials");
+    const siteBefore = await page.evaluate(async beforeIds => {
+        const { state } = await import("./js/core/state.js");
+        const built = state.entities.find(entity => !entity.dead && entity.construction
+            && Number(entity.construction.stage) < 3 && !beforeIds.includes(entity.id));
+        return built ? {
+            id: built.id, type: built.type, x: built.x, y: built.y,
+            stage: Number(built.construction.stage), progress: Number(built.construction.progress) || 0,
+            completedTick: built.construction.completedTick ?? null, reason: built.construction.reason
+        } : null;
+    }, before.constructionSiteIds);
+    assert.ok(siteBefore && siteBefore.stage < 3, "the new plot must begin as a construction site");
+    const builtSite = { id: siteBefore.id, x: siteBefore.x, y: siteBefore.y };
     await pauseRealm();
     await dismiss();
+    await centerOnTile(builtSite);
     await shot("02-city-expanded-600x900.png");
+
+    // Let the normal game clock run at the visible 4x control until the same
+    // site is delivered and finished. No construction stage is forced here.
+    await page.evaluate(async () => {
+        const { state } = await import("./js/core/state.js");
+        state.isPaused = false;
+    });
+    const speed4 = page.locator("#speed-4");
+    if (await speed4.isVisible().catch(() => false)) await speed4.click().catch(() => {});
+    let siteAfter = siteBefore;
+    let waitedMs = 0;
+    for (; waitedMs < 120000; waitedMs += 2000) {
+        await page.waitForTimeout(2000);
+        await dismiss();
+        siteAfter = await constructionState(builtSite);
+        if (siteAfter && siteAfter.stage >= 3) break;
+    }
+    assert.ok(siteAfter && siteAfter.stage >= 3,
+        "the player-built site must finish all three construction stages: " + JSON.stringify(siteAfter));
+    assert.ok(afterBuild.constructionSites >= 1 && siteAfter.completedTick !== null,
+        "the completed site must record its completion tick");
+    const afterComplete = await stateSnapshot();
+    assert.ok(afterComplete.operationalBuildings > before.operationalBuildings,
+        "the finished build must add one operational building");
+    await pauseRealm();
+    await dismiss();
+    await centerOnTile(builtSite);
+    await shot("02b-city-completed-600x900.png");
 
     // Trade through the regional exchange. The first enabled lot is a real
     // partner sale and deposits physical goods; capture the settled board.
     await closePanel();
     await page.locator("#tab-2").click();
-    await page.waitForFunction(() => /REGIONAL EXCHANGE/.test(document.querySelector("#tab-content")?.textContent || ""), null, { timeout: 15000 });
-    await page.evaluate(() => {
-        const content = document.querySelector("#tab-content");
-        const panel = content?.closest(".side-panel") || document.querySelector(".side-panel");
-        content?.scrollIntoView({ block: "center" });
-        if (panel) panel.scrollTop = panel.scrollHeight;
-        if (content) content.scrollTop = content.scrollHeight;
-        window.scrollTo(0, document.documentElement.scrollHeight);
-    });
-    await page.waitForTimeout(300);
-    const buy = page.locator('#tab-content [data-trade="buy"]:not([disabled])').first();
+        await page.waitForFunction(() => /REGIONAL EXCHANGE/.test(document.querySelector("#tab-content")?.textContent || ""), null, { timeout: 15000 });
+    await page.waitForTimeout(320);
+    // Keep the first partner heading at the top of the viewport. The player
+    // sees the partner name, its stock rows and the buy/sell controls together.
+    const firstPartner = page.locator("#tab-content [data-trade-partner]").first();
+    await firstPartner.waitFor({ state: "attached", timeout: 15000 });
+    await firstPartner.evaluate(element => element.scrollIntoView({ block: "start" }));
+    await page.waitForTimeout(240);
+    const buy = firstPartner.locator('[data-trade="buy"]:not([disabled])').first();
     await buy.waitFor({ state: "visible", timeout: 15000 });
     const tradeBefore = await stateSnapshot();
     await dismiss();
     await shot("03-trade-600x900.png");
-    const tradeBoard = resolve(OUT, "03b-trade-board.png");
-    await page.locator("#tab-content").screenshot({ path: tradeBoard, animations: "disabled" });
-    shots.push(tradeBoard);
-    const tradePartners = resolve(OUT, "03c-trade-partners.png");
-    const partnerBoard = page.locator("#tab-content .trade-partner").first();
-    if (await partnerBoard.count()) {
-        await partnerBoard.screenshot({ path: tradePartners, animations: "disabled" });
-        shots.push(tradePartners);
-    }
     await buy.click();
     await page.waitForFunction(() => /TRADE COMPLETED|GOODS TRADE COMPLETED|BOUGHT|PURCHASED/i.test(document.querySelector("#action-toast")?.textContent || ""), null, { timeout: 15000 }).catch(() => {});
-    await page.waitForTimeout(400);
+    // Let one HUD pass patch stock counts and the batched quote refresh land.
+    await page.waitForTimeout(2200);
     const tradeAfter = await stateSnapshot();
+    const tradeAudit = await tradeDomAudit();
     await shot("04-trade-completed-600x900.png");
     assert.ok(tradeAfter.resources.gold !== tradeBefore.resources.gold,
         "a market purchase must charge gold");
+    assert.deepEqual(tradeAudit.issues, [],
+        "every visible stored count, quote and button label must match current state");
+    assert.ok(tradeAudit.partners >= 2, "the board audit must cover the visible partners");
 
     // Diplomacy: four courts, then a real declaration of war through the
     // visible button. If the mature realm already has an active war, the
@@ -517,6 +668,41 @@ try {
     await shot("07-army-600x900.png");
     assert.ok(militaryAfter.military.soldiers >= 1, "the realm must keep a real garrison during the war");
 
+    // Fight the declared war on a real forest front. The same shipped button
+    // resolves a battle and writes casualties, control and the frontier ledger.
+    await openPanel("forest");
+    const battleButton = page.locator('[data-war-action="battle"]:not([disabled])').first();
+    await battleButton.waitFor({ state: "attached", timeout: 20000 });
+    await battleButton.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    const battleRealm = await battleButton.getAttribute("data-war-realm");
+    const forestBefore = await forestWarfareAudit();
+    const battleTextBefore = await battleButton.innerText().catch(() => "");
+    assert.ok(await battleButton.isEnabled(),
+        "a declared war and a ready soldier must enable a real forest battle: " + battleTextBefore);
+    await battleButton.click();
+    await page.waitForTimeout(350);
+    const battleToast = (await page.locator("#action-toast").innerText().catch(() => "")).trim();
+    await shot("08-battle-600x900.png", { keepToast: true });
+    await dismiss();
+    const forestAfter = await forestWarfareAudit();
+    const militaryAfterBattle = await stateSnapshot();
+    assert.ok(forestAfter.totals.battles === forestBefore.totals.battles + 1,
+        "the battle button must resolve exactly one new frontier battle");
+    assert.ok(/FOREST (VICTORY|REVERSE) · \d+ WOUNDED · \d+ FALLEN/.test(battleToast),
+        "the battle result must report an observable casualty outcome: " + battleToast);
+    assert.ok(forestAfter.history.some(entry => String(entry.kind) === "battle"),
+        "the frontier ledger must record the battle");
+    const battleFrontBefore = forestBefore.fronts.find(front => front.realmId === battleRealm)
+        || forestBefore.fronts.find(front => front.wars) || forestBefore.fronts[0];
+    const battleFrontAfter = forestAfter.fronts.find(front => front.realmId === battleFrontBefore?.realmId);
+    assert.ok(battleFrontAfter && battleFrontAfter.battles > battleFrontBefore.battles,
+        "the fighting front must increase its battle count");
+    assert.ok(battleFrontAfter.control !== battleFrontBefore.control
+        || battleFrontAfter.victories > battleFrontBefore.victories
+        || militaryAfterBattle.military.casualties > militaryAfter.military.casualties,
+        "the battle must change control, victories or the casualty record");
+
     // Exploration: record the starting party state, then launch a real party
     // from the Explore deck. A pre-existing party is evidence of the system but
     // is not counted as a launch by this session.
@@ -536,7 +722,7 @@ try {
         launched = true;
     }
     const exploreAfter = await stateSnapshot();
-    await shot("08-exploration-600x900.png");
+    await shot("09-exploration-600x900.png");
     if (launched) {
         assert.ok(exploreAfter.exploration.active || exploreAfter.exploration.completed > 0,
             "clicking launch must produce an active or completed expedition");
@@ -619,7 +805,7 @@ try {
     });
     const final = await stateSnapshot();
     await dismiss();
-    await shot("09-live-session-600x900.png");
+    await shot("10-live-session-600x900.png");
 
     summary = {
         baseUrl,
@@ -631,12 +817,27 @@ try {
         loaded: { year: before.year, population: before.population, buildings: before.buildings },
         build: {
             site,
-            before: { resources: before.resources, sites: before.constructionSites },
-            after: { resources: afterBuild.resources, sites: afterBuild.constructionSites }
+            builtSite,
+            before: { resources: before.resources, sites: before.constructionSites, operational: before.operationalBuildings },
+            afterPlacement: { resources: afterBuild.resources, sites: afterBuild.constructionSites },
+            siteBefore,
+            siteAfter,
+            waitedMs,
+            operationalAfter: afterComplete.operationalBuildings,
+            beforeResources: before.resources
         },
-        trade: { beforeGold: tradeBefore.resources.gold, afterGold: tradeAfter.resources.gold },
+        trade: { beforeGold: tradeBefore.resources.gold, afterGold: tradeAfter.resources.gold, audit: tradeAudit },
         diplomacy: { before: diplomacyBefore.diplomacy, after: diplomacyAfter.diplomacy, declaredWar: warClicked },
         military: militaryAfter.military,
+        battle: {
+            realm: battleRealm,
+            toast: battleToast,
+            before: { totals: forestBefore.totals, front: battleFrontBefore },
+            after: { totals: forestAfter.totals, front: battleFrontAfter },
+            casualtiesBefore: militaryAfter.military.casualties,
+            casualtiesAfter: militaryAfterBattle.military.casualties,
+            soldiersAfter: militaryAfterBattle.military.soldiers
+        },
         exploration: { launched, before: exploreBefore.exploration, after: exploreAfter.exploration },
         performance: perf,
         ...(cpuProfile ? { cpuProfile } : {}),

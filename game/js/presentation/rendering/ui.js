@@ -1,7 +1,7 @@
 // UI presentation: player hand, realm events, trade market and statistics.
 import { SEASONS } from "../../core/config.js";
 import { state } from "../../core/state.js";
-import { getTradePartners,getTradeOffers,getGoodTradeOffers,MARKET_RESOURCES,MARKET_GOODS } from "../../systems/market.js";
+import { getTradePartners,primeTradeQuoteContext,getTradePartnerQuotes,MARKET_RESOURCES,MARKET_GOODS } from "../../systems/market.js";
 import { GOODS } from "../../systems/city-config.js";
 import { getAvailableWarehouseStock } from "../../systems/logistics.js";
 import { getBiomeFrontierSupply } from "../../systems/biome-market-link.js";
@@ -19,7 +19,7 @@ import { getScenarioSnapshot } from "../../systems/scenario.js";
 import { BIOME_RESOURCE_MAP_FAMILIES } from "../../world/biome-resource-data.js";
 import { BIOME_SEASONAL_TINTS } from "../../world/cross-biome-data.js";
 
-let messageTimeout=null,lastTabSignature="",lastRoomBonusSignature="",lastAmbitionSignature="",lastFirstSessionSignature="",lastRenderedIssueId=null,lastCardSprite="",lastTickTextAt=0;
+let messageTimeout=null,lastTabSignature="",lastRoomBonusSignature="",lastAmbitionSignature="",lastFirstSessionSignature="",lastRenderedIssueId=null,lastCardSprite="",lastTickTextAt=0,lastTradeDynamicSignature="";
 function setText(id,value){const el=document.getElementById(id);const next=String(value);if(el&&el.textContent!==next)el.textContent=next;}
 function setAttr(el,name,value){if(el&&el.getAttribute(name)!==String(value))el.setAttribute(name,String(value));}
 function setHTML(el,markup){if(el&&el.innerHTML!==markup)el.innerHTML=markup;}
@@ -279,6 +279,9 @@ function renderStatistics(container){
 }
 
 function renderTrade(container){
+    // Prime the realm-wide quote terms once for this render and every staged
+    // stock refresh until the board is rebuilt.
+    primeTradeQuoteContext();
     const partners=getTradePartners(),prices=state.market?.prices||{wood:2,stone:3,food:2};
     const frontier=getBiomeFrontierSupply();
     const frontierRows=MARKET_RESOURCES.map(resource=>{
@@ -300,19 +303,20 @@ function renderTrade(container){
         return '<div class="price-chart-row"><strong>'+resource.toUpperCase()+'</strong><div class="price-bars">'+bars+'</div><b>'+Number(prices[resource]).toFixed(2)+'</b></div>';
     }).join("");
     const markup=partners.map(partner=>{
-        const offers=getTradeOffers(partner.id)||{};
+        const partnerQuotes=getTradePartnerQuotes(partner.id)||{};
+        const offers=partnerQuotes.resources||{};
         const rows=MARKET_RESOURCES.map(resource=>{
             const buyQuote=offers[resource]?.buy||{ok:false};
             const sellQuote=offers[resource]?.sell||{ok:false};
             const sellAmount=sellQuote.ok?String(Number.isInteger(sellQuote.amount)?sellQuote.amount:Number(sellQuote.amount.toFixed(1))):"5";
             const buyLabel=buyQuote.ok?'BUY 5 · '+buyQuote.gold+'G':'BUY 5';
             const sellLabel=sellQuote.ok?'SELL '+sellAmount+' · '+sellQuote.gold+'G':'SELL 5';
-            return '<div class="trade-resource"><div><strong>'+resource.toUpperCase()+'</strong><small>'+
+            return '<div class="trade-resource" data-trade-resource="'+resource+'"><div><strong>'+resource.toUpperCase()+'</strong><small>'+
             'BASE '+Number(prices[resource]||1).toFixed(2)+' GOLD · STOCK '+(partner.stock[resource]||0)+'</small></div>'+
             '<div class="trade-actions"><button data-trade="buy" data-partner="'+partner.id+'" data-resource="'+resource+'" data-quantity="5" title="'+(buyQuote.ok?'Buy 5 '+resource+' for '+buyQuote.gold+' gold':'Buy 5 '+resource)+'">'+buyLabel+'</button>'+
             '<button data-trade="sell" data-partner="'+partner.id+'" data-resource="'+resource+'" data-quantity="5" title="'+(sellQuote.ok?'Sell '+sellAmount+' '+resource+' for '+sellQuote.gold+' gold':'Sell '+resource)+'">'+sellLabel+'</button></div></div>';
         }).join("");
-        const goodOffers=getGoodTradeOffers(partner.id)||{};
+        const goodOffers=partnerQuotes.goods||{};
         const goodRows=MARKET_GOODS.map(good=>{
             const buyQuote=goodOffers[good]?.buy||{ok:false};
             const sellQuote=goodOffers[good]?.sell||{ok:false};
@@ -340,6 +344,72 @@ function renderTrade(container){
         '<div class="trade-note">GENERAL GOODS are physical stock: buying deposits into an accepting store, selling withdraws only unreserved goods. The goods book records both sides.</div>'+
         '<div class="price-chart">'+chart+'</div>'+
         '<div class="trade-partners">'+markup+'</div>';
+    tradeRefreshVersion++;
+    lastTradeDynamicSignature=tradeDynamicSignature();
+}
+
+function tradeDynamicSignature(){
+    return MARKET_RESOURCES.map(resource=>Number(state.resources?.[resource])||0).join(",")
+        +"|"+MARKET_GOODS.map(good=>getAvailableWarehouseStock(good)).join(",");
+}
+
+function setTradeButton(button,label,title){
+    if(!button)return;
+    if(button.textContent!==label)button.textContent=label;
+    if(button.title!==title)button.title=title;
+}
+
+let tradeRefreshVersion=0;
+function applyTradePartnerValues(article,entry){
+        if(!entry)return;
+        const treasury=article.querySelector(".trade-treasury");
+        const treasuryLabel="✦ "+Math.floor(Number(entry.treasury)||0)+" gold";
+        if(treasury&&treasury.textContent!==treasuryLabel)treasury.textContent=treasuryLabel;
+        for(const resource of MARKET_RESOURCES){
+            const quote=entry.resources?.[resource];
+            const row=article.querySelector('[data-trade-resource="'+resource+'"]');
+            if(!quote||!row)continue;
+            const buy=quote.buy||{ok:false};
+            const sell=quote.sell||{ok:false};
+            const sellAmount=sell.ok?String(Number.isInteger(sell.amount)?sell.amount:Number(sell.amount.toFixed(1))):"5";
+            setTradeButton(row.querySelector('[data-trade="buy"]'),
+                "BUY 5"+(buy.ok?" · "+buy.gold+"G":""),
+                buy.ok?"Buy 5 "+resource+" for "+buy.gold+" gold":"Buy 5 "+resource);
+            setTradeButton(row.querySelector('[data-trade="sell"]'),
+                "SELL "+sellAmount+(sell.ok?" · "+sell.gold+"G":""),
+                sell.ok?"Sell "+sellAmount+" "+resource+" for "+sell.gold+" gold":"Sell "+resource);
+        }
+        for(const good of MARKET_GOODS){
+            const quote=entry.goods?.[good];
+            const row=article.querySelector('[data-trade-good="'+good+'"]');
+            if(!quote||!row)continue;
+            const buy=quote.buy||{ok:false};
+            const sell=quote.sell||{ok:false};
+            const goodLabel=String(GOODS[good]?.label||good);
+            const sellAmount=sell.ok?String(Number.isInteger(sell.amount)?sell.amount:Number(sell.amount.toFixed(1))):"5";
+            setTradeButton(row.querySelector('[data-trade="buy"]'),
+                "BUY 5"+(buy.ok?" · "+buy.gold+"G":""),
+                buy.ok?"Buy 5 "+goodLabel+" for "+buy.gold+" gold":"Buy 5 "+goodLabel);
+            setTradeButton(row.querySelector('[data-trade="sell"]'),
+                "SELL "+sellAmount+(sell.ok?" · "+sell.gold+"G":""),
+                sell.ok?"Sell "+sellAmount+" "+goodLabel+" for "+sell.gold+" gold":"Sell "+goodLabel);
+        }
+}
+
+function refreshTradeBoardValues(){
+    // Staged one partner per frame: the full four-partner quote set costs
+    // about 50 ms on the throttled profile and must not become one task.
+    const version=++tradeRefreshVersion;
+    const articles=[...document.querySelectorAll("#tab-content [data-trade-partner]")];
+    let index=0;
+    const step=()=>{
+        if(version!==tradeRefreshVersion)return;
+        const article=articles[index++];
+        if(!article)return;
+        applyTradePartnerValues(article,getTradePartnerQuotes(article.dataset.tradePartner));
+        if(index<articles.length)requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
 }
 
 function renderTradeSummary(){
@@ -347,15 +417,16 @@ function renderTradeSummary(){
     const node=document.querySelector("#tab-content .trade-summary strong");
     const next="YOUR GOLD: "+Math.floor(state.resources.gold);
     if(node&&node.textContent!==next)node.textContent=next;
-    // Quote buttons stay on the last full-board render. Recomputing four
-    // partner factor sets here costs more than the board rebuild it replaced;
-    // switching tabs or any price/partner change refreshes the whole board.
     document.querySelectorAll("#tab-content [data-trade-good]").forEach(row=>{
         const label=row.querySelector("[data-trade-stored]");
         if(!label)return;
         const value=String(getAvailableWarehouseStock(row.dataset.tradeGood));
         if(label.textContent!==value)label.textContent=value;
     });
+    const dynamic=tradeDynamicSignature();
+    if(dynamic===lastTradeDynamicSignature)return;
+    lastTradeDynamicSignature=dynamic;
+    refreshTradeBoardValues();
 }
 
 function renderTabContent(){
