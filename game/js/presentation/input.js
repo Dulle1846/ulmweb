@@ -355,7 +355,15 @@ export function setupInput(){
     }
     function paintRoadAtScreen(event){
         const type=getRoadBuildMode();
-        if(!type||state.gameOver||state.isPaused||!state.hasStarted)return;
+        if(!type||state.gameOver||!state.hasStarted)return;
+        if(state.isPaused){
+            // Dragging while paused must not read as a broken road tool.
+            if(placementStatus&&!/RESUME THE REALM/.test(placementStatus.textContent)){
+                placementStatus.textContent="RESUME THE REALM TO LAY ROADS";
+                showToast("RESUME THE REALM TO LAY ROADS");
+            }
+            return;
+        }
         const {x,y}=roadTileFromScreen(event),key=x+":"+y;
         if(key===lastRoadTileKey)return;
         lastRoadTileKey=key;
@@ -384,6 +392,13 @@ export function setupInput(){
             // stays usable while the realm is paused. Placement and combat are
             // still gated below.
             if(isWorkshopOpen()){handleWorkshopClick(tx,ty);return;}
+            // A build order stays armed while the realm is paused. A map click
+            // must say why no site opened instead of silently doing nothing.
+            if(state.directBuildType){
+                showToast("RESUME THE REALM TO PLACE THE BUILDING");
+                if(placementStatus){placementStatus.textContent="RESUME THE REALM TO PLACE THE BUILDING";delete placementStatus.dataset.valid;}
+                return;
+            }
             if(state.currentCard&&window.matchMedia?.("(max-width: 640px), (pointer: coarse)").matches){
                 showToast("RESUME THE REALM TO PLACE THE SELECTED CARD");
                 if(placementStatus){placementStatus.textContent="RESUME THE REALM TO PLACE THE SELECTED CARD";delete placementStatus.dataset.valid;}
