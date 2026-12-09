@@ -11,6 +11,17 @@ const remoteOrigin=process.env.E2E_BASE_URL?new URL(process.env.E2E_BASE_URL).or
 const screenshotDir=process.env.E2E_SCREENSHOT_DIR?resolve(root,process.env.E2E_SCREENSHOT_DIR):resolve(tmpdir(),"kac-ui-viewport-review");
 await mkdir(screenshotDir,{recursive:true});
 
+// A viewport change can be acknowledged before the first frame that applies the
+// new media query. Wait for fonts and two rendered frames before any geometry
+// read, so every responsive check sees settled layout instead of the previous
+// width's style state.
+async function settleLayout(page){
+    await page.evaluate(async()=>{
+        await document.fonts.ready;
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    });
+}
+
 // Capture the active campaign, not just the counters used by older smoke tests.
 // Raw canvases and transient animation queues are omitted, but persistent world
 // arrays are hashed in full. Any value that cannot be compared reliably aborts
@@ -1447,7 +1458,7 @@ try{
     await phoneClient.send("Emulation.setTouchEmulationEnabled",{enabled:true,maxTouchPoints:5});
     await phoneClient.send("Emulation.setEmulatedMedia",{features:[{name:"pointer",value:"coarse"},{name:"hover",value:"none"}]});
     await page.evaluate(()=>scrollTo(0,0));
-    await page.waitForTimeout(200);
+    await settleLayout(page);
     assert.equal(await page.evaluate(()=>matchMedia("(pointer: coarse)").matches),true,"the phone workshop test must run with a coarse pointer");
     const phoneTargets=await page.evaluate(()=>[...document.querySelectorAll(".header-actions .control-button, .header-actions .speed-button, .zoom-button, .zoom-preset")]
         .filter(element=>element.getClientRects().length>0)
@@ -1470,6 +1481,13 @@ try{
         });
     });
     assert.deepEqual(layerHits,["select","select","select"],`the phone zoom panel must not cover the map-layer picker: hits ${layerHits.join(", ")}`);
+    console.log("phone 390x844 header proof:",JSON.stringify({
+        viewport:await page.evaluate(()=>({width:innerWidth,height:innerHeight})),
+        targets:phoneTargets.length,
+        minTargetWidth:Math.min(...phoneTargets.map(target=>target.width)),
+        minTargetHeight:Math.min(...phoneTargets.map(target=>target.height)),
+        layerHits
+    }));
     if(await page.locator("#event-notification").isVisible())await page.locator("#event-notification-close").click();
     if(!(await page.evaluate(async()=>(await import("./js/core/state.js")).state.isPaused))){
         await page.locator("#pause-btn").click();
@@ -1522,7 +1540,7 @@ try{
     assert.ok(openWorkshopBox,"the phone header must expose the workshop button");
     await phoneTap(openWorkshopBox.x+openWorkshopBox.width/2,openWorkshopBox.y+openWorkshopBox.height/2);
     await page.waitForFunction(async()=>(await import("./js/core/state.js")).state.workshopOpen,null,{timeout:3000});
-    await page.waitForTimeout(200);
+    await settleLayout(page);
     const phonePicker=await page.evaluate(()=>{
         const panel=document.querySelector("#workshop-panel").getBoundingClientRect();
         const canvas=document.querySelector("#canvas").getBoundingClientRect();
@@ -1537,9 +1555,10 @@ try{
     assert.equal(phonePicker.picking,true,"an unselected phone workshop must be a compact picker");
     assert.ok(phonePicker.panelTop>=phonePicker.canvasBottom-1,"the phone picker must not cover the map: panel "+phonePicker.panelTop+" vs canvas "+phonePicker.canvasBottom);
     assert.match(phonePicker.meta,/Select any structure/i,"the picker must explain the map gesture");
+    console.log("phone 390x844 picker proof:",JSON.stringify(phonePicker));
     await phoneClient.send("Emulation.setDeviceMetricsOverride",{width:390,height:640,deviceScaleFactor:1,mobile:true,screenWidth:390,screenHeight:640});
     await page.evaluate(()=>scrollTo(0,0));
-    await page.waitForTimeout(200);
+    await settleLayout(page);
     const shortPhonePicker=await page.evaluate(()=>{
         const panel=document.querySelector("#workshop-panel").getBoundingClientRect();
         const canvas=document.querySelector("#canvas"),rect=canvas.getBoundingClientRect();
@@ -1553,9 +1572,10 @@ try{
     });
     assert.ok(shortPhonePicker.panelTop>=shortPhonePicker.canvasBottom-1,"the 390x640 phone picker must not cover the map: panel "+shortPhonePicker.panelTop+" vs canvas "+shortPhonePicker.canvasBottom);
     assert.equal(shortPhonePicker.mapHit,true,"the open-sheet map must stay tappable at 390x640");
+    console.log("phone 390x640 picker proof:",JSON.stringify(shortPhonePicker));
     await phoneClient.send("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true,screenWidth:390,screenHeight:844});
     await page.evaluate(()=>scrollTo(0,0));
-    await page.waitForTimeout(200);
+    await settleLayout(page);
     const emptyMapPoint=await page.evaluate(async()=>{
         const {state}=await import("./js/core/state.js");
         const {buildingAtTile}=await import("./js/presentation/build-mode.js");
@@ -1574,6 +1594,7 @@ try{
         return null;
     });
     assert.ok(emptyMapPoint,"the phone picker must leave an empty map tile reachable");
+    console.log("phone 390x844 open-sheet proof:",JSON.stringify({emptyMapPoint}));
     await phoneTap(emptyMapPoint.x,emptyMapPoint.y);
     await page.waitForFunction(()=>document.querySelector("#action-toast")?.textContent.includes("NO STRUCTURE HERE"),null,{timeout:3000});
     const phoneSitePoint=await page.evaluate(async({id})=>{
@@ -1639,7 +1660,7 @@ try{
     await phoneClient.send("Emulation.setEmulatedMedia",{features:[]});
     await page.setViewportSize({width:1600,height:1000});
     await page.evaluate(()=>scrollTo(0,0));
-    await page.waitForTimeout(200);
+    await settleLayout(page);
     await page.locator("#pause-btn").click();
     await page.waitForFunction(()=>document.querySelector("#pause-text")?.textContent.trim()==="PAUSE",null,{timeout:3000});
 
@@ -1873,6 +1894,7 @@ try{
     // The same armed card must be placeable by tapping a legal map tile.
     await page.setViewportSize({width:390,height:844});
     await page.evaluate(()=>scrollTo(0,0));
+    await settleLayout(page);
     await page.locator('[data-kac-dock-action="cards"]').click();
     await page.locator('[data-command="draw-card"]').click();
     await page.waitForFunction(()=>document.querySelectorAll('#command-panel-content .command-card').length===5,null,{timeout:3000});
@@ -1920,8 +1942,10 @@ try{
     const mobileAfter=await page.evaluate(async()=>{const {state}=await import("./js/core/state.js");return {hand:state.hand.length,selected:state.selectedCardInstanceId,current:state.currentCard?state.currentCard.instanceId:null,toast:document.querySelector("#action-toast")?.textContent,paused:state.isPaused,event:!document.querySelector("#realm-event-modal")?.classList.contains("hidden")};});
     assert.equal(mobileAfter.hand,mobileHandBefore-1,"a mobile map tap must consume exactly the selected card: "+JSON.stringify({mobileTarget,mobileAfter}));
     assert.deepEqual({selected:mobileAfter.selected,current:mobileAfter.current},{selected:null,current:null},"mobile tap placement must clear the armed card");
+    console.log("phone 390x844 card tap proof:",JSON.stringify({target:mobileTarget,handBefore:mobileHandBefore,handAfter:mobileAfter.hand}));
     await page.setViewportSize({width:1600,height:1000});
     await page.evaluate(()=>scrollTo(0,0));
+    await settleLayout(page);
     await page.locator('[data-kac-dock-action="cards"]').click();
     assert.equal(await page.locator("#command-panel-content .command-card").count(),countBeforeClick-1,"successful placement must remove the consumed card from the hand");
     await page.locator("#command-close").click();
@@ -2598,7 +2622,7 @@ try{
     // Verify the global action bar and primary dialog fit the full requested viewport matrix.
     for(const [width,height] of [[390,844],[768,1024],[1280,720],[1366,768],[1600,900],[1920,1080],[2560,1440]]){
         await page.setViewportSize({width,height});
-        await page.waitForTimeout(40);
+        await settleLayout(page);
         await page.screenshot({path:resolve(screenshotDir,"realm-"+width+"x"+height+".png"),animations:"disabled"});
         const layout=await page.evaluate(()=>{
             const dock=document.querySelector("#realm-action-dock").getBoundingClientRect();
@@ -2617,6 +2641,12 @@ try{
         assert.deepEqual(layout.overlaps,[],"header groups must not overlap at "+width+"x"+height+": "+JSON.stringify(layout));
         assert.deepEqual(layout.clippedActions,[],"all header actions must remain visible at "+width+"x"+height+": "+JSON.stringify(layout));
         assert.ok(layout.dockWidth>=width-2&&layout.dockLeft<=1&&layout.dockRight>=width-1,"global action bar must span viewport at "+width+"x"+height+": "+JSON.stringify(layout));
+        console.log("viewport proof:",JSON.stringify({
+            width,height,viewport:layout.viewport,documentWidth:layout.documentWidth,
+            topbarWidth:layout.topbarWidth,topbarClientWidth:layout.topbarClientWidth,
+            dockWidth:layout.dockWidth,dockLeft:layout.dockLeft,dockRight:layout.dockRight,
+            groups:layout.groups.length,overlaps:layout.overlaps.length,clippedActions:layout.clippedActions.length
+        }));
         if(width<=790){
             const panel=page.locator(".side-panel");
             const before=await panel.evaluate(el=>({
@@ -2643,6 +2673,7 @@ try{
                     return {top:Math.round(rect.top),bottom:Math.round(rect.bottom),visibleBottom:Math.round(visibleBottom),reachable:rect.top>=-1&&rect.bottom<=visibleBottom+1};
                 });
                 assert.ok(cardReachability.reachable,"selected card must be fully reachable without being covered by the action dock at "+width+"x"+height+": "+JSON.stringify(cardReachability));
+                console.log("document-flow panel proof:",JSON.stringify({width,height,before,pageScroll,cardReachability}));
                 await page.screenshot({path:resolve(screenshotDir,"sidepanel-card-reachable-"+width+"x"+height+".png"),animations:"disabled"});
                 await page.evaluate(()=>window.scrollTo(0,0));
             }else{
@@ -2678,6 +2709,7 @@ try{
                 });
                 if(!reachability.initiallyReachable&&before.scrollRange>2)assert.ok(reachability.scrollTop>0,"mobile management column must use its available scroll range when the selected card is initially obscured at "+width+"x"+height+": "+JSON.stringify(reachability));
                 assert.ok(reachability.cardReachable,"selected card must be fully reachable without being covered by the action dock at "+width+"x"+height+": "+JSON.stringify(reachability));
+                console.log("scroll-panel proof:",JSON.stringify({width,height,before,reachability}));
                 await panel.evaluate(el=>{
                     const card=el.querySelector("#card-container");
                     const panelRect=el.getBoundingClientRect();
@@ -2716,6 +2748,7 @@ try{
                 assert.ok(["auto","scroll","overlay"].includes(audit.overflowY),
                     label+" must expose a scroll path when its body is taller than the viewport at "+width+"x"+height+": "+JSON.stringify(audit));
             }
+            console.log("overlay proof:",JSON.stringify({width,height,label,audit}));
             // Detailed overlays get three representative screenshots; geometry and scroll checks still run at all seven sizes.
             if([390,1366,1920].includes(width)){
                 await page.screenshot({path:resolve(screenshotDir,screenshotName+"-"+width+"x"+height+".png"),animations:"disabled"});
@@ -2806,15 +2839,7 @@ try{
     // the controls in a four-row side column. Assert the computed layout, not
     // only the stylesheet text, so a cascade regression cannot hide here.
     await page.setViewportSize({width:600,height:900});
-    // A fixed timeout can expire before the first frame that applies the new
-    // media query. The failed CI numbers match the base 18 px header padding,
-    // and the actions still ended inside the 600 px viewport, so this was not
-    // an overflow. Wait for fonts and two rendered frames so the assertion
-    // reads settled layout, never a pre-resize style state.
-    await page.evaluate(async()=>{
-        await document.fonts.ready;
-        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-    });
+    await settleLayout(page);
     const smallTabletHeader=await page.evaluate(()=>{
         const topbar=document.querySelector(".topbar").getBoundingClientRect();
         const actionsElement=document.querySelector(".header-actions");
@@ -2847,7 +2872,7 @@ try{
     const touchSession=await page.context().newCDPSession(page);
     await touchSession.send("Emulation.setTouchEmulationEnabled",{enabled:true,maxTouchPoints:5});
     await page.setViewportSize({width:768,height:900});
-    await page.waitForTimeout(100);
+    await settleLayout(page);
     const coarseTablet=await page.evaluate(()=>{
         const topbar=document.querySelector(".topbar").getBoundingClientRect();
         const actionsElement=document.querySelector(".header-actions");
@@ -2864,8 +2889,36 @@ try{
     assert.ok(coarseTablet.actionsWidth>=coarseTablet.topbarWidth-24,"coarse 768px header actions must use the full header row: "+JSON.stringify(coarseTablet));
     assert.ok(coarseTablet.rows<=2,"coarse 768px header actions must stay in two rows: "+JSON.stringify(coarseTablet));
     assert.ok(coarseTablet.documentWidth<=769,"coarse 768px header must not create horizontal overflow: "+JSON.stringify(coarseTablet));
+    console.log("768 px coarse header proof:",JSON.stringify(coarseTablet));
+
+    // Cross the responsive boundaries repeatedly with the same settled-layout
+    // wait. Every sample must stay inside its viewport; the strict 600 and 768
+    // checks above still own the row and touch-target rules.
     await touchSession.send("Emulation.setTouchEmulationEnabled",{enabled:false,maxTouchPoints:1});
+    const boundarySamples=[];
+    for(let pass=0;pass<3;pass++){
+        for(const width of [599,600,601,767,768,769,899,900,901]){
+            await page.setViewportSize({width,height:900});
+            await settleLayout(page);
+            const sample=await page.evaluate(()=>{
+                const topbar=document.querySelector(".topbar").getBoundingClientRect();
+                const actions=document.querySelector(".header-actions").getBoundingClientRect();
+                return {
+                    viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,
+                    topbarWidth:topbar.width,actionsWidth:actions.width,
+                    actionsLeft:actions.left,actionsRight:actions.right,
+                    topbarPaddingLeft:getComputedStyle(document.querySelector(".topbar")).paddingLeft
+                };
+            });
+            assert.ok(sample.documentWidth<=width+1,"boundary document overflow at "+width+"px, pass "+(pass+1)+": "+JSON.stringify(sample));
+            assert.ok(sample.actionsLeft>=-1&&sample.actionsRight<=width+1,"boundary header actions outside viewport at "+width+"px, pass "+(pass+1)+": "+JSON.stringify(sample));
+            boundarySamples.push({pass:pass+1,width,...sample});
+        }
+    }
+    console.log("viewport boundary stress:",JSON.stringify(boundarySamples));
+
     await page.setViewportSize({width:1600,height:1000});
+    await settleLayout(page);
     assert.deepEqual(errors,[],"browser runtime must not emit uncaught page errors");
     assert.deepEqual(consoleErrors,[],"browser runtime must not emit console errors");
     console.log("Browser E2E passed: world forge, seed, guardian/ward dossier links, memorial archive, on-demand card draw, safe card selection, real drag placement, settings, pause/resume, save/load; no page errors.");
