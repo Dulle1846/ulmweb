@@ -798,10 +798,41 @@ try {
             .filter(entry => entry.start >= window.__KAC_TRADE_OPEN_T0)
             .map(entry => ({ start: Math.round(entry.start - window.__KAC_TRADE_OPEN_T0), duration: Math.round(entry.duration) }))
     }));
+    const geometry = await page.evaluate(() => {
+        const box = selector => {
+            const element = document.querySelector(selector);
+            if (!element) return null;
+            const rect = element.getBoundingClientRect();
+            return { top: Math.round(rect.top), bottom: Math.round(rect.bottom), height: Math.round(rect.height) };
+        };
+        return {
+            viewport: { width: innerWidth, height: innerHeight },
+            sidePanel: box(".side-panel"),
+            tabContent: box("#tab-content"),
+            partner: box("#tab-content .trade-partner"),
+            panelFooter: box(".panel-footer"),
+            tabs: box(".tabs")
+        };
+    });
+    await writeFile(resolve(OUT, "geometry.json"), JSON.stringify(geometry, null, 2));
     const buy = firstPartner.locator('[data-trade="buy"]:not([disabled])').first();
+    const buyProof = await buy.evaluate(element => {
+        const card = element.closest("[data-trade-partner]");
+        const rect = element.getBoundingClientRect();
+        return {
+            partner: (card?.querySelector("h3, h4, strong")?.textContent || "").trim(),
+            label: (element.textContent || "").trim(),
+            disabled: element.disabled === true,
+            box: { x: Math.round(rect.x), y: Math.round(rect.y), width: Math.round(rect.width), height: Math.round(rect.height) }
+        };
+    });
     const tradeBefore = await goldSnapshot();
     await buy.scrollIntoViewIfNeeded();
     await buy.click();
+    buyProof.afterClickBox = await buy.evaluate(element => {
+        const rect = element.getBoundingClientRect();
+        return { x: Math.round(rect.x), y: Math.round(rect.y), width: Math.round(rect.width), height: Math.round(rect.height) };
+    });
     await actionMark("buy-clicked");
     await tradeMark("buy-clicked");
     await page.waitForFunction(() => /TRADE COMPLETED|GOODS TRADE COMPLETED|BOUGHT|PURCHASED/i.test(document.querySelector("#action-toast")?.textContent || ""), null, { timeout: 15000 }).catch(() => {});
@@ -969,19 +1000,21 @@ try {
         await page.waitForTimeout(200);
         await shot("03c-trade-note-" + (index + 1) + "-600x900.png");
     }
-    // Capture the buyable partner card itself, not only the clipped viewport.
+    // Show the partner that actually holds a buyable row, with the card header
+    // at the top of the scroll region and the enabled BUY control in view.
     const buyableButton = page.locator('#tab-content [data-trade="buy"]:not([disabled])').first();
     if (await buyableButton.count().catch(() => 0)) {
-        const buyableCard = buyableButton.locator("xpath=ancestor::article[@data-trade-partner]");
-        await buyableCard.scrollIntoViewIfNeeded();
-        await page.waitForTimeout(400);
-        const cardFile = resolve(OUT, "03d-partner-card-600x900.png");
-        await buyableCard.screenshot({ path: cardFile, animations: "disabled" });
-        shots.push(cardFile);
+        const buyableCard = buyableButton.locator("xpath=ancestor::*[@data-trade-partner]");
+        await buyableCard.evaluate(element => element.scrollIntoView({ block: "start" }));
+        await page.waitForTimeout(500);
+        await buyableButton.evaluate(element => element.scrollIntoView({ block: "nearest" }));
+        await page.waitForTimeout(300);
+        await shot("03-trade-600x900.png");
+    } else {
+        await preTradePartner.evaluate(element => element.scrollIntoView({ block: "start" }));
+        await page.waitForTimeout(800);
+        await shot("03-trade-600x900.png");
     }
-    await preTradePartner.evaluate(element => element.scrollIntoView({ block: "start" }));
-    await page.waitForTimeout(800);
-    await shot("03-trade-600x900.png");
     await closePanel();
 
     // Exploration: record the starting party state, then launch a real party
@@ -1041,7 +1074,7 @@ try {
             operationalAfter: afterComplete.operationalBuildings,
             beforeResources: before.resources
         },
-        trade: { beforeGold: tradeBefore.gold, afterGold: tradeAfter.gold, audit: tradeAudit },
+        trade: { beforeGold: tradeBefore.gold, afterGold: tradeAfter.gold, bought: buyProof, audit: tradeAudit },
         diplomacy: { before: diplomacyBefore, after: diplomacyAfter, declaredWar: warClicked },
         military: militaryAfter,
         battle: {

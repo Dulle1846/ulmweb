@@ -70,3 +70,14 @@ html.ui-high-contrast body :is(.game-shell,.screen-overlay)
 
 /* The trade partner card keeps the dark exchange surface after the design-system cream card rule. */
 #tab-content .trade-partner{background:rgba(13,21,23,.96);color:#e7dcc4}
+
+/* Phone trade tab: hide the empty card block and give the partner rows a real
+   scroll viewport above the pinned footer. */
+@media (max-width: 790px) {
+  .side-panel:has(#tab-2.is-active) .card-section { display: none; }
+  .side-panel:has(#tab-2.is-active) #tab-content {
+    flex: 0 0 340px;
+    height: 340px;
+    min-height: 340px;
+  }
+}
