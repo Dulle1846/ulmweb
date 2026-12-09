@@ -132,7 +132,7 @@ real world generator with a canvas stub only for the one-off terrain prerender;
 no simulation system is stubbed. Use the browser E2E and the low-end
 performance profile for presentation budgets.
 
-See [tests/browser/README.md](../tests/browser/README.md) for the browser
+See `game/tests/browser/README.md` for the browser
 campaign and low-end performance commands.
 
 Verified on 2026-11-14: `npm run test:campaign:sweep` exits 0 with the three
