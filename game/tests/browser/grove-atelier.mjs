@@ -671,7 +671,7 @@ try {
     await page.waitForFunction(() => document.querySelector("[data-tree-named-grove]")?.textContent?.includes("The Hollow Canopy"), null, { timeout: 45000 });
     const exploreGrove = await page.locator("[data-tree-named-grove]").textContent();
     assert.match(exploreGrove, /The Hollow Canopy/);
-    assert.match(exploreGrove, /7 J\./);
+    assert.match(exploreGrove, /7 yr/);
     evidence.exploreGrove = exploreGrove;
     evidence.exploreVisible = await page.locator("[data-tree-named-grove]").isVisible();
     await page.screenshot({ path: resolve(outputDir, "desktop-explore.png"), fullPage: false });
