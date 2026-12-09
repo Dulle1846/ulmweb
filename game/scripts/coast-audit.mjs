@@ -336,7 +336,7 @@ mkdirSync(OUT_DIR, { recursive: true });
 writeFileSync(resolve(OUT_DIR, "coast-audit.json"), JSON.stringify(report, null, 2) + "\n");
 
 const lines = [
-    "# 1.2.14 Küstenregionen — Runtime Audit",
+    "# 1.2.14 Coastal Regions — Runtime Audit",
     "",
     `Generated from a real coastal world (seed \`${SEED}\`, ${W}×${H}, ` +
     `${survey.coastalTiles.toLocaleString("en-US")} coastal tiles) through the actual profile, work, gather and hazard paths. ` +

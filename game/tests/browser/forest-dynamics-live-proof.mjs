@@ -585,7 +585,7 @@ try {
     const fieldGuidePoints = await fieldGuide.locator("[data-fauna-point]").count();
     assert.equal(fieldGuidePoints, 30, "the player field guide must expose all thirty fauna points");
     const fieldGuideText = (await fieldGuide.innerText()).replace(/\s+/g, " ").trim();
-    for (const label of ["Regionale Hirscharten", "Wildschweine und Bodenschäden", "Wanderkorridore", "FIELD GUIDE · 30 POINTS",
+    for (const label of ["Regional deer species", "Wild boar and soil damage", "Migration corridors", "FIELD GUIDE · 30 POINTS",
         "capacity brake", "parasite relief", "migration"]) {
         assert.ok(fieldGuideText.includes(label), "the field guide must name " + label);
     }
@@ -608,7 +608,7 @@ try {
         cardTexts.push((await card.innerText()).trim());
     }
     const atlasCorpus = atlasText + "\n" + cardTexts.join("\n");
-    const missingSystems = ["Hochwald", "Dauerwald", "Waldweide", "Plenterwald", "Niederwald", "Mittelwald"]
+    const missingSystems = ["High Forest", "Continuous Cover", "Wood Pasture", "Selection Forest", "Coppice", "Coppice with Standards"]
         .filter(label => !atlasCorpus.includes(label));
     report.atlasBefore = { text: atlasText.slice(0, 4000), missingSystems };
     if (missingSystems.length) console.error("ATLAS DEBUG", JSON.stringify({ missingSystems, atlasText: atlasText.slice(0, 3000) }));

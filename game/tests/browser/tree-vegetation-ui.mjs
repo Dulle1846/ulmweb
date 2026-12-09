@@ -1,4 +1,4 @@
-// Player proof for 1.3 Bäume und Vegetation.
+// Player proof for 1.3 Trees and Vegetation.
 // Founds a realm through the visible start controls, opens the Explore deck,
 // reads all fifteen points on a real forest parcel, fells three trees through
 // the rendered buttons, checks stock/wood/stumps, plants saplings through the
@@ -217,7 +217,7 @@ async function runViewport(viewport, index) {
         assert.ok(parcel.speciesOptions.length >= 1, "the parcel must offer a native species choice");
         assert.equal(parcel.gatherDisabled, false, "a wood must offer a real gather action");
         assert.equal(parcel.firebreakDisabled, false, "a wood must offer a firebreak action");
-        assert.match(parcel.soilEffect, /Humus|Verdichtung|Wirkung/);
+        assert.match(parcel.soilEffect, /soil/i, "the parcel must name its soil effect in English");
         assert.ok(parcel.sectionOverflow <= 1, "the 1.3 section must not scroll horizontally: " + parcel.sectionOverflow);
         assert.equal(parcel.documentOverflow, 0, "the page must not scroll horizontally");
         if (viewport.width < 700) assert.ok(parcel.touchTargets.every(size => size >= 44), "44px touch targets: " + parcel.touchTargets);
@@ -342,7 +342,7 @@ async function runViewport(viewport, index) {
             assert.equal(resource.gold, goldBefore - 8, "the existing planting crew costs 8 gold");
             assert.ok(resource.planted >= 1, "the planting counter is persisted");
             assert.ok(parcel.speciesOptions.includes(resource.species), "the planted species must be a recommended native species");
-            assert.match(resource.message, /Setzlinge|gepflanzt|nachgewachsen/);
+            assert.match(resource.message, /seedlings|planted|established/i);
             planted = { ...resource, survey: afterPlant.planted };
         }
         assert.ok(planted, "the forest crew must accept an afforestation order after opening a gap");

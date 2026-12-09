@@ -1,212 +1,212 @@
-# Frontier-Biome 1.2.23.2–16 — Savannen, Küsten, Eis, Tiefe, Magie und Erinnerung
+# Frontier biomes 1.2.23.2–16 — savannas, coasts, ice, depth, magic and memory
 
 **Version:** 3.95.1
 
-**Katalog:** `js/world/biome-frontiers.js` + `js/world/biome-frontier-expansion.js` + `js/world/biome-frontier-lifeworks.js` + `js/world/biome-frontier-horizons.js` + `js/world/biome-frontier-fieldwork.js`
-**Identität:** `js/world/biome-frontier-identities.js`
+**Catalogue:** `js/world/biome-frontiers.js` + `js/world/biome-frontier-expansion.js` + `js/world/biome-frontier-lifeworks.js` + `js/world/biome-frontier-horizons.js` + `js/world/biome-frontier-fieldwork.js`
+**Identity:** `js/world/biome-frontier-identities.js`
 
 **Simulation:** `js/systems/biome-frontiers.js`  
-**UI:** `js/presentation/biome-frontier-panel.js` (im Biome-Panel)  
-**Jahrespass:** `updateBiomeFrontiers()` in `js/simulation/simulation.js`  
-**Save:** additives `state.biomeFrontiers`, Save-Schema 15 unverändert
+**UI:** `js/presentation/biome-frontier-panel.js` (inside the biome panel)  
+**Yearly pass:** `updateBiomeFrontiers()` in `js/simulation/simulation.js`  
+**Save:** additive `state.biomeFrontiers`, save schema 15 unchanged
 
-## 1. Was hier gebaut wurde
+## 1. What was built here
 
-1.2.23.1 gibt den zehn Provinzen ein gemeinsames Wald-Langzeitregister. 1.2.23.2–16
-ergänzt dazu **fünfzehn Frontier-Ökosysteme**, die nicht in jeder Provinz liegen
-und nicht alle Wälder sind: offene Savanne, Gezeitenwald, Korallenküste,
-Hochgebirgsrasen, subarktisches Buschland, Eiswüste, unterirdische Seen,
-magischer Urwald, verfluchtes Ödland, Pilz- und Kristallboden, magisch
-verwandelte Biome, seltene endemische Lebensgemeinschaften, historische
-Landschaftsformen, klimaverscho­bene Ökotone und Katastrophengürtel.
+1.2.23.1 gives the ten provinces one shared long-term forest register. 1.2.23.2–16
+adds **fifteen frontier ecosystems** that do not lie in every province
+and are not all forests: open savanna, tidal forest, coral coast,
+high-mountain grassland, subarctic shrubland, ice desert, underground lakes,
+magic primeval forest, cursed wasteland, fungal and crystal ground, magically
+transfigured biomes, rare endemic communities, historic landforms, climate-shifted
+ecotones and catastrophe belts.
 
-Der Katalog ist **keine zweite Karte**. Der Horizon-Pack 3.93.0 erweitert jede
-Familie auf **30 Kohorten, 15 seltene Arten, 15 benannte Störungen, 10 Güter,
-15 Relikt-Schichten, 24 Feldnotizen in sechs Stufen, 4 wiederkehrende Zyklen
-und 3 rotierende Feldaufträge**. 3.95.0 ergänzt **5 Feldnotizen, 2 Aufträge mit
-je 3 Schritten und 2 Identitätszyklen** pro Familie. Das sind **450
-Artengruppen, 225 Spezialisten, 225 Hazards, 150 Güter, 225 Relikt-Schichten,
-435 Feldnotizen (360 Kern + 75 Feldforschung), 90 Zyklen (60 Kern + 30
-Identität) und 75 Aufträge (45 Kern + 30 Feldforschung)** — 510 Katalogeinträge
-aus 3.93.0 plus 225 Feldforschungseinträge aus 3.95.0.
+The catalogue is **not a second map**. The horizon pack 3.93.0 expands every
+family to **30 cohorts, 15 rare species, 15 named disturbances, 10 goods,
+15 relic layers, 24 field notes in six stages, 4 recurring cycles
+and 3 rotating field orders**. 3.95.0 adds **5 field notes, 2 orders with
+3 steps each and 2 identity cycles** per family. That is **450
+species groups, 225 specialists, 225 hazards, 150 goods, 225 relic layers,
+435 field notes (360 core + 75 fieldwork), 90 cycles (60 core + 30
+identity) and 75 orders (45 core + 30 fieldwork)** — 510 catalogue entries
+from 3.93.0 plus 225 fieldwork entries from 3.95.0.
 
-### Identitätsebene 3.94.0 — 519 neue Einträge und vier echte Mechaniken
+### Identity layer 3.94.0 — 519 new entries and four real mechanics
 
-Die 3.93.0-Tiefe war noch katalogisch: Jede Familie hatte viele Zeilen, aber
-alle Familien lasen sich wie dieselbe Frontier mit anderen Namen. 3.94.0 legt
-darüber eine zweite, mechanische Identitätsebene. Jede Site besitzt jetzt:
+The 3.93.0 depth was still catalogue work: every family had many rows, but
+all families read like the same frontier with different names. 3.94.0 lays a
+second, mechanical identity layer over it. Every site now has:
 
-| Identitätsfeld | pro Site | gesamt |
+| Identity field | per site | total |
 | --- | ---: | ---: |
-| Keystone-Arten | 3 | **45** |
-| Identitäts-Spezialisten mit Fähigkeit | 2 | **30** |
-| Signatur-Störungen | 2 | **30** |
-| Roh- und verarbeitete Güter | 4 | **60** |
-| Identitäts-Relikte | 3 (historisch 6) | **48** |
-| Magische Formen | 2 | **30** |
-| Klima-Nachfolger | 2 | **30** |
-| Katastrophen-Nachfolger | 2 | **30** |
-| Signaturschritte | 4 | **60** |
-| Rekonstruktionswerke | 0 (historisch 6) | **6** |
+| Keystone species | 3 | **45** |
+| Identity specialists with an ability | 2 | **30** |
+| Signature disturbances | 2 | **30** |
+| Raw and processed goods | 4 | **60** |
+| Identity relics | 3 (historically 6) | **48** |
+| Magical forms | 2 | **30** |
+| Climate successors | 2 | **30** |
+| Catastrophe successors | 2 | **30** |
+| Signature steps | 4 | **60** |
+| Reconstruction works | 0 (historically 6) | **6** |
 
-Dazu kommen die Artengemeinschaften der Formen (je 3 Arten, 1 Spezialist,
-1 Leitgut), sodass die Identitätsebene **519 individuell benannte Einträge**
-enthält. Der bestehende Kernkatalog bleibt unverändert bei 450 Artengruppen,
-225 Spezialisten, 225 Störungen, 150 Gütern, 225 Relikt-Schichten, 360
-Feldnotizen, 60 Zyklen und 45 Aufträgen.
+On top come the species communities of the forms (3 species, 1 specialist,
+1 lead good each), so the identity layer holds **519 individually named entries**.
+The existing core catalogue stays unchanged at 450 species groups,
+225 specialists, 225 disturbances, 150 goods, 225 relic layers, 360
+field notes, 60 cycles and 45 orders.
 
-**Signaturprozess:** Vier Schritte pro Familie, jeweils mit eigener Aktion,
-Kosten und Belohnung. Jeder Schritt liest eine Identitäts-Relikt-Schicht; der
-Abschluss zahlt die große Belohnung und erhöht die jährliche Widerstandskraft.
-Die zwei Identitäts-Spezialisten zahlen ihren Bonus bei jedem Schritt, solange
-die Site über Condition 30 bleibt.
+**Signature process:** four steps per family, each with its own action,
+cost and reward. Every step reads an identity relic layer; the
+completion pays the large reward and raises the yearly resilience.
+The two identity specialists pay their bonus on every step as long as
+the site stays above condition 30.
 
-**Verarbeitung:** Zwei Rohgüter wachsen jährlich, zwei verarbeitete Güter
-entstehen ausschließlich über `craftBiomeFrontierGood()` aus 2 Rohgütern plus
-Gold/Holz/Stein. Ein Batch pro Site und Jahr; der Verkauf läuft über den
-eigenen Button und zahlt den höheren Wert. Damit ist die Kette eine echte
-Wirtschaftsentscheidung, keine zweite Jahresproduktion.
+**Processing:** two raw goods grow each year, two processed goods
+come only from `craftBiomeFrontierGood()` out of 2 raw goods plus
+gold/wood/stone. One batch per site and year; the sale runs through its
+own button and pays the higher value. So the chain is a real economic
+decision, not a second yearly production.
 
-**Die vier Sonderpunkte:**
+**The four special points:**
 
-- **1.2.23.12** — `rewriteBiomeFrontierForm()` setzt eine von zwei
-  familieneigenen Formen dauerhaft: Palette, Gemeinschaft, Spezialist und
-  Leitgut wechseln, der Aspekt wird `transfigured`. `revertBiomeFrontierForm()`
-  holt die native Form zurück. Beide Richtungen schreiben in den SITE RECORD.
-- **1.2.23.14** — `reconstructBiomeFrontierLandscape()` führt sechs Werke von
-  „Survey the Furrow“ bis „Found the Living Museum“. Jede Stufe kostet echte
-  Ressourcen, zahlt Legitimität/Prestige, liest eine Relikt-Schicht und erhöht
-  `heritage`. Die Werke sind nur auf der historischen Landschaft aktiv.
-- **1.2.23.15** — Der bestehende `climateAnalogIndex` setzt jetzt einen
-  benannten Klima-Nachfolger mit eigener Palette, Gemeinschaft und Wirkung.
-  Der Wechsel läuft im begrenzten Jahrespass, nicht pro Frame.
-- **1.2.23.16** — Jede Katastrophe hinterlässt abhängig von der Schwere einen
-  von zwei Nachfolgebiomen. `recoverBiomeFrontierSuccession()` entfernt ihn,
-  hebt Condition/Extent und bringt die native Gemeinschaft zurück; eine echte
-  Vanished-Site wird weiterhin über `revive` wiederhergestellt.
+- **1.2.23.12** — `rewriteBiomeFrontierForm()` sets one of two
+  family-owned forms permanently: palette, community, specialist and
+  lead good change, the aspect becomes `transfigured`. `revertBiomeFrontierForm()`
+  brings the native form back. Both directions write into the SITE RECORD.
+- **1.2.23.14** — `reconstructBiomeFrontierLandscape()` runs six works from
+  "Survey the Furrow" to "Found the Living Museum". Every stage costs real
+  resources, pays legitimacy/prestige, reads a relic layer and raises
+  `heritage`. The works are active only on the historic landscape.
+- **1.2.23.15** — The existing `climateAnalogIndex` now sets a
+  named climate successor with its own palette, community and effect.
+  The change runs in the bounded yearly pass, not per frame.
+- **1.2.23.16** — Every catastrophe leaves one of two successor biomes,
+  depending on severity. `recoverBiomeFrontierSuccession()` removes it,
+  raises condition/extent and brings the native community back; a real
+  vanished site is still restored through `revive`.
 
-**Save:** `identity` ist ein additives, normalisiertes und validiertes Feld
-unter jedem Site-DTO. `BIOME_FRONTIER_VERSION` und das Save-Schema bleiben
-unverändert; ein alter Save erhält die Identität beim ersten
-`ensureBiomeFrontiers()` deterministisch. Der Jahrespass bleibt ein begrenzter
-Loop über 15 Sites; Störungsrisiko, Formeffekt und Nachfolgerzustand werden
-höchstens einmal pro Site und Jahr ausgewertet.
+**Save:** `identity` is an additive, normalised and validated field
+under every site DTO. `BIOME_FRONTIER_VERSION` and the save schema stay
+unchanged; an old save receives the identity deterministically on the first
+`ensureBiomeFrontiers()`. The yearly pass stays a bounded
+loop over 15 sites; disturbance risk, form effect and successor state are
+evaluated at most once per site and year.
 
-### Feldforschung 3.95.0 — 225 neue Einträge und drei echte Spielwege
+### Fieldwork 3.95.0 — 225 new entries and three real game paths
 
-Die drei in 1.2.23.2–16 verlangten, bis 3.94.0 aber unveränderten
-Inhaltsarten sind jetzt eine eigene Schicht im bestehenden Ledger:
+The three content types required by 1.2.23.2–16 but unchanged until 3.94.0
+are now their own layer in the existing ledger:
 
-| Kategorie | vor 3.95.0 pro Site | 3.95.0 pro Site | vorher gesamt | nachher gesamt |
+| Category | before 3.95.0 per site | 3.95.0 per site | before total | after total |
 | --- | ---: | ---: | ---: | ---: |
-| Feldnotizen | 24 | **29** (24 Kern + 5 Feldforschung) | **360** | **435** |
-| Zyklen | 4 | **6** (4 Kern + 2 Identität) | **60** | **90** |
-| Aufträge | 3 | **5** (3 rotierend + 2 Feldforschung) | **45** | **75** |
-| Auftragsschritte | 0 | **6** (2 × 3) | **0** | **90** |
-| Individuell benannte Feldforschungseinträge | 0 | **15** | **0** | **225** |
+| Field notes | 24 | **29** (24 core + 5 fieldwork) | **360** | **435** |
+| Cycles | 4 | **6** (4 core + 2 identity) | **60** | **90** |
+| Orders | 3 | **5** (3 rotating + 2 fieldwork) | **45** | **75** |
+| Order steps | 0 | **6** (2 × 3) | **0** | **90** |
+| Individually named fieldwork entries | 0 | **15** | **0** | **225** |
 
-Die fünf Notizstufen sind **Fund → Untersuchung → Deutung →
-Schlussfolgerung → Umsetzung**. Jede Stufe hat eigene Voraussetzungen:
-Survey, Tiefenvermessung, Signaturstufe, Relikt sowie bei den Sonderbiomen
-Form, Nachfolger, Heritage oder Klimastufe. Die Kette zahlt pro Stufe und
-zusätzlich eine Abschlussbelohnung. Jeder Auftrag hat drei Schritte mit
-Ressourcenkosten, Sofortbelohnung und Abschlussbelohnung. Pro Site und Jahr
-ist genau eine neue Notiz und genau ein Auftragsschritt möglich; die
-bestehenden Kernaktionen behalten ihr eigenes Jahresbudget.
+The five note stages are **find → examine → interpret →
+conclude → apply**. Every stage has its own requirements:
+survey, deep survey, signature stage, relic and, for the special biomes,
+form, successor, heritage or climate stage. The chain pays per stage and
+additionally a completion reward. Every order has three steps with
+resource costs, an immediate reward and a completion reward. Per site and year
+exactly one new note and exactly one order step are possible; the
+existing core actions keep their own yearly budget.
 
-| Punkt | Familie | Feldnotiz-Kette | Aufträge | Zyklen |
+| Point | Family | Field-note chain | Orders | Cycles |
 | --- | --- | --- | --- | --- |
-| 1.2.23.2 | `savanna-dry-woodland` | Rotgras-Brandspur → Termitenhügel-Querschnitt → Herdenpfad im Gras → Feuerbruch-Charta → Redpass-Saatgutregister | Die rote Weide wieder öffnen · Saatgut und Markt zugleich | Rotgras-Weidejahr 5J · Große Herdenwanderung 13J |
-| 1.2.23.3 | `mangrove` | Wurzelnetz bei Ebbe → Salzkeil im Brackwasser → Krabbenkolonie am Schlick → Sturmflut-Markierung → Brackwater-Nursery-Charta | Den Creek wieder öffnen · Propagulen für den Markt | Gezeiten-Nursery-Rhythmus 5J · Delta-Jahrhundert 13J |
-| 1.2.23.4 | `coral-coast` | Korallenskelett am Riffdach → Fischzensus am Riffdach → Thermalquelle im Riff → Spawning-Reserve am Wehr → Turquoise-Riff-Charta | Das Riffdach stabilisieren · Perlenzement und Fischmarkt | Riff-Laichjahr 5J · Korallen-Generation 13J |
-| 1.2.23.5 | `alpine-grassland` | Schneekante am Grat → Weidegrenze im Fels → Lawinenzunge → Shieling-Urkunde → Hochweide-Charta | Die Hochweide sichern · Filz und Bergkäse | Schneeschmelz-Weidejahr 5J · Gletscher-Generation 13J |
-| 1.2.23.6 | `subarctic-shrub` | Tauwürfel im Torf → Beerenbank unter dem Moos → Permafrost-Sprung → Winterweide-Pakt → Dwarf-Birch-Winterregister | Den Tauwürfel-Pfad sperren · Beeren und Birkenteer | Tauwetter-Beerengang 5J · Permafrost-Generation 13J |
-| 1.2.23.7 | `ice-desert` | Blaueis-Transsekt → Krill-Schwarm unter dem Schelf → Spaltenmarke im Weiß → Polar-Refugium am Cairn → White-Shelf-Karte | Die Schelfkante vermessen · Eislinsen und Polar tauen | Shelf-Kernjahr 5J · Polare Generation 13J |
-| 1.2.23.8 | `underground-lakes` | Wasserstandsmarke im Sumpf → Blindfisch im Siphon → Kalzit-Säule im Dom → Tiefen-Refugium am Flutmark → Cathedral-Wasserbuch | Den Sumpf ledern · Lampenöl und Sumpfzement | Sumpf-Wasserjahr 5J · Höhlen-Generation 13J |
-| 1.2.23.9 | `magic-primeval` | Oath-Stein im Moos → Veil-Pfad bei Nacht → Court-Motte im Licht → Sleeping-Accord am Horn → Thorn-Court-Charta | Den Veil-Pfad öffnen · Court-Wein und Glamour-Tinte | Court-Jahreskreis 5J · Glamour-Generation 13J |
-| 1.2.23.10 | `cursed-wasteland` | Salzlinie im Grau → Namensstein ohne Namen → Grabmotte am Hügel → Grey-Watch-Pakt am Posten → Grey-Line-Wachtbuch | Die Salzlinie halten · Ward-Kreide und schwarzes Glas | Ward-Wachjahr 5J · Fluch-Generation 13J |
-| 1.2.23.11 | `fungal-crystal` | Leuchtspore im Schacht → Kristallstaub im Luftzug → Flutmolch im Sumpf → Prism-Vent-Charta am Schacht → Crowncap-Tiefenbuch | Den Vent frei halten · Kaltlicht und Prisma | Sporen-Ventjahr 5J · Kristall-Generation 13J |
-| 1.2.23.12 | `magic-transfigured` | Erste-Form-Narbe → Glaslaub im Echo → Zwei Formen an einem Pfad → Prism-Accord im Glas → Form-Grammatik-Register | Die Form lesen · Spiegellinse und Echokord | Formwechsel-Jahr 5J · Echo-Generation 13J |
-| 1.2.23.13 | `rare-community` | Relikt-Orchidee am Hang → Serpentin-Farn im Geröll → Metapopulations-Zählung → Guardian-Pakt am Stein → Refugium-Netzwerkbuch | Den Korridor öffnen · Saatgut-Tausch und Markt | Refugium-Austauschjahr 5J · Metapopulations-Generation 13J |
-| 1.2.23.14 | `historic-landform` | Pflugfurche unter Gras → Orchard-Wall im Boden → Charter-Stein am Hof → Living-Museum am Fundament → Old-Ridge-Heritage-Buch | Die alte Furche lesen · Apfel und Heritage-Mehl | Ernte-Erinnerungsjahr 5J · Heritage-Generation 13J |
-| 1.2.23.15 | `climate-shift` | Birkensteppe am Waldrand → Trockene Eiche im Wind → Wandernde Baumgrenze → Assisted-Migration-Pakt → Moving-Treeline-Register | Die Baumgrenze begleiten · Feather-Grass-Saatgut | Trockenjahr 5J · Klima-Generation 13J |
-| 1.2.23.16 | `catastrophe-belt` | Pionier-Salzmarschen → Asche-Birke nach dem Sturm → Offene Lagune im Bruch → Succession-Garden am Mound → Drowned-Coast-Wiederaufbau | Die Lagune wieder schließen · Pionierziegel und Storm Lash | Sturm-Nachfolgejahr 5J · Katastrophen-Generation 13J |
+| 1.2.23.2 | `savanna-dry-woodland` | Red-grass fire line → Termite mound cross-section → Herd path in the grass → Firebreak charter → Redpass seed register | Reopen the red pasture · Seed and market at once | Red-grass pasture year 5y · Great herd migration 13y |
+| 1.2.23.3 | `mangrove` | Root net at low tide → Salt wedge in the brackish water → Crab colony on the mud → Storm-flood mark → Brackwater nursery charter | Reopen the creek · Propagules for the market | Tidal nursery rhythm 5y · Delta century 13y |
+| 1.2.23.4 | `coral-coast` | Coral skeleton on the reef roof → Fish census on the reef roof → Thermal spring in the reef → Spawning reserve at the weir → Turquoise reef charter | Steady the reef roof · Pearl cement and fish market | Reef spawning year 5y · Coral generation 13y |
+| 1.2.23.5 | `alpine-grassland` | Snow edge on the ridge → Pasture limit in the rock → Avalanche tongue → Shieling charter → High-pasture charter | Secure the high pasture · Felt and mountain cheese | Snowmelt pasture year 5y · Glacier generation 13y |
+| 1.2.23.6 | `subarctic-shrub` | Thaw cube in the peat → Berry bank under the moss → Permafrost jump → Winter pasture pact → Dwarf-birch winter register | Close the thaw-cube path · Berries and birch tar | Thaw berry walk 5y · Permafrost generation 13y |
+| 1.2.23.7 | `ice-desert` | Blue-ice transect → Krill swarm under the shelf → Crevasse mark in the white → Polar refuge at the cairn → White-shelf map | Survey the shelf edge · Ice lenses and polar thaw | Shelf core year 5y · Polar generation 13y |
+| 1.2.23.8 | `underground-lakes` | Water-level mark in the sump → Blind fish in the siphon → Calcite column in the dome → Deep refuge at the flood mark → Cathedral water book | Drain the sump · Lamp oil and sump cement | Sump water year 5y · Cave generation 13y |
+| 1.2.23.9 | `magic-primeval` | Oath stone in the moss → Veil path at night → Court moth in the light → Sleeping accord at the horn → Thorn-court charter | Open the veil path · Court wine and glamour ink | Court year circle 5y · Glamour generation 13y |
+| 1.2.23.10 | `cursed-wasteland` | Salt line in the grey → Name stone without a name → Grave moth on the hill → Grey-watch pact at the post → Grey-line watch book | Hold the salt line · Ward chalk and black glass | Ward watch year 5y · Curse generation 13y |
+| 1.2.23.11 | `fungal-crystal` | Glow spore in the shaft → Crystal dust in the draught → Flood newt in the sump → Prism-vent charter at the shaft → Crowncap deep book | Keep the vent clear · Cold light and prism | Spore-vent year 5y · Crystal generation 13y |
+| 1.2.23.12 | `magic-transfigured` | First-form scar → Glass leaf in the echo → Two forms on one path → Prism accord in the glass → Form-grammar register | Read the form · Mirror lens and echo chord | Form-change year 5y · Echo generation 13y |
+| 1.2.23.13 | `rare-community` | Relict orchid on the slope → Serpentine fern in the scree → Metapopulation count → Guardian pact at the stone → Refuge network book | Open the corridor · Seed exchange and market | Refuge exchange year 5y · Metapopulation generation 13y |
+| 1.2.23.14 | `historic-landform` | Plough furrow under grass → Orchard wall in the soil → Charter stone at the farm → Living museum at the foundation → Old-ridge heritage book | Read the old furrow · Apple and heritage flour | Harvest memory year 5y · Heritage generation 13y |
+| 1.2.23.15 | `climate-shift` | Birch steppe at the forest edge → Dry oak in the wind → Moving tree line → Assisted-migration pact → Moving-treeline register | Accompany the tree line · Feather-grass seed | Dry year 5y · Climate generation 13y |
+| 1.2.23.16 | `catastrophe-belt` | Pioneer salt marsh → Ash birch after the storm → Open lagoon in the breach → Succession garden at the mound → Drowned-coast rebuild | Close the lagoon again · Pioneer brick and storm lash | Storm succession year 5y · Catastrophe generation 13y |
 
-**Zyklen:** Die fünfzehn kurzen Zyklen haben Periode 5, die fünfzehn langen
-Periode 13. Beide laufen im bestehenden `settleCycles()`-Jahrespass, zahlen
-ihre Harvest-/Regenerationsfenster und bleiben mit `identity: true` aus den
-alten Journal- und Kommissionszielen heraus. **Save:** `fieldwork` liegt
-additiv unter `identity`; `ensureBiomeFrontiers()` ergänzt es in alten Saves,
-`normalizeFieldworkState()` repariert fehlende oder überzählige Stufen, und
-die Validierung prüft Notiz-IDs, Reihenfolge, Auftragsstufen und Jahre.
+**Cycles:** the fifteen short cycles have period 5, the fifteen long ones
+period 13. Both run in the existing `settleCycles()` yearly pass, pay
+their harvest/regeneration windows and stay outside the
+old journal and commission goals with `identity: true`. **Save:** `fieldwork` lies
+additively under `identity`; `ensureBiomeFrontiers()` adds it in old saves,
+`normalizeFieldworkState()` repairs missing or surplus stages, and
+the validation checks note IDs, order, order stages and years.
 
-### Vorher/Nachher je Kategorie
+### Before/after per category
 
-| Kategorie | 3.92.0 pro Site | 3.93.0 pro Site | 3.92.0 gesamt | 3.93.0 gesamt |
+| Category | 3.92.0 per site | 3.93.0 per site | 3.92.0 total | 3.93.0 total |
 | --- | ---: | ---: | ---: | ---: |
-| Artengruppen / Kohorten | 24 | **30** | 360 | **450** |
-| Seltene Spezialisten | 12 | **15** | 180 | **225** |
-| Benannte Störungen | 12 | **15** | 180 | **225** |
-| Seltene Güter | 8 | **10** | 120 | **150** |
-| Relikt-Schichten | 12 | **15** | 180 | **225** |
-| Feldnotizen | 12 | **24** | 180 | **360** |
-| Kettenstufen | 3 (4/4/4) | **6** (4/4/4/4/4/4) | 3 | **6** |
-| Wiederkehrende Zyklen | 2 | **4** | 30 | **60** |
-| Rotierende Aufträge | 0 | **3** | 0 | **45** |
+| Species groups / cohorts | 24 | **30** | 360 | **450** |
+| Rare specialists | 12 | **15** | 180 | **225** |
+| Named disturbances | 12 | **15** | 180 | **225** |
+| Rare goods | 8 | **10** | 120 | **150** |
+| Relic layers | 12 | **15** | 180 | **225** |
+| Field notes | 12 | **24** | 180 | **360** |
+| Chain stages | 3 (4/4/4) | **6** (4/4/4/4/4/4) | 3 | **6** |
+| Recurring cycles | 2 | **4** | 30 | **60** |
+| Rotating orders | 0 | **3** | 0 | **45** |
 
-Die Feldnotizen zahlen **T1 18–34 Gold, T2 40–76 Gold, T3 96–128 Gold, T4
-160–190 Gold, T5 240–285 Gold und T6 390–470 Gold** (plus Moral, Nahrung,
-Holz, Stein, Legitimität, Beziehungen, Garnisonsmoral, Prestige oder eine
-dauerhafte Kronen-Charta). Die kurzen Zyklen haben Periode 4 oder 8, die
-langen Periode 20 oder 24; jeder kurze Harvest zahlt 14–30 Gold, jeder lange
-92–110 Gold und zusätzlich mindestens einen systemübergreifenden Effekt.
+The field notes pay **T1 18–34 gold, T2 40–76 gold, T3 96–128 gold, T4
+160–190 gold, T5 240–285 gold and T6 390–470 gold** (plus morale, food,
+wood, stone, legitimacy, relations, garrison morale, prestige or a
+permanent crown charter). The short cycles have period 4 or 8, the
+long ones period 20 or 24; every short harvest pays 14–30 gold, every long one
+92–110 gold and additionally at least one cross-system effect.
 
-- Jedes der 15 Sites wird über einen stabilen Anker dem vorhandenen
-  36-Regionen-Biome-Atlas zugeordnet (`atlasRegionId`, `atlasRegionName`).
-- Es gibt genau **eine Site pro Familie** (maximal 15), nicht ein Raster neuer
-  Kacheln.
-- Der Jahrespass läuft **einmal** nach `updateBiomeAtlasAnnual()` und
-  `updateForestLegacy()` und liest denselben Klimadrift.
-- Aktionen kosten echtes Gold, Holz oder Stein; ihre Folgen werden im selben
-  Ledger gespeichert.
-- Es gibt keine Funktion, kein DOM und keine URL im persistenten Zustand.
+- Each of the 15 sites is tied to the existing
+  36-region biome atlas through a stable anchor (`atlasRegionId`, `atlasRegionName`).
+- There is exactly **one site per family** (at most 15), not a grid of new
+  tiles.
+- The yearly pass runs **once** after `updateBiomeAtlasAnnual()` and
+  `updateForestLegacy()` and reads the same climate drift.
+- Actions cost real gold, wood or stone; their consequences are stored in the same
+  ledger.
+- There is no function, no DOM and no URL in the persistent state.
 
-## 2. Datenvertrag einer Familie
+## 2. Data contract of a family
 
-Jede Familie in `BIOME_FRONTIER_FAMILIES` deklariert:
+Every family in `BIOME_FRONTIER_FAMILIES` declares:
 
-| Feld | Bedeutung |
+| Field | Meaning |
 | --- | --- |
-| `id`, `requirement` | stabile ID und Roadmap-Punkt 1.2.23.2–16 |
-| `label`, `labelDe`, `title`, `titleDe` | Spielername und Roadmap-Wortlaut |
-| `climates`, `atlasBiomes` | Klima-Envelope und bevorzugte Atlas-Biome |
-| `palette` | drei Farben für die Karte/das Panel |
-| `warmingGain`, `warmingStress` | Reaktion auf den gemeinsamen Klimadrift |
-| `catastropheRisk` | jährliche Basiswahrscheinlichkeit einer Katastrophe |
-| `magicBase`, `curseBase` | Start-Magie und -Korruption |
-| `ageYears`, `startCondition`, `startExtent` | Gründungswerte |
-| `soil`, `water`, `seasonality` | Standortfaktoren im Klartext |
-| `profile`, `formation` | ausführliche Spielerbeschreibung und Struktur |
-| `climateAnalog` | geordnete Klima-Analogie (langfristige Verschiebung) |
-| `species` | 30 Baum-, Pflanzen-, Tier-, Pilz-, Korallen- oder Flechtenkohorten |
-| `specialists` | 15 seltene Arten der regionalen Lebensgemeinschaft |
-| `hazards` | 15 benannte Störungsregime mit Auslöser und Wirkung |
-| `goods` | 10 seltene Güter mit Wert und Jahresertrag |
-| `journal` | 24 Feldnotizen in 6 Stufen, je 4 Notizen, mit steigender einmaliger Belohnung |
-| `cycles` | 4 wiederkehrende Zyklen: 4- und 8-Jahres-Fenster sowie 20- und 24-Jahres-Bögen |
-| `commissions` | 3 rotierende Aufträge pro Familie, 6 Jahre Laufzeit, einmalige Zahlung |
-| `catastrophes` | benannte Katastrophe(n) |
-| `relics` | 15 historische/Relikt-Schichten |
-| `magicShift` | magische Verwandlung mit eigenem Namen |
-| `site` | Name, Variante, Lore und Atlas-Anker |
-| `referenceSeed` | deterministischer Referenz-Seed |
+| `id`, `requirement` | stable ID and roadmap point 1.2.23.2–16 |
+| `label`, `labelDe`, `title`, `titleDe` | game name and roadmap wording |
+| `climates`, `atlasBiomes` | climate envelope and preferred atlas biomes |
+| `palette` | three colours for the map/panel |
+| `warmingGain`, `warmingStress` | reaction to the shared climate drift |
+| `catastropheRisk` | yearly base chance of a catastrophe |
+| `magicBase`, `curseBase` | starting magic and corruption |
+| `ageYears`, `startCondition`, `startExtent` | founding values |
+| `soil`, `water`, `seasonality` | site factors in plain words |
+| `profile`, `formation` | detailed player description and structure |
+| `climateAnalog` | ordered climate analogue (long-term shift) |
+| `species` | 30 tree, plant, animal, fungus, coral or lichen cohorts |
+| `specialists` | 15 rare species of the regional community |
+| `hazards` | 15 named disturbance regimes with trigger and effect |
+| `goods` | 10 rare goods with value and yearly yield |
+| `journal` | 24 field notes in 6 stages, 4 notes each, with rising one-time reward |
+| `cycles` | 4 recurring cycles: 4- and 8-year windows plus 20- and 24-year arcs |
+| `commissions` | 3 rotating orders per family, 6 years runtime, one-time payment |
+| `catastrophes` | named catastrophe(s) |
+| `relics` | 15 historic/relic layers |
+| `magicShift` | magical transformation with its own name |
+| `site` | name, variant, lore and atlas anchor |
+| `referenceSeed` | deterministic reference seed |
 
-Der Katalog wird von `scripts/spec-audit.mjs` als Sektion **1.2.23.2-16**
-gelesen. Jeder der 15 Punkte nennt in `consumer` seinen lebenden Verbraucher.
+The catalogue is read by `scripts/spec-audit.mjs` as section **1.2.23.2-16**.
+Each of the 15 points names its living consumer in `consumer`.
 
-## 3. Die fünfzehn Ökosysteme
+## 3. The fifteen ecosystems
 
-| Punkt | Familie | Site | Klima | Seltene Gemeinschaft | Güter |
+| Point | Family | Site | Climate | Rare community | Goods |
 | --- | --- | --- | --- | --- | --- |
 | 1.2.23.2 | `savanna-dry-woodland` | Redpass Thornsea | savanna, arid, mediterranean | Shea Fruit Moth, Kori Bustard, Baobab Fruit Bat | Shea Butter, Gum Arabic |
 | 1.2.23.3 | `mangrove` | Brackwater Maze | tropical, coastal, swamp | Mangrove Rivulus, Milky Stork, Horseshoe Crab | Mangrove Honey, Tannin Bark |
@@ -224,409 +224,406 @@ gelesen. Jeder der 15 Punkte nennt in `consumer` seinen lebenden Verbraucher.
 | 1.2.23.15 | `climate-shift` | The Moving Treeline | taiga, tundra, mountain, temperate | Northern Hawk Owl, Tundra Vole, Bog Rosemary | Treeline Seed, Summer Pasture |
 | 1.2.23.16 | `catastrophe-belt` | The Drowned Coast | coastal, swamp, temperate, tropical | Pioneer Ground Beetle, Saltmarsh Sparrow, Grey Seal Pup | Salvage Driftwood, Saltmarsh Hay |
 
-Die Tabelle nennt die ursprünglichen Kernarten und -güter. Das Panel zeigt pro
-Site die vollen 30 Kohorten, 15 Spezialisten, 15 Hazards, 10 Güter, 15
-Relikt-Schichten, 24 Feldnotizen und 4 Zyklen; die neuen Horizon-Namen stehen
-ausschließlich in `biome-frontier-horizons.js`.
+The table names the original core species and goods. The panel shows the full
+30 cohorts, 15 specialists, 15 hazards, 10 goods, 15
+relic layers, 24 field notes and 4 cycles per site; the new horizon names live
+only in `biome-frontier-horizons.js`.
 
-### Horizon-Pack 3.93.0 — Sechs Stufen, vier Fenster und rotierende Arbeit
+### Horizon pack 3.93.0 — six stages, four windows and rotating work
 
-Jede Site erhält im neuen Datenmodul sechs Kohorten, drei Spezialisten, drei
-Störungen, zwei Güter, drei Relikt-Schichten, zwölf Feldnotizen in T4–T6, zwei
-Zyklen und drei Aufträge. Die zwölf neuen Notizen lesen zusätzlich Verkäufe,
-erfüllte Aufträge, Zyklus-Ernten, Regenerationen und vollständige Rotationen.
-Die sechs Stufen heißen **SURVEY, STEWARDSHIP, CHARTER, DEEP TIME, LEGACY,
-APEX**; jede Stufe öffnet erst nach allen vier Notizen der vorigen. T6 vergibt
-zusätzlich Prestige und schließt die Familie mit einer zweiten, größeren
-Langzeitbilanz ab.
+Every site receives six cohorts, three specialists, three
+disturbances, two goods, three relic layers, twelve field notes in T4–T6, two
+cycles and three orders in the new data module. The twelve new notes also read sales,
+completed orders, cycle harvests, regenerations and full rotations.
+The six stages are called **SURVEY, STEWARDSHIP, CHARTER, DEEP TIME, LEGACY,
+APEX**; every stage opens only after all four notes of the previous one. T6 also
+grants prestige and closes the family with a second, larger long-term balance.
 
-Die zwei neuen Zyklen sind ein **8-Jahres-Puls** und ein **24-Jahres-Epoch**.
-Der Puls gibt jeder Familie ein zweites kurzes Harvest-/Regenerationsfenster;
-der Epoch ist der längste Bogen im Katalog und zahlt bei jeder Ernte in
-Ressourcen, Moral, Legitimität, Beziehungen, Garnison und Güter.
+The two new cycles are an **8-year pulse** and a **24-year epoch**.
+The pulse gives every family a second short harvest/regeneration window;
+the epoch is the longest arc in the catalogue and pays on every harvest in
+resources, morale, legitimacy, relations, garrison and goods.
 
-**Aufträge** werden nicht freiwillig angenommen: Nach der ersten Survey zieht
-die Site alle sechs Jahre einen von drei familieneigenen Aufträgen. Der Auftrag
-speichert `baseline` für Restoration, Harvest, Verkauf, Zyklus-Ernten und
-Rotationen; nur Arbeit nach der Ausgabe zählt. Bei Erfüllung zahlt er genau
-einmal, setzt `paid`, erhöht den Auftragszähler und schreibt in den SITE
-RECORD. Mit dem Periodenwechsel verfällt er und der nächste wird gezogen. So
-kann eine lange Kampagne nicht rückwirkend umbalanciert werden, und ein
-Save/Reload kann keine Zahlung verdoppeln.
+**Orders** are not accepted voluntarily: after the first survey the site draws
+one of three family-owned orders every six years. The order
+stores `baseline` for restoration, harvest, sale, cycle harvests and
+rotations; only work after the issue counts. On completion it pays exactly
+once, sets `paid`, raises the order counter and writes into the SITE
+RECORD. When the period changes it expires and the next one is drawn. So
+a long campaign cannot be rebalanced retroactively, and a
+save/reload cannot pay twice.
 
-### Content-Pack 3.92.0 — Die dreistufige Feldforschungskette
+### Content pack 3.92.0 — the three-stage fieldwork chain
 
-Jede Site hat zwölf **Feldnotizen**, verteilt auf drei Stufen mit je vier
-Notizen. Eine Notiz ist kein freischaltbarer Text ohne Spiel: Sie liest einen
-echten Zähler oder Zustand — Survey, Deep Survey, Conservation, Restoration,
-Harvest, Stabilisation, Condition, Hazard, Klima-Analogstufe, Relikt-Schicht,
-lebende Spezialisten, Zyklus-Ernten oder abgeschlossene Rotationen — und zahlt
-genau einmal. Die Belohnungen steigen mit der Stufe und umfassen Gold, Moral,
-Nahrung, Holz, Stein, Legitimität, Fraktionszustimmung, diplomatische
-Beziehungen, Garnisonsmoral, Wildmagie/Korruption sowie die dauerhafte
-**Kronen-Charta** der Stufe 3.
+Every site has twelve **field notes**, spread over three stages with four
+notes each. A note is not unlockable text without play: it reads a
+real counter or state — survey, deep survey, conservation, restoration,
+harvest, stabilisation, condition, hazard, climate analogue stage, relic layer,
+living specialists, cycle harvests or completed rotations — and pays
+exactly once. The rewards rise with the stage and include gold, morale,
+food, wood, stone, legitimacy, faction approval, diplomatic
+relations, garrison morale, wild magic/corruption and the permanent
+**crown charter** of stage 3.
 
-**Freischaltung:** Stufe 1 ist von Beginn an offen. Stufe 2 öffnet erst, wenn
-alle vier Notizen der Stufe 1 im `state.biomeFrontiers`-Ledger stehen; Stufe 3
-erst nach allen vier Notizen der Stufe 2. Die erreichbare Stufe wird beim
-Settle-Aufruf einmal festgelegt. Eine einzelne Aktion kann deshalb nicht durch
-mehrere Stufen kaskadieren. Jede ID bleibt in alten Saves gültig; die früheren
-sechs Notizen wurden den Stufen 1/1/1, 2/2 und 3 zugeordnet und ihre festen
-Gold-/Moralgrants steigen mit der Stufe.
+**Unlocking:** stage 1 is open from the start. Stage 2 opens only when
+all four notes of stage 1 stand in the `state.biomeFrontiers` ledger; stage 3
+only after all four notes of stage 2. The reachable stage is fixed once during the
+settle call. A single action therefore cannot cascade through
+several stages. Every ID stays valid in old saves; the earlier
+six notes were assigned to stages 1/1/1, 2/2 and 3 and their fixed
+gold/morale grants rise with the stage.
 
-Beispiele: der **Feuerkalender** und die **Gras-Kohorte** bilden Stufe 1; die
-**Restoration Line** und das **Rotationsbuch** öffnen Stufe 2; die
-**Redpass-Charta** schließt nach fünf vollständigen Rotationen Stufe 3 ab.
-Dieselbe Kette existiert für alle 15 Familien mit eigenen Namen und Zielen,
-etwa **Creek Harvest → Root Restoration → Blue-Carbon Pact** an der Mangrove,
-**Shelf Take → Snow Wall → Ice Steward** in der Eiswüste oder **Wrack Take →
-Dune Repair → Living-Coast Charter** am Katastrophengürtel.
+Examples: the **fire calendar** and the **grass cohort** form stage 1; the
+**restoration line** and the **rotation book** open stage 2; the
+**Redpass charter** completes stage 3 after five full rotations.
+The same chain exists for all 15 families with their own names and goals,
+such as **Creek Harvest → Root Restoration → Blue-Carbon Pact** at the mangrove,
+**Shelf Take → Snow Wall → Ice Steward** in the ice desert or **Wrack Take →
+Dune Repair → Living-Coast Charter** at the catastrophe belt.
 
-### Übersicht der neuen Ketten und Zyklen
+### Overview of the new chains and cycles
 
-Jede Site folgt demselben mechanischen Rhythmus, aber mit eigenen Namen:
-Stufe 1 verlangt Survey, Deep Survey, Conservation und den ersten Harvest;
-Stufe 2 verbindet Restoration mit einer echten Zyklus-Ernte; Stufe 3 verlangt
-Hazard-Erfahrung, vier Restorationen, acht Zyklus-Ernten und fünf vollständige
-Rotationen. T4 verlangt zwei Verkäufe, drei Zyklusfenster, eine Regeneration
-und zwei Aufträge; T5 fünf Verkäufe, sechs Fenster, drei Regenerationen und
-vier Aufträge; T6 zehn Verkäufe, zehn Fenster und acht Aufträge. Jede Stufe
-fixiert ihre erreichbaren Notizen pro Settle-Aufruf, damit eine Aktion nicht
-durch mehrere Stufen kaskadiert.
+Every site follows the same mechanical rhythm, but with its own names:
+stage 1 requires survey, deep survey, conservation and the first harvest;
+stage 2 links restoration with a real cycle harvest; stage 3 requires
+hazard experience, four restorations, eight cycle harvests and five full
+rotations. T4 requires two sales, three cycle windows, one regeneration
+and two orders; T5 five sales, six windows, three regenerations and
+four orders; T6 ten sales, ten windows and eight orders. Every stage
+fixes its reachable notes per settle call, so one action does not
+cascade through several stages.
 
-Die vier Fenster: **seasonal** (4 Jahre), **pulse** (8), **long** (20) und
-**epoch** (24). Jedes kurze Fenster öffnet Harvest und danach Regeneration;
-jeder lange Bogen berührt bei jedem Harvest Wirtschaft, Moral, Politik,
-Diplomatie, Garnison und/oder Magie. Die Aufträge liegen quer dazu: Sie laufen
-sechs Jahre, werden erst nach der Survey ausgegeben und zahlen nur neue Arbeit
-derselben Periode.
+The four windows: **seasonal** (4 years), **pulse** (8), **long** (20) and
+**epoch** (24). Every short window opens harvest and then regeneration;
+every long arc touches economy, morale, politics,
+diplomacy, garrison and/or magic on every harvest. The orders lie across that: they run
+six years, are issued only after the survey and pay only new work
+of the same period.
 
-| Punkt | Familie | Kurzer Zyklus | Langer Zyklus |
+| Point | Family | Short cycle | Long cycle |
 | --- | --- | --- | --- |
-| 1.2.23.2 | `savanna-dry-woodland` | Grass-and-Fire Rotation · 4J | Elephant Road Decade · 20J |
-| 1.2.23.3 | `mangrove` | Tide and Propagule Cycle · 4J | Cyclone Recovery Arc · 20J |
-| 1.2.23.4 | `coral-coast` | Reef Spawning Window · 4J | Reef Resilience Decade · 20J |
-| 1.2.23.5 | `alpine-grassland` | Shieling Season · 4J | Transhumance Generation · 20J |
-| 1.2.23.6 | `subarctic-shrub` | Lichen Recovery Cycle · 4J | Reindeer Migration Arc · 20J |
-| 1.2.23.7 | `ice-desert` | Meltwater Window · 4J | Shelf Break Cycle · 20J |
-| 1.2.23.8 | `underground-lakes` | Drip and Flood Cycle · 4J | Lake Level Century · 20J |
-| 1.2.23.9 | `magic-primeval` | Ley Tide · 4J | Covenant Renewal · 20J |
-| 1.2.23.10 | `cursed-wasteland` | Mourning Cycle · 4J | Curse Waning · 20J |
-| 1.2.23.11 | `fungal-crystal` | Fruiting Pulse · 4J | Crystal Seam Cycle · 20J |
-| 1.2.23.12 | `magic-transfigured` | Fold Weather · 4J | Anchor Alignment · 20J |
-| 1.2.23.13 | `rare-community` | Refuge Season · 4J | Refugium Century · 20J |
-| 1.2.23.14 | `historic-landform` | Parish Year · 4J | Charter Renewal · 20J |
-| 1.2.23.15 | `climate-shift` | Treeline Season · 4J | Analog Transition · 20J |
-| 1.2.23.16 | `catastrophe-belt` | Storm and Salvage Cycle · 4J | Breach Recovery Arc · 20J |
+| 1.2.23.2 | `savanna-dry-woodland` | Grass-and-Fire Rotation · 4y | Elephant Road Decade · 20y |
+| 1.2.23.3 | `mangrove` | Tide and Propagule Cycle · 4y | Cyclone Recovery Arc · 20y |
+| 1.2.23.4 | `coral-coast` | Reef Spawning Window · 4y | Reef Resilience Decade · 20y |
+| 1.2.23.5 | `alpine-grassland` | Shieling Season · 4y | Transhumance Generation · 20y |
+| 1.2.23.6 | `subarctic-shrub` | Lichen Recovery Cycle · 4y | Reindeer Migration Arc · 20y |
+| 1.2.23.7 | `ice-desert` | Meltwater Window · 4y | Shelf Break Cycle · 20y |
+| 1.2.23.8 | `underground-lakes` | Drip and Flood Cycle · 4y | Lake Level Century · 20y |
+| 1.2.23.9 | `magic-primeval` | Ley Tide · 4y | Covenant Renewal · 20y |
+| 1.2.23.10 | `cursed-wasteland` | Mourning Cycle · 4y | Curse Waning · 20y |
+| 1.2.23.11 | `fungal-crystal` | Fruiting Pulse · 4y | Crystal Seam Cycle · 20y |
+| 1.2.23.12 | `magic-transfigured` | Fold Weather · 4y | Anchor Alignment · 20y |
+| 1.2.23.13 | `rare-community` | Refuge Season · 4y | Refugium Century · 20y |
+| 1.2.23.14 | `historic-landform` | Parish Year · 4y | Charter Renewal · 20y |
+| 1.2.23.15 | `climate-shift` | Treeline Season · 4y | Analog Transition · 20y |
+| 1.2.23.16 | `catastrophe-belt` | Storm and Salvage Cycle · 4y | Breach Recovery Arc · 20y |
 
-### 1.2.23.2 — Savannen und Trockenwälder
+### 1.2.23.2 — Savannas and dry woodlands
 
-Baobab, Schirmakazie, Shea und Marula stehen über einem Grasfeld aus Red Oat
-Grass; Elefant, Giraffe und Ernte-Termite halten die Kronenschicht offen. Drei
-Störungen — spätes Grassfeuer, mehrjährige Dürre, Überweidung — verändern
-Condition und Ausdehnung. Die Klima-Analogie führt von Sudan-Savanne über
-Sahel-Dornbusch zur sahelo-saharischen Übergangszone. Shea Butter und Gum
-Arabic sind echte Güter; die Katastrophe ist ein Kronenfeuer.
+Baobab, umbrella acacia, shea and marula stand over a grass field of red oat
+grass; elephant, giraffe and harvester termite keep the canopy open. Three
+disturbances — late grass fire, multi-year drought, overgrazing — change
+condition and extent. The climate analogue leads from Sudan savanna over
+Sahel thornbush to the sahelo-Saharan transition zone. Shea butter and gum
+Arabic are real goods; the catastrophe is a crown fire.
 
-### 1.2.23.3 — Mangroven
+### 1.2.23.3 — Mangroves
 
-Rote, schwarze und weiße Mangrove, Nipa, Schlammspringer, Winkerkrabbe,
-Mangrovenreiher und Seegras bilden einen Gezeitenwald. Zyklonflut,
-Salzwasserintrusion und Holzkohleschnitt sind die jährlichen Störungen.
-Conservation erhöht die Vegetation der angeschlossenen Küstenregion und senkt
-Erosion; Abholzung tut das Gegenteil. Güter: Mangrovenhonig und Tanninrinde.
+Red, black and white mangrove, nipa, mudskipper, fiddler crab,
+mangrove heron and seagrass form a tidal forest. Cyclone flood,
+saltwater intrusion and charcoal cutting are the yearly disturbances.
+Conservation raises the vegetation of the connected coastal region and lowers
+erosion; felling does the opposite. Goods: mangrove honey and tannin bark.
 
-### 1.2.23.4 — Koralleninseln und tropische Küsten
+### 1.2.23.4 — Coral islands and tropical coasts
 
-Staghorn- und Hirnkoralle, Riesmuschel, Seegras, Kokospalme, Papageifisch,
-Grüne Meeresschildkröte und Fregattvogel teilen eine Bedingung. Massenbleiche,
-Sturmflut und Sprengfischerei sind die Hazard-Chronik; die Katastrophe kann die
-ganze Flachwasserregion in eine Algen-Schuttfläche verwandeln. Rifflperle und
-Meersalz finanzieren Schutz und Wiederherstellung.
+Staghorn and brain coral, giant clam, seagrass, coconut palm, parrotfish,
+green sea turtle and frigatebird share one condition. Mass bleaching,
+storm flood and blast fishing are the hazard chronicle; the catastrophe can turn
+the whole shallow-water region into an algae rubble field. Reef pearl and
+sea salt finance protection and restoration.
 
-### 1.2.23.5 — Alpine Graslandschaften
+### 1.2.23.5 — Alpine grasslands
 
-Tufted Fescue, Edelweiß, Gelber Enzian und Zwergweide bilden einen 10–25 cm
-hohen Rasen; Gämse, Steinbock, Murmeltier und Steinadler halten ihn offen.
-Lawine, Frosttrocknis und Überweidung sind die Hazard-Chronik. Die
-Klima-Analogie wandert von alpiner Matte über subalpines Gebirgsgebüsch zu
-Schutt und Schneebett. Heu und Enzianwurzel sind die Güter.
+Tufted fescue, edelweiss, yellow gentian and dwarf willow form a 10–25 cm
+turf; chamois, ibex, marmot and golden eagle keep it open.
+Avalanche, frost drought and overgrazing are the hazard chronicle. The
+climate analogue moves from alpine mat over subalpine mountain scrub to
+scree and snow bed. Hay and gentian root are the goods.
 
-### 1.2.23.6 — Subarktische Buschlandschaften
+### 1.2.23.6 — Subarctic shrublands
 
-Zwergbirke, Teeblatt-Weide, Moorbeere, Moltebeere und Rentierflechte wachsen
-auf diskontinuierlichem Permafrost; Rentier, Moorschneehuhn und Norwegische
-Lemminge bewegen die Nahrungskette. Permafrost-Tau, Spätfrost und Überverbiss
-sind die Störungen. Die Klima-Analogie führt von niedrigarktischer
-Strauchtundra über Flechtenheide zur polaren Wüste.
+Dwarf birch, tea-leaved willow, cloudberry, bog bilberry and reindeer lichen grow
+on discontinuous permafrost; reindeer, willow ptarmigan and Norwegian
+lemming move the food chain. Permafrost thaw, late frost and overbrowsing
+are the disturbances. The climate analogue leads from low-arctic
+shrub tundra over lichen heath to polar desert.
 
-### 1.2.23.7 — Eiswüsten
+### 1.2.23.7 — Ice deserts
 
-Schneealgen, Eisflchten, Arktischer Mohn, Kryomoose, Schneesturmvogel,
-Eiswurm und Weddellrobbe leben auf Plateau, Nunatak und Blau-Eiszunge.
-Katabatischer Sturm, Whiteout und Schmelzwasserflut sind die Hazard-Chronik;
-die höchste Warming-Empfindlichkeit des Katalogs und ein möglicher
-Eisregal-Abbruch machen die Site zum Frühwarnsystem. Eis kristall und
-Robbenöl sind quotaierte Güter.
+Snow algae, ice lichens, Arctic poppy, cryo mosses, snow petrel,
+ice worm and Weddell seal live on plateau, nunatak and blue-ice tongue.
+Katabatic storm, whiteout and meltwater flood are the hazard chronicle;
+the highest warming sensitivity of the catalogue and a possible
+ice-shelf collapse make the site an early-warning system. Ice crystal and
+seal oil are quota goods.
 
-### 1.2.23.8 — Unterirdische Seen und Höhlensysteme
+### 1.2.23.8 — Underground lakes and cave systems
 
-Blindfisch, Grottenolm, Höhlengarnele, Glühwürmchen, Blasse Höhlenmoose,
-Höhlenpilz und Hufeisennase bewohnen eine Kalksteinhöhle mit stillem See.
-Firsteinsturz, Gasblase und unterirdische Flut sind die Störungen; die
-Tiefenbefahrung dokumentiert Blind salamander, Höhlenperlmuschel und weiße
-Höhlenkrabbe. Höhlenbernstein und Kalzitperle sind die Güter.
+Blind fish, olm, cave shrimp, glowworm, pale cave mosses,
+cave fungus and horseshoe bat inhabit a limestone cave with a still lake.
+Roof collapse, gas bubble and underground flood are the disturbances; the
+deep survey documents blind salamander, cave pearl mussel and white
+cave crab. Cave amber and calcite pearl are the goods.
 
-### 1.2.23.9 — Magische Urwälder
+### 1.2.23.9 — Magic primeval forests
 
-Silberrinde, Mondweide, Prismenfarn und Glühkappe bilden einen Urwald, in dem
-Warden Stag, Phoenixmotte und Glocken klingender Vogel leben. Schleierausdünnung,
-Wildwuchs und Glamour sind die Hazard-Chronik. Ein magisches Ereignis kann die
-Site verwandeln; Stabilisierung senkt Magie und Korruption. Güter: Aether-Saft
-und Mondblüte.
+Silver bark, moon willow, prism fern and glowcap form a primeval forest in which
+warden stag, phoenix moth and bellbird live. Veil thinning,
+wild growth and glamour are the hazard chronicle. A magical event can
+transfigure the site; stabilisation lowers magic and corruption. Goods: aether sap
+and moonpetal.
 
-### 1.2.23.10 — Verfluchte Ödlande
+### 1.2.23.10 — Cursed wastelands
 
-Schwarzdorn, Eschenfäule, Leichenrohr, Blight Beetle, Hollow Hound und
-Grabseule besetzen eine graue Wunde. Fluchausbreitung, vergiftetes Wasser und
-Zehrfieber sind die Störungen; Korruption ist ein sichtbarer Wert und treibt
-Condition und Artenverlust. Blight Resin und Grave Salt sind die Güter;
-Stabilisierung kann den blighted Aspekt zurück in natural führen.
+Blackthorn, ash blight, corpse reed, blight beetle, hollow hound and
+grave owl occupy a grey wound. Curse spread, poisoned water and
+wasting fever are the disturbances; corruption is a visible value and drives
+condition and species loss. Blight resin and grave salt are the goods;
+stabilisation can lead the blighted aspect back to natural.
 
-### 1.2.23.11 — Pilz- und Kristallökosysteme
+### 1.2.23.11 — Fungal and crystal ecosystems
 
-Riesenkappe, Laternenshelf, Kristallmoos, Quarzspine, Sporeling,
-Kristallkäfer und Blinder Molch teilen einen lebenden Boden. Sporenwolke,
-Splittersturm und Tunnel Fäule sind die Störungen. Glühkappen und
-Kristallsplitter werden unter echtem Condition-Verlust geerntet; die
-Tiefenbefahrung dokumentiert Glasflügelmotte, Kronleuchterpilz und Prismenmolch.
+Giant cap, lantern shelf, crystal moss, quartz spine, sporeling,
+crystal beetle and blind newt share a living ground. Spore cloud,
+splinter storm and tunnel rot are the disturbances. Glowcaps and
+crystal shards are harvested at a real condition loss; the
+deep survey documents glasswing moth, chandelier fungus and prism newt.
 
-### 1.2.23.12 — Veränderte Biome durch magische Ereignisse
+### 1.2.23.12 — Biomes changed by magical events
 
-Shimmer-oak, Glassfern, Skyroot, Ley-Eel, Echo Moth und Mirror Finch sind aus
-einem gewöhnlichen Flusswald geworden. Die Site startet im Aspekt
-`transfigured` und trägt ihren ursprünglichen Biomen im Feld `originBiome`.
-Unstable Magic, Terrain Shift und Glamour Storm sind die Störungen; eine
-Wild-Magic-Entladung kann eine zweite Faltung auslösen, während Stabilisierung
-den Aspekt naturalisiert, ohne die Erinnerung zu löschen. Güter: Ley Crystal und
-Shimmer Down.
+Shimmer-oak, glassfern, skyroot, ley-eel, echo moth and mirror finch have grown
+out of an ordinary river forest. The site starts in the aspect
+`transfigured` and carries its original biome in the field `originBiome`.
+Unstable magic, terrain shift and glamour storm are the disturbances; a
+wild-magic discharge can trigger a second fold, while stabilisation
+naturalises the aspect without erasing the memory. Goods: ley crystal and
+shimmer down.
 
-### 1.2.23.13 — Seltene regionale Pflanzen- und Tiergemeinschaften
+### 1.2.23.13 — Rare regional plant and animal communities
 
-Serpentinenfarn, Klippen-Zwergmispel, Schneelotus, Höhlenorchidee, Relikt-Ralle,
-Schneeleopard und Nachtpapagei überleben auf Serpentin, Klippe und alter
-Heckenbank. Sammeldruck, invasiver Verbiss und Fragmentierung sind die
-Störungen; unter 30 Condition verschwindet zuerst ein Spezialist, ab 65 kehrt
-er zurück. Rare Seed und Naturalist's Specimen sind quotaierte Güter.
+Serpentine fern, cliff cotoneaster, snow lotus, cave orchid, relict rail,
+snow leopard and night parrot survive on serpentine, cliff and old
+hedge bank. Gathering pressure, invasive browsing and fragmentation are the
+disturbances; below 30 condition a specialist disappears first, from 65 it
+returns. Rare seed and naturalist's specimen are quota goods.
 
-### 1.2.23.14 — Historische Landschaftsformen
+### 1.2.23.14 — Historic landforms
 
-Relikt-Linde, alte Eibe, Moororchidee, Sumpfdotterblume, Sandeidechse, altes
-Herdenvieh und Kirchenkauz halten Ridge-and-Furrow, Römerstraßenhecke und
-mittelalterlichen Fischteich lesbar. Tiefpflügen, Entwässerung und Vernachlässigung
-sind die Störungen. Jede Tiefenbefahrung und jedes zwölfte Jahr lesen eine
-weitere Relikt-Schicht (Open-field Ridge, Monastic Grange Boundary usw.).
+Relict lime, old yew, bog orchid, marsh marigold, sand lizard, old
+herd cattle and church owl keep ridge-and-furrow, Roman road hedge and
+medieval fish pond readable. Deep ploughing, drainage and neglect
+are the disturbances. Every deep survey and every twelfth year reads one
+more relic layer (open-field ridge, monastic grange boundary and so on).
 
-### 1.2.23.15 — Biome durch langfristige Klimaveränderungen
+### 1.2.23.15 — Biomes shaped by long-term climate change
 
-Fichte und Moorbirke weichen Federgras, Saiga und Steppenarten. Die Site ist
-ein Prozess: `climatePressure` verschiebt die Analogie von geschlossenem
-Boreallwald über offene Birken-Waldsteppe zur Federgrassteppe. Dürre, früher
-Tau und Kantenfeuer sind die Störungen. Treeline Seed und Summer Pasture sind
-die Güter; die Artenliste ist selbst das Klimaarchiv.
+Spruce and downy birch give way to feather grass, saiga and steppe species. The site is
+a process: `climatePressure` shifts the analogue from closed
+boreal forest over open birch woodland-steppe to feather-grass steppe. Drought, early
+thaw and edge fire are the disturbances. Treeline seed and summer pasture are
+the goods; the species list is itself the climate archive.
 
-### 1.2.23.16 — Biome, die durch ökologische Katastrophen verschwinden oder sich verändern
+### 1.2.23.16 — Biomes that vanish or change through ecological catastrophes
 
-Pionierbirke, Weidenröschen, Salzwiesengras, Glasschmalz, Krähen, Kegelrobbe
-und Schlammgarnele besiedeln eine bereits gebrochene Küste. Sturmflut,
-Murenabgang und Salzauswaschung sind die Störungen. Die Site startet am
-nächsten zur Schwelle, ihre Katastrophe kann in offenes Wasser übergehen, und
-selbst eine vanished Site behält History und Relikt-Schichten. Revival kostet
-26 Gold und 10 Holz und setzt drei Gründungskohorten zurück.
+Pioneer birch, rosebay willowherb, saltmarsh grass, glasswort, crows, grey seal
+and mud shrimp settle a coast that is already broken. Storm flood,
+mudslide and salt leaching are the disturbances. The site starts closest to
+the threshold, its catastrophe can pass into open water, and
+even a vanished site keeps its history and relic layers. Revival costs
+26 gold and 10 wood and restores three founding cohorts.
+## 4. Actions and costs
 
-## 4. Aktionen und Kosten
-
-| Aktion | Kosten | Wirkung |
+| Action | Cost | Effect |
 | --- | --- | --- |
-| Survey | 8 Gold | Condition, Arten, Hazards und Güter werden sichtbar |
-| Deep Survey | 12 Gold | Seltene Gemeinschaft, Relikt-Schichten und exakte Werte |
-| Conserve | 14 Gold, 6 Holz | dauerhafter Warden-Vertrag; halbiert den jährlichen Verlust, schützt Spezialisten, hebt die Atlas-Vegetation |
-| Restore | 12 Gold, 8 Holz | Condition +9, Extent +3, Atlas-Vegetation +, Moral +1 |
-| Revive | 26 Gold, 10 Holz | nur bei vanished; Condition 16, drei Gründungskohorten |
-| Harvest | kostenlos | +2–5 Güter, Condition −3 (−1,5 unter Schutz), Extent −0,4, Atlas-Vegetation − |
-| Stabilise | 16 Gold, 4 Stein | Magie −24, Korruption −24, Condition +3; natural, wenn Magie < 55 und Korruption < 45 |
-| Sell | kostenlos | lagert Güter in Gold um; kein Jahres-Slot |
+| Survey | 8 gold | Condition, species, hazards and goods become visible |
+| Deep Survey | 12 gold | Rare community, relic layers and exact values |
+| Conserve | 14 gold, 6 wood | permanent warden contract; halves the yearly loss, protects specialists, raises the atlas vegetation |
+| Restore | 12 gold, 8 wood | Condition +9, extent +3, atlas vegetation +, morale +1 |
+| Revive | 26 gold, 10 wood | only when vanished; condition 16, three founding cohorts |
+| Harvest | free | +2–5 goods, condition −3 (−1.5 under protection), extent −0.4, atlas vegetation − |
+| Stabilise | 16 gold, 4 stone | magic −24, corruption −24, condition +3; natural when magic < 55 and corruption < 45 |
+| Sell | free | turns goods into gold; no yearly slot |
 
-Jede Site hat **eine Aktion pro Jahr**. Der Grund steht als `title` am
-deaktivierten Button, nie als stummes `disabled`.
+Every site has **one action per year**. The reason stands as a `title` on the
+disabled button, never as a silent `disabled`.
 
-## 5. Der Jahrespass
+## 5. The yearly pass
 
-`updateBiomeFrontiers()` läuft genau einmal pro Jahr und ist idempotent.
+`updateBiomeFrontiers()` runs exactly once per year and is idempotent.
 
-1. **Klima:** derselbe `getClimateDrift()` wie Atlas und Wald-Ledger.
-   `warming = drift / 20 + max(0, year − 1) × 0,002`, für Frontier-Sites auf
-   ±0,4 begrenzt. Das ist die ökologische Ausdrucksgrenze dieser Formationen,
-   kein zweites Klimamodell.
-2. **Condition:** `gain − stress + Schutz + Regeneration − Korruption − Aspekt ± Jitter`.
-   Die Regeneration greift unter 55 und ist bei polaren bzw.
-   Katastrophen-Sites bewusst ausgesetzt.
-3. **Klima-Analogie:** ab 52 Pressure und frühestens nach 6 Jahren wandert die
-   Analogie eine Stufe; `stats.climateShifts` zählt das Ereignis.
-4. **Magie:** deterministischer Wurf; ein Surge erhöht Magie, kann bei ≥ 62
-   eine natürliche Site transfiguren. Eine frische Stabilisierung hält die
-   Magie drei Jahre niedrig.
-5. **Korruption:** offene Sites steigen, geschützte fallen; ab 60 wird der
-   Aspekt `blighted`, über 45 kostet Korruption zusätzlich Condition.
-6. **Katastrophe:** höchstens eine pro Site-Jahr, deterministisch aus
-   Seed/Site/Jahr. Sie senkt Condition und Extent, schreibt Hazard-Erinnerung,
-   kann die Site vanished setzen und die Atlas-Vegetation senken.
-7. **Seltene Gemeinschaft:** unter 30 verschwindet ein Spezialist, ab 65 kehrt
-   einer zurück.
-8. **Güter:** jährlicher Ertrag nur bei Condition ≥ 30, unter Schutz etwas
-   geringer, mit Kronen-Charta +8 %; Bestand ist auf 999 begrenzt.
-9. **Zyklen:** pro Site werden vier Zyklen gelesen. Ein Harvest-Fenster zahlt
-   einmal pro Periode, ein Regenerationsfenster hebt Condition und senkt
-   Korruption, und eine volle Rotation erhöht den Zähler. Die bezahlten
-   Perioden werden in `site.cycles` gespeichert, damit Save/Load keinen
-   Harvest doppelt auszahlt. **Nur untersuchte Sites zahlen**: die erste Survey
-   macht die Site für die Krone lesbar; vorher läuft die Ökologie weiter, aber
-   Harvest- und Regenerationsfenster verfallen, statt Jahre nachträglich
-   auszuzahlen. Lange Harvests schreiben zusätzlich in `state.resources`,
-   `state.morale`, `state.politics`, `state.diplomacy`, Soldatenmoral und/oder
-   Wildmagie.
-10. **Aufträge:** nach der Survey zieht jede Site alle sechs Jahre einen von
-    drei familieneigenen Aufträgen. Die Ausgabe speichert die Ausgangszähler;
-    nur neue Restoration, neuer Harvest, neue Verkäufe, neue Zyklus-Ernten oder
-    neue Rotationen zählen. Erfüllung zahlt genau einmal und setzt `paid`;
-    Periodenwechsel verwirft den alten Auftrag und zieht den nächsten.
-11. **Relikt-Schichten:** historische Sites lesen alle zwölf Jahre eine weitere
-    Schicht.
-12. **Feldnotizen:** deklarative Ziele werden nach jeder Aktion, jeder
-    Katastrophe und am Ende des Jahrespasses geprüft, aber erst nach der ersten
-    Survey. Die beim Aufruf erreichbare Stufe ist fixiert; jede Notiz zahlt
-    genau einmal und wird im Site-Verlauf gespeichert.
+1. **Climate:** the same `getClimateDrift()` as the atlas and the forest ledger.
+   `warming = drift / 20 + max(0, year − 1) × 0.002`, capped at
+   ±0.4 for frontier sites. That is the ecological expression limit of these formations,
+   not a second climate model.
+2. **Condition:** `gain − stress + protection + regeneration − corruption − aspect ± jitter`.
+   Regeneration applies below 55 and is deliberately suspended at polar or
+   catastrophe sites.
+3. **Climate analogue:** from 52 pressure and no earlier than after 6 years the
+   analogue moves one stage; `stats.climateShifts` counts the event.
+4. **Magic:** deterministic roll; a surge raises magic, can transfigure a natural site
+   at ≥ 62. A fresh stabilisation keeps the
+   magic low for three years.
+5. **Corruption:** open sites rise, protected ones fall; from 60 the
+   aspect becomes `blighted`, above 45 corruption additionally costs condition.
+6. **Catastrophe:** at most one per site-year, deterministic from
+   seed/site/year. It lowers condition and extent, writes hazard memory,
+   can set the site vanished and lower the atlas vegetation.
+7. **Rare community:** below 30 a specialist disappears, from 65 one
+   returns.
+8. **Goods:** yearly yield only at condition ≥ 30, slightly lower under protection,
+   with crown charter +8 %; stock is capped at 999.
+9. **Cycles:** four cycles are read per site. A harvest window pays
+   once per period, a regeneration window raises condition and lowers
+   corruption, and a full rotation raises the counter. The paid
+   periods are stored in `site.cycles`, so save/load does not pay a
+   harvest twice. **Only surveyed sites pay**: the first survey
+   makes the site readable for the crown; before that the ecology keeps running, but
+   harvest and regeneration windows expire instead of paying years afterwards.
+   Long harvests also write into `state.resources`,
+   `state.morale`, `state.politics`, `state.diplomacy`, soldier morale and/or
+   wild magic.
+10. **Orders:** after the survey every site draws one of
+    three family-owned orders every six years. The issue stores the starting counters;
+    only new restoration, new harvest, new sales, new cycle harvests or
+    new rotations count. Completion pays exactly once and sets `paid`;
+    a period change discards the old order and draws the next.
+11. **Relic layers:** historic sites read one more layer every twelve years.
+12. **Field notes:** declarative goals are checked after every action, every
+    catastrophe and at the end of the yearly pass, but only after the first
+    survey. The stage reachable at the call is fixed; every note pays
+    exactly once and is stored in the site history.
 13. **Phase:** pristine ≥ 82, resilient ≥ 62, strained ≥ 40, relict ≥ 18,
-    collapse ≥ 1, vanished < 0,5.
+    collapse ≥ 1, vanished < 0.5.
 
-## 6. Persistenz und Performance
+## 6. Persistence and performance
 
-- `state.biomeFrontiers` ist additiv. Ein alter Save ohne das Feld startet beim
-  nächsten Tick einen deterministischen Katalog.
-- `serializeBiomeFrontierState()` normalisiert auch beim Speichern, damit ein
-  exakter JSON-Roundtrip garantiert ist.
-- `validateBiomeFrontierSnapshot()` prüft Version, Seed, 15 Sites, eindeutige
-  Familien, Array-Grenzen und alle 0–100-Werte.
-- Jede Site hat höchstens 30 Arten, 15 Spezialisten, 15 Hazards, 10 Güter, 24
-  Feldnotizen in 6 Stufen, 4 Zyklen, 3 Aufträge, 12 History-Zeilen und 15
-  Relikt-Schichten; der globale Verlauf ist auf 48 Zeilen begrenzt.
-- Der Jahrespass läuft über 15 Sites. Es gibt keinen Per-Frame-, Per-Tick- oder
-  Per-Tile-Aufwand und keinen neuen Canvas.
+- `state.biomeFrontiers` is additive. An old save without the field starts a
+  deterministic catalogue on the next tick.
+- `serializeBiomeFrontierState()` also normalises while saving, so an
+  exact JSON roundtrip is guaranteed.
+- `validateBiomeFrontierSnapshot()` checks version, seed, 15 sites, unique
+  families, array bounds and all 0–100 values.
+- Every site has at most 30 species, 15 specialists, 15 hazards, 10 goods, 24
+  field notes in 6 stages, 4 cycles, 3 orders, 12 history rows and 15
+  relic layers; the global history is capped at 48 rows.
+- The yearly pass runs over 15 sites. There is no per-frame, per-tick or
+  per-tile cost and no new canvas.
 
 ## 7. UI
 
-Das Register sitzt im bestehenden **BIOMES**-Panel zwischen Frontier-Markt und
-den entdeckten Regionen. Jede Site ist ein `<details>`-Card mit:
+The register sits in the existing **BIOMES** panel between the frontier market and
+the discovered regions. Every site is a `<details>` card with:
 
-- Name, Familie, Klima-Analogie, Phase und Aspekt,
-- vier Metern (Condition, Extent, Wild Magic, Corruption),
-- fünfzehn Hazard-Karten mit Jahr und Severity,
-- vier Zyklus-Karten mit Phase, Harvest-/Regenerationsfenster, Rotationen und
-  Belohnungszeile,
-- eine rotierende Auftragskarte mit Fortschritt, Restjahren, Ziel und Belohnung,
-- Arten-Roster, seltener Gemeinschaft, 24 Feldnotizen in sechs Stufen und
-  fünfzehn Relikt-Schichten,
-- zehn Gütern mit Bestand und Verkauf,
-- echten Aktionsbuttons mit Kosten und Begründung,
-- Site-Record und Field Guide 1.2.23.2–16.
+- name, family, climate analogue, phase and aspect,
+- four meters (condition, extent, wild magic, corruption),
+- fifteen hazard cards with year and severity,
+- four cycle cards with phase, harvest/regeneration window, rotations and
+  reward line,
+- one rotating order card with progress, remaining years, goal and reward,
+- species roster, rare community, 24 field notes in six stages and
+  fifteen relic layers,
+- ten goods with stock and sale,
+- real action buttons with cost and reason,
+- site record and field guide 1.2.23.2–16.
 
-Die Karten sind standardmäßig geschlossen; nur die erste öffnet sich. Das hält
-den DOM-Aufwand auch im späten Spiel begrenzt. Nach einer Aktion bleibt die
-zuletzt geöffnete Karte offen, damit ihr Ergebnis an derselben Stelle sichtbar
-ist. Direkt über der Aktionsleiste steht die letzte Entscheidung mit Jahr, Art
-und vollem Ergebnistext; der vollständige Verlauf bleibt darunter im
+The cards are closed by default; only the first one opens. That keeps
+the DOM cost bounded even in the late game. After an action the
+last opened card stays open, so its result is visible in the same place.
+Directly above the action bar stands the last decision with year, kind
+and full result text; the full history stays below in the
 SITE RECORD.
 
-### Smartphone und Querformat
+### Smartphone and landscape
 
-Unter 641 px wird die 29-teilige Registerleiste zu einem nativen
-Auswahlfeld; der Dialog nutzt fast die volle Viewport-Höhe und der Banner
-schrumpft. Das gilt auch für kurze Querformate bis 960 px Breite, wo die
-Registerleiste sonst den gesamten Scrollport verbrauchen würde.
+Below 641 px the 29-part register bar becomes a native
+select field; the dialog uses almost the full viewport height and the banner
+shrinks. That also applies to short landscape formats up to 960 px wide, where the
+register bar would otherwise use the whole scrollport.
 
-Die Aktionsleiste steht direkt nach Condition, Ausdehnung, Klima und Phase,
-nicht erst unter Arten, Gütern und Geschichte. Alle Frontier-Schaltflächen sind
-mindestens 44×44 CSS-Pixel groß, auch auf Desktop und bei den Ketten- und
-Feldnotiz-Aktionen. Auf schmalen Viewports wird der Field Guide einspaltig, und
-Karten- sowie Guide-Texte wachsen auf 10–12 px. Lange Site-Namen, Klima-Analogien und Hinweise umbrechen statt
-abgeschnitten zu werden; deaktivierte Aktionen behalten einen lesbaren
-Kontrast und den sichtbaren Jahresgrund.
+The action bar stands directly after condition, extent, climate and phase,
+not below species, goods and history. All frontier buttons are
+at least 44×44 CSS pixels, also on desktop and for the chain and
+field-note actions. On narrow viewports the field guide becomes single-column, and
+card and guide texts grow to 10–12 px. Long site names, climate analogues and hints wrap instead of
+being cut off; disabled actions keep a readable
+contrast and the visible yearly reason.
 
-## 8. Verifikation
+## 8. Verification
 
-- `tests/systems/biome-frontiers.test.js` — **15 Tests**: Katalog
-  (30/15/15/10/15/24, sechs Stufen, vier Zyklen, drei Aufträge), 15 Sites,
-  Aktionen, Jahres-Sperre, Katastrophe/Revival, Klima-Analogie, Atlas-Kopplung,
-  Feldnotizen, Stufen-Gating mit einmaliger T2-Belohnung, Auftrag genau einmal
-  und Periodenwechsel, Save-Roundtrip, Zyklus- und Cross-System-Effekte,
-  25-Jahres-Determinismus, 300-Jahres-Soak, Action-Begründungen.
-- `tests/browser/biome-frontiers-ui.mjs` — Desktop/Tablet-Spielerpfad: 15
-  Karten, **450 Kohorten, 225 Spezialisten, 225 Hazards, 150 Güter, 360
-  Feldnotizen**, 15 Guide-Punkte, Survey mit Auftragskarte, Deep Survey,
-  Conservation, Restoration, Stufe 1 → Stufe 2, genau eine T2-Belohnung, vier
-  Zyklen, echter Save/Reload über `#save-btn` und `#continue-game-btn`,
-  Layout-Audit und Screenshots.
-- `tests/browser/biome-frontiers-mobile.mjs` — Smartphone-Referenz auf
-  360×640, 390×844 und 414×896 sowie 640×360, 844×390 und 896×414: alle 15
-  Guide-Punkte werden einzeln gelesen, jede Site-Karte geöffnet und geschlossen
-  und alle acht Aktionen (Survey, Deep Survey, Conservation, Restoration,
-  Revival, Harvest, Stabilisation, Verkauf) über echte Touch-Ziele ausgeführt.
-  Zusätzlich läuft auf jedem Viewport die Kette Stufe 1 → Stufe 2, die
-  Auftragskarte wird nach der Survey geprüft und alle vier Zyklen werden
-  gelesen; auf 640×360 wird der Fortschritt gespeichert, neu geladen und
-  unverändert wiedergefunden. Die Basisprüfung umfasst 18 Checks und 12
-  Screenshots; nur 640×360 führt zusätzlich den Save/Reload-Check aus und
-  erreicht deshalb 19 Checks und 13 Screenshots. Der `lazyBodies`-Check prüft,
-  dass ein frisch gerendertes Register nur den offenen Standortkörper hält und
-  ein geschlossener Standort ihn beim Öffnen nachlädt. Der Test prüft beide
-  Sollzahlen explizit, damit kein unvollständiger Viewport als PASS zählt.
-  44-px-Ziele, Textumbruch, Scrollport, Überlappung, Konsolen- und Assetfehler
-  werden pro Breite geprüft.
-- `tests/browser/biome-frontiers-fieldwork-all.mjs` — vollständiger
-  Spieler-Durchlauf über alle 15 Biome und alle sieben Viewports
-  (1440×900 sowie die sechs mobilen Größen). Pro Biome werden Survey, Deep
-  Survey, vier Signaturstufen, alle fünf Feldnotizen, alle sechs
-  Auftragsschritte und beide Identitätszyklen ausschließlich über echte
-  Panel-Buttons ausgeführt. Jede Feldnotiz und jeder Auftragsschritt wird mit
-  Ressourcen vorher/nachher, deutschem Tooltip, sichtbarer Belohnung und
-  exaktem Soll-Delta protokolliert; Voraussetzungen werden negativ mit Grund
-  und positiv über den weiteren Spielweg geprüft. Beide Identitätszyklen
-  laufen durch echte Jahreswechsel bis Harvest, Regeneration und vollständige
-  Rotation; der Bericht enthält pro Familie alle Stufen, Beträge und
-  Zykluszähler.
-- **Ladeverhalten (ab 3.95.2):** Geschlossene Standortkarten halten nur ihre
-  Zusammenfassung im DOM; der Körper entsteht beim ersten Öffnen aus dem
-  aktuellen Schnappschuss. Gemessen mit 4× CPU-Drosselung auf 390×844:
-  **1.123 statt 13.050 Knoten**, **76 statt 758 KB** Register-Markup und
-  **12,5 s statt 37,8 s** bis zum vollständigen Register; alle fünfzehn Karten
-  einmal zu öffnen kostet **1,6 s**. Die drei Browser-Referenzen öffnen die
-  Standorte vor dem Zählen der Körperinhalte, sodass alle Sollzahlen
-  unverändert geprüft werden.
-- `scripts/biome-frontiers-soak.mjs` — drei Seeds × 300 Jahre, Bound- und
-  Finite-Prüfung, JSON-Bericht.
-- `npm run spec:audit` — Sektion `1.2.23.2-16` ohne offene Punkte.
+- `tests/systems/biome-frontiers.test.js` — **15 tests**: catalogue
+  (30/15/15/10/15/24, six stages, four cycles, three orders), 15 sites,
+  actions, yearly lock, catastrophe/revival, climate analogue, atlas coupling,
+  field notes, stage gating with a one-time T2 reward, order exactly once
+  and period change, save roundtrip, cycle and cross-system effects,
+  25-year determinism, 300-year soak, action reasons.
+- `tests/browser/biome-frontiers-ui.mjs` — desktop/tablet player path: 15
+  cards, **450 cohorts, 225 specialists, 225 hazards, 150 goods, 360
+  field notes**, 15 guide points, survey with order card, deep survey,
+  conservation, restoration, stage 1 → stage 2, exactly one T2 reward, four
+  cycles, real save/reload through `#save-btn` and `#continue-game-btn`,
+  layout audit and screenshots.
+- `tests/browser/biome-frontiers-mobile.mjs` — smartphone reference at
+  360×640, 390×844 and 414×896 plus 640×360, 844×390 and 896×414: all 15
+  guide points are read one by one, every site card opened and closed
+  and all eight actions (survey, deep survey, conservation, restoration,
+  revival, harvest, stabilisation, sale) run through real touch targets.
+  In addition the chain stage 1 → stage 2 runs on every viewport, the
+  order card is checked after the survey and all four cycles are
+  read; at 640×360 the progress is saved, reloaded and
+  found unchanged. The base check covers 18 checks and 12
+  screenshots; only 640×360 also runs the save/reload check and therefore
+  reaches 19 checks and 13 screenshots. The `lazyBodies` check verifies
+  that a freshly rendered register holds only the open site body and
+  a closed site reloads it on opening. The test checks both
+  target numbers explicitly, so no incomplete viewport counts as PASS.
+  44-px targets, text wrapping, scrollport, overlap, console and asset errors
+  are checked per width.
+- `tests/browser/biome-frontiers-fieldwork-all.mjs` — full
+  player run over all 15 biomes and all seven viewports
+  (1440×900 plus the six mobile sizes). Per biome, survey, deep
+  survey, four signature stages, all five field notes, all six
+  order steps and both identity cycles run only through real
+  panel buttons. Every field note and every order step is logged with
+  resources before/after, visible tooltip, visible reward and
+  exact target delta; requirements are checked negatively with a reason
+  and positively through the further game path. Both identity cycles
+  run through real year changes to harvest, regeneration and full
+  rotation; the report holds all stages, amounts and
+  cycle counters per family.
+- **Load behaviour (from 3.95.2):** closed site cards keep only their
+  summary in the DOM; the body is built on first opening from the
+  current snapshot. Measured with 4× CPU throttling at 390×844:
+  **1,123 instead of 13,050 nodes**, **76 instead of 758 KB** register markup and
+  **12.5 s instead of 37.8 s** to the full register; opening all fifteen cards
+  once costs **1.6 s**. The three browser references open the
+  sites before counting the body contents, so all target numbers are
+  still checked unchanged.
+- `scripts/biome-frontiers-soak.mjs` — three seeds × 300 years, bound and
+  finite checks, JSON report.
+- `npm run spec:audit` — section `1.2.23.2-16` with no open points.
 
 ## 9. Guardrails
 
-1. Der Katalog ist reine Daten: kein Code, DOM, URL oder Save-Mutation aus einer
-   Familiendefinition.
-2. Eine Site pro Familie, 15 insgesamt; alle Arrays sind begrenzt (30 Arten, 15
-   Spezialisten, 15 Hazards, 10 Güter, 24 Feldnotizen in 6 Stufen, 4 Zyklen, 3
-   Aufträge, 12 Verlaufszeilen, 15 Relikt-Schichten).
-3. Der Jahrespass läuft einmal in der bestehenden Jahreskette.
-4. Deterministische Hashes aus Seed, Site und Jahr; kein Verbrauch des
-   gemeinsamen Gameplay-RNG.
-5. Additives `state.biomeFrontiers`; Save-Schema 15 bleibt gültig.
-6. Jede Aktion kostet echte Ressourcen und beachtet eine Aktion pro Site/Jahr.
-7. Condition, Extent, Magie und Korruption bleiben 0–100; eine vanished Site
-   behält Geschichte und Relikt-Schichten und ist mit höheren Kosten revivbar.
+1. The catalogue is pure data: no code, DOM, URL or save mutation from a
+   family definition.
+2. One site per family, 15 in total; all arrays are bounded (30 species, 15
+   specialists, 15 hazards, 10 goods, 24 field notes in 6 stages, 4 cycles, 3
+   orders, 12 history rows, 15 relic layers).
+3. The yearly pass runs once in the existing yearly chain.
+4. Deterministic hashes from seed, site and year; no use of the
+   shared gameplay RNG.
+5. Additive `state.biomeFrontiers`; save schema 15 stays valid.
+6. Every action costs real resources and respects one action per site/year.
+7. Condition, extent, magic and corruption stay 0–100; a vanished site
+   keeps its history and relic layers and can be revived at higher cost.

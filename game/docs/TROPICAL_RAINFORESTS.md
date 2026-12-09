@@ -1,18 +1,22 @@
-# Tropische Regenwälder (1.2.4)
+# Tropical rainforests (1.2.4)
 
-Diese Phase erweitert das bestehende deterministische Waldsystem um einen vollständigen tropischen Regenwald. Es gibt **kein zweites Ökosystem**: Klima, Stand, Ressourcen, Fauna, Sammelwirtschaft, Gesundheit, Rendering und Save-Pfad bleiben gemeinsam. Alle 65 Anforderungen sind als abgeleitete Stand-Eigenschaften, echte Güter, Fauna, Gefahren und Landnutzung vorhanden.
+This phase extends the existing deterministic forest system with a complete
+tropical rainforest. There is **no second ecosystem**: climate, stand,
+resources, fauna, gathering economy, health, rendering and the save path stay
+shared. All 65 requirements exist as derived stand properties, real goods,
+fauna, hazards and land use.
 
-## Klima
+## Climate
 
-`tropical` ergänzt die fünf bestehenden Klimazonen. Es liefert:
+`tropical` joins the five existing climate zones. It supplies:
 
-- eine warme, feuchte Temperatur- und Feuchtigkeitsbasis,
-- eine eigene Terrainpalette mit tiefem Grün, Schwarzwasser und jungen Alluvialböden,
-- immergrüne Kronen ohne temperierte Laubfärbung oder Schnee,
-- 72 % Regen und 28 % klar, ohne Schneegewicht,
-- dieselben 400-Tage-Jahreszeiten und dieselbe Wetter- und Lichtpipeline.
+- a warm, humid temperature and moisture base,
+- its own terrain palette with deep green, black water and young alluvial soils,
+- evergreen crowns without temperate leaf colour or snow,
+- 72% rain and 28% clear, with no snow weight,
+- the same 400-day seasons and the same weather and light pipeline.
 
-## Arten (13)
+## Species (13)
 
 - **Kapok tree** (`kapok`, Ceiba pentandra) — buttressed large-leaved, Kapok fibre, Stingless-bee honey, herbs, Orchids
 - **Mahogany** (`mahogany`, Swietenia macrophylla) — buttressed medium-leaved, Mahogany, honey, herbs, Tagua nuts
@@ -28,9 +32,10 @@ Diese Phase erweitert das bestehende deterministische Waldsystem um einen vollst
 - **Mangosteen** (`mangosteen`, Garcinia mangostana) — large-leaved, Mangosteen, Rambutan, Durian, herbs
 - **Sandalwood** (`sandalwood`, Santalum album) — small-leaved, Sandalwood, Sandalwood oil, Agarwood, Orchids
 
-Die 13 Arten werden nach den 20 temperierten Arten angehängt. Alle bestehenden Save-Indizes bleiben unverändert.
+The 13 species are appended after the 20 temperate species. All existing save
+indices stay unchanged.
 
-## Formationen (12)
+## Formations (12)
 
 - **Emergent Rainforest** (`tropical-emergent`, Index 40) — Giant kapok, ironwood and Brazil-nut crowns above a closed lower canopy
 - **Lowland Rainforest** (`tropical-canopy`, Index 41) — A layered broadleaf canopy of mahogany, rubber, palms and shade-tolerant saplings
@@ -45,143 +50,194 @@ Die 13 Arten werden nach den 20 temperierten Arten angehängt. Alle bestehenden 
 - **Riverbank Forest** (`tropical-riverbank`, Index 50) — A ribbon of figs, palms and bamboo along a river, with a canoe landing and rich alluvium
 - **Abandoned Plantation** (`tropical-plantation`, Index 51) — Cacao, rubber and palm rows escaping into a young rainforest understorey
 
-Die zwölf Formationen liegen als Indizes 40–51 nach den 39 bestehenden Formationen. `forestTypeIndex('tropical-emergent') === 40`; ältere Ressourcen-Saves behalten ihre Bedeutung.
+The twelve formations sit as indices 40–51 after the 39 existing formations.
+`forestTypeIndex('tropical-emergent') === 40`; older resource saves keep their
+meaning.
 
-## 65-Punkte-Abdeckung
+## 65-point coverage
 
-Jede Zeile ist eine eigene Anforderung. Der Wert wird pro Stand deterministisch aus Klima, Feuchte, Höhe, Bestand, Alter, Licht und Artenmischung abgeleitet und ist über `forestSurveyAt()` sichtbar. Kein tropischer Punkt benötigt einen separaten Save-Zähler.
+Each row is its own requirement. The value is derived per stand
+deterministically from climate, moisture, elevation, stock, age, light and
+species mix, and is visible through `forestSurveyAt()`. No tropical point needs
+a separate save counter.
 
-| ID | Anforderung | Datenfeld | Nachweis |
+| ID | Requirement | Data field | Evidence |
 | --- | --- | --- | --- |
-| 1.2.4.1 | Riesige tropische Laubbäume mit breiten Kronen | `largeBroadleafCanopy` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
-| 1.2.4.2 | Bäume mit gewaltigen Brettwurzeln | `buttressRoots` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
-| 1.2.4.3 | Unterschiedliche Stammformen und Rindenstrukturen | `trunkBarkVariety` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
-| 1.2.4.4 | Hohe Baumriesen über dem Kronendach | `emergentGiants` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
-| 1.2.4.5 | Kleinere Bäume in unteren Vegetationsschichten | `lowerTrees` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
-| 1.2.4.6 | Baumarten mit unterschiedlichen Blattgrößen | `leafSizeVariety` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
-| 1.2.4.7 | Blühende und fruchttragende Baumarten | `floweringFruitingTrees` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
-| 1.2.4.8 | Seltene und besonders alte Urwaldbäume | `rareAncientTrees` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
-| 1.2.4.9 | Bodenschicht mit Farnen, Moosen und kleinen Pflanzen | `groundFernsMosses` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
-| 1.2.4.10 | Dichte Strauch- und Jungbaumschicht | `denseShrubSaplings` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
-| 1.2.4.11 | Unteres und oberes Kronendach | `layeredCanopy` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
-| 1.2.4.12 | Einzelne Baumriesen über dem Kronendach | `scatteredEmergents` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
-| 1.2.4.13 | Lianen und Kletterpflanzen | `lianas` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
-| 1.2.4.14 | Epiphyten und Aufsitzerpflanzen | `epiphytes` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
-| 1.2.4.15 | Riesige Farne | `giantFerns` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
-| 1.2.4.16 | Orchideen und Bromelien | `orchidsBromeliads` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
-| 1.2.4.17 | Große Blattpflanzen | `largeLeafPlants` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
-| 1.2.4.18 | Tropische Palmen | `palms` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
-| 1.2.4.19 | Fruchttragende Sträucher | `fruitingShrubs` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
-| 1.2.4.20 | Fleischfressende Pflanzen | `carnivorousPlants` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
-| 1.2.4.21 | Giftige und medizinisch nutzbare Pflanzen | `poisonousMedicinalPlants` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
-| 1.2.4.22 | Seltene Pflanzenarten mit besonderen Eigenschaften | `rareSpecialistPlants` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
-| 1.2.4.23 | Stark verwitterte und ausgewaschene Böden | `weatheredLeachedSoil` | `stand.tropical.soil`, `ground` |
-| 1.2.4.24 | Feuchte, dunkle Waldböden | `darkWetSoil` | `stand.tropical.soil`, `ground` |
-| 1.2.4.25 | Oberflächliche Wurzelsysteme | `surfaceRoots` | `stand.tropical.soil`, `ground` |
-| 1.2.4.26 | Verrottende Pflanzenmasse | `decayingMatter` | `stand.tropical.soil`, `ground` |
-| 1.2.4.27 | Wasseransammlungen und kleine Tümpel | `pools` | `stand.tropical.soil`, `ground` |
-| 1.2.4.28 | Unterschiedliche Bodenfeuchtigkeit | `soilMoistureVariety` | `stand.tropical.soil`, `ground` |
-| 1.2.4.29 | Flussnahe Überschwemmungsgebiete | `floodplain` | `stand.tropical.soil`, `ground` |
-| 1.2.4.30 | Häufige starke Regenfälle | `heavyRain` | `stand.tropical.water`, `weatherWeights` |
-| 1.2.4.31 | Dauerhaft hohe Luftfeuchtigkeit | `highHumidity` | `stand.tropical.water`, `weatherWeights` |
-| 1.2.4.32 | Kleine Wasserläufe und Bäche | `streams` | `stand.tropical.water`, `weatherWeights` |
-| 1.2.4.33 | Große Flüsse und Nebenarme | `largeRivers` | `stand.tropical.water`, `weatherWeights` |
-| 1.2.4.34 | Temporäre Überschwemmungen | `temporaryFloods` | `stand.tropical.water`, `weatherWeights` |
-| 1.2.4.35 | Wasserfälle und natürliche Wasserbecken | `waterfallsPools` | `stand.tropical.water`, `weatherWeights` |
-| 1.2.4.36 | Nebel und Dunst zwischen Baumkronen | `canopyMist` | `stand.tropical.water`, `weatherWeights` |
-| 1.2.4.37 | Affen und baumbewohnende Säugetiere | `monkeys` | `stand.tropical.features[id]`, `fauna`, `forestFaunaFor` |
-| 1.2.4.38 | Große Raubkatzen | `bigCats` | `stand.tropical.features[id]`, `fauna`, `forestFaunaFor` |
-| 1.2.4.39 | Tropische Vögel mit auffälligem Gefieder | `tropicalBirds` | `stand.tropical.features[id]`, `fauna`, `forestFaunaFor` |
-| 1.2.4.40 | Schlangen, Echsen und Amphibien | `reptilesAmphibians` | `stand.tropical.features[id]`, `fauna`, `forestFaunaFor` |
-| 1.2.4.41 | Zahlreiche Insektenarten | `insects` | `stand.tropical.features[id]`, `fauna`, `forestFaunaFor` |
-| 1.2.4.42 | Fruchtfressende Tiere | `frugivores` | `stand.tropical.features[id]`, `fauna`, `forestFaunaFor` |
-| 1.2.4.43 | Spezialisierte Arten mit begrenzten Verbreitungsgebieten | `restrictedSpecies` | `stand.tropical.features[id]`, `fauna`, `forestFaunaFor` |
-| 1.2.4.44 | Tropische Edelhölzer | `tropicalHardwoods` | `stand.tropical.features[id]`, `goods`, `FOREST_GOODS` |
-| 1.2.4.45 | Früchte und Nüsse | `fruitsNuts` | `stand.tropical.features[id]`, `goods`, `FOREST_GOODS` |
-| 1.2.4.46 | Gewürze und aromatische Pflanzen | `spices` | `stand.tropical.features[id]`, `goods`, `FOREST_GOODS` |
-| 1.2.4.47 | Medizinische Pflanzen | `medicinalPlants` | `stand.tropical.features[id]`, `goods`, `FOREST_GOODS` |
-| 1.2.4.48 | Naturfasern und Harze | `fibresResins` | `stand.tropical.features[id]`, `goods`, `FOREST_GOODS` |
-| 1.2.4.49 | Honig und tierische Erzeugnisse | `honeyAnimalProducts` | `stand.tropical.features[id]`, `goods`, `FOREST_GOODS` |
-| 1.2.4.50 | Seltene Naturmaterialien | `rareMaterials` | `stand.tropical.features[id]`, `goods`, `FOREST_GOODS` |
-| 1.2.4.51 | Giftige Pflanzen und Tiere | `poisonousOrganisms` | `stand.tropical.hazard`, `workFactor`, `forest-gathering` |
-| 1.2.4.52 | Tropische Krankheiten | `tropicalDiseases` | `stand.tropical.hazard`, `workFactor`, `forest-gathering` |
-| 1.2.4.53 | Parasiten und Insektenübertragung | `parasitesVectors` | `stand.tropical.hazard`, `workFactor`, `forest-gathering` |
-| 1.2.4.54 | Hohe Luftfeuchtigkeit und schnelle Verderbnis von Vorräten | `spoilage` | `stand.tropical.hazard`, `workFactor`, `forest-gathering` |
-| 1.2.4.55 | Schwierige Fortbewegung durch dichtes Unterholz | `difficultMovement` | `stand.tropical.hazard`, `workFactor`, `forest-gathering` |
-| 1.2.4.56 | Überschwemmungen und Starkregen | `floodStormHazard` | `stand.tropical.hazard`, `workFactor`, `forest-gathering` |
-| 1.2.4.57 | Gefahren durch große Raubtiere | `predatorHazard` | `stand.tropical.hazard`, `workFactor`, `forest-gathering` |
-| 1.2.4.58 | Schlechte Sicht und Orientierung | `visibilityOrientation` | `stand.tropical.hazard`, `workFactor`, `forest-gathering` |
-| 1.2.4.59 | Kleine Siedlungen an Flüssen und Lichtungen | `settlements` | `stand.tropical.landUse`, `clearance`, `regrowth` |
-| 1.2.4.60 | Landwirtschaft in geeigneten Gebieten | `agriculture` | `stand.tropical.landUse`, `clearance`, `regrowth` |
-| 1.2.4.61 | Plantagen und spezielle Nutzpflanzen | `plantations` | `stand.tropical.landUse`, `clearance`, `regrowth` |
-| 1.2.4.62 | Jagd, Fischfang und Sammelwirtschaft | `huntingFishingGathering` | `stand.tropical.landUse`, `clearance`, `regrowth` |
-| 1.2.4.63 | Flussbasierte Handelsrouten | `riverTrade` | `stand.tropical.landUse`, `clearance`, `regrowth` |
-| 1.2.4.64 | Rodung und langfristige ökologische Folgen | `clearance` | `stand.tropical.landUse`, `clearance`, `regrowth` |
-| 1.2.4.65 | Wiederbewaldung aufgegebener Nutzflächen | `regrowth` | `stand.tropical.landUse`, `clearance`, `regrowth` |
+| 1.2.4.1 | Giant tropical broadleaf trees with wide crowns | `largeBroadleafCanopy` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
+| 1.2.4.2 | Trees with enormous buttress roots | `buttressRoots` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
+| 1.2.4.3 | Different trunk forms and bark structures | `trunkBarkVariety` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
+| 1.2.4.4 | Tall giants above the canopy | `emergentGiants` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
+| 1.2.4.5 | Smaller trees in lower vegetation layers | `lowerTrees` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
+| 1.2.4.6 | Tree species with different leaf sizes | `leafSizeVariety` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
+| 1.2.4.7 | Flowering and fruiting tree species | `floweringFruitingTrees` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
+| 1.2.4.8 | Rare and especially old primary-forest trees | `rareAncientTrees` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
+| 1.2.4.9 | Ground layer with ferns, mosses and small plants | `groundFernsMosses` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
+| 1.2.4.10 | Dense shrub and sapling layer | `denseShrubSaplings` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
+| 1.2.4.11 | Lower and upper canopy | `layeredCanopy` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
+| 1.2.4.12 | Single giants above the canopy | `scatteredEmergents` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
+| 1.2.4.13 | Lianas and climbing plants | `lianas` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
+| 1.2.4.14 | Epiphytes and perching plants | `epiphytes` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
+| 1.2.4.15 | Giant ferns | `giantFerns` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
+| 1.2.4.16 | Orchids and bromeliads | `orchidsBromeliads` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
+| 1.2.4.17 | Large-leaved plants | `largeLeafPlants` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
+| 1.2.4.18 | Tropical palms | `palms` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
+| 1.2.4.19 | Fruiting shrubs | `fruitingShrubs` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
+| 1.2.4.20 | Carnivorous plants | `carnivorousPlants` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
+| 1.2.4.21 | Poisonous and medicinal plants | `poisonousMedicinalPlants` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
+| 1.2.4.22 | Rare plant species with special properties | `rareSpecialistPlants` | `stand.tropical.features[id]`, `plants`, `canopyStrata` |
+| 1.2.4.23 | Heavily weathered and leached soils | `weatheredLeachedSoil` | `stand.tropical.soil`, `ground` |
+| 1.2.4.24 | Damp, dark forest soils | `darkWetSoil` | `stand.tropical.soil`, `ground` |
+| 1.2.4.25 | Surface root systems | `surfaceRoots` | `stand.tropical.soil`, `ground` |
+| 1.2.4.26 | Decaying plant matter | `decayingMatter` | `stand.tropical.soil`, `ground` |
+| 1.2.4.27 | Water pools and small ponds | `pools` | `stand.tropical.soil`, `ground` |
+| 1.2.4.28 | Different soil moisture | `soilMoistureVariety` | `stand.tropical.soil`, `ground` |
+| 1.2.4.29 | Floodplains near rivers | `floodplain` | `stand.tropical.soil`, `ground` |
+| 1.2.4.30 | Frequent heavy rainfall | `heavyRain` | `stand.tropical.water`, `weatherWeights` |
+| 1.2.4.31 | Permanently high humidity | `highHumidity` | `stand.tropical.water`, `weatherWeights` |
+| 1.2.4.32 | Small watercourses and streams | `streams` | `stand.tropical.water`, `weatherWeights` |
+| 1.2.4.33 | Large rivers and side arms | `largeRivers` | `stand.tropical.water`, `weatherWeights` |
+| 1.2.4.34 | Temporary floods | `temporaryFloods` | `stand.tropical.water`, `weatherWeights` |
+| 1.2.4.35 | Waterfalls and natural water basins | `waterfallsPools` | `stand.tropical.water`, `weatherWeights` |
+| 1.2.4.36 | Mist and haze between the crowns | `canopyMist` | `stand.tropical.water`, `weatherWeights` |
+| 1.2.4.37 | Monkeys and arboreal mammals | `monkeys` | `stand.tropical.features[id]`, `fauna`, `forestFaunaFor` |
+| 1.2.4.38 | Large big cats | `bigCats` | `stand.tropical.features[id]`, `fauna`, `forestFaunaFor` |
+| 1.2.4.39 | Tropical birds with striking plumage | `tropicalBirds` | `stand.tropical.features[id]`, `fauna`, `forestFaunaFor` |
+| 1.2.4.40 | Snakes, lizards and amphibians | `reptilesAmphibians` | `stand.tropical.features[id]`, `fauna`, `forestFaunaFor` |
+| 1.2.4.41 | Many insect species | `insects` | `stand.tropical.features[id]`, `fauna`, `forestFaunaFor` |
+| 1.2.4.42 | Fruit-eating animals | `frugivores` | `stand.tropical.features[id]`, `fauna`, `forestFaunaFor` |
+| 1.2.4.43 | Specialist species with small ranges | `restrictedSpecies` | `stand.tropical.features[id]`, `fauna`, `forestFaunaFor` |
+| 1.2.4.44 | Tropical hardwoods | `tropicalHardwoods` | `stand.tropical.features[id]`, `goods`, `FOREST_GOODS` |
+| 1.2.4.45 | Fruits and nuts | `fruitsNuts` | `stand.tropical.features[id]`, `goods`, `FOREST_GOODS` |
+| 1.2.4.46 | Spices and aromatic plants | `spices` | `stand.tropical.features[id]`, `goods`, `FOREST_GOODS` |
+| 1.2.4.47 | Medicinal plants | `medicinalPlants` | `stand.tropical.features[id]`, `goods`, `FOREST_GOODS` |
+| 1.2.4.48 | Natural fibres and resins | `fibresResins` | `stand.tropical.features[id]`, `goods`, `FOREST_GOODS` |
+| 1.2.4.49 | Honey and animal products | `honeyAnimalProducts` | `stand.tropical.features[id]`, `goods`, `FOREST_GOODS` |
+| 1.2.4.50 | Rare natural materials | `rareMaterials` | `stand.tropical.features[id]`, `goods`, `FOREST_GOODS` |
+| 1.2.4.51 | Poisonous plants and animals | `poisonousOrganisms` | `stand.tropical.hazard`, `workFactor`, `forest-gathering` |
+| 1.2.4.52 | Tropical diseases | `tropicalDiseases` | `stand.tropical.hazard`, `workFactor`, `forest-gathering` |
+| 1.2.4.53 | Parasites and insect transmission | `parasitesVectors` | `stand.tropical.hazard`, `workFactor`, `forest-gathering` |
+| 1.2.4.54 | High humidity and fast spoilage of stores | `spoilage` | `stand.tropical.hazard`, `workFactor`, `forest-gathering` |
+| 1.2.4.55 | Difficult movement through dense undergrowth | `difficultMovement` | `stand.tropical.hazard`, `workFactor`, `forest-gathering` |
+| 1.2.4.56 | Floods and heavy rain | `floodStormHazard` | `stand.tropical.hazard`, `workFactor`, `forest-gathering` |
+| 1.2.4.57 | Danger from large predators | `predatorHazard` | `stand.tropical.hazard`, `workFactor`, `forest-gathering` |
+| 1.2.4.58 | Poor sight and orientation | `visibilityOrientation` | `stand.tropical.hazard`, `workFactor`, `forest-gathering` |
+| 1.2.4.59 | Small settlements on rivers and clearings | `settlements` | `stand.tropical.landUse`, `clearance`, `regrowth` |
+| 1.2.4.60 | Agriculture in suitable areas | `agriculture` | `stand.tropical.landUse`, `clearance`, `regrowth` |
+| 1.2.4.61 | Plantations and special crops | `plantations` | `stand.tropical.landUse`, `clearance`, `regrowth` |
+| 1.2.4.62 | Hunting, fishing and gathering | `huntingFishingGathering` | `stand.tropical.landUse`, `clearance`, `regrowth` |
+| 1.2.4.63 | River-based trade routes | `riverTrade` | `stand.tropical.landUse`, `clearance`, `regrowth` |
+| 1.2.4.64 | Clearance and long-term ecological consequences | `clearance` | `stand.tropical.landUse`, `clearance`, `regrowth` |
+| 1.2.4.65 | Reforestation of abandoned land | `regrowth` | `stand.tropical.landUse`, `clearance`, `regrowth` |
 
-Die Tests prüfen zusätzlich, dass jede der zwölf Formationen wirklich generiert wird, alle 65 IDs vorhanden sind, die 13 Arten eigene Hölzer besitzen, tropische Güter auch im Winter verfügbar bleiben, die Schneehöhe immer 0 ist, die Landnutzung Siedlung/Acker/Plantagen/Wiederbewuchs erzeugen kann und ein Stand über einen erneuten Lauf byte-gleich bleibt.
+The tests also check that each of the twelve formations really generates, all
+65 IDs exist, the 13 species have their own timbers, tropical goods stay
+available in winter, snow depth is always 0, land use can create
+settlement/field/plantation/regrowth, and a stand stays byte-identical across a
+second run.
 
-## Wasser, Böden und Gefahren
+## Water, soils and hazards
 
-- **Böden:** tief verwitterte Latosole und ausgelaugte Upland-Oxisole, dunkle Feuchthumusauflagen, flächige Wurzeln, Falllaub und Totholz. Auenformationen wechseln auf jungen Alluviumboden.
-- **Wasser:** ganzjährig hohe Feuchte, Bäche, Flüsse, temporäre Überschwemmungen, Tümpel, Wasserfälle und Nebel. Die bestehende Hydrology- und Wetterpipeline bleibt die einzige Quelle. Sichtbar sind vor allem Sumpftümpel, Ufer, Nebel und die Auen-/Uferfärbung; die 2D-Kachelwelt zeichnet keine durchgehende Flußgeometrie über Kachelgrenzen.
-- **Gefahren:** Krankheits-, Parasiten-, Gift- und Raubtierrisiko, Sturm/Flut, schnelle Verderbnis, dichter Unterwuchs und reduzierte Sicht. Beim Sammeln ruft `tropicalExposure()` die bestehende Gesundheitslogik auf: Krankheit startet einen normalen Ausbruch, Parasiten/Gift/Raubtiere verursachen Genesungszeiten, Sturm kostet Nahrung und Moral. `spoilForestGoods()` lässt verderbliche Sammelgüter täglich altern; `getForestMovementFactorAt()` macht den Unterwuchs zu einem echten Bewegungskostenfaktor für Siedler und Träger.
-- **Medizin:** `quinine-bark`, `fever-bark`, `cat-claw`, `copaiba-oil` und `ipecac` sind echte Sammelgüter. Sie gelangen über `forestDeliveryChannel()` und `addMedicineStock()` in den öffentlichen Medizinvoorrat und werden von `applyHerbalRemedy()` verbraucht.
+- **Soils:** deeply weathered latosols and leached upland oxisols, dark humid
+  humus layers, spreading roots, leaf litter and deadwood. Floodplain
+  formations switch to young alluvial soil.
+- **Water:** year-round high moisture, streams, rivers, temporary floods,
+  ponds, waterfalls and mist. The existing hydrology and weather pipeline stays
+  the only source. What is visible is mainly swamp pools, banks, mist and the
+  floodplain/bank colouring; the 2D tile world does not draw continuous river
+  geometry across tile borders.
+- **Hazards:** disease, parasite, poison and predator risk, storm/flood, fast
+  spoilage, dense undergrowth and reduced sight. When gathering,
+  `tropicalExposure()` calls the existing health logic: disease starts a normal
+  outbreak, parasites/poison/predators cause recovery times, storm costs food
+  and morale. `spoilForestGoods()` ages perishable gathered goods daily;
+  `getForestMovementFactorAt()` turns the undergrowth into a real movement cost
+  factor for settlers and porters.
+- **Medicine:** `quinine-bark`, `fever-bark`, `cat-claw`, `copaiba-oil` and
+  `ipecac` are real gathered goods. They enter the public medicine store
+  through `forestDeliveryChannel()` and `addMedicineStock()` and are consumed
+  by `applyHerbalRemedy()`.
 
-## Landnutzung
+## Land use
 
-Flußnahe Auen und Uferwälder können kleine Siedlungen, Bootsanleger, Ackerflächen und Flusshandel tragen. Aufgegebene Plantagen und Sekundärwälder führen zu Rodungsdruck und Wiederbewuchs. Die Landnutzung erzeugt echte Waren: Ackerfrüchte und Siedlungsgüter werden Nahrung bzw. Medizin, Plantagengüter und Naturmaterialien werden Handelsgut, und `forestDeliveryChannel()` leitet sie in die bestehenden Stadtspeicher. Ein Fluss- oder Uferstand gibt beim Verkauf den `riverTrade`-Bonus. `forestRegrowthFactor()` verrechnet `clearance` und `regrowth` der Sukzession, sodass gerodete Flächen langsamer nachwachsen. Der Renderer zeichnet dafür kleine Pfahlbauten, Feldzeilen, Plantagenreihen, Kanus, Stümpfe und junge Triebe; die Werte bleiben aus dem Stand abgeleitet und werden nicht als neue Karte gespeichert.
+River floodplains and bank forests can carry small settlements, boat landings,
+fields and river trade. Abandoned plantations and secondary forests lead to
+clearance pressure and regrowth. Land use creates real goods: field crops and
+settlement goods become food or medicine, plantation goods and natural
+materials become trade goods, and `forestDeliveryChannel()` routes them into
+the existing city stores. A river or bank stand gives the `riverTrade` bonus on
+sale. `forestRegrowthFactor()` accounts for `clearance` and `regrowth` in
+succession, so cleared land regrows more slowly. The renderer draws small
+stilt houses, field rows, plantation rows, canoes, stumps and young shoots for
+this; the values stay derived from the stand and are not stored as a new map.
 
-## Audit 1.2.4 — Status (11.11.2026)
+## Audit 1.2.4 — status (11.11.2026)
 
-**Pflichtpunkte: 65/65 vorhanden.** Die Daten, Güter, Fauna, Gefahren und
-Landnutzung sind vollständig; in diesem Durchgang wurden die noch fehlenden
-sichtbaren Pfade nachgezogen. Die Abschlussprüfung am 11.11.2026 bestätigt
-65 eindeutige IDs ohne Lücken; Produktionsstand ist Commit `6024ebb`.
+**Required points: 65/65 present.** The data, goods, fauna, hazards and land
+use are complete; this pass added the visible paths that were still missing.
+The final check on 11.11.2026 confirms 65 unique IDs without gaps; the
+production state is commit `6024ebb`.
 
-### In diesem Audit nachgezogen
+### Added in this audit
 
-| Punkte | Ergänzung |
+| Points | Addition |
 | --- | --- |
-| 1.2.4.5, 1.2.4.11 | Eigene mittlere Baumschicht mit kleinen Kronen zwischen Unterwuchs und Kronendach |
-| 1.2.4.8 | Alte Bäume erhalten Baumhöhlen und hängendes Bartmoos |
-| 1.2.4.21 | Medizinpflanzen mit Blüten und eigenem Blattbild |
-| 1.2.4.22 | Seltene Geisterorchidee als eigene, helle Epiphytensilhouette |
-| 1.2.4.25 | Freiliegende Oberflächenwurzeln auf dem Waldboden |
-| 1.2.4.26 | Verrottende Stämme mit Pilzen und Moos |
-| 1.2.4.32–35 | Bach-, Fluß-, Wasserfall- und Flutwerte im Standprofil; sichtbar sind Sumpftümpel, Ufer, Nebel und Auenfärbung |
-| 1.2.4.37–43 | Primaten, Reptilien, Fische und Amphibien haben eigene Canvas-Gruppen; Jaguar/Ozelot erhalten Fellzeichnung, Tukane, Macaws und Harpyien Farben |
-| 1.2.4.51, 1.2.4.53 | Giftpflanzen und Stechmücken-/Parasitenhinweise im Unterwuchs |
-| 1.2.4.51–54 | Gift, Krankheit, Parasiten und Verderbnis lösen über `tropicalExposure()` echte Gesundheitsereignisse aus; Medizin wird als Vorrat eingelagert und verbraucht |
-| 1.2.4.55 | Dichtes Unterholz bremst Siedler und Träger über einen gecachten Bewegungsfaktor |
-| 1.2.4.59–65 | Siedlungs-, Acker- und Plantagengüter, Flusshandelsbonus sowie Sukzession mit `clearance`/`regrowth` |
-| 1.2.4.62–63 | Fischfalle am Flussufer und Kanu-/Handelsspuren |
+| 1.2.4.5, 1.2.4.11 | Own middle tree layer with small crowns between undergrowth and canopy |
+| 1.2.4.8 | Old trees gain tree hollows and hanging beard moss |
+| 1.2.4.21 | Medicinal plants with flowers and their own leaf shape |
+| 1.2.4.22 | Rare ghost orchid as its own bright epiphyte silhouette |
+| 1.2.4.25 | Exposed surface roots on the forest floor |
+| 1.2.4.26 | Rotting trunks with fungi and moss |
+| 1.2.4.32–35 | Stream, river, waterfall and flood values in the stand profile; visible are swamp pools, banks, mist and floodplain colouring |
+| 1.2.4.37–43 | Primates, reptiles, fish and amphibians have their own canvas groups; jaguar/ocelot gain fur markings, toucans, macaws and harpies gain colour |
+| 1.2.4.51, 1.2.4.53 | Poisonous plants and mosquito/parasite hints in the undergrowth |
+| 1.2.4.51–54 | Poison, disease, parasites and spoilage trigger real health events through `tropicalExposure()`; medicine is stored as a reserve and consumed |
+| 1.2.4.55 | Dense undergrowth slows settlers and porters through a cached movement factor |
+| 1.2.4.59–65 | Settlement, field and plantation goods, river trade bonus and succession with `clearance`/`regrowth` |
+| 1.2.4.62–63 | Fish trap on the riverbank and canoe/trade traces |
 
-### Vollständig vorhanden
+### Fully present
 
-- **1.2.4.1–20:** Baumriesen, Brettwurzeln, Stamm-/Rindenvielfalt, Kronenschichten, Blattgrößen, Blüten/Früchte, Urwaldbäume, Bodenfarne/Moose, Strauch-/Jungbaumschicht, Lianen, Epiphyten, Riesenfarn, Orchideen/Bromelien, Großblattpflanzen, Palmen, Fruchtsträucher und Kannenpflanzen.
-- **1.2.4.23–29:** verwitterte Latosole, dunkle Feuchthumusböden, Oberflächenwurzeln, Totholz/Streu, Tümpel, Feuchtevielfalt und Auenböden.
-- **1.2.4.37–50:** alle tropischen Faunengruppen und die Güterpfade für Edelhölzer, Früchte/Nüsse, Gewürze, Medizin, Fasern/Harze, Honig/Tierprodukte und seltene Materialien.
-- **1.2.4.55, 1.2.4.57, 1.2.4.59–63, 1.2.4.65:** Bewegungs-/Sichtdruck, Raubtiergefahr, Siedlungen, Ackerbau, Plantagen, Jagd/Fischfang, Flusshandel und Wiederbewuchs.
+- **1.2.4.1–20:** tree giants, buttress roots, trunk/bark variety, canopy
+  layers, leaf sizes, flowers/fruits, primary-forest trees, ground ferns/mosses,
+  shrub/sapling layer, lianas, epiphytes, giant fern, orchids/bromeliads,
+  large-leaved plants, palms, fruiting shrubs and pitcher plants.
+- **1.2.4.23–29:** weathered latosols, dark humid humus soils, surface roots,
+  deadwood/litter, ponds, moisture variety and floodplain soils.
+- **1.2.4.37–50:** all tropical fauna groups and the goods paths for hardwoods,
+  fruits/nuts, spices, medicine, fibres/resins, honey/animal products and rare
+  materials.
+- **1.2.4.55, 1.2.4.57, 1.2.4.59–63, 1.2.4.65:** movement/sight pressure,
+  predator danger, settlements, agriculture, plantations, hunting/fishing,
+  river trade and regrowth.
 
-### Risiko- und Systempfad statt separater Grafik
+### Risk and system path instead of separate graphics
 
-- **1.2.4.30, 1.2.4.31, 1.2.4.56:** Regen, Feuchte, Sturm und Flut laufen über die bestehende Wetter-, Wasser- und Sichtpipeline.
-- **1.2.4.52–54:** Krankheit und Parasiten starten über `tropicalExposure()` einen Ausbruch im bestehenden Gesundheitssystem; Gift und Raubtiere erzeugen Genesungszeiten, Sturm kostet Nahrung, und Verderbnis läuft über `spoilForestGoods()`. Die tropischen Medizingüter füllen den normalen Medizinvoorrat. Es gibt keine separaten Malaria-/Parasiten-Sprites oder einen zweiten Epidemie-Zähler.
-- **1.2.4.58:** schlechte Sicht ist ein echtes Sichtprofil (`sightRadius`, `visibility`), kein separater Bildfilter.
-- **1.2.4.64:** Rodung ist als `clearance`, Stumpf, Bestandsrückgang und langfristige Sukzession modelliert; `forestRegrowthFactor()` verrechnet `clearance` und `regrowth`, sodass die Jahrzehntfolge auch das Nachwachsen real bremst. Die unmittelbare Folge ist sichtbar, die Langzeitfolge simulationsseitig.
+- **1.2.4.30, 1.2.4.31, 1.2.4.56:** rain, moisture, storm and flood run through
+  the existing weather, water and sight pipeline.
+- **1.2.4.52–54:** disease and parasites start an outbreak in the existing
+  health system through `tropicalExposure()`; poison and predators cause
+  recovery times, storm costs food, and spoilage runs through
+  `spoilForestGoods()`. The tropical medicine goods fill the normal medicine
+  store. There are no separate malaria/parasite sprites or a second epidemic
+  counter.
+- **1.2.4.58:** poor sight is a real sight profile (`sightRadius`,
+  `visibility`), not a separate image filter.
+- **1.2.4.64:** clearance is modelled as `clearance`, stump, stock decline and
+  long-term succession; `forestRegrowthFactor()` accounts for `clearance` and
+  `regrowth`, so the decade sequence also really slows regrowth. The immediate
+  effect is visible; the long-term effect is on the simulation side.
 
-### Offene Restpunkte
+### Open remaining points
 
-**Keine offenen Pflichtpunkte.** Die verbleibende Grenze ist die Darstellungsform:
-Das Spiel ist eine deterministische 2D-Canvas-Welt, keine 3D-Mesh-Welt. Krankheiten,
-Verletzungen und Parasiten laufen über bestehende Gesundheitszustände statt eigener
-Krankheits-Sprites; Fluß- und Bachwerte sind im Standprofil vollständig, werden
-aber nicht als durchgehende Mesh-Hydrologie über Kachelgrenzen gezeichnet. Die
-visuelle Prüfung konzentriert sich deshalb auf klar lesbare Formationen, Kronen,
-Unterwuchs, Sumpf- und Uferwasser statt auf ein zweites Wassersystem.
+**No open required points.** The remaining limit is the form of presentation:
+the game is a deterministic 2D canvas world, not a 3D mesh world. Diseases,
+injuries and parasites run through existing health states instead of their own
+disease sprites; river and stream values are complete in the stand profile but
+are not drawn as continuous mesh hydrology across tile borders. The visual
+check therefore focuses on clearly readable formations, crowns, undergrowth,
+swamp and bank water instead of a second water system.
 
-## Reproduktion
+## Reproduction
 
 ```bash
 cd game
@@ -191,15 +247,27 @@ npm run test:campaign
 npm run test:tropical-reference
 ```
 
-Die Browser-Referenz liegt unter `docs/terrain-reference/tropical-reference.png`, die Jahreszeitenleiste unter `tropical-seasons.png` und die vollständigen Metadaten inklusive aller 65 Werte unter `tropical-reference.json`.
-
+The browser reference is under `docs/terrain-reference/tropical-reference.png`,
+the season strip under `tropical-seasons.png`, and the full metadata including
+all 65 values under `tropical-reference.json`.
 
 ## Verification on this head
 
-- `npm test`: 776/776 pass; syntax and relative imports clean for 107 source files and 189 UI ids.
-- Focused tropical suite: 8/8, including all 65 point ids, all 12 formations, deterministic stand generation and the complete tropical shader palette.
-- Tropical integration suite: 7/7, covering delivery channels, medicine/food/gold delivery, spoilage, land-use goods, movement, succession and health exposure.
-- `npm run test:tropical-reference`: 12/12 formations and four seasonal frames captured on WebKit WebGL at 800 × 800. The metadata records all 65 features for every formation.
-- `npm run test:campaign`: 10,040 ticks, 25 years, 13/13 ambitions, no game over, 0.821 ms per tick.
-- Extended playtest: 100-year campaign 40,040 ticks / 13/13 / 0.823 ms per tick; browser playability 1,200 ticks at 60 FPS with no page or console errors; full Chromium E2E suite passed.
-- Chronicle audit: wildlife and fishing each played through three stages in the real event modal, all four queued rewards drawn, all political faction deltas matched, and both entries recorded in `completedThreads`.
+- `npm test`: 776/776 pass; syntax and relative imports clean for 107 source
+  files and 189 UI ids.
+- Focused tropical suite: 8/8, including all 65 point ids, all 12 formations,
+  deterministic stand generation and the complete tropical shader palette.
+- Tropical integration suite: 7/7, covering delivery channels,
+  medicine/food/gold delivery, spoilage, land-use goods, movement, succession
+  and health exposure.
+- `npm run test:tropical-reference`: 12/12 formations and four seasonal frames
+  captured on WebKit WebGL at 800 × 800. The metadata records all 65 features
+  for every formation.
+- `npm run test:campaign`: 10,040 ticks, 25 years, 13/13 ambitions, no game
+  over, 0.821 ms per tick.
+- Extended playtest: 100-year campaign 40,040 ticks / 13/13 / 0.823 ms per tick;
+  browser playability 1,200 ticks at 60 FPS with no page or console errors;
+  full Chromium E2E suite passed.
+- Chronicle audit: wildlife and fishing each played through three stages in the
+  real event modal, all four queued rewards drawn, all political faction deltas
+  matched, and both entries recorded in `completedThreads`.

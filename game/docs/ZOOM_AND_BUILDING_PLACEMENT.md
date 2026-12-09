@@ -1,68 +1,92 @@
-# Zoomstufen und Kartenplatzierung
+# Zoom levels and map placement
 
-**Stand:** Erste Umsetzung im Hauptbranch `ulmweb-branch`  
-**Spieltexte:** Englisch  
-**Dokumentation:** Deutsch
+**Status:** first implementation on the main branch `ulmweb-branch`  
+**Game text:** English  
+**Documentation:** English
 
-## Fünf Zoomstufen
+## Five zoom levels
 
-Die Kamera besitzt einen stufenlosen Zoom. Die Darstellung wechselt abhängig vom tatsächlichen Zoomfaktor zwischen fünf bewusst unterschiedlichen Detailstufen:
+The camera has continuous zoom. The presentation switches between five
+deliberately different detail levels depending on the actual zoom factor:
 
-| Stufe | Bereich | Darstellung |
+| Level | Range | Presentation |
 |---|---:|---|
-| 1 – Landscape | unter 0,14 | Landschaft und Terrain; einzelne Einheiten und Gebäude werden ausgeblendet |
-| 2 – Districts | 0,14 bis unter 0,55 | Gebäudeflächen als farbige Zonen mit knappen Funktionsbezeichnungen; keine Personen |
-| 3 – Rooftops | 0,55 bis unter 1,55 | Gebäude in Dach-/Draufsicht; Menschen und Gegner als lesbare Aktivitäts- bzw. Einheitensymbole |
-| 4 – Interiors | 1,55 bis unter 4,40 | Gebäudeflächen mit Innenraumdetails, Einrichtung und sichtbaren Personen |
-| 5 – Ground study | ab 4,40 | Waldboden, Waldgüter mit kurzen Labels, Ameisen, Käfer, Schmetterlinge, Bienen und die Tiere des Bestands als Nahstudie |
+| 1 – Landscape | below 0.14 | Landscape and terrain; individual units and buildings are hidden |
+| 2 – Districts | 0.14 to below 0.55 | Building areas as coloured zones with short function labels; no people |
+| 3 – Rooftops | 0.55 to below 1.55 | Buildings in roof/top-down view; people and enemies as readable activity or unit symbols |
+| 4 – Interiors | 1.55 to below 4.40 | Building areas with interior detail, furniture and visible people |
+| 5 – Ground study | from 4.40 | Forest floor, forest goods with short labels, ants, beetles, butterflies, bees and the animals of the stand as a close study |
 
-Die Presets liegen bei `0,09×`, `0,30×`, `0,95×`, `2,40×` und `5,40×`; der maximale Zoom beträgt `7,40×`. Die Ground-study-Stufe ist kein neuer Renderer: Sie erweitert denselben gecachten Terrain-Detaildurchlauf und dieselbe WebGL-Bodenfläche.
+The presets sit at `0.09×`, `0.30×`, `0.95×`, `2.40×` and `5.40×`; the maximum
+zoom is `7.40×`. The ground-study level is not a new renderer: it extends the
+same cached terrain detail pass and the same WebGL ground surface.
 
-Die Schwellenwerte und Zoomgrenzen sind in `core/config.js` definiert. Die reine Klassifizierung, Begrenzung und Interpolation liegt in `core/zoom-model.js`. Die Darstellung selbst gehört zu `presentation/rendering/entities.js`.
+The thresholds and zoom limits are defined in `core/config.js`. The pure
+classification, clamping and interpolation live in `core/zoom-model.js`. The
+presentation itself belongs to `presentation/rendering/entities.js`.
 
-## Kamera und Zoomverhalten
+## Camera and zoom behaviour
 
-- Das Mausrad zoomt zum Mauszeiger statt pauschal zum Kartenmittelpunkt.
-- Während der sanften Zoom-Interpolation wird derselbe Weltpunkt unter dem Cursor gehalten.
-- Die Interpolation ist zeitbasiert und damit weniger von der Bildrate abhängig.
-- Die Kamera wird an den Weltgrenzen gehalten. Ist die Welt kleiner als der sichtbare Bereich, wird sie zentriert.
-- Die fünf Preset-Schaltflächen und die Tasten 1–5 springen auf gut lesbare Beispielwerte der jeweiligen Zoomstufe.
-- Die Zoomspanne reicht weit genug heraus, um die gesamte 160×160-Welt als Landschaft zu sehen.
+- The mouse wheel zooms towards the pointer instead of the map centre.
+- During the smooth zoom interpolation the same world point stays under the
+  cursor.
+- The interpolation is time-based and therefore less dependent on the frame
+  rate.
+- The camera is held at the world edges. If the world is smaller than the
+  visible area, it is centred.
+- The five preset buttons and the keys 1–5 jump to readable example values of
+  the matching zoom level.
+- The zoom range reaches far enough out to see the whole 160×160 world as
+  landscape.
 
-## Drag-and-drop für Karten
+## Drag and drop for cards
 
-Die Karte im Seitenpanel wird mit gedrückter linker Maustaste oder per Touch auf die Weltkarte gezogen.
+The card in the side panel is dragged onto the world map with the left mouse
+button held or by touch.
 
-Während des Ziehens:
-1. Die Bildschirmposition wird mit der aktuellen Kamera und Zoomstufe in Weltkoordinaten umgerechnet.
-2. Die Platzierungslogik prüft die vollständige Gebäudefläche.
-3. Terrain, Weltgrenzen, Gebäudeüberschneidungen und verfügbare Ressourcen werden geprüft.
-4. Eine grüne Vorschau signalisiert einen gültigen Platz; eine rote Vorschau zeigt den Ablehnungsgrund.
-5. Beim Loslassen auf der Karte wird dieselbe Prüfung erneut ausgeführt. Erst dann werden Ressourcen abgezogen und die Entität erzeugt.
+While dragging:
+1. The screen position is converted to world coordinates with the current
+   camera and zoom level.
+2. The placement logic checks the full building area.
+3. Terrain, world edges, building overlaps and available resources are checked.
+4. A green preview signals a valid site; a red preview shows the refusal
+   reason.
+5. On release over the map the same check runs again. Only then are resources
+   charged and the entity created.
 
-Ein Abbruch außerhalb der Karte verändert weder Ressourcen noch Spielzustand. Ein ungültiger Ablageort kostet ebenfalls keine Ressourcen.
+A cancel outside the map changes neither resources nor game state. An invalid
+drop site also costs no resources.
 
-Die Vorschau ist aufgeteilt:
-- `systems/cards.js` entscheidet, ob der Platz gültig ist.
-- `presentation/input.js` verarbeitet Ziehen, Loslassen und Touch.
-- `presentation/rendering/placement-preview.js` zeichnet den Vorschau-Fußabdruck.
-- `presentation/effects.js` bleibt für die Darstellung von Feedbackmeldungen zuständig.
+The preview is split:
+- `systems/cards.js` decides whether the site is valid.
+- `presentation/input.js` handles drag, release and touch.
+- `presentation/rendering/placement-preview.js` draws the preview footprint.
+- `presentation/effects.js` stays responsible for presenting feedback messages.
 
-## Oberfläche
+## Interface
 
-Das bisherige Tailwind-CDN-Markup wurde durch eine eigenständige responsive Stylesheet-Datei ersetzt: `css/game.css`. Die HTML-Struktur und alle DOM-IDs, die von der Spiellogik benötigt werden, liegen in `index.html`. Die dynamischen Inhalte für Ressourcen, Karten, Ereignisse, Statistiken und Forschung werden in `presentation/rendering/ui.js` erzeugt.
+The earlier Tailwind CDN markup was replaced by a standalone responsive
+stylesheet: `css/game.css`. The HTML structure and all DOM IDs the game logic
+needs live in `index.html`. The dynamic content for resources, cards, events,
+statistics and research is produced in `presentation/rendering/ui.js`.
 
-Die sichtbaren Spieltexte bleiben Englisch. Technische Hinweise und Dokumentation bleiben Deutsch.
+The visible game text stays English. Technical notes and documentation are
+English.
 
-## Verifikation
+## Verification
 
-Automatisierte Abdeckung:
-- Grenzen und Zuordnung der fünf Zoomstufen.
-- Alle fünf Zoom-Presets und die Ground-study-Schwelle.
-- Zoombegrenzung und Interpolation.
-- Kameraanker unter dem Cursor.
-- JavaScript-Syntax, relative Modulimporte, HTML-ID-Verträge und lokale Frontend-Assets.
-- Gebäudefußabdrücke und Überschneidungen.
-- Vollständige relative Modulimports und JavaScript-Syntax.
+Automated coverage:
+- boundaries and mapping of the five zoom levels.
+- all five zoom presets and the ground-study threshold.
+- zoom clamping and interpolation.
+- camera anchor under the cursor.
+- JavaScript syntax, relative module imports, HTML ID contracts and local
+  frontend assets.
+- building footprints and overlaps.
+- complete relative module imports and JavaScript syntax.
 
-Die Browserprüfung der tatsächlichen Bedienung und visuellen Qualität umfasst langsames und schnelles Mausrad, alle fünf Zoomstufen einschließlich Ground study, Cursoranker an Kartenrändern, Drag-and-drop auf gültigem und ungültigem Terrain, Abbruch außerhalb der Karte sowie Fenstergrößenwechsel. Ein erfolgreicher Syntax-/Unit-Test ersetzt diese Sichtprüfung nicht.
+The browser check of real operation and visual quality covers slow and fast
+mouse wheel, all five zoom levels including ground study, cursor anchoring at
+map edges, drag and drop on valid and invalid terrain, cancel outside the map,
+and window size changes. A passing syntax or unit test does not replace this
+visual check.

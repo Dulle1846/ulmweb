@@ -99,12 +99,12 @@ const MAST_GOOD_BY_SPECIES = Object.freeze({
 });
 
 export const FOREST_MANAGEMENT_SYSTEMS = Object.freeze({
-    coppice: Object.freeze({ label: 'Niederwald', rotation: 18, timber: 0.90, regeneration: 1.12, note: 'short coppice rotation' }),
-    'coppice-with-standards': Object.freeze({ label: 'Mittelwald', rotation: 30, timber: 0.96, regeneration: 1.06, note: 'underwood and standards' }),
-    'high-forest': Object.freeze({ label: 'Hochwald', rotation: 120, timber: 1.04, regeneration: 0.94, note: 'long timber rotation' }),
-    selection: Object.freeze({ label: 'Plenterwald', rotation: 80, timber: 0.94, regeneration: 1.02, note: 'single-stem selection' }),
-    'continuous-cover': Object.freeze({ label: 'Dauerwald', rotation: 110, timber: 0.98, regeneration: 1.08, note: 'permanent uneven cover' }),
-    'wood-pasture': Object.freeze({ label: 'Waldweide', rotation: 140, timber: 0.82, regeneration: 0.80, note: 'grazed open woodland' }),
+    coppice: Object.freeze({ label: 'Coppice', rotation: 18, timber: 0.90, regeneration: 1.12, note: 'short coppice rotation' }),
+    'coppice-with-standards': Object.freeze({ label: 'Coppice with Standards', rotation: 30, timber: 0.96, regeneration: 1.06, note: 'underwood and standards' }),
+    'high-forest': Object.freeze({ label: 'High Forest', rotation: 120, timber: 1.04, regeneration: 0.94, note: 'long timber rotation' }),
+    selection: Object.freeze({ label: 'Selection Forest', rotation: 80, timber: 0.94, regeneration: 1.02, note: 'single-stem selection' }),
+    'continuous-cover': Object.freeze({ label: 'Continuous Cover', rotation: 110, timber: 0.98, regeneration: 1.08, note: 'permanent uneven cover' }),
+    'wood-pasture': Object.freeze({ label: 'Wood Pasture', rotation: 140, timber: 0.82, regeneration: 0.80, note: 'grazed open woodland' }),
 });
 
 const clamp01 = value => Math.max(0, Math.min(1, Number(value) || 0));
@@ -139,8 +139,8 @@ function systemFor(formationId, uses, canopy, ageClass, speciesDiversity) {
     if (formationId === 'selection-forest' || uses.has('selection-felling')) return 'selection';
     // A young mixed plantation carries coppice as its management use even when
     // it is also grazed. The explicit coppice use must win over the generic
-    // open-canopy pasture rule, otherwise Niederwald is never reachable on the
-    // map and the stand only ever reports Waldweide.
+    // open-canopy pasture rule, otherwise coppice is never reachable on the
+    // map and the stand only ever reports wood pasture.
     if (uses.has('coppice')) return 'coppice';
     if (formationId === 'mixed-open' || (uses.has('grazing') && canopy < 0.55)) return 'wood-pasture';
     if ((formationId.startsWith('mixed') || formationId === 'alluvial') && speciesDiversity > 0.55

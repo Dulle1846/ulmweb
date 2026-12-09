@@ -18,7 +18,7 @@ import { seasonPhase } from '../../world/season.js';
 import { appearanceForEntity, appearanceColors } from '../../systems/appearance.js';
 
 // ═══════════════════════════════════════════════════════════════
-//  HAUPT-EINSTIEG
+//  MAIN ENTRY
 // ═══════════════════════════════════════════════════════════════
 
 // ── Continuous entity LOD handoff ─────────────────────────────────
@@ -801,7 +801,7 @@ function drawRoofDetail(ctx, e, m) {
 }
 
 // ═══════════════════════════════════════════════════════════════
-//  LEVEL 4 — Gebäude mit sichtbaren Innenräumen
+//  LEVEL 4 — buildings with visible interiors
 // ═══════════════════════════════════════════════════════════════
 
 function drawBuildingLevel3(ctx, e, sx, sy, cellPx, tick) {
@@ -820,23 +820,23 @@ function drawBuildingLevel3(ctx, e, sx, sy, cellPx, tick) {
     ctx.fillStyle = "rgba(0,0,0,0.2)";
     ctx.fillRect(left + 4 * scale, top + 4 * scale, w, h);
 
-    // Boden / Innenfläche
+    // Floor / interior surface
     ctx.fillStyle = "#d4c4a0";
     ctx.fillRect(left, top, w, h);
 
-    // Außenwände (dicker Rand)
+    // Outer walls (thick edge)
     ctx.strokeStyle = "#3a3020";
     ctx.lineWidth = 3 * scale;
     ctx.strokeRect(left, top, w, h);
 
-    // Innenwände + Einrichtung je Gebäudetyp
+    // Inner walls + fittings per building type
     drawInterior(ctx, e, left, top, w, h, scale, tick);
 
-    // Dach-Overlay (semi-transparent, um Innenraum durchscheinen zu lassen)
+    // Roof overlay (semi-transparent, so the interior shows through)
     ctx.fillStyle = hexWithAlpha(roofColor, 0.25);
     ctx.fillRect(left + 2 * scale, top + 2 * scale, w - 4 * scale, h - 4 * scale);
 
-    // Tür
+    // Door
     ctx.fillStyle = "#5d4028";
     ctx.fillRect(cx - 4 * scale, top + h - 2 * scale, 8 * scale, 2 * scale);
 }
@@ -847,13 +847,13 @@ function drawInterior(ctx, e, left, top, w, h, scale, tick) {
 
     switch (e.type) {
         case TYPE.KEEP: {
-            // Thronraum
+            // Throne room
             ctx.fillStyle = "#b5432e";
             ctx.fillRect(left + w * 0.35, top + h * 0.1, w * 0.3, h * 0.3);
             // Throne
             ctx.fillStyle = "#f2c744";
             ctx.fillRect(left + w * 0.42, top + h * 0.15, w * 0.16, h * 0.12);
-            // Innenwand
+            // Inner wall
             ctx.strokeStyle = wallColor;
             ctx.lineWidth = 2 * scale;
             ctx.beginPath();
@@ -862,28 +862,28 @@ function drawInterior(ctx, e, left, top, w, h, scale, tick) {
             ctx.moveTo(left + w * 0.7, top + h * 0.45);
             ctx.lineTo(left + w, top + h * 0.45);
             ctx.stroke();
-            // Tisch
+            // Table
             ctx.fillStyle = furnColor;
             ctx.fillRect(left + w * 0.2, top + h * 0.55, w * 0.6, h * 0.15);
             break;
         }
         case TYPE.HOUSE: {
-            // Innenwand (Schlafbereich / Wohnbereich)
+            // Inner wall (sleeping area / living area)
             ctx.strokeStyle = wallColor;
             ctx.lineWidth = 2 * scale;
             ctx.beginPath();
             ctx.moveTo(left + w * 0.55, top);
             ctx.lineTo(left + w * 0.55, top + h * 0.6);
             ctx.stroke();
-            // Bett
+            // Bed
             ctx.fillStyle = "#8a5a3a";
             ctx.fillRect(left + w * 0.65, top + h * 0.1, w * 0.25, h * 0.35);
             ctx.fillStyle = "#c9b28a";
             ctx.fillRect(left + w * 0.67, top + h * 0.12, w * 0.21, h * 0.15);
-            // Tisch
+            // Table
             ctx.fillStyle = furnColor;
             ctx.fillRect(left + w * 0.1, top + h * 0.15, w * 0.3, h * 0.2);
-            // Herd
+            // Hearth
             ctx.fillStyle = "#4a3826";
             ctx.fillRect(left + w * 0.1, top + h * 0.65, w * 0.2, h * 0.2);
             ctx.fillStyle = "#d92626";
@@ -893,7 +893,7 @@ function drawInterior(ctx, e, left, top, w, h, scale, tick) {
             break;
         }
         case TYPE.FARM: {
-            // Furchen
+            // Furrows
             ctx.strokeStyle = "#5a3f25";
             ctx.lineWidth = 1.5 * scale;
             for (let i = 0; i < 5; i++) {
@@ -903,7 +903,7 @@ function drawInterior(ctx, e, left, top, w, h, scale, tick) {
                 ctx.lineTo(left + w * 0.95, fy);
                 ctx.stroke();
             }
-            // Pflanzen
+            // Plants
             ctx.fillStyle = "#4a9e4e";
             for (let i = 0; i < 5; i++) {
                 for (let j = 0; j < 4; j++) {
@@ -922,11 +922,11 @@ function drawInterior(ctx, e, left, top, w, h, scale, tick) {
             // Bar
             ctx.fillStyle = "#5d4028";
             ctx.fillRect(left + w * 0.1, top + h * 0.15, w * 0.8, h * 0.1);
-            // Tische
+            // Tables
             ctx.fillStyle = furnColor;
             ctx.fillRect(left + w * 0.15, top + h * 0.45, w * 0.25, h * 0.2);
             ctx.fillRect(left + w * 0.55, top + h * 0.45, w * 0.25, h * 0.2);
-            // Fässer
+            // Barrels
             ctx.fillStyle = "#6e4f30";
             ctx.beginPath();
             ctx.arc(left + w * 0.85, top + h * 0.2, 3 * scale, 0, Math.PI * 2);
@@ -935,10 +935,10 @@ function drawInterior(ctx, e, left, top, w, h, scale, tick) {
             break;
         }
         case TYPE.TEMPLE: {
-            // Altarbereich
+            // Altar area
             ctx.fillStyle = "#e8e2d2";
             ctx.fillRect(left + w * 0.3, top + h * 0.1, w * 0.4, h * 0.25);
-            // Goldener Altar
+            // Golden altar
             ctx.fillStyle = "#f2c744";
             ctx.fillRect(left + w * 0.4, top + h * 0.15, w * 0.2, h * 0.1);
             // Glow
@@ -947,7 +947,7 @@ function drawInterior(ctx, e, left, top, w, h, scale, tick) {
             ctx.beginPath();
             ctx.arc(left + w * 0.5, top + h * 0.2, 8 * scale, 0, Math.PI * 2);
             ctx.fill();
-            // Bänke
+            // Benches
             ctx.fillStyle = furnColor;
             for (let i = 0; i < 3; i++) {
                 ctx.fillRect(left + w * 0.15, top + h * (0.5 + i * 0.13), w * 0.7, h * 0.06);
@@ -955,10 +955,10 @@ function drawInterior(ctx, e, left, top, w, h, scale, tick) {
             break;
         }
         case TYPE.BARRACKS: {
-            // Waffenständer
+            // Weapon racks
             ctx.fillStyle = "#8a8578";
             ctx.fillRect(left + w * 0.05, top + h * 0.1, w * 0.15, h * 0.8);
-            // Waffen
+            // Weapons
             ctx.strokeStyle = "#b8b2a4";
             ctx.lineWidth = 1.5 * scale;
             for (let i = 0; i < 4; i++) {
@@ -967,10 +967,10 @@ function drawInterior(ctx, e, left, top, w, h, scale, tick) {
                 ctx.lineTo(left + w * 0.12, top + h * (0.28 + i * 0.18));
                 ctx.stroke();
             }
-            // Trainingsplatz
+            // Training yard
             ctx.fillStyle = "#a08060";
             ctx.fillRect(left + w * 0.3, top + h * 0.2, w * 0.55, h * 0.6);
-            // Strohpuppe
+            // Straw dummy
             ctx.fillStyle = "#c9a83c";
             ctx.beginPath();
             ctx.arc(left + w * 0.58, top + h * 0.45, 4 * scale, 0, Math.PI * 2);
@@ -979,12 +979,12 @@ function drawInterior(ctx, e, left, top, w, h, scale, tick) {
             break;
         }
         case TYPE.LUMBER: {
-            // Holzstapel
+            // Woodpile
             ctx.fillStyle = "#8a6238";
             for (let i = 0; i < 3; i++) {
                 ctx.fillRect(left + w * 0.1, top + h * (0.15 + i * 0.22), w * 0.35, h * 0.14);
             }
-            // Sägebock
+            // Sawhorse
             ctx.strokeStyle = "#5d4028";
             ctx.lineWidth = 2 * scale;
             ctx.beginPath();
@@ -996,12 +996,12 @@ function drawInterior(ctx, e, left, top, w, h, scale, tick) {
             break;
         }
         case TYPE.QUARRY: {
-            // Grube
+            // Pit
             ctx.fillStyle = "#3d3a34";
             ctx.beginPath();
             ctx.ellipse(left + w * 0.5, top + h * 0.5, w * 0.3, h * 0.25, 0, 0, Math.PI * 2);
             ctx.fill();
-            // Steinhaufen
+            // Stone pile
             ctx.fillStyle = "#8a867c";
             ctx.beginPath();
             ctx.arc(left + w * 0.2, top + h * 0.3, 3 * scale, 0, Math.PI * 2);
@@ -1010,7 +1010,7 @@ function drawInterior(ctx, e, left, top, w, h, scale, tick) {
             break;
         }
         case TYPE.MILL: {
-            // Mühlstein
+            // Millstone
             ctx.fillStyle = "#8a867c";
             ctx.beginPath();
             ctx.arc(left + w * 0.5, top + h * 0.5, w * 0.2, 0, Math.PI * 2);
@@ -1018,21 +1018,21 @@ function drawInterior(ctx, e, left, top, w, h, scale, tick) {
             ctx.strokeStyle = "#5d4028";
             ctx.lineWidth = 2 * scale;
             ctx.stroke();
-            // Mehlsäcke
+            // Flour sacks
             ctx.fillStyle = "#e8dcc0";
             ctx.fillRect(left + w * 0.1, top + h * 0.7, w * 0.2, h * 0.15);
             ctx.fillRect(left + w * 0.35, top + h * 0.7, w * 0.2, h * 0.15);
             break;
         }
         case TYPE.STABLE: {
-            // Boxen
+            // Stalls
             ctx.strokeStyle = wallColor;
             ctx.lineWidth = 2 * scale;
             ctx.beginPath();
             ctx.moveTo(left + w * 0.5, top);
             ctx.lineTo(left + w * 0.5, top + h);
             ctx.stroke();
-            // Heu
+            // Hay
             ctx.fillStyle = "#e0c050";
             ctx.fillRect(left + w * 0.05, top + h * 0.6, w * 0.4, h * 0.2);
             ctx.fillRect(left + w * 0.55, top + h * 0.6, w * 0.4, h * 0.2);
@@ -1088,7 +1088,7 @@ function drawInterior(ctx, e, left, top, w, h, scale, tick) {
             break;
         }
         default: {
-            // Generischer Innenraum
+            // Generic interior
             ctx.fillStyle = furnColor;
             ctx.fillRect(left + w * 0.2, top + h * 0.3, w * 0.6, h * 0.15);
             break;
@@ -1097,7 +1097,7 @@ function drawInterior(ctx, e, left, top, w, h, scale, tick) {
 }
 
 // ═══════════════════════════════════════════════════════════════
-//  PERSONEN — Aktivitäts-Icons in den Zoom-Stufen 3 und 4
+//  PEOPLE — activity icons at zoom levels 3 and 4
 // ═══════════════════════════════════════════════════════════════
 
 function drawPersonDot(ctx, e, sx, sy, cellPx, overrideColor) {
@@ -1293,7 +1293,7 @@ function drawPersonIcon(ctx, e, sx, sy, cellPx, tick, topDown = false) {
         ctx.fill();
     }
 
-    // Füße
+    // Feet
     if (isMoving) {
         ctx.fillStyle = "#1a1410";
         ctx.beginPath();
@@ -1631,7 +1631,7 @@ function drawPersonIconGeneric(ctx, e, sx, sy, cellPx, tick, emoji, color) {
 }
 
 // ═══════════════════════════════════════════════════════════════
-//  EMOJI & FARB-HILFSFUNKTIONEN
+//  EMOJI & COLOUR HELPERS
 // ═══════════════════════════════════════════════════════════════
 
 function getEmoji(entity) {

@@ -325,9 +325,9 @@ export function convertForestMedicine(id, amount = 1) {
     const wanted = Math.max(0, Math.floor(number(amount, 1)));
     const stock = Math.max(0, Math.floor(number(ledger.stock[key])));
     const taken = Math.min(wanted, stock);
-    if (taken <= 0) return { ok: false, id: key, accepted: 0, reason: 'Kein Vorrat' };
+    if (taken <= 0) return { ok: false, id: key, accepted: 0, reason: 'No stock' };
     const accepted = addMedicineStock(taken);
-    if (accepted <= 0) return { ok: false, id: key, accepted: 0, reason: 'Heilmittelvorrat ist voll' };
+    if (accepted <= 0) return { ok: false, id: key, accepted: 0, reason: 'Medicine stock is full' };
     ledger.stock[key] = stock - accepted;
     return { ok: true, id: key, accepted, stockAfter: ledger.stock[key] };
 }

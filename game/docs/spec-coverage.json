@@ -2,11 +2,11 @@
   "version": 2,
   "generatedBy": "scripts/spec-audit.mjs",
   "scope": "All numbered 1.1, 1.2.1–1.2.18, 1.3 and 1.4 requirements, including the 1.2.23.1.151–270 forest economy, culture, warfare and presentation with the field guide and the 1.2.23.2–16 frontier biome catalogue, plus the documented 2.x phases, 3.3–4.0 roadmap points, the 3.11 expedition chain, 3.8.14 noble arbitration, 3.9.12 atlas quest follow-ups, the 3.12 keyboard-only play contract, the 3.13 low-end panel audit contract and the 3.14 save/load derived-view roundtrip contract.",
-  "commit": "d39b79dcb1c94e8312e6bdc94243e138f00604b4",
-  "sourceState": "committed-tree",
-  "sourceHash": "35a7273706cf76337fa08258f1d75ee8f9ac04dd4f93880e5c2d15fc871004e1",
-  "generatedAt": "2026-12-09T19:50:54.432Z",
-  "baseCommitDate": "2026-12-09T19:39:33+00:00",
+  "commit": "16c3c839b65a3d1a1aeafa65d328fac21e8f3c96",
+  "sourceState": "working-tree-on-base",
+  "sourceHash": "40788b26868b64bf0f426af47f3f26898d2e884c3e7413452ea526916d60e7a0",
+  "generatedAt": "2026-12-09T22:16:52.186Z",
+  "baseCommitDate": "2026-12-09T19:51:34+00:00",
   "totals": {
     "total": 1881,
     "implemented": 1881,
@@ -3400,7 +3400,7 @@
       "points": [
         {
           "id": "1.2.4.1",
-          "label": "Riesige tropische Laubbäume mit breiten Kronen",
+          "label": "Giant tropical broadleaf trees with wide crowns",
           "sourceStatus": "`largeBroadleafCanopy`",
           "docEvidence": "`stand.tropical.features[id]`, `plants`, `canopyStrata`",
           "status": "implemented",
@@ -3419,7 +3419,7 @@
         },
         {
           "id": "1.2.4.2",
-          "label": "Bäume mit gewaltigen Brettwurzeln",
+          "label": "Trees with enormous buttress roots",
           "sourceStatus": "`buttressRoots`",
           "docEvidence": "`stand.tropical.features[id]`, `plants`, `canopyStrata`",
           "status": "implemented",
@@ -3438,7 +3438,7 @@
         },
         {
           "id": "1.2.4.3",
-          "label": "Unterschiedliche Stammformen und Rindenstrukturen",
+          "label": "Different trunk forms and bark structures",
           "sourceStatus": "`trunkBarkVariety`",
           "docEvidence": "`stand.tropical.features[id]`, `plants`, `canopyStrata`",
           "status": "implemented",
@@ -3457,7 +3457,7 @@
         },
         {
           "id": "1.2.4.4",
-          "label": "Hohe Baumriesen über dem Kronendach",
+          "label": "Tall giants above the canopy",
           "sourceStatus": "`emergentGiants`",
           "docEvidence": "`stand.tropical.features[id]`, `plants`, `canopyStrata`",
           "status": "implemented",
@@ -3476,7 +3476,7 @@
         },
         {
           "id": "1.2.4.5",
-          "label": "Kleinere Bäume in unteren Vegetationsschichten",
+          "label": "Smaller trees in lower vegetation layers",
           "sourceStatus": "`lowerTrees`",
           "docEvidence": "`stand.tropical.features[id]`, `plants`, `canopyStrata`",
           "status": "implemented",
@@ -3495,7 +3495,7 @@
         },
         {
           "id": "1.2.4.6",
-          "label": "Baumarten mit unterschiedlichen Blattgrößen",
+          "label": "Tree species with different leaf sizes",
           "sourceStatus": "`leafSizeVariety`",
           "docEvidence": "`stand.tropical.features[id]`, `plants`, `canopyStrata`",
           "status": "implemented",
@@ -3514,7 +3514,7 @@
         },
         {
           "id": "1.2.4.7",
-          "label": "Blühende und fruchttragende Baumarten",
+          "label": "Flowering and fruiting tree species",
           "sourceStatus": "`floweringFruitingTrees`",
           "docEvidence": "`stand.tropical.features[id]`, `plants`, `canopyStrata`",
           "status": "implemented",
@@ -3533,7 +3533,7 @@
         },
         {
           "id": "1.2.4.8",
-          "label": "Seltene und besonders alte Urwaldbäume",
+          "label": "Rare and especially old primary-forest trees",
           "sourceStatus": "`rareAncientTrees`",
           "docEvidence": "`stand.tropical.features[id]`, `plants`, `canopyStrata`",
           "status": "implemented",
@@ -3552,7 +3552,7 @@
         },
         {
           "id": "1.2.4.9",
-          "label": "Bodenschicht mit Farnen, Moosen und kleinen Pflanzen",
+          "label": "Ground layer with ferns, mosses and small plants",
           "sourceStatus": "`groundFernsMosses`",
           "docEvidence": "`stand.tropical.features[id]`, `plants`, `canopyStrata`",
           "status": "implemented",
@@ -3571,7 +3571,7 @@
         },
         {
           "id": "1.2.4.10",
-          "label": "Dichte Strauch- und Jungbaumschicht",
+          "label": "Dense shrub and sapling layer",
           "sourceStatus": "`denseShrubSaplings`",
           "docEvidence": "`stand.tropical.features[id]`, `plants`, `canopyStrata`",
           "status": "implemented",
@@ -3590,7 +3590,7 @@
         },
         {
           "id": "1.2.4.11",
-          "label": "Unteres und oberes Kronendach",
+          "label": "Lower and upper canopy",
           "sourceStatus": "`layeredCanopy`",
           "docEvidence": "`stand.tropical.features[id]`, `plants`, `canopyStrata`",
           "status": "implemented",
@@ -3609,7 +3609,7 @@
         },
         {
           "id": "1.2.4.12",
-          "label": "Einzelne Baumriesen über dem Kronendach",
+          "label": "Single giants above the canopy",
           "sourceStatus": "`scatteredEmergents`",
           "docEvidence": "`stand.tropical.features[id]`, `plants`, `canopyStrata`",
           "status": "implemented",
@@ -3628,7 +3628,7 @@
         },
         {
           "id": "1.2.4.13",
-          "label": "Lianen und Kletterpflanzen",
+          "label": "Lianas and climbing plants",
           "sourceStatus": "`lianas`",
           "docEvidence": "`stand.tropical.features[id]`, `plants`, `canopyStrata`",
           "status": "implemented",
@@ -3647,7 +3647,7 @@
         },
         {
           "id": "1.2.4.14",
-          "label": "Epiphyten und Aufsitzerpflanzen",
+          "label": "Epiphytes and perching plants",
           "sourceStatus": "`epiphytes`",
           "docEvidence": "`stand.tropical.features[id]`, `plants`, `canopyStrata`",
           "status": "implemented",
@@ -3666,7 +3666,7 @@
         },
         {
           "id": "1.2.4.15",
-          "label": "Riesige Farne",
+          "label": "Giant ferns",
           "sourceStatus": "`giantFerns`",
           "docEvidence": "`stand.tropical.features[id]`, `plants`, `canopyStrata`",
           "status": "implemented",
@@ -3685,7 +3685,7 @@
         },
         {
           "id": "1.2.4.16",
-          "label": "Orchideen und Bromelien",
+          "label": "Orchids and bromeliads",
           "sourceStatus": "`orchidsBromeliads`",
           "docEvidence": "`stand.tropical.features[id]`, `plants`, `canopyStrata`",
           "status": "implemented",
@@ -3704,7 +3704,7 @@
         },
         {
           "id": "1.2.4.17",
-          "label": "Große Blattpflanzen",
+          "label": "Large-leaved plants",
           "sourceStatus": "`largeLeafPlants`",
           "docEvidence": "`stand.tropical.features[id]`, `plants`, `canopyStrata`",
           "status": "implemented",
@@ -3723,7 +3723,7 @@
         },
         {
           "id": "1.2.4.18",
-          "label": "Tropische Palmen",
+          "label": "Tropical palms",
           "sourceStatus": "`palms`",
           "docEvidence": "`stand.tropical.features[id]`, `plants`, `canopyStrata`",
           "status": "implemented",
@@ -3742,7 +3742,7 @@
         },
         {
           "id": "1.2.4.19",
-          "label": "Fruchttragende Sträucher",
+          "label": "Fruiting shrubs",
           "sourceStatus": "`fruitingShrubs`",
           "docEvidence": "`stand.tropical.features[id]`, `plants`, `canopyStrata`",
           "status": "implemented",
@@ -3761,7 +3761,7 @@
         },
         {
           "id": "1.2.4.20",
-          "label": "Fleischfressende Pflanzen",
+          "label": "Carnivorous plants",
           "sourceStatus": "`carnivorousPlants`",
           "docEvidence": "`stand.tropical.features[id]`, `plants`, `canopyStrata`",
           "status": "implemented",
@@ -3780,7 +3780,7 @@
         },
         {
           "id": "1.2.4.21",
-          "label": "Giftige und medizinisch nutzbare Pflanzen",
+          "label": "Poisonous and medicinal plants",
           "sourceStatus": "`poisonousMedicinalPlants`",
           "docEvidence": "`stand.tropical.features[id]`, `plants`, `canopyStrata`",
           "status": "implemented",
@@ -3799,7 +3799,7 @@
         },
         {
           "id": "1.2.4.22",
-          "label": "Seltene Pflanzenarten mit besonderen Eigenschaften",
+          "label": "Rare plant species with special properties",
           "sourceStatus": "`rareSpecialistPlants`",
           "docEvidence": "`stand.tropical.features[id]`, `plants`, `canopyStrata`",
           "status": "implemented",
@@ -3818,7 +3818,7 @@
         },
         {
           "id": "1.2.4.23",
-          "label": "Stark verwitterte und ausgewaschene Böden",
+          "label": "Heavily weathered and leached soils",
           "sourceStatus": "`weatheredLeachedSoil`",
           "docEvidence": "`stand.tropical.soil`, `ground`",
           "status": "implemented",
@@ -3837,7 +3837,7 @@
         },
         {
           "id": "1.2.4.24",
-          "label": "Feuchte, dunkle Waldböden",
+          "label": "Damp, dark forest soils",
           "sourceStatus": "`darkWetSoil`",
           "docEvidence": "`stand.tropical.soil`, `ground`",
           "status": "implemented",
@@ -3856,7 +3856,7 @@
         },
         {
           "id": "1.2.4.25",
-          "label": "Oberflächliche Wurzelsysteme",
+          "label": "Surface root systems",
           "sourceStatus": "`surfaceRoots`",
           "docEvidence": "`stand.tropical.soil`, `ground`",
           "status": "implemented",
@@ -3875,7 +3875,7 @@
         },
         {
           "id": "1.2.4.26",
-          "label": "Verrottende Pflanzenmasse",
+          "label": "Decaying plant matter",
           "sourceStatus": "`decayingMatter`",
           "docEvidence": "`stand.tropical.soil`, `ground`",
           "status": "implemented",
@@ -3894,7 +3894,7 @@
         },
         {
           "id": "1.2.4.27",
-          "label": "Wasseransammlungen und kleine Tümpel",
+          "label": "Water pools and small ponds",
           "sourceStatus": "`pools`",
           "docEvidence": "`stand.tropical.soil`, `ground`",
           "status": "implemented",
@@ -3913,7 +3913,7 @@
         },
         {
           "id": "1.2.4.28",
-          "label": "Unterschiedliche Bodenfeuchtigkeit",
+          "label": "Different soil moisture",
           "sourceStatus": "`soilMoistureVariety`",
           "docEvidence": "`stand.tropical.soil`, `ground`",
           "status": "implemented",
@@ -3932,7 +3932,7 @@
         },
         {
           "id": "1.2.4.29",
-          "label": "Flussnahe Überschwemmungsgebiete",
+          "label": "Floodplains near rivers",
           "sourceStatus": "`floodplain`",
           "docEvidence": "`stand.tropical.soil`, `ground`",
           "status": "implemented",
@@ -3951,7 +3951,7 @@
         },
         {
           "id": "1.2.4.30",
-          "label": "Häufige starke Regenfälle",
+          "label": "Frequent heavy rainfall",
           "sourceStatus": "`heavyRain`",
           "docEvidence": "`stand.tropical.water`, `weatherWeights`",
           "status": "implemented",
@@ -3970,7 +3970,7 @@
         },
         {
           "id": "1.2.4.31",
-          "label": "Dauerhaft hohe Luftfeuchtigkeit",
+          "label": "Permanently high humidity",
           "sourceStatus": "`highHumidity`",
           "docEvidence": "`stand.tropical.water`, `weatherWeights`",
           "status": "implemented",
@@ -3989,7 +3989,7 @@
         },
         {
           "id": "1.2.4.32",
-          "label": "Kleine Wasserläufe und Bäche",
+          "label": "Small watercourses and streams",
           "sourceStatus": "`streams`",
           "docEvidence": "`stand.tropical.water`, `weatherWeights`",
           "status": "implemented",
@@ -4008,7 +4008,7 @@
         },
         {
           "id": "1.2.4.33",
-          "label": "Große Flüsse und Nebenarme",
+          "label": "Large rivers and side arms",
           "sourceStatus": "`largeRivers`",
           "docEvidence": "`stand.tropical.water`, `weatherWeights`",
           "status": "implemented",
@@ -4027,7 +4027,7 @@
         },
         {
           "id": "1.2.4.34",
-          "label": "Temporäre Überschwemmungen",
+          "label": "Temporary floods",
           "sourceStatus": "`temporaryFloods`",
           "docEvidence": "`stand.tropical.water`, `weatherWeights`",
           "status": "implemented",
@@ -4046,7 +4046,7 @@
         },
         {
           "id": "1.2.4.35",
-          "label": "Wasserfälle und natürliche Wasserbecken",
+          "label": "Waterfalls and natural water basins",
           "sourceStatus": "`waterfallsPools`",
           "docEvidence": "`stand.tropical.water`, `weatherWeights`",
           "status": "implemented",
@@ -4065,7 +4065,7 @@
         },
         {
           "id": "1.2.4.36",
-          "label": "Nebel und Dunst zwischen Baumkronen",
+          "label": "Mist and haze between the crowns",
           "sourceStatus": "`canopyMist`",
           "docEvidence": "`stand.tropical.water`, `weatherWeights`",
           "status": "implemented",
@@ -4084,7 +4084,7 @@
         },
         {
           "id": "1.2.4.37",
-          "label": "Affen und baumbewohnende Säugetiere",
+          "label": "Monkeys and arboreal mammals",
           "sourceStatus": "`monkeys`",
           "docEvidence": "`stand.tropical.features[id]`, `fauna`, `forestFaunaFor`",
           "status": "implemented",
@@ -4103,7 +4103,7 @@
         },
         {
           "id": "1.2.4.38",
-          "label": "Große Raubkatzen",
+          "label": "Large big cats",
           "sourceStatus": "`bigCats`",
           "docEvidence": "`stand.tropical.features[id]`, `fauna`, `forestFaunaFor`",
           "status": "implemented",
@@ -4122,7 +4122,7 @@
         },
         {
           "id": "1.2.4.39",
-          "label": "Tropische Vögel mit auffälligem Gefieder",
+          "label": "Tropical birds with striking plumage",
           "sourceStatus": "`tropicalBirds`",
           "docEvidence": "`stand.tropical.features[id]`, `fauna`, `forestFaunaFor`",
           "status": "implemented",
@@ -4141,7 +4141,7 @@
         },
         {
           "id": "1.2.4.40",
-          "label": "Schlangen, Echsen und Amphibien",
+          "label": "Snakes, lizards and amphibians",
           "sourceStatus": "`reptilesAmphibians`",
           "docEvidence": "`stand.tropical.features[id]`, `fauna`, `forestFaunaFor`",
           "status": "implemented",
@@ -4160,7 +4160,7 @@
         },
         {
           "id": "1.2.4.41",
-          "label": "Zahlreiche Insektenarten",
+          "label": "Many insect species",
           "sourceStatus": "`insects`",
           "docEvidence": "`stand.tropical.features[id]`, `fauna`, `forestFaunaFor`",
           "status": "implemented",
@@ -4179,7 +4179,7 @@
         },
         {
           "id": "1.2.4.42",
-          "label": "Fruchtfressende Tiere",
+          "label": "Fruit-eating animals",
           "sourceStatus": "`frugivores`",
           "docEvidence": "`stand.tropical.features[id]`, `fauna`, `forestFaunaFor`",
           "status": "implemented",
@@ -4198,7 +4198,7 @@
         },
         {
           "id": "1.2.4.43",
-          "label": "Spezialisierte Arten mit begrenzten Verbreitungsgebieten",
+          "label": "Specialist species with small ranges",
           "sourceStatus": "`restrictedSpecies`",
           "docEvidence": "`stand.tropical.features[id]`, `fauna`, `forestFaunaFor`",
           "status": "implemented",
@@ -4217,7 +4217,7 @@
         },
         {
           "id": "1.2.4.44",
-          "label": "Tropische Edelhölzer",
+          "label": "Tropical hardwoods",
           "sourceStatus": "`tropicalHardwoods`",
           "docEvidence": "`stand.tropical.features[id]`, `goods`, `FOREST_GOODS`",
           "status": "implemented",
@@ -4236,7 +4236,7 @@
         },
         {
           "id": "1.2.4.45",
-          "label": "Früchte und Nüsse",
+          "label": "Fruits and nuts",
           "sourceStatus": "`fruitsNuts`",
           "docEvidence": "`stand.tropical.features[id]`, `goods`, `FOREST_GOODS`",
           "status": "implemented",
@@ -4255,7 +4255,7 @@
         },
         {
           "id": "1.2.4.46",
-          "label": "Gewürze und aromatische Pflanzen",
+          "label": "Spices and aromatic plants",
           "sourceStatus": "`spices`",
           "docEvidence": "`stand.tropical.features[id]`, `goods`, `FOREST_GOODS`",
           "status": "implemented",
@@ -4274,7 +4274,7 @@
         },
         {
           "id": "1.2.4.47",
-          "label": "Medizinische Pflanzen",
+          "label": "Medicinal plants",
           "sourceStatus": "`medicinalPlants`",
           "docEvidence": "`stand.tropical.features[id]`, `goods`, `FOREST_GOODS`",
           "status": "implemented",
@@ -4293,7 +4293,7 @@
         },
         {
           "id": "1.2.4.48",
-          "label": "Naturfasern und Harze",
+          "label": "Natural fibres and resins",
           "sourceStatus": "`fibresResins`",
           "docEvidence": "`stand.tropical.features[id]`, `goods`, `FOREST_GOODS`",
           "status": "implemented",
@@ -4312,7 +4312,7 @@
         },
         {
           "id": "1.2.4.49",
-          "label": "Honig und tierische Erzeugnisse",
+          "label": "Honey and animal products",
           "sourceStatus": "`honeyAnimalProducts`",
           "docEvidence": "`stand.tropical.features[id]`, `goods`, `FOREST_GOODS`",
           "status": "implemented",
@@ -4331,7 +4331,7 @@
         },
         {
           "id": "1.2.4.50",
-          "label": "Seltene Naturmaterialien",
+          "label": "Rare natural materials",
           "sourceStatus": "`rareMaterials`",
           "docEvidence": "`stand.tropical.features[id]`, `goods`, `FOREST_GOODS`",
           "status": "implemented",
@@ -4350,7 +4350,7 @@
         },
         {
           "id": "1.2.4.51",
-          "label": "Giftige Pflanzen und Tiere",
+          "label": "Poisonous plants and animals",
           "sourceStatus": "`poisonousOrganisms`",
           "docEvidence": "`stand.tropical.hazard`, `workFactor`, `forest-gathering`",
           "status": "implemented",
@@ -4369,7 +4369,7 @@
         },
         {
           "id": "1.2.4.52",
-          "label": "Tropische Krankheiten",
+          "label": "Tropical diseases",
           "sourceStatus": "`tropicalDiseases`",
           "docEvidence": "`stand.tropical.hazard`, `workFactor`, `forest-gathering`",
           "status": "implemented",
@@ -4388,7 +4388,7 @@
         },
         {
           "id": "1.2.4.53",
-          "label": "Parasiten und Insektenübertragung",
+          "label": "Parasites and insect transmission",
           "sourceStatus": "`parasitesVectors`",
           "docEvidence": "`stand.tropical.hazard`, `workFactor`, `forest-gathering`",
           "status": "implemented",
@@ -4407,7 +4407,7 @@
         },
         {
           "id": "1.2.4.54",
-          "label": "Hohe Luftfeuchtigkeit und schnelle Verderbnis von Vorräten",
+          "label": "High humidity and fast spoilage of stores",
           "sourceStatus": "`spoilage`",
           "docEvidence": "`stand.tropical.hazard`, `workFactor`, `forest-gathering`",
           "status": "implemented",
@@ -4426,7 +4426,7 @@
         },
         {
           "id": "1.2.4.55",
-          "label": "Schwierige Fortbewegung durch dichtes Unterholz",
+          "label": "Difficult movement through dense undergrowth",
           "sourceStatus": "`difficultMovement`",
           "docEvidence": "`stand.tropical.hazard`, `workFactor`, `forest-gathering`",
           "status": "implemented",
@@ -4445,7 +4445,7 @@
         },
         {
           "id": "1.2.4.56",
-          "label": "Überschwemmungen und Starkregen",
+          "label": "Floods and heavy rain",
           "sourceStatus": "`floodStormHazard`",
           "docEvidence": "`stand.tropical.hazard`, `workFactor`, `forest-gathering`",
           "status": "implemented",
@@ -4464,7 +4464,7 @@
         },
         {
           "id": "1.2.4.57",
-          "label": "Gefahren durch große Raubtiere",
+          "label": "Danger from large predators",
           "sourceStatus": "`predatorHazard`",
           "docEvidence": "`stand.tropical.hazard`, `workFactor`, `forest-gathering`",
           "status": "implemented",
@@ -4483,7 +4483,7 @@
         },
         {
           "id": "1.2.4.58",
-          "label": "Schlechte Sicht und Orientierung",
+          "label": "Poor sight and orientation",
           "sourceStatus": "`visibilityOrientation`",
           "docEvidence": "`stand.tropical.hazard`, `workFactor`, `forest-gathering`",
           "status": "implemented",
@@ -4502,7 +4502,7 @@
         },
         {
           "id": "1.2.4.59",
-          "label": "Kleine Siedlungen an Flüssen und Lichtungen",
+          "label": "Small settlements on rivers and clearings",
           "sourceStatus": "`settlements`",
           "docEvidence": "`stand.tropical.landUse`, `clearance`, `regrowth`",
           "status": "implemented",
@@ -4521,7 +4521,7 @@
         },
         {
           "id": "1.2.4.60",
-          "label": "Landwirtschaft in geeigneten Gebieten",
+          "label": "Agriculture in suitable areas",
           "sourceStatus": "`agriculture`",
           "docEvidence": "`stand.tropical.landUse`, `clearance`, `regrowth`",
           "status": "implemented",
@@ -4540,7 +4540,7 @@
         },
         {
           "id": "1.2.4.61",
-          "label": "Plantagen und spezielle Nutzpflanzen",
+          "label": "Plantations and special crops",
           "sourceStatus": "`plantations`",
           "docEvidence": "`stand.tropical.landUse`, `clearance`, `regrowth`",
           "status": "implemented",
@@ -4559,7 +4559,7 @@
         },
         {
           "id": "1.2.4.62",
-          "label": "Jagd, Fischfang und Sammelwirtschaft",
+          "label": "Hunting, fishing and gathering",
           "sourceStatus": "`huntingFishingGathering`",
           "docEvidence": "`stand.tropical.landUse`, `clearance`, `regrowth`",
           "status": "implemented",
@@ -4578,7 +4578,7 @@
         },
         {
           "id": "1.2.4.63",
-          "label": "Flussbasierte Handelsrouten",
+          "label": "River-based trade routes",
           "sourceStatus": "`riverTrade`",
           "docEvidence": "`stand.tropical.landUse`, `clearance`, `regrowth`",
           "status": "implemented",
@@ -4597,7 +4597,7 @@
         },
         {
           "id": "1.2.4.64",
-          "label": "Rodung und langfristige ökologische Folgen",
+          "label": "Clearance and long-term ecological consequences",
           "sourceStatus": "`clearance`",
           "docEvidence": "`stand.tropical.landUse`, `clearance`, `regrowth`",
           "status": "implemented",
@@ -4616,7 +4616,7 @@
         },
         {
           "id": "1.2.4.65",
-          "label": "Wiederbewaldung aufgegebener Nutzflächen",
+          "label": "Reforestation of abandoned land",
           "sourceStatus": "`regrowth`",
           "docEvidence": "`stand.tropical.landUse`, `clearance`, `regrowth`",
           "status": "implemented",
@@ -4820,7 +4820,7 @@
           "id": "1.2.5.8",
           "label": "Small open patches between dense plant walls",
           "sourceStatus": "`smallOpenPatches`",
-          "docEvidence": "Gelände",
+          "docEvidence": "Terrain",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -4839,7 +4839,7 @@
           "id": "1.2.5.9",
           "label": "Different sight ranges",
           "sourceStatus": "`sightRangeVariety`",
-          "docEvidence": "Gelände",
+          "docEvidence": "Terrain",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -4858,7 +4858,7 @@
           "id": "1.2.5.10",
           "label": "Areas of nearly impenetrable undergrowth",
           "sourceStatus": "`impenetrableUndergrowth`",
-          "docEvidence": "Gelände",
+          "docEvidence": "Terrain",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -4877,7 +4877,7 @@
           "id": "1.2.5.11",
           "label": "Small natural passages",
           "sourceStatus": "`naturalPassages`",
-          "docEvidence": "Gelände",
+          "docEvidence": "Terrain",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -4896,7 +4896,7 @@
           "id": "1.2.5.12",
           "label": "Hidden clearings",
           "sourceStatus": "`hiddenGlades`",
-          "docEvidence": "Gelände",
+          "docEvidence": "Terrain",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -4915,7 +4915,7 @@
           "id": "1.2.5.13",
           "label": "Narrow animal trails",
           "sourceStatus": "`animalTrails`",
-          "docEvidence": "Gelände",
+          "docEvidence": "Terrain",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -4934,7 +4934,7 @@
           "id": "1.2.5.14",
           "label": "Dense vegetation walls",
           "sourceStatus": "`vegetationWalls`",
-          "docEvidence": "Gelände",
+          "docEvidence": "Terrain",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -4953,7 +4953,7 @@
           "id": "1.2.5.15",
           "label": "Hidden watercourses and terrain hollows",
           "sourceStatus": "`hiddenStreamsHollows`",
-          "docEvidence": "Gelände",
+          "docEvidence": "Terrain",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -4972,7 +4972,7 @@
           "id": "1.2.5.16",
           "label": "Bamboo forests",
           "sourceStatus": "`bambooForests`",
-          "docEvidence": "Pflanzen",
+          "docEvidence": "Plants",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -4991,7 +4991,7 @@
           "id": "1.2.5.17",
           "label": "Giant ferns",
           "sourceStatus": "`giantFerns`",
-          "docEvidence": "Pflanzen",
+          "docEvidence": "Plants",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -5010,7 +5010,7 @@
           "id": "1.2.5.18",
           "label": "Climbing plants and lianas",
           "sourceStatus": "`climbingVines`",
-          "docEvidence": "Pflanzen",
+          "docEvidence": "Plants",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -5029,7 +5029,7 @@
           "id": "1.2.5.19",
           "label": "Thorn plants",
           "sourceStatus": "`thornPlants`",
-          "docEvidence": "Pflanzen",
+          "docEvidence": "Plants",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -5048,7 +5048,7 @@
           "id": "1.2.5.20",
           "label": "Large leaves and tropical shrubs",
           "sourceStatus": "`broadLeavesShrubs`",
-          "docEvidence": "Pflanzen",
+          "docEvidence": "Plants",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -5067,7 +5067,7 @@
           "id": "1.2.5.21",
           "label": "Poisonous and irritant plants",
           "sourceStatus": "`poisonousIrritantPlants`",
-          "docEvidence": "Pflanzen",
+          "docEvidence": "Plants",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -5086,7 +5086,7 @@
           "id": "1.2.5.22",
           "label": "Fruit-bearing plants",
           "sourceStatus": "`fruitingPlants`",
-          "docEvidence": "Pflanzen",
+          "docEvidence": "Plants",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -5105,7 +5105,7 @@
           "id": "1.2.5.23",
           "label": "Rare and fantastic jungle plants",
           "sourceStatus": "`rareFantasticPlants`",
-          "docEvidence": "Pflanzen",
+          "docEvidence": "Plants",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -5124,7 +5124,7 @@
           "id": "1.2.5.24",
           "label": "Dense vegetation on hilly ground",
           "sourceStatus": "`hillsideDenseVegetation`",
-          "docEvidence": "Gelände",
+          "docEvidence": "Terrain",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -5143,7 +5143,7 @@
           "id": "1.2.5.25",
           "label": "Humid hollows",
           "sourceStatus": "`wetHollows`",
-          "docEvidence": "Gelände",
+          "docEvidence": "Terrain",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -5162,7 +5162,7 @@
           "id": "1.2.5.26",
           "label": "Small ravines",
           "sourceStatus": "`smallRavines`",
-          "docEvidence": "Gelände",
+          "docEvidence": "Terrain",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -5181,7 +5181,7 @@
           "id": "1.2.5.27",
           "label": "Vegetated rock outcrops",
           "sourceStatus": "`rockOutcrops`",
-          "docEvidence": "Gelände",
+          "docEvidence": "Terrain",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -5200,7 +5200,7 @@
           "id": "1.2.5.28",
           "label": "Hidden waterfalls",
           "sourceStatus": "`hiddenWaterfalls`",
-          "docEvidence": "Gelände",
+          "docEvidence": "Terrain",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -5219,7 +5219,7 @@
           "id": "1.2.5.29",
           "label": "Flooded jungle areas",
           "sourceStatus": "`floodedJungle`",
-          "docEvidence": "Gelände",
+          "docEvidence": "Terrain",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -5238,7 +5238,7 @@
           "id": "1.2.5.30",
           "label": "Natural passages between rock and plants",
           "sourceStatus": "`rockPlantPassages`",
-          "docEvidence": "Gelände",
+          "docEvidence": "Terrain",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -5257,7 +5257,7 @@
           "id": "1.2.5.31",
           "label": "Clearings and elevated viewpoints",
           "sourceStatus": "`clearingsViewpoints`",
-          "docEvidence": "Gelände",
+          "docEvidence": "Terrain",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -5428,7 +5428,7 @@
           "id": "1.2.5.40",
           "label": "Fruits and nuts",
           "sourceStatus": "`fruitsNuts`",
-          "docEvidence": "Ressourcen",
+          "docEvidence": "Resources",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -5447,7 +5447,7 @@
           "id": "1.2.5.41",
           "label": "Tropical hardwoods",
           "sourceStatus": "`tropicalTimber`",
-          "docEvidence": "Ressourcen",
+          "docEvidence": "Resources",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -5466,7 +5466,7 @@
           "id": "1.2.5.42",
           "label": "Fibres and plant materials",
           "sourceStatus": "`fibresPlantMaterials`",
-          "docEvidence": "Ressourcen",
+          "docEvidence": "Resources",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -5485,7 +5485,7 @@
           "id": "1.2.5.43",
           "label": "Medicinal plants",
           "sourceStatus": "`medicinalPlants`",
-          "docEvidence": "Ressourcen",
+          "docEvidence": "Resources",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -5504,7 +5504,7 @@
           "id": "1.2.5.44",
           "label": "Poisons and special plant extracts",
           "sourceStatus": "`poisonsExtracts`",
-          "docEvidence": "Ressourcen",
+          "docEvidence": "Resources",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -5523,7 +5523,7 @@
           "id": "1.2.5.45",
           "label": "Spices and rare natural products",
           "sourceStatus": "`spicesRareProducts`",
-          "docEvidence": "Ressourcen",
+          "docEvidence": "Resources",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -5542,7 +5542,7 @@
           "id": "1.2.5.46",
           "label": "Hunting and gathering products",
           "sourceStatus": "`huntingGathering`",
-          "docEvidence": "Ressourcen",
+          "docEvidence": "Resources",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -5561,7 +5561,7 @@
           "id": "1.2.5.47",
           "label": "Rare resources at hidden locations",
           "sourceStatus": "`hiddenRareResources`",
-          "docEvidence": "Ressourcen",
+          "docEvidence": "Resources",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -5580,7 +5580,7 @@
           "id": "1.2.5.48",
           "label": "Increased movement costs",
           "sourceStatus": "`movementCost`",
-          "docEvidence": "Taktik",
+          "docEvidence": "Tactics",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -5599,7 +5599,7 @@
           "id": "1.2.5.49",
           "label": "Restricted sight range",
           "sourceStatus": "`sightRestriction`",
-          "docEvidence": "Taktik",
+          "docEvidence": "Tactics",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -5618,7 +5618,7 @@
           "id": "1.2.5.50",
           "label": "Difficult navigation",
           "sourceStatus": "`navigationDifficulty`",
-          "docEvidence": "Taktik",
+          "docEvidence": "Tactics",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -5637,7 +5637,7 @@
           "id": "1.2.5.51",
           "label": "Ambushes and surprise attacks",
           "sourceStatus": "`ambushesSurprise`",
-          "docEvidence": "Taktik",
+          "docEvidence": "Tactics",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -5656,7 +5656,7 @@
           "id": "1.2.5.52",
           "label": "Diseases and parasites",
           "sourceStatus": "`diseaseParasites`",
-          "docEvidence": "Taktik",
+          "docEvidence": "Tactics",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -5675,7 +5675,7 @@
           "id": "1.2.5.53",
           "label": "Harder supply of larger forces",
           "sourceStatus": "`supplyDifficulty`",
-          "docEvidence": "Taktik",
+          "docEvidence": "Tactics",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -5694,7 +5694,7 @@
           "id": "1.2.5.54",
           "label": "Advantages for local units",
           "sourceStatus": "`localAdvantage`",
-          "docEvidence": "Taktik",
+          "docEvidence": "Tactics",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -5713,7 +5713,7 @@
           "id": "1.2.5.55",
           "label": "Special suitability for guerrilla and defensive warfare",
           "sourceStatus": "`guerrillaDefence`",
-          "docEvidence": "Taktik",
+          "docEvidence": "Tactics",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -39338,7 +39338,7 @@
       "points": [
         {
           "id": "1.2.23.1.121",
-          "label": "Eindeutige Waldtyp-IDs für Speicherung und Modding",
+          "label": "Unique forest type IDs for saves and modding",
           "key": "stable-type-ids",
           "group": "identity",
           "status": "implemented",
@@ -39370,7 +39370,7 @@
         },
         {
           "id": "1.2.23.1.122",
-          "label": "Regionale Verteilungsgewichte pro Klima und Höhe",
+          "label": "Regional distribution weights per climate and altitude",
           "key": "regional-weights",
           "group": "distribution",
           "status": "implemented",
@@ -39402,7 +39402,7 @@
         },
         {
           "id": "1.2.23.1.123",
-          "label": "Höhengrenzen für Baumarten und Waldtypen",
+          "label": "Height limits for tree species and forest types",
           "key": "height-limits",
           "group": "envelope",
           "status": "implemented",
@@ -39434,7 +39434,7 @@
         },
         {
           "id": "1.2.23.1.124",
-          "label": "Klimagrenzen für Temperatur, Frost und Niederschlag",
+          "label": "Climate limits for temperature, frost and rainfall",
           "key": "climate-limits",
           "group": "envelope",
           "status": "implemented",
@@ -39466,7 +39466,7 @@
         },
         {
           "id": "1.2.23.1.125",
-          "label": "Bodenmatrix aus Nährstoff, pH und Wasserspeicherung",
+          "label": "Soil matrix of nutrients, pH and water storage",
           "key": "soil-matrix",
           "group": "soil",
           "status": "implemented",
@@ -39498,7 +39498,7 @@
         },
         {
           "id": "1.2.23.1.126",
-          "label": "Feuchtigkeitsindex für Auen, Moore und Trockenwälder",
+          "label": "Moisture index for floodplains, mires and dry woods",
           "key": "moisture-index",
           "group": "water",
           "status": "implemented",
@@ -39530,7 +39530,7 @@
         },
         {
           "id": "1.2.23.1.127",
-          "label": "Störungsmatrix für Feuer, Sturm, Eis und Überschwemmung",
+          "label": "Disturbance matrix for fire, storm, ice and flood",
           "key": "disturbance-matrix",
           "group": "disturbance",
           "status": "implemented",
@@ -39562,7 +39562,7 @@
         },
         {
           "id": "1.2.23.1.128",
-          "label": "Sukzessionsmatrix mit Übergängen zwischen Stadien",
+          "label": "Succession matrix with transitions between stages",
           "key": "succession-matrix",
           "group": "succession",
           "status": "implemented",
@@ -39594,7 +39594,7 @@
         },
         {
           "id": "1.2.23.1.129",
-          "label": "Regionaler Artenpool für Bäume, Tiere und Pflanzen",
+          "label": "Regional species pool for trees, animals and plants",
           "key": "species-pool",
           "group": "species",
           "status": "implemented",
@@ -39626,7 +39626,7 @@
         },
         {
           "id": "1.2.23.1.130",
-          "label": "LOD-Stufen für weit entfernte Waldflächen",
+          "label": "LOD levels for distant forest areas",
           "key": "lod-levels",
           "group": "performance",
           "status": "implemented",
@@ -39658,7 +39658,7 @@
         },
         {
           "id": "1.2.23.1.131",
-          "label": "Vorberechnete Chunk-Daten für Waldtyp und Dichte",
+          "label": "Precomputed chunk data for forest type and density",
           "key": "chunk-precompute",
           "group": "performance",
           "status": "implemented",
@@ -39690,7 +39690,7 @@
         },
         {
           "id": "1.2.23.1.132",
-          "label": "Jahres-Cadence für ökologische Veränderungen",
+          "label": "Yearly cadence for ecological change",
           "key": "annual-cadence",
           "group": "cadence",
           "status": "implemented",
@@ -39722,7 +39722,7 @@
         },
         {
           "id": "1.2.23.1.133",
-          "label": "Saisonale Phänologie für Blatt, Blüte und Frucht",
+          "label": "Seasonal phenology for leaf, bloom and fruit",
           "key": "phenology",
           "group": "season",
           "status": "implemented",
@@ -39754,7 +39754,7 @@
         },
         {
           "id": "1.2.23.1.134",
-          "label": "Deterministische Seeds für jede Waldregion",
+          "label": "Deterministic seeds for every forest region",
           "key": "region-seeds",
           "group": "identity",
           "status": "implemented",
@@ -39786,7 +39786,7 @@
         },
         {
           "id": "1.2.23.1.135",
-          "label": "Versionierte Save-Struktur für neue Waldtypen",
+          "label": "Versioned save structure for new forest types",
           "key": "save-version",
           "group": "save",
           "status": "implemented",
@@ -39818,7 +39818,7 @@
         },
         {
           "id": "1.2.23.1.136",
-          "label": "Migration alter Spielstände ohne Waldverlust",
+          "label": "Migration of old saves without forest loss",
           "key": "save-migration",
           "group": "save",
           "status": "implemented",
@@ -39850,7 +39850,7 @@
         },
         {
           "id": "1.2.23.1.137",
-          "label": "Modding-Schema für eigene Waldtypen",
+          "label": "Modding schema for custom forest types",
           "key": "modding-schema",
           "group": "modding",
           "status": "implemented",
@@ -39882,7 +39882,7 @@
         },
         {
           "id": "1.2.23.1.138",
-          "label": "Datenvalidierung für Regionen, Arten und Gewichte",
+          "label": "Data validation for regions, species and weights",
           "key": "data-validation",
           "group": "modding",
           "status": "implemented",
@@ -39914,7 +39914,7 @@
         },
         {
           "id": "1.2.23.1.139",
-          "label": "Telemetrie für Performance und Artenverteilung",
+          "label": "Telemetry for performance and species distribution",
           "key": "telemetry",
           "group": "performance",
           "status": "implemented",
@@ -39946,7 +39946,7 @@
         },
         {
           "id": "1.2.23.1.140",
-          "label": "Festes Performance-Budget pro Wald-Chunk",
+          "label": "Fixed performance budget per forest chunk",
           "key": "chunk-budget",
           "group": "performance",
           "status": "implemented",
@@ -39978,7 +39978,7 @@
         },
         {
           "id": "1.2.23.1.141",
-          "label": "Caching von Baumarten- und Farbdaten",
+          "label": "Caching of tree species and colour data",
           "key": "colour-cache",
           "group": "performance",
           "status": "implemented",
@@ -40010,7 +40010,7 @@
         },
         {
           "id": "1.2.23.1.142",
-          "label": "Räumliche Indizes für Tiere und Ressourcen",
+          "label": "Spatial indexes for animals and resources",
           "key": "spatial-index",
           "group": "performance",
           "status": "implemented",
@@ -40042,7 +40042,7 @@
         },
         {
           "id": "1.2.23.1.143",
-          "label": "Nachbarschaftslogik für Waldränder und Übergänge",
+          "label": "Neighbourhood logic for forest edges and transitions",
           "key": "neighbourhood",
           "group": "spatial",
           "status": "implemented",
@@ -40074,7 +40074,7 @@
         },
         {
           "id": "1.2.23.1.144",
-          "label": "Feuerausbreitung über Zellnachbarn",
+          "label": "Fire spread across neighbouring cells",
           "key": "fire-spread",
           "group": "disturbance",
           "status": "implemented",
@@ -40106,7 +40106,7 @@
         },
         {
           "id": "1.2.23.1.145",
-          "label": "Windwurf mit Richtung und Bestandsalter",
+          "label": "Windthrow with direction and stand age",
           "key": "windthrow",
           "group": "disturbance",
           "status": "implemented",
@@ -40138,7 +40138,7 @@
         },
         {
           "id": "1.2.23.1.146",
-          "label": "Wasserfluss durch Auen und Bruchwälder",
+          "label": "Water flow through floodplains and carr woods",
           "key": "water-flow",
           "group": "water",
           "status": "implemented",
@@ -40170,7 +40170,7 @@
         },
         {
           "id": "1.2.23.1.147",
-          "label": "Erosion nach Kahlschlag oder Brand",
+          "label": "Erosion after clear felling or fire",
           "key": "erosion",
           "group": "soil",
           "status": "implemented",
@@ -40202,7 +40202,7 @@
         },
         {
           "id": "1.2.23.1.148",
-          "label": "Regeneration von Kahlflächen über Jahrzehnte",
+          "label": "Regeneration of cleared ground over decades",
           "key": "regeneration",
           "group": "succession",
           "status": "implemented",
@@ -40234,7 +40234,7 @@
         },
         {
           "id": "1.2.23.1.149",
-          "label": "Biodiversitätsindex pro Waldtyp",
+          "label": "Biodiversity index per forest type",
           "key": "biodiversity",
           "group": "ecology",
           "status": "implemented",
@@ -40266,7 +40266,7 @@
         },
         {
           "id": "1.2.23.1.150",
-          "label": "Getrennte RNG-Streams für Vegetation, Tiere und Events",
+          "label": "Separate RNG streams for vegetation, animals and events",
           "key": "rng-streams",
           "group": "identity",
           "status": "implemented",
@@ -41118,7 +41118,7 @@
       "points": [
         {
           "id": "1.2.23.1.181",
-          "label": "Waldgeister und Baumgottheiten pro Region",
+          "label": "Forest spirits and tree gods by region",
           "key": "Every regional forest type names its own tree spirit, sacred tree, taboo and offering, derived from the real stand rather than a generic pantheon.",
           "group": "FOREST CULTURE",
           "status": "implemented",
@@ -41147,7 +41147,7 @@
         },
         {
           "id": "1.2.23.1.182",
-          "label": "Heilige Haine als geschützte Waldinseln",
+          "label": "Sacred groves as protected wood islands",
           "key": "Consecrating a grove protects a real forest tile from every felling, thinning and firebreak action.",
           "group": "FOREST CULTURE",
           "status": "implemented",
@@ -41176,7 +41176,7 @@
         },
         {
           "id": "1.2.23.1.183",
-          "label": "Druiden und Waldpriester als eigene Berufe",
+          "label": "Druids and forest priests as their own trades",
           "key": "Shrines employ druids; a shrine in deep forest becomes a woodland priesthood with a real job, skill and census entry.",
           "group": "FOREST CULTURE",
           "status": "implemented",
@@ -41205,7 +41205,7 @@
         },
         {
           "id": "1.2.23.1.184",
-          "label": "Förster als Verwalter von Waldrecht und Nutzung",
+          "label": "Foresters as stewards of wood-right and use",
           "key": "Only a working forester can set forest rights; the chosen rights change forage, hunting, timber and farm yields.",
           "group": "FOREST CULTURE",
           "status": "implemented",
@@ -41234,7 +41234,7 @@
         },
         {
           "id": "1.2.23.1.185",
-          "label": "Köhler als spezialisierte Dorfgemeinschaft",
+          "label": "Charcoal burners as a specialised village community",
           "key": "Charcoal-burning Forest Works form a counted craft community with its own culture modifier and lore.",
           "group": "FOREST CULTURE",
           "status": "implemented",
@@ -41263,7 +41263,7 @@
         },
         {
           "id": "1.2.23.1.186",
-          "label": "Holzfäller mit regionalen Techniken und Tabus",
+          "label": "Woodcutters with regional techniques and taboos",
           "key": "Woodcutters follow the region's felling technique and taboo, and cannot cut a marked sacred tree.",
           "group": "FOREST CULTURE",
           "status": "implemented",
@@ -41292,7 +41292,7 @@
         },
         {
           "id": "1.2.23.1.187",
-          "label": "Sammler für Kräuter, Beeren und Pilze",
+          "label": "Foragers for herbs, berries and mushrooms",
           "key": "Foragers gain a favour and rights modifier on the existing gather action, with the regional bloom calendar visible.",
           "group": "FOREST CULTURE",
           "status": "implemented",
@@ -41321,7 +41321,7 @@
         },
         {
           "id": "1.2.23.1.188",
-          "label": "Jäger mit saisonalen Jagdregeln",
+          "label": "Hunters with seasonal hunting rules",
           "key": "A hunting rite opens the season and the profile's hunt rule modifies the existing hunt action.",
           "group": "FOREST CULTURE",
           "status": "implemented",
@@ -41350,7 +41350,7 @@
         },
         {
           "id": "1.2.23.1.189",
-          "label": "Waldbauern mit Agroforst und Waldweide",
+          "label": "Woodland farmers with agroforestry and wood pasture",
           "key": "Farms near the wood gain an agroforestry factor; the role census names them and the pannage path feeds the herds.",
           "group": "FOREST CULTURE",
           "status": "implemented",
@@ -41379,7 +41379,7 @@
         },
         {
           "id": "1.2.23.1.190",
-          "label": "Wanderhirten zwischen Wald und offener Weide",
+          "label": "Wandering herders between wood and open pasture",
           "key": "Stablehands become transhumant herders and gain mast days when the wood is held in commons.",
           "group": "FOREST CULTURE",
           "status": "implemented",
@@ -41408,7 +41408,7 @@
         },
         {
           "id": "1.2.23.1.191",
-          "label": "Einsiedler und Waldklöster",
+          "label": "Hermits and forest monasteries",
           "key": "A shrine in deep forest shelters a hermit; consulting them yields a regional omen, while a scriptorium forms a forest monastery.",
           "group": "FOREST CULTURE",
           "status": "implemented",
@@ -41437,7 +41437,7 @@
         },
         {
           "id": "1.2.23.1.192",
-          "label": "Hexen und Kräuterfrauen in Märchen und Realität",
+          "label": "Witches and herb-wives in tale and in truth",
           "key": "Healers near the wood are counted as herb-wives; their presence improves the culture medicine modifier and the tale archive.",
           "group": "FOREST CULTURE",
           "status": "implemented",
@@ -41466,7 +41466,7 @@
         },
         {
           "id": "1.2.23.1.193",
-          "label": "Regionale Märchen über Waldtypen",
+          "label": "Regional tales about forest types",
           "key": "Each of the sixty regional types has its own tale, spirit and moral, collectable into the atlas archive.",
           "group": "FOREST CULTURE",
           "status": "implemented",
@@ -41495,7 +41495,7 @@
         },
         {
           "id": "1.2.23.1.194",
-          "label": "Sagen über verschwundene Wälder und alte Bäume",
+          "label": "Legends of vanished woods and ancient trees",
           "key": "A second legend per region records a lost forest or ancient tree and its warning.",
           "group": "FOREST CULTURE",
           "status": "implemented",
@@ -41524,7 +41524,7 @@
         },
         {
           "id": "1.2.23.1.195",
-          "label": "Lieder und Arbeitsgesänge der Waldberufe",
+          "label": "Songs and work chants of the forest trades",
           "key": "Each region names a work song with a verse tied to its actual craft.",
           "group": "FOREST CULTURE",
           "status": "implemented",
@@ -41553,7 +41553,7 @@
         },
         {
           "id": "1.2.23.1.196",
-          "label": "Waldkalender mit Blüte, Ernte und Jagdzeiten",
+          "label": "Forest calendar with bloom, harvest and hunting times",
           "key": "The home profile provides bloom, hunt and felling windows and a current-season status.",
           "group": "FOREST CULTURE",
           "status": "implemented",
@@ -41582,7 +41582,7 @@
         },
         {
           "id": "1.2.23.1.197",
-          "label": "Feste zu Frühling, Holzschlag und Ernte",
+          "label": "Festivals of spring, woodcut and harvest",
           "key": "Three regional festivals form a yearly cycle; each has its own season, cost and lasting effect.",
           "group": "FOREST CULTURE",
           "status": "implemented",
@@ -41611,7 +41611,7 @@
         },
         {
           "id": "1.2.23.1.198",
-          "label": "Opfergaben an Baum- und Waldgeister",
+          "label": "Offerings to tree and forest spirits",
           "key": "Three different forest gifts can be offered, each with its own favour, devotion and practical effect.",
           "group": "FOREST CULTURE",
           "status": "implemented",
@@ -41640,7 +41640,7 @@
         },
         {
           "id": "1.2.23.1.199",
-          "label": "Tabus gegen das Fällen heiliger Bäume",
+          "label": "Taboos against felling sacred trees",
           "key": "The grove taboo and every consecrated tile are enforced in the shared harvest guard.",
           "group": "FOREST CULTURE",
           "status": "implemented",
@@ -41669,7 +41669,7 @@
         },
         {
           "id": "1.2.23.1.200",
-          "label": "Jagdrituale und Initiationsriten",
+          "label": "Hunting rituals and rites of initiation",
           "key": "A once-a-year hunt rite opens the season, names new initiates and strengthens the existing hunt yield.",
           "group": "FOREST CULTURE",
           "status": "implemented",
@@ -41698,7 +41698,7 @@
         },
         {
           "id": "1.2.23.1.201",
-          "label": "Baumhochzeiten und symbolische Vermählungen",
+          "label": "Tree weddings and symbolic marriages",
           "key": "A tree wedding binds the community to its grove and raises favour and legitimacy.",
           "group": "FOREST CULTURE",
           "status": "implemented",
@@ -41727,7 +41727,7 @@
         },
         {
           "id": "1.2.23.1.202",
-          "label": "Namensgebung nach Bäumen und Waldtieren",
+          "label": "Naming after trees and forest animals",
           "key": "Children born in a realm with collected woodlore receive a regional tree or animal name.",
           "group": "FOREST CULTURE",
           "status": "implemented",
@@ -41756,7 +41756,7 @@
         },
         {
           "id": "1.2.23.1.203",
-          "label": "Waldrecht für Allmende, Jagd und Holzeinschlag",
+          "label": "Wood-right for commons, hunting and felling",
           "key": "The forester can set one of four rights priorities, changing the real yield modifiers.",
           "group": "FOREST CULTURE",
           "status": "implemented",
@@ -41785,7 +41785,7 @@
         },
         {
           "id": "1.2.23.1.204",
-          "label": "Allmenderechte und Dorfgemeinschaften",
+          "label": "Commons rights and village communities",
           "key": "The commons priority strengthens farms, herds and forage and is visible in politics and the role census.",
           "group": "FOREST CULTURE",
           "status": "implemented",
@@ -41814,7 +41814,7 @@
         },
         {
           "id": "1.2.23.1.205",
-          "label": "Nutzungskonflikte zwischen Bauern, Jägern und Holzfällern",
+          "label": "Use conflicts between farmers, hunters and woodcutters",
           "key": "Extreme rights and a protected grove create named conflicts that can be mediated for gold.",
           "group": "FOREST CULTURE",
           "status": "implemented",
@@ -41843,7 +41843,7 @@
         },
         {
           "id": "1.2.23.1.206",
-          "label": "Waldbildung für Förster und Kräuterkundige",
+          "label": "Forest schooling for foresters and herb-wives",
           "key": "A yearly forest school teaches apprentices beside the existing woodland staff and raises research and knowledge.",
           "group": "FOREST CULTURE",
           "status": "implemented",
@@ -41872,7 +41872,7 @@
         },
         {
           "id": "1.2.23.1.207",
-          "label": "Kräuterkunde als Forschungszweig",
+          "label": "Herb lore as a branch of research",
           "key": "Herb lore is a real technology in the new woodland branch, gated by forestry.",
           "group": "FOREST CULTURE",
           "status": "implemented",
@@ -41901,7 +41901,7 @@
         },
         {
           "id": "1.2.23.1.208",
-          "label": "Naturastronomie und Jahreszeitenwissen",
+          "label": "Natural astronomy and knowledge of the seasons",
           "key": "Natural astronomy reads the calendar, improves the festival and extends the offering window.",
           "group": "FOREST CULTURE",
           "status": "implemented",
@@ -41930,7 +41930,7 @@
         },
         {
           "id": "1.2.23.1.209",
-          "label": "Kartographie von Waldwegen und heiligen Orten",
+          "label": "Cartography of forest roads and sacred places",
           "key": "Cartography raises the grove cap and records the region's paths and sacred places.",
           "group": "FOREST CULTURE",
           "status": "implemented",
@@ -41959,7 +41959,7 @@
         },
         {
           "id": "1.2.23.1.210",
-          "label": "Naturphilosophie über Gleichgewicht und Nutzung",
+          "label": "Natural philosophy on balance and use",
           "key": "Natural philosophy is the capstone technology; it unlocks a real doctrine choice between balance, refuge and provision.",
           "group": "FOREST CULTURE",
           "status": "implemented",
@@ -42090,7 +42090,7 @@
       "points": [
         {
           "id": "1.2.23.1.211",
-          "label": "Wälder als natürliche Grenzen zwischen Regionen",
+          "label": "Forests as natural borders between regions",
           "key": "Every front has a real regional forest profile: its border terrain, ambush cover, sight lines and movement cost come from the forest type, not a generic map edge.",
           "group": "FOREST WAR",
           "status": "implemented",
@@ -42119,7 +42119,7 @@
         },
         {
           "id": "1.2.23.1.212",
-          "label": "Grenzposten und Waldwachen",
+          "label": "Border posts and forest watches",
           "key": "A border post is a real construction of wood and gold; it raises the province's control and lowers frontier pressure. A forest watch adds detection.",
           "group": "FOREST WAR",
           "status": "implemented",
@@ -42148,7 +42148,7 @@
         },
         {
           "id": "1.2.23.1.213",
-          "label": "Waldwege mit saisonaler Befahrbarkeit",
+          "label": "Forest roads with seasonal passability",
           "key": "A forest road has three upgrade levels and a per-season passability derived from the regional type; a closed season halves movement and trade.",
           "group": "FOREST WAR",
           "status": "implemented",
@@ -42177,7 +42177,7 @@
         },
         {
           "id": "1.2.23.1.214",
-          "label": "Hinterhalte in dichten Waldtypen",
+          "label": "Ambushes in dense forest types",
           "key": "An ambush needs a dense forest front, scouts, food and a war; it strengthens the next battle and bleeds the enemy column.",
           "group": "FOREST WAR",
           "status": "implemented",
@@ -42206,7 +42206,7 @@
         },
         {
           "id": "1.2.23.1.215",
-          "label": "Späher mit regionalem Waldwissen",
+          "label": "Scouts with regional wood knowledge",
           "key": "Scouts are recruited by realm; each one adds regional wood knowledge, ambush detection and a better sight modifier.",
           "group": "FOREST WAR",
           "status": "implemented",
@@ -42235,7 +42235,7 @@
         },
         {
           "id": "1.2.23.1.216",
-          "label": "Waldkampf mit Sicht- und Bewegungsmodifikatoren",
+          "label": "Forest battle with sight and movement modifiers",
           "key": "A forest battle computes power from real soldiers plus sight, movement, maps, works and terrain, then applies wounds and casualties to the actual soldiers.",
           "group": "FOREST WAR",
           "status": "implemented",
@@ -42264,7 +42264,7 @@
         },
         {
           "id": "1.2.23.1.217",
-          "label": "Belagerungsmaterial aus regionalem Holz",
+          "label": "Siege material from regional timber",
           "key": "Siege timber is cut from the realm's wood and spent to reduce an enemy province's garrison and control.",
           "group": "FOREST WAR",
           "status": "implemented",
@@ -42293,7 +42293,7 @@
         },
         {
           "id": "1.2.23.1.218",
-          "label": "Schiffsbauholz als strategische Ressource",
+          "label": "Shipbuilding timber as a strategic resource",
           "key": "Reserved mast and keel timber is a separate strategic reserve; twelve units become a real hull for the crown fleet.",
           "group": "FOREST WAR",
           "status": "implemented",
@@ -42322,7 +42322,7 @@
         },
         {
           "id": "1.2.23.1.219",
-          "label": "Kriegselefanten in tropischen Waldregionen",
+          "label": "War elephants in tropical forest regions",
           "key": "War elephants can only be mustered on a tropical or savanna front; they add shock power and cost food every year.",
           "group": "FOREST WAR",
           "status": "implemented",
@@ -42351,7 +42351,7 @@
         },
         {
           "id": "1.2.23.1.220",
-          "label": "Kavalleriehindernisse durch Unterholz und Sümpfe",
+          "label": "Cavalry obstacles from undergrowth and swamps",
           "key": "Abatis and undergrowth add a real cavalry drag to the front and a defensive bonus in battle.",
           "group": "FOREST WAR",
           "status": "implemented",
@@ -42380,7 +42380,7 @@
         },
         {
           "id": "1.2.23.1.221",
-          "label": "Partisanen und Waldwiderstand",
+          "label": "Partisans and forest resistance",
           "key": "Partisans can be raised on a contested or war-weary front; every year they drain enemy control and supply.",
           "group": "FOREST WAR",
           "status": "implemented",
@@ -42409,7 +42409,7 @@
         },
         {
           "id": "1.2.23.1.222",
-          "label": "Waldbrände als militärische Waffe",
+          "label": "Forest fires as a military weapon",
           "key": "A war fire burns a real forest tile, damages the enemy supply and leaves a scar that takes years to heal.",
           "group": "FOREST WAR",
           "status": "implemented",
@@ -42438,7 +42438,7 @@
         },
         {
           "id": "1.2.23.1.223",
-          "label": "Brandrodung als Kriegs- und Siedlungsstrategie",
+          "label": "Slash-and-burn as war and settlement strategy",
           "key": "Slash-and-burn clears a real tile for fields, adds food and settlers, and creates a long-lived scar and resistance.",
           "group": "FOREST WAR",
           "status": "implemented",
@@ -42467,7 +42467,7 @@
         },
         {
           "id": "1.2.23.1.224",
-          "label": "Deportation und Vertreibung aus Waldgebieten",
+          "label": "Deportation and displacement from forest lands",
           "key": "Deportation lowers rebel strength and settler pressure but costs legitimacy and morale and can create refugees.",
           "group": "FOREST WAR",
           "status": "implemented",
@@ -42496,7 +42496,7 @@
         },
         {
           "id": "1.2.23.1.225",
-          "label": "Holzkontingente für Flotten und Belagerungen",
+          "label": "Timber quotas for fleets and sieges",
           "key": "A timber quota consumes real wood and food, pays gold and siege material, and raises frontier unrest.",
           "group": "FOREST WAR",
           "status": "implemented",
@@ -42525,7 +42525,7 @@
         },
         {
           "id": "1.2.23.1.226",
-          "label": "Embargo auf wertvolle Waldgüter",
+          "label": "Embargo on valuable forest goods",
           "key": "An embargo on timber, resin or medicine cancels the trade agreement, cuts relation and raises fear.",
           "group": "FOREST WAR",
           "status": "implemented",
@@ -42554,7 +42554,7 @@
         },
         {
           "id": "1.2.23.1.227",
-          "label": "Handelsrouten durch Waldregionen",
+          "label": "Trade routes through forest regions",
           "key": "A forest route is opened with wood and gold, earns annual income, and is stronger when the forest road is open.",
           "group": "FOREST WAR",
           "status": "implemented",
@@ -42583,7 +42583,7 @@
         },
         {
           "id": "1.2.23.1.228",
-          "label": "Zoll auf Holz, Harz und Medizin",
+          "label": "Customs on timber, resin and medicine",
           "key": "Customs rates of 0, 5, 10 or 15 percent earn gold from the forest trade and raise smuggling risk and court resentment.",
           "group": "FOREST WAR",
           "status": "implemented",
@@ -42612,7 +42612,7 @@
         },
         {
           "id": "1.2.23.1.229",
-          "label": "Schmuggel über versteckte Waldwege",
+          "label": "Smuggling over hidden forest paths",
           "key": "Hidden forest paths allow a smuggling run with a real risk and reward; scouts and watch levels change the odds.",
           "group": "FOREST WAR",
           "status": "implemented",
@@ -42641,7 +42641,7 @@
         },
         {
           "id": "1.2.23.1.230",
-          "label": "Waldkarten als Militärgeheimnis",
+          "label": "Forest maps as a military secret",
           "key": "Charted war maps improve sight and ambush defence; they cost gold and research and are a guarded strategic asset.",
           "group": "FOREST WAR",
           "status": "implemented",
@@ -42670,7 +42670,7 @@
         },
         {
           "id": "1.2.23.1.231",
-          "label": "Grenzverträge über Waldnutzung",
+          "label": "Border treaties on forest use",
           "key": "A border treaty costs gold, raises relation and trust, and blocks ambush, war fire and partisans for eight years.",
           "group": "FOREST WAR",
           "status": "implemented",
@@ -42699,7 +42699,7 @@
         },
         {
           "id": "1.2.23.1.232",
-          "label": "Gemeinsame Schutzgebiete zwischen Reichen",
+          "label": "Joint preserves between realms",
           "key": "A joint preserve needs a treaty and a grove; it protects a real border tile from every axe and raises relation.",
           "group": "FOREST WAR",
           "status": "implemented",
@@ -42728,7 +42728,7 @@
         },
         {
           "id": "1.2.23.1.233",
-          "label": "Rechte indigener Waldgemeinschaften",
+          "label": "Rights of indigenous forest communities",
           "key": "Recognising the woodland communities costs gold, adds legitimacy and morale, reduces rebels and limits the timber levy.",
           "group": "FOREST WAR",
           "status": "implemented",
@@ -42757,7 +42757,7 @@
         },
         {
           "id": "1.2.23.1.234",
-          "label": "Siedlerdruck an Waldrändern",
+          "label": "Settler pressure on forest edges",
           "key": "Settler claims add population pressure and food but convert a real forest tile each year and raise resistance.",
           "group": "FOREST WAR",
           "status": "implemented",
@@ -42786,7 +42786,7 @@
         },
         {
           "id": "1.2.23.1.235",
-          "label": "Kolonisation tropischer und borealer Wälder",
+          "label": "Colonisation of tropical and boreal forests",
           "key": "Colonisation needs three settler claims and a real payment; it transfers the frontier province to the crown and creates resistance.",
           "group": "FOREST WAR",
           "status": "implemented",
@@ -42815,7 +42815,7 @@
         },
         {
           "id": "1.2.23.1.236",
-          "label": "Widerstand gegen Entwaldung",
+          "label": "Resistance to deforestation",
           "key": "Deforestation scars and colonization create resistance; suppressing it costs gold and food and hurts morale and legitimacy.",
           "group": "FOREST WAR",
           "status": "implemented",
@@ -42844,7 +42844,7 @@
         },
         {
           "id": "1.2.23.1.237",
-          "label": "Waldflüchtlinge nach Krieg und Brand",
+          "label": "Forest refugees after war and fire",
           "key": "War, fire, deportation and colonization create refugees; settling them costs food and wood and restores morale.",
           "group": "FOREST WAR",
           "status": "implemented",
@@ -42873,7 +42873,7 @@
         },
         {
           "id": "1.2.23.1.238",
-          "label": "Militärkolonien zur Grenzsicherung",
+          "label": "Military colonies for border defence",
           "key": "A military colony is a paid border settlement that adds control and a garrison but eats food every year.",
           "group": "FOREST WAR",
           "status": "implemented",
@@ -42902,7 +42902,7 @@
         },
         {
           "id": "1.2.23.1.239",
-          "label": "Wald als Rückzugsraum für Rebellen",
+          "label": "The forest as a refuge for rebels",
           "key": "Rebel camps hide in the wood; clearing one needs a soldier, food and scouts, and can wound the soldier.",
           "group": "FOREST WAR",
           "status": "implemented",
@@ -42931,7 +42931,7 @@
         },
         {
           "id": "1.2.23.1.240",
-          "label": "Ökologische Kriegsfolgen über Jahrzehnte",
+          "label": "Ecological war consequences over decades",
           "key": "Every war fire, slash-and-burn and colonial clearance leaves a scar; the annual ecology pass tracks recovery over the region's own recovery years.",
           "group": "FOREST WAR",
           "status": "implemented",
@@ -44033,7 +44033,7 @@
         {
           "id": "1.2.23.1.271",
           "label": "Century-scale forest succession",
-          "key": "Waldsukzession über mehrere Jahrhunderte",
+          "key": "Forest succession across several centuries",
           "group": "FOREST LEGACY",
           "status": "implemented",
           "docEvidence": "FOREST_LEGACY_REQUIREMENTS",
@@ -44065,7 +44065,7 @@
         {
           "id": "1.2.23.1.272",
           "label": "Slow climate-driven forest-type shift",
-          "key": "Klimawandel mit langsamer Verschiebung von Waldtypen",
+          "key": "Climate change with a slow shift of forest types",
           "group": "FOREST LEGACY",
           "status": "implemented",
           "docEvidence": "FOREST_LEGACY_REQUIREMENTS",
@@ -44097,7 +44097,7 @@
         {
           "id": "1.2.23.1.273",
           "label": "Species migration into cooler elevations",
-          "key": "Artenwanderung in kühlere Höhenlagen",
+          "key": "Species migration into cooler elevations",
           "group": "FOREST LEGACY",
           "status": "implemented",
           "docEvidence": "FOREST_LEGACY_REQUIREMENTS",
@@ -44129,7 +44129,7 @@
         {
           "id": "1.2.23.1.274",
           "label": "Local extinction of trees and animals",
-          "key": "Lokales Aussterben von Baum- und Tierarten",
+          "key": "Local extinction of tree and animal species",
           "group": "FOREST LEGACY",
           "status": "implemented",
           "docEvidence": "FOREST_LEGACY_REQUIREMENTS",
@@ -44161,7 +44161,7 @@
         {
           "id": "1.2.23.1.275",
           "label": "Reintroduction of vanished species",
-          "key": "Wiederansiedlung verschwundener Arten",
+          "key": "Reintroduction of vanished species",
           "group": "FOREST LEGACY",
           "status": "implemented",
           "docEvidence": "FOREST_LEGACY_REQUIREMENTS",
@@ -44193,7 +44193,7 @@
         {
           "id": "1.2.23.1.276",
           "label": "Conservation as a political decision",
-          "key": "Naturschutz als politische Entscheidung",
+          "key": "Nature conservation as a political decision",
           "group": "FOREST LEGACY",
           "status": "implemented",
           "docEvidence": "FOREST_LEGACY_REQUIREMENTS",
@@ -44225,7 +44225,7 @@
         {
           "id": "1.2.23.1.277",
           "label": "Protected areas with their own rules",
-          "key": "Schutzgebiete mit eigenen Regeln",
+          "key": "Protected areas with their own rules",
           "group": "FOREST LEGACY",
           "status": "implemented",
           "docEvidence": "FOREST_LEGACY_REQUIREMENTS",
@@ -44257,7 +44257,7 @@
         {
           "id": "1.2.23.1.278",
           "label": "Afforestation and reforestation",
-          "key": "Aufforstung und Wiederbewaldung",
+          "key": "Afforestation and reforestation",
           "group": "FOREST LEGACY",
           "status": "implemented",
           "docEvidence": "FOREST_LEGACY_REQUIREMENTS",
@@ -44289,7 +44289,7 @@
         {
           "id": "1.2.23.1.279",
           "label": "Wildfire as a regional emergency",
-          "key": "Waldbrand als regionales Großereignis",
+          "key": "Wildfire as a major regional event",
           "group": "FOREST LEGACY",
           "status": "implemented",
           "docEvidence": "FOREST_LEGACY_REQUIREMENTS",
@@ -44321,7 +44321,7 @@
         {
           "id": "1.2.23.1.280",
           "label": "Drought with tree death and crop failure",
-          "key": "Dürre mit Baumsterben und Ernteausfällen",
+          "key": "Drought with tree death and crop failure",
           "group": "FOREST LEGACY",
           "status": "implemented",
           "docEvidence": "FOREST_LEGACY_REQUIREMENTS",
@@ -44353,7 +44353,7 @@
         {
           "id": "1.2.23.1.281",
           "label": "Storms with windthrow and debris",
-          "key": "Stürme mit Windwurf und Trümmern",
+          "key": "Storms with windthrow and debris",
           "group": "FOREST LEGACY",
           "status": "implemented",
           "docEvidence": "FOREST_LEGACY_REQUIREMENTS",
@@ -44385,7 +44385,7 @@
         {
           "id": "1.2.23.1.282",
           "label": "Insect calamities in conifer woods",
-          "key": "Insektenkalamitäten in Nadelwäldern",
+          "key": "Insect calamities in conifer woods",
           "group": "FOREST LEGACY",
           "status": "implemented",
           "docEvidence": "FOREST_LEGACY_REQUIREMENTS",
@@ -44417,7 +44417,7 @@
         {
           "id": "1.2.23.1.283",
           "label": "Invasive species with displacement",
-          "key": "Invasive Arten mit Verdrängungseffekten",
+          "key": "Invasive species with displacement effects",
           "group": "FOREST LEGACY",
           "status": "implemented",
           "docEvidence": "FOREST_LEGACY_REQUIREMENTS",
@@ -44449,7 +44449,7 @@
         {
           "id": "1.2.23.1.284",
           "label": "Fungal epidemics in regional hosts",
-          "key": "Pilzepidemien mit regionalen Baumarten",
+          "key": "Fungal epidemics with regional tree species",
           "group": "FOREST LEGACY",
           "status": "implemented",
           "docEvidence": "FOREST_LEGACY_REQUIREMENTS",
@@ -44481,7 +44481,7 @@
         {
           "id": "1.2.23.1.285",
           "label": "Seed banks for threatened forests",
-          "key": "Samenbanken für bedrohte Waldtypen",
+          "key": "Seed banks for threatened forest types",
           "group": "FOREST LEGACY",
           "status": "implemented",
           "docEvidence": "FOREST_LEGACY_REQUIREMENTS",
@@ -44513,7 +44513,7 @@
         {
           "id": "1.2.23.1.286",
           "label": "Gene banks and conservation breeding",
-          "key": "Genbanken und Erhaltungszucht",
+          "key": "Gene banks and conservation breeding",
           "group": "FOREST LEGACY",
           "status": "implemented",
           "docEvidence": "FOREST_LEGACY_REQUIREMENTS",
@@ -44545,7 +44545,7 @@
         {
           "id": "1.2.23.1.287",
           "label": "Tree nurseries for reforestation",
-          "key": "Baumschulen für Wiederaufforstung",
+          "key": "Tree nurseries for reforestation",
           "group": "FOREST LEGACY",
           "status": "implemented",
           "docEvidence": "FOREST_LEGACY_REQUIREMENTS",
@@ -44577,7 +44577,7 @@
         {
           "id": "1.2.23.1.288",
           "label": "Forest museum and natural-history collection",
-          "key": "Waldmuseum und Naturkundesammlung",
+          "key": "Forest museum and natural history collection",
           "group": "FOREST LEGACY",
           "status": "implemented",
           "docEvidence": "FOREST_LEGACY_REQUIREMENTS",
@@ -44609,7 +44609,7 @@
         {
           "id": "1.2.23.1.289",
           "label": "Natural monuments and protected old trees",
-          "key": "Naturdenkmäler und geschützte alte Bäume",
+          "key": "Natural monuments and protected old trees",
           "group": "FOREST LEGACY",
           "status": "implemented",
           "docEvidence": "FOREST_LEGACY_REQUIREMENTS",
@@ -44641,7 +44641,7 @@
         {
           "id": "1.2.23.1.290",
           "label": "Tree rings as a climate archive",
-          "key": "Jahresringe als Klimaarchiv",
+          "key": "Tree rings as a climate archive",
           "group": "FOREST LEGACY",
           "status": "implemented",
           "docEvidence": "FOREST_LEGACY_REQUIREMENTS",
@@ -44673,7 +44673,7 @@
         {
           "id": "1.2.23.1.291",
           "label": "Old trees with story and memory",
-          "key": "Alte Bäume mit eigener Geschichte und Erinnerung",
+          "key": "Old trees with their own story and memory",
           "group": "FOREST LEGACY",
           "status": "implemented",
           "docEvidence": "FOREST_LEGACY_REQUIREMENTS",
@@ -44705,7 +44705,7 @@
         {
           "id": "1.2.23.1.292",
           "label": "Citizen science for species observation",
-          "key": "Bürgerwissenschaft für Artenbeobachtung",
+          "key": "Citizen science for species observation",
           "group": "FOREST LEGACY",
           "status": "implemented",
           "docEvidence": "FOREST_LEGACY_REQUIREMENTS",
@@ -44737,7 +44737,7 @@
         {
           "id": "1.2.23.1.293",
           "label": "Modding custom forest types and species",
-          "key": "Modding eigener Waldtypen und Arten",
+          "key": "Modding custom forest types and species",
           "group": "FOREST LEGACY",
           "status": "implemented",
           "docEvidence": "FOREST_LEGACY_REQUIREMENTS",
@@ -44769,7 +44769,7 @@
         {
           "id": "1.2.23.1.294",
           "label": "Community scenarios with regional forests",
-          "key": "Community-Szenarien mit regionalen Wäldern",
+          "key": "Community scenarios with regional forests",
           "group": "FOREST LEGACY",
           "status": "implemented",
           "docEvidence": "FOREST_LEGACY_REQUIREMENTS",
@@ -44801,7 +44801,7 @@
         {
           "id": "1.2.23.1.295",
           "label": "Achievements for discovery and protection",
-          "key": "Erfolge für Entdeckung und Schutz seltener Waldtypen",
+          "key": "Achievements for discovery and protection of rare forest types",
           "group": "FOREST LEGACY",
           "status": "implemented",
           "docEvidence": "FOREST_LEGACY_REQUIREMENTS",
@@ -44833,7 +44833,7 @@
         {
           "id": "1.2.23.1.296",
           "label": "Codex entries for trees, animals and cultures",
-          "key": "Codex-Einträge für Bäume, Tiere und Waldkulturen",
+          "key": "Codex entries for trees, animals and forest cultures",
           "group": "FOREST LEGACY",
           "status": "implemented",
           "docEvidence": "FOREST_LEGACY_REQUIREMENTS",
@@ -44865,7 +44865,7 @@
         {
           "id": "1.2.23.1.297",
           "label": "Reference seeds for visual and ecological tests",
-          "key": "Referenz-Seeds für visuelle und ökologische Tests",
+          "key": "Reference seeds for visual and ecological tests",
           "group": "FOREST LEGACY",
           "status": "implemented",
           "docEvidence": "FOREST_LEGACY_REQUIREMENTS",
@@ -44897,7 +44897,7 @@
         {
           "id": "1.2.23.1.298",
           "label": "Browser tests for every forest region",
-          "key": "Browser-Tests für jede Waldregion",
+          "key": "Browser tests for every forest region",
           "group": "FOREST LEGACY",
           "status": "implemented",
           "docEvidence": "FOREST_LEGACY_REQUIREMENTS",
@@ -44929,7 +44929,7 @@
         {
           "id": "1.2.23.1.299",
           "label": "Long-term soaks for growth and species shift",
-          "key": "Langzeit-Soaks für Waldwachstum und Artenverschiebung",
+          "key": "Long-term soaks for forest growth and species shift",
           "group": "FOREST LEGACY",
           "status": "implemented",
           "docEvidence": "FOREST_LEGACY_REQUIREMENTS",
@@ -44961,7 +44961,7 @@
         {
           "id": "1.2.23.1.300",
           "label": "Roadmap guardrails for new forest types",
-          "key": "Roadmap-Leitplanken, damit neue Waldtypen Save-Kompatibilität, Determinismus und Performance nicht brechen",
+          "key": "Roadmap guardrails so new forest types do not break save compatibility, determinism and performance",
           "group": "FOREST LEGACY",
           "status": "implemented",
           "docEvidence": "FOREST_LEGACY_REQUIREMENTS",
@@ -45111,7 +45111,7 @@
         {
           "id": "1.2.23.2",
           "label": "Savannas and dry woodlands",
-          "key": "Savannen und Trockenwälder",
+          "key": "Savannas and dry woodlands",
           "group": "FRONTIER BIOME",
           "status": "implemented",
           "docEvidence": "BIOME_FRONTIER_REQUIREMENTS",
@@ -45141,7 +45141,7 @@
         {
           "id": "1.2.23.3",
           "label": "Mangroves",
-          "key": "Mangroven",
+          "key": "Mangroves",
           "group": "FRONTIER BIOME",
           "status": "implemented",
           "docEvidence": "BIOME_FRONTIER_REQUIREMENTS",
@@ -45171,7 +45171,7 @@
         {
           "id": "1.2.23.4",
           "label": "Coral islands and tropical coasts",
-          "key": "Koralleninseln und tropische Küsten",
+          "key": "Coral islands and tropical coasts",
           "group": "FRONTIER BIOME",
           "status": "implemented",
           "docEvidence": "BIOME_FRONTIER_REQUIREMENTS",
@@ -45201,7 +45201,7 @@
         {
           "id": "1.2.23.5",
           "label": "Alpine grasslands",
-          "key": "Alpine Graslandschaften",
+          "key": "Alpine grasslands",
           "group": "FRONTIER BIOME",
           "status": "implemented",
           "docEvidence": "BIOME_FRONTIER_REQUIREMENTS",
@@ -45231,7 +45231,7 @@
         {
           "id": "1.2.23.6",
           "label": "Subarctic shrublands",
-          "key": "Subarktische Buschlandschaften",
+          "key": "Subarctic shrublands",
           "group": "FRONTIER BIOME",
           "status": "implemented",
           "docEvidence": "BIOME_FRONTIER_REQUIREMENTS",
@@ -45261,7 +45261,7 @@
         {
           "id": "1.2.23.7",
           "label": "Ice deserts",
-          "key": "Eiswüsten",
+          "key": "Ice deserts",
           "group": "FRONTIER BIOME",
           "status": "implemented",
           "docEvidence": "BIOME_FRONTIER_REQUIREMENTS",
@@ -45291,7 +45291,7 @@
         {
           "id": "1.2.23.8",
           "label": "Underground lakes and cave systems",
-          "key": "Unterirdische Seen und Höhlensysteme",
+          "key": "Underground lakes and cave systems",
           "group": "FRONTIER BIOME",
           "status": "implemented",
           "docEvidence": "BIOME_FRONTIER_REQUIREMENTS",
@@ -45321,7 +45321,7 @@
         {
           "id": "1.2.23.9",
           "label": "Magical primeval forests",
-          "key": "Magische Urwälder",
+          "key": "Magical primeval forests",
           "group": "FRONTIER BIOME",
           "status": "implemented",
           "docEvidence": "BIOME_FRONTIER_REQUIREMENTS",
@@ -45351,7 +45351,7 @@
         {
           "id": "1.2.23.10",
           "label": "Cursed wastelands",
-          "key": "Verfluchte Ödlande",
+          "key": "Cursed wastelands",
           "group": "FRONTIER BIOME",
           "status": "implemented",
           "docEvidence": "BIOME_FRONTIER_REQUIREMENTS",
@@ -45381,7 +45381,7 @@
         {
           "id": "1.2.23.11",
           "label": "Fungal and crystal ecosystems",
-          "key": "Pilz- und Kristallökosysteme",
+          "key": "Fungal and crystal ecosystems",
           "group": "FRONTIER BIOME",
           "status": "implemented",
           "docEvidence": "BIOME_FRONTIER_REQUIREMENTS",
@@ -45411,7 +45411,7 @@
         {
           "id": "1.2.23.12",
           "label": "Biomes changed by magical events",
-          "key": "Veränderte Biome durch magische Ereignisse",
+          "key": "Biomes changed by magical events",
           "group": "FRONTIER BIOME",
           "status": "implemented",
           "docEvidence": "BIOME_FRONTIER_REQUIREMENTS",
@@ -45441,7 +45441,7 @@
         {
           "id": "1.2.23.13",
           "label": "Rare regional plant and animal communities",
-          "key": "Seltene regionale Pflanzen- und Tiergemeinschaften",
+          "key": "Rare regional plant and animal communities",
           "group": "FRONTIER BIOME",
           "status": "implemented",
           "docEvidence": "BIOME_FRONTIER_REQUIREMENTS",
@@ -45471,7 +45471,7 @@
         {
           "id": "1.2.23.14",
           "label": "Historical landforms",
-          "key": "Historische Landschaftsformen",
+          "key": "Historic landforms",
           "group": "FRONTIER BIOME",
           "status": "implemented",
           "docEvidence": "BIOME_FRONTIER_REQUIREMENTS",
@@ -45501,7 +45501,7 @@
         {
           "id": "1.2.23.15",
           "label": "Biomes through long-term climate change",
-          "key": "Biome durch langfristige Klimaveränderungen",
+          "key": "Biomes through long-term climate change",
           "group": "FRONTIER BIOME",
           "status": "implemented",
           "docEvidence": "BIOME_FRONTIER_REQUIREMENTS",
@@ -45531,7 +45531,7 @@
         {
           "id": "1.2.23.16",
           "label": "Biomes that vanish or change through ecological catastrophe",
-          "key": "Biome, die durch ökologische Katastrophen verschwinden oder sich verändern",
+          "key": "Biomes that vanish or change through ecological catastrophe",
           "group": "FRONTIER BIOME",
           "status": "implemented",
           "docEvidence": "BIOME_FRONTIER_REQUIREMENTS",

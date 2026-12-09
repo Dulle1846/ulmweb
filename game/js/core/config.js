@@ -1,11 +1,11 @@
 // ═══════════════════════════════════════════════════════════════
-//  CONFIG — Konstanten, Zoom, Terrain, Bewegung
+//  CONFIG — constants, zoom, terrain, movement
 // ═══════════════════════════════════════════════════════════════
 
-// ── Weltgröße (in logischen Einheiten / "Tiles") ─────────────
+// ── World size (in logical units / "tiles") ─────────────
 export const WORLD_W = 160;
 export const WORLD_H = 160;
-export const CELL = 48;                       // Pixel pro logischer Einheit bei Zoom 1.0
+export const CELL = 48;                       // Pixels per logical unit at zoom 1.0
 
 export const BASE_TICK_INTERVAL = 750;        // ms per in-game day at 1x; seasons become readable, strategic intervals.
 export const MOVEMENT_TICK_REFERENCE_MS = 333; // legacy movement scale used before the slower day clock.
@@ -17,13 +17,13 @@ export const SEASONS = ["SPRING", "SUMMER", "AUTUMN", "WINTER"];
 
 export const ZOOM_MIN          = 0.055;
 export const ZOOM_MAX          = 7.4;
-export const ZOOM_SPEED        = 0.00135;      // Faktor pro wheel-delta-Pixel
+export const ZOOM_SPEED        = 0.00135;      // Factor per wheel-delta pixel
 export const ZOOM_LERP         = 0.12;        // Frame-rate-independent smoothing at a 60 Hz reference rate
 
-// Fünf visuelle Zoom-Ebenen: Landschaft, Bezirke, Dächer, Innenräume und
-// Bodenkunde. Die fünfte Ebene öffnet die vorhandenen Nahdetail-Pässe für
-// Blätter, Wurzeln, Pilze, Insekten und Waldgüter; sie ist kein neues
-// Simulations- oder Speichersystem.
+// Five visual zoom levels: landscape, districts, rooftops, interiors and
+// ground detail. The fifth level opens the existing close-detail passes for
+// leaves, roots, fungi, insects and forest goods; it is not a new
+// simulation or storage system.
 export const ZOOM_THRESHOLD_DISTRICTS = 0.14;
 export const ZOOM_THRESHOLD_ROOFTOPS = 0.55;
 export const ZOOM_THRESHOLD_INTERIORS = 1.55;
@@ -33,12 +33,12 @@ export const ZOOM_THRESHOLD_GROUND = 4.4;
 //  PERLIN NOISE — Terrain
 // ═══════════════════════════════════════════════════════════════
 
-export const NOISE_SCALE       = 0.018;       // Hauptfrequenz
+export const NOISE_SCALE       = 0.018;       // Base frequency
 export const NOISE_OCTAVES     = 6;
 export const NOISE_PERSISTENCE = 0.52;
 export const NOISE_LACUNARITY  = 2.1;
 
-// Biom-Schwellen (Noise 0..1)
+// Biome thresholds (noise 0..1)
 export const BIOME = {
     DEEP_WATER:   0.28,
     SHALLOW_WATER:0.33,
@@ -51,7 +51,7 @@ export const BIOME = {
     SNOW:         1.01,
 };
 
-// Biom-Farben (Basis — werden mit Noise moduliert)
+// Biome colours (base — modulated by noise)
 export const BIOME_COLORS = {
     DEEP_WATER:    [21, 67, 96],
     SHALLOW_WATER: [41, 105, 140],
@@ -65,7 +65,7 @@ export const BIOME_COLORS = {
 };
 
 // ═══════════════════════════════════════════════════════════════
-//  EINHEITEN — Bewegung
+//  UNITS — Movement
 // ═══════════════════════════════════════════════════════════════
 
 export const UNIT_SPEED = {
@@ -96,7 +96,7 @@ export const ROLE_COLORS = {
 };
 
 // ═══════════════════════════════════════════════════════════════
-//  ROUTINEN
+//  ROUTINES
 // ═══════════════════════════════════════════════════════════════
 
 export const ROUTINE = {
@@ -114,7 +114,7 @@ export const FLEE_DISTANCE = 14;
 export const FLEE_SPEED_MULT = 2.2;
 
 // ═══════════════════════════════════════════════════════════════
-//  GEBÄUDE — Größen (in World-Units) und Innenraum-Daten
+//  BUILDINGS — sizes (in world units) and interior data
 // ═══════════════════════════════════════════════════════════════
 
 export const BUILDING_SIZE = {
@@ -167,20 +167,20 @@ export const BUILDING_SIZE = {
     91: { w: 2.8, h: 2.2 }, // PAPER MILL — vats and drying racks
 };
 
-// Gebäude-Dachfarben (für Level-1-Icons und Level-2-Top-Down)
+// Building roof colours (for level-1 icons and level-2 top-down)
 export const BUILDING_ROOF_COLOR = {
-    0:  "#6e695c",  // KEEP  — Stein
-    1:  "#b5432e",  // HOUSE — Ziegel
-    2:  "#8a7a3c",  // FARM  — Stroh
-    3:  "#4a5d3a",  // LUMBER — Grün
-    4:  "#5f5b52",  // QUARRY — Grau
-    5:  "#6e695c",  // TOWER — Stein
-    6:  "#8a8578",  // WALL  — Grau
-    7:  "#5a4632",  // TAVERN — Braun
-    8:  "#d9d2c0",  // TEMPLE — Weiß
-    9:  "#4a3e32",  // BARRACKS — Dunkelbraun
-    10: "#8a5f38",  // MILL  — Holz
-    11: "#5a4632",  // STABLE — Braun
+    0:  "#6e695c",  // KEEP  — stone
+    1:  "#b5432e",  // HOUSE — tile
+    2:  "#8a7a3c",  // FARM  — thatch
+    3:  "#4a5d3a",  // LUMBER — green
+    4:  "#5f5b52",  // QUARRY — grey
+    5:  "#6e695c",  // TOWER — stone
+    6:  "#8a8578",  // WALL  — grey
+    7:  "#5a4632",  // TAVERN — brown
+    8:  "#d9d2c0",  // TEMPLE — white
+    9:  "#4a3e32",  // BARRACKS — dark brown
+    10: "#8a5f38",  // MILL  — wood
+    11: "#5a4632",  // STABLE — brown
     12: "#f2c744",  // WONDER — Gold
     13: "#b99139",  // GOLDMINE — Gold ore
     14: "#795a3b",  // BARREL — Supplies
@@ -216,7 +216,7 @@ export const BUILDING_ROOF_COLOR = {
     89: "#5f5a39",  // FOREST WORKS — tar, sawdust and bark
 };
 
-// Gebäude-Icons für Level 1
+// Building icons for level 1
 export const BUILDING_ICON = {
     0:  "🏰", 1:  "🏠", 2:  "🌾", 3:  "🪵",
     4:  "⛰️", 5:  "🗼", 6:  "🧱", 7:  "🍺",
@@ -233,7 +233,7 @@ export const BUILDING_ICON = {
 };
 
 // ═══════════════════════════════════════════════════════════════
-//  BACKWARD COMPATIBILITY — für Dateien, die wir nicht neu schrieben
+//  BACKWARD COMPATIBILITY — for files we did not rewrite
 // ═══════════════════════════════════════════════════════════════
 export const WORLD_WIDTH  = WORLD_W;
 export const WORLD_HEIGHT = WORLD_H;

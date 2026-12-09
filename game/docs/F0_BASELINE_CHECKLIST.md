@@ -3,7 +3,7 @@
 **Purpose:** Record current behaviour before changing the prototype. This checklist is a manual browser procedure until automated browser tests are introduced.
 
 **Baseline source:** `ulmweb-branch` at `dae4edd7fcb1204d794f68dc4475ac149beb5cbc`  
-**Status:** Teilweise im Browser ausgeführt. Die Ergebnisse unten halten ausschließlich die tatsächlich beobachteten Schritte fest. Die übrigen Schritte sind noch offen.
+**Status:** Partly run in the browser. The results below record only the steps actually observed. The remaining steps are still open.
 
 ## Test setup
 

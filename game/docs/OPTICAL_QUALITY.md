@@ -1,4 +1,4 @@
-# Optische Qualität 1.6
+# Optical Quality 1.6
 
 <!-- release-facts:start -->
 _Release facts are not finalized yet. The deploy writes them from `release-manifest.json`._

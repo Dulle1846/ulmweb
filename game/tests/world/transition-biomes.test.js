@@ -52,8 +52,8 @@ test("the 1.2.17 manifest contains exactly the fifty requested points", () => {
         assert.ok(entry.label.length > 2, entry.id);
         assert.ok(entry.labelDe.length > 2, entry.id);
     }
-    assert.match(TRANSITION_REQUIREMENTS[0].labelDe, /Wald-Grasland/);
-    assert.match(TRANSITION_REQUIREMENTS[49].labelDe, /Sonderbiome/);
+    assert.match(TRANSITION_REQUIREMENTS[0].labelDe, /Woodland-grassland/i);
+    assert.match(TRANSITION_REQUIREMENTS[49].labelDe, /special biomes/i);
 });
 
 test("all fifteen requested edge pairs are reachable with natural terrain samples", () => {

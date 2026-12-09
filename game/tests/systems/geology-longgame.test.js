@@ -167,9 +167,9 @@ test("geological events have active consequences and are repaired and secured in
 
     state.geology.hazards.push({
         id: "test-quake", kind: "earthquake", year: 2, x, y,
-        label: "Erdbeben", note: "Testbeben", severity: 0.8, active: true,
+        label: "Earthquake", note: "Test quake", severity: 0.8, active: true,
         repairedYear: 0, repairCost: { stone: 2, wood: 2, gold: 2 },
-        preventionDe: "Sicherung hilft.", effectDe: "Schäden.",
+        preventionDe: "Shoring helps.", effectDe: "Damage.",
     });
     const repaired = repairGeologyHazardAt(x, y);
     assert.equal(repaired.ok, true, JSON.stringify(repaired));

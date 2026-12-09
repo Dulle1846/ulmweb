@@ -150,7 +150,7 @@ test("repeated felling is bounded per tile and a depleted tile can be replanted"
     }
     const refused = fellTreeAt(tile.x, tile.y);
     assert.equal(refused.ok, false);
-    assert.match(refused.reason, /Stümpfe|abgeholzt/);
+    assert.match(refused.reason, /stumps/i);
     const goldBefore = state.resources.gold;
     const foodBefore = state.resources.food;
     const plantAvailability = treePlantingAvailability(tile.x, tile.y);
@@ -240,7 +240,7 @@ test("species choice and soil pressure are real, bounded parcel state", () => {
     assert.ok(Math.abs(record.soil.compaction) <= 0.18);
     const parcel = treeVegetationParcelAt(planted.x, planted.y);
     assert.notEqual(parcel.soil.effect.humus, 0);
-    assert.match(parcel.soil.effect.labelDe, /Boden/);
+    assert.match(parcel.soil.effect.labelDe, /soil/i);
 });
 
 test("planted cohorts become permanent established trees and survive a save", () => {

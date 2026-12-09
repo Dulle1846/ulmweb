@@ -130,7 +130,7 @@ that the decoration layer stays visible and rebuilds only after the view has
 settled. `test:device-benchmark` opens the in-game Settings benchmark, runs it
 on the landscape view and writes `device-benchmark.json` plus a screenshot.
 `test:atmosphere-reference` writes the eight-frame dawn/noon/dusk/night
-sheet and a 500 × 500 dawn mist close-up. The 60-point Laubwald audit is
+sheet and a 500 × 500 dawn mist close-up. The 60-point broadleaf forest audit is
 documented in `docs/terrain-reference/laubwald-checklist.md`, with screenshot
 references and an explicit status for every point. None of these commands is part of
 `npm test`.

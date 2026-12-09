@@ -1,98 +1,96 @@
-# Steppen 1.2.7
+# Steppes 1.2.7
 
-Die Steppe ist eine offene, aride Graslandschaft mit ausgeprägten Jahreszeiten,
-geringer Deckung und realem Wasser-, Weide- und Branddruck. Sie ist kein
-nebenläufiges Biom: `steppe-ecology.js` liefert dasselbe deterministische
-Profil für Terrain, Sammeln, Weide-/Pferdezuchtbewertung und die
-Gebäudeübersicht. Es gibt keine zusätzliche Tick-Schleife und keine neuen
-Save-Felder.
+The steppe is an open, arid grassland with pronounced seasons, little cover and
+real water, grazing and fire pressure. It is not a side biome:
+`steppe-ecology.js` supplies the same deterministic profile for terrain,
+gathering, pasture/horse-breeding assessment and the building overview. There is
+no extra tick loop and no new save field.
 
-## Implementierung
+## Implementation
 
-- **Profil:** `game/js/world/steppe-ecology.js` mit
-  `steppePotentialAt()`, `isSteppeSite()`, `steppeProfileAt()`,
-  `steppeProductsAt()`, `steppeGoodsFor()` und `steppeSummary()`.
-- **Terrain:** `terrain.js` wählt auf offenen, warmen, trockenen Flächen das
-  Steppenprofil statt des Graslandprofils. `steppe-render.js` zeichnet kurze
-  und mittlere Gräser, Dornbüsche, Blüten, Kräuter, Salz, Sand, Erosion,
-  saisonales Wasser, Staub, Schnee und ausgewählte Fauna.
-- **Sammeln:** `gatherMeadowProducts()` und
-  `gatherNearestGrasslandProducts()` erkennen Steppenflächen und nutzen
-  dieselbe `FOREST_GOODS`-Ledger wie Wald- und Graslandprodukte.
-- **Siedlungen:** `grasslandSiteSummaryAt()` liefert auf Steppenkacheln die
-  Steppenübersicht; Farm- und Stallpanels zeigen sie ohne zweiten UI-Pfad.
-- **Warenkatalog:** Neue Güter `steppe-grass`, `steppe-fibre`, `wool`, `clay`
-  und `salt` werden über `FOREST_GOODS` registriert. Bestehende Güter wie
-  `hay`, `game`, `hides`, `fur`, `herbs` und `wildflowers` bleiben
-  unverändert.
+- **Profile:** `game/js/world/steppe-ecology.js` with `steppePotentialAt()`,
+  `isSteppeSite()`, `steppeProfileAt()`, `steppeProductsAt()`,
+  `steppeGoodsFor()` and `steppeSummary()`.
+- **Terrain:** `terrain.js` chooses the steppe profile instead of the grassland
+  profile on open, warm, dry surfaces. `steppe-render.js` draws short and
+  medium grasses, thorn bushes, flowers, herbs, salt, sand, erosion, seasonal
+  water, dust, snow and selected fauna.
+- **Gathering:** `gatherMeadowProducts()` and `gatherNearestGrasslandProducts()`
+  recognise steppe surfaces and use the same `FOREST_GOODS` ledger as forest
+  and grassland products.
+- **Settlements:** `grasslandSiteSummaryAt()` returns the steppe overview on
+  steppe tiles; farm and stable panels show it without a second UI path.
+- **Goods catalogue:** the new goods `steppe-grass`, `steppe-fibre`, `wool`,
+  `clay` and `salt` are registered through `FOREST_GOODS`. Existing goods such
+  as `hay`, `game`, `hides`, `fur`, `herbs` and `wildflowers` stay unchanged.
 
-## 56-Punkte-Audit
+## 56-point audit
 
-| ID | Umsetzung |
+| ID | Implementation |
 | --- | --- |
-| 1.2.7.1 | `STEPPE_GRASSES` mit kurzen und mittleren Gräsern; `sward.height` |
-| 1.2.7.2 | Trockenheitsresistente Gras-/Straucharten, `steppePotentialAt` |
-| 1.2.7.3 | `thorny`-Sträucher, Dornzweige im Renderer |
-| 1.2.7.4 | Saisonblüher und Heilkräuter in `flowers`/`herbs` |
-| 1.2.7.5 | `shrubPatches`, Büschelgruppen im Profil und Bild |
-| 1.2.7.6 | seltene `tree-island`-Formation und Bauminseln |
-| 1.2.7.7 | formationsabhängige `sward.density` |
-| 1.2.7.8 | `deepRoot` bei Gräsern und Sträuchern |
-| 1.2.7.9 | `soil.bare`, offene Bodenflächen |
+| 1.2.7.1 | `STEPPE_GRASSES` with short and medium grasses; `sward.height` |
+| 1.2.7.2 | Drought-resistant grass/shrub species, `steppePotentialAt` |
+| 1.2.7.3 | `thorny` shrubs, thorn branches in the renderer |
+| 1.2.7.4 | Seasonal bloomers and medicinal herbs in `flowers`/`herbs` |
+| 1.2.7.5 | `shrubPatches`, shrub groups in profile and image |
+| 1.2.7.6 | Rare `tree-island` formation and tree islands |
+| 1.2.7.7 | Formation-dependent `sward.density` |
+| 1.2.7.8 | `deepRoot` on grasses and shrubs |
+| 1.2.7.9 | `soil.bare`, open soil surfaces |
 | 1.2.7.10 | `soil.chernozem`, `cropSuitability` |
-| 1.2.7.11 | `soil.sand`, Staub im Profil und Renderer |
-| 1.2.7.12 | `landform.hill`, hügelige Steppe |
-| 1.2.7.13 | `landform.plain`, weite Ebene |
-| 1.2.7.14 | `landform.gully`, Erosionsrinne |
-| 1.2.7.15 | `soil.salt`, Salzflächen |
-| 1.2.7.16 | `landform.seasonalPool`, saisonale Senke |
-| 1.2.7.17 | `season.summerHeat`, heiße Sommer |
-| 1.2.7.18 | `season.winterCold`, kalte Winter |
+| 1.2.7.11 | `soil.sand`, dust in profile and renderer |
+| 1.2.7.12 | `landform.hill`, hilly steppe |
+| 1.2.7.13 | `landform.plain`, wide plain |
+| 1.2.7.14 | `landform.gully`, erosion gully |
+| 1.2.7.15 | `soil.salt`, salt surfaces |
+| 1.2.7.16 | `landform.seasonalPool`, seasonal hollow |
+| 1.2.7.17 | `season.summerHeat`, hot summers |
+| 1.2.7.18 | `season.winterCold`, cold winters |
 | 1.2.7.19 | `season.temperatureRange` |
 | 1.2.7.20 | `season.seasonalRain` |
-| 1.2.7.21 | `season.drought`, Dürrephasen |
-| 1.2.7.22 | `springBloom` und Frühjahrsblüte |
-| 1.2.7.23 | `summerScorch`, Sommertrocknung |
-| 1.2.7.24 | `visual.snowCover`, Schneesteppe |
-| 1.2.7.25 | Wildpferd `tarpan`, Steppenschaf |
-| 1.2.7.26 | Saiga-Antilope in offenen Ebenen |
-| 1.2.7.27 | Murmeltier, Erdhörnchen, Jerboa mit `burrow` |
-| 1.2.7.28 | Steppenwolf und Steppenfuchs |
-| 1.2.7.29 | Steppenadler und Turmfalke |
-| 1.2.7.30 | Großtrappe mit `groundNesting` |
-| 1.2.7.31 | Steppenheuschrecke und Steppenbiene |
-| 1.2.7.32 | wandernde Herden über `migratory` |
-| 1.2.7.33 | `pasture`, Weideland |
-| 1.2.7.34 | `game`, `hides`, `fur` aus Jagd |
-| 1.2.7.35 | `medicine`-Kräuter |
-| 1.2.7.36 | `chernozem` und Getreideeignung |
-| 1.2.7.37 | `materials.clay`, Tonvorkommen |
-| 1.2.7.38 | `materials.stone`, oberflächennahe Mineralien |
-| 1.2.7.39 | `wool`, `hides`, Tierhäute |
-| 1.2.7.40 | `steppe-fibre`, Pflanzenfasern |
-| 1.2.7.41 | `nomadism` aus Weide, Wasser und Sichtlinien |
-| 1.2.7.42 | `pastureArea`, große Weidegebiete |
-| 1.2.7.43 | `horseBreeding`, Pferdezuchtbedingungen |
-| 1.2.7.44 | `sightlines`, weite Sicht |
-| 1.2.7.45 | `cover`, wenige Deckungsmöglichkeiten |
-| 1.2.7.46 | `waterholes`, Wasserstellen |
-| 1.2.7.47 | `settlementDistance`, Siedlungsabstände |
-| 1.2.7.48 | `seasonalMigration`, saisonale Wanderung |
+| 1.2.7.21 | `season.drought`, drought periods |
+| 1.2.7.22 | `springBloom` and spring flowering |
+| 1.2.7.23 | `summerScorch`, summer scorching |
+| 1.2.7.24 | `visual.snowCover`, snow steppe |
+| 1.2.7.25 | Wild horse `tarpan`, steppe sheep |
+| 1.2.7.26 | Saiga antelope on open plains |
+| 1.2.7.27 | Marmot, ground squirrel, jerboa with `burrow` |
+| 1.2.7.28 | Steppe wolf and steppe fox |
+| 1.2.7.29 | Steppe eagle and kestrel |
+| 1.2.7.30 | Great bustard with `groundNesting` |
+| 1.2.7.31 | Steppe locust and steppe bee |
+| 1.2.7.32 | Migrating herds through `migratory` |
+| 1.2.7.33 | `pasture`, grazing land |
+| 1.2.7.34 | `game`, `hides`, `fur` from hunting |
+| 1.2.7.35 | `medicine` herbs |
+| 1.2.7.36 | `chernozem` and grain suitability |
+| 1.2.7.37 | `materials.clay`, clay deposits |
+| 1.2.7.38 | `materials.stone`, near-surface minerals |
+| 1.2.7.39 | `wool`, `hides`, animal skins |
+| 1.2.7.40 | `steppe-fibre`, plant fibres |
+| 1.2.7.41 | `nomadism` from pasture, water and sight lines |
+| 1.2.7.42 | `pastureArea`, large grazing areas |
+| 1.2.7.43 | `horseBreeding`, horse-breeding conditions |
+| 1.2.7.44 | `sightlines`, wide sight |
+| 1.2.7.45 | `cover`, few cover options |
+| 1.2.7.46 | `waterholes`, water places |
+| 1.2.7.47 | `settlementDistance`, settlement spacing |
+| 1.2.7.48 | `seasonalMigration`, seasonal migration |
 | 1.2.7.49 | `hazards.drought` |
-| 1.2.7.50 | `hazards.dustStorm`, Staubstürme |
+| 1.2.7.50 | `hazards.dustStorm`, dust storms |
 | 1.2.7.51 | `hazards.waterScarcity` |
-| 1.2.7.52 | `hazards.fire`, Steppenbrände |
+| 1.2.7.52 | `hazards.fire`, steppe fires |
 | 1.2.7.53 | `hazards.overgrazing` |
 | 1.2.7.54 | `hazards.foodShortage` |
 | 1.2.7.55 | `hazards.extremeWinter` |
 | 1.2.7.56 | `hazards.soilDegradation` |
 
-## Verifikation
+## Verification
 
 - `node --test tests/world/steppe-ecology.test.js tests/presentation/steppe-render.test.js`
-  prüft alle 56 IDs, die Vollständigkeit der Vokabulare, Determinismus,
-  Wertebereiche, Jahreszeiten, Waren, Gefahren und den Renderer.
-- Der Sampler im Test erreicht alle 56 IDs über trockene, fruchtbare, hügelige,
-  versalzene und überweidete Kacheln in vier Jahreszeiten.
-- Die bestehenden Grasland-, Wald-, Inventar- und UI-Tests bleiben die
-  Regressionsbasis; die Steppe teilt ihre Pfade, statt sie zu duplizieren.
+  checks all 56 IDs, the completeness of the vocabularies, determinism, value
+  ranges, seasons, goods, hazards and the renderer.
+- The sampler in the test reaches all 56 IDs across dry, fertile, hilly, salty
+  and overgrazed tiles in four seasons.
+- The existing grassland, forest, inventory and UI tests stay the regression
+  base; the steppe shares their paths instead of duplicating them.

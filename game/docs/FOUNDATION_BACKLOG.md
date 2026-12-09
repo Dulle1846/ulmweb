@@ -13,21 +13,21 @@ Priority meanings:
 ### F0 — Establish a safe baseline
 
 - [x] Confirm the default development branch and reviewed baseline commit: `ulmweb-branch` at `dae4edd7fcb1204d794f68dc4475ac149beb5cbc`.
-- [x] Initialen Browser-Baseline-Test ausgeführt und den reproduzierbaren Kartenplatzierungsfehler inklusive Konsolen-Stacktrace festgehalten. Die übrigen manuellen Tests sind noch offen.
+- [x] Ran the initial browser baseline test and recorded the reproducible card-placement error including the console stack trace. The remaining manual tests are still open.
 - [x] Create a reproducible smoke-test checklist in [F0_BASELINE_CHECKLIST.md](F0_BASELINE_CHECKLIST.md). Test results remain unrecorded until execution.
-- [x] Baseline-Beobachtung und anschließende Reparatur nachvollziehbar dokumentiert.
+- [x] Documented the baseline observation and the following repair in a traceable way.
 
-**Current status:** F0 is teilweise abgeschlossen. Der Browserstart und der konkrete Kartenplatzierungsfehler wurden dokumentiert. Die vollständige Checkliste und der erneute Browserlauf nach den Reparaturen stehen noch aus.
+**Current status:** F0 is partly complete. The browser start and the concrete card-placement error were documented. The full checklist and the repeat browser run after the repairs are still open.
 
-**Browser evidence (2026-11-04):** The Chrome-Screenshot zeigte ein geladenes Spiel, aber einen `state.world`-TypeError beim Kartenplatzieren. Der Codepfad wurde repariert und in `ulmweb-branch` übernommen. F0 bleibt offen, bis die vollständigen Smoke-Tests und der erneute Browserlauf gegen den reparierten Stand erfolgt sind.
+**Browser evidence (2026-11-04):** The Chrome screenshot showed a loaded game but a `state.world` TypeError during card placement. The code path was repaired and merged into `ulmweb-branch`. F0 stays open until the full smoke tests and the repeat browser run against the repaired state are done.
 
-**Repair review:** See [Baseline Fix Review](BASELINE_FIX_REVIEW.md). Die Codekorrekturen sind übernommen; als Laufzeitfehler behoben gelten sie erst nach erfolgreichem Browser-Nachtest.
+**Repair review:** See [Baseline Fix Review](BASELINE_FIX_REVIEW.md). The code corrections are merged; they count as runtime errors fixed only after a successful browser retest.
 
 **Exit condition:** The team can reliably start the game and distinguish existing failures from regressions.
 
 ### F1 — Stabilize critical runtime behaviour (P0)
 
-- [x] Resolve the `state.world` mismatch in card placement (Browser-Nachtest noch ausstehend).
+- [x] Resolve the `state.world` mismatch in card placement (browser retest still pending).
 - [x] Use the terrain query as authoritative buildability source.
 - [x] Add full-footprint occupancy, terrain and world-boundary checks.
 - [x] Correct the double application of game speed.

@@ -1,13 +1,19 @@
-# Dschungel-Unterwuchs bei 2,4× (schwaches Profil)
+# Jungle understory at 2.4× (weak profile)
 
-Diese Messung prüft die Unterwuchsschicht und den Detail-Cache auf der dichtesten gefundenen Dschungelkachel (`x=76, y=54`, Seed `20261104`) im echten gebauten Runtime-Bundle. Sie ergänzt den kanonischen 4,2×-Nachweis in [JUNGLE.md](JUNGLE.md).
+This measurement checks the understory layer and the detail cache on the
+densest jungle tile found (`x=76, y=54`, seed `20261104`) in the real built
+runtime bundle. It complements the canonical 4.2× proof in
+[JUNGLE.md](JUNGLE.md).
 
-## Profil und Reproduktion
+## Profile and reproduction
 
-- 720 × 540 CSS-Pixel, Device-Pixel-Ratio 1, **50 % Render-Scale** (360 × 140 Canvas), Zoom **2,4×**
-- 30-FPS-Cap, **CDP-CPU-Throttling 4×**, SwiftShader/Software-GL, Canvas-Renderer
-- echte Dschungelwelt mit 78 % Wald; der Messbereich wird über das produktive `revealArea()` aufgedeckt
-- ein 1,2-s-Kaltlauf für den Detail-Cache-Neuaufbau und vier 2,2-s-Jahreszeitenfenster
+- 720 × 540 CSS pixels, device pixel ratio 1, **50% render scale** (360 × 140
+  canvas), zoom **2.4×**
+- 30 FPS cap, **CDP CPU throttling 4×**, SwiftShader/software GL, canvas
+  renderer
+- real jungle world with 78% forest; the measured area is revealed through the
+  production `revealArea()`
+- a 1.2 s cold run for the detail cache rebuild and four 2.2 s seasonal windows
 
 ```bash
 cd game
@@ -17,70 +23,122 @@ E2E_SOFTWARE_GL=1 \
 LD_LIBRARY_PATH=/tmp/kac-libs/usr/lib/x86_64-linux-gnu:/tmp/kac-libs/usr/lib \
 FONTCONFIG_FILE=/tmp/kac-fonts.conf HOME=/tmp/kac-chrome-home \
 npm run test:jungle-understory
-# Bericht: artifacts/jungle-understory-2.4/jungle-proof.json
+# report: artifacts/jungle-understory-2.4/jungle-proof.json
 ```
 
-`npm run test:jungle-understory` setzt `JUNGLE_PROOF_ZOOM=2.4` und `JUNGLE_PROOF_OUT=artifacts/jungle-understory-2.4`. Der Lauf verwendet denselben Harness wie der kanonische Nachweis. Das FPS-Gate wird **nicht** gap-bereinigt; der Kaltlauf wird **nicht** aus dem Messfenster geschoben.
+`npm run test:jungle-understory` sets `JUNGLE_PROOF_ZOOM=2.4` and
+`JUNGLE_PROOF_OUT=artifacts/jungle-understory-2.4`. The run uses the same
+harness as the canonical proof. The FPS gate is **not** gap-adjusted; the cold
+run is **not** moved out of the measurement window.
 
-## Ursache vorher
+## Cause before
 
-Der bisherige Canvas-Pfad baute den gesamten Detail-Layer synchron auf. Auf dem schwachen Profil entstand daraus ein **104,3-ms-Draw-Frame** beim saisonalen Cache-Wechsel; im Kaltlauf lag der längste Draw-Frame bei **63,4 ms**. Der Unterwuchs selbst war mit **0,8 ms / 22 Aufrufe** (0,036 ms/Aufruf) nicht die Ursache.
+The earlier canvas path built the whole detail layer synchronously. On the weak
+profile that produced a **104.3 ms draw frame** at the seasonal cache switch;
+in the cold run the longest draw frame was **63.4 ms**. The understory itself
+was not the cause at **0.8 ms / 22 calls** (0.036 ms/call).
 
-## Inkrementeller Neuaufbau im Produktionscode
+## Incremental rebuild in production code
 
-`js/presentation/rendering/terrain.js` baut den Detail-Layer jetzt in einem **offscreen Staging-Canvas** auf, während der bisherige Layer sichtbar bleibt:
+`js/presentation/rendering/terrain.js` now builds the detail layer in an
+**offscreen staging canvas** while the previous layer stays visible:
 
-1. `beginDetailBuild()` verwendet ein **wiederverwendetes** Staging-Canvas, zeichnet den gebackenen Boden und die Bodenkörnung einmal und setzt einen mutierenden Tile-Cursor auf den sichtbaren Bereich.
-2. `drawTerrainDecorations()` ist an einer **Kachelgrenze fortsetzbar**. Es prüft pro Kachel eine Deadline; nach höchstens **4 ms pro Slice** wird der Cursor aktualisiert. Der nächste Frame setzt exakt an dieser Kachel fort. Ergebnisobjekte und Cursor-Neuzuweisungen wurden aus dem Per-Frame-Pfad entfernt.
-3. `advanceDetailBuild()` verarbeitet pro gerendertem Frame höchstens ein **4-ms-Build-Budget**. Bricht die Kamera, der Zoom, der Content-Key (Jahreszeit/Tag) oder die Welt ab, wird der Staging-Build verworfen und später neu gestartet.
-4. `finishDetailBuild()` zeichnet Nebel in das Staging-Canvas, kopiert das fertige Canvas in **einem** abschließenden Blit auf die sichtbare Fläche und setzt den neuen `detailState`.
+1. `beginDetailBuild()` uses a **reused** staging canvas, draws the baked ground
+   and the ground grain once, and sets a mutating tile cursor over the visible
+   area.
+2. `drawTerrainDecorations()` is resumable at a **tile boundary**. It checks a
+   deadline per tile; after at most **4 ms per slice** the cursor is updated.
+   The next frame resumes at exactly that tile. Result objects and cursor
+   reassignments were removed from the per-frame path.
+3. `advanceDetailBuild()` processes at most a **4 ms build budget** per rendered
+   frame. If the camera, zoom, content key (season/day) or world changes, the
+   staging build is discarded and restarted later.
+4. `finishDetailBuild()` draws mist into the staging canvas, copies the finished
+   canvas onto the visible surface in **one** final blit and sets the new
+   `detailState`.
 
-Der letzte sichtbare Wechsel ist damit ein einzelner Canvas-Blit, nicht die 60–105 ms Dekorationsarbeit. `state.terrainBuildThisFrame` enthält weiterhin die Arbeit des jeweiligen Frames; der Proof klassifiziert **jeden** Staging-Frame als Cache-/Rebuild-Frame und prüft ihn zusätzlich gegen das 16,7-ms-Budget.
+The last visible switch is therefore a single canvas blit, not the 60–105 ms of
+decoration work. `state.terrainBuildThisFrame` still holds the work of the
+current frame; the proof classifies **every** staging frame as a cache/rebuild
+frame and also checks it against the 16.7 ms budget.
 
-Zusätzlich wurde die Minimap als verbleibende Hauptthread-Arbeit entschärft: `js/presentation/rendering/minimap.js` cached die statische Terrain-Hälfte (abhängig von Welt, Terrain-Version und `exploredRevision`), und `js/app/game-loop.js` aktualisiert die Minimap nur noch mit **1 Hz** statt alle 400 ms. Die Entities und der Kamera-Rahmen werden weiterhin bei jedem Minimap-Tick gezeichnet. Der Unterwuchs-Timing-Pfad bleibt ausschließlich im 2,4×-Modus aktiv.
+In addition the minimap was defused as the remaining main-thread work:
+`js/presentation/rendering/minimap.js` caches the static terrain half (depending
+on world, terrain version and `exploredRevision`), and
+`js/app/game-loop.js` updates the minimap at **1 Hz** instead of every 400 ms.
+Entities and the camera frame are still drawn on every minimap tick. The
+understory timing path stays active only in 2.4× mode.
 
-## Vorher / Nachher
+## Before / after
 
-| Kennzahl | Vorher (synchron) | Nachher (3 Läufe) |
+| Metric | Before (synchronous) | After (3 runs) |
 | --- | ---: | ---: |
-| Aggregierte Präsentations-FPS (keine Gap-Bereinigung) | **29,661** | **30,207 / 30,101 / 30,198** |
-| Kaltlauf Draw-p95 | 5,4 ms | **8,9 / 8,3 / 8,5 ms** |
-| Kaltlauf **Draw-Max** | **63,4 ms** | **10,1 / 8,8 / 10,0 ms** |
-| Kaltlauf: längster Einzelframe | **63,4 ms** | **10,1 / 8,8 / 10,0 ms** |
-| Längster saisonaler Draw-Frame (`drawAll.max`) | **104,3 ms** | **9,0 / 10,2 / 8,2 ms** |
-| Kaltlauf: aktive Detailaufbauzeit | 61 ms (Dekorationspass) | **92 / 85 / 92 ms** (gesamter Staging-Aufbau) |
-| Unterwuchs kalt | 0,8 ms / 22 / 0,036 ms pro Aufruf / max 0,6 ms | **1,2 / 2,0 / 1,1 ms; 22 Aufrufe; 0,055 / 0,091 / 0,050 ms pro Aufruf; max 0,5 / 0,8 / 0,5 ms** |
+| Aggregated presentation FPS (no gap adjustment) | **29.661** | **30.207 / 30.101 / 30.198** |
+| Cold run draw p95 | 5.4 ms | **8.9 / 8.3 / 8.5 ms** |
+| Cold run **draw max** | **63.4 ms** | **10.1 / 8.8 / 10.0 ms** |
+| Cold run: longest single frame | **63.4 ms** | **10.1 / 8.8 / 10.0 ms** |
+| Longest seasonal draw frame (`drawAll.max`) | **104.3 ms** | **9.0 / 10.2 / 8.2 ms** |
+| Cold run: active detail build time | 61 ms (decoration pass) | **92 / 85 / 92 ms** (whole staging build) |
+| Understory cold | 0.8 ms / 22 / 0.036 ms per call / max 0.6 ms | **1.2 / 2.0 / 1.1 ms; 22 calls; 0.055 / 0.091 / 0.050 ms per call; max 0.5 / 0.8 / 0.5 ms** |
 
-Die 85–92 ms sind aktive Arbeit über mehrere Frames, nicht die Latenz eines Frames. Entscheidend ist der längste Einzelframe: **63,4 → höchstens 10,1 ms** kalt und **104,3 → 10,2 ms** saisonal. Kein gemessener Frame liegt über 16,7 ms.
+The 85–92 ms are active work across several frames, not the latency of one
+frame. What matters is the longest single frame: **63.4 → at most 10.1 ms**
+cold and **104.3 → 10.2 ms** seasonal. No measured frame is above 16.7 ms.
 
-### Die drei Wiederholungsläufe
+### The three repeat runs
 
-| Lauf | Aggregierte FPS | Fenster-FPS (diagnostisch) | Kalt Draw-p95 / Max | Saisonaler Draw-Max | Unterwuchs kalt |
+| Run | Aggregated FPS | Window FPS (diagnostic) | Cold draw p95 / max | Seasonal draw max | Understory cold |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 1 | **30,207** | 29,636 | 8,9 / **10,1 ms** | **9,0 ms** | 1,2 ms / 22 / 0,055 ms pro Aufruf |
-| 2 | **30,101** | 29,644 | 8,3 / **8,8 ms** | **10,2 ms** | 2,0 ms / 22 / 0,091 ms pro Aufruf |
-| 3 | **30,198** | 29,653 | 8,5 / **10,0 ms** | **8,2 ms** | 1,1 ms / 22 / 0,050 ms pro Aufruf |
+| 1 | **30.207** | 29.636 | 8.9 / **10.1 ms** | **9.0 ms** | 1.2 ms / 22 / 0.055 ms per call |
+| 2 | **30.101** | 29.644 | 8.3 / **8.8 ms** | **10.2 ms** | 2.0 ms / 22 / 0.091 ms per call |
+| 3 | **30.198** | 29.653 | 8.5 / **10.0 ms** | **8.2 ms** | 1.1 ms / 22 / 0.050 ms per call |
 
-Die vollständigen Einzelberichte liegen unter `artifacts/jungle-understory-2.4/repeats-final5/run-1.json`, `run-2.json` und `run-3.json`; `summary.json` bündelt dieselben Werte inklusive Streuung.
+The full individual reports are under
+`artifacts/jungle-understory-2.4/repeats-final5/run-1.json`, `run-2.json` and
+`run-3.json`; `summary.json` bundles the same values including the spread.
 
-**Streuung:** Die aggregierte FPS liegt in allen drei Läufen über dem unveränderten Gate von 30. Die Spanne beträgt **30,101–30,207 FPS**, also 0,106 FPS oder rund **0,35 %**. Der mediane Lauf liegt bei 30,198 FPS. Die Streuung wird nicht durch Draw-Arbeit verursacht: Die App-Arbeit in den verbleibenden langen Frames liegt bei 1–3 ms; der Browser wartet bei einzelnen rAF-Lücken 50–67 ms. Diese Lücken sind im Kontrolllauf ohne Dschungel ebenso vorhanden. Der Proof entfernt sie **nicht** aus der FPS-Statistik.
+**Spread:** the aggregated FPS is above the unchanged gate of 30 in all three
+runs. The range is **30.101–30.207 FPS**, that is 0.106 FPS or about **0.35%**.
+The median run is 30.198 FPS. The spread is not caused by draw work: app work in
+the remaining long frames is 1–3 ms; the browser waits 50–67 ms on individual
+rAF gaps. These gaps are present in the control run without jungle as well. The
+proof does **not** remove them from the FPS statistic.
 
-**30-FPS-Cap:** Das Profil bleibt bei 30 FPS. Damit ist die Präsentationsrate physikalisch nahe 30 gedeckelt; ein großer numerischer Abstand wie 31 oder 32 FPS wäre ohne Änderung von Cap oder Messung nicht erreichbar. Die drei Läufe zeigen reproduzierbar **Exit 0** und jeweils einen positiven Abstand von 0,101–0,207 FPS. Einzelne Läufe können durch eine zusätzliche externe rAF-Lücke knapp unter 30 fallen; das ist eine Eigenschaft des unveränderten, nicht gap-bereinigten 30-FPS-Gates, nicht des Detail-Caches.
+**30 FPS cap:** the profile stays at 30 FPS. The presentation rate is therefore
+physically capped near 30; a large numerical distance such as 31 or 32 FPS
+would not be reachable without changing the cap or the measurement. The three
+runs show reproducible **exit 0** and a positive margin of 0.101–0.207 FPS each.
+Individual runs can fall just below 30 through an extra external rAF gap; that
+is a property of the unchanged, non-gap-adjusted 30 FPS gate, not of the detail
+cache.
 
-### Jahreszeiten
+### Seasons
 
-| Jahreszeit | FPS Lauf 1 / 2 / 3 | Draw-p95 Lauf 1 / 2 / 3 | Draw-Max (inkl. Staging) Lauf 1 / 2 / 3 |
+| Season | FPS run 1 / 2 / 3 | Draw p95 run 1 / 2 / 3 | Draw max (incl. staging) run 1 / 2 / 3 |
 | --- | ---: | ---: | ---: |
-| Frühling (Tag 50) | 29,599 / 29,136 / 29,543 | 3,7 / 4,1 / 3,1 ms | 9,0 / 9,8 / 4,0 ms |
-| Sommer (Tag 150) | 30,516 / 30,541 / 30,470 | 3,5 / 3,7 / 2,6 ms | 8,1 / 8,4 / 3,6 ms |
-| Herbst (Tag 250) | 30,262 / 30,479 / 30,546 | 2,8 / 2,8 / 2,6 ms | 8,8 / 10,2 / 8,2 ms |
-| Winter (Tag 350) | 30,451 / 30,245 / 30,234 | 3,0 / 3,3 / 2,5 ms | 3,3 / 3,9 / 3,6 ms |
+| Spring (day 50) | 29.599 / 29.136 / 29.543 | 3.7 / 4.1 / 3.1 ms | 9.0 / 9.8 / 4.0 ms |
+| Summer (day 150) | 30.516 / 30.541 / 30.470 | 3.5 / 3.7 / 2.6 ms | 8.1 / 8.4 / 3.6 ms |
+| Autumn (day 250) | 30.262 / 30.479 / 30.546 | 2.8 / 2.8 / 2.6 ms | 8.8 / 10.2 / 8.2 ms |
+| Winter (day 350) | 30.451 / 30.245 / 30.234 | 3.0 / 3.3 / 2.5 ms | 3.3 / 3.9 / 3.6 ms |
 
-Die Draw-Max-Spalte verwendet den vollständigen Draw-Pfad (inklusive Cache-/Staging-Frames), nicht nur den steady Draw. Der Proof prüft diese Werte zusätzlich zum p95. Im Kaltlauf liegt der längste Draw-Frame bei **10,1 ms**, in den Saisons bei höchstens **10,2 ms**. Damit liegt kein einzelner Frame über dem 16,7-ms-Budget.
+The draw max column uses the full draw path (including cache/staging frames),
+not only the steady draw. The proof checks these values in addition to p95. In
+the cold run the longest draw frame is **10.1 ms**, in the seasons at most
+**10.2 ms**. No single frame is above the 16.7 ms budget.
 
-## Bewertung und Grenzen
+## Assessment and limits
 
-- **Unterwuchs:** Die zusätzlichen Canvas-Pässe bleiben mit **0,050–0,091 ms pro Aufruf** im Kaltlauf sehr günstig. Sie werden weiterhin separat pro Aufruf ausgewiesen.
-- **Detail-Cache:** Der Neuaufbau ist budgetiert und sichtbar unterbrechbar. Ein Kaltstart oder Jahreszeitenwechsel zeigt während des Aufbaus den alten Layer; der neue Layer erscheint erst nach dem abschließenden Blit.
-- **Minimap:** Die statische Terrain-Hälfte wird nur bei Welt-/Explorationsänderungen neu gerastert; die Laufzeit aktualisiert sie mit 1 Hz statt 400 ms. Das beseitigt eine wiederkehrende Hauptthread-Last außerhalb des Welt-Draws.
-- **Grenze:** Der Nachweis gilt für diesen Seed, diese dichte Kachel, SwiftShader, Canvas und CDP-4×-CPU-Throttling. Er ist kein Hardware-GPU-Benchmark. Die Fenster-FPS inklusive der Ränder liegt unter 30 und bleibt diagnostisch; das Gate verwendet ausschließlich die aggregierte, nicht gap-bereinigte Präsentations-FPS. Die verbleibenden rAF-Lücken sind externe Browser-Scheduler-Effekte und werden nicht aus der Statistik entfernt.
+- **Understory:** the extra canvas passes stay very cheap at **0.050–0.091 ms
+  per call** in the cold run. They are still reported separately per call.
+- **Detail cache:** the rebuild is budgeted and visibly interruptible. A cold
+  start or season change shows the old layer during the build; the new layer
+  appears only after the final blit.
+- **Minimap:** the static terrain half is re-rastered only on world/exploration
+  changes; the runtime updates it at 1 Hz instead of 400 ms. That removes a
+  recurring main-thread load outside the world draw.
+- **Limit:** the proof applies to this seed, this dense tile, SwiftShader,
+  canvas and CDP 4× CPU throttling. It is not a hardware GPU benchmark. The
+  window FPS including the edges is below 30 and stays diagnostic; the gate uses
+  only the aggregated, non-gap-adjusted presentation FPS. The remaining rAF
+  gaps are external browser scheduler effects and are not removed from the
+  statistic.

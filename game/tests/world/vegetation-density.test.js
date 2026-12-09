@@ -91,9 +91,9 @@ test("the 1.2.18 manifest contains exactly the seventy requested points", () => 
         assert.ok(entry.labelDe.length > 3, entry.id);
         assert.ok(entry.group.length > 2, entry.id);
     }
-    assert.match(VEGETATION_REQUIREMENTS[0].labelDe, /Sehr geringe Vegetationsdichte/);
-    assert.match(VEGETATION_REQUIREMENTS[30].labelDe, /Oasenvegetation/);
-    assert.match(VEGETATION_REQUIREMENTS[69].labelDe, /Kameraentfernung/);
+    assert.match(VEGETATION_REQUIREMENTS[0].labelDe, /Very low vegetation density/);
+    assert.match(VEGETATION_REQUIREMENTS[30].labelDe, /Dense oasis vegetation/);
+    assert.match(VEGETATION_REQUIREMENTS[69].labelDe, /camera distance/i);
 });
 
 test("density is deterministic and forms all five bands inside the same landscape", () => {

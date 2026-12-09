@@ -529,17 +529,17 @@ function actionsFor(profile, record) {
     const survey = {
         id: "map",
         ok: !record?.mapped,
-        reason: record?.mapped ? "Dieses Tile ist bereits kartiert" : "",
-        label: record?.mapped ? "KARTIERT" : "KARTIEREN",
+        reason: record?.mapped ? "This tile is already surveyed" : "",
+        label: record?.mapped ? "SURVEYED" : "SURVEY",
         cost: GEOLOGY_LIMITS.mapCost,
     };
     const prospect = {
         id: "prospect",
         ok: !record?.prospected && Boolean(profile.deposit || profile.cave),
-        reason: record?.prospected ? "Dieses Tile ist bereits prospektiert"
+        reason: record?.prospected ? "This tile is already prospected"
             : profile.deposit || profile.cave ? ""
-                : "Keine Lagerstätte oder Höhle an diesem Tile",
-        label: record?.prospected ? "PROSPEKTIERT" : "PROSPEKTION",
+                : "No deposit or cave on this tile",
+        label: record?.prospected ? "PROSPECTED" : "PROSPECT",
         cost: GEOLOGY_LIMITS.prospectCost,
     };
     const deposit = profile.deposit;
@@ -547,13 +547,13 @@ function actionsFor(profile, record) {
     const mine = {
         id: "mine",
         ok: Boolean(record?.prospected && deposit && !deposit.exhausted && deposit.resource && !works),
-        reason: !deposit ? "Keine Lagerstätte"
-            : works ? "Das Bergwerk fördert diese Lagerstätte bereits"
-                : !record?.prospected ? "Erst prospektieren, dann abbauen"
-                    : deposit.exhausted ? "Lagerstätte ist erschöpft"
-                        : !deposit.resource ? "Dieses Vorkommen wird nicht abgebaut"
+        reason: !deposit ? "No deposit"
+            : works ? "The mine already works this deposit"
+                : !record?.prospected ? "Prospect first, then mine"
+                    : deposit.exhausted ? "Deposit is exhausted"
+                        : !deposit.resource ? "This deposit is not mined"
                             : "",
-        label: deposit?.exhausted ? "ERSCHÖPFT" : "ABBAUEN · " + (deposit?.labelDe || "Lagerstätte").toUpperCase(),
+        label: deposit?.exhausted ? "EXHAUSTED" : "MINE · " + (deposit?.labelDe || "Deposit").toUpperCase(),
         cost: GEOLOGY_LIMITS.mineCost,
         remaining: deposit?.remaining ?? 0,
     };
@@ -561,13 +561,13 @@ function actionsFor(profile, record) {
     const openMine = {
         id: "openMine",
         ok: Boolean(record?.prospected && deposit && !deposit.exhausted && deposit.resource && !works),
-        reason: !deposit ? "Keine Lagerstätte"
-            : !record?.prospected ? "Erst prospektieren, dann ein Bergwerk anlegen"
-                : deposit.exhausted ? "Lagerstätte ist erschöpft"
-                    : !deposit.resource ? "Dieses Vorkommen trägt kein förderbares Gut"
-                        : works ? "An diesem Tile steht bereits ein Betrieb"
+        reason: !deposit ? "No deposit"
+            : !record?.prospected ? "Prospect first, then open a mine"
+                : deposit.exhausted ? "Deposit is exhausted"
+                    : !deposit.resource ? "This deposit carries no workable good"
+                        : works ? "A works already stands on this tile"
                             : "",
-        label: "BERGWERK ANLEGEN",
+        label: "OPEN A MINE",
         cost: workCost,
         kind: workKindFor(deposit),
     };
@@ -575,13 +575,13 @@ function actionsFor(profile, record) {
         id: "upgradeMine",
         ok: Boolean(works && !works.sealed && number(works.level, 1) < GEOLOGY_LIMITS.maxWorksLevel
             && number(works.condition, 1) > 0.35),
-        reason: !works ? "Kein Bergwerk vorhanden"
-            : works.sealed ? "Das Bergwerk ist verschüttet"
-                : number(works.level, 1) >= GEOLOGY_LIMITS.maxWorksLevel ? "Höchste Ausbaustufe erreicht"
-                    : number(works.condition, 1) <= 0.35 ? "Erst den Betrieb instand setzen"
+        reason: !works ? "No mine here"
+            : works.sealed ? "The mine is buried"
+                : number(works.level, 1) >= GEOLOGY_LIMITS.maxWorksLevel ? "Highest upgrade reached"
+                    : number(works.condition, 1) <= 0.35 ? "Repair the works first"
                         : "",
-        label: works ? "AUSBAUEN · STUFE " + Math.max(1, Math.floor(number(works.level, 1))) + " → "
-            + Math.min(GEOLOGY_LIMITS.maxWorksLevel, Math.floor(number(works.level, 1)) + 1) : "AUSBAUEN",
+        label: works ? "EXPAND · LEVEL " + Math.max(1, Math.floor(number(works.level, 1))) + " → "
+            + Math.min(GEOLOGY_LIMITS.maxWorksLevel, Math.floor(number(works.level, 1)) + 1) : "EXPAND",
         cost: GEOLOGY_LIMITS.workUpgradeCost,
     };
     const cave = profile.cave;
@@ -589,11 +589,11 @@ function actionsFor(profile, record) {
     const explore = {
         id: "explore",
         ok: Boolean(cave && record?.caveSurveyed && mapped < (cave?.chamberCount || 0)),
-        reason: !cave ? "Keine Höhle an diesem Tile"
-            : !record?.caveSurveyed ? "Erst prospektieren, dann die Höhle betreten"
-                : mapped >= (cave?.chamberCount || 0) ? "Alle Kammern sind kartiert"
+        reason: !cave ? "No cave on this tile"
+            : !record?.caveSurveyed ? "Prospect first, then enter the cave"
+                : mapped >= (cave?.chamberCount || 0) ? "Every chamber is mapped"
                     : "",
-        label: cave ? (mapped >= cave.chamberCount ? "HÖHLE KARTIERT" : "HÖHLE ERFORSCHEN · " + mapped + " / " + cave.chamberCount) : "HÖHLE ERFORSCHEN",
+        label: cave ? (mapped >= cave.chamberCount ? "CAVE MAPPED" : "EXPLORE THE CAVE · " + mapped + " / " + cave.chamberCount) : "EXPLORE THE CAVE",
         cost: GEOLOGY_LIMITS.caveCost,
         mapped,
         chamberCount: cave?.chamberCount || 0,
@@ -606,11 +606,11 @@ function actionsFor(profile, record) {
             ? terraceCondition < 0.75
             : profile.erosion.risk >= 0.16,
         reason: terraceActive && terraceCondition >= 0.75
-            ? "Terrassen sind in gutem Zustand"
-            : terraceActive ? "" : profile.erosion.risk < 0.16 ? "Zu flach für echte Terrassen" : "",
+            ? "Terraces are in good order"
+            : terraceActive ? "" : profile.erosion.risk < 0.16 ? "Too flat for true terraces" : "",
         label: terraceActive
-            ? terraceCondition < 0.75 ? "TERRASSEN INSTAND SETZEN" : "TERRASSEN AKTIV"
-            : "TERRASSIEREN",
+            ? terraceCondition < 0.75 ? "REPAIR THE TERRACES" : "TERRACES ACTIVE"
+            : "TERRACE",
         cost: terraceActive ? {
             stone: Math.max(1, Math.round(GEOLOGY_LIMITS.terraceCost.stone * GEOLOGY_LIMITS.repairShare)),
             gold: Math.max(1, Math.round(GEOLOGY_LIMITS.terraceCost.gold * GEOLOGY_LIMITS.repairShare)),
@@ -625,12 +625,12 @@ function actionsFor(profile, record) {
             ? drainageCondition < 0.75
             : profile.flood.risk >= 0.18 || profile.soil.drainage < 0.45,
         reason: drainageActive && drainageCondition >= 0.75
-            ? "Entwässerung ist in gutem Zustand"
+            ? "Drainage is in good order"
             : drainageActive ? "" : profile.flood.risk < 0.18 && profile.soil.drainage >= 0.45
-                ? "Dieser Boden braucht keine Entwässerung" : "",
+                ? "This soil needs no drainage" : "",
         label: drainageActive
-            ? drainageCondition < 0.75 ? "ENTWÄSSERUNG INSTAND SETZEN" : "ENTWÄSSERUNG AKTIV"
-            : "ENTWÄSSERN",
+            ? drainageCondition < 0.75 ? "REPAIR THE DRAINAGE" : "DRAINAGE ACTIVE"
+            : "DRAIN",
         cost: drainageActive ? {
             wood: Math.max(1, Math.round(GEOLOGY_LIMITS.drainageCost.wood * GEOLOGY_LIMITS.repairShare)),
             stone: Math.max(1, Math.round(GEOLOGY_LIMITS.drainageCost.stone * GEOLOGY_LIMITS.repairShare)),
@@ -649,42 +649,42 @@ function treatmentActionsFor(profile, record) {
     const lime = {
         id: "lime",
         ok: !recent("lime") && number(chemistry.ph, 6.6) < 6.9,
-        reason: recent("lime") ? "Zu frisch gekalkt" : number(chemistry.ph, 6.6) >= 6.9 ? "Der pH-Wert braucht keinen Kalk" : "",
-        label: "KALKEN",
+        reason: recent("lime") ? "Limed too recently" : number(chemistry.ph, 6.6) >= 6.9 ? "The pH needs no lime" : "",
+        label: "LIME",
         cost: GEOLOGY_LIMITS.treatmentCosts.lime,
-        effectDe: "pH +" + (round(Math.min(1, 0.7 + (entries?.lime?.applications || 0) * 0.18) * 1.35, 1)) + " · gegen Säure",
+        effectDe: "pH +" + (round(Math.min(1, 0.7 + (entries?.lime?.applications || 0) * 0.18) * 1.35, 1)) + " · against acid",
     };
     const compost = {
         id: "compost",
         ok: !recent("compost"),
-        reason: recent("compost") ? "Der Kompost liegt noch frisch" : "",
-        label: "KOMPOSTIEREN",
+        reason: recent("compost") ? "The compost is still fresh" : "",
+        label: "COMPOST",
         cost: GEOLOGY_LIMITS.treatmentCosts.compost,
-        effectDe: "N + Humus + Wasserhaltevermögen",
+        effectDe: "N + humus + water retention",
     };
     const marl = {
         id: "marl",
         ok: !recent("marl") && number(chemistry.ph, 6.6) < 7.6,
-        reason: recent("marl") ? "Mergel ist bereits eingearbeitet" : number(chemistry.ph, 6.6) >= 7.6 ? "Der Boden ist bereits kalkreich" : "",
-        label: "MERGELN",
+        reason: recent("marl") ? "Marl is already worked in" : number(chemistry.ph, 6.6) >= 7.6 ? "The soil is already lime-rich" : "",
+        label: "MARL",
         cost: GEOLOGY_LIMITS.treatmentCosts.marl,
-        effectDe: "pH + Kalk · Tonbindung",
+        effectDe: "pH + lime · clay binding",
     };
     const gypsum = {
         id: "gypsum",
         ok: !recent("gypsum") && number(chemistry.salinity, 0) > 8,
-        reason: recent("gypsum") ? "Gips wirkt noch" : number(chemistry.salinity, 0) <= 8 ? "Kein Salzboden, Gips würde nur Kosten verursachen" : "",
-        label: "GIPSEN",
+        reason: recent("gypsum") ? "Gypsum is still working" : number(chemistry.salinity, 0) <= 8 ? "No saline soil; gypsum would only cost money" : "",
+        label: "GYPSUM",
         cost: GEOLOGY_LIMITS.treatmentCosts.gypsum,
-        effectDe: "Salz − · pH − · Krume locker",
+        effectDe: "Salt − · pH − · loose tilth",
     };
     const greenManure = {
         id: "greenManure",
         ok: !recent("greenManure"),
-        reason: recent("greenManure") ? "Die Gründüngung steht noch" : "",
-        label: "GRÜNDÜNGEN",
+        reason: recent("greenManure") ? "The green manure still stands" : "",
+        label: "GREEN MANURE",
         cost: GEOLOGY_LIMITS.treatmentCosts.greenManure,
-        effectDe: "N + Humus · Erosion −",
+        effectDe: "N + humus · erosion −",
     };
     return { lime, compost, marl, gypsum, greenManure };
 }
@@ -887,11 +887,11 @@ export function geologyFieldModifiersAt(x, y) {
         return result;
     } catch {
         return {
-            ok: false, soilId: "loam", soilLabelDe: "Lehm", regionId: "loess-plateau",
-            regionLabelDe: "Lössplateau", maxFertility: 50, growthFactor: 1,
+            ok: false, soilId: "loam", soilLabelDe: "Loam", regionId: "loess-plateau",
+            regionLabelDe: "Loess plateau", maxFertility: 50, growthFactor: 1,
             depletionFactor: 1, floodRisk: 0, floodplain: false, erosion: 0,
             terrace: false, drainage: false, silt: 0, industryGrowth: 1, chemistryIndex: 50,
-            ph: 6.6, humusPct: 1.5, salinity: 0, noteDe: "Boden nicht vermessen",
+            ph: 6.6, humusPct: 1.5, salinity: 0, noteDe: "Soil not surveyed",
         };
     }
 }
@@ -911,10 +911,10 @@ export function geologyConstructionAt(x, y) {
         };
     } catch {
         return {
-            ok: false, soilId: "loam", soilLabelDe: "Lehm", regionId: "loess-plateau",
+            ok: false, soilId: "loam", soilLabelDe: "Loam", regionId: "loess-plateau",
             formation: "", bearing: 0.6, workFactor: 1, foundation: "broad-footing",
-            foundationLabelDe: "Breite Fundamentplatte", caveRisk: 0, floodRisk: 0,
-            noteDe: "Baugrund nicht vermessen",
+            foundationLabelDe: "Broad foundation slab", caveRisk: 0, floodRisk: 0,
+            noteDe: "Building ground not surveyed",
         };
     }
 }
@@ -924,7 +924,7 @@ export function geologyConstructionAt(x, y) {
 export function geologyFloodSeasonAt(x, y) {
     const modifiers = geologyFieldModifiersAt(x, y);
     if (!modifiers.ok || !modifiers.floodplain || modifiers.floodRisk < 0.15) {
-        return { flooded: false, severity: 0, risk: modifiers.floodRisk || 0, noteDe: "Kein Hochwasser in diesem Jahr." };
+        return { flooded: false, severity: 0, risk: modifiers.floodRisk || 0, noteDe: "No flood this year." };
     }
     const seed = Math.max(1, Math.floor(number(state.worldSeed, 1)));
     const year = Math.max(1, Math.floor(number(state.year, 1)));
@@ -941,8 +941,8 @@ export function geologyFloodSeasonAt(x, y) {
         severity: flooded ? round(clamp(0.30 + ((chance - roll) / Math.max(0.001, chance)) * 0.70, 0.30, 1), 2) : 0,
         risk: modifiers.floodRisk,
         noteDe: flooded
-            ? "Frühjahrshochwasser steht auf den Feldern; die Saat nimmt Schaden."
-            : "Der Fluss bleibt in diesem Jahr im Bett.",
+            ? "Spring flood stands on the fields; the seed takes harm."
+            : "The river stays in its bed this year.",
     };
 }
 
@@ -963,10 +963,10 @@ export function mapGeologyAt(x, y) {
     const tx = Math.floor(number(x));
     const ty = Math.floor(number(y));
     const record = recordFor(model, tx, ty);
-    if (!record) return applyResult(model, { ok: false, reason: "Der geologische Ledger ist voll" });
-    if (record.mapped) return applyResult(model, { ok: false, reason: "Dieses Tile ist bereits kartiert" });
+    if (!record) return applyResult(model, { ok: false, reason: "The geological ledger is full" });
+    if (record.mapped) return applyResult(model, { ok: false, reason: "This tile is already surveyed" });
     if (!charge(GEOLOGY_LIMITS.mapCost)) {
-        return applyResult(model, { ok: false, reason: "Nicht genug Gold für die Kartierung (" + costLabel(GEOLOGY_LIMITS.mapCost) + ")" });
+        return applyResult(model, { ok: false, reason: "Not enough gold to survey (" + costLabel(GEOLOGY_LIMITS.mapCost) + ")" });
     }
     const profile = geologyProfileAt(tx, ty, geologyContextAt(tx, ty, record));
     record.mapped = true;
@@ -975,7 +975,7 @@ export function mapGeologyAt(x, y) {
     const discovered = discoverProfile(model, profile);
     const parts = [profile.soil.labelDe, profile.region.labelDe, profile.formation?.labelDe].filter(Boolean);
     if (profile.strata?.fossils?.length) parts.push(profile.strata.fossils.map(fossil => fossil.labelDe).join(", "));
-    const message = "KARTIERUNG · " + parts.join(" · ") + (discovered ? " · " + discovered + " NEUE EINTRÄGE" : "");
+    const message = "SURVEY · " + parts.join(" · ") + (discovered ? " · " + discovered + " NEW ENTRIES" : "");
     pushHistory(model, {
         action: "map", year: state.year, dayOfYear: state.dayOfYear, x: tx, y: ty,
         label: profile.formation?.labelDe || profile.soil.labelDe, amount: discovered, note: message,
@@ -993,15 +993,15 @@ export function prospectGeologyAt(x, y) {
     const tx = Math.floor(number(x));
     const ty = Math.floor(number(y));
     const record = recordFor(model, tx, ty);
-    if (!record) return applyResult(model, { ok: false, reason: "Der geologische Ledger ist voll" });
-    if (record.prospected) return applyResult(model, { ok: false, reason: "Dieses Tile ist bereits prospektiert" });
+    if (!record) return applyResult(model, { ok: false, reason: "The geological ledger is full" });
+    if (record.prospected) return applyResult(model, { ok: false, reason: "This tile is already prospected" });
     const survey = geologySurveyAt(tx, ty);
     const profile = survey.sample;
     if (!profile.deposit && !profile.cave) {
-        return applyResult(model, { ok: false, reason: "Keine Lagerstätte oder Höhle an diesem Tile" });
+        return applyResult(model, { ok: false, reason: "No deposit or cave on this tile" });
     }
     if (!charge(GEOLOGY_LIMITS.prospectCost)) {
-        return applyResult(model, { ok: false, reason: "Nicht genug Gold für die Prospektion (" + costLabel(GEOLOGY_LIMITS.prospectCost) + ")" });
+        return applyResult(model, { ok: false, reason: "Not enough gold to prospect (" + costLabel(GEOLOGY_LIMITS.prospectCost) + ")" });
     }
     record.prospected = true;
     record.prospectYear = Math.max(1, Math.floor(number(state.year, 1)));
@@ -1013,13 +1013,13 @@ export function prospectGeologyAt(x, y) {
     const parts = [];
     if (profile.deposit) {
         parts.push(profile.deposit.labelDe + " · " + profile.deposit.reserve + " " + profile.deposit.unit
-            + " · " + profile.deposit.depthM + " m tief" + (profile.deposit.vein ? " · Erzader" : ""));
+            + " · " + profile.deposit.depthM + " m deep" + (profile.deposit.vein ? " · ore vein" : ""));
     }
-    if (profile.cave) parts.push(profile.cave.labelDe + " · " + profile.cave.chamberCount + " Kammern");
-    const message = "PROSPEKTION · " + parts.join(" · ");
+    if (profile.cave) parts.push(profile.cave.labelDe + " · " + profile.cave.chamberCount + " chambers");
+    const message = "PROSPECTING · " + parts.join(" · ");
     pushHistory(model, {
         action: "prospect", year: state.year, dayOfYear: state.dayOfYear, x: tx, y: ty,
-        label: profile.deposit?.labelDe || profile.cave?.labelDe || "Prospektion",
+        label: profile.deposit?.labelDe || profile.cave?.labelDe || "Prospecting",
         amount: profile.deposit?.reserve || 0, note: message,
     });
     addLog(message, "#8d7a4e", "geology");
@@ -1035,18 +1035,18 @@ export function mineGeologyAt(x, y) {
     const tx = Math.floor(number(x));
     const ty = Math.floor(number(y));
     const record = recordFor(model, tx, ty);
-    if (!record) return applyResult(model, { ok: false, reason: "Der geologische Ledger ist voll" });
-    if (!record.prospected) return applyResult(model, { ok: false, reason: "Erst prospektieren, dann abbauen" });
+    if (!record) return applyResult(model, { ok: false, reason: "The geological ledger is full" });
+    if (!record.prospected) return applyResult(model, { ok: false, reason: "Prospect first, then mine" });
     if (record.works && !record.works.sealed) {
-        return applyResult(model, { ok: false, reason: "Das Bergwerk fördert diese Lagerstätte bereits" });
+        return applyResult(model, { ok: false, reason: "The mine already works this deposit" });
     }
     const profile = geologyProfileAt(tx, ty, geologyContextAt(tx, ty, record));
-    if (!profile.deposit) return applyResult(model, { ok: false, reason: "Keine Lagerstätte an diesem Tile" });
+    if (!profile.deposit) return applyResult(model, { ok: false, reason: "No deposit on this tile" });
     const remaining = Math.max(0, profile.deposit.reserve - Math.max(0, Math.floor(number(record.mined))));
-    if (remaining <= 0) return applyResult(model, { ok: false, reason: "Die Lagerstätte ist erschöpft" });
-    if (!profile.deposit.resource) return applyResult(model, { ok: false, reason: "Dieses Vorkommen wird nicht abgebaut" });
+    if (remaining <= 0) return applyResult(model, { ok: false, reason: "The deposit is exhausted" });
+    if (!profile.deposit.resource) return applyResult(model, { ok: false, reason: "This deposit is not mined" });
     if (!charge(GEOLOGY_LIMITS.mineCost)) {
-        return applyResult(model, { ok: false, reason: "Nicht genug Gold für den Abbau (" + costLabel(GEOLOGY_LIMITS.mineCost) + ")" });
+        return applyResult(model, { ok: false, reason: "Not enough gold to mine (" + costLabel(GEOLOGY_LIMITS.mineCost) + ")" });
     }
     const amount = Math.min(remaining, Math.max(6, Math.round(6 + profile.deposit.richness * 10)));
     const paid = profile.deposit.resource === "stone"
@@ -1059,9 +1059,9 @@ export function mineGeologyAt(x, y) {
     model.mined += amount;
     addResource(profile.deposit.resource, paid);
     discoverProfile(model, profile);
-    const message = "ABBAU · " + amount + " " + profile.deposit.unit + " " + profile.deposit.labelDe
+    const message = "MINING · " + amount + " " + profile.deposit.unit + " " + profile.deposit.labelDe
         + " → " + paid + " " + String(profile.deposit.resource).toUpperCase()
-        + (record.exhausted ? " · LAGERSTÄTTE ERSCHÖPFT" : "");
+        + (record.exhausted ? " · DEPOSIT EXHAUSTED" : "");
     pushHistory(model, {
         action: "mine", year: state.year, dayOfYear: state.dayOfYear, x: tx, y: ty,
         label: profile.deposit.labelDe, amount, note: message,
@@ -1080,19 +1080,19 @@ export function openMineGeologyAt(x, y) {
     const tx = Math.floor(number(x));
     const ty = Math.floor(number(y));
     const record = recordFor(model, tx, ty);
-    if (!record) return applyResult(model, { ok: false, reason: "Der geologische Ledger ist voll" });
-    if (!record.prospected) return applyResult(model, { ok: false, reason: "Erst prospektieren, dann ein Bergwerk anlegen" });
-    if (record.works) return applyResult(model, { ok: false, reason: "An diesem Tile steht bereits ein Betrieb" });
+    if (!record) return applyResult(model, { ok: false, reason: "The geological ledger is full" });
+    if (!record.prospected) return applyResult(model, { ok: false, reason: "Prospect first, then open a mine" });
+    if (record.works) return applyResult(model, { ok: false, reason: "A works already stands on this tile" });
     const survey = geologySurveyAt(tx, ty);
     const profile = survey.sample;
     const deposit = profile.deposit;
-    if (!deposit) return applyResult(model, { ok: false, reason: "Keine Lagerstätte an diesem Tile" });
-    if (deposit.exhausted) return applyResult(model, { ok: false, reason: "Die Lagerstätte ist erschöpft" });
-    if (!deposit.resource) return applyResult(model, { ok: false, reason: "Dieses Vorkommen trägt kein förderbares Gut" });
+    if (!deposit) return applyResult(model, { ok: false, reason: "No deposit on this tile" });
+    if (deposit.exhausted) return applyResult(model, { ok: false, reason: "The deposit is exhausted" });
+    if (!deposit.resource) return applyResult(model, { ok: false, reason: "This deposit carries no workable good" });
     const kind = workKindFor(deposit);
     const cost = kind === "mine" ? GEOLOGY_LIMITS.workCost.mine : GEOLOGY_LIMITS.workCost.quarry;
     if (!charge(cost)) {
-        return applyResult(model, { ok: false, reason: "Nicht genug Material für den Betrieb (" + costLabel(cost) + ")" });
+        return applyResult(model, { ok: false, reason: "Not enough material for the works (" + costLabel(cost) + ")" });
     }
     const year = Math.max(1, Math.floor(number(state.year, 1)));
     record.works = {
@@ -1102,12 +1102,12 @@ export function openMineGeologyAt(x, y) {
     record.lastWorkYear = year;
     model.worksOpened += 1;
     discoverProfile(model, profile);
-    const message = (kind === "mine" ? "BERGWERK ERÖFFNET" : "STEINBRUCH ERÖFFNET") + " · "
-        + deposit.labelDe + " · Jahresförderung " + annualWorkOutput(profile, record.works)
+    const message = (kind === "mine" ? "MINE OPENED" : "QUARRY OPENED") + " · "
+        + deposit.labelDe + " · annual output " + annualWorkOutput(profile, record.works)
         + " " + deposit.unit;
     pushHistory(model, {
         action: "work", year: state.year, dayOfYear: state.dayOfYear, x: tx, y: ty,
-        label: (kind === "mine" ? "Bergwerk " : "Steinbruch ") + deposit.labelDe, amount: 0, note: message,
+        label: (kind === "mine" ? "Mine " : "Quarry ") + deposit.labelDe, amount: 0, note: message,
     });
     addLog(message, "#8d7a4e", "geology");
     bumpVisual();
@@ -1121,29 +1121,29 @@ export function upgradeMineGeologyAt(x, y) {
     const tx = Math.floor(number(x));
     const ty = Math.floor(number(y));
     const record = recordFor(model, tx, ty);
-    if (!record) return applyResult(model, { ok: false, reason: "Der geologische Ledger ist voll" });
+    if (!record) return applyResult(model, { ok: false, reason: "The geological ledger is full" });
     const works = record.works;
-    if (!works) return applyResult(model, { ok: false, reason: "Kein Bergwerk vorhanden" });
-    if (works.sealed) return applyResult(model, { ok: false, reason: "Das Bergwerk ist verschüttet" });
+    if (!works) return applyResult(model, { ok: false, reason: "No mine here" });
+    if (works.sealed) return applyResult(model, { ok: false, reason: "The mine is buried" });
     if (number(works.level, 1) >= GEOLOGY_LIMITS.maxWorksLevel) {
-        return applyResult(model, { ok: false, reason: "Höchste Ausbaustufe erreicht" });
+        return applyResult(model, { ok: false, reason: "Highest upgrade reached" });
     }
     if (number(works.condition, 1) <= 0.35) {
-        return applyResult(model, { ok: false, reason: "Erst den Betrieb instand setzen" });
+        return applyResult(model, { ok: false, reason: "Repair the works first" });
     }
     const cost = GEOLOGY_LIMITS.workUpgradeCost;
     if (!charge(cost)) {
-        return applyResult(model, { ok: false, reason: "Nicht genug Material für den Ausbau (" + costLabel(cost) + ")" });
+        return applyResult(model, { ok: false, reason: "Not enough material to expand (" + costLabel(cost) + ")" });
     }
     works.level = clamp(Math.floor(number(works.level, 1)) + 1, 1, GEOLOGY_LIMITS.maxWorksLevel);
     works.condition = clamp(number(works.condition, 1) + 0.08, 0, 1);
     record.lastWorkYear = Math.max(1, Math.floor(number(state.year, 1)));
     const profile = geologySurveyAt(tx, ty).sample;
-    const message = "BERGWERK AUSGEBAUT · STUFE " + works.level + " · Jahresförderung "
+    const message = "MINE EXPANDED · LEVEL " + works.level + " · annual output "
         + (profile.works?.annualOutput || 0) + " " + (profile.deposit?.unit || "t");
     pushHistory(model, {
         action: "work", year: state.year, dayOfYear: state.dayOfYear, x: tx, y: ty,
-        label: "Ausbau Stufe " + works.level, amount: 0, note: message,
+        label: "Expansion level " + works.level, amount: 0, note: message,
     });
     addLog(message, "#8d7a4e", "geology");
     bumpVisual();
@@ -1155,25 +1155,25 @@ export function repairMineGeologyAt(x, y) {
     const tx = Math.floor(number(x));
     const ty = Math.floor(number(y));
     const record = recordFor(model, tx, ty);
-    if (!record) return applyResult(model, { ok: false, reason: "Der geologische Ledger ist voll" });
+    if (!record) return applyResult(model, { ok: false, reason: "The geological ledger is full" });
     const works = record.works;
-    if (!works) return applyResult(model, { ok: false, reason: "Kein Bergwerk vorhanden" });
-    if (works.sealed) return applyResult(model, { ok: false, reason: "Das Bergwerk ist verschüttet" });
-    if (number(works.condition, 1) >= 0.9) return applyResult(model, { ok: false, reason: "Der Betrieb ist in gutem Zustand" });
+    if (!works) return applyResult(model, { ok: false, reason: "No mine here" });
+    if (works.sealed) return applyResult(model, { ok: false, reason: "The mine is buried" });
+    if (number(works.condition, 1) >= 0.9) return applyResult(model, { ok: false, reason: "The works are in good order" });
     const cost = {
         wood: Math.max(2, Math.round(6 * (1 - number(works.condition, 1)))),
         stone: Math.max(2, Math.round(5 * (1 - number(works.condition, 1)))),
         gold: 3,
     };
     if (!charge(cost)) {
-        return applyResult(model, { ok: false, reason: "Nicht genug Material für die Instandsetzung (" + costLabel(cost) + ")" });
+        return applyResult(model, { ok: false, reason: "Not enough material to repair (" + costLabel(cost) + ")" });
     }
     works.condition = 1;
     record.lastWorkYear = Math.max(1, Math.floor(number(state.year, 1)));
-    const message = "BERGWERK INSTAND GESETZT · " + (record.works.kind === "mine" ? "Schacht und Strecken" : "Bruchwand und Wege") + " tragen wieder";
+    const message = "MINE REPAIRED · " + (record.works.kind === "mine" ? "shaft and galleries" : "quarry face and roads") + " carry again";
     pushHistory(model, {
         action: "work", year: state.year, dayOfYear: state.dayOfYear, x: tx, y: ty,
-        label: "Instandsetzung", amount: 0, note: message,
+        label: "Repair", amount: 0, note: message,
     });
     addLog(message, "#8d7a4e", "geology");
     bumpVisual();
@@ -1185,26 +1185,26 @@ export function buildSmelterGeologyAt(x, y) {
     const tx = Math.floor(number(x));
     const ty = Math.floor(number(y));
     const record = recordFor(model, tx, ty);
-    if (!record) return applyResult(model, { ok: false, reason: "Der geologische Ledger ist voll" });
+    if (!record) return applyResult(model, { ok: false, reason: "The geological ledger is full" });
     const works = record.works;
-    if (!works) return applyResult(model, { ok: false, reason: "Kein Betrieb vorhanden" });
-    if (works.sealed) return applyResult(model, { ok: false, reason: "Der Betrieb ist stillgelegt" });
-    if (number(works.chain, 1) >= 2) return applyResult(model, { ok: false, reason: "Die erste Veredelungsstufe steht bereits" });
+    if (!works) return applyResult(model, { ok: false, reason: "No works here" });
+    if (works.sealed) return applyResult(model, { ok: false, reason: "The works are shut down" });
+    if (number(works.chain, 1) >= 2) return applyResult(model, { ok: false, reason: "The first processing stage already stands" });
     const survey = geologySurveyAt(tx, ty);
     const deposit = survey.sample.deposit;
     const processing = geologyProcessingFor(deposit?.kind);
-    if (!deposit || !processing.stage2) return applyResult(model, { ok: false, reason: "Diese Lagerstätte lässt sich nicht veredeln" });
+    if (!deposit || !processing.stage2) return applyResult(model, { ok: false, reason: "This deposit cannot be processed" });
     if (!charge(GEOLOGY_LIMITS.smelterCost)) {
-        return applyResult(model, { ok: false, reason: "Nicht genug Material für die Veredelung (" + costLabel(GEOLOGY_LIMITS.smelterCost) + ")" });
+        return applyResult(model, { ok: false, reason: "Not enough material to process (" + costLabel(GEOLOGY_LIMITS.smelterCost) + ")" });
     }
     works.chain = 2;
     works.mode = "refine";
     works.condition = clamp(number(works.condition, 1) + 0.05, 0, 1);
     refreshQuests(model);
     record.lastWorkYear = Math.max(1, Math.floor(number(state.year, 1)));
-    const message = (deposit.kind === "ore" || deposit.kind === "gem" ? "SCHMELZE GEBAUT" : deposit.kind === "coal" || deposit.kind === "peat" ? "BRENNOFEN GEBAUT" : "STEINSÄGE GEBAUT")
-        + " · " + deposit.labelDe + " wird zu: " + (GEOLOGY_GOODS[processing.stage2]?.labelDe || processing.stage2);
-    pushHistory(model, { action: "refine", year: state.year, dayOfYear: state.dayOfYear, x: tx, y: ty, label: "Veredelung Stufe 2", amount: 0, note: message });
+    const message = (deposit.kind === "ore" || deposit.kind === "gem" ? "SMELTER BUILT" : deposit.kind === "coal" || deposit.kind === "peat" ? "KILN BUILT" : "STONE SAW BUILT")
+        + " · " + deposit.labelDe + " becomes: " + (GEOLOGY_GOODS[processing.stage2]?.labelDe || processing.stage2);
+    pushHistory(model, { action: "refine", year: state.year, dayOfYear: state.dayOfYear, x: tx, y: ty, label: "Processing stage 2", amount: 0, note: message });
     addLog(message, "#b08a5a", "geology");
     model.revision += 1;
     bumpVisual();
@@ -1216,23 +1216,23 @@ export function buildWorkshopGeologyAt(x, y) {
     const tx = Math.floor(number(x));
     const ty = Math.floor(number(y));
     const record = recordFor(model, tx, ty);
-    if (!record) return applyResult(model, { ok: false, reason: "Der geologische Ledger ist voll" });
+    if (!record) return applyResult(model, { ok: false, reason: "The geological ledger is full" });
     const works = record.works;
-    if (!works) return applyResult(model, { ok: false, reason: "Kein Betrieb vorhanden" });
-    if (works.sealed) return applyResult(model, { ok: false, reason: "Der Betrieb ist stillgelegt" });
-    if (number(works.chain, 1) < 2) return applyResult(model, { ok: false, reason: "Erst die Schmelze oder Steinsäge bauen" });
-    if (number(works.chain, 1) >= 3) return applyResult(model, { ok: false, reason: "Die Werkstatt steht bereits" });
+    if (!works) return applyResult(model, { ok: false, reason: "No works here" });
+    if (works.sealed) return applyResult(model, { ok: false, reason: "The works are shut down" });
+    if (number(works.chain, 1) < 2) return applyResult(model, { ok: false, reason: "Build the smelter or the stone saw first" });
+    if (number(works.chain, 1) >= 3) return applyResult(model, { ok: false, reason: "The workshop already stands" });
     if (!charge(GEOLOGY_LIMITS.workshopCost)) {
-        return applyResult(model, { ok: false, reason: "Nicht genug Material für die Werkstatt (" + costLabel(GEOLOGY_LIMITS.workshopCost) + ")" });
+        return applyResult(model, { ok: false, reason: "Not enough material for the workshop (" + costLabel(GEOLOGY_LIMITS.workshopCost) + ")" });
     }
     works.chain = 3;
     works.mode = "refine";
     refreshQuests(model);
     record.lastWorkYear = Math.max(1, Math.floor(number(state.year, 1)));
     const survey = geologySurveyAt(tx, ty);
-    const message = "WERKSTATT GEBAUT · " + (survey.sample.deposit?.labelDe || "Betrieb")
-        + " verarbeitet jetzt zu: " + (GEOLOGY_GOODS[geologyProcessingFor(survey.sample.deposit?.kind).stage3]?.labelDe || "Fertigware");
-    pushHistory(model, { action: "refine", year: state.year, dayOfYear: state.dayOfYear, x: tx, y: ty, label: "Werkstatt Stufe 3", amount: 0, note: message });
+    const message = "WORKSHOP BUILT · " + (survey.sample.deposit?.labelDe || "Works")
+        + " now works into: " + (GEOLOGY_GOODS[geologyProcessingFor(survey.sample.deposit?.kind).stage3]?.labelDe || "Fertigware");
+    pushHistory(model, { action: "refine", year: state.year, dayOfYear: state.dayOfYear, x: tx, y: ty, label: "Workshop stage 3", amount: 0, note: message });
     addLog(message, "#b08a5a", "geology");
     model.revision += 1;
     bumpVisual();
@@ -1244,20 +1244,20 @@ export function setWorksModeGeologyAt(x, y, mode = "sell") {
     const tx = Math.floor(number(x));
     const ty = Math.floor(number(y));
     const record = recordFor(model, tx, ty);
-    if (!record) return applyResult(model, { ok: false, reason: "Der geologische Ledger ist voll" });
+    if (!record) return applyResult(model, { ok: false, reason: "The geological ledger is full" });
     const works = record.works;
-    if (!works) return applyResult(model, { ok: false, reason: "Kein Betrieb vorhanden" });
-    if (works.sealed) return applyResult(model, { ok: false, reason: "Der Betrieb ist stillgelegt" });
-    if (!["sell", "refine"].includes(mode)) return applyResult(model, { ok: false, reason: "Unbekannter Betriebsmodus" });
+    if (!works) return applyResult(model, { ok: false, reason: "No works here" });
+    if (works.sealed) return applyResult(model, { ok: false, reason: "The works are shut down" });
+    if (!["sell", "refine"].includes(mode)) return applyResult(model, { ok: false, reason: "Unknown operating mode" });
     if (mode === "refine" && number(works.chain, 1) < 2) {
-        return applyResult(model, { ok: false, reason: "Erst Schmelze oder Steinsäge bauen" });
+        return applyResult(model, { ok: false, reason: "Build the smelter or the stone saw first" });
     }
     works.mode = mode;
     record.lastWorkYear = Math.max(1, Math.floor(number(state.year, 1)));
     const message = mode === "refine"
-        ? "VEREDELUNG EINGESTELLT · Die Jahresförderung bleibt im Betrieb und wird weiterverarbeitet"
-        : "VERKAUF EINGESTELLT · Die Jahresförderung geht direkt in die bestehende Schatzkammer";
-    pushHistory(model, { action: "refine", year: state.year, dayOfYear: state.dayOfYear, x: tx, y: ty, label: mode === "refine" ? "Veredelung" : "Verkauf", amount: 0, note: message });
+        ? "PROCESSING STOPPED · the annual output stays at the works and is processed further"
+        : "SALES STOPPED · the annual output goes straight to the existing treasury";
+    pushHistory(model, { action: "refine", year: state.year, dayOfYear: state.dayOfYear, x: tx, y: ty, label: mode === "refine" ? "Processing" : "Sales", amount: 0, note: message });
     addLog(message, "#b08a5a", "geology");
     model.revision += 1;
     return applyResult(model, { ok: true, action: "setWorksMode", x: tx, y: ty, message, mode });
@@ -1268,22 +1268,22 @@ export function restoreWorksGeologyAt(x, y) {
     const tx = Math.floor(number(x));
     const ty = Math.floor(number(y));
     const record = recordFor(model, tx, ty);
-    if (!record) return applyResult(model, { ok: false, reason: "Der geologische Ledger ist voll" });
+    if (!record) return applyResult(model, { ok: false, reason: "The geological ledger is full" });
     const works = record.works;
-    if (!works) return applyResult(model, { ok: false, reason: "Kein Betrieb vorhanden" });
-    if (!works.sealed) return applyResult(model, { ok: false, reason: "Der Betrieb läuft noch; erst stilllegen oder erschöpfen" });
-    if (works.restored) return applyResult(model, { ok: false, reason: "Der Betrieb ist bereits renaturiert" });
+    if (!works) return applyResult(model, { ok: false, reason: "No works here" });
+    if (!works.sealed) return applyResult(model, { ok: false, reason: "The works still run; shut them down or exhaust them first" });
+    if (works.restored) return applyResult(model, { ok: false, reason: "The works are already restored" });
     const cost = { wood: 8, food: 6, gold: 5 };
-    if (!charge(cost)) return applyResult(model, { ok: false, reason: "Nicht genug Material für die Renaturierung (" + costLabel(cost) + ")" });
+    if (!charge(cost)) return applyResult(model, { ok: false, reason: "Not enough material to restore (" + costLabel(cost) + ")" });
     works.restored = true;
     works.restoredYear = Math.max(1, Math.floor(number(state.year, 1)));
     record.restoredYear = works.restoredYear;
     record.scar = round(clamp(number(record.scar) - 0.42, 0, 1), 2);
     record.silt = round(clamp(number(record.silt) + 0.35, 0, 5), 2);
     record.lastWorkYear = works.restoredYear;
-    const message = "RENATURIERT · " + (record.works.kind === "mine" ? "Schacht verfüllt" : "Bruchwand gesichert")
-        + " · Abbaunarbe " + Math.round(number(record.scar) * 100) + "% · Boden erhält Schlamm und Zeit";
-    pushHistory(model, { action: "restore", year: state.year, dayOfYear: state.dayOfYear, x: tx, y: ty, label: "Renaturierung", amount: 0, note: message });
+    const message = "RESTORED · " + (record.works.kind === "mine" ? "Shaft backfilled" : "Quarry wall secured")
+        + " · mining scar " + Math.round(number(record.scar) * 100) + "% · the soil takes silt and time";
+    pushHistory(model, { action: "restore", year: state.year, dayOfYear: state.dayOfYear, x: tx, y: ty, label: "Restoration", amount: 0, note: message });
     addLog(message, "#7b8a5a", "geology");
     recordLegacy("geology", "A worked ground restored", message, { importance: 1 });
     model.revision += 1;
@@ -1296,18 +1296,18 @@ export function secureGeologyAt(x, y) {
     const tx = Math.floor(number(x));
     const ty = Math.floor(number(y));
     const record = recordFor(model, tx, ty);
-    if (!record) return applyResult(model, { ok: false, reason: "Der geologische Ledger ist voll" });
+    if (!record) return applyResult(model, { ok: false, reason: "The geological ledger is full" });
     if (!record.works && !record.terrace?.active && !record.prospected) {
-        return applyResult(model, { ok: false, reason: "Hier gibt es noch nichts zu sichern" });
+        return applyResult(model, { ok: false, reason: "There is nothing to secure here yet" });
     }
-    if (number(record.security) >= 0.75) return applyResult(model, { ok: false, reason: "Die Sicherung ist bereits stark" });
+    if (number(record.security) >= 0.75) return applyResult(model, { ok: false, reason: "The shoring is already strong" });
     if (!charge(GEOLOGY_LIMITS.securityCost)) {
-        return applyResult(model, { ok: false, reason: "Nicht genug Material für die Sicherung (" + costLabel(GEOLOGY_LIMITS.securityCost) + ")" });
+        return applyResult(model, { ok: false, reason: "Not enough material to shore (" + costLabel(GEOLOGY_LIMITS.securityCost) + ")" });
     }
     record.security = round(clamp(number(record.security) + 0.30, 0, 0.85), 2);
     record.lastWorkYear = Math.max(1, Math.floor(number(state.year, 1)));
-    const message = "SICHERUNG · Stützen, Dränage und Hangbefestigung senken das Risiko auf " + Math.round((1 - record.security) * 100) + "%";
-    pushHistory(model, { action: "secure", year: state.year, dayOfYear: state.dayOfYear, x: tx, y: ty, label: "Sicherung", amount: 0, note: message });
+    const message = "SHORING · props, drainage and slope fixing lower the risk to " + Math.round((1 - record.security) * 100) + "%";
+    pushHistory(model, { action: "secure", year: state.year, dayOfYear: state.dayOfYear, x: tx, y: ty, label: "Shoring", amount: 0, note: message });
     addLog(message, "#8d7a4e", "geology");
     model.revision += 1;
     bumpVisual();
@@ -1361,15 +1361,15 @@ export function exploreCaveGeologyAt(x, y) {
     const tx = Math.floor(number(x));
     const ty = Math.floor(number(y));
     const record = recordFor(model, tx, ty);
-    if (!record) return applyResult(model, { ok: false, reason: "Der geologische Ledger ist voll" });
+    if (!record) return applyResult(model, { ok: false, reason: "The geological ledger is full" });
     const survey = geologySurveyAt(tx, ty);
     const cave = survey.sample.cave;
-    if (!cave) return applyResult(model, { ok: false, reason: "Keine Höhle an diesem Tile" });
-    if (!record.caveSurveyed) return applyResult(model, { ok: false, reason: "Erst prospektieren, dann die Höhle betreten" });
+    if (!cave) return applyResult(model, { ok: false, reason: "No cave on this tile" });
+    if (!record.caveSurveyed) return applyResult(model, { ok: false, reason: "Prospect first, then enter the cave" });
     const mapped = clamp(Math.floor(number(record.caveMapped)), 0, cave.chamberCount);
-    if (mapped >= cave.chamberCount) return applyResult(model, { ok: false, reason: "Alle Kammern sind kartiert" });
+    if (mapped >= cave.chamberCount) return applyResult(model, { ok: false, reason: "Every chamber is mapped" });
     if (!charge(GEOLOGY_LIMITS.caveCost)) {
-        return applyResult(model, { ok: false, reason: "Nicht genug Ausrüstung für die Höhlenfahrt (" + costLabel(GEOLOGY_LIMITS.caveCost) + ")" });
+        return applyResult(model, { ok: false, reason: "Not enough equipment for the cave journey (" + costLabel(GEOLOGY_LIMITS.caveCost) + ")" });
     }
     const chamber = cave.chambers[mapped];
     const year = Math.max(1, Math.floor(number(state.year, 1)));
@@ -1398,11 +1398,11 @@ export function exploreCaveGeologyAt(x, y) {
     discover(model, "caves", cave.kind, cave.labelDe);
     const discovered = discoverProfile(model, survey.sample);
     const label = chamber.labelDe + (find ? " · " + find.labelDe : discovery ? " · " + discovery.labelDe : "");
-    const message = (accident ? "STEINSCHLAG · " : "HÖHLENFAHRT · ")
-        + cave.labelDe + " · " + chamber.labelDe + " · " + chamber.depthM + " m Tiefe"
-        + (find ? " · " + find.amount + " " + find.labelDe : accident ? " · Ladung verloren" : " · kein verwertbarer Fund")
-        + (discovery ? " · FUND: " + discovery.labelDe : "")
-        + " · " + (mapped + 1) + "/" + cave.chamberCount + " kartiert";
+    const message = (accident ? "ROCKFALL · " : "CAVE JOURNEY · ")
+        + cave.labelDe + " · " + chamber.labelDe + " · " + chamber.depthM + " m deep"
+        + (find ? " · " + find.amount + " " + find.labelDe : accident ? " · cargo lost" : " · no usable find")
+        + (discovery ? " · FIND: " + discovery.labelDe : "")
+        + " · " + (mapped + 1) + "/" + cave.chamberCount + " mapped";
     pushHistory(model, {
         action: "cave", year: state.year, dayOfYear: state.dayOfYear, x: tx, y: ty,
         label, amount: find?.amount || 0, note: message,
@@ -1421,20 +1421,20 @@ export function deepenCaveGeologyAt(x, y) {
     const tx = Math.floor(number(x));
     const ty = Math.floor(number(y));
     const record = recordFor(model, tx, ty);
-    if (!record) return applyResult(model, { ok: false, reason: "Der geologische Ledger ist voll" });
+    if (!record) return applyResult(model, { ok: false, reason: "The geological ledger is full" });
     const survey = geologySurveyAt(tx, ty);
     const cave = survey.sample.cave;
-    if (!cave) return applyResult(model, { ok: false, reason: "Keine Höhle an diesem Tile" });
-    if (!record.caveSurveyed) return applyResult(model, { ok: false, reason: "Erst prospektieren, dann die Höhle betreten" });
+    if (!cave) return applyResult(model, { ok: false, reason: "No cave on this tile" });
+    if (!record.caveSurveyed) return applyResult(model, { ok: false, reason: "Prospect first, then enter the cave" });
     if (Math.floor(number(record.caveMapped)) < cave.chamberCount) {
-        return applyResult(model, { ok: false, reason: "Erst alle Kammern kartieren, dann tiefer graben" });
+        return applyResult(model, { ok: false, reason: "Map every chamber first, then dig deeper" });
     }
     const depth = clamp(Math.floor(number(record.caveDepth)), 0, GEOLOGY_LIMITS.maxCaveDepth);
     if (depth >= GEOLOGY_LIMITS.maxCaveDepth) {
-        return applyResult(model, { ok: false, reason: "Die tiefste erschlossene Ebene ist erreicht; das Kompendium hält alle Funde" });
+        return applyResult(model, { ok: false, reason: "The deepest opened level is reached; the compendium holds every find" });
     }
     if (!charge(GEOLOGY_LIMITS.deepCaveCost)) {
-        return applyResult(model, { ok: false, reason: "Nicht genug Ausrüstung für die Tiefenforschung (" + costLabel(GEOLOGY_LIMITS.deepCaveCost) + ")" });
+        return applyResult(model, { ok: false, reason: "Not enough equipment for deep research (" + costLabel(GEOLOGY_LIMITS.deepCaveCost) + ")" });
     }
     const year = Math.max(1, Math.floor(number(state.year, 1)));
     const seed = Math.max(1, Math.floor(number(state.worldSeed, 1)));
@@ -1448,11 +1448,11 @@ export function deepenCaveGeologyAt(x, y) {
         const find = pool[Math.floor(unit(seed, tx, ty, 1320 + depth) * pool.length) % pool.length];
         discovery = applyDeepFind(model, record, find, year, tx, ty, -1 - depth);
     }
-    const message = (accident ? "TIEFENFORSCHUNG · Einsturzgefahr · " : "TIEFENFORSCHUNG · Ebene " + record.caveDepth + "/" + GEOLOGY_LIMITS.maxCaveDepth + " · ")
-        + cave.labelDe + (discovery ? " · FUND: " + discovery.labelDe : accident ? " · Ausrüstung verloren, keine neue Kammer" : " · keine neuen Funde");
+    const message = (accident ? "DEEP SURVEY · COLLAPSE RISK · " : "DEEP SURVEY · LEVEL " + record.caveDepth + "/" + GEOLOGY_LIMITS.maxCaveDepth + " · ")
+        + cave.labelDe + (discovery ? " · FIND: " + discovery.labelDe : accident ? " · equipment lost, no new chamber" : " · no new finds");
     pushHistory(model, {
         action: "deepen", year: state.year, dayOfYear: state.dayOfYear, x: tx, y: ty,
-        label: "Tiefenforschung " + record.caveDepth, amount: discovery ? 1 : 0, note: message,
+        label: "Deep survey " + record.caveDepth, amount: discovery ? 1 : 0, note: message,
     });
     addLog(message, "#65758a", "geology");
     bumpVisual();
@@ -1468,17 +1468,17 @@ export function treatSoilGeologyAt(x, y, treatment = "lime") {
     const tx = Math.floor(number(x));
     const ty = Math.floor(number(y));
     const record = recordFor(model, tx, ty);
-    if (!record) return applyResult(model, { ok: false, reason: "Der geologische Ledger ist voll" });
+    if (!record) return applyResult(model, { ok: false, reason: "The geological ledger is full" });
     const id = ["lime", "compost", "marl", "gypsum", "greenManure"].includes(treatment) ? treatment : null;
-    if (!id) return applyResult(model, { ok: false, reason: "Unbekannte Bodenbehandlung" });
+    if (!id) return applyResult(model, { ok: false, reason: "Unknown soil treatment" });
     const survey = geologySurveyAt(tx, ty);
     const profile = survey.sample;
     const action = profile.actions.treatments[id];
     if (!action || !action.ok) {
-        return applyResult(model, { ok: false, reason: action?.reason || "Diese Behandlung ist jetzt nicht möglich" });
+        return applyResult(model, { ok: false, reason: action?.reason || "That treatment is not possible now" });
     }
     if (!charge(action.cost)) {
-        return applyResult(model, { ok: false, reason: "Nicht genug Material für " + action.label + " (" + costLabel(action.cost) + ")" });
+        return applyResult(model, { ok: false, reason: "Not enough material for " + action.label + " (" + costLabel(action.cost) + ")" });
     }
     if (!record.treatments || typeof record.treatments !== "object") record.treatments = {};
     const year = Math.max(1, Math.floor(number(state.year, 1)));
@@ -1510,22 +1510,22 @@ export function terraceGeologyAt(x, y) {
     const tx = Math.floor(number(x));
     const ty = Math.floor(number(y));
     const record = recordFor(model, tx, ty);
-    if (!record) return applyResult(model, { ok: false, reason: "Der geologische Ledger ist voll" });
+    if (!record) return applyResult(model, { ok: false, reason: "The geological ledger is full" });
     const survey = geologySurveyAt(tx, ty);
     const profile = survey.sample;
     const active = Boolean(record.terrace?.active);
     if (active && number(record.terrace.condition) >= 0.75) {
-        return applyResult(model, { ok: false, reason: "Die Terrassen sind in gutem Zustand" });
+        return applyResult(model, { ok: false, reason: "The terraces are in good order" });
     }
     if (!active && profile.erosion.risk < 0.16) {
-        return applyResult(model, { ok: false, reason: "Zu flach für echte Terrassen" });
+        return applyResult(model, { ok: false, reason: "Too flat for true terraces" });
     }
     const cost = active ? {
         stone: Math.max(1, Math.round(GEOLOGY_LIMITS.terraceCost.stone * GEOLOGY_LIMITS.repairShare)),
         gold: Math.max(1, Math.round(GEOLOGY_LIMITS.terraceCost.gold * GEOLOGY_LIMITS.repairShare)),
     } : GEOLOGY_LIMITS.terraceCost;
     if (!charge(cost)) {
-        return applyResult(model, { ok: false, reason: "Nicht genug Material für die Terrassen (" + costLabel(cost) + ")" });
+        return applyResult(model, { ok: false, reason: "Not enough material for the terraces (" + costLabel(cost) + ")" });
     }
     record.terrace = {
         active: true,
@@ -1535,11 +1535,11 @@ export function terraceGeologyAt(x, y) {
     };
     if (!active) model.terraced += 1;
     discoverProfile(model, profile);
-    const message = (active ? "TERRASSEN INSTAND GESETZT · " : "TERRASSIERT · ")
+    const message = (active ? "TERRACES REPAIRED · " : "TERRACED · ")
         + profile.soil.labelDe + " · Erosion " + Math.round(profile.erosion.risk * 100) + "%";
     pushHistory(model, {
         action: "terrace", year: state.year, dayOfYear: state.dayOfYear, x: tx, y: ty,
-        label: "Terrassen", amount: 0, note: message,
+        label: "Terraces", amount: 0, note: message,
     });
     addLog(message, "#7b8a5a", "geology");
     bumpVisual();
@@ -1551,22 +1551,22 @@ export function drainGeologyAt(x, y) {
     const tx = Math.floor(number(x));
     const ty = Math.floor(number(y));
     const record = recordFor(model, tx, ty);
-    if (!record) return applyResult(model, { ok: false, reason: "Der geologische Ledger ist voll" });
+    if (!record) return applyResult(model, { ok: false, reason: "The geological ledger is full" });
     const survey = geologySurveyAt(tx, ty);
     const profile = survey.sample;
     const active = Boolean(record.drainage?.active);
     if (active && number(record.drainage.condition) >= 0.75) {
-        return applyResult(model, { ok: false, reason: "Die Entwässerung ist in gutem Zustand" });
+        return applyResult(model, { ok: false, reason: "The drainage is in good order" });
     }
     if (!active && profile.flood.risk < 0.18 && profile.soil.drainage >= 0.45) {
-        return applyResult(model, { ok: false, reason: "Dieser Boden braucht keine Entwässerung" });
+        return applyResult(model, { ok: false, reason: "This soil needs no drainage" });
     }
     const cost = active ? {
         wood: Math.max(1, Math.round(GEOLOGY_LIMITS.drainageCost.wood * GEOLOGY_LIMITS.repairShare)),
         stone: Math.max(1, Math.round(GEOLOGY_LIMITS.drainageCost.stone * GEOLOGY_LIMITS.repairShare)),
     } : GEOLOGY_LIMITS.drainageCost;
     if (!charge(cost)) {
-        return applyResult(model, { ok: false, reason: "Nicht genug Material für die Entwässerung (" + costLabel(cost) + ")" });
+        return applyResult(model, { ok: false, reason: "Not enough material to drain (" + costLabel(cost) + ")" });
     }
     record.drainage = {
         active: true,
@@ -1576,11 +1576,11 @@ export function drainGeologyAt(x, y) {
     };
     if (!active) model.drained += 1;
     discoverProfile(model, profile);
-    const message = (active ? "ENTWÄSSERUNG INSTAND GESETZT · " : "ENTWÄSSERT · ")
-        + profile.soil.labelDe + " · Hochwasser " + Math.round(profile.flood.risk * 100) + "%";
+    const message = (active ? "DRAINAGE REPAIRED · " : "DRAINED · ")
+        + profile.soil.labelDe + " · flood risk " + Math.round(profile.flood.risk * 100) + "%";
     pushHistory(model, {
         action: "drain", year: state.year, dayOfYear: state.dayOfYear, x: tx, y: ty,
-        label: "Entwässerung", amount: 0, note: message,
+        label: "Drainage", amount: 0, note: message,
     });
     addLog(message, "#6d8a9a", "geology");
     bumpVisual();
@@ -1696,8 +1696,8 @@ function settleWorks(model, record, profile, year, step) {
         const [x, y] = [record.x, record.y];
         const event = pushHazard(model, {
             kind: "collapse", year, x, y,
-            label: (works.kind === "mine" ? "Grubenkollaps" : "Bruchwandbruch"),
-            note: "Ein ungewarteter Betrieb ist eingestürzt; die Förderung endet.",
+            label: (works.kind === "mine" ? "Mine collapse" : "Quarry wall collapse"),
+            note: "An unmaintained works has caved in; the output ends.",
         });
         record.lastHazardYear = year;
         publishHazard(model, event);
@@ -1753,7 +1753,7 @@ function industryEffectsFor(industry) {
         militaryBonus: Math.min(0.12, arms / 300 * 0.12),
         expeditionBonus: Math.min(0.16, arms / 280 * 0.10 + knowledge / 240 * 0.06),
         tradeDiscount: Math.min(0.15, knowledge / 120 * 0.15),
-        noteDe: "Werkzeuge " + tools + " · Baustoffe " + materials + " · Ausrüstung " + arms + " · Wissen " + knowledge,
+        noteDe: "Tools " + tools + " · building materials " + materials + " · equipment " + arms + " · knowledge " + knowledge,
     };
 }
 
@@ -1787,7 +1787,7 @@ function refreshQuests(model) {
         if (progress < definition.target) continue;
         if (!existing) {
             model.quests.push({ id: definition.id, status: "available", choice: null, year: Math.max(1, Math.floor(number(state.year, 1))), resolvedYear: 0 });
-            addLog("AUFTRAG · " + definition.labelDe + " · Der Hof kann jetzt entscheiden", "#8a6f9e", "geology");
+            addLog("ORDER · " + definition.labelDe + " · the court can decide now", "#8a6f9e", "geology");
         }
     }
     if (model.quests.length > QUEST_LIMIT) model.quests = model.quests.slice(-QUEST_LIMIT);
@@ -1835,8 +1835,8 @@ function tradeRegionOffer(neighbour, currentRegion, knowledge) {
             importPrice: round(clamp(base * distance * (local ? 1.05 : 1.38) * discount, 0.8, 40), 2),
             exportPrice: round(clamp((base * 0.78) * distance * (local ? 0.92 : 1.05) * discount, 0.4, 40), 2),
             noteDe: local
-                ? "Auch in der eigenen Region vorhanden; Import lohnt nur bei Knappheit."
-                : "In der eigenen Region nicht vorhanden; der Import schließt eine Lücke.",
+                ? "Also found in our own region; import pays only in a shortage."
+                : "Not found in our own region; the import closes a gap.",
         });
     }
     return options;
@@ -1882,16 +1882,16 @@ export function signGeologyTradeAt(x, y, regionId, mineralId, direction = "impor
     const model = ensureGeology();
     const overview = geologyTradeOffersAt(x, y);
     const offer = overview.offers.find(entry => entry.regionId === regionId && entry.mineralId === mineralId);
-    if (!offer) return applyResult(model, { ok: false, reason: "Dieses Handelsangebot gibt es nicht" });
-    if (!TRADE_DIRECTIONS.includes(direction)) return applyResult(model, { ok: false, reason: "Unbekannte Handelsrichtung" });
+    if (!offer) return applyResult(model, { ok: false, reason: "That trade offer does not exist" });
+    if (!TRADE_DIRECTIONS.includes(direction)) return applyResult(model, { ok: false, reason: "Unknown trade direction" });
     if (model.trade.contracts.filter(entry => entry.status === "active").length >= GEOLOGY_LIMITS.contractLimit) {
-        return applyResult(model, { ok: false, reason: "Höchstens " + GEOLOGY_LIMITS.contractLimit + " laufende Verträge" });
+        return applyResult(model, { ok: false, reason: "At most " + GEOLOGY_LIMITS.contractLimit + " running contracts" });
     }
     if (model.trade.contracts.some(entry => entry.status === "active" && entry.regionId === regionId && entry.mineralId === mineralId && entry.direction === direction)) {
-        return applyResult(model, { ok: false, reason: "Dieser Vertrag läuft bereits" });
+        return applyResult(model, { ok: false, reason: "That contract is already running" });
     }
     if (!charge(GEOLOGY_LIMITS.tradeBrokerCost)) {
-        return applyResult(model, { ok: false, reason: "Nicht genug Gold für den Vertrag (" + costLabel(GEOLOGY_LIMITS.tradeBrokerCost) + ")" });
+        return applyResult(model, { ok: false, reason: "Not enough gold for the contract (" + costLabel(GEOLOGY_LIMITS.tradeBrokerCost) + ")" });
     }
     const year = Math.max(1, Math.floor(number(state.year, 1)));
     const qty = clamp(Math.floor(number(amount, 5)), 2, 12);
@@ -1901,21 +1901,21 @@ export function signGeologyTradeAt(x, y, regionId, mineralId, direction = "impor
         regionId, regionLabelDe: offer.labelDe, mineralId, labelDe: offer.mineralLabelDe,
         direction, amount: qty, price, startYear: year, endYear: year + GEOLOGY_LIMITS.contractYears,
         delivered: 0, goldPaid: 0, goldEarned: 0, missed: 0, status: "active",
-        lastNote: direction === "import" ? "Import noch nicht angeliefert" : "Export noch nicht abgeholt",
+        lastNote: direction === "import" ? "Import not yet delivered" : "Export not yet collected",
     };
     model.trade.contracts.push(contract);
     if (model.trade.contracts.length > GEOLOGY_LIMITS.contractLimit * 3) model.trade.contracts = model.trade.contracts.slice(-GEOLOGY_LIMITS.contractLimit * 3);
     model.trade.history.push({
-        year, label: (direction === "import" ? "IMPORTVERTRAG · " : "EXPORTVERTRAG · ") + offer.labelDe,
-        note: qty + " " + offer.mineralLabelDe + " pro Jahr · " + price + " Gold je Einheit · bis Jahr " + contract.endYear,
+        year, label: (direction === "import" ? "IMPORT CONTRACT · " : "EXPORT CONTRACT · ") + offer.labelDe,
+        note: qty + " " + offer.mineralLabelDe + " per year · " + price + " gold per unit · until year " + contract.endYear,
         ok: true,
     });
     if (model.trade.history.length > TRADE_HISTORY_LIMIT) model.trade.history = model.trade.history.slice(-TRADE_HISTORY_LIMIT);
     refreshQuests(model);
     model.revision += 1;
-    const message = (direction === "import" ? "IMPORTVERTRAG · " : "EXPORTVERTRAG · ")
-        + offer.labelDe + " · " + qty + " " + offer.mineralLabelDe + " pro Jahr · "
-        + price + " Gold · bis Jahr " + contract.endYear;
+    const message = (direction === "import" ? "IMPORT CONTRACT · " : "EXPORT CONTRACT · ")
+        + offer.labelDe + " · " + qty + " " + offer.mineralLabelDe + " per year · "
+        + price + " gold · until year " + contract.endYear;
     addLog(message, "#7b8a9a", "geology");
     return applyResult(model, { ok: true, action: "signTrade", x: overview.x, y: overview.y, message, contract });
 }
@@ -1923,13 +1923,13 @@ export function signGeologyTradeAt(x, y, regionId, mineralId, direction = "impor
 export function cancelGeologyTradeAt(contractId) {
     const model = ensureGeology();
     const contract = model.trade.contracts.find(entry => entry.id === contractId && entry.status === "active");
-    if (!contract) return applyResult(model, { ok: false, reason: "Kein laufender Vertrag mit dieser Kennung" });
+    if (!contract) return applyResult(model, { ok: false, reason: "No running contract with that mark" });
     contract.status = "cancelled";
-    contract.lastNote = "Vom Hof gekündigt";
-    model.trade.history.push({ year: state.year, label: "VERTRAG GEKÜNDIGT · " + contract.regionLabelDe, note: contract.labelDe + " · " + contract.direction, ok: false });
+    contract.lastNote = "Cancelled by the court";
+    model.trade.history.push({ year: state.year, label: "CONTRACT CANCELLED · " + contract.regionLabelDe, note: contract.labelDe + " · " + contract.direction, ok: false });
     if (model.trade.history.length > TRADE_HISTORY_LIMIT) model.trade.history = model.trade.history.slice(-TRADE_HISTORY_LIMIT);
     model.revision += 1;
-    const message = "VERTRAG GEKÜNDIGT · " + contract.regionLabelDe + " · " + contract.labelDe;
+    const message = "CONTRACT CANCELLED · " + contract.regionLabelDe + " · " + contract.labelDe;
     addLog(message, "#7b8a9a", "geology");
     return applyResult(model, { ok: true, action: "cancelTrade", message, contract });
 }
@@ -1950,14 +1950,14 @@ function settleTrade(model, year, step) {
                 industryOreAdd(industry, contract.mineralId, contract.amount);
                 contract.delivered += contract.amount;
                 contract.goldPaid = round(contract.goldPaid + cost, 1);
-                contract.lastNote = contract.amount + " " + contract.labelDe + " für " + cost + " Gold angeliefert";
+                contract.lastNote = contract.amount + " " + contract.labelDe + " for " + cost + " gold delivered";
                 delivered += contract.amount;
                 event = { year, label: "IMPORT · " + contract.regionLabelDe, note: contract.lastNote, ok: true };
             } else {
                 contract.missed += 1;
-                contract.lastNote = "Gold fehlt; Lieferung ausgeblieben (" + contract.missed + "/2)";
+                contract.lastNote = "Short of gold; delivery missed (" + contract.missed + "/2)";
                 missed += 1;
-                event = { year, label: "IMPORT AUSGEFALLEN · " + contract.regionLabelDe, note: contract.lastNote, ok: false };
+                event = { year, label: "IMPORT FAILED · " + contract.regionLabelDe, note: contract.lastNote, ok: false };
             }
         } else {
             const stock = Math.floor(number(industry.ore?.[contract.mineralId]));
@@ -1967,14 +1967,14 @@ function settleTrade(model, year, step) {
                 addResource("gold", income);
                 contract.delivered += contract.amount;
                 contract.goldEarned = round(contract.goldEarned + income, 1);
-                contract.lastNote = contract.amount + " " + contract.labelDe + " für " + income + " Gold verkauft";
+                contract.lastNote = contract.amount + " " + contract.labelDe + " for " + income + " gold sold";
                 delivered += contract.amount;
                 event = { year, label: "EXPORT · " + contract.regionLabelDe, note: contract.lastNote, ok: true };
             } else {
                 contract.missed += 1;
-                contract.lastNote = "Zu wenig " + contract.labelDe + " im Lager (" + contract.missed + "/2)";
+                contract.lastNote = "Too little " + contract.labelDe + " in store (" + contract.missed + "/2)";
                 missed += 1;
-                event = { year, label: "EXPORT AUSGEFALLEN · " + contract.regionLabelDe, note: contract.lastNote, ok: false };
+                event = { year, label: "EXPORT FAILED · " + contract.regionLabelDe, note: contract.lastNote, ok: false };
             }
         }
         if (event) {
@@ -1985,15 +1985,15 @@ function settleTrade(model, year, step) {
         contract.price = round(clamp(contract.price * (1 + drift), 0.6, 40), 2);
         if (contract.missed >= 2) {
             contract.status = "failed";
-            contract.lastNote = "Vertrag nach zwei Fehljahren gescheitert";
+            contract.lastNote = "Contract failed after two bad years";
         } else if (year >= contract.endYear) {
             contract.status = "expired";
-            contract.lastNote = "Vertragslaufzeit beendet";
+            contract.lastNote = "Contract term ended";
         }
     }
     trade.lastYear = year;
     if (delivered > 0 || missed > 0) {
-        addLog("FERNANDEL · " + delivered + " Einheiten geliefert · " + missed + " Fehljahre · " + Math.floor(number(state.resources?.gold)) + " Gold", "#7b8a9a", "geology");
+        addLog("LONG-DISTANCE TRADE · " + delivered + " units delivered · " + missed + " missed years · " + Math.floor(number(state.resources?.gold)) + " gold", "#7b8a9a", "geology");
     }
     return { delivered, missed };
 }
@@ -2013,7 +2013,7 @@ function damageSettlementNear(model, record, year, severity) {
     if (target.construction && typeof target.construction === "object") {
         target.construction.progress = Math.max(0, number(target.construction.progress) - 0.12 * severity);
     }
-    return { id: target.id, name: target.name || target.label || "Gebäude", hp: target.hp };
+    return { id: target.id, name: target.name || target.label || "Buildings", hp: target.hp };
 }
 
 function raiseGeologyEvent(model, record, kind, year, severity, source = "natural") {
@@ -2023,7 +2023,7 @@ function raiseGeologyEvent(model, record, kind, year, severity, source = "natura
         kind: kind === "rockfall" ? "landslide" : kind,
         year, x: record.x, y: record.y,
         label: definition.labelDe,
-        note: source === "natural" ? definition.noteDe : definition.noteDe + " Der Betrieb meldet Schäden.",
+        note: source === "natural" ? definition.noteDe : definition.noteDe + " The works report damage.",
         severity,
         repairCost: definition.repairCost,
         effectDe: definition.repairDe,
@@ -2058,22 +2058,22 @@ function raiseGeologyEvent(model, record, kind, year, severity, source = "natura
                 break;
             }
         }
-        if (cutRoad) event.note += " Ein Verkehrsweg ist verschüttet.";
+        if (cutRoad) event.note += " A road is buried.";
     }
     if (kind === "groundwater") {
         record.silt = round(clamp(number(record.silt) + 0.45 * severity, 0, 5), 2);
     }
     const damaged = damageSettlementNear(model, record, year, severity);
     if (damaged) {
-        event.note += " Betroffen: " + damaged.name + " (" + damaged.hp + " Hüllenpunkte).";
+        event.note += " Affected: " + damaged.name + " (" + damaged.hp + " shell points).";
     }
     event.effectDe = damaged
-        ? "Gebäude beschädigt; Reparatur und Sicherung stehen im Geologie-Deck."
-        : "Sichtbare Schäden am Betrieb; Reparatur und Sicherung stehen im Geologie-Deck.";
+        ? "Buildings damaged; repair and shoring wait in the geology deck."
+        : "Visible damage at the works; repair and shoring wait in the geology deck.";
     record.lastHazardYear = year;
     publishHazard(model, event);
     try {
-        recordLegacy("geology-event", "Die Erde bebt", event.note, { importance: 1 });
+        recordLegacy("geology-event", "The earth shakes", event.note, { importance: 1 });
     } catch { /* legacy is optional */ }
     return event;
 }
@@ -2117,10 +2117,10 @@ export function repairGeologyHazardAt(x, y) {
     const tx = Math.floor(number(x));
     const ty = Math.floor(number(y));
     const hazard = [...model.hazards].reverse().find(entry => entry.active && entry.x === tx && entry.y === ty);
-    if (!hazard) return applyResult(model, { ok: false, reason: "Hier ist kein aktives geologisches Ereignis" });
+    if (!hazard) return applyResult(model, { ok: false, reason: "No active geological event here" });
     const cost = hazard.repairCost;
     if (!charge(cost)) {
-        return applyResult(model, { ok: false, reason: "Nicht genug Material für die Wiederherstellung (" + costLabel(cost) + ")" });
+        return applyResult(model, { ok: false, reason: "Not enough material to rebuild (" + costLabel(cost) + ")" });
     }
     hazard.active = false;
     hazard.repairedYear = Math.max(1, Math.floor(number(state.year, 1)));
@@ -2131,7 +2131,7 @@ export function repairGeologyHazardAt(x, y) {
         if (record.drainage?.active) record.drainage.condition = clamp(number(record.drainage.condition, 1) + 0.20, 0, 1);
         record.lastHazardYear = hazard.year;
     }
-    const message = "WIEDERHERSTELLUNG · " + hazard.label + " · Schäden aufgenommen, Wege und Fundamente gesichert";
+    const message = "RESTORATION · " + hazard.label + " · damage assessed, roads and foundations secured";
     pushHistory(model, { action: "restore", year: state.year, dayOfYear: state.dayOfYear, x: tx, y: ty, label: hazard.label, amount: 0, note: message });
     addLog(message, "#8a9a6a", "geology");
     model.revision += 1;
@@ -2144,11 +2144,11 @@ export function resolveGeologyQuestAt(questId, choiceId) {
     refreshQuests(model);
     const quest = geologyQuestById(questId);
     const entry = model.quests.find(item => item.id === questId);
-    if (!quest || !entry) return applyResult(model, { ok: false, reason: "Dieser Auftrag ist noch nicht verfügbar" });
-    if (entry.status === "resolved") return applyResult(model, { ok: false, reason: "Dieser Auftrag ist bereits entschieden" });
+    if (!quest || !entry) return applyResult(model, { ok: false, reason: "That order is not available yet" });
+    if (entry.status === "resolved") return applyResult(model, { ok: false, reason: "That order is already decided" });
     const choice = quest.choices.find(item => item.id === choiceId);
-    if (!choice) return applyResult(model, { ok: false, reason: "Diese Entscheidung gibt es nicht" });
-    if (questProgressFor(model, quest) < quest.target) return applyResult(model, { ok: false, reason: "Die Voraussetzung ist noch nicht erfüllt" });
+    if (!choice) return applyResult(model, { ok: false, reason: "That decision does not exist" });
+    if (questProgressFor(model, quest) < quest.target) return applyResult(model, { ok: false, reason: "The condition is not met yet" });
     entry.status = "resolved";
     entry.choice = choice.id;
     entry.resolvedYear = Math.max(1, Math.floor(number(state.year, 1)));
@@ -2158,11 +2158,11 @@ export function resolveGeologyQuestAt(questId, choiceId) {
         if (choice.id === "court") {
             applyPoliticalEffects({ legitimacy: 3 });
             industryAdd(industry, "knowledge", 1);
-            reward = "Legitimität +3 · Wissen +1";
+            reward = "Legitimacy +3 · knowledge +1";
         } else if (choice.id === "guilds") {
             addResource("gold", 24);
             applyPoliticalEffects({ guilds: 3 });
-            reward = "Gold +24 · Gilden +3";
+            reward = "Gold +24 · Guilds +3";
         } else {
             const realm = Array.isArray(state.diplomacy?.realms) ? state.diplomacy.realms[0] : null;
             if (realm) {
@@ -2170,33 +2170,33 @@ export function resolveGeologyQuestAt(questId, choiceId) {
                 realm.trust = clamp(number(realm.trust, 50) + 4, 0, 100);
             }
             industryAdd(industry, "knowledge", 1);
-            reward = "Beziehung +8 · Wissen +1";
+            reward = "Relation +8 · knowledge +1";
         }
     } else if (quest.id === "masterworks") {
         if (choice.id === "crown") {
             industryAdd(industry, "tools", 4);
-            recordLegacy("quest", quest.labelDe, "Der Hof hat die Meisterwerke angenommen.", { importance: 2 });
-            reward = "Werkzeuge +4 · Prestige";
+            recordLegacy("quest", quest.labelDe, "The court has accepted the masterworks.", { importance: 2 });
+            reward = "Tools +4 · Prestige";
         } else if (choice.id === "guilds") {
             addResource("gold", 30);
             applyPoliticalEffects({ guilds: 4 });
-            reward = "Gold +30 · Gilden +4";
+            reward = "Gold +30 · Guilds +4";
         } else {
             industryAdd(industry, "arms", 6);
             state.morale = clamp(number(state.morale, 50) + 2, 0, 100);
-            reward = "Ausrüstung +6 · Moral +2";
+            reward = "Equipment +6 · morale +2";
         }
     } else {
         if (choice.id === "renew") {
             addResource("gold", 18);
             model.trade.priceFactor = clamp(number(model.trade.priceFactor, 1) - 0.05, 0.6, 1.6);
-            reward = "Gold +18 · künftige Preise −5%";
+            reward = "Gold +18 · future prices −5%";
         } else if (choice.id === "fortify") {
             industryAdd(industry, "materials", 10);
             for (const record of Object.values(model.tiles)) {
                 if (record?.works && !record.works.sealed) record.security = clamp(number(record.security) + 0.10, 0, 0.85);
             }
-            reward = "Baustoffe +10 · Sicherung +10%";
+            reward = "Building materials +10 · shoring +10%";
         } else {
             const realm = Array.isArray(state.diplomacy?.realms) ? state.diplomacy.realms[0] : null;
             if (realm) {
@@ -2204,15 +2204,15 @@ export function resolveGeologyQuestAt(questId, choiceId) {
                 realm.trust = clamp(number(realm.trust, 50) + 3, 0, 100);
             }
             industryAdd(industry, "knowledge", 2);
-            reward = "Beziehung +6 · Wissen +2";
+            reward = "Relation +6 · knowledge +2";
         }
     }
     pushHistory(model, { action: "quest", year: state.year, dayOfYear: state.dayOfYear, x: entry.x || 0, y: entry.y || 0, label: quest.labelDe, amount: 0, note: choice.labelDe + " · " + reward });
-    addLog("ENTSCHEIDUNG · " + quest.labelDe + " · " + reward, "#8a6f9e", "geology");
+    addLog("DECISION · " + quest.labelDe + " · " + reward, "#8a6f9e", "geology");
     try {
         appendTimelineEvent(state.eventTimeline, {
             tick: state.tick || 0, year: state.year, day: Math.max(1, Math.floor(number(state.dayOfYear, 1)) || 1),
-            category: "ECONOMY", severity: 2, title: "ENTSCHEIDUNG: " + quest.labelDe.toUpperCase(),
+            category: "ECONOMY", severity: 2, title: "DECISION: " + quest.labelDe.toUpperCase(),
             text: choice.noteDe + " " + reward, source: "player", templateId: "geology-quest-" + quest.id,
         });
     } catch { /* optional */ }
@@ -2269,7 +2269,7 @@ export function updateGeology(years = 1) {
                 silted += 1;
                 pushHistory(model, {
                     action: "flood", year, dayOfYear: state.dayOfYear, x: rx, y: ry,
-                    label: "Hochwasser-Schlamm", amount: 0, note: "Fruchtbarer Schlamm bleibt auf dem Feld.",
+                    label: "Flood silt", amount: 0, note: "Fertile silt stays on the field.",
                 });
             }
         } else if (record.terrace?.active && survey.sample.erosion.risk >= 0.28) {
@@ -2426,8 +2426,8 @@ export function geologySummary(x = null, y = null) {
         return survey.sample.summary;
     }
     const pulse = geologyPulse();
-    return "Geologie & Boden · " + pulse.prospected + " prospektiert · " + pulse.activeWorks
-        + " Bergwerke · " + pulse.caveChambers + " Höhlenkammern · " + pulse.compendium + " Kompendiumseinträge";
+    return "Geology & soil · " + pulse.prospected + " prospected · " + pulse.activeWorks
+        + " mines · " + pulse.caveChambers + " cave chambers · " + pulse.compendium + " compendium entries";
 }
 
 // ── save ──────────────────────────────────────────────────────

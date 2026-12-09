@@ -1,4 +1,4 @@
-// Deterministic close-up reference for the thirteen Laubwald checklist gaps.
+// Deterministic close-up reference for the thirteen broadleaf forest checklist gaps.
 //
 // The formation sheet proves which woods exist. This sheet proves the small
 // things inside them: a sunny clearing, a deer trail, wet versus dry forest
@@ -783,7 +783,7 @@ async function renderSheet(browserContext, panels, meta) {
     footer strong { color: #c9ab73; }
 </style></head><body>
 <div class="sheet">
-    <div class="eyebrow">KINGS &amp; CARDS · LAUBWALD DETAIL REFERENCE</div>
+    <div class="eyebrow">KINGS &amp; CARDS · BROADLEAF FOREST DETAIL REFERENCE</div>
     <h1>Thirteen close-ups from real forest tiles</h1>
     <p class="deck">Seed ${meta.seed} · ${meta.world.width} × ${meta.world.height} world · ${escapeHtml(meta.world.climate)} climate · ${meta.world.forests}% forest slider · one fixed realm · simulation paused · HUD, entities, fog and weather hidden · summer day ${meta.summerDay}, spring day ${meta.springDay}, autumn day ${meta.autumnDay}</p>
     <div class="grid">${cells}</div>

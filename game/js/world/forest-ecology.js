@@ -503,7 +503,7 @@ export const FOREST_TYPES = Object.freeze({
         { pine: 0.58, larch: 0.14, juniper: 0.12, spruce: 0.1, birch: 0.06 },
         { density: 0.44, openness: 0.46, conifer: true, needleLitter: 0.65, understory: { fern: 0.03, bramble: 0, shrub: 0.1, moss: 0.1, heather: 0.34, lichen: 0.3, berry: 0.1 }, goods: ['resin', 'pine-cones', 'firewood', 'lichen'], fauna: ['bark-beetle', 'woodpecker', 'fox', 'hare', 'ant'], ageBias: 'mature', disturbance: 'drought-stressed', productivity: 0.52 }),
 
-    // Mischwälder (1.2.3) are appended after the conifer block for the same
+    // Mixed forests (1.2.3) are appended after the conifer block for the same
     // reason the conifers followed the broadleaf block: every earlier numeric
     // formation index in an old resource save keeps its meaning. A mixed
     // formation is not "broadleaf plus one spruce"; it has a real mixture

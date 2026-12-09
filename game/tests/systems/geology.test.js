@@ -191,7 +191,7 @@ test("prospecting reveals a finite deposit; mining pays the existing treasury an
 
     const earlyMine = mineGeologyAt(x, y);
     assert.equal(earlyMine.ok, false);
-    assert.match(earlyMine.reason, /prospektieren/i);
+    assert.match(earlyMine.reason, /prospect/i);
 
     const prospect = prospectGeologyAt(x, y);
     assert.equal(prospect.ok, true, JSON.stringify(prospect));
@@ -230,7 +230,7 @@ test("a deposit is exhausted permanently and no longer offers extraction", () =>
     assert.ok(guard < 200, "the deposit must deplete in a bounded number of visits");
     const exhausted = mineGeologyAt(x, y);
     assert.equal(exhausted.ok, false);
-    assert.match(exhausted.reason, /erschöpft/i);
+    assert.match(exhausted.reason, /exhausted/i);
     const survey = geologySurveyAt(x, y).sample;
     assert.equal(survey.deposit.exhausted, true);
     assert.equal(survey.deposit.remaining, 0);

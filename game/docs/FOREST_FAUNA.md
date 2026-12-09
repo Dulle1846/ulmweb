@@ -1,347 +1,337 @@
-# Fauna, Ökologie und Nahrungsnetze · 1.2.23.1.091–120
+# Fauna, Ecology and Food Webs · 1.2.23.1.091–120
 
-> **Status: implementiert, vertieft und als Spielmechanik verdrahtet (v3.67.0).**
-> Die 30 Punkte laufen als eine reine, abgeleitete `forest-fauna-ecology`-Schicht
-> über dem bestehenden `forestStandAt()`-Vertrag. Es gibt keine zweite Karte,
-> keinen zweiten Waldsimulator, keinen neuen Save-Typ und keine zusätzliche
-> Pro-Frame-Schleife. Jede Waldkachel berechnet beim Lesen dieselbe
-> deterministische Lebensgemeinschaft aus Arten, Alter, Totholz, Wasser, Rand,
-> Boden, Bewirtschaftung und Jahreszeit. Atlas, Inspektor, Sammeln, Jagd,
-> Nachwachsen und das Herdenmodell lesen genau diesen Datensatz.
+> **Status: implemented, deepened and wired as game mechanics (v3.67.0).**
+> The 30 points run as one pure, derived `forest-fauna-ecology` layer over the
+> existing `forestStandAt()` contract. There is no second map, no second forest
+> simulator, no new save type and no extra per-frame loop. Every forest tile
+> computes the same deterministic community from species, age, deadwood, water,
+> edge, soil, management and season when it is read. Atlas, inspector,
+> gathering, hunting, regrowth and the herd model read exactly this record.
 
-## 1. Architektur
+## 1. Architecture
 
-`js/world/forest-fauna-ecology.js` ist eine pure Funktion. Sie importiert nur
-`seasonalState()` und kennt keinen Spielzustand, keine Entity und keinen
-Renderkontext. Dadurch kann sie während der Weltgenerierung, im Test und im
-laufenden Spiel denselben Wert liefern.
+`js/world/forest-fauna-ecology.js` is a pure function. It imports only
+`seasonalState()` and knows no game state, no entity and no render context. It
+can therefore return the same value during world generation, in a test and in
+the running game.
 
 ```js
 forestFaunaEcologyFor(stand, {
-  day,        // Tag im 400-Tage-Jahr (Default 150)
+  day,        // day in the 400-day year (default 150)
   climate,    // 'temperate', 'taiga', 'savannah', ...
-  seed, x, y  // für deterministische Zyklen und Korridore
+  seed, x, y  // for deterministic cycles and corridors
 });
 ```
 
-Das Ergebnis enthält für jeden der 30 Punkte einen eigenen, benannten
-Teilrekord mit stabiler ID (`1.2.23.1.091` bis `1.2.23.1.120`), außerdem
-`foodWeb`, `indicators`, `pressures`, `products`, `signals`, `community`,
-`headline` und `summary`. Alle Zahlen sind begrenzt (0–1, Prozent, kg/ha, m³,
-Tiere/100 ha, Jahre) und werden nie gespeichert.
+The result contains, for each of the 30 points, its own named sub-record with a
+stable ID (`1.2.23.1.091` to `1.2.23.1.120`), plus `foodWeb`, `indicators`,
+`pressures`, `products`, `signals`, `community`, `headline` and `summary`. All
+numbers are bounded (0–1, percent, kg/ha, m³, animals/100 ha, years) and are
+never saved.
 
-### Zwei Projektionen, eine Wahrheit
+### Two projections, one truth
 
-| Projektion | Verbraucher | Kosten | Zweck |
+| Projection | Consumers | Cost | Purpose |
 |---|---|---|---|
-| `forestFaunaEcologyFor()` | Atlas, Inspektor, Sammeln, Tests | 30 kleine Guild-Objekte pro Aufruf | vollständige, lesbare Ökologie |
-| `forestFaunaQuickSignalsFor()` | tägliches Herdenmodell | 25 Zahlen, keine Guild-Objekte | begrenzte Simulation ohne Allokationsspitze |
-| `forestFaunaSignalsFor()` | Signatur für Werkzeuge/Tests | vollständiger Rekord, nur `signals` | eine Quelle für Prüfungen |
-| `forestFaunaCommunityFor()` | Marker-Auswahl | vollständiger Rekord | nur Arten mit vorhandenem Renderer-Eintrag |
+| `forestFaunaEcologyFor()` | Atlas, inspector, gathering, tests | 30 small guild objects per call | complete, readable ecology |
+| `forestFaunaQuickSignalsFor()` | daily herd model | 25 numbers, no guild objects | bounded simulation without an allocation spike |
+| `forestFaunaSignalsFor()` | signature for tools/tests | full record, only `signals` | one source for checks |
+| `forestFaunaCommunityFor()` | marker selection | full record | only species with an existing renderer entry |
 
-Der schnelle Pfad ist kein zweites Modell: Er liest dieselben Standfelder und
-dieselben Formeln für Habitat, Prädation und Wasser. Der ausführliche Pfad
-ergänzt die Guild-Details, die nur der Spieler sieht. Der Test
-`tests/world/forest-fauna-ecology.test.js` prüft beide Richtungen.
+The fast path is not a second model: it reads the same stand fields and the
+same formulas for habitat, predation and water. The detailed path adds the
+guild details that only the player sees. The test
+`tests/world/forest-fauna-ecology.test.js` checks both directions.
 
-### Warum der Rekord nicht am Stand hängt
+### Why the record does not hang on the stand
 
-`forestStandAt()` wird pro sichtbarer Kachel und Frame aufgerufen. Ein
-30-Guild-Objekt dort würde die in v3.63.0 gemessene Bodenansicht unnötig
-belasten. Deshalb gilt:
+`forestStandAt()` is called per visible tile and frame. A 30-guild object there
+would needlessly burden the ground view measured in v3.63.0. So:
 
-- **Standard:** `forestStandAt()` bleibt unverändert leicht; der Renderer liest
-  die vorhandenen `stand.fauna`-Marker.
-- **`context.faunaDetail: true`:** Der Stand erhält `stand.faunaEcology`. Das
-  nutzen Atlas, Inspektor, Sammeln und Tests.
-- **Herdenmodell:** nutzt `forestFaunaQuickSignalsFor()` mit einem
-  `WeakMap`-Cache pro Stand und Tag. Eine Migration prüft höchstens die
-  Nachbarkacheln, nicht die ganze Karte.
+- **Default:** `forestStandAt()` stays unchanged and light; the renderer reads
+  the existing `stand.fauna` markers.
+- **`context.faunaDetail: true`:** the stand receives `stand.faunaEcology`.
+  Atlas, inspector, gathering and tests use that.
+- **Herd model:** uses `forestFaunaQuickSignalsFor()` with a `WeakMap` cache per
+  stand and day. A migration checks at most the neighbouring tiles, not the
+  whole map.
 
-## 2. Die 30 Punkte
+## 2. The 30 points
 
-| Punkt | Umsetzung | Wirkung / Nachweis |
+| Point | Implementation | Effect / proof |
 |---|---|---|
-| **091** Regionale Hirscharten | `deer.species[]` mit ID, Label, Latin, Share, Diet und Gewicht; `deerSpeciesFor()` wählt nach regionalem Waldtyp und Klima; `densityPer100Ha`, `browsePressure`, `rutSeason`, `winterYard`, `hunting.quotaPer100Ha` | Der Spieler sieht im Atlas/Inspektor die echte regionale Art (Rot-, Schwarzschwanz-, Fallow-, Sikahirsch, Elch, Rentier, Sambar, Chital, Muntjak, Rothirsch, Kudu, Impala, Saiga, Red Brocket); im Herdenmodell bleibt der gemeinsame Deer-Marker, damit die bestehende Renderer- und Save-Sprache erhalten bleibt. Test: Taiga → Elch, temperiert → Rot/Roe/Fallow, mediterran → Fallow, tropisch → Red Brocket, Miombo → Kudu |
-| **092** Wildschweine mit Bodenschäden | `boar {present, sounderSize, rooting, soilDamage, mastUse, cropRisk, farrowingSeason, earthworms, wallowSites}` | Mast, Streu, Regenwürmer und Feuchte erhöhen die Rotte; `rooting` und `soilDamage` sind echte Druckwerte, die in `pressures` und im Signal `rooting` an das Wild-/Regenerationsmodell gehen. Test: Mast-reicher Wald > junger Kiefernwald |
-| **093** Bären als seltene Spitzenprädatoren | `bear {present, densityPer100Km2, denSites, prey, berrySeason, salmonRun, danger, cubs}` | Dichte bleibt auf 0–6 Tiere/100 km² begrenzt; alte, mast- und beerenreiche, abgelegene Wälder tragen Bären, junge nicht. `prey` nennt Deer/Boar/Moose; `danger` ist im Inspektor lesbar. Test: alt > jung, Dichte ≤ 6 |
-| **094** Wölfe mit Rudel- und Wanderverhalten | `wolf {present, packSize, packs, territoryKm2, huntSuccess, prey, corridorUse, livestockRisk, howlSeason}` | Rudelgröße 2–9, Territorium 70–260 km², Jagderfolg aus Beutebasis und Habitat; `corridorUse` verbindet 120 mit dem Rudel. Test: prey-reicher Nadelwald hat ein Rudel, isolierter/jagdintensiver Wald nicht |
-| **095** Luchse als heimliche Einzeljäger | `lynx {present, densityPer100Km2, territoryKm2, solitary, stealth, prey, ambushCover}` | Immer `solitary: true`, Territorium 12–50 km², Deckung aus Totholz, Strauch und Jungbestand. Test: Einzelstatus, Territoriumsgrenzen, Beute |
-| **096** Greifvögel als Waldgesundheits-Indikatoren | `raptors {species, pairs, canopyNesting, huntingLanes, prey, indicator, forestHealth, nestingSeason}` | `indicator` und `forestHealth` aggregieren Kronenraum, Höhlen, Beute, Störung und Standortfit; der Atlas zeigt sie als eigene Zeile. Test: reicher Rand/alter Wald > junger geschlossener Bestand |
-| **097** Eulen in alten Bäumen und Höhlen | `owls {species, pairs, hollows, oldTrees, prey, nightActivity, fledgingSeason}` | Höhlen und alte Bäume heben die Paarzahl; die Art wechselt mit Nadel-/Laubwald. Test: alt > jung bei Paaren, Höhlen und alten Bäumen |
-| **098** Spechte als Totholz-Spezialisten | `woodpeckers {species, pairs, standingDeadwoodUse, cavitiesExcavated, drumming, indicator}` | Stehendes Totholz, Zerfall und Alter erhöhen Paare und ausgehöhlte Stämme; `drumming` ist im Frühjahr am höchsten. Test: reich > arm |
-| **099** Singvögel mit tageszeitabhängigem Gesang | `songbirds {speciesRichness, migrants, residents, chorus {dawn, midday, dusk}, chorusWindow, seedsEaten, insectsEaten}` | Der Chor ist morgens am stärksten, mittags am schwächsten und im Winter fast still; Artenzahl folgt Schichten, Rand, Blüte, Beeren und Alter. Test: dawn > midday, Sommer > Winter |
-| **100** Biber als Landschaftsbaumeister | `beavers {present, colonies, dams, pondsHa, waterStorageM3, coppiceUse, floodRisk, fishNursery, willowRegrowth, peltValue}` | Nur echte Gewässer mit Weide/Erle/Pappel tragen Biber; Dämme erzeugen Teiche, Wasserspeicher und ein begrenztes Hochwasserrisiko. Test: Auenwald > trockener Kiefernwald |
-| **101** Fischotter an sauberen Waldgewässern | `otters {present, individuals, territoryKm, fishShare, cleanWaterNeed, spraintSites, waterQuality, furValue}` | Otter folgen Wasserqualität und Fischbiomasse, nicht jedem nassen Tile; Verschmutzung und Jagddruck senken die Zahl. Test: sauber > schlammig, trocken = 0 |
-| **102** Marder und Wiesel als kleine Räuber | `smallPredators {marten, weasel, smallPreyRelief}` | Marder braucht Altbestand, Totholz und Höhlen; Wiesel lebt im Strauch-/Randsaum und kontrolliert Nagetiere. Beide nennen ihre Beute. Test: unterschiedliche Dichten und Beutebindung |
-| **103** Hasen und Kaninchen als Beute und Kulturfolger | `lagomorphs {hare, rabbit}` mit Dichte, Leverets, offenem Rand bzw. Warrens, Kulturfolge, Ernteschaden und Beuteliste | Hasen bevorzugen offene Ränder, Kaninchen trockene, sonnige, menschlich geprägte Böden. Test: offen > geschlossen; Frühjahr = Leverets |
-| **104** Nagetiere mit Samenverbreitung und Vorräten | `rodents {species, abundance, seedCacheKgHa, cachedSpecies, seedDispersal, mastYearResponse, owlPrey, hoards}` | Mast und Streu füllen die Vorräte; `seedDispersal` speist das Signal für Beeren-/Samenverfügbarkeit. Test: reich > arm, Acorns im Cache |
-| **105** Fledermäuse in Höhlen und alten Kronen | `bats {species, colony, roosts, nurseryRoosts, nightlyInsectKg, hibernacula, activity, waterTrapline}` | Höhlen und Alter heben Quartiere; im Winter `hibernating`, im Sommer `nursery`; Wasserlinien sind eigene Flugrouten. Test: reich > arm, Jahreszeiten |
-| **106** Insekten als Bestäuber, Schädlinge und Nahrung | `insects {speciesRichness, pollinators, pests, foodForBirdsKgHa, decomposers, aquaticInsects, flowerVisitors}` | Drei getrennte Werte: Blütenbestäubung, echter Pestdruck (Trockenheit, Monokultur, Käferstörung) und Insektenbiomasse als Vogelnahrung. Test: reich > arm, Ausbruch > ruhiger Wald |
-| **107** Ameisen als Bodenwender und Verteidiger | `ants {moundsPerHa, soilTurnoverKgHaYear, pestDefence, aphidTending, protected, swarming, prey}` | Hügel und Bodenumsatz steigen mit Streu, Kronenschluss und Feuchte; `pestDefence` speist das Pest-Control-Signal. Test: reich > arm, Schwärmen nur im Sommer |
-| **108** Wildbienen mit Nistplätzen im Totholz | `wildBees {speciesRichness, deadwoodNesters, groundNesters, cavityNesters, pollinationShare, nestingSites, honeyPotential}` | Totholz, offene Bodenstellen und Höhlen sind getrennte Nistgilden; die Bestäubungsquote speist Honig und Beeren. Test: reich > arm |
-| **109** Schmetterlinge als saisonale Farb- und Bestäubungsträger | `butterflies {speciesRichness, flightWeeks, nectarSources, brood, seasonalColour, migrants, caterpillars}` | Flugwochen und Farbwert fallen im Winter auf 0; Brut und Nektarquellen folgen der Phänologie. Test: Sommer > Winter |
-| **110** Totholzkäfer als Zeiger alter Wälder | `deadwoodBeetles {speciesRichness, oldGrowthIndicator, deadwoodNeed, saproxylicShare, redListed, flightSeason}` | Artenzahl, Altwald-Indikator und Totholzbedarf steigen mit liegendem/stehendem Totholz und Zerfall. Test: alt > jung |
-| **111** Amphibien in feuchten Waldmulden | `amphibians {present, species, pools, chorusSeason, moistureNeed, juvenileSurvival, fishPredation}` | Nur echte Gewässer und Mulden tragen Amphibien; Fischbesatz senkt die Überlebensrate; Frühjahr = Laichchor, Winter = Hibernation. Test: nass > trocken |
-| **112** Reptilien auf sonnigen Waldlichtungen | `reptiles {species, abundance, baskingSites, sunnyClearings, winterRefuge, eggLaying}` | Lücken, Rand und offene Krone erhöhen die Sonnenplätze; geschlossener Hochwald senkt sie. Test: sonnig > geschlossen |
-| **113** Fische in klaren Waldbächen | `fish {present, species, biomassKgHa, waterQuality, shadeNeed, spawning, pools}` | Wasserqualität, Schatten, Gumpen und fehlende Verdichtung bestimmen die Biomasse; trockene und schlammige Standorte fallen auf 0. Test: sauber > schlammig |
-| **114** Krebse und Muscheln als Wasserqualitätsanzeiger | `waterFilters {crayfish, mussels, waterQuality, indicator, sensitive}` | Krebse und Muscheln haben getrennte Dichten; Muscheln filtern eine berechnete Menge Wasser pro Tag. Test: sauber > schlammig |
-| **115** Pilze als Nahrung, Medizin und Zersetzer | `fungi {speciesRichness, edible, medicinal, decomposers, mycorrhizal, fruiting, yieldKgHa}` | Mykorrhiza, Zersetzung und Totholz trennen Speisepilz-, Medizin- und Zersetzeranteil; der Hauptertrag liegt im Herbst. Test: Herbst > Frühjahr |
-| **116** Moose und Flechten als Feuchtigkeitsanzeiger | `mossLichen {mossCover, lichenCover, humidityIndicator, oldGrowthIndicator, speciesRichness, airQuality, desiccationRisk}` | Feuchte und Epiphyten heben die Zeigerwerte; Trockenheit erhöht das Austrocknungsrisiko. Test: feucht > trocken |
-| **117** Parasiten mit regionalen Wirtsbindungen | `parasites {load, hosts[4], ticksPerDeer, liverFlukeRisk, mangeRisk, herdCondition, capacityBrake, meatQuality, biodiversityBrake}` | Vier echte Wirt-Parasit-Paare: Deer Tick, Liver Fluke (Boar), Sarcoptic Mange (Fox), Feather Mite (Songbird). Die Wirtsbindung ist ein Faktor im Herdenmodell; die Dichte oberhalb von 45 % Fill ist der Bremsfaktor. `capacityBrake` senkt die Tragfähigkeit, `meatQuality` die Wildbret-Qualität. Test: dicht > dünn, Owl < Deer, kein konstanter Malus |
-| **118** Aasfresser als Teil des Stoffkreislaufs | `scavengers {species, abundance, carcassRemovalDays, nutrientReturnKgHaYear, carcassSites, diseaseCleanup, parasiteRelief, winterReliance}` | Fuchs, Rabe, Käfer und Wildschwein entfernen Aas; wärmerer Wald entfernt schneller, Winter langsamer. Das Herdenmodell führt ein begrenztes, nicht gespeichertes Aas-Register aus echten Todesfällen und Jagdresten. `scavenging` senkt den Parasitendruck; ein kleiner `bone`-Fund erscheint nur bei tatsächlichen `carcassSites`. Test: Aas > kein Aas, Knochenfund nur mit Carcass Sites |
-| **119** Räuber-Beute-Zyklen | `cycles {hareLynx, voleOwl, mast, predationPressure, herbivorePressure}` mit Phase, Label, Periode, Amplitude und Indizes | Neunjähriger Luchs-Hase-, vierjähriger Eulen-Maus- und 5–7-jähriger Mastzyklus; die Phase kommt deterministisch aus Seed, Kachel und Simulationsjahr. `forestProcessFactorsFor()` macht daraus einen begrenzten Faktor auf Reproduktion und Tragfähigkeit. Beuterückgang bremst Räuber, Prädatordruck bremst Beute, Überrieselung wird gedämpft. Test: deterministisch, begrenzt, nächstes Jahr anders, reciprocal coupling |
-| **120** Wanderkorridore | `corridors {quality, connectivity, nearestWoodKm, links, pinchPoints, direction, targetRegionalType, migration, roadBarrier}` | Rand, Kronenschluss, Totholz, Wasser und regionale Übergangszone bilden den Korridor; Siedlung, Lücke und Bach sind Engpässe. `maybeMigrate()` prüft Korridorqualität des Ausgangs- und Zielwaldes, Bestandsdruck und einen deterministischen Move-Gate. Test: Übergangswald > isolierter Bestand, Migration nur über tragfähige Korridore |
+| **091** Regional deer species | `deer.species[]` with ID, label, Latin, share, diet and weight; `deerSpeciesFor()` chooses by regional forest type and climate; `densityPer100Ha`, `browsePressure`, `rutSeason`, `winterYard`, `hunting.quotaPer100Ha` | The player sees the real regional species in the Atlas/inspector (red deer, black-tailed deer, fallow deer, sika deer, moose, reindeer, sambar, chital, muntjac, red deer, kudu, impala, saiga, red brocket); the herd model keeps the shared deer marker so the existing renderer and save language stay intact. Test: taiga → moose, temperate → red/roe/fallow, Mediterranean → fallow, tropical → red brocket, Miombo → kudu |
+| **092** Wild boar with soil damage | `boar {present, sounderSize, rooting, soilDamage, mastUse, cropRisk, farrowingSeason, earthworms, wallowSites}` | Mast, litter, earthworms and moisture raise the sounder; `rooting` and `soilDamage` are real pressure values that go into `pressures` and the `rooting` signal to the game/regeneration model. Test: mast-rich forest > young pine forest |
+| **093** Bears as rare apex predators | `bear {present, densityPer100Km2, denSites, prey, berrySeason, salmonRun, danger, cubs}` | Density stays bounded at 0–6 animals/100 km²; old, mast- and berry-rich, remote forests carry bears, young ones do not. `prey` names deer/boar/moose; `danger` is readable in the inspector. Test: old > young, density ≤ 6 |
+| **094** Wolves with pack and roaming behaviour | `wolf {present, packSize, packs, territoryKm2, huntSuccess, prey, corridorUse, livestockRisk, howlSeason}` | Pack size 2–9, territory 70–260 km², hunting success from prey base and habitat; `corridorUse` links 120 to the pack. Test: prey-rich conifer forest has a pack, isolated/heavily hunted forest does not |
+| **095** Lynx as secretive solitary hunters | `lynx {present, densityPer100Km2, territoryKm2, solitary, stealth, prey, ambushCover}` | Always `solitary: true`, territory 12–50 km², cover from deadwood, shrub and young growth. Test: solitary status, territory bounds, prey |
+| **096** Raptors as forest-health indicators | `raptors {species, pairs, canopyNesting, huntingLanes, prey, indicator, forestHealth, nestingSeason}` | `indicator` and `forestHealth` aggregate canopy space, cavities, prey, disturbance and site fit; the Atlas shows them as their own row. Test: rich edge/old forest > young closed stand |
+| **097** Owls in old trees and cavities | `owls {species, pairs, hollows, oldTrees, prey, nightActivity, fledgingSeason}` | Cavities and old trees raise the pair count; the species changes with conifer/broadleaf forest. Test: old > young in pairs, cavities and old trees |
+| **098** Woodpeckers as deadwood specialists | `woodpeckers {species, pairs, standingDeadwoodUse, cavitiesExcavated, drumming, indicator}` | Standing deadwood, decay and age raise pairs and excavated trunks; `drumming` is highest in spring. Test: rich > poor |
+| **099** Songbirds with time-of-day song | `songbirds {speciesRichness, migrants, residents, chorus {dawn, midday, dusk}, chorusWindow, seedsEaten, insectsEaten}` | The chorus is strongest in the morning, weakest at midday and almost silent in winter; species count follows layers, edge, blossom, berries and age. Test: dawn > midday, summer > winter |
+| **100** Beavers as landscape builders | `beavers {present, colonies, dams, pondsHa, waterStorageM3, coppiceUse, floodRisk, fishNursery, willowRegrowth, peltValue}` | Only real waters with willow/alder/poplar carry beavers; dams create ponds, water storage and a limited flood risk. Test: floodplain forest > dry pine forest |
+| **101** Otters on clean forest waters | `otters {present, individuals, territoryKm, fishShare, cleanWaterNeed, spraintSites, waterQuality, furValue}` | Otters follow water quality and fish biomass, not every wet tile; pollution and hunting pressure lower the count. Test: clean > muddy, dry = 0 |
+| **102** Martens and weasels as small predators | `smallPredators {marten, weasel, smallPreyRelief}` | The marten needs old growth, deadwood and cavities; the weasel lives in shrub/edge fringe and controls rodents. Both name their prey. Test: different densities and prey binding |
+| **103** Hares and rabbits as prey and cultural followers | `lagomorphs {hare, rabbit}` with density, leverets, open edge or warrens, cultural following, crop damage and prey list | Hares prefer open edges, rabbits dry, sunny, human-shaped soils. Test: open > closed; spring = leverets |
+| **104** Rodents with seed dispersal and stores | `rodents {species, abundance, seedCacheKgHa, cachedSpecies, seedDispersal, mastYearResponse, owlPrey, hoards}` | Mast and litter fill the stores; `seedDispersal` feeds the signal for berry/seed availability. Test: rich > poor, acorns in the cache |
+| **105** Bats in cavities and old crowns | `bats {species, colony, roosts, nurseryRoosts, nightlyInsectKg, hibernacula, activity, waterTrapline}` | Cavities and age raise roosts; `hibernating` in winter, `nursery` in summer; water lines are their own flight routes. Test: rich > poor, seasons |
+| **106** Insects as pollinators, pests and food | `insects {speciesRichness, pollinators, pests, foodForBirdsKgHa, decomposers, aquaticInsects, flowerVisitors}` | Three separate values: flower pollination, real pest pressure (drought, monoculture, beetle disturbance) and insect biomass as bird food. Test: rich > poor, outbreak > calm forest |
+| **107** Ants as soil turners and defenders | `ants {moundsPerHa, soilTurnoverKgHaYear, pestDefence, aphidTending, protected, swarming, prey}` | Mounds and soil turnover rise with litter, canopy closure and moisture; `pestDefence` feeds the pest-control signal. Test: rich > poor, swarming only in summer |
+| **108** Wild bees with nesting sites in deadwood | `wildBees {speciesRichness, deadwoodNesters, groundNesters, cavityNesters, pollinationShare, nestingSites, honeyPotential}` | Deadwood, open soil patches and cavities are separate nesting guilds; the pollination share feeds honey and berries. Test: rich > poor |
+| **109** Butterflies as seasonal colour and pollination carriers | `butterflies {speciesRichness, flightWeeks, nectarSources, brood, seasonalColour, migrants, caterpillars}` | Flight weeks and colour value fall to 0 in winter; brood and nectar sources follow phenology. Test: summer > winter |
+| **110** Deadwood beetles as indicators of old forests | `deadwoodBeetles {speciesRichness, oldGrowthIndicator, deadwoodNeed, saproxylicShare, redListed, flightSeason}` | Species count, old-growth indicator and deadwood need rise with lying/standing deadwood and decay. Test: old > young |
+| **111** Amphibians in damp forest hollows | `amphibians {present, species, pools, chorusSeason, moistureNeed, juvenileSurvival, fishPredation}` | Only real waters and hollows carry amphibians; stocked fish lower survival; spring = breeding chorus, winter = hibernation. Test: wet > dry |
+| **112** Reptiles on sunny forest clearings | `reptiles {species, abundance, baskingSites, sunnyClearings, winterRefuge, eggLaying}` | Gaps, edge and open canopy raise basking sites; closed high forest lowers them. Test: sunny > closed |
+| **113** Fish in clear forest streams | `fish {present, species, biomassKgHa, waterQuality, shadeNeed, spawning, pools}` | Water quality, shade, pools and absent compaction determine biomass; dry and muddy sites fall to 0. Test: clean > muddy |
+| **114** Crayfish and mussels as water-quality indicators | `waterFilters {crayfish, mussels, waterQuality, indicator, sensitive}` | Crayfish and mussels have separate densities; mussels filter a computed amount of water per day. Test: clean > muddy |
+| **115** Fungi as food, medicine and decomposers | `fungi {speciesRichness, edible, medicinal, decomposers, mycorrhizal, fruiting, yieldKgHa}` | Mycorrhiza, decomposition and deadwood separate edible, medicinal and decomposer shares; the main yield is in autumn. Test: autumn > spring |
+| **116** Mosses and lichens as moisture indicators | `mossLichen {mossCover, lichenCover, humidityIndicator, oldGrowthIndicator, speciesRichness, airQuality, desiccationRisk}` | Moisture and epiphytes raise the indicator values; drought raises desiccation risk. Test: damp > dry |
+| **117** Parasites with regional host bindings | `parasites {load, hosts[4], ticksPerDeer, liverFlukeRisk, mangeRisk, herdCondition, capacityBrake, meatQuality, biodiversityBrake}` | Four real host-parasite pairs: deer tick, liver fluke (boar), sarcoptic mange (fox), feather mite (songbird). The host binding is a factor in the herd model; density above 45 % fill is the brake. `capacityBrake` lowers carrying capacity, `meatQuality` lowers venison quality. Test: dense > thin, owl < deer, no constant penalty |
+| **118** Scavengers as part of the nutrient cycle | `scavengers {species, abundance, carcassRemovalDays, nutrientReturnKgHaYear, carcassSites, diseaseCleanup, parasiteRelief, winterReliance}` | Fox, raven, beetle and wild boar remove carrion; warmer forest removes faster, winter slower. The herd model keeps a bounded, unsaved carrion register from real deaths and hunting remains. `scavenging` lowers parasite pressure; a small `bone` find appears only at actual `carcassSites`. Test: carrion > no carrion, bone find only with carcass sites |
+| **119** Predator-prey cycles | `cycles {hareLynx, voleOwl, mast, predationPressure, herbivorePressure}` with phase, label, period, amplitude and indices | Nine-year lynx-hare, four-year owl-vole and 5–7-year mast cycle; the phase comes deterministically from seed, tile and simulation year. `forestProcessFactorsFor()` turns it into a bounded factor on reproduction and carrying capacity. Prey decline slows predators, predator pressure slows prey, overshoot is damped. Test: deterministic, bounded, different next year, reciprocal coupling |
+| **120** Migration corridors | `corridors {quality, connectivity, nearestWoodKm, links, pinchPoints, direction, targetRegionalType, migration, roadBarrier}` | Edge, canopy closure, deadwood, water and the regional transition zone form the corridor; settlement, gap and stream are pinch points. `maybeMigrate()` checks corridor quality of the source and target forest, stock pressure and a deterministic move gate. Test: transition forest > isolated stand, migration only over viable corridors |
 
-### Prozesspunkte 117–120: vom Messwert zur Mechanik (3.66.0)
+### Process points 117–120: from measurement to mechanics (3.66.0)
 
-Die vier Prozesspunkte waren bis 3.65.0 vor allem Diagnose. Seit **3.66.0**
-lesen sie dieselben gespeicherten Herden und dieselbe Ökologiequelle, greifen
-aber in vier bereits vorhandene Pfade ein:
+Until 3.65.0 the four process points were mostly diagnosis. Since **3.66.0**
+they read the same saved herds and the same ecology source, but they act on
+four existing paths:
 
-- **117 Parasiten** wirken über `forestProcessFactorsFor()` auf
-  `carryingCapacity()` und `harvestForestGameAt()`. Die Wirtsbindung wählt den
-  passenden Parasiten-Load (Deer/Roe/Moose/Reindeer, Boar, Fox, Songbird, sonst
-  ein kleiner Restfaktor). Unter 45 % Fill ist der Dichte-Brake null; darüber
-  wächst er linear. Der resultierende `parasiteBrake` senkt die Tragfähigkeit
-  um höchstens 26 %, der `meatQualityFactor` die Fleischqualität um höchstens
-  30 %. Ein dichter Deer-Bestand verliert also Wildbret-Qualität und Range,
-  ein leerer Bestand zahlt keinen konstanten Malus.
-- **118 Aasfresser** hängen an echten Todesfällen: Prädation, Winterverluste
-  und Jagdreste erzeugen ein begrenztes Aas-Register pro Kachel. Die tägliche
-  Herdenauflösung liest `carrionAt()`, multipliziert mit dem vorhandenen
-  `scavenging`-Signal und reduziert damit den Parasitendruck. Das Register ist
-  **kein Save-Feld**: Es wird aus dem laufenden Geschehen aufgebaut, beim Laden
-  aus `huntingPressure` neu geseedet und nach wenigen Tagen abgebaut. Zusätzlich
-  erscheint bei echten `carcassSites` ein kleiner, begrenzter `bone`-Fund im
-  bestehenden Sammel-Ledger.
-- **119 Räuber-Beute-Zyklen** liefern nicht mehr nur einen Atlaswert. Der
-  deterministische `cycleAt()`-Wert wird über `forestProcessFactorsFor()` zu
-  einem Faktor auf Reproduktion und effektive Tragfähigkeit. Räuber reagieren
-  auf lokale Beute, Beute auf lokalen Prädationsdruck; ein Beute-Überschuss
-  wird gedeckelt und leicht zurückgenommen. Die bestehende dichteabhängige
-  Wachstumsbremse bleibt der dominante Dämpfer, daher schaukelt sich der Zyklus
-  nicht auf.
-- **120 Wanderkorridore** bestimmen jetzt die Migration selbst. `maybeMigrate()`
-  liest die Korridorqualität des aktuellen und der Nachbarwälder, filtert
-  unerreichbare Ziele, gewichtet erreichbare Ziele stärker und verlangt einen
-  deterministischen Move-Gate, der mit Korridorqualität und Bestandsdruck
-  steigt. Ein isolierter Wald kann eine due Herde halten; ein gut vernetzter
-  Wald lässt sie ziehen. Die Migrationshistorie trägt den tatsächlichen
-  Korridorwert.
+- **117 Parasites** act through `forestProcessFactorsFor()` on
+  `carryingCapacity()` and `harvestForestGameAt()`. The host binding chooses
+  the matching parasite load (deer/roe/moose/reindeer, boar, fox, songbird,
+  otherwise a small residual factor). Below 45 % fill the density brake is
+  zero; above it grows linearly. The resulting `parasiteBrake` lowers carrying
+  capacity by at most 26 %, the `meatQualityFactor` lowers meat quality by at
+  most 30 %. A dense deer herd therefore loses venison quality and range, an
+  empty herd pays no constant penalty.
+- **118 Scavengers** hang on real deaths: predation, winter losses and hunting
+  remains create a bounded carrion register per tile. The daily herd resolution
+  reads `carrionAt()`, multiplies by the existing `scavenging` signal and
+  thereby reduces parasite pressure. The register is **not a save field**: it
+  is built from the running events, reseeded from `huntingPressure` on load and
+  decays after a few days. In addition, a small, bounded `bone` find appears at
+  real `carcassSites` in the existing gathering ledger.
+- **119 Predator-prey cycles** no longer deliver only an Atlas value. The
+  deterministic `cycleAt()` value becomes, through `forestProcessFactorsFor()`,
+  a factor on reproduction and effective carrying capacity. Predators react to
+  local prey, prey to local predation pressure; a prey surplus is capped and
+  slightly pulled back. The existing density-dependent growth brake remains the
+  dominant damper, so the cycle does not escalate.
+- **120 Migration corridors** now determine migration itself. `maybeMigrate()`
+  reads the corridor quality of the current and neighbouring forests, filters
+  unreachable targets, weights reachable targets more strongly and demands a
+  deterministic move gate that rises with corridor quality and stock pressure.
+  An isolated forest can hold a due herd; a well-connected forest lets it move.
+  The migration history carries the actual corridor value.
 
-Der gemeinsame, reine Rekord ist `forestProcessFactorsFor()` in
-`js/systems/forest-fauna.js`. Er liest nur `forestFaunaQuickSignalsFor()` und
-bereits gespeicherte Herdenfelder. Es gibt keine neuen Save-Felder,
-keine Per-Frame-Arbeit und keinen zweiten Ökologiesimulator.
+The shared, pure record is `forestProcessFactorsFor()` in
+`js/systems/forest-fauna.js`. It reads only `forestFaunaQuickSignalsFor()` and
+already saved herd fields. There are no new save fields, no per-frame work and
+no second ecology simulator.
 
-#### 25-Jahres-Nachweis (Seed 20261108, 10.000 Tage)
+#### 25-year proof (seed 20261108, 10,000 days)
 
-`npm run test:forest-process` führt denselben deterministischen Lauf vor und
-nach 3.66.0 aus. Beide Läufe jagen alle 40 Tage ein Tier aus der größten
-jagdbaren Herde; der Vergleich ist daher echte Spielentnahme, keine
-Testmutation.
+`npm run test:forest-process` runs the same deterministic run before and after
+3.66.0. Both runs hunt one animal from the largest huntable herd every 40 days;
+the comparison is therefore real game offtake, not a test mutation.
 
-| Messgröße | 3.65.0 (vorher) | 3.66.0 (nachher) |
+| Measure | 3.65.0 (before) | 3.66.0 (after) |
 |---|---:|---:|
-| Herden / Population | 79 / 281,5 | 78 / 266,7 |
-| Deer/Boar-Population | 134,7 | 126,3 |
-| Füllrate | 0,495 | 0,486 |
-| Migrationen (25 Jahre) | 573 | 2.511 |
-| Ernte: prime / good / lean | 26 / 224 / 0 | 8 / 218 / 24 |
-| Parasiten-Capacity-Brake (Mittel) | 0 % | 9,30 % |
-| Fleischqualität (Mittel) | 0 % | 89,28 % |
-| Korridor-Migrationswert (Mittel) | 0 % | 34,90 % |
+| Herds / population | 79 / 281.5 | 78 / 266.7 |
+| Deer/boar population | 134.7 | 126.3 |
+| Fill rate | 0.495 | 0.486 |
+| Migrations (25 years) | 573 | 2,511 |
+| Harvest: prime / good / lean | 26 / 224 / 0 | 8 / 218 / 24 |
+| Parasite capacity brake (mean) | 0 % | 9.30 % |
+| Meat quality (mean) | 0 % | 89.28 % |
+| Corridor migration value (mean) | 0 % | 34.90 % |
 
-Der Lauf endet mit 78 Herden, endlicher Population und ohne NaN. Die
-Erntequalität zeigt die Wirkung von 117 direkt: 24 von 250 erlegten Tieren
-waren unter Parasitendruck „lean“, vorher keines. Die Migrationen steigen, weil
-erreichbare Korridore jetzt echte Ziele sind und der Gate nur unerreichbare
-oder schlecht vernetzte Moves blockiert. Die Population sinkt leicht, weil
-Parasitenkapazität und Zyklusdämpfung echte Kosten sind; sie kollabiert nicht.
+The run ends with 78 herds, finite population and no NaN. Harvest quality shows
+the effect of 117 directly: 24 of 250 hunted animals were "lean" under parasite
+pressure, before none were. Migrations rise because reachable corridors are now
+real targets and the gate blocks only unreachable or poorly connected moves.
+The population falls slightly because parasite capacity and cycle damping are
+real costs; it does not collapse.
 
-## 3. Regionale Hirscharten (091)
+## 3. Regional deer species (091)
 
-Die Artauswahl ist keine globale Liste. Sie folgt dem regionalen Waldtyp und,
-falls dieser fehlt, dem Klima:
+The species choice is not a global list. It follows the regional forest type
+and, if that is missing, the climate:
 
-| Region / Typ | Arten (Auswahl) |
+| Region / type | Species (selection) |
 |---|---|
-| Taiga, borealer Nadelwald, Fichten-Tannen, Kiefern-Birke, Lärche, subalpin | Elch (62 %), Reh (38 %) |
-| Tundra, Schnee, arktisch | Rentier (78 %), Elch (22 %) |
-| Mediterraner Hartlaubwald, Kork-/Steineiche, Aleppo-Kiefer | Damhirsch (52 %), Rothirsch (34 %), Reh (14 %) |
-| Küstenmammutbaum, pazifischer Regenwald, atlantischer Nebelwald, gemäßigter Regenwald | Schwarsschwanzhirsch (58 %), Reh (24 %), Rothirsch (18 %) |
-| Auen, Bruch, Moor, Galerie, Delta, Lagune | Rothirsch (44 %), Reh (34 %), Sikahirsch (22 %) |
-| Miombo, Akazie, Baobab, Dornbusch, Savanne, Steppe | Großer Kudu (50 %), Impala (34 %), Saiga (16 %) — keine echten Hirsche, aber dieselbe Browser-/Grazer-Nische |
-| Teak, Sal, Dipterocarp, Bambus, Monsun, Lorbeer | Sambar (46 %), Chital (34 %), Muntjak (20 %) |
-| Tropischer Regenwald, Dschungel | Red Brocket (52 %), Sambar (28 %), Muntjak (20 %) |
-| Gemäßigter Laubwald (Fallback) | Rothirsch (46 %), Reh (38 %), Damhirsch (16 %) |
+| Taiga, boreal conifer forest, spruce-fir, pine-birch, larch, subalpine | moose (62 %), roe deer (38 %) |
+| Tundra, snow, arctic | reindeer (78 %), moose (22 %) |
+| Mediterranean sclerophyll forest, cork/holm oak, Aleppo pine | fallow deer (52 %), red deer (34 %), roe deer (14 %) |
+| Coast redwood, Pacific rainforest, Atlantic cloud forest, temperate rainforest | black-tailed deer (58 %), roe deer (24 %), red deer (18 %) |
+| Floodplain, fen, bog, gallery, delta, lagoon | red deer (44 %), roe deer (34 %), sika deer (22 %) |
+| Miombo, acacia, baobab, thornbush, savanna, steppe | greater kudu (50 %), impala (34 %), saiga (16 %) — not true deer, but the same browser/grazer niche |
+| Teak, sal, dipterocarp, bamboo, monsoon, laurel | sambar (46 %), chital (34 %), muntjac (20 %) |
+| Tropical rainforest, jungle | red brocket (52 %), sambar (28 %), muntjac (20 %) |
+| Temperate broadleaf forest (fallback) | red deer (46 %), roe deer (38 %), fallow deer (16 %) |
 
-Jeder Eintrag nennt `weightKg`, `diet` (`browser`, `grazer`, `mixed`), `share`
-und `latin`. Der Spieler sieht damit im Atlas und Inspektor dieselbe Art, die
-das Herdenmodell als Jagd- und Waldbewohner führt.
+Each entry names `weightKg`, `diet` (`browser`, `grazer`, `mixed`), `share` and
+`latin`. The player therefore sees in the Atlas and inspector the same species
+that the herd model keeps as game and forest dweller.
 
-## 4. Nahrungsnetz
+## 4. Food web
 
-`foodWeb` ist eine begrenzte Liste von 16 Guilds (Pflanzen, Samen, Insekten,
-Nagetiere, Hasen, Deer, Boar, Fisch, Amphibien, Singvögel, Greife, Eulen,
-Wölfe, Luchse, Bären, Otter, Aas) mit Trophie-Level und Biomasse-Prozent. Die
-Kanten sind echte Pfade:
+`foodWeb` is a bounded list of 16 guilds (plants, seeds, insects, rodents,
+hares, deer, boar, fish, amphibians, songbirds, raptors, owls, wolves, lynx,
+bears, otters, carrion) with trophic level and biomass percentage. The edges
+are real paths:
 
-- Pflanzen → Deer (Browse), Boar (Wühlen), Hasen (Gras), Insekten (Nektar)
-- Samen → Nagetiere (Cache), Boar (Mast)
-- Insekten → Singvögel, Fledermäuse, Amphibien, Fische
-- Nagetiere → Eulen, Greife
-- Hasen → Luchs, Greif
-- Deer → Wolf, Bär, Luchs
-- Boar → Wolf, Bär
-- Fisch → Otter
-- Amphibien → Otter
-- Singvögel → Greif
-- Aas → Bär, Greif, Insekten
+- plants → deer (browse), boar (rooting), hares (grass), insects (nectar)
+- seeds → rodents (cache), boar (mast)
+- insects → songbirds, bats, amphibians, fish
+- rodents → owls, raptors
+- hares → lynx, raptor
+- deer → wolf, bear, lynx
+- boar → wolf, bear
+- fish → otter
+- amphibians → otter
+- songbirds → raptor
+- carrion → bear, raptor, insects
 
-`keystone` nennt das oberste tatsächlich vorhandene Guild (Wölfe/Luchs, sonst
-Greife/Eulen, sonst insektenfressende Vögel). Der Rekord bleibt unter 24 Knoten
-und 40 Kanten; er ist eine Leseprojektion, kein Agenten-Solver.
+`keystone` names the highest guild that is actually present (wolves/lynx,
+otherwise raptors/owls, otherwise insect-eating birds). The record stays under
+24 nodes and 40 edges; it is a reading projection, not an agent solver.
 
-## 5. Spielrolle: was die 30 Punkte tatsächlich verändern
+## 5. Game role: what the 30 points actually change
 
-Die Werte sind keine Parallelökologie. Sie fließen in vorhandene Systeme:
+The values are not a parallel ecology. They flow into existing systems:
 
-| System | Gelesene Werte | Konkrete Wirkung |
+| System | Values read | Concrete effect |
 |---|---|---|
-| **Tägliches Herdenmodell** (`js/systems/forest-fauna.js`) | `forestFaunaQuickSignalsFor()`: `deer`, `boar`, `bear`, `wolf`, `lynx`, `beaver`, `otter`, `fish`, `rabbit`, `predation`, `waterQuality` | Neue reale Herden für Elch, Rentier, Bär, Biber und Otter; Präferenz und Kapazität der bestehenden Deer/Roe/Boar/Wolf/Lynx-Herden reagieren auf dieselben Signale. Bär ist ein echter Prädator mit Deer/Boar/Elch/Rentier als Beute. Biber und Otter siedeln nur an echten Gewässern. |
-| **Jagd** (`harvestForestGameAt`) | Herdenzustand, `parasiteLoad`, `meatQualityFactor`, `products.venisonKgHa`, `products.boarKgHa` | Der Abschuss entnimmt weiterhin echte Tiere aus einer konkreten Herde; die Qualität sinkt mit dem wirksamen Parasitendruck, und der Kill hinterlässt Aas für 118. |
-| **Sammeln** (`forestGoodsFor`) | `signals.gameYield`, `fishYield`, `mushroomYield`, `honeyYield`, `seedDispersal`, `biodiversity`, `scavenging` | Wildbret, Fisch, Pilze, Honig, Beeren, Kräuter/Medizin und Felle ändern ihre Abundanz. Bei echten Carcass Sites kommt ein kleiner `bone`-Fund hinzu. Der Test `the shared stand and goods path consume the fauna record` isoliert jeden Kanal. |
-| **Nachwachsen** (`forestRegrowthFactor`, Sukzession) | `stand.browsingPressure`, Verbiss-/Wühlwerte, `pressures.barkBeetle` | Rehe und Wildschweine bremsen die Verjüngung; der Käferdruck bleibt an die bestehende Störungssukzession gekoppelt. |
-| **Wasser und Boden** | `mossLichen.humidityIndicator`, `waterFilters.indicator`, `beavers.waterStorageM3`, `fungi.mycorrhizal` | Wasserqualität, Wasserrückhalt, Pilzertrag und die Feuchtezeiger sind im Inspektor lesbar; Biberteiche erhöhen den Wasserspeicher. |
-| **Atlas** (`forest-atlas-panel.js`) | Acht neue Zellen: WILDLIFE, PREDATORS, WATER FAUNA, INSECTS, DEADWOOD LIFE, CYCLE, CORRIDOR, HARVEST | Jede der 60 regionalen Karten zeigt die echte Lebensgemeinschaft ihres ersten Bestands, ohne einen zweiten Survey. CYCLE nennt jetzt Parasitenlast und Cleanup, CORRIDOR die echte Migrationsneigung. |
-| **Inspektor** (`management-ui.js`) | `forestFaunaEcologySummary()` plus `FAUNA ECOLOGY`, `FOOD WEB`, `INDICATORS` | Der Lumberyard/Forester zeigt regionale Deer-Art, Browse, Wühlen, Wolf/Bär, Biber/Otter, Fisch, Bestäuber, Schädlinge, Wasser, Zyklus, Korridor, Gesundheits-/Altwald-/Vielfaltsindizes und die Größe des Nahrungsnetzes. |
-| **Karte** (`forestFaunaFor`) | `stand.fauna`, regionale Key, `wetness`, `mastCrop`, Alter | Bär, Biber, Otter, Elch und Rentier erscheinen als echte Marker, wenn ihr Habitat sie trägt. Die Auswahl bleibt begrenzt und nutzt die vorhandenen Renderer-Formen. |
+| **Daily herd model** (`js/systems/forest-fauna.js`) | `forestFaunaQuickSignalsFor()`: `deer`, `boar`, `bear`, `wolf`, `lynx`, `beaver`, `otter`, `fish`, `rabbit`, `predation`, `waterQuality` | New real herds for moose, reindeer, bear, beaver and otter; preference and capacity of the existing deer/roe/boar/wolf/lynx herds react to the same signals. Bear is a real predator with deer/boar/moose/reindeer as prey. Beaver and otter settle only on real waters. |
+| **Hunting** (`harvestForestGameAt`) | herd state, `parasiteLoad`, `meatQualityFactor`, `products.venisonKgHa`, `products.boarKgHa` | The shot still takes real animals from a concrete herd; quality falls with effective parasite pressure, and the kill leaves carrion for 118. |
+| **Gathering** (`forestGoodsFor`) | `signals.gameYield`, `fishYield`, `mushroomYield`, `honeyYield`, `seedDispersal`, `biodiversity`, `scavenging` | Venison, fish, mushrooms, honey, berries, herbs/medicine and pelts change their abundance. At real carcass sites a small `bone` find is added. The test `the shared stand and goods path consume the fauna record` isolates each channel. |
+| **Regrowth** (`forestRegrowthFactor`, succession) | `stand.browsingPressure`, browse/rooting values, `pressures.barkBeetle` | Roe deer and wild boar slow regeneration; beetle pressure stays coupled to the existing disturbance succession. |
+| **Water and soil** | `mossLichen.humidityIndicator`, `waterFilters.indicator`, `beavers.waterStorageM3`, `fungi.mycorrhizal` | Water quality, water retention, mushroom yield and the moisture indicators are readable in the inspector; beaver ponds raise water storage. |
+| **Atlas** (`forest-atlas-panel.js`) | Eight new cells: WILDLIFE, PREDATORS, WATER FAUNA, INSECTS, DEADWOOD LIFE, CYCLE, CORRIDOR, HARVEST | Each of the 60 regional maps shows the real community of its first stand, without a second survey. CYCLE now names parasite load and cleanup, CORRIDOR the real migration tendency. |
+| **Inspector** (`management-ui.js`) | `forestFaunaEcologySummary()` plus `FAUNA ECOLOGY`, `FOOD WEB`, `INDICATORS` | The lumberyard/forester shows regional deer species, browse, rooting, wolf/bear, beaver/otter, fish, pollinators, pests, water, cycle, corridor, health/old-growth/diversity indices and the size of the food web. |
+| **Map** (`forestFaunaFor`) | `stand.fauna`, regional key, `wetness`, `mastCrop`, age | Bear, beaver, otter, moose and reindeer appear as real markers when their habitat carries them. The selection stays bounded and uses the existing renderer forms. |
 
-### Der Feldguide im Atlas (3.65.0)
+### The field guide in the Atlas (3.65.0)
 
-Der Atlas zeigte bisher acht Zusammenfassungszellen pro regionalem Typ. Seit
-**3.65.0** öffnet zusätzlich ein einzelner, standardmäßig geschlossener
-`FIELD GUIDE · 30 POINTS`-Block alle dreißig Punkte auf einmal. Er ist kein
-zweiter Survey: Der Block nimmt den bereits gesampledten Bestand mit der
-höchsten Biodiversität als Referenz und liest `forestFaunaFieldGuide()` aus
-demselben `forestFaunaEcologyFor()`-Rekord.
+Until then the Atlas showed eight summary cells per regional type. Since
+**3.65.0** a single, closed-by-default `FIELD GUIDE · 30 POINTS` block also
+opens all thirty points at once. It is not a second survey: the block takes the
+already sampled stand with the highest biodiversity as reference and reads
+`forestFaunaFieldGuide()` from the same `forestFaunaEcologyFor()` record.
 
-Jede Zeile enthält:
+Each row contains:
 
-- die stabile ID und den Titel des Punkts,
-- die Gilde (z. B. `predator`, `insect`, `aquatic`),
-- zwei Live-Werte mit Einheit,
-- eine statische Feldnotiz aus `FOREST_FAUNA_NOTES`, die erklärt, welche
-  Standentscheidung den Wert bewegt.
+- the stable ID and title of the point,
+- the guild (for example `predator`, `insect`, `aquatic`),
+- two live values with unit,
+- a static field note from `FOREST_FAUNA_NOTES` that explains which site
+  decision moves the value.
 
-`forestFaunaFieldGuide()` liefert immer genau 30 Einträge in der Reihenfolge
-von `FOREST_FAUNA_POINT_IDS`; der Test prüft IDs, Titel, Gilde, Notizlänge,
-zwei Lesungen pro Punkt und dass keine `undefined`-/`NaN`-Werte in die UI
-gelangen. Der Atlas-Test zählt exakt 30 `data-fauna-point`-Zeilen, und der
-Live-Browser-Proof öffnet den Block über die echte Spieler-UI und prüft die
-Prozentgrenzen. Der Guide kostet nur beim Rendern des Atlas; das tägliche
-Herdenmodell liest weiterhin die 25-Zahlen-Projektion.
+`forestFaunaFieldGuide()` always returns exactly 30 entries in the order of
+`FOREST_FAUNA_POINT_IDS`; the test checks IDs, titles, guild, note length, two
+readings per point and that no `undefined`/`NaN` values reach the UI. The Atlas
+test counts exactly 30 `data-fauna-point` rows, and the live browser proof opens
+the block through the real player UI and checks the percentage bounds. The guide
+costs only when the Atlas renders; the daily herd model keeps reading the
+25-number projection.
 
-### Die fünf neuen gespeicherten Herden
+### The five new saved herds
 
-`SIMULATED_FAUNA_IDS` enthält jetzt zusätzlich `moose`, `reindeer`, `bear`,
-`beaver` und `otter`. Sie liegen im bestehenden `forestFauna.herds`-Schema
-(`id`, `species`, `x`, `y`, `population`, `capacity`, `trend`, `lastMoved`,
-`huntingPressure`, `lastHuntedDay`) und werden von derselben Validierung,
-Serialisierung und Wiederherstellung getragen. Alte Saves bleiben gültig: Fehlt
-eine Art, wird sie beim nächsten `ensureForestFauna()` nicht nachträglich in
-einen bestehenden Bestand injiziert; neue Reiche seeden sie aus `stand.fauna`.
-`FOREST_FAUNA_LIMITS` bleibt bei 240 Herden und 480 Insektenkolonien.
+`SIMULATED_FAUNA_IDS` now also contains `moose`, `reindeer`, `bear`, `beaver`
+and `otter`. They live in the existing `forestFauna.herds` schema (`id`,
+`species`, `x`, `y`, `population`, `capacity`, `trend`, `lastMoved`,
+`huntingPressure`, `lastHuntedDay`) and are carried by the same validation,
+serialisation and restoration. Old saves stay valid: if a species is missing,
+it is not injected into an existing stand on the next `ensureForestFauna()`;
+new realms seed them from `stand.fauna`. `FOREST_FAUNA_LIMITS` stays at 240
+herds and 480 insect colonies.
 
-## 6. Save- und Performance-Vertrag
+## 6. Save and performance contract
 
-- **Kein neues Save-Feld für die Ökologie.** Der 30-Punkte-Rekord wird bei
-  jedem Lesen neu berechnet. Das Aas-Register für 118 ist kurzlebig und wird
-  nicht serialisiert; beim Laden wird es aus dem gespeicherten
-  `huntingPressure` neu geseedet.
-- **Fünf neue Herdenarten** nutzen das vorhandene, validierte Herden-Schema.
-  `validateForestFaunaSnapshot()` akzeptiert sie über `SIMULATED_SPECIES`;
-  alte Saves ohne sie bleiben ohne Migration gültig.
-- **Kein Per-Frame-Aufruf.** Der Renderer liest weiterhin nur `stand.fauna` und
-  die Marker. Der ausführliche Rekord entsteht nur bei `faunaDetail`, im Atlas
-  (einmal pro Typ und Survey-Fenster), im Inspektor (bei geöffnetem Panel) und
-  beim Sammeln (einmal pro Aktion).
-- **Begrenzte Simulation.** Das Herdenmodell bleibt bei 48 Auflösungen/Tag,
-  acht Insekten-Batches und 240 Herden. Die schnelle Signalprojektion kostet
-  25 Zahlen statt 30 Guild-Objekte. Das Aas-Register ist auf 12 Einheiten pro
-  Kachel und 512 Kacheln begrenzt und zerfällt täglich auf 55 %.
-- **Gebundene Prozessfaktoren.** Parasiten-Brake ≤ 26 %, Fleischqualität ≥ 70 %,
-  Zyklusfaktor 0,86–1,06, Korridor-Move-Gate 0,15–0,68. Alle Werte werden
-  geklemmt, bevor sie in Wachstum oder Migration eingehen.
-- **Determinismus.** Gleicher Stand, gleicher Tag, gleicher Seed und gleiche
-  Koordinaten liefern denselben Rekord. Die Zyklen hängen nur von Seed, Kachel
-  und Jahr ab, nicht von der Frame-Zeit. Der Migrations-Gate ist ein stabiler
-  Hash aus Herde, Ziel und Tag; ein Reload wiederholt dieselbe Entscheidung.
+- **No new save field for the ecology.** The 30-point record is recomputed on
+  every read. The carrion register for 118 is short-lived and is not
+  serialised; on load it is reseeded from the saved `huntingPressure`.
+- **Five new herd species** use the existing, validated herd schema.
+  `validateForestFaunaSnapshot()` accepts them through `SIMULATED_SPECIES`;
+  old saves without them stay valid without migration.
+- **No per-frame call.** The renderer keeps reading only `stand.fauna` and the
+  markers. The detailed record is created only with `faunaDetail`, in the Atlas
+  (once per type and survey window), in the inspector (when the panel is open)
+  and during gathering (once per action).
+- **Bounded simulation.** The herd model stays at 48 resolutions/day, eight
+  insect batches and 240 herds. The fast signal projection costs 25 numbers
+  instead of 30 guild objects. The carrion register is capped at 12 units per
+  tile and 512 tiles and decays by 55 % daily.
+- **Bounded process factors.** Parasite brake ≤ 26 %, meat quality ≥ 70 %,
+  cycle factor 0.86–1.06, corridor move gate 0.15–0.68. All values are clamped
+  before they enter growth or migration.
+- **Determinism.** The same stand, day, seed and coordinates return the same
+  record. The cycles depend only on seed, tile and year, not on frame time. The
+  migration gate is a stable hash of herd, target and day; a reload repeats the
+  same decision.
 
 ## 7. Tests
 
-- `tests/world/forest-fauna-ecology.test.js` — alle 30 Punkte, regionale
-  Hirscharten, Wühlschäden, Bärenseltenheit, Wolfsrudel, Luchs-Einzelstatus,
-  Greifvogel-Indikator, Höhlen/Eulen/Spechte, Tageschor, Biber, Otter, Marder/
-  Wiesel, Hasen/Kaninchen, Nagetier-Caches, Fledermäuse, Bestäuber/Schädlinge,
-  Ameisen, Wildbienen, Schmetterlinge, Totholzkäfer, Amphibien, Reptilien,
-  Fische, Krebse/Muscheln, Pilze, Moos/Flechten, Parasiten, Aasfresser, Zyklen,
-  Korridore, Nahrungsnetz, Determinismus, Stand-/Goods-Verbraucher und die
-  Herdenpräferenz.
-- `tests/systems/forest-fauna.test.js` — bestehende Herden-, Zeichen-, Save-
-  und Habitat-Gates.
-- `tests/systems/forest-fauna-longrun.test.js` — vier simulierte Jahre mit drei
-  Seeds, Migration, Dispersion, Jagddruck und begrenzter Füllrate.
-- `tests/systems/forest-process-effects.test.js` — die vier Prozesspunkte:
-  dichteabhängige, wirtsgebundene Parasiten; Aas-Cleanup und Knochenfund;
-  gedämpfte Zyklen mit reciprocal coupling; Korridorunterschied; Jagd-Qualität
-  und Aas auf der echten Kachel.
-- `scripts/forest-process-audit.mjs` — der reproduzierbare 25-Jahres-Vergleich
-  (`npm run test:forest-process`). Er jagt alle 40 Tage eine echte Herde und
-  meldet Population, Kapazität, Migrationen, Erntequalität, Parasiten-Brake,
-  Fleischqualität und Korridor-Migrationswert.
-- `tests/world/forest-ecology.test.js` — Stand, Formationen, Güter und Fauna
-  bleiben konsistent.
-- `tests/presentation/forest-atlas.test.js` und
-  `tests/ui/master-ui-contract.test.js` — Atlas-/Inspektor-Vertrag.
+- `tests/world/forest-fauna-ecology.test.js` — all 30 points, regional deer
+  species, rooting damage, bear rarity, wolf packs, lynx solitary status, raptor
+  indicator, cavities/owls/woodpeckers, daily chorus, beaver, otter, marten/
+  weasel, hares/rabbits, rodent caches, bats, pollinators/pests, ants, wild
+  bees, butterflies, deadwood beetles, amphibians, reptiles, fish, crayfish/
+  mussels, fungi, moss/lichen, parasites, scavengers, cycles, corridors, food
+  web, determinism, stand/goods consumers and herd preference.
+- `tests/systems/forest-fauna.test.js` — existing herd, marker, save and
+  habitat gates.
+- `tests/systems/forest-fauna-longrun.test.js` — four simulated years with
+  three seeds, migration, dispersion, hunting pressure and bounded fill rate.
+- `tests/systems/forest-process-effects.test.js` — the four process points:
+  density-dependent, host-bound parasites; carrion cleanup and bone find;
+  damped cycles with reciprocal coupling; corridor difference; hunting quality
+  and carrion on the real tile.
+- `scripts/forest-process-audit.mjs` — the reproducible 25-year comparison
+  (`npm run test:forest-process`). It hunts a real herd every 40 days and
+  reports population, capacity, migrations, harvest quality, parasite brake,
+  meat quality and corridor migration value.
+- `tests/world/forest-ecology.test.js` — stand, formations, goods and fauna stay
+  consistent.
+- `tests/presentation/forest-atlas.test.js` and
+  `tests/ui/master-ui-contract.test.js` — Atlas/inspector contract.
 
-## 8. Was der Spieler sieht und tut
+## 8. What the player sees and does
 
-1. **Waldatlas öffnen.** Jede anwesende regionale Karte zeigt im Ökologieblock
-   jetzt zusätzlich WILDLIFE, PREDATORS, WATER FAUNA, INSECTS, DEADWOOD LIFE,
-   CYCLE, CORRIDOR und HARVEST. Die Hirschart ist die echte regionale Art.
-2. **Lumberyard oder Forester's Lodge inspizieren.** Die Zeile `FAUNA ECOLOGY`
-   nennt Deer-Art und Dichte, Browse, Wühlen, Wolf/Bär, Biber/Otter, Fisch,
-   Bestäuber, Schädlinge, Wasser, Zyklus und Korridor. `FOOD WEB` nennt das
-   Keystone-Guild und die Zahl der Guilds/Kanten; `INDICATORS` nennt Gesundheit,
-   Wasser, Totholz-Kontinuität, Altwald und Biodiversität.
-3. **Jagen.** Die Herde am Tile ist die echte Population. Ein Wolf benötigt
-   Beute, ein Bär ist selten, ein Biber sitzt am Wasser, ein Otter am sauberen
-   Bach. Die Strecke bleibt eine konkrete Entnahme.
-4. **Sammeln.** Wildbret, Fisch, Pilze, Honig, Beeren, Kräuter und Felle
-   reagieren auf dieselben Werte; ein blütenreicher Rand liefert mehr Honig, ein
-   alter Mykorrhiza-Wald mehr Pilze, ein sauberer Bach mehr Fisch.
-5. **Vier Jahre laufen lassen.** Die Zyklen wechseln deterministisch; der
-   Korridor und die Waldgesundheit bleiben lesbar; die Herden bleiben innerhalb
-   ihrer Kapazität.
+1. **Open the forest atlas.** Every present regional map now also shows
+   WILDLIFE, PREDATORS, WATER FAUNA, INSECTS, DEADWOOD LIFE, CYCLE, CORRIDOR and
+   HARVEST in the ecology block. The deer species is the real regional species.
+2. **Inspect the lumberyard or forester's lodge.** The `FAUNA ECOLOGY` row
+   names deer species and density, browse, rooting, wolf/bear, beaver/otter,
+   fish, pollinators, pests, water, cycle and corridor. `FOOD WEB` names the
+   keystone guild and the number of guilds/edges; `INDICATORS` names health,
+   water, deadwood continuity, old growth and biodiversity.
+3. **Hunt.** The herd on the tile is the real population. A wolf needs prey, a
+   bear is rare, a beaver sits by water, an otter by a clean stream. The bag
+   stays a concrete offtake.
+4. **Gather.** Venison, fish, mushrooms, honey, berries, herbs and pelts react
+   to the same values; a blossom-rich edge yields more honey, an old
+   mycorrhizal forest more mushrooms, a clean stream more fish.
+5. **Let four years run.** The cycles change deterministically; the corridor
+   and forest health stay readable; the herds stay within their capacity.
 
-## 9. Verifikation
+## 9. Verification
 
-Stand 2026-11-26 (Release v3.64.0): Der Fokus-Test besteht mit **35/35**
-Prüfungen. Die bestehenden Wald-/Fauna-/Insekten-Tests bestehen mit **30/30**,
-der Vier-Jahres-Soak mit **2/2**. Der volle `npm test`-Lauf besteht mit
-**1527/1527**; das Syntaxgate meldet **224 Dateien / 254 UI-IDs**. Die
-deterministische 25-Jahres-Kampagne endet mit `ok: true`: **25 Jahre, 10.040
-Ticks, 3,15–3,19 ms/Tick** (31,2 s und 43,9 s in zwei Läufen auf dem geteilten
-Runner), 64 Einwohner, **13/13 Ambitionsstufen** und kein Game Over. Die Browser-Referenz öffnet **60 Atlas-Karten**, liest **14
-Ökologieblöcke** und **12 Stichproben**, nennt **vier regionale Hirscharten**,
-bestätigt **17 Gilden / 24 Kanten**, prüft alle **30 Fauna-Punkte** im
-sichtbaren Text und zeichnet **0 Seiten- oder Konsolenfehler** auf. Die
-Screenshots liegen unter `artifacts/forest-dynamics-live/`.
+As of 2026-11-26 (release v3.64.0): the focus test passes with **35/35**
+checks. The existing forest/fauna/insect tests pass with **30/30**, the
+four-year soak with **2/2**. The full `npm test` run passes with **1527/1527**;
+the syntax gate reports **224 files / 254 UI IDs**. The deterministic 25-year
+campaign ends with `ok: true`: **25 years, 10,040 ticks, 3.15–3.19 ms/tick**
+(31.2 s and 43.9 s in two runs on the shared runner), 64 residents, **13/13
+ambition tiers** and no game over. The browser reference opens **60 atlas
+maps**, reads **14 ecology blocks** and **12 samples**, names **four regional
+deer species**, confirms **17 guilds / 24 edges**, checks all **30 fauna
+points** in the visible text and records **0 page or console errors**. The
+screenshots are under `artifacts/forest-dynamics-live/`.
 
-Die Messung aus v3.63.0 (5,4×/7,4×, Software-WebGL) bleibt die Referenz für die
-Bodenansicht. Die neue Schicht fügt dort keinen Per-Frame-Rekord hinzu: Atlas,
-Inspektor und Sammeln lesen den detaillierten Datensatz nur auf Anforderung,
-während das tägliche Herdenmodell die gecachten Quick-Signale verwendet.
+The measurement from v3.63.0 (5.4×/7.4×, software WebGL) remains the reference
+for the ground view. The new layer adds no per-frame record there: Atlas,
+inspector and gathering read the detailed data set only on request, while the
+daily herd model uses the cached quick signals.

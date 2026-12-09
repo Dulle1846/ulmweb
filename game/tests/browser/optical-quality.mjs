@@ -1609,7 +1609,7 @@ try {
         figcaption{padding:7px 2px 2px;font:10px/1.3 monospace;color:#d8cba9;min-height:27px}
         figcaption b{display:block;color:#f1e4bf;font-size:10px}figcaption span{color:#91a18e}
     </style></head><body>
-        <h1>1.6 Optische Qualität</h1>
+        <h1>1.6 Optical Quality</h1>
         <p>Real paused realm · seed ${seed} · building ${scene.building.x},${scene.building.y} · water ${scene.water.x},${scene.water.y} (${scene.water.type}) · forest ${scene.forest.x},${scene.forest.y} (${scene.forest.label}) · deep forest ${scene.fadeForest.x},${scene.fadeForest.y} · Canvas2D reference</p>
         <div class="grid">${tiles}</div>
     </body></html>`, { waitUntil: "load" });

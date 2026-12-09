@@ -1,4 +1,4 @@
-// Player proof for 1.4 Geologie und Boden.
+// Player proof for 1.4 Geology and Soil.
 // Founds a realm through the visible start controls, opens the Explore deck,
 // reads all ten points and the real soil, steps to a mineral deposit, prospects
 // and mines it, then finds and builds a terrace and a drainage work. The realm
@@ -222,7 +222,7 @@ async function runViewport(viewport) {
         const beforeProspect = await page.evaluate(async () => (await import("./js/core/state.js")).state.resources.gold);
         const prospected = await clickAction("prospect");
         assert.equal(prospected.depositVerified, true, "prospection must verify the deposit");
-        assert.match(prospected.result, /PROSPEKTION/);
+        assert.match(prospected.result, /PROSPECTING/);
         assert.equal(prospected.mineDisabled, false, "a verified deposit must offer extraction");
         const beforeMine = await page.evaluate(async () => {
             const { state } = await import("./js/core/state.js");
@@ -231,7 +231,7 @@ async function runViewport(viewport) {
         const mined = await clickAction("mine");
         assert.ok(mined.remaining < prospected.remaining, "extraction must lower the finite reserve");
         assert.ok(mined.scar > 0, "extraction must leave a soil scar that recovers over years");
-        assert.match(mined.result, /ABBAU/);
+        assert.match(mined.result, /MINING/);
         const afterMine = await page.evaluate(async () => {
             const { state } = await import("./js/core/state.js");
             return { gold: state.resources.gold, stone: state.resources.stone };
@@ -301,10 +301,10 @@ async function runViewport(viewport) {
             state.geology.hazards = [];
             state.geology.hazards.push({
                 id: "browser-quake", kind: "earthquake", year: state.year, x, y,
-                label: "Erdbeben", note: "Der Boden bebt; der Betrieb meldet Schäden.",
+                label: "Earthquake", note: "The ground shakes; the works reports damage.",
                 severity: 0.7, active: true, repairedYear: 0,
                 repairCost: { stone: 2, wood: 2, gold: 2 },
-                preventionDe: "Sicherung senkt das Risiko.", effectDe: "Fundamente prüfen.",
+                preventionDe: "Shoring lowers the risk.", effectDe: "Inspect the foundations.",
             });
             state.geology.revision += 1;
         });

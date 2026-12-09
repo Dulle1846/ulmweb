@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════
-//  ENTITIES — Spawn, Verwaltung, Startaufbau
+//  ENTITIES — spawn, management, opening layout
 // ═══════════════════════════════════════════════════════════════
 
 import { WORLD_WIDTH, WORLD_HEIGHT, BUILDING_SIZE } from '../core/config.js';
@@ -10,7 +10,7 @@ import {ensurePersonProfile} from '../systems/people.js';
 import {findNearestResourceNode} from '../systems/resource-geography.js';
 const randInt=(min,max)=>seededRandInt(min,max,"entity");
 
-// ── Entity erstellen ──────────────────────────────────────────
+// ── Create entity ──────────────────────────────────────────
 
 const MAX_WORLD_ENTITIES=900;
 const MAX_MOBILE_ENTITIES=420;
@@ -52,7 +52,7 @@ export function spawnEntity(tx, ty, type) {
     return entity;
 }
 
-// ── Hilfsabfragen ─────────────────────────────────────────────
+// ── Helper queries ─────────────────────────────────────────────
 
 export function buildingAt(tx, ty) {
     return buildingOverlaps(tx, ty, null);
@@ -178,7 +178,7 @@ export function getNearestFriendlyBuilding(x, y, type, maxDist = Infinity) {
     return best;
 }
 
-// ── Startaufbau des Königreichs ───────────────────────────────
+// ── Opening layout of the kingdom ─────────────────────────────
 
 function findDryStart(cx, cy) {
     const sea = Number(state.seaLevel) || 0.33;
@@ -211,15 +211,15 @@ export function initStartingKingdom() {
     );
     const cx = center.cx, cy = center.cy;
 
-    // Burg
+    // Keep
     const keep = spawnEntity(cx, cy, TYPE.KEEP);
 
-    // Häuser
+    // Houses
     const h1 = spawnEntity(cx - 5, cy - 3, TYPE.HOUSE);
     const h2 = spawnEntity(cx + 6, cy - 6, TYPE.HOUSE);
     const h3 = spawnEntity(cx - 3, cy + 7, TYPE.HOUSE);
 
-    // Produktionsgebäude
+    // Production buildings
     const farm1 = spawnEntity(cx + 8, cy + 4, TYPE.FARM);
     const farm2 = spawnEntity(cx + 9, cy + 5, TYPE.FARM);
     const goldmine = spawnEntity(cx + 12, cy - 10, TYPE.GOLDMINE);
@@ -300,7 +300,7 @@ export function initStartingKingdom() {
     const smithy = placeExtra(TYPE.SMITHY, 18, -16);
     const scriptorium = placeExtra(TYPE.SCRIPTORIUM, 22, -22);
 
-    // König – markiert als König, bleibt nah an der Burg
+    // King — marked as king, stays close to the keep
     const king = spawnEntity(cx + 1, cy - 2, TYPE.KNIGHT);
     king.hp = 300;
     king.maxHp = 300;
@@ -311,7 +311,7 @@ export function initStartingKingdom() {
     king.home = { x: cx, y: cy };
     king.anchor = { x: cx, y: cy };
 
-    // Dorfbewohner – werden später automatisch per Job zugewiesen
+    // Villagers — later assigned automatically by job
     const villagerSpawns = [
         { x: cx - 4, y: cy - 5,  home: h1 },
         { x: cx + 5, y: cy - 7,  home: h2 },

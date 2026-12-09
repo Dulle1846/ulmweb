@@ -662,7 +662,7 @@ async function renderFormationSheet(browserContext, frames, meta) {
     footer strong { color: #c9ab73; }
 </style></head><body>
 <div class="sheet">
-    <div class="eyebrow">KINGS &amp; CARDS · ${meta.conifer ? "CONIFER" : meta.tropical ? "TROPENREGENWALD" : meta.mixed ? "MISCHWALD" : "LAUBWALD"} ECOLOGY</div>
+    <div class="eyebrow">KINGS &amp; CARDS · ${meta.conifer ? "CONIFER" : meta.tropical ? "TROPICAL RAINFOREST" : meta.mixed ? "MIXED FOREST" : "BROADLEAF FOREST"} ECOLOGY</div>
     <h1>${meta.conifer ? "Twelve conifer formations, one deterministic model" : meta.tropical ? "Twelve rainforest formations, one deterministic model" : meta.mixed ? "Twelve mixed formations, one deterministic model" : "Fifteen woodland formations, one deterministic model"}</h1>
     <p class="deck">Seed ${seed} · ${meta.world.width} × ${meta.world.height} world · ${escapeHtml(meta.world.climate)} climate · ${meta.world.forests}% forest slider · 0.95× rooftop view · midday · HUD, entities, fog and weather hidden · simulation paused</p>
     <div class="grid">${cells}</div>

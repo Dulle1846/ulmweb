@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════
-//  VILLAGERS — KI, Tagesablauf, Flucht, Bewegung
+//  VILLAGERS — AI, daily routine, flight, movement
 // ═══════════════════════════════════════════════════════════════
 
 import {
@@ -96,7 +96,7 @@ export const JOB_MAP = [
 ];
 
 // ═══════════════════════════════════════════════════════════════
-//  PRO SIMULATIONSTICK
+//  PER SIMULATION TICK
 // ═══════════════════════════════════════════════════════════════
 
 export function updateVillagers() {
@@ -322,7 +322,7 @@ function cleanupExpiredFuelBackfills(villagers){
 }
 
 // ═══════════════════════════════════════════════════════════════
-//  PRO FRAME — Smooth Movement
+//  PER FRAME — Smooth Movement
 // ═══════════════════════════════════════════════════════════════
 
 // At most one A* search per movement call. Without this gate several blocked
@@ -416,7 +416,7 @@ export function updateFriendlyMovement(deltaSeconds) {
 }
 
 // ═══════════════════════════════════════════════════════════════
-//  FLUCHT
+//  FLIGHT
 // ═══════════════════════════════════════════════════════════════
 
 function findThreat(unit, buckets, bucketSize) {
@@ -462,7 +462,7 @@ function handleFlee(unit, threat, dt, keep=null) {
 }
 
 // ═══════════════════════════════════════════════════════════════
-//  ROUTINEN
+//  ROUTINES
 // ═══════════════════════════════════════════════════════════════
 
 function advancePhase(unit) {
@@ -524,7 +524,7 @@ function handleRoutineMovement(unit, dt, avoid = { x: 0, y: 0 }) {
 }
 
 // ═══════════════════════════════════════════════════════════════
-//  BEWEGUNGSMOTOR
+//  MOVEMENT ENGINE
 // ═══════════════════════════════════════════════════════════════
 
 function moveToward(unit, dt, avoid = { x: 0, y: 0 }) {
@@ -602,7 +602,7 @@ function moveToward(unit, dt, avoid = { x: 0, y: 0 }) {
 }
 
 // ═══════════════════════════════════════════════════════════════
-//  HILFSFUNKTIONEN
+//  HELPER FUNCTIONS
 // ═══════════════════════════════════════════════════════════════
 
 function setTargetNear(unit, cx, cy, radius) {

@@ -102,7 +102,7 @@ test("all fifteen frontier ecosystems and their 1.2.23.2–16 points are complet
         }
         for (const cycle of family.cycles.filter(cycle => cycle.identity)) {
             assert.ok(cycle.rhythm && cycle.rhythm.length > 8, family.id + " identity cycles need a readable rhythm");
-            assert.ok(cycle.detail.length > 90, family.id + " identity cycles need real German text");
+            assert.ok(cycle.detail.length > 90, family.id + " identity cycles need real descriptive text");
             assert.ok(cycle.period === 5 || cycle.period === 13, family.id + " identity cycles need a short or escalating rhythm");
         }
         assert.equal(family.fieldwork.notes.length, 5, family.id + " needs five linked field notes");
@@ -573,7 +573,7 @@ test("field notes and field orders are bounded player actions with real gates an
     assert.equal(first.ok, true);
     assert.ok(state.resources.gold > goldBefore, "a field note pays its own reward");
     site.deepSurveyed = true;
-    assert.equal(collectBiomeFrontierNote(site.id, "sav-fn-2").reason, "Eine Feldnotiz pro Site und Jahr.");
+    assert.equal(collectBiomeFrontierNote(site.id, "sav-fn-2").reason, "One field note per site and year.");
     site.deepSurveyed = false;
 
     state.year = 2;
@@ -583,17 +583,17 @@ test("field notes and field orders are bounded player actions with real gates an
     state.year = 3;
     fund();
     assert.equal(advanceBiomeFrontierSignature(site.id).ok, true);
-    assert.match(collectBiomeFrontierNote(site.id, "sav-fn-3").reason, /Signaturstufe 2/);
+    assert.match(collectBiomeFrontierNote(site.id, "sav-fn-3").reason, /Signature level 2/);
     state.year = 4;
     fund();
     assert.equal(advanceBiomeFrontierSignature(site.id).ok, true);
     assert.equal(collectBiomeFrontierNote(site.id, "sav-fn-3").ok, true);
-    assert.match(collectBiomeFrontierNote(site.id, "sav-fn-4").reason, /Relikt/);
+    assert.match(collectBiomeFrontierNote(site.id, "sav-fn-4").reason, /Relic/);
     state.year = 5;
     fund();
     assert.equal(advanceBiomeFrontierSignature(site.id).ok, true);
     assert.equal(collectBiomeFrontierNote(site.id, "sav-fn-4").ok, true);
-    assert.match(collectBiomeFrontierNote(site.id, "sav-fn-5").reason, /Signaturstufe 4/);
+    assert.match(collectBiomeFrontierNote(site.id, "sav-fn-5").reason, /Signature level 4/);
     state.year = 6;
     fund();
     assert.equal(advanceBiomeFrontierSignature(site.id).ok, true);
@@ -605,7 +605,7 @@ test("field notes and field orders are bounded player actions with real gates an
     state.year = 7;
     fund();
     assert.equal(advanceBiomeFrontierOrder(site.id, "sav-fo-1").ok, true);
-    assert.equal(advanceBiomeFrontierOrder(site.id, "sav-fo-1").reason, "Ein Auftragsschritt pro Site und Jahr.");
+    assert.equal(advanceBiomeFrontierOrder(site.id, "sav-fo-1").reason, "One order step per site and year.");
     state.year = 8;
     fund();
     assert.equal(advanceBiomeFrontierOrder(site.id, "sav-fo-1").ok, true);
@@ -660,8 +660,8 @@ test("identity cycles keep their own short and escalating rhythm without inflati
     assert.ok(site.cycles["sav-fc-1"] && site.cycles["sav-fc-2"]);
     const view = biomeFrontierSite(site.id);
     assert.equal(view.cycles.filter(cycle => cycle.identity).length, 2);
-    assert.ok(view.cycles.find(cycle => cycle.id === "sav-fc-1").rhythm.includes("KURZRHYTHMUS"));
-    assert.ok(view.cycles.find(cycle => cycle.id === "sav-fc-2").rhythm.includes("ESKALATION"));
+    assert.ok(view.cycles.find(cycle => cycle.id === "sav-fc-1").rhythm.includes("SHORT RHYTHM"));
+    assert.ok(view.cycles.find(cycle => cycle.id === "sav-fc-2").rhythm.includes("ESCALATION"));
     site.cycles["sav-fc-1"].harvests = 50;
     site.cycles["sav-fc-2"].completions = 50;
     assert.equal(__internals.cycleTotals(site).harvests, 0, "identity cycles must not accelerate core commission targets");

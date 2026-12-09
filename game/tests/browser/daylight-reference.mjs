@@ -1,4 +1,4 @@
-// Visual proof for the Laubwald checklist points 1.2.1.58 and 1.2.1.60.
+// Visual proof for the broadleaf forest checklist points 1.2.1.58 and 1.2.1.60.
 //
 // Captures one real ancient/oak tile at 2.40x in summer and winter at dawn,
 // noon, dusk and night. The eight frames are composed into a contact sheet.
@@ -221,13 +221,13 @@ try {
         .tag{display:inline-block;width:max-content;border:1px solid #59624f;padding:5px 8px;font:10px/1 monospace;color:#d6c49c}
         .note{font-size:11px;color:#91a18e}
     </style><div class="proof"><div class="crop"><img src="data:image/png;base64,${mist.buffer.toString("base64")}" alt=""></div><div class="copy">
-        <div class="kicker">LAUBWALD · 1.2.1.58</div>
-        <h1>Bodennebel<br>im Morgenlicht</h1>
-        <p>Oakwood (60, 42) · 2.40× · Tag 150 · 06:00</p>
+        <div class="kicker">BROADLEAF FOREST · 1.2.1.58</div>
+        <h1>Ground Mist<br>in Morning Light</h1>
+        <p>Oakwood (60, 42) · 2.40× · Day 150 · 06:00</p>
         <div class="rule"></div>
-        <div class="tag">ECHTES 500 × 500 CROP</div>
-        <p>Der Bodennebel liegt als drei weiche, überlappende Nebelschwaden unter der Krone. Der warme Schleier darüber ist der Tageszeit-Overlay.</p>
-        <p class="note">Quelle: daylight-reference.png · Frame 1 · Canvas2D · Seed 20261104</p>
+        <div class="tag">REAL 500 × 500 CROP</div>
+        <p>The ground mist lies as three soft, overlapping banks beneath the crown. The warm veil above it is the time-of-day overlay.</p>
+        <p class="note">Source: daylight-reference.png · Frame 1 · Canvas2D · Seed 20261104</p>
     </div></div>`, { waitUntil: "load" });
     await mistSheet.waitForTimeout(80);
     await mistSheet.screenshot({ path: path.join(outputDir, "mist-reference.png") });
@@ -257,7 +257,7 @@ try {
         figure{margin:0;background:#17211b;border:1px solid #59624f;padding:6px}img{display:block;width:100%;height:auto}
         figcaption{padding:7px 2px 2px;font:11px/1.3 monospace;color:#d8cba9}figcaption b{display:block;color:#f1e4bf;font-size:12px}figcaption span{color:#91a18e}
     </style></head><body>
-        <h1>Laubwald · Tageszeit und Bodennebel</h1>
+        <h1>Broadleaf Forest · Time of Day and Ground Mist</h1>
         <p>Real ancient/oak tile at 2.40× · seed ${seed} · ${focus.label} (${focus.x}, ${focus.y}) · summer and winter · Canvas2D reference</p>
         <div class="grid">${tiles}</div>
     </body></html>`, { waitUntil: "load" });

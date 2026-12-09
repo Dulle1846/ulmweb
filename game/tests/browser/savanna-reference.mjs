@@ -390,7 +390,7 @@ async function renderSheet(browserContext, frames, meta) {
                 <span>TILE ${frame.tile.x}, ${frame.tile.y} · ${frame.tile.features.length} / 48 FEATURES${frame.tile.water !== "dry" ? " · WATER " + escapeHtml(frame.tile.water) : ""}</span>
             </figcaption>
         </figure>`).join("");
-    const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><style>
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
         :root { color-scheme: dark; }
         * { box-sizing: border-box; }
         body { margin: 0; background: #0c0b09; color: #eadfc7; font-family: Georgia, "Times New Roman", serif; }
@@ -428,13 +428,13 @@ async function renderSeasonSheet(browserContext, frames, meta) {
     const sheet = await browserContext.newPage();
     await sheet.setViewportSize({ width: 1900, height: 820 });
     const dataUrl = buffer => "data:image/png;base64," + buffer.toString("base64");
-    const labels = ["FRÜHLING", "SOMMER", "HERBST", "WINTER"];
+    const labels = ["SPRING", "SUMMER", "AUTUMN", "WINTER"];
     const cells = frames.map((frame, index) => `
         <figure>
             <img src="${dataUrl(frame.buffer)}" alt="Savanna on day ${frame.day}">
             <figcaption><strong>DAY ${frame.day}</strong><small>${labels[index]}</small></figcaption>
         </figure>`).join("");
-    const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><style>
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
         :root { color-scheme: dark; }
         * { box-sizing: border-box; }
         body { margin: 0; background: #0c0b09; color: #eadfc7; font-family: Georgia, "Times New Roman", serif; }

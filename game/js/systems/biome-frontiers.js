@@ -874,21 +874,21 @@ function addCycleGoods(site, amount) {
 
 function rewardSummaryDe(reward = {}) {
     return [
-        reward.gold ? "+" + Math.round(reward.gold) + " Gold" : "",
-        reward.food ? "+" + Math.round(reward.food) + " Nahrung" : "",
-        reward.wood ? "+" + Math.round(reward.wood) + " Holz" : "",
-        reward.stone ? "+" + Math.round(reward.stone) + " Stein" : "",
-        reward.morale ? "+" + reward.morale + " Moral" : "",
-        reward.legitimacy ? "+" + reward.legitimacy + " Legitimität" : "",
-        reward.relation ? "+" + reward.relation + " Beziehungen" : "",
-        reward.military ? "+" + reward.military + " Garnisonsmoral" : "",
-        reward.magic ? (reward.magic > 0 ? "+" : "") + reward.magic + " Wildmagie" : "",
-        reward.corruption ? (reward.corruption > 0 ? "+" : "") + reward.corruption + " Korruption" : "",
-        reward.goods ? "+" + reward.goods + " Güter" : "",
-        reward.prestige ? "+" + reward.prestige + " Prestige" : "",
-        reward.condition ? (reward.condition > 0 ? "+" : "") + reward.condition + " Zustand" : "",
-        reward.extent ? (reward.extent > 0 ? "+" : "") + reward.extent + " Ausdehnung" : "",
-        reward.charter ? "Kronen-Charta" : "",
+        reward.gold ? "+" + Math.round(reward.gold) + " gold" : "",
+        reward.food ? "+" + Math.round(reward.food) + " food" : "",
+        reward.wood ? "+" + Math.round(reward.wood) + " wood" : "",
+        reward.stone ? "+" + Math.round(reward.stone) + " stone" : "",
+        reward.morale ? "+" + reward.morale + " morale" : "",
+        reward.legitimacy ? "+" + reward.legitimacy + " legitimacy" : "",
+        reward.relation ? "+" + reward.relation + " relations" : "",
+        reward.military ? "+" + reward.military + " garrison morale" : "",
+        reward.magic ? (reward.magic > 0 ? "+" : "") + reward.magic + " wild magic" : "",
+        reward.corruption ? (reward.corruption > 0 ? "+" : "") + reward.corruption + " corruption" : "",
+        reward.goods ? "+" + reward.goods + " goods" : "",
+        reward.prestige ? "+" + reward.prestige + " prestige" : "",
+        reward.condition ? (reward.condition > 0 ? "+" : "") + reward.condition + " condition" : "",
+        reward.extent ? (reward.extent > 0 ? "+" : "") + reward.extent + " extent" : "",
+        reward.charter ? "Crown charter" : "",
     ].filter(Boolean).join(", ");
 }
 
@@ -1033,7 +1033,7 @@ function settleCycles(model, site, year) {
     return paid;
 }
 
-const FIELDWORK_NOTE_STAGES = Object.freeze(["Fund", "Untersuchung", "Deutung", "Schlussfolgerung", "Umsetzung"]);
+const FIELDWORK_NOTE_STAGES = Object.freeze(["Find", "Examination", "Interpretation", "Conclusion", "Application"]);
 
 function requirementMet(site, requirement = {}) {
     const identity = site.identity;
@@ -1062,60 +1062,60 @@ function requirementMet(site, requirement = {}) {
 
 function requirementText(site, requirement = {}) {
     if (!requirement || typeof requirement !== "object") return "";
-    if (Array.isArray(requirement.any)) return requirement.any.map(entry => requirementText(site, entry)).filter(Boolean).join(" oder ");
+    if (Array.isArray(requirement.any)) return requirement.any.map(entry => requirementText(site, entry)).filter(Boolean).join(" or ");
     const parts = [];
-    if (requirement.surveyed) parts.push("Site vermessen");
-    if (requirement.deep) parts.push("Tiefenvermessung");
-    if (requirement.signature) parts.push("Signaturstufe " + requirement.signature);
+    if (requirement.surveyed) parts.push("Site surveyed");
+    if (requirement.deep) parts.push("Deep survey");
+    if (requirement.signature) parts.push("Signature level " + requirement.signature);
     if (Number.isInteger(Number(requirement.relic))) {
-        const label = identityFor(site)?.relics?.[Number(requirement.relic)] || "Identitätsrelikt";
-        parts.push("Relikt „" + label + "“");
+        const label = identityFor(site)?.relics?.[Number(requirement.relic)] || "identity relic";
+        parts.push("Relic \u201c" + label + "\u201d");
     }
-    if (requirement.form) parts.push("aktive Form " + requirement.form);
-    if (requirement.climate) parts.push("Klimastufe " + requirement.climate);
-    if (requirement.succession) parts.push("Nachfolgerzustand");
-    if (requirement.heritage) parts.push(requirement.heritage + " Heritage-Werke");
-    if (requirement.harvested) parts.push(requirement.harvested + " Ernte");
-    if (requirement.cycles) parts.push(requirement.cycles + " Zyklusfenster");
-    if (requirement.notes) parts.push(requirement.notes + " Feldnotizen");
-    if (requirement.condition) parts.push("Zustand ≥ " + requirement.condition);
+    if (requirement.form) parts.push("active form " + requirement.form);
+    if (requirement.climate) parts.push("climate stage " + requirement.climate);
+    if (requirement.succession) parts.push("succession state");
+    if (requirement.heritage) parts.push(requirement.heritage + " heritage works");
+    if (requirement.harvested) parts.push(requirement.harvested + " harvests");
+    if (requirement.cycles) parts.push(requirement.cycles + " cycle windows");
+    if (requirement.notes) parts.push(requirement.notes + " field notes");
+    if (requirement.condition) parts.push("Condition \u2265 " + requirement.condition);
     return parts.join(" · ");
 }
 
 function fieldworkNoteStatus(site, note) {
     const data = fieldworkFor(site);
     const field = site.identity?.fieldwork;
-    if (!data || !field) return { ok: false, reason: "Für diese Site ist keine Feldforschung registriert." };
-    if (site.phase === "vanished") return { ok: false, reason: "Die Site ist verschwunden. Zuerst wiederbeleben." };
-    if (field.notes.includes(note.id)) return { ok: false, reason: "Diese Notiz ist bereits aufgenommen." };
+    if (!data || !field) return { ok: false, reason: "No fieldwork is registered for this site." };
+    if (site.phase === "vanished") return { ok: false, reason: "The site has vanished. Revive it first." };
+    if (field.notes.includes(note.id)) return { ok: false, reason: "This note is already recorded." };
     const index = data.notes.findIndex(entry => entry.id === note.id);
     if (index > 0 && !field.notes.includes(data.notes[index - 1].id)) {
-        return { ok: false, reason: "Vorherige Stufe fehlt: " + data.notes[index - 1].label + "." };
+        return { ok: false, reason: "Previous stage missing: " + data.notes[index - 1].label + "." };
     }
     if (!requirementMet(site, note.requires)) {
-        return { ok: false, reason: "Voraussetzung: " + requirementText(site, note.requires) + "." };
+        return { ok: false, reason: "Requirement: " + requirementText(site, note.requires) + "." };
     }
-    if (field.lastNoteYear === yearNow()) return { ok: false, reason: "Eine Feldnotiz pro Site und Jahr." };
-    return { ok: true, reason: "Notiz aufnehmen und Belohnung sichern." };
+    if (field.lastNoteYear === yearNow()) return { ok: false, reason: "One field note per site and year." };
+    return { ok: true, reason: "Record the note and claim the reward." };
 }
 
 function fieldworkOrderStatus(site, order) {
     const field = site.identity?.fieldwork;
-    if (!field) return { ok: false, reason: "Für diese Site ist keine Feldforschung registriert." };
-    if (site.phase === "vanished") return { ok: false, reason: "Die Site ist verschwunden. Zuerst wiederbeleben." };
+    if (!field) return { ok: false, reason: "No fieldwork is registered for this site." };
+    if (site.phase === "vanished") return { ok: false, reason: "The site has vanished. Revive it first." };
     const row = field.orders?.[order.id];
-    if (!row) return { ok: false, reason: "Dieser Auftrag ist nicht registriert." };
-    if (row.stage >= order.steps.length) return { ok: false, reason: "Auftrag abgeschlossen." };
-    if (field.lastOrderYear === yearNow()) return { ok: false, reason: "Ein Auftragsschritt pro Site und Jahr." };
+    if (!row) return { ok: false, reason: "This order is not registered." };
+    if (row.stage >= order.steps.length) return { ok: false, reason: "Order complete." };
+    if (field.lastOrderYear === yearNow()) return { ok: false, reason: "One order step per site and year." };
     const step = order.steps[row.stage];
     if (!requirementMet(site, step.requires)) {
-        return { ok: false, reason: "Voraussetzung: " + requirementText(site, step.requires) + "." };
+        return { ok: false, reason: "Requirement: " + requirementText(site, step.requires) + "." };
     }
     if (!hasResources(step.cost)) {
-        const cost = [step.cost.gold ? step.cost.gold + " Gold" : "", step.cost.wood ? step.cost.wood + " Holz" : "", step.cost.stone ? step.cost.stone + " Stein" : ""].filter(Boolean).join(" · ");
-        return { ok: false, reason: "Benötigt " + (cost || "keine Ressourcen") + "." };
+        const cost = [step.cost.gold ? step.cost.gold + " gold" : "", step.cost.wood ? step.cost.wood + " wood" : "", step.cost.stone ? step.cost.stone + " stone" : ""].filter(Boolean).join(" · ");
+        return { ok: false, reason: "Needs " + (cost || "no resources") + "." };
     }
-    return { ok: true, reason: "Auftragsschritt ausführen.", step };
+    return { ok: true, reason: "Carry out the order step.", step };
 }
 
 function fieldworkSummary(site, def = definitionFor(site)) {
@@ -1128,7 +1128,7 @@ function fieldworkSummary(site, def = definitionFor(site)) {
         return {
             ...note,
             index: index + 1,
-            stageLabel: FIELDWORK_NOTE_STAGES[note.stage - 1] || "Feldnotiz",
+            stageLabel: FIELDWORK_NOTE_STAGES[note.stage - 1] || "Field note",
             collected,
             current: !collected && (index === 0 || field.notes.includes(data.notes[index - 1].id)),
             available: status.ok,
@@ -1147,7 +1147,7 @@ function fieldworkSummary(site, def = definitionFor(site)) {
             complete: stepIndex < stage,
             current: stepIndex === stage && stage < order.steps.length,
             available: stepIndex === stage && status.ok,
-            reason: stepIndex === stage ? status.reason : stepIndex < stage ? "Erledigt." : "Vorheriger Schritt fehlt.",
+            reason: stepIndex === stage ? status.reason : stepIndex < stage ? "Done." : "The previous step is missing.",
             requiresLabel: requirementText(site, step.requires),
             costLabel: costLabelDe(step.cost),
             rewardSummary: rewardSummaryDe(step.reward),
@@ -1187,7 +1187,7 @@ function costLabel(cost) {
 }
 
 function costLabelDe(cost) {
-    return [cost.gold ? cost.gold + " Gold" : "", cost.wood ? cost.wood + " Holz" : "", cost.stone ? cost.stone + " Stein" : ""]
+    return [cost.gold ? cost.gold + " gold" : "", cost.wood ? cost.wood + " wood" : "", cost.stone ? cost.stone + " stone" : ""]
         .filter(Boolean).join(", ");
 }
 
@@ -1948,7 +1948,7 @@ export function collectBiomeFrontierNote(siteId, noteId) {
     return {
         ok: true, site: site.id, note: note.id, label: note.label,
         stage: field.notes.length, total: data.notes.length, complete: chainComplete,
-        message: (chainComplete ? "NOTIZKETTE ABGESCHLOSSEN · " : "FELDNOTIZ " + field.notes.length + "/" + data.notes.length + " · ") + note.label.toUpperCase(),
+        message: (chainComplete ? "NOTE CHAIN COMPLETE · " : "FIELD NOTE " + field.notes.length + "/" + data.notes.length + " · ") + note.label.toUpperCase(),
     };
 }
 
@@ -1980,7 +1980,7 @@ export function advanceBiomeFrontierOrder(siteId, orderId) {
     return {
         ok: true, site: site.id, order: order.id, label: order.label,
         step: row.stage, total: order.steps.length, complete,
-        message: (complete ? "AUFTRAG ABGESCHLOSSEN · " : "AUFTRAG " + row.stage + "/" + order.steps.length + " · ") + order.label.toUpperCase(),
+        message: (complete ? "ORDER COMPLETE · " : "ORDER " + row.stage + "/" + order.steps.length + " · ") + order.label.toUpperCase(),
     };
 }
 

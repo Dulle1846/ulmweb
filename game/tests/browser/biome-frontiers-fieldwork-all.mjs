@@ -1,5 +1,5 @@
 // Player proof for the complete 1.2.23.2–16 fieldwork route across all fifteen
-// frontier biomes. Every stage is opened through the rendered German panel:
+// frontier biomes. Every stage is opened through the rendered panel:
 // survey, deep survey, four signature steps, five field notes, three steps in
 // each of the two orders, and both identity cycles through real annual passes.
 // The same route runs at desktop and mobile viewports; every click measures the
@@ -236,7 +236,7 @@ async function runViewport(viewport) {
         assert.equal(data.disabled, !enabled, `${family} ${selector} must be ${enabled ? "enabled" : "disabled"}`);
         if (!enabled) {
             assert.ok(data.title.includes(expectedReason), `${family} ${selector} reason must contain "${expectedReason}" but was "${data.title}"`);
-            if (checkRequirement) assert.ok(data.requirement.includes(expectedReason.split(" oder ")[0]), `${family} ${selector} visible requirement must state "${expectedReason}"`);
+            if (checkRequirement) assert.ok(data.requirement.includes(expectedReason.split(" or ")[0]), `${family} ${selector} visible requirement must state "${expectedReason}"`);
         }
         assert.ok(data.reward.length > 0, `${family} ${selector} must show its reward`);
         assert.ok(data.width >= 44 && data.height >= 44, `${family} ${selector} must be at least 44x44`);
@@ -266,7 +266,7 @@ async function runViewport(viewport) {
         const after = await stateResources();
         const actual = delta(before, after);
         assert.deepEqual(actual, expected, `${family} ${selector} must pay exactly the declared reward and charge exactly the declared cost`);
-        assert.ok(title && title.length > 3, `${family} ${selector} must carry a visible German tooltip`);
+        assert.ok(title && title.length > 3, `${family} ${selector} must carry a visible tooltip`);
         assert.ok(reward.length > 0, `${family} ${selector} must show the reward in the card`);
         return { title, reward, actual, before, after };
     };
@@ -338,13 +338,13 @@ async function runViewport(viewport) {
         ]);
         await renderGate("savanna-dry-woodland");
         for (const family of ["magic-transfigured", "historic-landform", "climate-shift", "catastrophe-belt", "magic-primeval"]) await openCard(family);
-        const costGate = await readGate("savanna-dry-woodland", '[data-frontier-field-order="sav-fo-1"] [data-command="frontier-order"]', "Benötigt 6 Gold", false, false);
-        const deepGate = await readGate("savanna-dry-woodland", '[data-frontier-field-note="sav-fn-2"] [data-command="frontier-note"]', "Tiefenvermessung");
-        const formGate = await readGate("magic-transfigured", '[data-frontier-field-note="tra-fn-4"] [data-command="frontier-note"]', "aktive Form 1");
-        const heritageGate = await readGate("historic-landform", '[data-frontier-field-note="his-fn-4"] [data-command="frontier-note"]', "2 Heritage-Werke oder Signaturstufe 3");
-        const climateGate = await readGate("climate-shift", '[data-frontier-field-note="cli-fn-4"] [data-command="frontier-note"]', "Klimastufe 1 oder Signaturstufe 3");
-        const successionGate = await readGate("catastrophe-belt", '[data-frontier-field-note="cat-fn-4"] [data-command="frontier-note"]', "Nachfolgerzustand oder Signaturstufe 3");
-        const anyGate = await readGate("magic-primeval", '[data-frontier-field-note="mag-fn-4"] [data-command="frontier-note"]', "aktive Form 1 oder Signaturstufe 3");
+        const costGate = await readGate("savanna-dry-woodland", '[data-frontier-field-order="sav-fo-1"] [data-command="frontier-order"]', "Needs 6 gold", false, false);
+        const deepGate = await readGate("savanna-dry-woodland", '[data-frontier-field-note="sav-fn-2"] [data-command="frontier-note"]', "Deep survey");
+        const formGate = await readGate("magic-transfigured", '[data-frontier-field-note="tra-fn-4"] [data-command="frontier-note"]', "active form 1");
+        const heritageGate = await readGate("historic-landform", '[data-frontier-field-note="his-fn-4"] [data-command="frontier-note"]', "2 heritage works or Signature level 3");
+        const climateGate = await readGate("climate-shift", '[data-frontier-field-note="cli-fn-4"] [data-command="frontier-note"]', "climate stage 1 or Signature level 3");
+        const successionGate = await readGate("catastrophe-belt", '[data-frontier-field-note="cat-fn-4"] [data-command="frontier-note"]', "succession state or Signature level 3");
+        const anyGate = await readGate("magic-primeval", '[data-frontier-field-note="mag-fn-4"] [data-command="frontier-note"]', "active form 1 or Signature level 3");
 
         await setSite("savanna-dry-woodland", [
             { op: "set", path: "identity.fieldwork.notes", value: ["sav-fn-1", "sav-fn-2", "sav-fn-3"] },
@@ -358,7 +358,7 @@ async function runViewport(viewport) {
         });
         const relicLabel = relicLabels[2] || "";
         assert.ok(relicLabel, "the relic prerequisite must name a real relic");
-        const relicGate = await readGate("savanna-dry-woodland", '[data-frontier-field-note="sav-fn-4"] [data-command="frontier-note"]', "Relikt „" + relicLabel + "“");
+        const relicGate = await readGate("savanna-dry-woodland", '[data-frontier-field-note="sav-fn-4"] [data-command="frontier-note"]', "Relic \u201c" + relicLabel + "\u201d");
 
         await setSite("savanna-dry-woodland", [
             { op: "set", path: "identity.fieldwork.notes", value: ["sav-fn-1", "sav-fn-2"] },
@@ -366,7 +366,7 @@ async function runViewport(viewport) {
             { op: "set", path: "identity.relics", value: [] },
         ]);
         await renderGate("savanna-dry-woodland");
-        const signatureGate = await readGate("savanna-dry-woodland", '[data-frontier-field-note="sav-fn-3"] [data-command="frontier-note"]', "Signaturstufe 2");
+        const signatureGate = await readGate("savanna-dry-woodland", '[data-frontier-field-note="sav-fn-3"] [data-command="frontier-note"]', "Signature level 2");
 
         await setSite("savanna-dry-woodland", [
             { op: "set", path: "identity.fieldwork.notes", value: ["sav-fn-1", "sav-fn-2", "sav-fn-3"] },
@@ -426,7 +426,7 @@ async function runViewport(viewport) {
                 }
                 if (year === 2) {
                     await openCard(family);
-                    const checkpoint = await readGate(family, `[data-frontier-field-note="${data.notes[1].id}"] [data-command="frontier-note"]`, "Tiefenvermessung");
+                    const checkpoint = await readGate(family, `[data-frontier-field-note="${data.notes[1].id}"] [data-command="frontier-note"]`, "Deep survey");
                     row.gates.push({ at: "before-deep", note: data.notes[1].id, ...checkpoint });
                 }
                 const plan = actionPlan[year - 1];
@@ -454,7 +454,7 @@ async function runViewport(viewport) {
 
                 if (year === 3) {
                     await openCard(family);
-                    const checkpoint = await readGate(family, `[data-frontier-field-note="${data.notes[2].id}"] [data-command="frontier-note"]`, "Signaturstufe 2");
+                    const checkpoint = await readGate(family, `[data-frontier-field-note="${data.notes[2].id}"] [data-command="frontier-note"]`, "Signature level 2");
                     row.gates.push({ at: "after-signature-1", note: data.notes[2].id, ...checkpoint });
                 }
 
@@ -526,7 +526,7 @@ async function runViewport(viewport) {
             assert.equal(row.orders.length, 6, `${family} must play all six order steps`);
             assert.equal(row.actions.length, 6, `${family} must play six prerequisite actions`);
             assert.equal(row.noteCompletion.complete, "1");
-            assert.equal(row.noteCompletion.summary.includes("NOTIZEN 5 / 5"), true);
+            assert.equal(row.noteCompletion.summary.includes("NOTES 5 / 5"), true);
             assert.equal(row.orders.filter(order => order.completion).length, 2, `${family} must complete both orders`);
             const final = await page.evaluate(async familyId => {
                 const { state } = await import("./js/core/state.js");
@@ -557,8 +557,8 @@ async function runViewport(viewport) {
             }, family);
             assert.equal(fieldworkText.notes, "5");
             assert.equal(fieldworkText.orders, "2");
-            assert.ok(fieldworkText.summary.includes("NOTIZEN 5 / 5 · KETTE KOMPLETT"));
-            assert.ok(fieldworkText.summary.includes("AUFTRÄGE 2 / 2"));
+            assert.ok(fieldworkText.summary.includes("NOTES 5 / 5 · CHAIN COMPLETE"));
+            assert.ok(fieldworkText.summary.includes("ORDERS 2 / 2"));
             row.visible = fieldworkText;
             row.data = { notes: data.notes.map(note => note.id), orders: data.orders.map(order => order.id) };
         }

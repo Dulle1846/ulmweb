@@ -94,8 +94,8 @@ test("the rendered atlas lists all 60 types, their effects and their signature t
     assert.equal((markup.match(/data-fauna-point="/g) || []).length, 30,
         "the field guide must render all thirty fauna points exactly once");
     assert.match(markup, /FAUNA, ECOLOGY AND FOOD WEBS/i);
-    assert.match(markup, /Regionale Hirscharten/);
-    assert.match(markup, /Wanderkorridore/);
+    assert.match(markup, /Regional deer species/);
+    assert.match(markup, /Wildlife Corridors/);
     assert.match(markup, /FIELD GUIDE · 30 POINTS/);
     assert.match(markup, /Sixty regional woodlands/);
     assert.match(markup, /CATALOGUED/);
@@ -111,12 +111,12 @@ test("the rendered atlas lists all 60 types, their effects and their signature t
     assert.match(markup, /bounty/);
     assert.equal((markup.match(/data-forest-system="/g) || []).length, 6,
         "the visible atlas must list all six silvicultural systems");
-    assert.match(markup, /Waldweide/);
-    assert.match(markup, /Niederwald/);
-    assert.match(markup, /Mittelwald/);
-    assert.match(markup, /Hochwald/);
-    assert.match(markup, /Plenterwald/);
-    assert.match(markup, /Dauerwald/);
+    assert.match(markup, /Wood Pasture/);
+    assert.match(markup, /Coppice/);
+    assert.match(markup, /Coppice with Standards/);
+    assert.match(markup, /High Forest/);
+    assert.match(markup, /Selection Forest/);
+    assert.match(markup, /Continuous Cover/);
     assert.match(markup, /TRANSITION EDGES/);
     assert.match(markup, /MIX/);
     assert.match(markup, /PHASE/);

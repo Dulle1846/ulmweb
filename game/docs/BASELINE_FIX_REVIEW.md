@@ -2,7 +2,7 @@
 
 **Review date:** 2026-11-04  
 **Code baseline:** `ulmweb-branch` at `dae4edd7fcb1204d794f68dc4475ac149beb5cbc`  
-**Übernommener Reparaturstand:** `ulmweb-branch` (PR #5; anschließend strukturell weiterentwickelt)
+**Adopted repair baseline:** `ulmweb-branch` (PR #5; structurally developed further afterwards)
 
 ## Scope and validation boundary
 

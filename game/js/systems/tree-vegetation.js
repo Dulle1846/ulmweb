@@ -300,14 +300,14 @@ function fellValue(tree, amount) {
 export function treeFellingAvailability(x, y, node = null) {
     const point = node || getResourceNodeAt(Math.floor(x), Math.floor(y));
     const stand = point?.forestStand;
-    if (!stand?.forest) return { ok: false, reason: "Kein Baum auf diesem Tile" };
-    if (!point.forestCapacity) return { ok: false, reason: "Kein bewaldeter Boden" };
+    if (!stand?.forest) return { ok: false, reason: "No tree on this tile" };
+    if (!point.forestCapacity) return { ok: false, reason: "No wooded ground" };
     if (number(point.forestStock) < TREE_FELL_MIN_STOCK) {
-        return { ok: false, reason: "Der Bestand ist zu stark abgeholzt" };
+        return { ok: false, reason: "The stand is too heavily felled" };
     }
     const record = treeVegetationRecordAt(x, y);
     if ((record?.felled?.length || 0) >= TREE_FELLED_PER_TILE_LIMIT) {
-        return { ok: false, reason: "Auf diesem Tile stehen bereits genug Stümpfe" };
+        return { ok: false, reason: "Enough stumps already stand on this tile" };
     }
     return {
         ok: true, stock: number(point.forestStock), capacity: number(point.forestCapacity),
@@ -323,13 +323,13 @@ export function fellTreeAt(x, y, options = {}) {
     const availability = treeFellingAvailability(tx, ty, node);
     if (!availability.ok) return { ok: false, reason: availability.reason };
     const record = recordFor(model, tx, ty);
-    if (!record) return { ok: false, reason: "Der Fällregister ist voll" };
+    if (!record) return { ok: false, reason: "The felling register is full" };
     const parcel = treeVegetationAt(tx, ty, { ...tileContext(tx, ty, node), records: record });
     const tree = selectFellTree(parcel, record);
-    if (!tree) return { ok: false, reason: "Kein fällbarer Baum auf diesem Tile" };
+    if (!tree) return { ok: false, reason: "No tree to fell on this tile" };
     const wanted = fellYield(tree);
     const taken = harvestForest(tx, ty, wanted);
-    if (!taken) return { ok: false, reason: "Der Hain ist geschützt oder der Stamm ist unerreichbar" };
+    if (!taken) return { ok: false, reason: "The grove is protected or the trunk is out of reach" };
     addResource("wood", taken);
     const premium = fellValue(tree, taken);
     if (premium > 0) addResource("gold", premium);
@@ -343,7 +343,7 @@ export function fellTreeAt(x, y, options = {}) {
         timber: tree.timber || FOREST_SPECIES[tree.species]?.wood || "timber",
         amount: taken,
         premium,
-        material: tree.dead ? "Totholz" : "Wertholz",
+        material: tree.dead ? "deadwood" : "timber",
         yieldFactor: tree.yieldFactor || 1,
         year: Math.max(1, Math.floor(number(state.year, 1))),
         dayOfYear: Math.max(0, Math.floor(number(state.dayOfYear, 0))),
@@ -365,8 +365,8 @@ export function fellTreeAt(x, y, options = {}) {
         ok: true, action: "fell", x: tx, y: ty, tree: entry, taken,
         stockBefore: availability.stock, stockAfter: Math.max(0, availability.stock - taken),
         stumpYear: entry.year, premium,
-        message: entry.label + (tree.dead ? " (Totholz)" : "") + " gefällt · +" + taken + " Holz"
-            + (premium > 0 ? " · +" + premium + " Gold Wertholz" : "") + " · Stumpf bleibt",
+        message: entry.label + (tree.dead ? " (deadwood)" : "") + " felled · +" + taken + " timber"
+            + (premium > 0 ? " · +" + premium + " Gold timber" : "") + " · stump remains",
     };
     model.lastResult = result;
     model.history.push({
@@ -381,7 +381,7 @@ export function fellTreeAt(x, y, options = {}) {
 
 export function treePlantingAvailability(x, y, radius = 2) {
     const missing = ["gold", "food"].find(key => number(state.resources?.[key]) < TREE_PLANT_COST[key]);
-    if (missing) return { ok: false, reason: "Es fehlen " + TREE_PLANT_COST[missing] + " " + missing, cost: TREE_PLANT_COST };
+    if (missing) return { ok: false, reason: "Missing " + TREE_PLANT_COST[missing] + " " + missing, cost: TREE_PLANT_COST };
     const limit = clamp(Math.floor(number(radius, 2)), 1, 6);
     let target = null;
     for (let oy = -limit; oy <= limit && !target; oy++) {
@@ -396,7 +396,7 @@ export function treePlantingAvailability(x, y, radius = 2) {
             break;
         }
     }
-    if (!target) return { ok: false, reason: "Keine aufforstbare Lichtung in Reichweite", cost: TREE_PLANT_COST };
+    if (!target) return { ok: false, reason: "No plantable clearing in reach", cost: TREE_PLANT_COST };
     return { ok: true, target, cost: TREE_PLANT_COST, reason: "" };
 }
 
@@ -409,7 +409,7 @@ export function plantTreesAt(x, y, options = {}) {
     const result = reforestNearestForestTile(tx, ty, options.radius ?? 2);
     if (!result.ok) return result;
     const record = recordFor(model, result.x, result.y);
-    if (!record) return { ok: false, reason: "Der Pflanzregister ist voll" };
+    if (!record) return { ok: false, reason: "The planting register is full" };
     const node = getResourceNodeAt(result.x, result.y);
     const stand = node?.forestStand;
     // The chosen species must be one of the native recommendations for this
@@ -458,9 +458,9 @@ export function plantTreesAt(x, y, options = {}) {
         siteFit: site.fit, foreign: Boolean(site.foreign),
         planted: result.planted, tiles: result.tiles, cost: availability.cost,
         speciesChoice: Boolean(options.species && options.species === entry.species),
-        message: entry.count + " " + entry.label + "-Setzlinge · Standortfit " + Math.round(site.fit * 100) + "%"
-            + (site.foreign ? " · standortfremd, Ausfallrisiko" : " · standortgerecht")
-            + " · " + result.planted + " Einheiten nachgewachsen",
+        message: entry.count + " " + entry.label + " seedlings · site fit " + Math.round(site.fit * 100) + "%"
+            + (site.foreign ? " · off-site, failure risk" : " · site-matched")
+            + " · " + result.planted + " units established",
     };
     model.lastResult = plantedResult;
     model.history.push({
@@ -645,7 +645,7 @@ export function treeVegetationPulse() {
 export function treeStumpClearAvailability(x, y) {
     const record = treeVegetationRecordAt(x, y);
     const count = Array.isArray(record?.felled) ? record.felled.length : 0;
-    if (!count) return { ok: false, count: 0, reason: "Kein Stumpf auf diesem Tile", wood: 0 };
+    if (!count) return { ok: false, count: 0, reason: "No stump on this tile", wood: 0 };
     return { ok: true, count, reason: "", wood: TREE_STUMP_CLEAR_WOOD };
 }
 
@@ -657,7 +657,7 @@ export function clearTreeStumpAt(x, y) {
     const availability = treeStumpClearAvailability(tx, ty);
     if (!availability.ok) return availability;
     const stump = record.felled.shift();
-    if (!stump) return { ok: false, reason: "Kein Stumpf auf diesem Tile" };
+    if (!stump) return { ok: false, reason: "No stump on this tile" };
     const wood = Math.max(1, Math.min(TREE_STUMP_CLEAR_WOOD, Math.round(number(stump.amount) * 0.12) || TREE_STUMP_CLEAR_WOOD));
     addResource("wood", wood);
     adjustSoil(record, 0.004, -0.008);
@@ -666,7 +666,7 @@ export function clearTreeStumpAt(x, y) {
     model.lastActionYear = Math.max(1, Math.floor(number(state.year, 1)));
     const result = {
         ok: true, action: "clear", x: tx, y: ty, wood, stump, count: record.felled.length,
-        message: "Stumpf gerodet · +" + wood + " Holz · Boden entlastet",
+        message: "Stump cleared · +" + wood + " timber · soil relieved",
     };
     model.lastResult = result;
     model.history.push({
@@ -675,13 +675,13 @@ export function clearTreeStumpAt(x, y) {
     });
     if (model.history.length > TREE_HISTORY_LIMIT) model.history.splice(0, model.history.length - TREE_HISTORY_LIMIT);
     bumpVisual();
-    addLog("STUMPF GERODET · +" + wood + " HOLZ", "#7d674a", "nature");
+    addLog("STUMP CLEARED · +" + wood + " TIMBER", "#7d674a", "nature");
     return result;
 }
 
 export function treeGatherAt(x, y) {
     const parcel = treeVegetationParcelAt(x, y);
-    if (!parcel.forest) return { ok: false, reason: "Kein Wald auf diesem Tile" };
+    if (!parcel.forest) return { ok: false, reason: "No forest on this tile" };
     const available = parcel.understory?.availableGoods || [];
     const ground = available.filter(id => FOREST_GOODS[id]?.category !== 'wood');
     const focus = [...new Set([
@@ -698,7 +698,7 @@ export function treeGatherAt(x, y) {
     const summary = {
         ...result, action: "gather", x: parcel.x, y: parcel.y,
         rare: Boolean(focus.length), focus,
-        message: goods.length ? goods.join(" · ") : "Waldbesuch abgeschlossen",
+        message: goods.length ? goods.join(" · ") : "Forest visit complete",
     };
     rememberResult(summary);
     return summary;
@@ -706,10 +706,10 @@ export function treeGatherAt(x, y) {
 
 export function treeFirebreakAt(x, y) {
     const status = firebreakStatus(x, y);
-    if (status.active) return { ...status, ok: false, reason: "Brandschneise ist bereits aktiv" };
+    if (status.active) return { ...status, ok: false, reason: "A firebreak is already active" };
     const node = getResourceNodeAt(Math.floor(x), Math.floor(y));
-    if (!node?.forestCapacity) return { ...status, ok: false, reason: "Kein schützenswerter Wald in Reichweite" };
-    return { ...status, ok: true, reason: "", label: "BRANDSCHNEISE" };
+    if (!node?.forestCapacity) return { ...status, ok: false, reason: "No forest worth protecting in reach" };
+    return { ...status, ok: true, reason: "", label: "FIREBREAK" };
 }
 
 export function buildTreeFirebreakAt(x, y) {
@@ -719,22 +719,22 @@ export function buildTreeFirebreakAt(x, y) {
     if (!result.ok) return result;
     const summary = {
         ...result, action: "firebreak",
-        message: "Brandschneise · " + result.tiles + " Tiles · " + result.days + " Tage Schutz",
+        message: "Firebreak · " + result.tiles + " tiles · " + result.days + " days of shelter",
     };
     rememberResult(summary);
-    addLog("BRANDSCHNEISE ANGELEGT · " + result.tiles + " TILES", "#9a5c3a", "nature");
+    addLog("FIREBREAK LAID · " + result.tiles + " TILES", "#9a5c3a", "nature");
     return summary;
 }
 
 export function treeHedgeAvailability(x, y, node = null, parcel = null) {
     const point = node || getResourceNodeAt(Math.floor(x), Math.floor(y));
-    if (!point || point.water) return { ok: false, reason: "Kein bepflanzbarer Boden" };
+    if (!point || point.water) return { ok: false, reason: "No plantable ground" };
     const record = treeVegetationRecordAt(x, y);
     const existing = record?.hedge && FOREST_SPECIES[record.hedge.species] ? record.hedge : null;
     const active = existing && !existing.dead;
     const cost = active ? TREE_HEDGE_TEND_COST : TREE_HEDGE_COST;
     const missing = Object.keys(cost).find(key => number(state.resources?.[key]) < cost[key]);
-    if (missing) return { ok: false, reason: "Es fehlen " + cost[missing] + " " + missing, cost };
+    if (missing) return { ok: false, reason: "Missing " + cost[missing] + " " + missing, cost };
     const choices = TREE_HEDGE_SPECIES.filter(id => FOREST_SPECIES[id]).map(id => ({
         id, label: FOREST_SPECIES[id].label,
         goods: (FOREST_SPECIES[id].goods || []).filter(good => FOREST_GOODS[good]).slice(0, 2),
@@ -744,7 +744,7 @@ export function treeHedgeAvailability(x, y, node = null, parcel = null) {
         ok: true, action: active ? 'tend' : 'plant', cost, choices,
         species: existing?.species || choices[0]?.id || 'hazel',
         hedge: parcel?.hedge || null,
-        label: active ? "HECKE PFLEGEN" : "HECKE ANLEGEN",
+        label: active ? "TEND HEDGE" : "PLANT HEDGE",
         reason: "",
     };
 }
@@ -758,7 +758,7 @@ export function manageTreeHedgeAt(x, y, options = {}) {
     const availability = treeHedgeAvailability(tx, ty, node, parcel);
     if (!availability.ok) return availability;
     const record = recordFor(model, tx, ty);
-    if (!record) return { ok: false, reason: "Der Heckenregister ist voll" };
+    if (!record) return { ok: false, reason: "The hedge register is full" };
     const existing = record.hedge && FOREST_SPECIES[record.hedge.species] ? record.hedge : null;
     const cost = availability.cost;
     for (const [key, amount] of Object.entries(cost)) addResource(key, -amount);
@@ -788,8 +788,8 @@ export function manageTreeHedgeAt(x, y, options = {}) {
         species: hedge.species, label: FOREST_SPECIES[hedge.species]?.label || hedge.species,
         cost, hedge: hedgeStateFor(record, state.year), age: hedge.age,
         message: action === 'tend'
-            ? "Hecke gepflegt · " + resultLabel(hedge.species) + " · Schutz und Ertrag steigen"
-            : "Hecke angelegt · " + resultLabel(hedge.species) + " · Erosionsschutz und Setzlingsschutz aktiv",
+            ? "Hedge tended · " + resultLabel(hedge.species) + " · shelter and yield rise"
+            : "Hedge planted · " + resultLabel(hedge.species) + " · erosion and seedling shelter active",
     };
     model.lastResult = result;
     model.history.push({
@@ -798,7 +798,7 @@ export function manageTreeHedgeAt(x, y, options = {}) {
         species: hedge.species, label: result.label, amount: 1,
     });
     if (model.history.length > TREE_HISTORY_LIMIT) model.history.splice(0, model.history.length - TREE_HISTORY_LIMIT);
-    addLog(action === 'tend' ? "HECKE GEPFLEGT · " + result.label.toUpperCase() : "HECKE ANGELEGT · " + result.label.toUpperCase(), "#5c7e52", "nature");
+    addLog(action === 'tend' ? "HEDGE TENDED · " + result.label.toUpperCase() : "HEDGE PLANTED · " + result.label.toUpperCase(), "#5c7e52", "nature");
     return result;
 }
 
@@ -809,7 +809,7 @@ function resultLabel(species) {
 export function treeMedicineAt(x, y) {
     const parcel = treeVegetationParcelAt(x, y);
     const goods = [...new Set(parcel.understory?.medicinalGoods || [])];
-    if (!goods.length) return { ok: false, reason: "Keine Heilpflanze an diesem Tile" };
+    if (!goods.length) return { ok: false, reason: "No healing herb on this tile" };
     let converted = 0;
     const used = [];
     for (const id of goods) {
@@ -821,15 +821,15 @@ export function treeMedicineAt(x, y) {
         }
     }
     if (!converted) {
-        return { ok: false, reason: "Erst Kräuter sammeln: der Heilmittelvorrat ist leer" };
+        return { ok: false, reason: "Gather herbs first: the medicine store is empty" };
     }
     const result = {
         ok: true, action: "medicine", x: parcel.x, y: parcel.y, medicine: converted,
-        goods: used, message: "Heilmittel hergestellt · " + converted + " Vorrat aus "
+        goods: used, message: "Medicine made · " + converted + " store from "
             + used.map(entry => entry.amount + " " + entry.label).join(' · '),
     };
     rememberResult(result);
-    addLog("HEILMITTEL · +" + converted + " VORRAT", "#6c8f5c", "nature");
+    addLog("MEDICINE · +" + converted + " STORE", "#6c8f5c", "nature");
     return result;
 }
 
@@ -844,24 +844,24 @@ export function treeVegetationActions(x, y, node = null, parcel = null) {
     const hasMedicine = (parcel?.understory?.medicinalGoods || []).some(id =>
         number(state.forestGathering?.stock?.[id]) > 0);
     return {
-        fell: { ...fell, label: "BAUM FÄLLEN", id: "fell" },
+        fell: { ...fell, label: "FELL TREE", id: "fell" },
         plant: {
-            ...plant, label: "AUFFORSTEN", id: "plant", cost: TREE_PLANT_COST,
+            ...plant, label: "AFFOREST", id: "plant", cost: TREE_PLANT_COST,
             species: Array.isArray(parcel?.planting) ? parcel.planting : [],
             foreign: Array.isArray(parcel?.plantingForeign) ? parcel.plantingForeign : [],
         },
         gather: {
             ok: Boolean(parcel?.forest),
-            label: gatherAvailable ? "SAMMELN · " + gatherAvailable + " REIF" : "SAMMELN",
+            label: gatherAvailable ? "GATHER · " + gatherAvailable + " RIPE" : "GATHER",
             id: "gather", available: gatherAvailable,
         },
         hedge: { ...hedge, id: "hedge" },
         medicine: {
-            ok: hasMedicine, id: "medicine", label: "HEILMITTEL",
-            reason: hasMedicine ? "" : "Erst Kräuter sammeln",
+            ok: hasMedicine, id: "medicine", label: "MEDICINE",
+            reason: hasMedicine ? "" : "Gather herbs first",
         },
         firebreak: { ...firebreak, id: "firebreak" },
-        clearStump: { ...stump, id: "clearStump", label: "STUMPF RODEN" },
+        clearStump: { ...stump, id: "clearStump", label: "CLEAR STUMP" },
     };
 }
 
@@ -927,8 +927,8 @@ export function treeVegetationSummary(x = null, y = null) {
         return parcel.summary + " · " + parcel.activeCount + "/" + TREE_VEGETATION_REQUIREMENTS.length;
     }
     const pulse = treeVegetationPulse();
-    return "Bäume & Vegetation · " + pulse.felled + " gefällt · " + pulse.stumps + " Stümpfe · " +
-        pulse.planted + " Setzlinge · " + pulse.hedges + " Hecken · " + pulse.tiles + " Parzellen";
+    return "Trees & vegetation · " + pulse.felled + " felled · " + pulse.stumps + " stumps · " +
+        pulse.planted + " seedlings · " + pulse.hedges + " hedgerows · " + pulse.tiles + " plots";
 }
 
 export function serializeTreeVegetation() {

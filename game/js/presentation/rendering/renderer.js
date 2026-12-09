@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════
-//  RENDERER — Haupt-Render-Pipeline mit Zoom-Levels
+//  RENDERER — main render pipeline with zoom levels
 // ═══════════════════════════════════════════════════════════════
 
 import { CELL } from '../../core/config.js';
@@ -335,7 +335,7 @@ export function drawWorld() {
     // painted live.
     drawWaterMotion(ctx, canvas, camera, zoom, opticalTime, opticalBudget);
 
-    // ── Entities (sortiert nach Y für Pseudo-Tiefe) ──────────
+    // ── Entities (sorted by Y for pseudo-depth) ──────────
     const cellPx = CELL * zoom;
     const margin = cellPx * 4;
     const left = camera.x - margin;
@@ -363,7 +363,7 @@ export function drawWorld() {
     resetEntityLodBlends();
     resetBuildingShadowPaints();
     visibleEntitiesCache.forEach(entity => {
-        // Nur sichtbare (explored) Entities
+        // Only visible (explored) entities
         const ex = Math.floor(entity.x);
         const ey = Math.floor(entity.y);
         if (ex >= 0 && ey >= 0 && state.explored[ex] && state.explored[ex][ey]) {

@@ -176,7 +176,7 @@ async function sheet(season) {
                 <span>${row.season.toUpperCase()} · DAY ${row.day} · ${row.source}</span>
             </figcaption>
         </figure>`).join("");
-    await sheetPage.setContent(`<!doctype html><html lang="de"><head><meta charset="utf-8"><style>
+    await sheetPage.setContent(`<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
         *{box-sizing:border-box}body{margin:0;background:#17130e;color:#ead7ae;font:14px/1.35 Georgia,serif}
         header{padding:22px 26px 10px;border-bottom:1px solid #5b4a33}
         h1{margin:0;font:700 24px/1.1 Georgia,serif;letter-spacing:.08em;color:#f2dfb7}

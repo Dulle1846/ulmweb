@@ -1,4 +1,4 @@
-# Mischwälder (1.2.3)
+# Mixed Forests (1.2.3)
 
 The mixed-forest phase extends the shared woodland model in
 [`world/forest-ecology.js`](../js/world/forest-ecology.js). It does not add a

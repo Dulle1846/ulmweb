@@ -51,8 +51,8 @@ function rich(overrides = {}) {
     const base = {
         forest: true, x: 14, y: 11, seed: 20261126,
         type: "oakwood", formation: "oakwood",
-        regionalType: { key: "temperate-broadleaf", label: "Sommergrüner Laubmischwald" },
-        regionalLabel: "Sommergrüner Laubmischwald",
+        regionalType: { key: "temperate-broadleaf", label: "Temperate Broadleaf Forest" },
+        regionalLabel: "Temperate Broadleaf Forest",
         regionalEffects: { fauna: 1.1, forage: 1.05, work: 1 },
         ageClass: "ancient", canopy: 0.86, density: 0.82,
         moisture: 0.7, wetness: 0.74, temperature: 0.55, height: 0.32,
@@ -159,7 +159,7 @@ test("the field guide expands all thirty points with live facts and field notes"
 });
 
 test("091 regional deer follow the regional forest and climate", () => {
-    const boreal = ecology(rich({ regionalType: { key: "boreal-taiga", label: "Borealer Nadelwald" }, species: [{ id: "spruce", weight: 1 }] }));
+    const boreal = ecology(rich({ regionalType: { key: "boreal-taiga", label: "Boreal Conifer Forest" }, species: [{ id: "spruce", weight: 1 }] }));
     assert.equal(boreal.deer.species[0].id, "moose");
     const temperate = ecology(rich());
     assert.deepEqual(temperate.deer.species.map(entry => entry.id), ["red-deer", "roe-deer", "fallow-deer"]);
@@ -167,7 +167,7 @@ test("091 regional deer follow the regional forest and climate", () => {
     assert.equal(mediterranean.deer.species[0].id, "fallow-deer");
     const tropical = ecology(rich({ tropical: {}, regionalType: { key: "tropical-rainforest", label: "Tropischer Regenwald" } }));
     assert.equal(tropical.deer.species[0].id, "red-brocket");
-    const savanna = ecology(rich({ regionalType: { key: "miombo", label: "Miombo-Wald" } }));
+    const savanna = ecology(rich({ regionalType: { key: "miombo", label: "Miombo Woodland" } }));
     assert.equal(savanna.deer.species[0].id, "greater-kudu");
     assert.equal(new Set(temperate.deer.species.map(entry => entry.id)).size, 3);
     assert.ok(temperate.deer.densityPer100Ha > 2);

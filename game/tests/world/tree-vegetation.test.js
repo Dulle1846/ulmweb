@@ -47,7 +47,7 @@ test("the 1.3 manifest names all fifteen requested tree and vegetation points", 
     );
     for (const point of TREE_VEGETATION_REQUIREMENTS) {
         assert.ok(point.label.length > 4, point.id + " needs an English label");
-        assert.ok(point.labelDe.length > 4, point.id + " needs a German label");
+        assert.ok(point.labelDe.length > 4, point.id + " needs a display label");
         assert.ok(point.group.length > 2, point.id + " needs a group");
     }
     assert.equal(TREE_VEGETATION_REQUIREMENTS.find(entry => entry.id === "1.3.7").key, "leaf-change");
@@ -152,7 +152,7 @@ test("the understory follows the season and names what is ready to gather", () =
     assert.ok(summer.understory.rarePlants.some(plant => plant.available));
     assert.ok(winter.understory.rarePlants.some(plant => plant.available === false));
     for (const plant of winter.understory.rarePlants) {
-        assert.match(plant.seasonLabel, /Saison|sammelbar/);
+        assert.match(plant.seasonLabel, /season|gather/i);
     }
     assert.ok(summer.seasonalGoods.length >= 1);
 });
@@ -176,7 +176,7 @@ test("planting recommendations are native, soil-aware and established-aware", ()
     }));
     assert.equal(established.establishedCount, 5);
     assert.equal(established.established[0].species, "oak");
-    assert.ok(established.planting.some(entry => entry.id === "oak" && entry.note === "Bereits gepflanzt"));
+    assert.ok(established.planting.some(entry => entry.id === "oak" && entry.note === "Already planted"));
     assert.ok(established.requirements.includes(10));
     assert.equal(established.soil.effect.humus, 0.05);
 });
@@ -228,6 +228,6 @@ test("a real shared stand can be read without a second ecology model", () => {
     assert.ok(parcel.canopy.every(entry => entry.percent >= 0));
     assert.ok(parcel.requirements.length > 0);
     for (const plant of RARE_UNDERSTORY) {
-        assert.match(plant.labelDe, /[A-Za-zÄÖÜäöüß]/);
+        assert.match(plant.labelDe, /\p{L}/u);
     }
 });

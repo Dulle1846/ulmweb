@@ -1,6 +1,6 @@
 # Geology and Soil — 1.4
 
-**Spec:** `1.4.1–1.4.10` · **Runtime:** `world/geology.js`, `systems/geology.js` · **Survey:** Explore → `1.4 · GEOLOGIE UND BODEN` · **Persistence:** bounded geology ledger v3 (optional on old saves; v1 and v2 migrate in place) · **Version:** `3.105.0`
+**Spec:** `1.4.1–1.4.10` · **Runtime:** `world/geology.js`, `systems/geology.js` · **Survey:** Explore → `1.4 · GEOLOGY AND SOIL` · **Persistence:** bounded geology ledger v3 (optional on old saves; v1 and v2 migrate in place) · **Version:** `3.105.0`
 
 ## What this layer is
 
@@ -58,26 +58,26 @@ checkerboard. Within an area the mixture is deterministic and each area carries
 its own fertility factor (`0.82–1.14`), so two loam fields need not be equally
 good.
 
-| Soil | German | Fertility | Drainage | Bearing | Erosion | pH | Character |
-|---|---|---|---|---|---|---|---|
-| loam | Lehm | 0.86 | 0.55 | 0.62 | 0.38 | 6.6 | Balanced crumb, workable and solid |
-| clay | Ton | 0.62 | 0.18 | 0.48 | 0.30 | 6.1 | Heavy, waterlogged, good brick clay |
-| sand | Sand | 0.42 | 0.92 | 0.55 | 0.72 | 5.7 | Dry, nutrient-poor, wind-blown |
-| gravel | Kies | 0.22 | 1.00 | 0.82 | 0.55 | 6.8 | Bearing ground, little arable value |
-| rock | Fels | 0.08 | 0.95 | 1.00 | 0.15 | 6.9 | Highest bearing, slowest to build |
-| silt | Schluff | 0.94 | 0.48 | 0.45 | 0.58 | 6.8 | Best arable soil, soft and flood-prone |
-| peat | Torf | 0.35 | 0.10 | 0.16 | 0.20 | 4.3 | Deep organic moor, very poor bearing |
-| chalk | Kalk | 0.55 | 0.86 | 0.88 | 0.30 | 7.9 | Karst soil, dry and hard, cave-bearing |
-| sandy-loam | Sandiger Lehm | 0.66 | 0.78 | 0.60 | 0.60 | 6.3 | Warm early soil, nutrient-poor |
-| silty-clay | Schluffton | 0.78 | 0.28 | 0.40 | 0.42 | 6.5 | Rich but staunass, needs drainage |
-| rendzina | Rendzina | 0.64 | 0.72 | 0.80 | 0.34 | 7.4 | Thin, warm soil over limestone |
-| podzol | Podsol | 0.38 | 0.74 | 0.52 | 0.46 | 4.8 | Acid forest soil, responds to lime |
-| chernozem | Tschernosem | 0.98 | 0.58 | 0.66 | 0.26 | 6.9 | Deep black earth, the best arable land |
-| saline | Salzboden | 0.24 | 0.60 | 0.58 | 0.62 | 8.1 | Salt crust, poor germination |
-| laterite | Laterit | 0.30 | 0.66 | 0.70 | 0.50 | 5.2 | Iron-rich, acid, crusts after clearing |
-| volcanic-ash | Vulkanasche | 0.74 | 0.64 | 0.54 | 0.44 | 6.4 | Mineral-rich, loose, erodible |
-| marl | Mergel | 0.68 | 0.40 | 0.64 | 0.36 | 7.2 | Calcareous, binds water, makes cement |
-| alluvium | Auelehm | 0.92 | 0.62 | 0.42 | 0.48 | 6.7 | Young river deposit, renewed each flood |
+| Soil | Fertility | Drainage | Bearing | Erosion | pH | Character |
+|---|---|---|---|---|---|---|
+| loam | 0.86 | 0.55 | 0.62 | 0.38 | 6.6 | Balanced crumb, workable and solid |
+| clay | 0.62 | 0.18 | 0.48 | 0.30 | 6.1 | Heavy, waterlogged, good brick clay |
+| sand | 0.42 | 0.92 | 0.55 | 0.72 | 5.7 | Dry, nutrient-poor, wind-blown |
+| gravel | 0.22 | 1.00 | 0.82 | 0.55 | 6.8 | Bearing ground, little arable value |
+| rock | 0.08 | 0.95 | 1.00 | 0.15 | 6.9 | Highest bearing, slowest to build |
+| silt | 0.94 | 0.48 | 0.45 | 0.58 | 6.8 | Best arable soil, soft and flood-prone |
+| peat | 0.35 | 0.10 | 0.16 | 0.20 | 4.3 | Deep organic moor, very poor bearing |
+| chalk | 0.55 | 0.86 | 0.88 | 0.30 | 7.9 | Karst soil, dry and hard, cave-bearing |
+| sandy-loam | 0.66 | 0.78 | 0.60 | 0.60 | 6.3 | Warm early soil, nutrient-poor |
+| silty-clay | 0.78 | 0.28 | 0.40 | 0.42 | 6.5 | Rich but staunass, needs drainage |
+| rendzina | 0.64 | 0.72 | 0.80 | 0.34 | 7.4 | Thin, warm soil over limestone |
+| podzol | 0.38 | 0.74 | 0.52 | 0.46 | 4.8 | Acid forest soil, responds to lime |
+| chernozem | 0.98 | 0.58 | 0.66 | 0.26 | 6.9 | Deep black earth, the best arable land |
+| saline | 0.24 | 0.60 | 0.58 | 0.62 | 8.1 | Salt crust, poor germination |
+| laterite | 0.30 | 0.66 | 0.70 | 0.50 | 5.2 | Iron-rich, acid, crusts after clearing |
+| volcanic-ash | 0.74 | 0.64 | 0.54 | 0.44 | 6.4 | Mineral-rich, loose, erodible |
+| marl | 0.68 | 0.40 | 0.64 | 0.36 | 7.2 | Calcareous, binds water, makes cement |
+| alluvium | 0.92 | 0.62 | 0.42 | 0.48 | 6.7 | Young river deposit, renewed each flood |
 
 Every soil also exposes a real mixture of **clay, sand, gravel, rock, silt,
 organic matter and chalk**. The survey draws all seven fractions; they sum to
@@ -126,11 +126,11 @@ Five treatments are real, paid actions with a cooldown and an aging effect:
 
 | Treatment | Cost | Effect |
 |---|---|---|
-| Kalken | 10 stone + 3 gold | raises pH, unlocks locked nutrients |
-| Kompostieren | 12 food + 2 gold | raises nitrogen, phosphorus, humus and water storage |
-| Mergeln | 6 stone + 2 gold | raises pH and binds clay; also a natural cement input |
-| Gipsen | 6 gold | lowers salinity and loosens a sodic crust |
-| Gründüngen | 8 food + 3 gold | raises nitrogen and humus, lowers compaction and erosion |
+| Liming | 10 stone + 3 gold | raises pH, unlocks locked nutrients |
+| Composting | 12 food + 2 gold | raises nitrogen, phosphorus, humus and water storage |
+| Marling | 6 stone + 2 gold | raises pH and binds clay; also a natural cement input |
+| Gypsum dressing | 6 gold | lowers salinity and loosens a sodic crust |
+| Green manuring | 8 food + 3 gold | raises nitrogen and humus, lowers compaction and erosion |
 
 A treatment is strongest in the first two years, fades by year five and is gone
 by year nine. The panel measures the result immediately (`pH 6.15 → 7.34`), and
@@ -168,7 +168,7 @@ compendium. Prospecting records them as well, plus the mineral and cave type.
 Erosion is derived from the local slope, the soil's erodibility, rainfall
 (moisture), vegetation cover, a player hedge, a terrace, drainage and the
 province's own erosion tendency. It is reported as a risk (`0–1`), a level
-(`stabil / leicht / mittel / stark`) and centimetres of topsoil per year. Steep
+(`stable / light / moderate / strong`) and centimetres of topsoil per year. Steep
 sand or badlands ground erodes; flat peat and protected woodland do not.
 
 Hedges from the 1.3 layer lower erosion through their real cover and
@@ -179,7 +179,7 @@ cover and recovers by about 6 % a year. No map-wide erosion simulation runs.
 ## Flood plains
 
 A flood plain is low ground with a wet province or high moisture. The profile
-reports risk, depth, return period and a German level. A flood is a **regional
+reports risk, depth, return period and a severity level. A flood is a **regional
 event**, not a per-farm dice roll: every field in the same eight-tile river block
 sees the same water in the same year (risk × 0.65, or × 0.35 when drained).
 
@@ -224,7 +224,7 @@ for an ore mine, or 12 gold + 8 wood for a quarry. A works has:
 
 Production pays the existing treasury once a year. A neglected works below 22 %
 condition can collapse; a collapse seals the works, stops production and writes
-a hazard entry. Instandsetzung restores condition for a small material cost.
+a hazard entry. Repair restores condition for a small material cost.
 Manual mining is blocked while an active works serves the tile. This is the
 difference between a one-off raid on a seam and a real mining settlement.
 
@@ -237,7 +237,7 @@ bat cavern, karst spring and sulfur vent. The profile names the kind, length,
 depth, stability and a chain of three to seven authored chambers with their own
 depth, segment length, hazard and possible find.
 
-Prospection surveys the cave. Each **Höhlenfahrt** costs 12 food + 8 gold + 4
+Prospection surveys the cave. Each **cave expedition** costs 12 food + 8 gold + 4
 wood, maps exactly one chamber and can recover a mineral (paid into the existing
 treasury), a fossil or groundwater. A rockfall is a real risk scaled by the
 chamber hazard: it costs the load, not the life, and the chamber still becomes
@@ -247,26 +247,26 @@ recovered finds.
 
 ## Geological regions
 
-| Region | German | Typical soils | Signature deposits | Character |
-|---|---|---|---|---|
-| river-plain | Auenebene | silt, loam, alluvium, clay | sand, gravel, groundwater | fresh alluvium, high flood risk |
-| loess-plateau | Lössplateau | loam, silt, chernozem | clay, sand, phosphate | deep, very fertile, slope erosion |
-| clay-basin | Tonbecken | clay, silty clay, silt, peat | clay, peat, salt | heavy, waterlogged brick country |
-| sandstone-upland | Sandstein-Hochland | sand, rock, sandy loam | sand, stone, flint, ochre | layered rock, fissures, old salt |
-| limestone-karst | Kalkkarst | chalk, rendzina, rock | stone, limestone, marble, lead | caves, sinkholes, dry hard soil |
-| granite-highland | Granit-Hochland | rock, gravel, podzol | stone, quartz, tin, gold, gems | hard ridges, precious veins |
-| volcanic-belt | Vulkanischer Gürtel | rock, ash, gravel | basalt, sulfur, obsidian, copper | lava tubes, ash soils |
-| coastal-dunes | Küstendünen | sand, sandy loam, saline | sand, salt, shells | wind-blown, salty, erodible |
-| glacial-till | Glaziale Grundmoräne | loam, gravel, clay | gravel, clay, stone, amber | boulders and heavy till |
-| marsh-basin | Moorbecken | peat, silty clay, silt | peat, bog iron, groundwater | deep peat, very poor bearing |
-| arid-badlands | Trockene Badlands | sand, gravel, saline | salt, gypsum, copper, ochre | cut gullies, flash floods |
-| tundra-shield | Tundra-Schild | rock, gravel, podzol, peat | stone, copper, nickel, iron | permafrost, frost-patterned rock |
-| coal-measures | Kohleflözlandschaft | clay, loam, podzol | coal, lignite, iron, kaolin | seams, shale and old pits |
-| salt-flats | Salzsteppe | saline, sand, clay | salt, potash, gypsum, phosphate | white crusts, swelling ground |
-| basalt-plateau | Basaltplateau | ash, rock, loam | basalt, obsidian, jade, copper | columnar lava, hidden grottoes |
-| fjord-coast | Fjordküste | loam, gravel, rock, podzol | stone, slate, groundwater | steep walls, deep water, slate |
-| river-delta | Flussdelta | alluvium, silt, clay, peat | sand, clay, amber, phosphate | new land, deep peat, amber beds |
-| ore-mountains | Erzgebirge | rock, podzol, gravel | silver, zinc, lead, cobalt, nickel | old lodes, hard country |
+| Region | Typical soils | Signature deposits | Character |
+|---|---|---|---|
+| river-plain | silt, loam, alluvium, clay | sand, gravel, groundwater | fresh alluvium, high flood risk |
+| loess-plateau | loam, silt, chernozem | clay, sand, phosphate | deep, very fertile, slope erosion |
+| clay-basin | clay, silty clay, silt, peat | clay, peat, salt | heavy, waterlogged brick country |
+| sandstone-upland | sand, rock, sandy loam | sand, stone, flint, ochre | layered rock, fissures, old salt |
+| limestone-karst | chalk, rendzina, rock | stone, limestone, marble, lead | caves, sinkholes, dry hard soil |
+| granite-highland | rock, gravel, podzol | stone, quartz, tin, gold, gems | hard ridges, precious veins |
+| volcanic-belt | rock, ash, gravel | basalt, sulfur, obsidian, copper | lava tubes, ash soils |
+| coastal-dunes | sand, sandy loam, saline | sand, salt, shells | wind-blown, salty, erodible |
+| glacial-till | loam, gravel, clay | gravel, clay, stone, amber | boulders and heavy till |
+| marsh-basin | peat, silty clay, silt | peat, bog iron, groundwater | deep peat, very poor bearing |
+| arid-badlands | sand, gravel, saline | salt, gypsum, copper, ochre | cut gullies, flash floods |
+| tundra-shield | rock, gravel, podzol, peat | stone, copper, nickel, iron | permafrost, frost-patterned rock |
+| coal-measures | clay, loam, podzol | coal, lignite, iron, kaolin | seams, shale and old pits |
+| salt-flats | saline, sand, clay | salt, potash, gypsum, phosphate | white crusts, swelling ground |
+| basalt-plateau | ash, rock, loam | basalt, obsidian, jade, copper | columnar lava, hidden grottoes |
+| fjord-coast | loam, gravel, rock, podzol | stone, slate, groundwater | steep walls, deep water, slate |
+| river-delta | alluvium, silt, clay, peat | sand, clay, amber, phosphate | new land, deep peat, amber beds |
+| ore-mountains | rock, podzol, gravel | silver, zinc, lead, cobalt, nickel | old lodes, hard country |
 
 The survey prints the current province and up to four neighbouring provinces
 with their soils, specialty and distance. `1.4.9` is therefore visible on one
@@ -295,7 +295,7 @@ screen, not only in the data model.
 - solid rock is slower to cut but needs less preparation;
 - the building register and the geology survey show the same foundation note.
 
-## Veredelung, Handel und Ereignisse (3.105.0)
+## Refining, trade and events (3.105.0)
 
 ### One annual output, three stages
 
@@ -329,7 +329,7 @@ pass, field-day or annual muster, not per frame.
 
 ### Regional trade
 
-One **HANDEL** deck lists up to eight offers from the four nearest geological
+One **TRADE** deck lists up to eight offers from the four nearest geological
 provinces. Each offer names a mineral the neighbour actually deposits, its
 import and export price, and whether the home province also carries it. A
 contract runs ten years, up to four at once, and delivers once per year. Imports
@@ -409,8 +409,8 @@ The repeatable loop is deliberately layered:
 
 ## Player flow
 
-1. Open **Explore** and scroll to `1.4 · GEOLOGIE UND BODEN`.
-2. The **ÜBERSICHT** deck keeps the original ten-point proof, the soil mixture,
+1. Open **Explore** and scroll to `1.4 · GEOLOGY AND SOIL`.
+2. The **OVERVIEW** deck keeps the original ten-point proof, the soil mixture,
    fertility, erosion, flood risk, province, groundwater, bearing, foundation,
    deposit, cave and the four field actions.
 3. **BODEN** shows the eight chemistry readings and the five treatments.
@@ -419,7 +419,7 @@ The repeatable loop is deliberately layered:
 5. **BERGWERKE** shows a permanent works, its output, condition, level, reserve,
    chain, mode, security and chronicle, and offers the chain/renaturation
    actions.
-6. **HÖHLEN** shows the chamber chain, mapped fraction, finds, cave depth and
+6. **CAVES** shows the chamber chain, mapped fraction, finds, cave depth and
    the next expedition or deep dig.
 7. **HANDEL** shows neighbour offers, annual prices, running contracts, their
    delivered/missed record and the trade chronicle.

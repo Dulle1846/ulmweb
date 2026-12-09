@@ -1,123 +1,123 @@
-# Waldkultur, Religion, Gesellschaft und Wissen · 1.2.23.1.181–210
+# Forest Culture, Religion, Society and Knowledge · 1.2.23.1.181–210
 
-**Status:** implementiert, verdrahtet und live als Spielerdurchlauf geprüft (v3.80.1)
-**Datenmodell:** `js/world/forest-culture.js`
-**Laufzeit:** `js/systems/forest-culture.js`
-**Hain-Schutz:** `js/world/sacred-groves.js` (gelesen von Ernte, Jagd und Feuerwehr)
-**Browser-Referenz:** `npm run test:forest-industry-ui`
+**Status:** implemented, wired and checked live as a player run (v3.80.1)
+**Data model:** `js/world/forest-culture.js`
+**Runtime:** `js/systems/forest-culture.js`
+**Grove protection:** `js/world/sacred-groves.js` (read by harvest, hunting and fire watch)
+**Browser reference:** `npm run test:forest-industry-ui`
 
-Die dreißig Punkte sind **eine Kulturschicht über dem vorhandenen Wald**, kein
-zweiter Wirtschafts-, Währungs- oder Bevölkerungs-Simulator. Jeder regionale
-Waldtyp hat seine eigene Kultur. Die Profile werden deterministisch aus den
-sechzig bestehenden `REGIONAL_FOREST_TYPES` abgeleitet: dieselbe Welt, dieselbe
-Region und derselbe Typ ergeben immer denselben Geist, denselben heiligen Baum,
-dieselbe Arbeitstechnik, dasselbe Tabu, dieselben Namen und dasselbe Lied.
-Alte Saves laden unverändert; alle neuen Felder liegen additiv unter
-`state.economy.productionChains.forestCulture` und werden beim ersten Zugriff
-normalisiert. Seit **Schema v2** kommen Jahresfeste, Opfergaben, Hain-Vitalität,
-Initianten, Lehrlinge, Eremitenbesuche, Schuljahre, Remedien und die
-Naturphilosophie-Doktrin hinzu.
+The thirty points are **one culture layer over the existing forest**, not a
+second economy, currency or population simulator. Every regional forest type
+has its own culture. The profiles are derived deterministically from the sixty
+existing `REGIONAL_FOREST_TYPES`: the same world, the same region and the same
+type always produce the same spirit, the same sacred tree, the same work
+technique, the same taboo, the same names and the same song. Old saves load
+unchanged; all new fields sit additively under
+`state.economy.productionChains.forestCulture` and are normalised on first
+access. Since **schema v2** annual festivals, offerings, grove vitality,
+initiates, apprentices, hermit visits, school years, remedies and the natural
+philosophy doctrine are added.
 
-## Vertiefung 3.80.0
+## Deepening 3.80.0
 
-Die dreißig Punkte sind keine Liste von Schaltern. Sie bilden einen Jahreslauf:
+The thirty points are not a list of switches. They form an annual course:
 
-- **Der Hain lebt.** Jeder Hain hat eine regionale Eigenschaft (`refuge`,
-  `mast`, `spring`), Vitalität, Alter und einen Pflegestand. `TEND GROVE` kostet
-  2 Nahrung und stellt 8 Vitalität und 6 Hingabe wieder her; ein Jahr ohne
-  Pflege kostet 1 Vitalität. Vitalität fließt in Forage, Jagd, Feld, Weide und
-  Medizin. Der Hain bleibt eine echte, geschützte Waldkachel.
-- **Das Jahr hat drei Feste.** Frühling, Holzschlag und Ernte haben eigene
-  Jahreszeiten, Kosten und Wirkungen. Jedes Fest ist einmal pro Jahr verfügbar
-  und wird im Kulturledger als eigener Jahreseintrag geführt. Der Waldkalender
-  zeigt Blüte-, Jagd- und Fällfenster und verändert die bestehenden
-  Sammel-, Jagd- und Holzfaktoren.
-- **Drei Gaben, drei Wirkungen.** Honig, Kräuter und Pilze kommen aus dem echten
-  Waldlager. Honig hebt Gunst, Hingabe und Moral; Kräuter füllen den
-  Medizinspeicher der Klinik; Pilze heben Moral und Forschung. Eine Gabe pro
-  Jahreszeit, die regionale Vorliebe gibt einen kleinen Bonus.
-- **Sechs Wissensarten.** `COLLECT WOODLORE` speichert Märchen, Sage,
-  Arbeitslied, Omen, Brauch und Kräuternotiz. Das Archiv ist auf 60 Einträge
-  begrenzt; jede Art hat ein eigenes Label im Atlas.
-- **Eremit, Schule, Remedien.** Ein Tiefwaldschrein beherbergt einen Eremiten
-  und liefert einmal pro Jahr ein regionales Omen. Die Waldschule (3 Nahrung,
-  6 Gold) bildet zwei Lehrlinge aus und erhöht Forschung, Gunst und den
-  Wissensfaktor. Kräuterkundige Heilerinnen brauen mit Kräuterkunde saisonal
-  Remedien und füllen den echten Medizinspeicher.
-- **Naturphilosophie als Doktrin.** Die Abschlusstechnik schaltet eine
-  einmal jährlich wählbare Doktrin frei: `balance`, `refuge` oder `provision`.
-  Jede tauscht reale Forage-, Jagd-, Feld-, Holz- und Kohlefaktoren gegeneinander.
-- **Initiation und Lehre.** Das Jagdritual erzeugt zwei benannte Initianten pro
-  Jahr (Cap 24), die den Jagdfaktor stärken; die Waldschule erzeugt zwei
-  Lehrlinge pro Jahr, die den Wissensfaktor stärken.
+- **The grove lives.** Every grove has a regional trait (`refuge`, `mast`,
+  `spring`), vitality, age and a care state. `TEND GROVE` costs 2 food and
+  restores 8 vitality and 6 devotion; a year without care costs 1 vitality.
+  Vitality flows into forage, hunting, field, pasture and medicine. The grove
+  stays a real, protected forest tile.
+- **The year has three festivals.** Spring, woodcut and harvest have their own
+  seasons, costs and effects. Each festival is available once per year and is
+  kept in the culture ledger as its own annual entry. The forest calendar shows
+  blossom, hunting and felling windows and changes the existing gathering,
+  hunting and wood factors.
+- **Three gifts, three effects.** Honey, herbs and mushrooms come from the real
+  forest warehouse. Honey raises favour, devotion and morale; herbs fill the
+  clinic's medicine store; mushrooms raise morale and research. One gift per
+  season, and the regional preference gives a small bonus.
+- **Six kinds of knowledge.** `COLLECT WOODLORE` stores fairy tale, legend, work
+  song, omen, custom and herb note. The archive is capped at 60 entries; each
+  kind has its own label in the Atlas.
+- **Hermit, school, remedies.** A deep-forest shrine houses a hermit and
+  supplies one regional omen per year. The forest school (3 food, 6 gold) trains
+  two apprentices and raises research, favour and the knowledge factor.
+  Herbalist healers brew seasonal remedies with herb lore and fill the real
+  medicine store.
+- **Natural philosophy as doctrine.** The final technology unlocks a doctrine
+  chosen once a year: `balance`, `refuge` or `provision`. Each trades real
+  forage, hunting, field, wood and charcoal factors against one another.
+- **Initiation and teaching.** The hunting rite creates two named initiates per
+  year (cap 24) who strengthen the hunting factor; the forest school creates two
+  apprentices per year who strengthen the knowledge factor.
 
-## Der Spielerpfad
+## The player path
 
-1. **Heimatwald lesen.** Der Forest Atlas zeigt Kulturprofil, Geist, heiligen
-   Baum, Tabu, Arbeitstechnik, Jagdregel, Philosophie, Wege, Fest und Kalender.
-   Das Profil kommt aus dem echten Bestand am Schrein, nicht aus einer
-   allgemeinen Tabelle.
-2. **Hain weihen.** Ein fertiger Schrein neben lebendigem Wald erlaubt
-   `DEDICATE GROVE` (12 Holz, 8 Gold). Die Aktion wählt eine echte Waldkachel,
-   speichert sie als Hain und entzieht sie jedem Holzeinschlag, jeder Durch-
-   forstung, jedem Feuerwehrschnitt und jeder Jagd.
-3. **Rituale halten.** Drei Gaben verbrauchen zwei echte gesammelte Waldgüter
-   (Honig, Kräuter oder Pilze) und haben unterschiedliche Wirkungen. Drei
-   Jahresfeste (Frühling, Holzschlag, Ernte) haben eigene Jahreszeiten und
-   Kosten. Jagdritual und Baumhochzeit sind je einmal pro Jahr verfügbar; alle
-   Aktionen schreiben in Chronik, Legitimität und Politik.
-4. **Hain pflegen.** `TEND GROVE` kostet 2 Nahrung und stellt Vitalität und
-   Hingabe wieder her. Trait, Vitalität, Alter und Pflegejahr stehen auf der
-   Hainkarte; die Vitalität verändert die echten Kulturfaktoren.
-5. **Recht setzen.** Ein Förster verwaltet das Waldrecht. `BALANCE`, `COMMONS`,
-   `HUNTING` oder `TIMBER` ändern die realen Ernte-, Jagd-, Feld-, Weide- und
-   Holzfaktoren. Das Recht wechselt höchstens einmal pro Jahr.
-6. **Konflikte schlichten.** Ein Hain neben Holzrecht, jagende Parteien oder
-   commons-/Köhler-Ansprüche erzeugen benannte Konflikte. `MEDIATE` kostet
-   6 Gold und senkt die Spannung; offene Konflikte drücken jede Jahresbilanz.
-7. **Wissen und Handwerk.** `COLLECT WOODLORE` speichert sechs Wissensarten der
-   Heimatregion. Eremit, Waldschule und Remedien sind eigene Aktionen mit
-   echten Kosten und Wirkungen. Der Forschungszweig **Woodland** schaltet
-   Forstwirtschaft, Kräuterkunde, Naturastronomie, Kartographie und
-   Naturphilosophie frei; die Philosophie öffnet die Doktrinwahl. Nach dem
-   Sammeln können Kinder regionale Baum- und Tiernamen erhalten.
+1. **Read the home forest.** The Forest Atlas shows culture profile, spirit,
+   sacred tree, taboo, work technique, hunting rule, philosophy, paths, festival
+   and calendar. The profile comes from the real stand at the shrine, not from a
+   general table.
+2. **Dedicate a grove.** A finished shrine next to living forest allows
+   `DEDICATE GROVE` (12 wood, 8 gold). The action chooses a real forest tile,
+   saves it as a grove and removes it from every timber cut, every thinning,
+   every fire-watch cut and every hunt.
+3. **Hold rituals.** Three gifts consume two real gathered forest goods (honey,
+   herbs or mushrooms) and have different effects. Three annual festivals
+   (spring, woodcut, harvest) have their own seasons and costs. Hunting rite and
+   tree wedding are each available once per year; all actions write into
+   chronicle, legitimacy and politics.
+4. **Tend the grove.** `TEND GROVE` costs 2 food and restores vitality and
+   devotion. Trait, vitality, age and care year stand on the grove card;
+   vitality changes the real culture factors.
+5. **Set the law.** A forester administers the forest law. `BALANCE`, `COMMONS`,
+   `HUNTING` or `TIMBER` change the real harvest, hunting, field, pasture and
+   wood factors. The law changes at most once per year.
+6. **Settle conflicts.** A grove next to timber law, hunting parties or
+   commons/charcoal claims create named conflicts. `MEDIATE` costs 6 gold and
+   lowers the tension; open conflicts press on every annual balance.
+7. **Knowledge and craft.** `COLLECT WOODLORE` stores six kinds of knowledge of
+   the home region. Hermit, forest school and remedies are their own actions
+   with real costs and effects. The **Woodland** research branch unlocks
+   forestry, herb lore, natural astronomy, cartography and natural philosophy;
+   the philosophy opens the doctrine choice. After collecting, children can
+   receive regional tree and animal names.
 
-## Die dreißig Punkte
+## The thirty points
 
-| Punkt | Umsetzung | Live-Verbraucher |
+| Point | Implementation | Live consumer |
 | --- | --- | --- |
-| 181 Waldgeister und Baumgottheiten | Jeder der 60 Typen erhält einen eigenen Geist, heiligen Baum, Tabu, Fest und eine Philosophie; 12 Traditionen (boreal, gemäßigt, mediterran, Feucht, Gebirge, Küste, Savanne, tropisch, Mangrove, Bambus, Lorbeer, Wolkenwald) liefern das Grundmuster. | Atlasprofil, Hain-Gunst, Fest, Opfer |
-| 182 Heilige Haine | Echte Kacheln unter `forestCulture.groves`; zentrale Prüfung in `harvestForest`, `harvestForestGameAt`, Feuerwehr und kontrolliertem Brand. | `DEDICATE GROVE`, Hainkarte, Ernteschutz |
-| 183 Druiden und Waldpriester | `TYPE.SHRINE` ist jetzt echter Arbeitsplatz mit Job `druid`, einem Platz, Learning-Skill und Eintrag im Bevölkerungsregister. | Schrein, Rollenzensus, Gunst, Feste |
-| 184 Förster und Waldrecht | Nur ein arbeitender Förster darf das Recht setzen; Holzrecht, Jagd, Allmende und Ausgleich ändern echte Faktoren. | `setForestRights`, Atlas-Rechte, Ernte/Jagd/Feld |
-| 185 Köhler | Jede Forest Works im Modus `charcoal` zählt als Köhlergemeinschaft. Ab dem zweiten Kohlenmeiler steigt die Kohleausbeute begrenzt. | Rollenzensus, `runForestWorks`, Kohlepreis |
-| 186 Holzfäller | Regionale Arbeitstechnik und Tabu werden angezeigt; Haine und markierte Bäume sind aus dem Holzpfad entfernt. | Holzfäller-Zensus, Hain-Schutz, Atlas |
-| 187 Sammler | Der Kultur-Forage-Faktor fließt in die bestehende `gatherForestProducts`-Ausbeute; der Kalender nennt Blüte, Ernte und Jagd. | Sammeln, Kalender, Atlas |
-| 188 Jäger | Das Jagdritual öffnet die Saison; Jagdregel und Kalenderfenster werden angezeigt; der Kultur-Hunt-Faktor verstärkt die echte Jagdausbeute. | `processForestHunt`, `HUNT RITE` |
-| 189 Waldbauern | Betriebe in Waldnähe zählen als Waldbauern; der Agroforst-Faktor fließt in `ecotoneHarvestFactor` und damit in die echte Feldernte. | Felder, Rollenzensus, Pannage |
-| 190 Wanderhirten | Stablehands in Waldnähe zählen als Hirten; Allmende und Hain erhöhen die Masttage in `feedStableFromMast`. | Ställe, Pannage, Rollenzensus |
-| 191 Einsiedler und Waldklöster | Tiefwaldschreine zählen als Einsiedelei; ein Scriptorium in Reichweite macht daraus ein Waldkloster mit Forschungsgewicht. Der Eremit gibt einmal pro Jahr ein regionales Omen. | Rollenzensus, Forschung, Atlas, Omen |
-| 192 Hexen und Kräuterfrauen | Heilerinnen in Waldnähe zählen als Kräuterfrauen; ihr Anteil und Kräuterkunde verbessern den Medizin-Faktor. | Gesundheitspfad, Rollenzensus |
-| 193 Regionale Märchen | Jeder Typ hat ein eigenes Märchen mit Moral; `COLLECT WOODLORE` legt es in ein begrenztes Archiv. | Atlas, Chronik, Legacy |
-| 194 Sagen über verschwundene Wälder | Jede Region hat eine eigene Sage über einen verlorenen Wald oder alten Baum; sie wird mit dem Märchen gespeichert. | Woodlore-Archiv, Legacy |
-| 195 Lieder und Arbeitsgesänge | Jede Region nennt ein Arbeitslied mit Vers und Berufsbezug; das Lied wird mit dem Märchen gesammelt und im Atlas gezeigt. | Woodlore-Archiv, Kultur-Gunst |
-| 196 Waldkalender | Blüte-, Jagd-, Fäll- und Ruhefenster werden aus dem Regionalprofil abgeleitet und mit der aktuellen Jahreszeit markiert; das aktive Fenster verändert Sammel-, Jagd- und Holzfaktoren. | Atlas, Sammeln, Jagd, Holz |
-| 197 Feste | Drei Feste mit eigener Jahreszeit, eigenem Preis und eigener Wirkung: Frühling (8 Nahrung, 5 Gold), Holzschlag (5 Nahrung, 6 Gold) und Ernte (9 Nahrung, 6 Gold). Jedes ist einmal pro Jahr verfügbar. | Atlas, Politik, Chronik, Moral |
-| 198 Opfergaben | Drei Gaben aus dem echten Waldlager: Honig (Gunst, Hingabe, Moral), Kräuter (Gunst, Hingabe, Medizin) und Pilze (Gunst, Hingabe, Moral, Forschung). Eine Gabe pro Jahreszeit, regionale Vorliebe gibt Bonus. | Atlas, `state.forestGathering`, Hain, Klinik |
-| 199 Tabus gegen heilige Bäume | Das Tabu ist Teil des Profils; die zentrale Hainprüfung verhindert Fällen, Durchforsten, Feuerwehr und Jagd auf der Kachel. | `harvestForest`, Hainkarte |
-| 200 Jagdrituale und Initiationsriten | `HUNT RITE` kostet 4 Nahrung, ist einmal pro Jahr verfügbar, öffnet die Jagd mit erhöhtem Kulturfaktor und erzeugt zwei benannte Initianten (Cap 24). | `processForestHunt`, Moral, Atlas, Jagdfaktor |
-| 201 Baumhochzeiten | `TREE WEDDING` verlangt einen Hain und 10 Gold; Hingabe, Gunst, Legitimität und Klerus steigen, einmal pro Jahr. | Atlas, Politik, Legacy |
-| 202 Namensgebung | Nach gesammeltem Märchen oder Lied schlägt `forestCultureChildName` deterministisch einen regionalen Personen-, Baum- oder Tiernamen vor; Geburten übernehmen ihn. | `createChildFromParents`, Woodlore |
-| 203 Waldrecht | Vier Prioritäten mit echten Faktoren; nur Förster, nur einmal pro Jahr, mit politischer Wirkung. | Atlas, Ernte, Jagd, Feld, Pannage, Holz |
-| 204 Allmende | `COMMONS` erhöht Feld-, Weide- und Forage-Faktor, gibt Legitimität und Commons-Stimmen und wird als Dorfgemeinschaftsrecht protokolliert. | Felder, Ställe, Sammeln, Politik |
-| 205 Nutzungskonflikte | Holzrecht am Hain, Jagd gegen Herden, Allmende gegen Köhler und Holz gegen Waldbauern erzeugen benannte, begrenzte Konflikte; Mediation kostet Gold. | Atlas, Moral, Gunst, Politik |
-| 206 Waldbildung | `HOLD FOREST SCHOOL` kostet 3 Nahrung und 6 Gold, bildet zwei Lehrlinge aus und erhöht Forschung, Gunst und den Wissensfaktor; Förster, Kräuterfrauen oder Gelehrte lehren. | Forschung, Rollenzensus, Atlas |
-| 207 Kräuterkunde | `woodland-herb-lore` ist eine echte Technologie nach Forstwirtschaft und verbessert Forage und Medizin. | Forschung, Sammeln, Gesundheit |
-| 208 Naturastronomie | `woodland-astronomy` liest den Kalender, gibt bessere Opfergaben und ist Voraussetzung für Kartographie und Philosophie. | Forschung, Kalender, Opfer |
-| 209 Kartographie | `woodland-cartography` erhöht das Hainlimit und schreibt Wege und heilige Orte in den Atlas. | Forschung, Hainlimit, Atlas |
-| 210 Naturphilosophie | `woodland-natural-philosophy` ist die Abschlusstechnologie nach Astronomie und Kartographie; sie erhöht Forschung und Legitimität und schaltet die einmal jährliche Doktrin `balance`, `refuge` oder `provision` frei. | Forschung, Atlas, Politik, Kulturfaktoren |
+| 181 Forest spirits and tree deities | Each of the 60 types receives its own spirit, sacred tree, taboo, festival and a philosophy; 12 traditions (boreal, temperate, Mediterranean, wet, mountain, coast, savanna, tropical, mangrove, bamboo, laurel, cloud forest) supply the base pattern. | Atlas profile, grove favour, festival, offering |
+| 182 Sacred groves | Real tiles under `forestCulture.groves`; central check in `harvestForest`, `harvestForestGameAt`, fire watch and controlled burning. | `DEDICATE GROVE`, grove card, harvest protection |
+| 183 Druids and forest priests | `TYPE.SHRINE` is now a real workplace with job `druid`, one slot, learning skill and an entry in the population register. | Shrine, role census, favour, festivals |
+| 184 Foresters and forest law | Only a working forester may set the law; timber law, hunting, commons and balance change real factors. | `setForestRights`, Atlas rights, harvest/hunting/field |
+| 185 Charcoal burners | Every Forest Works in `charcoal` mode counts as a charcoal community. From the second charcoal clamp the charcoal yield rises in a bounded way. | Role census, `runForestWorks`, charcoal price |
+| 186 Woodcutters | Regional work technique and taboo are shown; groves and marked trees are removed from the wood path. | Woodcutter census, grove protection, Atlas |
+| 187 Gatherers | The culture forage factor flows into the existing `gatherForestProducts` yield; the calendar names blossom, harvest and hunting. | Gathering, calendar, Atlas |
+| 188 Hunters | The hunting rite opens the season; hunting rule and calendar window are shown; the culture hunt factor strengthens the real hunting yield. | `processForestHunt`, `HUNT RITE` |
+| 189 Forest farmers | Works near the forest count as forest farmers; the agroforestry factor flows into `ecotoneHarvestFactor` and thereby into the real field harvest. | Fields, role census, pannage |
+| 190 Nomadic herders | Stablehands near the forest count as herders; commons and grove raise the mast days in `feedStableFromMast`. | Stables, pannage, role census |
+| 191 Hermits and forest monasteries | Deep-forest shrines count as hermitages; a scriptorium in range turns them into a forest monastery with research weight. The hermit gives one regional omen per year. | Role census, research, Atlas, omen |
+| 192 Witches and herb women | Healers near the forest count as herb women; their share and herb lore improve the medicine factor. | Health path, role census |
+| 193 Regional fairy tales | Each type has its own fairy tale with a moral; `COLLECT WOODLORE` places it in a bounded archive. | Atlas, chronicle, legacy |
+| 194 Legends of vanished forests | Each region has its own legend of a lost forest or old tree; it is stored with the fairy tale. | Woodlore archive, legacy |
+| 195 Songs and work chants | Each region names a work song with verse and trade reference; the song is collected with the fairy tale and shown in the Atlas. | Woodlore archive, culture favour |
+| 196 Forest calendar | Blossom, hunting, felling and rest windows are derived from the regional profile and marked with the current season; the active window changes gathering, hunting and wood factors. | Atlas, gathering, hunting, wood |
+| 197 Festivals | Three festivals with their own season, price and effect: spring (8 food, 5 gold), woodcut (5 food, 6 gold) and harvest (9 food, 6 gold). Each is available once per year. | Atlas, politics, chronicle, morale |
+| 198 Offerings | Three gifts from the real forest warehouse: honey (favour, devotion, morale), herbs (favour, devotion, medicine) and mushrooms (favour, devotion, morale, research). One gift per season, regional preference gives a bonus. | Atlas, `state.forestGathering`, grove, clinic |
+| 199 Taboos against sacred trees | The taboo is part of the profile; the central grove check prevents felling, thinning, fire watch and hunting on the tile. | `harvestForest`, grove card |
+| 200 Hunting and initiation rites | `HUNT RITE` costs 4 food, is available once per year, opens hunting with a raised culture factor and creates two named initiates (cap 24). | `processForestHunt`, morale, Atlas, hunting factor |
+| 201 Tree weddings | `TREE WEDDING` requires a grove and 10 gold; devotion, favour, legitimacy and clergy rise, once per year. | Atlas, politics, legacy |
+| 202 Naming | After a collected fairy tale or song, `forestCultureChildName` deterministically proposes a regional person, tree or animal name; births adopt it. | `createChildFromParents`, woodlore |
+| 203 Forest law | Four priorities with real factors; only a forester, only once per year, with political effect. | Atlas, harvest, hunting, field, pannage, wood |
+| 204 Commons | `COMMONS` raises field, pasture and forage factor, gives legitimacy and commons votes and is recorded as village community law. | Fields, stables, gathering, politics |
+| 205 Use conflicts | Timber law at the grove, hunting against herds, commons against charcoal burners and wood against forest farmers create named, bounded conflicts; mediation costs gold. | Atlas, morale, favour, politics |
+| 206 Forest schooling | `HOLD FOREST SCHOOL` costs 3 food and 6 gold, trains two apprentices and raises research, favour and the knowledge factor; foresters, herb women or scholars teach. | Research, role census, Atlas |
+| 207 Herb lore | `woodland-herb-lore` is a real technology after forestry and improves forage and medicine. | Research, gathering, health |
+| 208 Natural astronomy | `woodland-astronomy` reads the calendar, gives better offerings and is a prerequisite for cartography and philosophy. | Research, calendar, offerings |
+| 209 Cartography | `woodland-cartography` raises the grove limit and writes paths and sacred places into the Atlas. | Research, grove limit, Atlas |
+| 210 Natural philosophy | `woodland-natural-philosophy` is the final technology after astronomy and cartography; it raises research and legitimacy and unlocks the once-yearly doctrine `balance`, `refuge` or `provision`. | Research, Atlas, politics, culture factors |
 
-## Zustand und Grenzen
+## State and limits
 
 ```js
 state.economy.productionChains.forestCulture = {
@@ -133,94 +133,90 @@ state.economy.productionChains.forestCulture = {
 }
 ```
 
-- **Kein Per-Frame-Aufwand.** `updateForestCulture()` läuft in der täglichen
-  Wirtschaft, macht aber nur bei einem Jahres- oder Saisonwechsel Arbeit. Die
-  Jahresbilanz liest Rollen, Gunst und Konflikte einmal; sie scannt keine
-  Kacheln und zieht keinen Zufall aus dem gemeinsamen Simulation-RNG.
-- **Kein zweiter Wald.** Haine sind Koordinaten auf der bestehenden
-  Ressourcenkarte. Die Prüfung liegt in `js/world/sacred-groves.js` und wird von
-  Ernte, Jagd und Feuerwehr gelesen. Natürliche Störungen bleiben Teil der
-  bestehenden Sukzession; menschliche Eingriffe werden um den Hain herum
-  geführt.
-- **Keine neue Währung.** Gunst, Hingabe und Kulturfaktoren sind abgeleitete
-  Skalare. Opfer und Feste verbrauchen vorhandene Güter, Nahrung und Gold.
-- **Keine neuen Gebäudetypen.** Der Druide nutzt den bestehenden Schrein; der
-  Förster den bestehenden Forstposten; Köhler, Waldbauern, Hirten und
-  Kräuterfrauen ihre bestehenden Arbeitsplätze.
-- **Bounded UI.** Der Atlas zeigt ein Profil, einen Kalender, drei Feste, drei
-  Gaben, höchstens acht Haine mit Vitalitätskarte, vier Rechte, drei Doktrinen,
-  Eremit/Schule/Remedien, acht Konflikte, 60 Lore-Einträge und einen
-  aufklappbaren 30-Punkte-Feldguide. Die Rollen- und Wissenskarten sind
-  begrenzte Zähler, keine Live-Scans pro Frame. Die Hainalterung läuft einmal
-  pro Jahr über höchstens acht Haine.
-- **Save-Kompatibilität.** Fehlende oder beschädigte Kulturwerte werden auf
-  sichere Defaults normalisiert; die alten Wirtschafts-, Forst- und
-  Bevölkerungsfelder bleiben unverändert.
+- **No per-frame cost.** `updateForestCulture()` runs in the daily economy but
+  does work only on a year or season change. The annual balance reads roles,
+  favour and conflicts once; it scans no tiles and draws no randomness from the
+  shared simulation RNG.
+- **No second forest.** Groves are coordinates on the existing resource map.
+  The check lives in `js/world/sacred-groves.js` and is read by harvest, hunting
+  and fire watch. Natural disturbances stay part of the existing succession;
+  human interventions are routed around the grove.
+- **No new currency.** Favour, devotion and culture factors are derived scalars.
+  Offerings and festivals consume existing goods, food and gold.
+- **No new building types.** The druid uses the existing shrine; the forester
+  the existing forest post; charcoal burners, forest farmers, herders and herb
+  women their existing jobs.
+- **Bounded UI.** The Atlas shows one profile, one calendar, three festivals,
+  three gifts, at most eight groves with a vitality card, four laws, three
+  doctrines, hermit/school/remedies, eight conflicts, 60 lore entries and an
+  expandable 30-point field guide. The role and knowledge cards are bounded
+  counters, not live per-frame scans. Grove ageing runs once per year over at
+  most eight groves.
+- **Save compatibility.** Missing or damaged culture values are normalised to
+  safe defaults; the old economy, forest and population fields stay unchanged.
 
-## Forschung
+## Research
 
-| Technologie | Kosten | Voraussetzung | Wirkung |
+| Technology | Cost | Prerequisite | Effect |
 | --- | --- | --- | --- |
-| Woodland forestry | 22 | – | Forstwirtschaftliche Praxis, etwas geringerer Bauaufwand und Nahrungsbedarf |
-| Woodland herb lore | 36 | Forestry | Medizinischer Kulturbonus, bessere Forage |
-| Natural astronomy | 52 | Herb lore | Kalenderwissen, Forschung, bessere Opfer |
-| Woodland cartography | 70 | Astronomy | Handel, Forschung, zwei zusätzliche Haine |
-| Natural philosophy | 92 | Astronomy + Cartography | Forschung, Legitimität, letzter Hainplatz |
+| Woodland forestry | 22 | – | Forestry practice, somewhat lower build effort and food need |
+| Woodland herb lore | 36 | Forestry | Medical culture bonus, better forage |
+| Natural astronomy | 52 | Herb lore | Calendar knowledge, research, better offerings |
+| Woodland cartography | 70 | Astronomy | Trade, research, two additional groves |
+| Natural philosophy | 92 | Astronomy + Cartography | Research, legitimacy, final grove slot |
 
-Die Technologien erscheinen im normalen Research-Panel und im neuen Zweig
-**Woodland**. Die Abschlusszahlen sind dynamisch (`TECHNOLOGIES.length`), nicht
-als „24“ fest verdrahtet.
+The technologies appear in the normal research panel and in the new **Woodland**
+branch. The final numbers are dynamic (`TECHNOLOGIES.length`), not hard-wired as
+"24".
 
-## Verifikation (v3.80.1)
+## Verification (v3.80.1)
 
-- `node --test tests/systems/forest-culture.test.js` — 14/14 grün: 30 Punkte,
-  60 Profile, Druidenjob, Hain-Schutz, Hainalterung/Pflege, drei Feste, drei
-  Gaben, Opfer/Jagd/Hochzeit, Rechte und Konflikt, sechs Lore-Arten,
-  Eremit/Schule/Remedien/Doktrin, Forschung, stabiler Hain-Homeregion,
-  Save-Normalisierung v1→v2 und die jahreszeitübergreifende Gabensperre.
-- Live-Spielerdurchlauf auf beiden Produktions-Hosts: Hainweihe und
-  Hain-Schutz, Pflege, Kalenderfenster, Eremit, sechs Lore-Arten, Schule,
-  Remedien, Jagdinitiation, alle drei Feste und Gaben mit echten Kosten und
-  Sperren, alle drei Doktrinwechsel, ungepflegter Vitalitätsverlust, sowie
-  Export/Import und ein v1-Kultur-Save; 0 Seiten- und Konsolenfehler.
-- `npm test` — vollständiger Lauf, siehe Release-Changelog.
-- `npm run test:campaign` — 25 Jahre, `ok: true`, 10.040 Ticks.
-- `npm run spec:audit` — 1.712/1.712 Punkte, 0 offen; Abschnitt
-  `1.2.23.1.181-210` mit 30/30.
-- `npm run test:forest-industry-ui` — echte Chromium-Referenz: Profil,
-  30 Feldguide-Punkte, Hainweihe, Schutzprüfung, Hainpflege, drei Fest- und
-  Gabenbuttons, Eremit, Waldschule, sechs Lore-Einträge, Jagdritual,
-  Baumhochzeit, Waldrecht und Rollenzensus; keine neuen Seiten- oder
-  Konsolenfehler. Screenshots:
+- `node --test tests/systems/forest-culture.test.js` — 14/14 green: 30 points,
+  60 profiles, druid job, grove protection, grove ageing/care, three festivals,
+  three gifts, offering/hunting/wedding, law and conflict, six lore kinds,
+  hermit/school/remedies/doctrine, research, stable grove home region, save
+  normalisation v1→v2 and the season-spanning gift lock.
+- Live player run on both production hosts: grove dedication and grove
+  protection, care, calendar windows, hermit, six lore kinds, school, remedies,
+  hunting initiation, all three festivals and gifts with real costs and locks,
+  all three doctrine changes, uncared vitality loss, as well as export/import
+  and a v1 culture save; 0 page and console errors.
+- `npm test` — full run, see release changelog.
+- `npm run test:campaign` — 25 years, `ok: true`, 10,040 ticks.
+- `npm run spec:audit` — 1,712/1,712 points, 0 open; section
+  `1.2.23.1.181-210` with 30/30.
+- `npm run test:forest-industry-ui` — real Chromium reference: profile,
+  30 field guide points, grove dedication, protection check, grove care, three
+  festival and gift buttons, hermit, forest school, six lore entries, hunting
+  rite, tree wedding, forest law and role census; no new page or console
+  errors. Screenshots:
   `artifacts/forest-industry-ui/forest-culture.png`,
   `forest-culture-roles.png`, `forest-culture-guide.png`.
 
-## Nachprüfung 3.80.1
+## Re-check 3.80.1
 
-Der vollständige Live-Durchlauf deckte zwei Zustandsfehler auf, die behoben und
-in den Systemtests festgehalten sind:
+The full live run uncovered two state bugs that were fixed and recorded in the
+system tests:
 
-- **Gabe pro Jahreszeit war nur eine Gabe pro Besuch.** Der Ledger merkte sich
-  lediglich die zuletzt geehrte Jahreszeit. Nach Gaben im Frühling, Holzschlag
-  und Ernte wurde der Frühling beim Zurückschalten wieder freigeschaltet. Nun
-  speichert `offeringYear`/`offeringSeasons` alle in einem Jahr geehrten
-  Jahreszeiten; alte Saves werden aus `lastOfferingKey` migriert. Die
-  Beschränkung bleibt auf vier Jahreszeiten pro Jahr begrenzt.
-- **Die Kultur-Homeregion konnte nach einem Jahr wandern.** Die Hainweihe
-  setzte die Region des gewählten Hains, der jährliche Update berechnete sie
-  jedoch neu aus dem nächstgelegenen Wald und überschrieb sie. Dadurch konnten
-  Profil und Kalender wechseln und die Lore-Sammlung eine zweite Region
-  anbieten. Ein geweihter Hain ist jetzt der stabile Anker der Kulturregion;
-  die Normalisierung setzt `homeRegion` bei vorhandenem Hain auf dessen
-  `regionId` zurück.
+- **A gift per season was only a gift per visit.** The ledger remembered only
+  the last honoured season. After gifts in spring, woodcut and harvest, spring
+  was unlocked again when switching back. Now `offeringYear`/`offeringSeasons`
+  store all seasons honoured in a year; old saves are migrated from
+  `lastOfferingKey`. The limit stays bounded to four seasons per year.
+- **The culture home region could drift after a year.** Grove dedication set
+  the region of the chosen grove, but the annual update recomputed it from the
+  nearest forest and overwrote it. Profile and calendar could therefore change
+  and the lore collection could offer a second region. A dedicated grove is now
+  the stable anchor of the culture region; normalisation resets `homeRegion` to
+  its `regionId` when a grove exists.
 
-## Bekannte Grenzen
+## Known limits
 
-- Die Browser-Referenz prüft die gerenderte Oberfläche und die echten
-  Zustandsübergänge; sie ist kein vollständiger Playthrough aller 60 Regionen.
-- Die 30 Punkte sind als Kultur- und Nutzungsschicht umgesetzt, nicht als
-  separate Religion mit eigenem Klerus-Simulator. Politik, Legitimität und
-  Moral laufen weiter über die vorhandenen Pfade.
-- Natürliche Störungen (Feuer, Wind, Käfer) bleiben möglich; der Hain schützt
-  vor menschlichem Einschlag, Jagd und Feuerwehrschnitt. Das ist die
-  beabsichtigte Grenze zwischen Tabu und Naturgewalt.
+- The browser reference checks the rendered interface and the real state
+  transitions; it is not a complete playthrough of all 60 regions.
+- The 30 points are implemented as a culture and use layer, not as a separate
+  religion with its own clergy simulator. Politics, legitimacy and morale keep
+  running through the existing paths.
+- Natural disturbances (fire, wind, beetles) stay possible; the grove protects
+  against human felling, hunting and fire-watch cutting. That is the intended
+  boundary between taboo and natural force.

@@ -54,7 +54,7 @@ test("1.4 declares all ten points and a deep regional catalogue", () => {
     assert.equal(GEOLOGY_QUESTS.length, 3);
     assert.equal(GEOLOGY_LIMITS.contractLimit, 4);
     assert.equal(GEOLOGY_LIMITS.maxCaveDepth, 12);
-    assert.equal(geologyEventById('earthquake').labelDe, 'Erdbeben');
+    assert.equal(geologyEventById('earthquake').labelDe, 'Earthquake');
     assert.equal(geologyDeepFindById('drowned-library').knowledge, 4);
     assert.equal(geologyQuestById('archive').target, 2);
     assert.equal(geologyProcessingFor('iron').stage2, 'metal');
@@ -105,7 +105,7 @@ test("individual soil areas differ in fertility and named soil changes the ceili
         }
     }
     assert.ok(patches.size >= 4, "soil patches must not all share one fertility factor");
-    assert.equal(geologySoilById("loam").labelDe, "Lehm");
+    assert.equal(geologySoilById("loam").labelDe, "Loam");
     assert.equal(geologySoilById("nope"), null);
     assert.ok(geologyRawFertility({ height: 0.5, moisture: 0.6 }) > 0);
 });
@@ -204,7 +204,7 @@ test("soil chemistry derives pH, nutrients, salinity and real treatment response
     const composted = geologyChemistryFor(context({ year: 11 }), soil, region, flood, erosion, { clay: 0.22, sand: 0.34, silt: 0.30, chalk: 0, organic: 0.04 }, { compost: { year: 10, applications: 2 } });
     assert.ok(composted.nitrogen > base.nitrogen && composted.humusPct > base.humusPct);
     const saline = geologyChemistryFor(context({ year: 10 }), geologySoilById("saline"), geologyRegionFor(context({ climate: "arid", moisture: 0.2 })), flood, erosion, { clay: 0.2, sand: 0.28, silt: 0.17, chalk: 0.1, organic: 0.02 }, null);
-    assert.ok(saline.salinity > 30 && saline.limiting === "Salz");
+    assert.ok(saline.salinity > 30 && saline.limiting === "Salt");
     const gypseous = geologyChemistryFor(context({ year: 11 }), geologySoilById("saline"), geologyRegionFor(context({ climate: "arid", moisture: 0.2 })), flood, erosion, { clay: 0.2, sand: 0.28, silt: 0.17, chalk: 0.1, organic: 0.02 }, { gypsum: { year: 10, applications: 1 } });
     assert.ok(gypseous.salinity < saline.salinity, "gypsum must lower salinity");
 });

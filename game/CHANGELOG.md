@@ -1267,1378 +1267,1271 @@ No gate was weakened: `BLOCK_LIMIT=8`, desktop `nodesPerFrame=2`, `cardsPerFrame
 ## 3.108.4-bounded — Bounded rendering for low-end devices
 
 The largest command panels now expose bounded producers that the staged hydrator mounts in short work items. Biome, frontier and exploration content shares the same part cache used by in-place yearly refreshes, so a staged mount and a normal action render identical markup. New geology and tree-vegetation decks join the staged Explore path and remain available through the ordinary renderer. The water deck is staged as bounded atomic panels, including the lake level, basin, spill and salinity readings. Superseded staged activations close their own timing records, open detail categories remain available to keyboard and browser automation, and the full Chromium panel audit, four-times CPU throttle and render budgets stay unchanged. This release integrates those low-end paths with production's water, geology, soil, woodland and frontier work.
-## 3.109.2 — Wasser 1.5: kolossaler Erstbau erreicht das Leistungsziel
-
-Diese Fassung schließt die kleine Restlücke, die 3.109.1 offen ausgewiesen hat,
-ohne einen einzigen erzeugten Weltwert zu ändern. Die verbliebene Zeit lag nicht
-in einem einzelnen D8- oder Sampling-Fehler, sondern in vier Restquellen:
-einem vollständigen Klon des Basis-Grids am Ende des Kaltbaus, einer unnötigen
-Vollkarten-Wiederherstellung und Nachzählung beim initialen Seen-Level, einem
-zweiten Vollkarten-Durchlauf für die Wasserdistanz und einem Scanline-Meerfüller,
-der jede Meereszelle einzeln prüfte.
-
-- Der Kaltbau legt seinen Grid jetzt ohne Vier-Array-Kopie in den Basis-Cache;
-  die erste saisonale Änderung verwirft den Cache, bevor sie eine Zelle berührt.
-  Ein erneuter Build bis dahin erhält weiterhin eine unabhängige Kopie.
-- Das initiale `applyLakeLevels` überspringt die redundanten `baseWet`/`baseType`-
-  Kopien und die Vollkarten-Nachzählung; die Zähler werden lokal fortgeschrieben.
-- Die 4-Nachbar-Distanz-BFS ist durch zwei lineare Manhattan-Sweeps ersetzt, die
-  dasselbe auf sechs gekappte Feld liefern; die Vorwärtswelle setzt zugleich die
-  Quellmaske, sodass ein Initialisierungsdurchlauf entfällt.
-- Randverbundenes Meer wird über horizontale Spans gefüllt und nach dem ersten
-  Zeilenindex sortiert; See-BFS und Saatreihenfolge bleiben unverändert.
-- Hochland-Cluster-Marken nutzen eine sparsame `Map` statt eines Vollkarten-
-  Stempels; Wasserzellen entfallen aus der Höhenordnung der Abflussakkumulation,
-  weil sie null beitragen und auf sich selbst zeigen. Landsummen und
-  Mündungsakkumulation bleiben exakt gleich.
-- Der gecachte Klon teilt statische `lakeBasin`/`waterComponent`-Arrays und kopiert
-  nur noch `water`/`type`/`wet`/`waterDistance`.
-
-**Gleichheitsbeweis:** erneut 16/16 Hydrologie-Signaturen exakt gleich zum
-eingefrorenen 3.109.0-Stand (Kanalmenge, Wasser-/Typ-/Feucht-Masken, `flowTarget`,
-`flowDirection`, `flowAccum`, Strahler-Ordnung, Breite, Wasserdistanz, Seebecken,
-Wasserkomponente, Fluss-ID, Flüsse, Seen, Mündungen, Seezuflüsse, Quellen und
-Wasserfälle) sowie 7/7 Flut-/Qualitätsfälle. Terrain-Version 4, D8-Reihenfolge und
-Invarianten sind unverändert. Fokussiert Wasser + See 36/36.
-
-**Gemessen** in einer ruhigen Sitzung, Kalibrierung (feste 50-Mio.-Schleife)
-vorher 228,88 / 239,33 / 257,85 / 229,40 / 315,79 ms und nachher 245,73 / 292,54 /
-240,96 / 227,40 / 244,27 ms. Zehn kolossale Läufe, je ein frischer Prozess,
-abwechselnd Baseline und neu: neu **175,9 / 174,4 / 197,4 / 194,2 / 180,3 /
-213,2 / 176,4 / 154,9 / 188,3 / 213,7 ms** (Median **184,3**, Maximum **213,7**,
-Spanne 58,8) gegen Baseline **275,0 / 381,9 / 245,4 / 310,9 / 296,9 / 322,4 /
-247,4 / 335,1 / 250,6 / 239,7 ms** (Median 286,0, Spanne 142,2). Standard
-temperiert neu 44,8–55,7 ms (Median 50,2), arid 42,1–56,7 ms (Median 46,6),
-Baseline 61,5–70,3 bzw. 53,9–96,8 ms. Damit sind **Median ≤ 232 ms, kein Lauf
-über 250 ms und Standard/arid ≤ 60 ms** in derselben kalibrierten Sitzung
-erreicht. Der sequenzielle Audit misst 39,8 / 46,5 / 34,1 ms (temperiert / arid /
-Schnee), 32,4 ms Standard und 130 ms kolossal im warmen Prozess. 25 Wasserjahre:
-69,55 ms gesamt / 10,15 ms schlimmstes Jahr; Speichern 18.550 B, 0,79/3,40 ms.
-Die kolossale Hydrologie bleibt einmalige Ladezeit ohne Frame- oder Tick-Arbeit.
-
-## 3.109.1 — Wasser 1.5: Kolossaler Hydrologie-Erstbau entlastet
-
-Diese Fassung behebt den in 3.109.0 offen ausgewiesenen Kostenanstieg des
-kolossalen Hydrologie-Erstbaus, ohne die erzeugte Welt zu verändern. Der
-Profiler zeigte weder einen einzelnen neuen Heißpunkt noch einen D8-Fehler,
-sondern die Summe aus wiederholten Vollkarten-Durchläufen, viele pro Build neu
-allokierte Kartenarrays samt GC, redundanten Vollkarten-Arrays für Strahler,
-Queues und Gesehen-Marken, der Kaltstart-Interpretation der übergroßen
-`buildHydrology`-Funktion und einer Distanz-BFS, die zuerst jede Ozeanzelle in
-die Queue schob. Die Optimierung entfernt genau diese Ursachen:
-
-- Sampling, See-/Küstenmaske und Reliefsteigung laufen für exakte Quellen in
-einem Durchlauf; die allgemeine Samplerstrecke bleibt unverändert.
-- Basisklassifikation, Feuchtgebiete, Zähler, Wasserfall-Kandidaten und
-  Seezufluss-Kanten teilen sich einen Rasterdurchlauf; Fluss-Overrides laufen
-  nur noch über die wenigen Kanalzellen.
-- Ein wiederverwendeter `Int32Array`-Arbeitspuffer dient Pfadgraph,
-  Nebenfluss-, Distanz-, Fluss- und Seen-BFS. Pfadziel und Richtung stecken in
-  einem Wort; `feed`, drei volle Strahler-Arrays und `seedMark` entfallen.
-- Die Distanz-BFS startet nur am ersten Nicht-Quell-Ring statt an jeder
-  Ozeanzelle; der D8-Innenbereich überspringt acht Randprüfungen; der
-  Höhen-Bucket wird direkt berechnet.
-- Der gecachte Basis-Grid klont nur noch die Arrays, die eine saisonale
-  Aktualisierung wirklich verändert.
-
-**Gleichheitsbeweis:** 16/16 Hydrologie-Signaturen (Kanalzellen, Wasser-/Typ-/
-Feucht-Masken, `flowTarget`, `flowDirection`, `flowAccum`, Strahler-Ordnung,
-Breite, Wasserdistanz, Seebecken, Wasserkomponente, Fluss-ID, Seen, Flüsse,
-Mündungen, Seezuflüsse, Quellen und Wasserfälle) sind gegen den eingefrorenen
-3.109.0-Stand exakt gleich; zusätzlich 7/7 Flut-/Qualitätsfälle (Flutfeld,
-Surge, Last, Verschmutzung, Qualität entlang der Kanäle, Flutausdehnung).
-Terrain-Version, D8-Graph und Invarianten bleiben unverändert. Fokussiert:
-Wasser + See 36/36, 25-Jahres-Kampagne `ok: true` (`common-weal`, 3 Agenda-
-Stufen).
-
-**Gemessen** mit `scripts/water-second-pass-audit.mjs`: 43,3 / 34,4 / 26,5 ms
-für temperiert / arid / Schnee, 37,6 ms Standardgröße und 272,6 ms kolossal
-sequenziell (vorher 491,8 ms). In einer 8-Lauf-Session frischer Prozesse:
-kolossal 208,6 / 223,2 / 228,1 / 244,2 / 244,4 / 247,2 / 274,6 / 276,5 ms
-(Median 244,3, Spanne 67,9), Baseline im selben Lauf 247,5 / 272,1 / 276,6 /
-286,7 / 306,8 / 307,0 / 317,2 / 391,3 ms (Median 296,8). Standard temperiert
-46,7–65,5 ms (Median 50,4), arid 49,1–89,9 ms (Median 51,8), jeweils gegen
-Baseline 60,5–92,9 / 63,2–79,4 ms. Die 232-ms-Zielmedian und „kein Lauf über
-250 ms“ wurden in dieser Session wegen der starken Host-Streuung nicht sauber
-erreicht; die Einzelwerte und die Baseline derselben Session stehen oben, statt
-einen Lauf zu verstecken. 25 Wasserjahre: 75,61 ms gesamt / 10,16 ms
-schlimmstes Jahr. Speichern: 18.550 B. Die kolossale Hydrologie bleibt einmalige
-Ladezeit, kein Frame- oder Tick-Arbeitsschritt.
-
-## 3.109.0 — Wasser 1.5: echtes Flussnetz, Nebenflüsse und Abflussgeometrie
-
-Diese Fassung schließt die von der eigenen Prüfung offen gelassene P1-Lücke:
-Die Karte hatte nur wenige vom Terrain vorgezeichnete Quell-Mündungs-Pfade,
-keine echten Nebenflüsse und keine aus der Abflussmenge abgeleitete Breite.
-Terrain v4 zeichnet jetzt monotone Hauptbetten; `buildHydrology()` erweitert
-die Kanalmaske vom bestehenden Hauptkanal aus **rückwärts durch denselben
-D8-Baum**. Eine Zelle wird nur aufgenommen, wenn ihr eigener steilster Abstieg
-den Kanal erreicht und ihre Akkumulation den begrenzten Schwellwert überschreitet.
-Es gibt keine zweite Flussberechnung und keinen dekorativen Hangbach.
-
-`flowAccum` zählt pro Fläche eine Einheit plus ein kleines Feuchtegewicht. Aus
-demselben Kanalgraphen entstehen Strahler-Ordnung, Zusammenflüsse und die
-Breite `0.75 + log2(1 + Abfluss / 2.5) * 0.72` (maximal 6.4 Kacheln). Eine
-begrenzte Relaxation gleicht Höhen-Gleichstände aus, und eine kurze
-Rückstau-Rampe von höchstens 0.55 Kacheln verhindert den einen quadratischen
-Breitensprung an der Mündung eines Nebenflusses. Die Wasserprobe zeigt jetzt
-`discharge`, `streamOrder` und `channelWidth`; Flut, Qualität, Bewässerung und
-Werke lesen dieselbe Akkumulation.
-
-Die Flut skaliert Anstieg, Radius und Zellbudget mit dem Abfluss (begrenzt
-0.78–1.34×). Die Wasserqualität fließt nicht mehr in einer globalen Sortierung,
-sondern entlang des echten `flowTarget`-Graphen: Jede Zelle empfängt die Last
-aller oberhalb liegenden Kanäle, filtert und verdünnt sie und gibt sie an ihren
-eigenen Abfluss weiter. Seezuflüsse nutzen den verfolgten Auslassindex. Dadurch
-wirkt ein Filter an einem Nebenfluss wirklich auf die Mündung; der alte
-Sortierpfad hatte ihn an einen fremden Nachbarn gegeben. Die Karte zeichnet
-Kanäle als runde Linienzüge von Zellmitte zu Zellmitte; trockene Läufe bleiben
-im Wasserfarbband statt im Ocker der Hochwasserrisiko-Zone und sind dadurch bei
-Landschaftszoom lesbar.
-
-Alte Spielstände bleiben unverändert: v1/v2/v3 behalten ihren Generator, es gibt
-kein neues Save-Feld, und der abgeleitete Grid-Cache wird über
-`WATER_GRID_VERSION = 3` verworfen. Die neuen abgeleiteten Felder werden beim
-Klonen mitgeführt.
-
-Die fokussierte Wasser-Suite besteht 29/29, darunter ein Vier-Samen-
-Drei-Klima-Audit mit null bergauf fließenden Kanälen, null ohne Küste/See/
-Becken endenden Flüssen, null getrennten Segmenten, mindestens drei Strahler-
-Ordnungen, monotoner Breite und harten Zusammenflussprüfungen sowie eine
-exakte Seed-Regeneration. Terrain-Tiefe 23/23, See-Modell 7/7 und regionale
-Wälder 9/9 sind grün. Der 25-Jahres-Lauf endet `ok: true` mit
-`campaignEra: common-weal`, 10.040 Ticks bei 1,519 ms/Tick und ohne Game Over.
-Der Browserbeweis `tests/browser/water-ui.mjs` besteht auf 1440×900 und
-390×844 ohne Seiten- oder Konsolenfehler, ohne Legenden- oder Section-Overflow;
-seine WATER-Aufnahmen zeigen ein verbundenes Netz mit sichtbarem Nebenfluss und
-breiterem Hauptlauf.
-
-Gemessen mit `scripts/water-second-pass-audit.mjs`: 53,3 / 48,8 / 51,1 ms
-Hydrologie für temperiert / arid / Standardgröße; der kolossale Erstbau maß in
-diesem sequenziellen Audit 491,8 ms, in drei frischen Prozessen 282,1 / 235,5 /
-341,8 ms (Median 282 ms, 1,45× der 193,9-ms-Baseline). 25 Wasserjahre:
-85,86 ms gesamt / 10,19 ms schlimmstes Jahr (Baseline 80,91 ms). Speichern:
-18.550 B in 0,89 ms / 8,59 ms Laden (Baseline 19.030 B / 1,39 / 3,33 ms).
-Das kolossale Grid hat 331.776 Zellen und nur 447 Kanäle; pro Frame oder Tick
-kommt keine Vollkartenarbeit hinzu. Version, CHANGELOG, README, WATER.md und
-die generierte Spezifikationsabdeckung sind auf 3.109.0 synchronisiert.
-
-## 3.108.5 — Wasser 1.5: unabhängige zweite Prüfung
-
-Diese Fassung ist der unabhängige zweite Durchgang über die gesamte
-Wasser-Schicht. Der Code, nicht der Abschlussbericht, wurde geprüft:
-Hydrologie, Flutfüllung, Seebilanz, Grundwasser, Wasserqualität, Werke,
-Landwirtschaft, Gesundheit, Handel, Bewegung, Speicher und Karte. Vier reale
-Fehler wurden behoben.
-
-Ein Reservoir irgendwo im Reich dämpfte bisher jede Flut im ganzen Reich,
-weil der Schutz global summiert wurde. Der Schutz wird jetzt nach
-Geologie-Provinz summiert und nur auf Quellen in derselben Provinz angewandt;
-sechs lokale Reservoire senken eine lokale Flut, ein Reservoir in einer anderen
-Provinz verändert sie nicht mehr. Werke, die in einer Sturmflut oder einem
-Flusshochwasser stehen, verlieren jetzt Zustand: Deiche und Übergänge voll,
-andere Werke gedämpft. Ein geschwächter Deich kann beim nächsten Ereignis
-übertopft werden, statt dauerhaft unbesiegbar zu sein.
-
-Der zwischengespeicherte WATER-Layer kannte `exploredRevision` nicht. Neu
-erkundetes Wasser blieb unsichtbar, bis die Kamera sich bewegte; Exploration
-ist jetzt Teil des Cache-Schlüssels für Basis- und Saisonbild. Der saisonale
-Seezufluss scannte außerdem viermal pro Jahr die ganze Karte, um dieselben
-Kanal/Bassin-Kanten wiederzufinden. `buildHydrology()` speichert diese Kanten
-jetzt als `lakeInflowEdges`; die Bilanz liest die kleine Liste, mit dem alten
-Pfad nur als Legacy-Fallback. Die Karte nutzt zwei Tiefenbänder statt
-fortlaufender Alpha-Werte, damit gleiche Zellen wieder zu Läufen
-verschmelzen und eine Sturmflut als eine kalte Fläche statt als Kachelmosaik
-lesbar ist.
-
-Die fokussierte Wasser-/Küsten-Suite besteht 31/31, darunter ein Vier-Samen-
-Klima-Sweep für Flussmündungen, jedes D8-Ziel und Seezuflusskanten, ein
-provinzgebundener Reservoir-Regressionstest und der Deichverschleiß durch eine
-Sturmflut. Der unabhängige Benchmark misst 50,8 ms Hydrologie (Standard),
-193,9 ms (kolossal), 3,5 ms kalter Derived-Pass, 2,0 ms bei schwerer Flut,
-56,3 ms für 25 Wasserjahre (schlimmstes Jahr 14,1 ms) und 19 KB
-Speichern/Laden in 0,86/2,4 ms. Der Low-End-WATER-Lauf (1366×768, 70 %
-Render-Scale, 4× CPU-Drosselung, zwei Jahre) hält p95 16,8 ms, 3,34 % über
-33 ms, 0,70 % über 50 ms und Save/Load 269/1.880 ms. Nur das bereits vor
-3.108.5 rote Null-Long-Task-Gate meldet 3 Tasks (max. 77 ms); es wurde nicht
-abgeschwächt. Der deterministische 25-Jahres-Lauf endet mit `ok: true` und
-`common-weal`; der Spielerbeweis `tests/browser/water-ui.mjs` besteht auf
-1440×900 und 390×844. Dokumentation und generierte Spezifikationsabdeckung
-sind mit 3.108.5 synchronisiert.
-
-## 3.108.4 — Wasser 1.5: Sturmflut trifft die Küste
-
-Diese Fassung macht die Küstensturmflut zu einem echten, vernetzten Ereignis im
-bestehenden Wasser-Ledger. Ein Küstensturm startet `beginStormSurge()` am
-nächsten Meereseinlass und der tiefsten angrenzenden Landzunge; ein inland- oder
-seennaher Kandidat wird abgelehnt, statt als Meeresflut gemalt zu werden. Der
-Fußabdruck fließt in dasselbe `buildFloodField()`-Hochwasser, das Ackerbau,
-Bewegung, Kampf und Karte bereits lesen. Eine eigene `hydrology.surge`-Schicht
-bleibt für Zuordnung, kaltblaue Darstellung und die Warnung im WATER-Deck
-erhalten.
-
-Tiefe fällt mit Höhe über dem Meer und Entfernung zur Küste; die inlandwärtige
-Kante trocknet auch früher, sodass die Dauer ebenfalls abnimmt. Deiche blocken
-und dämpfen, Reservoire senken den Anstieg, Küsteneis verringert Anstieg,
-Radius und Tiefe und schreibt den Eisrand in das Ereignis. Die einmalige
-Schadenspassage beschädigt Gebäude, salzt Felder, verletzt Bewohner, zerstört
-Straßen und schreibt Salz, Intrusion, Schock und Qualitätsverlust in die
-Provinzen. Dieselben Felder treiben Brunnen, Trinkwasser, Landwirtschaft und
-Fischerei. Das WATER-Deck warnt mit **STORM SURGE · COAST DRAINING** und bietet
-**FUND RECOVERY** über die vorhandene Ereignisreparatur; Hilfe finanziert die
-Erholung, hebt eine laufende Flut aber nicht auf.
-
-Die Ebbe läuft auf dem begrenzten saisonalen/jährlichen Takt, nie pro Tick oder
-Frame. Nach der Dauer wird das Ereignis stillgelegt und die Surge- sowie die
-Gesamtflutfläche gemeinsam trockengelegt. Bewegung und Kampf lesen bereits das
-Gesamtfeld: eine Surge-Kachel kostet 1,35–1,8 Wegezeit und senkt die
-Kampfgeschwindigkeit an der Küste auf 0,55. Das Wasser-Ledger ist jetzt v2;
-ein v1-Spielstand wird mit neutralem Salz/Intrusion und ohne Surge geladen.
-
-Fokussiert bestehen Wasser- und Küstenwerk-Tests 28/28, darunter Lebenszyklus,
-Deich-/Reservoir-Dämpfung, Küsteneis, Schaden, Speicher-Roundtrip und der
-echte jährliche Küsten-Hazard-Trigger. Der volle `npm test` besteht
-**1840/1840** inklusive Syntax-/UI-ID-Prüfung. Der deterministische 25-Jahres-
-Lauf endet mit `ok: true` und unveränderter Etappe `common-weal`. Der
-Low-End-Referenzlauf mit Wasser-Schicht hält p95 16,8 ms und alle bestehenden
-Frame-/Draw-Gates; die bereits vor 3.108.4 rote Null-Long-Task-Prüfung meldet
-weiterhin 2/1/1 Start-/Panel-Long-Tasks (53–77 ms) und wird als vorbestehend
-berichtet, nicht abgeschwächt. Der Spielerbeweis
-`tests/browser/storm-surge-ui.mjs` läuft auf 1440×900 und 390×844: echte
-Hazard-Passage, Banner und Tiefe im WATER-Deck, sichtbare WATER-Schicht,
-Rückzug und trockene Kachel nach der Dauer. WATER-Dokumentation,
-Spezifikationsabdeckung und die generierte Coverage-Datei sind mit 3.108.4
-synchronisiert.
-
-## 3.108.3 — Wasser 1.5: Überquerungen kosten echte Wegezeit
-
-Diese Fassung schließt die in 3.108.2 ausdrücklich offene Bewegungslücke:
-Villager-Steering und A* lesen jetzt denselben Überquerungszustand wie Survey
-und Kampf. Trockenes Land kostet 1, eine Furt 1,6, ein gefrorener Kanal 1,45,
-Hochwasser 1,35–1,8, offenes Seewasser 2,35–2,8 und Feuchtgebiet 1,16–1,45.
-Eine Brücke oder Fähre im vorhandenen Wirkungsradius hebt den Kanalzuschlag
-auf. Der Routencache enthält die Wasser-Revision, damit eine neue Brücke, ein
-Hochwasser oder eine saisonale Vereisung keine alte Route weiterverwendet.
-
-Die Tile bleibt begehbar; es entsteht keine harte Barriere und kein Reich
-ohne Brücke wird abgeschnitten. Es gibt keinen neuen Per-Frame-Scan: der
-Zuschlag wird nur an bereits gelesenen Wasser-/Feucht-/Flutkacheln berechnet
-und ist auf trockenem Land sofort 1. Die fokussierten Wasser-, Pfad- und
-Straßentests bestehen 44/44.
-
-## 3.108.2 — Wasser 1.5: Kaltstart amortisiert, Seenverhalten unverändert
-
-Diese Fassung ändert kein Seenverhalten und keinen Simulationswert. Sie macht
-den kalten Wasseraufbau beim Laden eines bereits erzeugten Realms billiger,
-indem der unveränderliche Basis-Hydrograph einmal aufgebaut und für denselben
-Seed, dieselben Optionen und dieselben Quell-Arrays als unabhängige Kopie
-wiederverwendet wird. Der erste Aufbau profitiert zusätzlich von einem
-Exact-Source-Sampling-Pfad (eine Quelle pro Zelle), einem zusammengelegten
-Wasser-/Hang-Durchlauf, einem entrollten D8-Nachbarschaftsvergleich in
-unveränderter Richtungsreihenfolge, der Bucket-Zuordnung im selben Flusslauf
-und wiederverwendeten `Int32Array`-Scratch-Puffern. Wasser- und Feuchttyp werden
-in einem gemeinsamen Kartenlauf gesetzt. Es gibt weiterhin keinen Per-Tile-
-Aufwand pro Frame; die saisonale Arbeit bleibt auf ihrem begrenzten Takt.
-
-Das eingefrorene Verhaltens-Orakel über zehn Seed-/Größen-/Klimafälle blieb
-bei **0 Abweichungen**. Die fokussierten Seen-/Wassertests bestehen 25/25. Der
-gepaarte Kaltstart-Audit auf demselben Host misst für standard 176² jetzt
-13,2–72,0 ms (Median 51,1) gegen 16,5–72,8 ms (Median 49,6) bei `8da41c1`; der
-Kopf liegt damit vollständig in der gemessenen Basis-Streuung. Der zweite
-Aufbau desselben Realms (der reale Ladepfad) braucht 3,2 ms Hydrologie statt
-128,6 ms bei `8da41c1`.
-
-### Verifikation
-
-Die mobile Referenz (390×844, 4× CPU, 70 % Render-Scale, zwei Jahre) besteht
-das unveränderte 2.500-ms-Ladebudget jetzt mit 1.888 ms (Breakdown-Lauf) bzw.
-2.094 ms (Lauf ohne Breakdown); p95 16,7–16,8 ms, over-50 0,21 %. Das
-Null-Long-Task-Gate bleibt auf beiden Commits offen: Kopf 1–4 Aufgaben von
-53–81 ms, `8da41c1` 1 Aufgabe von 58–88 ms je nach Lauf. Die Desktop-Referenz
-(1366×768) besteht Frame- und Ladebudgets (p95 16,8 ms, over-33 max. 1,92 %,
-over-50 max. 0,43 %, Load 1.586 ms) und scheitert wie zuvor nur am
-Null-Long-Task-Gate (1–2 Aufgaben, max. 62 ms); `8da41c1` zeigt dasselbe
-Muster. Vollständiges `npm test`: 1.834/1.834 grün. Der deterministische
-25-Jahres-Campaign-Lauf endet mit Exit 0 und `campaignEra: common-weal`.
-Schwellen, Jahre, FPS und Render-Scale wurden nicht gesenkt.
-
-## 3.108.1 — Wasser 1.5: Generationskosten zurückgewonnen, Long-Task-Attribution
-
-Diese Fassung ändert kein Seenverhalten. Sie macht die 3.108.0er-Seenarbeit
-billiger und belegt die Desktop-Long-Task-Lücke erstmals direkt gegen den
-Vorher-Commit `8da41c1` auf demselben Host.
-
-Die Generierung sampelt Höhe, Feuchte und Temperatur in einem Durchlauf,
-sammelt Senken während des Flussdurchlaufs statt in einem zweiten Kartenlauf,
-nutzt wiederverwendbare `Int32Array`-Stempel für Hochland-Cluster und Seed-
-Zugehörigkeit statt `Set`/pro-See-`Uint8Array`, speichert die Beckenzellen je
-See und wendet Pegel nur noch auf diese Zellen an. Ein neuer Hochlandstarn
-erweitert das vorhandene Distanzfeld von seinen neuen Wasserzellen aus, statt
-es neu zu berechnen; der erste Pegel-Aufruf überspringt den doppelten
-Distanzaufbau, weil der Build das Feld bereits aufgebaut hat. Der saisonale
-Pegelabgleich berechnet das Sechs-Tile-Distanzfeld nur noch bei tatsächlich
-geänderter Wassermaske neu und erhöht die Kartenrevision nur bei geänderter
-Wasser-, Typ- oder Uferklasse.
-
-Ein eingefrorenes Verhaltens-Orakel (Zähler, Seen, Flüsse, Quellen, Wasserfälle,
-Schlüsselarrays und Revision) über zehn Seed-/Größen-/Klimafälle blieb nach
-jeder Änderung bei **0 Abweichungen**. Der gepaarte Kaltstart-Benchmark auf
-demselben Host misst 57,7–69,2 ms (Median 63,5) gegen 50,3–63,8 ms (Median
-53,7) bei `8da41c1`; der 100-Build-Warmlauf ist mit 7,7–8,6 ms gegenüber
-8,0–8,6 ms gleichauf. Der unabhängige Audit misst standard 52,2–66,3 ms
-(Median 60,8), colossal 206–281 ms statt 306 ms in 3.108.0 und 331 ms vor der
-Seenarbeit, sowie 51,3–70,6 ms für 25 Wasserjahre statt 75 ms.
-
-### Verifikation
-
-Fokussierte Seen-/Wassertests: 25/25. Vollständiges `npm test`: nach dem
-Regenerieren der Spec-Abdeckung 3.661/3.661. Der 25-Jahres-Campaign-Lauf endet
-mit Exit 0 und `campaignEra: common-weal`. Die Desktop-Referenz (1366×768, 4×
-CPU, 70 % Render-Scale, zwei Jahre) besteht alle Frame- und Ladebudgets, aber
-nicht das Null-Long-Task-Gate: current 50/61/56 ms, `8da41c1` 51 ms. Dasselbe
-Gate scheitert also auch auf dem Vorher-Commit; die Anzahl ist nicht identisch
-und wird nicht als bestanden ausgegeben. Die mobile Referenz (390×844) besteht
-alle Frame-Budgets (p95 16.7–16.8 ms, over-50 0 %), scheitert im letzten Lauf
-aber am Null-Long-Task-Gate (eine 50-ms-Aufgabe) und knapp am 2.500-ms-
-Ladebudget (2.542 ms); ein früherer 3.108.0-Lauf war sauber (2.065 ms). Kein
-Schwellenwert wurde gesenkt.
-
-## 3.108.0 — Wasser 1.5: echte Seenpegel, Becken, Überlauf und Salzhaushalt
-
-Jeder See ist jetzt ein eigenes Wasserkörpermodell innerhalb der bestehenden
-Hydrologie, keine zweite Karte und keine zweite Simulation. `buildHydrology()`
-leitet aus dem vorhandenen Höhenfeld ein potentielles Becken, den tiefsten Rand
-und ein echtes Abflussziel ab. Der Pegel steigt aus Regen, Schneeschmelze,
-Zufluss und Oberlauf-Überlauf und fällt durch Verdunstung, Entnahme und
-Dürre. Seen ohne Abfluss bleiben geschlossene Becken: Salz reichert sich an,
-und ein wieder geöffneter Überlauf verdünnt es. Hochlandstarns entstehen nur
-aus echten, ausreichend großen Senken mit Gefälle und Einzugsgebiet; trockene
-Mulden bleiben trocken.
-
-Die Seepegel, Salzkonzentration und Last liegen im begrenzten Wasserledger
-(`water.lakes`, optional in v1) und werden beim Laden auf das neu gebaute
-Hydrologieraster angewendet. Alte Saves ohne den Block erhalten die
-Hydrologie-Defaults. Ein Speicher-/Laderundlauf erhält die Pegel. Die
-Aktualisierung läuft vier Mal pro Jahr, nicht pro Tick oder Frame; Wasser,
-Ufertyp, Feuchtgebietsrand, Distanzfeld und Seefläche werden nur nach einer
-Pegeländerung neu abgeleitet.
-
-Ein überlaufender See speist denselben gerichteten Fluss und dasselbe
-begrenzte Flutraster wie ein Flutereignis. Verschmutzung wird weiterhin in
-Fließreihenfolge transportiert; Seen nehmen die Last ihres Zuflusses auf und
-geben sie am Ablauf wieder ab. Die WATER-Karte nennt jetzt ausdrücklich
-**Active floodwater** getrennt vom saisonalen Risikoband, und das Seen-Deck
-zeigt Pegel, Status, Salz, Fläche und Überlauf.
-
-Neue fokussierte Tests: geschlossene Salzakkumulation, Überlauf in einen
-bestehenden Kanal mit Flutfolge, aufgenommene und flussabwärts abgegebene
-Seeverschmutzung, Dürre-/Wiederauffüllung mit Uferfreilegung, Übereinstimmung
-von gemaltem Ufer, Becken und Flutraster, Altstand-Defaults und ein
-3-Seed-×-3-Größen-Geographietest gegen unerreichbare Hänge, dekoratives Wasser
-abseits eines Beckens, doppelte Seen und widersprüchliche Abflüsse.
-
-### Verifikation
-
-`npm test` lief vollständig mit 1.834/1.834 bestandenen Tests. Der deterministische
-25-Jahres-Campaign-Lauf endete mit Exit 0 und `campaignEra: common-weal`; der
-Browser-WATER-Lauf bestand bei 1440×900 und 390×844 ohne Console- oder
-Seitenfehler, mit See-Deck, Pegel/Status und beiden getrennten Legendenträgen.
-Die unveränderte Desktop-Referenz (1366×768, 4× CPU, 70 % Render-Scale) bestand
-alle Frame- und Ladebudgets (p95 16.8 ms, over-33 max. 2.77 %, over-50 max.
-0.43 %, Laden 2.0 s), aber nicht das Null-Long-Task-Gate: 3 Aufgaben von 51–56
-ms. Ein Terrain-Diagnoselauf ohne Wasser-Szene scheiterte am selben Host ebenfalls
-(p95 33.3 ms, 215-ms-Task), was den Befund als nicht WATER-spezifisch einordnet,
-aber nicht als bestanden ausgibt. Die mobile Referenz (390×844) bestand alle
-Budgets einschließlich null Long Tasks (p95 16.8 ms, over-50 0 %, Laden 2.07 s)
-und liegt damit unter dem bekannten 3.106.2-Baseline-Task von 71 ms. Die
-Desktop-Long-Task-Lücke bleibt offen; kein Schwellenwert wurde gesenkt.
-
-## 3.107.0 — Wasser 1.5: unabhängiger Audit, Flutausbreitung und Wasserqualität flussabwärts
-
-Der unabhängige zweite Prüfgang hat die gemeldeten Wassersysteme am laufenden
-Code geprüft und mehrere echte Lücken gefunden. Die wichtigste: Eine Flut war
-bisher ein einzelner Schadenswurf an einem Feld und eine Risikozahl auf der
-Karte, keine Ausbreitung. Jetzt erzeugt ein Flutereignis ein begrenztes,
-abgeleitetes Überflutungsraster über das angrenzende tiefliegende Gelände. Es
-folgt verbundenem Boden unter der lokalen Wasserfläche, läuft entlang eines
-Kanals weiter, wird von Deichen gestoppt, von Feuchtgebieten und Staubecken in
-der Tiefe gemindert und klingt über die drei Jahre des Ereignisses ab. Felder
-im Raster verlieren Boden; Bekämpfung, Bauplatzprüfung und die Kartenebene
-lesen dasselbe Bytefeld. Das Raster wird nie gespeichert.
-
-Wasserqualität war nur eine Provinzzahl. Jetzt läuft eine belastungsgeordnete
-Kette die Flusszellen entlang: Verschmutzung wird flussabwärts getragen,
-Filterbeete, renaturierte und natürliche Feuchtgebiete nehmen einen Teil heraus,
-und Seen erhalten die Last ihres Zuflusses. Die Sauberkeit am Oberlauf ist damit
-nicht mehr die Sauberkeit an der Mündung. Ein alter Cache-Schlüssel konnte beim
-Neuaufbau einer Welt mit gleichem Seed, Jahr und Revisionsstand das alte
-Ableitungsraster wiederverwenden; der Schlüssel enthält jetzt Hydrologie und
-Terrainversion.
-
-Weitere Korrekturen: Grundwasser ladet sich aus Regen, Schneeschmelze,
-Feuchtsaison und dem Feuchtgebietsanteil der Provinz auf; die alte
-Schlüsselung nach ID-Länge gab gleich langen Provinzen identische Würfe.
-Wasserknappheit ist jetzt ein echter Provinzwert und drosselt Bewässerung,
-Fischerei, Brunnen und Industrie mit Vorrang für die Haushalte. Ein
-Verunreinigungsereignis hinterlässt einen abklingenden Qualitätsschock statt
-der nächsten Jahresformel zu erliegen. Eis hat ein einziges Modell für Umfrage,
-Karte, Kampf und Überquerung. Schneeschmelze und Feuchtsaison sind getrennt;
-heiße Klimate erhalten keinen Phantom-Schneeschmelzimpuls mehr. Die
-Provinzsuche und die Quellen-/Wasserfallindizes sind O(1).
-
-Der unabhängige Lauf misst auf 176×176: Hydrologie 50–59 ms beim Laden,
-Ableitung kalt 0.5–2.4 ms, mit schwerer Flut 0.4–3.9 ms, 25 Wasserjahre 27.5 ms
-im Ganzen (schlimmstes Jahr 7.9 ms), Speichern 14.6 KB in 0.34 ms, Laden 1.76
-ms. Auf 576×576 baut die Hydrologie in 364 ms. Die fokussierte Suite wuchs von
-13 auf 18 Tests: Flutausbreitung und Deichschutz, flussabwärts getragene Last
-und Filterwirkung, Klima-Schneeschmelze, ein gemeinsames Eismodell und sichere
-Altstand-Defaults. `docs/WATER.md` enthält die vollständige Befundtabelle und
-die ausdrücklich offenen Punkte (Seespiegel, Hochlandseen, Pfadfindung über
-Brücken, Grundwasser pro Kachel).
-
-## 3.106.2 — Wasser 1.5: begrenzter Overlay-Hotpath und Long-Task-Attribution
-
-Der mobilen Wasser-Referenz fehlte noch der Nachweis, dass der Overlay-Pfad
-selbst keine Long Tasks erzeugt. Der Overlay-Hotpath ist jetzt allocation-frei
-zwischen Kalendertagen: Saisonkurve pro Tag, numerische Cache-Revisionen statt
-pro Frame gebauter Schlüsselstrings und eine Wasserwerk-Liste, die nur bei
-Revision oder Jahreswechsel neu gelesen wird. Der saisonale Puffer wird nur
-noch über die tatsächlich bemalte Wasser-/Feuchtgebiets-Bounding-Box kopiert
-und präsentiert; außerhalb ist er transparent. Die Pixel, die Simulation, das
-Speicherformat und alle Gates bleiben unverändert.
-
-Der instrumentierte Referenzlauf zeigt: saisonale Cache-Rebuilds dauern
-0.1–8.3 ms, und der komplette Wasser-Zweig (inklusive Werkpunkten) liegt am
-Tages-100-Rahmen unter 2 ms. Die verbleibenden 50–350-ms-Tasks treten auch mit
-abgeschalteter Wasserschicht auf (gemessen: ein 346-ms-Weltdraw und zwei
-98/83-ms-Panel-Tasks im Basis-Lauf). Ein vollständiger mobiler Overlay-Lauf
-bestand alle Phasen mit 0 Long Tasks, p95 16.7–16.8 ms, 0% über 50 ms, Save
-287 ms und Load 2202 ms. Weitere Läufe auf dem geteilten Host trafen denselben
-Jahres-/Saisonrahmen mit unabhängigen Simulations- oder GC-Spitzen; diese
-Zuordnung steht mit den gepaarten Basiszahlen in `docs/WATER.md`.
-
-## 3.106.1 — Wasser 1.5: gemessener Overlay-Pfad
-
-Die `WATER AND FLOOD`-Karte war im Landschaftszoom korrekt, aber ihr
-Zeichenpfad malte jede Wasser-, Feucht-, Ufer- und Hochwasserzelle einzeln pro
-Frame. Der bestehende Low-End-Render-/FPS-Referenzlauf konnte mit aktivem
-Overlay die üblichen zwei Jahre im Fünf-Minuten-Fenster nicht abschließen.
-
-Der Overlay-Pfad fasst jetzt benachbarte Zellen gleichen Stils zu horizontalen
-Läufen zusammen, zeichnet die statische Hydrologie einmal pro Viewport in einen
-Cache, setzt die saisonale Hochwasser-/Eisschicht je Alpha-Stufe darüber und
-präsentiert das fertige Bild mit einem Blit. Wasserwerk-Punkte bleiben live.
-Der Determinismus, die Simulation, die Speicherstände und die Darstellung
-bleiben unverändert.
-
-Gemessen mit dem unveränderten Referenzlauf (1366×768 und 390×844, 70%
-Render Scale, 60-fps-Cap, 4× CPU-Throttle, zwei Jahre): Overlay-p95 16.8 ms in
-Ruhe und Dichte auf beiden Profilen; Desktop 4.11/2.23% über 33 ms und
-0.22/0.17% über 50 ms; Mobile 0.42/1.01% über 33 ms und 0/0% über 50 ms. Der
-saubere Desktop-Lauf hatte keine Long Tasks, Save 249 ms, Load 1581 ms. Details
-und die Baseline stehen in `docs/WATER.md`; die Long-Task-Attribution folgt in
-3.106.2.
-
-## 3.106.0 — Wasser 1.5: Hydrologie, Wasserland und lebendige Wasserwirtschaft
-
-Wasser ist jetzt eine eigene, mit der bestehenden Welt verbundene Schicht. Es
-gibt keine zweite Karte und keine zweite Ökonomie: Das Hydrologie-Raster wird
-einmal aus dem vorhandenen Höhen-, Feuchtigkeits- und Temperaturfeld sowie den
-bereits in den Boden geschnittenen Flusspfaden abgeleitet und nie gespeichert.
-Flussnamen, Quellen, Wasserfälle, Seen und Feuchtgebiete sind deterministisch
-aus dem Weltseed und der echten Geographie.
-
-**Hydrologie.** 26 Wasserklassen von Tiefsee und Küstenseichtwasser über
-Hauptstrom, Nebenfluss, Bach, Rinnsal, See, Teich, Marsch, Sumpf, Moor, Niedermoor,
-Aue, Delta und Ästuar bis zu Quelle, Wasserfall, Staubecken, Altwasser und
-Trockenbett. Ein D8-Gefälle, eine deterministische Höhen-Bucket-Akkumulation,
-eine Kanalmaske aus den realen Flussläufen und ein begrenzter BFS-Abstand zum
-Wasser bilden Flusshierarchie, Einzugsgebiet, Ufer, Auen und Feuchtgebiete.
-Seen, Quellen und Wasserfälle entstehen nur an geographisch plausiblen Stellen;
-Wasserfälle brauchen einen echten Absturz im Kanal.
-
-**Wasserzyklus.** Jahreszeiten und Klima steuern Schneeschmelze, Abfluss,
-Hochwasser-, Dürre- und Eisneigung. Grundwasser wird pro Geologieprovinz
-aufgeladen und durch Brunnen, Bewässerung und Industrie entnommen. Eisbildung
-berücksichtigt Temperatur, Schnee, Salzgehalt, Tiefe und Fließgeschwindigkeit;
-Navigation und Fischfang reagieren darauf.
-
-**Wasserbau und Wirtschaft.** Zwölf bezahlte Bauwerke (Brunnen, Zisterne,
-Bewässerung, Entwässerung, Deich, Staubecken, Mühlgraben, Brücke, Fähre,
-Fischerei, Filterbett, Feuchtgebietsrenaturierung) mit Unterhalt, Zustand,
-Ausbaustufen, Radien und echten Modi. Die jährliche Bilanz speist vorhandenes
-Essen, Holz, Stein und Gold; Trinkwasser beeinflusst Gesundheit und Sanitation,
-Bewässerung den Felderertrag, Wasser die Werkstatteffizienz, Navigation den
-Handelsanteil und Überquerungen Bewegung und Kampf. Häuser prüfen den
-Hochwasserstandort.
-
-**Ereignisse und UI.** Acht lokal bedingte Ereignisse (Hochwasser, Sturzflut,
-Dürre, Verunreinigung, Algenblüte, Eisstau, Ufererosion, Quellversiegen) mit
-Schaden, Reparaturkosten und Schutz durch Bauwerke. Der neue WATER-Tab hat acht
-Decks (Übersicht, Flüsse, Seen, Grundwasser, Feuchtgebiete, Bauwerke, Handel,
-Kodex), zwölf Punkte, zwölf Bauaktionen und mobile 44-px-Ziele. Die Kartenebene
-`WATER AND FLOOD` zeichnet Wasserklassen, Feuchtgebiete, Hochwasserband, Eis und
-Bauwerke aus demselben Raster.
-
-**Speicher und Determinismus.** Der Wasserspeicher ist optional und begrenzt
-(512 Tiles, 24 Ereignisse, 16 Funde, 3 Bauwerke pro Tile). Alte Spielstände
-laden ohne Wasserdatensatz; das Raster wird aus Seed und Terrain neu aufgebaut.
-Ein Test deckt den Runde-Trip und die Validierung ab, ein Browser-Test den
-Spielerweg auf Desktop und Smartphone, und die 25-Jahres-Kampagne läuft mit der
-Schicht aktiv.
-
-## 3.105.0 — Geologie 1.4: Veredelung, Fernhandel, Ereignisse und Funde
-
-Die bestehende 1.4-Schicht ist jetzt ein Langzeit-Gameplay-System. Keine zweite
-Karte, keine zweite Ökonomie: dieselben 512 Tiles, dieselben endlichen
-Lagerstätten und derselbe Jahreslauf tragen die neuen Entscheidungen.
-
-**Veredelungsketten.** Acht Güter (`ore`, `metal`, `materials`, `fuel`, `tools`,
-`arms`, `luxury`, `knowledge`) liegen im Geologie-Ledger. Ein Betrieb kann
-zwischen `sell` (unverändertes Schatzkammerverhalten) und `refine` wechseln.
-Stufe 2 (Schmelze, Steinsäge, Brennofen) verarbeitet die jährliche Förderung zu
-Metall, Baustoff oder Brennstoff; Stufe 3 (Werkstatt) macht daraus Werkzeuge,
-Waffen, Luxuswaren oder dichtere Baustoffe. Vorräte verschleißen jährlich und
-müssen durch laufende Förderung ersetzt werden.
-
-**Wirkung in bestehenden Systemen.** Werkzeuge beschleunigen Baustellen und
-heben das Feldwachstum, Baustoffe senken den Baupreis, Waffen erhöhen die
-Garnison und Expeditionen, Wissen senkt Handelsnebenkosten. Die Boni sind
-begrenzt und lesen dieselben Werte, die UI und Simulation anzeigen.
-
-**Regionaler Fernhandel.** Bis zu vier laufende Verträge mit Nachbarprovinzen,
-jeweils zehn Jahre, Import oder Export, jährliche Lieferung, Goldpreis,
-Preisdrift und zwei Fehljahre bis zum Scheitern. Importe schließen Lücken, die
-die eigene Provinz nicht deckt; Exporte brauchen Roherz aus der Veredelung.
-
-**Geologische Ereignisse.** Fünf wiederkehrende Ereignisse (Erdbeben, Setzung,
-Hangrutschung, Grundwasserwandel, Grubenkollaps) schreiben in das bestehende
-Gefahrenledger, die Ereignis-Timeline und den Log. Sie beschädigen Betriebe,
-Terrassen, Entwässerung und Gebäude, können Straßen verschütten und bleiben
-aktiv, bis der Spieler mit Material wiederherstellt. Sicherung und Ausbau senken
-das Risiko dauerhaft.
-
-**Unterirdische Funde und Aufträge.** Jede kartierte Kammer und jede der zwölf
-Tiefenebenen kann einen von acht authored Funden bergen. Funde speisen Wissen,
-Werkzeuge, Luxus, Erz oder Baustoffe, wandern ins Kompendium und öffnen drei
-Entscheidungsaufträge (Hof, Gilden, Gesandte) mit echten politischen,
-wirtschaftlichen oder diplomatischen Folgen.
-
-**UI und Save.** Sieben Geologie-Decks: Übersicht, Boden, Schichten, Bergwerke,
-Höhlen, Handel, Kompendium. Neue Aktionen für Kette, Modus, Renaturierung,
-Sicherung, Ereignisreparatur, Tiefenforschung, Verträge und Aufträge sind über
-dieselben `data-geology-*`-Hooks bedienbar. Ledger v3 speichert Industrie,
-Verträge, Ereignisse, Funde, Quests, Tiefe und Sicherung; v1- und v2-Saves
-migrieren verlustfrei, der nächste Save schreibt v3.
-
-Dokumentation: `docs/GEOLOGY_AND_SOIL.md`. Verifikation: fokussierte Geologie-
-System-/Welt-Tests inklusive 40-Jahres-Ereigniswiederkehr und v2-Migration,
-volle `npm test`, 25-Jahres-Kampagne auf Node 20 und die Browser-Referenz
-1440×900/390×844 mit Kette, Handel, Ereignisreparatur, Tiefenfund und
-Save/Continue.
-
-## 3.104.0 — Geologie und Boden 1.4: Schichten, Bergwerke, Bodenchemie und Höhlenfahrten
-
-Die 1.4-Schicht ist jetzt ein Langzeitsystem statt einer einmaligen Prospektion.
-Alle zehn Punkte bleiben unverändert sichtbar und werden aus derselben reinen
-`geologyProfileAt()`-Sicht abgeleitet; neu sind Tiefe, Dauer und echte
-Entscheidungen an derselben endlichen Lagerstätte.
-
-**Kataloge.** 18 Böden, 18 geologische Provinzen, 24 Formationen, 16 Fossilien,
-38 Minerale und 12 Höhlenarten. Jede Provinz trägt eigene Boden-, Lagerstätten-,
-Höhlen- und Formationsgewichte; jede Bodenart hat pH und Salzgehalt, jede
-Formation Alter, Lithologie, Härte, Mächtigkeit, Wasserführung und
-Fossilchance. Die reine Schichtfolge umfasst zwei bis vier Formationen mit
-Tiefe, Grundgebirge und Aquifer.
-
-**Bodenchemie.** Acht abgeleitete Werte — pH, Stickstoff, Phosphor, Kalium,
-Humus, Salz, Verdichtung und Bodenindex — fließen in dieselbe Fruchtbarkeit und
-dasselbe Wachstum, die der Bauernhof liest. Fünf bezahlte Behandlungen (Kalken,
-Kompostieren, Mergeln, Gipsen, Gründüngen) wirken mehrere Jahre, altern und
-senken bzw. heben die realen Werte. Der Feldregister speichert Chemieindex, pH,
-Humus und Salz (`geologyVersion: 2`).
-
-**Dauerhafte Bergwerke.** Eine vermessene Lagerstätte kann als Bergwerk oder
-Steinbruch eröffnet werden (12–18 Gold plus Holz), fördert jährlich aus
-demselben endlichen Vorrat, nutzt ab, lässt sich zweimal ausbauen (Stufe 1–3)
-und instand setzen. Ungewartete Betriebe können einstürzen; jeder Betrieb
-schreibt in Förder-, Gefahren- und Betriebschronik. Handabbau und Betrieb teilen
-sich denselben Vorrat, es gibt keine zweite Rohstoffökonomie.
-
-**Höhlenfahrten.** Zwölf Höhlentypen tragen drei bis sieben echte Kammern mit
-Tiefe, Ganglänge, Risiko und möglichem Fund. Jede Fahrt kostet Nahrung, Gold und
-Holz, kartiert genau eine Kammer und kann Mineral, Fossil oder Grundwasser
-bergen; Steinschlag kostet die Ladung, nicht das Leben.
-
-**Kompendium und Gefahren.** Sechs Gruppen zu je 64 Einträgen (126 authored
-entries) sammeln Böden, Regionen, Formationen, Fossilien, Minerale und Höhlen
-durch Kartierung, Prospektion, Betrieb und Höhlenfahrt. Ein begrenztes
-Gefahrenregister (16 Einträge) hält Einstürze und Bergbaunarben fest. Die UI ist
-in sieben Decks geteilt: Übersicht, Boden, Schichten, Bergwerke, Höhlen,
-Kompendium; die ursprüngliche 10-Punkte-Prüfung und alle vier Feldaktionen
-bleiben in der Übersicht.
-
-**Save.** Geologie-Ledger v2 mit 512 Tiles, 24 History-Zeilen, 16 Gefahren und
-64 Einträgen je Kompendiumgruppe. Version-1-Saves werden ohne Datenverlust
-migriert: Prospektion, Abbau, Erschöpfung, Terrassen, Entwässerung, Schlamm,
-Narbe und Höhlenvermessung bleiben erhalten; neue Felder starten leer. Der
-nächste Save schreibt v2. Save-Schema bleibt unverändert.
-
-Dokumentation: `docs/GEOLOGY_AND_SOIL.md`. Verifikation: 15 fokussierte System-
-und 11 Welt-Tests, 1.797+ Game-Tests, 25-Jahres-Kampagne auf Node 20 und die
-Browser-Referenz 1440×900/390×844 mit Bergwerk, Behandlung, 20
-Kompendiumseinträgen, Save/Continue und 0 Konsolenfehlern.
-
-## 3.103.0 — Geologie und Boden 1.4: Bodenarten, Lagerstätten und Höhlen
-
-Der Boden ist jetzt ein eigenes, lesbares System, ohne eine zweite Karte oder
-eine zweite Ökonomie zu öffnen. `geologyProfileAt()` liest dieselben Höhen-,
-Feuchte-, Temperatur- und Ressourcendaten wie Gelände, Wald und Landwirtschaft.
-Acht Bodenarten — Lehm, Ton, Sand, Kies, Fels, Schluff, Torf und Kalk — bilden
-Bodenflächen von etwa sieben Tiles. Jede Fläche trägt eine echte Mischung aus
-Ton, Sand, Kies, Fels, Schluff, Humus und Kalk, eine eigene Fruchtbarkeit und
-eine eigene Erosionsneigung.
-
-**Erosion** folgt Hang, Bodenart, Regen, Vegetation, Hecken, Terrassen und
-Entwässerung. **Überschwemmungsgebiete** liegen tief und feucht; ein Hochwasser
-ist ein regionales Ereignis, das die stehende Saat wirklich schneidet und
-fruchtbaren Schlamm hinterlässt. Zwölf geologische Provinzen — von Auenebene und
-Lössplateau über Kalkkarst und Granit-Hochland bis Moorbecken und Tundra-Schild
-— unterscheiden sich in Böden, Lagerstätten, Höhlen, Hochwasser und Erosion.
-
-**Lagerstätten** sind endlich: Sand, Kies, Ton, Stein, Marmor, Basalt, Torf,
-Salz, Gips, Schwefel, Muschelkalk, Raseneisen und Grundwasser als
-Oberflächenvorkommen; Eisen, Kupfer, Zinn, Blei, Gold, Silber und Edelsteine als
-Erzadern mit Streichen und Fallen. Prospektion kostet 6 Gold und vermisst
-Vorrat, Tiefe, Ader und Höhle; Abbau kostet 2 Gold, nimmt eine begrenzte Charge,
-zahlt in die bestehende Stein- oder Goldkammer und hinterlässt eine
-Abbaunarbe. **Höhlen** — Höhle, Halle, Erdfall, Lavaröhre, Felsdach, Kluft —
-liegen in Kalk-, Sandstein- und Vulkanprovinzen und verschlechtern den Baugrund.
-
-Landwirtschaft liest dieselbe Fruchtbarkeit, dasselbe Wachstum, dieselbe
-Zehrung, dasselbe Hochwasser und denselben Schlamm. Bauwesen speichert am
-Bauplatz eine echte Gründung: Boden, Tragfähigkeit, Bauzeitfaktor, Fundamentart,
-Höhlen- und Hochwasserrisiko. Terrassen und Entwässerung sind bezahlte,
-alternde Anlagen mit Reparaturbedarf; die jährliche Passage läuft nur über den
-begrenzten Geologie-Ledger (512 Tiles, 24 Einträge). Ein frisches Reich
-schreibt nichts und bleibt in Wirtschaft und Kampagne unverändert.
-
-**Verifikation:** 9 Welt-Tests und 10 System-Tests grün; Browser-Referenz
-`tests/browser/geology-ui.mjs` auf 1440×900 und 390×844 mit Prospektion, Abbau,
-Terrasse, Entwässerung, normalem Save/Continue, 44-px-Zielen und 0
-Konsolenfehlern; volle `npm test`-Suite und 25-Jahres-Kampagne grün. Die
-Dokumentation steht in `docs/GEOLOGY_AND_SOIL.md`.
-
-## 3.102.0 — Bäume und Vegetation 1.3: Artenmerkmale, Kohortenalter und echte Hecken
-
-Die 1.3-Parzelle ist jetzt auch dort ein System, wo sie zuvor vor allem eine
-Sicht war. Jede Baumart trägt wirksame Merkmale für Wuchs, Lebensdauer,
-Holzausbeute, Holzpreis, Schatten, Trockenheit, Feuer und Bodenwirkung.
-`treeTraitsFor()` wird von Fällertrag, Holzpreis, Standortfit, natürlicher
-Verjüngung und Panel gemeinsam gelesen. Fällen zahlt deshalb je nach Art
-unterschiedlich viel Holz und Gold; abgestorbene Stämme liefern weniger und
-anderes Material.
-
-Pflanzungen tragen jetzt Alter, Vitalität, Standortfit und Herkunft. Sie
-wachsen über Setzling → jung → reif → alt → stehend abgestorben. Eine
-standortgerechte Pflanzung bleibt gesund und wird zur dauerhaften Kohorte;
-eine klimatisch oder nach Höhenstufe fremde Pflanzung ist ausdrücklich wählbar,
-verliert jährlich Vitalität und endet als tote Kohorte. Natürliche Kohorten
-altern auch ohne Spielereingriff mit dem Weltjahr und werden im Panel mit
-Stammzahl, Konkurrenz und Naturverjüngung geführt.
-
-**Hecken** sind eine echte Anlage: Hazel, Willow oder Rowan kosten Gold und
-Holz, altern, werden gepflegt, spenden Setzlingsschutz, bremsen Verdichtung und
-Erosion, senken die Brandgefahr und liefern jährlich Haselnüsse, Ruten oder
-Beeren in das bestehende Sammelregister. **Bodenflora** wird saisonal über alle
-erntbaren Kräuter, Blumen, Gräser und Farne gesammelt; **Heilmittel** wandelt
-gesammelte Heilpflanzen in den bestehenden königlichen Medizinvollrat um. Seltene
-Pflanzen hängen zusätzlich an Bestandsalter, Dichte und Boden.
-
-Die Bodenrückkopplung ist in beide Richtungen wirksam: Humus und Verdichtung
-bestimmen Keimung, Wachstum, Kohortenvitalität und Ertrag; die dominante Art
-prägt über ihr `soilHumus`-Merkmal die Bodenbewertung, Fällen, Pflanzen, Roden
-und Heckenpflege verändern den lokalen Boden, der Jahreslauf lässt ihn
-erholen. Das Wuchsmerkmal steuert die Setzlingsreife, und eine ausgewachsene
-Hecke ist Teil der gemeinsamen Feuersperre: sie verhindert neue Entzündung auf
-der Parzelle und dämpft die Ausbreitung, während eine tote Hecke diesen Schutz
-verliert. Alles bleibt im begrenzten 1.3-Ledger und in der bestehenden
-`forestStandAt()`-/`vegetationDensityAt()`-Sicht; keine zweite Karte, keine
-zweite Waldökonomie, keine Frame-Schleife. Alte Saves bleiben lesbar, weil alle
-neuen Felder optional sind.
-
-**Verifikation:** `npm test` grün mit **1.778 Tests** (0 Fehler), Syntax-/Import-Gate
-257 Quelldateien. Die deterministische 25-Jahres-Kampagne (Seed 20261108)
-besteht mit **10.040 Ticks**, Endjahr 26, **19,26 s** Laufzeit und
-**1,479 ms/Tick**; alle unveränderten Schwellen sind erfüllt. Der
-Browser-Referenzlauf `npm run test:tree-vegetation-ui` besteht auf **1440×900
-und 390×844** mit fünfzehn Punkten, Fällen, Sammeln, Hecke anlegen, Heilmittel,
-Brandschneise, Stumpfrodung, standortgerechter und fremder Artenwahl,
-Jahreszeitenwechsel, echtem Save/Continue-Ladevorgang, 44-px-Zielen und
-0 Konsolenfehlern.
-
-## 3.101.0 — Bäume und Vegetation 1.3: echte Waldarbeit statt reiner Anzeige
-
-Die 1.3-Parzelle ist jetzt ein Arbeitsort. **Sammeln** führt einen echten
-saisonalen Waldbesuch über das bestehende `gatherForestProducts()`-Register
-aus und nimmt reife seltene bzw. Heilpflanzen gezielt mit; **Artenwahl** bei
-der Aufforstung bietet drei standortgerechte Arten, prüft die Wahl gegen die
-Zielparzelle und schreibt sie in die Saatgutkohorte. Nach vier Wachstumsjahren
-wird daraus eine dauerhafte, gespeicherte `established`-Kohorte statt eines
-verschwindenden Setzlings. **STUMPF RODEN** entfernt einen alten Stumpf, liefert
-Brennholz und entlastet den Boden. **BRANDSCHNEISE** legt über die vorhandene
-Forstschutzlogik einen echten Schutzstreifen mit Kosten und Laufzeit an.
-
-Der lokale **Boden** reagiert jetzt auf Eingriffe: Fällen verdichtet und zehrt
-Humus, Pflanzen und Roden lockern ihn, der Jahreslauf heilt die Verdichtung.
-Die Wirkung ist auf ±0,18 begrenzt, pro Parzelle gespeichert und im Survey als
-BODENWIRKUNG sichtbar. Die Zahl benannter Stämme folgt zusätzlich dem echten
-Bestandsverhältnis, sodass wiederholtes Fällen die Parzelle sichtbar auslichtet.
-Unterwuchs und seltene Pflanzen folgen Jahreszeit und Reife; die 1.3-Karte
-bleibt eine ableitende Sicht auf `forestStandAt()`/`vegetationDensityAt()`,
-keine zweite Waldökonomie.
-
-Alte Saves bleiben lesbar: die neuen Felder sind optional und werden beim
-Laden ergänzt. **Verifikation:** `npm test` grün mit **1.774 Tests**
-(0 Fehler), Syntax-/Import-Gate 257 Quelldateien. Die deterministische
-25-Jahres-Kampagne (Seed 20261108) besteht mit **10.040 Ticks**, Endjahr 26,
-31,1 s Laufzeit und **2,207 ms/Tick**. Der Browser-Referenzlauf
-`npm run test:tree-vegetation-ui` besteht auf **1440×900 und 390×844**: alle
-15 Punkte, drei Fällungen, echte Sammelrunde, Brandschneise, Stumpfrodung,
-Artenwahl-Aufforstung, Save und 44-px-Ziele, 0 Konsolenfehler.
-
-## 3.100.0 — Bäume und Vegetation 1.3 als echte Parzelle
-
-Die fünfzehn Punkte aus **1.3 Bäume und Vegetation** sind jetzt eine eigene,
-spielbare Schicht statt verstreuter Einzelmerkmale. Die neue Parzellenansicht
-im Explore-Tab (`1.3 · BÄUME UND VEGETATION`) liest denselben
-`forestStandAt()`- und `vegetationDensityAt()`-Bestand wie Renderer, Förster
-und Holzwirtschaft: Baumarten mit Mischungsanteil, Höhe und Wuchsform, junge,
-reife, alte und tote Stämme, Kronendichte, Sträucher/Büsche/Hecken, Blumen,
-Gräser, Farne und Kräuter, seltene und Heilpflanzen, Bodenstufe, Höhenlage,
-Klima, Laubphase und Brand-/Regenerationszustand. Kein zweiter Waldzustand,
-keine neue Karte.
-
-**Fällen** nimmt einen benannten Stamm über den bestehenden
-`harvestForest()`-Pfad aus dem echten Holzstock und schreibt den Stumpf mit
-Art, Alter, Höhe und Jahr in ein kleines, begrenztes Register (512 Parzellen,
-6 Stümpfe je Parzelle, 24 Einträge Historie). Der Stumpf bleibt **25 Jahre**
-sichtbar und wird vom Terrain aus demselben Register gezeichnet. **Aufforsten**
-ruft die vorhandene Pflanzentruppe (`reforestNearestForestTile`, 8 Gold + 5
-Nahrung) auf, stellt echten Bestand wieder her und zeigt die Setzlinge vier
-Wachstumsjahre lang. Alte Saves bleiben lesbar; ein Realm ohne Fällung oder
-Pflanzung führt im Jahreslauf nur über das leere Register.
-
-Die Jahresschicht altert nur das Register, nie die Karte. Die Parzellenprobe
-kostet rund 1 ms pro Panel-Aufbau und läuft ausschließlich beim Öffnen bzw. beim
-Jahreszeitenwechsel. Stümpfe und Setzlinge liegen als Vordergrundspur über
-Kronen und Unterwuchs, damit ein gefällter Stamm nicht hinter dem Restbestand
-verschwindet. Doku: [`docs/TREES_AND_VEGETATION.md`](docs/TREES_AND_VEGETATION.md).
-
-**Verifikation:** `npm test` grün mit **1.768 Tests** (0 Fehler), Syntax-/Import-
-Gate 257 Quelldateien. Die 25-Jahres-Kampagne (Seed 20261108) besteht mit
-**10.040 Ticks**, 26. Endjahr, 26,8 s Laufzeit und 1,663 ms pro Tick. Der neue
-Browser-Referenzlauf `npm run test:tree-vegetation-ui` besteht auf
-**1440×900 und 390×844**: alle 15 Punkte, 3 Stämme gefällt (**+24 Holz**,
-Bestand 97→73, 3 Stümpfe), 3 Setzlinge über die bestehende Truppe gepflanzt
-(**−8 Gold**, 22 Bestand zurück), Save mit einer Parzelle, keine Seiten- oder
-Konsolenfehler, kein horizontaler Überlauf und 44-px-Ziele auf dem Telefon.
-Referenzbilder: `artifacts/tree-vegetation/`.
-
-## 3.99.0 — Erste Frontier-Aktion einer Sitzung wird vorgewärmt
-
-Die 3.98.0-Aktion war eingeschwungen schnell, aber die **erste** Jahresaktion
-einer frischen Sitzung zahlte noch V8-Kompilierung für Parser, `syncNode`,
-Kopfzeilen- und Attribut-Patch und lag bei **56–72 ms** Long-Task. Jetzt legt
-das Panel nach dem ersten Paint einen Idle-Auftrag ab (`requestAnimationFrame`
-→ `requestIdleCallback` mit 1500-ms-Timeout, Fallback `setTimeout(900)`), der
-dieselben Funktionen auf einer **detached Kopie** der offenen Karte ausführt:
-Karte bauen, `patchCardAttributes`, `syncMarkup` der Kopfzeile,
-`patchFrontierCard` mit einem künstlich geänderten Teil. Kein montierter Knoten
-wird angefasst; ein Refresh oder Panel-Neurender entwertet den Auftrag über ein
-Token. Der Warm-up misst **15,5 ms** im Idle.
-
-Zusätzlich schrumpft das geänderte DOM: die Journal-Tiers sind eigene Teile
-(nur der Tier mit dem neuen Eintrag ändert sich, 9,9 KB → 1,7 KB) und die
-Feldwerk-Sektion wird Kind für Kind gepatcht (Notizkette, Aufträge, Summe)
-statt als 9,3-KB-Block. Im Messfall ändern sich 13 KB statt 22 KB.
-
-**Messung (4× CPU, 390×844, echte Spielsitzung, 36 Regionen, erste Aktion
-nach dem Öffnen):** Klick-Handler **54,8 → 21,6 ms**, erzwungenes Layout
-**19,9 → 15,0 ms**, Antwort bis zum zweiten Frame **60,8 → 48,8 ms**; die
-zweite Aktion misst 13,9 ms Handler / 6,7 ms Layout / 39,4 ms Antwort. Die
-gepatchte Karte bleibt knoten-identisch (`isEqualNode` 6/6), offene Karte,
-`<details>`-Zustand und Scrollposition bleiben erhalten.
-
-**Rest-Itemisierung der ersten Aktion:** 21,6 ms Handler = Schnappschuss
-2,2 + Karten-Patch 8,7 + Kommando/Toast/Dispatch ≈ 10,9; 17,4 ms Layout der
-geänderten Teile; Rest des Tasks ist Style-Recalc/Paint und der Spiel-Frame
-(15,6 ms bis zum zweiten Frame). Der erste Layoutdurchlauf der neu
-eingehängten Notiz-/Auftragszeilen ist der einzige verbleibende kalte Anteil;
-er ist sichtbar und wird nicht weiter zerlegt.
-
-## 3.98.0 — Frontier-Aktion patcht aus dem Schnappschuss ohne Karten-Neuaufbau
-
-Die 3.97.0-Aktion baute für jede Jahresaktion noch die komplette Karte als
-56-KB-Marke, parste sie und glich 900 Knoten ab. Jetzt liefert der
-Register-Schnappschuss die Karte in benannten Teilen; jeder Teil ist ein
-einzelnes Wurzelelement mit `data-frontier-part`, dessen zuletzt gerenderte
-Marke am Knoten hängt. Der Refresh vergleicht die Teilmarken, parst und merged
-nur die geänderten Teile (im Messfall **9 von 31, 22 KB statt 56 KB**) und fasst
-unveränderte Teile nicht an. `biomeFrontierSummary(family)` baut nach einer
-Aktion außerdem nur den geänderten Standort neu; die anderen vierzehn
-Standortansichten (450 Species-Kohorten, 225 Spezialisten, Journale) kommen aus
-dem letzten Schnappschuss, solange Modell und Jahr gleich bleiben. Kein
-Simulations-, Schwellen- oder Save-Unterschied.
-
-**Messung (4× CPU, 390×844, 36 Regionen, dieselbe Aktion, dieselbe Sitzung):**
-Die Jahresaktion fiel von **125,3 ms auf 67,4–118,8 ms** bis zum zweiten Frame,
-der Klick-Handler von **51,8 ms auf 25–32 ms**, der Long-Task von **93 ms auf
-56–72 ms**; das erzwungene Layout bleibt bei **13,5 → 20,5–22,8 ms**, weil der
-Browser die neun geänderten Teile neu layoutet. Im eingeschwungenen Spiel
-(sechs Aktionen derselben Sitzung) liegt der Handler bei **16,8–20,1 ms**, das
-Layout bei **3,1–7,9 ms** und die sichtbare Antwort bei **40,7–43,3 ms**;
-Schnappschuss **1,3–2,7 ms**, Kopfzeilen-Patch **1,7–3,4 ms**, Karten-Patch
-**9,1–9,2 ms** (9 Teile, 22 KB). Die gepatchte Karte ist nach jeder Aktion
-knoten-identisch mit einer frisch gebauten (`isEqualNode`, sechs von sechs).
-
-**Untergrenze:** Die erste Aktion einer Sitzung trägt zusätzlich die
-V8-Kompilierung der neuen Patch-Pfade (rund 30 ms bei 4×); danach bleibt der
-Task unter 50 ms. Der verbleibende Rest ist der Browser-Layout/paint der neun
-geänderten Teile plus der Spiel-Frame; weiter reduzierbar nur durch Streichen
-sichtbarer Inhalte oder Verteilen der Zahlen auf spätere Frames, beides durch
-den Auftrag ausgeschlossen.
+## 3.109.2 — Water 1.5: colossal first build reaches the performance target
+
+This release closes the small remaining gap that 3.109.1 reported as open,
+without changing a single generated world value. The remaining time was not in
+a single D8 or sampling fault, but in four remaining sources: a full clone of
+the base grid at the end of the cold build, an unnecessary full-map restore and
+recount at the initial lake level, a second full-map pass for water distance,
+and a scanline sea filler that tested every sea cell on its own.
+
+- The cold build now places its grid into the base cache without a four-array
+  copy; the first seasonal change discards the cache before it touches a cell.
+  A rebuild before then still receives an independent copy.
+- The initial `applyLakeLevels` skips the redundant `baseWet`/`baseType` copies
+  and the full-map recount; the counters are carried forward locally.
+- The 4-neighbour distance BFS is replaced by two linear Manhattan sweeps that
+  produce the same six-clamped field; the forward wave also sets the source
+  mask, so one initialisation pass disappears.
+- Edge-connected sea is filled through horizontal spans and sorted by the first
+  row index; lake BFS and seed order stay unchanged.
+- Highland cluster marks use a sparse `Map` instead of a full-map stamp; water
+  cells drop out of the height order of flow accumulation because they
+  contribute zero and point at themselves. Land sums and mouth accumulation
+  stay exactly equal.
+- The cached clone shares static `lakeBasin`/`waterComponent` arrays and copies
+  only `water`/`type`/`wet`/`waterDistance`.
+
+**Equality proof:** again 16/16 hydrology signatures exactly equal to the frozen
+3.109.0 state (channel set, water/type/wet masks, `flowTarget`, `flowDirection`,
+`flowAccum`, Strahler order, width, water distance, lake basins, water
+component, river id, rivers, lakes, mouths, lake inflows, springs and
+waterfalls) plus 7/7 flood/quality cases. Terrain version 4, D8 order and
+invariants are unchanged. Focused water + lake 36/36.
+
+**Measured** in a quiet session, calibration (fixed 50-million loop) before
+228.88 / 239.33 / 257.85 / 229.40 / 315.79 ms and after 245.73 / 292.54 /
+240.96 / 227.40 / 244.27 ms. Ten colossal runs, each a fresh process,
+alternating baseline and new: new **175.9 / 174.4 / 197.4 / 194.2 / 180.3 /
+213.2 / 176.4 / 154.9 / 188.3 / 213.7 ms** (median **184.3**, maximum **213.7**,
+spread 58.8) against baseline **275.0 / 381.9 / 245.4 / 310.9 / 296.9 / 322.4 /
+247.4 / 335.1 / 250.6 / 239.7 ms** (median 286.0, spread 142.2). Standard
+temperate new 44.8–55.7 ms (median 50.2), arid 42.1–56.7 ms (median 46.6),
+baseline 61.5–70.3 and 53.9–96.8 ms. This reaches **median ≤ 232 ms, no run over
+250 ms and standard/arid ≤ 60 ms** in the same calibrated session. The
+sequential audit measures 39.8 / 46.5 / 34.1 ms (temperate / arid / snow),
+32.4 ms standard and 130 ms colossal in the warm process. 25 water years:
+69.55 ms total / 10.15 ms worst year; saving 18,550 B, 0.79/3.40 ms. Colossal
+hydrology stays a one-time load cost with no frame or tick work.
+
+## 3.109.1 — Water 1.5: colossal hydrology first build relieved
+
+This release fixes the cost increase of the colossal hydrology first build that
+3.109.0 reported as open, without changing the generated world. The profiler
+showed neither a single new hot spot nor a D8 fault, but the sum of repeated
+full-map passes, many map arrays newly allocated per build plus GC, redundant
+full-map arrays for Strahler, queues and seen marks, the cold-start
+interpretation of the oversized `buildHydrology` function, and a distance BFS
+that first pushed every sea cell into the queue. The optimisation removes
+exactly these causes:
+
+- Sampling, lake/coast mask and relief slope run for exact sources in one pass;
+  the general sampler path stays unchanged.
+- Base classification, wetlands, counters, waterfall candidates and lake inflow
+  edges share one raster pass; river overrides run only over the few channel
+  cells.
+- A reused `Int32Array` work buffer serves path graph, tributary, distance,
+  river and lake BFS. Path target and direction sit in one word; `feed`, three
+  full Strahler arrays and `seedMark` are gone.
+- The distance BFS starts only at the first non-source ring instead of every
+  sea cell; the D8 interior skips eight edge checks; the height bucket is
+  computed directly.
+- The cached base grid now clones only the arrays that a seasonal update really
+  changes.
+
+**Equality proof:** 16/16 hydrology signatures (channel cells, water/type/wet
+masks, `flowTarget`, `flowDirection`, `flowAccum`, Strahler order, width, water
+distance, lake basins, water component, river id, lakes, rivers, mouths, lake
+inflows, springs and waterfalls) are exactly equal to the frozen 3.109.0 state;
+plus 7/7 flood/quality cases (flood field, surge, load, pollution, quality along
+the channels, flood extent). Terrain version, D8 graph and invariants stay
+unchanged. Focused: water + lake 36/36, 25-year campaign `ok: true`
+(`common-weal`, 3 agenda stages).
+
+**Measured** with `scripts/water-second-pass-audit.mjs`: 43.3 / 34.4 / 26.5 ms
+for temperate / arid / snow, 37.6 ms standard size and 272.6 ms colossal
+sequential (before 491.8 ms). In an 8-run session of fresh processes: colossal
+208.6 / 223.2 / 228.1 / 244.2 / 244.4 / 247.2 / 274.6 / 276.5 ms (median 244.3,
+spread 67.9), baseline in the same run 247.5 / 272.1 / 276.6 / 286.7 / 306.8 /
+307.0 / 317.2 / 391.3 ms (median 296.8). Standard temperate 46.7–65.5 ms
+(median 50.4), arid 49.1–89.9 ms (median 51.8), each against baseline
+60.5–92.9 / 63.2–79.4 ms. The 232 ms target median and "no run over 250 ms" were
+not cleanly reached in this session because of strong host variance; the
+individual values and the baseline of the same session are above, instead of
+hiding a run. 25 water years: 75.61 ms total / 10.16 ms worst year. Saving:
+18,550 B. Colossal hydrology stays a one-time load cost, not a frame or tick
+work step.
+## 3.109.0 — Water 1.5: a real river network, tributaries and flow geometry
+
+This release closes the P1 gap that its own review left open: the map had only a
+few source-to-mouth paths drawn by the terrain, no real tributaries and no width
+derived from discharge. Terrain v4 now draws monotone main beds;
+`buildHydrology()` extends the channel mask from the existing main channel
+**backwards through the same D8 tree**. A cell is admitted only when its own
+steepest descent reaches the channel and its accumulation passes the bounded
+threshold. There is no second river calculation and no decorative hillside
+stream.
+
+`flowAccum` counts one unit per area plus a small moisture weight. The same
+channel graph yields Strahler order, confluences and the width
+`0.75 + log2(1 + discharge / 2.5) * 0.72` (at most 6.4 tiles). A bounded
+relaxation levels height ties, and a short backwater ramp of at most 0.55 tiles
+prevents the one square width jump at a tributary mouth. The water probe now
+reports `discharge`, `streamOrder` and `channelWidth`; flood, quality,
+irrigation and works read the same accumulation.
+
+Flood scales rise, radius and cell budget with discharge (bounded 0.78–1.34×).
+Water quality no longer flows through a global sort, but along the real
+`flowTarget` graph: each cell receives the load of every channel above it,
+filters and dilutes it, and passes it on to its own discharge. Lake inflows use
+the traced outlet index. A filter on a tributary therefore really acts on the
+mouth; the old sort path had given it to a foreign neighbour. The map draws
+channels as rounded lines from cell centre to cell centre; dry runs stay in the
+water colour band instead of the ochre of the flood-risk zone and are readable
+at landscape zoom.
+
+Old saves stay unchanged: v1/v2/v3 keep their generator, there is no new save
+field, and the derived grid cache is discarded through
+`WATER_GRID_VERSION = 3`. The new derived fields are carried through cloning.
+
+The focused water suite passes 29/29, including a four-seed three-climate audit
+with zero uphill channels, zero rivers ending without coast/lake/basin, zero
+split segments, at least three Strahler orders, monotone width and hard
+confluence checks, plus exact seed regeneration. Terrain depth 23/23, lake model
+7/7 and regional forests 9/9 are green. The 25-year run ends `ok: true` with
+`campaignEra: common-weal`, 10,040 ticks at 1.519 ms/tick and no game over. The
+browser proof `tests/browser/water-ui.mjs` passes at 1440×900 and 390×844 with
+no page or console errors and no legend or section overflow; its WATER captures
+show a connected network with a visible tributary and a wider main run.
+
+Measured with `scripts/water-second-pass-audit.mjs`: 53.3 / 48.8 / 51.1 ms
+hydrology for temperate / arid / standard size; the colossal first build
+measured 491.8 ms in this sequential audit, and 282.1 / 235.5 / 341.8 ms in
+three fresh processes (median 282 ms, 1.45× the 193.9 ms baseline). 25 water
+years: 85.86 ms total / 10.19 ms worst year (baseline 80.91 ms). Saving:
+18,550 B in 0.89 ms / 8.59 ms loading (baseline 19,030 B / 1.39 / 3.33 ms).
+The colossal grid has 331,776 cells and only 447 channels; no full-map work is
+added per frame or tick. Version, CHANGELOG, README, WATER.md and the generated
+spec coverage are synchronised to 3.109.0.
+
+## 3.108.5 — Water 1.5: independent second review
+
+This release is the independent second pass over the whole water layer. The
+code, not the closing report, was reviewed: hydrology, flood filling, lake
+balance, groundwater, water quality, works, agriculture, health, trade,
+movement, storage and map. Four real faults were fixed.
+
+A reservoir anywhere in the realm used to damp every flood in the whole realm,
+because protection was summed globally. Protection is now summed per geology
+province and applied only to sources in the same province; six local reservoirs
+lower a local flood, and a reservoir in another province no longer changes it.
+Works standing in a storm surge or a river flood now lose condition: dikes and
+crossings fully, other works damped. A weakened dike can be overtopped by the
+next event instead of staying invincible for ever.
+
+The cached WATER layer did not know `exploredRevision`. Newly explored water
+stayed invisible until the camera moved; exploration is now part of the cache
+key for the base and seasonal image. The seasonal lake inflow also scanned the
+whole map four times a year to find the same channel/basin edges.
+`buildHydrology()` now stores these edges as `lakeInflowEdges`; the balance
+reads the small list, with the old path only as a legacy fallback. The map uses
+two depth bands instead of continuous alpha values, so equal cells merge into
+runs again and a storm surge reads as one cold surface instead of a tile mosaic.
+
+The focused water/coast suite passes 31/31, including a four-seed climate sweep
+for river mouths, every D8 target and lake inflow edge, a province-bound
+reservoir regression test and dike wear through a storm surge. The independent
+benchmark measures 50.8 ms hydrology (standard), 193.9 ms (colossal), 3.5 ms
+cold derived pass, 2.0 ms under heavy flood, 56.3 ms for 25 water years (worst
+year 14.1 ms) and 19 KB saving/loading in 0.86/2.4 ms. The low-end WATER run
+(1366×768, 70% render scale, 4× CPU throttle, two years) holds p95 16.8 ms,
+3.34% over 33 ms, 0.70% over 50 ms and save/load 269/1,880 ms. Only the
+zero-long-task gate that was already red before 3.108.5 reports 3 tasks (max
+77 ms); it was not weakened. The deterministic 25-year run ends with `ok: true`
+and `common-weal`; the player proof `tests/browser/water-ui.mjs` passes at
+1440×900 and 390×844. Documentation and generated spec coverage are
+synchronised to 3.108.5.
+## 3.108.4 — Water 1.5: storm surge strikes the coast
+
+This release turns the coastal storm surge into a real, networked event in the
+existing water ledger. A coastal storm starts `beginStormSurge()` at the
+nearest sea inlet and the lowest adjoining land tongue; an inland or
+lake-adjacent candidate is rejected instead of being painted as a sea flood. The
+footprint flows into the same `buildFloodField()` flood that agriculture,
+movement, combat and the map already read. A separate `hydrology.surge` layer
+stays for attribution, the cold-blue rendering and the warning in the WATER
+deck.
+
+Depth falls with height above the sea and distance from the coast; the inland
+edge also dries earlier, so the duration falls too. Dikes block and damp,
+reservoirs lower the rise, coastal ice reduces rise, radius and depth and writes
+the ice edge into the event. The single damage pass damages buildings, salts
+fields, injures residents, destroys roads and writes salt, intrusion, shock and
+quality loss into the provinces. The same fields drive wells, drinking water,
+agriculture and fishing. The WATER deck warns with **STORM SURGE · COAST
+DRAINING** and offers **FUND RECOVERY** through the existing event repair; aid
+finances recovery but does not cancel a running flood.
+
+The ebb runs on the bounded seasonal/yearly beat, never per tick or frame. After
+the duration the event is retired and the surge and the whole flood surface dry
+together. Movement and combat already read the whole field: a surge tile costs
+1.35–1.8 travel time and lowers combat speed at the coast to 0.55. The water
+ledger is now v2; a v1 save loads with neutral salt/intrusion and no surge.
+
+Focused water and coastal-works tests pass 28/28, including lifecycle,
+dike/reservoir damping, coastal ice, damage, save round-trip and the real yearly
+coastal hazard trigger. The full `npm test` passes **1840/1840** including the
+syntax/UI-id check. The deterministic 25-year run ends with `ok: true` and the
+unchanged era `common-weal`. The low-end reference run with the water layer
+holds p95 16.8 ms and every existing frame/draw gate; the zero-long-task check
+that was already red before 3.108.4 still reports 2/1/1 start/panel long tasks
+(53–77 ms) and is reported as pre-existing, not weakened. The player proof
+`tests/browser/storm-surge-ui.mjs` runs at 1440×900 and 390×844: real hazard
+passage, banner and depth in the WATER deck, visible WATER layer, retreat and a
+dry tile after the duration. WATER documentation, spec coverage and the
+generated coverage file are synchronised to 3.108.4.
+## 3.108.3 — Water 1.5: crossings cost real travel time
+
+This release closes the movement gap that 3.108.2 explicitly left open:
+villager steering and A* now read the same crossing state as survey and combat.
+Dry land costs 1, a ford 1.6, a frozen channel 1.45, floodwater 1.35–1.8, open
+lake water 2.35–2.8 and wetland 1.16–1.45. A bridge or ferry inside the existing
+effect radius removes the channel surcharge. The route cache carries the water
+revision, so a new bridge, a flood or seasonal ice never reuses an old route.
+
+The tile stays walkable; there is no hard barrier and no realm without a bridge
+is cut off. There is no new per-frame scan: the surcharge is computed only on
+water/wet/flood tiles that are already read, and is 1 at once on dry land. The
+focused water, path and road tests pass 44/44.
+
+## 3.108.2 — Water 1.5: cold start amortised, lake behaviour unchanged
+
+This release changes no lake behaviour and no simulation value. It makes the
+cold water build cheaper when loading an already generated realm by building the
+immutable base hydrograph once and reusing it as an independent copy for the
+same seed, the same options and the same source arrays. The first build also
+benefits from an exact-source sampling path (one source per cell), a merged
+water/slope pass, an unrolled D8 neighbourhood comparison in unchanged direction
+order, bucket assignment in the same flow pass and reused `Int32Array` scratch
+buffers. Water and wet type are set in one shared map pass. There is still no
+per-tile work per frame; seasonal work stays on its bounded beat.
+
+The frozen behaviour oracle over ten seed/size/climate cases stayed at **0
+deviations**. The focused lake/water tests pass 25/25. The paired cold-start
+audit on the same host now measures 13.2–72.0 ms (median 51.1) for standard 176²
+against 16.5–72.8 ms (median 49.6) at `8da41c1`; the head therefore lies fully
+inside the measured baseline spread. The second build of the same realm (the
+real load path) needs 3.2 ms of hydrology instead of 128.6 ms at `8da41c1`.
+
+### Verification
+
+The mobile reference (390×844, 4× CPU, 70% render scale, two years) now passes
+the unchanged 2,500 ms load budget with 1,888 ms (breakdown run) and 2,094 ms
+(run without breakdown); p95 16.7–16.8 ms, over-50 0.21%. The zero-long-task
+gate stays open on both commits: head 1–4 tasks of 53–81 ms, `8da41c1` 1 task of
+58–88 ms depending on the run. The desktop reference (1366×768) passes frame and
+load budgets (p95 16.8 ms, over-33 max 1.92%, over-50 max 0.43%, load 1,586 ms)
+and fails as before only on the zero-long-task gate (1–2 tasks, max 62 ms);
+`8da41c1` shows the same pattern. Full `npm test`: 1,834/1,834 green. The
+deterministic 25-year campaign run ends with exit 0 and
+`campaignEra: common-weal`. Thresholds, years, FPS and render scale were not
+lowered.
+
+## 3.108.1 — Water 1.5: generation cost recovered, long-task attribution
+
+This release changes no lake behaviour. It makes the 3.108.0 lake work cheaper
+and proves the desktop long-task gap directly against the previous commit
+`8da41c1` on the same host for the first time.
+
+Generation samples height, moisture and temperature in one pass, collects
+basins during the river pass instead of in a second map pass, uses reusable
+`Int32Array` stamps for highland clusters and seed membership instead of
+`Set`/per-lake `Uint8Array`, stores the basin cells per lake and applies levels
+only to those cells. A new highland tarn extends the existing distance field
+from its new water cells instead of recomputing it; the first level call skips
+the duplicate distance build because the build has already built the field. The
+seasonal level sync recomputes the six-tile distance field only when the water
+mask really changed and raises the map revision only when the water, type or
+shore class changed.
+
+A frozen behaviour oracle (counters, lakes, rivers, springs, waterfalls, key
+arrays and revision) over ten seed/size/climate cases stayed at **0 deviations**
+after every change. The paired cold-start benchmark on the same host measures
+57.7–69.2 ms (median 63.5) against 50.3–63.8 ms (median 53.7) at `8da41c1`; the
+100-build warm run is level at 7.7–8.6 ms against 8.0–8.6 ms. The independent
+audit measures standard 52.2–66.3 ms (median 60.8), colossal 206–281 ms instead
+of 306 ms in 3.108.0 and 331 ms before the lake work, and 51.3–70.6 ms for 25
+water years instead of 75 ms.
+
+### Verification
+
+Focused lake/water tests: 25/25. Full `npm test`: 3,661/3,661 after regenerating
+the spec coverage. The 25-year campaign run ends with exit 0 and
+`campaignEra: common-weal`. The desktop reference (1366×768, 4× CPU, 70% render
+scale, two years) passes every frame and load budget, but not the
+zero-long-task gate: current 50/61/56 ms, `8da41c1` 51 ms. The same gate
+therefore fails on the previous commit too; the count is not identical and is
+not reported as passed. The mobile reference (390×844) passes every frame budget
+(p95 16.7–16.8 ms, over-50 0%), but in the last run fails the zero-long-task
+gate (one 50 ms task) and narrowly misses the 2,500 ms load budget (2,542 ms);
+an earlier 3.108.0 run was clean (2,065 ms). No threshold was lowered.
+
+## 3.108.0 — Water 1.5: real lake levels, basins, spill and salt balance
+
+Every lake is now its own water-body model inside the existing hydrology, not a
+second map and not a second simulation. `buildHydrology()` derives a potential
+basin, the lowest rim and a real outflow target from the existing height field.
+The level rises from rain, snowmelt, inflow and upstream spill and falls through
+evaporation, withdrawal and drought. Lakes without an outflow stay closed
+basins: salt accumulates, and a spill that opens again dilutes it. Highland tarns
+form only from real, sufficiently large hollows with slope and catchment; dry
+hollows stay dry.
+
+Lake levels, salt concentration and load live in the bounded water ledger
+(`water.lakes`, optional in v1) and are applied to the newly built hydrology
+grid on load. Old saves without the block receive the hydrology defaults. A
+save/load round-trip keeps the levels. The update runs four times a year, not per
+tick or frame; water, shore type, wetland edge, distance field and lake surface
+are re-derived only after a level change.
+
+An overflowing lake feeds the same directed river and the same bounded flood
+raster as a flood event. Pollution is still carried in flow order; lakes take the
+load of their inflow and release it again at the outlet. The WATER map now names
+**Active floodwater** explicitly, separate from the seasonal risk band, and the
+lake deck shows level, status, salt, surface and spill.
+
+New focused tests: closed salt accumulation, spill into an existing channel with
+a flood follow-on, lake pollution taken up and released downstream, drought and
+refill with shore exposure, agreement of painted shore, basin and flood raster,
+old-save defaults, and a 3-seed × 3-size geography test against unreachable
+slopes, decorative water away from a basin, duplicate lakes and contradictory
+outflows.
+
+### Verification
+
+`npm test` ran in full with 1,834/1,834 tests passed. The deterministic 25-year
+campaign run ended with exit 0 and `campaignEra: common-weal`; the browser WATER
+run passed at 1440×900 and 390×844 with no console or page errors, with the lake
+deck, level/status and both separate legend bands. The unchanged desktop
+reference (1366×768, 4× CPU, 70% render scale) passed every frame and load
+budget (p95 16.8 ms, over-33 max 2.77%, over-50 max 0.43%, load 2.0 s), but not
+the zero-long-task gate: 3 tasks of 51–56 ms. A terrain diagnostic run without
+the water scene failed on the same host as well (p95 33.3 ms, 215 ms task),
+which classifies the finding as not WATER-specific, but does not report it as
+passed. The mobile reference (390×844) passed every budget including zero long
+tasks (p95 16.8 ms, over-50 0%, load 2.07 s) and so sits below the known 3.106.2
+baseline task of 71 ms. The desktop long-task gap stays open; no threshold was
+lowered.
+
+## 3.107.0 — Water 1.5: independent audit, flood spread and water quality downstream
+
+The independent second review checked the reported water systems against the
+running code and found several real gaps. The most important: a flood used to be
+a single damage roll on one field and a risk number on the map, not a spread. A
+flood event now creates a bounded, derived flood raster over the adjoining
+low-lying ground. It follows connected ground below the local water surface,
+continues along a channel, is stopped by dikes, reduced in depth by wetlands and
+reservoirs, and fades over the three years of the event. Fields in the raster
+lose soil; combat, building-site checks and the map layer read the same byte
+field. The raster is never saved.
+
+Water quality used to be only a province number. Now a load-ordered chain runs
+along the river cells: pollution is carried downstream, filter beds, restored and
+natural wetlands take a part out, and lakes receive the load of their inflow.
+Cleanliness at the headwaters is therefore no longer the cleanliness at the
+mouth. An old cache key could reuse the old derived raster when a world was
+rebuilt with the same seed, year and revision; the key now contains hydrology
+and terrain version.
+
+Further corrections: groundwater recharges from rain, snowmelt, wet season and
+the wetland share of the province; the old keying by id length gave provinces of
+equal length identical rolls. Water scarcity is now a real province value and
+throttles irrigation, fishing, wells and industry with priority for households.
+A contamination event leaves a fading quality shock instead of falling to the
+next yearly formula. Ice has one model for survey, map, combat and crossing.
+Snowmelt and wet season are separate; hot climates no longer receive a phantom
+snowmelt pulse. The province lookup and the spring/waterfall indexes are O(1).
+
+The independent run measures on 176×176: hydrology 50–59 ms on load, derived
+cold 0.5–2.4 ms, with heavy flood 0.4–3.9 ms, 25 water years 27.5 ms in total
+(worst year 7.9 ms), saving 14.6 KB in 0.34 ms, loading 1.76 ms. On 576×576 the
+hydrology builds in 364 ms. The focused suite grew from 13 to 18 tests: flood
+spread and dike protection, load carried downstream and filter effect, climate
+snowmelt, one shared ice model and safe old-save defaults. `docs/WATER.md`
+contains the full findings table and the explicitly open points (lake levels,
+highland lakes, pathfinding over bridges, groundwater per tile).
+## 3.106.2 — Water 1.5: bounded overlay hot path and long-task attribution
+
+The mobile water reference still lacked proof that the overlay path itself
+creates no long tasks. The overlay hot path is now allocation-free between
+calendar days: a season curve per day, numeric cache revisions instead of key
+strings built per frame, and a water-works list that is re-read only on a
+revision or a year change. The seasonal buffer is copied and presented only over
+the water/wetland bounding box that is actually painted; outside it is
+transparent. The pixels, the simulation, the save format and all gates stay
+unchanged.
+
+The instrumented reference run shows: seasonal cache rebuilds take 0.1–8.3 ms,
+and the whole water branch (including works points) stays under 2 ms on the day
+100 frame. The remaining 50–350 ms tasks also appear with the water layer
+switched off (measured: one 346 ms world draw and two 98/83 ms panel tasks in the
+base run). A full mobile overlay run passed every phase with 0 long tasks, p95
+16.7–16.8 ms, 0% over 50 ms, save 287 ms and load 2,202 ms. Further runs on the
+shared host hit the same year/season frame with independent simulation or GC
+spikes; that attribution is recorded with the paired base numbers in
+`docs/WATER.md`.
+
+## 3.106.1 — Water 1.5: measured overlay path
+
+The `WATER AND FLOOD` map was correct at landscape zoom, but its draw path
+painted every water, wet, shore and flood cell on its own per frame. The existing
+low-end render/FPS reference run could not finish the usual two years inside the
+five-minute window with the overlay active.
+
+The overlay path now merges neighbouring cells of the same style into horizontal
+runs, draws the static hydrology once per viewport into a cache, lays the
+seasonal flood/ice layer over it per alpha step and presents the finished image
+with one blit. Water-works points stay live. Determinism, the simulation, the
+saves and the rendering stay unchanged.
+
+Measured with the unchanged reference run (1366×768 and 390×844, 70% render
+scale, 60 fps cap, 4× CPU throttle, two years): overlay p95 16.8 ms at rest and
+in density on both profiles; desktop 4.11/2.23% over 33 ms and 0.22/0.17% over
+50 ms; mobile 0.42/1.01% over 33 ms and 0/0% over 50 ms. The clean desktop run
+had no long tasks, save 249 ms, load 1,581 ms. Details and the baseline are in
+`docs/WATER.md`; long-task attribution follows in 3.106.2.
+
+## 3.106.0 — Water 1.5: hydrology, water land and a living water economy
+
+Water is now its own layer, connected to the existing world. There is no second
+map and no second economy: the hydrology raster is derived once from the existing
+height, moisture and temperature field and the river paths already cut into the
+ground, and is never saved. River names, springs, waterfalls, lakes and wetlands
+are deterministic from the world seed and the real geography.
+
+**Hydrology.** 26 water classes, from deep sea and coastal shallows through main
+stream, tributary, brook, rill, lake, pond, marsh, swamp, bog, fen, floodplain,
+delta and estuary to spring, waterfall, reservoir, oxbow and dry bed. A D8 slope,
+a deterministic height-bucket accumulation, a channel mask from the real river
+courses and a bounded BFS distance to water form river hierarchy, catchment,
+shores, floodplains and wetlands. Lakes, springs and waterfalls appear only in
+geographically plausible places; waterfalls need a real drop in the channel.
+
+**Water cycle.** Seasons and climate drive snowmelt, runoff, flood, drought and
+ice tendency. Groundwater recharges per geology province and is drawn down by
+wells, irrigation and industry. Ice formation considers temperature, snow,
+salinity, depth and flow speed; navigation and fishing react to it.
+
+**Water works and economy.** Twelve paid structures (well, cistern, irrigation,
+drainage, dike, reservoir, millrace, bridge, ferry, fishery, filter bed, wetland
+restoration) with upkeep, condition, upgrade levels, radii and real modes. The
+yearly balance feeds existing food, wood, stone and gold; drinking water affects
+health and sanitation, irrigation the field yield, water the workshop
+efficiency, navigation the trade share and crossings movement and combat. Houses
+check the flood location.
+
+**Events and UI.** Eight locally conditioned events (flood, flash flood, drought,
+contamination, algal bloom, ice jam, bank erosion, spring failure) with damage,
+repair cost and protection by works. The new WATER tab has eight decks (overview,
+rivers, lakes, groundwater, wetlands, works, trade, codex), twelve points, twelve
+build actions and mobile 44 px targets. The `WATER AND FLOOD` map layer draws
+water classes, wetlands, flood band, ice and works from the same raster.
+
+**Save and determinism.** The water store is optional and bounded (512 tiles, 24
+events, 16 finds, 3 works per tile). Old saves load without a water record; the
+raster is rebuilt from seed and terrain. One test covers the round-trip and
+validation, a browser test the player path on desktop and phone, and the 25-year
+campaign runs with the layer active.
+
+## 3.105.0 — Geology 1.4: refining, long-distance trade, events and finds
+
+The existing 1.4 layer is now a long-term gameplay system. No second map, no
+second economy: the same 512 tiles, the same finite deposits and the same yearly
+cycle carry the new decisions.
+
+**Refining chains.** Eight goods (`ore`, `metal`, `materials`, `fuel`, `tools`,
+`arms`, `luxury`, `knowledge`) live in the geology ledger. A works can switch
+between `sell` (unchanged treasury behaviour) and `refine`. Stage 2 (smelter,
+stone saw, kiln) turns the yearly output into metal, building material or fuel;
+stage 3 (workshop) makes tools, weapons, luxury goods or denser building
+materials. Stocks wear down yearly and must be replaced by ongoing output.
+
+**Effect in existing systems.** Tools speed up building sites and raise field
+growth, building materials lower the build price, weapons raise the garrison and
+expeditions, knowledge lowers trade overhead. The bonuses are bounded and read
+the same values that the UI and the simulation show.
+
+**Regional long-distance trade.** Up to four running contracts with neighbouring
+provinces, ten years each, import or export, yearly delivery, gold price, price
+drift and two missed years before failure. Imports close gaps that the own
+province does not cover; exports need raw ore from refining.
+
+**Geological events.** Five recurring events (earthquake, subsidence, landslide,
+groundwater shift, mine collapse) write into the existing hazard ledger, the
+event timeline and the log. They damage works, terraces, drainage and buildings,
+can bury roads and stay active until the player restores them with material.
+Shoring and upgrades lower the risk for good.
+
+**Underground finds and commissions.** Every mapped chamber and every one of the
+twelve depth levels can hold one of eight authored finds. Finds feed knowledge,
+tools, luxury, ore or building materials, enter the compendium and open three
+decision commissions (court, guilds, envoys) with real political, economic or
+diplomatic consequences.
+
+**UI and save.** Seven geology decks: overview, soil, strata, mines, caves, trade,
+compendium. New actions for chain, mode, restoration, shoring, event repair, deep
+survey, contracts and commissions are usable through the same `data-geology-*`
+hooks. Ledger v3 stores industry, contracts, events, finds, quests, depth and
+shoring; v1 and v2 saves migrate without loss, and the next save writes v3.
+
+Documentation: `docs/GEOLOGY_AND_SOIL.md`. Verification: focused geology
+system/world tests including 40-year event recurrence and v2 migration, full
+`npm test`, the 25-year campaign on Node 20 and the browser reference at
+1440×900/390×844 with chain, trade, event repair, deep find and save/continue.
+## 3.104.0 — Geology and soil 1.4: strata, mines, soil chemistry and cave journeys
+
+The 1.4 layer is now a long-term system instead of a one-time survey. All ten
+points stay visible unchanged and are derived from the same pure
+`geologyProfileAt()` view; depth, duration and real decisions at the same finite
+deposit are new.
+
+**Catalogues.** 18 soils, 18 geological provinces, 24 formations, 16 fossils, 38
+minerals and 12 cave kinds. Every province carries its own soil, deposit, cave
+and formation weights; every soil has pH and salinity, every formation an age,
+lithology, hardness, thickness, water yield and fossil chance. The pure sequence
+covers two to four formations with depth, bedrock and aquifer.
+
+**Soil chemistry.** Eight derived values — pH, nitrogen, phosphorus, potassium,
+humus, salt, compaction and soil index — feed the same fertility and the same
+growth that the farm reads. Five paid treatments (liming, composting, marling,
+gypsum, green manure) act for several years, age and lower or raise the real
+values. The field register stores chemistry index, pH, humus and salt
+(`geologyVersion: 2`).
+
+**Permanent mines.** A surveyed deposit can be opened as a mine or quarry (12–18
+gold plus wood), yields yearly from the same finite reserve, depletes, can be
+upgraded twice (stage 1–3) and repaired. Unmaintained works can collapse; every
+works writes to the output, hazard and works chronicle. Hand mining and a works
+share the same reserve; there is no second raw-material economy.
+
+**Cave journeys.** Twelve cave kinds carry three to seven real chambers with
+depth, passage length, risk and a possible find. Every journey costs food, gold
+and wood, maps exactly one chamber and can yield a mineral, fossil or
+groundwater; a rockfall costs the load, not the life.
+
+**Compendium and hazards.** Six groups of 64 entries each (126 authored entries)
+collect soils, regions, formations, fossils, minerals and caves through mapping,
+prospecting, works and cave journeys. A bounded hazard register (16 entries)
+records collapses and mining scars. The UI is split into seven decks: overview,
+soil, strata, mines, caves, compendium; the original 10-point check and all four
+field actions stay in the overview.
+
+**Save.** Geology ledger v2 with 512 tiles, 24 history rows, 16 hazards and 64
+entries per compendium group. Version 1 saves migrate without data loss:
+prospecting, mining, depletion, terraces, drainage, silt, scar and cave survey
+stay; new fields start empty. The next save writes v2. The save schema stays
+unchanged.
+
+Documentation: `docs/GEOLOGY_AND_SOIL.md`. Verification: 15 focused system and
+11 world tests, 1,797+ game tests, the 25-year campaign on Node 20 and the
+browser reference at 1440×900/390×844 with mine, treatment, 20 compendium
+entries, save/continue and 0 console errors.
+
+## 3.103.0 — Geology and soil 1.4: soil types, deposits and caves
+
+The ground is now its own readable system, without opening a second map or a
+second economy. `geologyProfileAt()` reads the same height, moisture, temperature
+and resource data as terrain, forest and agriculture. Eight soil types — loam,
+clay, sand, gravel, rock, silt, peat and chalk — form soil areas of about seven
+tiles. Every area carries a real mixture of clay, sand, gravel, rock, silt, humus
+and chalk, its own fertility and its own erosion tendency.
+
+**Erosion** follows slope, soil type, rain, vegetation, hedges, terraces and
+drainage. **Flood plains** lie low and wet; a flood is a regional event that
+really cuts the standing crop and leaves fertile silt. Twelve geological
+provinces — from floodplain and loess plateau through limestone karst and granite
+highland to bog basin and tundra shield — differ in soils, deposits, caves,
+flooding and erosion.
+
+**Deposits** are finite: sand, gravel, clay, stone, marble, basalt, peat, salt,
+gypsum, sulphur, shell limestone, bog iron and groundwater as surface deposits;
+iron, copper, tin, lead, gold, silver and gemstones as ore veins with strike and
+dip. Prospecting costs 6 gold and surveys reserve, depth, vein and cave; mining
+costs 2 gold, takes a bounded load, pays into the existing stone or gold chamber
+and leaves a mining scar. **Caves** — cave, hall, sinkhole, lava tube, rock
+shelter, fissure — lie in limestone, sandstone and volcanic provinces and worsen
+the building ground.
+
+Agriculture reads the same fertility, the same growth, the same consumption, the
+same flood and the same silt. Construction stores a real foundation at the site:
+soil, bearing capacity, build-time factor, foundation kind, cave and flood risk.
+Terraces and drainage are paid, ageing works that need repair; the yearly pass
+runs only over the bounded geology ledger (512 tiles, 24 entries). A fresh realm
+writes nothing and stays unchanged in economy and campaign.
+
+**Verification:** 9 world tests and 10 system tests green; browser reference
+`tests/browser/geology-ui.mjs` at 1440×900 and 390×844 with prospecting, mining,
+terrace, drainage, normal save/continue, 44 px targets and 0 console errors; full
+`npm test` suite and 25-year campaign green. The documentation is in
+`docs/GEOLOGY_AND_SOIL.md`.
+## 3.102.0 — Trees and vegetation 1.3: species traits, cohort age and real hedges
+
+The 1.3 parcel is now a system in the place where it used to be mostly a view.
+Every tree species carries effective traits for growth, lifespan, timber yield,
+timber price, shade, drought, fire and soil effect. `treeTraitsFor()` is read
+together by felling yield, timber price, site fit, natural regeneration and the
+panel. Felling therefore pays a different amount of wood and gold per species;
+dead trunks give less and a different material.
+
+Plantings now carry age, vitality, site fit and origin. They grow through
+seedling → young → mature → old → standing dead. A site-appropriate planting
+stays healthy and becomes a lasting cohort; a planting foreign to the climate or
+altitude band is explicitly selectable, loses vitality each year and ends as a
+dead cohort. Natural cohorts also age with the world year without player action
+and are tracked in the panel with stem count, competition and natural
+regeneration.
+
+**Hedges** are a real work: hazel, willow or rowan cost gold and wood, age, are
+maintained, give seedling shelter, slow compaction and erosion, lower fire risk
+and yield hazelnuts, withies or berries each year into the existing gathering
+register. **Ground flora** is gathered seasonally across all harvestable herbs,
+flowers, grasses and ferns; **remedies** turn gathered medicinal plants into the
+existing royal medicine stock. Rare plants also depend on stand age, density and
+soil.
+
+The soil feedback works in both directions: humus and compaction decide
+germination, growth, cohort vitality and yield; the dominant species shapes the
+soil rating through its `soilHumus` trait, and felling, planting, clearing and
+hedge care change the local soil, while the yearly cycle lets it recover. The
+growth trait controls seedling maturity, and a full-grown hedge is part of the
+shared fire break: it prevents new ignition on the parcel and damps spread, while
+a dead hedge loses that protection. Everything stays in the bounded 1.3 ledger
+and the existing `forestStandAt()`/`vegetationDensityAt()` view; no second map,
+no second forest economy, no frame loop. Old saves stay readable because all new
+fields are optional.
+
+**Verification:** `npm test` green with **1,778 tests** (0 failures), syntax/import
+gate 257 source files. The deterministic 25-year campaign (seed 20261108) passes
+with **10,040 ticks**, end year 26, **19.26 s** runtime and **1.479 ms/tick**;
+all unchanged thresholds are met. The browser reference run
+`npm run test:tree-vegetation-ui` passes at **1440×900 and 390×844** with fifteen
+points, felling, gathering, laying a hedge, remedies, fire break, stump clearing,
+site-appropriate and foreign species choice, season change, a real save/continue
+load, 44 px targets and 0 console errors.
+
+## 3.101.0 — Trees and vegetation 1.3: real forest work instead of a display
+
+The 1.3 parcel is now a workplace. **Gathering** runs a real seasonal forest
+visit through the existing `gatherForestProducts()` register and takes ripe rare
+or medicinal plants on purpose; **species choice** at reforestation offers three
+site-appropriate species, checks the choice against the target parcel and writes
+it into the seedling cohort. After four growth years it becomes a lasting, saved
+`established` cohort instead of a vanishing seedling. **CLEAR STUMP** removes an
+old stump, yields firewood and relieves the soil. **FIRE BREAK** lays a real
+protective strip with cost and duration through the existing forest-protection
+logic.
+
+The local **soil** now reacts to work: felling compacts and consumes humus,
+planting and clearing loosen it, and the yearly cycle heals compaction. The
+effect is bounded to ±0.18, saved per parcel and visible in the survey as SOIL
+EFFECT. The number of named stems also follows the real stand ratio, so repeated
+felling visibly thins the parcel. Understory and rare plants follow season and
+ripeness; the 1.3 map stays a derived view of
+`forestStandAt()`/`vegetationDensityAt()`, not a second forest economy.
+
+Old saves stay readable: the new fields are optional and are filled on load.
+**Verification:** `npm test` green with **1,774 tests** (0 failures), syntax/import
+gate 257 source files. The deterministic 25-year campaign (seed 20261108) passes
+with **10,040 ticks**, end year 26, 31.1 s runtime and **2.207 ms/tick**. The
+browser reference run `npm run test:tree-vegetation-ui` passes at **1440×900 and
+390×844**: all 15 points, three fellings, a real gathering round, fire break,
+stump clearing, species-choice reforestation, save and 44 px targets, 0 console
+errors.
+
+## 3.100.0 — Trees and vegetation 1.3 as a real parcel
+
+The fifteen points from **1.3 Trees and vegetation** are now their own playable
+layer instead of scattered single features. The new parcel view in the Explore
+tab (`1.3 · TREES AND VEGETATION`) reads the same `forestStandAt()` and
+`vegetationDensityAt()` stand as the renderer, forester and timber economy: tree
+species with mixture share, height and growth form, young, mature, old and dead
+stems, canopy density, shrubs/bushes/hedges, flowers, grasses, ferns and herbs,
+rare and medicinal plants, soil grade, altitude, climate, leaf phase and
+fire/regeneration state. No second forest state, no new map.
+
+**Felling** takes a named stem through the existing `harvestForest()` path from
+the real timber stock and writes the stump with species, age, height and year
+into a small, bounded register (512 parcels, 6 stumps per parcel, 24 history
+rows). The stump stays visible for **25 years** and is drawn by the terrain from
+the same register. **Reforest** calls the existing planting troop
+(`reforestNearestForestTile`, 8 gold + 5 food), restores real stand and shows the
+seedlings for four growth years. Old saves stay readable; a realm without felling
+or planting runs the yearly pass only over the empty register.
+
+The yearly layer ages only the register, never the map. The parcel probe costs
+about 1 ms per panel build and runs only on open or on a season change. Stumps
+and seedlings lie as a foreground track over canopy and understory, so a felled
+stem does not vanish behind the remaining stand. Docs:
+[`docs/TREES_AND_VEGETATION.md`](docs/TREES_AND_VEGETATION.md).
+
+**Verification:** `npm test` green with **1,768 tests** (0 failures), syntax/import
+gate 257 source files. The 25-year campaign (seed 20261108) passes with **10,040
+ticks**, end year 26, 26.8 s runtime and 1.663 ms per tick. The new browser
+reference run `npm run test:tree-vegetation-ui` passes at **1440×900 and
+390×844**: all 15 points, 3 stems felled (**+24 wood**, stand 97→73, 3 stumps), 3
+seedlings planted through the existing troop (**−8 gold**, 22 stand back), save
+with one parcel, no page or console errors, no horizontal overflow and 44 px
+targets on the phone. Reference images: `artifacts/tree-vegetation/`.
+## 3.99.0 — The first frontier action of a session is warmed up
+
+The 3.98.0 action was fast once warm, but the **first** yearly action of a fresh
+session still paid V8 compilation for parser, `syncNode`, header and attribute
+patch and sat at a **56–72 ms** long task. The panel now leaves an idle job after
+the first paint (`requestAnimationFrame` → `requestIdleCallback` with a 1500 ms
+timeout, fallback `setTimeout(900)`) that runs the same functions on a
+**detached copy** of the open card: build the card, `patchCardAttributes`,
+`syncMarkup` of the header, `patchFrontierCard` with an artificially changed
+part. No mounted node is touched; a refresh or panel re-render invalidates the
+job through a token. The warm-up measures **15.5 ms** in idle.
+
+The changed DOM also shrinks: the journal tiers are their own parts (only the
+tier with the new entry changes, 9.9 KB → 1.7 KB) and the fieldwork section is
+patched child by child (note chain, orders, sum) instead of as a 9.3 KB block. In
+the measured case 13 KB changes instead of 22 KB.
+
+**Measurement (4× CPU, 390×844, real game session, 36 regions, first action
+after opening):** click handler **54.8 → 21.6 ms**, forced layout **19.9 → 15.0
+ms**, response to the second frame **60.8 → 48.8 ms**; the second action measures
+13.9 ms handler / 6.7 ms layout / 39.4 ms response. The patched card stays
+node-identical (`isEqualNode` 6/6), and the open card, `<details>` state and
+scroll position are kept.
+
+**Remaining itemisation of the first action:** 21.6 ms handler = snapshot 2.2 +
+card patch 8.7 + command/toast/dispatch ≈ 10.9; 17.4 ms layout of the changed
+parts; the rest of the task is style recalc/paint and the game frame (15.6 ms to
+the second frame). The first layout pass of the newly inserted note/order rows is
+the only remaining cold part; it is visible and is not split further.
+
+## 3.98.0 — Frontier action patches from the snapshot without rebuilding the card
+
+The 3.97.0 action still built the whole card as a 56 KB mark for every yearly
+action, parsed it and matched 900 nodes. The register snapshot now delivers the
+card in named parts; each part is a single root element with
+`data-frontier-part`, whose last rendered mark hangs on the node. The refresh
+compares the part marks, parses and merges only the changed parts (in the
+measured case **9 of 31, 22 KB instead of 56 KB**) and does not touch unchanged
+parts. After an action, `biomeFrontierSummary(family)` also rebuilds only the
+changed site; the other fourteen site views (450 species cohorts, 225
+specialists, journals) come from the last snapshot while model and year stay the
+same. No simulation, threshold or save difference.
+
+**Measurement (4× CPU, 390×844, 36 regions, same action, same session):** the
+yearly action fell from **125.3 ms to 67.4–118.8 ms** to the second frame, the
+click handler from **51.8 ms to 25–32 ms**, the long task from **93 ms to 56–72
+ms**; the forced layout stays at **13.5 → 20.5–22.8 ms**, because the browser
+re-lays out the nine changed parts. In the settled game (six actions of the same
+session) the handler sits at **16.8–20.1 ms**, layout at **3.1–7.9 ms** and the
+visible response at **40.7–43.3 ms**; snapshot **1.3–2.7 ms**, header patch
+**1.7–3.4 ms**, card patch **9.1–9.2 ms** (9 parts, 22 KB). After every action
+the patched card is node-identical to a freshly built one (`isEqualNode`, six of
+six).
+
+**Lower bound:** the first action of a session also carries the V8 compilation of
+the new patch paths (about 30 ms at 4×); after that the task stays under 50 ms.
+The remaining rest is the browser layout/paint of the nine changed parts plus the
+game frame; further reduction would need removing visible content or spreading
+the numbers over later frames, both excluded by the brief.
 
 ---
 
-## 3.97.0 — Frontier-Jahresaktion patcht nur noch die geänderten Zahlen
+## 3.97.0 — Frontier yearly action patches only the changed numbers
 
-Die 3.96.0-Refresh baute die offene Standortkarte noch als neuen HTML-Block
-(56 KB, 916 Knoten, 12.700 px Höhe) und ersetzte sie im Klick-Task. Das sparte
-den Atlas, kostete aber weiter einen langen Layout-Task. Jetzt vergleicht
-`syncNode` die frisch erzeugte Kartenmarke mit dem montierten DOM: Text- und
-Attributknoten werden nur bei echter Abweichung geschrieben, unveränderte
-Zeilen und Abschnitte behalten ihre Identität. Listen, die eine Zeile gewinnen
-oder verlieren, werden über Tag und Klasse ausgerichtet statt über den Index –
-eine neue „LAST DECISION“-Zeile verschiebt damit nicht mehr alle folgenden
-Abschnitte und löst keine Kettenreaktion aus. Die Frontier-Kopfzeile wird
-nach demselben Verfahren gepatcht; der vollständige Neuaufbau bleibt der
-Fallback für Tabwechsel und Jahreswechsel.
+The 3.96.0 refresh still built the open site card as a new HTML block (56 KB, 916
+nodes, 12,700 px tall) and replaced it inside the click task. That saved the
+atlas, but still cost a long layout task. `syncNode` now compares the freshly
+built card mark with the mounted DOM: text and attribute nodes are written only
+on a real difference, and unchanged rows and sections keep their identity. Lists
+that gain or lose a row are aligned by tag and class instead of index — a new
+"LAST DECISION" row therefore no longer shifts every following section and
+triggers no chain reaction. The frontier header is patched by the same method;
+the full rebuild stays the fallback for tab changes and year changes.
 
-**Messung (4× CPU, 390×844, 36 Regionen, offener Standort, gleiche Aktion und
-derselbe Prüfstand vorher/nachher):** Die Jahresaktion brauchte **167,4–183,6 ms
-bis zum zweiten Frame** und einen **153–167-ms-Long-Task**; das erzwungene
-Layout nach dem Klick lag bei **58–95 ms**, und der Vergleich ersetzte **15
-Teilbäume**. Jetzt liegen **69,7–94,8 ms** bis zum zweiten Frame, der längste
-Task bei **65–83 ms** und das Layout bei **7,8–10 ms**; **kein Teilbaum wird
-mehr ersetzt** (0 Ersetzungen, 0 verschobene Zeilen). Der Klick-Handler
-(Simulation, Schnappschuss, 56-KB-Parse, 900-Knoten-Abgleich) misst
-**33,5–64 ms**, die sichtbare Antwort inklusive zwei Frames **60–97 ms**.
-Karte, offener Körper, Fokus und Scrollposition (`900 → 900`) bleiben erhalten.
+**Measurement (4× CPU, 390×844, 36 regions, open site, same action and the same
+bench before/after):** the yearly action needed **167.4–183.6 ms to the second
+frame** and a **153–167 ms long task**; the forced layout after the click was
+**58–95 ms**, and the comparison replaced **15 subtrees**. Now it is **69.7–94.8
+ms** to the second frame, the longest task **65–83 ms** and layout **7.8–10 ms**;
+**no subtree is replaced any more** (0 replacements, 0 shifted rows). The click
+handler (simulation, snapshot, 56 KB parse, 900-node match) measures **33.5–64
+ms**, the visible response including two frames **60–97 ms**. Card, open body,
+focus and scroll position (`900 → 900`) are kept.
 
-**Untergrenze:** Der verbleibende Task liegt über den angepeilten 50 ms. Er
-besteht aus dem neuen Schnappschuss aller 15 Standorte (9–14 ms), dem Parse der
-Karte (3–5 ms), dem Abgleich der 900 Knoten (10–13 ms) und dem Browser-Layout
-der 12.700 px hohen Karte (8–10 ms). Weiter ginge es nur, indem sichtbare
-Karteninhalte entfallen oder die Zahlen auf einen späteren Frame verteilt
-werden; beides verbietet der Auftrag. Keine Simulationsregel, kein Schwellenwert
-und kein Save-Schema ändert sich.
+**Lower bound:** the remaining task is above the 50 ms target. It consists of the
+new snapshot of all 15 sites (9–14 ms), the parse of the card (3–5 ms), the match
+of the 900 nodes (10–13 ms) and the browser layout of the 12,700 px card (8–10
+ms). Further reduction would need removing visible card content or spreading the
+numbers over a later frame; both are forbidden by the brief. No simulation rule,
+threshold or save schema changes.
 
 ---
 
-## 3.96.0 — Biom-Atlas reagiert ohne Neuaufbau des gesamten Registers
-
-Jede Atlas-Aktion baute bisher das komplette Biom-Panel neu auf: alle
-sechsunddreißig Regionskarten, das Frontier-Register und die Kopfzeilen wurden
-als neuer HTML-Block erzeugt, geparst und neu gelayoutet. Auf einem gedrosselten
-Telefon blockierte das den Klick-Task. Jetzt aktualisiert `refreshBiomePanel`
-denselben DOM-Baum: Kopfzeile, geänderte Regionskarte und – nur wenn offen –
-deren Körper entstehen aus dem aktuellen Schnappschuss; Frontier-Register,
-offene Karte, aufgeklapptes Ledger und Leseposition bleiben unverändert. Der
-vollständige Neuaufbau bleibt der Fallback für Tabwechsel, Jahreswechsel und
-jede andere Aktion.
-
-**Messung (4× CPU, 390×844, 36 entdeckte und vermessene Regionen, identischer
-Prüfstand vorher/nachher):** Die Atlas-Aktion brauchte **475,4 ms bis zum
-zweiten Frame** und einen **445-ms-Long-Task** bei **36.872 DOM-Knoten** und
-**1,84 MB** Markup. Jetzt liegen **159,7–202,1 ms** bis zum zweiten Frame, die
-längsten Tasks bei **67–87 ms** (Refresh-Bau **33–68 ms**) und der Atlas bei
-**2.857 Knoten** und **155 KB**. Eine Frontier-Aktion fiel von **716,1 ms** und
-einem **703-ms-Task** auf **276,5 ms** und einen **175-ms-Task** (Refresh-Bau
-**24,6 ms**). Karte, aufgeklapptes 66-Parameter-Ledger und Scrollposition
-(`900 → 900`) bleiben über die Aktion erhalten; die Werte der Karte stammen aus
-dem neuen Schnappschuss (`AFTER_ACTION`-Referenz: Bewässerung 0 → 22 %,
-Grundwasser 17 → 15 %).
-
-Zusätzlich erzeugt `getBiomeAtlasSnapshot` nur noch einen Schnappschuss je
-Region statt zwei; die Liste der entdeckten Regionen ist ein Filter derselben
-Runde. Keine Simulationsregel, kein Schwellenwert und kein Save-Schema ändert
-sich.
-
-## 3.95.2 — Frontier-Register lädt geschlossene Standorte erst beim Öffnen
-
-Das Frontier-Register baute bisher beim Öffnen des Biom-Registers **und nach
-jeder Frontier-Aktion** die Körper aller fünfzehn Standorte mit auf, obwohl ein
-geschlossenes `<details>` seinen Inhalt nie darstellt. Gemessen mit 4-facher
-CPU-Drosselung auf 390×844 waren das **13.050 DOM-Knoten und 758 KB** allein im
-Register. Jetzt werden nur die fünfzehn Zusammenfassungen gerendert; der
-Körper eines Standorts entsteht beim ersten Öffnen aus dem aktuellen
-Schnappschuss und wird bei späteren Aktionen unverändert weiterverwendet.
-
-**Messung (4× CPU, 390×844):** Register beim Öffnen **1.123 statt 13.050
-Knoten** und **76 statt 758 KB** Markup; die Öffnungszeit sinkt von **37,8 s
-auf 12,5 s**. Alle fünfzehn Karten einmal zu öffnen kostet **1,6 s**. Der
-zuletzt benutzte Standort bleibt nach dem Neu-Rendern offen und zeigt sein
-Ergebnis; zuvor konnte eine Aktion die Ansicht auf einen anderen Standort
-umschalten. Die verbleibende Aktionszeit wird vom unveränderten
-36-Regionen-Atlas bestimmt, nicht mehr vom Register.
-
-**Unverändert:** keine Simulationsregel, keine Schwelle, kein Save-Schema und
-keine Ressourcenprüfung. Die drei Frontier-Referenzen öffnen die Standorte vor
-dem Zählen der Körperinhalte; alle bisherigen Sollzahlen (450 Kohorten, 225
-Spezialisten, 225 Hazards, 150 Güter, 360 Feldnotizen, 75 Feldnotizen der
-Kette, 30 Aufträge, 90 Schritte, 90 Zyklen) bleiben vollständig geprüft.
-
-## 3.95.1 — Feldforschung im vollständigen Spieler-Durchlauf belegt
-
-Der vollständige Feldnotiz-, Auftrags- und Zyklusweg ist jetzt für alle 15
-Biome über die gerenderte deutsche Oberfläche belegt: Survey, Deep Survey,
-vier Signaturstufen, fünf Notizstufen, beide Aufträge mit je drei Schritten
-und beide Identitätszyklen. Der neue Browser-Referenzlauf
-`biome-frontiers-fieldwork-all.mjs` führt dafür 255 echte Button-Klicks pro
-Viewport aus, misst jede Ressourcenänderung gegen die deklarierte Belohnung
-und den Preis und prüft jede Voraussetzung zuerst negativ mit deutschem
-Tooltip. Die beiden Identitätszyklen laufen durch echte Jahreswechsel bis
-Ernte, Regeneration und vollständige Rotation.
-
-**Reparatur:** Alle Frontier-Schaltflächen sind jetzt auch auf Desktop und in
-der Ketten-/Feldnotiz-Zeile mindestens 44 px hoch; zuvor waren Survey- und
-Signaturaktionen 32 px und Kettenaktionen 30 px hoch. Das Verhalten und alle
-Schwellen bleiben unverändert.
-
-**Zahlenauflösung:** Die 17 Checks/12 Screenshots der Mobil-Referenz sind der
-vollständige Basislauf; nur 640×360 führt zusätzlich den Save/Reload-Check
-`mobilePersistence` und den zugehörigen Screenshot aus und erreicht 18/13. Das
-war kein fehlgeschlagener Check. Der Test prüft beide Sollzahlen jetzt
-explizit, sodass ein unvollständiger Viewport nicht mehr als PASS zählen kann.
-
-## 3.95.0 — Feldforschung: 225 neue Feldnotizen, Aufträge und Zyklen
-
-Die drei in 1.2.23.2–16 noch unveränderten Inhaltsarten sind jetzt echte
-Spielmechanik. Jede der fünfzehn Frontier-Familien erhält **5 Feldnotizen**
-(Fund → Untersuchung → Deutung → Schlussfolgerung → Umsetzung), **2 Aufträge
-mit je 3 Schritten** und **2 eigene Zyklen**: ein kurzer Fünfjahresrhythmus und
-eine dreizehnjährige Eskalation. Das sind **75 Feldnotizen, 30 Aufträge, 90
-Auftragsschritte und 30 Zyklen** — **225 neue, individuell benannte Einträge**.
-
-**Neue Mechanik:** Feldnotizen und Aufträge sind eigene Buttons mit einem
-Jahresbudget pro Site; sie laufen nicht im Frame und nicht als automatische
-Zähler. Jede Notiz verlangt Vermessung, Tiefenvermessung, Signaturstufe,
-Relikt und bei den Sonderbiomen Form, Nachfolger, Heritage oder Klimastufe.
-Jeder Auftragsschritt kostet Ressourcen, zahlt sofort und schließt mit einer
-eigenen Belohnung ab. Die Kette zahlt zusätzlich eine Abschlussbelohnung.
-
-**Zahlen:** Feldnotizen **360 → 435** (24 → 29 pro Site), Zyklen **60 → 90**
-(4 → 6 pro Site), Aufträge **45 → 75** (3 → 5 pro Site); die Kernziele der
-bestehenden Journal- und Kommissionsebenen zählen weiterhin nur die vier
-Kernzyklen. Der Save bleibt additiv: `ensureBiomeFrontiers()` ergänzt fehlende
-Feldforschung und die zwei Identitätszyklen in alten Saves, ohne das Schema zu
-ändern. UI, Tooltips, 44-px-Ziele, Desktop- und sechs Mobile-/Querformat-
-Viewports sind im Frontier-Register geprüft.
-
-## 3.94.0 — Biom-Identitäten: 519 neue Einträge und vier echte Mechaniken
-
-Jede der fünfzehn Frontier-Familien erhält eine eigene, im Spiel sichtbare
-Identität statt einer weiteren Zahlenvariante: **45 Keystone-Arten, 30
-Identitäts-Spezialisten mit Fähigkeitsbonus, 30 Signatur-Störungen, 60 Güter in
-Verarbeitungsketten, 48 Identitäts-Relikte, 30 magische Formen, 30
-Klima-Nachfolger, 30 Katastrophen-Nachfolger, 60 Signaturschritte und 6
-Rekonstruktionswerke**. Mit den Artengemeinschaften der Formen sind das **519
-neue, individuell benannte Einträge**. Der bestehende Kernkatalog bleibt bei
-450 Artengruppen, 225 Spezialisten, 225 Störungen, 150 Gütern, 225
-Relikt-Schichten, 360 Feldnotizen, 60 Zyklen und 45 Aufträgen; die neue Ebene
-ist additiv und wird aus demselben Ledger gelesen.
-
-**Vier echte Mechaniken:**
-
-- **.12 Magische Umschreibung:** `rewriteBiomeFrontierForm()` setzt eine von
-  zwei familieneigenen Formen dauerhaft, tauscht Palette, Gemeinschaft,
-  Spezialist und Leitgut und schreibt den Aspekt auf `transfigured`.
-  `revertBiomeFrontierForm()` holt die native Form zurück; beide Richtungen
-  schreiben in den SITE RECORD und verändern den verknüpften Atlas.
-- **.14 Historische Rekonstruktion:** Die historische Landschaft hat sechs
-  Werke vom Furchen-Survey bis zum Living Museum. Jede Stufe kostet echte
-  Ressourcen, zahlt Legitimität/Prestige, liest eine Relikt-Schicht und erhöht
-  `heritage`; der Zustand überlebt Save/Load.
-- **.15 Klimadrift:** Der bestehende Analogindex setzt jetzt einen benannten
-  Klima-Nachfolger mit eigener Palette, Gemeinschaft und Wirkung. Der Wechsel
-  läuft im begrenzten Jahrespass, nicht pro Frame, und bleibt über Jahrzehnte
-  sichtbar.
-- **.16 Katastrophe und Nachfolge:** Jede Katastrophe hinterlässt abhängig von
-  der Schwere einen von zwei Nachfolgebiomen. `recoverBiomeFrontierSuccession()`
-  entfernt ihn, hebt Condition/Extent und bringt die native Gemeinschaft zurück;
-  eine echte Vanished-Site wird weiterhin über `revive` wiederhergestellt.
-
-**Wirtschaft und Spielerweg:** Zwei Rohgüter pro Familie wachsen jährlich, zwei
-verarbeitete Güter entstehen nur über den Craft-Button aus Rohstoff plus
-Gold/Holz/Stein und zahlen beim Verkauf den höheren Preis. Ein Craft-Batch pro
-Site und Jahr; die Hauptaktion bleibt auf eine Frontier-Aktion pro Site und
-Jahr begrenzt. Spezialisten zahlen ihren Bonus bei jedem Signaturschritt, und
-abgeschlossene Signaturen erhöhen die jährliche Widerstandskraft.
-
-**UI:** Neue Blöcke für Signatur (4 Schritte plus Abschluss), Keystones,
-Identitäts-Spezialisten, Signatur-Störungen, beide Formen, beide
-Klima-Nachfolger, den aktiven Katastrophen-Nachfolger, sechs Rekonstruktions-
-werke, Identitäts-Relikte und die vierstufige Verarbeitungskette. Alle Blöcke
-sind auf Desktop und den sechs Mobile-/Querformat-Viewports ohne Überlauf;
-Craft- und Verkaufsbuttons treffen mobil 44 px.
-
-**Sicherheit:** `identity` ist ein additives, normalisiertes und validiertes
-Feld unter jedem bestehenden Site-DTO; `BIOME_FRONTIER_VERSION` und das
-Save-Schema bleiben unverändert. Alte Saves erhalten die Identität beim ersten
-`ensureBiomeFrontiers()` deterministisch. Der Jahrespass bleibt ein begrenzter
-Loop über 15 Sites; Störungsrisiko, Formeffekt und Nachfolgerzustand werden
-höchstens einmal pro Site und Jahr ausgewertet.
-
-**Verifikation:** 17 Frontier-Systemtests inklusive Katalogintegrität,
-Signatur/Form/Craft/Rekonstruktion/Nachfolge, Save-Roundtrip,
-25-Jahres-Determinismus und 300-Jahres-Soak; Desktop-Referenz 1440×900 mit
-15 Sites, 519 Identitätseinträgen, echten Signatur-/Form-/Craft-Klicks und 0
-Konsolen-/Assetfehlern; Mobil-/Querformat 360×640, 390×844, 414×896, 640×360,
-844×390 und 896×414 mit 0 Overflows und 44-px-Zielen.
-
-## 3.93.0 — Frontier-Horizonte: 510 neue Einträge, sechs Stufen, vier Zyklen und rotierende Aufträge
-
-Der Frontier-Katalog wächst auf **450 Artengruppen** (30 pro Site), **225
-Spezialisten**, **225 benannte Störungen**, **150 Güter**, **225
-Relikt-Schichten**, **360 Feldnotizen**, **60 wiederkehrende Zyklen** und **45
-rotierende Feldaufträge**. Gegenüber 3.92.0 sind das **510 zusätzliche
-Katalogeinträge** in einem einzigen neuen Datenmodul; die Simulation bleibt
-derselbe eine Jahrespass.
-
-Jede Site erhalten **sechs neue Kohorten, drei Spezialisten, drei Störungen,
-zwei Güter, drei Relikt-Schichten, zwölf Feldnotizen in T4–T6, zwei Zyklen und
-drei Aufträge**. Die Feldnotizen lesen zusätzlich `sold`, `commissions`,
-`cycleHarvests`, `cycleRegenerations` und `cycleCompletions`; T4 zahlt
-160–190 Gold, T5 240–285 Gold und T6 390–470 Gold und zusätzlich **Prestige**.
-Die sechs Stufen heißen SURVEY, STEWARDSHIP, CHARTER, DEEP TIME, LEGACY und
-APEX; jede Stufe öffnet erst nach allen vier Notizen der vorigen.
-
-Die zwei neuen Zyklen sind ein **8-Jahres-Puls** und ein **24-Jahres-Epoch**.
-Jede Site hat damit vier Fenster: die bestehende 4-Jahres-Rotation, den
-20-Jahres-Bogen, den kurzen Puls und den langen Epoch. Der Epoch berührt
-Wirtschaft, Moral, Legitimität, Beziehungen, Garnison und Güter.
-
-**Rotierende Aufträge:** Drei pro Familie, sechs Jahre Laufzeit, Auswahl per
-stabilem Seed-Hash. Ein Auftrag wird erst nach der ersten Survey ausgegeben,
-speichert die Ausgangszähler und zahlt nur Arbeit, die nach der Ausgabe
-geleistet wurde. Er zahlt genau einmal, verfällt mit seiner Periode und wird
-dann neu gezogen; alte Saves erhalten den Auftrag beim nächsten Jahrespass.
-
-**UI:** Sechs Stufenlabels, eine Auftragskarte mit Fortschritt, Restjahren und
-Belohnung, vier Zykluskarten, Verkaufs- und Auftragszähler sowie die neuen
-Summen 450/225/225/150/360. Die Auftragskarte und alle Ziele sind auf Desktop
-und den sechs Mobile-/Querformat-Viewports lesbar.
-
-**Sicherheit:** Save-Schema 15 und additives `state.biomeFrontiers` bleiben
-unverändert. `commission`, `sold` und `commissions` sind begrenzte, validierte
-Zusatzfelder; ein fehlendes Feld wird deterministisch normalisiert. Kein
-Per-Frame-, Per-Tick- oder Per-Tile-Aufwand. Lange Kampagnen werden weiterhin
-nicht passiv umbalanciert, weil Aufträge, Notizen und Zyklusfenster erst nach
-der Survey zahlen.
-
-**Verifikation:** 15 Systemtests inklusive Auftrag genau einmal, Periodenwechsel,
-Save-Roundtrip, 25-Jahres-Determinismus und 300-Jahres-Soak; Desktop-Pfad mit
-450/225/225/150/360 Einträgen, sechs Stufen, vier Zyklen und Save/Reload;
-Mobile-Referenz auf 360×640, 390×844, 414×896, 640×360, 844×390 und 896×414.
-
-## 3.92.0 — Frontier-Langzeitketten: 600 neue Einträge, drei Stufen und zwei Zyklen pro Site
-
-Der Frontier-Katalog verdoppelt seine Tiefe: **360 Artengruppen** (24 pro
-Site), **180 Spezialisten**, **180 benannte Störungen**, **120 Güter**, **180
-Relikt-Schichten**, **180 Feldnotizen** und **30 wiederkehrende Zyklen**. Jede
-der 15 Sites hat jetzt zwölf Feldnotizen in drei Stufen mit je vier Notizen.
-
-Die Kette liest echte Zähler: Survey, Deep Survey, Conservation, Restoration,
-Harvest, Stabilisation, Condition, Hazard, Klima-Analogstufe, Relikt-Schichten,
-lebende Spezialisten, Zyklus-Ernten und abgeschlossene Rotationen. Stufe 2
-öffnet erst nach allen vier Stufe-1-Notizen, Stufe 3 nach allen vier
-Stufe-2-Notizen; die erreichbare Stufe wird pro Aufruf einmal fixiert, damit
-eine Aktion nicht kaskadiert. Die Grants steigen von **18–34 Gold (T1)** über
-**40–76 Gold (T2)** auf **96–128 Gold (T3)** und zahlen zusätzlich Moral,
-Nahrung, Holz, Stein, Legitimität, Fraktionszustimmung, diplomatische
-Beziehungen oder Garnisonsmoral. Die letzte Stufe vergibt eine dauerhafte
-**Kronen-Charta**: +0,55 Condition pro Jahr und +8 % Güterertrag.
-
-Jede Site hat zwei Zyklen: eine **4-Jahres-Rotation** mit Harvest- und
-Regenerationsfenster und einen **20-Jahres-Bogen**. Harvests zahlen einmal pro
-Periode; die bezahlte Periode wird in `site.cycles` gespeichert, sodass
-Save/Load nicht doppelt zahlt. Lange Harvests schreiben in Ressourcen, Moral,
-Politik, Diplomatie, Soldatenmoral und Wildmagie/Korruption — die Biome sind
-damit sichtbar mit Wirtschaft, Krieg, Bevölkerung und Magie verbunden.
-
-**Sicherheit:** Save-Schema 15 und additives `state.biomeFrontiers` bleiben
-unverändert. Alte sechs Notizen behalten ihre IDs, werden den Stufen 1/1/1, 2/2
-und 3 zugeordnet und ihre Grants steigen mit der Stufe. Der Jahrespass bleibt
-ein Durchlauf über 15 Sites; die Zyklen laufen im selben Pass, ohne Per-Frame-
-oder Per-Tick-Arbeit. Unerforschte Sites bleiben wirtschaftlich stumm: die
-Ökologie läuft weiter, aber Feldnotizen und Zyklusfenster zahlen erst nach der
-ersten Survey. So bleiben lange Kampagnen deterministisch und werden nicht
-passiv durch Biome umbalanciert, die der Spieler nie betreten hat.
-
-**Verifikation:** 14 Systemtests inklusive Stufen-Gating, einmaliger
-T2-Belohnung, Save-Roundtrip, Zyklus- und Cross-System-Effekten, 25-Jahres-
-Determinismus und 300-Jahres-Soak; Desktop-Spielerpfad mit 360/180/180/120/180
-Einträgen und echtem Save/Reload; Mobile-/Querformat-Pfad auf sechs Viewports
-inklusive Stufe 1 → 2 und Save/Reload auf 640×360.
-
-## 3.91.0 — Frontier-Katalog: 326 neue Arten, Störungen, Güter und Feldnotizen
-
-Der Biome-Frontier-Katalog wächst von 108 auf **180 Artengruppen**, von 45 auf
-**90 seltene Arten**, von 45 auf **90 benannte Störungen**, von 30 auf **60
-Güter**, von 46 auf **90 Relikt-Schichten** und um **90 Feldnotizen**. Jede der
-fünfzehn Sites zeigt zwölf Kohorten, sechs Spezialisten, sechs Hazards und vier
-Güter.
-
-Dazu kommen **90 Langzeit-Feldnotizen** (sechs pro Ökosystem) mit echtem Ziel,
-einmaliger Belohnung und dauerhaftem Eintrag im SITE RECORD: Feuerkalender,
-Mangroven-Schutzwall, Korallen-Akustikkarte, Alpensaatgutkammer,
-Permafrost-Bohrloch, Eisbohrkern-Archiv, Höhlensonar, Ley-Kompass,
-Fluchquarantäne, Sporenwetter, Faltatlas, Serpentin-Saatbank, Hecken-Charta,
-Klima-Analog-Saatgut und Breach-Pilot sind nur die ersten Ideen. Die Notizen
-zahlen Gold und Moral, verbrauchen keinen zusätzlichen Jahres-Slot und laufen
-über dieselben Zähler wie Survey, Deep Survey, Conservation, Restoration,
-Harvest und Stabilisation.
-
-**Sicherheit:** Save-Schema 15 und additives `state.biomeFrontiers` bleiben
-unverändert; alte Saves werden normalisiert und erhalten die neuen Einträge
-beim nächsten Tick. Der Jahrespass bleibt ein Durchlauf über 15 Sites.
-
-**Verifikation:** Systemtest mit Field-Notes-Roundtrip, Desktop-Register mit
-180/90/90/60/90 Einträgen und alle sechs Mobile-/Querformat-Viewports grün.
-
-## 3.90.3 — Frontier-Ergebnis direkt bei den Aktionen
-
-Die Karte zeigt jetzt unmittelbar über der Aktionsleiste die letzte
-Entscheidung mit Jahr, Art und vollem Ergebnistext („Redpass Thornsea surveyed:
-8 species and 3 disturbance regimes charted.“). Auf dem Smartphone bleibt die
-Karte nach der Aktion an derselben Scrollposition offen, sodass das Ergebnis
-direkt unter dem Klima- und Phasenblock lesbar ist, ohne erst zu Artentabellen
-oder zum Kartenende zu scrollen. Der vollständige Verlauf bleibt zusätzlich im
-SITE RECORD erhalten.
-
-**Nachweis:** Der mobile Spielerpfad prüft den LAST-DECISION-Text nach Survey
-und Harvest auf allen sechs Viewports; Desktop- und Tablet-Register bleiben
-unverändert grün.
-
-## 3.90.2 — Frontier-Biome auf Smartphone und im Querformat
-
-Die Frontier-Ökosysteme sind jetzt auf echten Smartphone-Breiten vollständig
-bedienbar. Der Management-Dialog nutzt auf 360, 390 und 414 CSS-Pixeln fast die
-ganze Viewport-Höhe, der Banner schrumpft, und das Panel-Auswahlfeld ersetzt die
-breite Registerleiste. Im kurzen Querformat (640×360, 844×390, 896×414) wird
-die Registerleiste ebenfalls zum nativen Auswahlfeld; der Dialog bleibt über
-die volle Höhe scrollbar.
-
-Die Aktionsleiste sitzt nicht mehr unter Artentabellen und Geschichte, sondern
-direkt unter Condition, Ausdehnung, Klima und Phase. Aktionen, Verkauf,
-Karten- und Field-Guide-Köpfe sowie der Schließen-Button treffen mindestens
-44×44 CSS-Pixel. Field Guide und Karten wechseln auf eine einspaltige,
-lesbare Schrift (10–12 px statt 7–8 px), lange Namen und Hinweise werden
-umbrochen statt abgeschnitten, und deaktivierte Aktionsknöpfe bleiben mit
-sichtbarem Grund und kräftigerem Kontrast lesbar. Die zuletzt geöffnete Karte
-bleibt nach jeder Aktion offen, sodass das Ergebnis an derselben Stelle steht.
-
-**Nachweise:** Mobilreferenz auf 360×640, 390×844 und 414×896 sowie im
-Querformat 640×360, 844×390 und 896×414. Jede Breite liest alle fünfzehn
-Guide-Punkte, öffnet und schließt Karten und führt Survey, Deep Survey,
-Conservation, Restoration, Revival, Harvest, Stabilisierung und Verkauf aus;
-kein horizontaler Overflow, keine Überlappung, kein Konsolen- oder Assetfehler.
-
-## 3.90.1 — Frontier-Karte bleibt nach einer Aktion offen
-
-Das Biome-Panel wird nach jeder Aktion neu aufgebaut. Bisher fiel die gerade
-bearbeitete Frontier-Karte dabei zu und die Ansicht sprang zur ersten Karte
-zurück. Der Renderer liest jetzt vor dem Austausch des alten DOM, welche Karte
-offen war, und öffnet genau diese Karte im neuen Stand wieder. Spieler sehen
-damit unmittelbar das Ergebnis ihrer Vermessung, Schutz-, Ernte- oder
-Stabilisierungsaktion, ohne die Karte erneut suchen und aufklappen zu müssen.
-
-Desktop- und Tablet-Spielerpfad erneut grün, ohne Konsolen-, Lade- oder
-Layoutfehler.
-
-## 3.90.0 — Fünfzehn Frontier-Ökosysteme, Klimawandel und Katastrophengedächtnis
-
-Die Biome-Schicht erhält fünfzehn ausführlich beschriebene Ökosysteme, die
-nicht in jeder Provinz liegen und nicht alle Wald sind: Savanne und
-Trockenwald, Mangrove, Koralleninsel-Küste, alpine Graslandschaft,
-subarktisches Buschland, Eiswüste, unterirdische Seen, magischer Urwald,
-verfluchtes Ödland, Pilz- und Kristallboden, magisch verwandelte Biome, seltene
-endemische Gemeinschaften, historische Landschaftsformen, klimaverscho­bene
-Ökotone und Katastrophengürtel. Jede Site hat sechs bis acht Kohorten, drei
-seltene Arten, drei benannte Störungen, zwei Güter, eine Klima-Analogie, eine
-Reliktfolge und eine echte Katastrophe.
-
-Der Katalog ist reine Daten (`js/world/biome-frontiers.js`); die Simulation
-(`js/systems/biome-frontiers.js`) bindet genau eine Site pro Familie an die
-vorhandenen 36 Atlas-Regionen. Es gibt keine zweite Karte, kein neues Raster
-und keinen Per-Frame- oder Per-Tile-Aufwand. Der Jahrespass läuft einmal nach
-Biome-Atlas und Wald-Ledger, liest denselben Klimadrift und schreibt nur
-begrenzte DTOs. Condition, Ausdehnung, wilde Magie und Korruption bleiben
-0–100; jede Site erlaubt eine Aktion pro Jahr, jede Aktion kostet echtes Gold,
-Holz oder Stein.
-
-Spieler können vermessen, tief vermessen, unter Schutz stellen,
-wiederherstellen, ernten, stabilisieren und Güter verkaufen. Seltene Arten
-verschwinden unter 30 Condition und kehren ab 65 zurück; eine erloschene Site
-behält Geschichte und Relikt-Schichten und lässt sich für 26 Gold und 10 Holz
-wiederbeleben. Klimadruck verschiebt die Analogie (Savanne → Dornbusch →
-Sahel, Boreallwald → Waldsteppe → Federgrassteppe), Magie kann eine Site
-transfigurieren, Korruption kann sie blighted machen, und eine Katastrophe kann
-sie aus dem Atlas nehmen. Conservation hebt die Vegetation der angeschlossenen
-Atlas-Region, Ernte senkt sie.
-
-Save-Schema 15 bleibt unverändert; `state.biomeFrontiers` ist additiv und
-optional. Das BIOMES-Panel zeigt das Register mit Field Guide 1.2.23.2–16;
-alle fünfzehn Karten sind geschlossen, nur die erste öffnet sich.
-
-**Nachweise:** `npm test` grün, `npm run spec:audit` ohne offene Punkte,
-`npm run test:biome-frontiers-soak` über drei Seeds × 300 Jahre und der neue
-Browser-Spielerpfad bei 1440×900 und 820×1180 ohne Konsolen-, Lade- oder
-Layoutfehler.
-
-## 3.89.3 — Waldregister auf Desktop und Tablet
-
-Der Wald-Langzeitpfad war bisher nur bei 390×844 als Spieler geprüft. Der neue
-responsive Browserlauf für 1440×900, 820×1180 und 390×844 fand zwei echte
-Interaktionsfehler und schließt sie im bestehenden Panel-Muster:
-
-- Der Wurzelcontainer trug `data-legacy-law`; dadurch fing der Gesetzes-Handler
-  jeden Klick im Ledger ab, bevor Bürgerwissenschaft ihn erreichte. Der Handler
-  hört jetzt nur noch auf die echten Gesetzesbuttons.
-- Aufforstung, Wiederansiedlung und Naturdenkmal blieben nach einer Aktion im
-  selben Jahr anklickbar. Die Anzeige übernimmt jetzt den vorhandenen
-  `lastActionYear`-Vorbehalt und erklärt „One wood action per year“, bevor der
-  nächste Jahrespass die Aktion wieder öffnet.
-
-Der Test öffnet alle zehn Regionen mit 60 Kohorten, 60 Gefahrenchroniken, zehn
-Jahresringarchiven und 30 Projektionen, baut alle vier Institutionen, führt
-Schutzgebiet, Bürgerwissenschaft, Aufforstung und Naturdenkmal über echte
-Buttons aus und prüft Zähler, Bestände, Aktionssperren, horizontalen Overflow,
-Button-Überlappungen und abgeschnittene Ringe. Save-Schema 15, der additive
-Ledger und der jährliche Simulationsschritt bleiben unverändert.
-
-**Nachweise:** `npm test` 1732/1732 grün, `npm run spec:audit` ohne offene
-Punkte, `npm run test:e2e` grün. Der neue Browserlauf bestand lokal bei
-1440×900, 820×1180 und 390×844 mit je 20 Screenshots und ohne Konsolen-,
-Lade- oder Layoutfehler.
-
-## 3.89.2 — Wald-Ledger bleibt reine Zustandsdaten
-
-Der Browser-E2E-Zustandsvergleich stolperte über eine Hilfsfunktion, die am
-Wald-Ledger klebte. `state.forestLegacy` ist jetzt ausnahmslos aus
-JSON-fähigen Daten aufgebaut; der Codex-Schlüssel bleibt eine interne
-Funktion. Der vollständige lokale `npm run test:e2e`-Pfad inklusive
-Realm-State-Capture läuft damit wieder durch.
-
-## 3.89.1 — Jahresringe im Kopfzähler
-
-Ein neu gegründetes Reich zeigte in den ersten Waldregionen bereits einen
-Gründungsjahresring, während der Kopfzähler noch `RINGS KEPT 0` meldete. Der
-Zähler wird jetzt beim Anlegen und beim Laden direkt aus den begrenzten
-Regionalarchiven abgeleitet; der Jahrespass hält beide Werte weiterhin
-zusammen. Nur eine Anzeige-/Ledger-Korrektur, keine neue Simulation.
-
-## 3.89.0 — Langfristige Wälder, regionale Großereignisse und Modding
-
-Die zehn Provinzen besitzen jetzt ein gemeinsames Langzeitregister für ihre
-Wälder. Es läuft genau einmal pro Jahr nach dem bestehenden Biome-Atlas, nutzt
-dessen Klimadrift und regionale Waldtypen und schreibt keine zweite Karte und
-keinen zweiten Tick. Der Forest Atlas zeigt zehn Provinzwälder mit Typ,
-Klimadruck, Höhenlage, Arten, sechs Gefahrenchroniken, Jahresringen,
-Jahrhundert-Projektionen und echten Aktionen.
-
-- **Sukzession und Klima:** langsame Phasenverschiebung, Klimadruck,
-  Höhenmigration, seltene regionale Typwechsel und lokales Aussterben mit
-  deterministischem Samen-/Genbank-Schutz.
-- **Naturschutz:** drei Gesetze, Schutzgebiete mit eigenen Regeln,
-  Wiederaufforstung, Wiederansiedlung, Naturdenkmäler mit eigener Geschichte
-  und Bürgerwissenschaft.
-- **Institutionen:** Samenbank, Genbank, Baumschule und Waldmuseum mit drei
-  Stufen, sichtbaren Beständen und jährlicher Wirkung auf Backup, Setzlinge und
-  Codex.
-- **Sechs Großereignisse:** Feuer, Dürre, Sturm, Insektenkalamität, invasive
-  Art und Pilzepidemie mit realen Folgen für Kronendach, Artenstress,
-  Biomasse und Nahrung. Windwurf und Brandholz bleiben als Salvage im Bestand
-  und laufen über den vorhandenen Woodcutter-/Logistikpfad, nicht als freie
-  Ressource in die Kronkammer.
-- **Erinnerung:** 60 Jahresringe, drei Jahrhundert-Projektionen, alte Bäume mit
-  Namen und Geschichte, acht Erfolge und Codex-Einträge für Bäume, Tiere und
-  Waldkulturen.
-- **Modding:** validierte lokale Datenpakete dürfen eigene Waldtypen und Arten
-  liefern; ein Community-Szenario kann über `forestType` an einen solchen Wald
-  gebunden werden. Keine ausführbaren Inhalte.
-- **Speicher:** additiv und optional unter `state.forestLegacy`; Save-Schema 15
-  und alte Saves bleiben gültig. Alle Listen sind begrenzt, der Jahrespass ist
-  idempotent und der Zufall kommt ausschließlich aus dem Weltseed.
-- **QA:** 30-Punkte-Manifest, Data-Pack-/Scenario-/Save-Tests, 25-Jahres-
-  Determinismus, 300-Jahres-Soak über zehn Referenz-Seeds und ein mobiler
-  390×844-Browserpfad, der alle zehn Regionen, alle 30 Punkte und echte
-  Samenbank-/Schutzgebietsaktionen prüft.
-
-## 3.88.0 — Provinzchartas, Loyalität und Kronabgabe
-
-Die zehn Provinzen waren bisher nur Kontrolle, Loyalität und eine jährliche
-Rohstoffabgabe. Jetzt kann die Krone einer Provinz eine Charta verleihen: Der
-Hof verzichtet auf einen Teil der jährlichen Goldabgabe, die Provinz behält ihn
-für lokale Straßen, Wachen und Beamte und wird dafür loyaler. Eine Charta
-stärkt außerdem die Grenze: Jede Stufe nimmt einer feindlichen Grenze einen
-Punkt jährlichen Kontrollverlust und mildert den Loyalitätsdruck eines
-umkämpften Landes.
-
-- Drei Stufen: **Kronherrschaft**, **Chartiert** und **Freie Provinz**. Die
-  Krone beginnt mit einer alten Charta auf der Crown March; der Crown
-  Heartland steht unter direkter Kronherrschaft.
-- Jede Provinz zahlt eine jährliche Goldabgabe, deren Höhe aus Kontrolle und
-  Loyalität folgt. Eine Charta senkt den Kronanteil auf 62 % bzw. 30 %; der
-  Rest bleibt sichtbar als „KEPT AT HOME“ in der Provinzkarte.
-- Eine Provinz mit hoher Loyalität bittet nach einer Wartezeit um die nächste
-  Stufe. Der Spieler kann die Petition annehmen, ablehnen oder verstreichen
-  lassen. Annahme kostet Gold und Nahrung; Ablehnung und Verstreichen kosten
-  Loyalität. Jede Provinz kann einmal pro Jahr über ihre Charta entscheiden.
-- Die WORLD-Seite zeigt Autonomiestufe, Kronabgabe, einbehaltene Abgabe,
-  offene Petitionen und die Erklärung, warum eine Aktion gerade nicht geht.
-  Die Provinzkarte bleibt bei 390×844 ohne horizontalen Überlauf bedienbar.
-- Kein Save-Schema-Bump: `worldMap` bleibt Version 2. Alte Saves ohne
-  `autonomy` werden beim Laden als Kronherrschaft normalisiert; die neue
-  Startwelt erbt die Charta der Crown March. Kein Per-Frame- oder Per-Tick-
-  Aufwand, die gesamte Provinzrunde bleibt im jährlichen Welttakt.
-
-**Nachweise:** Der deterministische 25-Jahres-Lauf (Seed `20261108`) bleibt
-vollständig grün: 3 Petitionen angenommen, beide Kronprovinzen enden als Freie
-Provinzen, die jährliche Kronabgabe fällt von 9 auf 4 Gold, Bevölkerung 74,
-Gold 3.651,04, Nahrung 2.987,27, Moral 99,58, keine NaN-, Game-over- oder
-Save-Drift. Der 390×844-Browserlauf vergibt eine Charta, zeigt die Petition, hebt die Crown
-Heartland auf Stufe 2 und lädt die gespeicherte Charta nach einem Reload
-wieder; Desktop- und Mobile-Layout melden 0 px Überlauf.
-
-## 3.87.1 — Waldtypen vor dem Feldguide
-
-Der Atlas baute seine Referenzblöcke in Dokumentreihenfolge auf: Zuerst kamen
-Jahreslauf, Feldguide, Industrie, Kultur, Krieg und Fauna, danach erst die
-sechzig regionalen Waldtypen. Auf 390×844 erschien die erste Karte deshalb
-erst nach rund acht Sekunden; wer FORESTS öffnete, sah zunächst einen langen
-Feldguide statt der Waldliste.
-
-- Die Kartenliste steht jetzt direkt unter den Live-Kennzahlen und dem
-  Ökologie-Puls. Feldguide, Industrie, Kultur, Krieg und Fauna folgen darunter.
-- Messung im 390×844-Software-GL-Lauf: erste Karte nach 393 ms, alle sechzig
-  nach 863 ms statt nach rund acht Sekunden. Der progressive Aufbau bleibt
-  unverändert; nur seine Reihenfolge folgt jetzt der Spielerabsicht.
-- Der Mobile-Test wartet auf den vollständigen Feldguide und prüft, dass die
-  Karten im DOM vor dem Guide liegen. Keine Sim-, Wirtschafts- oder
-  Save-Änderung.
-
+## 3.96.0 — Biome atlas reacts without rebuilding the whole register
+
+Every atlas action used to rebuild the whole biome panel: all thirty-six region
+cards, the frontier register and the headers were built as a new HTML block,
+parsed and laid out again. On a throttled phone that blocked the click task.
+`refreshBiomePanel` now updates the same DOM tree: header, changed region card
+and — only when open — its body come from the current snapshot; frontier
+register, open card, expanded ledger and reading position stay unchanged. The
+full rebuild stays the fallback for tab changes, year changes and every other
+action.
+
+**Measurement (4× CPU, 390×844, 36 discovered and surveyed regions, identical
+bench before/after):** the atlas action needed **475.4 ms to the second frame**
+and a **445 ms long task** at **36,872 DOM nodes** and **1.84 MB** of markup. Now
+it is **159.7–202.1 ms** to the second frame, the longest tasks **67–87 ms**
+(refresh build **33–68 ms**) and the atlas at **2,857 nodes** and **155 KB**. A
+frontier action fell from **716.1 ms** and a **703 ms task** to **276.5 ms** and
+a **175 ms task** (refresh build **24.6 ms**). Card, expanded 66-parameter ledger
+and scroll position (`900 → 900`) survive the action; the card values come from
+the new snapshot (`AFTER_ACTION` reference: irrigation 0 → 22%, groundwater 17 →
+15%).
+
+`getBiomeAtlasSnapshot` also builds only one snapshot per region instead of two;
+the list of discovered regions is a filter of the same pass. No simulation rule,
+threshold or save schema changes.
+
+## 3.95.2 — Frontier register loads closed sites only on open
+
+The frontier register used to build the bodies of all fifteen sites when the
+biome register opened **and after every frontier action**, although a closed
+`<details>` never shows its content. Measured with 4× CPU throttle at 390×844
+that was **13,050 DOM nodes and 758 KB** in the register alone. Now only the
+fifteen summaries are rendered; a site body is built on first open from the
+current snapshot and reused unchanged for later actions.
+
+**Measurement (4× CPU, 390×844):** register on open **1,123 instead of 13,050
+nodes** and **76 instead of 758 KB** of markup; opening time falls from **37.8 s
+to 12.5 s**. Opening all fifteen cards once costs **1.6 s**. The last used site
+stays open after a re-render and shows its result; before, an action could switch
+the view to another site. The remaining action time is set by the unchanged
+36-region atlas, no longer by the register.
+## 3.95.1 — Fieldwork proven in the full player run
+
+The complete field-note, order and cycle path is now proven for all 15 biomes
+through the rendered German interface: survey, deep survey, four signature
+levels, five note levels, both orders with three steps each and both identity
+cycles. The new browser reference run `biome-frontiers-fieldwork-all.mjs` makes
+255 real button clicks per viewport, measures every resource change against the
+declared reward and price, and checks every requirement first in the negative
+with a German tooltip. The two identity cycles run through real year changes to
+harvest, regeneration and full rotation.
+
+**Repair:** All frontier buttons are now at least 44 px tall on desktop and in
+the chain/field-note row too; before, survey and signature actions were 32 px and
+chain actions 30 px. Behaviour and all thresholds stay unchanged.
+
+**Number resolution:** The 17 checks/12 screenshots of the mobile reference are
+the full base run; only 640×360 also runs the save/reload check
+`mobilePersistence` and its screenshot and reaches 18/13. That was not a failed
+check. The test now checks both expected numbers explicitly, so an incomplete
+viewport can no longer count as PASS.
+
+## 3.95.0 — Fieldwork: 225 new field notes, orders and cycles
+
+The three content kinds still unchanged in 1.2.23.2–16 are now real gameplay.
+Each of the fifteen frontier families receives **5 field notes** (find →
+examine → interpret → conclude → apply), **2 orders with 3 steps each** and **2
+own cycles**: a short five-year rhythm and a thirteen-year escalation. That is
+**75 field notes, 30 orders, 90 order steps and 30 cycles** — **225 new,
+individually named entries**.
+
+**New mechanic:** field notes and orders are their own buttons with a yearly
+budget per site; they do not run in the frame and are not automatic counters.
+Every note requires survey, deep survey, signature level, relic and, for the
+special biomes, form, successor, heritage or climate level. Every order step
+costs resources, pays at once and closes with its own reward. The chain also pays
+a completion reward.
+
+**Numbers:** field notes **360 → 435** (24 → 29 per site), cycles **60 → 90** (4
+→ 6 per site), orders **45 → 75** (3 → 5 per site); the core goals of the
+existing journal and commission levels still count only the four core cycles.
+The save stays additive: `ensureBiomeFrontiers()` adds missing fieldwork and the
+two identity cycles to old saves without changing the schema. UI, tooltips, 44 px
+targets, desktop and six mobile/landscape viewports are checked in the frontier
+register.
+
+## 3.94.0 — Biome identities: 519 new entries and four real mechanics
+
+Each of the fifteen frontier families receives its own identity, visible in the
+game, instead of another number variant: **45 keystone species, 30 identity
+specialists with an ability bonus, 30 signature disturbances, 60 goods in
+processing chains, 48 identity relics, 30 magical forms, 30 climate successors,
+30 disaster successors, 60 signature steps and 6 reconstruction works**. With the
+species communities of the forms that is **519 new, individually named entries**.
+The existing core catalogue stays at 450 species groups, 225 specialists, 225
+disturbances, 150 goods, 225 relic layers, 360 field notes, 60 cycles and 45
+orders; the new layer is additive and is read from the same ledger.
+
+**Four real mechanics:**
+
+- **.12 Magical rewriting:** `rewriteBiomeFrontierForm()` sets one of two
+  family-own forms for good, swaps palette, community, specialist and lead good
+  and writes the aspect to `transfigured`. `revertBiomeFrontierForm()` brings the
+  native form back; both directions write to the SITE RECORD and change the
+  linked atlas.
+- **.14 Historical reconstruction:** the historic landscape has six works, from
+  the furrow survey to the Living Museum. Every stage costs real resources, pays
+  legitimacy/prestige, reads a relic layer and raises `heritage`; the state
+  survives save/load.
+- **.15 Climate drift:** the existing analogue index now sets a named climate
+  successor with its own palette, community and effect. The change runs in the
+  bounded yearly pass, not per frame, and stays visible over decades.
+- **.16 Disaster and succession:** every disaster leaves one of two successor
+  biomes depending on severity. `recoverBiomeFrontierSuccession()` removes it,
+  raises condition/extent and brings the native community back; a real vanished
+  site is still restored through `revive`.
+
+**Economy and player path:** two raw goods per family grow yearly, two processed
+goods are made only through the craft button from raw material plus
+gold/wood/stone and pay the higher price on sale. One craft batch per site and
+year; the main action stays limited to one frontier action per site and year.
+Specialists pay their bonus on every signature step, and completed signatures
+raise the yearly resilience.
+
+**UI:** new blocks for signature (4 steps plus completion), keystones, identity
+specialists, signature disturbances, both forms, both climate successors, the
+active disaster successor, six reconstruction works, identity relics and the
+four-stage processing chain. All blocks fit on desktop and the six
+mobile/landscape viewports without overflow; craft and sale buttons reach 44 px
+on mobile.
+
+**Safety:** `identity` is an additive, normalised and validated field under every
+existing site DTO; `BIOME_FRONTIER_VERSION` and the save schema stay unchanged.
+Old saves receive the identity deterministically on the first
+`ensureBiomeFrontiers()`. The yearly pass stays a bounded loop over 15 sites;
+disturbance risk, form effect and successor state are evaluated at most once per
+site and year.
+
+**Verification:** 17 frontier system tests including catalogue integrity,
+signature/form/craft/reconstruction/succession, save round-trip, 25-year
+determinism and 300-year soak; desktop reference at 1440×900 with 15 sites, 519
+identity entries, real signature/form/craft clicks and 0 console/asset errors;
+mobile/landscape at 360×640, 390×844, 414×896, 640×360, 844×390 and 896×414 with
+0 overflows and 44 px targets.
+
+## 3.93.0 — Frontier horizons: 510 new entries, six levels, four cycles and rotating orders
+
+The frontier catalogue grows to **450 species groups** (30 per site), **225
+specialists**, **225 named disturbances**, **150 goods**, **225 relic layers**,
+**360 field notes**, **60 recurring cycles** and **45 rotating field orders**.
+Against 3.92.0 that is **510 additional catalogue entries** in a single new data
+module; the simulation stays the same one yearly pass.
+
+Every site receives **six new cohorts, three specialists, three disturbances,
+two goods, three relic layers, twelve field notes in T4–T6, two cycles and three
+orders**. The field notes also read `sold`, `commissions`, `cycleHarvests`,
+`cycleRegenerations` and `cycleCompletions`; T4 pays 160–190 gold, T5 240–285
+gold and T6 390–470 gold plus **prestige**. The six levels are named SURVEY,
+STEWARDSHIP, CHARTER, DEEP TIME, LEGACY and APEX; every level opens only after
+all four notes of the previous one.
+
+The two new cycles are an **8-year pulse** and a **24-year epoch**. Every site
+therefore has four windows: the existing 4-year rotation, the 20-year arc, the
+short pulse and the long epoch. The epoch touches economy, morale, legitimacy,
+relations, garrison and goods.
+
+**Rotating orders:** three per family, six years of runtime, chosen by a stable
+seed hash. An order is issued only after the first survey, stores the starting
+counters and pays only work done after issue. It pays exactly once, expires with
+its period and is then drawn again; old saves receive the order on the next
+yearly pass.
+
+**UI:** six level labels, an order card with progress, remaining years and
+reward, four cycle cards, sale and order counters and the new totals
+450/225/225/150/360. The order card and all targets are readable on desktop and
+the six mobile/landscape viewports.
+
+**Safety:** save schema 15 and additive `state.biomeFrontiers` stay unchanged.
+`commission`, `sold` and `commissions` are bounded, validated extra fields; a
+missing field is normalised deterministically. No per-frame, per-tick or
+per-tile work. Long campaigns are still not passively rebalanced, because orders,
+notes and cycle windows pay only after the survey.
+
+**Verification:** 15 system tests including order exactly once, period change,
+save round-trip, 25-year determinism and 300-year soak; desktop path with
+450/225/225/150/360 entries, six levels, four cycles and save/reload; mobile
+reference at 360×640, 390×844, 414×896, 640×360, 844×390 and 896×414.
+
+## 3.92.0 — Frontier long-term chains: 600 new entries, three levels and two cycles per site
+
+The frontier catalogue doubles its depth: **360 species groups** (24 per site),
+**180 specialists**, **180 named disturbances**, **120 goods**, **180 relic
+layers**, **180 field notes** and **30 recurring cycles**. Each of the 15 sites
+now has twelve field notes in three levels of four notes each.
+
+The chain reads real counters: survey, deep survey, conservation, restoration,
+harvest, stabilisation, condition, hazard, climate analogue level, relic layers,
+living specialists, cycle harvests and completed rotations. Level 2 opens only
+after all four level-1 notes, level 3 after all four level-2 notes; the reachable
+level is fixed once per call, so an action cannot cascade. Grants rise from
+**18–34 gold (T1)** through **40–76 gold (T2)** to **96–128 gold (T3)** and also
+pay morale, food, wood, stone, legitimacy, faction approval, diplomatic relations
+or garrison morale. The last level grants a permanent **crown charter**: +0.55
+condition per year and +8% goods yield.
+
+Every site has two cycles: a **4-year rotation** with harvest and regeneration
+window and a **20-year arc**. Harvests pay once per period; the paid period is
+stored in `site.cycles`, so save/load does not pay twice. Long harvests write into
+resources, morale, politics, diplomacy, soldier morale and wild magic/corruption
+— the biomes are therefore visibly linked to economy, war, population and magic.
+
+**Safety:** save schema 15 and additive `state.biomeFrontiers` stay unchanged.
+The old six notes keep their ids, are assigned to levels 1/1/1, 2/2 and 3, and
+their grants rise with the level. The yearly pass stays one run over 15 sites;
+the cycles run in the same pass without per-frame or per-tick work. Unexplored
+sites stay economically silent: the ecology keeps running, but field notes and
+cycle windows pay only after the first survey. Long campaigns therefore stay
+deterministic and are not passively rebalanced by biomes the player never
+entered.
+
+**Verification:** 14 system tests including level gating, single T2 reward, save
+round-trip, cycle and cross-system effects, 25-year determinism and 300-year
+soak; desktop player path with 360/180/180/120/180 entries and real save/reload;
+mobile/landscape path on six viewports including level 1 → 2 and save/reload at
+640×360.
+## 3.91.0 — Frontier catalogue: 326 new species, disturbances, goods and field notes
+
+The biome frontier catalogue grows from 108 to **180 species groups**, from 45 to
+**90 rare species**, from 45 to **90 named disturbances**, from 30 to **60
+goods**, from 46 to **90 relic layers** and by **90 field notes**. Each of the
+fifteen sites shows twelve cohorts, six specialists, six hazards and four goods.
+
+On top of that come **90 long-term field notes** (six per ecosystem) with a real
+goal, a one-time reward and a permanent entry in the SITE RECORD: fire calendar,
+mangrove bulwark, coral acoustic map, alpine seed vault, permafrost borehole, ice
+core archive, cave sonar, ley compass, curse quarantine, spore weather, folding
+atlas, serpentine seed bank, hedge charter, climate analogue seed and breach
+pilot are only the first ideas. The notes pay gold and morale, use no extra
+yearly slot and run through the same counters as survey, deep survey,
+conservation, restoration, harvest and stabilisation.
+
+**Safety:** save schema 15 and additive `state.biomeFrontiers` stay unchanged;
+old saves are normalised and receive the new entries on the next tick. The yearly
+pass stays one run over 15 sites.
+
+**Verification:** system test with field-notes round-trip, desktop register with
+180/90/90/60/90 entries and all six mobile/landscape viewports green.
+
+## 3.90.3 — Frontier result right at the actions
+
+The card now shows the last decision with year, kind and full result text
+("Redpass Thornsea surveyed: 8 species and 3 disturbance regimes charted.")
+directly above the action bar. On the phone the card stays open at the same
+scroll position after the action, so the result is readable directly under the
+climate and phase block without scrolling to the species tables or the end of the
+card. The full history also stays in the SITE RECORD.
+
+**Proof:** the mobile player path checks the LAST-DECISION text after survey and
+harvest on all six viewports; the desktop and tablet register stay green.
+
+## 3.90.2 — Frontier biomes on phone and in landscape
+
+The frontier ecosystems are now fully usable at real phone widths. The management
+dialog uses almost the whole viewport height at 360, 390 and 414 CSS pixels, the
+banner shrinks, and the panel select replaces the wide register bar. In short
+landscape (640×360, 844×390, 896×414) the register bar also becomes a native
+select; the dialog stays scrollable over the full height.
+
+The action bar no longer sits under species tables and history, but directly
+under condition, extent, climate and phase. Actions, sale, card and field-guide
+heads and the close button meet at least 44×44 CSS pixels. Field guide and cards
+switch to a single-column, readable type size (10–12 px instead of 7–8 px), long
+names and notes wrap instead of being cut off, and disabled action buttons stay
+readable with a visible background and stronger contrast. The last opened card
+stays open after every action, so the result stays in place.
+
+**Proof:** mobile reference at 360×640, 390×844 and 414×896 and in landscape at
+640×360, 844×390 and 896×414. Every width reads all fifteen guide points, opens
+and closes cards and runs survey, deep survey, conservation, restoration, revival,
+harvest, stabilisation and sale; no horizontal overflow, no overlap, no console or
+asset error.
+## 3.90.1 — Frontier card stays open after an action
+
+The biome panel is rebuilt after every action. Until now the frontier card being
+worked on closed and the view jumped back to the first card. The renderer now
+reads which card was open before it swaps the old DOM and opens exactly that card
+in the new state. Players therefore see the result of their survey, protection,
+harvest or stabilisation action at once, without searching for and reopening the
+card.
+
+Desktop and tablet player path green again, with no console, load or layout
+errors.
+
+## 3.90.0 — Fifteen frontier ecosystems, climate change and disaster memory
+
+The biome layer receives fifteen richly described ecosystems that do not lie in
+every province and are not all forest: savanna and dry woodland, mangrove, coral
+island coast, alpine grassland, subarctic scrubland, ice desert, underground
+lakes, magical primeval forest, cursed wasteland, fungal and crystal ground,
+magically transfigured biomes, rare endemic communities, historic landforms,
+climate-shifted ecotones and disaster belts. Every site has six to eight cohorts,
+three rare species, three named disturbances, two goods, a climate analogue, a
+relic sequence and a real disaster.
+
+The catalogue is pure data (`js/world/biome-frontiers.js`); the simulation
+(`js/systems/biome-frontiers.js`) binds exactly one site per family to the
+existing 36 atlas regions. There is no second map, no new raster and no per-frame
+or per-tile work. The yearly pass runs once after the biome atlas and the forest
+ledger, reads the same climate drift and writes only bounded DTOs. Condition,
+extent, wild magic and corruption stay 0–100; every site allows one action per
+year, and every action costs real gold, wood or stone.
+
+Players can survey, deep survey, place under protection, restore, harvest,
+stabilise and sell goods. Rare species vanish below 30 condition and return from
+65; an extinct site keeps its history and relic layers and can be revived for 26
+gold and 10 wood. Climate pressure shifts the analogue (savanna → thornbush →
+Sahel, boreal forest → woodland steppe → feather-grass steppe), magic can
+transfigure a site, corruption can make it blighted, and a disaster can take it
+off the atlas. Conservation raises the vegetation of the linked atlas region,
+harvest lowers it.
+
+Save schema 15 stays unchanged; `state.biomeFrontiers` is additive and optional.
+The BIOMES panel shows the register with Field Guide 1.2.23.2–16; all fifteen
+cards are closed, only the first opens.
+
+**Proof:** `npm test` green, `npm run spec:audit` with no open points,
+`npm run test:biome-frontiers-soak` over three seeds × 300 years and the new
+browser player path at 1440×900 and 820×1180 with no console, load or layout
+errors.
+
+## 3.89.3 — Forest register on desktop and tablet
+
+The long-term forest path had only been checked as a player at 390×844. The new
+responsive browser run for 1440×900, 820×1180 and 390×844 found two real
+interaction faults and closes them in the existing panel pattern:
+
+- The root container carried `data-legacy-law`; the law handler therefore caught
+  every click in the ledger before citizen science reached it. The handler now
+  listens only to the real law buttons.
+- Reforestation, resettlement and nature monument stayed clickable after an
+  action in the same year. The display now takes the existing `lastActionYear`
+  guard and explains "One wood action per year" before the next yearly pass
+  opens the action again.
+
+The test opens all ten regions with 60 cohorts, 60 hazard chronicles, ten
+year-ring archives and 30 projections, builds all four institutions, runs
+protected area, citizen science, reforestation and nature monument through real
+buttons and checks counters, stocks, action locks, horizontal overflow, button
+overlap and cut-off rings. Save schema 15, the additive ledger and the yearly
+simulation step stay unchanged.
+
+**Proof:** `npm test` 1732/1732 green, `npm run spec:audit` with no open points,
+`npm run test:e2e` green. The new browser run passed locally at 1440×900,
+820×1180 and 390×844 with 20 screenshots each and no console, load or layout
+errors.
+
+## 3.89.2 — Forest ledger stays pure state data
+
+The browser E2E state comparison tripped over a helper function stuck to the
+forest ledger. `state.forestLegacy` is now built without exception from
+JSON-capable data; the codex key stays an internal function. The full local
+`npm run test:e2e` path including realm-state capture therefore runs through
+again.
+
+## 3.89.1 — Year rings in the header counter
+
+A newly founded realm already showed a founding year ring in the first forest
+regions, while the header counter still reported `RINGS KEPT 0`. The counter is
+now derived directly from the bounded regional archives on create and on load;
+the yearly pass still keeps both values together. A display/ledger correction
+only, no new simulation.
+
+## 3.89.0 — Long-term forests, regional major events and modding
+
+The ten provinces now share one long-term register for their forests. It runs
+exactly once a year after the existing biome atlas, uses its climate drift and
+regional forest types, and writes no second map and no second tick. The Forest
+Atlas shows ten province forests with type, climate pressure, altitude, species,
+six hazard chronicles, year rings, century projections and real actions.
+
+- **Succession and climate:** slow phase shift, climate pressure, altitude
+  migration, rare regional type changes and local extinction with deterministic
+  seed/gene-bank protection.
+- **Nature conservation:** three laws, protected areas with their own rules,
+  reforestation, resettlement, nature monuments with their own history and
+  citizen science.
+- **Institutions:** seed bank, gene bank, tree nursery and forest museum with
+  three levels, visible stocks and yearly effect on backup, seedlings and codex.
+- **Six major events:** fire, drought, storm, insect outbreak, invasive species
+  and fungal epidemic with real effects on canopy, species stress, biomass and
+  food. Windthrow and firewood stay as salvage in the stand and run through the
+  existing woodcutter/logistics path, not as a free resource into the crown
+  chamber.
+- **Memory:** 60 year rings, three century projections, old trees with names and
+  history, eight achievements and codex entries for trees, animals and forest
+  cultures.
+- **Modding:** validated local data packs may supply their own forest types and
+  species; a community scenario can bind to such a forest through `forestType`.
+  No executable content.
+- **Storage:** additive and optional under `state.forestLegacy`; save schema 15
+  and old saves stay valid. All lists are bounded, the yearly pass is idempotent
+  and randomness comes only from the world seed.
+- **QA:** 30-point manifest, data-pack/scenario/save tests, 25-year determinism,
+  300-year soak over ten reference seeds and a mobile 390×844 browser path that
+  checks all ten regions, all 30 points and real seed-bank/protected-area
+  actions.
+
+## 3.88.0 — Province charters, loyalty and crown levy
+
+The ten provinces used to be only control, loyalty and a yearly raw-material
+levy. The crown can now grant a province a charter: the court gives up part of
+the yearly gold levy, the province keeps it for local roads, watches and
+officials and becomes more loyal in return. A charter also strengthens the
+border: every level takes one point of yearly control loss from an enemy border
+and eases the loyalty pressure of contested land.
+
+- Three levels: **crown rule**, **chartered** and **free province**. The crown
+  starts with an old charter on the Crown March; the Crown Heartland is under
+  direct crown rule.
+- Every province pays a yearly gold levy whose amount follows control and
+  loyalty. A charter lowers the crown share to 62% or 30%; the rest stays visible
+  as "KEPT AT HOME" in the province card.
+- A province with high loyalty asks for the next level after a waiting time. The
+  player can accept, refuse or let the petition lapse. Accepting costs gold and
+  food; refusal and lapse cost loyalty. Every province can decide on its charter
+  once a year.
+- The WORLD page shows autonomy level, crown levy, retained levy, open petitions
+  and the reason why an action is not possible right now. The province card stays
+  usable at 390×844 without horizontal overflow.
+- No save schema bump: `worldMap` stays version 2. Old saves without `autonomy`
+  are normalised to crown rule on load; the new starting world inherits the Crown
+  March charter. No per-frame or per-tick work; the whole province round stays on
+  the yearly world beat.
+
+**Proof:** the deterministic 25-year run (seed `20261108`) stays fully green: 3
+petitions accepted, both crown provinces end as free provinces, the yearly crown
+levy falls from 9 to 4 gold, population 74, gold 3,651.04, food 2,987.27, morale
+99.58, no NaN, game-over or save drift. The 390×844 browser run grants a charter,
+shows the petition, raises the Crown Heartland to level 2 and loads the saved
+charter again after a reload; desktop and mobile layout report 0 px overflow.
+
+## 3.87.1 — Forest types before the field guide
+
+The atlas built its reference blocks in document order: first came the yearly
+cycle, field guide, industry, culture, war and fauna, and only then the sixty
+regional forest types. At 390×844 the first card therefore appeared after about
+eight seconds; whoever opened FORESTS first saw a long field guide instead of the
+forest list.
+
+- The card list now sits directly under the live figures and the ecology pulse.
+  Field guide, industry, culture, war and fauna follow below.
+- Measurement in the 390×844 software-GL run: first card after 393 ms, all sixty
+  after 863 ms instead of about eight seconds. The progressive build stays
+  unchanged; only its order now follows player intent.
+- The mobile test waits for the full field guide and checks that the cards lie
+  before the guide in the DOM. No sim, economy or save change.
 ## 3.87.0 - Keyboard-only play and visible focus
 
 A full keyboard path now covers the two things players do most: stop the world
@@ -2659,86 +2552,82 @@ no new RNG stream and no extra simulation or frame work.
 - Proof. npm run test:keyboard drives a real Chromium session with keys only
   and checks rendered focus styles, state announcements and the repair and
   trade outcomes. See docs/KEYBOARD_ACCESSIBILITY.md.
-## 3.86.2 — Lesbare Tinte im symbolischen Atlas
+## 3.86.2 — Readable ink in the symbolic atlas
 
-Die Screenshot-Kontrolle auf 390×844 zeigte zwei echte Kontrastfehler. Im
-symbolischen Kartenmodus wurde der Kartengrund dunkel, die Papiertextfarbe
-blieb aber dunkelbraun. Der dunkle Feldguide erbte ebenfalls die dunklen
-Papier-Token für seine Einträge, obwohl seine Überschrift bereits helle Tinte
-nutzte.
+The screenshot check at 390×844 showed two real contrast faults. In symbolic map
+mode the map ground turned dark, but the paper text colour stayed dark brown. The
+dark field guide also inherited the dark paper tokens for its entries, although
+its heading already used light ink.
 
-- Symbolische Atlas-Karten setzen ihre Text-, Linien- und Sekundärfarben lokal
-  auf helle Tinte; der Grund wird etwas dichter, damit die Karte als ruhige
-  Fläche lesbar bleibt.
-- Der Feldguide setzt dieselben hellen Token für alle Punkte, nicht nur für
-  seine Überschrift.
-- Der 390×844-Test misst die Helligkeit der tatsächlich gerenderten Karten-
-  und Guide-Texte und verlangt helle Tinte auf beiden dunklen Flächen.
+- Symbolic atlas maps set their text, line and secondary colours locally to light
+  ink; the ground becomes a little denser so the map stays readable as a calm
+  surface.
+- The field guide sets the same light tokens for all points, not only for its
+  heading.
+- The 390×844 test measures the brightness of the actually rendered map and guide
+  text and requires light ink on both dark surfaces.
 
-Keine Sim-, Wirtschafts- oder Save-Änderung.
+No sim, economy or save change.
 
-## 3.86.1 — Atlas öffnet ohne Doppel-Render
+## 3.86.1 — Atlas opens without a double render
 
-Der Live-Touchlauf auf 390×844 fand ein Rennen beim Öffnen des Atlas: Der
-Open-Handler zeigt die Hülle sofort und baut das Panel im nächsten Frame. Wählt
-der Spieler in diesem Moment FORESTS, lief der verspätete Open-Render noch
-einmal über die frische Auswahl, ersetzte den progressiven Baum und setzte den
-Scroll zurück. Die sechzig Karten waren kurzzeitig weg.
+The live touch run at 390×844 found a race when the atlas opens: the open handler
+shows the shell at once and builds the panel in the next frame. If the player
+chooses FORESTS at that moment, the late open render ran again over the fresh
+selection, replaced the progressive tree and reset the scroll. The sixty cards
+were briefly gone.
 
-- Der verspätete Open-Render trägt jetzt einen Token; jeder echte Render
-  entwertet ihn. Eine schnelle Tabwahl baut das Panel damit genau einmal.
-- Ein Render, der nicht selbst im Split-Paint wartet, hebt ein geerbtes
-  `visibility:hidden` auf. Der Frame-Budget-Pfad der schmalen Panels bleibt
-  unverändert.
-- Jedes Panel trägt eine Render-Sequenz. Der 390×844-Test wartet nach dem
-  Tabwechsel auf diesen frischen Aufbau und auf sechzig für eine Sekunde
-  stabile Karten, statt den noch sichtbaren alten Atlas zu zählen.
-- Die Browser-Mutationsprobe vergleicht weiterhin den vollständigen
-  persistenten Realm. Die reinen Terrain-Renderzähler und ihr Build-Snapshot
-  sind als Telemetrie ausgenommen, weil sie zwischen zwei Frames wechseln und
-  nie im Save liegen.
+- The late open render now carries a token; every real render invalidates it. A
+  quick tab choice therefore builds the panel exactly once.
+- A render that does not itself wait in split paint clears an inherited
+  `visibility:hidden`. The frame-budget path of the narrow panels stays
+  unchanged.
+- Every panel carries a render sequence. The 390×844 test waits after the tab
+  change for this fresh build and for sixty cards stable for one second, instead
+  of counting the still visible old atlas.
+- The browser mutation probe still compares the full persistent realm. The pure
+  terrain render counters and their build snapshot are excluded as telemetry,
+  because they change between two frames and never lie in the save.
 
-Keine Sim-, Wirtschafts- oder Save-Änderung.
+No sim, economy or save change.
 
-## 3.86.0 — Lebendige Waldtiefe: belegte Ebenen, echte Filter, messbare Gates
+## 3.86.0 — Living forest depth: proven layers, real filters, measurable gates
 
-Der Audit gegen den echten Code zeigte, dass die dreißig Punkte vorhanden waren,
-aber einige nur nominell: Der Schutzfilter konnte nie einen geschützten Bestand
-treffen, die Kartenicons trugen im Farbenblind-Modus kein Familienmuster, die
-drei Kronenebenen waren nur eine Atlasanzeige, und Performance- sowie
-Reduced-Motion-Flags änderten nicht überall die tatsächlich gezeichnete Arbeit.
+The audit against the real code showed that the thirty points were present, but
+some only nominally: the protection filter could never hit a protected stand, the
+map icons carried no family pattern in colour-blind mode, the three canopy layers
+were only an atlas display, and performance and reduced-motion flags did not
+change the actually drawn work everywhere.
 
-- **Jahreslauf im Renderer.** Blüte, Frucht/Mast und kahle Kronen folgen jetzt
-  `forestPhenologyAt()` und damit denselben regionalen Klimakurven wie der
-  Atlas. Ein Laubwald blüht an seinem Tag, ein Nadelwald trägt Zapfen, und die
-  kahle Krone erscheint im regionalen Winterfenster statt ganzjährig.
-- **Echte Kronentiefe.** Boden, Stamm und Kronendach verschieben sich mit den
-  drei Profilfaktoren; die Massenkrone, das Unterholz und der Nebel folgen
-  derselben Parallaxe. Der Atlaswert ist damit keine Dekoration mehr.
-- **Schutz ist filterbar.** Der Survey berechnet den Schutzstatus pro Probe aus
-  `sacredGroveTileAt()` und der Störungsmatrix. Schutzfilter und Legende treffen
-  jetzt real geschützte Haine, Bannwälder und gestörte Bestände.
-- **Lesbare Karte.** Kartenicons bekommen einen dunklen cartografischen Träger,
-  helle Glyphen, größere Symbole und im Farbenblind-Modus das echte
-  Familienmuster. Die symbolische Karte zeichnet zusammenhängende, gerundete
-  Regionalflächen mit Typ-, Nutzungs- und Gefahrenzeichen statt loser Blätter.
-- **Messbare Gates.** Jeder abgeschlossene Rasterlauf hinterlässt einen
-  Arbeitssnapshot. Der Desktop-Beleg misst 2.594 Deko-Pässe im Detailmodus,
-  2.080 im Performance-Modus, 514 Nebelpässe gegen 0 und 24 Ferntiere gegen 0;
-  die symbolische Karte zeichnet 0 Kronen. Reduced Motion friert Insekten,
-  Vögel und Nebel ein und unterdrückt Blattmoten.
-- **Atlas auf dem Telefon.** Der progressive Renderer mountet eine
-  geschlossene Atlas-Karte als eine Einheit. Vorher zerfiel die 390-px-Liste in
-  hunderte Knoten und der erste der sechzig Typen erschien erst nach über 45
-  Sekunden; jetzt steht die Liste in wenigen Frames, ohne die übrigen Panels
-  oder den 4-ms-Frame-Budgetpfad zu ändern.
-- **Lesbarkeit.** Die Jahreszeiten-Überschrift des Atlas liegt jetzt in dunkler
-  Tinte auf dem Pergament, statt als goldener Text zu verschwinden.
+- **Yearly cycle in the renderer.** Blossom, fruit/mast and bare crowns now follow
+  `forestPhenologyAt()` and therefore the same regional climate curves as the
+  atlas. A deciduous wood blossoms on its day, a conifer carries cones, and the
+  bare crown appears in the regional winter window instead of all year.
+- **Real canopy depth.** Floor, trunk and canopy roof shift with the three profile
+  factors; the mass crown, the underwood and the mist follow the same parallax.
+  The atlas value is therefore no longer decoration.
+- **Protection is filterable.** The survey computes the protection status per
+  sample from `sacredGroveTileAt()` and the disturbance matrix. Protection filter
+  and legend now really hit protected groves, ban forests and disturbed stands.
+- **Readable map.** Map icons get a dark cartographic backing, light glyphs,
+  larger symbols and, in colour-blind mode, the real family pattern. The symbolic
+  map draws connected, rounded regional areas with type, use and hazard signs
+  instead of loose leaves.
+- **Measurable gates.** Every completed raster pass leaves a work snapshot. The
+  desktop proof measures 2,594 deco passes in detail mode, 2,080 in performance
+  mode, 514 mist passes against 0 and 24 distant animals against 0; the symbolic
+  map draws 0 crowns. Reduced motion freezes insects, birds and mist and
+  suppresses leaf moths.
+- **Atlas on the phone.** The progressive renderer mounts a closed atlas card as
+  one unit. Before, the 390 px list broke into hundreds of nodes and the first of
+  the sixty types appeared only after more than 45 seconds; now the list stands in
+  a few frames, without changing the other panels or the 4 ms frame-budget path.
+- **Readability.** The atlas season heading now sits in dark ink on the parchment,
+  instead of vanishing as gold text.
 
-Keine Simulations-, Wirtschafts- oder Save-Änderung; die deterministische
-25-Jahres-Kampagne bleibt unberührt.
-
-## 3.85.1 — Waldkunde: Jahreslauf, Kronentiefe und Hörprobe
+No simulation, economy or save change; the deterministic 25-year campaign stays
+untouched.
+## 3.85.1 — Forest lore: yearly cycle, canopy depth and sound audition
 
 The 3.84 forest presentation was complete, but most of its depth was passive.
 This release turns the shared profile into something the player can read, hear
@@ -2804,7 +2693,7 @@ never reuse the site-chain, claim, `SITE_CHAINS` or protected-forest state.
 - **Proof:** focused suites, real browser button proofs and the full campaign
   gate remain unchanged in strength.
 
-## 3.84.1 — Mobile Wald-Atlas und Touch-Bedienung
+## 3.84.1 — Mobile forest atlas and touch use
 
 The 3.84.0 forest presentation shipped without a real small-screen player pass.
 A touch session at 390×844 and 768×1024 found three concrete gaps and closed
@@ -2815,9 +2704,9 @@ them without touching simulation, determinism or the save schema.
   an outside tap or Escape closes it, and the native title remains for desktop
   hover. The shared ecology table now also covers the 31 temperate and tropical
   species that previously produced a bare identifier.
-- **Touch targets are usable.** Filter chips are 44px high on coarse pointers;
-  species and goods chips are 40–42px; settings switches keep their compact look
-  inside a 44px label target. Atlas guide, legend and note type is enlarged on
+- **Touch targets are usable.** Filter chips are 44 px high on coarse pointers;
+  species and goods chips are 40–42 px; settings switches keep their compact look
+  inside a 44 px label target. Atlas guide, legend and note type is enlarged on
   small screens without overriding the three-step forest text scale.
 - **No panel collision.** The subtitle remains a polite live region but fades
   while a management panel owns the viewport, so it cannot cover the atlas; it
@@ -2828,7 +2717,7 @@ them without touching simulation, determinism or the save schema.
   nine forest settings plus reduced motion, the subtitle cue, and save/reload
   plus continue. Both live hosts are re-checked with the same journey.
 
-## 3.84.0 — Wald-Darstellung, Audio, UI und Accessibility (241–270)
+## 3.84.0 — Forest presentation, audio, UI and accessibility (241–270)
 
 Adds points 1.2.23.1.241–270 as one presentation layer over the living wood.
 Sixty regional types now carry a deterministic visual, acoustic and cartographic
@@ -2859,7 +2748,6 @@ simulation value, save field or deterministic result changes.
   subtitle live region. Full `npm test`, the 44-section spec audit and the
   deterministic 25-year campaign are the release gate. See
   [docs/FOREST_PRESENTATION.md](docs/FOREST_PRESENTATION.md).
-
 ## 3.83.1 — Live war-fire availability fix
 
 The first live player pass on the 3.83.0 hosts found a real frontier mismatch:
@@ -2881,7 +2769,7 @@ outside a firebreak and outside a sacred grove.
   and compares the scars and preserve protection after loading. Full `npm test`,
   the spec audit and the deterministic 25-year campaign are the release gate.
 
-## 3.83.0 — Waldkrieg, Diplomatie, Grenzen und Strategie
+## 3.83.0 — Forest war, diplomacy, borders and strategy
 
 Adds points 1.2.23.1.211–240 as one war-and-diplomacy layer over the living
 wood. Four real fronts (Northmere, Ironvale, Goldcoast, Redpass) each derive a
@@ -2923,7 +2811,6 @@ and siege timber grades, hidden paths and ecological recovery time.
 Verification: focused `forest-warfare` suite 15/15 green, full `npm test`, the
 deterministic 25-year campaign, the Chromium forest-war reference and a live
 player run on both production hosts. The 60-year soak remains nightly.
-
 ## 3.82.0 — Royal education and coming-of-age offices
 
 Royal children now have a real, bounded education path in **Decisions**. One
@@ -3001,7 +2888,7 @@ expedition play. No ninth landmark is generated and no new currency is added.
   registered as browser evidence for the chain points; see
   [Expedition follow-up chains](docs/EXPEDITIONS.md).
 
-## 3.80.1 — Waldkultur im vollständigen Live-Spielerdurchlauf
+## 3.80.1 — Woodland culture in the full live player run
 
 3.80.0 shipped the woodland culture, but only the atlas, grove tending and lore
 had been exercised on the deployed hosts. This patch is the result of a complete
@@ -3030,7 +2917,7 @@ Production verification: full `npm test`, the deterministic 25-year campaign,
 the forest-industry browser reference and the complete live player run on both
 hosts. The 60-year endurance soak remains in the nightly workflow.
 
-## 3.80.0 — Lebendige Haine, Jahresfeste und sechs Wissensarten
+## 3.80.0 — Living groves, yearly festivals and six kinds of lore
 
 3.78.0 introduced the thirty-point woodland culture layer. 3.80.0 deepens it
 without adding a second economy: the grove is now a living place, the calendar
@@ -3096,7 +2983,7 @@ political scar. The annual audit closes expired, war-torn or envoy-less
 mandates once per year. NEXT MOVE and FIRST SESSION name the one ready stage
 without duplicating the opening checklist. See [Envoy missions](docs/ENVOY_MISSIONS.md).
 
-## 3.78.0 — Waldkultur, heilige Haine und Waldrecht
+## 3.78.0 — Woodland culture, sacred groves and forest law
 
 3.77.0 closed the forest economy around certified guild orders, caravans and
 grand consumers. 3.78.0 adds the thirtieth and final missing layer:
@@ -3439,7 +3326,7 @@ orders run through the existing stands, resource stores, succession clock,
 renderer and save, and every regional woodland writes a bounded history of
 what happened to it and what the player did about it.
 
-- **Aufforstung.** A planting crew restores a compact clearing from a Lumber
+- **Afforestation.** A planting crew restores a compact clearing from a Lumber
   Yard or Forester's Lodge. Stock growth is derived from the same site model as
   natural regeneration: regional type, age class, biodiversity, erosion, water
   and regrowth. The order costs gold and food, is refused when the stores are
@@ -3454,7 +3341,7 @@ what happened to it and what the player did about it.
   record and can escape when fire risk, dry weather and low biodiversity
   outweigh the wetness of the site. Escape uses the separate
   `forest-stewardship` RNG stream, so planting can never reroll it.
-- **Feuchtgebiets-Entwässerung und Rückbau.** One contextual decision drains
+- **Wetland drainage and restoration.** One contextual decision drains
   the nearest wet stand or restores a drained one. Drainage lowers wetness,
   flood pressure, biodiversity, habitat value and flood-driven succession while
   raising fire exposure; restoration reverses it. The decision is saved per
@@ -4169,13 +4056,13 @@ proof over the real lumber-yard and atlas controls.
 - **Regime is visible.** The dominant fire/wind/ice/water regime and its fire and
   wind shares appear in the atlas and inspector, not only in the record.
 - **All six systems are findable.** A young mixed plantation with coppice use
-  is classified as Niederwald instead of being swallowed by the generic
+  is classified as Coppice instead of being swallowed by the generic
   wood-pasture rule. The atlas now shows a bounded silviculture summary with all
-  six names and sample counts, so Waldweide, Niederwald, Mittelwald, Hochwald,
-  Plenterwald and Dauerwald can be found without surveying every tile.
+  six names and sample counts, so Wood Pasture, Coppice, Coppice with Standards,
+  High Forest, Selection Forest and Continuous Cover can be found without surveying every tile.
 - **Fire and coppice traits reach real outputs.** Fire tolerance raises the
   post-burn seed bank; coppice tolerance raises the regeneration factor of
-  Niederwald and Mittelwald. The remaining traits were already wired to fitness,
+  Coppice and Coppice with Standards. The remaining traits were already wired to fitness,
   risk, structure or yield.
 - **Live player proof.** `tests/browser/forest-dynamics-live-proof.mjs` starts a
   save-free realm, thins 10 logs from a stand (181 → 171 stock, 18 → 28 local
@@ -7176,7 +7063,7 @@ the stage-one agenda HUD but does not complete an agenda stage in the browser.
 There is no separate scalar stability statistic; legitimacy, morale and faction
 support represent stability. No deployment was performed.
 
-### 3.15.0-dev — Tropische Regenwälder (1.2.4)
+### 3.15.0-dev — Tropical rainforests (1.2.4)
 
 **Status:** released on `ulmweb-branch`; production https://kings-and-cards.pages.dev/ is verified after each release build.
 
@@ -7241,7 +7128,7 @@ enter the economy with a river-trade bonus; and clearance/regrowth now modulate
 forest succession. Full status and the explicit non-visual risk paths are
 documented in `docs/TROPICAL_RAINFORESTS.md`.
 
-### 3.15.0-dev — Mischwälder (1.2.3)
+### 3.15.0-dev — Mixed forests (1.2.3)
 
 **Status:** development branch only; not a production release.
 
@@ -7493,12 +7380,12 @@ Seed 7 repeated at **1.819 ms/tick**, so its observed range is 1.78–1.82 ms. T
 - Proved the full 25-year Royal Ambition campaign with a deterministic scripted player in Node and Chromium. The run starts the shipped realm, builds through the real construction and road APIs, staffs and supplies the city through real carrier jobs, appoints an heir, resolves realm events and reaches all 13 ambitions at year 26 with 65 residents, 46 operational buildings, 3 mills, 3 bakeries, 4 farms, 2 towers and stable food/wood/gold/firewood. Headless: 10,040 ticks in 34.7 s, 3.53 ms/tick. Browser: 32.2 s, 2.729 ms/tick, 58 FPS / 17.3 ms frame at 1600×1000, no page or console errors. The fixes: hauls reserve at most one cartload and release the unpicked remainder, the starting lumber yard keeps its woodcutter, service coverage ignores empty cottages so expansion no longer silently closes the immigration gate, and the scripted player extends tower coverage as housing grows. `npm run test:campaign` and `npm run test:campaign:browser` keep the audit reproducible; the suite is 578/578.
 - Added an in-game device benchmark in **Settings → Performance**. It measures the live realm through all three terrain renderer choices at 100, 85, 70 and 50 % render scale (12 configurations), samples only actually rendered frames (at least twenty per configuration), and reports FPS plus average main-thread draw time. The settings panel is hidden during the run so the result measures the game rather than the overlay; a compact progress bar stays visible and can be cancelled. The run temporarily uses a 60 FPS target and disables adaptive fallback for a fair comparison, and always restores the player's renderer, scale, frame limit, adaptive quality and overlay setting without saving changes.
 - Performance and renderer options: automatic terrain detection now probes on a detached canvas, keeps software WebGL off the first frame, and otherwise uses WebGL on real GPUs. The Canvas path keeps the complete ground, grain, fog, shore detail and vegetation on a cached static terrain surface instead of re-rasterising them every frame; the surface is rebuilt only after camera, zoom, season, exploration or renderer changes. Added **Terrain renderer** (Auto/WebGL/Canvas 2D), a **60/30 FPS** cap, optional **Render scale** (100% default, 85/70/50% for weak devices), **Adaptive quality** and an optional **FPS / frame-time overlay**. While the Canvas view is being dragged, the cached detail layer follows the camera and only newly exposed strips use baked ground; the full layer is rebuilt when the view settles. No artwork, decorations or resolution levels were removed at the 100% default.
-- Added the shared Laubwald ecology for 1.2.1: eight broadleaf species (oak, beech, birch, maple, chestnut, linden, elm, alder), fifteen formations including old-growth, alluvial, hillside, regenerating, fire, windthrow, disease and cut-over states, age classes from saplings to ancient giants, understorey/soil/deadwood layers, seasonal goods and deterministic wildlife herds with populations, carrying capacity, hunting pressure, migration and dispersal. Forest resource nodes, the Lumber Yard/Forester survey and the terrain renderer now read the same `forestStandAt()` model, so a displayed oakwood is the same wood the economy harvests. Added `forest-reference.png` (all fifteen formations) and `forest-seasons.png` (one ancient wood through four seasons), their JSON metadata, CI generation and the 60-point implementation audit in `docs/FOREST_ECOLOGY.md`. Fixed the signed per-tile tree roll that had made every forest stand render conifer silhouettes, so the broadleaf palette now actually renders as broadleaf in every season. A four-year, three-seed wildlife audit then calibrated winter mortality and reproduction, fixed the 400-day migration-period wrap and reserved split targets against same-day migration. The measured result is 132–148 herds at year end, 0.370–0.382 capacity fill, 41–76 migrations per year after settling, one herd per tile and no duplicate IDs; harvesting forest stock to 30 % lowers the stable population by 28.3 % without collapsing it. The new `forest-fauna-longrun.test.js` locks these invariants in.
+- Added the shared broadleaf forest ecology for 1.2.1: eight broadleaf species (oak, beech, birch, maple, chestnut, linden, elm, alder), fifteen formations including old-growth, alluvial, hillside, regenerating, fire, windthrow, disease and cut-over states, age classes from saplings to ancient giants, understorey/soil/deadwood layers, seasonal goods and deterministic wildlife herds with populations, carrying capacity, hunting pressure, migration and dispersal. Forest resource nodes, the Lumber Yard/Forester survey and the terrain renderer now read the same `forestStandAt()` model, so a displayed oakwood is the same wood the economy harvests. Added `forest-reference.png` (all fifteen formations) and `forest-seasons.png` (one ancient wood through four seasons), their JSON metadata, CI generation and the 60-point implementation audit in `docs/FOREST_ECOLOGY.md`. Fixed the signed per-tile tree roll that had made every forest stand render conifer silhouettes, so the broadleaf palette now actually renders as broadleaf in every season. A four-year, three-seed wildlife audit then calibrated winter mortality and reproduction, fixed the 400-day migration-period wrap and reserved split targets against same-day migration. The measured result is 132–148 herds at year end, 0.370–0.382 capacity fill, 41–76 migrations per year after settling, one herd per tile and no duplicate IDs; harvesting forest stock to 30 % lowers the stable population by 28.3 % without collapsing it. The new `forest-fauna-longrun.test.js` locks these invariants in.
 - Simulated 100 years (40,000 days) of lumber harvest, player gathering and the real sliced regrowth together. Eight Lumber Yards plus four gathering sites every five days kept 85.1 % forest fill (lowest 85.0 %); yards alone held 91.8 %. A 40-yard/eight-site stress run ended at 60.1 % with 499 depleted tiles while regrowing more than it removed (917,977 vs 769,440), so the loss is local concentration rather than stock exhaustion. No balance change was required; the managed-plus-gathering century is now a regression test.
 - Foresters now prioritise the most depleted stands in their five-tile range, scale planting with actual staffing efficiency and expose range stock, restorable tiles and their current stewardship action in the building register. The record now has a dedicated **Forest Stewardship** block with a live fill meter and status; selecting the lodge marks the restorable stands on the map (red bare, amber recovering, green nearly full) so regrowth is visible without developer tools. Player-driven planting and felling invalidate the cached woodland raster at visible stock stages instead of leaving an old canopy on screen. A dedicated Playwright audit (`npm run test:forester-stewardship`) starts a real realm, verifies the rendered values over multiple ticks and captures before/progress/after screenshots and JSON evidence. The catalogue's zero-batch forest recipe no longer runs a fake harvest that could overwrite the Forester's status.
 - Extended the Forester stewardship audit to ten game years across three seeds and rotating harvest pressure. The browser run now covers seeds `20261108`, `7` and `99` for 30 years (12,000 days): a fresh cut of one to three stands each year, two to four stands thinned every twenty days, and an annual clear-cut on a rotating day between 80 and 140. Across the run 14,256 stock was removed against 13,473 saplings planted; every year ended at full stock (6,975/6,975, 9,857/9,857 and 11,969/11,969), 0 restorable stands and `Forest is fully grown`. The range never fell below 95.8 % and never showed `Forest stand is depleted` or `Waiting for planting space`. Each cut frame carried exactly its scheduled one to three red markers, all recovered frames carried none, and the yearly stewardship DOM matched the live simulation. The three-seed browser run completes in 162.7 s against an explicit 240 s budget. The deterministic `tests/systems/forester-stewardship-longrun.test.js` locks in three seeds × ten years (12,000 days) with variable clear-cut sizes and days, annual harvest variation and visual-revision checks (`npm test` **572/572**); `npm run test:forester-stewardship-longrun` writes the production-style browser evidence to `docs/forester-stewardship-longrun/`. The browser CI workflow now runs the same audit after a successful Chromium E2E step, enforces the 240 s budget, and uploads the JSON report, screenshots and log as the `kings-and-cards-forester-stewardship-longrun` artifact. The report is written before the budget assertion, so a run that overshoots still uploads its measured duration and per-seed evidence.
 - Extended the intensive 40-yard/eight-site case to 200 years. The original seed went from 60.06 % forest fill at year 100 to 59.93 % at year 200; two further seeds ended at 62.32 % and 60.59 %. All three stayed in a 60–62 % band with no failed harvesting actions, so the pressure thins the wood to a stable working range instead of triggering a long-term collapse.
-- Deepened the Laubwald ecology with coupled soil, moisture, morning mist and one shared solar vector, grouped herds with movement and visible tracks, browse, carcasses, nests and territory marks, eight species-specific timbers plus new seasonal understory goods and leaf silhouettes, and fire/windthrow/disease spread every 12 days with a paid 90-day containment action. A 40-year, two-seed audit found the active disturbance share stable at 6.6–9.9 % (peak in year one) with 96 % forest fill, so the spread rates stay unchanged. The audit also exposed that `regrowForests` was never called by the simulation: regrowth now runs as a 400-day cycle in 400 daily slices, preserving the one-stock-per-25-days average while a half-depleted 576 × 576 realm costs ~2.3 ms median per slice instead of ~800 ms for a full pass. Without regrowth the same audit lost 35 % of forest stock by year 40.
+- Deepened the broadleaf forest ecology with coupled soil, moisture, morning mist and one shared solar vector, grouped herds with movement and visible tracks, browse, carcasses, nests and territory marks, eight species-specific timbers plus new seasonal understory goods and leaf silhouettes, and fire/windthrow/disease spread every 12 days with a paid 90-day containment action. A 40-year, two-seed audit found the active disturbance share stable at 6.6–9.9 % (peak in year one) with 96 % forest fill, so the spread rates stay unchanged. The audit also exposed that `regrowForests` was never called by the simulation: regrowth now runs as a 400-day cycle in 400 daily slices, preserving the one-stock-per-25-days average while a half-depleted 576 × 576 realm costs ~2.3 ms median per slice instead of ~800 ms for a full pass. Without regrowth the same audit lost 35 % of forest stock by year 40.
 - Seasonal overhaul: fixed snow in summer. Weather now follows a season-aware table and spells last 3–12 days instead of 280–1100; a snowfall is reconciled to rain as soon as the snow-cover curve reaches zero, and old saves are clamped on load. The ground uses one continuous calendar with asymmetric snow (accumulates through late autumn, peaks in winter, melts through early spring) and leaf-litter/green-up curves; palette colours and sun elevation are anchored mid-season so a season reaches full colour in its middle instead of on its first day. Trees and shrubs now turn and drop per tree and species: birch is early, oaks and beeches keep brown leaves into winter, conifers stay green under snow, and bare crowns draw real branches instead of a grey ball.
 - Added five climate profiles (`temperate`, `northern`, `mediterranean`, `arid`, `enchanted`) that shift the same continuous snow and foliage curves instead of forking them: northern snow arrives earlier and melts later, mediterranean and arid winters hold less snow, and per-species snow retention keeps conifer loads while birches shed early. The temperate profile remains the baseline. A full-year browser audit now simulates 400 days with the real seeded weather stream, records each day's weather and six species' foliage in `docs/terrain-reference/season-year.json`, and fails on summer snow, bare conifers or missing oak marcescence. The contact sheet, `season-transition.png`, `tree-seasons.png` and that log are uploaded together as the CI terrain artifact; the suite is now 512 tests.
 - Added a climate reference that holds the same generated world, seed, grove tile and 2.40× camera while switching only the climate profile: `docs/terrain-reference/climate-reference.png` shows all five climates at days 250, 280, 310 and 50, and `climate-reference.json` records the measured ground and per-species state. A live check runs five separate realms through 400 real `updateWeather()` days each, writes five 1280 × 800 day-330 screenshots plus `climate-live.png` and `climate-live.json`, and fails on summer snow, too few weather changes, missing oak marcescence, a northern realm that is not snowier than an arid one, or conifers that do not retain more snow than birches at day 30. Bare crowns now use a tapered trunk, five to seven primary limbs, twigs and snow on the branch tips; marcescent crowns also draw the branch silhouette over the remaining leaves. Conifers use four needle tiers with snow accumulated and shed per tier plus clumps on the outer tips. The unit-test count remains 501 because this round adds visual and integration coverage, not new unit tests.

@@ -2696,7 +2696,7 @@ $("command-panel-content")?.addEventListener("click",e=>{
   // could leave the old tile on screen until the whole panel finished.
   if(panel)refreshTreeVegetation(panel);
   if(!panel||!refreshTransitionSurvey(panel))render(false);
-  toast((row.querySelector("b")?.textContent||"GROVE")+" · PARZELLE GEWÄHLT");
+  toast((row.querySelector("b")?.textContent||"GROVE")+" · PLOT CHOSEN");
 });
 $("command-panel-content")?.addEventListener("click",e=>{
   const study=e.target.closest("[data-explore-grove-study]");
@@ -2712,7 +2712,7 @@ $("command-panel-content")?.addEventListener("click",e=>{
     silhouette: study.dataset.groveSilhouette,
   }))return;
   document.querySelector('[data-command-tab="forest"]')?.click();
-  toast((row.querySelector("b")?.textContent||"GROVE")+" · IM ATELIER GEÖFFNET");
+  toast((row.querySelector("b")?.textContent||"GROVE")+" · OPENED IN THE ATELIER");
 });
 $("command-panel-content")?.addEventListener("click",e=>{
   const button=e.target.closest("[data-tree-vegetation-action]");

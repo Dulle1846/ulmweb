@@ -1,26 +1,43 @@
-# Dschungel-Innenraum (1.2.5)
+# Jungle interior (1.2.5)
 
-Diese Phase baut den Dschungel als **Innenraum des bestehenden tropischen Regenwaldes** aus. Es gibt kein zweites Ökosystem und keinen zweiten Save-Zweig: `jungleProfileFor()` leitet aus demselben Stand, demselben Seed und derselben Kachel ein vollständiges 55-Punkte-Profil ab. Rendering, Survey, Bewegung, Gesundheit, Sammelwirtschaft und Kampf lesen dieses eine Profil.
+This phase builds the jungle as the **interior of the existing tropical
+rainforest**. There is no second ecosystem and no second save branch:
+`jungleProfileFor()` derives a complete 55-point profile from the same stand,
+the same seed and the same tile. Rendering, survey, movement, health, gathering
+and combat read this one profile.
 
-Der Landschafts-Renderer zeichnet den Dschungel in zwei begrenzten Canvas-Pässen: `drawJungleFloor()` vor den Bäumen und `drawJungleUnderstory()` für Dickicht, Bambus, Dornen, Lianen, Pfade, Schluchten und Wasser. Auf dichten Baumkacheln läuft der Unterwuchs nach den Stämmen, damit er nicht vollständig von den Kronen verdeckt wird. Es gibt keine neue Rasterebene, keine pro-Frame-Suche und keinen zusätzlichen Speicherstand.
+The landscape renderer draws the jungle in two bounded canvas passes:
+`drawJungleFloor()` before the trees and `drawJungleUnderstory()` for thickets,
+bamboo, thorns, lianas, paths, ravines and water. On dense tree tiles the
+undergrowth runs after the trunks so the crowns do not fully hide it. There is
+no new raster layer, no per-frame search and no extra save state.
 
-## Datenmodell
+## Data model
 
-`js/world/jungle-ecology.js` ist die einzige Quelle:
+`js/world/jungle-ecology.js` is the only source:
 
-- `JUNGLE_POINTS`: exakt 55 IDs von `1.2.5.1` bis `1.2.5.55`, jeweils mit stabilem `key` und Label.
-- `jungleProfileFor(input)`: liefert `features`, `points`, sieben Höhenschichten, `landscape`, `navigation`, `fauna`, `resources`, `hazards`, `summary` und `type`.
-- `JUNGLE_RESOURCE_GROUPS`: acht echte Ressourcengruppen; alle 66 IDs stammen aus dem bestehenden `TROPICAL_GOODS`-Register.
-- `JUNGLE_FAUNA`: 20 Arten in acht Gruppen; neue Arten werden über `forestFaunaFor()` habitatabhängig in den bestehenden Fauna-Pfad gemischt.
-- `jungleTacticsFromStand(stand)`: kompakter Zugriff für Kampf und Reise.
+- `JUNGLE_POINTS`: exactly 55 IDs from `1.2.5.1` to `1.2.5.55`, each with a
+  stable `key` and label.
+- `jungleProfileFor(input)`: returns `features`, `points`, seven height layers,
+  `landscape`, `navigation`, `fauna`, `resources`, `hazards`, `summary` and
+  `type`.
+- `JUNGLE_RESOURCE_GROUPS`: eight real resource groups; all 66 IDs come from the
+  existing `TROPICAL_GOODS` register.
+- `JUNGLE_FAUNA`: 20 species in eight groups; new species are mixed into the
+  existing fauna path by habitat through `forestFaunaFor()`.
+- `jungleTacticsFromStand(stand)`: compact access for combat and travel.
 
-Alle Werte sind deterministisch aus Seed, Koordinate, Feuchte, Temperatur, Höhe, Bestandsdichte, Kronendach, Lichtung, Alter und Artmischung abgeleitet. Es gibt keine ungespeicherten Zufallswerte und keine teuren Nachbarkachel-Suchen.
+All values are derived deterministically from seed, coordinate, moisture,
+temperature, elevation, stand density, canopy, clearing, age and species mix.
+There are no unsaved random values and no expensive neighbouring-tile searches.
 
-## 55-Punkte-Abdeckung
+## 55-point coverage
 
-Jede Zeile ist eine echte Anforderung. Der Wert steht in `stand.jungle.features[id]` und wird im Lumber-/Forester-Panel als Teil der Standbeschreibung angezeigt.
+Each row is a real requirement. The value sits in
+`stand.jungle.features[id]` and is shown in the lumber/forester panel as part of
+the stand description.
 
-| ID | Anforderung | Datenfeld | Gruppe |
+| ID | Requirement | Data field | Group |
 | --- | --- | --- | --- |
 | 1.2.5.1 | Massive shrub and scrub stands | `massiveThickets` | Vegetation |
 | 1.2.5.2 | Dense lianas and intergrown plants | `denseVines` | Vegetation |
@@ -29,30 +46,30 @@ Jede Zeile ist eine echte Anforderung. Der Wert steht in `stand.jungle.features[
 | 1.2.5.5 | Dense ferns and climbing plants | `fernsClimbers` | Vegetation |
 | 1.2.5.6 | Thorn bushes and spiny vegetation | `thornBushes` | Vegetation |
 | 1.2.5.7 | Different vegetation heights | `vegetationHeightLayers` | Vegetation |
-| 1.2.5.8 | Small open patches between dense plant walls | `smallOpenPatches` | Gelände |
-| 1.2.5.9 | Different sight ranges | `sightRangeVariety` | Gelände |
-| 1.2.5.10 | Areas of nearly impenetrable undergrowth | `impenetrableUndergrowth` | Gelände |
-| 1.2.5.11 | Small natural passages | `naturalPassages` | Gelände |
-| 1.2.5.12 | Hidden clearings | `hiddenGlades` | Gelände |
-| 1.2.5.13 | Narrow animal trails | `animalTrails` | Gelände |
-| 1.2.5.14 | Dense vegetation walls | `vegetationWalls` | Gelände |
-| 1.2.5.15 | Hidden watercourses and terrain hollows | `hiddenStreamsHollows` | Gelände |
-| 1.2.5.16 | Bamboo forests | `bambooForests` | Pflanzen |
-| 1.2.5.17 | Giant ferns | `giantFerns` | Pflanzen |
-| 1.2.5.18 | Climbing plants and lianas | `climbingVines` | Pflanzen |
-| 1.2.5.19 | Thorn plants | `thornPlants` | Pflanzen |
-| 1.2.5.20 | Large leaves and tropical shrubs | `broadLeavesShrubs` | Pflanzen |
-| 1.2.5.21 | Poisonous and irritant plants | `poisonousIrritantPlants` | Pflanzen |
-| 1.2.5.22 | Fruit-bearing plants | `fruitingPlants` | Pflanzen |
-| 1.2.5.23 | Rare and fantastic jungle plants | `rareFantasticPlants` | Pflanzen |
-| 1.2.5.24 | Dense vegetation on hilly ground | `hillsideDenseVegetation` | Gelände |
-| 1.2.5.25 | Humid hollows | `wetHollows` | Gelände |
-| 1.2.5.26 | Small ravines | `smallRavines` | Gelände |
-| 1.2.5.27 | Vegetated rock outcrops | `rockOutcrops` | Gelände |
-| 1.2.5.28 | Hidden waterfalls | `hiddenWaterfalls` | Gelände |
-| 1.2.5.29 | Flooded jungle areas | `floodedJungle` | Gelände |
-| 1.2.5.30 | Natural passages between rock and plants | `rockPlantPassages` | Gelände |
-| 1.2.5.31 | Clearings and elevated viewpoints | `clearingsViewpoints` | Gelände |
+| 1.2.5.8 | Small open patches between dense plant walls | `smallOpenPatches` | Terrain |
+| 1.2.5.9 | Different sight ranges | `sightRangeVariety` | Terrain |
+| 1.2.5.10 | Areas of nearly impenetrable undergrowth | `impenetrableUndergrowth` | Terrain |
+| 1.2.5.11 | Small natural passages | `naturalPassages` | Terrain |
+| 1.2.5.12 | Hidden clearings | `hiddenGlades` | Terrain |
+| 1.2.5.13 | Narrow animal trails | `animalTrails` | Terrain |
+| 1.2.5.14 | Dense vegetation walls | `vegetationWalls` | Terrain |
+| 1.2.5.15 | Hidden watercourses and terrain hollows | `hiddenStreamsHollows` | Terrain |
+| 1.2.5.16 | Bamboo forests | `bambooForests` | Plants |
+| 1.2.5.17 | Giant ferns | `giantFerns` | Plants |
+| 1.2.5.18 | Climbing plants and lianas | `climbingVines` | Plants |
+| 1.2.5.19 | Thorn plants | `thornPlants` | Plants |
+| 1.2.5.20 | Large leaves and tropical shrubs | `broadLeavesShrubs` | Plants |
+| 1.2.5.21 | Poisonous and irritant plants | `poisonousIrritantPlants` | Plants |
+| 1.2.5.22 | Fruit-bearing plants | `fruitingPlants` | Plants |
+| 1.2.5.23 | Rare and fantastic jungle plants | `rareFantasticPlants` | Plants |
+| 1.2.5.24 | Dense vegetation on hilly ground | `hillsideDenseVegetation` | Terrain |
+| 1.2.5.25 | Humid hollows | `wetHollows` | Terrain |
+| 1.2.5.26 | Small ravines | `smallRavines` | Terrain |
+| 1.2.5.27 | Vegetated rock outcrops | `rockOutcrops` | Terrain |
+| 1.2.5.28 | Hidden waterfalls | `hiddenWaterfalls` | Terrain |
+| 1.2.5.29 | Flooded jungle areas | `floodedJungle` | Terrain |
+| 1.2.5.30 | Natural passages between rock and plants | `rockPlantPassages` | Terrain |
+| 1.2.5.31 | Clearings and elevated viewpoints | `clearingsViewpoints` | Terrain |
 | 1.2.5.32 | Large predators | `largePredators` | Fauna |
 | 1.2.5.33 | Snakes and lizards | `snakesLizards` | Fauna |
 | 1.2.5.34 | Monkeys and arboreal animals | `monkeysArboreal` | Fauna |
@@ -61,69 +78,122 @@ Jede Zeile ist eine echte Anforderung. Der Wert steht in `stand.jungle.features[
 | 1.2.5.37 | Amphibians and moisture-loving animals | `amphibians` | Fauna |
 | 1.2.5.38 | Animals camouflaged in dense vegetation | `camouflagedAnimals` | Fauna |
 | 1.2.5.39 | Rare and especially dangerous species | `rareDangerousSpecies` | Fauna |
-| 1.2.5.40 | Fruits and nuts | `fruitsNuts` | Ressourcen |
-| 1.2.5.41 | Tropical hardwoods | `tropicalTimber` | Ressourcen |
-| 1.2.5.42 | Fibres and plant materials | `fibresPlantMaterials` | Ressourcen |
-| 1.2.5.43 | Medicinal plants | `medicinalPlants` | Ressourcen |
-| 1.2.5.44 | Poisons and special plant extracts | `poisonsExtracts` | Ressourcen |
-| 1.2.5.45 | Spices and rare natural products | `spicesRareProducts` | Ressourcen |
-| 1.2.5.46 | Hunting and gathering products | `huntingGathering` | Ressourcen |
-| 1.2.5.47 | Rare resources at hidden locations | `hiddenRareResources` | Ressourcen |
-| 1.2.5.48 | Increased movement costs | `movementCost` | Taktik |
-| 1.2.5.49 | Restricted sight range | `sightRestriction` | Taktik |
-| 1.2.5.50 | Difficult navigation | `navigationDifficulty` | Taktik |
-| 1.2.5.51 | Ambushes and surprise attacks | `ambushesSurprise` | Taktik |
-| 1.2.5.52 | Diseases and parasites | `diseaseParasites` | Taktik |
-| 1.2.5.53 | Harder supply of larger forces | `supplyDifficulty` | Taktik |
-| 1.2.5.54 | Advantages for local units | `localAdvantage` | Taktik |
-| 1.2.5.55 | Special suitability for guerrilla and defensive warfare | `guerrillaDefence` | Taktik |
+| 1.2.5.40 | Fruits and nuts | `fruitsNuts` | Resources |
+| 1.2.5.41 | Tropical hardwoods | `tropicalTimber` | Resources |
+| 1.2.5.42 | Fibres and plant materials | `fibresPlantMaterials` | Resources |
+| 1.2.5.43 | Medicinal plants | `medicinalPlants` | Resources |
+| 1.2.5.44 | Poisons and special plant extracts | `poisonsExtracts` | Resources |
+| 1.2.5.45 | Spices and rare natural products | `spicesRareProducts` | Resources |
+| 1.2.5.46 | Hunting and gathering products | `huntingGathering` | Resources |
+| 1.2.5.47 | Rare resources at hidden locations | `hiddenRareResources` | Resources |
+| 1.2.5.48 | Increased movement costs | `movementCost` | Tactics |
+| 1.2.5.49 | Restricted sight range | `sightRestriction` | Tactics |
+| 1.2.5.50 | Difficult navigation | `navigationDifficulty` | Tactics |
+| 1.2.5.51 | Ambushes and surprise attacks | `ambushesSurprise` | Tactics |
+| 1.2.5.52 | Diseases and parasites | `diseaseParasites` | Tactics |
+| 1.2.5.53 | Harder supply of larger forces | `supplyDifficulty` | Tactics |
+| 1.2.5.54 | Advantages for local units | `localAdvantage` | Tactics |
+| 1.2.5.55 | Special suitability for guerrilla and defensive warfare | `guerrillaDefence` | Tactics |
 
-## Höhenschichten
+## Height layers
 
-Das Profil liefert sieben Schichten mit Meterbereich und Dichte: Bodenstreu (0–0,4 m), Kräuter/Dornen (0,3–1,4 m), Sträucher (1–3,4 m), Unterholz mit Lianen und Bambus (2,4–8 m), untere Kronen (7–16 m), Hauptkronendach (14–32 m) und Emergenten/Aussichtspunkte (28–48 m). Die Schichten sind abgeleitet und werden nicht separat gespeichert.
+The profile supplies seven layers with metre range and density: ground litter
+(0–0.4 m), herbs/thorns (0.3–1.4 m), shrubs (1–3.4 m), undergrowth with lianas
+and bamboo (2.4–8 m), lower crowns (7–16 m), main canopy (14–32 m) and
+emergents/viewpoints (28–48 m). The layers are derived and are not stored
+separately.
 
-## Landschaft und Verstecke
+## Landscape and hiding places
 
-`landscape` enthält echte, pro Kachel stabile Flags: `ravine`, `rockOutcrop`, `hiddenStream`, `waterfall`, `flooded`, `clearing`, `hiddenGlade`, `animalTrail`, `passage`, `openPath`, `rockPassage`, `viewpoint`, `vegetationWall`, `denseWall`, `openPatches` sowie die lokale Sichtweite in Metern. Versteckte Lichtungen, Schluchten, Felsvorsprünge und Wasserfälle sind selten und an Gelände, Alter und Feuchte gebunden. Der Renderer zeichnet sie nur, wenn das Flag und der zugehörige Punkt stark genug sind.
+`landscape` holds real, per-tile stable flags: `ravine`, `rockOutcrop`,
+`hiddenStream`, `waterfall`, `flooded`, `clearing`, `hiddenGlade`,
+`animalTrail`, `passage`, `openPath`, `rockPassage`, `viewpoint`,
+`vegetationWall`, `denseWall`, `openPatches`, plus the local sight range in
+metres. Hidden clearings, ravines, rock ledges and waterfalls are rare and tied
+to terrain, age and moisture. The renderer draws them only when the flag and
+the matching point are strong enough.
 
-## Ressourcen und Fauna
+## Resources and fauna
 
-Die acht Gruppen sind Früchte/Nüsse, tropische Hölzer, Fasern/Pflanzenmaterial, Heilpflanzen, Gifte/Extrakte, Gewürze/rare Naturprodukte, Jagd-/Sammelerzeugnisse und seltene Ressourcen an versteckten Standorten. Die Abundanz steigt mit der jeweiligen Standeigenschaft; seltene Gruppen haben höhere Schwellen. `forestGoodsFor()` fügt nur Güter hinzu, die im gemeinsamen Register existieren, und respektiert die bestehende saisonale Schwelle.
+The eight groups are fruits/nuts, tropical timbers, fibres/plant material,
+medicinal plants, poisons/extracts, spices/rare natural products,
+hunting/gathering products and rare resources at hidden sites. Abundance rises
+with the matching stand property; rare groups have higher thresholds.
+`forestGoodsFor()` adds only goods that exist in the shared register and
+respects the existing seasonal threshold.
 
-Die Fauna umfasst Jaguar, Ozelot, Bushmaster, Anakonda, Leguan, Lianennatter, Brüllaffe, Spinnenaffe, Tukan, Ara, Harpyie, Bullet Ant, Tarantel, Morphofalter, Pfeilgiftfrosch, Blattmimikfrosch, Laubfrosch, Riesenotter, Tapir und Agouti. Tarnung, Seltenheit und Gefahr sind echte Profilwerte; die Arten erscheinen nur, wenn das Habitat sie trägt. Die neuen Arten sind in `FAUNA`, `TROPICAL_RESTRICTED_SPECIES` und der bestehenden Fauna-Zusammenfassung registriert.
+The fauna includes jaguar, ocelot, bushmaster, anaconda, iguana, vine snake,
+howler monkey, spider monkey, toucan, macaw, harpy eagle, bullet ant,
+tarantula, morpho butterfly, poison dart frog, leaf-mimic frog, tree frog,
+giant otter, tapir and agouti. Camouflage, rarity and danger are real profile
+values; the species appear only when the habitat carries them. The new species
+are registered in `FAUNA`, `TROPICAL_RESTRICTED_SPECIES` and the existing fauna
+summary.
 
-## Taktische Wirkung
+## Tactical effect
 
-- **Bewegung:** `getForestMovementFactorAt()` multipliziert den bisherigen tropischen Faktor mit dem Jungle-Faktor. Die Kombination bleibt auf `0,55–1` begrenzt, damit Träger nicht stehen bleiben. `landscape.openPath` umfasst Lichtungen, verborgene Lichtungen, Tierpfade, Felsdurchgänge und Schluchten; diese Kacheln verlieren den größten Teil des Unterholzzuschlags.
-- **Sicht:** `forestSightBlock()` liefert für dichte Dschungelkacheln einen echten Sichtblock; Lichtungen, verborgene Lichtungen, Pfade und Felsdurchgänge öffnen ihn. `sightRadius` kommt aus demselben Profil; Aussichtspunkte auf Lichtungen und Felsvorsprüngen senken die Sichtbehinderung zusätzlich.
-- **Navigation:** `getJungleTacticsAt(x,y)` liefert gecachte Werte für Pfade, Hinterhalte, Versorgung, lokale Verteidigung und Guerilla. Felsvorsprünge und Vegetationswände erhöhen die Deckung, verborgene Lichtungen und Felsdurchgänge den lokalen Bonus.
-- **Kampf:** Gegner bewegen sich im Dschungel langsamer, erleiden alle 23 Ticks Ambush-Schaden und alle 37 Ticks Versorgungsattrition. Verteidiger erhalten Deckung; lokale Levies erhalten den Local-/Guerilla-Bonus. Alle Zufallsrollen laufen über den bestehenden deterministischen Kampfstrom.
-- **Krankheit und Verletzungen:** Die Jungle-Hazards werden in `forestProductsAt()` mit den tropischen Hazards zusammengeführt. `tropicalExposure()` startet daraus die bestehende Gesundheitsausbruch-Logik; Dornen verursachen zusätzlich eine echte Arbeitsverletzung, Arbeit im Dschungel wird langsamer.
-- **Jagd:** Getarnte Arten im gemeinsamen Herdenmodell (Jaguar, Ozelot) lassen sich pro Jagdgang schwerer erbeuten; Herde, Fortpflanzung und Jagddruck bleiben im gemeinsamen Fauna-Modell. Die übrigen Tarnarten bleiben Habitatbeobachtungen.
+- **Movement:** `getForestMovementFactorAt()` multiplies the previous tropical
+  factor with the jungle factor. The combination stays bounded at `0.55–1` so
+  porters never stop. `landscape.openPath` covers clearings, hidden clearings,
+  animal trails, rock passages and ravines; these tiles lose most of the
+  undergrowth surcharge.
+- **Sight:** `forestSightBlock()` gives a real sight block for dense jungle
+  tiles; clearings, hidden clearings, paths and rock passages open it.
+  `sightRadius` comes from the same profile; viewpoints on clearings and rock
+  ledges lower the sight penalty further.
+- **Navigation:** `getJungleTacticsAt(x,y)` gives cached values for paths,
+  ambushes, supply, local defence and guerrilla. Rock ledges and vegetation
+  walls raise cover, hidden clearings and rock passages raise the local bonus.
+- **Combat:** enemies move slower in the jungle, take ambush damage every 23
+  ticks and supply attrition every 37 ticks. Defenders gain cover; local levies
+  gain the local/guerrilla bonus. All random rolls run through the existing
+  deterministic combat stream.
+- **Disease and injuries:** the jungle hazards are merged with the tropical
+  hazards in `forestProductsAt()`. `tropicalExposure()` starts the existing
+  health outbreak logic from them; thorns also cause a real work injury, and
+  work in the jungle is slower.
+- **Hunting:** camouflaged species in the shared herd model (jaguar, ocelot)
+  are harder to take per hunt; herd, reproduction and hunting pressure stay in
+  the shared fauna model. The other camouflaged species remain habitat
+  observations.
 
-### Nachbesserung 2026-11-12
+### Follow-up 2026-11-12
 
-Die Prüfung der 55 Punkte ergab fünf Stellen, an denen das Profil zwar einen Wert lieferte, aber noch keinen vollständigen Verbraucher hatte. Diese sind jetzt geschlossen:
+The check of the 55 points found five places where the profile supplied a value
+but had no complete consumer yet. These are now closed:
 
-- **1.2.5.12 Verborgene Lichtungen:** `landscape.openPath` öffnet Sicht und Bewegung; der Renderer zeichnet die Lichtung mit seltenen Leuchtpflanzen statt sie hinter Fels oder Wand zu verstecken.
-- **1.2.5.27/1.2.5.30/1.2.5.31 Fels und Aussicht:** Felsdurchgänge gelten als `passage`, Felsvorsprünge geben zusätzliche Deckung, und erhöhte Fels-/Lichtungsflächen wirken als Aussichtspunkte mit größerer Sichtweite.
-- **1.2.5.6/1.2.5.19 Dornen:** `hazards.thorns` ist an `tropicalExposure()` angeschlossen und kann Waldarbeiter verletzen.
-- **1.2.5.17/1.2.5.23 Riesenfarne und seltene Pflanzen:** eigene Canvas-Signaturen für Riesenfarne und leuchtende Rare-Blüten.
-- **1.2.5.38 Tarnung:** getarnte Arten reduzieren die Beute eines Jagdgangs, ohne ein zweites Populationsmodell einzuführen.
-- **Versorgung:** `supplyFactor` sinkt mit Dickicht, Sichtbehinderung, fehlenden Durchgängen und Überschwemmung. Der Wert wird im Forester-Panel und in der taktischen Zusammenfassung angezeigt.
+- **1.2.5.12 Hidden clearings:** `landscape.openPath` opens sight and movement;
+  the renderer draws the clearing with rare glowing plants instead of hiding it
+  behind rock or wall.
+- **1.2.5.27/1.2.5.30/1.2.5.31 Rock and outlook:** rock passages count as
+  `passage`, rock ledges give extra cover, and raised rock/clearing surfaces act
+  as viewpoints with a larger sight range.
+- **1.2.5.6/1.2.5.19 Thorns:** `hazards.thorns` is connected to
+  `tropicalExposure()` and can injure forest workers.
+- **1.2.5.17/1.2.5.23 Giant ferns and rare plants:** their own canvas
+  signatures for giant ferns and glowing rare blossoms.
+- **1.2.5.38 Camouflage:** camouflaged species reduce the take of a hunt
+  without introducing a second population model.
+- **Supply:** `supplyFactor` falls with thicket, sight block, missing passages
+  and flooding. The value is shown in the forester panel and in the tactical
+  summary.
 
 ## Rendering
 
-`js/presentation/rendering/jungle-render.js` zeichnet:
+`js/presentation/rendering/jungle-render.js` draws:
 
-- Dickicht, Dornen, Bambus, Lianenvorhänge, Riesenfarne und Vegetationswände,
-- Tierpfade, Lichtungen, verborgene Lichtungen, Aussichtspunkte und seltene Leuchtblüten,
-- Schluchten, Felsvorsprünge, verborgene Bäche und Wasserfälle,
-- Überschwemmungen und den dunkleren Dschungelboden.
+- thickets, thorns, bamboo, liana curtains, giant ferns and vegetation walls,
+- animal trails, clearings, hidden clearings, viewpoints and rare glowing
+  blossoms,
+- ravines, rock ledges, hidden streams and waterfalls,
+- floods and the darker jungle floor.
 
-`tropical-render.js` ruft den Bodenpass aus `drawTropicalFloor()` und den Unterwuchspass aus `drawTropicalUnderstory()` auf. `terrain.js` zeichnet den Unterwuchs auf dichten Baumkacheln zusätzlich nach den Stämmen. Es gibt keine neuen Texturen und keine Shader-Änderung.
+`tropical-render.js` calls the floor pass from `drawTropicalFloor()` and the
+understory pass from `drawTropicalUnderstory()`. `terrain.js` draws the
+understory on dense tree tiles additionally after the trunks. There are no new
+textures and no shader change.
 
-## Verifikation
+## Verification
 
 ```bash
 cd game
@@ -137,31 +207,52 @@ npm run test:jungle-proof
 npm run test:jungle-raid
 ```
 
-Ergebnis auf diesem Stand:
+Result on this head:
 
-- `node --test tests/world/jungle.test.js`: 5/5, alle 55 IDs, Wertebereiche, Determinismus, sieben Schichten, Ressourcen gegen das gemeinsame Register, Fauna-Gruppen, Stand-/Survey-Integration.
-- `node --test tests/systems/jungle-integration.test.js`: 2/2, echte generierte Geografie, Movement-Faktor, gecachte Taktikwerte, Sammelprofil und Renderer-Smoke-Test.
-- `npm test`: **850/850** Tests; Syntax und relative Importe für 132 Quelldateien, 203 referenzierte UI-IDs und lokale HTML-Assets sauber.
-- `npm run test:campaign`: 25-Jahres-Kampagne erfolgreich, Exit 0.
-- `npm run build:runtime`: 309 Dateien, 7,14 MiB.
-- `npm run test:tropical-reference`: 12/12 Formationen, vier Jahreszeiten und ein zusätzliches Dschungel-Innenraumbild bei 2,4× auf WebKit WebGL; `tropical-reference.json` enthält jetzt pro Formation das vollständige Jungle-Profil. Das Innenraumbild liegt unter `docs/terrain-reference/jungle-interior.png`.
-- `npm run test:jungle-proof`: echte Browser-Session mit dem gebauten Runtime-Bundle, Exit 0; Details und Messwerte unten.
-- `npm run test:jungle-raid`: echte Browser-Session mit einem vollständigen Kriegs-Raid über die produktive Kriegsfront, lokale Levies, `updateSimulation()` und alle vier Dschungel-Taktiken; Details unten.
+- `node --test tests/world/jungle.test.js`: 5/5, all 55 IDs, value ranges,
+  determinism, seven layers, resources against the shared register, fauna
+  groups, stand/survey integration.
+- `node --test tests/systems/jungle-integration.test.js`: 2/2, real generated
+  geography, movement factor, cached tactic values, gathering profile and a
+  renderer smoke test.
+- `npm test`: **850/850** tests; syntax and relative imports clean for 132
+  source files, 203 referenced UI IDs and local HTML assets.
+- `npm run test:campaign`: 25-year campaign successful, exit 0.
+- `npm run build:runtime`: 309 files, 7.14 MiB.
+- `npm run test:tropical-reference`: 12/12 formations, four seasons and an
+  extra jungle interior image at 2.4× on WebKit WebGL;
+  `tropical-reference.json` now holds the full jungle profile per formation.
+  The interior image is under `docs/terrain-reference/jungle-interior.png`.
+- `npm run test:jungle-proof`: real browser session with the built runtime
+  bundle, exit 0; details and measurements below.
+- `npm run test:jungle-raid`: real browser session with a complete war raid
+  over the production war front, local levies, `updateSimulation()` and all
+  four jungle tactics; details below.
 
-## Browser-Nachweis
+## Browser proof
 
-Der reproduzierbare Nachweis läuft **nicht** gegen den Quellbaum, sondern gegen `artifacts/kings-and-cards-deploy/public`. Eine separate Messung der Unterwuchsschicht bei **2,4× Zoom** auf demselben schwachen Profil steht in [JUNGLE_UNDERSTORY_2.4.md](JUNGLE_UNDERSTORY_2.4.md).
+The reproducible proof runs **not** against the source tree but against
+`artifacts/kings-and-cards-deploy/public`. A separate measurement of the
+understory layer at **2.4× zoom** on the same weak profile is in
+[JUNGLE_UNDERSTORY_2.4.md](JUNGLE_UNDERSTORY_2.4.md).
 
 ```bash
 cd game
 npm run build:runtime
 npm run test:jungle-proof
-# vollständiger Bericht: artifacts/jungle-proof/jungle-proof.json
+# full report: artifacts/jungle-proof/jungle-proof.json
 ```
 
-Das Harness startet einen echten tropischen Realm über `#start-new-game` (Seed `20261104`, 78 % Wald), sucht daraus echte dichte Dschungel-, Pfad-/Lichtungs- und versteckte Kacheln, bewegt echte Dorfbewohner durch `updateFriendlyMovement()`, tickt den echten `updateCombat()`, sammelt über das produktive `forestGathering`-Ledger, öffnet das echte Lumberyard-Management und sampelt den echten `requestAnimationFrame`-Loop. Es verwendet keine synthetischen Referenzbilder und keine separate Testsimulation.
+The harness starts a real tropical realm through `#start-new-game` (seed
+`20261104`, 78% forest), finds real dense jungle, path/clearing and hidden
+tiles, moves real villagers through `updateFriendlyMovement()`, ticks the real
+`updateCombat()`, gathers through the production `forestGathering` ledger,
+opens the real lumberyard management and samples the real
+`requestAnimationFrame` loop. It uses no synthetic reference images and no
+separate test simulation.
 
-Auf diesem Host muss Chromium/Software-GL explizit gesetzt werden; auf einem Rechner mit Playwright-Browser sind die Variablen optional:
+On this host Chromium/software GL must be set explicitly; on a machine with a
+Playwright browser the variables are optional:
 
 ```bash
 E2E_CHROMIUM_EXECUTABLE=/tmp/kac-chromium/chrome-linux/chrome \
@@ -171,108 +262,190 @@ FONTCONFIG_FILE=/tmp/kac-fonts.conf HOME=/tmp/kac-chrome-home \
 JUNGLE_PROOF_OUT=artifacts/jungle-proof npm run test:jungle-proof
 ```
 
-Die beiden folgenden Blöcke werden von `scripts/sync-jungle-doc.mjs` aus dem zuletzt geschriebenen `artifacts/jungle-proof/jungle-proof.json` erzeugt. Außerhalb der Marker bleiben die historischen Vorher-/Nachher-Notizen und die Grenzen stehen.
+The two blocks below are generated by `scripts/sync-jungle-doc.mjs` from the
+last written `artifacts/jungle-proof/jungle-proof.json`. Outside the markers the
+historical before/after notes and the limits stay in place.
 
 <!-- JUNGLE_EVIDENCE_BEGIN -->
-### Funktionsnachweis
+### Function proof
 
-| Prüfung | Gemessener Wert im Browser |
+| Check | Measured value in the browser |
 | --- | --- |
-| Bewegung, dicht | `getForestMovementFactorAt` = **0,550**; 100 echte Bewegungsticks = **1,886 Kacheln** |
-| Bewegung, offener Pfad | Faktor = **0,652**; 100 Ticks = **2,536 Kacheln**; dicht ist **25,7 %** langsamer |
-| Sicht, dicht | `forestSightBlock` = **0,54**, `Sight: 2 tiles`, `limited: true` |
-| Sicht, Tierpfad/Lichtung | Block = **0**, `Sight: 8 tiles`, `limited: false` |
-| Kampf | `AMBUSH` bei Tick 23; `SUPPLY` bei Tick 37 mit **1** Attritionsschaden; Deckung dicht **14** vs. offen **18** Schaden; lokale Levy **25** vs. fremde Garde **22** Schaden |
-| Ressourcen | Acht Gruppen real gesammelt (8 Gruppen im Bericht); Bestand enthält u. a. Açaí, Timber, Rattan, Quinine, Curare, Vanilla, Bromeliads und Orchideen |
-| Versteckter Ort | `HIDDEN GLADE` in der UI; UI-Gather liefert **11** Güter, darunter Bromeliads und Orchideen; **14** Bestands-IDs |
-| UI-Felder | `Layers`, `Sight 2`, `Ambush 63 %`, `Cover 100 %`, `Supply 66 %`, `Guerrilla 82 %`, `Local 25 %`, `Disease 75 %`, `Parasites 86 %` |
-| Konsole/Netz | **0** Page-/Console-Fehler, **0** Console-Fehler, **0** fehlgeschlagene Requests, **0** HTTP-Fehler, **0** fehlende Assets |
+| Movement, dense | `getForestMovementFactorAt` = **0.550**; 100 real movement ticks = **1.886 tiles** |
+| Movement, open path | Factor = **0.652**; 100 ticks = **2.536 tiles**; dense is **25.7%** slower |
+| Sight, dense | `forestSightBlock` = **0.54**, `Sight: 2 tiles`, `limited: true` |
+| Sight, animal trail/clearing | Block = **0**, `Sight: 8 tiles`, `limited: false` |
+| Combat | `AMBUSH` at tick 23; `SUPPLY` at tick 37 with **1** attrition damage; cover dense **14** vs. open **18** damage; local levy **25** vs. foreign guard **22** damage |
+| Resources | Eight groups really gathered (8 groups in the report); stock includes açaí, timber, rattan, quinine, curare, vanilla, bromeliads and orchids |
+| Hidden place | `HIDDEN GLADE` in the UI; UI gather yields **11** goods, including bromeliads and orchids; **14** stock IDs |
+| UI fields | `Layers`, `Sight 2`, `Ambush 63%`, `Cover 100%`, `Supply 66%`, `Guerrilla 82%`, `Local 25%`, `Disease 75%`, `Parasites 86%` |
+| Console/network | **0** page/console errors, **0** console errors, **0** failed requests, **0** HTTP errors, **0** missing assets |
 <!-- JUNGLE_EVIDENCE_END -->
 
-### Echter Kriegs-Raid
+### Real war raid
 
-Der separate Browser-Proof `test:jungle-raid` startet denselben gebauten tropischen Realm, rekrutiert sechs echte Levies über `recruitVillager()`, erklärt einen Kriegs-Realm und lässt `updateSimulation()` die produktive `maybeLaunchWarFront()`-Kriegsfront auslösen. Der Raid wird anschließend vollständig durch die feste Simulation gespielt; es gibt keine synthetischen Paare und keinen separaten Combat-Aufruf.
+The separate browser proof `test:jungle-raid` starts the same built tropical
+realm, recruits six real levies through `recruitVillager()`, declares war on a
+realm and lets `updateSimulation()` trigger the production
+`maybeLaunchWarFront()` war front. The raid is then played fully through the
+fixed simulation; there are no synthetic pairs and no separate combat call.
 
 ```bash
 cd game
 npm run build:runtime
 npm run test:jungle-raid
-# vollständiger Bericht: artifacts/jungle-raid/jungle-raid.json
+# full report: artifacts/jungle-raid/jungle-raid.json
 ```
 
-Gemessener Lauf (Seed `20261104`, dichte Kachel `94,24`, 720 × 540, 4× CPU-Throttle):
+Measured run (seed `20261104`, dense tile `94,24`, 720 × 540, 4× CPU throttle):
 
-| Prüfung | Beobachtung im echten Raid |
+| Check | Observation in the real raid |
 | --- | --- |
-| Kriegsfront | `WAR FRONT` bei Tick 1 mit zwei TROLL-Raidern; `raidActive` bis zur Auflösung |
-| Abschluss | `RAID DEFEATED — THE REALM HOLDS` bei Tick 238; `totalRaidsSurvived` **1**, Keep **1200/1200** |
-| Ambush | `AMBUSH` bei Tick 92, **14** Schaden am Raider |
-| Versorgung | `SUPPLY` bei Tick 74, **1** Attritionsschaden |
-| Deckung | ungedeckter Treffer **15**, tatsächlich **10** Schaden pro TROLL-Treffer (Faktor **0,68**) |
-| Guerilla | Basisstoß **19**, tatsächlicher Levy-Stoß **24** (Faktor **1,257**) |
-| Falle | `TRAP` bei Tick 9, **22** sichtbarer Schaden statt einer stillen HP-Änderung |
+| War front | `WAR FRONT` at tick 1 with two TROLL raiders; `raidActive` until resolution |
+| Completion | `RAID DEFEATED — THE REALM HOLDS` at tick 238; `totalRaidsSurvived` **1**, keep **1200/1200** |
+| Ambush | `AMBUSH` at tick 92, **14** damage to the raider |
+| Supply | `SUPPLY` at tick 74, **1** attrition damage |
+| Cover | uncovered hit **15**, actual **10** damage per TROLL hit (factor **0.68**) |
+| Guerrilla | base strike **19**, actual levy strike **24** (factor **1.257**) |
+| Trap | `TRAP` at tick 9, **22** visible damage instead of a silent HP change |
 
-Der Lauf deckte einen echten Reichweitenbruch auf: Gardisten und Ritter griffen über den vollen lokalen Suchradius von **7 Tiles** an, obwohl Raider erst auf **1,8 Tiles** zuschlagen. Dadurch wurden Raids aus der Ferne gewonnen, bevor Deckung, Gegenschlag oder der lokale Bonus überhaupt zum Zug kamen. `DEFENDER_REACH` staffelt die Reichweite jetzt nach Waffengattung: Garde **1,8**, Ritter **2,2**, Bogenschütze **7,0**, Turm **7,0** Tiles. Der Proof besteht darauf, dass außerhalb dieser Nahkampfreichweite kein Schaden über die legitimen Umweltquellen (Falle 22, Ambush höchstens 14, Supply 1) hinausgeht.
+The run exposed a real reach bug: guards and knights attacked across the full
+local search radius of **7 tiles**, although raiders only strike at **1.8
+tiles**. Raids were therefore won from a distance before cover, counterstrike
+or the local bonus could act. `DEFENDER_REACH` now tiers the reach by weapon
+type: guard **1.8**, knight **2.2**, archer **7.0**, tower **7.0** tiles. The
+proof insists that outside this melee reach no damage comes from anything but
+the legitimate environmental sources (trap 22, ambush at most 14, supply 1).
 
 <!-- JUNGLE_PERFORMANCE_BEGIN -->
-### Performance-Profil
+### Performance profile
 
-Bewusst schwaches Profil: **720 × 540 CSS-Pixel, Device-Pixel-Ratio 1, 50 % Render-Scale (360 × 140 Canvas), Zoom 4,2, 30-FPS-Cap, SwiftShader/Software-GL und CDP-CPU-Throttling 4×**. Die Kamera steht auf der dichtesten gefundenen Dschungelkachel. Jede Jahreszeit läuft in einem eigenen 2,2-s-Fenster; das Gesamtfenster danach verwendet dieselbe Kamera und dasselbe Profil.
+Deliberately weak profile: **720 × 540 CSS pixels, device pixel ratio 1, 50%
+render scale (360 × 140 canvas), zoom 4.2, 30 FPS cap, SwiftShader/software GL
+and CDP CPU throttling 4×**. The camera stands on the densest jungle tile
+found. Each season runs in its own 2.2 s window; the overall window afterwards
+uses the same camera and the same profile.
 
-**Metrik (reproduzierbar):** Jedes Fenster läuft vollständig in einem einzigen `page.evaluate`; zwischen Start und Ende gibt es keinen Harness-Aufruf, keine Navigation und keinen Klick. Die Probe hängt sich in den echten Game-Loop und stempelt jeden tatsächlich präsentierten Frame nach dem Draw mit `performance.now()`. Der Frame-Abstand ist die Wall-Clock-Differenz dieser Stempel; zusätzlich zählen ein unabhängiger `requestAnimationFrame`-Zähler und `PerformanceObserver('longtask')` mit. Ein Abstand wird nur dann als **externe No-Work-Lücke** abgetrennt, wenn er **> 50 ms** ist, die gemessene App-Arbeit (`drawMs + simMs + uiMs`) **< 12 ms** bleibt und **kein Long Task** ihn überlappt. `rawInterval` behält jede Lücke; `interval` und die Budgetprüfung verwenden die Anwendungsframes. Die Fensterlänge ist fest 2,2 s.
+**Metric (reproducible):** each window runs fully inside a single
+`page.evaluate`; between start and end there is no harness call, no navigation
+and no click. The probe hooks into the real game loop and stamps every frame
+actually presented after the draw with `performance.now()`. The frame interval
+is the wall-clock difference of these stamps; an independent
+`requestAnimationFrame` counter and `PerformanceObserver('longtask')` also
+count. An interval is separated as an **external no-work gap** only when it is
+**> 50 ms**, the measured app work (`drawMs + simMs + uiMs`) stays **< 12 ms**
+and **no long task** overlaps it. `rawInterval` keeps every gap; `interval` and
+the budget check use the application frames. The window length is fixed at
+2.2 s.
 
-**FPS:** Die maßgebliche `presentationFps` ist **alle präsentierten Frames geteilt durch die Wall-Clock-Spanne vom ersten bis zum letzten präsentierten Frame**. Jede No-Work-Lücke liegt in dieser Spanne und senkt die Zahl; es wird **keine** Lückenzeit abgezogen. Die Spanne enthält nur den Rand vor dem ersten Frame nicht, weshalb zusätzlich `rawFps` (Frames / gesamte 2,2-s-Wanduhr, inklusive der vier Ränder) ausgewiesen ist. `workFps` ist reine Diagnose (App-Zeit ohne No-Work-Lücken) und wird **nie** für das ≥30-FPS-Gate verwendet.
+**FPS:** the authoritative `presentationFps` is **all presented frames divided
+by the wall-clock span from the first to the last presented frame**. Every
+no-work gap lies inside this span and lowers the number; **no** gap time is
+subtracted. The span excludes only the edge before the first frame, so
+`rawFps` (frames / full 2.2 s wall clock, including the four edges) is also
+reported. `workFps` is pure diagnostics (app time without no-work gaps) and is
+**never** used for the ≥30 FPS gate.
 
-| Jahreszeit | Frames (App) | Median App | App-p95 | Roh-p95 / Max | Draw-p95 / Max | Sim-p95 / Max | UI-p95 / Max | Präsentations-FPS | Fenster-FPS |
+| Season | Frames (app) | Median app | App p95 | Raw p95 / max | Draw p95 / max | Sim p95 / max | UI p95 / max | Presentation FPS | Window FPS |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Frühling (Tag 50) | 65 (65) | 33,3 ms | **35,3 ms** | 35,3 / 42,0 ms | 2,7 / 3,4 ms | 0,6 / 9,4 ms | 0,0 / 0,0 ms | **30,313** | 29,540 |
-| Sommer (Tag 150) | 65 (64) | 33,3 ms | **34,7 ms** | 34,8 / 50,1 ms | 2,7 / 3,7 ms | 0,3 / 7,0 ms | 0,0 / 0,0 ms | **30,273** | 29,536 |
-| Herbst (Tag 250) | 67 (65) | 33,3 ms | **36,4 ms** | 36,7 / 41,5 ms | 2,5 / 4,6 ms | 0,6 / 0,7 ms | 0,1 / 0,1 ms | **30,397** | 30,336 |
-| Winter (Tag 350) | 66 (66) | 33,3 ms | **35,2 ms** | 35,2 / 43,5 ms | 2,5 / 9,0 ms | 0,6 / 5,7 ms | 0,0 / 0,8 ms | **30,437** | 29,958 |
-| Gesamtfenster | 47 (46) | 33,2 ms | **35,0 ms** | 36,1 / 56,6 ms | 2,5 / 3,8 ms | 0,1 / 3,7 ms | 0,0 / 0,0 ms | **30,262** | 29,366 |
+| Spring (day 50) | 65 (65) | 33.3 ms | **35.3 ms** | 35.3 / 42.0 ms | 2.7 / 3.4 ms | 0.6 / 9.4 ms | 0.0 / 0.0 ms | **30.313** | 29.540 |
+| Summer (day 150) | 65 (64) | 33.3 ms | **34.7 ms** | 34.8 / 50.1 ms | 2.7 / 3.7 ms | 0.3 / 7.0 ms | 0.0 / 0.0 ms | **30.273** | 29.536 |
+| Autumn (day 250) | 67 (65) | 33.3 ms | **36.4 ms** | 36.7 / 41.5 ms | 2.5 / 4.6 ms | 0.6 / 0.7 ms | 0.1 / 0.1 ms | **30.397** | 30.336 |
+| Winter (day 350) | 66 (66) | 33.3 ms | **35.2 ms** | 35.2 / 43.5 ms | 2.5 / 9.0 ms | 0.6 / 5.7 ms | 0.0 / 0.8 ms | **30.437** | 29.958 |
+| Overall window | 47 (46) | 33.2 ms | **35.0 ms** | 36.1 / 56.6 ms | 2.5 / 3.8 ms | 0.1 / 3.7 ms | 0.0 / 0.0 ms | **30.262** | 29.366 |
 
-**Gesamte Messstrecke:** 263 präsentierte Frames in vier 2,2-s-Fenstern; 260 davon sind Anwendungsframes. Die Summe der vier First-to-last-Spannen beträgt **8664,0 ms**; daraus ergeben sich **30,355 Präsentations-FPS**. Die Summe der vier vollen 2,2-s-Wanduhren beträgt **8812,8 ms** und ergibt **29,843 Fenster-FPS**; die Differenz sind die vier Start-/Endränder und keine entfernte No-Work-Lücke. 1 externe No-Work-Lücken mit zusammen **50,1 ms** liegen vollständig in der Präsentationsspanne und senken die Rate. Die längste Jahreszeiten-Lücke war **50,1 ms** (Tag 150) mit **1,7 ms** App-Arbeit und keinem Long Task.
+**Whole measurement:** 263 presented frames in four 2.2 s windows; 260 of them
+are application frames. The sum of the four first-to-last spans is **8664.0
+ms**, which gives **30.355 presentation FPS**. The sum of the four full 2.2 s
+wall clocks is **8812.8 ms** and gives **29.843 window FPS**; the difference is
+the four start/end edges and not a removed no-work gap. 1 external no-work gap
+totalling **50.1 ms** lies fully inside the presentation span and lowers the
+rate. The longest seasonal gap was **50.1 ms** (day 150) with **1.7 ms** app
+work and no long task.
 
-**Gate:** Jede der vier Jahreszeiten wird einzeln gegen **App-p95 ≤ 50 ms** geprüft; ein fehlender oder nicht-finiter Wert lässt den Lauf scheitern. Zusätzlich werden Draw- und UI-p95/Max pro Jahreszeit gegen **16,7 ms** und die Gesamtstrecke gegen **≥30 Präsentations-FPS** geprüft. Der schlechteste App-p95 ist **36,4 ms**, der schlechteste Draw-Max **9,0 ms**, der schlechteste UI-Max **0,8 ms**.
+**Gate:** each of the four seasons is checked separately against **app p95 ≤
+50 ms**; a missing or non-finite value fails the run. In addition draw and UI
+p95/max per season are checked against **16.7 ms** and the whole measurement
+against **≥30 presentation FPS**. The worst app p95 is **36.4 ms**, the worst
+draw max **9.0 ms**, the worst UI max **0.8 ms**.
 
-**Kontrolllauf ohne Dschungelarbeit:** Dieselbe Seite, dieselbe Kamera-Mechanik, dasselbe 4×-Throttling und derselbe Canvas-Renderer, aber die statische Wasser-/Leerfläche `(3, 3)` statt des dichten Dschungels. Ausgewählt wurde der Versuch mit der größten gemessenen No-Work-Lücke (2 Versuche insgesamt): **116 Frames (113 App)**, App-Median **33,2 ms**, App-p95 **42,0 ms**, Präsentations-FPS **29,241**, **3 externe Lücke(n)** mit **237,5 ms** und **3,0 ms** App-Arbeit (Draw 2,7 ms, Sim 0,3 ms, UI 0,0 ms), **0 Long Tasks**. Damit tritt eine lange No-Work-Pause nachweislich auch ohne Vegetation, Simulation oder Dschungel-Draw auf.
+**Control run without jungle work:** the same page, the same camera mechanics,
+the same 4× throttling and the same canvas renderer, but the static water/empty
+surface `(3, 3)` instead of the dense jungle. The attempt with the largest
+measured no-work gap was chosen (2 attempts in total): **116 frames (113 app)**,
+app median **33.2 ms**, app p95 **42.0 ms**, presentation FPS **29.241**, **3
+external gap(s)** totalling **237.5 ms** and **3.0 ms** app work (draw 2.7 ms,
+sim 0.3 ms, UI 0.0 ms), **0 long tasks**. A long no-work pause therefore
+demonstrably occurs without vegetation, simulation or jungle draw as well.
 
-**Budgets und Begründung:**
+**Budgets and reasoning:**
 
-- **Draw und UI:** Das Projekt definiert in `docs/TERRAIN_PERFORMANCE.md` und dem Endurance-Audit bereits **16,7 ms pro Draw-Pass und UI-Refresh**. Dieses Harness prüft p95 und Max; der schlechteste Draw war **9,0 ms**, die schlechteste UI **0,8 ms**.
-- **Frame-Pacing:** Für das 4×-CPU-/Software-GL-Profil gilt **p95 ≤ 50 ms**. Das ist bewusst konservativer als ein 60-FPS-Budget. Der Median liegt in allen vier Jahreszeiten bei 33–34 ms (30 FPS), der schlechteste App-p95 bei **36,4 ms**.
-- **FPS:** Die Gesamtstrecke hält **30,355 Präsentations-FPS** (≥ 30). Die reine Fenster-FPS ist mit **29,843** niedriger, weil sie zusätzlich die vier Start-/Endränder der 2,2-s-Fenster enthält; sie ist kein Gate und wird nicht schöngerechnet. Frühere 30,4 FPS waren gap-bereinigt und sind **kein gültiger Vergleichswert** für dieses Gate.
-- **Keine Ausnahme-Jahreszeit:** Alle vier App-p95-Werte (35,3 / 34,7 / 36,4 / 35,2 ms) liegen unter 50 ms. Rohwerte über 50 ms sind ausschließlich die als externe No-Work-Lücken klassifizierten Frames; ihre App-Arbeit liegt bei 1,7–1,7 ms, und der Kontrolllauf zeigt dieselbe Art Lücke ohne Dschungel.
+- **Draw and UI:** the project already defines **16.7 ms per draw pass and UI
+  refresh** in `docs/TERRAIN_PERFORMANCE.md` and the endurance audit. This
+  harness checks p95 and max; the worst draw was **9.0 ms**, the worst UI
+  **0.8 ms**.
+- **Frame pacing:** for the 4× CPU/software GL profile **p95 ≤ 50 ms** applies.
+  That is deliberately more conservative than a 60 FPS budget. The median is
+  33–34 ms (30 FPS) in all four seasons, the worst app p95 **36.4 ms**.
+- **FPS:** the whole measurement holds **30.355 presentation FPS** (≥ 30). The
+  pure window FPS is lower at **29.843** because it also includes the four
+  start/end edges of the 2.2 s windows; it is not a gate and is not rounded up.
+  Earlier 30.4 FPS figures were gap-adjusted and are **not a valid comparison**
+  for this gate.
+- **No exception season:** all four app p95 values (35.3 / 34.7 / 36.4 / 35.2
+  ms) are below 50 ms. Raw values above 50 ms are only the frames classified as
+  external no-work gaps; their app work is 1.7–1.7 ms, and the control run
+  shows the same kind of gap without jungle.
 
-**Vorher/Nachher der behobenen Nachweis-Hindernisse (aktuelle Messung):**
+**Before/after of the fixed proof obstacles (current measurement):**
 
-| Engstelle | Vorher | Nachher |
+| Bottleneck | Before | After |
 | --- | --- | --- |
-| Sicht auf Tierpfad/Lichtung | `forestSightBlock` öffnete nur `clearing`; Pfad blieb versperrt | Pfad/Durchgang öffnet: Block **0,54 → 0**, Sicht **2 → 8 Kacheln** |
-| Bewegung auf Pfad | Pfad hatte keinen eigenen Bewegungsvorteil (Faktor **0,550**) | Pfad-Faktor **0,652**; dichte Wand bleibt **0,550** |
-| UI-Krankheit/Parasiten | Felder fehlten im SiteNote-String (`null`) | **Disease 75 % / Parasites 86 %** sichtbar |
-| Seltener Fund im Bestand | Fünf-Slot-Auswahl lieferte nur generische Güter; versteckte Rare-IDs blieben außerhalb | Gemischte Ernte + Rare-Fund: UI-Gather **11 Güter**, Bestand **14 IDs** inkl. Orchideen/Bromeliads |
-| Performance-Sample | Management-Modal ließ `ui-modal-open` aktiv; der Loop zeichnete die Welt absichtlich nicht, Probe = **0 Frames** | Modal geschlossen und explizit geprüft; **65/65/67/66 Frames** über vier Jahreszeiten |
-| Frame-Metrik | Frühere Probe verteilte Start/Warten/Auslesen über Harness-Schritte; die gap-bereinigte 30,4-FPS-Zahl entfernte Stalls aus dem Nenner | Vollständig autonomes In-Page-Fenster; **30,355 Präsentations-FPS** aus allen Frames über die Wall-Clock-Spanne, **29,843 Fenster-FPS** inklusive der vier Ränder |
-| Kontrolllauf | Fehlte in der ersten Runde; externe Pausen waren nur eine Behauptung | Leere Wasserfläche: **3** No-Work-Lücke(n) von **237,5 ms** bei **3,0 ms** App-Arbeit, **0** Long Tasks |
+| Sight on animal trail/clearing | `forestSightBlock` opened only `clearing`; the path stayed blocked | Path/passage opens: block **0.54 → 0**, sight **2 → 8 tiles** |
+| Movement on path | The path had no movement advantage of its own (factor **0.550**) | Path factor **0.652**; dense wall stays **0.550** |
+| UI disease/parasites | Fields were missing from the site note string (`null`) | **Disease 75% / Parasites 86%** visible |
+| Rare find in stock | The five-slot selection yielded only generic goods; hidden rare IDs stayed outside | Mixed harvest + rare find: UI gather **11 goods**, stock **14 IDs** incl. orchids/bromeliads |
+| Performance sample | The management modal left `ui-modal-open` active; the loop deliberately did not draw the world, sample = **0 frames** | Modal closed and explicitly checked; **65/65/67/66 frames** across four seasons |
+| Frame metric | The earlier probe spread start/wait/read across harness steps; the gap-adjusted 30.4 FPS figure removed stalls from the denominator | Fully autonomous in-page window; **30.355 presentation FPS** from all frames across the wall-clock span, **29.843 window FPS** including the four edges |
+| Control run | Missing in the first round; external pauses were only a claim | Empty water surface: **3** no-work gap(s) of **237.5 ms** with **3.0 ms** app work, **0** long tasks |
 
-**Reproduktion und Grenzen der Metrik:** Der Befehl oben baut `artifacts/kings-and-cards-deploy/public` und schreibt `artifacts/jungle-proof/jungle-proof.json`; die Tabellenwerte werden von `scripts/sync-jungle-doc.mjs` aus genau diesem Bericht erzeugt und danach geprüft. Die Kontrollfläche wird über `isWaterAt()` aus derselben echten Welt gewählt. Die Klassifikation ist absichtlich konservativ: Eine externe Lücke muss über dem 50-ms-Budget liegen, unter 12 ms App-Arbeit haben und darf keinen Long Task überlappen. `PerformanceObserver('longtask')` und die CDP-Drosselung sind Browser-Diagnosen; der Nachweis gilt für diesen gebauten Lauf, diesen Seed und diese Software-GL-Umgebung. Er ist kein Hardware-GPU-Benchmark und keine Garantie für jede denkbare Maschine. Ein einzelner 55-ms-Stall senkt die Präsentations-FPS; er verschwindet nicht durch eine Subtraktion.
+**Reproduction and limits of the metric:** the command above builds
+`artifacts/kings-and-cards-deploy/public` and writes
+`artifacts/jungle-proof/jungle-proof.json`; the table values are generated by
+`scripts/sync-jungle-doc.mjs` from exactly this report and then checked. The
+control surface is chosen from the same real world through `isWaterAt()`. The
+classification is deliberately conservative: an external gap must exceed the
+50 ms budget, have under 12 ms app work and must not overlap a long task.
+`PerformanceObserver('longtask')` and the CDP throttling are browser
+diagnostics; the proof applies to this built run, this seed and this software
+GL environment. It is not a hardware GPU benchmark and not a guarantee for
+every conceivable machine. A single 55 ms stall lowers the presentation FPS; it
+does not disappear through a subtraction.
 <!-- JUNGLE_PERFORMANCE_END -->
 
-### Vorher/Nachher der behobenen Nachweis-Hindernisse (historische Runde)
+### Before/after of the fixed proof obstacles (historical round)
 
-Die folgende Tabelle hält die ursprünglichen Verbesserungen und die damals gemessenen Nachher-Werte fest. Die **aktuellen, gate-relevanten** Werte stehen ausschließlich im generierten Performance-Block oben; die frühere **30,4-FPS**-Zahl ist ausdrücklich die alte, gap-bereinigte Metrik und kein gültiger Wert für das heutige ≥30-FPS-Gate.
+The following table records the original improvements and the after values
+measured at the time. The **current, gate-relevant** values are only in the
+generated performance block above; the earlier **30.4 FPS** figure is expressly
+the old, gap-adjusted metric and not a valid value for today's ≥30 FPS gate.
 
-| Engstelle | Vorher | Nachher (damalige Runde) |
+| Bottleneck | Before | After (that round) |
 | --- | --- | --- |
-| Sicht auf Tierpfad/Lichtung | `forestSightBlock` öffnete nur `clearing`; Pfad blieb versperrt | Pfad/Durchgang öffnet: Block **0,54 → 0**, Sicht **2 → 8 Kacheln** |
-| Bewegung auf Pfad | Pfad hatte keinen eigenen Bewegungsvorteil (Faktor **0,55**) | Pfad-Faktor **0,652**; dichte Wand bleibt **0,55** |
-| UI-Krankheit/Parasiten | Felder fehlten im SiteNote-String (`null`) | **Disease 75 % / Parasites 86 %** sichtbar |
-| Seltener Fund im Bestand | Fünf-Slot-Auswahl lieferte nur generische Güter; versteckte Rare-IDs blieben außerhalb | Gemischte Ernte + Rare-Fund: UI-Gather **11 Güter**, Bestand **14 IDs** inkl. Orchideen/Bromeliads |
-| Performance-Sample | Management-Modal ließ `ui-modal-open` aktiv; der Loop zeichnete die Welt absichtlich nicht, Probe = **0 Frames** | Modal geschlossen und explizit geprüft; **66/64/65/66 Frames** über vier Jahreszeiten |
-| Frame-Metrik | Frühere Probe verteilte Start/Warten/Auslesen über Harness-Schritte; der Winter-p95 lag bei **50,0 ms** und war nicht sauber zuordenbar | Vollständig autonomes In-Page-Fenster, Wall-Clock-Stempel, rAF-Zähler und Long-Task-Observer: App-p95 **37,0 / 46,1 / 35,9 / 34,9 ms**, Winter **0** externe Lücken, Gesamt **30,4 FPS** (gap-bereinigt; heute nicht gate-relevant) |
-| Kontrolllauf | Fehlte; externe Pausen waren nur eine Behauptung | Leere Wasserfläche: **65,8 ms** No-Work-Lücke bei **2,4 ms** App-Arbeit, **0** Long Tasks |
+| Sight on animal trail/clearing | `forestSightBlock` opened only `clearing`; the path stayed blocked | Path/passage opens: block **0.54 → 0**, sight **2 → 8 tiles** |
+| Movement on path | The path had no movement advantage of its own (factor **0.55**) | Path factor **0.652**; dense wall stays **0.55** |
+| UI disease/parasites | Fields were missing from the site note string (`null`) | **Disease 75% / Parasites 86%** visible |
+| Rare find in stock | The five-slot selection yielded only generic goods; hidden rare IDs stayed outside | Mixed harvest + rare find: UI gather **11 goods**, stock **14 IDs** incl. orchids/bromeliads |
+| Performance sample | The management modal left `ui-modal-open` active; the loop deliberately did not draw the world, sample = **0 frames** | Modal closed and explicitly checked; **66/64/65/66 frames** across four seasons |
+| Frame metric | The earlier probe spread start/wait/read across harness steps; the winter p95 was **50.0 ms** and could not be attributed cleanly | Fully autonomous in-page window, wall-clock stamps, rAF counter and long-task observer: app p95 **37.0 / 46.1 / 35.9 / 34.9 ms**, winter **0** external gaps, overall **30.4 FPS** (gap-adjusted; not gate-relevant today) |
+| Control run | Missing; external pauses were only a claim | Empty water surface: **65.8 ms** no-work gap with **2.4 ms** app work, **0** long tasks |
 
-## Grenzen
+## Limits
 
-Der Dschungel ist eine abgeleitete Interpretation des tropischen Waldes, kein separater Biomtyp. Die Ressourcen sind bewusst bestehende tropische Güter; es wurden keine neuen Wirtschaftsgüter und keine neue Währung eingeführt. Die Darstellung bleibt Canvas-2D und nutzt die vorhandenen Bäume, Böden und Wasserfarben. Die Browser-Referenz ist eine visuelle Prüfung, kein Pixel-Diff und kein GPU-Benchmark. Der Performance-Nachweis verwendet Software-GL und einen einzelnen Seed; er belegt den konkreten gebauten Lauf, nicht jede denkbare GPU- und Weltkonfiguration.
+The jungle is a derived interpretation of the tropical forest, not a separate
+biome type. The resources are deliberately existing tropical goods; no new
+economic goods and no new currency were introduced. The presentation stays
+canvas 2D and uses the existing trees, soils and water colours. The browser
+reference is a visual check, not a pixel diff and not a GPU benchmark. The
+performance proof uses software GL and a single seed; it proves the concrete
+built run, not every conceivable GPU and world configuration.

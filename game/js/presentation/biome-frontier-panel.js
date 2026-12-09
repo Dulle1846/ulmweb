@@ -222,23 +222,23 @@ function fieldNoteRow(site, note) {
         + '<header><small>STUFE ' + note.stage + ' · ' + esc(note.stageLabel.toUpperCase()) + '</small><span>' + (note.collected ? 'AUFGENOMMEN' : note.available ? 'BEREIT' : 'GESPERRT') + '</span></header>'
         + '<b>' + esc(note.label) + '</b>'
         + '<p>' + esc(note.detail) + '</p>'
-        + '<small class="biome-frontier__field-requirement">VORAUSSETZUNG · ' + esc(note.requiresLabel || 'keine') + '</small>'
+        + '<small class="biome-frontier__field-requirement">REQUIREMENT · ' + esc(note.requiresLabel || 'none') + '</small>'
         + '<em class="biome-frontier__field-reward">' + esc(note.rewardSummary) + '</em>'
-        + (note.collected ? '<span class="biome-frontier__field-done">✦ NOTIZ GESICHERT</span>'
-            : '<button type="button" class="command-choice biome-frontier__button" data-command="frontier-note" data-value="' + esc(site.id) + '" data-frontier-field-note-id="' + esc(note.id) + '"' + (note.available ? '' : ' disabled') + ' title="' + esc(note.reason) + '">NOTIZ AUFNEHMEN</button>')
+        + (note.collected ? '<span class="biome-frontier__field-done">✦ NOTE SECURED</span>'
+            : '<button type="button" class="command-choice biome-frontier__button" data-command="frontier-note" data-value="' + esc(site.id) + '" data-frontier-field-note-id="' + esc(note.id) + '"' + (note.available ? '' : ' disabled') + ' title="' + esc(note.reason) + '">RECORD NOTE</button>')
         + '</article>';
 }
 
 function fieldOrderRow(site, order) {
     return '<article class="biome-frontier__field-order' + (order.complete ? ' is-complete' : '') + '" data-frontier-field-order="' + esc(order.id) + '" data-frontier-field-order-stage="' + order.stage + '" data-frontier-field-order-complete="' + (order.complete ? "1" : "0") + '">'
-        + '<header><div><small>AUFTRAG ' + order.index + ' · ' + order.stage + ' / ' + order.total + ' SCHRITTE</small><b>' + esc(order.label) + '</b></div><span>' + (order.complete ? 'ABGESCHLOSSEN' : 'OFFEN') + '</span></header>'
+        + '<header><div><small>ORDER ' + order.index + ' · ' + order.stage + ' / ' + order.total + ' STEPS</small><b>' + esc(order.label) + '</b></div><span>' + (order.complete ? 'COMPLETE' : 'OPEN') + '</span></header>'
         + '<p>' + esc(order.detail) + '</p>'
         + '<div class="biome-frontier__field-steps">' + order.steps.map(step => '<div class="biome-frontier__field-step' + (step.complete ? ' is-done' : '') + (step.current ? ' is-now' : '') + '" data-frontier-field-step="' + esc(step.id) + '" data-frontier-field-step-state="' + (step.complete ? 'done' : step.current ? 'current' : 'locked') + '">'
-            + '<span>' + step.index + '</span><div><b>' + esc(step.label) + '</b><small>' + esc(step.detail) + '</small><em>' + esc(step.requiresLabel || 'keine Voraussetzung') + ' · ' + (step.costLabel || 'kostenlos') + ' · ' + esc(step.rewardSummary) + '</em></div></div>').join('') + '</div>'
+            + '<span>' + step.index + '</span><div><b>' + esc(step.label) + '</b><small>' + esc(step.detail) + '</small><em>' + esc(step.requiresLabel || 'no requirement') + ' · ' + (step.costLabel || 'free') + ' · ' + esc(step.rewardSummary) + '</em></div></div>').join('') + '</div>'
         + '<div class="biome-frontier__field-order-footer">'
-        + (order.complete ? '<span class="biome-frontier__field-done">✓ ALLE SCHRITTE BEZAHLT · ' + esc(order.completionRewardSummary) + '</span>'
-            : '<button type="button" class="command-choice biome-frontier__button" data-command="frontier-order" data-value="' + esc(site.id) + '" data-frontier-field-order-id="' + esc(order.id) + '"' + (order.available ? '' : ' disabled') + ' title="' + esc(order.reason) + '">' + (order.currentStep ? esc(order.currentStep.label.toUpperCase()) : 'AUFTRAGSSCHRITT') + '</button>')
-        + '<small>ABSCHLUSS · ' + esc(order.completionRewardSummary) + '</small></div>'
+        + (order.complete ? '<span class="biome-frontier__field-done">✓ ALL STEPS PAID · ' + esc(order.completionRewardSummary) + '</span>'
+            : '<button type="button" class="command-choice biome-frontier__button" data-command="frontier-order" data-value="' + esc(site.id) + '" data-frontier-field-order-id="' + esc(order.id) + '"' + (order.available ? '' : ' disabled') + ' title="' + esc(order.reason) + '">' + (order.currentStep ? esc(order.currentStep.label.toUpperCase()) : 'ORDER STEP') + '</button>')
+        + '<small>COMPLETION · ' + esc(order.completionRewardSummary) + '</small></div>'
         + '</article>';
 }
 
@@ -255,11 +255,11 @@ function journalParts(site) {
 function fieldworkParts(site) {
     const fieldwork = site.identity?.fieldwork || site.fieldwork;
     if (!fieldwork) return null;
-    const head = part("fw-head", '<div class="biome-frontier__section">FELDFORSCHUNG · 5 NOTIZSTUFEN · 2 AUFTRÄGE · 2 ZUSATZZYKLEN</div>');
-    const intro = part("fw-intro", '<p class="biome-frontier__field-intro">Eine Notiz und ein Auftragsschritt pro Site und Jahr. Die Kette verlangt Vermessung, Tiefenvermessung, Signaturstufe, Relikt und je nach Biom Form, Nachfolger, Klimastufe oder Heritage. Jede Stufe zahlt sofort; die letzte Stufe und jeder Auftrag schließen mit einer eigenen Belohnung ab.</p>');
+    const head = part("fw-head", '<div class="biome-frontier__section">FIELDWORK · 5 NOTE STAGES · 2 ORDERS · 2 EXTRA CYCLES</div>');
+    const intro = part("fw-intro", '<p class="biome-frontier__field-intro">One note and one order step per site and year. The chain asks for a survey, a deep survey, a signature level, a relic and, depending on the biome, a form, a succession, a climate stage or heritage. Every stage pays at once; the last stage and every order close with their own reward.</p>');
     const notes = part("fw-notes", '<div class="biome-frontier__field-note-chain">' + fieldwork.notes.map(note => fieldNoteRow(site, note)).join('') + '</div>');
     const orders = part("fw-orders", '<div class="biome-frontier__field-order-list">' + fieldwork.orders.map(order => fieldOrderRow(site, order)).join('') + '</div>');
-    const summary = part("fw-summary", '<div class="biome-frontier__field-summary"><span>NOTIZEN ' + number(fieldwork.notesCollected) + ' / ' + number(fieldwork.notesTotal) + (fieldwork.notesComplete ? ' · KETTE KOMPLETT' : '') + '</span><span>AUFTRÄGE ' + number(fieldwork.ordersComplete) + ' / ' + number(fieldwork.ordersTotal) + '</span><span>KETTENBELOHNUNG · ' + esc(fieldwork.chainRewardSummary) + '</span></div>');
+    const summary = part("fw-summary", '<div class="biome-frontier__field-summary"><span>NOTES ' + number(fieldwork.notesCollected) + ' / ' + number(fieldwork.notesTotal) + (fieldwork.notesComplete ? ' · CHAIN COMPLETE' : '') + '</span><span>ORDERS ' + number(fieldwork.ordersComplete) + ' / ' + number(fieldwork.ordersTotal) + '</span><span>CHAIN REWARD · ' + esc(fieldwork.chainRewardSummary) + '</span></div>');
     const children = [head, intro, notes, orders, summary];
     const html = '<section class="biome-frontier__fieldwork" data-frontier-fieldwork="' + esc(site.family) + '" data-frontier-field-notes="' + number(fieldwork.notesCollected) + '" data-frontier-field-notes-total="' + number(fieldwork.notesTotal) + '" data-frontier-field-orders="' + number(fieldwork.ordersComplete) + '" data-frontier-field-orders-total="' + number(fieldwork.ordersTotal) + '" data-frontier-field-note-complete="' + (fieldwork.notesComplete ? "1" : "0") + '">' + children.map(child => child.html).join('') + '</section>';
     return { html, children };
@@ -291,11 +291,11 @@ function fieldworkBlock(site) {
     const fieldwork = site.identity?.fieldwork || site.fieldwork;
     if (!fieldwork) return '';
     return '<section class="biome-frontier__fieldwork" data-frontier-fieldwork="' + esc(site.family) + '" data-frontier-field-notes="' + number(fieldwork.notesCollected) + '" data-frontier-field-notes-total="' + number(fieldwork.notesTotal) + '" data-frontier-field-orders="' + number(fieldwork.ordersComplete) + '" data-frontier-field-orders-total="' + number(fieldwork.ordersTotal) + '" data-frontier-field-note-complete="' + (fieldwork.notesComplete ? "1" : "0") + '">'
-        + '<div class="biome-frontier__section">FELDFORSCHUNG · 5 NOTIZSTUFEN · 2 AUFTRÄGE · 2 ZUSATZZYKLEN</div>'
-        + '<p class="biome-frontier__field-intro">Eine Notiz und ein Auftragsschritt pro Site und Jahr. Die Kette verlangt Vermessung, Tiefenvermessung, Signaturstufe, Relikt und je nach Biom Form, Nachfolger, Klimastufe oder Heritage. Jede Stufe zahlt sofort; die letzte Stufe und jeder Auftrag schließen mit einer eigenen Belohnung ab.</p>'
+        + '<div class="biome-frontier__section">FIELDWORK · 5 NOTE STAGES · 2 ORDERS · 2 EXTRA CYCLES</div>'
+        + '<p class="biome-frontier__field-intro">One note and one order step per site and year. The chain asks for a survey, a deep survey, a signature level, a relic and, depending on the biome, a form, a succession, a climate stage or heritage. Every stage pays at once; the last stage and every order close with their own reward.</p>'
         + '<div class="biome-frontier__field-note-chain">' + fieldwork.notes.map(note => fieldNoteRow(site, note)).join('') + '</div>'
         + '<div class="biome-frontier__field-order-list">' + fieldwork.orders.map(order => fieldOrderRow(site, order)).join('') + '</div>'
-        + '<div class="biome-frontier__field-summary"><span>NOTIZEN ' + number(fieldwork.notesCollected) + ' / ' + number(fieldwork.notesTotal) + (fieldwork.notesComplete ? ' · KETTE KOMPLETT' : '') + '</span><span>AUFTRÄGE ' + number(fieldwork.ordersComplete) + ' / ' + number(fieldwork.ordersTotal) + '</span><span>KETTENBELOHNUNG · ' + esc(fieldwork.chainRewardSummary) + '</span></div>'
+        + '<div class="biome-frontier__field-summary"><span>NOTES ' + number(fieldwork.notesCollected) + ' / ' + number(fieldwork.notesTotal) + (fieldwork.notesComplete ? ' · CHAIN COMPLETE' : '') + '</span><span>ORDERS ' + number(fieldwork.ordersComplete) + ' / ' + number(fieldwork.ordersTotal) + '</span><span>CHAIN REWARD · ' + esc(fieldwork.chainRewardSummary) + '</span></div>'
         + '</section>';
 }
 
@@ -355,7 +355,7 @@ function cardParts(site) {
                 : "Open site: harvest is cheaper now, but every take lowers condition and can cost a specialist.") + '</p>'),
         part("commissionHead", '<div class="biome-frontier__section">ROTATING FIELD COMMISSION · SIX-YEAR WORK ORDER</div>'),
         part("commission", commissionCard(site)),
-        part("cyclesHead", '<div class="biome-frontier__section">ZYKLEN · 6 RHYTHMEN · ERNTE- UND REGENERATIONSFENSTER</div>'),
+        part("cyclesHead", '<div class="biome-frontier__section">CYCLES · 6 RHYTHMS · HARVEST AND REGENERATION WINDOWS</div>'),
         part("cycles", '<div class="biome-frontier__cycles">' + site.cycles.map(cycleRow).join("") + '</div>'),
         part("hazards", '<div class="biome-frontier__hazards">' + site.hazards.map(hazardRow).join("") + '</div>'),
         part("speciesHead", '<div class="biome-frontier__section">SPECIES COHORTS · ' + number(site.livingSpecies) + ' LIVING</div>'),
@@ -533,8 +533,8 @@ function frontierSummary(summary) {
         + '<div><small>AVERAGE CONDITION</small><strong>' + number(stats.averageCondition) + ' / 100</strong></div>'
         + '<div><small>RARE GOODS</small><strong>' + number(stats.goods) + '</strong></div>'
         + '<div><small>FIELD NOTES</small><strong>' + number(stats.discoveries) + ' / ' + number(stats.journal) + '</strong></div>'
-        + '<div><small>NEUE FELDNOTIZEN</small><strong>' + number(stats.fieldNotes) + ' / ' + number(stats.fieldNotesTotal) + '</strong></div>'
-        + '<div><small>FELDAUFTRÄGE</small><strong>' + number(stats.fieldOrders) + ' / 30</strong></div>'
+        + '<div><small>NEW FIELD NOTES</small><strong>' + number(stats.fieldNotes) + ' / ' + number(stats.fieldNotesTotal) + '</strong></div>'
+        + '<div><small>FIELD ORDERS</small><strong>' + number(stats.fieldOrders) + ' / 30</strong></div>'
         + '<div><small>CHARTERS</small><strong>' + number(stats.charters) + ' / ' + number(sites.length) + '</strong></div>'
         + '<div><small>COMMISSIONS</small><strong>' + number(stats.commissions) + '</strong></div>'
         + '<div><small>SIGNATURES</small><strong>' + number(stats.signatureSites) + ' / ' + number(sites.length) + '</strong></div>'

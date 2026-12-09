@@ -1,7 +1,7 @@
 import {random} from "./random.js";
 
 // ═══════════════════════════════════════════════════════════════
-//  TYPES — Enums, Hilfsfunktionen, Entity-Klasse
+//  TYPES — Enums, helper functions, Entity class
 // ═══════════════════════════════════════════════════════════════
 
 export const TYPE = {
@@ -79,7 +79,7 @@ export const TYPE = {
     RUIN: 50,
 };
 
-// ── HP-Tabelle ────────────────────────────────────────────────
+// ── HP table ────────────────────────────────────────────────
 
 const MAX_HP = {
     [TYPE.KEEP]:     1200,
@@ -144,7 +144,7 @@ function getMaxHpForType(type) {
     return MAX_HP[type] ?? 100;
 }
 
-// ── Emoji-Zuordnung nach Job ──────────────────────────────────
+// ── Emoji mapping by job ──────────────────────────────────
 
 export const JOB_ICONS = {
     farmer:      "🌾",
@@ -182,7 +182,7 @@ export const JOB_ICONS = {
     idle:        "◆",
 };
 
-// ── Entity-Klasse ─────────────────────────────────────────────
+// ── Entity class ─────────────────────────────────────────────
 
 export class Entity {
     constructor(x, y, type) {
@@ -200,7 +200,7 @@ export class Entity {
         this.facing = random("entity") > 0.5 ? 1 : -1;
         this.visualState = "idle";   // idle | walk | work | flee
 
-        // ── Position & Bewegung ──────────────────────────────
+        // ── Position & movement ──────────────────────────────
         this.anchor = { x, y };
         this.home = { x, y };
         this.targetX = x;
@@ -208,7 +208,7 @@ export class Entity {
         this.velocityX = 0;
         this.velocityY = 0;
 
-        // ── Routinen-System ──────────────────────────────────
+        // ── Routine system ──────────────────────────────────
         this.routinePhase = 0;
         this.routineTimer = Math.floor(random("entity") * 60) + 20;
         this.movePause = 0;
@@ -218,7 +218,7 @@ export class Entity {
         this.jobRefreshTimer = 0;
         this.workplace = null;
 
-        // ── Sonstiges ────────────────────────────────────────
+        // ── Miscellaneous ────────────────────────────────────────
         this.isKing = false;
         this.moraleMod = 0;
         this.tint = Math.floor(random("entity") * 4);

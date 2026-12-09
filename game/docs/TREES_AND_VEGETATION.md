@@ -1,6 +1,6 @@
 # Trees and Vegetation — 1.3
 
-**Spec:** `1.3.1–1.3.15` · **Runtime:** `world/tree-vegetation.js`, `systems/tree-vegetation.js` · **Survey:** Explore → `1.3 · BÄUME UND VEGETATION` · **Persistence:** bounded felling/planting/established/hedge/soil ledger (optional on old saves) · **Version:** `3.102.0`
+**Spec:** `1.3.1–1.3.15` · **Runtime:** `world/tree-vegetation.js`, `systems/tree-vegetation.js` · **Survey:** Explore → `1.3 · TREES AND VEGETATION` · **Persistence:** bounded felling/planting/established/hedge/soil ledger (optional on old saves) · **Version:** `3.102.0`
 
 ## What this layer is
 
@@ -43,7 +43,7 @@ and derived tropical traits carry:
 | `shade`, `drought`, `fire` | Site reading, rare-plant conditions and fire/regeneration context. |
 | `soilHumus`, `compactionTolerance`, `coppice` | `soilHumus` changes the shared soil grade; the others shape hedge condition and yield. |
 
-The panel prints Wuchs, Leben, Holz, Wert, Trocken and Feuer per species. Oak
+The panel prints growth, life, timber, value, drought and fire per species. Oak
 and yew carry slow, long-lived, valuable timber; birch and alder are fast
 pioneers; spruce and pine carry high fire load and lower humus quality. The
 traits are not labels: `fellTreeAt()` uses the selected tree's `yieldFactor`
@@ -75,7 +75,7 @@ same fields. The parcel derives named cohorts from those records plus natural
 cohorts from the shared stand:
 
 ```
-Setzling (< 5 J.) → jung (< 25 J.) → reif (< 62 % der Lebensdauer)
+Sapling (< 5 yr) → young (< 25 yr) → mature (< 62% of lifespan)
 → alt (< Lebensdauer) → stehend abgestorben
 ```
 
@@ -131,10 +131,10 @@ visible tile. No map-wide scan is added.
 
 ## Player flow
 
-1. Open **Explore** and scroll to `1.3 · BÄUME UND VEGETATION`.
+1. Open **Explore** and scroll to `1.3 · TREES AND VEGETATION`.
 2. Read species traits, named stems, cohort ages/vitality, understorey, rare
    plants, soil, altitude, leaf phase and fire state.
-3. **BAUM FÄLLEN** takes one named stem. Stock falls, species-specific timber and
+3. **FELL TREE** takes one named stem. Stock falls, species-specific timber and
    value rise, a stump stays and the map redraws once. Dead stems yield less.
 4. **ARTENWAHL** lists up to three native species plus two foreign choices.
    Native species keep vitality; foreign species visibly wither and become dead

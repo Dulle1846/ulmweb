@@ -1,59 +1,59 @@
 game/
-├── index.html                         # Englische Spieloberfläche; lädt den App-Einstieg
+├── index.html                         # English game interface; loads the app entry
 ├── css/
-│   └── game.css                       # Responsives Design der neuen Spieloberfläche
-├── docs/                              # Technische Projektdokumentation
-├── package.json                       # Minimaler Node.js-Testlauf ohne Zusatzabhängigkeiten
+│   └── game.css                       # Responsive design of the new game interface
+├── docs/                              # Technical project documentation
+├── package.json                       # Minimal Node.js test run without extra dependencies
 ├── scripts/
-│   └── check-syntax.js                # Prüft Syntax, Imports, DOM-IDs und lokale Assets
+│   └── check-syntax.js                # Checks syntax, imports, DOM ids and local assets
 ├── tests/
 │   ├── core/
-│   │   ├── simulation-clock.test.js   # Tests für feste Simulationsschritte
-│   │   ├── presentation-effects.test.js # Tests für den Darstellungsauftrag-Vertrag
-│   │   └── zoom-model.test.js          # Tests für vier Zoomstufen und Kameraanker
+│   │   ├── simulation-clock.test.js   # Tests for fixed simulation steps
+│   │   ├── presentation-effects.test.js # Tests for the presentation-request contract
+│   │   └── zoom-model.test.js          # Tests for four zoom levels and camera anchors
 │   ├── world/
-│   │   └── building-occupancy.test.js # Tests für Gebäude-Fußabdrücke und Belegung
+│   │   └── building-occupancy.test.js # Tests for building footprints and occupancy
 │   └── systems/
-│       └── card-placement-preview.test.js # Tests für Bauvorschau und Ablehnungsgründe
+│       └── card-placement-preview.test.js # Tests for placement preview and refusal reasons
 ├── js/
 │   ├── app/
-│   │   ├── main.js                    # Composition Root: initialisiert und verbindet Module
-│   │   └── game-loop.js               # Frame-Schleife, Simulationstakt und Rendering-Aufruf
+│   │   ├── main.js                    # Composition root: initialises and connects modules
+│   │   └── game-loop.js               # Frame loop, simulation tick and render call
 │   ├── core/
-│   │   ├── persistence.js             # Browserprofile, Settings und versionierte lokale Saves
-│   │   ├── soundtrack.js              # Originaler prozeduraler Loop-Soundtrack
-│   │   ├── config.js                   # Spielkonstanten und statische Definitionen
-│   │   ├── state.js                    # Gemeinsamer Laufzeitzustand (schrittweise zu entkoppeln)
-│   │   ├── types.js                    # Entitätstypen und Entity-Klasse
-│   │   └── zoom-model.js              # Vier Zoomstufen, Interpolation und Kameraanker
-│   │   ├── utils.js                    # Allgemeine Hilfsfunktionen
-│   │   ├── presentation-effects.js     # Darstellungsaufträge aus Domain-/Simulationsmodulen
-│   │   └── simulation-clock.js         # Browserunabhängige Berechnung fester Simulationstakte
+│   │   ├── persistence.js             # Browser profiles, settings and versioned local saves
+│   │   ├── soundtrack.js              # Original procedural loop soundtrack
+│   │   ├── config.js                   # Game constants and static definitions
+│   │   ├── state.js                    # Shared runtime state (to be decoupled step by step)
+│   │   ├── types.js                    # Entity types and the entity class
+│   │   └── zoom-model.js              # Four zoom levels, interpolation and camera anchors
+│   │   ├── utils.js                    # General helper functions
+│   │   ├── presentation-effects.js     # Presentation requests from domain/simulation modules
+│   │   └── simulation-clock.js         # Browser-independent fixed simulation tick calculation
 │   ├── world/
-│   │   ├── world.js                   # Terrain-Generierung, Biome und Erkundung
-│   │   ├── entities.js                # Erzeugen und Abfragen von Weltentitäten
-│   │   └── weather.js                 # Wetterzustand und Wetterwechsel
+│   │   ├── world.js                   # Terrain generation, biomes and exploration
+│   │   ├── entities.js                # Spawning and querying world entities
+│   │   └── weather.js                 # Weather state and weather changes
 │   ├── systems/
-│   │   ├── resources.js               # Vier Ressourcen und Kosten
-│   │   ├── morale.js                  # Moralregeln
-│   │   ├── cards.js                   # 5er-Hand, Kartenziehen und Platzierungsregeln
-│   │   ├── card-catalog.js            # 100 Kategorien, Archetypen und Varianten
-│   │   ├── market.js                  # Händler, Bestände, Goldhandel und Preisverlauf
-│   │   └── events.js                  # Entscheidungsbasierte Realm Issues und Event Log
+│   │   ├── resources.js               # Four resources and costs
+│   │   ├── morale.js                  # Morale rules
+│   │   ├── cards.js                   # Five-card hand, drawing and placement rules
+│   │   ├── card-catalog.js            # 100 categories, archetypes and variants
+│   │   ├── market.js                  # Traders, stock, gold trade and price history
+│   │   └── events.js                  # Decision-based realm issues and event log
 │   ├── simulation/
-│   │   ├── simulation.js              # Autoritativer logischer Simulationstick
-│   │   ├── villagers.js               # Dorfbewohnerverhalten und Bewegung
-│   │   ├── combat.js                  # Kampf und Raids
-│   │   └── buildings.js               # Gebäudeproduktion und Effekte
+│   │   ├── simulation.js              # Authoritative logical simulation tick
+│   │   ├── villagers.js               # Villager behaviour and movement
+│   │   ├── combat.js                  # Combat and raids
+│   │   └── buildings.js               # Building production and effects
 │   ├── presentation/
-│   │   ├── camera.js                 # Kamera, Zoom und Koordinatenumrechnung
-│   │   ├── effects.js                # Adapter für Darstellungsaufträge aus core/
-│   │   ├── input.js                  # Maus-, Touch-, Tastatur- und UI-Eingaben
+│   │   ├── camera.js                 # Camera, zoom and coordinate conversion
+│   │   ├── effects.js                # Adapter for presentation requests from core/
+│   │   ├── input.js                  # Mouse, touch, keyboard and UI input
 │   │   └── rendering/
-│   │       ├── renderer.js           # Zentrale Render-Pipeline
-│   │       ├── placement-preview.js  # Live-Vorschau des Kartengebäudes mit Gültigkeitsprüfung
-│   │       ├── terrain.js            # Terrainzeichnung und Fog of War
-│   │       ├── entities.js           # Gebäude- und Einheitenzeichnung
-│   │       ├── ui.js                 # HTML-Oberfläche und Informationsansichten
+│   │       ├── renderer.js           # Central render pipeline
+│   │       ├── placement-preview.js  # Live preview of the card building with validity check
+│   │       ├── terrain.js            # Terrain drawing and fog of war
+│   │       ├── entities.js           # Building and unit drawing
+│   │       ├── ui.js                 # HTML interface and information views
 │   │       ├── minimap.js            # Minimap
-│   │       └── particles.js          # Partikel und schwebende Meldungen
+│   │       └── particles.js          # Particles and floating messages

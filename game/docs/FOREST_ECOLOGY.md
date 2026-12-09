@@ -1,6 +1,6 @@
-# Laubwälder — 1.2.1 implementation audit
+# Broadleaf Forests — 1.2.1 implementation audit
 
-This is the implementation record for **1.2.1 Laubwälder**. The shared source of truth is [`world/forest-ecology.js`](../js/world/forest-ecology.js); the renderer (`presentation/rendering/terrain.js`), resource geography (`systems/resource-geography.js`) and management UI all read the same deterministic stand instead of inventing separate forest descriptions.
+This is the implementation record for **1.2.1 Broadleaf Forests**. The shared source of truth is [`world/forest-ecology.js`](../js/world/forest-ecology.js); the renderer (`presentation/rendering/terrain.js`), resource geography (`systems/resource-geography.js`) and management UI all read the same deterministic stand instead of inventing separate forest descriptions.
 
 The visual baseline is documented in the [terrain visual reference](TERRAIN_VISUAL_REFERENCE.md): [`forest-reference.png`](terrain-reference/forest-reference.png) captures all fifteen formations and [`forest-seasons.png`](terrain-reference/forest-seasons.png) follows one ancient wood through spring, summer, autumn and winter. [`forest-reference.json`](terrain-reference/forest-reference.json) records the exact tiles, species mixes, age, goods and fauna behind every frame. The thirteen close-ups that close the former visual gaps are in [`forest-detail-reference.png`](terrain-reference/forest-detail-reference.png); small motifs carry a review ring, but every frame is a native terrain render from the same realm, not a hand-placed prop.
 

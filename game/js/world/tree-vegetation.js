@@ -42,26 +42,26 @@ export const TREE_MEDICINAL_GOODS = Object.freeze(new Set([
 // Species outside the explicit list still receive deterministic derived traits,
 // so tropical and future species never become second-class names.
 export const TREE_SPECIES_TRAITS = Object.freeze({
-    oak: Object.freeze({ growth: 0.52, lifespan: 320, timberYield: 1.28, timberValue: 1.25, shade: 0.82, drought: 0.60, fire: 0.34, soilHumus: 0.92, compactionTolerance: 0.58, coppice: 1.20, noteDe: 'Langlebiges Wertholz, tiefe Wurzeln, gute Bodenruhe' }),
-    beech: Object.freeze({ growth: 0.58, lifespan: 240, timberYield: 1.10, timberValue: 1.06, shade: 0.96, drought: 0.32, fire: 0.28, soilHumus: 0.98, compactionTolerance: 0.44, coppice: 0.55, noteDe: 'Schattenspender und Laubhumusbildner, empfindlich gegen Trockenheit' }),
-    birch: Object.freeze({ growth: 1.02, lifespan: 82, timberYield: 0.78, timberValue: 0.82, shade: 0.18, drought: 0.62, fire: 0.44, soilHumus: 0.60, compactionTolerance: 0.72, coppice: 0.80, noteDe: 'Schneller Pionier auf Lichtungen und Rohboden' }),
-    maple: Object.freeze({ growth: 0.74, lifespan: 180, timberYield: 0.96, timberValue: 0.98, shade: 0.70, drought: 0.42, fire: 0.28, soilHumus: 0.86, compactionTolerance: 0.50, coppice: 0.65, noteDe: 'Ausgeglichener Mischbaum mit gutem Wertholz' }),
-    chestnut: Object.freeze({ growth: 0.82, lifespan: 220, timberYield: 0.92, timberValue: 1.02, shade: 0.52, drought: 0.58, fire: 0.24, soilHumus: 0.78, compactionTolerance: 0.62, coppice: 0.90, noteDe: 'Mast und dauerhaftes Holz auf milden Böden' }),
-    linden: Object.freeze({ growth: 0.70, lifespan: 250, timberYield: 0.84, timberValue: 0.96, shade: 0.76, drought: 0.38, fire: 0.24, soilHumus: 0.92, compactionTolerance: 0.52, coppice: 0.75, noteDe: 'Bienenweide, Lindenblüte und weiches Holz' }),
-    elm: Object.freeze({ growth: 0.66, lifespan: 220, timberYield: 1.02, timberValue: 1.12, shade: 0.62, drought: 0.34, fire: 0.28, soilHumus: 0.84, compactionTolerance: 0.50, coppice: 0.60, noteDe: 'Zähes Wertholz auf frischen, nährstoffreichen Böden' }),
-    alder: Object.freeze({ growth: 0.98, lifespan: 90, timberYield: 0.70, timberValue: 0.76, shade: 0.34, drought: 0.12, fire: 0.18, soilHumus: 1.14, compactionTolerance: 0.78, coppice: 1.10, noteDe: 'Stickstoffbinder an Wasser und feuchten Senken' }),
-    ash: Object.freeze({ growth: 0.80, lifespan: 180, timberYield: 1.06, timberValue: 1.05, shade: 0.46, drought: 0.44, fire: 0.28, soilHumus: 0.80, compactionTolerance: 0.48, coppice: 0.82, noteDe: 'Elastisches Werkholz auf frischem Lehm' }),
-    hornbeam: Object.freeze({ growth: 0.48, lifespan: 200, timberYield: 1.14, timberValue: 1.16, shade: 0.90, drought: 0.50, fire: 0.30, soilHumus: 0.88, compactionTolerance: 0.64, coppice: 1.15, noteDe: 'Sehr hartes Holz; langsam, schattenfest und schnittverträglich' }),
-    rowan: Object.freeze({ growth: 0.92, lifespan: 90, timberYield: 0.58, timberValue: 0.72, shade: 0.28, drought: 0.65, fire: 0.34, soilHumus: 0.68, compactionTolerance: 0.70, coppice: 0.95, noteDe: 'Pionier mit Vogelbeeren für Wild und Markt' }),
-    hazel: Object.freeze({ growth: 0.88, lifespan: 70, timberYield: 0.34, timberValue: 0.65, shade: 0.54, drought: 0.46, fire: 0.34, soilHumus: 0.80, compactionTolerance: 0.66, coppice: 1.30, noteDe: 'Stockausschlag und Haselnüsse; ideal für Hecken' }),
-    willow: Object.freeze({ growth: 1.00, lifespan: 70, timberYield: 0.48, timberValue: 0.64, shade: 0.24, drought: 0.08, fire: 0.16, soilHumus: 0.88, compactionTolerance: 0.82, coppice: 1.40, noteDe: 'Schnelle Ufer- und Heckenart, biegsame Ruten' }),
-    spruce: Object.freeze({ growth: 0.76, lifespan: 200, timberYield: 0.90, timberValue: 0.96, shade: 0.70, drought: 0.34, fire: 0.76, soilHumus: 0.40, compactionTolerance: 0.42, coppice: 0.20, noteDe: 'Nadelholz mit hoher Brandlast und saurem Nadelstreu' }),
-    fir: Object.freeze({ growth: 0.66, lifespan: 250, timberYield: 1.02, timberValue: 1.18, shade: 0.86, drought: 0.38, fire: 0.70, soilHumus: 0.44, compactionTolerance: 0.38, coppice: 0.18, noteDe: 'Schattenfester Wertholz-Nadelbaum der Montanstufe' }),
-    pine: Object.freeze({ growth: 0.82, lifespan: 220, timberYield: 1.00, timberValue: 1.00, shade: 0.32, drought: 0.88, fire: 0.82, soilHumus: 0.34, compactionTolerance: 0.84, coppice: 0.30, noteDe: 'Trockenfester Pionier mit hoher Harz- und Brandlast' }),
-    larch: Object.freeze({ growth: 0.88, lifespan: 180, timberYield: 0.88, timberValue: 0.94, shade: 0.28, drought: 0.62, fire: 0.54, soilHumus: 0.46, compactionTolerance: 0.62, coppice: 0.25, noteDe: 'Lichtnadelbaum, der im Herbst seine Nadeln verliert' }),
-    juniper: Object.freeze({ growth: 0.54, lifespan: 300, timberYield: 0.38, timberValue: 0.72, shade: 0.28, drought: 0.92, fire: 0.48, soilHumus: 0.42, compactionTolerance: 0.90, coppice: 0.35, noteDe: 'Zäher Magerkeitszeiger mit Wacholderbeeren' }),
-    yew: Object.freeze({ growth: 0.32, lifespan: 620, timberYield: 0.46, timberValue: 1.42, shade: 0.96, drought: 0.68, fire: 0.32, soilHumus: 0.58, compactionTolerance: 0.56, coppice: 0.45, noteDe: 'Extrem langlebig, schattenfest und sehr wertvoll' }),
-    'dwarf-pine': Object.freeze({ growth: 0.46, lifespan: 150, timberYield: 0.30, timberValue: 0.52, shade: 0.28, drought: 0.90, fire: 0.52, soilHumus: 0.38, compactionTolerance: 0.82, coppice: 0.25, noteDe: 'Windgebeugte Krummholzkiefer der oberen Stufe' }),
+    oak: Object.freeze({ growth: 0.52, lifespan: 320, timberYield: 1.28, timberValue: 1.25, shade: 0.82, drought: 0.60, fire: 0.34, soilHumus: 0.92, compactionTolerance: 0.58, coppice: 1.20, noteDe: 'Long-lived timber, deep roots, good soil calm' }),
+    beech: Object.freeze({ growth: 0.58, lifespan: 240, timberYield: 1.10, timberValue: 1.06, shade: 0.96, drought: 0.32, fire: 0.28, soilHumus: 0.98, compactionTolerance: 0.44, coppice: 0.55, noteDe: 'Gives shade and leaf humus, sensitive to drought' }),
+    birch: Object.freeze({ growth: 1.02, lifespan: 82, timberYield: 0.78, timberValue: 0.82, shade: 0.18, drought: 0.62, fire: 0.44, soilHumus: 0.60, compactionTolerance: 0.72, coppice: 0.80, noteDe: 'A fast pioneer on clearings and raw soil' }),
+    maple: Object.freeze({ growth: 0.74, lifespan: 180, timberYield: 0.96, timberValue: 0.98, shade: 0.70, drought: 0.42, fire: 0.28, soilHumus: 0.86, compactionTolerance: 0.50, coppice: 0.65, noteDe: 'A balanced mixed-wood tree with good timber' }),
+    chestnut: Object.freeze({ growth: 0.82, lifespan: 220, timberYield: 0.92, timberValue: 1.02, shade: 0.52, drought: 0.58, fire: 0.24, soilHumus: 0.78, compactionTolerance: 0.62, coppice: 0.90, noteDe: 'Mast and lasting timber on mild soils' }),
+    linden: Object.freeze({ growth: 0.70, lifespan: 250, timberYield: 0.84, timberValue: 0.96, shade: 0.76, drought: 0.38, fire: 0.24, soilHumus: 0.92, compactionTolerance: 0.52, coppice: 0.75, noteDe: 'Bee pasture, linden blossom and soft timber' }),
+    elm: Object.freeze({ growth: 0.66, lifespan: 220, timberYield: 1.02, timberValue: 1.12, shade: 0.62, drought: 0.34, fire: 0.28, soilHumus: 0.84, compactionTolerance: 0.50, coppice: 0.60, noteDe: 'Tough timber on fresh, rich soils' }),
+    alder: Object.freeze({ growth: 0.98, lifespan: 90, timberYield: 0.70, timberValue: 0.76, shade: 0.34, drought: 0.12, fire: 0.18, soilHumus: 1.14, compactionTolerance: 0.78, coppice: 1.10, noteDe: 'A nitrogen fixer by water and in damp hollows' }),
+    ash: Object.freeze({ growth: 0.80, lifespan: 180, timberYield: 1.06, timberValue: 1.05, shade: 0.46, drought: 0.44, fire: 0.28, soilHumus: 0.80, compactionTolerance: 0.48, coppice: 0.82, noteDe: 'Elastic working wood on fresh loam' }),
+    hornbeam: Object.freeze({ growth: 0.48, lifespan: 200, timberYield: 1.14, timberValue: 1.16, shade: 0.90, drought: 0.50, fire: 0.30, soilHumus: 0.88, compactionTolerance: 0.64, coppice: 1.15, noteDe: 'Very hard wood; slow, shade-tolerant and good for cutting' }),
+    rowan: Object.freeze({ growth: 0.92, lifespan: 90, timberYield: 0.58, timberValue: 0.72, shade: 0.28, drought: 0.65, fire: 0.34, soilHumus: 0.68, compactionTolerance: 0.70, coppice: 0.95, noteDe: 'A pioneer with rowan berries for game and market' }),
+    hazel: Object.freeze({ growth: 0.88, lifespan: 70, timberYield: 0.34, timberValue: 0.65, shade: 0.54, drought: 0.46, fire: 0.34, soilHumus: 0.80, compactionTolerance: 0.66, coppice: 1.30, noteDe: 'Coppice shoots and hazelnuts; ideal for hedges' }),
+    willow: Object.freeze({ growth: 1.00, lifespan: 70, timberYield: 0.48, timberValue: 0.64, shade: 0.24, drought: 0.08, fire: 0.16, soilHumus: 0.88, compactionTolerance: 0.82, coppice: 1.40, noteDe: 'A fast bank and hedge species with pliable withies' }),
+    spruce: Object.freeze({ growth: 0.76, lifespan: 200, timberYield: 0.90, timberValue: 0.96, shade: 0.70, drought: 0.34, fire: 0.76, soilHumus: 0.40, compactionTolerance: 0.42, coppice: 0.20, noteDe: 'Softwood with a high fire load and acid needle litter' }),
+    fir: Object.freeze({ growth: 0.66, lifespan: 250, timberYield: 1.02, timberValue: 1.18, shade: 0.86, drought: 0.38, fire: 0.70, soilHumus: 0.44, compactionTolerance: 0.38, coppice: 0.18, noteDe: 'A shade-tolerant timber conifer of the montane belt' }),
+    pine: Object.freeze({ growth: 0.82, lifespan: 220, timberYield: 1.00, timberValue: 1.00, shade: 0.32, drought: 0.88, fire: 0.82, soilHumus: 0.34, compactionTolerance: 0.84, coppice: 0.30, noteDe: 'A drought-hardy pioneer with high resin and fire load' }),
+    larch: Object.freeze({ growth: 0.88, lifespan: 180, timberYield: 0.88, timberValue: 0.94, shade: 0.28, drought: 0.62, fire: 0.54, soilHumus: 0.46, compactionTolerance: 0.62, coppice: 0.25, noteDe: 'A light conifer that sheds its needles in autumn' }),
+    juniper: Object.freeze({ growth: 0.54, lifespan: 300, timberYield: 0.38, timberValue: 0.72, shade: 0.28, drought: 0.92, fire: 0.48, soilHumus: 0.42, compactionTolerance: 0.90, coppice: 0.35, noteDe: 'A tough indicator of poor soil, with juniper berries' }),
+    yew: Object.freeze({ growth: 0.32, lifespan: 620, timberYield: 0.46, timberValue: 1.42, shade: 0.96, drought: 0.68, fire: 0.32, soilHumus: 0.58, compactionTolerance: 0.56, coppice: 0.45, noteDe: 'Extremely long-lived, shade-tolerant and very valuable' }),
+    'dwarf-pine': Object.freeze({ growth: 0.46, lifespan: 150, timberYield: 0.30, timberValue: 0.52, shade: 0.28, drought: 0.90, fire: 0.52, soilHumus: 0.38, compactionTolerance: 0.82, coppice: 0.25, noteDe: 'A wind-bent dwarf pine of the upper belt' }),
 });
 
 function derivedTreeTraits(profile) {
@@ -78,7 +78,7 @@ function derivedTreeTraits(profile) {
         soilHumus: round(conifer ? 0.42 : 0.82, 2),
         compactionTolerance: round(conifer ? 0.58 : 0.62, 2),
         coppice: conifer ? 0.2 : 0.7,
-        noteDe: conifer ? 'Standortgerechtes Nadelholz' : 'Laubbaum des regionalen Bestands',
+        noteDe: conifer ? 'Site-matched conifer timber' : 'Broadleaf tree of the regional stand',
     };
 }
 
@@ -101,63 +101,63 @@ export function treeTraitsFor(id) {
 }
 
 export const TREE_VEGETATION_REQUIREMENTS = Object.freeze([
-    { id: '1.3.1', key: 'tree-species', group: 'trees', label: 'Different tree species', labelDe: 'Verschiedene Baumarten' },
-    { id: '1.3.2', key: 'tree-forms', group: 'trees', label: 'Different sizes and growth forms', labelDe: 'Unterschiedliche Größen und Wuchsformen' },
-    { id: '1.3.3', key: 'tree-densities', group: 'trees', label: 'Different tree densities', labelDe: 'Unterschiedliche Baumdichten' },
-    { id: '1.3.4', key: 'tree-ages', group: 'trees', label: 'Old, young and dead trees', labelDe: 'Alte, junge und abgestorbene Bäume' },
-    { id: '1.3.5', key: 'biome-species', group: 'site', label: 'Tree species depending on the biome', labelDe: 'Unterschiedliche Baumarten abhängig vom Biom' },
-    { id: '1.3.6', key: 'altitude-climate', group: 'site', label: 'Tree species depending on altitude and climate', labelDe: 'Unterschiedliche Baumarten abhängig von Höhenlage und Klima' },
-    { id: '1.3.7', key: 'leaf-change', group: 'season', label: 'Leaf change through the year', labelDe: 'Laubwechsel im Jahresverlauf' },
-    { id: '1.3.8', key: 'felling', group: 'use', label: 'Trees can be felled', labelDe: 'Bäume können gefällt werden' },
-    { id: '1.3.9', key: 'stumps', group: 'use', label: 'Stumps remain after felling', labelDe: 'Baumstümpfe bleiben nach dem Fällen erhalten' },
-    { id: '1.3.10', key: 'regrowth', group: 'use', label: 'Regrowing trees and afforestation', labelDe: 'Nachwachsende Bäume und Aufforstung' },
-    { id: '1.3.11', key: 'fire', group: 'disturbance', label: 'Forest fires and natural regeneration', labelDe: 'Waldbrände und natürliche Regeneration' },
-    { id: '1.3.12', key: 'shrubs', group: 'understory', label: 'Shrubs, bushes and hedges', labelDe: 'Sträucher, Büsche und Hecken' },
-    { id: '1.3.13', key: 'ground-flora', group: 'understory', label: 'Flowers, grasses, ferns and herbs', labelDe: 'Blumen, Gräser, Farne und Kräuter' },
-    { id: '1.3.14', key: 'rare-plants', group: 'understory', label: 'Rare plants and medicinal plants', labelDe: 'Seltene Pflanzen und Heilpflanzen' },
-    { id: '1.3.15', key: 'soil', group: 'site', label: 'Vegetation depending on soil quality', labelDe: 'Unterschiedliche Vegetation je nach Bodenqualität' },
+    { id: '1.3.1', key: 'tree-species', group: 'trees', label: 'Different tree species', labelDe: 'Different tree species' },
+    { id: '1.3.2', key: 'tree-forms', group: 'trees', label: 'Different sizes and growth forms', labelDe: 'Different sizes and growth forms' },
+    { id: '1.3.3', key: 'tree-densities', group: 'trees', label: 'Different tree densities', labelDe: 'Different tree densities' },
+    { id: '1.3.4', key: 'tree-ages', group: 'trees', label: 'Old, young and dead trees', labelDe: 'Old, young and dead trees' },
+    { id: '1.3.5', key: 'biome-species', group: 'site', label: 'Tree species depending on the biome', labelDe: 'Tree species depending on the biome' },
+    { id: '1.3.6', key: 'altitude-climate', group: 'site', label: 'Tree species depending on altitude and climate', labelDe: 'Tree species depending on altitude and climate' },
+    { id: '1.3.7', key: 'leaf-change', group: 'season', label: 'Leaf change through the year', labelDe: 'Leaf change through the year' },
+    { id: '1.3.8', key: 'felling', group: 'use', label: 'Trees can be felled', labelDe: 'Trees can be felled' },
+    { id: '1.3.9', key: 'stumps', group: 'use', label: 'Stumps remain after felling', labelDe: 'Stumps remain after felling' },
+    { id: '1.3.10', key: 'regrowth', group: 'use', label: 'Regrowing trees and afforestation', labelDe: 'Regrowing trees and afforestation' },
+    { id: '1.3.11', key: 'fire', group: 'disturbance', label: 'Forest fires and natural regeneration', labelDe: 'Forest fires and natural regeneration' },
+    { id: '1.3.12', key: 'shrubs', group: 'understory', label: 'Shrubs, bushes and hedges', labelDe: 'Shrubs, bushes and hedges' },
+    { id: '1.3.13', key: 'ground-flora', group: 'understory', label: 'Flowers, grasses, ferns and herbs', labelDe: 'Flowers, grasses, ferns and herbs' },
+    { id: '1.3.14', key: 'rare-plants', group: 'understory', label: 'Rare plants and medicinal plants', labelDe: 'Rare plants and medicinal plants' },
+    { id: '1.3.15', key: 'soil', group: 'site', label: 'Vegetation depending on soil quality', labelDe: 'Vegetation depending on soil quality' },
 ]);
 
 export const TREE_VEGETATION_REQUIREMENT_IDS = Object.freeze(TREE_VEGETATION_REQUIREMENTS.map(entry => entry.id));
 
 export const TREE_AGE_CLASSES = Object.freeze({
-    young: Object.freeze({ id: 'young', label: 'Young', labelDe: 'Jung', size: 0.55, timber: 0.55 }),
+    young: Object.freeze({ id: 'young', label: 'Young', labelDe: 'Young', size: 0.55, timber: 0.55 }),
     mature: Object.freeze({ id: 'mature', label: 'Mature', labelDe: 'Reif', size: 1, timber: 1 }),
     old: Object.freeze({ id: 'old', label: 'Old', labelDe: 'Alt', size: 1.24, timber: 1.16 }),
-    dead: Object.freeze({ id: 'dead', label: 'Dead', labelDe: 'Abgestorben', size: 0.92, timber: 0.35 }),
+    dead: Object.freeze({ id: 'dead', label: 'Dead', labelDe: 'Dead', size: 0.92, timber: 0.35 }),
 });
 
 export const TREE_LEAF_PHASES = Object.freeze({
-    budding: Object.freeze({ id: 'budding', label: 'Budding', labelDe: 'Knospen' }),
-    leaf: Object.freeze({ id: 'leaf', label: 'In leaf', labelDe: 'Belaubt' }),
-    turning: Object.freeze({ id: 'turning', label: 'Turning', labelDe: 'Laubfärbung' }),
-    bare: Object.freeze({ id: 'bare', label: 'Bare', labelDe: 'Kahl' }),
-    evergreen: Object.freeze({ id: 'evergreen', label: 'Evergreen', labelDe: 'Immergrün' }),
+    budding: Object.freeze({ id: 'budding', label: 'Budding', labelDe: 'Budding' }),
+    leaf: Object.freeze({ id: 'leaf', label: 'In leaf', labelDe: 'In leaf' }),
+    turning: Object.freeze({ id: 'turning', label: 'Turning', labelDe: 'Leaf colour' }),
+    bare: Object.freeze({ id: 'bare', label: 'Bare', labelDe: 'Bare' }),
+    evergreen: Object.freeze({ id: 'evergreen', label: 'Evergreen', labelDe: 'Evergreen' }),
 });
 
 export const TREE_SOIL_GRADES = Object.freeze([
-    Object.freeze({ id: 'poor', label: 'Poor, thin soil', labelDe: 'Armer, flacher Boden', min: 0, max: 0.24, colour: '#93896b', bias: ['pine', 'birch', 'juniper', 'rowan'] }),
-    Object.freeze({ id: 'thin', label: 'Thin soil', labelDe: 'Flacher Boden', min: 0.24, max: 0.40, colour: '#8a805f', bias: ['pine', 'birch', 'oak', 'hornbeam'] }),
-    Object.freeze({ id: 'moderate', label: 'Moderate loam', labelDe: 'Mittlerer Lehmboden', min: 0.40, max: 0.57, colour: '#77694d', bias: ['oak', 'ash', 'maple', 'cherry'] }),
-    Object.freeze({ id: 'rich', label: 'Rich woodland soil', labelDe: 'Nährstoffreicher Waldboden', min: 0.57, max: 0.74, colour: '#5f5138', bias: ['beech', 'linden', 'elm', 'maple'] }),
-    Object.freeze({ id: 'deep', label: 'Deep humus', labelDe: 'Tiefer Humus', min: 0.74, max: 1.01, colour: '#4b3f2b', bias: ['beech', 'oak', 'chestnut', 'linden'] }),
+    Object.freeze({ id: 'poor', label: 'Poor, thin soil', labelDe: 'Poor, shallow soil', min: 0, max: 0.24, colour: '#93896b', bias: ['pine', 'birch', 'juniper', 'rowan'] }),
+    Object.freeze({ id: 'thin', label: 'Thin soil', labelDe: 'Shallow soil', min: 0.24, max: 0.40, colour: '#8a805f', bias: ['pine', 'birch', 'oak', 'hornbeam'] }),
+    Object.freeze({ id: 'moderate', label: 'Moderate loam', labelDe: 'Moderate loam', min: 0.40, max: 0.57, colour: '#77694d', bias: ['oak', 'ash', 'maple', 'cherry'] }),
+    Object.freeze({ id: 'rich', label: 'Rich woodland soil', labelDe: 'Rich woodland soil', min: 0.57, max: 0.74, colour: '#5f5138', bias: ['beech', 'linden', 'elm', 'maple'] }),
+    Object.freeze({ id: 'deep', label: 'Deep humus', labelDe: 'Deep humus', min: 0.74, max: 1.01, colour: '#4b3f2b', bias: ['beech', 'oak', 'chestnut', 'linden'] }),
 ]);
 
 // The understory catalogue is a reading of the goods the stand already
 // carries. It never adds a good that `FOREST_GOODS` or the stand does not know.
 export const RARE_UNDERSTORY = Object.freeze([
-    Object.freeze({ id: 'wild-garlic', labelDe: 'Bärlauch', rarity: 'common', medicinal: true, soils: ['rich', 'deep'], habitats: ['broadleaf', 'alluvial'], note: 'Frühjahrsaustrieb in feuchtem Laubwald' }),
-    Object.freeze({ id: 'wood-sorrel', labelDe: 'Sauerklee', rarity: 'common', medicinal: true, soils: ['moderate', 'rich', 'deep'], habitats: ['broadleaf', 'conifer'], note: 'Säurezeiger auf moosigem Waldboden' }),
-    Object.freeze({ id: 'woodruff', labelDe: 'Waldmeister', rarity: 'common', medicinal: true, soils: ['rich', 'deep'], habitats: ['broadleaf'], note: 'Duftkraut lichter Buchen- und Eichenwälder' }),
-    Object.freeze({ id: 'valerian', labelDe: 'Baldrian', rarity: 'uncommon', medicinal: true, soils: ['moderate', 'rich'], habitats: ['edge', 'wet'], note: 'Feuchte Waldränder und Gräben' }),
-    Object.freeze({ id: 'linden-flower', labelDe: 'Lindenblüte', rarity: 'common', medicinal: true, soils: ['rich', 'deep'], habitats: ['broadleaf'], note: 'Bienenweide und Hustentee' }),
-    Object.freeze({ id: 'bog-herb', labelDe: 'Moorheilpflanze', rarity: 'rare', medicinal: true, soils: ['poor', 'thin', 'moderate'], habitats: ['wet'], note: 'Nur auf nassem, nährstoffarmem Torfboden' }),
-    Object.freeze({ id: 'juniper-berries', labelDe: 'Wacholderbeere', rarity: 'uncommon', medicinal: true, soils: ['poor', 'thin'], habitats: ['dry', 'conifer'], note: 'Magerrasen, Heiden und lichte Nadelwälder' }),
-    Object.freeze({ id: 'yew-berries', labelDe: 'Eibenbeere', rarity: 'rare', medicinal: true, soils: ['moderate', 'rich'], habitats: ['conifer', 'ancient'], note: 'Alte Eibenbestände; giftige Kerne' }),
-    Object.freeze({ id: 'truffles', labelDe: 'Trüffel', rarity: 'rare', medicinal: false, soils: ['rich', 'deep'], habitats: ['broadleaf'], note: 'Unter Eiche und Buche, nur in alten Beständen' }),
-    Object.freeze({ id: 'chanterelle', labelDe: 'Pfifferling', rarity: 'uncommon', medicinal: false, soils: ['moderate', 'rich'], habitats: ['conifer', 'mixed'], note: 'Sommermonate in moosigem Nadelmischwald' }),
-    Object.freeze({ id: 'tinder-fungus', labelDe: 'Zunderschwamm', rarity: 'rare', medicinal: true, soils: ['moderate', 'rich'], habitats: ['broadleaf', 'ancient'], note: 'An alten Birken und Buchen' }),
-    Object.freeze({ id: 'wild-strawberry', labelDe: 'Walderdbeere', rarity: 'common', medicinal: true, soils: ['moderate', 'rich'], habitats: ['edge', 'clearing'], note: 'Lichtungen und sonnige Waldränder' }),
+    Object.freeze({ id: 'wild-garlic', labelDe: 'Wild garlic', rarity: 'common', medicinal: true, soils: ['rich', 'deep'], habitats: ['broadleaf', 'alluvial'], note: 'Spring growth in damp broadleaf woodland' }),
+    Object.freeze({ id: 'wood-sorrel', labelDe: 'Wood sorrel', rarity: 'common', medicinal: true, soils: ['moderate', 'rich', 'deep'], habitats: ['broadleaf', 'conifer'], note: 'An acid indicator on mossy forest floor' }),
+    Object.freeze({ id: 'woodruff', labelDe: 'Woodruff', rarity: 'common', medicinal: true, soils: ['rich', 'deep'], habitats: ['broadleaf'], note: 'A fragrant herb of open beech and oak woods' }),
+    Object.freeze({ id: 'valerian', labelDe: 'Valerian', rarity: 'uncommon', medicinal: true, soils: ['moderate', 'rich'], habitats: ['edge', 'wet'], note: 'Damp forest edges and ditches' }),
+    Object.freeze({ id: 'linden-flower', labelDe: 'Linden blossom', rarity: 'common', medicinal: true, soils: ['rich', 'deep'], habitats: ['broadleaf'], note: 'Bee pasture and cough tea' }),
+    Object.freeze({ id: 'bog-herb', labelDe: 'Bog healing herb', rarity: 'rare', medicinal: true, soils: ['poor', 'thin', 'moderate'], habitats: ['wet'], note: 'Only on wet, poor peat soil' }),
+    Object.freeze({ id: 'juniper-berries', labelDe: 'Juniper berry', rarity: 'uncommon', medicinal: true, soils: ['poor', 'thin'], habitats: ['dry', 'conifer'], note: 'Poor grassland, heaths and open conifer woods' }),
+    Object.freeze({ id: 'yew-berries', labelDe: 'Yew berry', rarity: 'rare', medicinal: true, soils: ['moderate', 'rich'], habitats: ['conifer', 'ancient'], note: 'Old yew stands; poisonous seeds' }),
+    Object.freeze({ id: 'truffles', labelDe: 'Truffle', rarity: 'rare', medicinal: false, soils: ['rich', 'deep'], habitats: ['broadleaf'], note: 'Under oak and beech, only in old stands' }),
+    Object.freeze({ id: 'chanterelle', labelDe: 'Pfifferling', rarity: 'uncommon', medicinal: false, soils: ['moderate', 'rich'], habitats: ['conifer', 'mixed'], note: 'Summer months in mossy mixed conifer woodland' }),
+    Object.freeze({ id: 'tinder-fungus', labelDe: 'Tinder fungus', rarity: 'rare', medicinal: true, soils: ['moderate', 'rich'], habitats: ['broadleaf', 'ancient'], note: 'On old birches and beeches' }),
+    Object.freeze({ id: 'wild-strawberry', labelDe: 'Wild strawberry', rarity: 'common', medicinal: true, soils: ['moderate', 'rich'], habitats: ['edge', 'clearing'], note: 'Clearings and sunny forest edges' }),
 ]);
 
 const SOIL_BY_ID = Object.freeze(Object.fromEntries(TREE_SOIL_GRADES.map(entry => [entry.id, entry])));
@@ -201,10 +201,10 @@ function gradeFor(value) {
 }
 
 function altitudeBandFor(height) {
-    if (height >= 0.82) return { id: 'subalpine', label: 'Subalpine', labelDe: 'Subalpin' };
-    if (height >= 0.66) return { id: 'montane', label: 'Montane', labelDe: 'Montan' };
-    if (height >= 0.45) return { id: 'hill', label: 'Hill country', labelDe: 'Hügelland' };
-    return { id: 'lowland', label: 'Lowland', labelDe: 'Tiefland' };
+    if (height >= 0.82) return { id: 'subalpine', label: 'Subalpine', labelDe: 'Subalpine' };
+    if (height >= 0.66) return { id: 'montane', label: 'Montane', labelDe: 'Montane' };
+    if (height >= 0.45) return { id: 'hill', label: 'Hill country', labelDe: 'Hill country' };
+    return { id: 'lowland', label: 'Lowland', labelDe: 'Lowland' };
 }
 
 function leafPhaseFor(stand, season) {
@@ -248,7 +248,7 @@ function cohortFitFor(id, stand, soil, altitude, climate) {
 export function treeSiteFitFor(id, stand, soil, altitude, climate) {
     const profile = FOREST_SPECIES[id];
     const traits = treeTraitsFor(id);
-    if (!profile || !traits) return { id, fit: 0, foreign: true, noteDe: 'Unbekannte Art' };
+    if (!profile || !traits) return { id, fit: 0, foreign: true, noteDe: 'Unknown species' };
     const soilFit = (soil?.bias || []).includes(id) ? 1 : 0.48;
     const climateFit = profile.tropical ? climate === 'tropical' : climate !== 'tropical';
     const altitudeFit = altitude?.id === 'subalpine' ? !profile.tropical
@@ -262,8 +262,8 @@ export function treeSiteFitFor(id, stand, soil, altitude, climate) {
         + (altitudeFit ? 0.14 : 0) + (existing ? 0.13 : 0) + humidityFit * 0.08);
     return {
         id, fit: round(fit, 2), foreign: !climateFit || !altitudeFit || fit < 0.45, soilFit, climateFit, altitudeFit, existing,
-        noteDe: !climateFit ? 'Falsche Klimazone' : !altitudeFit ? 'Falsche Höhenstufe'
-            : !soilFit ? 'Boden passt nur bedingt' : existing ? 'Standstypisch' : 'Standortgeeignet',
+        noteDe: !climateFit ? 'Wrong climate zone' : !altitudeFit ? 'Wrong altitude belt'
+            : !soilFit ? 'Soil only partly suits' : existing ? 'Typical of the site' : 'Suited to the site',
     };
 }
 
@@ -390,7 +390,7 @@ function soilFor(stand, density, seed, x, y, records = null) {
         bias: grade.bias,
         effect: {
             humus: round(humusDelta, 3), compaction: round(compactionDelta, 3),
-            labelDe: humusDelta || compactionDelta ? 'Eingriffe wirken auf den Boden' : 'Keine lokale Bodenwirkung',
+            labelDe: humusDelta || compactionDelta ? 'Interventions affect the soil' : 'No local soil effect',
         },
     };
 }
@@ -450,7 +450,7 @@ function plantingSpeciesFor(stand, soil, altitude, climate, records) {
         .filter(id => FOREST_SPECIES[id])
         .map(id => {
             const choice = plantingChoice(id, stand, soil, altitude, climate, true);
-            if (established.some(entry => entry.species === id)) choice.note = 'Bereits gepflanzt';
+            if (established.some(entry => entry.species === id)) choice.note = 'Already planted';
             return choice;
         })
         .sort((a, b) => b.fit - a.fit || a.label.localeCompare(b.label));
@@ -517,12 +517,12 @@ function buildUnderstory(stand, density, seed, x, y, soil, records = null, seaso
     const flowers = clamp01(Math.max(number(stand?.ground?.flowers), number(density?.grass) * 0.16, number(stand?.clearing) * 0.4) * flowerSeason * (1 - snow * 0.7));
     const flowersPresent = flowers > 0.10 || (flowers > 0.04 && density?.habitat === 'flower-meadow');
     const layers = [
-        { id: 'shrubs', label: 'Sträucher', labelDe: 'Sträucher', cover: round(shrubCover, 2), active: shrubCover > 0.12 },
-        { id: 'hedges', label: 'Hecken', labelDe: 'Hecken', cover: round(hedgeCover, 2), active: hedgeCover > 0.04 },
-        { id: 'flowers', label: 'Blumen', labelDe: 'Blumen', cover: round(flowers, 2), active: flowersPresent },
-        { id: 'grasses', label: 'Gräser', labelDe: 'Gräser', cover: round(grasses, 2), active: grasses > 0.12 },
-        { id: 'ferns', label: 'Farne', labelDe: 'Farne', cover: round(ferns, 2), active: ferns > 0.12 },
-        { id: 'herbs', label: 'Kräuter', labelDe: 'Kräuter', cover: round(herbs, 2), active: herbs > 0.10 },
+        { id: 'shrubs', label: 'Shrubs', labelDe: 'Shrubs', cover: round(shrubCover, 2), active: shrubCover > 0.12 },
+        { id: 'hedges', label: 'Hedges', labelDe: 'Hedges', cover: round(hedgeCover, 2), active: hedgeCover > 0.04 },
+        { id: 'flowers', label: 'Flowers', labelDe: 'Flowers', cover: round(flowers, 2), active: flowersPresent },
+        { id: 'grasses', label: 'Grasses', labelDe: 'Grasses', cover: round(grasses, 2), active: grasses > 0.12 },
+        { id: 'ferns', label: 'Ferns', labelDe: 'Ferns', cover: round(ferns, 2), active: ferns > 0.12 },
+        { id: 'herbs', label: 'Herbs', labelDe: 'Herbs', cover: round(herbs, 2), active: herbs > 0.10 },
     ];
 
     const habitat = habitatClassFor(stand);
@@ -568,10 +568,10 @@ function buildUnderstory(stand, density, seed, x, y, soil, records = null, seaso
             note: entry.note,
             present: roll < chance,
             available: roll < chance && (seasonalOpen || availableGoods.has(entry.id)),
-            seasonLabel: roll < chance && (seasonalOpen || availableGoods.has(entry.id)) ? 'Jetzt sammelbar' : 'Außer Saison',
+            seasonLabel: roll < chance && (seasonalOpen || availableGoods.has(entry.id)) ? 'Ready to gather' : 'Out of season',
             chance: round(clamp01(chance), 2),
             densityFit: round(densityNeed * layerNeed, 2),
-            conditionNote: oldGrowth ? 'braucht alten, dichten Bestand' : 'Boden, Licht und Feuchte passen',
+            conditionNote: oldGrowth ? 'needs an old, dense stand' : 'soil, light and moisture suit',
             good: FOREST_GOODS[entry.id] ? entry.id : null,
         };
     }).filter(entry => entry.present);
@@ -581,7 +581,7 @@ function buildUnderstory(stand, density, seed, x, y, soil, records = null, seaso
     const availableCandidate = rarePlants.find(entry => entry.good && (seasonalOpen || availableGoods.has(entry.good)));
     if (availableCandidate) {
         availableCandidate.available = true;
-        availableCandidate.seasonLabel = 'Jetzt sammelbar';
+        availableCandidate.seasonLabel = 'Ready to gather';
     }
     // A rich wood should never read as sterile just because every independent
     // roll missed. Keep the best-fitting site plant as a guaranteed find.
@@ -602,7 +602,7 @@ function buildUnderstory(stand, density, seed, x, y, soil, records = null, seaso
                 note: fallback.note,
                 present: true,
                 available: seasonalOpen || availableGoods.has(fallback.id),
-                seasonLabel: seasonalOpen || availableGoods.has(fallback.id) ? 'Jetzt sammelbar' : 'Außer Saison',
+                seasonLabel: seasonalOpen || availableGoods.has(fallback.id) ? 'Ready to gather' : 'Out of season',
                 chance: 0.2,
                 good: FOREST_GOODS[fallback.id] ? fallback.id : null,
             });
@@ -638,14 +638,14 @@ function fireStateFor(stand, season) {
     return {
         risk: round(risk, 2),
         level: risk > 0.62 ? 'severe' : risk > 0.38 ? 'high' : risk > 0.2 ? 'moderate' : 'low',
-        levelDe: risk > 0.62 ? 'sehr hoch' : risk > 0.38 ? 'hoch' : risk > 0.2 ? 'mäßig' : 'gering',
+        levelDe: risk > 0.62 ? 'very high' : risk > 0.38 ? 'high' : risk > 0.2 ? 'moderate' : 'low',
         burned,
         stage,
         recovering,
         naturalRegeneration: recovering || (stand?.ageClass === 'young' && !burned),
-        note: burned ? 'Brandnarbe; Pionierwuchs und Stockausschlag tragen die Regeneration.'
-            : recovering ? 'Störungsfläche in natürlicher Wiederbewaldung.'
-                : 'Keine aktive Brandfläche an diesem Tile.',
+        note: burned ? 'A burn scar; pioneer growth and coppice shoots carry the regrowth.'
+            : recovering ? 'A disturbed area in natural regrowth.'
+                : 'No active burn area on this tile.',
         season: season.season,
     };
 }
@@ -665,7 +665,7 @@ export function hedgeStateFor(record, year) {
         species: raw.species,
         label: FOREST_SPECIES[raw.species].label,
         age,
-        ageLabel: age < 5 ? 'jung' : age < 18 ? 'tragend' : age < TREE_HEDGE_LIFE_YEARS ? 'reif' : 'überaltert',
+        ageLabel: age < 5 ? 'young' : age < 18 ? 'bearing' : age < TREE_HEDGE_LIFE_YEARS ? 'ripe' : 'overmature',
         health: round(health, 2),
         cover: round(cover, 2),
         dead,
@@ -698,7 +698,7 @@ function cohortTree(cohort, index) {
         label: cohort.label,
         ageClass: cohort.ageClass,
         ageYears: cohort.ageYears,
-        ageLabel: cohort.stage === 'seedling' ? 'Setzling' : ageInfo.labelDe,
+        ageLabel: cohort.stage === 'seedling' ? 'Seedling' : ageInfo.labelDe,
         dead: cohort.dead,
         conifer: Boolean(profile?.conifer),
         form: profile?.form || 'round',
@@ -739,7 +739,7 @@ function managedCohortsFor(stand, records, year, soil, altitude, climate) {
             origin,
             ageYears: Math.round(ageYears),
             stage,
-            stageLabelDe: stage === 'seedling' ? 'Setzling' : stage === 'dead' ? 'stehend abgestorben' : TREE_AGE_CLASSES[ageClass].labelDe,
+            stageLabelDe: stage === 'seedling' ? 'Seedling' : stage === 'dead' ? 'standing deadwood' : TREE_AGE_CLASSES[ageClass].labelDe,
             ageClass,
             dead,
             count: clamp(Math.floor(number(entry.count, 1)), 1, 12),
@@ -780,7 +780,7 @@ function naturalCohortsFor(stand, density, seed, x, y, year, stockRatio, soil, a
             origin: 'natural',
             ageYears: Math.round(ageYears),
             stage,
-            stageLabelDe: stage === 'seedling' ? 'Naturverjüngung' : stage === 'dead' ? 'stehend abgestorben' : TREE_AGE_CLASSES[ageClassForStage(stage)].labelDe,
+            stageLabelDe: stage === 'seedling' ? 'Natural regrowth' : stage === 'dead' ? 'standing dead' : TREE_AGE_CLASSES[ageClassForStage(stage)].labelDe,
             ageClass: ageClassForStage(stage),
             dead,
             count,
@@ -802,14 +802,14 @@ function naturalCohortsFor(stand, density, seed, x, y, year, stockRatio, soil, a
                 origin: 'natural',
                 ageYears: Math.round(number(traits.lifespan) * 0.92),
                 stage: 'dead',
-                stageLabelDe: 'Totholz',
+                stageLabelDe: 'Deadwood',
                 ageClass: 'dead',
                 dead: true,
                 count: 1,
                 health: 0.2,
                 siteFit: 0.5,
                 foreign: false,
-                noteDe: 'stehendes Totholz',
+                noteDe: 'standing deadwood',
                 traits,
             });
         }
@@ -905,7 +905,7 @@ export function prepareTreeVegetationUnderstory(build) {
     if (build.hedge?.active) {
         build.fire.risk = round(clamp01(build.fire.risk - build.hedge.effects.fireBreak * 0.5), 2);
         build.fire.level = build.fire.risk > 0.62 ? 'severe' : build.fire.risk > 0.38 ? 'high' : build.fire.risk > 0.2 ? 'moderate' : 'low';
-        build.fire.levelDe = build.fire.risk > 0.62 ? 'sehr hoch' : build.fire.risk > 0.38 ? 'hoch' : build.fire.risk > 0.2 ? 'mäßig' : 'gering';
+        build.fire.levelDe = build.fire.risk > 0.62 ? 'very high' : build.fire.risk > 0.38 ? 'high' : build.fire.risk > 0.2 ? 'moderate' : 'low';
         build.fire.hedgeProtected = true;
     }
     if (build.understory) {
@@ -966,7 +966,7 @@ export function finishTreeVegetation(build) {
     return {
         version: TREE_VEGETATION_VERSION,
         x: build.x, y: build.y, seed: build.seed, climate: build.climate, dayOfYear: build.dayOfYear,
-        season: build.season.season, seasonLabel: ['Frühling', 'Sommer', 'Herbst', 'Winter'][build.season.season],
+        season: build.season.season, seasonLabel: ['Spring', 'Summer', 'Autumn', 'Winter'][build.season.season],
         forest: build.forest,
         stand: build.stand,
         density: build.density,
@@ -1008,8 +1008,8 @@ export function finishTreeVegetation(build) {
         activeCount: requirements.length,
         implementedCount: TREE_VEGETATION_REQUIREMENTS.length,
         requirementIds: requirements.map(id => '1.3.' + id),
-        summary: (build.canopy.length ? build.canopy.slice(0, 3).map(entry => entry.label).join(' · ') : 'Keine Baumkrone')
-            + ' · ' + build.leafInfo.labelDe + ' · Boden ' + build.soil.score,
+        summary: (build.canopy.length ? build.canopy.slice(0, 3).map(entry => entry.label).join(' · ') : 'No canopy')
+            + ' · ' + build.leafInfo.labelDe + ' · soil ' + build.soil.score,
     };
 }
 

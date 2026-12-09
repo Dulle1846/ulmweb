@@ -1,147 +1,147 @@
-# Langfristige Wald-Systeme, Events, Modding und QA (3.89.0)
+# Long-term forest systems, events, modding and QA (3.89.0)
 
-**Punkte:** `1.2.23.1.271–300` · **Status: implementiert und verdrahtet**  
-**Jahrespass:** einmal pro Jahr in der bestehenden Annual-Maintenance-Kette  
-**Save:** additiv unter `state.forestLegacy`, Schema 15 bleibt unverändert
+**Points:** `1.2.23.1.271–300` · **Status: implemented and wired**  
+**Yearly pass:** once a year in the existing annual maintenance chain  
+**Save:** additive under `state.forestLegacy`, schema 15 stays unchanged
 
-## Was der Spieler sieht
+## What the player sees
 
-Der **Forest Legacy**-Block steht im Forest Atlas unter Waldkultur und Waldkrieg.
-Zehn Provinzwälder zeigen ihren regionalen Waldtyp, Klimadruck, Höhenlage,
-Artencohorten, sechs Gefahrenchroniken, Jahresringe, drei
-Jahrhundert-Projektionen und ihre echten Aktionen. Die Anzeige ist ein Reader
-über denselben Ledger, den die Jahres-Simulation schreibt; sie erzeugt keine
-zweite Karte und keinen zweiten Tick.
+The **Forest Legacy** block sits in the Forest Atlas under forest culture and
+forest war. Ten provincial forests show their regional forest type, climate
+pressure, elevation, species cohorts, six hazard chronicles, growth rings,
+three century projections and their real actions. The display is a reader over
+the same ledger the yearly simulation writes; it creates no second map and no
+second tick.
 
-Jeder Wald ist eine Provinz, nicht ein eigener Waldtyp: Die zehn Regionen
-verwenden die vorhandenen `REGIONAL_FOREST_TYPES`, `REGIONAL_SPECIES`,
-`FOREST_FAUNA` und `FOREST_CULTURE_REGIONS`. Dadurch bleiben die 60
-Waldformationen und ihre bestehenden Ökologie-, Ernte- und Atlas-Pfade die
-einzige Quelle für Holz, Arten und Darstellung.
+Each forest is a province, not its own forest type: the ten regions use the
+existing `REGIONAL_FOREST_TYPES`, `REGIONAL_SPECIES`, `FOREST_FAUNA` and
+`FOREST_CULTURE_REGIONS`. That keeps the 60 forest formations and their
+existing ecology, harvest and atlas paths the only source for timber, species
+and presentation.
 
-## Die 30 Punkte und ihr Live-Verbraucher
+## The 30 points and their live consumer
 
-| Punkt | System | Live-Verbraucher |
+| Point | System | Live consumer |
 |---|---|---|
-| 271 | Waldsukzession über Jahrhunderte | `forestLegacyCentury`, jährlicher Phasenwechsel |
-| 272 | Langsame Klimaverschiebung der Waldtypen | `getClimateDrift`, `region.climateShift`, Typwechsel |
-| 273 | Artenwanderung in kühlere Höhenlagen | `advanceSpeciesMigration` |
-| 274 | Lokales Aussterben von Baum- und Tierarten | `advanceExtinctionRisk` |
-| 275 | Wiederansiedlung verschwundener Arten | `reintroduceForestSpecies` |
-| 276 | Naturschutz als politische Entscheidung | `setForestConservationLaw` |
-| 277 | Schutzgebiete mit eigenen Regeln | `protectForestRegion`, `forestLegacyRegionRules` |
-| 278 | Aufforstung und Wiederbewaldung | `afforestForestRegion`, Baumschule |
-| 279 | Waldbrand als regionales Großereignis | `applyForestHazard("fire")`, `advanceHazards` |
-| 280 | Dürre mit Baumsterben und Ernteausfällen | `applyForestHazard("drought")`, `advanceHazards` |
-| 281 | Stürme mit Windwurf und Trümmern | `applyForestHazard("storm")`, `advanceHazards` |
-| 282 | Insektenkalamitäten in Nadelwäldern | `applyForestHazard("insect")`, `advanceHazards` |
-| 283 | Invasive Arten mit Verdrängung | `applyForestHazard("invasive")`, `advanceHazards` |
-| 284 | Pilzepidemien mit regionalen Wirten | `applyForestHazard("fungus")`, `advanceHazards` |
-| 285 | Samenbanken für bedrohte Waldtypen | `buildForestInstitution("seed-bank")` |
-| 286 | Genbanken und Erhaltungszucht | `buildForestInstitution("gene-bank")` |
-| 287 | Baumschulen für Wiederaufforstung | `buildForestInstitution("nursery")` |
-| 288 | Waldmuseum und Naturkundesammlung | `buildForestInstitution("museum")`, Codex |
-| 289 | Naturdenkmäler und geschützte alte Bäume | `designateForestMonument` |
-| 290 | Jahresringe als Klimaarchiv | `forestLegacyRingArchive` |
-| 291 | Alte Bäume mit eigener Geschichte | `monument.story` im Regionsdetail |
-| 292 | Bürgerwissenschaft für Artenbeobachtung | `fundCitizenScience`, jährliche Beobachtungen |
-| 293 | Modding eigener Waldtypen und Arten | `data-packs.js` `forests`, `forestLegacyModdedTypes` |
-| 294 | Community-Szenarien mit regionalen Wäldern | `scenario.forestType`, `applyScenarioStart` |
-| 295 | Erfolge für Entdeckung und Schutz | `evaluateAchievements`, 8 Achievements |
-| 296 | Codex für Bäume, Tiere und Waldkulturen | `forestLegacyCodex` |
-| 297 | Referenz-Seeds für visuelle/ökologische Tests | `FOREST_LEGACY_REFERENCE_CASES` |
-| 298 | Browser-Tests für jede Waldregion | `tests/browser/forest-legacy-mobile.mjs` |
-| 299 | Langzeit-Soaks für Wachstum und Artenverschiebung | `scripts/forest-legacy-soak.mjs` |
-| 300 | Roadmap-Leitplanken | `FOREST_LEGACY_GUARDRAILS` und Save-/Determinismus-Tests |
+| 271 | Forest succession across centuries | `forestLegacyCentury`, yearly phase change |
+| 272 | Slow climate shift of forest types | `getClimateDrift`, `region.climateShift`, type change |
+| 273 | Species migration into cooler elevations | `advanceSpeciesMigration` |
+| 274 | Local extinction of tree and animal species | `advanceExtinctionRisk` |
+| 275 | Reintroduction of vanished species | `reintroduceForestSpecies` |
+| 276 | Nature conservation as a political decision | `setForestConservationLaw` |
+| 277 | Protected areas with their own rules | `protectForestRegion`, `forestLegacyRegionRules` |
+| 278 | Afforestation and reforestation | `afforestForestRegion`, nursery |
+| 279 | Forest fire as a regional major event | `applyForestHazard("fire")`, `advanceHazards` |
+| 280 | Drought with tree die-off and harvest failure | `applyForestHazard("drought")`, `advanceHazards` |
+| 281 | Storms with windthrow and debris | `applyForestHazard("storm")`, `advanceHazards` |
+| 282 | Insect outbreaks in conifer forests | `applyForestHazard("insect")`, `advanceHazards` |
+| 283 | Invasive species with displacement | `applyForestHazard("invasive")`, `advanceHazards` |
+| 284 | Fungal epidemics with regional hosts | `applyForestHazard("fungus")`, `advanceHazards` |
+| 285 | Seed banks for threatened forest types | `buildForestInstitution("seed-bank")` |
+| 286 | Gene banks and conservation breeding | `buildForestInstitution("gene-bank")` |
+| 287 | Nurseries for reforestation | `buildForestInstitution("nursery")` |
+| 288 | Forest museum and natural history collection | `buildForestInstitution("museum")`, codex |
+| 289 | Natural monuments and protected old trees | `designateForestMonument` |
+| 290 | Growth rings as a climate archive | `forestLegacyRingArchive` |
+| 291 | Old trees with their own history | `monument.story` in the region detail |
+| 292 | Citizen science for species observation | `fundCitizenScience`, yearly observations |
+| 293 | Modding custom forest types and species | `data-packs.js` `forests`, `forestLegacyModdedTypes` |
+| 294 | Community scenarios with regional forests | `scenario.forestType`, `applyScenarioStart` |
+| 295 | Achievements for discovery and protection | `evaluateAchievements`, 8 achievements |
+| 296 | Codex for trees, animals and forest cultures | `forestLegacyCodex` |
+| 297 | Reference seeds for visual/ecological tests | `FOREST_LEGACY_REFERENCE_CASES` |
+| 298 | Browser tests for every forest region | `tests/browser/forest-legacy-mobile.mjs` |
+| 299 | Long-term soaks for growth and species shift | `scripts/forest-legacy-soak.mjs` |
+| 300 | Roadmap guardrails | `FOREST_LEGACY_GUARDRAILS` and save/determinism tests |
 
-## Jahrespass
+## Yearly pass
 
-`updateForestLegacy()` läuft in `ANNUAL_TASKS` genau einmal pro Jahr, nach
-`biomeAtlas`. Er ist idempotent: Ein zweiter Aufruf im selben Jahr ändert
-nichts. Der Pass:
+`updateForestLegacy()` runs in `ANNUAL_TASKS` exactly once a year, after
+`biomeAtlas`. It is idempotent: a second call in the same year changes nothing.
+The pass:
 
-1. verschiebt bei anhaltender Erwärmung den regionalen Waldtyp höchstens alle
-   `shiftYears` Jahre und passt nur die betroffenen Arten an;
-2. bewegt lebende Arten mit dem Klimasignal in höhere Lagen und erhöht dort den
-   Hitzestress;
-3. erhöht Stress und würfelt deterministisch lokales Aussterben; Samen- und
-   Genbanken sichern einen Teil der Fälle;
-4. würfelt ein regionales Großereignis aus den sechs Gefahrentypen, abhängig von
-   Klima, Schutzstatus und seltener Formation;
-5. schreibt Jahresringe, Institutionen, Beobachtungen, Codex und Erfolge;
-6. hält alle Felder begrenzt: 10 Regionen, 8 Arten je Region, 60 Ringe,
-   40 History-Einträge und 80 Aktionen.
+1. shifts the regional forest type at most every `shiftYears` years under
+   sustained warming, and adjusts only the affected species;
+2. moves living species with the climate signal into higher elevations and
+   raises heat stress there;
+3. raises stress and rolls deterministic local extinction; seed and gene banks
+   secure part of the cases;
+4. rolls one regional major event from the six hazard types, depending on
+   climate, protection status and rare formation;
+5. writes growth rings, institutions, observations, codex and achievements;
+6. keeps every field bounded: 10 regions, 8 species per region, 60 rings,
+   40 history entries and 80 actions.
 
-Schutzregeln sind echte Regeln, nicht nur Text: Ein Reservat verbietet
-Salvage-Holz, senkt die Gefahrenlast und das Aussterberisiko, erlaubt aber
-Aufforstung, Samen- und Genarbeit. Ein Naturdenkmal schützt den benannten Baum
-und seine Geschichte. Die Naturschutzgesetze kosten Gold und Legitimität und
-sind auf eine Entscheidung pro Jahr begrenzt.
+Protection rules are real rules, not just text: a reserve forbids salvage
+timber, lowers hazard load and extinction risk, but allows afforestation, seed
+and gene work. A natural monument protects the named tree and its history.
+Conservation laws cost gold and legitimacy and are limited to one decision per
+year.
 
-## Aktionen und Kosten
+## Actions and costs
 
-| Aktion | Kosten | Wirkung |
+| Action | Cost | Effect |
 |---|---|---|
-| Samenbank / Genbank / Baumschule / Museum | gestaffelt nach Stufe 1–3 | Bestand, Backup, Setzlinge und Codex wachsen jährlich |
-| Naturschutzgesetz | Gold, teils Legitimität | eine stehende Politik pro Jahr; beeinflusst Risiko und Schutzstatus |
-| Schutzgebiet | 18 Gold | Reserve mit eigenen Regeln und weniger Störung |
-| Aufforstung | 10 Gold, 8 Holz, 8 Setzlinge | +4,5 % Kronendach, weniger Stress, echte Biomasse |
-| Wiederansiedlung | 14 Gold, Seed oder Genmaterial | holt eine lokal ausgestorbene Art zurück |
-| Naturdenkmal | 16 Gold, 6 Holz | benennt einen alten Baum, schützt ihn und schreibt seine Geschichte |
-| Bürgerwissenschaft | 18 / 34 / 58 Gold | mehr Beobachtungen, Codex und geringerer Stress |
+| Seed bank / gene bank / nursery / museum | tiered by level 1–3 | stock, backup, saplings and codex grow each year |
+| Conservation law | gold, sometimes legitimacy | one standing policy per year; affects risk and protection status |
+| Protected area | 18 gold | reserve with its own rules and less disturbance |
+| Afforestation | 10 gold, 8 wood, 8 saplings | +4.5% canopy, less stress, real biomass |
+| Reintroduction | 14 gold, seed or gene material | brings back a locally extinct species |
+| Natural monument | 16 gold, 6 wood | names an old tree, protects it and writes its history |
+| Citizen science | 18 / 34 / 58 gold | more observations, codex and lower stress |
 
-## Modding und Community-Szenarien
+## Modding and community scenarios
 
-Ein lokales Datenpaket darf bis zu sechs `forests` enthalten. Jeder Eintrag hat
-eine ID, einen Namen, Beschreibung, ein bis vier Klimazonen, eine Palette und
-zwei bis acht Arten (mindestens ein Baum). IDs werden mit der Pack-ID
-namensraumt, Längen und Werte begrenzt und gegen ausführbare Felder geprüft.
-Ein Szenario kann mit `forestType` an einen dieser Wälder gebunden werden. Der
-Wald wird beim Start über dieselbe `chooseType`-Auswahl in die erste Provinz
-gesetzt; ohne installiertes Pack bleibt das Szenario ungültig. Es gibt keine
-Plugin-Ausführung, keine URLs und keine DOM-Inhalte.
+A local data pack may contain up to six `forests`. Each entry has an ID, a
+name, a description, one to four climate zones, a palette and two to eight
+species (at least one tree). IDs are namespaced with the pack ID, lengths and
+values are bounded, and executable fields are rejected. A scenario can bind to
+one of these forests with `forestType`. At start the forest is placed into the
+first province through the same `chooseType` selection; without an installed
+pack the scenario stays invalid. There is no plugin execution, no URLs and no
+DOM content.
 
-## Speicher- und Performance-Vertrag
+## Save and performance contract
 
-- `state.forestLegacy` ist optional. Alte Saves ohne den Block laden weiter und
-  erhalten beim nächsten Jahrespass oder beim Öffnen des Atlas einen frischen,
-  deterministischen Ledger.
-- `save-runtime.js` serialisiert und restauriert den Ledger; `save-validation.js`
-  prüft Version, Seed, Regions-IDs, Art-/Ringgrenzen und Institutionen.
-- Kein Per-Frame-, Per-Tick- oder Per-Tile-Aufwand. Der Atlas liest den
-  gespeicherten Ledger; der einzige neue Simulationsaufruf ist der Jahrespass.
-- Alle Zufallsentscheidungen kommen aus `hash32(seed, region, year, species)`
-  und damit aus dem Weltseed, nicht aus `Math.random()`.
+- `state.forestLegacy` is optional. Old saves without the block keep loading
+  and receive a fresh, deterministic ledger on the next yearly pass or when the
+  atlas opens.
+- `save-runtime.js` serialises and restores the ledger; `save-validation.js`
+  checks version, seed, region IDs, species/ring bounds and institutions.
+- No per-frame, per-tick or per-tile cost. The atlas reads the stored ledger;
+  the only new simulation call is the yearly pass.
+- All random decisions come from `hash32(seed, region, year, species)` and thus
+  from the world seed, not from `Math.random()`.
 
-## Verifikation
+## Verification
 
-- `tests/systems/forest-legacy.test.js` — 30-Punkte-Manifest, zehn Regionen,
-  alle sechs Gefahren, Aktionen, Aussterben/Wiederansiedlung, Save-Roundtrip,
-  25-Jahres-Determinismus und 300-Jahres-Soak.
-- `tests/core/data-packs.test.js` — Forest-Validierung, Namensraum, Grenzen,
-  Scenario-Bindung und installierte Wälder.
-- `tests/systems/scenario.test.js` — `forestType` über Definition, Start und
-  Normalisierung.
-- `tests/core/save-validation.test.js` — optionaler Ledger und alte Saves.
-- `tests/browser/forest-legacy-mobile.mjs` — responsive Spielerpfad für
-  390×844, 820×1180 und 1440×900: alle zehn Regionen geöffnet, 30 Punkte und
-  zehn Jahresringarchive geprüft, alle vier Institutionen und alle acht
-  Aktionen ausgeführt (inklusive Bürgerwissenschaft und Naturdenkmal),
-  Ein-Aktion-pro-Jahr-Sperre, kein horizontaler Overflow, keine Überlappungen,
-  keine abgeschnittenen Ringe und keine Konsolen-/Ladefehler.
-- `npm run test:forest-legacy-soak` — zehn Referenz-Seeds × 300 Jahre.
+- `tests/systems/forest-legacy.test.js` — 30-point manifest, ten regions, all
+  six hazards, actions, extinction/reintroduction, save roundtrip, 25-year
+  determinism and a 300-year soak.
+- `tests/core/data-packs.test.js` — forest validation, namespacing, bounds,
+  scenario binding and installed forests.
+- `tests/systems/scenario.test.js` — `forestType` through definition, start and
+  normalisation.
+- `tests/core/save-validation.test.js` — optional ledger and old saves.
+- `tests/browser/forest-legacy-mobile.mjs` — responsive player path for
+  390×844, 820×1180 and 1440×900: all ten regions opened, 30 points and ten
+  growth-ring archives checked, all four institutions and all eight actions
+  performed (including citizen science and natural monument), one-action-per-
+  year lock, no horizontal overflow, no overlaps, no clipped rings and no
+  console or load errors.
+- `npm run test:forest-legacy-soak` — ten reference seeds × 300 years.
 
-## Leitplanken für neue Waldtypen
+## Guardrails for new forest types
 
-1. Neue Typen bleiben additiv in der gemeinsamen Typquelle; kein paralleles
-   Waldmodell und keine neue Karte.
-2. Jeder neue Typ liefert Klima, Palette und mindestens eine Baumart; fehlende
-   Daten dürfen den Start nicht blockieren.
-3. Keine Per-Frame-Abfrage: Atlas und Inspektor lesen gecachte oder gespeicherte
-   Werte, der Jahrespass bleibt der einzige ökologische Takt.
-4. Neue Ledgerfelder brauchen Defaults, eine Obergrenze, Save-Validierung und
-   einen Test mit einem alten Save ohne das Feld.
-5. Zufall nur aus Weltseed und stabilen Schlüsseln; keine Zeit-, DOM- oder
-   Renderabhängigkeit.
-6. Ein neuer Waldtyp erhält einen Referenz-Seed und einen Browserpfad, bevor er
-   als freigeschaltet gilt.
+1. New types stay additive in the shared type source; no parallel forest model
+   and no new map.
+2. Each new type supplies climate, palette and at least one tree species;
+   missing data must not block the start.
+3. No per-frame query: atlas and inspector read cached or stored values, and
+   the yearly pass stays the only ecological beat.
+4. New ledger fields need defaults, an upper bound, save validation and a test
+   with an old save that lacks the field.
+5. Randomness only from the world seed and stable keys; no time, DOM or render
+   dependency.
+6. A new forest type gets a reference seed and a browser path before it counts
+   as released.
