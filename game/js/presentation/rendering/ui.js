@@ -326,11 +326,25 @@ function renderTrade(container){
     // and the exchange fills in without a long task.
     requestAnimationFrame(()=>{
         if(boardVersion!==tradeBoardVersion)return;
-        // The exchange opens straight onto the partner book. The frontier chart
-        // and three note paragraphs used to mount above it in the same task;
-        // that layout, not the quote math, was the cold-open hitch. The board
-        // still carries every partner, price and BUY/SELL control a player uses.
-        container.innerHTML=header+'<div class="trade-partners" data-trade-partner-list></div>';
+        // The exchange opens with the compact frontier summary, then the
+        // partner book. The three note paragraphs and full history chart used
+        // to mount above it in the same task; that layout, not the quote math,
+        // was the cold-open hitch. The summary still names every surveyed
+        // frontier resource and its stock band.
+        const frontier=getBiomeFrontierSupply();
+        const frontierRows=MARKET_RESOURCES.map(resource=>{
+            const row=frontier.categories?.[resource];
+            if(!row?.known){
+                return '<div class="price-chart-row"><strong>'+resource.toUpperCase()+'</strong><small>NO SURVEYED SUPPLY</small><b>—</b></div>';
+            }
+            const effect=Math.round((Number(row.priceFactor||1)-1)*100);
+            const stock=Math.round(Number(row.cover||0)*100);
+            return '<div class="price-chart-row"><strong>'+resource.toUpperCase()+'</strong><small>'+stock+'% STOCK · '+row.regions+' REGION'+(row.regions===1?'':'S')+' · '+esc(row.band)+'</small><b class="'+(effect>0?'is-up':'')+'">'+(effect>0?'+':'')+effect+'%</b></div>';
+        }).join("");
+        container.innerHTML=header+
+            '<div class="trade-summary"><span>FRONTIER SUPPLY</span><strong>CHARTED BIOMES → NEXT QUOTE</strong></div>'+
+            '<div class="price-chart frontier-supply">'+frontierRows+'</div>'+
+            '<div class="trade-partners" data-trade-partner-list></div>';
         let index=0;
         const appendPartner=()=>{
             if(boardVersion!==tradeBoardVersion)return;

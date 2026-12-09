@@ -213,14 +213,16 @@ tooling is not counted as play.
 
 | Action-window profile | p95 | Long tasks | Longest | Trade open |
 | --- | ---: | ---: | ---: | ---: |
-| Shipped low-end forest setting | 33.3 ms | 9 | 220 ms | **0** |
-| Default forest detail | 33.3 ms | 9 | 217 ms | **0** |
+| Shipped low-end forest setting | 33.3 ms | 7 | 225 ms | **0** |
+| Default forest detail | 33.3 ms | 8 | 292 ms | 64 ms |
 
 The trade-open split removed the earlier ~109 ms task: the board now mounts a
 skeleton, appends one partner per frame, and patches partner stock and stored
-counts in place. The trade-open diagnostic reports **0 long tasks** in both
-profiles. The residual action-window tasks are build-completion and battle-panel
-layout at 4× (nine tasks, 220 ms maximum); they are reported, not excluded. The
+counts in place. The trade-open diagnostic reports **0 long tasks** with the
+low-end forest setting and one **64 ms** residual at default detail. The
+remaining action-window tasks are build-completion and battle-panel layout at
+4× (seven tasks low-end, eight default, 292 ms maximum); they are reported, not
+excluded. The
 frame p95 is 33.3 ms, the two-vsync/30 FPS boundary under the 4× throttle. Both
 runs have no page or console errors.
 
