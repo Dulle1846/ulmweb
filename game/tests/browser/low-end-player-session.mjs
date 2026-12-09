@@ -746,8 +746,9 @@ try {
         await page.waitForTimeout(200);
         await shot("03c-trade-note-" + (index + 1) + "-600x900.png");
     }
-    await preTradePartner.evaluate(element => element.scrollIntoView({ block: "start" }));
-    await page.waitForTimeout(350);
+    await preTradePartner.evaluate(element => element.scrollIntoView({ block: "center" }));
+    // Let content-visibility paint the scrolled partner card before the still.
+    await page.waitForTimeout(800);
     await shot("03-trade-600x900.png");
     await closePanel();
     // The measured window starts before the build delivers and stays open

@@ -213,12 +213,12 @@ tooling is not counted as play.
 
 | Final-commit run | Detail | Chart + notes | p95 | Long tasks | Longest |
 | --- | --- | --- | ---: | ---: | ---: |
-| Low 1 | Shipped low-end forest | Hidden, one note | 33.4 ms | 12 | 400 ms |
-| Low 2 | Shipped low-end forest | Hidden, one note | 49.9 ms | 19 | 417 ms |
-| Low 3 | Shipped low-end forest | Hidden, one note | 33.4 ms | 18 | 367 ms |
-| Default 1 | Default forest detail | **Mounted** | 33.4 ms | 13 | 450 ms |
-| Default 2 | Default forest detail | **Mounted** | 33.3 ms | 10 | 450 ms |
-| Default 3 | Default forest detail | **Mounted** | 33.3 ms | 5 | 300 ms |
+| Low 1 | Shipped low-end forest | Hidden, one note | 33.3 ms | 7 | 317 ms |
+| Low 2 | Shipped low-end forest | Hidden, one note | 33.4 ms | 13 | 433 ms |
+| Low 3 | Shipped low-end forest | Hidden, one note | 33.3 ms | 8 | 283 ms |
+| Default 1 | Default forest detail | **Mounted** | 33.4 ms | 8 | 367 ms |
+| Default 2 | Default forest detail | **Mounted** | 16.8 ms | 7 | 300 ms |
+| Default 3 | Default forest detail | **Mounted** | 33.3 ms | 6 | 317 ms |
 
 The published player-session budget is **p95 ≤ 55 ms and ≤ 50 long tasks**,
 the same numbers in the committed guard and this document. These six runs are
@@ -227,15 +227,15 @@ budget: eleven of the fourteen sit at 33.3–33.4 ms with 5–18 tasks, and thre
 sit at 49.9–50.1 ms with 19–30 tasks. The 50 ms population is run-to-run host
 contention, not a cold-start artefact: it appeared on later runs, and runs
 after it returned to 33 ms. The window loaded **no network resources**, so it is
-not an asset-cache or service-worker cost. The 55 ms ceiling leaves 5.1 ms
-above the slowest observed p95; the 50-task ceiling leaves 20 tasks above the
+not an asset-cache or service-worker cost. The 55 ms ceiling leaves 21.6 ms
+above the slowest observed p95; the 50-task ceiling leaves 37 tasks above the
 slowest observed count.
 
 The exact residual phases across the six final runs are: build wait/window
-start **17 tasks, 123 ms maximum**; build completion **3, 72 ms**; initial trade
-board (notes + chart) **2, 108 ms**; trade partner mount **4, 157 ms**; trade audit
-**6, 82 ms**; diplomacy open **8, 69 ms**; war click **6, 97 ms**; military open
-**3, 63 ms**; battle panel open **14, 204 ms**; battle scroll/wait **12, 305 ms**.
+start **13 tasks, 147 ms maximum**; build completion **1, 84 ms**; initial trade
+board (notes + chart) **1, 97 ms**; trade partner mount **4, 101 ms**; trade audit
+**3, 111 ms**; diplomacy open **2, 52 ms**; war click **1, 51 ms**; military open
+**2, 60 ms**; battle panel open **10, 177 ms**; battle scroll/wait **12, 324 ms**.
 The battle panel and the battle scroll/wait are separate marks, so the long wait
 before the click is not charged to the panel. The real Playwright
 scroll-into-view-then click on BUY is inside every run; no evaluated click is
@@ -249,7 +249,7 @@ SETTLES NOW.` The default is the configuration that ships the chart and notes.
 
 The measured incremental cost of the chart and notes is taken from an action
 window where the trade board rebuilt at the click. The default board added one
-**108 ms** long task at the initial mount (the low-end board has no such task).
+**97–108 ms** long task at the initial mount (the low-end board has no such task).
 From trade click to the chart mark the default took **612 ms**; from chart to
 the first partner **267 ms**; the low-end click to first partner took **146 ms**.
 The incremental cost is therefore one 108 ms task and about **466 ms** of
@@ -268,8 +268,10 @@ the same synchronous mount and is attributed to the phase in which it starts.
 The readable 600×900 evidence is
 `artifacts/player-session-final/final-deployed-low/03-trade-600x900.png`
 (Northmere Guild heading plus `BUY 5 · 13G` / `SELL 5 · 5G`),
-`03c-trade-note-600x900.png` (the visible history-hidden note) and
-`02b-city-completed-600x900.png` (the completed red-roof house, map visible).
+`03b-trade-history-600x900.png` (the readable price-history bars),
+`03c-trade-note-1-600x900.png` and `03c-trade-note-3-600x900.png` (all three
+quote notes) and `02b-city-completed-600x900.png` (the completed red-roof
+house, map visible).
 The earlier deployed build at `046281ee` reported four long tasks up to 79 ms;
 that evidence led to the stock split. The six final-commit runs and all
 screenshots are kept in `artifacts/player-session-final/`, with a single
