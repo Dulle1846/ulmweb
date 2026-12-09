@@ -2,7 +2,7 @@
 // real committed index, breaks one fact and requires a named, non-zero failure.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import test from "node:test";
@@ -12,14 +12,15 @@ const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const SCRIPT = resolve(REPO, "game/scripts/verify-evidence-index.mjs");
 const EVIDENCE = resolve(REPO, "artifacts/player-session-final");
 const DOCS = resolve(REPO, "game/docs/CAMPAIGN_VERIFICATION.md");
-const RUN = "final-aed03-default-1";
+const RUNS = JSON.parse(readFileSync(resolve(EVIDENCE, "summary.json"), "utf8")).runs.map(run => run.run);
+const RUN = RUNS[0];
 
 function makeRoot() {
     const root = mkdtempSync(join(tmpdir(), "kac-evidence-"));
     const evidence = resolve(root, "artifacts/player-session-final");
     mkdirSync(evidence, { recursive: true });
     copyFileSync(resolve(EVIDENCE, "summary.json"), resolve(evidence, "summary.json"));
-    for (const name of ["final-aed03-default-1", "final-aed03-default-2", "final-aed03-default-3", "final-aed03-low-1", "final-aed03-low-2", "final-aed03-low-3"]) {
+    for (const name of RUNS) {
         symlinkSync(resolve(EVIDENCE, name), resolve(evidence, name), "dir");
     }
     symlinkSync(resolve(REPO, "game"), resolve(root, "game"), "dir");
@@ -126,6 +127,27 @@ test("a purchase with the wrong ledger charge fails", () => {
         const dir = materialize(root);
         editJson(resolve(dir, "purchase.json"), data => { data.ledgerGold = 18; });
     }, /ledger 18 gold/);
+});
+
+test("a purchase whose gold balances do not match its delta fails", () => {
+    check(root => {
+        const dir = materialize(root);
+        editJson(resolve(dir, "purchase.json"), data => { data.beforeGold += 1; });
+    }, /gold arithmetic does not reconcile/);
+});
+
+test("a purchase whose settled gold does not match the post-click balance fails", () => {
+    check(root => {
+        const dir = materialize(root);
+        editJson(resolve(dir, "purchase.json"), data => { data.afterGold += 1; });
+    }, /post-click gold does not equal/);
+});
+
+test("a summary phase order that disagrees with the marks fails", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        editJson(file, data => { data.runs[0].phaseOrder = data.runs[0].phaseOrder.slice().reverse(); });
+    }, /summary phaseOrder does not match/);
 });
 
 test("a docs citation to a missing file fails", () => {
