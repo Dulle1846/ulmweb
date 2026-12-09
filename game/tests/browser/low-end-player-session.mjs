@@ -139,6 +139,7 @@ await cdp.send("Performance.enable");
 await cdp.send("Emulation.setCPUThrottlingRate", { rate: CPU_THROTTLE });
 await page.addInitScript(detail => {
     window.__KAC_SESSION = { frames: [], longTasks: [] };
+    window.__KAC_SESSION_TRADE_DETAIL = detail === "default" ? "full" : "compact";
     window.__KAC_TRADE_MARKS = [];
     for (const name of ["kac:trade-notes", "kac:trade-chart"]) {
         window.addEventListener(name, () => window.__KAC_TRADE_MARKS.push({ name: name.slice(4), at: performance.now() }));
@@ -777,11 +778,24 @@ try {
     // partner sale and deposits physical goods; capture the settled board.
     await closePanel();
     await page.evaluate(() => { window.__KAC_TRADE_OPEN_T0 = performance.now(); window.__KAC_TRADE_MARKS = []; });
+    // Re-apply the detail level immediately before the board is built. The
+    // settings loader can replace state.settings after startup, which would
+    // silently skip the chart on a default run.
+    await page.evaluate(async detail => {
+        const { state } = await import("./js/core/state.js");
+        state.settings = Object.assign({}, state.settings, { forestPerformance: detail !== "default" });
+    }, DETAIL);
     // Leave the previous tab first so the trade board is rebuilt for this
     // session. A tab that is already selected keeps the old board, which would
     // bypass the chart/notes mount and make the measurement meaningless.
     await page.locator("#tab-0").click();
     await page.locator("#tab-2").click();
+    // A tab switch can re-apply the saved interface settings. Set the detail
+    // level again before the scheduled trade frame mounts the chart.
+    await page.evaluate(async detail => {
+        const { state } = await import("./js/core/state.js");
+        state.settings = Object.assign({}, state.settings, { forestPerformance: detail !== "default" });
+    }, DETAIL);
     const tradeMark = async name => page.evaluate(name => {
         window.__KAC_TRADE_MARKS.push({ name, at: performance.now() - window.__KAC_TRADE_OPEN_T0 });
     }, name);

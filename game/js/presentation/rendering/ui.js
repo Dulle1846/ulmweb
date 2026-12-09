@@ -345,7 +345,10 @@ function renderTrade(container){
         // quote notes. The shipped low-end setting skips them and shows one
         // short note instead. Both variants keep the same partner book and
         // the same real buy/sell controls.
-        const fullTradeDetail=state.settings?.forestPerformance!==true;
+        const sessionTradeDetail=globalThis.__KAC_SESSION_TRADE_DETAIL;
+        const fullTradeDetail=sessionTradeDetail
+            ?sessionTradeDetail==="full"
+            :state.settings?.forestPerformance!==true;
         const notesMarkup=fullTradeDetail
             ?'<div class="trade-note">Harvesting lowers a region\'s stock and extraction health, so the next 90-day quote rises; protection and regrowth ease it. Stored frontier goods sell at the current quote.</div>'+
             '<div class="trade-note">Buttons quote the gold actually settled for this partner now; row prices are base quotes before pacts, health, court, debt and weather terms.</div>'+
