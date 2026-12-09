@@ -2806,7 +2806,15 @@ try{
     // the controls in a four-row side column. Assert the computed layout, not
     // only the stylesheet text, so a cascade regression cannot hide here.
     await page.setViewportSize({width:600,height:900});
-    await page.waitForTimeout(80);
+    // A fixed timeout can expire before the first frame that applies the new
+    // media query. The failed CI numbers match the base 18 px header padding,
+    // and the actions still ended inside the 600 px viewport, so this was not
+    // an overflow. Wait for fonts and two rendered frames so the assertion
+    // reads settled layout, never a pre-resize style state.
+    await page.evaluate(async()=>{
+        await document.fonts.ready;
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    });
     const smallTabletHeader=await page.evaluate(()=>{
         const topbar=document.querySelector(".topbar").getBoundingClientRect();
         const actionsElement=document.querySelector(".header-actions");
@@ -2824,7 +2832,7 @@ try{
         realmLabel.textContent="The Extremely Long Realm";
         const minimapFrameWidth=document.querySelector(".minimap-frame").getBoundingClientRect().width;
         realmLabel.textContent=originalRealm;
-        return {topbarWidth:topbar.width,actionsWidth:actions.width,actionsLeft:actions.left,actionsRight:actions.right,rows:rows.length,minimapTextGap,minimapFrameWidth,documentWidth:document.documentElement.scrollWidth};
+        return {topbarWidth:topbar.width,actionsWidth:actions.width,actionsLeft:actions.left,actionsRight:actions.right,rows:rows.length,minimapTextGap,minimapFrameWidth,documentWidth:document.documentElement.scrollWidth,topbarPaddingLeft:getComputedStyle(document.querySelector(".topbar")).paddingLeft,media900:matchMedia("(max-width:900px)").matches,fonts:document.fonts.status};
     });
     assert.ok(smallTabletHeader.actionsWidth>=smallTabletHeader.topbarWidth-24,"600px header actions must use the full header row: "+JSON.stringify(smallTabletHeader));
     assert.ok(smallTabletHeader.actionsLeft<=12&&smallTabletHeader.actionsRight>=smallTabletHeader.topbarWidth-12,"600px header actions must start at the left edge and stay inside the header: "+JSON.stringify(smallTabletHeader));
@@ -2832,6 +2840,7 @@ try{
     assert.ok(smallTabletHeader.minimapTextGap>=2,"600px minimap label and realm must not touch: "+JSON.stringify(smallTabletHeader));
     assert.ok(smallTabletHeader.minimapFrameWidth<=180,"600px minimap frame must stay compact for a long realm name: "+JSON.stringify(smallTabletHeader));
     assert.ok(smallTabletHeader.documentWidth<=601,"600px header must not create horizontal overflow: "+JSON.stringify(smallTabletHeader));
+    console.log("600 px header proof:",JSON.stringify(smallTabletHeader));
 
     // A 768 px touch tablet gets 44 px targets, which wrap the old side column
     // into three rows even though the same width is fine with a mouse.
