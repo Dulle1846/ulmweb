@@ -126,6 +126,9 @@ export function updateWeather() {
     // weather used to fill the bounded log with duplicate frost and rain rows.
     const seasonName = SEASON_NAMES[seasonalState(state.dayOfYear, climate).season];
     if (state.weather === previousWeather) return;
+    // A spell that starts and never ends read as noise: ten rain starts in one
+    // log page, with no line that says the rain is over. Close the spell first.
+    if (previousWeather === 'rain' && state.weather !== 'rain') addLog('THE RAIN STOPS', '#94a3b8');
     if (state.weather === 'rain') addLog('IT BEGINS TO RAIN', '#22d3ee');
     if (state.weather === 'fog') addLog('FOG SETTLES OVER THE LAND', '#cbd5d1');
     if (state.weather === 'snow') addLog('SNOW FALLS OVER THE LAND', '#e0f2fe');

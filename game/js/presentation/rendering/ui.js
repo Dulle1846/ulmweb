@@ -616,7 +616,7 @@ function renderCardHud(){
         cardPanel?.classList.remove("is-unavailable");
         if(cardPanel&&cardPanel.getAttribute("aria-label")!=="No card selected yet")cardPanel.setAttribute("aria-label","No card selected yet");
         lastCardSprite="";
-        setText("card-icon","—");setText("card-name","NO CARD SELECTED");setText("card-desc","Open the Cards tab to draw a card when you want one.");
+        setText("card-icon","—");setText("card-name","NO CARD SELECTED");setText("card-desc","Open the Cards tab to draw a card when you want one.");const handCount=Array.isArray(state.hand)?state.hand.length:0;setText("card-empty-hint",handCount>0?"Select a card in your hand to inspect its cost, then drag or tap it onto the map.":"Open the Cards tab to draw a card when you want one, then select it to inspect its cost.");
         ["wood","stone","gold","food"].forEach(key=>updateCost("card-cost-"+key,0));
     }
 }
