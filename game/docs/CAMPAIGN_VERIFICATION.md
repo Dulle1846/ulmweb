@@ -213,12 +213,12 @@ tooling is not counted as play.
 
 | Final-commit run | Detail | Chart + notes | p95 | Long tasks | Longest |
 | --- | --- | --- | ---: | ---: | ---: |
-| Low 1 | Shipped low-end forest | Hidden, one note | 33.3 ms | 7 | 317 ms |
-| Low 2 | Shipped low-end forest | Hidden, one note | 33.4 ms | 13 | 433 ms |
-| Low 3 | Shipped low-end forest | Hidden, one note | 33.3 ms | 8 | 283 ms |
-| Default 1 | Default forest detail | **Mounted** | 33.4 ms | 8 | 367 ms |
-| Default 2 | Default forest detail | **Mounted** | 16.8 ms | 7 | 300 ms |
-| Default 3 | Default forest detail | **Mounted** | 33.3 ms | 6 | 317 ms |
+| Low 1 | Shipped low-end forest | Hidden, one note | 33.4 ms | 11 | 383 ms |
+| Low 2 | Shipped low-end forest | Hidden, one note | 50.0 ms | 23 | 283 ms |
+| Low 3 | Shipped low-end forest | Hidden, one note | 33.3 ms | 7 | 400 ms |
+| Default 1 | Default forest detail | **Mounted** | 33.3 ms | 7 | 417 ms |
+| Default 2 | Default forest detail | **Mounted** | 33.4 ms | 14 | 350 ms |
+| Default 3 | Default forest detail | **Mounted** | 33.3 ms | 10 | 367 ms |
 
 The published player-session budget is **p95 ≤ 55 ms and ≤ 50 long tasks**,
 the same numbers in the committed guard and this document. These six runs are
@@ -227,15 +227,17 @@ budget: eleven of the fourteen sit at 33.3–33.4 ms with 5–18 tasks, and thre
 sit at 49.9–50.1 ms with 19–30 tasks. The 50 ms population is run-to-run host
 contention, not a cold-start artefact: it appeared on later runs, and runs
 after it returned to 33 ms. The window loaded **no network resources**, so it is
-not an asset-cache or service-worker cost. The 55 ms ceiling leaves 21.6 ms
-above the slowest observed p95; the 50-task ceiling leaves 37 tasks above the
-slowest observed count.
+not an asset-cache or service-worker cost. The 55 ms ceiling leaves 5 ms above
+the slowest observed p95; the 50-task ceiling leaves 27 tasks above the slowest
+observed count. Each artifact records this same 55/50 budget and a real
+`generatedAt`.
 
 The exact residual phases across the six final runs are: build wait/window
-start **13 tasks, 147 ms maximum**; build completion **1, 84 ms**; initial trade
-board (notes + chart) **1, 97 ms**; trade partner mount **4, 101 ms**; trade audit
-**3, 111 ms**; diplomacy open **2, 52 ms**; war click **1, 51 ms**; military open
-**2, 60 ms**; battle panel open **10, 177 ms**; battle scroll/wait **12, 324 ms**.
+start **17 tasks, 118 ms maximum**; build completion **5, 149 ms**; trade click
+**2, 62 ms**; chart mount **1, 52 ms**; trade partner mount **4, 78 ms**; trade audit
+**2, 79 ms**; buy click **1, 79 ms**; diplomacy open **12, 82 ms**; war click **1, 62 ms**;
+military open **2, 52 ms**; battle panel open **13, 166 ms**; battle scroll/wait
+**12, 301 ms**.
 The battle panel and the battle scroll/wait are separate marks, so the long wait
 before the click is not charged to the panel. The real Playwright
 scroll-into-view-then click on BUY is inside every run; no evaluated click is
@@ -247,16 +249,16 @@ board and one visible note: `PRICE HISTORY AND QUOTE NOTES ARE HIDDEN ON THIS
 LOW-END BOARD TO KEEP THE EXCHANGE FAST. EACH BUTTON STILL SHOWS THE GOLD THAT
 SETTLES NOW.` The default is the configuration that ships the chart and notes.
 
-The measured incremental cost of the chart and notes is taken from an action
-window where the trade board rebuilt at the click. The default board added one
-**97–108 ms** long task at the initial mount (the low-end board has no such task).
-From trade click to the chart mark the default took **612 ms**; from chart to
-the first partner **267 ms**; the low-end click to first partner took **146 ms**.
-The incremental cost is therefore one 108 ms task and about **466 ms** of
-additional board-mount time to the first partner. That cost stays inside the
-55 ms p95 ceiling because the mount happens once and the long task is reported,
-not filtered. A second board rebuild can occur on a market rollover; it uses
-the same synchronous mount and is attributed to the phase in which it starts.
+Every final default run mounts the chart and notes fresh after `trade-clicked`
+and before `trade-partner-mounted`. The measured click-to-notes delay is
+**84, 89 and 93 ms**; chart-to-partner is **186, 274 and 183 ms**. The low-end
+click-to-partner delay is **222, 422 and 262 ms**. The default-minus-low
+difference is **+48, −59 and +14 ms**, so the chart and notes add no consistent
+positive time at the board level; their one extra long task is **52 ms** in one
+run, and the busiest partner/card patch is **78 ms** versus **62 ms** low-end.
+That is the measured distribution, not a reused single figure. The default
+setting absorbs the chart and notes inside the same 55 ms p95 budget; the
+low-end setting does not carry them and shows the note.
 
 | Player action | Before | After |
 |---|---|---|
@@ -266,9 +268,9 @@ the same synchronous mount and is attributed to the phase in which it starts.
 | Launch an expedition | no active party | **active party** |
 
 The readable 600×900 evidence is
-`artifacts/player-session-final/final-deployed-low/03-trade-600x900.png`
-(Northmere Guild heading plus `BUY 5 · 13G` / `SELL 5 · 5G`),
-`03b-trade-history-600x900.png` (the readable price-history bars),
+`artifacts/player-session-final/final-1a00-default-1/03-trade-600x900.png`
+(Northmere Guild heading, partner stock and reachable BUY/SELL controls),
+`03b-trade-history-600x900.png` (all three price-history rows: WOOD, STONE and FOOD),
 `03c-trade-note-1-600x900.png` and `03c-trade-note-3-600x900.png` (all three
 quote notes) and `02b-city-completed-600x900.png` (the completed red-roof
 house, map visible).
