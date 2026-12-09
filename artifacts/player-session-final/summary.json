@@ -2,7 +2,7 @@
   {
     "run": "final-aed03-default-1",
     "appCommit": "db1f09e42bd3843a33eb817b78bc0d2b4eec57ca",
-    "evidenceCommit": "EVIDENCE_COMMIT",
+    "evidenceCommit": "c4b9411",
     "host": "https://kings-and-cards.pages.dev",
     "viewport": {
       "width": 600,
@@ -56,7 +56,7 @@
   {
     "run": "final-aed03-default-2",
     "appCommit": "db1f09e42bd3843a33eb817b78bc0d2b4eec57ca",
-    "evidenceCommit": "EVIDENCE_COMMIT",
+    "evidenceCommit": "c4b9411",
     "host": "https://kings-and-cards.pages.dev",
     "viewport": {
       "width": 600,
@@ -110,7 +110,7 @@
   {
     "run": "final-aed03-default-3",
     "appCommit": "db1f09e42bd3843a33eb817b78bc0d2b4eec57ca",
-    "evidenceCommit": "EVIDENCE_COMMIT",
+    "evidenceCommit": "c4b9411",
     "host": "https://kings-and-cards.pages.dev",
     "viewport": {
       "width": 600,
@@ -164,7 +164,7 @@
   {
     "run": "final-aed03-low-1",
     "appCommit": "db1f09e42bd3843a33eb817b78bc0d2b4eec57ca",
-    "evidenceCommit": "EVIDENCE_COMMIT",
+    "evidenceCommit": "c4b9411",
     "host": "https://kings-and-cards.pages.dev",
     "viewport": {
       "width": 600,
@@ -216,7 +216,7 @@
   {
     "run": "final-aed03-low-2",
     "appCommit": "db1f09e42bd3843a33eb817b78bc0d2b4eec57ca",
-    "evidenceCommit": "EVIDENCE_COMMIT",
+    "evidenceCommit": "c4b9411",
     "host": "https://kings-and-cards.pages.dev",
     "viewport": {
       "width": 600,
@@ -268,7 +268,7 @@
   {
     "run": "final-aed03-low-3",
     "appCommit": "db1f09e42bd3843a33eb817b78bc0d2b4eec57ca",
-    "evidenceCommit": "EVIDENCE_COMMIT",
+    "evidenceCommit": "c4b9411",
     "host": "https://kings-and-cards.pages.dev",
     "viewport": {
       "width": 600,

@@ -266,7 +266,7 @@ records the same 19 gold charge. The quote, the treasury delta, the stock delta
 and the ledger reconcile. No store mutation or evaluated click is used.
 
 The measured app commit is **db1f09e** and the evidence packaging commit is
-**EVIDENCE_COMMIT**. They carry the same app runtime; the packaging commit adds
+**c4b9411**. They carry the same app runtime; the packaging commit adds
 only these artifacts, the screenshots, the documented numbers and the test
 harness. The deployed commit hash is reported by `/version.json` on both hosts; it carries this file and the evidence directory.
 The earlier deployed build at `046281ee` reported four long tasks up to 79 ms;

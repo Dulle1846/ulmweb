@@ -1187,3 +1187,5 @@ assert.deepEqual(pageErrors, [], "the player session must not raise page errors"
 assert.deepEqual(consoleErrors, [], "the player session must not raise console errors");
 
 // This harness also proves the phone trade tab: its still and the BUY click share the same control.
+
+// Final proof-package note: the still and the click describe the same frame.
