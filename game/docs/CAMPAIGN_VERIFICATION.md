@@ -259,13 +259,14 @@ rows and the gold BUY buttons with no footer overlap. The partner column is
 taller than 340 px and scrolls inside the tab; the header and the first rows
 remain reachable. The committed `purchase.json` records the Ironvale
 `BUY 5 · 19G` control at x=448, y=512, 62x25 px, clicked through Playwright at
-the pointer after the still, with gold falling from 4,571.07 to 4,561.82. No
-store mutation or evaluated click is used.
+the pointer after the still, with gold falling from 4,571.07 to 4,561.82. The committed receipt records the exact gold change; the test asserts a
+price decrease, not the label total. No store mutation or evaluated click is
+used.
 
 The measured app commit is **aed03d3** and the evidence packaging commit is
 **408f320**. They carry the same app runtime; the packaging commit adds
 only these artifacts, the screenshots, the documented numbers and the test
-harness. The deployed commit is the packaging commit that carries this file.
+harness. The deployed commit hash is reported by `/version.json` on both hosts; it carries this file and the evidence directory.
 The earlier deployed build at `046281ee` reported four long tasks up to 79 ms;
 that evidence led to the stock split. The six final-commit runs and all
 screenshots are kept in `artifacts/player-session-final/`, with a single
