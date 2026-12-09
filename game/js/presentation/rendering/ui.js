@@ -573,7 +573,10 @@ function renderScenarioHud(){
     }
     hud.dataset.status=scenario.status;
     setText("scenario-hud-name",scenario.name.toUpperCase());
-    setText("scenario-hud-progress",(scenario.status==="won"?"COMPLETE":scenario.status==="failed"?"FAILED":scenario.progressLabel)+" · "+scenario.deadlineShort);
+    // The header calendar already shows the current season and year. Name this
+    // one as the deadline, otherwise "16 / 150 food · SPRING · YEAR 2" reads like
+    // the date the player is in and contradicts the calendar beside it.
+    setText("scenario-hud-progress",(scenario.status==="won"?"COMPLETE":scenario.status==="failed"?"FAILED":scenario.progressLabel)+" · DUE "+scenario.deadlineShort);
     const label="Scenario "+scenario.name+": "+scenario.objectiveLabel+" Current "+scenario.progressLabel+", "+scenario.statusLabel+". Open the realm panel.";
     if(hud.getAttribute("aria-label")!==label)hud.setAttribute("aria-label",label);
 }

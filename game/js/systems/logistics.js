@@ -1590,7 +1590,10 @@ function normalizeJob(job) {
     const quantity = cleanQuantity(job.quantity);
     return {
         ...job,
-        id: typeof job.id === "string" ? job.id : "j" + Math.random().toString(36).slice(2),
+        // restoreCity validates first: every job that reaches here already has a
+        // unique string id. A random fallback here would silently break the
+        // determinism the campaign hash depends on, so the id is copied as-is.
+        id: job.id,
         kind: typeof job.kind === "string" ? job.kind : "haul",
         good: GOOD_KEYS.includes(job.good) ? job.good : "logs",
         quantity,
