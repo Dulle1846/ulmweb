@@ -263,7 +263,7 @@ the pointer after the still, with gold falling from 4,571.07 to 4,561.82. No
 store mutation or evaluated click is used.
 
 The measured app commit is **aed03d3** and the evidence packaging commit is
-**EVIDENCE_COMMIT**. They carry the same app runtime; the packaging commit adds
+**408f320**. They carry the same app runtime; the packaging commit adds
 only these artifacts, the screenshots, the documented numbers and the test
 harness. The deployed commit is the packaging commit that carries this file.
 The earlier deployed build at `046281ee` reported four long tasks up to 79 ms;
