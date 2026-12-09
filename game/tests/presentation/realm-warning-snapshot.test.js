@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { resetState, state } from "../../js/core/state.js";
 import { TYPE } from "../../js/core/types.js";
 import { spawnEntity } from "../../js/world/entities.js";
+import { ensureWater } from "../../js/systems/water.js";
 import { getRealmWarningSnapshot } from "../../js/presentation/realm-warning-snapshot.js";
 
 function setup() {
@@ -111,4 +112,93 @@ test("outbreak and raid warnings keep their existing top-bar meaning", () => {
     assert.equal(snapshot.primary.id, "outbreak");
     assert.equal(snapshot.primary.panel, "health");
     assert.equal(find(snapshot.entries, "raid").panel, "military");
+});
+
+test("contaminated source water becomes one actionable water warning", () => {
+    setup();
+    const model = ensureWater();
+    for (const region of Object.values(model.regions)) region.quality = 24;
+    model.revision += 1;
+
+    const snapshot = getRealmWarningSnapshot();
+    const warning = find(snapshot.entries, "water-quality");
+    assert.ok(warning, "a contaminated water ledger must raise the HUD warning");
+    assert.equal(warning.label, "WATER QUALITY · 24");
+    assert.equal(warning.panel, "water", "the warning must open the water works panel");
+    assert.equal(warning.waterDeck, "rivers", "quality is read on the river deck");
+    assert.match(warning.detail, /filters and clean water restore it/);
+
+    for (const region of Object.values(model.regions)) region.quality = 90;
+    model.revision += 1;
+    assert.equal(find(getRealmWarningSnapshot().entries, "water-quality"), null,
+        "a restored source must clear the warning on the next revision");
+});
+
+test("too few wells raise a drinking-water warning that a real well clears", () => {
+    setup();
+    const model = ensureWater();
+    for (const region of Object.values(model.regions)) region.quality = 90;
+    for (let index = 0; index < 8; index += 1) {
+        assert.ok(spawnEntity(10 + index, 12, TYPE.VILLAGER), "the fixture needs living residents");
+    }
+    model.revision += 1;
+
+    const warning = find(getRealmWarningSnapshot().entries, "water-supply");
+    assert.ok(warning, "eight residents without a well cannot cover their drinking water");
+    assert.match(warning.label, /^WATER SUPPLY · 0%$/);
+    assert.equal(warning.panel, "water");
+    assert.equal(warning.waterDeck, "works", "supply is fixed on the works deck");
+    assert.match(warning.detail, /build wells or cisterns/);
+
+    assert.ok(spawnEntity(10, 20, TYPE.WELL), "the fixture needs one completed well");
+    assert.equal(find(getRealmWarningSnapshot().entries, "water-supply"), null,
+        "one well must lift the same residents over the health threshold");
+});
+
+test("an active water event outranks the chronic water readings", () => {
+    setup();
+    const model = ensureWater();
+    for (const region of Object.values(model.regions)) region.quality = 24;
+    model.events.push({
+        id: "surge-proof", kind: "storm-surge", label: "Storm surge",
+        effect: "Salt water is in the lower ward", active: true
+    });
+    model.revision += 1;
+
+    const snapshot = getRealmWarningSnapshot();
+    const warning = find(snapshot.entries, "water-event");
+    assert.ok(warning, "an active surge must be the water warning the player sees");
+    assert.equal(warning.label, "WATER EVENT · STORM SURGE");
+    assert.equal(warning.panel, "water");
+    assert.equal(warning.waterDeck, "overview", "an active event is read on the overview deck");
+    assert.match(warning.detail, /Salt water is in the lower ward/);
+    assert.equal(find(snapshot.entries, "water-quality"), null,
+        "one water source must not fill the inbox with duplicate rows");
+
+    model.events[model.events.length - 1].effect = "The surge is draining through the lower gates";
+    const receded = find(getRealmWarningSnapshot().entries, "water-event");
+    assert.match(receded.detail, /draining through the lower gates/,
+        "a recession that rewrites the effect must refresh the tooltip without a new event");
+});
+
+test("aquifer depletion raises one water-stress warning that a recovered aquifer clears", () => {
+    setup();
+    const model = ensureWater();
+    for (const region of Object.values(model.regions)) {
+        region.quality = 90;
+        region.extraction = 8;
+    }
+    model.revision += 1;
+
+    const warning = find(getRealmWarningSnapshot().entries, "water-stress");
+    assert.ok(warning, "a fully drawn aquifer must reach the HUD");
+    assert.equal(warning.label, "WATER STRESS · 100%");
+    assert.equal(warning.panel, "water");
+    assert.equal(warning.waterDeck, "groundwater", "stress is read on the ground deck");
+    assert.match(warning.detail, /irrigation and filters reduce the draw/);
+
+    for (const region of Object.values(model.regions)) region.extraction = 0;
+    model.revision += 1;
+    assert.equal(find(getRealmWarningSnapshot().entries, "water-stress"), null,
+        "a recovered aquifer must clear the warning on the next revision");
 });

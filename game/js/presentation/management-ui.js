@@ -2609,6 +2609,7 @@ export function setupManagementUI(){
   if(target==="market"){$("tab-2")?.click();return;}
   if(MANAGEMENT_TAB_IDS.has(target)){
    if(target==="chronicle")resetTimelineView(state.year);
+   if(target==="water"&&button.dataset.kacWaterDeck)setWaterTab(button.dataset.kacWaterDeck);
    activePanel=target;render(true);setCommandModalOpen(true);
    if(target==="resources"&&button.dataset.resourceDetail)requestAnimationFrame(()=>document.querySelector('.resource-detail-card[data-resource="'+button.dataset.resourceDetail+'"]')?.scrollIntoView({block:"start",behavior:"smooth"}));
   }
