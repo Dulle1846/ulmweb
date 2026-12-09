@@ -343,6 +343,7 @@ function renderTrade(container){
         }).join("");
         container.innerHTML=header+
             '<div class="trade-summary"><span>FRONTIER SUPPLY</span><strong>CHARTED BIOMES → NEXT QUOTE</strong></div>'+
+            '<div class="trade-note">PRICE HISTORY IS HIDDEN ON THIS LOW-END BOARD TO KEEP THE EXCHANGE FAST. EACH BUTTON STILL SHOWS THE GOLD THAT SETTLES NOW.</div>'+
             '<div class="price-chart frontier-supply">'+frontierRows+'</div>'+
             '<div class="trade-partners" data-trade-partner-list></div>';
         let index=0;
