@@ -204,7 +204,8 @@ style-recalc budgets. Both gated phases report **16.7 ms p95 and 0 long tasks**;
 the open exchange audit reads four partners with no count, quote, availability or label mismatch.
 
 The separate **player run** is a live play session, not the quiet harness. It
-runs the same **600×900 CSS pixels at DPR 2**, 4× CPU and software canvas. Its
+runs the same **600×900 CSS pixels at DPR 2**, 4× CPU and software canvas,
+with the game's low-end forest performance setting enabled. Its
 latest eight-second sample follows a completed build, a settled trade and a
 forest battle: **p95 16.8 ms and 0 long tasks**, with no page or console
 errors. The sample starts only after the final zoom animation and its

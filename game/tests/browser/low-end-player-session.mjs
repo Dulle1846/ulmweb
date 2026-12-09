@@ -131,7 +131,9 @@ await cdp.send("Emulation.setCPUThrottlingRate", { rate: CPU_THROTTLE });
 await page.addInitScript(() => {
     window.__KAC_SESSION = { frames: [], longTasks: [] };
     try {
-        localStorage.setItem("kings-and-cards:settings:v1", JSON.stringify({ renderScale: 0.7, frameLimit: 60 }));
+        // Low-end profile: reduced forest detail is the shipped performance
+        // setting for weak GPUs/CPUs. It keeps the same camera, map and HUD.
+        localStorage.setItem("kings-and-cards:settings:v1", JSON.stringify({ renderScale: 0.7, frameLimit: 60, forestPerformance: true }));
     } catch { /* storage is optional */ }
     const sample = timestamp => {
         if (window.__KAC_SESSION.frames.length < 20000) window.__KAC_SESSION.frames.push(timestamp);
