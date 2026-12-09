@@ -118,7 +118,8 @@
     "test:player-reference": "node tests/browser/player-terrain-reference.mjs",
     "test:webgl-ground": "node tests/browser/webgl-ground-reference.mjs",
     "test:player-night": "node tests/browser/player-night-evidence.mjs",
-    "test:optical-quality": "node tests/browser/optical-quality.mjs"
+    "test:optical-quality": "node tests/browser/optical-quality.mjs",
+    "verify:evidence": "node scripts/verify-evidence-index.mjs"
   },
   "engines": {
     "node": ">=20"

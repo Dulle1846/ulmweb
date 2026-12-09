@@ -28,7 +28,8 @@ const EXCLUDED_GAME_SCRIPTS = new Set([
     "game/scripts/sync-deployment-record.mjs",
     "game/scripts/wait-for-browser-matrix.mjs",
     "game/scripts/release-manifest.mjs",
-    "game/scripts/sync-release-facts.mjs"
+    "game/scripts/sync-release-facts.mjs",
+    "game/scripts/verify-evidence-index.mjs"
 ]);
 const EXCLUDED_METADATA_FILES = new Set([
     "game/release-manifest.json",

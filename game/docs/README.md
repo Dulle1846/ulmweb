@@ -2,6 +2,15 @@
 
 This directory is the working source of truth for the game's technical foundation.
 
+## Start here for current work
+
+- `AGENTS.md` (repository root) — the operating contract for every contributor.
+- [Campaign verification](CAMPAIGN_VERIFICATION.md) — the current shipped proof, budget and limits.
+- `artifacts/player-session-final/summary.json` — the six-run evidence index with commit roles.
+- [AI review playbook](AI_REVIEW_PLAYBOOK.md) — how to use an external reviewer without risking production.
+
+The older registers below are technical history. Check `AGENTS.md` and the current proof register before you trust a status line in them.
+
 ## Scope
 
 For the current development stage, these documents focus on making the existing browser game reliable, understandable, testable, replaceable and extensible. Detailed game vision, player experience and feature design are deliberately out of scope for now.

@@ -48,6 +48,10 @@ jobs:
           node scripts/full-test-summary.mjs "$RUNNER_TEMP/full-test.log" > "$RUNNER_TEMP/full-test-summary.json"
           cat "$RUNNER_TEMP/full-test-summary.json"
 
+      - name: Verify evidence index and docs citations
+        working-directory: game
+        run: npm run verify:evidence
+
       - name: Build runtime-only Pages package
         working-directory: game
         run: npm run build:runtime
