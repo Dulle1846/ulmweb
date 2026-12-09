@@ -783,7 +783,7 @@ try {
         window.__KAC_SESSION.longTasks.length = 0;
         window.__KAC_SESSION.sampledAt = performance.now();
     });
-    await page.waitForTimeout(4000);
+    await page.waitForTimeout(8000);
     let cpuProfile = null;
     if (profiler) {
         const { profile } = await profiler.send("Profiler.stop");

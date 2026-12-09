@@ -126,6 +126,9 @@ test("an unaffordable goods purchase leaves the stores and the ledger untouched"
     openAudit();
     state.resources.gold=0;
     const before=getPhysicalStock("planks");
+    const quote=getGoodTradeQuote("northmere","planks","buy",GOOD_MARKET_LOT);
+    assert.equal(quote.ok,false,"an unaffordable goods quote must be unavailable");
+    assert.equal(quote.reason,"NOT ENOUGH GOLD");
     const result=executeGoodTrade("northmere","planks","buy",GOOD_MARKET_LOT);
     assert.equal(result.ok,false);
     assert.equal(result.reason,"NOT ENOUGH GOLD");

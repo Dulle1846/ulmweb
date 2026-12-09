@@ -336,6 +336,9 @@ function quoteSettlement(partner, resource, direction, quantity, factors) {
     if (direction === "buy") {
         if ((partner.stock[resource]||0) < amount) return {ok:false,reason:"PARTNER OUT OF STOCK"};
         const gold = Math.ceil(price*amount*factors.buyFactor);
+        // The quote is the button's availability. A price the player cannot
+        // pay must not render as an enabled BUY that executeTrade then rejects.
+        if (state.resources.gold < gold) return {ok:false,reason:"NOT ENOUGH GOLD",amount,gold,price};
         return {ok:true,amount,gold,price};
     }
     const gold = Math.floor(price*amount*0.82*factors.sellFactor);
@@ -430,7 +433,9 @@ function quoteGoodSettlement(partner, good, direction, quantity, factors) {
         const stock = Math.max(0, Math.floor(Number(partner.stock[good]) || 0));
         const amount = Math.min(requestedAmount, capacity, stock);
         if (amount <= 0) return {ok:false,reason:capacity <= 0 ? "NO WAREHOUSE SPACE" : "PARTNER OUT OF STOCK"};
-        return {ok:true,amount,gold:Math.ceil(price*amount*factors.buyFactor),price};
+        const gold = Math.ceil(price*amount*factors.buyFactor);
+        if (state.resources.gold < gold) return {ok:false,reason:"NOT ENOUGH GOLD",amount,gold,price};
+        return {ok:true,amount,gold,price};
     }
     const available = getAvailableWarehouseStock(good);
     const amount = available > 0 && available < requestedAmount ? available : requestedAmount;

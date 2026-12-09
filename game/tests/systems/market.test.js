@@ -61,6 +61,9 @@ test("selling clears a fractional remainder below a whole lot",()=>{
 test("trades reject unaffordable purchases without changing resources",()=>{
     state.resources.gold=0;
     const before=state.resources.wood;
+    const quote=getTradeQuote("northmere","wood","buy",5);
+    assert.equal(quote.ok,false,"an unaffordable buy quote must be unavailable");
+    assert.equal(quote.reason,"NOT ENOUGH GOLD");
     const result=executeTrade("northmere","wood","buy",5);
     assert.equal(result.ok,false);
     assert.equal(result.reason,"NOT ENOUGH GOLD");
