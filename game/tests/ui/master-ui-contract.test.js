@@ -559,3 +559,14 @@ test("keyboard focus rings survive legacy outline resets and high contrast",()=>
   assert.ok(componentsCss.includes("outline-width:3px"));
   assert.ok(componentsCss.includes("#command-panel-content:focus-visible{outline-offset:-2px}"));
 });
+test("dynasty states the heir situation in plain words before listing descendants",()=>{
+  const start=management.indexOf("DESCENDANTS & SUCCESSION");
+  assert.ok(start>0);
+  const section=management.slice(start,start+260);
+  assert.match(section,/data-heir-status="/);
+  assert.match(management,/NO HEIR · /);
+  assert.match(management,/no heir is designated, so the crown passes to no one/);
+  assert.match(management,/A royal marriage or a royal birth under DECISIONS keeps the line alive\./);
+  const designated=management.indexOf("is the designated heir");
+  assert.ok(designated>0);
+});

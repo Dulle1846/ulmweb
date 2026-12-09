@@ -1693,6 +1693,7 @@ function dynasty(){
  const h=getRoyalHouse(),king=h.king;
  if(!king)return intro("HOUSE OF THE CROWN","Dynasty & lineage","The family tree is assembled from explicit parent, child and partnership records.")+'<div class="command-note">No living sovereign is currently recorded. Start a campaign or inspect the character dossiers for archived family records.</div>';
  const heirId=h.heir?.personId||"";
+ const heirStatus=heirId?{state:"designated",note:(h.heir?.person?.name||"An heir")+" is the designated heir · age "+Math.floor(Number(h.heir?.person?.ageYears)||0)+". The crown passes to them."}:{state:"none",note:"NO HEIR · "+(king?.person?.name||"The sovereign")+" is "+Math.floor(Number(king?.person?.ageYears)||0)+" years old and no heir is designated, so the crown passes to no one. A royal marriage or a royal birth under DECISIONS keeps the line alive."};
  const visited=new Set(),generations=[];
  let current=[king];
  for(let depth=0;depth<4&&current.length;depth++){
@@ -1720,7 +1721,7 @@ function dynasty(){
  return intro("HOUSE OF THE CROWN","Dynasty & lineage","A multi-generation view of the actual kinship graph. Select any recorded person to open their full dossier.")+
  '<div class="command-section-title">MASTERWORK FURNITURE ARCHIVE · '+number(masterworks.length)+'</div><div class="command-history-list" data-dynasty-masterworks="'+number(masterworks.length)+'">'+masterworkRows+'</div>'+
  '<div class="command-section-title">INTERACTIVE LINEAGE</div>'+lineageGraph(king,heirId)+
- '<div class="command-section-title">DESCENDANTS & SUCCESSION</div><div class="dynasty-tree">'+(generations.join("")||'<p class="command-note">No descendant links are recorded for the current sovereign.</p>')+'</div>'+
+ '<div class="command-section-title">DESCENDANTS & SUCCESSION</div><p class="command-note'+(heirStatus.state==="none"?' dynasty-heir-warning':'')+'" data-heir-status="'+esc(heirStatus.state)+'">'+esc(heirStatus.note)+'</p><div class="dynasty-tree">'+(generations.join("")||'<p class="command-note">No descendant links are recorded for the current sovereign.</p>')+'</div>'+
  '<div class="command-section-title">ROYAL SUCCESSION RECORD</div><div class="command-history-list">'+(history||'<p class="command-note">No royal event has been recorded yet.</p>')+'</div>'+
  '<p class="command-note">Only saved family relationships are drawn. Missing, unknown or unlinked relatives are intentionally not inferred.</p>';
 }

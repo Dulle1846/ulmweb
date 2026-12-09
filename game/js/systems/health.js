@@ -10,6 +10,7 @@ import { addResource } from "./resources.js";
 import { ensurePersonProfile, addPersonMemory } from "./people.js";
 import { getEndeavourModifiers } from "./endeavours.js";
 import { waterDrinkingCoverage, waterQualityScore } from "./water.js";
+import { getCrownWaterCoverage } from "./crown-supply.js";
 
 export const HEALTH_INTERVAL = 20;
 export const HEALTH_HISTORY_LIMIT = 24;
@@ -241,7 +242,12 @@ export function getWaterCoverage() {
     // 1.5: wells, cisterns and filtered supply works carry real drinking water
     // beyond the handful of vanilla Well buildings. The share is capped so a
     // single pumped house never covers a whole city.
-    return clamp(waterWells() * 6 / people + waterDrinkingCoverage() * 0.55, 0, 1);
+    // 1.5: paid crown waterworks are a clean drinking source too. They already
+    // water occupied houses the staffed wells miss in the settlement ledger
+    // (settlement.js), so the same service must reach disease risk here or the
+    // crown pays its watermen for a coverage number nothing reads.
+    const waterworks = getCrownWaterCoverage();
+    return clamp(waterWells() * 6 / people + waterDrinkingCoverage() * 0.55 + waterworks * 0.45, 0, 1);
 }
 
 export function getSanitationScore() {
