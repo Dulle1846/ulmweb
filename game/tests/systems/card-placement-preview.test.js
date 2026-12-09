@@ -2,7 +2,7 @@ import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { state } from "../../js/core/state.js";
 import { TYPE } from "../../js/core/types.js";
-import { CARD_DECK, getCardPlacementPreview } from "../../js/systems/cards.js";
+import { CARD_DECK, getCardPlacementPreview, resolveCardPlacement, cardPlacementReasonText } from "../../js/systems/cards.js";
 import { spawnEntity } from "../../js/world/entities.js";
 
 beforeEach(() => {
@@ -60,6 +60,36 @@ test("the preview rejects footprints outside the world", () => {
 test("no preview is returned when no card is selected", () => {
     state.currentCard = null;
     assert.equal(getCardPlacementPreview(40, 40), null);
+});
+
+test("a crowded tile resolves to the nearest free site instead of a dead end", () => {
+    spawnEntity(40, 40, TYPE.KEEP);
+    const resolved = resolveCardPlacement(40, 40);
+
+    assert.equal(resolved.ok, true);
+    assert.equal(resolved.adjusted, true);
+    assert.notEqual(resolved.tx + ":" + resolved.ty, "40:40");
+    assert.equal(resolved.preview.valid, true);
+    assert.ok(Math.hypot(resolved.tx - 40, resolved.ty - 40) <= 12, "the search stays inside the nearby radius");
+});
+
+test("a free tile is used exactly where the player aimed", () => {
+    const resolved = resolveCardPlacement(30, 30);
+
+    assert.equal(resolved.ok, true);
+    assert.equal(resolved.adjusted, false);
+    assert.equal(resolved.tx, 30);
+    assert.equal(resolved.ty, 30);
+});
+
+test("a card with no free site nearby is refused in plain words", () => {
+    spawnEntity(40, 40, TYPE.KEEP);
+    const resolved = resolveCardPlacement(40, 40, 0);
+
+    assert.equal(resolved.ok, false);
+    assert.equal(resolved.reason, "NO ROOM HERE · USE OPEN GROUND");
+    assert.equal(cardPlacementReasonText("SPACE OCCUPIED"), resolved.reason);
+    assert.match(cardPlacementReasonText("CANNOT AFFORD"), /treasury/i);
 });
 
 test("instant effect cards do not require a free building footprint", () => {

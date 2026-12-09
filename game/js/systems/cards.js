@@ -98,6 +98,32 @@ export function getCardPlacementPreview(tx,ty){
     }
     return {tx,ty,type:card.type,width:size.w,height:size.h,valid:reason===null,reason,kind:card.kind};
 }
+// A tap or drop on a crowded tile must not end the attempt. A new player aims
+// at the settlement wall and every visible tile is taken, so the nearest rings
+// are searched for a site this exact card accepts. The internal reason codes
+// stay stable for the tests and the drag preview; players read plain words.
+// Twelve tiles reach past the royal keep from its own centre, so even a drop
+// on the busiest tile of a new realm finds honest open ground.
+const NEARBY_CARD_RADIUS=12;
+export function cardPlacementReasonText(reason){
+    if(reason==="SPACE OCCUPIED")return "NO ROOM HERE · USE OPEN GROUND";
+    if(reason==="INVALID TERRAIN")return "THIS GROUND CANNOT TAKE THE CARD · TRY DRY LAND";
+    if(reason==="CANNOT AFFORD")return "THE TREASURY CANNOT PAY FOR THIS CARD";
+    return reason||"CANNOT BUILD HERE";
+}
+export function resolveCardPlacement(tx,ty,radius=NEARBY_CARD_RADIUS){
+    const preview=getCardPlacementPreview(tx,ty);
+    if(!preview)return {ok:false,reason:"NO CARD SELECTED"};
+    if(preview.valid)return {ok:true,tx,ty,preview,adjusted:false};
+    if(preview.reason==="SPACE OCCUPIED"&&radius>0){
+        for(let ring=1;ring<=radius;ring++)for(let ox=-ring;ox<=ring;ox++)for(let oy=-ring;oy<=ring;oy++){
+            if(Math.abs(ox)!==ring&&Math.abs(oy)!==ring)continue;
+            const candidate=getCardPlacementPreview(tx+ox,ty+oy);
+            if(candidate?.valid)return {ok:true,tx:tx+ox,ty:ty+oy,preview:candidate,adjusted:true};
+        }
+    }
+    return {ok:false,reason:cardPlacementReasonText(preview.reason),preview};
+}
 function findNearestBuildableTile(cx,cy){
     if(!state.currentCard)return null;
     for(let radius=0;radius<=12;radius++)for(let ox=-radius;ox<=radius;ox++)for(let oy=-radius;oy<=radius;oy++){
@@ -143,12 +169,15 @@ export function placeCurrentCard(targetX,targetY){
     const fallbackY=canvas?Math.floor((camera.y+canvas.height/2)/(TILE_SIZE*state.zoom)):(Number(state.worldH)||WORLD_HEIGHT)/2;
     const requested=Number.isInteger(targetX)&&Number.isInteger(targetY)?{tx:targetX,ty:targetY}:findNearestBuildableTile(fallbackX,fallbackY);
     if(!requested){queueFloater(fallbackX*TILE_SIZE,fallbackY*TILE_SIZE,"NO SPACE NEARBY","#f59e0b");return false;}
-    const {tx,ty}=requested,preview=getCardPlacementPreview(tx,ty);
-    if(!preview?.valid){
-        const message=preview?.reason||"CANNOT BUILD HERE";
-        queueFloater(tx*TILE_SIZE+TILE_SIZE/2,ty*TILE_SIZE,message,message==="CANNOT AFFORD"?"#f43f5e":"#f59e0b");
+    const resolved=getCardPlacementPreview(requested.tx,requested.ty)?.valid
+        ?{ok:true,tx:requested.tx,ty:requested.ty,adjusted:false}
+        :resolveCardPlacement(requested.tx,requested.ty);
+    if(!resolved.ok){
+        queueFloater(requested.tx*TILE_SIZE+TILE_SIZE/2,requested.ty*TILE_SIZE,resolved.reason,
+            resolved.preview?.reason==="CANNOT AFFORD"?"#f43f5e":"#f59e0b");
         return false;
     }
+    const tx=resolved.tx,ty=resolved.ty,nearby=Boolean(resolved.adjusted);
     if(card.kind!=="effect"&&!canSpawnEntity(card.type)){
         queueFloater(tx*TILE_SIZE,ty*TILE_SIZE,"REALM CAPACITY REACHED","#f59e0b");
         return false;
@@ -183,7 +212,8 @@ export function placeCurrentCard(targetX,targetY){
         }
         if(card.kind==="person"&&card.type===TYPE.VILLAGER)normalizeHouseholdAssignments();
         for(let i=0;i<10;i++)queueParticle(tx*TILE_SIZE+rand(0,TILE_SIZE),ty*TILE_SIZE+rand(0,TILE_SIZE),"#fde047",24,rand(-2,2),rand(-3,-0.5),4);
-        queueFloater(tx*TILE_SIZE+TILE_SIZE/2,ty*TILE_SIZE+10,card.kind==="animal"?"RELEASED!":card.unit?"RECRUITED!":"SITE OPENED!","#a3e635");
+        const moved=nearby?" NEARBY":"";
+        queueFloater(tx*TILE_SIZE+TILE_SIZE/2,ty*TILE_SIZE+10,card.kind==="animal"?"RELEASED!"+moved:card.unit?"RECRUITED!"+moved:"SITE OPENED!"+moved,"#a3e635");
         addLog((card.unit||card.kind==="animal"?"RECRUITED ":"CONSTRUCTION BEGUN — ")+card.name,"#a3d6a7","card");
     }
     consumeCurrentCard();return true;

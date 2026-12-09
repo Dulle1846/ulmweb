@@ -2,7 +2,7 @@
 import { WORLD_W,WORLD_H,CELL } from "../core/config.js";
 import { state } from "../core/state.js";
 import { clampCamera,applyZoomDelta,screenToWorld,setZoomLevel,setZoomTarget } from "./camera.js";
-import { placeCurrentCard,skipCard,getCardPlacementPreview,selectCard } from "../systems/cards.js";
+import { placeCurrentCard,skipCard,getCardPlacementPreview,selectCard,resolveCardPlacement,cardPlacementReasonText } from "../systems/cards.js";
 import { resolveEventChoice } from "../systems/events.js";
 import { executeTrade, executeGoodTrade } from "../systems/market.js";
 import { createParticle } from "./rendering/particles.js";
@@ -160,11 +160,20 @@ export function setupInput(){
                 if(placeCurrentCard(preview.tx,preview.ty))showToast("CARD PLACED");
                 else showToast("THE CARD COULD NOT BE PLACED THERE");
             }else if(preview&&preview.reason){
-                // A refused release used to do nothing at all: the card snapped
-                // back and the player had to guess why. Repeat the reason the
-                // drag status already showed.
-                showToast(String(preview.reason).toUpperCase());
-                if(placementStatus){placementStatus.textContent=preview.reason;placementStatus.dataset.valid="false";}
+                // A crowded release is not a dead end: the nearest free site in
+                // reach is used, and the player is told that the card moved.
+                const nearby=preview.reason==="SPACE OCCUPIED"?resolveCardPlacement(preview.tx,preview.ty):null;
+                if(nearby?.ok&&placeCurrentCard(nearby.tx,nearby.ty)){
+                    showToast("SPACE TAKEN · CARD PLACED NEARBY");
+                    if(placementStatus){placementStatus.textContent="CARD PLACED NEARBY";delete placementStatus.dataset.valid;}
+                }else{
+                    // A refused release must name the problem in plain words,
+                    // and point at the DISCARD control that ends the attempt.
+                    const reason=nearby?.ok?"THE CARD COULD NOT BE PLACED THERE":(nearby?.reason||cardPlacementReasonText(preview.reason));
+                    const refusal=state.currentCard?reason+" · DISCARD TO CLEAR IT":reason;
+                    showToast(refusal);
+                    if(placementStatus){placementStatus.textContent=refusal;placementStatus.dataset.valid="false";}
+                }
             }
         }
         endCardDrag();
@@ -182,7 +191,7 @@ export function setupInput(){
             state.cardPreview=getCardPlacementPreview(Math.floor(world.x),Math.floor(world.y));
         }else state.cardPreview=null;
         if(placementStatus){
-            placementStatus.textContent=state.cardPreview?(state.cardPreview.valid?"RELEASE TO BUILD":state.cardPreview.reason):"DROP ON THE WORLD MAP";
+            placementStatus.textContent=state.cardPreview?(state.cardPreview.valid?"RELEASE TO BUILD":cardPlacementReasonText(state.cardPreview.reason)):"DROP ON THE WORLD MAP";
             if(state.cardPreview)placementStatus.dataset.valid=String(state.cardPreview.valid);
             else delete placementStatus.dataset.valid;
         }
@@ -425,16 +434,23 @@ export function setupInput(){
         // same tap that would pan or inspect can place the armed card. Desktop
         // keeps drag-only placement, where both surfaces are visible together.
         if(state.currentCard&&window.matchMedia?.("(max-width: 640px), (pointer: coarse)").matches){
-            const preview=getCardPlacementPreview(tx,ty);
-            if(!preview?.valid){
-                const reason=preview?.reason||"CANNOT BUILD HERE";
+            const resolved=resolveCardPlacement(tx,ty);
+            if(!resolved?.ok){
+                const reason=resolved?.reason||"CANNOT BUILD HERE";
                 showToast(reason);
                 if(placementStatus){placementStatus.textContent=reason;placementStatus.dataset.valid="false";}
                 return;
             }
-            if(placeCurrentCard(tx,ty)){
-                showToast("CARD PLACED");
-                if(placementStatus){placementStatus.textContent="CARD PLACED · SELECT ANOTHER CARD TO PLACE";delete placementStatus.dataset.valid;}
+            if(placeCurrentCard(resolved.tx,resolved.ty)){
+                showToast(resolved.adjusted?"SPACE TAKEN · CARD PLACED NEARBY":"CARD PLACED");
+                if(placementStatus){placementStatus.textContent=(resolved.adjusted?"CARD PLACED NEARBY":"CARD PLACED")+" · SELECT ANOTHER CARD TO PLACE";delete placementStatus.dataset.valid;}
+                renderUI();
+            }else{
+                // A legal tile can still be refused, for example when the stores
+                // moved between the tap and the charge. Say so instead of silence.
+                const refused="THE CARD COULD NOT BE PLACED · TRY ANOTHER SPOT";
+                showToast(refused);
+                if(placementStatus){placementStatus.textContent=refused+" · DISCARD TO CLEAR IT";placementStatus.dataset.valid="false";}
                 renderUI();
             }
             return;
