@@ -211,42 +211,42 @@ four-partner quote/label audit, the construction completion and the battle.
 Screenshots and deep reconciliation run after the window closes, so evidence
 tooling is not counted as play.
 
-| Deployed action run | Detail | p95 | Long tasks | Longest |
+| Final-commit run | Detail | p95 | Long tasks | Longest |
 | --- | --- | ---: | ---: | ---: |
-| 1 | Low-end forest | 33.3 ms | 6 | 317 ms |
-| 2 | Low-end forest | 33.3 ms | 8 | 433 ms |
-| 3 | Low-end forest | 50.0 ms | 30 | 433 ms |
-| 4 (chart restored) | Low-end forest | 33.3 ms | 8 | 350 ms |
-| 1 | Default forest | 33.3 ms | 8 | 383 ms |
-| 2 | Default forest | 33.4 ms | 13 | 317 ms |
-| 3 | Default forest | 50.0 ms | 29 | 500 ms |
-| 4 (chart restored) | Default forest | 33.4 ms | 17 | 417 ms |
+| Low 1 | Shipped low-end forest | 33.4 ms | 9 | 400 ms |
+| Low 2 | Shipped low-end forest | 33.4 ms | 11 | 400 ms |
+| Low 3 | Shipped low-end forest | 33.4 ms | 11 | 400 ms |
+| Default 1 | Default forest detail | 50.0 ms | 25 | 517 ms |
+| Default 2 | Default forest detail | 33.4 ms | 14 | 483 ms |
+| Default 3 | Default forest detail | 33.3 ms | 7 | 283 ms |
 
 The published player-session budget is **p95 ≤ 50.5 ms and ≤ 45 long tasks**,
-the same numbers in the committed guard and this document. Four of the eight
-deployed runs sit at the 33.3 ms/two-vsync boundary with 6–17 tasks. Two sit at
-50 ms with 29–30 tasks. The 50 ms population is run-to-run host contention, not
-a cold-start artefact: it appeared on second and third runs, and later runs
-returned to 33 ms. The action window loaded **no network resources** (the
-resource list is empty), so it is not asset-cache or service-worker cost. The
-outlier adds layout tasks in the build wait (`window-start`, 12 tasks, 171 ms
-maximum) and the battle panel (`battle-open`, 13 tasks, 216 ms maximum).
+the same numbers in the committed guard and this document. These six runs are
+on the final deployed commit. Eight earlier deployed runs also fit the same
+budget: eleven of the fourteen sit at 33.3–33.4 ms with 6–17 tasks, and three
+sit at 50.0–50.1 ms with 25–30 tasks. The 50 ms population is run-to-run host
+contention, not a cold-start artefact: it appeared on later runs, and runs
+after it returned to 33 ms. The window loaded **no network resources**, so it is
+not an asset-cache or service-worker cost.
 
-The exact residual phases are: build wait/layout up to **91 ms**; trade-partner
-mount **71–131 ms**; battle panel open **131–216 ms**; battle click layout
-**216–334 ms**. The trade-open split removed the earlier ~109 ms open task; the
-open diagnostic includes the first partner append. The real Playwright
-scroll-into-view-then-click on BUY is inside every run; no evaluated click is
-used. The 50 ms runs exceed the earlier 33 ms hope but stay inside the published
-budget; they are reported, not hidden. No run has page or console errors.
+The exact residual phases across the six final runs are: build wait/window
+start **20 tasks, 162 ms maximum**; build completion **2, 108 ms**; trade
+partner mount **5, 97 ms**; trade audit **6, 106 ms**; diplomacy open **11, 70 ms**;
+battle panel open **15, 224 ms**; battle scroll/wait **8, 329 ms**; battle click
+layout **7, 348 ms**. The battle panel and the battle scroll/wait are separate
+marks, so the long wait before the click is not charged to the panel. The
+trade-open split removed the earlier ~109 ms open task; the open diagnostic
+includes the first partner append. The real Playwright scroll-into-view-then
+click on BUY is inside every run; no evaluated click is used. No run has page
+or console errors.
 
 The full price-history chart and the three quote notes remain **removed**.
 The compact frontier rows still show surveyed stock and the next-quote effect,
 but a player no longer sees the price-history bars or the three explanatory
 notes. The earlier drop was made to keep the cold trade open small; this pass
 did not re-add them, so their exact cost against this published window is not
-claimed. The loss is stated here and in the trade panel documentation rather
-than hidden.
+claimed. The loss is stated here and in a visible `PRICE HISTORY IS HIDDEN`
+note at the top of the trade panel, rather than hidden.
 
 | Player action | Before | After |
 |---|---|---|
@@ -255,9 +255,12 @@ than hidden.
 | Fight the Northmere forest battle | 0 battles, control 96 | **1 battle, 1 victory, control 100**, 1 wounded |
 | Launch an expedition | no active party | **active party** |
 
-The readable 600×900 evidence is `artifacts/player-session-action-low/03-trade-600x900.png`
-(Northmere Guild heading plus `BUY 5 · 13G` / `SELL 5 · 5G`) and
+The readable 600×900 evidence is
+`artifacts/player-session-final/final-deployed-low/03-trade-600x900.png`
+(Northmere Guild heading plus `BUY 5 · 13G` / `SELL 5 · 5G`),
+`03c-trade-note-600x900.png` (the visible history-hidden note) and
 `02b-city-completed-600x900.png` (the completed red-roof house, map visible).
 The earlier deployed build at `046281ee` reported four long tasks up to 79 ms;
-that evidence led to the stock split. The exact post-deploy repeat for this build
-is kept in `artifacts/player-session-final/`.
+that evidence led to the stock split. The six final-commit runs and all
+screenshots are kept in `artifacts/player-session-final/`, with a single
+`summary.json` index.

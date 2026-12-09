@@ -722,6 +722,12 @@ try {
         await page.waitForTimeout(250);
         await shot("03b-trade-history-600x900.png");
     }
+    const noteNode = page.locator("#tab-content .trade-note").first();
+    if (await noteNode.count().catch(() => 0)) {
+        await noteNode.evaluate(element => element.scrollIntoView({ block: "center" }));
+        await page.waitForTimeout(200);
+        await shot("03c-trade-note-600x900.png");
+    }
     await preTradePartner.evaluate(element => element.scrollIntoView({ block: "start" }));
     await page.waitForTimeout(350);
     await shot("03-trade-600x900.png");
@@ -855,8 +861,9 @@ try {
     const battleTextBefore = await battleButton.innerText().catch(() => "");
     assert.ok(await battleButton.isEnabled(),
         "a declared war and a ready soldier must enable a real forest battle: " + battleTextBefore);
-    await actionMark("battle-clicked");
+    await actionMark("battle-ready");
     await battleButton.click();
+    await actionMark("battle-clicked");
     await page.waitForTimeout(350);
     const battleToast = (await page.locator("#action-toast").innerText().catch(() => "")).trim();
     const casualtyMatch = battleToast.match(/(\d+) WOUNDED · (\d+) FALLEN/);
