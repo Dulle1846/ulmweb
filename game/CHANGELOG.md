@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Release line:** `3.114.0` (the live `/version.json` is authoritative for the deployed commit)
-**Next development line:** `3.114.0-dev`
+**Release line:** `3.115.0` (the live `/version.json` is authoritative for the deployed commit)
+**Next development line:** `3.115.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -12,6 +12,26 @@ This is the canonical release and change record for the game. It is intentionall
 <!-- release-facts:start -->
 _Release facts are not finalized yet. The deploy writes them from `release-manifest.json`._
 <!-- release-facts:end -->
+
+## 3.115.0 — Clean Water, Clear Warnings
+
+The top-bar inbox now speaks for the wells. Contaminated source water raises a
+**WATER QUALITY** warning with the real province reading, and a realm whose
+residents outgrew its wells raises **WATER SUPPLY** with the live coverage
+share. Aquifer depletion and drought surface as **WATER STRESS**, while an
+active flood, surge or contamination event takes the single water slot with its
+own title and note. Every row clicks straight into the water works deck — source
+quality on Rivers, supply on Works, aquifer pressure on Groundwater and an active
+event on the overview — and the same reading is exposed to screen readers
+through the badge's accessible label.
+
+The warning is derived from the existing water ledger, health coverage and
+active events. It creates no saved fields and changes no schema. A bounded
+per-HUD cache keyed by the water revision, calendar, construction and collision
+versions, living residents, completed wells and active event identities keeps the
+province snapshot off every frame and refreshes immediately when a well is
+built, ruined, or a population changes. A realm without a water model stays
+silent rather than creating a ledger just to paint the bar.
 
 ## 3.114.0 — The Goblin Tide
 

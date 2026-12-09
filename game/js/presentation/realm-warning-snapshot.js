@@ -3,13 +3,19 @@
 // called from renderTopStatus(), which the game loop already throttles to the
 // HUD cadence, so no scan happens per frame or per simulation tick.
 import { state } from "../core/state.js";
+import { TYPE } from "../core/types.js";
 import { getRealmDamageSnapshot } from "../systems/building-repair.js";
 import { getRoadConditionSnapshot } from "../systems/roads.js";
 import { getDebtPressure, getFoodCrisisSnapshot } from "../systems/economy-cycle.js";
+import { getWaterCoverage } from "../systems/health.js";
+import { waterRealmSnapshot } from "../systems/water.js";
 
 const DETAIL_LIMIT = 120;
 let cachedRoadKey = "";
 let cachedRoadSnapshot = null;
+let cachedWaterKey = "";
+let cachedWaterModel = null;
+let cachedWaterCondition = null;
 
 function limitText(value) {
     const text = String(value || "").replace(/\s+/g, " ").trim();
@@ -32,6 +38,87 @@ function readRoadCondition() {
         cachedRoadSnapshot = getRoadConditionSnapshot();
     }
     return cachedRoadSnapshot;
+}
+
+// Water quality and well coverage change on construction, population and the
+// annual water pass, not on every frame. Cache the derived risk by those
+// identities so the HUD cadence pays for one bounded snapshot per real change.
+// A missing water model (start screen, unit fixture) stays silent instead of
+// creating a realm-sized province ledger just to paint a warning.
+function readWaterCondition() {
+    if (!state.water) return null;
+    const activeEvents = (Array.isArray(state.water.events) ? state.water.events : [])
+        .filter(event => event && event.active);
+    // Living residents and completed wells both change the health coverage
+    // without changing the entity array length (a death or a ruined well is a
+    // flag, not a removal). Count them in the same bounded pass so a cleared
+    // warning cannot outlive the well it described until the next annual tick.
+    const entities = Array.isArray(state.entities) ? state.entities : [];
+    let population = 0;
+    let wells = 0;
+    for (const entity of entities) {
+        if (!entity || entity.dead) continue;
+        if (entity.type === TYPE.VILLAGER) population += 1;
+        else if (entity.type === TYPE.WELL
+            && !(entity.construction && Number(entity.construction.stage) < 3)) wells += 1;
+    }
+    const key = [state.worldEpoch || 0, state.worldSeed || 0, state.year || 0,
+        state.seasonIndex || 0, Number(state.water.revision) || 0,
+        entities.length, Number(state.city?.constructionVersion) || 0,
+        Number(state.buildingCollisionVersion) || 0, population, wells,
+        activeEvents.length,
+        // The recession rewrites an event's effect during the year without
+        // necessarily bumping the water revision; the tooltip must follow it.
+        activeEvents.map(event => (event.id || "") + ":" + (event.effect || "")).join(",")].join("|");
+    // A fresh game or a loaded realm can start again at the same revision,
+    // calendar and entity counts. The model identity keeps the previous realm's
+    // cached condition from answering for the new water ledger.
+    if (cachedWaterCondition && cachedWaterModel === state.water && cachedWaterKey === key) {
+        return cachedWaterCondition;
+    }
+    const realm = waterRealmSnapshot();
+    cachedWaterModel = state.water;
+    cachedWaterKey = key;
+    cachedWaterCondition = {
+        quality: Math.max(0, Math.min(100, Math.round(Number(realm.quality) || 0))),
+        coverage: getWaterCoverage(),
+        stress: Math.max(0, Math.min(1, Number(realm.groundwaterStress) || 0)),
+        drought: Math.max(0, Math.min(1, Number(realm.drought) || 0)),
+        population,
+        events: activeEvents
+    };
+    return cachedWaterCondition;
+}
+
+function waterWarning(condition) {
+    if (!condition) return null;
+    if (condition.events.length) {
+        const event = condition.events[condition.events.length - 1];
+        const effect = String(event.effect || event.message || "").replace(/\s+/g, " ").trim();
+        return entry("water-event", "WATER EVENT · " + String(event.label || event.kind || "FLOOD").toUpperCase(),
+            condition.events.length + " active · " + (effect || "repair the affected waterworks"), "water",
+            { waterDeck: "overview" });
+    }
+    if (condition.quality < 45) {
+        const detail = ["source quality " + condition.quality];
+        if (condition.population >= 4) detail.push("drinking coverage " + Math.round(condition.coverage * 100) + "%");
+        if (condition.stress >= 0.6) detail.push("groundwater " + Math.round(condition.stress * 100) + "% stressed");
+        return entry("water-quality", "WATER QUALITY · " + condition.quality,
+            detail.join(" · ") + " · filters and clean water restore it", "water",
+            { waterDeck: "rivers" });
+    }
+    if (condition.population >= 6 && condition.coverage < 0.45) {
+        return entry("water-supply", "WATER SUPPLY · " + Math.round(condition.coverage * 100) + "%",
+            condition.population + " residents · build wells or cisterns before sickness spreads", "water",
+            { waterDeck: "works" });
+    }
+    if (condition.stress >= 0.7 || condition.drought >= 0.6) {
+        const pressure = Math.round(Math.max(condition.stress, condition.drought) * 100);
+        return entry("water-stress", "WATER STRESS · " + pressure + "%",
+            "Aquifer depletion · irrigation and filters reduce the draw", "water",
+            { waterDeck: "groundwater" });
+    }
+    return null;
 }
 
 export function getRealmWarningSnapshot() {
@@ -85,6 +172,9 @@ export function getRealmWarningSnapshot() {
         entries.push(entry("structure-damage", "STRUCTURE DAMAGE · " + damage.damaged,
             worst + " · " + damage.missingHp + " HP missing", "buildings"));
     }
+
+    const water = waterWarning(readWaterCondition());
+    if (water) entries.push(water);
 
     const roads = readRoadCondition();
     if (roads.worn > 0) {

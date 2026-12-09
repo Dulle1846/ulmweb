@@ -51,7 +51,8 @@ async function hud() {
             title: button?.title || "",
             aria: button?.getAttribute("aria-label") || "",
             panel: button?.dataset.kacPanel || "",
-            buildCategory: button?.dataset.kacBuildCategory || ""
+            buildCategory: button?.dataset.kacBuildCategory || "",
+            waterDeck: button?.dataset.kacWaterDeck || ""
         };
     });
 }
@@ -90,6 +91,13 @@ try {
         const wall = spawnEntity(30, 30, TYPE.WALL);
         const house = spawnEntity(32, 30, TYPE.HOUSE);
         if (!wall || !house) throw new Error("the proof structures could not be placed");
+        // The proof realm opens with two wells for roughly two dozen residents,
+        // which sits close to the drinking threshold. Add two more real wells so
+        // the structural-warning checks below cannot be polluted by a separate
+        // water-supply warning; the dedicated water proof adds and removes its
+        // own contamination afterwards.
+        const wells = [[34, 30], [36, 30]].map(([x, y]) => spawnEntity(x, y, TYPE.WELL));
+        if (wells.some(well => !well)) throw new Error("the proof wells could not be placed");
         wall.hp = Math.round(wall.maxHp * 0.25);
         house.hp = Math.round(house.maxHp * 0.6);
         renderUI();
@@ -136,6 +144,68 @@ try {
     assert.doesNotMatch(afterRepair.title, /STRUCTURE DAMAGE/);
     assert.equal(afterRepair.panel, "chronicle", "a quiet realm keeps the original inbox target");
 
+    // Contaminated source water is a separate, actionable warning source. Lower
+    // the real province qualities, wait for the badge, follow it into the water
+    // works deck, then restore the source and watch the warning clear.
+    const contaminated = await page.evaluate(async () => {
+        const [{ state }, { ensureWater }, { renderUI }] = await Promise.all([
+            import("./js/core/state.js"),
+            import("./js/systems/water.js"),
+            import("./js/presentation/rendering/ui.js")
+        ]);
+        state.isPaused = true;
+        state.activeEvent = null;
+        const model = ensureWater();
+        model.events = model.events.filter(event => !event.active);
+        for (const region of Object.values(model.regions)) region.quality = 24;
+        model.revision += 1;
+        renderUI();
+        return true;
+    });
+    assert.equal(contaminated, true);
+    await page.waitForFunction(
+        () => document.getElementById("warning-inbox-btn")?.title.includes("WATER QUALITY · 24"),
+        null, { timeout: 15000 }
+    );
+    const withWater = await hud();
+    assert.equal(withWater.panel, "water", "the water warning must open the water works panel");
+    assert.equal(withWater.waterDeck, "rivers", "source quality lives on the Rivers deck");
+    assert.match(withWater.aria, /WATER QUALITY · 24/, "screen readers get the same water reading");
+
+    await page.locator("#warning-inbox-btn").click();
+    await page.locator("#command-modal").waitFor({ state: "visible", timeout: 15000 });
+    await page.waitForFunction(
+        () => document.querySelector("#command-panel-content")?.textContent.includes("WATER, HYDROLOGY AND AQUATIC LAND"),
+        null, { timeout: 15000 }
+    );
+    assert.equal(
+        await page.locator("#command-panel-content [data-water-tab='rivers']").getAttribute("aria-selected"),
+        "true",
+        "the badge must land on the deck that explains the warning, not the first tab"
+    );
+    await page.locator("#command-close").click();
+
+    const restored = await page.evaluate(async () => {
+        const [{ state }, { ensureWater }, { renderUI }] = await Promise.all([
+            import("./js/core/state.js"),
+            import("./js/systems/water.js"),
+            import("./js/presentation/rendering/ui.js")
+        ]);
+        const model = ensureWater();
+        for (const region of Object.values(model.regions)) region.quality = 90;
+        model.revision += 1;
+        renderUI();
+        return true;
+    });
+    assert.equal(restored, true);
+    await page.waitForFunction(
+        () => !document.getElementById("warning-inbox-btn")?.title.includes("WATER QUALITY"),
+        null, { timeout: 15000 }
+    );
+    const afterWater = await hud();
+    assert.doesNotMatch(afterWater.title, /WATER QUALITY/);
+    assert.equal(afterWater.count, "0", "clean source water must leave the inbox quiet again");
+
     const deferred = await page.evaluate(async () => {
         const [{ state }, { renderUI }] = await Promise.all([
             import("./js/core/state.js"),
@@ -176,7 +246,7 @@ try {
     assert.deepEqual(pageErrors, [], "the warning flow must not raise page errors");
     assert.deepEqual(consoleErrors, [], "the warning flow must not raise console errors");
     report.ok = true;
-    console.log(JSON.stringify({ ok: true, withDamage, afterRepair, withIssue }, null, 2));
+    console.log(JSON.stringify({ ok: true, withDamage, afterRepair, withWater, afterWater, withIssue }, null, 2));
 } finally {
     await browser.close();
     server.close();

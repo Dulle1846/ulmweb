@@ -705,7 +705,9 @@ function rebuildDerived(model) {
     // The hydrology key is part of the identity. A new realm can have the same
     // seed, year and revision counters as the previous one in the same process;
     // without the grid key the old flood/pollution lattice would be reused.
-    const key = String(model.revision) + "|" + String(state.worldSeed) + "|" + String(model.year)
+    // worldEpoch changes on every reset/load, so restarting the same seed in
+    // the same process cannot answer from the previous realm's lattice.
+    const key = String(state.worldEpoch || 0) + "|" + String(model.revision) + "|" + String(state.worldSeed) + "|" + String(model.year)
         + "|" + String(state.hydrology?.key || "none") + "|" + String(state.terrainVersion || 0);
     if (derivedCache?.key === key) return derivedCache;
     const tiles = new Map();
@@ -1888,7 +1890,7 @@ function navigationScore(model) {
 export function waterRealmSnapshot() {
     const model = ensureWater();
     ensureLakeState(model);
-    const key = String(model.revision) + "|" + state.year + "|" + state.seasonIndex
+    const key = String(state.worldEpoch || 0) + "|" + String(model.revision) + "|" + state.year + "|" + state.seasonIndex
         + "|" + Math.floor((Number(state.tick) || 0) / 100)
         + "|" + String(state.worldSeed) + "|" + String(state.hydrology?.key || "none");
     if (realmCache?.key === key) return realmCache.snapshot;

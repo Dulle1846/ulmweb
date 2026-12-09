@@ -91,6 +91,9 @@ function renderTopStatus(){
         if(warning.dataset.kacPanel!==target)warning.dataset.kacPanel=target;
         if(warnings.primary?.buildCategory)setAttr(warning,"data-kac-build-category",warnings.primary.buildCategory);
         else warning.removeAttribute("data-kac-build-category");
+        const waterDeck=warnings.primary?.waterDeck;
+        if(waterDeck)warning.dataset.kacWaterDeck=waterDeck;
+        else warning.removeAttribute("data-kac-water-deck");
     }
 }
 function roomEffectValue(value){
