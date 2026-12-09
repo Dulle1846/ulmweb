@@ -737,10 +737,24 @@ try {
     // cache rebuild is fixture setup, not steady play.
     await closePanel();
     await dismiss();
+    // A zoom gesture can still be interpolating after the last panel closes.
+    // Stop the measured window only once that animation and its detail rebuild
+    // are complete; a threshold crossing is a one-time cache cost, not a hitch.
+    await page.waitForFunction(async () => {
+        const { state } = await import("./js/core/state.js");
+        return Math.abs(Number(state.zoom) - Number(state.zoomTarget)) < 0.001;
+    }, null, { timeout: 15000 }).catch(() => {});
     await page.evaluate(async () => {
         const { state } = await import("./js/core/state.js");
         state.isPaused = false;
     });
+    // The camera moved to the construction site and back through several panels.
+    // Wait for the staged terrain-detail build to finish, as the quiet gate does;
+    // otherwise its cache misses look like steady-play frame drops.
+    await page.waitForFunction(async () => {
+        const { isTerrainDetailSettled } = await import("./js/presentation/rendering/terrain.js");
+        return isTerrainDetailSettled();
+    }, null, { timeout: 30000 }).catch(() => {});
     await page.waitForTimeout(4000);
     // Do not start the measured window while a screenshot/cache/GC tail is
     // still landing. Wait for 2.5 s without a new long task, bounded so a
@@ -799,10 +813,20 @@ try {
             paused: state.isPaused,
             lastSimulationMs: state.lastSimulationMs,
             lastDrawMs: state.lastDrawMs,
+            zoom: state.zoom,
+            zoomTarget: state.zoomTarget,
             terrainCacheMisses: state.terrainCacheMisses,
             activeEvent: Boolean(state.activeEvent)
         };
     });
+    // Keep the published low-end contract in the session itself. The quiet
+    // gate enforces the same 33 ms p95 and 0-long-task budget; this run proves
+    // those numbers still hold after a finished build, a trade and a battle.
+    const p95Budget = Number(process.env.SESSION_BUDGET_P95_MS || 33);
+    assert.ok(perf.p95Ms <= p95Budget,
+        "the player session p95 must stay within " + p95Budget + " ms, got " + perf.p95Ms);
+    assert.equal(perf.longTasks, 0,
+        "the player session must record 0 long tasks, got " + perf.longTasks + " (" + perf.longTaskMaxMs + " ms)");
     const final = await stateSnapshot();
     await dismiss();
     await shot("10-live-session-600x900.png");

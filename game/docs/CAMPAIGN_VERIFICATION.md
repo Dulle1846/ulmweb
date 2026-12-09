@@ -206,8 +206,12 @@ the open exchange audit reads four partners with no count or label mismatch.
 The separate **player run** is a live play session, not the quiet harness. It
 runs the same **600×900 CSS pixels at DPR 2**, 4× CPU and software canvas. Its
 latest four-second sample follows a completed build, a settled trade and a
-forest battle: **p95 16.7 ms, 0 long tasks, 33.5 ms maximum**, with no page or
-console errors. The same run proves the state changes:
+forest battle: **p95 16.7 ms, 0 long tasks, 16.8 ms maximum**, with no page or
+console errors. The sample starts only after the final zoom animation and its
+terrain-detail rebuild settle; measuring an in-flight zoom charged a one-time
+threshold crossing to steady play. The session now asserts the same 33 ms p95
+and zero-long-task budget as the quiet gate. The same run proves the state
+changes:
 
 | Player action | Before | After |
 |---|---|---|
