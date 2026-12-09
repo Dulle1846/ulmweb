@@ -1150,8 +1150,13 @@ kbd {padding:4px 6px;border:1px solid rgba(221,190,126,.2);border-radius:5px;bac
 @media(max-width:790px){
     .stats-explorer__total{font-size:19px}
     .stats-explorer__coverage{text-align:left}
-    .stats-explorer__categories{max-height:94px}
-    .stats-explorer__row{grid-template-columns:minmax(0,1fr) minmax(48px,auto);gap:7px;padding:5px 7px}
+    .stats-explorer__categories{max-height:150px}
+    /* Phone targets stay finger sized: the 24px chips measured too small to tap. */
+    .stats-explorer__category{min-height:44px;padding:0 10px;font-size:9px}
+    .stats-explorer__category b{font-size:9px}
+    .stats-explorer__search input{min-height:44px;font-size:11px}
+    .stats-explorer__more{min-height:44px}
+    .stats-explorer__row{grid-template-columns:minmax(0,1fr) minmax(48px,auto);gap:7px;padding:6px 7px}
 }
 
 /* Item lexicon: the realm's material memory. */
