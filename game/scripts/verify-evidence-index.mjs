@@ -5,9 +5,12 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const SCRIPT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const ROOT = process.env.EVIDENCE_ROOT ? resolve(process.env.EVIDENCE_ROOT) : SCRIPT_ROOT;
 const SUMMARY = resolve(ROOT, "artifacts/player-session-final/summary.json");
-const DOCS = resolve(ROOT, "game/docs/CAMPAIGN_VERIFICATION.md");
+const DOCS = process.env.EVIDENCE_DOCS
+    ? resolve(process.env.EVIDENCE_DOCS)
+    : resolve(ROOT, "game/docs/CAMPAIGN_VERIFICATION.md");
 const BUDGET = { p95Ms: 55, longTasks: 50 };
 const failures = [];
 
@@ -122,6 +125,14 @@ if (existsSync(DOCS)) {
             continue;
         }
         if (!existsSync(resolve(ROOT, citation))) fail(`docs cite a missing file: ${citation}`);
+    }
+    for (const match of text.matchAll(/\[[^\]]+\]\(([^)]+)\)/g)) {
+        const target = match[1].trim();
+        if (!target || /^(https?:|mailto:|#)/i.test(target)) continue;
+        const clean = decodeURI(target.split("#")[0].split("?")[0]);
+        if (!clean) continue;
+        const resolved = clean.startsWith("/") ? resolve(ROOT, `.${clean}`) : resolve(dirname(DOCS), clean);
+        if (!existsSync(resolved)) fail(`docs Markdown link does not resolve: ${target}`);
     }
 } else {
     fail("game/docs/CAMPAIGN_VERIFICATION.md is missing");

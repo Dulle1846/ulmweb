@@ -53,6 +53,8 @@ A proof run is valid only when it records all of these:
 
 Keep one summary index. Each entry must come from a run that exists on disk. Do not hand-copy numbers into docs that the artifact does not contain.
 
+`npm test` includes negative fixtures for the evidence gate. They break the index one fact at a time and require a named failure. Do not delete or weaken them.
+
 ### Paths
 
 Every cited path must resolve from the repository root.
@@ -91,6 +93,10 @@ npm run spec:audit
 npm run verify:evidence
 node tests/browser/low-end-player-session.mjs
 ```
+
+`npm test` runs the unit suite, the evidence-gate negative fixtures and the
+syntax check. `verify:evidence` is the gate itself; the fixtures prove that it
+fails when the index breaks.
 
 The player proof reads:
 
