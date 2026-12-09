@@ -1758,6 +1758,8 @@ try {
                 const sell = "SELL " + amount + (quote.sell?.ok ? " · " + quote.sell.gold + "G" : "");
                 if (row.querySelector('[data-trade="buy"]')?.textContent !== buy) issues.push("buy " + resource + " ui=" + row.querySelector('[data-trade="buy"]')?.textContent + " expected=" + buy);
                 if (row.querySelector('[data-trade="sell"]')?.textContent !== sell) issues.push("sell " + resource + " ui=" + row.querySelector('[data-trade="sell"]')?.textContent + " expected=" + sell);
+                if (row.querySelector('[data-trade="buy"]')?.disabled !== !quote.buy?.ok) issues.push("buy availability " + resource);
+                if (row.querySelector('[data-trade="sell"]')?.disabled !== !quote.sell?.ok) issues.push("sell availability " + resource);
             }
             for (const good of MARKET_GOODS) {
                 const quote = entry.goods?.[good];
@@ -1768,6 +1770,8 @@ try {
                 const sell = "SELL " + amount + (quote.sell?.ok ? " · " + quote.sell.gold + "G" : "");
                 if (row.querySelector('[data-trade="buy"]')?.textContent !== buy) issues.push("buy " + good + " ui=" + row.querySelector('[data-trade="buy"]')?.textContent + " expected=" + buy);
                 if (row.querySelector('[data-trade="sell"]')?.textContent !== sell) issues.push("sell " + good + " ui=" + row.querySelector('[data-trade="sell"]')?.textContent + " expected=" + sell);
+                if (row.querySelector('[data-trade="buy"]')?.disabled !== !quote.buy?.ok) issues.push("buy availability " + good);
+                if (row.querySelector('[data-trade="sell"]')?.disabled !== !quote.sell?.ok) issues.push("sell availability " + good);
             }
         });
         return { issues, partners: Object.keys(book).length };

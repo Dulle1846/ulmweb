@@ -268,6 +268,8 @@ async function tradeDomAudit() {
                 const sellExpected = "SELL " + sellQuote.amount + (quote.sell?.ok ? " · " + quote.sell.gold + "G" : "");
                 if (buy?.textContent !== buyExpected) issues.push("buy " + id + " " + resource + ": " + buy?.textContent);
                 if (sell?.textContent !== sellExpected) issues.push("sell " + id + " " + resource + ": " + sell?.textContent);
+                if (!buy || buy.disabled !== !quote.buy?.ok) issues.push("buy availability " + id + " " + resource);
+                if (!sell || sell.disabled !== !quote.sell?.ok) issues.push("sell availability " + id + " " + resource);
             }
             for (const good of MARKET_GOODS) {
                 const quote = entry.goods?.[good];
@@ -277,11 +279,14 @@ async function tradeDomAudit() {
                 const sell = row.querySelector('[data-trade="sell"]');
                 const stored = row.querySelector("[data-trade-stored]")?.textContent;
                 if (stored !== String(getAvailableWarehouseStock(good))) issues.push("stored " + good + ": " + stored + " != " + getAvailableWarehouseStock(good));
+                if (row.dataset.tradeStock !== String(getAvailableWarehouseStock(good))) issues.push("stored data " + good + ": " + row.dataset.tradeStock);
                 const buyExpected = "BUY 5" + (quote.buy?.ok ? " · " + quote.buy.gold + "G" : "");
                 const sellQuote = expectedButton(quote.sell);
                 const sellExpected = "SELL " + sellQuote.amount + (quote.sell?.ok ? " · " + quote.sell.gold + "G" : "");
                 if (buy?.textContent !== buyExpected) issues.push("buy " + id + " " + good + ": " + buy?.textContent + " != " + buyExpected);
                 if (sell?.textContent !== sellExpected) issues.push("sell " + id + " " + good + ": " + sell?.textContent + " != " + sellExpected);
+                if (!buy || buy.disabled !== !quote.buy?.ok) issues.push("buy availability " + id + " " + good);
+                if (!sell || sell.disabled !== !quote.sell?.ok) issues.push("sell availability " + id + " " + good);
             }
         });
         return { issues, gold: Number(state.resources.gold) || 0, partners: Object.keys(book).length };

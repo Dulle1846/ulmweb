@@ -313,8 +313,8 @@ function renderTrade(container){
             const sellLabel=sellQuote.ok?'SELL '+sellAmount+' · '+sellQuote.gold+'G':'SELL 5';
             return '<div class="trade-resource" data-trade-resource="'+resource+'"><div><strong>'+resource.toUpperCase()+'</strong><small>'+
             'BASE '+Number(prices[resource]||1).toFixed(2)+' GOLD · STOCK '+(partner.stock[resource]||0)+'</small></div>'+
-            '<div class="trade-actions"><button data-trade="buy" data-partner="'+partner.id+'" data-resource="'+resource+'" data-quantity="5" title="'+(buyQuote.ok?'Buy 5 '+resource+' for '+buyQuote.gold+' gold':'Buy 5 '+resource)+'">'+buyLabel+'</button>'+
-            '<button data-trade="sell" data-partner="'+partner.id+'" data-resource="'+resource+'" data-quantity="5" title="'+(sellQuote.ok?'Sell '+sellAmount+' '+resource+' for '+sellQuote.gold+' gold':'Sell '+resource)+'">'+sellLabel+'</button></div></div>';
+            '<div class="trade-actions"><button data-trade="buy" data-partner="'+partner.id+'" data-resource="'+resource+'" data-quantity="5"'+(buyQuote.ok?'':' disabled')+' title="'+(buyQuote.ok?'Buy 5 '+resource+' for '+buyQuote.gold+' gold':'Buy 5 '+resource)+'">'+buyLabel+'</button>'+
+            '<button data-trade="sell" data-partner="'+partner.id+'" data-resource="'+resource+'" data-quantity="5"'+(sellQuote.ok?'':' disabled')+' title="'+(sellQuote.ok?'Sell '+sellAmount+' '+resource+' for '+sellQuote.gold+' gold':'Sell '+resource)+'">'+sellLabel+'</button></div></div>';
         }).join("");
         const goodOffers=partnerQuotes.goods||{};
         const goodRows=MARKET_GOODS.map(good=>{
@@ -325,8 +325,8 @@ function renderTrade(container){
             const store=getAvailableWarehouseStock(good);
             return '<div class="trade-resource goods-market-row" data-trade-good="'+good+'" data-trade-stock="'+store+'"><div><strong>'+esc(goodLabel.toUpperCase())+'</strong><small>'+
             'BASE '+Number(prices[good]||1).toFixed(2)+' GOLD · PARTNER '+(partner.stock[good]||0)+' · STORED <span data-trade-stored>'+store+'</span></small></div>'+
-            '<div class="trade-actions"><button data-trade="buy" data-good="'+good+'" data-partner="'+partner.id+'" data-quantity="5" title="'+(buyQuote.ok?'Buy 5 '+esc(goodLabel)+' for '+buyQuote.gold+' gold':'Buy 5 '+esc(goodLabel))+'">BUY 5'+(buyQuote.ok?' · '+buyQuote.gold+'G':'')+'</button>'+
-            '<button data-trade="sell" data-good="'+good+'" data-partner="'+partner.id+'" data-quantity="5" title="'+(sellQuote.ok?'Sell '+sellAmount+' '+esc(goodLabel)+' for '+sellQuote.gold+' gold':'Sell '+esc(goodLabel))+'">SELL '+sellAmount+(sellQuote.ok?' · '+sellQuote.gold+'G':'')+'</button></div></div>';
+            '<div class="trade-actions"><button data-trade="buy" data-good="'+good+'" data-partner="'+partner.id+'" data-quantity="5"'+(buyQuote.ok?'':' disabled')+' title="'+(buyQuote.ok?'Buy 5 '+esc(goodLabel)+' for '+buyQuote.gold+' gold':'Buy 5 '+esc(goodLabel))+'">BUY 5'+(buyQuote.ok?' · '+buyQuote.gold+'G':'')+'</button>'+
+            '<button data-trade="sell" data-good="'+good+'" data-partner="'+partner.id+'" data-quantity="5"'+(sellQuote.ok?'':' disabled')+' title="'+(sellQuote.ok?'Sell '+sellAmount+' '+esc(goodLabel)+' for '+sellQuote.gold+' gold':'Sell '+esc(goodLabel))+'">SELL '+sellAmount+(sellQuote.ok?' · '+sellQuote.gold+'G':'')+'</button></div></div>';
         }).join("");
         return '<article class="trade-partner" data-trade-partner="'+esc(partner.id)+'"><div class="trade-partner-head"><div><strong>'+esc(partner.name)+'</strong>'+
             '<small>'+esc(partner.region)+' · '+esc(partner.specialty)+'</small></div><span class="trade-treasury">✦ '+partner.treasury+' gold</span></div>'+
@@ -353,10 +353,13 @@ function tradeDynamicSignature(){
         +"|"+MARKET_GOODS.map(good=>getAvailableWarehouseStock(good)).join(",");
 }
 
-function setTradeButton(button,label,title){
+function setTradeButton(button,label,title,enabled=true){
     if(!button)return;
     if(button.textContent!==label)button.textContent=label;
     if(button.title!==title)button.title=title;
+    // Availability is part of the quote: a disabled buy must not keep the
+    // previous render's clickable state when gold or partner stock changes.
+    if(button.disabled!==!enabled)button.disabled=!enabled;
 }
 
 let tradeRefreshVersion=0;
@@ -374,10 +377,10 @@ function applyTradePartnerValues(article,entry){
             const sellAmount=sell.ok?String(Number.isInteger(sell.amount)?sell.amount:Number(sell.amount.toFixed(1))):"5";
             setTradeButton(row.querySelector('[data-trade="buy"]'),
                 "BUY 5"+(buy.ok?" · "+buy.gold+"G":""),
-                buy.ok?"Buy 5 "+resource+" for "+buy.gold+" gold":"Buy 5 "+resource);
+                buy.ok?"Buy 5 "+resource+" for "+buy.gold+" gold":"Buy 5 "+resource, buy.ok);
             setTradeButton(row.querySelector('[data-trade="sell"]'),
                 "SELL "+sellAmount+(sell.ok?" · "+sell.gold+"G":""),
-                sell.ok?"Sell "+sellAmount+" "+resource+" for "+sell.gold+" gold":"Sell "+resource);
+                sell.ok?"Sell "+sellAmount+" "+resource+" for "+sell.gold+" gold":"Sell "+resource, sell.ok);
         }
         for(const good of MARKET_GOODS){
             const quote=entry.goods?.[good];
@@ -389,10 +392,10 @@ function applyTradePartnerValues(article,entry){
             const sellAmount=sell.ok?String(Number.isInteger(sell.amount)?sell.amount:Number(sell.amount.toFixed(1))):"5";
             setTradeButton(row.querySelector('[data-trade="buy"]'),
                 "BUY 5"+(buy.ok?" · "+buy.gold+"G":""),
-                buy.ok?"Buy 5 "+goodLabel+" for "+buy.gold+" gold":"Buy 5 "+goodLabel);
+                buy.ok?"Buy 5 "+goodLabel+" for "+buy.gold+" gold":"Buy 5 "+goodLabel, buy.ok);
             setTradeButton(row.querySelector('[data-trade="sell"]'),
                 "SELL "+sellAmount+(sell.ok?" · "+sell.gold+"G":""),
-                sell.ok?"Sell "+sellAmount+" "+goodLabel+" for "+sell.gold+" gold":"Sell "+goodLabel);
+                sell.ok?"Sell "+sellAmount+" "+goodLabel+" for "+sell.gold+" gold":"Sell "+goodLabel, sell.ok);
         }
 }
 
@@ -422,6 +425,7 @@ function renderTradeSummary(){
         if(!label)return;
         const value=String(getAvailableWarehouseStock(row.dataset.tradeGood));
         if(label.textContent!==value)label.textContent=value;
+        if(row.dataset.tradeStock!==value)row.dataset.tradeStock=value;
     });
     const dynamic=tradeDynamicSignature();
     if(dynamic===lastTradeDynamicSignature)return;
