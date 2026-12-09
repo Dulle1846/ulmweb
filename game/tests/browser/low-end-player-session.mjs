@@ -139,6 +139,10 @@ await cdp.send("Performance.enable");
 await cdp.send("Emulation.setCPUThrottlingRate", { rate: CPU_THROTTLE });
 await page.addInitScript(detail => {
     window.__KAC_SESSION = { frames: [], longTasks: [] };
+    window.__KAC_TRADE_MARKS = [];
+    for (const name of ["kac:trade-notes", "kac:trade-chart"]) {
+        window.addEventListener(name, () => window.__KAC_TRADE_MARKS.push({ name: name.slice(4), at: performance.now() }));
+    }
     try {
         // Low-end profile: reduced forest detail is the shipped performance
         // setting for weak GPUs/CPUs. It keeps the same camera, map and HUD.
@@ -210,6 +214,7 @@ async function startActionWindow() {
         window.__KAC_SESSION.longTasks.length = 0;
         window.__KAC_ACTION_STARTED_AT = performance.now();
         window.__KAC_ACTION_MARKS = [];
+        window.__KAC_TRADE_MARKS = [];
     });
 }
 
@@ -236,6 +241,9 @@ async function stopActionWindow() {
             longTaskMaxMs: measured.reduce((max, entry) => Math.max(max, entry.duration), 0),
             longTaskStarts: measured.map(entry => Math.round(entry.start - started)),
             longTaskEntries: measured.map(entry => ({ start: Math.round(entry.start - started), duration: Math.round(entry.duration) })),
+            tradeDetailMarks: (window.__KAC_TRADE_MARKS || [])
+                .filter(entry => entry.at >= started)
+                .map(entry => ({ name: entry.name, at: Math.round(entry.at - started) })),
             marks: (window.__KAC_ACTION_MARKS || []).slice()
         };
     });
@@ -589,6 +597,14 @@ try {
         const { state } = await import("./js/core/state.js");
         return state.hasStarted === true;
     }, null, { timeout: 120000 });
+    // The loaded save carries its own settings record, so the init-script
+    // localStorage value alone does not select the profile. Set the live
+    // setting before the action window so the trade board and renderer use
+    // the same detail level that the evidence reports.
+    await page.evaluate(async detail => {
+        const { state } = await import("./js/core/state.js");
+        state.settings = Object.assign({}, state.settings, { forestPerformance: detail !== "default" });
+    }, DETAIL);
     await page.waitForFunction(async () => {
         const { hasPendingAnnualMaintenance } = await import("./js/simulation/simulation.js");
         return !hasPendingAnnualMaintenance();
@@ -722,11 +738,12 @@ try {
         await page.waitForTimeout(250);
         await shot("03b-trade-history-600x900.png");
     }
-    const noteNode = page.locator("#tab-content .trade-note").first();
-    if (await noteNode.count().catch(() => 0)) {
-        await noteNode.evaluate(element => element.scrollIntoView({ block: "center" }));
+    const noteNodes = page.locator("#tab-content .trade-note");
+    const noteCount = Math.min(3, await noteNodes.count().catch(() => 0));
+    for (let index = 0; index < noteCount; index++) {
+        await noteNodes.nth(index).evaluate(element => element.scrollIntoView({ block: "center" }));
         await page.waitForTimeout(200);
-        await shot("03c-trade-note-600x900.png");
+        await shot("03c-trade-note-" + (index + 1) + "-600x900.png");
     }
     await preTradePartner.evaluate(element => element.scrollIntoView({ block: "start" }));
     await page.waitForTimeout(350);
@@ -760,6 +777,10 @@ try {
     // partner sale and deposits physical goods; capture the settled board.
     await closePanel();
     await page.evaluate(() => { window.__KAC_TRADE_OPEN_T0 = performance.now(); window.__KAC_TRADE_MARKS = []; });
+    // Leave the previous tab first so the trade board is rebuilt for this
+    // session. A tab that is already selected keeps the old board, which would
+    // bypass the chart/notes mount and make the measurement meaningless.
+    await page.locator("#tab-0").click();
     await page.locator("#tab-2").click();
     const tradeMark = async name => page.evaluate(name => {
         window.__KAC_TRADE_MARKS.push({ name, at: performance.now() - window.__KAC_TRADE_OPEN_T0 });
@@ -870,6 +891,8 @@ try {
 
     actionPerf = await stopActionWindow();
     actionPerf.marks = await page.evaluate(() => window.__KAC_ACTION_MARKS.slice());
+    actionPerf.marks.push(...(actionPerf.tradeDetailMarks || []));
+    actionPerf.marks.sort((a, b) => a.at - b.at);
     console.log("ACTION PERF " + JSON.stringify(actionPerf));
     const evidence = await writeActionEvidence(actionPerf, {
         commit: COMMIT,

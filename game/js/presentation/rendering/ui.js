@@ -341,11 +341,32 @@ function renderTrade(container){
             const stock=Math.round(Number(row.cover||0)*100);
             return '<div class="price-chart-row"><strong>'+resource.toUpperCase()+'</strong><small>'+stock+'% STOCK · '+row.regions+' REGION'+(row.regions===1?'':'S')+' · '+esc(row.band)+'</small><b class="'+(effect>0?'is-up':'')+'">'+(effect>0?'+':'')+effect+'%</b></div>';
         }).join("");
+        // The default forest detail carries the full chart and all three
+        // quote notes. The shipped low-end setting skips them and shows one
+        // short note instead. Both variants keep the same partner book and
+        // the same real buy/sell controls.
+        const fullTradeDetail=state.settings?.forestPerformance!==true;
+        const notesMarkup=fullTradeDetail
+            ?'<div class="trade-note">Harvesting lowers a region\'s stock and extraction health, so the next 90-day quote rises; protection and regrowth ease it. Stored frontier goods sell at the current quote.</div>'+
+            '<div class="trade-note">Buttons quote the gold actually settled for this partner now; row prices are base quotes before pacts, health, court, debt and weather terms.</div>'+
+            '<div class="trade-note">GENERAL GOODS are physical stock: buying deposits into an accepting store, selling withdraws only unreserved goods. The goods book records both sides.</div>'
+            :'<div class="trade-note">PRICE HISTORY AND QUOTE NOTES ARE HIDDEN ON THIS LOW-END BOARD TO KEEP THE EXCHANGE FAST. EACH BUTTON STILL SHOWS THE GOLD THAT SETTLES NOW.</div>';
+        const chartMarkup=MARKET_RESOURCES.map(resource=>{
+            const values=state.market?.priceHistory?.[resource]||[prices[resource]];
+            const max=Math.max(...values,1),min=Math.min(...values,0);
+            const bars=values.map(value=>{
+                const height=14+((value-min)/Math.max(0.01,max-min))*34;
+                return '<span class="price-bar" style="height:'+height+'px" title="'+Number(value).toFixed(2)+' gold"></span>';
+            }).join("");
+            return '<div class="price-chart-row"><strong>'+resource.toUpperCase()+'</strong><div class="price-bars">'+bars+'</div><b>'+Number(prices[resource]).toFixed(2)+'</b></div>';
+        }).join("");
         container.innerHTML=header+
             '<div class="trade-summary"><span>FRONTIER SUPPLY</span><strong>CHARTED BIOMES → NEXT QUOTE</strong></div>'+
-            '<div class="trade-note">PRICE HISTORY IS HIDDEN ON THIS LOW-END BOARD TO KEEP THE EXCHANGE FAST. EACH BUTTON STILL SHOWS THE GOLD THAT SETTLES NOW.</div>'+
             '<div class="price-chart frontier-supply">'+frontierRows+'</div>'+
+            '<div data-trade-detail>'+(fullTradeDetail?'':notesMarkup)+'</div>'+
             '<div class="trade-partners" data-trade-partner-list></div>';
+        const detailHost=container.querySelector("[data-trade-detail]");
+        let detailStage=fullTradeDetail?"notes":"partners";
         let index=0;
         const appendPartner=()=>{
             if(boardVersion!==tradeBoardVersion)return;
@@ -355,7 +376,25 @@ function renderTrade(container){
             if(list)list.insertAdjacentHTML("beforeend",tradePartnerMarkup(partner,prices));
             if(index<partners.length)requestAnimationFrame(appendPartner);
         };
-        requestAnimationFrame(appendPartner);
+        const mountDetail=()=>{
+            if(boardVersion!==tradeBoardVersion)return;
+            if(detailStage==="notes"&&detailHost){
+                detailHost.insertAdjacentHTML("beforeend",notesMarkup);
+                window.dispatchEvent(new Event("kac:trade-notes"));
+                detailStage="chart";
+                requestAnimationFrame(mountDetail);
+                return;
+            }
+            if(detailStage==="chart"&&detailHost){
+                detailHost.insertAdjacentHTML("beforeend",'<div class="price-chart">'+chartMarkup+'</div>');
+                window.dispatchEvent(new Event("kac:trade-chart"));
+                detailStage="partners";
+                requestAnimationFrame(mountDetail);
+                return;
+            }
+            requestAnimationFrame(appendPartner);
+        };
+        requestAnimationFrame(mountDetail);
     });
 }
 
