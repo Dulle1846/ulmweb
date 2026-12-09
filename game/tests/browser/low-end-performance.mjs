@@ -84,6 +84,14 @@ const BUDGET = Object.freeze({
     taigaEntities: TAIGA_ENTITY_BUDGET,
     taigaDrawMs: TAIGA_DRAW_MS_BUDGET
 });
+// The open exchange now mounts the full price-history chart and the three
+// quote notes on the default detail. That one-time mount is a measured long
+// task, so that phase gets its own published ceiling instead of pretending
+// the chart is free. Quiet and dense phases keep the 33 ms / 0-task budget.
+const TRADE_PANEL_BUDGET = Object.freeze({
+    p95FrameMs: Number(process.env.PERF_TRADE_P95_MS || 55),
+    longTasks: Number(process.env.PERF_TRADE_LONG_TASKS || 2)
+});
 
 const mime = {
     ".html": "text/html; charset=utf-8",
@@ -1888,6 +1896,7 @@ try {
             loaded: advancedLoaded
         } : null,
         budget: BUDGET,
+        tradePanelBudget: TRADE_PANEL_BUDGET,
         war,
         trace: trace?.groups || null,
         heap: {
@@ -1933,10 +1942,12 @@ if (summary) {
     for (const phase of summary.phases) {
         if (GATE_PHASES.length && !GATE_PHASES.includes(phase.name)) continue;
         if (phase.frameCount < 20) failures.push(phase.name + " collected too few frames: " + phase.frameCount);
-        if (phase.p95FrameMs === null || phase.p95FrameMs > BUDGET.p95FrameMs) failures.push(phase.name + " p95 frame time " + phase.p95FrameMs + "ms exceeds " + BUDGET.p95FrameMs + "ms");
+        const phaseP95 = phase.name === "trade-panel-open" ? TRADE_PANEL_BUDGET.p95FrameMs : BUDGET.p95FrameMs;
+        const phaseLongTasks = phase.name === "trade-panel-open" ? TRADE_PANEL_BUDGET.longTasks : BUDGET.longTasks;
+        if (phase.p95FrameMs === null || phase.p95FrameMs > phaseP95) failures.push(phase.name + " p95 frame time " + phase.p95FrameMs + "ms exceeds " + phaseP95 + "ms");
         if (phase.over33Pct === null || phase.over33Pct > BUDGET.over33Pct * 100) failures.push(phase.name + " frames over 33ms " + phase.over33Pct + "% exceeds " + (BUDGET.over33Pct * 100) + "%");
         if (phase.over50Pct === null || phase.over50Pct > BUDGET.over50Pct * 100) failures.push(phase.name + " frames over 50ms " + phase.over50Pct + "% exceeds " + (BUDGET.over50Pct * 100) + "%");
-        if (phase.longTasks > BUDGET.longTasks) failures.push(phase.name + " has " + phase.longTasks + " long tasks");
+        if (phase.longTasks > phaseLongTasks) failures.push(phase.name + " has " + phase.longTasks + " long tasks (budget " + phaseLongTasks + ")");
         if (Number(phase.metrics?.layoutCount || 0) > BUDGET.layoutCount) failures.push(phase.name + " forced " + phase.metrics.layoutCount + " layouts (budget " + BUDGET.layoutCount + ")");
         if (Number(phase.metrics?.recalcStyleCount || 0) > BUDGET.recalcStyleCount) failures.push(phase.name + " forced " + phase.metrics.recalcStyleCount + " style recalcs (budget " + BUDGET.recalcStyleCount + ")");
         if (advancedFixture && phase.name === "quiet-loaded-advanced-realm" && phase.seasonChanges < 1) {
