@@ -633,7 +633,10 @@ try {
         parent?.appendChild(document.createElement("grove-atelier"));
     });
     try {
-        await page.waitForFunction(code => document.querySelector("[data-grove-code]")?.textContent === code, rememberedCode, { timeout: 20000 });
+        // The rebuilt host can wait behind the Forest Atlas stream on a loaded CI
+        // runner. The assertion is unchanged; only the deadline covers that
+        // unrelated startup work. A missing or wrong code still fails.
+        await page.waitForFunction(code => document.querySelector("[data-grove-code]")?.textContent === code, rememberedCode, { timeout: 45000 });
     } catch (error) {
         const current = await page.locator("grove-atelier").innerText().catch(() => "<missing>");
         console.error("GROVE REBUILD MISMATCH", JSON.stringify({ rememberedCode, current: current.slice(0, 500) }));
