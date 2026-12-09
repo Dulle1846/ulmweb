@@ -1,17 +1,33 @@
 # Kings & Cards — Version and Development History
 
-**Release line:** `3.115.0` (the live `/version.json` is authoritative for the deployed commit)
-**Next development line:** `3.115.0-dev`
+**Release line:** `3.116.0` (the live `/version.json` is authoritative for the deployed commit)
+**Next development line:** `3.116.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
-**Last repository verification:** 2026-12-08 (UTC)
+**Last repository verification:** 2026-12-09 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and authenticated CI links; the browser gate may name an earlier runtime head on a docs-only push.
 
 <!-- release-facts:start -->
 _Release facts are not finalized yet. The deploy writes them from `release-manifest.json`._
 <!-- release-facts:end -->
+
+## 3.116.0 — The Realm Speaks English
+
+The realm now speaks one language. Every remaining German player-facing
+string, tooltip, fallback, heading and comment in the game code and its
+scripts was translated into English, and the documentation, changelog and
+generated spec audit follow the same language. The short royal voice stays;
+ids, save schema, numbers, units and formatting are unchanged.
+
+### Changed
+- The geology, expedition, forest, tree and water panels show English labels
+  and notes, including failure paths such as an exhausted deposit or a full
+  medicine stock.
+- The geological field names, foundation names and soil chemistry notes are
+  English, and the deposit keys keep their old ids.
+- The spec audit is regenerated from the translated requirement text.
 
 ## 3.115.0 — Clean Water, Clear Warnings
 
