@@ -217,7 +217,8 @@ async function runViewport(viewport, index) {
         assert.ok(parcel.speciesOptions.length >= 1, "the parcel must offer a native species choice");
         assert.equal(parcel.gatherDisabled, false, "a wood must offer a real gather action");
         assert.equal(parcel.firebreakDisabled, false, "a wood must offer a firebreak action");
-        assert.match(parcel.soilEffect, /soil/i, "the parcel must name its soil effect in English");
+        assert.equal(parcel.soilEffect, "", "an untouched parcel must not claim a soil intervention");
+        assert.equal(await page.locator("[data-tree-soil-effect] small").innerText(), "SOIL EFFECT", "the parcel must label its soil effect in English");
         assert.ok(parcel.sectionOverflow <= 1, "the 1.3 section must not scroll horizontally: " + parcel.sectionOverflow);
         assert.equal(parcel.documentOverflow, 0, "the page must not scroll horizontally");
         if (viewport.width < 700) assert.ok(parcel.touchTargets.every(size => size >= 44), "44px touch targets: " + parcel.touchTargets);
@@ -251,6 +252,8 @@ async function runViewport(viewport, index) {
                 result: document.querySelector("[data-tree-result]")?.textContent.trim() || "",
             };
         }, parcel.tile);
+        assert.equal(afterFell.soilEffect, "Humus -0.036 · Compaction +0.084",
+            "the felling must report the real English soil intervention");
         assert.equal(afterFell.stumps, 3, "three stumps must be visible in the survey");
         assert.equal(felled.record, 3, "three felled records in the bounded ledger");
         assert.ok(felled.stock < before.stock, "the shared forest stock must fall");

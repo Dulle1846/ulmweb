@@ -813,7 +813,7 @@ function geologyDeckSection() {
     const fossilRows = sample.strata.fossils.length
         ? sample.strata.fossils.map(fossil => '<span class="geology-fossil" data-geology-fossil="' + esc(fossil.id) + '"><b>' + esc(fossil.labelDe) + '</b><small>' + esc(fossil.kind) + ' · ' + esc(fossil.noteDe) + '</small></span>').join('')
         : '<span class="command-note">No fossil is preserved in these layers. Mapping other regions fills the compendium.</span>';
-    const strataPanel = '<div class="command-section-title">STRATA · ' + sample.strata.formationCount + ' FORMATIONEN BIS ' + sample.strata.totalDepthM + ' m</div>' +
+    const strataPanel = '<div class="command-section-title">STRATA · ' + sample.strata.formationCount + ' FORMATIONS TO ' + sample.strata.totalDepthM + ' m</div>' +
         '<div class="geology-strata">' + strataRows + '</div>' +
         '<div class="geology-facts"><span><small>BEDROCK</small><b>' + esc(sample.strata.bedrock) + ' · from ' + sample.strata.bedrockDepthM + ' m</b></span><span><small>AQUIFER</small><b>' + (sample.strata.aquifer ? 'from ' + sample.strata.aquiferDepthM + ' m' : 'no yielding horizon') + '</b></span><span><small>FOSSILS</small><b>' + sample.strata.fossils.length + ' species' + '</b></span></div>' +
         '<div class="command-section-title">FOSSILS AND INDEX FINDS</div><div class="geology-fossils">' + fossilRows + '</div>' +

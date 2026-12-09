@@ -413,17 +413,17 @@ The repeatable loop is deliberately layered:
 2. The **OVERVIEW** deck keeps the original ten-point proof, the soil mixture,
    fertility, erosion, flood risk, province, groundwater, bearing, foundation,
    deposit, cave and the four field actions.
-3. **BODEN** shows the eight chemistry readings and the five treatments.
-4. **SCHICHTEN** shows the formation stack, ages, thicknesses, bedrock, aquifer
+3. **SOIL** shows the eight chemistry readings and the five treatments.
+4. **STRATA** shows the formation stack, ages, thicknesses, bedrock, aquifer
    and fossils.
-5. **BERGWERKE** shows a permanent works, its output, condition, level, reserve,
+5. **MINES** shows a permanent works, its output, condition, level, reserve,
    chain, mode, security and chronicle, and offers the chain/renaturation
    actions.
 6. **CAVES** shows the chamber chain, mapped fraction, finds, cave depth and
    the next expedition or deep dig.
-7. **HANDEL** shows neighbour offers, annual prices, running contracts, their
+7. **TRADE** shows neighbour offers, annual prices, running contracts, their
    delivered/missed record and the trade chronicle.
-8. **KOMPENDIUM** shows the seven collections, the three quests and every active
+8. **COMPENDIUM** shows the seven collections, the three quests and every active
    or repaired hazard with its repair action.
 
 The original actions keep their costs: prospection 6 gold, extraction 2 gold,

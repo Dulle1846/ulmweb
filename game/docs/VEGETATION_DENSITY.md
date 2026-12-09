@@ -3,7 +3,7 @@
 **Feature:** `1.2.18.1–1.2.18.70` plus **18 structure measurements**
 **Module:** `game/js/world/vegetation-density.js`
 **Renderer:** `game/js/presentation/rendering/terrain.js`, `swamp-render.js`, `desert-render.js`
-**Survey:** Explore → `1.2.18 · VEGETATIONSDICHTE IM BIOM`
+**Survey:** Explore → `1.2.18 · VEGETATION DENSITY BY BIOME`
 **Persistence:** none; every value is derived from existing world state
 
 ## Coverage at a glance

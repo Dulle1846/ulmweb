@@ -3348,7 +3348,7 @@ what happened to it and what the player did about it.
   and regrowth. The order costs gold and food, is refused when the stores are
   short, and records the planted units, area, stock before/after and site
   factor.
-- **Brandschneise.** A saved 3×3 protection belt is cleared for a bounded
+- **Firebreak.** A saved 3×3 protection belt is cleared for a bounded
   1,200-day life. The shared `forestFireMayEnter()` gate is used by both
   natural ignition and the spread pass, so fire cannot bypass the belt. The
   atlas reports the protected tiles and the order history.
@@ -4224,7 +4224,7 @@ places where one belt turns into another. This release adds points 031–060 fro
 lagoon mangroves, cold slopes and rain shadows, steppe, semi-desert islands,
 oases, volcanic ash, serpentine and karst, dunes and salt soils, gravel bars,
 loess and clay, bog birch and alder carr, willow, ash-elm and poplar floodplains,
-hazel scrub, juniper heath, dwarf-pine krummholz and the treeline pioneer wood.
+hazel scrub, juniper heath, dwarf-pine elfin wood and the treeline pioneer wood.
 
 - **One catalogue, sixty types.** `REGIONAL_FOREST_TYPES` now holds all 60 with
   distinct site windows, priorities, species mixes, goods, fauna, palettes and
@@ -6166,7 +6166,7 @@ gorges, plateaus and isolated massifs. The deterministic
 aspect, rock type and exposure, scree, cliffs, permanent snow and ice,
 treelines that follow climate and aspect, springs, streams, waterfalls, tarns,
 glaciers, meltwater and snowfields. Flora spans low montane and mixed forest,
-subalpine conifers, krummholz, alpine grasses, mountain flowers, mosses,
+subalpine conifers, elfin wood, alpine grasses, mountain flowers, mosses,
 lichens and rare high-altitude plants; fauna spans ibex, chamois, marmots,
 eagles, vultures, foxes, wolves, lynx, ptarmigan and small rodents. Stone,
 granite, limestone, slate, marble, iron and other ores, gemstones, salt,
@@ -7389,7 +7389,7 @@ Seed 7 repeated at **1.819 ms/tick**, so its observed range is 1.78–1.82 ms. T
 - Closed the last two documented accessibility gates. A keyboard-first **Skip to game content** link is now the first focusable element; it is off-screen until focused, shows a 3 px ring, and Enter moves focus to `#main-container`. The dialog manager now applies `inert` plus `aria-hidden="true"` to every non-top body region, including nested settings, and restores each element's exact previous state on Escape or close. Production Chromium verification: the start dialog, settings cycle, focus trap, skip activation, 0 controls below 24 px, no horizontal overflow and 0 console errors all pass. The full Node suite is 612 tests.
 - Added a living soil cycle to every farm. A completed harvest removes fertility (larger crops cost more), fallow and harvested ground recover slowly, an operational stable within six tiles adds manure recovery, and exhausted fields take a full fallow year instead of sowing. The building register shows soil percentage and resting state; legacy saves default the new values safely. Four focused tests cover depletion, rest years, manure and save round-trips; the full Node suite is 612 tests and the deterministic 25-year campaign still completes all 13 ambitions without a food collapse.
 
-- Completed the conifer 1.2.2 audit pass. Every tree now derives its own height, trunk, crown and lean from a stable per-tree roll, so a stand is no longer one repeated silhouette. Wolves and lynx are real herds with local prey biomass, condition, predation pressure, migration and saves; crossbill, capercaillie, mouse and songbird joined the simulated community. Windthrow is now a live, weather- and exposure-weighted conifer disturbance alongside fire, bark beetle, snowbreak and drought. The renderer adds local snowdrifts, wet hollows and bog pools, wet-bark resin glints, spring needle tips, roots and shrubs on the conifer floor, treeline krummholz and weather-driven crown motion. The survey exposes species diversity (Simpson dominance), sight radius, wind exposure, wetness, deadwood and treeline; the same values feed the Lumber Yard/Forester site report. Focused coverage adds per-tree form, derived survey fields, real predator/prey herds and storm windthrow. The full Node suite is 605 tests.
+- Completed the conifer 1.2.2 audit pass. Every tree now derives its own height, trunk, crown and lean from a stable per-tree roll, so a stand is no longer one repeated silhouette. Wolves and lynx are real herds with local prey biomass, condition, predation pressure, migration and saves; crossbill, capercaillie, mouse and songbird joined the simulated community. Windthrow is now a live, weather- and exposure-weighted conifer disturbance alongside fire, bark beetle, snowbreak and drought. The renderer adds local snowdrifts, wet hollows and bog pools, wet-bark resin glints, spring needle tips, roots and shrubs on the conifer floor, treeline elfin wood and weather-driven crown motion. The survey exposes species diversity (Simpson dominance), sight radius, wind exposure, wetness, deadwood and treeline; the same values feed the Lumber Yard/Forester site report. Focused coverage adds per-tree form, derived survey fields, real predator/prey herds and storm windthrow. The full Node suite is 605 tests.
 - Added eight original local SVG house emblems. The sovereign dossier derives a stable crest from the dynasty name and uses the same emblem for current and former sovereigns, without external image requests.
 - Added persistent contextual-tooltip, reduced-motion and high-contrast preferences. They are applied as presentation-only document modes, keep the existing local settings store, and do not change simulation state or save data.
 

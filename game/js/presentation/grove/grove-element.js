@@ -1162,7 +1162,7 @@ class GroveAtelier extends BaseElement {
                 ? ` Kept in your grove ledger as ${plantedSpec.name}.${ledger.trimmed ? ` The oldest cutting left the ${GROVE_SPECIMEN_LIMIT}-cutting ledger.` : ""}`
                 : " The planting is real, but the named ledger could not record it.";
             this._setStatus(`${nativeNote}${result.count} ${result.label} saplings planted at ${result.x}, ${result.y} · site fit ${fit}%`
-                + `${result.foreign ? " · standortfremd" : ""}.${ledgerNote} Tended in Explore → Woodland by the same tree register.`);
+                + `${result.foreign ? " · off-site" : ""}.${ledgerNote} Tended in Explore → Woodland by the same tree register.`);
         } catch {
             this._setStatus("The planting ledger could not be reached.");
         } finally {

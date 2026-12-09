@@ -219,7 +219,7 @@ function identityBlock(site) {
 function fieldNoteRow(site, note) {
     const state = note.collected ? "done" : note.available ? "current" : "locked";
     return '<article class="biome-frontier__field-note ' + state + '" data-frontier-field-note="' + esc(note.id) + '" data-frontier-field-note-stage="' + note.stage + '" data-frontier-field-note-state="' + state + '" data-frontier-field-note-available="' + (note.available ? "1" : "0") + '">'
-        + '<header><small>STUFE ' + note.stage + ' · ' + esc(note.stageLabel.toUpperCase()) + '</small><span>' + (note.collected ? 'AUFGENOMMEN' : note.available ? 'BEREIT' : 'GESPERRT') + '</span></header>'
+        + '<header><small>STAGE ' + note.stage + ' · ' + esc(note.stageLabel.toUpperCase()) + '</small><span>' + (note.collected ? 'COLLECTED' : note.available ? 'READY' : 'LOCKED') + '</span></header>'
         + '<b>' + esc(note.label) + '</b>'
         + '<p>' + esc(note.detail) + '</p>'
         + '<small class="biome-frontier__field-requirement">REQUIREMENT · ' + esc(note.requiresLabel || 'none') + '</small>'

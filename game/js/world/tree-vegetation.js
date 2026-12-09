@@ -432,7 +432,7 @@ function plantingChoice(id, stand, soil, altitude, climate, native) {
         foreign: !native || site.foreign,
         siteFit: site,
         traits: treeTraitsFor(id),
-        note: !native ? 'Standortfremd · Ausfallrisiko' : site.noteDe,
+        note: !native ? 'Off-site · failure risk' : site.noteDe,
     };
 }
 
@@ -726,7 +726,7 @@ function managedCohortsFor(stand, records, year, soil, altitude, climate) {
         const traits = treeTraitsFor(entry.species);
         const ageYears = cohortAge(entry, year);
         const site = Number.isFinite(Number(entry.siteFit))
-            ? { fit: clamp01(Number(entry.siteFit)), foreign: Boolean(entry.foreign), noteDe: entry.foreign ? 'Standortfremd' : 'Standortgeeignet' }
+            ? { fit: clamp01(Number(entry.siteFit)), foreign: Boolean(entry.foreign), noteDe: entry.foreign ? 'Off-site' : 'Site-matched' }
             : cohortFitFor(entry.species, stand, soil, altitude, climate);
         const health = clamp01(Number.isFinite(Number(entry.health)) ? Number(entry.health) : site.fit);
         const dead = Boolean(entry.dead) || health < 0.18 || ageYears >= number(traits.lifespan, 120);

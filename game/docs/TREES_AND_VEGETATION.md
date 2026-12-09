@@ -65,7 +65,7 @@ two **foreign** choices.
 - A climate- or altitude-foreign sapling is marked `foreign`, loses vitality
   every year and becomes a dead cohort rather than silently surviving.
 - The player sees the real fit percentage and the note
-  `Standortfremd · Ausfallrisiko` before paying.
+  `Off-site · failure risk` before paying.
 
 ## Cohorts and age
 
@@ -122,7 +122,7 @@ visible tile. No map-wide scan is added.
 | 1.3.7 | Leaf change through the year | **implemented** | `leafPhaseFor()` reads `seasonalState()`; survey refreshes on `kac:season-change`. |
 | 1.3.8 | Trees can be felled | **implemented** | `fellTreeAt()` selects a named stem, calls `harvestForest()`, pays real wood and a species-dependent value premium. |
 | 1.3.9 | Stumps remain after felling | **implemented** | One bounded stump entry per cut with species, age, height, year, material; terrain draws it for 25 years. |
-| 1.3.10 | Regrowing trees and afforestation | **implemented** | Natural cohorts age from the shared stand; Aufforsten offers native and deliberately foreign species, validates against target site fit, pays the existing crew and records aging saplings. |
+| 1.3.10 | Regrowing trees and afforestation | **implemented** | Natural cohorts age from the shared stand; afforestation offers native and deliberately foreign species, validates against target site fit, pays the existing crew and records aging saplings. |
 | 1.3.11 | Forest fires and natural regeneration | **implemented** | Shared succession owns ignition, spread, firebreaks and recovery; hedges lower the parcel fire risk; fire scars lower cohort vitality. No second fire sim. |
 | 1.3.12 | Shrubs, bushes and hedges | **implemented** | `manageTreeHedgeAt()` plants or tends a real hedge for gold/wood, with age, health, cover, annual crop and measurable erosion, compaction, seedling-shelter and fire effects. The map draws active/dead hedges. |
 | 1.3.13 | Flowers, grasses, ferns and herbs | **implemented** | The layer reads season, soil and stand structure; `treeGatherAt()` focuses all in-season ground goods; hedge crops enter the same gathering ledger. |
@@ -139,20 +139,20 @@ visible tile. No map-wide scan is added.
 4. **ARTENWAHL** lists up to three native species plus two foreign choices.
    Native species keep vitality; foreign species visibly wither and become dead
    cohorts.
-5. **AUFFORSTEN** sends the existing planting crew to a restorable clearing
+5. **AFFOREST** sends the existing planting crew to a restorable clearing
    within two tiles (8 gold + 5 food), restores real stock and records aging
    saplings. After four years they enter the permanent cohort list.
-6. **SAMMELN** harvests the in-season understorey, including flowers, grasses,
+6. **GATHER** harvests the in-season understorey, including flowers, grasses,
    ferns, herbs and ripe rare plants, through the shared cooldown ledger.
-7. **HECKE ANLEGEN / PFLEGEN** plants or tends a hedge (hazel, willow or rowan)
+7. **PLANT / TEND A HEDGE** plants or tends a hedge (hazel, willow or rowan)
    for real resources. It adds annual crops, loosens soil, shelters young
    cohorts and is part of the shared fire gate: a full hedge blocks new
    ignition, a young or dead one only slows or fails to stop it. Its age and
    health are saved.
-8. **HEILMITTEL** converts gathered medicinal stock into royal medicine through
+8. **MEDICINE** converts gathered medicinal stock into royal medicine through
    the existing health system.
-9. **BRANDSCHNEISE** creates a protected strip in the shared succession model.
-10. **STUMPF RODEN** removes one aged stump, returns a little firewood and
+9. **FIREBREAK** creates a protected strip in the shared succession model.
+10. **CLEAR A STUMP** removes one aged stump, returns a little firewood and
     relieves local compaction.
 
 All actions are deterministic, bounded and paid through the normal economy.
