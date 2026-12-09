@@ -63,9 +63,9 @@ court, diplomacy and ambition APIs. At the end of year 25 it requires:
   events resolved;
 - no game over and no stalled construction site.
 
-These requirements are never relaxed for a sweep. `scripts/long-campaign.mjs`
-uses `tests/campaign/sweep-results.mjs`; a focused test covers the fail-closed
-aggregation (`tests/campaign/sweep-results.test.js`).
+These requirements are never relaxed for a sweep. `game/scripts/long-campaign.mjs`
+uses `game/tests/campaign/sweep-results.mjs`; a focused test covers the fail-closed
+aggregation (`game/tests/campaign/sweep-results.test.js`).
 
 ## Fuel-backfill evidence
 
@@ -104,7 +104,7 @@ The two conditions never overlapped. The settlement was working, but the
 one-shot replacement was gated on a coincidence rather than on the real
 staffing gap.
 
-`fuelStaffingGap()` in `js/simulation/villagers.js` now treats a completed
+`fuelStaffingGap()` in `game/js/simulation/villagers.js` now treats a completed
 lumber camp or sawmill with a sick worker and fewer healthy workers than its
 capacity as a fuel emergency, even while the current store is healthy. The
 low-reserve path remains in place. The replacement still receives the same
@@ -193,7 +193,7 @@ one-partner frame stays under the long-task threshold. The gate now audits
 stored counts, quotes and button labels against that primed book as well as
 measuring frames.
 
-The deterministic guard in `tests/simulation/daily-land-slice.test.js` forces
+The deterministic guard in `game/tests/simulation/daily-land-slice.test.js` forces
 exhausted budgets and proves that one frame cannot run ahead by more than one
 farm or one herd and that a save between realm slices resumes at the correct
 seam. The browser low-end harness keeps the frame, long-task and DOM budgets.
@@ -246,18 +246,25 @@ one visible note.
 The readable 600x900 evidence is
 `artifacts/player-session-final/final-aed03-default-1/03-trade-600x900.png`
 (the Ironvale Caravans header, eight price rows and enabled BUY controls above
-the footer), `03b-trade-history-600x900.png` (all three price-history rows:
-WOOD, STONE and FOOD), `03c-trade-note-1-600x900.png` and
-`03c-trade-note-3-600x900.png` (all three quote notes),
-`02b-city-completed-600x900.png` (the completed red-roof house, map visible) and
-`purchase.json` (the exact button label, box and gold before/after the click).
+the footer),
+`artifacts/player-session-final/final-aed03-default-1/03b-trade-history-600x900.png`
+(all three price-history rows: WOOD, STONE and FOOD),
+`artifacts/player-session-final/final-aed03-default-1/03c-trade-note-1-600x900.png`
+and
+`artifacts/player-session-final/final-aed03-default-1/03c-trade-note-3-600x900.png`
+(all three quote notes),
+`artifacts/player-session-final/final-aed03-default-1/02b-city-completed-600x900.png`
+(the completed red-roof house, map visible) and
+`artifacts/player-session-final/final-aed03-default-1/purchase.json` (the exact
+button label, box, gold, stock and ledger before/after the click).
 
 The phone trade tab uses a 340 px scroll region. The empty selected-card block
 is hidden only while Trade is open, and the pinned footer starts at y=797 in
 the 900 px viewport. The committed still shows the partner header, all eight
 rows and the gold BUY buttons with no footer overlap. The partner column is
 taller than 340 px and scrolls inside the tab; the header and the first rows
-remain reachable. The committed `purchase.json` records the Ironvale
+remain reachable. The committed
+`artifacts/player-session-final/final-aed03-default-1/purchase.json` records the Ironvale
 `BUY 5 · 19G` control at x=448, y=512, 62x25 px. The realm is paused before the
 still, so no market tick moves gold during the click. Playwright clicks the
 control at the pointer after the still. Gold falls from 4,549.07 to 4,530.07
@@ -265,11 +272,13 @@ control at the pointer after the still. Gold falls from 4,549.07 to 4,530.07
 records the same 19 gold charge. The quote, the treasury delta, the stock delta
 and the ledger reconcile. No store mutation or evaluated click is used.
 
-The measured app commit is **db1f09e** and the evidence packaging commit is
-**c4b9411**. They carry the same app runtime; the packaging commit adds
-only these artifacts, the screenshots, the documented numbers and the test
-harness. The deployed commit hash is reported by `/version.json` on both hosts; it carries this file and the evidence directory.
+The runtime-changing commit is **bd73957** (the phone trade-tab geometry).
+The measured tree **db1f09e** and the evidence commit **c4b9411** both carry
+that same app runtime; they differ only in docs, evidence and harness files.
+This metadata commit carries the same runtime tree as well. The deployed commit
+hash is reported by `/version.json` on both hosts; it carries this file and the
+evidence directory.
 The earlier deployed build at `046281ee` reported four long tasks up to 79 ms;
 that evidence led to the stock split. The six final-commit runs and all
 screenshots are kept in `artifacts/player-session-final/`, with a single
-`summary.json` index.
+`artifacts/player-session-final/summary.json` index.
