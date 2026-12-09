@@ -46,7 +46,7 @@ const EXACT_NOUNS = [
     "Reiter", "Wagen", "Fischer", "Bürger", "Kirche",
     "Palast", "Garten", "Feld", "Wiese", "Boden", "Erz", "Aue", "Einheit",
     "Einheiten", "Arten", "Laub", "Gilde", "Hecke", "Bestand", "Schicht",
-    "Schichten", "Festes",
+    "Schichten", "Festes", "Kompendium",
 ];
 
 // German function words and inflected forms that do not collide with English.

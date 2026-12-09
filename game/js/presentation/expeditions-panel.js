@@ -912,7 +912,7 @@ function geologyDeckSection() {
         tab('works', 'MINES', works ? (works.chain + '/3') : '—') +
         tab('caves', 'CAVES', cave ? cave.mapped + '/' + cave.chamberCount : '—') +
         tab('trade', 'TRADE', trade.active + '/' + trade.limit) +
-        tab('compendium', 'KOMPENDIUM', compendium.total) +
+        tab('compendium', 'COMPENDIUM', compendium.total) +
         '</div>' +
         '<article class="geology-survey" data-geology="' + esc(sample.soil.id) + '" data-geology-region="' + esc(sample.region.id) + '" data-geology-tile="' + focus.x + ':' + focus.y + '" data-geology-floodplain="' + (flood.floodplain ? "1" : "0") + '" data-geology-chem="' + chemistry.fertilityIndex + '">' +
         panel('overview', overview) +
