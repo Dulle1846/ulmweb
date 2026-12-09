@@ -216,7 +216,7 @@ changes:
 | Player action | Before | After |
 |---|---|---|
 | Build a timber cottage | stage 0, 55 operational buildings | **stage 3 at tick 10,204**, 56 operational buildings |
-| Trade one lot | 4,521.94 gold | **4,505.94 gold**, four-partner count, quote, availability and label audit clean |
+| Trade one lot | 4,523.76 gold | **4,507.76 gold**, four-partner count, quote, availability and label audit clean |
 | Fight the Northmere forest battle | 0 battles, control 96 | **1 battle, 1 victory, control 100**, 1 wounded |
 | Launch an expedition | no active party | **active party** |
 
