@@ -268,12 +268,19 @@ low-end setting does not carry them and shows the note.
 | Launch an expedition | no active party | **active party** |
 
 The readable 600×900 evidence is
-`artifacts/player-session-final/final-1a00-default-1/03-trade-600x900.png`
-(Northmere Guild heading, partner stock and reachable BUY/SELL controls),
+`artifacts/player-session-final/final-1a00-default-1/03d-partner-card-600x900.png`
+(the buyable partner rows with an enabled BUY control),
+`03-trade-600x900.png` (Northmere Guild heading and partner stock),
 `03b-trade-history-600x900.png` (all three price-history rows: WOOD, STONE and FOOD),
 `03c-trade-note-1-600x900.png` and `03c-trade-note-3-600x900.png` (all three
 quote notes) and `02b-city-completed-600x900.png` (the completed red-roof
 house, map visible).
+
+The 600×900 trade tab shows about 100 px of its scroll area. A full partner
+card is taller than that, so the viewport still cuts it after the first row.
+The `03d-partner-card` still captures the buyable card rows with an enabled
+`BUY 5` control; the player scrolls the panel to the rest. This is a display
+limit, not a lowered budget: the guard stays at 55 ms and 50 long tasks.
 The earlier deployed build at `046281ee` reported four long tasks up to 79 ms;
 that evidence led to the stock split. The six final-commit runs and all
 screenshots are kept in `artifacts/player-session-final/`, with a single

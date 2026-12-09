@@ -969,6 +969,16 @@ try {
         await page.waitForTimeout(200);
         await shot("03c-trade-note-" + (index + 1) + "-600x900.png");
     }
+    // Capture the buyable partner card itself, not only the clipped viewport.
+    const buyableButton = page.locator('#tab-content [data-trade="buy"]:not([disabled])').first();
+    if (await buyableButton.count().catch(() => 0)) {
+        const buyableCard = buyableButton.locator("xpath=ancestor::article[@data-trade-partner]");
+        await buyableCard.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(400);
+        const cardFile = resolve(OUT, "03d-partner-card-600x900.png");
+        await buyableCard.screenshot({ path: cardFile, animations: "disabled" });
+        shots.push(cardFile);
+    }
     await preTradePartner.evaluate(element => element.scrollIntoView({ block: "start" }));
     await page.waitForTimeout(800);
     await shot("03-trade-600x900.png");
