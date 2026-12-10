@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="css/ui-components.css">
     <link rel="stylesheet" href="css/diplomacy.css">
     <link rel="stylesheet" href="css/world-map.css">
+    <link rel="stylesheet" href="css/tabletop-atlas.css">
     <link rel="stylesheet" href="css/city-civic.css">
     <link rel="stylesheet" href="css/hud-v3.css">
     <link rel="stylesheet" href="css/world-workshop.css">
@@ -547,6 +548,8 @@
             <div class="setting-row"><div><strong>Reduced rain &amp; leaf particles</strong><small>Keep the weather readable with fewer particles on screen.</small></div><label class="toggle"><input id="settings-forest-particles-toggle" type="checkbox" aria-label="Reduce rain and leaf particles"><span></span></label></div>
             <div class="setting-row"><div><strong>Alternative map view</strong><small>Draw woodland as a flat regional canopy with type, use and danger icons for weak devices.</small></div><select id="settings-forest-map-view" class="settings-select" aria-label="Forest map view"><option value="detailed">Detailed crowns</option><option value="symbolic">Symbolic canopy</option></select></div>
         </section>
+        <div class="settings-section-heading">MAP STYLE</div>
+        <div class="setting-row"><div><strong>Tabletop Atlas</strong><small>Paint the realm as a hand-drawn atlas sheet: parchment ground, inked coastlines and contours, textured roads and fields, unit tokens and a framed map with title cartouche and legend. Turn it off for the previous look.</small></div><label class="toggle"><input id="settings-tabletop-toggle" type="checkbox" aria-label="Use the Tabletop Atlas map style" checked><span></span></label></div>
         <div class="settings-section-heading">ATMOSPHERE</div>
         <div class="setting-row volume-setting time-of-day-setting"><div><strong>Time of day</strong><small>Quarter-hour steps move the sun continuously through dawn, daylight, dusk and a cool night veil over the realm map. 12:00 is the full-quality default.</small></div><div class="time-of-day-control"><input id="settings-time-of-day" type="range" min="0" max="23.75" step="0.25" value="12" aria-label="Time of day"><output id="settings-time-of-day-value" for="settings-time-of-day">12:00</output></div></div>
         <div class="settings-section-heading">PERFORMANCE</div>

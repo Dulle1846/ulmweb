@@ -14,6 +14,7 @@ import {
 } from './daylight.js';
 import { seasonPhase } from '../../world/season.js';
 import { buildingShadowHeightFor } from './building-shadow-height.js';
+import { tabletopEnabled } from './tabletop-palette.js';
 
 // Cost of rebuilding a structure in the workshop, in materials.
 export const REBUILD_COST = {
@@ -738,16 +739,38 @@ function baseBuild(ctx, box, roofInset = 0.12) {
     ctx.fillRect(rx, ry + rh - Math.max(1, rh * 0.08), rw, Math.max(1, rh * 0.08));
 
     // Tile / shingle courses give every roof a readable material at a glance.
-    if (Math.min(w, h) > 26) {
-        ctx.strokeStyle = 'rgba(20,14,8,0.13)';
+    // The atlas setting strengthens the same geometry into an ink-drawn roof:
+    // more courses, staggered joints and a dark eave, with no second sprite.
+    const tabletop = tabletopEnabled();
+    if (tabletop && Math.min(w, h) > 20) {
+        ctx.strokeStyle = 'rgba(63,42,26,0.62)';
+        ctx.lineWidth = Math.max(0.8, 1.1 * scale);
+        roundRect(ctx, rx + 0.5, ry + 0.5, rw - 1, rh - 1, Math.max(1, 2 * scale));
+        ctx.stroke();
+    }
+    if (Math.min(w, h) > (tabletop ? 20 : 26)) {
+        ctx.strokeStyle = tabletop ? 'rgba(48,32,18,0.34)' : 'rgba(20,14,8,0.13)';
         ctx.lineWidth = Math.max(0.6, 0.8 * scale);
-        const rows = Math.max(2, Math.min(5, Math.floor(rh / (9 * scale))));
+        const rows = tabletop
+            ? Math.max(3, Math.min(8, Math.floor(rh / (6 * scale))))
+            : Math.max(2, Math.min(5, Math.floor(rh / (9 * scale))));
         for (let i = 1; i < rows; i++) {
             const y = ry + rh * i / rows;
             ctx.beginPath();
             ctx.moveTo(rx + rw * 0.06, y);
             ctx.lineTo(rx + rw * 0.94, y);
             ctx.stroke();
+            if (tabletop) {
+                // Broken joints, not a grid: each course shifts half a tile.
+                const shift = (i % 2) * 0.12;
+                ctx.beginPath();
+                for (let k = 0; k < 4; k++) {
+                    const x = rx + rw * (0.18 + shift + k * 0.21);
+                    ctx.moveTo(x, y);
+                    ctx.lineTo(x, Math.min(ry + rh, y + rh / rows));
+                }
+                ctx.stroke();
+            }
         }
     }
     return { rx, ry, rw, rh };

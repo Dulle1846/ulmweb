@@ -16,6 +16,7 @@ import { buildingShadowHeightFor } from './building-shadow-height.js';
 import { buildingShadowFor, entityShadowFor, shadowFillStyle } from './daylight.js';
 import { seasonPhase } from '../../world/season.js';
 import { appearanceForEntity, appearanceColors } from '../../systems/appearance.js';
+import { TABLETOP, tabletopEnabled } from './tabletop-palette.js';
 
 // ═══════════════════════════════════════════════════════════════
 //  MAIN ENTRY
@@ -453,11 +454,57 @@ function drawBuildingZone(ctx, e, sx, sy, cellPx) {
         ctx.fillRect(-along * 0.5, -across * 0.42, along + pose.travel, across * 0.84);
         ctx.restore();
     }
-    ctx.fillStyle = hexWithAlpha(color, 0.5);
-    ctx.fillRect(left, top, width, height);
-    ctx.strokeStyle = hexWithAlpha(color, 0.98);
-    ctx.lineWidth = Math.max(1, Math.min(2.2, cellPx * 0.045));
-    ctx.strokeRect(left + 0.5, top + 0.5, Math.max(0, width - 1), Math.max(0, height - 1));
+    if (tabletopEnabled()) {
+        // District footprint as a building plan on parchment: cream parcel,
+        // ink keyline, tinted roof block and a clipped set of tile courses.
+        ctx.fillStyle = TABLETOP.paper;
+        ctx.fillRect(left, top, width, height);
+        ctx.strokeStyle = TABLETOP.inkSoft;
+        ctx.lineWidth = Math.max(1, Math.min(2.2, cellPx * 0.045));
+        ctx.strokeRect(left + 0.5, top + 0.5, Math.max(0, width - 1), Math.max(0, height - 1));
+
+        const inset = Math.max(1.7, cellPx * 0.07);
+        const rx = left + inset, ry = top + inset;
+        const rw = Math.max(0, width - inset * 2), rh = Math.max(0, height - inset * 2);
+        ctx.fillStyle = hexWithAlpha(color, 0.84);
+        ctx.fillRect(rx, ry, rw, rh);
+        // A warm roof-tile wash keeps grey civic stores from reading as blank
+        // stone counters on the parchment sheet.
+        ctx.fillStyle = "rgba(166, 91, 69, 0.3)";
+        ctx.fillRect(rx, ry, rw, rh);
+        ctx.strokeStyle = hexWithAlpha(TABLETOP.roofInk, 0.65);
+        ctx.lineWidth = Math.max(0.7, cellPx * 0.022);
+        ctx.strokeRect(rx + 0.5, ry + 0.5, Math.max(0, rw - 1), Math.max(0, rh - 1));
+
+        if (rw > 8 && rh > 6) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(rx, ry, rw, rh);
+            ctx.clip();
+            ctx.strokeStyle = "rgba(60, 43, 28, 0.24)";
+            ctx.lineWidth = Math.max(0.6, cellPx * 0.018);
+            const course = Math.max(4, cellPx * 0.12);
+            ctx.beginPath();
+            for (let d = -rh; d < rw; d += course) {
+                ctx.moveTo(rx + d, ry);
+                ctx.lineTo(rx + d + rh, ry + rh);
+            }
+            ctx.stroke();
+            ctx.restore();
+            ctx.strokeStyle = hexWithAlpha(TABLETOP.roofInk, 0.5);
+            ctx.lineWidth = Math.max(0.7, cellPx * 0.02);
+            ctx.beginPath();
+            ctx.moveTo(rx + rw * 0.18, ry + rh * 0.5);
+            ctx.lineTo(rx + rw * 0.82, ry + rh * 0.5);
+            ctx.stroke();
+        }
+    } else {
+        ctx.fillStyle = hexWithAlpha(color, 0.5);
+        ctx.fillRect(left, top, width, height);
+        ctx.strokeStyle = hexWithAlpha(color, 0.98);
+        ctx.lineWidth = Math.max(1, Math.min(2.2, cellPx * 0.045));
+        ctx.strokeRect(left + 0.5, top + 0.5, Math.max(0, width - 1), Math.max(0, height - 1));
+    }
 
     if (width >= 28 && height >= 16) {
         const label = DISTRICT_LABELS[e.type] || "BUILDING";
@@ -465,9 +512,18 @@ function drawBuildingZone(ctx, e, sx, sy, cellPx) {
         ctx.font = `700 ${fontSize}px "Trebuchet MS", sans-serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillStyle = "rgba(12, 18, 17, 0.78)";
-        ctx.fillRect(left + 2, centerY - fontSize * 0.8, width - 4, fontSize * 1.7);
-        ctx.fillStyle = "#f4ead5";
+        if (tabletopEnabled()) {
+            ctx.fillStyle = TABLETOP.paper;
+            ctx.fillRect(left + 2, centerY - fontSize * 0.8, width - 4, fontSize * 1.7);
+            ctx.strokeStyle = TABLETOP.inkFaint;
+            ctx.lineWidth = 0.7;
+            ctx.strokeRect(left + 2.5, centerY - fontSize * 0.8 + 0.5, width - 5, fontSize * 1.7 - 1);
+            ctx.fillStyle = TABLETOP.ink;
+        } else {
+            ctx.fillStyle = "rgba(12, 18, 17, 0.78)";
+            ctx.fillRect(left + 2, centerY - fontSize * 0.8, width - 4, fontSize * 1.7);
+            ctx.fillStyle = "#f4ead5";
+        }
         ctx.fillText(label, centerX, centerY, width - 8);
     }
     ctx.restore();
@@ -1124,6 +1180,20 @@ function drawPersonMiniature(ctx, entity, sx, sy, cellPx, overrideColor) {
     const scale = cellPx / CELL;
     const px = sx + cellPx / 2;
     const py = sy + cellPx / 2;
+    // A tiny atlas token keeps a resident readable on the ink-and-paper field:
+    // cream disc, dark keyline, then the existing body silhouette on top.
+    if (tabletopEnabled()) {
+        const tokenR = Math.max(1.6, 2.2 * scale);
+        ctx.save();
+        ctx.fillStyle = TABLETOP.paper;
+        ctx.strokeStyle = TABLETOP.inkSoft;
+        ctx.lineWidth = Math.max(0.6, 0.45 * scale);
+        ctx.beginPath();
+        ctx.ellipse(px, py + 1.2 * scale, tokenR * 1.35, tokenR * 2.05, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+    }
     const appearance = entity.person ? appearanceForEntity(entity) : null;
     const palette = appearance ? appearanceColors(appearance) : null;
     const color = overrideColor || (palette ? palette.outfit : ROLE_COLORS[entity.type] || "#91a58f");
@@ -1162,8 +1232,16 @@ function drawPersonRoleIcon(ctx, e, sx, sy, cellPx) {
     // frame and a missed vsync while a terrain bake was slicing. Rooftop and
     // interior bodies keep the pool, where a person is actually readable.
     ctx.save();
-    ctx.fillStyle = "rgba(9,15,17,0.92)";
-    ctx.beginPath(); ctx.arc(px, py, radius + 2, 0, Math.PI * 2); ctx.fill();
+    if (tabletopEnabled()) {
+        ctx.fillStyle = TABLETOP.paper;
+        ctx.beginPath(); ctx.arc(px, py, radius + 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = TABLETOP.inkSoft;
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(px, py, radius + 3.5, 0, Math.PI * 2); ctx.stroke();
+    } else {
+        ctx.fillStyle = "rgba(9,15,17,0.92)";
+        ctx.beginPath(); ctx.arc(px, py, radius + 2, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.fillStyle = palette ? palette.outfit : ROLE_COLORS[e.type] || "#65756b";
     ctx.beginPath(); ctx.arc(px, py, radius, 0, Math.PI * 2); ctx.fill();
     if (palette) {
@@ -1595,10 +1673,22 @@ function drawPersonIconGeneric(ctx, e, sx, sy, cellPx, tick, emoji, color) {
     ctx.save();
     ctx.translate(px, py - 4 * scale + bob);
 
-    ctx.fillStyle = "#111";
-    ctx.beginPath();
-    ctx.arc(0, 0, baseRadius + 2 * scale, 0, Math.PI * 2);
-    ctx.fill();
+    if (tabletopEnabled()) {
+        ctx.fillStyle = TABLETOP.paper;
+        ctx.beginPath();
+        ctx.arc(0, 0, baseRadius + 3.5 * scale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = TABLETOP.inkSoft;
+        ctx.lineWidth = Math.max(0.8, 0.8 * scale);
+        ctx.beginPath();
+        ctx.arc(0, 0, baseRadius + 3.5 * scale, 0, Math.PI * 2);
+        ctx.stroke();
+    } else {
+        ctx.fillStyle = "#111";
+        ctx.beginPath();
+        ctx.arc(0, 0, baseRadius + 2 * scale, 0, Math.PI * 2);
+        ctx.fill();
+    }
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.arc(0, 0, baseRadius, 0, Math.PI * 2);

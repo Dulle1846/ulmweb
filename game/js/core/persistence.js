@@ -174,6 +174,9 @@ const DEFAULT_SETTINGS = Object.freeze({
     musicVolume: 0.22,
     showTooltips: true,
     showDeltas: true,
+    // The atlas sheet is the shipped look. Existing players can switch it off
+    // in Options and get the exact previous palette and map chrome back.
+    tabletopFinish: true,
     reduceMotion: false,
     highContrast: false,
     frameLimit: 60,
@@ -205,6 +208,7 @@ export function normalizeSettings(rawSettings = {}) {
         musicVolume: Number.isFinite(musicVolume) ? Math.max(0, Math.min(1, musicVolume)) : DEFAULT_SETTINGS.musicVolume,
         showTooltips: settings.showTooltips !== false,
         showDeltas: settings.showDeltas !== false,
+        tabletopFinish: settings.tabletopFinish !== false,
         reduceMotion: settings.reduceMotion === true,
         highContrast: settings.highContrast === true,
         frameLimit: FRAME_LIMITS.has(frameLimit) ? frameLimit : DEFAULT_SETTINGS.frameLimit,

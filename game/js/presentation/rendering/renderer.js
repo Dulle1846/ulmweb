@@ -6,6 +6,8 @@ import { CELL } from '../../core/config.js';
 import { state } from '../../core/state.js';
 import { TYPE } from '../../core/types.js';
 import { drawTerrain, drawForestVisibility, updateForestSightOrigin, isForestSightVisible } from './terrain.js';
+import { drawTabletopFinish } from './tabletop-finish.js';
+import { TABLETOP, tabletopEnabled } from './tabletop-palette.js';
 import { forestCoverShareAt, getBiomeDensityCells, getBiomeOverlayCells, shouldDrawForestPoints } from '../../systems/biome-resource-state.js';
 import { drawEntity, resetEntityLodBlends, resetEntityShadowPaints } from './entities.js';
 import { resetBuildingShadowPaints } from './building-art.js';
@@ -323,6 +325,9 @@ export function drawWorld() {
 
     // ── Terrain ──────────────────────────────────────────────
     drawTerrain(ctx);
+    // The atlas sheet sits on the shipped bake, above terrain detail and below
+    // every road, field and entity. One cropped cached plate per frame.
+    drawTabletopFinish(ctx, canvas, camera, zoom);
     drawRoadNetwork(ctx,zoom,camera,canvas);
     drawFieldPatches(ctx,zoom,camera,canvas);
     drawMapLayer(ctx,zoom,camera,canvas);
@@ -464,6 +469,7 @@ export function drawWorld() {
 function drawRoadNetwork(ctx,zoom,camera,canvas){
     const tileSize=CELL*zoom;
     if(tileSize<1.5)return;
+    const tabletop=tabletopEnabled();
     const minX=Math.floor(camera.x/tileSize)-1;
     const minY=Math.floor(camera.y/tileSize)-1;
     const maxX=Math.ceil((camera.x+canvas.width)/tileSize)+1;
@@ -482,6 +488,12 @@ function drawRoadNetwork(ctx,zoom,camera,canvas){
         const y=road.y*tileSize-camera.y;
         const width=Math.max(2,tileSize*(road.type==="dirt"?0.24:road.type==="gravel"?0.31:0.38));
         const centerX=x+tileSize*.5,centerY=y+tileSize*.5;
+        // Atlas roads are pale ribbons with a hard ink edge, the same reading
+        // at world and settlement zoom. The old palette stays one toggle away.
+        const routeColor=tabletop
+            ? (road.type==="dirt"?TABLETOP.roadDirt:road.type==="gravel"?TABLETOP.roadGravel:TABLETOP.roadStone)
+            : style.color;
+        const routeEdge=tabletop?TABLETOP.roadEdge:style.edge;
         const neighbors=[
             [0,-1,getRoadAt(road.x,road.y-1)],
             [1,0,getRoadAt(road.x+1,road.y)],
@@ -501,10 +513,10 @@ function drawRoadNetwork(ctx,zoom,camera,canvas){
             ctx.stroke();
             ctx.fillStyle=color;ctx.beginPath();ctx.arc(centerX,centerY,lineWidth*.5,0,Math.PI*2);ctx.fill();
         };
-        drawStroke("rgba(35,25,17,.72)",width+Math.max(1,tileSize*.07));
-        drawStroke(style.color,width);
+        drawStroke(tabletop?"rgba(52,42,28,.9)":"rgba(35,25,17,.72)",width+Math.max(1,tileSize*.07));
+        drawStroke(routeColor,width);
         if(zoom>=0.7&&road.type!=="dirt"){
-            ctx.strokeStyle=style.edge;ctx.lineWidth=Math.max(1,tileSize*.025);
+            ctx.strokeStyle=routeEdge;ctx.lineWidth=Math.max(1,tileSize*.025);
             ctx.beginPath();ctx.arc(centerX,centerY,width*.5,0,Math.PI*2);ctx.stroke();
         }
     }
@@ -1078,12 +1090,44 @@ function drawFieldTile(ctx,entity,zoom,camera,alpha=1){
     if(!isForestSightVisible(entity.x,entity.y))return;
     const tile=CELL*zoom,x=entity.x*tile-camera.x,y=entity.y*tile-camera.y;
     const size=tile*1.9;
-    ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle=fieldColor(entity.field?.stage);
-    ctx.fillRect(x-size*.5+tile*.5,y-size*.5+tile*.5,size,size);
+    const left=x-size*.5+tile*.5,top=y-size*.5+tile*.5;
+    ctx.save();
+    if(tabletopEnabled()){
+        // A field is a parcel on the map, not a translucent square: parchment
+        // base, ink border, crop tint and furrows that survive the wheel zoom.
+        ctx.globalAlpha=Math.max(alpha,.88);
+        ctx.fillStyle=TABLETOP.paper;
+        ctx.fillRect(left,top,size,size);
+        ctx.fillStyle=fieldColor(entity.field?.stage);
+        ctx.globalAlpha=Math.max(alpha,.32);
+        ctx.fillRect(left+size*.08,top+size*.08,size*.84,size*.84);
+        ctx.globalAlpha=1;
+        ctx.strokeStyle=TABLETOP.inkSoft;ctx.lineWidth=Math.max(.8,tile*.055);
+        ctx.strokeRect(left+.5,top+.5,size-1,size-1);
+        ctx.strokeStyle="rgba(60,49,34,.52)";ctx.lineWidth=Math.max(.6,tile*.028);
+        const rows=zoom>=.7?7:4;
+        for(let row=0;row<rows;row++){
+            const yy=top+size*(row+.5)/rows;
+            ctx.beginPath();ctx.moveTo(left+size*.1,yy);ctx.lineTo(left+size*.9,yy);ctx.stroke();
+        }
+        // A second pass of short marks breaks the ruler-straight rows.
+        if(zoom>=1.1){
+            ctx.strokeStyle="rgba(72,56,34,.34)";
+            for(let row=0;row<rows;row+=2){
+                const yy=top+size*(row+.72)/rows;
+                ctx.beginPath();ctx.moveTo(left+size*.24,yy);ctx.lineTo(left+size*.46,yy);
+                ctx.moveTo(left+size*.58,yy);ctx.lineTo(left+size*.78,yy);ctx.stroke();
+            }
+        }
+        ctx.restore();
+        return;
+    }
+    ctx.globalAlpha=alpha;ctx.fillStyle=fieldColor(entity.field?.stage);
+    ctx.fillRect(left,top,size,size);
     ctx.strokeStyle="rgba(54,43,26,.55)";ctx.lineWidth=Math.max(.7,tile*.035);
     for(let row=0;row<4;row++){
-        const yy=y-size*.5+tile*.5+size*(row+.5)/4;
-        ctx.beginPath();ctx.moveTo(x-size*.42+tile*.5,yy);ctx.lineTo(x+size*.42+tile*.5,yy);ctx.stroke();
+        const yy=top+size*(row+.5)/4;
+        ctx.beginPath();ctx.moveTo(left+size*.08,yy);ctx.lineTo(left+size*.92,yy);ctx.stroke();
     }
     ctx.restore();
 }

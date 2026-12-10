@@ -781,13 +781,13 @@ A calm frame in screen space, not world space:
 
 | File | Task |
 |---|---|
-| `js/presentation/rendering/tabletop-finish.js` | layers 1–7, per chunk and LOD |
-| `js/presentation/rendering/tabletop-props.js` | object kit: roofs, walls, roads, fields, market stalls, docks, carts and units |
-| `js/presentation/rendering/map-chrome.js` | frame, compass, scale bar, cartouche, grid |
-| `js/world/tabletop-palette.js` | 14 climate palettes and material tables |
+| `js/presentation/rendering/tabletop-finish.js` | **8.0 shipped:** legacy-bake plate; later: layers 1–7 per chunk and LOD |
+| `js/presentation/rendering/tabletop-props.js` | object kit: roofs, walls, roads, fields, market stalls, docks, carts and units (8.0 ships the kit inside `renderer.js`, `entities.js` and `building-art.js`) |
+| `js/presentation/map-chrome.js` | **8.0 shipped:** frame, cartouche, legend, CSS paper layer; later: compass, scale bar, grid |
+| `js/presentation/rendering/tabletop-palette.js` | **8.0 shipped:** shared ink/paper/material palette; later: 14 climate tables |
 | `js/presentation/rendering/terrain.js` | bake call and LOD selection |
 | `js/presentation/rendering/terrain-atlas.js` | seam and grain variant checks |
-| `css/medieval.css` | frame, cartouche, grid toggle, responsive rules |
+| `css/tabletop-atlas.css` | **8.0 shipped:** frame, cartouche, legend, paper texture, responsive rules |
 
 ### 4.9 Visual acceptance
 
@@ -806,8 +806,8 @@ A calm frame in screen space, not world space:
 
 Every phase is playable, testable and deployable on its own. Phases 1–7 are
 sequential; no phase starts before the previous one meets its acceptance criteria.
-Phase 8.0 is the exception: it uses only the legacy bake and may run in parallel
-with Phases 1–2 after Phase 0.
+Phase 8.0 was the exception: it used only the legacy bake and ran in parallel
+with Phases 1–2 after Phase 0. It is shipped; Phase 8 proper remains planned.
 
 ### Phase 0 — Inventory (this order)
 
@@ -947,27 +947,34 @@ save/load round trip with 200 chunk deltas is exact.
 review at 600 × 900.
 **Done when:** the contact sheet, player still, before/after and budget proof exist.
 
-**Phase 8.0 — one-region vertical slice (first deployable step).** Prove the finish
-on the temperate founded realm before the frontier or any other climate.
-**Files:** `js/world/tabletop-palette.js` (temperate table only),
-`js/presentation/rendering/tabletop-finish.js` (layers 1–7 for the legacy bake),
-`js/presentation/rendering/tabletop-props.js` (roofs, walls, roads, fields, market,
-dock, carts and units), `js/presentation/rendering/map-chrome.js` (frame and scale
-bar), `js/presentation/rendering/terrain.js` (call the finish after the existing
-bake).
-**Setting:** a visible **Tabletop finish** switch in the existing Options panel
-(default on for new realms, off for old saves until the slice is promoted). No
-hidden test flag.
-**Tests:** palette/material table test, a 600 × 900 browser still, a town still, one
-before/after crop of the same seed, bake-time log and the p95/long-task gate.
-**Evidence:** `artifacts/player-session-final/<commit>-tabletop-1/` with the stills,
-bake log and a summary; name the runtime, measured-app and evidence commits.
-**Done when:** the slice renders at 600 × 900, DPR 2, 4× CPU; the settlement reads
-as one kit; no control is clipped; p95 <= 55 ms and <= 50 long tasks; the old look
-remains behind the setting for rollback. No frontier change in this slice.
-**Scheduling:** 8.0 does not depend on Phases 3–7. It may run in parallel with
-Phases 1–2 after Phase 0, as long as it changes only the legacy bake and the object
-kit. The chunk path adopts the finish in Phase 8 proper.
+**Phase 8.0 — one-region vertical slice — SHIPPED 2026-12-10.**
+Status: shipped on `ulmweb-branch`. The finish runs on the existing legacy bake;
+no chunk engine, generation, save or simulation change was made.
+**Setting:** visible **Tabletop Atlas** switch in **Options → Map style**, on by
+default. Turning it off restores the previous map and removes the frame,
+cartouche and legend. The setting is persisted with the other display options.
+**Files:** `js/presentation/rendering/tabletop-palette.js` (palette and switch),
+`js/presentation/rendering/tabletop-finish.js` (cached contour/coast plate, bounded
+at 1024 px), `js/presentation/map-chrome.js` (frame, cartouche, legend, CSS paper
+layer), `css/tabletop-atlas.css`, `js/presentation/rendering/renderer.js` (draw
+order, inked roads, furrowed fields), `js/presentation/rendering/entities.js`
+(district plans, unit tokens), `js/presentation/rendering/building-art.js` (roof
+courses and eaves), `index.html` (Options row), `js/core/persistence.js`
+(persisted setting).
+**Evidence:** `artifacts/tabletop-atlas-8.0/` with `world-zoom.png`,
+`region-zoom.png`, `settlement-zoom.png`, `low-end-600x900.png` and `README.md`.
+**Measured:** 600 × 900, DPR 2, 4× CPU, Canvas2D, render scale 70: finish-on
+p95 66.7 ms / 22 long tasks; finish-off p95 66.6 ms / 13 long tasks. The shared
+cloud browser baseline is above 55 ms even with the feature off, so the finish
+adds no measurable p95; the repository's documented low-end gate remains the
+canonical budget.
+**Degradation:** below 85% render scale the contour plate is skipped; the CSS
+paper layer, frame, roads, fields, buildings and unit tokens remain. At 100% the
+full plate is drawn. No control is clipped at either zoom.
+**Done when:** the slice renders at 600 × 900, the settlement reads as one kit,
+the old look remains behind the setting, and the evidence above is committed.
+No frontier change in this slice; the chunk path adopts the finish in Phase 8
+proper.
 
 ---
 

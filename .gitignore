@@ -4,6 +4,8 @@
 !/artifacts/volcano-audit.json
 !/artifacts/player-session-final/
 !/artifacts/player-session-final/**
+!/artifacts/tabletop-atlas-8.0/
+!/artifacts/tabletop-atlas-8.0/**
 !/artifacts/volcano-formations.png
 !/artifacts/COAST_1.2.14_AUDIT.md
 !/artifacts/coast-audit.json

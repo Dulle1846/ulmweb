@@ -71,10 +71,12 @@ import { buildRandomStart } from "./start-randomizer.js";
 import { SCENARIO_CLIMATES, SCENARIO_OBJECTIVES, SCENARIO_PRESETS, SCENARIO_PRESET_LIST, SCENARIO_SEASONS, applyScenarioStart, createCustomScenario, getScenarioStartDayForSeason, refreshScenarioProgress } from "../systems/scenario.js";
 import { addScenarioToLibrary, readScenarioLibrary, removeScenarioFromLibrary } from "../core/scenario-library.js";
 import { getDataPackScenarios, getDataPackSummary, installDataPack, parseDataPackText, removeDataPack } from "../core/data-packs.js";
+import { syncTabletopChrome } from "../presentation/map-chrome.js";
 
 let loopStarted=false;
 let settings=loadSettings();
 state.timeOfDay=settings.timeOfDay;
+state.settings=settings;
 let customScenarios=[];
 let dataPackScenarios=[];
 let selectedScenarioId="free-realm";
@@ -1666,6 +1668,10 @@ function bindMenu(){
     if(motionToggle){motionToggle.checked=settings.reduceMotion===true;motionToggle.addEventListener("change",event=>{settings.reduceMotion=event.target.checked;applyInterfaceSettings();saveSettings(settings);});}
     const highContrastToggle=document.getElementById("settings-high-contrast-toggle");
     if(highContrastToggle){highContrastToggle.checked=settings.highContrast===true;highContrastToggle.addEventListener("change",event=>{settings.highContrast=event.target.checked;applyInterfaceSettings();saveSettings(settings);});}
+    // The Tabletop Atlas is a presentation setting, so it never touches the
+    // save snapshot. The next frame reads it; the chrome follows immediately.
+    const tabletopToggle=document.getElementById("settings-tabletop-toggle");
+    if(tabletopToggle){tabletopToggle.checked=settings.tabletopFinish!==false;tabletopToggle.addEventListener("change",event=>{settings.tabletopFinish=event.target.checked;state.settings=settings;syncTabletopChrome();saveSettings(settings);if(state.ctx)drawWorld();});}
     // Forest presentation settings. They are display-only, so they live beside
     // the soundtrack settings and never enter a save snapshot.
     const forestAmbienceToggle=document.getElementById("settings-forest-ambience-toggle");
@@ -1764,6 +1770,7 @@ function bindMenu(){
     }
     applyInterfaceSettings();
     applyPerformanceSettings();
+    syncTabletopChrome();
 
     document.getElementById("big-message-close")?.addEventListener("click",()=>document.getElementById("big-message").classList.add("hidden"));
     window.addEventListener("kac:save-request",saveCurrentGame);
