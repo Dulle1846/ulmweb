@@ -649,7 +649,7 @@ function readWorldOptions(){
     return normalizeWorldOptions({
         // The forge no longer offers a finite map. The founded realm is always
         // the standard 176-tile start region; the field beyond it is endless.
-        size:"standard",shape:choice("world-shape"),climate:choice("world-climate"),
+        size:"standard",shape:choice("world-shape")||"inland",climate:choice("world-climate"),
         landmass:value("world-landmass"),ruggedness:value("world-ruggedness"),forests:value("world-forests"),
         water:value("world-water"),fertility:value("world-fertility"),resources:value("world-resources"),
         mountains:value("world-mountains"),rivers:value("world-rivers"),lakes:value("world-lakes"),
@@ -1550,7 +1550,9 @@ function bindMenu(){
     }
     const seedInput=document.getElementById("world-seed-input");
     if(seedInput)seedInput.value=String(randomSeed());
-    const forgeDefaults=normalizeWorldOptions({});
+    // The forge opens on a connected inland frontier. The normalizer keeps its
+    // historical continent fallback for old saves and pure terrain fixtures.
+    const forgeDefaults=normalizeWorldOptions({shape:"inland"});
     syncWorldForge(forgeDefaults);
     setupScenarioPicker();
     const identityControls=["realm-name-input","realm-dynasty-input","realm-title-input","realm-culture","realm-religion","realm-tradition","realm-law","realm-legitimacy","realm-founding","realm-background","realm-banner","realm-emblem"];
