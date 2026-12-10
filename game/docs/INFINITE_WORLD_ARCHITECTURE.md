@@ -734,8 +734,11 @@ world: {
 
 Rules:
 
-- `maxChunks` and `maxExploredChunks` are **chunk counts**, not the 4,096-tile
-  `FRONTIER_LIMIT`.
+- `maxChunks` and `maxExploredChunks` are **chunk counts**, not the
+  1,000,000-tile `FRONTIER_LIMIT`.
+- The shipped writer refuses more than 8,192 explored chunks with
+  `FrontierSaveLimitError` instead of writing a save the loader rejects. At the
+  cap the save still round-trips every explored bit.
 - `chunkIndex` is only an index. Data lives in the existing modules.
 - Every domain ledger gets a coordinate-based form. Existing fields stay readable;
   migration is additive.

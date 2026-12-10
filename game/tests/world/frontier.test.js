@@ -2,10 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { state } from "../../js/core/state.js";
 import {
-    FRONTIER_BLEND, FRONTIER_CHUNK, FRONTIER_MAX_EXPLORED_CHUNKS, createFrontierState,
-    countFrontierExplored, frontierDistanceToLegacy, frontierExploredAt, frontierHash,
-    frontierInLegacy, restoreFrontierState, revealFrontierArea, sampleFrontier,
-    serializeFrontierState, setFrontierExploredAt, clearFrontierExploredAt,
+    FRONTIER_BLEND, FRONTIER_CHUNK, FRONTIER_CHUNK_BITS, FRONTIER_CHUNK_HEX_LENGTH,
+    FRONTIER_CHUNK_WORDS, FRONTIER_MAX_CHUNK_COORD, FRONTIER_MAX_EXPLORED_CHUNKS,
+    FrontierSaveLimitError, createFrontierState, countFrontierExplored,
+    decodeFrontierChunkBits, encodeFrontierChunkBits, frontierBitsPopcount,
+    frontierChunkKey, frontierDistanceToLegacy, frontierExploredAt, frontierHash,
+    frontierInLegacy, isFrontierChunkCoordinate, restoreFrontierState,
+    revealFrontierArea, sampleFrontier, serializeFrontierState,
+    setFrontierExploredAt, clearFrontierExploredAt,
 } from "../../js/world/frontier.js";
 import { migrateSaveSnapshot } from "../../js/core/save-migrations.js";
 import { isWaterAt } from "../../js/world/world.js";
@@ -105,6 +109,63 @@ test("seventy thousand frontier tiles survive a save exactly, with no 60k prune"
     assert.equal(countFrontierExplored(), saved.count, "the exact explored count must return");
     assert.equal(frontierExploredAt(5000, 5000), true);
     assert.deepEqual(serializeFrontierState(), saved, "the restored chunk bitsets must be byte-for-byte identical");
+});
+
+test("the chunk codec, popcount and coordinate guard have one owner", () => {
+    const bits = new Uint32Array(FRONTIER_CHUNK_WORDS).fill(0xffffffff);
+    const hex = encodeFrontierChunkBits(bits);
+    assert.equal(hex.length, FRONTIER_CHUNK_HEX_LENGTH);
+    const decoded = decodeFrontierChunkBits(hex);
+    assert.deepEqual(Array.from(decoded), Array.from(bits), "the owner codec must round-trip every word");
+    assert.equal(frontierBitsPopcount(decoded), FRONTIER_CHUNK_BITS);
+    assert.equal(decodeFrontierChunkBits(hex.slice(1)), null, "a short hex string is not a chunk");
+    assert.equal(decodeFrontierChunkBits("z".repeat(FRONTIER_CHUNK_HEX_LENGTH)), null, "non-hex text is not a chunk");
+    assert.equal(isFrontierChunkCoordinate(0, 0), true);
+    assert.equal(isFrontierChunkCoordinate(-FRONTIER_MAX_CHUNK_COORD, FRONTIER_MAX_CHUNK_COORD), true);
+    assert.equal(isFrontierChunkCoordinate(FRONTIER_MAX_CHUNK_COORD + 1, 0), false);
+    assert.equal(isFrontierChunkCoordinate(0.5, 0), false);
+});
+
+test("a save at the chunk limit round-trips every explored bit, and one more chunk is refused by name", () => {
+    seedRealm();
+    const oneBit = new Uint32Array(FRONTIER_CHUNK_WORDS);
+    oneBit[0] = 1;
+    for (let index = 0; index < FRONTIER_MAX_EXPLORED_CHUNKS; index++) {
+        const cx = (index % 128) - 64;
+        const cy = Math.floor(index / 128) - 32;
+        state.frontier.chunks.set(frontierChunkKey(cx, cy), oneBit.slice());
+    }
+    state.frontier.exploredCount = FRONTIER_MAX_EXPLORED_CHUNKS;
+    const saved = serializeFrontierState();
+    assert.equal(saved.exploredChunks.length, FRONTIER_MAX_EXPLORED_CHUNKS);
+    assert.equal(saved.count, FRONTIER_MAX_EXPLORED_CHUNKS);
+    const snapshot = {
+        saveSchemaVersion: SAVE_SCHEMA_VERSION,
+        worldSeed: 424242,
+        entities: [],
+        resources: { wood: 1, stone: 1, gold: 1, food: 1 },
+        frontier: saved,
+    };
+    assert.doesNotThrow(() => validateSaveSnapshot(snapshot), "a save the writer emits at the limit must validate");
+    state.frontier = createFrontierState({ mode: "endless" });
+    restoreFrontierState(saved);
+    assert.equal(countFrontierExplored(), saved.count, "every explored tile must return");
+    assert.equal(state.frontier.chunks.size, FRONTIER_MAX_EXPLORED_CHUNKS);
+    assert.deepEqual(serializeFrontierState(), saved, "every chunk bit must survive at the limit");
+
+    // Above the limit the writer refuses with a named error instead of emitting
+    // a save that its own validator rejects.
+    state.frontier.chunks.set(frontierChunkKey(500, 500), oneBit.slice());
+    state.frontier.exploredCount += 1;
+    assert.throws(() => serializeFrontierState(), error =>
+        error instanceof FrontierSaveLimitError &&
+        error.code === "FRONTIER_SAVE_LIMIT" &&
+        error.maxChunks === FRONTIER_MAX_EXPLORED_CHUNKS &&
+        error.chunkCount === FRONTIER_MAX_EXPLORED_CHUNKS + 1 &&
+        error.message.includes("at most " + FRONTIER_MAX_EXPLORED_CHUNKS),
+        "the writer must name the chunk limit, never truncate or write an unloadable save");
+    const oversized = { ...snapshot, frontier: { ...saved, exploredChunks: [...saved.exploredChunks, saved.exploredChunks[0]] } };
+    assert.throws(() => validateSaveSnapshot(oversized), /oversized frontier exploration record/i);
 });
 
 test("schema 16 frontier rows migrate to schema 17 chunks and reject broken data by name", () => {

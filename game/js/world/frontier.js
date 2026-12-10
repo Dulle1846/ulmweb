@@ -35,6 +35,18 @@ export const FRONTIER_CHUNK_BITS = FRONTIER_CHUNK * FRONTIER_CHUNK;
 export const FRONTIER_CHUNK_HEX_LENGTH = FRONTIER_CHUNK_WORDS * 8;
 export const FRONTIER_MAX_CHUNK_COORD = Math.ceil(FRONTIER_LIMIT / FRONTIER_CHUNK);
 
+// The save contract at the exploration cap. The writer refuses to emit a save
+// the loader would reject, and names the limit instead of dropping chunks.
+export class FrontierSaveLimitError extends Error {
+    constructor(chunkCount) {
+        super(`Frontier exploration holds ${chunkCount} chunks; a save holds at most ${FRONTIER_MAX_EXPLORED_CHUNKS}.`);
+        this.name = 'FrontierSaveLimitError';
+        this.code = 'FRONTIER_SAVE_LIMIT';
+        this.chunkCount = chunkCount;
+        this.maxChunks = FRONTIER_MAX_EXPLORED_CHUNKS;
+    }
+}
+
 const clamp = (value, min, max) => value < min ? min : value > max ? max : value;
 const lerp = (a, b, t) => a + (b - a) * t;
 
@@ -373,7 +385,7 @@ export function frontierExploredKey(tx, ty) {
 
 // A 32 × 32 chunk is exactly 1,024 bits. Thirty-two uint32 words are a compact
 // and deterministic save unit; bit 0 is the north-west tile of the chunk.
-function frontierChunkKey(cx, cy) {
+export function frontierChunkKey(cx, cy) {
     return cx + ',' + cy;
 }
 
@@ -401,13 +413,28 @@ function frontierBitClear(bits, bit) {
     return true;
 }
 
-function frontierChunkCount(bits) {
+export function frontierBitsPopcount(bits) {
     let count = 0;
     for (let word = 0; word < bits.length; word++) {
         let value = bits[word] >>> 0;
         while (value) { value &= value - 1; count++; }
     }
     return count;
+}
+
+// One owner for the persisted chunk shape. The save validator, the writer and
+// the loader all call these helpers instead of repeating the hex length or the
+// word count.
+export function isFrontierChunkCoordinate(cx, cy) {
+    return Number.isSafeInteger(cx) && Number.isSafeInteger(cy)
+        && Math.abs(cx) <= FRONTIER_MAX_CHUNK_COORD
+        && Math.abs(cy) <= FRONTIER_MAX_CHUNK_COORD;
+}
+
+export function isFrontierChunkHex(value) {
+    return typeof value === 'string'
+        && value.length === FRONTIER_CHUNK_HEX_LENGTH
+        && /^[0-9a-f]+$/i.test(value);
 }
 
 function frontierMarkTile(frontier, x, y) {
@@ -478,7 +505,7 @@ export function clearFrontierExploredAt(tx, ty) {
     if (!bits || !frontierBitClear(bits, point.bit)) return false;
     // An emptied chunk carries no data and would keep a zero bitset in the save
     // and in the state fingerprint. Drop it so clear/set is an exact round trip.
-    if (frontierChunkCount(bits) === 0) state.frontier.chunks.delete(key);
+    if (frontierBitsPopcount(bits) === 0) state.frontier.chunks.delete(key);
     state.frontier.exploredCount = Math.max(0, (Number(state.frontier.exploredCount) || 0) - 1);
     state.frontier.revision = (Number(state.frontier.revision) || 0) + 1;
     state.frontierRevision = state.frontier.revision;
@@ -489,7 +516,7 @@ export function countFrontierExplored() {
     return Number(state.frontier?.exploredCount) || 0;
 }
 
-function frontierBitsToHex(bits) {
+export function encodeFrontierChunkBits(bits) {
     let hex = '';
     for (let word = 0; word < FRONTIER_CHUNK_WORDS; word++) {
         hex += (bits[word] >>> 0).toString(16).padStart(8, '0');
@@ -497,8 +524,8 @@ function frontierBitsToHex(bits) {
     return hex;
 }
 
-function frontierHexToBits(hex) {
-    if (typeof hex !== 'string' || !/^[0-9a-f]{256}$/i.test(hex)) return null;
+export function decodeFrontierChunkBits(hex) {
+    if (!isFrontierChunkHex(hex)) return null;
     const bits = new Uint32Array(FRONTIER_CHUNK_WORDS);
     for (let word = 0; word < FRONTIER_CHUNK_WORDS; word++) {
         bits[word] = parseInt(hex.slice(word * 8, word * 8 + 8), 16) >>> 0;
@@ -510,35 +537,43 @@ export function serializeFrontierState() {
     if (!frontierEnabled()) return null;
     const frontier = ensureFrontierState();
     const exploredChunks = [];
+    let count = 0;
     for (const [key, bits] of frontier.chunks) {
         const split = key.indexOf(',');
         if (split <= 0) continue;
         const cx = Number(key.slice(0, split));
         const cy = Number(key.slice(split + 1));
         if (!Number.isSafeInteger(cx) || !Number.isSafeInteger(cy)) continue;
-        if (frontierChunkCount(bits) === 0) continue;
-        exploredChunks.push({ cx, cy, bits: frontierBitsToHex(bits) });
+        const bitsInChunk = frontierBitsPopcount(bits);
+        if (bitsInChunk === 0) continue;
+        count += bitsInChunk;
+        exploredChunks.push({ cx, cy, bits: encodeFrontierChunkBits(bits) });
+    }
+    if (exploredChunks.length > FRONTIER_MAX_EXPLORED_CHUNKS) {
+        throw new FrontierSaveLimitError(exploredChunks.length);
     }
     exploredChunks.sort((a, b) => a.cy - b.cy || a.cx - b.cx);
+    // The DTO count is derived from the bits it actually writes, so it can
+    // never disagree with the validator's popcount after a counter drift.
     return {
         version: FRONTIER_VERSION,
         enabled: true,
         mode: frontier.mode === 'island' ? 'island' : 'endless',
         exploredChunks,
-        count: countFrontierExplored(),
+        count,
     };
 }
 
 export function restoreFrontierState(snapshot, { legacy = false } = {}) {
     const frontier = createFrontierState({ mode: snapshot?.mode === 'island' || legacy ? 'island' : 'endless' });
     const chunks = Array.isArray(snapshot?.exploredChunks) ? snapshot.exploredChunks : [];
-    for (const entry of chunks.slice(0, FRONTIER_MAX_EXPLORED_CHUNKS)) {
-        if (!entry || !Number.isSafeInteger(Number(entry.cx)) || !Number.isSafeInteger(Number(entry.cy))) continue;
-        const cx = Number(entry.cx), cy = Number(entry.cy);
-        if (Math.abs(cx) > FRONTIER_MAX_CHUNK_COORD || Math.abs(cy) > FRONTIER_MAX_CHUNK_COORD) continue;
-        const bits = frontierHexToBits(entry.bits);
+    if (chunks.length > FRONTIER_MAX_EXPLORED_CHUNKS) throw new FrontierSaveLimitError(chunks.length);
+    for (const entry of chunks) {
+        const cx = Number(entry?.cx), cy = Number(entry?.cy);
+        if (!entry || !isFrontierChunkCoordinate(cx, cy)) continue;
+        const bits = decodeFrontierChunkBits(entry.bits);
         if (!bits) continue;
-        const count = frontierChunkCount(bits);
+        const count = frontierBitsPopcount(bits);
         if (!count) continue;
         frontier.chunks.set(frontierChunkKey(cx, cy), bits);
         frontier.exploredCount += count;
@@ -620,7 +655,7 @@ export function migrateFrontierExploration(snapshot) {
         exploredChunks.push({
             cx: Number(key.slice(0, split)),
             cy: Number(key.slice(split + 1)),
-            bits: frontierBitsToHex(bits),
+            bits: encodeFrontierChunkBits(bits),
         });
     }
     return {

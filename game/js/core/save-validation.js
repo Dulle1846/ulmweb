@@ -46,8 +46,9 @@ import { DIPLOMACY_MISSION_LIMIT, DIPLOMACY_MISSION_GOALS, DIPLOMACY_MISSION_STA
 import { ROYAL_CURRICULA, ROYAL_EDUCATION_HISTORY_LIMIT, ROYAL_EDUCATION_LIMIT, ROYAL_EDUCATION_STAGES } from "../systems/royal-education.js";
 import { resolveWorldDimensions } from "../world/terrain-model.js";
 import {
-    FRONTIER_CHUNK_HEX_LENGTH, FRONTIER_LEGACY_EXPLORED_LIMIT,
-    FRONTIER_LIMIT, FRONTIER_MAX_CHUNK_COORD, FRONTIER_MAX_EXPLORED_CHUNKS,
+    FRONTIER_LEGACY_EXPLORED_LIMIT, FRONTIER_LIMIT, FRONTIER_MAX_EXPLORED_CHUNKS,
+    decodeFrontierChunkBits, frontierBitsPopcount, frontierChunkKey,
+    isFrontierChunkCoordinate,
 } from "../world/frontier.js";
 
 export const SAVE_SCHEMA_VERSION = 17;
@@ -245,20 +246,15 @@ export function validateSaveSnapshot(snapshot) {
             const seen = new Set();
             let exploredBits = 0;
             for (const [index, entry] of frontier.exploredChunks.entries()) {
-                const cx = Number(entry?.cx), cy = Number(entry?.cy), bits = entry?.bits;
+                const cx = Number(entry?.cx), cy = Number(entry?.cy);
+                const bits = decodeFrontierChunkBits(entry?.bits);
                 if (!entry || typeof entry !== "object" || Array.isArray(entry) ||
-                    !Number.isSafeInteger(cx) || !Number.isSafeInteger(cy) ||
-                    Math.abs(cx) > FRONTIER_MAX_CHUNK_COORD || Math.abs(cy) > FRONTIER_MAX_CHUNK_COORD ||
-                    typeof bits !== "string" || bits.length !== FRONTIER_CHUNK_HEX_LENGTH ||
-                    !/^[0-9a-f]+$/i.test(bits)) {
+                    !isFrontierChunkCoordinate(cx, cy) || !bits) {
                     fail("Save data contains an invalid frontier chunk.",
                         { code: "INVALID_FRONTIER_CHUNK", field: "frontier.exploredChunks[" + index + "]", valueType: typeOf(entry), phase: "frontier" });
                 }
-                for (let word = 0; word < 32; word++) {
-                    let value = parseInt(bits.slice(word * 8, word * 8 + 8), 16) >>> 0;
-                    while (value) { value &= value - 1; exploredBits++; }
-                }
-                const key = cx + "," + cy;
+                exploredBits += frontierBitsPopcount(bits);
+                const key = frontierChunkKey(cx, cy);
                 if (seen.has(key)) {
                     fail("Save data contains a duplicate frontier chunk.",
                         { code: "DUPLICATE_FRONTIER_CHUNK", field: "frontier.exploredChunks[" + index + "]", valueType: "object", phase: "frontier" });
