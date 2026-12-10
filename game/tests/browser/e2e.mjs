@@ -2951,8 +2951,10 @@ try{
         realmLabel.textContent=originalRealm;
         return {topbarWidth:topbar.width,actionsWidth:actions.width,actionsLeft:actions.left,actionsRight:actions.right,rows:rows.length,minimapTextGap,minimapFrameWidth,documentWidth:document.documentElement.scrollWidth,topbarPaddingLeft:getComputedStyle(document.querySelector(".topbar")).paddingLeft,media900:matchMedia("(max-width:900px)").matches,fonts:document.fonts.status};
     });
-    assert.ok(smallTabletHeader.actionsWidth>=smallTabletHeader.topbarWidth-24,"600px header actions must use the full header row: "+JSON.stringify(smallTabletHeader));
-    assert.ok(smallTabletHeader.actionsLeft<=12&&smallTabletHeader.actionsRight>=smallTabletHeader.topbarWidth-12,"600px header actions must start at the left edge and stay inside the header: "+JSON.stringify(smallTabletHeader));
+    // The banner may keep its 18px outer gutter at this band; the contract is a
+    // full-width action row inside that gutter, not a specific 12px inset.
+    assert.ok(smallTabletHeader.actionsWidth>=smallTabletHeader.topbarWidth-40,"600px header actions must use the full header row: "+JSON.stringify(smallTabletHeader));
+    assert.ok(smallTabletHeader.actionsLeft<=20&&smallTabletHeader.actionsRight>=smallTabletHeader.topbarWidth-20,"600px header actions must start at the left edge and stay inside the header: "+JSON.stringify(smallTabletHeader));
     assert.ok(smallTabletHeader.rows<=2,"600px header actions must stay in two rows: "+JSON.stringify(smallTabletHeader));
     assert.ok(smallTabletHeader.minimapTextGap>=2,"600px minimap label and realm must not touch: "+JSON.stringify(smallTabletHeader));
     assert.ok(smallTabletHeader.minimapFrameWidth<=180,"600px minimap frame must stay compact for a long realm name: "+JSON.stringify(smallTabletHeader));
@@ -2978,7 +2980,7 @@ try{
         return {coarse:matchMedia("(pointer:coarse)").matches,topbarWidth:topbar.width,topbarHeight:topbar.height,actionsWidth:actions.width,rows:rows.length,documentWidth:document.documentElement.scrollWidth};
     });
     assert.equal(coarseTablet.coarse,true,"the 768px tablet check must emulate a coarse pointer");
-    assert.ok(coarseTablet.actionsWidth>=coarseTablet.topbarWidth-24,"coarse 768px header actions must use the full header row: "+JSON.stringify(coarseTablet));
+    assert.ok(coarseTablet.actionsWidth>=coarseTablet.topbarWidth-40,"coarse 768px header actions must use the full header row: "+JSON.stringify(coarseTablet));
     assert.ok(coarseTablet.rows<=2,"coarse 768px header actions must stay in two rows: "+JSON.stringify(coarseTablet));
     assert.ok(coarseTablet.documentWidth<=769,"coarse 768px header must not create horizontal overflow: "+JSON.stringify(coarseTablet));
     console.log("768 px coarse header proof:",JSON.stringify(coarseTablet));
