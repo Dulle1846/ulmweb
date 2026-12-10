@@ -2,7 +2,16 @@
 // start without fontconfig, but then crashes while rendering native form
 // controls. That failure is easy to misdiagnose as a test bug.
 export function browserLaunchOptions() {
-    const args = ["--no-sandbox", "--disable-dev-shm-usage"];
+    const args = [
+        "--no-sandbox", "--disable-dev-shm-usage",
+        // Headless Chromium can treat the page as occluded and throttle the
+        // frame-budgeted panel hydrator. Keep the proof on a real 60 Hz frame
+        // cadence so a bounded panel finishes in seconds, not minutes.
+        "--disable-background-timer-throttling",
+        "--disable-backgrounding-occluded-windows",
+        "--disable-renderer-backgrounding",
+        "--disable-features=CalculateNativeWinOcclusion",
+    ];
     // Rootless containers and CI runners often have no GPU. The visual
     // references still need WebGL2, so allow an explicit software path without
     // changing the normal browser suite's launch flags.

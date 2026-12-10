@@ -76,46 +76,18 @@ const GERMAN_LOWER_WORDS = [
 const ALLOWED_PROPER_NAMES = new Map([
     // Finnish given name in the forest-culture name pool.
     ["Väinö", ["js/world/forest-culture.js"]],
-    // River and lake name stems: proper-name material, not display prose.
-    ["Auen", ["js/world/water.js"]],
+    // River and lake name stems that the noun-aware scan would otherwise flag.
+    // Plain stems that no pattern flags are deliberately absent.
     ["Stein", ["js/world/water.js"]],
-    ["Moor", ["js/world/water.js"]],
     ["Silber", ["js/world/water.js"]],
-    ["Kronen", ["js/world/water.js"]],
-    ["Wolken", ["js/world/water.js"]],
-    ["Falken", ["js/world/water.js"]],
     ["Wald", ["js/world/water.js"]],
-    ["Schilf", ["js/world/water.js"]],
-    ["Sonnen", ["js/world/water.js"]],
-    ["Spiegel", ["js/world/water.js"]],
-    ["Nebel", ["js/world/water.js"]],
-    ["Raben", ["js/world/water.js"]],
-    ["Birken", ["js/world/water.js"]],
     ["Tiefen", ["js/world/water.js"]],
-    ["Ufer", ["js/world/water.js"]],
-    ["Fels", ["js/world/water.js"]],
-    ["bach", ["js/world/water.js"]],
     ["wasser", ["js/world/water.js"]],
     ["fluss", ["js/world/water.js"]],
-    ["strom", ["js/world/water.js"]],
     ["aue", ["js/world/water.js"]],
-    ["ried", ["js/world/water.js"]],
-    ["see", ["js/world/water.js"]],
-    ["teich", ["js/world/water.js"]],
-    ["weiher", ["js/world/water.js"]],
-    ["pfuhl", ["js/world/water.js"]],
-    ["lache", ["js/world/water.js"]],
     // German-derived master surnames in the workshop roster.
-    ["Eichen", ["js/systems/forest-industries.js"]],
-    ["Fichtner", ["js/systems/forest-industries.js"]],
-    ["Hasel", ["js/systems/forest-industries.js"]],
     ["Kiefer", ["js/systems/forest-industries.js"]],
-    ["Linden", ["js/systems/forest-industries.js"]],
-    ["Nuss", ["js/systems/forest-industries.js"]],
-    ["Ulme", ["js/systems/forest-industries.js"]],
     ["Weide", ["js/systems/forest-industries.js"]],
-    ["Zeder", ["js/systems/forest-industries.js"]],
-    ["Eschen", ["js/systems/forest-industries.js"]],
 ]);
 
 function escapeRegex(value) {
@@ -248,7 +220,7 @@ test("the allowlist accepts only the named proper names in their owning files", 
 });
 
 test("the guard has a short, commented proper-name allowlist", () => {
-    assert.ok(ALLOWED_PROPER_NAMES.size <= 45, "the allowlist must stay short");
+    assert.ok(ALLOWED_PROPER_NAMES.size <= 12, "the allowlist must stay short");
     assert.ok(ENGLISH_LOANWORDS.size <= 2, "the English loanword list must stay tiny");
 });
 

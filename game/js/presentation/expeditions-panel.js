@@ -429,16 +429,34 @@ function transitionBiomeSection() {
 }
 
 export function refreshTransitionSurvey(root = document) {
+    // The steppers live inside the transition card, but the same step also
+    // moves the tree sample. Refresh every section that is actually mounted and
+    // report success if any of them was. Returning false just because the
+    // transition card was still being staged replaced the whole deck with a
+    // fresh staged render on a step click, which emptied the player's current
+    // scroll position for a moment and could interrupt an in-flight join.
+    let refreshed = false;
     const section = root?.querySelector?.("[data-transition-biome-section]");
-    if (!section) return false;
-    section.innerHTML = transitionBiomeSection();
+    if (section) {
+        section.innerHTML = transitionBiomeSection();
+        refreshed = true;
+    }
     const density = root?.querySelector?.("[data-vegetation-density-section]");
-    if (density) density.innerHTML = vegetationDensitySection();
+    if (density) {
+        density.innerHTML = vegetationDensitySection();
+        refreshed = true;
+    }
     const trees = root?.querySelector?.("[data-tree-vegetation-section]");
-    if (trees) trees.innerHTML = treeVegetationSection();
+    if (trees) {
+        trees.innerHTML = treeVegetationSection();
+        refreshed = true;
+    }
     const geology = root?.querySelector?.("[data-geology-section]");
-    if (geology) geology.innerHTML = geologyDeckSection();
-    return true;
+    if (geology) {
+        geology.innerHTML = geologyDeckSection();
+        refreshed = true;
+    }
+    return refreshed;
 }
 
 export function refreshVegetationDensity(root = document) {
@@ -517,6 +535,10 @@ export function refreshGeology(root = document) {
 // the markup part only joins the cached survey.
 function treeVegetationSectionParts() {
     const late = { steps: null, survey: null, markup: null };
+    // A staged part is parsed on its own. The section opener therefore mounts
+    // an empty section, and every later part must target it explicitly; plain
+    // strings would be appended as siblings and the section would stay empty.
+    const into = "[data-tree-vegetation-section]";
     const steps = () => late.steps || (late.steps = (() => {
         const focus = surveyFocus || {
             x: Math.floor((Number(state.worldW) || 1) / 2),
@@ -525,14 +547,14 @@ function treeVegetationSectionParts() {
         return createTreeVegetationSurveySteps(focus.x, focus.y);
     })());
     return [
-        () => { steps().stepBase(); return ""; },
-        () => { steps().stepGoods(); return ""; },
-        () => { steps().stepUnderstory(); return ""; },
-        () => { if (!late.survey) late.survey = steps().finish(); return ""; },
-        () => {
+        { into, html: () => { steps().stepBase(); return ""; } },
+        { into, html: () => { steps().stepGoods(); return ""; } },
+        { into, html: () => { steps().stepUnderstory(); return ""; } },
+        { into, html: () => { if (!late.survey) late.survey = steps().finish(); return ""; } },
+        { into, html: () => {
             if (!late.markup) late.markup = treeVegetationSection(late.survey);
             return late.markup;
-        }
+        } }
     ];
 }
 
@@ -1226,9 +1248,10 @@ export function renderExpeditionsPanelParts() {
             return "";
         }),
         () => { transitionParts()[0](); return ""; },
-        () => '<section class="transition-biome-section" data-transition-biome-section>' + transitionParts()[1](),
-        () => transitionParts()[2](),
-        () => transitionParts()[3]() + '</section>',
+        () => '<section class="transition-biome-section" data-transition-biome-section>',
+        { into: "[data-transition-biome-section]", html: () => transitionParts()[1]() },
+        { into: "[data-transition-biome-section]", html: () => transitionParts()[2]() },
+        { into: "[data-transition-biome-section]", html: () => transitionParts()[3]() },
         () => {
             if (!late.vegetationScan) late.vegetationScan = createVegetationScan();
             return "";
@@ -1250,15 +1273,16 @@ export function renderExpeditionsPanelParts() {
             return {
                 html: "",
                 more: [
-                    () => '<section class="vegetation-density-section" data-vegetation-density-section>' + value(parts[0]),
-                    ...parts.slice(1, -1),
-                    () => value(parts[parts.length - 1]) + '</section>'
+                    () => '<section class="vegetation-density-section" data-vegetation-density-section>',
+                    ...parts.map(part => ({
+                        into: "[data-vegetation-density-section]",
+                        html: () => value(part),
+                    }))
                 ]
             };
         },
         () => '<section class="tree-vegetation-section" data-tree-vegetation-section>',
         ...(late.treeParts || (late.treeParts = treeVegetationSectionParts())),
-        () => '</section>',
         () => '<section class="geology-section" data-geology-section>' + geologyDeckSection() + '</section>',
         ...specialBiomeSectionParts(),
         '<p class="command-note">Expeditions are deliberately bounded: eight sites per world, one active party, 24 reports and 40 fragments. Each landmark carries at most one four-stage chain with eight short field notes. A cleared site can be surveyed again for a smaller cache, but its principal discovery is recorded only once.</p>'

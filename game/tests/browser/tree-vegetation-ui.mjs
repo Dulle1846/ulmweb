@@ -71,13 +71,38 @@ async function runViewport(viewport, index) {
         const select = page.locator("#command-tab-select");
         if (await select.isVisible()) await select.selectOption("explore");
         else await page.locator('[data-command-tab="explore"]').click();
-        await page.locator("[data-tree-vegetation]").waitFor({ state: "visible", timeout: 30000 });
-        // On a phone the Explore deck hydrates progressively across frames.
-        // Wait for the bounded 15-point grid to finish mounting before reading
-        // the parcel, otherwise a mid-hydration snapshot can have fewer rows.
+        // The Explore deck hydrates progressively and only advances the tree
+        // survey when its section is in view. Scroll the deck to the section,
+        // then wait for the bounded 15-point grid to finish mounting.
+        await page.locator("[data-tree-vegetation-section]").waitFor({ state: "attached", timeout: 30000 });
+        await page.evaluate(() => {
+            const content = document.querySelector(".command-panel-content");
+            const section = document.querySelector("[data-tree-vegetation-section]");
+            if (content && section) {
+                content.scrollTop = section.offsetTop - 100;
+                content.dispatchEvent(new Event("scroll", { bubbles: true }));
+            }
+        });
         await page.waitForFunction(() => document.querySelectorAll("[data-tree-point]").length === 15, null, { timeout: 30000 });
     };
-    const readParcel = () => page.evaluate(() => {
+    const readParcel = async () => {
+        // The Explore deck hydrates in bounded slices and only advances the
+        // tree survey while its section is in view. A refresh can reset the
+        // deck scroll, so put the section back in view before every read.
+        await page.evaluate(() => {
+            const content = document.querySelector(".command-panel-content");
+            const section = document.querySelector("[data-tree-vegetation-section]");
+            if (content && section) {
+                content.scrollTop = section.offsetTop - 100;
+                content.dispatchEvent(new Event("scroll", { bubbles: true }));
+            }
+        });
+        await page.waitForFunction(() => {
+            const section = document.querySelector("[data-tree-vegetation-section]");
+            return Boolean(section?.querySelector("[data-tree-vegetation]"))
+                && section.querySelectorAll("[data-tree-point]").length === 15;
+        }, null, { timeout: 30000 });
+        return page.evaluate(() => {
         const section = document.querySelector("[data-tree-vegetation-section]");
         const survey = section.querySelector("[data-tree-vegetation]");
         const fell = section.querySelector('[data-tree-vegetation-action="fell"]');
@@ -128,7 +153,8 @@ async function runViewport(viewport, index) {
             documentOverflow: document.documentElement.scrollWidth - innerWidth,
             touchTargets: [fell, plant, gather, firebreak, clearStump, hedgeButton, medicineButton].filter(Boolean).map(button => Math.round(button.getBoundingClientRect().height)),
         };
-    });
+        });
+    };
     const stepNext = async () => {
         const before = (await readParcel()).tile;
         await page.locator('[data-transition-survey-step="1"]').click();
