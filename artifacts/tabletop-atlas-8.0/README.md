@@ -50,10 +50,12 @@ DPR 2, render scale 70.
 
 ### Deployed player stills
 
-These four stills are real captures of the production build at commit `c80a5ef`
-(608 × 716 CSS px, DPR 1, render scale 100%). The simulation was live, so a
-realm event card is in frame; it does not cover the atlas chrome or the map
-edge.
+These four stills are real captures of the production build at runtime commit
+`c80a5ef` (608 × 716 CSS px, DPR 1, render scale 100%). The simulation was
+live, so a realm event card sits over the bottom of the map; the cartouche,
+legend and frame sides stay visible. The docs-only evidence commits that add
+this README leave that runtime unchanged; `/version.json` on both hosts reports
+the evidence head that serves it.
 
 - `artifacts/tabletop-atlas-8.0/deployed-world-on.png` — Production build `c80a5ef`, world zoom 0.18: the cached 704 px plate draws parchment, ink contours and hachures under the frame, cartouche and legend.
 - `artifacts/tabletop-atlas-8.0/deployed-region-on.png` — Production build `c80a5ef`, region zoom 0.30: district plans, ink roads and furrowed fields draw over the plate layer at alpha 0.82.
