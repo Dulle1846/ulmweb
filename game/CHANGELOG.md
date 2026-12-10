@@ -49,6 +49,49 @@ keep working with negative coordinates. Outside the old rectangle, deterministic
 - 30-drag near-tier run: 364 bakes, 154 evictions, 210 total at the cap, 0 long
   tasks, p95 16.8 ms, max 33.4 ms.
 
+### Phase 2 — frontier art parity (same release line)
+
+The frontier now renders through the authored Tabletop Atlas pass instead of a
+separate stipple. The shared decoration pass draws the same forest floor,
+understorey, canopy LOD, grass, rocks, shore props and shadows outside the old
+rectangle; a seasonal face and the bilinear biome tint are baked into the chunk
+ground; the minimap uses the same palette; and both chunk tiers keep the same
+ground resolution so a wheel crossing cannot switch sharpness.
+
+### Changed
+- Near and far tiers both bake at **2 samples/tile**. The tier is now a cache
+  residency policy, not a quality drop; the far tier costs 10.9–15.1 ms per
+  chunk and stays below the long-task budget.
+- The authored decoration overlay accepts endless tile bounds and reads
+  `isExploredAt`, so explored frontier tiles get real trees, forest floor,
+  grass, rock and shore detail. It keeps a four-tile legacy margin so canopies
+  rooted just inside the old edge still overhang the new ground.
+- Chunk ground uses the same per-biome grain, bilinear biome tint and seasonal
+  snow/foliage wash as the founded realm. A forty-day season key re-bakes the
+  visible chunks when the calendar changes.
+- A tier change crossfades the finer bake over the coarser canvas for 420 ms
+  instead of snapping.
+- The minimap frontier window uses `terrainColor` plus the biome tint and grain,
+  and no longer prints `undefined` above zoom level 4.
+- The browser E2E now hashes the sorted `state.frontier.explored` Map with the
+  schema version and mode, seeds a real northwest patch, mutates it to prove the
+  fingerprint changes, and compares it through save/load, the paused probe and
+  the successful import. Render telemetry stays excluded.
+
+### Measured on the cloud preview (593 × 343, software canvas, min zoom 0.18)
+
+| Direction | Tiles past edge | Bakes | Chunks after | Evictions | Bake avg | p95 frame | Max frame | Long tasks |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| West | 312 | 48 | 48 far | 0 | 14.1 ms | 16.8 ms | 50.0 ms | 0 |
+| East | 301 | 100 | 100 far | 0 | 12.9 ms | 16.8 ms | 33.4 ms | 0 |
+| North | 312 | 178 | 178 far | 0 | 12.6 ms | 16.8 ms | 100.1 ms frame gap | 0 |
+| South | 301 | 250 | 180 far (cap) | 70 | 12.3 ms | 16.8 ms | 50.1 ms | 0 |
+
+- Near tier, zoom 0.34–1: 16 near bakes, 10.9 ms last, 12.2 ms overall
+  average, p95 16.7 ms, max 33.4 ms, zero long tasks.
+- Save/reload at the deep frontier restored all **29,237** explored tiles, the
+  same seed, camera and zoom, in `mode: "endless"`.
+
 ## 3.116.0 — The Realm Speaks English
 
 The realm now speaks one language. Every remaining German player-facing

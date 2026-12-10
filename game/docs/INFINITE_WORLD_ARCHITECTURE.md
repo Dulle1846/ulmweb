@@ -1,7 +1,8 @@
 # Infinite World 2.1 — Inventory, Target Architecture and Implementation Plan
 
-**Status:** Phase 1 is implemented in 3.117.0; phases 2 and later remain a plan.
-See §11 for the shipped scope, measured numbers and limits.
+**Status:** Phase 1 and the Phase 2 frontier art/verification pass are implemented
+in 3.117.0. See §11 and §12 for the shipped scope, measured numbers and limits.
+Later phases remain a plan.
 **Base:** `ulmweb-branch`, commit `47be910`, game version 3.116.0.
 **Authority:** Binding basis for Prompt 2 and every later implementation phase.
 
@@ -1069,9 +1070,77 @@ Implemented from base `462635a` on the endless-world branch.
 
 ### Limits
 
-- The outside uses the shared terrain palette and a baked vegetation pass, not
-  the full Tabletop Atlas art pass; that remains phase 2.
+- The outside uses the shared terrain palette and a baked vegetation pass in
+  this phase. The Phase 2 art pass in §12 supersedes that limit with the authored
+decoration pass.
 - Sea-ringed styles stay selectable for players who want them, but only inland
   and high valley guarantee a walkable rim in every direction.
 - The minimap is a camera-following window outside the old rectangle; the
   political world map still describes the old realm.
+
+---
+
+## 12. Phase 2 implementation record (same release line)
+
+The frontier now uses the start region's authored render pass, not a second
+stipple style. The goal is visual: a player who crosses the former edge must see
+the same ground, seasonal face, trees, understorey, rocks, shore props, shadows,
+fog and minimap language on both sides at every reachable zoom.
+
+### What shipped
+
+- **Shared decoration pass.** `drawTerrainDecorations` takes `endless` bounds
+  and reads `isExploredAt`, so the existing tree, forest-floor, understorey,
+  grass, rock, mountain, coast, snow and shore code runs on explored frontier
+  tiles. Canvas mode builds a transparent frontier-only overlay above the chunk
+  ground (four legacy tiles of margin for canopy overhang); WebGL uses the same
+  pass over the whole visible field. The old placeholder blob vegetation was
+  removed from the chunk bake.
+- **Ground parity.** The chunk bake uses the same per-biome grain, bilinear
+  biome tint and seasonal snow/foliage face as the founded realm. A forty-day
+  season key re-bakes the visible chunks when the calendar changes, with a
+  crossfade over the old canvas.
+- **No resolution switch.** Both tiers bake at 2 samples/tile (the shipped
+  ground resolution). A tier change crossfades the finer bake over the coarser
+  one for 420 ms. The tier remains a cache-residency policy: 48 near, 180 far,
+  210 total, LRU with visible chunks protected.
+- **Minimap.** The frontier window uses `terrainColor` plus the same biome tint
+  and deterministic grain as the main bake. The zoom label no longer prints
+  `undefined` at the deepest level.
+- **Test blindness fixed.** `tests/browser/e2e.mjs` builds a sorted fingerprint
+  of every `state.frontier.explored` key, includes the schema version, mode and
+  count, seeds a real northwest patch, proves the fingerprint changes when one
+  tile is removed or added, and compares it through the paused probe, the
+  save/load path and the successful import. Telemetry stays excluded.
+
+### Measured on the cloud preview
+
+593 × 343 software canvas, min zoom 0.18, paused simulation with player camera
+keys. Each direction travelled over 300 tiles past the former edge.
+
+| Direction | Tiles past edge | Bakes | Chunks after | Evictions | Bake avg | p95 frame | Max frame | Long tasks |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| West | 312 | 48 | 48 far | 0 | 14.1 ms | 16.8 ms | 50.0 ms | 0 |
+| East | 301 | 100 | 100 far | 0 | 12.9 ms | 16.8 ms | 33.4 ms | 0 |
+| North | 312 | 178 | 178 far | 0 | 12.6 ms | 16.8 ms | 100.1 ms frame gap | 0 |
+| South | 301 | 250 | 180 far (cap) | 70 | 12.3 ms | 16.8 ms | 50.1 ms | 0 |
+
+- Near tier, zoom 0.34–1: 16 near bakes, 10.9 ms last, 12.2 ms overall
+  average, p95 16.7 ms, max 33.4 ms, zero long tasks.
+- Save/reload at the deep frontier restored all 29,237 explored tiles, the same
+  seed, camera and zoom, in `mode: "endless"`.
+- The chunk cap held at 180 far with 70 evictions after a 300-tile south run;
+  no chunk leak and no long task.
+
+### Limits
+
+- The ground bake is still 2 samples per tile, while the founded realm's raster
+  is 4; the authored decoration layer carries the close-range detail on the
+  frontier. Raising the chunk bake to 4 samples would exceed the one-bake-per-
+  frame budget without a worker.
+- The topographic contour ink is still a legacy-rectangle layer. It is not
+  visible at close zoom (where the frontier art is compared) and the legacy
+  interior is normally fogged at summary zoom.
+- The decoration overlay rebuilds after the camera settles, as the legacy
+  detail layer always has; while a pan is in flight the previous raster is
+  transformed and newly exposed tiles wait for the settle.

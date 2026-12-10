@@ -6,7 +6,7 @@ import { WORLD_W, WORLD_H, CELL } from '../../core/config.js';
 import { state } from '../../core/state.js';
 import { drawSpecialBiomeOverlay } from './special-biome-render.js';
 import { windMultiplierFor } from './wind.js';
-import { getHeightAt, getMoistureAt, getTemperatureAt, worldWidth, worldHeight } from '../../world/world.js';
+import { getHeightAt, getMoistureAt, getTemperatureAt, isExploredAt, worldWidth, worldHeight } from '../../world/world.js';
 import { drawTerrainGL } from './terrain-webgl.js';
 import { flowerBloom, foliageState } from './seasonal-foliage.js';
 import { seasonPhase, seasonalState } from '../../world/season.js';
@@ -146,7 +146,7 @@ import { vegetationDensityAt, vegetationForestStand, vegetationGrassProfile } fr
 import { BIOME_GROUND_GRAIN, BIOME_IDENTITY } from '../../world/biome-generation-data.js';
 import { BIOME_MAP_ORDER } from '../../world/biome-generation.js';
 import { drawBiomeIdentityOverlay } from './biome-identity-render.js';
-import { drawFrontierGround } from '../../world/chunk-store.js';
+import { drawFrontierFog, drawFrontierGround } from '../../world/chunk-store.js';
 import { frontierEnabled } from '../../world/frontier.js';
 
 const colorTriplet = hex => [
@@ -310,12 +310,13 @@ export function drawTerrain(ctx) {
     if (glActive) {
         // The seamless frontier belongs under the fog and over the legacy
         // terrain quad. It never paints inside the founded rectangle.
-        drawFrontierGround(ctx, zoom, cam, canvas);
+        drawFrontierGround(ctx, zoom, cam, canvas, "high", { fog: false });
         drawFogOfWar(ctx, zoom, cam, canvas);
         // Trees exist at every zoom level. The overlay is cached and keeps its
         // old raster transformed while the camera moves, then re-rasterises at
         // the settled view instead of blinking out of existence.
         drawOverlayDecorations(ctx, zoom, cam, canvas);
+        drawFrontierFog(ctx, zoom, cam, canvas);
         drawGrasslandWindOverlay(ctx, zoom, cam, canvas);
         drawSpecialBiomeOverlay(ctx, zoom, cam, canvas);
         drawBiomeIdentityOverlay(ctx, zoom, cam, canvas);
@@ -325,17 +326,28 @@ export function drawTerrain(ctx) {
     // The cached surface contains baked ground, fog and every decoration. It
     // stays on the compositor as its own layer, so panning only moves it; the
     // layer is rebuilt once after the view settles.
-    // The cached decoration layer is a full-screen DOM surface owned by the
-    // founded rectangle. While the view reaches outside it, draw the frontier
-    // on the base canvas and keep the DOM layer hidden; otherwise it would
-    // paint opaque legacy ground over the new chunks.
+    // The cached decoration layer owns the founded rectangle and sits below
+    // the game canvas. The frontier is composited onto the game canvas above
+    // it, so the layer no longer has to be hidden at the former edge: hiding
+    // it also erased every legacy tree the moment the view touched the
+    // frontier and created the exact seam this pass removes.
     const viewsFrontier = frontierEnabled() && (
         cam.x < 0 || cam.y < 0
         || cam.x + canvas.width > worldW() * CELL * zoom
         || cam.y + canvas.height > worldH() * CELL * zoom
     );
-    if (!viewsFrontier && drawCachedDecorations(ctx, zoom, cam, canvas)) {
-        drawFrontierGround(ctx, zoom, cam, canvas);
+    if (drawCachedDecorations(ctx, zoom, cam, canvas)) {
+        drawFrontierGround(ctx, zoom, cam, canvas, "high", { fog: false });
+        if (viewsFrontier) {
+            // The same tree, understorey, rock and shore pass that authored the
+            // start region is rasterised for explored frontier tiles. In Canvas
+            // mode it keeps a small legacy margin so canopies rooted just
+            // inside the edge still overhang the new ground, and skips the rest
+            // of the rectangle the DOM layer already owns.
+            drawOverlayDecorations(ctx, zoom, cam, canvas);
+            // Frontier fog goes above the canopy, exactly like legacy fog.
+            drawFrontierFog(ctx, zoom, cam, canvas);
+        }
         drawGrasslandWindOverlay(ctx, zoom, cam, canvas);
         drawSpecialBiomeOverlay(ctx, zoom, cam, canvas);
         drawBiomeIdentityOverlay(ctx, zoom, cam, canvas);
@@ -343,8 +355,12 @@ export function drawTerrain(ctx) {
     }
     if (state.terrainCanvasEl) state.terrainCanvasEl.style.opacity = "0";
     drawBakedGround(ctx, zoom, cam, canvas);
-    drawFrontierGround(ctx, zoom, cam, canvas);
+    drawFrontierGround(ctx, zoom, cam, canvas, "high", { fog: false });
+    if (viewsFrontier) {
+        drawOverlayDecorations(ctx, zoom, cam, canvas);
+    }
     drawFogOfWar(ctx, zoom, cam, canvas);
+    if (viewsFrontier) drawFrontierFog(ctx, zoom, cam, canvas);
     drawSpecialBiomeOverlay(ctx, zoom, cam, canvas);
     drawBiomeIdentityOverlay(ctx, zoom, cam, canvas);
 }
@@ -765,6 +781,8 @@ function detailContentKey() {
         // drag cannot turn into one long task.
         Math.round(hour * 4) / 4,
         Number(state.exploredRevision) || 0,
+        // Frontier survey writes the sparse Map, not the legacy arrays.
+        Number(state.frontierRevision) || 0,
         Number(state.terrainCacheRevision) || 0,
         // Raw forestVisualRevision changes almost every simulation step while
         // trees grow. The day bucket above already carries that slow visual
@@ -1075,7 +1093,7 @@ function overlayStageSurface(canvas) {
     return overlayStageCtx;
 }
 
-function startOverlayBuild(zoom, cam, canvas, key, worldKey, renderScale, signature) {
+function startOverlayBuild(zoom, cam, canvas, key, worldKey, renderScale, signature, frontierOnly = false) {
     const stage = overlayStageSurface(canvas);
     if (!stage) return false;
     resetCanvasDrawState(stage);
@@ -1084,7 +1102,7 @@ function startOverlayBuild(zoom, cam, canvas, key, worldKey, renderScale, signat
     resetTerrainDetailStats();
     const fadeAtStart = fadingContextStatsForTest();
     overlayBuild = {
-        stage, zoom, camX: cam.x, camY: cam.y, key, worldKey, renderScale,
+        stage, zoom, camX: cam.x, camY: cam.y, key, worldKey, renderScale, frontierOnly,
         revision: Number(state.terrainCacheRevision) || 0,
         width: canvas.width, height: canvas.height, signature, fadeAtStart,
         cursor: { x: null, y: null }, startedAt: performance.now(), workMs: 0,
@@ -1101,7 +1119,8 @@ function advanceOverlayBuild(canvas) {
     const deadline = stepStart + DETAIL_BUILD_FRAME_MS;
     const done = drawTerrainDecorations(
         build.stage, build.zoom, { x: build.camX, y: build.camY }, canvas,
-        build.cursor, deadline
+        build.cursor, deadline,
+        { endless: true, frontierOnly: Boolean(build.frontierOnly) }
     );
     const stepMs = performance.now() - stepStart;
     build.workMs += stepMs;
@@ -1115,6 +1134,7 @@ function advanceOverlayBuild(canvas) {
         key: build.key, worldKey: build.worldKey, zoom: build.zoom,
         camX: build.camX, camY: build.camY, renderScale: build.renderScale,
         width: build.width, height: build.height,
+        frontierOnly: Boolean(build.frontierOnly),
     };
     state.terrainCacheMisses = (Number(state.terrainCacheMisses) || 0) + 1;
     const fadeAtFinish = fadingContextStatsForTest();
@@ -1170,18 +1190,25 @@ function drawOverlayDecorations(ctx, zoom, cam, canvas) {
     }
     const settled = now - overlayLastChangeAt >= DETAIL_SETTLE_MS;
     const renderScale = Number(state.renderScale) || 1;
-    const key = detailContentKey();
+    // Canvas mode already has the founded rectangle authored into the DOM
+    // terrain layer. Its opaque layer covers anything painted below, so the
+    // overlay only needs the frontier. WebGL has no such layer and keeps the
+    // whole visible field.
+    const frontierOnly = state.terrainMode === "canvas";
+    const key = detailContentKey() + "|" + (frontierOnly ? "frontier" : "all");
     const worldKey = detailWorldKey();
     const surfaceMatches = Boolean(overlayState
         && overlayState.width === canvas.width
         && overlayState.height === canvas.height
-        && overlayState.renderScale === renderScale);
+        && overlayState.renderScale === renderScale
+        && overlayState.frontierOnly === frontierOnly);
     const sameWorld = surfaceMatches && overlayState.worldKey === worldKey;
 
     // A build belongs to one exact view and world. Panning, zooming or a world
     // swap abandons it instead of letting stale work finish into the cache.
     if (overlayBuild && (overlayBuild.signature !== signature
         || overlayBuild.worldKey !== worldKey
+        || overlayBuild.frontierOnly !== frontierOnly
         || overlayBuild.width !== canvas.width
         || overlayBuild.height !== canvas.height
         || overlayBuild.renderScale !== renderScale)) {
@@ -1193,7 +1220,7 @@ function drawOverlayDecorations(ctx, zoom, cam, canvas) {
         // before staging a decoration raster for a moving camera; a cold start
         // has no old raster to protect, so it starts immediately.
         if (overlayState && !settled) return;
-        if (!overlayBuild) startOverlayBuild(zoom, cam, canvas, key, worldKey, renderScale, signature);
+        if (!overlayBuild) startOverlayBuild(zoom, cam, canvas, key, worldKey, renderScale, signature, frontierOnly);
         if (overlayBuild) advanceOverlayBuild(canvas);
         drawCachedOverlay(ctx, zoom, cam, canvas, renderScale);
         return;
@@ -1204,7 +1231,7 @@ function drawOverlayDecorations(ctx, zoom, cam, canvas) {
         || Math.abs(overlayState.camX - cam.x) > 0.02
         || Math.abs(overlayState.camY - cam.y) > 0.02;
     if (settled && (contentStale || viewMoved)) {
-        if (!overlayBuild) startOverlayBuild(zoom, cam, canvas, key, worldKey, renderScale, signature);
+        if (!overlayBuild) startOverlayBuild(zoom, cam, canvas, key, worldKey, renderScale, signature, frontierOnly);
         if (overlayBuild) advanceOverlayBuild(canvas);
         drawCachedOverlay(ctx, zoom, cam, canvas, renderScale);
         return;
@@ -2047,8 +2074,12 @@ function drawCanopyScatter({
     }
 }
 
-function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline = Infinity) {
+function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline = Infinity, options = {}) {
     if (!state.heightMap) return;
+    const endless = Boolean(options.endless);
+    const frontierOnly = Boolean(options.frontierOnly);
+    const legacyWidth = worldW();
+    const legacyHeight = worldH();
     const cellPx = CELL * zoom;
     const tick = state.tick;
     const sea = state.seaLevel ?? 0.33;
@@ -2070,7 +2101,7 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
     const forests = state.worldOptions?.forests ?? 52;
     const bounds = visibleTileBounds({
         cellPx, cameraX: cam.x, cameraY: cam.y, width: canvas.width, height: canvas.height,
-        worldWidth: worldW(), worldHeight: worldH(),
+        worldWidth: legacyWidth, worldHeight: legacyHeight, endless,
     });
     // The ground-detail lattice is anchored to the world. Its phase therefore
     // cannot change when the camera moves; the old implementation restarted
@@ -2110,7 +2141,12 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                 if (cursor) { cursor.x = x; cursor.y = y; }
                 return false;
             }
-            if (!state.explored[x]?.[y]) continue;
+            // Keep a four-tile legacy margin. A crown anchored just inside
+            // the former edge can overhang the frontier, and the frontier
+            // chunks are painted above the DOM layer, so skipping the whole
+            // rectangle would slice those canopies off at the boundary.
+            if (frontierOnly && x >= 4 && y >= 4 && x < legacyWidth - 4 && y < legacyHeight - 4) continue;
+            if (!isExploredAt(x, y)) continue;
             state.terrainDetailTiles = (Number(state.terrainDetailTiles) || 0) + 1;
             const detail = detailColumn && y >= gridY && (y - gridY) % step === 0;
             const treeSample = treeColumn && y >= treeGridY && (y - treeGridY) % treeStep === 0;
@@ -2804,7 +2840,7 @@ function drawGroundInk(ctx, zoom, cam, canvas, cursor = null, deadline = Infinit
                 ctx.restore();
                 return false;
             }
-            if (!state.explored[x]?.[y]) continue;
+            if (!isExploredAt(x, y)) continue;
             const h = getHeightAt(x + 0.5, y + 0.5);
             const right = getHeightAt(x + stride + 0.5, y + 0.5);
             const down = getHeightAt(x + 0.5, y + stride + 0.5);
@@ -2961,7 +2997,7 @@ function drawGroundGrain(ctx, zoom, cam, canvas, cursor = null, deadline = Infin
                 ctx.restore();
                 return false;
             }
-            if (!state.explored[x]?.[y]) continue;
+            if (!isExploredAt(x, y)) continue;
             const h = getHeightAt(x + 0.5, y + 0.5);
             if (h < sea) continue;
             const m = getMoistureAt(x + 0.5, y + 0.5);

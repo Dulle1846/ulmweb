@@ -26,8 +26,8 @@ async function settleLayout(page){
 // Raw canvases and transient animation queues are omitted, but persistent world
 // arrays are hashed in full. Any value that cannot be compared reliably aborts
 // the test instead of being replaced by a mask that could hide a change.
-async function captureRealmState(page){
-    return page.evaluate(async()=>{
+async function captureRealmState(page, options = {}){
+    return page.evaluate(async frontierOnly=>{
         const {state}=await import("./js/core/state.js");
         // Render telemetry changes every animation frame even while the realm
         // is paused. It is not persistent world state, so comparing it makes
@@ -110,6 +110,40 @@ async function captureRealmState(page){
             }
             throw new Error("Cannot compare persistent value at "+path+" of type "+typeof value);
         };
+        // Frontier exploration is a Map, which the generic object walk cannot
+        // see: Object.keys(map) is empty, so every frontier regression used to
+        // compare as {}. Hash the sorted coordinate rows instead, including the
+        // mode and schema version. Render telemetry lives on separate state
+        // fields and stays on the ignore list.
+        const frontierFingerprint=()=>{
+            const frontier=state.frontier;
+            if(!frontier||typeof frontier!=="object")return null;
+            if(!(frontier.explored instanceof Map)){
+                throw new Error("state.frontier.explored must be a Map for the round-trip probe");
+            }
+            const rows=[];
+            for(const rawKey of frontier.explored.keys()){
+                const match=/^(-?\d+):(-?\d+)$/.exec(String(rawKey));
+                if(!match)throw new Error("frontier explored key is not an integer pair: "+String(rawKey));
+                const x=Number(match[1]),y=Number(match[2]);
+                if(!Number.isSafeInteger(x)||!Number.isSafeInteger(y)){
+                    throw new Error("frontier explored coordinate is not a safe integer: "+String(rawKey));
+                }
+                rows.push([x,y]);
+            }
+            rows.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+            const hashed=hashPersistent(rows,"frontier.explored");
+            return {
+                version:Number(frontier.version)||0,
+                enabled:frontier.enabled!==false,
+                mode:frontier.mode==="island"?"island":"endless",
+                count:rows.length,
+                hashA:hashed.hashA,
+                hashB:hashed.hashB
+            };
+        };
+        const frontier=frontierFingerprint();
+        if(frontierOnly)return frontier;
         const entityRows=state.entities.map(entity=>{
             const row={};
             for(const key of Object.keys(entity).sort()){
@@ -117,16 +151,32 @@ async function captureRealmState(page){
             }
             return row;
         }).sort((a,b)=>String(a.id).localeCompare(String(b.id)));
-        const result={};
+        const result={frontier};
         for(const key of Object.keys(state).sort()){
-            if(ignored.has(key))continue;
+            if(ignored.has(key)||key==="frontier")continue;
             if(key==="entities"){result.entities=entityRows;continue;}
             const value=state[key];
             if(hashed.has(key)||ArrayBuffer.isView(value)){result[key]=hashPersistent(value,key);continue;}
             result[key]=comparable(value,key);
         }
         return result;
-    });
+    }, options.frontierOnly===true);
+}
+
+const captureFrontierFingerprint=page=>captureRealmState(page,{frontierOnly:true});
+
+// A dedicated failure message keeps a lost frontier tile from hiding inside a
+// generic complete-state diff. This is the assertion that proves the save and
+// import paths still carry state.frontier.explored.
+function assertFrontierRoundTrip(before,after,label){
+    const describe=value=>JSON.stringify(value);
+    assert.ok(before&&before.count>0,label+": the fixture must explore at least one frontier tile before the round trip; got "+describe(before));
+    assert.ok(after&&after.count>0,label+": frontier exploration did not round-trip; the restored frontier is empty");
+    try{
+        assert.deepEqual(after,before);
+    }catch(error){
+        throw new Error(label+": frontier exploration did not round-trip; expected "+describe(before)+" but got "+describe(after));
+    }
 }
 // Read the persisted ecology fields that the save schema carries directly:
 // insect colonies and the public-health herbal dose counters. The values are
@@ -323,7 +373,18 @@ try{
         return state.isPaused===true;
     },null,{timeout:3000});
     await page.evaluate(()=>{globalThis.__KAC_RESET_PROBE__.calls=0;});
+    // The main fixture never leaves the start region, so seed a real frontier
+    // patch just outside the northwest rim. Every later save/load and import
+    // comparison then proves non-empty exploration, not an empty Map that
+    // would compare equal after a total regression.
+    const seededFrontier=await page.evaluate(async()=>{
+        const {revealFrontierArea,countFrontierExplored}=await import("./js/world/frontier.js");
+        revealFrontierArea(-4,-4,4);
+        return countFrontierExplored();
+    });
+    assert.ok(seededFrontier>0,"the frontier fixture must seed at least one explored tile outside the start region");
     const beforeInvalidImport=await captureRealmState(page);
+    assert.ok(beforeInvalidImport.frontier&&beforeInvalidImport.frontier.count>0,"the paused probe must include non-empty frontier exploration");
     for(const key of ["heightMap","moistureMap","temperatureMap","explored"]){
         assert.ok(beforeInvalidImport[key]&&beforeInvalidImport[key].hashA,"persistent terrain data must be included in the state comparison: "+key);
     }
@@ -384,8 +445,32 @@ try{
             },mutation);
         }
     }
+    // A lost or moved frontier tile must change the dedicated fingerprint, not
+    // hide inside a generic object diff. Restore the exact row afterwards.
+    const frontierMutation=await page.evaluate(async()=>{
+        const {state}=await import("./js/core/state.js");
+        const map=state.frontier?.explored;
+        if(!(map instanceof Map)||map.size===0)throw new Error("No frontier exploration was seeded for the mutation probe");
+        const removed=map.keys().next().value;
+        const synthetic="-4000:-4000";
+        if(map.has(synthetic))throw new Error("The synthetic frontier coordinate is already explored");
+        map.delete(removed);
+        map.set(synthetic,1);
+        return {removed,synthetic};
+    });
+    try{
+        const mutatedFrontier=await captureFrontierFingerprint(page);
+        assert.notDeepEqual(mutatedFrontier,beforeInvalidImport.frontier,"losing or moving an explored frontier tile must change the frontier fingerprint");
+    }finally{
+        await page.evaluate(async({removed,synthetic})=>{
+            const {state}=await import("./js/core/state.js");
+            state.frontier.explored.delete(synthetic);
+            state.frontier.explored.set(removed,1);
+        },frontierMutation);
+    }
     const restoredAfterTerrainProbe=await captureRealmState(page);
     assert.deepEqual(restoredAfterTerrainProbe,beforeInvalidImport,"the terrain mutation probe must restore the exact original state");
+    assertFrontierRoundTrip(beforeInvalidImport.frontier,restoredAfterTerrainProbe.frontier,"paused-realm probe");
     const invalidSavePath=resolve(tmpdir(),"kac-invalid-resource-save-"+Date.now()+".json");
     await writeFile(invalidSavePath,JSON.stringify({
         saveSchemaVersion:4,
@@ -2076,6 +2161,8 @@ try{
     const ecologyBeforeSave=await captureEcology(page);
     assert.ok(ecologyBeforeSave.insects.length>0,"the save fixture must contain real insect colonies");
     assert.ok(ecologyBeforeSave.herbalDoses>0,"the save fixture must contain a real herbal dose counter");
+    const frontierBeforeSave=await captureFrontierFingerprint(page);
+    assert.ok(frontierBeforeSave.count>0,"the save fixture must contain explored frontier tiles");
     await page.locator("#save-btn").click();
     await page.waitForFunction(()=>document.querySelector("#status-message")?.textContent.includes("Realm saved"),null,{timeout:5000});
     await page.evaluate(async({x,y})=>(await import("./js/systems/roads.js")).removeRoad(x,y),{x:roadFixture.x,y:roadFixture.y});
@@ -2122,6 +2209,8 @@ try{
         return {tick:state.tick,paused:state.isPaused};
     });
     assert.equal(loadedState.paused,true,"the restored realm must be paused before ecology is sampled");
+    const frontierAfterLoad=await captureFrontierFingerprint(page);
+    assertFrontierRoundTrip(frontierBeforeSave,frontierAfterLoad,"save/load at the frontier");
     assert.equal(await page.evaluate(()=>document.getElementById("realm-transition")?.hidden),true,"the realm gate must be closed after load");
     // The gate is hidden with the `hidden` attribute, not the `.hidden` class.
     // This real key press catches an input guard that reads the wrong one and
@@ -2551,7 +2640,7 @@ try{
             "gameOver","victory","lastRandomEvent","weather","weatherTimer","personArchive","creatureArchive",
             "hand","cardRewardQueue","selectedCardInstanceId","availableCards","activeEvent","statistics",
             "economy","politics","government","royal","market","totalPopulation","heightMap","moistureMap",
-            "temperatureMap","activeProfileId","hasStarted"
+            "temperatureMap","activeProfileId","hasStarted","frontier"
         ];
         const selected={};
         for(const key of stateKeys)selected[key]=snapshot[key];
@@ -2613,6 +2702,7 @@ try{
     for(const key of Object.keys(beforeSuccessfulImport)){
         assert.deepEqual(afterSuccessfulImport[key],beforeSuccessfulImport[key],"a successful import must preserve the complete persisted state: "+key);
     }
+    assertFrontierRoundTrip(beforeSuccessfulImport.frontier,afterSuccessfulImport.frontier,"successful import");
     assert.deepEqual(afterSuccessfulImport.city?.logistics?.jobs,beforeSuccessfulImport.city?.logistics?.jobs,"a successful import must preserve all logistics jobs and reservations");
     assert.deepEqual(afterSuccessfulImport.entities,beforeSuccessfulImport.entities,"a successful import must preserve every persisted entity field");
     if(await page.locator("#settings-modal").isVisible())await page.locator("#settings-close").click();

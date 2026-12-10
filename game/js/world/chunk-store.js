@@ -1,29 +1,65 @@
 // ═══════════════════════════════════════════════════════════════
 //  FRONTIER CHUNK STORE — baked ground outside the founded realm
 //
-//  Near chunks bake at three samples per tile and keep their canvas;
-//  far chunks bake at one sample per tile and never keep a sample
-//  array. Eviction is LRU with a visible set protected, so a long
-//  walk cannot grow memory without bound.
+//  Both tiers bake at two samples per tile and keep only a finished
+//  canvas; the near/far split is a cache-residency policy, not a quality
+//  drop. Eviction is LRU with a visible set protected, so a long walk
+//  cannot grow memory without bound.
 // ═══════════════════════════════════════════════════════════════
 
 import { CELL } from '../core/config.js';
 import { state } from '../core/state.js';
 import { terrainColor, classifyTerrain } from './terrain-model.js';
 import { BIOME_MAP_ORDER, BIOME_TINT_COLORS, BIOME_WATER_TINT_COLORS } from './biome-generation.js';
+import { BIOME_GROUND_GRAIN, BIOME_IDENTITY } from './biome-generation-data.js';
+import { seasonalState } from './season.js';
 import {
     FRONTIER_CHUNK, FRONTIER_LIMIT, frontierHash, frontierInLegacy,
     frontierExploredAt, sampleFrontier, frontierStats,
 } from './frontier.js';
 
 export const FRONTIER_NEAR_SAMPLES = 2;
-export const FRONTIER_FAR_SAMPLES = 1;
+// The far tier keeps the same ground resolution. A 1-sample far bake was a
+// measurable resolution switch at wheel zoom; one 2-sample chunk per frame is
+// still far below the long-task budget, and both tiers now share the authored
+// seasonal ground. The tiers remain separate cache-residency policies.
+export const FRONTIER_FAR_SAMPLES = 2;
 export const FRONTIER_NEAR_LIMIT = 48;
 export const FRONTIER_FAR_LIMIT = 180;
 export const FRONTIER_TOTAL_LIMIT = 210;
 export const FRONTIER_NEAR_ZOOM = 0.34;
+// A tier change never snaps. The finer bake fades in over the coarser canvas
+// for this window, so a wheel crossing the threshold reads as a focus change,
+// not as a resolution switch.
+const FRONTIER_TIER_FADE_MS = 420;
 
 const BIOME_INDEX = new Map(BIOME_MAP_ORDER.map((biome, index) => [biome, index]));
+const rgbTriplet = hex => [
+    parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)
+];
+// The same identity faces the founded realm's low-resolution wash uses. The
+// frontier bake has no world-sized wash canvas, so it applies the face per
+// pixel while it already walks the field.
+const BIOME_SEASON_RGB = Object.freeze(Object.fromEntries(Object.entries(BIOME_IDENTITY).map(([key, identity]) => [
+    key, identity.seasons.map(face => Object.freeze({
+        base: rgbTriplet(face.base), accent: rgbTriplet(face.accent)
+    }))
+])));
+
+function readingDay() {
+    return Number.isFinite(Number(state.dayOfYear))
+        ? Number(state.dayOfYear)
+        : (Number(state.seasonIndex) || 0) * 100;
+}
+
+function currentSeasonKey() {
+    const climate = state.worldOptions?.climate || 'temperate';
+    const day = readingDay();
+    // Match the Canvas detail layer's forty-day seasonal bucket. A chunk is
+    // cheap enough to re-bake, but a shorter bucket would sweep a 180-chunk
+    // far set every few days; the authored face changes too slowly for that.
+    return Math.floor(day / 40) + '|' + climate;
+}
 const chunks = new Map();
 let frame = 0;
 let bakedThisFrame = 0;
@@ -66,53 +102,6 @@ function biomeTint(h, m, t, sea, index) {
     return tint;
 }
 
-function vegetationColor(t, m) {
-    if (t < 0.24) return [74, 96, 92];
-    if (t < 0.40) return [58, 88, 62];
-    if (t < 0.58) return m > 0.72 ? [50, 92, 66] : m < 0.36 ? [105, 112, 60] : [66, 104, 58];
-    if (t < 0.74) return m < 0.38 ? [126, 120, 64] : [80, 114, 58];
-    return m > 0.65 ? [48, 100, 60] : [110, 122, 62];
-}
-
-function drawVegetation(ctx, cx, cy, samples, tier) {
-    const options = state.worldOptions || {};
-    const seed = Number(state.worldSeed) || 1;
-    const cellPx = samples;
-    const forest = clamp(0.24 + (Number(options.forests) || 50) / 100 * 0.55, 0.18, 0.82);
-    const step = tier === 'near' ? 1 : 1;
-    for (let ty = 0; ty < FRONTIER_CHUNK; ty += step) {
-        for (let tx = 0; tx < FRONTIER_CHUNK; tx += step) {
-            const wx = cx * FRONTIER_CHUNK + tx + 0.5;
-            const wy = cy * FRONTIER_CHUNK + ty + 0.5;
-            if (frontierInLegacy(wx, wy)) continue;
-            const sample = sampleFrontier(wx, wy);
-            if (sample.h < sample.sea + 0.012) continue;
-            if (sample.h > 0.80) continue;
-            const moistureChance = clamp((sample.m - 0.33) * 1.65, 0, 1) * forest;
-            if (frontierHash(seed + 131, Math.floor(wx * 2), Math.floor(wy * 2)) > moistureChance) continue;
-            const color = vegetationColor(sample.t, sample.m);
-            const px = (tx + 0.5) * cellPx;
-            const py = (ty + 0.5) * cellPx;
-            const radius = cellPx * (0.34 + (frontierHash(seed + 197, wx | 0, wy | 0) * 0.22));
-            ctx.fillStyle = 'rgba(18, 28, 16, 0.32)';
-            ctx.beginPath();
-            ctx.ellipse(px + radius * 0.24, py + radius * 0.34, radius * 0.92, radius * 0.55, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = 'rgb(' + color[0] + ',' + color[1] + ',' + color[2] + ')';
-            ctx.beginPath();
-            ctx.arc(px - radius * 0.18, py - radius * 0.12, radius * 0.82, 0, Math.PI * 2);
-            ctx.arc(px + radius * 0.30, py + radius * 0.02, radius * 0.62, 0, Math.PI * 2);
-            ctx.fill();
-            if (tier === 'near') {
-                ctx.fillStyle = 'rgba(214, 230, 168, 0.12)';
-                ctx.beginPath();
-                ctx.arc(px - radius * 0.30, py - radius * 0.28, radius * 0.34, 0, Math.PI * 2);
-                ctx.fill();
-            }
-        }
-    }
-}
-
 function bakeChunk(cx, cy, tier) {
     const started = performance.now();
     const samples = frontierTierSamples(tier);
@@ -128,6 +117,12 @@ function bakeChunk(cx, cy, tier) {
     const sea = Number(state.seaLevel) || 0.33;
     const climate = state.worldOptions?.climate || 'temperate';
     const highRelief = climate === 'mountain' || climate === 'volcanic';
+    const season = seasonalState(readingDay(), climate);
+    const snow = season.snowCover;
+    const turn = season.foliageTurn;
+    const seasonStrength = Math.max(0.08,
+        Math.min(0.44, snow * 0.32 + turn * 0.50 + (season.season === 3 ? 0.04 : 0)));
+    const seasonKey = currentSeasonKey();
 
     // One sample per grid point, including the west and north apron used for
     // hillshade. Sampling the same point three times per pixel made a near
@@ -165,34 +160,63 @@ function bakeChunk(cx, cy, tier) {
             }
             const color = terrainColor(h, m, t, wx, wy, climate, sea, hillshade, seed);
             const index = biomes[at];
-            const tint = biomeTint(h, m, t, sea, index);
+            // The founded rectangle blends its coarse biome field bilinearly.
+            // A flat per-cell tint here would leave a checker of biome squares
+            // on the frontier, visible next to the smooth legacy edge. The four
+            // grid samples are already in hand, so this costs four lookups and
+            // no extra field evaluation.
+            const t00 = biomeTint(h, m, t, sea, index);
+            const t10 = biomeTint(h, m, t, sea, biomes[at + 1]);
+            const t01 = biomeTint(h, m, t, sea, biomes[at + gridW]);
+            const t11 = biomeTint(h, m, t, sea, biomes[at + gridW + 1]);
+            const tintR = (t00[0] + t10[0] + t01[0] + t11[0]) * 0.25;
+            const tintG = (t00[1] + t10[1] + t01[1] + t11[1]) * 0.25;
+            const tintB = (t00[2] + t10[2] + t01[2] + t11[2]) * 0.25;
             const wash = h < sea ? 0.11 : 0.155;
-            const grain = (frontierHash(seed + 251, px + cx * size, py + cy * size) - 0.5) * (h < sea ? 1.4 : 4.6);
+            // Per-biome grain is the legacy ground texture: sand, scree, peat
+            // and leaf litter each get their own surface amplitude.
+            const biomeName = BIOME_MAP_ORDER[index] || 'meadow';
+            const grainAmp = h < sea ? 2.04 : (BIOME_GROUND_GRAIN[biomeName] || 0.04) * 170;
+            const grain = (frontierHash(seed + 251, px + cx * size, py + cy * size) - 0.5) * grainAmp;
+            let red = color[0] * (1 - wash) + tintR * wash + grain;
+            let green = color[1] * (1 - wash) + tintG * wash + grain;
+            let blue = color[2] * (1 - wash) + tintB * wash + grain;
+            // The founded realm draws one low-resolution seasonal wash over its
+            // bake. Without the same wash the frontier stayed green under the
+            // first snow and read as a summer island at the edge. Apply the
+            // identical face formula here, per pixel and per biome.
+            const face = BIOME_SEASON_RGB[biomeName]?.[season.season]
+                || BIOME_SEASON_RGB.meadow?.[season.season];
+            if (face) {
+                const altitude = clamp((h - sea - 0.03) * 7, 0, 1);
+                const drift = snow > 0.02
+                    ? 0.62 + 0.38 * (0.5 + 0.5 * Math.sin(wx * 0.024 + wy * 0.018))
+                    : 1;
+                const amount = seasonStrength * drift * (snow > 0.02 ? 0.62 + altitude * 0.62 : 1);
+                const alpha = Math.min(0.36, amount);
+                const accentMix = 0.16 + altitude * 0.24 + snow * 0.2;
+                const faceR = face.base[0] * (1 - accentMix) + face.accent[0] * accentMix;
+                const faceG = face.base[1] * (1 - accentMix) + face.accent[1] * accentMix;
+                const faceB = face.base[2] * (1 - accentMix) + face.accent[2] * accentMix;
+                red = red * (1 - alpha) + faceR * alpha;
+                green = green * (1 - alpha) + faceG * alpha;
+                blue = blue * (1 - alpha) + faceB * alpha;
+            }
             const i = (py * size + px) * 4;
-            data[i] = clamp(color[0] * (1 - wash) + tint[0] * wash + grain, 0, 255);
-            data[i + 1] = clamp(color[1] * (1 - wash) + tint[1] * wash + grain, 0, 255);
-            data[i + 2] = clamp(color[2] * (1 - wash) + tint[2] * wash + grain, 0, 255);
+            data[i] = clamp(red, 0, 255);
+            data[i + 1] = clamp(green, 0, 255);
+            data[i + 2] = clamp(blue, 0, 255);
             data[i + 3] = 255;
         }
     }
     ctx.putImageData(image, 0, 0);
-    // A light tabletop grain keeps the outside ground from reading as a flat
-    // fill next to the authored realm. It is baked, not drawn per frame.
-    ctx.globalAlpha = 0.10;
-    ctx.fillStyle = '#d8c89a';
-    for (let ty = 0; ty < FRONTIER_CHUNK; ty += 5) {
-        for (let tx = 0; tx < FRONTIER_CHUNK; tx += 5) {
-            const px = (tx + 0.5) * samples;
-            const py = (ty + 0.5) * samples;
-            ctx.fillRect(px, py, 1, 1);
-        }
-    }
-    ctx.globalAlpha = 1;
-    drawVegetation(ctx, cx, cy, samples, tier);
+    // Vegetation is not stamped here. The authored decoration pass draws the
+    // same stands, understorey, rocks and shore props outside the rectangle,
+    // so a baked blob layer would only add a second, different canopy.
 
     return {
         key: frontierChunkKey(cx, cy),
-        cx, cy, tier,
+        cx, cy, tier, seasonKey,
         canvas,
         fog: null,
         fogRevision: -1,
@@ -237,14 +261,28 @@ function ensureChunk(cx, cy, tier, { allowBake = true } = {}) {
     if (cx < -FRONTIER_LIMIT || cy < -FRONTIER_LIMIT || cx > FRONTIER_LIMIT || cy > FRONTIER_LIMIT) return null;
     const key = frontierChunkKey(cx, cy);
     const existing = chunks.get(key);
-    if (existing && (existing.tier === 'near' || tier === 'far')) {
+    const seasonKey = currentSeasonKey();
+    if (existing && existing.tier === tier && existing.seasonKey === seasonKey) {
+        existing.lastUsed = frame;
+        return existing;
+    }
+    // Zooming out keeps the finer canvas that is already resident instead of
+    // throwing it away for a coarser bake. Zooming in bakes the finer tier and
+    // crossfades it over the old canvas below. A stale seasonal face is the
+    // one exception: the visible canvas must follow the calendar.
+    if (existing && tier === 'far' && existing.seasonKey === seasonKey) {
         existing.lastUsed = frame;
         return existing;
     }
     if (!allowBake || bakedThisFrame >= 1) return existing || null;
     bakedThisFrame += 1;
-    const next = bakeChunk(cx, cy, tier);
+    const bakeTier = existing && tier === 'far' ? existing.tier : tier;
+    const next = bakeChunk(cx, cy, bakeTier);
     if (!next) return existing || null;
+    if (existing?.canvas) {
+        next.previousCanvas = existing.canvas;
+        next.fadeStart = performance.now();
+    }
     chunks.set(key, next);
     peakChunks = Math.max(peakChunks, chunks.size);
     state.frontierBakes = (Number(state.frontierBakes) || 0) + 1;
@@ -316,11 +354,54 @@ function drawChunkFog(ctx, chunk, dx, dy, cellPx) {
 }
 
 /**
+ * Re-assert the frontier exploration mask above the authored canopy. The
+ * ground pass already paints fog under the trees; without this second pass a
+ * crown rooted on an explored edge tile would overhang the neighbouring
+ * unexplored tile. That is exactly how legacy fog sits above its trees.
+ */
+export function drawFrontierFog(ctx, zoom, cam, canvas) {
+    if (!state.frontier?.enabled) return false;
+    const cellPx = CELL * Number(zoom);
+    if (!(cellPx > 0)) return false;
+    const viewportW = Number(canvas.width) || 1;
+    const viewportH = Number(canvas.height) || 1;
+    const W = Number(state.worldW) || 1;
+    const H = Number(state.worldH) || 1;
+    const legacyScreenX = -Number(cam.x) || 0;
+    const legacyScreenY = -Number(cam.y) || 0;
+    if (legacyScreenX <= 0 && legacyScreenY <= 0
+        && legacyScreenX + W * cellPx >= viewportW
+        && legacyScreenY + H * cellPx >= viewportH) {
+        return false;
+    }
+    const range = frontierChunkRangeForView(cam.x, cam.y, viewportW, viewportH, zoom);
+    let drawn = false;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, viewportW, viewportH);
+    ctx.rect(legacyScreenX, legacyScreenY, W * cellPx, H * cellPx);
+    ctx.clip('evenodd');
+    for (let cy = range.y0; cy <= range.y1; cy++) {
+        for (let cx = range.x0; cx <= range.x1; cx++) {
+            if (chunkFullyInLegacy(cx, cy)) continue;
+            const chunk = chunks.get(frontierChunkKey(cx, cy));
+            if (!chunk || chunk.full) continue;
+            const dx = cx * FRONTIER_CHUNK * cellPx - cam.x;
+            const dy = cy * FRONTIER_CHUNK * cellPx - cam.y;
+            drawChunkFog(ctx, chunk, dx, dy, cellPx);
+            drawn = true;
+        }
+    }
+    ctx.restore();
+    return drawn;
+}
+
+/**
  * Draw the outside ground on top of the legacy bake and clip the legacy
  * rectangle out. The founded realm therefore keeps its exact pixels, and the
  * new chunks own only the land beyond it.
  */
-export function drawFrontierGround(ctx, zoom, cam, canvas, quality = 'high') {
+export function drawFrontierGround(ctx, zoom, cam, canvas, quality = 'high', options = {}) {
     if (!state.frontier?.enabled) return false;
     const started = performance.now();
     const cellPx = CELL * Number(zoom);
@@ -369,8 +450,26 @@ export function drawFrontierGround(ctx, zoom, cam, canvas, quality = 'high') {
             chunk.lastUsed = frame;
             const dx = cx * FRONTIER_CHUNK * cellPx - cam.x;
             const dy = cy * FRONTIER_CHUNK * cellPx - cam.y;
-            ctx.drawImage(chunk.canvas, dx, dy, FRONTIER_CHUNK * cellPx, FRONTIER_CHUNK * cellPx);
-            drawChunkFog(ctx, chunk, dx, dy, cellPx);
+            const age = performance.now() - (Number(chunk.fadeStart) || 0);
+            if (chunk.previousCanvas && age >= FRONTIER_TIER_FADE_MS) {
+                chunk.previousCanvas = null;
+                chunk.fadeStart = 0;
+            }
+            const fade = chunk.previousCanvas
+                ? Math.max(0, Math.min(1, age / FRONTIER_TIER_FADE_MS))
+                : 1;
+            if (fade < 1) {
+                ctx.drawImage(chunk.previousCanvas, dx, dy, FRONTIER_CHUNK * cellPx, FRONTIER_CHUNK * cellPx);
+            }
+            if (fade > 0) {
+                ctx.globalAlpha = fade;
+                ctx.drawImage(chunk.canvas, dx, dy, FRONTIER_CHUNK * cellPx, FRONTIER_CHUNK * cellPx);
+                ctx.globalAlpha = 1;
+            }
+            // The terrain pass draws the exploration mask once after the
+            // authored canopy; a caller that owns that ordering can skip this
+            // under-layer copy. Double fog darkened the frontier boundary.
+            if (options.fog !== false) drawChunkFog(ctx, chunk, dx, dy, cellPx);
         }
     }
     ctx.restore();

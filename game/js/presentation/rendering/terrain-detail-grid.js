@@ -210,14 +210,22 @@ export function alignToWorldGrid(tile, step) {
 }
 
 export function visibleTileBounds({
-    cellPx, cameraX, cameraY, width, height, worldWidth, worldHeight,
+    cellPx, cameraX, cameraY, width, height, worldWidth, worldHeight, endless = false,
 }) {
     const px = Math.max(0.0001, Number(cellPx) || 0.0001);
+    const startX = Math.floor((Number(cameraX) || 0) / px) - 1;
+    const startY = Math.floor((Number(cameraY) || 0) / px) - 1;
+    const endX = Math.ceil(((Number(cameraX) || 0) + (Number(width) || 0)) / px) + 1;
+    const endY = Math.ceil(((Number(cameraY) || 0) + (Number(height) || 0)) / px) + 1;
+    // The founded realm still clamps to its rectangle. The decoration
+    // overlay opts into the endless field so the same pass can dress the
+    // frontier; only explored tiles survive the per-tile check.
+    if (endless) return { startX, startY, endX, endY };
     return {
-        startX: Math.max(0, Math.floor((Number(cameraX) || 0) / px) - 1),
-        startY: Math.max(0, Math.floor((Number(cameraY) || 0) / px) - 1),
-        endX: Math.min(Math.max(0, Number(worldWidth) || 0), Math.ceil(((Number(cameraX) || 0) + (Number(width) || 0)) / px) + 1),
-        endY: Math.min(Math.max(0, Number(worldHeight) || 0), Math.ceil(((Number(cameraY) || 0) + (Number(height) || 0)) / px) + 1),
+        startX: Math.max(0, startX),
+        startY: Math.max(0, startY),
+        endX: Math.min(Math.max(0, Number(worldWidth) || 0), endX),
+        endY: Math.min(Math.max(0, Number(worldHeight) || 0), endY),
     };
 }
 

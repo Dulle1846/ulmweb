@@ -11,7 +11,11 @@ import { WORLD_W, WORLD_H, CELL, BIOME } from '../../core/config.js';
 import { TYPE } from '../../core/types.js';
 import { state } from '../../core/state.js';
 import { getHazardTerrainAt } from '../../systems/hazard-scars.js';
+import { terrainColor } from '../../world/terrain-model.js';
+import { BIOME_MAP_ORDER, BIOME_TINT_COLORS, BIOME_WATER_TINT_COLORS } from '../../world/biome-generation.js';
 import { frontierEnabled, frontierExploredAt, sampleFrontier } from '../../world/frontier.js';
+
+const BIOME_INDEX = new Map(BIOME_MAP_ORDER.map((biome, index) => [biome, index]));
 
 let minimapTerrainCanvas = null;
 let minimapTerrainCtx = null;
@@ -31,30 +35,48 @@ function ensureSurface() {
     return minimapTerrainCtx;
 }
 
-function legacyColor(x, y, sea) {
-    const h = state.heightMap
-        ? state.heightMap[
-            Math.min(state.terrainPixH - 1, Math.floor((y + 0.5) * state.terrainResolution)) * state.terrainPixW
-            + Math.min(state.terrainPixW - 1, Math.floor((x + 0.5) * state.terrainResolution))
-        ] : 0;
-    if (h < sea) return '#0c4a6e';
-    if (h < sea + 0.02) return '#c2b280';
-    if (h < BIOME.FOREST) return '#365314';
-    if (h < BIOME.ROCK) return '#166534';
-    return '#6e6e6e';
+// The minimap is a miniature of the baked ground, not a second art style. One
+// palette recipe serves both the founded rectangle and the frontier, so the
+// former edge can never show as a colour or saturation seam.
+function paletteColor(h, m, t, x, y, sea, biomeIndex) {
+    const climate = state.worldOptions?.climate || 'temperate';
+    const color = terrainColor(h, m, t, x, y, climate, sea, 0, Number(state.worldSeed) || 1);
+    const tint = h < sea
+        ? BIOME_WATER_TINT_COLORS[biomeIndex] || BIOME_WATER_TINT_COLORS[0]
+        : BIOME_TINT_COLORS[biomeIndex] || BIOME_TINT_COLORS[0];
+    const wash = h < sea ? 0.11 : 0.155;
+    let grain = Math.imul(x + 1, 374761393) ^ Math.imul(y + 1, 668265263);
+    grain = ((grain ^ (grain >>> 13)) >>> 0) % 7 - 3;
+    const channel = value => Math.max(0, Math.min(255, Math.round(value)));
+    return 'rgb(' + channel(color[0] * (1 - wash) + tint[0] * wash + grain)
+        + ',' + channel(color[1] * (1 - wash) + tint[1] * wash + grain)
+        + ',' + channel(color[2] * (1 - wash) + tint[2] * wash + grain) + ')';
 }
 
-function biomeColor(biome) {
-    const key = String(biome || '');
-    if (key === 'ocean' || key === 'deep_ocean' || key === 'shallow_water') return '#0c4a6e';
-    if (key === 'beach' || key === 'coast') return '#c2b280';
-    if (key === 'snow' || key === 'tundra') return '#d7e0dd';
-    if (key === 'desert' || key === 'steppe') return '#b59a5e';
-    if (key === 'swamp' || key === 'wetland') return '#3f5a3a';
-    if (key === 'taiga') return '#2c4a3a';
-    if (key === 'mountain' || key === 'rock') return '#76756d';
-    if (key === 'forest' || key === 'woodland') return '#28512a';
-    return '#4f6b32';
+function legacySample(x, y) {
+    const res = state.terrainResolution || 1;
+    const pixW = Number(state.terrainPixW) || 1;
+    const pixH = Number(state.terrainPixH) || 1;
+    const px = Math.max(0, Math.min(pixW - 1, Math.floor((x + 0.5) * res)));
+    const py = Math.max(0, Math.min(pixH - 1, Math.floor((y + 0.5) * res)));
+    const index = py * pixW + px;
+    const h = state.heightMap ? state.heightMap[index] : 0;
+    const m = state.moistureMap?.[index] ?? 0.5;
+    const t = state.temperatureMap?.[index] ?? 0.55;
+    let biomeIndex = 0;
+    const map = state.biomeIndexMap;
+    if (map?.ids?.length) {
+        const stride = Math.max(1, Number(map.stride) || 4);
+        const bx = Math.max(0, Math.min(map.width - 1, Math.floor((px / res) / stride)));
+        const by = Math.max(0, Math.min(map.height - 1, Math.floor((py / res) / stride)));
+        biomeIndex = map.ids[by * map.width + bx] || 0;
+    }
+    return { h, m, t, biomeIndex };
+}
+
+function legacyColor(x, y, sea) {
+    const sample = legacySample(x, y);
+    return paletteColor(sample.h, sample.m, sample.t, x, y, sea, sample.biomeIndex);
 }
 
 function legacyTerrain(W, H, scaleX, scaleY, sea, step) {
@@ -130,12 +152,12 @@ function frontierTerrain(x0, y0, span, sea) {
             const inside = x >= 0 && y >= 0 && x < W && y < H;
             const known = inside ? Boolean(state.explored[x]?.[y]) : frontierExploredAt(x, y);
             if (!known) continue;
-            mctx.fillStyle = inside ? legacyColor(x, y, sea) : 'rgb(64, 92, 56)';
-            if (!inside) {
-                // A single sample is enough for a 1.5 px minimap cell. The
-                // full biome palette stays in the world bake, not here.
-                const sample = sampleFrontier(x, y);
-                if (sample) mctx.fillStyle = biomeColor(sample.biome);
+            if (inside) {
+                mctx.fillStyle = legacyColor(x, y, sea);
+            } else {
+                const sample = sampleFrontier(x + 0.5, y + 0.5);
+                const biomeIndex = BIOME_INDEX.get(sample.biome) ?? 0;
+                mctx.fillStyle = paletteColor(sample.h, sample.m, sample.t, x, y, sea, biomeIndex);
             }
             mctx.fillRect(px, py, 2, 2);
         }
@@ -213,8 +235,10 @@ export function updateMinimap() {
         Math.max(1, (bottom - top) * scaleY)
     );
 
-    const labels = ['', 'L1', 'L2', 'L3', 'L4'];
+    // The zoom ladder can report a deeper level than the original four-label
+    // table. Never print "undefined" on the map at the closest ground view.
+    const level = Math.max(0, Math.min(9, Number(state.zoomLevel) || 0));
     mctx.fillStyle = '#fcd34d';
     mctx.font = 'bold 9px monospace';
-    mctx.fillText(labels[state.zoomLevel], 3, 10);
+    mctx.fillText(level ? 'L' + level : '', 3, 10);
 }
