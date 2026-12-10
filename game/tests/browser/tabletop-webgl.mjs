@@ -58,7 +58,9 @@ try{
     await page.goto(baseUrl+"/",{waitUntil:"networkidle"});
     await page.locator("#player-name-input").fill("Tabletop WebGL Proof");
     await page.locator("#start-new-game-btn").click();
-    await page.locator("#start-screen").waitFor({state:"hidden",timeout:15000});
+    // A cold runner can take longer than 15 s to grow the first realm; the
+    // proof is the atlas finish after it opens, not this setup deadline.
+    await page.locator("#start-screen").waitFor({state:"hidden",timeout:60000});
     await page.waitForTimeout(800);
     await page.evaluate(()=>document.getElementById("realm-event-dismiss")?.click());
     await page.locator("#pause-btn").click().catch(()=>{});
