@@ -134,21 +134,27 @@ try{
     await page.waitForTimeout(300);
     const atlasOff=await page.evaluate(async()=>{
         const {drawWorld}=await import("./js/presentation/rendering/renderer.js");
+        // The live game loop keeps drawing between the on probe and this one, so
+        // compare the plate counter across these three frames instead of against
+        // the earlier snapshot: what matters is that an off atlas stops adding.
+        const {tabletopFinishStatsForTest}=await import("./js/presentation/rendering/tabletop-finish.js");
+        const before=tabletopFinishStatsForTest().plateDraws;
         for(let frame=0;frame<3;frame++){
             drawWorld();
             await new Promise(resolveFrame=>requestAnimationFrame(resolveFrame));
         }
-        const {tabletopFinishStatsForTest}=await import("./js/presentation/rendering/tabletop-finish.js");
+        const plateDrawsDelta=tabletopFinishStatsForTest().plateDraws-before;
         const {tabletopChromeForTest}=await import("./js/presentation/map-chrome.js");
         const layer=document.querySelector(".tabletop-plate-layer");
         return {
             chrome:tabletopChromeForTest(),
             stats:tabletopFinishStatsForTest(),
+            plateDrawsDelta,
             layer:layer?{display:layer.style.display,opacity:layer.style.opacity}:null
         };
     });
     assert.equal(atlasOff.chrome?.visible,false,"turning the atlas off must hide the frame on the WebGL path");
-    assert.equal(atlasOff.stats.plateDraws,atlasOn.stats.plateDraws,"turning the atlas off must stop the cropped plate");
+    assert.equal(atlasOff.plateDrawsDelta,0,"turning the atlas off must stop the cropped plate");
     assert.equal(atlasOff.layer,null,"the WebGL path must never create the Canvas compositor layer");
     console.log("Tabletop Atlas WebGL proof:",JSON.stringify({surface,on:atlasOn,off:atlasOff}));
 

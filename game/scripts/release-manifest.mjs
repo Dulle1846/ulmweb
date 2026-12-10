@@ -116,7 +116,7 @@ export function validateReleaseManifest(manifest, { packageVersion, gameRoot = G
 
 export function renderReleaseFacts(manifest) {
     if (!manifest.finalized) {
-        return "_Release facts are not finalized yet. The deploy writes them from `release-manifest.json`._";
+        return "_This build is not a finalized release, so these facts stay provisional. `release-manifest.mjs` writes them once the manifest is finalized; until then it is the branch head, not a release._";
     }
     const runtime = manifest.runtime;
     const testLine = `${runtime.tests.pass}/${runtime.tests.tests} passed`;

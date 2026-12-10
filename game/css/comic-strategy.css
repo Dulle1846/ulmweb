@@ -1474,7 +1474,7 @@ body.ui-forest-symbolic .forest-atlas__card{--ui-paper-text:#f2e5c4;--ui-paper-m
  /* The command banner was the only panel whose close control was lifted to the
     44 px touch target; the build, people, settings and event panels still used
     the 32 px desktop density on the same phone. One rule for all of them. */
- .modal-close{width:44px;height:44px;min-width:44px;min-height:44px;flex:0 0 44px;font-size:22px}
+ .modal-close,.modal-close.ui-button--icon{width:44px;height:44px;min-width:44px;min-height:44px;flex:0 0 44px;font-size:22px}
  .command-tab-select{margin:6px 2px 0}
  .command-tab-select select{min-height:44px;font-size:13px}
  #command-panel-content{padding:10px 2px 8px}

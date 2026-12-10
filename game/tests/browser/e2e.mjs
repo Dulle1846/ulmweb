@@ -3033,7 +3033,9 @@ try{
             layer:layer?{display:layer.style.display,opacity:layer.style.opacity}:null
         };
     });
-    await page.locator("#zoom-presets .zoom-preset").nth(1).click();
+    // The preset group is a class on the HUD, not an id; the old id selector
+    // matched nothing and this proof timed out instead of zooming.
+    await page.locator(".zoom-presets .zoom-preset").nth(1).click();
     await page.waitForTimeout(900);
     const atlasOn=await atlasProbe();
     assert.notEqual(atlasOn.setting,false,"the atlas must open on by default");
