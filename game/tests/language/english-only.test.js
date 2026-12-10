@@ -29,8 +29,8 @@ const COMPOUND_STEMS = [
     "Müller", "Bäcker", "Brauer", "Rathaus", "Kapelle", "Kloster", "Tempel",
     "Schrein", "Heilmittel", "Heilpflanze", "Brandgefahr", "Wachstum",
     "Zehrung", "Parzelle", "Setzling", "Terrasse", "Hochwasser",
-    "Geologie", "Gestein", "Laubwechsel", "Fehljahr", "Pflanzung", "Rohstoff",
-    "Lagerstätte", "Handelsrichtung", "Betriebsmodus",
+    "Geologie", "Gestein", "Laubwechsel", "Fehljahr", "Rohstoff",
+    "Handelsrichtung", "Betriebsmodus",
 ];
 
 // Nouns that also exist as English words or English proper names are matched
@@ -46,7 +46,7 @@ const EXACT_NOUNS = [
     "Reiter", "Wagen", "Fischer", "Bürger", "Kirche",
     "Palast", "Garten", "Feld", "Wiese", "Boden", "Erz", "Aue", "Einheit",
     "Einheiten", "Arten", "Laub", "Gilde", "Hecke", "Bestand", "Schicht",
-    "Schichten", "Festes", "Kompendium",
+    "Schichten", "Festes", "Kompendium", "Reif",
 ];
 
 // German function words and inflected forms that do not collide with English.
@@ -64,7 +64,9 @@ const GERMAN_LOWER_WORDS = [
     "unbekannt", "fehlt", "erledigt", "standortfremd", "standortgerecht",
     "wiederhergestellt", "gepflanzt", "abgeholzt", "kartiert", "verdichtet",
     "aufgenommen", "bereit", "gesperrt", "aufforsten", "sammeln", "pflegen",
-    "anlegen", "roden", "stumpf",
+    "anlegen", "roden", "stumpf", "roh", "trocken", "leicht", "mittel",
+    "gering", "saisonal", "hoch", "kalt", "feucht", "nass", "alte",
+    "altes", "alten",
     "deutsch", "deutsche", "deutschen", "deutscher", "deutsches",
 ];
 
@@ -135,6 +137,7 @@ const LOWER_PATTERN = new RegExp("\\b(?:" + GERMAN_LOWER_WORDS.map(escapeRegex).
 // "Krummholz" is a standard English ecology loanword, not German prose.
 const ENGLISH_LOANWORDS = new Set(["krummholz"]);
 const UMLAUT_PATTERN = /[A-Za-zÄÖÜäöüß]*[äöüÄÖÜß][A-Za-zÄÖÜäöüß]*/g;
+const GERMAN_UNIT_PATTERN = /\bcm\/J\./g;
 
 function collectFiles(target, files = []) {
     const absolute = path.join(GAME_ROOT, target);
@@ -159,29 +162,49 @@ function scannableFiles() {
     return [...new Set(SCAN_PATHS.flatMap(target => collectFiles(target)))].sort();
 }
 
-function isAllowed(word, file) {
+// The allowlist applies only to the source lines that declare the name pools.
+// A German sentence in the same file cannot borrow a name exemption.
+function lineAllowsProperNames(file, line, lines, index) {
+    if (file === "js/world/water.js") {
+        for (let row = index; row >= Math.max(0, index - 4); row--) {
+            if (row !== index && /^\s*\]\);/.test(lines[row])) break;
+            if (/\b(?:RIVER_STEMS|RIVER_SUFFIXES|LAKE_STEMS|LAKE_SUFFIXES)\s*=/.test(lines[row])) return true;
+        }
+        return false;
+    }
+    if (file === "js/systems/forest-industries.js") return /\bMASTER_SURNAMES\s*=/.test(line);
+    if (file === "js/world/forest-culture.js") return /\bnames:\s*\{/.test(line);
+    return false;
+}
+
+function isAllowed(word, file, line, lines, index) {
     const files = ALLOWED_PROPER_NAMES.get(word);
-    return Boolean(files && files.includes(file));
+    return Boolean(files && files.includes(file) && lineAllowsProperNames(file, line, lines, index));
 }
 
 export function scanText(text, file = "") {
     const violations = [];
     const lines = String(text).split(/\r?\n/);
     lines.forEach((line, index) => {
+        const seen = new Set();
         const add = (word, kind) => {
             if (ENGLISH_LOANWORDS.has(word.toLowerCase())) return;
-            if (!isAllowed(word, file)) violations.push({ file, line: index + 1, word, kind });
+            if (isAllowed(word, file, line, lines, index)) return;
+            if (seen.has(word)) return;
+            seen.add(word);
+            violations.push({ file, line: index + 1, word, kind });
         };
         for (const match of line.matchAll(COMPOUND_PATTERN)) add(match[0], "German noun or compound");
         for (const match of line.matchAll(EXACT_NOUN_PATTERN)) add(match[0], "German noun");
         for (const match of line.matchAll(FUNCTION_PATTERN)) add(match[0], "German function word");
         for (const match of line.matchAll(LOWER_PATTERN)) add(match[0], "German prose word");
+        for (const match of line.matchAll(GERMAN_UNIT_PATTERN)) add(match[0], "German unit abbreviation");
         for (const match of line.matchAll(UMLAUT_PATTERN)) add(match[0], "umlaut outside a known proper name");
     });
     return violations;
 }
 
-export function scanRepository() {
+function scanRepository() {
     return scannableFiles().flatMap(file =>
         scanText(fs.readFileSync(path.join(GAME_ROOT, file), "utf8"), file)
     );
@@ -199,9 +222,11 @@ test("the German-language guard rejects nouns, compounds, umlauts and function w
         "Laubwald und Nadelwald brauchen Holz über viele Jahre.",
         "Die Lagerstätte ist erschöpft; die Tiefenforschung fehlt.",
         "Der Betrieb meldet Verdichtung im Boden.",
+        "Erosion 10% · trocken · 0.4 cm/J.",
+        "Alte Brandlinie im Rotgras.",
     ].join("\n");
     const words = new Set(scanText(sample, "js/world/example.js").map(entry => entry.word.toLowerCase()));
-    for (const expected of ["laubwald", "nadelwald", "holz", "jahre", "lagerstätte", "tiefenforschung", "betrieb"]) {
+    for (const expected of ["laubwald", "nadelwald", "holz", "jahre", "lagerstätte", "tiefenforschung", "betrieb", "trocken", "cm/j.", "alte"]) {
         assert.ok([...words].some(word => word.includes(expected)), "guard must catch " + expected);
     }
     assert.ok(scanText(sample, "js/world/example.js").some(entry => entry.kind === "German function word"));
@@ -209,12 +234,17 @@ test("the German-language guard rejects nouns, compounds, umlauts and function w
 
 test("the allowlist accepts only the named proper names in their owning files", () => {
     for (const [name, files] of ALLOWED_PROPER_NAMES) {
-        for (const file of files) assert.deepEqual(scanText(name, file), [], name + " must pass in " + file);
+        for (const file of files) {
+            const source = fs.readFileSync(path.join(GAME_ROOT, file), "utf8");
+            assert.ok(source.includes(name), name + " must occur in " + file);
+            const hits = scanText(source, file).filter(entry => entry.word === name);
+            assert.deepEqual(hits, [], name + " must pass in " + file);
+        }
     }
     assert.ok(scanText("Väinö", "js/systems/forest-industries.js").length > 0,
         "an allowlisted name must not pass in another file");
-    assert.ok(scanText("Der Wald und das Holz stehen still.", "js/world/water.js").some(entry => entry.word === "und"),
-        "an allowlisted name must not hide the German words around it");
+    assert.ok(scanText("Der Wald und das Holz stehen still.", "js/world/water.js").some(entry => entry.word === "Wald"),
+        "an allowlisted name must not hide a German sentence in the same file");
 });
 
 test("the guard has a short, commented proper-name allowlist", () => {

@@ -122,8 +122,8 @@ export const TREE_VEGETATION_REQUIREMENT_IDS = Object.freeze(TREE_VEGETATION_REQ
 
 export const TREE_AGE_CLASSES = Object.freeze({
     young: Object.freeze({ id: 'young', label: 'Young', labelDe: 'Young', size: 0.55, timber: 0.55 }),
-    mature: Object.freeze({ id: 'mature', label: 'Mature', labelDe: 'Reif', size: 1, timber: 1 }),
-    old: Object.freeze({ id: 'old', label: 'Old', labelDe: 'Alt', size: 1.24, timber: 1.16 }),
+    mature: Object.freeze({ id: 'mature', label: 'Mature', labelDe: 'Mature', size: 1, timber: 1 }),
+    old: Object.freeze({ id: 'old', label: 'Old', labelDe: 'Old', size: 1.24, timber: 1.16 }),
     dead: Object.freeze({ id: 'dead', label: 'Dead', labelDe: 'Dead', size: 0.92, timber: 0.35 }),
 });
 

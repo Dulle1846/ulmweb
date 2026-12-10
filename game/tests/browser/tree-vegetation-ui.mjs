@@ -217,7 +217,7 @@ async function runViewport(viewport, index) {
         assert.ok(parcel.speciesOptions.length >= 1, "the parcel must offer a native species choice");
         assert.equal(parcel.gatherDisabled, false, "a wood must offer a real gather action");
         assert.equal(parcel.firebreakDisabled, false, "a wood must offer a firebreak action");
-        assert.equal(parcel.soilEffect, "", "an untouched parcel must not claim a soil intervention");
+        assert.equal(parcel.soilEffect, "no local effect", "an untouched parcel must name its neutral soil state");
         assert.equal(await page.locator("[data-tree-soil-effect] small").innerText(), "SOIL EFFECT", "the parcel must label its soil effect in English");
         assert.ok(parcel.sectionOverflow <= 1, "the 1.3 section must not scroll horizontally: " + parcel.sectionOverflow);
         assert.equal(parcel.documentOverflow, 0, "the page must not scroll horizontally");

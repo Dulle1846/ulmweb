@@ -928,7 +928,7 @@ export function geologyErosionFor(context = {}, soil = GEOLOGY_SOIL_TYPES[0], re
     return {
         risk: round(risk, 3),
         level,
-        levelDe: { stable: 'stabil', slight: 'leicht', moderate: 'mittel', severe: 'stark' }[level],
+        levelDe: { stable: 'stable', slight: 'slight', moderate: 'moderate', severe: 'severe' }[level],
         soilLossCmPerYear: round(risk * 4.2, 1),
         noteDe: level === 'stable'
             ? 'The ground holds firm; vegetation and relief slow the loss.'
@@ -955,7 +955,7 @@ export function geologyFloodFor(context = {}, region = null, soil = GEOLOGY_SOIL
         floodplain,
         risk: round(risk, 3),
         level: risk < 0.12 ? 'dry' : risk < 0.32 ? 'low' : risk < 0.58 ? 'seasonal' : 'high',
-        levelDe: risk < 0.12 ? 'trocken' : risk < 0.32 ? 'gering' : risk < 0.58 ? 'saisonal' : 'hoch',
+        levelDe: risk < 0.12 ? 'dry' : risk < 0.32 ? 'low' : risk < 0.58 ? 'seasonal' : 'high',
         depthCm: Math.round(risk * 110),
         returnYears: risk >= 0.60 ? 2 : risk >= 0.32 ? 5 : risk >= 0.15 ? 12 : 40,
         siltBonus: context.silt ? clamp(number(context.silt), 0, 5) : 0,

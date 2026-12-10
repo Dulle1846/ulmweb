@@ -755,8 +755,8 @@ function geologyDeckSection() {
         '<div class="geology-fractions"><small>COMPOSITION · 1.4.3</small><div class="geology-fraction-grid">' + fractions + '</div></div>' +
         '<div class="geology-facts">' +
         '<span data-geology-fact="soil" data-geology-soil="' + esc(sample.soil.id) + '"><small>SOIL TYPE</small><b>' + esc(sample.soil.labelDe) + ' · area ' + sample.patch.x + ':' + sample.patch.y + ' · factor ' + sample.patch.fertilityFactor.toFixed(2) + '</b></span>' +
-        '<span data-geology-fact="fertility" data-geology-fertility="' + sample.fertility + '"><small>FERTILITY</small><b>' + sample.fertility + ' / 100 · roh ' + sample.rawFertility + '</b></span>' +
-        '<span data-geology-fact="erosion" data-geology-erosion="' + erosion.level + '" data-geology-erosion-risk="' + erosion.risk + '"><small>EROSION</small><b>' + percent(erosion.risk) + ' · ' + esc(erosion.levelDe) + ' · ' + erosion.soilLossCmPerYear + ' cm/J.</b></span>' +
+        '<span data-geology-fact="fertility" data-geology-fertility="' + sample.fertility + '"><small>FERTILITY</small><b>' + sample.fertility + ' / 100 · raw ' + sample.rawFertility + '</b></span>' +
+        '<span data-geology-fact="erosion" data-geology-erosion="' + erosion.level + '" data-geology-erosion-risk="' + erosion.risk + '"><small>EROSION</small><b>' + percent(erosion.risk) + ' · ' + esc(erosion.levelDe) + ' · ' + erosion.soilLossCmPerYear + ' cm/yr</b></span>' +
         '<span data-geology-fact="flood" data-geology-flood="' + flood.level + '" data-geology-flood-risk="' + flood.risk + '"><small>FLOOD</small><b>' + (flood.floodplain ? 'Floodplain · ' : '') + percent(flood.risk) + ' · ' + esc(flood.levelDe) + ' · every ' + flood.returnYears + ' yr</b></span>' +
         '<span data-geology-fact="region" data-geology-region-label="' + esc(sample.region.id) + '"><small>REGION</small><b>' + esc(sample.region.labelDe) + ' · ' + esc(sample.region.specialtyDe || sample.climate) + '</b></span>' +
         '<span data-geology-fact="aquifer" data-geology-aquifer="' + (sample.aquifer ? "1" : "0") + '"><small>GROUNDWATER</small><b>' + (sample.aquifer ? 'water-bearing' + (sample.strata.aquiferDepthM ? ' · ' + sample.strata.aquiferDepthM + ' m' : '') : 'no yielding vein') + '</b></span>' +
@@ -800,7 +800,7 @@ function geologyDeckSection() {
         '<div class="command-section-title">SOIL CARE · MEASURES WITH COST AND EFFECT</div>' +
         '<div class="geology-treatments">' + Object.values(treatments).map(treatmentButton).join('') + '</div>' +
         '<div class="geology-facts">' +
-        '<span><small>EROSION</small><b>' + percent(erosion.risk) + ' · ' + esc(erosion.levelDe) + ' · ' + erosion.soilLossCmPerYear + ' cm/J.</b></span>' +
+        '<span><small>EROSION</small><b>' + percent(erosion.risk) + ' · ' + esc(erosion.levelDe) + ' · ' + erosion.soilLossCmPerYear + ' cm/yr</b></span>' +
         '<span><small>FLOOD</small><b>' + (flood.floodplain ? 'Floodplain · ' : '') + percent(flood.risk) + ' · ' + esc(flood.levelDe) + ' · every ' + flood.returnYears + ' yr</b></span>' +
         '<span><small>TERRACES</small><b>' + (sample.terrace?.active ? 'active · ' + Math.round(sample.terrace.condition * 100) + '%' : 'none') + '</b></span>' +
         '<span><small>DRAINAGE</small><b>' + (sample.drainage?.active ? 'active · ' + Math.round(sample.drainage.condition * 100) + '%' : 'none') + '</b></span>' +
