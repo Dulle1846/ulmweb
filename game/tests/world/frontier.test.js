@@ -2,10 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { state } from "../../js/core/state.js";
 import {
-    FRONTIER_BLEND, FRONTIER_CHUNK, createFrontierState, frontierDistanceToLegacy,
-    frontierExploredAt, frontierHash, frontierInLegacy, restoreFrontierState,
-    revealFrontierArea, sampleFrontier, serializeFrontierState,
+    FRONTIER_BLEND, FRONTIER_CHUNK, FRONTIER_MAX_EXPLORED_CHUNKS, createFrontierState,
+    countFrontierExplored, frontierDistanceToLegacy, frontierExploredAt, frontierHash,
+    frontierInLegacy, restoreFrontierState, revealFrontierArea, sampleFrontier,
+    serializeFrontierState,
 } from "../../js/world/frontier.js";
+import { migrateSaveSnapshot } from "../../js/core/save-migrations.js";
+import { isWaterAt } from "../../js/world/world.js";
+import { addHazardScar, createHazardScars, isHazardTileBlocked } from "../../js/systems/hazard-scars.js";
+import { SAVE_SCHEMA_VERSION, validateSaveSnapshot } from "../../js/core/save-validation.js";
 import { getRoadCount, placeRoad, restoreRoads, serializeRoads } from "../../js/systems/roads.js";
 
 function seedRealm({ w = 176, h = 176 } = {}) {
@@ -45,18 +50,27 @@ test("frontier coordinates are local, global and negative-safe", () => {
     assert.ok(FRONTIER_CHUNK === 32 && FRONTIER_BLEND === 32);
 });
 
-test("frontier hash and field are deterministic for the same seed and negative coordinates", () => {
+test("the frontier hash stays deterministic and collision-free at large coordinates", () => {
     seedRealm();
+    const coordinates = [
+        [-4500, -4500], [-4500, 4500], [4500, -4500], [4500, 4500],
+        [1000000, 1000000], [-1000000, 999999], [176, 90], [175, 90],
+    ];
+    const seen = new Map();
+    for (const [x, y] of coordinates) {
+        const hash = frontierHash(424242, x, y);
+        assert.equal(hash, frontierHash(424242, x, y), "the same coordinate always hashes the same");
+        assert.ok(Number.isFinite(hash) && hash >= 0 && hash < 1, "the 53-bit hash stays a unit fraction");
+        assert.ok(!seen.has(hash), "distinct far coordinates must not collide: " + x + "," + y);
+        seen.set(hash, [x, y]);
+    }
     assert.equal(frontierHash(424242, -17, 900), frontierHash(424242, -17, 900));
-    const a = sampleFrontier(-48.5, 91.25);
-    const b = sampleFrontier(-48.5, 91.25);
-    assert.equal(a.h, b.h);
-    assert.equal(a.m, b.m);
-    assert.equal(a.t, b.t);
-    assert.equal(a.biome, b.biome);
-    assert.ok(a.h >= 0 && a.h <= 1);
-    assert.ok(a.m >= 0 && a.m <= 1);
-    assert.ok(a.t >= 0 && a.t <= 1);
+    const near = sampleFrontier(-48.5, 91.25);
+    const far = sampleFrontier(-4500.5, 4500.25);
+    assert.notEqual(near.h, far.h, "far terrain must not repeat the start field");
+    assert.equal(far.h, sampleFrontier(-4500.5, 4500.25).h);
+    assert.equal(far.m, sampleFrontier(-4500.5, 4500.25).m);
+    assert.equal(far.t, sampleFrontier(-4500.5, 4500.25).t);
 });
 
 test("the first outside tile continues the legacy edge, then opens into the field", () => {
@@ -70,35 +84,105 @@ test("the first outside tile continues the legacy edge, then opens into the fiel
     assert.ok(open.blend > 0.99);
 });
 
-test("exploration outside the rectangle is sparse, bounded and serialized", () => {
+test("seventy thousand frontier tiles survive a save exactly, with no 60k prune", () => {
     seedRealm();
-    revealFrontierArea(176, 90, 6);
-    assert.equal(frontierExploredAt(176, 90), true);
-    assert.equal(frontierExploredAt(170, 90), false);
-    assert.equal(frontierExploredAt(176, 70), false);
+    revealFrontierArea(5000, 5000, 150);
+    assert.ok(countFrontierExplored() > 60000,
+        "more than the retired 60,000-tile cap must stay revealed; got " + countFrontierExplored());
+    assert.equal(frontierExploredAt(5000, 5000), true);
+    assert.equal(frontierExploredAt(5000 + 150, 5000), false, "outside the reveal radius stays fogged");
     const saved = serializeFrontierState();
-    assert.equal(saved.version, 1);
-    assert.ok(saved.explored.length > 0);
-    assert.ok(saved.explored.every(row => row.length === 2));
+    assert.equal(saved.version, 2);
+    assert.ok(saved.exploredChunks.length > 1);
+    assert.ok(saved.exploredChunks.length <= FRONTIER_MAX_EXPLORED_CHUNKS);
+    assert.ok(saved.exploredChunks.every(chunk => chunk.bits.length === 256));
+    assert.equal(saved.count, countFrontierExplored());
+
     state.frontier = createFrontierState({ mode: "endless" });
     restoreFrontierState(saved);
-    assert.equal(frontierExploredAt(176, 90), true);
-    assert.equal(frontierExploredAt(-8, -8), false);
+    assert.equal(countFrontierExplored(), saved.count, "the exact explored count must return");
+    assert.equal(frontierExploredAt(5000, 5000), true);
+    assert.deepEqual(serializeFrontierState(), saved, "the restored chunk bitsets must be byte-for-byte identical");
 });
 
-test("negative road keys survive serialization and restore", () => {
+test("schema 16 frontier rows migrate to schema 17 chunks and reject broken data by name", () => {
+    seedRealm();
+    const legacy = migrateSaveSnapshot({
+        saveSchemaVersion: 16,
+        frontier: {
+            version: 1,
+            enabled: true,
+            mode: "endless",
+            explored: [[176, 90], [5000, 5000], [-4500, 4500]],
+        },
+    });
+    assert.equal(SAVE_SCHEMA_VERSION, 17);
+    assert.equal(legacy.saveSchemaVersion, 17);
+    assert.equal(legacy.frontier.version, 2);
+    assert.equal(legacy.frontier.explored, undefined);
+    assert.equal(legacy.frontier.exploredChunks.length, 3);
+    assert.ok(legacy.frontier.exploredChunks.every(chunk => chunk.bits.length === 256));
+    restoreFrontierState(legacy.frontier);
+    assert.equal(frontierExploredAt(176, 90), true);
+    assert.equal(frontierExploredAt(5000, 5000), true);
+    assert.equal(frontierExploredAt(-4500, 4500), true);
+    assert.equal(countFrontierExplored(), 3);
+
+    const oversized = Array.from({ length: 60001 }, () => [5000, 5000]);
+    assert.throws(() => migrateSaveSnapshot({
+        saveSchemaVersion: 16,
+        frontier: { version: 1, explored: oversized },
+    }), /oversized frontier/i, "oversized legacy rows must be named, not silently dropped");
+    assert.throws(() => migrateSaveSnapshot({
+        saveSchemaVersion: 16,
+        frontier: { version: 1, explored: [["not-a-coordinate", 2]] },
+    }), /invalid frontier tile/i, "broken legacy rows must be named, not silently dropped");
+
+    const chunk = { cx: 0, cy: 0, bits: "0".repeat(256) };
+    const duplicateSnapshot = {
+        saveSchemaVersion: SAVE_SCHEMA_VERSION,
+        worldSeed: 20261210,
+        entities: [],
+        resources: { wood: 1, stone: 1, gold: 1, food: 1 },
+        frontier: { version: 2, enabled: true, mode: "endless", exploredChunks: [chunk, { ...chunk }] },
+    };
+    assert.throws(() => validateSaveSnapshot(duplicateSnapshot), /duplicate frontier chunk/i);
+    const badChunkSnapshot = JSON.parse(JSON.stringify(duplicateSnapshot));
+    badChunkSnapshot.frontier.exploredChunks = [{ cx: 0, cy: 0, bits: "0".repeat(255) }];
+    assert.throws(() => validateSaveSnapshot(badChunkSnapshot), /invalid frontier chunk/i);
+});
+
+test("a road placed far outside the old rectangle saves and restores without a wrong index", () => {
     seedRealm();
     state.resources = { wood: 100, stone: 100, gold: 100, food: 100 };
     state.entities = [];
     state.roads = { version: 1, revision: 0, tiles: {} };
-    revealFrontierArea(-2, -2, 2);
-    const placed = placeRoad(-2, -2, "dirt");
+    let roadX = -4500, roadY = -4500;
+    for (let attempt = 0; attempt < 4096 && isWaterAt(roadX + 0.5, roadY + 0.5); attempt++) {
+        roadX = -4500 + (attempt % 64);
+        roadY = -4500 + Math.floor(attempt / 64);
+    }
+    assert.equal(isWaterAt(roadX + 0.5, roadY + 0.5), false, "the probe must find far dry land");
+    revealFrontierArea(roadX, roadY, 4);
+    const placed = placeRoad(roadX, roadY, "dirt");
     assert.equal(placed.ok, true, placed.reason);
+    const key = roadX + ":" + roadY;
     const saved = serializeRoads();
-    assert.ok(saved.tiles["-2:-2"], "the save DTO must keep the negative key");
+    assert.ok(saved.tiles[key], "the save DTO must keep a far negative key");
     restoreRoads(saved);
-    assert.ok(state.roads.tiles["-2:-2"], "the restored road must keep the negative key");
+    assert.ok(state.roads.tiles[key], "the restored road must keep its far negative key");
     assert.equal(getRoadCount(), 1);
+});
+
+test("a far hazard scar cannot collide with a legacy linear index", () => {
+    seedRealm();
+    state.environmentalHazards = { scars: createHazardScars() };
+    assert.ok(addHazardScar(state.environmentalHazards, "lava", 5000, 0, 1));
+    assert.equal(isHazardTileBlocked(5000, 0), true);
+    // The retired index math folded (5000, 0) onto this legacy tile.
+    assert.equal(isHazardTileBlocked(72, 28), false,
+        "a far hazard must not paint an unrelated start-region tile");
+    state.environmentalHazards = null;
 });
 
 test("legacy saves without a frontier field restore as a bounded island", () => {
@@ -106,7 +190,8 @@ test("legacy saves without a frontier field restore as a bounded island", () => 
     const restored = restoreFrontierState(undefined, { legacy: true });
     assert.equal(restored.enabled, true);
     assert.equal(restored.mode, "island");
-    assert.equal(restored.explored.size, 0);
+    assert.equal(countFrontierExplored(), 0);
+    assert.equal(restored.chunks.size, 0);
     assert.equal(frontierInLegacy(20, 20), true);
     assert.ok(Math.abs(sampleFrontier(176.01, 20.5).h - sampleFrontier(175.5, 20.5).h) < 0.012);
 });

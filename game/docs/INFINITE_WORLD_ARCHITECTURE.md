@@ -1,12 +1,36 @@
 # Infinite World 2.1 — Inventory, Target Architecture and Implementation Plan
 
-**Status:** Prompt 1 (this document) is complete. Phase 0 is this file. Phase 1,
-the Phase 2 frontier art/verification pass and Phase 8.0 **Tabletop Atlas** are
-shipped in 3.117.0; the live `/version.json` is authoritative for the current
-runtime head. See §4 and §12 for the shipped scope, measured numbers and limits.
-Phases 3–7 and Phase 8 proper remain the plan.
-**Base:** `ulmweb-branch`, commit `bbcc802`, game version 3.117.0.
+**Status:** Prompt 1 (this document) is complete and revalidated at runtime
+commit `0eff671` on 2026-12-10. Phase 0 is this file. Phase 1, the Phase 2
+frontier art/verification pass and Phase 8.0 **Classic Tabletop Atlas** are
+shipped in 3.117.0. Phase 3 (chunk bake/camera guard) and Phase 4 (durable
+chunk exploration, schema 17 and the 53-bit frontier hash) are implemented on
+`ulmweb-branch` on 2026-12-10; `/version.json` on both hosts is the runtime
+authority. Phases 5–7 and Phase 9 **Painted World** remain the plan. The
+2026-12-10 revalidation is §13; the new art track is §4.10–§4.17.
+**Base:** started from `bbcc802`; revalidated against `ulmweb-branch` at
+`0eff671`, game version 3.117.0.
 **Authority:** Binding basis for Prompt 2 and every later implementation phase.
+
+### Summary
+
+- **Goal:** the finite 176 × 176 raster world becomes a deterministic, chunked
+  world without a map edge. The existing simulation remains; there is no second
+  world engine.
+- **Current state:** the “endless” frontier is today only a terrain and
+  exploration edge. The core simulation — resources, forest, politics,
+  expeditions and saves — still works on the fixed founding rectangle (±4,096
+  tiles, 60,000 explored tiles). Buildings and roads are mixed: placeable and
+  saveable outside, but not yet fully integrated into the simulation.
+- **Target architecture:** a coordinate-based sampler, a persistent chunk store,
+  a shared hydrology and biome kernel, a chunk pathfinder and schema 17. Old
+  saves remain an exact island.
+- **Visual track:** “Painted World 2.1” — a distinct procedural hand-cartography
+  aesthetic in the spirit of the 2minutetabletop maps: 2.5D edges, hard light,
+  saturated materials, tree canopies, separate labels. The shipped Classic
+  Atlas remains a style option.
+- **Next step:** Phase 3 (chunk bake and camera) together with V0 (art bible and
+  three style test tiles). No runtime code in Prompt 1.
 
 ## 0. Result
 
@@ -55,7 +79,7 @@ From founding to frame, the chain is:
 | 6 | `drawTerrain()` / `drawBakedGround()` | visible crop of that canvas plus detail layer and fog |
 | 7 | `drawWorld()` in `js/presentation/rendering/renderer.js` | roads, fields, map layers, entities, buildings, effects |
 | 8 | `serializeSaveSnapshot()` | DTOs; terrain is **not** saved, it is rebuilt from the seed |
-| 9 | `migrateSaveSnapshot()` → `validateSaveSnapshot()` → `restoreSaveSnapshot()` | schema 16, checks, `initWorld()`, then overlays |
+| 9 | `migrateSaveSnapshot()` → `validateSaveSnapshot()` → `restoreSaveSnapshot()` | schema 17, checks, `initWorld()`, then overlays |
 
 The world is already **seed-deterministic**. That is the decisive advantage: an
 endless space needs no stored map, only a function `(seed, x, y) → terrain` and a
@@ -69,7 +93,7 @@ cache for what the player currently sees.
 | `js/core/state.js` | one global `state` holds `worldW`, `worldH`, `heightMap`, `moistureMap`, `temperatureMap`, `terrainCanvas`, `explored`, `hydrology` | runtime, one owner for all |
 | `js/world/world.js` | fills those fields in `initWorld()` and bakes `terrainCanvas` | runtime, terrain rebuilt |
 | `js/world/water.js` | one hydrology grid per world | derived, never saved |
-| `js/world/frontier.js` | deterministic field, 32-tile blend, explored Map | runtime; explored is saved |
+| `js/world/frontier.js` | deterministic field, 32-tile blend, explored chunk bitsets | runtime; explored is saved |
 | `js/world/chunk-store.js` | ephemeral chunk cache, bakes, fog, LRU | evicted, never saved |
 | `js/world/biome-generation.js` | biome classification and fallback | derived |
 | `js/systems/resource-geography.js` | `forestStock`, `stoneStock`, `fertility`, `waterAccess` and more as `W × H` | baseline generated, changes saved |
@@ -80,7 +104,7 @@ cache for what the player currently sees.
 | `js/world/entities.js` | buildings and units with `x, y` | saved |
 | `js/systems/world-map.js` + `js/world/world-regions.js` | four diplomatic regions, ten provinces, caravans | saved, **schematic**, not tile-based |
 | `js/core/save-migrations.js` | schema migrations and normalization | persistence contract |
-| `js/core/save-validation.js` | schema 16, caps and shape checks | persistence contract |
+| `js/core/save-validation.js` | schema 17, caps and shape checks | persistence contract |
 
 Important: `js/systems/world-map.js` is **not** a terrain map. It is the political
 overview with fixed anchors (`0…1`). It needs no chunks, only a new mapping from
@@ -139,7 +163,7 @@ that bypass the legacy limit outside the start region.
 | `js/presentation/rendering/renderer.js` | road and field loops clamp to `worldWidth()-1` | the edge is everywhere |
 | `js/simulation/villagers.js` `getReachableTiles()` | flood fill over the whole walkable field | pathfinding is O(world) |
 | `js/presentation/rendering/biome-identity-render.js` | `x >= worldW` is dropped | biome display ends at the edge |
-| `js/core/save-validation.js` roads, `js/systems/forest-succession.js`, `js/systems/forest-gathering.js` | key pattern `^\d+:\d+$` | negative coordinates are rejected; frontier ledgers west and north of the origin are lost |
+| `js/core/save-validation.js` roads, `js/systems/forest-succession.js`, `js/systems/forest-gathering.js` | key pattern `^\d+:\d+$` in the old tree; roads now accept `^-?\d+:-?\d+$` | roads save negative tiles, but `getRoadAt()`, speed/travel and the dense `worldW × worldH` grid still reject them; forest succession and gathering still reject negative keys; frontier ledgers west and north can be lost |
 | `js/world/world-regions.js` | ten provinces with `0…1` anchors | politics is bound to one map |
 | `js/systems/goblin-tide.js` | A* allocates `Int32Array(total)` over all terrain pixels | every wave costs the whole world |
 | `js/world/terrain-model.js` `initNoise`, `js/core/state.js` `randomStreams` | one global permutation and RNG stream | generation depends on visit order; the frontier core is stateless. Target: no global stream in endless generation. |
@@ -168,19 +192,68 @@ that bypass the legacy limit outside the start region.
 | Minimap loops every tile | `js/presentation/rendering/minimap.js:188` | camera-following local window and shared palette |
 | Renderer loops clamp to `worldWidth()` | `js/presentation/rendering/renderer.js` | frontier branches; legacy loops stay for the founded realm |
 
+### 1.4.3 Shipped-path findings at `0eff671` (2026-12-10)
+
+These are new facts from the revalidation. They are current limits, not target
+architecture. Each row names the phase that closes it.
+
+| Area | Current fact | Effect | Closed by |
+|---|---|---|---|
+| Roads | `placeRoad()`, `removeRoad()` and the save validator accept negative keys inside ±4,096; `getRoadAt()`, `getRoadSpeedMultiplier()`, `getRoadTravelCost()` and `ensureRoadGrids()` are still `0…W/H` and a `W × H` dense array | A frontier road can be built and saved but has no travel effect, and the dense grid cannot index a negative tile | 4 / 6 |
+| Settlement seats | `SETTLEMENT_SEAT_LIMIT = 24`; normalized/saved seat `x/y` use `Math.max(0, …)` | A legitimate negative seat is moved to the origin; a large realm stops at 24 seats | 6 |
+| Households | `validatePopulationState()` rejects `x < 0` or `y < 0` | Negative frontier homes are rejected on load | 6 / 7 |
+| Logistics | 10 carriers and 72 jobs; construction delivery calls `findPath(..., 2400)` | One large realm starves new settlements; a far building site can fail the delivery gate | 6 |
+| War front | `military.js` clamps raid spawns to `WORLD_WIDTH/WORLD_HEIGHT` (160) | A raid on a 176–576 start region spawns inside a 160 square, not around the keep | 6 |
+| Expeditions | Exactly 8 sites sampled inside `worldWidth()/worldHeight()`; a site outside is regenerated | No expedition discovers the frontier; sites cannot be placed in new regions | 7 |
+| Politics | `WORLD_REGION_LIMIT = 10`; `world-map.js` rejects more than the catalog | A realm larger than the ten named provinces cannot record a new frontier province | 7 |
+| Fauna | 240 herds / 480 insects over the legacy rectangle | No frontier herds, and the cap is a world-level population brake | 5 / 6 |
+| Biome regions | 6 × 6 = 36 atlas regions; coordinates are clamped into them | The frontier has no regional ecology; the atlas is a legacy map | 5 |
+| Hazards | permanent hazard coordinates are chosen modulo `state.worldW/H`; one global chronicle | A frontier fire/flood cannot be recorded; hazards are spatially limited to the core | 5 / 7 |
+| Cards | `cards.js` rejects a footprint that crosses `worldWidth()/worldHeight()` | A card cannot be placed on explored frontier ground | 3 / 7 |
+| Goblin tide | `worldSize()` and an A* over `w × h`; start and targets clamp to the rectangle | The tide cannot cross the frontier without a full-legacy-grid search | 6 |
+| Chunk store | 2 samples/tile in both tiers; 48 near / 180 far / 210 total; no simulation payload; 4,096 view clamp | The visual frontier is bounded and carries no persistent world data | 3 / 7 |
+| Exploration | dense `state.explored` plus a 60,000-entry `Map`; restore silently skips rows beyond the cap | Long travel re-fogs old ground; a chunked save would lose exploration | 4 / 7 |
+| Preview | forge label is already “ENDLESS START REGION · SEEDED CORE”; `renderWorldPreview()` still paints the selected 128–576 rectangle; `resolveWorldDimensions()` still returns it | The label is honest, but the picture is still a finite plate | 3 / 9 (V1) |
+| Noise | legacy `initNoise()` uses one module-global `PERM`; `frontierHash()` uses `x\|0` on lattice values | A second concurrent world or a worker can change the legacy field; the open hash loses fractional/high-word information | 1 / 3 |
+| World map | 10 provinces, 4 realms, `0…1` anchors | The political layer is schematic and cannot address a coordinate outside the start region | 7 |
+
+### 1.4.4 Randomness inventory (scan at `0eff671`)
+
+The order asks for every global random dependency. The production scan finds
+**eight `Math.random()` calls in six files**, all at seed/profile/audio boundaries,
+plus the seeded-stream code:
+
+| Source | Files | Role | Endless owner |
+|---|---|---|---|
+| Seed creation | `js/app/main.js`, `js/world/world.js`, `js/app/start-randomizer.js`, `js/presentation/grove/grove-generator.js` | one-time world, start or grove seed | seed authority; never the chunk path |
+| Profile identity | `js/core/persistence.js` | local profile id | settings, not world |
+| Audio ambience | `js/core/forest-ambience.js` | cue timing and variation | presentation only; excluded from determinism |
+| Seeded streams | `js/core/random.js`, `js/core/state.js`, `js/systems/micro-events.js`, `js/systems/population-register.js`, `js/systems/expeditions.js`; carried by `save-migrations.js` / `save-runtime.js` | events, expeditions and population draws | namespaced stream; stored with its owner or re-derived; no shared advance |
+| Legacy noise | `js/world/terrain-model.js` `initNoise` | one module-global permutation | version 4 only; byte-exact |
+| Open field hash | `js/world/frontier.js` `frontierHash` | lattice hash, currently `x\|0` | new versioned hash; hash both 32-bit words; no shared state |
+
+The target is **no shared advancing stream**, not “no randomness”. Each owner gets
+a namespaced stream from `(seed, domain, coordinate or event key)`; it is stored
+with the owner or re-derived. Two load orders of the same seed must produce the same
+events.
+
+Phase 3 adds `tests/world/random-ownership.test.js`: it fails on `Math.random()` in
+the sampler/chunk path and compares two load orders of the same seed. The eight boundary calls above stay; a new call in the sampler, chunk, resource,
+forest, biome, hydrology, road, settlement, expedition or save path does not.
+
 ### 1.5 Present, missing, rebuild
 
 | Area | Present | Missing | Needed |
 |---|---|---|---|
-| Terrain | deterministic seed, 14 climates, palettes, hillshade | coordinate sampler without world normalization | **rebuild** `sampleHeight` into an endless core; old paths stay |
-| Rivers | D8, lakes, banks, hydrology, 26 water classes | cross-chunk, order-independent source | **new** coarse catchment network plus local carve |
-| Chunks | none | cache, lifecycle, budget | **new** `js/world/chunk-store.js` |
-| Rendering | visible crop, detail layer, LOD, bake cache | chunk bakes, LOD bands, seam guarantee | **rebuild** `drawBakedGround` |
-| Fog and minimap | present, world-sized | per-chunk masks, local window | **rebuild** |
-| Resources | deterministic per tile, ledger | query without a `W × H` array | **rebuild** to `resourceAt()` plus ledger |
-| Hydrology | derived grid | query per tile and chunk | **rebuild** to chunk grid plus coarse network |
+| Terrain | shipped frontier field and legacy v4 sampler; 14 climates, palettes, hillshade | one facade for every consumer; a versioned open sampler | **extend** `frontier.js` into the sampler; keep v4 byte-exact |
+| Rivers | D8, lakes, banks, hydrology, 26 water classes; analytic frontier river | cross-chunk, order-independent source | **new** coarse catchment network plus local carve |
+| Chunks | shipped 32-tile ground cache (48/180/210, 2 samples), no simulation payload | simulation chunk owner, persistence, worker, 4/1 tiers | **extend** `chunk-store.js`; new `world-extent.js` |
+| Rendering | shipped chunk ground, detail layer, LOD, 2-sample bakes | seam guarantee, 4/1 tiers, full painted layer | **extend** `drawBakedGround`; no second renderer |
+| Fog and minimap | shipped local minimap and sparse 60,000-tile fog | durable per-chunk bits, no prune | **rebuild** the store; keep the draw |
+| Resources | deterministic per-tile baseline; stateless frontier node | durable ledger at any coordinate | **extend** `resourceAt()` plus ledger |
+| Hydrology | derived full grid; analytic frontier river only | query per tile and chunk | **rebuild** to chunk grid plus coarse network |
 | Pathfinding | collision, local steps, existing hierarchy | chunk-wide hierarchy without a world flood | **extend** the existing path |
-| Persistence | schema 16, migrations, validation | world envelope, chunk deltas, offsets | **new** schema 17 |
+| Persistence | schema 17 frontier chunks, migrations, validation | world envelope, chunk deltas, offsets | **extend** the frontier envelope |
 | Politics | ten provinces, four regions | mapping to endless regions | **extension** |
 | Visual | strong canvas forest, biomes, water | one tabletop painting language | **overhaul** in phase 8 |
 
@@ -198,15 +271,17 @@ list per system. Each phase closes its rows.
 | Resources and raw materials | `js/systems/resource-geography.js` | `W × H` arrays | `resourceAt()` plus ledger | 5 |
 | Agriculture and soil | `js/systems/fields.js`, `js/world/building-forms.js` | height and moisture arrays | chunk sampler | 5 |
 | Buildings and building sites | `js/world/entities.js`, `js/presentation/build-mode.js` | `0…W/H` | range check against the play area | 3 |
-| Roads and trade routes | `js/systems/roads.js`, `js/systems/world-map.js` | `"x:y"`, positive integers | negative key grammar plus existing caravans | 4 |
-| Inhabitants and animals | `js/simulation/villagers.js`, `js/world/forest-fauna-ecology.js`, `js/systems/forest-fauna.js` | local movement, world flood fill | nav chunks; fauna stays per tile | 6 |
+| Roads and trade routes | `js/systems/roads.js`, `js/systems/world-map.js` | `"x:y"`; negative save/placement, positive lookup; `W × H` road grid; 5,000 cap | signed key everywhere, chunk-cell travel cost, per-region budget | 4 / 6 |
+| Inhabitants and animals | `js/simulation/villagers.js`, `js/world/forest-fauna-ecology.js`, `js/systems/forest-fauna.js` | local movement, world flood fill; 240 herds / 480 insects; frontier has no herds | nav chunks; regional fauna budgets; no world flood | 6 |
+| Households and logistics | `js/systems/population-register.js`, `js/systems/logistics.js`, `js/systems/construction.js` | non-negative household x/y; 10 carriers / 72 jobs; 2,400-tile delivery path | signed homes; per-settlement jobs; chunk route for delivery | 6 / 7 |
+| War and raids | `js/systems/military.js`, `js/systems/feudal-campaigns.js` | constant 160 raid clamp; scalar two-theatre campaigns | keep the strategic layer; spawn and march on entity routes | 6 |
 | Seasons and climate | `js/world/season.js`, `js/world/weather.js`, `js/systems/climate-drift.js` | no world size | unchanged; regional climate blend | 1 |
 | Natural disasters | `js/systems/environmental-hazards.js`, `js/world/volcano-hazards.js`, `js/world/snow-hazards.js`, `js/systems/hazard-scars.js` | partly arrays, partly coordinates | coordinate ledger plus chunk sampler | 5 |
-| Political provinces and kingdoms | `js/world/world-regions.js`, `js/systems/world-map.js` | `0…1` anchors | region (256) plus catalogue | 7 |
-| Expeditions and discoveries | `js/systems/expeditions.js`, `js/systems/biome-resource-state.js`, `js/systems/special-biome-state.js` | fixed site count, array exploration | site rings around the start region, chunk exploration | 7 |
+| Political provinces and kingdoms | `js/world/world-regions.js`, `js/systems/world-map.js` | 10 named provinces, 4 realms, `0…1` anchors | 10 named core plus procedural frontier provinces; active-region budget, not a map border | 7 |
+| Expeditions and discoveries | `js/systems/expeditions.js`, `js/systems/biome-resource-state.js`, `js/systems/special-biome-state.js` | exactly 8 sites in the start rectangle; array exploration | site rings per region; 8 core sites migrate; new sites on discovery | 7 |
 | Rare biomes and atlas | `js/systems/biome-resource-state.js`, `js/systems/special-biome-state.js` | one atlas per world | atlas per region | 5 |
 | Map layers and UI | `js/presentation/rendering/renderer.js`, `js/presentation/rendering/ui.js` | `worldW` loops | visible chunks | 3 |
-| Save and load | `js/core/save-runtime.js`, `js/core/save-validation.js`, `js/core/save-migrations.js` | rectangular world | world envelope, schema 17 | 7 |
+| Save and load | `js/core/save-runtime.js`, `js/core/save-validation.js`, `js/core/save-migrations.js` | schema 17 compact frontier bitsets; dense legacy `explored`; linear resource index; 8,192 frontier chunk cap | world envelope, chunk RLE, signed keys, resource envelope | 7 |
 
 ### 1.7 Founding flow
 
@@ -215,14 +290,14 @@ architecture, or the game opens with a false promise:
 
 | Location | Today | Target |
 |---|---|---|
-| `js/app/main.js` `renderPreview()` | `renderWorldPreview()` paints the whole world and sets `world-preview-size` to `dims.w + " × " + dims.h + " TILES"` | paints the **start region** and writes `ENDLESS · START REGION 176 × 176` |
-| `js/app/start-randomizer.js` | picks from `WORLD_SIZES` and `WORLD_SHAPES` | picks start climate, start biome style and a start point; no world size |
-| `js/world/terrain-model.js` `WORLD_SIZES` | seven sizes from 128 to 576 | only start-region size (128 / 176 / 224) for the first map |
+| `js/app/main.js` `renderPreview()` | already writes “ENDLESS START REGION · SEEDED CORE”, but `renderWorldPreview()` still paints the selected 128–576 rectangle; `resolveWorldDimensions()` still returns it | paints only a 176 × 176 start window plus a soft edge; the label stays |
+| `js/app/start-randomizer.js` | random starts force `size: standard`; the forge data path still carries a size | picks start climate, regional style and start point; no world size |
+| `js/world/terrain-model.js` `WORLD_SIZES` | seven sizes from 128 to 576; the UI no longer exposes a world-size choice | only the start-region size for the first map (standard 176) |
 | `js/world/terrain-model.js` `WORLD_SHAPES`, `shapeField()` | five shapes normalized to `0…1` | five **regional styles** (continent, archipelago, coast, inland, valley) used as the start-region mask and as the neighbour-region rule |
-| `js/world/terrain-model.js` `renderWorldPreview()` | draws the whole rectangle | takes `bounds` and draws only the start region plus a soft edge |
+| `js/world/terrain-model.js` `renderWorldPreview()` | draws the whole rectangle; no soft edge | takes `bounds` and draws only the start region plus a soft edge |
 
 The player still sees a map they understand, but it is a view, not a promise of an
-end. Size and shape remain style choices; they are simply no longer the world.
+end. The regional style is the only choice; the start size is the standard 176.
 
 ### 1.8 Prompt 1 coverage
 
@@ -233,11 +308,13 @@ end. Size and shape remain style choices; they are simply no longer the world.
 | `renderer.js`, `state.js`, `config.js` | §1.1, §1.2, §1.4, §2.5 |
 | `save-runtime.js`, `save-migrations.js`, `save-validation.js` | §1.2, §2.11, §3.2–§3.3, Phase 7 |
 | `WORLD_W`, `WORLD_H`, `WORLD_SIZES`, `resolveWorldDimensions()`, `sampleHeight()`, `getWorldData()`, `initWorld()` | §1.4 |
-| Camera, placement, exploration, hydrology, saves and global RNG limits | §1.4, §2.3, §2.6, §2.11 |
+| Camera, placement, exploration, hydrology, saves and global RNG limits | §1.4, §1.4.4, §2.3, §2.6, §2.11 |
 | Every existing system preserved | §1.6, §6.2 |
 | Coordinate levels, chunk lifecycle, async/unload, persistence, deltas, cross-chunk systems, LOD, old saves | §2.1–§2.12, §3 |
 | Files, modules, dependencies, data, migrations, tests, risks, acceptance | §5–§8 |
 | Tabletop Atlas visual overhaul | §4, Phase 8.0 |
+| Current shipped-path corrections at `0eff671` | §1.4.3, §13 |
+| Painted World 2.1 visual track | §4.10–§4.17, Phase 9 |
 | “No uncontrolled engine rewrite” | Phase 0, status line |
 
 ---
@@ -327,7 +404,7 @@ resident -> evicted (only without a pin and without an open bake)
 | `cx, cy` | chunk coordinate |
 | `version` | terrain version |
 | `heights, moistures, temperatures` | `Float32Array(128 × 128)` at 4 samples per tile |
-| `biomeIds` | `Uint8Array(32 × 32)` |
+| `biomeIds` | `Uint8Array(32 × 32)`, from `classifyBiome()` with a 3 × 3 chunk context; `classifyTerrain` is legacy/coarse only |
 | `hydro` | channel, bank, lake type per tile, derived |
 | `resourceBase` | compact baseline per tile, derived |
 | `bake` | one canvas per LOD tier, otherwise `null` |
@@ -403,12 +480,14 @@ Durable rule: **what the player changes is stored per coordinate.** What follows
 seed and coordinate is never stored. That keeps saves small and every world
 reproducible.
 
-Key grammar: every ledger uses `^-?\d+:-?\d+$`. `js/systems/geology.js` and
-`js/systems/water.js` already allow negative values. `js/core/save-validation.js`
-(roads), `js/systems/forest-succession.js` and `js/systems/forest-gathering.js` reject
-them today; phase 2 changes the validators and migrates existing keys. Without that
-change, the frontier west and north of the origin loses its roads, forest succession
-and harvest times.
+Key grammar: every ledger uses `^-?\d+:-?\d+$`. `js/systems/geology.js`,
+`js/systems/water.js`, `js/systems/roads.js` (save/placement) and the road validator
+already allow negative values. The road lookup/travel path and the dense
+`worldW × worldH` grid do not yet; `js/systems/forest-succession.js` and
+`js/systems/forest-gathering.js` still reject negative keys. Phase 4 changes the
+validators and the road grid; Phase 6 moves both onto chunk cells. Without that,
+the frontier west and north of the origin loses its roads, forest succession and
+harvest times.
 
 ### 2.5 Rendering and level of detail
 
@@ -448,6 +527,9 @@ Seam guarantee:
   sample coordinate. A test measures the maximum colour difference over 100 seams:
   target **<= 2/255** per channel.
 - Water and rivers come from the same global source, not a per-chunk roll.
+- The Painted World's 2.5D side faces use a **2-tile relief apron** (§4.12), not
+  the 1-tile ground apron above; the same global sample coordinate still decides
+  the seam. The Classic and Painted finishes are never active on the same tile.
 
 ### 2.6 Hydrology without a world array
 
@@ -496,6 +578,12 @@ These systems are already close to coordinate-native. The rebuild is small:
   ledgers.
 - The biome map is no longer built as a global `biomeIndexMap`. Each chunk holds its
   32 × 32 ids; the existing renderer reads them from the chunk.
+- `classifyBiome()` in `js/world/biome-generation.js` is the single identity owner
+  for those ids; it receives a 3 × 3 chunk context (96 × 96 tiles) for continuity,
+  while the 256-tile region remains the atlas layer. `classifyTerrain()` stays the
+  version-4 and coarse gameplay classifier; a parity test requires every chunk id
+  to resolve through `gameplayBiome()` to a `BIOME_IDENTITY` face. Phase 3/5 must
+  not introduce a third classifier.
 - Rare biomes and the frontier atlas are generated per region (256 tiles), not per
   world. The existing generators are called with region coordinates.
 
@@ -538,12 +626,15 @@ The target is **an extension of this path**, not a second pathfinder:
 mapping:
 
 - Each province gets a **world region** `(rx, ry)` and an anchor inside it.
-- The start region holds today's ten provinces and five crowns.
-- Frontier regions get a small deterministic province list from the same catalogue
-  (name, resource, yield) when needed. The `worldMap` cap stays; new regions become
-  active only when the player enters them.
+- The start region holds today's ten named provinces and five crowns. They keep their
+  IDs and their `0…1` anchors inside the start region.
+- Frontier regions get deterministic province records from the same catalogue
+  (name, resource, yield) when discovered. The ten named provinces are not a cap:
+  the `worldMap` save becomes a sparse region map, and `WORLD_REGION_LIMIT` becomes
+  a per-save budget for active regions (recommendation: 4,096), not a map border.
 - `js/systems/world-map.js` stays a yearly, bounded task. It never iterates the whole
-  world, only active regions.
+  world, only loaded/discovered regions. The four diplomatic realms stay the known
+  neighbours; new frontier realms are generated only when a region becomes active.
 
 ### 2.11 Legacy saves
 
@@ -631,8 +722,8 @@ Rules:
   saves stay distinguishable.
 - No base64, no binary file. JSON with arrays, like today's saves.
 - Caps are checked on save **and** on load.
-- `knownRegions` is capped at 256 entries; older regions are re-derived from the
-  deterministic catalogue.
+- `knownRegions` is capped at 4,096 active/discovered entries; older regions are
+  re-derived from the deterministic catalogue. This is a save budget, not a map edge.
 
 ### 3.3 Validation rules
 
@@ -648,7 +739,12 @@ Rules:
 
 ---
 
-## 4. Visual overhaul — “Tabletop Atlas”
+## 4. Visual overhaul — from Classic Atlas to Painted World
+
+Sections 4.1–4.9 are the shipped **Classic Atlas 8.0** and its reusable layer
+plan. Sections 4.10–4.17 are the new **Painted World 2.1** track the 2.1 order
+asks for. Both share one renderer and one map-style setting; the Classic is not
+deleted.
 
 ### 4.1 Reference and boundary
 
@@ -784,10 +880,13 @@ A calm frame in screen space, not world space:
 | `js/presentation/rendering/tabletop-finish.js` | **8.0 shipped:** legacy-bake plate, reused as a Canvas compositor layer; later: layers 1–7 per chunk and LOD |
 | `js/presentation/rendering/tabletop-props.js` | object kit: roofs, walls, roads, fields, market stalls, docks, carts and units (8.0 ships the kit inside `renderer.js`, `entities.js` and `building-art.js`) |
 | `js/presentation/map-chrome.js` | **8.0 shipped:** frame, cartouche, legend, CSS paper layer; later: compass, scale bar, grid |
-| `js/presentation/rendering/tabletop-palette.js` | **8.0 shipped:** shared ink/paper/material palette; later: 14 climate tables |
+| `js/presentation/rendering/tabletop-palette.js` | **8.0 shipped:** shared ink/paper/material palette; later: 14 Classic tint tables derived from `BIOME_IDENTITY` |
 | `js/presentation/rendering/terrain.js` | bake call and LOD selection |
 | `js/presentation/rendering/terrain-atlas.js` | seam and grain variant checks |
 | `css/tabletop-atlas.css` | **8.0 shipped:** frame, cartouche, legend, paper texture, responsive rules |
+| `js/presentation/rendering/painted-palette.js` | **Phase 9:** thin adapter over `BIOME_IDENTITY` and `tabletop-palette.js`; owns no independent colour truth |
+| `js/presentation/rendering/painted-ground.js`, `canopy.js`, `painted-props.js` | **Phase 9:** ground/fields/forest floor, 2.5D relief, crowns and object re-skin (see §4.10–§4.17) |
+| `js/presentation/cartography-overlay.js`, `js/core/map-style.js`, `css/painted-world.css` | **Phase 9:** place/route labels only; `map-chrome.js` keeps frame, cartouche, compass, scale and grid; style resolver; responsive frame |
 
 ### 4.9 Visual acceptance
 
@@ -800,6 +899,253 @@ A calm frame in screen space, not world space:
 - Proof that p95 and long tasks stay inside the budget; bake time in the log.
 - No text outside its panel, no horizontal overflow, no dead controls.
 
+### 4.10 Painted World 2.1 — the second visual stage
+
+The shipped 8.0 finish is a **Classic Atlas**: paper, ink, hachure, muted colour.
+The 2.1 order adds a second, larger stage: **Painted World**, a rich hand-painted
+campaign atlas inspired by the many battle maps of 2minutetabletop. It is an
+original style, not a copy: no maps, tiles, layouts, palettes or line work are
+taken from the reference. The Classic Atlas stays available as a style; the
+Painted World is the default for fresh profiles.
+
+Why a second stage: the 8.0 plate proves the frame and the paper language, but it
+is a legacy-bake plate capped at 1024 px and skipped above zoom 0.88. The 2.1
+world needs the same finish on every chunk, at every LOD, with real 2.5D terrain
+and a canopy. That is the “gigantic” overhaul; it is not a colour tweak.
+
+No Painted World pixels exist at this HEAD. V0's three style tiles are the first
+committed visual proof; this document is the plan, not a claim that the look is
+already rendered.
+
+### 4.11 Visual grammar (researched, original)
+
+The reference's published process gives six rules; the Painted World keeps the
+grammar, changes the medium and adds three game constraints. The result is its
+own:
+
+1. **2.5D, not flat top-down.** Cliffs, walls, roofs and tree trunks get a short
+   side face and a hard cast shadow. The plan stays top-down; height reads from
+   the side faces, not from perspective.
+2. **One key light, from the north-west.** Objects get a hard shadow to the
+   south-east; slopes get a softer ambient shadow. Shadows are near-black blue or
+   purple, never pure black. Warm light is sparse (fires, windows, forges).
+3. **Saturated material flats, then mottle.** Every surface is a material:
+   grass, soil, rock, water, snow, ash. A low-frequency brush pass breaks the
+   flat; a high-frequency grain pass gives tooth.
+4. **Two-tier ink.** A bold contour holds the playable skeleton (coast, cliff,
+   bank, wall, tree mass); fine ink carries texture and flourish. The Painted
+   World uses a **coloured contour** (deep umber/indigo) rather than black ink.
+5. **Cluster detail big/medium/small.** The set piece gets the densest detail;
+   wilderness stays readable. Forest edges are a wall of canopy; the interior is
+   a textured floor with clearings.
+6. **Route-first composition.** Rivers and roads are continuous polylines with
+   width/material changes; bridges, fords, passes and settlements are nodes.
+   Forests, cliffs and fields are masks around those routes.
+7. **No baked labels.** Names, compass, scale and grid live in a separate
+   cartography overlay. The terrain never contains text. The grid is optional and
+   subtle; the world must read without it.
+8. **Readability wins.** Each tile has one dominant terrain; water depth, cliff
+   height and walkability are legible at 25% zoom. UI, units and selection stay
+   above the finish. Canopy never hides a selected unit or a road.
+9. **The sheet is physical.** A fine grain, a soft edge and a calm frame make the
+   map read as a painted sheet, not a screen texture.
+
+References: [design process](https://2minutetabletop.com/how-to-design-draw-battle-maps/),
+[painting process](https://2minutetabletop.com/my-painting-process),
+[printing guide](https://2minutetabletop.com/faq/printing-guide/),
+[natural walls and cliffs](https://2minutetabletop.com/the-natural-walls-cliffs-assets),
+[Forest Floor](https://2minutetabletop.com/forest-floor-map-assets),
+[Endless River](https://2minutetabletop.com/endless-river-battle-map),
+[medieval city](https://2minutetabletop.com/medieval-city-battle-map/),
+[Arvyre campaign map](https://2minutetabletop.com/fantasy-campaign-map-arvyre).
+All art in Kings & Cards is generated by code; none of these assets is used.
+
+### 4.12 Layer stack and LOD
+
+The Painted World uses the existing bake/detail split. There is no second
+renderer and no per-frame filter.
+
+| Layer | Owner | When | Content |
+|---|---|---|---|
+| 1 macro ground | `painted-ground.js` | bake | biome base, macro value blocks, coast |
+| 2 material mottle | `painted-ground.js` | bake | low-frequency brush, grain, material edges |
+| 3 relief and 2.5D | `painted-ground.js` | bake | hillshade, cliff side faces, cast slope shadows, AO |
+| 4 water | `painted-ground.js` | bake | depth bands, shoreline, foam, flow, falls |
+| 5 field structure | `painted-ground.js` | bake | crop rows and field boundaries; no road lines |
+| 6 forest floor | `painted-ground.js` | bake | floor and edge underlay; no crowns |
+| 7 canopy and props | `canopy.js`, `painted-props.js` | detail | treetops, rocks, reeds, roofs, walls, carts, units |
+| 8 atmosphere | existing `optical-atmosphere.js` | per frame | mist, motes, weather, day/night |
+| 9 cartography | `cartography-overlay.js` | per frame | place and route labels only |
+| 10 UI | existing | per frame | panels, tokens, selection, controls |
+
+This is the Painted assignment; §4.3 remains the Classic assignment. One surface is
+never drawn by both:
+
+- `renderer.js` keeps the road/field overlay and the road lines; `painted-props.js`
+  re-skins the pieces, `painted-ground.js` paints the field ground.
+- `canopy.js` owns the crowns; `painted-ground.js` paints only the forest floor.
+- `map-chrome.js` owns the frame, cartouche, compass, scale and grid;
+  `cartography-overlay.js` owns place/route labels.
+- `painted-palette.js` is an adapter over `BIOME_IDENTITY` and
+  `tabletop-palette.js`; it never introduces a third palette.
+
+LOD assignment:
+
+| Band | Zoom | Painted content |
+|---|---|---|
+| FAR | < 0.12 | macro colour/value, coast, water bands, forest stipple, roads |
+| MID | 0.12–0.35 | material mottle, relief, river banks, field structure, first hachures |
+| NEAR | >= 0.35 | 2.5D side faces, full hatching, canopy edge, props |
+| DETAIL | as today | canopy, roofs, carts, villagers, ground detail |
+
+Rules:
+
+- Layers 1–6 run only during a bake; layers 7–10 are visibility culled.
+- One shared painted stamp atlas (1,024² page plus a 512² detail page) with
+  material-family slots; no per-family canvas at runtime and no `filter`,
+  `shadowBlur` or per-frame `getImageData`.
+- A canopy is two surfaces: a floor and a treetop. The treetop fades when a
+  selected unit or a road is under it; the player can toggle canopy.
+- The grid is a screen-space overlay, not a baked line.
+- The frame and cartouche are HTML/CSS, as today; they are not part of the chunk.
+- 2.5D overhang: a side face extends at most 2 tiles south-east. The painted bake
+  uses a 2-tile apron (4 px per side at 2 samples/tile); the draw culls to the
+  chunk; the neighbour's overhang is not double-drawn. The seam test includes a
+  cliff and a roof.
+
+### 4.13 Palette contract
+
+The Painted World does not invent a second biome truth. It derives from the
+existing `BIOME_IDENTITY` faces in `js/world/biome-generation-data.js` and adds
+shadow/light tokens plus a small shared ink/foam/warm/cold palette:
+
+| Token | Rule |
+|---|---|
+| base | the existing biome `face.base` |
+| accent | the existing biome `face.accent` |
+| shadow | base × 0.62, blue shift +8 on B; never #000 |
+| light | accent × 1.12, warm shift +12 R / +8 G |
+| ink | #241f1a (deep umber); water ink #16303a |
+| paper | #e8dcc0 (Classic only) |
+| foam | #d9ecec |
+| warm light | #f2c96b |
+| cold light | #a8c7d8 |
+
+Per-climate signature stamps (one dominant motif per face):
+
+| Climate | Motif | Signature |
+|---|---|---|
+| temperate | hedges, orchards, damp hollows | rounded broadleaf clusters |
+| northern | spruce, slate, needle litter | narrow conifer spires |
+| taiga | fir, bog, lichen | black spruce and bog pools |
+| tundra | lichen, frost, tarns | flat rust/grey cushions |
+| mountain | cliff, scree, snow bands | stepped rock faces |
+| volcanic | ash, lava, cracks | ember veins and smoke |
+| coastal | surf, dunes, salt marsh | white foam arcs |
+| snow | ice, wind ribs, bare rock | blue-white ridges |
+| savanna | grass, flat crowns, mounds | gold grass and acacia |
+| swamp | reed, peat, duckweed | drowned trunks and reeds |
+| mediterranean | terrace, olive, cypress | silver-green terraces |
+| arid | dune, wadi, oasis | red stone and sand ribs |
+| enchanted | uncanny veins, spores | indigo glow and pale trunks |
+| tropical | leaf roofs, lianas, steam | layered broadleaf and mist |
+
+`painted-palette.js` is a thin adapter over `tabletop-palette.js` and the existing
+`BIOME_IDENTITY`; it owns no biome truth and no second palette table. The
+`BIOME_IDENTITY` is the single source. A test compares the 14 painted faces to the
+14 identity entries; no face may be missing.
+
+### 4.14 Asset pipeline and performance
+
+- **Procedural only.** Trees, rocks, reeds, roofs, walls, carts and cliffs are
+  generated from seeded shapes into offscreen stamp canvases. No external image
+  is shipped. The stamped variants are cached per climate and season.
+- **Texture atlas.** Ground grain, grass tufts, leaf litter, cobbles and foam live
+  in small repeating patterns. `createPattern` is set once per bake, not per frame.
+- **Two-scale stamps.** A 32 px far stamp and a 128 px near stamp per family; the
+  far tier uses the small set, the near tier the large set.
+- **No per-frame effects.** No blur, filter, shadowBlur, or full-screen readback.
+  Cast shadows are baked into the stamp or the chunk bake.
+- **Budget.** Extra bake <= 2 ms per 32 × 32 chunk on the reference device; p95
+  <= 55 ms and <= 50 long tasks at 600 × 900, DPR 2, 4× CPU, software canvas;
+  terrain cache <= 16 MB. Painted assets are separate: one 1,024² RGBA stamp page
+  (4 MB), one 512² detail page (1 MB) and at most 2 MB of canopy surfaces; total
+  <= 8 MB. Seasonal variants are regenerated, not retained. The current 48/180/210
+  two-sample cache is the floor; the 25/120 four/one target returns with the worker.
+- **Degradation.** A missing stamp falls back to the flat material; a painted bake
+  over 2 ms drops one LOD tier; the chunk still bakes. No retry loop, no frame stop.
+
+### 4.15 Painted World delivery phases (V0–V6)
+
+The visual track runs in parallel with the world phases. V0 can start now; V1
+needs Phase 3; V2 needs Phase 5; V3 needs V2; V4 needs V1 and the existing
+road/field renderer, not Phase 6; V5 needs V1; V6 needs all. Each V phase is
+playable and deployable.
+
+| Phase | Goal | Files | Depends | Tests | Done when |
+|---|---|---|---|---|---|
+| V0 | art bible, palette, 3 style tiles | this doc, `painted-palette.js` (adapter only) | none | visual review; 3 tiles at 25/100% | 3 tiles and the palette are approved; no runtime change |
+| V1 | macro ground and 14 climate faces | `painted-palette.js`, `painted-ground.js`, chunk bake | Phase 3, V0 | `painted-world.test.js`; 14 contact sheets; biome parity; seam <= 2/255 | far/mid read by biome; p95 unchanged |
+| V2 | relief, 2.5D cliffs, water | `painted-ground.js` | V1, Phase 5 | 3 cliff/water scenes; depth and height legibility | 2.5D reads at 25% and 100%; bake <= 2 ms |
+| V3 | canopy and forest props | `canopy.js`, `painted-props.js` | V2 | forest edge; canopy toggle; 600 × 900 | no unit/road hidden; no long task |
+| V4 | settlements, roads, fields | `painted-props.js`, `building-art.js`, `entities.js`, `renderer.js` | V1; existing road/field renderer | 6 settlement plates; IDs unchanged; one owner | one kit; no double draw; roads/fields painted |
+| V5 | cartography and style UI | `cartography-overlay.js`, `map-chrome.js`, `css/painted-world.css` | V1 | 600 × 900, 390 × 844; label culling; one cartography owner | no baked text; no overflow |
+| V6 | migration, budget, rollout | `map-style.js`, `persistence.js`, docs | V1–V5 | full suite; browser gate; style matrix; p95 | fresh profiles painted; existing profiles keep Classic/Off; evidence committed |
+
+The six settlement plates: hamlet, market town, river town, hill town, port and
+capital. The 14 climate sheets × three scenes (forest, coast, cliff) are the
+minimum art matrix; the contact sheet is the review artifact.
+
+### 4.16 Map style, migration and options
+
+The current `tabletopFinish` is a persisted **display setting**, not a realm-save
+field (`kings-and-cards:settings:v1` in `js/core/persistence.js`). Add `mapStyle`
+to that settings record with three values:
+
+- `painted` — Painted World (default for a fresh profile).
+- `classic` — the shipped 8.0 Classic Atlas.
+- `off` — the previous map.
+
+Migration in the settings normalizer, not in a save schema:
+
+- `mapStyle` present -> normalize to one of the three.
+- Otherwise, `tabletopFinish === false` -> `off`.
+- Otherwise, `tabletopFinish === true` -> `classic`.
+- Otherwise (no Atlas key: a fresh profile) -> `painted`.
+- The old `tabletopFinish` remains a computed alias (`mapStyle !== "off"`) for
+  tests and old UI; the Options row writes `mapStyle` and becomes a three-way
+  select.
+
+No save field is added and schema 17 is not involved. A realm always renders the
+current setting, so an explicit Off survives; a new realm uses the current
+setting. A fresh profile starts Painted; an existing profile keeps its Classic/Off
+choice until the player switches. The renderer chooses one finish; both share the
+same geometry, camera, chunks, entities and save. The Painted World is not a
+second game.
+
+### 4.17 Painted World acceptance
+
+- 14 climate contact sheets at FAR, MID and NEAR; three scenes each.
+- Six settlement plates at NEAR and DETAIL: hamlet, market, river, hill, port,
+  capital.
+- Three landmark scenes: sea cliff, river gorge, forest edge.
+- A 600 × 900, DPR 2 player still with the frame, units and HUD; no clipped
+  control, no text outside a panel.
+- A 390 × 844 phone still with the canopy, labels and hand dock.
+- A before/after of the same seed and crop: Classic, Painted, Off.
+- 100 chunk seams with a maximum colour difference <= 2/255; no visible join.
+- The 55 ms / 50 long-task budget holds; extra bake <= 2 ms; terrain cache
+  <= 16 MB.
+- A selected unit and a road remain visible under the canopy.
+- An existing settings profile keeps Classic/Off; a fresh profile starts Painted;
+  a new realm uses the current setting; switching is live and persists.
+- A cliff side face and roof eaves cross a chunk seam at 25% and 100% with no
+  clipped side face and no doubled wall.
+- Painted assets stay <= 8 MB, separate from the 16 MB terrain cache; a missing
+  stamp or an over-budget bake degrades one tier without a frame block.
+- The style matrix is proven: existing profile + Atlas on -> Classic; existing +
+  Atlas off -> Off; fresh profile -> Painted; a live switch does not reload.
+
 ---
 
 ## 5. Implementation sequence
@@ -808,6 +1154,9 @@ Every phase is playable, testable and deployable on its own. Phases 1–7 are
 sequential; no phase starts before the previous one meets its acceptance criteria.
 Phase 8.0 was the exception: it used only the legacy bake and ran in parallel
 with Phases 1–2 after Phase 0. It is shipped; Phase 8 proper remains planned.
+The visual track V0–V6 (§4.15/Phase 9) runs in parallel: V0 can start now, V1
+needs Phase 3, V2 needs Phase 5, V3 needs V2 and V4 needs V1 (the existing
+road/field renderer), not Phase 6.
 
 ### Phase 0 — Inventory (this order)
 
@@ -819,44 +1168,59 @@ with Phases 1–2 after Phase 0. It is shipped; Phase 8 proper remains planned.
 symbol. **Met:** this file is linked from `docs/README.md`; Phases 1–2 are recorded
 in §11–§12.
 
-### Phase 1 — Coordinates and sampler
+### Phase 1 — Coordinates and sampler — SHIPPED AS THE FRONTIER SLICE (see §11)
 
 **Goal:** a pure endless terrain core that can reproduce old worlds byte-equal.
-**New files:** `js/world/coords.js`, `js/world/infinite-terrain.js`,
-`js/world/tabletop-palette.js` (data only).
-**Changes:** `js/world/terrain-model.js` exports `sampleHeightV5` and `climateAt`;
-`classifyTerrain` stays; `initNoise` stays for version 4.
+**Shipped:** `js/world/frontier.js` (stateless open field, 32-tile blend, analytic
+river, sparse exploration) and the negative-coordinate routing in `world.js`,
+`terrain.js`, `camera.js`, `minimap.js`, `renderer.js`, `villagers.js`,
+`construction.js`, `resource-geography.js` and `roads.js`.
+**Remaining for the target:** `js/world/coords.js` and a single
+`infinite-terrain.js` facade (or a `frontier.js` export) that every consumer uses;
+`terrain-model.js` keeps the byte-exact version-4 path. The current
+`sampleFrontier()` and `sampleHeight()` are still two field paths; the 32-tile
+blend hides the join, but it is not the final single owner.
 **Measurement:** `sampleHeight()` costs 0.493 µs per point here; a 128² chunk costs
-8.08 ms for height alone. Phase 1 measures the full v5 sampler and sets the chunk
-budget from that value. Expect 18–25 ms per near chunk, which means worker
-generation.
-**Data:** no new save fields.
+8.08 ms for height alone. The shipped near bake measures 13.3–16.1 ms last and
+22.9–23.8 ms average at 2 samples/tile. The full target sampler is measured in
+Phase 3; the 18–25 ms estimate still implies worker generation.
+**Data:** no new save fields in the shipped slice.
 **Tests:** `tests/world/coords.test.js`, `tests/world/infinite-terrain.test.js`
-(order, seam, negative coordinates, climate blend, version fidelity).
+(order, seam, negative coordinates, climate blend, version fidelity) are the target;
+the shipped slice is covered by the existing terrain tests and the §11 runtime proof.
 **Risk:** the old path changes. Mitigation: version 4 stays untouched; a parity test
 over 10,000 random points.
-**Done when:** version 5 samples at 1,000 random points without a world size, is
-order independent, and version 4 returns exactly today's values.
+**Done when:** the target facade samples at 1,000 random points without a world size,
+is order independent, and version 4 returns exactly today's values. The shipped
+slice meets the negative-coordinate and seam behavior; the facade is Phase 3.
 
-### Phase 2 — Chunk store and query adapter
+### Phase 2 — Chunk store and query adapter — SHIPPED AS A RENDER CACHE (see §12)
 
 **Goal:** terrain queries go through chunks without changing the game.
-**New files:** `js/world/chunk-store.js`, `js/world/world-extent.js`,
-`js/world/chunk-worker.js`.
-**Changes:** `js/world/world.js` `getHeightAt`, `getMoistureAt`, `getTemperatureAt`,
-`getBiomeAt`, `isWaterAt` and `revealArea` delegate to the store; legacy arrays stay
-as an adapter.
+**Shipped:** `js/world/chunk-store.js` as a 32-tile near/far **render** cache
+(48 near / 180 far / 210 total, 2 samples/tile, LRU, per-chunk fog, prefetch) and
+the shared decoration pass for explored frontier tiles.
+**Remaining for the target:** the simulation chunk owner, the query adapter for the
+25 height/moisture/temperature consumers and the 15 `state.explored` consumers
+(Appendix A), `world-extent.js`, and `chunk-worker.js`. The shipped cache has no
+simulation payload and cannot be saved.
+**Changes still due:** `js/world/world.js` `getHeightAt`, `getMoistureAt`,
+`getTemperatureAt`, `getBiomeAt`, `isWaterAt` and `revealArea` delegate to the
+store; legacy arrays stay as an adapter.
 **Tests:** `tests/world/chunk-store.test.js` (LRU, cap, eviction, reload equality,
-pin, memory budget).
+pin, memory budget) is the target for the simulation store; the render cache is
+covered by the §12 proof.
 **Consumers:** 25 files read `state.heightMap` / `moistureMap` / `temperatureMap`,
-15 read `state.explored` (Appendix A). They get an adapter before `js/world/world.js`
-changes. Without that step, phase 5 breaks in about 40 files at once.
+15 read `state.explored` (Appendix A). They need an adapter before `js/world/world.js`
+changes. Without that step, Phase 5 breaks in about 40 files at once.
 **Worker:** `js/world/chunk-worker.js` generates and transfers arrays. Without a
 worker: a 4 ms time slice with a loading veil, never a frame block above budget.
 **Risk:** two paths for the same query. Mitigation: a guard test forbids direct
 `state.heightMap` access outside the adapter, `js/world/world.js` and tests.
 **Done when:** near and far tiers run, eviction and reload are byte-equal, the 40
-consumer adapters are green, and every existing terrain test passes.
+consumer adapters are green, and every existing terrain test passes. The shipped
+render cache meets the eviction and reload behavior; the simulation adapter is
+Phase 3.
 
 ### Phase 3 — Chunk bake and camera
 
@@ -870,9 +1234,10 @@ minimum stays for legacy realms.
 `resize`; `js/presentation/rendering/minimap.js`; `js/presentation/rendering/renderer.js`
 edge loops; `js/presentation/rendering/biome-identity-render.js`.
 **Tests:** `tests/rendering/chunk-bake.test.js` (seam, LOD, visible chunks),
-`tests/browser/infinite-frontier.mjs` (600 × 900, DPR 2, 4×, software canvas,
-a 4,500-tile pan and a ±1,000,000 camera assertion, no console errors, p95 inside
-budget).
+`tests/world/random-ownership.test.js` (no `Math.random()` in the sampler/chunk
+path; two load orders produce the same event stream), `tests/browser/infinite-frontier.mjs`
+(600 × 900, DPR 2, 4×, software canvas, a 4,500-tile pan and a ±1,000,000 camera
+assertion, no console errors, p95 inside budget).
 **Risk:** a seam or a hitch. Mitigation: apron, LOD bands, bake budget, before/after
 frame log.
 **Done when:** a 4,500-tile pan runs without a visible seam, without a missing chunk
@@ -937,7 +1302,7 @@ from the same arrays, hash comparison before and after load.
 **Done when:** a schema-16 save loads byte-equal inside, opens the frontier, and a
 save/load round trip with 200 chunk deltas is exact.
 
-### Phase 8 — Tabletop Atlas
+### Phase 8 — Classic Tabletop Atlas
 
 **Goal:** the whole map reads as a hand-painted tabletop sheet.
 **Files:** see 4.8.
@@ -990,26 +1355,50 @@ the old look remains behind the setting, and the evidence above is committed.
 No frontier change in this slice; the chunk path adopts the finish in Phase 8
 proper.
 
+### Phase 9 — Painted World
+
+**Goal:** the rich, hand-painted 2.1 look on every chunk, with the Classic Atlas
+kept as a style.
+**Depends on:** Phase 3 (chunk bake) and Phase 5 (hydrology); V0 can start now.
+V1 needs Phase 3; V2 needs Phase 5; V3 needs V2; V4 needs V1 and the existing
+road/field renderer, not Phase 6; V5 needs V1; V6 needs all.
+**Files:** see §4.15. The new modules are `painted-palette.js`,
+`painted-ground.js`, `canopy.js`, `painted-props.js`,
+`cartography-overlay.js`, `map-style.js` and `css/painted-world.css`.
+**Tests:** `tests/ui/painted-world.test.js`, `tests/browser/painted-world.mjs`,
+`tests/browser/painted-low-end.mjs` (planned in V1/V6).
+**Data:** no new world data. The finish reads the same height, biome, water, road
+and settlement state; it adds a `mapStyle` display setting only.
+**Risk:** art cost, readability and seam drift. Mitigation: bake-only stamps, LOD,
+contact sheets, canopy fade, 100-seam test and the 55 ms gate.
+**Done when:** the §4.17 acceptance matrix passes, fresh profiles start in Painted,
+existing profiles keep Classic/Off, and both styles load from one save.
+
 ---
 
 ## 6. Overall acceptance criteria
 
 ### 6.1 Measured baseline
 
-So the targets do not come from nowhere, here is today's state:
+So the targets do not come from nowhere, here is the shipped baseline and the
+gate:
 
 | Measurement | Value | Source |
 |---|---:|---|
-| Frame p95, 600 × 900, DPR 2, 4× CPU, detail `default` | **33.3 ms** | `artifacts/player-session-final/summary.json`, six runs, 2026-12-09 |
-| Long tasks in the same window | **7–16** | same file |
+| Frame p95, 8.0 low-end gate, 600 × 900, DPR 2, 4× CPU, 70% scale | **33 ms / 0 long tasks** | `artifacts/tabletop-atlas-8.0/README.md`, 2026-12-10 |
+| Frame p95, 8.0 finish-on at 100%, shared cloud browser | **16.8 ms / 1 long task** | §8.0 record, 2026-12-10 |
+| Frame p95, pre-Atlas 100% baseline | **33.3 ms** | `artifacts/player-session-final/summary.json`, six runs, 2026-12-09 |
+| Long tasks, pre-Atlas 100% baseline | **7–16** | same file; not the current gate |
 | Budget | 55 ms / 50 tasks | `AGENTS.md` |
 | `sampleHeight()` | **0.493 µs per point** | Node run in this workspace, 2026-12-10, five runs, median |
 | 128² chunk, height only | **8.08 ms** | same run |
-| Near chunk, three fields | **about 24 ms** before hydrology, resources and bake | derived; phase 1 measures the full path |
+| Near chunk, three fields | **about 24 ms** before hydrology, resources and bake | derived; Phase 1 measures the full path |
 
-The old values come from commit `db1f09e`; the architecture does not change them.
-After each phase the same proof runs again. The targets below are acceptance limits,
-not claimed measurements.
+The 33 ms/0 task gate and the 16.8 ms finish-on sample are the current 8.0
+evidence; the 33.3 ms / 7–16 task row is the pre-Atlas baseline and is kept for
+context only. The architecture does not change the 55 ms / 50 task budget. After
+each phase the same proof runs again. The targets below are acceptance limits, not
+claimed measurements.
 
 ### 6.2 Acceptance list
 
@@ -1021,9 +1410,11 @@ The endless world is done only when **every** point is proven:
 1. **No artificial edge:** pan from the start region 4,500 tiles in four directions
    (past the shipped 4,096 guard) without a wall, a crash or a missing chunk, and
    assert that the ±1,000,000 camera guard does not overflow.
-2. **Seam-free:** 100 random chunk borders with a maximum colour difference <= 2/255.
+2. **Seam-free:** 100 random chunk borders with a maximum colour difference <= 2/255,
+   plus 10 cliff/roof overhang seams with no clipped or doubled side face.
 3. **Deterministic:** 1,000 random load orders produce byte-equal chunks; the same
-   seed and coordinate always return the same value.
+   seed and coordinate always return the same value; two load orders produce the
+   same event stream.
 4. **Memory brake:** shipped 48 near + 180 far, 210 total, <= 16 MB terrain cache,
    stable chunk count and no evicted visible chunk after five minutes of pan. The
    25/120 figures are the post-worker target, not the current claim.
@@ -1034,13 +1425,24 @@ The endless world is done only when **every** point is proven:
 7. **Saving:** 200 chunk deltas and a 70,000-tile survey survive save/load exactly
    with no oldest-tile eviction; save size stays below 2 MB for a typical realm.
 8. **Simulation:** 200 residents, trade, forest, water and geology run across chunk
-   borders; no system reads a `W × H` world array in endless mode.
+   borders; no system reads a `W × H` world array in endless mode; every chunk
+   biome id resolves through `gameplayBiome()` to a `BIOME_IDENTITY` face.
 9. **Politics:** the ten provinces stay; frontier regions appear deterministically
    and only when needed.
-10. **Visual:** Tabletop Atlas ground, settlement kit and frame at `NEAR` and
+10. **Classic Atlas:** the shipped ground, settlement kit and frame at `NEAR` and
     `DETAIL`, no clipped control, no text outside its panel.
-11. **Documentation:** `docs/TECHNICAL_FOUNDATION.md`, `docs/WORLD_MAP.md` and
-    `docs/TERRAIN_VISUAL_REFERENCE.md` describe the new state, not the old one.
+11. **Documentation:** `docs/TECHNICAL_FOUNDATION.md`, `docs/WORLD_MAP.md`,
+    `docs/TERRAIN_VISUAL_REFERENCE.md` and this plan §4.10–§4.17 describe the new
+    state, not the old one.
+12. **Painted World:** the §4.17 matrix passes; a fresh profile starts Painted,
+    existing profiles keep Classic/Off, and the option switches live.
+13. **Painted performance:** p95 <= 55 ms / <= 50 long tasks; extra bake <= 2 ms;
+    terrain cache <= 16 MB; painted assets <= 8 MB; no per-frame filter or
+    full-screen readback.
+14. **Painted readability:** a selected unit and a road remain visible under the
+    canopy; walkability, water depth and cliff height read at 25% and 100%.
+15. **No baked labels:** all place names, the compass, the scale and the grid are
+    overlay elements; turning the overlay off leaves a clean map.
 
 ---
 
@@ -1058,6 +1460,14 @@ The endless world is done only when **every** point is proven:
 | Visual costs frames | medium | bake-only, LOD, no per-frame filter, budget measurement |
 | Save format grows too large | medium | deltas only, RLE, caps, validation |
 | Climate feels random | medium | fixed start climate, 2,048-tile blend, region test |
+| Painted art costs the frame | high | bake-only stamps, LOD, 2 ms extra bake, 55 ms gate |
+| Canopy hides gameplay | high | canopy fade over selected units/roads, toggle, contact sheets |
+| Style drifts into imitation | medium | original medium signature, no reference assets, art review |
+| 14 climate faces drift apart | medium | one palette source (`BIOME_IDENTITY`), paired contact sheets |
+| Existing profile loses its Atlas choice | medium | settings migration preserves explicit Off; no save field |
+| 2.5D side face clipped at a seam | high | 2-tile relief apron; cliff/roof seam test |
+| Painted stamp memory grows | medium | 8 MB asset budget; regenerate seasonal variants |
+| Painted stamps show chunk seams | high | global sample coordinates, 1-tile apron, 100-seam test |
 
 ---
 
@@ -1070,8 +1480,16 @@ The endless world is done only when **every** point is proven:
 | Global or regional climate? | **start climate plus regional blend** | believable travel, no break at the start |
 | Politics per region or per tile? | **per region (256)** | ten provinces stay readable, cost stays bounded |
 | Maximum world size? | **±1,000,000 tiles** | floating-point safety, practically endless |
-| Tabletop grid on by default? | **subtle on, switchable** | reference look, readability stays |
+| Tabletop grid on by default? | **Classic: subtle on; Painted: off** | the painted sheet reads without a grid; the overlay is a toggle |
 | Delete old docs or update them? | **update them** | `docs/TECHNICAL_FOUNDATION.md` is already stale |
+| Painted World default? | **fresh profiles: painted; existing profiles keep Classic/Off** | the overhaul is the fresh default, but an explicit Off survives |
+| Where does map style live? | **display settings, not a save field** | `tabletopFinish` is a settings key; no realm data migration |
+| One finish or two? | **two, one renderer** | Classic is shipped and cheap; Painted is the new default |
+| 2.5D or flat? | **2.5D side faces** | the reference reads height; flat top-down loses cliffs and roofs |
+| Hard or soft shadows? | **hard object, soft slope** | the reference's light; baked, not per frame |
+| Labels baked? | **no; overlay** | crisp at every zoom; the reference maps are label-free |
+| Canvas or WebGL? | **Canvas-first; WebGL optional** | the shipped game is Canvas 2D; the finish must not require WebGL |
+| Canopy? | **two layers, fade over units** | the forest reads as a wall; playability stays |
 
 ---
 
@@ -1092,9 +1510,12 @@ node tests/browser/infinite-frontier.mjs
 node tests/browser/infinite-fog.mjs
 node tests/browser/infinite-nav.mjs
 node tests/browser/tabletop-atlas.mjs
+node tests/browser/painted-world.mjs       # planned, V1+
+node tests/browser/painted-low-end.mjs     # planned, V6
 ```
 
-Every proof must record commit, host, viewport, DPR, CPU throttle, detail level,
+The painted commands are planned; the files do not exist until V1/V6. Every proof
+must record commit, host, viewport, DPR, CPU throttle, detail level,
 frame p95, long tasks and the real phase order. A green workflow alone is not proof;
 `/version.json` on both hosts must carry the commit.
 
@@ -1104,11 +1525,14 @@ frame p95, long tasks and the real phase order. A green workflow alone is not pr
 
 - `docs/TECHNICAL_FOUNDATION.md`: 160 × 160 and 3 samples are stale.
 - `docs/WORLD_MAP.md`: separate the political map from the terrain map.
-- `docs/TERRAIN_VISUAL_REFERENCE.md`: add the new Tabletop reference.
+- `docs/TERRAIN_VISUAL_REFERENCE.md`: add the Classic Atlas and the Painted World.
 - `docs/WORLD_KINGDOMS.md`: bind province anchors to world regions.
 - `docs/SAVE_LOAD_DERIVED_VIEWS.md`: schema 17 and chunk invalidation.
 - `docs/TERRAIN_PERFORMANCE.md`: chunk budget and bake measurement.
-- `docs/README.md`: link this plan.
+- `docs/README.md`: link this plan and its Painted World section.
+
+The art bible is §4.10–§4.17 of this plan. Do not fork it into a second document
+that can drift; a player-facing style note may link to it.
 
 ---
 
@@ -1295,3 +1719,115 @@ keys. Each direction travelled over 300 tiles past the former edge.
 - The decoration overlay rebuilds after the camera settles, as the legacy
   detail layer always has; while a pan is in flight the previous raster is
   transformed and newly exposed tiles wait for the settle.
+
+---
+
+## 13. Revalidation at `0eff671` (2026-12-10)
+
+**Scope:** read-only audit of the shipped tree; no runtime code changed. The base
+was `bbcc802`; this section records what the current code proves and what it does
+not. The target architecture is unchanged; the corrections below replace stale
+statements in §1.4–§1.7 and §2.4.
+
+### 13.1 Phase status at this HEAD
+
+| Phase | State | Evidence |
+|---|---|---|
+| 0 plan | complete | this file, linked from `docs/README.md` |
+| 1 coordinates/frontier | shipped | `frontier.js`, `chunk-store.js`; 3.117.0 |
+| 2 frontier art | shipped | shared decorations, 2-sample tiers, 48/180/210 |
+| 3 chunk bake/camera | implemented in this branch | camera guard at ±1,000,000 tiles, one-bake-per-frame chunks, far clip guard |
+| 4 exploration | implemented in this branch | 1,024-bit chunk bitsets, no 60,000 prune, schema 17 validation |
+| 5 resources/hydrology | not yet | full `W × H` arrays and one hydrology grid |
+| 6 navigation | not yet | `getReachableTiles()` floods the legacy walkable field |
+| 7 persistence | partial | schema 17 compact frontier chunks; resource envelope remains the target |
+| 8.0 Classic Atlas | shipped | `artifacts/tabletop-atlas-8.0/` |
+| 8 proper (chunk Classic) | not yet | plate is legacy-only, 1024 px cap |
+| 9 Painted World | planned | §4.10–§4.17 |
+
+### 13.2 What the current “endless” really is
+
+- The start region is still `resolveWorldDimensions()`: 128–576 tiles, normally
+  176. `WORLD_SIZES` still exists; random starts force `standard`; the forge label
+  already says “ENDLESS START REGION · SEEDED CORE”, but `renderWorldPreview()`
+  still paints the selected rectangle.
+- Outside it, `sampleFrontier()` is a **stateless terrain/exploration field**, not
+  the one simulation sampler. `chunk-store.js` is a render cache: 32-tile bakes,
+  48 near / 180 far / 210 total, 2 samples/tile, LRU. It has no forest, resource,
+  water, navigation or save payload.
+- Exploration is a dense legacy `state.explored` array plus one 1,024-bit
+  `Uint32Array` per explored 32-tile chunk. The old 60,000-row prune is gone;
+  malformed or oversized schema-16 rows are rejected by name during migration.
+- The `FRONTIER_LIMIT` guard is now 1,000,000 tiles in every direction. It is a
+  safe-integer guard, not a visible border; the old ±4,096 camera wall is gone.
+- `frontier.js` and `terrain-model.js` are still two field paths; the 32-tile
+  blend hides the join, so a visual comparison can pass while the underlying
+  values differ. The target sampler has one owner.
+- The current `chunk-store` uses `classifyTerrain` for its bake; the rich
+  `classifyBiome` is not the chunk’s single classifier. Phase 3/5 unify this.
+
+### 13.3 Highest-risk findings
+
+| Gap | Why it matters | Phase |
+|---|---|---|
+| No single sampler | `frontier.js` and `terrain-model.js` can disagree; the seam is hidden by a blend | 3 |
+| No simulation chunk | The render cache cannot own forest, resources, water, nav or saves | 3–7 |
+| Roads are half-signed | Negative roads save but do not affect travel; the grid is `W × H` | 4 / 6 |
+| Seats clamp to zero | A negative or far settlement seat is moved to the origin; 24-seat cap | 6 |
+| Households reject negatives | Frontier homes fail validation | 6 / 7 |
+| War/expedition/politics clamps | Raids use 160, exactly 8 expedition sites, 10 provinces | 6 / 7 |
+| Fauna and hazards are core-only | 240/480 caps and modulo `W/H` hazard coordinates | 5 / 7 |
+| Frontier is not the whole simulation | Chunk bitsets and schema 17 are durable, but forest, resources and hydrology still use the core arrays | 5–7 |
+| Classic is legacy-only | The plate is 1024 px and skipped above 0.88; no chunk finish | 8 / 9 |
+
+### 13.4 Corrections applied to this plan
+
+- The §1.4 road row now says “negative save/placement, positive lookup” instead of
+  “save rejects negative”.
+- The §1.5 chunk row now says “shipped render cache” instead of “none”; the terrain
+  and rendering rows now say “extend”, not “rebuild from nothing”.
+- The §1.7 preview row now says “label shipped, rectangle still painted”; the
+  randomizer and `WORLD_SIZES` rows now match the forge behavior.
+- The §2.4 key grammar and the §2.10 politics rules now match the shipped roads and
+  the 10-province catalogue.
+- Phase 1 and Phase 2 are marked as shipped slices, not unchecked future work; the
+  remaining facade and simulation store are explicit.
+- The new §4.10–§4.17 Painted World track and Phase 9 are added; the Classic 8.0
+  record is unchanged.
+- The map-style rule is now a settings migration, not a save field; an explicit
+  Off survives and no realm data is migrated.
+- The Painted layers have one owner each; the 2.5D relief apron and the 8 MB asset
+  budget are in §4.12/§4.14; the random inventory is §1.4.4.
+- The summary now says the core simulation is fixed; buildings and roads are
+  mixed (placeable/saved, not fully simulated outside).
+
+### 13.5 The art decision
+
+The visual request is not a palette swap. §4.10–§4.17 define a second stage with
+2.5D relief, one north-west light, saturated material flats, two-tier coloured ink,
+cluster detail, a two-layer canopy and a separate cartography overlay. The shipped
+Classic Atlas remains a style; a fresh profile starts in the Painted World, and
+an existing profile keeps its Classic/Off choice. V0 can start now with three
+style tiles and the palette; V1 needs Phase 3. No reference asset, tile or layout
+is copied. No Painted World pixels exist at this HEAD; V0 is the first artifact.
+
+### 13.6 What this revalidation does not prove
+
+The Phase 3 and Phase 4 claims above come from the code and the focused tests in
+this branch; the deployed build still has to pass the proofs in §9 —
+`/version.json`, the browser gate and the measured frame log — before any claim of
+completion. Phases 5–7 and Phase 9 remain estimates and acceptance targets. No
+Painted World artifact exists at this HEAD; V0 is the first. The next phase must
+run the same proofs after every slice, not only at the end of the plan.
+
+### 13.7 First three slices after this plan
+
+1. **Phase 3:** one sampler facade, chunk bake and camera guard. The branch now
+   has the camera and chunk path; V0 (three approved style tiles and the palette)
+   is the next visual slice.
+2. **Phase 4:** durable chunk exploration and schema 17. This is implemented;
+   V1 (the 14 climate ground faces) is the next visual slice.
+3. **Phase 5 + V2:** chunk hydrology and the 2.5D relief/water pass.
+
+Each slice ends with its own acceptance row, a browser proof and a commit that
+`/version.json` can identify.

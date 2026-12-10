@@ -55,7 +55,7 @@ function sampleTerrain(tx,ty){
     const px=Math.floor((tx+0.5)*res),py=Math.floor((ty+0.5)*res);
     if(!width||!height||px<0||py<0||px>=width||py>=height)return {height:0,moisture:0.5,temperature:0.55};
     const index=py*width+px;
-    const hazardMoisture=Number(state.hazardMoisture?.get(tileIndex(tx,ty)))||0;
+    const hazardMoisture=Number(state.hazardMoisture?.get(tx+":"+ty))||0;
     return {
         height:Number(state.heightMap?.[index])||0,
         moisture:clamp((Number(state.moistureMap?.[index])||0)+hazardMoisture,0,1),

@@ -1,6 +1,7 @@
 // Ordered, DOM-free snapshot migrations. Kept separate from the application
 // composition root so legacy saves can be exercised by headless tests.
 import { SAVE_SCHEMA_VERSION } from "./save-validation.js";
+import { migrateFrontierExploration } from "../world/frontier.js";
 
 export const SAVE_SCHEMA_MIGRATIONS = Object.freeze({
     0:snapshot=>{snapshot.hiddenRealm=snapshot.hiddenRealm&&typeof snapshot.hiddenRealm==="object"?snapshot.hiddenRealm:{};snapshot.health=snapshot.health&&typeof snapshot.health==="object"?snapshot.health:{};snapshot.economy=snapshot.economy&&typeof snapshot.economy==="object"?snapshot.economy:{};},
@@ -56,6 +57,19 @@ export const SAVE_SCHEMA_MIGRATIONS = Object.freeze({
         // Schema 16 adds the goblin tide. A legacy realm begins with a quiet
         // road; the first wave enters from the normal seasonal pressure.
         if(snapshot.goblinTide===undefined)snapshot.goblinTide=null;
+    },
+    16:snapshot=>{
+        // Schema 17 replaces the sparse 60,000-tile frontier row list with one
+        // 1,024-bit bitset per explored chunk. Invalid or oversized old rows
+        // throw a named error here; they are never silently discarded.
+        if(snapshot.frontier!==undefined&&snapshot.frontier!==null){
+            const frontier=snapshot.frontier;
+            if(frontier&&typeof frontier==="object"&&!Array.isArray(frontier)&&
+                frontier.explored!==undefined&&!Array.isArray(frontier.explored)){
+                throw new Error("Save data contains an invalid frontier exploration record.");
+            }
+            snapshot.frontier=migrateFrontierExploration(frontier);
+        }
     }
 });
 

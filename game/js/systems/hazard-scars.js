@@ -97,12 +97,16 @@ export function ensureHazardScars(entry) {
     return entry.scars;
 }
 
+// The cache is keyed by the coordinate pair, not by a linear world index.
+// A 176-tile legacy row and a far 1,000,000-tile coordinate used to collide
+// when both were folded through state.worldW, which could paint a far lava
+// scar onto an unrelated start-region tile.
 function tileKey(x, y) {
-    return (int(y) * 4096) + int(x);
+    return int(x) + ":" + int(y);
 }
 
 function tileIndex(x, y) {
-    return (int(y) * (Number(state.worldW) || 4096)) + int(x);
+    return tileKey(x, y);
 }
 
 let terrainCacheSource = null;

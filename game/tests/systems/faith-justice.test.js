@@ -385,7 +385,7 @@ test("faith and justice normalize, validate and survive a JSON save/load round t
     assert.equal(restored.justice.lawCode, justiceBefore.lawCode);
     assert.equal(restored.faith.festival.lastKind, "harvest");
 
-    assert.equal(SAVE_SCHEMA_VERSION, 16, "schema 16 adds the goblin tide on top of the world map");
+    assert.equal(SAVE_SCHEMA_VERSION, 17, "schema 17 adds compact frontier chunks on top of the tide");
     const snapshot = normalizeSaveSnapshot({
         worldSeed: 9917,
         entities: [],

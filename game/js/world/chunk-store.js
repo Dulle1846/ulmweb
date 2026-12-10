@@ -375,12 +375,19 @@ export function drawFrontierFog(ctx, zoom, cam, canvas) {
         return false;
     }
     const range = frontierChunkRangeForView(cam.x, cam.y, viewportW, viewportH, zoom);
+    // At a far coordinate the legacy rectangle is millions of pixels offscreen.
+    // Building an even-odd clip with those huge values is unnecessary and can
+    // lose precision; only clip when the exact founding rectangle is visible.
+    const clipLegacy = legacyScreenX < viewportW && legacyScreenX + W * cellPx > 0
+        && legacyScreenY < viewportH && legacyScreenY + H * cellPx > 0;
     let drawn = false;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, 0, viewportW, viewportH);
-    ctx.rect(legacyScreenX, legacyScreenY, W * cellPx, H * cellPx);
-    ctx.clip('evenodd');
+    if (clipLegacy) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, viewportW, viewportH);
+        ctx.rect(legacyScreenX, legacyScreenY, W * cellPx, H * cellPx);
+        ctx.clip('evenodd');
+    }
     for (let cy = range.y0; cy <= range.y1; cy++) {
         for (let cx = range.x0; cx <= range.x1; cx++) {
             if (chunkFullyInLegacy(cx, cy)) continue;
@@ -392,7 +399,7 @@ export function drawFrontierFog(ctx, zoom, cam, canvas) {
             drawn = true;
         }
     }
-    ctx.restore();
+    if (clipLegacy) ctx.restore();
     return drawn;
 }
 
@@ -431,11 +438,15 @@ export function drawFrontierGround(ctx, zoom, cam, canvas, quality = 'high', opt
     prefetchFrontierChunks(centreTileX, centreTileY, zoom, 0);
 
     const protect = new Set();
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, 0, viewportW, viewportH);
-    ctx.rect(legacyScreenX, legacyScreenY, legacyScreenW, legacyScreenH);
-    ctx.clip('evenodd');
+    const clipLegacy = legacyScreenX < viewportW && legacyScreenX + legacyScreenW > 0
+        && legacyScreenY < viewportH && legacyScreenY + legacyScreenH > 0;
+    if (clipLegacy) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, viewportW, viewportH);
+        ctx.rect(legacyScreenX, legacyScreenY, legacyScreenW, legacyScreenH);
+        ctx.clip('evenodd');
+    }
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = quality;
     for (let cy = range.y0; cy <= range.y1; cy++) {
@@ -472,7 +483,7 @@ export function drawFrontierGround(ctx, zoom, cam, canvas, quality = 'high', opt
             if (options.fog !== false) drawChunkFog(ctx, chunk, dx, dy, cellPx);
         }
     }
-    ctx.restore();
+    if (clipLegacy) ctx.restore();
     pruneChunks(protect);
     frame += 1;
     bakedThisFrame = 0;

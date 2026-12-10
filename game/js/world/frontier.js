@@ -10,21 +10,30 @@
 //
 //  The first 32 tiles outside the realm blend from the exact edge
 //  sample into the open field, so the join has no step in height,
-//  colour or water. Exploration beyond the rectangle is a sparse Map
-//  of visited tiles, saved as coordinate pairs.
+//  colour or water. Exploration beyond the rectangle is a bitset per
+//  32-tile chunk, so every visited tile stays visited and the save
+//  stays compact.
 // ═══════════════════════════════════════════════════════════════
 
 import { NOISE_SCALE } from '../core/config.js';
 import { state } from '../core/state.js';
 import { normalizeWorldOptions, classifyTerrain } from './terrain-model.js';
 
-export const FRONTIER_VERSION = 1;
+export const FRONTIER_VERSION = 2;
 export const FRONTIER_CHUNK = 32;
 export const FRONTIER_BLEND = 32;
-// A hard coordinate guard, not a world border: it keeps camera, path and save
-// arithmetic far away from unsafe integers while the visible field is endless.
-export const FRONTIER_LIMIT = 4096;
-export const FRONTIER_EXPLORED_LIMIT = 60000;
+// A safe-integer guard, not a world border: it keeps camera, path and save
+// arithmetic away from unsafe integers while the visible field is endless.
+// The old 4,096-tile wall is gone; this is 1,000,000 tiles in every direction.
+export const FRONTIER_LIMIT = 1_000_000;
+// A new save stores one bitset per explored chunk. 8,192 chunks is 8.4 million
+// tiles, far beyond the old 60,000-tile cap; oversized legacy rows are rejected.
+export const FRONTIER_MAX_EXPLORED_CHUNKS = 8192;
+export const FRONTIER_LEGACY_EXPLORED_LIMIT = 60000;
+export const FRONTIER_CHUNK_WORDS = 32;
+export const FRONTIER_CHUNK_BITS = FRONTIER_CHUNK * FRONTIER_CHUNK;
+export const FRONTIER_CHUNK_HEX_LENGTH = FRONTIER_CHUNK_WORDS * 8;
+export const FRONTIER_MAX_CHUNK_COORD = Math.ceil(FRONTIER_LIMIT / FRONTIER_CHUNK);
 
 const clamp = (value, min, max) => value < min ? min : value > max ? max : value;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -37,13 +46,39 @@ export function frontierSmoothstep(edge0, edge1, value) {
 
 // One integer hash. Every field below is a pure function of the seed and the
 // integer lattice cell, so chunk generation order can never change the world.
-export function frontierHash(seed, x, y) {
-    let h = Math.imul((x | 0) + 0x9e3779b9, 374761393)
-        ^ Math.imul((y | 0) + 0x85ebca6b, 668265263)
-        ^ Math.imul((seed | 0) + 0xc2b2ae35, 1442695041);
-    h = Math.imul(h ^ (h >>> 13), 1274126177);
+// The x/y coordinate is split into low and high 16-bit words before mixing;
+// no x|0 truncation and no 2^16 period remains. Two 32-bit words are combined
+// into a 53-bit value, which is the largest exactly-safe integer in a double.
+function mixWord(value) {
+    let h = Number(value) >>> 0;
+    h = Math.imul(h ^ (h >>> 16), 0x7feb352d);
+    h = Math.imul(h ^ (h >>> 15), 0x846ca68b);
     h ^= h >>> 16;
-    return (h >>> 0) / 4294967296;
+    return h >>> 0;
+}
+
+function coordinateWords(value) {
+    const n = Math.trunc(Number(value) || 0);
+    const low = ((n % 65536) + 65536) % 65536;
+    const high = Math.floor(n / 65536);
+    return { low, high };
+}
+
+function frontierWord(seed, x, y, salt) {
+    const a = coordinateWords(x), b = coordinateWords(y);
+    let h = Math.imul(a.low + salt, 374761393)
+        ^ Math.imul(a.high + salt, 668265263)
+        ^ Math.imul(b.low + salt, 1442695041)
+        ^ Math.imul(b.high + salt, 2246822519)
+        ^ Math.imul((Number(seed) >>> 0) + salt + 0xc2b2ae35, 3266489917);
+    return mixWord(h ^ (h >>> 13));
+}
+
+export function frontierHash(seed, x, y) {
+    const low = frontierWord(seed, x, y, 0);
+    const high = frontierWord(seed ^ 0x9e3779b9, x, y, 0x85ebca6b);
+    // 21 high bits from the first word and 32 from the second: 53 exact bits.
+    return (low * 0x200000 + (high >>> 11)) / 0x20000000000000;
 }
 
 function valueNoise(seed, x, y) {
@@ -240,7 +275,7 @@ export function sampleFrontier(wx, wy, rawOptions = state.worldOptions) {
     const inside = frontierInLegacy(tx, ty);
     const distance = frontierDistanceToLegacy(tx, ty);
     const blend = inside ? 0 : frontierSmoothstep(0, FRONTIER_BLEND, distance);
-    const edge = inside ? legacySample(tx, ty) : legacySample(tx, ty);
+    const edge = legacySample(tx, ty);
 
     let baseHeight = openHeight(wx, wy, options, seed);
     const river = riverCarve(wx, wy, baseHeight, sea, options, seed);
@@ -314,7 +349,8 @@ export function createFrontierState({ enabled = true, mode = 'endless' } = {}) {
         version: FRONTIER_VERSION,
         enabled: enabled !== false,
         mode: mode === 'island' ? 'island' : 'endless',
-        explored: new Map(),
+        chunks: new Map(),
+        exploredCount: 0,
         revision: 0,
         pruned: 0,
     };
@@ -335,11 +371,66 @@ export function frontierExploredKey(tx, ty) {
     return tx + ':' + ty;
 }
 
+// A 32 × 32 chunk is exactly 1,024 bits. Thirty-two uint32 words are a compact
+// and deterministic save unit; bit 0 is the north-west tile of the chunk.
+function frontierChunkKey(cx, cy) {
+    return cx + ',' + cy;
+}
+
+function frontierChunkForTile(tx, ty) {
+    const cx = Math.floor(tx / FRONTIER_CHUNK), cy = Math.floor(ty / FRONTIER_CHUNK);
+    const localX = tx - cx * FRONTIER_CHUNK, localY = ty - cy * FRONTIER_CHUNK;
+    return { cx, cy, bit: localY * FRONTIER_CHUNK + localX };
+}
+
+function frontierBitHas(bits, bit) {
+    return Boolean((bits[bit >>> 5] >>> (bit & 31)) & 1);
+}
+
+function frontierBitSet(bits, bit) {
+    const word = bit >>> 5, mask = 1 << (bit & 31);
+    if ((bits[word] & mask) !== 0) return false;
+    bits[word] = (bits[word] | mask) >>> 0;
+    return true;
+}
+
+function frontierBitClear(bits, bit) {
+    const word = bit >>> 5, mask = 1 << (bit & 31);
+    if ((bits[word] & mask) === 0) return false;
+    bits[word] = (bits[word] & ~mask) >>> 0;
+    return true;
+}
+
+function frontierChunkCount(bits) {
+    let count = 0;
+    for (let word = 0; word < bits.length; word++) {
+        let value = bits[word] >>> 0;
+        while (value) { value &= value - 1; count++; }
+    }
+    return count;
+}
+
+function frontierMarkTile(frontier, x, y) {
+    const point = frontierChunkForTile(x, y);
+    const key = frontierChunkKey(point.cx, point.cy);
+    let bits = frontier.chunks.get(key);
+    if (!bits) {
+        bits = new Uint32Array(FRONTIER_CHUNK_WORDS);
+        frontier.chunks.set(key, bits);
+    }
+    if (!frontierBitSet(bits, point.bit)) return false;
+    frontier.exploredCount = (Number(frontier.exploredCount) || 0) + 1;
+    return true;
+}
+
 export function frontierExploredAt(tx, ty) {
     if (!frontierEnabled()) return false;
-    const x = Math.floor(tx), y = Math.floor(ty);
+    const x = Math.floor(Number(tx)), y = Math.floor(Number(ty));
+    if (!Number.isSafeInteger(x) || !Number.isSafeInteger(y)) return false;
     if (frontierInLegacy(x, y)) return Boolean(state.explored?.[x]?.[y]);
-    return state.frontier.explored.has(frontierExploredKey(x, y));
+    const point = frontierChunkForTile(x, y);
+    const bits = state.frontier.chunks.get(frontierChunkKey(point.cx, point.cy));
+    return bits ? frontierBitHas(bits, point.bit) : false;
 }
 
 export function revealFrontierArea(tx, ty, radius) {
@@ -353,61 +444,118 @@ export function revealFrontierArea(tx, ty, radius) {
             if (frontierInLegacy(x, y)) continue;
             if (Math.hypot(x - cx, y - cy) >= r) continue;
             if (x < -FRONTIER_LIMIT || y < -FRONTIER_LIMIT || x > FRONTIER_LIMIT || y > FRONTIER_LIMIT) continue;
-            const key = frontierExploredKey(x, y);
-            if (frontier.explored.has(key)) continue;
-            frontier.explored.set(key, 1);
-            revealed = true;
+            if (frontierMarkTile(frontier, x, y)) revealed = true;
         }
     }
     if (revealed) {
         frontier.revision = (Number(frontier.revision) || 0) + 1;
         state.frontierRevision = frontier.revision;
-        // The set is bounded. Map preserves insertion order, so dropping the
-        // oldest rows keeps the newest frontier and cannot grow the save without
-        // limit while the player walks for days.
-        while (frontier.explored.size > FRONTIER_EXPLORED_LIMIT) {
-            const oldest = frontier.explored.keys().next().value;
-            frontier.explored.delete(oldest);
-            frontier.pruned = (Number(frontier.pruned) || 0) + 1;
-        }
     }
     return revealed;
 }
 
+export function setFrontierExploredAt(tx, ty, explored = true) {
+    if (!frontierEnabled()) return false;
+    const x = Math.floor(Number(tx)), y = Math.floor(Number(ty));
+    if (!Number.isSafeInteger(x) || !Number.isSafeInteger(y) || frontierInLegacy(x, y)) return false;
+    if (x < -FRONTIER_LIMIT || y < -FRONTIER_LIMIT || x > FRONTIER_LIMIT || y > FRONTIER_LIMIT) return false;
+    if (!explored) return clearFrontierExploredAt(x, y);
+    if (!frontierMarkTile(ensureFrontierState(), x, y)) return false;
+    state.frontier.revision = (Number(state.frontier.revision) || 0) + 1;
+    state.frontierRevision = state.frontier.revision;
+    return true;
+}
+
+// Used by the save/fog probe and by a future reveal-undo action. It never
+// touches the dense founding rectangle, which keeps its own exact array.
+export function clearFrontierExploredAt(tx, ty) {
+    if (!frontierEnabled()) return false;
+    const x = Math.floor(Number(tx)), y = Math.floor(Number(ty));
+    if (!Number.isSafeInteger(x) || !Number.isSafeInteger(y) || frontierInLegacy(x, y)) return false;
+    const point = frontierChunkForTile(x, y);
+    const key = frontierChunkKey(point.cx, point.cy);
+    const bits = state.frontier.chunks.get(key);
+    if (!bits || !frontierBitClear(bits, point.bit)) return false;
+    state.frontier.exploredCount = Math.max(0, (Number(state.frontier.exploredCount) || 0) - 1);
+    state.frontier.revision = (Number(state.frontier.revision) || 0) + 1;
+    state.frontierRevision = state.frontier.revision;
+    return true;
+}
+
 export function countFrontierExplored() {
-    return Number(state.frontier?.explored?.size) || 0;
+    return Number(state.frontier?.exploredCount) || 0;
+}
+
+function frontierBitsToHex(bits) {
+    let hex = '';
+    for (let word = 0; word < FRONTIER_CHUNK_WORDS; word++) {
+        hex += (bits[word] >>> 0).toString(16).padStart(8, '0');
+    }
+    return hex;
+}
+
+function frontierHexToBits(hex) {
+    if (typeof hex !== 'string' || !/^[0-9a-f]{256}$/i.test(hex)) return null;
+    const bits = new Uint32Array(FRONTIER_CHUNK_WORDS);
+    for (let word = 0; word < FRONTIER_CHUNK_WORDS; word++) {
+        bits[word] = parseInt(hex.slice(word * 8, word * 8 + 8), 16) >>> 0;
+    }
+    return bits;
 }
 
 export function serializeFrontierState() {
     if (!frontierEnabled()) return null;
     const frontier = ensureFrontierState();
-    const rows = [];
-    for (const key of frontier.explored.keys()) {
-        const split = key.indexOf(':');
+    const exploredChunks = [];
+    for (const [key, bits] of frontier.chunks) {
+        const split = key.indexOf(',');
         if (split <= 0) continue;
-        const x = Number(key.slice(0, split));
-        const y = Number(key.slice(split + 1));
-        if (!Number.isSafeInteger(x) || !Number.isSafeInteger(y)) continue;
-        rows.push([x, y]);
+        const cx = Number(key.slice(0, split));
+        const cy = Number(key.slice(split + 1));
+        if (!Number.isSafeInteger(cx) || !Number.isSafeInteger(cy)) continue;
+        if (frontierChunkCount(bits) === 0) continue;
+        exploredChunks.push({ cx, cy, bits: frontierBitsToHex(bits) });
     }
+    exploredChunks.sort((a, b) => a.cy - b.cy || a.cx - b.cx);
     return {
         version: FRONTIER_VERSION,
         enabled: true,
         mode: frontier.mode === 'island' ? 'island' : 'endless',
-        explored: rows,
+        exploredChunks,
+        count: countFrontierExplored(),
     };
 }
 
 export function restoreFrontierState(snapshot, { legacy = false } = {}) {
     const frontier = createFrontierState({ mode: snapshot?.mode === 'island' || legacy ? 'island' : 'endless' });
-    const rows = Array.isArray(snapshot?.explored) ? snapshot.explored : [];
-    for (const row of rows.slice(0, FRONTIER_EXPLORED_LIMIT)) {
-        if (!Array.isArray(row) || row.length !== 2) continue;
-        const x = Number(row[0]), y = Number(row[1]);
-        if (!Number.isSafeInteger(x) || !Number.isSafeInteger(y)) continue;
-        if (Math.abs(x) > FRONTIER_LIMIT || Math.abs(y) > FRONTIER_LIMIT) continue;
-        if (frontierInLegacy(x, y)) continue;
-        frontier.explored.set(frontierExploredKey(x, y), 1);
+    const chunks = Array.isArray(snapshot?.exploredChunks) ? snapshot.exploredChunks : [];
+    for (const entry of chunks.slice(0, FRONTIER_MAX_EXPLORED_CHUNKS)) {
+        if (!entry || !Number.isSafeInteger(Number(entry.cx)) || !Number.isSafeInteger(Number(entry.cy))) continue;
+        const cx = Number(entry.cx), cy = Number(entry.cy);
+        if (Math.abs(cx) > FRONTIER_MAX_CHUNK_COORD || Math.abs(cy) > FRONTIER_MAX_CHUNK_COORD) continue;
+        const bits = frontierHexToBits(entry.bits);
+        if (!bits) continue;
+        const count = frontierChunkCount(bits);
+        if (!count) continue;
+        frontier.chunks.set(frontierChunkKey(cx, cy), bits);
+        frontier.exploredCount += count;
+    }
+    // Schema-16 snapshots are normally converted by migrateSaveSnapshot before
+    // this point. Accept the old rows directly as a defensive fallback; the
+    // validator names malformed or oversized rows instead of dropping them.
+    if (!chunks.length && Array.isArray(snapshot?.explored)) {
+        for (const row of snapshot.explored.slice(0, FRONTIER_LEGACY_EXPLORED_LIMIT)) {
+            if (!Array.isArray(row) || row.length !== 2) continue;
+            const x = Number(row[0]), y = Number(row[1]);
+            if (!Number.isSafeInteger(x) || !Number.isSafeInteger(y)) continue;
+            if (Math.abs(x) > FRONTIER_LIMIT || Math.abs(y) > FRONTIER_LIMIT) continue;
+            if (frontierInLegacy(x, y)) continue;
+            const point = frontierChunkForTile(x, y);
+            const key = frontierChunkKey(point.cx, point.cy);
+            let bits = frontier.chunks.get(key);
+            if (!bits) { bits = new Uint32Array(FRONTIER_CHUNK_WORDS); frontier.chunks.set(key, bits); }
+            if (frontierBitSet(bits, point.bit)) frontier.exploredCount += 1;
+        }
     }
     frontier.revision = (Number(frontier.revision) || 0) + 1;
     state.frontier = frontier;
@@ -424,10 +572,57 @@ export function resetFrontierState({ mode = 'endless' } = {}) {
 export function frontierStats() {
     return {
         explored: countFrontierExplored(),
-        pruned: Number(state.frontier?.pruned) || 0,
+        chunks: Number(state.frontier?.chunks?.size) || 0,
+        pruned: 0,
         revision: Number(state.frontier?.revision) || 0,
         enabled: frontierEnabled(),
         legacyW: frontierLegacyDimensions().w,
         legacyH: frontierLegacyDimensions().h,
+    };
+}
+
+export function migrateFrontierExploration(snapshot) {
+    if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) return snapshot;
+    if (Array.isArray(snapshot.exploredChunks) || Number(snapshot.version) >= FRONTIER_VERSION) return snapshot;
+    const rows = Array.isArray(snapshot.explored) ? snapshot.explored : [];
+    if (rows.length > FRONTIER_LEGACY_EXPLORED_LIMIT) {
+        throw new Error("Save data contains an oversized frontier exploration record (schema 16 allows at most " + FRONTIER_LEGACY_EXPLORED_LIMIT + " tiles).");
+    }
+    const chunks = new Map();
+    let count = 0;
+    for (const [index, row] of rows.entries()) {
+        if (!Array.isArray(row) || row.length !== 2) {
+            throw new Error("Save data contains an invalid frontier tile at explored[" + index + "].");
+        }
+        const x = Number(row[0]), y = Number(row[1]);
+        if (!Number.isSafeInteger(x) || !Number.isSafeInteger(y)) {
+            throw new Error("Save data contains an invalid frontier tile at explored[" + index + "].");
+        }
+        if (Math.abs(x) > FRONTIER_LIMIT || Math.abs(y) > FRONTIER_LIMIT) {
+            throw new Error("Save data contains an out-of-range frontier tile at explored[" + index + "].");
+        }
+        if (frontierInLegacy(x, y)) continue;
+        const point = frontierChunkForTile(x, y);
+        const key = frontierChunkKey(point.cx, point.cy);
+        let bits = chunks.get(key);
+        if (!bits) { bits = new Uint32Array(FRONTIER_CHUNK_WORDS); chunks.set(key, bits); }
+        if (frontierBitSet(bits, point.bit)) count += 1;
+    }
+    const exploredChunks = [];
+    for (const [key, bits] of [...chunks.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+        const split = key.indexOf(',');
+        exploredChunks.push({
+            cx: Number(key.slice(0, split)),
+            cy: Number(key.slice(split + 1)),
+            bits: frontierBitsToHex(bits),
+        });
+    }
+    return {
+        ...snapshot,
+        version: FRONTIER_VERSION,
+        enabled: snapshot.enabled !== false,
+        exploredChunks,
+        count,
+        explored: undefined,
     };
 }

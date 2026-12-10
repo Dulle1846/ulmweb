@@ -45,9 +45,12 @@ import { DIPLOMATIC_REALMS } from "../systems/diplomacy-config.js";
 import { DIPLOMACY_MISSION_LIMIT, DIPLOMACY_MISSION_GOALS, DIPLOMACY_MISSION_STAGES } from "../systems/diplomacy.js";
 import { ROYAL_CURRICULA, ROYAL_EDUCATION_HISTORY_LIMIT, ROYAL_EDUCATION_LIMIT, ROYAL_EDUCATION_STAGES } from "../systems/royal-education.js";
 import { resolveWorldDimensions } from "../world/terrain-model.js";
-import { FRONTIER_EXPLORED_LIMIT, FRONTIER_LIMIT } from "../world/frontier.js";
+import {
+    FRONTIER_CHUNK_HEX_LENGTH, FRONTIER_LEGACY_EXPLORED_LIMIT,
+    FRONTIER_LIMIT, FRONTIER_MAX_CHUNK_COORD, FRONTIER_MAX_EXPLORED_CHUNKS,
+} from "../world/frontier.js";
 
-export const SAVE_SCHEMA_VERSION = 16;
+export const SAVE_SCHEMA_VERSION = 17;
 
 const RESOURCE_KEYS = Object.freeze(["wood", "stone", "gold", "food"]);
 const RESOURCE_KEY_SET = new Set(RESOURCE_KEYS);
@@ -226,20 +229,70 @@ export function validateSaveSnapshot(snapshot) {
     }
     if (snapshot.frontier !== undefined && snapshot.frontier !== null) {
         const frontier = snapshot.frontier;
-        const explored = frontier?.explored;
-        if (!frontier || typeof frontier !== "object" || Array.isArray(frontier) ||
-            (frontier.version !== undefined && Number(frontier.version) !== 1) ||
-            !Array.isArray(explored) || explored.length > FRONTIER_EXPLORED_LIMIT) {
+        if (!frontier || typeof frontier !== "object" || Array.isArray(frontier)) {
             fail("Save data contains an invalid frontier exploration record.",
                 { code: "INVALID_FRONTIER", field: "frontier", valueType: typeOf(frontier), phase: "frontier" });
         }
-        for (const [index, row] of explored.entries()) {
-            if (!Array.isArray(row) || row.length !== 2 ||
-                !Number.isSafeInteger(Number(row[0])) || !Number.isSafeInteger(Number(row[1])) ||
-                Math.abs(Number(row[0])) > FRONTIER_LIMIT || Math.abs(Number(row[1])) > FRONTIER_LIMIT) {
-                fail("Save data contains an invalid frontier tile.",
-                    { code: "INVALID_FRONTIER_TILE", field: "frontier.explored[" + index + "]", valueType: typeOf(row), phase: "frontier" });
+        if (Array.isArray(frontier.exploredChunks)) {
+            if (Number(frontier.version) !== 2) {
+                fail("Save data contains a schema-17 frontier record without the required version.",
+                    { code: "INVALID_FRONTIER_VERSION", field: "frontier.version", valueType: typeOf(frontier.version), phase: "frontier" });
             }
+            if (frontier.exploredChunks.length > FRONTIER_MAX_EXPLORED_CHUNKS) {
+                fail("Save data contains an oversized frontier exploration record (max " + FRONTIER_MAX_EXPLORED_CHUNKS + " chunks).",
+                    { code: "OVERSIZED_FRONTIER", field: "frontier.exploredChunks", valueType: "array", phase: "frontier" });
+            }
+            const seen = new Set();
+            let exploredBits = 0;
+            for (const [index, entry] of frontier.exploredChunks.entries()) {
+                const cx = Number(entry?.cx), cy = Number(entry?.cy), bits = entry?.bits;
+                if (!entry || typeof entry !== "object" || Array.isArray(entry) ||
+                    !Number.isSafeInteger(cx) || !Number.isSafeInteger(cy) ||
+                    Math.abs(cx) > FRONTIER_MAX_CHUNK_COORD || Math.abs(cy) > FRONTIER_MAX_CHUNK_COORD ||
+                    typeof bits !== "string" || bits.length !== FRONTIER_CHUNK_HEX_LENGTH ||
+                    !/^[0-9a-f]+$/i.test(bits)) {
+                    fail("Save data contains an invalid frontier chunk.",
+                        { code: "INVALID_FRONTIER_CHUNK", field: "frontier.exploredChunks[" + index + "]", valueType: typeOf(entry), phase: "frontier" });
+                }
+                for (let word = 0; word < 32; word++) {
+                    let value = parseInt(bits.slice(word * 8, word * 8 + 8), 16) >>> 0;
+                    while (value) { value &= value - 1; exploredBits++; }
+                }
+                const key = cx + "," + cy;
+                if (seen.has(key)) {
+                    fail("Save data contains a duplicate frontier chunk.",
+                        { code: "DUPLICATE_FRONTIER_CHUNK", field: "frontier.exploredChunks[" + index + "]", valueType: "object", phase: "frontier" });
+                }
+                seen.add(key);
+            }
+            if (frontier.count !== undefined && (!Number.isSafeInteger(Number(frontier.count)) || Number(frontier.count) < 0)) {
+                fail("Save data contains an invalid frontier explored count.",
+                    { code: "INVALID_FRONTIER_COUNT", field: "frontier.count", valueType: typeOf(frontier.count), phase: "frontier" });
+            }
+            if (frontier.count !== undefined && Number(frontier.count) !== exploredBits) {
+                fail("Save data contains a frontier explored count that does not match its chunk bitsets.",
+                    { code: "INVALID_FRONTIER_COUNT", field: "frontier.count", valueType: typeOf(frontier.count), phase: "frontier" });
+            }
+        } else if (Array.isArray(frontier.explored)) {
+            if (frontier.version !== undefined && Number(frontier.version) !== 1) {
+                fail("Save data contains an invalid legacy frontier version.",
+                    { code: "INVALID_FRONTIER_VERSION", field: "frontier.version", valueType: typeOf(frontier.version), phase: "frontier" });
+            }
+            if (frontier.explored.length > FRONTIER_LEGACY_EXPLORED_LIMIT) {
+                fail("Save data contains an oversized frontier exploration record (schema 16 allows at most " + FRONTIER_LEGACY_EXPLORED_LIMIT + " tiles).",
+                    { code: "OVERSIZED_FRONTIER", field: "frontier.explored", valueType: "array", phase: "frontier" });
+            }
+            for (const [index, row] of frontier.explored.entries()) {
+                if (!Array.isArray(row) || row.length !== 2 ||
+                    !Number.isSafeInteger(Number(row[0])) || !Number.isSafeInteger(Number(row[1])) ||
+                    Math.abs(Number(row[0])) > FRONTIER_LIMIT || Math.abs(Number(row[1])) > FRONTIER_LIMIT) {
+                    fail("Save data contains an invalid frontier tile.",
+                        { code: "INVALID_FRONTIER_TILE", field: "frontier.explored[" + index + "]", valueType: typeOf(row), phase: "frontier" });
+                }
+            }
+        } else {
+            fail("Save data contains an invalid frontier exploration record.",
+                { code: "INVALID_FRONTIER", field: "frontier", valueType: typeOf(frontier), phase: "frontier" });
         }
     }
     if (snapshot.resourceGeography !== undefined) {

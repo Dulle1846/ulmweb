@@ -110,34 +110,36 @@ async function captureRealmState(page, options = {}){
             }
             throw new Error("Cannot compare persistent value at "+path+" of type "+typeof value);
         };
-        // Frontier exploration is a Map, which the generic object walk cannot
-        // see: Object.keys(map) is empty, so every frontier regression used to
-        // compare as {}. Hash the sorted coordinate rows instead, including the
-        // mode and schema version. Render telemetry lives on separate state
-        // fields and stays on the ignore list.
+        // Frontier exploration is a Map of typed bitsets, which the generic
+        // object walk cannot see: Object.keys(map) is empty. Hash the sorted
+        // chunk keys and their 1,024-bit payload instead, including the mode
+        // and schema version. Render telemetry stays on the ignore list.
         const frontierFingerprint=()=>{
             const frontier=state.frontier;
             if(!frontier||typeof frontier!=="object")return null;
-            if(!(frontier.explored instanceof Map)){
-                throw new Error("state.frontier.explored must be a Map for the round-trip probe");
+            if(!(frontier.chunks instanceof Map)){
+                throw new Error("state.frontier.chunks must be a Map for the round-trip probe");
             }
-            const rows=[];
-            for(const rawKey of frontier.explored.keys()){
-                const match=/^(-?\d+):(-?\d+)$/.exec(String(rawKey));
-                if(!match)throw new Error("frontier explored key is not an integer pair: "+String(rawKey));
-                const x=Number(match[1]),y=Number(match[2]);
-                if(!Number.isSafeInteger(x)||!Number.isSafeInteger(y)){
-                    throw new Error("frontier explored coordinate is not a safe integer: "+String(rawKey));
+            const chunks=[];
+            for(const [rawKey,bits] of frontier.chunks.entries()){
+                const match=/^(-?\d+),(-?\d+)$/.exec(String(rawKey));
+                if(!match)throw new Error("frontier chunk key is not an integer pair: "+String(rawKey));
+                const cx=Number(match[1]),cy=Number(match[2]);
+                if(!Number.isSafeInteger(cx)||!Number.isSafeInteger(cy)){
+                    throw new Error("frontier chunk coordinate is not a safe integer: "+String(rawKey));
                 }
-                rows.push([x,y]);
+                if(!(bits instanceof Uint32Array)||bits.length!==32){
+                    throw new Error("frontier chunk bitset has the wrong shape: "+String(rawKey));
+                }
+                chunks.push([cx,cy,Array.from(bits).join(",")]);
             }
-            rows.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
-            const hashed=hashPersistent(rows,"frontier.explored");
+            chunks.sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
+            const hashed=hashPersistent(chunks,"frontier.exploredChunks");
             return {
                 version:Number(frontier.version)||0,
                 enabled:frontier.enabled!==false,
                 mode:frontier.mode==="island"?"island":"endless",
-                count:rows.length,
+                count:Number(frontier.exploredCount)||0,
                 hashA:hashed.hashA,
                 hashB:hashed.hashB
             };
@@ -167,7 +169,7 @@ const captureFrontierFingerprint=page=>captureRealmState(page,{frontierOnly:true
 
 // A dedicated failure message keeps a lost frontier tile from hiding inside a
 // generic complete-state diff. This is the assertion that proves the save and
-// import paths still carry state.frontier.explored.
+// import paths still carry the frontier chunk bitsets.
 function assertFrontierRoundTrip(before,after,label){
     const describe=value=>JSON.stringify(value);
     assert.ok(before&&before.count>0,label+": the fixture must explore at least one frontier tile before the round trip; got "+describe(before));
@@ -446,26 +448,40 @@ try{
         }
     }
     // A lost or moved frontier tile must change the dedicated fingerprint, not
-    // hide inside a generic object diff. Restore the exact row afterwards.
+    // hide inside a generic object diff. Restore the exact bit afterwards.
     const frontierMutation=await page.evaluate(async()=>{
         const {state}=await import("./js/core/state.js");
-        const map=state.frontier?.explored;
-        if(!(map instanceof Map)||map.size===0)throw new Error("No frontier exploration was seeded for the mutation probe");
-        const removed=map.keys().next().value;
-        const synthetic="-4000:-4000";
-        if(map.has(synthetic))throw new Error("The synthetic frontier coordinate is already explored");
-        map.delete(removed);
-        map.set(synthetic,1);
-        return {removed,synthetic};
+        const {clearFrontierExploredAt,setFrontierExploredAt,frontierExploredAt}=await import("./js/world/frontier.js");
+        const chunks=state.frontier?.chunks;
+        if(!(chunks instanceof Map)||!(Number(state.frontier.exploredCount)>0))throw new Error("No frontier exploration was seeded for the mutation probe");
+        let removed=null;
+        for(const [rawKey,bits] of chunks.entries()){
+            const match=/^(-?\d+),(-?\d+)$/.exec(String(rawKey));
+            if(!match)continue;
+            const cx=Number(match[1]),cy=Number(match[2]);
+            for(let bit=0;bit<1024;bit++){
+                if((bits[bit>>>5]>>>(bit&31))&1){
+                    removed={x:cx*32+(bit&31),y:cy*32+Math.floor(bit/32)};
+                    break;
+                }
+            }
+            if(removed)break;
+        }
+        if(!removed)throw new Error("No frontier explored bit was found");
+        let sx=-4000,sy=-4000;
+        while(frontierExploredAt(sx,sy)){sx--;sy--;}
+        clearFrontierExploredAt(removed.x,removed.y);
+        setFrontierExploredAt(sx,sy,true);
+        return {removed,synthetic:{x:sx,y:sy}};
     });
     try{
         const mutatedFrontier=await captureFrontierFingerprint(page);
         assert.notDeepEqual(mutatedFrontier,beforeInvalidImport.frontier,"losing or moving an explored frontier tile must change the frontier fingerprint");
     }finally{
         await page.evaluate(async({removed,synthetic})=>{
-            const {state}=await import("./js/core/state.js");
-            state.frontier.explored.delete(synthetic);
-            state.frontier.explored.set(removed,1);
+            const {clearFrontierExploredAt,setFrontierExploredAt}=await import("./js/world/frontier.js");
+            clearFrontierExploredAt(synthetic.x,synthetic.y);
+            setFrontierExploredAt(removed.x,removed.y,true);
         },frontierMutation);
     }
     const restoredAfterTerrainProbe=await captureRealmState(page);

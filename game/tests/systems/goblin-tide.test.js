@@ -464,8 +464,8 @@ test("invalid tide snapshots are rejected before they can reach the realm", () =
     assert.throws(() => validateGoblinTideSnapshot({ version: 1, waves: [], tribes: [] }), /invalid goblin-tide snapshot|invalid goblin-tide/);
 });
 
-test("schema 16 adds a quiet tide to legacy saves", () => {
-    assert.equal(SAVE_SCHEMA_VERSION, 16);
+test("the schema-16 tide migration still runs before schema 17", () => {
+    assert.equal(SAVE_SCHEMA_VERSION, 17);
     const snapshot = { saveSchemaVersion: 15 };
     SAVE_SCHEMA_MIGRATIONS[15](snapshot);
     assert.equal(snapshot.goblinTide, null);

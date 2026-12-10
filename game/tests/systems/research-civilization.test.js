@@ -200,7 +200,7 @@ test("schema 7 saves identity, research and legacy and validates each block", ()
     state.research.reserve = 100;
     startResearch("masonry");
     recordLegacy("realm", "A recorded deed");
-    assert.equal(SAVE_SCHEMA_VERSION, 16, "schema 16 keeps the civilization layer and adds the tide");
+    assert.equal(SAVE_SCHEMA_VERSION, 17, "schema 17 keeps the civilization layer and the tide");
 
     const snapshot = {
         worldSeed: 9917,

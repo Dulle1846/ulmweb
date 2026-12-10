@@ -228,7 +228,7 @@ test("a missed deadline applies its consequence once and records the failure", (
 });
 
 test("old saves migrate to free realm and scenario state survives normalization", () => {
-    assert.equal(SAVE_SCHEMA_VERSION, 16);
+    assert.equal(SAVE_SCHEMA_VERSION, 17);
     assert.equal(SCENARIO_VERSION, 1);
     const legacy = { saveSchemaVersion: 13 };
     SAVE_SCHEMA_MIGRATIONS[13](legacy);
