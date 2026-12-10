@@ -476,6 +476,9 @@ export function clearFrontierExploredAt(tx, ty) {
     const key = frontierChunkKey(point.cx, point.cy);
     const bits = state.frontier.chunks.get(key);
     if (!bits || !frontierBitClear(bits, point.bit)) return false;
+    // An emptied chunk carries no data and would keep a zero bitset in the save
+    // and in the state fingerprint. Drop it so clear/set is an exact round trip.
+    if (frontierChunkCount(bits) === 0) state.frontier.chunks.delete(key);
     state.frontier.exploredCount = Math.max(0, (Number(state.frontier.exploredCount) || 0) - 1);
     state.frontier.revision = (Number(state.frontier.revision) || 0) + 1;
     state.frontierRevision = state.frontier.revision;

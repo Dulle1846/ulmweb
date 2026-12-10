@@ -470,18 +470,28 @@ try{
         if(!removed)throw new Error("No frontier explored bit was found");
         let sx=-4000,sy=-4000;
         while(frontierExploredAt(sx,sy)){sx--;sy--;}
+        // Clearing and re-setting a tile is a real mutation, so the revision
+        // rises. The probe restores it with the bits to compare exact state.
+        const revision=Number(state.frontier.revision)||0;
+        const stateRevision=Number(state.frontierRevision)||0;
         clearFrontierExploredAt(removed.x,removed.y);
         setFrontierExploredAt(sx,sy,true);
-        return {removed,synthetic:{x:sx,y:sy}};
+        return {removed,synthetic:{x:sx,y:sy},revision,stateRevision};
     });
     try{
         const mutatedFrontier=await captureFrontierFingerprint(page);
         assert.notDeepEqual(mutatedFrontier,beforeInvalidImport.frontier,"losing or moving an explored frontier tile must change the frontier fingerprint");
     }finally{
-        await page.evaluate(async({removed,synthetic})=>{
+        await page.evaluate(async({removed,synthetic,revision,stateRevision})=>{
             const {clearFrontierExploredAt,setFrontierExploredAt}=await import("./js/world/frontier.js");
+            const {state}=await import("./js/core/state.js");
             clearFrontierExploredAt(synthetic.x,synthetic.y);
             setFrontierExploredAt(removed.x,removed.y,true);
+            // The counter is deliberately monotonic during play. This probe is
+            // not play, so it puts the original readings back as well as the
+            // bits, or the exact-state assertion would be false by design.
+            state.frontier.revision=revision;
+            state.frontierRevision=stateRevision;
         },frontierMutation);
     }
     const restoredAfterTerrainProbe=await captureRealmState(page);

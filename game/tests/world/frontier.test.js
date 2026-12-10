@@ -5,7 +5,7 @@ import {
     FRONTIER_BLEND, FRONTIER_CHUNK, FRONTIER_MAX_EXPLORED_CHUNKS, createFrontierState,
     countFrontierExplored, frontierDistanceToLegacy, frontierExploredAt, frontierHash,
     frontierInLegacy, restoreFrontierState, revealFrontierArea, sampleFrontier,
-    serializeFrontierState,
+    serializeFrontierState, setFrontierExploredAt, clearFrontierExploredAt,
 } from "../../js/world/frontier.js";
 import { migrateSaveSnapshot } from "../../js/core/save-migrations.js";
 import { isWaterAt } from "../../js/world/world.js";
@@ -216,6 +216,18 @@ test("far negative homes, seats and hazard scars keep their signed coordinates",
     assert.equal(restored.lava[0].y, -4200);
     state.environmentalHazards = null;
     state.settlements = null;
+});
+
+test("clearing the last explored tile drops its empty chunk", () => {
+    seedRealm();
+    assert.equal(setFrontierExploredAt(-4000, -4000, true), true);
+    assert.equal(state.frontier.chunks.size, 1);
+    const revision = state.frontier.revision;
+    assert.equal(clearFrontierExploredAt(-4000, -4000), true);
+    assert.equal(state.frontier.chunks.size, 0, "an emptied chunk must not stay in the save");
+    assert.equal(countFrontierExplored(), 0);
+    assert.equal(state.frontier.revision, revision + 1);
+    assert.equal(serializeFrontierState().exploredChunks.length, 0);
 });
 
 test("legacy saves without a frontier field restore as a bounded island", () => {
