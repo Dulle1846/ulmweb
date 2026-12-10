@@ -2,7 +2,8 @@
 import { state } from "../core/state.js";
 import { BUILDING_SIZE } from "../core/config.js";
 import { isWaterAt, worldWidth, worldHeight, isExploredAt } from "../world/world.js";
-import { frontierEnabled, FRONTIER_LIMIT } from "../world/frontier.js";
+import { frontierEnabled } from "../world/frontier.js";
+import { isWorldTile, parseTileId, tileId } from "../world/coordinates.js";
 import { addResource } from "./resources.js";
 import { SETTLEMENT_TERRITORY_RADIUS, getSettlementSeats, setSettlementObligationSummary } from "./settlement-owners.js";
 
@@ -30,6 +31,10 @@ let roadGridWidth=0;
 let roadGridHeight=0;
 let roadTravelGrid=null;
 let roadSpeedGrid=null;
+// The dense grids index the founded rectangle. Roads outside it keep the same
+// cost and speed in a sparse Map keyed by the durable tile ID, so negative and
+// far tiles need no second world-sized array.
+let roadFarTiles=new Map();
 
 function roundCondition(value){
     return Math.round(Math.max(ROAD_CONDITION_FLOOR,Math.min(100,Number(value)||0))*10)/10;
@@ -174,16 +179,12 @@ function ensureRoadState(){
     roads.lastRepairYear=normalizeYear(roads.lastRepairYear);
     return roads;
 }
-function keyFor(x,y){return x+":"+y;}
+function keyFor(x,y){return tileId(x,y);}
 function tileFromKey(key){
-    const match=/^(-?\d+):(-?\d+)$/.exec(key);
-    if(!match)return null;
-    const x=Number(match[1]),y=Number(match[2]);
-    if(!Number.isInteger(x)||!Number.isInteger(y))return null;
-    if(frontierEnabled()){
-        return Math.abs(x)<=FRONTIER_LIMIT&&Math.abs(y)<=FRONTIER_LIMIT?{x,y}:null;
-    }
-    return x>=0&&y>=0&&x<worldWidth()&&y<worldHeight()?{x,y}:null;
+    const point=parseTileId(key);
+    if(!point)return null;
+    if(frontierEnabled())return point;
+    return point.x>=0&&point.y>=0&&point.x<worldWidth()&&point.y<worldHeight()?point:null;
 }
 function isBuildingFootprint(x,y){
     const cx=x+0.5,cy=y+0.5;
@@ -222,7 +223,7 @@ function bumpRevision(){
 
 export function getRoadAt(x,y){
     const tx=Math.floor(Number(x)),ty=Math.floor(Number(y));
-    if(!Number.isInteger(tx)||!Number.isInteger(ty)||tx<0||ty<0||tx>=worldWidth()||ty>=worldHeight())return null;
+    if(!isWorldTile(tx,ty))return null;
     const tile=ensureRoadState().tiles[keyFor(tx,ty)];
     return tile&&ROAD_TYPES[tile.type]?tile:null;
 }
@@ -250,15 +251,22 @@ function ensureRoadGrids(){
         roadTravelGrid.fill(0);
         roadSpeedGrid.fill(0);
     }
+    roadFarTiles.clear();
     for(const key of Object.keys(roads.tiles)){
         const tile=roads.tiles[key];
         const style=ROAD_TYPES[tile?.type];
         const point=tileFromKey(key);
         if(!style||!point)continue;
         const factor=conditionFactor(tile.condition);
-        const index=point.y*width+point.x;
-        roadTravelGrid[index]=style.travelCost/factor;
-        roadSpeedGrid[index]=style.speed*factor;
+        const speed=style.speed*factor;
+        const travelCost=style.travelCost/factor;
+        if(point.x>=0&&point.y>=0&&point.x<width&&point.y<height){
+            const index=point.y*width+point.x;
+            roadTravelGrid[index]=travelCost;
+            roadSpeedGrid[index]=speed;
+        }else{
+            roadFarTiles.set(key,{speed,travelCost});
+        }
     }
     roadGridRevision=roads.revision;
     roadGridState=roads;
@@ -266,16 +274,22 @@ function ensureRoadGrids(){
 
 export function getRoadSpeedMultiplier(x,y){
     const tx=Math.floor(Number(x)),ty=Math.floor(Number(y));
-    if(!Number.isInteger(tx)||!Number.isInteger(ty)||tx<0||ty<0||tx>=worldWidth()||ty>=worldHeight())return 1;
+    if(!isWorldTile(tx,ty))return 1;
     ensureRoadGrids();
+    if(tx<0||ty<0||tx>=roadGridWidth||ty>=roadGridHeight){
+        return roadFarTiles.get(keyFor(tx,ty))?.speed||1;
+    }
     const speed=roadSpeedGrid[ty*roadGridWidth+tx];
     return speed>0?speed:1;
 }
 
 export function getRoadTravelCost(x,y){
     const tx=Math.floor(Number(x)),ty=Math.floor(Number(y));
-    if(!Number.isInteger(tx)||!Number.isInteger(ty)||tx<0||ty<0||tx>=worldWidth()||ty>=worldHeight())return 1.25;
+    if(!isWorldTile(tx,ty))return 1.25;
     ensureRoadGrids();
+    if(tx<0||ty<0||tx>=roadGridWidth||ty>=roadGridHeight){
+        return roadFarTiles.get(keyFor(tx,ty))?.travelCost||1.25;
+    }
     const cost=roadTravelGrid[ty*roadGridWidth+tx];
     return cost>0?cost:1.25;
 }
@@ -480,7 +494,7 @@ export function placeRoad(x,y,type="dirt"){
     if(!target)return {ok:false,reason:"Unknown road type"};
     if(!Number.isInteger(tx)||!Number.isInteger(ty))return {ok:false,reason:"Outside the realm"};
     if(frontierEnabled()){
-        if(tx<-FRONTIER_LIMIT||ty<-FRONTIER_LIMIT||tx>FRONTIER_LIMIT||ty>FRONTIER_LIMIT)return {ok:false,reason:"Outside the realm"};
+        if(!isWorldTile(tx,ty))return {ok:false,reason:"Outside the realm"};
     }else if(tx<0||ty<0||tx>=worldWidth()||ty>=worldHeight())return {ok:false,reason:"Outside the realm"};
     if(!isExploredAt(tx,ty))return {ok:false,reason:"Explore this land first"};
     if(isWaterAt(tx+0.5,ty+0.5))return {ok:false,reason:"Roads cannot cross deep water"};
@@ -499,7 +513,7 @@ export function placeRoad(x,y,type="dirt"){
 
 export function removeRoad(x,y){
     const tx=Math.floor(Number(x)),ty=Math.floor(Number(y));
-    if(!Number.isInteger(tx)||!Number.isInteger(ty)||(!frontierEnabled()&&(tx<0||ty<0||tx>=worldWidth()||ty>=worldHeight())))return {ok:false,reason:"Outside the realm"};
+    if(!Number.isInteger(tx)||!Number.isInteger(ty)||(!isWorldTile(tx,ty))||(!frontierEnabled()&&(tx<0||ty<0||tx>=worldWidth()||ty>=worldHeight())))return {ok:false,reason:"Outside the realm"};
     const roads=ensureRoadState(),key=keyFor(tx,ty),existing=roads.tiles[key];
     if(!existing)return {ok:false,reason:"No road on this tile"};
     const cost=ROAD_TYPES[existing.type].cost;
@@ -516,7 +530,7 @@ export function removeRoad(x,y){
 // player-facing removeRoad() keeps its 25% material refund.
 export function destroyRoad(x,y){
     const tx=Math.floor(Number(x)),ty=Math.floor(Number(y));
-    if(!Number.isInteger(tx)||!Number.isInteger(ty)||(!frontierEnabled()&&(tx<0||ty<0||tx>=worldWidth()||ty>=worldHeight())))return {ok:false,reason:"Outside the realm"};
+    if(!Number.isInteger(tx)||!Number.isInteger(ty)||(!isWorldTile(tx,ty))||(!frontierEnabled()&&(tx<0||ty<0||tx>=worldWidth()||ty>=worldHeight())))return {ok:false,reason:"Outside the realm"};
     const roads=ensureRoadState(),key=keyFor(tx,ty),existing=roads.tiles[key];
     if(!existing)return {ok:false,reason:"No road on this tile"};
     delete roads.tiles[key];

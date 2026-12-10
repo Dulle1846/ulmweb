@@ -14,9 +14,10 @@ import { BIOME_MAP_ORDER, BIOME_TINT_COLORS, BIOME_WATER_TINT_COLORS } from './b
 import { BIOME_GROUND_GRAIN, BIOME_IDENTITY } from './biome-generation-data.js';
 import { seasonalState } from './season.js';
 import {
-    FRONTIER_CHUNK, FRONTIER_LIMIT, frontierHash, frontierInLegacy,
+    FRONTIER_CHUNK, frontierChunkKey, frontierHash, frontierInLegacy,
     frontierExploredAt, sampleFrontier, frontierStats,
 } from './frontier.js';
+import { clampChunkCoordinate, isChunkCoordinate, tileToChunk } from './coordinates.js';
 
 export const FRONTIER_NEAR_SAMPLES = 2;
 // The far tier keeps the same ground resolution. A 1-sample far bake was a
@@ -68,10 +69,6 @@ let peakChunks = 0;
 
 const clamp = (value, min, max) => value < min ? min : value > max ? max : value;
 
-export function frontierChunkKey(cx, cy) {
-    return cx + ',' + cy;
-}
-
 export function frontierChunkTierForZoom(zoom) {
     return Number(zoom) >= FRONTIER_NEAR_ZOOM ? 'near' : 'far';
 }
@@ -88,10 +85,10 @@ export function frontierChunkRangeForView(camX, camY, width, height, zoom) {
     const right = Math.ceil((Number(camX) + Number(width)) / cellPx);
     const bottom = Math.ceil((Number(camY) + Number(height)) / cellPx);
     return {
-        x0: Math.max(-FRONTIER_LIMIT, Math.floor(left / FRONTIER_CHUNK) - 1),
-        y0: Math.max(-FRONTIER_LIMIT, Math.floor(top / FRONTIER_CHUNK) - 1),
-        x1: Math.min(FRONTIER_LIMIT, Math.floor(right / FRONTIER_CHUNK) + 1),
-        y1: Math.min(FRONTIER_LIMIT, Math.floor(bottom / FRONTIER_CHUNK) + 1),
+        x0: clampChunkCoordinate(Math.floor(left / FRONTIER_CHUNK) - 1),
+        y0: clampChunkCoordinate(Math.floor(top / FRONTIER_CHUNK) - 1),
+        x1: clampChunkCoordinate(Math.floor(right / FRONTIER_CHUNK) + 1),
+        y1: clampChunkCoordinate(Math.floor(bottom / FRONTIER_CHUNK) + 1),
     };
 }
 
@@ -258,7 +255,7 @@ function pruneChunks(protect) {
 }
 
 function ensureChunk(cx, cy, tier, { allowBake = true } = {}) {
-    if (cx < -FRONTIER_LIMIT || cy < -FRONTIER_LIMIT || cx > FRONTIER_LIMIT || cy > FRONTIER_LIMIT) return null;
+    if (!isChunkCoordinate(cx, cy)) return null;
     const key = frontierChunkKey(cx, cy);
     const existing = chunks.get(key);
     const seasonKey = currentSeasonKey();
@@ -303,8 +300,8 @@ function chunkFullyInLegacy(cx, cy) {
 export function prefetchFrontierChunks(tx, ty, zoom, radius = 1) {
     if (!state.frontier?.enabled) return 0;
     const tier = frontierChunkTierForZoom(zoom);
-    const cx = Math.floor((Number(tx) || 0) / FRONTIER_CHUNK);
-    const cy = Math.floor((Number(ty) || 0) / FRONTIER_CHUNK);
+    const cx = tileToChunk(tx) ?? 0;
+    const cy = tileToChunk(ty) ?? 0;
     for (let dy = -radius; dy <= radius; dy++) {
         for (let dx = -radius; dx <= radius; dx++) {
             if (chunkFullyInLegacy(cx + dx, cy + dy)) continue;

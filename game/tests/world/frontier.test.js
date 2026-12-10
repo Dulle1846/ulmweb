@@ -3,11 +3,12 @@ import assert from "node:assert/strict";
 import { state } from "../../js/core/state.js";
 import {
     FRONTIER_BLEND, FRONTIER_CHUNK, FRONTIER_CHUNK_BITS, FRONTIER_CHUNK_HEX_LENGTH,
-    FRONTIER_CHUNK_WORDS, FRONTIER_MAX_CHUNK_COORD, FRONTIER_MAX_EXPLORED_CHUNKS,
-    FrontierSaveLimitError, createFrontierState, countFrontierExplored,
+    FRONTIER_CHUNK_WORDS, FRONTIER_GENERATOR_VERSION, FRONTIER_MAX_CHUNK_COORD,
+    FRONTIER_MAX_EXPLORED_CHUNKS, FrontierSaveLimitError, createFrontierState,
+    countFrontierExplored,
     decodeFrontierChunkBits, encodeFrontierChunkBits, frontierBitsPopcount,
-    frontierChunkKey, frontierDistanceToLegacy, frontierExploredAt, frontierHash,
-    frontierInLegacy, isFrontierChunkCoordinate, restoreFrontierState,
+    frontierChunkForTile, frontierChunkKey, frontierDistanceToLegacy, frontierExploredAt,
+    frontierHash, frontierInLegacy, isFrontierChunkCoordinate, restoreFrontierState,
     revealFrontierArea, sampleFrontier, serializeFrontierState,
     setFrontierExploredAt, clearFrontierExploredAt,
 } from "../../js/world/frontier.js";
@@ -17,7 +18,12 @@ import { addHazardScar, createHazardScars, isHazardTileBlocked, normalizeHazardS
 import { normalizePopulationState, validatePopulationState } from "../../js/systems/population-register.js";
 import { ensureSettlementOwnerState } from "../../js/systems/settlement-owners.js";
 import { SAVE_SCHEMA_VERSION, validateSaveSnapshot } from "../../js/core/save-validation.js";
-import { getRoadCount, placeRoad, restoreRoads, serializeRoads } from "../../js/systems/roads.js";
+import {
+    getRoadAt, getRoadCount, getRoadSpeedMultiplier, getRoadTravelCost,
+    placeRoad, restoreRoads, serializeRoads,
+} from "../../js/systems/roads.js";
+import { frontierChunkRangeForView } from "../../js/world/chunk-store.js";
+import { MAX_CHUNK_COORD, chunkForTile } from "../../js/world/coordinates.js";
 
 function seedRealm({ w = 176, h = 176 } = {}) {
     state.worldSeed = 424242;
@@ -54,6 +60,66 @@ test("frontier coordinates are local, global and negative-safe", () => {
     assert.equal(frontierDistanceToLegacy(-32, 90), 32);
     assert.equal(frontierDistanceToLegacy(176 + 20, 176 + 20), Math.hypot(21, 21));
     assert.ok(FRONTIER_CHUNK === 32 && FRONTIER_BLEND === 32);
+});
+
+test("negative and positive chunk boundaries keep their local tile bits", () => {
+    seedRealm();
+    const westEdge = frontierChunkForTile(-1, -1);
+    assert.deepEqual([westEdge.cx, westEdge.cy, westEdge.localX, westEdge.localY, westEdge.bit],
+        [-1, -1, 31, 31, 1023]);
+    assert.equal(westEdge.chunkId, "-1,-1");
+    assert.equal(westEdge.tileId, "-1:-1");
+    assert.deepEqual(frontierChunkForTile(-32, -32), {
+        x: -32, y: -32, cx: -1, cy: -1, localX: 0, localY: 0, bit: 0,
+        tileId: "-32:-32", chunkId: "-1,-1",
+    });
+    assert.equal(frontierChunkForTile(-33, -33).cx, -2);
+    assert.equal(frontierChunkForTile(-33, -33).localX, 31);
+    assert.equal(frontierChunkForTile(31, 31).bit, 1023);
+    assert.equal(frontierChunkForTile(32, 32).bit, 0);
+    assert.equal(frontierChunkForTile(0, 0).cx, 0);
+});
+
+test("the field is identical in all four directions and in any load order", () => {
+    seedRealm();
+    const points = [
+        [-2048, -2048], [2048, -2048], [-2048, 2048], [2048, 2048],
+        [-999999, 999999], [999999, -999999], [1000000, 1000000],
+    ];
+    const forward = points.map(([x, y]) => sampleFrontier(x + 0.25, y + 0.75));
+    const shuffled = [5, 1, 6, 0, 3, 2, 4].map(index => ({ index, sample: sampleFrontier(
+        points[index][0] + 0.25, points[index][1] + 0.75,
+    ) }));
+    const reverse = [...shuffled].reverse();
+    for (const { index, sample } of [...shuffled, ...reverse]) {
+        assert.deepEqual(sample, forward[index], "loading order must not change the field at " + points[index]);
+    }
+    const chunk = sampleFrontier(2048, 2048);
+    assert.deepEqual(sampleFrontier(2048, 2048), chunk, "a chunk corner is reproducible");
+
+    // Every direction has its own durable explored tile, including the guard edge.
+    for (const [x, y] of [[-1000000, 0], [0, -1000000], [1000000, 0], [0, 1000000]]) {
+        assert.equal(setFrontierExploredAt(x, y, true), true, "must explore " + x + "," + y);
+        assert.equal(frontierExploredAt(x, y), true);
+    }
+    const saved = serializeFrontierState();
+    assert.equal(saved.exploredChunks.length, 4);
+    state.frontier = createFrontierState({ mode: "endless" });
+    restoreFrontierState(saved);
+    for (const [x, y] of [[-1000000, 0], [0, -1000000], [1000000, 0], [0, 1000000]]) {
+        assert.equal(frontierExploredAt(x, y), true, "must reload " + x + "," + y);
+    }
+});
+
+test("a far view clamps chunk range to the safe chunk coordinate, not the tile range", () => {
+    const far = frontierChunkRangeForView(-1e12, 1e12, 1200, 800, 1);
+    assert.equal(far.x0, -MAX_CHUNK_COORD);
+    assert.equal(far.y1, MAX_CHUNK_COORD);
+    const near = frontierChunkRangeForView(0, 0, 1200, 800, 1);
+    assert.equal(near.x0, -1);
+    assert.equal(near.y0, -1);
+    assert.ok(near.x1 >= 1 && near.y1 >= 1);
+    assert.equal(chunkForTile(-MAX_CHUNK_COORD * 32, 0).cx, -MAX_CHUNK_COORD);
 });
 
 test("the frontier hash stays deterministic and collision-free at large coordinates", () => {
@@ -103,12 +169,51 @@ test("seventy thousand frontier tiles survive a save exactly, with no 60k prune"
     assert.ok(saved.exploredChunks.length <= FRONTIER_MAX_EXPLORED_CHUNKS);
     assert.ok(saved.exploredChunks.every(chunk => chunk.bits.length === 256));
     assert.equal(saved.count, countFrontierExplored());
+    assert.equal(saved.generatorVersion, FRONTIER_GENERATOR_VERSION,
+        "the open-field generator version is part of the world identity");
 
     state.frontier = createFrontierState({ mode: "endless" });
     restoreFrontierState(saved);
     assert.equal(countFrontierExplored(), saved.count, "the exact explored count must return");
     assert.equal(frontierExploredAt(5000, 5000), true);
     assert.deepEqual(serializeFrontierState(), saved, "the restored chunk bitsets must be byte-for-byte identical");
+});
+
+test("the last positive chunk masks bits outside the safe tile guard", () => {
+    seedRealm();
+    assert.equal(setFrontierExploredAt(1000000, 1000000, true), true,
+        "the guard edge itself is an addressable tile");
+    assert.equal(setFrontierExploredAt(1000001, 1000000, true), false,
+        "one tile beyond the guard is refused");
+    const edge = state.frontier.chunks.get(frontierChunkKey(FRONTIER_MAX_CHUNK_COORD, FRONTIER_MAX_CHUNK_COORD));
+    assert.ok(edge, "the edge tile must live in the last positive chunk");
+    edge[0] = (edge[0] | 0b11) >>> 0;
+    state.frontier.exploredCount = 2; // include an unreachable bit on purpose
+    const saved = serializeFrontierState();
+    assert.equal(saved.count, 1, "only the valid edge tile may enter the save");
+    assert.equal(saved.exploredChunks.length, 1);
+    const validBits = decodeFrontierChunkBits(saved.exploredChunks[0].bits);
+    assert.equal(frontierBitsPopcount(validBits), 1);
+    const snapshot = {
+        saveSchemaVersion: SAVE_SCHEMA_VERSION, worldSeed: 424242, entities: [],
+        resources: { wood: 1, stone: 1, gold: 1, food: 1 }, frontier: saved,
+    };
+    assert.doesNotThrow(() => validateSaveSnapshot(snapshot), "the masked writer output must load");
+
+    const crafted = JSON.parse(JSON.stringify(snapshot));
+    crafted.frontier.count = 2;
+    crafted.frontier.exploredChunks[0].bits = encodeFrontierChunkBits(edge);
+    assert.throws(() => validateSaveSnapshot(crafted), /outside the world coordinate guard/i,
+        "crafted out-of-world bits must be named, never silently dropped");
+    assert.throws(() => validateSaveSnapshot({
+        ...snapshot, frontier: { ...saved, generatorVersion: FRONTIER_GENERATOR_VERSION + 1 },
+    }), /unsupported frontier generator version/i);
+
+    // A direct restore also masks defensively, so one future state can never
+    // create a chunk with unloadable bits.
+    restoreFrontierState(saved);
+    assert.equal(countFrontierExplored(), 1);
+    assert.equal(frontierExploredAt(1000001, 1000000), false);
 });
 
 test("the chunk codec, popcount and coordinate guard have one owner", () => {
@@ -235,6 +340,16 @@ test("a road placed far outside the old rectangle saves and restores without a w
     restoreRoads(saved);
     assert.ok(state.roads.tiles[key], "the restored road must keep its far negative key");
     assert.equal(getRoadCount(), 1);
+    assert.equal(getRoadAt(roadX, roadY)?.type, "dirt", "a far road must be addressable, not only savable");
+    assert.ok(getRoadSpeedMultiplier(roadX, roadY) > 1, "a far dirt road must speed movement");
+    assert.ok(getRoadTravelCost(roadX, roadY) < 1.25, "a far dirt road must lower travel cost");
+    assert.throws(() => validateSaveSnapshot({
+        saveSchemaVersion: SAVE_SCHEMA_VERSION,
+        worldSeed: 424242,
+        entities: [],
+        resources: { wood: 1, stone: 1, gold: 1, food: 1 },
+        roads: { version: 1, tiles: { "01:2": { type: "dirt" } } },
+    }), /invalid road tile/i, "a non-canonical road ID must be rejected, not silently dropped");
 });
 
 test("a far hazard scar cannot collide with a legacy linear index", () => {

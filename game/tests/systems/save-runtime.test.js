@@ -63,7 +63,15 @@ test("a mature realm survives an exact save/load round-trip through schema 8 and
         const campaign = runCampaign({ years: 25, onInitialized: initializeAuditRealm });
         assert.equal(campaign.ok, true, "the fixture campaign must remain healthy");
         state.timeOfDay = 19.25;
+        // A real far-frontier camera: about 833,000 tiles west and 833,000
+        // tiles south at zoom 1. Its pixel offset must survive every schema
+        // migration without being clamped back to the start island.
+        state.camera = { x: -39999999.5, y: 39999998.25 };
+        state.zoom = 0.62;
+        state.zoomTarget = 0.62;
         const saved = JSON.parse(JSON.stringify(createSaveSnapshot()));
+        assert.deepEqual(saved.camera, state.camera);
+        assert.equal(saved.zoom, 0.62);
         assert.equal(saved.timeOfDay, 19.25, "the chosen quarter-hour is part of the saved realm");
         assert.equal(saved.worldMap.version, 2, "the world survey and province layer are part of the saved realm");
         assert.equal(saved.worldMap.frontiers.length, 4, "all four frontiers are saved");
@@ -110,6 +118,8 @@ test("a mature realm survives an exact save/load round-trip through schema 8 and
             assert.deepEqual(restored.population, saved.population);
             assert.deepEqual(restored.entities.map(entity => [entity.id, entity.x, entity.y]),
                 saved.entities.map(entity => [entity.id, entity.x, entity.y]));
+            assert.deepEqual(restored.camera, saved.camera, "the far camera must survive schema " + schema);
+            assert.equal(restored.zoom, saved.zoom, "the saved zoom must survive schema " + schema);
         }
 
         // A saved home/anchor can legitimately differ from the house chosen by

@@ -3,6 +3,7 @@
 // with new resource maps and must run before the snapshot is loaded.
 import { TYPE } from "./types.js";
 import { ROAD_TYPES } from "../systems/roads.js";
+import { parseTileId } from "../world/coordinates.js";
 import { validateSettlementOwnersSnapshot } from "../systems/settlement-owners.js";
 import { validateCitySnapshot } from "../systems/logistics.js";
 import { validateResourceGeographySnapshot } from "../systems/resource-geography.js";
@@ -46,9 +47,9 @@ import { DIPLOMACY_MISSION_LIMIT, DIPLOMACY_MISSION_GOALS, DIPLOMACY_MISSION_STA
 import { ROYAL_CURRICULA, ROYAL_EDUCATION_HISTORY_LIMIT, ROYAL_EDUCATION_LIMIT, ROYAL_EDUCATION_STAGES } from "../systems/royal-education.js";
 import { resolveWorldDimensions } from "../world/terrain-model.js";
 import {
-    FRONTIER_LEGACY_EXPLORED_LIMIT, FRONTIER_LIMIT, FRONTIER_MAX_EXPLORED_CHUNKS,
-    decodeFrontierChunkBits, frontierBitsPopcount, frontierChunkKey,
-    isFrontierChunkCoordinate,
+    FRONTIER_GENERATOR_VERSION, FRONTIER_LEGACY_EXPLORED_LIMIT, FRONTIER_LIMIT,
+    FRONTIER_MAX_EXPLORED_CHUNKS, decodeFrontierChunkBits, frontierBitsPopcount,
+    frontierChunkBitsWithinWorld, frontierChunkKey, isFrontierChunkCoordinate,
 } from "../world/frontier.js";
 
 export const SAVE_SCHEMA_VERSION = 17;
@@ -223,7 +224,7 @@ export function validateSaveSnapshot(snapshot) {
             fail("Save data contains an invalid road network.", { code: "INVALID_ROADS", field: "roads", valueType: typeOf(snapshot.roads), phase: "roads" });
         }
         for (const [key, tile] of Object.entries(snapshot.roads.tiles)) {
-            if (!/^-?\d+:-?\d+$/.test(key) || !tile || !ROAD_TYPES[tile.type]) {
+            if (!parseTileId(key) || !tile || !ROAD_TYPES[tile.type]) {
                 fail("Save data contains an invalid road tile.", { code: "INVALID_ROAD_TILE", field: "roads.tiles." + key, valueType: typeOf(tile), phase: "roads" });
             }
         }
@@ -235,6 +236,11 @@ export function validateSaveSnapshot(snapshot) {
                 { code: "INVALID_FRONTIER", field: "frontier", valueType: typeOf(frontier), phase: "frontier" });
         }
         if (Array.isArray(frontier.exploredChunks)) {
+            if (frontier.generatorVersion !== undefined
+                && Number(frontier.generatorVersion) !== FRONTIER_GENERATOR_VERSION) {
+                fail("Save data uses an unsupported frontier generator version.",
+                    { code: "INVALID_FRONTIER_GENERATOR", field: "frontier.generatorVersion", valueType: typeOf(frontier.generatorVersion), phase: "frontier" });
+            }
             if (Number(frontier.version) !== 2) {
                 fail("Save data contains a schema-17 frontier record without the required version.",
                     { code: "INVALID_FRONTIER_VERSION", field: "frontier.version", valueType: typeOf(frontier.version), phase: "frontier" });
@@ -253,7 +259,12 @@ export function validateSaveSnapshot(snapshot) {
                     fail("Save data contains an invalid frontier chunk.",
                         { code: "INVALID_FRONTIER_CHUNK", field: "frontier.exploredChunks[" + index + "]", valueType: typeOf(entry), phase: "frontier" });
                 }
-                exploredBits += frontierBitsPopcount(bits);
+                const within = frontierChunkBitsWithinWorld(cx, cy, bits);
+                if (frontierBitsPopcount(within) !== frontierBitsPopcount(bits)) {
+                    fail("Save data contains frontier bits outside the world coordinate guard.",
+                        { code: "OUT_OF_RANGE_FRONTIER_BITS", field: "frontier.exploredChunks[" + index + "]", valueType: "string", phase: "frontier" });
+                }
+                exploredBits += frontierBitsPopcount(within);
                 const key = frontierChunkKey(cx, cy);
                 if (seen.has(key)) {
                     fail("Save data contains a duplicate frontier chunk.",

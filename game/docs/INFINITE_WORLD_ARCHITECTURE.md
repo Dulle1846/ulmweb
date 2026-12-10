@@ -7,7 +7,10 @@ shipped in 3.117.0. Phase 3 (chunk bake/camera guard) and Phase 4 (durable
 chunk exploration, schema 17 and the 53-bit frontier hash) are implemented on
 `ulmweb-branch` on 2026-12-10; `/version.json` on both hosts is the runtime
 authority. Phases 5–7 and Phase 9 **Painted World** remain the plan. The
-2026-12-10 revalidation is §13; the new art track is §4.10–§4.17.
+2026-12-10 revalidation is §13; the new art track is §4.10–§4.17. Prompt 2's
+coordinate kernel is shipped: `js/world/coordinates.js` is the single owner for
+tile/chunk math, IDs and negative-safe transforms. Deep simulation integration
+beyond roads remains in Phases 5–7.
 **Base:** started from `bbcc802`; revalidated against `ulmweb-branch` at
 `0eff671`, game version 3.117.0.
 **Authority:** Binding basis for Prompt 2 and every later implementation phase.
@@ -31,12 +34,38 @@ authority. Phases 5–7 and Phase 9 **Painted World** remain the plan. The
   aesthetic in the spirit of the 2minutetabletop maps: 2.5D edges, hard light,
   saturated materials, tree canopies, separate labels. The shipped Classic
   Atlas remains a style option.
-- **Next step:** Phase 3 (chunk bake and camera) together with V0 (art bible and
-  three style test tiles). No runtime code in Prompt 1.
+- **Next step:** the remaining Phase 5–7 simulation integrations and the
+  Painted World visual slices. The Prompt 2 coordinate kernel, chunk bake and
+  camera guard are shipped.
 
 ## 0. Result
 
-The world today is a **finite raster**: one seed produces exactly one rectangle of
+### 0.1 Coordinate contract (shipped)
+
+- A durable position is a signed integer tile `(x, y)`. The founded realm is a
+  start region inside that space; it is not the origin or the border.
+- `CHUNK_SIZE = 32`. A chunk is `floor(tile / 32)`, so negative tiles never
+  cross to the wrong side: `-1 -> chunk -1, local 31`; `-32 -> chunk -1, local 0`;
+  `-33 -> chunk -2, local 31`.
+- Tile IDs are canonical `x:y`; chunk IDs are canonical `cx,cy`. Leading zeros,
+  `-0`, fractions and whitespace are rejected, so one tile has one ID.
+- `±1,000,000` tiles is a numeric safe range, not a visible wall. Chunk IDs are
+  bounded by `±31,250`; camera clamping uses the same range. The last positive
+  chunk has 31 bits outside the guard; the writer clears them, the validator
+  names crafted ones and the loader masks them. The save also carries
+  `frontier.generatorVersion` so a future generator change cannot silently
+  rewrite an old world's open field.
+- Screen coordinates are temporary. The screen-to-world conversion subtracts
+  the camera; the durable tile is stored separately and never changes when the
+  camera moves. Canvas drawing receives camera-local offsets, which is the
+  origin-rebasing step that keeps 1,000,000-tile views precise.
+- Roads outside the founded rectangle use a sparse coordinate Map for speed and
+  travel cost. They no longer need a world-sized dense array.
+- Old saves keep their seed, terrain version, camera, buildings, resources,
+  residents, roads and explored chunks. Schema 16 exploration still migrates to
+  the schema 17 chunk bitsets.
+
+The world today is a **finite raster** inside that contract: one seed produces exactly one rectangle of
 height, moisture and temperature, then hydrology, resources, forest, rare biomes and
 fog are laid over that one raster. The limit is not one constant. It lives in four
 assumptions spread across the code:
@@ -1839,18 +1868,18 @@ is copied. No Painted World pixels exist at this HEAD; V0 is the first artifact.
 
 ### 13.6 What this revalidation does not prove
 
-The Phase 3 and Phase 4 claims above come from the code and the focused tests in
-this branch; the deployed build still has to pass the proofs in §9 —
+The Phase 3, Phase 4 and Prompt 2 claims above come from the code and the focused
+tests in this branch; the deployed build still has to pass the proofs in §9 —
 `/version.json`, the browser gate and the measured frame log — before any claim of
 completion. Phases 5–7 and Phase 9 remain estimates and acceptance targets. No
 Painted World artifact exists at this HEAD; V0 is the first. The next phase must
 run the same proofs after every slice, not only at the end of the plan.
 
-### 13.7 First three slices after this plan
+### 13.7 Next slices after this plan
 
-1. **Phase 3:** one sampler facade, chunk bake and camera guard. The branch now
-   has the camera and chunk path; V0 (three approved style tiles and the palette)
-   is the next visual slice.
+1. **Prompt 2:** durable coordinates, IDs, negative-safe chunks, camera-local
+   rendering and a versioned open field. This is implemented in
+   `js/world/coordinates.js`; the boundary bits are masked to the tile guard.
 2. **Phase 4:** durable chunk exploration and schema 17. This is implemented;
    V1 (the 14 climate ground faces) is the next visual slice.
 3. **Phase 5 + V2:** chunk hydrology and the 2.5D relief/water pass.

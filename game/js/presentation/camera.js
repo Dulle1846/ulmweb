@@ -15,7 +15,8 @@ import {
     cameraOffsetForAnchor
 } from '../core/zoom-model.js';
 import { paceEntityLodZoom } from '../core/entity-lod.js';
-import { frontierEnabled, FRONTIER_LIMIT } from '../world/frontier.js';
+import { frontierEnabled } from '../world/frontier.js';
+import { tileAtWorld, WORLD_COORD_LIMIT } from '../world/coordinates.js';
 
 // The residency budget is measured at this floor: on a 4K viewport the far
 // tier stays under 160 chunks, and a 1080p viewport stays near 50.
@@ -108,8 +109,8 @@ export function clampCamera() {
     if (frontierEnabled()) {
         // The founded realm is a start region, not a camera cage. The limit is
         // a safe-integer guard far outside any reachable journey, not a border.
-        const limitX = FRONTIER_LIMIT * CELL * state.zoom;
-        const limitY = FRONTIER_LIMIT * CELL * state.zoom;
+        const limitX = WORLD_COORD_LIMIT * CELL * state.zoom;
+        const limitY = WORLD_COORD_LIMIT * CELL * state.zoom;
         state.camera.x = Math.max(-limitX, Math.min(state.camera.x, limitX - viewportW));
         state.camera.y = Math.max(-limitY, Math.min(state.camera.y, limitY - viewportH));
         return;
@@ -220,11 +221,55 @@ export function screenToWorld(screenX, screenY) {
     };
 }
 
-export function worldToScreen(worldX, worldY) {
+// Camera-local backing pixels. Subtracting the camera before any canvas call
+// is the origin rebasing step: far world coordinates never reach the canvas as
+// large absolute numbers, so precision stays stable at the safe-range edge.
+export function worldToView(worldX, worldY) {
     const scale = CELL * state.zoom;
+    return {
+        x: worldX * scale - state.camera.x,
+        y: worldY * scale - state.camera.y
+    };
+}
+
+export function viewToWorld(viewX, viewY) {
+    const scale = CELL * state.zoom;
+    return {
+        x: (viewX + state.camera.x) / scale,
+        y: (viewY + state.camera.y) / scale
+    };
+}
+
+export function worldToScreen(worldX, worldY) {
+    const view = worldToView(worldX, worldY);
     const renderScale = activeRenderScale();
     return {
-        x: (worldX * scale - state.camera.x) / renderScale,
-        y: (worldY * scale - state.camera.y) / renderScale
+        x: view.x / renderScale,
+        y: view.y / renderScale
     };
+}
+
+// Screen pixels are temporary. This is the only place a pointer becomes a
+// durable tile; the stored tile never depends on the camera afterwards.
+export function screenToTile(screenX, screenY) {
+    const world = screenToWorld(screenX, screenY);
+    return tileAtWorld(world.x, world.y);
+}
+
+// Top-left corner of a tile in CSS pixels. Fractional positions are valid for
+// entities, projectiles and other smooth movers.
+export function tileToScreen(tileX, tileY) {
+    return worldToScreen(tileX, tileY);
+}
+
+export function tileCenterToScreen(tileX, tileY) {
+    return worldToScreen(tileX + 0.5, tileY + 0.5);
+}
+
+// The view centre in durable world tiles. This is independent of the backing
+// render scale and survives a canvas resize at the same zoom.
+export function cameraCenterWorld() {
+    const canvas = state.canvas;
+    if (!canvas) return null;
+    return viewToWorld(canvas.width / 2, canvas.height / 2);
 }

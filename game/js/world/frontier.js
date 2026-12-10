@@ -18,22 +18,30 @@
 import { NOISE_SCALE } from '../core/config.js';
 import { state } from '../core/state.js';
 import { normalizeWorldOptions, classifyTerrain } from './terrain-model.js';
+import {
+    CHUNK_BITS, CHUNK_SIZE, MAX_CHUNK_COORD, WORLD_COORD_LIMIT,
+    chunkForTile, chunkId, isChunkBitInWorld, isChunkCoordinate, isWorldTile,
+    parseChunkId, tileId,
+} from './coordinates.js';
 
 export const FRONTIER_VERSION = 2;
-export const FRONTIER_CHUNK = 32;
+// Bump only with a migration that keeps old open-field terrain. The value is
+// persisted so a future generator cannot silently rewrite an existing world.
+export const FRONTIER_GENERATOR_VERSION = 1;
+export const FRONTIER_CHUNK = CHUNK_SIZE;
 export const FRONTIER_BLEND = 32;
 // A safe-integer guard, not a world border: it keeps camera, path and save
 // arithmetic away from unsafe integers while the visible field is endless.
 // The old 4,096-tile wall is gone; this is 1,000,000 tiles in every direction.
-export const FRONTIER_LIMIT = 1_000_000;
+export const FRONTIER_LIMIT = WORLD_COORD_LIMIT;
 // A new save stores one bitset per explored chunk. 8,192 chunks is 8.4 million
 // tiles, far beyond the old 60,000-tile cap; oversized legacy rows are rejected.
 export const FRONTIER_MAX_EXPLORED_CHUNKS = 8192;
 export const FRONTIER_LEGACY_EXPLORED_LIMIT = 60000;
 export const FRONTIER_CHUNK_WORDS = 32;
-export const FRONTIER_CHUNK_BITS = FRONTIER_CHUNK * FRONTIER_CHUNK;
+export const FRONTIER_CHUNK_BITS = CHUNK_BITS;
 export const FRONTIER_CHUNK_HEX_LENGTH = FRONTIER_CHUNK_WORDS * 8;
-export const FRONTIER_MAX_CHUNK_COORD = Math.ceil(FRONTIER_LIMIT / FRONTIER_CHUNK);
+export const FRONTIER_MAX_CHUNK_COORD = MAX_CHUNK_COORD;
 
 // The save contract at the exploration cap. The writer refuses to emit a save
 // the loader would reject, and names the limit instead of dropping chunks.
@@ -380,19 +388,16 @@ export function frontierEnabled() {
 }
 
 export function frontierExploredKey(tx, ty) {
-    return tx + ':' + ty;
+    return tileId(tx, ty);
 }
 
 // A 32 × 32 chunk is exactly 1,024 bits. Thirty-two uint32 words are a compact
 // and deterministic save unit; bit 0 is the north-west tile of the chunk.
-export function frontierChunkKey(cx, cy) {
-    return cx + ',' + cy;
-}
+// The ID and the negative-safe tile mapping are owned by coordinates.js.
+export const frontierChunkKey = chunkId;
 
-function frontierChunkForTile(tx, ty) {
-    const cx = Math.floor(tx / FRONTIER_CHUNK), cy = Math.floor(ty / FRONTIER_CHUNK);
-    const localX = tx - cx * FRONTIER_CHUNK, localY = ty - cy * FRONTIER_CHUNK;
-    return { cx, cy, bit: localY * FRONTIER_CHUNK + localX };
+export function frontierChunkForTile(tx, ty) {
+    return chunkForTile(tx, ty);
 }
 
 function frontierBitHas(bits, bit) {
@@ -426,9 +431,20 @@ export function frontierBitsPopcount(bits) {
 // the loader all call these helpers instead of repeating the hex length or the
 // word count.
 export function isFrontierChunkCoordinate(cx, cy) {
-    return Number.isSafeInteger(cx) && Number.isSafeInteger(cy)
-        && Math.abs(cx) <= FRONTIER_MAX_CHUNK_COORD
-        && Math.abs(cy) <= FRONTIER_MAX_CHUNK_COORD;
+    return isChunkCoordinate(cx, cy);
+}
+
+// The last positive chunk can cross the tile guard. Return a copy with those
+// bits cleared so the saved count and the loadable explored area always agree.
+// Negative-edge chunks are complete, so only the positive guard needs a mask.
+export function frontierChunkBitsWithinWorld(cx, cy, bits) {
+    if (!isChunkCoordinate(cx, cy) || !bits) return null;
+    if (cx < MAX_CHUNK_COORD && cy < MAX_CHUNK_COORD) return bits;
+    const within = new Uint32Array(bits);
+    for (let bit = 0; bit < CHUNK_BITS; bit++) {
+        if (!isChunkBitInWorld(cx, cy, bit)) within[bit >>> 5] &= ~(1 << (bit & 31));
+    }
+    return within;
 }
 
 export function isFrontierChunkHex(value) {
@@ -439,6 +455,7 @@ export function isFrontierChunkHex(value) {
 
 function frontierMarkTile(frontier, x, y) {
     const point = frontierChunkForTile(x, y);
+    if (!point) return false;
     const key = frontierChunkKey(point.cx, point.cy);
     let bits = frontier.chunks.get(key);
     if (!bits) {
@@ -453,7 +470,7 @@ function frontierMarkTile(frontier, x, y) {
 export function frontierExploredAt(tx, ty) {
     if (!frontierEnabled()) return false;
     const x = Math.floor(Number(tx)), y = Math.floor(Number(ty));
-    if (!Number.isSafeInteger(x) || !Number.isSafeInteger(y)) return false;
+    if (!isWorldTile(x, y)) return false;
     if (frontierInLegacy(x, y)) return Boolean(state.explored?.[x]?.[y]);
     const point = frontierChunkForTile(x, y);
     const bits = state.frontier.chunks.get(frontierChunkKey(point.cx, point.cy));
@@ -470,7 +487,7 @@ export function revealFrontierArea(tx, ty, radius) {
         for (let y = cy - r; y <= cy + r; y++) {
             if (frontierInLegacy(x, y)) continue;
             if (Math.hypot(x - cx, y - cy) >= r) continue;
-            if (x < -FRONTIER_LIMIT || y < -FRONTIER_LIMIT || x > FRONTIER_LIMIT || y > FRONTIER_LIMIT) continue;
+            if (!isWorldTile(x, y)) continue;
             if (frontierMarkTile(frontier, x, y)) revealed = true;
         }
     }
@@ -484,8 +501,7 @@ export function revealFrontierArea(tx, ty, radius) {
 export function setFrontierExploredAt(tx, ty, explored = true) {
     if (!frontierEnabled()) return false;
     const x = Math.floor(Number(tx)), y = Math.floor(Number(ty));
-    if (!Number.isSafeInteger(x) || !Number.isSafeInteger(y) || frontierInLegacy(x, y)) return false;
-    if (x < -FRONTIER_LIMIT || y < -FRONTIER_LIMIT || x > FRONTIER_LIMIT || y > FRONTIER_LIMIT) return false;
+    if (!isWorldTile(x, y) || frontierInLegacy(x, y)) return false;
     if (!explored) return clearFrontierExploredAt(x, y);
     if (!frontierMarkTile(ensureFrontierState(), x, y)) return false;
     state.frontier.revision = (Number(state.frontier.revision) || 0) + 1;
@@ -498,7 +514,7 @@ export function setFrontierExploredAt(tx, ty, explored = true) {
 export function clearFrontierExploredAt(tx, ty) {
     if (!frontierEnabled()) return false;
     const x = Math.floor(Number(tx)), y = Math.floor(Number(ty));
-    if (!Number.isSafeInteger(x) || !Number.isSafeInteger(y) || frontierInLegacy(x, y)) return false;
+    if (!isWorldTile(x, y) || frontierInLegacy(x, y)) return false;
     const point = frontierChunkForTile(x, y);
     const key = frontierChunkKey(point.cx, point.cy);
     const bits = state.frontier.chunks.get(key);
@@ -539,15 +555,14 @@ export function serializeFrontierState() {
     const exploredChunks = [];
     let count = 0;
     for (const [key, bits] of frontier.chunks) {
-        const split = key.indexOf(',');
-        if (split <= 0) continue;
-        const cx = Number(key.slice(0, split));
-        const cy = Number(key.slice(split + 1));
-        if (!Number.isSafeInteger(cx) || !Number.isSafeInteger(cy)) continue;
-        const bitsInChunk = frontierBitsPopcount(bits);
+        const point = parseChunkId(key);
+        if (!point) continue;
+        const { cx, cy } = point;
+        const within = frontierChunkBitsWithinWorld(cx, cy, bits);
+        const bitsInChunk = frontierBitsPopcount(within);
         if (bitsInChunk === 0) continue;
         count += bitsInChunk;
-        exploredChunks.push({ cx, cy, bits: encodeFrontierChunkBits(bits) });
+        exploredChunks.push({ cx, cy, bits: encodeFrontierChunkBits(within) });
     }
     if (exploredChunks.length > FRONTIER_MAX_EXPLORED_CHUNKS) {
         throw new FrontierSaveLimitError(exploredChunks.length);
@@ -557,6 +572,7 @@ export function serializeFrontierState() {
     // never disagree with the validator's popcount after a counter drift.
     return {
         version: FRONTIER_VERSION,
+        generatorVersion: FRONTIER_GENERATOR_VERSION,
         enabled: true,
         mode: frontier.mode === 'island' ? 'island' : 'endless',
         exploredChunks,
@@ -565,6 +581,10 @@ export function serializeFrontierState() {
 }
 
 export function restoreFrontierState(snapshot, { legacy = false } = {}) {
+    if (snapshot?.generatorVersion !== undefined
+        && Number(snapshot.generatorVersion) !== FRONTIER_GENERATOR_VERSION) {
+        throw new Error("Save data uses unsupported frontier generator version " + snapshot.generatorVersion + ".");
+    }
     const frontier = createFrontierState({ mode: snapshot?.mode === 'island' || legacy ? 'island' : 'endless' });
     const chunks = Array.isArray(snapshot?.exploredChunks) ? snapshot.exploredChunks : [];
     if (chunks.length > FRONTIER_MAX_EXPLORED_CHUNKS) throw new FrontierSaveLimitError(chunks.length);
@@ -573,9 +593,10 @@ export function restoreFrontierState(snapshot, { legacy = false } = {}) {
         if (!entry || !isFrontierChunkCoordinate(cx, cy)) continue;
         const bits = decodeFrontierChunkBits(entry.bits);
         if (!bits) continue;
-        const count = frontierBitsPopcount(bits);
+        const within = frontierChunkBitsWithinWorld(cx, cy, bits);
+        const count = frontierBitsPopcount(within);
         if (!count) continue;
-        frontier.chunks.set(frontierChunkKey(cx, cy), bits);
+        frontier.chunks.set(frontierChunkKey(cx, cy), within);
         frontier.exploredCount += count;
     }
     // Schema-16 snapshots are normally converted by migrateSaveSnapshot before
@@ -588,9 +609,7 @@ export function restoreFrontierState(snapshot, { legacy = false } = {}) {
         for (const row of snapshot.explored) {
             if (!Array.isArray(row) || row.length !== 2) continue;
             const x = Number(row[0]), y = Number(row[1]);
-            if (!Number.isSafeInteger(x) || !Number.isSafeInteger(y)) continue;
-            if (Math.abs(x) > FRONTIER_LIMIT || Math.abs(y) > FRONTIER_LIMIT) continue;
-            if (frontierInLegacy(x, y)) continue;
+            if (!isWorldTile(x, y) || frontierInLegacy(x, y)) continue;
             const point = frontierChunkForTile(x, y);
             const key = frontierChunkKey(point.cx, point.cy);
             let bits = frontier.chunks.get(key);
@@ -639,7 +658,7 @@ export function migrateFrontierExploration(snapshot) {
         if (!Number.isSafeInteger(x) || !Number.isSafeInteger(y)) {
             throw new Error("Save data contains an invalid frontier tile at explored[" + index + "].");
         }
-        if (Math.abs(x) > FRONTIER_LIMIT || Math.abs(y) > FRONTIER_LIMIT) {
+        if (!isWorldTile(x, y)) {
             throw new Error("Save data contains an out-of-range frontier tile at explored[" + index + "].");
         }
         if (frontierInLegacy(x, y)) continue;
@@ -651,16 +670,18 @@ export function migrateFrontierExploration(snapshot) {
     }
     const exploredChunks = [];
     for (const [key, bits] of [...chunks.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
-        const split = key.indexOf(',');
+        const point = parseChunkId(key);
+        if (!point) continue;
         exploredChunks.push({
-            cx: Number(key.slice(0, split)),
-            cy: Number(key.slice(split + 1)),
+            cx: point.cx,
+            cy: point.cy,
             bits: encodeFrontierChunkBits(bits),
         });
     }
     return {
         ...snapshot,
         version: FRONTIER_VERSION,
+        generatorVersion: FRONTIER_GENERATOR_VERSION,
         enabled: snapshot.enabled !== false,
         exploredChunks,
         count,
