@@ -69,6 +69,9 @@ cache for what the player currently sees.
 | `js/core/state.js` | one global `state` holds `worldW`, `worldH`, `heightMap`, `moistureMap`, `temperatureMap`, `terrainCanvas`, `explored`, `hydrology` | runtime, one owner for all |
 | `js/world/world.js` | fills those fields in `initWorld()` and bakes `terrainCanvas` | runtime, terrain rebuilt |
 | `js/world/water.js` | one hydrology grid per world | derived, never saved |
+| `js/world/frontier.js` | deterministic field, 32-tile blend, explored Map | runtime; explored is saved |
+| `js/world/chunk-store.js` | ephemeral chunk cache, bakes, fog, LRU | evicted, never saved |
+| `js/world/biome-generation.js` | biome classification and fallback | derived |
 | `js/systems/resource-geography.js` | `forestStock`, `stoneStock`, `fertility`, `waterAccess` and more as `W × H` | baseline generated, changes saved |
 | `js/systems/geology.js` | soil, strata, deposits, works | baseline plus ledger |
 | `js/world/forest-ecology.js` | stand per tile, fully derived | deterministic |
@@ -76,6 +79,7 @@ cache for what the player currently sees.
 | `js/systems/roads.js` | `state.roads.tiles` as an `"x:y"` map | saved |
 | `js/world/entities.js` | buildings and units with `x, y` | saved |
 | `js/systems/world-map.js` + `js/world/world-regions.js` | four diplomatic regions, ten provinces, caravans | saved, **schematic**, not tile-based |
+| `js/core/save-migrations.js` | schema migrations and normalization | persistence contract |
 | `js/core/save-validation.js` | schema 16, caps and shape checks | persistence contract |
 
 Important: `js/systems/world-map.js` is **not** a terrain map. It is the political
@@ -97,9 +101,14 @@ entity:
 
 These systems are the foundation. They are not replaced.
 
-### 1.4 The real limits
+### 1.4 The real limits: legacy path, shipped guard and targets
 
-| Location | Assumption | Effect today |
+The first table is the **legacy array path**. It still serves the 176 × 176
+founded realm and old saves; it is not a description of the endless path. The
+second table lists the shipped endless guard. The third table names the branches
+that bypass the legacy limit outside the start region.
+
+| Location | Assumption | Effect today (legacy path) |
 |---|---|---|
 | `js/core/config.js` `WORLD_W`, `WORLD_H` | 160 as fallback | any code that does not read `state.worldW` uses 160 |
 | `js/world/terrain-model.js` `WORLD_SIZES` | seven fixed sizes, largest 576 | the map is a selection, not a space |
@@ -133,13 +142,30 @@ These systems are the foundation. They are not replaced.
 | `js/core/save-validation.js` roads, `js/systems/forest-succession.js`, `js/systems/forest-gathering.js` | key pattern `^\d+:\d+$` | negative coordinates are rejected; frontier ledgers west and north of the origin are lost |
 | `js/world/world-regions.js` | ten provinces with `0…1` anchors | politics is bound to one map |
 | `js/systems/goblin-tide.js` | A* allocates `Int32Array(total)` over all terrain pixels | every wave costs the whole world |
+| `js/world/terrain-model.js` `initNoise`, `js/core/state.js` `randomStreams` | one global permutation and RNG stream | generation depends on visit order; the frontier core is stateless. Target: no global stream in endless generation. |
 | `docs/TECHNICAL_FOUNDATION.md` | states 160×160 and 3 samples | document is stale against the code |
 | terrain and fog consumers | 25 files read `state.heightMap` / `moistureMap` / `temperatureMap`, 15 read `state.explored` | changing `js/world/world.js` alone does not reach the simulation (Appendix A) |
-| `js/world/frontier.js` `FRONTIER_LIMIT` | **4,096 tiles** | camera, roads, build placement and pointer input stop at ±4,096; the surveyed frontier is far smaller | current guard, not the target; the ±1,000,000 range needs the Phase 3/7 guard |
-| `js/world/frontier.js` `FRONTIER_EXPLORED_LIMIT` | **60,000 tiles** | the oldest explored tile is evicted; a long survey loses its first fog history | current save brake; Phase 4 chunk RLE (8,192 chunks) removes it |
+### 1.4.1 Shipped endless guard (3.117.0)
+
+| Location | Value | Effect today | Status |
+|---|---|---|---|
+| `js/world/frontier.js` `FRONTIER_LIMIT` | **4,096 tiles** | camera, roads, build placement and pointer input stop at ±4,096; the surveyed frontier is far smaller | current guard; Phase 3/7 raises it |
+| `js/world/frontier.js` `FRONTIER_EXPLORED_LIMIT` | **60,000 tiles** | the oldest explored tile is evicted; a long survey loses its first fog history | current save brake; Phase 4 removes it |
 | `js/world/chunk-store.js` `FRONTIER_NEAR_LIMIT`, `FRONTIER_FAR_LIMIT`, `FRONTIER_TOTAL_LIMIT` | **48 / 180 / 210** | far chunks evict in LRU order; visible chunks are pinned | shipped; 25 / 120 is the post-worker target |
 | `js/world/chunk-store.js` tier samples | **2 / 2** | both tiers bake at 2 samples/tile to avoid a resolution switch | shipped; 4 near / 1 far is the post-worker target |
 | `js/presentation/camera.js` `ENDLESS_ZOOM_MIN` | **0.18** | the far tier is the floor; 0.10 is not reachable | shipped; 0.10 needs the worker |
+
+### 1.4.2 Branches that bypass the legacy limits
+
+| Legacy limit | Endless branch | Shipped behavior |
+|---|---|---|
+| `clampCamera()` clamps to world pixels | `js/presentation/camera.js:103-114` | ±4,096 tiles; no legacy rectangle |
+| Pointer, build and roads reject outside `0…W/H` | `js/presentation/input.js:396`, `js/presentation/build-mode.js:94`, `js/systems/roads.js:182` | negative coordinates accepted within ±4,096 |
+| `getHeightAt()` returns 0 outside the array | `js/world/world.js:342` | frontier sample outside the arrays |
+| `revealArea()` clamps to `0…W/H` | `js/world/world.js:436` | frontier explored Map outside |
+| One full-world ground bake | `js/world/chunk-store.js`, `js/presentation/rendering/terrain.js` | per-chunk 64 × 64 bakes, 32 × 32 fog, endless bounds |
+| Minimap loops every tile | `js/presentation/rendering/minimap.js:188` | camera-following local window and shared palette |
+| Renderer loops clamp to `worldWidth()` | `js/presentation/rendering/renderer.js` | frontier branches; legacy loops stay for the founded realm |
 
 ### 1.5 Present, missing, rebuild
 
@@ -196,6 +222,22 @@ architecture, or the game opens with a false promise:
 
 The player still sees a map they understand, but it is a view, not a promise of an
 end. Size and shape remain style choices; they are simply no longer the world.
+
+### 1.8 Prompt 1 coverage
+
+| Prompt 1 item | Where it is answered |
+|---|---|
+| `world.js`, `terrain-model.js`, `biome-generation.js`, `water.js`, `world-regions.js` | §1.1 data flow, §1.2 owners, §1.4 limits, §1.6 preservation |
+| `systems/world-map.js` | §1.2 (schematic), §2.10 politics |
+| `renderer.js`, `state.js`, `config.js` | §1.1, §1.2, §1.4, §2.5 |
+| `save-runtime.js`, `save-migrations.js`, `save-validation.js` | §1.2, §2.11, §3.2–§3.3, Phase 7 |
+| `WORLD_W`, `WORLD_H`, `WORLD_SIZES`, `resolveWorldDimensions()`, `sampleHeight()`, `getWorldData()`, `initWorld()` | §1.4 |
+| Camera, placement, exploration, hydrology, saves and global RNG limits | §1.4, §2.3, §2.6, §2.11 |
+| Every existing system preserved | §1.6, §6.2 |
+| Coordinate levels, chunk lifecycle, async/unload, persistence, deltas, cross-chunk systems, LOD, old saves | §2.1–§2.12, §3 |
+| Files, modules, dependencies, data, migrations, tests, risks, acceptance | §5–§8 |
+| Tabletop Atlas visual overhaul | §4, Phase 8.0 |
+| “No uncontrolled engine rewrite” | Phase 0, status line |
 
 ---
 
@@ -329,9 +371,9 @@ Estimated memory per chunk:
 | bake RGBA | 64 KB | 4 KB |
 | **total** | **about 268 KB** | **about 18 KB** |
 
-25 near chunks (6.7 MB) plus 120 far chunks (2.2 MB) make about **8.9 MB** of
-terrain cache. That stays below the 16 MB target and below today's full-world
-memory for a large realm.
+**Post-worker target.** 25 near chunks (6.7 MB) plus 120 far chunks (2.2 MB) make
+about **8.9 MB** of terrain cache. That stays below the 16 MB target and below
+today's full-world memory for a large realm.
 
 **Phase 2 shipped configuration (3.117.0).** The current store is not the 25/120
 sketch above. Both tiers bake at **2 samples/tile**; residency is **48 near, 180
@@ -573,12 +615,14 @@ world: {
   knownRegions: [ { rx, ry, climate, discovered } ],
   exploredChunks: [ { cx, cy, rle: [start, run, ...] } ],
   chunkIndex: [ { cx, cy, domains: ["forest", "geology", "water"] } ],
-  limits: { maxChunks: 4096, maxExploredChunks: 8192 }
+  limits: { maxChunks: 4096, maxExploredChunks: 8192 } // chunk counts
 }
 ```
 
 Rules:
 
+- `maxChunks` and `maxExploredChunks` are **chunk counts**, not the 4,096-tile
+  `FRONTIER_LIMIT`.
 - `chunkIndex` is only an index. Data lives in the existing modules.
 - Every domain ledger gets a coordinate-based form. Existing fields stay readable;
   migration is additive.
@@ -595,7 +639,7 @@ Rules:
 - Ledger keys match `^-?\d+:-?\d+$`; leading zeros and `-0` are forbidden. Old saves
   with positive keys stay valid.
 - `rle` is an even list of non-negative integers, sum exactly 1,024.
-- `chunkIndex` has at most 4,096 entries.
+- `chunkIndex` has at most 4,096 **chunks** (entries).
 - `exploredChunks` has at most 8,192 entries.
 - Every coordinate in a ledger is checked against the play range.
 - Unknown domains are ignored, not deleted.
@@ -653,6 +697,9 @@ No art, tiles or layouts are copied; everything is procedural.
    physical surface.
 6. **Readability wins.** UI, units and selection stay clear above the finish. No
    effect may cover a panel, a label or a control.
+7. **Objects carry the finish.** Roofs, walls, roads, fields, carts and villagers
+   use the same ink, light and material language as the ground. A painted ground
+   under flat props is not the look.
 
 ### 4.3 Layers
 
@@ -665,7 +712,7 @@ No art, tiles or layouts are copied; everything is procedural.
 | 5 ink | bake, near only | once | coast, cliff and river contours |
 | 6 hachures | bake, near only | once | short strokes along the gradient on steep slopes |
 | 7 paper grain | bake | once | tiled 256² grain, `multiply`, cached |
-| 8 objects | detail layer | visible | trees, ground, buildings, roads, fields |
+| 8 objects | detail layer | visible | trees and ground plus the tabletop props for buildings, roads, fields, carts and units |
 | 9 map frame | per frame | constant | double rule, compass, scale bar, cartouche |
 | 10 grid | per frame, optional | visible | 1-tile grid, 5-tile emphasis |
 
@@ -701,10 +748,12 @@ system**. The finish assignment is:
 - `FAR`: base wash, coastline, water bands, forest stipple, paper grain.
 - `MID`: plus relief, flow direction, banks, field structure, first hachures.
 - `NEAR`: plus ink, full hachures, grain, pebbles, material edges.
-- `DETAIL`: the existing trees, ground, water motion, buildings and roads.
+- `DETAIL`: the existing trees, ground and water motion; the tabletop props for
+  buildings, roads, fields, carts and units.
 
-The existing detail layer remains the owner of close view. The overhaul duplicates
-no trees and no ground.
+The existing detail layer remains the owner of trees, ground and water; the object
+kit owns the finish of buildings, roads and fields. The overhaul duplicates neither
+trees nor ground.
 
 ### 4.6 Map frame
 
@@ -732,6 +781,7 @@ A calm frame in screen space, not world space:
 | File | Task |
 |---|---|
 | `js/presentation/rendering/tabletop-finish.js` | layers 1–7, per chunk and LOD |
+| `js/presentation/rendering/tabletop-props.js` | object kit: roofs, walls, roads, fields, market stalls, docks, carts and units |
 | `js/presentation/rendering/map-chrome.js` | frame, compass, scale bar, cartouche, grid |
 | `js/world/tabletop-palette.js` | 14 climate palettes and material tables |
 | `js/presentation/rendering/terrain.js` | bake call and LOD selection |
@@ -742,6 +792,8 @@ A calm frame in screen space, not world space:
 
 - A contact sheet with six biomes at `NEAR` and `DETAIL`, all from real generated
   tiles.
+- A settlement contact sheet at `NEAR` and `DETAIL`: hall, houses, market, roads,
+  fields, dock, carts and villagers in the same finish.
 - A player still at 600 × 900, DPR 2, with HUD and no clipped control.
 - A before/after comparison of the same tile crop and seed.
 - Proof that p95 and long tasks stay inside the budget; bake time in the log.
@@ -816,11 +868,12 @@ minimum stays for legacy realms.
 edge loops; `js/presentation/rendering/biome-identity-render.js`.
 **Tests:** `tests/rendering/chunk-bake.test.js` (seam, LOD, visible chunks),
 `tests/browser/infinite-frontier.mjs` (600 × 900, DPR 2, 4×, software canvas,
-a 2,000-tile pan, no console errors, p95 inside budget).
+a 4,500-tile pan and a ±1,000,000 camera assertion, no console errors, p95 inside
+budget).
 **Risk:** a seam or a hitch. Mitigation: apron, LOD bands, bake budget, before/after
 frame log.
-**Done when:** a 2,000-tile pan runs without a visible seam, without a missing chunk
-and without a budget breach.
+**Done when:** a 4,500-tile pan runs without a visible seam, without a missing chunk
+and without a budget breach; the ±1,000,000 guard does not overflow.
 
 ### Phase 4 — Exploration and fog
 
@@ -830,11 +883,12 @@ fog, `js/presentation/rendering/minimap.js`, `js/core/save-runtime.js`,
 `js/core/save-validation.js`.
 **Limit removed:** the shipped `FRONTIER_EXPLORED_LIMIT = 60,000` tile map and its
 oldest-first eviction become per-chunk RLE bits; no explored tile is discarded.
-**Tests:** `tests/world/exploration-chunks.test.js`,
+**Tests:** `tests/world/exploration-chunks.test.js` (10,000- and 70,000-tile
+cases; the 70,000 case fails if any explored tile is evicted),
 `tests/browser/infinite-fog.mjs`.
 **Risk:** save size. Mitigation: RLE, caps, store only explored chunks.
-**Done when:** 10,000 revealed tiles stay under 40 KB as RLE and a reload shows
-exactly the same view.
+**Done when:** 70,000 revealed tiles round-trip with no oldest-tile eviction and a
+reload shows exactly the same view; 10,000 tiles stay under 40 KB as RLE.
 
 ### Phase 5 — Resources, hydrology and works
 
@@ -894,14 +948,23 @@ review at 600 × 900.
 on the temperate founded realm before the frontier or any other climate.
 **Files:** `js/world/tabletop-palette.js` (temperate table only),
 `js/presentation/rendering/tabletop-finish.js` (layers 1–7 for the legacy bake),
-`js/presentation/rendering/map-chrome.js` (frame and scale bar),
-`js/presentation/rendering/terrain.js` (call the finish after the existing bake,
-behind a flag).
-**Tests:** palette/material table test, a 600 × 900 browser still, one before/after
-crop of the same seed, bake-time log and the p95/long-task gate.
-**Done when:** the slice renders at 600 × 900, DPR 2, 4× CPU; no control is
-clipped; p95 <= 55 ms and <= 50 long tasks; the old look remains behind the flag
-for rollback. No frontier change in this slice.
+`js/presentation/rendering/tabletop-props.js` (roofs, walls, roads, fields, market,
+dock, carts and units), `js/presentation/rendering/map-chrome.js` (frame and scale
+bar), `js/presentation/rendering/terrain.js` (call the finish after the existing
+bake).
+**Setting:** a visible **Tabletop finish** switch in the existing Options panel
+(default on for new realms, off for old saves until the slice is promoted). No
+hidden test flag.
+**Tests:** palette/material table test, a 600 × 900 browser still, a town still, one
+before/after crop of the same seed, bake-time log and the p95/long-task gate.
+**Evidence:** `artifacts/player-session-final/<commit>-tabletop-1/` with the stills,
+bake log and a summary; name the runtime, measured-app and evidence commits.
+**Done when:** the slice renders at 600 × 900, DPR 2, 4× CPU; the settlement reads
+as one kit; no control is clipped; p95 <= 55 ms and <= 50 long tasks; the old look
+remains behind the setting for rollback. No frontier change in this slice.
+**Scheduling:** 8.0 does not depend on Phases 3–7. It may run in parallel with
+Phases 1–2 after Phase 0, as long as it changes only the legacy bake and the object
+kit. The chunk path adopts the finish in Phase 8 proper.
 
 ---
 
@@ -926,10 +989,14 @@ not claimed measurements.
 
 ### 6.2 Acceptance list
 
+The canonical current configuration is §1.4 (limits) and §2.3 (cache); the repeats
+in §6.2, §7 and §8 must match it.
+
 The endless world is done only when **every** point is proven:
 
-1. **No artificial edge:** pan from the start region 2,000 tiles in four directions
-   without a wall, a crash or a missing chunk.
+1. **No artificial edge:** pan from the start region 4,500 tiles in four directions
+   (past the shipped 4,096 guard) without a wall, a crash or a missing chunk, and
+   assert that the ±1,000,000 camera guard does not overflow.
 2. **Seam-free:** 100 random chunk borders with a maximum colour difference <= 2/255.
 3. **Deterministic:** 1,000 random load orders produce byte-equal chunks; the same
    seed and coordinate always return the same value.
@@ -940,14 +1007,14 @@ The endless world is done only when **every** point is proven:
    software canvas.
 6. **Old saves:** a schema-16 save loads pixel-equal inside, explores and opens the
    frontier; no data loss.
-7. **Saving:** 200 chunk deltas survive save/load exactly; save size stays below 2 MB
-   for a typical realm.
+7. **Saving:** 200 chunk deltas and a 70,000-tile survey survive save/load exactly
+   with no oldest-tile eviction; save size stays below 2 MB for a typical realm.
 8. **Simulation:** 200 residents, trade, forest, water and geology run across chunk
    borders; no system reads a `W × H` world array in endless mode.
 9. **Politics:** the ten provinces stay; frontier regions appear deterministically
    and only when needed.
-10. **Visual:** Tabletop Atlas at `NEAR` and `DETAIL`, no clipped control, no text
-    outside its panel.
+10. **Visual:** Tabletop Atlas ground, settlement kit and frame at `NEAR` and
+    `DETAIL`, no clipped control, no text outside its panel.
 11. **Documentation:** `docs/TECHNICAL_FOUNDATION.md`, `docs/WORLD_MAP.md` and
     `docs/TERRAIN_VISUAL_REFERENCE.md` describe the new state, not the old one.
 
