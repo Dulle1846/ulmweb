@@ -8,6 +8,7 @@
 // silently deleting the map history when the cap is reached.
 import { state } from "../core/state.js";
 import { damageHazardNodeAt } from "./resource-geography.js";
+import { FRONTIER_LIMIT } from "../world/frontier.js";
 
 export const HAZARD_SCAR_VERSION = 1;
 export const HAZARD_SCAR_LIMIT = 48;
@@ -67,8 +68,12 @@ function sanitizeMarks(value, kind) {
     const seen = new Set();
     const marks = [];
     for (const item of list) {
-        const x = int(item?.x, -1), y = int(item?.y, -1);
-        if (x < 0 || y < 0) continue;
+        const rawX = Number(item?.x), rawY = Number(item?.y);
+        if (!Number.isFinite(rawX) || !Number.isFinite(rawY)) continue;
+        const x = Math.trunc(rawX), y = Math.trunc(rawY);
+        // A frontier scar has a signed coordinate. Dropping x < 0 here erased
+        // every western mark on load, so only the safe-integer guard applies.
+        if (Math.abs(x) > FRONTIER_LIMIT || Math.abs(y) > FRONTIER_LIMIT) continue;
         const key = x + ":" + y;
         if (seen.has(key)) continue;
         seen.add(key);
@@ -220,8 +225,9 @@ export function addHazardScar(entry, kind, x, y, year = state.year, options = {}
     if (!HAZARD_SCAR_KINDS.includes(kind)) return null;
     const scars = ensureHazardScars(entry);
     const list = scars[kind] || (scars[kind] = []);
-    const tx = int(x, -1), ty = int(y, -1);
-    if (tx < 0 || ty < 0) return null;
+    const tx = int(x, Number.NaN), ty = int(y, Number.NaN);
+    if (!Number.isSafeInteger(tx) || !Number.isSafeInteger(ty) ||
+        Math.abs(tx) > FRONTIER_LIMIT || Math.abs(ty) > FRONTIER_LIMIT) return null;
     if (list.some(mark => mark.x === tx && mark.y === ty)) return null;
     if (list.length >= limitFor(kind)) {
         // Lava and lost ground are permanent map history. Once their bounded

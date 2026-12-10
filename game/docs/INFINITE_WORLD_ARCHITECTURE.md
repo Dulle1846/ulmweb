@@ -641,8 +641,12 @@ mapping:
 ### 2.11 Legacy saves
 
 This is the most delicate part. An old save must stay **exactly the same inside**.
+The shipped Phase 4 save changes only the frontier block: `state.explored` stays
+the dense island array, while exploration outside it is a `frontier` object with
+`version: 2` and one `{cx, cy, bits}` entry per explored 32 × 32 chunk. The
+envelope procedure below is the **Phase 7 target**; it is not shipped yet.
 
-Procedure:
+Target procedure:
 
 1. Schema 17 stores `world.mode = "legacy"`, `seed`, `legacyBounds {w,h}`,
    `terrainVersion 4` and the previous data unchanged.
@@ -694,7 +698,22 @@ New realms start directly with `world.mode = "endless"`.
 }
 ```
 
-### 3.2 World envelope (save schema 17)
+### 3.2 World envelope (target; schema 17 ships only the frontier block)
+
+Shipped schema 17 saves this block verbatim:
+
+```js
+frontier: {
+  version: 2,
+  enabled: true,
+  mode: "endless" | "island",
+  exploredChunks: [ { cx, cy, bits: "<256 lowercase hex>" } ], // 32 × 32 bits, bit 0 north-west
+  count: 85931 // explored frontier tiles, equal to the popcount of every bitset
+}
+```
+
+The wider envelope below is the Phase 7 target and does not exist in the
+shipped tree:
 
 ```js
 world: {
@@ -732,7 +751,9 @@ Rules:
 - `cx, cy` are integers in ±31,250 (which is ±1,000,000 tiles).
 - Ledger keys match `^-?\d+:-?\d+$`; leading zeros and `-0` are forbidden. Old saves
   with positive keys stay valid.
-- `rle` is an even list of non-negative integers, sum exactly 1,024.
+- The shipped frontier block has no `rle`: `bits` is exactly 256 hex characters and
+  `count` must equal the popcount of all chunk bitsets.
+- Target only: `rle` is an even list of non-negative integers, sum exactly 1,024.
 - `chunkIndex` has at most 4,096 **chunks** (entries).
 - `exploredChunks` has at most 8,192 entries.
 - Every coordinate in a ledger is checked against the play range.

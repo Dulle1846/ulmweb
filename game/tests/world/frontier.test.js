@@ -9,7 +9,9 @@ import {
 } from "../../js/world/frontier.js";
 import { migrateSaveSnapshot } from "../../js/core/save-migrations.js";
 import { isWaterAt } from "../../js/world/world.js";
-import { addHazardScar, createHazardScars, isHazardTileBlocked } from "../../js/systems/hazard-scars.js";
+import { addHazardScar, createHazardScars, isHazardTileBlocked, normalizeHazardScars } from "../../js/systems/hazard-scars.js";
+import { normalizePopulationState, validatePopulationState } from "../../js/systems/population-register.js";
+import { ensureSettlementOwnerState } from "../../js/systems/settlement-owners.js";
 import { SAVE_SCHEMA_VERSION, validateSaveSnapshot } from "../../js/core/save-validation.js";
 import { getRoadCount, placeRoad, restoreRoads, serializeRoads } from "../../js/systems/roads.js";
 
@@ -183,6 +185,37 @@ test("a far hazard scar cannot collide with a legacy linear index", () => {
     assert.equal(isHazardTileBlocked(72, 28), false,
         "a far hazard must not paint an unrelated start-region tile");
     state.environmentalHazards = null;
+});
+
+test("far negative homes, seats and hazard scars keep their signed coordinates", () => {
+    seedRealm();
+    // A house west of the origin must not be clamped onto the island and must
+    // not make its own save unloadable.
+    const population = normalizePopulationState({
+        households: { "house:-5000:-4200": { id: "house:-5000:-4200", x: -5000, y: -4200, wealth: 12 } },
+    });
+    assert.equal(population.households["house:-5000:-4200"].x, -5000);
+    assert.equal(population.households["house:-5000:-4200"].y, -4200);
+    assert.doesNotThrow(() => validatePopulationState(population));
+
+    // The same applies to a seat's stored position.
+    state.settlements = {
+        version: 1, revision: 0, seeded: true, nextNameIndex: 1,
+        seats: [{ buildingId: "far-hall", name: "Far Hall", x: -5000, y: -4200, stores: {}, treasury: {} }],
+    };
+    const owners = ensureSettlementOwnerState();
+    assert.equal(owners.seats[0].x, -5000);
+    assert.equal(owners.seats[0].y, -4200);
+
+    // A hazard mark keeps its negative coordinate through a save round-trip.
+    state.environmentalHazards = { scars: createHazardScars() };
+    assert.ok(addHazardScar(state.environmentalHazards, "lava", -5000, -4200, 1));
+    assert.equal(isHazardTileBlocked(-5000, -4200), true);
+    const restored = normalizeHazardScars(state.environmentalHazards.scars);
+    assert.equal(restored.lava[0].x, -5000);
+    assert.equal(restored.lava[0].y, -4200);
+    state.environmentalHazards = null;
+    state.settlements = null;
 });
 
 test("legacy saves without a frontier field restore as a bounded island", () => {

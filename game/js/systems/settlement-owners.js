@@ -5,6 +5,7 @@
 import { state } from "../core/state.js";
 import { TYPE } from "../core/types.js";
 import { addResource } from "./resources.js";
+import { FRONTIER_LIMIT } from "../world/frontier.js";
 
 export const SETTLEMENT_OWNER_VERSION = 1;
 export const SETTLEMENT_TERRITORY_RADIUS = 16;
@@ -73,8 +74,10 @@ function normalizeSeat(source, index = 0) {
         id: "seat:" + buildingId,
         buildingId,
         name: text(source.name, 60) || ("Settlement " + (index + 1)),
-        x: Math.max(0, Math.floor(finite(source.x))),
-        y: Math.max(0, Math.floor(finite(source.y))),
+        // Seats keep signed frontier coordinates; only the safe-integer guard
+        // applies. Clamping to zero erased a legitimate western town.
+        x: Math.max(-FRONTIER_LIMIT, Math.min(FRONTIER_LIMIT, Math.floor(finite(source.x)))),
+        y: Math.max(-FRONTIER_LIMIT, Math.min(FRONTIER_LIMIT, Math.floor(finite(source.y)))),
         foundedYear: Math.max(1, yearOf(source.foundedYear) || 1),
         stores: { wood: balance(stores.wood), stone: balance(stores.stone) },
         treasury: { gold: balance(treasury.gold) },
@@ -150,8 +153,8 @@ function blankSeat(entity, ownerState) {
         id: "seat:" + String(entity.id),
         buildingId: String(entity.id),
         name: seatName(ownerState),
-        x: Math.max(0, Math.floor(finite(entity.x))),
-        y: Math.max(0, Math.floor(finite(entity.y))),
+        x: Math.max(-FRONTIER_LIMIT, Math.min(FRONTIER_LIMIT, Math.floor(finite(entity.x)))),
+        y: Math.max(-FRONTIER_LIMIT, Math.min(FRONTIER_LIMIT, Math.floor(finite(entity.y)))),
         foundedYear: Math.max(1, Math.floor(finite(state.year, 1))),
         stores: { wood: 0, stone: 0 },
         treasury: { gold: 0 },
@@ -213,8 +216,8 @@ export function syncSettlementSeats({ grantNewSeats = false } = {}) {
             }
             changed = true;
         } else if (seat.x !== Math.floor(finite(entity.x)) || seat.y !== Math.floor(finite(entity.y))) {
-            seat.x = Math.max(0, Math.floor(finite(entity.x)));
-            seat.y = Math.max(0, Math.floor(finite(entity.y)));
+            seat.x = Math.max(-FRONTIER_LIMIT, Math.min(FRONTIER_LIMIT, Math.floor(finite(entity.x))));
+            seat.y = Math.max(-FRONTIER_LIMIT, Math.min(FRONTIER_LIMIT, Math.floor(finite(entity.y))));
             changed = true;
         }
         next.push(seat);
@@ -375,7 +378,8 @@ export function validateSettlementOwnersSnapshot(snapshot) {
         if (!seat || typeof seat !== "object" || Array.isArray(seat) || !text(seat.buildingId, 80)) {
             throw new Error("Save data contains an invalid settlement seat at position " + index + ".");
         }
-        if (!Number.isFinite(Number(seat.x)) || !Number.isFinite(Number(seat.y))) {
+        if (!Number.isFinite(Number(seat.x)) || !Number.isFinite(Number(seat.y)) ||
+            Math.abs(Number(seat.x)) > FRONTIER_LIMIT || Math.abs(Number(seat.y)) > FRONTIER_LIMIT) {
             throw new Error("Save data contains an invalid settlement seat position at index " + index + ".");
         }
     }

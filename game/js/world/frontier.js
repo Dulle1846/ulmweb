@@ -544,7 +544,10 @@ export function restoreFrontierState(snapshot, { legacy = false } = {}) {
     // this point. Accept the old rows directly as a defensive fallback; the
     // validator names malformed or oversized rows instead of dropping them.
     if (!chunks.length && Array.isArray(snapshot?.explored)) {
-        for (const row of snapshot.explored.slice(0, FRONTIER_LEGACY_EXPLORED_LIMIT)) {
+        if (snapshot.explored.length > FRONTIER_LEGACY_EXPLORED_LIMIT) {
+            throw new Error("Save data contains an oversized frontier exploration record (schema 16 allows at most " + FRONTIER_LEGACY_EXPLORED_LIMIT + " tiles).");
+        }
+        for (const row of snapshot.explored) {
             if (!Array.isArray(row) || row.length !== 2) continue;
             const x = Number(row[0]), y = Number(row[1]);
             if (!Number.isSafeInteger(x) || !Number.isSafeInteger(y)) continue;

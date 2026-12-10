@@ -11,6 +11,7 @@ import { isHousingType, housingCapacityFor } from "./city-config.js";
 import { ensurePersonProfile, PERSON_SPECIES } from "./people.js";
 import { getHouseholdWellbeing } from "./agency.js";
 import { RELIGIONS, TRADITIONS } from "./identity.js";
+import { FRONTIER_LIMIT } from "../world/frontier.js";
 
 export const POPULATION_REGISTER_VERSION = 1;
 export const MAX_REGISTERED_CITIZENS = 420;
@@ -157,8 +158,11 @@ function normalizeHouseholdRecord(value, id) {
     const relationKinds = new Set(["partners", "parent-child", "siblings", "kin"]);
     return {
         id: cleanText(source.id, 80, id),
-        x: clampInt(source.x, 0, 1000000),
-        y: clampInt(source.y, 0, 1000000),
+        // A household can stand on the endless frontier. The signed guard is
+        // the same safe-integer stop as the camera; clamping to zero would
+        // move a western or northern home onto unrelated legacy ground.
+        x: clampInt(source.x, -FRONTIER_LIMIT, FRONTIER_LIMIT),
+        y: clampInt(source.y, -FRONTIER_LIMIT, FRONTIER_LIMIT),
         type: clampInt(source.type, 0, 1000),
         capacity: clampInt(source.capacity, 0, 32),
         memberIds: [...new Set((Array.isArray(source.memberIds) ? source.memberIds : []).filter(item => typeof item === "string").slice(0, 32))],
@@ -644,7 +648,7 @@ export function synchronizePopulationRegister(register = state.population, { adv
         const keep = state.entities.find(entity => !entity.dead && entity.type === TYPE.KEEP) || houses[0] || null;
         const previous = normalized.households[CROWN_HOUSEHOLD_ID] || {};
         nextHouseholds[CROWN_HOUSEHOLD_ID] = {
-            id: CROWN_HOUSEHOLD_ID, x: Math.max(0, Math.floor(Number(keep?.x) || 0)), y: Math.max(0, Math.floor(Number(keep?.y) || 0)), type: keep?.type || TYPE.KEEP,
+            id: CROWN_HOUSEHOLD_ID, x: Math.floor(Number(keep?.x) || 0), y: Math.floor(Number(keep?.y) || 0), type: keep?.type || TYPE.KEEP,
             capacity: ROYAL_HOUSEHOLD_CAPACITY, memberIds: crownMembers.sort(),
             headId: crownMembers[0] || null, wealth: clamp(Number(previous.wealth) || 0, 0, HOUSEHOLD_WEALTH_CAP),
             loyalty: 0, happiness: 0, formedYear: previous.formedYear || state.identity?.foundedYear || 1,
@@ -855,7 +859,10 @@ export function validatePopulationState(input) {
             // sovereign. Accept finite coordinates here; normalization below
             // floors them back to a valid tile. New saves are integer already.
             const x = Number(record.x), y = Number(record.y);
-            if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0) throw new Error("Population household residence is invalid.");
+            if (!Number.isFinite(x) || !Number.isFinite(y) ||
+                Math.abs(x) > FRONTIER_LIMIT || Math.abs(y) > FRONTIER_LIMIT) {
+                throw new Error("Population household residence is invalid.");
+            }
             if (!Number.isFinite(Number(record.wealth)) || Number(record.wealth) < 0) throw new Error("Population household wealth is invalid.");
             if (record.memberIds !== undefined && (!Array.isArray(record.memberIds) || record.memberIds.length > 32)) throw new Error("Population household members are invalid.");
         }
