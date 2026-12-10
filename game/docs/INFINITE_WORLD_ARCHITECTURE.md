@@ -145,6 +145,7 @@ that bypass the legacy limit outside the start region.
 | `js/world/terrain-model.js` `initNoise`, `js/core/state.js` `randomStreams` | one global permutation and RNG stream | generation depends on visit order; the frontier core is stateless. Target: no global stream in endless generation. |
 | `docs/TECHNICAL_FOUNDATION.md` | states 160×160 and 3 samples | document is stale against the code |
 | terrain and fog consumers | 25 files read `state.heightMap` / `moistureMap` / `temperatureMap`, 15 read `state.explored` | changing `js/world/world.js` alone does not reach the simulation (Appendix A) |
+
 ### 1.4.1 Shipped endless guard (3.117.0)
 
 | Location | Value | Effect today | Status |
@@ -803,8 +804,10 @@ A calm frame in screen space, not world space:
 
 ## 5. Implementation sequence
 
-Every phase is playable, testable and deployable on its own. No phase starts before
-the previous one meets its acceptance criteria.
+Every phase is playable, testable and deployable on its own. Phases 1–7 are
+sequential; no phase starts before the previous one meets its acceptance criteria.
+Phase 8.0 is the exception: it uses only the legacy bake and may run in parallel
+with Phases 1–2 after Phase 0.
 
 ### Phase 0 — Inventory (this order)
 
