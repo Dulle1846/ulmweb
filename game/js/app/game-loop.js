@@ -160,7 +160,7 @@ function gameLoop(timestamp){
    // Looking into the frontier surveys a small patch. This is the endless
    // world's exploration gesture: no avatar exists, and the old map's set-piece
    // reveals still own every tile inside the founded rectangle.
-   if(!worldOccluded&&state.hasStarted&&timestamp-(state.lastFrontierSurvey||0)>=240){
+   if(!worldOccluded&&state.hasStarted&&!state.isPaused&&timestamp-(state.lastFrontierSurvey||0)>=240){
     state.lastFrontierSurvey=timestamp;
     revealFrontierAroundCamera();
    }

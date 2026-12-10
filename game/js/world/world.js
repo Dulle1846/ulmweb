@@ -452,7 +452,17 @@ export function revealFrontierAroundCamera() {
     const ty = (Number(state.camera?.y) + state.canvas.height / 2) / cellPx;
     const lastX = Number(state.frontierSurveyX);
     const lastY = Number(state.frontierSurveyY);
-    if (Number.isFinite(lastX) && Math.hypot(tx - lastX, ty - lastY) < 3) return false;
+    if (!Number.isFinite(lastX) || !Number.isFinite(lastY)) {
+        // First look in this session, which in a loaded realm means the first
+        // draw after the restore. Record where the camera stands and reveal
+        // nothing: the ground around the saved camera was already surveyed
+        // when the save was written, so a fresh look would open fog that the
+        // save never had and no two saves of one realm would match.
+        state.frontierSurveyX = tx;
+        state.frontierSurveyY = ty;
+        return false;
+    }
+    if (Math.hypot(tx - lastX, ty - lastY) < 3) return false;
     state.frontierSurveyX = tx;
     state.frontierSurveyY = ty;
     return revealFrontierArea(tx, ty, 11);
