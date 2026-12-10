@@ -17,11 +17,13 @@ authority. Phases 5–7 and Phase 9 **Painted World** remain the plan. The
 - **Goal:** the finite 176 × 176 raster world becomes a deterministic, chunked
   world without a map edge. The existing simulation remains; there is no second
   world engine.
-- **Current state:** the “endless” frontier is today only a terrain and
-  exploration edge. The core simulation — resources, forest, politics,
-  expeditions and saves — still works on the fixed founding rectangle (±4,096
-  tiles, 60,000 explored tiles). Buildings and roads are mixed: placeable and
-  saveable outside, but not yet fully integrated into the simulation.
+- **Current state:** the camera and the ground have no visible edge, and
+  exploration outside the realm persists as chunk bitsets in schema 17
+  (±1,000,000-tile safe guard). The core simulation — resources, forest,
+  politics, expeditions and the save payload beyond the compact frontier state
+  — still works on the founding rectangle. Buildings and roads are mixed:
+  placeable and saveable outside, but not yet fully integrated into the
+  simulation.
 - **Target architecture:** a coordinate-based sampler, a persistent chunk store,
   a shared hydrology and biome kernel, a chunk pathfinder and schema 17. Old
   saves remain an exact island.
@@ -174,8 +176,8 @@ that bypass the legacy limit outside the start region.
 
 | Location | Value | Effect today | Status |
 |---|---|---|---|
-| `js/world/frontier.js` `FRONTIER_LIMIT` | **4,096 tiles** | camera, roads, build placement and pointer input stop at ±4,096; the surveyed frontier is far smaller | current guard; Phase 3/7 raises it |
-| `js/world/frontier.js` `FRONTIER_EXPLORED_LIMIT` | **60,000 tiles** | the oldest explored tile is evicted; a long survey loses its first fog history | current save brake; Phase 4 removes it |
+| `js/world/frontier.js` `FRONTIER_LIMIT` | **1,000,000 tiles** | safe-integer guard only; camera, roads, build placement and pointer input accept every tile inside it | Phase 3 raised it from 4,096 |
+| `js/world/frontier.js` legacy explored rows | **60,000 tiles** | only a schema-16 migration input; new saves store 1,024-bit chunk bitsets and never prune | Phase 4 removed the live cap |
 | `js/world/chunk-store.js` `FRONTIER_NEAR_LIMIT`, `FRONTIER_FAR_LIMIT`, `FRONTIER_TOTAL_LIMIT` | **48 / 180 / 210** | far chunks evict in LRU order; visible chunks are pinned | shipped; 25 / 120 is the post-worker target |
 | `js/world/chunk-store.js` tier samples | **2 / 2** | both tiers bake at 2 samples/tile to avoid a resolution switch | shipped; 4 near / 1 far is the post-worker target |
 | `js/presentation/camera.js` `ENDLESS_ZOOM_MIN` | **0.18** | the far tier is the floor; 0.10 is not reachable | shipped; 0.10 needs the worker |
@@ -184,10 +186,10 @@ that bypass the legacy limit outside the start region.
 
 | Legacy limit | Endless branch | Shipped behavior |
 |---|---|---|
-| `clampCamera()` clamps to world pixels | `js/presentation/camera.js:103-114` | ±4,096 tiles; no legacy rectangle |
-| Pointer, build and roads reject outside `0…W/H` | `js/presentation/input.js:396`, `js/presentation/build-mode.js:94`, `js/systems/roads.js:182` | negative coordinates accepted within ±4,096 |
+| `clampCamera()` clamps to world pixels | `js/presentation/camera.js:103-114` | ±1,000,000-tile safe guard; no legacy rectangle |
+| Pointer, build and roads reject outside `0…W/H` | `js/presentation/input.js:396`, `js/presentation/build-mode.js:94`, `js/systems/roads.js:182` | negative coordinates accepted within ±1,000,000 |
 | `getHeightAt()` returns 0 outside the array | `js/world/world.js:342` | frontier sample outside the arrays |
-| `revealArea()` clamps to `0…W/H` | `js/world/world.js:436` | frontier explored Map outside |
+| `revealArea()` clamps to `0…W/H` | `js/world/world.js:436` | frontier chunk bitsets outside |
 | One full-world ground bake | `js/world/chunk-store.js`, `js/presentation/rendering/terrain.js` | per-chunk 64 × 64 bakes, 32 × 32 fog, endless bounds |
 | Minimap loops every tile | `js/presentation/rendering/minimap.js:188` | camera-following local window and shared palette |
 | Renderer loops clamp to `worldWidth()` | `js/presentation/rendering/renderer.js` | frontier branches; legacy loops stay for the founded realm |
@@ -249,7 +251,7 @@ forest, biome, hydrology, road, settlement, expedition or save path does not.
 | Rivers | D8, lakes, banks, hydrology, 26 water classes; analytic frontier river | cross-chunk, order-independent source | **new** coarse catchment network plus local carve |
 | Chunks | shipped 32-tile ground cache (48/180/210, 2 samples), no simulation payload | simulation chunk owner, persistence, worker, 4/1 tiers | **extend** `chunk-store.js`; new `world-extent.js` |
 | Rendering | shipped chunk ground, detail layer, LOD, 2-sample bakes | seam guarantee, 4/1 tiers, full painted layer | **extend** `drawBakedGround`; no second renderer |
-| Fog and minimap | shipped local minimap and sparse 60,000-tile fog | durable per-chunk bits, no prune | **rebuild** the store; keep the draw |
+| Fog and minimap | shipped local minimap and durable chunk bitsets (schema 17) | chunk-owned simulation payload | **extend** the store; keep the draw |
 | Resources | deterministic per-tile baseline; stateless frontier node | durable ledger at any coordinate | **extend** `resourceAt()` plus ledger |
 | Hydrology | derived full grid; analytic frontier river only | query per tile and chunk | **rebuild** to chunk grid plus coarse network |
 | Pathfinding | collision, local steps, existing hierarchy | chunk-wide hierarchy without a world flood | **extend** the existing path |
@@ -340,8 +342,8 @@ Binding rules:
 - Chunk keys are `"cx,cy"` with `-0` normalized.
 - Valid play range: **±1,000,000 tiles** per axis is the target. This is not a map
   edge, only a floating-point guard. The UI never shows it as a border. The shipped
-  Phase 1–2 guard is **±4,096 tiles** (`FRONTIER_LIMIT`); it is a safety stop far
-  outside the surveyed area, not the final range. See §1.4.
+  Phase 3 guard is **1,000,000 tiles** (`FRONTIER_LIMIT`); it is a safe-integer
+  stop, not the final range. The Phase 1–2 value was ±4,096 tiles. See §1.4.
 - Negative coordinates are valid and use `Math.floor`, never `| 0`.
 - The camera works relative to its own position so large coordinates keep precision.
 - `worldBounds()` returns `null` in endless mode. Every caller must handle `null`;
@@ -1225,8 +1227,8 @@ Phase 3.
 ### Phase 3 — Chunk bake and camera
 
 **Goal:** the player can pan without an edge; the image comes from chunk bakes.
-**Camera:** replace the shipped `FRONTIER_LIMIT = 4,096` tile guard with the
-±1,000,000 play range, then `clampCamera()` clamps only to that guard;
+**Camera:** the shipped `FRONTIER_LIMIT` was raised from 4,096 tiles to the
+±1,000,000 play range, and `clampCamera()` clamps only to that guard;
 `ENDLESS_ZOOM_MIN` moves from 0.18 to the 0.10 target after the worker. The old
 minimum stays for legacy realms.
 **Changes:** `js/presentation/rendering/terrain.js` `drawBakedGround`, `getFogCanvas`,
