@@ -48,6 +48,18 @@ DPR 2, render scale 70.
 - `legacy-off.png` — the same camera with the setting off: previous green map,
   no frame, cartouche or legend.
 
+### Deployed player stills
+
+These four stills are real captures of the production build at commit `c80a5ef`
+(608 × 716 CSS px, DPR 1, render scale 100%). The simulation was live, so a
+realm event card is in frame; it does not cover the atlas chrome or the map
+edge.
+
+- `artifacts/tabletop-atlas-8.0/deployed-world-on.png` — Production build `c80a5ef`, world zoom 0.18: the cached 704 px plate draws parchment, ink contours and hachures under the frame, cartouche and legend.
+- `artifacts/tabletop-atlas-8.0/deployed-region-on.png` — Production build `c80a5ef`, region zoom 0.30: district plans, ink roads and furrowed fields draw over the plate layer at alpha 0.82.
+- `artifacts/tabletop-atlas-8.0/deployed-settlement-on.png` — Production build `c80a5ef`, rooftop zoom 0.95: the frame and object kit stay legible; the landscape plate is skipped above 0.88.
+- `artifacts/tabletop-atlas-8.0/deployed-region-off.png` — Production build `c80a5ef`, region zoom 0.30 with the switch off: the previous green map returns, the frame and legend are gone, and the compositor layer is hidden at alpha 0.
+
 ## Low-end measurement
 
 Measured in the shared cloud browser with a real 600 × 900 viewport, DPR 2,
