@@ -1,30 +1,30 @@
 {
   "seed": "20261104",
-  "description": "Expected full terrain hashes for the fixed browser E2E world. Generated locally; the browser E2E and CI compare their state against these values.",
+  "description": "Expected full terrain hashes for the fixed browser E2E world. The E2E uses the forge default: the endless inland start region with the fixed sliders in tests/browser/e2e.mjs. Generated locally; the browser E2E and CI compare their state against these values.",
   "hashes": {
     "heightMap": {
       "kind": "Float32Array",
       "length": 495616,
-      "hashA": "15b9dcfc",
-      "hashB": "6c591d5e"
+      "hashA": "3e4ac960",
+      "hashB": "9f746908"
     },
     "moistureMap": {
       "kind": "Float32Array",
       "length": 495616,
-      "hashA": "1944b4f8",
-      "hashB": "ad8603a8"
+      "hashA": "f9f1ef2a",
+      "hashB": "e39bc174"
     },
     "temperatureMap": {
       "kind": "Float32Array",
       "length": 495616,
-      "hashA": "933677d4",
-      "hashB": "d00a02c0"
+      "hashA": "46e1ece6",
+      "hashB": "93bab876"
     },
     "explored": {
       "kind": "array",
       "length": 176,
-      "hashA": "57e4bf98",
-      "hashB": "a50889ec"
+      "hashA": "85630140",
+      "hashB": "0ec23b08"
     }
   }
 }

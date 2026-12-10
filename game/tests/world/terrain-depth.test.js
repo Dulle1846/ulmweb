@@ -321,8 +321,10 @@ test("browser terrain goldens match the current generator", async () => {
     const golden = JSON.parse(await readFile(
         new URL("../browser/terrain-hashes.golden.json", import.meta.url), "utf8"
     ));
+    // The forge now defaults to the inland start region; the browser E2E keeps
+    // that default, so the golden hashes cover the same world options.
     const options = {
-        size: "standard", shape: "continent", climate: "temperate",
+        size: "standard", shape: "inland", climate: "temperate",
         landmass: 72, ruggedness: 64, forests: 81, water: 43,
     };
     const data = generateWorldData(20261104, options);

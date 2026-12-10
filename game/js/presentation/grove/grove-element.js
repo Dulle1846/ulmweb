@@ -17,6 +17,8 @@ import {
     TREE_PLANT_COST,
 } from "../../systems/tree-vegetation.js";
 import { getResourceNodeAt } from "../../systems/resource-geography.js";
+import { FOREST_REFOREST_RATIO } from "../../systems/forest-succession.js";
+import { buildingAt } from "../../world/entities.js";
 import {
     GROVE_ART_CREDITS,
     GROVE_COMPANION_COUNT,
@@ -145,16 +147,20 @@ function findCourtPoint() {
 // The crown's planters can reach beyond the immediate court yard. This is a
 // single bounded search on a click, not a simulation cadence: walk outward from
 // the court and take the first forest tile with room under its canopy. The
-// actual planting still goes through the shared tree register and its cost.
-function findPlantingSite(origin, maxRadius = 60) {
+// search covers the whole 176-tile start region, because a fresh inland court
+// can sit in a closed stand and the nearest logged gap may lie beyond the old
+// 60-tile yard. The actual planting still goes through the shared tree register
+// and its cost.
+function findPlantingSite(origin) {
     const geo = state.resourceGeography;
     const width = Number(state.worldW) || 0;
     const height = Number(state.worldH) || 0;
     if (!origin || !geo || !width || !height) return null;
+    const reach = Math.max(60, width, height);
     // Read the shared geography arrays first. getResourceNodeAt rebuilds a full
     // deterministic stand, so calling it for every ring tile would be wasteful;
     // only the handful of open forest candidates need that expensive reading.
-    for (let radius = 0; radius <= maxRadius; radius++) {
+    for (let radius = 0; radius <= reach; radius++) {
         for (let oy = -radius; oy <= radius; oy++) {
             for (let ox = -radius; ox <= radius; ox++) {
                 if (Math.max(Math.abs(ox), Math.abs(oy)) !== radius) continue;
@@ -166,7 +172,10 @@ function findPlantingSite(origin, maxRadius = 60) {
                 if (capacity < 20) continue;
                 // reforestNearestForestTile only accepts a genuinely open stand
                 // (below 82% capacity), so search for the same gap here.
-                if (Number(geo.forestStock?.[index]) >= capacity * 0.80) continue;
+                if (Number(geo.forestStock?.[index]) >= capacity * FOREST_REFOREST_RATIO) continue;
+                // The founding keep and its yards can stand inside the stand's
+                // own clearing. Cuttings belong in open wood, never under a roof.
+                if (buildingAt(x, y)) continue;
                 const node = getResourceNodeAt(x, y);
                 if (!node?.forestStand?.forest) continue;
                 return { x, y };
@@ -1122,7 +1131,7 @@ class GroveAtelier extends BaseElement {
         button.textContent = "SENDING CUTTINGS…";
         this._setStatus(`The crown's planters are walking out from the court at ${court.x}, ${court.y}.`);
         try {
-            const site = findPlantingSite(court, 60);
+            const site = findPlantingSite(court);
             if (!site) {
                 this._setStatus("No restorable clearing with room under the canopy is within the crown's reach.");
                 return;

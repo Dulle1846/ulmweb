@@ -1,6 +1,7 @@
 # Infinite World 2.1 — Inventory, Target Architecture and Implementation Plan
 
-**Status:** Plan (Prompt 1). This order does not change runtime code.
+**Status:** Phase 1 is implemented in 3.117.0; phases 2 and later remain a plan.
+See §11 for the shipped scope, measured numbers and limits.
 **Base:** `ulmweb-branch`, commit `47be910`, game version 3.116.0.
 **Authority:** Binding basis for Prompt 2 and every later implementation phase.
 

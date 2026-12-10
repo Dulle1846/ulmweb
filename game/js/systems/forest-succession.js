@@ -34,6 +34,9 @@ const MAX_STEP_DAYS = 30;
 const EVENT_INTERVAL_DAYS = 140;
 const SPREAD_INTERVAL_DAYS = 12;
 const MAX_SPREAD_PER_PASS = 4;
+// A stand below this fill has room for a planting crew. The Grove Atelier's
+// search and the afforestation action share the rule instead of two literals.
+export const FOREST_REFOREST_RATIO = 0.82;
 // A mature wetland can hold thousands of active disturbance records. The
 // twelve-day spread pass used to sweep every one in a single tick; on the 4x
 // low-end profile that was a 44-86 ms task and the only remaining swamp
@@ -952,7 +955,7 @@ export function reforestNearestForestTile(originX, originY, radius = STEWARDSHIP
     if (!model || !geo) return { ok: false, reason: "No active forest geography" };
     const target = nearestForestTarget(geo, originX, originY, radius, (stand, x, y, index) => {
         const capacity = Number(geo.forestCapacity[index]) || 0;
-        return capacity >= 20 && Number(geo.forestStock[index]) < capacity * 0.82;
+        return capacity >= 20 && Number(geo.forestStock[index]) < capacity * FOREST_REFOREST_RATIO;
     });
     if (!target) return { ok: false, reason: "No restorable clearing within " + radius + " tiles" };
     const cost = { gold: 8, food: 5 };

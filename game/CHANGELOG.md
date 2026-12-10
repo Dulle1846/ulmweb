@@ -33,6 +33,13 @@ keep working with negative coordinates. Outside the old rectangle, deterministic
 - A pre-change save without a `frontier` field opens as a bounded island with a
   soft 32-tile edge; the legacy arrays stay exact.
 
+### Fixed
+- `SEND CUTTINGS TO THE WOOD` reaches the whole 176-tile start region and skips
+  built tiles, so a fresh inland realm can plant in its nearest open stand.
+  Its gap gate now matches the afforestation crew's 82% rule.
+- The browser terrain golden fixture covers the inland default; the unit test
+  and the E2E read the same world options.
+
 ### Measured
 - Near chunk bake at 2 samples/tile: 13.3–16.1 ms last, 22.9–23.8 ms average
   over 8 chunks on the cloud preview CPU.

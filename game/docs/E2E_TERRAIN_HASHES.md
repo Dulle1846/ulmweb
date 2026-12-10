@@ -1,6 +1,8 @@
 # Browser E2E terrain golden hashes
 
-The browser E2E uses the fixed seed `20261104` and the world options configured in `tests/browser/e2e.mjs`. It hashes the complete `heightMap`, `moistureMap`, `temperatureMap` and `explored` arrays before the rejected-import check.
+The browser E2E uses the fixed seed `20261104`, the forge default regional style (`inland`) and the world options configured in `tests/browser/e2e.mjs`. It hashes the complete `heightMap`, `moistureMap`, `temperatureMap` and `explored` arrays before the rejected-import check.
+
+When the forge default terrain style changes, the golden file must change with it. The unit test `browser terrain goldens match the current generator` in `tests/world/terrain-depth.test.js` reads the same file with the same `inland` shape, so a stale golden fails locally before CI.
 
 The expected values are committed in:
 
