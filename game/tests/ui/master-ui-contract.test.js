@@ -527,6 +527,18 @@ test("accessibility preferences are visible, persistent and applied as document 
   assert.ok(css.includes(".settings-accessibility"));
 });
 
+test("tabletop atlas has one persisted switch and a reload-safe apply path",async()=>{
+  const persistence=await readFile(new URL("js/core/persistence.js",root),"utf8");
+  const mapChrome=await readFile(new URL("js/presentation/map-chrome.js",root),"utf8");
+  assert.ok(html.includes('id="settings-tabletop-toggle"'),"the atlas needs a visible Options control");
+  assert.ok(persistence.includes("tabletopFinish: settings.tabletopFinish !== false"),"the setting must default on and persist an off value");
+  assert.ok(main.includes('getElementById("settings-tabletop-toggle")'),"the Options control must be bound");
+  assert.ok(mapChrome.includes("tabletopEnabled()"),"the chrome must use the shared switch, not a second predicate");
+  const resetForRun=main.match(/function resetForRun\(profile\)\{[\s\S]*?\n\}/)?.[0]||"";
+  assert.ok(resetForRun.includes("state.settings=settings"),"a new realm or load must publish display settings to the renderers");
+  assert.ok(resetForRun.includes("syncTabletopChrome()"),"a new realm or load must re-sync the atlas chrome");
+});
+
 test("panel navigation is a real tablist with arrow keys and restored focus",()=>{
   assert.ok(html.includes('<nav class="tabs" role="tablist"'),"information tabs need tablist semantics");
   for(const id of [0,1,2])assert.ok(html.includes('id="tab-'+id+'"')&&html.includes('role="tab"'),"tab "+id+" needs tab semantics");

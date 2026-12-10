@@ -4,7 +4,7 @@
 //  reads or writes simulation state beyond the display setting.
 // ═══════════════════════════════════════════════════════════════
 
-import { state } from '../core/state.js';
+import { tabletopEnabled } from './rendering/tabletop-palette.js';
 
 let chrome = null;
 let titleNode = null;
@@ -52,7 +52,7 @@ function buildChrome() {
     title.textContent = "THE TABLETOP ATLAS";
     const realm = document.createElement("span");
     realm.className = "atlas-cartouche__realm";
-    realm.textContent = "THE REALM OF ELDRIA";
+    realm.textContent = "ELDRIA";
     const rule = document.createElement("i");
     rule.className = "atlas-cartouche__rule";
     cartouche.append(kicker, title, rule, realm);
@@ -101,14 +101,16 @@ function buildChrome() {
 
 function realmLabel() {
     const stage = document.getElementById("stage-realm")?.textContent?.trim();
-    if (stage) return `THE REALM OF ${stage.toUpperCase()}`;
+    // The stage already names the realm. Prefixing it produced the duplicate
+    // "THE REALM OF NEW REALM" on every fresh map.
+    if (stage) return stage.toUpperCase();
     const brand = document.getElementById("kingdom-name")?.textContent?.trim();
-    return brand || "THE REALM OF ELDRIA";
+    return brand || "ELDRIA";
 }
 
 export function syncTabletopChrome() {
     if (!chrome && !buildChrome()) return false;
-    const enabled = state.settings?.tabletopFinish !== false;
+    const enabled = tabletopEnabled();
     chrome.hidden = !enabled;
     chrome.classList.toggle("is-on", enabled);
     document.body.classList.toggle("tabletop-atlas-on", enabled);

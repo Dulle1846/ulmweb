@@ -22,6 +22,23 @@ keep working with negative coordinates. Outside the old rectangle, deterministic
 32-tile chunks are baked from the world seed and chunk coordinates, with a
 32-tile blend at the old rim and a far tier that keeps only baked canvases.
 
+### Map style — Tabletop Atlas (Phase 8.0)
+
+The map can now read as a hand-drawn atlas sheet. **Options → Map style →
+Tabletop Atlas** is on by default: parchment ground, ink coastlines and contours,
+a framed sheet with title cartouche and legend, district building plans, inked
+roads, furrowed fields and cream-rimmed unit tokens. The switch is persisted
+with the other display options and never enters a save snapshot. Turning it off
+restores the previous green map and removes the frame, cartouche and legend;
+that off state now survives a reload and a new realm.
+
+The finish is a presentation layer over the shipped bake. The cached contour
+plate is bounded at 1024 px, skipped below 85% render scale, and fades out by
+rooftop zoom so the settlement object kit stays legible. No gameplay,
+generation, save or simulation rule changed. See
+`docs/INFINITE_WORLD_ARCHITECTURE.md` §4 and
+`artifacts/tabletop-atlas-8.0/README.md` for the files, stills and measurements.
+
 ### Changed
 - The forge shows **ENDLESS START REGION · SEEDED CORE** and a regional style
   instead of a world shape. The 128–576 size selector is gone.
@@ -51,7 +68,7 @@ keep working with negative coordinates. Outside the old rectangle, deterministic
 
 ### Phase 2 — frontier art parity (same release line)
 
-The frontier now renders through the authored Tabletop Atlas pass instead of a
+The frontier now renders through the authored frontier art pass instead of a
 separate stipple. The shared decoration pass draws the same forest floor,
 understorey, canopy LOD, grass, rocks, shore props and shadows outside the old
 rectangle; a seasonal face and the bilinear biome tint are baked into the chunk

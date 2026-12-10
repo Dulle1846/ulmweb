@@ -42,10 +42,14 @@ function createInitialState() {
 }
 export const state=createInitialState();
 export function resetState() {
+    // Display settings are outside the realm lifecycle. A reset replaces the
+    // world, not the player's saved options, and the renderers read this mirror.
+    const preservedSettings=state.settings;
     const nextWorldEpoch=(state.worldEpoch||0)+1;
     const fresh=createInitialState();
     for(const key of Object.keys(state))delete state[key];
     Object.assign(state,fresh);
     state.worldEpoch=nextWorldEpoch;
+    if(preservedSettings!==undefined)state.settings=preservedSettings;
     return state;
 }

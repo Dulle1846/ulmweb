@@ -14,7 +14,8 @@ It paints the shipped terrain bake as a hand-drawn atlas sheet:
 
 Turning the switch off restores the previous green map and removes the frame,
 cartouche and legend. The setting is persisted with the other display options
-and never enters a save snapshot.
+and never enters a save snapshot. An explicit off survives a reload and a new
+realm; the frame and the terrain plate read the same switch.
 
 ## Files
 
@@ -32,14 +33,17 @@ and never enters a save snapshot.
 
 ## Stills
 
-All stills are real browser captures from the preview build, 608 × 716 CSS px,
-DPR 1, render scale 100%, simulation paused so the event toast cannot cover the
-map.
+The world, region, settlement and legacy stills are real browser captures from
+the preview build, 608 × 716 CSS px, DPR 1, render scale 100%, simulation
+paused so the event toast cannot cover the map. The low-end still is 600 × 900,
+DPR 2, render scale 70.
 
 - `world-zoom.png` — landscape zoom 0.18: parchment terrain, contours, frame,
   cartouche, legend, settlement tokens.
 - `region-zoom.png` — region zoom 0.30: district plans, roads, fields, units.
-- `settlement-zoom.png` — rooftop zoom 0.95: keep, houses, towers, tokens.
+- `settlement-zoom.png` — rooftop zoom 0.95: keep, houses, towers, tokens. The
+  landscape plate is skipped above 0.88, so the object kit and paper grain stay
+  legible instead of washing the town into beige.
 - `low-end-600x900.png` — 600 × 900, DPR 2, 4× CPU, Canvas2D, render scale 70.
 - `legacy-off.png` — the same camera with the setting off: previous green map,
   no frame, cartouche or legend.
@@ -58,11 +62,14 @@ a drag pan and a second wheel step.
 The finish adds **no measurable p95** (0.1 ms difference). The shared cloud
 browser's own baseline is above the documented 55 ms budget even with the
 feature off, so the absolute budget could not be confirmed in that environment.
-The repository's documented low-end gate remains the canonical measurement.
+The canonical repository low-end gate (600 × 900, DPR 2, 4× CPU, render scale
+70, plate skipped) passed at **33 ms p95 / 0 long tasks** in CI. That gate does
+not cover the 100% plate path; the table above is its only full-plate sample.
 
 At render scale below 85% the contour plate is skipped by design; the CSS paper
-layer, frame, roads, fields, buildings and unit tokens remain. At 100% the full
-plate is drawn. This is the low-end detail degradation, not a dropped frame.
+layer, frame, roads, fields, buildings and unit tokens remain. At 100% the plate
+runs through region zoom and is skipped above 0.88. This is the low-end detail
+degradation, not a dropped frame.
 
 ## Scope
 

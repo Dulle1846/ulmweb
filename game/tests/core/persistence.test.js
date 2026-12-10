@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
     createLocalProfile,getActiveProfile,selectLocalProfile,listLocalProfiles,
-    writeLocalSave,readLocalSave,loadSettings,saveSettings,
+    writeLocalSave,readLocalSave,loadSettings,saveSettings,normalizeSettings,
     migrateSaveEnvelope,SAVE_VERSION
 } from "../../js/core/persistence.js";
 
@@ -41,6 +41,15 @@ function installQuotaStorage(limit) {
 function legacyEnvelope(profileId, snapshot, version) {
     return JSON.stringify({version, savedAt:"2025-01-01T00:00:00.000Z", profileId, snapshot});
 }
+
+test("tabletop atlas defaults on and persists an explicit off",()=>{
+    installStorage();
+    assert.equal(normalizeSettings({}).tabletopFinish,true);
+    assert.equal(normalizeSettings({tabletopFinish:false}).tabletopFinish,false);
+    assert.equal(loadSettings().tabletopFinish,true);
+    saveSettings({...loadSettings(),tabletopFinish:false});
+    assert.equal(loadSettings().tabletopFinish,false);
+});
 
 test("local profiles are separate and the active profile is selected",()=>{
     installStorage();

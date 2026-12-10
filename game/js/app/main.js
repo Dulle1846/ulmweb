@@ -643,6 +643,10 @@ function resetForRun(profile){
     state.zoom=1;state.zoomTarget=1;state.zoomLevel=3;
     state.timeOfDay=settings.timeOfDay;
     applyPerformanceSettings();
+    // A start or load calls resetState, which now preserves the display
+    // settings, but the atlas chrome is DOM and must be re-synced to them.
+    state.settings=settings;
+    syncTabletopChrome();
 }
 
 function readWorldOptions(){

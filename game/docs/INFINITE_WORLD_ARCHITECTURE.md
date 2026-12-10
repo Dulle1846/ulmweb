@@ -1,11 +1,12 @@
 # Infinite World 2.1 — Inventory, Target Architecture and Implementation Plan
 
 **Status:** Prompt 1 (this document) is complete. Phase 0 is this file. Phase 1 and
-the Phase 2 frontier art/verification pass are shipped in 3.117.0 at runtime commit
-`2e529b3`. See §11 and §12 for the shipped scope, measured numbers and limits.
-Phases 3–8 remain the plan.
-**Base:** `ulmweb-branch`, commit `47be910`, game version 3.116.0; current runtime
-head `2e529b3`.
+the Phase 2 frontier art/verification pass are shipped in 3.117.0 at feature commit
+`2e529b3`. Phase 8.0 **Tabletop Atlas** shipped 2026-12-10; see §4 and §12 for
+the shipped scope, measured numbers and limits. Phases 3–7 and Phase 8 proper
+remain the plan.
+**Base:** `ulmweb-branch`, commit `47be910`, game version 3.116.0; the live
+`/version.json` is the current runtime head.
 **Authority:** Binding basis for Prompt 2 and every later implementation phase.
 
 ## 0. Result
@@ -952,7 +953,9 @@ Status: shipped on `ulmweb-branch`. The finish runs on the existing legacy bake;
 no chunk engine, generation, save or simulation change was made.
 **Setting:** visible **Tabletop Atlas** switch in **Options → Map style**, on by
 default. Turning it off restores the previous map and removes the frame,
-cartouche and legend. The setting is persisted with the other display options.
+cartouche and legend. The setting is persisted with the other display options;
+an explicit off survives a reload and a new realm, and the frame and the plate
+read one switch.
 **Files:** `js/presentation/rendering/tabletop-palette.js` (palette and switch),
 `js/presentation/rendering/tabletop-finish.js` (cached contour/coast plate, bounded
 at 1024 px), `js/presentation/map-chrome.js` (frame, cartouche, legend, CSS paper
@@ -962,15 +965,18 @@ order, inked roads, furrowed fields), `js/presentation/rendering/entities.js`
 courses and eaves), `index.html` (Options row), `js/core/persistence.js`
 (persisted setting).
 **Evidence:** `artifacts/tabletop-atlas-8.0/` with `world-zoom.png`,
-`region-zoom.png`, `settlement-zoom.png`, `low-end-600x900.png` and `README.md`.
-**Measured:** 600 × 900, DPR 2, 4× CPU, Canvas2D, render scale 70: finish-on
-p95 66.7 ms / 22 long tasks; finish-off p95 66.6 ms / 13 long tasks. The shared
-cloud browser baseline is above 55 ms even with the feature off, so the finish
-adds no measurable p95; the repository's documented low-end gate remains the
-canonical budget.
+`region-zoom.png`, `settlement-zoom.png`, `low-end-600x900.png`,
+`legacy-off.png` and `README.md`.
+**Measured:** the canonical repository low-end gate passed at 33 ms p95 / 0 long
+tasks (600 × 900, DPR 2, 4× CPU, Canvas2D, render scale 70, plate skipped). A
+separate shared-cloud sample at 100% plate: finish-on p95 66.7 ms / 22 long
+tasks; finish-off p95 66.6 ms / 13 long tasks. That shared browser's baseline is
+above 55 ms even with the feature off, so the finish adds no measurable p95; the
+repository gate remains the canonical budget.
 **Degradation:** below 85% render scale the contour plate is skipped; the CSS
 paper layer, frame, roads, fields, buildings and unit tokens remain. At 100% the
-full plate is drawn. No control is clipped at either zoom.
+plate runs through region zoom and fades to zero by 0.88, so the rooftop object
+kit stays legible. No control is clipped at either zoom.
 **Done when:** the slice renders at 600 × 900, the settlement reads as one kit,
 the old look remains behind the setting, and the evidence above is committed.
 No frontier change in this slice; the chunk path adopts the finish in Phase 8

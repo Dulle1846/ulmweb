@@ -180,7 +180,10 @@ export function drawTabletopFinish(ctx, canvas, camera, zoom) {
     // render scale the player has already asked for a lighter frame, so the
     // sheet degrades to the CSS paper layer and the live object kit instead of
     // spending the whole budget on one full-screen image blend.
-    const plateAllowed = (Number(state.renderScale) || 1) >= 0.85;
+    // Above settlement range the live object kit, terrain detail and paper
+    // grain own the sheet; keeping a landscape plate there washed the town into
+    // beige. The plate stops before the rooftop handoff.
+    const plateAllowed = (Number(state.renderScale) || 1) >= 0.85 && zoom < 0.88;
     const tc = state.terrainCanvas;
     const finish = plateAllowed ? ensurePlate() : null;
 
@@ -206,17 +209,19 @@ export function drawTabletopFinish(ctx, canvas, camera, zoom) {
         }
     }
 
+    const plateAlpha = Math.max(0, Math.min(1, (0.88 - zoom) / 0.33));
+
     ctx.save();
     ctx.imageSmoothingEnabled = true;
     // The baked plate covers the legacy core. Frontier ground is an endless
     // procedural field, so it keeps the CSS paper layer and object kit now and
     // will receive its own ink plate when the chunk engine lands; the player
     // never sees a hard change of sheet at the old edge.
-    if (plateAllowed && sw > 0 && sh > 0) {
+    if (plateAlpha > 0.01 && plateAllowed && sw > 0 && sh > 0) {
         // The plate is a landscape-scale drawing. At rooftop range its 4-tile
-        // pixels would blur the whole town into beige, so fade it out and let
-        // the live object kit, terrain detail and paper grain carry the sheet.
-        const plateAlpha = Math.max(0.22, Math.min(1, 1 - (zoom - 0.55) * 0.42));
+        // pixels would blur the whole town into beige, so it fades to zero by
+        // 0.88 and the live object kit, terrain detail and paper grain carry
+        // the sheet.
         // Source-over, not multiply: a full-screen multiply blend on a software
         // canvas is the single most expensive part of the finish. The plate is
         // already translucent, so the terrain still reads through it.
