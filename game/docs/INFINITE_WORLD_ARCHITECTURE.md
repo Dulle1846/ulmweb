@@ -1,12 +1,11 @@
 # Infinite World 2.1 — Inventory, Target Architecture and Implementation Plan
 
-**Status:** Prompt 1 (this document) is complete. Phase 0 is this file. Phase 1 and
-the Phase 2 frontier art/verification pass are shipped in 3.117.0 at feature commit
-`2e529b3`. Phase 8.0 **Tabletop Atlas** shipped 2026-12-10; see §4 and §12 for
-the shipped scope, measured numbers and limits. Phases 3–7 and Phase 8 proper
-remain the plan.
-**Base:** `ulmweb-branch`, commit `47be910`, game version 3.116.0; the live
-`/version.json` is the current runtime head.
+**Status:** Prompt 1 (this document) is complete. Phase 0 is this file. Phase 1,
+the Phase 2 frontier art/verification pass and Phase 8.0 **Tabletop Atlas** are
+shipped in 3.117.0; the live `/version.json` is authoritative for the current
+runtime head. See §4 and §12 for the shipped scope, measured numbers and limits.
+Phases 3–7 and Phase 8 proper remain the plan.
+**Base:** `ulmweb-branch`, commit `bbcc802`, game version 3.117.0.
 **Authority:** Binding basis for Prompt 2 and every later implementation phase.
 
 ## 0. Result
@@ -782,7 +781,7 @@ A calm frame in screen space, not world space:
 
 | File | Task |
 |---|---|
-| `js/presentation/rendering/tabletop-finish.js` | **8.0 shipped:** legacy-bake plate; later: layers 1–7 per chunk and LOD |
+| `js/presentation/rendering/tabletop-finish.js` | **8.0 shipped:** legacy-bake plate, reused as a Canvas compositor layer; later: layers 1–7 per chunk and LOD |
 | `js/presentation/rendering/tabletop-props.js` | object kit: roofs, walls, roads, fields, market stalls, docks, carts and units (8.0 ships the kit inside `renderer.js`, `entities.js` and `building-art.js`) |
 | `js/presentation/map-chrome.js` | **8.0 shipped:** frame, cartouche, legend, CSS paper layer; later: compass, scale bar, grid |
 | `js/presentation/rendering/tabletop-palette.js` | **8.0 shipped:** shared ink/paper/material palette; later: 14 climate tables |
@@ -942,8 +941,9 @@ save/load round trip with 200 chunk deltas is exact.
 
 **Goal:** the whole map reads as a hand-painted tabletop sheet.
 **Files:** see 4.8.
-**Tests:** `tests/browser/tabletop-atlas.mjs`,
-`tests/rendering/tabletop-finish.test.js`.
+**Tests:** `tests/core/tabletop-atlas.test.js`,
+`tests/core/persistence.test.js`, `tests/ui/master-ui-contract.test.js`,
+`tests/browser/e2e.mjs`.
 **Risk:** performance and readability. Mitigation: bake-only, LOD, budget, visual
 review at 600 × 900.
 **Done when:** the contact sheet, player still, before/after and budget proof exist.
@@ -958,7 +958,8 @@ an explicit off survives a reload and a new realm, and the frame and the plate
 read one switch.
 **Files:** `js/presentation/rendering/tabletop-palette.js` (palette and switch),
 `js/presentation/rendering/tabletop-finish.js` (cached contour/coast plate, bounded
-at 1024 px), `js/presentation/map-chrome.js` (frame, cartouche, legend, CSS paper
+at 1024 px and reused as a Canvas compositor layer),
+`js/presentation/map-chrome.js` (frame, cartouche, legend, CSS paper
 layer), `css/tabletop-atlas.css`, `js/presentation/rendering/renderer.js` (draw
 order, inked roads, furrowed fields), `js/presentation/rendering/entities.js`
 (district plans, unit tokens), `js/presentation/rendering/building-art.js` (roof
@@ -968,11 +969,12 @@ courses and eaves), `index.html` (Options row), `js/core/persistence.js`
 `region-zoom.png`, `settlement-zoom.png`, `low-end-600x900.png`,
 `legacy-off.png` and `README.md`.
 **Measured:** the canonical repository low-end gate passed at 33 ms p95 / 0 long
-tasks (600 × 900, DPR 2, 4× CPU, Canvas2D, render scale 70, plate skipped). A
-separate shared-cloud sample at 100% plate: finish-on p95 66.7 ms / 22 long
-tasks; finish-off p95 66.6 ms / 13 long tasks. That shared browser's baseline is
-above 55 ms even with the feature off, so the finish adds no measurable p95; the
-repository gate remains the canonical budget.
+tasks (600 × 900, DPR 2, 4× CPU, Canvas2D, render scale 70, plate skipped). The
+default 100% path was sampled in the same shared cloud browser with the feature
+on and off: finish-on p95 16.8 ms / 1 long task (257 ms max); finish-off p95
+16.8 ms / 0 long tasks. The cached plate layer adds no measurable p95, and the
+100% path is inside the 55 ms budget in that browser. The canonical 70% gate
+remains the CI budget.
 **Degradation:** below 85% render scale the contour plate is skipped; the CSS
 paper layer, frame, roads, fields, buildings and unit tokens remain. At 100% the
 plate runs through region zoom and fades to zero by 0.88, so the rooftop object

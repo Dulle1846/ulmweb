@@ -2,15 +2,15 @@
 export const SPEC_COVERAGE = Object.freeze({
   "version": 2,
   "generatedBy": "scripts/spec-audit.mjs",
-  "commit": "34f6c36e14fa16ff5b1bec9f34ea674e3c243ecd",
+  "commit": "bbcc80253e95c3cc0d50507c373ff6050d05014b",
   "sourceState": "working-tree-on-base",
-  "sourceHash": "fbdc77701782c212616ea477e2a7bcf9ef690e966b9456bcaff0fe61f39df6a7",
-  "generatedAt": "2026-12-10T14:34:26.619Z",
+  "sourceHash": "8609ceca3722997651ca9a584f9499e1b5da42a6883c5a3d16885d14427df758",
+  "generatedAt": "2026-12-10T15:19:12.318Z",
   "totals": {
-    "total": 1881,
-    "implemented": 1881,
+    "total": 1886,
+    "implemented": 1886,
     "open": 0,
-    "sections": 52
+    "sections": 53
   },
   "nextSection": null,
   "collisions": [
@@ -767,6 +767,14 @@ export const SPEC_COVERAGE = Object.freeze({
       "implemented": 6,
       "open": 0,
       "source": "system registry"
+    },
+    {
+      "id": "8.0",
+      "title": "Tabletop Atlas",
+      "total": 5,
+      "implemented": 5,
+      "open": 0,
+      "source": "docs/INFINITE_WORLD_ARCHITECTURE.md"
     }
   ],
   "openPoints": []

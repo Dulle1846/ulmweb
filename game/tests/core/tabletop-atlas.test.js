@@ -18,6 +18,8 @@ test("tabletop finish defaults on, switches off, and survives a realm reset",()=
         state.settings={tabletopFinish:true};
         assert.equal(tabletopEnabled(),true);
         assert.equal(TABLETOP.paper,"#f0e2c4");
+        assert.deepEqual(TABLETOP.plate.land,[232,216,181],"the shared palette must own the plate land tone");
+        assert.equal(TABLETOP.plate.landAlpha,156,"the shared palette must own the plate land alpha");
     }finally{
         state.settings=previous;
     }

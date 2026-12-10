@@ -3,6 +3,21 @@
    The chrome is a sheet border above the canvas, not a second HUD.
    ═══════════════════════════════════════════════════════════════ */
 
+.tabletop-plate-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    display: none;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    background-position: 0 0;
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    transform-origin: 0 0;
+    will-change: opacity, transform;
+}
+
 .tabletop-atlas-chrome {
     position: absolute;
     inset: 0;

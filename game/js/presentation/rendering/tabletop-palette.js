@@ -8,23 +8,32 @@ import { state } from '../../core/state.js';
 
 export const TABLETOP = Object.freeze({
     paper: "#f0e2c4",
-    paperDeep: "#ddc79e",
-    paperShade: "#c7ad80",
     ink: "#3c3122",
     inkSoft: "rgba(60, 49, 34, 0.55)",
     inkFaint: "rgba(60, 49, 34, 0.28)",
-    coastInk: "#4a4130",
-    water: "#a9c1bb",
-    waterInk: "#557170",
-    forest: "#6f8755",
-    highland: "#8a7657",
-    field: "#c9a95e",
-    fieldInk: "#5c4a2c",
     roadDirt: "#d8bb8c",
     roadGravel: "#d2c3a4",
     roadStone: "#bab09a",
     roadEdge: "#5b4932",
     roofInk: "#5a382b",
+    // The cached contour plate is the one place that mixes parchment, sea,
+    // contour ink, hatch ink and coast ink per pixel. Keep those tones here so
+    // the shared palette, not a second literal table, owns the sheet.
+    plate: Object.freeze({
+        land: Object.freeze([232, 216, 181]),
+        sea: Object.freeze([172, 194, 188]),
+        contour: Object.freeze([94, 78, 55]),
+        hatch: Object.freeze([108, 88, 61]),
+        coastLand: Object.freeze([58, 48, 34]),
+        coastSea: Object.freeze([52, 58, 55]),
+        wave: Object.freeze([96, 122, 121]),
+        landAlpha: 156,
+        seaAlpha: 148,
+        contourAlpha: 208,
+        hatchAlpha: 58,
+        coastAlpha: 238,
+        waveAlpha: 104,
+    }),
 });
 
 // Presentation-only switch. The setting is persisted with the rest of the

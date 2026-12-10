@@ -1,13 +1,14 @@
 // ═══════════════════════════════════════════════════════════════
 //  TABLETOP FINISH — the atlas sheet over the shipped terrain bake
 //  One cached, bounded plate carries parchment, ink coastlines,
-//  contours and watercolour water. The live pass draws one cropped
-//  image; the paper tint and grain are a CSS layer. It allocates nothing.
+//  contours and watercolour water. The Canvas path reuses it as a CSS
+//  compositor layer between the cached terrain and the game canvas; the
+//  WebGL path draws one cropped image. The paper tint and grain are CSS.
 // ═══════════════════════════════════════════════════════════════
 
 import { CELL } from '../../core/config.js';
 import { state } from '../../core/state.js';
-import { tabletopEnabled } from './tabletop-palette.js';
+import { TABLETOP, tabletopEnabled } from './tabletop-palette.js';
 
 const PLATE_MAX = 1024;
 
@@ -22,12 +23,8 @@ let plateSea = null;
 let finishBuilds = 0;
 let finishDraws = 0;
 let plateDraws = 0;
-
-export function invalidateTabletopFinish() {
-    plate = null;
-    plateSeed = null;
-    plateVersion = null;
-}
+let plateLayer = null;
+let plateLayerPlate = null;
 
 export function tabletopFinishStatsForTest() {
     return { builds: finishBuilds, draws: finishDraws, plateDraws, width: plate?.width || 0, height: plate?.height || 0 };
@@ -63,6 +60,11 @@ function buildPlate() {
     const sea = Number.isFinite(Number(state.seaLevel)) ? Number(state.seaLevel) : 0.33;
     const xStep = tc.width / width;
     const yStep = tc.height / height;
+    const {
+        land: landTone, sea: seaTone, contour: contourTone, hatch: hatchTone,
+        coastLand: coastLandTone, coastSea: coastSeaTone, wave: waveTone,
+        landAlpha, seaAlpha, contourAlpha, hatchAlpha, coastAlpha, waveAlpha
+    } = TABLETOP.plate;
 
     for (let y = 0; y < height; y++) {
         const ty = Math.min(hh - 1, Math.floor((y + 0.5) * yStep));
@@ -88,10 +90,10 @@ function buildPlate() {
             // Parchment sheet and watercolour basin. The plate is translucent
             // and drawn source-over, so the original biome colour still supplies
             // the local hue while the paper supplies the warm atlas cast.
-            let r = land ? 232 : 172;
-            let g = land ? 216 : 194;
-            let b = land ? 181 : 188;
-            let a = land ? 156 : 148;
+            let r = land ? landTone[0] : seaTone[0];
+            let g = land ? landTone[1] : seaTone[1];
+            let b = land ? landTone[2] : seaTone[2];
+            let a = land ? landAlpha : seaAlpha;
 
             const grain = (hash2(x, y) % 17) - 8;
             r += grain;
@@ -109,7 +111,7 @@ function buildPlate() {
                 // drift, a standard mark on painted sea charts.
                 const wave = (y + Math.round(Math.sin(x * 0.09) * 3)) % 11;
                 if (wave === 0 && x % 7 < 4) {
-                    r = 96; g = 122; b = 121; a = 104;
+                    r = waveTone[0]; g = waveTone[1]; b = waveTone[2]; a = waveAlpha;
                 }
             } else {
                 // Contours every 1/60 of the height field. Comparing the band
@@ -119,21 +121,19 @@ function buildPlate() {
                 const bandL = Math.floor(hL * 60);
                 const bandU = Math.floor(hU * 60);
                 if (band !== bandL || band !== bandU) {
-                    r = 94; g = 78; b = 55; a = 208;
+                    r = contourTone[0]; g = contourTone[1]; b = contourTone[2]; a = contourAlpha;
                 }
                 // Short hatch marks on the steeper faces. They are sparser than
                 // the contours so hills read as relief, not as noise.
                 const rise = (h - hL) * 0.5 + (h - hU) * 0.5;
                 if (rise > 0.0045 && ((x + y * 2) % 5) < 2) {
-                    r = 108; g = 88; b = 61; a = 58;
+                    r = hatchTone[0]; g = hatchTone[1]; b = hatchTone[2]; a = hatchAlpha;
                 }
             }
 
             if (coast) {
-                r = land ? 58 : 52;
-                g = land ? 48 : 58;
-                b = land ? 34 : 55;
-                a = 238;
+                const coastTone = land ? coastLandTone : coastSeaTone;
+                r = coastTone[0]; g = coastTone[1]; b = coastTone[2]; a = coastAlpha;
             }
 
             const i = (y * width + x) * 4;
@@ -174,8 +174,34 @@ function ensurePlate() {
     return plate;
 }
 
+function ensurePlateLayer(finish) {
+    const canvas = state.canvas;
+    const parent = canvas?.parentElement;
+    if (!canvas || !parent) return null;
+    if (!plateLayer) {
+        plateLayer = document.createElement("div");
+        plateLayer.className = "tabletop-plate-layer";
+        plateLayer.setAttribute("aria-hidden", "true");
+    }
+    if (plateLayer.parentElement !== parent || plateLayer.nextElementSibling !== canvas) {
+        parent.insertBefore(plateLayer, canvas);
+    }
+    if (plateLayerPlate !== finish) {
+        plateLayer.style.backgroundImage = `url("${finish.toDataURL("image/png")}")`;
+        plateLayerPlate = finish;
+    }
+    return plateLayer;
+}
+
+function hidePlateLayer() {
+    if (plateLayer) plateLayer.style.display = "none";
+}
+
 export function drawTabletopFinish(ctx, canvas, camera, zoom) {
-    if (!tabletopEnabled() || !canvas) return false;
+    if (!tabletopEnabled() || !canvas) {
+        hidePlateLayer();
+        return false;
+    }
     // The contour plate is the expensive part of the finish. At a reduced
     // render scale the player has already asked for a lighter frame, so the
     // sheet degrades to the CSS paper layer and the live object kit instead of
@@ -186,6 +212,28 @@ export function drawTabletopFinish(ctx, canvas, camera, zoom) {
     const plateAllowed = (Number(state.renderScale) || 1) >= 0.85 && zoom < 0.88;
     const tc = state.terrainCanvas;
     const finish = plateAllowed ? ensurePlate() : null;
+    const plateAlpha = Math.max(0, Math.min(1, (0.88 - zoom) / 0.33));
+
+    // In the Canvas path the baked terrain is already a cached DOM layer
+    // below the game canvas. Put the plate on its own compositor layer
+    // between them: the plate stays above the terrain detail and below every
+    // road, field and entity, but the per-frame full-screen alpha blend is
+    // gone. The WebGL path still draws the cropped plate on the game canvas.
+    if (finish && plateAlpha > 0.01 && state.terrainMode === "canvas"
+        && state.terrainCanvasEl && state.terrainCanvasEl.style.opacity !== "0") {
+        const layer = ensurePlateLayer(finish);
+        if (layer) {
+            const terrain = state.terrainCanvasEl;
+            layer.style.display = "block";
+            layer.style.opacity = String(plateAlpha * 0.82);
+            layer.style.transform = terrain.style.transform || "none";
+            layer.style.transformOrigin = terrain.style.transformOrigin || "0 0";
+            plateDraws += 1;
+            finishDraws += 1;
+            return true;
+        }
+    }
+    hidePlateLayer();
 
     const res = Number(state.terrainResolution) || 1;
     const pxPerWorld = CELL * zoom;
@@ -209,8 +257,6 @@ export function drawTabletopFinish(ctx, canvas, camera, zoom) {
         }
     }
 
-    const plateAlpha = Math.max(0, Math.min(1, (0.88 - zoom) / 0.33));
-
     ctx.save();
     ctx.imageSmoothingEnabled = true;
     // The baked plate covers the legacy core. Frontier ground is an endless
@@ -232,10 +278,10 @@ export function drawTabletopFinish(ctx, canvas, camera, zoom) {
         plateDraws += 1;
     }
 
-    // The paper tint and grain are a CSS layer over the map (map-chrome.js),
-    // so the canvas path only pays for the contour plate. At a reduced render
-    // scale the plate is skipped entirely; the sheet, frame and object kit
-    // remain, and the low-end frame budget stays free of a full-screen blend.
+    // The paper tint and grain are a CSS layer over the map (map-chrome.js).
+    // In Canvas mode the plate is a cached compositor layer; in WebGL mode
+    // this path draws one cropped image. At a reduced render scale the plate
+    // is skipped entirely; the sheet, frame and object kit remain.
     ctx.restore();
     finishDraws += 1;
     return true;

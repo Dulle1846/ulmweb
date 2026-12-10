@@ -326,7 +326,8 @@ export function drawWorld() {
     // ── Terrain ──────────────────────────────────────────────
     drawTerrain(ctx);
     // The atlas sheet sits on the shipped bake, above terrain detail and below
-    // every road, field and entity. One cropped cached plate per frame.
+    // every road, field and entity. Canvas mode reuses a cached plate layer;
+    // WebGL mode draws one cropped plate.
     drawTabletopFinish(ctx, canvas, camera, zoom);
     drawRoadNetwork(ctx,zoom,camera,canvas);
     drawFieldPatches(ctx,zoom,camera,canvas);

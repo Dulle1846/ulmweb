@@ -22,7 +22,7 @@ realm; the frame and the terrain plate read the same switch.
 | File | Role |
 |---|---|
 | `game/js/presentation/rendering/tabletop-palette.js` | shared ink/paper/road/field palette and the display switch |
-| `game/js/presentation/rendering/tabletop-finish.js` | cached contour/coast plate over the legacy bake; bounded at 1024 px |
+| `game/js/presentation/rendering/tabletop-finish.js` | cached contour/coast plate over the legacy bake; bounded at 1024 px and reused as a Canvas compositor layer |
 | `game/js/presentation/map-chrome.js` | frame, cartouche, legend and CSS paper layer |
 | `game/css/tabletop-atlas.css` | atlas chrome and paper texture |
 | `game/js/presentation/rendering/renderer.js` | finish draw order, inked roads, furrowed fields |
@@ -51,20 +51,24 @@ DPR 2, render scale 70.
 ## Low-end measurement
 
 Measured in the shared cloud browser with a real 600 × 900 viewport, DPR 2,
-4× CPU throttle, Canvas2D and render scale 70. The window includes a wheel zoom,
-a drag pan and a second wheel step.
+4× CPU throttle, Canvas2D and the default render scale 100. The window includes
+a wheel zoom, a drag pan and a second wheel step. The same browser and the same
+window were sampled with the feature on and off. The on sample drew the plate
+layer on every finish draw; the off sample drew none.
 
-| Run | p50 | p95 | p99 | Long tasks |
-|---|---:|---:|---:|---:|
-| Tabletop Atlas on | 33.3 ms | 66.7 ms | 100.0 ms | 22 |
-| Tabletop Atlas off | 33.3 ms | 66.6 ms | 99.9 ms | 13 |
+| Run | p50 | p95 | p99 | Long tasks | Max long task |
+|---|---:|---:|---:|---:|---:|
+| Tabletop Atlas on | 16.7 ms | 16.8 ms | 33.4 ms | 1 | 257 ms |
+| Tabletop Atlas off | 16.7 ms | 16.8 ms | 33.2 ms | 0 | 0 ms |
 
-The finish adds **no measurable p95** (0.1 ms difference). The shared cloud
-browser's own baseline is above the documented 55 ms budget even with the
-feature off, so the absolute budget could not be confirmed in that environment.
-The canonical repository low-end gate (600 × 900, DPR 2, 4× CPU, render scale
-70, plate skipped) passed at **33 ms p95 / 0 long tasks** in CI. That gate does
-not cover the 100% plate path; the table above is its only full-plate sample.
+The cached plate layer adds **no measurable p95** (0.0 ms difference). The
+default 100% path is inside the documented 55 ms p95 budget in this shared
+browser. The on window recorded one 257 ms long task and the off window recorded
+none; the p95 gate is unaffected. The canonical repository low-end gate
+(600 × 900, DPR 2, 4× CPU, render scale 70, plate skipped) remains **33 ms p95 /
+0 long tasks** in CI. The table above is the default 100% path; the 70% gate is
+the reduced-scale path. This is a same-browser comparison, not a hardware
+guarantee.
 
 At render scale below 85% the contour plate is skipped by design; the CSS paper
 layer, frame, roads, fields, buildings and unit tokens remain. At 100% the plate

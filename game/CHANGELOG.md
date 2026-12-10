@@ -5,7 +5,7 @@
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
-**Last repository verification:** 2026-12-09 (UTC)
+**Last repository verification:** 2026-12-10 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and authenticated CI links; the browser gate may name an earlier runtime head on a docs-only push.
 
@@ -34,10 +34,18 @@ that off state now survives a reload and a new realm.
 
 The finish is a presentation layer over the shipped bake. The cached contour
 plate is bounded at 1024 px, skipped below 85% render scale, and fades out by
-rooftop zoom so the settlement object kit stays legible. No gameplay,
-generation, save or simulation rule changed. See
-`docs/INFINITE_WORLD_ARCHITECTURE.md` §4 and
+rooftop zoom so the settlement object kit stays legible. In Canvas mode it is
+reused as a compositor layer between the cached terrain and the game canvas;
+in WebGL mode it is one cropped draw. No gameplay, generation, save or
+simulation rule changed. See `docs/INFINITE_WORLD_ARCHITECTURE.md` §4 and
 `artifacts/tabletop-atlas-8.0/README.md` for the files, stills and measurements.
+
+**Measured:** the canonical low-end gate passed at 33 ms p95 / 0 long tasks
+(600 × 900, DPR 2, 4× CPU, Canvas2D, render scale 70). The default 100% path
+was sampled in the same shared cloud browser with the feature on and off:
+16.8 ms p95 / 1 long task on, 16.8 ms p95 / 0 long tasks off. The cached plate
+layer adds no measurable p95; the 100% path is inside the 55 ms budget, and
+the 70% gate remains the canonical CI budget.
 
 ### Changed
 - The forge shows **ENDLESS START REGION · SEEDED CORE** and a regional style

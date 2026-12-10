@@ -1196,6 +1196,38 @@ const SYSTEM_SPECS = [
     ], {
         consumers: [{ file: "js/presentation/ai-chronicle-panel.js", symbol: "renderAiChroniclePanel", role: "history" }, { file: "js/core/save-migrations.js", symbol: "migrateSaveSnapshot", role: "persistence" }],
         tests: ["tests/systems/ai-chronicle.test.js"]
+    }),
+    section("8.0", "Tabletop Atlas", [
+        { id: "8.0.1", label: "Visible Tabletop Atlas switch defaults on, persists an explicit off and survives reload/new realm", evidence: [
+            { file: "js/core/persistence.js", symbol: "tabletopFinish: settings.tabletopFinish !== false" },
+            { file: "js/app/main.js", symbol: "settings-tabletop-toggle" },
+            { file: "js/presentation/rendering/tabletop-palette.js", symbol: "tabletopEnabled" }
+        ], tests: ["tests/core/persistence.test.js", "tests/core/tabletop-atlas.test.js", "tests/ui/master-ui-contract.test.js", "tests/browser/e2e.mjs"] },
+        { id: "8.0.2", label: "One cached, bounded contour plate over the shipped bake, skipped below 85% render scale and above 0.88 zoom", evidence: [
+            { file: "js/presentation/rendering/tabletop-finish.js", symbol: "drawTabletopFinish" },
+            { file: "js/presentation/rendering/tabletop-finish.js", symbol: "buildPlate" }
+        ], tests: ["tests/core/tabletop-atlas.test.js", "tests/browser/e2e.mjs"] },
+        { id: "8.0.3", label: "The shared palette owns the paper, ink, road, field, roof and plate tones", evidence: [
+            { file: "js/presentation/rendering/tabletop-palette.js", symbol: "plate:" },
+            { file: "js/presentation/rendering/tabletop-finish.js", symbol: "TABLETOP.plate" }
+        ], tests: ["tests/core/tabletop-atlas.test.js"] },
+        { id: "8.0.4", label: "Frame, cartouche, legend and CSS paper layer follow the same switch", evidence: [
+            { file: "js/presentation/map-chrome.js", symbol: "syncTabletopChrome" },
+            { file: "js/presentation/map-chrome.js", symbol: "tabletopChromeForTest" }
+        ], tests: ["tests/ui/master-ui-contract.test.js", "tests/browser/e2e.mjs"] },
+        { id: "8.0.5", label: "Low-end evidence records the canonical gate and the same-browser 100% plate baseline", evidence: [
+            { file: "docs/INFINITE_WORLD_ARCHITECTURE.md", symbol: "**Measured:** the canonical repository low-end gate" },
+            { file: "tests/browser/low-end-performance.mjs", symbol: "PERF_RENDER_SCALE" }
+        ], tests: ["tests/browser/e2e.mjs"] }
+    ], {
+        source: "docs/INFINITE_WORLD_ARCHITECTURE.md",
+        consumers: [
+            { file: "js/presentation/rendering/tabletop-palette.js", symbol: "TABLETOP", role: "palette" },
+            { file: "js/presentation/rendering/tabletop-finish.js", symbol: "drawTabletopFinish", role: "renderer" },
+            { file: "js/presentation/map-chrome.js", symbol: "syncTabletopChrome", role: "chrome" }
+        ],
+        tests: ["tests/core/tabletop-atlas.test.js", "tests/core/persistence.test.js", "tests/ui/master-ui-contract.test.js", "tests/browser/e2e.mjs"],
+        note: "Phase 8.0 shipped 2026-12-10. The setting is display-only; the plate is cached and bounded; the evidence records the 70% canonical gate and the 100% same-browser baseline."
     })
 ];
 
@@ -1621,7 +1653,7 @@ export function runSpecAudit({ write = false } = {}) {
     const result = {
         version: 2,
         generatedBy: "scripts/spec-audit.mjs",
-        scope: "All numbered 1.1, 1.2.1–1.2.18, 1.3 and 1.4 requirements, including the 1.2.23.1.151–270 forest economy, culture, warfare and presentation with the field guide and the 1.2.23.2–16 frontier biome catalogue, plus the documented 2.x phases, 3.3–4.0 roadmap points, the 3.11 expedition chain, 3.8.14 noble arbitration, 3.9.12 atlas quest follow-ups, the 3.12 keyboard-only play contract, the 3.13 low-end panel audit contract and the 3.14 save/load derived-view roundtrip contract.",
+        scope: "All numbered 1.1, 1.2.1–1.2.18, 1.3 and 1.4 requirements, including the 1.2.23.1.151–270 forest economy, culture, warfare and presentation with the field guide and the 1.2.23.2–16 frontier biome catalogue, plus the documented 2.x phases, 3.3–4.0 roadmap points, the 3.11 expedition chain, 3.8.14 noble arbitration, 3.9.12 atlas quest follow-ups, the 3.12 keyboard-only play contract, the 3.13 low-end panel audit contract, the 3.14 save/load derived-view roundtrip contract and the shipped 8.0 Tabletop Atlas.",
         commit: readCommit(),
         sourceState: readSourceState(),
         sourceHash: hashFiles(allFiles),

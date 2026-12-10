@@ -3013,6 +3013,40 @@ try{
 
     await page.setViewportSize({width:1600,height:1000});
     await settleLayout(page);
+
+    // Tabletop Atlas off must survive a real reload and Continue. The setting
+    // is display-only, so the save snapshot must not carry it; the persisted
+    // settings, the frame and the plate must all agree after the start screen.
+    await page.locator("#settings-btn").click();
+    await page.locator("#settings-modal").waitFor({state:"visible",timeout:5000});
+    const atlasToggle=page.locator("#settings-tabletop-toggle");
+    const atlasLabel=page.locator("label.toggle").filter({has:atlasToggle});
+    assert.equal(await atlasToggle.isChecked(),true,"the atlas must open on by default");
+    await atlasLabel.click();
+    assert.equal(await atlasToggle.isChecked(),false,"the visible Options control must turn the atlas off");
+    await page.locator("#settings-close").click();
+    await page.locator("#settings-modal").waitFor({state:"hidden",timeout:5000});
+    await page.reload({waitUntil:"networkidle"});
+    await page.locator("#start-screen").waitFor({state:"visible",timeout:15000});
+    const continueButton=page.locator("#continue-game-btn");
+    assert.equal(await continueButton.isEnabled(),true,"the saved realm must offer Continue after reload");
+    await continueButton.click();
+    await page.locator("#start-screen").waitFor({state:"hidden",timeout:15000});
+    await settleLayout(page);
+    const atlasOff=await page.evaluate(async()=>{
+        const [{state},{tabletopFinishStatsForTest},{tabletopChromeForTest}]=await Promise.all([
+            import("./js/core/state.js"),
+            import("./js/presentation/rendering/tabletop-finish.js"),
+            import("./js/presentation/map-chrome.js")
+        ]);
+        return {setting:state.settings?.tabletopFinish,chrome:tabletopChromeForTest(),stats:tabletopFinishStatsForTest()};
+    });
+    assert.equal(atlasOff.setting,false,"an explicit off must survive reload and Continue");
+    assert.equal(atlasOff.chrome?.visible,false,"the atlas frame must stay off after Continue");
+    assert.equal(atlasOff.stats.draws,0,"the finish must not draw a frame while off");
+    assert.equal(atlasOff.stats.plateDraws,0,"the contour plate must not draw while off");
+    console.log("Tabletop Atlas reload proof:",JSON.stringify(atlasOff));
+
     assert.deepEqual(errors,[],"browser runtime must not emit uncaught page errors");
     assert.deepEqual(consoleErrors,[],"browser runtime must not emit console errors");
     console.log("Browser E2E passed: world forge, seed, guardian/ward dossier links, memorial archive, on-demand card draw, safe card selection, real drag placement, settings, pause/resume, save/load; no page errors.");
