@@ -1139,3 +1139,11 @@ body.reduce-interface-motion .tab-button{transition:none;animation:none}
     height:clamp(100px,calc(100svh - 495px),373px);
   }
 }
+
+/* Keep the tablet banner gutter responsive when a viewport resize lands
+   between the phone and desktop bands. The 10 px inset is the same one the
+   existing 900 px rule declares; the extra specificity prevents the global
+   18 px banner padding from winning a late cascade. */
+@media(min-width:561px) and (max-width:900px){
+  .game-shell .topbar{padding-left:10px;padding-right:10px}
+}
