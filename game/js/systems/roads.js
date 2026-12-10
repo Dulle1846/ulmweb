@@ -1,7 +1,8 @@
 // Road network: compact tile data, deterministic route costs and versioned saves.
 import { state } from "../core/state.js";
 import { BUILDING_SIZE } from "../core/config.js";
-import { isWaterAt, worldWidth, worldHeight } from "../world/world.js";
+import { isWaterAt, worldWidth, worldHeight, isExploredAt } from "../world/world.js";
+import { frontierEnabled, FRONTIER_LIMIT } from "../world/frontier.js";
 import { addResource } from "./resources.js";
 import { SETTLEMENT_TERRITORY_RADIUS, getSettlementSeats, setSettlementObligationSummary } from "./settlement-owners.js";
 
@@ -175,10 +176,14 @@ function ensureRoadState(){
 }
 function keyFor(x,y){return x+":"+y;}
 function tileFromKey(key){
-    const match=/^(\d+):(\d+)$/.exec(key);
+    const match=/^(-?\d+):(-?\d+)$/.exec(key);
     if(!match)return null;
     const x=Number(match[1]),y=Number(match[2]);
-    return Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&y>=0&&x<worldWidth()&&y<worldHeight()?{x,y}:null;
+    if(!Number.isInteger(x)||!Number.isInteger(y))return null;
+    if(frontierEnabled()){
+        return Math.abs(x)<=FRONTIER_LIMIT&&Math.abs(y)<=FRONTIER_LIMIT?{x,y}:null;
+    }
+    return x>=0&&y>=0&&x<worldWidth()&&y<worldHeight()?{x,y}:null;
 }
 function isBuildingFootprint(x,y){
     const cx=x+0.5,cy=y+0.5;
@@ -473,8 +478,11 @@ export function getRoadBuildCost(type,x=null,y=null){
 export function placeRoad(x,y,type="dirt"){
     const tx=Math.floor(Number(x)),ty=Math.floor(Number(y)),target=ROAD_TYPES[type];
     if(!target)return {ok:false,reason:"Unknown road type"};
-    if(!Number.isInteger(tx)||!Number.isInteger(ty)||tx<0||ty<0||tx>=worldWidth()||ty>=worldHeight())return {ok:false,reason:"Outside the realm"};
-    if(!state.explored?.[tx]?.[ty])return {ok:false,reason:"Explore this land first"};
+    if(!Number.isInteger(tx)||!Number.isInteger(ty))return {ok:false,reason:"Outside the realm"};
+    if(frontierEnabled()){
+        if(tx<-FRONTIER_LIMIT||ty<-FRONTIER_LIMIT||tx>FRONTIER_LIMIT||ty>FRONTIER_LIMIT)return {ok:false,reason:"Outside the realm"};
+    }else if(tx<0||ty<0||tx>=worldWidth()||ty>=worldHeight())return {ok:false,reason:"Outside the realm"};
+    if(!isExploredAt(tx,ty))return {ok:false,reason:"Explore this land first"};
     if(isWaterAt(tx+0.5,ty+0.5))return {ok:false,reason:"Roads cannot cross deep water"};
     if(isBuildingFootprint(tx,ty))return {ok:false,reason:"A building occupies this tile"};
     const roads=ensureRoadState(),key=keyFor(tx,ty),existing=roads.tiles[key];
@@ -491,7 +499,7 @@ export function placeRoad(x,y,type="dirt"){
 
 export function removeRoad(x,y){
     const tx=Math.floor(Number(x)),ty=Math.floor(Number(y));
-    if(tx<0||ty<0||tx>=worldWidth()||ty>=worldHeight())return {ok:false,reason:"Outside the realm"};
+    if(!Number.isInteger(tx)||!Number.isInteger(ty)||(!frontierEnabled()&&(tx<0||ty<0||tx>=worldWidth()||ty>=worldHeight())))return {ok:false,reason:"Outside the realm"};
     const roads=ensureRoadState(),key=keyFor(tx,ty),existing=roads.tiles[key];
     if(!existing)return {ok:false,reason:"No road on this tile"};
     const cost=ROAD_TYPES[existing.type].cost;
@@ -508,7 +516,7 @@ export function removeRoad(x,y){
 // player-facing removeRoad() keeps its 25% material refund.
 export function destroyRoad(x,y){
     const tx=Math.floor(Number(x)),ty=Math.floor(Number(y));
-    if(tx<0||ty<0||tx>=worldWidth()||ty>=worldHeight())return {ok:false,reason:"Outside the realm"};
+    if(!Number.isInteger(tx)||!Number.isInteger(ty)||(!frontierEnabled()&&(tx<0||ty<0||tx>=worldWidth()||ty>=worldHeight())))return {ok:false,reason:"Outside the realm"};
     const roads=ensureRoadState(),key=keyFor(tx,ty),existing=roads.tiles[key];
     if(!existing)return {ok:false,reason:"No road on this tile"};
     delete roads.tiles[key];

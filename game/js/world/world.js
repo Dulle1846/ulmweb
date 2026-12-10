@@ -24,6 +24,12 @@ import {
 } from './biome-generation.js';
 import { BIOME_GROUND_GRAIN } from './biome-generation-data.js';
 import { buildHydrology } from './water.js';
+import {
+    createFrontierState, frontierEnabled, frontierHeightAt, frontierMoistureAt,
+    frontierTemperatureAt, frontierExploredAt, revealFrontierArea,
+    resetFrontierState, FRONTIER_BLEND,
+} from './frontier.js';
+import { resetFrontierChunks } from './chunk-store.js';
 
 export { normalizeWorldOptions, resolveWorldDimensions, seaLevelFor };
 
@@ -164,7 +170,18 @@ export function initWorld(seed = state.worldSeed, options = state.worldOptions, 
         state.explored[x] = [];
         for (let y = 0; y < H; y++) state.explored[x][y] = false;
     }
+    // The founded realm is the start region of an endless field. Reset the
+    // sparse outside map and the chunk cache before the opening reveal; a
+    // loaded save overlays its own explored frontier afterwards.
+    resetFrontierState({ mode: 'endless' });
+    resetFrontierChunks();
+    state.frontierSurveyX = NaN;
+    state.frontierSurveyY = NaN;
     revealArea(Math.floor(W / 2), Math.floor(H / 2), Math.max(18, Math.round(W * 0.13)));
+    // A frontier realm knows the rim of its own start region. The thin surveyed
+    // band makes the join visible from the first pan instead of hiding it under
+    // fog; the interior still has to be explored by play.
+    revealLegacyEdgeBand(3);
     // The starting clearing is real exploration and therefore reveals the
     // regions it actually covers. Rare deposits stay hidden until surveyed.
     syncBiomeDiscovery({ silent: true });
@@ -318,7 +335,12 @@ export function getHeightAt(wx, wy) {
     const res = state.terrainResolution || 1;
     const px = Math.floor(wx * res);
     const py = Math.floor(wy * res);
-    if (px < 0 || py < 0 || px >= state.terrainPixW || py >= state.terrainPixH) return 0;
+    if (px < 0 || py < 0 || px >= state.terrainPixW || py >= state.terrainPixH) {
+        // The founded realm keeps its exact arrays. Everything outside samples
+        // the deterministic frontier; an old build without a frontier still
+        // returns the legacy zero instead of silently clamping to the edge.
+        return frontierEnabled() ? frontierHeightAt(wx, wy) : 0;
+    }
     return state.heightMap[py * state.terrainPixW + px];
 }
 
@@ -326,8 +348,10 @@ export function getMoistureAt(wx, wy) {
     const res = state.terrainResolution || 1;
     const px = Math.floor(wx * res);
     const py = Math.floor(wy * res);
-    if (px < 0 || py < 0 || px >= state.terrainPixW || py >= state.terrainPixH) return 0.5;
-    const base = state.moistureMap?.[py * state.terrainPixW + px] ?? 0.5;
+    const outside = px < 0 || py < 0 || px >= state.terrainPixW || py >= state.terrainPixH;
+    const base = outside
+        ? (frontierEnabled() ? frontierMoistureAt(wx, wy) : 0.5)
+        : (state.moistureMap?.[py * state.terrainPixW + px] ?? 0.5);
     return Math.max(0, Math.min(1, base + getClimateMoistureOffset() + getHazardMoistureOffsetAt(wx, wy)));
 }
 
@@ -335,8 +359,10 @@ export function getTemperatureAt(wx, wy) {
     const res = state.terrainResolution || 1;
     const px = Math.floor(wx * res);
     const py = Math.floor(wy * res);
-    if (px < 0 || py < 0 || px >= state.terrainPixW || py >= state.terrainPixH) return 0.55;
-    const base = state.temperatureMap?.[py * state.terrainPixW + px] ?? 0.55;
+    const outside = px < 0 || py < 0 || px >= state.terrainPixW || py >= state.terrainPixH;
+    const base = outside
+        ? (frontierEnabled() ? frontierTemperatureAt(wx, wy) : 0.55)
+        : (state.temperatureMap?.[py * state.terrainPixW + px] ?? 0.55);
     return Math.max(0, Math.min(1, base + getClimateTemperatureOffset()));
 }
 
@@ -360,6 +386,39 @@ export function isWaterAt(wx, wy) {
     return getHeightAt(wx, wy) < (state.seaLevel ?? 0.33);
 }
 
+export function isExploredAt(tx, ty) {
+    const x = Math.floor(Number(tx)), y = Math.floor(Number(ty));
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+    if (x >= 0 && y >= 0 && x < worldWidth() && y < worldHeight()) {
+        return Boolean(state.explored?.[x]?.[y]);
+    }
+    return frontierExploredAt(x, y);
+}
+
+// The former rectangle's rim is surveyed when the realm is founded. Only a
+// narrow band is revealed: the edge that the player can walk across, not the
+// interior map that the normal exploration loop still owns.
+function revealLegacyEdgeBand(depth = 3) {
+    const W = worldWidth(), H = worldHeight();
+    const d = Math.max(1, Math.floor(depth));
+    for (let x = 0; x < W; x++) {
+        for (let band = 0; band < d; band++) {
+            if (state.explored[x]) {
+                state.explored[x][band] = true;
+                state.explored[x][H - 1 - band] = true;
+            }
+        }
+    }
+    for (let y = 0; y < H; y++) {
+        for (let band = 0; band < d; band++) {
+            if (state.explored[band]) state.explored[band][y] = true;
+            if (state.explored[W - 1 - band]) state.explored[W - 1 - band][y] = true;
+        }
+    }
+    state.fogDirty = true;
+    state.exploredRevision = (Number(state.exploredRevision) || 0) + 1;
+}
+
 export function revealArea(tx, ty, radius) {
     const W = worldWidth(), H = worldHeight();
     let revealed = false;
@@ -374,7 +433,29 @@ export function revealArea(tx, ty, radius) {
             }
         }
     }
+    if (frontierEnabled() && revealFrontierArea(tx, ty, radius)) revealed = true;
     if (revealed) state.exploredRevision = (Number(state.exploredRevision) || 0) + 1;
+}
+
+export function frontierBlendDistance() {
+    return FRONTIER_BLEND;
+}
+
+// The camera is the player's survey in a management realm: looking at the
+// frontier reveals a small local patch. It never writes inside the founded
+// rectangle, so legacy exploration and its set-piece reveals stay intact.
+export function revealFrontierAroundCamera() {
+    if (!frontierEnabled() || !state.canvas) return false;
+    const cellPx = 48 * (Number(state.zoom) || 1);
+    if (!(cellPx > 0)) return false;
+    const tx = (Number(state.camera?.x) + state.canvas.width / 2) / cellPx;
+    const ty = (Number(state.camera?.y) + state.canvas.height / 2) / cellPx;
+    const lastX = Number(state.frontierSurveyX);
+    const lastY = Number(state.frontierSurveyY);
+    if (Number.isFinite(lastX) && Math.hypot(tx - lastX, ty - lastY) < 3) return false;
+    state.frontierSurveyX = tx;
+    state.frontierSurveyY = ty;
+    return revealFrontierArea(tx, ty, 11);
 }
 
 // Exposed for diagnostics and tests without importing the canvas pipeline.

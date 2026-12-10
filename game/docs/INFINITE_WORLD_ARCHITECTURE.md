@@ -1017,3 +1017,60 @@ js/presentation/rendering/terrain.js
 Rule: none of these files gets its own chunk access. They call `sampleTerrainAt()`,
 `exploredAt()` or the matching domain adapter. The phase-2 guard test checks exactly
 that.
+
+---
+
+## 11. Phase 1 implementation record (3.117.0)
+
+Implemented from base `462635a` on the endless-world branch.
+
+### What shipped
+
+- `js/world/frontier.js`: deterministic open field, 32-tile blend to the exact
+  legacy rim, connected river curves, sparse exploration and save DTO.
+- `js/world/chunk-store.js`: 32-tile near/far bakes, hillshade, baked vegetation,
+  per-chunk fog, prefetch, LRU eviction and stats. Near chunks keep no full
+  sample arrays; far chunks keep only their baked canvas.
+- `world.js`, `terrain.js`, `camera.js`, `minimap.js`, `renderer.js`,
+  `villagers.js`, `construction.js`, `resource-geography.js` and `roads.js`
+  accept negative coordinates and route outside reads through the field.
+- The forge has no size selector, defaults to **Inland frontier · connected
+  edge**, labels the preview **ENDLESS START REGION · SEEDED CORE**, and the
+  random start chooses inland or high valley so the default rim is walkable.
+- A save without `frontier` restores in `mode: "island"`; the legacy arrays stay
+  exact and the outside still generates on demand.
+
+### Measured on the cloud preview (593 × 343, software canvas)
+
+| Run | Bakes | Evictions | Chunks after | Long tasks | p95 frame | Max frame |
+|---|---:|---:|---:|---:|---:|---:|
+| 40 drags, zoom 0.18 (far tier) | 328 | 140 | 180 far + 8 near = 188 | 0 | 16.8 ms | 16.8 ms |
+| 30 drags, zoom 1 (near tier) | 364 | 154 | 210 total (cap) | 0 | 16.8 ms | 33.4 ms |
+
+- Near bake at 2 samples/tile: 13.3–16.1 ms last, 22.9–23.8 ms average over 8
+  chunks.
+- Far bake at 1 sample/tile: 4.7–5.0 ms average.
+- The near tier bakes at most one chunk per frame; the far tier never keeps a
+  full sample array. The 210-chunk cap held under 550 tiles of travel.
+
+### Browser proof
+
+- `docs/endless-world/endless-start.png` — a new inland realm on the endless
+  start region.
+- `docs/endless-world/endless-north-seam-tent.png` — the former north rim with a
+  tent construction site outside it and no seam or black gap.
+- `docs/endless-world/endless-north-seam-final.png` — the same rim with the fog
+  boundary visible inside the old rectangle.
+- `docs/endless-world/endless-oldsave-island.png` — a save without `frontier`
+  restored as a bounded island at the old centre.
+- Save/reload at `(2946, -250)` restored the tent at `(87, -4)` and roads at
+  `86:-4` and `88:-4`; villager `findPath` crossed from `(88, 1)` to `(88, -4)`.
+
+### Limits
+
+- The outside uses the shared terrain palette and a baked vegetation pass, not
+  the full Tabletop Atlas art pass; that remains phase 2.
+- Sea-ringed styles stay selectable for players who want them, but only inland
+  and high valley guarantee a walkable rim in every direction.
+- The minimap is a camera-following window outside the old rectangle; the
+  political world map still describes the old realm.

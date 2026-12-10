@@ -14,6 +14,7 @@ import { flushPresentationEffects } from "../presentation/effects.js";
 import { forestReferenceScene } from "../systems/forest-presentation.js";
 import { setForestScene } from "../core/forest-ambience.js";
 import { goblinTideCueText, livingWorldAudioScene } from "../systems/goblin-tide.js";
+import { revealFrontierAroundCamera } from "../world/world.js";
 
 let loopStarted=false;
 let lastRenderTimestamp=0;
@@ -156,6 +157,13 @@ function gameLoop(timestamp){
    // The minimap does not need 2.5 updates per second on a low-end device.
    // A 1 Hz cadence keeps it useful without competing with the 30 FPS world
    // budget; the terrain half is cached separately inside updateMinimap().
+   // Looking into the frontier surveys a small patch. This is the endless
+   // world's exploration gesture: no avatar exists, and the old map's set-piece
+   // reveals still own every tile inside the founded rectangle.
+   if(!worldOccluded&&state.hasStarted&&timestamp-(state.lastFrontierSurvey||0)>=240){
+    state.lastFrontierSurvey=timestamp;
+    revealFrontierAroundCamera();
+   }
    if(!worldOccluded&&timestamp-state.lastMinimapRender>=4000){updateMinimap();state.lastMinimapRender=timestamp;}
    // One bounded ambience lookup every 1.8 s. It samples the camera-centre wood
    // through the same stand model the renderer uses and only schedules audio

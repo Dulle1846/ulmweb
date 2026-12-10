@@ -10,6 +10,7 @@ import { TYPE } from '../core/types.js';
 import { state } from '../core/state.js';
 import { getEntitiesOfType } from '../world/entities.js';
 import { isWaterAt, worldWidth, worldHeight } from '../world/world.js';
+import { frontierEnabled, FRONTIER_LIMIT } from '../world/frontier.js';
 import { recordResourceMovement } from '../systems/goods-book.js';
 import { addResource } from '../systems/resources.js';
 import { distance } from '../core/utils.js';
@@ -623,7 +624,9 @@ function setTargetNear(unit, cx, cy, radius) {
 export function isWalkable(x, y) {
     const tx = Math.floor(x);
     const ty = Math.floor(y);
-    if (tx < 0 || ty < 0 || tx >= worldWidth() || ty >= worldHeight()) return false;
+    if (frontierEnabled()) {
+        if (tx < -FRONTIER_LIMIT || ty < -FRONTIER_LIMIT || tx > FRONTIER_LIMIT || ty > FRONTIER_LIMIT) return false;
+    } else if (tx < 0 || ty < 0 || tx >= worldWidth() || ty >= worldHeight()) return false;
     if (isWaterAt(x, y)) return false;
     if (isHazardTileBlocked(tx, ty)) return false;
     return !blockedBuildingTiles.has(ty*blockedTileWorldWidth+tx);
@@ -737,11 +740,62 @@ const pathHeuristic=(x,y,tx,ty)=>{
 // Routes are cached on each unit and invalidated when its destination or the
 // building-collision version changes.
 let lastDirectPathResult = "none";
+// Outside the founded rectangle there is no dense world grid to index. This
+// local BFS builds only the window that contains both ends, so villagers can
+// take a nearby frontier job without allocating a buffer for the endless map.
+function findLocalPathDirect(startX,startY,targetX,targetY){
+    const sx=Math.floor(startX),sy=Math.floor(startY),tx=Math.floor(targetX),ty=Math.floor(targetY);
+    if(frontierEnabled()&&(Math.abs(tx)>FRONTIER_LIMIT||Math.abs(ty)>FRONTIER_LIMIT)){lastDirectPathResult="invalid";return null;}
+    if(!isWalkable(tx+0.5,ty+0.5)){lastDirectPathResult="unreachable";return null;}
+    if(sx===tx&&sy===ty){lastDirectPathResult="found";return [];}
+    const margin=8;
+    const minX=Math.min(sx,tx)-margin,maxX=Math.max(sx,tx)+margin;
+    const minY=Math.min(sy,ty)-margin,maxY=Math.max(sy,ty)+margin;
+    const W=maxX-minX+1,H=maxY-minY+1;
+    if(W<=0||H<=0||W*H>14400){lastDirectPathResult="cap";return null;}
+    const size=W*H;
+    const visited=new Uint8Array(size);
+    const parent=new Int32Array(size).fill(-1);
+    const queue=new Int32Array(size);
+    const local=(x,y)=>(y-minY)*W+(x-minX);
+    const start=local(sx,sy),target=local(tx,ty);
+    let head=0,tail=0,visitedCount=0;
+    visited[start]=1;queue[tail++]=start;
+    while(head<tail&&visitedCount<6000){
+        const current=queue[head++];visitedCount++;
+        if(current===target){
+            const route=[];let cursor=target;
+            while(cursor!==start){
+                route.push({x:(cursor%W)+minX+0.5,y:Math.floor(cursor/W)+minY+0.5});
+                cursor=parent[cursor];
+                if(cursor===-1){lastDirectPathResult="unreachable";return null;}
+            }
+            lastDirectPathResult="found";route.reverse();return route;
+        }
+        const cx=current%W+minX,cy=Math.floor(current/W)+minY;
+        for(let direction=0;direction<8;direction++){
+            const dx=ASTAR_DX[direction],dy=ASTAR_DY[direction];
+            const nx=cx+dx,ny=cy+dy;
+            if(nx<minX||ny<minY||nx>maxX||ny>maxY)continue;
+            const next=local(nx,ny);
+            if(visited[next])continue;
+            if(!isWalkable(nx+0.5,ny+0.5)){visited[next]=1;continue;}
+            if(dx!==0&&dy!==0&&(!isWalkable(cx+dx+0.5,cy+0.5)||!isWalkable(cx+0.5,cy+dy+0.5)))continue;
+            visited[next]=1;parent[next]=current;queue[tail++]=next;
+        }
+    }
+    lastDirectPathResult=visitedCount>=6000?"cap":"unreachable";
+    return null;
+}
+
 function findPathDirect(startX,startY,targetX,targetY,maxNodes=1800){
     rebuildBlockedBuildingTiles();
     lastDirectPathResult = "none";
     const W=worldWidth(),H=worldHeight();
     const sx=Math.floor(startX),sy=Math.floor(startY),tx=Math.floor(targetX),ty=Math.floor(targetY);
+    if(frontierEnabled()&&(sx<0||sy<0||tx<0||ty<0||sx>=W||sy>=H||tx>=W||ty>=H)){
+        return findLocalPathDirect(startX,startY,targetX,targetY);
+    }
     if(sx<0||sy<0||tx<0||ty<0||sx>=W||sy>=H||tx>=W||ty>=H){lastDirectPathResult="invalid";return null;}
     if(sx===tx&&sy===ty){lastDirectPathResult="found";return [];}
     if(!isWalkable(tx+0.5,ty+0.5)){lastDirectPathResult="unreachable";return null;}
@@ -1020,6 +1074,13 @@ function hierarchicalRoute(grid, startX, startY, targetX, targetY) {
 }
 
 function findHierarchicalPath(startX, startY, targetX, targetY) {
+    if (frontierEnabled()) {
+        const W = worldWidth(), H = worldHeight();
+        const outside = (x, y) => x < 0 || y < 0 || x >= W || y >= H;
+        if (outside(Math.floor(startX), Math.floor(startY)) || outside(Math.floor(targetX), Math.floor(targetY))) {
+            return findLocalPathDirect(startX, startY, targetX, targetY);
+        }
+    }
     const reachable = getReachableTiles(startX, startY);
     if (!reachable) return null;
     // 16-tile cells keep refinement local; 8- and 4-tile cells are the

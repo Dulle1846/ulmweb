@@ -146,6 +146,8 @@ import { vegetationDensityAt, vegetationForestStand, vegetationGrassProfile } fr
 import { BIOME_GROUND_GRAIN, BIOME_IDENTITY } from '../../world/biome-generation-data.js';
 import { BIOME_MAP_ORDER } from '../../world/biome-generation.js';
 import { drawBiomeIdentityOverlay } from './biome-identity-render.js';
+import { drawFrontierGround } from '../../world/chunk-store.js';
+import { frontierEnabled } from '../../world/frontier.js';
 
 const colorTriplet = hex => [
     parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)
@@ -306,6 +308,9 @@ export function drawTerrain(ctx) {
     state.terrainMode = glActive ? "webgl" : "canvas";
 
     if (glActive) {
+        // The seamless frontier belongs under the fog and over the legacy
+        // terrain quad. It never paints inside the founded rectangle.
+        drawFrontierGround(ctx, zoom, cam, canvas);
         drawFogOfWar(ctx, zoom, cam, canvas);
         // Trees exist at every zoom level. The overlay is cached and keeps its
         // old raster transformed while the camera moves, then re-rasterises at
@@ -320,7 +325,17 @@ export function drawTerrain(ctx) {
     // The cached surface contains baked ground, fog and every decoration. It
     // stays on the compositor as its own layer, so panning only moves it; the
     // layer is rebuilt once after the view settles.
-    if (drawCachedDecorations(ctx, zoom, cam, canvas)) {
+    // The cached decoration layer is a full-screen DOM surface owned by the
+    // founded rectangle. While the view reaches outside it, draw the frontier
+    // on the base canvas and keep the DOM layer hidden; otherwise it would
+    // paint opaque legacy ground over the new chunks.
+    const viewsFrontier = frontierEnabled() && (
+        cam.x < 0 || cam.y < 0
+        || cam.x + canvas.width > worldW() * CELL * zoom
+        || cam.y + canvas.height > worldH() * CELL * zoom
+    );
+    if (!viewsFrontier && drawCachedDecorations(ctx, zoom, cam, canvas)) {
+        drawFrontierGround(ctx, zoom, cam, canvas);
         drawGrasslandWindOverlay(ctx, zoom, cam, canvas);
         drawSpecialBiomeOverlay(ctx, zoom, cam, canvas);
         drawBiomeIdentityOverlay(ctx, zoom, cam, canvas);
@@ -328,6 +343,7 @@ export function drawTerrain(ctx) {
     }
     if (state.terrainCanvasEl) state.terrainCanvasEl.style.opacity = "0";
     drawBakedGround(ctx, zoom, cam, canvas);
+    drawFrontierGround(ctx, zoom, cam, canvas);
     drawFogOfWar(ctx, zoom, cam, canvas);
     drawSpecialBiomeOverlay(ctx, zoom, cam, canvas);
     drawBiomeIdentityOverlay(ctx, zoom, cam, canvas);

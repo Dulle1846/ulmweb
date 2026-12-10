@@ -7,6 +7,7 @@
 import { state } from "./state.js";
 import { TYPE } from "./types.js";
 import { WORLD_W } from "./config.js";
+import { serializeFrontierState, restoreFrontierState } from "../world/frontier.js";
 import { getRandomStreamSnapshot, restoreRandomStreams } from "./random.js";
 import { normalizeCraftedItems } from "../systems/item-lexicon.js";
 import { normalizeAiChronicleState, serializeAiChronicleState } from "./ai-chronicle-state.js";
@@ -239,6 +240,7 @@ export function createSaveSnapshot() {
         },
         zoom: state.zoom / (Number(state.renderScale) || 1),
         explored: state.explored.map(column => column.map(Boolean)),
+        frontier: serializeFrontierState(),
         roads: serializeRoads(),
         resourceGeography: serializeResourceGeography(),
         forestFauna: serializeForestFauna(),
@@ -581,6 +583,11 @@ export function restoreSaveSnapshot(snapshot) {
     if (Array.isArray(snapshot.explored) && snapshot.explored.length === (Number(state.worldW) || WORLD_W)) {
         state.explored = snapshot.explored;
     }
+    // An old save has no frontier field. It still opens as a bounded island
+    // with a soft 32-tile edge: the legacy arrays are exact and the field
+    // beyond them is generated on demand. A new save restores its visited
+    // outside tiles instead of re-fogging them.
+    restoreFrontierState(snapshot.frontier, { legacy: snapshot.frontier === undefined || snapshot.frontier === null });
     const hasSavedCamera = snapshot.camera && Number.isFinite(snapshot.camera.x) && Number.isFinite(snapshot.camera.y);
     const savedScale = Number(state.renderScale) || 1;
     if (hasSavedCamera) state.camera = { x: snapshot.camera.x * savedScale, y: snapshot.camera.y * savedScale };

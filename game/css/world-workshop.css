@@ -75,6 +75,19 @@
   margin-bottom: 10px;
 }
 
+.forge-fixed {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 7px 9px;
+  border: 1px solid rgba(185, 154, 89, 0.55);
+  border-radius: 4px;
+  background: rgba(36, 48, 34, 0.72);
+  color: #f0d9a4;
+  font: 700 10px/1.35 "Trebuchet MS", sans-serif;
+  letter-spacing: 0.08em;
+}
+
 .forge-select {
   display: flex;
   flex-direction: column;

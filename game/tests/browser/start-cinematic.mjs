@@ -71,7 +71,6 @@ try {
     await page.screenshot({ path: outDir + "/start-gate.png" });
 
     await page.locator("#player-name-input").fill("Cinematic Player");
-    await page.locator("#world-size").selectOption("compact");
     await page.locator("#world-climate").selectOption("swamp");
     const startedAt = Date.now();
     await page.locator("#start-new-game-btn").click();

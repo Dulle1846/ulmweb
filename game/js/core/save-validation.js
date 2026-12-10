@@ -45,6 +45,7 @@ import { DIPLOMATIC_REALMS } from "../systems/diplomacy-config.js";
 import { DIPLOMACY_MISSION_LIMIT, DIPLOMACY_MISSION_GOALS, DIPLOMACY_MISSION_STAGES } from "../systems/diplomacy.js";
 import { ROYAL_CURRICULA, ROYAL_EDUCATION_HISTORY_LIMIT, ROYAL_EDUCATION_LIMIT, ROYAL_EDUCATION_STAGES } from "../systems/royal-education.js";
 import { resolveWorldDimensions } from "../world/terrain-model.js";
+import { FRONTIER_EXPLORED_LIMIT, FRONTIER_LIMIT } from "../world/frontier.js";
 
 export const SAVE_SCHEMA_VERSION = 16;
 
@@ -218,8 +219,26 @@ export function validateSaveSnapshot(snapshot) {
             fail("Save data contains an invalid road network.", { code: "INVALID_ROADS", field: "roads", valueType: typeOf(snapshot.roads), phase: "roads" });
         }
         for (const [key, tile] of Object.entries(snapshot.roads.tiles)) {
-            if (!/^\d+:\d+$/.test(key) || !tile || !ROAD_TYPES[tile.type]) {
+            if (!/^-?\d+:-?\d+$/.test(key) || !tile || !ROAD_TYPES[tile.type]) {
                 fail("Save data contains an invalid road tile.", { code: "INVALID_ROAD_TILE", field: "roads.tiles." + key, valueType: typeOf(tile), phase: "roads" });
+            }
+        }
+    }
+    if (snapshot.frontier !== undefined && snapshot.frontier !== null) {
+        const frontier = snapshot.frontier;
+        const explored = frontier?.explored;
+        if (!frontier || typeof frontier !== "object" || Array.isArray(frontier) ||
+            (frontier.version !== undefined && Number(frontier.version) !== 1) ||
+            !Array.isArray(explored) || explored.length > FRONTIER_EXPLORED_LIMIT) {
+            fail("Save data contains an invalid frontier exploration record.",
+                { code: "INVALID_FRONTIER", field: "frontier", valueType: typeOf(frontier), phase: "frontier" });
+        }
+        for (const [index, row] of explored.entries()) {
+            if (!Array.isArray(row) || row.length !== 2 ||
+                !Number.isSafeInteger(Number(row[0])) || !Number.isSafeInteger(Number(row[1])) ||
+                Math.abs(Number(row[0])) > FRONTIER_LIMIT || Math.abs(Number(row[1])) > FRONTIER_LIMIT) {
+                fail("Save data contains an invalid frontier tile.",
+                    { code: "INVALID_FRONTIER_TILE", field: "frontier.explored[" + index + "]", valueType: typeOf(row), phase: "frontier" });
             }
         }
     }

@@ -13,6 +13,7 @@ import { isWorkshopOpen,handleWorkshopClick,cancelWorkshopTool,closeWorkshop } f
 import { placeDirectBuilding,constructionStatus } from "../systems/construction.js";
 import { cancelBuildPlacement } from "./build-ui.js";
 import { mapKeyboardIntent, mapModifiedKeyboardIntent, isInteractiveTarget, isTextEntryTarget } from "./keyboard-map.js";
+import { frontierEnabled, FRONTIER_LIMIT } from "../world/frontier.js";
 
 export function setupInput(){
     const canvas=state.canvas;
@@ -392,7 +393,9 @@ export function setupInput(){
         const world=screenToWorld(event.clientX-rect.left,event.clientY-rect.top);
         const tx=Math.floor(world.x),ty=Math.floor(world.y);
         const boundsW=Number(state.worldW)||WORLD_W,boundsH=Number(state.worldH)||WORLD_H;
-        if(tx<0||ty<0||tx>=boundsW||ty>=boundsH)return;
+        if(frontierEnabled()){
+            if(tx<-FRONTIER_LIMIT||ty<-FRONTIER_LIMIT||tx>FRONTIER_LIMIT||ty>FRONTIER_LIMIT)return;
+        }else if(tx<0||ty<0||tx>=boundsW||ty>=boundsH)return;
         // A paused realm must explain why a touch placement tap did nothing.
         // Desktop keeps its established behavior of ignoring map clicks while
         // paused because the Selected Card panel remains visible there.

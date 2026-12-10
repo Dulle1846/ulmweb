@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Release line:** `3.116.0` (the live `/version.json` is authoritative for the deployed commit)
-**Next development line:** `3.116.0-dev`
+**Release line:** `3.117.0` (the live `/version.json` is authoritative for the deployed commit)
+**Next development line:** `3.117.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -12,6 +12,35 @@ This is the canonical release and change record for the game. It is intentionall
 <!-- release-facts:start -->
 _Release facts are not finalized yet. The deploy writes them from `release-manifest.json`._
 <!-- release-facts:end -->
+
+## 3.117.0 — The Endless Frontier
+
+The 176 × 176 start region is now the seeded core of an endless world. New
+realms default to a connected inland frontier, the forge no longer offers a
+finite map size, and the camera, fog, minimap, roads, buildings and villagers
+keep working with negative coordinates. Outside the old rectangle, deterministic
+32-tile chunks are baked from the world seed and chunk coordinates, with a
+32-tile blend at the old rim and a far tier that keeps only baked canvases.
+
+### Changed
+- The forge shows **ENDLESS START REGION · SEEDED CORE** and a regional style
+  instead of a world shape. The 128–576 size selector is gone.
+- **Inland frontier · connected edge** is the default style. The random start
+  chooses inland or high valley, so the default realm has walkable land at the
+  former rim in every direction.
+- The camera, minimap, fog survey, roads, construction sites and villager paths
+  accept negative coordinates. Roads serialize and restore their negative keys.
+- A pre-change save without a `frontier` field opens as a bounded island with a
+  soft 32-tile edge; the legacy arrays stay exact.
+
+### Measured
+- Near chunk bake at 2 samples/tile: 13.3–16.1 ms last, 22.9–23.8 ms average
+  over 8 chunks on the cloud preview CPU.
+- Far chunk bake at 1 sample/tile: 4.7–5.0 ms average.
+- 40-drag far-tier run: 328 bakes, 140 evictions, 180 far + 8 near = 188
+  chunks, 0 long tasks, p95 16.8 ms, max 16.8 ms.
+- 30-drag near-tier run: 364 bakes, 154 evictions, 210 total at the cap, 0 long
+  tasks, p95 16.8 ms, max 33.4 ms.
 
 ## 3.116.0 — The Realm Speaks English
 

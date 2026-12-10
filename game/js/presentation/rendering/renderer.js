@@ -14,7 +14,7 @@ import { getRoadTiles,getRoadAt,ROAD_TYPES } from '../../systems/roads.js';
 import { getResourceNodeAt } from '../../systems/resource-geography.js';
 import { getServiceBuildingsForOverlay } from '../../systems/settlement.js';
 import { getLogisticsSnapshot, getCarriersForRender } from '../../systems/logistics.js';
-import { worldWidth,worldHeight } from '../../world/world.js';
+import { worldWidth,worldHeight,isExploredAt } from '../../world/world.js';
 import { drawWeatherOverlay } from './weather-overlay.js';
 import { drawGoblinTide } from './goblin-tide-render.js';
 import { drawDaylightOverlay } from './daylight.js';
@@ -366,7 +366,7 @@ export function drawWorld() {
         // Only visible (explored) entities
         const ex = Math.floor(entity.x);
         const ey = Math.floor(entity.y);
-        if (ex >= 0 && ey >= 0 && state.explored[ex] && state.explored[ex][ey]) {
+        if (isExploredAt(ex, ey)) {
             drawEntity(ctx, entity, tick, zoom, camera);
         }
     });
@@ -464,10 +464,10 @@ export function drawWorld() {
 function drawRoadNetwork(ctx,zoom,camera,canvas){
     const tileSize=CELL*zoom;
     if(tileSize<1.5)return;
-    const minX=Math.max(0,Math.floor(camera.x/tileSize)-1);
-    const minY=Math.max(0,Math.floor(camera.y/tileSize)-1);
-    const maxX=Math.min(worldWidth()-1,Math.ceil((camera.x+canvas.width)/tileSize)+1);
-    const maxY=Math.min(worldHeight()-1,Math.ceil((camera.y+canvas.height)/tileSize)+1);
+    const minX=Math.floor(camera.x/tileSize)-1;
+    const minY=Math.floor(camera.y/tileSize)-1;
+    const maxX=Math.ceil((camera.x+canvas.width)/tileSize)+1;
+    const maxY=Math.ceil((camera.y+canvas.height)/tileSize)+1;
     const roads=getRoadTiles();
     if(!roads.length)return;
     ctx.save();
@@ -475,7 +475,7 @@ function drawRoadNetwork(ctx,zoom,camera,canvas){
     ctx.lineJoin="round";
     for(const road of roads){
         if(road.x<minX||road.x>maxX||road.y<minY||road.y>maxY)continue;
-        if(!state.explored?.[road.x]?.[road.y])continue;
+        if(!isExploredAt(road.x,road.y))continue;
         const style=ROAD_TYPES[road.type];
         if(!style)continue;
         const x=road.x*tileSize-camera.x;
@@ -540,7 +540,7 @@ function paintWaterHydrology(target,hydrology,minX,minY,maxX,maxY,tileSize,camer
             runStyle=null;
         };
         for(let x=minX;x<=maxX;x++){
-            if(!state.explored?.[x]?.[y]){flush(x-1);continue;}
+            if(!isExploredAt(x,y)){flush(x-1);continue;}
             const index=y*hydrology.width+x;
             const typeId=hydroCode[hydrology.type[index]]||"none";
             const wet=hydrology.wet[index];
@@ -615,7 +615,7 @@ function paintWaterSeason(target,hydrology,season,minX,minY,maxX,maxY,tileSize,c
             runStart=-1;
         };
         for(let x=minX;x<=maxX;x++){
-            if(!state.explored?.[x]?.[y]){flush(x-1);continue;}
+            if(!isExploredAt(x,y)){flush(x-1);continue;}
             const index=y*hydrology.width+x;
             const depth=hydrology.flood?hydrology.flood[index]/255:0;
             const surge=hydrology.surge?hydrology.surge[index]/255:0;
@@ -650,7 +650,7 @@ function paintWaterSeason(target,hydrology,season,minX,minY,maxX,maxY,tileSize,c
             };
             for(let x=minX;x<=maxX;x++){
                 const index=y*hydrology.width+x;
-                if(!state.explored?.[x]?.[y]||waterIceCoverAt(hydrology,index,season)<=0.55){
+                if(!isExploredAt(x,y)||waterIceCoverAt(hydrology,index,season)<=0.55){
                     flushIce(x-1);
                     continue;
                 }
@@ -667,10 +667,10 @@ function drawMapLayer(ctx,zoom,camera,canvas){
     if(!layer||layer==="terrain")return;
     const tileSize=CELL*zoom;
     if(tileSize<1)return;
-    const minX=Math.max(0,Math.floor(camera.x/tileSize)-1);
-    const minY=Math.max(0,Math.floor(camera.y/tileSize)-1);
-    const maxX=Math.min(worldWidth()-1,Math.ceil((camera.x+canvas.width)/tileSize)+1);
-    const maxY=Math.min(worldHeight()-1,Math.ceil((camera.y+canvas.height)/tileSize)+1);
+    const minX=Math.floor(camera.x/tileSize)-1;
+    const minY=Math.floor(camera.y/tileSize)-1;
+    const maxX=Math.ceil((camera.x+canvas.width)/tileSize)+1;
+    const maxY=Math.ceil((camera.y+canvas.height)/tileSize)+1;
     ctx.save();
     if(layer==="services"||layer==="fields"){
         if(layer==="services"){
@@ -796,7 +796,7 @@ function drawMapLayer(ctx,zoom,camera,canvas){
                 ctx.globalAlpha=.9;
                 for(let y=minY;y<=maxY;y++){
                     for(let x=minX;x<=maxX;x++){
-                        if(!state.explored?.[x]?.[y])continue;
+                        if(!isExploredAt(x,y))continue;
                         const share=forestCoverShareAt(x,y);
                         if(share<.08)continue;
                         const left=x*tileSize-camera.x,top=y*tileSize-camera.y;
@@ -826,7 +826,7 @@ function drawMapLayer(ctx,zoom,camera,canvas){
                 ctx.fillStyle=forestTier===2?"#80c26e":"#6ea45e";
                 for(let y=minY;y<=maxY;y+=sample){
                     for(let x=minX;x<=maxX;x+=sample){
-                        if(!state.explored?.[x]?.[y])continue;
+                        if(!isExploredAt(x,y))continue;
                         const share=forestCoverShareAt(x,y);
                         if(share<.08)continue;
                         const left=x*tileSize-camera.x,top=y*tileSize-camera.y;
@@ -879,7 +879,7 @@ function drawMapLayer(ctx,zoom,camera,canvas){
             let cellMinX=Infinity,cellMinY=Infinity,cellMaxX=-1,cellMaxY=-1;
             for(let y=minY;y<=maxY;y++){
                 for(let x=minX;x<=maxX;x++){
-                    if(!state.explored?.[x]?.[y])continue;
+                    if(!isExploredAt(x,y))continue;
                     const index=y*hydrology.width+x;
                     const typeId=hydroCode[hydrology.type[index]]||"none";
                     const aquatic=typeId!=="none"&&typeId!=="dry-channel";
@@ -957,7 +957,7 @@ function drawMapLayer(ctx,zoom,camera,canvas){
         }
         for(const marker of waterWorkMarkersForState()){
             const x=marker.x,y=marker.y;
-            if(x<minX||x>maxX||y<minY||y>maxY||!state.explored?.[x]?.[y])continue;
+            if(x<minX||x>maxX||y<minY||y>maxY||!isExploredAt(x,y))continue;
             const px=x*tileSize-camera.x+tileSize*.5,py=y*tileSize-camera.y+tileSize*.5;
             ctx.globalAlpha=.92;
             ctx.fillStyle=WATER_WORK_MARKER_COLORS[marker.kind]||"#8fc7c4";
@@ -977,7 +977,7 @@ function drawMapLayer(ctx,zoom,camera,canvas){
         ctx.globalAlpha=.42;
         for(const road of roads){
             if(road.x<minX||road.x>maxX||road.y<minY||road.y>maxY)continue;
-            if(!state.explored?.[road.x]?.[road.y])continue;
+            if(!isExploredAt(road.x,road.y))continue;
             const style=ROAD_TYPES[road.type];
             if(!style)continue;
             const x=road.x*tileSize-camera.x+tileSize*.5;
@@ -993,7 +993,7 @@ function drawMapLayer(ctx,zoom,camera,canvas){
     const sample=Math.max(2,Math.ceil(4/Math.max(.35,zoom)));
     for(let y=minY;y<=maxY;y+=sample){
         for(let x=minX;x<=maxX;x+=sample){
-            if(!state.explored?.[x]?.[y])continue;
+            if(!isExploredAt(x,y))continue;
             if(!isForestSightVisible(x+.5,y+.5))continue;
             let node;
             try{node=getResourceNodeAt(x,y);}catch{continue;}

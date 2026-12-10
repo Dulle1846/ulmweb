@@ -260,9 +260,11 @@ try{
         },value);
     }
     await page.locator("#world-seed-input").fill("20261104");
-    assert.equal(await page.locator("#world-size option").count(),7,"the forge must offer seven map sizes");
+    assert.equal(await page.locator("#world-size").count(),0,"the forge must not offer a finite map size");
+    assert.match(await page.locator("#world-preview-size").innerText(),/ENDLESS START REGION/,"the forge must label the start region as endless");
+    assert.match(await page.locator("#world-preview-summary").innerText(),/STYLE/,"the forge must present the regional style, not a world shape");
     await page.waitForFunction(()=>document.querySelector("#world-preview-status")?.textContent.includes("SEED 20261104"),null,{timeout:10000});
-    assert.match(await page.locator("#world-preview-status").innerText(),/EXACT PREVIEW/,"the forge must report an exact preview");
+    assert.match(await page.locator("#world-preview-status").innerText(),/EXACT START REGION/,"the forge must report an exact start-region preview");
     await page.locator("#player-name-input").fill("CI-Browser-Check");
     assert.equal(await page.locator("#world-endless").isChecked(),true,"new realms must default to endless mode");
     assert.ok((await page.locator("#start-new-game-btn").getAttribute("class")).includes("ui-button--primary"),"founding action must use the shared primary button");

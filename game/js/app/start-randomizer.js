@@ -5,7 +5,7 @@ import {
     LEGITIMACY_DOCTRINES, FOUNDING_PROFILES, BANNERS, EMBLEMS
 } from "../systems/identity.js";
 import { GOVERNMENT_FORMS } from "../systems/government.js";
-import { WORLD_SIZES, WORLD_SHAPES, CLIMATES, normalizeWorldOptions } from "../world/terrain-model.js";
+import { WORLD_SIZES, CLIMATES, normalizeWorldOptions } from "../world/terrain-model.js";
 
 const REALM_NAMES = Object.freeze([
     "Alderwatch", "Amberfall", "Ashford", "Briarhold", "Cinderreach", "Dawnmere",
@@ -98,8 +98,13 @@ export function buildRandomStart({ random = Math.random, seed = null, playerName
     };
     const government = pick(random, Object.keys(GOVERNMENT_FORMS));
     const worldOptions = normalizeWorldOptions({
-        size: weightedPick(random, SIZE_WEIGHTS),
-        shape: pick(random, WORLD_SHAPES.map(shape => shape.id)),
+        // Every new realm is an endless start region. Randomising a finite
+        // 128–576 map would promise a border the world no longer has.
+        size: "standard",
+        // Inland and valley both keep land at the former rectangle's rim, so
+        // the default random realm always has a walkable frontier in every
+        // direction. Sea-ringed styles remain an explicit forge choice.
+        shape: pick(random, ["inland", "valley"]),
         climate: pick(random, CLIMATES.map(climate => climate.id)),
         landmass: slider(random),
         ruggedness: slider(random),

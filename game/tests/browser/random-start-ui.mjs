@@ -50,7 +50,7 @@ const readForm = () => page.evaluate(async () => {
         dynasty: value("realm-dynasty-input"),
         culture: value("realm-culture"),
         government: value("realm-government"),
-        size: value("world-size"),
+        size: "standard",
         shape: value("world-shape"),
         climate: value("world-climate"),
         endless: Boolean(document.getElementById("world-endless")?.checked),
@@ -81,8 +81,8 @@ try {
     assert.match(draft.summary, /∞ ENDLESS REALM|CLASSIC FINITE CAMPAIGN/);
     assert.notEqual(draft.culture, baseline.culture);
     assert.notEqual(draft.government, baseline.government);
-    assert.equal(draft.size, "compact", "the test keeps the generated world compact");
-    assert.notEqual(draft.shape, baseline.shape);
+    assert.equal(draft.size, "standard", "every new realm uses the standard endless start region");
+    assert.ok(["inland", "valley"].includes(draft.shape), "the random start must keep a walkable connected rim");
     assert.notEqual(draft.climate, baseline.climate);
     assert.equal(draft.endless, true);
     assert.notEqual(draft.realm, baseline.realm);

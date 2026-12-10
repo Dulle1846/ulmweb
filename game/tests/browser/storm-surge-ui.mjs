@@ -103,7 +103,6 @@ async function runViewport(viewport) {
         await page.waitForTimeout(700);
         await page.locator("#world-seed-input").fill(String(seed));
         await page.locator("#player-name-input").fill("Surge Warden");
-        await page.locator("#world-size").selectOption("compact");
         await page.locator("#world-climate").selectOption("coastal");
         await page.evaluate(() => {
             const coast = document.querySelector("#world-coastline");

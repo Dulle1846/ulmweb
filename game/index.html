@@ -422,27 +422,19 @@
             <label for="world-seed-input">WORLD SEED</label>
             <div class="seed-row"><input id="world-seed-input" type="number" min="1" step="1"><button id="random-seed-btn" class="ui-button ui-button--secondary secondary-button" type="button">RANDOMIZE</button></div>
             <section class="world-forge" aria-label="World generation options">
-                <div class="forge-heading"><span>THE WORLD FORGE</span><span>SHAPE THE UNKNOWN</span></div>
+                <div class="forge-heading"><span>THE WORLD FORGE</span><span>NO EDGE, NO FINAL MAP</span></div>
                 <div class="forge-preview-wrap">
-                    <canvas id="world-preview" width="360" height="360" aria-label="Exact terrain preview of the chosen world"></canvas>
-                    <div class="forge-preview-meta"><span id="world-preview-size">176 × 176 TILES</span><span id="world-preview-summary">TEMPERATE · CONTINENT</span></div>
-                    <div class="forge-preview-status" id="world-preview-status">EXACT PREVIEW · SAME SEED &amp; RULES</div>
+                    <canvas id="world-preview" width="360" height="360" aria-label="Exact start-region preview of an endless world"></canvas>
+                    <div class="forge-preview-meta"><span id="world-preview-size">ENDLESS START REGION</span><span id="world-preview-summary">TEMPERATE · INLAND STYLE</span></div>
+                    <div class="forge-preview-status" id="world-preview-status">EXACT START REGION · THE WORLD CONTINUES</div>
                 </div>
                 <div class="forge-selects">
-                    <label class="forge-select"><span>MAP SIZE</span><select id="world-size">
-                        <option value="compact">Compact · 128 × 128</option>
-                        <option value="standard" selected>Standard · 176 × 176</option>
-                        <option value="grand">Grand · 224 × 224</option>
-                        <option value="vast">Vast · 288 × 288</option>
-                        <option value="huge">Huge · 352 × 352</option>
-                        <option value="gigantic">Gigantic · 448 × 448</option>
-                        <option value="colossal">Colossal · 576 × 576</option>
-                    </select></label>
-                    <label class="forge-select"><span>WORLD SHAPE</span><select id="world-shape">
-                        <option value="continent" selected>Continent</option>
+                    <label class="forge-select"><span>START REGION</span><strong class="forge-fixed">∞ ENDLESS · FOUNDED 176 × 176</strong></label>
+                    <label class="forge-select"><span>REGIONAL STYLE</span><select id="world-shape">
+                        <option value="inland" selected>Inland frontier · connected edge</option>
+                        <option value="continent">Continent · sea-ringed start</option>
                         <option value="archipelago">Archipelago</option>
                         <option value="coastal">Coast</option>
-                        <option value="inland">Inland basin</option>
                         <option value="valley">Mountain valley</option>
                     </select></label>
                     <label class="forge-select"><span>CLIMATE</span><select id="world-climate">
@@ -481,7 +473,7 @@
                     <label class="forge-slider"><span>SNOW <output id="world-snow-value">50</output></span><input id="world-snow" type="range" min="0" max="100" value="50"></label>
                     <label class="forge-slider"><span>RESOURCES <output id="world-resources-value">50</output></span><input id="world-resources" type="range" min="0" max="100" value="50"></label>
                 </div>
-                <div class="forge-note">The preview draws the exact terrain, river and biome grid the realm will start with. Larger worlds take longer to forge.</div>
+                <div class="forge-note">The preview draws the exact terrain, river and biome grid of the start region. The world continues beyond it in every direction. Walk or pan past the old edge and new land is generated in the same seed and style.</div>
             </section>
             <label class="endless-toggle" for="world-endless"><input id="world-endless" type="checkbox" checked><span><strong>∞ ENDLESS REALM</strong><em>The chronicle never ends. Morale collapse and a broken keep become recoverable setbacks, and every 25 years opens a new age. Uncheck for the classic finite campaign.</em></span></label>
             <button id="start-custom-game-btn" class="ui-button ui-button--secondary secondary-button start-custom-button" type="button">FOUND WITH THESE SETTINGS</button>
@@ -597,7 +589,7 @@
             <div><span>Navigate panels</span><kbd>TAB / ← →</kbd></div>
         </div>
         <div class="profile-note">Saves are currently stored per local browser profile. Do not use this as secure multi-user authentication or cloud backup.</div>
-        <div class="settings-meta"><span>KINGS &amp; CARDS · <b>v3.116.0</b></span><span>ORIGINAL INTERFACE · LOCAL-FIRST · VANILLA HTML / CSS / JS</span></div>
+        <div class="settings-meta"><span>KINGS &amp; CARDS · <b>v3.117.0</b></span><span>ORIGINAL INTERFACE · LOCAL-FIRST · VANILLA HTML / CSS / JS</span></div>
     </div>
 </div>
 

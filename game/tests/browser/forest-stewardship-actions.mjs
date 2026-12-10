@@ -138,7 +138,6 @@ try {
     });
     await page.clock.runFor(600);
     log("founding screen ready");
-    await page.locator("#world-size").selectOption("compact");
     await page.locator("#world-climate").selectOption("swamp");
     await page.locator("#world-seed-input").fill(String(seed));
     await page.locator("#player-name-input").fill("Stewardship Player");

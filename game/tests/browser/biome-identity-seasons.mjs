@@ -82,7 +82,6 @@ const captured = new Map();
 const captures = [];
 for (const world of worlds) {
     await page.goto("http://127.0.0.1:" + (Number(process.env.E2E_PORT) || 4189) + "/", { waitUntil: "domcontentloaded", timeout: 60000 });
-    await page.selectOption("#world-size", "standard");
     await page.selectOption("#world-climate", world.climate);
     await page.locator("#world-seed-input").fill(world.seed);
     await page.locator("#player-name-input").fill("Season Audit " + world.climate);

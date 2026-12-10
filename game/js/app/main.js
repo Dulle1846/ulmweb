@@ -647,7 +647,9 @@ function readWorldOptions(){
     const value=id=>Number(document.getElementById(id)?.value);
     const choice=id=>document.getElementById(id)?.value;
     return normalizeWorldOptions({
-        size:choice("world-size"),shape:choice("world-shape"),climate:choice("world-climate"),
+        // The forge no longer offers a finite map. The founded realm is always
+        // the standard 176-tile start region; the field beyond it is endless.
+        size:"standard",shape:choice("world-shape"),climate:choice("world-climate"),
         landmass:value("world-landmass"),ruggedness:value("world-ruggedness"),forests:value("world-forests"),
         water:value("world-water"),fertility:value("world-fertility"),resources:value("world-resources"),
         mountains:value("world-mountains"),rivers:value("world-rivers"),lakes:value("world-lakes"),
@@ -700,14 +702,14 @@ function drawForgePreview(){
     catch(error){/* a preview failure must never block founding */}
     const dims=resolveWorldDimensions(options);
     const size=document.getElementById("world-preview-size");
-    if(size)size.textContent=dims.w+" × "+dims.h+" TILES";
+    if(size)size.textContent="ENDLESS START REGION · SEEDED CORE";
     const summary=document.getElementById("world-preview-summary");
-    if(summary)summary.textContent=options.climate.toUpperCase()+" · "+options.shape.toUpperCase();
+    if(summary)summary.textContent=options.climate.toUpperCase()+" · "+options.shape.toUpperCase()+" STYLE";
     const status=document.getElementById("world-preview-status");
     if(status){
         const ms=Math.max(1,Math.round(performance.now()-started));
         status.textContent=rendered
-            ?"EXACT PREVIEW · SEED "+seed+" · "+ms+" MS"
+            ?"ENDLESS · EXACT START REGION · SEED "+seed+" · "+ms+" MS"
             :"PREVIEW UNAVAILABLE";
     }
 }

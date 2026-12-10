@@ -8,7 +8,7 @@ import { addResource } from "./resources.js";
 import { registerSettlementSeat } from "./settlement-owners.js";
 import { recordResourceMovement } from "./goods-book.js";
 import { spawnEntity, canSpawnEntity, buildingOverlaps } from "../world/entities.js";
-import { isWaterAt, worldWidth, worldHeight, revealArea, getHeightAt, getMoistureAt, getTemperatureAt } from "../world/world.js";
+import { isWaterAt, isExploredAt, worldWidth, worldHeight, revealArea, getHeightAt, getMoistureAt, getTemperatureAt } from "../world/world.js";
 import { volcanoProfileAt } from "../world/volcano-ecology.js";
 import { volcanoWorkUseAt } from "../world/volcano-works.js";
 import { getResourceSiteAt } from "./resource-geography.js";
@@ -428,7 +428,18 @@ export function canPlaceBuilding(type, tx, ty) {
     if (!Number.isInteger(x) || !Number.isInteger(y)) return { ok: false, reason: "INVALID SITE" };
     const base = BUILDING_SIZE[type] || { w: 1, h: 1 };
     const W = worldWidth() || WORLD_W, H = worldHeight() || WORLD_H;
-    if (x + 0.5 - base.w / 2 < 0 || y + 0.5 - base.h / 2 < 0 || x + 0.5 + base.w / 2 > W || y + 0.5 + base.h / 2 > H) return { ok: false, reason: "OUTSIDE THE REALM" };
+    // The legacy rectangle is no longer the edge of the world. Inside it the
+    // old rules are byte-for-byte unchanged; a footprint that reaches into the
+    // frontier may only use ground the player has actually explored.
+    const minX = Math.floor(x + 0.5 - base.w / 2), maxX = Math.ceil(x + 0.5 + base.w / 2) - 1;
+    const minY = Math.floor(y + 0.5 - base.h / 2), maxY = Math.ceil(y + 0.5 + base.h / 2) - 1;
+    for (let py = minY; py <= maxY; py++) {
+        for (let px = minX; px <= maxX; px++) {
+            if ((px < 0 || py < 0 || px >= W || py >= H) && !isExploredAt(px + 0.5, py + 0.5)) {
+                return { ok: false, reason: "UNEXPLORED FRONTIER" };
+            }
+        }
+    }
     if (isWaterAt(x + 0.5, y + 0.5)) return { ok: false, reason: "NEEDS DRY GROUND" };
     if (buildingOverlaps(x, y, type)) return { ok: false, reason: "SPACE OCCUPIED" };
     // A site walled in by other buildings can never receive planks or builders.

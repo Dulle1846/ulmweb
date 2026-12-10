@@ -9,6 +9,7 @@ import { state } from '../core/state.js';
 import { TYPE } from '../core/types.js';
 import { buildingOverlaps, spawnEntity } from '../world/entities.js';
 import { isWaterAt, worldWidth, worldHeight } from '../world/world.js';
+import { frontierEnabled, FRONTIER_LIMIT } from '../world/frontier.js';
 import {
     defaultInterior, normalizeInterior, INTERIOR_ITEMS, INTERIOR_ITEM_IDS,
     REBUILD_COST, buildingName, footprintOf,
@@ -90,8 +91,13 @@ export function buildingAtTile(tx, ty) {
 function validPlacement(tx, ty, entity) {
     const W = worldWidth(), H = worldHeight();
     const size = footprintOf(entity);
-    if (tx - size.w / 2 < 0 || ty - size.h / 2 < 0) return 'Outside the realm';
-    if (tx + size.w / 2 > W || ty + size.h / 2 > H) return 'Outside the realm';
+    if (frontierEnabled()) {
+        if (tx - size.w / 2 < -FRONTIER_LIMIT || ty - size.h / 2 < -FRONTIER_LIMIT) return 'Outside the realm';
+        if (tx + size.w / 2 > FRONTIER_LIMIT || ty + size.h / 2 > FRONTIER_LIMIT) return 'Outside the realm';
+    } else {
+        if (tx - size.w / 2 < 0 || ty - size.h / 2 < 0) return 'Outside the realm';
+        if (tx + size.w / 2 > W || ty + size.h / 2 > H) return 'Outside the realm';
+    }
     for (const [ox, oy] of [[0, 0], [-size.w / 2, -size.h / 2], [size.w / 2, size.h / 2], [-size.w / 2, size.h / 2], [size.w / 2, -size.h / 2]]) {
         if (isWaterAt(tx + ox, ty + oy)) return 'Needs dry ground';
     }

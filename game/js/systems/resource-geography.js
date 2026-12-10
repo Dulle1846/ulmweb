@@ -17,6 +17,7 @@ import { vegetationMovementFactorAt } from "../world/vegetation-density.js";
 import { getCrossBiomeMovementFactorAt } from "./cross-biome-state.js";
 import { FOREST_MODEL_SAVE_VERSION, forestRegenerationFor } from "../world/forest-model.js";
 import { sacredGroveTileAt } from "../world/sacred-groves.js";
+import { FRONTIER_LIMIT, frontierEnabled, frontierInLegacy, sampleFrontier } from "../world/frontier.js";
 
 const VERSION=1;
 
@@ -42,6 +43,13 @@ function readTile(x,y){
 // world.js already owns resource generation, so a reverse import would create a
 // needless module cycle just to read three scalar fields.
 function sampleTerrain(tx,ty){
+    // Outside the legacy rectangle there is no array to read. Use the same
+    // analytic field as the renderer so geology, forestry and placement all see
+    // one continuous world instead of a silent zero at the old edge.
+    if(frontierEnabled()&&!frontierInLegacy(tx,ty)){
+        const sample=sampleFrontier(tx+0.5,ty+0.5);
+        return {height:sample.h,moisture:sample.m,temperature:sample.t};
+    }
     const res=Number(state.terrainResolution)||1;
     const width=Number(state.terrainPixW)||0,height=Number(state.terrainPixH)||0;
     const px=Math.floor((tx+0.5)*res),py=Math.floor((ty+0.5)*res);
@@ -752,9 +760,30 @@ export function getVolcanoTacticsAt(x, y) {
 // Placement, forester range checks and field surveys only need the raw
 // geography columns. Building a full forest stand for those callers was pure
 // waste: site checks ask for four numbers, not species, snow, sight or goods.
+// A compact resource reading for the open field. It follows the same height,
+// moisture and river field the chunk bake uses, so a forester or quarry placed
+// beyond the old edge sees the ground that the player can see.
+function frontierResourceNodeAt(tx, ty) {
+    if (!frontierEnabled() || frontierInLegacy(tx, ty)) return null;
+    if (!Number.isInteger(tx) || !Number.isInteger(ty) || Math.abs(tx) > FRONTIER_LIMIT || Math.abs(ty) > FRONTIER_LIMIT) return null;
+    const sample = sampleFrontier(tx + 0.5, ty + 0.5);
+    const land = sample.h >= sample.sea;
+    const forest = land && sample.h < 0.80 && sample.m > 0.30
+        ? Math.round(clamp((sample.m - 0.28) * 1.9, 0, 1) * 70) : 0;
+    const stone = land && sample.h > 0.66
+        ? Math.round(clamp((sample.h - 0.64) * 3.2, 0, 1) * 90) : 0;
+    const fertility = land
+        ? Math.round(clamp((sample.m - 0.25) * 110 - Math.max(0, sample.h - 0.60) * 90 + 8, 0, 100)) : 0;
+    return {
+        x: tx, y: ty, forest, stone, fertility,
+        water: land && (sample.river > 0.2 || sample.h < sample.sea + 0.02) ? 1 : 0,
+        frontier: true,
+    };
+}
+
 export function getResourceSiteAt(x, y) {
     const point = readTile(x, y);
-    if (!point) return null;
+    if (!point) return frontierResourceNodeAt(Math.floor(Number(x)), Math.floor(Number(y)));
     const geo = ensureGeography(), i = point.index;
     return {
         x: point.x, y: point.y,

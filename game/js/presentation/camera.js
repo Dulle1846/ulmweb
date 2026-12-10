@@ -15,6 +15,15 @@ import {
     cameraOffsetForAnchor
 } from '../core/zoom-model.js';
 import { paceEntityLodZoom } from '../core/entity-lod.js';
+import { frontierEnabled, FRONTIER_LIMIT } from '../world/frontier.js';
+
+// The residency budget is measured at this floor: on a 4K viewport the far
+// tier stays under 160 chunks, and a 1080p viewport stays near 50.
+export const ENDLESS_ZOOM_MIN = 0.18;
+
+export function worldMinZoom() {
+    return frontierEnabled() ? ENDLESS_ZOOM_MIN : ZOOM_MIN;
+}
 
 const ZOOM_THRESHOLDS = {
     district: ZOOM_THRESHOLD_DISTRICTS,
@@ -40,6 +49,7 @@ export function updateCamera(deltaSeconds = 1 / 60) {
     const rawZoom = interpolateZoom(state.zoom, state.zoomTarget, deltaSeconds, ZOOM_LERP);
     // A preset jump is fast enough to cross a handoff window in one frame. Pace
     // the fallback on shared gates so the player always sees the blend play.
+    if (frontierEnabled() && state.zoomTarget < worldMinZoom()) state.zoomTarget = worldMinZoom();
     state.zoom = paceEntityLodZoom(state.zoom, rawZoom, state.zoomTarget, activeRenderScale());
 
     if (state.zoomAnchor) {
@@ -66,7 +76,7 @@ export function setZoomTarget(targetZoom, screenX, screenY) {
     const anchorY = Number.isFinite(screenY) ? screenY : view.height / 2;
     const worldAnchor = screenToWorld(anchorX, anchorY);
 
-    state.zoomTarget = clampZoom(targetZoom, ZOOM_MIN, ZOOM_MAX) * scale;
+    state.zoomTarget = clampZoom(targetZoom, worldMinZoom(), ZOOM_MAX) * scale;
     state.zoomAnchor = {
         worldX: worldAnchor.x,
         worldY: worldAnchor.y,
@@ -93,10 +103,20 @@ export function setZoomLevel(level) {
 export function clampCamera() {
     if (!state.canvas) return;
 
-    const worldPixelW = (Number(state.worldW)||WORLD_W) * CELL * state.zoom;
-    const worldPixelH = (Number(state.worldH)||WORLD_H) * CELL * state.zoom;
     const viewportW = state.canvas.width;
     const viewportH = state.canvas.height;
+    if (frontierEnabled()) {
+        // The founded realm is a start region, not a camera cage. The limit is
+        // a safe-integer guard far outside any reachable journey, not a border.
+        const limitX = FRONTIER_LIMIT * CELL * state.zoom;
+        const limitY = FRONTIER_LIMIT * CELL * state.zoom;
+        state.camera.x = Math.max(-limitX, Math.min(state.camera.x, limitX - viewportW));
+        state.camera.y = Math.max(-limitY, Math.min(state.camera.y, limitY - viewportH));
+        return;
+    }
+
+    const worldPixelW = (Number(state.worldW)||WORLD_W) * CELL * state.zoom;
+    const worldPixelH = (Number(state.worldH)||WORLD_H) * CELL * state.zoom;
 
     if (worldPixelW <= viewportW) {
         state.camera.x = (worldPixelW - viewportW) / 2;
