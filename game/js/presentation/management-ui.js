@@ -2489,7 +2489,7 @@ function act(b){ const a=b.dataset.command,v=b.dataset.value;let r={ok:false,rea
   else if(a==="royal-birth")toast(r.ok?("ROYAL CHILD BORN · "+String(r.child?.person?.name||r.child?.name||"A NEW HEIR")).toUpperCase():String(r.reason||"royal-birth-failed").replace(/-/g," ").toUpperCase());else if(a.startsWith("royal-education-"))toast(String(r.message||"ROYAL EDUCATION UPDATED").toUpperCase());else if(a.startsWith("royal-"))toast(String(r.message||"ROYAL CRISIS UPDATED").toUpperCase());
   else if(a==="realm-cycle")toast(String(r.message||"PETITION ANSWERED").toUpperCase());
   else if(a.startsWith("noble-"))toast(String(r.message||"NOBLE HOUSE UPDATED").toUpperCase());
-  else if(a.startsWith("expedition-"))toast(String(r.message||"ROYAL EXPEDITION UPDATED").toUpperCase());
+  else if(a==="expedition-start")toast(r.ok?String(r.message||"PARTY SENT").toUpperCase():String(r.reason||"party-failed").replace(/-/g," ").toUpperCase());else if(a.startsWith("expedition-"))toast(String(r.message||"ROYAL EXPEDITION UPDATED").toUpperCase());
   else if(a==="special-good-sell")toast("RARE GOODS SOLD · "+(r.gold||0)+" GOLD");
   else if(a==="repair-building")toast(r.ok?("REPAIRED · "+Math.round(r.restored)+" HP RESTORED"):String(r.reason||"REPAIR FAILED").replaceAll("-"," ").toUpperCase());
   else if(a==="repair-all")toast(r.ok?("REPAIRED · "+r.repaired+" STRUCTURES · "+Math.round(r.restored)+" HP"):String(r.reason||"REPAIR FAILED").replaceAll("-"," ").toUpperCase());

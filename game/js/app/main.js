@@ -188,6 +188,9 @@ function applyPerformanceSettings(){
 }
 
 let benchmarkRunning=false;
+// The tick the realm was last written to local storage. The browser has no
+// autosave, so the page warns before it would throw away unsaved play.
+let lastSavedTick=-1;
 let benchmarkCancelRequested=false;
 let benchmarkSettingsWasOpen=false;
 let benchmarkSettingsDismissed=false;
@@ -995,6 +998,7 @@ function persistFoundingRealm(){
     if(!state.hasStarted||!state.activeProfileId)return false;
     try{
         const savedAt=writeLocalSave(state.activeProfileId,createSaveSnapshot());
+        lastSavedTick=Number(state.tick)||0;
         setSaveStatus("FOUNDING REALM SAVED · "+new Date(savedAt).toLocaleTimeString(),"saved");
         renderSaveSlots();
         addLog("FOUNDING REALM SAVED","#a3d6a7","system");
@@ -1009,6 +1013,7 @@ function saveCurrentGame(){
     if(!state.hasStarted||!state.activeProfileId){showStatus("Create a local player profile before saving.");return false;}
     try{
         const savedAt=writeLocalSave(state.activeProfileId,createSaveSnapshot());
+        lastSavedTick=Number(state.tick)||0;
         showStatus("Realm saved · "+new Date(savedAt).toLocaleTimeString());
         setSaveStatus("LAST SAVED · "+new Date(savedAt).toLocaleTimeString(),"saved");
         addLog("GAME SAVED","#a3d6a7","system");
@@ -1777,6 +1782,15 @@ function bindMenu(){
     syncTabletopChrome();
 
     document.getElementById("big-message-close")?.addEventListener("click",()=>document.getElementById("big-message").classList.add("hidden"));
+    // No autosave exists: a realm that has moved since the last save would be
+    // lost by a reload or a closed tab without a word, so the page asks first.
+    window.addEventListener("beforeunload",event=>{
+        if(!state.hasStarted)return;
+        if(Number(state.tick)<=lastSavedTick)return;
+        event.preventDefault();
+        event.returnValue="";
+        return "";
+    });
     window.addEventListener("kac:save-request",saveCurrentGame);
     window.addEventListener("kac:load-request",loadCurrentGame);
     window.addEventListener("kac:winter-change",()=>{ if(state.hasStarted){ renderUI(); if(state.ctx) drawWorld(); } });

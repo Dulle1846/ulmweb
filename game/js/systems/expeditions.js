@@ -719,7 +719,13 @@ export function startExpedition(siteId, leaderId, supplyId = "standard") {
     addLog("ROYAL EXPEDITION SETS OUT: " + person.name.toUpperCase() + " → " + site.name.toUpperCase() + " · " + travelDays + " DAYS TO THE SITE"
         + (ecotone ? " · " + ecotone.place.toUpperCase() : ""), "#d8c18a", "exploration");
     notifyExpeditionChange();
-    return { ok: true, expedition: getExpeditionSnapshot() };
+    return {
+        ok: true,
+        // The panel used to fall back to one generic toast for every expedition
+        // action, so chartering a party announced an update, not a departure.
+        message: "Party sent \u00b7 " + person.name + " \u2192 " + site.name + " \u00b7 " + travelDays + " days to the site",
+        expedition: getExpeditionSnapshot()
+    };
 }
 
 function resolveOutcome(active, site, person) {
