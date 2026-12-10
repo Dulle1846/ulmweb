@@ -183,3 +183,17 @@ test("a legacy envelope belonging to another profile is ignored",()=>{
     values.set("kings-and-cards:save:v1:owner",legacyEnvelope("someone-else",{worldSeed:5,tick:1,entities:[]},1));
     assert.equal(readLocalSave("owner"),null);
 });
+
+test("a full device reports a plain message instead of the browser quota text",()=>{
+    installQuotaStorage(600);
+    assert.throws(
+        ()=>writeLocalSave("profile-a",{worldSeed:11,tick:120,blob:"x".repeat(4000)}),
+        error=>{
+            assert.equal(error.name,"SaveQuotaError");
+            assert.match(error.message,/out of space for saves/);
+            assert.match(error.message,/Free some browser space/);
+            assert.doesNotMatch(error.message,/quota exceeded/i);
+            return true;
+        }
+    );
+});

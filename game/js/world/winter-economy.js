@@ -124,10 +124,13 @@ export function normalizeWinterState(raw = {}) {
         ? source.history.slice(-12).map(entry => entry && typeof entry === "object" ? {
             year: Math.max(0, Math.floor(number(entry.year))),
             tick: Math.max(0, Math.floor(number(entry.tick))),
-            depth: round(clamp(entry.depth)),
-            heating: round(number(entry.heating)),
-            transport: round(clamp(entry.transport)),
-            morale: round(number(entry.morale)),
+            // Keep the precision recordHistory writes, so a save round-trip
+            // restores the winter history unchanged instead of snapping every
+            // reading to two decimals.
+            depth: round(clamp(entry.depth), 3),
+            heating: round(number(entry.heating), 2),
+            transport: round(clamp(entry.transport), 3),
+            morale: round(number(entry.morale), 1),
         } : null).filter(Boolean)
         : [];
     const iceRoads = (Array.isArray(source.iceRoads) ? source.iceRoads : []).slice(0, 8).map(route => ({

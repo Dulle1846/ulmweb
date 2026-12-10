@@ -106,6 +106,22 @@ export function migrateSaveEnvelope(value, profileId) {
     };
 }
 
+// A full browser storage throws a DOMException whose text names the storage
+// key and the quota. Players cannot act on that, so the save path reports the
+// one thing they can do: make room.
+function describeSaveFailure(error) {
+    const name = String(error?.name || "");
+    const message = String(error?.message || "");
+    if (name === "QuotaExceededError" || name === "NS_ERROR_DOM_QUOTA_REACHED" ||
+        Number(error?.code) === 22 || Number(error?.code) === 1014 || /quota/i.test(message)) {
+        const friendly = new Error("This device is out of space for saves. Free some browser space for this site, then save again.");
+        friendly.name = "SaveQuotaError";
+        friendly.cause = error;
+        return friendly;
+    }
+    return error;
+}
+
 export function writeLocalSave(profileId, snapshot) {
     if (!profileId) throw new Error("Create a local player profile before saving.");
     if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) {
@@ -135,7 +151,7 @@ export function writeLocalSave(profileId, snapshot) {
         try {
             writeJson(saveKey(profileId), envelope);
         } catch {
-            throw error;
+            throw describeSaveFailure(error);
         }
     }
     return envelope.savedAt;

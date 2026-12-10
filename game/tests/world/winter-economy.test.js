@@ -351,3 +351,19 @@ test("winter HUD exposes depth, heating, ice roads and avalanche risk", async ()
     const snapshot = getWinterSnapshot();
     assert.equal(snapshot.systemCount, 20);
 });
+
+test("the winter history survives a save round-trip at its recorded precision", () => {
+    blankWorld({ water: true });
+    addFarm(); addHouse(); addVillagers(4);
+    initializeWinterForRealm();
+    updateWinterEconomy({ force: true });
+    const winter = state.winter;
+    winter.history = [
+        { year: 3, tick: 903, depth: 0.779, heating: 1.25, transport: 0.207, morale: 63.4 },
+        { year: 4, tick: 1104, depth: 0.613, heating: 1.42, transport: 0.391, morale: 61.7 },
+    ];
+    const saved = JSON.parse(JSON.stringify(serializeWinterState()));
+    const restored = normalizeWinterState(saved);
+    assert.deepEqual(restored.history, winter.history,
+        "recordHistory writes three decimals, so loading must not snap them to two");
+});
