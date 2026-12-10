@@ -3033,6 +3033,10 @@ try{
             layer:layer?{display:layer.style.display,opacity:layer.style.opacity}:null
         };
     });
+    // A realm issue can open during the responsive pass and cover the map
+    // chrome. Dismiss it so the player zoom control receives the click.
+    if(await page.locator("#realm-event-modal").isVisible())await page.locator("#realm-event-dismiss").click();
+    await page.waitForTimeout(250);
     await page.locator("#zoom-presets .zoom-preset").nth(1).click();
     await page.waitForTimeout(900);
     const atlasOn=await atlasProbe();
@@ -3058,7 +3062,11 @@ try{
     assert.equal(atlasOffBeforeReload.chrome?.visible,false,"the atlas frame must hide as soon as the switch is off");
     assert.equal(atlasOffBeforeReload.layer?.display,"none","turning the atlas off must hide the compositor layer");
     assert.equal(atlasOffBeforeReload.layer?.opacity,"0","the hidden compositor layer must reset its alpha");
-    assert.equal(atlasOffBeforeReload.stats.plateDraws,atlasOn.stats.plateDraws,"turning the atlas off must not draw another plate");
+    // The live loop can draw the plate between the on probe and the switch.
+    // After the switch is off, further frames must add no plate draw.
+    await page.waitForTimeout(400);
+    const atlasOffSettled=await atlasProbe();
+    assert.equal(atlasOffSettled.stats.plateDraws,atlasOffBeforeReload.stats.plateDraws,"turning the atlas off must not draw another plate");
     await page.reload({waitUntil:"networkidle"});
     await page.locator("#start-screen").waitFor({state:"visible",timeout:15000});
     const continueButton=page.locator("#continue-game-btn");
