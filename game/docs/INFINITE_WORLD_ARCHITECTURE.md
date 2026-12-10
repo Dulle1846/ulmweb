@@ -1,532 +1,519 @@
-# Unendliche Welt 2.1 — Bestandsaufnahme, Zielarchitektur und Implementierungsplan
+# Infinite World 2.1 — Inventory, Target Architecture and Implementation Plan
 
-**Status:** Plan (Prompt 1). Dieser Auftrag ändert die Laufzeit nicht.
-**Basis:** `ulmweb-branch`, Commit `47be910`, Spielversion 3.116.0.
-**Geltung:** Verbindliche Grundlage für Prompt 2 und alle folgenden Implementierungsschritte.
-**Sprache:** Deutsch, weil der Auftrag deutsch ist. Codebegriffe, Pfade und IDs bleiben englisch.
+**Status:** Plan (Prompt 1). This order does not change runtime code.
+**Base:** `ulmweb-branch`, commit `47be910`, game version 3.116.0.
+**Authority:** Binding basis for Prompt 2 and every later implementation phase.
 
-## 0. Ergebnis
+## 0. Result
 
-Die heutige Welt ist ein **endliches Raster**: ein Seed erzeugt genau ein Rechteck mit
-Höhen-, Feuchtigkeits- und Temperaturfeldern, danach werden Hydrologie, Ressourcen,
-Wald, Seltenbiome und der Nebel über dieses eine Raster gelegt. Die Begrenzung steckt
-nicht in einer einzigen Konstante. Sie steckt in vier Annahmen, die über den ganzen
-Code verteilt sind:
+The world today is a **finite raster**: one seed produces exactly one rectangle of
+height, moisture and temperature, then hydrology, resources, forest, rare biomes and
+fog are laid over that one raster. The limit is not one constant. It lives in four
+assumptions spread across the code:
 
-1. **Normalisierte Form:** `sampleHeight()` rechnet `wx / W` und `wy / H`. Damit ist
-   jeder Punkt relativ zur endlichen Karte definiert.
-2. **Vollflächige Arrays:** Gelände, Hydrologie, Ressourcen und Nebel liegen als
-   `W × H`-Arrays im Speicher.
-3. **Vollflächige Backware:** `prerenderTerrain()` backt ein einziges Canvas über die
-   ganze Welt; `drawBakedGround()` schneidet daraus nur den sichtbaren Teil.
-4. **Harte Ränder:** Kamera, Platzierung, Pfadfindung, Minimap und Save-Validierung
-   klemmen auf `worldW`/`worldH`.
+1. **Normalized shape:** `sampleHeight()` divides `wx / W` and `wy / H`, so every
+   point is defined relative to the finite map.
+2. **Full-surface arrays:** terrain, hydrology, resources and fog are `W × H` arrays
+   in memory.
+3. **Full-surface bake:** `prerenderTerrain()` bakes one canvas for the whole world;
+   `drawBakedGround()` only crops the visible part of it.
+4. **Hard edges:** camera, placement, pathfinding, minimap and save validation clamp
+   to `worldW` and `worldH`.
 
-Die Zielarchitektur ersetzt diese vier Annahmen, ohne eine zweite Weltengine zu bauen:
+The target architecture replaces those four assumptions without building a second
+world engine:
 
-- **Ein** deterministischer Sampler liefert Gelände, Klima und Wasser pro Koordinate.
-- **Chunks** sind nur ein Speicher- und Bake-Cache, nie die Quelle der Wahrheit.
-- **Dauerhafte Änderungen** bleiben bei ihren heutigen Besitzern und werden pro
-  Koordinate gespeichert, nicht pro Weltarray.
-- **Alte Spielstände** bleiben als begrenzte Insel exakt erhalten und öffnen an ihrem
-  Rand die unendliche Welt über einen 32 Kacheln breiten Übergang.
+- **One** deterministic sampler returns terrain, climate and water per coordinate.
+- **Chunks** are only a memory and bake cache, never the source of truth.
+- **Durable changes** stay with their current owners and are stored per coordinate,
+  not per world array.
+- **Old saves** remain an exact bounded island and open the infinite world at their
+  edge through a 32-tile transition ring.
 
-Damit bleibt die bestehende Simulation intakt. Es entsteht kein zweites Gelände, keine
-zweite Hydrologie und kein zweiter Spielzustand.
+The existing simulation stays intact. There is no second terrain, no second
+hydrology and no second game state.
 
 ---
 
-## 1. Bestandsaufnahme
+## 1. Inventory
 
-### 1.1 Realer Datenfluss einer Welt
+### 1.1 Real data flow of one world
 
-Von der Gründung bis zum Bild läuft heute diese Kette:
+From founding to frame, the chain is:
 
-| Schritt | Funktion | Ergebnis |
+| Step | Function | Result |
 |---|---|---|
-| 1 | `resolveWorldDimensions()` in `js/world/terrain-model.js` | feste `w/h` aus `WORLD_SIZES` (128–576) |
-| 2 | `generateWorldData()` | `heights`, `moistures`, `temperatures` als `Float32Array` in `W × H × resolution` |
-| 3 | `carveWaterFeatures()` | Flüsse und Seen werden in dasselbe Höhenarray geschnitten |
-| 4 | `initWorld()` in `js/world/world.js` | Arrays in `state`, dann Hydrologie, Biome, Ressourcen, Wald, Seltenbiome, Atlas |
-| 5 | `prerenderTerrain()` | ein Canvas `terrainPixW × terrainPixH` mit Farbe, Hillshade, Grain und Biomen |
-| 6 | `drawTerrain()` / `drawBakedGround()` | sichtbarer Ausschnitt des Canvas plus Detail-Layer und Nebel |
-| 7 | `drawWorld()` in `js/presentation/rendering/renderer.js` | Straßen, Felder, Kartenlayer, Entitäten, Bauwerke, Effekte |
-| 8 | `serializeSaveSnapshot()` | DTOs; Gelände wird **nicht** gespeichert, sondern aus dem Seed neu gebaut |
-| 9 | `migrateSaveSnapshot()` → `validateSaveSnapshot()` → `restoreSaveSnapshot()` | Schema 16, Prüfung, `initWorld()`, dann Overlays |
+| 1 | `resolveWorldDimensions()` in `js/world/terrain-model.js` | fixed `w/h` from `WORLD_SIZES` (128–576) |
+| 2 | `generateWorldData()` | `heights`, `moistures`, `temperatures` as `Float32Array` in `W × H × resolution` |
+| 3 | `carveWaterFeatures()` | rivers and lakes cut into the same height array |
+| 4 | `initWorld()` in `js/world/world.js` | arrays in `state`, then hydrology, biomes, resources, forest, rare biomes, atlas |
+| 5 | `prerenderTerrain()` | one canvas `terrainPixW × terrainPixH` with colour, hillshade, grain and biomes |
+| 6 | `drawTerrain()` / `drawBakedGround()` | visible crop of that canvas plus detail layer and fog |
+| 7 | `drawWorld()` in `js/presentation/rendering/renderer.js` | roads, fields, map layers, entities, buildings, effects |
+| 8 | `serializeSaveSnapshot()` | DTOs; terrain is **not** saved, it is rebuilt from the seed |
+| 9 | `migrateSaveSnapshot()` → `validateSaveSnapshot()` → `restoreSaveSnapshot()` | schema 16, checks, `initWorld()`, then overlays |
 
-Die Welt ist also bereits **seed-deterministisch**. Das ist der entscheidende Vorteil:
-Ein unendlicher Raum braucht keine gespeicherte Karte, sondern nur eine Funktion
-`(seed, x, y) → Gelände` und einen Cache für das, was der Spieler gerade sieht.
+The world is already **seed-deterministic**. That is the decisive advantage: an
+endless space needs no stored map, only a function `(seed, x, y) → terrain` and a
+cache for what the player currently sees.
 
-### 1.2 Dateneigentümer heute
+### 1.2 Data owners today
 
-| Eigentümer | Daten | Lebensdauer |
+| Owner | Data | Lifetime |
 |---|---|---|
-| `js/world/terrain-model.js` | Höhe, Feuchte, Temperatur, Flüsse, Paletten | neu berechnet bei jedem Laden |
-| `js/core/state.js` | ein globales `state`-Objekt hält `worldW`, `worldH`, `heightMap`, `moistureMap`, `temperatureMap`, `terrainCanvas`, `explored` und `hydrology` | Laufzeit, ein Besitzer für alle |
-| `js/world/world.js` | füllt diese Felder in `initWorld()` und backt `terrainCanvas` | Laufzeit, Gelände neu gebaut |
-| `js/world/water.js` | ein Hydrologie-Raster pro Welt | abgeleitet, nie gespeichert |
-| `js/systems/resource-geography.js` | `forestStock`, `stoneStock`, `fertility`, `waterAccess` usw. als `W × H` | Baseline erzeugt, Änderungen gespeichert |
-| `js/systems/geology.js` | Boden, Schichten, Vorkommen, Werke | Baseline plus Ledger |
-| `js/world/forest-ecology.js` | Bestand pro Kachel, rein abgeleitet | deterministisch |
-| `js/systems/forest-succession.js`, `js/systems/tree-vegetation.js` | Stock, Alter, Eingriffe | Ledger |
-| `js/systems/roads.js` | `state.roads.tiles` als Map `"x:y"` | gespeichert |
-| `js/world/entities.js` | Gebäude und Einheiten mit `x, y` | gespeichert |
-| `js/systems/world-map.js` + `js/world/world-regions.js` | vier diplomatische Regionen, zehn Provinzen, Karawanen | gespeichert, **schematsch**, nicht kachelbasiert |
-| `js/core/save-validation.js` | Schema 16, Caps und Formprüfungen | Persistenzvertrag |
+| `js/world/terrain-model.js` | height, moisture, temperature, rivers, palettes | rebuilt on every load |
+| `js/core/state.js` | one global `state` holds `worldW`, `worldH`, `heightMap`, `moistureMap`, `temperatureMap`, `terrainCanvas`, `explored`, `hydrology` | runtime, one owner for all |
+| `js/world/world.js` | fills those fields in `initWorld()` and bakes `terrainCanvas` | runtime, terrain rebuilt |
+| `js/world/water.js` | one hydrology grid per world | derived, never saved |
+| `js/systems/resource-geography.js` | `forestStock`, `stoneStock`, `fertility`, `waterAccess` and more as `W × H` | baseline generated, changes saved |
+| `js/systems/geology.js` | soil, strata, deposits, works | baseline plus ledger |
+| `js/world/forest-ecology.js` | stand per tile, fully derived | deterministic |
+| `js/systems/forest-succession.js`, `js/systems/tree-vegetation.js` | stock, age, interventions | ledger |
+| `js/systems/roads.js` | `state.roads.tiles` as an `"x:y"` map | saved |
+| `js/world/entities.js` | buildings and units with `x, y` | saved |
+| `js/systems/world-map.js` + `js/world/world-regions.js` | four diplomatic regions, ten provinces, caravans | saved, **schematic**, not tile-based |
+| `js/core/save-validation.js` | schema 16, caps and shape checks | persistence contract |
 
-Wichtig: `js/systems/world-map.js` ist **keine** Geländekarte. Es ist die politische
-Übersichtskarte mit festen Ankerpunkten (`0…1`). Sie braucht keine Chunks, sondern
-eine neue Zuordnung von Provinz zu Weltregion.
+Important: `js/systems/world-map.js` is **not** a terrain map. It is the political
+overview with fixed anchors (`0…1`). It needs no chunks, only a new mapping from
+province to world region.
 
-### 1.3 Was bereits koordinatenfest ist
+### 1.3 Already coordinate-native
 
-Diese Systeme funktionieren ohne Umbau weiter, weil sie pro Kachel oder pro Entität
-rechnen:
+These systems keep working without a rebuild because they compute per tile or per
+entity:
 
-- Gebäude, Einheiten, Berufe, Routinen und Besitz (`js/world/entities.js`, `js/simulation/villagers.js`).
-- Straßen als Koordinaten-Map mit 5.000er-Cap.
-- Waldbestand pro Kachel (`forestStandAt(seed, x, y)`), Arten, Alter, Ernte.
-- Geologie, Boden, Wasserwerke, Baumvegetation, Hazard-Narben als Ledger.
-- Expeditionen: acht Sites, Koordinaten und Dauerzustand.
-- Kartenlayer, Auswahl, Baugeist, UI und Panels, solange die Koordinaten gültig sind.
+- Buildings, units, jobs, routines and ownership (`js/world/entities.js`,
+  `js/simulation/villagers.js`).
+- Roads as a coordinate map with a 5,000 tile cap.
+- Forest stand per tile (`forestStandAt(seed, x, y)`), species, age and harvest.
+- Geology, soil, water works, tree vegetation and hazard scars as ledgers.
+- Expeditions: eight sites, coordinates and durable state.
+- Map layers, selection, build mode, UI and panels, as long as coordinates are valid.
 
-Diese Systeme sind die Grundlage. Sie werden nicht ersetzt.
+These systems are the foundation. They are not replaced.
 
-### 1.4 Die tatsächlichen Begrenzungen
+### 1.4 The real limits
 
-| Stelle | Annahme | Wirkung heute |
+| Location | Assumption | Effect today |
 |---|---|---|
-| `js/core/config.js` `WORLD_W`, `WORLD_H` | 160 als Rückfall | jeder Code, der `state.worldW` nicht liest, rechnet mit 160 |
-| `js/world/terrain-model.js` `WORLD_SIZES` | sieben feste Größen, größte 576 | die Karte ist eine Auswahl, kein Raum |
-| `sampleHeight(wx, wy, W, H)` | `nx = wx / W`, `ny = wy / H`, dann Formmaske | außerhalb der Karte wird geklemmt; dieselbe Küste wiederholt sich |
-| `sampleTemperature(wx, wy, W, H, h, sea)` | `latitude = 1 - abs(wy / H - 0.5) * 2` | die unendliche Ebene bekäme einen einzigen Äquator und Pole an den alten Rechteckkanten |
-| `terrainResolutionFor(w, h)` | Auflösung hängt von der **Weltgröße** ab | ein Chunk kann nicht unabhängig gebacken werden |
-| `generateWorldData()` | alloziert `pixW × pixH` und füllt alles | Speicher und Startzeit wachsen mit der Fläche |
-| `getWorldData()` | ein einziger `cachedWorldKey` / `cachedWorldData` für die ganze Welt | zwei Regionen können nicht gleichzeitig im Cache liegen |
-| `state.rivers` | absolute Pixelindizes in `pixW × pixH` | Flussdaten sind ohne die ganze Karte nicht lesbar |
-| `carveWaterFeatures()` | globale Kandidatensuche, D8 über das ganze Raster | Flüsse sind ohne ganze Karte nicht reproduzierbar |
-| `js/world/world.js` `initWorld()` | baut alle abgeleiteten Weltsysteme auf einmal | jeder Ladevorgang kostet die volle Welt |
-| `js/world/world.js` `getHeightAt()` | außerhalb des Arrays `return 0` | „außerhalb“ ist Tiefsee, keine neue Küste |
-| `js/world/world.js` `revealArea()` | klemmt auf `0…W/H` | Erkundung endet am Rand |
-| `js/presentation/camera.js` `clampCamera()` | Kamera klemmt auf Weltpixel | der Rand ist eine unsichtbare Wand |
-| `js/presentation/camera.js` `centerCamera()`, `resize()` | Mitte ist `worldW / 2` | setzt eine endliche Mitte voraus |
-| `js/presentation/rendering/terrain.js` `drawBakedGround()` | Quelle ist **ein** `state.terrainCanvas` | ohne Vollbild-Bake kein Bild |
-| `js/presentation/rendering/terrain.js` `getFogCanvas()` | Canvas in `W × H` | Nebel ist ein Weltbild |
-| `js/presentation/rendering/terrain.js` `visibleTileBounds()` | `endX/endY` werden auf Weltmaß geklemmt | Detail-Layer endet am Rand |
-| `js/presentation/rendering/terrain.js` `prepareForestOcclusionField()` | Feld über die ganze Welt | Sichtlinie ist weltgroß |
-| `js/presentation/rendering/terrain.js` `seasonalTintOverlay()` | Vollbild-Canvas in `terrainPixW × terrainPixH` | Jahreszeiten-Tönung braucht die ganze Welt |
-| `js/presentation/rendering/minimap.js` | Schleife über alle Kacheln | Minimap-Kosten wachsen mit der Fläche |
-| `js/systems/resource-geography.js` | `Uint16Array(W × H)` und `length === cells` | Ressourcen brauchen die ganze Welt |
-| `js/world/water.js` | Hydrologieraster `width × height` | Wasser braucht die ganze Welt |
-| `js/core/save-runtime.js` | `explored.length === worldW` | alte Saves sind rechteckig |
-| `js/core/save-validation.js` | `savedCellCount` aus `resolveWorldDimensions()` | jede andere Form wird abgelehnt |
-| `js/presentation/build-mode.js` `validPlacement()` | „Outside the realm“ an `0…W/H` | Bauen endet am Rand |
-| `js/presentation/input.js` | Pointer außerhalb `0…W/H` wird verworfen | kein Klick jenseits des Randes |
-| `js/presentation/rendering/renderer.js` | Straßen-/Feld-Schleifen klemmen auf `worldWidth()-1` | der Rand ist überall |
-| `js/simulation/villagers.js` `getReachableTiles()` | Flood-Fill über das ganze Gehfeld | Pfadfindung ist O(Welt) |
-| `js/presentation/rendering/biome-identity-render.js` | `x >= worldW` wird verworfen | Biomanzeige endet am Rand |
-| `js/core/save-validation.js` Straßen, `js/systems/forest-succession.js`, `js/systems/forest-gathering.js` | Schlüssel `^\d+:\d+$` | negative Koordinaten werden abgelehnt; die Frontier westlich und nördlich des Ursprungs verliert ihre Ledger |
-| Terrain- und Nebel-Consumer | 25 Dateien lesen `state.heightMap`/`moistureMap`/`temperatureMap`, 15 lesen `state.explored` | ein Umbau von `js/world/world.js` allein erreicht die Simulation nicht (Anhang A) |
-| `js/world/world-regions.js` | zehn Provinzen mit `0…1`-Ankern | Politik ist an eine Karte gebunden |
-| `js/systems/goblin-tide.js` | A* alloziert `Int32Array(total)` über alle Terrainpixel | jede Welle kostet die ganze Welt |
-| `docs/TECHNICAL_FOUNDATION.md` | nennt 160×160 und 3 Samples | Dokument ist gegenüber dem Code veraltet |
+| `js/core/config.js` `WORLD_W`, `WORLD_H` | 160 as fallback | any code that does not read `state.worldW` uses 160 |
+| `js/world/terrain-model.js` `WORLD_SIZES` | seven fixed sizes, largest 576 | the map is a selection, not a space |
+| `sampleHeight(wx, wy, W, H)` | `nx = wx / W`, `ny = wy / H`, then a shape mask | outside the map is clamped; the same coast repeats |
+| `sampleTemperature(wx, wy, W, H, h, sea)` | `latitude = 1 - abs(wy / H - 0.5) * 2` | an endless plane would get one equator and poles at the old rectangle edges |
+| `terrainResolutionFor(w, h)` | resolution depends on **world size** | a chunk cannot be baked independently |
+| `generateWorldData()` | allocates `pixW × pixH` and fills all of it | memory and start time grow with area |
+| `getWorldData()` | one `cachedWorldKey` / `cachedWorldData` for the whole world | two regions cannot be cached at once |
+| `state.rivers` | absolute pixel indices in `pixW × pixH` | river data needs the whole map |
+| `carveWaterFeatures()` | global candidate search, D8 over the full grid | rivers are not reproducible without the whole map |
+| `js/world/world.js` `initWorld()` | builds all derived world systems at once | every load costs the full world |
+| `js/world/world.js` `getHeightAt()` | returns 0 outside the array | “outside” is deep sea, not a new coast |
+| `js/world/world.js` `revealArea()` | clamps to `0…W/H` | exploration ends at the edge |
+| `js/presentation/camera.js` `clampCamera()` | camera clamps to world pixels | the edge is an invisible wall |
+| `js/presentation/camera.js` `centerCamera()`, `resize()` | centre is `worldW / 2` | assumes a finite centre |
+| `js/presentation/rendering/terrain.js` `drawBakedGround()` | source is **one** `state.terrainCanvas` | no full-world bake, no image |
+| `js/presentation/rendering/terrain.js` `getFogCanvas()` | canvas in `W × H` | fog is one world image |
+| `js/presentation/rendering/terrain.js` `visibleTileBounds()` | `endX/endY` clamp to world size | detail layer ends at the edge |
+| `js/presentation/rendering/terrain.js` `prepareForestOcclusionField()` | field over the whole world | sight line is world-sized |
+| `js/presentation/rendering/terrain.js` `seasonalTintOverlay()` | full canvas in `terrainPixW × terrainPixH` | seasonal tint needs the whole world |
+| `js/presentation/rendering/minimap.js` | loop over every tile | minimap cost grows with area |
+| `js/systems/resource-geography.js` | `Uint16Array(W × H)` and `length === cells` | resources need the whole world |
+| `js/world/water.js` | hydrology grid `width × height` | water needs the whole world |
+| `js/core/save-runtime.js` | `explored.length === worldW` | old saves are rectangular |
+| `js/core/save-validation.js` | `savedCellCount` from `resolveWorldDimensions()` | any other shape is rejected |
+| `js/presentation/build-mode.js` `validPlacement()` | “Outside the realm” at `0…W/H` | building ends at the edge |
+| `js/presentation/input.js` | pointer outside `0…W/H` is dropped | no click beyond the edge |
+| `js/presentation/rendering/renderer.js` | road and field loops clamp to `worldWidth()-1` | the edge is everywhere |
+| `js/simulation/villagers.js` `getReachableTiles()` | flood fill over the whole walkable field | pathfinding is O(world) |
+| `js/presentation/rendering/biome-identity-render.js` | `x >= worldW` is dropped | biome display ends at the edge |
+| `js/core/save-validation.js` roads, `js/systems/forest-succession.js`, `js/systems/forest-gathering.js` | key pattern `^\d+:\d+$` | negative coordinates are rejected; frontier ledgers west and north of the origin are lost |
+| `js/world/world-regions.js` | ten provinces with `0…1` anchors | politics is bound to one map |
+| `js/systems/goblin-tide.js` | A* allocates `Int32Array(total)` over all terrain pixels | every wave costs the whole world |
+| `docs/TECHNICAL_FOUNDATION.md` | states 160×160 and 3 samples | document is stale against the code |
+| terrain and fog consumers | 25 files read `state.heightMap` / `moistureMap` / `temperatureMap`, 15 read `state.explored` | changing `js/world/world.js` alone does not reach the simulation (Appendix A) |
 
-### 1.5 Vorhanden, fehlend, Umbau
+### 1.5 Present, missing, rebuild
 
-| Bereich | Vorhanden | Fehlt | Nötig |
+| Area | Present | Missing | Needed |
 |---|---|---|---|
-| Gelände | deterministischer Seed, 14 Klimata, Paletten, Hillshade | koordinatenfester Sampler ohne Weltnormierung | **Umbau** von `sampleHeight` in einen unendlichen Kern; alte Pfade bleiben |
-| Flüsse | D8, Seen, Ufer, Hydrologie, 26 Wasserklassen | chunkübergreifende, ordnungsunabhängige Quelle | **neu** grobes Einzugsgebietsnetz plus lokale Kerbe |
-| Chunks | keine | Cache, Lebenszyklus, Budget | **neu** `js/world/chunk-store.js` |
-| Rendering | sichtbarer Ausschnitt, Detail-Layer, LOD, Bake-Cache | Chunk-Bakes, LOD-Bänder, Nahtgarantie | **Umbau** von `drawBakedGround` |
-| Nebel/Minimap | vorhanden, weltgroß | chunkweise Masken, lokales Fenster | **Umbau** |
-| Ressourcen | deterministisch pro Kachel, Ledger | Abfrage ohne `W × H`-Array | **Umbau** auf `resourceAt()` plus Ledger |
-| Hydrologie | abgeleitetes Raster | Abfrage pro Kachel/Chunk | **Umbau** auf Chunk-Raster plus grobes Netz |
-| Pfadfindung | direkter A*, 16/8/4-Gitter, Routen-Cache | chunkweite Hierarchie ohne Welt-Flood | **Erweiterung** des vorhandenen Pfads |
-| Persistenz | Schema 16, Migrationen, Validierung | Weltumschlag, Chunk-Deltas, Offsets | **neu** Schema 17 |
-| Politik | zehn Provinzen, vier Regionen | Zuordnung zu unendlichen Regionen | **Erweiterung** |
-| Visual | hochwertiger Canvas-Wald, Biomen, Wasser | einheitliche Tabletop-Malerei | **Überarbeitung** in Phase 8 |
+| Terrain | deterministic seed, 14 climates, palettes, hillshade | coordinate sampler without world normalization | **rebuild** `sampleHeight` into an endless core; old paths stay |
+| Rivers | D8, lakes, banks, hydrology, 26 water classes | cross-chunk, order-independent source | **new** coarse catchment network plus local carve |
+| Chunks | none | cache, lifecycle, budget | **new** `js/world/chunk-store.js` |
+| Rendering | visible crop, detail layer, LOD, bake cache | chunk bakes, LOD bands, seam guarantee | **rebuild** `drawBakedGround` |
+| Fog and minimap | present, world-sized | per-chunk masks, local window | **rebuild** |
+| Resources | deterministic per tile, ledger | query without a `W × H` array | **rebuild** to `resourceAt()` plus ledger |
+| Hydrology | derived grid | query per tile and chunk | **rebuild** to chunk grid plus coarse network |
+| Pathfinding | collision, local steps, existing hierarchy | chunk-wide hierarchy without a world flood | **extend** the existing path |
+| Persistence | schema 16, migrations, validation | world envelope, chunk deltas, offsets | **new** schema 17 |
+| Politics | ten provinces, four regions | mapping to endless regions | **extension** |
+| Visual | strong canvas forest, biomes, water | one tabletop painting language | **overhaul** in phase 8 |
 
-### 1.6 Systemerhalt
+### 1.6 System preservation
 
-Der Auftrag verlangt, dass jedes vorhandene System weiterlebt. Diese Tabelle ist die
-Abnahmeliste pro System. Sie wird in der jeweiligen Phase abgehakt.
+The order requires every existing system to survive. This table is the acceptance
+list per system. Each phase closes its rows.
 
-| System | Eigentümer | Annahme an die Welt | Lösung | Phase |
+| System | Owner | World assumption | Solution | Phase |
 |---|---|---|---|---|
-| Biome und regionale Vegetation | `js/world/biome-generation.js`, `js/world/vegetation-density.js` | Array-Index und `worldW` | Chunk-IDs plus Region (256) | 5 |
-| Wälder und Waldökologie | `js/world/forest-ecology.js`, `js/world/regional-forests.js`, `js/world/forest-dynamics.js` | rein pro Kachel | unverändert; `forestStandAt(seed, x, y)` bleibt Wahrheit | 5 |
-| Berge, Täler und Geologie | `js/world/geology.js`, `js/systems/geology.js` | pro Kachel plus Ledger | unverändert; Ledger-Schlüssel bleiben | 5 |
-| Flüsse, Seen, Küsten und Hydrologie | `js/world/water.js`, `js/world/coast-ecology.js` | globales Raster | grobes Netz plus lokale Kerbe plus `hydroAt()` | 5 |
-| Ressourcen und Rohstoffe | `js/systems/resource-geography.js` | `W × H`-Arrays | `resourceAt()` plus Ledger | 5 |
-| Landwirtschaft und Boden | `js/systems/fields.js`, `js/world/building-forms.js` | Höhen-/Feuchte-Arrays | Chunk-Sampler | 5 |
-| Gebäude und Bauplätze | `js/world/entities.js`, `js/presentation/build-mode.js` | `0…W/H` | Bereichsprüfung gegen Spielbereich | 3 |
-| Straßen und Handelswege | `js/systems/roads.js`, `js/systems/world-map.js` | `"x:y"`, positive Ganzzahlen | negative Schlüsselgrammatik plus bestehende Karawanen | 4 |
-| Bewohner und Tiere | `js/simulation/villagers.js`, `js/world/forest-fauna-ecology.js`, `js/systems/forest-fauna.js` | lokale Bewegung, weltweiter Flood-Fill | Nav-Chunks; Fauna bleibt pro Kachel | 6 |
-| Jahreszeiten und Klima | `js/world/season.js`, `js/world/weather.js`, `js/systems/climate-drift.js` | keine Weltgröße | unverändert; regionale Klimablende | 1 |
-| Naturkatastrophen | `js/systems/environmental-hazards.js`, `js/world/volcano-hazards.js`, `js/world/snow-hazards.js`, `js/systems/hazard-scars.js` | teils Arrays, teils Koordinaten | Koordinaten-Ledger plus Chunk-Sampler | 5 |
-| Politische Provinzen und Königreiche | `js/world/world-regions.js`, `js/systems/world-map.js` | `0…1`-Anker | Region (256) plus Katalog | 7 |
-| Expeditionen und Entdeckungen | `js/systems/expeditions.js`, `js/systems/biome-resource-state.js`, `js/systems/special-biome-state.js` | feste Site-Zahl, Array-Erkundung | Site-Ringe um die Startregion, Chunk-Erkundung | 7 |
-| Seltenbiome und Atlas | `js/systems/biome-resource-state.js`, `js/systems/special-biome-state.js` | ein Atlas pro Welt | Atlas pro Region | 5 |
-| Kartenlayer und UI | `js/presentation/rendering/renderer.js`, `js/presentation/rendering/ui.js` | `worldW`-Schleifen | sichtbare Chunks | 3 |
-| Speichern und Laden | `js/core/save-runtime.js`, `js/core/save-validation.js`, `js/core/save-migrations.js` | rechteckige Welt | Weltumschlag Schema 17 | 7 |
+| Biomes and regional vegetation | `js/world/biome-generation.js`, `js/world/vegetation-density.js` | array index and `worldW` | chunk ids plus region (256) | 5 |
+| Forests and forest ecology | `js/world/forest-ecology.js`, `js/world/regional-forests.js`, `js/world/forest-dynamics.js` | pure per tile | unchanged; `forestStandAt(seed, x, y)` stays the truth | 5 |
+| Mountains, valleys and geology | `js/world/geology.js`, `js/systems/geology.js` | per tile plus ledger | unchanged; ledger keys stay | 5 |
+| Rivers, lakes, coasts and hydrology | `js/world/water.js`, `js/world/coast-ecology.js` | global grid | coarse network, local carve, `hydroAt()` | 5 |
+| Resources and raw materials | `js/systems/resource-geography.js` | `W × H` arrays | `resourceAt()` plus ledger | 5 |
+| Agriculture and soil | `js/systems/fields.js`, `js/world/building-forms.js` | height and moisture arrays | chunk sampler | 5 |
+| Buildings and building sites | `js/world/entities.js`, `js/presentation/build-mode.js` | `0…W/H` | range check against the play area | 3 |
+| Roads and trade routes | `js/systems/roads.js`, `js/systems/world-map.js` | `"x:y"`, positive integers | negative key grammar plus existing caravans | 4 |
+| Inhabitants and animals | `js/simulation/villagers.js`, `js/world/forest-fauna-ecology.js`, `js/systems/forest-fauna.js` | local movement, world flood fill | nav chunks; fauna stays per tile | 6 |
+| Seasons and climate | `js/world/season.js`, `js/world/weather.js`, `js/systems/climate-drift.js` | no world size | unchanged; regional climate blend | 1 |
+| Natural disasters | `js/systems/environmental-hazards.js`, `js/world/volcano-hazards.js`, `js/world/snow-hazards.js`, `js/systems/hazard-scars.js` | partly arrays, partly coordinates | coordinate ledger plus chunk sampler | 5 |
+| Political provinces and kingdoms | `js/world/world-regions.js`, `js/systems/world-map.js` | `0…1` anchors | region (256) plus catalogue | 7 |
+| Expeditions and discoveries | `js/systems/expeditions.js`, `js/systems/biome-resource-state.js`, `js/systems/special-biome-state.js` | fixed site count, array exploration | site rings around the start region, chunk exploration | 7 |
+| Rare biomes and atlas | `js/systems/biome-resource-state.js`, `js/systems/special-biome-state.js` | one atlas per world | atlas per region | 5 |
+| Map layers and UI | `js/presentation/rendering/renderer.js`, `js/presentation/rendering/ui.js` | `worldW` loops | visible chunks | 3 |
+| Save and load | `js/core/save-runtime.js`, `js/core/save-validation.js`, `js/core/save-migrations.js` | rectangular world | world envelope, schema 17 | 7 |
 
-### 1.7 Gründungsfluss
+### 1.7 Founding flow
 
-Der erste Bildschirm verkauft heute eine endliche Karte. Das muss sich mit der
-Weltarchitektur ändern, sonst beginnt das Spiel mit einem falschen Versprechen:
+The first screen still sells a finite map. That must change with the world
+architecture, or the game opens with a false promise:
 
-| Stelle | Heute | Ziel |
+| Location | Today | Target |
 |---|---|---|
-| `js/app/main.js` `renderPreview()` | `renderWorldPreview()` malt die ganze Welt und setzt `world-preview-size` auf `dims.w + " × " + dims.h + " TILES"` | malt die **Startregion** und schreibt `ENDLESS · START REGION 176 × 176` |
-| `js/app/start-randomizer.js` | wählt aus `WORLD_SIZES` und `WORLD_SHAPES` | wählt Startklima, Startbiom-Stil und einen Startpunkt; keine Weltgröße |
-| `js/world/terrain-model.js` `WORLD_SIZES` | sieben Größen von 128 bis 576 | nur noch Startregion-Größe (128 / 176 / 224) für die erste Karte |
-| `js/world/terrain-model.js` `WORLD_SHAPES`, `shapeField()` | fünf Formen, normalisiert auf `0…1` | fünf **Regionalstile** (Kontinent, Archipel, Küste, Binnenland, Tal), die als Maske der Startregion und als Nachbarregion-Regel dienen |
-| `js/world/terrain-model.js` `renderWorldPreview()` | zeichnet das ganze Rechteck | bekommt `bounds` und zeichnet nur die Startregion plus weichen Rand |
+| `js/app/main.js` `renderPreview()` | `renderWorldPreview()` paints the whole world and sets `world-preview-size` to `dims.w + " × " + dims.h + " TILES"` | paints the **start region** and writes `ENDLESS · START REGION 176 × 176` |
+| `js/app/start-randomizer.js` | picks from `WORLD_SIZES` and `WORLD_SHAPES` | picks start climate, start biome style and a start point; no world size |
+| `js/world/terrain-model.js` `WORLD_SIZES` | seven sizes from 128 to 576 | only start-region size (128 / 176 / 224) for the first map |
+| `js/world/terrain-model.js` `WORLD_SHAPES`, `shapeField()` | five shapes normalized to `0…1` | five **regional styles** (continent, archipelago, coast, inland, valley) used as the start-region mask and as the neighbour-region rule |
+| `js/world/terrain-model.js` `renderWorldPreview()` | draws the whole rectangle | takes `bounds` and draws only the start region plus a soft edge |
 
-Der Spieler sieht damit weiterhin eine Karte, die er versteht, aber sie ist ein
-Ausschnitt und kein Versprechen auf ein Ende. Größe und Form bleiben als Stilwahl
-erhalten; sie heißen nur nicht mehr „Welt“.
+The player still sees a map they understand, but it is a view, not a promise of an
+end. Size and shape remain style choices; they are simply no longer the world.
 
 ---
 
-## 2. Zielarchitektur
+## 2. Target architecture
 
-### 2.1 Koordinatenvertrag
+### 2.1 Coordinate contract
 
-Es gibt genau vier Ebenen. Jede Datei benutzt die passende, keine rechnet selbst.
+There are exactly four levels. Each file uses the right one; no file does its own
+math.
 
-| Ebene | Einheit | Typ | Definition |
+| Level | Unit | Type | Definition |
 |---|---|---|---|
-| Weltpunkt | Kachel, gebrochen | `number` | `x, y` frei, für Kamera und Entitäten |
-| Kachel | ganzzahlig | `int` | `tx = floor(x)`, `ty = floor(y)` |
-| Chunk | 32 × 32 Kacheln | `int` | `cx = floor(tx / 32)`, `lx = tx - cx * 32` |
-| Region | 256 × 256 Kacheln | `int` | `rx = floor(tx / 256)` für Klima, Politik, Entdeckung |
+| World point | tile, fractional | `number` | `x, y` free, for camera and entities |
+| Tile | integer | `int` | `tx = floor(x)`, `ty = floor(y)` |
+| Chunk | 32 × 32 tiles | `int` | `cx = floor(tx / 32)`, `lx = tx - cx * 32` |
+| Region | 256 × 256 tiles | `int` | `rx = floor(tx / 256)` for climate, politics and discovery |
 
-Verbindliche Regeln:
+Binding rules:
 
-- `js/world/coords.js` ist der **einzige** Ort für `floor`, Modulo, Chunk-Schlüssel
-  und Koordinatenprüfung. Ein Guard-Test verbietet `Math.floor(tx / 32)` außerhalb
-  dieser Datei.
-- Chunk-Schlüssel sind `"cx,cy"` mit `-0` normalisiert.
-- Gültiger Spielbereich: **±1.000.000 Kacheln** pro Achse. Das ist keine Kartenkante,
-  sondern eine Gleitkomma-Sicherung. Sie wird im UI nie als Grenze gezeigt.
-- Negative Koordinaten sind erlaubt und werden mit `Math.floor`, nicht mit `| 0`,
-  berechnet.
-- Die Kamera rechnet relativ zur Kameraposition, damit große Koordinaten keine
-  Präzisionsfehler erzeugen.
-- `worldBounds()` liefert im unendlichen Modus `null`. Jeder Aufrufer muss `null`
-  beherrschen; ein Test sammelt alle Aufrufer.
+- `js/world/coords.js` is the **only** place for `floor`, modulo, chunk keys and
+  coordinate checks. A guard test forbids `Math.floor(tx / 32)` outside that file.
+- Chunk keys are `"cx,cy"` with `-0` normalized.
+- Valid play range: **±1,000,000 tiles** per axis. This is not a map edge, only a
+  floating-point guard. The UI never shows it as a border.
+- Negative coordinates are valid and use `Math.floor`, never `| 0`.
+- The camera works relative to its own position so large coordinates keep precision.
+- `worldBounds()` returns `null` in endless mode. Every caller must handle `null`;
+  a test lists every caller.
 
-### 2.2 Deterministische Erzeugung
+### 2.2 Deterministic generation
 
-Der heutige globale Permutationszustand (`initNoise`) ist für Chunks ungeeignet, weil
-die Reihenfolge der Erzeugung das Ergebnis beeinflussen kann. Der unendliche Kern
-benutzt deshalb **zustandsloses Rauschen**:
+The current global permutation state (`initNoise`) is unsuitable for chunks because
+generation order can change the result. The endless core uses **stateless noise**:
 
 ```text
-hash32(seed, salt, x, y)      → uint32
-unit(seed, salt, x, y)        → [0,1)
-valueNoise(seed, salt, x, y)  → bilinear, smoothstep
-fbm(seed, salt, x, y, oct)    → 4 Oktaven
+hash32(seed, salt, x, y)      -> uint32
+unit(seed, salt, x, y)        -> [0,1)
+valueNoise(seed, salt, x, y)  -> bilinear, smoothstep
+fbm(seed, salt, x, y, oct)    -> 4 octaves
 ```
 
-Eigenschaften, die Tests erzwingen:
+Properties enforced by tests:
 
-1. **Reihenfolgeunabhängig:** 1.000 zufällige Chunk-Ladereihenfolgen erzeugen
-   bytegleiche Arrays.
-2. **Nahtgleich:** Jeder Randpixel wird aus derselben globalen Sample-Koordinate
-   berechnet. Nachbarchunks teilen sich den Randwert exakt.
-3. **Kein globaler Stream:** Chunk-Erzeugung liest nie `state.randomStreams` und
-   schreibt nie in den Spielzufall.
-4. **Versionstreue:** `terrainVersion 4` bleibt für alte Saves bytegleich. Der
-   unendliche Kern bekommt `TERRAIN_GENERATION_VERSION 5`.
+1. **Order independent:** 1,000 random chunk load orders produce byte-equal arrays.
+2. **Seam equal:** every edge pixel comes from the same global sample coordinate.
+   Neighbour chunks share the edge value exactly.
+3. **No global stream:** chunk generation never reads `state.randomStreams` and never
+   writes the game RNG.
+4. **Version faithful:** `terrainVersion 4` stays byte-equal for old saves. The
+   endless core gets `TERRAIN_GENERATION_VERSION 5`.
 
-Form des unendlichen Geländes:
+Shape of the endless terrain:
 
-- Statt einer zentrierten Kontinentmaske benutzt der Kern eine **warped
-  Land/See-Maske** aus sehr niedriger Frequenz. Sie hat kein Zentrum und keine Kante.
-  Der Startpunkt wird durch eine deterministische Spiralsuche auf trockenem Land
-  gesucht, nicht durch `W / 2`.
-- Der Spieler wählt weiterhin ein **Startklima**. Dieses gilt für die Startregion.
-  Über 2.048 Kacheln blendet `climateAt(region)` in Nachbarklimata über. So bleibt
-  der Start vertraut, und die Welt wird nach Norden, Süden, Osten und Westen
-  glaubwürdig anders. Die Auswahl wird nicht zur unsichtbaren Wand.
-- Höhe, Feuchte und Temperatur bleiben kontinuierliche Felder. Es gibt keine
-  Kachel-Biomtabelle als Wahrheit; Biome werden weiterhin aus den drei Werten
-  klassifiziert.
-- `sampleTemperature()` verliert `wy / H`. Version 5 benutzt eine **Klimazone**
-  `climateZone(x, y)`: ein niederfrequentes Feld plus Regionstyp. Die Startregion
-  erhält exakt das gewählte Klima; jede Region (256) bekommt einen Klimaanteil,
-  der über 2.048 Kacheln weich geblendet wird. Damit gibt es keinen einzelnen
-  Äquator und keine Pole an einer Rechteckkante.
-- `state.rivers` speichert keine absoluten Pixelindizes mehr. Jeder Chunk hält
-  seine Flussläufe relativ zu `(cx, cy)`; die grobe Netzdefinition liegt in
+- Instead of a centred continent mask, the core uses a **warped land/sea mask** at
+  very low frequency. It has no centre and no edge. The start point comes from a
+  deterministic spiral search for dry land, not from `W / 2`.
+- The player still chooses a **start climate**. It applies to the start region. Over
+  2,048 tiles, `climateAt(region)` blends into neighbouring climates. The start
+  stays familiar and the world becomes believable to the north, south, east and
+  west. The choice is not an invisible wall.
+- Height, moisture and temperature stay continuous fields. There is no per-tile
+  biome table as truth; biomes are still classified from the three values.
+- `sampleTemperature()` loses `wy / H`. Version 5 uses a **climate zone**
+  `climateZone(x, y)`: a low-frequency field plus a region type. The start region
+  gets exactly the chosen climate; each region (256) gets a climate share that
+  blends over 2,048 tiles. There is no single equator and no pole at a rectangle
+  edge.
+- `state.rivers` no longer stores absolute pixel indices. Each chunk keeps its river
+  paths relative to `(cx, cy)`; the coarse network definition lives in
   `js/world/infinite-terrain.js`.
 
-### 2.3 Chunk-Lebenszyklus
+### 2.3 Chunk lifecycle
 
-Ein Chunk ist ein **Cache-Objekt**, kein Spielzustand.
+A chunk is a **cache object**, not game state.
 
 ```text
-absent → queued → sampling → resident → baking → resident
-                                  ↘ dirty → baking
-resident → evicted (nur ohne Pin und ohne offene Bake)
+absent -> queued -> sampling -> resident -> baking -> resident
+                                  \-> dirty -> baking
+resident -> evicted (only without a pin and without an open bake)
 ```
 
-| Feld | Inhalt |
+| Field | Content |
 |---|---|
-| `cx, cy` | Chunk-Koordinate |
-| `version` | Geländeversion |
-| `heights, moistures, temperatures` | `Float32Array(128 × 128)` bei 4 Samples/Kachel |
+| `cx, cy` | chunk coordinate |
+| `version` | terrain version |
+| `heights, moistures, temperatures` | `Float32Array(128 × 128)` at 4 samples per tile |
 | `biomeIds` | `Uint8Array(32 × 32)` |
-| `hydro` | Kanal, Ufer, Seetyp pro Kachel, abgeleitet |
-| `resourceBase` | kompakte Baseline pro Kachel, abgeleitet |
-| `bake` | ein Canvas je LOD-Stufe, sonst `null` |
-| `revision` | steigt bei Neu-Bake |
+| `hydro` | channel, bank, lake type per tile, derived |
+| `resourceBase` | compact baseline per tile, derived |
+| `bake` | one canvas per LOD tier, otherwise `null` |
+| `revision` | rises on a new bake |
 | `lastUsed` | LRU |
 
-Regeln:
+Rules:
 
-- **Residenz richtet sich nach Zoom und Viewport, nicht nach einer festen 3 × 3-Insel.**
-  Bei `ZOOM_MIN = 0.055`, `CELL = 48` und 600 × 900 zeigt die Kamera 227 × 341
-  Kacheln, also 88 Chunks; bei 1440 × 900 sind es etwa 198. Eine feste 3 × 3-Residenz
-  würde bei jedem weiten Blick dauernd nachladen.
-- **Near-Tier (4 Samples/Kachel):** Kamerachunk plus zwei Ringe, maximal 5 × 5 = 25
-  Chunks. Näher an der Kamera wird zuerst geladen.
-- **Far-Tier (1 Sample/Kachel):** jeder sichtbare Chunk außerhalb des Near-Tiers,
-  maximal 120 Chunks. Er hält nur 32 × 32-Werte und einen 32 × 32-Bake. Beim
-  Hineinzoomen wird derselbe Chunk als Near neu gesampelt.
-- **Endlos-Zoom:** Für `mode: "endless"` gilt `ZOOM_MIN_ENDLESS = 0.10`; die
-  strategische Übersicht ist die politische Weltkarte. Der alte `ZOOM_MIN = 0.055`
-  bleibt für begrenzte Legacy-Reiche. Damit bleibt die sichtbare Chunkzahl auch
-  bei 1440 × 900 beherrschbar.
-- **Erzeugung im Worker:** `js/world/chunk-worker.js` erzeugt Near- und Far-Arrays
-  und überträgt sie als Transferables. Der Main Thread empfängt und backt in
-  Zeitscheiben. Ohne Worker: maximal 4 ms zusammenhängende Erzeugung pro Frame,
-  danach ein Lade-Schleier; kein Frame-Block über dem Budget.
-- **Kein Spielwissen im Chunk.** Entitäten, Straßen, Besitz und Ledger liegen
-  außerhalb. Ein evicteter Chunk verliert nichts.
-- **Deterministischer Neuaufbau:** Ein erneut geladener Chunk ist bytegleich, außer
-  der Ledger überschreibt Werte.
+- **Residency follows zoom and viewport, not a fixed 3 × 3 island.** At
+  `ZOOM_MIN = 0.055`, `CELL = 48` and 600 × 900, the camera shows 227 × 341 tiles,
+  or 88 chunks; at 1440 × 900 it shows about 198. A fixed 3 × 3 residency would
+  reload constantly at a wide view.
+- **Near tier (4 samples per tile):** camera chunk plus two rings, at most 5 × 5 =
+  25 chunks. Closer chunks load first.
+- **Far tier (1 sample per tile):** every visible chunk outside the near tier, at
+  most 120 chunks. It holds only 32 × 32 values and a 32 × 32 bake. Zooming in
+  re-samples the same chunk as near.
+- **Endless zoom:** `mode: "endless"` uses `ZOOM_MIN_ENDLESS = 0.10`; the strategic
+  overview is the political world map. The old `ZOOM_MIN = 0.055` stays for bounded
+  legacy realms. This keeps the visible chunk count manageable at 1440 × 900.
+- **Generation in a worker:** `js/world/chunk-worker.js` generates near and far
+  arrays and transfers them as transferables. The main thread receives and bakes in
+  time slices. Without a worker: at most 4 ms of contiguous generation per frame,
+  then a loading veil; no frame block above the budget.
+- **No game knowledge in a chunk.** Entities, roads, ownership and ledgers live
+  outside. An evicted chunk loses nothing.
+- **Deterministic rebuild:** a reloaded chunk is byte-equal unless the ledger
+  overrides a value.
 
-Gemessener Ausgangspunkt (dieser Workspace, 2026-12-10): `sampleHeight()` kostet
-**0.493 µs/Punkt**; ein 128²-Chunk kostet allein für Höhe **8.08 ms** (Median aus fünf
-Läufen). Drei Felder ergeben rund **24 ms** pro Near-Chunk vor Hydrologie,
-Ressourcen und Bake. Deshalb ist die Erzeugung im Worker nicht optional.
+Measured baseline (this workspace, 2026-12-10): `sampleHeight()` costs **0.493 µs
+per point**; a 128² chunk costs **8.08 ms** for height alone (median of five runs).
+Three fields come to about **24 ms** per near chunk before hydrology, resources and
+bake. Worker generation is therefore not optional.
 
-Geschätzter Speicher pro Chunk:
+Estimated memory per chunk:
 
-| Teil | Near (4 Samples) | Far (1 Sample) |
+| Part | Near (4 samples) | Far (1 sample) |
 |---|---:|---:|
-| drei `Float32Array` | 192 KB | 12 KB |
-| Biomen, Hydrologie, Ressourcenbasis | ca. 12 KB | ca. 2 KB |
-| Bake RGBA | 64 KB | 4 KB |
-| **Summe** | **ca. 268 KB** | **ca. 18 KB** |
+| three `Float32Array` | 192 KB | 12 KB |
+| biomes, hydrology, resource baseline | about 12 KB | about 2 KB |
+| bake RGBA | 64 KB | 4 KB |
+| **total** | **about 268 KB** | **about 18 KB** |
 
-25 Near-Chunks (6,7 MB) plus 120 Far-Chunks (2,2 MB) ergeben ca. **8,9 MB**
-Gelände-Cache. Das bleibt unter dem 16-MB-Ziel und unter dem heutigen
-Vollwelt-Speicher eines großen Reiches.
+25 near chunks (6.7 MB) plus 120 far chunks (2.2 MB) make about **8.9 MB** of
+terrain cache. That stays below the 16 MB target and below today's full-world
+memory for a large realm.
 
-### 2.4 Besitz und Persistenz
+### 2.4 Ownership and persistence
 
-Der wichtigste Grundsatz: **Kein zweiter Besitzer für Spieldaten.**
+The most important rule: **no second owner for game data.**
 
-- `js/world/chunk-store.js` besitzt nur ephemere Geländearrays und Bakes.
-- `js/world/world-extent.js` besitzt den persistenten **Weltumschlag**: Modus, Seed,
-  Chunk-Größe, Geländeversion, Startpunkt, alte Inselgrenzen, Liste der Chunks mit
-  erkundeten Bits.
-- Jedes heutige System behält seine Daten und seinen Serializer:
-  `js/systems/roads.js` speichert Straßen weiter als `"x:y"`-Map; `js/systems/tree-vegetation.js` speichert
-  Bäume weiter als Ledger; `js/systems/geology.js` speichert Werke weiter als Ledger;
-  `js/systems/resource-geography.js` speichert weiter nur Abweichungen von der Baseline.
-- Der Weltumschlag ist ein **Index**, keine Kopie. Er sagt beim Laden, welche Chunks
-  gespeicherte Deltas haben, und ruft dann die vorhandenen Normalizer auf.
+- `js/world/chunk-store.js` owns only ephemeral terrain arrays and bakes.
+- `js/world/world-extent.js` owns the persistent **world envelope**: mode, seed,
+  chunk size, terrain version, start point, legacy island bounds and the list of
+  chunks with explored bits.
+- Every current system keeps its data and its serializer:
+  `js/systems/roads.js` still stores roads as an `"x:y"` map;
+  `js/systems/tree-vegetation.js` still stores trees as a ledger;
+  `js/systems/geology.js` still stores works as a ledger;
+  `js/systems/resource-geography.js` still stores only departures from the baseline.
+- The world envelope is an **index**, not a copy. It tells the load path which chunks
+  have stored deltas, then calls the existing normalizers.
 
-Dauerhafte Regel: **Was der Spieler ändert, wird pro Koordinate gespeichert.** Was
-aus Seed und Koordinate folgt, wird nie gespeichert. Das hält Saves klein und macht
-jede Welt reproduzierbar.
+Durable rule: **what the player changes is stored per coordinate.** What follows from
+seed and coordinate is never stored. That keeps saves small and every world
+reproducible.
 
-Schlüsselgrammatik: Alle Ledger benutzen `^-?\d+:-?\d+$`. `js/systems/geology.js` und
-`js/systems/water.js` erlauben bereits negative Werte. `js/core/save-validation.js`
-(Straßen), `js/systems/forest-succession.js` und `js/systems/forest-gathering.js`
-lehnen sie heute ab; Phase 2 ändert die Validatoren und migriert bestehende Schlüssel.
-Ohne diese Änderung verliert die Frontier westlich und nördlich des Ursprungs ihre
-Straßen, Forstfolgen und Erntezeiten.
+Key grammar: every ledger uses `^-?\d+:-?\d+$`. `js/systems/geology.js` and
+`js/systems/water.js` already allow negative values. `js/core/save-validation.js`
+(roads), `js/systems/forest-succession.js` and `js/systems/forest-gathering.js` reject
+them today; phase 2 changes the validators and migrates existing keys. Without that
+change, the frontier west and north of the origin loses its roads, forest succession
+and harvest times.
 
-### 2.5 Rendering und Level of Detail
+### 2.5 Rendering and level of detail
 
-Der heutige Bake bleibt das Vorbild, wird aber pro Chunk ausgeführt.
+The current bake remains the model, but runs per chunk.
 
-| LOD | Wann | Samples/Kachel | Canvas pro Chunk | Inhalt |
+| LOD | When | Samples per tile | Canvas per chunk | Content |
 |---|---|---|---|---|
-| `FAR` | Zoom < 0.12 | 1 | 32 × 32 | Küstenlinie, Land/See, Biomenfarbe, Waldstippel |
-| `MID` | 0.12–0.35 | 2 | 64 × 64 | + Relief, Flussbänder, Waldmasse |
-| `NEAR` | ≥ 0.35 | 4 | 128 × 128 | + Grain, Ufer, Hachuren, Konturen |
-| `DETAIL` | wie heute | 4 | sichtbarer Ausschnitt | bestehender Detail-Layer, Bäume, Boden, Wasser |
+| `FAR` | zoom < 0.12 | 1 | 32 × 32 | coast, land/sea, biome colour, forest stipple |
+| `MID` | 0.12–0.35 | 2 | 64 × 64 | plus relief, river bands, forest mass |
+| `NEAR` | >= 0.35 | 4 | 128 × 128 | plus grain, banks, hachures, ink contours |
+| `DETAIL` | as today | 4 | visible crop | existing detail layer, trees, ground, water |
 
-Regeln:
+Rules:
 
-- `drawBakedGround()` iteriert **sichtbare Chunk-Koordinaten**, nicht Pixel der Welt.
-  Für jeden Chunk: exakter Quellrechteck-Ausschnitt, `drawImage` mit ganzzahligen
-  Zielkoordinaten.
-- Ein Chunk wird nur neu gebacken, wenn er neu ist, schmutzig wurde oder das
-  LOD-Band wechselt. Kein Bake pro Frame.
-- Der Bake läuft in Zeitscheiben und schreibt zuerst in ein Offscreen-Canvas; erst
-  das fertige Canvas wird getauscht. Kein halber Chunk auf dem Schirm.
-- Detail-Layer, Entitäten und UI bleiben unverändert sichtbarkeitsbasiert.
-- Der Nebel wird pro Chunk als 32 × 32-Bitmaske geführt und als geglättetes Bild
-  gezeichnet. Kein `W × H`-Canvas mehr.
-- Die Minimap zeigt ein **lokales Fenster** um die Kamera plus einen Maßstab. Sie
-  iteriert nur sichtbare Chunks.
-- Der Weltkarten-Layer bleibt schematisch (Diplomatie), wird aber an Weltregionen
-  gebunden.
+- `drawBakedGround()` iterates **visible chunk coordinates**, not world pixels. For
+  each chunk: exact source crop, `drawImage` at integer destination coordinates.
+- A chunk rebakes only when it is new, dirty or the LOD band changes. No bake per
+  frame.
+- A bake runs in time slices and writes to an offscreen canvas first; only the
+  finished canvas is swapped in. No half chunk on screen.
+- Detail layer, entities and UI stay visibility-based, as today.
+- Fog is a 32 × 32 bit mask per chunk, drawn as a smoothed image. No `W × H` canvas.
+- The minimap shows a **local window** around the camera plus a scale. It iterates
+  only visible chunks.
+- The world-map layer stays schematic (diplomacy) but is bound to world regions.
 
-Nahtgarantie:
+Seam guarantee:
 
-- Jeder Bake sampelt mit **1 Kachel Überhang** (Apron) für Hillshade, Küstenabstand
-  und Kantenlicht.
-- Der Randpixel eines Chunks und der Randpixel des Nachbarn benutzen dieselbe globale
-  Sample-Koordinate. Ein Test misst den maximalen Farbunterschied über 100 Nähte:
-  Ziel **≤ 2/255** pro Kanal.
-- Wasser und Flüsse werden aus derselben globalen Quelle geschnitten, nicht pro
-  Chunk neu gewürfelt.
+- Every bake samples with a **1-tile apron** for hillshade, coast distance and edge
+  light.
+- The edge pixel of one chunk and the edge pixel of its neighbour use the same global
+  sample coordinate. A test measures the maximum colour difference over 100 seams:
+  target **<= 2/255** per channel.
+- Water and rivers come from the same global source, not a per-chunk roll.
 
-### 2.6 Hydrologie ohne Weltarray
+### 2.6 Hydrology without a world array
 
-Die heutige Hydrologie ist ein abgeleitetes Raster über die ganze Welt. Für
-unendliche Räume wird sie dreistufig:
+Hydrology today is a derived raster over the whole world. For endless space it
+becomes three stages:
 
-1. **Basisrelief:** `baseHeight(x, y)` ist rein analytisch und kennt keine Flüsse.
-2. **Grobes Netz:** Auf einem 16-Kachel-Raster wird D8 auf `baseHeight` gerechnet.
-   Das ergibt Quellen, Läufe, Vereinigungen und Senken. Das Netz ist endlich pro
-   Region und wird nur für geladene Regionen gehalten.
-3. **Lokale Kerbe:** Jeder Kanal wird als Spline mit hashbestimmtem Mittelpunkt-
-   Versatz in die Chunk-Samples geschnitten. Die Kerbe ist eine reine Funktion aus
-   `baseHeight`, Kanalpfad und lokaler Koordinate. Sie wird mit `min()` angewendet.
+1. **Base relief:** `baseHeight(x, y)` is purely analytic and knows no rivers.
+2. **Coarse network:** D8 runs on a 16-tile lattice of `baseHeight`. That gives
+   sources, reaches, junctions and basins. The network is finite per region and kept
+   only for loaded regions.
+3. **Local carve:** every channel is a spline with a hash-driven midpoint offset cut
+   into the chunk samples. The carve is a pure function of `baseHeight`, channel path
+   and local coordinate. It is applied with `min()`.
 
-Warum das stabil ist:
+Why that is stable:
 
-- Die Reihenfolge der Chunks ändert den Kanalpfad nicht, weil der Pfad aus
-  `baseHeight` folgt und nicht aus bereits gekerbten Chunks.
-- Zwei Nachbarchunks schneiden dieselbe Kante mit denselben Werten.
-- Seen entstehen an lokalen Senken des groben Netzes mit begrenzter Fülltiefe. Die
-  Uferlinie folgt der geschnittenen Höhe, nicht einem Stempel.
-- Die bestehenden 26 Wasserklassen, Ufer, Auen und Wasserwerke lesen weiterhin
-  `hydroAt(tx, ty)`. Nur die Quelle des Rasters ändert sich.
+- Chunk order does not change the channel path because the path follows `baseHeight`,
+  not already carved chunks.
+- Two neighbour chunks cut the same edge with the same values.
+- Lakes form at local basins of the coarse network with a bounded fill depth. The
+  shore follows the carved height, not a stamp.
+- The existing 26 water classes, banks, floodplains and water works still read
+  `hydroAt(tx, ty)`. Only the source of the grid changes.
 
-`state.hydrology` darf **kein vollflächiges Raster** bleiben. `js/systems/water.js`
-flutet `hydrology.width * hydrology.height` für Hochwasser und Deiche;
-`js/presentation/water-panel.js` liest das Raster direkt. Deshalb gilt:
+`state.hydrology` must **not** remain a full-surface raster. `js/systems/water.js`
+floods `hydrology.width * hydrology.height` for floods and levees;
+`js/presentation/water-panel.js` reads the grid directly. Therefore:
 
-- `hydroAt(tx, ty)` ist die Abfrage für Spiel und Panel.
-- Hochwasser rechnet in einem begrenzten lokalen Fenster von maximal 4 Chunks.
-- Das Panel liest nur die sichtbare Region und zeigt einen Rand-Hinweis, wenn das
-  lokale Fenster endet.
-- Der Wasser-Ledger bleibt Eigentümer der Werke; das Raster bleibt abgeleitet.
+- `hydroAt(tx, ty)` is the query for game and panel.
+- Floods compute in a bounded local window of at most 4 chunks.
+- The panel reads only the visible region and shows an edge note when the local
+  window ends.
+- The water ledger still owns the works; the grid stays derived.
 
-### 2.7 Vegetation, Ressourcen und Geologie
+### 2.7 Vegetation, resources and geology
 
-Diese Systeme sind schon fast koordinatenfest. Der Umbau ist klein:
+These systems are already close to coordinate-native. The rebuild is small:
 
-- `resourceAt(tx, ty)` liefert Baselinewerte aus `hash32(seed, salt, tx, ty)` plus
-  regionaler Dichte. Ledger-Overrides werden danach angewendet.
-- Die `W × H`-Arrays in `js/systems/resource-geography.js` entfallen im unendlichen Modus.
-  Für alte Saves bleibt der Array-Pfad als Legacy-Adapter bestehen.
-- `forestStandAt()` bleibt die Wahrheit für Art, Alter und Struktur. Der Holzvorrat
-  kommt aus Ledger plus Baseline.
-- Geologie und Boden bleiben deterministisch pro Kachel; Werke und Abbaustellen
-  bleiben Ledger.
-- Die Biomkarte wird nicht mehr als globales `biomeIndexMap` gebaut. Jeder Chunk
-  hält seine 32 × 32-IDs; das bestehende Rendering liest sie aus dem Chunk.
-- Seltenbiome und Frontier-Atlas werden pro Region (256 Kacheln) erzeugt, nicht pro
-  Welt. Die vorhandenen Generatoren werden mit Regionskoordinaten aufgerufen.
+- `resourceAt(tx, ty)` returns baseline values from `hash32(seed, salt, tx, ty)` plus
+  regional density. Ledger overrides apply after that.
+- The `W × H` arrays in `js/systems/resource-geography.js` disappear in endless mode.
+  Old saves keep the array path as a legacy adapter.
+- `forestStandAt()` stays the truth for species, age and structure. Timber stock
+  comes from ledger plus baseline.
+- Geology and soil stay deterministic per tile; works and extraction sites stay
+  ledgers.
+- The biome map is no longer built as a global `biomeIndexMap`. Each chunk holds its
+  32 × 32 ids; the existing renderer reads them from the chunk.
+- Rare biomes and the frontier atlas are generated per region (256 tiles), not per
+  world. The existing generators are called with region coordinates.
 
-### 2.8 Exploration, Nebel und Minimap
+### 2.8 Exploration, fog and minimap
 
-- `state.explored` wird durch `exploredAt(tx, ty)` und `revealArea()` auf
-  Chunk-Bitmasken ersetzt. Die API bleibt gleich, damit Renderer und Panels wenig
-  Änderung brauchen.
-- Erkundung ist dauerhaft und wird pro Chunk als RLE gespeichert.
-- Der Startradius bleibt 13 % der **Startregion**, nicht der Welt.
-- Nebel und Minimap zeichnen nur geladene Chunks.
-- Die Weltkarte zeigt weiterhin die politische Region; zusätzlich bekommt sie einen
-  „Frontier"-Ring mit den nächsten unerforschten Regionen.
+- `state.explored` is replaced by `exploredAt(tx, ty)` and `revealArea()` over chunk
+  bit masks. The API stays the same so the renderer and panels need little change.
+- Exploration is durable and stored per chunk as RLE.
+- The start radius stays 13 % of the **start region**, not of the world.
+- Fog and minimap draw only loaded chunks.
+- The world map still shows the political region; it also gets a frontier ring with
+  the nearest unexplored regions.
 
-### 2.9 Navigation und Simulation
+### 2.9 Navigation and simulation
 
-Die Pfadfindung ist heute bereits mehrstufig, aber weltgroß:
+Pathfinding is already multi-stage today, but world-sized:
 
-1. `findPathDirect()` sucht mit einem Knoten-Cap von 1.800.
-2. `findHierarchicalPath()` versucht danach 16-, 8- und 4-Kachel-Gitter, aber nur
-   wenn die direkte Suche am Cap endet und das Ziel mindestens 64 Kacheln entfernt
-   ist; die Route wird pro Einheit gecacht.
-3. `getReachableTiles()` ist der Fallback und flutet das ganze Gehfeld.
+1. `findPathDirect()` searches with a node cap of 1,800.
+2. `findHierarchicalPath()` then tries 16-, 8- and 4-tile grids, but only when the
+   direct search hits the cap and the target is at least 64 tiles away; the route is
+   cached per unit.
+3. `getReachableTiles()` is the fallback and floods the whole walkable field.
 
-Ziel ist **die Erweiterung dieses Pfades**, kein zweiter Pfadfinder:
+The target is **an extension of this path**, not a second pathfinder:
 
-- **Nav-Chunk:** 32 × 32 Kacheln, begehbare Zellen, Kosten; der vorhandene
-  Kachel-A*-Code wird auf ein lokales Fenster begrenzt.
-- **Portale:** Übergänge an den Chunkrändern, deterministisch aus den Zellen.
-- **Hierarchie:** Die vorhandenen 16/8/4-Kachel-Gitter bleiben für die lokale
-  Verfeinerung; eine 32-Kachel-Chunkebene kommt darüber. Die Route führt zuerst
-  über Portale, dann lokal. Sichtbare Einheiten bewegen sich weiter lokal.
-- **Cap:** Pfadsuche max. 4 Chunks Radius für normale Bewohner, 9 für Armeen.
-  Außerhalb: Ziel wird verworfen oder auf den nächsten erreichbaren Randpunkt
-  gesetzt; kein Hänger.
-- **Goblin-Tide:** A* nur auf dem lokalen Nav-Fenster, nicht auf dem Pixelraster.
-- **Handel und Karawanen:** bereits schematisch, bleiben es.
+- **Nav chunk:** 32 × 32 tiles, walkable cells, costs; the existing tile A* is
+  bounded to a local window.
+- **Portals:** crossings at chunk edges, deterministic from the cells.
+- **Hierarchy:** the existing 16/8/4 tile grids stay for local refinement; a 32-tile
+  chunk layer sits above them. The route goes through portals first, then local.
+  Visible units still move locally.
+- **Cap:** path search at most 4 chunks for normal residents, 9 for armies. Beyond
+  that the target is dropped or moved to the nearest reachable edge point; no hang.
+- **Goblin tide:** A* only on the local nav window, not the pixel raster.
+- **Trade and caravans:** already schematic and stay so.
 
-### 2.10 Politik und Regionen
+### 2.10 Politics and regions
 
-`js/world/world-regions.js` bleibt der Besitzer der zehn Provinzen. Neu ist die Zuordnung:
+`js/world/world-regions.js` stays the owner of the ten provinces. The new part is the
+mapping:
 
-- Jede Provinz bekommt eine **Weltregion** `(rx, ry)` und einen Anker darin.
-- Die Startregion enthält die heutigen zehn Provinzen und fünf Kronen.
-- Frontier-Regionen erhalten bei Bedarf eine kleine, deterministische Provinzliste
-  aus demselben Katalog (Name, Ressource, Ertrag). Der `worldMap`-Cap bleibt
-  bestehen; neue Regionen werden erst beim Betreten aktiv.
-- `js/systems/world-map.js` bleibt eine jährliche, begrenzte Aufgabe. Es iteriert nie über die
-  ganze Welt, sondern über die aktiven Regionen.
+- Each province gets a **world region** `(rx, ry)` and an anchor inside it.
+- The start region holds today's ten provinces and five crowns.
+- Frontier regions get a small deterministic province list from the same catalogue
+  (name, resource, yield) when needed. The `worldMap` cap stays; new regions become
+  active only when the player enters them.
+- `js/systems/world-map.js` stays a yearly, bounded task. It never iterates the whole
+  world, only active regions.
 
-### 2.11 Alte Spielstände
+### 2.11 Legacy saves
 
-Das ist der heikelste Teil. Ein altes Save darf **innen exakt gleich** bleiben.
+This is the most delicate part. An old save must stay **exactly the same inside**.
 
-Verfahren:
+Procedure:
 
-1. Schema 17 speichert `world.mode = "legacy"`, `seed`, `legacyBounds {w,h}`,
-   `terrainVersion 4` und die bisherigen Daten unverändert.
-2. Beim Laden wird die alte Insel wie heute über `generateWorldData(seed, options, 4)`
-   gebaut. Innerhalb der Insel liest der Sampler die alten Arrays.
-3. Außerhalb der Insel liefert der unendliche Kern Version 5.
-4. In einem **32 Kacheln breiten Ring** an der Inselgrenze wird die neue Höhe zur
-   alten Randhöhe geblendet. Der Übergang ist weich; die alte Innenwelt bleibt
-   pixelgleich.
-5. Erkundung, Straßen und Gebäude außerhalb der Insel sind normale Ledger-Einträge.
-6. Ist die Insel vollständig erkundet, kann der Spieler weiterziehen; es gibt keine
-   Meldung „Weltende“, nur offene Frontier.
+1. Schema 17 stores `world.mode = "legacy"`, `seed`, `legacyBounds {w,h}`,
+   `terrainVersion 4` and the previous data unchanged.
+2. On load, the old island is built as today through
+   `generateWorldData(seed, options, 4)`. Inside the island the sampler reads the old
+   arrays.
+3. Outside the island, the endless core provides version 5.
+4. In a **32-tile ring** at the island edge, the new height blends into the old edge
+   height. The transition is smooth; the old interior stays pixel-equal.
+5. Exploration, roads and buildings outside the island are normal ledger entries.
+6. When the island is fully explored, the player can move on; there is no “world end”
+   message, only open frontier.
 
-Neue Reiche starten direkt mit `world.mode = "endless"`.
+New realms start directly with `world.mode = "endless"`.
 
-### 2.12 Fehler- und Notfallpfade
+### 2.12 Failure and fallback paths
 
-- Chunk-Erzeugung wirft: Chunk bleibt `absent`, das Spiel zeichnet die Grundfarbe
-  und schreibt **einen** Diagnoseeintrag. Kein Frame-Stopp, kein Endlos-Retry.
-- Bake schlägt fehl: vorheriger Bake bleibt sichtbar; Chunk wird nicht evictet.
-- Save-Validierung findet unbekannte Chunk-Felder: speichern, aber nicht anwenden;
-  Log mit Feldname, kein Absturz.
-- Speicherdruck: Near-Tier auf 3 × 3 senken, Far-Tier halbieren, LOD eine Stufe
-  gröber, Detail-Layer pausieren. Der Spieler sieht eine kurze Meldung im
-  Debug-HUD, keine Blockade.
-- Alter Save mit Schema > 17: wie heute ablehnen.
+- Chunk generation throws: the chunk stays `absent`, the game draws the base colour
+  and writes **one** diagnostic entry. No frame stop, no endless retry.
+- Bake fails: the previous bake stays visible; the chunk is not evicted.
+- Save validation finds an unknown chunk field: keep it, do not apply it; log the
+  field name, no crash.
+- Memory pressure: reduce the near tier to 3 × 3, halve the far tier, drop LOD one
+  step, pause the detail layer. The player sees a short debug-HUD note, no block.
+- Save with schema > 17: reject as today.
 
 ---
 
-## 3. Datenmodelle
+## 3. Data models
 
-### 3.1 Chunk (Laufzeit)
+### 3.1 Chunk (runtime)
 
 ```js
 {
@@ -534,12 +521,12 @@ Neue Reiche starten direkt mit `world.mode = "endless"`.
   version: 5,
   size: 32,
   samplesPerTile: 4,
-  heights: Float32Array,      // 128 × 128
+  heights: Float32Array,      // 128 x 128
   moistures: Float32Array,
   temperatures: Float32Array,
-  biomeIds: Uint8Array,       // 32 × 32
-  hydro: Uint8Array,          // Wassertyp pro Kachel
-  resourceBase: Uint16Array,  // optional, pro Kachel
+  biomeIds: Uint8Array,       // 32 x 32
+  hydro: Uint8Array,          // water type per tile
+  resourceBase: Uint16Array,  // optional, per tile
   bakes: { far: Canvas|null, mid: Canvas|null, near: Canvas|null },
   revision: 0,
   lastUsed: 0,
@@ -547,7 +534,7 @@ Neue Reiche starten direkt mit `world.mode = "endless"`.
 }
 ```
 
-### 3.2 Weltumschlag (Save-Schema 17)
+### 3.2 World envelope (save schema 17)
 
 ```js
 world: {
@@ -558,7 +545,7 @@ world: {
   terrainVersion: 5,
   start: { x: 880, y: 880 },
   legacyBounds: { w: 176, h: 176 } | null,
-  keyGrammar: "^-?\d+:-?\d+$",
+  keyGrammar: "^-?\\d+:-?\\d+$",
   knownRegions: [ { rx, ry, climate, discovered } ],
   exploredChunks: [ { cx, cy, rle: [start, run, ...] } ],
   chunkIndex: [ { cx, cy, domains: ["forest", "geology", "water"] } ],
@@ -566,376 +553,378 @@ world: {
 }
 ```
 
-Regeln:
+Rules:
 
-- `chunkIndex` ist nur ein Index. Die Daten liegen in den vorhandenen Modulen.
-- Jeder Domain-Ledger bekommt eine koordinatenbasierte Form. Bestehende Felder
-  bleiben lesbar; die Migration ist additiv.
-- Negative Koordinaten sind gültig. Die Schlüsselgrammatik steht im Umschlag, damit
-  alte und neue Saves unterscheidbar bleiben.
-- Kein Base64, keine Binärdatei. JSON mit Arrays, wie die heutigen Saves.
-- Caps werden beim Speichern **und** beim Laden geprüft.
-- `knownRegions` ist auf 256 Einträge begrenzt; ältere Regionen werden aus dem
-  deterministischen Katalog neu abgeleitet.
+- `chunkIndex` is only an index. Data lives in the existing modules.
+- Every domain ledger gets a coordinate-based form. Existing fields stay readable;
+  migration is additive.
+- Negative coordinates are valid. The key grammar is in the envelope so old and new
+  saves stay distinguishable.
+- No base64, no binary file. JSON with arrays, like today's saves.
+- Caps are checked on save **and** on load.
+- `knownRegions` is capped at 256 entries; older regions are re-derived from the
+  deterministic catalogue.
 
-### 3.3 Validierungsregeln
+### 3.3 Validation rules
 
-- `cx, cy` sind ganze Zahlen im Bereich ±31.250 (entspricht ±1.000.000 Kacheln).
-- Ledger-Schlüssel entsprechen `^-?\d+:-?\d+$`; führende Nullen und `-0` sind
-  verboten. Alte Saves mit rein positiven Schlüsseln bleiben gültig.
-- `rle` ist eine gerade Liste nichtnegativer Ganzzahlen, Summe exakt 1.024.
-- `chunkIndex` darf höchstens 4.096 Einträge haben.
-- `exploredChunks` darf höchstens 8.192 Einträge haben.
-- Jede Koordinate in Ledgern wird gegen den Spielbereich geprüft.
-- Unbekannte Domains werden ignoriert, nicht gelöscht.
-- Ein Save mit `mode: "endless"` und fehlendem `seed` wird abgelehnt.
+- `cx, cy` are integers in ±31,250 (which is ±1,000,000 tiles).
+- Ledger keys match `^-?\d+:-?\d+$`; leading zeros and `-0` are forbidden. Old saves
+  with positive keys stay valid.
+- `rle` is an even list of non-negative integers, sum exactly 1,024.
+- `chunkIndex` has at most 4,096 entries.
+- `exploredChunks` has at most 8,192 entries.
+- Every coordinate in a ledger is checked against the play range.
+- Unknown domains are ignored, not deleted.
+- A save with `mode: "endless"` and no `seed` is rejected.
 
 ---
 
-## 4. Visuelle Überarbeitung — „Tabletop Atlas“
+## 4. Visual overhaul — “Tabletop Atlas”
 
-### 4.1 Referenz und Abgrenzung
+### 4.1 Reference and boundary
 
-Die Referenz ist der Look gedruckter Tabletop-Schlachtpläne, wie ihn
-**2minutetabletop** und ähnliche Karten produzieren: Draufsicht, handgemalt,
-dichte Materialien, klare Küstenlinien, weiche Aquarellübergänge, ein gezeichnetes
-Raster und ein Kartenrahmen, der wie ein physisches Blatt wirkt.
+The reference is the look of printed tabletop battle maps, as produced by
+**2minutetabletop** and similar map makers: top-down, hand-painted, dense materials,
+clear coastlines, soft watercolour transitions, a drawn grid and a map frame that
+feels like a physical sheet.
 
-Abgrenzung:
+Boundary:
 
-- Keine Dateien, Kacheln oder Layouts der Referenzseite werden kopiert. Der Look
-  wird **prozedural** mit dem vorhandenen Renderer erzeugt. Das ist lizenzsicher
-  und bleibt deterministisch.
-- Kein zweiter Renderer. Die Überarbeitung ersetzt die Farb- und Finish-Schicht
-  innerhalb des bestehenden Bake- und Detail-Pfads.
+- No files, tiles or layouts from the reference site are copied. The look is produced
+  **procedurally** with the existing renderer. That is licence-safe and stays
+  deterministic.
+- No second renderer. The overhaul replaces the colour and finish layer inside the
+  existing bake and detail path.
 
-### 4.2 Gestaltungsregeln
+### 4.2 Design rules
 
-1. **Material vor Symbol.** Jede Fläche liest sich als Material: Gras, Erde,
-   Fels, Wasser, Schnee, Asche. Keine flachen Farbverläufe.
-2. **Tinte trägt die Form.** Küsten, Klippen, Flussufer und Gebäudekanten bekommen
-   eine unregelmäßige dunkle Kontur, die wie Federzeichnung bricht.
-3. **Licht von Nordwest.** Ein key light, weiche Schatten nach Südost. Keine
-   widersprüchlichen Lichtquellen.
-4. **Ruhige Fernsicht, dichte Nähe.** Bei kleinem Zoom zählen Silhouette und
-   Wasserverlauf; bei großem Zoom zählen Blattwerk, Furchen, Kiesel und Hachuren.
-5. **Papier bleibt sichtbar.** Ein sehr feines Korn und eine leichte Vignette geben
-   dem Bild eine physische Oberfläche.
-6. **Lesbarkeit gewinnt.** UI, Einheiten und Auswahl bleiben über dem Finish klar.
-   Kein Effekt darf ein Panel, einen Text oder ein Bedienelement verdecken.
+1. **Material before symbol.** Every surface reads as material: grass, soil, rock,
+   water, snow, ash. No flat colour ramps.
+2. **Ink carries the form.** Coasts, cliffs, river banks and building edges get an
+   irregular dark contour that breaks like pen work.
+3. **Light from the north-west.** One key light, soft shadows to the south-east. No
+   conflicting light sources.
+4. **Calm far view, dense near view.** At small zoom, silhouette and water flow
+   matter; at large zoom, foliage, furrows, pebbles and hachures matter.
+5. **Paper stays visible.** A very fine grain and a light vignette give the image a
+   physical surface.
+6. **Readability wins.** UI, units and selection stay clear above the finish. No
+   effect may cover a panel, a label or a control.
 
-### 4.3 Schichten
+### 4.3 Layers
 
-| Schicht | Wann | Kosten | Inhalt |
+| Layer | When | Cost | Content |
 |---|---|---|---|
-| 1 Grundwäsche | Bake | einmal pro Chunk | Materialfarbe aus Höhe, Feuchte, Temperatur |
-| 2 Pinselwäsche | Bake | einmal | zwei Oktaven Niederfrequenz-Rauschen als Farbversatz |
-| 3 Relief | Bake | einmal | Hillshade, Kantenlicht, Ambient-Abschattung |
-| 4 Wasser | Bake | einmal | Tiefenbänder, Uferlinie, Schaum, Strömungsrichtung |
-| 5 Tinte | Bake, nur NEAR | einmal | Küsten-, Klippen- und Flusskonturen |
-| 6 Hachuren | Bake, nur NEAR | einmal | kurze Striche entlang des Gradienten an Steilhängen |
-| 7 Papierkorn | Bake | einmal | gekacheltes 256²-Korn, `multiply`, gecacht |
-| 8 Objekte | Detail-Layer | sichtbar | Bäume, Boden, Gebäude, Straßen, Felder |
-| 9 Kartenrahmen | pro Frame | konstant | Doppellinie, Kompass, Maßstab, Kartusche |
-| 10 Raster | pro Frame, optional | sichtbar | 1-Kachel-Raster, 5-Kachel-Betonung |
+| 1 base wash | bake | once per chunk | material colour from height, moisture, temperature |
+| 2 brush wash | bake | once | two octaves of low-frequency noise as colour offset |
+| 3 relief | bake | once | hillshade, edge light, ambient occlusion |
+| 4 water | bake | once | depth bands, shoreline, foam, flow direction |
+| 5 ink | bake, near only | once | coast, cliff and river contours |
+| 6 hachures | bake, near only | once | short strokes along the gradient on steep slopes |
+| 7 paper grain | bake | once | tiled 256² grain, `multiply`, cached |
+| 8 objects | detail layer | visible | trees, ground, buildings, roads, fields |
+| 9 map frame | per frame | constant | double rule, compass, scale bar, cartouche |
+| 10 grid | per frame, optional | visible | 1-tile grid, 5-tile emphasis |
 
-Die Schichten 1–7 laufen **nur beim Bake**, nie pro Frame. Schicht 9 und 10 sind
-zehn bis zwanzig Zeichenoperationen, unabhängig von der Weltgröße.
+Layers 1–7 run **only during a bake**, never per frame. Layers 9 and 10 are ten to
+twenty draw calls, independent of world size.
 
-### 4.4 Materialien je Klima
+### 4.4 Materials per climate
 
-Ein gemeinsames Finish, aber eigene Motive und Paletten pro Klima:
+One shared finish, but separate motifs and palettes per climate:
 
-| Klima | Grundton | Motiv |
+| Climate | Base tone | Motif |
 |---|---|---|
-| temperiert | warmes Oliv, Ocker | Hecken, Obstwiesen, feuchte Senken |
-| nördlich | Fichtengrün, Graublau | Nadelhachuren, Schneereste in Nordrinnen |
-| Taiga | Tannengrün, Moorbraun | Flechten, Blockfelder, versumpfte Senken |
-| Tundra | Graugrün, Rostbraun | Flechten, Frostmuster, flache Wasserlinsen |
-| Gebirge | Grau, Schiefer, Elfenbein | Klippenhachuren, Geröllfächer, Schneebänder |
-| vulkanisch | Umbra, Aschegrau, Glutrot | Lavazungen, Risse, Rauchschwaden |
-| Küste | Türkis, Sand, Weiß | Brandung, Dünen, Salzwiesen |
-| Schnee | Blauweiß, Grau | Eiskanten, Windrippen, offene Felsen |
-| Savanne | Gold, Rotbraun, Staubgrün | Grasschraffur, Schirmakazien, Termitengänge |
-| Sumpf | Moosgrün, Torfbraun | Wasserlinsen, Schilf, nasse Pfade |
-| mediterran | Terrakotta, Silbergrün | Terrassen, Olivenhaine, Zypressen |
-| arid | Sand, Rotstein | Dünenrippen, Wadis, Oasenringe |
-| verzaubert | Indigo, Türkis, Altrosa | unnatürliche Adern, leuchtende Sporen |
-| tropisch | Sattgrün, Tiefblau | Blattdächer, Lianen, Dampfschleier |
+| temperate | warm olive, ochre | hedges, orchards, damp hollows |
+| northern | spruce green, slate blue | needle hachures, snow left in north-facing hollows |
+| taiga | fir green, bog brown | lichen, block fields, waterlogged hollows |
+| tundra | grey-green, rust brown | lichen, frost patterns, shallow tarns |
+| mountain | grey, slate, ivory | cliff hachures, scree fans, snow bands |
+| volcanic | umber, ash grey, ember red | lava tongues, cracks, smoke plumes |
+| coastal | turquoise, sand, white | surf, dunes, salt marsh |
+| snow | blue-white, grey | ice edges, wind ribs, bare rock |
+| savanna | gold, red-brown, dusty green | grass hatching, flat-crowned trees, termite mounds |
+| swamp | moss green, peat brown | duckweed, reeds, wet paths |
+| mediterranean | terracotta, silver-green | terraces, olive groves, cypress |
+| arid | sand, red stone | dune ribs, wadis, oasis rings |
+| enchanted | indigo, turquoise, old rose | uncanny veins, glowing spores |
+| tropical | saturated green, deep blue | leaf roofs, lianas, steam veils |
 
-### 4.5 Finish je LOD
+### 4.5 Finish per LOD
 
-Die LOD-Bänder, Sample-Zahlen und Canvas-Größen stehen in §2.5; es gibt **kein
-zweites LOD-System**. Die Finish-Zuordnung ist:
+The LOD bands, sample counts and canvas sizes are in §2.5; there is **no second LOD
+system**. The finish assignment is:
 
-- `FAR`: Grundwäsche, Küstenlinie, Wasserbänder, Waldstippel, Papierkorn.
-- `MID`: zusätzlich Relief, Flussrichtung, Ufer, Feldstruktur, erste Hachuren.
-- `NEAR`: zusätzlich Tinte, volle Hachuren, Grain, Kiesel, Materialkanten.
-- `DETAIL`: die bestehenden Bäume, Boden, Wasserbewegung, Gebäude und Straßen.
+- `FAR`: base wash, coastline, water bands, forest stipple, paper grain.
+- `MID`: plus relief, flow direction, banks, field structure, first hachures.
+- `NEAR`: plus ink, full hachures, grain, pebbles, material edges.
+- `DETAIL`: the existing trees, ground, water motion, buildings and roads.
 
-Das bestehende Detail-Layer bleibt Eigentümer der Nahsicht. Die Überarbeitung
-dupliziert keine Bäume und keinen Boden.
+The existing detail layer remains the owner of close view. The overhaul duplicates
+no trees and no ground.
 
-### 4.6 Kartenrahmen
+### 4.6 Map frame
 
-Ein ruhiger Rahmen in Bildschirmkoordinaten, nicht in Weltkoordinaten:
+A calm frame in screen space, not world space:
 
-- Doppellinie mit abgerissenen Ecken, wie ein aufgezogenes Blatt.
-- Kompassrose unten links, nur bei Zoom < 0.6 sichtbar.
-- Maßstab in Kacheln, wechselt mit dem Zoom (10 / 50 / 250 / 1.000).
-- Kartusche oben mittig mit Reichsname und Jahr, höchstens 240 px breit.
-- Koordinatenanzeige erscheint nur im Debug-HUD, nie im normalen Spiel.
-- Bei 600 × 900 muss der Rahmen **null** horizontale Überläufe erzeugen. Die
-  Kartusche wird unter 520 px Breite ausgeblendet, der Maßstab bleibt.
+- Double rule with broken corners, like a mounted sheet.
+- Compass rose at the lower left, visible only at zoom < 0.6.
+- Scale bar in tiles, switching with zoom (10 / 50 / 250 / 1,000).
+- Cartouche at the top centre with realm name and year, at most 240 px wide.
+- Coordinate readout appears only in the debug HUD, never in normal play.
+- At 600 × 900 the frame must produce **zero** horizontal overflow. The cartouche is
+  hidden below 520 px width; the scale bar stays.
 
-### 4.7 Leistungsregeln
+### 4.7 Performance rules
 
-- Zusätzliche Bake-Zeit pro Chunk: **≤ 2 ms** auf dem Referenzgerät.
-- Zusätzlicher Speicher: eine 256²-Kornkachel (256 KB), sonst nichts.
-- Kein `filter`, kein `shadowBlur`, kein Vollbild-`getImageData` pro Frame.
-- Kein neues Canvas pro Frame. Bakes werden wiederverwendet.
-- Die veröffentlichten Budgets bleiben: **p95 ≤ 55 ms**, **≤ 50 Long Tasks** im
-  gemessenen Aktionsfenster, 600 × 900, DPR 2, 4× CPU-Drosselung, Software-Canvas.
+- Extra bake time per chunk: **<= 2 ms** on the reference device.
+- Extra memory: one 256² grain tile (256 KB), nothing else.
+- No `filter`, no `shadowBlur`, no full-screen `getImageData` per frame.
+- No new canvas per frame. Bakes are reused.
+- The published budgets stay: **p95 <= 55 ms**, **<= 50 long tasks** in the measured
+  action window, 600 × 900, DPR 2, 4× CPU throttle, software canvas.
 
-### 4.8 Dateien
+### 4.8 Files
 
-| Datei | Aufgabe |
+| File | Task |
 |---|---|
-| `js/presentation/rendering/tabletop-finish.js` | Schichten 1–7, pro Chunk und LOD |
-| `js/presentation/rendering/map-chrome.js` | Rahmen, Kompass, Maßstab, Kartusche, Raster |
-| `js/world/tabletop-palette.js` | 14 Klimapaletten und Materialtabellen |
-| `js/presentation/rendering/terrain.js` | Bake-Aufruf und LOD-Auswahl |
-| `js/presentation/rendering/terrain-atlas.js` | Naht- und Kornvarianten prüfen |
-| `css/medieval.css` | Rahmen, Kartusche, Raster-Toggle, responsive Regeln |
+| `js/presentation/rendering/tabletop-finish.js` | layers 1–7, per chunk and LOD |
+| `js/presentation/rendering/map-chrome.js` | frame, compass, scale bar, cartouche, grid |
+| `js/world/tabletop-palette.js` | 14 climate palettes and material tables |
+| `js/presentation/rendering/terrain.js` | bake call and LOD selection |
+| `js/presentation/rendering/terrain-atlas.js` | seam and grain variant checks |
+| `css/medieval.css` | frame, cartouche, grid toggle, responsive rules |
 
-### 4.9 Abnahme der visuellen Überarbeitung
+### 4.9 Visual acceptance
 
-- Ein Kontaktblatt mit sechs Biomen bei `NEAR` und `DETAIL`, alle aus echten
-  generierten Kacheln.
-- Ein Spielerfoto bei 600 × 900, DPR 2, mit HUD, ohne abgeschnittene Bedienung.
-- Ein Vorher/Nachher-Vergleich desselben Kachelausschnitts und Seeds.
-- Nachweis: p95 und Long Tasks unverändert im Budget; Bake-Zeit im Log.
-- Kein Text außerhalb seines Panels, kein horizontaler Überlauf, keine toten
-  Controls.
+- A contact sheet with six biomes at `NEAR` and `DETAIL`, all from real generated
+  tiles.
+- A player still at 600 × 900, DPR 2, with HUD and no clipped control.
+- A before/after comparison of the same tile crop and seed.
+- Proof that p95 and long tasks stay inside the budget; bake time in the log.
+- No text outside its panel, no horizontal overflow, no dead controls.
 
 ---
 
-## 5. Implementierungssequenz
+## 5. Implementation sequence
 
-Jede Phase ist spielbar, testbar und einzeln deploybar. Keine Phase beginnt, bevor
-die vorige ihre Abnahmekriterien erfüllt.
+Every phase is playable, testable and deployable on its own. No phase starts before
+the previous one meets its acceptance criteria.
 
-### Phase 0 — Bestandsaufnahme (dieser Auftrag)
+### Phase 0 — Inventory (this order)
 
-**Ziel:** Diese Datei ist die verbindliche Grundlage. Keine Laufzeitänderung.
-**Dateien:** `game/docs/INFINITE_WORLD_ARCHITECTURE.md`, Index in `docs/README.md`.
-**Tests:** keiner nötig; Dokumentenprüfung.
-**Risiko:** Plan veraltet. Gegenmaßnahme: Jede Phase aktualisiert die betroffenen
-Zeilen dieser Datei.
-**Fertig, wenn:** Der Plan im Repository liegt und die Grenzen mit Pfaden und
-Symbolen belegt sind.
+**Goal:** this file is the binding basis. No runtime change.
+**Files:** `game/docs/INFINITE_WORLD_ARCHITECTURE.md`, index line in `docs/README.md`.
+**Tests:** document check only.
+**Risk:** the plan goes stale. Mitigation: every phase updates its rows here.
+**Done when:** the plan is in the repository and every limit is cited by path and
+symbol.
 
-### Phase 1 — Koordinaten und Sampler
+### Phase 1 — Coordinates and sampler
 
-**Ziel:** Ein reiner, unendlicher Geländekern, der alte Welten bytegleich
-reproduzieren kann.
-**Neue Dateien:** `js/world/coords.js`, `js/world/infinite-terrain.js`,
-`js/world/tabletop-palette.js` (nur Daten).
-**Änderungen:** `js/world/terrain-model.js` exportiert `sampleHeightV5`, `climateAt`,
-`classifyTerrain` bleibt; `initNoise` bleibt für Version 4.
-**Messung:** `sampleHeight()` kostet hier 0,493 µs/Punkt, ein 128²-Chunk nur Höhe
-8,08 ms. Phase 1 misst den vollen v5-Sampler und legt das Chunk-Budget aus dem
-Messwert fest. Erwartung: 18–25 ms pro Near-Chunk, also Worker-Erzeugung.
-**Daten:** keine neuen Save-Felder.
+**Goal:** a pure endless terrain core that can reproduce old worlds byte-equal.
+**New files:** `js/world/coords.js`, `js/world/infinite-terrain.js`,
+`js/world/tabletop-palette.js` (data only).
+**Changes:** `js/world/terrain-model.js` exports `sampleHeightV5` and `climateAt`;
+`classifyTerrain` stays; `initNoise` stays for version 4.
+**Measurement:** `sampleHeight()` costs 0.493 µs per point here; a 128² chunk costs
+8.08 ms for height alone. Phase 1 measures the full v5 sampler and sets the chunk
+budget from that value. Expect 18–25 ms per near chunk, which means worker
+generation.
+**Data:** no new save fields.
 **Tests:** `tests/world/coords.test.js`, `tests/world/infinite-terrain.test.js`
-(Reihenfolge, Naht, negative Koordinaten, Klima-Blend, Versionstreue).
-**Risiko:** Alter Pfad ändert sich. Gegenmaßnahme: Version 4 bleibt unberührt;
-Paritätstest über 10.000 zufällige Punkte.
-**Fertig, wenn:** Version 5 an 1.000 zufälligen Punkten ohne Weltgröße sampelt,
-Reihenfolgeunabhängig ist und Version 4 exakt dieselben Werte wie heute liefert.
+(order, seam, negative coordinates, climate blend, version fidelity).
+**Risk:** the old path changes. Mitigation: version 4 stays untouched; a parity test
+over 10,000 random points.
+**Done when:** version 5 samples at 1,000 random points without a world size, is
+order independent, and version 4 returns exactly today's values.
 
-### Phase 2 — Chunk-Store und Abfrage-Adapter
+### Phase 2 — Chunk store and query adapter
 
-**Ziel:** Geländeabfragen laufen über Chunks, ohne das Spiel zu ändern.
-**Neue Dateien:** `js/world/chunk-store.js`, `js/world/world-extent.js`.
-**Änderungen:** `js/world/world.js` `getHeightAt`, `getMoistureAt`, `getTemperatureAt`,
-`getBiomeAt`, `isWaterAt`, `revealArea` delegieren an den Store; Legacy-Arrays
-bleiben als Adapter.
-**Tests:** `tests/world/chunk-store.test.js` (LRU, Cap, Eviction, Reload-Gleichheit,
-Pin, Speicherbudget).
-**Consumer:** 25 Dateien lesen `state.heightMap`/`moistureMap`/`temperatureMap`, 15
-lesen `state.explored` (Anhang A). Sie bekommen einen Adapter, bevor `js/world/world.js`
-umgestellt wird. Ohne diesen Schritt bricht Phase 5 in rund 40 Dateien gleichzeitig.
-**Worker:** `js/world/chunk-worker.js` erzeugt und überträgt Arrays. Ohne Worker:
-4-ms-Zeitscheibe mit Lade-Schleier, nie ein Frame-Block über dem Budget.
-**Risiko:** Zwei Pfade für dieselbe Abfrage. Gegenmaßnahme: Ein Guard-Test verbietet
-direkte `state.heightMap`-Zugriffe außerhalb des Adapters, von `js/world/world.js`
-und von Tests.
-**Fertig, wenn:** Near- und Far-Tier laufen, Eviction/Reload bytegleich ist, die
-40 Consumer-Adapter grün sind und alle vorhandenen Geländetests bestehen.
+**Goal:** terrain queries go through chunks without changing the game.
+**New files:** `js/world/chunk-store.js`, `js/world/world-extent.js`,
+`js/world/chunk-worker.js`.
+**Changes:** `js/world/world.js` `getHeightAt`, `getMoistureAt`, `getTemperatureAt`,
+`getBiomeAt`, `isWaterAt` and `revealArea` delegate to the store; legacy arrays stay
+as an adapter.
+**Tests:** `tests/world/chunk-store.test.js` (LRU, cap, eviction, reload equality,
+pin, memory budget).
+**Consumers:** 25 files read `state.heightMap` / `moistureMap` / `temperatureMap`,
+15 read `state.explored` (Appendix A). They get an adapter before `js/world/world.js`
+changes. Without that step, phase 5 breaks in about 40 files at once.
+**Worker:** `js/world/chunk-worker.js` generates and transfers arrays. Without a
+worker: a 4 ms time slice with a loading veil, never a frame block above budget.
+**Risk:** two paths for the same query. Mitigation: a guard test forbids direct
+`state.heightMap` access outside the adapter, `js/world/world.js` and tests.
+**Done when:** near and far tiers run, eviction and reload are byte-equal, the 40
+consumer adapters are green, and every existing terrain test passes.
 
-### Phase 3 — Chunk-Bake und Kamera
+### Phase 3 — Chunk bake and camera
 
-**Ziel:** Der Spieler kann ohne Rand pansieren; das Bild kommt aus Chunk-Bakes.
-**Kamera:** `clampCamera()` klemmt im Endlosmodus nur noch auf ±1.000.000 Kacheln;
-`ZOOM_MIN_ENDLESS = 0.10`. Der alte Mindestzoom bleibt für Legacy-Reiche.
-**Änderungen:** `js/presentation/rendering/terrain.js` `drawBakedGround`, `getFogCanvas`, `visibleTileBounds`;
-`js/presentation/camera.js` `clampCamera`, `centerCamera`, `resize`; `js/presentation/rendering/minimap.js`;
-`js/presentation/rendering/renderer.js` Randschleifen; `js/presentation/rendering/biome-identity-render.js`.
-**Tests:** `tests/rendering/chunk-bake.test.js` (Naht, LOD, sichtbare Chunks),
-`tests/browser/infinite-frontier.mjs` (600 × 900, DPR 2, 4×, Software-Canvas,
-2.000 Kacheln Pan, keine Konsolenfehler, p95 im Budget).
-**Risiko:** Naht oder Ruckler. Gegenmaßnahme: Apron, LOD-Bänder, Bake-Budget,
-Vorher/Nachher-Frame-Log.
-**Fertig, wenn:** Pan über 2.000 Kacheln ohne sichtbare Naht, ohne fehlenden Chunk
-und ohne Budgetverletzung läuft.
+**Goal:** the player can pan without an edge; the image comes from chunk bakes.
+**Camera:** `clampCamera()` clamps only to ±1,000,000 tiles in endless mode;
+`ZOOM_MIN_ENDLESS = 0.10`. The old minimum stays for legacy realms.
+**Changes:** `js/presentation/rendering/terrain.js` `drawBakedGround`, `getFogCanvas`,
+`visibleTileBounds`; `js/presentation/camera.js` `clampCamera`, `centerCamera`,
+`resize`; `js/presentation/rendering/minimap.js`; `js/presentation/rendering/renderer.js`
+edge loops; `js/presentation/rendering/biome-identity-render.js`.
+**Tests:** `tests/rendering/chunk-bake.test.js` (seam, LOD, visible chunks),
+`tests/browser/infinite-frontier.mjs` (600 × 900, DPR 2, 4×, software canvas,
+a 2,000-tile pan, no console errors, p95 inside budget).
+**Risk:** a seam or a hitch. Mitigation: apron, LOD bands, bake budget, before/after
+frame log.
+**Done when:** a 2,000-tile pan runs without a visible seam, without a missing chunk
+and without a budget breach.
 
-### Phase 4 — Erkundung und Nebel
+### Phase 4 — Exploration and fog
 
-**Ziel:** Aufdecken, Nebel und Minimap funktionieren jenseits der alten Insel.
-**Änderungen:** `js/world/world.js` `revealArea`, `js/presentation/rendering/terrain.js` Nebel, `js/presentation/rendering/minimap.js`,
-`js/core/save-runtime.js`, `js/core/save-validation.js`.
+**Goal:** reveal, fog and minimap work beyond the old island.
+**Changes:** `js/world/world.js` `revealArea`, `js/presentation/rendering/terrain.js`
+fog, `js/presentation/rendering/minimap.js`, `js/core/save-runtime.js`,
+`js/core/save-validation.js`.
 **Tests:** `tests/world/exploration-chunks.test.js`,
 `tests/browser/infinite-fog.mjs`.
-**Risiko:** Save-Größe. Gegenmaßnahme: RLE, Caps, nur erkundete Chunks speichern.
-**Fertig, wenn:** 10.000 aufgedeckte Kacheln als RLE unter 40 KB bleiben und ein
-Reload exakt dieselbe Sicht zeigt.
+**Risk:** save size. Mitigation: RLE, caps, store only explored chunks.
+**Done when:** 10,000 revealed tiles stay under 40 KB as RLE and a reload shows
+exactly the same view.
 
-### Phase 5 — Ressourcen, Hydrologie und Werke
+### Phase 5 — Resources, hydrology and works
 
-**Ziel:** Abbau, Wasser, Landwirtschaft und Geologie laufen pro Koordinate.
-**Änderungen:** `js/systems/resource-geography.js`, `js/world/water.js`, `js/systems/geology.js`,
-`js/systems/tree-vegetation.js`, `js/systems/forest-succession.js`, `js/world/biome-generation.js`,
-`js/systems/fields.js`, `js/world/building-forms.js`, `js/world/vegetation-density.js`,
-`js/world/transition-biomes.js`, `js/world/volcano-hazards.js`, `js/world/snow-hazards.js`,
+**Goal:** extraction, water, farming and geology run per coordinate.
+**Changes:** `js/systems/resource-geography.js`, `js/world/water.js`,
+`js/systems/geology.js`, `js/systems/tree-vegetation.js`,
+`js/systems/forest-succession.js`, `js/world/biome-generation.js`,
+`js/systems/fields.js`, `js/world/building-forms.js`,
+`js/world/vegetation-density.js`, `js/world/transition-biomes.js`,
+`js/world/volcano-hazards.js`, `js/world/snow-hazards.js`,
 `js/world/coast-hazards.js`, `js/presentation/water-panel.js`.
-**Reihenfolge:** Erst die 25 Terrain-Consumer aus Anhang A auf den Sampler-Adapter
-umstellen, dann die Arrays löschen. Kein Mischbetrieb über einen Release hinaus.
+**Order:** first move the 25 terrain consumers from Appendix A to the sampler
+adapter, then delete the arrays. No mixed operation beyond one release.
 **Tests:** `tests/world/resource-chunks.test.js`, `tests/world/hydro-chunks.test.js`,
 `tests/world/geology-chunks.test.js`.
-**Risiko:** Flüsse brechen an Chunkgrenzen. Gegenmaßnahme: grobes Netz aus
-`baseHeight`, lokale Kerbe, Nahttests an 100 zufälligen Grenzen.
-**Fertig, wenn:** Ein Fluss 20 Chunks durchläuft, ohne zu springen; Ressourcen an
-jedem Punkt ohne Weltarray abfragbar sind; Ledger-Overrides reloadfest sind.
+**Risk:** rivers jump at chunk edges. Mitigation: coarse network from `baseHeight`,
+local carve, seam tests at 100 random borders.
+**Done when:** a river runs through 20 chunks without a jump; resources answer at any
+point without a world array; ledger overrides survive reload.
 
-### Phase 6 — Navigation und Simulation
+### Phase 6 — Navigation and simulation
 
-**Ziel:** Bewohner, Armeen und die Goblin-Tide finden Pfade ohne Welt-Flood.
-**Neue Dateien:** `js/simulation/nav-chunks.js`.
-**Änderungen:** `js/simulation/villagers.js` (vorhandenes `findHierarchicalPath()`
-erweitern, nicht ersetzen), `js/simulation/combat.js`, `js/systems/goblin-tide.js`,
-`js/systems/expeditions.js`.
+**Goal:** residents, armies and the goblin tide find paths without a world flood.
+**New files:** `js/simulation/nav-chunks.js`.
+**Changes:** `js/simulation/villagers.js` (extend the existing
+`findHierarchicalPath()`, do not replace it), `js/simulation/combat.js`,
+`js/systems/goblin-tide.js`, `js/systems/expeditions.js`.
 **Tests:** `tests/simulation/nav-chunks.test.js`, `tests/browser/infinite-nav.mjs`.
-**Risiko:** Ein Bewohner bleibt stehen. Gegenmaßnahme: Ziel-Cap, Fallback auf
-nächstes erreichbares Portal, Diagnosezähler.
-**Fertig, wenn:** 200 Bewohner über 9 Chunks verteilt in ≤ 4 ms pro Tick navigieren
-und kein Bewohner ohne Pfad hängen bleibt.
+**Risk:** a resident stops moving. Mitigation: target cap, fallback to the nearest
+reachable portal, diagnostic counter.
+**Done when:** 200 residents spread over 9 chunks navigate in <= 4 ms per tick and no
+resident hangs without a path.
 
-### Phase 7 — Persistenz und Migration
+### Phase 7 — Persistence and migration
 
-**Ziel:** Schema 17, alte Saves als Insel, neue Saves unendlich.
-**Änderungen:** `js/core/save-validation.js`, `js/core/save-migrations.js`, `js/core/save-runtime.js`,
-`js/world/world-extent.js`.
+**Goal:** schema 17, old saves as an island, new saves endless.
+**Changes:** `js/core/save-validation.js`, `js/core/save-migrations.js`,
+`js/core/save-runtime.js`, `js/world/world-extent.js`.
 **Tests:** `tests/core/save-infinite.test.js`, `tests/core/save-legacy-island.test.js`,
 `tests/core/save-migration-17.test.js`.
-**Risiko:** Alte Saves verlieren Gelände. Gegenmaßnahme: Version 4 bleibt, Insel
-wird aus denselben Arrays gebaut, Hash-Vergleich vor/nach Laden.
-**Fertig, wenn:** Ein Schema-16-Save bytegleich im Inneren lädt, die Frontier öffnet
-und ein Save/Load-Roundtrip mit 200 Chunk-Deltas exakt ist.
+**Risk:** old saves lose terrain. Mitigation: version 4 stays, the island is built
+from the same arrays, hash comparison before and after load.
+**Done when:** a schema-16 save loads byte-equal inside, opens the frontier, and a
+save/load round trip with 200 chunk deltas is exact.
 
-### Phase 8 — Tabletop-Atlas
+### Phase 8 — Tabletop Atlas
 
-**Ziel:** Die ganze Karte liest sich wie ein handgemalter Tabletop-Plan.
-**Dateien:** siehe 4.8.
-**Tests:** `tests/browser/tabletop-atlas.mjs`, `tests/rendering/tabletop-finish.test.js`.
-**Risiko:** Performance und Lesbarkeit. Gegenmaßnahme: Bake-only, LOD, Budget,
-Sichtprüfung bei 600 × 900.
-**Fertig, wenn:** Kontaktblatt, Spielerfoto, Vorher/Nachher und Budgetnachweis
-vorliegen.
+**Goal:** the whole map reads as a hand-painted tabletop sheet.
+**Files:** see 4.8.
+**Tests:** `tests/browser/tabletop-atlas.mjs`,
+`tests/rendering/tabletop-finish.test.js`.
+**Risk:** performance and readability. Mitigation: bake-only, LOD, budget, visual
+review at 600 × 900.
+**Done when:** the contact sheet, player still, before/after and budget proof exist.
 
 ---
 
-## 6. Gesamte Abnahmekriterien
+## 6. Overall acceptance criteria
 
-### 6.1 Gemessener Ausgangspunkt
+### 6.1 Measured baseline
 
-Damit die Ziele nicht aus der Luft kommen, hier der heutige Stand:
+So the targets do not come from nowhere, here is today's state:
 
-| Messung | Wert | Quelle |
+| Measurement | Value | Source |
 |---|---:|---|
-| Frame p95, 600 × 900, DPR 2, 4× CPU, Detail `default` | **33,3 ms** | `artifacts/player-session-final/summary.json`, sechs Läufe, 2026-12-09 |
-| Long Tasks im selben Fenster | **7–16** | dieselbe Datei |
-| Budget | 55 ms / 50 Tasks | `AGENTS.md` |
-| `sampleHeight()` | **0,493 µs/Punkt** | Node-Messung in diesem Workspace, 2026-12-10, fünf Läufe, Median |
-| 128²-Chunk, nur Höhe | **8,08 ms** | dieselbe Messung |
-| Near-Chunk, drei Felder | **ca. 24 ms** vor Hydrologie, Ressourcen und Bake | abgeleitet; Phase 1 misst den vollen Pfad |
+| Frame p95, 600 × 900, DPR 2, 4× CPU, detail `default` | **33.3 ms** | `artifacts/player-session-final/summary.json`, six runs, 2026-12-09 |
+| Long tasks in the same window | **7–16** | same file |
+| Budget | 55 ms / 50 tasks | `AGENTS.md` |
+| `sampleHeight()` | **0.493 µs per point** | Node run in this workspace, 2026-12-10, five runs, median |
+| 128² chunk, height only | **8.08 ms** | same run |
+| Near chunk, three fields | **about 24 ms** before hydrology, resources and bake | derived; phase 1 measures the full path |
 
-Die alten Werte stammen von Commit `db1f09e`; die Architektur ändert daran nichts.
-Nach jeder Phase wird derselbe Beweis neu gefahren. Die Zielwerte unten sind
-Abnahmegrenzen, keine behaupteten Messungen.
+The old values come from commit `db1f09e`; the architecture does not change them.
+After each phase the same proof runs again. The targets below are acceptance limits,
+not claimed measurements.
 
-### 6.2 Abnahmeliste
+### 6.2 Acceptance list
 
-Die unendliche Welt gilt erst als fertig, wenn **alle** Punkte belegt sind:
+The endless world is done only when **every** point is proven:
 
-1. **Kein künstlicher Rand:** Pan von der Startregion über 2.000 Kacheln in vier
-   Richtungen ohne Wand, ohne Absturz, ohne fehlenden Chunk.
-2. **Nahtfrei:** 100 zufällige Chunkgrenzen mit maximalem Farbunterschied ≤ 2/255.
-3. **Deterministisch:** 1.000 zufällige Ladereihenfolgen erzeugen bytegleiche
-   Chunks; derselbe Seed und dieselbe Koordinate liefern immer denselben Wert.
-4. **Speicherbremse:** Near-Tier ≤ 25, Far-Tier ≤ 120, ≤ 16 MB Gelände-Cache,
-   stabile Chunk-Zahl nach fünf Minuten Pan.
-5. **Budget:** p95 ≤ 55 ms und ≤ 50 Long Tasks bei 600 × 900, DPR 2, 4× CPU,
-   Software-Canvas.
-6. **Alte Saves:** Ein Schema-16-Save lädt innen pixelgleich, erkundet und öffnet
-   die Frontier; kein Datenverlust.
-7. **Speichern:** 200 Chunk-Deltas überleben Save/Load exakt; Save-Größe bleibt
-   unter 2 MB für ein typisches Reich.
-8. **Simulation:** 200 Bewohner, Handel, Wald, Wasser und Geologie laufen über
-   Chunkgrenzen; kein System liest ein `W × H`-Weltarray im unendlichen Modus.
-9. **Politik:** Die zehn Provinzen bleiben; Frontier-Regionen entstehen
-   deterministisch und nur bei Bedarf.
-10. **Visual:** Tabletop-Atlas bei `NEAR` und `DETAIL`, keine abgeschnittene
-    Bedienung, kein Text außerhalb seines Panels.
-11. **Dokumentation:** `docs/TECHNICAL_FOUNDATION.md`, `docs/WORLD_MAP.md` und
-    `docs/TERRAIN_VISUAL_REFERENCE.md` beschreiben den neuen Stand, nicht den alten.
+1. **No artificial edge:** pan from the start region 2,000 tiles in four directions
+   without a wall, a crash or a missing chunk.
+2. **Seam-free:** 100 random chunk borders with a maximum colour difference <= 2/255.
+3. **Deterministic:** 1,000 random load orders produce byte-equal chunks; the same
+   seed and coordinate always return the same value.
+4. **Memory brake:** near tier <= 25, far tier <= 120, <= 16 MB terrain cache, stable
+   chunk count after five minutes of pan.
+5. **Budget:** p95 <= 55 ms and <= 50 long tasks at 600 × 900, DPR 2, 4× CPU,
+   software canvas.
+6. **Old saves:** a schema-16 save loads pixel-equal inside, explores and opens the
+   frontier; no data loss.
+7. **Saving:** 200 chunk deltas survive save/load exactly; save size stays below 2 MB
+   for a typical realm.
+8. **Simulation:** 200 residents, trade, forest, water and geology run across chunk
+   borders; no system reads a `W × H` world array in endless mode.
+9. **Politics:** the ten provinces stay; frontier regions appear deterministically
+   and only when needed.
+10. **Visual:** Tabletop Atlas at `NEAR` and `DETAIL`, no clipped control, no text
+    outside its panel.
+11. **Documentation:** `docs/TECHNICAL_FOUNDATION.md`, `docs/WORLD_MAP.md` and
+    `docs/TERRAIN_VISUAL_REFERENCE.md` describe the new state, not the old one.
 
 ---
 
-## 7. Risiken und Gegenmaßnahmen
+## 7. Risks and mitigation
 
-| Risiko | Schwere | Gegenmaßnahme |
+| Risk | Severity | Mitigation |
 |---|---|---|
-| Flüsse brechen an Chunkgrenzen | hoch | Basisrelief ohne Kerben, grobes D8-Netz, lokale Kerbe, 100-Naht-Test |
-| Alte Saves verlieren ihr Aussehen | hoch | Version 4 unverändert, Insel-Adapter, Hash-Vergleich, Blending nur außen |
-| Chunk-Erzeugung ruckelt | hoch | Worker, gemessenes Budget, Near/Far-Tier, LOD, Vorlauf, Eviction |
-| Speicher wächst unbegrenzt | mittel | Near 25, Far 120, LRU, Speicherdruck-Strategie |
-| Koordinaten verlieren Präzision | mittel | ±1.000.000 Kacheln, kamera-relative Mathematik, Test an der Grenze |
-| Pfadfindung bleibt O(Welt) | hoch | Nav-Chunks, Portale, Caps, kein Flood-Fill |
-| Zwei Wahrheiten für Gelände | hoch | Ein Sampler, ein Store, Guard-Test gegen Direktzugriffe |
-| Visual kostet Frames | mittel | Bake-only, LOD, kein Filter pro Frame, Budgetmessung |
-| Save-Format wird zu groß | mittel | nur Deltas, RLE, Caps, Validierung |
-| Klima wirkt zufällig | mittel | Startklima fix, 2.048-Kachel-Blend, Regionstest |
+| Rivers jump at chunk borders | high | base relief without carves, coarse D8 network, local carve, 100-seam test |
+| Old saves lose their look | high | version 4 unchanged, island adapter, hash comparison, blending only outside |
+| Chunk generation stutters | high | worker, measured budget, near/far tiers, LOD, prefetch, eviction |
+| Memory grows without bound | medium | near 25, far 120, LRU, memory-pressure plan |
+| Coordinates lose precision | medium | ±1,000,000 tiles, camera-relative math, boundary test |
+| Pathfinding stays O(world) | high | nav chunks, portals, caps, no flood fill |
+| Two truths for terrain | high | one sampler, one store, guard test against direct access |
+| Visual costs frames | medium | bake-only, LOD, no per-frame filter, budget measurement |
+| Save format grows too large | medium | deltas only, RLE, caps, validation |
+| Climate feels random | medium | fixed start climate, 2,048-tile blend, region test |
 
 ---
 
-## 8. Offene Entscheidungen
+## 8. Open decisions
 
-| Frage | Empfehlung | Grund |
+| Question | Recommendation | Reason |
 |---|---|---|
-| Chunk-Größe 32 oder 64? | **32** | 128²-Bake, feine Sichtbarkeit, ca. 9 MB Cache bei 25 Near + 120 Far |
-| Alte Saves konvertieren oder Insel lassen? | **Insel mit weichem Rand** | kein Datenverlust, kein Neu-Generieren |
-| Klima global oder regional? | **Startklima plus regionaler Blend** | glaubwürdige Reise, kein Bruch am Start |
-| Politik pro Region oder pro Kachel? | **pro Region (256)** | zehn Provinzen bleiben lesbar, Kosten bleiben begrenzt |
-| Maximale Weltgröße? | **±1.000.000 Kacheln** | Gleitkomma-Sicherheit, praktisch unendlich |
-| Tabletop-Raster standardmäßig an? | **dezent an, abschaltbar** | Referenzlook, aber Lesbarkeit bleibt |
-| Alte Doku löschen oder nachziehen? | **nachziehen** | `docs/TECHNICAL_FOUNDATION.md` ist bereits veraltet |
+| Chunk size 32 or 64? | **32** | 128² bake, fine visibility, about 9 MB cache at 25 near + 120 far |
+| Convert old saves or keep an island? | **island with a soft edge** | no data loss, no regeneration |
+| Global or regional climate? | **start climate plus regional blend** | believable travel, no break at the start |
+| Politics per region or per tile? | **per region (256)** | ten provinces stay readable, cost stays bounded |
+| Maximum world size? | **±1,000,000 tiles** | floating-point safety, practically endless |
+| Tabletop grid on by default? | **subtle on, switchable** | reference look, readability stays |
+| Delete old docs or update them? | **update them** | `docs/TECHNICAL_FOUNDATION.md` is already stale |
 
 ---
 
-## 9. Befehle und Beweise
+## 9. Commands and evidence
 
-Nach jeder Phase, aus `game/`:
+After each phase, from `game/`:
 
 ```sh
 npm test
@@ -943,7 +932,7 @@ npm run spec:audit
 npm run verify:evidence
 ```
 
-Für die Frontier- und Visual-Beweise:
+For the frontier and visual proofs:
 
 ```sh
 node tests/browser/infinite-frontier.mjs
@@ -952,30 +941,28 @@ node tests/browser/infinite-nav.mjs
 node tests/browser/tabletop-atlas.mjs
 ```
 
-Jeder Beweis muss Commit, Host, Viewport, DPR, CPU-Drosselung, Detailstufe,
-Frame-p95, Long Tasks und die echte Phasenfolge aufzeichnen. Ein grüner Workflow
-allein ist kein Beweis; `/version.json` auf beiden Hosts muss den Commit tragen.
+Every proof must record commit, host, viewport, DPR, CPU throttle, detail level,
+frame p95, long tasks and the real phase order. A green workflow alone is not proof;
+`/version.json` on both hosts must carry the commit.
 
 ---
 
----
+## 10. Documents to update
 
-## 10. Dokumente, die nachgezogen werden
-
-- `docs/TECHNICAL_FOUNDATION.md`: 160 × 160 und 3 Samples sind veraltet.
-- `docs/WORLD_MAP.md`: politische Karte von der Geländekarte trennen.
-- `docs/TERRAIN_VISUAL_REFERENCE.md`: neue Tabletop-Referenz aufnehmen.
-- `docs/WORLD_KINGDOMS.md`: Provinzanker an Weltregionen binden.
-- `docs/SAVE_LOAD_DERIVED_VIEWS.md`: Schema 17 und Chunk-Invalidierung.
-- `docs/TERRAIN_PERFORMANCE.md`: Chunk-Budget und Bake-Messung.
-- `docs/README.md`: diesen Plan verlinken.
+- `docs/TECHNICAL_FOUNDATION.md`: 160 × 160 and 3 samples are stale.
+- `docs/WORLD_MAP.md`: separate the political map from the terrain map.
+- `docs/TERRAIN_VISUAL_REFERENCE.md`: add the new Tabletop reference.
+- `docs/WORLD_KINGDOMS.md`: bind province anchors to world regions.
+- `docs/SAVE_LOAD_DERIVED_VIEWS.md`: schema 17 and chunk invalidation.
+- `docs/TERRAIN_PERFORMANCE.md`: chunk budget and bake measurement.
+- `docs/README.md`: link this plan.
 
 ---
 
-## Anhang A — Direkte Consumer der Weltarrays
+## Appendix A — Direct consumers of the world arrays
 
-Diese Liste ist am Basis-Commit gemessen und wird in Phase 2 abgearbeitet. Sie
-enthält nur Produktionsdateien, keine Tests.
+This list is measured at the base commit and is worked through in phase 2. It
+contains production files only, no tests.
 
 ### A.1 `state.heightMap`, `state.moistureMap`, `state.temperatureMap` (25)
 
@@ -1027,8 +1014,6 @@ js/world/world.js
 js/presentation/rendering/terrain.js
 ```
 
-Regel: Keine dieser Dateien bekommt einen eigenen Chunk-Zugriff. Sie rufen
-`sampleTerrainAt()`, `exploredAt()` oder den jeweiligen Domain-Adapter. Der
-Guard-Test aus Phase 2 prüft genau das.
-
----
+Rule: none of these files gets its own chunk access. They call `sampleTerrainAt()`,
+`exploredAt()` or the matching domain adapter. The phase-2 guard test checks exactly
+that.
