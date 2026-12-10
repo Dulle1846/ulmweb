@@ -3014,9 +3014,36 @@ try{
     await page.setViewportSize({width:1600,height:1000});
     await settleLayout(page);
 
-    // Tabletop Atlas off must survive a real reload and Continue. The setting
-    // is display-only, so the save snapshot must not carry it; the persisted
-    // settings, the frame and the plate must all agree after the start screen.
+    // Tabletop Atlas on must build one bounded plate and use the Canvas
+    // compositor layer at region zoom. The switch then turns it off; the layer
+    // must hide and reset its alpha before the reload. Finally the explicit off
+    // must survive a real reload and Continue with no finish frame, no plate
+    // build and no stale layer.
+    const atlasProbe=async()=>page.evaluate(async()=>{
+        const [{state},{tabletopFinishStatsForTest},{tabletopChromeForTest}]=await Promise.all([
+            import("./js/core/state.js"),
+            import("./js/presentation/rendering/tabletop-finish.js"),
+            import("./js/presentation/map-chrome.js")
+        ]);
+        const layer=document.querySelector(".tabletop-plate-layer");
+        return {
+            setting:state.settings?.tabletopFinish,
+            chrome:tabletopChromeForTest(),
+            stats:tabletopFinishStatsForTest(),
+            layer:layer?{display:layer.style.display,opacity:layer.style.opacity}:null
+        };
+    });
+    await page.locator("#zoom-presets .zoom-preset").nth(1).click();
+    await page.waitForTimeout(900);
+    const atlasOn=await atlasProbe();
+    assert.notEqual(atlasOn.setting,false,"the atlas must open on by default");
+    assert.equal(atlasOn.chrome?.visible,true,"the atlas frame must be visible while on");
+    assert.ok(atlasOn.stats.builds>=1,"the on path must build the bounded plate: "+JSON.stringify(atlasOn.stats));
+    assert.ok(atlasOn.stats.width>0&&atlasOn.stats.width<=1024,"the plate width must be bounded: "+JSON.stringify(atlasOn.stats));
+    assert.ok(atlasOn.stats.height>0&&atlasOn.stats.height<=1024,"the plate height must be bounded: "+JSON.stringify(atlasOn.stats));
+    assert.ok(atlasOn.stats.plateDraws>0,"the on path must draw the cached plate");
+    assert.equal(atlasOn.layer?.display,"block","the Canvas path must use the plate compositor layer");
+    assert.ok(Number(atlasOn.layer?.opacity)>0,"the visible plate layer must carry a positive alpha");
     await page.locator("#settings-btn").click();
     await page.locator("#settings-modal").waitFor({state:"visible",timeout:5000});
     const atlasToggle=page.locator("#settings-tabletop-toggle");
@@ -3026,6 +3053,12 @@ try{
     assert.equal(await atlasToggle.isChecked(),false,"the visible Options control must turn the atlas off");
     await page.locator("#settings-close").click();
     await page.locator("#settings-modal").waitFor({state:"hidden",timeout:5000});
+    await page.waitForTimeout(400);
+    const atlasOffBeforeReload=await atlasProbe();
+    assert.equal(atlasOffBeforeReload.chrome?.visible,false,"the atlas frame must hide as soon as the switch is off");
+    assert.equal(atlasOffBeforeReload.layer?.display,"none","turning the atlas off must hide the compositor layer");
+    assert.equal(atlasOffBeforeReload.layer?.opacity,"0","the hidden compositor layer must reset its alpha");
+    assert.equal(atlasOffBeforeReload.stats.plateDraws,atlasOn.stats.plateDraws,"turning the atlas off must not draw another plate");
     await page.reload({waitUntil:"networkidle"});
     await page.locator("#start-screen").waitFor({state:"visible",timeout:15000});
     const continueButton=page.locator("#continue-game-btn");
@@ -3033,19 +3066,16 @@ try{
     await continueButton.click();
     await page.locator("#start-screen").waitFor({state:"hidden",timeout:15000});
     await settleLayout(page);
-    const atlasOff=await page.evaluate(async()=>{
-        const [{state},{tabletopFinishStatsForTest},{tabletopChromeForTest}]=await Promise.all([
-            import("./js/core/state.js"),
-            import("./js/presentation/rendering/tabletop-finish.js"),
-            import("./js/presentation/map-chrome.js")
-        ]);
-        return {setting:state.settings?.tabletopFinish,chrome:tabletopChromeForTest(),stats:tabletopFinishStatsForTest()};
-    });
+    const atlasOff=await atlasProbe();
     assert.equal(atlasOff.setting,false,"an explicit off must survive reload and Continue");
     assert.equal(atlasOff.chrome?.visible,false,"the atlas frame must stay off after Continue");
     assert.equal(atlasOff.stats.draws,0,"the finish must not draw a frame while off");
+    assert.equal(atlasOff.stats.builds,0,"the off path must not build the plate");
     assert.equal(atlasOff.stats.plateDraws,0,"the contour plate must not draw while off");
-    console.log("Tabletop Atlas reload proof:",JSON.stringify(atlasOff));
+    assert.equal(atlasOff.stats.width,0,"the off path must not retain a plate width");
+    assert.equal(atlasOff.stats.height,0,"the off path must not retain a plate height");
+    assert.equal(atlasOff.layer,null,"the off path must not create the compositor layer");
+    console.log("Tabletop Atlas on/off/reload proof:",JSON.stringify({on:atlasOn,off:atlasOffBeforeReload,reloaded:atlasOff}));
 
     assert.deepEqual(errors,[],"browser runtime must not emit uncaught page errors");
     assert.deepEqual(consoleErrors,[],"browser runtime must not emit console errors");

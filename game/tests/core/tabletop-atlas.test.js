@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { state, resetState } from "../../js/core/state.js";
 import { TABLETOP, tabletopEnabled } from "../../js/presentation/rendering/tabletop-palette.js";
+import { TABLETOP_PLATE_LIMITS } from "../../js/presentation/rendering/tabletop-finish.js";
 
 test("tabletop finish defaults on, switches off, and survives a realm reset",()=>{
     const previous=state.settings;
@@ -20,6 +21,7 @@ test("tabletop finish defaults on, switches off, and survives a realm reset",()=
         assert.equal(TABLETOP.paper,"#f0e2c4");
         assert.deepEqual(TABLETOP.plate.land,[232,216,181],"the shared palette must own the plate land tone");
         assert.equal(TABLETOP.plate.landAlpha,156,"the shared palette must own the plate land alpha");
+        assert.deepEqual(TABLETOP_PLATE_LIMITS,{maxPixels:1024,minRenderScale:0.85,maxZoom:0.88,fadeSpan:0.33,opacity:0.82},"the Canvas and WebGL finish paths must read one exported plate contract");
     }finally{
         state.settings=previous;
     }

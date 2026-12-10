@@ -35,17 +35,21 @@ that off state now survives a reload and a new realm.
 The finish is a presentation layer over the shipped bake. The cached contour
 plate is bounded at 1024 px, skipped below 85% render scale, and fades out by
 rooftop zoom so the settlement object kit stays legible. In Canvas mode it is
-reused as a compositor layer between the cached terrain and the game canvas;
-in WebGL mode it is one cropped draw. No gameplay, generation, save or
-simulation rule changed. See `docs/INFINITE_WORLD_ARCHITECTURE.md` §4 and
+reused as a compositor layer between the cached terrain and the game canvas; on
+the optional WebGL reference path it is one cropped draw. The shipped game runs
+Canvas 2D; the reload path and the WebGL cropped draw are both asserted in the
+browser gate. No gameplay, generation, save or simulation rule changed. See
+`docs/INFINITE_WORLD_ARCHITECTURE.md` §4 and
 `artifacts/tabletop-atlas-8.0/README.md` for the files, stills and measurements.
 
 **Measured:** the canonical low-end gate passed at 33 ms p95 / 0 long tasks
 (600 × 900, DPR 2, 4× CPU, Canvas2D, render scale 70). The default 100% path
 was sampled in the same shared cloud browser with the feature on and off:
-16.8 ms p95 / 1 long task on, 16.8 ms p95 / 0 long tasks off. The cached plate
-layer adds no measurable p95; the 100% path is inside the 55 ms budget, and
-the 70% gate remains the canonical CI budget.
+16.8 ms p95 / 1 long task on, 16.8 ms p95 / 0 long tasks off. The single 257 ms
+long task is the initial synchronous plate build; the sheet is cached after it,
+and the 70% gate skips the build. The cached plate layer adds no measurable p95;
+the 100% path is inside the 55 ms budget, and the 70% gate remains the canonical
+CI budget.
 
 ### Changed
 - The forge shows **ENDLESS START REGION · SEEDED CORE** and a regional style

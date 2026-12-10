@@ -2,11 +2,11 @@
   "version": 2,
   "generatedBy": "scripts/spec-audit.mjs",
   "scope": "All numbered 1.1, 1.2.1–1.2.18, 1.3 and 1.4 requirements, including the 1.2.23.1.151–270 forest economy, culture, warfare and presentation with the field guide and the 1.2.23.2–16 frontier biome catalogue, plus the documented 2.x phases, 3.3–4.0 roadmap points, the 3.11 expedition chain, 3.8.14 noble arbitration, 3.9.12 atlas quest follow-ups, the 3.12 keyboard-only play contract, the 3.13 low-end panel audit contract, the 3.14 save/load derived-view roundtrip contract and the shipped 8.0 Tabletop Atlas.",
-  "commit": "bbcc80253e95c3cc0d50507c373ff6050d05014b",
+  "commit": "ab76e9e9eadaeb13952ed9eb6b44e504e9c94626",
   "sourceState": "working-tree-on-base",
-  "sourceHash": "8609ceca3722997651ca9a584f9499e1b5da42a6883c5a3d16885d14427df758",
-  "generatedAt": "2026-12-10T15:19:12.318Z",
-  "baseCommitDate": "2026-12-10T14:40:42+00:00",
+  "sourceHash": "bb5132f588e189348dba675eaf01e5773ed6f0aed4fcc90e6bc97874ac476310",
+  "generatedAt": "2026-12-10T16:18:39.040Z",
+  "baseCommitDate": "2026-12-10T15:32:49+00:00",
   "totals": {
     "total": 1886,
     "implemented": 1886,
@@ -52389,7 +52389,8 @@
             "tests/ui/master-ui-contract.test.js",
             "tests/browser/e2e.mjs",
             "tests/core/tabletop-atlas.test.js",
-            "tests/browser/e2e.mjs"
+            "tests/browser/e2e.mjs",
+            "tests/browser/tabletop-webgl.mjs"
           ],
           "status": "implemented",
           "missing": [],
@@ -52404,7 +52405,7 @@
         },
         {
           "id": "8.0.3",
-          "label": "The shared palette owns the paper, ink, road, field, roof and plate tones",
+          "label": "The shared palette owns the plate and map paper, ink, road, field and roof tones; the DOM chrome keeps its own CSS tokens",
           "evidence": [
             {
               "file": "js/presentation/rendering/tabletop-palette.js",
@@ -52536,7 +52537,7 @@
         }
       ],
       "source": "docs/INFINITE_WORLD_ARCHITECTURE.md",
-      "note": "Phase 8.0 shipped 2026-12-10. The setting is display-only; the plate is cached and bounded; the evidence records the 70% canonical gate and the 100% same-browser baseline.",
+      "note": "Phase 8.0 shipped 2026-12-10. The setting is display-only; the plate is cached and bounded; the shared palette owns the plate and map tones while the DOM chrome keeps its own CSS tokens; the evidence records the 70% canonical gate and the 100% same-browser baseline; tests/browser/tabletop-webgl.mjs proves the optional WebGL cropped-draw path in the push browser gate.",
       "probeFunction": null,
       "probeClimate": "temperate",
       "probeExtra": {},

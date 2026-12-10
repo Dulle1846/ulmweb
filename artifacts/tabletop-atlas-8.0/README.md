@@ -22,7 +22,7 @@ realm; the frame and the terrain plate read the same switch.
 | File | Role |
 |---|---|
 | `game/js/presentation/rendering/tabletop-palette.js` | shared ink/paper/road/field palette and the display switch |
-| `game/js/presentation/rendering/tabletop-finish.js` | cached contour/coast plate over the legacy bake; bounded at 1024 px and reused as a Canvas compositor layer |
+| `game/js/presentation/rendering/tabletop-finish.js` | cached contour/coast plate over the legacy bake; bounded at 1024 px and reused as a Canvas compositor layer, with one cropped draw on the optional WebGL reference path |
 | `game/js/presentation/map-chrome.js` | frame, cartouche, legend and CSS paper layer |
 | `game/css/tabletop-atlas.css` | atlas chrome and paper texture |
 | `game/js/presentation/rendering/renderer.js` | finish draw order, inked roads, furrowed fields |
@@ -64,7 +64,9 @@ layer on every finish draw; the off sample drew none.
 The cached plate layer adds **no measurable p95** (0.0 ms difference). The
 default 100% path is inside the documented 55 ms p95 budget in this shared
 browser. The on window recorded one 257 ms long task and the off window recorded
-none; the p95 gate is unaffected. The canonical repository low-end gate
+none; that long task is the one-time synchronous plate build on the first
+allowed 100% frame (`buildPlate`), not a per-frame cost. The sheet is cached
+after it, and the 70% gate skips the build. The p95 gate is unaffected. The canonical repository low-end gate
 (600 × 900, DPR 2, 4× CPU, render scale 70, plate skipped) remains **33 ms p95 /
 0 long tasks** in CI. The table above is the default 100% path; the 70% gate is
 the reduced-scale path. This is a same-browser comparison, not a hardware
@@ -74,6 +76,16 @@ At render scale below 85% the contour plate is skipped by design; the CSS paper
 layer, frame, roads, fields, buildings and unit tokens remain. At 100% the plate
 runs through region zoom and is skipped above 0.88. This is the low-end detail
 degradation, not a dropped frame.
+
+## Browser proof
+
+The off → reload → Continue path is asserted in `game/tests/browser/e2e.mjs`,
+including zero finish frames, zero plate builds and zero plate draws after
+Continue, and a hidden compositor layer with its alpha reset. The shipped game
+runs Canvas 2D; `game/tests/browser/tabletop-webgl.mjs` forces the optional
+WebGL reference renderer and asserts the atlas takes one cropped plate draw on
+the game canvas, never the compositor layer, then stops the plate when the
+switch is off. Both run in the push browser gate.
 
 ## Scope
 

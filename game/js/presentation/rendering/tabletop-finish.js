@@ -10,7 +10,21 @@ import { CELL } from '../../core/config.js';
 import { state } from '../../core/state.js';
 import { TABLETOP, tabletopEnabled } from './tabletop-palette.js';
 
-const PLATE_MAX = 1024;
+// One contract for the plate size and its two visible thresholds. The docs and
+// the browser proofs read these values, so a tuning change cannot leave the
+// Canvas compositor and the WebGL cropped draw on different limits.
+export const TABLETOP_PLATE_LIMITS = Object.freeze({
+    maxPixels: 1024,
+    minRenderScale: 0.85,
+    maxZoom: 0.88,
+    fadeSpan: 0.33,
+    opacity: 0.82,
+});
+const PLATE_MAX = TABLETOP_PLATE_LIMITS.maxPixels;
+const PLATE_MIN_RENDER_SCALE = TABLETOP_PLATE_LIMITS.minRenderScale;
+const PLATE_MAX_ZOOM = TABLETOP_PLATE_LIMITS.maxZoom;
+const PLATE_FADE_SPAN = TABLETOP_PLATE_LIMITS.fadeSpan;
+const PLATE_OPACITY = TABLETOP_PLATE_LIMITS.opacity;
 
 let plate = null;
 let plateSeed = null;
@@ -194,7 +208,11 @@ function ensurePlateLayer(finish) {
 }
 
 function hidePlateLayer() {
-    if (plateLayer) plateLayer.style.display = "none";
+    if (!plateLayer) return;
+    plateLayer.style.display = "none";
+    // Reset the last shown opacity too. Otherwise the hidden layer keeps a
+    // stale alpha, and a later show starts from the value of the previous one.
+    plateLayer.style.opacity = "0";
 }
 
 export function drawTabletopFinish(ctx, canvas, camera, zoom) {
@@ -209,10 +227,10 @@ export function drawTabletopFinish(ctx, canvas, camera, zoom) {
     // Above settlement range the live object kit, terrain detail and paper
     // grain own the sheet; keeping a landscape plate there washed the town into
     // beige. The plate stops before the rooftop handoff.
-    const plateAllowed = (Number(state.renderScale) || 1) >= 0.85 && zoom < 0.88;
+    const plateAllowed = (Number(state.renderScale) || 1) >= PLATE_MIN_RENDER_SCALE && zoom < PLATE_MAX_ZOOM;
     const tc = state.terrainCanvas;
     const finish = plateAllowed ? ensurePlate() : null;
-    const plateAlpha = Math.max(0, Math.min(1, (0.88 - zoom) / 0.33));
+    const plateAlpha = Math.max(0, Math.min(1, (PLATE_MAX_ZOOM - zoom) / PLATE_FADE_SPAN));
 
     // In the Canvas path the baked terrain is already a cached DOM layer
     // below the game canvas. Put the plate on its own compositor layer
@@ -225,7 +243,7 @@ export function drawTabletopFinish(ctx, canvas, camera, zoom) {
         if (layer) {
             const terrain = state.terrainCanvasEl;
             layer.style.display = "block";
-            layer.style.opacity = String(plateAlpha * 0.82);
+            layer.style.opacity = String(plateAlpha * PLATE_OPACITY);
             layer.style.transform = terrain.style.transform || "none";
             layer.style.transformOrigin = terrain.style.transformOrigin || "0 0";
             plateDraws += 1;
@@ -272,7 +290,7 @@ export function drawTabletopFinish(ctx, canvas, camera, zoom) {
         // canvas is the single most expensive part of the finish. The plate is
         // already translucent, so the terrain still reads through it.
         ctx.globalCompositeOperation = "source-over";
-        ctx.globalAlpha = plateAlpha * 0.82;
+        ctx.globalAlpha = plateAlpha * PLATE_OPACITY;
         ctx.drawImage(finish, sx, sy, sw, sh, dx, dy, dw, dh);
         ctx.globalAlpha = 1;
         plateDraws += 1;

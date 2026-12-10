@@ -943,7 +943,7 @@ save/load round trip with 200 chunk deltas is exact.
 **Files:** see 4.8.
 **Tests:** `tests/core/tabletop-atlas.test.js`,
 `tests/core/persistence.test.js`, `tests/ui/master-ui-contract.test.js`,
-`tests/browser/e2e.mjs`.
+`tests/browser/e2e.mjs`, `tests/browser/tabletop-webgl.mjs`.
 **Risk:** performance and readability. Mitigation: bake-only, LOD, budget, visual
 review at 600 × 900.
 **Done when:** the contact sheet, player still, before/after and budget proof exist.
@@ -968,12 +968,18 @@ courses and eaves), `index.html` (Options row), `js/core/persistence.js`
 **Evidence:** `artifacts/tabletop-atlas-8.0/` with `world-zoom.png`,
 `region-zoom.png`, `settlement-zoom.png`, `low-end-600x900.png`,
 `legacy-off.png` and `README.md`.
+**WebGL proof:** the shipped game runs Canvas 2D; the optional WebGL reference
+path draws one cropped plate on the game canvas and never creates the compositor
+layer. `tests/browser/tabletop-webgl.mjs` asserts that branch in the push
+browser gate.
 **Measured:** the canonical repository low-end gate passed at 33 ms p95 / 0 long
 tasks (600 × 900, DPR 2, 4× CPU, Canvas2D, render scale 70, plate skipped). The
 default 100% path was sampled in the same shared cloud browser with the feature
 on and off: finish-on p95 16.8 ms / 1 long task (257 ms max); finish-off p95
-16.8 ms / 0 long tasks. The cached plate layer adds no measurable p95, and the
-100% path is inside the 55 ms budget in that browser. The canonical 70% gate
+16.8 ms / 0 long tasks. The single 257 ms long task is the one-time synchronous
+plate build on the first allowed 100% frame; the sheet is cached after it, and
+the 70% gate skips the build. The cached plate layer adds no measurable p95, and
+the 100% path is inside the 55 ms budget in that browser. The canonical 70% gate
 remains the CI budget.
 **Degradation:** below 85% render scale the contour plate is skipped; the CSS
 paper layer, frame, roads, fields, buildings and unit tokens remain. At 100% the

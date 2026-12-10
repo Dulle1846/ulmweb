@@ -1206,8 +1206,8 @@ const SYSTEM_SPECS = [
         { id: "8.0.2", label: "One cached, bounded contour plate over the shipped bake, skipped below 85% render scale and above 0.88 zoom", evidence: [
             { file: "js/presentation/rendering/tabletop-finish.js", symbol: "drawTabletopFinish" },
             { file: "js/presentation/rendering/tabletop-finish.js", symbol: "buildPlate" }
-        ], tests: ["tests/core/tabletop-atlas.test.js", "tests/browser/e2e.mjs"] },
-        { id: "8.0.3", label: "The shared palette owns the paper, ink, road, field, roof and plate tones", evidence: [
+        ], tests: ["tests/core/tabletop-atlas.test.js", "tests/browser/e2e.mjs", "tests/browser/tabletop-webgl.mjs"] },
+        { id: "8.0.3", label: "The shared palette owns the plate and map paper, ink, road, field and roof tones; the DOM chrome keeps its own CSS tokens", evidence: [
             { file: "js/presentation/rendering/tabletop-palette.js", symbol: "plate:" },
             { file: "js/presentation/rendering/tabletop-finish.js", symbol: "TABLETOP.plate" }
         ], tests: ["tests/core/tabletop-atlas.test.js"] },
@@ -1227,7 +1227,7 @@ const SYSTEM_SPECS = [
             { file: "js/presentation/map-chrome.js", symbol: "syncTabletopChrome", role: "chrome" }
         ],
         tests: ["tests/core/tabletop-atlas.test.js", "tests/core/persistence.test.js", "tests/ui/master-ui-contract.test.js", "tests/browser/e2e.mjs"],
-        note: "Phase 8.0 shipped 2026-12-10. The setting is display-only; the plate is cached and bounded; the evidence records the 70% canonical gate and the 100% same-browser baseline."
+        note: "Phase 8.0 shipped 2026-12-10. The setting is display-only; the plate is cached and bounded; the shared palette owns the plate and map tones while the DOM chrome keeps its own CSS tokens; the evidence records the 70% canonical gate and the 100% same-browser baseline; tests/browser/tabletop-webgl.mjs proves the optional WebGL cropped-draw path in the push browser gate."
     })
 ];
 
