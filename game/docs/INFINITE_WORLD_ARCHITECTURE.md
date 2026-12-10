@@ -1,9 +1,11 @@
 # Infinite World 2.1 — Inventory, Target Architecture and Implementation Plan
 
-**Status:** Phase 1 and the Phase 2 frontier art/verification pass are implemented
-in 3.117.0. See §11 and §12 for the shipped scope, measured numbers and limits.
-Later phases remain a plan.
-**Base:** `ulmweb-branch`, commit `47be910`, game version 3.116.0.
+**Status:** Prompt 1 (this document) is complete. Phase 0 is this file. Phase 1 and
+the Phase 2 frontier art/verification pass are shipped in 3.117.0 at runtime commit
+`2e529b3`. See §11 and §12 for the shipped scope, measured numbers and limits.
+Phases 3–8 remain the plan.
+**Base:** `ulmweb-branch`, commit `47be910`, game version 3.116.0; current runtime
+head `2e529b3`.
 **Authority:** Binding basis for Prompt 2 and every later implementation phase.
 
 ## 0. Result
@@ -133,6 +135,11 @@ These systems are the foundation. They are not replaced.
 | `js/systems/goblin-tide.js` | A* allocates `Int32Array(total)` over all terrain pixels | every wave costs the whole world |
 | `docs/TECHNICAL_FOUNDATION.md` | states 160×160 and 3 samples | document is stale against the code |
 | terrain and fog consumers | 25 files read `state.heightMap` / `moistureMap` / `temperatureMap`, 15 read `state.explored` | changing `js/world/world.js` alone does not reach the simulation (Appendix A) |
+| `js/world/frontier.js` `FRONTIER_LIMIT` | **4,096 tiles** | camera, roads, build placement and pointer input stop at ±4,096; the surveyed frontier is far smaller | current guard, not the target; the ±1,000,000 range needs the Phase 3/7 guard |
+| `js/world/frontier.js` `FRONTIER_EXPLORED_LIMIT` | **60,000 tiles** | the oldest explored tile is evicted; a long survey loses its first fog history | current save brake; Phase 4 chunk RLE (8,192 chunks) removes it |
+| `js/world/chunk-store.js` `FRONTIER_NEAR_LIMIT`, `FRONTIER_FAR_LIMIT`, `FRONTIER_TOTAL_LIMIT` | **48 / 180 / 210** | far chunks evict in LRU order; visible chunks are pinned | shipped; 25 / 120 is the post-worker target |
+| `js/world/chunk-store.js` tier samples | **2 / 2** | both tiers bake at 2 samples/tile to avoid a resolution switch | shipped; 4 near / 1 far is the post-worker target |
+| `js/presentation/camera.js` `ENDLESS_ZOOM_MIN` | **0.18** | the far tier is the floor; 0.10 is not reachable | shipped; 0.10 needs the worker |
 
 ### 1.5 Present, missing, rebuild
 
@@ -211,8 +218,10 @@ Binding rules:
 - `js/world/coords.js` is the **only** place for `floor`, modulo, chunk keys and
   coordinate checks. A guard test forbids `Math.floor(tx / 32)` outside that file.
 - Chunk keys are `"cx,cy"` with `-0` normalized.
-- Valid play range: **±1,000,000 tiles** per axis. This is not a map edge, only a
-  floating-point guard. The UI never shows it as a border.
+- Valid play range: **±1,000,000 tiles** per axis is the target. This is not a map
+  edge, only a floating-point guard. The UI never shows it as a border. The shipped
+  Phase 1–2 guard is **±4,096 tiles** (`FRONTIER_LIMIT`); it is a safety stop far
+  outside the surveyed area, not the final range. See §1.4.
 - Negative coordinates are valid and use `Math.floor`, never `| 0`.
 - The camera works relative to its own position so large coordinates keep precision.
 - `worldBounds()` returns `null` in endless mode. Every caller must handle `null`;
@@ -288,14 +297,15 @@ Rules:
   `ZOOM_MIN = 0.055`, `CELL = 48` and 600 × 900, the camera shows 227 × 341 tiles,
   or 88 chunks; at 1440 × 900 it shows about 198. A fixed 3 × 3 residency would
   reload constantly at a wide view.
-- **Near tier (4 samples per tile):** camera chunk plus two rings, at most 5 × 5 =
-  25 chunks. Closer chunks load first.
-- **Far tier (1 sample per tile):** every visible chunk outside the near tier, at
-  most 120 chunks. It holds only 32 × 32 values and a 32 × 32 bake. Zooming in
-  re-samples the same chunk as near.
-- **Endless zoom:** `mode: "endless"` uses `ZOOM_MIN_ENDLESS = 0.10`; the strategic
-  overview is the political world map. The old `ZOOM_MIN = 0.055` stays for bounded
-  legacy realms. This keeps the visible chunk count manageable at 1440 × 900.
+- **Near tier (post-worker target, 4 samples per tile):** camera chunk plus two
+  rings, at most 5 × 5 = 25 chunks. Closer chunks load first.
+- **Far tier (post-worker target, 1 sample per tile):** every visible chunk outside
+  the near tier, at most 120 chunks. It holds only 32 × 32 values and a 32 × 32
+  bake. Zooming in re-samples the same chunk as near.
+- **Endless zoom:** shipped `ENDLESS_ZOOM_MIN = 0.18` in
+  `js/presentation/camera.js`; the strategic overview is the political world map.
+  The old `ZOOM_MIN = 0.055` stays for bounded legacy realms. A 0.10 floor is the
+  post-worker target; at 0.18 the far tier stays inside the cache budget.
 - **Generation in a worker:** `js/world/chunk-worker.js` generates near and far
   arrays and transfers them as transferables. The main thread receives and bakes in
   time slices. Without a worker: at most 4 ms of contiguous generation per frame,
@@ -322,6 +332,13 @@ Estimated memory per chunk:
 25 near chunks (6.7 MB) plus 120 far chunks (2.2 MB) make about **8.9 MB** of
 terrain cache. That stays below the 16 MB target and below today's full-world
 memory for a large realm.
+
+**Phase 2 shipped configuration (3.117.0).** The current store is not the 25/120
+sketch above. Both tiers bake at **2 samples/tile**; residency is **48 near, 180
+far, 210 total**. Near chunks keep only a 64 × 64 bake and a 32 × 32 fog surface,
+not full sample arrays. A 210-canvas cache with fog is about **4–6 MB**, and the
+visible set is pinned. The 4/1 tiers and 25/120 residency remain the post-worker
+target; they are not claimed today.
 
 ### 2.4 Ownership and persistence
 
@@ -360,6 +377,11 @@ The current bake remains the model, but runs per chunk.
 | `MID` | 0.12–0.35 | 2 | 64 × 64 | plus relief, river bands, forest mass |
 | `NEAR` | >= 0.35 | 4 | 128 × 128 | plus grain, banks, hachures, ink contours |
 | `DETAIL` | as today | 4 | visible crop | existing detail layer, trees, ground, water |
+
+**Phase 2 shipped status (3.117.0):** both tiers use a **2 samples/tile** bake, not
+the 4/1 table above. A tier change crossfades the cache swap for 420 ms, so the
+tier is a residency policy, not a visible resolution switch. The 4/1 target returns
+with the Phase 3 worker; it is not claimed today.
 
 Rules:
 
@@ -598,6 +620,25 @@ Boundary:
 - No second renderer. The overhaul replaces the colour and finish layer inside the
   existing bake and detail path.
 
+The reference's published process adds six concrete rules to the direction below:
+
+1. **Bold ink is the skeleton; fine ink is texture.** Bold lines define playable
+   form (ledges, banks, walls, tree masses). Fine lines carry material and flourish.
+2. **Cluster detail big/medium/small.** Do not carpet the map with even detail; the
+   set piece gets the densest serving.
+3. **Separate shadow jobs.** One hard-shadow layer for objects and ambient
+   occlusion, one soft layer for slopes, one mottle layer for grass, water and
+   stone.
+4. **Never pure black.** Shadows are near-black blue or purple; highlights are
+   sparse and warm.
+5. **One readable grid.** The grid and terrain patterns must answer "can I stand
+   here?" without a second look.
+6. **The sheet is physical.** Grain, edge wear and a calm frame make the image read
+   as a printed map, not a screen texture.
+
+Inspiration: [2-Minute Tabletop's map process](https://2minutetabletop.com/how-to-design-draw-battle-maps/).
+No art, tiles or layouts are copied; everything is procedural.
+
 ### 4.2 Design rules
 
 1. **Material before symbol.** Every surface reads as material: grass, soil, rock,
@@ -720,7 +761,8 @@ the previous one meets its acceptance criteria.
 **Tests:** document check only.
 **Risk:** the plan goes stale. Mitigation: every phase updates its rows here.
 **Done when:** the plan is in the repository and every limit is cited by path and
-symbol.
+symbol. **Met:** this file is linked from `docs/README.md`; Phases 1–2 are recorded
+in §11–§12.
 
 ### Phase 1 — Coordinates and sampler
 
@@ -764,8 +806,10 @@ consumer adapters are green, and every existing terrain test passes.
 ### Phase 3 — Chunk bake and camera
 
 **Goal:** the player can pan without an edge; the image comes from chunk bakes.
-**Camera:** `clampCamera()` clamps only to ±1,000,000 tiles in endless mode;
-`ZOOM_MIN_ENDLESS = 0.10`. The old minimum stays for legacy realms.
+**Camera:** replace the shipped `FRONTIER_LIMIT = 4,096` tile guard with the
+±1,000,000 play range, then `clampCamera()` clamps only to that guard;
+`ENDLESS_ZOOM_MIN` moves from 0.18 to the 0.10 target after the worker. The old
+minimum stays for legacy realms.
 **Changes:** `js/presentation/rendering/terrain.js` `drawBakedGround`, `getFogCanvas`,
 `visibleTileBounds`; `js/presentation/camera.js` `clampCamera`, `centerCamera`,
 `resize`; `js/presentation/rendering/minimap.js`; `js/presentation/rendering/renderer.js`
@@ -784,6 +828,8 @@ and without a budget breach.
 **Changes:** `js/world/world.js` `revealArea`, `js/presentation/rendering/terrain.js`
 fog, `js/presentation/rendering/minimap.js`, `js/core/save-runtime.js`,
 `js/core/save-validation.js`.
+**Limit removed:** the shipped `FRONTIER_EXPLORED_LIMIT = 60,000` tile map and its
+oldest-first eviction become per-chunk RLE bits; no explored tile is discarded.
 **Tests:** `tests/world/exploration-chunks.test.js`,
 `tests/browser/infinite-fog.mjs`.
 **Risk:** save size. Mitigation: RLE, caps, store only explored chunks.
@@ -844,6 +890,19 @@ save/load round trip with 200 chunk deltas is exact.
 review at 600 × 900.
 **Done when:** the contact sheet, player still, before/after and budget proof exist.
 
+**Phase 8.0 — one-region vertical slice (first deployable step).** Prove the finish
+on the temperate founded realm before the frontier or any other climate.
+**Files:** `js/world/tabletop-palette.js` (temperate table only),
+`js/presentation/rendering/tabletop-finish.js` (layers 1–7 for the legacy bake),
+`js/presentation/rendering/map-chrome.js` (frame and scale bar),
+`js/presentation/rendering/terrain.js` (call the finish after the existing bake,
+behind a flag).
+**Tests:** palette/material table test, a 600 × 900 browser still, one before/after
+crop of the same seed, bake-time log and the p95/long-task gate.
+**Done when:** the slice renders at 600 × 900, DPR 2, 4× CPU; no control is
+clipped; p95 <= 55 ms and <= 50 long tasks; the old look remains behind the flag
+for rollback. No frontier change in this slice.
+
 ---
 
 ## 6. Overall acceptance criteria
@@ -874,8 +933,9 @@ The endless world is done only when **every** point is proven:
 2. **Seam-free:** 100 random chunk borders with a maximum colour difference <= 2/255.
 3. **Deterministic:** 1,000 random load orders produce byte-equal chunks; the same
    seed and coordinate always return the same value.
-4. **Memory brake:** near tier <= 25, far tier <= 120, <= 16 MB terrain cache, stable
-   chunk count after five minutes of pan.
+4. **Memory brake:** shipped 48 near + 180 far, 210 total, <= 16 MB terrain cache,
+   stable chunk count and no evicted visible chunk after five minutes of pan. The
+   25/120 figures are the post-worker target, not the current claim.
 5. **Budget:** p95 <= 55 ms and <= 50 long tasks at 600 × 900, DPR 2, 4× CPU,
    software canvas.
 6. **Old saves:** a schema-16 save loads pixel-equal inside, explores and opens the
@@ -900,7 +960,7 @@ The endless world is done only when **every** point is proven:
 | Rivers jump at chunk borders | high | base relief without carves, coarse D8 network, local carve, 100-seam test |
 | Old saves lose their look | high | version 4 unchanged, island adapter, hash comparison, blending only outside |
 | Chunk generation stutters | high | worker, measured budget, near/far tiers, LOD, prefetch, eviction |
-| Memory grows without bound | medium | near 25, far 120, LRU, memory-pressure plan |
+| Memory grows without bound | medium | shipped 48/180/210 cap + LRU + visible pins; 16 MB cap; 25/120 after the worker |
 | Coordinates lose precision | medium | ±1,000,000 tiles, camera-relative math, boundary test |
 | Pathfinding stays O(world) | high | nav chunks, portals, caps, no flood fill |
 | Two truths for terrain | high | one sampler, one store, guard test against direct access |
@@ -914,7 +974,7 @@ The endless world is done only when **every** point is proven:
 
 | Question | Recommendation | Reason |
 |---|---|---|
-| Chunk size 32 or 64? | **32** | 128² bake, fine visibility, about 9 MB cache at 25 near + 120 far |
+| Chunk size 32 or 64? | **32** | 128² sample bake; shipped 48 near + 180 far at 2 samples is about 4–6 MB; 25/120 is the post-worker target |
 | Convert old saves or keep an island? | **island with a soft edge** | no data loss, no regeneration |
 | Global or regional climate? | **start climate plus regional blend** | believable travel, no break at the start |
 | Politics per region or per tile? | **per region (256)** | ten provinces stay readable, cost stays bounded |
