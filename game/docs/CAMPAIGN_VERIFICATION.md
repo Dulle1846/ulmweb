@@ -317,12 +317,13 @@ an identical terrain fingerprint after the return, boundary deltas below the
 seam thresholds and an empty page/console error list.
 
 The latest local proof is `game/artifacts/frontier-pan-zoom/proof.json` with
-its five stills. The measured p95 frame times were 23.7 ms (near), 24.6 ms
-(district), 25.8 ms (landscape) and 23.6 ms (far-to-near rebake), under the
-55 ms budget. No long tasks were recorded in 784 frames. The proof crossed
-13 horizontal, 15 vertical and 15 diagonal chunk borders. The browser job
-uploads this proof as `kings-and-cards-frontier-bake-proofs`. A visible-bake
-regression makes `npm run test:e2e` fail.
+its five stills. The measured p95 frame times were 38.1 ms (near), 25.4 ms
+(district), 29.4 ms (landscape) and 33.3 ms (far-to-near rebake), under the
+55 ms budget. One 53 ms long task was recorded in 864 frames, below the
+50-task budget. The proof crossed 13 horizontal, 15 vertical and 15 diagonal
+chunk borders. The browser job uploads this proof as
+`kings-and-cards-frontier-bake-proofs`. A visible-bake regression makes
+`npm run test:e2e` fail.
 
 The highest action and explore p95 is **50.0 ms**; the highest long-task count
 is **13**. Every idle window has 0 long tasks. Each run recorded no page or
