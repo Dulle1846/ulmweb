@@ -1559,15 +1559,31 @@ function setupScenarioPicker(){
 
 function bindMenu(){
     const profile=getActiveProfile();
+    let saved=profile?readLocalSave(profile.id):null;
+    let shownProfile=profile;
+    // A realm that was founded but never reached its first autosave leaves the
+    // active profile empty. The title screen must not hide the realms this
+    // browser does have, so fall back to the most recently saved one.
+    if(!saved){
+        const fallback=listLocalProfiles()
+            .map(item=>({ item, info:getLocalSaveInfo(item.id) }))
+            .filter(entry=>entry.info)
+            .sort((a,b)=>String(b.info.savedAt).localeCompare(String(a.info.savedAt)))[0];
+        if(fallback){
+            selectLocalProfile(fallback.item.id);
+            shownProfile=fallback.item;
+            saved=readLocalSave(fallback.item.id);
+        }
+    }
     const nameInput=document.getElementById("player-name-input");
-    if(profile&&nameInput)nameInput.value=profile.displayName;
-    const saved=profile?readLocalSave(profile.id):null;
+    if(shownProfile&&nameInput)nameInput.value=shownProfile.displayName;
     const continueButton=document.getElementById("continue-game-btn");
     const resumePanel=document.getElementById("start-resume");
     if(resumePanel)resumePanel.hidden=!saved;
     if(continueButton){
         continueButton.disabled=!saved;
-        continueButton.textContent=saved?"CONTINUE LAST REALM":"NO SAVED REALM";
+        const named=shownProfile&&shownProfile.displayName&&saved?"CONTINUE · "+shownProfile.displayName:null;
+        continueButton.textContent=saved?(named||"CONTINUE LAST REALM"):"NO SAVED REALM";
     }
     const seedInput=document.getElementById("world-seed-input");
     if(seedInput)seedInput.value=String(randomSeed());
