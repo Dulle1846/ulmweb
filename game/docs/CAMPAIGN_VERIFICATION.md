@@ -317,11 +317,12 @@ an identical terrain fingerprint after the return, boundary deltas below the
 seam thresholds and an empty page/console error list.
 
 The latest local proof is `game/artifacts/frontier-pan-zoom/proof.json` with
-its five stills. The measured p95 frame times were 44.9 ms (near), 41.2 ms
-(district), 37.7 ms (landscape) and 51.2 ms (far-to-near rebake), under the
-55 ms budget. Six long tasks were recorded in total, below the 50-task budget.
-The browser job uploads this proof as `kings-and-cards-frontier-bake-proofs`.
-A visible-bake regression makes `npm run test:e2e` fail.
+its five stills. The measured p95 frame times were 23.7 ms (near), 24.6 ms
+(district), 25.8 ms (landscape) and 23.6 ms (far-to-near rebake), under the
+55 ms budget. No long tasks were recorded in 784 frames. The proof crossed
+13 horizontal, 15 vertical and 15 diagonal chunk borders. The browser job
+uploads this proof as `kings-and-cards-frontier-bake-proofs`. A visible-bake
+regression makes `npm run test:e2e` fail.
 
 The highest action and explore p95 is **50.0 ms**; the highest long-task count
 is **13**. Every idle window has 0 long tasks. Each run recorded no page or
@@ -335,10 +336,10 @@ window stills are
 
 ### Audit of the live tree
 
-`npm run spec:audit` was regenerated from evidence commit **2de5e90**:
+`npm run spec:audit` was regenerated from evidence commit **04384af**:
 **1,886 of 1,886** spec items implemented, **0 open**, across **53** sections.
-The committed files name `evidenceCommit: 2de5e90...` with source state
-`committed-tree` and source hash `92a341d8...`. The runtime build adds
+The committed files name `evidenceCommit: 04384af...` with source state
+`committed-tree` and source hash `74de1ff4...`. The runtime build adds
 `releaseCommit` to the packaged module and keeps the same evidence commit,
 source state and source hash. The focused spec-audit test passes **3/3**.
 
@@ -347,7 +348,7 @@ source state and source hash. The focused spec-audit test passes **3/3**.
 `summary.evidenceCommit`, `summary.auditRecordCommit` and its totals match the
 generated spec audit. `npm test` passes **2,120/2,120** tests with **0**
 failures; the syntax check covers 285 source files and 292 referenced UI ids.
-The committed JSON and module name evidence commit `2de5e90`; the packaged
+The committed JSON and module name evidence commit `04384af`; the packaged
 module also names the live release commit. The generated audit files are
 committed with the release record. They do not change the runtime or the six
 measured runs.

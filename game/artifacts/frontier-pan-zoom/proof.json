@@ -1,0 +1,708 @@
+{
+  "schemaVersion": 1,
+  "capturedAt": "2026-12-11T14:55:21.668Z",
+  "appCommit": "04384af3ca8feae091fe9285bdd276ddd68b0ff3",
+  "host": "local-browser-proof",
+  "detail": {
+    "renderScale": 0.5,
+    "frameLimit": 60,
+    "forestPerformance": true
+  },
+  "seed": 351,
+  "viewport": {
+    "width": 600,
+    "height": 900
+  },
+  "dpr": 2,
+  "cpuThrottle": 4,
+  "budget": {
+    "frameP95Ms": 55,
+    "longTasks": 50
+  },
+  "zoomLevels": [
+    0.95,
+    0.3,
+    0.18
+  ],
+  "tiers": [
+    "near",
+    "far"
+  ],
+  "chunkBorders": {
+    "horizontal": 13,
+    "vertical": 15,
+    "diagonalX": 15,
+    "diagonalY": 15
+  },
+  "legs": [
+    {
+      "name": "near-0.95-east",
+      "zoom": 0.95,
+      "stateZoom": 0.475,
+      "tier": "near",
+      "start": {
+        "tx": 88,
+        "ty": 88,
+        "chunkX": 2,
+        "chunkY": 2,
+        "zoom": 0.475,
+        "renderScale": 0.5,
+        "effectiveZoom": 0.95
+      },
+      "end": {
+        "tx": 492,
+        "ty": 88,
+        "chunkX": 15,
+        "chunkY": 2,
+        "zoom": 0.475,
+        "renderScale": 0.5,
+        "effectiveZoom": 0.95
+      },
+      "frames": 400,
+      "p95Ms": 23.7,
+      "p99Ms": 34.9,
+      "slowFrames": [],
+      "maxMs": 54.1,
+      "averageMs": 17,
+      "p95WorldDrawMs": 10.5,
+      "maxWorldDrawMs": 44.2,
+      "longTasks": 0,
+      "maxLongTaskMs": 0,
+      "longTaskEntries": [],
+      "bakes": {
+        "visible": {
+          "visible": 1,
+          "total": 1,
+          "pending": 0
+        },
+        "all": {
+          "near": 11,
+          "far": 0,
+          "total": 11,
+          "peak": 11,
+          "bakes": 11,
+          "evictions": 0,
+          "lastBakeMs": 1830.1,
+          "averageBakeMs": 166.4,
+          "lastDrawMs": 0
+        }
+      }
+    },
+    {
+      "name": "district-0.3-north",
+      "zoom": 0.3,
+      "stateZoom": 0.15,
+      "tier": "far",
+      "start": {
+        "tx": 492,
+        "ty": 87,
+        "chunkX": 15,
+        "chunkY": 2,
+        "zoom": 0.15206834790063986,
+        "renderScale": 0.5,
+        "effectiveZoom": 0.3041366958012797
+      },
+      "end": {
+        "tx": 498,
+        "ty": -391,
+        "chunkX": 15,
+        "chunkY": -13,
+        "zoom": 0.15,
+        "renderScale": 0.5,
+        "effectiveZoom": 0.3
+      },
+      "frames": 163,
+      "p95Ms": 24.6,
+      "p99Ms": 30,
+      "slowFrames": [],
+      "maxMs": 30.1,
+      "averageMs": 16.7,
+      "p95WorldDrawMs": 10.1,
+      "maxWorldDrawMs": 24.5,
+      "longTasks": 0,
+      "maxLongTaskMs": 0,
+      "longTaskEntries": [],
+      "bakes": {
+        "visible": {
+          "visible": 6,
+          "total": 6,
+          "pending": 0
+        },
+        "all": {
+          "near": 11,
+          "far": 35,
+          "total": 46,
+          "peak": 46,
+          "bakes": 46,
+          "evictions": 0,
+          "lastBakeMs": 383.4,
+          "averageBakeMs": 114.4,
+          "lastDrawMs": 0
+        }
+      }
+    },
+    {
+      "name": "landscape-0.18-diagonal",
+      "zoom": 0.18,
+      "stateZoom": 0.09,
+      "tier": "far",
+      "start": {
+        "tx": 498,
+        "ty": -391,
+        "chunkX": 15,
+        "chunkY": -13,
+        "zoom": 0.09030561918736577,
+        "renderScale": 0.5,
+        "effectiveZoom": 0.18061123837473153
+      },
+      "end": {
+        "tx": 988,
+        "ty": -882,
+        "chunkX": 30,
+        "chunkY": -28,
+        "zoom": 0.09,
+        "renderScale": 0.5,
+        "effectiveZoom": 0.18
+      },
+      "frames": 130,
+      "p95Ms": 25.8,
+      "p99Ms": 38,
+      "slowFrames": [
+        {
+          "intervalMs": 97.1,
+          "worldDrawMs": 42.6,
+          "drawMs": 42.6,
+          "simMs": 0.5,
+          "zoom": 0.09,
+          "tick": 81
+        }
+      ],
+      "maxMs": 97.1,
+      "averageMs": 17.5,
+      "p95WorldDrawMs": 10.9,
+      "maxWorldDrawMs": 42.6,
+      "longTasks": 0,
+      "maxLongTaskMs": 0,
+      "longTaskEntries": [],
+      "bakes": {
+        "visible": {
+          "visible": 9,
+          "total": 9,
+          "pending": 0
+        },
+        "all": {
+          "near": 11,
+          "far": 88,
+          "total": 99,
+          "peak": 99,
+          "bakes": 99,
+          "evictions": 0,
+          "lastBakeMs": 543.6,
+          "averageBakeMs": 136.9,
+          "lastDrawMs": 0.6
+        }
+      }
+    },
+    {
+      "name": "near-rebake",
+      "zoom": 0.95,
+      "stateZoom": 0.475,
+      "tier": "near",
+      "start": {
+        "tx": 988,
+        "ty": -882,
+        "chunkX": 30,
+        "chunkY": -28,
+        "zoom": 0.47255595447717913,
+        "renderScale": 0.5,
+        "effectiveZoom": 0.9451119089543583
+      },
+      "end": {
+        "tx": 1051,
+        "ty": -878,
+        "chunkX": 32,
+        "chunkY": -28,
+        "zoom": 0.475,
+        "renderScale": 0.5,
+        "effectiveZoom": 0.95
+      },
+      "frames": 91,
+      "p95Ms": 23.6,
+      "p99Ms": 35.4,
+      "slowFrames": [],
+      "maxMs": 35.4,
+      "averageMs": 16.8,
+      "p95WorldDrawMs": 11.6,
+      "maxWorldDrawMs": 13.4,
+      "longTasks": 0,
+      "maxLongTaskMs": 0,
+      "longTaskEntries": [],
+      "bakes": {
+        "visible": {
+          "visible": 2,
+          "total": 2,
+          "pending": 0
+        },
+        "all": {
+          "near": 15,
+          "far": 86,
+          "total": 101,
+          "peak": 101,
+          "bakes": 103,
+          "evictions": 0,
+          "lastBakeMs": 1534.6,
+          "averageBakeMs": 164.1,
+          "lastDrawMs": 0.1
+        }
+      }
+    }
+  ],
+  "totals": {
+    "frames": 784,
+    "longTasks": 0,
+    "maxLongTaskMs": 0,
+    "worstP95Ms": 25.8,
+    "worstDrawP95Ms": 11.6
+  },
+  "worldIdentical": true,
+  "startCamera": {
+    "tx": 88,
+    "ty": 88,
+    "chunkX": 2,
+    "chunkY": 2,
+    "zoom": 0.5,
+    "renderScale": 0.5,
+    "effectiveZoom": 1
+  },
+  "returnedCamera": {
+    "tx": 91,
+    "ty": 87,
+    "chunkX": 2,
+    "chunkY": 2,
+    "zoom": 0.475,
+    "renderScale": 0.5,
+    "effectiveZoom": 0.95
+  },
+  "fingerprintBefore": [
+    [
+      88,
+      88,
+      0.6201266646385193,
+      0.5246878862380981,
+      0.5863590240478516,
+      "forest",
+      0,
+      0
+    ],
+    [
+      180,
+      88,
+      0.8238116037066289,
+      0.5740215372946275,
+      0.5210386250309783,
+      "rock",
+      0,
+      0
+    ],
+    [
+      222,
+      88,
+      0.6762290790871748,
+      0.43724330016917506,
+      0.5587911169136986,
+      "meadow",
+      0,
+      0
+    ],
+    [
+      260,
+      88,
+      0.4591656834011454,
+      0.44352682038631974,
+      0.6383182447814137,
+      "forest",
+      0,
+      0
+    ],
+    [
+      222,
+      40,
+      0.5233419225060092,
+      0.4255346811140256,
+      0.6129165630924938,
+      "steppe",
+      0,
+      0
+    ],
+    [
+      222,
+      120,
+      0.5075552356625854,
+      0.45183994685724277,
+      0.6252424254000905,
+      "forest",
+      0.03168451830307051,
+      0
+    ],
+    [
+      300,
+      -60,
+      0.36755024014444493,
+      0.4081982239088794,
+      0.6565834849307903,
+      "steppe",
+      0,
+      0
+    ],
+    [
+      360,
+      -140,
+      0.33636429120918987,
+      0.40271085583339966,
+      0.6551083610633103,
+      "beach",
+      0,
+      0
+    ]
+  ],
+  "fingerprintAfter": [
+    [
+      88,
+      88,
+      0.6201266646385193,
+      0.5246878862380981,
+      0.5863590240478516,
+      "forest",
+      0,
+      0
+    ],
+    [
+      180,
+      88,
+      0.8238116037066289,
+      0.5740215372946275,
+      0.5210386250309783,
+      "rock",
+      0,
+      0
+    ],
+    [
+      222,
+      88,
+      0.6762290790871748,
+      0.43724330016917506,
+      0.5587911169136986,
+      "meadow",
+      0,
+      0
+    ],
+    [
+      260,
+      88,
+      0.4591656834011454,
+      0.44352682038631974,
+      0.6383182447814137,
+      "forest",
+      0,
+      0
+    ],
+    [
+      222,
+      40,
+      0.5233419225060092,
+      0.4255346811140256,
+      0.6129165630924938,
+      "steppe",
+      0,
+      0
+    ],
+    [
+      222,
+      120,
+      0.5075552356625854,
+      0.45183994685724277,
+      0.6252424254000905,
+      "forest",
+      0.03168451830307051,
+      0
+    ],
+    [
+      300,
+      -60,
+      0.36755024014444493,
+      0.4081982239088794,
+      0.6565834849307903,
+      "steppe",
+      0,
+      0
+    ],
+    [
+      360,
+      -140,
+      0.33636429120918987,
+      0.40271085583339966,
+      0.6551083610633103,
+      "beach",
+      0,
+      0
+    ]
+  ],
+  "boundaryContinuity": {
+    "maxima": {
+      "height": 0.009808331884841426,
+      "moisture": 0.015715196928257846,
+      "temperature": 0.004019199148711128
+    },
+    "rows": [
+      {
+        "label": "x176",
+        "height": 0.001311174761503331,
+        "moisture": 0.0068072368101257386,
+        "temperature": 0.0005125093791221724,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "y176",
+        "height": 0.0014120239589154315,
+        "moisture": 0.000039066138680321494,
+        "temperature": 0.0004809091219838413,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "d176",
+        "height": 0.004233516480892985,
+        "moisture": 0.001565271622516795,
+        "temperature": 0.004019199148711128,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "x208",
+        "height": 0.000652696398637409,
+        "moisture": 0.00015459039525589358,
+        "temperature": 0.0001744959624747633,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "y208",
+        "height": 0.0015312643011955451,
+        "moisture": 0.0003319724531429813,
+        "temperature": 0.0006289540686665873,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "d208",
+        "height": 0.006087588662369803,
+        "moisture": 0.0005044018633079683,
+        "temperature": 0.0022837322858565434,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "x240",
+        "height": 0.008169988101733083,
+        "moisture": 0.00016529066631387757,
+        "temperature": 0.003026893736561953,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "y240",
+        "height": 0.0006707910172444875,
+        "moisture": 0.0014804087823686585,
+        "temperature": 0.00029301528941705346,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "d240",
+        "height": 0.0013221445265092502,
+        "moisture": 0.0005958718983793965,
+        "temperature": 0.0004582626692035685,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "x272",
+        "height": 0.00012364954840737852,
+        "moisture": 0.00017239628735904455,
+        "temperature": 0.00012862980618677522,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "y272",
+        "height": 0.0002558418485671954,
+        "moisture": 0.0003871888519912381,
+        "temperature": 0.00012600309081522987,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "d272",
+        "height": 0.0005878191832258128,
+        "moisture": 0.0006614856575656303,
+        "temperature": 0.0002819213288052236,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "x304",
+        "height": 0.0009051551955894244,
+        "moisture": 0.00017597183969175756,
+        "temperature": 0.0002586065982304042,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "y304",
+        "height": 0.0006621812261728977,
+        "moisture": 0.0019116990367799014,
+        "temperature": 0.000584973011812373,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "d304",
+        "height": 0.0006432667351203847,
+        "moisture": 0.0006868387430541967,
+        "temperature": 0.00017176942869800982,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "x336",
+        "height": 0.0003144203475448082,
+        "moisture": 0.007418903000148358,
+        "temperature": 0.00020830966906804083,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "y336",
+        "height": 0.004493838639569758,
+        "moisture": 0.0031371434452230895,
+        "temperature": 0.0008905971713980554,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "d336",
+        "height": 0.002408216242892003,
+        "moisture": 0.0006601741000397121,
+        "temperature": 0.001001568794404717,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "x368",
+        "height": 0.001278202574471199,
+        "moisture": 0.00017289039289070107,
+        "temperature": 0.000393641317784188,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "y368",
+        "height": 0.0006619692456141246,
+        "moisture": 0.0000668379176395062,
+        "temperature": 0.0004989577734537676,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "d368",
+        "height": 0.0012638112784086886,
+        "moisture": 0.0005793663021583795,
+        "temperature": 0.0005800277251140074,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "x400",
+        "height": 0.0005057075346116546,
+        "moisture": 0.0001664534444925092,
+        "temperature": 0.00009707931651758983,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "y400",
+        "height": 0.0012772804220491096,
+        "moisture": 0.00007568762747622859,
+        "temperature": 0.0007384637394167726,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "d400",
+        "height": 0.0027424607038663007,
+        "moisture": 0.0004729913701021493,
+        "temperature": 0.0011541908781372845,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "x432",
+        "height": 0.00014466109513944225,
+        "moisture": 0.00015692101879993814,
+        "temperature": 0.00015284281151406454,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "y432",
+        "height": 0.009808331884841426,
+        "moisture": 0.015715196928257846,
+        "temperature": 0.0029000269669082757,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "d432",
+        "height": 0.0020359491709437405,
+        "moisture": 0.0003119477113453506,
+        "temperature": 0.0008967579575768214,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "x464",
+        "height": 0.00023026437364181973,
+        "moisture": 0.000131385062405176,
+        "temperature": 0.00018792226867714312,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "y464",
+        "height": 0.001734530145664659,
+        "moisture": 0.00004454680010573808,
+        "temperature": 0.00029834140953233224,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "d464",
+        "height": 0.000992342648993949,
+        "moisture": 0.00015531416575931267,
+        "temperature": 0.0005099924381058996,
+        "biomeChanged": false,
+        "waterChanged": false
+      }
+    ]
+  },
+  "pageErrors": [],
+  "consoleErrors": [],
+  "screenshots": [
+    "game/artifacts/frontier-pan-zoom/near-0.95-east.png",
+    "game/artifacts/frontier-pan-zoom/district-0.3-north.png",
+    "game/artifacts/frontier-pan-zoom/landscape-0.18-diagonal.png",
+    "game/artifacts/frontier-pan-zoom/near-rebake.png",
+    "game/artifacts/frontier-pan-zoom/returned.png"
+  ]
+}
