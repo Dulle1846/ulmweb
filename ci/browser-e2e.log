@@ -1,0 +1,1045 @@
+
+> kings-and-cards@3.119.2 test:e2e
+> node tests/browser/run-e2e.mjs
+
+Browser preflight passed. Running browser E2E...
+
+=== Browser gameplay smoke ===
+Terrain hash snapshot: {"heightMap":{"kind":"Float32Array","length":495616,"hashA":"3e4ac960","hashB":"9f746908"},"moistureMap":{"kind":"Float32Array","length":495616,"hashA":"f9f1ef2a","hashB":"e39bc174"},"temperatureMap":{"kind":"Float32Array","length":495616,"hashA":"46e1ece6","hashB":"93bab876"},"explored":{"kind":"array","length":176,"hashA":"85630140","hashB":"0ec23b08"}}
+Military/public-health E2E: {"militaryAfterRecruit":{"population":22,"soldiers":3,"recruit":"Ysra Oakenshield"},"drill":{"name":"Elric Wintermere","remaining":37},"sanitationAfter":{"score":47,"latrines":1},"publicHealthAfter":{"quarantine":1,"healers":["Dain Ravencrest"],"medicine":7,"sanitation":47}}
+Faith/justice E2E: {"shrineSite":{"id":"ec29kg-1l","stage":0},"courtSite":{"id":"ec29kg-1m","stage":0},"faith":{"clergy":1,"history":2,"festival":"harvest"},"justice":{"judges":1,"history":4,"cases":2,"fines":1}}
+Creature dossier fixture: {"gold":195,"food":215,"dragons":["Stormmaw"]}
+Creature species fixture: [{"species":"dragon","isDragon":true,"icon":"🐉"},{"species":"wyvern","isDragon":false,"icon":"🦇"}]
+Forest product button E2E: {"buildingId":"ec29kg-b","buildingType":3,"original":{"x":86,"y":85},"node":{"x":86,"y":85},"day":83,"goods":["timber","firewood","wild-garlic","herbs","beech-timber","elm-timber","linden-timber","maple-timber","oak-timber","maple-syrup","wood-sorrel","honey","linden-flower","willow-withies","game","beeswax","moss","fur","mushrooms","lichen","hides","bone"],"moved":false,"initialDay":83,"dayOfYear":83,"before":{"stock":{"herbs":9,"lichen":4},"total":13,"history":0,"nodeStock":135},"after":{"stock":{"herbs":13,"lichen":4,"timber":2,"firewood":2,"wild-garlic":4,"beech-timber":2},"total":27,"history":1,"nodeStock":129},"toast":"GATHERED 2 Timber · 2 Firewood · 4 Wild garlic · 4 Herbs · 2 Beech timber"}
+Herb and lichen gold delivery E2E: {"before":{"gold":163.12373138189344,"herbs":4,"lichen":3,"expectedGold":10},"after":{"gold":173.12373138189344,"herbs":0,"lichen":0,"toast":"DELIVERED 4 SOLD FOR 6G · 3 SOLD FOR 4G"}}
+Conifer renderer E2E: {"ids":["spruce","fir","pine","larch","juniper","yew","dwarf-pine","podocarpus","redwood","sitka","hemlock","aleppo-pine"],"hashes":{"spruce":"bb33ab8c","fir":"af08bbc8","pine":"383f98eb","larch":"3bcfe79f","juniper":"dda60611","yew":"5f8d730e","dwarf-pine":"3b21e890","podocarpus":"66c57ba3","redwood":"84a34a0a","sitka":"a5ab5d42","hemlock":"345074ab","aleppo-pine":"fbb7a240"}}
+phone 390x844 header proof: {"viewport":{"width":390,"height":844},"targets":21,"minTargetWidth":44,"minTargetHeight":44,"layerHits":["select","select","select"]}
+phone 390x844 picker proof: {"visible":true,"picking":true,"panelTop":744.0625,"canvasBottom":701.421875,"meta":"Select any structure on the map to inspect and reshape it."}
+phone 390x640 picker proof: {"panelTop":540.0625,"canvasBottom":497.421875,"mapHit":true}
+phone 390x844 open-sheet proof: {"emptyMapPoint":{"x":156,"y":392.421875}}
+Drag diagnostic: {"lastTarget":"canvas","selectedCard":"ORDINANCE HALLS OF HIGH SUMMER","handBefore":5,"handAfter":4,"toast":"CARD PLACED","placement":"CARD PLACED · SELECT ANOTHER CARD TO PLACE","eventVisible":false}
+phone 390x844 card tap proof: {"target":{"x":87,"y":81,"sx":50.5,"sy":410.0546875},"handBefore":5,"handAfter":4}
+Ecology save/load E2E: {"colonies":264,"colonyId":"i5-5-ant","herbalDoses":2,"herbalTreated":2,"disease":"e2e-herbal-fever","soldiers":4,"healers":1,"medicineBrewed":7,"forestDay":94}
+Legacy-save and large-order E2E passed: {"legacyTick":871,"backupTick":415,"queue":72,"roundTrip":72}
+viewport proof: {"width":390,"height":844,"viewport":390,"documentWidth":390,"topbarWidth":390,"topbarClientWidth":390,"dockWidth":390,"dockLeft":0,"dockRight":390,"groups":4,"overlaps":0,"clippedActions":0}
+document-flow panel proof: {"width":390,"height":844,"before":{"clientHeight":1045,"scrollHeight":1045,"scrollRange":0,"overflowY":"visible"},"pageScroll":{"docH":1974,"clientH":844,"overflowY":"auto"},"cardReachability":{"top":396,"bottom":572,"visibleBottom":781,"reachable":true}}
+overlay proof: {"width":390,"height":844,"label":"management shell","audit":{"x":16,"y":12,"width":358,"height":832,"right":374,"bottom":844,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":653,"bodyScrollHeight":744,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"management kingdom","audit":{"x":16,"y":12,"width":358,"height":832,"right":374,"bottom":844,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":653,"bodyScrollHeight":684,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"management government","audit":{"x":16,"y":12,"width":358,"height":832,"right":374,"bottom":844,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":653,"bodyScrollHeight":684,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"management politics","audit":{"x":16,"y":12,"width":358,"height":832,"right":374,"bottom":844,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":653,"bodyScrollHeight":684,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"management diplomacy","audit":{"x":16,"y":12,"width":358,"height":832,"right":374,"bottom":844,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":653,"bodyScrollHeight":684,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"management explore","audit":{"x":16,"y":12,"width":358,"height":832,"right":374,"bottom":844,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":653,"bodyScrollHeight":653,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"management decisions","audit":{"x":16,"y":12,"width":358,"height":832,"right":374,"bottom":844,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":653,"bodyScrollHeight":653,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"management cards","audit":{"x":16,"y":12,"width":358,"height":832,"right":374,"bottom":844,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":653,"bodyScrollHeight":684,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"management economy","audit":{"x":16,"y":12,"width":358,"height":832,"right":374,"bottom":844,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":653,"bodyScrollHeight":653,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"management resources","audit":{"x":16,"y":12,"width":358,"height":832,"right":374,"bottom":844,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":653,"bodyScrollHeight":653,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"management buildings","audit":{"x":16,"y":12,"width":358,"height":832,"right":374,"bottom":844,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":653,"bodyScrollHeight":684,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"management dynasty","audit":{"x":16,"y":12,"width":358,"height":832,"right":374,"bottom":844,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":653,"bodyScrollHeight":1516,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"management creatures","audit":{"x":16,"y":12,"width":358,"height":832,"right":374,"bottom":844,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":653,"bodyScrollHeight":653,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"management chronicle","audit":{"x":16,"y":12,"width":358,"height":832,"right":374,"bottom":844,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":653,"bodyScrollHeight":653,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"character roster and dossier","audit":{"x":16,"y":6,"width":358,"height":832,"right":374,"bottom":838,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":706,"bodyScrollHeight":706,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"construction panel","audit":{"x":16,"y":6,"width":358,"height":832,"right":374,"bottom":838,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":248,"bodyScrollHeight":248,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"settings panel","audit":{"x":16,"y":6,"width":358,"height":832,"right":374,"bottom":838,"documentWidth":390,"bodyClientWidth":356,"bodyScrollWidth":356,"bodyClientHeight":830,"bodyScrollHeight":2255,"overflowX":"hidden","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"event decision panel","audit":{"x":16,"y":154.40625,"width":358,"height":535.1875,"right":374,"bottom":689.59375,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":394,"bodyScrollHeight":394,"overflowX":"auto","overflowY":"auto"}}
+viewport proof: {"width":768,"height":1024,"viewport":768,"documentWidth":768,"topbarWidth":768,"topbarClientWidth":768,"dockWidth":768,"dockLeft":0,"dockRight":768,"groups":4,"overlaps":0,"clippedActions":0}
+document-flow panel proof: {"width":768,"height":1024,"before":{"clientHeight":1029,"scrollHeight":1029,"scrollRange":0,"overflowY":"visible"},"pageScroll":{"docH":1851,"clientH":1024,"overflowY":"auto"},"cardReachability":{"top":589,"bottom":765,"visibleBottom":974,"reachable":true}}
+overlay proof: {"width":768,"height":1024,"label":"management shell","audit":{"x":24,"y":61.4375,"width":720,"height":901.109375,"right":744,"bottom":962.546875,"documentWidth":768,"bodyClientWidth":660,"bodyScrollWidth":660,"bodyClientHeight":484,"bodyScrollHeight":7623,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"management kingdom","audit":{"x":24,"y":61.4375,"width":720,"height":901.109375,"right":744,"bottom":962.546875,"documentWidth":768,"bodyClientWidth":660,"bodyScrollWidth":660,"bodyClientHeight":484,"bodyScrollHeight":690,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"management government","audit":{"x":24,"y":61.4375,"width":720,"height":901.109375,"right":744,"bottom":962.546875,"documentWidth":768,"bodyClientWidth":660,"bodyScrollWidth":660,"bodyClientHeight":484,"bodyScrollHeight":484,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"management politics","audit":{"x":24,"y":61.4375,"width":720,"height":901.109375,"right":744,"bottom":962.546875,"documentWidth":768,"bodyClientWidth":660,"bodyScrollWidth":660,"bodyClientHeight":484,"bodyScrollHeight":690,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"management diplomacy","audit":{"x":24,"y":61.4375,"width":720,"height":901.109375,"right":744,"bottom":962.546875,"documentWidth":768,"bodyClientWidth":660,"bodyScrollWidth":660,"bodyClientHeight":484,"bodyScrollHeight":484,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"management explore","audit":{"x":24,"y":61.4375,"width":720,"height":901.109375,"right":744,"bottom":962.546875,"documentWidth":768,"bodyClientWidth":660,"bodyScrollWidth":660,"bodyClientHeight":484,"bodyScrollHeight":484,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"management decisions","audit":{"x":24,"y":61.4375,"width":720,"height":901.109375,"right":744,"bottom":962.546875,"documentWidth":768,"bodyClientWidth":660,"bodyScrollWidth":660,"bodyClientHeight":484,"bodyScrollHeight":484,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"management cards","audit":{"x":24,"y":61.4375,"width":720,"height":901.109375,"right":744,"bottom":962.546875,"documentWidth":768,"bodyClientWidth":660,"bodyScrollWidth":660,"bodyClientHeight":484,"bodyScrollHeight":484,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"management economy","audit":{"x":24,"y":61.4375,"width":720,"height":901.109375,"right":744,"bottom":962.546875,"documentWidth":768,"bodyClientWidth":660,"bodyScrollWidth":660,"bodyClientHeight":484,"bodyScrollHeight":484,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"management resources","audit":{"x":24,"y":61.4375,"width":720,"height":901.109375,"right":744,"bottom":962.546875,"documentWidth":768,"bodyClientWidth":660,"bodyScrollWidth":660,"bodyClientHeight":484,"bodyScrollHeight":484,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"management buildings","audit":{"x":24,"y":61.4375,"width":720,"height":901.109375,"right":744,"bottom":962.546875,"documentWidth":768,"bodyClientWidth":660,"bodyScrollWidth":660,"bodyClientHeight":484,"bodyScrollHeight":484,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"management dynasty","audit":{"x":24,"y":61.4375,"width":720,"height":901.109375,"right":744,"bottom":962.546875,"documentWidth":768,"bodyClientWidth":660,"bodyScrollWidth":660,"bodyClientHeight":484,"bodyScrollHeight":484,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"management creatures","audit":{"x":24,"y":61.4375,"width":720,"height":901.109375,"right":744,"bottom":962.546875,"documentWidth":768,"bodyClientWidth":660,"bodyScrollWidth":660,"bodyClientHeight":484,"bodyScrollHeight":484,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"management chronicle","audit":{"x":24,"y":61.4375,"width":720,"height":901.109375,"right":744,"bottom":962.546875,"documentWidth":768,"bodyClientWidth":660,"bodyScrollWidth":660,"bodyClientHeight":484,"bodyScrollHeight":484,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"character roster and dossier","audit":{"x":24,"y":12,"width":720,"height":1000,"right":744,"bottom":1012,"documentWidth":768,"bodyClientWidth":636,"bodyScrollWidth":636,"bodyClientHeight":877,"bodyScrollHeight":877,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"construction panel","audit":{"x":24,"y":215.109375,"width":720,"height":593.765625,"right":744,"bottom":808.875,"documentWidth":768,"bodyClientWidth":644,"bodyScrollWidth":644,"bodyClientHeight":118,"bodyScrollHeight":118,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"settings panel","audit":{"x":124,"y":12,"width":520,"height":1000,"right":644,"bottom":1012,"documentWidth":768,"bodyClientWidth":503,"bodyScrollWidth":503,"bodyClientHeight":998,"bodyScrollHeight":2085,"overflowX":"hidden","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"event decision panel","audit":{"x":89,"y":285.703125,"width":590,"height":452.59375,"right":679,"bottom":738.296875,"documentWidth":768,"bodyClientWidth":506,"bodyScrollWidth":506,"bodyClientHeight":311,"bodyScrollHeight":311,"overflowX":"auto","overflowY":"auto"}}
+viewport proof: {"width":1280,"height":720,"viewport":1280,"documentWidth":1280,"topbarWidth":1280,"topbarClientWidth":1280,"dockWidth":1280,"dockLeft":0,"dockRight":1280,"groups":4,"overlaps":0,"clippedActions":0}
+overlay proof: {"width":1280,"height":720,"label":"management shell","audit":{"x":60,"y":43.203125,"width":1160,"height":633.59375,"right":1220,"bottom":676.796875,"documentWidth":1280,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":291,"bodyScrollHeight":7647,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"management kingdom","audit":{"x":60,"y":43.203125,"width":1160,"height":633.59375,"right":1220,"bottom":676.796875,"documentWidth":1280,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":291,"bodyScrollHeight":291,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"management government","audit":{"x":60,"y":43.203125,"width":1160,"height":633.59375,"right":1220,"bottom":676.796875,"documentWidth":1280,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":291,"bodyScrollHeight":291,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"management politics","audit":{"x":60,"y":43.203125,"width":1160,"height":633.59375,"right":1220,"bottom":676.796875,"documentWidth":1280,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":291,"bodyScrollHeight":291,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"management diplomacy","audit":{"x":60,"y":43.203125,"width":1160,"height":633.59375,"right":1220,"bottom":676.796875,"documentWidth":1280,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":291,"bodyScrollHeight":291,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"management explore","audit":{"x":60,"y":43.203125,"width":1160,"height":633.59375,"right":1220,"bottom":676.796875,"documentWidth":1280,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":291,"bodyScrollHeight":291,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"management decisions","audit":{"x":60,"y":43.203125,"width":1160,"height":633.59375,"right":1220,"bottom":676.796875,"documentWidth":1280,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":291,"bodyScrollHeight":291,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"management cards","audit":{"x":60,"y":43.203125,"width":1160,"height":633.59375,"right":1220,"bottom":676.796875,"documentWidth":1280,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":291,"bodyScrollHeight":291,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"management economy","audit":{"x":60,"y":43.203125,"width":1160,"height":633.59375,"right":1220,"bottom":676.796875,"documentWidth":1280,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":291,"bodyScrollHeight":291,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"management resources","audit":{"x":60,"y":43.203125,"width":1160,"height":633.59375,"right":1220,"bottom":676.796875,"documentWidth":1280,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":291,"bodyScrollHeight":291,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"management buildings","audit":{"x":60,"y":43.203125,"width":1160,"height":633.59375,"right":1220,"bottom":676.796875,"documentWidth":1280,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":291,"bodyScrollHeight":291,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"management dynasty","audit":{"x":60,"y":43.203125,"width":1160,"height":633.59375,"right":1220,"bottom":676.796875,"documentWidth":1280,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":291,"bodyScrollHeight":291,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"management creatures","audit":{"x":60,"y":43.203125,"width":1160,"height":633.59375,"right":1220,"bottom":676.796875,"documentWidth":1280,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":291,"bodyScrollHeight":291,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"management chronicle","audit":{"x":60,"y":43.203125,"width":1160,"height":633.59375,"right":1220,"bottom":676.796875,"documentWidth":1280,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":291,"bodyScrollHeight":291,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"character roster and dossier","audit":{"x":100,"y":12,"width":1080,"height":696,"right":1180,"bottom":708,"documentWidth":1280,"bodyClientWidth":996,"bodyScrollWidth":996,"bodyClientHeight":573,"bodyScrollHeight":573,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"construction panel","audit":{"x":230,"y":63.109375,"width":820,"height":593.765625,"right":1050,"bottom":656.875,"documentWidth":1280,"bodyClientWidth":744,"bodyScrollWidth":744,"bodyClientHeight":118,"bodyScrollHeight":118,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"settings panel","audit":{"x":380,"y":12,"width":520,"height":696,"right":900,"bottom":708,"documentWidth":1280,"bodyClientWidth":503,"bodyScrollWidth":503,"bodyClientHeight":694,"bodyScrollHeight":2085,"overflowX":"hidden","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"event decision panel","audit":{"x":345,"y":133.703125,"width":590,"height":452.59375,"right":935,"bottom":586.296875,"documentWidth":1280,"bodyClientWidth":506,"bodyScrollWidth":506,"bodyClientHeight":311,"bodyScrollHeight":311,"overflowX":"auto","overflowY":"auto"}}
+viewport proof: {"width":1366,"height":768,"viewport":1366,"documentWidth":1366,"topbarWidth":1366,"topbarClientWidth":1366,"dockWidth":1366,"dockLeft":0,"dockRight":1366,"groups":4,"overlaps":0,"clippedActions":0}
+overlay proof: {"width":1366,"height":768,"label":"management shell","audit":{"x":103,"y":46.078125,"width":1160,"height":675.828125,"right":1263,"bottom":721.90625,"documentWidth":1366,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":333,"bodyScrollHeight":7738,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"management kingdom","audit":{"x":103,"y":46.078125,"width":1160,"height":675.828125,"right":1263,"bottom":721.90625,"documentWidth":1366,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":333,"bodyScrollHeight":896,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"management government","audit":{"x":103,"y":46.078125,"width":1160,"height":675.828125,"right":1263,"bottom":721.90625,"documentWidth":1366,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":333,"bodyScrollHeight":333,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"management politics","audit":{"x":103,"y":46.078125,"width":1160,"height":675.828125,"right":1263,"bottom":721.90625,"documentWidth":1366,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":333,"bodyScrollHeight":333,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"management diplomacy","audit":{"x":103,"y":46.078125,"width":1160,"height":675.828125,"right":1263,"bottom":721.90625,"documentWidth":1366,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":333,"bodyScrollHeight":422,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"management explore","audit":{"x":103,"y":46.078125,"width":1160,"height":675.828125,"right":1263,"bottom":721.90625,"documentWidth":1366,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":333,"bodyScrollHeight":333,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"management decisions","audit":{"x":103,"y":46.078125,"width":1160,"height":675.828125,"right":1263,"bottom":721.90625,"documentWidth":1366,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":333,"bodyScrollHeight":333,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"management cards","audit":{"x":103,"y":46.078125,"width":1160,"height":675.828125,"right":1263,"bottom":721.90625,"documentWidth":1366,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":333,"bodyScrollHeight":333,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"management economy","audit":{"x":103,"y":46.078125,"width":1160,"height":675.828125,"right":1263,"bottom":721.90625,"documentWidth":1366,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":333,"bodyScrollHeight":333,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"management resources","audit":{"x":103,"y":46.078125,"width":1160,"height":675.828125,"right":1263,"bottom":721.90625,"documentWidth":1366,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":333,"bodyScrollHeight":340,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"management buildings","audit":{"x":103,"y":46.078125,"width":1160,"height":675.828125,"right":1263,"bottom":721.90625,"documentWidth":1366,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":333,"bodyScrollHeight":333,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"management dynasty","audit":{"x":103,"y":46.078125,"width":1160,"height":675.828125,"right":1263,"bottom":721.90625,"documentWidth":1366,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":333,"bodyScrollHeight":550,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"management creatures","audit":{"x":103,"y":46.078125,"width":1160,"height":675.828125,"right":1263,"bottom":721.90625,"documentWidth":1366,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":333,"bodyScrollHeight":706,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"management chronicle","audit":{"x":103,"y":46.078125,"width":1160,"height":675.828125,"right":1263,"bottom":721.90625,"documentWidth":1366,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":333,"bodyScrollHeight":333,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"character roster and dossier","audit":{"x":143,"y":12,"width":1080,"height":744,"right":1223,"bottom":756,"documentWidth":1366,"bodyClientWidth":996,"bodyScrollWidth":996,"bodyClientHeight":621,"bodyScrollHeight":621,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"construction panel","audit":{"x":273,"y":87.109375,"width":820,"height":593.765625,"right":1093,"bottom":680.875,"documentWidth":1366,"bodyClientWidth":744,"bodyScrollWidth":744,"bodyClientHeight":118,"bodyScrollHeight":118,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"settings panel","audit":{"x":423,"y":12,"width":520,"height":744,"right":943,"bottom":756,"documentWidth":1366,"bodyClientWidth":503,"bodyScrollWidth":503,"bodyClientHeight":742,"bodyScrollHeight":2085,"overflowX":"hidden","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"event decision panel","audit":{"x":388,"y":157.703125,"width":590,"height":452.59375,"right":978,"bottom":610.296875,"documentWidth":1366,"bodyClientWidth":506,"bodyScrollWidth":506,"bodyClientHeight":311,"bodyScrollHeight":311,"overflowX":"auto","overflowY":"auto"}}
+viewport proof: {"width":1600,"height":900,"viewport":1600,"documentWidth":1600,"topbarWidth":1600,"topbarClientWidth":1600,"dockWidth":1600,"dockLeft":0,"dockRight":1600,"groups":4,"overlaps":0,"clippedActions":0}
+overlay proof: {"width":1600,"height":900,"label":"management shell","audit":{"x":220,"y":54,"width":1160,"height":792,"right":1380,"bottom":846,"documentWidth":1600,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":449,"bodyScrollHeight":449,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"management kingdom","audit":{"x":220,"y":54,"width":1160,"height":792,"right":1380,"bottom":846,"documentWidth":1600,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":449,"bodyScrollHeight":449,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"management government","audit":{"x":220,"y":54,"width":1160,"height":792,"right":1380,"bottom":846,"documentWidth":1600,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":449,"bodyScrollHeight":690,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"management politics","audit":{"x":220,"y":54,"width":1160,"height":792,"right":1380,"bottom":846,"documentWidth":1600,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":449,"bodyScrollHeight":690,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"management diplomacy","audit":{"x":220,"y":54,"width":1160,"height":792,"right":1380,"bottom":846,"documentWidth":1600,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":449,"bodyScrollHeight":690,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"management explore","audit":{"x":220,"y":54,"width":1160,"height":792,"right":1380,"bottom":846,"documentWidth":1600,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":449,"bodyScrollHeight":690,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"management decisions","audit":{"x":220,"y":54,"width":1160,"height":792,"right":1380,"bottom":846,"documentWidth":1600,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":449,"bodyScrollHeight":449,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"management cards","audit":{"x":220,"y":54,"width":1160,"height":792,"right":1380,"bottom":846,"documentWidth":1600,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":449,"bodyScrollHeight":556,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"management economy","audit":{"x":220,"y":54,"width":1160,"height":792,"right":1380,"bottom":846,"documentWidth":1600,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":449,"bodyScrollHeight":690,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"management resources","audit":{"x":220,"y":54,"width":1160,"height":792,"right":1380,"bottom":846,"documentWidth":1600,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":449,"bodyScrollHeight":690,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"management buildings","audit":{"x":220,"y":54,"width":1160,"height":792,"right":1380,"bottom":846,"documentWidth":1600,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":449,"bodyScrollHeight":690,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"management dynasty","audit":{"x":220,"y":54,"width":1160,"height":792,"right":1380,"bottom":846,"documentWidth":1600,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":449,"bodyScrollHeight":449,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"management creatures","audit":{"x":220,"y":54,"width":1160,"height":792,"right":1380,"bottom":846,"documentWidth":1600,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":449,"bodyScrollHeight":690,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"management chronicle","audit":{"x":220,"y":54,"width":1160,"height":792,"right":1380,"bottom":846,"documentWidth":1600,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":449,"bodyScrollHeight":984,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"character roster and dossier","audit":{"x":260,"y":12,"width":1080,"height":876,"right":1340,"bottom":888,"documentWidth":1600,"bodyClientWidth":996,"bodyScrollWidth":996,"bodyClientHeight":753,"bodyScrollHeight":753,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"construction panel","audit":{"x":390,"y":153.109375,"width":820,"height":593.765625,"right":1210,"bottom":746.875,"documentWidth":1600,"bodyClientWidth":744,"bodyScrollWidth":744,"bodyClientHeight":118,"bodyScrollHeight":118,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"settings panel","audit":{"x":540,"y":12,"width":520,"height":876,"right":1060,"bottom":888,"documentWidth":1600,"bodyClientWidth":503,"bodyScrollWidth":503,"bodyClientHeight":874,"bodyScrollHeight":2085,"overflowX":"hidden","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"event decision panel","audit":{"x":505,"y":223.703125,"width":590,"height":452.59375,"right":1095,"bottom":676.296875,"documentWidth":1600,"bodyClientWidth":506,"bodyScrollWidth":506,"bodyClientHeight":311,"bodyScrollHeight":311,"overflowX":"auto","overflowY":"auto"}}
+viewport proof: {"width":1920,"height":1080,"viewport":1920,"documentWidth":1920,"topbarWidth":1920,"topbarClientWidth":1920,"dockWidth":1920,"dockLeft":0,"dockRight":1920,"groups":4,"overlaps":0,"clippedActions":0}
+overlay proof: {"width":1920,"height":1080,"label":"management shell","audit":{"x":380,"y":64.796875,"width":1160,"height":950.390625,"right":1540,"bottom":1015.1875,"documentWidth":1920,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":607,"bodyScrollHeight":7920,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"management kingdom","audit":{"x":380,"y":64.796875,"width":1160,"height":950.390625,"right":1540,"bottom":1015.1875,"documentWidth":1920,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":607,"bodyScrollHeight":1254,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"management government","audit":{"x":380,"y":64.796875,"width":1160,"height":950.390625,"right":1540,"bottom":1015.1875,"documentWidth":1920,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":607,"bodyScrollHeight":607,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"management politics","audit":{"x":380,"y":64.796875,"width":1160,"height":950.390625,"right":1540,"bottom":1015.1875,"documentWidth":1920,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":607,"bodyScrollHeight":607,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"management diplomacy","audit":{"x":380,"y":64.796875,"width":1160,"height":950.390625,"right":1540,"bottom":1015.1875,"documentWidth":1920,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":607,"bodyScrollHeight":607,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"management explore","audit":{"x":380,"y":64.796875,"width":1160,"height":950.390625,"right":1540,"bottom":1015.1875,"documentWidth":1920,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":607,"bodyScrollHeight":607,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"management decisions","audit":{"x":380,"y":64.796875,"width":1160,"height":950.390625,"right":1540,"bottom":1015.1875,"documentWidth":1920,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":607,"bodyScrollHeight":607,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"management cards","audit":{"x":380,"y":64.796875,"width":1160,"height":950.390625,"right":1540,"bottom":1015.1875,"documentWidth":1920,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":607,"bodyScrollHeight":666,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"management economy","audit":{"x":380,"y":64.796875,"width":1160,"height":950.390625,"right":1540,"bottom":1015.1875,"documentWidth":1920,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":607,"bodyScrollHeight":607,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"management resources","audit":{"x":380,"y":64.796875,"width":1160,"height":950.390625,"right":1540,"bottom":1015.1875,"documentWidth":1920,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":607,"bodyScrollHeight":607,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"management buildings","audit":{"x":380,"y":64.796875,"width":1160,"height":950.390625,"right":1540,"bottom":1015.1875,"documentWidth":1920,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":607,"bodyScrollHeight":607,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"management dynasty","audit":{"x":380,"y":64.796875,"width":1160,"height":950.390625,"right":1540,"bottom":1015.1875,"documentWidth":1920,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":607,"bodyScrollHeight":607,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"management creatures","audit":{"x":380,"y":64.796875,"width":1160,"height":950.390625,"right":1540,"bottom":1015.1875,"documentWidth":1920,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":607,"bodyScrollHeight":607,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"management chronicle","audit":{"x":380,"y":64.796875,"width":1160,"height":950.390625,"right":1540,"bottom":1015.1875,"documentWidth":1920,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":607,"bodyScrollHeight":984,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"character roster and dossier","audit":{"x":420,"y":12,"width":1080,"height":1056,"right":1500,"bottom":1068,"documentWidth":1920,"bodyClientWidth":996,"bodyScrollWidth":996,"bodyClientHeight":933,"bodyScrollHeight":933,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"construction panel","audit":{"x":550,"y":243.109375,"width":820,"height":593.765625,"right":1370,"bottom":836.875,"documentWidth":1920,"bodyClientWidth":744,"bodyScrollWidth":744,"bodyClientHeight":118,"bodyScrollHeight":118,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"settings panel","audit":{"x":700,"y":12,"width":520,"height":1056,"right":1220,"bottom":1068,"documentWidth":1920,"bodyClientWidth":503,"bodyScrollWidth":503,"bodyClientHeight":1054,"bodyScrollHeight":2085,"overflowX":"hidden","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"event decision panel","audit":{"x":665,"y":313.703125,"width":590,"height":452.59375,"right":1255,"bottom":766.296875,"documentWidth":1920,"bodyClientWidth":506,"bodyScrollWidth":506,"bodyClientHeight":311,"bodyScrollHeight":311,"overflowX":"auto","overflowY":"auto"}}
+viewport proof: {"width":2560,"height":1440,"viewport":2560,"documentWidth":2560,"topbarWidth":2560,"topbarClientWidth":2560,"dockWidth":2560,"dockLeft":0,"dockRight":2560,"groups":4,"overlaps":0,"clippedActions":0}
+overlay proof: {"width":2560,"height":1440,"label":"management shell","audit":{"x":700,"y":86.40625,"width":1160,"height":1267.1875,"right":1860,"bottom":1353.59375,"documentWidth":2560,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":924,"bodyScrollHeight":8011,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"management kingdom","audit":{"x":700,"y":86.40625,"width":1160,"height":1267.1875,"right":1860,"bottom":1353.59375,"documentWidth":2560,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":924,"bodyScrollHeight":924,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"management government","audit":{"x":700,"y":86.40625,"width":1160,"height":1267.1875,"right":1860,"bottom":1353.59375,"documentWidth":2560,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":924,"bodyScrollHeight":924,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"management politics","audit":{"x":700,"y":86.40625,"width":1160,"height":1267.1875,"right":1860,"bottom":1353.59375,"documentWidth":2560,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":924,"bodyScrollHeight":924,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"management diplomacy","audit":{"x":700,"y":86.40625,"width":1160,"height":1267.1875,"right":1860,"bottom":1353.59375,"documentWidth":2560,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":924,"bodyScrollHeight":924,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"management explore","audit":{"x":700,"y":86.40625,"width":1160,"height":1267.1875,"right":1860,"bottom":1353.59375,"documentWidth":2560,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":924,"bodyScrollHeight":924,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"management decisions","audit":{"x":700,"y":86.40625,"width":1160,"height":1267.1875,"right":1860,"bottom":1353.59375,"documentWidth":2560,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":924,"bodyScrollHeight":924,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"management cards","audit":{"x":700,"y":86.40625,"width":1160,"height":1267.1875,"right":1860,"bottom":1353.59375,"documentWidth":2560,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":924,"bodyScrollHeight":924,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"management economy","audit":{"x":700,"y":86.40625,"width":1160,"height":1267.1875,"right":1860,"bottom":1353.59375,"documentWidth":2560,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":924,"bodyScrollHeight":924,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"management resources","audit":{"x":700,"y":86.40625,"width":1160,"height":1267.1875,"right":1860,"bottom":1353.59375,"documentWidth":2560,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":924,"bodyScrollHeight":924,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"management buildings","audit":{"x":700,"y":86.40625,"width":1160,"height":1267.1875,"right":1860,"bottom":1353.59375,"documentWidth":2560,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":924,"bodyScrollHeight":924,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"management dynasty","audit":{"x":700,"y":86.40625,"width":1160,"height":1267.1875,"right":1860,"bottom":1353.59375,"documentWidth":2560,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":924,"bodyScrollHeight":924,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"management creatures","audit":{"x":700,"y":86.40625,"width":1160,"height":1267.1875,"right":1860,"bottom":1353.59375,"documentWidth":2560,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":924,"bodyScrollHeight":924,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"management chronicle","audit":{"x":700,"y":86.40625,"width":1160,"height":1267.1875,"right":1860,"bottom":1353.59375,"documentWidth":2560,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":924,"bodyScrollHeight":984,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"character roster and dossier","audit":{"x":740,"y":121.65625,"width":1080,"height":1196.6875,"right":1820,"bottom":1318.34375,"documentWidth":2560,"bodyClientWidth":996,"bodyScrollWidth":996,"bodyClientHeight":1074,"bodyScrollHeight":1074,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"construction panel","audit":{"x":870,"y":423.109375,"width":820,"height":593.765625,"right":1690,"bottom":1016.875,"documentWidth":2560,"bodyClientWidth":744,"bodyScrollWidth":744,"bodyClientHeight":118,"bodyScrollHeight":118,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"settings panel","audit":{"x":1020,"y":12,"width":520,"height":1416,"right":1540,"bottom":1428,"documentWidth":2560,"bodyClientWidth":503,"bodyScrollWidth":503,"bodyClientHeight":1414,"bodyScrollHeight":2085,"overflowX":"hidden","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"event decision panel","audit":{"x":985,"y":493.703125,"width":590,"height":452.59375,"right":1575,"bottom":946.296875,"documentWidth":2560,"bodyClientWidth":506,"bodyScrollWidth":506,"bodyClientHeight":311,"bodyScrollHeight":311,"overflowX":"auto","overflowY":"auto"}}
+600 px header proof: {"topbarWidth":600,"actionsWidth":564,"actionsLeft":18,"actionsRight":582,"rows":2,"minimapTextGap":21,"minimapFrameWidth":155,"documentWidth":600,"topbarPaddingLeft":"18px","media900":true,"fonts":"loaded"}
+768 px coarse header proof: {"coarse":true,"topbarWidth":768,"topbarHeight":262,"actionsWidth":748,"rows":2,"documentWidth":768}
+viewport boundary stress: [{"pass":1,"width":599,"viewport":599,"documentWidth":599,"topbarWidth":599,"actionsWidth":579,"actionsLeft":10,"actionsRight":589,"topbarPaddingLeft":"10px"},{"pass":1,"width":600,"viewport":600,"documentWidth":600,"topbarWidth":600,"actionsWidth":580,"actionsLeft":10,"actionsRight":590,"topbarPaddingLeft":"10px"},{"pass":1,"width":601,"viewport":601,"documentWidth":601,"topbarWidth":601,"actionsWidth":581,"actionsLeft":10,"actionsRight":591,"topbarPaddingLeft":"10px"},{"pass":1,"width":767,"viewport":767,"documentWidth":767,"topbarWidth":767,"actionsWidth":476.96875,"actionsLeft":280.03125,"actionsRight":757,"topbarPaddingLeft":"10px"},{"pass":1,"width":768,"viewport":768,"documentWidth":768,"topbarWidth":768,"actionsWidth":477.96875,"actionsLeft":280.03125,"actionsRight":758,"topbarPaddingLeft":"10px"},{"pass":1,"width":769,"viewport":769,"documentWidth":769,"topbarWidth":769,"actionsWidth":478.96875,"actionsLeft":280.03125,"actionsRight":759,"topbarPaddingLeft":"10px"},{"pass":1,"width":899,"viewport":899,"documentWidth":899,"topbarWidth":899,"actionsWidth":608.96875,"actionsLeft":280.03125,"actionsRight":889,"topbarPaddingLeft":"10px"},{"pass":1,"width":900,"viewport":900,"documentWidth":900,"topbarWidth":900,"actionsWidth":609.96875,"actionsLeft":280.03125,"actionsRight":890,"topbarPaddingLeft":"10px"},{"pass":1,"width":901,"viewport":901,"documentWidth":901,"topbarWidth":901,"actionsWidth":865,"actionsLeft":18,"actionsRight":883,"topbarPaddingLeft":"18px"},{"pass":2,"width":599,"viewport":599,"documentWidth":599,"topbarWidth":599,"actionsWidth":563,"actionsLeft":18,"actionsRight":581,"topbarPaddingLeft":"18px"},{"pass":2,"width":600,"viewport":600,"documentWidth":600,"topbarWidth":600,"actionsWidth":580,"actionsLeft":10,"actionsRight":590,"topbarPaddingLeft":"10px"},{"pass":2,"width":601,"viewport":601,"documentWidth":601,"topbarWidth":601,"actionsWidth":581,"actionsLeft":10,"actionsRight":591,"topbarPaddingLeft":"10px"},{"pass":2,"width":767,"viewport":767,"documentWidth":767,"topbarWidth":767,"actionsWidth":476.96875,"actionsLeft":280.03125,"actionsRight":757,"topbarPaddingLeft":"10px"},{"pass":2,"width":768,"viewport":768,"documentWidth":768,"topbarWidth":768,"actionsWidth":477.96875,"actionsLeft":280.03125,"actionsRight":758,"topbarPaddingLeft":"10px"},{"pass":2,"width":769,"viewport":769,"documentWidth":769,"topbarWidth":769,"actionsWidth":478.96875,"actionsLeft":280.03125,"actionsRight":759,"topbarPaddingLeft":"10px"},{"pass":2,"width":899,"viewport":899,"documentWidth":899,"topbarWidth":899,"actionsWidth":608.96875,"actionsLeft":280.03125,"actionsRight":889,"topbarPaddingLeft":"10px"},{"pass":2,"width":900,"viewport":900,"documentWidth":900,"topbarWidth":900,"actionsWidth":609.96875,"actionsLeft":280.03125,"actionsRight":890,"topbarPaddingLeft":"10px"},{"pass":2,"width":901,"viewport":901,"documentWidth":901,"topbarWidth":901,"actionsWidth":865,"actionsLeft":18,"actionsRight":883,"topbarPaddingLeft":"18px"},{"pass":3,"width":599,"viewport":599,"documentWidth":599,"topbarWidth":599,"actionsWidth":563,"actionsLeft":18,"actionsRight":581,"topbarPaddingLeft":"18px"},{"pass":3,"width":600,"viewport":600,"documentWidth":600,"topbarWidth":600,"actionsWidth":580,"actionsLeft":10,"actionsRight":590,"topbarPaddingLeft":"10px"},{"pass":3,"width":601,"viewport":601,"documentWidth":601,"topbarWidth":601,"actionsWidth":581,"actionsLeft":10,"actionsRight":591,"topbarPaddingLeft":"10px"},{"pass":3,"width":767,"viewport":767,"documentWidth":767,"topbarWidth":767,"actionsWidth":476.96875,"actionsLeft":280.03125,"actionsRight":757,"topbarPaddingLeft":"10px"},{"pass":3,"width":768,"viewport":768,"documentWidth":768,"topbarWidth":768,"actionsWidth":477.96875,"actionsLeft":280.03125,"actionsRight":758,"topbarPaddingLeft":"10px"},{"pass":3,"width":769,"viewport":769,"documentWidth":769,"topbarWidth":769,"actionsWidth":478.96875,"actionsLeft":280.03125,"actionsRight":759,"topbarPaddingLeft":"10px"},{"pass":3,"width":899,"viewport":899,"documentWidth":899,"topbarWidth":899,"actionsWidth":608.96875,"actionsLeft":280.03125,"actionsRight":889,"topbarPaddingLeft":"10px"},{"pass":3,"width":900,"viewport":900,"documentWidth":900,"topbarWidth":900,"actionsWidth":609.96875,"actionsLeft":280.03125,"actionsRight":890,"topbarPaddingLeft":"10px"},{"pass":3,"width":901,"viewport":901,"documentWidth":901,"topbarWidth":901,"actionsWidth":865,"actionsLeft":18,"actionsRight":883,"topbarPaddingLeft":"18px"}]
+Tabletop Atlas on/off/reload proof: {"on":{"setting":true,"chrome":{"visible":true,"title":"THE TABLETOP ATLAS","realm":"NEW REALM","legendRows":6},"stats":{"builds":1,"draws":1393,"plateDraws":23,"width":704,"height":704},"layer":{"display":"block","opacity":"0.82"}},"off":{"setting":false,"chrome":{"visible":false,"title":"THE TABLETOP ATLAS","realm":"NEW REALM","legendRows":6},"stats":{"builds":1,"draws":1394,"plateDraws":24,"width":704,"height":704},"layer":{"display":"none","opacity":"0"}},"reloaded":{"setting":false,"chrome":{"visible":false,"title":"THE TABLETOP ATLAS","realm":"ELDRIA","legendRows":6},"stats":{"builds":0,"draws":0,"plateDraws":0,"width":0,"height":0},"layer":null}}
+Browser E2E passed: world forge, seed, guardian/ward dossier links, memorial archive, on-demand card draw, safe card selection, real drag placement, settings, pause/resume, save/load; no page errors.
+
+=== Rare landmark visible-bake guard ===
+{
+  "schemaVersion": 1,
+  "capturedAt": "2026-12-11T21:09:39.686Z",
+  "commit": "local-worktree",
+  "seed": 351,
+  "viewport": {
+    "width": 600,
+    "height": 900
+  },
+  "dpr": 2,
+  "region": {
+    "id": "great-wonder",
+    "label": "Great wonder",
+    "note": "A rare natural landmark that travellers name from afar.",
+    "x": 203.98285790693456,
+    "y": 92.25879756591053,
+    "radius": 62.721840244191796
+  },
+  "labels": {
+    "at100": [
+      {
+        "id": "great-wonder",
+        "label": "Great wonder",
+        "x": 203.98285790693456,
+        "y": 92.25879756591053
+      }
+    ],
+    "zoomedOut": [
+      {
+        "id": "great-wonder",
+        "label": "Great wonder",
+        "x": 203.98285790693456,
+        "y": 92.25879756591053
+      }
+    ],
+    "zoomedOutZoom": 0.18,
+    "ordinary": 0
+  },
+  "screenshots": {
+    "at100": "artifacts/rare-landmark-final/rare-landmark-100.png",
+    "zoomedOut": "artifacts/rare-landmark-final/rare-landmark-zoomed-out.png",
+    "ordinary": "artifacts/rare-landmark-final/ordinary-region-100.png"
+  },
+  "pageErrors": [],
+  "consoleErrors": []
+}
+
+=== Frontier pan/zoom low-end guard ===
+LEG near {"name":"near-0.95-east","tier":"near","zoom":0.95,"stateZoom":0.475,"start":{"tx":88,"ty":88,"chunkX":2,"chunkY":2,"zoom":0.475,"renderScale":0.5,"effectiveZoom":0.95},"end":{"tx":492,"ty":88,"chunkX":15,"chunkY":2,"zoom":0.475,"renderScale":0.5,"effectiveZoom":0.95},"probe":{"frames":413,"p95Ms":29.3,"p99Ms":36.3,"slowFrames":[],"maxMs":46.1,"averageMs":18.7,"p95WorldDrawMs":13.9,"maxWorldDrawMs":24.8,"longTasks":0,"longTaskEntries":[],"maxLongTaskMs":0,"longTaskSupported":true},"bakes":{"visible":{"visible":1,"total":1,"pending":0},"all":{"near":11,"far":0,"total":11,"peak":11,"bakes":11,"evictions":0,"lastBakeMs":2797.3,"averageBakeMs":254.3,"lastDrawMs":0}}}
+LEG district {"name":"district-0.3-north","tier":"far","zoom":0.3,"stateZoom":0.15,"start":{"tx":492,"ty":88,"chunkX":15,"chunkY":2,"zoom":0.15128047380933451,"renderScale":0.5,"effectiveZoom":0.30256094761866903},"end":{"tx":495,"ty":-392,"chunkX":15,"chunkY":-13,"zoom":0.15,"renderScale":0.5,"effectiveZoom":0.3},"probe":{"frames":168,"p95Ms":23.6,"p99Ms":30.1,"slowFrames":[],"maxMs":41.7,"averageMs":16.7,"p95WorldDrawMs":10.5,"maxWorldDrawMs":16.9,"longTasks":0,"longTaskEntries":[],"maxLongTaskMs":0,"longTaskSupported":true},"bakes":{"visible":{"visible":6,"total":6,"pending":0},"all":{"near":12,"far":34,"total":46,"peak":46,"bakes":52,"evictions":0,"lastBakeMs":555,"averageBakeMs":191.5,"lastDrawMs":0.8}}}
+LEG landscape {"name":"landscape-0.18-diagonal","tier":"far","zoom":0.18,"stateZoom":0.09,"start":{"tx":495,"ty":-392,"chunkX":15,"chunkY":-13,"zoom":0.09013190735778256,"renderScale":0.5,"effectiveZoom":0.18026381471556513},"end":{"tx":984,"ty":-881,"chunkX":30,"chunkY":-28,"zoom":0.09,"renderScale":0.5,"effectiveZoom":0.18},"probe":{"frames":151,"p95Ms":27.1,"p99Ms":38,"slowFrames":[],"maxMs":49,"averageMs":17.3,"p95WorldDrawMs":11.6,"maxWorldDrawMs":26.5,"longTasks":0,"longTaskEntries":[],"maxLongTaskMs":0,"longTaskSupported":true},"bakes":{"visible":{"visible":9,"total":9,"pending":0},"all":{"near":12,"far":91,"total":103,"peak":103,"bakes":109,"evictions":0,"lastBakeMs":598.1,"averageBakeMs":195.1,"lastDrawMs":0.1}}}
+LEG rebake {"name":"near-rebake","tier":"near","zoom":0.95,"stateZoom":0.475,"start":{"tx":984,"ty":-881,"chunkX":30,"chunkY":-28,"zoom":0.47105781685529763,"renderScale":0.5,"effectiveZoom":0.9421156337105953},"end":{"tx":1044,"ty":-874,"chunkX":32,"chunkY":-28,"zoom":0.475,"renderScale":0.5,"effectiveZoom":0.95},"probe":{"frames":86,"p95Ms":26.9,"p99Ms":29.6,"slowFrames":[],"maxMs":29.6,"averageMs":16.8,"p95WorldDrawMs":11,"maxWorldDrawMs":15.1,"longTasks":0,"longTaskEntries":[],"maxLongTaskMs":0,"longTaskSupported":true},"bakes":{"visible":{"visible":1,"total":1,"pending":0},"all":{"near":15,"far":89,"total":104,"peak":104,"bakes":112,"evictions":0,"lastBakeMs":2654.9,"averageBakeMs":213.6,"lastDrawMs":0.3}}}
+RETURN 100 {"tx":628,"ty":-874,"chunkX":19,"chunkY":-28,"zoom":0.475,"renderScale":0.5,"effectiveZoom":0.95}
+RETURN 200 {"tx":207,"ty":-874,"chunkX":6,"chunkY":-28,"zoom":0.475,"renderScale":0.5,"effectiveZoom":0.95}
+RETURN 300 {"tx":89,"ty":-571,"chunkX":2,"chunkY":-18,"zoom":0.475,"renderScale":0.5,"effectiveZoom":0.95}
+RETURN 400 {"tx":89,"ty":-150,"chunkX":2,"chunkY":-5,"zoom":0.475,"renderScale":0.5,"effectiveZoom":0.95}
+{
+  "schemaVersion": 1,
+  "capturedAt": "2026-12-11T21:11:18.969Z",
+  "appCommit": "d1f1d543d4bf493373907dfa93a63ebc49d4920d",
+  "host": "local-browser-proof",
+  "detail": {
+    "renderScale": 0.5,
+    "frameLimit": 60,
+    "forestPerformance": true
+  },
+  "seed": 351,
+  "viewport": {
+    "width": 600,
+    "height": 900
+  },
+  "dpr": 2,
+  "cpuThrottle": 4,
+  "budget": {
+    "frameP95Ms": 55,
+    "longTasks": 50
+  },
+  "zoomLevels": [
+    0.95,
+    0.3,
+    0.18
+  ],
+  "tiers": [
+    "near",
+    "far"
+  ],
+  "chunkBorders": {
+    "horizontal": 13,
+    "vertical": 15,
+    "diagonalX": 15,
+    "diagonalY": 15
+  },
+  "legs": [
+    {
+      "name": "near-0.95-east",
+      "zoom": 0.95,
+      "stateZoom": 0.475,
+      "tier": "near",
+      "start": {
+        "tx": 88,
+        "ty": 88,
+        "chunkX": 2,
+        "chunkY": 2,
+        "zoom": 0.475,
+        "renderScale": 0.5,
+        "effectiveZoom": 0.95
+      },
+      "end": {
+        "tx": 492,
+        "ty": 88,
+        "chunkX": 15,
+        "chunkY": 2,
+        "zoom": 0.475,
+        "renderScale": 0.5,
+        "effectiveZoom": 0.95
+      },
+      "frames": 413,
+      "p95Ms": 29.3,
+      "p99Ms": 36.3,
+      "slowFrames": [],
+      "maxMs": 46.1,
+      "averageMs": 18.7,
+      "p95WorldDrawMs": 13.9,
+      "maxWorldDrawMs": 24.8,
+      "longTasks": 0,
+      "maxLongTaskMs": 0,
+      "longTaskEntries": [],
+      "bakes": {
+        "visible": {
+          "visible": 1,
+          "total": 1,
+          "pending": 0
+        },
+        "all": {
+          "near": 11,
+          "far": 0,
+          "total": 11,
+          "peak": 11,
+          "bakes": 11,
+          "evictions": 0,
+          "lastBakeMs": 2797.3,
+          "averageBakeMs": 254.3,
+          "lastDrawMs": 0
+        }
+      }
+    },
+    {
+      "name": "district-0.3-north",
+      "zoom": 0.3,
+      "stateZoom": 0.15,
+      "tier": "far",
+      "start": {
+        "tx": 492,
+        "ty": 88,
+        "chunkX": 15,
+        "chunkY": 2,
+        "zoom": 0.15128047380933451,
+        "renderScale": 0.5,
+        "effectiveZoom": 0.30256094761866903
+      },
+      "end": {
+        "tx": 495,
+        "ty": -392,
+        "chunkX": 15,
+        "chunkY": -13,
+        "zoom": 0.15,
+        "renderScale": 0.5,
+        "effectiveZoom": 0.3
+      },
+      "frames": 168,
+      "p95Ms": 23.6,
+      "p99Ms": 30.1,
+      "slowFrames": [],
+      "maxMs": 41.7,
+      "averageMs": 16.7,
+      "p95WorldDrawMs": 10.5,
+      "maxWorldDrawMs": 16.9,
+      "longTasks": 0,
+      "maxLongTaskMs": 0,
+      "longTaskEntries": [],
+      "bakes": {
+        "visible": {
+          "visible": 6,
+          "total": 6,
+          "pending": 0
+        },
+        "all": {
+          "near": 12,
+          "far": 34,
+          "total": 46,
+          "peak": 46,
+          "bakes": 52,
+          "evictions": 0,
+          "lastBakeMs": 555,
+          "averageBakeMs": 191.5,
+          "lastDrawMs": 0.8
+        }
+      }
+    },
+    {
+      "name": "landscape-0.18-diagonal",
+      "zoom": 0.18,
+      "stateZoom": 0.09,
+      "tier": "far",
+      "start": {
+        "tx": 495,
+        "ty": -392,
+        "chunkX": 15,
+        "chunkY": -13,
+        "zoom": 0.09013190735778256,
+        "renderScale": 0.5,
+        "effectiveZoom": 0.18026381471556513
+      },
+      "end": {
+        "tx": 984,
+        "ty": -881,
+        "chunkX": 30,
+        "chunkY": -28,
+        "zoom": 0.09,
+        "renderScale": 0.5,
+        "effectiveZoom": 0.18
+      },
+      "frames": 151,
+      "p95Ms": 27.1,
+      "p99Ms": 38,
+      "slowFrames": [],
+      "maxMs": 49,
+      "averageMs": 17.3,
+      "p95WorldDrawMs": 11.6,
+      "maxWorldDrawMs": 26.5,
+      "longTasks": 0,
+      "maxLongTaskMs": 0,
+      "longTaskEntries": [],
+      "bakes": {
+        "visible": {
+          "visible": 9,
+          "total": 9,
+          "pending": 0
+        },
+        "all": {
+          "near": 12,
+          "far": 91,
+          "total": 103,
+          "peak": 103,
+          "bakes": 109,
+          "evictions": 0,
+          "lastBakeMs": 598.1,
+          "averageBakeMs": 195.1,
+          "lastDrawMs": 0.1
+        }
+      }
+    },
+    {
+      "name": "near-rebake",
+      "zoom": 0.95,
+      "stateZoom": 0.475,
+      "tier": "near",
+      "start": {
+        "tx": 984,
+        "ty": -881,
+        "chunkX": 30,
+        "chunkY": -28,
+        "zoom": 0.47105781685529763,
+        "renderScale": 0.5,
+        "effectiveZoom": 0.9421156337105953
+      },
+      "end": {
+        "tx": 1044,
+        "ty": -874,
+        "chunkX": 32,
+        "chunkY": -28,
+        "zoom": 0.475,
+        "renderScale": 0.5,
+        "effectiveZoom": 0.95
+      },
+      "frames": 86,
+      "p95Ms": 26.9,
+      "p99Ms": 29.6,
+      "slowFrames": [],
+      "maxMs": 29.6,
+      "averageMs": 16.8,
+      "p95WorldDrawMs": 11,
+      "maxWorldDrawMs": 15.1,
+      "longTasks": 0,
+      "maxLongTaskMs": 0,
+      "longTaskEntries": [],
+      "bakes": {
+        "visible": {
+          "visible": 1,
+          "total": 1,
+          "pending": 0
+        },
+        "all": {
+          "near": 15,
+          "far": 89,
+          "total": 104,
+          "peak": 104,
+          "bakes": 112,
+          "evictions": 0,
+          "lastBakeMs": 2654.9,
+          "averageBakeMs": 213.6,
+          "lastDrawMs": 0.3
+        }
+      }
+    }
+  ],
+  "totals": {
+    "frames": 818,
+    "longTasks": 0,
+    "maxLongTaskMs": 0,
+    "worstP95Ms": 29.3,
+    "worstDrawP95Ms": 13.9
+  },
+  "worldIdentical": true,
+  "startCamera": {
+    "tx": 88,
+    "ty": 88,
+    "chunkX": 2,
+    "chunkY": 2,
+    "zoom": 0.5,
+    "renderScale": 0.5,
+    "effectiveZoom": 1
+  },
+  "returnedCamera": {
+    "tx": 89,
+    "ty": 86,
+    "chunkX": 2,
+    "chunkY": 2,
+    "zoom": 0.475,
+    "renderScale": 0.5,
+    "effectiveZoom": 0.95
+  },
+  "fingerprintBefore": [
+    [
+      88,
+      88,
+      0.6201266646385193,
+      0.5246878862380981,
+      0.5863590240478516,
+      "forest",
+      0,
+      0
+    ],
+    [
+      180,
+      88,
+      0.8238116037066289,
+      0.5740215372946275,
+      0.5210386250309783,
+      "rock",
+      0,
+      0
+    ],
+    [
+      222,
+      88,
+      0.6762290790871748,
+      0.43724330016917506,
+      0.5587911169136986,
+      "meadow",
+      0,
+      0
+    ],
+    [
+      260,
+      88,
+      0.4591656834011454,
+      0.44352682038631974,
+      0.6383182447814137,
+      "forest",
+      0,
+      0
+    ],
+    [
+      222,
+      40,
+      0.5233419225060092,
+      0.4255346811140256,
+      0.6129165630924938,
+      "steppe",
+      0,
+      0
+    ],
+    [
+      222,
+      120,
+      0.5075552356625854,
+      0.45183994685724277,
+      0.6252424254000905,
+      "forest",
+      0.03168451830307051,
+      0
+    ],
+    [
+      300,
+      -60,
+      0.36755024014444493,
+      0.4081982239088794,
+      0.6565834849307903,
+      "steppe",
+      0,
+      0
+    ],
+    [
+      360,
+      -140,
+      0.33636429120918987,
+      0.40271085583339966,
+      0.6551083610633103,
+      "beach",
+      0,
+      0
+    ]
+  ],
+  "fingerprintAfter": [
+    [
+      88,
+      88,
+      0.6201266646385193,
+      0.5246878862380981,
+      0.5863590240478516,
+      "forest",
+      0,
+      0
+    ],
+    [
+      180,
+      88,
+      0.8238116037066289,
+      0.5740215372946275,
+      0.5210386250309783,
+      "rock",
+      0,
+      0
+    ],
+    [
+      222,
+      88,
+      0.6762290790871748,
+      0.43724330016917506,
+      0.5587911169136986,
+      "meadow",
+      0,
+      0
+    ],
+    [
+      260,
+      88,
+      0.4591656834011454,
+      0.44352682038631974,
+      0.6383182447814137,
+      "forest",
+      0,
+      0
+    ],
+    [
+      222,
+      40,
+      0.5233419225060092,
+      0.4255346811140256,
+      0.6129165630924938,
+      "steppe",
+      0,
+      0
+    ],
+    [
+      222,
+      120,
+      0.5075552356625854,
+      0.45183994685724277,
+      0.6252424254000905,
+      "forest",
+      0.03168451830307051,
+      0
+    ],
+    [
+      300,
+      -60,
+      0.36755024014444493,
+      0.4081982239088794,
+      0.6565834849307903,
+      "steppe",
+      0,
+      0
+    ],
+    [
+      360,
+      -140,
+      0.33636429120918987,
+      0.40271085583339966,
+      0.6551083610633103,
+      "beach",
+      0,
+      0
+    ]
+  ],
+  "boundaryContinuity": {
+    "maxima": {
+      "height": 0.009808331884841426,
+      "moisture": 0.015715196928257846,
+      "temperature": 0.004019199148711128
+    },
+    "rows": [
+      {
+        "label": "x176",
+        "height": 0.001311174761503331,
+        "moisture": 0.0068072368101257386,
+        "temperature": 0.0005125093791221724,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "y176",
+        "height": 0.0014120239589154315,
+        "moisture": 0.000039066138680321494,
+        "temperature": 0.0004809091219838413,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "d176",
+        "height": 0.004233516480892985,
+        "moisture": 0.001565271622516795,
+        "temperature": 0.004019199148711128,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "x208",
+        "height": 0.000652696398637409,
+        "moisture": 0.00015459039525589358,
+        "temperature": 0.0001744959624747633,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "y208",
+        "height": 0.0015312643011955451,
+        "moisture": 0.0003319724531429813,
+        "temperature": 0.0006289540686665873,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "d208",
+        "height": 0.006087588662369803,
+        "moisture": 0.0005044018633079683,
+        "temperature": 0.0022837322858565434,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "x240",
+        "height": 0.008169988101733083,
+        "moisture": 0.00016529066631387757,
+        "temperature": 0.003026893736561953,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "y240",
+        "height": 0.0006707910172444875,
+        "moisture": 0.0014804087823686585,
+        "temperature": 0.00029301528941705346,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "d240",
+        "height": 0.0013221445265092502,
+        "moisture": 0.0005958718983793965,
+        "temperature": 0.0004582626692035685,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "x272",
+        "height": 0.00012364954840737852,
+        "moisture": 0.00017239628735904455,
+        "temperature": 0.00012862980618677522,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "y272",
+        "height": 0.0002558418485671954,
+        "moisture": 0.0003871888519912381,
+        "temperature": 0.00012600309081522987,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "d272",
+        "height": 0.0005878191832258128,
+        "moisture": 0.0006614856575656303,
+        "temperature": 0.0002819213288052236,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "x304",
+        "height": 0.0009051551955894244,
+        "moisture": 0.00017597183969175756,
+        "temperature": 0.0002586065982304042,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "y304",
+        "height": 0.0006621812261728977,
+        "moisture": 0.0019116990367799014,
+        "temperature": 0.000584973011812373,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "d304",
+        "height": 0.0006432667351203847,
+        "moisture": 0.0006868387430541967,
+        "temperature": 0.00017176942869800982,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "x336",
+        "height": 0.0003144203475448082,
+        "moisture": 0.007418903000148358,
+        "temperature": 0.00020830966906804083,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "y336",
+        "height": 0.004493838639569758,
+        "moisture": 0.0031371434452230895,
+        "temperature": 0.0008905971713980554,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "d336",
+        "height": 0.002408216242892003,
+        "moisture": 0.0006601741000397121,
+        "temperature": 0.001001568794404717,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "x368",
+        "height": 0.001278202574471199,
+        "moisture": 0.00017289039289070107,
+        "temperature": 0.000393641317784188,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "y368",
+        "height": 0.0006619692456141246,
+        "moisture": 0.0000668379176395062,
+        "temperature": 0.0004989577734537676,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "d368",
+        "height": 0.0012638112784086886,
+        "moisture": 0.0005793663021583795,
+        "temperature": 0.0005800277251140074,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "x400",
+        "height": 0.0005057075346116546,
+        "moisture": 0.0001664534444925092,
+        "temperature": 0.00009707931651758983,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "y400",
+        "height": 0.0012772804220491096,
+        "moisture": 0.00007568762747622859,
+        "temperature": 0.0007384637394167726,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "d400",
+        "height": 0.0027424607038663007,
+        "moisture": 0.0004729913701021493,
+        "temperature": 0.0011541908781372845,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "x432",
+        "height": 0.00014466109513944225,
+        "moisture": 0.00015692101879993814,
+        "temperature": 0.00015284281151406454,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "y432",
+        "height": 0.009808331884841426,
+        "moisture": 0.015715196928257846,
+        "temperature": 0.0029000269669082757,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "d432",
+        "height": 0.0020359491709437405,
+        "moisture": 0.0003119477113453506,
+        "temperature": 0.0008967579575768214,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "x464",
+        "height": 0.00023026437364181973,
+        "moisture": 0.000131385062405176,
+        "temperature": 0.00018792226867714312,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "y464",
+        "height": 0.001734530145664659,
+        "moisture": 0.00004454680010573808,
+        "temperature": 0.00029834140953233224,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "d464",
+        "height": 0.000992342648993949,
+        "moisture": 0.00015531416575931267,
+        "temperature": 0.0005099924381058996,
+        "biomeChanged": false,
+        "waterChanged": false
+      }
+    ]
+  },
+  "pageErrors": [],
+  "consoleErrors": [],
+  "screenshots": [
+    "game/artifacts/frontier-pan-zoom/near-0.95-east.png",
+    "game/artifacts/frontier-pan-zoom/district-0.3-north.png",
+    "game/artifacts/frontier-pan-zoom/landscape-0.18-diagonal.png",
+    "game/artifacts/frontier-pan-zoom/near-rebake.png",
+    "game/artifacts/frontier-pan-zoom/returned.png"
+  ]
+}
+
+=== Tabletop Atlas WebGL finish proof ===
+Tabletop Atlas WebGL proof: {"surface":{"hasSurface":true,"name":"ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"},"on":{"mode":"webgl","setting":true,"chrome":{"visible":true,"title":"THE TABLETOP ATLAS","realm":"NEW REALM","legendRows":6},"stats":{"builds":1,"draws":66,"plateDraws":61,"width":704,"height":704},"layer":null},"off":{"chrome":{"visible":false,"title":"THE TABLETOP ATLAS","realm":"NEW REALM","legendRows":6},"stats":{"builds":1,"draws":68,"plateDraws":63,"width":704,"height":704},"plateDrawsDelta":0,"layer":null}}
+
+=== Selected-card reveal desktop + mobile proof ===
+{"ok":true,"desktop":{"selected":"card-1","panel":{"top":117,"bottom":848},"card":{"top":555.4375,"bottom":840.4375},"panelScroll":185,"pageScroll":0,"viewport":900},"scrolled":{"selected":"card-3","panel":{"top":117,"bottom":848},"card":{"top":740.4375,"bottom":1003.4375},"panelScroll":0,"pageScroll":0,"viewport":900},"mobile":{"selected":"card-4","panel":{"top":863.6875,"bottom":1849.90625},"card":{"top":1478.90625,"bottom":1651.90625},"panelScroll":0,"pageScroll":0,"viewport":844}}
+
+=== Living-world ambience real-gesture proof ===
+AUDIO BIOME {"initial":"1.2.23.1.005","target":{"x":82,"y":66,"profileId":"1.2.23.1.040","bed":"dry-grass","checked":1},"sampled":"1.2.23.1.040"}
+AMBIENCE AUDIO PROOF {"contexts":{"count":2,"states":["running","running"],"currents":[6.7424943310657595,6.736689342403628]},"forestRms":0.003845,"soundtrackRms":0.010491,"biome":{"from":"1.2.23.1.005","to":"1.2.23.1.040","mix":{"forest":0.39811046545280415,"tide":0,"realm":0.4916}},"tide":{"before":0.003269,"after":0.007203,"mix":{"forest":0.39811046545280415,"tide":0.8068000000000001,"realm":0.4916}},"realm":{"wild":{"forest":0.44468084355609705,"tide":0,"realm":0},"home":{"forest":0.44468084355609705,"tide":0.31120000000000003,"realm":0.8195999999999999}},"persistedVolume":0.65,"warnings":0}
+
+=== Grove Atelier desktop + 390px mobile proof ===
+desktop early open 4x open: {"elapsedMs":332,"longestTaskMs":88,"longTaskCount":3,"panelCompleteAtClick":false,"cardsAtClick":23,"label":"desktop early open","bounds":{"elapsedMs":1200,"longestTaskMs":600}}
+desktop after-settle open 4x open: {"elapsedMs":321,"longestTaskMs":71,"longTaskCount":2,"panelCompleteAtClick":true,"cardsAtClick":60,"label":"desktop after-settle open","bounds":{"elapsedMs":1200,"longestTaskMs":600}}
+mobile 390 early open 4x open: {"elapsedMs":240,"longestTaskMs":70,"longTaskCount":2,"panelCompleteAtClick":false,"cardsAtClick":33,"label":"mobile 390 early open","bounds":{"elapsedMs":1200,"longestTaskMs":600}}
+mobile 390 after-settle open 4x open: {"elapsedMs":248,"longestTaskMs":70,"longTaskCount":2,"panelCompleteAtClick":true,"cardsAtClick":60,"label":"mobile 390 after-settle open","bounds":{"elapsedMs":1200,"longestTaskMs":600}}
+Grove Atelier passed: {
+  "code": "0CGNWM3-OAKXX",
+  "silhouette": "Grand Oak",
+  "plantStatus": "3 Birch saplings planted at 55, 8 · site fit 85%. Kept in your grove ledger as The Hollow Canopy. Tended in Explore → Woodland by the same tree register.",
+  "open": {
+    "bounds": {
+      "elapsedMs": 1200,
+      "longestTaskMs": 600
+    },
+    "desktopEarly": {
+      "elapsedMs": 332,
+      "longestTaskMs": 88,
+      "longTaskCount": 3,
+      "panelCompleteAtClick": false,
+      "cardsAtClick": 23,
+      "label": "desktop early open",
+      "bounds": {
+        "elapsedMs": 1200,
+        "longestTaskMs": 600
+      },
+      "composition": {
+        "grafts": 1,
+        "expectedGrafts": 1,
+        "companions": 2,
+        "expectedCompanions": 2,
+        "branches": 50,
+        "clusters": 71,
+        "topologyHash": 1128133866
+      }
+    },
+    "desktopAfterSettle": {
+      "elapsedMs": 321,
+      "longestTaskMs": 71,
+      "longTaskCount": 2,
+      "panelCompleteAtClick": true,
+      "cardsAtClick": 60,
+      "label": "desktop after-settle open",
+      "bounds": {
+        "elapsedMs": 1200,
+        "longestTaskMs": 600
+      },
+      "composition": {
+        "grafts": 1,
+        "expectedGrafts": 1,
+        "companions": 2,
+        "expectedCompanions": 2,
+        "branches": 50,
+        "clusters": 71,
+        "topologyHash": 1128133866
+      }
+    },
+    "mobileEarly": {
+      "elapsedMs": 240,
+      "longestTaskMs": 70,
+      "longTaskCount": 2,
+      "panelCompleteAtClick": false,
+      "cardsAtClick": 33,
+      "label": "mobile 390 early open",
+      "bounds": {
+        "elapsedMs": 1200,
+        "longestTaskMs": 600
+      },
+      "composition": {
+        "grafts": 1,
+        "expectedGrafts": 1,
+        "companions": 2,
+        "expectedCompanions": 2,
+        "branches": 50,
+        "clusters": 71,
+        "topologyHash": 1128133866
+      }
+    },
+    "mobileAfterSettle": {
+      "elapsedMs": 248,
+      "longestTaskMs": 70,
+      "longTaskCount": 2,
+      "panelCompleteAtClick": true,
+      "cardsAtClick": 60,
+      "label": "mobile 390 after-settle open",
+      "bounds": {
+        "elapsedMs": 1200,
+        "longestTaskMs": 600
+      },
+      "composition": {
+        "grafts": 1,
+        "expectedGrafts": 1,
+        "companions": 2,
+        "expectedCompanions": 2,
+        "branches": 50,
+        "clusters": 71,
+        "topologyHash": 1128133866
+      }
+    }
+  },
+  "desktop": {
+    "width": 702,
+    "height": 395,
+    "cssWidth": 701,
+    "cssHeight": 395
+  },
+  "mobile": {
+    "width": 311,
+    "height": 175,
+    "cssWidth": 311,
+    "cssHeight": 174
+  }
+}
+
+Browser E2E passed: gameplay smoke, rare-landmark visible-bake guard, frontier pan/zoom low-end guard and the visual proofs.

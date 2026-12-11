@@ -1,0 +1,27 @@
+{
+  "commit_sha": "d1f1d543d4bf493373907dfa93a63ebc49d4920d",
+  "run_id": "48875732467",
+  "run_number": "1138",
+  "workflow_name": "Game Browser E2E",
+  "run_url": "https://github.com/Dulle1846/ulmweb/actions/runs/48875732467",
+  "branch": "ulmweb-branch",
+  "started_at": "2026-12-11T21:06:28Z",
+  "finished_at": "2026-12-11T21:20:35Z",
+  "browser_e2e_finished_at": "2026-12-11T21:16:21Z",
+  "job_status": "success",
+  "workflow_result": "failure",
+  "matrix_results": {
+    "browser-e2e": "success",
+    "low-end-performance": "success",
+    "live-proofs": "failure",
+    "coldstart": "skipped",
+    "optical": "failure",
+    "forester": "failure",
+    "terrain": "failure",
+    "climate-reference": "success",
+    "forest-reference": "failure",
+    "endurance-20y": "success"
+  },
+  "browser_e2e_exit_code": "0",
+  "forester_longrun_exit_code": "1"
+}
