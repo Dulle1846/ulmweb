@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "capturedAt": "2026-12-11T03:18:59.719Z",
+  "commit": "local-worktree",
+  "seed": 351,
+  "viewport": {
+    "width": 600,
+    "height": 900
+  },
+  "dpr": 2,
+  "region": {
+    "id": "great-wonder",
+    "label": "Great wonder",
+    "note": "A rare natural landmark that travellers name from afar.",
+    "x": 203.98285790693456,
+    "y": 92.25879756591053,
+    "radius": 62.721840244191796
+  },
+  "labels": {
+    "at100": [
+      {
+        "id": "great-wonder",
+        "label": "Great wonder",
+        "x": 203.98285790693456,
+        "y": 92.25879756591053
+      }
+    ],
+    "zoomedOut": [
+      {
+        "id": "great-wonder",
+        "label": "Great wonder",
+        "x": 203.98285790693456,
+        "y": 92.25879756591053
+      }
+    ],
+    "zoomedOutZoom": 0.18,
+    "ordinary": 0
+  },
+  "screenshots": {
+    "at100": "artifacts/rare-landmark-final/rare-landmark-100.png",
+    "zoomedOut": "artifacts/rare-landmark-final/rare-landmark-zoomed-out.png",
+    "ordinary": "artifacts/rare-landmark-final/ordinary-region-100.png"
+  },
+  "pageErrors": [],
+  "consoleErrors": []
+}

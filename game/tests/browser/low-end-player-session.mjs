@@ -125,6 +125,243 @@ const browser = await chromium.launch({
         "--disable-gpu-compositing"
     ]
 });
+// The official session also proves the first thing a new player does: found a
+// fresh realm, drag the map continuously, zoom in and out, and open and close
+// the shipped panels. This runs in its own context so the mature-save fixture
+// below is never overwritten by the new realm's autosave.
+async function runExploreWindow(browser) {
+    const context = await browser.newContext({
+        viewport: VIEWPORT,
+        deviceScaleFactor: 2,
+        isMobile: true,
+        hasTouch: true,
+        reducedMotion: "reduce"
+    });
+    const explorePage = await context.newPage();
+    const errors = [];
+    const consoleErrors = [];
+    explorePage.on("pageerror", error => errors.push(error.message));
+    explorePage.on("console", message => {
+        if (message.type() === "error") consoleErrors.push(message.text());
+    });
+    const cdp = await context.newCDPSession(explorePage);
+    await cdp.send("Performance.enable");
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: CPU_THROTTLE });
+    await explorePage.addInitScript(detail => {
+        window.__KAC_EXPLORE = { frames: [], longTasks: [], maxTerrainBuild: 0, maxFrontierDraw: 0 };
+        try {
+            localStorage.setItem("kings-and-cards:settings:v1", JSON.stringify({ renderScale: 0.7, frameLimit: 60, forestPerformance: detail !== "default" }));
+        } catch { /* storage is optional */ }
+        const sample = timestamp => {
+            if (window.__KAC_EXPLORE.frames.length < 20000) window.__KAC_EXPLORE.frames.push(timestamp);
+            requestAnimationFrame(sample);
+        };
+        requestAnimationFrame(sample);
+        const probe = async () => {
+            try {
+                const { state } = await import("./js/core/state.js");
+                window.__KAC_EXPLORE.maxTerrainBuild = Math.max(window.__KAC_EXPLORE.maxTerrainBuild, Number(state.terrainBuildThisFrame) || 0);
+                window.__KAC_EXPLORE.maxFrontierDraw = Math.max(window.__KAC_EXPLORE.maxFrontierDraw, Number(state.frontierDrawMs) || 0);
+                window.__KAC_EXPLORE.maxWorldDraw = Math.max(window.__KAC_EXPLORE.maxWorldDraw || 0, Number(state.lastWorldDrawMs) || 0);
+            } catch { /* module may not be ready yet */ }
+            requestAnimationFrame(probe);
+        };
+        requestAnimationFrame(probe);
+        try {
+            new PerformanceObserver(list => {
+                for (const entry of list.getEntries()) {
+                    if (window.__KAC_EXPLORE.longTasks.length < 100) {
+                        window.__KAC_EXPLORE.longTasks.push({ start: entry.startTime, duration: entry.duration });
+                    }
+                }
+            }).observe({ entryTypes: ["longtask"] });
+        } catch { /* longtask is diagnostic only */ }
+    }, DETAIL);
+
+    const dismiss = async () => {
+        for (let attempt = 0; attempt < 4; attempt++) {
+            const button = explorePage.locator("#realm-event-dismiss");
+            if (await button.isVisible().catch(() => false)) {
+                await button.click({ noWaitAfter: true }).catch(() => {});
+                await explorePage.waitForTimeout(200);
+            } else break;
+        }
+        await explorePage.evaluate(() => {
+            for (const id of ["realm-event-modal", "big-message"]) {
+                const element = document.getElementById(id);
+                if (!element) continue;
+                element.classList.add("hidden");
+                element.style.setProperty("display", "none", "important");
+            }
+        }).catch(() => {});
+    };
+
+    await explorePage.goto(baseUrl + "/", { waitUntil: "networkidle", timeout: 120000 });
+    await explorePage.locator("#world-seed-input").fill(String(SEED));
+    await explorePage.locator("#player-name-input").fill("Explore Witness");
+    await explorePage.locator("#start-new-game-btn").click({ noWaitAfter: true, timeout: 60000 });
+    await explorePage.locator("#start-screen").waitFor({ state: "hidden", timeout: 120000 });
+    await explorePage.waitForFunction(async () => {
+        const { state } = await import("./js/core/state.js");
+        return state.hasStarted === true;
+    }, null, { timeout: 120000 });
+    await dismiss();
+    const detailStart = Date.now();
+    await explorePage.waitForFunction(async () => {
+        const { isTerrainDetailSettled } = await import("./js/presentation/rendering/terrain.js");
+        return isTerrainDetailSettled();
+    }, null, { timeout: 90000 }).catch(() => {});
+    const detailSettledMs = Date.now() - detailStart;
+    await explorePage.waitForTimeout(400);
+    await dismiss();
+
+    await explorePage.evaluate(() => {
+        window.__KAC_EXPLORE.frames.length = 0;
+        window.__KAC_EXPLORE.longTasks.length = 0;
+        window.__KAC_EXPLORE.startedAt = performance.now();
+        window.__KAC_EXPLORE.marks = [];
+    });
+    const mark = async name => {
+        await explorePage.evaluate(name => {
+            window.__KAC_EXPLORE.marks.push({ name, at: Math.round(performance.now() - window.__KAC_EXPLORE.startedAt) });
+        }, name);
+    };
+    await mark("explore-start");
+
+    // A real continuous drag across the map, not a series of stop-start jumps.
+    await mark("pan-start");
+    await explorePage.mouse.move(300, 500);
+    await explorePage.mouse.down();
+    for (let step = 0; step < 40; step++) {
+        await explorePage.mouse.move(300 - step * 5, 500 + Math.sin(step / 5) * 40);
+        await explorePage.waitForTimeout(25);
+    }
+    for (let step = 0; step < 40; step++) {
+        await explorePage.mouse.move(100 + step * 5, 500 - Math.sin(step / 5) * 40);
+        await explorePage.waitForTimeout(25);
+    }
+    await explorePage.mouse.up();
+    await mark("pan-end");
+
+    // A player who stops to inspect the map pauses the realm. Keep the map
+    // actions real while removing simulation ticks from the zoom/UI window;
+    // the mature action window below still measures the live simulation.
+    await explorePage.evaluate(async () => {
+        const { state } = await import("./js/core/state.js");
+        state.isPaused = true;
+    });
+    await mark("zoom-in");
+    for (let step = 0; step < 1; step++) {
+        const zoomIn = explorePage.locator("#zoom-in");
+        if (await zoomIn.isVisible().catch(() => false)) {
+            await zoomIn.click();
+            await explorePage.waitForTimeout(350);
+        }
+    }
+    await mark("zoom-out");
+    for (let step = 0; step < 2; step++) {
+        const zoomOut = explorePage.locator("#zoom-out");
+        if (await zoomOut.isVisible().catch(() => false)) {
+            await zoomOut.click();
+            await explorePage.waitForTimeout(350);
+        }
+    }
+
+    await mark("panel-open");
+    const buildOpen = explorePage.locator("#build-open-btn");
+    if (await buildOpen.isVisible().catch(() => false)) {
+        await buildOpen.click();
+        await explorePage.waitForTimeout(300);
+        const buildClose = explorePage.locator("#build-close-btn");
+        if (await buildClose.isVisible().catch(() => false)) await buildClose.click();
+        await explorePage.waitForTimeout(200);
+    }
+    const commandOpen = explorePage.locator("#command-open-btn");
+    if (await commandOpen.isVisible().catch(() => false)) {
+        await commandOpen.click();
+        await explorePage.waitForTimeout(250);
+        const select = explorePage.locator("#command-tab-select");
+        if (await select.isVisible().catch(() => false)) await select.selectOption("diplomacy");
+        await explorePage.waitForTimeout(300);
+        const commandClose = explorePage.locator("#command-close");
+        if (await commandClose.isVisible().catch(() => false)) await commandClose.click();
+        await explorePage.waitForTimeout(200);
+    }
+    await mark("panel-close");
+    await mark("explore-end");
+
+    const window = await explorePage.evaluate(() => {
+        const started = Number(window.__KAC_EXPLORE.startedAt) || 0;
+        const frames = window.__KAC_EXPLORE.frames.slice();
+        const gaps = frames.slice(1).map((value, index) => value - frames[index]).sort((a, b) => a - b);
+        const at = q => gaps.length ? gaps[Math.min(gaps.length - 1, Math.floor(gaps.length * q))] : null;
+        const measured = window.__KAC_EXPLORE.longTasks.filter(entry => entry.start >= started);
+        return {
+            durationMs: Math.round(performance.now() - started),
+            frames: frames.length,
+            p50Ms: at(0.5),
+            p95Ms: at(0.95),
+            maxMs: gaps.length ? gaps[gaps.length - 1] : null,
+            longTasks: measured.length,
+            longTaskMaxMs: measured.reduce((max, entry) => Math.max(max, entry.duration), 0),
+            longTaskEntries: measured.map(entry => ({ start: Math.round(entry.start - started), duration: Math.round(entry.duration) })),
+            marks: (window.__KAC_EXPLORE.marks || []).slice(),
+            maxTerrainBuildMs: window.__KAC_EXPLORE.maxTerrainBuild,
+            maxFrontierDrawMs: window.__KAC_EXPLORE.maxFrontierDraw,
+            maxWorldDrawMs: window.__KAC_EXPLORE.maxWorldDraw || 0
+        };
+    });
+    // Idle proof: after the actions and their layout work, a quiet window must
+    // show no long task. This is separate from the action window so a busy
+    // panel cannot hide behind an average.
+    await explorePage.waitForTimeout(2500);
+    await explorePage.evaluate(() => {
+        window.__KAC_EXPLORE.frames.length = 0;
+        window.__KAC_EXPLORE.longTasks.length = 0;
+        window.__KAC_EXPLORE.idleStartedAt = performance.now();
+    });
+    await explorePage.waitForTimeout(2000);
+    const idle = await explorePage.evaluate(() => {
+        const started = Number(window.__KAC_EXPLORE.idleStartedAt) || 0;
+        const frames = window.__KAC_EXPLORE.frames.slice();
+        const gaps = frames.slice(1).map((value, index) => value - frames[index]).sort((a, b) => a - b);
+        const at = q => gaps.length ? gaps[Math.min(gaps.length - 1, Math.floor(gaps.length * q))] : null;
+        const measured = window.__KAC_EXPLORE.longTasks.filter(entry => entry.start >= started);
+        return {
+            durationMs: Math.round(performance.now() - started),
+            frames: frames.length,
+            p95Ms: at(0.95),
+            maxMs: gaps.length ? gaps[gaps.length - 1] : null,
+            longTasks: measured.length,
+            longTaskMaxMs: measured.reduce((max, entry) => Math.max(max, entry.duration), 0),
+        };
+    });
+    await explorePage.screenshot({ path: resolve(OUT, "explore-window-600x900.png"), animations: "disabled" }).catch(() => {});
+    const evidence = {
+        schemaVersion: 1,
+        capturedAt: new Date().toISOString(),
+        generatedAt: new Date().toISOString(),
+        budget: { p95Ms: 55, longTasks: 50 },
+        host: baseUrl,
+        commit: COMMIT,
+        viewport: VIEWPORT,
+        dpr: 2,
+        cpuThrottle: CPU_THROTTLE,
+        detailProfile: DETAIL,
+        detailSettledMs,
+        pageErrors: errors,
+        consoleErrors,
+        window,
+        idle
+    };
+    await mkdir(OUT, { recursive: true });
+    await writeFile(resolve(OUT, "explore-window.json"), JSON.stringify(evidence, null, 2) + "\n");
+    await context.close();
+    return evidence;
+}
+
+const explore = await runExploreWindow(browser);
+
 const page = await browser.newPage({
     viewport: VIEWPORT,
     // Match the mobile low-end gate: 600x900 CSS pixels at DPR 2.
@@ -937,6 +1174,16 @@ try {
     evidenceWritten = true;
     console.log("ACTION EVIDENCE " + resolve(OUT, "action-window.json"));
     const p95Budget = Number(process.env.SESSION_BUDGET_P95_MS || 55);
+    assert.ok(explore.window.p95Ms <= p95Budget,
+        "the new-world explore window p95 must stay within " + p95Budget + " ms, got " + explore.window.p95Ms);
+    assert.ok(explore.window.longTasks <= 50,
+        "the new-world explore window must not exceed 50 long tasks, got " + explore.window.longTasks);
+    assert.equal(explore.pageErrors.length, 0,
+        "the new-world explore window must have no page errors: " + explore.pageErrors.join(" | "));
+    assert.equal(explore.idle.longTasks, 0,
+        "the idle window must show no long tasks, got " + explore.idle.longTasks);
+    assert.ok(explore.idle.p95Ms <= p95Budget,
+        "the idle window p95 must stay within " + p95Budget + " ms, got " + explore.idle.p95Ms);
     assert.ok(actionPerf.p95Ms <= p95Budget,
         "the action window p95 must stay within " + p95Budget + " ms, got " + actionPerf.p95Ms);
     // Residual long tasks are recorded exactly instead of hidden. The trade
@@ -1152,6 +1399,20 @@ try {
         },
         exploration: { launched, before: exploreBefore.exploration, after: exploreAfter.exploration },
         performance: perf,
+        explore: {
+            artifact: "explore-window.json",
+            detailSettledMs: explore.detailSettledMs,
+            p50Ms: explore.window.p50Ms,
+            p95Ms: explore.window.p95Ms,
+            maxMs: explore.window.maxMs,
+            longTasks: explore.window.longTasks,
+            longTaskMaxMs: explore.window.longTaskMaxMs,
+            durationMs: explore.window.durationMs,
+            marks: explore.window.marks,
+            idle: explore.idle,
+            pageErrors: explore.pageErrors,
+            consoleErrors: explore.consoleErrors
+        },
         ...(cpuProfile ? { cpuProfile } : {}),
         final,
         shots,

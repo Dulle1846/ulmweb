@@ -59,6 +59,9 @@ if (summary) {
         for (const file of ["action-window.json", "purchase.json", "session.json", "03-trade-600x900.png", "02b-city-completed-600x900.png"]) {
             requireFile(resolve(dir, file), `${label}.${file}`);
         }
+        const explorePath = resolve(dir, "explore-window.json");
+        const hasExplore = Boolean(run.explore) || existsSync(explorePath);
+        if (hasExplore) requireFile(explorePath, `${label}.explore-window.json`);
         if (run.detailProfile === "default") {
             for (const file of ["03b-trade-history-600x900.png", "03c-trade-note-1-600x900.png", "03c-trade-note-3-600x900.png"]) {
                 requireFile(resolve(dir, file), `${label}.${file}`);
@@ -66,6 +69,7 @@ if (summary) {
         }
 
         const action = readJson(actionPath, `${label} action window`);
+        const explore = hasExplore ? readJson(explorePath, `${label} explore window`) : null;
         const purchase = readJson(purchasePath, `${label} purchase`);
         if (!action || !purchase) continue;
 
@@ -82,6 +86,31 @@ if (summary) {
         if (run.p95Ms !== Math.round(Number(window.p95Ms) * 10) / 10) fail(`${label} summary p95 does not match its artifact`);
         if (run.longTasks !== window.longTasks) fail(`${label} summary long tasks do not match its artifact`);
         if (!run.generatedAt) fail(`${label} summary has no generatedAt`);
+
+        // The same run must also prove the first-session actions: a new world,
+        // a continuous pan, both zoom directions and open/close panels.
+        if (explore) {
+        const exploreWindow = explore.window || {};
+        if (String(explore.commit || "").toLowerCase().slice(0, 7) !== String(summary.measuredAppCommit).toLowerCase().slice(0, 7)) {
+            fail(`${label} explore window was not measured on summary.measuredAppCommit`);
+        }
+        if (JSON.stringify(explore.budget) !== JSON.stringify(BUDGET)) fail(`${label} explore artifact budget is not ${BUDGET.p95Ms}/${BUDGET.longTasks}`);
+        if (explore.viewport?.width !== 600 || explore.viewport?.height !== 900) fail(`${label} explore artifact viewport is not 600x900`);
+        if (Number(explore.cpuThrottle) !== 4) fail(`${label} explore artifact CPU throttle is not 4x`);
+        if (Number(exploreWindow.p95Ms) > BUDGET.p95Ms) fail(`${label} explore p95 ${exploreWindow.p95Ms} exceeds ${BUDGET.p95Ms}`);
+        if (Number(exploreWindow.longTasks) > BUDGET.longTasks) fail(`${label} explore long tasks ${exploreWindow.longTasks} exceed ${BUDGET.longTasks}`);
+        if (!Array.isArray(explore.pageErrors) || explore.pageErrors.length) fail(`${label} explore window has page errors`);
+        const exploreMarks = (exploreWindow.marks || []).map(mark => mark.name);
+        for (const required of ["pan-start", "pan-end", "zoom-in", "zoom-out", "panel-open", "panel-close"]) {
+            if (!exploreMarks.includes(required)) fail(`${label} explore window has no ${required} mark`);
+        }
+        if (run.explore?.p95Ms !== Math.round(Number(exploreWindow.p95Ms) * 10) / 10) fail(`${label} summary explore p95 does not match its artifact`);
+        if (run.explore?.longTasks !== exploreWindow.longTasks) fail(`${label} summary explore long tasks do not match its artifact`);
+        if (run.explore?.maxMs !== exploreWindow.maxMs) fail(`${label} summary explore max frame gap does not match its artifact`);
+        if (!explore.idle || Number(explore.idle.longTasks) !== 0) fail(`${label} idle window has long tasks`);
+        if (Number(explore.idle?.p95Ms) > BUDGET.p95Ms) fail(`${label} idle p95 ${explore.idle?.p95Ms} exceeds ${BUDGET.p95Ms}`);
+        if (run.explore?.idle?.longTasks !== explore.idle.longTasks) fail(`${label} summary idle long tasks do not match its artifact`);
+        }
 
         const names = (window.marks || []).map(mark => mark.name);
         const at = name => names.indexOf(name);

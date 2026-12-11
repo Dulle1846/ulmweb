@@ -80,6 +80,35 @@ test("p95 above 55 ms fails", () => {
     }, /p95 56 exceeds 55/);
 });
 
+test("an explore window above 55 ms fails", () => {
+    check(root => {
+        const dir = materialize(root);
+        const summaryPath = resolve(root, "artifacts/player-session-final/summary.json");
+        const summary = JSON.parse(readFileSync(summaryPath, "utf8"));
+        const commit = summary.measuredAppCommit;
+        const explore = {
+            commit,
+            budget: { p95Ms: 55, longTasks: 50 },
+            viewport: { width: 600, height: 900 },
+            cpuThrottle: 4,
+            pageErrors: [],
+            window: {
+                p95Ms: 33.3,
+                longTasks: 0,
+                maxMs: 40,
+                marks: ["pan-start", "pan-end", "zoom-in", "zoom-out", "panel-open", "panel-close"]
+                    .map(name => ({ name, at: 0 }))
+            },
+            idle: { p95Ms: 16.7, maxMs: 16.7, longTasks: 0 }
+        };
+        writeFileSync(resolve(dir, "explore-window.json"), JSON.stringify(explore, null, 2));
+        editJson(summaryPath, data => {
+            data.runs[0].explore = { p95Ms: 33.3, longTasks: 0, maxMs: 40, idle: { longTasks: 0 } };
+        });
+        editJson(resolve(dir, "explore-window.json"), data => { data.window.p95Ms = 56; });
+    }, /explore p95 56 exceeds 55/);
+});
+
 test("long tasks above 50 fail", () => {
     check(root => {
         const dir = materialize(root);

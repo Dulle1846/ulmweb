@@ -6,6 +6,7 @@ import { CELL } from '../../core/config.js';
 import { state } from '../../core/state.js';
 import { TYPE } from '../../core/types.js';
 import { drawTerrain, drawForestVisibility, updateForestSightOrigin, isForestSightVisible } from './terrain.js';
+import { drawFrontierRareLabels } from '../../world/chunk-store.js';
 import { drawTabletopFinish } from './tabletop-finish.js';
 import { TABLETOP, tabletopEnabled } from './tabletop-palette.js';
 import { forestCoverShareAt, getBiomeDensityCells, getBiomeOverlayCells, shouldDrawForestPoints } from '../../systems/biome-resource-state.js';
@@ -381,6 +382,10 @@ export function drawWorld() {
     // The tide is painted above the terrain and below particles. It is a
     // bounded read of saved bands and scars, never a second source of state.
     drawGoblinTide(ctx, canvas, camera, zoom, tick);
+    // Named rare landmarks sit above the map and units, below weather. The
+    // label is the player-facing identity of the rare face, not a second
+    // simulation state; it reads the same seeded region the terrain uses.
+    drawFrontierRareLabels(ctx, zoom, camera, canvas);
 
     // ── Card placement preview ───────────────────────────────
     if (!state.cardPreview || isForestSightVisible(state.cardPreview.tx + 0.5, state.cardPreview.ty + 0.5)) {

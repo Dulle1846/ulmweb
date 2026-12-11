@@ -286,8 +286,14 @@ screenshots are kept in `artifacts/player-session-final/`, with a single
 ## Prompt 3 player proof (2026-12-11)
 
 The live 600x900 player proof for the endless frontier is kept in
-`artifacts/p3-boundary-1.png`, `artifacts/p3-boundary-2.png`,
-`artifacts/p3-active-debug.png` and `artifacts/p3-rare-great-wonder-2.png`.
-The boundary stills show no visible chunk seam. The rare still shows the
-great-wonder face at full strength. The runtime commit is **e920bb7**; the
-served hash is reported by `/version.json` on both hosts.
+`artifacts/p3-boundary-1.png`, `artifacts/p3-boundary-2.png` and
+`artifacts/p3-active-debug.png`. The boundary stills show no visible chunk
+seam. The rare-landmark proof is kept in
+`artifacts/rare-landmark-final/rare-landmark-100.png`,
+`artifacts/rare-landmark-final/rare-landmark-zoomed-out.png` and
+`artifacts/rare-landmark-final/ordinary-region-100.png`, with the exact seeded
+region and the rendered label in `artifacts/rare-landmark-final/manifest.json`.
+The named plaque is visible at 100% and at the landscape zoom; the ordinary
+region has no plaque. The geography re-check is recorded in
+`artifacts/p3-geography/geography-proof.json`. The runtime commit is **e920bb7**;
+the served hash is reported by `/version.json` on both hosts.

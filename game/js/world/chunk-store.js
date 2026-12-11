@@ -100,15 +100,23 @@ function biomeTint(h, m, t, sea, index) {
     return tint;
 }
 
-function bakeChunk(cx, cy, tier) {
+const CHUNK_BAKE_SLICE_MS = 3;
+
+// A chunk bake is a small field survey plus a pixel loop. At 4x CPU the near
+// tier can take well over a frame, so the work is staged in horizontal rows and
+// resumed on later frames. The canvas is visible while it fills; the previous
+// tier stays underneath until the new one is complete.
+function createChunkBake(cx, cy, tier) {
     const started = performance.now();
-    const samples = frontierTierSamples(tier);
-    const size = FRONTIER_CHUNK * samples;
+    const sampleCount = frontierTierSamples(tier);
+    const size = FRONTIER_CHUNK * sampleCount;
     const canvas = document.createElement('canvas');
     canvas.width = size;
     canvas.height = size;
     const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) return null;
+    ctx.fillStyle = '#0a120a';
+    ctx.fillRect(0, 0, size, size);
     const image = ctx.createImageData(size, size);
     const data = image.data;
     const seed = Number(state.worldSeed) || 1;
@@ -121,132 +129,140 @@ function bakeChunk(cx, cy, tier) {
     const seasonStrength = Math.max(0.08,
         Math.min(0.44, snow * 0.32 + turn * 0.50 + (season.season === 3 ? 0.04 : 0)));
     const seasonKey = currentSeasonKey();
-
-    // One sample per grid point, including a one-sample apron on every side.
-    // The west and north apron feeds the hillshade; the east and south apron
-    // keeps the biome blend and the last pixel equal to the neighbour's first
-    // pixel. Sampling outside the chunk is still one global field evaluation,
-    // so a chunk edge cannot have its own light or colour rule.
     const gridW = size + 2;
-    const heights = new Float32Array(gridW * gridW);
-    const moistures = new Float32Array(gridW * gridW);
-    const temperatures = new Float32Array(gridW * gridW);
-    const biomes = new Uint8Array(gridW * gridW);
-    for (let gy = 0; gy < gridW; gy++) {
-        for (let gx = 0; gx < gridW; gx++) {
-            const wx = cx * FRONTIER_CHUNK + (gx - 1) / samples;
-            const wy = cy * FRONTIER_CHUNK + (gy - 1) / samples;
-            const sample = sampleFrontier(wx, wy);
-            const index = gy * gridW + gx;
-            heights[index] = sample.h;
-            moistures[index] = sample.m;
-            temperatures[index] = sample.t;
-            biomes[index] = BIOME_INDEX.get(sample.biome) ?? 0;
-        }
-    }
-
-    for (let py = 0; py < size; py++) {
-        for (let px = 0; px < size; px++) {
-            const at = (py + 1) * gridW + (px + 1);
-            const h = heights[at];
-            const m = moistures[at];
-            const t = temperatures[at];
-            const wx = cx * FRONTIER_CHUNK + (px + 0.5) / samples;
-            const wy = cy * FRONTIER_CHUNK + (py + 0.5) / samples;
-            // The apron makes the same two-neighbour hillshade available on
-            // every pixel, including the first row and column of a chunk. The
-            // far tier has one sample per tile, so its slope is a one-tile
-            // difference; a softer multiplier keeps that relief readable
-            // without turning grain into noise.
-            const farTier = samples <= 1;
-            const slope = h - (heights[at - 1] + heights[at - gridW]) * 0.5;
-            const hillshade = clamp(
-                slope * (highRelief ? (farTier ? 3200 : 5600) : (farTier ? 2200 : 2400)),
-                highRelief ? -52 : (farTier ? -38 : -30),
-                highRelief ? 58 : (farTier ? 40 : 32),
-            );
-            const color = terrainColor(h, m, t, wx, wy, climate, sea, hillshade, seed);
-            const index = biomes[at];
-            // The founded rectangle blends its coarse biome field bilinearly.
-            // A flat per-cell tint here would leave a checker of biome squares
-            // on the frontier, visible next to the smooth legacy edge. The four
-            // grid samples are already in hand, so this costs four lookups and
-            // no extra field evaluation.
-            const t00 = biomeTint(h, m, t, sea, index);
-            const t10 = biomeTint(h, m, t, sea, biomes[at + 1]);
-            const t01 = biomeTint(h, m, t, sea, biomes[at + gridW]);
-            const t11 = biomeTint(h, m, t, sea, biomes[at + gridW + 1]);
-            const tintR = (t00[0] + t10[0] + t01[0] + t11[0]) * 0.25;
-            const tintG = (t00[1] + t10[1] + t01[1] + t11[1]) * 0.25;
-            const tintB = (t00[2] + t10[2] + t01[2] + t11[2]) * 0.25;
-            const wash = h < sea ? 0.11 : 0.155;
-            // Per-biome grain is the legacy ground texture: sand, scree, peat
-            // and leaf litter each get their own surface amplitude.
-            const biomeName = BIOME_MAP_ORDER[index] || 'meadow';
-            const grainAmp = h < sea ? 2.04 : (BIOME_GROUND_GRAIN[biomeName] || 0.04) * 170;
-            const grain = (frontierHash(seed + 251, px + cx * size, py + cy * size) - 0.5) * grainAmp;
-            let red = color[0] * (1 - wash) + tintR * wash + grain;
-            let green = color[1] * (1 - wash) + tintG * wash + grain;
-            let blue = color[2] * (1 - wash) + tintB * wash + grain;
-            // The founded realm draws one low-resolution seasonal wash over its
-            // bake. Without the same wash the frontier stayed green under the
-            // first snow and read as a summer island at the edge. Apply the
-            // identical face formula here, per pixel and per biome.
-            const face = BIOME_SEASON_RGB[biomeName]?.[season.season]
-                || BIOME_SEASON_RGB.meadow?.[season.season];
-            if (face) {
-                const altitude = clamp((h - sea - 0.03) * 7, 0, 1);
-                const drift = snow > 0.02
-                    ? 0.62 + 0.38 * (0.5 + 0.5 * Math.sin(wx * 0.024 + wy * 0.018))
-                    : 1;
-                const amount = seasonStrength * drift * (snow > 0.02 ? 0.62 + altitude * 0.62 : 1);
-                const alpha = Math.min(0.36, amount);
-                const accentMix = 0.16 + altitude * 0.24 + snow * 0.2;
-                const faceR = face.base[0] * (1 - accentMix) + face.accent[0] * accentMix;
-                const faceG = face.base[1] * (1 - accentMix) + face.accent[1] * accentMix;
-                const faceB = face.base[2] * (1 - accentMix) + face.accent[2] * accentMix;
-                red = red * (1 - alpha) + faceR * alpha;
-                green = green * (1 - alpha) + faceG * alpha;
-                blue = blue * (1 - alpha) + faceB * alpha;
-            }
-            // At landscape distance the atlas reads by contours. The legacy
-            // plate supplies them inside the founded map; the frontier bake
-            // needs the same ink on its rock and snow belts, otherwise a
-            // massif is one pale sheet. This uses the apron heights already in
-            // hand and runs only on the far tier.
-            if (farTier && h > sea + 0.08) {
-                const band = Math.floor((h - sea) * 24);
-                const bandL = Math.floor((heights[at - 1] - sea) * 24);
-                const bandU = Math.floor((heights[at - gridW] - sea) * 24);
-                if (band !== bandL || band !== bandU) {
-                    red = red * 0.78 + 64 * 0.22;
-                    green = green * 0.78 + 58 * 0.22;
-                    blue = blue * 0.78 + 44 * 0.22;
-                }
-            }
-            const i = (py * size + px) * 4;
-            data[i] = clamp(red, 0, 255);
-            data[i + 1] = clamp(green, 0, 255);
-            data[i + 2] = clamp(blue, 0, 255);
-            data[i + 3] = 255;
-        }
-    }
-    ctx.putImageData(image, 0, 0);
-    // Vegetation is not stamped here. The authored decoration pass draws the
-    // same stands, understorey, rocks and shore props outside the rectangle,
-    // so a baked blob layer would only add a second, different canopy.
-
     return {
         key: frontierChunkKey(cx, cy),
-        cx, cy, tier, seasonKey,
-        canvas,
-        fog: null,
-        fogRevision: -1,
-        full: false,
-        lastUsed: frame,
-        ms: Math.round((performance.now() - started) * 10) / 10,
-        samples: size,
+        cx, cy, tier,
+        canvas, ctx, image, data,
+        size, sampleCount, gridW,
+        heights: new Float32Array(gridW * gridW),
+        moistures: new Float32Array(gridW * gridW),
+        temperatures: new Float32Array(gridW * gridW),
+        biomes: new Uint8Array(gridW * gridW),
+        seed, sea, climate, highRelief, season, snow, seasonStrength, seasonKey,
+        gridRow: 0, gridX: 0, pixelRow: 0, pixelX: 0, complete: false,
+        startedAt: started, workMs: 0,
+        fog: null, fogRevision: -1, full: false,
+        lastUsed: frame, samples: size,
     };
+}
+
+function advanceChunkBake(chunk, budgetMs = CHUNK_BAKE_SLICE_MS) {
+    if (!chunk || chunk.complete) return chunk;
+    const started = performance.now();
+    const {
+        size, gridW, heights, moistures, temperatures, biomes, data,
+        seed, sea, climate, highRelief, season, snow, seasonStrength,
+    } = chunk;
+    while (performance.now() - started < budgetMs) {
+        // Sample only the grid rows the next pixel row needs. The south tint
+        // lookup needs one row beyond the current pixel row.
+        if (chunk.gridRow < gridW && chunk.gridRow < chunk.pixelRow + 3) {
+            const gy = chunk.gridRow;
+            const gridEnd = Math.min(gridW, chunk.gridX + 8);
+            for (let gx = chunk.gridX; gx < gridEnd; gx++) {
+                const wx = chunk.cx * FRONTIER_CHUNK + (gx - 1) / chunk.sampleCount;
+                const wy = chunk.cy * FRONTIER_CHUNK + (gy - 1) / chunk.sampleCount;
+                const sample = sampleFrontier(wx, wy);
+                const index = gy * gridW + gx;
+                heights[index] = sample.h;
+                moistures[index] = sample.m;
+                temperatures[index] = sample.t;
+                biomes[index] = BIOME_INDEX.get(sample.biome) ?? 0;
+            }
+            chunk.gridX = gridEnd;
+            if (gridEnd >= gridW) {
+                chunk.gridRow += 1;
+                chunk.gridX = 0;
+            }
+            continue;
+        }
+        if (chunk.pixelRow < size) {
+            const py = chunk.pixelRow;
+            const pixelEnd = Math.min(size, chunk.pixelX + 8);
+            for (let px = chunk.pixelX; px < pixelEnd; px++) {
+                const at = (py + 1) * gridW + (px + 1);
+                const h = heights[at];
+                const m = moistures[at];
+                const t = temperatures[at];
+                const wx = chunk.cx * FRONTIER_CHUNK + (px + 0.5) / chunk.sampleCount;
+                const wy = chunk.cy * FRONTIER_CHUNK + (py + 0.5) / chunk.sampleCount;
+                const farTier = chunk.sampleCount <= 1;
+                const slope = h - (heights[at - 1] + heights[at - gridW]) * 0.5;
+                const hillshade = clamp(
+                    slope * (highRelief ? (farTier ? 3200 : 5600) : (farTier ? 2200 : 2400)),
+                    highRelief ? -52 : (farTier ? -38 : -30),
+                    highRelief ? 58 : (farTier ? 40 : 32),
+                );
+                const color = terrainColor(h, m, t, wx, wy, climate, sea, hillshade, seed);
+                const index = biomes[at];
+                const t00 = biomeTint(h, m, t, sea, index);
+                const t10 = biomeTint(h, m, t, sea, biomes[at + 1]);
+                const t01 = biomeTint(h, m, t, sea, biomes[at + gridW]);
+                const t11 = biomeTint(h, m, t, sea, biomes[at + gridW + 1]);
+                const tintR = (t00[0] + t10[0] + t01[0] + t11[0]) * 0.25;
+                const tintG = (t00[1] + t10[1] + t01[1] + t11[1]) * 0.25;
+                const tintB = (t00[2] + t10[2] + t01[2] + t11[2]) * 0.25;
+                const wash = h < sea ? 0.11 : 0.155;
+                const biomeName = BIOME_MAP_ORDER[index] || 'meadow';
+                const grainAmp = h < sea ? 2.04 : (BIOME_GROUND_GRAIN[biomeName] || 0.04) * 170;
+                const grain = (frontierHash(seed + 251, px + chunk.cx * size, py + chunk.cy * size) - 0.5) * grainAmp;
+                let red = color[0] * (1 - wash) + tintR * wash + grain;
+                let green = color[1] * (1 - wash) + tintG * wash + grain;
+                let blue = color[2] * (1 - wash) + tintB * wash + grain;
+                const face = BIOME_SEASON_RGB[biomeName]?.[season.season]
+                    || BIOME_SEASON_RGB.meadow?.[season.season];
+                if (face) {
+                    const altitude = clamp((h - sea - 0.03) * 7, 0, 1);
+                    const drift = snow > 0.02
+                        ? 0.62 + 0.38 * (0.5 + 0.5 * Math.sin(wx * 0.024 + wy * 0.018))
+                        : 1;
+                    const amount = seasonStrength * drift * (snow > 0.02 ? 0.62 + altitude * 0.62 : 1);
+                    const alpha = Math.min(0.36, amount);
+                    const accentMix = 0.16 + altitude * 0.24 + snow * 0.2;
+                    const faceR = face.base[0] * (1 - accentMix) + face.accent[0] * accentMix;
+                    const faceG = face.base[1] * (1 - accentMix) + face.accent[1] * accentMix;
+                    const faceB = face.base[2] * (1 - accentMix) + face.accent[2] * accentMix;
+                    red = red * (1 - alpha) + faceR * alpha;
+                    green = green * (1 - alpha) + faceG * alpha;
+                    blue = blue * (1 - alpha) + faceB * alpha;
+                }
+                if (farTier && h > sea + 0.08) {
+                    const band = Math.floor((h - sea) * 24);
+                    const bandL = Math.floor((heights[at - 1] - sea) * 24);
+                    const bandU = Math.floor((heights[at - gridW] - sea) * 24);
+                    if (band !== bandL || band !== bandU) {
+                        red = red * 0.78 + 64 * 0.22;
+                        green = green * 0.78 + 58 * 0.22;
+                        blue = blue * 0.78 + 44 * 0.22;
+                    }
+                }
+                const i = (py * size + px) * 4;
+                data[i] = clamp(red, 0, 255);
+                data[i + 1] = clamp(green, 0, 255);
+                data[i + 2] = clamp(blue, 0, 255);
+                data[i + 3] = 255;
+            }
+            chunk.pixelX = pixelEnd;
+            if (pixelEnd >= size) {
+                // Publish the finished row immediately. The chunk is visible
+                // while it fills, so a pan never waits for the whole survey.
+                chunk.ctx.putImageData(chunk.image, 0, 0, 0, py, size, 1);
+                chunk.pixelRow += 1;
+                chunk.pixelX = 0;
+            }
+            continue;
+        }
+        chunk.ctx.putImageData(chunk.image, 0, 0);
+        chunk.complete = true;
+        chunk.ms = Math.round((performance.now() - chunk.startedAt) * 10) / 10;
+        chunk.workMs = chunk.ms;
+        state.frontierLastBakeMs = chunk.ms;
+        state.frontierBakeMsTotal = (Number(state.frontierBakeMsTotal) || 0) + chunk.ms;
+        return chunk;
+    }
+    chunk.workMs = Math.round((performance.now() - chunk.startedAt) * 10) / 10;
+    return chunk;
 }
 
 function pruneChunks(protect) {
@@ -296,10 +312,20 @@ function ensureChunk(cx, cy, tier, { allowBake = true } = {}) {
         existing.lastUsed = frame;
         return existing;
     }
+    // A staged bake keeps the old canvas visible and spends only a small slice
+    // of this frame. Finish it before starting another chunk.
+    if (existing && !existing.complete) {
+        if (allowBake && bakedThisFrame < 1) {
+            bakedThisFrame += 1;
+            advanceChunkBake(existing);
+        }
+        existing.lastUsed = frame;
+        return existing;
+    }
     if (!allowBake || bakedThisFrame >= 1) return existing || null;
     bakedThisFrame += 1;
     const bakeTier = existing && tier === 'far' ? existing.tier : tier;
-    const next = bakeChunk(cx, cy, bakeTier);
+    const next = createChunkBake(cx, cy, bakeTier);
     if (!next) return existing || null;
     if (existing?.canvas) {
         next.previousCanvas = existing.canvas;
@@ -308,8 +334,7 @@ function ensureChunk(cx, cy, tier, { allowBake = true } = {}) {
     chunks.set(key, next);
     peakChunks = Math.max(peakChunks, chunks.size);
     state.frontierBakes = (Number(state.frontierBakes) || 0) + 1;
-    state.frontierLastBakeMs = next.ms;
-    state.frontierBakeMsTotal = (Number(state.frontierBakeMsTotal) || 0) + next.ms;
+    advanceChunkBake(next);
     pruneChunks(new Set());
     return next;
 }
@@ -521,6 +546,99 @@ export function drawFrontierGround(ctx, zoom, cam, canvas, quality = 'high', opt
  * has no boundary of its own. Keeping it out of the chunk bake lets it cover
  * trees and shore props consistently and lets it change without a re-bake.
  */
+export function visibleRareLandmarks(zoom, cam, canvas, options = {}) {
+    if (!state.frontier?.enabled) return [];
+    const cellPx = CELL * Number(zoom);
+    if (!(cellPx > 0)) return [];
+    const viewportW = Number(canvas.width) || 1;
+    const viewportH = Number(canvas.height) || 1;
+    const seed = Number(state.worldSeed) || 1;
+    const explored = typeof options.explored === 'function' ? options.explored : frontierExploredAt;
+    const margin = 96;
+    const firstX = Math.floor((Number(cam.x) / cellPx - margin) / GEOGRAPHY_RARE_CELL);
+    const lastX = Math.floor(((Number(cam.x) + viewportW) / cellPx + margin) / GEOGRAPHY_RARE_CELL);
+    const firstY = Math.floor((Number(cam.y) / cellPx - margin) / GEOGRAPHY_RARE_CELL);
+    const lastY = Math.floor(((Number(cam.y) + viewportH) / cellPx + margin) / GEOGRAPHY_RARE_CELL);
+    const labels = [];
+    for (let cy = firstY; cy <= lastY; cy++) {
+        for (let cx = firstX; cx <= lastX; cx++) {
+            const region = rareRegionForCell(cx, cy, { seed });
+            if (!region) continue;
+            // A rare face is a frontier landmark. The founded realm keeps its
+            // authored map and never receives a second label layer.
+            if (frontierInLegacy(region.x, region.y)) continue;
+            if (!explored(region.x, region.y)) continue;
+            const x = region.x * cellPx - Number(cam.x);
+            const y = region.y * cellPx - Number(cam.y);
+            if (x < -margin || y < -margin || x > viewportW + margin || y > viewportH + margin) continue;
+            labels.push({
+                id: region.id,
+                label: region.label,
+                note: region.note,
+                x: region.x,
+                y: region.y,
+                radius: region.radius,
+                screenX: x,
+                screenY: y,
+                distanceToCentre: Math.hypot(x - viewportW / 2, y - viewportH / 2),
+            });
+        }
+    }
+    // A landscape can hold several rare cells. Keep the nearest three so the
+    // map stays readable and the player still sees the place they approached.
+    labels.sort((a, b) => a.distanceToCentre - b.distanceToCentre);
+    return labels.slice(0, 3);
+}
+
+/**
+ * The named landmark layer. The rare tint alone is a colour field; this pin and
+ * plaque make the place readable as a destination at every zoom. It is drawn
+ * above the map and below weather, and only for explored frontier ground.
+ */
+export function drawFrontierRareLabels(ctx, zoom, cam, canvas) {
+    const labels = visibleRareLandmarks(zoom, cam, canvas);
+    if (!labels.length) return false;
+    const scale = Math.max(0.75, Math.min(1.35, Number(zoom) || 1));
+    const fontSize = Math.max(10, Math.min(14, 11 * scale));
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `700 ${fontSize}px Georgia, "Times New Roman", serif`;
+    for (const landmark of labels) {
+        const text = `\u25c6 ${String(landmark.label || '').toUpperCase()}`;
+        const textWidth = ctx.measureText(text).width;
+        const plaqueW = Math.min(canvas.width - 16, textWidth + fontSize * 1.5);
+        const plaqueH = fontSize + 9;
+        const pinX = landmark.screenX;
+        const pinY = landmark.screenY - 13;
+        const plaqueX = Math.max(8, Math.min(canvas.width - plaqueW - 8, pinX - plaqueW / 2));
+        const plaqueY = Math.max(8, pinY - plaqueH - 8);
+        // A short stem ties the plaque to the exact rare centre.
+        ctx.strokeStyle = 'rgba(228, 189, 114, 0.9)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(pinX, pinY);
+        ctx.lineTo(landmark.screenX, landmark.screenY);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(228, 189, 114, 0.95)';
+        ctx.beginPath();
+        ctx.arc(landmark.screenX, landmark.screenY, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(18, 24, 18, 0.9)';
+        ctx.strokeStyle = 'rgba(228, 189, 114, 0.92)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        if (typeof ctx.roundRect === 'function') ctx.roundRect(plaqueX, plaqueY, plaqueW, plaqueH, 4);
+        else ctx.rect(plaqueX, plaqueY, plaqueW, plaqueH);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#f2e7c9';
+        ctx.fillText(text, plaqueX + plaqueW / 2, plaqueY + plaqueH / 2 + 0.5, plaqueW - 10);
+    }
+    ctx.restore();
+    return true;
+}
+
 export function drawFrontierRareAccents(ctx, zoom, cam, canvas) {
     if (!state.frontier?.enabled) return false;
     const cellPx = CELL * Number(zoom);
@@ -550,7 +668,10 @@ export function drawFrontierRareAccents(ctx, zoom, cam, canvas) {
     if (!colourBlend) ctx.globalCompositeOperation = 'source-over';
     ctx.filter = 'none';
     ctx.globalAlpha = 1;
-    const accentAlpha = colourBlend ? 0.78 : 0.42;
+    // Keep the authored hillshade and canopy readable under the rare face. The
+    // name plaque carries the landmark identity; the tint only sets the place
+    // apart from its ordinary neighbours.
+    const accentAlpha = colourBlend ? 0.62 : 0.38;
     if (clipLegacy) {
         ctx.beginPath();
         ctx.rect(0, 0, viewportW, viewportH);
@@ -579,6 +700,12 @@ export function drawFrontierRareAccents(ctx, zoom, cam, canvas) {
     }
     ctx.restore();
     return drawn;
+}
+
+export function frontierPendingBakes() {
+    let pending = 0;
+    for (const chunk of chunks.values()) if (!chunk.complete) pending += 1;
+    return pending;
 }
 
 export function frontierChunkStats() {
