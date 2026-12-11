@@ -329,6 +329,18 @@ async function finishProbe() {
     };
 }
 
+async function panWarmup(key) {
+    // Put the renderer into the moving-map path before the probe starts. The
+    // first key otherwise races the last settled detail slice, and that slice
+    // is not pan work.
+    await page.evaluate(key => {
+        window.dispatchEvent(new KeyboardEvent("keydown", {
+            key, bubbles: true, cancelable: true,
+        }));
+    }, key);
+    await page.waitForTimeout(40);
+}
+
 async function pan(key, count) {
     // Drive the keys inside the page. One CDP round trip per key let the CI
     // host's scheduler insert 50-190 ms gaps into the page's animation frames
@@ -472,8 +484,11 @@ try {
     await ensurePlaying();
     await waitForDetailSettled();
     await page.waitForTimeout(1000);
-    await startProbe();
+    // Read the start camera before the probe. The first dynamic import and
+    // window lookup can land a cold detail slice; that is setup, not pan work.
+    await panWarmup("ArrowRight");
     const nearStart = await centerTile();
+    await startProbe();
     await pan("ArrowRight", 64);
     const nearProbe = await finishProbe();
     const nearStats = await waitForVisibleBakes();
@@ -490,8 +505,9 @@ try {
     await ensurePlaying();
     await waitForDetailSettled();
     await page.waitForTimeout(1000);
-    await startProbe();
+    await panWarmup("ArrowUp");
     const farStart = await centerTile();
+    await startProbe();
     await pan("ArrowUp", 36);
     const farProbe = await finishProbe();
     const farStats = await waitForVisibleBakes();
@@ -508,8 +524,9 @@ try {
     await ensurePlaying();
     await waitForDetailSettled();
     await page.waitForTimeout(1000);
-    await startProbe();
+    await panWarmup("ArrowRight");
     const landscapeStart = await centerTile();
+    await startProbe();
     for (let index = 0; index < 22; index++) {
         await page.keyboard.press("ArrowRight");
         await page.keyboard.press("ArrowUp");
@@ -532,8 +549,9 @@ try {
     await ensurePlaying();
     await waitForDetailSettled();
     await page.waitForTimeout(1000);
-    await startProbe();
+    await panWarmup("ArrowRight");
     const rebakeStart = await centerTile();
+    await startProbe();
     await pan("ArrowRight", 16);
     const rebakeProbe = await finishProbe();
     const rebakeStats = await waitForVisibleBakes();
