@@ -285,11 +285,13 @@ screenshots are kept in `artifacts/player-session-final/`, with a single
 
 ## Prompt 3 player proof (2026-12-11)
 
-The live release commit is **6c8f18c** (`6c8f18c967aaabf0d0fcda7de887107f117ef3f3`), version
-**3.118.0**. The six runs loaded the canonical host at **00cd36b**
-(`00cd36b7e9e56a5e55430bb79f84e97583cc4821`), before the release-metadata
-changes; gameplay and the measured source tree are unchanged. Both hosts serve
-`6c8f18c`. The runs use
+The current release is version **3.119.0**. The live release SHA is published
+by `/version.json` as both `commit` and `releaseCommit`, and by the packaged
+`/js/generated/spec-coverage.js` as `releaseCommit`. The committed audit JSON
+instead names the evidence commit it was generated from. The six runs loaded
+the canonical host at **00cd36b** (`00cd36b7e9e56a5e55430bb79f84e97583cc4821`),
+before the release-metadata changes; gameplay and the measured source tree are
+unchanged. The runs use
 600x900 CSS pixels, DPR 2, a 4x CPU throttle and the shipped **low** detail
 profile, the low-end path. The budget is 55 ms p95 and 50 long tasks. The
 explore window is live play: it does not pause the realm.
@@ -315,21 +317,22 @@ window stills are
 
 ### Audit of the live tree
 
-`npm run spec:audit` was regenerated against the live tree at **6c8f18c**:
+`npm run spec:audit` was regenerated from evidence commit **aa31b60**:
 **1,886 of 1,886** spec items implemented, **0 open**, across **53** sections.
-The generated files name base commit `6c8f18c...` with source state
-`committed-tree` and source hash `63377af8...`. The runtime build stamps the
-packaged module with the same commit and source hash. The focused spec-audit
-test passes **3/3**.
+The committed files name `evidenceCommit: aa31b60...` with source state
+`committed-tree` and source hash `fda093bc...`. The runtime build adds
+`releaseCommit` to the packaged module and keeps the same evidence commit,
+source state and source hash. The focused spec-audit test passes **3/3**.
 
 `npm run verify:evidence` passes against the same head with **6** runs, the
 55 ms / 50 task budget and all citations resolving. The gate also checks that
-`summary.auditedCommit` and its totals match the generated spec audit. On the
-live tree, `npm test` passes **2,119/2,119** tests with **0** failures; the syntax
-check covers 285 source files and 292 referenced UI ids. The deployed audit
-module, the committed JSON and the evidence index all name `6c8f18c`. The
-generated audit files are committed with this evidence record. They do not
-change the runtime or the six measured runs.
+`summary.evidenceCommit`, `summary.auditRecordCommit` and its totals match the
+generated spec audit. `npm test` passes **2,120/2,120** tests with **0**
+failures; the syntax check covers 285 source files and 292 referenced UI ids.
+The committed JSON and module name evidence commit `aa31b60`; the packaged
+module also names the live release commit. The generated audit files are
+committed with the release record. They do not change the runtime or the six
+measured runs.
 
 ### Rare landmarks
 
@@ -382,8 +385,8 @@ above 0.80.
 
 The deploy record is in `artifacts/player-session-final/summary.json`; both
 `/version.json` endpoints must report the same hash before the release is done.
-The live release commit is **6c8f18c**, version **3.118.0**. The post-release
-evidence commit is **eb9fcb7**. It adds only the regenerated audit files, the
-evidence index fields and this document; it does not change runtime code, the
-six measured runs or the rare/geography proofs. The shipped runtime module and
-both hosts name `6c8f18c`.
+The evidence commit is **aa31b60**; the live release SHA is published by
+`/version.json`. The release record adds the regenerated audit files, the
+evidence index fields and this document. It does not change runtime behaviour,
+the six measured runs or the rare/geography proofs. The shipped runtime module
+names both the evidence commit and the live release commit.
