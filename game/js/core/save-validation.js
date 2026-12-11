@@ -47,9 +47,10 @@ import { DIPLOMACY_MISSION_LIMIT, DIPLOMACY_MISSION_GOALS, DIPLOMACY_MISSION_STA
 import { ROYAL_CURRICULA, ROYAL_EDUCATION_HISTORY_LIMIT, ROYAL_EDUCATION_LIMIT, ROYAL_EDUCATION_STAGES } from "../systems/royal-education.js";
 import { resolveWorldDimensions } from "../world/terrain-model.js";
 import {
-    FRONTIER_GENERATOR_VERSION, FRONTIER_LEGACY_EXPLORED_LIMIT, FRONTIER_LIMIT,
+    FRONTIER_GENERATOR_VERSIONS, FRONTIER_LEGACY_EXPLORED_LIMIT, FRONTIER_LIMIT,
     FRONTIER_MAX_EXPLORED_CHUNKS, decodeFrontierChunkBits, frontierBitsPopcount,
     frontierChunkBitsWithinWorld, frontierChunkKey, isFrontierChunkCoordinate,
+    isSupportedFrontierGeneratorVersion,
 } from "../world/frontier.js";
 
 export const SAVE_SCHEMA_VERSION = 17;
@@ -237,9 +238,9 @@ export function validateSaveSnapshot(snapshot) {
         }
         if (Array.isArray(frontier.exploredChunks)) {
             if (frontier.generatorVersion !== undefined
-                && Number(frontier.generatorVersion) !== FRONTIER_GENERATOR_VERSION) {
+                && !isSupportedFrontierGeneratorVersion(frontier.generatorVersion)) {
                 fail("Save data uses an unsupported frontier generator version.",
-                    { code: "INVALID_FRONTIER_GENERATOR", field: "frontier.generatorVersion", valueType: typeOf(frontier.generatorVersion), phase: "frontier" });
+                    { code: "INVALID_FRONTIER_GENERATOR", field: "frontier.generatorVersion", valueType: typeOf(frontier.generatorVersion), phase: "frontier", allowed: FRONTIER_GENERATOR_VERSIONS });
             }
             if (Number(frontier.version) !== 2) {
                 fail("Save data contains a schema-17 frontier record without the required version.",

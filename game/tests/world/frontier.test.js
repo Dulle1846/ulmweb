@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { state } from "../../js/core/state.js";
 import {
     FRONTIER_BLEND, FRONTIER_CHUNK, FRONTIER_CHUNK_BITS, FRONTIER_CHUNK_HEX_LENGTH,
-    FRONTIER_CHUNK_WORDS, FRONTIER_GENERATOR_VERSION, FRONTIER_MAX_CHUNK_COORD,
+    FRONTIER_CHUNK_WORDS, FRONTIER_GENERATOR_VERSION, FRONTIER_LEGACY_GENERATOR_VERSION,
+    FRONTIER_MAX_CHUNK_COORD,
     FRONTIER_MAX_EXPLORED_CHUNKS, FrontierSaveLimitError, createFrontierState,
     countFrontierExplored,
     decodeFrontierChunkBits, encodeFrontierChunkBits, frontierBitsPopcount,
@@ -199,6 +200,9 @@ test("the last positive chunk masks bits outside the safe tile guard", () => {
         resources: { wood: 1, stone: 1, gold: 1, food: 1 }, frontier: saved,
     };
     assert.doesNotThrow(() => validateSaveSnapshot(snapshot), "the masked writer output must load");
+    assert.doesNotThrow(() => validateSaveSnapshot({
+        ...snapshot, frontier: { ...saved, generatorVersion: FRONTIER_LEGACY_GENERATOR_VERSION },
+    }), "a version-1 realm must remain loadable");
 
     const crafted = JSON.parse(JSON.stringify(snapshot));
     crafted.frontier.count = 2;

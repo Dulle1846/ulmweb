@@ -9,8 +9,10 @@ chunk exploration, schema 17 and the 53-bit frontier hash) are implemented on
 authority. Phases 5–7 and Phase 9 **Painted World** remain the plan. The
 2026-12-10 revalidation is §13; the new art track is §4.10–§4.17. Prompt 2's
 coordinate kernel is shipped: `js/world/coordinates.js` is the single owner for
-tile/chunk math, IDs and negative-safe transforms. Deep simulation integration
-beyond roads remains in Phases 5–7.
+tile/chunk math, IDs and negative-safe transforms. Prompt 3 adds the versioned
+procedural geography in `js/world/geography.js` and the 32-tile chunk record in
+`js/world/chunk-generation.js`; old realms keep generator version 1. Deep
+simulation integration beyond roads remains in Phases 5–7.
 **Base:** started from `bbcc802`; revalidated against `ulmweb-branch` at
 `0eff671`, game version 3.117.0.
 **Authority:** Binding basis for Prompt 2 and every later implementation phase.
@@ -35,8 +37,8 @@ beyond roads remains in Phases 5–7.
   saturated materials, tree canopies, separate labels. The shipped Classic
   Atlas remains a style option.
 - **Next step:** the remaining Phase 5–7 simulation integrations and the
-  Painted World visual slices. The Prompt 2 coordinate kernel, chunk bake and
-  camera guard are shipped.
+  Painted World visual slices. The Prompt 2 coordinate kernel, chunk bake,
+  camera guard and the Prompt 3 macro geography are shipped.
 
 ## 0. Result
 
@@ -64,6 +66,60 @@ beyond roads remains in Phases 5–7.
 - Old saves keep their seed, terrain version, camera, buildings, resources,
   residents, roads and explored chunks. Schema 16 exploration still migrates to
   the schema 17 chunk bitsets.
+
+### 0.2 Procedural geography (Prompt 3, shipped)
+
+- `js/world/geography.js` is the pure macro field. It reads the world seed,
+  global options and world position, and returns height, moisture, temperature,
+  river, lake, relief, rock, soil, fertility, erosion, sediment and minerals.
+  It has no mutable noise table and no shared random stream.
+- Domain warping and multi-scale noise form continents, ocean basins, islands,
+  plateaus, basins and long mountain belts. River courses are level sets of a
+  warped field, so tributaries and valleys cross chunk borders continuously.
+- Climate follows a low-frequency latitude field, altitude and a rain shadow
+  behind mountain belts. The same height, moisture and temperature classifier
+  keeps the shipped biome identities (`water` through `meadow`).
+- Rare regions use a deterministic 320-tile cell grid at an 18% candidate rate.
+  Each candidate has a type, a jittered centre and a 42–112-tile radius. The
+  nine kinds include ancient forest, fertile valley, volcanic isles, great
+  falls, lake district, crystal cavern, badlands, sea pillars and a great
+  wonder. Their influence is a smooth part of the same field, not a separate
+  square patch. Each kind also shapes its own relief and carries a muted map
+  face: the wonder is an uneven high massif, the volcanic isles are a cone
+  cluster, the falls cut a gorge and every face fades with the same continuous
+  strength, so a rare region never has a patch border.
+- `js/world/chunk-generation.js` builds one 32 × 32 record on demand: height,
+  moisture, temperature, fertility, river, lake, erosion, sediment, vegetation,
+  habitat and biome arrays plus rock, soil, minerals, resources, wildlife
+  habitats, rare features, common natural features (waterfall, cave, spring,
+  glacier/snowfield, salt flat, hot spring) and up to three settlement sites.
+  Decoration motifs and a possible natural event come from their own named
+  streams, never from the resource or terrain stream. The 32-tile size matches
+  the 1,024-bit exploration bitset and the existing near/far bake; a larger
+  chunk would raise the bake long task and a smaller one would add cache and
+  save overhead.
+- `js/world/frontier.js` keeps generator version 1 byte-for-byte and assigns
+  version 2 to new worlds. A save carries its own version. Loading an old realm
+  therefore keeps its old land, while a new realm receives the macro geography.
+- `js/world/chunk-store.js` bakes with a one-sample apron on all four sides.
+  Hillshade, biome tint and the first/last pixel now use global samples, so a
+  chunk edge has no private light or colour rule. The far landscape tier uses
+  one field sample per tile (about 8 ms native, 12–15 ms under 4× CPU in the
+  cloud preview); the near tier keeps two samples for district and interior
+  detail. Rare map faces
+  are painted above the authored canopy and below the fog, then the fog is
+  re-asserted, so a wonder is legible without revealing undiscovered ground.
+- Mountain belts keep a global gully/crag texture and a smooth tanh ceiling, so
+  a high massif has shoulders and separate peaks instead of one flat plateau at
+  the numeric clamp. The far tier now shades its one-tile slope and draws
+  height contours from the apron; a massif stays legible without a second
+  sample. The alpine tree line thins the stand between 0.74 and 0.84 instead of
+  ending the forest on one contour.
+- The Tabletop Atlas plate is a cached image of the legacy height map. It is
+  composited only while the whole viewport is inside the founded rectangle;
+  frontier ground keeps the CSS paper tint and live object kit. Stretching the
+  plate over the frontier previously painted a false parchment contour blob
+  over real mountains.
 
 The world today is a **finite raster** inside that contract: one seed produces exactly one rectangle of
 height, moisture and temperature, then hydrology, resources, forest, rare biomes and
@@ -242,7 +298,7 @@ architecture. Each row names the phase that closes it.
 | Hazards | permanent hazard coordinates are chosen modulo `state.worldW/H`; one global chronicle | A frontier fire/flood cannot be recorded; hazards are spatially limited to the core | 5 / 7 |
 | Cards | `cards.js` rejects a footprint that crosses `worldWidth()/worldHeight()` | A card cannot be placed on explored frontier ground | 3 / 7 |
 | Goblin tide | `worldSize()` and an A* over `w × h`; start and targets clamp to the rectangle | The tide cannot cross the frontier without a full-legacy-grid search | 6 |
-| Chunk store | 2 samples/tile in both tiers; 48 near / 180 far / 210 total; no simulation payload; 4,096 view clamp | The visual frontier is bounded and carries no persistent world data | 3 / 7 |
+| Chunk store | near 2 / far 1 sample per tile; 48 near / 180 far / 210 total; no simulation payload; 4,096 view clamp | The visual frontier is bounded and carries no persistent world data | 3 / 7 |
 | Exploration | dense `state.explored` plus a 60,000-entry `Map`; restore silently skips rows beyond the cap | Long travel re-fogs old ground; a chunked save would lose exploration | 4 / 7 |
 | Preview | forge label is already “ENDLESS START REGION · SEEDED CORE”; `renderWorldPreview()` still paints the selected 128–576 rectangle; `resolveWorldDimensions()` still returns it | The label is honest, but the picture is still a finite plate | 3 / 9 (V1) |
 | Noise | legacy `initNoise()` uses one module-global `PERM`; `frontierHash()` uses `x\|0` on lattice values | A second concurrent world or a worker can change the legacy field; the open hash loses fractional/high-word information | 1 / 3 |
@@ -278,8 +334,8 @@ forest, biome, hydrology, road, settlement, expedition or save path does not.
 |---|---|---|---|
 | Terrain | shipped frontier field and legacy v4 sampler; 14 climates, palettes, hillshade | one facade for every consumer; a versioned open sampler | **extend** `frontier.js` into the sampler; keep v4 byte-exact |
 | Rivers | D8, lakes, banks, hydrology, 26 water classes; analytic frontier river | cross-chunk, order-independent source | **new** coarse catchment network plus local carve |
-| Chunks | shipped 32-tile ground cache (48/180/210, 2 samples), no simulation payload | simulation chunk owner, persistence, worker, 4/1 tiers | **extend** `chunk-store.js`; new `world-extent.js` |
-| Rendering | shipped chunk ground, detail layer, LOD, 2-sample bakes | seam guarantee, 4/1 tiers, full painted layer | **extend** `drawBakedGround`; no second renderer |
+| Chunks | shipped 32-tile ground cache (48/180/210, near 2 / far 1 sample), no simulation payload | simulation chunk owner, persistence, worker, 4/1 tiers | **extend** `chunk-store.js`; new `world-extent.js` |
+| Rendering | shipped chunk ground, detail layer, LOD, near 2 / far 1 bakes | seam guarantee, 4/1 tiers, full painted layer | **extend** `drawBakedGround`; no second renderer |
 | Fog and minimap | shipped local minimap and durable chunk bitsets (schema 17) | chunk-owned simulation payload | **extend** the store; keep the draw |
 | Resources | deterministic per-tile baseline; stateless frontier node | durable ledger at any coordinate | **extend** `resourceAt()` plus ledger |
 | Hydrology | derived full grid; analytic frontier river only | query per tile and chunk | **rebuild** to chunk grid plus coarse network |
@@ -1530,7 +1586,7 @@ The endless world is done only when **every** point is proven:
 
 | Question | Recommendation | Reason |
 |---|---|---|
-| Chunk size 32 or 64? | **32** | 128² sample bake; shipped 48 near + 180 far at 2 samples is about 4–6 MB; 25/120 is the post-worker target |
+| Chunk size 32 or 64? | **32** | shipped 48 near + 180 far (near 2 / far 1 sample) stays around 4–6 MB; a 4× CPU far bake measured 12–15 ms |
 | Convert old saves or keep an island? | **island with a soft edge** | no data loss, no regeneration |
 | Global or regional climate? | **start climate plus regional blend** | believable travel, no break at the start |
 | Politics per region or per tile? | **per region (256)** | ten provinces stay readable, cost stays bounded |
@@ -1880,9 +1936,12 @@ run the same proofs after every slice, not only at the end of the plan.
 1. **Prompt 2:** durable coordinates, IDs, negative-safe chunks, camera-local
    rendering and a versioned open field. This is implemented in
    `js/world/coordinates.js`; the boundary bits are masked to the tile guard.
-2. **Phase 4:** durable chunk exploration and schema 17. This is implemented;
+2. **Prompt 3:** macro geography, geology, rare regions and on-demand chunk
+   records. This is implemented in `js/world/geography.js` and
+   `js/world/chunk-generation.js`; old realms keep generator version 1.
+3. **Phase 4:** durable chunk exploration and schema 17. This is implemented;
    V1 (the 14 climate ground faces) is the next visual slice.
-3. **Phase 5 + V2:** chunk hydrology and the 2.5D relief/water pass.
+4. **Phase 5 + V2:** chunk hydrology and the 2.5D relief/water pass.
 
 Each slice ends with its own acceptance row, a browser proof and a commit that
 `/version.json` can identify.

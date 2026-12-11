@@ -310,9 +310,10 @@ test("terrain preview pixels and tile seams are stable", () => {
     };
     renderWorldPreview(context, 1, 1, options, 20261104);
     assert.ok(image, "the preview must produce a pixel buffer without a DOM");
-    // The 1.2.17 ecotone wash is an intentional visual layer; the height,
-    // moisture and temperature goldens above remain unchanged.
-    assert.deepEqual(hashBytes(image.data), { hashA: "89556c96", hashB: "2433d734" });
+    // The 1.2.17 ecotone wash, the alpine tree-line thinning and the narrower
+    // temperate snow cap are intentional visual layers; the height, moisture
+    // and temperature goldens above remain unchanged.
+    assert.deepEqual(hashBytes(image.data), { hashA: "b19b7a56", hashB: "8896e4d8" });
     assert.deepEqual(terrainSeamSpikes(image, 4), [], "tile boundaries must not create pixel seams");
     clearWorldDataCache();
 });

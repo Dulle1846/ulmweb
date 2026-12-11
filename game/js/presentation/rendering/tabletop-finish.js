@@ -6,7 +6,7 @@
 //  WebGL path draws one cropped image. The paper tint and grain are CSS.
 // ═══════════════════════════════════════════════════════════════
 
-import { CELL } from '../../core/config.js';
+import { CELL, WORLD_W, WORLD_H } from '../../core/config.js';
 import { state } from '../../core/state.js';
 import { TABLETOP, tabletopEnabled } from './tabletop-palette.js';
 
@@ -39,6 +39,18 @@ let finishDraws = 0;
 let plateDraws = 0;
 let plateLayer = null;
 let plateLayerPlate = null;
+
+// The cached plate is a legacy-height-map image. It may only be composited
+// while the whole viewport is inside that map; otherwise its parchment and
+// contours are stretched over frontier ground.
+export function legacyPlateView(camera, canvas, zoom) {
+    if (!camera || !canvas || !(zoom > 0)) return false;
+    const viewW = (canvas.clientWidth || canvas.width) / zoom;
+    const viewH = (canvas.clientHeight || canvas.height) / zoom;
+    return camera.x >= 0 && camera.y >= 0
+        && camera.x + viewW <= WORLD_W * CELL
+        && camera.y + viewH <= WORLD_H * CELL;
+}
 
 export function tabletopFinishStatsForTest() {
     return { builds: finishBuilds, draws: finishDraws, plateDraws, width: plate?.width || 0, height: plate?.height || 0 };
@@ -237,7 +249,12 @@ export function drawTabletopFinish(ctx, canvas, camera, zoom) {
     // between them: the plate stays above the terrain detail and below every
     // road, field and entity, but the per-frame full-screen alpha blend is
     // gone. The WebGL path still draws the cropped plate on the game canvas.
-    if (finish && plateAlpha > 0.01 && state.terrainMode === "canvas"
+    // The cached plate is built from the legacy height map. It is only valid
+    // while the whole viewport sits inside that map; stretching it over the
+    // endless frontier painted a giant parchment contour blob over real
+    // mountains. Frontier keeps the CSS paper tint and the live object kit.
+    const legacyView = legacyPlateView(camera, canvas, zoom);
+    if (finish && plateAlpha > 0.01 && legacyView && state.terrainMode === "canvas"
         && state.terrainCanvasEl && state.terrainCanvasEl.style.opacity !== "0") {
         const layer = ensurePlateLayer(finish);
         if (layer) {

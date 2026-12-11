@@ -23,11 +23,26 @@ import {
     chunkForTile, chunkId, isChunkBitInWorld, isChunkCoordinate, isWorldTile,
     parseChunkId, tileId,
 } from './coordinates.js';
+import {
+    LEGACY_WORLD_GENERATOR_VERSION, WORLD_GENERATOR_VERSION,
+    describeGround, sampleOpenGeography,
+} from './geography.js';
+import { generateChunk } from './chunk-generation.js';
 
 export const FRONTIER_VERSION = 2;
-// Bump only with a migration that keeps old open-field terrain. The value is
-// persisted so a future generator cannot silently rewrite an existing world.
-export const FRONTIER_GENERATOR_VERSION = 1;
+// Version 1 is the shipped open field and must never change. Version 2 adds
+// macro continents, mountain belts, river valleys, rain shadows, geology and
+// rare regions. A save carries its own version, so old lands stay untouched.
+export const FRONTIER_GENERATOR_VERSION = WORLD_GENERATOR_VERSION;
+export const FRONTIER_LEGACY_GENERATOR_VERSION = LEGACY_WORLD_GENERATOR_VERSION;
+export const FRONTIER_GENERATOR_VERSIONS = Object.freeze([
+    FRONTIER_LEGACY_GENERATOR_VERSION, FRONTIER_GENERATOR_VERSION,
+]);
+
+export function isSupportedFrontierGeneratorVersion(value) {
+    const version = Number(value);
+    return Number.isInteger(version) && FRONTIER_GENERATOR_VERSIONS.includes(version);
+}
 export const FRONTIER_CHUNK = CHUNK_SIZE;
 export const FRONTIER_BLEND = 32;
 // A safe-integer guard, not a world border: it keeps camera, path and save
@@ -138,6 +153,15 @@ function frontierRidged(seed, x, y, octaves = 4) {
 
 function optionsFor(raw) {
     return raw?.__normalized ? raw : normalizeWorldOptions(raw || state.worldOptions || {});
+}
+
+// The save owns the generator identity. A realm restored from version 1 keeps
+// the old field even when the shipped generator advances to version 2.
+export function activeFrontierGeneratorVersion() {
+    const version = Number(state.frontier?.generatorVersion);
+    return isSupportedFrontierGeneratorVersion(version)
+        ? version
+        : FRONTIER_GENERATOR_VERSION;
 }
 
 // ── the open field ────────────────────────────────────────────
@@ -286,35 +310,72 @@ function legacySample(tx, ty) {
  * Sample the whole frontier at one world position.
  * @returns {{h:number,m:number,t:number,biome:string,sea:number,blend:number,legacy:boolean,river:number}}
  */
-export function sampleFrontier(wx, wy, rawOptions = state.worldOptions) {
+export function sampleFrontier(wx, wy, rawOptions = state.worldOptions, { ground = false } = {}) {
     const options = optionsFor(rawOptions);
     const seed = Number(state.worldSeed) || 1;
     const sea = Number(state.seaLevel) || 0.33;
     const tx = Number(wx) || 0;
     const ty = Number(wy) || 0;
+    const version = activeFrontierGeneratorVersion();
     const inside = frontierInLegacy(tx, ty);
     const distance = frontierDistanceToLegacy(tx, ty);
     const blend = inside ? 0 : frontierSmoothstep(0, FRONTIER_BLEND, distance);
     const edge = legacySample(tx, ty);
-
-    let baseHeight = openHeight(wx, wy, options, seed);
-    const river = riverCarve(wx, wy, baseHeight, sea, options, seed);
-    // Suppress the new hydrography in the blend ring. The legacy rivers already
-    // own that ground; the open network starts where the legacy mesh has ended.
+    // Suppress new hydrography in the blend ring. The legacy rivers already own
+    // that ground; the open network starts where the legacy mesh has ended.
     const riverFade = frontierSmoothstep(FRONTIER_BLEND * 0.35, FRONTIER_BLEND * 1.1, distance);
-    baseHeight = clamp(baseHeight - river * riverFade, 0, 1);
-    const baseMoisture = openMoisture(wx, wy, options, seed);
-    const baseTemperature = openTemperature(wx, wy, baseHeight, sea, options, seed);
+    let base;
+    if (version >= FRONTIER_GENERATOR_VERSION) {
+        base = sampleOpenGeography(wx, wy, { seed, options, sea, withGround: ground });
+    } else {
+        let legacyHeight = openHeight(wx, wy, options, seed);
+        const legacyRiver = riverCarve(wx, wy, legacyHeight, sea, options, seed);
+        legacyHeight = clamp(legacyHeight - legacyRiver, 0, 1);
+        base = {
+            h: legacyHeight,
+            m: openMoisture(wx, wy, options, seed),
+            t: openTemperature(wx, wy, legacyHeight, sea, options, seed),
+            river: legacyRiver, lake: 0, relief: 0, rare: null,
+        };
+    }
 
-    const h = inside ? edge.h : lerp(edge.h, baseHeight, blend);
-    const m = inside ? edge.m : lerp(edge.m, baseMoisture, blend);
-    const t = inside ? edge.t : lerp(edge.t, baseTemperature, blend);
+    const h = inside ? edge.h : lerp(edge.h, base.h, blend);
+    const m = inside ? edge.m : lerp(edge.m, base.m, blend);
+    const t = inside ? edge.t : lerp(edge.t, base.t, blend);
+    const river = clamp(Number(base.river) || 0, 0, 1) * riverFade;
+    const lake = inside ? 0 : clamp(Number(base.lake) || 0, 0, 1) * blend;
+    const relief = inside ? 0 : clamp(Number(base.relief) || 0, 0, 1) * blend;
+    const rare = !inside && base.rare && blend > 0.04
+        ? { ...base.rare, strength: base.rare.strength * blend }
+        : null;
+    let surface = null;
+    if (ground) {
+        surface = !inside && blend >= 0.9999 && base.rock
+            ? {
+                rock: base.rock, soil: base.soil, fertility: base.fertility,
+                erosion: base.erosion, sediment: base.sediment, minerals: base.minerals,
+                coast: base.coast,
+            }
+            : describeGround({ height: h, moisture: m, temperature: t, sea, river, lake, relief, rare });
+    }
     return {
         h, m, t,
         biome: classifyTerrain(h, m, t, sea),
         sea, blend, legacy: inside,
-        river: river * riverFade,
+        river, lake, relief, rare, generatorVersion: version,
+        ...(surface || {}),
     };
+}
+
+export function generateFrontierChunk(cx, cy, rawOptions = state.worldOptions) {
+    const options = optionsFor(rawOptions);
+    const seed = Number(state.worldSeed) || 1;
+    const sea = Number(state.seaLevel) || 0.33;
+    const generatorVersion = activeFrontierGeneratorVersion();
+    return generateChunk(cx, cy, {
+        sample: (x, y) => sampleFrontier(x, y, options, { ground: true }),
+        seed, options, sea, generatorVersion,
+    });
 }
 
 export function frontierHeightAt(wx, wy) {
@@ -364,9 +425,15 @@ export function frontierRiverPathsForChunk(cx, cy) {
 
 // ── exploration ───────────────────────────────────────────────
 
-export function createFrontierState({ enabled = true, mode = 'endless' } = {}) {
+export function createFrontierState({
+    enabled = true, mode = 'endless', generatorVersion = FRONTIER_GENERATOR_VERSION,
+} = {}) {
+    const version = isSupportedFrontierGeneratorVersion(generatorVersion)
+        ? Number(generatorVersion)
+        : FRONTIER_GENERATOR_VERSION;
     return {
         version: FRONTIER_VERSION,
+        generatorVersion: version,
         enabled: enabled !== false,
         mode: mode === 'island' ? 'island' : 'endless',
         chunks: new Map(),
@@ -377,7 +444,9 @@ export function createFrontierState({ enabled = true, mode = 'endless' } = {}) {
 }
 
 export function ensureFrontierState(mode = 'endless') {
-    if (!state.frontier || typeof state.frontier !== 'object' || state.frontier.version !== FRONTIER_VERSION) {
+    if (!state.frontier || typeof state.frontier !== 'object'
+        || state.frontier.version !== FRONTIER_VERSION
+        || !isSupportedFrontierGeneratorVersion(state.frontier.generatorVersion)) {
         state.frontier = createFrontierState({ mode });
     }
     return state.frontier;
@@ -572,7 +641,7 @@ export function serializeFrontierState() {
     // never disagree with the validator's popcount after a counter drift.
     return {
         version: FRONTIER_VERSION,
-        generatorVersion: FRONTIER_GENERATOR_VERSION,
+        generatorVersion: activeFrontierGeneratorVersion(),
         enabled: true,
         mode: frontier.mode === 'island' ? 'island' : 'endless',
         exploredChunks,
@@ -581,11 +650,18 @@ export function serializeFrontierState() {
 }
 
 export function restoreFrontierState(snapshot, { legacy = false } = {}) {
-    if (snapshot?.generatorVersion !== undefined
-        && Number(snapshot.generatorVersion) !== FRONTIER_GENERATOR_VERSION) {
+    // Saves written before the version field existed used the original open
+    // field. They must keep it instead of silently receiving the new geography.
+    const generatorVersion = snapshot?.generatorVersion === undefined
+        ? FRONTIER_LEGACY_GENERATOR_VERSION
+        : Number(snapshot.generatorVersion);
+    if (!isSupportedFrontierGeneratorVersion(generatorVersion)) {
         throw new Error("Save data uses unsupported frontier generator version " + snapshot.generatorVersion + ".");
     }
-    const frontier = createFrontierState({ mode: snapshot?.mode === 'island' || legacy ? 'island' : 'endless' });
+    const frontier = createFrontierState({
+        mode: snapshot?.mode === 'island' || legacy ? 'island' : 'endless',
+        generatorVersion,
+    });
     const chunks = Array.isArray(snapshot?.exploredChunks) ? snapshot.exploredChunks : [];
     if (chunks.length > FRONTIER_MAX_EXPLORED_CHUNKS) throw new FrontierSaveLimitError(chunks.length);
     for (const entry of chunks) {
@@ -635,6 +711,7 @@ export function frontierStats() {
         chunks: Number(state.frontier?.chunks?.size) || 0,
         pruned: 0,
         revision: Number(state.frontier?.revision) || 0,
+        generatorVersion: activeFrontierGeneratorVersion(),
         enabled: frontierEnabled(),
         legacyW: frontierLegacyDimensions().w,
         legacyH: frontierLegacyDimensions().h,
@@ -681,7 +758,9 @@ export function migrateFrontierExploration(snapshot) {
     return {
         ...snapshot,
         version: FRONTIER_VERSION,
-        generatorVersion: FRONTIER_GENERATOR_VERSION,
+        generatorVersion: isSupportedFrontierGeneratorVersion(snapshot.generatorVersion)
+            ? Number(snapshot.generatorVersion)
+            : FRONTIER_LEGACY_GENERATOR_VERSION,
         enabled: snapshot.enabled !== false,
         exploredChunks,
         count,

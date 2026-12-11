@@ -146,7 +146,7 @@ import { vegetationDensityAt, vegetationForestStand, vegetationGrassProfile } fr
 import { BIOME_GROUND_GRAIN, BIOME_IDENTITY } from '../../world/biome-generation-data.js';
 import { BIOME_MAP_ORDER } from '../../world/biome-generation.js';
 import { drawBiomeIdentityOverlay } from './biome-identity-render.js';
-import { drawFrontierFog, drawFrontierGround } from '../../world/chunk-store.js';
+import { drawFrontierFog, drawFrontierGround, drawFrontierRareAccents } from '../../world/chunk-store.js';
 import { frontierEnabled } from '../../world/frontier.js';
 
 const colorTriplet = hex => [
@@ -320,6 +320,12 @@ export function drawTerrain(ctx) {
         drawGrasslandWindOverlay(ctx, zoom, cam, canvas);
         drawSpecialBiomeOverlay(ctx, zoom, cam, canvas);
         drawBiomeIdentityOverlay(ctx, zoom, cam, canvas);
+        // The rare face is a named landscape, not a wash under the ordinary
+        // biome identity. It is painted last and fog is re-asserted above it,
+        // so an undiscovered wonder never shines through the map.
+        if (drawFrontierRareAccents(ctx, zoom, cam, canvas)) {
+            drawFrontierFog(ctx, zoom, cam, canvas);
+        }
         return;
     }
 
@@ -351,6 +357,9 @@ export function drawTerrain(ctx) {
         drawGrasslandWindOverlay(ctx, zoom, cam, canvas);
         drawSpecialBiomeOverlay(ctx, zoom, cam, canvas);
         drawBiomeIdentityOverlay(ctx, zoom, cam, canvas);
+        if (drawFrontierRareAccents(ctx, zoom, cam, canvas)) {
+            drawFrontierFog(ctx, zoom, cam, canvas);
+        }
         return;
     }
     if (state.terrainCanvasEl) state.terrainCanvasEl.style.opacity = "0";
@@ -363,6 +372,9 @@ export function drawTerrain(ctx) {
     if (viewsFrontier) drawFrontierFog(ctx, zoom, cam, canvas);
     drawSpecialBiomeOverlay(ctx, zoom, cam, canvas);
     drawBiomeIdentityOverlay(ctx, zoom, cam, canvas);
+    if (viewsFrontier && drawFrontierRareAccents(ctx, zoom, cam, canvas)) {
+        drawFrontierFog(ctx, zoom, cam, canvas);
+    }
 }
 
 // Seasonal land tint over the baked colour field. The base raster is authored
@@ -2327,8 +2339,12 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
             });
             // Savanna keeps its trees scattered, so the closed-canopy forest
             // gate stays off even where a generic moisture test would pass.
-            const potentialForest = !swampSite && !tundraSite && !savannaSite && !taigaOpen && !mountainSite && !volcanoSite && !coastalSite
-                && forestPotentialAt({ moisture: m, height: h, forests, rockLine: 0.92 });
+            // The alpine tree line is a hard visual boundary, not a second
+            // climate. Above it the ground is rock, scree or snow even when
+            // the moisture field would otherwise grow a wood.
+            const alpineBarren = h > 0.84;
+            const potentialForest = !alpineBarren && !swampSite && !tundraSite && !savannaSite && !taigaOpen && !mountainSite && !volcanoSite && !coastalSite
+                && forestPotentialAt({ moisture: m, height: h, forests, rockLine: 0.84 });
             // Neither the detail lattice nor the tree lattice needs this tile.
             // Do this before forestStandAt(), whose species wave is much more
             // expensive than the profile or the cheap forest gate.
@@ -2348,7 +2364,7 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
             }
 
             // Mountain rock and scree sit above the woodland belt.
-            if (!mountainSite && !volcanoSite && !coastalSite && h > 0.88 && s1 > 0.4 && !potentialForest) {
+            if (!mountainSite && !volcanoSite && !coastalSite && h > 0.84 && s1 > 0.4 && !potentialForest) {
                 if (detail) drawRock(ctx, px, py, cellPx, zoom, false);
                 continue;
             }
@@ -2373,12 +2389,20 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                 } catch { /* a preview can render before resource geography exists */ }
                 stand = forestStandAt(x + 0.5, y + 0.5, {
                     seed: Number(state.worldSeed) || 1, moisture: m, temperature: temp,
-                    height: h, climate: climateKey, forests, stockRatio, rockLine: 0.92,
+                    height: h, climate: climateKey, forests, stockRatio, rockLine: 0.84,
                     succession,drainage,
                 });
+                // A tree line is a thinning belt, not a wall. Fade the stand
+                // out between 0.74 and 0.84 so the forest edge follows the
+                // slope instead of ending on one contour.
+                if (stand && h > 0.74) {
+                    const t = Math.min(1, Math.max(0, (h - 0.74) / 0.10));
+                    const treeLine = 1 - t * t * (3 - 2 * t);
+                    stand = { ...stand, treeChance: (Number(stand.treeChance) || 0) * treeLine };
+                }
             }
             const clearingMeadow = Boolean(stand?.forest && stand.clearing > 0.22);
-            const grassContext = (!potentialForest || clearingMeadow) && h >= sea && h < (tundraSite || taigaSite ? 0.92 : 0.86)
+            const grassContext = (!potentialForest || clearingMeadow) && h >= sea && h < (tundraSite || taigaSite ? 0.88 : 0.84)
                 ? {
                     seed: Number(state.worldSeed) || 1, moisture: m, temperature: temp, height: h,
                     climate: climateKey, aridity: state.worldOptions?.aridity ?? 50, forests, seaLevel: sea, dayOfYear, year: Number(state.year) || 1,

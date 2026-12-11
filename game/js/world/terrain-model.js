@@ -884,7 +884,10 @@ export function terrainColor(height, moisture, temperature, px, py, climate, sea
                 // The taiga floor stays dark conifer forest in summer. Only
                 // high exposed ground is painted as permanent snow.
                 ? Math.max(smoothstep(0.82, 0.94, e), smoothstep(0.17, 0.08, temperature))
-                : Math.max(smoothstep(0.78, 0.93, e), smoothstep(0.26, 0.12, temperature));
+                // Temperate highlands keep a rock shoulder below a narrow
+                // nival cap. A low snow line turned a whole massif into one
+                // white sheet and erased its ridges.
+                : Math.max(smoothstep(0.88, 0.97, e), smoothstep(0.22, 0.10, temperature));
     color = mix(color, P.snow, snow);
 
     // Sand ribbon with a ragged edge and pebble flecks where land meets water.

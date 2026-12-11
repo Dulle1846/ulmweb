@@ -17,9 +17,31 @@ import { vegetationMovementFactorAt } from "../world/vegetation-density.js";
 import { getCrossBiomeMovementFactorAt } from "./cross-biome-state.js";
 import { FOREST_MODEL_SAVE_VERSION, forestRegenerationFor } from "../world/forest-model.js";
 import { sacredGroveTileAt } from "../world/sacred-groves.js";
-import { FRONTIER_LIMIT, frontierEnabled, frontierInLegacy, sampleFrontier } from "../world/frontier.js";
+import {
+    FRONTIER_CHUNK, FRONTIER_LIMIT, frontierEnabled, frontierInLegacy,
+    generateFrontierChunk, sampleFrontier,
+} from "../world/frontier.js";
 
 const VERSION=1;
+// Resource placement asks for isolated tiles, so one generated chunk serves a
+// whole neighbourhood. The cache is bounded and keyed by the world identity;
+// it never becomes a second world model or a save payload.
+const FRONTIER_RESOURCE_CHUNK_LIMIT=24;
+const frontierResourceChunks=new Map();
+
+function frontierResourceChunk(tx,ty){
+    const cx=Math.floor(tx/FRONTIER_CHUNK),cy=Math.floor(ty/FRONTIER_CHUNK);
+    const key=[Number(state.worldSeed)||1,state.frontier?.generatorVersion||0,Number(state.worldEpoch)||0,cx,cy].join("|");
+    let chunk=frontierResourceChunks.get(key);
+    if(!chunk){
+        chunk=generateFrontierChunk(cx,cy);
+        frontierResourceChunks.set(key,chunk);
+        if(frontierResourceChunks.size>FRONTIER_RESOURCE_CHUNK_LIMIT){
+            frontierResourceChunks.delete(frontierResourceChunks.keys().next().value);
+        }
+    }
+    return {chunk,lx:tx-cx*FRONTIER_CHUNK,ly:ty-cy*FRONTIER_CHUNK};
+}
 
 function worldW(){return Number(state.worldW)||WORLD_W;}
 function worldH(){return Number(state.worldH)||WORLD_H;}
@@ -766,17 +788,42 @@ export function getVolcanoTacticsAt(x, y) {
 function frontierResourceNodeAt(tx, ty) {
     if (!frontierEnabled() || frontierInLegacy(tx, ty)) return null;
     if (!Number.isInteger(tx) || !Number.isInteger(ty) || Math.abs(tx) > FRONTIER_LIMIT || Math.abs(ty) > FRONTIER_LIMIT) return null;
-    const sample = sampleFrontier(tx + 0.5, ty + 0.5);
-    const land = sample.h >= sample.sea;
-    const forest = land && sample.h < 0.80 && sample.m > 0.30
-        ? Math.round(clamp((sample.m - 0.28) * 1.9, 0, 1) * 70) : 0;
-    const stone = land && sample.h > 0.66
-        ? Math.round(clamp((sample.h - 0.64) * 3.2, 0, 1) * 90) : 0;
+    let reading;
+    try {
+        const { chunk, lx, ly } = frontierResourceChunk(tx, ty);
+        const index = ly * FRONTIER_CHUNK + lx;
+        reading = {
+            h: chunk.arrays.height[index],
+            m: chunk.arrays.moisture[index],
+            sea: Number(state.seaLevel) || 0.33,
+            river: chunk.arrays.river[index],
+            lake: chunk.arrays.lake[index],
+            fertility: chunk.arrays.fertility[index],
+            vegetation: chunk.arrays.vegetation[index],
+            habitat: chunk.arrays.habitat[index],
+        };
+    } catch {
+        // A broken optional chunk must not make placement fail; the continuous
+        // field remains the fallback authority.
+        const sample = sampleFrontier(tx + 0.5, ty + 0.5);
+        reading = {
+            h: sample.h, m: sample.m, sea: sample.sea,
+            river: sample.river, lake: sample.lake,
+            fertility: (sample.fertility || 0), vegetation: 0.5, habitat: 0.5,
+        };
+    }
+    const land = reading.h >= reading.sea;
+    const forest = land && reading.h < 0.80 && reading.m > 0.30
+        ? Math.round(clamp((reading.m - 0.28) * 1.9, 0, 1) * 0.60 * 70
+            + clamp(reading.vegetation, 0, 1) * 0.40 * 70) : 0;
+    const stone = land && reading.h > 0.66
+        ? Math.round(clamp((reading.h - 0.64) * 3.2, 0, 1) * 90) : 0;
     const fertility = land
-        ? Math.round(clamp((sample.m - 0.25) * 110 - Math.max(0, sample.h - 0.60) * 90 + 8, 0, 100)) : 0;
+        ? Math.round(clamp(reading.fertility * 100 + (reading.m - 0.5) * 12, 0, 100)) : 0;
     return {
         x: tx, y: ty, forest, stone, fertility,
-        water: land && (sample.river > 0.2 || sample.h < sample.sea + 0.02) ? 1 : 0,
+        water: land && (reading.river > 0.2 || reading.lake > 0.25 || reading.h < reading.sea + 0.02) ? 1 : 0,
+        habitat: Math.round(clamp(reading.habitat || 0, 0, 1) * 100),
         frontier: true,
     };
 }

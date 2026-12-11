@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { state, resetState } from "../../js/core/state.js";
 import { TABLETOP, tabletopEnabled } from "../../js/presentation/rendering/tabletop-palette.js";
-import { TABLETOP_PLATE_LIMITS } from "../../js/presentation/rendering/tabletop-finish.js";
+import { TABLETOP_PLATE_LIMITS, legacyPlateView } from "../../js/presentation/rendering/tabletop-finish.js";
 
 test("tabletop finish defaults on, switches off, and survives a realm reset",()=>{
     const previous=state.settings;
@@ -25,4 +25,11 @@ test("tabletop finish defaults on, switches off, and survives a realm reset",()=
     }finally{
         state.settings=previous;
     }
+});
+
+test("the legacy atlas plate never stretches over frontier ground",()=>{
+    const canvas={width:600,height:400,clientWidth:600,clientHeight:400};
+    assert.equal(legacyPlateView({x:100,y:100},canvas,0.18),true,"a view inside the founded map keeps the plate");
+    assert.equal(legacyPlateView({x:2675,y:-1208},canvas,0.18),false,"a frontier view must not stretch the legacy plate");
+    assert.equal(legacyPlateView({x:7000,y:100},canvas,0.18),false,"a view crossing the legacy east edge must hide the plate");
 });

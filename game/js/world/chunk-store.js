@@ -13,18 +13,19 @@ import { terrainColor, classifyTerrain } from './terrain-model.js';
 import { BIOME_MAP_ORDER, BIOME_TINT_COLORS, BIOME_WATER_TINT_COLORS } from './biome-generation.js';
 import { BIOME_GROUND_GRAIN, BIOME_IDENTITY } from './biome-generation-data.js';
 import { seasonalState } from './season.js';
-import {
-    FRONTIER_CHUNK, frontierChunkKey, frontierHash, frontierInLegacy,
+import { FRONTIER_CHUNK, frontierChunkKey, frontierHash, frontierInLegacy,
     frontierExploredAt, sampleFrontier, frontierStats,
 } from './frontier.js';
+import { GEOGRAPHY_RARE_CELL, RARE_SURFACE_TINTS, rareRegionForCell } from './geography.js';
 import { clampChunkCoordinate, isChunkCoordinate, tileToChunk } from './coordinates.js';
 
 export const FRONTIER_NEAR_SAMPLES = 2;
-// The far tier keeps the same ground resolution. A 1-sample far bake was a
-// measurable resolution switch at wheel zoom; one 2-sample chunk per frame is
-// still far below the long-task budget, and both tiers now share the authored
-// seasonal ground. The tiers remain separate cache-residency policies.
-export const FRONTIER_FAR_SAMPLES = 2;
+// Landscape chunks are sampled once per tile. The canvas is still 32 x 32
+// ground samples, but half the field evaluations: at the 4x low-end profile a
+// two-sample far bake crossed the long-task budget during a pan, while the
+// one-sample face keeps the same global field, hillshade and smooth coast.
+// Every chunk at district distance and closer uses the full two-sample tier.
+export const FRONTIER_FAR_SAMPLES = 1;
 export const FRONTIER_NEAR_LIMIT = 48;
 export const FRONTIER_FAR_LIMIT = 180;
 export const FRONTIER_TOTAL_LIMIT = 210;
@@ -121,18 +122,20 @@ function bakeChunk(cx, cy, tier) {
         Math.min(0.44, snow * 0.32 + turn * 0.50 + (season.season === 3 ? 0.04 : 0)));
     const seasonKey = currentSeasonKey();
 
-    // One sample per grid point, including the west and north apron used for
-    // hillshade. Sampling the same point three times per pixel made a near
-    // chunk a long task; this keeps the bake at one field evaluation per point.
-    const gridW = size + 1;
+    // One sample per grid point, including a one-sample apron on every side.
+    // The west and north apron feeds the hillshade; the east and south apron
+    // keeps the biome blend and the last pixel equal to the neighbour's first
+    // pixel. Sampling outside the chunk is still one global field evaluation,
+    // so a chunk edge cannot have its own light or colour rule.
+    const gridW = size + 2;
     const heights = new Float32Array(gridW * gridW);
     const moistures = new Float32Array(gridW * gridW);
     const temperatures = new Float32Array(gridW * gridW);
     const biomes = new Uint8Array(gridW * gridW);
     for (let gy = 0; gy < gridW; gy++) {
         for (let gx = 0; gx < gridW; gx++) {
-            const wx = cx * FRONTIER_CHUNK + gx / samples;
-            const wy = cy * FRONTIER_CHUNK + gy / samples;
+            const wx = cx * FRONTIER_CHUNK + (gx - 1) / samples;
+            const wy = cy * FRONTIER_CHUNK + (gy - 1) / samples;
             const sample = sampleFrontier(wx, wy);
             const index = gy * gridW + gx;
             heights[index] = sample.h;
@@ -144,17 +147,24 @@ function bakeChunk(cx, cy, tier) {
 
     for (let py = 0; py < size; py++) {
         for (let px = 0; px < size; px++) {
-            const at = py * gridW + px;
+            const at = (py + 1) * gridW + (px + 1);
             const h = heights[at];
             const m = moistures[at];
             const t = temperatures[at];
             const wx = cx * FRONTIER_CHUNK + (px + 0.5) / samples;
             const wy = cy * FRONTIER_CHUNK + (py + 0.5) / samples;
-            let hillshade = 0;
-            if (samples > 1 && px > 0 && py > 0) {
-                const slope = h - (heights[at - 1] + heights[at - gridW]) * 0.5;
-                hillshade = clamp(slope * (highRelief ? 5600 : 2400), highRelief ? -52 : -30, highRelief ? 58 : 32);
-            }
+            // The apron makes the same two-neighbour hillshade available on
+            // every pixel, including the first row and column of a chunk. The
+            // far tier has one sample per tile, so its slope is a one-tile
+            // difference; a softer multiplier keeps that relief readable
+            // without turning grain into noise.
+            const farTier = samples <= 1;
+            const slope = h - (heights[at - 1] + heights[at - gridW]) * 0.5;
+            const hillshade = clamp(
+                slope * (highRelief ? (farTier ? 3200 : 5600) : (farTier ? 2200 : 2400)),
+                highRelief ? -52 : (farTier ? -38 : -30),
+                highRelief ? 58 : (farTier ? 40 : 32),
+            );
             const color = terrainColor(h, m, t, wx, wy, climate, sea, hillshade, seed);
             const index = biomes[at];
             // The founded rectangle blends its coarse biome field bilinearly.
@@ -198,6 +208,21 @@ function bakeChunk(cx, cy, tier) {
                 red = red * (1 - alpha) + faceR * alpha;
                 green = green * (1 - alpha) + faceG * alpha;
                 blue = blue * (1 - alpha) + faceB * alpha;
+            }
+            // At landscape distance the atlas reads by contours. The legacy
+            // plate supplies them inside the founded map; the frontier bake
+            // needs the same ink on its rock and snow belts, otherwise a
+            // massif is one pale sheet. This uses the apron heights already in
+            // hand and runs only on the far tier.
+            if (farTier && h > sea + 0.08) {
+                const band = Math.floor((h - sea) * 24);
+                const bandL = Math.floor((heights[at - 1] - sea) * 24);
+                const bandU = Math.floor((heights[at - gridW] - sea) * 24);
+                if (band !== bandL || band !== bandU) {
+                    red = red * 0.78 + 64 * 0.22;
+                    green = green * 0.78 + 58 * 0.22;
+                    blue = blue * 0.78 + 44 * 0.22;
+                }
             }
             const i = (py * size + px) * 4;
             data[i] = clamp(red, 0, 255);
@@ -488,6 +513,72 @@ export function drawFrontierGround(ctx, zoom, cam, canvas, quality = 'high', opt
     state.frontierDrawMs = Math.round(lastDrawMs * 10) / 10;
     state.frontierStats = frontierChunkStats();
     return true;
+}
+
+/**
+ * A rare region's face, drawn above the authored canopy but below the fog. The
+ * radial accent follows the same strength plateau as the terrain field, so it
+ * has no boundary of its own. Keeping it out of the chunk bake lets it cover
+ * trees and shore props consistently and lets it change without a re-bake.
+ */
+export function drawFrontierRareAccents(ctx, zoom, cam, canvas) {
+    if (!state.frontier?.enabled) return false;
+    const cellPx = CELL * Number(zoom);
+    if (!(cellPx > 0)) return false;
+    const viewportW = Number(canvas.width) || 1;
+    const viewportH = Number(canvas.height) || 1;
+    const seed = Number(state.worldSeed) || 1;
+    const margin = 112;
+    const firstX = Math.floor((Number(cam.x) / cellPx - margin) / GEOGRAPHY_RARE_CELL);
+    const lastX = Math.floor(((Number(cam.x) + viewportW) / cellPx + margin) / GEOGRAPHY_RARE_CELL);
+    const firstY = Math.floor((Number(cam.y) / cellPx - margin) / GEOGRAPHY_RARE_CELL);
+    const lastY = Math.floor(((Number(cam.y) + viewportH) / cellPx + margin) / GEOGRAPHY_RARE_CELL);
+    const legacyScreenX = -Number(cam.x) || 0;
+    const legacyScreenY = -Number(cam.y) || 0;
+    const legacyScreenW = (Number(state.worldW) || 1) * cellPx;
+    const legacyScreenH = (Number(state.worldH) || 1) * cellPx;
+    const clipLegacy = legacyScreenX < viewportW && legacyScreenX + legacyScreenW > 0
+        && legacyScreenY < viewportH && legacyScreenY + legacyScreenH > 0;
+    let drawn = false;
+    ctx.save();
+    // A previous overlay may leave a blend mode or filter behind. `color`
+    // recolours the finished ground while keeping its hillshade, so a wonder
+    // remains a lit landform rather than a flat disc. Older canvases fall back
+    // to ordinary pigment.
+    ctx.globalCompositeOperation = 'color';
+    const colourBlend = ctx.globalCompositeOperation === 'color';
+    if (!colourBlend) ctx.globalCompositeOperation = 'source-over';
+    ctx.filter = 'none';
+    ctx.globalAlpha = 1;
+    const accentAlpha = colourBlend ? 0.78 : 0.42;
+    if (clipLegacy) {
+        ctx.beginPath();
+        ctx.rect(0, 0, viewportW, viewportH);
+        ctx.rect(legacyScreenX, legacyScreenY, legacyScreenW, legacyScreenH);
+        ctx.clip('evenodd');
+    }
+    for (let cy = firstY; cy <= lastY; cy++) {
+        for (let cx = firstX; cx <= lastX; cx++) {
+            const region = rareRegionForCell(cx, cy, { seed });
+            if (!region) continue;
+            const tint = RARE_SURFACE_TINTS[region.id];
+            if (!tint) continue;
+            const x = region.x * cellPx - Number(cam.x);
+            const y = region.y * cellPx - Number(cam.y);
+            const radius = region.radius * cellPx;
+            if (x + radius < 0 || y + radius < 0 || x - radius > viewportW || y - radius > viewportH) continue;
+            const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+            gradient.addColorStop(0, `rgba(${tint[0]},${tint[1]},${tint[2]},${accentAlpha})`);
+            gradient.addColorStop(0.28, `rgba(${tint[0]},${tint[1]},${tint[2]},${accentAlpha})`);
+            gradient.addColorStop(0.72, `rgba(${tint[0]},${tint[1]},${tint[2]},${accentAlpha * 0.34})`);
+            gradient.addColorStop(1, `rgba(${tint[0]},${tint[1]},${tint[2]},0)`);
+            ctx.fillStyle = gradient;
+            ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+            drawn = true;
+        }
+    }
+    ctx.restore();
+    return drawn;
 }
 
 export function frontierChunkStats() {
