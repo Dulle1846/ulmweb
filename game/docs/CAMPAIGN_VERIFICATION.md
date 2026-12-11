@@ -317,7 +317,7 @@ an identical terrain fingerprint after the return, boundary deltas below the
 seam thresholds and an empty page/console error list.
 
 The final local proof is `game/artifacts/frontier-pan-zoom/proof.json` with its
-five stills and `history.json`. The measured p95 presented-frame intervals were
+five stills and `game/artifacts/frontier-pan-zoom/history.json`. The measured p95 presented-frame intervals were
 43.2 ms (near), 35.9 ms (district), 35.6 ms (landscape) and 36.0 ms
 (far-to-near rebake), under the 55 ms budget. Render work p95 was 9.9 / 2.2 /
 1.9 / 2.2 ms, the worst rendered frame took 32.7 ms, and no leg recorded a long
