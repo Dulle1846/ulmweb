@@ -385,6 +385,15 @@ test("active realm issues can be dismissed without resolving and reopened from t
   assert.ok(ui.includes("if(issue.dismissed)"));
   assert.ok(management.includes("state.activeEvent.dismissed=false"));
   assert.ok(management.includes('data-command="show-active-event"'));
+  // The simulation can clear activeEvent between the last render and the
+  // click. The hide must not sit inside the activeEvent guard, or a stale
+  // blocking modal stays over the realm.
+  const dismissStart=main.indexOf('document.getElementById("realm-event-dismiss")');
+  const dismissEnd=main.indexOf('setupBuildUI();',dismissStart);
+  const dismissHandler=main.slice(dismissStart,dismissEnd);
+  assert.ok(dismissHandler.includes('if(state.activeEvent)state.activeEvent.dismissed=true;'));
+  assert.ok(!dismissHandler.includes('if(state.activeEvent){'));
+  assert.ok(dismissHandler.includes('classList.add("hidden")'));
 });
 
 
