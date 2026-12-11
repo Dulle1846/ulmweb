@@ -3,8 +3,8 @@
   "generatedAt": "2026-12-11T07:37:11.966Z",
   "runtimeCommit": "00cd36b7e9e56a5e55430bb79f84e97583cc4821",
   "measuredAppCommit": "00cd36b7e9e56a5e55430bb79f84e97583cc4821",
-  "evidenceCommit": "dc161987284865d433127a1099ff4789e718a880",
-  "auditRecordCommit": "dc161987284865d433127a1099ff4789e718a880",
+  "evidenceCommit": "53621e1b62f124fb1dc7a212c7dfbdc87692c16d",
+  "auditRecordCommit": "53621e1b62f124fb1dc7a212c7dfbdc87692c16d",
   "audit": {
     "generatedAt": "2026-12-11T15:01:44.783Z",
     "spec": {
@@ -12,10 +12,11 @@
       "implemented": 1886,
       "open": 0,
       "sections": 53,
-      "sourceHash": "bdddd4ea7663e3d1a98b3477bce790261132ee8ad8da244be73cd42f28f63524",
-      "evidenceCommit": "dc161987284865d433127a1099ff4789e718a880",
+      "sourceHash": "03bf1d5001b485a26bec4339bd188e2a0e50fdbff34cf91c29a73ed5ef8750de",
+      "evidenceCommit": "53621e1b62f124fb1dc7a212c7dfbdc87692c16d",
       "sourceState": "committed-tree",
-      "result": "pass"
+      "result": "pass",
+      "generatedAt": "2026-12-11T18:22:13.714Z"
     },
     "evidenceGate": {
       "runs": 6,
@@ -67,7 +68,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 18G",
+        "label": "BUY 5 \u00b7 18G",
         "beforeGold": 4554.180105404558,
         "storedBefore": 37,
         "storedAfter": 42,
@@ -111,7 +112,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 18G",
+        "label": "BUY 5 \u00b7 18G",
         "beforeGold": 4554.243595361559,
         "storedBefore": 37,
         "storedAfter": 42,
@@ -155,7 +156,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 18G",
+        "label": "BUY 5 \u00b7 18G",
         "beforeGold": 4555.197202958998,
         "storedBefore": 41,
         "storedAfter": 46,
@@ -199,7 +200,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 18G",
+        "label": "BUY 5 \u00b7 18G",
         "beforeGold": 4555.233688156404,
         "storedBefore": 41,
         "storedAfter": 46,
@@ -243,7 +244,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 18G",
+        "label": "BUY 5 \u00b7 18G",
         "beforeGold": 4554.271680388149,
         "storedBefore": 53,
         "storedAfter": 58,
@@ -287,7 +288,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 18G",
+        "label": "BUY 5 \u00b7 18G",
         "beforeGold": 4554.207458843407,
         "storedBefore": 37,
         "storedAfter": 42,

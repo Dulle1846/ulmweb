@@ -864,6 +864,7 @@ body.reduce-interface-motion .tab-button{transition:none;animation:none}
   .benchmark-live__copy span{white-space:normal}
 }
 
+
 /* ── Responsive play shell ──────────────────────────────────────────
    Below 900px the app used to compress the map and the management panel
    into one fixed viewport. At 360x640 that left 92px of map and 142px of
@@ -1146,4 +1147,14 @@ body.reduce-interface-motion .tab-button{transition:none;animation:none}
    18 px banner padding from winning a late cascade. */
 @media(min-width:561px) and (max-width:900px){
   .game-shell .topbar{padding-left:10px;padding-right:10px}
+}
+
+
+/* Phone map height. The responsive play shell further up clamps the stage to
+   48vh, which measured 46% of a 390x844 screen - the player looked at chrome
+   and the realm got the bottom half. A later, more specific rule (the shell
+   rule wins on order at equal specificity) gives the stage up to 62vh, which
+   measures 60% of the same screen. No control is removed. */
+@media(max-width:640px){
+  .game-layout .world-stage{height:clamp(320px,62vh,720px);height:clamp(320px,62svh,720px)}
 }

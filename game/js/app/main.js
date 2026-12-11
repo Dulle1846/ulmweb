@@ -606,7 +606,13 @@ function startRealmFromForm(trigger){
             const active=getActiveProfile();
             const input=document.getElementById("player-name-input");
             const typed=input?.value?.trim();
-            const player=active&&(!typed||typed===active.displayName)?active:createLocalProfile(typed||"Realm Keeper");
+            // Founding a realm must never write over the realm already saved in
+            // this browser. Reusing the active profile was silent data loss: a
+            // player who left the name box empty lost the realm they were
+            // playing, with no warning and no backup.
+            const activeHasSave=active?Boolean(getLocalSaveInfo(active.id)):false;
+            const reuseActive=Boolean(active)&&!activeHasSave&&(!typed||typed===active.displayName);
+            const player=reuseActive?active:createLocalProfile(typed||"Realm Keeper");
             const seed=Number(document.getElementById("world-seed-input")?.value);
             const worldOptions=readWorldOptions();
             startNewRealm(Number.isSafeInteger(seed)&&seed>0?seed:randomSeed(),player,worldOptions,selectedScenarioDefinition)
