@@ -348,7 +348,7 @@ source state and source hash. The focused spec-audit test passes **3/3**.
 55 ms / 50 task budget and all citations resolving. The gate also checks that
 `summary.evidenceCommit`, `summary.auditRecordCommit` and its totals match the
 generated spec audit. `npm test` passes **2,120/2,120** tests with **0**
-failures; the syntax check covers 285 source files and 292 referenced UI ids.
+failures; the syntax check covers 285 source files and 293 referenced UI ids.
 The committed JSON and module name evidence commit `dc16198`; the packaged
 module also names the live release commit. The generated audit files are
 committed with the release record. They do not change the runtime or the six
