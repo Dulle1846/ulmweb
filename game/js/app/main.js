@@ -191,6 +191,10 @@ let benchmarkRunning=false;
 // The tick the realm was last written to local storage. The browser has no
 // autosave, so the page warns before it would throw away unsaved play.
 let lastSavedTick=-1;
+// A tick or two always passes between the save and the close, so a guard that
+// fired on any difference warned even after an honest save. A few days of
+// simulation is the smallest loss not worth a browser dialog for.
+const UNSAVED_TICK_THRESHOLD=5;
 let benchmarkCancelRequested=false;
 let benchmarkSettingsWasOpen=false;
 let benchmarkSettingsDismissed=false;
@@ -1786,7 +1790,7 @@ function bindMenu(){
     // lost by a reload or a closed tab without a word, so the page asks first.
     window.addEventListener("beforeunload",event=>{
         if(!state.hasStarted)return;
-        if(Number(state.tick)<=lastSavedTick)return;
+        if(Number(state.tick)-lastSavedTick<=UNSAVED_TICK_THRESHOLD)return;
         event.preventDefault();
         event.returnValue="";
         return "";
