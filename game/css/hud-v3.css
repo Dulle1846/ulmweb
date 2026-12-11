@@ -864,6 +864,14 @@ body.reduce-interface-motion .tab-button{transition:none;animation:none}
   .benchmark-live__copy span{white-space:normal}
 }
 
+/* A phone's map used to be capped at 48vh, which measured 46% of a
+   390x844 screen: the player's eye sat on chrome, not on the realm. Give the
+   stage most of the screen on narrow phones. The controls above it are
+   already compact at this width, and the page still scrolls as one document. */
+@media(max-width:640px){
+  .world-stage{height:clamp(320px,62vh,720px);height:clamp(320px,62svh,720px)}
+}
+
 /* ── Responsive play shell ──────────────────────────────────────────
    Below 900px the app used to compress the map and the management panel
    into one fixed viewport. At 360x640 that left 92px of map and 142px of
