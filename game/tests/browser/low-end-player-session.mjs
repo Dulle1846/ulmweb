@@ -23,8 +23,8 @@ const DETAIL = process.env.SESSION_DETAIL === "default" ? "default" : "low";
 const OUT = resolve(ROOT, "..", "artifacts", process.env.SESSION_OUT || "player-session");
 const VIEWPORT = { width: 600, height: 900 };
 const CPU_THROTTLE = Number(process.env.SESSION_CPU_THROTTLE || 4);
-// The official explore window is live play. Set SESSION_MAP_PAUSE=1 only for a
-// separate map-inspection diagnostic.
+// The official explore window is live play and is the release gate. Set
+// SESSION_MAP_PAUSE=1 only for a separate map-inspection diagnostic.
 const MAP_PAUSE = process.env.SESSION_MAP_PAUSE === "1";
 
 const mime = {
