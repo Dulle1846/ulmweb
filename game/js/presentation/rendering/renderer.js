@@ -1254,8 +1254,13 @@ function drawCarriers(ctx,zoom,camera,canvas){
             .map(carrier=>carrier.id));
     }
     const tile=CELL*zoom;
+    // Keep the weak-device map readable and bounded: at this zoom the dots
+    // overlap into noise, and drawing every active route in one frame was the
+    // remaining 27 ms carrier pass after a pan settled.
+    const weak=state.forestPerformance&&Number(state.renderScale)<0.75;
+    const drawable=weak?carriers.slice(0,12):carriers;
     ctx.save();
-    for(const carrier of carriers){
+    for(const carrier of drawable){
         if(!visibleCarrierIdsCache.has(carrier.id))continue;
         const x=carrier.x*tile-camera.x,y=carrier.y*tile-camera.y;
         if(x< -tile||y< -tile||x>canvas.width+tile||y>canvas.height+tile)continue;

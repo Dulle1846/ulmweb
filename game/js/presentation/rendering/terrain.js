@@ -917,7 +917,10 @@ function beginDetailBuild(zoom, cam, canvas, key, worldKey, surfaceCtx = null) {
         // the layer fills in.
         baseDone: false,
         baseY: 0,
-        fogDuringBase: visible,
+        // Fog is painted with each base band, even for a staged rebuild. The
+        // old finish path painted the whole 2 MP mask in one task, which was a
+        // 100 ms frame when a pan-settled build completed.
+        fogDuringBase: true,
         toothDone: false,
         fadeAtStart,
         startedAt: setupStart,
@@ -971,12 +974,14 @@ function finishDetailBuild(surfaceCtx) {
         // Decorations may leave the staging context at the forest fade alpha.
         // Fog is an exploration mask, not authored detail: compose it at full
         // opacity without resetting the context (reset would clear the bitmap).
-        build.stagingCtx.save();
-        build.stagingCtx.globalAlpha = 1;
-        drawFogOfWar(build.stagingCtx, build.zoom, { x: build.camX, y: build.camY }, {
-            width: build.width, height: build.height,
-        });
-        build.stagingCtx.restore();
+        if (!build.fogDuringBase) {
+            build.stagingCtx.save();
+            build.stagingCtx.globalAlpha = 1;
+            drawFogOfWar(build.stagingCtx, build.zoom, { x: build.camX, y: build.camY }, {
+                width: build.width, height: build.height,
+            });
+            build.stagingCtx.restore();
+        }
         // Composite at full alpha over a cleared surface. Neither the reused
         // surface nor the staging bake may leak a stale fade into this copy.
         resetCanvasDrawState(surfaceCtx);

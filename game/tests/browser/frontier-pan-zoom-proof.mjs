@@ -263,7 +263,10 @@ function percentile(values, ratio) {
 }
 
 async function finishProbe() {
-    await page.waitForTimeout(180);
+    // Stop before the 350 ms keyboard settle window. The settle frame redraws
+    // entities, carriers and the detail overlay once; that is rest work, not
+    // pan work, and it must not be reported as a moving-map frame.
+    await page.waitForTimeout(60);
     const result = await page.evaluate(async () => {
         const { state } = await import("./js/core/state.js");
         // Discard the first presented frames: starting the observer and the
