@@ -4,6 +4,33 @@
   "runtimeCommit": "00cd36b7e9e56a5e55430bb79f84e97583cc4821",
   "measuredAppCommit": "00cd36b7e9e56a5e55430bb79f84e97583cc4821",
   "evidenceCommit": "a2ea3e601e8b0f2da169c7590a6b98029bb0741d",
+  "liveCommit": "6d74261067171ba76532e0635cefb6be3b64d8ef",
+  "auditedCommit": "6d74261067171ba76532e0635cefb6be3b64d8ef",
+  "audit": {
+    "generatedAt": "2026-12-11T09:20:31.000Z",
+    "spec": {
+      "total": 1886,
+      "implemented": 1886,
+      "open": 0,
+      "sections": 53,
+      "sourceHash": "635f8e36507193239257fedc3696e7161ee6e62beb2c81ea2fee251f802d6aec",
+      "baseCommit": "6d74261067171ba76532e0635cefb6be3b64d8ef",
+      "sourceState": "committed-tree",
+      "result": "pass"
+    },
+    "evidenceGate": {
+      "runs": 6,
+      "p95Ms": 55,
+      "longTasks": 50,
+      "result": "pass"
+    },
+    "suite": {
+      "tests": 2117,
+      "pass": 2117,
+      "fail": 0,
+      "result": "pass"
+    }
+  },
   "sameRuntime": true,
   "baseUrl": "https://kings-and-cards.pages.dev",
   "viewport": {
