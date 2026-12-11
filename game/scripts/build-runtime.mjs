@@ -40,31 +40,68 @@ const buildInfo = {
     branch: process.env.GITHUB_REF_NAME || process.env.CF_PAGES_BRANCH || process.env.BUILD_BRANCH || gitValue(["rev-parse", "--abbrev-ref", "HEAD"]) || "unknown",
     builtAt: new Date().toISOString(),
     source: process.env.GITHUB_ACTIONS === "true" ? "github-actions" : process.env.CF_PAGES === "1" ? "cloudflare-pages" : "local",
-    releaseCommit: releaseManifest?.runtime?.commit || null,
+    // The live release SHA. The committed audit JSON names the evidence commit
+    // it was generated from instead; /version.json is the release authority.
+    releaseCommit: process.env.GITHUB_SHA || process.env.CF_PAGES_COMMIT_SHA || process.env.BUILD_COMMIT || gitValue(["rev-parse", "HEAD"]) || null,
     releaseManifest: releaseManifest ? "/release-manifest.json" : null,
     releaseManifestVersion: releaseManifest?.version || null
 };
+buildInfo.releaseCommit = buildInfo.commit;
 
-// The audit module is served by the live package. Stamp it with the commit
-// being packaged, and regenerate it from the same source tree, so a player or
-// reviewer who fetches /js/generated/spec-coverage.js sees the shipped commit
-// instead of the commit before it. The source hash still covers the same spec
-// sources; only the provenance fields move to the release commit.
+function parseCoverageModule(text, label) {
+    const start = text.indexOf("{");
+    const end = text.lastIndexOf("}");
+    if (start < 0 || end <= start) throw new Error(`${label} has no coverage object`);
+    try {
+        return JSON.parse(text.slice(start, end + 1));
+    } catch (error) {
+        throw new Error(`${label} is not valid JSON: ${error.message}`);
+    }
+}
+
+function assertSharedAuditFields(source, packaged, label) {
+    for (const field of ["evidenceCommit", "sourceState", "sourceHash"]) {
+        if (source[field] !== packaged[field]) {
+            throw new Error(`${label} ${field} ${packaged[field]} does not match source ${source[field]}`);
+        }
+    }
+    if (JSON.stringify(source.totals) !== JSON.stringify(packaged.totals)) {
+        throw new Error(`${label} totals do not match the source audit`);
+    }
+}
+
+// Packaged and committed audits make different, explicit claims. The committed
+// JSON says which evidence commit produced it. The packaged module also says
+// which release commit is serving it. They must agree on every shared field.
 if (!/^[0-9a-f]{40}$/i.test(String(buildInfo.commit))) {
     throw new Error(`Runtime audit needs a full commit SHA, got ${buildInfo.commit}`);
 }
-const sourceState = process.env.GITHUB_ACTIONS === "true" || process.env.CF_PAGES === "1"
-    ? "committed-tree"
-    : (gitValue(["status", "--porcelain", "--untracked-files=no"]) ? "working-tree-on-base" : "committed-tree");
-execFileSync(process.execPath, [join(GAME_ROOT, "scripts", "spec-audit.mjs")], {
-    cwd: GAME_ROOT,
-    env: {
-        ...process.env,
-        SPEC_AUDIT_COMMIT: buildInfo.commit,
-        SPEC_AUDIT_SOURCE_STATE: sourceState
-    },
-    stdio: "inherit"
-});
+const headCommit = gitValue(["rev-parse", "HEAD"]);
+if (headCommit !== buildInfo.commit) {
+    throw new Error(`Runtime commit ${buildInfo.commit} is not HEAD ${headCommit || "(unknown)"}`);
+}
+const sourceAudit = JSON.parse(await readFile(join(GAME_ROOT, "docs", "spec-coverage.json"), "utf8"));
+if (!/^[0-9a-f]{40}$/i.test(String(sourceAudit.evidenceCommit || ""))) {
+    throw new Error("Committed audit has no evidenceCommit SHA");
+}
+if (sourceAudit.sourceState !== "committed-tree") {
+    throw new Error(`Committed audit sourceState is ${sourceAudit.sourceState}, not committed-tree`);
+}
+const sourceModule = parseCoverageModule(
+    await readFile(join(GAME_ROOT, "js", "generated", "spec-coverage.js"), "utf8"),
+    "Committed audit module"
+);
+assertSharedAuditFields(sourceAudit, sourceModule, "Committed audit module");
+const auditedPaths = [...new Set((sourceAudit.sections || []).flatMap(section => [
+    section.source,
+    section.file,
+    ...(section.consumers || []).map(consumer => consumer.file),
+    ...(section.tests || []).map(testFile => testFile.file)
+]).filter(Boolean))];
+if (auditedPaths.length) {
+    const dirty = gitValue(["status", "--porcelain", "--untracked-files=no", "--", ...auditedPaths]);
+    if (dirty) throw new Error(`Audited source paths are dirty:\n${dirty}`);
+}
 
 async function listFiles(directory, root = directory) {
     const entries = await readdir(directory, { withFileTypes: true });
@@ -103,16 +140,19 @@ for (const directory of RUNTIME_DIRS) {
     });
 }
 
-const localAudit = JSON.parse(await readFile(join(GAME_ROOT, "docs", "spec-coverage.json"), "utf8"));
-const runtimeAudit = await readFile(join(OUTPUT_ROOT, "js", "generated", "spec-coverage.js"), "utf8");
-for (const expected of [
-    `"commit": "${buildInfo.commit}"`,
-    `"sourceState": "${sourceState}"`,
-    `"sourceHash": "${localAudit.sourceHash}"`
-]) {
-    if (!runtimeAudit.includes(expected)) {
-        throw new Error(`Runtime audit is missing ${expected}`);
-    }
+const runtimeAuditPath = join(OUTPUT_ROOT, "js", "generated", "spec-coverage.js");
+let runtimeAuditText = await readFile(runtimeAuditPath, "utf8");
+const releaseLine = `  "releaseCommit": "${buildInfo.commit}",`;
+if (runtimeAuditText.includes('"releaseCommit"')) {
+    runtimeAuditText = runtimeAuditText.replace(/"releaseCommit": "[^"]+"/, `"releaseCommit": "${buildInfo.commit}"`);
+} else {
+    runtimeAuditText = runtimeAuditText.replace(/(\n\s*"evidenceCommit": "[^"]+",)/, `$1\n${releaseLine}`);
+}
+await writeFile(runtimeAuditPath, runtimeAuditText);
+const packagedAudit = parseCoverageModule(runtimeAuditText, "Packaged audit module");
+assertSharedAuditFields(sourceAudit, packagedAudit, "Packaged audit module");
+if (packagedAudit.releaseCommit !== buildInfo.commit) {
+    throw new Error(`Packaged audit releaseCommit ${packagedAudit.releaseCommit} does not match ${buildInfo.commit}`);
 }
 
 const files = await listFiles(OUTPUT_ROOT);

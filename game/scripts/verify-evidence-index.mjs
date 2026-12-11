@@ -56,9 +56,13 @@ if (summary) {
     if (!audit) {
         fail("summary.audit must record the audit of the live tree");
     } else if (spec) {
-        const auditedCommit = String(summary.auditedCommit || "").toLowerCase();
-        if (auditedCommit !== String(spec.commit || "").toLowerCase()) {
-            fail(`summary.auditedCommit ${auditedCommit || "(missing)"} does not match spec coverage commit ${spec.commit}`);
+        const evidenceCommit = String(spec.evidenceCommit || "").toLowerCase();
+        if (!/^[0-9a-f]{40}$/.test(evidenceCommit)) fail("spec coverage has no full evidenceCommit");
+        if (String(summary.evidenceCommit || "").toLowerCase() !== evidenceCommit) {
+            fail("summary.evidenceCommit does not match spec coverage evidenceCommit");
+        }
+        if (String(summary.auditRecordCommit || "").toLowerCase() !== evidenceCommit) {
+            fail("summary.auditRecordCommit does not match spec coverage evidenceCommit");
         }
         for (const key of ["total", "implemented", "open", "sections"]) {
             if (Number(audit.spec?.[key]) !== Number(spec.totals?.[key])) {
@@ -66,7 +70,7 @@ if (summary) {
             }
         }
         if (audit.spec?.sourceHash !== spec.sourceHash) fail("summary.audit.spec.sourceHash does not match spec coverage");
-        if (audit.spec?.baseCommit !== spec.commit) fail("summary.audit.spec.baseCommit does not match spec coverage");
+        if (audit.spec?.evidenceCommit !== spec.evidenceCommit) fail("summary.audit.spec.evidenceCommit does not match spec coverage");
         if (audit.spec?.sourceState !== spec.sourceState) fail("summary.audit.spec.sourceState does not match spec coverage");
         if (audit.spec?.result !== "pass") fail("summary.audit.spec.result must be pass");
         if (audit.evidenceGate?.result !== "pass") fail("summary.audit.evidenceGate.result must be pass");

@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Release line:** `3.118.0` (the live `/version.json` is authoritative for the deployed commit)
-**Next development line:** `3.118.0-dev`
+**Release line:** `3.119.0` (the live `/version.json` is authoritative for the deployed commit)
+**Next development line:** `3.119.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -12,6 +12,19 @@ This is the canonical release and change record for the game. It is intentionall
 <!-- release-facts:start -->
 _This build is not a finalized release, so these facts stay provisional. `release-manifest.mjs` writes them once the manifest is finalized; until then it is the branch head, not a release._
 <!-- release-facts:end -->
+
+## 3.119.0 — The Provenance Release
+
+The packaged audit and the committed audit now state different, explicit facts.
+The committed JSON names the evidence commit that produced it. The packaged
+module also names the live release commit that serves it. Both must agree on
+the evidence commit, source state, source hash and totals, and the runtime build
+refuses a dirty audited tree or a packaged SHA that is not `HEAD`.
+
+The live release commit is authoritative in `/version.json` as both `commit`
+and `releaseCommit`. This release changes packaging, audit metadata and version
+labels only. The measured low-end runs, geography, save/reload and RNG proofs,
+and rare-landmark labels are unchanged.
 
 ## 3.118.0 — The Audited Release
 

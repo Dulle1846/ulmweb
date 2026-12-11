@@ -28,9 +28,15 @@ test("the generated audit and in-game coverage module match the live repository 
     assert.deepEqual(generated.nextSection, result.nextSection);
     assert.deepEqual(generated.openPoints.map(point => [point.id, point.missing]), result.openPoints.map(point => [point.id, point.missing]));
     assert.equal(generated.sourceHash, result.sourceHash);
+    assert.equal(generated.evidenceCommit, result.evidenceCommit);
+    assert.match(generated.evidenceCommit, /^[0-9a-f]{40}$/);
     const moduleText = fs.readFileSync(new URL("../../js/generated/spec-coverage.js", import.meta.url), "utf8");
     assert.match(moduleText, /export const SPEC_COVERAGE/);
     assert.match(moduleText, new RegExp('"total": ' + result.totals.total));
+    const module = JSON.parse(moduleText.slice(moduleText.indexOf("{"), moduleText.lastIndexOf("}") + 1));
+    assert.equal(module.evidenceCommit, generated.evidenceCommit);
+    assert.equal(module.sourceHash, generated.sourceHash);
+    assert.equal(module.sourceState, generated.sourceState);
 });
 
 test("the biome manifest and the newly closed roadmap points are visible in the report", () => {

@@ -78,11 +78,18 @@ test("the real committed index passes", () => {
     assert.match(result.stdout, /Evidence index OK: 6 runs/);
 });
 
-test("an audit record that names a different commit than the spec audit fails", () => {
+test("an audit record that names a different evidence commit fails", () => {
     check(root => {
         const file = resolve(root, "artifacts/player-session-final/summary.json");
-        editJson(file, data => { data.auditedCommit = "0".repeat(40); });
-    }, /summary.auditedCommit .* does not match spec coverage commit/);
+        editJson(file, data => { data.audit.spec.evidenceCommit = "0".repeat(40); });
+    }, /summary.audit.spec.evidenceCommit does not match spec coverage/);
+});
+
+test("a summary evidence commit that differs from the audit fails", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        editJson(file, data => { data.evidenceCommit = "0".repeat(40); });
+    }, /summary.evidenceCommit does not match spec coverage evidenceCommit/);
 });
 
 test("an audit record whose totals disagree with the spec audit fails", () => {
