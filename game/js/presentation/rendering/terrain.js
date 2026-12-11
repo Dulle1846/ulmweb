@@ -1603,7 +1603,6 @@ function drawPreviousDetailLayer(ctx, zoom, cam, canvas) {
         // crossed the long-task line at the start of the first pan.
         const opacity = state.mapPanning === true ? "0" : "1";
         if (surface.style.opacity !== opacity) surface.style.opacity = opacity;
-        if (surface.style.opacity !== "1") surface.style.opacity = "1";
         // A moving raster has a hard rectangle edge where the newly exposed
         // baked strip begins. Feather that edge so a pan does not draw a
         // straight seam across the wood; the mask is removed once the layer is

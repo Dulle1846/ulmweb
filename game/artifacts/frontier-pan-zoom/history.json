@@ -243,5 +243,99 @@
     "worldIdentical": true,
     "pageErrors": [],
     "consoleErrors": []
+  },
+  {
+    "capturedAt": "2026-12-11T19:45:52.256Z",
+    "appCommit": "690e13c01be47186ca1202028e5e2c377ed922cc",
+    "viewport": {
+      "width": 600,
+      "height": 900
+    },
+    "dpr": 2,
+    "cpuThrottle": 4,
+    "detail": {
+      "renderScale": 0.5,
+      "frameLimit": 60,
+      "forestPerformance": true
+    },
+    "budget": {
+      "frameP95Ms": 55,
+      "longTasks": 50,
+      "proofP95Ms": 45,
+      "proofP95WorkMs": 40,
+      "proofMaxFrameMs": 50,
+      "proofLongTasks": 0
+    },
+    "zoomLevels": [
+      0.95,
+      0.3,
+      0.18
+    ],
+    "tiers": [
+      "near",
+      "far"
+    ],
+    "chunkBorders": {
+      "horizontal": 9,
+      "vertical": 15,
+      "diagonalX": 15,
+      "diagonalY": 15
+    },
+    "totals": {
+      "frames": 531,
+      "longTasks": 0,
+      "maxLongTaskMs": 0,
+      "worstP95Ms": 42.3,
+      "worstDrawP95Ms": 7.7
+    },
+    "legs": [
+      {
+        "name": "near-0.95-east",
+        "p95Ms": 42.3,
+        "maxMs": 70.6,
+        "p95WorkMs": 7.7,
+        "maxWorkMs": 28,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "district-0.3-north",
+        "p95Ms": 41.7,
+        "maxMs": 47.3,
+        "p95WorkMs": 7.5,
+        "maxWorkMs": 11.2,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "landscape-0.18-diagonal",
+        "p95Ms": 39.6,
+        "maxMs": 43.3,
+        "p95WorkMs": 4.6,
+        "maxWorkMs": 8.6,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "near-rebake",
+        "p95Ms": 35.8,
+        "maxMs": 47.4,
+        "p95WorkMs": 2.9,
+        "maxWorkMs": 8.9,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      }
+    ],
+    "worldIdentical": true,
+    "pageErrors": [],
+    "consoleErrors": []
   }
 ]
