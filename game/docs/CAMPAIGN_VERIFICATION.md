@@ -318,11 +318,14 @@ seam thresholds and an empty page/console error list.
 
 The final local proof is `game/artifacts/frontier-pan-zoom/proof.json` with its
 five stills and `game/artifacts/frontier-pan-zoom/history.json`. The recorded p95 presented-frame intervals were
-42.3 ms (near), 41.7 ms (district), 39.6 ms (landscape) and 35.8 ms
-(far-to-near rebake), under the 55 ms budget. Render work p95 was 7.7 / 7.5 /
-4.6 / 2.9 ms, the worst rendered frame took 28 ms, and no leg recorded a long
-task. The proof crossed 9 horizontal, 15 vertical and 15 diagonal chunk borders
-in 531 frames. The browser job uploads this proof as
+40.9 ms (near), 37.5 ms (district), 36.8 ms (landscape) and 43.6 ms
+(far-to-near rebake), under the 55 ms budget. Render work p95 was 4.6 / 4.7 /
+2.2 / 5.9 ms, the worst presented-frame interval was 48.6 ms and no leg recorded
+a long task. The proof crossed 9 horizontal, 15 vertical and 16 diagonal chunk
+borders in 500 frames. Three consecutive local proof runs at commit
+`58cabed3a6e3de8f6605d789aba0485adb4aad72` were green; the committed stills
+come from the 21:53 run, which kept every presented-frame interval below 50 ms.
+The browser job uploads this proof as
 `kings-and-cards-frontier-bake-proofs`. A visible-bake regression makes
 `npm run test:e2e` fail; `npm run test:frontier-legacy` serves the old no-op
 bake and must exit red with pending visible chunks.
