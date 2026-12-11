@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 const SCRIPT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const ROOT = process.env.EVIDENCE_ROOT ? resolve(process.env.EVIDENCE_ROOT) : SCRIPT_ROOT;
 const SUMMARY = resolve(ROOT, "artifacts/player-session-final/summary.json");
+const SPEC = resolve(ROOT, "game/docs/spec-coverage.json");
 const DOCS = process.env.EVIDENCE_DOCS
     ? resolve(process.env.EVIDENCE_DOCS)
     : resolve(ROOT, "game/docs/CAMPAIGN_VERIFICATION.md");
@@ -46,6 +47,36 @@ if (summary) {
     }
     if (summary.sameRuntime !== true) fail("summary.sameRuntime must be true");
     if (!Array.isArray(summary.runs) || summary.runs.length === 0) fail("summary.runs must be a non-empty array");
+
+    // The audit record must point at the same tree as the generated spec audit.
+    // Without this guard the proof register and the audit can drift apart while
+    // both still look green to a reader.
+    const audit = summary.audit;
+    const spec = readJson(SPEC, "spec coverage");
+    if (!audit) {
+        fail("summary.audit must record the audit of the live tree");
+    } else if (spec) {
+        const auditedCommit = String(summary.auditedCommit || "").toLowerCase();
+        if (auditedCommit !== String(spec.commit || "").toLowerCase()) {
+            fail(`summary.auditedCommit ${auditedCommit || "(missing)"} does not match spec coverage commit ${spec.commit}`);
+        }
+        for (const key of ["total", "implemented", "open", "sections"]) {
+            if (Number(audit.spec?.[key]) !== Number(spec.totals?.[key])) {
+                fail(`summary.audit.spec.${key} does not match spec coverage totals`);
+            }
+        }
+        if (audit.spec?.sourceHash !== spec.sourceHash) fail("summary.audit.spec.sourceHash does not match spec coverage");
+        if (audit.spec?.baseCommit !== spec.commit) fail("summary.audit.spec.baseCommit does not match spec coverage");
+        if (audit.spec?.sourceState !== spec.sourceState) fail("summary.audit.spec.sourceState does not match spec coverage");
+        if (audit.spec?.result !== "pass") fail("summary.audit.spec.result must be pass");
+        if (audit.evidenceGate?.result !== "pass") fail("summary.audit.evidenceGate.result must be pass");
+        if (Number(audit.evidenceGate?.runs) !== summary.runs.length) fail("summary.audit.evidenceGate.runs does not match the run count");
+        if (JSON.stringify(audit.evidenceGate?.budget) !== JSON.stringify(BUDGET)) fail(`summary.audit.evidenceGate.budget is not ${BUDGET.p95Ms}/${BUDGET.longTasks}`);
+        if (audit.suite?.result !== "pass") fail("summary.audit.suite.result must be pass");
+        if (Number(audit.suite?.tests) !== Number(audit.suite?.pass) || Number(audit.suite?.fail) !== 0) {
+            fail("summary.audit.suite must record zero failures");
+        }
+    }
 
     for (const [index, run] of (summary.runs || []).entries()) {
         const label = `run ${index + 1} (${run?.run || "unnamed"})`;

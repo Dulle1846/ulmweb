@@ -6,8 +6,9 @@
   "evidenceCommit": "a2ea3e601e8b0f2da169c7590a6b98029bb0741d",
   "liveCommit": "6d74261067171ba76532e0635cefb6be3b64d8ef",
   "auditedCommit": "6d74261067171ba76532e0635cefb6be3b64d8ef",
+  "auditRecordCommit": "1f12182ced47ee289b9a0a40303c2dc3fbb20867",
   "audit": {
-    "generatedAt": "2026-12-11T09:20:31.000Z",
+    "generatedAt": "2026-12-11T09:04:52.821Z",
     "spec": {
       "total": 1886,
       "implemented": 1886,
@@ -20,13 +21,15 @@
     },
     "evidenceGate": {
       "runs": 6,
-      "p95Ms": 55,
-      "longTasks": 50,
+      "budget": {
+        "p95Ms": 55,
+        "longTasks": 50
+      },
       "result": "pass"
     },
     "suite": {
-      "tests": 2117,
-      "pass": 2117,
+      "tests": 2119,
+      "pass": 2119,
       "fail": 0,
       "result": "pass"
     }
