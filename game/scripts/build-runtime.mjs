@@ -45,6 +45,27 @@ const buildInfo = {
     releaseManifestVersion: releaseManifest?.version || null
 };
 
+// The audit module is served by the live package. Stamp it with the commit
+// being packaged, and regenerate it from the same source tree, so a player or
+// reviewer who fetches /js/generated/spec-coverage.js sees the shipped commit
+// instead of the commit before it. The source hash still covers the same spec
+// sources; only the provenance fields move to the release commit.
+if (!/^[0-9a-f]{40}$/i.test(String(buildInfo.commit))) {
+    throw new Error(`Runtime audit needs a full commit SHA, got ${buildInfo.commit}`);
+}
+const sourceState = process.env.GITHUB_ACTIONS === "true" || process.env.CF_PAGES === "1"
+    ? "committed-tree"
+    : (gitValue(["status", "--porcelain", "--untracked-files=no"]) ? "working-tree-on-base" : "committed-tree");
+execFileSync(process.execPath, [join(GAME_ROOT, "scripts", "spec-audit.mjs")], {
+    cwd: GAME_ROOT,
+    env: {
+        ...process.env,
+        SPEC_AUDIT_COMMIT: buildInfo.commit,
+        SPEC_AUDIT_SOURCE_STATE: sourceState
+    },
+    stdio: "inherit"
+});
+
 async function listFiles(directory, root = directory) {
     const entries = await readdir(directory, { withFileTypes: true });
     const files = [];
@@ -80,6 +101,18 @@ for (const directory of RUNTIME_DIRS) {
             return !EXCLUDED.test(rel);
         }
     });
+}
+
+const localAudit = JSON.parse(await readFile(join(GAME_ROOT, "docs", "spec-coverage.json"), "utf8"));
+const runtimeAudit = await readFile(join(OUTPUT_ROOT, "js", "generated", "spec-coverage.js"), "utf8");
+for (const expected of [
+    `"commit": "${buildInfo.commit}"`,
+    `"sourceState": "${sourceState}"`,
+    `"sourceHash": "${localAudit.sourceHash}"`
+]) {
+    if (!runtimeAudit.includes(expected)) {
+        throw new Error(`Runtime audit is missing ${expected}`);
+    }
 }
 
 const files = await listFiles(OUTPUT_ROOT);

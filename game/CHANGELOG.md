@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Release line:** `3.117.0` (the live `/version.json` is authoritative for the deployed commit)
-**Next development line:** `3.117.0-dev`
+**Release line:** `3.118.0` (the live `/version.json` is authoritative for the deployed commit)
+**Next development line:** `3.118.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -12,6 +12,18 @@ This is the canonical release and change record for the game. It is intentionall
 <!-- release-facts:start -->
 _This build is not a finalized release, so these facts stay provisional. `release-manifest.mjs` writes them once the manifest is finalized; until then it is the branch head, not a release._
 <!-- release-facts:end -->
+
+## 3.118.0 — The Audited Release
+
+The live package now carries a specification audit stamped with the commit that
+actually ships. The runtime build regenerates the audit from the same source
+tree and writes `/js/generated/spec-coverage.js` with the release commit,
+`committed-tree`, and the unchanged spec source hash. The live and committed
+audit artifacts therefore name the same tree.
+
+This release changes packaging and release metadata only. The six measured
+low-end runs, the chunk-boundary geography transects, the save/reload and RNG
+checksums, and the rare-landmark labels are unchanged.
 
 ## 3.117.0 — The Endless Frontier
 

@@ -1689,6 +1689,14 @@ function gitOutput(args, fallback) {
 }
 
 function readCommit() {
+    // A release build stamps the audit with the commit it is packaging, not
+    // with a parent or a documentation head. Keep the override strict so a
+    // typo cannot publish a malformed audit.
+    const override = String(process.env.SPEC_AUDIT_COMMIT || "").trim().toLowerCase();
+    if (override) {
+        if (!/^[0-9a-f]{40}$/.test(override)) throw new Error("SPEC_AUDIT_COMMIT must be a full 40-character SHA.");
+        return override;
+    }
     return gitOutput(["rev-parse", "HEAD"], "unknown").slice(0, 80);
 }
 
@@ -1700,6 +1708,13 @@ function readCommitDate() {
 // base commit is then the parent of the tree its hash describes. Say so in the
 // report instead of letting a parent SHA look like the exact source revision.
 function readSourceState() {
+    const override = String(process.env.SPEC_AUDIT_SOURCE_STATE || "").trim();
+    if (override) {
+        if (!["committed-tree", "working-tree-on-base"].includes(override)) {
+            throw new Error("SPEC_AUDIT_SOURCE_STATE must be committed-tree or working-tree-on-base.");
+        }
+        return override;
+    }
     return gitOutput(["status", "--porcelain", "--untracked-files=no"], "unknown")
         ? "working-tree-on-base" : "committed-tree";
 }
