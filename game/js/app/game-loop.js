@@ -37,7 +37,12 @@ function frameIntervalMs(){
  // because camera moves redraw every overlay. Half the cadence keeps those
  // frames from becoming a continuous 60-100 ms stall, and the map remains
  // responsive. Unpaused play keeps the player's chosen 60 FPS cap.
- return state.isPaused&&state.hasStarted?Math.max(chosen,1000/30):chosen;
+ if(state.isPaused&&state.hasStarted)return Math.max(chosen,1000/30);
+ // The weakest preset is already 50% resolution. A moving camera at 60 Hz
+ // spends CPU on frames the player cannot study; 30 Hz leaves twice the
+ // headroom per presented frame and still reads as continuous motion.
+ if(state.mapPanning===true&&(Number(state.renderScale)||1)<0.85)return Math.max(chosen,1000/30);
+ return chosen;
 }
 
 function performanceLabel(){
@@ -110,7 +115,13 @@ function gameLoop(timestamp){
    const deltaSeconds=Math.min(deltaTime,50)/1000;
    updateCamera(deltaSeconds);
    let simulationMs=0;
-   if(!state.isPaused&&!state.gameOver){
+   // The weak preset already draws at 50% resolution. While the camera is
+   // moving, hold the simulation for the same short settle window as the HUD:
+   // one simulation tick plus movement was an 86 ms spike at 4x, and a player
+   // cannot read simulation changes while dragging the map. It resumes on the
+   // settled frame.
+   const lowEndPan=state.mapPanning===true&&(Number(state.renderScale)||1)<0.85;
+   if(!state.isPaused&&!state.gameOver&&!lowEndPan){
     const simulationStarted=performance.now();
     if(hasPendingAnnualMaintenance()){
      // The year rollover is split into small deterministic slices. It does not
@@ -134,7 +145,12 @@ function gameLoop(timestamp){
      state.movementAccumulator+=deltaSeconds;
      const movementStep=1/30;
      let movementSteps=0;
-     while(state.movementAccumulator>=movementStep&&movementSteps<3){
+     // Three movement substeps in one presented frame were a 20 ms real-work
+     // simulation spike at 4x (86 ms on the proof). A panning camera only
+     // needs one; the remaining accumulator is clamped below and resumes at
+     // rest, so no villager or carrier loses a tick.
+     const movementLimit=state.mapPanning===true?1:3;
+     while(state.movementAccumulator>=movementStep&&movementSteps<movementLimit){
       // At 4x a whole movement step is ~0.30s, while both movers reject deltas
       // above 0.20s to keep collision resolution bounded. Subdivide instead of
       // dropping the update: otherwise retailers and carriers freeze at high
@@ -148,11 +164,12 @@ function gameLoop(timestamp){
       }
       state.movementAccumulator-=movementStep;movementSteps++;
      }
-     if(movementSteps===3)state.movementAccumulator=Math.min(state.movementAccumulator,movementStep);
+     if(movementSteps>=movementLimit)state.movementAccumulator=Math.min(state.movementAccumulator,movementStep);
     }
     simulationMs=performance.now()-simulationStarted;
    }
    state.lastSimulationMs=simulationMs;
+   if(lowEndPan)state.lastSimulationMs=0;
    flushPresentationEffects();
    // A modal covers the world and can itself contain large progressive panels.
    // Painting the hidden canvas on every frame competes with that DOM work on
@@ -166,7 +183,7 @@ function gameLoop(timestamp){
    // Looking into the frontier surveys a small patch. This is the endless
    // world's exploration gesture: no avatar exists, and the old map's set-piece
    // reveals still own every tile inside the founded rectangle.
-   if(!worldOccluded&&state.hasStarted&&!state.isPaused&&timestamp-(state.lastFrontierSurvey||0)>=240){
+   if(!worldOccluded&&state.hasStarted&&!state.isPaused&&state.mapPanning!==true&&timestamp-(state.lastFrontierSurvey||0)>=240){
     state.lastFrontierSurvey=timestamp;
     revealFrontierAroundCamera();
    }
@@ -202,7 +219,11 @@ function gameLoop(timestamp){
      state.terrainBuildThisFrame=0;
      drawWorld();
      state.lastWorldDrawMs=Math.max(0,performance.now()-drawStarted);
-     if(timestamp-state.lastUiRender>=1500){
+     // Do not rebuild the full HUD while the player is moving the map. A
+     // periodic 1.5 s UI rebuild landed inside the pan and cost a 100 ms frame
+     // on the 4x profile even when the world draw was only 7 ms. The settled
+     // frame refreshes every value.
+     if(state.mapPanning!==true&&timestamp-state.lastUiRender>=1500){
       const uiStarted=performance.now();
       renderUI();
       state.lastUiRenderMs=Math.max(0,performance.now()-uiStarted);
@@ -242,6 +263,8 @@ function gameLoop(timestamp){
        tick:Number(state.tick)||0,
        day:Number(state.dayOfYear)||0,season:Number(state.seasonIndex)||0,
        zoom:Math.round((Number(state.zoom)||0)*1000)/1000,
+       phases:state.lastWorldDrawPhases||null,
+       terrainPhases:state.lastTerrainPhases||null,
       });
      }
      samplePerformance(timestamp,deltaTime);

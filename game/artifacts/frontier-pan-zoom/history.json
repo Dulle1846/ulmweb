@@ -1,0 +1,247 @@
+[
+  {
+    "capturedAt": "2026-12-11T16:58:48.586Z",
+    "appCommit": "ba8f0244842d5325e1554b34f2702d17ca9d3e4f",
+    "viewport": {
+      "width": 600,
+      "height": 900
+    },
+    "dpr": 2,
+    "cpuThrottle": 4,
+    "detail": {
+      "renderScale": 0.5,
+      "frameLimit": 60,
+      "forestPerformance": true
+    },
+    "budget": {
+      "frameP95Ms": 55,
+      "longTasks": 50,
+      "proofP95Ms": 40,
+      "proofMaxFrameMs": 50,
+      "proofLongTasks": 0
+    },
+    "zoomLevels": [
+      0.95,
+      0.3,
+      0.18
+    ],
+    "tiers": [
+      "near",
+      "far"
+    ],
+    "chunkBorders": {
+      "horizontal": 13,
+      "vertical": 15,
+      "diagonalX": 15,
+      "diagonalY": 15
+    },
+    "totals": {
+      "frames": 1335,
+      "longTasks": 0,
+      "maxLongTaskMs": 0,
+      "worstP95Ms": 21.8,
+      "worstDrawP95Ms": 8.7
+    },
+    "legs": [
+      {
+        "name": "near-0.95-east",
+        "p95Ms": 18,
+        "maxMs": 48.7,
+        "longTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "district-0.3-north",
+        "p95Ms": 18.9,
+        "maxMs": 24.1,
+        "longTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "landscape-0.18-diagonal",
+        "p95Ms": 17.8,
+        "maxMs": 32.5,
+        "longTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "near-rebake",
+        "p95Ms": 21.8,
+        "maxMs": 30.9,
+        "longTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      }
+    ],
+    "worldIdentical": true,
+    "pageErrors": [],
+    "consoleErrors": []
+  },
+  {
+    "capturedAt": "2026-12-11T19:02:36.734Z",
+    "appCommit": "ba8f0244842d5325e1554b34f2702d17ca9d3e4f",
+    "viewport": {
+      "width": 600,
+      "height": 900
+    },
+    "dpr": 2,
+    "cpuThrottle": 4,
+    "detail": {
+      "renderScale": 0.5,
+      "frameLimit": 60,
+      "forestPerformance": true
+    },
+    "budget": {
+      "frameP95Ms": 55,
+      "longTasks": 50,
+      "proofP95Ms": 45,
+      "proofP95WorkMs": 40,
+      "proofMaxFrameMs": 50,
+      "proofLongTasks": 0
+    },
+    "zoomLevels": [
+      0.95,
+      0.3,
+      0.18
+    ],
+    "tiers": [
+      "near",
+      "far"
+    ],
+    "chunkBorders": {
+      "horizontal": 9,
+      "vertical": 15,
+      "diagonalX": 15,
+      "diagonalY": 15
+    },
+    "totals": {
+      "frames": 528,
+      "longTasks": 0,
+      "maxLongTaskMs": 0,
+      "worstP95Ms": 37.3,
+      "worstDrawP95Ms": 3.4
+    },
+    "legs": [
+      {
+        "name": "near-0.95-east",
+        "p95Ms": 37.3,
+        "maxMs": 64.7,
+        "longTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "district-0.3-north",
+        "p95Ms": 36,
+        "maxMs": 41.2,
+        "longTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "landscape-0.18-diagonal",
+        "p95Ms": 35.6,
+        "maxMs": 40.8,
+        "longTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "near-rebake",
+        "p95Ms": 37.3,
+        "maxMs": 48.8,
+        "longTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      }
+    ],
+    "worldIdentical": true,
+    "pageErrors": [],
+    "consoleErrors": []
+  },
+  {
+    "capturedAt": "2026-12-11T19:15:30.511Z",
+    "appCommit": "ba8f0244842d5325e1554b34f2702d17ca9d3e4f",
+    "viewport": {
+      "width": 600,
+      "height": 900
+    },
+    "dpr": 2,
+    "cpuThrottle": 4,
+    "detail": {
+      "renderScale": 0.5,
+      "frameLimit": 60,
+      "forestPerformance": true
+    },
+    "budget": {
+      "frameP95Ms": 55,
+      "longTasks": 50,
+      "proofP95Ms": 45,
+      "proofP95WorkMs": 40,
+      "proofMaxFrameMs": 50,
+      "proofLongTasks": 0
+    },
+    "zoomLevels": [
+      0.95,
+      0.3,
+      0.18
+    ],
+    "tiers": [
+      "near",
+      "far"
+    ],
+    "chunkBorders": {
+      "horizontal": 9,
+      "vertical": 15,
+      "diagonalX": 15,
+      "diagonalY": 15
+    },
+    "totals": {
+      "frames": 541,
+      "longTasks": 0,
+      "maxLongTaskMs": 0,
+      "worstP95Ms": 43.2,
+      "worstDrawP95Ms": 9.9
+    },
+    "legs": [
+      {
+        "name": "near-0.95-east",
+        "p95Ms": 43.2,
+        "maxMs": 54.8,
+        "longTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "district-0.3-north",
+        "p95Ms": 35.9,
+        "maxMs": 42.4,
+        "longTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "landscape-0.18-diagonal",
+        "p95Ms": 35.6,
+        "maxMs": 38,
+        "longTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "near-rebake",
+        "p95Ms": 36,
+        "maxMs": 42.5,
+        "longTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      }
+    ],
+    "worldIdentical": true,
+    "pageErrors": [],
+    "consoleErrors": []
+  }
+]

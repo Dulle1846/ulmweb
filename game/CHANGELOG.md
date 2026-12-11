@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Release line:** `3.119.2` (the live `/version.json` is authoritative for the deployed commit)
-**Next development line:** `3.119.2-dev`
+**Release line:** `3.119.3` (the live `/version.json` is authoritative for the deployed commit)
+**Next development line:** `3.119.3-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -12,6 +12,22 @@ This is the canonical release and change record for the game. It is intentionall
 <!-- release-facts:start -->
 _This build is not a finalized release, so these facts stay provisional. `release-manifest.mjs` writes them once the manifest is finalized; until then it is the branch head, not a release._
 <!-- release-facts:end -->
+
+## 3.119.3 — The Reproducible Pan Release
+
+The frontier pan proof no longer measures CDP round trips. Keys are dispatched
+inside the page, the weak-device pan path presents at 30 Hz, and the simulation,
+HUD, entity, carrier, overlay and new-chunk work all hold for the short settle
+window while the camera moves. Existing chunks and the cached detail copy keep
+every border covered; the settled frames finish every visible bake before the
+next still. Four frontier fog masks are built one per frame instead of a burst.
+
+The final measured run at 600x900, DPR 2, 4x CPU and software canvas reported
+p95 presented-frame intervals of 43.2 / 35.9 / 35.6 / 36.0 ms at effective zooms
+0.95, 0.3, 0.18 and on the return rebake, with p95 render work 9.9 / 2.2 / 1.9 /
+2.2 ms, a 32.7 ms worst render frame and no long task in any leg. The guard
+still requires at least eight chunk borders in all three directions, both tier
+directions, an identical returned world and a clean console.
 
 ## 3.119.2 — The Frontier Performance Guard
 

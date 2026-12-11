@@ -1498,7 +1498,18 @@ export function updateLogisticsMovement(deltaSeconds) {
 export function getCarriersForRender() {
     const city = ensureCityState();
     if (!city.enabled) return EMPTY_CARRIERS;
-    return city.logistics.carriers;
+    // A cancelled or completed job normally removes its carrier, but a save,
+    // a retarget failure or an interrupted recovery can leave an orphan in the
+    // array. Drawing every orphan made the carrier pass walk the whole history
+    // with a forest-sight check per carrier (111 ms at 4x CPU late in a run).
+    // Only carriers still owned by an active job are visible; the simulation
+    // still owns and repairs orphan entries elsewhere.
+    const activeIds = new Set();
+    for (const job of city.logistics.jobs) {
+        if (isActive(job) && job.carrierId) activeIds.add(job.carrierId);
+    }
+    if (!activeIds.size) return EMPTY_CARRIERS;
+    return city.logistics.carriers.filter(carrier => activeIds.has(carrier.id));
 }
 const EMPTY_CARRIERS = Object.freeze([]);
 

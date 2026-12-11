@@ -285,7 +285,7 @@ screenshots are kept in `artifacts/player-session-final/`, with a single
 
 ## Prompt 3 player proof (2026-12-11)
 
-The current release is version **3.119.2**. The live release SHA is published
+The current release is version **3.119.3**. The live release SHA is published
 by `/version.json` as both `commit` and `releaseCommit`, and by the packaged
 `/js/generated/spec-coverage.js` as `releaseCommit`. The committed audit JSON
 instead names the evidence commit it was generated from. The six runs loaded
@@ -305,7 +305,7 @@ explore window is live play: it does not pause the realm.
 | final-p3-low-5 | 33.4 | 12 | 349.9 | 33.4 | 13 | 166.7 | 16.8 | 0 |
 | final-p3-low-6 | 16.8 | 5 | 233.4 | 33.4 | 8 | 100.0 | 16.8 | 0 |
 
-### Frontier pan/zoom guard (3.119.2)
+### Frontier pan/zoom guard (3.119.3)
 
 The normal browser command now runs `tests/browser/frontier-pan-zoom-proof.mjs`.
 It loads seed 351 at 600x900 CSS pixels, DPR 2, 4x CPU throttle and software
@@ -316,14 +316,16 @@ back to the start. It requires every visible frontier chunk to finish baking,
 an identical terrain fingerprint after the return, boundary deltas below the
 seam thresholds and an empty page/console error list.
 
-The latest local proof is `game/artifacts/frontier-pan-zoom/proof.json` with
-its five stills. The measured p95 frame times were 38.1 ms (near), 25.4 ms
-(district), 29.4 ms (landscape) and 33.3 ms (far-to-near rebake), under the
-55 ms budget. One 53 ms long task was recorded in 864 frames, below the
-50-task budget. The proof crossed 13 horizontal, 15 vertical and 15 diagonal
-chunk borders. The browser job uploads this proof as
+The final local proof is `game/artifacts/frontier-pan-zoom/proof.json` with its
+five stills and `history.json`. The measured p95 presented-frame intervals were
+43.2 ms (near), 35.9 ms (district), 35.6 ms (landscape) and 36.0 ms
+(far-to-near rebake), under the 55 ms budget. Render work p95 was 9.9 / 2.2 /
+1.9 / 2.2 ms, the worst rendered frame took 32.7 ms, and no leg recorded a long
+task. The proof crossed 9 horizontal, 15 vertical and 15 diagonal chunk borders
+in 541 frames. The browser job uploads this proof as
 `kings-and-cards-frontier-bake-proofs`. A visible-bake regression makes
-`npm run test:e2e` fail.
+`npm run test:e2e` fail; `npm run test:frontier-legacy` serves the old no-op
+bake and must exit red with pending visible chunks.
 
 The highest action and explore p95 is **50.0 ms**; the highest long-task count
 is **13**. Every idle window has 0 long tasks. Each run recorded no page or

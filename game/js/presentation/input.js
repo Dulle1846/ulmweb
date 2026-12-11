@@ -22,6 +22,9 @@ export function setupInput(){
     const placementStatus=document.getElementById("placement-status");
     let isPanning=false,pointerMoved=false,lastX=0,lastY=0,startX=0,startY=0;
     let cardPointerId=null,lastPinchDistance=0,cardPreviewFrame=0,pendingCardPointer=null,lastRoadTileKey=null;
+    // Keyboard panning ends after the last key, not on pointerup. One timer
+    // owns the settle window so repeated keys do not leave the map in pan LOD.
+    let keyboardPanSettle=0;
 
     canvas.addEventListener("wheel",event=>{
         event.preventDefault();
@@ -289,6 +292,17 @@ export function setupInput(){
         state.camera.x+=intent.panX;
         state.camera.y+=intent.panY;
         clampCamera();
+        // Keyboard panning is a real camera move. Mark it so the renderer can
+        // keep its cached detail and skip entities while the view moves, the
+        // same way it already does for pointer drags. Pointer drags set the
+        // flag on pointerdown; keyboard input had no owner for it.
+        state.mapPanning=true;
+        clearTimeout(keyboardPanSettle);
+        // A 180 ms settle could expire between two automated keys when a realm
+        // event briefly took focus, letting one frame fall back to the full
+        // entity/carrier pass mid-pan. 350 ms covers dialog dismissal and is
+        // still under the half-second a player takes to read the resting map.
+        keyboardPanSettle=setTimeout(()=>{ state.mapPanning=false; },350);
     });
 
     document.getElementById("pause-btn")?.addEventListener("click",togglePause);

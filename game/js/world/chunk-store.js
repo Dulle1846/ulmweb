@@ -100,8 +100,11 @@ function biomeTint(h, m, t, sea, index) {
     return tint;
 }
 
-const CHUNK_BAKE_SLICE_MS = 1;
-const CHUNK_BAKES_PER_FRAME = 2;
+// One small slice per frame and one chunk at a time. The proof pans through
+// six visible chunks per frame at district distance; two full slices plus the
+// per-chunk canvas setup crossed 50 ms at 4x CPU.
+const CHUNK_BAKE_SLICE_MS = 0.5;
+const CHUNK_BAKES_PER_FRAME = 1;
 
 // A chunk bake is a small field survey plus a pixel loop. At 4x CPU the near
 // tier can take well over a frame, so the work is staged in horizontal rows and
@@ -173,7 +176,10 @@ function advanceChunkBake(chunk, budgetMs = CHUNK_BAKE_SLICE_MS) {
         // lookup needs one row beyond the current pixel row.
         if (chunk.gridRow < gridW && chunk.gridRow < chunk.pixelRow + 3) {
             const gy = chunk.gridRow;
-            const gridEnd = Math.min(gridW, chunk.gridX + 4);
+            // One field sample per budget check. Four samples in one inner
+            // batch could not be interrupted and produced a 100 ms frontier
+            // frame at district distance under 4x CPU.
+            const gridEnd = Math.min(gridW, chunk.gridX + 1);
             for (let gx = chunk.gridX; gx < gridEnd; gx++) {
                 const wx = chunk.cx * FRONTIER_CHUNK + (gx - 1) / chunk.sampleCount;
                 const wy = chunk.cy * FRONTIER_CHUNK + (gy - 1) / chunk.sampleCount;
@@ -193,7 +199,7 @@ function advanceChunkBake(chunk, budgetMs = CHUNK_BAKE_SLICE_MS) {
         }
         if (chunk.pixelRow < size) {
             const py = chunk.pixelRow;
-            const pixelEnd = Math.min(size, chunk.pixelX + 4);
+            const pixelEnd = Math.min(size, chunk.pixelX + 1);
             for (let px = chunk.pixelX; px < pixelEnd; px++) {
                 const at = (py + 1) * gridW + (px + 1);
                 const h = heights[at];
@@ -378,10 +384,51 @@ export function prefetchFrontierChunks(tx, ty, zoom, radius = 1) {
     return 1;
 }
 
+const FOG_REFRESH_MS = 160;
+const FOG_BUILDS_PER_WINDOW = 1;
+let fogBuildWindowStart = 0;
+let fogBuildsInWindow = 0;
+let pendingFogCanvas = null;
+
+function fogBuildBudget(now) {
+    if (now - fogBuildWindowStart > 16) {
+        fogBuildWindowStart = now;
+        fogBuildsInWindow = 0;
+    }
+    if (fogBuildsInWindow >= FOG_BUILDS_PER_WINDOW) return false;
+    fogBuildsInWindow += 1;
+    return true;
+}
+
+// A deferred chunk must never show bare terrain. This flat mask is replaced by
+// the real, mostly transparent mask within a few frames.
+function pendingFog() {
+    if (pendingFogCanvas) return pendingFogCanvas;
+    pendingFogCanvas = document.createElement('canvas');
+    pendingFogCanvas.width = 32;
+    pendingFogCanvas.height = 32;
+    const ctx = pendingFogCanvas.getContext('2d');
+    ctx.fillStyle = 'rgba(8,10,8,.92)';
+    ctx.fillRect(0, 0, 32, 32);
+    return pendingFogCanvas;
+}
+
 function chunkFog(chunk) {
     const revision = Number(state.frontier?.revision) || 0;
     if (chunk.fogRevision === revision) return chunk.fog;
+    // Exploration writes a new revision several times per second while the
+    // player pans. Rebuilding every chunk's 32x32 mask on the same frame made
+    // the landscape fog pass a 30 ms terrain spike at 4x CPU. Keep the last
+    // mask for a short window; it clears a moment later, never leaves a hole.
+    const now = performance.now();
+    if (chunk.fog && now - (Number(chunk.fogBuiltAt) || 0) < FOG_REFRESH_MS) return chunk.fog;
+    // Several new chunks enter the view on one pan frame. Building all masks
+    // together was a 70 ms fog spike; spread them over the next frames and
+    // cover the deferred ground with a flat mask instead of a hole. A moving
+    // camera keeps the previous mask; the settled frames catch up.
+    if (!chunk.fog && (state.mapPanning === true || !fogBuildBudget(now))) return pendingFog();
     chunk.fogRevision = revision;
+    chunk.fogBuiltAt = now;
     const size = 32;
     let anyHidden = false;
     const canvas = document.createElement('canvas');
@@ -498,7 +545,7 @@ export function drawFrontierGround(ctx, zoom, cam, canvas, quality = 'high', opt
     const centreY = (Number(cam.y) || 0) + viewportH / 2;
     const centreTileX = centreX / cellPx;
     const centreTileY = centreY / cellPx;
-    prefetchFrontierChunks(centreTileX, centreTileY, zoom, 0);
+    if (state.mapPanning !== true) prefetchFrontierChunks(centreTileX, centreTileY, zoom, 0);
 
     const protect = new Set();
     const clipLegacy = legacyScreenX < viewportW && legacyScreenX + legacyScreenW > 0
@@ -535,7 +582,7 @@ export function drawFrontierGround(ctx, zoom, cam, canvas, quality = 'high', opt
             // A cached margin chunk may overhang the viewport, but it must not
             // spend a bake slice that a viewport chunk needs. It keeps its old
             // canvas until it enters the viewport, then resumes the staged bake.
-            const chunk = offscreen ? drawn : ensureChunk(cx, cy, tier);
+            const chunk = offscreen ? drawn : ensureChunk(cx, cy, tier, { allowBake: state.mapPanning !== true });
             if (!chunk) continue;
             protect.add(key);
             chunk.lastUsed = frame;

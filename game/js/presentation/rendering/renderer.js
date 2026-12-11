@@ -310,6 +310,17 @@ function drawHazardOverlay(ctx, zoom, camera, canvas) {
 
 export function drawWorld() {
     const { ctx, canvas, camera, zoom, tick } = state;
+    // The low-end proof enables this bounded breakdown. It adds one
+    // performance.now() read per named pass and allocates only while a probe is
+    // active, so a shipped frame keeps its old path.
+    const phaseProbe = state.performanceProbe?.breakdown ? {} : null;
+    let phaseMark = phaseProbe ? performance.now() : 0;
+    const phase = name => {
+        if (!phaseProbe) return;
+        const now = performance.now();
+        phaseProbe[name] = Math.round((now - phaseMark) * 10) / 10;
+        phaseMark = now;
+    };
     if (state.hazardTerrainDirty) refreshHazardTerrainBake();
     const seasonIndex = Number(state.seasonIndex) || 0;
     const seasonName = ["spring", "summer", "autumn", "winter"][seasonIndex] || "summer";
@@ -326,21 +337,30 @@ export function drawWorld() {
 
     // ── Terrain ──────────────────────────────────────────────
     drawTerrain(ctx);
+    phase("terrain");
     // The atlas sheet sits on the shipped bake, above terrain detail and below
     // every road, field and entity. Canvas mode reuses a cached plate layer;
     // WebGL mode draws one cropped plate.
     drawTabletopFinish(ctx, canvas, camera, zoom);
+    phase("tabletop");
     drawRoadNetwork(ctx,zoom,camera,canvas);
+    phase("roads");
     drawFieldPatches(ctx,zoom,camera,canvas);
+    phase("fields");
     drawMapLayer(ctx,zoom,camera,canvas);
+    phase("mapLayer");
     drawForesterStewardshipOverlay(ctx,zoom,camera,canvas);
+    phase("stewardship");
     drawHazardTerrainMarks(ctx,zoom,camera,canvas,false);
     drawHazardOverlay(ctx,zoom,camera,canvas);
+    phase("hazards");
     drawLogisticsRoutes(ctx,zoom,camera,canvas);
+    phase("logistics");
     // 1.6.6: moving highlights over the real derived hydrology grid. The wash
     // itself stays cached; only a viewport-bounded sample of water cells is
     // painted live.
     drawWaterMotion(ctx, canvas, camera, zoom, opticalTime, opticalBudget);
+    phase("waterMotion");
 
     // ── Entities (sorted by Y for pseudo-depth) ──────────
     // A player is panning or zooming the map. Units and buildings are static
@@ -362,7 +382,7 @@ export function drawWorld() {
     // still drawn at the live zoom.
     const cacheKey=[state.entities.length,state.forestVisualRevision||0,state.terrainVersion||0,Math.floor(camera.x/(CELL*2)),Math.floor(camera.y/(CELL*2)),canvas.width,canvas.height,state.zoomLevel].join(":");
     const now=performance.now();
-    if(!mapZoomLod&&(now>=visibleEntitiesUntil||cacheKey!==visibleEntitiesKey)){
+    if(!mapZoomLod&&state.mapPanning!==true&&(now>=visibleEntitiesUntil||cacheKey!==visibleEntitiesKey)){
         visibleEntitiesKey=cacheKey;visibleEntitiesUntil=now+100;
         visibleEntitiesCache=state.entities.filter(e=>{
             if(e.dead)return false;
@@ -374,6 +394,7 @@ export function drawWorld() {
             return isForestSightVisible(e.x,e.y);
         }).sort((a,b)=>a.y-b.y);
     }
+    phase("entityFilter");
     // The per-frame entity-shadow counter is read by the optical proof. One
     // integer reset per frame makes a dropped sun shadow visible to a test
     // instead of silently disappearing from the composed canvas.
@@ -389,16 +410,22 @@ export function drawWorld() {
                 drawEntity(ctx, entity, tick, zoom, camera);
             }
         });
+        phase("entityDraw");
         drawConstructionSites(ctx,zoom,camera,canvas);
+        phase("construction");
         drawCarriers(ctx,zoom,camera,canvas);
+        phase("carriers");
     }
+    phase("entities");
     // The tide is painted above the terrain and below particles. It is a
     // bounded read of saved bands and scars, never a second source of state.
     drawGoblinTide(ctx, canvas, camera, zoom, tick);
+    phase("tide");
     // Named rare landmarks sit above the map and units, below weather. The
     // label is the player-facing identity of the rare face, not a second
     // simulation state; it reads the same seeded region the terrain uses.
     drawFrontierRareLabels(ctx, zoom, camera, canvas);
+    phase("rareLabels");
 
     // ── Card placement preview ───────────────────────────────
     if (!state.cardPreview || isForestSightVisible(state.cardPreview.tx + 0.5, state.cardPreview.ty + 0.5)) {
@@ -440,11 +467,13 @@ export function drawWorld() {
 
     ctx.globalAlpha = 1;
     ctx.textAlign = "left";
+    phase("particles");
 
     // This screen-space wall is atmosphere only. Entities behind a dense stand
     // were already removed from visibleEntitiesCache above; the wall still
     // tints the reduced sight below daily light and weather.
     drawForestVisibility(ctx, canvas, camera, zoom);
+    phase("forestVisibility");
 
     // 1.6.8: the far edge of the view is hazier than the centre. The effect is
     // a continuous function of zoom, so crossing a zoom tier cannot pop it.
@@ -483,6 +512,8 @@ export function drawWorld() {
     drawFogBanks(ctx, canvas, opticalTime, opticalBudget);
     // Screen-space weather sits above the map but below the vignette.
     drawWeatherOverlay(ctx, canvas);
+    phase("atmosphere");
+    if (phaseProbe) state.lastWorldDrawPhases = phaseProbe;
 }
 
 function drawRoadNetwork(ctx,zoom,camera,canvas){
@@ -1209,13 +1240,17 @@ function drawLogisticsRoutes(ctx,zoom,camera,canvas){
 }
 function drawCarriers(ctx,zoom,camera,canvas){
     if(zoom<.45)return;
+    if(state.mapPanning===true)return;
     let carriers;
     try{carriers=getCarriersForRender();}catch{return;}
     const now=performance.now();
     if(now>=visibleCarrierIdsUntil){
-        visibleCarrierIdsUntil=now+100;
-        visibleCarrierIdsCache=new Set(carriers
-            .filter(carrier=>isForestSightVisible(carrier.x,carrier.y))
+        visibleCarrierIdsUntil=now+250;
+        // A carrier is a small moving dot. On the weak profile the per-carrier
+        // forest DDA cost more than the dot itself; the shipped forest preset
+        // keeps carriers visible above the canopy instead.
+        const checkCanopy=!(state.forestPerformance&&Number(state.renderScale)<0.75);
+        visibleCarrierIdsCache=new Set((checkCanopy?carriers.filter(carrier=>isForestSightVisible(carrier.x,carrier.y)):carriers)
             .map(carrier=>carrier.id));
     }
     const tile=CELL*zoom;

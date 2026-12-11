@@ -291,6 +291,17 @@ export function drawTerrain(ctx) {
     const zoom = state.zoom;
     const cam = state.camera;
     const canvas = state.canvas;
+    // The low-end proof reads named terrain passes. This is a diagnostic only:
+    // no extra work runs when the probe is off.
+    const terrainProbe = state.performanceProbe?.breakdown ? {} : null;
+    state.lastTerrainPhases = terrainProbe;
+    let terrainMark = terrainProbe ? performance.now() : 0;
+    const terrainPhase = name => {
+        if (!terrainProbe) return;
+        const now = performance.now();
+        terrainProbe[name] = Math.round((now - terrainMark) * 10) / 10;
+        terrainMark = now;
+    };
     const mode = state.terrainRenderer === "canvas"
         ? "canvas"
         : state.terrainRenderer === "webgl"
@@ -311,6 +322,7 @@ export function drawTerrain(ctx) {
         // The seamless frontier belongs under the fog and over the legacy
         // terrain quad. It never paints inside the founded rectangle.
         drawFrontierGround(ctx, zoom, cam, canvas, "high", { fog: false });
+        terrainPhase("frontier");
         drawFogOfWar(ctx, zoom, cam, canvas);
         // Trees exist at every zoom level. The overlay is cached and keeps its
         // old raster transformed while the camera moves, then re-rasterises at
@@ -343,7 +355,9 @@ export function drawTerrain(ctx) {
         || cam.y + canvas.height > worldH() * CELL * zoom
     );
     if (drawCachedDecorations(ctx, zoom, cam, canvas)) {
+        terrainPhase("cachedDecorations");
         drawFrontierGround(ctx, zoom, cam, canvas, "high", { fog: false });
+        terrainPhase("frontier");
         if (viewsFrontier) {
             // The same tree, understorey, rock and shore pass that authored the
             // start region is rasterised for explored frontier tiles. In Canvas
@@ -351,8 +365,10 @@ export function drawTerrain(ctx) {
             // inside the edge still overhang the new ground, and skips the rest
             // of the rectangle the DOM layer already owns.
             drawOverlayDecorations(ctx, zoom, cam, canvas);
+            terrainPhase("overlay");
             // Frontier fog goes above the canopy, exactly like legacy fog.
             drawFrontierFog(ctx, zoom, cam, canvas);
+            terrainPhase("frontierFog");
         }
         drawGrasslandWindOverlay(ctx, zoom, cam, canvas);
         drawSpecialBiomeOverlay(ctx, zoom, cam, canvas);
@@ -364,7 +380,9 @@ export function drawTerrain(ctx) {
     }
     if (state.terrainCanvasEl) state.terrainCanvasEl.style.opacity = "0";
     drawBakedGround(ctx, zoom, cam, canvas);
+    terrainPhase("bakedGround");
     drawFrontierGround(ctx, zoom, cam, canvas, "high", { fog: false });
+    terrainPhase("frontier");
     if (viewsFrontier) {
         drawOverlayDecorations(ctx, zoom, cam, canvas);
     }
@@ -1204,6 +1222,15 @@ function drawCachedOverlay(ctx, zoom, cam, canvas, renderScale) {
 }
 
 function drawOverlayDecorations(ctx, zoom, cam, canvas) {
+    // A moving camera keeps the old canopy raster. Starting or finishing a
+    // build during a pan puts a full-canvas composite inside the measured
+    // frame; the same raster remains correct while it is transformed.
+    if (state.mapPanning === true) {
+        // The main canvas already carries the cached detail copy. Redrawing the
+        // full canopy overlay each pan frame added 5-20 ms at 4x and was the
+        // last source of a >50 ms draw; the settled frame redraws it once.
+        return;
+    }
     if (!overlayCanvas || overlayCanvas.width !== canvas.width || overlayCanvas.height !== canvas.height) {
         overlayCanvas = document.createElement("canvas");
         overlayCanvas.width = Math.max(1, canvas.width);
@@ -1563,7 +1590,19 @@ function drawPreviousDetailLayer(ctx, zoom, cam, canvas) {
     if (surface) {
         const transformValue = `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`;
         if (surface.style.transformOrigin !== "0 0") surface.style.transformOrigin = "0 0";
-        if (surface.style.transform !== transformValue) surface.style.transform = transformValue;
+        // Updating a 600x900 compositor layer every key press blocked the
+        // software rasteriser for up to 300 ms on the 4x profile. During a
+        // moving pan the main canvas already carries the fallback detail copy;
+        // position the DOM layer once at rest, when the sliced rebuild starts.
+        if (state.mapPanning !== true && surface.style.transform !== transformValue) {
+            surface.style.transform = transformValue;
+        }
+        // The game canvas already carries the cached detail copy during the
+        // move. Fading the large underlying layer out removes it from the
+        // software compositor without the one-frame visibility commit that
+        // crossed the long-task line at the start of the first pan.
+        const opacity = state.mapPanning === true ? "0" : "1";
+        if (surface.style.opacity !== opacity) surface.style.opacity = opacity;
         if (surface.style.opacity !== "1") surface.style.opacity = "1";
         // A moving raster has a hard rectangle edge where the newly exposed
         // baked strip begins. Feather that edge so a pan does not draw a
@@ -1579,6 +1618,12 @@ function drawPreviousDetailLayer(ctx, zoom, cam, canvas) {
 }
 
 function drawCachedDecorations(ctx, zoom, cam, canvas) {
+    // The moving-pan guard hides the DOM terrain layer from the compositor.
+    // Restore it on the first settled frame, whichever detail path follows.
+    if (state.mapPanning !== true && state.terrainCanvasEl
+        && state.terrainCanvasEl.style.opacity === "0") {
+        state.terrainCanvasEl.style.opacity = "1";
+    }
     const surfaceCtx = ensureTerrainSurface(canvas);
     if (!surfaceCtx) return false;
 
@@ -1608,6 +1653,13 @@ function drawCachedDecorations(ctx, zoom, cam, canvas) {
     // 60-130 ms frames on the 4x phone profile. The rebuild resumes when the
     // realm does, and the old raster still shows every tree and shore.
     if (state.isPaused && detailState) return drawPreviousDetailLayer(ctx, zoom, cam, canvas);
+    // Keyboard and pointer pans share the same moving-camera window. Do not
+    // start a sliced rebuild while the view is moving: a long frame can look
+    // "settled" to a time-only test, and the finish composite then lands in the
+    // middle of a pan as a 100 ms task. The old raster still covers the view.
+    if (state.mapPanning === true) {
+        return detailState ? drawPreviousDetailLayer(ctx, zoom, cam, canvas) : false;
+    }
 
     // Resume or abandon the staged layer before deciding whether a new one is
     // needed. A changed camera, content key or surface can never be mixed into
@@ -1717,7 +1769,19 @@ function drawDetailLayerGaps(ctx, zoom, cam, canvas, transform) {
     // below must not be applied in that case: its interior was exactly the
     // rectangle left transparent by the hidden layer (a dark band after every
     // zoom or camera jump). Paint the underlay edge-to-edge instead.
-    const lowCoverage = Boolean(detailBuild) && (coverage < 0.25 || rect.width <= 0 || rect.height <= 0);
+    // A moving camera can leave most of the old raster off-screen. Do not
+    // re-bake the full viewport on every pan frame to fill that area: at 4x
+    // CPU that was the remaining 49 ms draw spike. Keep the cached quarter-size
+    // copy of the old raster on screen until the sliced rebuild swaps in the
+    // exact view. Only a cold start without any raster needs the ground bake.
+    // A completed old raster always covers the transition. Blit its quarter-
+    // size copy before the rectangle checks so a camera jump cannot expose an
+    // empty canvas even when the old layer is completely off-screen.
+    if (detailBuild && detailCanvas
+        && (coverage < 0.25 || rect.width <= 0 || rect.height <= 0)
+        && paintGapDetail(ctx, canvas)) return;
+    const lowCoverage = Boolean(detailBuild) && !detailCanvas
+        && (coverage < 0.25 || rect.width <= 0 || rect.height <= 0);
     if (lowCoverage && paintGapDetail(ctx, canvas)) return;
     if (lowCoverage) {
         const signature = [
