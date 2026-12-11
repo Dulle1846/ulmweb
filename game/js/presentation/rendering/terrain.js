@@ -685,6 +685,9 @@ const DETAIL_BUILD_FRAME_MS = 3;
 // in a detail rebuild. Paint the ground in narrow horizontal bands so a
 // software canvas never has to scale a whole viewport in one task.
 const DETAIL_SETUP_BAND_PX = 16;
+// The staged-to-visible copy is also banded. A full 1200x1800 drawImage was
+// the last 66 ms settle frame on the 4x software profile.
+const DETAIL_COPY_BAND_PX = 64;
 // Terrain content changes (exploration, forest growth, roads, seasons) can
 // arrive many times per second. Aborting an in-progress multi-frame build on
 // every content-key change starves the cache forever: the detail layer never
@@ -909,6 +912,7 @@ function beginDetailBuild(zoom, cam, canvas, key, worldKey, surfaceCtx = null) {
         grainDone: false,
         inkCursor: { x: null, y: null },
         inkDone: false,
+        copyY: null,
         visible,
         // The visible cold start used to scale the whole viewport in one
         // task, which is a >50 ms long task on the matrix profile. Paint its
@@ -971,22 +975,35 @@ function finishDetailBuild(surfaceCtx) {
     if (!build) return false;
     const finishStart = performance.now();
     if (!build.visible) {
-        // Decorations may leave the staging context at the forest fade alpha.
-        // Fog is an exploration mask, not authored detail: compose it at full
-        // opacity without resetting the context (reset would clear the bitmap).
-        if (!build.fogDuringBase) {
-            build.stagingCtx.save();
-            build.stagingCtx.globalAlpha = 1;
-            drawFogOfWar(build.stagingCtx, build.zoom, { x: build.camX, y: build.camY }, {
-                width: build.width, height: build.height,
-            });
-            build.stagingCtx.restore();
+        if (build.copyY === null || build.copyY === undefined) {
+            // Decorations may leave the staging context at the forest fade
+            // alpha. Fog is an exploration mask, not authored detail: compose
+            // it at full opacity without clearing the staging bitmap.
+            if (!build.fogDuringBase) {
+                build.stagingCtx.save();
+                build.stagingCtx.globalAlpha = 1;
+                drawFogOfWar(build.stagingCtx, build.zoom, { x: build.camX, y: build.camY }, {
+                    width: build.width, height: build.height,
+                });
+                build.stagingCtx.restore();
+            }
+            // Composite at full alpha over a cleared surface. Copy horizontal
+            // bands so a 2 MP software blit never becomes one 66 ms task.
+            resetCanvasDrawState(surfaceCtx);
+            surfaceCtx.clearRect(0, 0, detailCanvas.width, detailCanvas.height);
+            build.copyY = 0;
         }
-        // Composite at full alpha over a cleared surface. Neither the reused
-        // surface nor the staging bake may leak a stale fade into this copy.
-        resetCanvasDrawState(surfaceCtx);
-        surfaceCtx.clearRect(0, 0, detailCanvas.width, detailCanvas.height);
-        surfaceCtx.drawImage(build.staging, 0, 0);
+        const top = build.copyY;
+        const bottom = Math.min(build.height, top + DETAIL_COPY_BAND_PX);
+        surfaceCtx.drawImage(build.staging, 0, top, build.width, bottom - top,
+            0, top, build.width, bottom - top);
+        build.copyY = bottom;
+        if (bottom < build.height) {
+            const copyMs = performance.now() - finishStart;
+            build.workMs += copyMs;
+            state.terrainBuildThisFrame = copyMs;
+            return false;
+        }
     }
     const finishMs = performance.now() - finishStart;
     build.workMs += finishMs;
