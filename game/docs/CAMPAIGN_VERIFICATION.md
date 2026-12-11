@@ -322,11 +322,12 @@ passes **3/3**.
 
 `npm run verify:evidence` passes against the same head with **6** runs, the
 55 ms / 50 task budget and all citations resolving. The gate also checks that
-`summary.auditedCommit` and its totals match the generated spec audit. `npm test`
-passes **2,119/2,119** tests with **0** failures; the syntax check covers 285
-source files and 292 referenced UI ids. The generated audit files are committed
-with this evidence record (`1f12182`). They do not change the runtime or the six
-measured runs.
+`summary.auditedCommit` and its totals match the generated spec audit. On the
+live tree, `npm test` passes **2,117/2,117** tests with **0** failures; the syntax
+check covers 285 source files and 292 referenced UI ids. After the gate guard
+added two negative fixtures, the final evidence head passes **2,119/2,119**.
+The generated audit files are committed with this evidence record (`1f12182`).
+They do not change the runtime or the six measured runs.
 
 ### Rare landmarks
 

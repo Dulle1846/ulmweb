@@ -28,6 +28,14 @@
       "result": "pass"
     },
     "suite": {
+      "commit": "6d74261067171ba76532e0635cefb6be3b64d8ef",
+      "tests": 2117,
+      "pass": 2117,
+      "fail": 0,
+      "result": "pass"
+    },
+    "recordSuite": {
+      "commit": "42a34af54fcb36c9289343669dc749af6d7a5d0f",
       "tests": 2119,
       "pass": 2119,
       "fail": 0,
