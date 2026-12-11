@@ -282,3 +282,12 @@ The earlier deployed build at `046281ee` reported four long tasks up to 79 ms;
 that evidence led to the stock split. The six final-commit runs and all
 screenshots are kept in `artifacts/player-session-final/`, with a single
 `artifacts/player-session-final/summary.json` index.
+
+## Prompt 3 player proof (2026-12-11)
+
+The live 600x900 player proof for the endless frontier is kept in
+`artifacts/p3-boundary-1.png`, `artifacts/p3-boundary-2.png`,
+`artifacts/p3-active-debug.png` and `artifacts/p3-rare-great-wonder-2.png`.
+The boundary stills show no visible chunk seam. The rare still shows the
+great-wonder face at full strength. The runtime commit is **e920bb7**; the
+served hash is reported by `/version.json` on both hosts.
