@@ -77,6 +77,14 @@ function footprintFor(card){
     const scale=Number.isFinite(card.sizeMultiplier)?Math.max(0.25,Math.min(6,card.sizeMultiplier)):1;
     return {w:base.w*scale,h:base.h*scale};
 }
+function isInsideRealmBounds(tx,ty){
+    // The endless world draws far past the founded realm, so a tile can be
+    // perfectly dry and still refuse a card. Say which of the two it is: the
+    // player who panned into the frontier was being told "try dry land" for
+    // ground that will never accept a card.
+    const w=Number(state.worldW)||WORLD_WIDTH,h=Number(state.worldH)||WORLD_HEIGHT;
+    return tx>=0&&ty>=0&&tx<w&&ty<h;
+}
 function hasBuildableTerrain(tx,ty,card){
     const size=footprintFor(card);
     const left=tx+0.5-size.w/2,right=tx+0.5+size.w/2,top=ty+0.5-size.h/2,bottom=ty+0.5+size.h/2;
@@ -91,7 +99,7 @@ export function getCardPlacementPreview(tx,ty){
     const card=state.currentCard;if(!card||!Number.isInteger(tx)||!Number.isInteger(ty))return null;
     const size=footprintFor(card),terrainValid=hasBuildableTerrain(tx,ty,card);
     const occupied=card.kind==="effect"?false:buildingOverlaps(tx,ty,card.type,card.sizeMultiplier||1),affordable=canAfford(card);
-    let reason=null;if(!terrainValid)reason="INVALID TERRAIN";else if(occupied)reason="SPACE OCCUPIED";else if(!affordable)reason="CANNOT AFFORD";
+    let reason=null;if(!isInsideRealmBounds(tx,ty))reason="OUTSIDE REALM";else if(!terrainValid)reason="INVALID TERRAIN";else if(occupied)reason="SPACE OCCUPIED";else if(!affordable)reason="CANNOT AFFORD";
     if(!reason&&card.kind==="building"){
         const suitability=siteSuitability(card.type,tx,ty);
         if(!suitability.ok)reason=suitability.reason;
@@ -107,6 +115,7 @@ export function getCardPlacementPreview(tx,ty){
 const NEARBY_CARD_RADIUS=12;
 export function cardPlacementReasonText(reason){
     if(reason==="SPACE OCCUPIED")return "NO ROOM HERE · USE OPEN GROUND";
+    if(reason==="OUTSIDE REALM")return "THAT GROUND IS OUTSIDE YOUR REALM · RETURN TO THE SETTLEMENT";
     if(reason==="INVALID TERRAIN")return "THIS GROUND CANNOT TAKE THE CARD · TRY DRY LAND";
     if(reason==="CANNOT AFFORD")return "THE TREASURY CANNOT PAY FOR THIS CARD";
     return reason||"CANNOT BUILD HERE";
