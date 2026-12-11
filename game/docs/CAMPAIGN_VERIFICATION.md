@@ -285,10 +285,11 @@ screenshots are kept in `artifacts/player-session-final/`, with a single
 
 ## Prompt 3 player proof (2026-12-11)
 
-The live release commit is **6d74261** (`6d74261067171ba76532e0635cefb6be3b64d8ef`).
-The six runs loaded the canonical host at **00cd36b** (`00cd36b7e9e56a5e55430bb79f84e97583cc4821`),
-the last measured runtime before the comment-only release marker; the two trees
-share the same source hash. Both hosts serve `6d74261`. The runs use
+The live release commit is **6c8f18c** (`6c8f18c967aaabf0d0fcda7de887107f117ef3f3`), version
+**3.118.0**. The six runs loaded the canonical host at **00cd36b**
+(`00cd36b7e9e56a5e55430bb79f84e97583cc4821`), before the release-metadata
+changes; gameplay and the measured source tree are unchanged. Both hosts serve
+`6c8f18c`. The runs use
 600x900 CSS pixels, DPR 2, a 4x CPU throttle and the shipped **low** detail
 profile, the low-end path. The budget is 55 ms p95 and 50 long tasks. The
 explore window is live play: it does not pause the realm.
@@ -314,20 +315,21 @@ window stills are
 
 ### Audit of the live tree
 
-`npm run spec:audit` was regenerated against the live tree at **6d74261**:
+`npm run spec:audit` was regenerated against the live tree at **6c8f18c**:
 **1,886 of 1,886** spec items implemented, **0 open**, across **53** sections.
-The generated files name base commit `6d74261...` with source state
-`committed-tree` and source hash `635f8e36...`. The focused spec-audit test
-passes **3/3**.
+The generated files name base commit `6c8f18c...` with source state
+`committed-tree` and source hash `63377af8...`. The runtime build stamps the
+packaged module with the same commit and source hash. The focused spec-audit
+test passes **3/3**.
 
 `npm run verify:evidence` passes against the same head with **6** runs, the
 55 ms / 50 task budget and all citations resolving. The gate also checks that
 `summary.auditedCommit` and its totals match the generated spec audit. On the
-live tree, `npm test` passes **2,117/2,117** tests with **0** failures; the syntax
-check covers 285 source files and 292 referenced UI ids. After the gate guard
-added two negative fixtures, the final evidence head passes **2,119/2,119**.
-The generated audit files are committed with this evidence record (`1f12182`).
-They do not change the runtime or the six measured runs.
+live tree, `npm test` passes **2,119/2,119** tests with **0** failures; the syntax
+check covers 285 source files and 292 referenced UI ids. The deployed audit
+module, the committed JSON and the evidence index all name `6c8f18c`. The
+generated audit files are committed with this evidence record. They do not
+change the runtime or the six measured runs.
 
 ### Rare landmarks
 
@@ -380,7 +382,8 @@ above 0.80.
 
 The deploy record is in `artifacts/player-session-final/summary.json`; both
 `/version.json` endpoints must report the same hash before the release is done.
-The evidence commit is **a2ea3e6**. The live release commit is **6d74261**. This
-audit record adds only the regenerated audit files, the evidence index fields and
-this document; it does not change runtime code, the six measured runs or the
-rare/geography proofs. The release metadata commit carries the same runtime tree.
+The live release commit is **6c8f18c**, version **3.118.0**. This evidence record
+adds only the regenerated audit files, the evidence index fields and this
+document; it does not change runtime code, the six measured runs or the
+rare/geography proofs. The shipped runtime module and both hosts name
+`6c8f18c`.
