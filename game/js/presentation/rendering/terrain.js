@@ -629,6 +629,34 @@ let detailStageCtx = null;
 let gapCanvas = null;
 let gapCtx = null;
 let gapKey = "";
+// A quarter-size copy of the old detail raster used to fill the thin strips a
+// moving layer leaves uncovered. Sampling four crops from the full 1200x1800
+// surface still cost hundreds of milliseconds on the 4x software profile;
+// this copy is built once per completed raster and keeps the transition cheap.
+let gapDetailCanvas = null;
+let gapDetailCtx = null;
+let gapDetailState = null;
+
+// One quarter-size copy of the old detail raster, stretched under the exact
+// transformed layer. The centre is covered by that layer; only the uncovered
+// strips show the approximation until the settled rebuild swaps in the real
+// raster. A full-view drawImage is far cheaper than re-baking the ground.
+function paintGapDetail(ctx, canvas) {
+    if (!detailCanvas || !detailCanvas.width || !detailCanvas.height) return false;
+    if (!gapDetailCanvas || gapDetailState !== detailState) {
+        gapDetailCanvas = document.createElement("canvas");
+        gapDetailCanvas.width = Math.max(1, Math.round(detailCanvas.width / 4));
+        gapDetailCanvas.height = Math.max(1, Math.round(detailCanvas.height / 4));
+        gapDetailCtx = gapDetailCanvas.getContext("2d");
+        if (gapDetailCtx) {
+            gapDetailCtx.drawImage(detailCanvas, 0, 0, gapDetailCanvas.width, gapDetailCanvas.height);
+        }
+        gapDetailState = detailState;
+    }
+    if (!gapDetailCtx) return false;
+    ctx.drawImage(gapDetailCanvas, 0, 0, canvas.width, canvas.height);
+    return true;
+}
 const DETAIL_BUILD_SLICE_MS = 3;
 // One slice per frame made a rebuild take many wall-clock frames. That kept
 // the old layer visible longer and left staging work running into the next
@@ -1574,6 +1602,13 @@ function drawCachedDecorations(ctx, zoom, cam, canvas) {
     const worldKey = detailWorldKey();
     const renderScale = Number(state.renderScale) || 1;
 
+    // A paused player is inspecting the map, not advancing the realm. Keep the
+    // existing detail raster transformed for the new camera or zoom; starting
+    // a full decoration rebuild here turned one zoom click into seconds of
+    // 60-130 ms frames on the 4x phone profile. The rebuild resumes when the
+    // realm does, and the old raster still shows every tree and shore.
+    if (state.isPaused && detailState) return drawPreviousDetailLayer(ctx, zoom, cam, canvas);
+
     // Resume or abandon the staged layer before deciding whether a new one is
     // needed. A changed camera, content key or surface can never be mixed into
     // the raster that is currently being built.
@@ -1683,6 +1718,7 @@ function drawDetailLayerGaps(ctx, zoom, cam, canvas, transform) {
     // rectangle left transparent by the hidden layer (a dark band after every
     // zoom or camera jump). Paint the underlay edge-to-edge instead.
     const lowCoverage = Boolean(detailBuild) && (coverage < 0.25 || rect.width <= 0 || rect.height <= 0);
+    if (lowCoverage && paintGapDetail(ctx, canvas)) return;
     if (lowCoverage) {
         const signature = [
             canvas.width, canvas.height,
@@ -1721,23 +1757,55 @@ function drawDetailLayerGaps(ctx, zoom, cam, canvas, transform) {
     // Overlap the transformed layer by a few device pixels. The compositor
     // rounds its scaled edge, which otherwise leaves a thin dark seam between
     // the detailed raster and this baked underlay after a zoom step.
+    if (paintGapDetail(ctx, canvas)) return;
     const seam = Math.max(2, Math.round(24 * (Number(state.renderScale) || 1)));
     const innerX = rect.x + seam;
     const innerY = rect.y + seam;
     const innerRight = rect.x + rect.width - seam;
     const innerBottom = rect.y + rect.height - seam;
     if (innerRight <= innerX || innerBottom <= innerY) return;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, 0, canvas.width, canvas.height);
-    ctx.rect(innerX, innerY, innerRight - innerX, innerBottom - innerY);
-    // The detail layer covers the inner rectangle. Everything outside it has
-    // to show the baked ground and fog immediately; otherwise a fast pan or a
-    // zoom reveals the dark stage background.
-    ctx.clip("evenodd");
-    drawBakedGround(ctx, zoom, cam, canvas);
-    drawFogOfWar(ctx, zoom, cam, canvas);
-    ctx.restore();
+    // The uncovered strips are a transition, not a settled view. Re-sampling
+    // the full baked ground and fog here cost 200 ms on the 4x software
+    // profile for every frame of a zoom. The previous detail raster already
+    // holds the same ground, fog and decorations; copy only the four strips it
+    // does not cover. A clipped full-viewport copy still touched every pixel
+    // on the software rasteriser, so map each destination strip to its own
+    // source rectangle instead.
+    if (detailCanvas && detailCanvas.width && detailCanvas.height) {
+        if (!gapDetailCanvas || gapDetailState !== detailState) {
+            gapDetailCanvas = document.createElement("canvas");
+            gapDetailCanvas.width = Math.max(1, Math.round(detailCanvas.width / 4));
+            gapDetailCanvas.height = Math.max(1, Math.round(detailCanvas.height / 4));
+            gapDetailCtx = gapDetailCanvas.getContext("2d");
+            if (gapDetailCtx) {
+                gapDetailCtx.drawImage(detailCanvas, 0, 0, gapDetailCanvas.width, gapDetailCanvas.height);
+            }
+            gapDetailState = detailState;
+        }
+        if (gapDetailCtx) {
+            const sx = gapDetailCanvas.width / Math.max(1, canvas.width);
+            const sy = gapDetailCanvas.height / Math.max(1, canvas.height);
+            const drawStrip = (x, y, width, height) => {
+                if (width <= 0 || height <= 0) return;
+                ctx.drawImage(gapDetailCanvas,
+                    x * sx, y * sy, width * sx, height * sy,
+                    x, y, width, height);
+            };
+            drawStrip(0, 0, canvas.width, innerY);
+            drawStrip(0, innerBottom, canvas.width, canvas.height - innerBottom);
+            drawStrip(0, innerY, innerX, innerBottom - innerY);
+            drawStrip(innerRight, innerY, canvas.width - innerRight, innerBottom - innerY);
+        }
+    } else {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, canvas.width, canvas.height);
+        ctx.rect(innerX, innerY, innerRight - innerX, innerBottom - innerY);
+        ctx.clip("evenodd");
+        drawBakedGround(ctx, zoom, cam, canvas);
+        drawFogOfWar(ctx, zoom, cam, canvas);
+        ctx.restore();
+    }
 }
 
 // At rooftop distance the full bark, lobe and twig artwork is smaller than a

@@ -159,7 +159,7 @@ function advanceChunkBake(chunk, budgetMs = CHUNK_BAKE_SLICE_MS) {
         // lookup needs one row beyond the current pixel row.
         if (chunk.gridRow < gridW && chunk.gridRow < chunk.pixelRow + 3) {
             const gy = chunk.gridRow;
-            const gridEnd = Math.min(gridW, chunk.gridX + 8);
+            const gridEnd = Math.min(gridW, chunk.gridX + 16);
             for (let gx = chunk.gridX; gx < gridEnd; gx++) {
                 const wx = chunk.cx * FRONTIER_CHUNK + (gx - 1) / chunk.sampleCount;
                 const wy = chunk.cy * FRONTIER_CHUNK + (gy - 1) / chunk.sampleCount;
@@ -179,7 +179,7 @@ function advanceChunkBake(chunk, budgetMs = CHUNK_BAKE_SLICE_MS) {
         }
         if (chunk.pixelRow < size) {
             const py = chunk.pixelRow;
-            const pixelEnd = Math.min(size, chunk.pixelX + 8);
+            const pixelEnd = Math.min(size, chunk.pixelX + 16);
             for (let px = chunk.pixelX; px < pixelEnd; px++) {
                 const at = (py + 1) * gridW + (px + 1);
                 const h = heights[at];
@@ -315,14 +315,14 @@ function ensureChunk(cx, cy, tier, { allowBake = true } = {}) {
     // A staged bake keeps the old canvas visible and spends only a small slice
     // of this frame. Finish it before starting another chunk.
     if (existing && !existing.complete) {
-        if (allowBake && bakedThisFrame < 1) {
+        if (allowBake && bakedThisFrame < 4) {
             bakedThisFrame += 1;
             advanceChunkBake(existing);
         }
         existing.lastUsed = frame;
         return existing;
     }
-    if (!allowBake || bakedThisFrame >= 1) return existing || null;
+    if (!allowBake || bakedThisFrame >= 4) return existing || null;
     bakedThisFrame += 1;
     const bakeTier = existing && tier === 'far' ? existing.tier : tier;
     const next = createChunkBake(cx, cy, bakeTier);
@@ -499,10 +499,21 @@ export function drawFrontierGround(ctx, zoom, cam, canvas, quality = 'high', opt
     for (let cy = range.y0; cy <= range.y1; cy++) {
         for (let cx = range.x0; cx <= range.x1; cx++) {
             if (chunkFullyInLegacy(cx, cy)) continue;
+            const chunkX = cx * FRONTIER_CHUNK * cellPx - cam.x;
+            const chunkY = cy * FRONTIER_CHUNK * cellPx - cam.y;
+            const chunkSize = FRONTIER_CHUNK * cellPx;
+            // The range carries a one-chunk margin so overhanging props still
+            // draw. Do not bake a chunk that cannot touch the viewport; that
+            // kept twelve off-screen bakes competing with four visible ones.
+            // An already-baked margin chunk still draws, so canopy rooted just
+            // outside the viewport keeps its overhang.
+            const offscreen = chunkX >= viewportW || chunkY >= viewportH
+                || chunkX + chunkSize <= 0 || chunkY + chunkSize <= 0;
             const key = frontierChunkKey(cx, cy);
             const drawn = chunks.get(key);
             if (drawn) protect.add(key);
-            const chunk = ensureChunk(cx, cy, tier);
+            if (offscreen && !drawn) continue;
+            const chunk = drawn || ensureChunk(cx, cy, tier);
             if (!chunk) continue;
             protect.add(key);
             chunk.lastUsed = frame;

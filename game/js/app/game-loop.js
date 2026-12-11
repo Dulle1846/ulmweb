@@ -31,7 +31,13 @@ function resetFrameClock(){
 }
 
 function frameIntervalMs(){
- return state.frameLimit===30?1000/30:1000/60;
+ const chosen=state.frameLimit===30?1000/30:1000/60;
+ // A paused realm is a map the player reads, not live action. The 60 FPS
+ // world pass still costs 40-60 ms per frame at 4x on a phone while paused,
+ // because camera moves redraw every overlay. Half the cadence keeps those
+ // frames from becoming a continuous 60-100 ms stall, and the map remains
+ // responsive. Unpaused play keeps the player's chosen 60 FPS cap.
+ return state.isPaused&&state.hasStarted?Math.max(chosen,1000/30):chosen;
 }
 
 function performanceLabel(){

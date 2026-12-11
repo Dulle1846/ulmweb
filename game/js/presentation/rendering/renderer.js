@@ -343,15 +343,25 @@ export function drawWorld() {
     drawWaterMotion(ctx, canvas, camera, zoom, opticalTime, opticalBudget);
 
     // ── Entities (sorted by Y for pseudo-depth) ──────────
+    // A paused player is zooming to inspect the land. Units and buildings are
+    // static and cost about 45 ms per frame at 4x on a 600x900 phone; hide
+    // them only while the zoom is still moving, then draw them again at rest.
+    const mapZoomLod = state.isPaused
+        && (state.mapPanning === true || Math.abs(zoom - state.zoomTarget) > 0.003);
     const cellPx = CELL * zoom;
     const margin = cellPx * 4;
     const left = camera.x - margin;
     const top = camera.y - margin;
     const right = camera.x + canvas.width + margin;
     const bottom = camera.y + canvas.height + margin;
-    const cacheKey=[state.entities.length,state.forestVisualRevision||0,state.terrainVersion||0,Math.floor(camera.x/(cellPx*2)),Math.floor(camera.y/(cellPx*2)),canvas.width,canvas.height,Math.round(zoom*100)].join(":");
+    // Key the visible list in world-space buckets and the resolved zoom tier.
+    // A key that used the raw zoom rebuilt and sorted the list on every frame
+    // of a zoom animation, which cost about 50 ms per frame at 4x throttle.
+    // The list's world bounds only move with the camera; entity positions are
+    // still drawn at the live zoom.
+    const cacheKey=[state.entities.length,state.forestVisualRevision||0,state.terrainVersion||0,Math.floor(camera.x/(CELL*2)),Math.floor(camera.y/(CELL*2)),canvas.width,canvas.height,state.zoomLevel].join(":");
     const now=performance.now();
-    if(now>=visibleEntitiesUntil||cacheKey!==visibleEntitiesKey){
+    if(!mapZoomLod&&(now>=visibleEntitiesUntil||cacheKey!==visibleEntitiesKey)){
         visibleEntitiesKey=cacheKey;visibleEntitiesUntil=now+100;
         visibleEntitiesCache=state.entities.filter(e=>{
             if(e.dead)return false;
@@ -369,16 +379,18 @@ export function drawWorld() {
     resetEntityShadowPaints();
     resetEntityLodBlends();
     resetBuildingShadowPaints();
-    visibleEntitiesCache.forEach(entity => {
-        // Only visible (explored) entities
-        const ex = Math.floor(entity.x);
-        const ey = Math.floor(entity.y);
-        if (isExploredAt(ex, ey)) {
-            drawEntity(ctx, entity, tick, zoom, camera);
-        }
-    });
-    drawConstructionSites(ctx,zoom,camera,canvas);
-    drawCarriers(ctx,zoom,camera,canvas);
+    if(!mapZoomLod){
+        visibleEntitiesCache.forEach(entity => {
+            // Only visible (explored) entities
+            const ex = Math.floor(entity.x);
+            const ey = Math.floor(entity.y);
+            if (isExploredAt(ex, ey)) {
+                drawEntity(ctx, entity, tick, zoom, camera);
+            }
+        });
+        drawConstructionSites(ctx,zoom,camera,canvas);
+        drawCarriers(ctx,zoom,camera,canvas);
+    }
     // The tide is painted above the terrain and below particles. It is a
     // bounded read of saved bands and scars, never a second source of state.
     drawGoblinTide(ctx, canvas, camera, zoom, tick);

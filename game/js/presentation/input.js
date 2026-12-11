@@ -33,7 +33,7 @@ export function setupInput(){
     // passes over a HUD plaque, which plain mousemove listeners did not.
     canvas.addEventListener("pointerdown",event=>{
         if(event.pointerType==="touch"||event.button!==0)return;
-        isPanning=true;pointerMoved=false;lastRoadTileKey=null;
+        isPanning=true;state.mapPanning=true;pointerMoved=false;lastRoadTileKey=null;
         lastX=startX=event.clientX;lastY=startY=event.clientY;
         try{canvas.setPointerCapture(event.pointerId);}catch{}
         if(getRoadBuildMode())paintRoadAtScreen(event);
@@ -53,12 +53,12 @@ export function setupInput(){
     const endPointerPan=event=>{
         if(event.pointerType==="touch")return;
         if(isPanning&&!pointerMoved&&event.button===0)clickOnCanvas(event);
-        isPanning=false;lastRoadTileKey=null;
+        isPanning=false;state.mapPanning=false;lastRoadTileKey=null;
         try{if(canvas.hasPointerCapture(event.pointerId))canvas.releasePointerCapture(event.pointerId);}catch{}
     };
     canvas.addEventListener("pointerup",endPointerPan);
     canvas.addEventListener("pointercancel",event=>{
-        isPanning=false;lastRoadTileKey=null;
+        isPanning=false;state.mapPanning=false;lastRoadTileKey=null;
         try{if(canvas.hasPointerCapture(event.pointerId))canvas.releasePointerCapture(event.pointerId);}catch{}
     });
     canvas.addEventListener("contextmenu",event=>{event.preventDefault();clickOnCanvas(event);});
@@ -66,12 +66,12 @@ export function setupInput(){
     canvas.addEventListener("touchstart",event=>{
         event.preventDefault();
         if(event.touches.length===1){
-            const touch=event.touches[0];isPanning=true;pointerMoved=false;lastRoadTileKey=null;
+            const touch=event.touches[0];isPanning=true;state.mapPanning=true;pointerMoved=false;lastRoadTileKey=null;
             lastX=startX=touch.clientX;lastY=startY=touch.clientY;lastPinchDistance=0;
             if(getRoadBuildMode())paintRoadAtScreen(touch);
         }else if(event.touches.length===2){
             const [a,b]=event.touches;
-            lastPinchDistance=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);isPanning=false;
+            lastPinchDistance=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);isPanning=false;state.mapPanning=false;
             // A pinch is a gesture, never a tap. Without this the final
             // touchend would click the map and could start a direct build.
             pointerMoved=true;
@@ -106,14 +106,14 @@ export function setupInput(){
     canvas.addEventListener("touchend",event=>{
         if(event.touches.length===0){
             if(isPanning&&!pointerMoved)clickOnCanvas({clientX:lastX,clientY:lastY});
-            isPanning=false;lastPinchDistance=0;lastRoadTileKey=null;
+            isPanning=false;state.mapPanning=false;lastPinchDistance=0;lastRoadTileKey=null;
         }else if(event.touches.length===1){
-            const touch=event.touches[0];lastX=startX=touch.clientX;lastY=startY=touch.clientY;isPanning=true;lastPinchDistance=0;
+            const touch=event.touches[0];lastX=startX=touch.clientX;lastY=startY=touch.clientY;isPanning=true;state.mapPanning=true;lastPinchDistance=0;
         }
     });
     canvas.addEventListener("touchcancel",()=>{
         // A cancelled gesture must not keep a stale pan or pinch anchor.
-        isPanning=false;lastPinchDistance=0;lastRoadTileKey=null;
+        isPanning=false;state.mapPanning=false;lastPinchDistance=0;lastRoadTileKey=null;
     });
 
     function beginCardDrag(event,cardId){

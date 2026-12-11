@@ -148,7 +148,7 @@ async function runExploreWindow(browser) {
     await cdp.send("Performance.enable");
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: CPU_THROTTLE });
     await explorePage.addInitScript(detail => {
-        window.__KAC_EXPLORE = { frames: [], longTasks: [], maxTerrainBuild: 0, maxFrontierDraw: 0 };
+        window.__KAC_EXPLORE = { frames: [], longTasks: [], spikes: [], maxTerrainBuild: 0, maxFrontierDraw: 0 };
         try {
             localStorage.setItem("kings-and-cards:settings:v1", JSON.stringify({ renderScale: 0.7, frameLimit: 60, forestPerformance: detail !== "default" }));
         } catch { /* storage is optional */ }
@@ -163,6 +163,23 @@ async function runExploreWindow(browser) {
                 window.__KAC_EXPLORE.maxTerrainBuild = Math.max(window.__KAC_EXPLORE.maxTerrainBuild, Number(state.terrainBuildThisFrame) || 0);
                 window.__KAC_EXPLORE.maxFrontierDraw = Math.max(window.__KAC_EXPLORE.maxFrontierDraw, Number(state.frontierDrawMs) || 0);
                 window.__KAC_EXPLORE.maxWorldDraw = Math.max(window.__KAC_EXPLORE.maxWorldDraw || 0, Number(state.lastWorldDrawMs) || 0);
+                const build = Number(state.terrainBuildThisFrame) || 0;
+                const world = Number(state.lastWorldDrawMs) || 0;
+                const ui = Number(state.lastUiRenderMs) || 0;
+                const sim = Number(state.lastSimulationMs) || 0;
+                if ((build > 5 || world > 35 || ui > 20 || sim > 20)
+                    && window.__KAC_EXPLORE.spikes.length < 300) {
+                    window.__KAC_EXPLORE.spikes.push({
+                        at: Math.round(performance.now()),
+                        build: Math.round(build * 10) / 10,
+                        world: Math.round(world * 10) / 10,
+                        ui: Math.round(ui * 10) / 10,
+                        sim: Math.round(sim * 10) / 10,
+                        paused: state.isPaused === true,
+                        zoom: Math.round((Number(state.zoom) || 0) * 1000) / 1000,
+                        panning: state.mapPanning === true
+                    });
+                }
             } catch { /* module may not be ready yet */ }
             requestAnimationFrame(probe);
         };
@@ -179,21 +196,16 @@ async function runExploreWindow(browser) {
     }, DETAIL);
 
     const dismiss = async () => {
-        for (let attempt = 0; attempt < 4; attempt++) {
-            const button = explorePage.locator("#realm-event-dismiss");
+        // Close the shipped dialogs through their real buttons. A proof that
+        // force-hidden a modal would not show the player the same screen, and a
+        // modal with no working close path must fail the run, not disappear.
+        for (const id of ["#realm-event-dismiss", "#big-message-close"]) {
+            const button = explorePage.locator(id);
             if (await button.isVisible().catch(() => false)) {
                 await button.click({ noWaitAfter: true }).catch(() => {});
                 await explorePage.waitForTimeout(200);
-            } else break;
-        }
-        await explorePage.evaluate(() => {
-            for (const id of ["realm-event-modal", "big-message"]) {
-                const element = document.getElementById(id);
-                if (!element) continue;
-                element.classList.add("hidden");
-                element.style.setProperty("display", "none", "important");
             }
-        }).catch(() => {});
+        }
     };
 
     await explorePage.goto(baseUrl + "/", { waitUntil: "networkidle", timeout: 120000 });
@@ -227,6 +239,17 @@ async function runExploreWindow(browser) {
         }, name);
     };
     await mark("explore-start");
+    // Pause before the map-reading window. A live realm can raise a court or
+    // event modal in the middle of a drag, which covers the map the player is
+    // inspecting. The mature action window below still measures live play; this
+    // window is the player studying the map. The pause is a real UI action.
+    const pauseButton = explorePage.locator("#pause-btn");
+    if (await pauseButton.isVisible().catch(() => false)) {
+        const pauseText = (await explorePage.locator("#pause-text").innerText().catch(() => "")).trim();
+        if (pauseText === "PAUSE") await pauseButton.click();
+        await explorePage.waitForFunction(() => document.querySelector("#pause-text")?.textContent === "RESUME", null, { timeout: 5000 });
+    }
+    await mark("paused-for-map");
 
     // A real continuous drag across the map, not a series of stop-start jumps.
     await mark("pan-start");
@@ -243,13 +266,6 @@ async function runExploreWindow(browser) {
     await explorePage.mouse.up();
     await mark("pan-end");
 
-    // A player who stops to inspect the map pauses the realm. Keep the map
-    // actions real while removing simulation ticks from the zoom/UI window;
-    // the mature action window below still measures the live simulation.
-    await explorePage.evaluate(async () => {
-        const { state } = await import("./js/core/state.js");
-        state.isPaused = true;
-    });
     await mark("zoom-in");
     for (let step = 0; step < 1; step++) {
         const zoomIn = explorePage.locator("#zoom-in");
@@ -266,6 +282,24 @@ async function runExploreWindow(browser) {
             await explorePage.waitForTimeout(350);
         }
     }
+
+    // Capture the map/zoom still before the panel work. A live realm can raise
+    // a queued event at any moment; the still must show the map the window
+    // measured, not a dialog that arrived after it. The panel actions below
+    // still run and stay in the measured window.
+    for (let attempt = 0; attempt < 6; attempt++) {
+        const open = await explorePage.evaluate(() => ["realm-event-modal", "big-message"]
+            .filter(id => {
+                const element = document.getElementById(id);
+                return element && !element.classList.contains("hidden")
+                    && getComputedStyle(element).display !== "none";
+            }));
+        if (!open.length) break;
+        await dismiss();
+        await explorePage.waitForTimeout(200);
+    }
+    await explorePage.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await explorePage.screenshot({ path: resolve(OUT, "explore-window-600x900.png"), animations: "disabled" }).catch(() => {});
 
     await mark("panel-open");
     const buildOpen = explorePage.locator("#build-open-btn");
@@ -288,6 +322,9 @@ async function runExploreWindow(browser) {
         await explorePage.waitForTimeout(200);
     }
     await mark("panel-close");
+    // A dialog raised before the pause may still be waiting. Close it with the
+    // real button so the proof screenshot shows the map the window measured.
+    await dismiss();
     await mark("explore-end");
 
     const window = await explorePage.evaluate(() => {
@@ -306,6 +343,9 @@ async function runExploreWindow(browser) {
             longTaskMaxMs: measured.reduce((max, entry) => Math.max(max, entry.duration), 0),
             longTaskEntries: measured.map(entry => ({ start: Math.round(entry.start - started), duration: Math.round(entry.duration) })),
             marks: (window.__KAC_EXPLORE.marks || []).slice(),
+            spikes: (window.__KAC_EXPLORE.spikes || [])
+                .filter(entry => entry.at >= started)
+                .map(entry => ({ ...entry, at: Math.round(entry.at - started) })),
             maxTerrainBuildMs: window.__KAC_EXPLORE.maxTerrainBuild,
             maxFrontierDrawMs: window.__KAC_EXPLORE.maxFrontierDraw,
             maxWorldDrawMs: window.__KAC_EXPLORE.maxWorldDraw || 0
@@ -336,7 +376,6 @@ async function runExploreWindow(browser) {
             longTaskMaxMs: measured.reduce((max, entry) => Math.max(max, entry.duration), 0),
         };
     });
-    await explorePage.screenshot({ path: resolve(OUT, "explore-window-600x900.png"), animations: "disabled" }).catch(() => {});
     const evidence = {
         schemaVersion: 1,
         capturedAt: new Date().toISOString(),
