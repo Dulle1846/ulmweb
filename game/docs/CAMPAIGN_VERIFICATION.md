@@ -361,6 +361,5 @@ above 0.80.
 
 The deploy record is in `artifacts/player-session-final/summary.json`; both
 `/version.json` endpoints must report the same hash before the release is done.
-The evidence commit is recorded in `artifacts/player-session-final/summary.json`.
-The release metadata commit carries the same runtime tree and this link to that
-evidence.
+The evidence commit is **a2ea3e6**. The release metadata commit carries the same
+runtime tree and this link to that evidence.
