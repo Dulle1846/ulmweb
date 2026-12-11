@@ -4,6 +4,8 @@ name: Game Browser E2E
 # visual, forester, endurance and cold-start proofs are preserved but run on the
 # nightly schedule or manual dispatch, so a push never waits for the 20-minute
 # cold-start chain. The full 60-year soak remains in game-endurance-nightly.yml.
+# A change to this workflow itself always runs the gate at the pushed head, so
+# the deploy can certify the same SHA it builds.
 on:
   push:
     branches:
