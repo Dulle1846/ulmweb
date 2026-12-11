@@ -317,10 +317,10 @@ window stills are
 
 ### Audit of the live tree
 
-`npm run spec:audit` was regenerated from evidence commit **263abcd**:
+`npm run spec:audit` was regenerated from evidence commit **2de5e90**:
 **1,886 of 1,886** spec items implemented, **0 open**, across **53** sections.
-The committed files name `evidenceCommit: 263abcd...` with source state
-`committed-tree` and source hash `679f3134...`. The runtime build adds
+The committed files name `evidenceCommit: 2de5e90...` with source state
+`committed-tree` and source hash `92a341d8...`. The runtime build adds
 `releaseCommit` to the packaged module and keeps the same evidence commit,
 source state and source hash. The focused spec-audit test passes **3/3**.
 
@@ -329,7 +329,7 @@ source state and source hash. The focused spec-audit test passes **3/3**.
 `summary.evidenceCommit`, `summary.auditRecordCommit` and its totals match the
 generated spec audit. `npm test` passes **2,120/2,120** tests with **0**
 failures; the syntax check covers 285 source files and 292 referenced UI ids.
-The committed JSON and module name evidence commit `263abcd`; the packaged
+The committed JSON and module name evidence commit `2de5e90`; the packaged
 module also names the live release commit. The generated audit files are
 committed with the release record. They do not change the runtime or the six
 measured runs.
@@ -369,6 +369,11 @@ above 0.80.
 
 ### Fixes in this proof
 
+- A frontier chunk bake now continues on every cache hit. Before this fix a
+  staged bake received one slice at creation, then the cache returned the same
+  half-painted chunk forever. The player proof panned to the frontier at 100%,
+  waited, and found `frontierPendingBakes() === 0` with the forest fully
+  painted.
 - Rare landmarks now draw a named plaque in the world, at 100% and at the
   landscape zoom, from `js/world/chunk-store.js`.
 - A paused phone player can pan and zoom without a full terrain-detail rebuild:
@@ -385,7 +390,7 @@ above 0.80.
 
 The deploy record is in `artifacts/player-session-final/summary.json`; both
 `/version.json` endpoints must report the same hash before the release is done.
-The evidence commit is **263abcd**; the live release SHA is published by
+The evidence commit is **2de5e90**; the live release SHA is published by
 `/version.json`. The release record adds the regenerated audit files, the
 evidence index fields and this document. It does not change runtime behaviour,
 the six measured runs or the rare/geography proofs. The shipped runtime module
