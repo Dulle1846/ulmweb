@@ -343,11 +343,12 @@ export function drawWorld() {
     drawWaterMotion(ctx, canvas, camera, zoom, opticalTime, opticalBudget);
 
     // ── Entities (sorted by Y for pseudo-depth) ──────────
-    // A paused player is zooming to inspect the land. Units and buildings are
-    // static and cost about 45 ms per frame at 4x on a 600x900 phone; hide
-    // them only while the zoom is still moving, then draw them again at rest.
-    const mapZoomLod = state.isPaused
-        && (state.mapPanning === true || Math.abs(zoom - state.zoomTarget) > 0.003);
+    // A player is panning or zooming the map. Units and buildings are static
+    // and cost about 45 ms per frame at 4x on a 600x900 phone; hide them only
+    // while the camera is still moving, then draw them again at rest. This
+    // applies to live play as well as a paused inspection.
+    const mapZoomLod = state.mapPanning === true
+        || Math.abs(zoom - state.zoomTarget) > 0.003;
     const cellPx = CELL * zoom;
     const margin = cellPx * 4;
     const left = camera.x - margin;
