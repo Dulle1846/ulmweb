@@ -526,6 +526,14 @@ export function drawFrontierGround(ctx, zoom, cam, canvas, quality = 'high', opt
             if (offscreen && !drawn) continue;
             const chunk = drawn || ensureChunk(cx, cy, tier);
             if (!chunk) continue;
+            // A visible chunk that is already cached never reaches
+            // ensureChunk, so its staged bake only advanced through the cache
+            // miss paths. Spend the same per-frame budget on it here, or a
+            // half-painted chunk stays half-painted while the player watches it.
+            if (!chunk.complete && bakedThisFrame < 4) {
+                bakedThisFrame += 1;
+                advanceChunkBake(chunk);
+            }
             protect.add(key);
             chunk.lastUsed = frame;
             const dx = cx * FRONTIER_CHUNK * cellPx - cam.x;

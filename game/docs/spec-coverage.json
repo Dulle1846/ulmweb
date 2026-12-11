@@ -1,12 +1,12 @@
 {
   "version": 2,
   "generatedBy": "scripts/spec-audit.mjs",
-  "scope": "All numbered 1.1, 1.2.1–1.2.18, 1.3 and 1.4 requirements, including the 1.2.23.1.151–270 forest economy, culture, warfare and presentation with the field guide and the 1.2.23.2–16 frontier biome catalogue, plus the documented 2.x phases, 3.3–4.0 roadmap points, the 3.11 expedition chain, 3.8.14 noble arbitration, 3.9.12 atlas quest follow-ups, the 3.12 keyboard-only play contract, the 3.13 low-end panel audit contract, the 3.14 save/load derived-view roundtrip contract and the shipped 8.0 Tabletop Atlas.",
-  "evidenceCommit": "2de5e90314b536415722ab64070ebfddab1c9f79",
+  "scope": "All numbered 1.1, 1.2.1\u20131.2.18, 1.3 and 1.4 requirements, including the 1.2.23.1.151\u2013270 forest economy, culture, warfare and presentation with the field guide and the 1.2.23.2\u201316 frontier biome catalogue, plus the documented 2.x phases, 3.3\u20134.0 roadmap points, the 3.11 expedition chain, 3.8.14 noble arbitration, 3.9.12 atlas quest follow-ups, the 3.12 keyboard-only play contract, the 3.13 low-end panel audit contract, the 3.14 save/load derived-view roundtrip contract and the shipped 8.0 Tabletop Atlas.",
+  "evidenceCommit": "29f0535d381ffbb75651d32cc6043e9e8437447c",
   "sourceState": "committed-tree",
-  "sourceHash": "92a341d85a08df06010fad7ff09d17f2554e470916c81aabc55610211db8b9b4",
-  "generatedAt": "2026-12-11T12:10:54.659Z",
-  "baseCommitDate": "2026-12-11T12:00:28+00:00",
+  "sourceHash": "a568a5e1beca90d198efbbbe2496745e07bcde6a3ae6e6e1d00a48cbb6a4fa87",
+  "generatedAt": "2026-12-11T13:16:10.153Z",
+  "baseCommitDate": "2026-12-11T13:16:04+00:00",
   "totals": {
     "total": 1886,
     "implemented": 1886,
@@ -379,7 +379,7 @@
         {
           "id": "1.1.2",
           "label": "**Implemented**",
-          "sourceStatus": "A deterministic 2048 × 1024 atlas contains four seamless 256 px variants for grass, forest, rock, sand, snow, earth and wetland. The shader uses relief, macro contrast and fine-crust channels. The sand material receives both the close-view coastal fringe and the previously unused arid weight.",
+          "sourceStatus": "A deterministic 2048 \u00d7 1024 atlas contains four seamless 256 px variants for grass, forest, rock, sand, snow, earth and wetland. The shader uses relief, macro contrast and fine-crust channels. The sand material receives both the close-view coastal fringe and the previously unused arid weight.",
           "docEvidence": "`terrain-atlas.js`; five atlas tests; shader-path contract; visual reference. The atlas is procedural by design rather than a downloaded bitmap pack.",
           "status": "implemented",
           "missing": [],
@@ -1576,7 +1576,7 @@
           "id": "1.2.1.56",
           "label": "Regeneration after fire, clearing and storm",
           "sourceStatus": "Implemented (succession)",
-          "docEvidence": "Burned, windthrow and diseased stands now pass through fresh → regrowth → young → recovering → recovered; `regrowForests` restores stock while the stand returns to its original woodland.",
+          "docEvidence": "Burned, windthrow and diseased stands now pass through fresh \u2192 regrowth \u2192 young \u2192 recovering \u2192 recovered; `regrowForests` restores stock while the stand returns to its original woodland.",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -2782,7 +2782,7 @@
           "id": "1.2.3.4",
           "label": "Different mixing ratios",
           "sourceStatus": "Implemented",
-          "docEvidence": "Twelve formations span roughly 12–58% conifer; `mixture.broadleafShare`/`coniferShare`; ratio-set assertion in the mixed test.",
+          "docEvidence": "Twelve formations span roughly 12\u201358% conifer; `mixture.broadleafShare`/`coniferShare`; ratio-set assertion in the mixed test.",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -2890,7 +2890,7 @@
           "id": "1.2.3.10",
           "label": "Small pure broadleaf and conifer islands",
           "sourceStatus": "Implemented",
-          "docEvidence": "Coarse mixed influence leaves pure formations reachable; inside grouped and mosaic mixed stands a 5×5 coarse hash reserves about 10% of tiles as a single-species broadleaf or conifer island, chosen from the actual species pool and exposed as `mixture.pureIsland`; pure oak/beech/maple/spruce/fir/pine/larch formations remain in the same realm.",
+          "docEvidence": "Coarse mixed influence leaves pure formations reachable; inside grouped and mosaic mixed stands a 5\u00d75 coarse hash reserves about 10% of tiles as a single-species broadleaf or conifer island, chosen from the actual species pool and exposed as `mixture.pureIsland`; pure oak/beech/maple/spruce/fir/pine/larch formations remain in the same realm.",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -38706,7 +38706,7 @@
           "id": "1.2.22.36",
           "label": "Detail without hurting large maps",
           "sourceStatus": "implemented",
-          "docEvidence": "coarse biome identity map and terrain resolution scaling to 576×576",
+          "docEvidence": "coarse biome identity map and terrain resolution scaling to 576\u00d7576",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -46286,7 +46286,7 @@
           "id": "1.4.2",
           "label": "Fertility of individual soil areas",
           "sourceStatus": "**implemented**",
-          "docEvidence": "`geologyRawFertility()`, the soil factor, the per-area `patchFertility` and the chemistry index produce a real `8–100` ceiling; `geologyFieldModifiersAt()` is the same value a farm stores.",
+          "docEvidence": "`geologyRawFertility()`, the soil factor, the per-area `patchFertility` and the chemistry index produce a real `8\u2013100` ceiling; `geologyFieldModifiersAt()` is the same value a farm stores.",
           "status": "implemented",
           "missing": [],
           "consumers": [
@@ -50979,7 +50979,7 @@
             },
             {
               "file": "js/presentation/expeditions-panel.js",
-              "symbol": "FOLLOW-UP ·",
+              "symbol": "FOLLOW-UP \u00b7",
               "role": "badge"
             },
             {
@@ -51010,7 +51010,7 @@
             "css/diplomacy.css#expedition-site__chain (presentation)",
             "js/systems/expeditions.js#CHAIN_STAGE_LABELS (stage labels)",
             "js/systems/expeditions.js#chainStage (state)",
-            "js/presentation/expeditions-panel.js#FOLLOW-UP · (badge)",
+            "js/presentation/expeditions-panel.js#FOLLOW-UP \u00b7 (badge)",
             "js/presentation/expeditions-panel.js#CHAINS CLOSED (counter)",
             "css/diplomacy.css#expedition-site__chain (presentation)"
           ],

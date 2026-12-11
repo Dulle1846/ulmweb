@@ -1,7 +1,7 @@
 // Pointer camera, card placement and modal interaction bindings.
 import { WORLD_W,WORLD_H,CELL } from "../core/config.js";
 import { state } from "../core/state.js";
-import { clampCamera,applyZoomDelta,screenToWorld,setZoomLevel,setZoomTarget } from "./camera.js";
+import { clampCamera,centerCamera,applyZoomDelta,screenToWorld,setZoomLevel,setZoomTarget } from "./camera.js";
 import { placeCurrentCard,skipCard,getCardPlacementPreview,selectCard,resolveCardPlacement,cardPlacementReasonText } from "../systems/cards.js";
 import { resolveEventChoice } from "../systems/events.js";
 import { executeTrade, executeGoodTrade } from "../systems/market.js";
@@ -298,6 +298,16 @@ export function setupInput(){
     document.getElementById("speed-4")?.addEventListener("click",()=>setSpeed(4));
     const zoomCenterX=()=>canvas.clientWidth/2||canvas.width/((state.renderScale||1)*2);
     const zoomCenterY=()=>canvas.clientHeight/2||canvas.height/((state.renderScale||1)*2);
+    // The endless frontier lets a player pan thousands of tiles from the
+    // settlement and the camera position is saved with the realm. Cards,
+    // buildings and roads all live in the realm grid, so without one way back
+    // every placement click answered "that ground is outside your realm" with
+    // no road home. This is that road, one click, no new system.
+    document.getElementById("center-realm")?.addEventListener("click",()=>{
+        centerCamera();
+        renderUI();
+        document.dispatchEvent(new CustomEvent("kac:center-realm"));
+    });
     document.getElementById("zoom-in")?.addEventListener("click",()=>applyZoomDelta(-100,zoomCenterX(),zoomCenterY()));
     document.getElementById("zoom-out")?.addEventListener("click",()=>applyZoomDelta(100,zoomCenterX(),zoomCenterY()));
     document.querySelectorAll(".zoom-preset").forEach(button=>button.addEventListener("click",()=>setZoomLevel(Number(button.dataset.zoomLevel))));

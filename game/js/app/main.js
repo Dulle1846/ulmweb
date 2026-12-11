@@ -1798,6 +1798,10 @@ function bindMenu(){
     window.addEventListener("kac:save-request",saveCurrentGame);
     window.addEventListener("kac:load-request",loadCurrentGame);
     window.addEventListener("kac:winter-change",()=>{ if(state.hasStarted){ renderUI(); if(state.ctx) drawWorld(); } });
+    // The home control recentres the camera on the realm; the canvas has to be
+    // repainted in the same click or the player sees the old frontier until the
+    // next frame.
+    window.addEventListener("kac:center-realm",()=>{ if(state.hasStarted&&state.ctx) drawWorld(); });
     window.addEventListener("kac:focus-map",event=>{
         const x=Number(event.detail?.x),y=Number(event.detail?.y);
         if(!Number.isFinite(x)||!Number.isFinite(y)||!state.canvas)return;
