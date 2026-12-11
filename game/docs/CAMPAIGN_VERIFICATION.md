@@ -336,10 +336,10 @@ window stills are
 
 ### Audit of the live tree
 
-`npm run spec:audit` was regenerated from evidence commit **04384af**:
+`npm run spec:audit` was regenerated from evidence commit **dc16198**:
 **1,886 of 1,886** spec items implemented, **0 open**, across **53** sections.
-The committed files name `evidenceCommit: 04384af...` with source state
-`committed-tree` and source hash `74de1ff4...`. The runtime build adds
+The committed files name `evidenceCommit: dc16198...` with source state
+`committed-tree` and source hash `bdddd4ea...`. The runtime build adds
 `releaseCommit` to the packaged module and keeps the same evidence commit,
 source state and source hash. The focused spec-audit test passes **3/3**.
 
@@ -348,7 +348,7 @@ source state and source hash. The focused spec-audit test passes **3/3**.
 `summary.evidenceCommit`, `summary.auditRecordCommit` and its totals match the
 generated spec audit. `npm test` passes **2,120/2,120** tests with **0**
 failures; the syntax check covers 285 source files and 292 referenced UI ids.
-The committed JSON and module name evidence commit `04384af`; the packaged
+The committed JSON and module name evidence commit `dc16198`; the packaged
 module also names the live release commit. The generated audit files are
 committed with the release record. They do not change the runtime or the six
 measured runs.
