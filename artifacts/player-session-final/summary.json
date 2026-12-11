@@ -3,10 +3,11 @@
   "generatedAt": "2026-12-11T07:37:11.966Z",
   "runtimeCommit": "00cd36b7e9e56a5e55430bb79f84e97583cc4821",
   "measuredAppCommit": "00cd36b7e9e56a5e55430bb79f84e97583cc4821",
-  "evidenceCommit": "6c8f18c967aaabf0d0fcda7de887107f117ef3f3",
+  "evidenceCommit": "eb9fcb755a3c40e47987aac4a9d1ee0b932d9e79",
+  "releaseCommit": "6c8f18c967aaabf0d0fcda7de887107f117ef3f3",
   "liveCommit": "6c8f18c967aaabf0d0fcda7de887107f117ef3f3",
   "auditedCommit": "6c8f18c967aaabf0d0fcda7de887107f117ef3f3",
-  "auditRecordCommit": "6c8f18c967aaabf0d0fcda7de887107f117ef3f3",
+  "auditRecordCommit": "eb9fcb755a3c40e47987aac4a9d1ee0b932d9e79",
   "audit": {
     "generatedAt": "2026-12-11T10:04:07.983Z",
     "spec": {

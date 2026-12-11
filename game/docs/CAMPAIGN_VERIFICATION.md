@@ -382,8 +382,8 @@ above 0.80.
 
 The deploy record is in `artifacts/player-session-final/summary.json`; both
 `/version.json` endpoints must report the same hash before the release is done.
-The live release commit is **6c8f18c**, version **3.118.0**. This evidence record
-adds only the regenerated audit files, the evidence index fields and this
-document; it does not change runtime code, the six measured runs or the
-rare/geography proofs. The shipped runtime module and both hosts name
-`6c8f18c`.
+The live release commit is **6c8f18c**, version **3.118.0**. The post-release
+evidence commit is **eb9fcb7**. It adds only the regenerated audit files, the
+evidence index fields and this document; it does not change runtime code, the
+six measured runs or the rare/geography proofs. The shipped runtime module and
+both hosts name `6c8f18c`.

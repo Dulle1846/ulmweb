@@ -1695,6 +1695,10 @@ function readCommit() {
     const override = String(process.env.SPEC_AUDIT_COMMIT || "").trim().toLowerCase();
     if (override) {
         if (!/^[0-9a-f]{40}$/.test(override)) throw new Error("SPEC_AUDIT_COMMIT must be a full 40-character SHA.");
+        const head = gitOutput(["rev-parse", "HEAD"], "");
+        if (head && head !== override) {
+            throw new Error(`SPEC_AUDIT_COMMIT ${override} does not match HEAD ${head}.`);
+        }
         return override;
     }
     return gitOutput(["rev-parse", "HEAD"], "unknown").slice(0, 80);
