@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Release line:** `3.119.0` (the live `/version.json` is authoritative for the deployed commit)
-**Next development line:** `3.119.0-dev`
+**Release line:** `3.119.1` (the live `/version.json` is authoritative for the deployed commit)
+**Next development line:** `3.119.1-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -12,6 +12,15 @@ This is the canonical release and change record for the game. It is intentionall
 <!-- release-facts:start -->
 _This build is not a finalized release, so these facts stay provisional. `release-manifest.mjs` writes them once the manifest is finalized; until then it is the branch head, not a release._
 <!-- release-facts:end -->
+
+## 3.119.1 — The Frontier Bake Release
+
+A frontier chunk bake now continues after the chunk has entered the cache.
+Before this release the cache returned an unfinished chunk without spending its
+next slice, so a chunk could stay half-painted after the player stopped panning.
+The visible ground now finishes filling at every zoom, including while the
+realm is paused. The fix has no effect on the generated field, saves, rare
+regions or the simulation.
 
 ## 3.119.0 — The Provenance Release
 

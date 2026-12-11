@@ -285,7 +285,7 @@ screenshots are kept in `artifacts/player-session-final/`, with a single
 
 ## Prompt 3 player proof (2026-12-11)
 
-The current release is version **3.119.0**. The live release SHA is published
+The current release is version **3.119.1**. The live release SHA is published
 by `/version.json` as both `commit` and `releaseCommit`, and by the packaged
 `/js/generated/spec-coverage.js` as `releaseCommit`. The committed audit JSON
 instead names the evidence commit it was generated from. The six runs loaded

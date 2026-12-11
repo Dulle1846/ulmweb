@@ -101,10 +101,11 @@ async function hideTransientLayers() {
 }
 
 async function waitForFrontier() {
-    await page.waitForFunction(async () => {
+    const settled = await page.waitForFunction(async () => {
         const { frontierPendingBakes, frontierChunkStats } = await import("./js/world/chunk-store.js");
         return frontierChunkStats().total > 0 && frontierPendingBakes() === 0;
-    }, null, { timeout: 30000 }).catch(() => {});
+    }, null, { timeout: 30000 }).then(() => true).catch(() => false);
+    assert.equal(settled, true, "every visible frontier chunk must finish baking");
     await page.waitForTimeout(500);
 }
 

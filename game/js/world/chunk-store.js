@@ -302,6 +302,13 @@ function ensureChunk(cx, cy, tier, { allowBake = true } = {}) {
     const seasonKey = currentSeasonKey();
     if (existing && existing.tier === tier && existing.seasonKey === seasonKey) {
         existing.lastUsed = frame;
+        // A staged bake survives between frames. The early return above used
+        // to skip its next slice, so a chunk stayed half-filled forever once
+        // it entered the cache. Continue the bake here before returning it.
+        if (!existing.complete && allowBake && bakedThisFrame < 4) {
+            bakedThisFrame += 1;
+            advanceChunkBake(existing);
+        }
         return existing;
     }
     // Zooming out keeps the finer canvas that is already resident instead of
@@ -310,6 +317,10 @@ function ensureChunk(cx, cy, tier, { allowBake = true } = {}) {
     // one exception: the visible canvas must follow the calendar.
     if (existing && tier === 'far' && existing.seasonKey === seasonKey) {
         existing.lastUsed = frame;
+        if (!existing.complete && allowBake && bakedThisFrame < 4) {
+            bakedThisFrame += 1;
+            advanceChunkBake(existing);
+        }
         return existing;
     }
     // A staged bake keeps the old canvas visible and spends only a small slice
