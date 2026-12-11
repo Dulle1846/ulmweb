@@ -23,9 +23,9 @@ every border covered; the settled frames finish every visible bake before the
 next still. Four frontier fog masks are built one per frame instead of a burst.
 
 The final measured run at 600x900, DPR 2, 4x CPU and software canvas reported
-p95 presented-frame intervals of 43.2 / 35.9 / 35.6 / 36.0 ms at effective zooms
-0.95, 0.3, 0.18 and on the return rebake, with p95 render work 9.9 / 2.2 / 1.9 /
-2.2 ms, a 32.7 ms worst render frame and no long task in any leg. The guard
+p95 presented-frame intervals of 42.3 / 41.7 / 39.6 / 35.8 ms at effective zooms
+0.95, 0.3, 0.18 and on the return rebake, with p95 render work 7.7 / 7.5 / 4.6 /
+2.9 ms, a 28 ms worst render frame and no long task in any leg. The guard
 still requires at least eight chunk borders in all three directions, both tier
 directions, an identical returned world and a clean console.
 

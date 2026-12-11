@@ -1679,6 +1679,20 @@ function drawCachedDecorations(ctx, zoom, cam, canvas) {
     // "settled" to a time-only test, and the finish composite then lands in the
     // middle of a pan as a 100 ms task. The old raster still covers the view.
     if (state.mapPanning === true) {
+        // A banded copy writes the visible surface in place. If the player
+        // starts a pan halfway through that copy, the surface is neither the
+        // old raster nor the new one. Drop the partial build and let the
+        // settled frame rebuild it; the faded DOM layer and the main-canvas
+        // underlay cover the map until then.
+        if (detailBuild && detailBuild.copyY !== null && detailBuild.copyY !== undefined) {
+            if (detailBuild.copyY >= detailBuild.height) {
+                finishDetailBuild(surfaceCtx);
+            } else {
+                detailBuild = null;
+                detailState = null;
+                if (state.terrainCanvasEl) state.terrainCanvasEl.style.opacity = "0";
+            }
+        }
         return detailState ? drawPreviousDetailLayer(ctx, zoom, cam, canvas) : false;
     }
 

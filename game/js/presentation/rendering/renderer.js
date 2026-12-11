@@ -135,6 +135,7 @@ let visibleEntitiesUntil=0;
 let visibleEntitiesKey="";
 let visibleCarrierIdsCache=new Set();
 let visibleCarrierIdsUntil=0;
+const WEAK_CARRIER_DOT_LIMIT=12;
 let particleDrawCount=0;
 let floaterDrawCount=0;
 // The hydrology wash is static between camera, zoom, season and hydrology
@@ -1258,7 +1259,10 @@ function drawCarriers(ctx,zoom,camera,canvas){
     // overlap into noise, and drawing every active route in one frame was the
     // remaining 27 ms carrier pass after a pan settled.
     const weak=state.forestPerformance&&Number(state.renderScale)<0.75;
-    const drawable=weak?carriers.slice(0,12):carriers;
+    // Weak phones get the nearest twelve active route dots, the same bounded
+    // policy used for entity LOD; the remaining routes stay in the logistics
+    // panel and their roads/warehouses remain on the map.
+    const drawable=weak?carriers.slice(0,WEAK_CARRIER_DOT_LIMIT):carriers;
     ctx.save();
     for(const carrier of drawable){
         if(!visibleCarrierIdsCache.has(carrier.id))continue;
