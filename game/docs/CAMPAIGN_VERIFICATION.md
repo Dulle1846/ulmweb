@@ -301,7 +301,7 @@ explore window is live play: it does not pause the realm.
 | final-p3-low-6 | 16.8 | 5 | 233.4 | 33.4 | 8 | 100.0 | 16.8 | 0 |
 
 The highest action and explore p95 is **50.0 ms**; the highest long-task count
-is **17**. Every idle window has 0 long tasks. Each run recorded no page or
+is **13**. Every idle window has 0 long tasks. Each run recorded no page or
 console errors. The run directories are under
 `artifacts/player-session-final/`, with the index and commit roles in
 `artifacts/player-session-final/summary.json`. A complete action receipt is in
