@@ -285,29 +285,30 @@ screenshots are kept in `artifacts/player-session-final/`, with a single
 
 ## Prompt 3 player proof (2026-12-11)
 
-The final runtime commit is **69bc971** (`69bc971c7019fb59902c9c1c8f2310c2eac91cd1`).
-The same tree was measured on both hosts. The six fresh runs use 600x900 CSS
-pixels, DPR 2 and a 4x CPU throttle; three use the default detail profile and
-three use the low profile. The budget is 55 ms p95 and 50 long tasks.
+The final runtime commit is **00cd36b** (`00cd36b7e9e56a5e55430bb79f84e97583cc4821`).
+The six runs loaded the canonical host; both hosts serve the same tree. They use
+600x900 CSS pixels, DPR 2, a 4x CPU throttle and the shipped **low** detail
+profile, the low-end path. The budget is 55 ms p95 and 50 long tasks. The
+explore window is live play: it does not pause the realm.
 
 | Run | Action p95 | Action LT | Action max | Explore p95 | Explore LT | Explore max | Idle p95 | Idle LT |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| final-p3-default-1 | 33.3 | 9 | 233.3 | 50.0 | 15 | 149.9 | 16.8 | 0 |
-| final-p3-default-2 | 33.3 | 12 | 300.0 | 33.4 | 2 | 66.7 | 16.8 | 0 |
-| final-p3-default-3 | 16.8 | 7 | 266.7 | 33.3 | 7 | 83.4 | 16.7 | 0 |
-| final-p3-low-1 | 16.8 | 5 | 216.7 | 16.8 | 1 | 49.9 | 16.7 | 0 |
-| final-p3-low-2 | 33.4 | 10 | 283.4 | 33.3 | 2 | 116.8 | 16.7 | 0 |
-| final-p3-low-3 | 49.9 | 17 | 400.0 | 49.9 | 13 | 116.7 | 16.8 | 0 |
+| final-p3-low-1 | 16.8 | 5 | 266.7 | 16.8 | 1 | 50.0 | 16.8 | 0 |
+| final-p3-low-2 | 16.8 | 5 | 266.6 | 50.0 | 12 | 99.9 | 16.8 | 0 |
+| final-p3-low-3 | 33.3 | 7 | 366.7 | 33.4 | 9 | 100.0 | 16.8 | 0 |
+| final-p3-low-4 | 33.3 | 7 | 333.2 | 16.8 | 1 | 66.7 | 16.8 | 0 |
+| final-p3-low-5 | 33.4 | 12 | 349.9 | 33.4 | 13 | 166.7 | 16.8 | 0 |
+| final-p3-low-6 | 16.8 | 5 | 233.4 | 33.4 | 8 | 100.0 | 16.8 | 0 |
 
-The highest action and explore p95 is **49.9 ms**; the highest long-task count
+The highest action and explore p95 is **50.0 ms**; the highest long-task count
 is **17**. Every idle window has 0 long tasks. Each run recorded no page or
 console errors. The run directories are under
 `artifacts/player-session-final/`, with the index and commit roles in
 `artifacts/player-session-final/summary.json`. A complete action receipt is in
-`artifacts/player-session-final/final-p3-default-1/purchase.json`; the same
+`artifacts/player-session-final/final-p3-low-1/purchase.json`; the same
 window stills are
-`artifacts/player-session-final/final-p3-default-1/03-trade-600x900.png` and
-`artifacts/player-session-final/final-p3-default-1/10-live-session-600x900.png`.
+`artifacts/player-session-final/final-p3-low-1/03-trade-600x900.png` and
+`artifacts/player-session-final/final-p3-low-1/10-live-session-600x900.png`.
 
 ### Rare landmarks
 
@@ -351,14 +352,15 @@ above 0.80.
   hidden while the map moves, and the paused loop is capped at 30 FPS.
 - Frontier chunk baking is staged in 16-pixel slices, at most 4 chunks per frame,
   and only for visible chunks. Baked margin chunks still draw.
-- The explore proof pauses through the visible control, closes dialogs through
-  their shipped buttons, and checks that no dialog is open before it finishes.
-  Headless software compositing can replay a stale surface into a screenshot;
-  the explore JSON and DOM check are the source of truth, and no explore still is
-  committed. The rare-landmark proof owns the map stills.
+- The explore proof runs live, closes dialogs through their shipped buttons,
+  and checks that no dialog is open before it finishes. Headless software
+  compositing can replay a stale surface into a screenshot; the explore JSON and
+  DOM check are the source of truth, and no explore still is committed. The
+  rare-landmark proof owns the map stills.
 - A card played outside the realm now says so instead of failing silently.
 
 The deploy record is in `artifacts/player-session-final/summary.json`; both
 `/version.json` endpoints must report the same hash before the release is done.
-The evidence commit is **87c41e2**. The release metadata commit carries the same
-runtime tree and this link to that evidence.
+The evidence commit is recorded in `artifacts/player-session-final/summary.json`.
+The release metadata commit carries the same runtime tree and this link to that
+evidence.

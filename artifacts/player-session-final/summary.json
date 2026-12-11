@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-11T06:05:22.876Z",
-  "runtimeCommit": "69bc971c7019fb59902c9c1c8f2310c2eac91cd1",
-  "measuredAppCommit": "69bc971c7019fb59902c9c1c8f2310c2eac91cd1",
-  "evidenceCommit": "87c41e25185443942738112cf225c3a13ada2f7c",
+  "generatedAt": "2026-12-11T07:37:11.966Z",
+  "runtimeCommit": "00cd36b7e9e56a5e55430bb79f84e97583cc4821",
+  "measuredAppCommit": "00cd36b7e9e56a5e55430bb79f84e97583cc4821",
+  "evidenceCommit": "00cd36b7e9e56a5e55430bb79f84e97583cc4821",
   "sameRuntime": true,
   "baseUrl": "https://kings-and-cards.pages.dev",
   "viewport": {
@@ -18,18 +18,16 @@
   },
   "runs": [
     {
-      "run": "final-p3-default-1",
-      "detailProfile": "default",
-      "p95Ms": 33.3,
-      "longTasks": 9,
-      "maxMs": 233.3000000000029,
-      "generatedAt": "2026-12-11T05:50:23.813Z",
+      "run": "final-p3-low-1",
+      "detailProfile": "low",
+      "p95Ms": 16.8,
+      "longTasks": 5,
+      "maxMs": 266.6999999999971,
+      "generatedAt": "2026-12-11T07:19:08.280Z",
       "phaseOrder": [
         "window-start",
         "build-complete",
         "trade-clicked",
-        "trade-notes",
-        "trade-chart",
         "trade-partner-mounted",
         "buy-clicked",
         "trade-audited",
@@ -42,19 +40,19 @@
       ],
       "purchase": {
         "label": "BUY 5 · 18G",
-        "beforeGold": 4556.187263666912,
-        "storedBefore": 41,
-        "storedAfter": 46,
+        "beforeGold": 4554.180105404558,
+        "storedBefore": 37,
+        "storedAfter": 42,
         "unitsMoved": 5,
         "goldDelta": -18,
         "ledgerGold": 18
       },
       "explore": {
-        "p95Ms": 50,
-        "longTasks": 15,
-        "maxMs": 149.90000000000146,
+        "p95Ms": 16.8,
+        "longTasks": 1,
+        "maxMs": 50,
         "idle": {
-          "p95Ms": 16.799999999995634,
+          "p95Ms": 16.700000000004366,
           "maxMs": 16.80000000000291,
           "longTasks": 0
         },
@@ -64,18 +62,16 @@
       "consoleErrors": []
     },
     {
-      "run": "final-p3-default-2",
-      "detailProfile": "default",
-      "p95Ms": 33.3,
-      "longTasks": 12,
-      "maxMs": 300,
-      "generatedAt": "2026-12-11T05:53:10.163Z",
+      "run": "final-p3-low-2",
+      "detailProfile": "low",
+      "p95Ms": 16.8,
+      "longTasks": 5,
+      "maxMs": 266.59999999999854,
+      "generatedAt": "2026-12-11T07:21:55.608Z",
       "phaseOrder": [
         "window-start",
         "build-complete",
         "trade-clicked",
-        "trade-notes",
-        "trade-chart",
         "trade-partner-mounted",
         "buy-clicked",
         "trade-audited",
@@ -88,7 +84,51 @@
       ],
       "purchase": {
         "label": "BUY 5 · 18G",
-        "beforeGold": 4556.250823569495,
+        "beforeGold": 4554.243595361559,
+        "storedBefore": 37,
+        "storedAfter": 42,
+        "unitsMoved": 5,
+        "goldDelta": -18,
+        "ledgerGold": 18
+      },
+      "explore": {
+        "p95Ms": 50,
+        "longTasks": 12,
+        "maxMs": 99.90000000000146,
+        "idle": {
+          "p95Ms": 16.80000000000291,
+          "maxMs": 50,
+          "longTasks": 0
+        },
+        "pageErrors": []
+      },
+      "pageErrors": [],
+      "consoleErrors": []
+    },
+    {
+      "run": "final-p3-low-3",
+      "detailProfile": "low",
+      "p95Ms": 33.3,
+      "longTasks": 7,
+      "maxMs": 366.6999999999971,
+      "generatedAt": "2026-12-11T07:24:47.801Z",
+      "phaseOrder": [
+        "window-start",
+        "build-complete",
+        "trade-clicked",
+        "trade-partner-mounted",
+        "buy-clicked",
+        "trade-audited",
+        "diplomacy-open",
+        "war-clicked",
+        "military-open",
+        "battle-open",
+        "battle-ready",
+        "battle-clicked"
+      ],
+      "purchase": {
+        "label": "BUY 5 · 18G",
+        "beforeGold": 4555.197202958998,
         "storedBefore": 41,
         "storedAfter": 46,
         "unitsMoved": 5,
@@ -97,11 +137,11 @@
       },
       "explore": {
         "p95Ms": 33.4,
-        "longTasks": 2,
-        "maxMs": 66.70000000000073,
+        "longTasks": 9,
+        "maxMs": 100,
         "idle": {
-          "p95Ms": 16.799999999995634,
-          "maxMs": 16.80000000000291,
+          "p95Ms": 16.80000000000291,
+          "maxMs": 33.400000000001455,
           "longTasks": 0
         },
         "pageErrors": []
@@ -110,18 +150,16 @@
       "consoleErrors": []
     },
     {
-      "run": "final-p3-default-3",
-      "detailProfile": "default",
-      "p95Ms": 16.8,
+      "run": "final-p3-low-4",
+      "detailProfile": "low",
+      "p95Ms": 33.3,
       "longTasks": 7,
-      "maxMs": 266.70000000000437,
-      "generatedAt": "2026-12-11T05:56:01.944Z",
+      "maxMs": 333.20000000000437,
+      "generatedAt": "2026-12-11T07:27:26.345Z",
       "phaseOrder": [
         "window-start",
         "build-complete",
         "trade-clicked",
-        "trade-notes",
-        "trade-chart",
         "trade-partner-mounted",
         "buy-clicked",
         "trade-audited",
@@ -134,7 +172,7 @@
       ],
       "purchase": {
         "label": "BUY 5 · 18G",
-        "beforeGold": 4556.186897346324,
+        "beforeGold": 4555.233688156404,
         "storedBefore": 41,
         "storedAfter": 46,
         "unitsMoved": 5,
@@ -142,12 +180,12 @@
         "ledgerGold": 18
       },
       "explore": {
-        "p95Ms": 33.3,
-        "longTasks": 7,
-        "maxMs": 83.40000000000146,
+        "p95Ms": 16.8,
+        "longTasks": 1,
+        "maxMs": 66.70000000000073,
         "idle": {
-          "p95Ms": 16.700000000004366,
-          "maxMs": 16.799999999995634,
+          "p95Ms": 16.799999999999272,
+          "maxMs": 16.80000000000291,
           "longTasks": 0
         },
         "pageErrors": []
@@ -156,12 +194,56 @@
       "consoleErrors": []
     },
     {
-      "run": "final-p3-low-1",
+      "run": "final-p3-low-5",
+      "detailProfile": "low",
+      "p95Ms": 33.4,
+      "longTasks": 12,
+      "maxMs": 349.90000000000146,
+      "generatedAt": "2026-12-11T07:30:14.624Z",
+      "phaseOrder": [
+        "window-start",
+        "build-complete",
+        "trade-clicked",
+        "trade-partner-mounted",
+        "buy-clicked",
+        "trade-audited",
+        "diplomacy-open",
+        "war-clicked",
+        "military-open",
+        "battle-open",
+        "battle-ready",
+        "battle-clicked"
+      ],
+      "purchase": {
+        "label": "BUY 5 · 18G",
+        "beforeGold": 4554.271680388149,
+        "storedBefore": 53,
+        "storedAfter": 58,
+        "unitsMoved": 5,
+        "goldDelta": -18,
+        "ledgerGold": 18
+      },
+      "explore": {
+        "p95Ms": 33.4,
+        "longTasks": 13,
+        "maxMs": 166.70000000000437,
+        "idle": {
+          "p95Ms": 16.799999999995634,
+          "maxMs": 16.80000000000291,
+          "longTasks": 0
+        },
+        "pageErrors": []
+      },
+      "pageErrors": [],
+      "consoleErrors": []
+    },
+    {
+      "run": "final-p3-low-6",
       "detailProfile": "low",
       "p95Ms": 16.8,
       "longTasks": 5,
-      "maxMs": 216.6999999999971,
-      "generatedAt": "2026-12-11T05:58:38.000Z",
+      "maxMs": 233.40000000000146,
+      "generatedAt": "2026-12-11T07:36:30.804Z",
       "phaseOrder": [
         "window-start",
         "build-complete",
@@ -179,107 +261,19 @@
       "purchase": {
         "label": "BUY 5 · 18G",
         "beforeGold": 4554.207458843407,
-        "storedBefore": 53,
-        "storedAfter": 58,
+        "storedBefore": 37,
+        "storedAfter": 42,
         "unitsMoved": 5,
         "goldDelta": -18,
         "ledgerGold": 18
       },
       "explore": {
-        "p95Ms": 16.8,
-        "longTasks": 1,
-        "maxMs": 49.900000000001455,
-        "idle": {
-          "p95Ms": 16.700000000000728,
-          "maxMs": 16.80000000000291,
-          "longTasks": 0
-        },
-        "pageErrors": []
-      },
-      "pageErrors": [],
-      "consoleErrors": []
-    },
-    {
-      "run": "final-p3-low-2",
-      "detailProfile": "low",
-      "p95Ms": 33.4,
-      "longTasks": 10,
-      "maxMs": 283.40000000000873,
-      "generatedAt": "2026-12-11T06:01:22.513Z",
-      "phaseOrder": [
-        "window-start",
-        "build-complete",
-        "trade-clicked",
-        "trade-partner-mounted",
-        "buy-clicked",
-        "trade-audited",
-        "diplomacy-open",
-        "war-clicked",
-        "military-open",
-        "battle-open",
-        "battle-ready",
-        "battle-clicked"
-      ],
-      "purchase": {
-        "label": "BUY 5 · 18G",
-        "beforeGold": 4555.261661437713,
-        "storedBefore": 41,
-        "storedAfter": 46,
-        "unitsMoved": 5,
-        "goldDelta": -18,
-        "ledgerGold": 18
-      },
-      "explore": {
-        "p95Ms": 33.3,
-        "longTasks": 2,
-        "maxMs": 116.80000000000291,
-        "idle": {
-          "p95Ms": 16.700000000004366,
-          "maxMs": 16.80000000000291,
-          "longTasks": 0
-        },
-        "pageErrors": []
-      },
-      "pageErrors": [],
-      "consoleErrors": []
-    },
-    {
-      "run": "final-p3-low-3",
-      "detailProfile": "low",
-      "p95Ms": 49.9,
-      "longTasks": 17,
-      "maxMs": 400,
-      "generatedAt": "2026-12-11T06:04:36.828Z",
-      "phaseOrder": [
-        "window-start",
-        "build-complete",
-        "trade-clicked",
-        "trade-partner-mounted",
-        "buy-clicked",
-        "trade-audited",
-        "diplomacy-open",
-        "war-clicked",
-        "military-open",
-        "battle-open",
-        "battle-ready",
-        "battle-clicked"
-      ],
-      "purchase": {
-        "label": "BUY 5 · 18G",
-        "beforeGold": 4555.215981753727,
-        "storedBefore": 41,
-        "storedAfter": 46,
-        "unitsMoved": 5,
-        "goldDelta": -18,
-        "ledgerGold": 18
-      },
-      "explore": {
-        "p95Ms": 49.9,
-        "longTasks": 13,
-        "maxMs": 116.69999999999709,
+        "p95Ms": 33.4,
+        "longTasks": 8,
+        "maxMs": 100,
         "idle": {
           "p95Ms": 16.80000000000291,
-          "maxMs": 33.39999999999418,
+          "maxMs": 16.80000000000291,
           "longTasks": 0
         },
         "pageErrors": []

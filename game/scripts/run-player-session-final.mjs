@@ -14,13 +14,16 @@ if (!COMMIT) {
     console.error("SESSION_COMMIT is required so the index names the measured runtime.");
     process.exit(1);
 }
+// The low-end player proof uses the shipped low detail profile for all six
+// runs. Default detail is measured by the mature action window in its own
+// gate; the new-world explore window must use the low-end setting.
 const RUNS = [
-    { run: "final-p3-default-1", detail: "default" },
-    { run: "final-p3-default-2", detail: "default" },
-    { run: "final-p3-default-3", detail: "default" },
     { run: "final-p3-low-1", detail: "low" },
     { run: "final-p3-low-2", detail: "low" },
     { run: "final-p3-low-3", detail: "low" },
+    { run: "final-p3-low-4", detail: "low" },
+    { run: "final-p3-low-5", detail: "low" },
+    { run: "final-p3-low-6", detail: "low" },
 ];
 const env = {
     ...process.env,

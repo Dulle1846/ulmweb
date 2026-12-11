@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "capturedAt": "2026-12-11T05:57:45.419Z",
-  "generatedAt": "2026-12-11T05:57:45.419Z",
+  "capturedAt": "2026-12-11T07:18:14.890Z",
+  "generatedAt": "2026-12-11T07:18:14.890Z",
   "budget": {
     "p95Ms": 55,
     "longTasks": 50
   },
   "host": "https://kings-and-cards.pages.dev",
-  "commit": "69bc971c7019fb59902c9c1c8f2310c2eac91cd1",
+  "commit": "00cd36b7e9e56a5e55430bb79f84e97583cc4821",
   "viewport": {
     "width": 600,
     "height": 900
@@ -15,70 +15,81 @@
   "dpr": 2,
   "cpuThrottle": 4,
   "detailProfile": "low",
-  "detailSettledMs": 77,
+  "detailSettledMs": 101,
   "pageErrors": [],
   "consoleErrors": [],
   "window": {
-    "durationMs": 5941,
-    "frames": 351,
-    "p50Ms": 16.700000000000728,
+    "durationMs": 6493,
+    "frames": 376,
+    "p50Ms": 16.69999999999709,
     "p95Ms": 16.799999999999272,
-    "maxMs": 49.900000000001455,
+    "maxMs": 50,
     "longTasks": 1,
-    "longTaskMaxMs": 55,
+    "longTaskMaxMs": 53,
     "longTaskEntries": [
       {
-        "start": 4214,
-        "duration": 55
+        "start": 2744,
+        "duration": 53
       }
     ],
     "marks": [
       {
         "name": "explore-start",
-        "at": 14
+        "at": 16
       },
       {
         "name": "paused-for-map",
-        "at": 248
+        "at": 32
       },
       {
         "name": "pan-start",
-        "at": 249
+        "at": 50
       },
       {
         "name": "pan-end",
-        "at": 2933
+        "at": 3018
       },
       {
         "name": "zoom-in",
-        "at": 2934
+        "at": 3019
       },
       {
         "name": "zoom-out",
-        "at": 3340
+        "at": 3653
       },
       {
         "name": "panel-open",
-        "at": 4175
+        "at": 4622
       },
       {
         "name": "panel-close",
-        "at": 5918
+        "at": 6399
       },
       {
         "name": "explore-end",
-        "at": 5938
+        "at": 6472
       }
     ],
-    "spikes": [],
-    "maxTerrainBuildMs": 9.900000005960464,
+    "spikes": [
+      {
+        "at": 108,
+        "build": 9.3,
+        "world": 10.9,
+        "ui": 0.1,
+        "sim": 0,
+        "paused": false,
+        "zoom": 0.7,
+        "panning": true
+      }
+    ],
+    "maxTerrainBuildMs": 18.099999994039536,
     "maxFrontierDrawMs": 0,
-    "maxWorldDrawMs": 18.799999997019768
+    "maxWorldDrawMs": 26.700000002980232
   },
   "idle": {
     "durationMs": 2003,
     "frames": 120,
-    "p95Ms": 16.700000000000728,
+    "p95Ms": 16.700000000004366,
     "maxMs": 16.80000000000291,
     "longTasks": 0,
     "longTaskMaxMs": 0

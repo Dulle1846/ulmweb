@@ -1,0 +1,477 @@
+{
+  "baseUrl": "https://kings-and-cards.pages.dev",
+  "detailProfile": "low",
+  "tradeOpen": {
+    "longTasks": [
+      {
+        "start": 901,
+        "duration": 55
+      },
+      {
+        "start": 1042,
+        "duration": 108
+      }
+    ]
+  },
+  "viewport": {
+    "width": 600,
+    "height": 900
+  },
+  "cpuThrottle": 4,
+  "softwareCanvas": true,
+  "seed": 20261108,
+  "climate": "temperate",
+  "loaded": {
+    "year": 26,
+    "population": 74,
+    "buildings": 54
+  },
+  "build": {
+    "site": {
+      "x": 66,
+      "y": 82,
+      "screenX": 299.5,
+      "screenY": 555.28125
+    },
+    "builtSite": {
+      "id": "ec29kk-47",
+      "x": 62,
+      "y": 79
+    },
+    "before": {
+      "resources": {
+        "wood": 1146.7948725567371,
+        "stone": 1224.272750315083,
+        "gold": 4500.300455433638,
+        "food": 2431.4344297690222
+      },
+      "sites": 0,
+      "operational": 54
+    },
+    "afterPlacement": {
+      "resources": {
+        "wood": 1142.1949724862409,
+        "stone": 1223.200951242868,
+        "gold": 4502.21002134001,
+        "food": 2431.4344297690222
+      },
+      "sites": 1
+    },
+    "siteBefore": {
+      "id": "ec29kk-47",
+      "type": 1,
+      "x": 62,
+      "y": 79,
+      "stage": 0,
+      "progress": 0,
+      "completedTick": null,
+      "reason": "WAITING FOR PLANKS"
+    },
+    "siteAfter": {
+      "id": "ec29kk-47",
+      "type": 1,
+      "x": 62,
+      "y": 79,
+      "stage": 3,
+      "progress": 0,
+      "completedTick": 10204,
+      "reason": "COMPLETED"
+    },
+    "waitedMs": 10000,
+    "operationalAfter": 55,
+    "beforeResources": {
+      "wood": 1146.7948725567371,
+      "stone": 1224.272750315083,
+      "gold": 4500.300455433638,
+      "food": 2431.4344297690222
+    }
+  },
+  "trade": {
+    "beforeGold": 4520.654512803199,
+    "afterGold": 4507.428075392765,
+    "bought": {
+      "partner": "Northmere Guild",
+      "label": "BUY 5 · 15G",
+      "disabled": false,
+      "box": {
+        "x": 449,
+        "y": 659,
+        "width": 62,
+        "height": 25
+      },
+      "afterClickBox": {
+        "x": 449,
+        "y": 659,
+        "width": 62,
+        "height": 25
+      }
+    },
+    "audit": {
+      "issues": [],
+      "gold": 4507.428075392765,
+      "partners": 4
+    }
+  },
+  "diplomacy": {
+    "before": {
+      "none": 4,
+      "trade": 0,
+      "alliance": 0,
+      "war": 0
+    },
+    "after": {
+      "none": 3,
+      "trade": 0,
+      "alliance": 0,
+      "war": 1
+    },
+    "declaredWar": true
+  },
+  "military": {
+    "soldiers": 3,
+    "casualties": 0,
+    "losses": 0
+  },
+  "battle": {
+    "realm": "northmere",
+    "toast": "FOREST VICTORY · 1 WOUNDED · 0 FALLEN",
+    "before": {
+      "totals": {
+        "battles": 0,
+        "victories": 0,
+        "provincesClaimed": 0,
+        "shipsLaunched": 0,
+        "scarsHealed": 0,
+        "rebelsCleared": 0,
+        "refugeesSettled": 0,
+        "smugglersCaught": 0,
+        "fronts": 4,
+        "wars": 1,
+        "frontsHeld": 0,
+        "posts": 0,
+        "watch": 0,
+        "scars": 0,
+        "rebels": 0,
+        "refugees": 0,
+        "partisans": 0,
+        "shipTimber": 0,
+        "siegeMaterial": 0,
+        "elephants": 0,
+        "settlers": 0,
+        "customs": 0,
+        "routes": 0,
+        "embargoes": 0,
+        "treaties": 0,
+        "preservedTiles": 0
+      },
+      "front": {
+        "realmId": "northmere",
+        "wars": true,
+        "battles": 0,
+        "victories": 0,
+        "control": 96,
+        "ownerId": "northmere",
+        "warExhaustion": 0
+      }
+    },
+    "after": {
+      "totals": {
+        "battles": 1,
+        "victories": 1,
+        "provincesClaimed": 0,
+        "shipsLaunched": 0,
+        "scarsHealed": 0,
+        "rebelsCleared": 0,
+        "refugeesSettled": 0,
+        "smugglersCaught": 0,
+        "fronts": 4,
+        "wars": 1,
+        "frontsHeld": 0,
+        "posts": 0,
+        "watch": 0,
+        "scars": 0,
+        "rebels": 0,
+        "refugees": 0,
+        "partisans": 0,
+        "shipTimber": 0,
+        "siegeMaterial": 0,
+        "elephants": 0,
+        "settlers": 0,
+        "customs": 0,
+        "routes": 0,
+        "embargoes": 0,
+        "treaties": 0,
+        "preservedTiles": 0
+      },
+      "front": {
+        "realmId": "northmere",
+        "wars": true,
+        "battles": 1,
+        "victories": 1,
+        "control": 100,
+        "ownerId": "northmere",
+        "warExhaustion": 6
+      }
+    },
+    "casualtiesBefore": 0,
+    "casualtiesAfter": 0,
+    "wounded": 1,
+    "fallen": 0,
+    "soldiersAfter": 3
+  },
+  "exploration": {
+    "launched": true,
+    "before": {
+      "sites": 8,
+      "known": 0,
+      "cleared": 0,
+      "chainReady": 0,
+      "chainClosed": 0,
+      "completed": 0,
+      "discoveries": 0,
+      "active": false
+    },
+    "after": {
+      "sites": 8,
+      "known": 0,
+      "cleared": 0,
+      "chainReady": 0,
+      "chainClosed": 0,
+      "completed": 0,
+      "discoveries": 0,
+      "active": true
+    }
+  },
+  "performance": {
+    "durationMs": 35934,
+    "frames": 1821,
+    "p50Ms": 16.69999999999709,
+    "p95Ms": 33.400000000001455,
+    "maxMs": 349.90000000000146,
+    "longTasks": 12,
+    "longTaskMaxMs": 245,
+    "longTaskStarts": [
+      386,
+      845,
+      10105,
+      11872,
+      13505,
+      13645,
+      27889,
+      33908,
+      34279,
+      34349,
+      35103,
+      35348
+    ],
+    "longTaskEntries": [
+      {
+        "start": 386,
+        "duration": 95
+      },
+      {
+        "start": 845,
+        "duration": 53
+      },
+      {
+        "start": 10105,
+        "duration": 67
+      },
+      {
+        "start": 11872,
+        "duration": 55
+      },
+      {
+        "start": 13505,
+        "duration": 55
+      },
+      {
+        "start": 13645,
+        "duration": 108
+      },
+      {
+        "start": 27889,
+        "duration": 54
+      },
+      {
+        "start": 33908,
+        "duration": 83
+      },
+      {
+        "start": 34279,
+        "duration": 68
+      },
+      {
+        "start": 34349,
+        "duration": 194
+      },
+      {
+        "start": 35103,
+        "duration": 245
+      },
+      {
+        "start": 35348,
+        "duration": 109
+      }
+    ],
+    "tradeDetailMarks": [],
+    "marks": [
+      {
+        "name": "window-start",
+        "at": 4
+      },
+      {
+        "name": "build-complete",
+        "at": 12485
+      },
+      {
+        "name": "trade-clicked",
+        "at": 13208
+      },
+      {
+        "name": "trade-partner-mounted",
+        "at": 13799
+      },
+      {
+        "name": "buy-clicked",
+        "at": 15031
+      },
+      {
+        "name": "trade-audited",
+        "at": 16509
+      },
+      {
+        "name": "diplomacy-open",
+        "at": 17588
+      },
+      {
+        "name": "war-clicked",
+        "at": 17980
+      },
+      {
+        "name": "military-open",
+        "at": 19643
+      },
+      {
+        "name": "battle-open",
+        "at": 21958
+      },
+      {
+        "name": "battle-ready",
+        "at": 34862
+      },
+      {
+        "name": "battle-clicked",
+        "at": 35523
+      }
+    ]
+  },
+  "explore": {
+    "artifact": "explore-window.json",
+    "detailSettledMs": 272,
+    "p50Ms": 16.700000000000728,
+    "p95Ms": 33.400000000001455,
+    "maxMs": 166.70000000000437,
+    "longTasks": 13,
+    "longTaskMaxMs": 142,
+    "durationMs": 10790,
+    "marks": [
+      {
+        "name": "explore-start",
+        "at": 22
+      },
+      {
+        "name": "paused-for-map",
+        "at": 36
+      },
+      {
+        "name": "pan-start",
+        "at": 48
+      },
+      {
+        "name": "pan-end",
+        "at": 5092
+      },
+      {
+        "name": "zoom-in",
+        "at": 5131
+      },
+      {
+        "name": "zoom-out",
+        "at": 5831
+      },
+      {
+        "name": "panel-open",
+        "at": 7945
+      },
+      {
+        "name": "panel-close",
+        "at": 10691
+      },
+      {
+        "name": "explore-end",
+        "at": 10760
+      }
+    ],
+    "idle": {
+      "durationMs": 2003,
+      "frames": 120,
+      "p95Ms": 16.799999999995634,
+      "maxMs": 16.80000000000291,
+      "longTasks": 0,
+      "longTaskMaxMs": 0
+    },
+    "pageErrors": [],
+    "consoleErrors": []
+  },
+  "final": {
+    "tick": 10397,
+    "year": 26,
+    "population": 73,
+    "buildings": 55,
+    "operationalBuildings": 55,
+    "constructionSites": 0,
+    "constructionSiteIds": [],
+    "resources": {
+      "wood": 1158.2423747854066,
+      "stone": 1291.846387739087,
+      "gold": 4533.251136877488,
+      "food": 2506.8388076912765
+    },
+    "morale": 98,
+    "diplomacy": {
+      "none": 3,
+      "trade": 0,
+      "alliance": 0,
+      "war": 1
+    },
+    "military": {
+      "soldiers": 2,
+      "casualties": 1,
+      "losses": 1
+    },
+    "exploration": {
+      "sites": 8,
+      "known": 0,
+      "cleared": 0,
+      "chainReady": 0,
+      "chainClosed": 0,
+      "completed": 0,
+      "discoveries": 0,
+      "active": true
+    }
+  },
+  "shots": [
+    "/workspace/chats/a019768b488b9aafe97c7e18/artifacts/player-session-final/final-p3-low-5/01-city-600x900.png",
+    "/workspace/chats/a019768b488b9aafe97c7e18/artifacts/player-session-final/final-p3-low-5/02-city-expanded-600x900.png",
+    "/workspace/chats/a019768b488b9aafe97c7e18/artifacts/player-session-final/final-p3-low-5/08-battle-600x900.png",
+    "/workspace/chats/a019768b488b9aafe97c7e18/artifacts/player-session-final/final-p3-low-5/02b-city-completed-600x900.png",
+    "/workspace/chats/a019768b488b9aafe97c7e18/artifacts/player-session-final/final-p3-low-5/03a-trade-chart-600x900.png",
+    "/workspace/chats/a019768b488b9aafe97c7e18/artifacts/player-session-final/final-p3-low-5/03c-trade-note-1-600x900.png",
+    "/workspace/chats/a019768b488b9aafe97c7e18/artifacts/player-session-final/final-p3-low-5/03-trade-600x900.png",
+    "/workspace/chats/a019768b488b9aafe97c7e18/artifacts/player-session-final/final-p3-low-5/09-exploration-600x900.png",
+    "/workspace/chats/a019768b488b9aafe97c7e18/artifacts/player-session-final/final-p3-low-5/10-live-session-600x900.png"
+  ],
+  "pageErrors": [],
+  "consoleErrors": []
+}

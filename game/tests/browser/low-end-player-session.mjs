@@ -23,6 +23,9 @@ const DETAIL = process.env.SESSION_DETAIL === "default" ? "default" : "low";
 const OUT = resolve(ROOT, "..", "artifacts", process.env.SESSION_OUT || "player-session");
 const VIEWPORT = { width: 600, height: 900 };
 const CPU_THROTTLE = Number(process.env.SESSION_CPU_THROTTLE || 4);
+// The official explore window is live play. Set SESSION_MAP_PAUSE=1 only for a
+// separate map-inspection diagnostic.
+const MAP_PAUSE = process.env.SESSION_MAP_PAUSE === "1";
 
 const mime = {
     ".html": "text/html; charset=utf-8",
@@ -243,11 +246,13 @@ async function runExploreWindow(browser) {
     // event modal in the middle of a drag, which covers the map the player is
     // inspecting. The mature action window below still measures live play; this
     // window is the player studying the map. The pause is a real UI action.
-    const pauseButton = explorePage.locator("#pause-btn");
-    if (await pauseButton.isVisible().catch(() => false)) {
-        const pauseText = (await explorePage.locator("#pause-text").innerText().catch(() => "")).trim();
-        if (pauseText === "PAUSE") await pauseButton.click();
-        await explorePage.waitForFunction(() => document.querySelector("#pause-text")?.textContent === "RESUME", null, { timeout: 5000 });
+    if (MAP_PAUSE) {
+        const pauseButton = explorePage.locator("#pause-btn");
+        if (await pauseButton.isVisible().catch(() => false)) {
+            const pauseText = (await explorePage.locator("#pause-text").innerText().catch(() => "")).trim();
+            if (pauseText === "PAUSE") await pauseButton.click();
+            await explorePage.waitForFunction(() => document.querySelector("#pause-text")?.textContent === "RESUME", null, { timeout: 5000 });
+        }
     }
     await mark("paused-for-map");
 
