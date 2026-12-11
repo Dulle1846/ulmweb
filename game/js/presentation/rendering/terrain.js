@@ -666,7 +666,7 @@ const DETAIL_BUILD_FRAME_MS = 3;
 // The baked ground and the generated grain were the only unsliced setup work
 // in a detail rebuild. Paint the ground in narrow horizontal bands so a
 // software canvas never has to scale a whole viewport in one task.
-const DETAIL_SETUP_BAND_PX = 48;
+const DETAIL_SETUP_BAND_PX = 16;
 // Terrain content changes (exploration, forest growth, roads, seasons) can
 // arrive many times per second. Aborting an in-progress multi-frame build on
 // every content-key change starves the cache forever: the detail layer never

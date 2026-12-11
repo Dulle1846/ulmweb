@@ -18,6 +18,8 @@ if (!probe.ok) {
 // one broken gate does not hide the other.
 const tests = [
     { name: "Browser gameplay smoke", script: "tests/browser/e2e.mjs" },
+    { name: "Rare landmark visible-bake guard", script: "tests/browser/rare-landmark-proof.mjs" },
+    { name: "Frontier pan/zoom low-end guard", script: "tests/browser/frontier-pan-zoom-proof.mjs" },
     { name: "Tabletop Atlas WebGL finish proof", script: "tests/browser/tabletop-webgl.mjs" },
     { name: "Selected-card reveal desktop + mobile proof", script: "tests/browser/card-reveal-ui.mjs" },
     { name: "Living-world ambience real-gesture proof", script: "tests/browser/ambience-audio.mjs" },
@@ -52,5 +54,5 @@ if (failures.length) {
     for (const failure of failures) console.error(`- ${failure}`);
     process.exitCode = 1;
 } else {
-    console.log("\nBrowser E2E passed: gameplay smoke, Tabletop Atlas reload/WebGL proof, living-world ambience and Grove Atelier desktop/mobile proof.");
+    console.log("\nBrowser E2E passed: gameplay smoke, rare-landmark visible-bake guard, frontier pan/zoom low-end guard and the visual proofs.");
 }

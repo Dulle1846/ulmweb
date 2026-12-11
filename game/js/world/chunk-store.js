@@ -100,7 +100,8 @@ function biomeTint(h, m, t, sea, index) {
     return tint;
 }
 
-const CHUNK_BAKE_SLICE_MS = 3;
+const CHUNK_BAKE_SLICE_MS = 1;
+const CHUNK_BAKES_PER_FRAME = 2;
 
 // A chunk bake is a small field survey plus a pixel loop. At 4x CPU the near
 // tier can take well over a frame, so the work is staged in horizontal rows and
@@ -141,14 +142,27 @@ function createChunkBake(cx, cy, tier) {
         biomes: new Uint8Array(gridW * gridW),
         seed, sea, climate, highRelief, season, snow, seasonStrength, seasonKey,
         gridRow: 0, gridX: 0, pixelRow: 0, pixelX: 0, complete: false,
+        bakedFrame: -1,
         startedAt: started, workMs: 0,
         fog: null, fogRevision: -1, full: false,
         lastUsed: frame, samples: size,
     };
 }
 
+function advanceCachedBake(chunk, allowBake) {
+    if (!chunk || chunk.complete || chunk.bakedFrame === frame
+        || !allowBake || bakedThisFrame >= CHUNK_BAKES_PER_FRAME) return;
+    bakedThisFrame += 1;
+    advanceChunkBake(chunk);
+}
+
 function advanceChunkBake(chunk, budgetMs = CHUNK_BAKE_SLICE_MS) {
-    if (!chunk || chunk.complete) return chunk;
+    if (!chunk || chunk.complete || chunk.bakedFrame === frame) return chunk;
+    // The centre prefetch and the visible loop can reach the same chunk in one
+    // frame. Give it one slice, not two, so a two-slice frame still serves every
+    // visible chunk instead of starving the neighbours. (A 4-slice frame hid
+    // this duplicate work, but it also made long frames more likely.)
+    chunk.bakedFrame = frame;
     const started = performance.now();
     const {
         size, gridW, heights, moistures, temperatures, biomes, data,
@@ -159,7 +173,7 @@ function advanceChunkBake(chunk, budgetMs = CHUNK_BAKE_SLICE_MS) {
         // lookup needs one row beyond the current pixel row.
         if (chunk.gridRow < gridW && chunk.gridRow < chunk.pixelRow + 3) {
             const gy = chunk.gridRow;
-            const gridEnd = Math.min(gridW, chunk.gridX + 16);
+            const gridEnd = Math.min(gridW, chunk.gridX + 4);
             for (let gx = chunk.gridX; gx < gridEnd; gx++) {
                 const wx = chunk.cx * FRONTIER_CHUNK + (gx - 1) / chunk.sampleCount;
                 const wy = chunk.cy * FRONTIER_CHUNK + (gy - 1) / chunk.sampleCount;
@@ -179,7 +193,7 @@ function advanceChunkBake(chunk, budgetMs = CHUNK_BAKE_SLICE_MS) {
         }
         if (chunk.pixelRow < size) {
             const py = chunk.pixelRow;
-            const pixelEnd = Math.min(size, chunk.pixelX + 16);
+            const pixelEnd = Math.min(size, chunk.pixelX + 4);
             for (let px = chunk.pixelX; px < pixelEnd; px++) {
                 const at = (py + 1) * gridW + (px + 1);
                 const h = heights[at];
@@ -305,10 +319,7 @@ function ensureChunk(cx, cy, tier, { allowBake = true } = {}) {
         // A staged bake survives between frames. The early return above used
         // to skip its next slice, so a chunk stayed half-filled forever once
         // it entered the cache. Continue the bake here before returning it.
-        if (!existing.complete && allowBake && bakedThisFrame < 4) {
-            bakedThisFrame += 1;
-            advanceChunkBake(existing);
-        }
+        advanceCachedBake(existing, allowBake);
         return existing;
     }
     // Zooming out keeps the finer canvas that is already resident instead of
@@ -317,23 +328,17 @@ function ensureChunk(cx, cy, tier, { allowBake = true } = {}) {
     // one exception: the visible canvas must follow the calendar.
     if (existing && tier === 'far' && existing.seasonKey === seasonKey) {
         existing.lastUsed = frame;
-        if (!existing.complete && allowBake && bakedThisFrame < 4) {
-            bakedThisFrame += 1;
-            advanceChunkBake(existing);
-        }
+        advanceCachedBake(existing, allowBake);
         return existing;
     }
     // A staged bake keeps the old canvas visible and spends only a small slice
     // of this frame. Finish it before starting another chunk.
     if (existing && !existing.complete) {
-        if (allowBake && bakedThisFrame < 4) {
-            bakedThisFrame += 1;
-            advanceChunkBake(existing);
-        }
+        advanceCachedBake(existing, allowBake);
         existing.lastUsed = frame;
         return existing;
     }
-    if (!allowBake || bakedThisFrame >= 4) return existing || null;
+    if (!allowBake || bakedThisFrame >= CHUNK_BAKES_PER_FRAME) return existing || null;
     bakedThisFrame += 1;
     const bakeTier = existing && tier === 'far' ? existing.tier : tier;
     const next = createChunkBake(cx, cy, bakeTier);
@@ -506,7 +511,10 @@ export function drawFrontierGround(ctx, zoom, cam, canvas, quality = 'high', opt
         ctx.clip('evenodd');
     }
     ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = quality;
+    // A downscaled low-end canvas gains nothing from high-quality filtering on
+    // every chunk edge. Use the cheaper filter only for the shipped low-detail
+    // path; full resolution keeps the authored quality setting.
+    ctx.imageSmoothingQuality = (Number(state.renderScale) || 1) < 1 ? "low" : quality;
     for (let cy = range.y0; cy <= range.y1; cy++) {
         for (let cx = range.x0; cx <= range.x1; cx++) {
             if (chunkFullyInLegacy(cx, cy)) continue;
@@ -524,7 +532,10 @@ export function drawFrontierGround(ctx, zoom, cam, canvas, quality = 'high', opt
             const drawn = chunks.get(key);
             if (drawn) protect.add(key);
             if (offscreen && !drawn) continue;
-            const chunk = drawn || ensureChunk(cx, cy, tier);
+            // A cached margin chunk may overhang the viewport, but it must not
+            // spend a bake slice that a viewport chunk needs. It keeps its old
+            // canvas until it enters the viewport, then resumes the staged bake.
+            const chunk = offscreen ? drawn : ensureChunk(cx, cy, tier);
             if (!chunk) continue;
             protect.add(key);
             chunk.lastUsed = frame;
@@ -728,6 +739,41 @@ export function frontierPendingBakes() {
     let pending = 0;
     for (const chunk of chunks.values()) if (!chunk.complete) pending += 1;
     return pending;
+}
+
+/**
+ * Bake state for the chunks the player can actually see. Off-screen margin
+ * chunks keep their staged work, but they must not hold a proof open or make a
+ * frontier look unfinished. `total` counts the frontier chunks that touch the
+ * viewport, `visible` counts the ones already created, and `pending` counts
+ * created visible chunks that still need a slice.
+ */
+export function frontierVisibleBakeStats(zoom = Number(state.zoom) || 1, cam = state.camera, canvas = state.canvas) {
+    const result = { visible: 0, total: 0, pending: 0 };
+    if (!state.frontier?.enabled || !cam || !canvas) return result;
+    const cellPx = CELL * Number(zoom);
+    if (!(cellPx > 0)) return result;
+    const viewportW = Number(canvas.width) || 1;
+    const viewportH = Number(canvas.height) || 1;
+    const left = Number(cam.x) / cellPx;
+    const top = Number(cam.y) / cellPx;
+    const right = (Number(cam.x) + viewportW) / cellPx;
+    const bottom = (Number(cam.y) + viewportH) / cellPx;
+    const cx0 = Math.floor(left / FRONTIER_CHUNK);
+    const cx1 = Math.ceil(right / FRONTIER_CHUNK) - 1;
+    const cy0 = Math.floor(top / FRONTIER_CHUNK);
+    const cy1 = Math.ceil(bottom / FRONTIER_CHUNK) - 1;
+    for (let cy = cy0; cy <= cy1; cy++) {
+        for (let cx = cx0; cx <= cx1; cx++) {
+            if (chunkFullyInLegacy(cx, cy)) continue;
+            result.total += 1;
+            const chunk = chunks.get(frontierChunkKey(cx, cy));
+            if (!chunk) continue;
+            result.visible += 1;
+            if (!chunk.complete) result.pending += 1;
+        }
+    }
+    return result;
 }
 
 export function frontierChunkStats() {

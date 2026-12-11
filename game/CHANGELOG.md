@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Release line:** `3.119.1` (the live `/version.json` is authoritative for the deployed commit)
-**Next development line:** `3.119.1-dev`
+**Release line:** `3.119.2` (the live `/version.json` is authoritative for the deployed commit)
+**Next development line:** `3.119.2-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -12,6 +12,22 @@ This is the canonical release and change record for the game. It is intentionall
 <!-- release-facts:start -->
 _This build is not a finalized release, so these facts stay provisional. `release-manifest.mjs` writes them once the manifest is finalized; until then it is the branch head, not a release._
 <!-- release-facts:end -->
+
+## 3.119.2 — The Frontier Performance Guard
+
+The frontier bake is now a measured player guarantee. A new browser proof pans
+and zooms across at least eight chunk borders horizontally, vertically and
+diagonally at effective zooms 0.95, 0.3 and 0.18, then returns to the start.
+It runs inside `npm run test:e2e` and in CI, and it fails when a visible chunk
+stays half-baked. The wait counts only viewport chunks, so off-screen margin
+work cannot hide or hold open a regression.
+
+The bake budget is now two one-millisecond slices per frame. A chunk receives
+at most one slice per frame, viewport chunks are served before cached margin
+chunks, and a new bake no longer duplicates the centre prefetch. The low-end
+proof measures p95 frame time and long tasks at 600x900 CSS pixels, DPR 2, a
+4x CPU throttle and software canvas. The 50% render-scale, 60 FPS weak-device
+profile is recorded in the proof.
 
 ## 3.119.1 — The Frontier Bake Release
 

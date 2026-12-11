@@ -17,6 +17,8 @@
 /game/.browser-libs/
 /.browser-libs/
 /game/artifacts/
+!/game/artifacts/frontier-pan-zoom/
+!/game/artifacts/frontier-pan-zoom/**
 /game/reports/
 !/artifacts/ENDLESS_250Y_AUDIT.md
 !/artifacts/endless-250y.json

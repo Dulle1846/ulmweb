@@ -96,6 +96,18 @@ jobs:
           path: /tmp/kac-ui-viewport-review/*.png
           if-no-files-found: warn
           retention-days: 7
+      - name: Upload rare landmark and frontier pan/zoom proofs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kings-and-cards-frontier-bake-proofs
+          path: |
+            artifacts/rare-landmark-final/manifest.json
+            artifacts/rare-landmark-final/*.png
+            game/artifacts/frontier-pan-zoom/proof.json
+            game/artifacts/frontier-pan-zoom/*.png
+          if-no-files-found: warn
+          retention-days: 7
       - name: Upload Grove Atelier proof
         if: always()
         uses: actions/upload-artifact@v4

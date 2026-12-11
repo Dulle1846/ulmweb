@@ -285,7 +285,7 @@ screenshots are kept in `artifacts/player-session-final/`, with a single
 
 ## Prompt 3 player proof (2026-12-11)
 
-The current release is version **3.119.1**. The live release SHA is published
+The current release is version **3.119.2**. The live release SHA is published
 by `/version.json` as both `commit` and `releaseCommit`, and by the packaged
 `/js/generated/spec-coverage.js` as `releaseCommit`. The committed audit JSON
 instead names the evidence commit it was generated from. The six runs loaded
@@ -304,6 +304,24 @@ explore window is live play: it does not pause the realm.
 | final-p3-low-4 | 33.3 | 7 | 333.2 | 16.8 | 1 | 66.7 | 16.8 | 0 |
 | final-p3-low-5 | 33.4 | 12 | 349.9 | 33.4 | 13 | 166.7 | 16.8 | 0 |
 | final-p3-low-6 | 16.8 | 5 | 233.4 | 33.4 | 8 | 100.0 | 16.8 | 0 |
+
+### Frontier pan/zoom guard (3.119.2)
+
+The normal browser command now runs `tests/browser/frontier-pan-zoom-proof.mjs`.
+It loads seed 351 at 600x900 CSS pixels, DPR 2, 4x CPU throttle and software
+canvas with the shipped 50% render-scale, 60 FPS, reduced-forest weak-device
+profile. It crosses at least eight chunk borders east, north and diagonally at
+effective zooms 0.95, 0.3 and 0.18, changes tier in both directions, and scrolls
+back to the start. It requires every visible frontier chunk to finish baking,
+an identical terrain fingerprint after the return, boundary deltas below the
+seam thresholds and an empty page/console error list.
+
+The latest local proof is `game/artifacts/frontier-pan-zoom/proof.json` with
+its five stills. The measured p95 frame times were 44.9 ms (near), 41.2 ms
+(district), 37.7 ms (landscape) and 51.2 ms (far-to-near rebake), under the
+55 ms budget. Six long tasks were recorded in total, below the 50-task budget.
+The browser job uploads this proof as `kings-and-cards-frontier-bake-proofs`.
+A visible-bake regression makes `npm run test:e2e` fail.
 
 The highest action and explore p95 is **50.0 ms**; the highest long-task count
 is **13**. Every idle window has 0 long tasks. Each run recorded no page or

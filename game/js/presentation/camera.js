@@ -50,7 +50,8 @@ export function updateCamera(deltaSeconds = 1 / 60) {
     const rawZoom = interpolateZoom(state.zoom, state.zoomTarget, deltaSeconds, ZOOM_LERP);
     // A preset jump is fast enough to cross a handoff window in one frame. Pace
     // the fallback on shared gates so the player always sees the blend play.
-    if (frontierEnabled() && state.zoomTarget < worldMinZoom()) state.zoomTarget = worldMinZoom();
+    const minZoom = worldMinZoom() * activeRenderScale();
+    if (frontierEnabled() && state.zoomTarget < minZoom) state.zoomTarget = minZoom;
     state.zoom = paceEntityLodZoom(state.zoom, rawZoom, state.zoomTarget, activeRenderScale());
 
     if (state.zoomAnchor) {

@@ -88,6 +88,9 @@ async function hideTransientLayers() {
         state.isPaused = true;
         state.timeOfDay = 12;
         state.weather = "clear";
+        // Hiding the dialog must also release the renderer's occlusion gate,
+        // or the paused loop stops drawing and no bake gets another slice.
+        document.body.classList.remove("ui-modal-open");
         for (const id of ["realm-event-modal", "big-message", "event-notification"]) {
             const element = document.getElementById(id);
             if (!element) continue;
@@ -101,12 +104,35 @@ async function hideTransientLayers() {
 }
 
 async function waitForFrontier() {
-    const settled = await page.waitForFunction(async () => {
-        const { frontierPendingBakes, frontierChunkStats } = await import("./js/world/chunk-store.js");
-        return frontierChunkStats().total > 0 && frontierPendingBakes() === 0;
-    }, null, { timeout: 30000 }).then(() => true).catch(() => false);
-    assert.equal(settled, true, "every visible frontier chunk must finish baking");
-    await page.waitForTimeout(500);
+    // The paused renderer deliberately holds the old detail layer and does not
+    // advance a new frontier bake. Resume through the real pause control, then
+    // wait until every viewport chunk is complete for three checks. Off-screen
+    // margin chunks are deliberately not part of this condition.
+    const paused = await page.evaluate(async () => {
+        const { state } = await import("./js/core/state.js");
+        return state.isPaused === true;
+    });
+    if (paused) {
+        await page.locator("#pause-btn").click();
+        await page.waitForTimeout(200);
+    }
+    const deadline = Date.now() + 90000;
+    let stable = 0;
+    let stats = null;
+    while (Date.now() < deadline) {
+        await page.evaluate(async () => document.activeElement?.blur?.());
+        stats = await page.evaluate(async () => {
+            const { frontierVisibleBakeStats, frontierChunkStats } = await import("./js/world/chunk-store.js");
+            return { visible: frontierVisibleBakeStats(), all: frontierChunkStats() };
+        });
+        const settled = stats.visible.total > 0
+            && stats.visible.visible === stats.visible.total
+            && stats.visible.pending === 0;
+        stable = settled ? stable + 1 : 0;
+        if (stable >= 3) return stats;
+        await page.waitForTimeout(300);
+    }
+    assert.fail("every visible frontier chunk must finish baking: " + JSON.stringify(stats));
 }
 
 async function waitForDetail() {
@@ -252,6 +278,8 @@ const ordinary = await page.evaluate(async () => {
 assert.equal(ordinary.length, 0, "the founded realm contrast view must not show a frontier landmark");
 await paintStill("ordinary-region-100.png");
 
+assert.deepEqual(pageErrors, [], "page errors: " + pageErrors.join(" | "));
+assert.deepEqual(consoleErrors, [], "console errors: " + consoleErrors.join(" | "));
 await mkdir(OUT, { recursive: true });
 const manifest = {
     schemaVersion: 1,
