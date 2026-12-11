@@ -285,15 +285,78 @@ screenshots are kept in `artifacts/player-session-final/`, with a single
 
 ## Prompt 3 player proof (2026-12-11)
 
-The live 600x900 player proof for the endless frontier is kept in
-`artifacts/p3-boundary-1.png`, `artifacts/p3-boundary-2.png` and
-`artifacts/p3-active-debug.png`. The boundary stills show no visible chunk
-seam. The rare-landmark proof is kept in
+The final runtime commit is **69bc971** (`69bc971c7019fb59902c9c1c8f2310c2eac91cd1`).
+The same tree was measured on both hosts. The six fresh runs use 600x900 CSS
+pixels, DPR 2 and a 4x CPU throttle; three use the default detail profile and
+three use the low profile. The budget is 55 ms p95 and 50 long tasks.
+
+| Run | Action p95 | Action LT | Action max | Explore p95 | Explore LT | Explore max | Idle p95 | Idle LT |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| final-p3-default-1 | 33.3 | 9 | 233.3 | 50.0 | 15 | 149.9 | 16.8 | 0 |
+| final-p3-default-2 | 33.3 | 12 | 300.0 | 33.4 | 2 | 66.7 | 16.8 | 0 |
+| final-p3-default-3 | 16.8 | 7 | 266.7 | 33.3 | 7 | 83.4 | 16.7 | 0 |
+| final-p3-low-1 | 16.8 | 5 | 216.7 | 16.8 | 1 | 49.9 | 16.7 | 0 |
+| final-p3-low-2 | 33.4 | 10 | 283.4 | 33.3 | 2 | 116.8 | 16.7 | 0 |
+| final-p3-low-3 | 49.9 | 17 | 400.0 | 49.9 | 13 | 116.7 | 16.8 | 0 |
+
+The highest action and explore p95 is **49.9 ms**; the highest long-task count
+is **17**. Every idle window has 0 long tasks. Each run recorded no page or
+console errors. The run directories are under
+`artifacts/player-session-final/`, with the index and commit roles in
+`artifacts/player-session-final/summary.json`. A complete action receipt is in
+`artifacts/player-session-final/final-p3-default-1/purchase.json`; the same
+window stills are
+`artifacts/player-session-final/final-p3-default-1/03-trade-600x900.png` and
+`artifacts/player-session-final/final-p3-default-1/10-live-session-600x900.png`.
+
+### Rare landmarks
+
+The seeded rare-region proof is kept in
 `artifacts/rare-landmark-final/rare-landmark-100.png`,
 `artifacts/rare-landmark-final/rare-landmark-zoomed-out.png` and
-`artifacts/rare-landmark-final/ordinary-region-100.png`, with the exact seeded
-region and the rendered label in `artifacts/rare-landmark-final/manifest.json`.
-The named plaque is visible at 100% and at the landscape zoom; the ordinary
-region has no plaque. The geography re-check is recorded in
-`artifacts/p3-geography/geography-proof.json`. The runtime commit is **e920bb7**;
-the served hash is reported by `/version.json` on both hosts.
+`artifacts/rare-landmark-final/ordinary-region-100.png`. Seed **351** places a
+**Great wonder** at x=203.98, y=92.26 with radius 62.72. The renderer reports
+one label at 100% and one label at zoom **0.18**; the ordinary region reports
+none. The manifest is `artifacts/rare-landmark-final/manifest.json`. Both runs
+recorded no page or console errors. The old unlabelled `p3-rare-*` stills were
+removed; the named proof above replaces them.
+
+### Geography and determinism
+
+The re-check is `artifacts/p3-geography/geography-proof.json`. The three 1024-tile
+boundary transects have zero biome flips and zero water flips. Their boundary
+maxima are:
+
+| Transect | Height | Moisture | Temperature |
+|---|---:|---:|---:|
+| Horizontal | 0.002988 | 0.011545 | 0.001071 |
+| Vertical | 0.005302 | 0.015076 | 0.001878 |
+| Diagonal | 0.015001 | 0.024424 | 0.005612 |
+
+All maxima stay below their documented interior thresholds. Forward and reverse
+sampling are equal. The RNG stream is unchanged by sampling. The byte checksums
+are `b74193fa...` for the world samples, `745b3c92...` for the RNG stream, and
+`9fbe8857...` for the save/reload frontier fingerprint; the save and reload
+hashes are equal. Rare cells are 785 of 4,225 (rate 0.1858, area share 0.0352).
+The nearest rare region is a Crystal cavern at 298.72 tiles. The three seed
+tests keep distinct land and mountain shares; the pairwise biome distance stays
+above 0.80.
+
+### Fixes in this proof
+
+- Rare landmarks now draw a named plaque in the world, at 100% and at the
+  landscape zoom, from `js/world/chunk-store.js`.
+- A paused phone player can pan and zoom without a full terrain-detail rebuild:
+  the old raster is kept, gaps use a quarter-size underlay, static units are
+  hidden while the map moves, and the paused loop is capped at 30 FPS.
+- Frontier chunk baking is staged in 16-pixel slices, at most 4 chunks per frame,
+  and only for visible chunks. Baked margin chunks still draw.
+- The explore proof pauses through the visible control, closes dialogs through
+  their shipped buttons, and checks that no dialog is open before it finishes.
+  Headless software compositing can replay a stale surface into a screenshot;
+  the explore JSON and DOM check are the source of truth, and no explore still is
+  committed. The rare-landmark proof owns the map stills.
+- A card played outside the realm now says so instead of failing silently.
+
+The deploy record is in `artifacts/player-session-final/summary.json`; both
+`/version.json` endpoints must report the same hash before the release is done.

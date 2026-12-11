@@ -2,7 +2,7 @@
 // real committed index, breaks one fact and requires a named, non-zero failure.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import test from "node:test";
@@ -17,10 +17,22 @@ const RUN = RUNS[0];
 
 function makeRoot() {
     const root = mkdtempSync(join(tmpdir(), "kac-evidence-"));
-    const evidence = resolve(root, "artifacts/player-session-final");
+    const artifacts = resolve(root, "artifacts");
+    const evidence = resolve(artifacts, "player-session-final");
     mkdirSync(evidence, { recursive: true });
+    // Docs cite proof outside the six-run index (rare landmarks, geography,
+    // earlier player proof). Make every artifact visible; only the current run
+    // index stays a real directory so a fixture can break one fact safely.
+    for (const entry of readdirSync(resolve(REPO, "artifacts"), { withFileTypes: true })) {
+        if (!entry.isDirectory() || entry.name === "player-session-final") continue;
+        symlinkSync(resolve(REPO, "artifacts", entry.name), resolve(artifacts, entry.name), "dir");
+    }
     copyFileSync(resolve(EVIDENCE, "summary.json"), resolve(evidence, "summary.json"));
-    for (const name of RUNS) {
+    const runDirs = new Set(RUNS);
+    for (const entry of readdirSync(EVIDENCE, { withFileTypes: true })) {
+        if (entry.isDirectory()) runDirs.add(entry.name);
+    }
+    for (const name of runDirs) {
         symlinkSync(resolve(EVIDENCE, name), resolve(evidence, name), "dir");
     }
     symlinkSync(resolve(REPO, "game"), resolve(root, "game"), "dir");
@@ -140,8 +152,8 @@ test("an artifact with the wrong CPU throttle fails", () => {
 test("a purchase with the wrong gold delta fails", () => {
     check(root => {
         const dir = materialize(root);
-        editJson(resolve(dir, "purchase.json"), data => { data.goldDelta = -18; });
-    }, /gold delta -18/);
+        editJson(resolve(dir, "purchase.json"), data => { data.goldDelta = -19; });
+    }, /gold delta -19/);
 });
 
 test("a purchase with the wrong stock delta fails", () => {
@@ -154,8 +166,8 @@ test("a purchase with the wrong stock delta fails", () => {
 test("a purchase with the wrong ledger charge fails", () => {
     check(root => {
         const dir = materialize(root);
-        editJson(resolve(dir, "purchase.json"), data => { data.ledgerGold = 18; });
-    }, /ledger 18 gold/);
+        editJson(resolve(dir, "purchase.json"), data => { data.ledgerGold = 19; });
+    }, /ledger 19 gold/);
 });
 
 test("a purchase whose gold balances do not match its delta fails", () => {

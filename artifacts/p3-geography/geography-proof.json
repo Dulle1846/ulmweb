@@ -155,6 +155,19 @@
       "distance": 298.7248169468886
     }
   },
-  "capturedAt": "2026-12-11T03:38:32.286Z",
-  "pageErrors": []
+  "capturedAt": "2026-12-11T06:08:38.193Z",
+  "pageErrors": [],
+  "saveReload": {
+    "equal": true,
+    "beforeSha256": "9fbe88572ea0c4849234d17d02ca8c43ec2f3bfd12eaf26f5890a2aac663ca07",
+    "afterSha256": "9fbe88572ea0c4849234d17d02ca8c43ec2f3bfd12eaf26f5890a2aac663ca07",
+    "bytes": 1785
+  },
+  "checksums": {
+    "worldSamples": "b74193fa1b05684a39c33aa344a637113d89013732dbac8b15d758bba29d293d",
+    "rngFirstFive": "f72393e8956526f2a1c041598b4aad2cb2c8583b6f870d3713f79841cf481837",
+    "rngSecondFive": "659f429d728b95a2875c74995397ca25264d1f60891212a86b35e3be772c7d8d",
+    "rngStream": "745b3c92edcadc895842af5fc813cf34cb849cd408180382cc3479d0c8fd4119",
+    "rareTypes": "077e1b3fa52f9db456e6aef652cd2264d931ef9870ca3496ec2e6655d24bb8ac"
+  }
 }

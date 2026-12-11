@@ -116,6 +116,18 @@ async function waitForDetail() {
     await page.waitForTimeout(500);
 }
 
+async function paintStill(file) {
+    // A paused realm can stop painting, so page.screenshot may replay the last
+    // surface before the camera jump. Draw one fresh world frame now; the still
+    // is evidence, so this is outside any measured window.
+    await page.evaluate(async () => {
+        const { drawWorld } = await import("./js/presentation/rendering/renderer.js");
+        drawWorld();
+    });
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: resolve(OUT, file) });
+}
+
 await page.goto(baseUrl + "/", { waitUntil: "networkidle", timeout: 120000 });
 await page.locator("#world-seed-input").fill(String(SEED));
 await page.locator("#player-name-input").fill("Landmark Witness");
@@ -183,7 +195,7 @@ const labelAt100 = await page.evaluate(async () => {
 });
 assert.ok(labelAt100.some(label => label.id === region.id && label.label === region.label),
     "the rare region must expose its name at 100%");
-await page.screenshot({ path: resolve(OUT, "rare-landmark-100.png"), animations: "disabled" });
+await paintStill("rare-landmark-100.png");
 
 // Zoom out through the shipped control, not a test-only camera jump.
 for (let step = 0; step < 14; step++) {
@@ -212,7 +224,7 @@ const zoomedOut = await page.evaluate(async () => {
 assert.ok(zoomedOut.zoom <= 0.25, "the zoom-out control must reach the landscape view, got " + zoomedOut.zoom);
 assert.ok(zoomedOut.labels.some(label => label.id === region.id && label.label === region.label),
     "the rare region must keep its name when zoomed out");
-await page.screenshot({ path: resolve(OUT, "rare-landmark-zoomed-out.png"), animations: "disabled" });
+await paintStill("rare-landmark-zoomed-out.png");
 
 // Ordinary contrast: the founded realm centre, where the frontier label layer
 // deliberately does not draw. It shows the same map without a rare plaque.
@@ -237,7 +249,7 @@ const ordinary = await page.evaluate(async () => {
     return visibleRareLandmarks(state.zoom, state.camera, state.canvas);
 });
 assert.equal(ordinary.length, 0, "the founded realm contrast view must not show a frontier landmark");
-await page.screenshot({ path: resolve(OUT, "ordinary-region-100.png"), animations: "disabled" });
+await paintStill("ordinary-region-100.png");
 
 await mkdir(OUT, { recursive: true });
 const manifest = {

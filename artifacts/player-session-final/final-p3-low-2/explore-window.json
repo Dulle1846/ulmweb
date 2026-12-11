@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "capturedAt": "2026-12-11T06:00:15.401Z",
+  "generatedAt": "2026-12-11T06:00:15.401Z",
+  "budget": {
+    "p95Ms": 55,
+    "longTasks": 50
+  },
+  "host": "https://kings-and-cards.pages.dev",
+  "commit": "69bc971c7019fb59902c9c1c8f2310c2eac91cd1",
+  "viewport": {
+    "width": 600,
+    "height": 900
+  },
+  "dpr": 2,
+  "cpuThrottle": 4,
+  "detailProfile": "low",
+  "detailSettledMs": 237,
+  "pageErrors": [],
+  "consoleErrors": [],
+  "window": {
+    "durationMs": 6704,
+    "frames": 364,
+    "p50Ms": 16.700000000000728,
+    "p95Ms": 33.29999999999927,
+    "maxMs": 116.80000000000291,
+    "longTasks": 2,
+    "longTaskMaxMs": 66,
+    "longTaskEntries": [
+      {
+        "start": 4839,
+        "duration": 59
+      },
+      {
+        "start": 5293,
+        "duration": 66
+      }
+    ],
+    "marks": [
+      {
+        "name": "explore-start",
+        "at": 16
+      },
+      {
+        "name": "paused-for-map",
+        "at": 292
+      },
+      {
+        "name": "pan-start",
+        "at": 293
+      },
+      {
+        "name": "pan-end",
+        "at": 3151
+      },
+      {
+        "name": "zoom-in",
+        "at": 3153
+      },
+      {
+        "name": "zoom-out",
+        "at": 3733
+      },
+      {
+        "name": "panel-open",
+        "at": 4782
+      },
+      {
+        "name": "panel-close",
+        "at": 6672
+      },
+      {
+        "name": "explore-end",
+        "at": 6702
+      }
+    ],
+    "spikes": [
+      {
+        "at": 33,
+        "build": 6.4,
+        "world": 8.8,
+        "ui": 0.9,
+        "sim": 0.9,
+        "paused": false,
+        "zoom": 0.7,
+        "panning": false
+      },
+      {
+        "at": 73,
+        "build": 5.4,
+        "world": 8.5,
+        "ui": 0.9,
+        "sim": 3.4,
+        "paused": false,
+        "zoom": 0.7,
+        "panning": false
+      }
+    ],
+    "maxTerrainBuildMs": 14.899999991059303,
+    "maxFrontierDrawMs": 0,
+    "maxWorldDrawMs": 31.400000005960464
+  },
+  "idle": {
+    "durationMs": 2003,
+    "frames": 120,
+    "p95Ms": 16.700000000004366,
+    "maxMs": 16.80000000000291,
+    "longTasks": 0,
+    "longTaskMaxMs": 0
+  }
+}

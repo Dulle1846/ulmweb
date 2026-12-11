@@ -31,20 +31,44 @@ const env = {
     SESSION_YEARS: process.env.SESSION_YEARS || "25",
 };
 const results = [];
+const RESUME = process.env.SESSION_RESUME === "1";
+function writeSummary() {
+    const summary = {
+        schemaVersion: 1,
+        generatedAt: new Date().toISOString(),
+        runtimeCommit: COMMIT,
+        measuredAppCommit: COMMIT,
+        evidenceCommit: EVIDENCE_COMMIT,
+        sameRuntime: true,
+        baseUrl: BASE_URL || "local-source-server",
+        viewport: { width: 600, height: 900 },
+        dpr: 2,
+        cpuThrottle: 4,
+        budget: { p95Ms: 55, longTasks: 50 },
+        runs: results,
+    };
+    writeFileSync(resolve(OUT_ROOT, "summary.json"), JSON.stringify(summary, null, 2) + "\n");
+}
 for (const entry of RUNS) {
     const dir = resolve(OUT_ROOT, entry.run);
-    rmSync(dir, { recursive: true, force: true });
-    mkdirSync(dir, { recursive: true });
-    console.log(`\n=== ${entry.run} (${entry.detail}) ===`);
-    const result = spawnSync(process.execPath, ["tests/browser/low-end-player-session.mjs"], {
-        cwd: ROOT,
-        env: { ...env, SESSION_OUT: "player-session-final/" + entry.run, SESSION_DETAIL: entry.detail },
-        stdio: "inherit",
-        timeout: 600000,
-    });
-    if (result.status !== 0) {
-        console.error(`${entry.run} failed with ${result.status}`);
-        process.exit(result.status || 1);
+    const complete = ["session.json", "action-window.json", "explore-window.json", "purchase.json"]
+        .every(name => existsSync(resolve(dir, name)));
+    if (RESUME && complete) {
+        console.log(`\n=== ${entry.run} (${entry.detail}): resume from disk ===`);
+    } else {
+        rmSync(dir, { recursive: true, force: true });
+        mkdirSync(dir, { recursive: true });
+        console.log(`\n=== ${entry.run} (${entry.detail}) ===`);
+        const result = spawnSync(process.execPath, ["tests/browser/low-end-player-session.mjs"], {
+            cwd: ROOT,
+            env: { ...env, SESSION_OUT: "player-session-final/" + entry.run, SESSION_DETAIL: entry.detail },
+            stdio: "inherit",
+            timeout: 600000,
+        });
+        if (result.status !== 0) {
+            console.error(`${entry.run} failed with ${result.status}`);
+            process.exit(result.status || 1);
+        }
     }
     const read = name => JSON.parse(readFileSync(resolve(dir, name), "utf8"));
     const session = read("session.json");
@@ -83,20 +107,7 @@ for (const entry of RUNS) {
         consoleErrors: session.consoleErrors,
     });
     console.log(`${entry.run}: action p95 ${action.window.p95Ms} ms, explore p95 ${explore.window.p95Ms} ms, idle long tasks ${explore.idle.longTasks}`);
+    writeSummary();
 }
-const summary = {
-    schemaVersion: 1,
-    generatedAt: new Date().toISOString(),
-    runtimeCommit: COMMIT,
-    measuredAppCommit: COMMIT,
-    evidenceCommit: EVIDENCE_COMMIT,
-    sameRuntime: true,
-    baseUrl: BASE_URL || "local-source-server",
-    viewport: { width: 600, height: 900 },
-    dpr: 2,
-    cpuThrottle: 4,
-    budget: { p95Ms: 55, longTasks: 50 },
-    runs: results,
-};
-writeFileSync(resolve(OUT_ROOT, "summary.json"), JSON.stringify(summary, null, 2) + "\n");
+writeSummary();
 console.log(`\nWrote ${resolve(OUT_ROOT, "summary.json")}`);

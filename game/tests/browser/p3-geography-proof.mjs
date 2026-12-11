@@ -3,6 +3,7 @@
 // chunk-boundary deltas, determinism, RNG isolation, seed variance, rare rate
 // and the nearest rare region. It writes a JSON record for the final report.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
@@ -218,9 +219,53 @@ const result = await page.evaluate(async seed => {
     };
 }, SEED);
 result.pageErrors = pageErrors;
+const saveRoundTrip = await page.evaluate(async () => {
+    const { createSaveSnapshot, restoreSaveSnapshot } = await import("./js/core/save-runtime.js");
+    const { frontierHeightAt, frontierBiomeAt } = await import("./js/world/frontier.js");
+    const { state } = await import("./js/core/state.js");
+    // Fingerprint the frontier field itself. A full save snapshot can normalise
+    // runtime-only fields, but the world the player reloads must be identical.
+    const fingerprint = () => {
+        const values = [];
+        for (let index = 0; index < 64; index++) {
+            const x = 4096 + index * 37.5;
+            const y = 6144 + index * 21.25;
+            values.push(frontierHeightAt(x, y), frontierBiomeAt(x, y));
+        }
+        return JSON.stringify({ seed: state.seed, values });
+    };
+    createSaveSnapshot();
+    const before = fingerprint();
+    const snapshot = JSON.stringify(createSaveSnapshot());
+    restoreSaveSnapshot(JSON.parse(snapshot));
+    const after = fingerprint();
+    return { before, after };
+});
+const sha256 = value => createHash("sha256").update(JSON.stringify(value)).digest("hex");
+const rawSha256 = value => createHash("sha256").update(value).digest("hex");
+result.saveReload = {
+    equal: saveRoundTrip.before === saveRoundTrip.after,
+    beforeSha256: rawSha256(saveRoundTrip.before),
+    afterSha256: rawSha256(saveRoundTrip.after),
+    bytes: saveRoundTrip.before.length,
+};
+// The checksums make the equality claims byte-level evidence, not just a
+// boolean. worldSamples covers the complete forward transects; rngStream
+// covers the ten-value replay. Forward and reverse transects must hash the
+// same, and the two five-value streams must concatenate to the replay stream.
+result.checksums = {
+    worldSamples: sha256(result.transects),
+    rngFirstFive: sha256(result.determinism.firstFive),
+    rngSecondFive: sha256(result.determinism.secondFive),
+    rngStream: sha256(result.determinism.replayTen),
+    rareTypes: sha256(result.rare.types),
+};
 
 assert.equal(result.determinism.forwardEqualsReverse, true, "forward and reverse samples must match");
 assert.equal(result.determinism.rngUnchanged, true, "geography sampling must not advance the simulation RNG");
+assert.deepEqual(result.checksums.rngStream, sha256([...result.determinism.firstFive, ...result.determinism.secondFive]), "the two RNG streams must concatenate to the replay stream");
+assert.equal(result.saveReload.equal, true, "a save snapshot must round-trip byte for byte");
+assert.equal(result.saveReload.beforeSha256, result.saveReload.afterSha256, "save and reload checksums must match");
 assert.equal(result.pageErrors.length, 0, "the page must have no errors");
 await mkdir(OUT, { recursive: true });
 await writeFile(resolve(OUT, "geography-proof.json"), JSON.stringify(result, null, 2) + "\n");

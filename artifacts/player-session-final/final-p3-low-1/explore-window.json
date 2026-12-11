@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "capturedAt": "2026-12-11T05:57:45.419Z",
+  "generatedAt": "2026-12-11T05:57:45.419Z",
+  "budget": {
+    "p95Ms": 55,
+    "longTasks": 50
+  },
+  "host": "https://kings-and-cards.pages.dev",
+  "commit": "69bc971c7019fb59902c9c1c8f2310c2eac91cd1",
+  "viewport": {
+    "width": 600,
+    "height": 900
+  },
+  "dpr": 2,
+  "cpuThrottle": 4,
+  "detailProfile": "low",
+  "detailSettledMs": 77,
+  "pageErrors": [],
+  "consoleErrors": [],
+  "window": {
+    "durationMs": 5941,
+    "frames": 351,
+    "p50Ms": 16.700000000000728,
+    "p95Ms": 16.799999999999272,
+    "maxMs": 49.900000000001455,
+    "longTasks": 1,
+    "longTaskMaxMs": 55,
+    "longTaskEntries": [
+      {
+        "start": 4214,
+        "duration": 55
+      }
+    ],
+    "marks": [
+      {
+        "name": "explore-start",
+        "at": 14
+      },
+      {
+        "name": "paused-for-map",
+        "at": 248
+      },
+      {
+        "name": "pan-start",
+        "at": 249
+      },
+      {
+        "name": "pan-end",
+        "at": 2933
+      },
+      {
+        "name": "zoom-in",
+        "at": 2934
+      },
+      {
+        "name": "zoom-out",
+        "at": 3340
+      },
+      {
+        "name": "panel-open",
+        "at": 4175
+      },
+      {
+        "name": "panel-close",
+        "at": 5918
+      },
+      {
+        "name": "explore-end",
+        "at": 5938
+      }
+    ],
+    "spikes": [],
+    "maxTerrainBuildMs": 9.900000005960464,
+    "maxFrontierDrawMs": 0,
+    "maxWorldDrawMs": 18.799999997019768
+  },
+  "idle": {
+    "durationMs": 2003,
+    "frames": 120,
+    "p95Ms": 16.700000000000728,
+    "maxMs": 16.80000000000291,
+    "longTasks": 0,
+    "longTaskMaxMs": 0
+  }
+}

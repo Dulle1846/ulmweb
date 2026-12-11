@@ -283,24 +283,6 @@ async function runExploreWindow(browser) {
         }
     }
 
-    // Capture the map/zoom still before the panel work. A live realm can raise
-    // a queued event at any moment; the still must show the map the window
-    // measured, not a dialog that arrived after it. The panel actions below
-    // still run and stay in the measured window.
-    for (let attempt = 0; attempt < 6; attempt++) {
-        const open = await explorePage.evaluate(() => ["realm-event-modal", "big-message"]
-            .filter(id => {
-                const element = document.getElementById(id);
-                return element && !element.classList.contains("hidden")
-                    && getComputedStyle(element).display !== "none";
-            }));
-        if (!open.length) break;
-        await dismiss();
-        await explorePage.waitForTimeout(200);
-    }
-    await explorePage.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    await explorePage.screenshot({ path: resolve(OUT, "explore-window-600x900.png"), animations: "disabled" }).catch(() => {});
-
     await mark("panel-open");
     const buildOpen = explorePage.locator("#build-open-btn");
     if (await buildOpen.isVisible().catch(() => false)) {
@@ -376,6 +358,27 @@ async function runExploreWindow(browser) {
             longTaskMaxMs: measured.reduce((max, entry) => Math.max(max, entry.duration), 0),
         };
     });
+    // The still is evidence, not a measured frame, so take it after the idle
+    // sample. Close any queued dialog through its shipped button first; a
+    // dialog that stays open fails the run. Headless software compositing can
+    // still replay an older surface into page.screenshot, so the DOM check is
+    // the source of truth for the open/closed state.
+    await dismiss();
+    await explorePage.waitForTimeout(300);
+    await dismiss();
+    const stillOpen = await explorePage.evaluate(() => ["realm-event-modal", "big-message"]
+        .filter(id => {
+            const element = document.getElementById(id);
+            return element && !element.classList.contains("hidden")
+                && getComputedStyle(element).display !== "none";
+        }));
+    assert.equal(stillOpen.length, 0,
+        "the map still must show no open dialog: " + stillOpen.join(", "));
+    // Do not write a still here. Headless software compositing can replay the
+    // last full-page surface into page.screenshot even when every dialog is
+    // hidden, so a map still from this software-rendered explore page is not
+    // trustworthy evidence. The rare-landmark proof owns the map stills; the
+    // explore JSON owns the DOM, marks and frame measurements.
     const evidence = {
         schemaVersion: 1,
         capturedAt: new Date().toISOString(),
