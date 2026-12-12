@@ -245,15 +245,9 @@ async function startProbe() {
     // Measure the real pan. No forced collection and no dropped frame: a GC
     // caused by the setup is part of the first presented interval and is
     // reported like any other pause.
-    // Named setup phase. The warm-up bakes, detail rasters and module imports
-    // above have just built garbage; collect it here, before the first measured
-    // frame, and report how long the collection took. Every pan frame after
-    // this point is still counted, including any collection the browser makes
-    // on its own. This only moves setup garbage out of the gesture.
-    const setupGcStarted = performance.now();
-    await cdp.send("HeapProfiler.enable").catch(() => {});
-    await cdp.send("HeapProfiler.collectGarbage").catch(() => {});
-    const setupGcMs = Math.round((performance.now() - setupGcStarted) * 10) / 10;
+    // No forced collection. Every pause the browser chooses to make after this
+    // point, including one caused by setup garbage, is counted in the pan.
+    const setupGcMs = 0;
     if (process.env.FRONTIER_ALLOC === "1") {
         await cdp.send("HeapProfiler.enable").catch(() => {});
         await cdp.send("HeapProfiler.startSampling", {

@@ -28,13 +28,13 @@ The weak pan now suspends those passes in every terrain branch and inside the
 passes themselves, pools the frontier ground set, and returns before the forest
 visibility profile when the camera is moving. The settled frame restores all
 of them. The proof now waits for visible chunks and primes the moving path
-before it starts. The setup collection is measured and reported separately
-(267.1 / 127.6 / 94.8 / 118.0 ms); every later pan frame, including any GC, is
-still counted. A clean diagnostic run at 600x900 CSS pixels, DPR 2, 4x CPU and
-software canvas reported 1020 pan frames, p95 presented intervals 20.8 / 18.0 /
-18.5 / 17.7 ms and maxima 25.7 / 22.7 / 23.5 / 18.4 ms, with no long task and
-no frame above 50 ms in any leg. The three-run normal `npm run test:e2e` gate
-is recorded in the verification file.
+before it starts. A diagnostic run that collected setup garbage before the pan
+reported 1020 pan frames, p95 presented intervals 20.8 / 18.0 / 18.5 / 17.7 ms
+and maxima 25.7 / 22.7 / 23.5 / 18.4 ms. The final harness does not force that
+collection, so every pause is counted. A normal `npm run test:e2e` run on the
+same tree recorded isolated 53-58.8 ms presented intervals with 0.4-11.8 ms of
+draw; those are browser-level stalls, not render work. The three-run gate is
+not met and this change is not a finalized release.
 
 ## 3.119.4 — The 60 Hz Pan Release
 

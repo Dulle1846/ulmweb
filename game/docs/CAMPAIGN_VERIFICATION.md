@@ -435,14 +435,19 @@ the frontier set is reused. The forest wall is restored from one profile lookup
 on the resting frame.
 
 The proof now waits for visible frontier chunks and primes the moving path
-before each measured leg. The setup collection is a named phase: it took
-267.1 / 127.6 / 94.8 / 118.0 ms and ran before the first pan frame. Every pan
-frame after it is counted, including any browser collection. The clean run in
-`artifacts/frontier-pan-zoom/proof.json` (app commit `21139e88`, captured
+before each measured leg. A diagnostic build collected setup garbage before
+the pan; the final harness does not force it, so every pause is counted. The
+standalone diagnostic run in `game/artifacts/frontier-pan-zoom/proof.json` (app commit
+`21139e88`, captured
 2026-12-12T06:59:34Z) recorded **1,020** frames with p95 presented intervals
 **20.8 / 18.0 / 18.5 / 17.7 ms** and maxima **25.7 / 22.7 / 23.5 / 18.4 ms**.
 No leg recorded a frame above 50 ms, a long task or a long animation frame.
 The run crossed **9 horizontal, 15 vertical, 16 diagonal-X and 15 diagonal-Y**
 chunk borders, kept the returned world identical and recorded no page or
-console error. The same command runs in the normal `npm run test:e2e` gate and
-in CI; the old-bake guard `npm run test:frontier-legacy` must still exit red.
+console error. Those are standalone numbers. A normal `npm run test:e2e` run
+on the same tree recorded `near` max **135.9 ms**, `district` max **58.8 ms**
+and `rebake` max **53.0 ms**, all with draw under 12 ms. Those browser-level
+stalls still miss the 50 ms line, so the three-run normal E2E acceptance is
+**not met**, the full suite is not green, and this tree is **not deployed**.
+The old-bake guard `npm run test:frontier-legacy` still exits red with a
+pending visible chunk, as required.
