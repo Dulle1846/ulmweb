@@ -421,6 +421,12 @@ function chunkFog(chunk) {
     // the landscape fog pass a 30 ms terrain spike at 4x CPU. Keep the last
     // mask for a short window; it clears a moment later, never leaves a hole.
     const now = performance.now();
+    // Fog is a mask above ground that is already visible. Never rebuild it
+    // while the camera moves: a revision change can otherwise schedule a
+    // 32x32 canvas allocation and an image-data write between two pan frames,
+    // where it is invisible to the draw-work metric but delays the presented
+    // frame. The old mask stays until the settled frame catches up.
+    if (state.mapPanning === true) return chunk.fog || pendingFog();
     if (chunk.fog && now - (Number(chunk.fogBuiltAt) || 0) < FOG_REFRESH_MS) return chunk.fog;
     // Several new chunks enter the view on one pan frame. Building all masks
     // together was a 70 ms fog spike; spread them over the next frames and
@@ -505,6 +511,8 @@ export function drawFrontierFog(ctx, zoom, cam, canvas) {
             if (!chunk || chunk.full) continue;
             const dx = cx * FRONTIER_CHUNK * cellPx - cam.x;
             const dy = cy * FRONTIER_CHUNK * cellPx - cam.y;
+            if (state.mapPanning === true && (dx >= viewportW || dy >= viewportH
+                || dx + FRONTIER_CHUNK * cellPx <= 0 || dy + FRONTIER_CHUNK * cellPx <= 0)) continue;
             drawChunkFog(ctx, chunk, dx, dy, cellPx);
             drawn = true;
         }
@@ -578,7 +586,10 @@ export function drawFrontierGround(ctx, zoom, cam, canvas, quality = 'high', opt
             const key = frontierChunkKey(cx, cy);
             const drawn = chunks.get(key);
             if (drawn) protect.add(key);
-            if (offscreen && !drawn) continue;
+            // While the camera moves, skip cached margin chunks that only
+            // overhang the viewport. Their extra blits were part of the
+            // 22 ms district draw; the settled frame restores the canopy.
+            if (offscreen && (state.mapPanning === true || !drawn)) continue;
             // A cached margin chunk may overhang the viewport, but it must not
             // spend a bake slice that a viewport chunk needs. It keeps its old
             // canvas until it enters the viewport, then resumes the staged bake.

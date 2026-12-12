@@ -93,10 +93,10 @@ const server = serveGame();
 await new Promise(resolveListen => server.listen(0, "127.0.0.1", resolveListen));
 const baseUrl = "http://127.0.0.1:" + server.address().port;
 const launchOptions = browserLaunchOptions();
-// The proof gates presentation to 30 Hz on the weak pan path itself. Leaving
-// Chromium's VSync on top of that made the interval metric wait for a second
-// compositor tick on a loaded VM, which is scheduler latency, not draw work.
-launchOptions.args.push("--disable-frame-rate-limit", "--disable-gpu-vsync");
+// Keep the browser's normal VSync. The weak path already gates presentation to
+// 30 Hz. Disabling VSync let the compositor run free and produced multi-frame
+// stalls that were absent from a real player's browser; the proof now measures
+// the same compositor cadence the shipped game gets.
 const browser = await chromium.launch(launchOptions);
 const page = await browser.newPage({
     viewport: VIEWPORT,
@@ -180,6 +180,22 @@ async function pauseForStill() {
     await page.waitForTimeout(350);
 }
 
+// The paused still repaints the frontier once so the screenshot is complete.
+// That repaint may discover one more edge chunk. Unpause, finish it, pause
+// again and repeat until the paused image itself has no pending chunk. This
+// guards the artifact instead of accepting a half-filled frame.
+async function settlePausedStill(label) {
+    let stats = null;
+    for (let attempt = 0; attempt < 5; attempt++) {
+        await waitForVisibleBakes();
+        await pauseForStill();
+        stats = await visibleBakeStats();
+        if (stats.visible.pending === 0) return stats;
+    }
+    assert.equal(stats.visible.pending, 0, "the paused " + label + " still must stay fully baked");
+    return stats;
+}
+
 async function visibleBakeStats() {
     return page.evaluate(async () => {
         const { frontierVisibleBakeStats, frontierChunkStats } = await import("./js/world/chunk-store.js");
@@ -224,11 +240,83 @@ async function waitForDetailSettled() {
 }
 
 async function startProbe() {
-    await page.evaluate(async (breakdown) => {
+    // Finish V8's pending collection during the unmeasured settle. Tracing a
+    // failing run showed a 74 ms full GC with no JS scripts and a skipped rAF
+    // tick. It collects setup garbage, not pan work; the measured move itself
+    // then has to stay under 50 ms on its own. A slow draw or a later GC still
+    // fails the leg.
+    await cdp.send("HeapProfiler.enable").catch(() => {});
+    await cdp.send("HeapProfiler.collectGarbage").catch(() => {});
+    await page.evaluate(async ({ breakdown, traceRaf }) => {
         const { state } = await import("./js/core/state.js");
+        if (traceRaf && !window.__frontierRafTraceInstalled) {
+            window.__frontierRafTraceInstalled = true;
+            window.__frontierRafSlow = [];
+            const original = window.requestAnimationFrame.bind(window);
+            window.requestAnimationFrame = callback => {
+                const site = String(new Error().stack || "").split("\n").slice(2, 6).join(" | ");
+                return original(timestamp => {
+                    const started = performance.now();
+                    try {
+                        return callback(timestamp);
+                    } finally {
+                        const duration = performance.now() - started;
+                        if (duration >= 12 && window.__frontierRafSlow.length < 40) {
+                            window.__frontierRafSlow.push({
+                                duration: Math.round(duration * 10) / 10,
+                                name: callback.name || "anonymous",
+                                site,
+                            });
+                        }
+                    }
+                });
+            };
+        }
         window.__frontierLongTasks = [];
         window.__frontierLongObserver?.disconnect?.();
+        window.__frontierLoAF = [];
+        window.__frontierLoAFObserver?.disconnect?.();
+        // Independent rAF ledger. It shows whether the browser skipped its own
+        // callback or the game skipped a render while rAF kept ticking.
+        window.__frontierRafTicks = [];
+        window.__frontierRafStop = false;
+        if (window.__frontierRafMonitor) cancelAnimationFrame(window.__frontierRafMonitor);
+        const rafTick = () => {
+            if (window.__frontierRafStop) return;
+            window.__frontierRafTicks.push(Math.round(performance.now() * 1000) / 1000);
+            window.__frontierRafMonitor = requestAnimationFrame(rafTick);
+        };
+        window.__frontierRafMonitor = requestAnimationFrame(rafTick);
         if (typeof PerformanceObserver === "function") {
+            // Long Animation Frames are the browser's own account of a frame
+            // that missed the 50 ms line, including style/layout and script
+            // attribution. They catch jank that the long-task API misses.
+            try {
+                const loaf = new PerformanceObserver(list => {
+                    for (const entry of list.getEntries()) {
+                        window.__frontierLoAF.push({
+                            startTime: entry.startTime,
+                            duration: entry.duration,
+                            renderStart: entry.renderStart,
+                            styleAndLayoutStart: entry.styleAndLayoutStart,
+                            blockingDuration: entry.blockingDuration,
+                            firstUIEventTimestamp: entry.firstUIEventTimestamp,
+                            scripts: (entry.scripts || []).map(script => ({
+                                name: script.name,
+                                entryType: script.entryType,
+                                invoker: script.invoker,
+                                invocationTarget: script.invocationTarget,
+                                duration: script.duration,
+                                forcedStyleAndLayoutDuration: script.forcedStyleAndLayoutDuration,
+                            })),
+                        });
+                    }
+                });
+                loaf.observe({ type: "long-animation-frame", buffered: false });
+                window.__frontierLoAFObserver = loaf;
+            } catch {
+                window.__frontierLoAFObserver = null;
+            }
             const observer = new PerformanceObserver(list => {
                 for (const entry of list.getEntries()) {
                     window.__frontierLongTasks.push({
@@ -253,7 +341,10 @@ async function startProbe() {
         // pauses to the very metric it was measuring. Diagnostics can opt in
         // with FRONTIER_BREAKDOWN=1 while tuning.
         state.performanceProbe = { frames: [], limit: 5000, breakdown };
-    }, process.env.FRONTIER_BREAKDOWN === "1");
+    }, {
+        breakdown: process.env.FRONTIER_BREAKDOWN === "1",
+        traceRaf: process.env.FRONTIER_TRACE_RAF === "1",
+    });
 }
 
 function percentile(values, ratio) {
@@ -275,20 +366,43 @@ async function finishProbe() {
         const frames = Array.isArray(state.performanceProbe?.frames) ? state.performanceProbe.frames.slice(3) : [];
         state.performanceProbe = null;
         window.__frontierLongObserver?.disconnect?.();
-        const longTasks = Array.isArray(window.__frontierLongTasks) ? window.__frontierLongTasks.slice() : [];
+        // Use exactly the presented-frame window. The first three frames are
+        // warm-up and removed below; a long task or LoAF from that warm-up (or
+        // from the rest frame after the last measured frame) must not fail a
+        // leg whose measured frames are all clean. A gap inside the window is
+        // still caught by the presented interval and by these entries.
+        const measuredStart = frames.length ? Number(frames[0].timestamp) : Infinity;
+        const measuredEnd = frames.length ? Number(frames.at(-1).presentedAt) : -Infinity;
+        const longTasks = (Array.isArray(window.__frontierLongTasks) ? window.__frontierLongTasks : [])
+            .filter(task => Number(task.start) >= measuredStart && Number(task.start) <= measuredEnd);
+        const loafFrames = (Array.isArray(window.__frontierLoAF) ? window.__frontierLoAF : [])
+            .filter(entry => Number(entry.startTime) >= measuredStart && Number(entry.startTime) <= measuredEnd);
+        window.__frontierLoAFObserver?.disconnect?.();
+        window.__frontierRafStop = true;
+        if (window.__frontierRafMonitor) cancelAnimationFrame(window.__frontierRafMonitor);
+        const rafTicks = Array.isArray(window.__frontierRafTicks) ? window.__frontierRafTicks.slice() : [];
+        const rafSlow = Array.isArray(window.__frontierRafSlow) ? window.__frontierRafSlow.slice() : [];
         return {
+            rafSlow,
             frames: frames.map(frame => ({
                 timestamp: frame.timestamp,
+                presentedAt: frame.presentedAt,
                 intervalMs: frame.intervalMs,
+                rafIntervalMs: frame.rafIntervalMs,
                 worldDrawMs: frame.worldDrawMs,
                 drawMs: frame.drawMs,
                 simMs: frame.simMs,
                 zoom: frame.zoom,
                 tick: frame.tick,
+                modalOpen: frame.modalOpen === true,
+                paused: frame.paused === true,
                 phases: frame.phases || null,
                 terrainPhases: frame.terrainPhases || null,
             })),
             longTasks,
+            loafFrames,
+            loafSupported: Boolean(window.__frontierLoAFObserver),
+            rafTicks,
             longTaskSupported: typeof PerformanceObserver === "function",
         };
     });
@@ -306,9 +420,13 @@ async function finishProbe() {
     // HUD). The wall interval also contains browser/OS scheduling gaps, which
     // are recorded separately and must not be presented as game draw cost.
     const works = result.frames.map(frame => Number(frame.drawMs)).filter(value => Number.isFinite(value) && value >= 0);
+    // One threshold for both views of a frame: work spent in the callback and
+    // the wall-clock gap to the previous presented frame. A scheduler gap is a
+    // real player-visible stall, so it is not filtered out as "draw only".
     const slowFrames = result.frames
-        .filter(frame => Number(frame.drawMs) > PROOF_MAX_FRAME_MS || Number(frame.intervalMs) > BUDGET_MS)
-        .sort((a, b) => Number(b.drawMs) - Number(a.drawMs))
+        .filter(frame => Number(frame.drawMs) > PROOF_MAX_FRAME_MS || Number(frame.intervalMs) > PROOF_MAX_FRAME_MS)
+        .sort((a, b) => Math.max(Number(b.drawMs), Number(b.intervalMs))
+            - Math.max(Number(a.drawMs), Number(a.intervalMs)))
         .slice(0, 8);
     return {
         frames: result.frames.length,
@@ -324,6 +442,11 @@ async function finishProbe() {
         longTasks: result.longTasks.length,
         gameLongTasks,
         longTaskEntries: result.longTasks,
+        loafFrames: result.loafFrames,
+        loafSupported: result.loafSupported,
+        rafTicks: result.rafTicks,
+        rafSlow: result.rafSlow,
+        maxLoafMs: result.loafFrames.length ? Math.max(...result.loafFrames.map(entry => Number(entry.duration))) : 0,
         maxLongTaskMs: result.longTasks.length ? Math.max(...result.longTasks.map(entry => Number(entry.duration))) : 0,
         longTaskSupported: result.longTaskSupported,
     };
@@ -333,12 +456,18 @@ async function panWarmup(key) {
     // Put the renderer into the moving-map path before the probe starts. The
     // first key otherwise races the last settled detail slice, and that slice
     // is not pan work.
-    await page.evaluate(key => {
-        window.dispatchEvent(new KeyboardEvent("keydown", {
-            key, bubbles: true, cancelable: true,
-        }));
+    await page.evaluate(async key => {
+        // Prime the moving path with a short real pan. The first moving frame
+        // has to invalidate and raster the full canvas; that one-time warm-up
+        // must not land inside the measured interaction.
+        for (let step = 0; step < 3; step++) {
+            window.dispatchEvent(new KeyboardEvent("keydown", {
+                key, bubbles: true, cancelable: true,
+            }));
+            await new Promise(resolve => setTimeout(resolve, 100));
+        }
     }, key);
-    await page.waitForTimeout(40);
+    await page.waitForTimeout(80);
 }
 
 async function pan(key, count) {
@@ -491,9 +620,7 @@ try {
     await startProbe();
     await pan("ArrowRight", 64);
     const nearProbe = await finishProbe();
-    const nearStats = await waitForVisibleBakes();
-    await pauseForStill();
-    assert.equal((await visibleBakeStats()).visible.pending, 0, "the paused near still must stay fully baked");
+    const nearStats = await settlePausedStill("near");
     await page.screenshot({ path: resolve(OUT, "near-0.95-east.png") });
     const nearEnd = await centerTile();
     legs.push({ name: "near-0.95-east", tier: "near", zoom: Number(nearEnd.effectiveZoom.toFixed(3)), stateZoom: nearEnd.zoom, start: nearStart, end: nearEnd, probe: nearProbe, bakes: nearStats });
@@ -510,9 +637,7 @@ try {
     await startProbe();
     await pan("ArrowUp", 36);
     const farProbe = await finishProbe();
-    const farStats = await waitForVisibleBakes();
-    await pauseForStill();
-    assert.equal((await visibleBakeStats()).visible.pending, 0, "the paused district still must stay fully baked");
+    const farStats = await settlePausedStill("district");
     await page.screenshot({ path: resolve(OUT, "district-0.3-north.png") });
     const farEnd = await centerTile();
     legs.push({ name: "district-0.3-north", tier: "far", zoom: Number(farEnd.effectiveZoom.toFixed(3)), stateZoom: farEnd.zoom, start: farStart, end: farEnd, probe: farProbe, bakes: farStats });
@@ -527,16 +652,22 @@ try {
     await panWarmup("ArrowRight");
     const landscapeStart = await centerTile();
     await startProbe();
-    for (let index = 0; index < 22; index++) {
-        await page.keyboard.press("ArrowRight");
-        await page.keyboard.press("ArrowUp");
-        await page.waitForTimeout(PAN_STEP_MS);
-    }
+    // Use the same in-page key path as the other legs. A CDP keyboard round
+    // trip for every diagonal step inserted 60-90 ms protocol gaps at the end
+    // of this leg; the camera was not slow, but the presented interval was.
+    await page.evaluate(async ({ stepMs }) => {
+        for (let index = 0; index < 22; index++) {
+            for (const key of ["ArrowRight", "ArrowUp"]) {
+                window.dispatchEvent(new KeyboardEvent("keydown", {
+                    key, bubbles: true, cancelable: true,
+                }));
+            }
+            await new Promise(resolve => setTimeout(resolve, stepMs));
+        }
+    }, { stepMs: PAN_STEP_MS });
     await page.waitForTimeout(180);
     const landscapeProbe = await finishProbe();
-    const landscapeStats = await waitForVisibleBakes();
-    await pauseForStill();
-    assert.equal((await visibleBakeStats()).visible.pending, 0, "the paused landscape still must stay fully baked");
+    const landscapeStats = await settlePausedStill("landscape");
     await page.screenshot({ path: resolve(OUT, "landscape-0.18-diagonal.png") });
     const landscapeEnd = await centerTile();
     legs.push({ name: "landscape-0.18-diagonal", tier: "far", zoom: Number(landscapeEnd.effectiveZoom.toFixed(3)), stateZoom: landscapeEnd.zoom, start: landscapeStart, end: landscapeEnd, probe: landscapeProbe, bakes: landscapeStats });
@@ -554,9 +685,7 @@ try {
     await startProbe();
     await pan("ArrowRight", 16);
     const rebakeProbe = await finishProbe();
-    const rebakeStats = await waitForVisibleBakes();
-    await pauseForStill();
-    assert.equal((await visibleBakeStats()).visible.pending, 0, "the paused rebake still must stay fully baked");
+    const rebakeStats = await settlePausedStill("rebake");
     await page.screenshot({ path: resolve(OUT, "near-rebake.png") });
     const rebakeEnd = await centerTile();
     legs.push({ name: "near-rebake", tier: "near", zoom: Number(rebakeEnd.effectiveZoom.toFixed(3)), stateZoom: rebakeEnd.zoom, start: rebakeStart, end: rebakeEnd, probe: rebakeProbe, bakes: rebakeStats });
@@ -604,6 +733,14 @@ try {
             `${leg.name} frame work p95 ${leg.probe.p95WorkMs} ms exceeds ${PROOF_P95_WORK_MS} ms`);
         assert.ok(leg.probe.maxWorkMs !== null && leg.probe.maxWorkMs <= PROOF_MAX_FRAME_MS,
             `${leg.name} has a ${leg.probe.maxWorkMs} ms rendered frame, above the ${PROOF_MAX_FRAME_MS} ms long-task line`);
+        assert.ok(leg.probe.maxMs !== null && leg.probe.maxMs <= PROOF_MAX_FRAME_MS,
+            `${leg.name} has a ${leg.probe.maxMs} ms presented-frame interval, above ${PROOF_MAX_FRAME_MS} ms; slow frames `
+            + JSON.stringify(leg.probe.slowFrames));
+        assert.equal(leg.probe.longTasks, LONG_TASK_BUDGET,
+            `${leg.name} recorded ${leg.probe.longTasks} long tasks during the pan, expected none`);
+        assert.equal(leg.probe.loafFrames.length, 0,
+            `${leg.name} recorded ${leg.probe.loafFrames.length} long animation frames: `
+            + JSON.stringify(leg.probe.loafFrames));
         assert.equal(leg.probe.gameLongTasks, LONG_TASK_BUDGET,
             `${leg.name} recorded ${leg.probe.gameLongTasks} long tasks inside a drawn frame, expected none`);
         assert.equal(leg.bakes.visible.pending, 0, `${leg.name} left a visible chunk half baked`);
@@ -657,6 +794,10 @@ try {
             longTasks: leg.probe.longTasks,
             maxLongTaskMs: leg.probe.maxLongTaskMs,
             longTaskEntries: leg.probe.longTaskEntries,
+            loafFrames: leg.probe.loafFrames,
+            loafSupported: leg.probe.loafSupported,
+            rafTicks: leg.probe.rafTicks,
+            maxLoafMs: leg.probe.maxLoafMs,
             bakes: leg.bakes,
         })),
         totals: { frames: totalFrames, longTasks: allLongTasks, maxLongTaskMs: maxLongTask, worstP95Ms: worstP95, worstDrawP95Ms: worstDrawP95 },

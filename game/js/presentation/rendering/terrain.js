@@ -378,7 +378,7 @@ export function drawTerrain(ctx) {
         }
         return;
     }
-    if (state.terrainCanvasEl) state.terrainCanvasEl.style.opacity = "0";
+    setTerrainLayerVisible(state.terrainCanvasEl, false);
     drawBakedGround(ctx, zoom, cam, canvas);
     terrainPhase("bakedGround");
     drawFrontierGround(ctx, zoom, cam, canvas, "high", { fog: false });
@@ -894,7 +894,7 @@ function beginDetailBuild(zoom, cam, canvas, key, worldKey, surfaceCtx = null) {
     if (visible) {
         state.terrainCanvasEl.style.transformOrigin = "0 0";
         state.terrainCanvasEl.style.transform = "translate(0px, 0px) scale(1)";
-        state.terrainCanvasEl.style.opacity = "1";
+        setTerrainLayerVisible(state.terrainCanvasEl, true);
     }
     state.terrainTreeDraws = 0;
     resetTerrainDetailStats();
@@ -938,7 +938,7 @@ function beginDetailBuild(zoom, cam, canvas, key, worldKey, surfaceCtx = null) {
     state.terrainDecorationBuildMs = Math.round(build.workMs);
     if (!visible) {
         state.terrainBuildThisFrame = setupMs;
-        state.terrainCanvasEl.style.opacity = "1";
+        setTerrainLayerVisible(state.terrainCanvasEl, true);
     }
     return build;
 }
@@ -962,6 +962,16 @@ function drawBakedGroundBand(ctx, zoom, cam, canvas, top, bottom, quality = "low
 // hand the next full-detail bake a context at e.g. 2/3 alpha: a .50 -> .52
 // zoom step produced a washed-out forest raster for one bake. Reset the draw
 // state before every bake and before compositing a finished stage.
+function setTerrainLayerVisible(surface, visible) {
+    if (!surface) return;
+    surface.style.opacity = visible ? "1" : "0";
+    // Opacity zero still leaves the 2 MP texture in the software compositor.
+    // During a weak-device pan the main canvas already draws the cached detail
+    // crop, so take the hidden layer out of the layer tree completely. This
+    // removes occasional 90 ms raster/commit stalls that had no script at all.
+    surface.style.visibility = visible ? "visible" : "hidden";
+}
+
 function resetCanvasDrawState(ctx) {
     if (!ctx) return;
     if (typeof ctx.reset === "function") ctx.reset();
@@ -1017,7 +1027,7 @@ function finishDetailBuild(surfaceCtx) {
     state.terrainCacheMisses = (Number(state.terrainCacheMisses) || 0) + 1;
     state.terrainCanvasEl.style.transformOrigin = "0 0";
     state.terrainCanvasEl.style.transform = "translate(0px, 0px) scale(1)";
-    state.terrainCanvasEl.style.opacity = "1";
+    setTerrainLayerVisible(state.terrainCanvasEl, true);
     setDetailEdgeMask(state.terrainCanvasEl, false);
     const fadeAtFinish = fadingContextStatsForTest();
     snapshotForestRenderStats(build.revision,
@@ -1108,7 +1118,7 @@ function advanceDetailBuild(surfaceCtx, canvas) {
     state.terrainBuildThisFrame = stepMs;
     // A visible cold-start layer is already serving the compositor. Do not
     // hide it or repaint the full fallback while later slices are pending.
-    if (!build.visible && !build.hideOld) state.terrainCanvasEl.style.opacity = "1";
+    if (!build.visible && !build.hideOld) setTerrainLayerVisible(state.terrainCanvasEl, true);
     return build.visible;
 }
 
@@ -1643,7 +1653,7 @@ function drawCachedDecorations(ctx, zoom, cam, canvas) {
     // Restore it on the first settled frame, whichever detail path follows.
     if (state.mapPanning !== true && state.terrainCanvasEl
         && state.terrainCanvasEl.style.opacity === "0") {
-        state.terrainCanvasEl.style.opacity = "1";
+        setTerrainLayerVisible(state.terrainCanvasEl, true);
     }
     const surfaceCtx = ensureTerrainSurface(canvas);
     if (!surfaceCtx) return false;
@@ -1690,7 +1700,7 @@ function drawCachedDecorations(ctx, zoom, cam, canvas) {
             } else {
                 detailBuild = null;
                 detailState = null;
-                if (state.terrainCanvasEl) state.terrainCanvasEl.style.opacity = "0";
+                setTerrainLayerVisible(state.terrainCanvasEl, false);
             }
         }
         return detailState ? drawPreviousDetailLayer(ctx, zoom, cam, canvas) : false;
@@ -1725,7 +1735,7 @@ function drawCachedDecorations(ctx, zoom, cam, canvas) {
                 // a camera jump. Keep it hidden until the new raster is ready;
                 // the fallback ground is cheaper than compositing two
                 // full-screen canvases.
-                state.terrainCanvasEl.style.opacity = "0";
+                setTerrainLayerVisible(state.terrainCanvasEl, false);
             }
             return detailState ? drawPreviousDetailLayer(ctx, zoom, cam, canvas) : false;
         }
@@ -1746,7 +1756,7 @@ function drawCachedDecorations(ctx, zoom, cam, canvas) {
     if (!surfaceMatches) {
         // A different canvas size or render scale cannot reuse the old raster.
         state.terrainCanvasEl.style.transformOrigin = "0 0";
-        state.terrainCanvasEl.style.opacity = "0";
+        setTerrainLayerVisible(state.terrainCanvasEl, false);
         detailState = null;
         if (!settled) return false;
         beginDetailBuild(zoom, cam, canvas, key, worldKey);
@@ -1793,10 +1803,10 @@ function drawDetailLayerGaps(ctx, zoom, cam, canvas, transform) {
         // detail continuous while the new raster is staged.
         if (coverage < 0.25) {
             detailBuild.hideOld = true;
-            if (state.terrainCanvasEl) state.terrainCanvasEl.style.opacity = "0";
+            setTerrainLayerVisible(state.terrainCanvasEl, false);
         } else if (detailBuild.hideOld) {
             detailBuild.hideOld = false;
-            if (state.terrainCanvasEl) state.terrainCanvasEl.style.opacity = "1";
+            setTerrainLayerVisible(state.terrainCanvasEl, true);
         }
     }
     // When most of the previous raster is off-screen we hide its DOM layer and
@@ -8432,6 +8442,24 @@ const WIND_TILE_CACHE_LIMIT = 8192;
 // ever blocking one frame on a whole viewport of ecosystem work.
 const WIND_FILL_BUDGET_MS = 2;
 let windTileCache = new Map();
+let windTileCacheCount = 0;
+// Nested maps key on the two integer coordinates directly. The old single
+// map built a new "x|y" string for every examined tile on every frame; at
+// 60 Hz that string stream was the largest young-generation allocation in
+// the pan path and repeatedly forced a full collection.
+function windCacheGet(cache, x, y) {
+    const row = cache.get(x);
+    return row ? row.get(y) : undefined;
+}
+function windCacheSet(cache, x, y, value) {
+    let row = cache.get(x);
+    if (!row) { row = new Map(); cache.set(x, row); }
+    if (!row.has(y)) windTileCacheCount += 1;
+    row.set(y, value);
+}
+function windCacheClear(cache) {
+    cache.clear();
+}
 // The cache key changes whenever the coarse day bucket, weather or wind step
 // changes (roughly every 1.5 s at 4x). Clearing the map emptied the whole
 // viewport until the cooperative fill cursor reached each tile again, so tufts
@@ -8470,7 +8498,7 @@ function terrainContentSignature() {
 // Read-only diagnostic for the renderer regression tests. It reports only
 // counter values and the current cache size, never profile payloads.
 export function grasslandWindCacheStats() {
-    return { ...windTileCacheStats, size: windTileCache.size, previousSize: windTilePreviousCache.size };
+    return { ...windTileCacheStats, size: windTileCacheCount, previousSize: windTilePreviousCache.size };
 }
 
 // `probe` is optional instrumentation for the headless renderer test. It is
@@ -8554,6 +8582,7 @@ export function drawGrasslandWindOverlay(ctx, zoom, cam, canvas, probe = null, t
         const structureChanged = structureKey !== windTileStructureKey;
         windTilePreviousCache = structureChanged ? new Map() : windTileCache;
         windTileCache = new Map();
+        windTileCacheCount = 0;
         windTileFallbackFrames = structureChanged ? 0 : WIND_FALLBACK_FRAMES;
         windTileStructureKey = structureKey;
         windTileCacheKey = nextCacheKey;
@@ -8585,10 +8614,9 @@ export function drawGrasslandWindOverlay(ctx, zoom, cam, canvas, probe = null, t
             }
             examined += 1;
             if (!state.explored?.[x]?.[y]) continue;
-            const tileKey = x + "|" + y;
-            let tuft = windTileCache.get(tileKey);
+            let tuft = windCacheGet(windTileCache, x, y);
             if (tuft === undefined && windTileFallbackFrames > 0) {
-                const previous = windTilePreviousCache.get(tileKey);
+                const previous = windCacheGet(windTilePreviousCache, x, y);
                 if (previous !== undefined) {
                     // Draw-only bridge. Do not insert: the new generation must
                     // still recompute this tile when its turn comes.
@@ -8683,11 +8711,12 @@ export function drawGrasslandWindOverlay(ctx, zoom, cam, canvas, probe = null, t
                         };
                     }
                 }
-                if (windTileCache.size >= WIND_TILE_CACHE_LIMIT) {
-                    windTileCache.clear();
+                if (windTileCacheCount >= WIND_TILE_CACHE_LIMIT) {
+                    windCacheClear(windTileCache);
+                    windTileCacheCount = 0;
                     windTileCacheStats.generation += 1;
                 }
-                windTileCache.set(tileKey, tuft);
+                windCacheSet(windTileCache, x, y, tuft);
                 cacheMisses += 1;
             } else {
                 cacheHits += 1;
@@ -8773,7 +8802,7 @@ export function drawGrasslandWindOverlay(ctx, zoom, cam, canvas, probe = null, t
     ctx.restore();
     if (!stopped) windFillCursor = null;
     if (windTileFallbackFrames > 0) windTileFallbackFrames -= 1;
-    if (windTileFallbackFrames === 0) windTilePreviousCache.clear();
+    if (windTileFallbackFrames === 0) windCacheClear(windTilePreviousCache);
     windTileCacheStats.hits += cacheHits;
     windTileCacheStats.misses += cacheMisses;
     if (probe) {

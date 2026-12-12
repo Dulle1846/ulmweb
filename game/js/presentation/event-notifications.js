@@ -14,12 +14,26 @@ let lastShownAt = 0;
 
 function root() { return typeof document === "undefined" ? null : document.getElementById("event-notification"); }
 function setText(id, text) { const node = document.getElementById(id); if (node) node.textContent = text; }
+function lowEndPan() {
+    // A centre notice owns a CSS transition over the stage. On the weakest
+    // profile it must not start or close while the camera moves; the queue is
+    // durable and the notice appears as soon as the map settles.
+    return state.mapPanning === true && (Number(state.renderScale) || 1) < 0.85;
+}
 function scheduleNext() {
     if (active || nextTimer || !queue.length) return;
-    const wait = Math.max(0, MIN_INTERVAL_MS - (Date.now() - lastShownAt));
+    const wait = lowEndPan()
+        ? 180
+        : Math.max(0, MIN_INTERVAL_MS - (Date.now() - lastShownAt));
     nextTimer = setTimeout(() => { nextTimer = null; showNext(); }, wait);
 }
 function dismiss() {
+    if (lowEndPan()) {
+        // Keep the settled notice in place until the map stops; neither its
+        // fade-in nor its fade-out may run under the moving camera.
+        hideTimer = setTimeout(dismiss, 180);
+        return;
+    }
     if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
     active = null;
     const element = root();
@@ -33,6 +47,10 @@ function showNext() {
     const element = root();
     if (!element) { queue.length = 0; return; }
     if (active || !queue.length) return;
+    if (lowEndPan()) {
+        nextTimer = setTimeout(() => { nextTimer = null; showNext(); }, 180);
+        return;
+    }
     const event = queue.shift();
     active = event;
     lastShownAt = Date.now();

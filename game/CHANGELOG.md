@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Release line:** `3.119.3` (the live `/version.json` is authoritative for the deployed commit)
-**Next development line:** `3.119.3-dev`
+**Release line:** `3.119.4` (the live `/version.json` is authoritative for the deployed commit)
+**Next development line:** `3.119.4-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -12,6 +12,26 @@ This is the canonical release and change record for the game. It is intentionall
 <!-- release-facts:start -->
 _This build is not a finalized release, so these facts stay provisional. `release-manifest.mjs` writes them once the manifest is finalized; until then it is the branch head, not a release._
 <!-- release-facts:end -->
+
+## 3.119.4 — The 60 Hz Pan Release
+
+The weak-device pan no longer drops to 30 Hz. Simulation, HUD, minimap, fog,
+ambience, notification transitions and frontier bakes stay suspended while the
+camera moves, so a full 60 Hz world pass costs about 2 ms at 4x CPU. The old
+30 Hz cap left only one 60 Hz slot of headroom; a single late paint crossed the
+50 ms line even with a short draw. The hidden terrain layer now leaves the
+compositor instead of staying at zero opacity, margin chunk blits are skipped
+during the move, and the wind cache stopped building an `x|y` string for every
+examined tile on every frame.
+
+Three consecutive runs of `npm run test:e2e` at the weak profile (600x900 CSS,
+DPR 2, 4x CPU, software canvas, 50% render scale) passed. Across all twelve
+legs the worst p95 was 20.6 ms and the worst presented interval 40.3 ms; no leg
+recorded a long task or a long animation frame. The committed artifact is the
+third run: p95 17.5 / 17.6 / 18.0 / 18.0 ms, max 23.8 / 18.3 / 32.3 / 22.8 ms,
+draw p95 1.2 / 1.8 / 1.3 / 2.7 ms in 1060 frames. It crosses 8 horizontal, 15
+vertical and 15 diagonal chunk borders, keeps the returned world identical, and
+records no page or console error.
 
 ## 3.119.3 — The Reproducible Pan Release
 

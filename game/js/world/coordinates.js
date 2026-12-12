@@ -116,17 +116,30 @@ export function tileAtWorld(wx, wy) {
     return { x, y };
 }
 
-export function chunkForTile(tx, ty) {
+// Allocation-free variant for per-tile hot paths. The caller supplies a
+// scratch object and gets the numeric cell coordinates without the two ID
+// strings; explored lookups run thousands of times per frame and the string
+// pair was most of the render loop's short-lived garbage.
+export function chunkCellForTile(tx, ty, target) {
     const x = tileAt(tx), y = tileAt(ty);
     if (x === null || y === null || !isWorldTile(x, y)) return null;
     const cx = tileToChunk(x), cy = tileToChunk(y);
     if (cx === null || cy === null) return null;
-    const localX = x - cx * CHUNK_SIZE;
-    const localY = y - cy * CHUNK_SIZE;
-    return {
-        x, y, cx, cy, localX, localY,
-        bit: localY * CHUNK_SIZE + localX,
-        tileId: tileId(x, y),
-        chunkId: chunkId(cx, cy),
-    };
+    const cell = target || {};
+    cell.x = x;
+    cell.y = y;
+    cell.cx = cx;
+    cell.cy = cy;
+    cell.localX = x - cx * CHUNK_SIZE;
+    cell.localY = y - cy * CHUNK_SIZE;
+    cell.bit = cell.localY * CHUNK_SIZE + cell.localX;
+    return cell;
+}
+
+export function chunkForTile(tx, ty) {
+    const cell = chunkCellForTile(tx, ty);
+    if (!cell) return null;
+    cell.tileId = tileId(cell.x, cell.y);
+    cell.chunkId = chunkId(cell.cx, cell.cy);
+    return cell;
 }

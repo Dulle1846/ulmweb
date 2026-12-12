@@ -285,7 +285,7 @@ screenshots are kept in `artifacts/player-session-final/`, with a single
 
 ## Prompt 3 player proof (2026-12-11)
 
-The current release is version **3.119.3**. The live release SHA is published
+The current release is version **3.119.4**. The live release SHA is published
 by `/version.json` as both `commit` and `releaseCommit`, and by the packaged
 `/js/generated/spec-coverage.js` as `releaseCommit`. The committed audit JSON
 instead names the evidence commit it was generated from. The six runs loaded
@@ -305,7 +305,7 @@ explore window is live play: it does not pause the realm.
 | final-p3-low-5 | 33.4 | 12 | 349.9 | 33.4 | 13 | 166.7 | 16.8 | 0 |
 | final-p3-low-6 | 16.8 | 5 | 233.4 | 33.4 | 8 | 100.0 | 16.8 | 0 |
 
-### Frontier pan/zoom guard (3.119.3)
+### Frontier pan/zoom guard (3.119.4)
 
 The normal browser command now runs `tests/browser/frontier-pan-zoom-proof.mjs`.
 It loads seed 351 at 600x900 CSS pixels, DPR 2, 4x CPU throttle and software
@@ -317,14 +317,17 @@ an identical terrain fingerprint after the return, boundary deltas below the
 seam thresholds and an empty page/console error list.
 
 The final local proof is `game/artifacts/frontier-pan-zoom/proof.json` with its
-five stills and `game/artifacts/frontier-pan-zoom/history.json`. The recorded p95 presented-frame intervals were
-40.9 ms (near), 37.5 ms (district), 36.8 ms (landscape) and 43.6 ms
-(far-to-near rebake), under the 55 ms budget. Render work p95 was 4.6 / 4.7 /
-2.2 / 5.9 ms, the worst presented-frame interval was 48.6 ms and no leg recorded
-a long task. The proof crossed 9 horizontal, 15 vertical and 16 diagonal chunk
-borders in 500 frames. Three consecutive local proof runs at commit
-`58cabed3a6e3de8f6605d789aba0485adb4aad72` were green; the committed stills
-come from the 21:53 run, which kept every presented-frame interval below 50 ms.
+five stills and `game/artifacts/frontier-pan-zoom/history.json`. Three
+consecutive runs of the normal `npm run test:e2e` at the weak profile passed;
+across all twelve legs the worst p95 was 20.6 ms and the worst presented
+interval 40.3 ms. No leg recorded a long task or a long animation frame. The
+committed artifact is the third run: p95 presented-frame intervals 17.5 / 17.6 /
+18.0 / 18.0 ms, maxima 23.8 / 18.3 / 32.3 / 22.8 ms, render work p95 1.2 / 1.8 /
+1.3 / 2.7 ms in 1060 frames. It crossed 8 horizontal, 15 vertical and 15
+diagonal chunk borders, kept the returned world identical, and recorded no page
+or console error. The proof now counts long tasks and long animation frames
+only inside the measured presented-frame window, so warm-up and the rest frame
+cannot disagree with the frame metric.
 The browser job uploads this proof as
 `kings-and-cards-frontier-bake-proofs`. A visible-bake regression makes
 `npm run test:e2e` fail; `npm run test:frontier-legacy` serves the old no-op

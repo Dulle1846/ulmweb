@@ -38,10 +38,11 @@ function frameIntervalMs(){
  // frames from becoming a continuous 60-100 ms stall, and the map remains
  // responsive. Unpaused play keeps the player's chosen 60 FPS cap.
  if(state.isPaused&&state.hasStarted)return Math.max(chosen,1000/30);
- // The weakest preset is already 50% resolution. A moving camera at 60 Hz
- // spends CPU on frames the player cannot study; 30 Hz leaves twice the
- // headroom per presented frame and still reads as continuous motion.
- if(state.mapPanning===true&&(Number(state.renderScale)||1)<0.85)return Math.max(chosen,1000/30);
+ // A weak pan keeps the player's chosen cadence. Simulation, HUD, minimap,
+ // fog, ambience and bake work are suspended during the move, so the world
+ // pass costs about 2 ms at 4x and a full 60 Hz cadence stays well below the
+ // 50 ms line. An earlier 30 Hz pan cap gave only one 60 Hz slot of headroom:
+ // one late paint crossed 50 ms even with no work in the draw.
  return chosen;
 }
 
@@ -115,12 +116,12 @@ function gameLoop(timestamp){
    const deltaSeconds=Math.min(deltaTime,50)/1000;
    updateCamera(deltaSeconds);
    let simulationMs=0;
+   const lowEndPan=state.mapPanning===true&&(Number(state.renderScale)||1)<0.85;
    // The weak preset already draws at 50% resolution. While the camera is
    // moving, hold the simulation for the same short settle window as the HUD:
    // one simulation tick plus movement was an 86 ms spike at 4x, and a player
    // cannot read simulation changes while dragging the map. It resumes on the
    // settled frame.
-   const lowEndPan=state.mapPanning===true&&(Number(state.renderScale)||1)<0.85;
    if(!state.isPaused&&!state.gameOver&&!lowEndPan){
     const simulationStarted=performance.now();
     if(hasPendingAnnualMaintenance()){
@@ -187,11 +188,15 @@ function gameLoop(timestamp){
     state.lastFrontierSurvey=timestamp;
     revealFrontierAroundCamera();
    }
-   if(!worldOccluded&&timestamp-state.lastMinimapRender>=4000){updateMinimap();state.lastMinimapRender=timestamp;}
+   // The minimap and the ambience scene are presentation work outside the
+   // world draw. On the weak profile both yield while the camera moves; a
+   // 4 s minimap refresh could land between two 30 FPS pan frames and push
+   // the presented interval past 50 ms even when the draw itself was short.
+   if(!worldOccluded&&!lowEndPan&&timestamp-state.lastMinimapRender>=4000){updateMinimap();state.lastMinimapRender=timestamp;}
    // One bounded ambience lookup every 1.8 s. It samples the camera-centre wood
    // through the same stand model the renderer uses and only schedules audio
    // when the regional type or weather actually changes.
-   if(!worldOccluded&&state.hasStarted&&timestamp-lastForestAudioAt>=1800){
+   if(!worldOccluded&&!lowEndPan&&state.hasStarted&&timestamp-lastForestAudioAt>=1800){
     lastForestAudioAt=timestamp;
     const scene=forestReferenceScene();
     // The tide is a second, saved audio reading. A wood still owns its bed and
@@ -215,7 +220,15 @@ function gameLoop(timestamp){
      // The terrain now lives on its own surface behind this canvas. Keep the
      // gameplay/overlay canvas transparent so the surface shows through.
      const drawStarted=performance.now();
-     ctx.clearRect(0,0,canvas.width,canvas.height);
+     if(lowEndPan){
+      // The detail layer is hidden during the move, so the main canvas owns
+      // every pixel. An opaque base lets the software compositor skip blending
+      // a transparent full-screen layer; the settled frame returns to alpha.
+      ctx.fillStyle="#0a120a";
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+     }else{
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+     }
      state.terrainBuildThisFrame=0;
      drawWorld();
      state.lastWorldDrawMs=Math.max(0,performance.now()-drawStarted);
@@ -238,9 +251,9 @@ function gameLoop(timestamp){
      // by default and never allocates unless the test explicitly enables it.
      const probe=state.performanceProbe;
      if(probe&&Array.isArray(probe.frames)&&probe.frames.length<(Number(probe.limit)||600)){
-      // Measure time between rendered frames, not the raw rAF delta: at a
-      // 30 FPS cap the browser may still call rAF at 60 Hz, which made the
-      // old probe report 16.7 ms even though a frame was only presented every
+      // Measure time between rendered frames, not the raw rAF delta: under a
+      // 30 FPS cap the browser still calls rAF at 60 Hz, which made the old
+      // probe report 16.7 ms even though a frame was only presented every
       // 33.3 ms. Keep the raw cadence as a separate diagnostic.
       // A presented frame is timestamped twice: with the rAF clock for the
       // scheduler, and with performance.now() for the actual wall-clock gap.
@@ -263,6 +276,8 @@ function gameLoop(timestamp){
        tick:Number(state.tick)||0,
        day:Number(state.dayOfYear)||0,season:Number(state.seasonIndex)||0,
        zoom:Math.round((Number(state.zoom)||0)*1000)/1000,
+       modalOpen:document.body.classList.contains("ui-modal-open"),
+       paused:state.isPaused===true,
        phases:state.lastWorldDrawPhases||null,
        terrainPhases:state.lastTerrainPhases||null,
       });

@@ -1,532 +1,5 @@
 [
   {
-    "capturedAt": "2026-12-11T16:58:48.586Z",
-    "appCommit": "ba8f0244842d5325e1554b34f2702d17ca9d3e4f",
-    "viewport": {
-      "width": 600,
-      "height": 900
-    },
-    "dpr": 2,
-    "cpuThrottle": 4,
-    "detail": {
-      "renderScale": 0.5,
-      "frameLimit": 60,
-      "forestPerformance": true
-    },
-    "budget": {
-      "frameP95Ms": 55,
-      "longTasks": 50,
-      "proofP95Ms": 40,
-      "proofMaxFrameMs": 50,
-      "proofLongTasks": 0
-    },
-    "zoomLevels": [
-      0.95,
-      0.3,
-      0.18
-    ],
-    "tiers": [
-      "near",
-      "far"
-    ],
-    "chunkBorders": {
-      "horizontal": 13,
-      "vertical": 15,
-      "diagonalX": 15,
-      "diagonalY": 15
-    },
-    "totals": {
-      "frames": 1335,
-      "longTasks": 0,
-      "maxLongTaskMs": 0,
-      "worstP95Ms": 21.8,
-      "worstDrawP95Ms": 8.7
-    },
-    "legs": [
-      {
-        "name": "near-0.95-east",
-        "p95Ms": 18,
-        "maxMs": 48.7,
-        "longTasks": 0,
-        "maxLongTaskMs": 0,
-        "visiblePending": 0
-      },
-      {
-        "name": "district-0.3-north",
-        "p95Ms": 18.9,
-        "maxMs": 24.1,
-        "longTasks": 0,
-        "maxLongTaskMs": 0,
-        "visiblePending": 0
-      },
-      {
-        "name": "landscape-0.18-diagonal",
-        "p95Ms": 17.8,
-        "maxMs": 32.5,
-        "longTasks": 0,
-        "maxLongTaskMs": 0,
-        "visiblePending": 0
-      },
-      {
-        "name": "near-rebake",
-        "p95Ms": 21.8,
-        "maxMs": 30.9,
-        "longTasks": 0,
-        "maxLongTaskMs": 0,
-        "visiblePending": 0
-      }
-    ],
-    "worldIdentical": true,
-    "pageErrors": [],
-    "consoleErrors": []
-  },
-  {
-    "capturedAt": "2026-12-11T19:02:36.734Z",
-    "appCommit": "ba8f0244842d5325e1554b34f2702d17ca9d3e4f",
-    "viewport": {
-      "width": 600,
-      "height": 900
-    },
-    "dpr": 2,
-    "cpuThrottle": 4,
-    "detail": {
-      "renderScale": 0.5,
-      "frameLimit": 60,
-      "forestPerformance": true
-    },
-    "budget": {
-      "frameP95Ms": 55,
-      "longTasks": 50,
-      "proofP95Ms": 45,
-      "proofP95WorkMs": 40,
-      "proofMaxFrameMs": 50,
-      "proofLongTasks": 0
-    },
-    "zoomLevels": [
-      0.95,
-      0.3,
-      0.18
-    ],
-    "tiers": [
-      "near",
-      "far"
-    ],
-    "chunkBorders": {
-      "horizontal": 9,
-      "vertical": 15,
-      "diagonalX": 15,
-      "diagonalY": 15
-    },
-    "totals": {
-      "frames": 528,
-      "longTasks": 0,
-      "maxLongTaskMs": 0,
-      "worstP95Ms": 37.3,
-      "worstDrawP95Ms": 3.4
-    },
-    "legs": [
-      {
-        "name": "near-0.95-east",
-        "p95Ms": 37.3,
-        "maxMs": 64.7,
-        "longTasks": 0,
-        "maxLongTaskMs": 0,
-        "visiblePending": 0
-      },
-      {
-        "name": "district-0.3-north",
-        "p95Ms": 36,
-        "maxMs": 41.2,
-        "longTasks": 0,
-        "maxLongTaskMs": 0,
-        "visiblePending": 0
-      },
-      {
-        "name": "landscape-0.18-diagonal",
-        "p95Ms": 35.6,
-        "maxMs": 40.8,
-        "longTasks": 0,
-        "maxLongTaskMs": 0,
-        "visiblePending": 0
-      },
-      {
-        "name": "near-rebake",
-        "p95Ms": 37.3,
-        "maxMs": 48.8,
-        "longTasks": 0,
-        "maxLongTaskMs": 0,
-        "visiblePending": 0
-      }
-    ],
-    "worldIdentical": true,
-    "pageErrors": [],
-    "consoleErrors": []
-  },
-  {
-    "capturedAt": "2026-12-11T19:15:30.511Z",
-    "appCommit": "ba8f0244842d5325e1554b34f2702d17ca9d3e4f",
-    "viewport": {
-      "width": 600,
-      "height": 900
-    },
-    "dpr": 2,
-    "cpuThrottle": 4,
-    "detail": {
-      "renderScale": 0.5,
-      "frameLimit": 60,
-      "forestPerformance": true
-    },
-    "budget": {
-      "frameP95Ms": 55,
-      "longTasks": 50,
-      "proofP95Ms": 45,
-      "proofP95WorkMs": 40,
-      "proofMaxFrameMs": 50,
-      "proofLongTasks": 0
-    },
-    "zoomLevels": [
-      0.95,
-      0.3,
-      0.18
-    ],
-    "tiers": [
-      "near",
-      "far"
-    ],
-    "chunkBorders": {
-      "horizontal": 9,
-      "vertical": 15,
-      "diagonalX": 15,
-      "diagonalY": 15
-    },
-    "totals": {
-      "frames": 541,
-      "longTasks": 0,
-      "maxLongTaskMs": 0,
-      "worstP95Ms": 43.2,
-      "worstDrawP95Ms": 9.9
-    },
-    "legs": [
-      {
-        "name": "near-0.95-east",
-        "p95Ms": 43.2,
-        "maxMs": 54.8,
-        "longTasks": 0,
-        "maxLongTaskMs": 0,
-        "visiblePending": 0
-      },
-      {
-        "name": "district-0.3-north",
-        "p95Ms": 35.9,
-        "maxMs": 42.4,
-        "longTasks": 0,
-        "maxLongTaskMs": 0,
-        "visiblePending": 0
-      },
-      {
-        "name": "landscape-0.18-diagonal",
-        "p95Ms": 35.6,
-        "maxMs": 38,
-        "longTasks": 0,
-        "maxLongTaskMs": 0,
-        "visiblePending": 0
-      },
-      {
-        "name": "near-rebake",
-        "p95Ms": 36,
-        "maxMs": 42.5,
-        "longTasks": 0,
-        "maxLongTaskMs": 0,
-        "visiblePending": 0
-      }
-    ],
-    "worldIdentical": true,
-    "pageErrors": [],
-    "consoleErrors": []
-  },
-  {
-    "capturedAt": "2026-12-11T19:45:52.256Z",
-    "appCommit": "690e13c01be47186ca1202028e5e2c377ed922cc",
-    "viewport": {
-      "width": 600,
-      "height": 900
-    },
-    "dpr": 2,
-    "cpuThrottle": 4,
-    "detail": {
-      "renderScale": 0.5,
-      "frameLimit": 60,
-      "forestPerformance": true
-    },
-    "budget": {
-      "frameP95Ms": 55,
-      "longTasks": 50,
-      "proofP95Ms": 45,
-      "proofP95WorkMs": 40,
-      "proofMaxFrameMs": 50,
-      "proofLongTasks": 0
-    },
-    "zoomLevels": [
-      0.95,
-      0.3,
-      0.18
-    ],
-    "tiers": [
-      "near",
-      "far"
-    ],
-    "chunkBorders": {
-      "horizontal": 9,
-      "vertical": 15,
-      "diagonalX": 15,
-      "diagonalY": 15
-    },
-    "totals": {
-      "frames": 531,
-      "longTasks": 0,
-      "maxLongTaskMs": 0,
-      "worstP95Ms": 42.3,
-      "worstDrawP95Ms": 7.7
-    },
-    "legs": [
-      {
-        "name": "near-0.95-east",
-        "p95Ms": 42.3,
-        "maxMs": 70.6,
-        "p95WorkMs": 7.7,
-        "maxWorkMs": 28,
-        "longTasks": 0,
-        "gameLongTasks": 0,
-        "maxLongTaskMs": 0,
-        "visiblePending": 0
-      },
-      {
-        "name": "district-0.3-north",
-        "p95Ms": 41.7,
-        "maxMs": 47.3,
-        "p95WorkMs": 7.5,
-        "maxWorkMs": 11.2,
-        "longTasks": 0,
-        "gameLongTasks": 0,
-        "maxLongTaskMs": 0,
-        "visiblePending": 0
-      },
-      {
-        "name": "landscape-0.18-diagonal",
-        "p95Ms": 39.6,
-        "maxMs": 43.3,
-        "p95WorkMs": 4.6,
-        "maxWorkMs": 8.6,
-        "longTasks": 0,
-        "gameLongTasks": 0,
-        "maxLongTaskMs": 0,
-        "visiblePending": 0
-      },
-      {
-        "name": "near-rebake",
-        "p95Ms": 35.8,
-        "maxMs": 47.4,
-        "p95WorkMs": 2.9,
-        "maxWorkMs": 8.9,
-        "longTasks": 0,
-        "gameLongTasks": 0,
-        "maxLongTaskMs": 0,
-        "visiblePending": 0
-      }
-    ],
-    "worldIdentical": true,
-    "pageErrors": [],
-    "consoleErrors": []
-  },
-  {
-    "capturedAt": "2026-12-11T21:49:42.517Z",
-    "appCommit": "58cabed3a6e3de8f6605d789aba0485adb4aad72",
-    "viewport": {
-      "width": 600,
-      "height": 900
-    },
-    "dpr": 2,
-    "cpuThrottle": 4,
-    "detail": {
-      "renderScale": 0.5,
-      "frameLimit": 60,
-      "forestPerformance": true
-    },
-    "budget": {
-      "frameP95Ms": 55,
-      "longTasks": 50,
-      "proofP95Ms": 45,
-      "proofP95WorkMs": 40,
-      "proofMaxFrameMs": 50,
-      "proofLongTasks": 0
-    },
-    "zoomLevels": [
-      0.95,
-      0.3,
-      0.18
-    ],
-    "tiers": [
-      "near",
-      "far"
-    ],
-    "chunkBorders": {
-      "horizontal": 9,
-      "vertical": 15,
-      "diagonalX": 16,
-      "diagonalY": 15
-    },
-    "totals": {
-      "frames": 502,
-      "longTasks": 0,
-      "maxLongTaskMs": 0,
-      "worstP95Ms": 42.6,
-      "worstDrawP95Ms": 8
-    },
-    "legs": [
-      {
-        "name": "near-0.95-east",
-        "p95Ms": 41.1,
-        "maxMs": 55.2,
-        "p95WorkMs": 6.3,
-        "maxWorkMs": 22.2,
-        "longTasks": 0,
-        "gameLongTasks": 0,
-        "maxLongTaskMs": 0,
-        "visiblePending": 0
-      },
-      {
-        "name": "district-0.3-north",
-        "p95Ms": 39,
-        "maxMs": 44.7,
-        "p95WorkMs": 5.7,
-        "maxWorkMs": 10.1,
-        "longTasks": 0,
-        "gameLongTasks": 0,
-        "maxLongTaskMs": 0,
-        "visiblePending": 0
-      },
-      {
-        "name": "landscape-0.18-diagonal",
-        "p95Ms": 39.4,
-        "maxMs": 43.7,
-        "p95WorkMs": 4.4,
-        "maxWorkMs": 6.2,
-        "longTasks": 0,
-        "gameLongTasks": 0,
-        "maxLongTaskMs": 0,
-        "visiblePending": 0
-      },
-      {
-        "name": "near-rebake",
-        "p95Ms": 42.6,
-        "maxMs": 45,
-        "p95WorkMs": 8,
-        "maxWorkMs": 9.6,
-        "longTasks": 0,
-        "gameLongTasks": 0,
-        "maxLongTaskMs": 0,
-        "visiblePending": 0
-      }
-    ],
-    "worldIdentical": true,
-    "pageErrors": [],
-    "consoleErrors": []
-  },
-  {
-    "capturedAt": "2026-12-11T21:53:45.721Z",
-    "appCommit": "58cabed3a6e3de8f6605d789aba0485adb4aad72",
-    "viewport": {
-      "width": 600,
-      "height": 900
-    },
-    "dpr": 2,
-    "cpuThrottle": 4,
-    "detail": {
-      "renderScale": 0.5,
-      "frameLimit": 60,
-      "forestPerformance": true
-    },
-    "budget": {
-      "frameP95Ms": 55,
-      "longTasks": 50,
-      "proofP95Ms": 45,
-      "proofP95WorkMs": 40,
-      "proofMaxFrameMs": 50,
-      "proofLongTasks": 0
-    },
-    "zoomLevels": [
-      0.95,
-      0.3,
-      0.18
-    ],
-    "tiers": [
-      "near",
-      "far"
-    ],
-    "chunkBorders": {
-      "horizontal": 9,
-      "vertical": 15,
-      "diagonalX": 16,
-      "diagonalY": 15
-    },
-    "totals": {
-      "frames": 500,
-      "longTasks": 0,
-      "maxLongTaskMs": 0,
-      "worstP95Ms": 43.6,
-      "worstDrawP95Ms": 5.9
-    },
-    "legs": [
-      {
-        "name": "near-0.95-east",
-        "p95Ms": 40.9,
-        "maxMs": 46.9,
-        "p95WorkMs": 4.6,
-        "maxWorkMs": 16,
-        "longTasks": 0,
-        "gameLongTasks": 0,
-        "maxLongTaskMs": 0,
-        "visiblePending": 0
-      },
-      {
-        "name": "district-0.3-north",
-        "p95Ms": 37.5,
-        "maxMs": 43.9,
-        "p95WorkMs": 4.7,
-        "maxWorkMs": 6.6,
-        "longTasks": 0,
-        "gameLongTasks": 0,
-        "maxLongTaskMs": 0,
-        "visiblePending": 0
-      },
-      {
-        "name": "landscape-0.18-diagonal",
-        "p95Ms": 36.8,
-        "maxMs": 41.4,
-        "p95WorkMs": 2.2,
-        "maxWorkMs": 8.7,
-        "longTasks": 0,
-        "gameLongTasks": 0,
-        "maxLongTaskMs": 0,
-        "visiblePending": 0
-      },
-      {
-        "name": "near-rebake",
-        "p95Ms": 43.6,
-        "maxMs": 48.6,
-        "p95WorkMs": 5.9,
-        "maxWorkMs": 14,
-        "longTasks": 0,
-        "gameLongTasks": 0,
-        "maxLongTaskMs": 0,
-        "visiblePending": 0
-      }
-    ],
-    "worldIdentical": true,
-    "pageErrors": [],
-    "consoleErrors": []
-  },
-  {
     "capturedAt": "2026-12-11T21:57:58.471Z",
     "appCommit": "58cabed3a6e3de8f6605d789aba0485adb4aad72",
     "viewport": {
@@ -610,6 +83,1040 @@
         "maxMs": 41.2,
         "p95WorkMs": 4,
         "maxWorkMs": 11.1,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      }
+    ],
+    "worldIdentical": true,
+    "pageErrors": [],
+    "consoleErrors": []
+  },
+  {
+    "capturedAt": "2026-12-11T23:07:00.331Z",
+    "appCommit": "b844abaad024621855c35e1a014f123a8a131e5e",
+    "viewport": {
+      "width": 600,
+      "height": 900
+    },
+    "dpr": 2,
+    "cpuThrottle": 4,
+    "detail": {
+      "renderScale": 0.5,
+      "frameLimit": 60,
+      "forestPerformance": true
+    },
+    "budget": {
+      "frameP95Ms": 55,
+      "longTasks": 50,
+      "proofP95Ms": 45,
+      "proofP95WorkMs": 40,
+      "proofMaxFrameMs": 50,
+      "proofLongTasks": 0
+    },
+    "zoomLevels": [
+      0.95,
+      0.3,
+      0.18
+    ],
+    "tiers": [
+      "near",
+      "far"
+    ],
+    "chunkBorders": {
+      "horizontal": 9,
+      "vertical": 15,
+      "diagonalX": 16,
+      "diagonalY": 15
+    },
+    "totals": {
+      "frames": 515,
+      "longTasks": 0,
+      "maxLongTaskMs": 0,
+      "worstP95Ms": 35,
+      "worstDrawP95Ms": 2.6
+    },
+    "legs": [
+      {
+        "name": "near-0.95-east",
+        "p95Ms": 34.7,
+        "maxMs": 42.1,
+        "p95WorkMs": 2.4,
+        "maxWorkMs": 5.6,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "district-0.3-north",
+        "p95Ms": 34.1,
+        "maxMs": 38.8,
+        "p95WorkMs": 1.6,
+        "maxWorkMs": 5.9,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "landscape-0.18-diagonal",
+        "p95Ms": 34,
+        "maxMs": 34.2,
+        "p95WorkMs": 1.7,
+        "maxWorkMs": 2,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "near-rebake",
+        "p95Ms": 35,
+        "maxMs": 36.8,
+        "p95WorkMs": 2.6,
+        "maxWorkMs": 4.7,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      }
+    ],
+    "worldIdentical": true,
+    "pageErrors": [],
+    "consoleErrors": []
+  },
+  {
+    "capturedAt": "2026-12-11T23:50:45.534Z",
+    "appCommit": "b844abaad024621855c35e1a014f123a8a131e5e",
+    "viewport": {
+      "width": 600,
+      "height": 900
+    },
+    "dpr": 2,
+    "cpuThrottle": 4,
+    "detail": {
+      "renderScale": 0.5,
+      "frameLimit": 60,
+      "forestPerformance": true
+    },
+    "budget": {
+      "frameP95Ms": 55,
+      "longTasks": 50,
+      "proofP95Ms": 45,
+      "proofP95WorkMs": 40,
+      "proofMaxFrameMs": 50,
+      "proofLongTasks": 0
+    },
+    "zoomLevels": [
+      0.95,
+      0.3,
+      0.18
+    ],
+    "tiers": [
+      "near",
+      "far"
+    ],
+    "chunkBorders": {
+      "horizontal": 9,
+      "vertical": 15,
+      "diagonalX": 16,
+      "diagonalY": 15
+    },
+    "totals": {
+      "frames": 1047,
+      "longTasks": 0,
+      "maxLongTaskMs": 0,
+      "worstP95Ms": 18.2,
+      "worstDrawP95Ms": 2.1
+    },
+    "legs": [
+      {
+        "name": "near-0.95-east",
+        "p95Ms": 17.5,
+        "maxMs": 21.5,
+        "p95WorkMs": 2,
+        "maxWorkMs": 6.2,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "district-0.3-north",
+        "p95Ms": 17.6,
+        "maxMs": 23,
+        "p95WorkMs": 2.1,
+        "maxWorkMs": 8.1,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "landscape-0.18-diagonal",
+        "p95Ms": 17.6,
+        "maxMs": 20.2,
+        "p95WorkMs": 1.6,
+        "maxWorkMs": 1.9,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "near-rebake",
+        "p95Ms": 18.2,
+        "maxMs": 25.4,
+        "p95WorkMs": 2.1,
+        "maxWorkMs": 11.3,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      }
+    ],
+    "worldIdentical": true,
+    "pageErrors": [],
+    "consoleErrors": []
+  },
+  {
+    "capturedAt": "2026-12-11T23:54:19.556Z",
+    "appCommit": "b844abaad024621855c35e1a014f123a8a131e5e",
+    "viewport": {
+      "width": 600,
+      "height": 900
+    },
+    "dpr": 2,
+    "cpuThrottle": 4,
+    "detail": {
+      "renderScale": 0.5,
+      "frameLimit": 60,
+      "forestPerformance": true
+    },
+    "budget": {
+      "frameP95Ms": 55,
+      "longTasks": 50,
+      "proofP95Ms": 45,
+      "proofP95WorkMs": 40,
+      "proofMaxFrameMs": 50,
+      "proofLongTasks": 0
+    },
+    "zoomLevels": [
+      0.95,
+      0.3,
+      0.18
+    ],
+    "tiers": [
+      "near",
+      "far"
+    ],
+    "chunkBorders": {
+      "horizontal": 9,
+      "vertical": 15,
+      "diagonalX": 16,
+      "diagonalY": 15
+    },
+    "totals": {
+      "frames": 1044,
+      "longTasks": 0,
+      "maxLongTaskMs": 0,
+      "worstP95Ms": 17.6,
+      "worstDrawP95Ms": 1.9
+    },
+    "legs": [
+      {
+        "name": "near-0.95-east",
+        "p95Ms": 17.6,
+        "maxMs": 22,
+        "p95WorkMs": 1.2,
+        "maxWorkMs": 5.6,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "district-0.3-north",
+        "p95Ms": 17.5,
+        "maxMs": 19.2,
+        "p95WorkMs": 1.7,
+        "maxWorkMs": 4.4,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "landscape-0.18-diagonal",
+        "p95Ms": 17.3,
+        "maxMs": 17.6,
+        "p95WorkMs": 1.4,
+        "maxWorkMs": 1.7,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "near-rebake",
+        "p95Ms": 17.5,
+        "maxMs": 20.2,
+        "p95WorkMs": 1.9,
+        "maxWorkMs": 5,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      }
+    ],
+    "worldIdentical": true,
+    "pageErrors": [],
+    "consoleErrors": []
+  },
+  {
+    "capturedAt": "2026-12-12T00:18:02.783Z",
+    "appCommit": "b844abaad024621855c35e1a014f123a8a131e5e",
+    "viewport": {
+      "width": 600,
+      "height": 900
+    },
+    "dpr": 2,
+    "cpuThrottle": 4,
+    "detail": {
+      "renderScale": 0.5,
+      "frameLimit": 60,
+      "forestPerformance": true
+    },
+    "budget": {
+      "frameP95Ms": 55,
+      "longTasks": 50,
+      "proofP95Ms": 45,
+      "proofP95WorkMs": 40,
+      "proofMaxFrameMs": 50,
+      "proofLongTasks": 0
+    },
+    "zoomLevels": [
+      0.95,
+      0.3,
+      0.18
+    ],
+    "tiers": [
+      "near",
+      "far"
+    ],
+    "chunkBorders": {
+      "horizontal": 9,
+      "vertical": 15,
+      "diagonalX": 16,
+      "diagonalY": 15
+    },
+    "totals": {
+      "frames": 1062,
+      "longTasks": 0,
+      "maxLongTaskMs": 0,
+      "worstP95Ms": 19.7,
+      "worstDrawP95Ms": 3.3
+    },
+    "legs": [
+      {
+        "name": "near-0.95-east",
+        "p95Ms": 18.3,
+        "maxMs": 37,
+        "p95WorkMs": 1.6,
+        "maxWorkMs": 8.9,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "district-0.3-north",
+        "p95Ms": 19.7,
+        "maxMs": 31.5,
+        "p95WorkMs": 3,
+        "maxWorkMs": 9.4,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "landscape-0.18-diagonal",
+        "p95Ms": 17.7,
+        "maxMs": 28.6,
+        "p95WorkMs": 2.2,
+        "maxWorkMs": 13.3,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "near-rebake",
+        "p95Ms": 18.9,
+        "maxMs": 25.6,
+        "p95WorkMs": 3.3,
+        "maxWorkMs": 12,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      }
+    ],
+    "worldIdentical": true,
+    "pageErrors": [],
+    "consoleErrors": []
+  },
+  {
+    "capturedAt": "2026-12-12T00:34:39.581Z",
+    "appCommit": "b844abaad024621855c35e1a014f123a8a131e5e",
+    "viewport": {
+      "width": 600,
+      "height": 900
+    },
+    "dpr": 2,
+    "cpuThrottle": 4,
+    "detail": {
+      "renderScale": 0.5,
+      "frameLimit": 60,
+      "forestPerformance": true
+    },
+    "budget": {
+      "frameP95Ms": 55,
+      "longTasks": 50,
+      "proofP95Ms": 45,
+      "proofP95WorkMs": 40,
+      "proofMaxFrameMs": 50,
+      "proofLongTasks": 0
+    },
+    "zoomLevels": [
+      0.95,
+      0.3,
+      0.18
+    ],
+    "tiers": [
+      "near",
+      "far"
+    ],
+    "chunkBorders": {
+      "horizontal": 9,
+      "vertical": 15,
+      "diagonalX": 16,
+      "diagonalY": 15
+    },
+    "totals": {
+      "frames": 1055,
+      "longTasks": 0,
+      "maxLongTaskMs": 0,
+      "worstP95Ms": 18.7,
+      "worstDrawP95Ms": 2.3
+    },
+    "legs": [
+      {
+        "name": "near-0.95-east",
+        "p95Ms": 17.7,
+        "maxMs": 25.2,
+        "p95WorkMs": 1.5,
+        "maxWorkMs": 10.8,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "district-0.3-north",
+        "p95Ms": 17.7,
+        "maxMs": 22.5,
+        "p95WorkMs": 1.8,
+        "maxWorkMs": 7,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "landscape-0.18-diagonal",
+        "p95Ms": 18.7,
+        "maxMs": 23.1,
+        "p95WorkMs": 2.3,
+        "maxWorkMs": 7.9,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "near-rebake",
+        "p95Ms": 17.7,
+        "maxMs": 18.5,
+        "p95WorkMs": 1.7,
+        "maxWorkMs": 2.3,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      }
+    ],
+    "worldIdentical": true,
+    "pageErrors": [],
+    "consoleErrors": []
+  },
+  {
+    "capturedAt": "2026-12-12T00:39:07.995Z",
+    "appCommit": "b844abaad024621855c35e1a014f123a8a131e5e",
+    "viewport": {
+      "width": 600,
+      "height": 900
+    },
+    "dpr": 2,
+    "cpuThrottle": 4,
+    "detail": {
+      "renderScale": 0.5,
+      "frameLimit": 60,
+      "forestPerformance": true
+    },
+    "budget": {
+      "frameP95Ms": 55,
+      "longTasks": 50,
+      "proofP95Ms": 45,
+      "proofP95WorkMs": 40,
+      "proofMaxFrameMs": 50,
+      "proofLongTasks": 0
+    },
+    "zoomLevels": [
+      0.95,
+      0.3,
+      0.18
+    ],
+    "tiers": [
+      "near",
+      "far"
+    ],
+    "chunkBorders": {
+      "horizontal": 9,
+      "vertical": 15,
+      "diagonalX": 16,
+      "diagonalY": 15
+    },
+    "totals": {
+      "frames": 1050,
+      "longTasks": 0,
+      "maxLongTaskMs": 0,
+      "worstP95Ms": 19.9,
+      "worstDrawP95Ms": 2.9
+    },
+    "legs": [
+      {
+        "name": "near-0.95-east",
+        "p95Ms": 18.8,
+        "maxMs": 24.7,
+        "p95WorkMs": 2.8,
+        "maxWorkMs": 6.9,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "district-0.3-north",
+        "p95Ms": 19.9,
+        "maxMs": 25.9,
+        "p95WorkMs": 2.9,
+        "maxWorkMs": 12.9,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "landscape-0.18-diagonal",
+        "p95Ms": 19,
+        "maxMs": 25.4,
+        "p95WorkMs": 2.6,
+        "maxWorkMs": 7.8,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "near-rebake",
+        "p95Ms": 17.9,
+        "maxMs": 20.1,
+        "p95WorkMs": 2.1,
+        "maxWorkMs": 2.9,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      }
+    ],
+    "worldIdentical": true,
+    "pageErrors": [],
+    "consoleErrors": []
+  },
+  {
+    "capturedAt": "2026-12-12T00:54:38.250Z",
+    "appCommit": "b844abaad024621855c35e1a014f123a8a131e5e",
+    "viewport": {
+      "width": 600,
+      "height": 900
+    },
+    "dpr": 2,
+    "cpuThrottle": 4,
+    "detail": {
+      "renderScale": 0.5,
+      "frameLimit": 60,
+      "forestPerformance": true
+    },
+    "budget": {
+      "frameP95Ms": 55,
+      "longTasks": 50,
+      "proofP95Ms": 45,
+      "proofP95WorkMs": 40,
+      "proofMaxFrameMs": 50,
+      "proofLongTasks": 0
+    },
+    "zoomLevels": [
+      0.95,
+      0.3,
+      0.18
+    ],
+    "tiers": [
+      "near",
+      "far"
+    ],
+    "chunkBorders": {
+      "horizontal": 9,
+      "vertical": 15,
+      "diagonalX": 16,
+      "diagonalY": 15
+    },
+    "totals": {
+      "frames": 1063,
+      "longTasks": 0,
+      "maxLongTaskMs": 0,
+      "worstP95Ms": 21.4,
+      "worstDrawP95Ms": 5.8
+    },
+    "legs": [
+      {
+        "name": "near-0.95-east",
+        "p95Ms": 21.4,
+        "maxMs": 38.4,
+        "p95WorkMs": 5.8,
+        "maxWorkMs": 19.1,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "district-0.3-north",
+        "p95Ms": 19.4,
+        "maxMs": 29,
+        "p95WorkMs": 3.4,
+        "maxWorkMs": 13.7,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "landscape-0.18-diagonal",
+        "p95Ms": 21.4,
+        "maxMs": 28.4,
+        "p95WorkMs": 5.8,
+        "maxWorkMs": 12.6,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "near-rebake",
+        "p95Ms": 21,
+        "maxMs": 28.3,
+        "p95WorkMs": 3.4,
+        "maxWorkMs": 13,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      }
+    ],
+    "worldIdentical": true,
+    "pageErrors": [],
+    "consoleErrors": []
+  },
+  {
+    "capturedAt": "2026-12-12T01:04:13.706Z",
+    "appCommit": "b844abaad024621855c35e1a014f123a8a131e5e",
+    "viewport": {
+      "width": 600,
+      "height": 900
+    },
+    "dpr": 2,
+    "cpuThrottle": 4,
+    "detail": {
+      "renderScale": 0.5,
+      "frameLimit": 60,
+      "forestPerformance": true
+    },
+    "budget": {
+      "frameP95Ms": 55,
+      "longTasks": 50,
+      "proofP95Ms": 45,
+      "proofP95WorkMs": 40,
+      "proofMaxFrameMs": 50,
+      "proofLongTasks": 0
+    },
+    "zoomLevels": [
+      0.95,
+      0.3,
+      0.18
+    ],
+    "tiers": [
+      "near",
+      "far"
+    ],
+    "chunkBorders": {
+      "horizontal": 8,
+      "vertical": 15,
+      "diagonalX": 15,
+      "diagonalY": 15
+    },
+    "totals": {
+      "frames": 1078,
+      "longTasks": 0,
+      "maxLongTaskMs": 0,
+      "worstP95Ms": 27.9,
+      "worstDrawP95Ms": 7.3
+    },
+    "legs": [
+      {
+        "name": "near-0.95-east",
+        "p95Ms": 23.6,
+        "maxMs": 37.9,
+        "p95WorkMs": 5.9,
+        "maxWorkMs": 18.8,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "district-0.3-north",
+        "p95Ms": 21.9,
+        "maxMs": 31.7,
+        "p95WorkMs": 3.8,
+        "maxWorkMs": 14.7,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "landscape-0.18-diagonal",
+        "p95Ms": 27.9,
+        "maxMs": 34.4,
+        "p95WorkMs": 7.3,
+        "maxWorkMs": 10.8,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "near-rebake",
+        "p95Ms": 24.9,
+        "maxMs": 32.2,
+        "p95WorkMs": 4.4,
+        "maxWorkMs": 7.7,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      }
+    ],
+    "worldIdentical": true,
+    "pageErrors": [],
+    "consoleErrors": []
+  },
+  {
+    "capturedAt": "2026-12-12T01:12:03.373Z",
+    "appCommit": "b844abaad024621855c35e1a014f123a8a131e5e",
+    "viewport": {
+      "width": 600,
+      "height": 900
+    },
+    "dpr": 2,
+    "cpuThrottle": 4,
+    "detail": {
+      "renderScale": 0.5,
+      "frameLimit": 60,
+      "forestPerformance": true
+    },
+    "budget": {
+      "frameP95Ms": 55,
+      "longTasks": 50,
+      "proofP95Ms": 45,
+      "proofP95WorkMs": 40,
+      "proofMaxFrameMs": 50,
+      "proofLongTasks": 0
+    },
+    "zoomLevels": [
+      0.95,
+      0.3,
+      0.18
+    ],
+    "tiers": [
+      "near",
+      "far"
+    ],
+    "chunkBorders": {
+      "horizontal": 8,
+      "vertical": 15,
+      "diagonalX": 15,
+      "diagonalY": 15
+    },
+    "totals": {
+      "frames": 1049,
+      "longTasks": 0,
+      "maxLongTaskMs": 0,
+      "worstP95Ms": 20.6,
+      "worstDrawP95Ms": 4
+    },
+    "legs": [
+      {
+        "name": "near-0.95-east",
+        "p95Ms": 20.6,
+        "maxMs": 30.7,
+        "p95WorkMs": 4.1,
+        "maxWorkMs": 9.6,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "district-0.3-north",
+        "p95Ms": 18.4,
+        "maxMs": 23.4,
+        "p95WorkMs": 2.9,
+        "maxWorkMs": 12.1,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "landscape-0.18-diagonal",
+        "p95Ms": 17.4,
+        "maxMs": 19.2,
+        "p95WorkMs": 1.8,
+        "maxWorkMs": 4.1,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "near-rebake",
+        "p95Ms": 17.5,
+        "maxMs": 22.4,
+        "p95WorkMs": 1.8,
+        "maxWorkMs": 2.4,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      }
+    ],
+    "worldIdentical": true,
+    "pageErrors": [],
+    "consoleErrors": []
+  },
+  {
+    "capturedAt": "2026-12-12T01:21:55.064Z",
+    "appCommit": "b844abaad024621855c35e1a014f123a8a131e5e",
+    "viewport": {
+      "width": 600,
+      "height": 900
+    },
+    "dpr": 2,
+    "cpuThrottle": 4,
+    "detail": {
+      "renderScale": 0.5,
+      "frameLimit": 60,
+      "forestPerformance": true
+    },
+    "budget": {
+      "frameP95Ms": 55,
+      "longTasks": 50,
+      "proofP95Ms": 45,
+      "proofP95WorkMs": 40,
+      "proofMaxFrameMs": 50,
+      "proofLongTasks": 0
+    },
+    "zoomLevels": [
+      0.95,
+      0.3,
+      0.18
+    ],
+    "tiers": [
+      "near",
+      "far"
+    ],
+    "chunkBorders": {
+      "horizontal": 8,
+      "vertical": 15,
+      "diagonalX": 15,
+      "diagonalY": 15
+    },
+    "totals": {
+      "frames": 1061,
+      "longTasks": 0,
+      "maxLongTaskMs": 0,
+      "worstP95Ms": 19.4,
+      "worstDrawP95Ms": 3.8
+    },
+    "legs": [
+      {
+        "name": "near-0.95-east",
+        "p95Ms": 19.2,
+        "maxMs": 32,
+        "p95WorkMs": 2.6,
+        "maxWorkMs": 7,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "district-0.3-north",
+        "p95Ms": 19.4,
+        "maxMs": 29.5,
+        "p95WorkMs": 3.8,
+        "maxWorkMs": 13.9,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "landscape-0.18-diagonal",
+        "p95Ms": 19.3,
+        "maxMs": 20.8,
+        "p95WorkMs": 2.9,
+        "maxWorkMs": 7.8,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "near-rebake",
+        "p95Ms": 19.1,
+        "maxMs": 40.3,
+        "p95WorkMs": 3.6,
+        "maxWorkMs": 7.5,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      }
+    ],
+    "worldIdentical": true,
+    "pageErrors": [],
+    "consoleErrors": []
+  },
+  {
+    "capturedAt": "2026-12-12T01:30:46.713Z",
+    "appCommit": "b844abaad024621855c35e1a014f123a8a131e5e",
+    "viewport": {
+      "width": 600,
+      "height": 900
+    },
+    "dpr": 2,
+    "cpuThrottle": 4,
+    "detail": {
+      "renderScale": 0.5,
+      "frameLimit": 60,
+      "forestPerformance": true
+    },
+    "budget": {
+      "frameP95Ms": 55,
+      "longTasks": 50,
+      "proofP95Ms": 45,
+      "proofP95WorkMs": 40,
+      "proofMaxFrameMs": 50,
+      "proofLongTasks": 0
+    },
+    "zoomLevels": [
+      0.95,
+      0.3,
+      0.18
+    ],
+    "tiers": [
+      "near",
+      "far"
+    ],
+    "chunkBorders": {
+      "horizontal": 8,
+      "vertical": 15,
+      "diagonalX": 15,
+      "diagonalY": 15
+    },
+    "totals": {
+      "frames": 1060,
+      "longTasks": 0,
+      "maxLongTaskMs": 0,
+      "worstP95Ms": 18,
+      "worstDrawP95Ms": 2.7
+    },
+    "legs": [
+      {
+        "name": "near-0.95-east",
+        "p95Ms": 17.5,
+        "maxMs": 23.8,
+        "p95WorkMs": 1.2,
+        "maxWorkMs": 5.5,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "district-0.3-north",
+        "p95Ms": 17.6,
+        "maxMs": 18.3,
+        "p95WorkMs": 1.8,
+        "maxWorkMs": 4,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "landscape-0.18-diagonal",
+        "p95Ms": 18,
+        "maxMs": 32.3,
+        "p95WorkMs": 1.3,
+        "maxWorkMs": 8.3,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "visiblePending": 0
+      },
+      {
+        "name": "near-rebake",
+        "p95Ms": 18,
+        "maxMs": 22.8,
+        "p95WorkMs": 2.7,
+        "maxWorkMs": 5.1,
         "longTasks": 0,
         "gameLongTasks": 0,
         "maxLongTaskMs": 0,

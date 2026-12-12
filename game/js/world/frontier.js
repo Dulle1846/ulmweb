@@ -20,7 +20,7 @@ import { state } from '../core/state.js';
 import { normalizeWorldOptions, classifyTerrain } from './terrain-model.js';
 import {
     CHUNK_BITS, CHUNK_SIZE, MAX_CHUNK_COORD, WORLD_COORD_LIMIT,
-    chunkForTile, chunkId, isChunkBitInWorld, isChunkCoordinate, isWorldTile,
+    chunkCellForTile, chunkForTile, chunkId, isChunkBitInWorld, isChunkCoordinate, isWorldTile,
     parseChunkId, tileId,
 } from './coordinates.js';
 import {
@@ -465,6 +465,39 @@ export function frontierExploredKey(tx, ty) {
 // The ID and the negative-safe tile mapping are owned by coordinates.js.
 export const frontierChunkKey = chunkId;
 
+// Hot paths call this thousands of times per frame. They need only the numeric
+// chunk and bit, never the two ID strings, so they reuse one scratch record.
+// The exported helper below keeps its fresh, fully populated return value for
+// save/test callers.
+const frontierPoint = { x: 0, y: 0, cx: 0, cy: 0, localX: 0, localY: 0, bit: 0 };
+function frontierPointForTile(tx, ty) {
+    return chunkCellForTile(tx, ty, frontierPoint);
+}
+
+// Chunk keys are Map keys, so every lookup used to build a new "cx,cy"
+// string. Fog is sampled per visible tile; that was millions of short-lived
+// strings per pan and the dominant source of the collection pauses. Cache one
+// key per chunk and clear the small cache if an endless walk grows it.
+const chunkKeysByX = new Map();
+let cachedChunkKeys = 0;
+function cachedChunkKey(cx, cy) {
+    let row = chunkKeysByX.get(cx);
+    if (!row) { row = new Map(); chunkKeysByX.set(cx, row); }
+    let key = row.get(cy);
+    if (key === undefined) {
+        if (cachedChunkKeys >= 4096) {
+            chunkKeysByX.clear();
+            cachedChunkKeys = 0;
+            row = new Map();
+            chunkKeysByX.set(cx, row);
+        }
+        key = chunkId(cx, cy);
+        row.set(cy, key);
+        cachedChunkKeys += 1;
+    }
+    return key;
+}
+
 export function frontierChunkForTile(tx, ty) {
     return chunkForTile(tx, ty);
 }
@@ -523,9 +556,9 @@ export function isFrontierChunkHex(value) {
 }
 
 function frontierMarkTile(frontier, x, y) {
-    const point = frontierChunkForTile(x, y);
+    const point = frontierPointForTile(x, y);
     if (!point) return false;
-    const key = frontierChunkKey(point.cx, point.cy);
+    const key = cachedChunkKey(point.cx, point.cy);
     let bits = frontier.chunks.get(key);
     if (!bits) {
         bits = new Uint32Array(FRONTIER_CHUNK_WORDS);
@@ -541,8 +574,9 @@ export function frontierExploredAt(tx, ty) {
     const x = Math.floor(Number(tx)), y = Math.floor(Number(ty));
     if (!isWorldTile(x, y)) return false;
     if (frontierInLegacy(x, y)) return Boolean(state.explored?.[x]?.[y]);
-    const point = frontierChunkForTile(x, y);
-    const bits = state.frontier.chunks.get(frontierChunkKey(point.cx, point.cy));
+    const point = frontierPointForTile(x, y);
+    if (!point) return false;
+    const bits = state.frontier.chunks.get(cachedChunkKey(point.cx, point.cy));
     return bits ? frontierBitHas(bits, point.bit) : false;
 }
 
@@ -584,8 +618,9 @@ export function clearFrontierExploredAt(tx, ty) {
     if (!frontierEnabled()) return false;
     const x = Math.floor(Number(tx)), y = Math.floor(Number(ty));
     if (!isWorldTile(x, y) || frontierInLegacy(x, y)) return false;
-    const point = frontierChunkForTile(x, y);
-    const key = frontierChunkKey(point.cx, point.cy);
+    const point = frontierPointForTile(x, y);
+    if (!point) return false;
+    const key = cachedChunkKey(point.cx, point.cy);
     const bits = state.frontier.chunks.get(key);
     if (!bits || !frontierBitClear(bits, point.bit)) return false;
     // An emptied chunk carries no data and would keep a zero bitset in the save
@@ -686,8 +721,9 @@ export function restoreFrontierState(snapshot, { legacy = false } = {}) {
             if (!Array.isArray(row) || row.length !== 2) continue;
             const x = Number(row[0]), y = Number(row[1]);
             if (!isWorldTile(x, y) || frontierInLegacy(x, y)) continue;
-            const point = frontierChunkForTile(x, y);
-            const key = frontierChunkKey(point.cx, point.cy);
+            const point = frontierPointForTile(x, y);
+            if (!point) continue;
+            const key = cachedChunkKey(point.cx, point.cy);
             let bits = frontier.chunks.get(key);
             if (!bits) { bits = new Uint32Array(FRONTIER_CHUNK_WORDS); frontier.chunks.set(key, bits); }
             if (frontierBitSet(bits, point.bit)) frontier.exploredCount += 1;
@@ -739,8 +775,9 @@ export function migrateFrontierExploration(snapshot) {
             throw new Error("Save data contains an out-of-range frontier tile at explored[" + index + "].");
         }
         if (frontierInLegacy(x, y)) continue;
-        const point = frontierChunkForTile(x, y);
-        const key = frontierChunkKey(point.cx, point.cy);
+        const point = frontierPointForTile(x, y);
+        if (!point) continue;
+        const key = cachedChunkKey(point.cx, point.cy);
         let bits = chunks.get(key);
         if (!bits) { bits = new Uint32Array(FRONTIER_CHUNK_WORDS); chunks.set(key, bits); }
         if (frontierBitSet(bits, point.bit)) count += 1;
