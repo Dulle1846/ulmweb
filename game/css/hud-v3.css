@@ -1107,6 +1107,11 @@ body.reduce-interface-motion .tab-button{transition:none;animation:none}
 @media(pointer:coarse){
   .topbar .header-actions .control-button,
   .topbar .header-actions .speed-button{min-height:44px;min-width:44px}
+  /* The realm dock and the resource chips are buttons too, and on a phone they
+     measured 66x34 and 71x38 - under the 44 px a thumb needs. They sit in the
+     same rows as before; only their height grows. */
+  .realm-action-dock-global [data-kac-dock-action],
+  .realm-resource-chip{min-height:44px}
   .zoom-button{width:44px;height:44px;font-size:18px}
   .zoom-preset{min-width:44px;height:44px;font-size:9px}
 }
