@@ -38,6 +38,15 @@ export const WAR_AIMS = Object.freeze({
         label: "TRIBUTE RAID",
         contract: "tribute",
         description: "Strike a hostile theatre for gold. Needs a stronger muster and carries the highest risk."
+    }),
+    // A fourth aim for the realm that has men but no grain: the only aim whose
+    // reward is food rather than coin, so a hungry year has a plan that is not
+    // "sell gold for bread". Cheap to hold, small risk, no prestige.
+    harvest: Object.freeze({
+        id: "harvest",
+        label: "HARVEST ESCORT",
+        contract: "harvest",
+        description: "Guard the grain carts on the home roads. Little pay, but the granary fills."
     })
 });
 
@@ -80,6 +89,19 @@ export const FEUDAL_CONTRACTS = Object.freeze({
         reward: Object.freeze({ gold: 34, food: 0 }),
         loyalty: -2,
         power: 3
+    }),
+    harvest: Object.freeze({
+        id: "harvest",
+        aim: "harvest",
+        label: "HARVEST BOND",
+        description: "The carts travel with the garrison. The pay is small and the grain is the point.",
+        cost: Object.freeze({ gold: 10, food: 6 }),
+        supply: 8,
+        minimumPower: 3,
+        risk: 16,
+        reward: Object.freeze({ gold: 8, food: 26 }),
+        loyalty: 3,
+        power: 0
     })
 });
 
