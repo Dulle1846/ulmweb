@@ -1186,7 +1186,11 @@ async function loadCurrentGameNow(){
         if(actionToast){actionToast.textContent="";actionToast.classList.remove("is-visible");}
         syncWorldForge(state.worldOptions);
         showStatus("Loaded realm"+(save.migratedFrom!=null?" · save migrated from schema "+save.migratedFrom:"")+(save.restoredFromBackup?" · previous backup restored":"")+" · "+new Date(save.savedAt).toLocaleString());
-        setSaveStatus("LOADED · "+new Date(save.savedAt).toLocaleTimeString(),"saved");
+        // A loaded realm already has a save, so the unsaved watch must name it
+        // instead of falling back to "NOT SAVED" while the file sits in storage.
+        lastSaveLabel=new Date(save.savedAt).toLocaleTimeString();
+        unsavedWatchShown=false;
+        setSaveStatus("LOADED · "+lastSaveLabel,"saved");
         addLog("SAVE LOADED","#a3d6a7","system");
         renderSaveSlots();
         return true;
