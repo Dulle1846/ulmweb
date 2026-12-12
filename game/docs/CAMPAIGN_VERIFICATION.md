@@ -423,3 +423,26 @@ The evidence commit is **2de5e90**; the live release SHA is published by
 evidence index fields and this document. It does not change runtime behaviour,
 the six measured runs or the rare/geography proofs. The shipped runtime module
 names both the evidence commit and the live release commit.
+
+### Frontier pan/zoom guard (3.119.5)
+
+The weak pan profiler found a second allocating path. The cached-decoration
+branch of the canvas terrain still rebuilt biome anchors, haze sprites, rare
+frontier accents and a forest visibility profile on every moving frame, and it
+built a new `Set` for every frontier ground draw. The branch now suspends those
+settled-view passes, the passes themselves also return during a weak pan, and
+the frontier set is reused. The forest wall is restored from one profile lookup
+on the resting frame.
+
+The proof now waits for visible frontier chunks and primes the moving path
+before each measured leg. The setup collection is a named phase: it took
+267.1 / 127.6 / 94.8 / 118.0 ms and ran before the first pan frame. Every pan
+frame after it is counted, including any browser collection. The clean run in
+`artifacts/frontier-pan-zoom/proof.json` (app commit `21139e88`, captured
+2026-12-12T06:59:34Z) recorded **1,020** frames with p95 presented intervals
+**20.8 / 18.0 / 18.5 / 17.7 ms** and maxima **25.7 / 22.7 / 23.5 / 18.4 ms**.
+No leg recorded a frame above 50 ms, a long task or a long animation frame.
+The run crossed **9 horizontal, 15 vertical, 16 diagonal-X and 15 diagonal-Y**
+chunk borders, kept the returned world identical and recorded no page or
+console error. The same command runs in the normal `npm run test:e2e` gate and
+in CI; the old-bake guard `npm run test:frontier-legacy` must still exit red.

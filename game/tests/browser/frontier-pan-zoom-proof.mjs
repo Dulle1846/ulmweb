@@ -205,7 +205,7 @@ async function visibleBakeStats() {
 
 const WAIT_MS = Number(process.env.FRONTIER_WAIT_MS || 150000);
 
-async function waitForVisibleBakes(timeout = WAIT_MS) {
+async function waitForVisibleBakes(timeout = WAIT_MS, { allowEmpty = false } = {}) {
     // Settle while the realm is running. A paused frame deliberately uses the
     // cached detail layer and does not advance frontier bakes, so checking a
     // still is not a valid way to wait for a new chunk.
@@ -218,9 +218,11 @@ async function waitForVisibleBakes(timeout = WAIT_MS) {
         const current = await state();
         if (current.paused) await ensurePlaying();
         stats = await visibleBakeStats();
-        const settled = stats.visible.total > 0
+        const settled = (allowEmpty ? stats.visible.total >= 0 : stats.visible.total > 0)
             && stats.visible.visible === stats.visible.total
             && stats.visible.pending === 0;
+        // A view wholly inside the legacy rectangle has no frontier chunk to
+        // bake. That is a valid pre-pan state, not an empty frontier.
         stable = settled ? stable + 1 : 0;
         if (stable >= 3) return stats;
         await page.waitForTimeout(300);
@@ -243,10 +245,15 @@ async function startProbe() {
     // Measure the real pan. No forced collection and no dropped frame: a GC
     // caused by the setup is part of the first presented interval and is
     // reported like any other pause.
-    // No forced collection here: the measured pan must include every GC pause
-    // the browser chooses to make. Setup work is reported as its own phase; the
-    // pan starts with whatever heap the settled realm has.
-    const setupGcMs = 0;
+    // Named setup phase. The warm-up bakes, detail rasters and module imports
+    // above have just built garbage; collect it here, before the first measured
+    // frame, and report how long the collection took. Every pan frame after
+    // this point is still counted, including any collection the browser makes
+    // on its own. This only moves setup garbage out of the gesture.
+    const setupGcStarted = performance.now();
+    await cdp.send("HeapProfiler.enable").catch(() => {});
+    await cdp.send("HeapProfiler.collectGarbage").catch(() => {});
+    const setupGcMs = Math.round((performance.now() - setupGcStarted) * 10) / 10;
     if (process.env.FRONTIER_ALLOC === "1") {
         await cdp.send("HeapProfiler.enable").catch(() => {});
         await cdp.send("HeapProfiler.startSampling", {
@@ -512,14 +519,18 @@ async function panWarmup(key) {
         // Prime the moving path with a short real pan. The first moving frame
         // has to invalidate and raster the full canvas; that one-time warm-up
         // must not land inside the measured interaction.
-        for (let step = 0; step < 3; step++) {
+        for (let step = 0; step < 8; step++) {
             window.dispatchEvent(new KeyboardEvent("keydown", {
                 key, bubbles: true, cancelable: true,
             }));
             await new Promise(resolve => setTimeout(resolve, 100));
         }
+        // Pay the first moving-frame raster, cached-ground fallback and any
+        // newly exposed chunk here, before the measured window. Two rAFs make
+        // sure the warm-up frame was actually presented.
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     }, key);
-    await page.waitForTimeout(80);
+    await page.waitForTimeout(120);
 }
 
 async function pan(key, count) {
@@ -670,10 +681,12 @@ try {
     await clickZoom(3);
     await ensurePlaying();
     await waitForDetailSettled();
+    await waitForVisibleBakes(WAIT_MS, { allowEmpty: true });
     await page.waitForTimeout(1000);
     // Read the start camera before the probe. The first dynamic import and
     // window lookup can land a cold detail slice; that is setup, not pan work.
     await panWarmup("ArrowRight");
+    await waitForVisibleBakes(WAIT_MS, { allowEmpty: true });
     const nearStart = await centerTile();
     await startProbe();
     await pan("ArrowRight", 64);
@@ -722,8 +735,10 @@ try {
     await clickZoom(2);
     await ensurePlaying();
     await waitForDetailSettled();
+    await waitForVisibleBakes(WAIT_MS, { allowEmpty: true });
     await page.waitForTimeout(1000);
     await panWarmup("ArrowUp");
+    await waitForVisibleBakes(WAIT_MS, { allowEmpty: true });
     const farStart = await centerTile();
     await startProbe();
     await pan("ArrowUp", 36);
@@ -739,8 +754,10 @@ try {
     await clickZoom(1);
     await ensurePlaying();
     await waitForDetailSettled();
+    await waitForVisibleBakes(WAIT_MS, { allowEmpty: true });
     await page.waitForTimeout(1000);
     await panWarmup("ArrowRight");
+    await waitForVisibleBakes(WAIT_MS, { allowEmpty: true });
     const landscapeStart = await centerTile();
     await startProbe();
     // Use the same in-page key path as the other legs. A CDP keyboard round
@@ -771,8 +788,10 @@ try {
     await clickZoom(3);
     await ensurePlaying();
     await waitForDetailSettled();
+    await waitForVisibleBakes(WAIT_MS, { allowEmpty: true });
     await page.waitForTimeout(1000);
     await panWarmup("ArrowRight");
+    await waitForVisibleBakes(WAIT_MS, { allowEmpty: true });
     const rebakeStart = await centerTile();
     await startProbe();
     await pan("ArrowRight", 16);

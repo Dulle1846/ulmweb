@@ -27,9 +27,12 @@ profile also built a full stand record per camera step.
 The weak pan now suspends those passes in every terrain branch and inside the
 passes themselves, pools the frontier ground set, and returns before the forest
 visibility profile when the camera is moving. The settled frame restores all
-of them. A clean diagnostic run at 600x900 CSS pixels, DPR 2, 4x CPU and
-software canvas reported 1018 pan frames, p95 presented intervals 17.6 / 17.5 /
-17.4 / 17.3 ms and maxima 23.8 / 21.7 / 22.2 / 19.6 ms, with no long task and
+of them. The proof now waits for visible chunks and primes the moving path
+before it starts. The setup collection is measured and reported separately
+(267.1 / 127.6 / 94.8 / 118.0 ms); every later pan frame, including any GC, is
+still counted. A clean diagnostic run at 600x900 CSS pixels, DPR 2, 4x CPU and
+software canvas reported 1020 pan frames, p95 presented intervals 20.8 / 18.0 /
+18.5 / 17.7 ms and maxima 25.7 / 22.7 / 23.5 / 18.4 ms, with no long task and
 no frame above 50 ms in any leg. The three-run normal `npm run test:e2e` gate
 is recorded in the verification file.
 
