@@ -1125,6 +1125,9 @@ async function loadSnapshotIntoGame(profile,snapshot){
     document.getElementById("start-screen").classList.add("hidden");
     window.scrollTo(0, 0);
     if(!loopStarted){loopStarted=true;startGameLoop();}
+    // A loaded realm needs the same watch as a founded one; without it the chip
+    // kept the load time while the player was already playing.
+    startUnsavedWatch();
     const renderStarted=performance.now();
     renderUI();
     markLoadTime("uiMs",renderStarted);
