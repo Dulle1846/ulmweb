@@ -337,7 +337,12 @@ function projectStatus(project, pathId = project.path) {
     return { tier, tierLimit, maxed, locked, legacy: Boolean(project.legacy), completed: completed[project.id] || 0 };
 }
 
-export function canAfford(cost) {
+// A plain cost object, not a card. resources.js exports a different
+// `canAfford(card)` that validates the cost against RESOURCE_KEYS and rejects
+// negative amounts; two functions with one name and two contracts is how a
+// caller ends up passing the wrong shape and reading "false" as "too poor".
+// Keep this one under its own name.
+export function canAffordCost(cost) {
     return Object.entries(cost).every(([key, value]) => (Number(state.resources?.[key]) || 0) >= value);
 }
 
@@ -384,7 +389,7 @@ export function startEndeavour(projectId, { overseerId = null, funding = 0 } = {
     if (status.locked) return { ok: false, reason: "complete-the-earlier-work-first" };
     const tier = status.tier;
     const cost = projectCost(project, tier);
-    if (!canAfford(cost)) return { ok: false, reason: "the-royal-stores-cannot-pay-for-this" };
+    if (!canAffordCost(cost)) return { ok: false, reason: "the-royal-stores-cannot-pay-for-this" };
     const candidates = getEndeavourCandidates();
     const chosen = (overseerId && candidates.find(entry => entry.personId === String(overseerId))) || candidates[0] || null;
     const fundingLevel = clamp(Math.floor(Number(funding) || 0), 0, ENDEAVOUR_FUNDING.length - 1);
@@ -559,7 +564,7 @@ export function getEndeavourSnapshot() {
         const projects = path.projects.map(project => {
             const status = projectStatus(project, path.id);
             const cost = projectCost(project, status.tier);
-            const affordable = canAfford(cost);
+            const affordable = canAffordCost(cost);
             return {
                 ...project,
                 path: path.id,

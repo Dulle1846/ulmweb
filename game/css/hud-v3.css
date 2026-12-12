@@ -1119,6 +1119,18 @@ body.reduce-interface-motion .tab-button{transition:none;animation:none}
   .tab-button{min-height:44px}
   .zoom-button{width:44px;height:44px;font-size:18px}
   .zoom-preset{min-width:44px;height:44px;font-size:9px}
+  /* The last six controls a phone player still had to hit inside a 20-28 px
+     box: the event notification's open and dismiss, the ambition NEXT MOVE
+     action, the card DISCARD, the help button and the footer PEOPLE button.
+     Each is a real action, so each gets a thumb-sized target; the close button
+     keeps its small glyph but grows the box around it. */
+  #event-notification-open,
+  #realm-event-chronicle,
+  .event-notification .event-notification-close,
+  #ambition-counsel-action,
+  #skip-card-btn,
+  #help-btn,
+  #people-btn{min-height:44px;min-width:44px}
 }
 
 /* Five 44 px presets plus the two zoom buttons would form a 331 px bar and
