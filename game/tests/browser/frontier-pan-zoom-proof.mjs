@@ -291,47 +291,16 @@ async function startProbe() {
         window.__frontierLongObserver?.disconnect?.();
         window.__frontierLoAF = [];
         window.__frontierLoAFObserver?.disconnect?.();
-        // Independent rAF ledger. It shows whether the browser skipped its own
-        // callback or the game skipped a render while rAF kept ticking.
+        // No extra rAF loop or LoAF observer here. The game loop already
+        // records the browser rAF interval for every presented frame, and the
+        // long-task observer below catches main-thread work. A second rAF
+        // callback and the LoAF attribution machinery run on every frame of a
+        // 4x CPU profile and can delay the very presentation they measure.
         window.__frontierRafTicks = [];
         window.__frontierRafStop = false;
-        if (window.__frontierRafMonitor) cancelAnimationFrame(window.__frontierRafMonitor);
-        const rafTick = () => {
-            if (window.__frontierRafStop) return;
-            window.__frontierRafTicks.push(Math.round(performance.now() * 1000) / 1000);
-            window.__frontierRafMonitor = requestAnimationFrame(rafTick);
-        };
-        window.__frontierRafMonitor = requestAnimationFrame(rafTick);
+        window.__frontierLoAF = [];
+        window.__frontierLoAFObserver = null;
         if (typeof PerformanceObserver === "function") {
-            // Long Animation Frames are the browser's own account of a frame
-            // that missed the 50 ms line, including style/layout and script
-            // attribution. They catch jank that the long-task API misses.
-            try {
-                const loaf = new PerformanceObserver(list => {
-                    for (const entry of list.getEntries()) {
-                        window.__frontierLoAF.push({
-                            startTime: entry.startTime,
-                            duration: entry.duration,
-                            renderStart: entry.renderStart,
-                            styleAndLayoutStart: entry.styleAndLayoutStart,
-                            blockingDuration: entry.blockingDuration,
-                            firstUIEventTimestamp: entry.firstUIEventTimestamp,
-                            scripts: (entry.scripts || []).map(script => ({
-                                name: script.name,
-                                entryType: script.entryType,
-                                invoker: script.invoker,
-                                invocationTarget: script.invocationTarget,
-                                duration: script.duration,
-                                forcedStyleAndLayoutDuration: script.forcedStyleAndLayoutDuration,
-                            })),
-                        });
-                    }
-                });
-                loaf.observe({ type: "long-animation-frame", buffered: false });
-                window.__frontierLoAFObserver = loaf;
-            } catch {
-                window.__frontierLoAFObserver = null;
-            }
             const observer = new PerformanceObserver(list => {
                 for (const entry of list.getEntries()) {
                     window.__frontierLongTasks.push({
