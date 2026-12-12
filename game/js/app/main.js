@@ -195,6 +195,12 @@ let lastSavedTick=-1;
 // fired on any difference warned even after an honest save. A few days of
 // simulation is the smallest loss not worth a browser dialog for.
 const UNSAVED_TICK_THRESHOLD=5;
+// The clock time of the last successful save, kept so the dock can say how old
+// the save is when the realm has moved since. A player who walked away for an
+// hour read only "LAST SAVED" and had no way to see that the hour was not in it.
+let lastSaveLabel="";
+let unsavedWatchStarted=false;
+let unsavedWatchShown=false;
 let benchmarkCancelRequested=false;
 let benchmarkSettingsWasOpen=false;
 let benchmarkSettingsDismissed=false;
@@ -994,6 +1000,7 @@ async function startNewRealm(seed,profile,worldOptions=readWorldOptions(),scenar
     // management panel.
     window.scrollTo(0, 0);
     if(!loopStarted){loopStarted=true;startGameLoop();}
+    startUnsavedWatch();
     // The full HUD was already rendered behind the start overlay. Starting a
     // second refresh chain on the first visible frame only competes with it.
     startSoundtrack().catch(()=>{});
@@ -1009,7 +1016,9 @@ function persistFoundingRealm(){
     try{
         const savedAt=writeLocalSave(state.activeProfileId,createSaveSnapshot());
         lastSavedTick=Number(state.tick)||0;
-        setSaveStatus("FOUNDING REALM SAVED · "+new Date(savedAt).toLocaleTimeString(),"saved");
+        lastSaveLabel=new Date(savedAt).toLocaleTimeString();
+        unsavedWatchShown=false;
+        setSaveStatus("FOUNDING REALM SAVED · "+lastSaveLabel,"saved");
         renderSaveSlots();
         addLog("FOUNDING REALM SAVED","#a3d6a7","system");
         return true;
@@ -1025,7 +1034,9 @@ function saveCurrentGame(){
         const savedAt=writeLocalSave(state.activeProfileId,createSaveSnapshot());
         lastSavedTick=Number(state.tick)||0;
         showStatus("Realm saved · "+new Date(savedAt).toLocaleTimeString());
-        setSaveStatus("LAST SAVED · "+new Date(savedAt).toLocaleTimeString(),"saved");
+        lastSaveLabel=new Date(savedAt).toLocaleTimeString();
+        unsavedWatchShown=false;
+        setSaveStatus("LAST SAVED · "+lastSaveLabel,"saved");
         addLog("GAME SAVED","#a3d6a7","system");
         renderSaveSlots();
         renderUI();
@@ -1209,6 +1220,36 @@ function setSaveStatus(message,kind=""){
     status.textContent=message;
     status.classList.toggle("is-saved",kind==="saved");
     status.classList.toggle("is-error",kind==="error");
+}
+
+// A realm that has moved on since the last save is one reload away from losing
+// that play, and the dock said only when the save happened. This watch is off
+// the frame path on purpose: it runs every five seconds, writes the chip only
+// when its state changes, and never touches the simulation or the renderer.
+function refreshUnsavedIndicator(){
+    if(!state.hasStarted||!state.activeProfileId)return;
+    const unsaved=Number(state.tick)-lastSavedTick>UNSAVED_TICK_THRESHOLD;
+    if(unsaved===unsavedWatchShown)return;
+    unsavedWatchShown=unsaved;
+    const status=document.getElementById("save-status");
+    if(!status)return;
+    if(unsaved){
+        status.textContent=lastSaveLabel?"UNSAVED · LAST SAVE "+lastSaveLabel:"LOCAL SAVE · NOT SAVED";
+        status.classList.add("is-unsaved");
+        status.classList.remove("is-saved");
+        return;
+    }
+    status.classList.remove("is-unsaved");
+    if(lastSaveLabel){
+        status.textContent="LAST SAVED · "+lastSaveLabel;
+        status.classList.add("is-saved");
+    }
+}
+
+function startUnsavedWatch(){
+    if(unsavedWatchStarted)return;
+    unsavedWatchStarted=true;
+    window.setInterval(refreshUnsavedIndicator,5000);
 }
 
 function setArchiveStatus(message){

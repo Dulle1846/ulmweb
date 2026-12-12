@@ -212,6 +212,12 @@ const DEFAULT_SETTINGS = Object.freeze({
 const FOREST_FONT_SCALES = new Set(["normal", "large", "xlarge"]);
 const FOREST_MAP_VIEWS = new Set(["detailed", "symbolic"]);
 
+// matchMedia is absent when this module runs under the test runner, which is
+// what keeps the default deterministic there.
+function systemPrefersReducedMotion() {
+    return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches === true;
+}
+
 export function normalizeSettings(rawSettings = {}) {
     const settings = rawSettings && typeof rawSettings === "object" ? rawSettings : {};
     const musicVolume = Number(settings.musicVolume);
@@ -225,7 +231,10 @@ export function normalizeSettings(rawSettings = {}) {
         showTooltips: settings.showTooltips !== false,
         showDeltas: settings.showDeltas !== false,
         tabletopFinish: settings.tabletopFinish !== false,
-        reduceMotion: settings.reduceMotion === true,
+        // A player whose system asks for less motion should not have to hunt for
+        // the toggle: an unset choice follows the operating system, and an
+        // explicit choice in Settings always wins over it.
+        reduceMotion: settings.reduceMotion === true || (settings.reduceMotion === undefined && systemPrefersReducedMotion()),
         highContrast: settings.highContrast === true,
         frameLimit: FRAME_LIMITS.has(frameLimit) ? frameLimit : DEFAULT_SETTINGS.frameLimit,
         renderScale: RENDER_SCALES.has(renderScale) ? renderScale : DEFAULT_SETTINGS.renderScale,
