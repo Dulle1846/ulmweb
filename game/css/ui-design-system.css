@@ -172,6 +172,9 @@ button:focus-visible,[role=button]:focus-visible,input:focus-visible,select:focu
 .save-status{grid-column:1/-1;overflow:hidden;pointer-events:none;text-align:center;color:#bba984;font:600 8px var(--ui-body-font);letter-spacing:.09em;text-overflow:ellipsis;white-space:nowrap}
 .save-status.is-saved{color:#a9c69a}
 .save-status.is-error{color:#e0a09a}
+/* Play that is not in the save yet, said plainly: the dock used to show the
+   time of the last save and nothing about the play that came after it. */
+.save-status.is-unsaved{color:#e8c07a}
 .dynasty-root-grid,.dynasty-generation-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}
 .dynasty-tree{display:grid;gap:10px}
 .dynasty-generation{position:relative;padding:9px;border:1px solid var(--ui-line);border-radius:3px;background:#17151255}

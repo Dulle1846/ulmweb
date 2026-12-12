@@ -206,3 +206,17 @@ test("a full device reports a plain message instead of the browser quota text",(
         }
     );
 });
+
+test("an unset motion preference follows the system and a set one overrides it", () => {
+    const stored = normalizeSettings({ musicEnabled: true });
+    assert.equal(stored.reduceMotion, false, "no system preference under the test runner means motion stays on");
+    assert.equal(normalizeSettings({ reduceMotion: false }).reduceMotion, false, "an explicit choice of motion stays on");
+    assert.equal(normalizeSettings({}).reduceMotion, false);
+    globalThis.matchMedia = query => ({ matches: query === "(prefers-reduced-motion: reduce)" });
+    try {
+        assert.equal(normalizeSettings({}).reduceMotion, true, "an unset choice takes the system preference");
+        assert.equal(normalizeSettings({ reduceMotion: false }).reduceMotion, false, "an explicit choice still wins");
+    } finally {
+        delete globalThis.matchMedia;
+    }
+});
