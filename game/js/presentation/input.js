@@ -10,7 +10,7 @@ import { showBigMessage,renderUI } from "./rendering/ui.js";
 import { distance } from "../core/utils.js";
 import { getRoadBuildMode,placeRoad,removeRoad } from "../systems/roads.js";
 import { isWorkshopOpen,handleWorkshopClick,cancelWorkshopTool,closeWorkshop } from "./build-mode.js";
-import { placeDirectBuilding,constructionStatus } from "../systems/construction.js";
+import { placeDirectBuilding,constructionStatus,canPlaceBuilding } from "../systems/construction.js";
 import { cancelBuildPlacement } from "./build-ui.js";
 import { mapKeyboardIntent, mapModifiedKeyboardIntent, isInteractiveTarget, isTextEntryTarget } from "./keyboard-map.js";
 import { frontierEnabled, FRONTIER_LIMIT } from "../world/frontier.js";
@@ -443,10 +443,25 @@ export function setupInput(){
         }
         if(isWorkshopOpen()){handleWorkshopClick(tx,ty);return;}
         if(state.directBuildType){
-            const result=placeDirectBuilding(state.directBuildType,tx,ty);
+            let result=placeDirectBuilding(state.directBuildType,tx,ty);
+            // Card placement reaches for the nearest free tile when a release
+            // lands on a taken one; a building from the BUILD panel used to just
+            // refuse. A new player aims at the village, where every tile is
+            // taken, so give the build the same courtesy and say where it went.
+            let nearby=false;
+            if(!result.ok&&/SITE|OCCUPIED|TERRAIN/i.test(String(result.reason||""))){
+                for(let ring=1;ring<=8&&!result.ok;ring++){
+                    for(let ox=-ring;ox<=ring&&!result.ok;ox++)for(let oy=-ring;oy<=ring&&!result.ok;oy++){
+                        if(Math.abs(ox)!==ring&&Math.abs(oy)!==ring)continue;
+                        if(!canPlaceBuilding(state.directBuildType,tx+ox,ty+oy).ok)continue;
+                        const attempt=placeDirectBuilding(state.directBuildType,tx+ox,ty+oy);
+                        if(attempt.ok){result=attempt;nearby=true;tx+=ox;ty+=oy;}
+                    }
+                }
+            }
             if(placementStatus){
                 placementStatus.textContent=result.ok
-                    ?constructionStatus(result.entity)+" · SITE AT "+tx+", "+ty+" · CLICK ANOTHER DRY SITE"
+                    ?(nearby?"SITE TAKEN · BUILT NEARBY · ":"")+constructionStatus(result.entity)+" · SITE AT "+tx+", "+ty+" · CLICK ANOTHER DRY SITE"
                     :String(result.reason||"SITE REJECTED").toUpperCase();
                 placementStatus.dataset.valid=String(Boolean(result.ok));
             }

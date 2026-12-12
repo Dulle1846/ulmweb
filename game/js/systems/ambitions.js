@@ -99,7 +99,11 @@ export const AMBITIONS = Object.freeze([
         reward: Object.freeze({ gold: 25 }),
         check: () => food() >= 220,
         progress: () => Math.min(1, food() / 220),
-        progressLabel: () => Math.floor(food()) + " / 220 food"
+        // A realm at break-even food never fills this granary by waiting, and a
+        // new player has no way to know that from "91 / 220". Name the one
+        // building that changes the number until they own it.
+        progressLabel: () => Math.floor(food()) + " / 220 food" +
+            (countBuildings(TYPE.FARM) === 0 ? " · no farmstead yet: the fields grow what the mouths eat" : "")
     }),
     Object.freeze({
         id: "room-to-grow",

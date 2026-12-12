@@ -33,7 +33,11 @@ test("the banner header is a two-row royal grid with a resource ledger",()=>{
     assert.ok(html.includes('data-resource-income="'+key+'"'),"missing income mirror for "+key);
   }
   assert.ok(ui.includes('document.querySelectorAll("[data-resource-income]")'),"income mirrors must be driven by live simulation flow");
-  assert.ok(ui.includes("node.textContent=income(value)"),"income mirrors must reuse the rounded flow formatter");
+  assert.ok(ui.includes(":income(value)"),"income mirrors must reuse the rounded flow formatter");
+  // A level resource must read as exactly level, not as an empty string that is
+  // indistinguishable from a missing reading.
+  assert.ok(ui.includes('value===0?"±0":income(value)'),"a steady resource must render as a zero delta, not as nothing");
+  assert.ok(hud.includes(".resource-delta.is-steady"),"the steady delta needs its muted style");
   assert.ok(ui.includes("Math.round(value*10)/10"),"flow values must not leak raw floating point digits into the HUD");
   assert.ok(hud.includes(".resource-delta.is-positive"));
   assert.ok(hud.includes(".resource-delta.is-negative"));

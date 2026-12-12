@@ -105,6 +105,9 @@
 }
 .resource-delta.is-positive{color:var(--hud-good)}
 .resource-delta.is-negative{color:var(--hud-bad)}
+/* A resource that is exactly level now says ±0 instead of showing nothing;
+   keep it muted so it never competes with a real gain or loss. */
+.resource-delta.is-steady{color:var(--hud-muted,#9a8f7d);opacity:.85}
 
 /* Command bar -------------------------------------------------------- */
 .header-actions{
@@ -1112,6 +1115,11 @@ body.reduce-interface-motion .tab-button{transition:none;animation:none}
      same rows as before; only their height grows. */
   .realm-action-dock-global [data-kac-dock-action],
   .realm-resource-chip{min-height:44px}
+  /* Same thumb rule for the realm navigation strip and the panel tabs: on a
+     390 px phone these measured 32 px tall, fifteen of them in the row a
+     player uses to switch panels. */
+  .realm-nav .realm-nav-button,
+  .tab-button{min-height:44px}
   .zoom-button{width:44px;height:44px;font-size:18px}
   .zoom-preset{min-width:44px;height:44px;font-size:9px}
 }

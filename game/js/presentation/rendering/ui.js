@@ -545,9 +545,14 @@ function renderResourceIncome(){
     setText("food-income",income(state.incomeThisTick.food));
     document.querySelectorAll("[data-resource-income]").forEach(node=>{
         const value=Number(state.incomeThisTick?.[node.dataset.resourceIncome]||0);
-        if(node.textContent!==income(value))node.textContent=income(value);
+        // A steady resource used to render as nothing, which reads the same as
+        // "no reading". Food sits at zero most of a settled realm's life, so the
+        // chip says so out loud: the granary ambition is not stalled, it is level.
+        const label=value===0?"±0":income(value);
+        if(node.textContent!==label)node.textContent=label;
         node.classList.toggle("is-positive",value>0);
         node.classList.toggle("is-negative",value<0);
+        node.classList.toggle("is-steady",value===0);
     });
 }
 let lastMoraleWidth="";
