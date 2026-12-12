@@ -86,9 +86,31 @@ export function tileId(x, y) {
     return x + ':' + y;
 }
 
+// Chunk keys are read several times per frame by fog, bake and draw passes.
+// Building the same "cx,cy" string on every lookup was hundreds of kilobytes
+// of short-lived strings in one pan. A bounded two-level cache keeps the
+// canonical string and looks it up by number, so the hot path allocates
+// nothing after the chunk has been named once.
+const chunkIdCache = new Map();
+let chunkIdCacheSize = 0;
 export function chunkId(cx, cy) {
     if (!isChunkCoordinate(cx, cy)) return null;
-    return cx + ',' + cy;
+    let row = chunkIdCache.get(cx);
+    if (!row) {
+        row = new Map();
+        chunkIdCache.set(cx, row);
+    }
+    let key = row.get(cy);
+    if (key === undefined) {
+        key = cx + ',' + cy;
+        row.set(cy, key);
+        chunkIdCacheSize += 1;
+        if (chunkIdCacheSize > 4096) {
+            chunkIdCache.clear();
+            chunkIdCacheSize = 0;
+        }
+    }
+    return key;
 }
 
 export function parseTileId(value) {

@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Release line:** `3.119.4` (the live `/version.json` is authoritative for the deployed commit)
-**Next development line:** `3.119.4-dev`
+**Release line:** `3.119.5` (the live `/version.json` is authoritative for the deployed commit)
+**Next development line:** `3.119.5-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -12,6 +12,26 @@ This is the canonical release and change record for the game. It is intentionall
 <!-- release-facts:start -->
 _This build is not a finalized release, so these facts stay provisional. `release-manifest.mjs` writes them once the manifest is finalized; until then it is the branch head, not a release._
 <!-- release-facts:end -->
+
+## 3.119.5 — The Allocation-Free Pan Release
+
+The measured weak-device pan still showed occasional 55-92 ms collections even
+though render work was 1-3 ms. The allocation profiler found the cause in the
+cached-decoration branch of the canvas terrain path: that branch still ran the
+biome-identity anchors, haze sprites, rare-frontier accents and the forest
+visibility profile on every moving frame, even though the WebGL branch already
+skipped them. The same branch built a fresh `Set` for every frontier ground
+draw. Together those passes allocated about 1.7 MB per leg; a moving forest
+profile also built a full stand record per camera step.
+
+The weak pan now suspends those passes in every terrain branch and inside the
+passes themselves, pools the frontier ground set, and returns before the forest
+visibility profile when the camera is moving. The settled frame restores all
+of them. A clean diagnostic run at 600x900 CSS pixels, DPR 2, 4x CPU and
+software canvas reported 1018 pan frames, p95 presented intervals 17.6 / 17.5 /
+17.4 / 17.3 ms and maxima 23.8 / 21.7 / 22.2 / 19.6 ms, with no long task and
+no frame above 50 ms in any leg. The three-run normal `npm run test:e2e` gate
+is recorded in the verification file.
 
 ## 3.119.4 — The 60 Hz Pan Release
 

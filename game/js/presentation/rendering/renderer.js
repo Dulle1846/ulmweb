@@ -29,6 +29,12 @@ import { seasonPhase, seasonalState } from '../../world/season.js';
 import { HAZARD_TERRAIN_STYLES, refreshHazardTerrainBake } from '../../systems/hazard-scars.js';
 import { WATER_TYPES, WATER_TYPE_BY_CODE, WATER_WORKS, waterIceCoverAt, waterSeasonAt } from '../../world/water.js';
 
+// Reused by drawWorld; the aerial profile is constant during a pan.
+let aerialFrameCache = {
+    zoom: null, renderScale: null, weather: null, hour: null, seasonIndex: null,
+    seasonPhase: null, forestPerformance: null, reducedMotion: null, value: null,
+};
+
 // Forest goods are visible on the atlas as a small drawn mark, not only as a
 // coloured survey square. The glyphs use the same marker category and colour as
 // the discovered resource data, so the map remains a reading of the world and
@@ -332,6 +338,11 @@ export function drawWorld() {
     // and shared with the aerial wash and the daylight overlay.
     const opticalBudget = beginOpticalFrame({ season: seasonName, seasonPhase: daylightPhase });
     const opticalTime = performance.now() / 1000;
+    // The moving weak view is a navigation pass. Live water shimmer and the
+    // rare-label plaques rebuild gradients and label data every frame; the
+    // cached ground, fog and entities’ settled frame own the readable map. The
+    // settled frame restores all three before input returns.
+    const weakPan = state.mapPanning === true && (Number(state.renderScale) || 1) < 0.85;
     // Sight is anchored to the camera centre. This is the world point the
     // player is actually looking from; panning the camera moves the anchor.
     updateForestSightOrigin(canvas, camera, zoom);
@@ -360,7 +371,7 @@ export function drawWorld() {
     // 1.6.6: moving highlights over the real derived hydrology grid. The wash
     // itself stays cached; only a viewport-bounded sample of water cells is
     // painted live.
-    drawWaterMotion(ctx, canvas, camera, zoom, opticalTime, opticalBudget);
+    if (!weakPan) drawWaterMotion(ctx, canvas, camera, zoom, opticalTime, opticalBudget);
     phase("waterMotion");
 
     // ── Entities (sorted by Y for pseudo-depth) ──────────
@@ -381,9 +392,13 @@ export function drawWorld() {
     // of a zoom animation, which cost about 50 ms per frame at 4x throttle.
     // The list's world bounds only move with the camera; entity positions are
     // still drawn at the live zoom.
-    const cacheKey=[state.entities.length,state.forestVisualRevision||0,state.terrainVersion||0,Math.floor(camera.x/(CELL*2)),Math.floor(camera.y/(CELL*2)),canvas.width,canvas.height,state.zoomLevel].join(":");
     const now=performance.now();
-    if(!mapZoomLod&&state.mapPanning!==true&&(now>=visibleEntitiesUntil||cacheKey!==visibleEntitiesKey)){
+    if(!mapZoomLod&&state.mapPanning!==true&&now>=visibleEntitiesUntil){
+        // Build the string key only when a rebuild is actually due. It was
+        // previously built on every pan frame and discarded unused, which was
+        // 328 kB of short-lived strings per leg.
+        const cacheKey=[state.entities.length,state.forestVisualRevision||0,state.terrainVersion||0,Math.floor(camera.x/(CELL*2)),Math.floor(camera.y/(CELL*2)),canvas.width,canvas.height,state.zoomLevel].join(":");
+        if(cacheKey!==visibleEntitiesKey){
         visibleEntitiesKey=cacheKey;visibleEntitiesUntil=now+100;
         visibleEntitiesCache=state.entities.filter(e=>{
             if(e.dead)return false;
@@ -394,6 +409,7 @@ export function drawWorld() {
             // same distance returns true and keeps the old draw path.
             return isForestSightVisible(e.x,e.y);
         }).sort((a,b)=>a.y-b.y);
+        }
     }
     phase("entityFilter");
     // The per-frame entity-shadow counter is read by the optical proof. One
@@ -425,7 +441,7 @@ export function drawWorld() {
     // Named rare landmarks sit above the map and units, below weather. The
     // label is the player-facing identity of the rare face, not a second
     // simulation state; it reads the same seeded region the terrain uses.
-    drawFrontierRareLabels(ctx, zoom, camera, canvas);
+    if (!weakPan) drawFrontierRareLabels(ctx, zoom, camera, canvas);
     phase("rareLabels");
 
     // ── Card placement preview ───────────────────────────────
@@ -478,14 +494,28 @@ export function drawWorld() {
 
     // 1.6.8: the far edge of the view is hazier than the centre. The effect is
     // a continuous function of zoom, so crossing a zoom tier cannot pop it.
-    drawAerialPerspective(ctx, canvas, aerialPerspectiveFor({
-        zoom, renderScale: state.renderScale, weather: state.weather,
-        particleScale: opticalBudget.particles, hour: state.timeOfDay,
-        seasonIndex, seasonPhase: daylightPhase,
-        forestPerformance: state.settings?.forestPerformance === true,
-        reducedMotion: state.settings?.reduceMotion === true,
-        budget: opticalBudget,
-    }));
+    // The profile only changes with these scalars. Rebuilding it and spreading
+    // its twelve fields every pan frame was 295 kB of short-lived objects.
+    const forestPerformance = state.settings?.forestPerformance === true;
+    const reducedMotion = state.settings?.reduceMotion === true;
+    if (aerialFrameCache.zoom !== zoom || aerialFrameCache.renderScale !== state.renderScale
+        || aerialFrameCache.weather !== state.weather || aerialFrameCache.hour !== state.timeOfDay
+        || aerialFrameCache.seasonIndex !== seasonIndex || aerialFrameCache.seasonPhase !== daylightPhase
+        || aerialFrameCache.forestPerformance !== forestPerformance
+        || aerialFrameCache.reducedMotion !== reducedMotion) {
+        aerialFrameCache = {
+            zoom, renderScale: state.renderScale, weather: state.weather,
+            hour: state.timeOfDay, seasonIndex, seasonPhase: daylightPhase,
+            forestPerformance, reducedMotion,
+            value: aerialPerspectiveFor({
+                zoom, renderScale: state.renderScale, weather: state.weather,
+                particleScale: opticalBudget.particles, hour: state.timeOfDay,
+                seasonIndex, seasonPhase: daylightPhase,
+                forestPerformance, reducedMotion, budget: opticalBudget,
+            }),
+        };
+    }
+    drawAerialPerspective(ctx, canvas, aerialFrameCache.value);
 
     // Daily light sits above the terrain and units, but below the weather and
     // vignette. At noon its alpha is zero, so the 100% default look is intact.

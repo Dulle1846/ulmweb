@@ -250,7 +250,43 @@ function gameLoop(timestamp){
      // Optional bounded probe for browser performance audits. It is disabled
      // by default and never allocates unless the test explicitly enables it.
      const probe=state.performanceProbe;
-     if(probe&&Array.isArray(probe.frames)&&probe.frames.length<(Number(probe.limit)||600)){
+     // The frontier pan proof opts into a compact typed ledger. It stores one
+     // number per field instead of one short-lived object per frame, so the
+     // measurement itself no longer feeds the collector it is measuring.
+     if(probe&&probe.accepting!==false&&probe.compact===true&&probe.samples instanceof Float64Array
+      &&Number(probe.count||0)<(Number(probe.limit)||600)){
+      const presentedAt=performance.now();
+      const stride=Number(probe.stride)||16;
+      const offset=(Number(probe.count)||0)*stride;
+      const renderedGap=probe.lastPresentedAt?Math.max(0,presentedAt-probe.lastPresentedAt):deltaTime;
+      const rafGap=probe.lastRenderedAt?Math.max(0,timestamp-probe.lastRenderedAt):deltaTime;
+      probe.lastPresentedAt=presentedAt;
+      probe.lastRenderedAt=timestamp;
+      const samples=probe.samples;
+      samples[offset]=timestamp;
+      samples[offset+1]=Math.round(presentedAt*1000)/1000;
+      samples[offset+2]=Math.round(renderedGap*1000)/1000;
+      samples[offset+3]=Math.round(rafGap*1000)/1000;
+      samples[offset+4]=Math.round((Number(state.lastDrawMs)||0)*1000)/1000;
+      samples[offset+5]=Math.round((Number(state.lastWorldDrawMs)||0)*1000)/1000;
+      samples[offset+6]=Math.round((Number(state.lastSimulationMs)||0)*1000)/1000;
+      samples[offset+7]=Math.round((Number(state.lastUiRenderMs)||0)*1000)/1000;
+      samples[offset+8]=Math.round((Number(state.terrainBuildThisFrame)||0)*1000)/1000;
+      samples[offset+9]=Number(state.tick)||0;
+      samples[offset+10]=Number(state.dayOfYear)||0;
+      samples[offset+11]=Number(state.seasonIndex)||0;
+      samples[offset+12]=Math.round((Number(state.zoom)||0)*1000)/1000;
+      samples[offset+13]=document.body.classList.contains("ui-modal-open")?1:0;
+      samples[offset+14]=state.isPaused===true?1:0;
+      samples[offset+15]=state.mapPanning===true?1:0;
+      probe.count=(Number(probe.count)||0)+1;
+      // Diagnostic only: keep the named passes for the rare slow frame without
+      // allocating a phase object for every frame.
+      if(probe.breakdown&&Number(state.lastDrawMs)>40&&Array.isArray(probe.slowPhases)&&probe.slowPhases.length<8){
+       probe.slowPhases.push({tick:Number(state.tick)||0,draw:Math.round((Number(state.lastDrawMs)||0)*10)/10,
+        world:state.lastWorldDrawPhases||null,terrain:state.lastTerrainPhases||null});
+      }
+     }else if(probe&&probe.accepting!==false&&Array.isArray(probe.frames)&&probe.frames.length<(Number(probe.limit)||600)){
       // Measure time between rendered frames, not the raw rAF delta: under a
       // 30 FPS cap the browser still calls rAF at 60 Hz, which made the old
       // probe report 16.7 ms even though a frame was only presented every

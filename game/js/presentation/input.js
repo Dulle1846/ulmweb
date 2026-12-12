@@ -298,10 +298,22 @@ export function setupInput(){
         // flag on pointerdown; keyboard input had no owner for it.
         state.mapPanning=true;
         clearTimeout(keyboardPanSettle);
-        // A 180 ms settle could expire between two automated keys when a realm
-        // event briefly took focus, letting one frame fall back to the full
-        // entity/carrier pass mid-pan. 350 ms covers dialog dismissal and is
-        // still under the half-second a player takes to read the resting map.
+        // Keep the moving path while a movement key is held. The old 350 ms
+        // timeout started from the last keydown, so one slow frame or a GC on
+        // the weak profile could expire it between two auto-repeat events. The
+        // next frame then started the full settled path (overlay build,
+        // carriers, minimap) in the middle of the pan and made the hitch worse.
+        // Key-up arms the real settle; this long fallback only covers a lost
+        // key-up.
+        keyboardPanSettle=setTimeout(()=>{ state.mapPanning=false; },5000);
+    });
+    // A released movement key ends the move after the same short settle used
+    // by pointer input. Without this the 1200 ms fallback would leave the map
+    // in its moving path for over a second after a tap.
+    window.addEventListener("keyup",event=>{
+        const intent=mapKeyboardIntent(event.key);
+        if(!intent||(!intent.panX&&!intent.panY))return;
+        clearTimeout(keyboardPanSettle);
         keyboardPanSettle=setTimeout(()=>{ state.mapPanning=false; },350);
     });
 

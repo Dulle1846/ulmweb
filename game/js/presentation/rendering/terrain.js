@@ -291,6 +291,7 @@ export function drawTerrain(ctx) {
     const zoom = state.zoom;
     const cam = state.camera;
     const canvas = state.canvas;
+    const weakPan = state.mapPanning === true && (Number(state.renderScale) || 1) < 0.85;
     // The low-end proof reads named terrain passes. This is a diagnostic only:
     // no extra work runs when the probe is off.
     const terrainProbe = state.performanceProbe?.breakdown ? {} : null;
@@ -329,14 +330,16 @@ export function drawTerrain(ctx) {
         // the settled view instead of blinking out of existence.
         drawOverlayDecorations(ctx, zoom, cam, canvas);
         drawFrontierFog(ctx, zoom, cam, canvas);
-        drawGrasslandWindOverlay(ctx, zoom, cam, canvas);
-        drawSpecialBiomeOverlay(ctx, zoom, cam, canvas);
-        drawBiomeIdentityOverlay(ctx, zoom, cam, canvas);
-        // The rare face is a named landscape, not a wash under the ordinary
-        // biome identity. It is painted last and fog is re-asserted above it,
-        // so an undiscovered wonder never shines through the map.
-        if (drawFrontierRareAccents(ctx, zoom, cam, canvas)) {
-            drawFrontierFog(ctx, zoom, cam, canvas);
+        if (!weakPan) {
+            drawGrasslandWindOverlay(ctx, zoom, cam, canvas);
+            drawSpecialBiomeOverlay(ctx, zoom, cam, canvas);
+            drawBiomeIdentityOverlay(ctx, zoom, cam, canvas);
+            // The rare face is a named landscape, not a wash under the ordinary
+            // biome identity. It is painted last and fog is re-asserted above
+            // it, so an undiscovered wonder never shines through the map.
+            if (drawFrontierRareAccents(ctx, zoom, cam, canvas)) {
+                drawFrontierFog(ctx, zoom, cam, canvas);
+            }
         }
         return;
     }
@@ -370,11 +373,18 @@ export function drawTerrain(ctx) {
             drawFrontierFog(ctx, zoom, cam, canvas);
             terrainPhase("frontierFog");
         }
-        drawGrasslandWindOverlay(ctx, zoom, cam, canvas);
-        drawSpecialBiomeOverlay(ctx, zoom, cam, canvas);
-        drawBiomeIdentityOverlay(ctx, zoom, cam, canvas);
-        if (drawFrontierRareAccents(ctx, zoom, cam, canvas)) {
-            drawFrontierFog(ctx, zoom, cam, canvas);
+        // The cached decorations path is the one a moving canvas view takes.
+        // It must obey the same weak-pan suspension as the WebGL path above:
+        // these passes allocate anchors, haze sprites and rare-accent data per
+        // call, and they were still running in the measured pan. The settled
+        // frame restores every one of them.
+        if (!weakPan) {
+            drawGrasslandWindOverlay(ctx, zoom, cam, canvas);
+            drawSpecialBiomeOverlay(ctx, zoom, cam, canvas);
+            drawBiomeIdentityOverlay(ctx, zoom, cam, canvas);
+            if (drawFrontierRareAccents(ctx, zoom, cam, canvas)) {
+                drawFrontierFog(ctx, zoom, cam, canvas);
+            }
         }
         return;
     }
@@ -388,10 +398,12 @@ export function drawTerrain(ctx) {
     }
     drawFogOfWar(ctx, zoom, cam, canvas);
     if (viewsFrontier) drawFrontierFog(ctx, zoom, cam, canvas);
-    drawSpecialBiomeOverlay(ctx, zoom, cam, canvas);
-    drawBiomeIdentityOverlay(ctx, zoom, cam, canvas);
-    if (viewsFrontier && drawFrontierRareAccents(ctx, zoom, cam, canvas)) {
-        drawFrontierFog(ctx, zoom, cam, canvas);
+    if (!weakPan) {
+        drawSpecialBiomeOverlay(ctx, zoom, cam, canvas);
+        drawBiomeIdentityOverlay(ctx, zoom, cam, canvas);
+        if (viewsFrontier && drawFrontierRareAccents(ctx, zoom, cam, canvas)) {
+            drawFrontierFog(ctx, zoom, cam, canvas);
+        }
     }
 }
 
@@ -807,16 +819,25 @@ function resetTerrainDetailStats() {
     state.terrainJungleUnderstoryCalls = 0;
 }
 
+// The terrain world key is read several times per draw. Build the string only
+// when one of its inputs changes, not once per pan frame.
+let worldKeyCache = { seed: null, w: null, h: null, version: null, sea: null, climate: null, forests: null, mode: null, key: "" };
 function detailWorldKey() {
-    return [
-        Number(state.worldSeed) || 0,
-        worldW(), worldH(),
-        Number(state.terrainVersion) || 0,
-        Number(state.seaLevel) || 0,
-        state.worldOptions?.climate || "temperate",
-        Number(state.worldOptions?.forests) || 0,
-        state.terrainMode,
-    ].join("|");
+    const seed = Number(state.worldSeed) || 0;
+    const w = worldW();
+    const h = worldH();
+    const version = Number(state.terrainVersion) || 0;
+    const sea = Number(state.seaLevel) || 0;
+    const climate = state.worldOptions?.climate || "temperate";
+    const forests = Number(state.worldOptions?.forests) || 0;
+    const mode = state.terrainMode;
+    if (seed !== worldKeyCache.seed || w !== worldKeyCache.w || h !== worldKeyCache.h
+        || version !== worldKeyCache.version || sea !== worldKeyCache.sea
+        || climate !== worldKeyCache.climate || forests !== worldKeyCache.forests
+        || mode !== worldKeyCache.mode) {
+        worldKeyCache = { seed, w, h, version, sea, climate, forests, mode, key: [seed, w, h, version, sea, climate, forests, mode].join("|") };
+    }
+    return worldKeyCache.key;
 }
 
 function detailContentKey() {
@@ -1353,22 +1374,35 @@ function forestVisibilityProfile(canvas, camera, zoom) {
     const day = Number.isFinite(Number(state.dayOfYear))
         ? Number(state.dayOfYear)
         : (Number(state.seasonIndex) || 0) * 100;
+    const dayBucket = Math.floor(day / 4);
+    const climate = state.worldOptions?.climate || "temperate";
+    const forestsOption = state.worldOptions?.forests ?? 52;
+    const weather = state.weather || "clear";
+    const hourBucket = Math.floor((Number(state.timeOfDay) || 12) * 2);
+    const zoomBucket = Math.round(zoom * 100);
+    // Compare scalars and build the cache key only on a real change. A moving
+    // pan changes tx/ty, so the key is rebuilt when it should be; a stationary
+    // or sub-pixel move no longer allocates a 12-field string every frame.
+    const cache = forestVisibilityCache;
+    if (cache.seed === state.worldSeed && cache.version === state.terrainVersion
+        && cache.tx === tx && cache.ty === ty && cache.day === dayBucket
+        && cache.climate === climate && cache.forests === forestsOption
+        && cache.weather === weather && cache.hour === hourBucket
+        && cache.zoom === zoomBucket && cache.width === canvas.width && cache.height === canvas.height) {
+        return cache.profile;
+    }
     const key = [
-        state.worldSeed, state.terrainVersion, tx, ty, Math.floor(day / 4),
-        state.worldOptions?.climate || "temperate", state.worldOptions?.forests ?? 52,
-        state.weather || "clear", Math.floor((Number(state.timeOfDay) || 12) * 2),
-        Math.round(zoom * 100), canvas.width, canvas.height,
+        state.worldSeed, state.terrainVersion, tx, ty, dayBucket,
+        climate, forestsOption, weather, hourBucket, zoomBucket,
+        canvas.width, canvas.height,
     ].join("|");
-    if (forestVisibilityCache.key === key) return forestVisibilityCache.profile;
 
     const wx = tx + 0.5, wy = ty + 0.5;
     const h = getHeightAt(wx, wy);
     const m = getMoistureAt(wx, wy);
     const temp = getTemperatureAt(wx, wy);
-    const forests = state.worldOptions?.forests ?? 52;
-    const climate = state.worldOptions?.climate || "temperate";
     let profile = null;
-    if (forestPotentialAt({ moisture: m, temperature: temp, height: h, forests, rockLine: 0.92 })) {
+    if (forestPotentialAt({ moisture: m, temperature: temp, height: h, forests: forestsOption, rockLine: 0.92 })) {
         let stockRatio = 1;
         let succession = null;
         let drainage = 0;
@@ -1380,11 +1414,15 @@ function forestVisibilityProfile(canvas, camera, zoom) {
         } catch { /* a preview can render before resource geography exists */ }
         const stand = forestStandAt(wx, wy, {
             seed: Number(state.worldSeed) || 1, moisture: m, temperature: temp,
-            height: h, climate, forests, stockRatio, rockLine: 0.92, succession, drainage,
+            height: h, climate, forests: forestsOption, stockRatio, rockLine: 0.92, succession, drainage,
         });
         profile = forestSightProfile(stand, { tileSize: cellPx, viewportWidth: canvas.width, viewportHeight: canvas.height });
     }
-    forestVisibilityCache = { key, profile };
+    forestVisibilityCache = {
+        seed: state.worldSeed, version: state.terrainVersion, tx, ty, day: dayBucket,
+        climate, forests: forestsOption, weather, hour: hourBucket, zoom: zoomBucket,
+        width: canvas.width, height: canvas.height, key, profile,
+    };
     return profile;
 }
 
@@ -1504,6 +1542,13 @@ export function updateForestSightOrigin(canvas, camera, zoom) {
 // never runs once per frame for a moving crowd.
 export function isForestSightVisible(x, y) {
     if (!forestSightOriginActive) return true;
+    // A weak camera move is a navigation view, not a ground study. The forest
+    // wall still covers the view, but per-entity occlusion is suspended: each
+    // check walks a DDA through forest stands and allocates a full stand record
+    // per tile. At 480 pan frames that was several megabytes of short-lived
+    // objects and the trigger for a 55-92 ms collection. The settled frame
+    // restores exact sight before the player reads the map.
+    if (state.mapPanning === true && (Number(state.renderScale) || 1) < 0.85) return true;
     const tx = Math.floor(Number(x));
     const ty = Math.floor(Number(y));
     const W = worldW();
@@ -1561,6 +1606,12 @@ function forestVisibilitySpriteFor(color, strength) {
 // `limited: false` and cost only the profile lookup.
 export function drawForestVisibility(ctx, canvas, camera, zoom) {
     if (!ctx || !canvas || !camera) return;
+    // The haze wall samples a new centre tile for every camera step. On a weak
+    // pan that means a full forest stand profile per frame, which allocated
+    // hundreds of kilobytes per leg and helped trigger the measured GC pause.
+    // The cached terrain still covers the view; the settled frame restores the
+    // wall from one profile lookup.
+    if (state.mapPanning === true && (Number(state.renderScale) || 1) < 0.85) return;
     const profile = forestVisibilityProfile(canvas, camera, zoom);
     if (!profile?.limited || profile.strength <= 0.01) return;
     const width = canvas.width;
@@ -1587,11 +1638,10 @@ export function drawForestVisibility(ctx, canvas, camera, zoom) {
     ctx.restore();
 }
 
+const DETAIL_EDGE_MASK = "linear-gradient(to right, transparent 0, black 18px, black calc(100% - 18px), transparent 100%), linear-gradient(to bottom, transparent 0, black 18px, black calc(100% - 18px), transparent 100%)";
 function setDetailEdgeMask(surface, active) {
     if (!surface) return;
-    const value = active
-        ? "linear-gradient(to right, transparent 0, black 18px, black calc(100% - 18px), transparent 100%), linear-gradient(to bottom, transparent 0, black 18px, black calc(100% - 18px), transparent 100%)"
-        : "";
+    const value = active ? DETAIL_EDGE_MASK : "";
     if (surface.style.maskImage !== value) {
         surface.style.maskImage = value;
         surface.style.webkitMaskImage = value;
@@ -1620,14 +1670,15 @@ function drawPreviousDetailLayer(ctx, zoom, cam, canvas) {
     // actually changes; a moving camera still updates immediately.
     const surface = state.terrainCanvasEl;
     if (surface) {
-        const transformValue = `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`;
         if (surface.style.transformOrigin !== "0 0") surface.style.transformOrigin = "0 0";
         // Updating a 600x900 compositor layer every key press blocked the
         // software rasteriser for up to 300 ms on the 4x profile. During a
         // moving pan the main canvas already carries the fallback detail copy;
         // position the DOM layer once at rest, when the sliced rebuild starts.
-        if (state.mapPanning !== true && surface.style.transform !== transformValue) {
-            surface.style.transform = transformValue;
+        // Build the transform string only on the frame that writes it.
+        if (state.mapPanning !== true) {
+            const transformValue = `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`;
+            if (surface.style.transform !== transformValue) surface.style.transform = transformValue;
         }
         // The game canvas already carries the cached detail copy during the
         // move. Fading the large underlying layer out removes it from the

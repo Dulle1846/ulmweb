@@ -323,7 +323,7 @@ function wrapSigned(value, span) {
 const FOG_SLOT_X = Object.freeze([0.5, 0.18, 0.82, 0.34, 0.66, 0.09, 0.91]);
 const FOG_SLOT_Y = Object.freeze([0.34, 0.62, 0.44, 0.72, 0.28, 0.56, 0.46]);
 
-export function fogBanks(time, count = 5, viewport = null) {
+function fillFogBanks(time, count, viewport, banks, reuse) {
     const wanted = Math.max(0, Math.min(MAX_FOG_BANKS, Number(count) || 0));
     // Include the partially covered slot so a fractional budget fades one
     // bank in or out instead of snapping it at a whole-number boundary.
@@ -332,7 +332,7 @@ export function fogBanks(time, count = 5, viewport = null) {
     const viewWidth = Math.max(1, Number(viewport?.width) || 1);
     const viewHeight = Math.max(1, Number(viewport?.height) || 1);
     const viewMax = Math.max(viewWidth, viewHeight);
-    const banks = [];
+    banks.length = total;
     for (let index = 0; index < total; index++) {
         const seed = hash(index * 3.7 + 19.1);
         const speed = 0.004 + seed * 0.007;
@@ -364,22 +364,31 @@ export function fogBanks(time, count = 5, viewport = null) {
             + Math.sin(seconds * 0.05 + index * 2.1) * 0.01;
         const y = 0.5 + wrapSigned(baseY - 0.5 + driftY, spanY);
         const coverage = Math.max(0, Math.min(1, wanted - index));
-        banks.push({
-            x,
-            y,
-            radius,
-            coverage,
-            alpha: (0.30 + seed * 0.18) * coverage,
-            // Exposed for the wrap proof: the sprite extent and the span that
-            // guarantees both wrap endpoints are fully outside the viewport.
-            halfX,
-            halfY,
-            spanX,
-            spanY,
-        });
+        const bank = reuse ? (banks[index] || (banks[index] = {})) : {};
+        bank.x = x;
+        bank.y = y;
+        bank.radius = radius;
+        bank.coverage = coverage;
+        bank.alpha = (0.30 + seed * 0.18) * coverage;
+        // Exposed for the wrap proof: the sprite extent and the span that
+        // guarantees both wrap endpoints are fully outside the viewport.
+        bank.halfX = halfX;
+        bank.halfY = halfY;
+        bank.spanX = spanX;
+        bank.spanY = spanY;
+        banks[index] = bank;
     }
     return banks;
 }
+
+// Pure sampler for tests and callers that keep the result. The draw path uses
+// the pooled variant below so a pan does not allocate one object per bank per
+// frame.
+export function fogBanks(time, count = 5, viewport = null) {
+    return fillFogBanks(time, count, viewport, [], false);
+}
+
+const fogBankPool = [];
 
 let fogSprite = null;
 // Test-only seam: the sprite cache is intentionally process-wide so a real
@@ -443,7 +452,9 @@ export function drawFogBanks(ctx, canvas, time, budget) {
     const width = Number(canvas.width) || 0;
     const height = Number(canvas.height) || 0;
     if (width < 2 || height < 2) return 0;
-    const banks = fogBanks(time, budget.fogBanks, { width, height });
+    // Reuse the five bank records every frame. The object count is bounded by
+    // MAX_FOG_BANKS and the values are overwritten before use.
+    const banks = fillFogBanks(time, budget.fogBanks, { width, height }, fogBankPool, true);
     ctx.save();
     // A low-contrast veil ties the local banks into one readable weather state.
     // Without it five radial sprites over bright forest read as clear weather.

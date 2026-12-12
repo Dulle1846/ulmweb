@@ -10,7 +10,14 @@ export function browserLaunchOptions() {
         "--disable-background-timer-throttling",
         "--disable-backgrounding-occluded-windows",
         "--disable-renderer-backgrounding",
-        "--disable-features=CalculateNativeWinOcclusion",
+        // Host memory pressure is test-machine noise, not app allocation. If
+        // the shared runner is short on memory, Chromium forwards that signal
+        // to every Blink isolate and V8 can start a full collection in the
+        // middle of a measured pan. Allocation-triggered GC still runs and is
+        // still counted; only the host pressure trigger is off. The low-end
+        // performance harness already uses the same isolation.
+        "--memory-pressure-off",
+        "--disable-features=CalculateNativeWinOcclusion,ForwardMemoryPressureToBlinkIsolates",
     ];
     // Rootless containers and CI runners often have no GPU. The visual
     // references still need WebGL2, so allow an explicit software path without

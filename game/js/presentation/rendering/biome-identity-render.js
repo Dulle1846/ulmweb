@@ -108,16 +108,25 @@ export function biomeLandmarkAnchors({ regions = [], map = null, explored = null
     return anchors;
 }
 
-let anchorCache = { key: "", anchors: [] };
+let anchorCache = { seed: -1, exploredRevision: -1, idsLength: -1, discovered: -1, anchors: [] };
 function anchorsForState() {
     const atlas = state.biomeAtlas;
     if (!atlas?.regions?.length) return [];
-    let key = String(state.worldSeed) + "|" + String(state.exploredRevision) + "|"
-        + String(state.biomeIndexMap?.ids?.length || 0) + "|";
-    for (const region of atlas.regions) key += region.discovered ? "1" : "0";
-    if (key !== anchorCache.key) {
+    // Compare scalars instead of building a multi-kilobyte key string on every
+    // pan frame. The signature string was readable but allocated on every
+    // draw and became part of the collection pressure.
+    let discovered = 0;
+    for (const region of atlas.regions) if (region.discovered) discovered++;
+    const seed = state.worldSeed;
+    const exploredRevision = state.exploredRevision;
+    const idsLength = state.biomeIndexMap?.ids?.length || 0;
+    if (seed !== anchorCache.seed || exploredRevision !== anchorCache.exploredRevision
+        || idsLength !== anchorCache.idsLength || discovered !== anchorCache.discovered) {
         anchorCache = {
-            key,
+            seed,
+            exploredRevision,
+            idsLength,
+            discovered,
             anchors: biomeLandmarkAnchors({
                 regions: atlas.regions,
                 map: state.biomeIndexMap,
@@ -146,6 +155,7 @@ function dominantBiomeAt(map, x, y) {
 // cross many biome edges in one session, but only one atmosphere is on screen
 // at a time.
 let hazeCache = { key: "", sprite: null };
+let hazeBiomeCache = { tileX: NaN, tileY: NaN, season: -1, revision: -1, biome: "meadow" };
 
 function hazeSpriteFor(width, height, biome, season) {
     const key = width + "x" + height + "|" + biome + "|" + season;
@@ -818,7 +828,12 @@ function drawMotes(ctx, anchor, x, y, s, season, tick, budget) {
 }
 
 export function drawBiomeIdentityOverlay(ctx, zoom, cam, canvas) {
-    if (!ctx || !canvas || !(zoom > 0.22)) return;
+    if (!ctx || !canvas || !(zoom > 0.22)) return 0;
+    // The identity pass rebuilds region anchors, habitat motes and haze sprite
+    // strings from the moving camera. It is a settled-view reading, not a
+    // navigation layer, so a weak pan skips it and the next resting frame
+    // restores the same overlay.
+    if (state.mapPanning === true && (Number(state.renderScale) || 1) < 0.85) return 0;
     const anchors = anchorsForState();
     if (!anchors.length) return;
     const season = seasonOfState();
@@ -826,7 +841,19 @@ export function drawBiomeIdentityOverlay(ctx, zoom, cam, canvas) {
     const width = canvas.width, height = canvas.height;
     const centerX = (cam.x + width * 0.5) / (CELL * zoom);
     const centerY = (cam.y + height * 0.5) / (CELL * zoom);
-    drawHaze(ctx, canvas, dominantBiomeAt(state.biomeIndexMap, centerX, centerY), season, zoom);
+    // The centre biome only changes when the camera crosses a tile. Sampling
+    // five neighbours and building a Map on every pan frame was 230 kB of
+    // short-lived data per leg; cache the answer by tile and season instead.
+    const tileX = Math.floor(centerX);
+    const tileY = Math.floor(centerY);
+    if (hazeBiomeCache.tileX !== tileX || hazeBiomeCache.tileY !== tileY
+        || hazeBiomeCache.season !== season || hazeBiomeCache.revision !== state.exploredRevision) {
+        hazeBiomeCache = {
+            tileX, tileY, season, revision: state.exploredRevision,
+            biome: dominantBiomeAt(state.biomeIndexMap, tileX + 0.5, tileY + 0.5),
+        };
+    }
+    drawHaze(ctx, canvas, hazeBiomeCache.biome, season, zoom);
 
     let budget = MAX_MOTES;
     for (const anchor of anchors) {

@@ -63,6 +63,7 @@ function currentSeasonKey() {
     return Math.floor(day / 40) + '|' + climate;
 }
 const chunks = new Map();
+const frontierGroundProtect = new Set();
 let frame = 0;
 let bakedThisFrame = 0;
 let lastDrawMs = 0;
@@ -555,7 +556,10 @@ export function drawFrontierGround(ctx, zoom, cam, canvas, quality = 'high', opt
     const centreTileY = centreY / cellPx;
     if (state.mapPanning !== true) prefetchFrontierChunks(centreTileX, centreTileY, zoom, 0);
 
-    const protect = new Set();
+    // Reused across frames: one small set per pan frame was still one object
+    // allocation per draw. Clear it instead of building a new one.
+    const protect = frontierGroundProtect;
+    protect.clear();
     const clipLegacy = legacyScreenX < viewportW && legacyScreenX + legacyScreenW > 0
         && legacyScreenY < viewportH && legacyScreenY + legacyScreenH > 0;
     if (clipLegacy) {
@@ -732,6 +736,10 @@ export function drawFrontierRareLabels(ctx, zoom, cam, canvas) {
 
 export function drawFrontierRareAccents(ctx, zoom, cam, canvas) {
     if (!state.frontier?.enabled) return false;
+    // Rare faces are a settled-view discovery layer. Their gradients and label
+    // strings were rebuilt on every moving frame; the cached ground already
+    // carries the map during a weak pan.
+    if (state.mapPanning === true && (Number(state.renderScale) || 1) < 0.85) return false;
     const cellPx = CELL * Number(zoom);
     if (!(cellPx > 0)) return false;
     const viewportW = Number(canvas.width) || 1;
