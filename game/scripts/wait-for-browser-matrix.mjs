@@ -20,6 +20,9 @@ export const MATRIX_WORKFLOW_NAME = "Game Browser E2E";
 export const BROWSER_JOB_NAME = "Chromium gameplay and Grove Atelier proof";
 export const PRODUCTION_BRANCH = "ulmweb-branch";
 
+// No GitHub API call may outlive this; the loop polls again instead of hanging.
+const REQUEST_TIMEOUT_MS = 20000;
+
 const EXCLUDED_GAME_SCRIPTS = new Set([
     "game/scripts/full-test-summary.mjs",
     "game/scripts/suite-summary.mjs",
@@ -133,7 +136,11 @@ async function listMatrixRuns({ api, repository, commit, token }) {
                 Accept: "application/vnd.github+json",
                 Authorization: `Bearer ${token}`,
                 "X-GitHub-Api-Version": "2022-11-28"
-            }
+            },
+            // A single request that never answers used to hold the whole deploy
+            // job open with no deadline, because fetch waits forever by default.
+            // The poll loop retries, so a slow answer may be thrown away.
+            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
         }
     );
     if (!response.ok) {
@@ -211,7 +218,8 @@ async function listMatrixJobs({ api, repository, runId, token }) {
                 Accept: "application/vnd.github+json",
                 Authorization: `Bearer ${token}`,
                 "X-GitHub-Api-Version": "2022-11-28"
-            }
+            },
+            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
         }
     );
     if (!response.ok) {
