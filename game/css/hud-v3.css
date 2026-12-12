@@ -105,9 +105,6 @@
 }
 .resource-delta.is-positive{color:var(--hud-good)}
 .resource-delta.is-negative{color:var(--hud-bad)}
-/* A resource that is exactly level now says ±0 instead of showing nothing;
-   keep it muted so it never competes with a real gain or loss. */
-.resource-delta.is-steady{color:var(--hud-muted,#9a8f7d);opacity:.85}
 
 /* Command bar -------------------------------------------------------- */
 .header-actions{
