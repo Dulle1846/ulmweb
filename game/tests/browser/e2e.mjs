@@ -2080,12 +2080,17 @@ try{
     assert.ok(!(await htmlRoot.evaluate(node=>node.classList.contains("ui-hide-tooltips"))));
     const motionToggle=page.locator("#settings-motion-toggle");
     const motionLabel=page.locator("label.toggle").filter({has:motionToggle});
+    // An unset preference follows the operating system, and the CI browser can
+    // report prefers-reduced-motion. Assert the toggle flips away from its
+    // real initial state and back, never that the host default is false.
+    const motionInitial=await motionToggle.isChecked();
+    assert.equal(await htmlRoot.evaluate(node=>node.classList.contains("ui-reduced-motion")),motionInitial,"the class must match the initial motion choice");
     await motionLabel.click();
-    assert.equal(await motionToggle.isChecked(),true);
-    assert.ok(await htmlRoot.evaluate(node=>node.classList.contains("ui-reduced-motion")));
+    assert.equal(await motionToggle.isChecked(),!motionInitial);
+    assert.equal(await htmlRoot.evaluate(node=>node.classList.contains("ui-reduced-motion")),!motionInitial);
     await motionLabel.click();
-    assert.equal(await motionToggle.isChecked(),false);
-    assert.ok(!(await htmlRoot.evaluate(node=>node.classList.contains("ui-reduced-motion"))));
+    assert.equal(await motionToggle.isChecked(),motionInitial);
+    assert.equal(await htmlRoot.evaluate(node=>node.classList.contains("ui-reduced-motion")),motionInitial);
     const contrastToggle=page.locator("#settings-high-contrast-toggle");
     const contrastLabel=page.locator("label.toggle").filter({has:contrastToggle});
     await contrastLabel.click();
