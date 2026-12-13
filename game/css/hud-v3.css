@@ -1182,3 +1182,5 @@ body.reduce-interface-motion .tab-button{transition:none;animation:none}
 }
 
 /* Terrain fallback stays sharp after a camera jump. */
+
+/* A moving pan paints sharp ground and detail on every visible pixel. */
