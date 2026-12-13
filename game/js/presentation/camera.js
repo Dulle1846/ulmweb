@@ -21,6 +21,84 @@ import { tileAtWorld, WORLD_COORD_LIMIT } from '../world/coordinates.js';
 // The residency budget is measured at this floor: on a 4K viewport the far
 // tier stays under 160 chunks, and a 1080p viewport stays near 50.
 export const ENDLESS_ZOOM_MIN = 0.18;
+// One canvas pixel per device pixel is the most a phone needs: modern phones
+// ship DPR 2-3, and rendering all three device pixels costs more than the
+// player can see at map distance. The cap keeps the 600x900 DPR 2 target at a
+// true 2x backing store while stopping a DPR 3 phone from paying 9x the CSS
+// raster cost.
+export const MAX_RENDER_SCALE = 2;
+let requestedRenderScale = 1;
+
+// A viewport change resizes both canvases, which clears the terrain bitmap.
+// Keep one copy of the last complete raster over the stage until the new detail
+// layer has fully painted. Without it the visible cold build shows its dark
+// fill and band edges through the bottom of the map.
+function removeTerrainResizeFallback() {
+    const fallback = state.terrainResizeFallback;
+    if (fallback?.isConnected) fallback.remove();
+    state.terrainResizeFallback = null;
+}
+
+function preserveTerrainSurface(terrainCanvas) {
+    if (!terrainCanvas || !terrainCanvas.width || !terrainCanvas.height) return;
+    // A build is already in flight. Keep the older fallback instead of copying
+    // a blank or half-painted surface over it when the player resizes again.
+    if (state.terrainResizeFallback?.isConnected) return;
+    if (terrainCanvas.style.opacity === "0" || terrainCanvas.style.visibility === "hidden") return;
+    let fallback = state.terrainResizeFallback;
+    if (!fallback?.isConnected) {
+        fallback = document.createElement("canvas");
+        fallback.className = "terrain-resize-fallback";
+        fallback.setAttribute("aria-hidden", "true");
+        fallback.style.cssText = "position:absolute;inset:0;display:block;width:100%;height:100%;z-index:0;pointer-events:none";
+        terrainCanvas.parentElement?.insertBefore(fallback, terrainCanvas);
+        state.terrainResizeFallback = fallback;
+    }
+    fallback.width = Math.max(1, terrainCanvas.width);
+    fallback.height = Math.max(1, terrainCanvas.height);
+    const context = fallback.getContext("2d", { alpha: false });
+    if (!context) {
+        fallback.remove();
+        state.terrainResizeFallback = null;
+        return;
+    }
+    context.imageSmoothingEnabled = true;
+    context.drawImage(terrainCanvas, 0, 0);
+    fallback.style.opacity = "1";
+    fallback.style.visibility = "visible";
+    // The resized surface starts as opaque black with alpha:false. Hide it
+    // until the offscreen rebuild is copied in whole, otherwise it covers the
+    // preserved ground and shows the dark cold-build fill.
+    terrainCanvas.style.opacity = "0";
+    terrainCanvas.style.visibility = "hidden";
+    // A plate left over from the old viewport would sit above this ground copy.
+    // Hide it now: the resize frame must show real terrain, not atlas contours.
+    document.querySelectorAll(".tabletop-plate-layer").forEach(layer => {
+        layer.style.display = "none";
+        layer.style.opacity = "0";
+    });
+}
+
+function browserDevicePixelRatio() {
+    const value = Number(globalThis.devicePixelRatio);
+    return Number.isFinite(value) && value > 0 ? value : 1;
+}
+
+// Settings are a fraction of the device's native pixels, not of CSS pixels.
+// 100% therefore means "one backing pixel per device pixel" (capped at 2x).
+// Below the half-quality point the device multiplier is deliberately not
+// earned, and it ramps in linearly from 50% to 100%. On a DPR 2 phone that
+// makes 70% resolve to 0.98x CSS while 100% stays a full 2x raster. The 70%
+// low-end path therefore keeps the shipped frame budget instead of paying the
+// full pixel cost; the default path is the one that ends the 1x CSS blur.
+// Browsers can report a DPR below 1 through page zoom; that must not make the
+// map softer than the existing 1x CSS floor.
+export function renderScaleForSetting(setting, devicePixelRatio = browserDevicePixelRatio()) {
+    const base = Math.max(0.25, Math.min(1, Number(setting) || 1));
+    const density = Math.min(MAX_RENDER_SCALE, Math.max(1, Number(devicePixelRatio) || 1));
+    const deviceShare = 1 + (density - 1) * Math.max(0, Math.min(1, (base - 0.5) / 0.5));
+    return Math.max(0.25, Math.min(MAX_RENDER_SCALE, base * deviceShare));
+}
 
 export function worldMinZoom() {
     return frontierEnabled() ? ENDLESS_ZOOM_MIN : ZOOM_MIN;
@@ -150,6 +228,15 @@ export function centerCamera() {
 export function resize() {
     if (!state.canvas) return;
 
+    // A window resize can also change the reported device pixel ratio (browser
+    // zoom, a dragged window between monitors). Recompute the backing store
+    // before laying out the new CSS viewport so the map never stays at the old
+    // density after the player changes screens or zoom.
+    const expectedScale = renderScaleForSetting(requestedRenderScale);
+    if (Math.abs(expectedScale - activeRenderScale()) > 0.0001) {
+        setRenderScale(requestedRenderScale);
+    }
+
     const view = cssViewportSize();
     const scale = activeRenderScale();
     const width = Math.max(1, Math.round(view.width * scale));
@@ -160,12 +247,14 @@ export function resize() {
     const centerWorldX = oldWidth > 0 ? (state.camera.x + oldWidth / 2) / (CELL * state.zoom) : (Number(state.worldW)||WORLD_W) / 2;
     const centerWorldY = oldHeight > 0 ? (state.camera.y + oldHeight / 2) / (CELL * state.zoom) : (Number(state.worldH)||WORLD_H) / 2;
 
-    if (state.canvas.width !== width || state.canvas.height !== height) {
+    const terrainCanvas = state.terrainCanvasEl || document.getElementById("terrain-canvas");
+    if (state.canvas.width !== width || state.canvas.height !== height
+        || (terrainCanvas && (terrainCanvas.width !== width || terrainCanvas.height !== height))) {
         // A resize changes screen coordinates; preserve the view centre and release a cursor anchor.
         state.zoomAnchor = null;
+        preserveTerrainSurface(terrainCanvas);
         state.canvas.width = width;
         state.canvas.height = height;
-        const terrainCanvas = state.terrainCanvasEl || document.getElementById("terrain-canvas");
         if (terrainCanvas) {
             terrainCanvas.width = width;
             terrainCanvas.height = height;
@@ -176,11 +265,13 @@ export function resize() {
     }
 }
 
-// Optional downscale for weak devices. The canvas CSS size stays full; zoom and
-// camera are stored in backing pixels, so the same world region is visible at
-// every scale and all drawing code keeps one coordinate system.
+// The internal resolution. The canvas CSS size stays full; zoom and camera are
+// stored in backing pixels, so the same world region is visible at every scale
+// and all drawing code keeps one coordinate system. The configured fraction is
+// multiplied by the device pixel ratio, capped at MAX_RENDER_SCALE.
 export function setRenderScale(nextScale) {
-    const scale = Math.max(0.25, Math.min(1, Number(nextScale) || 1));
+    requestedRenderScale = Math.max(0.25, Math.min(1, Number(nextScale) || 1));
+    const scale = renderScaleForSetting(requestedRenderScale);
     const canvas = state.canvas;
     if (!canvas) {
         state.renderScale = scale;
@@ -199,9 +290,10 @@ export function setRenderScale(nextScale) {
     const view = cssViewportSize();
     const width = Math.max(1, Math.round(view.width * scale));
     const height = Math.max(1, Math.round(view.height * scale));
+    const terrainCanvas = state.terrainCanvasEl || document.getElementById("terrain-canvas");
+    preserveTerrainSurface(terrainCanvas);
     canvas.width = width;
     canvas.height = height;
-    const terrainCanvas = state.terrainCanvasEl || document.getElementById("terrain-canvas");
     if (terrainCanvas) {
         terrainCanvas.width = width;
         terrainCanvas.height = height;
@@ -211,6 +303,22 @@ export function setRenderScale(nextScale) {
     state.zoomAnchor = null;
     state.zoomLevel = resolveZoomLevel(state.zoom / scale, ZOOM_THRESHOLDS);
     clampCamera();
+}
+
+// Read-only diagnostics for proofs: the saved fraction and the effective
+// backing pixels per CSS pixel.
+export function renderScaleDiagnostics() {
+    return {
+        requested: requestedRenderScale,
+        effective: activeRenderScale(),
+        devicePixelRatio: browserDevicePixelRatio(),
+        max: MAX_RENDER_SCALE,
+        resizeFallback: Boolean(state.terrainResizeFallback?.isConnected),
+    };
+}
+
+export function clearTerrainResizeFallback() {
+    removeTerrainResizeFallback();
 }
 
 export function screenToWorld(screenX, screenY) {

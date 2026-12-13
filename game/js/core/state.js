@@ -4,7 +4,7 @@ import {createEventTimelineState} from "./event-timeline.js";
 // Central game state. Runtime objects stay in memory; persistence stores DTOs only.
 function createInitialState() {
     return {
-        canvas:null,ctx:null,terrainCanvasEl:null,minimapCanvas:null,minimapCtx:null,
+        canvas:null,ctx:null,terrainCanvasEl:null,terrainResizeFallback:null,minimapCanvas:null,minimapCtx:null,
         camera:{x:0,y:0},zoom:1,zoomTarget:1,zoomLevel:3,zoomAnchor:null,renderScale:1,
         roads:{version:1,revision:0,tiles:{}},roadBuildMode:null,directBuildType:null,resourceGeography:null,biomeAtlas:null,forestFauna:null,goblinTide:null,forestGathering:null,forestSuccession:null,treeVegetation:null,geology:null,water:null,hydrology:null,forestLegacy:null,biomeFrontiers:null,swampWorks:null,mountainWorks:null,volcanoWorks:null,coastWorks:null,mapLayer:"terrain",
         city:{version:1,enabled:false,constructionVersion:0,logistics:null,fields:null,services:null,needs:null},

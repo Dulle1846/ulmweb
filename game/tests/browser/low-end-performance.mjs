@@ -1882,6 +1882,7 @@ try {
         softwareCanvas: process.env.PERF_SOFTWARE_CANVAS === "1",
         frameLimit: FRAME_LIMIT,
         renderScale: RENDER_SCALE,
+        effectiveRenderScale: Number(quiet?.renderScale) || null,
         gameSpeed: GAME_SPEED,
         targetYears: TARGET_YEARS,
         advanced: advancedFixture ? {

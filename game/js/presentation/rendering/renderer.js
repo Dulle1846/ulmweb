@@ -381,6 +381,11 @@ export function drawWorld() {
     // WebGL mode draws one cropped plate.
     drawTabletopFinish(ctx, canvas, camera, zoom);
     phase("tabletop");
+    // The height bake carries seas and lakes; the derived drainage grid carries
+    // the rivers and brooks that cross land. Paint those channels on Terrain
+    // too, below roads and buildings, so a river is ground the player can read
+    // without switching to the Water survey layer.
+    if (state.mapLayer === "terrain") drawTerrainRivers(ctx, zoom, camera, canvas);
     drawRoadNetwork(ctx,zoom,camera,canvas);
     phase("roads");
     drawFieldPatches(ctx,zoom,camera,canvas);
@@ -798,6 +803,49 @@ function paintWaterSeason(target,hydrology,season,minX,minY,maxX,maxY,tileSize,c
         }
     }
     target.globalAlpha=1;
+}
+
+// Drainage channels are derived per hydrology cell. At landscape range the
+// tabletop plate owns the whole sheet, and at reduced zoom a per-frame channel
+// pass over tens of thousands of cells is wasted work. Within the settled
+// district/ground range the visible channel count is small, so a direct
+// screen-space pass is bounded and keeps rivers under roads and units.
+function drawTerrainRivers(ctx, zoom, camera, canvas) {
+    if (!(zoom >= 0.75)) return;
+    const hydrology = state.hydrology;
+    if (!hydrology) return;
+    const tileSize = CELL * zoom;
+    const minX = Math.max(0, Math.floor(camera.x / tileSize) - 1);
+    const minY = Math.max(0, Math.floor(camera.y / tileSize) - 1);
+    const maxX = Math.min(hydrology.width - 1, Math.ceil((camera.x + canvas.width) / tileSize) + 1);
+    const maxY = Math.min(hydrology.height - 1, Math.ceil((camera.y + canvas.height) / tileSize) + 1);
+    ctx.save();
+    // Draw every reach into one path and paint it once. A per-cell stroke was
+    // measurable on the 4x phone profile; batching keeps the map pass to one
+    // Canvas command while still following the hydrology flow graph. A faint
+    // ink line leaves the field and forest passes legible underneath.
+    ctx.strokeStyle = "#4f8f99";
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.globalAlpha = 0.55;
+    ctx.lineWidth = Math.max(1, Math.min(3.5, tileSize * 0.08));
+    ctx.beginPath();
+    let segments = 0;
+    for (let y = minY; y <= maxY; y++) {
+        for (let x = minX; x <= maxX; x++) {
+            const index = y * hydrology.width + x;
+            if (!hydrology.channel[index] || !isExploredAt(x, y)) continue;
+            const next = hydrology.flowTarget?.[index];
+            if (next === undefined || next === index) continue;
+            const nextX = next % hydrology.width;
+            const nextY = (next / hydrology.width) | 0;
+            ctx.moveTo(x * tileSize - camera.x + tileSize * 0.5, y * tileSize - camera.y + tileSize * 0.5);
+            ctx.lineTo(nextX * tileSize - camera.x + tileSize * 0.5, nextY * tileSize - camera.y + tileSize * 0.5);
+            segments += 1;
+        }
+    }
+    if (segments) ctx.stroke();
+    ctx.restore();
 }
 
 function drawMapLayer(ctx,zoom,camera,canvas){

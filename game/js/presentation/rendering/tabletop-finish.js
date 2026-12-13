@@ -248,10 +248,13 @@ export function drawTabletopFinish(ctx, canvas, camera, zoom) {
     // rebuilt: the plate is the complete fallback then, so the player never
     // sees the dark cold-build fill through the gap.
     const terrainHidden = state.terrainCanvasEl?.style?.opacity === "0";
+    // A resize keeps a copy of the last real ground over the stage. It is a
+    // ground fallback, not an atlas fallback, so do not stack the plate on it.
+    const resizeFallback = Boolean(state.terrainResizeFallback?.isConnected);
     const terrainTransform = String(state.terrainCanvasEl?.style?.transform || "").trim();
     const terrainSettled = state.mapPanning !== true
         && (terrainHidden || !terrainTransform || terrainTransform === "translate(0px, 0px) scale(1)");
-    const plateAllowed = terrainSettled
+    const plateAllowed = terrainSettled && !resizeFallback
         && (Number(state.renderScale) || 1) >= PLATE_MIN_RENDER_SCALE
         && (terrainHidden || zoom < PLATE_MAX_ZOOM);
     const tc = state.terrainCanvas;

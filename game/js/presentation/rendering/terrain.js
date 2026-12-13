@@ -405,6 +405,13 @@ export function drawTerrain(ctx) {
         return;
     }
     setTerrainLayerVisible(state.terrainCanvasEl, false);
+    if (state.terrainResizeFallback?.isConnected) {
+        // The preserved ground sits below this canvas. Painting the cheap baked
+        // underlay here would cover it with a flat fill and hide the real old
+        // map until the rebuild finishes.
+        terrainPhase("resizeFallback");
+        return;
+    }
     drawBakedGround(ctx, zoom, cam, canvas);
     terrainPhase("bakedGround");
     drawFrontierGround(ctx, zoom, cam, canvas, "high", { fog: false });
@@ -941,8 +948,10 @@ function beginDetailBuild(zoom, cam, canvas, key, worldKey, surfaceCtx = null) {
     // A cold start has no old raster to preserve, so build directly on the
     // visible surface. Every completed slice is immediately on screen: baked
     // ground first, then grain and decorations. The main canvas never has to
-    // repaint the expensive full-viewport fallback while this runs.
-    const visible = !detailState && Boolean(surfaceCtx);
+    // repaint the expensive full-viewport fallback while this runs. After a
+    // viewport resize, a copy of the old raster covers the stage; build into
+    // the offscreen stage and swap it in whole instead of showing dark bands.
+    const visible = !detailState && Boolean(surfaceCtx) && !state.terrainResizeFallback;
     let staging = null;
     let stagingCtx = null;
     if (visible) {
@@ -1040,12 +1049,16 @@ function drawBakedGroundBand(ctx, zoom, cam, canvas, top, bottom, quality = "low
 // state before every bake and before compositing a finished stage.
 function setTerrainLayerVisible(surface, visible) {
     if (!surface) return;
-    surface.style.opacity = visible ? "1" : "0";
+    // A resized canvas starts opaque black. A preserved ground copy sits below
+    // it until the full offscreen rebuild is swapped in. Never reveal the
+    // half-built surface over that copy, even from a settle-path show call.
+    const shown = visible && !state.terrainResizeFallback?.isConnected;
+    surface.style.opacity = shown ? "1" : "0";
     // Opacity zero still leaves the 2 MP texture in the software compositor.
     // During a weak-device pan the main canvas already draws the cached detail
     // crop, so take the hidden layer out of the layer tree completely. This
     // removes occasional 90 ms raster/commit stalls that had no script at all.
-    surface.style.visibility = visible ? "visible" : "hidden";
+    surface.style.visibility = shown ? "visible" : "hidden";
 }
 
 function resetCanvasDrawState(ctx) {
@@ -1107,6 +1120,13 @@ function finishDetailBuild(surfaceCtx) {
     state.terrainCacheMisses = (Number(state.terrainCacheMisses) || 0) + 1;
     state.terrainCanvasEl.style.transformOrigin = "0 0";
     state.terrainCanvasEl.style.transform = "translate(0px, 0px) scale(1)";
+    // A reset can drop the state reference while its DOM node is still over the
+    // stage. Remove by class as well as by handle so no stale map can survive.
+    // Drop the preserved ground first so the completed raster is the only layer.
+    if (typeof document.querySelectorAll === "function") {
+        document.querySelectorAll(".terrain-resize-fallback").forEach(node => node.remove());
+    }
+    state.terrainResizeFallback = null;
     setTerrainLayerVisible(state.terrainCanvasEl, true);
     setDetailEdgeMask(state.terrainCanvasEl, false);
     const fadeAtFinish = fadingContextStatsForTest();
