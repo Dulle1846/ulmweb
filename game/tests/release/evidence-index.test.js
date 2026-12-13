@@ -173,8 +173,12 @@ test("an artifact with the wrong CPU throttle fails", () => {
 test("a purchase with the wrong gold delta fails", () => {
     check(root => {
         const dir = materialize(root);
-        editJson(resolve(dir, "purchase.json"), data => { data.goldDelta = -19; });
-    }, /gold delta -19/);
+        // Pick a value the measured purchase did not actually pay. The old
+        // hard-coded -19 became a no-op when a run legitimately bought at 19 G.
+        editJson(resolve(dir, "purchase.json"), data => {
+            data.goldDelta = data.goldDelta === -19 ? -18 : -19;
+        });
+    }, /gold delta -?(18|19)/);
 });
 
 test("a purchase with the wrong stock delta fails", () => {
@@ -187,8 +191,10 @@ test("a purchase with the wrong stock delta fails", () => {
 test("a purchase with the wrong ledger charge fails", () => {
     check(root => {
         const dir = materialize(root);
-        editJson(resolve(dir, "purchase.json"), data => { data.ledgerGold = 19; });
-    }, /ledger 19 gold/);
+        editJson(resolve(dir, "purchase.json"), data => {
+            data.ledgerGold = data.ledgerGold === 19 ? 18 : 19;
+        });
+    }, /ledger (18|19) gold/);
 });
 
 test("a purchase whose gold balances do not match its delta fails", () => {
