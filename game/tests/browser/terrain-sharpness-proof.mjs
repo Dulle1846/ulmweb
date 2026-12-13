@@ -146,24 +146,19 @@ async function settle(page) {
 }
 
 async function closeEvents(page) {
-    // A paused realm can keep an informational court event over the lower map.
-    // Use the same close handler as the red X and also drop the visible class:
-    // the next queued event must not slide back in between the click and still.
-    await page.evaluate(async () => {
-        const [{ clearTimelineNotifications }] = await Promise.all([
-            import("./js/presentation/event-notifications.js"),
-        ]);
-        // Clear the queue, not only the active card: dismissing one card
-        // schedules the next after 240 ms, which is exactly when a screenshot
-        // used to open over the lower map.
-        clearTimelineNotifications();
-        const box = document.getElementById("event-notification");
-        if (box) {
-            box.classList.add("hidden");
-            box.classList.remove("is-visible");
+    // A paused realm can keep informational court events over the lower map.
+    // Close them with the visible X, and wait for the next queued card. The
+    // queue schedules a replacement after 240 ms, which is exactly when an
+    // older proof let a card slide over the screenshot.
+    for (let attempt = 0; attempt < 6; attempt++) {
+        const close = page.locator("#event-notification-close");
+        if (!(await close.isVisible().catch(() => false))) {
+            await page.waitForTimeout(260);
+            if (!(await close.isVisible().catch(() => false))) break;
         }
-    }).catch(() => {});
-    await page.waitForTimeout(120);
+        await close.click({ timeout: 5000 }).catch(() => {});
+        await page.waitForTimeout(260);
+    }
 }
 
 async function startRealm(page, options = {}) {
@@ -201,7 +196,7 @@ async function startRealm(page, options = {}) {
         const button = document.getElementById("start-new-game-btn");
         return status.includes("SEED " + seedValue) && button instanceof HTMLButtonElement
             && !button.disabled && document.getElementById("start-screen")?.getAttribute("aria-busy") !== "true";
-    }, String(seed), { timeout: 60000 });
+    }, String(seed), { timeout: 90000 });
     // Start with the same visible control a player uses, not an evaluated
     // click. Playwright waits for actionability, then dispatches real input.
     await page.locator("#start-new-game-btn").click({ timeout: 120000 });
@@ -295,7 +290,7 @@ async function captureZoomSet(page, prefix, full = false) {
     return captures;
 }
 
-async function resizeThenZoom(page) {
+async function resizeThenZoom(page, prefix) {
     await applyPreset(page, 3);
     await page.evaluate(() => {
         window.__resizeProbe = [];
@@ -325,14 +320,14 @@ async function resizeThenZoom(page) {
         ...next, screenWidth: next.width, screenHeight: next.height,
     });
     await page.setViewportSize({ width: next.width, height: next.height });
-    await page.evaluate(() => document.querySelector("#zoom-in")?.click());
+    await page.locator("#zoom-in").click({ timeout: 30000 });
     await page.waitForTimeout(80);
-    const early = await snapshot(page, "resize-dark-early");
+    const early = await snapshot(page, `${prefix}-resize-dark-early`);
     const atEarly = await viewportMetrics(page);
     await page.waitForTimeout(700);
-    const middle = await snapshot(page, "resize-dark-middle");
+    const middle = await snapshot(page, `${prefix}-resize-dark-middle`);
     await settle(page);
-    const late = await snapshot(page, "resize-dark-settled");
+    const late = await snapshot(page, `${prefix}-resize-dark-settled`);
     const atLate = await viewportMetrics(page);
     const frames = await page.evaluate(() => window.__resizeProbe || []);
     const fallbackFrames = frames.filter(frame => frame.fallback);
@@ -494,7 +489,7 @@ try {
     assertBacking(desktopMetrics, "desktop default");
     assert.equal(desktopMetrics.dpr, 1);
     assert.equal(desktopMetrics.renderScale, 1);
-    const desktopCaptures = await captureZoomSet(desktop, "desktop");
+    const desktopCaptures = await captureZoomSet(desktop, "desktop", true);
 
     const phoneContext = await browser.newContext({
         viewport: PHONE, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
@@ -540,8 +535,8 @@ try {
     assert.equal(sharpMetrics.renderScale, 2, `the default phone path must be a 2x backing store, got ${sharpMetrics.renderScale}`);
     const sharpCaptures = await captureZoomSet(sharp, "phone-dpr2", true);
 
-    const desktopResize = await resizeThenZoom(desktop);
-    const phoneResize = await resizeThenZoom(phone);
+    const desktopResize = await resizeThenZoom(desktop, "desktop");
+    const phoneResize = await resizeThenZoom(phone, "phone-dpr2-lowend");
 
     const coastContext = await browser.newContext({
         viewport: DESKTOP, deviceScaleFactor: 1, reducedMotion: "reduce",

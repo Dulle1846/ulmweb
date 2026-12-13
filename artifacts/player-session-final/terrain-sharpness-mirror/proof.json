@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "kind": "terrain-sharpness-proof",
-  "generatedAt": "2026-12-13T14:18:33.618Z",
+  "generatedAt": "2026-12-13T14:54:57.853Z",
   "host": "https://dulle1846.github.io/ulmweb",
-  "commit": "1f4bfcd6a4ad4b32634e00b738a7bbbc44a8df20",
-  "expectedCommit": "1f4bfcd6a4ad4b32634e00b738a7bbbc44a8df20",
+  "commit": "01ae55264aa3bb19f58314f188b4fe09f48fb78f",
+  "expectedCommit": "01ae55264aa3bb19f58314f188b4fe09f48fb78f",
   "commitSource": "/version.json",
   "viewport": {
     "desktop": {
@@ -64,14 +64,14 @@
         "label": "desktop-default",
         "width": 992,
         "height": 731,
-        "meanLuma": 113.6,
-        "darkShare": 0.035,
-        "sharpness": 4.33,
+        "meanLuma": 118.9,
+        "darkShare": 0.04,
+        "sharpness": 4.26,
         "quadrantLuma": [
-          110.9,
-          120.7,
-          119,
-          103.8
+          110.7,
+          120.6,
+          139.6,
+          104.5
         ]
       },
       {
@@ -79,14 +79,14 @@
         "label": "desktop-zoomed-in",
         "width": 992,
         "height": 731,
-        "meanLuma": 70.2,
-        "darkShare": 0.063,
-        "sharpness": 2.53,
+        "meanLuma": 72.7,
+        "darkShare": 0.05,
+        "sharpness": 2.38,
         "quadrantLuma": [
-          74.1,
-          60.5,
-          75.2,
-          71.2
+          76.9,
+          68.6,
+          73.8,
+          71.4
         ]
       },
       {
@@ -96,12 +96,12 @@
         "height": 731,
         "meanLuma": 112.1,
         "darkShare": 0.035,
-        "sharpness": 4.74,
+        "sharpness": 4.42,
         "quadrantLuma": [
-          108.9,
-          121.6,
-          116.1,
-          101.8
+          104.6,
+          121.2,
+          116.6,
+          105.9
         ]
       },
       {
@@ -109,14 +109,14 @@
         "label": "desktop-panned",
         "width": 992,
         "height": 731,
-        "meanLuma": 113.3,
-        "darkShare": 0.036,
-        "sharpness": 4.05,
+        "meanLuma": 121,
+        "darkShare": 0.034,
+        "sharpness": 2.55,
         "quadrantLuma": [
-          111,
-          119.7,
-          117.5,
-          105.2
+          121.3,
+          124.6,
+          125.3,
+          112.7
         ]
       }
     ],
@@ -151,7 +151,7 @@
       "atEarly": {
         "dpr": 1,
         "renderScale": 1,
-        "zoom": 1.0865211741457148,
+        "zoom": 1.0871442356722896,
         "canvas": {
           "backing": [
             732,
@@ -202,52 +202,52 @@
         "fallback": false,
         "terrainVisible": true
       },
-      "frames": 158,
-      "fallbackFrames": 85,
+      "frames": 147,
+      "fallbackFrames": 89,
       "captures": {
         "early": {
-          "file": "resize-dark-early.png",
-          "label": "resize-dark-early",
+          "file": "desktop-resize-dark-early.png",
+          "label": "desktop-resize-dark-early",
           "width": 766,
           "height": 601,
-          "meanLuma": 115.5,
+          "meanLuma": 115.4,
           "darkShare": 0.047,
-          "sharpness": 6.97,
+          "sharpness": 7.45,
           "quadrantLuma": [
-            121.1,
-            115.6,
-            123.3,
-            101.9
+            123.4,
+            114.6,
+            125.1,
+            98.3
           ]
         },
         "middle": {
-          "file": "resize-dark-middle.png",
-          "label": "resize-dark-middle",
+          "file": "desktop-resize-dark-middle.png",
+          "label": "desktop-resize-dark-middle",
           "width": 766,
           "height": 601,
-          "meanLuma": 113.6,
+          "meanLuma": 113.5,
           "darkShare": 0.047,
-          "sharpness": 6.56,
+          "sharpness": 6.72,
           "quadrantLuma": [
-            121.2,
-            111.8,
-            124.5,
-            96.6
+            121.4,
+            111.1,
+            124.4,
+            97
           ]
         },
         "late": {
-          "file": "resize-dark-settled.png",
-          "label": "resize-dark-settled",
+          "file": "desktop-resize-dark-settled.png",
+          "label": "desktop-resize-dark-settled",
           "width": 766,
           "height": 601,
-          "meanLuma": 113.6,
+          "meanLuma": 113.5,
           "darkShare": 0.047,
-          "sharpness": 6.55,
+          "sharpness": 6.73,
           "quadrantLuma": [
-            121.2,
-            111.8,
-            124.5,
-            96.6
+            121.4,
+            111.1,
+            124.3,
+            97
           ]
         }
       }
@@ -295,14 +295,14 @@
         "label": "phone-dpr2-lowend-default",
         "width": 1200,
         "height": 1116,
-        "meanLuma": 110.2,
-        "darkShare": 0.054,
-        "sharpness": 2.96,
+        "meanLuma": 127.7,
+        "darkShare": 0.046,
+        "sharpness": 5.76,
         "quadrantLuma": [
-          120,
-          112.5,
-          110.9,
-          97.4
+          121.4,
+          114.3,
+          145.5,
+          129.6
         ]
       },
       {
@@ -310,14 +310,14 @@
         "label": "phone-dpr2-lowend-zoomed-in",
         "width": 1200,
         "height": 1116,
-        "meanLuma": 117.9,
-        "darkShare": 0.054,
-        "sharpness": 2.66,
+        "meanLuma": 108.7,
+        "darkShare": 0.058,
+        "sharpness": 2.33,
         "quadrantLuma": [
-          122.6,
-          113.8,
-          118.5,
-          116.6
+          120.7,
+          109.6,
+          95.5,
+          109.1
         ]
       },
       {
@@ -327,12 +327,12 @@
         "height": 1116,
         "meanLuma": 109.1,
         "darkShare": 0.055,
-        "sharpness": 3.38,
+        "sharpness": 3.4,
         "quadrantLuma": [
           117.1,
           107,
-          110.7,
-          101.6
+          110.6,
+          101.7
         ]
       },
       {
@@ -340,14 +340,14 @@
         "label": "phone-dpr2-lowend-panned",
         "width": 1200,
         "height": 1116,
-        "meanLuma": 117.5,
+        "meanLuma": 112.7,
         "darkShare": 0.053,
-        "sharpness": 1.66,
+        "sharpness": 3.91,
         "quadrantLuma": [
-          129.8,
-          115.6,
-          122.4,
-          102.3
+          126.5,
+          110.2,
+          119.4,
+          94.6
         ]
       }
     ],
@@ -433,52 +433,52 @@
         "fallback": false,
         "terrainVisible": true
       },
-      "frames": 83,
-      "fallbackFrames": 76,
+      "frames": 100,
+      "fallbackFrames": 84,
       "captures": {
         "early": {
-          "file": "resize-dark-early.png",
-          "label": "resize-dark-early",
+          "file": "phone-dpr2-lowend-resize-dark-early.png",
+          "label": "phone-dpr2-lowend-resize-dark-early",
           "width": 780,
           "height": 1048,
           "meanLuma": 112.1,
           "darkShare": 0.062,
-          "sharpness": 5.18,
+          "sharpness": 5.28,
           "quadrantLuma": [
             141.3,
-            89.9,
-            106.8,
+            89.7,
+            107,
             110.2
           ]
         },
         "middle": {
-          "file": "resize-dark-middle.png",
-          "label": "resize-dark-middle",
+          "file": "phone-dpr2-lowend-resize-dark-middle.png",
+          "label": "phone-dpr2-lowend-resize-dark-middle",
           "width": 780,
           "height": 1048,
-          "meanLuma": 112,
+          "meanLuma": 110.8,
           "darkShare": 0.062,
-          "sharpness": 5.21,
+          "sharpness": 4.51,
           "quadrantLuma": [
-            141.3,
-            89.9,
-            106.8,
-            110.2
+            140.7,
+            88.8,
+            105.3,
+            108.3
           ]
         },
         "late": {
-          "file": "resize-dark-settled.png",
-          "label": "resize-dark-settled",
+          "file": "phone-dpr2-lowend-resize-dark-settled.png",
+          "label": "phone-dpr2-lowend-resize-dark-settled",
           "width": 780,
           "height": 1048,
-          "meanLuma": 110.6,
-          "darkShare": 0.062,
-          "sharpness": 4.48,
+          "meanLuma": 110.8,
+          "darkShare": 0.061,
+          "sharpness": 4.51,
           "quadrantLuma": [
-            140.4,
-            88.7,
-            105.1,
-            108.3
+            140.7,
+            88.9,
+            105.3,
+            108.4
           ]
         }
       }
@@ -526,14 +526,14 @@
         "label": "phone-dpr2-default",
         "width": 1200,
         "height": 1116,
-        "meanLuma": 115.9,
-        "darkShare": 0.053,
-        "sharpness": 3.72,
+        "meanLuma": 110.6,
+        "darkShare": 0.054,
+        "sharpness": 4.79,
         "quadrantLuma": [
-          124.5,
-          116.6,
-          117.4,
-          105.3
+          120.2,
+          113.1,
+          111.4,
+          97.6
         ]
       },
       {
@@ -541,14 +541,14 @@
         "label": "phone-dpr2-zoomed-in",
         "width": 1200,
         "height": 1116,
-        "meanLuma": 120.3,
-        "darkShare": 0.053,
-        "sharpness": 2.8,
+        "meanLuma": 97.9,
+        "darkShare": 0.059,
+        "sharpness": 2.15,
         "quadrantLuma": [
-          124.5,
-          117.5,
-          120.9,
-          118.4
+          109.4,
+          105.3,
+          74.3,
+          102.7
         ]
       },
       {
@@ -556,14 +556,14 @@
         "label": "phone-dpr2-zoomed-out",
         "width": 1200,
         "height": 1116,
-        "meanLuma": 114.8,
-        "darkShare": 0.056,
-        "sharpness": 2.68,
+        "meanLuma": 109.7,
+        "darkShare": 0.053,
+        "sharpness": 4.84,
         "quadrantLuma": [
-          127.8,
-          118.2,
-          111.3,
-          102.1
+          122.9,
+          111.5,
+          109.6,
+          94.8
         ]
       },
       {
@@ -571,14 +571,14 @@
         "label": "phone-dpr2-panned",
         "width": 1200,
         "height": 1116,
-        "meanLuma": 144.9,
-        "darkShare": 0.051,
-        "sharpness": 2.42,
+        "meanLuma": 98.5,
+        "darkShare": 0.058,
+        "sharpness": 3.8,
         "quadrantLuma": [
-          143.7,
-          145.6,
-          158.1,
-          132.1
+          127.1,
+          103.1,
+          86.4,
+          77.5
         ]
       }
     ]
@@ -615,14 +615,14 @@
       "label": "live-coastal",
       "width": 992,
       "height": 731,
-      "meanLuma": 121,
-      "darkShare": 0.035,
-      "sharpness": 4.09,
+      "meanLuma": 121.4,
+      "darkShare": 0.03,
+      "sharpness": 4.07,
       "quadrantLuma": [
-        125.9,
+        125.7,
         115.5,
         119.9,
-        122.7
+        124.4
       ]
     }
   },
@@ -658,14 +658,14 @@
       "label": "live-river",
       "width": 992,
       "height": 731,
-      "meanLuma": 114.8,
-      "darkShare": 0.03,
-      "sharpness": 2.95,
+      "meanLuma": 120.7,
+      "darkShare": 0.034,
+      "sharpness": 2.9,
       "quadrantLuma": [
         113.5,
         117.7,
-        119,
-        109
+        141.1,
+        110.4
       ]
     }
   },

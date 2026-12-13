@@ -314,7 +314,7 @@
     }
   },
   "liveTerrainProof": {
-    "measuredHostCommit": "1f4bfcd6a4ad4b32634e00b738a7bbbc44a8df20",
+    "measuredHostCommit": "01ae55264aa3bb19f58314f188b4fe09f48fb78f",
     "canonical": {
       "host": "https://kings-and-cards.pages.dev",
       "proof": "artifacts/player-session-final/terrain-sharpness/proof.json",
@@ -325,6 +325,8 @@
       "proof": "artifacts/player-session-final/terrain-sharpness-mirror/proof.json",
       "captures": "artifacts/player-session-final/terrain-sharpness-mirror/"
     },
-    "ok": true
+    "ok": true,
+    "runtimeCommit": "6277ba8af0b0df12a83770a2bca9c04f426fdff9",
+    "note": "Measured app commit 01ae5526; runtime 6277ba8a; evidence commit is the commit that contains this index."
   }
 }
