@@ -683,7 +683,12 @@ let gapKey = "";
 let gapDetailCanvas = null;
 let gapDetailCtx = null;
 let gapDetailState = null;
-let panPattern = null;
+// One full-viewport stretch of the quarter-size old raster. Tiling that
+// quarter copy made a visible quilt of repeated map squares around the sharp
+// layer; a single stretched backdrop keeps the same palette with no seams.
+let panBackdropCanvas = null;
+let panBackdropCtx = null;
+let panBackdropState = null;
 
 // One quarter-size copy of the old detail raster, stretched under the exact
 // transformed layer. The centre is covered by that layer; only the uncovered
@@ -700,7 +705,6 @@ function ensureGapDetail() {
             gapDetailCtx.drawImage(detailCanvas, 0, 0, gapDetailCanvas.width, gapDetailCanvas.height);
         }
         gapDetailState = detailState;
-        panPattern = null;
     }
     return gapDetailCtx ? gapDetailCanvas : null;
 }
@@ -1791,15 +1795,35 @@ function drawPreviousDetailLayer(ctx, zoom, cam, canvas) {
             || Math.abs(transform.scale - 1) > 1e-6));
     }
     if (state.mapPanning === true) {
-        // Keep the game canvas opaque for the exposed strips. A repeating
-        // ground pattern is cheap and textured; the sharp layer covers its
-        // centre. A transparent canvas failed the readable-ground gate.
+        // Keep the game canvas opaque for the exposed strips. One stretched
+        // copy of the old ground is cheap and textured; the sharp layer covers
+        // its centre. Repeating it tiled the same landmarks around the layer
+        // and read as a quilt, so stretch it edge-to-edge instead.
         const copy = ensureGapDetail();
-        if (!panPattern && copy) {
-            try { panPattern = ctx.createPattern(copy, "repeat"); } catch { panPattern = null; }
+        if (!copy) {
+            ctx.fillStyle = "#3d533c";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            return true;
         }
-        ctx.fillStyle = panPattern || "#3d533c";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        if (!panBackdropCanvas || panBackdropCanvas.width !== canvas.width
+            || panBackdropCanvas.height !== canvas.height) {
+            panBackdropCanvas = document.createElement("canvas");
+            panBackdropCanvas.width = Math.max(1, canvas.width);
+            panBackdropCanvas.height = Math.max(1, canvas.height);
+            panBackdropCtx = panBackdropCanvas.getContext("2d", { alpha: false });
+            panBackdropState = null;
+        }
+        if (panBackdropCtx && panBackdropState !== detailState) {
+            panBackdropCtx.imageSmoothingEnabled = true;
+            panBackdropCtx.drawImage(copy, 0, 0, copy.width, copy.height,
+                0, 0, panBackdropCanvas.width, panBackdropCanvas.height);
+            panBackdropState = detailState;
+        }
+        if (panBackdropCtx) ctx.drawImage(panBackdropCanvas, 0, 0);
+        else {
+            ctx.fillStyle = "#3d533c";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
         return true;
     }
     drawDetailLayerGaps(ctx, zoom, cam, canvas, transform);

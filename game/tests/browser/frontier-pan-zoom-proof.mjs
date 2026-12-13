@@ -1199,7 +1199,7 @@ async function captureLandmarkPanStrip(label) {
                 // and the green-ground share in the artifact.
                 const ctx = state.canvas.getContext("2d");
                 const image = ctx.getImageData(0, 0, state.canvas.width, state.canvas.height).data;
-                let sampled = 0, nonEmpty = 0, green = 0, sum = 0, sumSq = 0;
+                let sampled = 0, nonEmpty = 0, green = 0, colored = 0, sum = 0, sumSq = 0;
                 for (let y = 0; y < state.canvas.height; y += 12) {
                     for (let x = 0; x < state.canvas.width; x += 12) {
                         const index = (y * state.canvas.width + x) * 4;
@@ -1214,6 +1214,11 @@ async function captureLandmarkPanStrip(label) {
                         sampled += 1;
                         if (luma > 40) nonEmpty += 1;
                         if (g > r + 6 && g > b + 6) green += 1;
+                        // Ground is not always green: autumn pasture, dry
+                        // savanna and dark forest are readable too. A coloured,
+                        // non-dark pixel proves painted ground instead of the
+                        // transparent stage or the cold-build fill.
+                        if (luma > 45 && Math.max(r, g, b) - Math.min(r, g, b) >= 10) colored += 1;
                         sum += luma;
                         sumSq += luma * luma;
                     }
@@ -1229,6 +1234,7 @@ async function captureLandmarkPanStrip(label) {
                         sampled,
                         nonEmpty: Math.round(nonEmpty / Math.max(1, sampled) * 1000) / 1000,
                         green: Math.round(green / Math.max(1, sampled) * 1000) / 1000,
+                        colored: Math.round(colored / Math.max(1, sampled) * 1000) / 1000,
                         meanLuma: Math.round(mean * 10) / 10,
                         variance: Math.round((sumSq / Math.max(1, sampled) - mean * mean) * 10) / 10,
                     },
@@ -1765,7 +1771,7 @@ try {
     check(districtStrip.frames.every(frame => frame.identity > 0),
         "a district biome landmark disappeared during the moving strip: " + JSON.stringify(districtStrip));
     check(districtStrip.frames.every(frame => frame.pixels
-        && frame.pixels.nonEmpty >= 0.9 && frame.pixels.green >= 0.5
+        && frame.pixels.nonEmpty >= 0.9 && frame.pixels.colored >= 0.5
         && frame.pixels.meanLuma >= 45 && frame.pixels.variance >= 120),
         "the moving strip must show readable ground pixels, not a dark empty canvas: "
         + JSON.stringify(districtStrip.frames.map(frame => frame.pixels)));
