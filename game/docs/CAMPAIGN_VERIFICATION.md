@@ -516,7 +516,10 @@ The runtime commit is `5c540cea`, the measured app commit is `17dbde20`, the
 capture evidence commit is `09857d88`, and the docs release
 commit is the commit that contains this paragraph. They share one runtime; the
 docs release does not change game code. The canonical and mirror capture
-directories are new, so no earlier still was overwritten or repointed.
+directories are new, so no earlier still was overwritten or repointed. The
+release also adds repository-root `artifacts/**` to the push gate, so a
+proof-only commit runs the browser matrix and is certified at the SHA that
+contains its captures.
 
 #### Low-end speed and sharpness
 

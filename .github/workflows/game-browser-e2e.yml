@@ -14,6 +14,10 @@ on:
     # workflow still runs npm test and certifies the last runtime ancestor.
     paths:
       - "game/**"
+      # Release evidence lives at repository root, not game/artifacts/. A
+      # proof-only push still runs the full gate so the deployed commit is
+      # certified at the same SHA that contains its captures.
+      - "artifacts/**"
       - "!game/docs/**"
       - "!game/*.md"
       - "!game/**/*.md"

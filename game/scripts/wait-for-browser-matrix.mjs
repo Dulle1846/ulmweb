@@ -70,6 +70,10 @@ export function browserMatrixRequired(files) {
             || file.startsWith(".github/actions/setup-game-e2e/")) {
             return true;
         }
+        // Captures and their index sit at repository root. A proof-only push
+        // runs the matrix and is certified at its own commit, so the receipt
+        // names the SHA that actually contains the evidence.
+        if (file.startsWith("artifacts/")) return true;
         if (!file.startsWith("game/")) continue;
         if (file.endsWith(".md")) continue;
         if (/^game\/(docs|artifacts|reports)\//.test(file)) continue;
@@ -93,6 +97,10 @@ export function runtimeChangeRequired(files) {
             || file.startsWith(".github/actions/setup-game-e2e/")) {
             return true;
         }
+        // Captures and their index sit at repository root. A proof-only push
+        // runs the matrix and is certified at its own commit, so the receipt
+        // names the SHA that actually contains the evidence.
+        if (file.startsWith("artifacts/")) return true;
         if (!file.startsWith("game/")) continue;
         if (file.endsWith(".md")) continue;
         if (/^game\/(docs|artifacts|reports)\//.test(file)) continue;

@@ -395,7 +395,9 @@ test("the matrix gate follows the workflow path filter and refuses a missing run
     assert.equal(browserMatrixRequired(["game/CHANGELOG.md"]), false);
     assert.equal(browserMatrixRequired(["game/scripts/write-deployment-receipt.mjs"]), false);
     assert.equal(browserMatrixRequired(["game/tests/release/deployment-receipt.test.js"]), false);
+    assert.equal(browserMatrixRequired(["artifacts/player-session-final/summary.json"]), true);
     assert.equal(runtimeChangeRequired(["game/js/systems/forest-fauna.js"]), true);
+    assert.equal(runtimeChangeRequired(["artifacts/player-session-final/summary.json"]), true);
     assert.equal(runtimeChangeRequired(["game/tests/browser/swamp-coldstart.mjs"]), false);
     assert.equal(runtimeChangeRequired(["game/tests/release/deployment-receipt.test.js"]), false);
     assert.equal(runtimeChangeRequired(["game/CHANGELOG.md"]), false);
@@ -596,6 +598,7 @@ test("the deploy gate path contract mirrors the E2E workflow", async () => {
         ["game/CHANGELOG.md", false],
         ["game/artifacts/swamp.json", false],
         ["game/reports/swamp.json", false],
+        ["artifacts/player-session-final/summary.json", true],
         [".github/workflows/game-browser-e2e.yml", true],
         [".github/actions/setup-game-e2e/action.yml", true],
         [".github/workflows/deploy-kings-cards-after-tests.yml", false],
