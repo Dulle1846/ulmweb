@@ -74,7 +74,7 @@ test("coastal hazards destroy real buildings and leave keeps and wonders standin
     const width = 64, height = 64;
     state.worldSeed = 20261214;
     state.worldOptions = {
-        size: "standard", shape: "coast", climate: "coastal", landmass: 50,
+        size: "standard", shape: "coastal", climate: "coastal", landmass: 50,
         ruggedness: 55, forests: 52, water: 48, fertility: 55, resources: 50, coastline: 65,
     };
     state.worldW = 32;

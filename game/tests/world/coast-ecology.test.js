@@ -9,7 +9,7 @@ import {
 
 const SEED = 20261214;
 const OPTIONS = {
-    size: "standard", shape: "coast", climate: "coastal", landmass: 50,
+    size: "standard", shape: "coastal", climate: "coastal", landmass: 50,
     ruggedness: 55, forests: 52, water: 48, fertility: 55, resources: 50, coastline: 65,
 };
 const world = generateWorldData(SEED, OPTIONS);
@@ -66,7 +66,13 @@ test("tide, season, weather and salinity change the same coastal profile", () =>
         for (let x = 2; x < world.dims.w; x++) {
             const context = contextAt(x + 0.5, y + 0.5);
             const profile = coastProfileAt(x + 0.5, y + 0.5, context);
-            if (!profile.water.sea && profile.formation.includes("beach")) { site = { x, y, context }; break; }
+            // Tides ebb below the feature threshold. Pick a beach that is in
+            // the published feature set at the summer sample, otherwise the
+            // test asks one low-tide tile to carry the whole tidal feature.
+            const summer = coastProfileAt(x + 0.5, y + 0.5, { ...context, dayOfYear: 160 });
+            if (!profile.water.sea && profile.formation.includes("beach") && summer.features.includes("1.2.14.49")) {
+                site = { x, y, context }; break;
+            }
         }
     }
     assert.ok(site, "a beach sample is required");

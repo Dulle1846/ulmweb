@@ -47,8 +47,11 @@ function wavePath(ctx, px, py, cellPx, progress, amplitude, alpha, colourValue) 
     ctx.restore();
 }
 
-export function drawCoastGround(ctx, px, py, cellPx, profile, s1, s2, s3) {
-    if (!profile?.coastal || profile.water?.sea) return;
+export function drawCoastGround(ctx, px, py, cellPx, profile, s1, s2, s3, shore = true) {
+    // Beach, cliff, marsh and dune forms belong to the shore band. The old
+    // renderer stamped them on every low coastal tile, which read as a field
+    // of identical painted cliffs and ponds in the middle of the realm.
+    if (!profile?.coastal || profile.water?.sea || !shore) return;
     const land = profile.landform;
     const visual = profile.visual;
     ctx.save();
@@ -118,12 +121,14 @@ export function drawCoastGround(ctx, px, py, cellPx, profile, s1, s2, s3) {
     ctx.restore();
 }
 
-export function drawCoastWater(ctx, px, py, cellPx, profile, s1, s2, s3, tick = 0) {
+export function drawCoastWater(ctx, px, py, cellPx, profile, s1, s2, s3, tick = 0, shore = true) {
     if (!profile?.coastal || !profile.water?.sea) return;
     const visual = profile.visual;
     const water = profile.water;
     ctx.save();
-    if (water.shallow) {
+    // Shallow-water foam belongs beside land. Painting it on every shallow
+    // tile turned the open sea into rows of identical pale pads.
+    if (shore && water.shallow) {
         ctx.fillStyle = rgba(visual.foamHex, 0.16 + s1 * 0.08);
         ctx.beginPath();
         ctx.ellipse(px, py + cellPx * 0.08, cellPx * 0.42, cellPx * 0.18, 0, 0, Math.PI * 2);
@@ -145,7 +150,7 @@ export function drawCoastWater(ctx, px, py, cellPx, profile, s1, s2, s3, tick = 
         ctx.ellipse(px + (s1 - 0.5) * cellPx * 0.24, py + (s2 - 0.5) * cellPx * 0.2, cellPx * 0.3, cellPx * 0.09, 0, 0, Math.PI * 2);
         ctx.fill();
     }
-    if (water.wave > 0.32) {
+    if (shore && water.wave > 0.32) {
         wavePath(ctx, px, py - cellPx * 0.04, cellPx, (tick * 0.004 + s1) % 1, 0.028, 0.16 + water.wave * 0.22, visual.foamHex);
         wavePath(ctx, px, py + cellPx * 0.2, cellPx, (tick * 0.003 + s2) % 1, 0.02, 0.1 + water.wave * 0.16, visual.waterHex);
     }
@@ -194,8 +199,8 @@ function drawWader(ctx, x, y, size, colourValue) {
     ctx.restore();
 }
 
-export function drawCoastDetails(ctx, px, py, cellPx, profile, s1, s2, s3, tick = 0, zoom = 1) {
-    if (!profile?.coastal || profile.water?.sea) return;
+export function drawCoastDetails(ctx, px, py, cellPx, profile, s1, s2, s3, tick = 0, zoom = 1, shore = true) {
+    if (!profile?.coastal || profile.water?.sea || !shore) return;
     const visual = profile.visual;
     const veg = profile.vegetation;
     const land = profile.landform;

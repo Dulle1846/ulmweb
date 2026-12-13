@@ -1121,14 +1121,18 @@ function advanceDetailBuild(surfaceCtx, canvas) {
     // than ten seconds for a full raster, so a paused inspection kept a stale
     // or quarter-size map on screen. Spend a larger slice while paused: the
     // player is reading the map, and the rebuild must finish in a few frames.
-    const frameBudget = state.isPaused ? 12 : 6;
+    // Founding is the one time a longer task is hidden behind the loading
+    // gate; finish the first sharp raster there instead of revealing a
+    // half-painted map to the player.
+    const frameBudget = state.terrainWarmup ? 16 : state.isPaused ? 12 : 6;
+    const sliceBudget = state.terrainWarmup ? 8 : DETAIL_BUILD_SLICE_MS;
     let done = false;
     // Process at most one hard frame budget. Each slice still stops at a tile
     // boundary, so a single expensive tile can never split its canvas state.
     while (!done && performance.now() - stepStart < frameBudget) {
         const sliceStart = performance.now();
         const sliceDeadline = Math.min(
-            sliceStart + DETAIL_BUILD_SLICE_MS,
+            sliceStart + sliceBudget,
             stepStart + frameBudget
         );
         if (!build.baseDone) {
@@ -2538,7 +2542,8 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                         hour, weather: state.weather || "clear", wind: windMultiplier(),
                         use: coastWorkUseAt(x, y),
                     });
-                    if (coast && zoom >= 0.34) drawCoastWater(ctx, px, py, cellPx, coast, s1, s2, s3, tick);
+                    const surfShore = landWithinTiles(x, y, sea, 2);
+                    if (coast && zoom >= 0.34) drawCoastWater(ctx, px, py, cellPx, coast, s1, s2, s3, tick, surfShore);
                 }
                 const taigaIce = detail && climateKey === "taiga" && climate.snowCover > 0.55 && above < 0;
                 if (taigaIce) drawTaigaIce(ctx, x * cellPx - cam.x, y * cellPx - cam.y, cellPx, s1, s2);
@@ -2654,7 +2659,8 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                 hour, weather: state.weather || "clear", wind: windMultiplier(),
                 use: coastWorkUseAt(x, y),
             }) : null;
-            if (coast && detail && zoom >= 0.34) drawCoastGround(ctx, px, py, cellPx, coast, s1, s2, s3);
+            const coastalShore = coastalSite && coastalShoreBandAt(x, y, 3);
+            if (coast && detail && zoom >= 0.34) drawCoastGround(ctx, px, py, cellPx, coast, s1, s2, s3, coastalShore);
             const taigaSite = isTaigaSite(x + 0.5, y + 0.5, {
                 seed: Number(state.worldSeed) || 1, moisture: m, temperature: temp,
                 height: h, climate: climateKey, seaLevel: sea,
@@ -2987,7 +2993,7 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
             // surface. The profile decides whether this tile is short turf,
             // tall hay, wet meadow, dry chalk, orchard or mountain pasture.
             if (grass && zoom >= 0.34) {
-                if (grass.coastal) drawCoastDetails(ctx, px, py, cellPx, grass, s1, s2, s3, tick, zoom);
+                if (grass.coastal) drawCoastDetails(ctx, px, py, cellPx, grass, s1, s2, s3, tick, zoom, coastalShore);
                 else if (grass.volcanic) drawVolcanoDetails(ctx, px, py, cellPx, grass, s1, s2, s3, tick, zoom);
                 else if (grass.mountain) drawMountainDetails(ctx, px, py, cellPx, grass, s1, s2, s3, tick, zoom);
                 else if (grass.swamp) drawSwamp(ctx, px, py, cellPx, grass, s1, s2, s3, tick, zoom, sun, dayOfYear, climateKey);
@@ -3367,6 +3373,34 @@ function drawGroundGrain(ctx, zoom, cam, canvas, cursor = null, deadline = Infin
     }
     ctx.restore();
     return true;
+}
+
+// Coastal landforms are a shore band, not a climate-wide surface. A tile is
+// coastal detail only when the derived hydrology places it near water. During
+// the forge preview there is no hydrology yet, so the preview keeps its coast.
+function coastalShoreBandAt(x, y, maxDistance = 3) {
+    const hydrology = state.hydrology;
+    if (!hydrology?.waterDistance) return true;
+    const distance = hydrology.waterDistance[y * hydrology.width + x];
+    return !Number.isFinite(distance) || distance <= maxDistance;
+}
+
+// True when any sampled neighbour is dry land. Used to keep surf lines on the
+// coast instead of stamping foam across every shallow tile of the open sea.
+function landWithinTiles(x, y, sea, radius = 2) {
+    if (!state.heightMap || !state.terrainPixW || !state.terrainPixH) return true;
+    const res = Math.max(1, Number(state.terrainResolution) || 1);
+    const reach = Math.max(1, Math.round(radius));
+    for (let oy = -reach; oy <= reach; oy++) {
+        for (let ox = -reach; ox <= reach; ox++) {
+            if (ox === 0 && oy === 0) continue;
+            const px = Math.min(state.terrainPixW - 1, Math.max(0, Math.floor((x + ox + 0.5) * res)));
+            const py = Math.min(state.terrainPixH - 1, Math.max(0, Math.floor((y + oy + 0.5) * res)));
+            const h = state.heightMap[py * state.terrainPixW + px];
+            if (Number.isFinite(h) && h >= sea + 0.008) return true;
+        }
+    }
+    return false;
 }
 
 function drawWaterGlint(ctx, px, py, cellPx, tick, s1) {

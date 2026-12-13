@@ -193,8 +193,13 @@ function shapeField(nx, ny, shape, edgeNoise, coastScale = 1) {
         return clamp(cluster * smoothstep(1.15, 0.3, dist), 0, 1);
     }
     if (shape === 'coastal') {
-        const wobble = (edgeNoise - 0.5) * 0.30 * coastScale;
-        return smoothstep(0.98, 0.12, nx + wobble + (ny - 0.5) * 0.22);
+        // A coastal start is a broad landmass with the sea held to one edge.
+        // The old mask made almost the whole region water, so the centre keep
+        // was pushed into the last dry corner and its satellite buildings
+        // spawned in the sea. Keep the shoreline within view of the centre
+        // while the west and centre stay one connected landmass.
+        const wobble = (edgeNoise - 0.5) * 0.24 * coastScale;
+        return smoothstep(0.60, 0.46, nx + wobble + (ny - 0.5) * 0.18);
     }
     if (shape === 'inland' || shape === 'valley') return 1;
     // Continent: broad centre, ragged coastline.

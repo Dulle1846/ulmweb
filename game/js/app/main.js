@@ -785,11 +785,20 @@ function refreshFoundingSummary(){
 
 async function warmTerrainDetailForStart(){
     if(!state.ctx)return;
-    drawTerrain(state.ctx);
-    const started=performance.now();
-    while(!isTerrainDetailSettled()&&performance.now()-started<1800){
-        await new Promise(resolve=>requestAnimationFrame(resolve));
+    // The old 1.8 s cap opened the gate before the sliced raster had finished,
+    // so a player could start on a half-painted, washed-out map for several
+    // seconds. Keep the loading overlay up until the sharp layer is settled,
+    // with a bounded fallback for a pathological device.
+    state.terrainWarmup=true;
+    try{
         drawTerrain(state.ctx);
+        const started=performance.now();
+        while(!isTerrainDetailSettled()&&performance.now()-started<8000){
+            await new Promise(resolve=>requestAnimationFrame(resolve));
+            drawTerrain(state.ctx);
+        }
+    }finally{
+        state.terrainWarmup=false;
     }
 }
 
@@ -948,10 +957,6 @@ async function startNewRealm(seed,profile,worldOptions=readWorldOptions(),scenar
     state.camera.x=0;state.camera.y=0;
     centerCamera();
     setRealmLoadingStage("chancery");
-    // Finish the first terrain raster one 3 ms slice per frame while the start
-    // screen covers the stage. The realm becomes interactive only with a
-    // settled layer; this is startup work, not a blocked gameplay frame.
-    await warmTerrainDetailForStart();
     // The realm is only "started" once every cache and the opening production
     // cycle are ready. The harness and the save system treat this flag as a
     // readiness signal, so it must not turn true while the world is still
@@ -985,6 +990,11 @@ async function startNewRealm(seed,profile,worldOptions=readWorldOptions(),scenar
     setAnnualMaintenanceSlicing(true);
     state.selectedTab=0;
     renderInitialUI();
+    // The 60 opening ticks above change fields, roads and seasonal content, so
+    // the terrain content key is new. Warm the detail raster after those ticks
+    // (not before them) or the gate opens while a fresh rebuild is still
+    // painting and the player sees the old, half-dressed map.
+    await warmTerrainDetailForStart();
     // Warm the complete entity/overlay draw pipeline and let the first HUD
     // layout settle while the start overlay still covers the stage. The realm
     // that becomes visible then starts on a warm canvas instead of paying the

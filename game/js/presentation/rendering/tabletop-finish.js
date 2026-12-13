@@ -242,7 +242,16 @@ export function drawTabletopFinish(ctx, canvas, camera, zoom) {
     // Above settlement range the live object kit, terrain detail and paper
     // grain own the sheet; keeping a landscape plate there washed the town into
     // beige. The plate stops before the rooftop handoff.
-    const plateAllowed = (Number(state.renderScale) || 1) >= PLATE_MIN_RENDER_SCALE && zoom < PLATE_MAX_ZOOM;
+    // While a zoom or pan is still serving the previous raster, the plate is
+    // stretched over a stale layer and turns the whole map into a pale sheet.
+    // Show the atlas only once the terrain layer is back at its settled
+    // identity transform; the prior raster then reads as itself until the
+    // sharp low-zoom layer is ready.
+    const terrainTransform = String(state.terrainCanvasEl?.style?.transform || "").trim();
+    const terrainSettled = state.mapPanning !== true
+        && (!terrainTransform || terrainTransform === "translate(0px, 0px) scale(1)");
+    const plateAllowed = terrainSettled
+        && (Number(state.renderScale) || 1) >= PLATE_MIN_RENDER_SCALE && zoom < PLATE_MAX_ZOOM;
     const tc = state.terrainCanvas;
     const finish = plateAllowed ? ensurePlate() : null;
     const plateAlpha = Math.max(0, Math.min(1, (PLATE_MAX_ZOOM - zoom) / PLATE_FADE_SPAN));

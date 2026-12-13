@@ -180,6 +180,27 @@ export function getNearestFriendlyBuilding(x, y, type, maxDist = Infinity) {
 
 // ── Opening layout of the kingdom ─────────────────────────────
 
+// A building site is dry only when every sampled tile of its footprint is
+// above the tide line. Fixed opening offsets were allowed to fall into the
+// sea on a coastal start, leaving houses and farms floating on water.
+function dryFootprintAt(x, y, type) {
+    if (!state.heightMap || !state.terrainPixW || !state.terrainPixH) return true;
+    const size = BUILDING_SIZE[type] || { w: 1, h: 1 };
+    const halfW = Math.max(1, Math.ceil((Number(size.w) || 1) / 2));
+    const halfH = Math.max(1, Math.ceil((Number(size.h) || 1) / 2));
+    const sea = Number(state.seaLevel) || 0.33;
+    const res = Math.max(1, Number(state.terrainResolution) || 1);
+    for (let oy = -halfH; oy <= halfH; oy++) {
+        for (let ox = -halfW; ox <= halfW; ox++) {
+            const px = Math.min(state.terrainPixW - 1, Math.max(0, Math.floor((x + ox + 0.5) * res)));
+            const py = Math.min(state.terrainPixH - 1, Math.max(0, Math.floor((y + oy + 0.5) * res)));
+            const h = state.heightMap[py * state.terrainPixW + px];
+            if (Number.isFinite(h) && h < sea + 0.012) return false;
+        }
+    }
+    return true;
+}
+
 function findDryStart(cx, cy) {
     const sea = Number(state.seaLevel) || 0.33;
     const res = Number(state.terrainResolution) || 1;
@@ -214,16 +235,18 @@ export function initStartingKingdom() {
     // Keep
     const keep = spawnEntity(cx, cy, TYPE.KEEP);
 
-    // Houses
-    const h1 = spawnEntity(cx - 5, cy - 3, TYPE.HOUSE);
-    const h2 = spawnEntity(cx + 6, cy - 6, TYPE.HOUSE);
-    const h3 = spawnEntity(cx - 3, cy + 7, TYPE.HOUSE);
+    // Houses and production buildings use the same dry footprint search as
+    // the later additions. A coastal keep sits near the shore, so a fixed
+    // offset that landed in the sea used to leave a house or farm afloat.
+    const h1 = placeExtra(TYPE.HOUSE, -5, -3) || spawnEntity(cx - 5, cy - 3, TYPE.HOUSE);
+    const h2 = placeExtra(TYPE.HOUSE, 6, -6) || spawnEntity(cx + 6, cy - 6, TYPE.HOUSE);
+    const h3 = placeExtra(TYPE.HOUSE, -3, 7) || spawnEntity(cx - 3, cy + 7, TYPE.HOUSE);
 
     // Production buildings
-    const farm1 = spawnEntity(cx + 8, cy + 4, TYPE.FARM);
-    const farm2 = spawnEntity(cx + 9, cy + 5, TYPE.FARM);
-    const goldmine = spawnEntity(cx + 12, cy - 10, TYPE.GOLDMINE);
-    const temple = spawnEntity(cx - 10, cy + 2, TYPE.TEMPLE);
+    const farm1 = placeExtra(TYPE.FARM, 8, 4) || spawnEntity(cx + 8, cy + 4, TYPE.FARM);
+    const farm2 = placeExtra(TYPE.FARM, 9, 5) || spawnEntity(cx + 9, cy + 5, TYPE.FARM);
+    const goldmine = placeExtra(TYPE.GOLDMINE, 12, -10) || spawnEntity(cx + 12, cy - 10, TYPE.GOLDMINE);
+    const temple = placeExtra(TYPE.TEMPLE, -10, 2) || spawnEntity(cx - 10, cy + 2, TYPE.TEMPLE);
     // The opening realm already keeps a wayside shrine and a court of law. They
     // are complete structures, but clergy and judges remain paid appointments
     // the crown must make; the shrine is a real branch of the temple, not a
@@ -235,11 +258,15 @@ export function initStartingKingdom() {
     // first production chains need. These are complete buildings, not free
     // construction placeholders; the crown must still staff and supply them.
     function placeExtra(type, ox, oy) {
-        for (let radius = 0; radius <= 5; radius++) {
+        // A coastal keep can sit within a few tiles of the shore. The old
+        // five-tile search stayed inside the water for the western buildings
+        // and silently returned null; widen it and reject wet footprints.
+        for (let radius = 0; radius <= 18; radius++) {
             for (let dy = -radius; dy <= radius; dy++) {
                 for (let dx = -radius; dx <= radius; dx++) {
                     if (Math.max(Math.abs(dx), Math.abs(dy)) !== radius) continue;
                     const x = cx + ox + dx, y = cy + oy + dy;
+                    if (!dryFootprintAt(x, y, type)) continue;
                     if (!buildingOverlaps(x, y, type)) return spawnEntity(x, y, type);
                 }
             }
