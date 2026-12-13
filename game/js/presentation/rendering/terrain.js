@@ -6,7 +6,6 @@ const NOOP_PHASE = () => {};
 import { WORLD_W, WORLD_H, CELL } from '../../core/config.js';
 import { state } from '../../core/state.js';
 import { isWeakPan } from '../weak-pan.js';
-import { paintPanDetailWithinBudget } from './pan-detail-budget.js';
 import { drawSpecialBiomeOverlay } from './special-biome-render.js';
 import { windMultiplierFor } from './wind.js';
 import { getHeightAt, getMoistureAt, getTemperatureAt, isExploredAt, worldWidth, worldHeight } from '../../world/world.js';
@@ -738,17 +737,6 @@ function paintPanGround(ctx, zoom, cam, canvas) {
     return true;
 }
 
-function paintPanDetailCopy(ctx, transform, canvas) {
-    const copy = detailCanvas;
-    if (!copy) return false;
-    const renderScale = Number(state.renderScale) || 1;
-    // transformedLayerRect already converts the layer offset into main-canvas
-    // pixels and uses the canvas width for its size. Dividing it by renderScale
-    // again put the copy half a viewport to the right and left a dark strip.
-    const rect = transformedLayerRect(transform, canvas.width, canvas.height, renderScale);
-    if (rect.width <= 0 || rect.height <= 0) return false;
-    return paintPanDetailWithinBudget(ctx, canvas, copy, rect, detailState);
-}
 const DETAIL_BUILD_SLICE_MS = 3;
 // One slice per frame made a rebuild take many wall-clock frames. That kept
 // the old layer visible longer and left staging work running into the next
@@ -1789,16 +1777,13 @@ function drawPreviousDetailLayer(ctx, zoom, cam, canvas) {
         // moving pan the main canvas already carries the fallback detail copy;
         // position the DOM layer once at rest, when the sliced rebuild starts.
         // Build the transform string only on the frame that writes it.
-        if (state.mapPanning !== true) {
-            const transformValue = `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`;
-            if (surface.style.transform !== transformValue) surface.style.transform = transformValue;
-        }
-        // The game canvas already carries the cached detail copy during the
-        // move. Fading the large underlying layer out removes it from the
-        // software compositor without the one-frame visibility commit that
-        // crossed the long-task line at the start of the first pan.
-        const opacity = state.mapPanning === true ? "0" : "1";
-        if (surface.style.opacity !== opacity) surface.style.opacity = opacity;
+        // Follow the camera with the sharp layer instead of copying it. The
+        // copy lost the composed detail and showed a blurred map.
+        const transformValue = `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`;
+        if (surface.style.transform !== transformValue) surface.style.transform = transformValue;
+        // The old fallback set visibility:hidden. Restore the whole layer, not
+        // just opacity, or the main canvas underlay is the only thing on screen.
+        setTerrainLayerVisible(surface, true);
         // A moving raster has a hard rectangle edge where the newly exposed
         // baked strip begins. Feather that edge so a pan does not draw a
         // straight seam across the wood; the mask is removed once the layer is
@@ -1812,11 +1797,25 @@ function drawPreviousDetailLayer(ctx, zoom, cam, canvas) {
             || Math.abs(transform.scale - 1) > 1e-6));
     }
     if (state.mapPanning === true) {
-        // The DOM layer is hidden for the whole move. Cover the viewport with
-        // sharp ground, then composited sharp detail. Never leave the main
-        // canvas transparent at the exposed edges.
+        // Leave the main canvas transparent where the sharp layer covers the
+        // view, and paint baked ground only in the strips the move exposes.
+        // A full-canvas ground fill hid the sharp layer and looked blurred.
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const surfaceEl = state.terrainCanvasEl;
+        if (!surfaceEl) return true;
+        const box = canvas.getBoundingClientRect();
+        const layer = surfaceEl.getBoundingClientRect();
+        const sx = canvas.width / Math.max(1, box.width);
+        const sy = canvas.height / Math.max(1, box.height);
+        const left = Math.max(0, Math.round((layer.left - box.left) * sx));
+        const top = Math.max(0, Math.round((layer.top - box.top) * sy));
+        const right = Math.min(canvas.width, Math.round((layer.right - box.left) * sx));
+        const bottom = Math.min(canvas.height, Math.round((layer.bottom - box.top) * sy));
         paintPanGround(ctx, zoom, cam, canvas);
-        if (paintPanDetailCopy(ctx, transform, canvas)) return true;
+        // Keep ground in the exposed strips and clear the covered window so
+        // the compositor shows the sharp layer underneath.
+        ctx.clearRect(left, top, Math.max(0, right - left), Math.max(0, bottom - top));
+        return true;
     }
     drawDetailLayerGaps(ctx, zoom, cam, canvas, transform);
     state.terrainCacheHits = (Number(state.terrainCacheHits) || 0) + 1;
