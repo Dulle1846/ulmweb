@@ -292,8 +292,9 @@ export function rebuildTerrainDetailForTest() {
 export function drawTerrain(ctx) {
     // A pan raises the terrain layer to show the sharp map. Every settled
     // frame owns the reset, whichever renderer draws next.
-    if (state.mapPanning !== true && state.terrainCanvasEl?.style.zIndex) {
-        state.terrainCanvasEl.style.zIndex = "";
+    if (state.mapPanning !== true) {
+        if (state.terrainCanvasEl?.style.zIndex) state.terrainCanvasEl.style.zIndex = "";
+        if (state.canvas?.style.zIndex) state.canvas.style.zIndex = "";
     }
     const zoom = state.zoom;
     const cam = state.camera;
@@ -1765,8 +1766,13 @@ function drawPreviousDetailLayer(ctx, zoom, cam, canvas) {
         // raises it; a settled frame must restore it or it hides every entity.
         if (state.mapPanning === true) {
             if (surface.style.zIndex !== "2") surface.style.zIndex = "2";
-        } else if (surface.style.zIndex) {
-            surface.style.zIndex = "";
+            // The game canvas also has a stacking level. Drop it below the
+            // terrain layer for the move, or the soft underlay still paints on
+            // top of the sharp layer.
+            if (state.canvas && state.canvas.style.zIndex !== "0") state.canvas.style.zIndex = "0";
+        } else {
+            if (surface.style.zIndex) surface.style.zIndex = "";
+            if (state.canvas?.style.zIndex) state.canvas.style.zIndex = "";
         }
         // A moving raster has a hard rectangle edge where the newly exposed
         // baked strip begins. Feather that edge so a pan does not draw a
