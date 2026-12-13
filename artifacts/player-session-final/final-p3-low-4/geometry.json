@@ -4,28 +4,28 @@
     "height": 900
   },
   "sidePanel": {
-    "top": -216,
-    "bottom": 856,
-    "height": 1071
+    "top": -283,
+    "bottom": 842,
+    "height": 1125
   },
   "tabContent": {
-    "top": 457,
-    "bottom": 797,
+    "top": 427,
+    "bottom": 767,
     "height": 340
   },
   "partner": {
-    "top": 597,
-    "bottom": 2705,
+    "top": 568,
+    "bottom": 2676,
     "height": 2108
   },
   "panelFooter": {
-    "top": 797,
-    "bottom": 842,
-    "height": 45
+    "top": 767,
+    "bottom": 828,
+    "height": 61
   },
   "tabs": {
-    "top": 418,
-    "bottom": 457,
-    "height": 39
+    "top": 376,
+    "bottom": 427,
+    "height": 51
   }
 }
