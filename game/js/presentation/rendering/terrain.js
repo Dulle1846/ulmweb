@@ -1974,7 +1974,8 @@ function drawDetailLayerGaps(ctx, zoom, cam, canvas, transform) {
     // A camera jump leaves too little of the old raster to cover the view.
     // The old quarter-size copy filled the gap with a blurred full-screen
     // texture. Hide that stale layer and paint the sharp baked ground and fog
-    // edge-to-edge until the sliced rebuild becomes visible.
+    // edge-to-edge until the sliced rebuild becomes visible. This path is the
+    // only owner of a low-coverage frame; do not put the quarter copy back.
     const lowCoverage = Boolean(detailBuild)
         && (coverage < 0.25 || rect.width <= 0 || rect.height <= 0);
     if (lowCoverage) {
