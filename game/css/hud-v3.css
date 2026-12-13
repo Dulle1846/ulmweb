@@ -1194,3 +1194,5 @@ body.reduce-interface-motion .tab-button{transition:none;animation:none}
 /* A moving pan shows the sharp terrain layer. */
 
 /* The sharp terrain layer sits above the pan underlay. */
+
+/* The terrain layer returns below the canvas after a pan. */
