@@ -129,9 +129,20 @@ async function settle(page) {
             import("./js/core/state.js"),
             import("./js/presentation/rendering/terrain.js"),
         ]);
-        return state.hasStarted === true && terrain.isTerrainDetailSettled();
+        const surface = state.terrainCanvasEl;
+        const transform = String(surface?.style?.transform || "");
+        const visible = Boolean(surface)
+            && surface.style.opacity !== "0"
+            && surface.style.visibility !== "hidden"
+            && getComputedStyle(surface).opacity !== "0";
+        // A finished raster can exist one presentation behind the visible
+        // layer. Require the live surface too, or a slow host captures the
+        // stretched gap underlay and calls it a blurred river.
+        return state.hasStarted === true && !state.terrainResizeFallback
+            && terrain.isTerrainDetailSettled() && visible
+            && (!transform || transform === "translate(0px, 0px) scale(1)");
     }, null, { timeout: 90000 });
-    await page.waitForTimeout(350);
+    await page.waitForTimeout(600);
 }
 
 async function closeEvents(page) {
@@ -182,6 +193,15 @@ async function startRealm(page, options = {}) {
             element.dispatchEvent(new Event("change", { bubbles: true }));
         }, value);
     }
+    // Wait for the real forge state before activating. A slow host can still
+    // be computing the preview when the controls are filled, and a click on a
+    // busy screen is ignored.
+    await page.waitForFunction(seedValue => {
+        const status = document.querySelector("#world-preview-status")?.textContent || "";
+        const button = document.getElementById("start-new-game-btn");
+        return status.includes("SEED " + seedValue) && button instanceof HTMLButtonElement
+            && !button.disabled && document.getElementById("start-screen")?.getAttribute("aria-busy") !== "true";
+    }, String(seed), { timeout: 60000 });
     // Direct activation avoids Playwright waiting on the first simulation
     // navigation while the 4x CPU throttle is warming a large realm.
     await page.evaluate(() => document.getElementById("start-new-game-btn")?.click());
@@ -448,7 +468,13 @@ const commit = String(version?.commit || localCommit);
 if (EXPECTED_COMMIT) {
     assert.equal(commit, EXPECTED_COMMIT, `the host serves ${commit}, expected ${EXPECTED_COMMIT}`);
 }
-if (LIVE_BASE) assert.ok(!/dev|localhost|127\.0\.0\.1/i.test(base), "live evidence must not use a local origin");
+if (LIVE_BASE) {
+    // pages.dev is a production host; match only a real local hostname instead
+    // of any URL that happens to contain the letters"dev".
+    const host = new URL(base).hostname.toLowerCase();
+    assert.ok(host !== "localhost" && host !== "127.0.0.1" && host !== "::1"
+        && !host.endsWith(".localhost"), "live evidence must not use a local origin");
+}
 
 const browser = await chromium.launch(browserLaunchOptions());
 const pageErrors = [];

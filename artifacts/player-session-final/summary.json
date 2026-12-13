@@ -312,5 +312,19 @@
       "result": "pass",
       "generatedAt": "2026-12-13T10:49:23.822Z"
     }
+  },
+  "liveTerrainProof": {
+    "measuredHostCommit": "8df6e6710a19b4f9539d090e90df2b1ed2745d4c",
+    "canonical": {
+      "host": "https://kings-and-cards.pages.dev",
+      "proof": "artifacts/player-session-final/terrain-sharpness/proof.json",
+      "captures": "artifacts/player-session-final/terrain-sharpness/"
+    },
+    "mirror": {
+      "host": "https://dulle1846.github.io/ulmweb",
+      "proof": "artifacts/player-session-final/terrain-sharpness-mirror/proof.json",
+      "captures": "artifacts/player-session-final/terrain-sharpness-mirror/"
+    },
+    "ok": true
   }
 }

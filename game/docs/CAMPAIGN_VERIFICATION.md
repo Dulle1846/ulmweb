@@ -452,3 +452,43 @@ stalls still miss the 50 ms line, so the three-run normal E2E acceptance is
 **not met**, the full suite is not green, and this tree is **not deployed**.
 The old-bake guard `npm run test:frontier-legacy` still exits red with a
 pending visible chunk, as required.
+
+### Live terrain sharpness and resize recovery
+
+The deployed build `8df6e671` was measured on both live hosts with
+`node tests/browser/terrain-sharpness-proof.mjs`, using
+`TERRAIN_SHARPNESS_BASE_URL` and `EXPECTED_COMMIT=8df6e671`. Both runs returned
+`ok: true` with no page errors.
+
+- Desktop at 1440x900, DPR 1, render scale 1: canvas and terrain backing
+  **992x730** over CSS **991x730.4**.
+- Low-end phone at 600x900, DPR 2, 4x CPU, render scale 70%: backing
+  **588x547** over CSS **599x558**, effective scale **0.98**. This keeps the
+  shipped low-end frame budget; it is not the sharp default path.
+- Default phone at the same size and throttle: backing **1200x1116**, effective
+  scale **2**, so terrain, coastlines, rivers, roads, units and buildings are
+  drawn at device-pixel density.
+- A viewport resize followed by zoom kept the old ground over the stage while
+  the new raster rebuilt. The desktop run held it for 86 frames and the phone
+  run for 79 frames. Early, middle and settled stills had dark shares
+  **0.047/0.047/0.047** desktop and **0.062/0.062/0.062** phone. The fallback
+  released with the terrain layer visible, and no atlas layer sat over it.
+- Live coast: **18** land/sea edges, sharpness **4.07**. Live river: **23**
+  channels, sharpness **2.95**. Biomes match the map and minimap, and the
+  buildings, units and roads stay aligned.
+
+Canonical captures and JSON:
+`artifacts/player-session-final/terrain-sharpness/proof.json` and the PNGs in
+that directory. Mirror captures and JSON:
+`artifacts/player-session-final/terrain-sharpness-mirror/proof.json` and the
+PNGs in that directory. Every capture names host
+`kings-and-cards.pages.dev` or `dulle1846.github.io/ulmweb` and commit
+`8df6e671` in its proof.
+
+The six low-end player sessions in this index were measured on runtime
+`b40704affaf2324396acd9a1f34769e3a7ac2840`. The only runtime delta after that
+is the read-only settled-terrain probe in `6277ba8a`, which makes the proof
+wait for the live backing size after a resize. The live terrain captures were
+taken on the deployed commit `8df6e671`. The Game Browser E2E run
+`49113000372` and the canonical deploy run `49113000391` are green on that
+tree; the mirror deploy run `49114895487` is green.

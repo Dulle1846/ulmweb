@@ -1,0 +1,673 @@
+{
+  "schemaVersion": 1,
+  "kind": "terrain-sharpness-proof",
+  "generatedAt": "2026-12-13T13:46:45.686Z",
+  "host": "https://kings-and-cards.pages.dev",
+  "commit": "8df6e6710a19b4f9539d090e90df2b1ed2745d4c",
+  "expectedCommit": "8df6e6710a19b4f9539d090e90df2b1ed2745d4c",
+  "commitSource": "/version.json",
+  "viewport": {
+    "desktop": {
+      "width": 1440,
+      "height": 900
+    },
+    "phone": {
+      "width": 600,
+      "height": 900
+    }
+  },
+  "dpr": {
+    "desktop": 1,
+    "phone": 2
+  },
+  "cpuThrottle": 4,
+  "lowEndRenderScale": 0.7,
+  "desktop": {
+    "scene": {
+      "seed": 20261214,
+      "shape": "inland",
+      "climate": "temperate",
+      "zoom": 1,
+      "renderScale": 1,
+      "zoomLevel": 3
+    },
+    "metrics": {
+      "dpr": 1,
+      "renderScale": 1,
+      "zoom": 1,
+      "canvas": {
+        "backing": [
+          992,
+          730
+        ],
+        "css": [
+          991,
+          730.40625
+        ]
+      },
+      "terrain": {
+        "backing": [
+          992,
+          730
+        ],
+        "css": [
+          991,
+          730.40625
+        ]
+      },
+      "fallback": false,
+      "terrainVisible": true
+    },
+    "captures": [
+      {
+        "file": "desktop-default.png",
+        "label": "desktop-default",
+        "width": 992,
+        "height": 731,
+        "meanLuma": 113.6,
+        "darkShare": 0.035,
+        "sharpness": 4.35,
+        "quadrantLuma": [
+          110.9,
+          120.7,
+          119,
+          103.8
+        ]
+      },
+      {
+        "file": "desktop-zoomed-in.png",
+        "label": "desktop-zoomed-in",
+        "width": 992,
+        "height": 731,
+        "meanLuma": 70.2,
+        "darkShare": 0.062,
+        "sharpness": 2.4,
+        "quadrantLuma": [
+          74,
+          60.6,
+          73.8,
+          72.3
+        ]
+      },
+      {
+        "file": "desktop-zoomed-out.png",
+        "label": "desktop-zoomed-out",
+        "width": 992,
+        "height": 731,
+        "meanLuma": 112.1,
+        "darkShare": 0.035,
+        "sharpness": 4.76,
+        "quadrantLuma": [
+          108.9,
+          121.6,
+          116.1,
+          101.8
+        ]
+      },
+      {
+        "file": "desktop-panned.png",
+        "label": "desktop-panned",
+        "width": 992,
+        "height": 731,
+        "meanLuma": 113.3,
+        "darkShare": 0.036,
+        "sharpness": 4.06,
+        "quadrantLuma": [
+          110.9,
+          119.7,
+          117.4,
+          105.3
+        ]
+      }
+    ],
+    "resize": {
+      "before": {
+        "dpr": 1,
+        "renderScale": 1,
+        "zoom": 0.95,
+        "canvas": {
+          "backing": [
+            992,
+            730
+          ],
+          "css": [
+            991,
+            730.40625
+          ]
+        },
+        "terrain": {
+          "backing": [
+            992,
+            730
+          ],
+          "css": [
+            991,
+            730.40625
+          ]
+        },
+        "fallback": false,
+        "terrainVisible": true
+      },
+      "atEarly": {
+        "dpr": 1,
+        "renderScale": 1,
+        "zoom": 1.086420394861675,
+        "canvas": {
+          "backing": [
+            732,
+            601
+          ],
+          "css": [
+            765,
+            601
+          ]
+        },
+        "terrain": {
+          "backing": [
+            732,
+            601
+          ],
+          "css": [
+            765,
+            601
+          ]
+        },
+        "fallback": true,
+        "terrainVisible": false
+      },
+      "atLate": {
+        "dpr": 1,
+        "renderScale": 1,
+        "zoom": 1.0873099451337487,
+        "canvas": {
+          "backing": [
+            732,
+            601
+          ],
+          "css": [
+            765,
+            601
+          ]
+        },
+        "terrain": {
+          "backing": [
+            732,
+            601
+          ],
+          "css": [
+            765,
+            601
+          ]
+        },
+        "fallback": false,
+        "terrainVisible": true
+      },
+      "frames": 157,
+      "fallbackFrames": 86,
+      "captures": {
+        "early": {
+          "file": "resize-dark-early.png",
+          "label": "resize-dark-early",
+          "width": 766,
+          "height": 601,
+          "meanLuma": 115.5,
+          "darkShare": 0.047,
+          "sharpness": 6.98,
+          "quadrantLuma": [
+            121.1,
+            115.6,
+            123.3,
+            101.9
+          ]
+        },
+        "middle": {
+          "file": "resize-dark-middle.png",
+          "label": "resize-dark-middle",
+          "width": 766,
+          "height": 601,
+          "meanLuma": 113.6,
+          "darkShare": 0.047,
+          "sharpness": 6.57,
+          "quadrantLuma": [
+            121.2,
+            111.9,
+            124.6,
+            96.5
+          ]
+        },
+        "late": {
+          "file": "resize-dark-settled.png",
+          "label": "resize-dark-settled",
+          "width": 766,
+          "height": 601,
+          "meanLuma": 113.6,
+          "darkShare": 0.047,
+          "sharpness": 6.56,
+          "quadrantLuma": [
+            121.3,
+            111.9,
+            124.6,
+            96.6
+          ]
+        }
+      }
+    }
+  },
+  "phone": {
+    "scene": {
+      "seed": 20261214,
+      "shape": "inland",
+      "climate": "temperate",
+      "zoom": 1,
+      "renderScale": 0.9799999999999999,
+      "zoomLevel": 3
+    },
+    "metrics": {
+      "dpr": 2,
+      "renderScale": 0.9799999999999999,
+      "zoom": 1,
+      "canvas": {
+        "backing": [
+          588,
+          547
+        ],
+        "css": [
+          599,
+          558
+        ]
+      },
+      "terrain": {
+        "backing": [
+          588,
+          547
+        ],
+        "css": [
+          599,
+          558
+        ]
+      },
+      "fallback": false,
+      "terrainVisible": true
+    },
+    "captures": [
+      {
+        "file": "phone-dpr2-lowend-default.png",
+        "label": "phone-dpr2-lowend-default",
+        "width": 1200,
+        "height": 1116,
+        "meanLuma": 110.2,
+        "darkShare": 0.054,
+        "sharpness": 2.97,
+        "quadrantLuma": [
+          120,
+          112.5,
+          110.9,
+          97.4
+        ]
+      },
+      {
+        "file": "phone-dpr2-lowend-zoomed-in.png",
+        "label": "phone-dpr2-lowend-zoomed-in",
+        "width": 1200,
+        "height": 1116,
+        "meanLuma": 117.7,
+        "darkShare": 0.054,
+        "sharpness": 2.66,
+        "quadrantLuma": [
+          122.6,
+          113.2,
+          118.5,
+          116.6
+        ]
+      },
+      {
+        "file": "phone-dpr2-lowend-zoomed-out.png",
+        "label": "phone-dpr2-lowend-zoomed-out",
+        "width": 1200,
+        "height": 1116,
+        "meanLuma": 109.1,
+        "darkShare": 0.055,
+        "sharpness": 3.38,
+        "quadrantLuma": [
+          117.1,
+          106.9,
+          110.7,
+          101.6
+        ]
+      },
+      {
+        "file": "phone-dpr2-lowend-panned.png",
+        "label": "phone-dpr2-lowend-panned",
+        "width": 1200,
+        "height": 1116,
+        "meanLuma": 112.4,
+        "darkShare": 0.053,
+        "sharpness": 3.96,
+        "quadrantLuma": [
+          126.2,
+          109.3,
+          119.1,
+          95.1
+        ]
+      }
+    ],
+    "resize": {
+      "before": {
+        "dpr": 2,
+        "renderScale": 0.9799999999999999,
+        "zoom": 0.9309999999999998,
+        "canvas": {
+          "backing": [
+            588,
+            547
+          ],
+          "css": [
+            599,
+            558
+          ]
+        },
+        "terrain": {
+          "backing": [
+            588,
+            547
+          ],
+          "css": [
+            599,
+            558
+          ]
+        },
+        "fallback": false,
+        "terrainVisible": true
+      },
+      "atEarly": {
+        "dpr": 2,
+        "renderScale": 0.9799999999999999,
+        "zoom": 1.0655637462310736,
+        "canvas": {
+          "backing": [
+            382,
+            547
+          ],
+          "css": [
+            389,
+            523.265625
+          ]
+        },
+        "terrain": {
+          "backing": [
+            382,
+            547
+          ],
+          "css": [
+            389,
+            523.265625
+          ]
+        },
+        "fallback": true,
+        "terrainVisible": false
+      },
+      "atLate": {
+        "dpr": 2,
+        "renderScale": 0.9799999999999999,
+        "zoom": 1.0655637462310736,
+        "canvas": {
+          "backing": [
+            382,
+            547
+          ],
+          "css": [
+            389,
+            523.265625
+          ]
+        },
+        "terrain": {
+          "backing": [
+            382,
+            547
+          ],
+          "css": [
+            389,
+            523.265625
+          ]
+        },
+        "fallback": false,
+        "terrainVisible": true
+      },
+      "frames": 71,
+      "fallbackFrames": 70,
+      "captures": {
+        "early": {
+          "file": "resize-dark-early.png",
+          "label": "resize-dark-early",
+          "width": 780,
+          "height": 1048,
+          "meanLuma": 111.5,
+          "darkShare": 0.062,
+          "sharpness": 5.43,
+          "quadrantLuma": [
+            141.4,
+            89.2,
+            105.6,
+            109.8
+          ]
+        },
+        "middle": {
+          "file": "resize-dark-middle.png",
+          "label": "resize-dark-middle",
+          "width": 780,
+          "height": 1048,
+          "meanLuma": 111.5,
+          "darkShare": 0.062,
+          "sharpness": 5.42,
+          "quadrantLuma": [
+            141.4,
+            89.2,
+            105.6,
+            109.7
+          ]
+        },
+        "late": {
+          "file": "resize-dark-settled.png",
+          "label": "resize-dark-settled",
+          "width": 780,
+          "height": 1048,
+          "meanLuma": 110.2,
+          "darkShare": 0.061,
+          "sharpness": 4.58,
+          "quadrantLuma": [
+            140.6,
+            88,
+            103.6,
+            108.5
+          ]
+        }
+      }
+    }
+  },
+  "phoneSharp": {
+    "scene": {
+      "seed": 20261214,
+      "shape": "inland",
+      "climate": "temperate",
+      "zoom": 1,
+      "renderScale": 2,
+      "zoomLevel": 2
+    },
+    "metrics": {
+      "dpr": 2,
+      "renderScale": 2,
+      "zoom": 1,
+      "canvas": {
+        "backing": [
+          1200,
+          1116
+        ],
+        "css": [
+          599,
+          558
+        ]
+      },
+      "terrain": {
+        "backing": [
+          1200,
+          1116
+        ],
+        "css": [
+          599,
+          558
+        ]
+      },
+      "fallback": false,
+      "terrainVisible": true
+    },
+    "captures": [
+      {
+        "file": "phone-dpr2-default.png",
+        "label": "phone-dpr2-default",
+        "width": 1200,
+        "height": 1116,
+        "meanLuma": 111,
+        "darkShare": 0.054,
+        "sharpness": 4.87,
+        "quadrantLuma": [
+          120.8,
+          113.2,
+          111.9,
+          97.9
+        ]
+      },
+      {
+        "file": "phone-dpr2-zoomed-in.png",
+        "label": "phone-dpr2-zoomed-in",
+        "width": 1200,
+        "height": 1116,
+        "meanLuma": 118.2,
+        "darkShare": 0.054,
+        "sharpness": 2.56,
+        "quadrantLuma": [
+          123.6,
+          112,
+          119.8,
+          117.6
+        ]
+      },
+      {
+        "file": "phone-dpr2-zoomed-out.png",
+        "label": "phone-dpr2-zoomed-out",
+        "width": 1200,
+        "height": 1116,
+        "meanLuma": 114.8,
+        "darkShare": 0.056,
+        "sharpness": 2.68,
+        "quadrantLuma": [
+          127.8,
+          118.2,
+          111.3,
+          102.1
+        ]
+      },
+      {
+        "file": "phone-dpr2-panned.png",
+        "label": "phone-dpr2-panned",
+        "width": 1200,
+        "height": 1116,
+        "meanLuma": 144.8,
+        "darkShare": 0.051,
+        "sharpness": 2.49,
+        "quadrantLuma": [
+          143.6,
+          145.6,
+          158.1,
+          132
+        ]
+      }
+    ]
+  },
+  "coastal": {
+    "scene": {
+      "seed": 20261214,
+      "shape": "coastal",
+      "climate": "coastal",
+      "zoom": 1,
+      "renderScale": 1,
+      "zoomLevel": 3
+    },
+    "focus": {
+      "x": 88,
+      "y": 85,
+      "zoom": 1.35,
+      "channelWidth": 0,
+      "waterNeighbours": 0,
+      "channelNeighbours": 0
+    },
+    "visible": {
+      "count": 117,
+      "edges": 18,
+      "tiles": {
+        "minX": 80,
+        "maxX": 97,
+        "minY": 79,
+        "maxY": 92
+      }
+    },
+    "capture": {
+      "file": "live-coastal.png",
+      "label": "live-coastal",
+      "width": 992,
+      "height": 731,
+      "meanLuma": 121.4,
+      "darkShare": 0.03,
+      "sharpness": 4.07,
+      "quadrantLuma": [
+        125.7,
+        115.5,
+        119.9,
+        124.4
+      ]
+    }
+  },
+  "river": {
+    "scene": {
+      "seed": 20261214,
+      "shape": "coastal",
+      "climate": "coastal",
+      "zoom": 1,
+      "renderScale": 1,
+      "zoomLevel": 3
+    },
+    "focus": {
+      "x": 75,
+      "y": 78,
+      "zoom": 1.6,
+      "channelWidth": 1.7969892024993896,
+      "waterNeighbours": 0,
+      "channelNeighbours": 0
+    },
+    "visible": {
+      "count": 23,
+      "edges": 0,
+      "tiles": {
+        "minX": 69,
+        "maxX": 82,
+        "minY": 73,
+        "maxY": 84
+      }
+    },
+    "capture": {
+      "file": "live-river.png",
+      "label": "live-river",
+      "width": 992,
+      "height": 731,
+      "meanLuma": 114.8,
+      "darkShare": 0.03,
+      "sharpness": 2.95,
+      "quadrantLuma": [
+        113.5,
+        117.7,
+        119,
+        109
+      ]
+    }
+  },
+  "pageErrors": []
+}
