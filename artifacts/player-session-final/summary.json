@@ -314,7 +314,7 @@
     }
   },
   "liveTerrainProof": {
-    "measuredHostCommit": "8df6e6710a19b4f9539d090e90df2b1ed2745d4c",
+    "measuredHostCommit": "1f4bfcd6a4ad4b32634e00b738a7bbbc44a8df20",
     "canonical": {
       "host": "https://kings-and-cards.pages.dev",
       "proof": "artifacts/player-session-final/terrain-sharpness/proof.json",

@@ -455,9 +455,9 @@ pending visible chunk, as required.
 
 ### Live terrain sharpness and resize recovery
 
-The deployed build `8df6e671` was measured on both live hosts with
+The served tree `1f4bfcd6` was measured on both live hosts with
 `node tests/browser/terrain-sharpness-proof.mjs`, using
-`TERRAIN_SHARPNESS_BASE_URL` and `EXPECTED_COMMIT=8df6e671`. Both runs returned
+`TERRAIN_SHARPNESS_BASE_URL` and `EXPECTED_COMMIT=1f4bfcd6a4ad4b32634e00b738a7bbbc44a8df20`. Both runs returned
 `ok: true` with no page errors.
 
 - Desktop at 1440x900, DPR 1, render scale 1: canvas and terrain backing
@@ -483,12 +483,13 @@ that directory. Mirror captures and JSON:
 `artifacts/player-session-final/terrain-sharpness-mirror/proof.json` and the
 PNGs in that directory. Every capture names host
 `kings-and-cards.pages.dev` or `dulle1846.github.io/ulmweb` and commit
-`8df6e671` in its proof.
+`1f4bfcd6` in its proof.
 
-The six low-end player sessions in this index were measured on runtime
-`b40704affaf2324396acd9a1f34769e3a7ac2840`. The only runtime delta after that
-is the read-only settled-terrain probe in `6277ba8a`, which makes the proof
-wait for the live backing size after a resize. The live terrain captures were
-taken on the deployed commit `8df6e671`. The Game Browser E2E run
-`49113000372` and the canonical deploy run `49113000391` are green on that
-tree; the mirror deploy run `49114895487` is green.
+The six low-end player sessions in this index were measured on app commit
+`b40704affaf2324396acd9a1f34769e3a7ac2840`. The last game-runtime change is
+the read-only settled-terrain probe in `6277ba8a`, which makes the proof wait
+for the live backing size after a resize. Later commits add tests, evidence and
+docs, and serve that same runtime. The live terrain captures were taken on the
+served tree `1f4bfcd6`. The Game Browser E2E run `49118055473`, the canonical
+deploy run `49118055556` and the mirror deploy run `49119674528` are green on
+that tree.

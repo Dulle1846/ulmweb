@@ -202,9 +202,9 @@ async function startRealm(page, options = {}) {
         return status.includes("SEED " + seedValue) && button instanceof HTMLButtonElement
             && !button.disabled && document.getElementById("start-screen")?.getAttribute("aria-busy") !== "true";
     }, String(seed), { timeout: 60000 });
-    // Direct activation avoids Playwright waiting on the first simulation
-    // navigation while the 4x CPU throttle is warming a large realm.
-    await page.evaluate(() => document.getElementById("start-new-game-btn")?.click());
+    // Start with the same visible control a player uses, not an evaluated
+    // click. Playwright waits for actionability, then dispatches real input.
+    await page.locator("#start-new-game-btn").click({ timeout: 120000 });
     await page.locator("#start-screen").waitFor({ state: "hidden", timeout: 120000 });
     await page.waitForFunction(async () => (await import("./js/core/state.js")).state.hasStarted === true,
         null, { timeout: 30000 });
