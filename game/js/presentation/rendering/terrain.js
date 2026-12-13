@@ -707,36 +707,6 @@ function paintGapDetail(ctx, canvas) {
 // is cheap and still carries forest ground, canopy and biome colour. Draw it at
 // the old raster's transformed position, so the visible detail moves with the
 // camera instead of popping out until the settled rebuild.
-// The DOM detail layer is hidden during a pan. The main canvas must still
-// cover every visible pixel: paint the sharp baked ground edge-to-edge first,
-// then the sharp detail raster on top. The ground is cached per camera step,
-// so a held key does not re-bake the same viewport every frame.
-function paintPanGround(ctx, zoom, cam, canvas) {
-    const signature = [
-        canvas.width, canvas.height,
-        Math.round(zoom * 100000),
-        Math.round(cam.x * 10), Math.round(cam.y * 10),
-        Number(state.renderScale) || 1,
-        Number(state.exploredRevision) || 0,
-        state.fogDirty ? 1 : 0,
-    ].join("|");
-    if (!gapCtx || gapCanvas.width !== canvas.width || gapCanvas.height !== canvas.height) {
-        gapCanvas = document.createElement("canvas");
-        gapCanvas.width = Math.max(1, canvas.width);
-        gapCanvas.height = Math.max(1, canvas.height);
-        gapCtx = gapCanvas.getContext("2d", { alpha: false });
-        gapKey = "";
-    }
-    if (!gapCtx) return false;
-    if (gapKey !== signature) {
-        drawBakedGround(gapCtx, zoom, cam, canvas);
-        drawFogOfWar(gapCtx, zoom, cam, canvas);
-        gapKey = signature;
-    }
-    ctx.drawImage(gapCanvas, 0, 0);
-    return true;
-}
-
 const DETAIL_BUILD_SLICE_MS = 3;
 // One slice per frame made a rebuild take many wall-clock frames. That kept
 // the old layer visible longer and left staging work running into the next
@@ -1811,10 +1781,26 @@ function drawPreviousDetailLayer(ctx, zoom, cam, canvas) {
         const top = Math.max(0, Math.round((layer.top - box.top) * sy));
         const right = Math.min(canvas.width, Math.round((layer.right - box.left) * sx));
         const bottom = Math.min(canvas.height, Math.round((layer.bottom - box.top) * sy));
-        paintPanGround(ctx, zoom, cam, canvas);
-        // Keep ground in the exposed strips and clear the covered window so
-        // the compositor shows the sharp layer underneath.
-        ctx.clearRect(left, top, Math.max(0, right - left), Math.max(0, bottom - top));
+        // Only the exposed strips need filler. Copy just those rectangles
+        // from the quarter-size cache; a full-screen upscale cost over 100 ms
+        // on the software profile. The sharp layer owns the covered window.
+        const copy = ensureGapDetail();
+        const drawStrip = (x, y, width, height) => {
+            if (width <= 0 || height <= 0) return;
+            if (!copy) {
+                ctx.fillStyle = "#3d533c";
+                ctx.fillRect(x, y, width, height);
+                return;
+            }
+            const cx = copy.width / Math.max(1, canvas.width);
+            const cy = copy.height / Math.max(1, canvas.height);
+            ctx.drawImage(copy, x * cx, y * cy, width * cx, height * cy, x, y, width, height);
+        };
+        if (top > 0) drawStrip(0, 0, canvas.width, top);
+        if (bottom < canvas.height) drawStrip(0, bottom, canvas.width, canvas.height - bottom);
+        const midHeight = Math.max(0, bottom - top);
+        if (left > 0) drawStrip(0, top, left, midHeight);
+        if (right < canvas.width) drawStrip(right, top, canvas.width - right, midHeight);
         return true;
     }
     drawDetailLayerGaps(ctx, zoom, cam, canvas, transform);
