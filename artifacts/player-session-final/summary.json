@@ -3,7 +3,7 @@
   "generatedAt": "2026-12-13T10:34:54.400Z",
   "runtimeCommit": "b40704affaf2324396acd9a1f34769e3a7ac2840",
   "measuredAppCommit": "b40704affaf2324396acd9a1f34769e3a7ac2840",
-  "evidenceCommit": "5c540cea4a6b135268fc557375611c7cef8ffeb0",
+  "evidenceCommit": "58a8bc5fb98c0a748183adadbd90aba1b001c0ac",
   "sameRuntime": true,
   "baseUrl": "local-source-server",
   "viewport": {
@@ -282,7 +282,7 @@
       "consoleErrors": []
     }
   ],
-  "auditRecordCommit": "5c540cea4a6b135268fc557375611c7cef8ffeb0",
+  "auditRecordCommit": "58a8bc5fb98c0a748183adadbd90aba1b001c0ac",
   "audit": {
     "generatedAt": "2026-12-13T19:58:11.382Z",
     "spec": {
@@ -291,10 +291,10 @@
       "open": 0,
       "sections": 53,
       "sourceHash": "de219c2010fb0a81a4a53c1744e9c3eaa571099d5402e11e492bd8e2caf13dd9",
-      "evidenceCommit": "5c540cea4a6b135268fc557375611c7cef8ffeb0",
+      "evidenceCommit": "58a8bc5fb98c0a748183adadbd90aba1b001c0ac",
       "sourceState": "committed-tree",
       "result": "pass",
-      "generatedAt": "2026-12-13T19:58:11.382Z"
+      "generatedAt": "2026-12-13T21:41:22.130Z"
     },
     "evidenceGate": {
       "runs": 6,
@@ -330,8 +330,8 @@
       "proof": "artifacts/player-session-final/low-end-rest-17dbde20/explore-window.json"
     },
     "ok": true,
-    "runtimeCommit": "5c540cea4a6b135268fc557375611c7cef8ffeb0",
-    "note": "Measured app commit 17dbde20 on both hosts; runtime 5c540cea; the six older low-end sessions stay on measured app b40704a. The capture evidence commit is named in CAMPAIGN_VERIFICATION.md.",
+    "runtimeCommit": "58a8bc5fb98c0a748183adadbd90aba1b001c0ac",
+    "note": "Measured app 17dbde20 on both hosts; final runtime 58a8bc5f removes a rest-time fog reveal without changing the captured renderer; capture evidence 09857d88; the six older low-end sessions stay on measured app b40704a.",
     "captureEvidenceCommit": "09857d88eb5a08356bd499ed0a7c407b33c2d6fa",
     "measurement": "Live terrain sharpness and resize proof on both hosts; capture directories are new and do not overwrite earlier stills."
   }

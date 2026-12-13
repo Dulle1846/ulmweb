@@ -505,7 +505,7 @@ on the live canonical host: **120 frames**, p95 **16.8 ms**, **1** long task
 (51 ms), max frame **33.4 ms**. Its JSON is
 `artifacts/player-session-final/low-end-rest-17dbde20/explore-window.json`. The
 local terrain proof on
-the same runtime also recorded exact parity, **4.68 / 2.92 / 4.91 / 3.12** on
+the measured app also recorded exact parity, **4.68 / 2.92 / 4.91 / 3.12** on
 both the low-end and 100% paths. The low-end deploy gate is green in job
 `151215451944` of run `49156579768`. The Game Browser E2E run `49156579768`,
 the canonical deploy run `49156579787` and mirror deploy run `49158321569`
@@ -513,14 +513,17 @@ the canonical deploy run `49156579787` and mirror deploy run `49158321569`
 on `17dbde20`. Both hosts returned `17dbde20` from `/version.json` before the
 captures began.
 
-The runtime commit is `5c540cea`, the measured app commit is `17dbde20`, the
-capture evidence commit is `09857d88`, and the docs release
-commit is the commit that contains this paragraph. They share one runtime; the
-docs release does not change game code. The canonical and mirror capture
-directories are new, so no earlier still was overwritten or repointed. The
-release also adds repository-root `artifacts/**` to the push gate, so a
-proof-only commit runs the browser matrix and is certified at the SHA that
-contains its captures.
+The measured app commit is `17dbde20`; it produced the captures and the rest
+session above. The final runtime commit is `58a8bc5f`: its only game-code
+difference from the measured app is that rest promotion no longer reveals fog.
+The renderer and every captured pixel are unchanged, and the proof reveals its
+focus through `revealArea` itself, so removing the rest-time reveal does not
+alter the proof scenes. The capture evidence commit is `09857d88`, and the docs
+release commit is the commit that contains this paragraph. The canonical and
+mirror capture directories are new, so no earlier still was overwritten or
+repointed. The release also adds repository-root `artifacts/**` to the push
+gate, so a proof-only commit runs the browser matrix and is certified at the
+SHA that contains its captures.
 
 #### Low-end speed and sharpness
 
