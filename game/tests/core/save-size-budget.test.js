@@ -20,6 +20,9 @@ const KB = 1024;
 // A primary slot plus its recovery copy must stay under the ~5 MB an origin
 // gets, with room for the settings and the profile index beside them.
 const LONG_REALM_BUDGET_KB = 2600;
+// localStorage gives an origin about five megabytes, and the store keeps the
+// last good copy beside the primary, so both of them have to fit in it.
+const ORIGIN_BUDGET_KB = 5000;
 const GROWTH_CEILING = 2.5;
 
 function makeCanvas() {
@@ -67,6 +70,11 @@ test("a long-lived realm keeps its save inside the browser storage budget", () =
         const tenthYear = savedBytesAfter(10);
         const longRealm = savedBytesAfter(25);
         const ratio = tenthYear / firstYear;
+        console.log(
+            "save size: " + Math.round(firstYear / KB) + " / " + Math.round(tenthYear / KB) + " / "
+            + Math.round(longRealm / KB) + " KB at 1 / 10 / 25 years; pair "
+            + Math.round(longRealm * 2 / KB) + " KB"
+        );
         assert.ok(
             ratio <= GROWTH_CEILING,
             "ten years must not more than double the save (" + Math.round(firstYear / KB) + " KB to " + Math.round(tenthYear / KB) + " KB)"
@@ -74,6 +82,13 @@ test("a long-lived realm keeps its save inside the browser storage budget", () =
         assert.ok(
             longRealm <= LONG_REALM_BUDGET_KB * KB,
             "a twenty-five year realm must fit twice in an origin: " + Math.round(longRealm / KB) + " KB > " + LONG_REALM_BUDGET_KB + " KB"
+        );
+        // The store writes a recovery copy beside the primary, and the live
+        // store pays for both, so the pair is what has to fit an origin.
+        assert.ok(
+            longRealm * 2 <= ORIGIN_BUDGET_KB * KB,
+            "a twenty-five year realm plus its recovery copy must fit an origin: "
+            + Math.round(longRealm * 2 / KB) + " KB > " + ORIGIN_BUDGET_KB + " KB"
         );
     } finally {
         globalThis.document = previousDocument;
