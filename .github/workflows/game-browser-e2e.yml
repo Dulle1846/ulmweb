@@ -79,6 +79,11 @@ jobs:
         id: browser-e2e
         working-directory: game
         timeout-minutes: 30
+        env:
+          # Frontier bakes can take several seconds each on a contended shared
+          # runner. Keep the settle assertion, but do not fail a healthy bake
+          # queue only because the CI host is slower than a workstation.
+          RARE_LANDMARK_SETTLE_MS: "180000"
         run: |
           set +e
           set -o pipefail

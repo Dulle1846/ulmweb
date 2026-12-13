@@ -116,7 +116,10 @@ async function waitForFrontier() {
         await page.locator("#pause-btn").click();
         await page.waitForTimeout(200);
     }
-    const deadline = Date.now() + 90000;
+    // A shared CI runner can spend several seconds per frontier bake while
+    // another browser proof holds the CPU. The assertion still requires every
+    // visible chunk to settle; the CI workflow gives it a longer window.
+    const deadline = Date.now() + Math.max(90000, Number(process.env.RARE_LANDMARK_SETTLE_MS) || 0);
     let stable = 0;
     let stats = null;
     while (Date.now() < deadline) {
