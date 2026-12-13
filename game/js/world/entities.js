@@ -180,18 +180,20 @@ export function getNearestFriendlyBuilding(x, y, type, maxDist = Infinity) {
 
 // ── Opening layout of the kingdom ─────────────────────────────
 
-// A building site is dry only when every sampled tile of its footprint is
-// above the tide line. Fixed opening offsets were allowed to fall into the
-// sea on a coastal start, leaving houses and farms floating on water.
+// A building site is dry only when every tile of its real footprint is above
+// the tide line. The footprint is centred on x+0.5/y+0.5; even sizes extend
+// one tile east/south of the anchor, while odd sizes extend equally.
 function dryFootprintAt(x, y, type) {
     if (!state.heightMap || !state.terrainPixW || !state.terrainPixH) return true;
     const size = BUILDING_SIZE[type] || { w: 1, h: 1 };
-    const halfW = Math.max(1, Math.ceil((Number(size.w) || 1) / 2));
-    const halfH = Math.max(1, Math.ceil((Number(size.h) || 1) / 2));
+    const minOx = -Math.floor((Math.max(1, Number(size.w) || 1) - 1) / 2);
+    const maxOx = Math.floor(Math.max(1, Number(size.w) || 1) / 2);
+    const minOy = -Math.floor((Math.max(1, Number(size.h) || 1) - 1) / 2);
+    const maxOy = Math.floor(Math.max(1, Number(size.h) || 1) / 2);
     const sea = Number(state.seaLevel) || 0.33;
     const res = Math.max(1, Number(state.terrainResolution) || 1);
-    for (let oy = -halfH; oy <= halfH; oy++) {
-        for (let ox = -halfW; ox <= halfW; ox++) {
+    for (let oy = minOy; oy <= maxOy; oy++) {
+        for (let ox = minOx; ox <= maxOx; ox++) {
             const px = Math.min(state.terrainPixW - 1, Math.max(0, Math.floor((x + ox + 0.5) * res)));
             const py = Math.min(state.terrainPixH - 1, Math.max(0, Math.floor((y + oy + 0.5) * res)));
             const h = state.heightMap[py * state.terrainPixW + px];
@@ -201,16 +203,8 @@ function dryFootprintAt(x, y, type) {
     return true;
 }
 
-function findDryStart(cx, cy) {
-    const sea = Number(state.seaLevel) || 0.33;
-    const res = Number(state.terrainResolution) || 1;
-    const dry = (x, y) => {
-        const px = Math.min(state.terrainPixW - 1, Math.floor((x + 0.5) * res));
-        const py = Math.min(state.terrainPixH - 1, Math.floor((y + 0.5) * res));
-        const h = state.heightMap?.[py * state.terrainPixW + px];
-        return !Number.isFinite(h) || h >= sea + 0.012;
-    };
-    if (dry(cx, cy)) return { cx, cy };
+function findDryStart(cx, cy, type) {
+    if (dryFootprintAt(cx, cy, type)) return { cx, cy };
     const maxRadius = Math.max(48, Math.round((Number(state.worldW) || WORLD_WIDTH) * 0.22));
     for (let radius = 1; radius <= maxRadius; radius++) {
         for (let ox = -radius; ox <= radius; ox++) {
@@ -218,7 +212,7 @@ function findDryStart(cx, cy) {
                 if (Math.max(Math.abs(ox), Math.abs(oy)) !== radius) continue;
                 const x = cx + ox, y = cy + oy;
                 if (x < 3 || y < 3 || x > (Number(state.worldW) || WORLD_WIDTH) - 4 || y > (Number(state.worldH) || WORLD_HEIGHT) - 4) continue;
-                if (dry(x, y)) return { cx: x, cy: y };
+                if (dryFootprintAt(x, y, type)) return { cx: x, cy: y };
             }
         }
     }
@@ -228,7 +222,8 @@ function findDryStart(cx, cy) {
 export function initStartingKingdom() {
     const center = findDryStart(
         Math.floor((Number(state.worldW) || WORLD_WIDTH) / 2),
-        Math.floor((Number(state.worldH) || WORLD_HEIGHT) / 2)
+        Math.floor((Number(state.worldH) || WORLD_HEIGHT) / 2),
+        TYPE.KEEP
     );
     const cx = center.cx, cy = center.cy;
 
@@ -238,15 +233,15 @@ export function initStartingKingdom() {
     // Houses and production buildings use the same dry footprint search as
     // the later additions. A coastal keep sits near the shore, so a fixed
     // offset that landed in the sea used to leave a house or farm afloat.
-    const h1 = placeExtra(TYPE.HOUSE, -5, -3) || spawnEntity(cx - 5, cy - 3, TYPE.HOUSE);
-    const h2 = placeExtra(TYPE.HOUSE, 6, -6) || spawnEntity(cx + 6, cy - 6, TYPE.HOUSE);
-    const h3 = placeExtra(TYPE.HOUSE, -3, 7) || spawnEntity(cx - 3, cy + 7, TYPE.HOUSE);
+    const h1 = placeExtra(TYPE.HOUSE, -5, -3);
+    const h2 = placeExtra(TYPE.HOUSE, 6, -6);
+    const h3 = placeExtra(TYPE.HOUSE, -3, 7);
 
     // Production buildings
-    const farm1 = placeExtra(TYPE.FARM, 8, 4) || spawnEntity(cx + 8, cy + 4, TYPE.FARM);
-    const farm2 = placeExtra(TYPE.FARM, 9, 5) || spawnEntity(cx + 9, cy + 5, TYPE.FARM);
-    const goldmine = placeExtra(TYPE.GOLDMINE, 12, -10) || spawnEntity(cx + 12, cy - 10, TYPE.GOLDMINE);
-    const temple = placeExtra(TYPE.TEMPLE, -10, 2) || spawnEntity(cx - 10, cy + 2, TYPE.TEMPLE);
+    const farm1 = placeExtra(TYPE.FARM, 8, 4);
+    const farm2 = placeExtra(TYPE.FARM, 9, 5);
+    const goldmine = placeExtra(TYPE.GOLDMINE, 12, -10);
+    const temple = placeExtra(TYPE.TEMPLE, -10, 2);
     // The opening realm already keeps a wayside shrine and a court of law. They
     // are complete structures, but clergy and judges remain paid appointments
     // the crown must make; the shrine is a real branch of the temple, not a

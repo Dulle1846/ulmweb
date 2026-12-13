@@ -1160,8 +1160,10 @@ body.reduce-interface-motion .tab-button{transition:none;animation:none}
     min-height:0;
     /* The fixed picker follows vh immediately. svh can keep the previous
        viewport for a frame after an emulated resize and leave the map under
-       the sheet, so this temporary map height uses vh. */
-    height:clamp(100px,calc(100vh - 495px),373px);
+       the sheet, so this temporary map height uses vh. Do not keep a 100px
+       floor on short phones: 390x568 needs the map above the 92px picker, and
+       a floor would put the canvas underneath it again. */
+    height:clamp(0px,calc(100vh - 495px),373px);
   }
 }
 

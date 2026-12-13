@@ -244,17 +244,21 @@ export function drawTabletopFinish(ctx, canvas, camera, zoom) {
     // beige. The plate stops before the rooftop handoff.
     // While a zoom or pan is still serving the previous raster, the plate is
     // stretched over a stale layer and turns the whole map into a pale sheet.
-    // Show the atlas only once the terrain layer is back at its settled
-    // identity transform; the prior raster then reads as itself until the
-    // sharp low-zoom layer is ready.
+    // The one exception is a hidden terrain layer while a resized surface is
+    // rebuilt: the plate is the complete fallback then, so the player never
+    // sees the dark cold-build fill through the gap.
+    const terrainHidden = state.terrainCanvasEl?.style?.opacity === "0";
     const terrainTransform = String(state.terrainCanvasEl?.style?.transform || "").trim();
     const terrainSettled = state.mapPanning !== true
-        && (!terrainTransform || terrainTransform === "translate(0px, 0px) scale(1)");
+        && (terrainHidden || !terrainTransform || terrainTransform === "translate(0px, 0px) scale(1)");
     const plateAllowed = terrainSettled
-        && (Number(state.renderScale) || 1) >= PLATE_MIN_RENDER_SCALE && zoom < PLATE_MAX_ZOOM;
+        && (Number(state.renderScale) || 1) >= PLATE_MIN_RENDER_SCALE
+        && (terrainHidden || zoom < PLATE_MAX_ZOOM);
     const tc = state.terrainCanvas;
     const finish = plateAllowed ? ensurePlate() : null;
-    const plateAlpha = Math.max(0, Math.min(1, (PLATE_MAX_ZOOM - zoom) / PLATE_FADE_SPAN));
+    const plateAlpha = terrainHidden
+        ? 1
+        : Math.max(0, Math.min(1, (PLATE_MAX_ZOOM - zoom) / PLATE_FADE_SPAN));
 
     // In the Canvas path the baked terrain is already a cached DOM layer
     // below the game canvas. Put the plate on its own compositor layer
@@ -267,14 +271,14 @@ export function drawTabletopFinish(ctx, canvas, camera, zoom) {
     // mountains. Frontier keeps the CSS paper tint and the live object kit.
     const legacyView = legacyPlateView(camera, canvas, zoom);
     if (finish && plateAlpha > 0.01 && legacyView && state.terrainMode === "canvas"
-        && state.terrainCanvasEl && state.terrainCanvasEl.style.opacity !== "0") {
+        && state.terrainCanvasEl) {
         const layer = ensurePlateLayer(finish);
         if (layer) {
             const terrain = state.terrainCanvasEl;
             layer.style.display = "block";
-            layer.style.opacity = String(plateAlpha * PLATE_OPACITY);
-            layer.style.transform = terrain.style.transform || "none";
-            layer.style.transformOrigin = terrain.style.transformOrigin || "0 0";
+            layer.style.opacity = String(terrainHidden ? 1 : plateAlpha * PLATE_OPACITY);
+            layer.style.transform = terrainHidden ? "none" : (terrain.style.transform || "none");
+            layer.style.transformOrigin = terrainHidden ? "0 0" : (terrain.style.transformOrigin || "0 0");
             plateDraws += 1;
             finishDraws += 1;
             return true;
@@ -319,7 +323,7 @@ export function drawTabletopFinish(ctx, canvas, camera, zoom) {
         // canvas is the single most expensive part of the finish. The plate is
         // already translucent, so the terrain still reads through it.
         ctx.globalCompositeOperation = "source-over";
-        ctx.globalAlpha = plateAlpha * PLATE_OPACITY;
+        ctx.globalAlpha = terrainHidden ? 1 : plateAlpha * PLATE_OPACITY;
         ctx.drawImage(finish, sx, sy, sw, sh, dx, dy, dw, dh);
         ctx.globalAlpha = 1;
         plateDraws += 1;
