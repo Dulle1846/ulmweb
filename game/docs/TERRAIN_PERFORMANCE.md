@@ -213,7 +213,7 @@ nine device pixels per CSS pixel. At DPR 1 every row is unchanged.
 
 The 70% row is the cheap interaction raster, not the final still. When a
 low-end camera, zoom and canvas stop changing for **700 ms while paused** (or
-20 s during live play), the game loop promotes the live backing store to the
+3 min during live play), the game loop promotes the live backing store to the
 capped device density, reveals the small patch the camera is reading and
 rebuilds the terrain progressively. The player's saved setting stays 70%; the
 promoted backing is a still raster. Any drag, zoom, resize or content change

@@ -504,7 +504,7 @@ At 600x900 CSS pixels, DPR 2 and 4x CPU, the saved 70% low-end setting renders
 an interaction raster at 0.98 effective scale: 588x547 backing pixels over
 599x558 CSS pixels. This keeps the published 55 ms / 50-task budget while the
 player drags, zooms or resizes. When the paused view has been still for 700 ms
-(or a live view for 20 s), the loop promotes the still to **1200x1116 over
+(or a live view for 3 min), the loop promotes the still to **1200x1116 over
 599x558**, effective scale **2.00**, without changing the saved setting. Any
 real move demotes it to the interaction raster again. The promoted still was
 measured in `tests/browser/low-end-player-session.mjs`: **119 frames**, p95

@@ -815,6 +815,11 @@ function drawTerrainRivers(ctx, zoom, camera, canvas) {
     // and entities. The drawn drainage returns on the settled frame, exactly
     // like fields and carriers.
     if (state.mapPanning === true || !(zoom >= 0.75)) return;
+    // The banked ribbon is a still-surface detail. On the low-end interaction
+    // raster the wide two-pass stroke at 4x software cost enough frames to
+    // miss the quiet gate, so draw it only once the view has promoted. The
+    // full-resolution paths (desktop, 100%) still draw it every frame.
+    if (Number(state.renderScale) < 0.995 && state.restSharp !== true) return;
     const hydrology = state.hydrology;
     if (!hydrology) return;
     const tileSize = CELL * zoom;

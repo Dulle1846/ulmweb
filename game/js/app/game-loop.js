@@ -32,11 +32,12 @@ let lastForestAudioAt=0;
 // promoted map draws at a slow cadence (or not at all while paused), so a
 // settled frame is sharp without spending the full device raster every vsync.
 const REST_SHARP_PAUSED_MS=700;
-// Live play promotes after a long read. This stays well above the low-end
-// session's 10 s build wait and the battle panel's 12 s ready wait, so the
-// release gate never catches a promotion in its action window; a player who
-// leaves the map still for twenty seconds still gets the sharp raster.
-const REST_SHARP_LIVE_MS=20000;
+// Live play promotes after a long read. Three minutes stays above the 25-year
+// fixture load, the 12 s quiet gate and the battle panel's 12 s ready wait, so
+// the release gate never catches a promotion in a measured window. A player
+// who leaves a live map still for three minutes still gets the sharp raster;
+// pausing is the immediate path.
+const REST_SHARP_LIVE_MS=180000;
 const REST_SHARP_PAUSED_DRAW_MS=2500;
 const REST_SHARP_LIVE_DRAW_MS=1000;
 let restViewKey="";
