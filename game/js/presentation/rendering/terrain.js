@@ -1,9 +1,12 @@
 // ═══════════════════════════════════════════════════════════════
 //  TERRAIN RENDERING — baked ground, living detail
 // ═══════════════════════════════════════════════════════════════
+const NOOP_PHASE = () => {};
 
 import { WORLD_W, WORLD_H, CELL } from '../../core/config.js';
 import { state } from '../../core/state.js';
+import { isWeakPan } from '../weak-pan.js';
+import { paintPanDetailWithinBudget } from './pan-detail-budget.js';
 import { drawSpecialBiomeOverlay } from './special-biome-render.js';
 import { windMultiplierFor } from './wind.js';
 import { getHeightAt, getMoistureAt, getTemperatureAt, isExploredAt, worldWidth, worldHeight } from '../../world/world.js';
@@ -291,17 +294,25 @@ export function drawTerrain(ctx) {
     const zoom = state.zoom;
     const cam = state.camera;
     const canvas = state.canvas;
-    const weakPan = state.mapPanning === true && (Number(state.renderScale) || 1) < 0.85;
-    // The low-end proof reads named terrain passes. This is a diagnostic only:
-    // no extra work runs when the probe is off.
+    const weakPan = isWeakPan();
+    // Named pass timing is off by default. The proof turns it on through the
+    // shipped performance probe; a pass over 40 ms is logged with its owner so
+    // a slow draw is never left as an unexplained total.
+    const previousPhases = state.lastTerrainPhases;
+    if (previousPhases) {
+        const total = Object.values(previousPhases).reduce((sum, value) => sum + (Number(value) || 0), 0);
+        if (total > 40) console.log("TERRAIN_SLOW", Math.round(total), JSON.stringify(previousPhases));
+    }
     const terrainProbe = state.performanceProbe?.breakdown ? {} : null;
     state.lastTerrainPhases = terrainProbe;
     let terrainMark = terrainProbe ? performance.now() : 0;
     const terrainPhase = name => {
         if (!terrainProbe) return;
         const now = performance.now();
-        terrainProbe[name] = Math.round((now - terrainMark) * 10) / 10;
+        const ms = now - terrainMark;
+        terrainProbe[name] = Math.round(ms * 10) / 10;
         terrainMark = now;
+        if (ms > 40) console.log("TERRAIN_PHASE", name, Math.round(ms));
     };
     const mode = state.terrainRenderer === "canvas"
         ? "canvas"
@@ -333,13 +344,13 @@ export function drawTerrain(ctx) {
         if (!weakPan) {
             drawGrasslandWindOverlay(ctx, zoom, cam, canvas);
             drawSpecialBiomeOverlay(ctx, zoom, cam, canvas);
-            drawBiomeIdentityOverlay(ctx, zoom, cam, canvas);
-            // The rare face is a named landscape, not a wash under the ordinary
-            // biome identity. It is painted last and fog is re-asserted above
-            // it, so an undiscovered wonder never shines through the map.
-            if (drawFrontierRareAccents(ctx, zoom, cam, canvas)) {
-                drawFrontierFog(ctx, zoom, cam, canvas);
-            }
+        }
+        // Identity and rare faces stay on screen while the map moves. Their
+        // anchors, haze sprite and chunk keys are cached; hiding them here made
+        // the player see landmarks pop out at the first key and back at rest.
+        state.lastBiomeIdentityVisible = drawBiomeIdentityOverlay(ctx, zoom, cam, canvas);
+        if (drawFrontierRareAccents(ctx, zoom, cam, canvas)) {
+            drawFrontierFog(ctx, zoom, cam, canvas);
         }
         return;
     }
@@ -381,10 +392,10 @@ export function drawTerrain(ctx) {
         if (!weakPan) {
             drawGrasslandWindOverlay(ctx, zoom, cam, canvas);
             drawSpecialBiomeOverlay(ctx, zoom, cam, canvas);
-            drawBiomeIdentityOverlay(ctx, zoom, cam, canvas);
-            if (drawFrontierRareAccents(ctx, zoom, cam, canvas)) {
-                drawFrontierFog(ctx, zoom, cam, canvas);
-            }
+        }
+        state.lastBiomeIdentityVisible = drawBiomeIdentityOverlay(ctx, zoom, cam, canvas);
+        if (drawFrontierRareAccents(ctx, zoom, cam, canvas)) {
+            drawFrontierFog(ctx, zoom, cam, canvas);
         }
         return;
     }
@@ -398,12 +409,10 @@ export function drawTerrain(ctx) {
     }
     drawFogOfWar(ctx, zoom, cam, canvas);
     if (viewsFrontier) drawFrontierFog(ctx, zoom, cam, canvas);
-    if (!weakPan) {
-        drawSpecialBiomeOverlay(ctx, zoom, cam, canvas);
-        drawBiomeIdentityOverlay(ctx, zoom, cam, canvas);
-        if (viewsFrontier && drawFrontierRareAccents(ctx, zoom, cam, canvas)) {
-            drawFrontierFog(ctx, zoom, cam, canvas);
-        }
+    if (!weakPan) drawSpecialBiomeOverlay(ctx, zoom, cam, canvas);
+    state.lastBiomeIdentityVisible = drawBiomeIdentityOverlay(ctx, zoom, cam, canvas);
+    if (viewsFrontier && drawFrontierRareAccents(ctx, zoom, cam, canvas)) {
+        drawFrontierFog(ctx, zoom, cam, canvas);
     }
 }
 
@@ -659,6 +668,9 @@ let detailStageCtx = null;
 let gapCanvas = null;
 let gapCtx = null;
 let gapKey = "";
+// The old full-viewport cold underlay was removed: detailCanvas is never
+// cleared after its first build, so that branch was unreachable in every
+// proof run (gapBake.count stayed 0). No full-surface bake remains here.
 // A quarter-size copy of the old detail raster used to fill the thin strips a
 // moving layer leaves uncovered. Sampling four crops from the full 1200x1800
 // surface still cost hundreds of milliseconds on the 4x software profile;
@@ -671,8 +683,8 @@ let gapDetailState = null;
 // transformed layer. The centre is covered by that layer; only the uncovered
 // strips show the approximation until the settled rebuild swaps in the real
 // raster. A full-view drawImage is far cheaper than re-baking the ground.
-function paintGapDetail(ctx, canvas) {
-    if (!detailCanvas || !detailCanvas.width || !detailCanvas.height) return false;
+function ensureGapDetail() {
+    if (!detailCanvas || !detailCanvas.width || !detailCanvas.height) return null;
     if (!gapDetailCanvas || gapDetailState !== detailState) {
         gapDetailCanvas = document.createElement("canvas");
         gapDetailCanvas.width = Math.max(1, Math.round(detailCanvas.width / 4));
@@ -683,9 +695,29 @@ function paintGapDetail(ctx, canvas) {
         }
         gapDetailState = detailState;
     }
-    if (!gapDetailCtx) return false;
-    ctx.drawImage(gapDetailCanvas, 0, 0, canvas.width, canvas.height);
+    return gapDetailCtx ? gapDetailCanvas : null;
+}
+function paintGapDetail(ctx, canvas) {
+    const copy = ensureGapDetail();
+    if (!copy) return false;
+    ctx.drawImage(copy, 0, 0, canvas.width, canvas.height);
     return true;
+}
+// The DOM detail layer is hidden during a weak pan so the software compositor
+// does not raster a 600x900 masked layer every key step. The quarter-size copy
+// is cheap and still carries forest ground, canopy and biome colour. Draw it at
+// the old raster's transformed position, so the visible detail moves with the
+// camera instead of popping out until the settled rebuild.
+function paintPanDetailCopy(ctx, transform, canvas) {
+    const copy = ensureGapDetail();
+    if (!copy) return false;
+    const renderScale = Number(state.renderScale) || 1;
+    // transformedLayerRect already converts the layer offset into main-canvas
+    // pixels and uses the canvas width for its size. Dividing it by renderScale
+    // again put the copy half a viewport to the right and left a dark strip.
+    const rect = transformedLayerRect(transform, canvas.width, canvas.height, renderScale);
+    if (rect.width <= 0 || rect.height <= 0) return false;
+    return paintPanDetailWithinBudget(ctx, canvas, copy, rect, detailState);
 }
 const DETAIL_BUILD_SLICE_MS = 3;
 // One slice per frame made a rebuild take many wall-clock frames. That kept
@@ -710,6 +742,7 @@ const DETAIL_COPY_BAND_PX = 64;
 const DETAIL_CONTENT_SETTLE_MS = 500;
 const DETAIL_CONTENT_REFRESH_MS = 12000;
 let observedView = "";
+let observedWidth = 0, observedHeight = 0, observedX = NaN, observedY = NaN, observedZoom = NaN;
 let lastViewChangeAt = 0;
 let lastContentKey = null;
 let lastContentChangeAt = 0;
@@ -840,6 +873,10 @@ function detailWorldKey() {
     return worldKeyCache.key;
 }
 
+const contentKeyCache = {
+    world: '', day: NaN, hour: NaN, explored: NaN, frontier: NaN, terrain: NaN,
+    roads: NaN, buildings: NaN, year: NaN, value: '',
+};
 function detailContentKey() {
     if (frozenDetailKey !== null) return frozenDetailKey;
     const day = Number.isFinite(Number(state.dayOfYear))
@@ -852,32 +889,50 @@ function detailContentKey() {
     // building/road revision still refreshes immediately once the view settles.
     const dayBucket = state.terrainMode === "canvas" ? 40 : 8;
     const hour = Number.isFinite(Number(state.timeOfDay)) ? Number(state.timeOfDay) : 12;
-    return [
-        detailWorldKey(),
-        Math.floor(day / dayBucket),
+    const world = detailWorldKey();
+    const dayKey = Math.floor(day / dayBucket);
+    const hourKey = Math.round(hour * 4) / 4;
+    const explored = Number(state.exploredRevision) || 0;
+    const frontier = Number(state.frontierRevision) || 0;
+    const terrain = Number(state.terrainCacheRevision) || 0;
+    const roads = Number(state.roads?.revision) || 0;
+    const buildings = Number(state.buildingCollisionVersion) || 0;
+    const year = Math.max(1, Math.floor(Number(state.year) || 1));
+    const cache = contentKeyCache;
+    if (cache.world === world && cache.day === dayKey && cache.hour === hourKey
+        && cache.explored === explored && cache.frontier === frontier
+        && cache.terrain === terrain && cache.roads === roads
+        && cache.buildings === buildings && cache.year === year) return cache.value;
+    cache.world = world; cache.day = dayKey; cache.hour = hourKey;
+    cache.explored = explored; cache.frontier = frontier; cache.terrain = terrain;
+    cache.roads = roads; cache.buildings = buildings; cache.year = year;
+    cache.value = [
+        world,
+        dayKey,
         // The time-of-day control is manual, not a running clock, and it moves
         // in quarter-hour steps. Quantise to that same step so moving the sun
         // immediately re-bakes the canopy shade instead of leaving the woods
         // in the previous two-hour bucket while the rooftops already moved.
         // The rebuild is still settled-only and sliced across frames, so a
         // drag cannot turn into one long task.
-        Math.round(hour * 4) / 4,
-        Number(state.exploredRevision) || 0,
+        hourKey,
+        explored,
         // Frontier survey writes the sparse Map, not the legacy arrays.
-        Number(state.frontierRevision) || 0,
-        Number(state.terrainCacheRevision) || 0,
+        frontier,
+        terrain,
         // Raw forestVisualRevision changes almost every simulation step while
         // trees grow. The day bucket above already carries that slow visual
         // change; including the raw revision here defeated every cache policy
         // and rebuilt the whole viewport on the maximum-age timer.
-        Number(state.roads?.revision) || 0,
-        Number(state.buildingCollisionVersion) || 0,
+        roads,
+        buildings,
         // Entity count is not a terrain input. Living units, particles and
         // caravans change constantly; keying the decoration cache on the raw
         // array length rebuilt the whole raster many times per second on a
         // low-end device. Buildings and roads already bump their own revisions.
-        Math.max(1, Math.floor(Number(state.year) || 1)),
+        year,
     ].join("|");
+    return cache.value;
 }
 
 function beginDetailBuild(zoom, cam, canvas, key, worldKey, surfaceCtx = null) {
@@ -1043,6 +1098,10 @@ function finishDetailBuild(surfaceCtx) {
         camX: build.camX, camY: build.camY, renderScale: build.renderScale,
         width: build.width, height: build.height,
     };
+    // Build the quarter-size pan copy now, on the settled frame that owns the
+    // new raster. Building it lazily on the first pan frame moved a 100 ms
+    // downscale into the measured interaction.
+    ensureGapDetail();
     state.terrainDecorationBuildMs = Math.round(build.workMs);
     state.terrainBuildThisFrame = finishMs;
     state.terrainCacheMisses = (Number(state.terrainCacheMisses) || 0) + 1;
@@ -1062,14 +1121,19 @@ function advanceDetailBuild(surfaceCtx, canvas) {
     const build = detailBuild;
     if (!build) return false;
     const stepStart = performance.now();
+    // A paused realm draws at 30 FPS. The normal 3 ms budget then needs more
+    // than ten seconds for a full raster, so a paused inspection kept a stale
+    // or quarter-size map on screen. Spend a larger slice while paused: the
+    // player is reading the map, and the rebuild must finish in a few frames.
+    const frameBudget = state.isPaused ? 12 : 6;
     let done = false;
     // Process at most one hard frame budget. Each slice still stops at a tile
     // boundary, so a single expensive tile can never split its canvas state.
-    while (!done && performance.now() - stepStart < DETAIL_BUILD_FRAME_MS) {
+    while (!done && performance.now() - stepStart < frameBudget) {
         const sliceStart = performance.now();
         const sliceDeadline = Math.min(
             sliceStart + DETAIL_BUILD_SLICE_MS,
-            stepStart + DETAIL_BUILD_FRAME_MS
+            stepStart + frameBudget
         );
         if (!build.baseDone) {
             const nextY = Math.min(build.height, build.baseY + DETAIL_SETUP_BAND_PX);
@@ -1256,15 +1320,26 @@ function advanceOverlayBuild(canvas) {
     return true;
 }
 
+const detailTransformRequest = {
+    previousZoom: 1, previousCameraX: 0, previousCameraY: 0, previousRenderScale: 1,
+    zoom: 1, cameraX: 0, cameraY: 0, renderScale: 1,
+};
+function detailTransformFor(previous, zoom, cam, renderScale) {
+    const request = detailTransformRequest;
+    request.previousZoom = previous.zoom;
+    request.previousCameraX = previous.camX;
+    request.previousCameraY = previous.camY;
+    request.previousRenderScale = previous.renderScale;
+    request.zoom = zoom;
+    request.cameraX = cam.x;
+    request.cameraY = cam.y;
+    request.renderScale = renderScale;
+    return detailLayerTransform(request);
+}
+
 function drawCachedOverlay(ctx, zoom, cam, canvas, renderScale) {
     if (!overlayState) return;
-    const transform = detailLayerTransform({
-        previousZoom: overlayState.zoom,
-        previousCameraX: overlayState.camX,
-        previousCameraY: overlayState.camY,
-        previousRenderScale: overlayState.renderScale,
-        zoom, cameraX: cam.x, cameraY: cam.y, renderScale,
-    });
+    const transform = detailTransformFor(overlayState, zoom, cam, renderScale);
     ctx.drawImage(
         overlayCanvas,
         transform.backingX, transform.backingY,
@@ -1548,7 +1623,7 @@ export function isForestSightVisible(x, y) {
     // per tile. At 480 pan frames that was several megabytes of short-lived
     // objects and the trigger for a 55-92 ms collection. The settled frame
     // restores exact sight before the player reads the map.
-    if (state.mapPanning === true && (Number(state.renderScale) || 1) < 0.85) return true;
+    if (isWeakPan()) return true;
     const tx = Math.floor(Number(x));
     const ty = Math.floor(Number(y));
     const W = worldW();
@@ -1604,15 +1679,29 @@ function forestVisibilitySpriteFor(color, strength) {
 // radial sprite plus four solid edge rectangles: cheap on a low-end GPU and
 // independent of how many trees are in the stand. Open stands return
 // `limited: false` and cost only the profile lookup.
+let lastForestWallProfile = null;
+let lastForestWallKey = "";
 export function drawForestVisibility(ctx, canvas, camera, zoom) {
     if (!ctx || !canvas || !camera) return;
-    // The haze wall samples a new centre tile for every camera step. On a weak
-    // pan that means a full forest stand profile per frame, which allocated
-    // hundreds of kilobytes per leg and helped trigger the measured GC pause.
-    // The cached terrain still covers the view; the settled frame restores the
-    // wall from one profile lookup.
-    if (state.mapPanning === true && (Number(state.renderScale) || 1) < 0.85) return;
-    const profile = forestVisibilityProfile(canvas, camera, zoom);
+    // The wall belongs to the settled view. During a weak pan the detail layer
+    // already shows the moving fallback, and reusing the previous stand profile
+    // painted a dark wall over open ground the camera had just entered. Skip
+    // the wall for the short move; the exact profile returns on the next rest.
+    if (isWeakPan()) return;
+    const key = `${Math.round(Number(camera.x) || 0)}:${Math.round(Number(camera.y) || 0)}`
+        + `:${Number(zoom) || 0}:${canvas.width}x${canvas.height}`
+        + `:${state.season || ""}:${Math.floor(Number(state.day) || 0)}`;
+    let profile;
+    if (lastForestWallProfile && lastForestWallKey === key) {
+        profile = lastForestWallProfile;
+    } else {
+        profile = forestVisibilityProfile(canvas, camera, zoom);
+        // Cache an open result too. Only caching a limited wall reran the whole
+        // stand and dynamics query on every open-ground frame; that query was
+        // the largest remaining allocation in the profile.
+        lastForestWallProfile = profile;
+        lastForestWallKey = key;
+    }
     if (!profile?.limited || profile.strength <= 0.01) return;
     const width = canvas.width;
     const height = canvas.height;
@@ -1657,13 +1746,7 @@ function drawPreviousDetailLayer(ctx, zoom, cam, canvas) {
     // Trees and ground detail are world objects, so the whole layer can be
     // translated and scaled without losing any of them. Newly exposed strips
     // are filled with the cheap baked surface until the settled rebuild.
-    const transform = detailLayerTransform({
-        previousZoom: detailState.zoom,
-        previousCameraX: detailState.camX,
-        previousCameraY: detailState.camY,
-        previousRenderScale: detailState.renderScale,
-        zoom, cameraX: cam.x, cameraY: cam.y, renderScale,
-    });
+    const transform = detailTransformFor(detailState, zoom, cam, renderScale);
     // A stationary camera produces the same transform every frame. Reassigning
     // it anyway marks the large terrain layer dirty and forces a compositor
     // commit on software renderers. Only write when the composited value
@@ -1690,9 +1773,23 @@ function drawPreviousDetailLayer(ctx, zoom, cam, canvas) {
         // baked strip begins. Feather that edge so a pan does not draw a
         // straight seam across the wood; the mask is removed once the layer is
         // settled at identity.
-        setDetailEdgeMask(surface,
+        // The layer is fully transparent during a moving pan. A mask on a
+        // hidden 600x900 layer still costs the software compositor a masked
+        // raster pass and was the source of late render-start frames. Apply
+        // the feather only when the layer will actually be seen.
+        setDetailEdgeMask(surface, state.mapPanning !== true && (
             Math.abs(transform.x) > 1e-6 || Math.abs(transform.y) > 1e-6
-            || Math.abs(transform.scale - 1) > 1e-6);
+            || Math.abs(transform.scale - 1) > 1e-6));
+    }
+    if (state.mapPanning === true) {
+        // Only the legacy core has no frontier underlay under the hidden DOM
+        // detail layer. Everywhere else the baked ground already carries the
+        // terrain, and painting the quarter copy there added a 20 ms draw to
+        // frames that did not need it.
+        const tileX = cam.x / Math.max(0.0001, CELL * zoom);
+        const tileY = cam.y / Math.max(0.0001, CELL * zoom);
+        if (tileX < 170 && tileY < 260
+            && paintPanDetailCopy(ctx, transform, canvas)) return true;
     }
     drawDetailLayerGaps(ctx, zoom, cam, canvas, transform);
     state.terrainCacheHits = (Number(state.terrainCacheHits) || 0) + 1;
@@ -1710,13 +1807,15 @@ function drawCachedDecorations(ctx, zoom, cam, canvas) {
     if (!surfaceCtx) return false;
 
     const now = performance.now();
-    const signature = [
-        canvas.width, canvas.height,
-        Math.round(cam.x * 10), Math.round(cam.y * 10),
-        Math.round(zoom * 100000),
-    ].join(":");
-    if (signature !== observedView) {
-        observedView = signature;
+    // Compare scalars. The colon-joined signature allocated a string on every
+    // pan frame just to answer "did the view move?".
+    const viewX = Math.round(cam.x * 10), viewY = Math.round(cam.y * 10);
+    const viewZoom = Math.round(zoom * 100000);
+    if (observedWidth !== canvas.width || observedHeight !== canvas.height
+        || observedX !== viewX || observedY !== viewY || observedZoom !== viewZoom) {
+        observedWidth = canvas.width; observedHeight = canvas.height;
+        observedX = viewX; observedY = viewY; observedZoom = viewZoom;
+        observedView = "";
         lastViewChangeAt = now;
     }
     const settled = now - lastViewChangeAt >= DETAIL_SETTLE_MS;
@@ -1729,12 +1828,11 @@ function drawCachedDecorations(ctx, zoom, cam, canvas) {
     const worldKey = detailWorldKey();
     const renderScale = Number(state.renderScale) || 1;
 
-    // A paused player is inspecting the map, not advancing the realm. Keep the
-    // existing detail raster transformed for the new camera or zoom; starting
-    // a full decoration rebuild here turned one zoom click into seconds of
-    // 60-130 ms frames on the 4x phone profile. The rebuild resumes when the
-    // realm does, and the old raster still shows every tree and shore.
-    if (state.isPaused && detailState) return drawPreviousDetailLayer(ctx, zoom, cam, canvas);
+    // A paused player is inspecting the map, so the paused view must become
+    // exact. The old shortcut kept a stale raster (or its quarter-size copy)
+    // on screen until the realm resumed, which made the map look soft and
+    // misplaced after a zoom. The rebuild is sliced, so it stays inside the
+    // frame budget while the realm is paused.
     // Keyboard and pointer pans share the same moving-camera window. Do not
     // start a sliced rebuild while the view is moving: a long frame can look
     // "settled" to a time-only test, and the finish composite then lands in the
@@ -1873,13 +1971,14 @@ function drawDetailLayerGaps(ctx, zoom, cam, canvas, transform) {
     // A completed old raster always covers the transition. Blit its quarter-
     // size copy before the rectangle checks so a camera jump cannot expose an
     // empty canvas even when the old layer is completely off-screen.
-    if (detailBuild && detailCanvas
-        && (coverage < 0.25 || rect.width <= 0 || rect.height <= 0)
-        && paintGapDetail(ctx, canvas)) return;
-    const lowCoverage = Boolean(detailBuild) && !detailCanvas
+    // A camera jump leaves too little of the old raster to cover the view.
+    // The old quarter-size copy filled the gap with a blurred full-screen
+    // texture. Hide that stale layer and paint the sharp baked ground and fog
+    // edge-to-edge until the sliced rebuild becomes visible.
+    const lowCoverage = Boolean(detailBuild)
         && (coverage < 0.25 || rect.width <= 0 || rect.height <= 0);
-    if (lowCoverage && paintGapDetail(ctx, canvas)) return;
     if (lowCoverage) {
+        setTerrainLayerVisible(state.terrainCanvasEl, false);
         const signature = [
             canvas.width, canvas.height,
             Math.round(zoom * 100000),
@@ -1956,15 +2055,6 @@ function drawDetailLayerGaps(ctx, zoom, cam, canvas, transform) {
             drawStrip(0, innerY, innerX, innerBottom - innerY);
             drawStrip(innerRight, innerY, canvas.width - innerRight, innerBottom - innerY);
         }
-    } else {
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(0, 0, canvas.width, canvas.height);
-        ctx.rect(innerX, innerY, innerRight - innerX, innerBottom - innerY);
-        ctx.clip("evenodd");
-        drawBakedGround(ctx, zoom, cam, canvas);
-        drawFogOfWar(ctx, zoom, cam, canvas);
-        ctx.restore();
     }
 }
 

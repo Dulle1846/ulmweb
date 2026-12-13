@@ -10,6 +10,7 @@
     "test:e2e:setup": "node tests/browser/setup-e2e.mjs",
     "test:e2e": "node tests/browser/run-e2e.mjs",
     "test:frontier-legacy": "node tests/browser/frontier-legacy-bake-negative.mjs",
+    "proof:ablation": "GITHUB_SHA=$(git rev-parse HEAD) node tests/browser/frontier-pan-ablation.mjs",
     "test:keyboard": "node tests/browser/keyboard-accessibility.mjs",
     "test:endurance": "node tests/browser/endurance-60y.mjs",
     "test:endurance:smoke": "ENDURANCE_YEARS=20 node tests/browser/endurance-60y.mjs",

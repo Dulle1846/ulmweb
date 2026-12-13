@@ -59,26 +59,35 @@ test("the phase boundary does not switch the overlay shape", () => {
             `the gradient strength jumped at ${boundary}: ${before.gradientStrength} -> ${after.gradientStrength}`);
     }
     const calls = [];
+    const modes = [];
     let gradients = 0;
     const ctx = {
+        fillStyle: "",
         save() {}, restore() {},
         createLinearGradient() {
             gradients += 1;
             return { addColorStop(offset, colour) { calls.push([offset, colour]); } };
         },
-        fillRect() {},
+        fillRect() { modes.push(typeof ctx.fillStyle === "string" ? "flat" : "gradient"); },
     };
     const canvas = { width: 800, height: 600 };
     for (const hour of [5.4, 5.5, 18.5, 18.6]) {
         assert.equal(drawDaylightOverlay(ctx, canvas, hour, "summer"), true);
     }
-    assert.equal(gradients, 4, "every twilight frame must use the same gradient mode");
-    assert.ok(calls.length >= 12, "the overlay must emit its three gradient stops");
+    // The gradient object is cached between frames whose opacity and strength
+    // fall in the same sub-pixel bucket, so count the mode actually painted,
+    // not the number of objects created.
+    assert.deepEqual(modes, ["gradient", "gradient", "gradient", "gradient"],
+        "every twilight frame must use the same gradient mode");
+    assert.ok(gradients >= 1, "the overlay must create a gradient for the twilight shape");
+    assert.ok(calls.length >= 3, "the overlay must emit its three gradient stops");
     // Deep night has zero gradient strength; a flat fill is pixel-identical to
     // the converged gradient and avoids a screen-gradient allocation per frame.
     assert.equal(daylightState(23, "summer").gradientStrength, 0);
+    const beforeNight = gradients;
     assert.equal(drawDaylightOverlay(ctx, canvas, 23, "summer"), true);
-    assert.equal(gradients, 4, "deep night must not allocate another gradient");
+    assert.equal(modes.at(-1), "flat", "deep night must paint the flat veil");
+    assert.equal(gradients, beforeNight, "deep night must not allocate another gradient");
 });
 
 test("time of day wraps deterministically", () => {

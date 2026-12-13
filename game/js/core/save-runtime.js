@@ -203,7 +203,7 @@ function serializeEntity(entity, indexByEntity) {
     };
 }
 
-export function createSaveSnapshot() {
+function createSaveSnapshotBody() {
     // A save can arrive during the few frames of annual maintenance. Complete
     // that tick first so the snapshot never contains a half-applied year.
     finishAnnualMaintenanceForSave();
@@ -321,6 +321,15 @@ export function createSaveSnapshot() {
 // Runs the same preflight as a local load. The input may be a legacy schema;
 // `migrateSaveSnapshot` mutates a copy supplied by the caller, so callers that
 // need to keep the original must clone it first.
+export function createSaveSnapshot() {
+    const started = performance.now();
+    try {
+        return createSaveSnapshotBody();
+    } finally {
+        state.lastSaveBakeMs = Math.round((performance.now() - started) * 10) / 10;
+    }
+}
+
 export function prepareSaveSnapshot(snapshot) {
     const prepared = normalizeSaveSnapshot(migrateSaveSnapshot(snapshot));
     validateSaveSnapshot(prepared);

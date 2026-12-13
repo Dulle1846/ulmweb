@@ -11,7 +11,7 @@
   "renderer": "Canvas2D",
   "rendererMode": "canvas",
   "maxTextureSize": 0,
-  "generatedAt": "2026-11-21T16:27:45.182Z",
+  "generatedAt": "2026-12-12T23:57:39.291Z",
   "seasons": [
     {
       "key": "spring",
@@ -113,11 +113,11 @@
   ],
   "transitionNote": "Autumn to spring at district zoom (0.30×); one frame every 15–30 days across the darkest and the greenest month.",
   "treeFocus": {
-    "x": 86,
-    "y": 116,
-    "score": 102.47632995095866,
+    "x": 80,
+    "y": 35,
+    "score": 102.70888066881004,
     "type": "ancient",
-    "treeChance": 0.6987632995095866,
+    "treeChance": 0.7010888066881005,
     "ageScale": 1.26
   },
   "treeDays": [

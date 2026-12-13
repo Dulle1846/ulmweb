@@ -12,6 +12,7 @@
 import { state } from '../../core/state.js';
 import { seasonalState } from '../../world/season.js';
 import { forestParticleScale } from '../../systems/forest-presentation.js';
+import { isWeakPan } from '../weak-pan.js';
 
 const SNOW_COUNT = 170;
 const RAIN_COUNT = 160;
@@ -132,8 +133,18 @@ export function drawWeatherOverlay(ctx, canvas, time = performance.now() / 1000)
     // The reduced-particle setting is shared with the forest pass, so weather
     // and leaf motes never disagree about how heavy the screen should be.
     const particleScale = forestParticleScale();
-    const snowCount = Math.max(28, Math.round(SNOW_COUNT * particleScale));
-    const rainCount = Math.max(24, Math.round(RAIN_COUNT * particleScale));
+    // The weak profile still leaves 96 rain streaks at 0.6 scale. Batched into
+    // 26 alpha strokes, that is a large software rasterisation job on the
+    // 2x-DPR canvas; it cost a 38-41 ms map draw on autumn-rain pan legs. The
+    // pan path halves the streak count, which keeps the weather legible and
+    // keeps the moving frame inside the weak-device budget.
+    // 48 streaks still produced 100 ms software-raster stalls on rainy pan
+    // legs while the draw ledger read under 3 ms: the raster lands in the
+    // compositor, after the script. Sixteen streaks keep the weather readable
+    // and stay inside the weak-device frame budget.
+    const panCap = isWeakPan() ? 16 : Infinity;
+    const snowCount = Math.min(panCap, Math.max(28, Math.round(SNOW_COUNT * particleScale)));
+    const rainCount = Math.min(panCap, Math.max(24, Math.round(RAIN_COUNT * particleScale)));
     ctx.save();
     if (kind === 'snow') {
         // A faint cold veil makes the whole layout read as a snowy day.

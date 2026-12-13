@@ -238,6 +238,8 @@ export function visibleTileBounds({
 // `backingX/backingY/backingScale` are the same transform in backing pixels and
 // are used when the old layer is copied onto a canvas rather than positioned in
 // CSS (the WebGL decoration overlay).
+const transformCache = { value: null };
+let rectCache = null;
 export function detailLayerTransform({
     previousZoom, previousCameraX, previousCameraY, previousRenderScale = 1,
     zoom, cameraX, cameraY, renderScale = 1,
@@ -251,24 +253,39 @@ export function detailLayerTransform({
     const oldScale = Math.max(0.0001, Number(previousRenderScale) || 1);
     const nextScale = Math.max(0.0001, Number(renderScale) || 1);
     const ratio = nextZoom / oldZoom;
-    return {
-        ratio,
-        scale: ratio * oldScale / nextScale,
-        x: (oldCamX * ratio - nextCamX) / nextScale,
-        y: (oldCamY * ratio - nextCamY) / nextScale,
-        backingX: oldCamX * ratio - nextCamX,
-        backingY: oldCamY * ratio - nextCamY,
-        backingScale: ratio,
-    };
+    // A moving camera produces a new transform every frame. Mutate the one
+    // record instead of creating a short-lived object; callers use it before
+    // the next draw and never retain it across frames.
+    const value = transformCache.value || (transformCache.value = {});
+    value.ratio = ratio;
+    value.scale = ratio * oldScale / nextScale;
+    value.x = (oldCamX * ratio - nextCamX) / nextScale;
+    value.y = (oldCamY * ratio - nextCamY) / nextScale;
+    value.backingX = oldCamX * ratio - nextCamX;
+    value.backingY = oldCamY * ratio - nextCamY;
+    value.backingScale = ratio;
+    return value;
 }
 
 export function transformedLayerRect(transform, canvasWidth, canvasHeight, renderScale = 1) {
     const scale = Number(transform?.scale) || 1;
     const backingScale = Math.max(0.0001, Number(renderScale) || 1);
-    return {
-        x: (Number(transform?.x) || 0) * backingScale,
-        y: (Number(transform?.y) || 0) * backingScale,
+    const x = Number(transform?.x) || 0;
+    const y = Number(transform?.y) || 0;
+    // detailLayerTransform() mutates one shared object in place. Keying this
+    // cache on object identity returned the previous camera's rectangle after
+    // the transform changed, which left a stale clip and a blank strip.
+    if (rectCache && rectCache.x === x && rectCache.y === y && rectCache.scale === scale
+        && rectCache.canvasWidth === canvasWidth && rectCache.canvasHeight === canvasHeight
+        && rectCache.renderScale === renderScale) {
+        return rectCache.value;
+    }
+    const value = {
+        x: x * backingScale,
+        y: y * backingScale,
         width: Math.max(0, Number(canvasWidth) || 0) * scale,
         height: Math.max(0, Number(canvasHeight) || 0) * scale,
     };
+    rectCache = { x, y, scale, canvasWidth, canvasHeight, renderScale, value };
+    return value;
 }

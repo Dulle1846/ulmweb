@@ -13,6 +13,7 @@ import {
     BIOME_ATMOSPHERE, BIOME_IDENTITY, BIOME_PLANTS, plantsForBiome
 } from "../../world/biome-generation-data.js";
 import { BIOME_MAP_ORDER } from "../../world/biome-generation.js";
+import { isWorldTile } from "../../world/coordinates.js";
 
 const TAU = Math.PI * 2;
 const MAX_ANCHORS = 36;
@@ -56,11 +57,6 @@ function seasonOfState() {
     return seasonIndexAt(Number(state.dayOfYear) || 1);
 }
 
-function exploredAt(explored, x, y) {
-    if (!explored?.length) return true;
-    return Boolean(explored[Math.floor(x)]?.[Math.floor(y)]);
-}
-
 function biomeKeyAt(map, x, y, fallback = "meadow") {
     if (!map?.ids?.length || !map.width || !map.height) return fallback;
     const stride = Math.max(1, Number(map.stride) || 4);
@@ -73,20 +69,37 @@ function biomeKeyAt(map, x, y, fallback = "meadow") {
 // explored keeps a landmark inside the player's actual knowledge. Each region
 // tries a deterministic ring of offsets and prefers land, so an atlas centre
 // that happens to be a lake does not turn every forest into a drowned tower.
-export function biomeLandmarkAnchors({ regions = [], map = null, explored = null, limit = MAX_ANCHORS } = {}) {
-    const anchors = [];
-    for (const region of regions) {
-        if (!region?.discovered) continue;
+export function biomeLandmarkAnchorFor(region, map = null) {
+    if (!region?.discovered) return null;
         const seed = hashText(region.id || region.name || "region");
         const start = seed % OFFSETS.length;
         let chosen = null;
         for (let attempt = 0; attempt < OFFSETS.length; attempt++) {
             const [ox, oy] = OFFSETS[(start + attempt) % OFFSETS.length];
-            const x = Number(region.centerX) + ox * Number(region.width || 0);
-            const y = Number(region.centerY) + oy * Number(region.height || 0);
+            // The capital's landmark belongs in the player's own district, close
+            // enough to the starting keep to be on screen. Frontier regions keep
+            // the wider ring so the landmark is not hidden under a settlement.
+            const ring = region.capital ? 0.08 : 1;
+            let x = Number(region.centerX) + ox * Number(region.width || 0) * ring;
+            let y = Number(region.centerY) + oy * Number(region.height || 0) * ring;
+            // The capital region's generated centre can sit many tiles from the
+            // starting keep. Anchor that landmark at the keep itself, so the
+            // player's own district always shows its anchor on arrival.
+            if (region.capital) {
+                const keep = state.entities?.find(entity => !entity.dead
+                    && entity.isBuilding?.() && entity.type === 1);
+                if (keep) {
+                    x = Number(keep.x) + 1.5;
+                    y = Number(keep.y) + 1.5;
+                }
+            }
             if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
-            if (x < 0 || y < 0 || x >= (Number(state.worldW) || 176) || y >= (Number(state.worldH) || 176)) continue;
-            if (!exploredAt(explored, x, y)) continue;
+            if (!isWorldTile(Math.floor(x), Math.floor(y))) continue;
+            // Do not require the exact ring tile to be explored. A region is
+            // only in this list when it is discovered, and that discovery is
+            // what the player made. Requiring the offset tile too kept every
+            // capital anchor null, so a discovered district showed no landmark
+            // at all. The discovered flag is the correct visibility gate.
             const biome = biomeKeyAt(map, x, y, region.rawBiome || "meadow");
             const isWater = biome === "water";
             const coastalRegion = ["water", "beach", "swamp"].includes(region.rawBiome);
@@ -102,39 +115,62 @@ export function biomeLandmarkAnchors({ regions = [], map = null, explored = null
             };
             break;
         }
-        if (chosen) anchors.push(chosen);
+        return chosen;
+}
+
+export function biomeLandmarkAnchors({ regions = [], map = null, limit = MAX_ANCHORS } = {}) {
+    const anchors = [];
+    for (const region of regions) {
+        const anchor = biomeLandmarkAnchorFor(region, map);
+        if (anchor) anchors.push(anchor);
         if (anchors.length >= limit) break;
     }
     return anchors;
 }
 
-let anchorCache = { seed: -1, exploredRevision: -1, idsLength: -1, discovered: -1, anchors: [] };
+let anchorCache = { seed: -1, idsLength: -1, byId: new Map(), anchors: [], hasNull: false, retryAt: 0 };
 function anchorsForState() {
     const atlas = state.biomeAtlas;
     if (!atlas?.regions?.length) return [];
     // Compare scalars instead of building a multi-kilobyte key string on every
     // pan frame. The signature string was readable but allocated on every
     // draw and became part of the collection pressure.
-    let discovered = 0;
-    for (const region of atlas.regions) if (region.discovered) discovered++;
     const seed = state.worldSeed;
-    const exploredRevision = state.exploredRevision;
     const idsLength = state.biomeIndexMap?.ids?.length || 0;
-    if (seed !== anchorCache.seed || exploredRevision !== anchorCache.exploredRevision
-        || idsLength !== anchorCache.idsLength || discovered !== anchorCache.discovered) {
-        anchorCache = {
-            seed,
-            exploredRevision,
-            idsLength,
-            discovered,
-            anchors: biomeLandmarkAnchors({
-                regions: atlas.regions,
-                map: state.biomeIndexMap,
-                explored: state.explored,
-                limit: MAX_ANCHORS
-            })
-        };
+    // `exploredRevision` changes on every newly revealed frontier tile, which is
+    // once per pan frame. Rebuilding the whole landmark anchor graph for it (and
+    // even for each newly discovered region) put hundreds of kB into old-space
+    // several times per second. Anchors are now appended once per region; the
+    // steady-state call only walks the atlas and compares booleans.
+    if (seed !== anchorCache.seed || idsLength !== anchorCache.idsLength) {
+        anchorCache = { seed, idsLength, byId: new Map(), anchors: [], hasNull: false, retryAt: 0 };
     }
+    // A region can become discovered before its ring offset is explored. A null
+    // result must not be cached forever, or that landmark never appears when
+    // the fog later lifts. Retrying all pending regions every frame would walk
+    // the atlas; once a second is enough and produces no steady-state garbage.
+    const now = performance.now();
+    if (anchorCache.hasNull && now - anchorCache.retryAt >= 1000) {
+        anchorCache.retryAt = now;
+        for (const [id, anchor] of anchorCache.byId) {
+            if (!anchor) anchorCache.byId.delete(id);
+        }
+    }
+    let hasNull = false;
+    // An indexed loop. `for...of` allocated one iterator per call, and this scan
+    // runs on every drawn frame; the iterator was the largest remaining
+    // short-lived object in the pan profile.
+    const regions = atlas.regions;
+    for (let index = 0; index < regions.length; index++) {
+        const region = regions[index];
+        if (!region?.discovered || anchorCache.byId.has(region.id)) continue;
+        if (anchorCache.anchors.length >= MAX_ANCHORS) break;
+        const anchor = biomeLandmarkAnchorFor(region, state.biomeIndexMap);
+        anchorCache.byId.set(region.id, anchor);
+        if (anchor) anchorCache.anchors.push(anchor);
+        else hasNull = true;
+    }
+    anchorCache.hasNull = hasNull || anchorCache.byId.size > anchorCache.anchors.length;
     return anchorCache.anchors;
 }
 
@@ -162,22 +198,29 @@ function hazeSpriteFor(width, height, biome, season) {
     if (hazeCache.key === key) return hazeCache.sprite;
     const identity = BIOME_IDENTITY[biome] || BIOME_IDENTITY.meadow;
     const air = identity.palette.atmosphere;
+    // A full-viewport canvas sprite is 8.6 MB at 1200x1800. Crossing a biome
+    // edge replaced it, and the abandoned backing store was a large external
+    // allocation in the middle of a pan. The wash has no sharp detail, so a
+    // quarter-size sprite is identical after the single draw-time upscale.
+    const scale = 4;
+    const spriteWidth = Math.max(1, Math.ceil(width / scale));
+    const spriteHeight = Math.max(1, Math.ceil(height / scale));
     const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, width);
-    canvas.height = Math.max(1, height);
+    canvas.width = spriteWidth;
+    canvas.height = spriteHeight;
     const haze = canvas.getContext("2d");
     if (!haze) return null;
-    const radius = Math.max(width, height) * 0.76;
+    const radius = Math.max(spriteWidth, spriteHeight) * 0.76;
     const gradient = haze.createRadialGradient(
-        width * 0.5, height * 0.46, Math.min(width, height) * 0.16,
-        width * 0.5, height * 0.5, radius
+        spriteWidth * 0.5, spriteHeight * 0.46, Math.min(spriteWidth, spriteHeight) * 0.16,
+        spriteWidth * 0.5, spriteHeight * 0.5, radius
     );
     const alpha = season === 3 ? 0.075 : 0.055;
     gradient.addColorStop(0, rgba(air, 0));
     gradient.addColorStop(0.72, rgba(air, alpha * 0.34));
     gradient.addColorStop(1, rgba(air, alpha));
     haze.fillStyle = gradient;
-    haze.fillRect(0, 0, width, height);
+    haze.fillRect(0, 0, spriteWidth, spriteHeight);
     hazeCache = { key, sprite: canvas };
     return canvas;
 }
@@ -186,7 +229,7 @@ function drawHaze(ctx, canvas, biome, season, zoom) {
     if (zoom < 0.28) return;
     const sprite = hazeSpriteFor(canvas.width, canvas.height, biome, season);
     if (!sprite) return;
-    ctx.drawImage(sprite, 0, 0);
+    ctx.drawImage(sprite, 0, 0, canvas.width, canvas.height);
 }
 
 function shadow(ctx, x, y, s, alpha = 0.2) {
@@ -828,14 +871,19 @@ function drawMotes(ctx, anchor, x, y, s, season, tick, budget) {
 }
 
 export function drawBiomeIdentityOverlay(ctx, zoom, cam, canvas) {
-    if (!ctx || !canvas || !(zoom > 0.22)) return 0;
-    // The identity pass rebuilds region anchors, habitat motes and haze sprite
-    // strings from the moving camera. It is a settled-view reading, not a
-    // navigation layer, so a weak pan skips it and the next resting frame
-    // restores the same overlay.
-    if (state.mapPanning === true && (Number(state.renderScale) || 1) < 0.85) return 0;
+    // The weak preset renders at half resolution. The player still sees the
+    // effective zoom, so a district view at state zoom 0.15 (effective 0.3)
+    // must keep its landmarks. Testing the raw state zoom made every anchor
+    // vanish at exactly the tier where the district labels are authored.
+    const renderScale = Number(state.renderScale) > 0 ? Number(state.renderScale) : 1;
+    const effectiveZoom = Number(zoom) / renderScale;
+    if (!ctx || !canvas || !(effectiveZoom > 0.22)) return 0;
+    // The identity pass keeps running while the map moves. Region anchors, the
+    // haze sprite and the biome key are cached by world revision, so the moving
+    // frame only transforms them. Skipping the pass made landmarks disappear
+    // at the start of a pan and reappear at the end; that pop is forbidden.
     const anchors = anchorsForState();
-    if (!anchors.length) return;
+    if (!anchors.length) return 0;
     const season = seasonOfState();
     const tick = Number(state.tick) || 0;
     const width = canvas.width, height = canvas.height;
@@ -847,15 +895,16 @@ export function drawBiomeIdentityOverlay(ctx, zoom, cam, canvas) {
     const tileX = Math.floor(centerX);
     const tileY = Math.floor(centerY);
     if (hazeBiomeCache.tileX !== tileX || hazeBiomeCache.tileY !== tileY
-        || hazeBiomeCache.season !== season || hazeBiomeCache.revision !== state.exploredRevision) {
+        || hazeBiomeCache.season !== season) {
         hazeBiomeCache = {
-            tileX, tileY, season, revision: state.exploredRevision,
+            tileX, tileY, season,
             biome: dominantBiomeAt(state.biomeIndexMap, tileX + 0.5, tileY + 0.5),
         };
     }
     drawHaze(ctx, canvas, hazeBiomeCache.biome, season, zoom);
 
     let budget = MAX_MOTES;
+    let drawn = 0;
     for (const anchor of anchors) {
         const identity = anchor.identity;
         const s = CELL * zoom * clamp(identity.landmark.scale || 1.5, 1.1, 2.6) * 0.72;
@@ -866,8 +915,10 @@ export function drawBiomeIdentityOverlay(ctx, zoom, cam, canvas) {
         if (detail > 0) drawPlantVignette(ctx, anchor, x, y, s, season, detail);
         drawLandmark(ctx, anchor, x, y, s, season, detail);
         budget -= drawMotes(ctx, anchor, x, y, s, season, tick, budget);
+        drawn += 1;
         if (budget <= 0) break;
     }
+    return drawn;
 }
 
 export const __internals = {

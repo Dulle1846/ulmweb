@@ -15,9 +15,11 @@ export function resolveZoomLevel(zoom, thresholds) {
     }
 
     const { district, rooftops, interiors, ground = Infinity } = thresholds;
-    if (![district, rooftops, interiors].every(Number.isFinite) ||
-        !(district < rooftops && rooftops < interiors) ||
-        (ground !== Infinity && (!Number.isFinite(ground) || ground <= interiors))) {
+    // Plain comparisons. The previous array plus `every` allocated two objects
+    // on every camera update, including every pan frame.
+    if (!Number.isFinite(district) || !Number.isFinite(rooftops) || !Number.isFinite(interiors)
+        || !(district < rooftops && rooftops < interiors)
+        || (ground !== Infinity && (!Number.isFinite(ground) || ground <= interiors))) {
         throw new RangeError("Zoom thresholds must be finite and strictly increasing.");
     }
 
@@ -29,8 +31,9 @@ export function resolveZoomLevel(zoom, thresholds) {
 }
 
 export function interpolateZoom(current, target, deltaSeconds, smoothing = 0.12) {
-    if (![current, target, deltaSeconds, smoothing].every(Number.isFinite) ||
-        current <= 0 || target <= 0 || deltaSeconds < 0 || smoothing <= 0 || smoothing >= 1) {
+    if (!Number.isFinite(current) || !Number.isFinite(target)
+        || !Number.isFinite(deltaSeconds) || !Number.isFinite(smoothing)
+        || current <= 0 || target <= 0 || deltaSeconds < 0 || smoothing <= 0 || smoothing >= 1) {
         throw new RangeError("Invalid zoom interpolation values.");
     }
 

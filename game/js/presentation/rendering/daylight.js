@@ -198,6 +198,10 @@ export function solarHorizonFactor(altitude) {
 // sine as daylightState(), scaled by the season's noon height, so a low sun
 // really is low: a midsummer dusk reach is more than double the noon reach, and
 // the ground shader fades its cast shadows out at the same instant the roofs do.
+// The same solar reading is requested by the shader, the roofs and every
+// entity in one frame. Reuse the last result while the three inputs stay the
+// same; a different reading still gets a separate object for its caller.
+const solarCache = { hour: NaN, season: '', seasonPhase: NaN, value: null };
 export function solarVector(value, season = "summer", seasonPhase = null) {
     const hour = normalizeTimeOfDay(value);
     const altitude = Math.sin(((hour - 6) / HOURS_PER_DAY) * TWO_PI);
@@ -216,7 +220,12 @@ export function solarVector(value, season = "summer", seasonPhase = null) {
     const z = Math.sin(elevation);
     const length = Math.hypot(x, y) || 1;
     const tan = Math.tan(elevation);
-    return {
+    if (solarCache.value && solarCache.hour === hour && solarCache.season === season
+        && solarCache.seasonPhase === seasonPhase) return solarCache.value;
+    solarCache.hour = hour;
+    solarCache.season = season;
+    solarCache.seasonPhase = seasonPhase;
+    solarCache.value = {
         hour, elevation, altitude, azimuth,
         direction: [x, y, z],
         shadowX: -x / length,
@@ -226,6 +235,7 @@ export function solarVector(value, season = "summer", seasonPhase = null) {
         step: Math.max(0.55, Math.min(3, 1.05 / Math.max(0.25, tan))),
         horizon: solarHorizonFactor(altitude),
     };
+    return solarCache.value;
 }
 
 // Weather diffuses the sun, so a cast shadow loses contrast without vanishing.
@@ -444,7 +454,36 @@ export function expandShadowHullInto(out, hull, count, grow) {
 // helper is used by rooftop buildings and district footprints so a zoom step
 // cannot silently switch back to a fixed south-east stamp. Weather only scales
 // the contrast; direction, length and the below-horizon cutoff stay physical.
+// One shadow record per (time, season, size, height, weather) per frame. A
+// settlement asked for the same handful of roof heights dozens of times and
+// each call built a fresh daylight record plus solar vector; that short-lived
+// graph was part of the garbage that triggered the weak-pan collection.
+const buildingShadowMemo = [];
+const entityShadowMemo = [];
+const SHADOW_MEMO_LIMIT = 48;
+
+function memoShadow(list, build, value, season, scale, height, weather, seasonPhase) {
+    // A day is 1.0, so 0.001 is about 1.4 minutes. The shadow moves by a small
+    // fraction of a pixel across that bucket, but the memo now holds across
+    // frames instead of allocating one full shadow record per entity per frame.
+    const keyValue = Number.isFinite(Number(value)) ? Math.round(Number(value) * 1000) / 1000 : value;
+    for (const entry of list) {
+        if (entry.value === keyValue && entry.season === season && entry.scale === scale
+            && entry.height === height && entry.weather === weather
+            && entry.phase === seasonPhase) return entry.shadow;
+    }
+    const shadow = build(value, season, scale, height, weather, seasonPhase);
+    list.push({ value: keyValue, season, scale, height, weather, phase: seasonPhase, shadow });
+    if (list.length > SHADOW_MEMO_LIMIT) list.shift();
+    return shadow;
+}
+
 export function buildingShadowFor(value, season = "summer", scale = 1, height = 1, weather = "clear", seasonPhase = null) {
+    return memoShadow(buildingShadowMemo, buildingShadowUncached,
+        value, season, scale, height, weather, seasonPhase);
+}
+
+function buildingShadowUncached(value, season, scale, height, weather, seasonPhase) {
     const sun = solarVector(value, season, seasonPhase);
     const light = daylightState(value, season, seasonPhase);
     const lift = Math.max(0.35, Math.min(6, Number(scale) || 1));
@@ -493,6 +532,14 @@ export function buildingShadowFor(value, season = "summer", scale = 1, height = 
 // ground ellipse: (x, y) is the offset from the feet, `angle` follows the
 // shadow, and `alpha` already includes weather, daylight and the horizon.
 export function entityShadowFor(value, season = "summer", scale = 1, weather = "clear", seasonPhase = null) {
+    return memoShadow(entityShadowMemo, entityShadowUncached,
+        value, season, scale, 1, weather, seasonPhase);
+}
+
+// memoShadow() keeps one shared key shape that includes the building height.
+// An entity has no height, but the warm slot must stay in place; otherwise the
+// weather argument shifts into it and every fog shadow is built as clear sky.
+function entityShadowUncached(value, season, scale, height, weather, seasonPhase) {
     const sun = solarVector(value, season, seasonPhase);
     const light = daylightState(value, season, seasonPhase);
     const s = Math.max(0.2, Math.min(8, Number(scale) || 1));
@@ -602,6 +649,11 @@ export function forestMistFactor(value, moisture = 0.55, season = "summer", weat
     return clamp01((morning * 0.72 + weatherBoost) * (0.22 + wet * 0.88) * seasonal);
 }
 
+let daylightGradientCache = {
+    ctx: null, width: 0, height: 0, fromLeft: false, color: "",
+    alpha: -1, strength: -1, gradient: null,
+};
+
 export function drawDaylightOverlay(ctx, canvas, value, season = "summer", seasonPhase = null) {
     if (!ctx || !canvas) return false;
     const light = daylightState(value, season, seasonPhase);
@@ -623,12 +675,30 @@ export function drawDaylightOverlay(ctx, canvas, value, season = "summer", seaso
         // same pixels without allocating a screen-sized gradient each frame.
         ctx.fillStyle = rgba(light.color, light.alpha);
     } else {
-        const gradient = ctx.createLinearGradient(fromLeft ? 0 : width, 0, fromLeft ? width : 0, height * 0.55);
-        const stop = factor => rgba(light.color, light.alpha * (1 - strength + factor * strength));
-        gradient.addColorStop(0, stop(1));
-        gradient.addColorStop(0.55, stop(0.55));
-        gradient.addColorStop(1, stop(0.18));
-        ctx.fillStyle = gradient;
+        // The dawn/dusk wash changes by a tiny amount per frame. A screen-sized
+        // gradient with three fresh rgba strings was one of the steady
+        // allocation sources. Quantise the opacity and strength to steps that
+        // are below one 8-bit pixel value and reuse the last gradient.
+        const alphaBucket = Math.round(light.alpha * 200);
+        const strengthBucket = Math.round(strength * 20);
+        if (daylightGradientCache.ctx !== ctx || daylightGradientCache.width !== width
+            || daylightGradientCache.height !== height || daylightGradientCache.fromLeft !== fromLeft
+            || daylightGradientCache.color !== light.color
+            || daylightGradientCache.alpha !== alphaBucket
+            || daylightGradientCache.strength !== strengthBucket) {
+            const gradient = ctx.createLinearGradient(fromLeft ? 0 : width, 0, fromLeft ? width : 0, height * 0.55);
+            const alpha = alphaBucket / 200;
+            const blended = strengthBucket / 20;
+            const stop = factor => rgba(light.color, alpha * (1 - blended + factor * blended));
+            gradient.addColorStop(0, stop(1));
+            gradient.addColorStop(0.55, stop(0.55));
+            gradient.addColorStop(1, stop(0.18));
+            daylightGradientCache = {
+                ctx, width, height, fromLeft, color: light.color,
+                alpha: alphaBucket, strength: strengthBucket, gradient,
+            };
+        }
+        ctx.fillStyle = daylightGradientCache.gradient;
     }
     ctx.fillRect(0, 0, width, height);
     ctx.restore();

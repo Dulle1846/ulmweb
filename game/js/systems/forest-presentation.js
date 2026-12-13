@@ -52,8 +52,31 @@ export function normalizeForestPresentationSettings(raw = {}) {
     };
 }
 
+let cachedSettingsSource = null;
+let cachedSettings = null;
+function settingsMatch(source, normalized) {
+    return normalized !== null
+        && source.forestAmbience === normalized.forestAmbience
+        && Number(source.forestAmbienceVolume) === normalized.forestAmbienceVolume
+        && (source.forestSubtitles === true) === normalized.forestSubtitles
+        && (source.forestColorblind === true) === normalized.forestColorblind
+        && (source.forestCanopyContrast === true) === normalized.forestCanopyContrast
+        && source.forestFontScale === normalized.forestFontScale
+        && (source.forestPerformance === true) === normalized.forestPerformance
+        && (source.forestReducedParticles === true) === normalized.forestReducedParticles
+        && source.forestMapView === normalized.forestMapView;
+}
+
 export function forestPresentationSettings() {
-    return normalizeForestPresentationSettings(state.settings || {});
+    const source = state.settings || {};
+    // Normalising rebuilt a ten-field object on every weather, mote and forest
+    // query. The renderer asks several times per frame, so this was a steady
+    // stream of short-lived objects during a pan. Compare the actual values,
+    // not the object identity: the settings panel mutates this object in place.
+    if (source === cachedSettingsSource && settingsMatch(source, cachedSettings)) return cachedSettings;
+    cachedSettings = normalizeForestPresentationSettings(source);
+    cachedSettingsSource = source;
+    return cachedSettings;
 }
 
 export function forestReducedMotion() {

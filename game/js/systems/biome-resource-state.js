@@ -694,6 +694,10 @@ export function generateBiomeAtlas(seed, context) {
     const capital = regions[biomeRegionIndexAt((Number(state.worldW) || 160) / 2, (Number(state.worldH) || 160) / 2)];
     if (capital) {
         capital.discovered = true;
+        // Mark the realm's own district. Its landmark must be visible from the
+        // starting keep, not on the same far ring as an unexplored frontier
+        // region; the starting camera sits inside this region.
+        capital.capital = true;
         capital.surveyLevel = 0;
         for (const resource of capital.resources) {
             const definition = BIOME_RESOURCE_BY_ID[resource.id];

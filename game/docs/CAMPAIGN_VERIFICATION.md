@@ -317,7 +317,8 @@ an identical terrain fingerprint after the return, boundary deltas below the
 seam thresholds and an empty page/console error list.
 
 The final local proof is `game/artifacts/frontier-pan-zoom/proof.json` with its
-five stills and `game/artifacts/frontier-pan-zoom/history.json`. Three
+five stills and `game/artifacts/frontier-pan-zoom/history.json`, both paths
+from the repository root. Three
 consecutive runs of the normal `npm run test:e2e` at the weak profile passed;
 across all twelve legs the worst p95 was 20.6 ms and the worst presented
 interval 40.3 ms. No leg recorded a long task or a long animation frame. The

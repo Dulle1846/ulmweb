@@ -140,9 +140,14 @@ function springAxis(phase) {
 // The full seasonal profile for a day and climate. All values are 0..1 and
 // continuous: no caller has to branch on an integer season index to get a
 // smooth result.
+let seasonCache = { day: NaN, climate: '', value: null };
 export function seasonalState(dayOfYear, climate = 'temperate') {
     const profile = climateSeasonProfile(climate);
     const day = wrapDay(dayOfYear);
+    const normalizedClimate = CLIMATE_SEASONS[climate] ? climate : 'temperate';
+    if (seasonCache.value && seasonCache.day === day && seasonCache.climate === normalizedClimate) {
+        return seasonCache.value;
+    }
     const phase = day / DAYS_PER_SEASON;
     const spring = springAxis(phase);
 
@@ -180,11 +185,11 @@ export function seasonalState(dayOfYear, climate = 'temperate') {
     const warmthFadeEnd = 235 + profile.warmthShift;
     const warmth = smoothstep(warmthStart, warmthPeak, day) * (1 - smoothstep(warmthFadeStart, warmthFadeEnd, day));
 
-    return {
+    seasonCache = { day, climate: normalizedClimate, value: {
         day,
         phase,
         season: Math.floor(phase) % 4,
-        climate: CLIMATE_SEASONS[climate] ? climate : 'temperate',
+        climate: normalizedClimate,
         snowCover,
         foliageTurn,
         greenUp,
@@ -193,5 +198,6 @@ export function seasonalState(dayOfYear, climate = 'temperate') {
         // explicit prevents the temperate leaf-fall curve from thinning a
         // rainforest in the middle of the wet season.
         evergreenCanopy: climate === 'tropical',
-    };
+    } };
+    return seasonCache.value;
 }

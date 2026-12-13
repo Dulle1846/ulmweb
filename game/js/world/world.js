@@ -37,8 +37,6 @@ export { normalizeWorldOptions, resolveWorldDimensions, seaLevelFor };
 // version. Loading the same realm must not re-run the per-pixel palette and
 // hillshade loop; cache the untinted pixels and repaint the save's rare-biome
 // tint over an exact copy. One entry is enough: a new seed replaces it.
-let terrainBaseCache = null;
-
 // ── dimensions ────────────────────────────────────────────────
 
 export function worldWidth() {
@@ -205,8 +203,11 @@ export function prerenderTerrain() {
     tc.width = pixW;
     tc.height = pixH;
     const tctx = tc.getContext('2d');
-    const baseKey = [state.worldSeed, state.terrainVersion, pixW, pixH, JSON.stringify(state.worldOptions || {})].join('|');
-    const cached = terrainBaseCache?.key === baseKey ? terrainBaseCache : null;
+    // The old cache kept a 704x704 Uint8ClampedArray (about two megabytes)
+    // alive for the whole session just to shorten a realm reload. It was one
+    // of the largest live objects the pan's mark-compact had to evacuate; the
+    // reload now repaints the base once instead.
+    const cached = null;
     let imageData;
     if (cached) {
         imageData = tctx.createImageData(pixW, pixH);
@@ -298,7 +299,6 @@ export function prerenderTerrain() {
         }
     }
 
-    if (!cached) terrainBaseCache = { key: baseKey, data: imageData.data.slice() };
     tctx.putImageData(imageData, 0, 0);
     // The rare biome tint is a low-resolution atlas stretched over the baked
     // ground. It adds no per-pixel branch to the normal terrain palette.

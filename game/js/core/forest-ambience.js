@@ -9,6 +9,7 @@
 // `forestSoundCue()` is a pure function in the presentation system; this module
 // only owns the oscillators, the volume and the subtitle event.
 import { forestSoundCue, forestSubtitlesEnabled } from '../systems/forest-presentation.js';
+import { state } from './state.js';
 
 let audioContext = null;
 let masterGain = null;
@@ -625,6 +626,13 @@ function scheduleNextCue(delayMs = null) {
         const tideIntensity = clamp(tide?.intensity, 0, 1);
         if (!enabled || loadPaused || hiddenPaused || !audioContext || audioContext.state !== 'running'
             || !sceneHasSound()) return;
+        // A cue builds several Web Audio nodes. One already-queued cue fired
+        // inside the weak pan and its timer task took 133 ms at 4x. The wood
+        // keeps its bed; the next cue waits for the settled map.
+        if (state.mapPanning === true) {
+            scheduleNextCue(1200);
+            return;
+        }
         // Near a band the forest still speaks, but the tide takes some of the
         // turns. The probability is the audible reading of distance and size.
         if (tideIntensity > 0.12 && (!currentProfile || Math.random() < 0.28 + tideIntensity * 0.42)) {

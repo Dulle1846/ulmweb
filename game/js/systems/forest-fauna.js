@@ -362,7 +362,13 @@ function ensureInsectCollection(model) {
 // The detailed ecology record is pure and deterministic. Cache it per stand
 // object for one calendar day: a herd resolution or migration scan reads the
 // same record instead of rebuilding thirty guilds for every candidate.
-let ECOLOGY_CACHE = new WeakMap();
+// A weak map still grows one table entry and one value per visited stand. A
+// migration wave visits thousands of temporary stand records, so the table
+// itself became garbage that only a major collection could clear, and that
+// collection landed in the measured pan. A small bounded strong cache keeps the
+// hot home stands and lets every other temporary stand die young.
+const FAUNA_CACHE_LIMIT = 256;
+let ECOLOGY_CACHE = new Map();
 function ecologyFor(stand, day) {
     if (!stand?.forest) return null;
     if (stand.faunaEcology?.signals) return stand.faunaEcology.signals;
@@ -372,6 +378,9 @@ function ecologyFor(stand, day) {
     // A bounded signal projection, not the thirty-guild record: this runs
     // inside daily herd resolution and must stay cheap.
     const value = forestFaunaQuickSignalsFor(stand, { day: key });
+    if (ECOLOGY_CACHE.size >= FAUNA_CACHE_LIMIT && !ECOLOGY_CACHE.has(stand)) {
+        ECOLOGY_CACHE.delete(ECOLOGY_CACHE.keys().next().value);
+    }
     ECOLOGY_CACHE.set(stand, { day: key, value });
     return value;
 }
@@ -465,12 +474,15 @@ export function forestProcessFactorsFor({
 // Pure for a stand/species/day except for the mutable day cache. A migration
 // scan asks for the same neighbour score from several herds, so memoising it
 // removes most of the repeated work without changing a single value.
-let PREFERENCE_CACHE = new WeakMap();
+let PREFERENCE_CACHE = new Map();
 function preferenceScore(stand, species, day) {
     if (!stand) return 0.35;
     const keyDay = ((Math.floor(number(day)) % DAYS_PER_YEAR) + DAYS_PER_YEAR) % DAYS_PER_YEAR;
     let cached = PREFERENCE_CACHE.get(stand);
     if (!cached || cached.day !== keyDay) {
+        if (PREFERENCE_CACHE.size >= FAUNA_CACHE_LIMIT && !PREFERENCE_CACHE.has(stand)) {
+            PREFERENCE_CACHE.delete(PREFERENCE_CACHE.keys().next().value);
+        }
         cached = { day: keyDay, scores: new Map() };
         PREFERENCE_CACHE.set(stand, cached);
     }
@@ -732,8 +744,8 @@ export function resetForestFauna() {
     state.forestFauna = null;
     // Derived ecology and preference views are keyed by stand objects. A new
     // realm may reuse the same object identities, so drop them with the model.
-    ECOLOGY_CACHE = new WeakMap();
-    PREFERENCE_CACHE = new WeakMap();
+    ECOLOGY_CACHE = new Map();
+    PREFERENCE_CACHE = new Map();
 }
 
 function addHistory(model, entry) {

@@ -163,9 +163,13 @@ export const RARE_SURFACE_TINTS = Object.freeze({
  */
 // Memoising the candidate is pure: its full identity is the seed and the cell.
 // The small cap keeps a very long walk bounded without changing one value.
+// The value is deterministic and cheap: four hashes for the visible cells.
+// The old 8,192-entry memo kept roughly a megabyte of rare-cell objects alive
+// for the whole session and was part of the old-space that the 100 ms
+// mark-compact had to walk. Do not retain a cache for pure arithmetic.
 const rareCellCache = new Map();
-const RARE_CELL_CACHE_LIMIT = 8192;
-
+let rareCellCacheSize = 0;
+const RARE_CELL_CACHE_LIMIT = 128;
 function rareCellValue(cellX, cellY, seed) {
     const key = seed + '|' + cellX + '|' + cellY;
     if (rareCellCache.has(key)) return rareCellCache.get(key);
@@ -191,10 +195,10 @@ function rareCellValue(cellX, cellY, seed) {
         });
     }
     if (rareCellCache.size >= RARE_CELL_CACHE_LIMIT) {
-        const oldest = rareCellCache.keys().next().value;
-        rareCellCache.delete(oldest);
+        rareCellCache.delete(rareCellCache.keys().next().value);
     }
     rareCellCache.set(key, value);
+    rareCellCacheSize += 1;
     return value;
 }
 
@@ -228,9 +232,15 @@ function rareRegionAt(wx, wy, context) {
 
 // The rare region changes the same continuous fields as the normal land. It
 // never adds a separate square patch or a second noise stream.
-function applyRareRegion(wx, wy, context, h, river) {
+const rareScratch = { h: 0, river: 0, rare: null };
+function applyRareRegion(wx, wy, context, h, river, out = rareScratch) {
     const rare = rareRegionAt(wx, wy, context);
-    if (!rare) return { h, river, rare: null };
+    if (!rare) {
+        out.h = h;
+        out.river = river;
+        out.rare = null;
+        return out;
+    }
     const s = rare.strength;
     // `core` is one at the centre and reaches zero exactly at the radius. A
     // shape built from it therefore joins the ordinary field without a seam.
@@ -276,7 +286,10 @@ function applyRareRegion(wx, wy, context, h, river) {
                 + rareNoise(0.11, 11) * 0.05) * core;
             break;
     }
-    return { h, river, rare };
+    out.h = h;
+    out.river = river;
+    out.rare = rare;
+    return out;
 }
 
 /**
@@ -417,6 +430,21 @@ export function sampleOpenGeography(wx, wy, context = {}) {
     const ground = context.withGround === false ? null : describeGround({
         height, moisture: wetness, temperature: warmth, sea, river, lake, relief, rare,
     });
+    if (context.out) {
+        const out = context.out;
+        out.h = height;
+        out.m = wetness;
+        out.t = warmth;
+        out.biome = classifyTerrain(height, wetness, warmth, sea);
+        out.sea = sea;
+        out.river = river;
+        out.lake = lake;
+        out.relief = relief;
+        out.belt = belt;
+        out.rare = rare;
+        if (ground) Object.assign(out, ground);
+        return out;
+    }
     return {
         h: height,
         m: wetness,

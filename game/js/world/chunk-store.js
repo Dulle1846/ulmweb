@@ -17,6 +17,7 @@ import { FRONTIER_CHUNK, frontierChunkKey, frontierHash, frontierInLegacy,
     frontierExploredAt, sampleFrontier, frontierStats,
 } from './frontier.js';
 import { GEOGRAPHY_RARE_CELL, RARE_SURFACE_TINTS, rareRegionForCell } from './geography.js';
+import { isWeakPan } from '../presentation/weak-pan.js';
 import { clampChunkCoordinate, isChunkCoordinate, tileToChunk } from './coordinates.js';
 
 export const FRONTIER_NEAR_SAMPLES = 2;
@@ -79,19 +80,27 @@ export function frontierTierSamples(tier) {
     return tier === 'near' ? FRONTIER_NEAR_SAMPLES : FRONTIER_FAR_SAMPLES;
 }
 
+let rangeCache = null;
 export function frontierChunkRangeForView(camX, camY, width, height, zoom) {
+    if (rangeCache && rangeCache.camX === camX && rangeCache.camY === camY
+        && rangeCache.width === width && rangeCache.height === height
+        && rangeCache.zoom === zoom) return rangeCache.value;
     const cellPx = CELL * Number(zoom);
     if (!(cellPx > 0)) return { x0: 0, y0: 0, x1: -1, y1: -1 };
     const left = Math.floor(Number(camX) / cellPx);
     const top = Math.floor(Number(camY) / cellPx);
     const right = Math.ceil((Number(camX) + Number(width)) / cellPx);
     const bottom = Math.ceil((Number(camY) + Number(height)) / cellPx);
-    return {
-        x0: clampChunkCoordinate(Math.floor(left / FRONTIER_CHUNK) - 1),
-        y0: clampChunkCoordinate(Math.floor(top / FRONTIER_CHUNK) - 1),
-        x1: clampChunkCoordinate(Math.floor(right / FRONTIER_CHUNK) + 1),
-        y1: clampChunkCoordinate(Math.floor(bottom / FRONTIER_CHUNK) + 1),
+    rangeCache = {
+        camX, camY, width, height, zoom,
+        value: {
+            x0: clampChunkCoordinate(Math.floor(left / FRONTIER_CHUNK) - 1),
+            y0: clampChunkCoordinate(Math.floor(top / FRONTIER_CHUNK) - 1),
+            x1: clampChunkCoordinate(Math.floor(right / FRONTIER_CHUNK) + 1),
+            y1: clampChunkCoordinate(Math.floor(bottom / FRONTIER_CHUNK) + 1),
+        },
     };
+    return rangeCache.value;
 }
 
 function biomeTint(h, m, t, sea, index) {
@@ -150,6 +159,10 @@ function createChunkBake(cx, cy, tier) {
         startedAt: started, workMs: 0,
         fog: null, fogRevision: -1, full: false,
         lastUsed: frame, samples: size,
+        // One reusable survey record per bake. The old call returned a fresh
+        // object graph for every one of the 65k grid samples, which put several
+        // megabytes of garbage into old-space inside a single weak-device pan.
+        sample: { h: 0, m: 0, t: 0, biome: '' },
     };
 }
 
@@ -184,7 +197,7 @@ function advanceChunkBake(chunk, budgetMs = CHUNK_BAKE_SLICE_MS) {
             for (let gx = chunk.gridX; gx < gridEnd; gx++) {
                 const wx = chunk.cx * FRONTIER_CHUNK + (gx - 1) / chunk.sampleCount;
                 const wy = chunk.cy * FRONTIER_CHUNK + (gy - 1) / chunk.sampleCount;
-                const sample = sampleFrontier(wx, wy);
+                const sample = sampleFrontier(wx, wy, state.worldOptions, { out: chunk.sample });
                 const index = gy * gridW + gx;
                 heights[index] = sample.h;
                 moistures[index] = sample.m;
@@ -276,6 +289,16 @@ function advanceChunkBake(chunk, budgetMs = CHUNK_BAKE_SLICE_MS) {
         }
         chunk.ctx.putImageData(chunk.image, 0, 0);
         chunk.complete = true;
+        // The survey arrays and the ImageData exist only while the bake fills.
+        // Keeping them on every resident chunk held roughly eight megabytes of
+        // old-space for a far set and made the next mark-compact walk it all.
+        chunk.heights = null;
+        chunk.moistures = null;
+        chunk.temperatures = null;
+        chunk.biomes = null;
+        chunk.data = null;
+        chunk.image = null;
+        chunk.sample = null;
         chunk.ms = Math.round((performance.now() - chunk.startedAt) * 10) / 10;
         chunk.workMs = chunk.ms;
         state.frontierLastBakeMs = chunk.ms;
@@ -286,9 +309,23 @@ function advanceChunkBake(chunk, budgetMs = CHUNK_BAKE_SLICE_MS) {
     return chunk;
 }
 
+const pruneNear = [];
+const pruneFar = [];
+let lastPruneFrame = -1;
 function pruneChunks(protect) {
-    const near = [];
-    const far = [];
+    const pruneStarted = performance.now();
+    // Eviction is a cache bound, not a per-frame gesture. Scanning and sorting
+    // every chunk allocated two arrays per frame during a pan; three sweeps a
+    // second keep the same bound without feeding the collector.
+    if (protect && lastPruneFrame >= 0 && frame - lastPruneFrame < 20 && chunks.size <= FRONTIER_TOTAL_LIMIT) {
+        state.lastChunkPruneMs = Math.round((performance.now() - pruneStarted) * 10) / 10;
+        return;
+    }
+    lastPruneFrame = frame;
+    const near = pruneNear;
+    const far = pruneFar;
+    near.length = 0;
+    far.length = 0;
     for (const chunk of chunks.values()) {
         if (protect.has(chunk.key)) continue;
         (chunk.tier === 'near' ? near : far).push(chunk);
@@ -302,6 +339,7 @@ function pruneChunks(protect) {
     }
     while (far.length > FRONTIER_FAR_LIMIT) {
         const chunk = far.shift();
+        // Reused arrays keep the order; shift is bounded by the cache limit.
         chunks.delete(chunk.key);
         state.frontierEvictions = (Number(state.frontierEvictions) || 0) + 1;
     }
@@ -314,6 +352,7 @@ function pruneChunks(protect) {
             state.frontierEvictions = (Number(state.frontierEvictions) || 0) + 1;
         }
     }
+    state.lastChunkPruneMs = Math.round((performance.now() - pruneStarted) * 10) / 10;
 }
 
 function ensureChunk(cx, cy, tier, { allowBake = true } = {}) {
@@ -631,7 +670,10 @@ export function drawFrontierGround(ctx, zoom, cam, canvas, quality = 'high', opt
     bakedThisFrame = 0;
     lastDrawMs = performance.now() - started;
     state.frontierDrawMs = Math.round(lastDrawMs * 10) / 10;
-    state.frontierStats = frontierChunkStats();
+    // Counts only change when a chunk is created, finished or evicted. Sweeping
+    // the map every frame allocated a stats record and walked the cache during
+    // the pan; four reads a second keep the readout current.
+    if ((frame & 15) === 0) state.frontierStats = frontierChunkStats();
     return true;
 }
 
@@ -654,7 +696,11 @@ export function visibleRareLandmarks(zoom, cam, canvas, options = {}) {
     const lastX = Math.floor(((Number(cam.x) + viewportW) / cellPx + margin) / GEOGRAPHY_RARE_CELL);
     const firstY = Math.floor((Number(cam.y) / cellPx - margin) / GEOGRAPHY_RARE_CELL);
     const lastY = Math.floor(((Number(cam.y) + viewportH) / cellPx + margin) / GEOGRAPHY_RARE_CELL);
-    const labels = [];
+    // The label layer runs on every pan frame and only three rows survive. A
+    // reused result array and record pool keep the hot path from allocating
+    // three fresh objects plus an array per frame.
+    const labels = labelPool;
+    labels.length = 0;
     for (let cy = firstY; cy <= lastY; cy++) {
         for (let cx = firstX; cx <= lastX; cx++) {
             const region = rareRegionForCell(cx, cy, { seed });
@@ -666,24 +712,31 @@ export function visibleRareLandmarks(zoom, cam, canvas, options = {}) {
             const x = region.x * cellPx - Number(cam.x);
             const y = region.y * cellPx - Number(cam.y);
             if (x < -margin || y < -margin || x > viewportW + margin || y > viewportH + margin) continue;
-            labels.push({
-                id: region.id,
-                label: region.label,
-                note: region.note,
-                x: region.x,
-                y: region.y,
-                radius: region.radius,
-                screenX: x,
-                screenY: y,
-                distanceToCentre: Math.hypot(x - viewportW / 2, y - viewportH / 2),
-            });
+            if (!labelRecordPool[labels.length]) {
+                labelRecordPool.push({ id: '', label: '', note: '', x: 0, y: 0, radius: 0, screenX: 0, screenY: 0, distanceToCentre: 0 });
+            }
+            const record = labelRecordPool[labels.length];
+            record.id = region.id;
+            record.label = region.label;
+            record.note = region.note;
+            record.x = region.x;
+            record.y = region.y;
+            record.radius = region.radius;
+            record.screenX = x;
+            record.screenY = y;
+            record.distanceToCentre = Math.hypot(x - viewportW / 2, y - viewportH / 2);
+            labels.push(record);
         }
     }
     // A landscape can hold several rare cells. Keep the nearest three so the
     // map stays readable and the player still sees the place they approached.
     labels.sort((a, b) => a.distanceToCentre - b.distanceToCentre);
-    return labels.slice(0, 3);
+    labels.length = Math.min(3, labels.length);
+    return labels;
 }
+
+const labelPool = [];
+const labelRecordPool = [];
 
 /**
  * The named landmark layer. The rare tint alone is a colour field; this pin and
@@ -734,12 +787,41 @@ export function drawFrontierRareLabels(ctx, zoom, cam, canvas) {
     return true;
 }
 
+// One soft tint sprite per rare type. A radial gradient plus four colour
+// strings per visible cell was 295 kB of short-lived objects in one near leg;
+// the sprite is built once and drawn at the current world radius.
+const rareTintSprites = new Map();
+const RARE_TINT_SPRITE_LIMIT = 2;
+function rareTintSprite(id, tint, alpha) {
+    const key = id + '|' + Math.round(alpha * 100);
+    const cached = rareTintSprites.get(key);
+    if (cached) return cached;
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 256;
+    const sprite = canvas.getContext('2d');
+    if (!sprite) return null;
+    const gradient = sprite.createRadialGradient(128, 128, 0, 128, 128, 126);
+    gradient.addColorStop(0, `rgba(${tint[0]},${tint[1]},${tint[2]},${alpha})`);
+    gradient.addColorStop(0.28, `rgba(${tint[0]},${tint[1]},${tint[2]},${alpha})`);
+    gradient.addColorStop(0.72, `rgba(${tint[0]},${tint[1]},${tint[2]},${alpha * 0.34})`);
+    gradient.addColorStop(1, `rgba(${tint[0]},${tint[1]},${tint[2]},0)`);
+    sprite.fillStyle = gradient;
+    sprite.fillRect(0, 0, 256, 256);
+    if (rareTintSprites.size >= RARE_TINT_SPRITE_LIMIT) {
+        rareTintSprites.delete(rareTintSprites.keys().next().value);
+    }
+    rareTintSprites.set(key, canvas);
+    return canvas;
+}
+
 export function drawFrontierRareAccents(ctx, zoom, cam, canvas) {
     if (!state.frontier?.enabled) return false;
-    // Rare faces are a settled-view discovery layer. Their gradients and label
-    // strings were rebuilt on every moving frame; the cached ground already
-    // carries the map during a weak pan.
-    if (state.mapPanning === true && (Number(state.renderScale) || 1) < 0.85) return false;
+    // The named pin and plaque stay visible through the pan (they are the
+    // landmark identity). The broad tint washes over a world radius that can
+    // exceed the viewport; scaling its sprite on the software rasteriser cost
+    // 275 ms on the first moving frame. The tint returns when the camera rests.
+    if (isWeakPan()) return false;
     const cellPx = CELL * Number(zoom);
     if (!(cellPx > 0)) return false;
     const viewportW = Number(canvas.width) || 1;
@@ -787,13 +869,9 @@ export function drawFrontierRareAccents(ctx, zoom, cam, canvas) {
             const y = region.y * cellPx - Number(cam.y);
             const radius = region.radius * cellPx;
             if (x + radius < 0 || y + radius < 0 || x - radius > viewportW || y - radius > viewportH) continue;
-            const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
-            gradient.addColorStop(0, `rgba(${tint[0]},${tint[1]},${tint[2]},${accentAlpha})`);
-            gradient.addColorStop(0.28, `rgba(${tint[0]},${tint[1]},${tint[2]},${accentAlpha})`);
-            gradient.addColorStop(0.72, `rgba(${tint[0]},${tint[1]},${tint[2]},${accentAlpha * 0.34})`);
-            gradient.addColorStop(1, `rgba(${tint[0]},${tint[1]},${tint[2]},0)`);
-            ctx.fillStyle = gradient;
-            ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+            const sprite = rareTintSprite(region.id, tint, accentAlpha);
+            if (!sprite) continue;
+            ctx.drawImage(sprite, x - radius, y - radius, radius * 2, radius * 2);
             drawn = true;
         }
     }

@@ -15,6 +15,8 @@ import { forestReferenceScene } from "../systems/forest-presentation.js";
 import { setForestScene } from "../core/forest-ambience.js";
 import { goblinTideCueText, livingWorldAudioScene } from "../systems/goblin-tide.js";
 import { revealFrontierAroundCamera } from "../world/world.js";
+import { recordFrame, recordSchedulerTick } from "./frame-ledger.js";
+import { isWeakPan } from "../presentation/weak-pan.js";
 
 let loopStarted=false;
 let lastRenderTimestamp=0;
@@ -38,11 +40,9 @@ function frameIntervalMs(){
  // frames from becoming a continuous 60-100 ms stall, and the map remains
  // responsive. Unpaused play keeps the player's chosen 60 FPS cap.
  if(state.isPaused&&state.hasStarted)return Math.max(chosen,1000/30);
- // A weak pan keeps the player's chosen cadence. Simulation, HUD, minimap,
- // fog, ambience and bake work are suspended during the move, so the world
- // pass costs about 2 ms at 4x and a full 60 Hz cadence stays well below the
- // 50 ms line. An earlier 30 Hz pan cap gave only one 60 Hz slot of headroom:
- // one late paint crossed 50 ms even with no work in the draw.
+ // A weak pan keeps the player's chosen cadence. A 30 Hz pan doubles one
+ // missed compositor deadline to 66 ms, which is worse than 60 Hz for the
+ // 50 ms line; the 60 Hz path has a 33 ms miss and stays below it.
  return chosen;
 }
 
@@ -106,6 +106,7 @@ function showRuntimeFault(error){
 }
 function gameLoop(timestamp){
  if(state.frameFaulted)return;
+ recordSchedulerTick(timestamp);
  try{
   if(document.hidden){
    resetFrameClock();
@@ -116,7 +117,7 @@ function gameLoop(timestamp){
    const deltaSeconds=Math.min(deltaTime,50)/1000;
    updateCamera(deltaSeconds);
    let simulationMs=0;
-   const lowEndPan=state.mapPanning===true&&(Number(state.renderScale)||1)<0.85;
+   const lowEndPan=isWeakPan();
    // The weak preset already draws at 50% resolution. While the camera is
    // moving, hold the simulation for the same short settle window as the HUD:
    // one simulation tick plus movement was an 86 ms spike at 4x, and a player
@@ -247,77 +248,10 @@ function gameLoop(timestamp){
      // software rasteriser real milliseconds on every single frame.
      state.lastDrawMs=Math.max(0,performance.now()-drawStarted);
      state.renderedFrames=(Number(state.renderedFrames)||0)+1;
-     // Optional bounded probe for browser performance audits. It is disabled
-     // by default and never allocates unless the test explicitly enables it.
-     const probe=state.performanceProbe;
-     // The frontier pan proof opts into a compact typed ledger. It stores one
-     // number per field instead of one short-lived object per frame, so the
-     // measurement itself no longer feeds the collector it is measuring.
-     if(probe&&probe.accepting!==false&&probe.compact===true&&probe.samples instanceof Float64Array
-      &&Number(probe.count||0)<(Number(probe.limit)||600)){
-      const presentedAt=performance.now();
-      const stride=Number(probe.stride)||16;
-      const offset=(Number(probe.count)||0)*stride;
-      const renderedGap=probe.lastPresentedAt?Math.max(0,presentedAt-probe.lastPresentedAt):deltaTime;
-      const rafGap=probe.lastRenderedAt?Math.max(0,timestamp-probe.lastRenderedAt):deltaTime;
-      probe.lastPresentedAt=presentedAt;
-      probe.lastRenderedAt=timestamp;
-      const samples=probe.samples;
-      samples[offset]=timestamp;
-      samples[offset+1]=Math.round(presentedAt*1000)/1000;
-      samples[offset+2]=Math.round(renderedGap*1000)/1000;
-      samples[offset+3]=Math.round(rafGap*1000)/1000;
-      samples[offset+4]=Math.round((Number(state.lastDrawMs)||0)*1000)/1000;
-      samples[offset+5]=Math.round((Number(state.lastWorldDrawMs)||0)*1000)/1000;
-      samples[offset+6]=Math.round((Number(state.lastSimulationMs)||0)*1000)/1000;
-      samples[offset+7]=Math.round((Number(state.lastUiRenderMs)||0)*1000)/1000;
-      samples[offset+8]=Math.round((Number(state.terrainBuildThisFrame)||0)*1000)/1000;
-      samples[offset+9]=Number(state.tick)||0;
-      samples[offset+10]=Number(state.dayOfYear)||0;
-      samples[offset+11]=Number(state.seasonIndex)||0;
-      samples[offset+12]=Math.round((Number(state.zoom)||0)*1000)/1000;
-      samples[offset+13]=document.body.classList.contains("ui-modal-open")?1:0;
-      samples[offset+14]=state.isPaused===true?1:0;
-      samples[offset+15]=state.mapPanning===true?1:0;
-      probe.count=(Number(probe.count)||0)+1;
-      // Diagnostic only: keep the named passes for the rare slow frame without
-      // allocating a phase object for every frame.
-      if(probe.breakdown&&Number(state.lastDrawMs)>40&&Array.isArray(probe.slowPhases)&&probe.slowPhases.length<8){
-       probe.slowPhases.push({tick:Number(state.tick)||0,draw:Math.round((Number(state.lastDrawMs)||0)*10)/10,
-        world:state.lastWorldDrawPhases||null,terrain:state.lastTerrainPhases||null});
-      }
-     }else if(probe&&probe.accepting!==false&&Array.isArray(probe.frames)&&probe.frames.length<(Number(probe.limit)||600)){
-      // Measure time between rendered frames, not the raw rAF delta: under a
-      // 30 FPS cap the browser still calls rAF at 60 Hz, which made the old
-      // probe report 16.7 ms even though a frame was only presented every
-      // 33.3 ms. Keep the raw cadence as a separate diagnostic.
-      // A presented frame is timestamped twice: with the rAF clock for the
-      // scheduler, and with performance.now() for the actual wall-clock gap.
-      // The wall gap is the budget metric; the rAF gap is kept as a diagnostic
-      // so an external browser pause can be separated from a slow draw.
-      const presentedAt=performance.now();
-      const renderedGap=probe.lastPresentedAt?Math.max(0,presentedAt-probe.lastPresentedAt):deltaTime;
-      const rafGap=probe.lastRenderedAt?Math.max(0,timestamp-probe.lastRenderedAt):deltaTime;
-      probe.lastPresentedAt=presentedAt;
-      probe.lastRenderedAt=timestamp;
-      probe.frames.push({
-       timestamp:Math.round(timestamp),presentedAt:Math.round(presentedAt*1000)/1000,
-       intervalMs:Math.round(renderedGap*1000)/1000,
-       rafIntervalMs:Math.round(rafGap*1000)/1000,
-       drawMs:Math.round((Number(state.lastDrawMs)||0)*1000)/1000,
-       worldDrawMs:Math.round((Number(state.lastWorldDrawMs)||0)*1000)/1000,
-       simMs:Math.round((Number(state.lastSimulationMs)||0)*1000)/1000,
-       uiMs:Math.round((Number(state.lastUiRenderMs)||0)*1000)/1000,
-       terrainBuildMs:Math.round((Number(state.terrainBuildThisFrame)||0)*1000)/1000,
-       tick:Number(state.tick)||0,
-       day:Number(state.dayOfYear)||0,season:Number(state.seasonIndex)||0,
-       zoom:Math.round((Number(state.zoom)||0)*1000)/1000,
-       modalOpen:document.body.classList.contains("ui-modal-open"),
-       paused:state.isPaused===true,
-       phases:state.lastWorldDrawPhases||null,
-       terrainPhases:state.lastTerrainPhases||null,
-      });
-     }
+     // Record this presented frame in the shipped fixed-buffer ledger. This is
+     // the same data the performance panel reads; the render loop contains no
+     // test branch and no per-frame object.
+     recordFrame(timestamp,state);
      samplePerformance(timestamp,deltaTime);
     }
     lastRenderTimestamp=timestamp;

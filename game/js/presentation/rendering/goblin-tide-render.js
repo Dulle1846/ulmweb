@@ -307,7 +307,10 @@ export function drawGoblinTide(ctx, canvas, camera, zoom, tick) {
     const night = (Number(state.timeOfDay) || 12) < 6.2 || (Number(state.timeOfDay) || 12) > 20.2;
     const margin = tilePx * 2;
     ctx.save();
-    for (const scar of (model.scars || []).slice(0, 96)) {
+    const scars = model.scars || [];
+    const scarLimit = Math.min(96, scars.length);
+    for (let scarIndex = 0; scarIndex < scarLimit; scarIndex++) {
+        const scar = scars[scarIndex];
         if (!exploredAt(scar.x, scar.y)) continue;
         const px = scar.x * tilePx - camera.x + tilePx * 0.5;
         const py = scar.y * tilePx - camera.y + tilePx * 0.5;

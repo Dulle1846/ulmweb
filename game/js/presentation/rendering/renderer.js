@@ -4,6 +4,7 @@
 
 import { CELL } from '../../core/config.js';
 import { state } from '../../core/state.js';
+import { isWeakPan } from '../weak-pan.js';
 import { TYPE } from '../../core/types.js';
 import { drawTerrain, drawForestVisibility, updateForestSightOrigin, isForestSightVisible } from './terrain.js';
 import { drawFrontierRareLabels } from '../../world/chunk-store.js';
@@ -160,6 +161,7 @@ let waterOverlayBounds=null;
 let waterOverlayCells=null;
 let waterFrameCanvas=null;
 let waterFrameFloodBucket=null;
+let waterFrameCameraX=0,waterFrameCameraY=0,waterFrameCameraZoom=null;
 let waterFrameSnowBucket=null;
 let waterFrameBaseRevision=-1;
 let waterFrameWaterRevision=-1;
@@ -234,14 +236,26 @@ export function visibleFloaterCountForTest(){return floaterDrawCount;}
 // resource survey, so the map is never a second source of truth. The base
 // damage tint is always visible; the toggle adds the strong survey treatment
 // and the legend.
+const HAZARD_KINDS = Object.freeze(Object.keys(HAZARD_TERRAIN_STYLES));
 function drawHazardTerrainMarks(ctx, zoom, camera, canvas, highlight) {
     const scars = state.environmentalHazards?.scars;
     if (!scars || typeof scars !== "object") return;
     const cellPx = CELL * zoom;
     if (cellPx <= 0) return;
+    // Most realms carry no terrain scar. Object.keys() built a fresh array on
+    // every pan frame even for that empty case and was the largest allocation
+    // in the near leg; the key list is fixed by the style table.
+    let hasMarks = false;
+    for (let index = 0; index < HAZARD_KINDS.length; index++) {
+        if (Array.isArray(scars[HAZARD_KINDS[index]]) && scars[HAZARD_KINDS[index]].length) {
+            hasMarks = true;
+            break;
+        }
+    }
+    if (!hasMarks) return;
     ctx.save();
     ctx.globalAlpha = highlight ? 1 : 0.72;
-    for (const kind of Object.keys(HAZARD_TERRAIN_STYLES)) {
+    for (const kind of HAZARD_KINDS) {
         const style = HAZARD_TERRAIN_STYLES[kind];
         const marks = Array.isArray(scars[kind]) ? scars[kind] : [];
         ctx.fillStyle = style.fill;
@@ -315,22 +329,33 @@ function drawHazardOverlay(ctx, zoom, camera, canvas) {
 //  WELT ZEICHNEN
 // ═══════════════════════════════════════════════════════════════
 
+const SEASON_NAMES = ["spring", "summer", "autumn", "winter"];
+let activePhaseProbe = null;
+let activePhaseMark = 0;
+function phase(name) {
+    if (!activePhaseProbe) return;
+    const now = performance.now();
+    const duration = Math.round((now - activePhaseMark) * 10) / 10;
+    activePhaseProbe[name] = duration;
+    const max = state.performanceProbe?.max;
+    if (max) max[name] = Math.max(max[name] || 0, duration);
+    activePhaseMark = now;
+}
+
 export function drawWorld() {
     const { ctx, canvas, camera, zoom, tick } = state;
     // The low-end proof enables this bounded breakdown. It adds one
     // performance.now() read per named pass and allocates only while a probe is
-    // active, so a shipped frame keeps its old path.
-    const phaseProbe = state.performanceProbe?.breakdown ? {} : null;
-    let phaseMark = phaseProbe ? performance.now() : 0;
-    const phase = name => {
-        if (!phaseProbe) return;
-        const now = performance.now();
-        phaseProbe[name] = Math.round((now - phaseMark) * 10) / 10;
-        phaseMark = now;
-    };
+    // active, so a shipped frame keeps its old path. The marker is module
+    // level so the hot frame does not create a closure.
+    activePhaseProbe = state.performanceProbe?.breakdown ? {} : null;
+    activePhaseMark = activePhaseProbe ? performance.now() : 0;
+    const phaseFrameStart = activePhaseProbe ? activePhaseMark : 0;
+    phase("preDraw");
     if (state.hazardTerrainDirty) refreshHazardTerrainBake();
+    phase("hazardRefresh");
     const seasonIndex = Number(state.seasonIndex) || 0;
-    const seasonName = ["spring", "summer", "autumn", "winter"][seasonIndex] || "summer";
+    const seasonName = SEASON_NAMES[seasonIndex] || "summer";
     const daylightPhase = seasonPhase(state.dayOfYear, state.seasonIndex);
     // One bounded optical reading per presented frame. It records the same
     // solar vector the shadows use and caps every new overlay by zoom, render
@@ -339,13 +364,14 @@ export function drawWorld() {
     const opticalBudget = beginOpticalFrame({ season: seasonName, seasonPhase: daylightPhase });
     const opticalTime = performance.now() / 1000;
     // The moving weak view is a navigation pass. Live water shimmer and the
-    // rare-label plaques rebuild gradients and label data every frame; the
-    // cached ground, fog and entities’ settled frame own the readable map. The
-    // settled frame restores all three before input returns.
-    const weakPan = state.mapPanning === true && (Number(state.renderScale) || 1) < 0.85;
+    // broad rare-biome tint pause while the camera moves; the cached ground,
+    // fog, labels and entities own the readable map. The settled frame
+    // restores the shimmer and tint before input returns.
+    const weakPan = isWeakPan();
     // Sight is anchored to the camera centre. This is the world point the
     // player is actually looking from; panning the camera moves the anchor.
     updateForestSightOrigin(canvas, camera, zoom);
+    phase("optical");
 
     // ── Terrain ──────────────────────────────────────────────
     drawTerrain(ctx);
@@ -363,8 +389,13 @@ export function drawWorld() {
     phase("mapLayer");
     drawForesterStewardshipOverlay(ctx,zoom,camera,canvas);
     phase("stewardship");
-    drawHazardTerrainMarks(ctx,zoom,camera,canvas,false);
-    drawHazardOverlay(ctx,zoom,camera,canvas);
+    // Scar marks are a survey overlay, not ground the player navigates by.
+    // Hundreds of 96 px marks cost 53 ms on the 4x phone profile. Hide the
+    // overlay while the camera moves; the settled frame restores every mark.
+    if (!weakPan) {
+        drawHazardTerrainMarks(ctx,zoom,camera,canvas,false);
+        drawHazardOverlay(ctx,zoom,camera,canvas);
+    }
     phase("hazards");
     drawLogisticsRoutes(ctx,zoom,camera,canvas);
     phase("logistics");
@@ -441,7 +472,7 @@ export function drawWorld() {
     // Named rare landmarks sit above the map and units, below weather. The
     // label is the player-facing identity of the rare face, not a second
     // simulation state; it reads the same seeded region the terrain uses.
-    if (!weakPan) drawFrontierRareLabels(ctx, zoom, camera, canvas);
+    drawFrontierRareLabels(ctx, zoom, camera, canvas);
     phase("rareLabels");
 
     // ── Card placement preview ───────────────────────────────
@@ -451,8 +482,10 @@ export function drawWorld() {
 
     // ── Partikel ─────────────────────────────────────────────
     particleDrawCount=0;
-    state.particles.forEach(p => {
-        if(!isForestSightVisible(p.x / CELL, p.y / CELL))return;
+    const particles = state.particles;
+    for (let index = 0; index < particles.length; index++) {
+        const p = particles[index];
+        if(!isForestSightVisible(p.x / CELL, p.y / CELL))continue;
         particleDrawCount++;
         const alpha = p.life / p.maxLife;
         const px = p.x * zoom - camera.x;
@@ -461,7 +494,7 @@ export function drawWorld() {
         ctx.globalAlpha = alpha * 0.9;
         ctx.fillStyle = p.color;
         ctx.fillRect(px, py, p.size * zoom, p.size * 0.6 * zoom);
-    });
+    }
     ctx.globalAlpha = 1;
 
     // ── Floater ──────────────────────────────────────────────
@@ -470,8 +503,10 @@ export function drawWorld() {
     ctx.font = `600 ${floaterSize}px monospace`;
 
     floaterDrawCount=0;
-    state.floaters.forEach(f => {
-        if(!isForestSightVisible(f.x / CELL, f.y / CELL))return;
+    const floaters = state.floaters;
+    for (let index = 0; index < floaters.length; index++) {
+        const f = floaters[index];
+        if(!isForestSightVisible(f.x / CELL, f.y / CELL))continue;
         floaterDrawCount++;
         const alpha = Math.max(0, f.life / 44);
         const px = f.x * zoom - camera.x;
@@ -480,7 +515,7 @@ export function drawWorld() {
         ctx.globalAlpha = alpha;
         ctx.fillStyle = f.color;
         ctx.fillText(f.text, px, py);
-    });
+    }
 
     ctx.globalAlpha = 1;
     ctx.textAlign = "left";
@@ -544,7 +579,17 @@ export function drawWorld() {
     // Screen-space weather sits above the map but below the vignette.
     drawWeatherOverlay(ctx, canvas);
     phase("atmosphere");
-    if (phaseProbe) state.lastWorldDrawPhases = phaseProbe;
+    if (activePhaseProbe) {
+        const total = Math.round((performance.now() - phaseFrameStart) * 10) / 10;
+        if (total > 40) {
+            console.log("WORLD_SLOW", total, JSON.stringify(activePhaseProbe));
+        }
+        if (total > 50 && Array.isArray(state.performanceProbe?.slow)) {
+            state.performanceProbe.slow.push({ total, phases: { ...activePhaseProbe } });
+        }
+        state.lastWorldDrawPhases = activePhaseProbe;
+    }
+    activePhaseProbe = null;
 }
 
 function drawRoadNetwork(ctx,zoom,camera,canvas){
@@ -948,21 +993,49 @@ function drawMapLayer(ctx,zoom,camera,canvas){
         // the intervening frames; work markers below stay live.
         const hydrology=state.hydrology;
         if(!hydrology){ctx.restore();return;}
+        // Rebuilding the hydrology wash for every camera step forced a
+        // full-viewport 2D repaint that is invisible to the draw ledger: the
+        // commands are cheap, but the 1200x1800 software rasterisation lands in
+        // the compositor and was the unnamed 50-140 ms stall on a weak pan.
+        // The wash is static world content, so while the map moves the previous
+        // finished frame is shifted with the camera (same idea as the detail
+        // layer). A settled frame repaints exactly. Zoom changes fall through
+        // because a translated raster cannot represent them.
+        if (isWeakPan() && waterFrameCanvas && waterFrameCameraZoom === zoom
+            && waterFrameBaseRevision === waterOverlayRevision) {
+            ctx.drawImage(waterFrameCanvas,
+                waterFrameCameraX - camera.x, waterFrameCameraY - camera.y,
+                canvas.width, canvas.height);
+            for(const marker of waterWorkMarkersForState()){
+                const x=marker.x,y=marker.y;
+                if(x<minX||x>maxX||y<minY||y>maxY||!isExploredAt(x,y))continue;
+                const px=x*tileSize-camera.x+tileSize*.5,py=y*tileSize-camera.y+tileSize*.5;
+                ctx.globalAlpha=.92;
+                ctx.fillStyle=WATER_WORK_MARKER_COLORS[marker.kind]||"#8fc7c4";
+                ctx.beginPath();
+                ctx.arc(px,py,Math.max(2.2,tileSize*.12),0,Math.PI*2);
+                ctx.fill();
+            }
+            ctx.globalAlpha=1;
+            return;
+        }
         const season=waterSeasonForState();
-        if(!waterOverlayCanvas||waterOverlayCanvas.width!==canvas.width||waterOverlayCanvas.height!==canvas.height
+        const waterW=canvas.width;
+        const waterH=canvas.height;
+        if(!waterOverlayCanvas||waterOverlayCanvas.width!==waterW||waterOverlayCanvas.height!==waterH
             ||waterOverlayCameraX!==camera.x||waterOverlayCameraY!==camera.y
             ||waterOverlayZoom!==zoom||waterOverlayHydrology!==hydrology
             ||waterOverlayExploredRevision!==(Number(state.exploredRevision)||0)
             ||waterOverlayWaterRevision!==(Number(hydrology.waterRevision)||0)){
             if(!waterOverlayCanvas)waterOverlayCanvas=document.createElement("canvas");
-            if(waterOverlayCanvas.width!==canvas.width||waterOverlayCanvas.height!==canvas.height){
-                waterOverlayCanvas.width=canvas.width;
-                waterOverlayCanvas.height=canvas.height;
+            if(waterOverlayCanvas.width!==waterW||waterOverlayCanvas.height!==waterH){
+                waterOverlayCanvas.width=waterW;
+                waterOverlayCanvas.height=waterH;
             }
             const cacheCtx=waterOverlayCanvas.getContext("2d");
             cacheCtx.setTransform(1,0,0,1,0,0);
             cacheCtx.globalAlpha=1;
-            cacheCtx.clearRect(0,0,waterOverlayCanvas.width,waterOverlayCanvas.height);
+            cacheCtx.clearRect(0,0,canvas.width,canvas.height);
             paintWaterHydrology(cacheCtx,hydrology,minX,minY,maxX,maxY,tileSize,camera);
             // Present only the painted part of the wash. Outside this box the
             // cache is transparent, so skipping it is pixel-identical while
@@ -1011,13 +1084,13 @@ function drawMapLayer(ctx,zoom,camera,canvas){
         // the map cannot keep showing yesterday's flood outline.
         const waterRevision=Number(hydrology.waterRevision)||0;
         const frameBaseChanged=!waterFrameCanvas
-            ||waterFrameCanvas.width!==canvas.width||waterFrameCanvas.height!==canvas.height
+            ||waterFrameCanvas.width!==waterW||waterFrameCanvas.height!==waterH
             ||waterFrameBaseRevision!==waterOverlayRevision;
         if(frameBaseChanged){
             if(!waterFrameCanvas)waterFrameCanvas=document.createElement("canvas");
-            if(waterFrameCanvas.width!==canvas.width||waterFrameCanvas.height!==canvas.height){
-                waterFrameCanvas.width=canvas.width;
-                waterFrameCanvas.height=canvas.height;
+            if(waterFrameCanvas.width!==waterW||waterFrameCanvas.height!==waterH){
+                waterFrameCanvas.width=waterW;
+                waterFrameCanvas.height=waterH;
             }
         }
         if(frameBaseChanged||floodBucket!==waterFrameFloodBucket||snowBucket!==waterFrameSnowBucket
@@ -1026,7 +1099,7 @@ function drawMapLayer(ctx,zoom,camera,canvas){
             frameCtx.setTransform(1,0,0,1,0,0);
             frameCtx.globalAlpha=1;
             if(frameBaseChanged){
-                frameCtx.clearRect(0,0,waterFrameCanvas.width,waterFrameCanvas.height);
+                frameCtx.clearRect(0,0,canvas.width,canvas.height);
             }else if(waterOverlayBounds){
                 frameCtx.clearRect(waterOverlayBounds.x,waterOverlayBounds.y,waterOverlayBounds.w,waterOverlayBounds.h);
             }
@@ -1042,6 +1115,9 @@ function drawMapLayer(ctx,zoom,camera,canvas){
             waterFrameSnowBucket=snowBucket;
             waterFrameWaterRevision=waterRevision;
             waterFrameBaseRevision=waterOverlayRevision;
+            waterFrameCameraX=camera.x;
+            waterFrameCameraY=camera.y;
+            waterFrameCameraZoom=zoom;
         }
         ctx.globalAlpha=1;
         if(waterOverlayBounds){
@@ -1215,6 +1291,10 @@ function drawFieldTile(ctx,entity,zoom,camera,alpha=1){
 function drawFieldPatches(ctx,zoom,camera,canvas){
     const tile=CELL*zoom;
     if(tile<2)return;
+    // Crop detail is entity art, not ground. A dense field block cost 62 ms in
+    // one near-pan frame on the 4x profile. Hide it while the camera moves,
+    // exactly like units and carriers; the settled frame restores every field.
+    if(state.mapPanning===true)return;
     for(const entity of state.entities){
         if(entity.dead||!entity.field)continue;
         const px=entity.x*tile-camera.x,py=entity.y*tile-camera.y;
@@ -1309,19 +1389,31 @@ function drawCarriers(ctx,zoom,camera,canvas){
 //  VIGNETTE
 // ═══════════════════════════════════════════════════════════════
 
+let vignetteContext = null;
+let vignetteWidth = 0;
+let vignetteHeight = 0;
+let vignetteGradient = null;
+
 export function drawVignette() {
     const { ctx, canvas } = state;
-
-    const grad = ctx.createRadialGradient(
-        canvas.width / 2, canvas.height / 2,
-        Math.min(canvas.width, canvas.height) * 0.6,
-        canvas.width / 2, canvas.height / 2,
-        Math.max(canvas.width, canvas.height) * 0.9
-    );
-    grad.addColorStop(0, "transparent");
-    grad.addColorStop(1, "rgba(9, 13, 9, 0.6)");
-
-    ctx.fillStyle = grad;
+    if (!ctx || !canvas) return;
+    // The vignette is static for a given backing size. A fresh screen-sized
+    // radial gradient on every frame was a steady stream of native gradient
+    // objects during the pan; one cached gradient paints the same pixels.
+    if (vignetteContext !== ctx || vignetteWidth !== canvas.width || vignetteHeight !== canvas.height) {
+        vignetteContext = ctx;
+        vignetteWidth = canvas.width;
+        vignetteHeight = canvas.height;
+        vignetteGradient = ctx.createRadialGradient(
+            canvas.width / 2, canvas.height / 2,
+            Math.min(canvas.width, canvas.height) * 0.6,
+            canvas.width / 2, canvas.height / 2,
+            Math.max(canvas.width, canvas.height) * 0.9
+        );
+        vignetteGradient.addColorStop(0, "transparent");
+        vignetteGradient.addColorStop(1, "rgba(9, 13, 9, 0.6)");
+    }
+    ctx.fillStyle = vignetteGradient;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 }
 

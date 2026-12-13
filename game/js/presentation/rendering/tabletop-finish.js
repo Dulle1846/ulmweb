@@ -45,8 +45,11 @@ let plateLayerPlate = null;
 // contours are stretched over frontier ground.
 export function legacyPlateView(camera, canvas, zoom) {
     if (!camera || !canvas || !(zoom > 0)) return false;
-    const viewW = (canvas.clientWidth || canvas.width) / zoom;
-    const viewH = (canvas.clientHeight || canvas.height) / zoom;
+    // The camera is measured in backing pixels. Reading clientWidth here forced
+    // style and layout on every pan frame after the detail layer wrote its
+    // mask; the backing size is the same value without touching the DOM.
+    const viewW = canvas.width / zoom;
+    const viewH = canvas.height / zoom;
     return camera.x >= 0 && camera.y >= 0
         && camera.x + viewW <= WORLD_W * CELL
         && camera.y + viewH <= WORLD_H * CELL;

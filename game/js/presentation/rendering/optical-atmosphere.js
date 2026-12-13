@@ -53,6 +53,12 @@ export function seasonNameFor(seasonIndex) {
     return SEASON_NAMES[index];
 }
 
+// The budget only changes when a scalar input changes. Keep the last result so
+// a moving frame reuses one object instead of allocating and freezing a new
+// twelve-field record. A changed input still returns a new object, so callers
+// that compare two readings remain correct.
+let budgetCache = null;
+let budgetKey = { zoom: NaN, renderScale: NaN, weather: '', particleScale: NaN, forestPerformance: false, reducedMotion: false };
 export function opticalBudgetFor({
     zoom = 1,
     renderScale = 1,
@@ -75,7 +81,12 @@ export function opticalBudgetFor({
         * (forestPerformance ? 0.62 : 1) * (reducedMotion ? 0.35 : 1);
     const hazeBoost = fog ? 0.14 : wet ? 0.045 : weatherName === 'overcast' ? 0.025 : 0;
     const waterCount = Math.max(18, Math.round((66 + closeness * 104) * load));
-    return Object.freeze({
+    if (budgetCache && budgetKey.zoom === cameraZoom && budgetKey.renderScale === renderScale
+        && budgetKey.weather === weather && budgetKey.particleScale === particleScale
+        && budgetKey.forestPerformance === forestPerformance
+        && budgetKey.reducedMotion === reducedMotion) return budgetCache;
+    budgetKey = { zoom: cameraZoom, renderScale, weather, particleScale, forestPerformance, reducedMotion };
+    budgetCache = Object.freeze({
         zoom: cameraZoom,
         closeness,
         distance,
@@ -104,6 +115,7 @@ export function opticalBudgetFor({
         fogBanks: fog ? 4 + distance * 3 : 0,
         nightLightCount: Math.round((16 + closeness * 96) * (0.7 + quality * 0.3)),
     });
+    return budgetCache;
 }
 
 // ── 1.6.2/1.6.3 solar diagnostics ───────────────────────────────────

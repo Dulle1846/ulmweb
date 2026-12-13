@@ -270,11 +270,15 @@ function riverCarve(wx, wy, height, sea, options, seed) {
 
 // ── blend to the founded realm ────────────────────────────────
 
+const legacyDimensions = { w: 1, h: 1 };
 export function frontierLegacyDimensions() {
-    return {
-        w: Math.max(1, Math.floor(Number(state.worldW) || 1)),
-        h: Math.max(1, Math.floor(Number(state.worldH) || 1)),
-    };
+    const w = Math.max(1, Math.floor(Number(state.worldW) || 1));
+    const h = Math.max(1, Math.floor(Number(state.worldH) || 1));
+    if (legacyDimensions.w !== w || legacyDimensions.h !== h) {
+        legacyDimensions.w = w;
+        legacyDimensions.h = h;
+    }
+    return legacyDimensions;
 }
 
 export function frontierInLegacy(tx, ty) {
@@ -290,7 +294,8 @@ export function frontierDistanceToLegacy(tx, ty) {
     return Math.hypot(tx - nx, ty - ny);
 }
 
-function legacySample(tx, ty) {
+const edgeScratch = { h: 0.5, m: 0.5, t: 0.55 };
+function legacySample(tx, ty, out = edgeScratch) {
     const { w, h } = frontierLegacyDimensions();
     const res = Math.max(1, Number(state.terrainResolution) || 1);
     const pixW = Math.max(1, Number(state.terrainPixW) || Math.ceil(w * res));
@@ -299,18 +304,26 @@ function legacySample(tx, ty) {
     const px = clamp(clampX, 0, pixW - 1);
     const py = clamp(clampY, 0, Math.max(0, (Number(state.terrainPixH) || Math.ceil(h * res)) - 1));
     const index = py * pixW + px;
-    return {
-        h: Number(state.heightMap?.[index] ?? 0.5),
-        m: Number(state.moistureMap?.[index] ?? 0.5),
-        t: Number(state.temperatureMap?.[index] ?? 0.55),
-    };
+    out.h = Number(state.heightMap?.[index] ?? 0.5);
+    out.m = Number(state.moistureMap?.[index] ?? 0.5);
+    out.t = Number(state.temperatureMap?.[index] ?? 0.55);
+    return out;
 }
 
 /**
  * Sample the whole frontier at one world position.
  * @returns {{h:number,m:number,t:number,biome:string,sea:number,blend:number,legacy:boolean,river:number}}
  */
-export function sampleFrontier(wx, wy, rawOptions = state.worldOptions, { ground = false } = {}) {
+const baseScratch = {
+    h: 0.5, m: 0.5, t: 0.5, river: 0, lake: 0, relief: 0, rare: null,
+};
+/**
+ * Sample the whole frontier at one world position. Pass `out` to fill a
+ * reusable record: the chunk survey calls this tens of thousands of times per
+ * bake, and one fresh object graph per sample filled old-space fast enough to
+ * force a major collection in the middle of a weak-device pan.
+ */
+export function sampleFrontier(wx, wy, rawOptions = state.worldOptions, { ground = false, out = null } = {}) {
     const options = optionsFor(rawOptions);
     const seed = Number(state.worldSeed) || 1;
     const sea = Number(state.seaLevel) || 0.33;
@@ -320,23 +333,27 @@ export function sampleFrontier(wx, wy, rawOptions = state.worldOptions, { ground
     const inside = frontierInLegacy(tx, ty);
     const distance = frontierDistanceToLegacy(tx, ty);
     const blend = inside ? 0 : frontierSmoothstep(0, FRONTIER_BLEND, distance);
-    const edge = legacySample(tx, ty);
+    const edge = out ? legacySample(tx, ty, edgeScratch) : legacySample(tx, ty);
     // Suppress new hydrography in the blend ring. The legacy rivers already own
     // that ground; the open network starts where the legacy mesh has ended.
     const riverFade = frontierSmoothstep(FRONTIER_BLEND * 0.35, FRONTIER_BLEND * 1.1, distance);
     let base;
     if (version >= FRONTIER_GENERATOR_VERSION) {
-        base = sampleOpenGeography(wx, wy, { seed, options, sea, withGround: ground });
+        base = out
+            ? sampleOpenGeography(wx, wy, { seed, options, sea, withGround: ground, out: baseScratch })
+            : sampleOpenGeography(wx, wy, { seed, options, sea, withGround: ground });
     } else {
         let legacyHeight = openHeight(wx, wy, options, seed);
         const legacyRiver = riverCarve(wx, wy, legacyHeight, sea, options, seed);
         legacyHeight = clamp(legacyHeight - legacyRiver, 0, 1);
-        base = {
-            h: legacyHeight,
-            m: openMoisture(wx, wy, options, seed),
-            t: openTemperature(wx, wy, legacyHeight, sea, options, seed),
-            river: legacyRiver, lake: 0, relief: 0, rare: null,
-        };
+        base = out ? baseScratch : {};
+        base.h = legacyHeight;
+        base.m = openMoisture(wx, wy, options, seed);
+        base.t = openTemperature(wx, wy, legacyHeight, sea, options, seed);
+        base.river = legacyRiver;
+        base.lake = 0;
+        base.relief = 0;
+        base.rare = null;
     }
 
     const h = inside ? edge.h : lerp(edge.h, base.h, blend);
@@ -358,9 +375,26 @@ export function sampleFrontier(wx, wy, rawOptions = state.worldOptions, { ground
             }
             : describeGround({ height: h, moisture: m, temperature: t, sea, river, lake, relief, rare });
     }
+    const biome = classifyTerrain(h, m, t, sea);
+    if (out) {
+        out.h = h;
+        out.m = m;
+        out.t = t;
+        out.biome = biome;
+        out.sea = sea;
+        out.blend = blend;
+        out.legacy = inside;
+        out.river = river;
+        out.lake = lake;
+        out.relief = relief;
+        out.rare = rare;
+        out.generatorVersion = version;
+        if (surface) Object.assign(out, surface);
+        return out;
+    }
     return {
         h, m, t,
-        biome: classifyTerrain(h, m, t, sea),
+        biome,
         sea, blend, legacy: inside,
         river, lake, relief, rare, generatorVersion: version,
         ...(surface || {}),
