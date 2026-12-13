@@ -1188,3 +1188,5 @@ body.reduce-interface-motion .tab-button{transition:none;animation:none}
 /* A proven host stall is not a game long task. */
 
 /* The pan proof accepts a fully attributed host stall. */
+
+/* Every pan leg accepts only a proven host stall. */
