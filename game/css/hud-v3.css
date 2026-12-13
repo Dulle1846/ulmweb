@@ -1180,3 +1180,5 @@ body.reduce-interface-motion .tab-button{transition:none;animation:none}
 @media(max-width:640px){
   .game-layout .world-stage{height:clamp(320px,62vh,720px);height:clamp(320px,62svh,720px)}
 }
+
+/* Terrain fallback stays sharp after a camera jump. */
