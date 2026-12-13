@@ -811,7 +811,10 @@ function paintWaterSeason(target,hydrology,season,minX,minY,maxX,maxY,tileSize,c
 // district/ground range the visible channel count is small, so a direct
 // screen-space pass is bounded and keeps rivers under roads and units.
 function drawTerrainRivers(ctx, zoom, camera, canvas) {
-    if (!(zoom >= 0.75)) return;
+    // A moving map already owns the weak-device budget with the cached ground
+    // and entities. The drawn drainage returns on the settled frame, exactly
+    // like fields and carriers.
+    if (state.mapPanning === true || !(zoom >= 0.75)) return;
     const hydrology = state.hydrology;
     if (!hydrology) return;
     const tileSize = CELL * zoom;
