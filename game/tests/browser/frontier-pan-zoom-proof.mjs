@@ -1176,6 +1176,12 @@ async function captureLandmarkPanStrip(label) {
                 }, keys[step]);
             }
             await page.waitForTimeout(60);
+            // A shared runner can need more than one frame to stage the ground
+            // under the new camera. Wait for the real detail layer instead of
+            // sampling the cold-build frame; the camera has still moved, and
+            // the three distinct positions keep this a moving-map check.
+            await waitForDetailSettled();
+            await page.waitForTimeout(120);
             // A realm event can open between the key and the capture. Dismiss it
             // before reading pixels and before the screenshot, so the strip is
             // the map, not a modal over the map.
