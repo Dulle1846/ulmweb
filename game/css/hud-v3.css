@@ -1192,3 +1192,5 @@ body.reduce-interface-motion .tab-button{transition:none;animation:none}
 /* Every pan leg accepts only a proven host stall. */
 
 /* A moving pan shows the sharp terrain layer. */
+
+/* The sharp terrain layer sits above the pan underlay. */
