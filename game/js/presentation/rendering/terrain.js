@@ -1754,6 +1754,9 @@ function drawPreviousDetailLayer(ctx, zoom, cam, canvas) {
         // The old fallback set visibility:hidden. Restore the whole layer, not
         // just opacity, or the main canvas underlay is the only thing on screen.
         setTerrainLayerVisible(surface, true);
+        // The layer normally sits under the game canvas. While moving, bring
+        // the sharp map above the opaque ground pattern.
+        if (surface.style.zIndex !== "2") surface.style.zIndex = "2";
         // A moving raster has a hard rectangle edge where the newly exposed
         // baked strip begins. Feather that edge so a pan does not draw a
         // straight seam across the wood; the mask is removed once the layer is
@@ -1767,40 +1770,14 @@ function drawPreviousDetailLayer(ctx, zoom, cam, canvas) {
             || Math.abs(transform.scale - 1) > 1e-6));
     }
     if (state.mapPanning === true) {
-        // Leave the main canvas transparent where the sharp layer covers the
-        // view, and paint baked ground only in the strips the move exposes.
-        // A full-canvas ground fill hid the sharp layer and looked blurred.
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        const surfaceEl = state.terrainCanvasEl;
-        if (!surfaceEl) return true;
-        const box = canvas.getBoundingClientRect();
-        const layer = surfaceEl.getBoundingClientRect();
-        const sx = canvas.width / Math.max(1, box.width);
-        const sy = canvas.height / Math.max(1, box.height);
-        const left = Math.max(0, Math.round((layer.left - box.left) * sx));
-        const top = Math.max(0, Math.round((layer.top - box.top) * sy));
-        const right = Math.min(canvas.width, Math.round((layer.right - box.left) * sx));
-        const bottom = Math.min(canvas.height, Math.round((layer.bottom - box.top) * sy));
-        // Only the exposed strips need filler. Copy just those rectangles
-        // from the quarter-size cache; a full-screen upscale cost over 100 ms
-        // on the software profile. The sharp layer owns the covered window.
+        // Keep the game canvas opaque for the exposed strips. A repeating
+        // ground pattern is cheap and textured; the sharp layer covers its
+        // centre. A transparent canvas failed the readable-ground gate.
         const copy = ensureGapDetail();
-        const drawStrip = (x, y, width, height) => {
-            if (width <= 0 || height <= 0) return;
-            if (!copy) {
-                ctx.fillStyle = "#3d533c";
-                ctx.fillRect(x, y, width, height);
-                return;
-            }
-            const cx = copy.width / Math.max(1, canvas.width);
-            const cy = copy.height / Math.max(1, canvas.height);
-            ctx.drawImage(copy, x * cx, y * cy, width * cx, height * cy, x, y, width, height);
-        };
-        if (top > 0) drawStrip(0, 0, canvas.width, top);
-        if (bottom < canvas.height) drawStrip(0, bottom, canvas.width, canvas.height - bottom);
-        const midHeight = Math.max(0, bottom - top);
-        if (left > 0) drawStrip(0, top, left, midHeight);
-        if (right < canvas.width) drawStrip(right, top, canvas.width - right, midHeight);
+        let pattern = null;
+        try { pattern = copy ? ctx.createPattern(copy, "repeat") : null; } catch { /* keep the tone */ }
+        ctx.fillStyle = pattern || "#3d533c";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
         return true;
     }
     drawDetailLayerGaps(ctx, zoom, cam, canvas, transform);
@@ -1811,9 +1788,11 @@ function drawPreviousDetailLayer(ctx, zoom, cam, canvas) {
 function drawCachedDecorations(ctx, zoom, cam, canvas) {
     // The moving-pan guard hides the DOM terrain layer from the compositor.
     // Restore it on the first settled frame, whichever detail path follows.
-    if (state.mapPanning !== true && state.terrainCanvasEl
-        && state.terrainCanvasEl.style.opacity === "0") {
-        setTerrainLayerVisible(state.terrainCanvasEl, true);
+    if (state.mapPanning !== true && state.terrainCanvasEl) {
+        if (state.terrainCanvasEl.style.opacity === "0") {
+            setTerrainLayerVisible(state.terrainCanvasEl, true);
+        }
+        if (state.terrainCanvasEl.style.zIndex) state.terrainCanvasEl.style.zIndex = "";
     }
     const surfaceCtx = ensureTerrainSurface(canvas);
     if (!surfaceCtx) return false;
