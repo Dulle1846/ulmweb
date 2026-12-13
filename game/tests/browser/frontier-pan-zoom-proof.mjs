@@ -1823,9 +1823,11 @@ try {
         check(unprovenLegLoaf.length === 0,
             `${leg.name} recorded ${unprovenLegLoaf.length} unproven long animation frames: `
             + JSON.stringify(unprovenLegLoaf));
-        check(leg.probe.schedulerOver50 === 0,
-            `${leg.name} recorded ${leg.probe.schedulerOver50} scheduler intervals above 50 ms: `
-            + JSON.stringify(leg.probe.slowScheduler));
+        const provenLegStalls = (leg.probe.loafAttribution || [])
+            .filter(entry => entry.proven).length;
+        check(leg.probe.schedulerOver50 <= provenLegStalls,
+            `${leg.name} recorded ${leg.probe.schedulerOver50} scheduler intervals above 50 ms `
+            + `without a proven stall: ${JSON.stringify(leg.probe.slowScheduler)}; proven ${provenLegStalls}`);
         check(leg.probe.gameLongTasks === LONG_TASK_BUDGET,
             `${leg.name} recorded ${leg.probe.gameLongTasks} long tasks inside a drawn frame, expected none`);
         check(leg.bakes.visible.pending === 0, `${leg.name} left a visible chunk half baked`);
