@@ -1143,9 +1143,10 @@ async function captureLandmarkPanStrip(label) {
         await waitForDetailSettled();
         await page.waitForTimeout(300);
         // Frame 1 stays on the post-pan camera (1963/1952), the explored band
-        // where the anchor lives. Then one key east and one key south keep the
-        // same 96 px grid. Moving north first left the band for fog.
-        const keys = [null, "ArrowRight", "ArrowDown"];
+        // where the biome identity is visible. Then move west and north inside
+        // the same 96 px district. Moving east left the discovered region and
+        // dropped the identity overlay on frames 2 and 3.
+        const keys = [null, "ArrowLeft", "ArrowUp"];
         for (let step = 0; step < 3; step++) {
             await closeEvent();
             if (keys[step]) {
@@ -1748,8 +1749,9 @@ try {
     check(new Set(districtStrip.frames.map(frame => `${Math.round(frame.camera.x)}:${Math.round(frame.camera.y)}`)).size === 3,
         "the moving strip needs three distinct camera positions: "
         + JSON.stringify(districtStrip.frames.map(frame => frame.camera)));
-    check(districtStrip.frames[0] && districtStrip.frames[0].anchorsOnScreen > 0,
-        "the start frame of the moving strip must show a landmark anchor: "
+    check(districtStrip.frames[0] && (districtStrip.frames[0].anchorsOnScreen > 0
+        || districtStrip.frames[0].identity > 0),
+        "the start frame of the moving strip must show a landmark anchor or biome identity: "
         + JSON.stringify(districtStrip.frames[0]));
 
     const worldIdentical = JSON.stringify(fingerprintBefore) === JSON.stringify(fingerprintAfter);

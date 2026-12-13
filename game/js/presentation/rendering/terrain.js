@@ -708,8 +708,38 @@ function paintGapDetail(ctx, canvas) {
 // is cheap and still carries forest ground, canopy and biome colour. Draw it at
 // the old raster's transformed position, so the visible detail moves with the
 // camera instead of popping out until the settled rebuild.
+// The DOM detail layer is hidden during a pan. The main canvas must still
+// cover every visible pixel: paint the sharp baked ground edge-to-edge first,
+// then the sharp detail raster on top. The ground is cached per camera step,
+// so a held key does not re-bake the same viewport every frame.
+function paintPanGround(ctx, zoom, cam, canvas) {
+    const signature = [
+        canvas.width, canvas.height,
+        Math.round(zoom * 100000),
+        Math.round(cam.x * 10), Math.round(cam.y * 10),
+        Number(state.renderScale) || 1,
+        Number(state.exploredRevision) || 0,
+        state.fogDirty ? 1 : 0,
+    ].join("|");
+    if (!gapCtx || gapCanvas.width !== canvas.width || gapCanvas.height !== canvas.height) {
+        gapCanvas = document.createElement("canvas");
+        gapCanvas.width = Math.max(1, canvas.width);
+        gapCanvas.height = Math.max(1, canvas.height);
+        gapCtx = gapCanvas.getContext("2d", { alpha: false });
+        gapKey = "";
+    }
+    if (!gapCtx) return false;
+    if (gapKey !== signature) {
+        drawBakedGround(gapCtx, zoom, cam, canvas);
+        drawFogOfWar(gapCtx, zoom, cam, canvas);
+        gapKey = signature;
+    }
+    ctx.drawImage(gapCanvas, 0, 0);
+    return true;
+}
+
 function paintPanDetailCopy(ctx, transform, canvas) {
-    const copy = ensureGapDetail();
+    const copy = detailCanvas;
     if (!copy) return false;
     const renderScale = Number(state.renderScale) || 1;
     // transformedLayerRect already converts the layer offset into main-canvas
@@ -1782,14 +1812,11 @@ function drawPreviousDetailLayer(ctx, zoom, cam, canvas) {
             || Math.abs(transform.scale - 1) > 1e-6));
     }
     if (state.mapPanning === true) {
-        // Only the legacy core has no frontier underlay under the hidden DOM
-        // detail layer. Everywhere else the baked ground already carries the
-        // terrain, and painting the quarter copy there added a 20 ms draw to
-        // frames that did not need it.
-        const tileX = cam.x / Math.max(0.0001, CELL * zoom);
-        const tileY = cam.y / Math.max(0.0001, CELL * zoom);
-        if (tileX < 170 && tileY < 260
-            && paintPanDetailCopy(ctx, transform, canvas)) return true;
+        // The DOM layer is hidden for the whole move. Cover the viewport with
+        // sharp ground, then composited sharp detail. Never leave the main
+        // canvas transparent at the exposed edges.
+        paintPanGround(ctx, zoom, cam, canvas);
+        if (paintPanDetailCopy(ctx, transform, canvas)) return true;
     }
     drawDetailLayerGaps(ctx, zoom, cam, canvas, transform);
     state.terrainCacheHits = (Number(state.terrainCacheHits) || 0) + 1;
