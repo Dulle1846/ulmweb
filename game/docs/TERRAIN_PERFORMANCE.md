@@ -227,8 +227,8 @@ The same rule sizes `state.canvas` and `state.terrainCanvasEl`, so rivers,
 fields, units, buildings and text share one backing scale. The promoted
 low-end still is **1200x1116** over **599x558** CSS pixels at DPR 2: an
 effective scale of **2.00**, equal to the 100% path. Its terrain raster scored
-**4.68 / 2.92 / 4.93 / 3.13** (default, zoomed in, zoomed out, panned) against
-**4.68 / 2.92 / 4.93 / 3.13** for the same four scenes after switching the
+**4.68 / 2.92 / 4.91 / 3.12** (default, zoomed in, zoomed out, panned) against
+**4.68 / 2.92 / 4.91 / 3.12** for the same four scenes after switching the
 same page to 100% with the visible Settings control. A resize preserves
 the last complete terrain raster in a sibling canvas, hides the cleared terrain
 layer, builds the new detail offscreen and swaps it in whole; the tabletop plate

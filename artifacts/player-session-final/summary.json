@@ -314,19 +314,25 @@
     }
   },
   "liveTerrainProof": {
-    "measuredHostCommit": "01ae55264aa3bb19f58314f188b4fe09f48fb78f",
+    "measuredHostCommit": "17dbde20305a36d2dd21614978dff7f679a8f3ce",
     "canonical": {
       "host": "https://kings-and-cards.pages.dev",
-      "proof": "artifacts/player-session-final/terrain-sharpness/proof.json",
-      "captures": "artifacts/player-session-final/terrain-sharpness/"
+      "proof": "artifacts/player-session-final/terrain-sharpness-17dbde20/proof.json",
+      "captures": "artifacts/player-session-final/terrain-sharpness-17dbde20/"
     },
     "mirror": {
       "host": "https://dulle1846.github.io/ulmweb",
-      "proof": "artifacts/player-session-final/terrain-sharpness-mirror/proof.json",
-      "captures": "artifacts/player-session-final/terrain-sharpness-mirror/"
+      "proof": "artifacts/player-session-final/terrain-sharpness-mirror-17dbde20/proof.json",
+      "captures": "artifacts/player-session-final/terrain-sharpness-mirror-17dbde20/"
+    },
+    "restSession": {
+      "host": "https://kings-and-cards.pages.dev",
+      "proof": "artifacts/player-session-final/low-end-rest-17dbde20/explore-window.json"
     },
     "ok": true,
-    "runtimeCommit": "6277ba8af0b0df12a83770a2bca9c04f426fdff9",
-    "note": "Measured app commit 01ae5526; runtime 6277ba8a; evidence commit is the commit that contains this index."
+    "runtimeCommit": "5c540cea4a6b135268fc557375611c7cef8ffeb0",
+    "note": "Measured app commit 17dbde20 on both hosts; runtime 5c540cea; the six older low-end sessions stay on measured app b40704a. The capture evidence commit is named in CAMPAIGN_VERIFICATION.md.",
+    "captureEvidenceCommit": "09857d88eb5a08356bd499ed0a7c407b33c2d6fa",
+    "measurement": "Live terrain sharpness and resize proof on both hosts; capture directories are new and do not overwrite earlier stills."
   }
 }

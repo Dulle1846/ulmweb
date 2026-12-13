@@ -453,50 +453,70 @@ stalls still miss the 50 ms line, so the three-run normal E2E acceptance is
 The old-bake guard `npm run test:frontier-legacy` still exits red with a
 pending visible chunk, as required.
 
-### Live terrain sharpness and resize recovery
+### Live terrain sharpness and rest promotion
 
-The served tree `01ae5526` was measured on both live hosts with
+The served tree `17dbde20` was measured on both live hosts with
 `node tests/browser/terrain-sharpness-proof.mjs`, using
-`TERRAIN_SHARPNESS_BASE_URL` and `EXPECTED_COMMIT=01ae55264aa3bb19f58314f188b4fe09f48fb78f`. Both runs returned
-`ok: true` with no page errors.
+`TERRAIN_SHARPNESS_BASE_URL` and
+`EXPECTED_COMMIT=17dbde20305a36d2dd21614978dff7f679a8f3ce`. Both runs returned
+`ok: true` with no page errors. The shipped-code runtime commit is
+`5c540cea`; `17dbde20` adds only the generated audit and summary.
 
 - Desktop at 1440x900, DPR 1, render scale 1: canvas and terrain backing
-  **992x730** over CSS **991x730.4**.
-- Low-end phone at 600x900, DPR 2, 4x CPU, render scale 70%: backing
-  **588x547** over CSS **599x558**, effective scale **0.98**. This keeps the
-  shipped low-end frame budget; it is not the sharp default path.
-- Default phone at the same size and throttle: backing **1200x1116**, effective
-  scale **2**, so terrain, coastlines, rivers, roads, units and buildings are
-  drawn at device-pixel density.
+  **992x730** over CSS **991x730.4** on both hosts.
+- Low-end phone at 600x900, DPR 2, 4x CPU, saved render scale 70%: the
+  interaction raster is 0.98, while the settled, paused view is **1200x1116**
+  over CSS **599x558**, effective scale **2.00**. The proof waits for the
+  promoted raster; it does not sample the interaction frame.
+- Same-page sharpness at 100%: canonical low-end **4.63 / 2.92 / 4.91 /
+  3.11** against sharp **4.63 / 2.92 / 4.91 / 3.11**; mirror low-end
+  **4.62 / 2.93 / 4.89 / 3.16** against sharp **4.77 / 2.93 / 4.89 /
+  3.16**. Every view is at or above 90% of the sharp path, and the canonical
+  four scenes are identical.
 - A viewport resize followed by zoom kept the old ground over the stage while
-  the new raster rebuilt. The desktop run held it for 86 frames and the phone
-  run for 79 frames. Early, middle and settled stills had dark shares
-  **0.047/0.047/0.047** desktop and **0.062/0.062/0.062** phone. The fallback
-  released with the terrain layer visible, and no atlas layer sat over it.
-- Live coast: **18** land/sea edges, sharpness **4.07**. Live river: **23**
-  channels, sharpness **2.95**. Biomes match the map and minimap, and the
-  buildings, units and roads stay aligned.
+  the new raster rebuilt. The canonical run held it for **93** desktop and
+  **27** phone frames; the mirror held **35** and **5**. Early, middle and
+  settled stills had dark shares **0.047/0.047/0.047** desktop and
+  **0.061/0.061/0.061** phone on both hosts. The preserved ground released to
+  a visible terrain layer, with no tabletop plate over it.
+- Live coast: **18** land/sea edges, sharpness **3.88**. Live river: **23**
+  channels, sharpness **2.84**. The river proof measured one contiguous
+  **18-cell** reach: centre water **0.722**, left and right bank land
+  **0.889** each, maximum sample gap **4.1** cells. The coast and river
+  captures were identical in geometry on both hosts.
 
 Canonical captures and JSON:
-`artifacts/player-session-final/terrain-sharpness/proof.json` and the PNGs in
-that directory. Mirror captures and JSON:
-`artifacts/player-session-final/terrain-sharpness-mirror/proof.json` and the
-PNGs in that directory. Every capture names host
+`artifacts/player-session-final/terrain-sharpness-17dbde20/proof.json` and the
+PNGs in that directory. Mirror captures and JSON:
+`artifacts/player-session-final/terrain-sharpness-mirror-17dbde20/proof.json`
+and the PNGs in that directory. Every capture names host
 `kings-and-cards.pages.dev` or `dulle1846.github.io/ulmweb` and commit
-`01ae5526` in its proof. Desktop stills are full 1440x900 player views. Resize
+`17dbde20` in its proof. Desktop stills are full 1440x900 player views. Resize
 stills are map crops named `desktop-resize-dark-*` and
-`phone-dpr2-lowend-resize-dark-*`, so the two viewports no longer overwrite
-each other.
+`phone-dpr2-lowend-resize-dark-*`, so the two viewports do not overwrite each
+other.
 
-The six low-end player sessions in this index were measured on app commit
-`b40704affaf2324396acd9a1f34769e3a7ac2840`. The runtime commit is
-`6277ba8a`: its read-only settled-terrain probe makes the proof wait for the
-live backing size after a resize. The live terrain measured app commit is
-`01ae5526`, the evidence commit is `b067e6ad`, and this docs-only follow-up
-deploys both. All three share the `6277ba8a` runtime. The Game Browser E2E run
-`49120796580`, the canonical deploy run `49120796539` and the mirror deploy run
-`49122293789` are green on the measured app tree. The `6277ba8a` runtime itself
-has a green first-attempt browser matrix in run `49112977822`.
+The six low-end player sessions in this index remain measured on app commit
+`b40704affaf2324396acd9a1f34769e3a7ac2840`; they cover the interactive phone
+session and are not repointed to the new tree. The new rest window was measured
+separately with `tests/browser/low-end-player-session.mjs` at DPR 2 and 4x CPU
+on the live canonical host: **120 frames**, p95 **16.8 ms**, **1** long task
+(51 ms), max frame **33.4 ms**. Its JSON is
+`artifacts/player-session-final/low-end-rest-17dbde20/explore-window.json`. The
+local terrain proof on
+the same runtime also recorded exact parity, **4.68 / 2.92 / 4.91 / 3.12** on
+both the low-end and 100% paths. The low-end deploy gate is green in job
+`151215451944` of run `49156579768`. The Game Browser E2E run `49156579768`,
+the canonical deploy run `49156579787` and mirror deploy run `49158321569`
+(attempt 2, after a zero-byte mirror asset was repaired by redeploy) are green
+on `17dbde20`. Both hosts returned `17dbde20` from `/version.json` before the
+captures began.
+
+The runtime commit is `5c540cea`, the measured app commit is `17dbde20`, the
+capture evidence commit is `09857d88`, and the docs release
+commit is the commit that contains this paragraph. They share one runtime; the
+docs release does not change game code. The canonical and mirror capture
+directories are new, so no earlier still was overwritten or repointed.
 
 #### Low-end speed and sharpness
 
@@ -506,10 +526,10 @@ an interaction raster at 0.98 effective scale: 588x547 backing pixels over
 player drags, zooms or resizes. When the paused view has been still for 700 ms
 (or a live view for 3 min), the loop promotes the still to **1200x1116 over
 599x558**, effective scale **2.00**, without changing the saved setting. Any
-real move demotes it to the interaction raster again. The promoted still was
-measured in `tests/browser/low-end-player-session.mjs`: **119 frames**, p95
-**16.8 ms**, **0** long tasks, over the same 4x CPU profile. Its terrain
-sharpness on the four proof scenes was **4.68 / 2.92 / 4.93 / 3.13**, the same
-as the 100% setting measured on the same page and views. The 100% path remains
+real move demotes it to the interaction raster again. The live window stays
+outside the 12 s quiet performance gate, so promotion cannot add a long task to
+a measured quiet window. The promoted still was measured in
+`tests/browser/low-end-player-session.mjs`: **120 frames**, p95 **16.8 ms**,
+**1** long task (51 ms), over the same 4x CPU profile. The 100% path remains
 1200x1116 at 2x; a low-end player who chooses it gets that scale while moving
 too.
