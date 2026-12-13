@@ -56,13 +56,19 @@ export function drawCoastGround(ctx, px, py, cellPx, profile, s1, s2, s3, shore 
     const visual = profile.visual;
     ctx.save();
     if (land.sand > 0.28) {
-        ctx.fillStyle = rgba(visual.sandHex, 0.18 + land.sand * 0.16);
-        poly(ctx, [
-            [px - cellPx * 0.5, py + cellPx * 0.32],
-            [px - cellPx * 0.28, py - cellPx * (0.22 + s1 * 0.1)],
-            [px + cellPx * 0.42, py - cellPx * (0.18 + s2 * 0.12)],
-            [px + cellPx * 0.5, py + cellPx * 0.34],
-        ]);
+        // A full-tile four-point wash left a straight-edged trapezoid on every
+        // sand tile, so a shore read as a lattice of translucent squares. Two
+        // inset, soft patches give the same sand accent without touching the
+        // tile boundary or producing a repeated outline.
+        ctx.fillStyle = rgba(visual.sandHex, 0.14 + land.sand * 0.12);
+        for (let index = 0; index < 2; index++) {
+            const x = px + (s1 - 0.5) * cellPx * 0.36 + (index ? cellPx * 0.18 : -cellPx * 0.12);
+            const y = py + (s2 - 0.34) * cellPx * 0.3 + index * cellPx * 0.12;
+            ctx.beginPath();
+            ctx.ellipse(x, y, cellPx * (0.15 + s3 * 0.06), cellPx * (0.055 + s1 * 0.035),
+                (s2 - 0.5) * 0.6, 0, Math.PI * 2);
+            ctx.fill();
+        }
     }
     if (land.shingle > 0.34) {
         ctx.fillStyle = rgba(visual.shingleHex, 0.2 + land.shingle * 0.12);
@@ -93,11 +99,21 @@ export function drawCoastGround(ctx, px, py, cellPx, profile, s1, s2, s3, shore 
         ]);
     }
     if (land.marsh > 0.38 || land.tidal > 0.34) {
+        // Tapered channels instead of four full-width rectangles. The old
+        // strips ended exactly on the tile edge and stacked into dark bands.
         ctx.globalAlpha = 0.14 + land.marsh * 0.12;
-        ctx.fillStyle = rgba(visual.marshHex, 0.6);
-        for (let index = 0; index < 4; index++) {
-            const y = py + (index - 1.5) * cellPx * 0.08;
-            ctx.fillRect(px - cellPx * 0.42, y, cellPx * 0.84, cellPx * 0.018);
+        ctx.strokeStyle = rgba(visual.marshHex, 0.6);
+        ctx.lineWidth = Math.max(0.5, cellPx * 0.018);
+        ctx.lineCap = "round";
+        for (let index = 0; index < 3; index++) {
+            const y = py + (index - 1) * cellPx * 0.09 + (s1 - 0.5) * cellPx * 0.05;
+            const x = px + (s2 - 0.5) * cellPx * 0.08;
+            ctx.beginPath();
+            ctx.moveTo(x - cellPx * 0.27, y);
+            ctx.quadraticCurveTo(x - cellPx * 0.08, y - cellPx * 0.045,
+                x + cellPx * 0.13, y + cellPx * 0.01);
+            ctx.lineTo(x + cellPx * 0.27, y - cellPx * 0.012);
+            ctx.stroke();
         }
         ctx.globalAlpha = 0.24;
         ctx.strokeStyle = rgba(visual.waterHex, 0.55);
@@ -228,7 +244,14 @@ export function drawCoastDetails(ctx, px, py, cellPx, profile, s1, s2, s3, tick 
         ctx.beginPath();
         ctx.ellipse(px + (s1 - 0.5) * cellPx * 0.3, py + cellPx * 0.16, cellPx * 0.24, cellPx * 0.08, 0, 0, Math.PI * 2);
         ctx.fill();
-        if (s1 > 0.55) drawWader(ctx, px + (s2 - 0.5) * cellPx * 0.4, py + cellPx * 0.22, cellPx * 0.5, "#e6e2cf");
+        // One sparse observation per several marsh tiles, never a bird on
+        // every tile. The roll is deterministic, so the same shore keeps the
+        // same birds across repaints.
+        const marshRoll = (s1 * 7 + s2 * 13 + s3 * 29) % 1;
+        if (s1 > 0.55 && marshRoll < 0.14) {
+            drawWader(ctx, px + (s2 - 0.5) * cellPx * 0.34, py + cellPx * 0.2,
+                cellPx * (0.38 + s3 * 0.1), "#e6e2cf");
+        }
     }
     // Shells, pebbles and driftwood keep the beach from reading as a flat fill.
     if (land.sand > 0.4 && s2 > 0.42) {
@@ -259,25 +282,32 @@ export function drawCoastDetails(ctx, px, py, cellPx, profile, s1, s2, s3, tick 
         }
     }
     // Wildlife silhouettes are intentionally sparse; they are observations,
-    // not a second agent simulation.
-    for (const entry of profile.fauna.slice(0, 3)) {
+    // not a second agent simulation. The old loop picked one mark from every
+    // fauna entry on every single coastal tile, so the same wader and gull
+    // repeated in a visible lattice. A deterministic per-tile roll now draws
+    // at most one animal from the regional list, on roughly a fifth of tiles.
+    const faunaRoll = (s1 * 7 + s2 * 13 + s3 * 29) % 1;
+    const fauna = Array.isArray(profile.fauna) ? profile.fauna : [];
+    if (fauna.length && faunaRoll < 0.2) {
+        const entry = fauna[Math.floor(faunaRoll * 97) % fauna.length];
+        const x = px + (s2 - 0.5) * cellPx * 0.5;
+        const y = py + (s3 - 0.5) * cellPx * 0.24;
         if (entry.group === "seabird") {
             ctx.strokeStyle = rgba("#35464b", 0.65);
             ctx.lineWidth = Math.max(0.5, cellPx * 0.018);
-            const x = px + (s1 - 0.5) * cellPx * 0.55;
-            const y = py - cellPx * (0.18 + s2 * 0.14);
+            const wing = cellPx * (0.05 + s1 * 0.025);
             ctx.beginPath();
-            ctx.moveTo(x - cellPx * 0.06, y);
-            ctx.quadraticCurveTo(x - cellPx * 0.01, y - cellPx * 0.07, x, y);
-            ctx.quadraticCurveTo(x + cellPx * 0.01, y - cellPx * 0.07, x + cellPx * 0.06, y);
+            ctx.moveTo(x - wing, y);
+            ctx.quadraticCurveTo(x - wing * 0.16, y - wing * 1.1, x, y);
+            ctx.quadraticCurveTo(x + wing * 0.16, y - wing * 1.1, x + wing, y);
             ctx.stroke();
         } else if (entry.group === "marine-mammal") {
             ctx.fillStyle = rgba("#4b5353", 0.55);
             ctx.beginPath();
-            ctx.ellipse(px + (s2 - 0.5) * cellPx * 0.46, py + cellPx * 0.18, cellPx * 0.11, cellPx * 0.035, -0.1, 0, Math.PI * 2);
+            ctx.ellipse(x, y + cellPx * 0.12, cellPx * (0.08 + s1 * 0.04), cellPx * 0.03, -0.1, 0, Math.PI * 2);
             ctx.fill();
         } else if (entry.group === "wader") {
-            drawWader(ctx, px + (s3 - 0.5) * cellPx * 0.42, py + cellPx * 0.1, cellPx * 0.42, "#e1ddc9");
+            drawWader(ctx, x, y + cellPx * 0.05, cellPx * 0.34, "#e1ddc9");
         }
     }
     // A small work marker on the shore makes a built harbour or lighthouse

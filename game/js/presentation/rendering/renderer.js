@@ -823,31 +823,81 @@ function drawTerrainRivers(ctx, zoom, camera, canvas) {
     const maxX = Math.min(hydrology.width - 1, Math.ceil((camera.x + canvas.width) / tileSize) + 1);
     const maxY = Math.min(hydrology.height - 1, Math.ceil((camera.y + canvas.height) / tileSize) + 1);
     ctx.save();
-    // Draw every reach into one path and paint it once. A per-cell stroke was
-    // measurable on the 4x phone profile; batching keeps the map pass to one
-    // Canvas command while still following the hydrology flow graph. A faint
-    // ink line leaves the field and forest passes legible underneath.
-    ctx.strokeStyle = "#4f8f99";
+    // A per-cell stroke was measurable on the 4x phone profile; batching keeps
+    // the map pass to two Canvas commands while still following the hydrology
+    // flow graph. A river is both water and a bank. The old 3.5 px ink line disappeared
+    // under canopy at landscape zoom. Chain each flow into one continuous path
+    // so the round joins bend a reach like a watercourse instead of stamping a
+    // set of separate straight segments. The darker bank ribbon keeps both
+    // shores legible without a tile-shaped edge.
+    const waterWidth = Math.max(2, Math.min(tileSize * 0.14, 10));
+    const bankStyle = "#3f5f43";
+    const waterStyle = "#5da8b2";
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    ctx.globalAlpha = 0.55;
-    ctx.lineWidth = Math.max(1, Math.min(3.5, tileSize * 0.08));
-    ctx.beginPath();
-    let segments = 0;
+    const flow = new Map();
+    const incoming = new Set();
     for (let y = minY; y <= maxY; y++) {
         for (let x = minX; x <= maxX; x++) {
             const index = y * hydrology.width + x;
             if (!hydrology.channel[index] || !isExploredAt(x, y)) continue;
             const next = hydrology.flowTarget?.[index];
             if (next === undefined || next === index) continue;
-            const nextX = next % hydrology.width;
-            const nextY = (next / hydrology.width) | 0;
-            ctx.moveTo(x * tileSize - camera.x + tileSize * 0.5, y * tileSize - camera.y + tileSize * 0.5);
-            ctx.lineTo(nextX * tileSize - camera.x + tileSize * 0.5, nextY * tileSize - camera.y + tileSize * 0.5);
-            segments += 1;
+            flow.set(index, next);
+            incoming.add(next);
         }
     }
-    if (segments) ctx.stroke();
+    const path = new Path2D();
+    const used = new Set();
+    let segments = 0;
+    for (const start of flow.keys()) {
+        if (incoming.has(start) || used.has(start)) continue;
+        let index = start;
+        const chain = [];
+        for (let step = 0; step < 96; step++) {
+            const next = flow.get(index);
+            if (next === undefined || used.has(index)) break;
+            used.add(index);
+            chain.push([index % hydrology.width * tileSize - camera.x + tileSize * 0.5,
+                ((index / hydrology.width) | 0) * tileSize - camera.y + tileSize * 0.5]);
+            index = next;
+        }
+        if (!chain.length) continue;
+        const last = flow.get(index);
+        if (last !== undefined) {
+            chain.push([index % hydrology.width * tileSize - camera.x + tileSize * 0.5,
+                ((index / hydrology.width) | 0) * tileSize - camera.y + tileSize * 0.5]);
+        }
+        path.moveTo(chain[0][0], chain[0][1]);
+        // Catmull-Rom smoothing keeps the stroke exactly on every cell centre
+        // while rounding the grid elbows. A midpoint quadratic pulled the line
+        // off the channel by half a tile, so six river-centre samples read as
+        // bank; using neighbour-tangent control points fixes that without
+        // lowering the proof threshold.
+        for (let point = 0; point < chain.length - 1; point++) {
+            const x = chain[point][0], y = chain[point][1];
+            const nx = chain[point + 1][0], ny = chain[point + 1][1];
+            const previous = chain[Math.max(0, point - 1)];
+            const after = chain[Math.min(chain.length - 1, point + 2)];
+            path.bezierCurveTo(
+                x + (nx - previous[0]) / 6, y + (ny - previous[1]) / 6,
+                nx - (after[0] - x) / 6, ny - (after[1] - y) / 6,
+                nx, ny);
+        }
+        segments += Math.max(1, chain.length - 1);
+        const end = chain[chain.length - 1];
+        path.lineTo(end[0], end[1]);
+    }
+    if (segments) {
+        ctx.globalAlpha = 0.6;
+        ctx.strokeStyle = bankStyle;
+        ctx.lineWidth = waterWidth + Math.max(2, tileSize * 0.035);
+        ctx.stroke(path);
+        ctx.globalAlpha = 0.82;
+        ctx.strokeStyle = waterStyle;
+        ctx.lineWidth = waterWidth;
+        ctx.stroke(path);
+    }
     ctx.restore();
 }
 

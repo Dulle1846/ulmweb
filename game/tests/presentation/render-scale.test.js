@@ -10,8 +10,10 @@ test("render scale follows device pixels and keeps the low-end throttle real", (
 
     // A DPR 2 phone at 100% gets one backing pixel per device pixel.
     assert.equal(renderScaleForSetting(1, 2), 2);
-    // The device multiplier ramps in above 50%; the 70% low-end path keeps
-    // its shipped pixel cost, while 100% is a full device-pixel raster.
+    // The device multiplier ramps in above 50%. The 70% low-end setting keeps
+    // this 0.98 interaction raster, while 100% is a full device-pixel raster.
+    // At rest the game loop promotes the low-end layer to the capped DPR and
+    // holds it without rewriting this saved setting.
     assert.ok(Math.abs(renderScaleForSetting(0.7, 2) - 0.98) < 1e-9);
     assert.ok(Math.abs(renderScaleForSetting(0.85, 2) - 1.445) < 1e-9);
     assert.equal(renderScaleForSetting(0.5, 2), 0.5);

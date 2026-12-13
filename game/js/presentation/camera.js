@@ -271,7 +271,18 @@ export function resize() {
 // multiplied by the device pixel ratio, capped at MAX_RENDER_SCALE.
 export function setRenderScale(nextScale) {
     requestedRenderScale = Math.max(0.25, Math.min(1, Number(nextScale) || 1));
-    const scale = renderScaleForSetting(requestedRenderScale);
+    applyRenderScale(renderScaleForSetting(requestedRenderScale));
+}
+
+// Promote the live backing without rewriting the player's saved quality
+// setting. The low-end rest path uses this to reach the device density once
+// the view settles; setRenderScale() remains the settings-owner API and will
+// demote back to the configured fraction.
+export function setRestSharpRenderScale(activeScale) {
+    applyRenderScale(Math.max(0.25, Math.min(MAX_RENDER_SCALE, Number(activeScale) || 1)));
+}
+
+function applyRenderScale(scale) {
     const canvas = state.canvas;
     if (!canvas) {
         state.renderScale = scale;

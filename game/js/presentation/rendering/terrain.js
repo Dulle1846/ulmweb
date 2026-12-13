@@ -252,6 +252,7 @@ export function terrainDetailStateForTest() {
     const build = detailBuild;
     return {
         settled: isTerrainDetailSettled(),
+        stale: !detailState || detailState.key !== detailContentKey(),
         key: detailContentKey(),
         stage: !build ? "idle"
             : !build.baseDone ? "base"
@@ -892,16 +893,26 @@ const contentKeyCache = {
 };
 function detailContentKey() {
     if (frozenDetailKey !== null) return frozenDetailKey;
-    const day = Number.isFinite(Number(state.dayOfYear))
+    // A paused, promoted rest raster is a still the player is reading. Keep its
+    // slow sun/season bucket fixed for the life of that still: the atmosphere
+    // overlay still moves, but a quarter-hour clock tick must not start another
+    // full-surface rebuild under the reader. Roads, buildings, exploration and
+    // terrain revisions stay in the key, so real world changes still refresh.
+    const readingStill = state.restSharp === true && state.isPaused === true;
+    const dayRaw = Number.isFinite(Number(state.dayOfYear))
         ? Number(state.dayOfYear)
         : (Number(state.seasonIndex) || 0) * 100;
+    const day = readingStill && Number.isFinite(Number(state.restSharpDay))
+        ? Number(state.restSharpDay) : dayRaw;
     // Snow and foliage turn slowly. A multi-day bucket avoids a complete
     // re-rasterisation at every day boundary while still following seasons.
     // Forest growth and seasonal tint are slow visual inputs. A coarse day
     // bucket keeps the raster from being rebuilt every few seconds while a
     // building/road revision still refreshes immediately once the view settles.
     const dayBucket = state.terrainMode === "canvas" ? 40 : 8;
-    const hour = Number.isFinite(Number(state.timeOfDay)) ? Number(state.timeOfDay) : 12;
+    const hourRaw = Number.isFinite(Number(state.timeOfDay)) ? Number(state.timeOfDay) : 12;
+    const hour = readingStill && Number.isFinite(Number(state.restSharpHour))
+        ? Number(state.restSharpHour) : hourRaw;
     const world = detailWorldKey();
     const dayKey = Math.floor(day / dayBucket);
     const hourKey = Math.round(hour * 4) / 4;

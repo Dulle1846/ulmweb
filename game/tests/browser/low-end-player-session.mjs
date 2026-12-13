@@ -363,6 +363,101 @@ async function runExploreWindow(browser) {
             longTaskMaxMs: measured.reduce((max, entry) => Math.max(max, entry.duration), 0),
         };
     });
+    console.log("IDLE PERF " + JSON.stringify(idle));
+    // Rest-sharp proof. The weak preset is an interaction raster; a settled
+    // low-end view promotes it to the full device density. Pause through the
+    // shipped control, close any event card, let the promoted raster finish,
+    // then measure the settled still. This is the state the screenshots use.
+    await dismiss();
+    for (let attempt = 0; attempt < 6; attempt++) {
+        const close = explorePage.locator("#event-notification-close");
+        if (!(await close.isVisible().catch(() => false))) break;
+        await close.click({ noWaitAfter: true, timeout: 5000 }).catch(() => {});
+        await explorePage.waitForTimeout(260);
+    }
+    const pause = explorePage.locator("#pause-btn");
+    await pause.waitFor({ state: "visible", timeout: 30000 });
+    if ((await pause.getAttribute("aria-pressed")) !== "true") {
+        await pause.click({ timeout: 30000 });
+    }
+    await explorePage.waitForFunction(async () => {
+        const { state } = await import("./js/core/state.js");
+        return state.restSharp === true && state.restSharpSettled === true
+            && Number(state.renderScale) >= 1.99;
+    }, null, { timeout: 240000 });
+    // Keep the settled surface up at one canvas size before measuring it. A
+    // late layout resize can demote the first promotion; this waits for the
+    // stable one rather than sampling the transition.
+    let restSignature = "";
+    let restSince = 0;
+    let restStable = false;
+    const restDeadline = Date.now() + 45000;
+    while (Date.now() < restDeadline) {
+        const held = await explorePage.evaluate(async () => {
+            const { state } = await import("./js/core/state.js");
+            const terrain = await import("./js/presentation/rendering/terrain.js");
+            const detail = terrain.terrainDetailStateForTest();
+            return {
+                signature: `${state.canvas?.width}x${state.canvas?.height}:${Math.round(Number(state.zoom) * 10000)}:${Math.round(Number(state.camera?.x) || 0)}:${Math.round(Number(state.camera?.y) || 0)}`,
+                ready: state.restSharp === true && state.restSharpSettled === true
+                    && Number(state.renderScale) >= 1.99 && detail.settled
+                    && !state.terrainResizeFallback,
+            };
+        });
+        const now = Date.now();
+        if (!held.ready) {
+            restSignature = "";
+            restSince = 0;
+        } else if (held.signature !== restSignature) {
+            restSignature = held.signature;
+            restSince = now;
+        } else if (now - restSince >= 1200) {
+            restStable = true;
+            break;
+        }
+        await explorePage.waitForTimeout(150);
+    }
+    assert.ok(restStable, "the promoted low-end still must hold one backing size before measurement");
+    const restMetrics = await explorePage.evaluate(async () => {
+        const { state } = await import("./js/core/state.js");
+        const camera = await import("./js/presentation/camera.js");
+        const terrain = await import("./js/presentation/rendering/terrain.js");
+        const rect = state.canvas.getBoundingClientRect();
+        const terrainRect = state.terrainCanvasEl.getBoundingClientRect();
+        return {
+            dpr: devicePixelRatio,
+            paused: state.isPaused === true,
+            renderScale: Number(state.renderScale) || 0,
+            requested: Number(camera.renderScaleDiagnostics().requested) || 0,
+            detailSettled: terrain.isTerrainDetailSettled(),
+            restSharp: state.restSharp === true,
+            restSharpSettled: state.restSharpSettled === true,
+            canvas: { backing: [state.canvas.width, state.canvas.height], css: [rect.width, rect.height] },
+            terrain: { backing: [state.terrainCanvasEl.width, state.terrainCanvasEl.height], css: [terrainRect.width, terrainRect.height] },
+        };
+    });
+    await explorePage.evaluate(() => {
+        window.__KAC_EXPLORE.frames.length = 0;
+        window.__KAC_EXPLORE.longTasks.length = 0;
+        window.__KAC_EXPLORE.restStartedAt = performance.now();
+    });
+    await explorePage.waitForTimeout(2000);
+    const rest = await explorePage.evaluate(() => {
+        const started = Number(window.__KAC_EXPLORE.restStartedAt) || 0;
+        const frames = window.__KAC_EXPLORE.frames.slice();
+        const gaps = frames.slice(1).map((value, index) => value - frames[index]).sort((a, b) => a - b);
+        const at = q => gaps.length ? gaps[Math.min(gaps.length - 1, Math.floor(gaps.length * q))] : null;
+        const measured = window.__KAC_EXPLORE.longTasks.filter(entry => entry.start >= started);
+        return {
+            durationMs: Math.round(performance.now() - started),
+            frames: frames.length,
+            p50Ms: at(0.5),
+            p95Ms: at(0.95),
+            maxMs: gaps.length ? gaps[gaps.length - 1] : null,
+            longTasks: measured.length,
+            longTaskMaxMs: measured.reduce((max, entry) => Math.max(max, entry.duration), 0),
+        };
+    });
     // The still is evidence, not a measured frame, so take it after the idle
     // sample. Close any queued dialog through its shipped button first; a
     // dialog that stays open fails the run. Headless software compositing can
@@ -399,7 +494,8 @@ async function runExploreWindow(browser) {
         pageErrors: errors,
         consoleErrors,
         window,
-        idle
+        idle,
+        rest: { ...restMetrics, window: rest }
     };
     await mkdir(OUT, { recursive: true });
     await writeFile(resolve(OUT, "explore-window.json"), JSON.stringify(evidence, null, 2) + "\n");
@@ -1231,6 +1327,20 @@ try {
         "the idle window must show no long tasks, got " + explore.idle.longTasks);
     assert.ok(explore.idle.p95Ms <= p95Budget,
         "the idle window p95 must stay within " + p95Budget + " ms, got " + explore.idle.p95Ms);
+    assert.equal(explore.rest.dpr, 2, "the rest proof must run at DPR 2");
+    assert.equal(explore.rest.paused, true, "the rest proof must use the paused player state");
+    assert.equal(explore.rest.detailSettled, true, "the rest proof must wait for the terrain detail");
+    assert.equal(explore.rest.restSharpSettled, true, "the rest proof must reach the promoted still");
+    assert.ok(explore.rest.renderScale >= 1.99,
+        "the settled low-end backing must track DPR 2, got " + explore.rest.renderScale);
+    assert.ok(explore.rest.canvas.backing[0] >= explore.rest.canvas.css[0] * 1.9,
+        "the low-end game canvas must be full DPR 2 at rest: " + JSON.stringify(explore.rest.canvas));
+    assert.ok(explore.rest.terrain.backing[0] >= explore.rest.terrain.css[0] * 1.9,
+        "the low-end terrain canvas must be full DPR 2 at rest: " + JSON.stringify(explore.rest.terrain));
+    assert.ok(explore.rest.window.p95Ms <= p95Budget,
+        "the full-DPR rest window p95 must stay within " + p95Budget + " ms, got " + explore.rest.window.p95Ms);
+    assert.ok(explore.rest.window.longTasks <= 50,
+        "the full-DPR rest window must not exceed 50 long tasks, got " + explore.rest.window.longTasks);
     assert.ok(actionPerf.p95Ms <= p95Budget,
         "the action window p95 must stay within " + p95Budget + " ms, got " + actionPerf.p95Ms);
     // Residual long tasks are recorded exactly instead of hidden. The trade
@@ -1457,6 +1567,7 @@ try {
             durationMs: explore.window.durationMs,
             marks: explore.window.marks,
             idle: explore.idle,
+            rest: explore.rest,
             pageErrors: explore.pageErrors,
             consoleErrors: explore.consoleErrors
         },

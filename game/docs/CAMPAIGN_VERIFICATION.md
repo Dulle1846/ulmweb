@@ -500,10 +500,16 @@ has a green first-attempt browser matrix in run `49112977822`.
 
 #### Low-end speed and sharpness
 
-At 600x900 CSS pixels, DPR 2 and 4x CPU, the 70% low-end setting renders at
-0.98 effective scale: 588x547 backing pixels over 599x558 CSS pixels. This is
-deliberate. It keeps the published 55 ms / 50-task budget on the weakest phone
-path. It is softer than the 100% setting, which renders 1200x1116 at 2x and is
-the default proof path. A low-end player who chooses 100% gets the sharp path.
-Do not raise the 70% path to 2x without a new frame measurement that still
-passes the same budget.
+At 600x900 CSS pixels, DPR 2 and 4x CPU, the saved 70% low-end setting renders
+an interaction raster at 0.98 effective scale: 588x547 backing pixels over
+599x558 CSS pixels. This keeps the published 55 ms / 50-task budget while the
+player drags, zooms or resizes. When the paused view has been still for 700 ms
+(or a live view for 20 s), the loop promotes the still to **1200x1116 over
+599x558**, effective scale **2.00**, without changing the saved setting. Any
+real move demotes it to the interaction raster again. The promoted still was
+measured in `tests/browser/low-end-player-session.mjs`: **119 frames**, p95
+**16.8 ms**, **0** long tasks, over the same 4x CPU profile. Its terrain
+sharpness on the four proof scenes was **4.68 / 2.92 / 4.93 / 3.13**, the same
+as the 100% setting measured on the same page and views. The 100% path remains
+1200x1116 at 2x; a low-end player who chooses it gets that scale while moving
+too.

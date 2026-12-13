@@ -207,14 +207,29 @@ deviceShare = 1 + (density - 1) * clamp((base - 0.5) / 0.5, 0, 1)
 effective   = clamp(base * deviceShare, 0.25, 2)
 ```
 
-At DPR 2 the effective scales are 2.00 at 100%, 1.445 at 85%, 0.98 at 70%,
+At DPR 2 the interaction scales are 2.00 at 100%, 1.445 at 85%, 0.98 at 70%,
 0.50 at 50% and 0.25 at 25%. DPR 3 is capped at 2.0, so a phone never pays for
-nine device pixels per CSS pixel. The 70% profile deliberately stays near 1x:
-it keeps the shipped low-end frame budget instead of spending a full device
-multiplier on the weakest profile. At DPR 1 every row is unchanged.
+nine device pixels per CSS pixel. At DPR 1 every row is unchanged.
+
+The 70% row is the cheap interaction raster, not the final still. When a
+low-end camera, zoom and canvas stop changing for **700 ms while paused** (or
+20 s during live play), the game loop promotes the live backing store to the
+capped device density, reveals the small patch the camera is reading and
+rebuilds the terrain progressively. The player's saved setting stays 70%; the
+promoted backing is a still raster. Any drag, zoom, resize or content change
+demotes it to 0.98 at once, and the next settle promotes it again. Paused
+still frames draw every 2.5 s and live stills every 1 s, so the full-density
+surface does not spend the weak frame budget on every vsync. The slow sun and
+season bucket is frozen for the life of a paused still; roads, buildings and
+exploration still refresh it.
 
 The same rule sizes `state.canvas` and `state.terrainCanvasEl`, so rivers,
-fields, units, buildings and text share one backing scale. A resize preserves
+fields, units, buildings and text share one backing scale. The promoted
+low-end still is **1200x1116** over **599x558** CSS pixels at DPR 2: an
+effective scale of **2.00**, equal to the 100% path. Its terrain raster scored
+**4.68 / 2.92 / 4.93 / 3.13** (default, zoomed in, zoomed out, panned) against
+**4.68 / 2.92 / 4.93 / 3.13** for the same four scenes after switching the
+same page to 100% with the visible Settings control. A resize preserves
 the last complete terrain raster in a sibling canvas, hides the cleared terrain
 layer, builds the new detail offscreen and swaps it in whole; the tabletop plate
 is not composited over that preserved ground. The proof waits for the live
@@ -246,7 +261,8 @@ The gated quiet and trade-panel phases recorded:
 | Quiet loaded advanced realm | 16.7 ms | 16.8 ms | 1.125% | 0% | 0 |
 | Trade panel open | 16.7 ms | 16.8 ms | 0% | 0% | 0 |
 
-Both phases stay inside the shipped 55 ms p95 / 50-long-task budget and the
-stricter 33 ms quiet threshold. A separate DPR 2 100% run uses the full 2.0
-backing store; the 70% run stays at 0.98, so the low-end preset does not pay for
-the extra device pixels.
+Both interaction phases stay inside the shipped 55 ms p95 / 50-long-task
+budget and the stricter 33 ms quiet threshold. After the pause settles, the
+same 70% profile promotes to the full 2.0 backing store and the rest window is
+measured separately against the same budget. The low-end preset pays for the
+extra device pixels only on the still, never while the player drags or zooms.

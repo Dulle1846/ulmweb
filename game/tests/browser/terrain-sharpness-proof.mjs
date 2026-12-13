@@ -102,6 +102,30 @@ async function imageStats(page, buffer, label) {
     return result;
 }
 
+async function surfaceProbe(page) {
+    return page.evaluate(async () => {
+        const { state } = await import("./js/core/state.js");
+        const canvas = state.terrainCanvasEl;
+        let pixel = null;
+        try {
+            pixel = Array.from(canvas.getContext("2d").getImageData(Math.floor(canvas.width / 2), Math.floor(canvas.height / 2), 1, 1).data);
+        } catch { /* diagnostic */ }
+        const camera = state.camera || {};
+        const cell = 48 * (Number(state.zoom) || 1);
+        const tx = Math.floor((camera.x + canvas.width / 2) / cell);
+        const ty = Math.floor((camera.y + canvas.height / 2) / cell);
+        return {
+            pixel, dpr: devicePixelRatio, scale: state.renderScale, rest: state.restSharp, settled: state.restSharpSettled,
+            fallback: Boolean(state.terrainResizeFallback?.isConnected),
+            opacity: canvas.style.opacity, visibility: canvas.style.visibility,
+            explored: state.explored?.[tx]?.[ty], tx, ty, build: state.terrainBuildThisFrame,
+            day: state.dayOfYear, hour: state.timeOfDay, exploredRev: state.exploredRevision,
+            frontierRev: state.frontierRevision, roadsRev: state.roads?.revision,
+            buildingsRev: state.buildingCollisionVersion, terrainRev: state.terrainCacheRevision,
+        };
+    });
+}
+
 async function snapshot(page, name, { full = false } = {}) {
     // Other viewport contexts stay open. A background page can serve a stale
     // presented frame even when its state is settled, so the still is taken
@@ -110,24 +134,99 @@ async function snapshot(page, name, { full = false } = {}) {
     // A court event can stay open over a paused realm and hide the lower map.
     // Dismiss it immediately before the still so the proof shows terrain.
     await closeEvents(page);
-    await page.waitForTimeout(180);
-    // Always measure the map itself. A full-page phone still includes the dark
-    // navigation chrome and would dilute or inflate a map-luminance reading.
+    // A late layout resize or frontier survey can start one more staged bake
+    // just after a settle. Capture only a visible, settled surface; retry a
+    // raced frame instead of writing a blank still into the evidence set.
+    let mapBuffer = null;
+    let stats = null;
+    let surface = null;
     const map = page.locator("#canvas-wrapper");
-    const mapBuffer = await map.screenshot({ type: "png", animations: "disabled" });
+    for (let attempt = 1; attempt <= 5; attempt++) {
+        await settle(page);
+        await waitQuiet(page);
+        await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+        // Always measure the map itself. A full-page phone still includes the
+        // dark navigation chrome and would dilute a map-luminance reading.
+        mapBuffer = await map.screenshot({ type: "png", animations: "disabled" });
+        surface = await surfaceProbe(page);
+        const needsRest = surface.rest === true
+            || Number(surface.scale) < Math.min(2, Number(surface.dpr) || 1) - 0.005;
+        const blankSurface = !surface.pixel
+            || surface.pixel[0] + surface.pixel[1] + surface.pixel[2] < 70
+            || surface.visibility === "hidden" || surface.opacity === "0"
+            || surface.fallback || (needsRest && !surface.settled);
+        console.log("SNAP " + name + " attempt " + attempt + " " + JSON.stringify(surface));
+        if (!blankSurface) break;
+        if (attempt === 5) {
+            assert.fail(`${name}: the terrain surface stayed blank: ${JSON.stringify(surface)}`);
+        }
+        await page.waitForTimeout(600);
+    }
     if (full) await page.screenshot({ path: join(OUT, name + ".png"), type: "png", animations: "disabled" });
     else await writeFile(join(OUT, name + ".png"), mapBuffer);
-    const stats = await imageStats(page, mapBuffer, name);
+    stats = await imageStats(page, mapBuffer, name);
     assert.ok(stats.darkShare <= 0.18, `${name}: ${stats.darkShare * 100}% of the map is dark (${JSON.stringify(stats)})`);
     assert.ok(stats.sharpness >= 1.2, `${name}: the centre of the map has no local detail, likely a stretched bitmap (${JSON.stringify(stats)})`);
-    return { file: name + ".png", ...stats };
+    // Compare the terrain raster itself for resolution parity. The map still
+    // also contains moving motes and units on the main canvas; those change
+    // with frame pacing and are not evidence about the terrain backing store.
+    const terrainBuffer = await page.locator("#terrain-canvas").screenshot({ type: "png", animations: "disabled" });
+    const terrainStats = await imageStats(page, terrainBuffer, name + "-terrain");
+    return { file: name + ".png", ...stats, terrainSharpness: terrainStats.sharpness };
+}
+
+async function holdSharp(page) {
+    const deadline = Date.now() + 45000;
+    let signature = null;
+    let stableSince = 0;
+    let last = null;
+    while (Date.now() < deadline) {
+        const status = await page.evaluate(async () => {
+            const [{ state }, terrain] = await Promise.all([
+                import("./js/core/state.js"),
+                import("./js/presentation/rendering/terrain.js"),
+            ]);
+            const surface = state.terrainCanvasEl;
+            const visible = Boolean(surface)
+                && surface.style.opacity !== "0" && surface.style.visibility !== "hidden";
+            const full = Math.min(2, devicePixelRatio);
+            const detail = terrain.terrainDetailStateForTest();
+            return {
+                signature: `${state.canvas?.width}x${state.canvas?.height}:${Math.round(Number(state.zoom) * 10000)}:${Math.round(Number(state.camera?.x) || 0)}:${Math.round(Number(state.camera?.y) || 0)}:${detail.key}`,
+                needsSharp: Number(state.renderScale) < full - 0.005 || state.restSharp === true,
+                ready: state.restSharp === true && state.restSharpSettled === true
+                    && Number(state.renderScale) >= full - 0.005
+                    && detail.settled && !detail.stale && visible
+                    && !state.terrainResizeFallback
+                    && Math.abs(Number(state.zoom) - Number(state.zoomTarget)) < 0.0001,
+                scale: state.renderScale, rest: state.restSharp,
+                restSettled: state.restSharpSettled, detail, visible,
+                fallback: Boolean(state.terrainResizeFallback),
+            };
+        });
+        last = status;
+        if (!status.needsSharp) return status;
+        const now = Date.now();
+        if (!status.ready) {
+            signature = null;
+            stableSince = 0;
+        } else if (status.signature !== signature) {
+            signature = status.signature;
+            stableSince = now;
+        } else if (now - stableSince >= 1200) {
+            return status;
+        }
+        await page.waitForTimeout(150);
+    }
+    assert.fail("the promoted low-end raster did not hold a stable backing: " + JSON.stringify(last));
 }
 
 async function settle(page) {
     await page.waitForFunction(async () => {
-        const [{ state }, terrain] = await Promise.all([
+        const [{ state }, terrain, camera] = await Promise.all([
             import("./js/core/state.js"),
             import("./js/presentation/rendering/terrain.js"),
+            import("./js/presentation/camera.js"),
         ]);
         const surface = state.terrainCanvasEl;
         const transform = String(surface?.style?.transform || "");
@@ -135,14 +234,87 @@ async function settle(page) {
             && surface.style.opacity !== "0"
             && surface.style.visibility !== "hidden"
             && getComputedStyle(surface).opacity !== "0";
+        const diag = camera.renderScaleDiagnostics();
+        const full = Math.min(diag.max, Math.max(1, diag.devicePixelRatio));
+        // The weak preset is an interaction raster. Once the view has been
+        // still for its settle window the runtime promotes it to the device
+        // density and rebuilds the terrain across frames. A still taken before
+        // that promotion is the blurred two-thirds frame this proof exists to
+        // catch, so wait for the promoted, settled raster instead.
+        // Compare the live backing with the device density, not the saved
+        // fraction: settings load asynchronously, and a settle that sampled the
+        // default path early returned a 0.98 raster for the low-end profile.
+        const wantsSharp = Number(diag.effective) < full - 0.005;
+        const sharpReady = !wantsSharp
+            || (state.restSharp === true && state.restSharpSettled === true
+                && Number(state.renderScale) >= full - 0.005);
         // A finished raster can exist one presentation behind the visible
         // layer. Require the live surface too, or a slow host captures the
         // stretched gap underlay and calls it a blurred river.
         return state.hasStarted === true && !state.terrainResizeFallback
-            && terrain.isTerrainDetailSettled() && visible
+            && terrain.isTerrainDetailSettled() && visible && sharpReady
             && (!transform || transform === "translate(0px, 0px) scale(1)");
-    }, null, { timeout: 90000 });
-    await page.waitForTimeout(600);
+    }, null, { timeout: 240000 });
+    // One promotion can coincide with a late layout resize and demote itself.
+    // Require the promoted surface to stay up for a full second before the
+    // caller measures or captures it.
+    await page.waitForTimeout(1000);
+    await page.waitForFunction(async () => {
+        const [{ state }, camera] = await Promise.all([
+            import("./js/core/state.js"), import("./js/presentation/camera.js"),
+        ]);
+        const diag = camera.renderScaleDiagnostics();
+        const full = Math.min(diag.max, Math.max(1, diag.devicePixelRatio));
+        const wantsSharp = Number(diag.effective) < full - 0.005;
+        return !wantsSharp || (state.restSharp === true && state.restSharpSettled === true
+            && Number(state.renderScale) >= full - 0.005);
+    }, null, { timeout: 240000 });
+    // A late mobile layout resize can demote the first promotion. Hold the
+    // promoted backing at one canvas size before any caller measures it.
+    await holdSharp(page);
+}
+
+async function waitQuiet(page) {
+    const startedAt = Date.now();
+    let quietSince = 0;
+    let last = null;
+    let lastSignature = null;
+    while (Date.now() - startedAt < 20000) {
+        const status = await page.evaluate(async () => {
+            const [{ state }, terrain] = await Promise.all([
+                import("./js/core/state.js"),
+                import("./js/presentation/rendering/terrain.js"),
+            ]);
+            const surface = state.terrainCanvasEl;
+            const visible = Boolean(surface)
+                && surface.style.opacity !== "0"
+                && surface.style.visibility !== "hidden";
+            const capped = Math.min(2, devicePixelRatio);
+            const needsRest = Number(state.renderScale) < capped - 0.005;
+            const detail = terrain.terrainDetailStateForTest();
+            return {
+                ready: Boolean(state.hasStarted) && !state.terrainResizeFallback
+                    && detail.settled && !detail.stale && visible
+                    && (!needsRest || state.restSharp === true)
+                    && Math.abs(Number(state.zoom) - Number(state.zoomTarget)) < 0.0001,
+                signature: `${Math.round(Number(state.zoom) * 10000)}:${Math.round(Number(state.camera?.x) || 0)}:${Math.round(Number(state.camera?.y) || 0)}:${detail.key}`,
+                scale: state.renderScale, rest: state.restSharp, restSettled: state.restSharpSettled,
+                visible, fallback: Boolean(state.terrainResizeFallback), detail,
+                build: state.terrainBuildThisFrame, zoom: state.zoom,
+            };
+        });
+        last = status;
+        if (!status.ready || status.signature !== lastSignature) {
+            quietSince = 0;
+            lastSignature = status.signature;
+        } else if (!quietSince) {
+            quietSince = Date.now();
+        } else if (Date.now() - quietSince >= 500) {
+            return;
+        }
+        await page.waitForTimeout(120);
+    }
+    assert.fail("the terrain layer never stayed quiet for a still: " + JSON.stringify(last));
 }
 
 async function closeEvents(page) {
@@ -165,13 +337,14 @@ async function startRealm(page, options = {}) {
     const {
         seed = SEED, shape = "inland", climate = "temperate",
         renderScale = 1, frameLimit = 60, sliders = {},
+        forestPerformance = renderScale < 1,
     } = options;
-    await page.addInitScript(({ renderScale, frameLimit }) => {
+    await page.addInitScript(({ renderScale, frameLimit, forestPerformance }) => {
         try {
             localStorage.setItem("kings-and-cards:settings:v1",
-                JSON.stringify({ renderScale, frameLimit, forestPerformance: renderScale < 1 }));
+                JSON.stringify({ renderScale, frameLimit, forestPerformance }));
         } catch { /* storage is optional */ }
-    }, { renderScale, frameLimit });
+    }, { renderScale, frameLimit, forestPerformance });
     await page.goto(`${page.__base}/?terrain-sharpness=${Date.now()}-${seed}`, {
         waitUntil: "domcontentloaded", timeout: 90000,
     });
@@ -215,6 +388,13 @@ async function startRealm(page, options = {}) {
         state.seasonIndex = 1;
         state.timeOfDay = 12;
     });
+    // Settings load asynchronously after the realm starts. A settle taken
+    // before the saved quality reaches the camera treats the 70% low-end path
+    // as the default and returns at the wrong raster.
+    await page.waitForFunction(async expected => {
+        const camera = await import("./js/presentation/camera.js");
+        return Math.abs(Number(camera.renderScaleDiagnostics().requested) - expected) < 0.001;
+    }, renderScale, { timeout: 30000 });
     await closeEvents(page);
     await settle(page);
     return page.evaluate(async () => {
@@ -240,6 +420,8 @@ async function viewportMetrics(page) {
             terrain: { backing: [state.terrainCanvasEl?.width || 0, state.terrainCanvasEl?.height || 0], css: [terrain?.width || 0, terrain?.height || 0] },
             fallback: Boolean(state.terrainResizeFallback?.isConnected),
             terrainVisible: state.terrainCanvasEl?.style?.opacity === "1",
+            restSharp: state.restSharp === true,
+            restSharpSettled: state.restSharpSettled === true,
         };
     });
 }
@@ -265,13 +447,24 @@ async function applyPreset(page, level) {
     await page.locator(`.zoom-preset[data-zoom-level="${level}"]`).click();
     await page.waitForTimeout(150);
     await settle(page);
+    // A preset alone anchors on the live pointer/view centre, which differs
+    // when the low-end promotion has moved the camera. Use the shipped home
+    // control so both the low-end and sharp contexts frame the same realm for
+    // the sharpness comparison.
+    await page.locator("#center-realm").click();
+    await page.waitForTimeout(120);
+    await settle(page);
 }
 
 async function panMap(page) {
+    // A court card over the lower map would swallow the pointer-down and the
+    // drag would become a button click, moving each context to a different
+    // view. Close it and drag through the open upper map instead.
+    await closeEvents(page);
     const box = await page.locator("#canvas").boundingBox();
-    await page.mouse.move(box.x + box.width * 0.62, box.y + box.height * 0.52);
+    await page.mouse.move(box.x + box.width * 0.55, box.y + box.height * 0.30);
     await page.mouse.down();
-    await page.mouse.move(box.x + box.width * 0.42, box.y + box.height * 0.44, { steps: 14 });
+    await page.mouse.move(box.x + box.width * 0.45, box.y + box.height * 0.62, { steps: 14 });
     await page.mouse.up();
     await settle(page);
 }
@@ -283,6 +476,12 @@ async function captureZoomSet(page, prefix, full = false) {
     await applyPreset(page, 4);
     captures.push(await snapshot(page, `${prefix}-zoomed-in`, { full }));
     await applyPreset(page, 2);
+    // A wide view anchored at the map centre can sit entirely on unexplored
+    // frontier, which is fog rather than a terrain defect. Use the shipped
+    // home control to return the same zoom to the founded, explored realm.
+    await page.locator("#center-realm").click();
+    await page.waitForTimeout(180);
+    await settle(page);
     captures.push(await snapshot(page, `${prefix}-zoomed-out`, { full }));
     await applyPreset(page, 3);
     await panMap(page);
@@ -350,9 +549,10 @@ async function resizeThenZoom(page, prefix) {
 async function focusFeature(page, feature) {
     await page.bringToFront();
     return page.evaluate(async ({ feature }) => {
-        const [{ state }, { CELL }] = await Promise.all([
+        const [{ state }, { CELL }, { revealArea }] = await Promise.all([
             import("./js/core/state.js"),
             import("./js/core/config.js"),
+            import("./js/world/world.js"),
         ]);
         const hydrology = state.hydrology;
         if (!hydrology) throw new Error("the realm has no hydrology grid");
@@ -392,9 +592,10 @@ async function focusFeature(page, feature) {
         }
         if (!best) throw new Error(`the realm has no ${feature} tile`);
         const zoom = feature === "river" ? 1.6 : 1.35;
-        state.explored = Array.from({ length: state.worldW }, () => Array(state.worldH).fill(true));
-        state.fogDirty = true;
-        state.fogExploredRef = null;
+        // Survey the feature through the production reveal rule. The old proof
+        // set the whole explored grid to true, which removed the fog mask by
+        // hand and could hide a real fog or bank defect at the chosen view.
+        revealArea(best.x, best.y, 12);
         state.zoom = zoom;
         state.zoomTarget = zoom;
         state.zoomAnchor = null;
@@ -407,6 +608,139 @@ async function focusFeature(page, feature) {
             waterNeighbours: best.waterNeighbours || 0, channelNeighbours: best.channelNeighbours || 0,
         };
     }, { feature });
+}
+
+async function riverPixelProof(page, buffer) {
+    const points = await page.evaluate(async () => {
+        const [{ state }, { CELL }] = await Promise.all([
+            import("./js/core/state.js"),
+            import("./js/core/config.js"),
+        ]);
+        const hydrology = state.hydrology;
+        const W = hydrology.width, H = hydrology.height;
+        const zoom = Number(state.zoom) || 1;
+        const cell = CELL * zoom;
+        const minX = Math.max(0, Math.floor(state.camera.x / cell));
+        const maxX = Math.min(W - 1, Math.ceil((state.camera.x + state.canvas.width) / cell));
+        const minY = Math.max(0, Math.floor(state.camera.y / cell));
+        const maxY = Math.min(H - 1, Math.ceil((state.camera.y + state.canvas.height) / cell));
+        const inside = (x, y) => x >= minX && x <= maxX && y >= minY && y <= maxY;
+        const channel = (x, y) => inside(x, y) && Boolean(hydrology.channel[y * W + x]);
+        const seen = new Set();
+        let best = [];
+        for (let y = minY; y <= maxY; y++) {
+            for (let x = minX; x <= maxX; x++) {
+                const key = y * W + x;
+                if (!channel(x, y) || seen.has(key)) continue;
+                const queue = [[x, y]];
+                const component = [];
+                seen.add(key);
+                while (queue.length) {
+                    const [cx, cy] = queue.pop();
+                    component.push([cx, cy]);
+                    for (const [nx, ny] of [[cx - 1, cy], [cx + 1, cy], [cx, cy - 1], [cx, cy + 1]]) {
+                        const nkey = ny * W + nx;
+                        if (!channel(nx, ny) || seen.has(nkey)) continue;
+                        seen.add(nkey);
+                        queue.push([nx, ny]);
+                    }
+                }
+                if (component.length > best.length) best = component;
+            }
+        }
+        if (best.length < 2) return { componentSize: best.length, samples: [] };
+        const xs = best.map(cell => cell[0]), ys = best.map(cell => cell[1]);
+        const alongX = Math.max(...xs) - Math.min(...xs) >= Math.max(...ys) - Math.min(...ys);
+        best.sort((a, b) => alongX ? (a[0] - b[0] || a[1] - b[1]) : (a[1] - b[1] || a[0] - b[0]));
+        // Sample the connected reach evenly. Consecutive samples must stay
+        // within a short world distance, or a scattered set of blue pixels
+        // could pass as a river.
+        const chosen = [];
+        const stride = Math.max(1, Math.floor(best.length / 24));
+        for (let index = 0; index < best.length; index += stride) chosen.push(best[index]);
+        if (chosen[chosen.length - 1] !== best[best.length - 1]) chosen.push(best[best.length - 1]);
+        const main = state.canvas.getBoundingClientRect();
+        const wrap = document.querySelector("#canvas-wrapper").getBoundingClientRect();
+        const scale = Number(state.renderScale) || 1;
+        const samples = [];
+        for (let index = 0; index < chosen.length; index++) {
+            const [x, y] = chosen[index];
+            const before = chosen[Math.max(0, index - 1)], after = chosen[Math.min(chosen.length - 1, index + 1)];
+            let dx = (after[0] - before[0]) * cell, dy = (after[1] - before[1]) * cell;
+            const length = Math.hypot(dx, dy) || 1;
+            dx /= length; dy /= length;
+            const viewX = (x + 0.5) * cell - state.camera.x;
+            const viewY = (y + 0.5) * cell - state.camera.y;
+            const centerX = viewX / scale + (main.left - wrap.left);
+            const centerY = viewY / scale + (main.top - wrap.top);
+            const offset = cell / scale * 1.15;
+            samples.push({
+                index, x, y,
+                center: [centerX, centerY],
+                left: [centerX - dy * offset, centerY + dx * offset],
+                right: [centerX + dy * offset, centerY - dx * offset],
+                gap: index ? Math.hypot(x - chosen[index - 1][0], y - chosen[index - 1][1]) : 0,
+            });
+        }
+        return { componentSize: best.length, samples, width: wrap.width, height: wrap.height };
+    });
+    if (!points.samples.length) return { ...points, centerWaterRatio: 0, leftBankLandRatio: 0, rightBankLandRatio: 0 };
+    const pixels = await page.evaluate(async ({ data, width, height, samples }) => {
+        const image = new Image();
+        image.src = "data:image/png;base64," + data;
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        context.drawImage(image, 0, 0);
+        const bitmap = context.getImageData(0, 0, canvas.width, canvas.height).data;
+        const sx = canvas.width / width, sy = canvas.height / height;
+        const sample = ([x, y]) => {
+            const px = Math.max(1, Math.min(canvas.width - 2, Math.round(x * sx)));
+            const py = Math.max(1, Math.min(canvas.height - 2, Math.round(y * sy)));
+            let r = 0, g = 0, b = 0, count = 0;
+            for (let oy = -1; oy <= 1; oy++) {
+                for (let ox = -1; ox <= 1; ox++) {
+                    const i = ((py + oy) * canvas.width + px + ox) * 4;
+                    r += bitmap[i]; g += bitmap[i + 1]; b += bitmap[i + 2]; count++;
+                }
+            }
+            return [r / count, g / count, b / count];
+        };
+        // Water is the only cool, blue-dominant material on this map. Forest,
+        // sand and roads keep red at or above blue, so this does not confuse
+        // a shaded canopy with a channel.
+        // The terrain rivers paint a semi-transparent teal over green, so the
+        // blue channel is muted by the ground beneath it. Require a clear blue
+        // lead over red and reject green-dominant foliage; the old `b>=g-6`
+        // rule missed the blended water entirely.
+        const isWater = ([r, g, b]) => b > r + 10 && b > g - 38;
+        // Land is simply the complement of the water predicate. The old
+        // `g > r + 2` alternative also classified blue-green water as land, so
+        // a river with water on both sides could satisfy the bank check.
+        const isLand = colour => !isWater(colour);
+        let centerWater = 0, leftLand = 0, rightLand = 0, bankPairs = 0, maxGap = 0;
+        for (const point of samples) {
+            if (isWater(sample(point.center))) centerWater += 1;
+            const left = sample(point.left), right = sample(point.right);
+            if (isLand(left) || isLand(right)) {
+                bankPairs += 1;
+                if (isLand(left)) leftLand += 1;
+                if (isLand(right)) rightLand += 1;
+            }
+            maxGap = Math.max(maxGap, point.gap || 0);
+        }
+        return {
+            sampled: samples.length,
+            centerWaterRatio: Math.round(centerWater / samples.length * 1000) / 1000,
+            leftBankLandRatio: Math.round(leftLand / Math.max(1, bankPairs) * 1000) / 1000,
+            rightBankLandRatio: Math.round(rightLand / Math.max(1, bankPairs) * 1000) / 1000,
+            bankPairs,
+            maxGapCells: Math.round(maxGap * 10) / 10,
+        };
+    }, { data: buffer.toString("base64"), width: points.width, height: points.height, samples: points.samples });
+    return { componentSize: points.componentSize, ...pixels };
 }
 
 async function visibleFeatureCount(page, feature) {
@@ -490,6 +824,11 @@ try {
     assert.equal(desktopMetrics.dpr, 1);
     assert.equal(desktopMetrics.renderScale, 1);
     const desktopCaptures = await captureZoomSet(desktop, "desktop", true);
+    // Finish the desktop resize proof before the DPR 2 pages exist. Keeping
+    // three full software canvases alive through a 4x matrix starved the
+    // compositor and made a later settle look like a rendering failure.
+    const desktopResize = await resizeThenZoom(desktop, "desktop");
+    await desktopContext.close();
 
     const phoneContext = await browser.newContext({
         viewport: PHONE, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
@@ -508,34 +847,43 @@ try {
     const phoneMetrics = await viewportMetrics(phone);
     assertBacking(phoneMetrics, "phone low-end");
     assert.equal(phoneMetrics.dpr, 2);
-    assert.ok(Math.abs(phoneMetrics.renderScale - 0.98) < 0.01,
-        `phone low-end scale must be 0.98 device pixels, got ${phoneMetrics.renderScale}`);
+    assert.ok(Math.abs(phoneMetrics.renderScale - 2) < 0.01,
+        `the settled low-end phone must be a full 2x raster, got ${phoneMetrics.renderScale}`);
+    assert.equal(phoneMetrics.restSharp, true,
+        "the low-end phone must mark the promoted rest raster");
+    assert.ok(phoneMetrics.terrain.backing[0] >= phoneMetrics.terrain.css[0] * 1.9,
+        `the low-end terrain must track DPR 2 at rest: ${JSON.stringify(phoneMetrics)}`);
     const phoneCaptures = await captureZoomSet(phone, "phone-dpr2-lowend", true);
 
-    // The default phone path is the sharp one: a full 2x terrain and game
-    // backing store at 600x900 DPR 2. Capture it at the same four views so the
-    // low-end throttle can be compared with the default without mixing files.
-    const sharpContext = await browser.newContext({
-        viewport: PHONE, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
-        reducedMotion: "reduce",
-    });
-    const sharp = await sharpContext.newPage();
-    sharp.__base = base;
-    sharp.on("pageerror", error => pageErrors.push("phone-sharp: " + error.message));
-    sharp.on("console", message => {
-        if (message.type() === "error") pageErrors.push("phone-sharp console: " + message.text());
-    });
-    const sharpClient = await sharpContext.newCDPSession(sharp);
-    await sharpClient.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => {});
-    if (CPU_THROTTLE > 0) await sharpClient.send("Emulation.setCPUThrottlingRate", { rate: CPU_THROTTLE });
-    const sharpScene = await startRealm(sharp, { renderScale: 1, frameLimit: 60 });
-    const sharpMetrics = await viewportMetrics(sharp);
+    // Compare the two backings on the SAME page and scene. The shipped
+    // Settings control switches the saved render scale to100% without a
+    // reload; replaying the same four views removes realm, camera and forest
+    // detail from the comparison, so the only variable is the backing store.
+    await phone.locator("#settings-btn").click();
+    await phone.locator("#settings-modal").waitFor({ state: "visible", timeout: 30000 });
+    await phone.locator("#settings-render-scale").selectOption("100");
+    await phone.locator("#settings-close").click();
+    await phone.waitForFunction(async () => {
+        const { state } = await import("./js/core/state.js");
+        const camera = await import("./js/presentation/camera.js");
+        return Math.abs(Number(camera.renderScaleDiagnostics().requested) - 1) < 0.001
+            && Number(state.renderScale) >= 1.99;
+    }, null, { timeout: 30000 });
+    const sharpScene = phoneScene;
+    const sharpMetrics = await viewportMetrics(phone);
     assertBacking(sharpMetrics, "phone sharp");
     assert.equal(sharpMetrics.dpr, 2);
     assert.equal(sharpMetrics.renderScale, 2, `the default phone path must be a 2x backing store, got ${sharpMetrics.renderScale}`);
-    const sharpCaptures = await captureZoomSet(sharp, "phone-dpr2", true);
+    const sharpCaptures = await captureZoomSet(phone, "phone-dpr2-sharp", true);
+    // The promoted low-end raster must match the sharp path, not sit at
+    // two-thirds of it. Compare every view, because one soft preset would
+    // otherwise slip through a single-frame check.
+    for (let index = 0; index < sharpCaptures.length; index++) {
+        const low = phoneCaptures[index], high = sharpCaptures[index];
+        assert.ok(low.terrainSharpness >= high.terrainSharpness * 0.9,
+            `low-end ${low.file} terrain sharpness ${low.terrainSharpness} is below 90% of the sharp path ${high.terrainSharpness}`);
+    }
 
-    const desktopResize = await resizeThenZoom(desktop, "desktop");
     const phoneResize = await resizeThenZoom(phone, "phone-dpr2-lowend");
 
     const coastContext = await browser.newContext({
@@ -564,6 +912,22 @@ try {
     const riverCapture = await snapshot(coast, "live-river");
     assert.ok(riverCapture.sharpness >= 2.5,
         `river view must show crisp banks, not a stretched frontier crop: ${JSON.stringify(riverCapture)}`);
+    const riverBuffer = await coast.locator("#canvas-wrapper").screenshot({ type: "png", animations: "disabled" });
+    const riverPixels = await riverPixelProof(coast, riverBuffer);
+    // Prove the drawn river, not only the hydrology array: the connected reach
+    // must stay visibly wet across its whole visible length, and the sampled
+    // land on both sides must stay dry. A blue channel count alone could pass
+    // over a tiled canopy or a broken bank.
+    assert.ok(riverPixels.componentSize >= 5,
+        `river view must contain one contiguous channel reach: ${JSON.stringify(riverPixels)}`);
+    assert.ok(riverPixels.sampled >= 5 && riverPixels.maxGapCells <= 4.5,
+        `river samples must follow the flow without gaps: ${JSON.stringify(riverPixels)}`);
+    assert.ok(riverPixels.centerWaterRatio >= 0.7,
+        `the river centreline must read as water: ${JSON.stringify(riverPixels)}`);
+    assert.ok(riverPixels.bankPairs >= 4,
+        `the river view must expose both banks: ${JSON.stringify(riverPixels)}`);
+    assert.ok(riverPixels.leftBankLandRatio >= 0.6 && riverPixels.rightBankLandRatio >= 0.6,
+        `both river banks must read as land: ${JSON.stringify(riverPixels)}`);
 
     assert.deepEqual(pageErrors, [], "the proof must not raise page errors");
     report = {
@@ -582,7 +946,7 @@ try {
         phone: { scene: phoneScene, metrics: phoneMetrics, captures: phoneCaptures, resize: phoneResize },
         phoneSharp: { scene: sharpScene, metrics: sharpMetrics, captures: sharpCaptures },
         coastal: { scene: coastScene, focus: coastFocus, visible: coastVisible, capture: coastCapture },
-        river: { scene: coastScene, focus: riverFocus, visible: riverVisible, capture: riverCapture },
+        river: { scene: coastScene, focus: riverFocus, visible: riverVisible, capture: riverCapture, pixels: riverPixels },
         pageErrors,
     };
     await writeFile(join(OUT, "proof.json"), JSON.stringify(report, null, 2) + "\n");
@@ -592,6 +956,7 @@ try {
         phoneRenderScale: phoneMetrics.renderScale, sharpPhoneRenderScale: sharpMetrics.renderScale,
         desktopCaptures: desktopCaptures.length, phoneCaptures: phoneCaptures.length,
         coastEdges: coastVisible.edges, riverChannels: riverVisible.count,
+        riverPixels,
     }));
 } finally {
     await browser.close().catch(() => {});

@@ -34,6 +34,9 @@ function createInitialState() {
         terrainRenderer:"canvas",terrainAutoMode:"canvas",terrainMode:"canvas",terrainRendererName:"",terrainFallback:false,
         terrainCacheRevision:0,forestVisualRevision:0,terrainCacheHits:0,terrainCacheMisses:0,
         frameLimit:60,showFps:false,renderStats:{fps:0,frameMs:0,mode:"canvas",fallback:false},lastDrawMs:0,renderedFrames:0,
+        // Low-end rest sharpening state: a promoted device-density raster that
+        // is shown as a slow still after the camera settles.
+        restSharp:false,restSharpSettled:false,restSharpSince:0,
         exploredRevision:0,
         lastRandomEvent:0,weather:"clear",weatherTimer:0,
         kingHp:240,totalRaidsSurvived:0,raidActive:false,

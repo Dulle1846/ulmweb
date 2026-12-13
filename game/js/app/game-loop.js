@@ -1,5 +1,5 @@
 // Guarded presentation and fixed-step runtime loop.
-import { BASE_TICK_INTERVAL,MOVEMENT_TICK_REFERENCE_MS } from "../core/config.js";
+import { BASE_TICK_INTERVAL,MOVEMENT_TICK_REFERENCE_MS,CELL } from "../core/config.js";
 import { state } from "../core/state.js";
 import { consumeSimulationTime } from "../core/simulation-clock.js";
 import { advanceAnnualMaintenance, hasPendingAnnualMaintenance, setAnnualMaintenanceSlicing, updateSimulation } from "../simulation/simulation.js";
@@ -7,14 +7,15 @@ import { updateFriendlyMovement } from "../simulation/villagers.js";
 import { updateLogisticsMovement } from "../systems/logistics.js";
 import { drawWorld } from "../presentation/rendering/renderer.js";
 import { renderUI } from "../presentation/rendering/ui.js";
-import { updateCamera } from "../presentation/camera.js";
+import { updateCamera, renderScaleDiagnostics, setRenderScale, setRestSharpRenderScale } from "../presentation/camera.js";
+import { isTerrainDetailSettled } from "../presentation/rendering/terrain.js";
 import { updateParticles,updateFloaters } from "../presentation/rendering/particles.js";
 import { updateMinimap } from "../presentation/rendering/minimap.js";
 import { flushPresentationEffects } from "../presentation/effects.js";
 import { forestReferenceScene } from "../systems/forest-presentation.js";
 import { setForestScene } from "../core/forest-ambience.js";
 import { goblinTideCueText, livingWorldAudioScene } from "../systems/goblin-tide.js";
-import { revealFrontierAroundCamera } from "../world/world.js";
+import { revealArea, revealFrontierAroundCamera } from "../world/world.js";
 import { recordFrame, recordSchedulerTick } from "./frame-ledger.js";
 import { isWeakPan } from "../presentation/weak-pan.js";
 
@@ -25,11 +26,105 @@ let perfRenderedFrames=0;
 let perfIntervalTotal=0;
 let perfLastFrameAt=0;
 let lastForestAudioAt=0;
+// Low-end rest sharpening. The weak preset keeps a cheap interaction raster,
+// then promotes the backing store to the device density only after the view
+// has been still long enough to rebuild it without competing with a pan. The
+// promoted map draws at a slow cadence (or not at all while paused), so a
+// settled frame is sharp without spending the full device raster every vsync.
+const REST_SHARP_PAUSED_MS=700;
+// Live play promotes after a long read. This stays well above the low-end
+// session's 10 s build wait and the battle panel's 12 s ready wait, so the
+// release gate never catches a promotion in its action window; a player who
+// leaves the map still for twenty seconds still gets the sharp raster.
+const REST_SHARP_LIVE_MS=20000;
+const REST_SHARP_PAUSED_DRAW_MS=2500;
+const REST_SHARP_LIVE_DRAW_MS=1000;
+let restViewKey="";
+let restViewSince=0;
+let restSettleFrames=0;
 
 function resetFrameClock(){
  state.lastFrameTime=0;lastRenderTimestamp=0;state.tickAccumulator=0;state.movementAccumulator=0;
  state.lastMinimapRender=0;state.lastUiRender=0;
  perfWindowStarted=0;perfRenderedFrames=0;perfIntervalTotal=0;perfLastFrameAt=0;
+ restViewKey="";restViewSince=0;restSettleFrames=0;
+}
+
+// A settled low-end view is rebuilt at the device density. Promotion happens
+// only when the camera, the zoom and the canvas size have been unchanged for
+// the whole settle window. Any real move demotes at once, so the moving map
+// keeps the cheap preset raster. Pausing promotes sooner because the player
+// is reading rather than travelling.
+function updateRestSharp(timestamp){
+ if(!state.hasStarted||!state.canvas){
+  if(state.restSharp){state.restSharp=false;state.restSharpSettled=false;}
+  return;
+ }
+ const diag=renderScaleDiagnostics();
+ const requested=Number(diag.requested)||1;
+ const full=Math.min(Number(diag.max)||2,Math.max(1,Number(diag.devicePixelRatio)||1));
+ const lowEnd=requested<=0.85&&full>requested+0.0001;
+ if(!lowEnd){
+  if(state.restSharp){state.restSharp=false;state.restSharpSettled=false;}
+  return;
+ }
+ const key=[state.canvas.width,state.canvas.height,
+  Math.round((Number(state.camera?.x)||0)*10),Math.round((Number(state.camera?.y)||0)*10),
+  Math.round((Number(state.zoom)||1)*100000),state.isPaused?1:0].join(":");
+ if(key!==restViewKey){
+  restViewKey=key;restViewSince=timestamp;restSettleFrames=0;
+  // A promoted surface is a reading raster, never the input raster. Drop back
+  // before the player's next drag or zoom frame needs to draw.
+  if(state.restSharp){
+   state.restSharp=false;state.restSharpSettled=false;
+   setRenderScale(requested);
+   restViewKey=[state.canvas.width,state.canvas.height,
+    Math.round((Number(state.camera?.x)||0)*10),Math.round((Number(state.camera?.y)||0)*10),
+    Math.round((Number(state.zoom)||1)*100000),state.isPaused?1:0].join(":");
+   restViewSince=timestamp;
+   return;
+  }
+ }
+ if(state.terrainResizeFallback||state.terrainWarmup||state.zoom!==state.zoomTarget){restSettleFrames=0;state.restSharpSettled=false;return;}
+ // A content refresh can start after the first promoted raster (exploration,
+ // buildings, a season bucket). It hides the layer while it stages a new one;
+ // the settled-draw cadence must resume until that build finishes, or a paused
+ // still can be captured over the hidden surface.
+ if(!isTerrainDetailSettled())state.restSharpSettled=false;
+ const idle=timestamp-restViewSince;
+ const threshold=state.isPaused?REST_SHARP_PAUSED_MS:REST_SHARP_LIVE_MS;
+ if(!state.restSharp&&idle>=threshold&&isTerrainDetailSettled()){
+  // A rested camera is a survey: reveal the small patch the player is
+  // inspecting before the sharp rebuild, so a promoted close view is not a
+  // black rectangle of unresolved fog. This is the same camera-as-survey rule
+  // the live loop uses, applied once per rest. It also gives the rebuild a new
+  // explored revision, so no lower-resolution fog raster is reused.
+  const centerX=Math.floor((Number(state.camera?.x)+state.canvas.width*0.5)
+   /(CELL*(Number(state.zoom)||1)));
+  const centerY=Math.floor((Number(state.camera?.y)+state.canvas.height*0.5)
+   /(CELL*(Number(state.zoom)||1)));
+  revealArea(centerX,centerY,8);
+  state.restSharp=true;state.restSharpSettled=false;state.restSharpSince=timestamp;
+  state.restSharpDay=state.dayOfYear;
+  state.restSharpHour=state.timeOfDay;
+  restSettleFrames=0;
+  setRestSharpRenderScale(full);
+  // applyRenderScale changes the backing, the zoom and the camera together.
+  // Adopt the post-promotion view key so this intended resize is not mistaken
+  // for a player move and demoted on the very next frame.
+  restViewKey=[state.canvas.width,state.canvas.height,
+   Math.round((Number(state.camera?.x)||0)*10),Math.round((Number(state.camera?.y)||0)*10),
+   Math.round((Number(state.zoom)||1)*100000),state.isPaused?1:0].join(":");
+  restViewSince=timestamp;
+  return;
+ }
+ if(state.restSharp&&!state.restSharpSettled
+  &&Number(state.renderScale)>=full-0.005&&isTerrainDetailSettled()){
+  restSettleFrames+=1;
+  // Two completed frames keep the flag from landing on the transient frame
+  // that still owns the previous surface during a resize.
+  if(restSettleFrames>=2)state.restSharpSettled=true;
+ }
 }
 
 function frameIntervalMs(){
@@ -116,6 +211,7 @@ function gameLoop(timestamp){
    state.lastFrameTime=timestamp;
    const deltaSeconds=Math.min(deltaTime,50)/1000;
    updateCamera(deltaSeconds);
+   updateRestSharp(timestamp);
    let simulationMs=0;
    const lowEndPan=isWeakPan();
    // The weak preset already draws at 50% resolution. While the camera is
@@ -215,7 +311,18 @@ function gameLoop(timestamp){
    // follows the selected 60/30 FPS cap. A sub-millisecond tolerance avoids
    // dropping every other frame on displays whose refresh interval is rounded.
    const interval=frameIntervalMs();
-   if(!worldOccluded&&timestamp-lastRenderTimestamp>=interval-0.75){
+   // A settled promoted map is a still image, not a new frame every vsync.
+   // While paused the canvas is left alone completely; live play refreshes it
+   // on a slow cadence so movement still reaches the sharp raster. During the
+   // progressive rebuild the normal cadence keeps every slice flowing.
+   const restSettled=state.restSharp===true&&state.restSharpSettled===true
+    &&isTerrainDetailSettled()&&!state.terrainResizeFallback;
+   const restDrawGap=restSettled
+    ?(state.isPaused?REST_SHARP_PAUSED_DRAW_MS:REST_SHARP_LIVE_DRAW_MS)
+    :0;
+   const restDrawDue=!restSettled||lastRenderTimestamp===0
+    ||timestamp-lastRenderTimestamp>=restDrawGap-0.75;
+   if(!worldOccluded&&restDrawDue&&timestamp-lastRenderTimestamp>=interval-0.75){
     const {ctx,canvas}=state;
     if(ctx&&canvas){
      // The terrain now lives on its own surface behind this canvas. Keep the
