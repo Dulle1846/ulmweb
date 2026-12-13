@@ -1158,8 +1158,10 @@ body.reduce-interface-motion .tab-button{transition:none;animation:none}
 @media(pointer:coarse) and (max-width:720px){
   body.workshop-open .world-stage{
     min-height:0;
+    /* The fixed picker follows vh immediately. svh can keep the previous
+       viewport for a frame after an emulated resize and leave the map under
+       the sheet, so this temporary map height uses vh. */
     height:clamp(100px,calc(100vh - 495px),373px);
-    height:clamp(100px,calc(100svh - 495px),373px);
   }
 }
 
