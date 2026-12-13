@@ -1196,3 +1196,5 @@ body.reduce-interface-motion .tab-button{transition:none;animation:none}
 /* The sharp terrain layer sits above the pan underlay. */
 
 /* The terrain layer returns below the canvas after a pan. */
+
+/* The sharp layer sits above the game canvas only while panning. */
