@@ -290,6 +290,11 @@ export function rebuildTerrainDetailForTest() {
 }
 
 export function drawTerrain(ctx) {
+    // A pan raises the terrain layer to show the sharp map. Every settled
+    // frame owns the reset, whichever renderer draws next.
+    if (state.mapPanning !== true && state.terrainCanvasEl?.style.zIndex) {
+        state.terrainCanvasEl.style.zIndex = "";
+    }
     const zoom = state.zoom;
     const cam = state.camera;
     const canvas = state.canvas;
@@ -677,6 +682,7 @@ let gapKey = "";
 let gapDetailCanvas = null;
 let gapDetailCtx = null;
 let gapDetailState = null;
+let panPattern = null;
 
 // One quarter-size copy of the old detail raster, stretched under the exact
 // transformed layer. The centre is covered by that layer; only the uncovered
@@ -693,6 +699,7 @@ function ensureGapDetail() {
             gapDetailCtx.drawImage(detailCanvas, 0, 0, gapDetailCanvas.width, gapDetailCanvas.height);
         }
         gapDetailState = detailState;
+        panPattern = null;
     }
     return gapDetailCtx ? gapDetailCanvas : null;
 }
@@ -1754,9 +1761,13 @@ function drawPreviousDetailLayer(ctx, zoom, cam, canvas) {
         // The old fallback set visibility:hidden. Restore the whole layer, not
         // just opacity, or the main canvas underlay is the only thing on screen.
         setTerrainLayerVisible(surface, true);
-        // The layer normally sits under the game canvas. While moving, bring
-        // the sharp map above the opaque ground pattern.
-        if (surface.style.zIndex !== "2") surface.style.zIndex = "2";
+        // The layer normally sits under the game canvas. Only a moving pan
+        // raises it; a settled frame must restore it or it hides every entity.
+        if (state.mapPanning === true) {
+            if (surface.style.zIndex !== "2") surface.style.zIndex = "2";
+        } else if (surface.style.zIndex) {
+            surface.style.zIndex = "";
+        }
         // A moving raster has a hard rectangle edge where the newly exposed
         // baked strip begins. Feather that edge so a pan does not draw a
         // straight seam across the wood; the mask is removed once the layer is
@@ -1774,9 +1785,10 @@ function drawPreviousDetailLayer(ctx, zoom, cam, canvas) {
         // ground pattern is cheap and textured; the sharp layer covers its
         // centre. A transparent canvas failed the readable-ground gate.
         const copy = ensureGapDetail();
-        let pattern = null;
-        try { pattern = copy ? ctx.createPattern(copy, "repeat") : null; } catch { /* keep the tone */ }
-        ctx.fillStyle = pattern || "#3d533c";
+        if (!panPattern && copy) {
+            try { panPattern = ctx.createPattern(copy, "repeat"); } catch { panPattern = null; }
+        }
+        ctx.fillStyle = panPattern || "#3d533c";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         return true;
     }
