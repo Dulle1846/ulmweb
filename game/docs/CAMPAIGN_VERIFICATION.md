@@ -518,8 +518,13 @@ session above. The final runtime commit is `58a8bc5f`: its only game-code
 difference from the measured app is that rest promotion no longer reveals fog.
 The renderer and every captured pixel are unchanged, and the proof reveals its
 focus through `revealArea` itself, so removing the rest-time reveal does not
-alter the proof scenes. The capture evidence commit is `09857d88`, and the docs
-release commit is the commit that contains this paragraph. The canonical and
+alter the proof scenes. The capture evidence commit is `09857d88`. The first-attempt release gate is
+`80d38c3d`; it raises the slow-runner landmark settle window to 180 s and starts
+the moving-map strip inside explored ground. The deploy wait `de9cb999` gives
+that gate 30 minutes on a shared runner. Neither commit changes game code. The
+final gate, deploy and mirror runs are `49173617110`, `49175564616` and
+`49176311847`. The docs release commit is the commit that contains this
+paragraph, and it is the final production head. The canonical and
 mirror capture directories are new, so no earlier still was overwritten or
 repointed. The release also adds repository-root `artifacts/**` to the push
 gate, so a proof-only commit runs the browser matrix and is certified at the
