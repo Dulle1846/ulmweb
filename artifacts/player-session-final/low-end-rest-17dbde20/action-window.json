@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "capturedAt": "2026-12-13T20:49:53.957Z",
+  "generatedAt": "2026-12-13T20:49:53.957Z",
+  "budget": {
+    "p95Ms": 55,
+    "longTasks": 50
+  },
+  "host": "https://kings-and-cards.pages.dev",
+  "commit": "17dbde20305a36d2dd21614978dff7f679a8f3ce",
+  "viewport": {
+    "width": 600,
+    "height": 900
+  },
+  "dpr": 2,
+  "cpuThrottle": 4,
+  "detailProfile": "low",
+  "forestPerformance": true,
+  "tradeOpen": {
+    "longTasks": [
+      {
+        "start": 1044,
+        "duration": 76
+      }
+    ]
+  },
+  "pageErrors": [],
+  "consoleErrors": [],
+  "window": {
+    "durationMs": 39350,
+    "frames": 1744,
+    "p50Ms": 16.69999999999709,
+    "p95Ms": 50,
+    "maxMs": 416.6000000000058,
+    "longTasks": 5,
+    "longTaskMaxMs": 289,
+    "longTaskStarts": [
+      16651,
+      37838,
+      37890,
+      38442,
+      38732
+    ],
+    "longTaskEntries": [
+      {
+        "start": 16651,
+        "duration": 76,
+        "phase": "trade-clicked"
+      },
+      {
+        "start": 37838,
+        "duration": 51,
+        "phase": "battle-open"
+      },
+      {
+        "start": 37890,
+        "duration": 133,
+        "phase": "battle-open"
+      },
+      {
+        "start": 38442,
+        "duration": 289,
+        "phase": "battle-ready"
+      },
+      {
+        "start": 38732,
+        "duration": 157,
+        "phase": "battle-ready"
+      }
+    ],
+    "tradeDetailMarks": [],
+    "marks": [
+      {
+        "name": "window-start",
+        "at": 54
+      },
+      {
+        "name": "build-complete",
+        "at": 15435
+      },
+      {
+        "name": "trade-clicked",
+        "at": 16518
+      },
+      {
+        "name": "trade-partner-mounted",
+        "at": 17479
+      },
+      {
+        "name": "buy-clicked",
+        "at": 18650
+      },
+      {
+        "name": "trade-audited",
+        "at": 21141
+      },
+      {
+        "name": "diplomacy-open",
+        "at": 22810
+      },
+      {
+        "name": "war-clicked",
+        "at": 23049
+      },
+      {
+        "name": "military-open",
+        "at": 24509
+      },
+      {
+        "name": "battle-open",
+        "at": 26768
+      },
+      {
+        "name": "battle-ready",
+        "at": 38330
+      },
+      {
+        "name": "battle-clicked",
+        "at": 38949
+      }
+    ],
+    "frameStats": {
+      "frames": 1744,
+      "p50Ms": 16.69999999999709,
+      "p95Ms": 50,
+      "maxMs": 416.6000000000058
+    }
+  }
+}
