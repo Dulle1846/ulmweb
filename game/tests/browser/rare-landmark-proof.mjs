@@ -243,12 +243,18 @@ const zoomedOut = await page.evaluate(async () => {
         import("./js/world/chunk-store.js"),
         import("./js/core/state.js")
     ]);
+    const renderScale = Number(state.renderScale) || 1;
     return {
         zoom: state.zoom,
+        renderScale,
+        // state.zoom is in backing pixels. The player sees the effective zoom,
+        // so compare that with the landscape threshold instead of the backing
+        // value, which is twice as large on this DPR 2 phone context.
+        effectiveZoom: state.zoom / renderScale,
         labels: visibleRareLandmarks(state.zoom, state.camera, state.canvas)
     };
 });
-assert.ok(zoomedOut.zoom <= 0.25, "the zoom-out control must reach the landscape view, got " + zoomedOut.zoom);
+assert.ok(zoomedOut.effectiveZoom <= 0.25, "the zoom-out control must reach the landscape view, got " + zoomedOut.effectiveZoom);
 assert.ok(zoomedOut.labels.some(label => label.id === region.id && label.label === region.label),
     "the rare region must keep its name when zoomed out");
 await paintStill("rare-landmark-zoomed-out.png");
