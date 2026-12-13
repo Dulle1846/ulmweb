@@ -836,7 +836,7 @@ function drawTerrainRivers(ctx, zoom, camera, canvas) {
     // set of separate straight segments. The darker bank ribbon keeps both
     // shores legible without a tile-shaped edge.
     const waterWidth = Math.max(2, Math.min(tileSize * 0.14, 10));
-    const bankStyle = "#3f5f43";
+    const bankStyle = "#314b36";
     const waterStyle = "#5da8b2";
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
@@ -894,9 +894,9 @@ function drawTerrainRivers(ctx, zoom, camera, canvas) {
         path.lineTo(end[0], end[1]);
     }
     if (segments) {
-        ctx.globalAlpha = 0.6;
+        ctx.globalAlpha = 0.78;
         ctx.strokeStyle = bankStyle;
-        ctx.lineWidth = waterWidth + Math.max(2, tileSize * 0.035);
+        ctx.lineWidth = waterWidth + Math.max(2.5, tileSize * 0.05);
         ctx.stroke(path);
         ctx.globalAlpha = 0.82;
         ctx.strokeStyle = waterStyle;

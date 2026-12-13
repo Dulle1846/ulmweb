@@ -15,7 +15,7 @@ import { flushPresentationEffects } from "../presentation/effects.js";
 import { forestReferenceScene } from "../systems/forest-presentation.js";
 import { setForestScene } from "../core/forest-ambience.js";
 import { goblinTideCueText, livingWorldAudioScene } from "../systems/goblin-tide.js";
-import { revealArea, revealFrontierAroundCamera } from "../world/world.js";
+import { revealFrontierAroundCamera } from "../world/world.js";
 import { recordFrame, recordSchedulerTick } from "./frame-ledger.js";
 import { isWeakPan } from "../presentation/weak-pan.js";
 
@@ -95,16 +95,8 @@ function updateRestSharp(timestamp){
  const idle=timestamp-restViewSince;
  const threshold=state.isPaused?REST_SHARP_PAUSED_MS:REST_SHARP_LIVE_MS;
  if(!state.restSharp&&idle>=threshold&&isTerrainDetailSettled()){
-  // A rested camera is a survey: reveal the small patch the player is
-  // inspecting before the sharp rebuild, so a promoted close view is not a
-  // black rectangle of unresolved fog. This is the same camera-as-survey rule
-  // the live loop uses, applied once per rest. It also gives the rebuild a new
-  // explored revision, so no lower-resolution fog raster is reused.
-  const centerX=Math.floor((Number(state.camera?.x)+state.canvas.width*0.5)
-   /(CELL*(Number(state.zoom)||1)));
-  const centerY=Math.floor((Number(state.camera?.y)+state.canvas.height*0.5)
-   /(CELL*(Number(state.zoom)||1)));
-  revealArea(centerX,centerY,8);
+  // Promotion changes the backing density only. Fog and exploration are
+  // gameplay state: resting the camera must never reveal the map.
   state.restSharp=true;state.restSharpSettled=false;state.restSharpSince=timestamp;
   state.restSharpDay=state.dayOfYear;
   state.restSharpHour=state.timeOfDay;

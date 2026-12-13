@@ -285,7 +285,8 @@ screenshots are kept in `artifacts/player-session-final/`, with a single
 
 ## Prompt 3 player proof (2026-12-11)
 
-The current release is version **3.119.4**. The live release SHA is published
+At the time of this run the release was version **3.119.4**; the current
+release is named at the top of this file and by `/version.json`. The live release SHA is published
 by `/version.json` as both `commit` and `releaseCommit`, and by the packaged
 `/js/generated/spec-coverage.js` as `releaseCommit`. The committed audit JSON
 instead names the evidence commit it was generated from. The six runs loaded
@@ -529,9 +530,10 @@ an interaction raster at 0.98 effective scale: 588x547 backing pixels over
 player drags, zooms or resizes. When the paused view has been still for 700 ms
 (or a live view for 3 min), the loop promotes the still to **1200x1116 over
 599x558**, effective scale **2.00**, without changing the saved setting. Any
-real move demotes it to the interaction raster again. The live window stays
-outside the 12 s quiet performance gate, so promotion cannot add a long task to
-a measured quiet window. The promoted still was measured in
+real move demotes it to the interaction raster again. Promotion changes the
+backing density only: it never reveals fog or changes exploration state. The
+live window stays outside the 12 s quiet performance gate, so promotion cannot
+add a long task to a measured quiet window. The promoted still was measured in
 `tests/browser/low-end-player-session.mjs`: **120 frames**, p95 **16.8 ms**,
 **1** long task (51 ms), over the same 4x CPU profile. The 100% path remains
 1200x1116 at 2x; a low-end player who chooses it gets that scale while moving
