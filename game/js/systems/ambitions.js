@@ -99,7 +99,15 @@ export const AMBITIONS = Object.freeze([
         reward: Object.freeze({ gold: 25 }),
         check: () => food() >= 220,
         progress: () => Math.min(1, food() / 220),
-        progressLabel: () => Math.floor(food()) + " / 220 food"
+        // A realm at break-even food never fills this granary by waiting, and a
+        // new player has no way to know that from "91 / 220". The starting
+        // village already owns a farmstead, so the honest test is the flow, not
+        // the building count: if the fields only feed the mouths, say so.
+        progressLabel: () => {
+            const level = Number(state.incomeThisTick?.food || 0) <= 0;
+            return Math.floor(food()) + " / 220 food" +
+                (food() < 220 && level ? " · the fields only feed the mouths: another farmstead would tip it" : "");
+        }
     }),
     Object.freeze({
         id: "room-to-grow",

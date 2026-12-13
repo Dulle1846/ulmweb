@@ -66,8 +66,8 @@ function openAndCommit(aim = "watch", theatre = "realm-north", houseId = "house-
 }
 
 test("the registries expose three bounded aims and three distinct contracts", () => {
-    assert.deepEqual(Object.keys(WAR_AIMS), ["watch", "relief", "tribute"]);
-    assert.deepEqual(Object.keys(FEUDAL_CONTRACTS), ["watch", "relief", "tribute"]);
+    assert.deepEqual(Object.keys(WAR_AIMS), ["watch", "relief", "tribute", "harvest"]);
+    assert.deepEqual(Object.keys(FEUDAL_CONTRACTS), ["watch", "relief", "tribute", "harvest"]);
     assert.equal(WAR_AIMS.watch.contract, "watch");
     assert.equal(WAR_AIMS.relief.contract, "relief");
     assert.equal(WAR_AIMS.tribute.contract, "tribute");

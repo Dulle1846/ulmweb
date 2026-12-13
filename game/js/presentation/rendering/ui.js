@@ -545,6 +545,10 @@ function renderResourceIncome(){
     setText("food-income",income(state.incomeThisTick.food));
     document.querySelectorAll("[data-resource-income]").forEach(node=>{
         const value=Number(state.incomeThisTick?.[node.dataset.resourceIncome]||0);
+        // One tick's income is zero between most payouts, so a printed "±0"
+        // here claimed "level" about a resource that was plainly rising. The
+        // steady case is told by the ambition hint instead; a zero flow stays
+        // quiet, exactly as it did before 12:00.
         if(node.textContent!==income(value))node.textContent=income(value);
         node.classList.toggle("is-positive",value>0);
         node.classList.toggle("is-negative",value<0);

@@ -34,6 +34,9 @@ test("the banner header is a two-row royal grid with a resource ledger",()=>{
   }
   assert.ok(ui.includes('document.querySelectorAll("[data-resource-income]")'),"income mirrors must be driven by live simulation flow");
   assert.ok(ui.includes("node.textContent=income(value)"),"income mirrors must reuse the rounded flow formatter");
+  // A zero flow must stay quiet: one tick's income is zero between most payouts,
+  // so a printed "±0" claimed "level" about resources that were plainly rising.
+  assert.ok(!ui.includes('"±0":income'),"a zero flow must not print a steady marker");
   assert.ok(ui.includes("Math.round(value*10)/10"),"flow values must not leak raw floating point digits into the HUD");
   assert.ok(hud.includes(".resource-delta.is-positive"));
   assert.ok(hud.includes(".resource-delta.is-negative"));
