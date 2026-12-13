@@ -208,12 +208,18 @@ function forestLayerOffset(camX, camY, cellPx, profile, layerId, strength) {
 // this to finish the one-time cold build while the start screen still covers the
 // realm, so the first playable frames already have a settled layer.
 export function isTerrainDetailSettled() {
-    if (detailBuild || !detailState) return false;
+    if (detailBuild || !detailState || !detailCanvas) return false;
     // A completed raster for the previous camera is not a settled view. Browser
     // proofs used to accept it and captured the stale rectangle while the real
     // target was still being staged. Keep this probe tied to the live viewport.
+    // A resize can leave an old-size raster whose key and camera still match;
+    // include the backing size and render scale so a preserved fallback is not
+    // reported as settled before its surface has been rebuilt.
     const camera = state.camera || {};
-    return detailState.key === detailContentKey()
+    return detailState.width === detailCanvas.width
+        && detailState.height === detailCanvas.height
+        && detailState.renderScale === (Number(state.renderScale) || 1)
+        && detailState.key === detailContentKey()
         && Math.abs(detailState.zoom - state.zoom) < 0.0001
         && Math.abs(detailState.camX - (Number(camera.x) || 0)) < 0.05
         && Math.abs(detailState.camY - (Number(camera.y) || 0)) < 0.05;
