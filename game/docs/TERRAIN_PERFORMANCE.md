@@ -192,3 +192,61 @@ they cost a flat amount per frame independent of zoom:
 Viewport: 1440 × 900, software rendering (`WebKit WebGL`). The overlay only
 touches a 2D canvas and is capped by the particle counts above, so it scales
 with the frame area rather than with the terrain detail.
+
+### Canvas device-pixel backing
+
+The live map canvas and the terrain detail canvas are no longer pinned to one
+backing pixel per CSS pixel. `renderScaleForSetting(setting, dpr)` in
+`js/presentation/camera.js` expands the player's render-scale setting by the
+part of the device density that setting has asked to keep:
+
+```
+base        = clamp(setting, 0.25, 1)
+density     = min(max(dpr, 1), 2)
+deviceShare = 1 + (density - 1) * clamp((base - 0.5) / 0.5, 0, 1)
+effective   = clamp(base * deviceShare, 0.25, 2)
+```
+
+At DPR 2 the effective scales are 2.00 at 100%, 1.445 at 85%, 0.98 at 70%,
+0.50 at 50% and 0.25 at 25%. DPR 3 is capped at 2.0, so a phone never pays for
+nine device pixels per CSS pixel. The 70% profile deliberately stays near 1x:
+it keeps the shipped low-end frame budget instead of spending a full device
+multiplier on the weakest profile. At DPR 1 every row is unchanged.
+
+The same rule sizes `state.canvas` and `state.terrainCanvasEl`, so rivers,
+fields, units, buildings and text share one backing scale. A resize preserves
+the last complete terrain raster in a sibling canvas, hides the cleared terrain
+layer, builds the new detail offscreen and swaps it in whole; the tabletop plate
+is not composited over that preserved ground. The proof waits for the live
+`isTerrainDetailSettled()` key and also asserts the backing store is CSS ×
+effective scale (within one CSS pixel for layout rounding).
+
+```sh
+cd game
+npm run test:terrain-sharpness
+```
+
+`tests/browser/terrain-sharpness-proof.mjs` drives the visible start form and
+zoom controls at 1440 × 900 DPR 1 and at 600 × 900 DPR 2 with a 4× CPU throttle.
+It captures default, zoomed-in, zoomed-out and panned stills, a live coastal
+view and a live river view; measures dark share and local sharpness; resizes
+each viewport and zooms before the rebuild settles; and checks that no frame
+shows the dark cold-build fill or a plate over the preserved ground. The Water
+survey remains the authority for flood and drainage reading; the Terrain layer
+also paints the hydrology reach graph below roads and entities.
+
+### Low-end budget with the device backing
+
+The 70% low-end profile was rerun at 600 × 900, DPR 2, 4× CPU throttle against
+the mature 25-year fixture (seed 20261108). Effective render scale was 0.98.
+The gated quiet and trade-panel phases recorded:
+
+| Phase | Median | p95 | Frames over 33 ms | Frames over 50 ms | Long tasks |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Quiet loaded advanced realm | 16.7 ms | 16.8 ms | 1.125% | 0% | 0 |
+| Trade panel open | 16.7 ms | 16.8 ms | 0% | 0% | 0 |
+
+Both phases stay inside the shipped 55 ms p95 / 50-long-task budget and the
+stricter 33 ms quiet threshold. A separate DPR 2 100% run uses the full 2.0
+backing store; the 70% run stays at 0.98, so the low-end preset does not pay for
+the extra device pixels.
