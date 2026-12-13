@@ -126,9 +126,11 @@ jobs:
           GITHUB_SHA: ${{ github.sha }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_EVENT_BEFORE: ${{ github.event.before }}
-          # The push matrix is now the single browser E2E job; a missing or
-          # slow run should fail the deploy quickly, not hold it for 45 min.
-          MATRIX_WAIT_MS: "900000"
+          # A full browser gate on a shared runner now takes about 22 minutes
+          # because the landmark and frontier proofs wait for real bakes. Let
+          # the deploy wait for that same first-attempt run instead of failing
+          # a healthy gate at 15 minutes.
+          MATRIX_WAIT_MS: "1800000"
         run: node game/scripts/wait-for-browser-matrix.mjs
 
   deploy:
