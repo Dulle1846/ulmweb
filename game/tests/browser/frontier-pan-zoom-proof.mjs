@@ -1161,11 +1161,11 @@ async function captureLandmarkPanStrip(label) {
         // blank in full49 even though the same camera was bright before.
         await waitForDetailSettled();
         await page.waitForTimeout(300);
-        // Frame 1 stays on the post-pan camera (1963/1952), the explored band
-        // where the biome identity is visible. Then move west and north inside
-        // the same 96 px district. Moving east left the discovered region and
-        // dropped the identity overlay on frames 2 and 3.
-        const keys = [null, "ArrowLeft", "ArrowUp"];
+        // Start with the west key: the returned camera still touches the north
+        // fog edge, so a frame at the raw post-pan position can be one quarter
+        // stage. West reaches the explored district, and the next two positions
+        // stay inside the same 96 px band without leaving the discovered area.
+        const keys = ["ArrowLeft", "ArrowLeft", "ArrowUp"];
         for (let step = 0; step < 3; step++) {
             await closeEvent();
             if (keys[step]) {

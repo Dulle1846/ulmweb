@@ -1,5 +1,11 @@
 name: Game Browser E2E
 
+# Shared runners are the slowest part of the gate. Let one push's browser
+# proof finish before the next starts instead of making both contend for CPU.
+concurrency:
+  group: game-browser-e2e-${{ github.ref }}
+  cancel-in-progress: false
+
 # One gameplay browser gate runs for every push and pull request. The deeper
 # visual, forester, endurance and cold-start proofs are preserved but run on the
 # nightly schedule or manual dispatch, so a push never waits for the 20-minute
