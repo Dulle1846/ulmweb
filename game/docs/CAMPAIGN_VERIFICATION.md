@@ -492,7 +492,18 @@ The six low-end player sessions in this index were measured on app commit
 `b40704affaf2324396acd9a1f34769e3a7ac2840`. The runtime commit is
 `6277ba8a`: its read-only settled-terrain probe makes the proof wait for the
 live backing size after a resize. The live terrain measured app commit is
-`01ae5526`, and the evidence commit is the commit that contains this file. All
-three share the `6277ba8a` runtime. The Game Browser E2E run `49120796580`, the
-canonical deploy run `49120796539` and the mirror deploy run `49122293789` are
-green on the measured app tree.
+`01ae5526`, the evidence commit is `b067e6ad`, and this docs-only follow-up
+deploys both. All three share the `6277ba8a` runtime. The Game Browser E2E run
+`49120796580`, the canonical deploy run `49120796539` and the mirror deploy run
+`49122293789` are green on the measured app tree. The `6277ba8a` runtime itself
+has a green first-attempt browser matrix in run `49112977822`.
+
+#### Low-end speed and sharpness
+
+At 600x900 CSS pixels, DPR 2 and 4x CPU, the 70% low-end setting renders at
+0.98 effective scale: 588x547 backing pixels over 599x558 CSS pixels. This is
+deliberate. It keeps the published 55 ms / 50-task budget on the weakest phone
+path. It is softer than the 100% setting, which renders 1200x1116 at 2x and is
+the default proof path. A low-end player who chooses 100% gets the sharp path.
+Do not raise the 70% path to 2x without a new frame measurement that still
+passes the same budget.
