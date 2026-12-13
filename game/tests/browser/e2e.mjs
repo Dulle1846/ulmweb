@@ -3066,8 +3066,26 @@ try{
     });
     // The preset group is a class on the HUD, not an id; the old id selector
     // matched nothing and this proof timed out instead of zooming.
+    const atlasBuildsBefore=await page.evaluate(async()=>{
+        const {tabletopFinishStatsForTest}=await import("./js/presentation/rendering/tabletop-finish.js");
+        return tabletopFinishStatsForTest().builds;
+    });
     await page.locator(".zoom-presets .zoom-preset").nth(1).click();
-    await page.waitForTimeout(900);
+    // A viewport resize keeps the old ground until the new detail raster is
+    // built, and the atlas must not stack over that fallback. Wait until this
+    // click produces a new plate rather than sampling a fixed delay.
+    // Poll from Node: a Playwright waitForFunction callback cannot await a
+    // dynamic import, and an async callback returns a truthy Promise at once.
+    const atlasBuildDeadline=Date.now()+30000;
+    while(Date.now()<atlasBuildDeadline){
+        const builds=await page.evaluate(async()=>{
+            const {tabletopFinishStatsForTest}=await import("./js/presentation/rendering/tabletop-finish.js");
+            return tabletopFinishStatsForTest().builds;
+        });
+        if(builds>atlasBuildsBefore) break;
+        await page.waitForTimeout(250);
+    }
+    await page.waitForTimeout(300);
     const atlasOn=await atlasProbe();
     assert.notEqual(atlasOn.setting,false,"the atlas must open on by default");
     assert.equal(atlasOn.chrome?.visible,true,"the atlas frame must be visible while on");
