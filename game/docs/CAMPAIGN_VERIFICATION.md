@@ -467,8 +467,8 @@ the wash. Each reach is one smoothed ribbon stroked three times: dark bank
 The final runtime commit is **`057e0e70`**. Audit commit **`cee82042`** records
 that runtime and is the live proof commit: both hosts served version `3.119.6`
 and `cee820420486bc8cc0335d10e7c86c342ce0c779` from `/version.json` before and
-after each capture. The evidence commit is the commit that carries this section
-and both `terrain-sharpness-cee82042` capture directories. The six player
+after each capture. The evidence commit is **`cde6650f`**, which carries this section, the
+summary index and both `terrain-sharpness-cee82042` capture directories. The six player
 sessions in the index stay measured on app commit `b40704a`; this revision does
 not claim new session frame numbers.
 

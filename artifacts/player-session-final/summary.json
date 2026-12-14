@@ -319,7 +319,7 @@
     "runtimeCommit": "057e0e70afa783e2f848146499d385e7ad64ef82",
     "auditCommit": "cee820420486bc8cc0335d10e7c86c342ce0c779",
     "measuredAt": "2026-12-14T10:14:29.580Z",
-    "evidenceCommit": "the commit that carries this summary and both cee82042 capture directories",
+    "evidenceCommit": "cde6650f carries the captures, summary and proof register",
     "canonical": {
       "host": "https://kings-and-cards.pages.dev",
       "proof": "artifacts/player-session-final/terrain-sharpness-cee82042/proof.json",
@@ -712,6 +712,8 @@
       "pageErrors": [],
       "generatedAt": "2026-12-14T10:14:29.580Z"
     },
-    "note": "Both hosts served 3.119.6 at cee82042 (cee820420486bc8cc0335d10e7c86c342ce0c779) when each capture began and ended. Runtime 057e0e70 carries the final water-code change and cee82042 carries its audit. First-attempt Game Browser E2E run 49256633920 passed its low-end guard, drawn-water proof and Chromium job; push gate run 49256632547 is green; canonical deploy run 49256633936 and mirror deploy run 49259846108 are green on the same hash. The quiet low-end phase recorded 711 frames, 16.7 ms median, 16.8 ms p95, 1.266% over 33 ms, 0% over 50 ms and 0 long tasks. The open trade-panel phase stayed at 55 ms p95 and 2 long tasks. Both proofs record exploredRevision 2, 3725 explored tiles and 0 frontier tiles in all five snapshots. I viewed the full desktop and phone stills on both hosts: open water is clean, and each river reach keeps a dark bank on both sides. No page errors were recorded. The six player sessions stay measured on app commit b40704a; this index does not claim new session frames."
-  }
+    "note": "Both hosts served 3.119.6 at cee82042 (cee820420486bc8cc0335d10e7c86c342ce0c779) when each capture began and ended. Runtime 057e0e70 carries the final water-code change and cee82042 carries its audit. First-attempt Game Browser E2E run 49256633920 passed its low-end guard, drawn-water proof and Chromium job; push gate run 49256632547 is green; canonical deploy run 49256633936 and mirror deploy run 49259846108 are green on the same hash. The quiet low-end phase recorded 711 frames, 16.7 ms median, 16.8 ms p95, 1.266% over 33 ms, 0% over 50 ms and 0 long tasks. The open trade-panel phase stayed at 55 ms p95 and 2 long tasks. Both proofs record exploredRevision 2, 3725 explored tiles and 0 frontier tiles in all five snapshots. I viewed the full desktop and phone stills on both hosts: open water is clean, and each river reach keeps a dark bank on both sides. No page errors were recorded. The six player sessions stay measured on app commit b40704a; this index does not claim new session frames.",
+    "evidenceRecordCommit": "cde6650f"
+  },
+  "evidenceRecordCommit": "cde6650f"
 }
