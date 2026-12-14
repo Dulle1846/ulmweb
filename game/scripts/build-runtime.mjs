@@ -181,7 +181,7 @@ for (const runtimePath of [
         if (gateUses < 2) {
             throw new Error(`Runtime ${runtimePath} has ${gateUses} waterDetailVisibleAt() uses; expected both painters`);
         }
-        if (!packaged.includes("coastalShore, waterDetailVisibleAt(zoom, state.renderScale)")
+        if (!packaged.includes("coastalShore, waterDetailVisibleForCell(cellPx)")
             || !packaged.includes("tick, surfShore, waterVisible)")) {
             throw new Error(`Runtime ${runtimePath} does not pass the far-water decision to the coast passes`);
         }
