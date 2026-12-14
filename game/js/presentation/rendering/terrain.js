@@ -3507,12 +3507,18 @@ function landWithinTiles(x, y, sea, radius = 2) {
     return false;
 }
 
+export function waterDetailVisibleAt(zoom, renderScale = state.renderScale) {
+    // Water marks are close-reading detail. Divide the backing zoom by the
+    // render scale so the rule is the same on desktop and a DPR 2 phone.
+    const cssZoom = Number(zoom) / Math.max(1, Number(renderScale) || 1);
+    return Number.isFinite(cssZoom) && cssZoom >= 1.6;
+}
+
 function drawWaterGlint(ctx, px, py, cellPx, tick, s1, zoom) {
     // A glint is a close-reading mark. At landscape and coast zoom the same
     // mark lands on a regular cell grid and reads as a pale glyph lattice, so
     // keep the far water surface open until the player zooms in.
-    const cssZoom = zoom / Math.max(1, Number(state.renderScale) || 1);
-    if (cssZoom < 1.6) return;
+    if (!waterDetailVisibleAt(zoom)) return;
     const pulse = 0.35 + 0.65 * Math.abs(Math.sin(tick * 0.03 + s1 * 9));
     const width = cellPx * (0.1 + s1 * 0.16);
     ctx.strokeStyle = `rgba(206,236,240,${0.10 + pulse * 0.16})`;
@@ -3527,8 +3533,7 @@ function drawShoreFoam(ctx, px, py, cellPx, tick, s2, zoom) {
     // Surf arcs follow the same rule as glints: they are shore detail, not a
     // far-zoom tile stamp. Open water at coast/river zoom stays unmarked so a
     // row of identical pale arcs cannot repeat across the bay.
-    const cssZoom = zoom / Math.max(1, Number(state.renderScale) || 1);
-    if (cssZoom < 1.6) return;
+    if (!waterDetailVisibleAt(zoom)) return;
     const pulse = 0.4 + 0.6 * Math.abs(Math.sin(tick * 0.04 + s2 * 11));
     ctx.strokeStyle = `rgba(232,244,240,${0.18 + pulse * 0.18})`;
     ctx.lineWidth = Math.max(0.8, cellPx * 0.03);
