@@ -148,13 +148,18 @@ export function drawCoastWater(ctx, px, py, cellPx, profile, s1, s2, s3, tick = 
     const detailRoll = (s1 * 7 + s2 * 11 + s3 * 13) % 1;
     const showDetail = detailRoll < 0.22;
     if (profile.landform.reef > 0.46 && showDetail) {
-        ctx.fillStyle = rgba(visual.rockHex, 0.3);
+        ctx.fillStyle = rgba(visual.rockHex, 0.26);
+        // Three overlapping lobes read as one coral patch. Separated ellipses
+        // read as a pale three-prong glyph on the water even when only one
+        // tile in five carries them.
         for (let index = 0; index < 3; index++) {
-            const x = px + (s1 + index * 0.17 - 0.5) * cellPx * 0.6;
-            const y = py + (s2 + index * 0.13 - 0.5) * cellPx * 0.34;
+            const angle = s1 * Math.PI * 2 + index * 2.1;
+            const reach = cellPx * (0.018 + s2 * 0.025);
+            const x = px + Math.cos(angle) * reach;
+            const y = py + Math.sin(angle) * reach * 0.55;
             ctx.beginPath();
-            ctx.ellipse(x, y, cellPx * (0.075 + s3 * 0.025), cellPx * 0.032,
-                index + s1, 0, Math.PI * 2);
+            ctx.ellipse(x, y, cellPx * (0.085 + s3 * 0.02), cellPx * (0.052 + s1 * 0.012),
+                angle, 0, Math.PI * 2);
             ctx.fill();
         }
     }
