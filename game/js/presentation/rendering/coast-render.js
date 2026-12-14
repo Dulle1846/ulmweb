@@ -240,7 +240,7 @@ function drawWader(ctx, x, y, size, colourValue) {
     ctx.restore();
 }
 
-export function drawCoastDetails(ctx, px, py, cellPx, profile, s1, s2, s3, tick = 0, zoom = 1, shore = true) {
+export function drawCoastDetails(ctx, px, py, cellPx, profile, s1, s2, s3, tick = 0, zoom = 1, shore = true, faunaVisible = true) {
     if (!profile?.coastal || profile.water?.sea || !shore) return;
     const visual = profile.visual;
     const veg = profile.vegetation;
@@ -325,7 +325,7 @@ export function drawCoastDetails(ctx, px, py, cellPx, profile, s1, s2, s3, tick 
     // at most one animal from the regional list, on roughly a fifth of tiles.
     const faunaRoll = (s1 * 7 + s2 * 13 + s3 * 29) % 1;
     const fauna = Array.isArray(profile.fauna) ? profile.fauna : [];
-    if (fauna.length && faunaRoll < 0.2) {
+    if (fauna.length && faunaVisible && faunaRoll < 0.2) {
         const entry = fauna[Math.floor(faunaRoll * 97) % fauna.length];
         const x = px + (s2 - 0.5) * cellPx * 0.5;
         const y = py + (s3 - 0.5) * cellPx * 0.24;

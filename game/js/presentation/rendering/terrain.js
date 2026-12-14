@@ -3098,7 +3098,7 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
             // surface. The profile decides whether this tile is short turf,
             // tall hay, wet meadow, dry chalk, orchard or mountain pasture.
             if (grass && zoom >= 0.34) {
-                if (grass.coastal) drawCoastDetails(ctx, px, py, cellPx, grass, s1, s2, s3, tick, zoom, coastalShore);
+                if (grass.coastal) drawCoastDetails(ctx, px, py, cellPx, grass, s1, s2, s3, tick, zoom, coastalShore, waterDetailVisibleAt(zoom, state.renderScale));
                 else if (grass.volcanic) drawVolcanoDetails(ctx, px, py, cellPx, grass, s1, s2, s3, tick, zoom);
                 else if (grass.mountain) drawMountainDetails(ctx, px, py, cellPx, grass, s1, s2, s3, tick, zoom);
                 else if (grass.swamp) drawSwamp(ctx, px, py, cellPx, grass, s1, s2, s3, tick, zoom, sun, dayOfYear, climateKey);

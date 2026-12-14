@@ -136,7 +136,7 @@ for (const directory of RUNTIME_DIRS) {
         filter(source) {
             const rel = relative(GAME_ROOT, source).split("\\").join("/");
             return !EXCLUDED.test(rel);
-        }
+        },
     });
 }
 
@@ -167,6 +167,7 @@ for (const runtimePath of [
     "js/app/game-loop.js",
     "js/presentation/camera.js",
     "js/presentation/rendering/terrain.js",
+    "js/presentation/rendering/coast-render.js",
 ]) {
     const packaged = await readFile(join(OUTPUT_ROOT, runtimePath), "utf8");
     if (/\brevealArea\s*\(/.test(packaged)) {
@@ -180,12 +181,18 @@ for (const runtimePath of [
         if (gateUses < 2) {
             throw new Error(`Runtime ${runtimePath} has ${gateUses} waterDetailVisibleAt() uses; expected both painters`);
         }
+        if (!packaged.includes("coastalShore, waterDetailVisibleAt(zoom, state.renderScale)")) {
+            throw new Error(`Runtime ${runtimePath} does not pass the far-water decision to the coast pass`);
+        }
         const policyPath = "js/presentation/rendering/water-detail.js";
         const policy = await readFile(join(OUTPUT_ROOT, policyPath), "utf8");
         const thresholdCopies = policy.match(/\bconst\s+cssZoom\b/g)?.length || 0;
         if (thresholdCopies !== 1) {
             throw new Error(`Runtime ${policyPath} has ${thresholdCopies} cssZoom declarations; the policy must own the only threshold`);
         }
+    }
+    if (runtimePath.endsWith("coast-render.js") && !packaged.includes("fauna.length && faunaVisible")) {
+        throw new Error(`Runtime ${runtimePath} lost the coastal wildlife gate`);
     }
 }
 

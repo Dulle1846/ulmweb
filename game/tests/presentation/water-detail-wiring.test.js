@@ -10,6 +10,10 @@ const optical = readFileSync(
     new URL("../../js/presentation/rendering/optical-atmosphere.js", import.meta.url),
     "utf8",
 );
+const coast = readFileSync(
+    new URL("../../js/presentation/rendering/coast-render.js", import.meta.url),
+    "utf8",
+);
 
 test("both pale far-water marks go through the named zoom gate", () => {
     const glintStart = source.indexOf("function drawWaterGlint");
@@ -23,4 +27,7 @@ test("both pale far-water marks go through the named zoom gate", () => {
     }
     assert.match(optical, /waterDetailVisibleAt\(zoom, state\.renderScale\)/,
         "the live ripple pass must use the same CSS zoom gate");
+    assert.match(coast, /fauna\.length && faunaVisible/, "coast wildlife must obey the detail flag");
+    assert.match(source, /coastalShore, waterDetailVisibleAt\(zoom, state\.renderScale\)/,
+        "the coast pass must receive the shared far-water decision");
 });
