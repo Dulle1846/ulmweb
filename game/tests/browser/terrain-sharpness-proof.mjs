@@ -949,6 +949,10 @@ async function captureWaterViews(page, prefix, { full = true, minRiverSharpness 
         await applyPreset(page, 4);
         await settle(page);
         coastCloseCapture = await snapshot(page, `${prefix}-coastal-close`, { full: true });
+        // Leave the close view before framing the river. A wide preset gives
+        // the next player drag enough map under the pointer on a 600 px phone.
+        await applyPreset(page, 2);
+        await settle(page);
     }
 
     const riverFocus = await focusFeature(page, "river");
