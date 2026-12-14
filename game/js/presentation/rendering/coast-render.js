@@ -147,6 +147,11 @@ export function drawCoastWater(ctx, px, py, cellPx, profile, s1, s2, s3, tick = 
     // carries a cluster, so they stay visible without rebuilding the grid.
     const detailRoll = (s1 * 7 + s2 * 11 + s3 * 13) % 1;
     const showDetail = detailRoll < 0.22;
+    // The edges that make a reef, sandbar and ice floe readable at close zoom
+    // are wasted work when a whole coast is only a few pixels wide. Keep the
+    // fills at every scale, but spend outline strokes only when the cell is
+    // large enough to show them.
+    const detailEdges = cellPx >= 44;
     if (profile.landform.reef > 0.46 && showDetail) {
         // A reef is a dark rock lobe, not a pale wash. The old 0.26 rock ink
         // sat within a few luma steps of the water and disappeared at close
@@ -169,7 +174,7 @@ export function drawCoastWater(ctx, px, py, cellPx, profile, s1, s2, s3, tick = 
             ctx.ellipse(x, y, cellPx * (0.085 + s3 * 0.02), cellPx * (0.052 + s1 * 0.012),
                 angle, 0, Math.PI * 2);
             ctx.fill();
-            ctx.stroke();
+            if (detailEdges) ctx.stroke();
         }
         ctx.restore();
     }
@@ -179,14 +184,16 @@ export function drawCoastWater(ctx, px, py, cellPx, profile, s1, s2, s3, tick = 
         // The dark under-edge gives the pale ridge a bank at close zoom, where
         // a flat 0.24 wash otherwise reads as a soft pad.
         ctx.save();
-        ctx.globalAlpha = 0.2;
-        ctx.strokeStyle = darken(visual.sandHex, 0.34);
-        ctx.lineWidth = Math.max(0.6, cellPx * 0.014);
-        ctx.beginPath();
-        ctx.moveTo(px - cellPx * 0.24, py + cellPx * 0.145);
-        ctx.quadraticCurveTo(px, py + cellPx * 0.085, px + cellPx * 0.22, py + cellPx * 0.125);
-        ctx.stroke();
-        ctx.globalAlpha = 1;
+        if (detailEdges) {
+            ctx.globalAlpha = 0.2;
+            ctx.strokeStyle = darken(visual.sandHex, 0.34);
+            ctx.lineWidth = Math.max(0.6, cellPx * 0.014);
+            ctx.beginPath();
+            ctx.moveTo(px - cellPx * 0.24, py + cellPx * 0.145);
+            ctx.quadraticCurveTo(px, py + cellPx * 0.085, px + cellPx * 0.22, py + cellPx * 0.125);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+        }
         ctx.strokeStyle = rgba(visual.sandHex, 0.32);
         ctx.lineWidth = Math.max(0.7, cellPx * 0.025);
         ctx.beginPath();
@@ -210,11 +217,13 @@ export function drawCoastWater(ctx, px, py, cellPx, profile, s1, s2, s3, tick = 
                 cellPx * (0.18 + s3 * 0.05), cellPx * 0.035, 0.2, 0, Math.PI * 2);
             ctx.fillStyle = rgba(visual.iceHex, 0.38);
             ctx.fill();
-            ctx.strokeStyle = darken(visual.iceHex, 0.32);
-            ctx.globalAlpha = 0.42;
-            ctx.lineWidth = Math.max(0.5, cellPx * 0.009);
-            ctx.stroke();
-            ctx.globalAlpha = 1;
+            if (detailEdges) {
+                ctx.strokeStyle = darken(visual.iceHex, 0.32);
+                ctx.globalAlpha = 0.42;
+                ctx.lineWidth = Math.max(0.5, cellPx * 0.009);
+                ctx.stroke();
+                ctx.globalAlpha = 1;
+            }
         }
         ctx.restore();
     }

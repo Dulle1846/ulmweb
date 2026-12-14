@@ -95,6 +95,35 @@ test("the real coast painter draws reefs, sandbanks and ice at far cell size", (
         "three reef outlines, two sandbank strokes and two ice rims must be painted");
 });
 
+test("the real coast painter spends outline strokes only at close cell size", () => {
+    const operations = [];
+    const ctx = {
+        save() {}, restore() {}, beginPath() {},
+        ellipse(...args) { operations.push(["ellipse", ...args]); },
+        fill() { operations.push(["fill"]); },
+        stroke() { operations.push(["stroke"]); },
+        moveTo() {}, quadraticCurveTo() { operations.push(["quadratic"]); },
+        set fillStyle(value) {}, set strokeStyle(value) {}, set lineWidth(value) {}
+    };
+    const profile = {
+        coastal: true, water: { sea: true },
+        visual: { rockHex: "#556655", sandHex: "#c9b483", iceHex: "#dcecf2" },
+        landform: { reef: 1, sandbank: 1 },
+        climate: { ice: 1 }
+    };
+    // A far coast cell is too small to show an outline. The fills stay, but the
+    // close-zoom edges must not spend strokes across a whole distant coast.
+    drawCoastWater(ctx, 100, 100, 24, profile, 0.1, 0.1, 0.1, 120);
+    assert.equal(operations.filter(op => op[0] === "ellipse").length, 5,
+        "the reef and ice fills must still reach the canvas");
+    assert.equal(operations.filter(op => op[0] === "fill").length, 5,
+        "the far coast keeps the filled detail");
+    assert.equal(operations.filter(op => op[0] === "quadratic").length, 1,
+        "the far coast keeps only the pale sandbank ridge");
+    assert.equal(operations.filter(op => op[0] === "stroke").length, 1,
+        "only the pale sandbank ridge may stroke at far cell size");
+});
+
 test("coast ecology is sparse instead of one stamp on every tile", () => {
     const profile = {
         coastal: true, water: { sea: true },
