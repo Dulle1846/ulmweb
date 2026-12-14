@@ -698,3 +698,13 @@ The published **55 ms / 50 task** budget is untouched. Deploy run
 the runtime build and both package-boundary checks, and both hosts then served
 `7e9a98ff` before the live capture. No cap was raised and no threshold was
 weakened.
+
+The proof-only capture commit **`01b9e28f`** then passed its first-attempt
+Game Browser E2E matrix in run **`49289834861`**, including the low-end guard,
+the drawn-water proof and Chromium. A following wording-only head,
+**`94f3d07d`**, changes only this record and the summary; its first low-end
+attempt met a 30 Hz runner floor at **33.3 ms** p95 with **0** long tasks and
+**7.519%** over 33 ms, but without a runtime change. The release does not
+weaken or average that gate. Production certifies the green first-attempt
+matrix at `01b9e28f`, whose runtime is the same `b6b4a95a` tree as the live
+proof.
