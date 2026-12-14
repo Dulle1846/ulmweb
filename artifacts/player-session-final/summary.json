@@ -1,719 +1,720 @@
 {
-  "schemaVersion": 1,
-  "generatedAt": "2026-12-14T10:20:28.302Z",
-  "runtimeCommit": "057e0e70afa783e2f848146499d385e7ad64ef82",
-  "measuredAppCommit": "b40704affaf2324396acd9a1f34769e3a7ac2840",
-  "evidenceCommit": "b6b4a95adf8b2eb414ea06e60cdb80955f00c22f",
-  "sameRuntime": true,
-  "baseUrl": "local-source-server",
-  "viewport": {
-    "width": 600,
-    "height": 900
+ "schemaVersion": 1,
+ "generatedAt": "2026-12-14T12:46:52.893Z",
+ "runtimeCommit": "057e0e70afa783e2f848146499d385e7ad64ef82",
+ "measuredAppCommit": "b40704affaf2324396acd9a1f34769e3a7ac2840",
+ "evidenceCommit": "b6b4a95adf8b2eb414ea06e60cdb80955f00c22f",
+ "sameRuntime": true,
+ "baseUrl": "local-source-server",
+ "viewport": {
+  "width": 600,
+  "height": 900
+ },
+ "dpr": 2,
+ "cpuThrottle": 4,
+ "budget": {
+  "p95Ms": 55,
+  "longTasks": 50
+ },
+ "runs": [
+  {
+   "run": "final-p3-low-1",
+   "detailProfile": "low",
+   "p95Ms": 33.3,
+   "longTasks": 5,
+   "maxMs": 216.59999999999854,
+   "generatedAt": "2026-12-13T10:21:15.403Z",
+   "phaseOrder": [
+    "window-start",
+    "build-complete",
+    "trade-clicked",
+    "trade-partner-mounted",
+    "buy-clicked",
+    "trade-audited",
+    "diplomacy-open",
+    "war-clicked",
+    "military-open",
+    "battle-open",
+    "battle-ready",
+    "battle-clicked"
+   ],
+   "purchase": {
+    "label": "BUY 5 \u00b7 19G",
+    "beforeGold": 4519.717906742863,
+    "storedBefore": 37,
+    "storedAfter": 42,
+    "unitsMoved": 5,
+    "goldDelta": -19,
+    "ledgerGold": 19
+   },
+   "explore": {
+    "p95Ms": 50,
+    "longTasks": 2,
+    "maxMs": 83.29999999999927,
+    "idle": {
+     "p95Ms": 33.30000000000291,
+     "maxMs": 33.400000000001455,
+     "longTasks": 0
+    },
+    "pageErrors": []
+   },
+   "pageErrors": [],
+   "consoleErrors": []
   },
-  "dpr": 2,
-  "cpuThrottle": 4,
-  "budget": {
+  {
+   "run": "final-p3-low-2",
+   "detailProfile": "low",
+   "p95Ms": 50,
+   "longTasks": 10,
+   "maxMs": 216.70000000001164,
+   "generatedAt": "2026-12-13T10:24:01.607Z",
+   "phaseOrder": [
+    "window-start",
+    "build-complete",
+    "trade-clicked",
+    "trade-partner-mounted",
+    "buy-clicked",
+    "trade-audited",
+    "diplomacy-open",
+    "war-clicked",
+    "military-open",
+    "battle-open",
+    "battle-ready",
+    "battle-clicked"
+   ],
+   "purchase": {
+    "label": "BUY 5 \u00b7 19G",
+    "beforeGold": 4523.629534703675,
+    "storedBefore": 37,
+    "storedAfter": 42,
+    "unitsMoved": 5,
+    "goldDelta": -19,
+    "ledgerGold": 19
+   },
+   "explore": {
+    "p95Ms": 33.4,
+    "longTasks": 2,
+    "maxMs": 66.70000000000073,
+    "idle": {
+     "p95Ms": 33.400000000001455,
+     "maxMs": 50.099999999998545,
+     "longTasks": 0
+    },
+    "pageErrors": []
+   },
+   "pageErrors": [],
+   "consoleErrors": []
+  },
+  {
+   "run": "final-p3-low-3",
+   "detailProfile": "low",
+   "p95Ms": 16.8,
+   "longTasks": 5,
+   "maxMs": 233.40000000000146,
+   "generatedAt": "2026-12-13T10:26:28.047Z",
+   "phaseOrder": [
+    "window-start",
+    "build-complete",
+    "trade-clicked",
+    "trade-partner-mounted",
+    "buy-clicked",
+    "trade-audited",
+    "diplomacy-open",
+    "war-clicked",
+    "military-open",
+    "battle-open",
+    "battle-ready",
+    "battle-clicked"
+   ],
+   "purchase": {
+    "label": "BUY 5 \u00b7 19G",
+    "beforeGold": 4522.767450750092,
+    "storedBefore": 37,
+    "storedAfter": 42,
+    "unitsMoved": 5,
+    "goldDelta": -19,
+    "ledgerGold": 19
+   },
+   "explore": {
+    "p95Ms": 33.4,
+    "longTasks": 0,
+    "maxMs": 66.59999999999854,
+    "idle": {
+     "p95Ms": 16.799999999999272,
+     "maxMs": 33.30000000000291,
+     "longTasks": 0
+    },
+    "pageErrors": []
+   },
+   "pageErrors": [],
+   "consoleErrors": []
+  },
+  {
+   "run": "final-p3-low-4",
+   "detailProfile": "low",
+   "p95Ms": 50,
+   "longTasks": 11,
+   "maxMs": 366.8000000000029,
+   "generatedAt": "2026-12-13T10:29:10.560Z",
+   "phaseOrder": [
+    "window-start",
+    "build-complete",
+    "trade-clicked",
+    "trade-partner-mounted",
+    "buy-clicked",
+    "trade-audited",
+    "diplomacy-open",
+    "war-clicked",
+    "military-open",
+    "battle-open",
+    "battle-ready",
+    "battle-clicked"
+   ],
+   "purchase": {
+    "label": "BUY 5 \u00b7 19G",
+    "beforeGold": 4520.639896809601,
+    "storedBefore": 37,
+    "storedAfter": 42,
+    "unitsMoved": 5,
+    "goldDelta": -19,
+    "ledgerGold": 19
+   },
+   "explore": {
+    "p95Ms": 33.4,
+    "longTasks": 1,
+    "maxMs": 66.70000000000073,
+    "idle": {
+     "p95Ms": 33.29999999999927,
+     "maxMs": 33.400000000001455,
+     "longTasks": 0
+    },
+    "pageErrors": []
+   },
+   "pageErrors": [],
+   "consoleErrors": []
+  },
+  {
+   "run": "final-p3-low-5",
+   "detailProfile": "low",
+   "p95Ms": 16.8,
+   "longTasks": 5,
+   "maxMs": 200,
+   "generatedAt": "2026-12-13T10:31:37.182Z",
+   "phaseOrder": [
+    "window-start",
+    "build-complete",
+    "trade-clicked",
+    "trade-partner-mounted",
+    "buy-clicked",
+    "trade-audited",
+    "diplomacy-open",
+    "war-clicked",
+    "military-open",
+    "battle-open",
+    "battle-ready",
+    "battle-clicked"
+   ],
+   "purchase": {
+    "label": "BUY 5 \u00b7 19G",
+    "beforeGold": 4519.717906742863,
+    "storedBefore": 37,
+    "storedAfter": 42,
+    "unitsMoved": 5,
+    "goldDelta": -19,
+    "ledgerGold": 19
+   },
+   "explore": {
+    "p95Ms": 33.4,
+    "longTasks": 0,
+    "maxMs": 66.70000000000073,
+    "idle": {
+     "p95Ms": 16.799999999999272,
+     "maxMs": 33.400000000001455,
+     "longTasks": 0
+    },
+    "pageErrors": []
+   },
+   "pageErrors": [],
+   "consoleErrors": []
+  },
+  {
+   "run": "final-p3-low-6",
+   "detailProfile": "low",
+   "p95Ms": 33.3,
+   "longTasks": 6,
+   "maxMs": 383.3000000000029,
+   "generatedAt": "2026-12-13T10:34:04.811Z",
+   "phaseOrder": [
+    "window-start",
+    "build-complete",
+    "trade-clicked",
+    "trade-partner-mounted",
+    "buy-clicked",
+    "trade-audited",
+    "diplomacy-open",
+    "war-clicked",
+    "military-open",
+    "battle-open",
+    "battle-ready",
+    "battle-clicked"
+   ],
+   "purchase": {
+    "label": "BUY 5 \u00b7 19G",
+    "beforeGold": 4519.781999194726,
+    "storedBefore": 37,
+    "storedAfter": 42,
+    "unitsMoved": 5,
+    "goldDelta": -19,
+    "ledgerGold": 19
+   },
+   "explore": {
+    "p95Ms": 33.4,
+    "longTasks": 0,
+    "maxMs": 66.59999999999854,
+    "idle": {
+     "p95Ms": 16.799999999999272,
+     "maxMs": 33.400000000001455,
+     "longTasks": 0
+    },
+    "pageErrors": []
+   },
+   "pageErrors": [],
+   "consoleErrors": []
+  }
+ ],
+ "auditRecordCommit": "b6b4a95adf8b2eb414ea06e60cdb80955f00c22f",
+ "audit": {
+  "generatedAt": "2026-12-13T19:58:11.382Z",
+  "spec": {
+   "total": 1886,
+   "implemented": 1886,
+   "open": 0,
+   "sections": 53,
+   "sourceHash": "4bb32ee3c123513cfb79ebd87a0e2257d0caf6f006ec65113b228cc37ea6929c",
+   "evidenceCommit": "b6b4a95adf8b2eb414ea06e60cdb80955f00c22f",
+   "sourceState": "committed-tree",
+   "result": "pass",
+   "generatedAt": "2026-12-14T09:39:46.043Z"
+  },
+  "evidenceGate": {
+   "runs": 6,
+   "budget": {
     "p95Ms": 55,
     "longTasks": 50
+   },
+   "result": "pass",
+   "measuredAt": "2026-12-13T10:49:23.822Z"
   },
-  "runs": [
-    {
-      "run": "final-p3-low-1",
-      "detailProfile": "low",
-      "p95Ms": 33.3,
-      "longTasks": 5,
-      "maxMs": 216.59999999999854,
-      "generatedAt": "2026-12-13T10:21:15.403Z",
-      "phaseOrder": [
-        "window-start",
-        "build-complete",
-        "trade-clicked",
-        "trade-partner-mounted",
-        "buy-clicked",
-        "trade-audited",
-        "diplomacy-open",
-        "war-clicked",
-        "military-open",
-        "battle-open",
-        "battle-ready",
-        "battle-clicked"
-      ],
-      "purchase": {
-        "label": "BUY 5 \u00b7 19G",
-        "beforeGold": 4519.717906742863,
-        "storedBefore": 37,
-        "storedAfter": 42,
-        "unitsMoved": 5,
-        "goldDelta": -19,
-        "ledgerGold": 19
-      },
-      "explore": {
-        "p95Ms": 50,
-        "longTasks": 2,
-        "maxMs": 83.29999999999927,
-        "idle": {
-          "p95Ms": 33.30000000000291,
-          "maxMs": 33.400000000001455,
-          "longTasks": 0
-        },
-        "pageErrors": []
-      },
-      "pageErrors": [],
-      "consoleErrors": []
+  "suite": {
+   "tests": 2134,
+   "pass": 2134,
+   "fail": 0,
+   "result": "pass",
+   "generatedAt": "2026-12-14T12:46:52.893Z"
+  }
+ },
+ "liveTerrainProof": {
+  "measuredHostCommit": "7e9a98ff45665d43752836c80fca26980790e14f",
+  "servedVersion": "3.119.7",
+  "runtimeCommit": "b6b4a95adf8b2eb414ea06e60cdb80955f00c22f",
+  "auditCommit": "b6b4a95adf8b2eb414ea06e60cdb80955f00c22f",
+  "measuredAt": "2026-12-14T12:43:20.950Z",
+  "evidenceCommit": "this 3.119.7 evidence commit carries both capture directories and this index",
+  "canonical": {
+   "host": "https://kings-and-cards.pages.dev",
+   "proof": "artifacts/player-session-final/terrain-sharpness-7e9a98ff/proof.json",
+   "captures": "artifacts/player-session-final/terrain-sharpness-7e9a98ff/",
+   "ok": true,
+   "commit": "7e9a98ff45665d43752836c80fca26980790e14f",
+   "viewport": {
+    "desktop": {
+     "width": 1440,
+     "height": 900
     },
-    {
-      "run": "final-p3-low-2",
-      "detailProfile": "low",
-      "p95Ms": 50,
-      "longTasks": 10,
-      "maxMs": 216.70000000001164,
-      "generatedAt": "2026-12-13T10:24:01.607Z",
-      "phaseOrder": [
-        "window-start",
-        "build-complete",
-        "trade-clicked",
-        "trade-partner-mounted",
-        "buy-clicked",
-        "trade-audited",
-        "diplomacy-open",
-        "war-clicked",
-        "military-open",
-        "battle-open",
-        "battle-ready",
-        "battle-clicked"
-      ],
-      "purchase": {
-        "label": "BUY 5 \u00b7 19G",
-        "beforeGold": 4523.629534703675,
-        "storedBefore": 37,
-        "storedAfter": 42,
-        "unitsMoved": 5,
-        "goldDelta": -19,
-        "ledgerGold": 19
-      },
-      "explore": {
-        "p95Ms": 33.4,
-        "longTasks": 2,
-        "maxMs": 66.70000000000073,
-        "idle": {
-          "p95Ms": 33.400000000001455,
-          "maxMs": 50.099999999998545,
-          "longTasks": 0
-        },
-        "pageErrors": []
-      },
-      "pageErrors": [],
-      "consoleErrors": []
-    },
-    {
-      "run": "final-p3-low-3",
-      "detailProfile": "low",
-      "p95Ms": 16.8,
-      "longTasks": 5,
-      "maxMs": 233.40000000000146,
-      "generatedAt": "2026-12-13T10:26:28.047Z",
-      "phaseOrder": [
-        "window-start",
-        "build-complete",
-        "trade-clicked",
-        "trade-partner-mounted",
-        "buy-clicked",
-        "trade-audited",
-        "diplomacy-open",
-        "war-clicked",
-        "military-open",
-        "battle-open",
-        "battle-ready",
-        "battle-clicked"
-      ],
-      "purchase": {
-        "label": "BUY 5 \u00b7 19G",
-        "beforeGold": 4522.767450750092,
-        "storedBefore": 37,
-        "storedAfter": 42,
-        "unitsMoved": 5,
-        "goldDelta": -19,
-        "ledgerGold": 19
-      },
-      "explore": {
-        "p95Ms": 33.4,
-        "longTasks": 0,
-        "maxMs": 66.59999999999854,
-        "idle": {
-          "p95Ms": 16.799999999999272,
-          "maxMs": 33.30000000000291,
-          "longTasks": 0
-        },
-        "pageErrors": []
-      },
-      "pageErrors": [],
-      "consoleErrors": []
-    },
-    {
-      "run": "final-p3-low-4",
-      "detailProfile": "low",
-      "p95Ms": 50,
-      "longTasks": 11,
-      "maxMs": 366.8000000000029,
-      "generatedAt": "2026-12-13T10:29:10.560Z",
-      "phaseOrder": [
-        "window-start",
-        "build-complete",
-        "trade-clicked",
-        "trade-partner-mounted",
-        "buy-clicked",
-        "trade-audited",
-        "diplomacy-open",
-        "war-clicked",
-        "military-open",
-        "battle-open",
-        "battle-ready",
-        "battle-clicked"
-      ],
-      "purchase": {
-        "label": "BUY 5 \u00b7 19G",
-        "beforeGold": 4520.639896809601,
-        "storedBefore": 37,
-        "storedAfter": 42,
-        "unitsMoved": 5,
-        "goldDelta": -19,
-        "ledgerGold": 19
-      },
-      "explore": {
-        "p95Ms": 33.4,
-        "longTasks": 1,
-        "maxMs": 66.70000000000073,
-        "idle": {
-          "p95Ms": 33.29999999999927,
-          "maxMs": 33.400000000001455,
-          "longTasks": 0
-        },
-        "pageErrors": []
-      },
-      "pageErrors": [],
-      "consoleErrors": []
-    },
-    {
-      "run": "final-p3-low-5",
-      "detailProfile": "low",
-      "p95Ms": 16.8,
-      "longTasks": 5,
-      "maxMs": 200,
-      "generatedAt": "2026-12-13T10:31:37.182Z",
-      "phaseOrder": [
-        "window-start",
-        "build-complete",
-        "trade-clicked",
-        "trade-partner-mounted",
-        "buy-clicked",
-        "trade-audited",
-        "diplomacy-open",
-        "war-clicked",
-        "military-open",
-        "battle-open",
-        "battle-ready",
-        "battle-clicked"
-      ],
-      "purchase": {
-        "label": "BUY 5 \u00b7 19G",
-        "beforeGold": 4519.717906742863,
-        "storedBefore": 37,
-        "storedAfter": 42,
-        "unitsMoved": 5,
-        "goldDelta": -19,
-        "ledgerGold": 19
-      },
-      "explore": {
-        "p95Ms": 33.4,
-        "longTasks": 0,
-        "maxMs": 66.70000000000073,
-        "idle": {
-          "p95Ms": 16.799999999999272,
-          "maxMs": 33.400000000001455,
-          "longTasks": 0
-        },
-        "pageErrors": []
-      },
-      "pageErrors": [],
-      "consoleErrors": []
-    },
-    {
-      "run": "final-p3-low-6",
-      "detailProfile": "low",
-      "p95Ms": 33.3,
-      "longTasks": 6,
-      "maxMs": 383.3000000000029,
-      "generatedAt": "2026-12-13T10:34:04.811Z",
-      "phaseOrder": [
-        "window-start",
-        "build-complete",
-        "trade-clicked",
-        "trade-partner-mounted",
-        "buy-clicked",
-        "trade-audited",
-        "diplomacy-open",
-        "war-clicked",
-        "military-open",
-        "battle-open",
-        "battle-ready",
-        "battle-clicked"
-      ],
-      "purchase": {
-        "label": "BUY 5 \u00b7 19G",
-        "beforeGold": 4519.781999194726,
-        "storedBefore": 37,
-        "storedAfter": 42,
-        "unitsMoved": 5,
-        "goldDelta": -19,
-        "ledgerGold": 19
-      },
-      "explore": {
-        "p95Ms": 33.4,
-        "longTasks": 0,
-        "maxMs": 66.59999999999854,
-        "idle": {
-          "p95Ms": 16.799999999999272,
-          "maxMs": 33.400000000001455,
-          "longTasks": 0
-        },
-        "pageErrors": []
-      },
-      "pageErrors": [],
-      "consoleErrors": []
+    "phone": {
+     "width": 600,
+     "height": 900
     }
-  ],
-  "auditRecordCommit": "b6b4a95adf8b2eb414ea06e60cdb80955f00c22f",
-  "audit": {
-    "generatedAt": "2026-12-13T19:58:11.382Z",
-    "spec": {
-      "total": 1886,
-      "implemented": 1886,
-      "open": 0,
-      "sections": 53,
-      "sourceHash": "4bb32ee3c123513cfb79ebd87a0e2257d0caf6f006ec65113b228cc37ea6929c",
-      "evidenceCommit": "b6b4a95adf8b2eb414ea06e60cdb80955f00c22f",
-      "sourceState": "committed-tree",
-      "result": "pass",
-      "generatedAt": "2026-12-14T09:39:46.043Z"
+   },
+   "dpr": {
+    "desktop": 1,
+    "phone": 2
+   },
+   "desktopCanvas": {
+    "backing": [
+     992,
+     730
+    ],
+    "css": [
+     991,
+     730.40625
+    ]
+   },
+   "phoneCanvas": {
+    "backing": [
+     1200,
+     1116
+    ],
+    "css": [
+     599,
+     558
+    ]
+   },
+   "phoneRenderScale": 2,
+   "desktopSharpness": [
+    5.03,
+    4.52,
+    4.47,
+    4.26
+   ],
+   "phoneLowEndSharpness": [
+    4.18,
+    2.91,
+    4.05,
+    2.93
+   ],
+   "phoneSharpSharpness": [
+    4.18,
+    2.91,
+    4.05,
+    2.93
+   ],
+   "coastEdges": 18,
+   "coastalSharpness": 3.99,
+   "coastalCloseSharpness": 3.08,
+   "repetition": {
+    "coast": {
+     "tileCount": 204,
+     "tilePx": 57.9,
+     "pads": 7,
+     "phasePads": 2,
+     "phaseX": 0,
+     "phaseY": 0,
+     "latticePads": 2
     },
-    "evidenceGate": {
-      "runs": 6,
-      "budget": {
-        "p95Ms": 55,
-        "longTasks": 50
-      },
-      "result": "pass",
-      "measuredAt": "2026-12-13T10:49:23.822Z"
+    "coastNegativeLatticePads": 204,
+    "coastThreshold": 14.280000000000001,
+    "river": {
+     "tileCount": 165,
+     "tilePx": 65.2,
+     "pads": 10,
+     "phasePads": 2,
+     "phaseX": 3.3,
+     "phaseY": 0,
+     "latticePads": 2
     },
-    "suite": {
-      "tests": 2126,
-      "pass": 2126,
-      "fail": 0,
-      "result": "pass",
-      "generatedAt": "2026-12-13T10:49:23.822Z"
+    "riverNegativeLatticePads": 153,
+    "riverThreshold": 11.55
+   },
+   "waterSeeds": [
+    {
+     "seed": 7,
+     "coastLatticePads": 1,
+     "riverLatticePads": 2,
+     "riverCoverage": 1,
+     "leftBankRatio": 1,
+     "rightBankRatio": 1
+    },
+    {
+     "seed": 99,
+     "coastLatticePads": 1,
+     "riverLatticePads": 2,
+     "riverCoverage": 1,
+     "leftBankRatio": 1,
+     "rightBankRatio": 0.909
     }
-  },
-  "liveTerrainProof": {
-    "measuredHostCommit": "cee820420486bc8cc0335d10e7c86c342ce0c779",
-    "servedVersion": "3.119.6",
-    "runtimeCommit": "057e0e70afa783e2f848146499d385e7ad64ef82",
-    "auditCommit": "cee820420486bc8cc0335d10e7c86c342ce0c779",
-    "measuredAt": "2026-12-14T10:14:29.580Z",
-    "evidenceCommit": "cde6650f carries the captures, summary and proof register",
-    "canonical": {
-      "host": "https://kings-and-cards.pages.dev",
-      "proof": "artifacts/player-session-final/terrain-sharpness-cee82042/proof.json",
-      "captures": "artifacts/player-session-final/terrain-sharpness-cee82042/",
-      "ok": true,
-      "commit": "cee820420486bc8cc0335d10e7c86c342ce0c779",
-      "viewport": {
-        "desktop": {
-          "width": 1440,
-          "height": 900
-        },
-        "phone": {
-          "width": 600,
-          "height": 900
-        }
-      },
-      "dpr": {
-        "desktop": 1,
-        "phone": 2
-      },
-      "desktopCanvas": {
-        "backing": [
-          992,
-          730
-        ],
-        "css": [
-          991,
-          730.40625
-        ]
-      },
-      "phoneCanvas": {
-        "backing": [
-          1200,
-          1116
-        ],
-        "css": [
-          599,
-          558
-        ]
-      },
-      "phoneRenderScale": 2,
-      "desktopSharpness": [
-        5.04,
-        4.44,
-        4.47,
-        4.26
-      ],
-      "phoneLowEndSharpness": [
-        4.14,
-        2.91,
-        4.05,
-        2.92
-      ],
-      "phoneSharpSharpness": [
-        4.14,
-        2.91,
-        4.05,
-        2.92
-      ],
-      "coastEdges": 18,
-      "coastalSharpness": 3.99,
-      "repetition": {
-        "coast": {
-          "tileCount": 204,
-          "tilePx": 57.9,
-          "pads": 5,
-          "phasePads": 1,
-          "phaseX": 0,
-          "phaseY": 0,
-          "latticePads": 1
-        },
-        "coastNegativeLatticePads": 204,
-        "coastThreshold": 14.280000000000001,
-        "river": {
-          "tileCount": 140,
-          "tilePx": 70,
-          "pads": 22,
-          "phasePads": 2,
-          "phaseX": 0,
-          "phaseY": 0,
-          "latticePads": 2
-        },
-        "riverNegativeLatticePads": 140,
-        "riverThreshold": 9.8
-      },
-      "waterSeeds": [
-        {
-          "seed": 7,
-          "coastLatticePads": 1,
-          "riverLatticePads": 2,
-          "riverCoverage": 1,
-          "leftBankRatio": 1,
-          "rightBankRatio": 1
-        },
-        {
-          "seed": 99,
-          "coastLatticePads": 1,
-          "riverLatticePads": 2,
-          "riverCoverage": 1,
-          "leftBankRatio": 1,
-          "rightBankRatio": 0.909
-        }
-      ],
-      "riverPixels": {
-        "chainSize": 37,
-        "samples": 37,
-        "centreWaterRatio": 1,
-        "consecutivePairs": 27,
-        "consecutiveCoverage": 1,
-        "leftBankRatio": 1,
-        "rightBankRatio": 1,
-        "leftBankLongestRun": 9,
-        "rightBankLongestRun": 9,
-        "medianLeftBankPx": 2,
-        "medianRightBankPx": 2,
-        "medianWaterWidthPx": 13,
-        "maxConsecutiveGapPx": 139.8,
-        "cellImagePx": 98
-      },
-      "phoneWater": {
-        "chainSize": 37,
-        "samples": 37,
-        "centreWaterRatio": 1,
-        "consecutivePairs": 27,
-        "consecutiveCoverage": 1,
-        "leftBankRatio": 1,
-        "rightBankRatio": 1,
-        "leftBankLongestRun": 9,
-        "rightBankLongestRun": 9,
-        "medianLeftBankPx": 2,
-        "medianRightBankPx": 2,
-        "medianWaterWidthPx": 13,
-        "maxConsecutiveGapPx": 139.8,
-        "cellImagePx": 98
-      },
-      "phoneCoastSharpness": 2.52,
-      "phoneRiverSharpness": 3.25,
-      "knowledge": {
-        "atRest": {
-          "exploredRevision": 2,
-          "exploredTiles": 3725,
-          "frontierExplored": 0
-        },
-        "afterViews": {
-          "exploredRevision": 2,
-          "exploredTiles": 3725,
-          "frontierExplored": 0
-        },
-        "onSharp": {
-          "exploredRevision": 2,
-          "exploredTiles": 3725,
-          "frontierExplored": 0
-        },
-        "beforePromotion": {
-          "exploredRevision": 2,
-          "exploredTiles": 3725,
-          "frontierExplored": 0
-        },
-        "afterPromotion": {
-          "exploredRevision": 2,
-          "exploredTiles": 3725,
-          "frontierExplored": 0
-        },
-        "promotedMetrics": {
-          "dpr": 2,
-          "renderScale": 2,
-          "zoom": 1.9000000000000001,
-          "canvas": {
-            "backing": [
-              1200,
-              1116
-            ],
-            "css": [
-              599,
-              558
-            ]
-          },
-          "terrain": {
-            "backing": [
-              1200,
-              1116
-            ],
-            "css": [
-              599,
-              558
-            ]
-          },
-          "fallback": false,
-          "terrainVisible": true,
-          "restSharp": true,
-          "restSharpSettled": true
-        }
-      },
-      "pageErrors": [],
-      "generatedAt": "2026-12-14T10:07:06.736Z"
+   ],
+   "riverPixels": {
+    "chainSize": 37,
+    "samples": 37,
+    "centreWaterRatio": 1,
+    "consecutivePairs": 27,
+    "consecutiveCoverage": 1,
+    "leftBankRatio": 1,
+    "rightBankRatio": 1,
+    "leftBankLongestRun": 9,
+    "rightBankLongestRun": 9,
+    "medianLeftBankPx": 2,
+    "medianRightBankPx": 2,
+    "medianWaterWidthPx": 13,
+    "maxConsecutiveGapPx": 93.8,
+    "cellImagePx": 65.3
+   },
+   "phoneWater": {
+    "chainSize": 37,
+    "samples": 37,
+    "centreWaterRatio": 1,
+    "consecutivePairs": 27,
+    "consecutiveCoverage": 1,
+    "leftBankRatio": 1,
+    "rightBankRatio": 1,
+    "leftBankLongestRun": 9,
+    "rightBankLongestRun": 9,
+    "medianLeftBankPx": 2,
+    "medianRightBankPx": 2,
+    "medianWaterWidthPx": 13,
+    "maxConsecutiveGapPx": 139.8,
+    "cellImagePx": 98
+   },
+   "phoneCoastSharpness": 2.53,
+   "phoneRiverSharpness": 3.25,
+   "knowledge": {
+    "atRest": {
+     "exploredRevision": 2,
+     "exploredTiles": 3725,
+     "frontierExplored": 0
     },
-    "mirror": {
-      "host": "https://dulle1846.github.io/ulmweb",
-      "proof": "artifacts/player-session-final/terrain-sharpness-mirror-cee82042/proof.json",
-      "captures": "artifacts/player-session-final/terrain-sharpness-mirror-cee82042/",
-      "ok": true,
-      "commit": "cee820420486bc8cc0335d10e7c86c342ce0c779",
-      "viewport": {
-        "desktop": {
-          "width": 1440,
-          "height": 900
-        },
-        "phone": {
-          "width": 600,
-          "height": 900
-        }
-      },
-      "dpr": {
-        "desktop": 1,
-        "phone": 2
-      },
-      "desktopCanvas": {
-        "backing": [
-          992,
-          730
-        ],
-        "css": [
-          991,
-          730.40625
-        ]
-      },
-      "phoneCanvas": {
-        "backing": [
-          1200,
-          1116
-        ],
-        "css": [
-          599,
-          558
-        ]
-      },
-      "phoneRenderScale": 2,
-      "desktopSharpness": [
-        5.03,
-        4.51,
-        4.48,
-        4.25
-      ],
-      "phoneLowEndSharpness": [
-        4.19,
-        2.91,
-        4.06,
-        2.94
-      ],
-      "phoneSharpSharpness": [
-        4.19,
-        2.91,
-        4.06,
-        2.94
-      ],
-      "coastEdges": 18,
-      "coastalSharpness": 4.06,
-      "repetition": {
-        "coast": {
-          "tileCount": 204,
-          "tilePx": 57.9,
-          "pads": 9,
-          "phasePads": 2,
-          "phaseX": 0,
-          "phaseY": 8.7,
-          "latticePads": 2
-        },
-        "coastNegativeLatticePads": 204,
-        "coastThreshold": 14.280000000000001,
-        "river": {
-          "tileCount": 140,
-          "tilePx": 70,
-          "pads": 22,
-          "phasePads": 2,
-          "phaseX": 0,
-          "phaseY": 0,
-          "latticePads": 2
-        },
-        "riverNegativeLatticePads": 140,
-        "riverThreshold": 9.8
-      },
-      "waterSeeds": [
-        {
-          "seed": 7,
-          "coastLatticePads": 1,
-          "riverLatticePads": 2,
-          "riverCoverage": 1,
-          "leftBankRatio": 1,
-          "rightBankRatio": 1
-        },
-        {
-          "seed": 99,
-          "coastLatticePads": 1,
-          "riverLatticePads": 2,
-          "riverCoverage": 1,
-          "leftBankRatio": 1,
-          "rightBankRatio": 0.909
-        }
-      ],
-      "riverPixels": {
-        "chainSize": 37,
-        "samples": 37,
-        "centreWaterRatio": 1,
-        "consecutivePairs": 27,
-        "consecutiveCoverage": 1,
-        "leftBankRatio": 1,
-        "rightBankRatio": 1,
-        "leftBankLongestRun": 9,
-        "rightBankLongestRun": 9,
-        "medianLeftBankPx": 2,
-        "medianRightBankPx": 2,
-        "medianWaterWidthPx": 13,
-        "maxConsecutiveGapPx": 139.8,
-        "cellImagePx": 98
-      },
-      "phoneWater": {
-        "chainSize": 37,
-        "samples": 37,
-        "centreWaterRatio": 1,
-        "consecutivePairs": 27,
-        "consecutiveCoverage": 1,
-        "leftBankRatio": 1,
-        "rightBankRatio": 1,
-        "leftBankLongestRun": 9,
-        "rightBankLongestRun": 9,
-        "medianLeftBankPx": 2,
-        "medianRightBankPx": 2,
-        "medianWaterWidthPx": 13,
-        "maxConsecutiveGapPx": 139.8,
-        "cellImagePx": 98
-      },
-      "phoneCoastSharpness": 2.52,
-      "phoneRiverSharpness": 3.25,
-      "knowledge": {
-        "atRest": {
-          "exploredRevision": 2,
-          "exploredTiles": 3725,
-          "frontierExplored": 0
-        },
-        "afterViews": {
-          "exploredRevision": 2,
-          "exploredTiles": 3725,
-          "frontierExplored": 0
-        },
-        "onSharp": {
-          "exploredRevision": 2,
-          "exploredTiles": 3725,
-          "frontierExplored": 0
-        },
-        "beforePromotion": {
-          "exploredRevision": 2,
-          "exploredTiles": 3725,
-          "frontierExplored": 0
-        },
-        "afterPromotion": {
-          "exploredRevision": 2,
-          "exploredTiles": 3725,
-          "frontierExplored": 0
-        },
-        "promotedMetrics": {
-          "dpr": 2,
-          "renderScale": 2,
-          "zoom": 1.9000000000000001,
-          "canvas": {
-            "backing": [
-              1200,
-              1116
-            ],
-            "css": [
-              599,
-              558
-            ]
-          },
-          "terrain": {
-            "backing": [
-              1200,
-              1116
-            ],
-            "css": [
-              599,
-              558
-            ]
-          },
-          "fallback": false,
-          "terrainVisible": true,
-          "restSharp": true,
-          "restSharpSettled": true
-        }
-      },
-      "pageErrors": [],
-      "generatedAt": "2026-12-14T10:14:29.580Z"
+    "afterViews": {
+     "exploredRevision": 2,
+     "exploredTiles": 3725,
+     "frontierExplored": 0
     },
-    "note": "Both hosts served 3.119.6 at cee82042 (cee820420486bc8cc0335d10e7c86c342ce0c779) when each capture began and ended. Runtime 057e0e70 carries the final water-code change and cee82042 carries its audit. First-attempt Game Browser E2E run 49256633920 passed its low-end guard, drawn-water proof and Chromium job; push gate run 49256632547 is green; canonical deploy run 49256633936 and mirror deploy run 49259846108 are green on the same hash. The quiet low-end phase recorded 711 frames, 16.7 ms median, 16.8 ms p95, 1.266% over 33 ms, 0% over 50 ms and 0 long tasks. The open trade-panel phase stayed at 55 ms p95 and 2 long tasks. Both proofs record exploredRevision 2, 3725 explored tiles and 0 frontier tiles in all five snapshots. I viewed the full desktop and phone stills on both hosts: open water is clean, and each river reach keeps a dark bank on both sides. No page errors were recorded. The six player sessions stay measured on app commit b40704a; this index does not claim new session frames.",
-    "evidenceRecordCommit": "cde6650f"
+    "onSharp": {
+     "exploredRevision": 2,
+     "exploredTiles": 3725,
+     "frontierExplored": 0
+    },
+    "beforePromotion": {
+     "exploredRevision": 2,
+     "exploredTiles": 3725,
+     "frontierExplored": 0
+    },
+    "afterPromotion": {
+     "exploredRevision": 2,
+     "exploredTiles": 3725,
+     "frontierExplored": 0
+    },
+    "promotedMetrics": {
+     "dpr": 2,
+     "renderScale": 2,
+     "zoom": 1.9000000000000001,
+     "canvas": {
+      "backing": [
+       1200,
+       1116
+      ],
+      "css": [
+       599,
+       558
+      ]
+     },
+     "terrain": {
+      "backing": [
+       1200,
+       1116
+      ],
+      "css": [
+       599,
+       558
+      ]
+     },
+     "fallback": false,
+     "terrainVisible": true,
+     "restSharp": true,
+     "restSharpSettled": true
+    }
+   },
+   "pageErrors": [],
+   "generatedAt": "2026-12-14T12:34:38.291Z"
   },
-  "evidenceRecordCommit": "cde6650f"
+  "mirror": {
+   "host": "https://dulle1846.github.io/ulmweb",
+   "proof": "artifacts/player-session-final/terrain-sharpness-mirror-7e9a98ff/proof.json",
+   "captures": "artifacts/player-session-final/terrain-sharpness-mirror-7e9a98ff/",
+   "ok": true,
+   "commit": "7e9a98ff45665d43752836c80fca26980790e14f",
+   "viewport": {
+    "desktop": {
+     "width": 1440,
+     "height": 900
+    },
+    "phone": {
+     "width": 600,
+     "height": 900
+    }
+   },
+   "dpr": {
+    "desktop": 1,
+    "phone": 2
+   },
+   "desktopCanvas": {
+    "backing": [
+     992,
+     730
+    ],
+    "css": [
+     991,
+     730.40625
+    ]
+   },
+   "phoneCanvas": {
+    "backing": [
+     1200,
+     1116
+    ],
+    "css": [
+     599,
+     558
+    ]
+   },
+   "phoneRenderScale": 2,
+   "desktopSharpness": [
+    5.04,
+    4.43,
+    4.49,
+    4.28
+   ],
+   "phoneLowEndSharpness": [
+    4.18,
+    2.91,
+    4.05,
+    2.93
+   ],
+   "phoneSharpSharpness": [
+    4.17,
+    2.91,
+    4.05,
+    2.93
+   ],
+   "coastEdges": 18,
+   "coastalSharpness": 3.99,
+   "coastalCloseSharpness": 3.09,
+   "repetition": {
+    "coast": {
+     "tileCount": 204,
+     "tilePx": 57.9,
+     "pads": 7,
+     "phasePads": 2,
+     "phaseX": 0,
+     "phaseY": 2.9,
+     "latticePads": 2
+    },
+    "coastNegativeLatticePads": 204,
+    "coastThreshold": 14.280000000000001,
+    "river": {
+     "tileCount": 165,
+     "tilePx": 65.2,
+     "pads": 12,
+     "phasePads": 2,
+     "phaseX": 0,
+     "phaseY": 0,
+     "latticePads": 2
+    },
+    "riverNegativeLatticePads": 153,
+    "riverThreshold": 11.55
+   },
+   "waterSeeds": [
+    {
+     "seed": 7,
+     "coastLatticePads": 1,
+     "riverLatticePads": 2,
+     "riverCoverage": 1,
+     "leftBankRatio": 1,
+     "rightBankRatio": 1
+    },
+    {
+     "seed": 99,
+     "coastLatticePads": 1,
+     "riverLatticePads": 2,
+     "riverCoverage": 1,
+     "leftBankRatio": 1,
+     "rightBankRatio": 0.909
+    }
+   ],
+   "riverPixels": {
+    "chainSize": 37,
+    "samples": 37,
+    "centreWaterRatio": 1,
+    "consecutivePairs": 27,
+    "consecutiveCoverage": 1,
+    "leftBankRatio": 1,
+    "rightBankRatio": 1,
+    "leftBankLongestRun": 9,
+    "rightBankLongestRun": 9,
+    "medianLeftBankPx": 2,
+    "medianRightBankPx": 2,
+    "medianWaterWidthPx": 13,
+    "maxConsecutiveGapPx": 93.8,
+    "cellImagePx": 65.3
+   },
+   "phoneWater": {
+    "chainSize": 37,
+    "samples": 37,
+    "centreWaterRatio": 1,
+    "consecutivePairs": 27,
+    "consecutiveCoverage": 1,
+    "leftBankRatio": 1,
+    "rightBankRatio": 1,
+    "leftBankLongestRun": 9,
+    "rightBankLongestRun": 9,
+    "medianLeftBankPx": 2,
+    "medianRightBankPx": 2,
+    "medianWaterWidthPx": 13,
+    "maxConsecutiveGapPx": 139.8,
+    "cellImagePx": 98
+   },
+   "phoneCoastSharpness": 2.53,
+   "phoneRiverSharpness": 3.25,
+   "knowledge": {
+    "atRest": {
+     "exploredRevision": 2,
+     "exploredTiles": 3725,
+     "frontierExplored": 0
+    },
+    "afterViews": {
+     "exploredRevision": 2,
+     "exploredTiles": 3725,
+     "frontierExplored": 0
+    },
+    "onSharp": {
+     "exploredRevision": 2,
+     "exploredTiles": 3725,
+     "frontierExplored": 0
+    },
+    "beforePromotion": {
+     "exploredRevision": 2,
+     "exploredTiles": 3725,
+     "frontierExplored": 0
+    },
+    "afterPromotion": {
+     "exploredRevision": 2,
+     "exploredTiles": 3725,
+     "frontierExplored": 0
+    },
+    "promotedMetrics": {
+     "dpr": 2,
+     "renderScale": 2,
+     "zoom": 1.9000000000000001,
+     "canvas": {
+      "backing": [
+       1200,
+       1116
+      ],
+      "css": [
+       599,
+       558
+      ]
+     },
+     "terrain": {
+      "backing": [
+       1200,
+       1116
+      ],
+      "css": [
+       599,
+       558
+      ]
+     },
+     "fallback": false,
+     "terrainVisible": true,
+     "restSharp": true,
+     "restSharpSettled": true
+    }
+   },
+   "pageErrors": [],
+   "generatedAt": "2026-12-14T12:43:20.950Z"
+  },
+  "note": "Both hosts served 3.119.7 at 7e9a98ff (7e9a98ff45665d43752836c80fca26980790e14f) before and after each capture. Runtime b6b4a95a is the sparse coral patch; e357252d audited it; 7e9a98ff aligns the evidence index. The proof adds a desktop close coast capture at preset 4 and returns to preset 2 for the river pass. Canonical desktop sharpness 5.03/4.52/4.47/4.26, mirror 5.04/4.43/4.49/4.28; phone low-end and 100% both 4.18/2.91/4.05/2.93 (mirror sharp 4.17/2.91/4.05/2.93). Coast 2 lattice pads in 204 tiles on both hosts (threshold 14.28); seeds 7 and 99 each 1; phone 2 in 132 (threshold 9.24); river 2 in 165 (threshold 11.55) and 2 in 132 on phone. The main reach kept 37 samples, centre 1.0, coverage 1.0, banks 1.0/1.0, runs 9/9, 2 px banks and 13 px water. Exploration stayed 2/3725/0 in all five snapshots and the rest backing was 1200x1116 over 599x558 at scale 2.00. First-attempt E2E run 49283459576 passed; quiet 715 frames at 16.7 ms p95 with 0 long tasks, trade 179 frames at 16.8 ms p95 with 0 long tasks. Deploy run 49283459600 passed the full suite 2,134/2,134, evidence gate, runtime build and package boundaries. The reveal guard red run is artifacts/player-session-final/reveal-guard/red-run.txt and the restored green run is green-run.txt. I viewed both fresh 1440x900 stills, both 600x900 DPR 2 stills and the close coast: open water is clean, restored reef/sandbank/ice marks are sparse, each river has a dark bank on both sides, and no event card covers water.",
+  "evidenceRecordCommit": "this 3.119.7 evidence commit"
+ }
 }

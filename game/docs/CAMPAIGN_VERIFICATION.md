@@ -585,3 +585,114 @@ One earlier runtime head, `25720f45`, failed only the low-end quiet phase on a
 runner that spent part of the window at 30 Hz: p95 33.4 ms, 18.15% over 33 ms
 and 0 long tasks. The accepted run above kept the same budget and the same
 settings path.
+
+### Sparse coast ecology and paused-blur guard (3.119.7)
+
+Version **3.119.7** keeps the one-owner river and the removed per-tile glint,
+foam, surf and wave stamps. It restores the coast ecology that 3.119.6 removed
+with them. Reefs, sandbanks and ice are sparse close-view marks, not a tile
+stamp: `drawCoastWater` hashes each cell with `detailRoll < 0.22`, draws at most
+one small mark, and joins the three reef lobes into one overlapping coral patch.
+Only the live ripple and the baked wildlife use `waterDetailVisibleAt` and
+`waterDetailVisibleForCell`; the coast profile itself is not gated by the live
+detail setting. The unused `drawWaterGlint`, `drawShoreFoam`,
+`landWithinTiles`, `surfShore`, `waterVisible` and `wavePath` paths are deleted.
+
+The runtime commit is **`b6b4a95a`** (the coral patch), audited by
+**`e357252d`**; **`7e9a98ff`** aligns the evidence index with that audit and is
+the commit both hosts served for the live proof.
+
+#### The guard fails when the leak returns
+
+A deliberately re-added `revealArea()` call in `updateRestSharp` produced a
+real red run:
+`artifacts/player-session-final/reveal-guard/red-run.txt` records exit 1 with
+`AssertionError: becoming sharp must change resolution only` and prints the
+patched `revealArea(1,1,1);` body. `tests/presentation/rest-sharpness-knowledge.test.js`
+also failed its shipped-module check. The file was then restored byte-identically
+and `artifacts/player-session-final/reveal-guard/green-run.txt` records exit 0,
+**2/2** tests passing. The packaged-runtime grep in `scripts/build-runtime.mjs`
+carries the same rule for the shipped bundle.
+
+`js/app/game-loop.js` imports no `revealArea`; the only survey is
+`revealFrontierAroundCamera` under `!state.isPaused`. The live proof records
+`exploredRevision`, `exploredTiles` and `frontierExplored` five times: at rest,
+after four view actions, on the 100% switch, before promotion and after it.
+Every snapshot was **2 / 3725 / 0** on both hosts. The promoted paused still
+kept **1200x1116** backing over **599x558** CSS at effective scale **2.00**,
+`restSharp:true`, no fallback and a visible terrain layer.
+
+#### Guards on the real call sites
+
+`tests/presentation/water-detail-wiring.test.js` reads the live
+`drawWaterMotion` path and the live coast-water call, runs the real painter and
+checks the wildlife gate and the sparse mark count. The packaged-runtime guard
+checks the same call sites in the shipped modules, rejects each deleted painter,
+requires the sparse `detailRoll` gate and requires exactly one `cssZoom`
+declaration. `tests/browser/terrain-sharpness-proof.mjs` adds a desktop close
+coast capture using zoom preset 4, then returns to preset 2 for the river pass.
+
+#### Live proof on both hosts
+
+Both `/version.json` endpoints returned version `3.119.7` and
+`7e9a98ff45665d43752836c80fca26980790e14f` before and after each capture. The
+proof used real wheel zooms and mouse drags, read `#canvas.toDataURL()`, and
+recorded no page errors.
+
+- Desktop at 1440x900, DPR 1: canvas and terrain backing **992x730** over CSS
+  **991x730.4** on both hosts. Canonical sharpness was **5.03 / 4.52 / 4.47 /
+  4.26**; mirror was **5.04 / 4.43 / 4.49 / 4.28**. The close coast scored
+  **3.08** and **3.09**.
+- Low-end phone at 600x900, DPR 2, 4x CPU: the settled paused still was
+  **1200x1116** over **599x558**, effective scale **2.00**. Canonical low-end
+  sharpness **4.18 / 2.91 / 4.05 / 2.93** and mirror **4.18 / 2.91 / 4.05 /
+  2.93** match their sharp paths (**4.18 / 2.91 / 4.05 / 2.93** and **4.17 /
+  2.91 / 4.05 / 2.93**). The phone keeps the full 2.00 still.
+- The main river reach has **37** drawn samples in one chain, **27** adjacent
+  pairs, centre water **1.0**, consecutive coverage **1.0**, left/right bank
+  land **1.0/1.0**, bank runs **9/9**, median bank **2 px**, water width **13 px**
+  and cell image **98 px**. Seed 7 measured **15** samples with banks **1.0/1.0**
+  and **6** building occluders excluded; seed 99 measured **22** samples with
+  banks **1.0/0.909** and **7** building occluders excluded. Phone water measured
+  the same **37** samples and **9/9** bank runs.
+- The live coast has **18** land/sea edges. Canonical and mirror both found **2**
+  lattice pads in **204** coast tiles (threshold **14.28**) against **204** in the
+  synthetic negative fixture. Seeds 7 and 99 each found **1**. Phone coast found
+  **2** in **132** tiles against **93** negative pads (threshold **9.24**). The
+  river detector found **2** lattice pads in **165** tiles on canonical and mirror
+  (threshold **11.55**), and **2** in **132** on phone. These are measured
+  absences of the old lattice, not crops.
+
+I viewed the full fresh stills on both hosts:
+`artifacts/player-session-final/terrain-sharpness-7e9a98ff/live-coastal.png`,
+`artifacts/player-session-final/terrain-sharpness-7e9a98ff/live-river.png` and
+`artifacts/player-session-final/terrain-sharpness-7e9a98ff/live-coastal-close.png`
+at 1440x900, plus
+`artifacts/player-session-final/terrain-sharpness-7e9a98ff/phone-dpr2-lowend-live-coastal.png`
+and
+`artifacts/player-session-final/terrain-sharpness-7e9a98ff/phone-dpr2-lowend-live-river.png`
+at 600x900 DPR 2. The mirror captures are in
+`artifacts/player-session-final/terrain-sharpness-mirror-7e9a98ff/` with the
+same names. Open water is clean; the restored reef, sandbank and ice marks
+are sparse and do not rebuild a pale glyph grid. Each river reach is a
+continuous blue ribbon with a dark bank on both sides. No event card covers the
+water in any view.
+
+Canonical JSON and captures:
+`artifacts/player-session-final/terrain-sharpness-7e9a98ff/proof.json` and the
+PNGs beside it. Mirror JSON and captures:
+`artifacts/player-session-final/terrain-sharpness-mirror-7e9a98ff/proof.json`
+and the PNGs beside it. Each proof names its host and commit.
+
+#### Gate and deploy record
+
+The first-attempt Game Browser E2E run **`49283459576`** is green at
+`7e9a98ff`: the low-end guard, drawn-water proof and Chromium job all passed.
+The low-end quiet phase recorded **715** frames, **16.7 ms** median, **16.7 ms**
+p95, **0.559%** over 33 ms, **0%** over 50 ms and **0** long tasks. The open
+trade-panel phase recorded **179** frames, **16.8 ms** p95 and **0** long tasks.
+The published **55 ms / 50 task** budget is untouched. Deploy run
+**`49283459600`** passed the full suite (**2,134/2,134**), the evidence gate,
+the runtime build and both package-boundary checks, and both hosts then served
+`7e9a98ff` before the live capture. No cap was raised and no threshold was
+weakened.
