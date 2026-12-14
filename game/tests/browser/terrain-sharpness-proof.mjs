@@ -938,6 +938,15 @@ async function captureWaterViews(page, prefix, { full = true, minRiverSharpness 
     assert.ok(coastRepetition.negative.latticePads >= coastRepetition.negative.tileCount * 0.4
         && coastRepetition.real.latticePads < coastRepetition.negative.latticePads * 0.2,
         `${prefix}: the tile-period checker must flag the old pale-pad lattice: ${JSON.stringify(coastRepetition)}`);
+    // A close reading of the same reach must show the restored reef, sandbank
+    // and ice ecology. It is a player still, not a map crop, so the reviewer
+    // can see the same marks a player sees after the lattice removal.
+    let coastCloseCapture = null;
+    if (full) {
+        await navigateToFeature(page, { ...coastFocus, zoom: 4.8 });
+        await settle(page);
+        coastCloseCapture = await snapshot(page, `${prefix}-coastal-close`, { full: true });
+    }
 
     const riverFocus = await focusFeature(page, "river");
     await settle(page);
@@ -968,7 +977,7 @@ async function captureWaterViews(page, prefix, { full = true, minRiverSharpness 
         && riverRepetition.real.latticePads < riverRepetition.negative.latticePads * 0.2,
         `${prefix}: the tile-period checker must flag the old pale-pad lattice: ${JSON.stringify(riverRepetition)}`);
     return {
-        coastFocus, coastVisible, coastCapture, coastRepetition,
+        coastFocus, coastVisible, coastCapture, coastRepetition, coastCloseCapture,
         riverFocus, riverVisible, riverCapture, riverPixels, riverRepetition,
     };
 }
@@ -1217,7 +1226,8 @@ try {
         phoneSharp: { scene: sharpScene, metrics: sharpMetrics, captures: sharpCaptures, knowledge },
         coastal: {
             scene: coastScene, focus: coastal.coastFocus, visible: coastal.coastVisible,
-            capture: coastal.coastCapture, repetition: coastal.coastRepetition,
+            capture: coastal.coastCapture, closeCapture: coastal.coastCloseCapture,
+            repetition: coastal.coastRepetition,
             riverFocus: coastal.riverFocus, riverVisible: coastal.riverVisible,
             riverTerrainCapture: coastal.riverTerrainCapture,
             riverCapture: coastal.riverCapture, riverPixels: coastal.riverPixels,
@@ -1225,12 +1235,12 @@ try {
         },
         waterSeeds: seedProofs.map(proof => ({
             seed: proof.seed, scene: proof.scene,
-            coast: { focus: proof.coastFocus, visible: proof.coastVisible, capture: proof.coastCapture, repetition: proof.coastRepetition },
+            coast: { focus: proof.coastFocus, visible: proof.coastVisible, capture: proof.coastCapture, closeCapture: proof.coastCloseCapture, repetition: proof.coastRepetition },
             river: { focus: proof.riverFocus, visible: proof.riverVisible, capture: proof.riverCapture, pixels: proof.riverPixels, repetition: proof.riverRepetition },
         })),
         phoneWater: {
             scene: phoneWaterScene, metrics: phoneWaterMetrics,
-            coast: { focus: phoneWaterProof.coastFocus, visible: phoneWaterProof.coastVisible, capture: phoneWaterProof.coastCapture, repetition: phoneWaterProof.coastRepetition },
+            coast: { focus: phoneWaterProof.coastFocus, visible: phoneWaterProof.coastVisible, capture: phoneWaterProof.coastCapture, closeCapture: phoneWaterProof.coastCloseCapture, repetition: phoneWaterProof.coastRepetition },
             river: { focus: phoneWaterProof.riverFocus, visible: phoneWaterProof.riverVisible, capture: phoneWaterProof.riverCapture, pixels: phoneWaterProof.riverPixels, repetition: phoneWaterProof.riverRepetition },
         },
         pageErrors,

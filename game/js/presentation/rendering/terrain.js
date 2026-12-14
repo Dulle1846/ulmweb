@@ -5,7 +5,7 @@ const NOOP_PHASE = () => {};
 
 import { WORLD_W, WORLD_H, CELL } from '../../core/config.js';
 import { state } from '../../core/state.js';
-import { waterDetailVisibleAt, waterDetailVisibleForCell } from './water-detail.js';
+import { waterDetailVisibleForCell } from './water-detail.js';
 import { isWeakPan } from '../weak-pan.js';
 import { drawSpecialBiomeOverlay } from './special-biome-render.js';
 import { windMultiplierFor } from './wind.js';
@@ -2627,9 +2627,7 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                         hour, weather: state.weather || "clear", wind: windMultiplier(),
                         use: coastWorkUseAt(x, y),
                     });
-                    const surfShore = landWithinTiles(x, y, sea, 2);
-                    const waterVisible = waterDetailVisibleForCell(cellPx);
-                    if (coast && zoom >= 0.34) drawCoastWater(ctx, px, py, cellPx, coast, s1, s2, s3, tick, surfShore, waterVisible);
+                    if (coast && zoom >= 0.34) drawCoastWater(ctx, px, py, cellPx, coast, s1, s2, s3, tick);
                 }
                 const taigaIce = detail && climateKey === "taiga" && climate.snowCover > 0.55 && above < 0;
                 if (taigaIce) drawTaigaIce(ctx, x * cellPx - cam.x, y * cellPx - cam.y, cellPx, s1, s2);
@@ -3491,52 +3489,6 @@ function coastalShoreBandAt(x, y, maxDistance = 3) {
     if (!hydrology?.waterDistance) return true;
     const distance = hydrology.waterDistance[y * hydrology.width + x];
     return !Number.isFinite(distance) || distance <= maxDistance;
-}
-
-// True when any sampled neighbour is dry land. Used to keep surf lines on the
-// coast instead of stamping foam across every shallow tile of the open sea.
-function landWithinTiles(x, y, sea, radius = 2) {
-    if (!state.heightMap || !state.terrainPixW || !state.terrainPixH) return true;
-    const res = Math.max(1, Number(state.terrainResolution) || 1);
-    const reach = Math.max(1, Math.round(radius));
-    for (let oy = -reach; oy <= reach; oy++) {
-        for (let ox = -reach; ox <= reach; ox++) {
-            if (ox === 0 && oy === 0) continue;
-            const px = Math.min(state.terrainPixW - 1, Math.max(0, Math.floor((x + ox + 0.5) * res)));
-            const py = Math.min(state.terrainPixH - 1, Math.max(0, Math.floor((y + oy + 0.5) * res)));
-            const h = state.heightMap[py * state.terrainPixW + px];
-            if (Number.isFinite(h) && h >= sea + 0.008) return true;
-        }
-    }
-    return false;
-}
-
-function drawWaterGlint(ctx, px, py, cellPx, tick, s1, zoom) {
-    // A glint is a close-reading mark. At landscape and coast zoom the same
-    // mark lands on a regular cell grid and reads as a pale glyph lattice, so
-    // keep the far water surface open until the player zooms in.
-    if (!waterDetailVisibleAt(zoom, state.renderScale) || !waterDetailVisibleForCell(cellPx)) return;
-    const pulse = 0.35 + 0.65 * Math.abs(Math.sin(tick * 0.03 + s1 * 9));
-    const width = cellPx * (0.1 + s1 * 0.16);
-    ctx.strokeStyle = `rgba(206,236,240,${0.10 + pulse * 0.16})`;
-    ctx.lineWidth = Math.max(0.8, cellPx * 0.022);
-    ctx.beginPath();
-    ctx.moveTo(px - width, py);
-    ctx.quadraticCurveTo(px, py - cellPx * 0.05, px + width, py);
-    ctx.stroke();
-}
-
-function drawShoreFoam(ctx, px, py, cellPx, tick, s2, zoom) {
-    // Surf arcs follow the same rule as glints: they are shore detail, not a
-    // far-zoom tile stamp. Open water at coast/river zoom stays unmarked so a
-    // row of identical pale arcs cannot repeat across the bay.
-    if (!waterDetailVisibleAt(zoom, state.renderScale) || !waterDetailVisibleForCell(cellPx)) return;
-    const pulse = 0.4 + 0.6 * Math.abs(Math.sin(tick * 0.04 + s2 * 11));
-    ctx.strokeStyle = `rgba(232,244,240,${0.18 + pulse * 0.18})`;
-    ctx.lineWidth = Math.max(0.8, cellPx * 0.03);
-    ctx.beginPath();
-    ctx.arc(px, py, cellPx * (0.18 + pulse * 0.1), Math.PI * 0.15, Math.PI * 0.85);
-    ctx.stroke();
 }
 
 const COLOR_CACHE = new Map();

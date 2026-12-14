@@ -134,18 +134,17 @@ export function drawCoastGround(ctx, px, py, cellPx, profile, s1, s2, s3, shore 
     ctx.restore();
 }
 
-export function drawCoastWater(ctx, px, py, cellPx, profile, s1, s2, s3, tick = 0, shore = true, waterVisible = true) {
+export function drawCoastWater(ctx, px, py, cellPx, profile, s1, s2, s3, tick = 0) {
     if (!profile?.coastal || !profile.water?.sea) return;
-    // Surf arcs and wave strokes are close-reading details. At coast and river
-    // zoom every shallow tile carried the same pale mark on the water lattice.
-    if (!waterVisible) return;
     const visual = profile.visual;
     const water = profile.water;
     ctx.save();
     // No per-tile surf arc or wave stroke belongs here. Even at close range
     // the same two strokes repeated on every shallow tile and, once the DPR 2
     // raster was scaled, read as a pale V-glyph lattice across the bay. The
-    // dark bank ink and the watercolour wash carry the shore instead.
+    // dark bank ink and watercolour wash carry the shore instead. Reefs,
+    // sandbanks and ice are place-shaped ecology, not a tile stamp, so they
+    // stay visible at every coast zoom where their profile is present.
     if (profile.landform.reef > 0.46) {
         ctx.fillStyle = rgba(visual.rockHex, 0.3);
         for (let index = 0; index < 3; index++) {

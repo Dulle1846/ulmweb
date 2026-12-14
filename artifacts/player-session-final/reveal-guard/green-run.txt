@@ -1,0 +1,10 @@
+✔ the paused rest-sharp path cannot reveal world knowledge (1.245625ms)
+✔ the shipped rest-sharp modules carry no revealArea call (3.343672ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 47.480059

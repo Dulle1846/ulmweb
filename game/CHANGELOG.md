@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Release line:** `3.119.6` (the live `/version.json` is authoritative for the deployed commit)
-**Next development line:** `3.119.6-dev`
+**Release line:** `3.119.7` (the live `/version.json` is authoritative for the deployed commit)
+**Next development line:** `3.119.7-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -12,6 +12,23 @@ This is the canonical release and change record for the game. It is intentionall
 <!-- release-facts:start -->
 _This build is not a finalized release, so these facts stay provisional. `release-manifest.mjs` writes them once the manifest is finalized; until then it is the branch head, not a release._
 <!-- release-facts:end -->
+
+## 3.119.7 — The Restored Coast Release
+
+The coast keeps its ecology again. The far-water gate that removed the pale
+tile lattice also hid reefs, sandbanks and ice on every coast tile. The gate now
+covers only the live ripple and baked coastal wildlife; the real coast painter
+draws the three place-shaped marks at every visible coast zoom. The per-tile
+waves and surf stay deleted, and the screen no longer shows the old fixed glyph
+lattice at coast or river zoom.
+
+The two unused water painters are gone, and the build and unit guards now read
+the live ripple gate, the live coast-water call and the live wildlife call. They
+do not count dead functions. A scratch edit that put `revealArea()` back into
+`updateRestSharp()` was run red: the paused-view guard failed with the call in
+the function body. The edit was reverted byte-for-byte and the same guard passed.
+The browser proof still records explored state before and after promotion and
+requires it to be identical while the backing store changes.
 
 ## 3.119.6 — The Drawn River and Clear Coast Release
 

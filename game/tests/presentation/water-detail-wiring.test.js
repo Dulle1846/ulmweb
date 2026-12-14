@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { drawCoastWater } from "../../js/presentation/rendering/coast-render.js";
 
 const source = readFileSync(
     new URL("../../js/presentation/rendering/terrain.js", import.meta.url),
@@ -15,22 +16,81 @@ const coast = readFileSync(
     "utf8",
 );
 
-test("both pale far-water marks go through the named zoom gate", () => {
-    const glintStart = source.indexOf("function drawWaterGlint");
-    const foamStart = source.indexOf("function drawShoreFoam");
-    assert.ok(glintStart >= 0 && foamStart > glintStart, "both water detail painters exist");
-    const glint = source.slice(glintStart, foamStart);
-    const foam = source.slice(foamStart, foamStart + 1600);
-    for (const [name, body] of [["glint", glint], ["foam", foam]]) {
-        assert.match(body, /waterDetailVisibleAt\(zoom, state\.renderScale\)/, `${name} must consult the CSS zoom gate`);
-        assert.doesNotMatch(body, /\bconst cssZoom\b/, `${name} must not carry a second, divergent threshold`);
+function functionBody(file, name) {
+    const start = file.indexOf(`function ${name}(`);
+    if (start < 0) return "";
+    const open = file.indexOf("{", start);
+    if (open < 0) return "";
+    let depth = 0;
+    for (let index = open; index < file.length; index++) {
+        if (file[index] === "{") depth += 1;
+        else if (file[index] === "}") {
+            depth -= 1;
+            if (depth === 0) return file.slice(open + 1, index);
+        }
     }
-    assert.match(optical, /waterDetailVisibleAt\(zoom, state\.renderScale\)/,
-        "the live ripple pass must use the same CSS zoom gate");
-    assert.doesNotMatch(coast, /wavePath/, "the coast pass must not stamp wave strokes on shallow tiles");
-    assert.match(coast, /fauna\.length && faunaVisible/, "coast wildlife must obey the detail flag");
-    assert.match(coast, /waterVisible\) return;/, "coast surf and wave strokes must obey the detail flag");
-    assert.match(source, /tick, surfShore, waterVisible\)/, "the coast water pass must receive the decision");
-    assert.match(source, /coastalShore, waterDetailVisibleForCell\(cellPx\)/,
-        "the coast pass must receive the shared far-water decision");
+    return "";
+}
+
+test("the live water painters keep the far-zoom policy and carry no dead painter", () => {
+    // These two painters were deleted after the lattice fix. A future edit that
+    // restores them must also restore a live call site and a proof that they
+    // cannot stamp the far tile grid again.
+    assert.doesNotMatch(source, /\bdrawWaterGlint\b|\bdrawShoreFoam\b/,
+        "the dead glint and foam painters must stay deleted");
+    assert.doesNotMatch(coast, /\bwavePath\b|\bwaterVisible\b/,
+        "the coast pass must not carry a conditional wave/surf path");
+
+    // The moving ripple is the remaining live pale painter. Its gate is in the
+    // function that actually draws the arcs, not in a helper that nothing calls.
+    const motion = functionBody(optical, "drawWaterMotion");
+    assert.ok(motion.length > 200, "drawWaterMotion must stay in the live optical pass");
+    assert.match(motion, /waterDetailVisibleAt\(zoom, state\.renderScale\)/,
+        "the live ripple pass must use the shared CSS zoom gate");
+
+    // Reefs, sandbanks and ice are place-shaped ecology. They must be drawn
+    // unconditionally when their profile is present, not hidden by the far
+    // lattice gate. Only the per-tile surf/wave marks are gone.
+    const coastWater = functionBody(coast, "drawCoastWater");
+    assert.ok(coastWater.length > 300, "drawCoastWater must stay in the live coast pass");
+    for (const mark of ["profile.landform.reef", "profile.landform.sandbank", "profile.climate.ice"]) {
+        assert.match(coastWater, new RegExp(mark.replace(".", "\\.")),
+            `${mark} must stay visible on coastal water`);
+    }
+    assert.match(source, /drawCoastWater\(ctx, px, py, cellPx, coast, s1, s2, s3, tick\);/,
+        "the terrain pass must call the restored coast water painter");
+    assert.match(source, /coastalShore, waterDetailVisibleForCell\(cellPx\)\)/,
+        "baked coastal wildlife must receive the drawn-cell decision");
+
+    const details = functionBody(coast, "drawCoastDetails");
+    assert.match(details, /fauna\.length && faunaVisible/,
+        "coast wildlife must obey the live detail flag");
+});
+
+test("the real coast painter draws reefs, sandbanks and ice at far cell size", () => {
+    const operations = [];
+    const ctx = {
+        save() {}, restore() {}, beginPath() {},
+        ellipse(...args) { operations.push(["ellipse", ...args]); },
+        fill() { operations.push(["fill"]); },
+        stroke() { operations.push(["stroke"]); },
+        moveTo() {}, quadraticCurveTo() { operations.push(["quadratic"]); },
+        set fillStyle(value) {}, set strokeStyle(value) {}, set lineWidth(value) {},
+    };
+    const profile = {
+        coastal: true, water: { sea: true },
+        visual: { rockHex: "#556655", sandHex: "#c9b483", iceHex: "#dcecf2" },
+        landform: { reef: 1, sandbank: 1 },
+        climate: { ice: 1 },
+    };
+    // 70 px is the desktop far coast cell that used to skip the whole pass.
+    drawCoastWater(ctx, 100, 100, 70, profile, 0.42, 0.61, 0.3, 120);
+    assert.equal(operations.filter(op => op[0] === "ellipse").length, 5,
+        "three reef ellipses and two ice ellipses must reach the canvas");
+    assert.equal(operations.filter(op => op[0] === "fill").length, 5,
+        "reef and ice marks must be filled");
+    assert.equal(operations.filter(op => op[0] === "quadratic").length, 1,
+        "the sandbank ridge must reach the canvas");
+    assert.equal(operations.filter(op => op[0] === "stroke").length, 1,
+        "the sandbank stroke must be painted");
 });

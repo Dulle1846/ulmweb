@@ -1,10 +1,11 @@
-// Far-water detail policy. A glint, a surf arc and a moving ripple are all
-// close-reading marks. Divide the backing zoom by the render scale so the rule
-// is the same on desktop DPR 1 and on a DPR 2 phone.
+// Far-water detail policy. A moving ripple is a close-reading mark. Divide the
+// backing zoom by the render scale so the rule is the same on desktop DPR 1
+// and on a DPR 2 phone. Coast reefs, sandbanks and ice are ecology, not a
+// repeated tile stamp, so they do not use this gate.
 export const FAR_WATER_DETAIL_CSS_ZOOM = 1.6;
-// The baked terrain cache keeps the zoom and render scale it was built with.
-// For marks baked into that cache, use the drawn tile size instead: it is the
-// same at rest on desktop DPR 1 and on a DPR 2 phone regardless of bake timing.
+// Coastal wildlife is baked into the terrain cache. Use the drawn tile size
+// instead of the build-time zoom: it is the same at rest on desktop DPR 1 and
+// on a DPR 2 phone regardless of bake timing.
 export const CLOSE_WATER_CELL_PX = 140;
 
 export function waterDetailVisibleForCell(cellPx) {

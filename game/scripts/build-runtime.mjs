@@ -168,22 +168,25 @@ for (const runtimePath of [
     "js/presentation/camera.js",
     "js/presentation/rendering/terrain.js",
     "js/presentation/rendering/coast-render.js",
+    "js/presentation/rendering/optical-atmosphere.js",
 ]) {
     const packaged = await readFile(join(OUTPUT_ROOT, runtimePath), "utf8");
     if (/\brevealArea\s*\(/.test(packaged)) {
         throw new Error(`Runtime ${runtimePath} calls revealArea() on the rest-sharp path`);
     }
-    // Far water detail is close-reading only. The packaged terrain module must
-    // call the shared CSS-zoom gate from both painters; a bundle that lost
-    // either call brings the pale lattice back on coast and river captures.
     if (runtimePath.endsWith("terrain.js")) {
-        const gateUses = packaged.match(/\bwaterDetailVisibleAt\s*\(/g)?.length || 0;
-        if (gateUses < 2) {
-            throw new Error(`Runtime ${runtimePath} has ${gateUses} waterDetailVisibleAt() uses; expected both painters`);
+        // The packaged terrain pass must call the live coast painter and the
+        // live wildlife gate. Dead glint/foam helpers are not accepted as a
+        // substitute: they no longer exist, and the guard rejects a return.
+        if (/\bdrawWaterGlint\b|\bdrawShoreFoam\b/.test(packaged)) {
+            throw new Error(`Runtime ${runtimePath} still carries a dead water painter`);
         }
-        if (!packaged.includes("coastalShore, waterDetailVisibleForCell(cellPx)")
-            || !packaged.includes("tick, surfShore, waterVisible)")) {
-            throw new Error(`Runtime ${runtimePath} does not pass the far-water decision to the coast passes`);
+        if (!packaged.includes("drawCoastWater(ctx, px, py, cellPx, coast, s1, s2, s3, tick)")
+            || !packaged.includes("coastalShore, waterDetailVisibleForCell(cellPx)")) {
+            throw new Error(`Runtime ${runtimePath} does not call the live coast water and wildlife passes`);
+        }
+        if (packaged.includes("surfShore") || packaged.includes("waterVisible")) {
+            throw new Error(`Runtime ${runtimePath} still gates the coast water on a far-water flag`);
         }
         const policyPath = "js/presentation/rendering/water-detail.js";
         const policy = await readFile(join(OUTPUT_ROOT, policyPath), "utf8");
@@ -192,9 +195,24 @@ for (const runtimePath of [
             throw new Error(`Runtime ${policyPath} has ${thresholdCopies} cssZoom declarations; the policy must own the only threshold`);
         }
     }
-    if (runtimePath.endsWith("coast-render.js")
-        && (!packaged.includes("fauna.length && faunaVisible") || !packaged.includes("waterVisible) return;"))) {
-        throw new Error(`Runtime ${runtimePath} lost a coastal far-detail gate`);
+    // The moving ripple is the remaining live pale painter. A bundle that
+    // loses its gate brings the tile-period lattice back at coast/river zoom.
+    if (runtimePath.endsWith("optical-atmosphere.js")
+        && !packaged.includes("waterDetailVisibleAt(zoom, state.renderScale)")) {
+        throw new Error(`Runtime ${runtimePath} lost the live ripple gate`);
+    }
+    if (runtimePath.endsWith("coast-render.js")) {
+        if (/\bwavePath\b|\bwaterVisible\b/.test(packaged)) {
+            throw new Error(`Runtime ${runtimePath} still carries a conditional wave/surf path`);
+        }
+        if (!packaged.includes("profile.landform.reef")
+            || !packaged.includes("profile.landform.sandbank")
+            || !packaged.includes("profile.climate.ice")) {
+            throw new Error(`Runtime ${runtimePath} lost a restored coast detail mark`);
+        }
+        if (!packaged.includes("fauna.length && faunaVisible")) {
+            throw new Error(`Runtime ${runtimePath} lost the coastal wildlife gate`);
+        }
     }
 }
 
