@@ -172,6 +172,16 @@ for (const runtimePath of [
     if (/\brevealArea\s*\(/.test(packaged)) {
         throw new Error(`Runtime ${runtimePath} calls revealArea() on the rest-sharp path`);
     }
+    // Far water detail is close-reading only. The packaged terrain module must
+    // still declare the shared CSS-zoom gate and call it from both painters;
+    // a bundle that lost either call brings the pale lattice back on coast and
+    // river captures.
+    if (runtimePath.endsWith("terrain.js")) {
+        const gateUses = packaged.match(/\bwaterDetailVisibleAt\s*\(/g)?.length || 0;
+        if (gateUses < 3) {
+            throw new Error(`Runtime ${runtimePath} has ${gateUses} waterDetailVisibleAt() uses; expected the helper and both painters`);
+        }
+    }
 }
 
 const forbidden = files.filter(file =>
