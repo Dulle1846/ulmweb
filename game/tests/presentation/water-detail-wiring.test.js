@@ -22,7 +22,7 @@ test("both pale far-water marks go through the named zoom gate", () => {
     const glint = source.slice(glintStart, foamStart);
     const foam = source.slice(foamStart, foamStart + 1600);
     for (const [name, body] of [["glint", glint], ["foam", foam]]) {
-        assert.match(body, /waterDetailVisibleAt\(zoom\)/, `${name} must consult the CSS zoom gate`);
+        assert.match(body, /waterDetailVisibleAt\(zoom, state\.renderScale\)/, `${name} must consult the CSS zoom gate`);
         assert.doesNotMatch(body, /\bconst cssZoom\b/, `${name} must not carry a second, divergent threshold`);
     }
     assert.match(optical, /waterDetailVisibleAt\(zoom, state\.renderScale\)/,
