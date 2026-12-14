@@ -1,0 +1,20 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const source = readFileSync(
+    new URL("../../js/presentation/rendering/terrain.js", import.meta.url),
+    "utf8",
+);
+
+test("both pale far-water marks go through the named zoom gate", () => {
+    const glintStart = source.indexOf("function drawWaterGlint");
+    const foamStart = source.indexOf("function drawShoreFoam");
+    assert.ok(glintStart >= 0 && foamStart > glintStart, "both water detail painters exist");
+    const glint = source.slice(glintStart, foamStart);
+    const foam = source.slice(foamStart, foamStart + 1600);
+    for (const [name, body] of [["glint", glint], ["foam", foam]]) {
+        assert.match(body, /waterDetailVisibleAt\(zoom\)/, `${name} must consult the CSS zoom gate`);
+        assert.doesNotMatch(body, /\bconst cssZoom\b/, `${name} must not carry a second, divergent threshold`);
+    }
+});
