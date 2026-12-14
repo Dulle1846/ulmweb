@@ -592,7 +592,8 @@ Version **3.119.7** keeps the one-owner river and the removed per-tile glint,
 foam, surf and wave stamps. It restores the coast ecology that 3.119.6 removed
 with them. Reefs, sandbanks and ice are sparse close-view marks, not a tile
 stamp: `drawCoastWater` hashes each cell with `detailRoll < 0.22`, draws at most
-one small mark, and joins the three reef lobes into one overlapping coral patch.
+one sparse ecology cluster (up to three overlapping reef lobes, two ice marks
+and one sandbank ridge), and joins the three reef lobes into one coral patch.
 Only the live ripple and the baked wildlife use `waterDetailVisibleAt` and
 `waterDetailVisibleForCell`; the coast profile itself is not gated by the live
 detail setting. The unused `drawWaterGlint`, `drawShoreFoam`,
@@ -627,17 +628,18 @@ kept **1200x1116** backing over **599x558** CSS at effective scale **2.00**,
 `tests/presentation/water-detail-wiring.test.js` reads the live
 `drawWaterMotion` path and the live coast-water call, runs the real painter and
 checks the wildlife gate and the sparse mark count. The packaged-runtime guard
-checks the same call sites in the shipped modules, rejects each deleted painter,
-requires the sparse `detailRoll` gate and requires exactly one `cssZoom`
-declaration. `tests/browser/terrain-sharpness-proof.mjs` adds a desktop close
+checks the same call sites in the shipped modules, rejects the deleted glint and
+foam painters and the `wavePath`/`waterVisible` path, requires the sparse
+`detailRoll` gate and requires exactly one `cssZoom` declaration. `tests/browser/terrain-sharpness-proof.mjs` adds a desktop close
 coast capture using zoom preset 4, then returns to preset 2 for the river pass.
 
 #### Live proof on both hosts
 
 Both `/version.json` endpoints returned version `3.119.7` and
-`7e9a98ff45665d43752836c80fca26980790e14f` before and after each capture. The
-proof used real wheel zooms and mouse drags, read `#canvas.toDataURL()`, and
-recorded no page errors.
+`7e9a98ff45665d43752836c80fca26980790e14f` at the start of the run. The proof
+reads `/version.json` once before it drives the page; the evidence-only
+commits deployed after the capture. The run used real wheel zooms and mouse
+drags, read `#canvas.toDataURL()`, and recorded no page errors.
 
 - Desktop at 1440x900, DPR 1: canvas and terrain backing **992x730** over CSS
   **991x730.4** on both hosts. Canonical sharpness was **5.03 / 4.52 / 4.47 /

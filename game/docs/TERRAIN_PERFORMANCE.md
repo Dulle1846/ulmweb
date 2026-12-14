@@ -265,13 +265,15 @@ continuous and carries its own dark bank on both sides.
 Far water has no stamped wave, foam, glint or surf lattice. The 3.119.7 tree
 keeps one owner for river geometry and restores close-view reefs, sandbanks and
 ice as sparse ecology. `drawCoastWater` hashes each cell with
-`detailRoll < 0.22`, draws at most one small mark, and joins the three reef lobes
-into one overlapping coral patch. The deleted `drawWaterGlint`,
+`detailRoll < 0.22`, draws at most one sparse ecology cluster (up to three
+overlapping reef lobes, two ice marks and one sandbank ridge), and joins the
+three reef lobes into one coral patch. The deleted `drawWaterGlint`,
 `drawShoreFoam`, `landWithinTiles`, `surfShore`, `waterVisible` and `wavePath`
 paths stay deleted. `waterDetailVisibleAt(zoom, renderScale)` remains the **1.6
-CSS zoom** gate for live detail, while baked wildlife and coast marks use
-`waterDetailVisibleForCell(cellPx)` so their result cannot change with cache
-timing. The tile-period detector found **2** paired lattice pads in **204**
+CSS zoom** gate for live detail, while baked wildlife uses
+`waterDetailVisibleForCell(cellPx)` so its result cannot change with cache
+timing. Coast ecology is drawn only by the live terrain detail pass; its sparse
+hash is what prevents a tile grid, not the wildlife gate. The tile-period detector found **2** paired lattice pads in **204**
 coast tiles on both hosts against **204** in the synthetic negative fixture,
 below the **14.28** threshold; seed 7 and seed 99 each found **1**. The river
 detector found **2** in **165** tiles against **11.55**. Phone coast and phone
@@ -281,7 +283,8 @@ with no pale wave, foam, glint or wildlife lattice.
 `tests/presentation/water-detail-zoom.test.js` pins both thresholds,
 `water-detail-wiring.test.js` runs the real painter and pins the coast and
 wildlife gates, and `scripts/build-runtime.mjs` checks the packaged live call
-sites, the sparse gate and the absence of each deleted painter. The same live
+sites, the sparse gate and the absence of the deleted glint, foam and
+wave/visibility paths. The same live
 proof records `exploredRevision`, `exploredTiles` and `frontierExplored` before
 and after promotion: **2 / 3725 / 0** in every snapshot.
 `tests/presentation/rest-sharpness-knowledge.test.js` and the packaged-bundle
