@@ -91,8 +91,8 @@ function buildPlate() {
     const yStep = tc.height / height;
     const {
         land: landTone, sea: seaTone, contour: contourTone, hatch: hatchTone,
-        coastLand: coastLandTone, coastSea: coastSeaTone, wave: waveTone,
-        landAlpha, seaAlpha, contourAlpha, hatchAlpha, coastAlpha, waveAlpha
+        coastLand: coastLandTone, coastSea: coastSeaTone,
+        landAlpha, seaAlpha, contourAlpha, hatchAlpha, coastAlpha
     } = TABLETOP.plate;
 
     for (let y = 0; y < height; y++) {
@@ -135,14 +135,12 @@ function buildPlate() {
             g += stain * 0.8;
             b += stain * 0.4;
 
-            if (!land) {
-                // Broken wave dashes: horizontal ink strokes with a slow phase
-                // drift, a standard mark on painted sea charts.
-                const wave = (y + Math.round(Math.sin(x * 0.09) * 3)) % 11;
-                if (wave === 0 && x % 7 < 4) {
-                    r = waveTone[0]; g = waveTone[1]; b = waveTone[2]; a = waveAlpha;
-                }
-            } else {
+            // Open water keeps only the grain and stain above. The old
+            // painted-chart wave dashes repeated on a fixed 11-row and
+            // 7-column rhythm, and at coast/river zoom that grid read as a
+            // pale glyph lattice across the bay. No baked glyph marks belong
+            // on the water plate.
+            if (land) {
                 // Contours every 1/60 of the height field. Comparing the band
                 // against west and north gives a continuous one-pixel ink line
                 // in the baked sheet, with no per-frame path tracing.
