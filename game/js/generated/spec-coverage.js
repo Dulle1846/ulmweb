@@ -2,10 +2,10 @@
 export const SPEC_COVERAGE = Object.freeze({
   "version": 2,
   "generatedBy": "scripts/spec-audit.mjs",
-  "evidenceCommit": "e32644f035705c35aae826416a30705f7e403199",
+  "evidenceCommit": "43b4da5e5a3df80c20fbe0413db57497c88d971d",
   "sourceState": "committed-tree",
-  "sourceHash": "37cf9ac0c7b1c8e067d8af612a74bf8351e7a7b37525468d6d7ae8dd8790d19d",
-  "generatedAt": "2026-12-14T20:24:07.018Z",
+  "sourceHash": "372b1b997c58af83342696239806f425ecf013ce3a5cd90304dec05742e23d52",
+  "generatedAt": "2026-12-14T21:19:11.195Z",
   "totals": {
     "total": 1886,
     "implemented": 1886,
