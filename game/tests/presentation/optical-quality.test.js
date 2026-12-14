@@ -1381,12 +1381,14 @@ test("water highlights rotate with the clock instead of ticking in place", () =>
     };
     try {
         beginOpticalFrame();
-        const budget = { waterCount: 20, waterScan: 200, waterStride: 1, zoom: 1 };
+        // Close-reading zoom; the far-water policy hides these arcs below 1.6
+        // CSS zoom, and that rule has its own test.
+        const budget = { waterCount: 20, waterScan: 200, waterStride: 1, zoom: 2 };
         const first = fakeContext();
-        const count = drawWaterMotion(first.ctx, { width: 240, height: 240 }, { x: 0, y: 0 }, 1, 4, budget);
+        const count = drawWaterMotion(first.ctx, { width: 240, height: 240 }, { x: 0, y: 0 }, 2, 4, budget);
         assert.ok(count > 0);
         const second = fakeContext();
-        drawWaterMotion(second.ctx, { width: 240, height: 240 }, { x: 0, y: 0 }, 1, 5, budget);
+        drawWaterMotion(second.ctx, { width: 240, height: 240 }, { x: 0, y: 0 }, 2, 5, budget);
         const arcs = call => call.calls.filter(([name]) => name === "arc");
         const a = arcs(first);
         const b = arcs(second);
@@ -1410,7 +1412,7 @@ test("water highlights rotate with the clock instead of ticking in place", () =>
         // second reading after the clock jumps mid-frame.
         state.timeOfDay = 23;
         const afterJump = fakeContext();
-        drawWaterMotion(afterJump.ctx, { width: 240, height: 240 }, { x: 0, y: 0 }, 1, 5, budget);
+        drawWaterMotion(afterJump.ctx, { width: 240, height: 240 }, { x: 0, y: 0 }, 2, 5, budget);
         assert.deepEqual(arcs(afterJump), b,
             "water highlights must consume the frame's daylight reading");
     } finally {

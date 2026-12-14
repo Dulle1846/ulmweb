@@ -173,17 +173,18 @@ for (const runtimePath of [
         throw new Error(`Runtime ${runtimePath} calls revealArea() on the rest-sharp path`);
     }
     // Far water detail is close-reading only. The packaged terrain module must
-    // still declare the shared CSS-zoom gate and call it from both painters;
-    // a bundle that lost either call brings the pale lattice back on coast and
-    // river captures.
+    // call the shared CSS-zoom gate from both painters; a bundle that lost
+    // either call brings the pale lattice back on coast and river captures.
     if (runtimePath.endsWith("terrain.js")) {
         const gateUses = packaged.match(/\bwaterDetailVisibleAt\s*\(/g)?.length || 0;
-        if (gateUses < 3) {
-            throw new Error(`Runtime ${runtimePath} has ${gateUses} waterDetailVisibleAt() uses; expected the helper and both painters`);
+        if (gateUses < 2) {
+            throw new Error(`Runtime ${runtimePath} has ${gateUses} waterDetailVisibleAt() uses; expected both painters`);
         }
-        const thresholdCopies = packaged.match(/\bconst\s+cssZoom\b/g)?.length || 0;
+        const policyPath = "js/presentation/rendering/water-detail.js";
+        const policy = await readFile(join(OUTPUT_ROOT, policyPath), "utf8");
+        const thresholdCopies = policy.match(/\bconst\s+cssZoom\b/g)?.length || 0;
         if (thresholdCopies !== 1) {
-            throw new Error(`Runtime ${runtimePath} has ${thresholdCopies} cssZoom declarations; the shared helper must own the only threshold`);
+            throw new Error(`Runtime ${policyPath} has ${thresholdCopies} cssZoom declarations; the policy must own the only threshold`);
         }
     }
 }

@@ -5,6 +5,7 @@ const NOOP_PHASE = () => {};
 
 import { WORLD_W, WORLD_H, CELL } from '../../core/config.js';
 import { state } from '../../core/state.js';
+import { waterDetailVisibleAt } from './water-detail.js';
 import { isWeakPan } from '../weak-pan.js';
 import { drawSpecialBiomeOverlay } from './special-biome-render.js';
 import { windMultiplierFor } from './wind.js';
@@ -3505,13 +3506,6 @@ function landWithinTiles(x, y, sea, radius = 2) {
         }
     }
     return false;
-}
-
-export function waterDetailVisibleAt(zoom, renderScale = state.renderScale) {
-    // Water marks are close-reading detail. Divide the backing zoom by the
-    // render scale so the rule is the same on desktop and a DPR 2 phone.
-    const cssZoom = Number(zoom) / Math.max(1, Number(renderScale) || 1);
-    return Number.isFinite(cssZoom) && cssZoom >= 1.6;
 }
 
 function drawWaterGlint(ctx, px, py, cellPx, tick, s1, zoom) {

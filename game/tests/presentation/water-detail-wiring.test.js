@@ -6,6 +6,10 @@ const source = readFileSync(
     new URL("../../js/presentation/rendering/terrain.js", import.meta.url),
     "utf8",
 );
+const optical = readFileSync(
+    new URL("../../js/presentation/rendering/optical-atmosphere.js", import.meta.url),
+    "utf8",
+);
 
 test("both pale far-water marks go through the named zoom gate", () => {
     const glintStart = source.indexOf("function drawWaterGlint");
@@ -17,4 +21,6 @@ test("both pale far-water marks go through the named zoom gate", () => {
         assert.match(body, /waterDetailVisibleAt\(zoom\)/, `${name} must consult the CSS zoom gate`);
         assert.doesNotMatch(body, /\bconst cssZoom\b/, `${name} must not carry a second, divergent threshold`);
     }
+    assert.match(optical, /waterDetailVisibleAt\(zoom, state\.renderScale\)/,
+        "the live ripple pass must use the same CSS zoom gate");
 });

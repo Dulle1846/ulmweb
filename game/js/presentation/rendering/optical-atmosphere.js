@@ -25,6 +25,7 @@
 //                                 camera zoom and daylight altitude.
 
 import { state } from '../../core/state.js';
+import { waterDetailVisibleAt } from './water-detail.js';
 import { windMultiplierFor } from './wind.js';
 import { forestParticleScale } from '../../systems/forest-presentation.js';
 import { seasonPhase, seasonalState } from '../../world/season.js';
@@ -693,6 +694,10 @@ export function waterRippleSamples(time, {
 
 export function drawWaterMotion(ctx, canvas, camera, zoom, time, budget) {
     if (!ctx || !canvas || !state.hydrology) return 0;
+    // A ripple arc is close-reading detail. At coast and river zoom the same
+    // pale arc lands on a regular hydrology sample grid and reads as a glyph
+    // lattice, so keep the far water surface open.
+    if (!waterDetailVisibleAt(zoom, state.renderScale)) return 0;
     const season = seasonalState(state.dayOfYear, state.worldOptions?.climate || 'temperate');
     const light = frameLight
         ? frameLight.daylight
