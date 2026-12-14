@@ -2633,8 +2633,10 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                 }
                 const taigaIce = detail && climateKey === "taiga" && climate.snowCover > 0.55 && above < 0;
                 if (taigaIce) drawTaigaIce(ctx, x * cellPx - cam.x, y * cellPx - cam.y, cellPx, s1, s2);
-                if (!coastalWater && !taigaIce && detail && zoom >= 0.5 && s1 > 0.72) drawWaterGlint(ctx, px, py, cellPx, tick, s1, zoom);
-                if (!coastalWater && !taigaIce && detail && above > -0.02 && s1 > 0.5) drawShoreFoam(ctx, px, py, cellPx, tick, s2, zoom);
+                // No per-tile glint or shore foam. The two marks repeated on
+                // the hydrology sample grid, and a DPR 2 bake at a larger cell
+                // turned them into the pale V lattice across open water. The
+                // water wash, depth contour and dark bank ink carry the read.
                 continue;
             }
 
