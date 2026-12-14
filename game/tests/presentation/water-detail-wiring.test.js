@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { drawCoastWater } from "../../js/presentation/rendering/coast-render.js";
+import { reefIceSiteForSeed } from "../browser/terrain-reef-ice-site.mjs";
 
 const source = readFileSync(
     new URL("../../js/presentation/rendering/terrain.js", import.meta.url),
@@ -122,6 +123,30 @@ test("the real coast painter spends outline strokes only at close cell size", ()
         "the far coast keeps only the pale sandbank ridge");
     assert.equal(operations.filter(op => op[0] === "stroke").length, 1,
         "only the pale sandbank ridge may stroke at far cell size");
+});
+
+test("the reef/ice close site map fails loudly and uses the painter gates", () => {
+    const site = reefIceSiteForSeed(20261214);
+    assert.equal(site.x, 87, "seed 20261214 must keep its measured reef/ice tile");
+    assert.equal(site.y, 84, "seed 20261214 must keep its measured reef/ice tile");
+    assert.throws(() => reefIceSiteForSeed(7),
+        /No reef\/ice close site is recorded for seed 7/,
+        "a changed seed must fail loudly instead of skipping the close capture");
+    for (const constant of [
+        "COAST_DETAIL_REEF_MIN", "COAST_DETAIL_SANDBANK_MIN",
+        "COAST_DETAIL_ICE_MIN", "COAST_DETAIL_ROLL_MAX",
+    ]) {
+        assert.match(coast, new RegExp(`export const ${constant} =`),
+            `${constant} must stay the single painter gate for close-target selection`);
+    }
+    assert.match(functionBody(coast, "drawCoastWater"), /profile\.climate\.ice > COAST_DETAIL_ICE_MIN/,
+        "the painter must use the shared ice gate");
+    const harness = readFileSync(
+        new URL("../browser/terrain-sharpness-proof.mjs", import.meta.url), "utf8");
+    assert.match(harness, /COAST_DETAIL_ICE_MIN/,
+        "the close-target selector must use the shared ice gate");
+    assert.doesNotMatch(harness, /climate\?\.ice > 0\.25/,
+        "the close-target selector must not drift back to the old 0.25 ice gate");
 });
 
 test("coast ecology is sparse instead of one stamp on every tile", () => {

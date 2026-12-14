@@ -9,6 +9,14 @@
 
 const clamp01 = value => Math.max(0, Math.min(1, Number(value) || 0));
 
+// Shared with the terrain proof. The proof selects close targets with these
+// same gates, so it cannot choose a tile the painter would not mark or skip a
+// tile the painter would draw.
+export const COAST_DETAIL_REEF_MIN = 0.46;
+export const COAST_DETAIL_SANDBANK_MIN = 0.48;
+export const COAST_DETAIL_ICE_MIN = 0.15;
+export const COAST_DETAIL_ROLL_MAX = 0.22;
+
 function colour(value, fallback) {
     return typeof value === "string" && value.startsWith("#") ? value : fallback;
 }
@@ -146,13 +154,13 @@ export function drawCoastWater(ctx, px, py, cellPx, profile, s1, s2, s3, tick = 
     // sandbanks and ice are place-shaped ecology: only one water tile in five
     // carries a cluster, so they stay visible without rebuilding the grid.
     const detailRoll = (s1 * 7 + s2 * 11 + s3 * 13) % 1;
-    const showDetail = detailRoll < 0.22;
+    const showDetail = detailRoll < COAST_DETAIL_ROLL_MAX;
     // The edges that make a reef, sandbar and ice floe readable at close zoom
     // are wasted work when a whole coast is only a few pixels wide. Keep the
     // fills at every scale, but spend outline strokes only when the cell is
     // large enough to show them.
     const detailEdges = cellPx >= 44;
-    if (profile.landform.reef > 0.46 && showDetail) {
+    if (profile.landform.reef > COAST_DETAIL_REEF_MIN && showDetail) {
         // A reef is a dark rock lobe, not a pale wash. The old 0.26 rock ink
         // sat within a few luma steps of the water and disappeared at close
         // zoom. A darker fill and a thin outline keep the coral patch distinct
@@ -178,7 +186,7 @@ export function drawCoastWater(ctx, px, py, cellPx, profile, s1, s2, s3, tick = 
         }
         ctx.restore();
     }
-    if (profile.landform.sandbank > 0.48 && showDetail) {
+    if (profile.landform.sandbank > COAST_DETAIL_SANDBANK_MIN && showDetail) {
         // A sandbank is a low broken ridge, not another pale oval. Two short
         // strokes keep it readable without adding to the water-pad lattice.
         // The dark under-edge gives the pale ridge a bank at close zoom, where
@@ -206,7 +214,7 @@ export function drawCoastWater(ctx, px, py, cellPx, profile, s1, s2, s3, tick = 
     // term is 0.20: the old 0.25 gate could never draw an ice floe even where
     // the ecology reports 1.2.14.53. Match the feature threshold (0.15) so the
     // winter coast actually shows the ice its profile carries.
-    if (profile.climate.ice > 0.15 && showDetail) {
+    if (profile.climate.ice > COAST_DETAIL_ICE_MIN && showDetail) {
         // Winter Coastlands ice is a pale floe, not a soft white pad. A thin
         // darker rim keeps each stroke legible on the smooth winter water and
         // gives the low-end close frame real local edges.

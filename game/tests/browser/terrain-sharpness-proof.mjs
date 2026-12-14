@@ -23,6 +23,13 @@ import { chromium } from "playwright";
 import { browserLaunchOptions, checkBrowser, printBrowserHelp } from "./browser-preflight.mjs";
 import { riverDrawnPixelProof } from "./terrain-water-pixels.mjs";
 import { paleGlyphLattice } from "./terrain-repetition.mjs";
+import { REEF_ICE_DAY, reefIceSiteForSeed } from "./terrain-reef-ice-site.mjs";
+import {
+    COAST_DETAIL_ICE_MIN,
+    COAST_DETAIL_REEF_MIN,
+    COAST_DETAIL_ROLL_MAX,
+    COAST_DETAIL_SANDBANK_MIN,
+} from "../../js/presentation/rendering/coast-render.js";
 
 const ROOT = resolve(process.cwd());
 const OUT = resolve(process.env.TERRAIN_SHARPNESS_OUT || join(ROOT, "..", "artifacts/player-session-final/terrain-sharpness"));
@@ -31,15 +38,12 @@ const EXPECTED_COMMIT = String(process.env.EXPECTED_COMMIT || "");
 const CPU_THROTTLE = Math.max(0, Number(process.env.TERRAIN_SHARPNESS_CPU_THROTTLE ?? 4));
 const PHONE_CLOSE_ZOOM = Number(process.env.TERRAIN_SHARPNESS_PHONE_CLOSE_ZOOM || 1.8);
 const SEED = Number(process.env.TERRAIN_SHARPNESS_SEED || 20261214);
-// A real winter Coastlands tile that carries all three close-reading marks:
-// reef 0.992, sandbank 0.749, ice 0.200, detail roll 0.091. It sits one tile
-// off the shore, so the close frame carries the dark bank and land grain that
-// keep the unchanged phone sharpness floor meaningful. The tile is eight steps
-// from the starting centre, so the player's own exploration reaches it.
-const REEF_ICE_SITES = Object.freeze({
-    20261214: Object.freeze({ x: 87, y: 84, reef: 0.992, sandbank: 0.749, roll: 0.091 }),
-});
-const REEF_ICE_DAY = 350;
+// The reef/ice site map lives in terrain-reef-ice-site.mjs. Seed 20261214 at
+// (87, 84) is a real winter Coastlands tile with reef 0.992, sandbank 0.749,
+// ice 0.200 and detail roll 0.091. It sits one tile off the shore, so the close
+// frame carries the dark bank and land grain that keep the unchanged phone
+// sharpness floor meaningful. The tile is eight steps from the starting centre,
+// so the player's own exploration reaches it.
 const PHONE = { width: 600, height: 900 };
 const DESKTOP = { width: 1440, height: 900 };
 const MIME = {
@@ -820,7 +824,11 @@ async function navigateToFeature(page, target) {
 }
 
 async function focusFeature(page, feature, zoomOverride = null) {
-    const target = await page.evaluate(async ({ feature, zoomOverride }) => {
+    const gates = {
+        reef: COAST_DETAIL_REEF_MIN, sandbank: COAST_DETAIL_SANDBANK_MIN,
+        ice: COAST_DETAIL_ICE_MIN, roll: COAST_DETAIL_ROLL_MAX,
+    };
+    const target = await page.evaluate(async ({ feature, zoomOverride, gates }) => {
         const [{ state }, { CELL }, { getRoadAt }, { coastProfileAt, isCoastSite }, world] = await Promise.all([
             import("./js/core/state.js"), import("./js/core/config.js"),
             import("./js/systems/roads.js"), import("./js/world/coast-ecology.js"),
@@ -934,9 +942,12 @@ async function focusFeature(page, feature, zoomOverride = null) {
                         year: Number(state.year) || 1, hour: Number(state.hour) || 12,
                         weather: state.weather || "clear", wind: 1,
                     });
-                    const ecology = profile?.landform?.reef > 0.46
-                        || profile?.landform?.sandbank > 0.48
-                        || profile?.climate?.ice > 0.25;
+                    // Use the painter's own gates, including the 0.15 ice
+                    // threshold the renderer uses, so the selector cannot pick
+                    // a tile the close coast pass would leave unmarked.
+                    const ecology = profile?.landform?.reef > gates.reef
+                        || profile?.landform?.sandbank > gates.sandbank
+                        || profile?.climate?.ice > gates.ice;
                     const tileSeed = ((x * 73856093) ^ (y * 19349663)) >>> 0;
                     const s1 = (tileSeed % 1000) / 1000;
                     const s2 = ((tileSeed >>> 7) % 1000) / 1000;
@@ -944,7 +955,7 @@ async function focusFeature(page, feature, zoomOverride = null) {
                     const detailRoll = (s1 * 7 + s2 * 11 + s3 * 13) % 1;
                     openWater = [index - 1, index + 1, index - W, index + W]
                         .filter(near => hydrology.water[near]).length;
-                    ecologyPenalty = ecology ? (detailRoll < 0.22 ? 0 : 400) : 4000;
+                    ecologyPenalty = ecology ? (detailRoll < gates.roll ? 0 : 400) : 4000;
                     ecologyDetail = {
                         reef: Number(profile?.landform?.reef) || 0,
                         sandbank: Number(profile?.landform?.sandbank) || 0,
@@ -975,7 +986,7 @@ async function focusFeature(page, feature, zoomOverride = null) {
             ecology: best.ecology || bestEcology,
             waterNeighbours: best.waterNeighbours || 0, channelNeighbours: best.channelNeighbours || 0,
         };
-    }, { feature, zoomOverride });
+    }, { feature, zoomOverride, gates });
     return navigateToFeature(page, target);
 }
 
@@ -1154,8 +1165,8 @@ async function captureReefIceClose(page, prefix, site, closeZoom = null) {
     const ecology = await ecologyAt(page, site.x, site.y, REEF_ICE_DAY);
     assert.ok(ecology.coastal && ecology.sea,
         `the reef/ice close tile must be shallow coastal water: ${JSON.stringify(ecology)}`);
-    assert.ok(ecology.reef > 0.46 && ecology.sandbank > 0.48
-        && ecology.ice > 0.15 && ecology.detailRoll < 0.22,
+    assert.ok(ecology.reef > COAST_DETAIL_REEF_MIN && ecology.sandbank > COAST_DETAIL_SANDBANK_MIN
+        && ecology.ice > COAST_DETAIL_ICE_MIN && ecology.detailRoll < COAST_DETAIL_ROLL_MAX,
     `the reef/ice close tile must carry all three painted marks: ${JSON.stringify(ecology)}`);
     focus = { ...focus, ecology };
     await settle(page);
@@ -1233,8 +1244,9 @@ async function captureWaterViews(page, prefix, { full = true, minRiverSharpness 
         const closeZoom = (page.viewportSize()?.width || 0) < 800 ? PHONE_CLOSE_ZOOM : 2.4;
         coastCloseFocus = await focusFeature(page, "coast", closeZoom);
         const mark = coastCloseFocus.ecology;
-        assert.ok(mark && (mark.reef > 0.46 || mark.sandbank > 0.48 || mark.ice > 0.25)
-            && mark.detailRoll < 0.22,
+        assert.ok(mark && (mark.reef > COAST_DETAIL_REEF_MIN || mark.sandbank > COAST_DETAIL_SANDBANK_MIN
+            || mark.ice > COAST_DETAIL_ICE_MIN)
+            && mark.detailRoll < COAST_DETAIL_ROLL_MAX,
         `the close coast must centre a painted reef, sandbank or ice tile: ${JSON.stringify(mark)}`);
         await settle(page);
         coastCloseCapture = await snapshot(page, `${prefix}-coastal-close`, { full: true });
@@ -1244,20 +1256,20 @@ async function captureWaterViews(page, prefix, { full = true, minRiverSharpness 
     // bottoms out near 0.365, so ice only exists in winter; capture the known
     // reef + sandbank + ice tile in winter as a second close reading. The tile
     // is real terrain, not a painted fixture: seed 20261214 at 87,84 carries
-    // reef 0.892, sandbank 0.749, ice 0.200 and detail roll 0.091.
+    // reef 0.992, sandbank 0.749, ice 0.200 and detail roll 0.091. A changed
+    // seed with no recorded site fails here instead of silently skipping the
+    // required capture.
     let coastReefIceCloseCapture = null;
     let coastReefIceCloseFocus = null;
     let coastReefIceDetailPixels = null;
     if (full && close) {
         const worldSeed = await page.evaluate(async () =>
             Number((await import("./js/core/state.js")).state.worldSeed));
-        const site = REEF_ICE_SITES[worldSeed];
-        if (site) {
-            const result = await captureReefIceClose(page, prefix, site);
-            coastReefIceCloseCapture = result.capture;
-            coastReefIceCloseFocus = result.focus;
-            coastReefIceDetailPixels = result.detailPixels;
-        }
+        const site = reefIceSiteForSeed(worldSeed);
+        const result = await captureReefIceClose(page, prefix, site);
+        coastReefIceCloseCapture = result.capture;
+        coastReefIceCloseFocus = result.focus;
+        coastReefIceDetailPixels = result.detailPixels;
     }
 
     return {
@@ -1530,11 +1542,14 @@ try {
     report = {
         schemaVersion: 1,
         kind: "terrain-sharpness-proof",
+        ok: true,
         generatedAt: new Date().toISOString(),
         host: base,
         commit,
+        version: version?.version || null,
         expectedCommit: EXPECTED_COMMIT || null,
         commitSource: version?.commit ? "/version.json" : "git",
+        seed: SEED,
         viewport: { desktop: DESKTOP, phone: PHONE },
         dpr: { desktop: 1, phone: 2 },
         cpuThrottle: CPU_THROTTLE,
@@ -1573,7 +1588,7 @@ try {
     };
     await writeFile(join(OUT, "proof.json"), JSON.stringify(report, null, 2) + "\n");
     console.log("TERRAIN_SHARPNESS_PROOF " + JSON.stringify({
-        ok: true, host: base, commit,
+        ok: true, host: base, commit, version: version?.version || null,
         desktopCanvas: desktopMetrics.canvas, phoneCanvas: phoneMetrics.canvas,
         phoneRenderScale: phoneMetrics.renderScale, sharpPhoneRenderScale: sharpMetrics.renderScale,
         desktopCaptures: desktopCaptures.length, phoneCaptures: phoneCaptures.length,
