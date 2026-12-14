@@ -36,24 +36,6 @@ function poly(ctx, points) {
     ctx.fill();
 }
 
-function wavePath(ctx, px, py, cellPx, progress, amplitude, alpha, colourValue) {
-    ctx.save();
-    ctx.strokeStyle = rgba(colourValue, alpha);
-    ctx.lineWidth = Math.max(0.6, cellPx * 0.025);
-    ctx.beginPath();
-    const start = px - cellPx * 0.42;
-    const end = px + cellPx * 0.42;
-    for (let index = 0; index <= 8; index++) {
-        const t = index / 8;
-        const x = start + (end - start) * t;
-        const y = py + Math.sin((t * 2.5 + progress) * Math.PI * 2) * cellPx * amplitude;
-        if (index === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-    ctx.restore();
-}
-
 export function drawCoastGround(ctx, px, py, cellPx, profile, s1, s2, s3, shore = true) {
     // Beach, cliff, marsh and dune forms belong to the shore band. The old
     // renderer stamped them on every low coastal tile, which read as a field
@@ -160,20 +142,10 @@ export function drawCoastWater(ctx, px, py, cellPx, profile, s1, s2, s3, tick = 
     const visual = profile.visual;
     const water = profile.water;
     ctx.save();
-    // A breaking wave is a short line on the landward side, not a filled pad
-    // stamped on every shallow tile. The old ellipse repeated at the tile
-    // lattice and read as a field of pale water lilies. The coast ink and the
-    // sparse wave pass now carry the shore, so open water stays open water.
-    if (shore && water.shallow && water.wave > 0.48 && s1 > 0.52) {
-        ctx.strokeStyle = rgba(visual.foamHex, 0.24 + s2 * 0.1);
-        ctx.lineWidth = Math.max(0.7, cellPx * 0.022);
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.arc(px - cellPx * 0.08, py + cellPx * 0.04, cellPx * (0.26 + s3 * 0.08),
-            Math.PI * 1.12, Math.PI * 1.86);
-        ctx.stroke();
-        ctx.lineCap = "butt";
-    }
+    // No per-tile surf arc or wave stroke belongs here. Even at close range
+    // the same two strokes repeated on every shallow tile and, once the DPR 2
+    // raster was scaled, read as a pale V-glyph lattice across the bay. The
+    // dark bank ink and the watercolour wash carry the shore instead.
     if (profile.landform.reef > 0.46) {
         ctx.fillStyle = rgba(visual.rockHex, 0.3);
         for (let index = 0; index < 3; index++) {
@@ -193,10 +165,6 @@ export function drawCoastWater(ctx, px, py, cellPx, profile, s1, s2, s3, tick = 
         ctx.moveTo(px - cellPx * 0.24, py + cellPx * 0.12);
         ctx.quadraticCurveTo(px, py + cellPx * 0.06, px + cellPx * 0.22, py + cellPx * 0.1);
         ctx.stroke();
-    }
-    if (shore && water.wave > 0.32) {
-        wavePath(ctx, px, py - cellPx * 0.04, cellPx, (tick * 0.004 + s1) % 1, 0.028, 0.16 + water.wave * 0.22, visual.foamHex);
-        wavePath(ctx, px, py + cellPx * 0.2, cellPx, (tick * 0.003 + s2) % 1, 0.02, 0.1 + water.wave * 0.16, visual.waterHex);
     }
     if (profile.climate.ice > 0.25) {
         ctx.fillStyle = rgba(visual.iceHex, 0.32);
