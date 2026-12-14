@@ -5,7 +5,7 @@
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
-**Last repository verification:** 2026-12-10 (UTC)
+**Last repository verification:** 2026-12-14 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and authenticated CI links; the browser gate may name an earlier runtime head on a docs-only push.
 
@@ -29,7 +29,12 @@ terrain proof measures the drawn centreline, consecutive water coverage, dark
 pixels at the actual bank-stroke distance on both banks and a pale-glyph tile
 phase count that a synthetic old-style lattice fails. It replays three coastal
 seeds and the 600x900 DPR 2 profile under 4x CPU, and the paused view no longer
-calls `revealArea()`: becoming sharp changes resolution only.
+calls `revealArea()`: becoming sharp changes resolution only. The proof records
+the same explored revision and tile count before and after promotion, a unit
+test rejects any `revealArea()` call on that path, and the runtime package is
+grepped for the same call before deploy. Open-water glints and shore arcs are
+now close-reading detail only: below 1.6 CSS zoom they do not draw, so the pale
+tile-grid lattice no longer appears on the coast or river view.
 
 ## 3.119.5 — The Allocation-Free Pan Release
 

@@ -1,0 +1,63 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+// The paused-view sharpening path changes backing density only. This guard
+// reads the shipped modules directly so a future revealArea() call cannot
+// quietly reopen fog when the camera settles or the player pauses.
+const GAME_ROOT = new URL("../../", import.meta.url);
+
+function read(relativePath) {
+    return readFileSync(new URL(relativePath, GAME_ROOT), "utf8");
+}
+
+function stripComments(source) {
+    return source
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/(^|[^:])\/\/.*$/gm, "$1");
+}
+
+function functionBody(source, name) {
+    const start = source.indexOf(`function ${name}(`);
+    if (start < 0) return "";
+    const open = source.indexOf("{", start);
+    if (open < 0) return "";
+    let depth = 0;
+    for (let index = open; index < source.length; index++) {
+        if (source[index] === "{") depth += 1;
+        else if (source[index] === "}") {
+            depth -= 1;
+            if (depth === 0) return source.slice(open + 1, index);
+        }
+    }
+    return "";
+}
+
+test("the paused rest-sharp path cannot reveal world knowledge", () => {
+    const loop = stripComments(read("js/app/game-loop.js"));
+    const rest = functionBody(loop, "updateRestSharp");
+    assert.ok(rest.length > 400, "updateRestSharp must stay in the game loop");
+    assert.doesNotMatch(rest, /\breveal(?:Area|Frontier)/,
+        "becoming sharp must change resolution only");
+    assert.doesNotMatch(rest, /\bexplor(?:ed|e|ation)\b/i,
+        "becoming sharp must not touch exploration state");
+    assert.doesNotMatch(loop, /\brevealArea\s*\(/,
+        "the game loop must not call revealArea()");
+
+    // Frontier survey is a real, unpaused look at the map. It must stay a
+    // separate gesture and must never run while a paused still sharpens.
+    assert.match(loop, /!state\.isPaused&&state\.mapPanning!==true[\s\S]{0,220}revealFrontierAroundCamera\(\)/,
+        "frontier survey must remain an unpaused player gesture");
+});
+
+test("the shipped rest-sharp modules carry no revealArea call", () => {
+    for (const relativePath of [
+        "js/app/game-loop.js",
+        "js/presentation/camera.js",
+        "js/presentation/rendering/terrain.js",
+    ]) {
+        const source = stripComments(read(relativePath));
+        assert.doesNotMatch(source, /\brevealArea\s*\(/,
+            `${relativePath} must not reopen fog while the view sharpens`);
+    }
+});

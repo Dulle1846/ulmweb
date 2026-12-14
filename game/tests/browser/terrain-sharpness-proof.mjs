@@ -471,6 +471,23 @@ async function panMap(page) {
     await settle(page);
 }
 
+async function knowledgeSnapshot(page) {
+    return page.evaluate(async () => {
+        const { state } = await import("./js/core/state.js");
+        const columns = state.explored?.length || 0;
+        let exploredTiles = 0;
+        for (let x = 0; x < columns; x++) {
+            const column = state.explored[x] || [];
+            for (let y = 0; y < column.length; y++) if (column[y]) exploredTiles += 1;
+        }
+        return {
+            exploredRevision: Number(state.exploredRevision) || 0,
+            exploredTiles,
+            frontierExplored: Number(state.frontier?.exploredCount) || 0,
+        };
+    });
+}
+
 async function captureZoomSet(page, prefix, full = false) {
     await applyPreset(page, 3);
     const captures = [];
@@ -1036,7 +1053,11 @@ try {
         "the low-end phone must mark the promoted rest raster");
     assert.ok(phoneMetrics.terrain.backing[0] >= phoneMetrics.terrain.css[0] * 1.9,
         `the low-end terrain must track DPR 2 at rest: ${JSON.stringify(phoneMetrics)}`);
+    const knowledgeAtRest = await knowledgeSnapshot(phone);
     const phoneCaptures = await captureZoomSet(phone, "phone-dpr2-lowend", true);
+    const knowledgeAfterViews = await knowledgeSnapshot(phone);
+    assert.deepEqual(knowledgeAfterViews, knowledgeAtRest,
+        "moving and zooming a paused view must not change world knowledge");
 
     // Compare the two backings on the SAME page and scene. The shipped
     // Settings control switches the saved render scale to100% without a
@@ -1058,6 +1079,37 @@ try {
     assert.equal(sharpMetrics.dpr, 2);
     assert.equal(sharpMetrics.renderScale, 2, `the default phone path must be a 2x backing store, got ${sharpMetrics.renderScale}`);
     const sharpCaptures = await captureZoomSet(phone, "phone-dpr2-sharp", true);
+    const knowledgeOnSharp = await knowledgeSnapshot(phone);
+    assert.deepEqual(knowledgeOnSharp, knowledgeAtRest,
+        "switching to the sharp raster must not change world knowledge");
+
+    // The sharpening event itself is the leak risk: return to the saved 70%
+    // setting through the visible control, sample before promotion, then wait
+    // for the device-density still and sample again. Fog and exploration must
+    // be identical on both sides of that event.
+    await phone.locator("#settings-btn").click();
+    await phone.locator("#settings-modal").waitFor({ state: "visible", timeout: 30000 });
+    await phone.locator("#settings-render-scale").selectOption("70");
+    await phone.locator("#settings-close").click();
+    await phone.waitForFunction(async () => {
+        const { state } = await import("./js/core/state.js");
+        const camera = await import("./js/presentation/camera.js");
+        return Math.abs(Number(camera.renderScaleDiagnostics().requested) - 0.7) < 0.001
+            && Number(state.renderScale) < 1.5 && state.restSharp !== true;
+    }, null, { timeout: 30000 });
+    const knowledgeBeforePromotion = await knowledgeSnapshot(phone);
+    // holdSharp requires the promoted surface, settled detail, no fallback and
+    // one unchanged view for 1.2 s. A single true flag can be a transient frame
+    // in the middle of the backing rebuild.
+    await holdSharp(phone);
+    const knowledgeAfterPromotion = await knowledgeSnapshot(phone);
+    assert.deepEqual(knowledgeAfterPromotion, knowledgeBeforePromotion,
+        "becoming sharp must change resolution only, not world knowledge");
+    const promotedMetrics = await viewportMetrics(phone);
+    assertBacking(promotedMetrics, "phone promoted after sharpening");
+    assert.ok(Number(promotedMetrics.renderScale) >= 1.99,
+        `the saved low-end view must return to full device density: ${JSON.stringify(promotedMetrics)}`);
+
     // The promoted low-end raster must match the sharp path, not sit at
     // two-thirds of it. Compare every view, because one soft preset would
     // otherwise slip through a single-frame check.
@@ -1066,6 +1118,15 @@ try {
         assert.ok(low.terrainSharpness >= high.terrainSharpness * 0.9,
             `low-end ${low.file} terrain sharpness ${low.terrainSharpness} is below 90% of the sharp path ${high.terrainSharpness}`);
     }
+
+    const knowledge = {
+        atRest: knowledgeAtRest,
+        afterViews: knowledgeAfterViews,
+        onSharp: knowledgeOnSharp,
+        beforePromotion: knowledgeBeforePromotion,
+        afterPromotion: knowledgeAfterPromotion,
+        promotedMetrics,
+    };
 
     const phoneResize = await resizeThenZoom(phone, "phone-dpr2-lowend");
 
@@ -1153,7 +1214,7 @@ try {
         lowEndRenderScale: 0.7,
         desktop: { scene: desktopScene, metrics: desktopMetrics, captures: desktopCaptures, resize: desktopResize },
         phone: { scene: phoneScene, metrics: phoneMetrics, captures: phoneCaptures, resize: phoneResize },
-        phoneSharp: { scene: sharpScene, metrics: sharpMetrics, captures: sharpCaptures },
+        phoneSharp: { scene: sharpScene, metrics: sharpMetrics, captures: sharpCaptures, knowledge },
         coastal: {
             scene: coastScene, focus: coastal.coastFocus, visible: coastal.coastVisible,
             capture: coastal.coastCapture, repetition: coastal.coastRepetition,

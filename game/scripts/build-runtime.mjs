@@ -160,6 +160,20 @@ if (!files.includes("index.html")) {
     throw new Error("Runtime package is missing index.html");
 }
 
+// A paused still sharpens by changing the backing density only. Read the
+// packaged modules, not the source tree, so the deploy gate proves the files
+// that are about to be served cannot reopen fog while the view settles.
+for (const runtimePath of [
+    "js/app/game-loop.js",
+    "js/presentation/camera.js",
+    "js/presentation/rendering/terrain.js",
+]) {
+    const packaged = await readFile(join(OUTPUT_ROOT, runtimePath), "utf8");
+    if (/\brevealArea\s*\(/.test(packaged)) {
+        throw new Error(`Runtime ${runtimePath} calls revealArea() on the rest-sharp path`);
+    }
+}
+
 const forbidden = files.filter(file =>
     /(^|\/)(?:node_modules|tests?|docs?)(?:\/|$)|\.(?:md|map)$/i.test(file)
 );
