@@ -3512,7 +3512,7 @@ function drawWaterGlint(ctx, px, py, cellPx, tick, s1, zoom) {
     // A glint is a close-reading mark. At landscape and coast zoom the same
     // mark lands on a regular cell grid and reads as a pale glyph lattice, so
     // keep the far water surface open until the player zooms in.
-    if (!waterDetailVisibleAt(zoom)) return;
+    if (!waterDetailVisibleAt(zoom, state.renderScale)) return;
     const pulse = 0.35 + 0.65 * Math.abs(Math.sin(tick * 0.03 + s1 * 9));
     const width = cellPx * (0.1 + s1 * 0.16);
     ctx.strokeStyle = `rgba(206,236,240,${0.10 + pulse * 0.16})`;
@@ -3527,7 +3527,7 @@ function drawShoreFoam(ctx, px, py, cellPx, tick, s2, zoom) {
     // Surf arcs follow the same rule as glints: they are shore detail, not a
     // far-zoom tile stamp. Open water at coast/river zoom stays unmarked so a
     // row of identical pale arcs cannot repeat across the bay.
-    if (!waterDetailVisibleAt(zoom)) return;
+    if (!waterDetailVisibleAt(zoom, state.renderScale)) return;
     const pulse = 0.4 + 0.6 * Math.abs(Math.sin(tick * 0.04 + s2 * 11));
     ctx.strokeStyle = `rgba(232,244,240,${0.18 + pulse * 0.18})`;
     ctx.lineWidth = Math.max(0.8, cellPx * 0.03);
