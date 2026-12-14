@@ -28,6 +28,8 @@ test("both pale far-water marks go through the named zoom gate", () => {
     assert.match(optical, /waterDetailVisibleAt\(zoom, state\.renderScale\)/,
         "the live ripple pass must use the same CSS zoom gate");
     assert.match(coast, /fauna\.length && faunaVisible/, "coast wildlife must obey the detail flag");
+    assert.match(coast, /waterVisible\) return;/, "coast surf and wave strokes must obey the detail flag");
+    assert.match(source, /tick, surfShore, waterVisible\)/, "the coast water pass must receive the decision");
     assert.match(source, /coastalShore, waterDetailVisibleAt\(zoom, state\.renderScale\)/,
         "the coast pass must receive the shared far-water decision");
 });

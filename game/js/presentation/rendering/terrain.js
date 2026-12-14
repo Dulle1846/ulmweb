@@ -2628,7 +2628,8 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                         use: coastWorkUseAt(x, y),
                     });
                     const surfShore = landWithinTiles(x, y, sea, 2);
-                    if (coast && zoom >= 0.34) drawCoastWater(ctx, px, py, cellPx, coast, s1, s2, s3, tick, surfShore);
+                    const waterVisible = waterDetailVisibleAt(zoom, state.renderScale);
+                    if (coast && zoom >= 0.34) drawCoastWater(ctx, px, py, cellPx, coast, s1, s2, s3, tick, surfShore, waterVisible);
                 }
                 const taigaIce = detail && climateKey === "taiga" && climate.snowCover > 0.55 && above < 0;
                 if (taigaIce) drawTaigaIce(ctx, x * cellPx - cam.x, y * cellPx - cam.y, cellPx, s1, s2);

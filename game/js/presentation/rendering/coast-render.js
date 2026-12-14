@@ -152,8 +152,11 @@ export function drawCoastGround(ctx, px, py, cellPx, profile, s1, s2, s3, shore 
     ctx.restore();
 }
 
-export function drawCoastWater(ctx, px, py, cellPx, profile, s1, s2, s3, tick = 0, shore = true) {
+export function drawCoastWater(ctx, px, py, cellPx, profile, s1, s2, s3, tick = 0, shore = true, waterVisible = true) {
     if (!profile?.coastal || !profile.water?.sea) return;
+    // Surf arcs and wave strokes are close-reading details. At coast and river
+    // zoom every shallow tile carried the same pale mark on the water lattice.
+    if (!waterVisible) return;
     const visual = profile.visual;
     const water = profile.water;
     ctx.save();
