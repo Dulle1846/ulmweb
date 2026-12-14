@@ -13,38 +13,19 @@ function colour(value, fallback) {
     return typeof value === "string" && value.startsWith("#") ? value : fallback;
 }
 
-// Coast tiles reuse the same handful of colours every frame. Parsing the hex
-// strings and rebuilding the CSS colour on each tile is measurable on a
-// low-end renderer, so keep a small bounded cache of the pure results.
-const tintCache = new Map();
-function cachedTint(key, make) {
-    let value = tintCache.get(key);
-    if (value === undefined) {
-        if (tintCache.size >= 256) tintCache.clear();
-        value = make();
-        tintCache.set(key, value);
-    }
-    return value;
-}
-
 function rgba(hex, alpha) {
-    const a = clamp01(alpha);
-    return cachedTint(`r|${hex}|${a}`, () => {
-        const value = colour(hex, "#000000").slice(1);
-        const r = parseInt(value.slice(0, 2), 16);
-        const g = parseInt(value.slice(2, 4), 16);
-        const b = parseInt(value.slice(4, 6), 16);
-        return `rgba(${r}, ${g}, ${b}, ${a})`;
-    });
+    const value = colour(hex, "#000000").slice(1);
+    const r = parseInt(value.slice(0, 2), 16);
+    const g = parseInt(value.slice(2, 4), 16);
+    const b = parseInt(value.slice(4, 6), 16);
+    return `rgba(${r}, ${g}, ${b}, ${clamp01(alpha)})`;
 }
 
 function darken(hex, amount) {
+    const value = colour(hex, "#5e7a4a").slice(1);
     const mix = clamp01(amount);
-    return cachedTint(`d|${hex}|${mix}`, () => {
-        const value = colour(hex, "#5e7a4a").slice(1);
-        const channel = offset => Math.round(parseInt(value.slice(offset, offset + 2), 16) * (1 - mix));
-        return `rgb(${channel(0)}, ${channel(2)}, ${channel(4)})`;
-    });
+    const channel = offset => Math.round(parseInt(value.slice(offset, offset + 2), 16) * (1 - mix));
+    return `rgb(${channel(0)}, ${channel(2)}, ${channel(4)})`;
 }
 
 function poly(ctx, points) {
