@@ -629,8 +629,9 @@ kept **1200x1116** backing over **599x558** CSS at effective scale **2.00**,
 `drawWaterMotion` path and the live coast-water call, runs the real painter and
 checks the wildlife gate and the sparse mark count. The packaged-runtime guard
 checks the same call sites in the shipped modules, rejects the deleted glint and
-foam painters and the `wavePath`/`waterVisible` path, requires the sparse
-`detailRoll` gate and requires exactly one `cssZoom` declaration. `tests/browser/terrain-sharpness-proof.mjs` adds a desktop close
+foam painters, the deleted `landWithinTiles` helper and the
+`wavePath`/`waterVisible` path, requires the sparse `detailRoll` gate and
+requires exactly one `cssZoom` declaration. `tests/browser/terrain-sharpness-proof.mjs` adds a desktop close
 coast capture using zoom preset 4, then returns to preset 2 for the river pass.
 
 #### Live proof on both hosts

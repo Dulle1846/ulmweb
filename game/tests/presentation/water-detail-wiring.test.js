@@ -36,8 +36,8 @@ test("the live water painters keep the far-zoom policy and carry no dead painter
     // These two painters were deleted after the lattice fix. A future edit that
     // restores them must also restore a live call site and a proof that they
     // cannot stamp the far tile grid again.
-    assert.doesNotMatch(source, /\bdrawWaterGlint\b|\bdrawShoreFoam\b/,
-        "the dead glint and foam painters must stay deleted");
+    assert.doesNotMatch(source, /\bdrawWaterGlint\b|\bdrawShoreFoam\b|\blandWithinTiles\b/,
+        "the dead glint, foam and land-within helpers must stay deleted");
     assert.doesNotMatch(coast, /\bwavePath\b|\bwaterVisible\b/,
         "the coast pass must not carry a conditional wave/surf path");
 

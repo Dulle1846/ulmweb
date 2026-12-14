@@ -284,7 +284,7 @@ with no pale wave, foam, glint or wildlife lattice.
 `water-detail-wiring.test.js` runs the real painter and pins the coast and
 wildlife gates, and `scripts/build-runtime.mjs` checks the packaged live call
 sites, the sparse gate and the absence of the deleted glint, foam and
-wave/visibility paths. The same live
+`landWithinTiles` helpers and the wave/visibility paths. The same live
 proof records `exploredRevision`, `exploredTiles` and `frontierExplored` before
 and after promotion: **2 / 3725 / 0** in every snapshot.
 `tests/presentation/rest-sharpness-knowledge.test.js` and the packaged-bundle

@@ -178,8 +178,8 @@ for (const runtimePath of [
         // The packaged terrain pass must call the live coast painter and the
         // live wildlife gate. Dead glint/foam helpers are not accepted as a
         // substitute: they no longer exist, and the guard rejects a return.
-        if (/\bdrawWaterGlint\b|\bdrawShoreFoam\b/.test(packaged)) {
-            throw new Error(`Runtime ${runtimePath} still carries a dead water painter`);
+        if (/\bdrawWaterGlint\b|\bdrawShoreFoam\b|\blandWithinTiles\b/.test(packaged)) {
+            throw new Error(`Runtime ${runtimePath} still carries a dead water painter or helper`);
         }
         if (!packaged.includes("drawCoastWater(ctx, px, py, cellPx, coast, s1, s2, s3, tick)")
             || !packaged.includes("coastalShore, waterDetailVisibleForCell(cellPx)")) {
