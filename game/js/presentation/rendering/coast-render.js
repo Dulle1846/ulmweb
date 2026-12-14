@@ -143,19 +143,22 @@ export function drawCoastWater(ctx, px, py, cellPx, profile, s1, s2, s3, tick = 
     // the same two strokes repeated on every shallow tile and, once the DPR 2
     // raster was scaled, read as a pale V-glyph lattice across the bay. The
     // dark bank ink and watercolour wash carry the shore instead. Reefs,
-    // sandbanks and ice are place-shaped ecology, not a tile stamp, so they
-    // stay visible at every coast zoom where their profile is present.
-    if (profile.landform.reef > 0.46) {
+    // sandbanks and ice are place-shaped ecology: only one water tile in five
+    // carries a cluster, so they stay visible without rebuilding the grid.
+    const detailRoll = (s1 * 7 + s2 * 11 + s3 * 13) % 1;
+    const showDetail = detailRoll < 0.22;
+    if (profile.landform.reef > 0.46 && showDetail) {
         ctx.fillStyle = rgba(visual.rockHex, 0.3);
         for (let index = 0; index < 3; index++) {
             const x = px + (s1 + index * 0.17 - 0.5) * cellPx * 0.6;
             const y = py + (s2 + index * 0.13 - 0.5) * cellPx * 0.34;
             ctx.beginPath();
-            ctx.ellipse(x, y, cellPx * 0.08, cellPx * 0.035, index, 0, Math.PI * 2);
+            ctx.ellipse(x, y, cellPx * (0.075 + s3 * 0.025), cellPx * 0.032,
+                index + s1, 0, Math.PI * 2);
             ctx.fill();
         }
     }
-    if (profile.landform.sandbank > 0.48) {
+    if (profile.landform.sandbank > 0.48 && showDetail) {
         // A sandbank is a low broken ridge, not another pale oval. Two short
         // strokes keep it readable without adding to the water-pad lattice.
         ctx.strokeStyle = rgba(visual.sandHex, 0.24);
@@ -165,7 +168,7 @@ export function drawCoastWater(ctx, px, py, cellPx, profile, s1, s2, s3, tick = 
         ctx.quadraticCurveTo(px, py + cellPx * 0.06, px + cellPx * 0.22, py + cellPx * 0.1);
         ctx.stroke();
     }
-    if (profile.climate.ice > 0.25) {
+    if (profile.climate.ice > 0.25 && showDetail) {
         ctx.fillStyle = rgba(visual.iceHex, 0.32);
         for (let index = 0; index < 2; index++) {
             ctx.beginPath();

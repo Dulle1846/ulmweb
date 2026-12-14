@@ -210,6 +210,9 @@ for (const runtimePath of [
             || !packaged.includes("profile.climate.ice")) {
             throw new Error(`Runtime ${runtimePath} lost a restored coast detail mark`);
         }
+        if (!packaged.includes("detailRoll") || !packaged.includes("showDetail")) {
+            throw new Error(`Runtime ${runtimePath} lost the sparse coast-detail gate`);
+        }
         if (!packaged.includes("fauna.length && faunaVisible")) {
             throw new Error(`Runtime ${runtimePath} lost the coastal wildlife gate`);
         }

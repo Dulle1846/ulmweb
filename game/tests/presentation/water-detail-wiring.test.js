@@ -84,7 +84,7 @@ test("the real coast painter draws reefs, sandbanks and ice at far cell size", (
         climate: { ice: 1 },
     };
     // 70 px is the desktop far coast cell that used to skip the whole pass.
-    drawCoastWater(ctx, 100, 100, 70, profile, 0.42, 0.61, 0.3, 120);
+    drawCoastWater(ctx, 100, 100, 70, profile, 0.1, 0.1, 0.1, 120);
     assert.equal(operations.filter(op => op[0] === "ellipse").length, 5,
         "three reef ellipses and two ice ellipses must reach the canvas");
     assert.equal(operations.filter(op => op[0] === "fill").length, 5,
@@ -93,4 +93,30 @@ test("the real coast painter draws reefs, sandbanks and ice at far cell size", (
         "the sandbank ridge must reach the canvas");
     assert.equal(operations.filter(op => op[0] === "stroke").length, 1,
         "the sandbank stroke must be painted");
+});
+
+test("coast ecology is sparse instead of one stamp on every tile", () => {
+    const profile = {
+        coastal: true, water: { sea: true },
+        visual: { rockHex: "#556655", sandHex: "#c9b483", iceHex: "#dcecf2" },
+        landform: { reef: 1, sandbank: 1 },
+        climate: { ice: 1 },
+    };
+    let marked = 0;
+    for (let index = 0; index < 100; index++) {
+        let fills = 0;
+        const ctx = {
+            save() {}, restore() {}, beginPath() {},
+            ellipse() {}, moveTo() {}, quadraticCurveTo() {},
+            fill() { fills += 1; }, stroke() {},
+            set fillStyle(value) {}, set strokeStyle(value) {}, set lineWidth(value) {},
+        };
+        drawCoastWater(ctx, 100, 100, 70, profile,
+            (index * 0.37) % 1, (index * 0.61) % 1, (index * 0.83) % 1, 120);
+        if (fills > 0) marked += 1;
+    }
+    // The old painter stamped all three marks on every water tile. A sparse
+    // hash keeps the same ecology visible without rebuilding a tile grid.
+    assert.ok(marked >= 5 && marked <= 40,
+        `coast ecology must stay sparse, got ${marked} of 100 tiles marked`);
 });
