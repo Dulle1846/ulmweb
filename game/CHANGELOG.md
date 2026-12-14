@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Release line:** `3.119.5` (the live `/version.json` is authoritative for the deployed commit)
-**Next development line:** `3.119.5-dev`
+**Release line:** `3.119.6` (the live `/version.json` is authoritative for the deployed commit)
+**Next development line:** `3.119.6-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -12,6 +12,24 @@ This is the canonical release and change record for the game. It is intentionall
 <!-- release-facts:start -->
 _This build is not a finalized release, so these facts stay provisional. `release-manifest.mjs` writes them once the manifest is finalized; until then it is the branch head, not a release._
 <!-- release-facts:end -->
+
+## 3.119.6 — The Drawn River and Clear Coast Release
+
+The river is now one drawing owner. The water layer no longer stamps a channel
+per hydrology cell and then draws a second smoothed ribbon; `drawRiverNetwork`
+strokes the whole explored flow chain once in three passes: a dark continuous
+bank, a damp rim and the water. The bank is wide enough to read on both shores at
+coast and river zoom instead of disappearing under the canopy line.
+
+The repeated pale pads at the coast and over far woodland came from two
+decoration stamps: a wide dune ellipse on every dune tile and a marsh pond on
+every marsh tile. Both are now sparse, uneven marks rather than one soft glyph
+per cell, so the tile lattice no longer reads as a field of water lilies. The
+terrain proof measures the drawn centreline, consecutive water coverage, dark
+pixels at the actual bank-stroke distance on both banks and a pale-glyph tile
+phase count that a synthetic old-style lattice fails. It replays three coastal
+seeds and the 600x900 DPR 2 profile under 4x CPU, and the paused view no longer
+calls `revealArea()`: becoming sharp changes resolution only.
 
 ## 3.119.5 — The Allocation-Free Pan Release
 

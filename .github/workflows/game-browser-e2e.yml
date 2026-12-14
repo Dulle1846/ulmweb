@@ -144,6 +144,39 @@ jobs:
         if: always()
         run: echo "finished_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
 
+  terrain-water-proof:
+    name: Drawn river, bank and tile-repetition proof
+    runs-on: ubuntu-24.04
+    # Runs beside the gameplay gate. It starts three coastal seeds on desktop,
+    # then the 600x900 DPR 2 profile under 4x CPU, and samples the screenshot
+    # pixels rather than the hydrology array for continuity and both banks.
+    timeout-minutes: 28
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up cached browser dependencies
+        uses: ./.github/actions/setup-game-e2e
+      - name: Run drawn-water and glyph-lattice proof
+        working-directory: game
+        timeout-minutes: 25
+        env:
+          TERRAIN_SHARPNESS_CPU_THROTTLE: "4"
+          TERRAIN_SHARPNESS_OUT: ${{ runner.temp }}/terrain-water-proof
+        run: |
+          set -o pipefail
+          npm run test:terrain-sharpness 2>&1 | tee "$RUNNER_TEMP/terrain-water-proof.log"
+      - name: Upload drawn-water proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kings-and-cards-terrain-water-proof
+          path: |
+            ${{ runner.temp }}/terrain-water-proof/proof.json
+            ${{ runner.temp }}/terrain-water-proof/*.png
+            ${{ runner.temp }}/terrain-water-proof.log
+          if-no-files-found: warn
+          retention-days: 7
+
   low-end-performance:
     name: Low-end frame and long-task guard
     runs-on: ubuntu-24.04
@@ -531,6 +564,7 @@ jobs:
     needs:
       - browser-e2e
       - low-end-performance
+      - terrain-water-proof
       - live-proofs
       - coldstart
       - optical
@@ -562,6 +596,7 @@ jobs:
           BRANCH: ${{ github.ref_name }}
           JOB_RESULT: ${{ needs.browser-e2e.result }}
           LOW_END_RESULT: ${{ needs.low-end-performance.result }}
+          TERRAIN_WATER_RESULT: ${{ needs.terrain-water-proof.result }}
           LIVE_PROOFS_RESULT: ${{ needs.live-proofs.result }}
           COLDSTART_RESULT: ${{ needs.coldstart.result }}
           OPTICAL_RESULT: ${{ needs.optical.result }}
@@ -583,7 +618,7 @@ jobs:
           # is the first timestamp that actually covers the whole matrix.
           finished_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           overall_result="success"
-          for result in "${JOB_RESULT:-unknown}" "${LOW_END_RESULT:-unknown}" "${LIVE_PROOFS_RESULT:-unknown}" \
+          for result in "${JOB_RESULT:-unknown}" "${LOW_END_RESULT:-unknown}" "${TERRAIN_WATER_RESULT:-unknown}" "${LIVE_PROOFS_RESULT:-unknown}" \
             "${COLDSTART_RESULT:-unknown}" "${OPTICAL_RESULT:-unknown}" \
             "${FORESTER_RESULT:-unknown}" "${TERRAIN_RESULT:-unknown}" \
             "${CLIMATE_REFERENCE_RESULT:-unknown}" "${FOREST_REFERENCE_RESULT:-unknown}" \
@@ -609,6 +644,7 @@ jobs:
             "matrix_results": {
               "browser-e2e": "${JOB_RESULT:-unknown}",
               "low-end-performance": "${LOW_END_RESULT:-unknown}",
+              "terrain-water-proof": "${TERRAIN_WATER_RESULT:-unknown}",
               "live-proofs": "${LIVE_PROOFS_RESULT:-unknown}",
               "coldstart": "${COLDSTART_RESULT:-unknown}",
               "optical": "${OPTICAL_RESULT:-unknown}",

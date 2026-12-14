@@ -385,7 +385,7 @@ export function drawWorld() {
     // the rivers and brooks that cross land. Paint those channels on Terrain
     // too, below roads and buildings, so a river is ground the player can read
     // without switching to the Water survey layer.
-    if (state.mapLayer === "terrain") drawTerrainRivers(ctx, zoom, camera, canvas);
+    if (state.mapLayer === "terrain") drawRiverNetwork(ctx, zoom, camera, canvas);
     drawRoadNetwork(ctx,zoom,camera,canvas);
     phase("roads");
     drawFieldPatches(ctx,zoom,camera,canvas);
@@ -691,36 +691,16 @@ function paintWaterHydrology(target,hydrology,minX,minY,maxX,maxY,tileSize,camer
             const distance=hydrology.waterDistance[index];
             const aquatic=typeId!=="none"&&typeId!=="dry-channel";
             if(!aquatic&&!wet&&!channel&&distance>1){flush(x-1);continue;}
+            // The river ribbon is the only owner of channel geometry. Painting
+            // a translucent square here stamped a second, tile-shaped river
+            // under the smoothed stroke and made the water look gridded.
+            if(channel){flush(x-1);continue;}
             if(aquatic){
                 const style=WATER_TYPES[typeId]?.colour||"#3f7e92";
                 if(runStyle!==style||runAlpha!==.34){flush(x-1);runStart=x;runStyle=style;runAlpha=.34;}
             }else if(wet){
                 const style=wet===3?"#596f4b":wet===2?"#6f8557":"#8a9463";
                 if(runStyle!==style||runAlpha!==.26){flush(x-1);runStart=x;runStyle=style;runAlpha=.26;}
-            }else if(channel){
-                // Draw the reach from this cell centre to its downstream cell.
-                // A diagonal line and round caps remove the old square stamp;
-                // the stroke width is the same accumulated discharge that sizes
-                // floods and irrigation, so mountain brooks stay hairline and
-                // lowland reaches visibly widen.
-                flush(x-1);
-                const next=hydrology.flowTarget?.[index];
-                const nextX=next!==undefined&&next!==index?next%hydrology.width:x;
-                const nextY=next!==undefined&&next!==index?(next/hydrology.width)|0:y;
-                const reach=Math.max(1,hydrology.channelWidth?.[index]||1);
-                target.globalAlpha=.68;
-                // A dry reach is still part of the drainage network on the
-                // WATER layer; paint it in the water family rather than the
-                // same ochre as the flood-risk band, which used to swallow the
-                // thinner tributaries at landscape zoom.
-                target.strokeStyle=typeId==="dry-channel"?"#4f8f99":"#65aeb5";
-                target.lineCap="round";
-                target.lineJoin="round";
-                target.lineWidth=Math.max(1,Math.min(tileSize*.86,reach*tileSize*.16));
-                target.beginPath();
-                target.moveTo(x*tileSize-camera.x+tileSize*.5,y*tileSize-camera.y+tileSize*.5);
-                target.lineTo(nextX*tileSize-camera.x+tileSize*.5,nextY*tileSize-camera.y+tileSize*.5);
-                target.stroke();
             }else{
                 if(runStyle!=="#c9b98b"||runAlpha!==.14){flush(x-1);runStart=x;runStyle="#c9b98b";runAlpha=.14;}
             }
@@ -810,7 +790,7 @@ function paintWaterSeason(target,hydrology,season,minX,minY,maxX,maxY,tileSize,c
 // pass over tens of thousands of cells is wasted work. Within the settled
 // district/ground range the visible channel count is small, so a direct
 // screen-space pass is bounded and keeps rivers under roads and units.
-function drawTerrainRivers(ctx, zoom, camera, canvas) {
+function drawRiverNetwork(ctx, zoom, camera, canvas) {
     // A moving map already owns the weak-device budget with the cached ground
     // and entities. The drawn drainage returns on the settled frame, exactly
     // like fields and carriers.
@@ -836,8 +816,14 @@ function drawTerrainRivers(ctx, zoom, camera, canvas) {
     // set of separate straight segments. The darker bank ribbon keeps both
     // shores legible without a tile-shaped edge.
     const waterWidth = Math.max(2, Math.min(tileSize * 0.14, 10));
-    const bankStyle = "#3f5f43";
-    const waterStyle = "#5da8b2";
+    // A bank is a real, continuous dark ribbon on both shores, not a hairline
+    // hidden under the water. The bank stroke is wide enough to leave about
+    // 3 px of dark ground on each side at coast/river zoom, so the player can
+    // see both edges without zooming in.
+    const bankWidth = waterWidth + Math.max(6, tileSize * 0.12);
+    const bankStyle = "#182e21";
+    const bankRimStyle = "#35543a";
+    const waterStyle = "#5fb4bf";
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     const flow = new Map();
@@ -894,11 +880,18 @@ function drawTerrainRivers(ctx, zoom, camera, canvas) {
         path.lineTo(end[0], end[1]);
     }
     if (segments) {
-        ctx.globalAlpha = 0.6;
+        // One owner draws the whole watercourse in three passes: a dark bank
+        // ribbon, a narrow damp rim that separates bank from water, and the
+        // water itself. No per-cell stamp is allowed to paint a channel.
+        ctx.globalAlpha = 0.94;
         ctx.strokeStyle = bankStyle;
-        ctx.lineWidth = waterWidth + Math.max(2, tileSize * 0.035);
+        ctx.lineWidth = bankWidth;
         ctx.stroke(path);
         ctx.globalAlpha = 0.82;
+        ctx.strokeStyle = bankRimStyle;
+        ctx.lineWidth = waterWidth + Math.max(2, tileSize * 0.03);
+        ctx.stroke(path);
+        ctx.globalAlpha = 0.94;
         ctx.strokeStyle = waterStyle;
         ctx.lineWidth = waterWidth;
         ctx.stroke(path);
@@ -1230,6 +1223,10 @@ function drawMapLayer(ctx,zoom,camera,canvas){
             const {x,y,w,h}=waterOverlayBounds;
             ctx.drawImage(waterFrameCanvas,x,y,w,h,x,y,w,h);
         }
+        // The Water survey reads lakes and wetlands from the cached wash. Its
+        // rivers come from the same ribbon owner as Terrain, so both layers
+        // show one continuous channel instead of two different river shapes.
+        drawRiverNetwork(ctx,zoom,camera,canvas);
         for(const marker of waterWorkMarkersForState()){
             const x=marker.x,y=marker.y;
             if(x<minX||x>maxX||y<minY||y>maxY||!isExploredAt(x,y))continue;

@@ -44,7 +44,7 @@ import { snowProfileAt } from '../../world/snow-ecology.js';
 import { drawSnowDetails, drawSnowGround, drawSnowTree, drawSnowWater } from './snow-render.js';
 import { grasslandUseAt } from '../../systems/grassland-use.js';
 import {
-    DETAIL_SETTLE_MS, alignToWorldGrid, detailLayerTransform,
+    DETAIL_SETTLE_MS, FOREST_TIER_FULL, alignToWorldGrid, detailLayerTransform,
     detailStepForZoom, transformedLayerRect, treeClusterCount, treeClusterLayout,
     treeClusterLodForZoom, treeClusterRoll, treeClusterSeed, treeClusterStepForZoom,
     treeLodBlend, treeScatterChance, treeStepForZoom, visibleTileBounds,
@@ -2441,6 +2441,29 @@ function drawForestGrove({
     }
 }
 
+// Far canopy mottle. Between the district and rooftop tiers a detailed tree is
+// smaller than a few dozen pixels and its layered crown collapses into a pale
+// oval. This pass keeps the same stand palette and deterministic grove point,
+// but stamps several small, irregular and overlapping crowns over a 2x2-tile
+// cell. The result is continuous woodland texture with no one-glyph lattice.
+function drawFarCanopyMottle({ ctx, stand, climate, cellPx, seed, centerX, centerY, stepTiles }) {
+    const canopy = Math.max(0, Math.min(1, Number(stand?.canopy) || 0.5));
+    // A dozen crowns packed near one group anchor still read as a single
+    // repeated mottle tile. Fill the whole 2x2 group instead: enough small
+    // crowns to overlap their neighbours, spread over almost the full group
+    // width, so the eye sees one continuous wood and never one stamp per cell.
+    const count = 18 + Math.round(canopy * 8);
+    const points = treeClusterLayout({
+        centerX, centerY, stepPx: cellPx * Math.max(1, stepTiles || 2),
+        seed, count, spread: 0.95,
+    });
+    for (const point of points) {
+        drawMassCanopy(ctx, point.x, point.y - cellPx * 0.06,
+            cellPx * (0.19 + point.size * 0.055), stand, climate,
+            point.r1, point.r2, point.size);
+    }
+}
+
 // A canopy wood is sampled on a half-tile world lattice. Four candidate
 // positions per tile are independently accepted, jittered and sized; the tile
 // centre is never a tree anchor, and some tiles show two or three crowns while
@@ -2882,8 +2905,14 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                     // understorey. One cached soft sprite per tile is far cheaper
                     // than a per-pixel screen pass and follows the same world
                     // lattice as the floor it darkens.
-                    drawCanopyShade(forestCtx, px, py, cellPx, stand, sun, climate.snowCover,
-                        zoom >= 3 ? 0.46 : 1);
+                    // The baked canopy shade is one soft sprite per sampled
+                    // tile. Above the rooftop tier that repeated stamp was the
+                    // dark square lattice the player saw around every wood, so
+                    // the far canopy owns its own dense mottle instead.
+                    if (zoom >= 2) {
+                        drawCanopyShade(forestCtx, px, py, cellPx, stand, sun, climate.snowCover,
+                            zoom >= 3 ? 0.46 : 1);
+                    }
                     const mastFade = zoomFade(zoom, 0.78, 0.84);
                     if (mastFade > 0.002) {
                         drawMast(fadingContext(forestCtx, mastFade), px, py, cellPx, stand, dayOfYear, climateKey);
@@ -2918,10 +2947,24 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                 // lattices stay independent and each fades complementarily.
                 // By 0.52 the authored layer is complete and the restored band
                 // draws it alone.
-                if (treeBlend > 0.002) {
+                if (treeBlend > 0.002 && zoom >= 2) {
                     drawCanopyScatter({
                         ctx: fadingContext(ctx, treeBlend), cam, x, y, cellPx, stand, zoom, temp, moisture: m,
                         dayOfYear, climateKey, climate, sun, shoreDir, light: treeLight,
+                    });
+                }
+                // Coast and river views sit between the district and rooftop
+                // tiers. Individual crowns at that size averaged into one pale
+                // oval and repeated on the tree lattice. A denser, darker
+                // mottle of smaller irregular crowns reads as one wood and
+                // still follows the same stand, season and seed.
+                if (zoom >= FOREST_TIER_FULL && zoom < 2 && massAnchor) {
+                    const mottleSeed = treeClusterSeed(x, y, Number(state.worldSeed) || 1);
+                    drawFarCanopyMottle({
+                        ctx, stand, climate, cellPx, seed: mottleSeed,
+                        centerX: (x + massStep * (0.15 + treeClusterRoll(mottleSeed, 0) * 0.70)) * cellPx - cam.x,
+                        centerY: (y + massStep * (0.15 + treeClusterRoll(mottleSeed, 1) * 0.70)) * cellPx - cam.y,
+                        stepTiles: massStep,
                     });
                 }
                 if (clusterLod === "canopy") {

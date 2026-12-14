@@ -21,6 +21,13 @@ function rgba(hex, alpha) {
     return `rgba(${r}, ${g}, ${b}, ${clamp01(alpha)})`;
 }
 
+function darken(hex, amount) {
+    const value = colour(hex, "#5e7a4a").slice(1);
+    const mix = clamp01(amount);
+    const channel = offset => Math.round(parseInt(value.slice(offset, offset + 2), 16) * (1 - mix));
+    return `rgb(${channel(0)}, ${channel(2)}, ${channel(4)})`;
+}
+
 function poly(ctx, points) {
     ctx.beginPath();
     ctx.moveTo(points[0][0], points[0][1]);
@@ -56,19 +63,22 @@ export function drawCoastGround(ctx, px, py, cellPx, profile, s1, s2, s3, shore 
     const visual = profile.visual;
     ctx.save();
     if (land.sand > 0.28) {
-        // A full-tile four-point wash left a straight-edged trapezoid on every
-        // sand tile, so a shore read as a lattice of translucent squares. Two
-        // inset, soft patches give the same sand accent without touching the
-        // tile boundary or producing a repeated outline.
-        ctx.fillStyle = rgba(visual.sandHex, 0.14 + land.sand * 0.12);
+        // Sand is a grain and a scoured edge, not two pale ovals on every
+        // beach tile. Filled ellipses here repeated into a water-pad lattice
+        // at coast and river zoom, so the accent is now two short dry scours
+        // that never close into a stamp.
+        ctx.strokeStyle = rgba(visual.sandHex, 0.16 + land.sand * 0.1);
+        ctx.lineWidth = Math.max(0.6, cellPx * 0.02);
+        ctx.lineCap = "round";
         for (let index = 0; index < 2; index++) {
-            const x = px + (s1 - 0.5) * cellPx * 0.36 + (index ? cellPx * 0.18 : -cellPx * 0.12);
-            const y = py + (s2 - 0.34) * cellPx * 0.3 + index * cellPx * 0.12;
+            const x = px + (s1 - 0.5) * cellPx * 0.4 + (index ? cellPx * 0.2 : -cellPx * 0.1);
+            const y = py + (s2 - 0.34) * cellPx * 0.34 + index * cellPx * 0.13;
             ctx.beginPath();
-            ctx.ellipse(x, y, cellPx * (0.15 + s3 * 0.06), cellPx * (0.055 + s1 * 0.035),
-                (s2 - 0.5) * 0.6, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.moveTo(x - cellPx * 0.13, y + cellPx * 0.02);
+            ctx.quadraticCurveTo(x, y - cellPx * 0.035, x + cellPx * (0.13 + s3 * 0.05), y + cellPx * 0.01);
+            ctx.stroke();
         }
+        ctx.lineCap = "butt";
     }
     if (land.shingle > 0.34) {
         ctx.fillStyle = rgba(visual.shingleHex, 0.2 + land.shingle * 0.12);
@@ -124,15 +134,20 @@ export function drawCoastGround(ctx, px, py, cellPx, profile, s1, s2, s3, shore 
         ctx.stroke();
     }
     if (land.dune > 0.36) {
-        ctx.globalAlpha = 0.2 + land.dune * 0.14;
-        ctx.fillStyle = rgba(visual.sandHex, 0.8);
+        // Two broad filled ellipses per dune tile were the pale pads that
+        // repeated on the coast and river lattice. Wind-carved dunes read as
+        // paired crescents: a windward crest and a short slip face.
+        ctx.strokeStyle = rgba(visual.sandHex, 0.28 + land.dune * 0.12);
+        ctx.lineWidth = Math.max(0.7, cellPx * 0.026);
+        ctx.lineCap = "round";
         for (let index = 0; index < 2; index++) {
-            const x = px + (s1 - 0.5) * cellPx * 0.34 + index * cellPx * 0.24;
-            const y = py - cellPx * (0.06 + s2 * 0.12);
+            const x = px + (s1 - 0.5) * cellPx * 0.38 + index * cellPx * 0.26;
+            const y = py - cellPx * (0.04 + s2 * 0.12);
             ctx.beginPath();
-            ctx.ellipse(x, y, cellPx * (0.24 + s3 * 0.08), cellPx * (0.08 + s2 * 0.03), s1 * 0.2, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.arc(x, y, cellPx * (0.16 + s3 * 0.055), Math.PI * 1.08, Math.PI * 1.9);
+            ctx.stroke();
         }
+        ctx.lineCap = "butt";
     }
     ctx.restore();
 }
@@ -142,13 +157,19 @@ export function drawCoastWater(ctx, px, py, cellPx, profile, s1, s2, s3, tick = 
     const visual = profile.visual;
     const water = profile.water;
     ctx.save();
-    // Shallow-water foam belongs beside land. Painting it on every shallow
-    // tile turned the open sea into rows of identical pale pads.
-    if (shore && water.shallow) {
-        ctx.fillStyle = rgba(visual.foamHex, 0.16 + s1 * 0.08);
+    // A breaking wave is a short line on the landward side, not a filled pad
+    // stamped on every shallow tile. The old ellipse repeated at the tile
+    // lattice and read as a field of pale water lilies. The coast ink and the
+    // sparse wave pass now carry the shore, so open water stays open water.
+    if (shore && water.shallow && water.wave > 0.48 && s1 > 0.52) {
+        ctx.strokeStyle = rgba(visual.foamHex, 0.24 + s2 * 0.1);
+        ctx.lineWidth = Math.max(0.7, cellPx * 0.022);
+        ctx.lineCap = "round";
         ctx.beginPath();
-        ctx.ellipse(px, py + cellPx * 0.08, cellPx * 0.42, cellPx * 0.18, 0, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.arc(px - cellPx * 0.08, py + cellPx * 0.04, cellPx * (0.26 + s3 * 0.08),
+            Math.PI * 1.12, Math.PI * 1.86);
+        ctx.stroke();
+        ctx.lineCap = "butt";
     }
     if (profile.landform.reef > 0.46) {
         ctx.fillStyle = rgba(visual.rockHex, 0.3);
@@ -161,10 +182,14 @@ export function drawCoastWater(ctx, px, py, cellPx, profile, s1, s2, s3, tick = 
         }
     }
     if (profile.landform.sandbank > 0.48) {
-        ctx.fillStyle = rgba(visual.sandHex, 0.28);
+        // A sandbank is a low broken ridge, not another pale oval. Two short
+        // strokes keep it readable without adding to the water-pad lattice.
+        ctx.strokeStyle = rgba(visual.sandHex, 0.24);
+        ctx.lineWidth = Math.max(0.7, cellPx * 0.025);
         ctx.beginPath();
-        ctx.ellipse(px + (s1 - 0.5) * cellPx * 0.24, py + (s2 - 0.5) * cellPx * 0.2, cellPx * 0.3, cellPx * 0.09, 0, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.moveTo(px - cellPx * 0.24, py + cellPx * 0.12);
+        ctx.quadraticCurveTo(px, py + cellPx * 0.06, px + cellPx * 0.22, py + cellPx * 0.1);
+        ctx.stroke();
     }
     if (shore && water.wave > 0.32) {
         wavePath(ctx, px, py - cellPx * 0.04, cellPx, (tick * 0.004 + s1) % 1, 0.028, 0.16 + water.wave * 0.22, visual.foamHex);
@@ -239,17 +264,29 @@ export function drawCoastDetails(ctx, px, py, cellPx, profile, s1, s2, s3, tick 
             drawGrassTuft(ctx, x, y, cellPx * (0.24 + s1 * 0.1), visual.marshHex, 0.42, 4);
         }
     }
-    if (land.marsh > 0.45) {
-        ctx.fillStyle = rgba(visual.waterHex, 0.25);
+    // A marsh is mostly wet ground, not one identical pond stamped on every
+    // marsh tile. The old opaque-ish ellipse repeated on the tile lattice and
+    // read as pale water pads from the coast, river and far map zoom. Only a
+    // third of marsh tiles now owns a pool, and the pool is two uneven lobes
+    // rather than one soft glyph.
+    const marshRoll = (s1 * 7 + s2 * 13 + s3 * 29) % 1;
+    const marshPool = land.marsh > 0.45 && marshRoll < 0.34;
+    if (marshPool) {
+        const cx = px + (s1 - 0.5) * cellPx * 0.5;
+        const cy = py + cellPx * (0.12 + s3 * 0.08);
+        ctx.fillStyle = rgba(visual.waterHex, 0.34);
         ctx.beginPath();
-        ctx.ellipse(px + (s1 - 0.5) * cellPx * 0.3, py + cellPx * 0.16, cellPx * 0.24, cellPx * 0.08, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx - cellPx * 0.07, cy, cellPx * (0.11 + s2 * 0.04), cellPx * 0.055, -0.18 + s1 * 0.2, 0, Math.PI * 2);
+        ctx.ellipse(cx + cellPx * 0.08, cy + cellPx * 0.015, cellPx * (0.08 + s1 * 0.03), cellPx * 0.04, 0.22, 0, Math.PI * 2);
         ctx.fill();
-        // One sparse observation per several marsh tiles, never a bird on
-        // every tile. The roll is deterministic, so the same shore keeps the
-        // same birds across repaints.
-        const marshRoll = (s1 * 7 + s2 * 13 + s3 * 29) % 1;
-        if (s1 > 0.55 && marshRoll < 0.14) {
-            drawWader(ctx, px + (s2 - 0.5) * cellPx * 0.34, py + cellPx * 0.2,
+        ctx.strokeStyle = rgba(visual.marshHex, 0.34);
+        ctx.lineWidth = Math.max(0.45, cellPx * 0.018);
+        ctx.beginPath();
+        ctx.moveTo(cx - cellPx * 0.17, cy + cellPx * 0.04);
+        ctx.quadraticCurveTo(cx, cy - cellPx * 0.075, cx + cellPx * 0.17, cy + cellPx * 0.035);
+        ctx.stroke();
+        if (s1 > 0.55 && marshRoll < 0.09) {
+            drawWader(ctx, cx + cellPx * 0.03, cy - cellPx * 0.03,
                 cellPx * (0.38 + s3 * 0.1), "#e6e2cf");
         }
     }
@@ -354,8 +391,13 @@ export function drawCoastTree(ctx, px, py, cellPx, tree, profile, roll = 0.5) {
     ctx.quadraticCurveTo(x + sway * 0.6, y - height * 0.45, x + sway, y - height);
     ctx.stroke();
     const leaf = tree.seasonColour || "#5e7a4a";
-    ctx.fillStyle = rgba(leaf, 0.7);
+    // One pale filled ellipse per shore tree read as a stamped water-pad
+    // glyph at coast/river zoom. A dark under-crown and several uneven leaf
+    // clusters keep the tree a tree without repeating one soft pad on every
+    // meadow-tree tile.
+    const light = rgba(leaf, 0.18);
     if (tree.kind === "conifer") {
+        ctx.fillStyle = rgba(leaf, 0.58);
         for (let index = 0; index < 3; index++) {
             const t = index / 3;
             poly(ctx, [
@@ -365,8 +407,30 @@ export function drawCoastTree(ctx, px, py, cellPx, tree, profile, roll = 0.5) {
             ]);
         }
     } else {
+        ctx.fillStyle = rgba("#263a26", 0.42);
         ctx.beginPath();
-        ctx.ellipse(x + sway, y - height * 0.76, crown * 1.1, crown * 0.78, 0.1, 0, Math.PI * 2);
+        ctx.ellipse(x + sway + crown * 0.08, y - height * 0.7, crown * 1.05, crown * 0.64, 0.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = darken(leaf, 0.26);
+        for (let index = 0; index < 4; index++) {
+            const angle = index * 2.399 + roll * 5.1;
+            const ox = Math.cos(angle) * crown * 0.58;
+            const oy = Math.sin(angle) * crown * 0.3 - height * 0.78;
+            ctx.beginPath();
+            ctx.ellipse(x + sway + ox, y + oy,
+                crown * (0.36 + (index % 2) * 0.08), crown * (0.25 + (index % 3) * 0.05),
+                angle * 0.3, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.fillStyle = rgba(leaf, 0.3);
+        ctx.beginPath();
+        ctx.ellipse(x + sway - crown * 0.2, y - height * 0.78,
+            crown * 0.34, crown * 0.2, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = light;
+        ctx.beginPath();
+        ctx.ellipse(x + sway - crown * 0.24, y - height * 0.86,
+            crown * 0.42, crown * 0.2, -0.2, 0, Math.PI * 2);
         ctx.fill();
     }
     ctx.restore();

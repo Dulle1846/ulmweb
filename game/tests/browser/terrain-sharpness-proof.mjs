@@ -21,6 +21,8 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { extname, join, resolve, sep } from "node:path";
 import { chromium } from "playwright";
 import { browserLaunchOptions, checkBrowser, printBrowserHelp } from "./browser-preflight.mjs";
+import { riverDrawnPixelProof } from "./terrain-water-pixels.mjs";
+import { paleGlyphLattice } from "./terrain-repetition.mjs";
 
 const ROOT = resolve(process.cwd());
 const OUT = resolve(process.env.TERRAIN_SHARPNESS_OUT || join(ROOT, "..", "artifacts/player-session-final/terrain-sharpness"));
@@ -546,68 +548,201 @@ async function resizeThenZoom(page, prefix) {
     };
 }
 
-async function focusFeature(page, feature) {
+async function navigateToFeature(page, target) {
+    // Frame by the same wheel and drag a player uses. Exploration state is
+    // left exactly as the player produced it: becoming sharp changes
+    // resolution only, never world knowledge. The old proof wrote the camera
+    // and called revealArea() here; both are gone.
     await page.bringToFront();
-    return page.evaluate(async ({ feature }) => {
-        const [{ state }, { CELL }, { revealArea }] = await Promise.all([
-            import("./js/core/state.js"),
-            import("./js/core/config.js"),
-            import("./js/world/world.js"),
+    await closeEvents(page);
+    const box = await page.locator("#canvas").boundingBox();
+    assert.ok(box && box.width > 80 && box.height > 80, "the map canvas is not visible for navigation");
+    const wheelX = box.x + box.width * 0.55;
+    const wheelY = box.y + box.height * 0.45;
+    await page.mouse.move(wheelX, wheelY);
+    // A wheel step lands on a multiplicative zoom, not every decimal in
+    // between. Compare against the backing-store zoom (`renderScale` times the
+    // CSS zoom), and stop on the nearest wheel step instead of reversing
+    // forever between two values around an unreachable midpoint.
+    const scale = await page.evaluate(async () => Number((await import("./js/core/state.js")).state.renderScale) || 1);
+    const desiredZoom = target.zoom * scale;
+    const wheelTolerance = 0.03 * scale;
+    let reachedZoom = null;
+    for (let attempt = 0; attempt < 24; attempt++) {
+        const targetZoom = await page.evaluate(async () => {
+            const { state } = await import("./js/core/state.js");
+            return Number(state.zoomTarget) || 1;
+        });
+        if (Math.abs(targetZoom - desiredZoom) <= wheelTolerance) { reachedZoom = targetZoom; break; }
+        // A wheel is multiplicative, so not every decimal is a reachable step.
+        // Accept the nearest step when it is within 18% of the requested CSS
+        // zoom; the measured view is still the player's real wheel state.
+        if (Math.abs(targetZoom - desiredZoom) <= 0.18 * scale) { reachedZoom = targetZoom; break; }
+        await page.mouse.wheel(0, targetZoom < desiredZoom ? -140 : 140);
+        await page.waitForTimeout(150);
+        if (attempt === 23) assert.fail(`the player wheel could not reach ${target.zoom}: ${targetZoom}`);
+    }
+    if (reachedZoom === null) {
+        reachedZoom = await page.evaluate(async () => Number((await import("./js/core/state.js")).state.zoomTarget) || 1);
+    }
+    await page.waitForFunction(desired => {
+        return import("./js/core/state.js").then(({ state }) =>
+            Math.abs((Number(state.zoom) || 1) - desired) < 0.06
+            && Math.abs((Number(state.zoomTarget) || 1) - desired) < 0.06);
+    }, reachedZoom, { timeout: 30000 });
+    for (let attempt = 0; attempt < 9; attempt++) {
+        const view = await page.evaluate(async ({ x, y }) => {
+            const [{ state }, { CELL }] = await Promise.all([
+                import("./js/core/state.js"), import("./js/core/config.js"),
+            ]);
+            const canvas = state.canvas;
+            const rect = canvas.getBoundingClientRect();
+            const cell = CELL * state.zoom;
+            return {
+                // CSS position of the target inside the canvas. renderScale is
+                // the backing/CSS ratio the camera is measured in.
+                x: ((x + 0.5) * cell - state.camera.x) / (Number(state.renderScale) || 1),
+                y: ((y + 0.5) * cell - state.camera.y) / (Number(state.renderScale) || 1),
+                width: rect.width, height: rect.height, zoom: state.zoom,
+            };
+        }, target);
+        const dx = view.width / 2 - view.x;
+        const dy = view.height / 2 - view.y;
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) break;
+        const startX = box.x + box.width * 0.55;
+        const startY = box.y + box.height * 0.45;
+        const maxX = box.width * 0.32, maxY = box.height * 0.32;
+        const endX = Math.max(box.x + 20, Math.min(box.x + box.width - 20, startX + Math.max(-maxX, Math.min(maxX, dx))));
+        const endY = Math.max(box.y + 20, Math.min(box.y + box.height - 20, startY + Math.max(-maxY, Math.min(maxY, dy))));
+        await page.mouse.move(startX, startY);
+        await page.mouse.down();
+        await page.mouse.move(endX, endY, { steps: 12 });
+        await page.mouse.up();
+        await page.waitForTimeout(260);
+        if (attempt === 8) assert.fail(`the player drag could not centre the ${target.feature}: ${JSON.stringify(view)}`);
+    }
+    await settle(page);
+    const final = await page.evaluate(async ({ x, y }) => {
+        const [{ state }, { CELL }] = await Promise.all([
+            import("./js/core/state.js"), import("./js/core/config.js"),
+        ]);
+        const cell = CELL * state.zoom;
+        const rect = state.canvas.getBoundingClientRect();
+        return {
+            zoom: state.zoom,
+            x: ((x + 0.5) * cell - state.camera.x) / (Number(state.renderScale) || 1) - rect.width / 2,
+            y: ((y + 0.5) * cell - state.camera.y) / (Number(state.renderScale) || 1) - rect.height / 2,
+            explored: Boolean(state.explored?.[x]?.[y]),
+        };
+    }, target);
+    assert.ok(final.explored, "the framed feature was not explored by the player");
+    const centred = Math.abs(final.x) < 40 && Math.abs(final.y) < 40;
+    assert.ok(centred, `the player controls could not centre the ${target.feature}: ${JSON.stringify(final)}`);
+    return { ...target, ...final, centred };
+}
+
+async function focusFeature(page, feature) {
+    const target = await page.evaluate(async ({ feature }) => {
+        const [{ state }, { CELL }, { getRoadAt }] = await Promise.all([
+            import("./js/core/state.js"), import("./js/core/config.js"),
+            import("./js/systems/roads.js"),
         ]);
         const hydrology = state.hydrology;
         if (!hydrology) throw new Error("the realm has no hydrology grid");
+        const explored = (x, y) => Boolean(state.explored?.[x]?.[y]);
         const W = hydrology.width, H = hydrology.height;
         const cx = W / 2, cy = H / 2;
+        // A short tributary can leave fewer than eight drawn centres in a
+        // 1440 px view even when its ribbon is perfect. Prefer the longer flow
+        // component near the centre so the measured reach is not one stub.
+        const componentSize = new Uint16Array(W * H);
+        const componentSeen = new Uint8Array(W * H);
+        for (let y = 0; y < H; y++) {
+            for (let x = 0; x < W; x++) {
+                const start = y * W + x;
+                if (componentSeen[start] || !hydrology.channel[start] || !explored(x, y)) continue;
+                const queue = [start];
+                const cells = [];
+                componentSeen[start] = 1;
+                while (queue.length) {
+                    const index = queue.pop();
+                    cells.push(index);
+                    const nx = index % W, ny = (index / W) | 0;
+                    for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+                        const px = nx + ox, py = ny + oy;
+                        if (px < 0 || py < 0 || px >= W || py >= H) continue;
+                        const next = py * W + px;
+                        if (componentSeen[next] || !hydrology.channel[next] || !explored(px, py)) continue;
+                        componentSeen[next] = 1;
+                        queue.push(next);
+                    }
+                }
+                const size = Math.min(65535, cells.length);
+                for (const index of cells) componentSize[index] = size;
+            }
+        }
         let best = null;
         for (let y = 2; y < H - 2; y++) {
             for (let x = 2; x < W - 2; x++) {
                 const index = y * W + x;
+                if (!explored(x, y)) continue;
                 if (feature === "river") {
                     if (!hydrology.channel[index]) continue;
                 } else {
                     if (!hydrology.water[index] || hydrology.channel[index]) continue;
                     const neighbours = [index - 1, index + 1, index - W, index + W];
                     if (!neighbours.some(near => !hydrology.water[near] && !hydrology.channel[near])) continue;
+                    if (![-1, 1, -W, W].some((offset, direction) => {
+                        const near = index + offset;
+                        if (hydrology.water[near] || hydrology.channel[near]) return false;
+                        const nx = x + (direction === 0 ? -1 : direction === 1 ? 1 : 0);
+                        const ny = y + (direction === 2 ? -1 : direction === 3 ? 1 : 0);
+                        return explored(nx, ny);
+                    })) continue;
                 }
                 const distance = Math.hypot(x - cx, y - cy);
                 const width = feature === "river" ? Number(hydrology.channelWidth?.[index]) || 1 : 0;
                 const around = [index - 1, index + 1, index - W, index + W];
-                const waterNeighbours = feature === "river"
-                    ? around.filter(near => hydrology.water[near]).length
-                    : 0;
-                const channelNeighbours = feature === "river"
-                    ? around.filter(near => hydrology.channel[near]).length
-                    : 0;
-                // A headwater channel is one pixel wide under a closed canopy.
-                // Prefer a wide reach at a river mouth so the live view shows
-                // authored water, not only the hydrology count under trees.
-                // A river mouth becomes open water on screen; prefer an inland
-                // reach inside the settled district, with land on both banks.
+                const waterNeighbours = feature === "river" ? around.filter(near => hydrology.water[near]).length : 0;
+                const channelNeighbours = feature === "river" ? around.filter(near => hydrology.channel[near]).length : 0;
                 const widthPenalty = Math.max(0, width - 1.5) * 4;
+                // A clean reach shows the watercourse, not a confluence or a
+                // road/building deck. Prefer a degree-2 stretch with no road or
+                // completed building in the 3x3 neighbourhood; the drawn-pixel
+                // proof then measures the river, not an occluder at a junction.
+                let roadNear = false;
+                for (let oy = -1; oy <= 1 && !roadNear; oy++) {
+                    for (let ox = -1; ox <= 1; ox++) {
+                        if (getRoadAt(x + ox, y + oy)) { roadNear = true; break; }
+                    }
+                }
+                const buildingNear = (state.entities || []).some(entity => {
+                    if (!entity || entity.dead || typeof entity.isBuilding !== "function" || !entity.isBuilding()) return false;
+                    return Math.hypot((Number(entity.x) || 0) - x, (Number(entity.y) || 0) - y) <= 6;
+                });
+                const cleanPenalty = (channelNeighbours === 2 ? 0 : 300)
+                    + (roadNear ? 700 : 0) + (buildingNear ? 900 : 0);
                 const score = feature === "river"
-                    ? distance + widthPenalty + waterNeighbours * 12 + channelNeighbours * 4 + (distance > 24 ? 1000 : 0)
+                    ? distance * 0.15 + widthPenalty + waterNeighbours * 12 + channelNeighbours * 4 + cleanPenalty
+                        - Math.min(64, componentSize[index]) * 2 + (distance > 64 ? 2000 : 0)
                     : distance;
                 if (!best || score < best.score) best = { x, y, distance, width, waterNeighbours, channelNeighbours, score };
             }
         }
-        if (!best) throw new Error(`the realm has no ${feature} tile`);
-        const zoom = feature === "river" ? 1.6 : 1.35;
-        // Survey the feature through the production reveal rule. The old proof
-        // set the whole explored grid to true, which removed the fog mask by
-        // hand and could hide a real fog or bank defect at the chosen view.
-        revealArea(best.x, best.y, 12);
-        state.zoom = zoom;
-        state.zoomTarget = zoom;
-        state.zoomAnchor = null;
-        state.isPaused = true;
-        state.camera.x = (best.x + 0.5) * CELL * zoom - state.canvas.width / 2;
-        state.camera.y = (best.y + 0.5) * CELL * zoom - state.canvas.height / 2;
-        state.terrainCacheRevision = (Number(state.terrainCacheRevision) || 0) + 1;
+        if (!best) throw new Error(`the realm has no explored ${feature} tile`);
+        const cssWidth = state.canvas.width / (Number(state.renderScale) || 1);
         return {
-            x: best.x, y: best.y, zoom, channelWidth: best.width || 0,
+            x: best.x, y: best.y, feature,
+            // Both values sit on a wheel step from the default 1.0 zoom. A
+            // decimal between two steps makes a real wheel oscillate around an
+            // unreachable target. A 600 px phone needs a wider river reach to
+            // show eight drawn centres; the backing still promotes to 2x.
+            zoom: feature === "river" ? (cssWidth < 800 ? 1.0 : 1.45) : 1.2,
+            channelWidth: best.width || 0,
             waterNeighbours: best.waterNeighbours || 0, channelNeighbours: best.channelNeighbours || 0,
         };
     }, { feature });
+    return navigateToFeature(page, target);
 }
 
 async function riverPixelProof(page, buffer) {
@@ -773,6 +908,54 @@ async function visibleFeatureCount(page, feature) {
     }, { feature });
 }
 
+async function captureWaterViews(page, prefix, { full = true, minRiverSharpness = 2.5 } = {}) {
+    const coastFocus = await focusFeature(page, "coast");
+    await settle(page);
+    const coastVisible = await visibleFeatureCount(page, "coast");
+    assert.ok(coastVisible.edges >= 2, `${prefix}: coastal view shows no land/sea edge: ${JSON.stringify(coastVisible)}`);
+    const coastCapture = await snapshot(page, `${prefix}-coastal`, { full });
+    const coastTerrain = await page.locator("#terrain-canvas").screenshot({ type: "png", animations: "disabled" });
+    const coastRepetition = await paleGlyphLattice(page, coastTerrain);
+    assert.ok(coastRepetition.real.latticePads <= coastRepetition.threshold,
+        `${prefix}: coastal terrain repeats pale glyphs on one tile phase: ${JSON.stringify(coastRepetition)}`);
+    assert.ok(coastRepetition.negative.latticePads >= coastRepetition.negative.tileCount * 0.4
+        && coastRepetition.real.latticePads < coastRepetition.negative.latticePads * 0.2,
+        `${prefix}: the tile-period checker must flag the old pale-pad lattice: ${JSON.stringify(coastRepetition)}`);
+
+    const riverFocus = await focusFeature(page, "river");
+    await settle(page);
+    const riverVisible = await visibleFeatureCount(page, "river");
+    assert.ok(riverVisible.count >= 1, `${prefix}: river view shows no channel: ${JSON.stringify(riverVisible)}`);
+    const riverCapture = await snapshot(page, `${prefix}-river`, { full });
+    assert.ok(riverCapture.sharpness >= minRiverSharpness,
+        `${prefix}: river view must show crisp banks, not a stretched frontier crop: ${JSON.stringify(riverCapture)}`);
+    const riverTerrain = await page.locator("#terrain-canvas").screenshot({ type: "png", animations: "disabled" });
+    const riverPixels = await riverDrawnPixelProof(page, null, riverTerrain);
+    assert.ok(riverPixels.chainSize >= 8 && riverPixels.samples >= 8,
+        `${prefix}: the drawn river reach is too short to judge: ${JSON.stringify(riverPixels)}`);
+    assert.ok(riverPixels.centreWaterRatio >= 0.9,
+        `${prefix}: the drawn centreline is not continuous water: ${JSON.stringify(riverPixels)}`);
+    assert.ok(riverPixels.consecutivePairs >= 6 && riverPixels.consecutiveCoverage >= 0.85,
+        `${prefix}: consecutive drawn centreline samples are not covered: ${JSON.stringify(riverPixels)}`);
+    assert.ok(riverPixels.leftBankRatio >= 0.7 && riverPixels.rightBankRatio >= 0.7,
+        `${prefix}: both drawn banks are not present: ${JSON.stringify(riverPixels)}`);
+    assert.ok(riverPixels.leftBankLongestRun >= 4 && riverPixels.rightBankLongestRun >= 4,
+        `${prefix}: neither drawn bank forms a continuous shore run: ${JSON.stringify(riverPixels)}`);
+    assert.ok(riverPixels.medianLeftBankPx >= 1 && riverPixels.medianLeftBankPx <= 6
+        && riverPixels.medianRightBankPx >= 1 && riverPixels.medianRightBankPx <= 6,
+        `${prefix}: the bank sample does not land on the bank stroke: ${JSON.stringify(riverPixels)}`);
+    const riverRepetition = await paleGlyphLattice(page, riverTerrain);
+    assert.ok(riverRepetition.real.latticePads <= riverRepetition.threshold,
+        `${prefix}: river terrain repeats pale glyphs on one tile phase: ${JSON.stringify(riverRepetition)}`);
+    assert.ok(riverRepetition.negative.latticePads >= riverRepetition.negative.tileCount * 0.4
+        && riverRepetition.real.latticePads < riverRepetition.negative.latticePads * 0.2,
+        `${prefix}: the tile-period checker must flag the old pale-pad lattice: ${JSON.stringify(riverRepetition)}`);
+    return {
+        coastFocus, coastVisible, coastCapture, coastRepetition,
+        riverFocus, riverVisible, riverCapture, riverPixels, riverRepetition,
+    };
+}
+
 const probe = await checkBrowser();
 if (!probe.ok) {
     printBrowserHelp(probe.error);
@@ -896,38 +1079,64 @@ try {
         shape: "coastal", climate: "coastal", renderScale: 1,
         sliders: { "world-water": 64, "world-coastline": 84, "world-rivers": 92 },
     });
-    const coastFocus = await focusFeature(coast, "coast");
-    await settle(coast);
-    const coastVisible = await visibleFeatureCount(coast, "coast");
-    assert.ok(coastVisible.edges >= 2, `coastal view shows no land/sea edge: ${JSON.stringify(coastVisible)}`);
-    const coastCapture = await snapshot(coast, "live-coastal");
+    // Full desktop 1440x900 player viewport, not a map crop, with the drawn
+    // water proof over the real flow chain and the tile-period glyph check.
+    const coastal = await captureWaterViews(coast, "live", { full: true });
+    await coastContext.close();
 
-    // The coast realm has the same live hydrology grid. Keep the river view
-    // inside the settled coastal region: the nearest channel there is also a
-    // district the player can pan to, instead of a raw far-frontier crop.
-    const riverFocus = await focusFeature(coast, "river");
-    await settle(coast);
-    const riverVisible = await visibleFeatureCount(coast, "river");
-    assert.ok(riverVisible.count >= 1, `river view shows no channel: ${JSON.stringify(riverVisible)}`);
-    const riverCapture = await snapshot(coast, "live-river");
-    assert.ok(riverCapture.sharpness >= 2.5,
-        `river view must show crisp banks, not a stretched frontier crop: ${JSON.stringify(riverCapture)}`);
-    const riverBuffer = await coast.locator("#canvas-wrapper").screenshot({ type: "png", animations: "disabled" });
-    const riverPixels = await riverPixelProof(coast, riverBuffer);
-    // Prove the drawn river, not only the hydrology array: the connected reach
-    // must stay visibly wet across its whole visible length, and the sampled
-    // land on both sides must stay dry. A blue channel count alone could pass
-    // over a tiled canopy or a broken bank.
-    assert.ok(riverPixels.componentSize >= 5,
-        `river view must contain one contiguous channel reach: ${JSON.stringify(riverPixels)}`);
-    assert.ok(riverPixels.sampled >= 5 && riverPixels.maxGapCells <= 4.5,
-        `river samples must follow the flow without gaps: ${JSON.stringify(riverPixels)}`);
-    assert.ok(riverPixels.centerWaterRatio >= 0.7,
-        `the river centreline must read as water: ${JSON.stringify(riverPixels)}`);
-    assert.ok(riverPixels.bankPairs >= 4,
-        `the river view must expose both banks: ${JSON.stringify(riverPixels)}`);
-    assert.ok(riverPixels.leftBankLandRatio >= 0.6 && riverPixels.rightBankLandRatio >= 0.6,
-        `both river banks must read as land: ${JSON.stringify(riverPixels)}`);
+    // Repeat the drawn-pixel and glyph checks on other seeds. One centre tile
+    // or one realm cannot show a tile-phase repetition defect is gone.
+    const waterSeeds = [7, 99];
+    const seedProofs = [];
+    for (const seed of waterSeeds) {
+        const seedContext = await browser.newContext({
+            viewport: DESKTOP, deviceScaleFactor: 1, reducedMotion: "reduce",
+        });
+        const seedPage = await seedContext.newPage();
+        seedPage.__base = base;
+        seedPage.on("pageerror", error => pageErrors.push(`seed-${seed}: ` + error.message));
+        seedPage.on("console", message => {
+            if (message.type() === "error") pageErrors.push(`seed-${seed} console: ` + message.text());
+        });
+        const scene = await startRealm(seedPage, {
+            seed, shape: "coastal", climate: "coastal", renderScale: 1,
+            sliders: { "world-water": 64, "world-coastline": 84, "world-rivers": 92 },
+        });
+        const proof = await captureWaterViews(seedPage, `water-seed-${seed}`, { full: false });
+        seedProofs.push({ seed, scene, ...proof });
+        await seedContext.close();
+    }
+
+    // The 600x900 CSS DPR 2 profile under the same 4x CPU throttle: the whole
+    // phone viewport must show the coast and river with no event card over the
+    // water, and the promoted rest raster is what gets measured.
+    const phoneWaterContext = await browser.newContext({
+        viewport: PHONE, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
+        reducedMotion: "reduce",
+    });
+    const phoneWater = await phoneWaterContext.newPage();
+    phoneWater.__base = base;
+    phoneWater.on("pageerror", error => pageErrors.push("phone water: " + error.message));
+    phoneWater.on("console", message => {
+        if (message.type() === "error") pageErrors.push("phone water console: " + message.text());
+    });
+    const phoneWaterClient = await phoneWaterContext.newCDPSession(phoneWater);
+    if (CPU_THROTTLE > 0) await phoneWaterClient.send("Emulation.setCPUThrottlingRate", { rate: CPU_THROTTLE });
+    const phoneWaterScene = await startRealm(phoneWater, {
+        shape: "coastal", climate: "coastal", renderScale: 0.7,
+        sliders: { "world-water": 64, "world-coastline": 84, "world-rivers": 92 },
+    });
+    const phoneWaterMetrics = await viewportMetrics(phoneWater);
+    assert.equal(phoneWaterMetrics.dpr, 2);
+    assert.ok(Math.abs(phoneWaterMetrics.renderScale - 2) < 0.01,
+        `the phone water still must be a full DPR 2 rest raster: ${JSON.stringify(phoneWaterMetrics)}`);
+    // The clean rural reach has fewer high-contrast edges than the settlement
+    // view, so its whole-frame local-contrast score is lower even when the
+    // 1200x1116 backing and bank strokes are exact. The same-page low-vs-sharp
+    // zoom set above carries the density claim; this floor only rejects a
+    // stretched or downsampled phone crop.
+    const phoneWaterProof = await captureWaterViews(phoneWater, "phone-dpr2-lowend-live", { full: true, minRiverSharpness: 2.0 });
+    await phoneWaterContext.close();
 
     assert.deepEqual(pageErrors, [], "the proof must not raise page errors");
     report = {
@@ -945,8 +1154,24 @@ try {
         desktop: { scene: desktopScene, metrics: desktopMetrics, captures: desktopCaptures, resize: desktopResize },
         phone: { scene: phoneScene, metrics: phoneMetrics, captures: phoneCaptures, resize: phoneResize },
         phoneSharp: { scene: sharpScene, metrics: sharpMetrics, captures: sharpCaptures },
-        coastal: { scene: coastScene, focus: coastFocus, visible: coastVisible, capture: coastCapture },
-        river: { scene: coastScene, focus: riverFocus, visible: riverVisible, capture: riverCapture, pixels: riverPixels },
+        coastal: {
+            scene: coastScene, focus: coastal.coastFocus, visible: coastal.coastVisible,
+            capture: coastal.coastCapture, repetition: coastal.coastRepetition,
+            riverFocus: coastal.riverFocus, riverVisible: coastal.riverVisible,
+            riverTerrainCapture: coastal.riverTerrainCapture,
+            riverCapture: coastal.riverCapture, riverPixels: coastal.riverPixels,
+            riverRepetition: coastal.riverRepetition,
+        },
+        waterSeeds: seedProofs.map(proof => ({
+            seed: proof.seed, scene: proof.scene,
+            coast: { focus: proof.coastFocus, visible: proof.coastVisible, capture: proof.coastCapture, repetition: proof.coastRepetition },
+            river: { focus: proof.riverFocus, visible: proof.riverVisible, capture: proof.riverCapture, pixels: proof.riverPixels, repetition: proof.riverRepetition },
+        })),
+        phoneWater: {
+            scene: phoneWaterScene, metrics: phoneWaterMetrics,
+            coast: { focus: phoneWaterProof.coastFocus, visible: phoneWaterProof.coastVisible, capture: phoneWaterProof.coastCapture, repetition: phoneWaterProof.coastRepetition },
+            river: { focus: phoneWaterProof.riverFocus, visible: phoneWaterProof.riverVisible, capture: phoneWaterProof.riverCapture, pixels: phoneWaterProof.riverPixels, repetition: phoneWaterProof.riverRepetition },
+        },
         pageErrors,
     };
     await writeFile(join(OUT, "proof.json"), JSON.stringify(report, null, 2) + "\n");
@@ -955,8 +1180,10 @@ try {
         desktopCanvas: desktopMetrics.canvas, phoneCanvas: phoneMetrics.canvas,
         phoneRenderScale: phoneMetrics.renderScale, sharpPhoneRenderScale: sharpMetrics.renderScale,
         desktopCaptures: desktopCaptures.length, phoneCaptures: phoneCaptures.length,
-        coastEdges: coastVisible.edges, riverChannels: riverVisible.count,
-        riverPixels,
+        coastEdges: coastal.coastVisible.edges, riverChannels: coastal.riverVisible.count,
+        riverPixels: coastal.riverPixels,
+        extraSeeds: seedProofs.map(proof => ({ seed: proof.seed, riverPixels: proof.riverPixels, coastRepeat: proof.coastRepetition.real.latticePads, riverRepeat: proof.riverRepetition.real.latticePads })),
+        phoneWater: { renderScale: phoneWaterMetrics.renderScale, pixels: phoneWaterProof.riverPixels },
     }));
 } finally {
     await browser.close().catch(() => {});
