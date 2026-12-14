@@ -181,6 +181,10 @@ for (const runtimePath of [
         if (gateUses < 3) {
             throw new Error(`Runtime ${runtimePath} has ${gateUses} waterDetailVisibleAt() uses; expected the helper and both painters`);
         }
+        const thresholdCopies = packaged.match(/\bconst\s+cssZoom\b/g)?.length || 0;
+        if (thresholdCopies !== 1) {
+            throw new Error(`Runtime ${runtimePath} has ${thresholdCopies} cssZoom declarations; the shared helper must own the only threshold`);
+        }
     }
 }
 
