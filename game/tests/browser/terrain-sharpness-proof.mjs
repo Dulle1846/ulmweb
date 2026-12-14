@@ -943,7 +943,10 @@ async function captureWaterViews(page, prefix, { full = true, minRiverSharpness 
     // can see the same marks a player sees after the lattice removal.
     let coastCloseCapture = null;
     if (full) {
-        await navigateToFeature(page, { ...coastFocus, zoom: 4.8 });
+        // The fifth shipped zoom preset is the close-reading view. A raw 4.8
+        // wheel target is not a reachable multiplier step, so use the same
+        // preset control a player uses rather than forcing a synthetic zoom.
+        await applyPreset(page, 4);
         await settle(page);
         coastCloseCapture = await snapshot(page, `${prefix}-coastal-close`, { full: true });
     }
