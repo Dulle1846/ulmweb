@@ -89,10 +89,10 @@ test("the real coast painter draws reefs, sandbanks and ice at far cell size", (
         "three reef ellipses and two ice ellipses must reach the canvas");
     assert.equal(operations.filter(op => op[0] === "fill").length, 5,
         "reef and ice marks must be filled");
-    assert.equal(operations.filter(op => op[0] === "quadratic").length, 1,
-        "the sandbank ridge must reach the canvas");
-    assert.equal(operations.filter(op => op[0] === "stroke").length, 1,
-        "the sandbank stroke must be painted");
+    assert.equal(operations.filter(op => op[0] === "quadratic").length, 2,
+        "the sandbank ridge and its under-edge must reach the canvas");
+    assert.equal(operations.filter(op => op[0] === "stroke").length, 7,
+        "three reef outlines, two sandbank strokes and two ice rims must be painted");
 });
 
 test("coast ecology is sparse instead of one stamp on every tile", () => {
