@@ -702,10 +702,19 @@ weakened.
 
 The proof-only capture commit **`01b9e28f`** then passed its first-attempt
 Game Browser E2E matrix in run **`49289834861`**, including the low-end guard,
-the drawn-water proof and Chromium. A following wording-only head,
-**`94f3d07d`**, changes only this record and the summary; its first low-end
-attempt met a 30 Hz runner floor at **33.3 ms** p95 with **0** long tasks and
-**7.519%** over 33 ms, but without a runtime change. The release does not
-weaken or average that gate. Production certifies the green first-attempt
-matrix at `01b9e28f`, whose runtime is the same `b6b4a95a` tree as the live
-proof.
+the drawn-water proof and Chromium. A wording-only head, **`94f3d07d`**, hit a
+30 Hz runner floor at **33.3 ms** p95 with **0** long tasks and **7.519%** over
+33 ms, without a runtime change. The release does not weaken or average that
+gate.
+
+The final guard head **`1b8c552b`** adds `landWithinTiles` to the packaged dead
+helper rejection and passed its own first-attempt matrix in run
+**`49297476807`**: quiet loaded advanced realm **710** frames, median **16.7 ms**,
+p95 **16.8 ms**, **1.127%** over 33 ms, **0.141%** over 50 ms and **0** long
+tasks; open trade panel **174** frames, p95 **16.8 ms**, **0** long tasks. The
+low-end, drawn-water and Chromium jobs are green. Deploy run **`49297476960`**
+passed the full suite (**2,134/2,134**), the evidence gate, the runtime build and
+both package boundaries, and mirror Pages run **`49300344861`** is green. Both
+`/version.json` endpoints serve version **3.119.7** and
+**`1b8c552b138be3d026ea36d2b6570e9ee5353f5f`**; its runtime is the same
+`b6b4a95a` tree as the live proof.
