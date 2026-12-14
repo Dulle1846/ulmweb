@@ -227,8 +227,8 @@ The same rule sizes `state.canvas` and `state.terrainCanvasEl`, so rivers,
 fields, units, buildings and text share one backing scale. The promoted
 low-end still is **1200x1116** over **599x558** CSS pixels at DPR 2: an
 effective scale of **2.00**, equal to the 100% path. Its terrain raster scored
-**4.68 / 2.92 / 4.91 / 3.12** (default, zoomed in, zoomed out, panned) against
-**4.68 / 2.92 / 4.91 / 3.12** for the same four scenes after switching the
+**4.26 / 2.92 / 4.05 / 2.93** (default, zoomed in, zoomed out, panned) against
+**4.18 / 2.92 / 4.05 / 2.94** for the same four scenes after switching the
 same page to 100% with the visible Settings control. A resize preserves
 the last complete terrain raster in a sibling canvas, hides the cleared terrain
 layer, builds the new detail offscreen and swaps it in whole; the tabletop plate
@@ -246,9 +246,21 @@ zoom controls at 1440 × 900 DPR 1 and at 600 × 900 DPR 2 with a 4× CPU thrott
 It captures default, zoomed-in, zoomed-out and panned stills, a live coastal
 view and a live river view; measures dark share and local sharpness; resizes
 each viewport and zooms before the rebuild settles; and checks that no frame
-shows the dark cold-build fill or a plate over the preserved ground. The Water
-survey remains the authority for flood and drainage reading; the Terrain layer
-also paints the hydrology reach graph below roads and entities.
+shows the dark cold-build fill or a plate over the preserved ground.
+
+`drawRiverNetwork` in `renderer.js` is the only owner of channel geometry. The
+per-cell channel stamping was removed from `paintWaterHydrology`. The Terrain
+layer draws the river before roads and the Water layer draws it after the wash,
+so one smoothed ribbon supplies both views. It is stroked as a dark bank, a
+rim and the water surface; bridges and fords draw above it. The live proof reads
+the canvas bitmap rather than the page screenshot, excludes buildings and roads
+as occluders, and requires centreline water, bank land on both sides and
+adjacent-pair continuity over three seeds. On both hosts the main reach kept
+**32** samples, centre water **1.0**, coverage **1.0** and bank runs **7/7**;
+the phone reach kept **37** samples with **9/9** bank runs at the full 2.00 rest
+scale. Far-zoom pale canopy and water pads are replaced by crescents, scours
+and short foam arcs, and the tile-period detector found **2** paired pads
+against **204** in its synthetic negative fixture.
 
 ### Low-end budget with the device backing
 

@@ -454,95 +454,77 @@ stalls still miss the 50 ms line, so the three-run normal E2E acceptance is
 The old-bake guard `npm run test:frontier-legacy` still exits red with a
 pending visible chunk, as required.
 
-### Live terrain sharpness and rest promotion
+### River single owner and drawn-water proof (3.119.6)
 
-The served tree `17dbde20` was measured on both live hosts with
-`node tests/browser/terrain-sharpness-proof.mjs`, using
-`TERRAIN_SHARPNESS_BASE_URL` and
-`EXPECTED_COMMIT=17dbde20305a36d2dd21614978dff7f679a8f3ce`. Both runs returned
-`ok: true` with no page errors. The shipped-code runtime commit is
-`5c540cea`; `17dbde20` adds only the generated audit and summary.
+The 3.119.6 tree has one owner for river geometry. `paintWaterHydrology` no
+longer stamps channel shapes. `drawRiverNetwork` in `renderer.js` owns every
+reach and runs on the Terrain layer before roads and on the Water layer after
+the wash. Each reach is one smoothed ribbon stroked three times: dark bank
+`#182e21` at `waterWidth + max(6, tile * 0.12)`, rim `#35543a`, then water
+`#5fb4bf` at `waterWidth`. Bridges and fords still draw above it.
 
-- Desktop at 1440x900, DPR 1, render scale 1: canvas and terrain backing
-  **992x730** over CSS **991x730.4** on both hosts.
-- Low-end phone at 600x900, DPR 2, 4x CPU, saved render scale 70%: the
-  interaction raster is 0.98, while the settled, paused view is **1200x1116**
-  over CSS **599x558**, effective scale **2.00**. The proof waits for the
-  promoted raster; it does not sample the interaction frame.
-- Same-page sharpness at 100%: canonical low-end **4.63 / 2.92 / 4.91 /
-  3.11** against sharp **4.63 / 2.92 / 4.91 / 3.11**; mirror low-end
-  **4.62 / 2.93 / 4.89 / 3.16** against sharp **4.77 / 2.93 / 4.89 /
-  3.16**. Every view is at or above 90% of the sharp path, and the canonical
-  four scenes are identical.
-- A viewport resize followed by zoom kept the old ground over the stage while
-  the new raster rebuilt. The canonical run held it for **93** desktop and
-  **27** phone frames; the mirror held **35** and **5**. Early, middle and
-  settled stills had dark shares **0.047/0.047/0.047** desktop and
-  **0.061/0.061/0.061** phone on both hosts. The preserved ground released to
-  a visible terrain layer, with no tabletop plate over it.
-- Live coast: **18** land/sea edges, sharpness **3.88**. Live river: **23**
-  channels, sharpness **2.84**. The river proof measured one contiguous
-  **18-cell** reach: centre water **0.722**, left and right bank land
-  **0.889** each, maximum sample gap **4.1** cells. The coast and river
-  captures were identical in geometry on both hosts.
+The pale far-zoom pads that formed a lattice were replaced at their sources:
+dune ellipses became crescents, sand pads became short scours, marsh ponds are
+sparse and uneven, foam is short arcs, and the coast tree has a multi-lobe
+crown. Canopy shade and scatter run only at zoom 2 or above; lower zooms use the
+small-mottle pass instead.
 
-Canonical captures and JSON:
-`artifacts/player-session-final/terrain-sharpness-17dbde20/proof.json` and the
-PNGs in that directory. Mirror captures and JSON:
-`artifacts/player-session-final/terrain-sharpness-mirror-17dbde20/proof.json`
-and the PNGs in that directory. Every capture names host
-`kings-and-cards.pages.dev` or `dulle1846.github.io/ulmweb` and commit
-`17dbde20` in its proof. Desktop stills are full 1440x900 player views. Resize
-stills are map crops named `desktop-resize-dark-*` and
-`phone-dpr2-lowend-resize-dark-*`, so the two viewports do not overwrite each
-other.
+The runtime commit is `9cd840c3`. Commit `2bf378b4` regenerates the audit and
+`be066ddb` updates the evidence index. Both hosts served version `3.119.6` and
+commit `be066ddb` from `/version.json` before the captures began. Push gate
+run `49209947704`, Game Browser E2E run `49209948923`, canonical deploy run
+`49209948987` and mirror deploy run `49211290874` are green. The E2E run's
+low-end guard, "Drawn river, bank and tile-repetition proof" job and Chromium
+gameplay job all succeeded.
 
-The six low-end player sessions in this index remain measured on app commit
-`b40704affaf2324396acd9a1f34769e3a7ac2840`; they cover the interactive phone
-session and are not repointed to the new tree. The new rest window was measured
-separately with `tests/browser/low-end-player-session.mjs` at DPR 2 and 4x CPU
-on the live canonical host: **120 frames**, p95 **16.8 ms**, **1** long task
-(51 ms), max frame **33.4 ms**. Its JSON is
-`artifacts/player-session-final/low-end-rest-17dbde20/explore-window.json`. The
-local terrain proof on
-the measured app also recorded exact parity, **4.68 / 2.92 / 4.91 / 3.12** on
-both the low-end and 100% paths. The low-end deploy gate is green in job
-`151215451944` of run `49156579768`. The Game Browser E2E run `49156579768`,
-the canonical deploy run `49156579787` and mirror deploy run `49158321569`
-(attempt 2, after a zero-byte mirror asset was repaired by redeploy) are green
-on `17dbde20`. Both hosts returned `17dbde20` from `/version.json` before the
-captures began.
+The live proof ran `tests/browser/terrain-sharpness-proof.mjs` against both
+hosts with `EXPECTED_COMMIT=be066ddb427663e5039d29a4b03e4d038d95eab1`.
+Navigation uses real wheel zooms and mouse drags only; it does not pause the
+view or call `revealArea`. The run covers three seeds and a long clean reach,
+excludes buildings and roads as occluders, and reads `#canvas.toDataURL()` so
+DOM panels cannot count as water. Both hosts returned `ok: true` with no page
+errors.
 
-The measured app commit is `17dbde20`; it produced the captures and the rest
-session above. The final runtime commit is `58a8bc5f`: its only game-code
-difference from the measured app is that rest promotion no longer reveals fog.
-The renderer and every captured pixel are unchanged, and the proof reveals its
-focus through `revealArea` itself, so removing the rest-time reveal does not
-alter the proof scenes. The capture evidence commit is `09857d88`. The first-attempt release gate is
-`80d38c3d`; it raises the slow-runner landmark settle window to 180 s and starts
-the moving-map strip inside explored ground. The deploy wait `de9cb999` gives
-that gate 30 minutes on a shared runner. Neither commit changes game code. The
-final gate, deploy and mirror runs are `49173617110`, `49175564616` and
-`49176311847`. The docs release commit is the commit that contains this
-paragraph, and it is the final production head. The canonical and
-mirror capture directories are new, so no earlier still was overwritten or
-repointed. The release also adds repository-root `artifacts/**` to the push
-gate, so a proof-only commit runs the browser matrix and is certified at the
-SHA that contains its captures.
+- Desktop at 1440x900, DPR 1: canvas and terrain backing **992x730** over CSS
+  **991x730.4** on both hosts. Sharpness was **5.03 / 4.51 / 4.48 / 4.25**.
+- Low-end phone at 600x900, DPR 2, 4x CPU: the settled paused still is
+  **1200x1116** over CSS **599x558**, effective scale **2.00**. Low-end
+  sharpness **4.26 / 2.92 / 4.05 / 2.93** is at or above 90% of the same-page
+  sharp path **4.18 / 2.92 / 4.05 / 2.94**.
+- The main river reach has **32** drawn samples in one chain, **22** adjacent
+  pairs, centre water **1.0**, consecutive coverage **1.0**, left/right bank
+  land **1.0/1.0**, bank runs **7/7**, median bank width **2 px**, water width
+  **13 px**, longest sample gap **99.2 px** and cell image **70 px**.
+- Seed 7 measured **21** samples, centre **1.0**, coverage **1.0**, banks
+  **1.0/1.0**, runs **4/4**, with **6** building occluders excluded. Seed 99
+  measured **29** samples, centre **1.0**, coverage **1.0**, banks
+  **1.0/0.909**, runs **4/4**, with **7** building occluders excluded and two
+  reported right-bank nulls at high-degree junctions.
+- Phone water measured **37** samples, centre **1.0**, coverage **1.0**, banks
+  **1.0/1.0**, runs **9/9**, median bank **2 px**, water width **13 px** and cell
+  image **98 px**. The reach is not a centre tile: every sample is used.
+- The live coast has **18** land/sea edges. The tile-period detector found **2**
+  paired pale pads against **204** in its synthetic negative fixture, below the
+  **14.28** repetition threshold; the river detector found **2** against a
+  **9.8** threshold. This is a measured absence, not a crop.
 
-#### Low-end speed and sharpness
+Canonical JSON and full player captures:
+`artifacts/player-session-final/terrain-sharpness-be066ddb/proof.json` and the
+PNGs beside it. Mirror JSON and captures:
+`artifacts/player-session-final/terrain-sharpness-mirror-be066ddb/proof.json`
+and the PNGs beside it. The captures are full 1440x900 and 600x900 views, not
+crops. Each proof names its host and commit.
 
-At 600x900 CSS pixels, DPR 2 and 4x CPU, the saved 70% low-end setting renders
-an interaction raster at 0.98 effective scale: 588x547 backing pixels over
-599x558 CSS pixels. This keeps the published 55 ms / 50-task budget while the
-player drags, zooms or resizes. When the paused view has been still for 700 ms
-(or a live view for 3 min), the loop promotes the still to **1200x1116 over
-599x558**, effective scale **2.00**, without changing the saved setting. Any
-real move demotes it to the interaction raster again. Promotion changes the
-backing density only: it never reveals fog or changes exploration state. The
-live window stays outside the 12 s quiet performance gate, so promotion cannot
-add a long task to a measured quiet window. The promoted still was measured in
-`tests/browser/low-end-player-session.mjs`: **120 frames**, p95 **16.8 ms**,
-**1** long task (51 ms), over the same 4x CPU profile. The 100% path remains
-1200x1116 at 2x; a low-end player who chooses it gets that scale while moving
-too.
+The six low-end player sessions in this index stay measured on app commit
+`b40704affaf2324396acd9a1f34769e3a7ac2840`, so `sameRuntime` remains true for
+those sessions. The 3.119.6 tree passed the first-attempt low-end frame and
+long-task guard in E2E run `49209948923`; it keeps the published 55 ms p95 and
+50-long-task ceilings. The six long sessions were not rerun on the docs commit,
+and this document does not claim new 3.119.6 session frame numbers. The live
+terrain proof waits for the promoted rest raster (`restSharpSettled`) and
+asserts the 2.00 backing; promotion changes resolution only and never reveals
+fog. No paused-view `revealArea` is used by the proof or by promotion.
+
+The capture tree is `be066ddb`. A later docs-only commit may carry this
+paragraph and the captures; it changes no runtime module, and both hosts are
+checked against `/version.json` after its deploy.
