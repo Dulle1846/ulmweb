@@ -334,7 +334,11 @@ jobs:
           # A competing Git deployment used to become visible a few seconds
           # after the direct upload. Hold the marker briefly so the deploy job
           # fails instead of certifying a race that has already overwritten it.
-          for attempt in 1 2 3; do
+          # Give an edge that is still serving the previous marker time to catch
+          # up: a real overwrite keeps the wrong commit for far longer than a
+          # stale object, so a mismatch is retried instead of failing at once.
+          stable=0
+          for attempt in $(seq 1 8); do
             sleep 10
             curl --fail --silent --show-error --location --max-time 20 --retry 3 --retry-delay 5 \
               "https://kings-and-cards.pages.dev/version.json?stability=$attempt&t=$(date +%s)" \
@@ -344,7 +348,14 @@ jobs:
               const expected = process.env.GITHUB_SHA;
               const marker = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
               if (marker.commit !== expected) throw new Error(`stability check: commit ${marker.commit} != ${expected}`);
-              console.log(`Stability check ${process.argv[2]}/3: ${marker.commit}`);
-            ' "$marker" "$attempt"
+              console.log(`Stability check ${process.argv[2]}/8: ${marker.commit}`);
+            ' "$marker" "$attempt" 2>/dev/null && { stable=1; break; }
+            echo "Marker not stable yet (attempt $attempt/8); waiting for the edge to catch up."
           done
+          if [ "$stable" -ne 1 ]; then
+            echo "::error::Production stopped serving commit $GITHUB_SHA after the receipt verified."
+            head -c 400 "$marker" || true
+            echo
+            exit 1
+          fi
           echo "Production URL, version marker and deployment receipt verified: https://kings-and-cards.pages.dev/"
