@@ -420,11 +420,12 @@ above 0.80.
 
 The deploy record is in `artifacts/player-session-final/summary.json`; both
 `/version.json` endpoints must report the same hash before the release is done.
-The evidence commit is **2de5e90**; the live release SHA is published by
-`/version.json`. The release record adds the regenerated audit files, the
-evidence index fields and this document. It does not change runtime behaviour,
-the six measured runs or the rare/geography proofs. The shipped runtime module
-names both the evidence commit and the live release commit.
+The evidence commit is the commit that carries this paragraph and the two
+`terrain-sharpness-be066ddb` capture directories; the live release SHA is
+published by `/version.json`. The runtime is `9cd840c3`; `2bf378b4` regenerates
+the audit and `be066ddb` is the measured docs/index tree. The release record
+does not change runtime behaviour, the six measured runs or the
+rare/geography proofs.
 
 ### Frontier pan/zoom guard (3.119.5)
 
