@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-14T04:25:57.679Z",
+  "generatedAt": "2026-12-14T05:32:53.329Z",
   "runtimeCommit": "b40704affaf2324396acd9a1f34769e3a7ac2840",
   "measuredAppCommit": "b40704affaf2324396acd9a1f34769e3a7ac2840",
-  "evidenceCommit": "9cd840c36d8ab78ead8d95fea5087c920ddf94ad",
+  "evidenceCommit": "147e75f5c04687a5e45cc4222ee9bab6156c0f19",
   "sameRuntime": true,
   "baseUrl": "local-source-server",
   "viewport": {
@@ -282,7 +282,7 @@
       "consoleErrors": []
     }
   ],
-  "auditRecordCommit": "9cd840c36d8ab78ead8d95fea5087c920ddf94ad",
+  "auditRecordCommit": "147e75f5c04687a5e45cc4222ee9bab6156c0f19",
   "audit": {
     "generatedAt": "2026-12-13T19:58:11.382Z",
     "spec": {
@@ -290,11 +290,11 @@
       "implemented": 1886,
       "open": 0,
       "sections": 53,
-      "sourceHash": "70381b7593c82d385fe2ffb3ac01355d67968f571cb6a44c0dd1cf8c59fd98be",
-      "evidenceCommit": "9cd840c36d8ab78ead8d95fea5087c920ddf94ad",
+      "sourceHash": "1c23ad52fe34f7501592b2da904bd0918e3988274784300443da9ec2f92e00e1",
+      "evidenceCommit": "147e75f5c04687a5e45cc4222ee9bab6156c0f19",
       "sourceState": "committed-tree",
       "result": "pass",
-      "generatedAt": "2026-12-14T04:05:45.408Z"
+      "generatedAt": "2026-12-14T06:36:24.407Z"
     },
     "evidenceGate": {
       "runs": 6,
@@ -314,17 +314,18 @@
     }
   },
   "liveTerrainProof": {
-    "measuredHostCommit": "be066ddb427663e5039d29a4b03e4d038d95eab1",
+    "measuredHostCommit": "ab2f231d8132b7ddb6b8855f87f197fe86a7d46b",
     "servedVersion": "3.119.6",
     "runtimeCommit": "9cd840c36d8ab78ead8d95fea5087c920ddf94ad",
     "auditCommit": "2bf378b4",
-    "measuredAt": "2026-12-14T04:25:57.679Z",
+    "measuredAt": "2026-12-14T05:32:53.329Z",
+    "evidenceCommit": "the commit that carries this summary and both ab2f231d capture directories",
     "canonical": {
       "host": "https://kings-and-cards.pages.dev",
-      "proof": "artifacts/player-session-final/terrain-sharpness-be066ddb/proof.json",
-      "captures": "artifacts/player-session-final/terrain-sharpness-be066ddb/",
+      "proof": "artifacts/player-session-final/terrain-sharpness-ab2f231d/proof.json",
+      "captures": "artifacts/player-session-final/terrain-sharpness-ab2f231d/",
       "ok": true,
-      "commit": "be066ddb427663e5039d29a4b03e4d038d95eab1",
+      "commit": "ab2f231d8132b7ddb6b8855f87f197fe86a7d46b",
       "viewport": {
         "desktop": {
           "width": 1440,
@@ -361,19 +362,19 @@
       },
       "phoneRenderScale": 2,
       "desktopSharpness": [
-        5.03,
-        4.51,
-        4.48,
+        5,
+        4.4,
+        9.06,
         4.25
       ],
       "phoneLowEndSharpness": [
-        4.26,
+        4.19,
         2.92,
         4.05,
-        2.93
+        2.94
       ],
       "phoneSharpSharpness": [
-        4.18,
+        4.19,
         2.92,
         4.05,
         2.94
@@ -440,14 +441,70 @@
         "maxConsecutiveGapPx": 139.8,
         "cellImagePx": 98
       },
+      "knowledge": {
+        "atRest": {
+          "exploredRevision": 2,
+          "exploredTiles": 3725,
+          "frontierExplored": 0
+        },
+        "afterViews": {
+          "exploredRevision": 2,
+          "exploredTiles": 3725,
+          "frontierExplored": 0
+        },
+        "onSharp": {
+          "exploredRevision": 2,
+          "exploredTiles": 3725,
+          "frontierExplored": 0
+        },
+        "beforePromotion": {
+          "exploredRevision": 2,
+          "exploredTiles": 3725,
+          "frontierExplored": 0
+        },
+        "afterPromotion": {
+          "exploredRevision": 2,
+          "exploredTiles": 3725,
+          "frontierExplored": 0
+        },
+        "promotedMetrics": {
+          "dpr": 2,
+          "renderScale": 2,
+          "zoom": 1.9000000000000001,
+          "canvas": {
+            "backing": [
+              1200,
+              1116
+            ],
+            "css": [
+              599,
+              558
+            ]
+          },
+          "terrain": {
+            "backing": [
+              1200,
+              1116
+            ],
+            "css": [
+              599,
+              558
+            ]
+          },
+          "fallback": false,
+          "terrainVisible": true,
+          "restSharp": true,
+          "restSharpSettled": true
+        }
+      },
       "pageErrors": []
     },
     "mirror": {
       "host": "https://dulle1846.github.io/ulmweb",
-      "proof": "artifacts/player-session-final/terrain-sharpness-mirror-be066ddb/proof.json",
-      "captures": "artifacts/player-session-final/terrain-sharpness-mirror-be066ddb/",
+      "proof": "artifacts/player-session-final/terrain-sharpness-mirror-ab2f231d/proof.json",
+      "captures": "artifacts/player-session-final/terrain-sharpness-mirror-ab2f231d/",
       "ok": true,
-      "commit": "be066ddb427663e5039d29a4b03e4d038d95eab1",
+      "commit": "ab2f231d8132b7ddb6b8855f87f197fe86a7d46b",
       "viewport": {
         "desktop": {
           "width": 1440,
@@ -484,19 +541,19 @@
       },
       "phoneRenderScale": 2,
       "desktopSharpness": [
-        5.05,
-        4.51,
-        4.46,
+        5.01,
+        4.43,
+        4.5,
         4.26
       ],
       "phoneLowEndSharpness": [
-        4.2,
+        4.19,
         2.92,
         4.06,
         2.94
       ],
       "phoneSharpSharpness": [
-        4.2,
+        4.19,
         2.92,
         4.06,
         2.94
@@ -531,7 +588,7 @@
           "leftBankLongestRun": 4,
           "rightBankLongestRun": 4,
           "coastRepeat": 1,
-          "riverRepeat": 2
+          "riverRepeat": 1
         },
         {
           "seed": 99,
@@ -563,13 +620,69 @@
         "maxConsecutiveGapPx": 139.8,
         "cellImagePx": 98
       },
+      "knowledge": {
+        "atRest": {
+          "exploredRevision": 2,
+          "exploredTiles": 3725,
+          "frontierExplored": 0
+        },
+        "afterViews": {
+          "exploredRevision": 2,
+          "exploredTiles": 3725,
+          "frontierExplored": 0
+        },
+        "onSharp": {
+          "exploredRevision": 2,
+          "exploredTiles": 3725,
+          "frontierExplored": 0
+        },
+        "beforePromotion": {
+          "exploredRevision": 2,
+          "exploredTiles": 3725,
+          "frontierExplored": 0
+        },
+        "afterPromotion": {
+          "exploredRevision": 2,
+          "exploredTiles": 3725,
+          "frontierExplored": 0
+        },
+        "promotedMetrics": {
+          "dpr": 2,
+          "renderScale": 2,
+          "zoom": 1.9000000000000001,
+          "canvas": {
+            "backing": [
+              1200,
+              1116
+            ],
+            "css": [
+              599,
+              558
+            ]
+          },
+          "terrain": {
+            "backing": [
+              1200,
+              1116
+            ],
+            "css": [
+              599,
+              558
+            ]
+          },
+          "fallback": false,
+          "terrainVisible": true,
+          "restSharp": true,
+          "restSharpSettled": true
+        }
+      },
       "pageErrors": []
     },
     "repetition": {
       "canonicalCoast": {
         "tileCount": 204,
         "tilePx": 57.9,
-        "pads": 7,
+        "pads": 8,
         "phasePads": 2,
         "phaseX": 0,
         "phaseY": 0,
@@ -590,25 +703,25 @@
       "mirrorCoast": {
         "tileCount": 204,
         "tilePx": 57.9,
-        "pads": 8,
-        "phasePads": 1,
+        "pads": 5,
+        "phasePads": 2,
         "phaseX": 0,
         "phaseY": 0,
-        "latticePads": 1
+        "latticePads": 2
       },
       "mirrorCoastNegativeLatticePads": 204,
       "mirrorCoastThreshold": 14.280000000000001,
       "mirrorRiver": {
         "tileCount": 140,
         "tilePx": 70,
-        "pads": 13,
-        "phasePads": 2,
+        "pads": 11,
+        "phasePads": 1,
         "phaseX": 0,
         "phaseY": 0,
-        "latticePads": 2
+        "latticePads": 1
       },
       "mirrorRiverThreshold": 9.8
     },
-    "note": "Both hosts served 3.119.6 at be066ddb before capture. Runtime is 9cd840c3; 2bf378b4 is the regenerated audit and be066ddb the evidence-index update. The six low-end sessions stay on b40704a, so sameRuntime remains true for those sessions."
+    "note": "Both hosts served 3.119.6 at ab2f231d before capture. Runtime is 9cd840c3; 2bf378b4 is the regenerated audit and be066ddb is the prior evidence-index commit. The capture proof asserts the same exploredRevision and exploredTiles before and after the low-end view sharpens. The six low-end sessions stay on b40704a, so sameRuntime remains true for those sessions."
   }
 }
