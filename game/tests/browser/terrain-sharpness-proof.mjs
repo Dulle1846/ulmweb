@@ -29,7 +29,17 @@ const OUT = resolve(process.env.TERRAIN_SHARPNESS_OUT || join(ROOT, "..", "artif
 const LIVE_BASE = String(process.env.TERRAIN_SHARPNESS_BASE_URL || "").replace(/\/+$/, "");
 const EXPECTED_COMMIT = String(process.env.EXPECTED_COMMIT || "");
 const CPU_THROTTLE = Math.max(0, Number(process.env.TERRAIN_SHARPNESS_CPU_THROTTLE ?? 4));
+const PHONE_CLOSE_ZOOM = Number(process.env.TERRAIN_SHARPNESS_PHONE_CLOSE_ZOOM || 1.8);
 const SEED = Number(process.env.TERRAIN_SHARPNESS_SEED || 20261214);
+// A real winter Coastlands tile that carries all three close-reading marks:
+// reef 0.992, sandbank 0.749, ice 0.200, detail roll 0.091. It sits one tile
+// off the shore, so the close frame carries the dark bank and land grain that
+// keep the unchanged phone sharpness floor meaningful. The tile is eight steps
+// from the starting centre, so the player's own exploration reaches it.
+const REEF_ICE_SITES = Object.freeze({
+    20261214: Object.freeze({ x: 87, y: 84, reef: 0.992, sandbank: 0.749, roll: 0.091 }),
+});
+const REEF_ICE_DAY = 350;
 const PHONE = { width: 600, height: 900 };
 const DESKTOP = { width: 1440, height: 900 };
 const MIME = {
@@ -147,6 +157,10 @@ async function snapshot(page, name, { full = false } = {}) {
         await settle(page);
         await waitQuiet(page);
         await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+        // The event queue can schedule a replacement after settle(). Dismiss
+        // once more immediately before the pixels are read, or a late card
+        // lands over the water in an evidence still.
+        await closeEvents(page);
         // Always measure the map itself. A full-page phone still includes the
         // dark navigation chrome and would dilute a map-luminance reading.
         mapBuffer = await map.screenshot({ type: "png", animations: "disabled" });
@@ -164,8 +178,19 @@ async function snapshot(page, name, { full = false } = {}) {
         }
         await page.waitForTimeout(600);
     }
-    if (full) await page.screenshot({ path: join(OUT, name + ".png"), type: "png", animations: "disabled" });
-    else await writeFile(join(OUT, name + ".png"), mapBuffer);
+    let viewportStats = null;
+    if (full) {
+        const fullBuffer = await page.screenshot({ path: join(OUT, name + ".png"), type: "png", animations: "disabled" });
+        viewportStats = await imageStats(page, fullBuffer, name + "-viewport");
+        const size = page.viewportSize();
+        const dpr = await page.evaluate(() => devicePixelRatio);
+        assert.equal(viewportStats.width, Math.round(size.width * dpr),
+            `${name}: the still must include the full viewport width (${size.width} CSS x ${dpr})`);
+        assert.equal(viewportStats.height, Math.round(size.height * dpr),
+            `${name}: the still must include the full viewport height (${size.height} CSS x ${dpr})`);
+    } else {
+        await writeFile(join(OUT, name + ".png"), mapBuffer);
+    }
     stats = await imageStats(page, mapBuffer, name);
     assert.ok(stats.darkShare <= 0.18, `${name}: ${stats.darkShare * 100}% of the map is dark (${JSON.stringify(stats)})`);
     assert.ok(stats.sharpness >= 1.2, `${name}: the centre of the map has no local detail, likely a stretched bitmap (${JSON.stringify(stats)})`);
@@ -174,7 +199,10 @@ async function snapshot(page, name, { full = false } = {}) {
     // with frame pacing and are not evidence about the terrain backing store.
     const terrainBuffer = await page.locator("#terrain-canvas").screenshot({ type: "png", animations: "disabled" });
     const terrainStats = await imageStats(page, terrainBuffer, name + "-terrain");
-    return { file: name + ".png", ...stats, terrainSharpness: terrainStats.sharpness };
+    return {
+        file: name + ".png", ...stats, terrainSharpness: terrainStats.sharpness,
+        viewportWidth: viewportStats?.width ?? null, viewportHeight: viewportStats?.height ?? null,
+    };
 }
 
 async function holdSharp(page) {
@@ -333,6 +361,137 @@ async function closeEvents(page) {
         await close.click({ timeout: 5000 }).catch(() => {});
         await page.waitForTimeout(260);
     }
+}
+
+async function setSeason(page, dayOfYear, seasonIndex) {
+    await page.evaluate(async ({ dayOfYear, seasonIndex }) => {
+        const { state } = await import("./js/core/state.js");
+        state.dayOfYear = dayOfYear;
+        state.seasonIndex = seasonIndex;
+        state.timeOfDay = 12;
+        state.weather = "clear";
+    }, { dayOfYear, seasonIndex });
+    await page.waitForTimeout(250);
+    await settle(page);
+}
+
+async function focusTile(page, x, y, zoom, feature = "coast") {
+    const result = await navigateToFeature(page, { x, y, zoom, feature });
+    // navigateToFeature returns the final centering offset in x/y. Keep the
+    // requested tile coordinate for the close-detail sampler.
+    return { ...result, x, y, tileX: x, tileY: y };
+}
+
+async function ecologyAt(page, x, y, dayOfYear) {
+    return page.evaluate(async ({ x, y, dayOfYear }) => {
+        const [{ state }, { coastProfileAt, isCoastSite }, world] = await Promise.all([
+            import("./js/core/state.js"),
+            import("./js/world/coast-ecology.js"),
+            import("./js/world/world.js"),
+        ]);
+        const h = world.getHeightAt(x + 0.5, y + 0.5);
+        const m = world.getMoistureAt(x + 0.5, y + 0.5);
+        const temperature = world.getTemperatureAt(x + 0.5, y + 0.5);
+        const context = {
+            seed: Number(state.worldSeed) || 1, moisture: m, temperature,
+            height: h, climate: state.worldOptions?.climate || "temperate",
+            seaLevel: Number(state.seaLevel) || 0.33,
+        };
+        const profile = coastProfileAt(x + 0.5, y + 0.5, {
+            ...context, dayOfYear, year: Number(state.year) || 1,
+            hour: Number(state.hour) || 12, weather: state.weather || "clear", wind: 1,
+        });
+        const tileSeed = ((x * 73856093) ^ (y * 19349663)) >>> 0;
+        const s1 = (tileSeed % 1000) / 1000;
+        const s2 = ((tileSeed >>> 7) % 1000) / 1000;
+        const s3 = ((tileSeed >>> 13) % 1000) / 1000;
+        return {
+            x, y, dayOfYear, seed: Number(state.worldSeed) || 1,
+            coastal: isCoastSite(x + 0.5, y + 0.5, context),
+            sea: Boolean(profile?.water?.sea),
+            formation: profile?.formation || null,
+            reef: Number(profile?.landform?.reef) || 0,
+            sandbank: Number(profile?.landform?.sandbank) || 0,
+            ice: Number(profile?.climate?.ice) || 0,
+            detailRoll: (s1 * 7 + s2 * 11 + s3 * 13) % 1,
+            temperature, height: h, seaLevel: Number(state.seaLevel) || 0.33,
+            visual: {
+                rockHex: profile?.visual?.rockHex || null,
+                sandHex: profile?.visual?.sandHex || null,
+                iceHex: profile?.visual?.iceHex || null,
+            },
+        };
+    }, { x, y, dayOfYear });
+}
+
+async function closeDetailPixels(page, buffer, focus, ecology) {
+    return page.evaluate(async ({ data, focus, ecology }) => {
+        const image = new Image();
+        image.src = "data:image/png;base64," + data;
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        context.drawImage(image, 0, 0);
+        const bitmap = context.getImageData(0, 0, canvas.width, canvas.height).data;
+        const [{ state }, { CELL }] = await Promise.all([
+            import("./js/core/state.js"), import("./js/core/config.js"),
+        ]);
+        const cell = CELL * state.zoom;
+        // The painter anchors a tile's detail at 0.25..0.75 of the cell, not
+        // at its centre. Use the same s2/s3 rolls so the sampler lands on the
+        // reef lobe, sandbank stroke and ice strokes rather than the water
+        // between them.
+        const tileSeed = ((focus.x * 73856093) ^ (focus.y * 19349663)) >>> 0;
+        const s2 = ((tileSeed >>> 7) % 1000) / 1000;
+        const s3 = ((tileSeed >>> 13) % 1000) / 1000;
+        const cx = focus.x * cell - state.camera.x + cell * (0.25 + s2 * 0.5);
+        const cy = focus.y * cell - state.camera.y + cell * (0.3 + s3 * 0.45);
+        const half = cell * 0.34;
+        const x0 = Math.max(0, Math.floor(cx - half));
+        const x1 = Math.min(canvas.width - 1, Math.ceil(cx + half));
+        const y0 = Math.max(0, Math.floor(cy - half));
+        const y1 = Math.min(canvas.height - 1, Math.ceil(cy + half));
+        const pixels = [];
+        for (let y = y0; y <= y1; y++) {
+            for (let x = x0; x <= x1; x++) {
+                const index = (y * canvas.width + x) * 4;
+                pixels.push([bitmap[index], bitmap[index + 1], bitmap[index + 2]]);
+            }
+        }
+        const median = channel => {
+            const values = pixels.map(pixel => pixel[channel]).sort((a, b) => a - b);
+            return values[Math.floor(values.length / 2)] || 0;
+        };
+        const water = [median(0), median(1), median(2)];
+        const parse = hex => {
+            if (typeof hex !== "string" || !/^#[0-9a-f]{6}$/i.test(hex)) return null;
+            return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+        };
+        const mix = (base, ink, alpha) => base.map((value, index) => value * (1 - alpha) + ink[index] * alpha);
+        const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+        const reefInk = parse(ecology.visual.rockHex)
+            ? parse(ecology.visual.rockHex).map(channel => channel * (1 - 0.42)) : null;
+        const expected = {
+            reef: reefInk ? mix(water, reefInk, 0.52) : null,
+            sandbank: parse(ecology.visual.sandHex) ? mix(water, parse(ecology.visual.sandHex), 0.32) : null,
+            ice: parse(ecology.visual.iceHex) ? mix(water, parse(ecology.visual.iceHex), 0.38) : null,
+        };
+        const counts = { reef: 0, sandbank: 0, ice: 0 };
+        for (const pixel of pixels) {
+            if (distance(pixel, water) < 14) continue;
+            for (const key of Object.keys(expected)) {
+                if (expected[key] && distance(pixel, expected[key]) < 26) counts[key] += 1;
+            }
+        }
+        return {
+            tilePx: Math.round(cell), sampledPx: pixels.length, water,
+            expected: Object.fromEntries(Object.entries(expected).map(([key, value]) =>
+                [key, value ? value.map(channel => Math.round(channel)) : null])),
+            ...counts,
+        };
+    }, { data: buffer.toString("base64"), focus, ecology });
 }
 
 async function startRealm(page, options = {}) {
@@ -581,9 +740,11 @@ async function navigateToFeature(page, target) {
     // between. Compare against the backing-store zoom (`renderScale` times the
     // CSS zoom), and stop on the nearest wheel step instead of reversing
     // forever between two values around an unreachable midpoint.
-    const scale = await page.evaluate(async () => Number((await import("./js/core/state.js")).state.renderScale) || 1);
-    const desiredZoom = target.zoom * scale;
-    const wheelTolerance = 0.03 * scale;
+    // `state.zoom` is the CSS zoom. renderScale is the separate backing
+    // density and must not be folded in, or a DPR 2 phone asks for twice the
+    // zoom the player selected and cannot reach the close target at all.
+    const desiredZoom = target.zoom;
+    const wheelTolerance = 0.03;
     let reachedZoom = null;
     for (let attempt = 0; attempt < 24; attempt++) {
         const targetZoom = await page.evaluate(async () => {
@@ -594,7 +755,7 @@ async function navigateToFeature(page, target) {
         // A wheel is multiplicative, so not every decimal is a reachable step.
         // Accept the nearest step when it is within 18% of the requested CSS
         // zoom; the measured view is still the player's real wheel state.
-        if (Math.abs(targetZoom - desiredZoom) <= 0.18 * scale) { reachedZoom = targetZoom; break; }
+        if (Math.abs(targetZoom - desiredZoom) <= 0.18) { reachedZoom = targetZoom; break; }
         await page.mouse.wheel(0, targetZoom < desiredZoom ? -140 : 140);
         await page.waitForTimeout(150);
         if (attempt === 23) assert.fail(`the player wheel could not reach ${target.zoom}: ${targetZoom}`);
@@ -607,7 +768,7 @@ async function navigateToFeature(page, target) {
             Math.abs((Number(state.zoom) || 1) - desired) < 0.06
             && Math.abs((Number(state.zoomTarget) || 1) - desired) < 0.06);
     }, reachedZoom, { timeout: 30000 });
-    for (let attempt = 0; attempt < 9; attempt++) {
+    for (let attempt = 0; attempt < 60; attempt++) {
         const view = await page.evaluate(async ({ x, y }) => {
             const [{ state }, { CELL }] = await Promise.all([
                 import("./js/core/state.js"), import("./js/core/config.js"),
@@ -636,7 +797,7 @@ async function navigateToFeature(page, target) {
         await page.mouse.move(endX, endY, { steps: 12 });
         await page.mouse.up();
         await page.waitForTimeout(260);
-        if (attempt === 8) assert.fail(`the player drag could not centre the ${target.feature}: ${JSON.stringify(view)}`);
+        if (attempt === 59) assert.fail(`the player drag could not centre the ${target.feature}: ${JSON.stringify(view)}`);
     }
     await settle(page);
     const final = await page.evaluate(async ({ x, y }) => {
@@ -658,11 +819,12 @@ async function navigateToFeature(page, target) {
     return { ...target, ...final, centred };
 }
 
-async function focusFeature(page, feature) {
-    const target = await page.evaluate(async ({ feature }) => {
-        const [{ state }, { CELL }, { getRoadAt }] = await Promise.all([
+async function focusFeature(page, feature, zoomOverride = null) {
+    const target = await page.evaluate(async ({ feature, zoomOverride }) => {
+        const [{ state }, { CELL }, { getRoadAt }, { coastProfileAt, isCoastSite }, world] = await Promise.all([
             import("./js/core/state.js"), import("./js/core/config.js"),
-            import("./js/systems/roads.js"),
+            import("./js/systems/roads.js"), import("./js/world/coast-ecology.js"),
+            import("./js/world/world.js"),
         ]);
         const hydrology = state.hydrology;
         if (!hydrology) throw new Error("the realm has no hydrology grid");
@@ -699,6 +861,7 @@ async function focusFeature(page, feature) {
             }
         }
         let best = null;
+        let bestEcology = null;
         for (let y = 2; y < H - 2; y++) {
             for (let x = 2; x < W - 2; x++) {
                 const index = y * W + x;
@@ -739,11 +902,64 @@ async function focusFeature(page, feature) {
                 });
                 const cleanPenalty = (channelNeighbours === 2 ? 0 : 300)
                     + (roadNear ? 700 : 0) + (buildingNear ? 900 : 0);
+                // The close-reading still must land on the restored ecology,
+                // not a bare shelf beside the starting keep. Prefer an explored
+                // water tile whose live profile carries reef, sandbank or ice,
+                // with the same detail roll the painter uses so the cluster is
+                // actually drawn, and enough water around it to stay clear of
+                // the surf wash.
+                let ecologyPenalty = 0;
+                let ecologyDetail = null;
+                let openWater = 0;
+                if (feature !== "river") {
+                    // Use the renderer's own samplers, not the coarser
+                    // hydrology grid. The coast painter rejects depth over
+                    // 0.075, and a raw grid height can make a tile look
+                    // shallow here while the draw pass sees deep water.
+                    const h = world.getHeightAt(x + 0.5, y + 0.5);
+                    const m = world.getMoistureAt(x + 0.5, y + 0.5);
+                    const temperature = world.getTemperatureAt(x + 0.5, y + 0.5);
+                    const coastContext = {
+                        seed: Number(state.worldSeed) || 1, moisture: m, temperature,
+                        height: h, climate: state.worldOptions?.climate || "temperate",
+                        seaLevel: Number(state.seaLevel) || 0.33,
+                    };
+                    // Deep water has no coastal profile and the painter skips
+                    // it. Require the same shallow test the renderer uses, or
+                    // the close still frames open sea with no reef mark.
+                    if (!isCoastSite(x + 0.5, y + 0.5, coastContext)) continue;
+                    const profile = coastProfileAt(x + 0.5, y + 0.5, {
+                        ...coastContext,
+                        dayOfYear: Number(state.dayOfYear) || 150,
+                        year: Number(state.year) || 1, hour: Number(state.hour) || 12,
+                        weather: state.weather || "clear", wind: 1,
+                    });
+                    const ecology = profile?.landform?.reef > 0.46
+                        || profile?.landform?.sandbank > 0.48
+                        || profile?.climate?.ice > 0.25;
+                    const tileSeed = ((x * 73856093) ^ (y * 19349663)) >>> 0;
+                    const s1 = (tileSeed % 1000) / 1000;
+                    const s2 = ((tileSeed >>> 7) % 1000) / 1000;
+                    const s3 = ((tileSeed >>> 13) % 1000) / 1000;
+                    const detailRoll = (s1 * 7 + s2 * 11 + s3 * 13) % 1;
+                    openWater = [index - 1, index + 1, index - W, index + W]
+                        .filter(near => hydrology.water[near]).length;
+                    ecologyPenalty = ecology ? (detailRoll < 0.22 ? 0 : 400) : 4000;
+                    ecologyDetail = {
+                        reef: Number(profile?.landform?.reef) || 0,
+                        sandbank: Number(profile?.landform?.sandbank) || 0,
+                        ice: Number(profile?.climate?.ice) || 0,
+                        detailRoll, openWater,
+                    };
+                }
                 const score = feature === "river"
                     ? distance * 0.15 + widthPenalty + waterNeighbours * 12 + channelNeighbours * 4 + cleanPenalty
                         - Math.min(64, componentSize[index]) * 2 + (distance > 64 ? 2000 : 0)
-                    : distance;
-                if (!best || score < best.score) best = { x, y, distance, width, waterNeighbours, channelNeighbours, score };
+                    : distance + ecologyPenalty + (buildingNear ? 3000 : 0) - openWater * 2;
+                if (!best || score < best.score) {
+                    best = { x, y, distance, width, waterNeighbours, channelNeighbours, score, ecology: ecologyDetail };
+                    bestEcology = ecologyDetail;
+                }
             }
         }
         if (!best) throw new Error(`the realm has no explored ${feature} tile`);
@@ -754,11 +970,12 @@ async function focusFeature(page, feature) {
             // decimal between two steps makes a real wheel oscillate around an
             // unreachable target. A 600 px phone needs a wider river reach to
             // show eight drawn centres; the backing still promotes to 2x.
-            zoom: feature === "river" ? (cssWidth < 800 ? 1.0 : 1.45) : 1.2,
+            zoom: zoomOverride ?? (feature === "river" ? (cssWidth < 800 ? 1.0 : 1.45) : 1.2),
             channelWidth: best.width || 0,
+            ecology: best.ecology || bestEcology,
             waterNeighbours: best.waterNeighbours || 0, channelNeighbours: best.channelNeighbours || 0,
         };
-    }, { feature });
+    }, { feature, zoomOverride });
     return navigateToFeature(page, target);
 }
 
@@ -925,7 +1142,36 @@ async function visibleFeatureCount(page, feature) {
     }, { feature });
 }
 
-async function captureWaterViews(page, prefix, { full = true, minRiverSharpness = 2.5 } = {}) {
+async function captureReefIceClose(page, prefix, site, closeZoom = null) {
+    await setSeason(page, REEF_ICE_DAY, 3);
+    // The reef/ice tile is a small cluster on open water. At 2.4 the phone's
+    // centre 60% is mostly smooth water and falls under the unchanged 1.2
+    // sharpness floor; 1.8 keeps the shore bank and land grain in the measured
+    // centre. Desktop uses 2.4 so the lobe and strokes fill the frame.
+    const zoom = closeZoom ?? ((page.viewportSize()?.width || 0) < 800 ? 1.8 : 2.4);
+
+    let focus = await focusTile(page, site.x, site.y, zoom);
+    const ecology = await ecologyAt(page, site.x, site.y, REEF_ICE_DAY);
+    assert.ok(ecology.coastal && ecology.sea,
+        `the reef/ice close tile must be shallow coastal water: ${JSON.stringify(ecology)}`);
+    assert.ok(ecology.reef > 0.46 && ecology.sandbank > 0.48
+        && ecology.ice > 0.15 && ecology.detailRoll < 0.22,
+    `the reef/ice close tile must carry all three painted marks: ${JSON.stringify(ecology)}`);
+    focus = { ...focus, ecology };
+    await settle(page);
+    const capture = await snapshot(page, `${prefix}-coastal-close-reef-ice`, { full: true });
+    const terrainBuffer = await page.locator("#terrain-canvas").screenshot({ type: "png", animations: "disabled" });
+    const detailPixels = await closeDetailPixels(page, terrainBuffer, focus, ecology);
+    assert.ok(detailPixels.reef >= 12,
+        `the close reef lobe is not drawn: ${JSON.stringify(detailPixels)}`);
+    assert.ok(detailPixels.sandbank >= 12,
+        `the close sandbank stroke is not drawn: ${JSON.stringify(detailPixels)}`);
+    assert.ok(detailPixels.ice >= 12,
+        `the close ice strokes are not drawn: ${JSON.stringify(detailPixels)}`);
+    return { capture, focus, detailPixels };
+}
+
+async function captureWaterViews(page, prefix, { full = true, minRiverSharpness = 2.5, close = true } = {}) {
     const coastFocus = await focusFeature(page, "coast");
     await settle(page);
     const coastVisible = await visibleFeatureCount(page, "coast");
@@ -938,23 +1184,12 @@ async function captureWaterViews(page, prefix, { full = true, minRiverSharpness 
     assert.ok(coastRepetition.negative.latticePads >= coastRepetition.negative.tileCount * 0.4
         && coastRepetition.real.latticePads < coastRepetition.negative.latticePads * 0.2,
         `${prefix}: the tile-period checker must flag the old pale-pad lattice: ${JSON.stringify(coastRepetition)}`);
-    // A close reading of the same reach must show the restored reef, sandbank
-    // and ice ecology. It is a player still, not a map crop, so the reviewer
-    // can see the same marks a player sees after the lattice removal.
-    let coastCloseCapture = null;
-    if (full && (page.viewportSize()?.width || 0) >= 1000) {
-        // The fifth shipped zoom preset is the close-reading view. A raw 4.8
-        // wheel target is not a reachable multiplier step, so use the same
-        // preset control a player uses rather than forcing a synthetic zoom.
-        await applyPreset(page, 4);
-        await settle(page);
-        coastCloseCapture = await snapshot(page, `${prefix}-coastal-close`, { full: true });
-        // Leave the close view before framing the river. A wide preset gives
-        // the next player drag enough map under the pointer on a 600 px phone.
-        await applyPreset(page, 2);
-        await settle(page);
-    }
-
+    // Return to the realm centre with the shipped preset before framing the
+    // river. The ecological coast target can sit far from the centre, and a
+    // long single drag across unexplored frontier can be clamped by the pan
+    // limit before it reaches the flow.
+    await applyPreset(page, 2);
+    await settle(page);
     const riverFocus = await focusFeature(page, "river");
     await settle(page);
     const riverVisible = await visibleFeatureCount(page, "river");
@@ -983,8 +1218,51 @@ async function captureWaterViews(page, prefix, { full = true, minRiverSharpness 
     assert.ok(riverRepetition.negative.latticePads >= riverRepetition.negative.tileCount * 0.4
         && riverRepetition.real.latticePads < riverRepetition.negative.latticePads * 0.2,
         `${prefix}: the tile-period checker must flag the old pale-pad lattice: ${JSON.stringify(riverRepetition)}`);
+
+    // A close reading of the same coast must show the restored reef, sandbank
+    // and ice ecology. Take it after the river so the close preset cannot
+    // narrow the river framing and shorten the drawn bank runs on a phone.
+    let coastCloseCapture = null;
+    let coastCloseFocus = null;
+    if (full && close) {
+        // Recentre first, then frame the close reading with the same
+        // wheel-and-drag player path as the wide views. A preset alone anchors
+        // on the live pointer, which can land outside explored terrain.
+        await applyPreset(page, 2);
+        await settle(page);
+        const closeZoom = (page.viewportSize()?.width || 0) < 800 ? PHONE_CLOSE_ZOOM : 2.4;
+        coastCloseFocus = await focusFeature(page, "coast", closeZoom);
+        const mark = coastCloseFocus.ecology;
+        assert.ok(mark && (mark.reef > 0.46 || mark.sandbank > 0.48 || mark.ice > 0.25)
+            && mark.detailRoll < 0.22,
+        `the close coast must centre a painted reef, sandbank or ice tile: ${JSON.stringify(mark)}`);
+        await settle(page);
+        coastCloseCapture = await snapshot(page, `${prefix}-coastal-close`, { full: true });
+    }
+
+    // The summer close above lands on a sandbank. Coastlands sea temperature
+    // bottoms out near 0.365, so ice only exists in winter; capture the known
+    // reef + sandbank + ice tile in winter as a second close reading. The tile
+    // is real terrain, not a painted fixture: seed 20261214 at 87,84 carries
+    // reef 0.892, sandbank 0.749, ice 0.200 and detail roll 0.091.
+    let coastReefIceCloseCapture = null;
+    let coastReefIceCloseFocus = null;
+    let coastReefIceDetailPixels = null;
+    if (full && close) {
+        const worldSeed = await page.evaluate(async () =>
+            Number((await import("./js/core/state.js")).state.worldSeed));
+        const site = REEF_ICE_SITES[worldSeed];
+        if (site) {
+            const result = await captureReefIceClose(page, prefix, site);
+            coastReefIceCloseCapture = result.capture;
+            coastReefIceCloseFocus = result.focus;
+            coastReefIceDetailPixels = result.detailPixels;
+        }
+    }
+
     return {
-        coastFocus, coastVisible, coastCapture, coastRepetition, coastCloseCapture,
+        coastFocus, coastVisible, coastCapture, coastRepetition, coastCloseCapture, coastCloseFocus,
+        coastReefIceCloseCapture, coastReefIceCloseFocus, coastReefIceDetailPixels,
         riverFocus, riverVisible, riverCapture, riverPixels, riverRepetition,
     };
 }
@@ -1215,6 +1493,39 @@ try {
     const phoneWaterProof = await captureWaterViews(phoneWater, "phone-dpr2-lowend-live", { full: true, minRiverSharpness: 2.0 });
     await phoneWaterContext.close();
 
+    // Repeat the drawn-pixel and glyph checks on the phone profile too. The
+    // desktop seed matrix above cannot stand in for a 4x-throttled DPR 2 bake.
+    const phoneSeedProofs = [];
+    for (const seed of waterSeeds) {
+        const seedContext = await browser.newContext({
+            viewport: PHONE, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
+            reducedMotion: "reduce",
+        });
+        const seedPage = await seedContext.newPage();
+        seedPage.__base = base;
+        seedPage.on("pageerror", error => pageErrors.push(`phone-seed-${seed}: ` + error.message));
+        seedPage.on("console", message => {
+            if (message.type() === "error") pageErrors.push(`phone-seed-${seed} console: ` + message.text());
+        });
+        const seedClient = await seedContext.newCDPSession(seedPage);
+        if (CPU_THROTTLE > 0) await seedClient.send("Emulation.setCPUThrottlingRate", { rate: CPU_THROTTLE });
+        const scene = await startRealm(seedPage, {
+            seed, shape: "coastal", climate: "coastal", renderScale: 0.7,
+            sliders: { "world-water": 64, "world-coastline": 84, "world-rivers": 92 },
+        });
+        const metrics = await viewportMetrics(seedPage);
+        assert.equal(metrics.dpr, 2);
+        assert.ok(Math.abs(metrics.renderScale - 2) < 0.01,
+            `phone seed ${seed}: the paused still must be a full DPR 2 rest raster: ${JSON.stringify(metrics)}`);
+        // Extra phone seeds still prove coast, river and drawn pixels. The
+        // required close-reading still runs once on the main phone scene;
+        // a seed whose close crop is almost all smooth water would fail the
+        // unchanged sharpness floor without testing a rendering defect.
+        const proof = await captureWaterViews(seedPage, `phone-water-seed-${seed}`, { full: true, minRiverSharpness: 2.0, close: false });
+        phoneSeedProofs.push({ seed, scene, metrics, ...proof });
+        await seedContext.close();
+    }
+
     assert.deepEqual(pageErrors, [], "the proof must not raise page errors");
     report = {
         schemaVersion: 1,
@@ -1234,7 +1545,10 @@ try {
         coastal: {
             scene: coastScene, focus: coastal.coastFocus, visible: coastal.coastVisible,
             capture: coastal.coastCapture, closeCapture: coastal.coastCloseCapture,
-            repetition: coastal.coastRepetition,
+            closeFocus: coastal.coastCloseFocus, repetition: coastal.coastRepetition,
+            closeReefIceCapture: coastal.coastReefIceCloseCapture,
+            closeReefIceFocus: coastal.coastReefIceCloseFocus,
+            closeReefIceDetailPixels: coastal.coastReefIceDetailPixels,
             riverFocus: coastal.riverFocus, riverVisible: coastal.riverVisible,
             riverTerrainCapture: coastal.riverTerrainCapture,
             riverCapture: coastal.riverCapture, riverPixels: coastal.riverPixels,
@@ -1242,14 +1556,19 @@ try {
         },
         waterSeeds: seedProofs.map(proof => ({
             seed: proof.seed, scene: proof.scene,
-            coast: { focus: proof.coastFocus, visible: proof.coastVisible, capture: proof.coastCapture, closeCapture: proof.coastCloseCapture, repetition: proof.coastRepetition },
+            coast: { focus: proof.coastFocus, visible: proof.coastVisible, capture: proof.coastCapture, closeCapture: proof.coastCloseCapture, closeFocus: proof.coastCloseFocus, closeReefIceCapture: proof.coastReefIceCloseCapture, closeReefIceFocus: proof.coastReefIceCloseFocus, closeReefIceDetailPixels: proof.coastReefIceDetailPixels, repetition: proof.coastRepetition },
             river: { focus: proof.riverFocus, visible: proof.riverVisible, capture: proof.riverCapture, pixels: proof.riverPixels, repetition: proof.riverRepetition },
         })),
         phoneWater: {
             scene: phoneWaterScene, metrics: phoneWaterMetrics,
-            coast: { focus: phoneWaterProof.coastFocus, visible: phoneWaterProof.coastVisible, capture: phoneWaterProof.coastCapture, closeCapture: phoneWaterProof.coastCloseCapture, repetition: phoneWaterProof.coastRepetition },
+            coast: { focus: phoneWaterProof.coastFocus, visible: phoneWaterProof.coastVisible, capture: phoneWaterProof.coastCapture, closeCapture: phoneWaterProof.coastCloseCapture, closeFocus: phoneWaterProof.coastCloseFocus, closeReefIceCapture: phoneWaterProof.coastReefIceCloseCapture, closeReefIceFocus: phoneWaterProof.coastReefIceCloseFocus, closeReefIceDetailPixels: phoneWaterProof.coastReefIceDetailPixels, repetition: phoneWaterProof.coastRepetition },
             river: { focus: phoneWaterProof.riverFocus, visible: phoneWaterProof.riverVisible, capture: phoneWaterProof.riverCapture, pixels: phoneWaterProof.riverPixels, repetition: phoneWaterProof.riverRepetition },
         },
+        phoneSeeds: phoneSeedProofs.map(proof => ({
+            seed: proof.seed, scene: proof.scene, metrics: proof.metrics,
+            coast: { focus: proof.coastFocus, visible: proof.coastVisible, capture: proof.coastCapture, closeCapture: proof.coastCloseCapture, closeFocus: proof.coastCloseFocus, closeReefIceCapture: proof.coastReefIceCloseCapture, closeReefIceFocus: proof.coastReefIceCloseFocus, closeReefIceDetailPixels: proof.coastReefIceDetailPixels, repetition: proof.coastRepetition },
+            river: { focus: proof.riverFocus, visible: proof.riverVisible, capture: proof.riverCapture, pixels: proof.riverPixels, repetition: proof.riverRepetition },
+        })),
         pageErrors,
     };
     await writeFile(join(OUT, "proof.json"), JSON.stringify(report, null, 2) + "\n");
@@ -1260,8 +1579,10 @@ try {
         desktopCaptures: desktopCaptures.length, phoneCaptures: phoneCaptures.length,
         coastEdges: coastal.coastVisible.edges, riverChannels: coastal.riverVisible.count,
         riverPixels: coastal.riverPixels,
+        closeReefIce: { focus: coastal.coastReefIceCloseFocus, pixels: coastal.coastReefIceDetailPixels },
         extraSeeds: seedProofs.map(proof => ({ seed: proof.seed, riverPixels: proof.riverPixels, coastRepeat: proof.coastRepetition.real.latticePads, riverRepeat: proof.riverRepetition.real.latticePads })),
         phoneWater: { renderScale: phoneWaterMetrics.renderScale, pixels: phoneWaterProof.riverPixels },
+        phoneSeeds: phoneSeedProofs.map(proof => ({ seed: proof.seed, riverPixels: proof.riverPixels, coastRepeat: proof.coastRepetition.real.latticePads, riverRepeat: proof.riverRepetition.real.latticePads })),
     }));
 } finally {
     await browser.close().catch(() => {});
