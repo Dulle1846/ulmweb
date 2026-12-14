@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-14T08:11:38.756Z",
-  "runtimeCommit": "faa787454decfdbc5b6f7052aa6c33e98f72e857",
+  "generatedAt": "2026-12-14T10:20:28.302Z",
+  "runtimeCommit": "057e0e70afa783e2f848146499d385e7ad64ef82",
   "measuredAppCommit": "b40704affaf2324396acd9a1f34769e3a7ac2840",
   "evidenceCommit": "057e0e70afa783e2f848146499d385e7ad64ef82",
   "sameRuntime": true,
@@ -314,18 +314,214 @@
     }
   },
   "liveTerrainProof": {
-    "measuredHostCommit": "faa787454decfdbc5b6f7052aa6c33e98f72e857",
+    "measuredHostCommit": "cee820420486bc8cc0335d10e7c86c342ce0c779",
     "servedVersion": "3.119.6",
-    "runtimeCommit": "faa787454decfdbc5b6f7052aa6c33e98f72e857",
-    "auditCommit": "147e75f5c04687a5e45cc4222ee9bab6156c0f19",
-    "measuredAt": "2026-12-14T08:11:38.756Z",
-    "evidenceCommit": "the commit that carries this summary and both faa78745 capture directories",
+    "runtimeCommit": "057e0e70afa783e2f848146499d385e7ad64ef82",
+    "auditCommit": "cee820420486bc8cc0335d10e7c86c342ce0c779",
+    "measuredAt": "2026-12-14T10:14:29.580Z",
+    "evidenceCommit": "the commit that carries this summary and both cee82042 capture directories",
     "canonical": {
       "host": "https://kings-and-cards.pages.dev",
-      "proof": "artifacts/player-session-final/terrain-sharpness-faa78745/proof.json",
-      "captures": "artifacts/player-session-final/terrain-sharpness-faa78745/",
+      "proof": "artifacts/player-session-final/terrain-sharpness-cee82042/proof.json",
+      "captures": "artifacts/player-session-final/terrain-sharpness-cee82042/",
       "ok": true,
-      "commit": "faa787454decfdbc5b6f7052aa6c33e98f72e857",
+      "commit": "cee820420486bc8cc0335d10e7c86c342ce0c779",
+      "viewport": {
+        "desktop": {
+          "width": 1440,
+          "height": 900
+        },
+        "phone": {
+          "width": 600,
+          "height": 900
+        }
+      },
+      "dpr": {
+        "desktop": 1,
+        "phone": 2
+      },
+      "desktopCanvas": {
+        "backing": [
+          992,
+          730
+        ],
+        "css": [
+          991,
+          730.40625
+        ]
+      },
+      "phoneCanvas": {
+        "backing": [
+          1200,
+          1116
+        ],
+        "css": [
+          599,
+          558
+        ]
+      },
+      "phoneRenderScale": 2,
+      "desktopSharpness": [
+        5.04,
+        4.44,
+        4.47,
+        4.26
+      ],
+      "phoneLowEndSharpness": [
+        4.14,
+        2.91,
+        4.05,
+        2.92
+      ],
+      "phoneSharpSharpness": [
+        4.14,
+        2.91,
+        4.05,
+        2.92
+      ],
+      "coastEdges": 18,
+      "coastalSharpness": 3.99,
+      "repetition": {
+        "coast": {
+          "tileCount": 204,
+          "tilePx": 57.9,
+          "pads": 5,
+          "phasePads": 1,
+          "phaseX": 0,
+          "phaseY": 0,
+          "latticePads": 1
+        },
+        "coastNegativeLatticePads": 204,
+        "coastThreshold": 14.280000000000001,
+        "river": {
+          "tileCount": 140,
+          "tilePx": 70,
+          "pads": 22,
+          "phasePads": 2,
+          "phaseX": 0,
+          "phaseY": 0,
+          "latticePads": 2
+        },
+        "riverNegativeLatticePads": 140,
+        "riverThreshold": 9.8
+      },
+      "waterSeeds": [
+        {
+          "seed": 7,
+          "coastLatticePads": 1,
+          "riverLatticePads": 2,
+          "riverCoverage": 1,
+          "leftBankRatio": 1,
+          "rightBankRatio": 1
+        },
+        {
+          "seed": 99,
+          "coastLatticePads": 1,
+          "riverLatticePads": 2,
+          "riverCoverage": 1,
+          "leftBankRatio": 1,
+          "rightBankRatio": 0.909
+        }
+      ],
+      "riverPixels": {
+        "chainSize": 37,
+        "samples": 37,
+        "centreWaterRatio": 1,
+        "consecutivePairs": 27,
+        "consecutiveCoverage": 1,
+        "leftBankRatio": 1,
+        "rightBankRatio": 1,
+        "leftBankLongestRun": 9,
+        "rightBankLongestRun": 9,
+        "medianLeftBankPx": 2,
+        "medianRightBankPx": 2,
+        "medianWaterWidthPx": 13,
+        "maxConsecutiveGapPx": 139.8,
+        "cellImagePx": 98
+      },
+      "phoneWater": {
+        "chainSize": 37,
+        "samples": 37,
+        "centreWaterRatio": 1,
+        "consecutivePairs": 27,
+        "consecutiveCoverage": 1,
+        "leftBankRatio": 1,
+        "rightBankRatio": 1,
+        "leftBankLongestRun": 9,
+        "rightBankLongestRun": 9,
+        "medianLeftBankPx": 2,
+        "medianRightBankPx": 2,
+        "medianWaterWidthPx": 13,
+        "maxConsecutiveGapPx": 139.8,
+        "cellImagePx": 98
+      },
+      "phoneCoastSharpness": 2.52,
+      "phoneRiverSharpness": 3.25,
+      "knowledge": {
+        "atRest": {
+          "exploredRevision": 2,
+          "exploredTiles": 3725,
+          "frontierExplored": 0
+        },
+        "afterViews": {
+          "exploredRevision": 2,
+          "exploredTiles": 3725,
+          "frontierExplored": 0
+        },
+        "onSharp": {
+          "exploredRevision": 2,
+          "exploredTiles": 3725,
+          "frontierExplored": 0
+        },
+        "beforePromotion": {
+          "exploredRevision": 2,
+          "exploredTiles": 3725,
+          "frontierExplored": 0
+        },
+        "afterPromotion": {
+          "exploredRevision": 2,
+          "exploredTiles": 3725,
+          "frontierExplored": 0
+        },
+        "promotedMetrics": {
+          "dpr": 2,
+          "renderScale": 2,
+          "zoom": 1.9000000000000001,
+          "canvas": {
+            "backing": [
+              1200,
+              1116
+            ],
+            "css": [
+              599,
+              558
+            ]
+          },
+          "terrain": {
+            "backing": [
+              1200,
+              1116
+            ],
+            "css": [
+              599,
+              558
+            ]
+          },
+          "fallback": false,
+          "terrainVisible": true,
+          "restSharp": true,
+          "restSharpSettled": true
+        }
+      },
+      "pageErrors": [],
+      "generatedAt": "2026-12-14T10:07:06.736Z"
+    },
+    "mirror": {
+      "host": "https://dulle1846.github.io/ulmweb",
+      "proof": "artifacts/player-session-final/terrain-sharpness-mirror-cee82042/proof.json",
+      "captures": "artifacts/player-session-final/terrain-sharpness-mirror-cee82042/",
+      "ok": true,
+      "commit": "cee820420486bc8cc0335d10e7c86c342ce0c779",
       "viewport": {
         "desktop": {
           "width": 1440,
@@ -363,248 +559,82 @@
       "phoneRenderScale": 2,
       "desktopSharpness": [
         5.03,
-        4.4,
-        4.48,
-        4.26
-      ],
-      "phoneLowEndSharpness": [
-        4.19,
-        2.92,
-        4.05,
-        2.95
-      ],
-      "phoneSharpSharpness": [
-        4.19,
-        2.92,
-        4.05,
-        2.94
-      ],
-      "coastEdges": 18,
-      "waterSeeds": 2,
-      "riverPixels": {
-        "chainSize": 32,
-        "samples": 32,
-        "centreWaterRatio": 1,
-        "consecutivePairs": 22,
-        "consecutiveCoverage": 1,
-        "leftBankRatio": 0.969,
-        "rightBankRatio": 1,
-        "leftBankLongestRun": 6,
-        "rightBankLongestRun": 7,
-        "medianLeftBankPx": 2,
-        "medianRightBankPx": 2,
-        "medianWaterWidthPx": 13,
-        "maxConsecutiveGapPx": 99,
-        "cellImagePx": 70
-      },
-      "extraSeeds": [
-        {
-          "seed": 7,
-          "chainSize": 21,
-          "samples": 15,
-          "centreWaterRatio": 1,
-          "consecutiveCoverage": 1,
-          "leftBankRatio": 1,
-          "rightBankRatio": 1,
-          "leftBankLongestRun": 4,
-          "rightBankLongestRun": 4,
-          "coastRepeat": 1,
-          "riverRepeat": 2
-        },
-        {
-          "seed": 99,
-          "chainSize": 29,
-          "samples": 22,
-          "centreWaterRatio": 1,
-          "consecutiveCoverage": 1,
-          "leftBankRatio": 1,
-          "rightBankRatio": 0.909,
-          "leftBankLongestRun": 4,
-          "rightBankLongestRun": 4,
-          "coastRepeat": 1,
-          "riverRepeat": 2
-        }
-      ],
-      "phoneWater": {
-        "chainSize": 37,
-        "samples": 37,
-        "centreWaterRatio": 1,
-        "consecutivePairs": 27,
-        "consecutiveCoverage": 1,
-        "leftBankRatio": 1,
-        "rightBankRatio": 1,
-        "leftBankLongestRun": 9,
-        "rightBankLongestRun": 9,
-        "medianLeftBankPx": 2,
-        "medianRightBankPx": 2,
-        "medianWaterWidthPx": 13,
-        "maxConsecutiveGapPx": 139.8,
-        "cellImagePx": 98
-      },
-      "knowledge": {
-        "atRest": {
-          "exploredRevision": 2,
-          "exploredTiles": 3725,
-          "frontierExplored": 0
-        },
-        "afterViews": {
-          "exploredRevision": 2,
-          "exploredTiles": 3725,
-          "frontierExplored": 0
-        },
-        "onSharp": {
-          "exploredRevision": 2,
-          "exploredTiles": 3725,
-          "frontierExplored": 0
-        },
-        "beforePromotion": {
-          "exploredRevision": 2,
-          "exploredTiles": 3725,
-          "frontierExplored": 0
-        },
-        "afterPromotion": {
-          "exploredRevision": 2,
-          "exploredTiles": 3725,
-          "frontierExplored": 0
-        },
-        "promotedMetrics": {
-          "dpr": 2,
-          "renderScale": 2,
-          "zoom": 1.9000000000000001,
-          "canvas": {
-            "backing": [
-              1200,
-              1116
-            ],
-            "css": [
-              599,
-              558
-            ]
-          },
-          "terrain": {
-            "backing": [
-              1200,
-              1116
-            ],
-            "css": [
-              599,
-              558
-            ]
-          },
-          "fallback": false,
-          "terrainVisible": true,
-          "restSharp": true,
-          "restSharpSettled": true
-        }
-      },
-      "pageErrors": [],
-      "generatedAt": "2026-12-14T07:57:38.706Z"
-    },
-    "mirror": {
-      "host": "https://dulle1846.github.io/ulmweb",
-      "proof": "artifacts/player-session-final/terrain-sharpness-mirror-faa78745/proof.json",
-      "captures": "artifacts/player-session-final/terrain-sharpness-mirror-faa78745/",
-      "ok": true,
-      "commit": "faa787454decfdbc5b6f7052aa6c33e98f72e857",
-      "viewport": {
-        "desktop": {
-          "width": 1440,
-          "height": 900
-        },
-        "phone": {
-          "width": 600,
-          "height": 900
-        }
-      },
-      "dpr": {
-        "desktop": 1,
-        "phone": 2
-      },
-      "desktopCanvas": {
-        "backing": [
-          992,
-          730
-        ],
-        "css": [
-          991,
-          730.40625
-        ]
-      },
-      "phoneCanvas": {
-        "backing": [
-          1200,
-          1116
-        ],
-        "css": [
-          599,
-          558
-        ]
-      },
-      "phoneRenderScale": 2,
-      "desktopSharpness": [
-        5.02,
         4.51,
-        4.47,
-        4.24
+        4.48,
+        4.25
       ],
       "phoneLowEndSharpness": [
-        4.18,
-        2.92,
-        4.05,
-        2.93
+        4.19,
+        2.91,
+        4.06,
+        2.94
       ],
       "phoneSharpSharpness": [
-        4.18,
-        2.92,
-        4.05,
+        4.19,
+        2.91,
+        4.06,
         2.94
       ],
       "coastEdges": 18,
-      "waterSeeds": 2,
-      "riverPixels": {
-        "chainSize": 32,
-        "samples": 32,
-        "centreWaterRatio": 1,
-        "consecutivePairs": 22,
-        "consecutiveCoverage": 1,
-        "leftBankRatio": 1,
-        "rightBankRatio": 1,
-        "leftBankLongestRun": 7,
-        "rightBankLongestRun": 7,
-        "medianLeftBankPx": 2,
-        "medianRightBankPx": 2,
-        "medianWaterWidthPx": 13,
-        "maxConsecutiveGapPx": 99.2,
-        "cellImagePx": 70
+      "coastalSharpness": 4.06,
+      "repetition": {
+        "coast": {
+          "tileCount": 204,
+          "tilePx": 57.9,
+          "pads": 9,
+          "phasePads": 2,
+          "phaseX": 0,
+          "phaseY": 8.7,
+          "latticePads": 2
+        },
+        "coastNegativeLatticePads": 204,
+        "coastThreshold": 14.280000000000001,
+        "river": {
+          "tileCount": 140,
+          "tilePx": 70,
+          "pads": 22,
+          "phasePads": 2,
+          "phaseX": 0,
+          "phaseY": 0,
+          "latticePads": 2
+        },
+        "riverNegativeLatticePads": 140,
+        "riverThreshold": 9.8
       },
-      "extraSeeds": [
+      "waterSeeds": [
         {
           "seed": 7,
-          "chainSize": 21,
-          "samples": 15,
-          "centreWaterRatio": 1,
-          "consecutiveCoverage": 1,
+          "coastLatticePads": 1,
+          "riverLatticePads": 2,
+          "riverCoverage": 1,
           "leftBankRatio": 1,
-          "rightBankRatio": 1,
-          "leftBankLongestRun": 4,
-          "rightBankLongestRun": 4,
-          "coastRepeat": 1,
-          "riverRepeat": 2
+          "rightBankRatio": 1
         },
         {
           "seed": 99,
-          "chainSize": 29,
-          "samples": 22,
-          "centreWaterRatio": 1,
-          "consecutiveCoverage": 1,
+          "coastLatticePads": 1,
+          "riverLatticePads": 2,
+          "riverCoverage": 1,
           "leftBankRatio": 1,
-          "rightBankRatio": 0.909,
-          "leftBankLongestRun": 4,
-          "rightBankLongestRun": 4,
-          "coastRepeat": 1,
-          "riverRepeat": 2
+          "rightBankRatio": 0.909
         }
       ],
+      "riverPixels": {
+        "chainSize": 37,
+        "samples": 37,
+        "centreWaterRatio": 1,
+        "consecutivePairs": 27,
+        "consecutiveCoverage": 1,
+        "leftBankRatio": 1,
+        "rightBankRatio": 1,
+        "leftBankLongestRun": 9,
+        "rightBankLongestRun": 9,
+        "medianLeftBankPx": 2,
+        "medianRightBankPx": 2,
+        "medianWaterWidthPx": 13,
+        "maxConsecutiveGapPx": 139.8,
+        "cellImagePx": 98
+      },
       "phoneWater": {
         "chainSize": 37,
         "samples": 37,
@@ -621,6 +651,8 @@
         "maxConsecutiveGapPx": 139.8,
         "cellImagePx": 98
       },
+      "phoneCoastSharpness": 2.52,
+      "phoneRiverSharpness": 3.25,
       "knowledge": {
         "atRest": {
           "exploredRevision": 2,
@@ -678,54 +710,8 @@
         }
       },
       "pageErrors": [],
-      "generatedAt": "2026-12-14T08:11:38.756Z"
+      "generatedAt": "2026-12-14T10:14:29.580Z"
     },
-    "repetition": {
-      "canonicalCoast": {
-        "tileCount": 204,
-        "tilePx": 57.9,
-        "pads": 8,
-        "phasePads": 2,
-        "phaseX": 0,
-        "phaseY": 0,
-        "latticePads": 2
-      },
-      "canonicalCoastNegativeLatticePads": 204,
-      "canonicalCoastThreshold": 14.280000000000001,
-      "canonicalRiver": {
-        "tileCount": 140,
-        "tilePx": 70,
-        "pads": 13,
-        "phasePads": 2,
-        "phaseX": 0,
-        "phaseY": 0,
-        "latticePads": 2
-      },
-      "canonicalRiverNegativeLatticePads": 140,
-      "canonicalRiverThreshold": 9.8,
-      "mirrorCoast": {
-        "tileCount": 204,
-        "tilePx": 57.9,
-        "pads": 7,
-        "phasePads": 2,
-        "phaseX": 2.9,
-        "phaseY": 0,
-        "latticePads": 2
-      },
-      "mirrorCoastNegativeLatticePads": 204,
-      "mirrorCoastThreshold": 14.280000000000001,
-      "mirrorRiver": {
-        "tileCount": 140,
-        "tilePx": 70,
-        "pads": 15,
-        "phasePads": 2,
-        "phaseX": 0,
-        "phaseY": 0,
-        "latticePads": 2
-      },
-      "mirrorRiverNegativeLatticePads": 140,
-      "mirrorRiverThreshold": 9.8
-    },
-    "note": "Both hosts served 3.119.6 at faa78745 (faa787454decfdbc5b6f7052aa6c33e98f72e857) when the captures began and ended. The first-attempt Game Browser E2E run 49236619994 passed its low-end guard, drawn-water proof and Chromium job at that hash. Canonical deploy run 49236620051 and mirror deploy run 49238749277 are green on the same hash; push gate run 49236619352 is green. The low-end quiet phase recorded 716 frames, 16.7 ms median, 16.8 ms p95, 0.838% over 33 ms, 0% over 50 ms and 0 long tasks. The proof asserts exploredRevision 2, 3725 explored tiles and 0 frontier tiles before and after sharpening. Both live views show open water without pale glint or foam marks; each river reach keeps a dark bank on both sides. No page errors were recorded. The six player sessions stay measured on app commit b40704a; this index does not claim new session frames."
+    "note": "Both hosts served 3.119.6 at cee82042 (cee820420486bc8cc0335d10e7c86c342ce0c779) when each capture began and ended. Runtime 057e0e70 carries the final water-code change and cee82042 carries its audit. First-attempt Game Browser E2E run 49256633920 passed its low-end guard, drawn-water proof and Chromium job; push gate run 49256632547 is green; canonical deploy run 49256633936 and mirror deploy run 49259846108 are green on the same hash. The quiet low-end phase recorded 711 frames, 16.7 ms median, 16.8 ms p95, 1.266% over 33 ms, 0% over 50 ms and 0 long tasks. The open trade-panel phase stayed at 55 ms p95 and 2 long tasks. Both proofs record exploredRevision 2, 3725 explored tiles and 0 frontier tiles in all five snapshots. I viewed the full desktop and phone stills on both hosts: open water is clean, and each river reach keeps a dark bank on both sides. No page errors were recorded. The six player sessions stay measured on app commit b40704a; this index does not claim new session frames."
   }
 }

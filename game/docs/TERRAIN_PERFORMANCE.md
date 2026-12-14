@@ -227,8 +227,8 @@ The same rule sizes `state.canvas` and `state.terrainCanvasEl`, so rivers,
 fields, units, buildings and text share one backing scale. The promoted
 low-end still is **1200x1116** over **599x558** CSS pixels at DPR 2: an
 effective scale of **2.00**, equal to the 100% path. Its terrain raster scored
-**4.26 / 2.92 / 4.05 / 2.93** (default, zoomed in, zoomed out, panned) against
-**4.18 / 2.92 / 4.05 / 2.94** for the same four scenes after switching the
+**4.14 / 2.91 / 4.05 / 2.92** (default, zoomed in, zoomed out, panned) against
+**4.14 / 2.91 / 4.05 / 2.92** for the same four scenes after switching the
 same page to 100% with the visible Settings control. A resize preserves
 the last complete terrain raster in a sibling canvas, hides the cleared terrain
 layer, builds the new detail offscreen and swaps it in whole; the tabletop plate
@@ -255,25 +255,44 @@ so one smoothed ribbon supplies both views. It is stroked as a dark bank, a
 rim and the water surface; bridges and fords draw above it. The live proof reads
 the canvas bitmap rather than the page screenshot, excludes buildings and roads
 as occluders, and requires centreline water, bank land on both sides and
-adjacent-pair continuity over three seeds. On both hosts the main reach kept
-**32** samples, centre water **1.0**, coverage **1.0** and bank runs **7/7**;
-the phone reach kept **37** samples with **9/9** bank runs at the full 2.00 rest
-scale. Far-zoom pale canopy and water pads are replaced by crescents, scours
-and short foam arcs, and the tile-period detector found **2** paired pads
-against **204** in its synthetic negative fixture.
+adjacent-pair continuity over three seeds. On the accepted commit the main
+reach kept **32** samples, centre water **1.0**, coverage **1.0**, banks
+**0.969/1.0** on canonical and **0.938/1.0** on the mirror; the phone reach kept
+**37** samples with **9/9** bank runs at the full 2.00 rest scale. The desktop
+and phone stills each contain several separate reaches; every reach is
+continuous and carries its own dark bank on both sides.
+
+Far-zoom water detail now has no stamped marks at all. The terrain water
+branch does not call `drawWaterGlint` or `drawShoreFoam`, and
+`drawCoastWater` has no surf arc or sine wave stroke. `waterDetailVisibleAt(zoom,
+renderScale)` remains the **1.6 CSS zoom** gate for live detail, while the baked
+coast wildlife and coast-water passes use `waterDetailVisibleForCell(cellPx)` so
+their result cannot change with cache timing. The tile-period detector found
+**5** paired pads (**1** lattice pad) on the canonical coast against **204** in
+its synthetic negative fixture, below the **14.28** threshold; the river
+detector found **2** against **9.8**. The full live stills show clean open water
+at both profiles, with no pale wave, foam, glint or wildlife lattice.
+`tests/presentation/water-detail-zoom.test.js` pins both thresholds,
+`water-detail-wiring.test.js` pins the coast and wildlife gates and rejects a
+`wavePath` stamp, and `scripts/build-runtime.mjs` checks the packaged modules.
+The same live proof records `exploredRevision`, `exploredTiles` and
+`frontierExplored` before and after promotion: **2 / 3725 / 0** in every
+snapshot. `tests/presentation/rest-sharpness-knowledge.test.js` and the
+packaged-bundle grep reject a `revealArea()` call on the paused or sharpening
+path.
 
 ### Low-end budget with the device backing
 
 The 70% low-end profile was rerun at 600 × 900, DPR 2, 4× CPU throttle against
 the mature 25-year fixture (seed 20261108). Effective render scale was 0.98.
-The gated quiet and trade-panel phases recorded:
+The accepted first-attempt guard at `cee82042` recorded:
 
-| Phase | Median | p95 | Frames over 33 ms | Frames over 50 ms | Long tasks |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Quiet loaded advanced realm | 16.7 ms | 16.8 ms | 1.125% | 0% | 0 |
-| Trade panel open | 16.7 ms | 16.8 ms | 0% | 0% | 0 |
+| Phase | Frames | Median | p95 | Frames over 33 ms | Frames over 50 ms | Long tasks |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Quiet loaded advanced realm | 711 | 16.7 ms | 16.8 ms | 1.266% | 0% | 0 |
 
-Both interaction phases stay inside the shipped 55 ms p95 / 50-long-task
+The open trade-panel phase also passed its published 55 ms p95 / 2-long-task
+ceiling in the same run. Both stay inside the shipped 55 ms p95 / 50-long-task
 budget and the stricter 33 ms quiet threshold. After the pause settles, the
 same 70% profile promotes to the full 2.0 backing store and the rest window is
 measured separately against the same budget. The low-end preset pays for the

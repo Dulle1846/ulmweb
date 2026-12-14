@@ -464,68 +464,124 @@ the wash. Each reach is one smoothed ribbon stroked three times: dark bank
 `#182e21` at `waterWidth + max(6, tile * 0.12)`, rim `#35543a`, then water
 `#5fb4bf` at `waterWidth`. Bridges and fords still draw above it.
 
-The pale far-zoom pads that formed a lattice were replaced at their sources:
-dune ellipses became crescents, sand pads became short scours, marsh ponds are
-sparse and uneven, foam is short arcs, and the coast tree has a multi-lobe
-crown. Canopy shade and scatter run only at zoom 2 or above; lower zooms use the
-small-mottle pass instead.
+The final runtime commit is **`057e0e70`**. Audit commit **`cee82042`** records
+that runtime and is the live proof commit: both hosts served version `3.119.6`
+and `cee820420486bc8cc0335d10e7c86c342ce0c779` from `/version.json` before and
+after each capture. The evidence commit is the commit that carries this section
+and both `terrain-sharpness-cee82042` capture directories. The six player
+sessions in the index stay measured on app commit `b40704a`; this revision does
+not claim new session frame numbers.
 
-The runtime commit is `9cd840c3`. Commit `2bf378b4` regenerates the audit and
-`be066ddb` updates the evidence index. Both hosts served version `3.119.6` and
-commit `be066ddb` from `/version.json` before the captures began. Push gate
-run `49209947704`, Game Browser E2E run `49209948923`, canonical deploy run
-`49209948987` and mirror deploy run `49211290874` are green. The E2E run's
-low-end guard, "Drawn river, bank and tile-repetition proof" job and Chromium
-gameplay job all succeeded.
+#### Far water stays open
 
-The live proof ran `tests/browser/terrain-sharpness-proof.mjs` against both
-hosts with `EXPECTED_COMMIT=be066ddb427663e5039d29a4b03e4d038d95eab1`.
-Navigation uses real wheel zooms and mouse drags only; it does not pause the
-view or call `revealArea`. The run covers three seeds and a long clean reach,
-excludes buildings and roads as occluders, and reads `#canvas.toDataURL()` so
-DOM panels cannot count as water. Both hosts returned `ok: true` with no page
-errors.
+Per-tile water decoration is gone. The terrain water branch no longer calls
+`drawWaterGlint` or `drawShoreFoam`, and `drawCoastWater` no longer draws a surf
+arc or a sine wave stroke on every shallow tile. Those marks repeated on the
+hydrology and coast cell grids; on the DPR 2 bake they produced the pale V-glyph
+lattice across the bay. The water wash, depth contour and dark bank ink remain.
+
+`waterDetailVisibleAt(zoom, renderScale)` still divides the backing zoom by the
+render scale and returns false below **1.6 CSS zoom**. The baked coast wildlife
+and coast-water passes use `waterDetailVisibleForCell(cellPx)`, so their result
+does not depend on when the phone cache settled its render scale.
+
+Four independent guards fail when the rule is lost:
+
+- `tests/presentation/water-detail-zoom.test.js` pins both the CSS threshold
+  and the drawn-cell threshold at desktop, DPR 2 phone, close and bad input.
+- `tests/presentation/water-detail-wiring.test.js` reads `terrain.js` and
+  `coast-render.js`, rejects any `wavePath` stamp, and requires the coast and
+  wildlife gates plus the shared helper calls.
+- `scripts/build-runtime.mjs` checks the packaged terrain and coast modules for
+  the same calls and requires exactly one `cssZoom` declaration.
+- `tests/presentation/rest-sharpness-knowledge.test.js` and the packaged
+  `revealArea(` grep keep the sharpening path free of world knowledge.
+
+#### Live proof on the served commit
+
+The proof ran `tests/browser/terrain-sharpness-proof.mjs` against both hosts
+with `EXPECTED_COMMIT=cee820420486bc8cc0335d10e7c86c342ce0c779`. Navigation
+uses real wheel zooms and mouse drags only. The run covers three seeds and a
+long clean reach, excludes buildings and roads as occluders, and reads
+`#canvas.toDataURL()` so DOM panels cannot count as water. Both hosts returned
+`ok: true` with no page errors.
 
 - Desktop at 1440x900, DPR 1: canvas and terrain backing **992x730** over CSS
-  **991x730.4** on both hosts. Sharpness was **5.03 / 4.51 / 4.48 / 4.25**.
+  **991x730.4** on both hosts. Canonical sharpness was **5.04 / 4.44 / 4.47 /
+  4.26**; mirror was **5.03 / 4.51 / 4.48 / 4.25**.
 - Low-end phone at 600x900, DPR 2, 4x CPU: the settled paused still is
-  **1200x1116** over CSS **599x558**, effective scale **2.00**. Low-end
-  sharpness **4.26 / 2.92 / 4.05 / 2.93** is at or above 90% of the same-page
-  sharp path **4.18 / 2.92 / 4.05 / 2.94**.
+  **1200x1116** over CSS **599x558**, effective scale **2.00**. Canonical
+  low-end sharpness **4.14 / 2.91 / 4.05 / 2.92** matches its sharp path
+  exactly. Mirror low-end **4.19 / 2.91 / 4.06 / 2.94** matches its sharp path
+  exactly. The phone keeps the full 2.00 still.
 - The main river reach has **32** drawn samples in one chain, **22** adjacent
   pairs, centre water **1.0**, consecutive coverage **1.0**, left/right bank
-  land **1.0/1.0**, bank runs **7/7**, median bank width **2 px**, water width
-  **13 px**, longest sample gap **99.2 px** and cell image **70 px**.
-- Seed 7 measured **21** samples, centre **1.0**, coverage **1.0**, banks
+  land **0.969/1.0** on canonical and **0.938/1.0** on mirror, bank runs **6/7**
+  and **6/7**, median bank width **2 px**, water width **13 px**, longest
+  sample gap **99.0 px** and cell image **70 px**.
+- Seed 7 measured **15** samples, centre **1.0**, coverage **1.0**, banks
   **1.0/1.0**, runs **4/4**, with **6** building occluders excluded. Seed 99
-  measured **29** samples, centre **1.0**, coverage **1.0**, banks
+  measured **22** samples, centre **1.0**, coverage **1.0**, banks
   **1.0/0.909**, runs **4/4**, with **7** building occluders excluded and two
   reported right-bank nulls at high-degree junctions.
 - Phone water measured **37** samples, centre **1.0**, coverage **1.0**, banks
-  **1.0/1.0**, runs **9/9**, median bank **2 px**, water width **13 px** and cell
-  image **98 px**. The reach is not a centre tile: every sample is used.
-- The live coast has **18** land/sea edges. The tile-period detector found **2**
-  paired pale pads against **204** in its synthetic negative fixture, below the
-  **14.28** repetition threshold; the river detector found **2** against a
-  **9.8** threshold. This is a measured absence, not a crop.
+  **1.0/1.0**, runs **9/9**, median bank **2 px**, water width **13 px** and
+  cell image **98 px**.
+- The live coast has **18** land/sea edges. Canonical found **5** paired pads
+  (**1** lattice pad) against **204** in the synthetic negative fixture, below
+  the **14.28** repetition threshold; mirror found **9** (**2** lattice pads).
+  The river detector found **2** lattice pads against its **9.8** threshold.
+  Phone coast found **2** lattice pads and phone river **2** against **132**
+  tiles. These are measured absences, not crops.
+
+I viewed the full stills at both profiles on both hosts. Open coastal water is
+clean: no pale wave, foam, glint or wildlife lattice. Each river reach is a
+continuous blue ribbon with a dark bank on both sides. The desktop and phone
+views contain several separate reaches; the points above follow one reach end
+to end, so the result is not a single centre tile.
 
 Canonical JSON and full player captures:
-`artifacts/player-session-final/terrain-sharpness-be066ddb/proof.json` and the
+`artifacts/player-session-final/terrain-sharpness-cee82042/proof.json` and the
 PNGs beside it. Mirror JSON and captures:
-`artifacts/player-session-final/terrain-sharpness-mirror-be066ddb/proof.json`
-and the PNGs beside it. The captures are full 1440x900 and 600x900 views, not
-crops. Each proof names its host and commit.
+`artifacts/player-session-final/terrain-sharpness-mirror-cee82042/proof.json`
+and the PNGs beside it. The captures are full 1440x900 and 600x900 player views,
+not crops. Each proof names its host and commit.
 
-The six low-end player sessions in this index stay measured on app commit
-`b40704affaf2324396acd9a1f34769e3a7ac2840`, so `sameRuntime` remains true for
-those sessions. The 3.119.6 tree passed the first-attempt low-end frame and
-long-task guard in E2E run `49209948923`; it keeps the published 55 ms p95 and
-50-long-task ceilings. The six long sessions were not rerun on the docs commit,
-and this document does not claim new 3.119.6 session frame numbers. The live
-terrain proof waits for the promoted rest raster (`restSharpSettled`) and
-asserts the 2.00 backing; promotion changes resolution only and never reveals
-fog. No paused-view `revealArea` is used by the proof or by promotion.
+#### Sharpening changes resolution only
 
-The capture tree is `be066ddb`. A later docs-only commit may carry this
-paragraph and the captures; it changes no runtime module, and both hosts are
-checked against `/version.json` after its deploy.
+`js/app/game-loop.js` no longer imports `revealArea`. The only survey it calls
+is `revealFrontierAroundCamera`, under `!state.isPaused`, as a real unpaused
+look at the map. `updateRestSharp` changes `state.renderScale`, the canvas
+backing and the camera compensation; it does not touch fog or exploration.
+
+The live proof records `exploredRevision`, `exploredTiles` and
+`frontierExplored` five times: at the promoted rest still, after four view
+actions, after the 100% switch, before the 70% promotion and after it. Every
+snapshot was **2 / 3725 / 0** on both hosts. It also waits for the stable
+promoted backing: **1200x1116** over **599x558**, render scale **2.00**, no
+fallback and a visible terrain layer.
+
+#### Gate and deploy record
+
+The first-attempt Game Browser E2E run **`49256633920`** is green at
+`cee82042`:
+
+- Low-end frame and long-task guard passed. Quiet loaded advanced realm:
+  **711** frames, median **16.7 ms**, p95 **16.8 ms**, **1.266%** over 33 ms,
+  **0%** over 50 ms and **0** long tasks. The open trade-panel phase stayed at
+  **55 ms** p95 with **2** long tasks. The published **55 ms / 50 task** budget
+  is untouched.
+- Drawn river, bank and tile-repetition proof passed.
+- Chromium gameplay and Grove Atelier proof passed.
+
+Push gate run **`49256632547`** is green. Canonical deploy run
+**`49256633936`** and mirror deploy run **`49259846108`** are green on the same
+hash. Both `/version.json` endpoints returned `3.119.6` and
+`cee820420486bc8cc0335d10e7c86c342ce0c779` before the canonical proof, and
+again before the mirror proof. No paused-view `revealArea` is used by the proof
+or by promotion.
+
+One earlier runtime head, `25720f45`, failed only the low-end quiet phase on a
+runner that spent part of the window at 30 Hz: p95 33.4 ms, 18.15% over 33 ms
+and 0 long tasks. The accepted run above kept the same budget and the same
+settings path.
