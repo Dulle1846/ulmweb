@@ -3,7 +3,7 @@
   "generatedAt": "2026-12-15T19:23:33.816Z",
   "runtimeCommit": "ca693d917b66e6b8ae6537ce7ffe3519e6d96b84",
   "measuredAppCommit": "b40704affaf2324396acd9a1f34769e3a7ac2840",
-  "evidenceCommit": "f1c169bc1b991dbabe2e168b4b3eb80fc664289a",
+  "evidenceCommit": "cef3f06332d58b9ebcab2477fa638a67dc0dc47e",
   "sameRuntime": true,
   "baseUrl": "local-source-server",
   "viewport": {
@@ -282,19 +282,19 @@
       "consoleErrors": []
     }
   ],
-  "auditRecordCommit": "f1c169bc1b991dbabe2e168b4b3eb80fc664289a",
+  "auditRecordCommit": "cef3f06332d58b9ebcab2477fa638a67dc0dc47e",
   "audit": {
-    "generatedAt": "2026-12-15T18:13:54.211Z",
+    "generatedAt": "2026-12-15T21:08:51.910Z",
     "spec": {
       "total": 1886,
       "implemented": 1886,
       "open": 0,
       "sections": 53,
-      "sourceHash": "7b0243b281a40e9a088009b8c3caaf458e9cac64bd63617bcb8919ec242fb77d",
-      "evidenceCommit": "f1c169bc1b991dbabe2e168b4b3eb80fc664289a",
+      "sourceHash": "8898610df619092345bd3aedf1ae74d5bfda44147e968bf199e5902e5d5eed39",
+      "evidenceCommit": "cef3f06332d58b9ebcab2477fa638a67dc0dc47e",
       "sourceState": "committed-tree",
       "result": "pass",
-      "generatedAt": "2026-12-15T18:13:54.211Z"
+      "generatedAt": "2026-12-15T21:08:51.910Z"
     },
     "evidenceGate": {
       "runs": 6,
