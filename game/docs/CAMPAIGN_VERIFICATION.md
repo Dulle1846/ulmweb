@@ -824,7 +824,13 @@ paused draw loop still advances the queue. That proof exits **0** locally in
 **55 s**, and the local terrain sharpness proof exits **0** on the same phone
 low-end profile. The browser smoke test also polls the tabletop plate layer
 until it is displayed, and the deploy workflow's browser matrix job now has a
-**35 min** timeout.
+**35 min** timeout. A rerun of the identical tree on commit `d64054e3` hit a
+contended runner: the Low-end quiet window spent part of its time at 30 Hz and
+recorded p95 **33.4 ms**, **19.064%** over 33 ms and **1** long task (64 ms),
+and the Drawn river phone hold reached `ready:true`, `restSettled:true` and
+`restSharp:true` at the end of its 45 s window. The holdSharp window now allows
+**60 s** for the same stable-backing rule; no frame budget or sharpness
+assertion changed.
 
 #### Live proof on both hosts
 

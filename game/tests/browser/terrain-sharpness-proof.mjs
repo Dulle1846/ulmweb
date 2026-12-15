@@ -210,7 +210,9 @@ async function snapshot(page, name, { full = false } = {}) {
 }
 
 async function holdSharp(page) {
-    const deadline = Date.now() + 45000;
+    // Keep the same stable-backing rule; only give a contended low-end
+    // runner enough time to reach and hold the promoted raster.
+    const deadline = Date.now() + 60000;
     let signature = null;
     let stableSince = 0;
     let last = null;
