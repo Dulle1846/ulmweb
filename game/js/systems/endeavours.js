@@ -9,7 +9,7 @@
 // projects unlocks one Crown Legacy: a one-time capstone with its own effect
 // and chronicle entry. Completing all five legacies binds the Eternal Crown.
 import { state } from "../core/state.js";
-import { addResource } from "./resources.js";
+import { addResource, hasResourcesFor } from "./resources.js";
 import { ensurePersonProfile } from "./people.js";
 import { recordLegacy } from "./legacy.js";
 
@@ -337,13 +337,13 @@ function projectStatus(project, pathId = project.path) {
     return { tier, tierLimit, maxed, locked, legacy: Boolean(project.legacy), completed: completed[project.id] || 0 };
 }
 
-// A plain cost object, not a card. resources.js exports a different
-// `canAfford(card)` that validates the cost against RESOURCE_KEYS and rejects
-// negative amounts; two functions with one name and two contracts is how a
-// caller ends up passing the wrong shape and reading "false" as "too poor".
-// Keep this one under its own name.
+// A plain cost object, not a card. This keeps its own name, but the rule is
+// the game's single rule: resources.js validates the key, rejects non-finite
+// and negative amounts, and compares the same way the pay call does. Two
+// copies of this logic is how a button ends up looking affordable while
+// startProject refuses the payment.
 export function canAffordCost(cost) {
-    return Object.entries(cost).every(([key, value]) => (Number(state.resources?.[key]) || 0) >= value);
+    return hasResourcesFor(cost);
 }
 
 function skillFor(person) {

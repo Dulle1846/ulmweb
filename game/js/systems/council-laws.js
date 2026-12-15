@@ -6,7 +6,7 @@
 import { state } from "../core/state.js";
 import { rand } from "../core/random.js";
 import { addLog } from "../core/event-log.js";
-import { addResource } from "./resources.js";
+import { addResource, hasResourcesFor } from "./resources.js";
 import { recordResourceMovement } from "./goods-book.js";
 import { applyPoliticalEffects, getPoliticalSnapshot } from "./politics.js";
 
@@ -172,9 +172,11 @@ function payCouncilCost(cost) {
     }
 }
 
+// Same rule the pay call uses. A bill whose cost names an unknown resource, or
+// carries a negative or non-finite amount, must read as unaffordable rather
+// than fall through as "free"; the old copy here did the opposite.
 function canAfford(cost) {
-    return Object.entries(cost || {}).every(([resource, amount]) =>
-        !Number.isFinite(Number(amount)) || Number(amount) <= 0 || (Number(state.resources?.[resource]) || 0) >= Number(amount));
+    return hasResourcesFor(cost);
 }
 
 export function proposeCouncilBill(billId) {
