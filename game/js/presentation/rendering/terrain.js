@@ -2923,29 +2923,31 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
             if (options.gapPreview === true) {
                 if (above < 0 || h > 0.84) continue;
                 if (!forestPotentialAt({ moisture: m, height: h, forests, rockLine: 0.84 })) continue;
-                const gapStand = forestStandAt(x + 0.5, y + 0.5, {
-                    seed: Number(state.worldSeed) || 1, moisture: m, temperature: temp,
-                    height: h, climate: climateKey, forests, rockLine: 0.84,
-                });
-                if (!gapStand) continue;
                 const massSeed = treeClusterSeed(x, y, Number(state.worldSeed) || 1);
                 const nearPreview = visualZoom >= FOREST_TIER_FULL && visualZoom < 2;
-                const nearCenterX = (x + massStep * (0.15 + treeClusterRoll(massSeed, 0) * 0.70)) * cellPx - cam.x;
-                const nearCenterY = (y + massStep * (0.15 + treeClusterRoll(massSeed, 1) * 0.70)) * cellPx - cam.y;
                 if (nearPreview) {
                     // Near views fill their interior with a dense far-canopy
                     // mottle at this coarse anchor; the strip preview uses the
                     // same world anchors, crown reach and seasonal palette, but
-                    // batches small ellipses into two fills per anchor so it
-                    // reads as the same wood without the giant mass blobs or
-                    // the full per-crown path stack.
-                    const definition = FOREST_SPECIES[gapStand.forest ? pickSpecies(gapStand, massSeed) : "oak"] || FOREST_SPECIES.oak;
+                    // selects a biome palette directly instead of paying for a
+                    // full stand query at every anchor. Small ellipses gather
+                    // into one fill per palette pass, so the strip reads as the
+                    // same wood without giant mass blobs or slow frames.
+                    const definition = FOREST_SPECIES[
+                        temp < 0.38 ? "spruce"
+                            : temp < 0.47 || (h > 0.6 && s2 > 0.4) ? "pine"
+                                : m > 0.72 ? (s2 > 0.5 ? "alder" : "willow")
+                                    : s2 > 0.78 ? "birch"
+                                        : s2 > 0.52 ? "beech"
+                                            : s2 > 0.35 ? "oak" : "maple"
+                    ] || FOREST_SPECIES.oak;
                     const turn = climate.foliageTurn || 0;
                     const crown = turn > 0.5 ? definition.autumn[0] : definition.summer[0];
                     const light = turn > 0.5 ? definition.autumn[1] : definition.summer[1];
                     const points = treeClusterLayout({
-                        centerX: nearCenterX, centerY: nearCenterY,
-                        stepPx: cellPx * massStep, seed: massSeed, count: 14, spread: 0.95,
+                        centerX: (x + massStep * (0.15 + treeClusterRoll(massSeed, 0) * 0.70)) * cellPx - cam.x,
+                        centerY: (y + massStep * (0.15 + treeClusterRoll(massSeed, 1) * 0.70)) * cellPx - cam.y,
+                        stepPx: cellPx * massStep, seed: massSeed, count: 10, spread: 0.95,
                     });
                     const key = crown + "|" + light;
                     let bucket = gapCrowns?.get(key);
@@ -2955,7 +2957,7 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                     }
                     const rects = options.clipRects || null;
                     for (const point of points) {
-                        const radius = cellPx * (0.22 + point.size * 0.07);
+                        const radius = cellPx * (0.235 + point.size * 0.075);
                         const px = point.x, py = point.y - cellPx * 0.06;
                         if (rects) {
                             let touches = false;
@@ -2973,6 +2975,11 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                     }
                     continue;
                 }
+                const gapStand = forestStandAt(x + 0.5, y + 0.5, {
+                    seed: Number(state.worldSeed) || 1, moisture: m, temperature: temp,
+                    height: h, climate: climateKey, forests, rockLine: 0.84,
+                });
+                if (!gapStand) continue;
                 const count = treeClusterCount({
                     zoom,
                     copies: forestTreeCopies(gapStand),
