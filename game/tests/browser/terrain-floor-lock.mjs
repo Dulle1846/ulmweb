@@ -62,9 +62,15 @@ async function probeState() {
         const surface = state.terrainCanvasEl;
         const canvas = state.canvas;
         let centre = null;
+        let sample = [];
         try {
-            centre = Array.from(canvas.getContext("2d").getImageData(
+            const context = canvas.getContext("2d");
+            centre = Array.from(context.getImageData(
                 Math.floor(canvas.width / 2), Math.floor(canvas.height / 2), 1, 1).data);
+            const row = Math.floor(canvas.height / 2);
+            for (const fraction of [0.3, 0.4, 0.5, 0.6, 0.7]) {
+                sample.push(...context.getImageData(Math.floor(canvas.width * fraction), row, 1, 1).data);
+            }
         } catch { /* diagnostic */ }
         const fallback = state.terrainResizeFallback;
         return {
@@ -73,6 +79,8 @@ async function probeState() {
             renderScale: state.renderScale,
             camera: { x: state.camera.x, y: state.camera.y },
             centre,
+            sample,
+            surfaceZ: surface?.style.zIndex || "",
             surfaceTransform: surface?.style.transform || "",
             surfaceOpacity: surface?.style.opacity || "",
             surfaceVisible: surface ? surface.style.visibility !== "hidden" : false,
@@ -152,13 +160,22 @@ try {
     await page.mouse.move(box.x + box.width / 2 - 120, box.y + box.height / 2 + 30, { steps: 12 });
     await page.waitForTimeout(60);
     const duringPan = await probeState();
+    await page.mouse.move(box.x + box.width / 2 - 180, box.y + box.height / 2 + 45, { steps: 6 });
+    await page.waitForTimeout(60);
+    const duringPanMoved = await probeState();
     await page.mouse.up();
     assert.match(duringPan.surfaceTransform, /translate\(/, "the terrain layer did not follow the drag pan");
+    assert.notEqual(duringPanMoved.surfaceTransform, duringPan.surfaceTransform,
+        "the terrain layer transform did not advance with the second drag step");
+    assert.equal(duringPan.surfaceZ, "2", "the sharp terrain layer was not raised over the moving floor");
     assert.ok(Number.isFinite(duringPan.centre?.[3]), "could not read the main canvas centre pixel during pan");
-    assert.ok(duringPan.centre[3] <= 160,
-        "the main canvas painted a static backdrop during pan: centre alpha " + duringPan.centre[3]);
+    assert.equal(duringPan.centre[3], 255,
+        "the moving floor under the sharp layer was not opaque: centre alpha " + duringPan.centre[3]);
+    assert.notEqual(duringPanMoved.sample.join(","), duringPan.sample.join(","),
+        "the main canvas floor stayed frozen while the camera moved");
     console.log("pan: transform " + duringPan.surfaceTransform
-        + " · centre alpha " + duringPan.centre[3]);
+        + " -> " + duringPanMoved.surfaceTransform
+        + " · centre alpha " + duringPan.centre[3] + " · live floor changed");
     for (let i = 0; i < 120; i++) {
         const p = await probeState();
         if (p.surfaceOpacity !== "0" && p.surfaceVisible && /scale\(1\)/.test(p.surfaceTransform)) break;
@@ -210,7 +227,10 @@ try {
         },
         pan: {
             transform: duringPan.surfaceTransform,
+            movedTransform: duringPanMoved.surfaceTransform,
             centreAlpha: duringPan.centre[3],
+            surfaceZ: duringPan.surfaceZ,
+            liveFloorChanged: duringPanMoved.sample.join(",") !== duringPan.sample.join(","),
         },
         fallback: {
             scale: promoted.scale,

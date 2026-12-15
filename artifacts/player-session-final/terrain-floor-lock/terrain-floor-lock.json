@@ -3,22 +3,25 @@
     "width": 1000,
     "height": 700
   },
-  "generatedAt": "2026-12-15T02:30:33.754Z",
+  "generatedAt": "2026-12-15T03:44:30.623Z",
   "zoomOut": {
     "beforeZoom": 1,
-    "duringZoom": 0.9755596023388265,
+    "duringZoom": 0.9755596023388253,
     "transform": "translate(7.16104px, 5.8657px) scale(0.97556)",
-    "centreAlpha": 0
+    "centreAlpha": 62
   },
   "pan": {
     "transform": "translate(-120px, 30px) scale(1)",
-    "centreAlpha": 0
+    "movedTransform": "translate(-180px, 45px) scale(1)",
+    "centreAlpha": 255,
+    "surfaceZ": "2",
+    "liveFloorChanged": true
   },
   "fallback": {
     "scale": 2,
     "deltaBacking": 120,
-    "translateBefore": -120,
-    "translateAfter": -180,
+    "translateBefore": -180,
+    "translateAfter": -240,
     "expectedDelta": -60
   },
   "pageErrors": []

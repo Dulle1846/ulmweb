@@ -763,10 +763,34 @@ let detailStageCtx = null;
 let gapCanvas = null;
 let gapCtx = null;
 let gapKey = "";
-// The old full-viewport cold underlay and the quarter-size pan copy were
-// removed: a static copy covered the moving floor, so the map looked frozen
-// while buildings moved. Uncovered strips are now painted from the live ground
-// and fog at the current camera.
+// During a moving pan the game canvas carries a small cached copy of the
+// previous detail raster, drawn in its live camera-transformed rectangle, and
+// live ground/fog strips outside it. The copy moves with the camera instead of
+// freezing the floor in place.
+let panDetailCopyCanvas = null;
+let panDetailCopyCtx = null;
+let panDetailCopyState = null;
+function ensurePanDetailCopy() {
+    if (!detailCanvas || !detailCanvas.width || !detailCanvas.height) return null;
+    const width = Math.max(1, Math.round(detailCanvas.width / 4));
+    const height = Math.max(1, Math.round(detailCanvas.height / 4));
+    if (!panDetailCopyCanvas) {
+        panDetailCopyCanvas = document.createElement("canvas");
+        panDetailCopyCtx = panDetailCopyCanvas.getContext("2d");
+    }
+    if (panDetailCopyCanvas.width !== width || panDetailCopyCanvas.height !== height) {
+        panDetailCopyCanvas.width = width;
+        panDetailCopyCanvas.height = height;
+        panDetailCopyState = null;
+    }
+    if (panDetailCopyCtx && panDetailCopyState !== detailState) {
+        panDetailCopyCtx.imageSmoothingEnabled = true;
+        panDetailCopyCtx.imageSmoothingQuality = "low";
+        panDetailCopyCtx.drawImage(detailCanvas, 0, 0, width, height);
+        panDetailCopyState = detailState;
+    }
+    return panDetailCopyCanvas;
+}
 const DETAIL_BUILD_SLICE_MS = 3;
 // One slice per frame made a rebuild take many wall-clock frames. That kept
 // the old layer visible longer and left staging work running into the next
@@ -1864,8 +1888,39 @@ function drawPreviousDetailLayer(ctx, zoom, cam, canvas) {
             Math.abs(transform.x) > 1e-6 || Math.abs(transform.y) > 1e-6
             || Math.abs(transform.scale - 1) > 1e-6));
     }
-    // A pan uses the same live-ground strips as a zoom; a static backdrop
-    // would leave the exposed edge frozen while the rest of the map moves.
+    if (state.mapPanning === true) {
+        // The sharp DOM layer is raised above the game canvas for a moving pan,
+        // so the canvas beneath it must stay opaque and move with the camera.
+        // Live strips cover the exposed ground; the cached detail copy below is
+        // placed in its transformed rectangle, never frozen in place.
+        if (detailBuild) {
+            const rect = transformedLayerRect(transform, canvas.width, canvas.height, renderScale);
+            const coveredWidth = Math.max(0, Math.min(canvas.width, rect.x + rect.width) - Math.max(0, rect.x));
+            const coveredHeight = Math.max(0, Math.min(canvas.height, rect.y + rect.height) - Math.max(0, rect.y));
+            const coverage = (coveredWidth * coveredHeight) / Math.max(1, canvas.width * canvas.height);
+            if (coverage < 0.25 || rect.width <= 0 || rect.height <= 0) {
+                detailBuild.hideOld = true;
+                setTerrainLayerVisible(surface, false);
+            }
+        }
+        // Paint live ground/fog only in the exposed strips, then place the
+        // cached detail copy in its transformed rectangle. Both are in the
+        // live camera's coordinates, so the whole canvas floor moves with the
+        // sharp layer and stays cheap on the low-end software rasteriser.
+        const floorRect = transformedLayerRect(transform, canvas.width, canvas.height, renderScale);
+        paintGapStrips(ctx, zoom, cam, canvas, floorRect, renderScale);
+        const detailCopy = ensurePanDetailCopy();
+        if (detailCopy && floorRect.width > 0 && floorRect.height > 0) {
+            ctx.save();
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = "low";
+            ctx.drawImage(detailCopy, 0, 0, detailCopy.width, detailCopy.height,
+                floorRect.x, floorRect.y, floorRect.width, floorRect.height);
+            ctx.restore();
+        }
+        state.terrainCacheHits = (Number(state.terrainCacheHits) || 0) + 1;
+        return true;
+    }
     drawDetailLayerGaps(ctx, zoom, cam, canvas, transform);
     state.terrainCacheHits = (Number(state.terrainCacheHits) || 0) + 1;
     return true;
