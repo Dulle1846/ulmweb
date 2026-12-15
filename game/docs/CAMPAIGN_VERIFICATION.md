@@ -1080,3 +1080,106 @@ cross-tier bound in the entity-lock proof. The existing
 `terrain-stability.mjs` script fails at zoom level 3 (`no trees were drawn at
 zoom level 3`) on both the baseline and fixed trees; that failure is older
 and outside this change. Edge-scroll is not implemented.
+
+### Edge pan, far-canopy trees and live proof at `f80d208c`
+
+Runtime commit `cef3f06332d58b9ebcab2477fa638a67dc0dc47e` closes both gaps.
+The far-zoom canopy painter `drawFarCanopyMottle()` already drew trees at zoom
+level 3 but did not add them to `state.terrainTreeDraws`. It now adds
+`points.length`, and `terrain-stability.mjs` keeps its `view.treeDraws > 0`
+check unchanged. Local `npm run test:terrain-stability` passed in 21.4 s with
+**625 / 739 / 560 / 104** tree draws at levels 1 / 2 / 3 / 4 (zoom 0.18 /
+0.30 / 0.95 / 2.40). The local JSON and stills are in
+`artifacts/player-session-final/terrain-stability-f80d208c/`; the level-3 still
+shows the dense canopy over the town ground. CI on `f80d208c` passed the
+`Run terrain stability proof` step in 16 s inside Game Browser E2E run
+`49655577353`.
+
+Edge pan moves the same `state.camera` with the same `clampCamera()` path as
+wheel, drag and keyboard pan. A mouse pointer inside 26 CSS px of the map edge
+pans at 420 CSS px/s scaled by `state.renderScale`; the loop stops when the
+pointer leaves the edge, a drag starts, a modal opens, the map input is blocked
+or the page is hidden. `centerCamera()` now retargets an active `zoomAnchor`,
+so a zoom animation cannot pull a recentred camera back to an old anchor. The
+help sheet names edge pan.
+
+The entity-lock proof adds `wide-edge-pan`, `city-edge-pan` and
+`frontier-edge-pan` settled pairs on both profiles, for **23 pairs per profile**
+and **46 pairs per host**. Both hosts served `f80d208c` (version `3.119.7`,
+built `2026-12-15T21:55:05.227Z`) with zero page errors. Both live runs reported
+**0 failures**. Same-tier relative drift stayed at **1 CSS px** or less on both
+profiles and hosts; terrain and building shifts stayed within **2 CSS px**.
+Cross-tier preset drift was at most **2.83 CSS px** on desktop and **2.24 CSS
+px** on phone, within the unchanged 1.6 / 4.5 / 1.5 CSS px thresholds. Flat
+textureless tiles stayed at or below **37.3%** and dark cut-out share at or
+below **0.18%**.
+
+Edge-pan camera movement in CSS pixels:
+
+- Canonical desktop: **-39.7** (wide), **+39.7** (city), **+39.7** (frontier);
+  phone: **-43.4**, **+37.2**, **+43.4**. The phone render scale moved from 2
+  to 0.98 during the pan.
+- Mirror desktop: **-39.7**, **+39.7**, **+39.6**; phone: **-43.3**, **+43.3**,
+  **+37.2**. The phone render scale moved from 2 to 0.98 during the pan.
+
+`mapPanningDuring` was true, `mapPanningAfter` was false and
+`cameraStaticAfterStop` was true for all 12 edge-pan cases. Desktop and phone
+profile durations were 97.6 s / 238.1 s on canonical and 101.8 s / 237.6 s on
+mirror.
+
+The low-end performance gate failed in CI at `4b200a8a` while three browser
+proofs shared the runner. Baseline `ca693d91` also failed the quiet-phase gate
+locally at the same time (p95 33.4 ms, one long task). Workflow commit
+`f80d208c` runs the low-end gate before the other browser proofs and gives the
+later jobs `needs: low-end-performance`; budgets, durations, render scale and
+CPU throttle are unchanged. On `f80d208c`, `Low-end frame and long-task guard`
+passed before the other browser jobs started.
+
+CI on `f80d208c` passed: Game Browser E2E run **`49655577353`** (including
+`Run drawn-water and glyph-lattice proof`, `Run terrain and building pixel-lock
+proof` and `Run terrain stability proof`), Deploy Kings & Cards after green
+tests run **`49655577244`**, GitHub Pages mirror run **`49660249123`**, and
+Push on ulmweb-branch run **`49655575345`**. Both hosts served `f80d208c` for
+the live captures.
+
+Canonical sharpness proof (seed `20261214`, zero page errors):
+
+- Desktop sharpness **5.08 / 4.46 / 5.77 / 4.25**.
+- Phone low-end sharpness **3.56 / 2.67 / 4.06 / 2.51**; sharp phone
+  **3.56 / 2.67 / 4.06 / 2.51**.
+- Close reef detail pixels **211 reef / 1016 sandbank / 278 ice**, sharpness
+  **2.52**; phone close detail **466 / 2281 / 625**, sharpness **1.45**.
+- River: **37** desktop samples and **39** phone samples, centre water ratio
+  **1.0**, consecutive coverage **1.0**, desktop bank ratios **0.946 / 1.0**,
+  phone bank ratios **0.974 / 1.0**.
+
+Mirror sharpness proof (seed `20261214`, zero page errors):
+
+- Desktop sharpness **5.06 / 4.43 / 5.84 / 4.25**.
+- Phone low-end sharpness **3.64 / 2.67 / 4.05 / 2.49**; sharp phone
+  **3.55 / 2.67 / 4.05 / 2.49**.
+- Close reef detail pixels **211 reef / 1016 sandbank / 278 ice**, sharpness
+  **2.52**; phone close detail **499 / 2250 / 614**, sharpness **1.54**.
+- River: **37** desktop samples and **39** phone samples, centre water ratio
+  **1.0**, consecutive coverage **1.0**, desktop bank ratios **0.946 / 1.0**,
+  phone bank ratios **1.0 / 1.0**.
+
+Capture directories:
+
+- `artifacts/player-session-final/terrain-sharpness-live-canonical-f80d208c/`
+- `artifacts/player-session-final/terrain-sharpness-live-mirror-f80d208c/`
+- `artifacts/player-session-final/terrain-entity-lock-live-canonical-f80d208c/`
+- `artifacts/player-session-final/terrain-entity-lock-live-mirror-f80d208c/`
+- `artifacts/player-session-final/terrain-stability-f80d208c/`
+
+`artifacts/player-session-final/summary.json` `liveTerrainProof` points to the
+two `f80d208c` sharpness directories. `runtimeCommit` and `measuredHostCommit`
+are `f80d208c`; the six low-end runs remain measured on `b40704af`. The audit
+record packaged in `4b200a8a` stays at source commit `cef3f063` with source
+hash `8898610df619092345bd3aedf1ae74d5bfda44147e968bf199e5902e5d5eed39`,
+**1886/1886** implemented and **0** open across **53** sections. Local unit
+suite on this tree passed **2144/2144**. The final evidence commit adds this
+section, the five capture directories and the refreshed summary. One proof
+gap remains unchanged: on the phone profile the zoom-in preset and following
+interior drags have no building mask, so building relative drift is not
+reported there; terrain alignment and the same-tier wide pan still run. 
