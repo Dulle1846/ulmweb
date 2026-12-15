@@ -900,3 +900,15 @@ to Cloudflare Pages; GitHub Pages mirror run **`49479338217`** passed both
 jobs on the same hash. The generated spec audit records **1886/1886**
 implemented, **0** open across **53** sections, and the evidence gate reports
 **6** sessions at the unchanged **55 ms / 50-task** budget.
+
+The artifact certification commit `7daececc` passed the full browser matrix in
+run **`49489943748`**: Low-end frame and long-task guard, Drawn river proof and
+Chromium proof all passed. Deploy run **`49489943713`** passed Test and build
+runtime package, the first-attempt browser gate and the production Cloudflare
+Pages deploy; GitHub Pages mirror run **`49492113105`** passed both jobs. Both
+hosts served version `3.119.7` and `7daececc56654681a07f6dc187908b0906d215d4`.
+An earlier artifact commit `d64054e3` failed the matrix on runner timing as
+recorded above; the test-only commit `114fd99a` had a green matrix run
+`49487103018`, but its deploy gate `49487102848` refused because the latest
+runtime-changing ancestor was `d64054e3`. The fresh artifact certification at
+`7daececc` passed the whole gate on the identical runtime tree.
