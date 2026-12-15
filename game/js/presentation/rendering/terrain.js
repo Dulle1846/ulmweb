@@ -385,21 +385,32 @@ function paintGapStrips(ctx, zoom, cam, canvas, rect, renderScale) {
             cellPx, cameraX: cam.x + left, cameraY: cam.y + top,
             width, height, worldWidth: W, worldHeight: H,
         });
-        // Two cells of canopy overhang cover crowns rooted just outside the
-        // strip; the clip keeps that fringe inside the exposed ground.
+        // A closed-wood mass anchor sits on its coarse grid and its crown can
+        // fall up to one cluster step to the right/bottom. Pad only the leading
+        // edges so each visible crown has one anchor without visiting a second
+        // row/column of off-screen anchors.
+        const pad = 6;
         const padded = {
-            startX: Math.max(0, bounds.startX - 2),
-            startY: Math.max(0, bounds.startY - 2),
-            endX: Math.min(W, bounds.endX + 2),
-            endY: Math.min(H, bounds.endY + 2),
+            startX: Math.max(0, bounds.startX - pad),
+            startY: Math.max(0, bounds.startY - pad),
+            endX: Math.min(W, bounds.endX),
+            endY: Math.min(H, bounds.endY),
         };
         ctx.save();
         ctx.beginPath();
         ctx.rect(left, top, width, height);
         ctx.clip();
-        drawGroundInk(ctx, zoom, cam, canvas, null, Infinity, padded);
+        // Bake the fine grain only; contour ink is the expensive full-field
+        // pass and the baked ground, paper tooth and mass canopy already carry
+        // the strip's texture. The settled rebuild restores the contour ink.
         drawGroundGrain(ctx, zoom, cam, canvas, null, Infinity, padded);
-        drawTerrainDecorations(ctx, zoom, cam, canvas, null, Infinity, { bounds: padded });
+        // Exposed pan strips are a transient preview. Use only the closed-wood
+        // mass LOD so a strip never runs the detailed per-tile ecosystem and
+        // tree stack on the low-end 4x profile; the settled sliced rebuild
+        // restores the authored tree lattice at the live zoom.
+        drawTerrainDecorations(ctx, zoom, cam, canvas, null, Infinity, {
+            bounds: padded, lodZoom: 0.28, gapPreview: true,
+        });
         // The atlas sheet is a DOM layer below this canvas. Cover the opaque
         // exposed strip with the same world-aligned plate crop, or the strip
         // reads as a dark cut-out beside the parchment atlas.
@@ -462,8 +473,8 @@ function drawResizeFallbackLayer(ctx, zoom, cam, canvas) {
         if (fallback.style.transformOrigin !== "0 0") fallback.style.transformOrigin = "0 0";
         if (fallback.style.transform !== transformValue) fallback.style.transform = transformValue;
         const rect = transformedLayerRect(transform, canvas.width, canvas.height, renderScale);
-        const covers = rect.x <= 0 && rect.y <= 0
-            && rect.x + rect.width >= canvas.width && rect.y + rect.height >= canvas.height;
+        const covers = rect.x <= 1 && rect.y <= 1
+            && rect.x + rect.width >= canvas.width - 1 && rect.y + rect.height >= canvas.height - 1;
         setDetailEdgeMask(fallback, !covers);
         if (!covers) paintResizeGapStrips(ctx, zoom, cam, canvas, rect, renderScale);
     }
@@ -1603,14 +1614,52 @@ function detailTransformFor(previous, zoom, cam, renderScale) {
     return detailLayerTransform(request);
 }
 
+let overlayPanCanvas = null;
+let overlayPanCtx = null;
+let overlayPanSource = null;
+let overlayPanWidth = 0;
+let overlayPanHeight = 0;
+function overlayPanCopy(width, height) {
+    // A rest-sharp overlay is authored at device density. Blitting that large
+    // canvas down to the interaction backing on every pan frame was a 15-25 ms
+    // software cost at 4x. Keep one small copy for the moving frames.
+    if (!overlayPanCanvas || overlayPanCanvas.width !== width || overlayPanCanvas.height !== height) {
+        overlayPanCanvas = document.createElement("canvas");
+        overlayPanCanvas.width = Math.max(1, width);
+        overlayPanCanvas.height = Math.max(1, height);
+        overlayPanCtx = overlayPanCanvas.getContext("2d");
+        overlayPanSource = null;
+    }
+    if (overlayPanCtx && (overlayPanSource !== overlayState || overlayPanWidth !== width || overlayPanHeight !== height)) {
+        overlayPanCtx.setTransform(1, 0, 0, 1, 0, 0);
+        overlayPanCtx.globalAlpha = 1;
+        overlayPanCtx.globalCompositeOperation = "source-over";
+        overlayPanCtx.clearRect(0, 0, width, height);
+        overlayPanCtx.imageSmoothingEnabled = true;
+        overlayPanCtx.imageSmoothingQuality = "low";
+        overlayPanCtx.drawImage(overlayCanvas, 0, 0, width, height);
+        overlayPanSource = overlayState;
+        overlayPanWidth = width;
+        overlayPanHeight = height;
+    }
+    return overlayPanCanvas;
+}
+
 function drawCachedOverlay(ctx, zoom, cam, canvas, renderScale) {
     if (!overlayState) return;
     const transform = detailTransformFor(overlayState, zoom, cam, renderScale);
+    const destWidth = overlayState.width * transform.backingScale;
+    const destHeight = overlayState.height * transform.backingScale;
+    let source = overlayCanvas;
+    if (state.mapPanning === true && canvas
+        && (overlayCanvas.width > canvas.width + 1 || overlayCanvas.height > canvas.height + 1)) {
+        const copy = overlayPanCopy(canvas.width, canvas.height);
+        if (copy) source = copy;
+    }
     ctx.drawImage(
-        overlayCanvas,
+        source,
         transform.backingX, transform.backingY,
-        overlayCanvas.width * transform.backingScale,
-        overlayCanvas.height * transform.backingScale
+        destWidth, destHeight
     );
     state.terrainCacheHits = (Number(state.terrainCacheHits) || 0) + 1;
 }
@@ -2059,10 +2108,17 @@ function drawPreviousDetailLayer(ctx, zoom, cam, canvas) {
         // the canvas above it. On the weak move the DOM layer is hidden and the
         // cached detail copy fills the interior on this same canvas.
         const floorRect = transformedLayerRect(transform, canvas.width, canvas.height, renderScale);
+        // A transformed layer that still covers the viewport leaves no exposed
+        // strip to paint. The old seam margin painted a full-height border of
+        // detailed trees on every pan frame, which was a 300 ms long task on
+        // the 4x profile for a view that needed no strip at all.
+        const covers = floorRect.x <= 1 && floorRect.y <= 1
+            && floorRect.x + floorRect.width >= canvas.width - 1
+            && floorRect.y + floorRect.height >= canvas.height - 1;
         // With a preserved resize surface, drawResizeFallbackLayer owns the
         // exposed strips (cached per view). Painting them a second time here
         // doubled the software-canvas cost of every low-end pan frame.
-        if (!state.terrainResizeFallback?.isConnected) {
+        if (!covers && !state.terrainResizeFallback?.isConnected) {
             paintGapStrips(ctx, zoom, cam, canvas, floorRect, renderScale);
         }
         if (weakPan && !state.terrainResizeFallback?.isConnected) {
@@ -2293,7 +2349,7 @@ function drawDetailLayerGaps(ctx, zoom, cam, canvas, transform) {
     // A settled layer covers the whole viewport. There is no uncovered strip
     // to fill; the clipped ground/fog blit would otherwise reprocess a
     // full-screen texture every frame on a low-end software rasteriser.
-    if (rect.x <= 0 && rect.y <= 0 && rect.x + rect.width >= canvas.width && rect.y + rect.height >= canvas.height) return;
+    if (rect.x <= 1 && rect.y <= 1 && rect.x + rect.width >= canvas.width - 1 && rect.y + rect.height >= canvas.height - 1) return;
     // Paint only the strips outside the transformed detail layer. The old
     // full-viewport copy drew on the game canvas above the DOM terrain layer
     // and hid the moving floor, so buildings slid over a frozen background.
@@ -2684,6 +2740,7 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
     // a rest-sharp demotion changed tree art mid-pan and exposed a hard seam.
     const cellPx = CELL * zoom;
     zoom = zoom / Math.max(0.25, Number(state.renderScale) || 1);
+    if (Number.isFinite(Number(options.lodZoom))) zoom = Math.min(zoom, Number(options.lodZoom));
     const tick = state.tick;
     const sea = state.seaLevel ?? 0.33;
     const dayOfYear = Number.isFinite(Number(state.dayOfYear))
@@ -2755,6 +2812,10 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
             const treeSample = treeColumn && y >= treeGridY && (y - treeGridY) % treeStep === 0;
             const massAnchor = massColumn && y >= massGridY
                 && (y - massGridY) % massStep === 0;
+            // A gap preview paints only the coarse closed-wood masses. Skipping
+            // every other tile avoids the per-tile ecosystem stack that made a
+            // single exposed strip a long task on the low-end profile.
+            if (options.gapPreview === true && !massAnchor) continue;
             // Most tiles are neither on the coarse ground lattice nor on the
             // tree lattice. Do not pay for three world samples, four hashes and
             // an ecosystem query only to discard the tile afterwards.
@@ -2776,6 +2837,57 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
             const px = x * cellPx - cam.x + cellPx * (0.25 + s2 * 0.5);
             const py = y * cellPx - cam.y + cellPx * (0.3 + s3 * 0.45);
             const above = h - sea;
+
+            // A gap preview paints closed-wood canopy masses only. The full
+            // per-tile ecosystem stack (resource nodes, grass, transition and
+            // vegetation density) is deliberately skipped: an exposed strip is
+            // a transient pan preview, and the settled sliced rebuild restores
+            // the exact authored layers.
+            if (options.gapPreview === true) {
+                if (above < 0 || h > 0.84) continue;
+                if (!forestPotentialAt({ moisture: m, height: h, forests, rockLine: 0.84 })) continue;
+                const gapStand = forestStandAt(x + 0.5, y + 0.5, {
+                    seed: Number(state.worldSeed) || 1, moisture: m, temperature: temp,
+                    height: h, climate: climateKey, forests, rockLine: 0.84,
+                });
+                if (!gapStand) continue;
+                const massSeed = treeClusterSeed(x, y, Number(state.worldSeed) || 1);
+                const count = treeClusterCount({
+                    zoom,
+                    copies: forestTreeCopies(gapStand),
+                    canopy: gapStand.canopy,
+                    clearing: gapStand.clearing,
+                    disturbance: gapStand.disturbance || null,
+                    roll: treeClusterRoll(massSeed, 3),
+                    cellTiles: massStep,
+                    lod: "mass",
+                });
+                if (count <= 0) continue;
+                drawForestGrove({
+                    ctx,
+                    stand: gapStand,
+                    clusterSeed: massSeed,
+                    clusterStep: massStep,
+                    cellPx,
+                    zoom,
+                    clusterLod: "mass",
+                    centerX: (x + massStep * (0.15 + treeClusterRoll(massSeed, 0) * 0.70)) * cellPx - cam.x,
+                    centerY: (y + massStep * (0.15 + treeClusterRoll(massSeed, 1) * 0.70)) * cellPx - cam.y,
+                    count,
+                    spread: gapStand.tropical ? 0.68 : gapStand.conifer ? 0.48 : 0.62,
+                    temp,
+                    moisture: m,
+                    dayOfYear,
+                    climateKey,
+                    climate,
+                    sun,
+                    shoreDir: null,
+                    camX: cam.x,
+                    camY: cam.y,
+                    light: treeLight,
+                });
+                continue;
+            }
 
             // Only the sampled ground grid needs animated water and shoreline
             // dressing; tree placement is independent of that grid.

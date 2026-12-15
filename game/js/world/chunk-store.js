@@ -409,9 +409,17 @@ function chunkFullyInLegacy(cx, cy) {
         && (cy + 1) * FRONTIER_CHUNK <= H;
 }
 
+function frontierViewTier(zoom) {
+    // The near/far split follows the visual map distance. Backing density
+    // (rest sharp) must not switch a landscape view from far to near: that
+    // re-baked every visible chunk on a paused frontier promotion and could
+    // leave one pending while the promotion and demotion alternated.
+    return frontierChunkTierForZoom(Number(zoom) / Math.max(0.25, Number(state.renderScale) || 1));
+}
+
 export function prefetchFrontierChunks(tx, ty, zoom, radius = 1) {
     if (!state.frontier?.enabled) return 0;
-    const tier = frontierChunkTierForZoom(zoom);
+    const tier = frontierViewTier(zoom);
     const cx = tileToChunk(tx) ?? 0;
     const cy = tileToChunk(ty) ?? 0;
     for (let dy = -radius; dy <= radius; dy++) {
@@ -585,7 +593,7 @@ export function drawFrontierGround(ctx, zoom, cam, canvas, quality = 'high', opt
         return false;
     }
 
-    const tier = frontierChunkTierForZoom(zoom);
+    const tier = frontierViewTier(zoom);
     const range = frontierChunkRangeForView(cam.x, cam.y, viewportW, viewportH, zoom);
     // Pick one missing chunk near the camera and bake it before the visible
     // loop. One bake per frame keeps a long pan below the long-task budget.
