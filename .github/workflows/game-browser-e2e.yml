@@ -150,7 +150,7 @@ jobs:
     # Runs beside the gameplay gate. It starts three coastal seeds on desktop,
     # then the 600x900 DPR 2 profile under 4x CPU, and samples the screenshot
     # pixels rather than the hydrology array for continuity and both banks.
-    timeout-minutes: 42
+    timeout-minutes: 50
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -194,8 +194,29 @@ jobs:
             ${{ runner.temp }}/terrain-entity-lock/terrain-entity-lock.json
             ${{ runner.temp }}/terrain-entity-lock/*-city-after-up.png
             ${{ runner.temp }}/terrain-entity-lock/*-city-drag-during.png
+            ${{ runner.temp }}/terrain-entity-lock/*-edge-pan-before.png
+            ${{ runner.temp }}/terrain-entity-lock/*-edge-pan-settled.png
             ${{ runner.temp }}/terrain-entity-lock/*-frontier-drag-during.png
             ${{ runner.temp }}/terrain-entity-lock.log
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Run terrain stability proof
+        working-directory: game
+        timeout-minutes: 10
+        env:
+          TERRAIN_STABILITY_OUT: ${{ runner.temp }}/terrain-stability
+        run: |
+          set -o pipefail
+          npm run test:terrain-stability 2>&1 | tee "$RUNNER_TEMP/terrain-stability.log"
+      - name: Upload terrain stability proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kings-and-cards-terrain-stability-proof
+          path: |
+            ${{ runner.temp }}/terrain-stability/terrain-stability.json
+            ${{ runner.temp }}/terrain-stability/*.png
+            ${{ runner.temp }}/terrain-stability.log
           if-no-files-found: warn
           retention-days: 7
 

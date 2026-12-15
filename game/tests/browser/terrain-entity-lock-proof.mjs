@@ -626,7 +626,7 @@ async function runProfile(name) {
         await cdp.send("Emulation.setCPUThrottlingRate", { rate: CPU_THROTTLE });
     }
     const prefix = `${LABEL_PREFIX}${name}-`;
-    const profileResult = { profile: name, startedAt: new Date().toISOString(), pairs: [] };
+    const profileResult = { profile: name, startedAt: new Date().toISOString(), pairs: [], edgePan: [] };
     try {
         trace("profile:startRealm", name);
         await startRealm(page);
@@ -643,6 +643,112 @@ async function runProfile(name) {
             const box = await canvas.boundingBox();
             if (!box) throw new Error("canvas bounding box missing");
             return [box.x + box.width * fx, box.y + box.height * fy];
+        };
+        const probeCamera = () => page.evaluate(async () => {
+            const { state } = await import("./js/core/state.js");
+            return {
+                x: state.camera.x, y: state.camera.y,
+                renderScale: Number(state.renderScale) || 1,
+                panning: state.mapPanning === true,
+            };
+        });
+        const runEdgePan = async (label, fx, fy, axis, direction, options = {}) => {
+            const before = await snapshot(page, prefix + label + "-before");
+            const [centerX, centerY] = await point(0.5, 0.5);
+            const [edgeX, edgeY] = await point(fx, fy);
+            await page.mouse.move(edgeX, edgeY);
+            // Camera coordinates are backing pixels. On the phone profile a pan
+            // demotes/promotes renderScale, which rescales raw camera pixels to
+            // preserve the world centre. Compare CSS camera offsets so the
+            // movement and stop checks use real screen distance at any scale.
+            // Sample inside one page task over real animation frames so slow
+            // throttled probes cannot hold the pointer at the edge too long.
+            const fromX = before.meta.camX / (Number(before.meta.renderScale) || 1);
+            const fromY = before.meta.camY / (Number(before.meta.renderScale) || 1);
+            const deltaOf = probe => {
+                const cssX = probe.x / probe.renderScale;
+                const cssY = probe.y / probe.renderScale;
+                return (axis === "x" ? cssX - fromX : cssY - fromY) * direction;
+            };
+            const heldSamples = await page.evaluate(async ({ axis, direction, fromX, fromY }) => {
+                const { state } = await import("./js/core/state.js");
+                const samples = [];
+                let previous = null;
+                let advancing = 0;
+                for (let i = 0; i < 10; i++) {
+                    await new Promise(resolve => requestAnimationFrame(resolve));
+                    const renderScale = Number(state.renderScale) || 1;
+                    const sample = {
+                        x: state.camera.x,
+                        y: state.camera.y,
+                        renderScale,
+                        panning: state.mapPanning === true,
+                    };
+                    const cssX = sample.x / sample.renderScale;
+                    const cssY = sample.y / sample.renderScale;
+                    sample.delta = (axis === "x" ? cssX - fromX : cssY - fromY) * direction;
+                    samples.push(sample);
+                    if (previous && sample.panning && previous.panning && sample.delta > previous.delta + 0.05) advancing += 1;
+                    previous = sample;
+                    if (sample.panning && sample.delta >= 36 && advancing >= 1) break;
+                }
+                return samples;
+            }, { axis, direction, fromX, fromY });
+            const during = heldSamples[heldSamples.length - 1];
+            check(during?.panning === true && deltaOf(during) >= 36,
+                `${name}: ${label} did not pan smoothly while the pointer held the edge`);
+            // Smoothness: the camera must advance across live frames, not jump
+            // once on the first pointermove event.
+            const movingSamples = heldSamples.filter(s => s.panning && s.delta > 0);
+            let advancingSteps = 0;
+            for (let i = 1; i < movingSamples.length; i++) {
+                if (movingSamples[i].delta > movingSamples[i - 1].delta + 0.05) advancingSteps += 1;
+            }
+            check(advancingSteps >= 1, `${name}: ${label} jumped instead of advancing across frames`);
+            await page.mouse.move(centerX, centerY);
+            await page.waitForTimeout(80);
+            const stopped = await probeCamera();
+            check(stopped.panning === false, `${name}: ${label} did not leave the pan state after the pointer moved away`);
+            await page.waitForTimeout(120);
+            const stoppedLater = await probeCamera();
+            const cssStoppedX = stopped.x / stopped.renderScale, cssStoppedY = stopped.y / stopped.renderScale;
+            const cssLaterX = stoppedLater.x / stoppedLater.renderScale, cssLaterY = stoppedLater.y / stoppedLater.renderScale;
+            check(Math.abs(cssLaterX - cssStoppedX) + Math.abs(cssLaterY - cssStoppedY) < 0.05,
+                `${name}: ${label} camera kept moving after the pointer moved away`);
+            const duringCssX = during.x / during.renderScale;
+            const duringCssY = during.y / during.renderScale;
+            const stoppedCssX = stopped.x / stopped.renderScale;
+            const stoppedCssY = stopped.y / stopped.renderScale;
+            const stoppedLaterCssX = stoppedLater.x / stoppedLater.renderScale;
+            const stoppedLaterCssY = stoppedLater.y / stoppedLater.renderScale;
+            profileResult.edgePan.push({
+                label,
+                axis,
+                direction,
+                edgePoint: [edgeX, edgeY],
+                startCssCamera: { x: fromX, y: fromY },
+                movingCssCamera: { x: duringCssX, y: duringCssY },
+                stoppedCssCamera: { x: stoppedCssX, y: stoppedCssY },
+                cssCameraDelta: {
+                    x: duringCssX - fromX,
+                    y: duringCssY - fromY,
+                },
+                startRenderScale: Number(before.meta.renderScale) || 1,
+                movingRenderScale: during.renderScale,
+                heldSamples: heldSamples.length,
+                advancingSteps,
+                mapPanningDuring: during.panning === true,
+                mapPanningAfter: stopped.panning === true,
+                cameraStaticAfterStop: Math.abs(stoppedLaterCssX - stoppedCssX) + Math.abs(stoppedLaterCssY - stoppedCssY) < 0.05,
+            });
+            await waitSettled(page, 180000, options.waitSettled || {});
+            const after = await snapshot(page, prefix + label + "-settled");
+            {
+                const phase = label + "-settled";
+                const r = await analyzePair(page, before, after, phase);
+                profileResult.pairs.push(r);
+                checkPair(r, { expectBuildings: options.expectBuildings !== false, label: `${name} ${phase}` });
+            }
         };
 
         // ── City-dense view: before, drag during, after mouseup, settled ──
@@ -805,6 +911,10 @@ async function runProfile(name) {
             checkPair(r, { expectBuildings: true, label: `${name} ${phase}` });
         }
 
+        // ── Wide edge pan: hold the pointer inside the left map edge so the
+        // city stays in frame while the camera pans toward the west side ──
+        await runEdgePan("wide-edge-pan", 0.005, 0.5, "x", -1);
+
         // ── Wide view: wheel zoom-in and keyboard zoom-in ──
         // The phone profile starts preset 3 near the forest art tier gate, so
         // its city wheel step is zoom-out. Starting from preset 2 lets both
@@ -850,6 +960,9 @@ async function runProfile(name) {
         // would before holding an arrow key.
         await page.mouse.click(...(await point(0.5, 0.32)));
         await page.waitForTimeout(200);
+
+        // ── City edge pan on the centered city view: hold the right map edge ──
+        await runEdgePan("city-edge-pan", 0.995, 0.5, "x", 1);
 
         // ── Frontier view at the right world edge using real keyboard pan ──
         let frontierReached = false;
@@ -909,6 +1022,13 @@ async function runProfile(name) {
             profileResult.pairs.push(r);
             checkPair(r, { expectBuildings: frontierHasBuildings, label: `${name} ${phase}` });
         }
+        // The frontier view sits at the right world edge with endless
+        // frontier forest beyond it, so hold the right map edge to pan out
+        // into fresh frontier terrain (the same direction as the drag test).
+        await runEdgePan("frontier-edge-pan", 0.995, 0.5, "x", 1, {
+            expectBuildings: frontierHasBuildings,
+            waitSettled: { overlay: true, frontier: true },
+        });
         const frontierWheelBefore = await snapshot(page, prefix + "frontier-wheel-before");
         await page.mouse.move(...(await point(0.5, 0.5)));
         await page.mouse.wheel(0, isPhone ? 120 : -120);
@@ -962,6 +1082,7 @@ const report = {
         profile: p.profile, ok: p.ok, durationMs: p.durationMs,
         error: p.error || null, pageErrors: p.pageErrors || [],
     })),
+    edgePan: profiles.flatMap(p => (p.edgePan || []).map(e => ({ profile: p.profile, ...e }))),
     failures,
 };
 await writeFile(join(OUT, LABEL_PREFIX + "terrain-entity-lock.json"), JSON.stringify(report, null, 2) + "\n");

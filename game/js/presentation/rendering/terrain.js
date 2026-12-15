@@ -2793,6 +2793,10 @@ function drawFarCanopyMottle({ ctx, stand, climate, cellPx, seed, centerX, cente
         centerX, centerY, stepPx: cellPx * Math.max(1, stepTiles || 2),
         seed, count, spread: 0.95,
     });
+    // This district/rooftop mottle is the tree layer for zoom 0.52-2.0. Count
+    // its crowns with the other tree passes so the terrain-stability check
+    // measures real drawn trees instead of reporting none at level 3.
+    state.terrainTreeDraws = (Number(state.terrainTreeDraws) || 0) + points.length;
     for (const point of points) {
         drawMassCanopy(ctx, point.x, point.y - cellPx * 0.06,
             cellPx * (0.19 + point.size * 0.055), stand, climate,

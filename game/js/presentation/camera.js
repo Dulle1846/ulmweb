@@ -233,6 +233,22 @@ export function centerCamera() {
     state.camera.x = (Number(state.worldW)||WORLD_W) * CELL * state.zoom / 2 - state.canvas.width / 2;
     state.camera.y = (Number(state.worldH)||WORLD_H) * CELL * state.zoom / 2 - state.canvas.height / 2 + openingViewBias();
     clampCamera();
+    // If a zoom animation is still running, keep the newly centred realm as
+    // its anchor. A stale anchor would otherwise pull the camera back to the
+    // old frontier position on the next frame.
+    if (state.zoomAnchor) {
+        const scale = CELL * state.zoom;
+        if (scale > 0) {
+            state.zoomAnchor = {
+                worldX: (state.camera.x + state.canvas.width / 2) / scale,
+                worldY: (state.camera.y + state.canvas.height / 2) / scale,
+                screenX: state.canvas.width / 2,
+                screenY: state.canvas.height / 2,
+            };
+        } else {
+            state.zoomAnchor = null;
+        }
+    }
 }
 
 export function resize() {

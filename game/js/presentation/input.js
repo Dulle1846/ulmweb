@@ -25,6 +25,83 @@ export function setupInput(){
     // Keyboard panning ends after the last key, not on pointerup. One timer
     // owns the settle window so repeated keys do not leave the map in pan LOD.
     let keyboardPanSettle=0;
+    // Hovering the mouse inside the edge band of the visible map pans on the
+    // same camera path as wheel, drag and keyboard. The band is measured from
+    // the canvas rectangle in CSS pixels; the camera delta uses the active
+    // render scale so DPR 1 and DPR 2 profiles move by the same CSS distance.
+    const EDGE_PAN_BAND_PX=26;
+    const EDGE_PAN_SPEED_CSS=420;
+    const edgePan={pointer:null,frame:0,lastTime:0,active:false};
+    function isEdgePanAllowed(){
+        if(!state.hasStarted||state.gameOver)return false;
+        if(isPanning||cardPointerId!==null||document.hidden)return false;
+        if(document.body.classList.contains("ui-modal-open"))return false;
+        return !isMapInputBlocked();
+    }
+    function edgePanVector(){
+        const pointer=edgePan.pointer;
+        if(!pointer||!isEdgePanAllowed()||pointer.target!==canvas)return null;
+        const rect=canvas.getBoundingClientRect();
+        if(rect.width<=0||rect.height<=0)return null;
+        const x=pointer.x,y=pointer.y;
+        if(x<rect.left||x>rect.right||y<rect.top||y>rect.bottom)return null;
+        const strengthAt=distance=>distance<EDGE_PAN_BAND_PX?(EDGE_PAN_BAND_PX-distance)/EDGE_PAN_BAND_PX:0;
+        const rawX=strengthAt(rect.right-x)-strengthAt(x-rect.left);
+        const rawY=strengthAt(rect.bottom-y)-strengthAt(y-rect.top);
+        const magnitude=Math.hypot(rawX,rawY);
+        if(magnitude<=0.001)return null;
+        // Normalize the diagonal so corner pans are not faster than edge pans.
+        const strength=Math.min(1,magnitude);
+        return {x:rawX/magnitude*strength,y:rawY/magnitude*strength};
+    }
+    function stopEdgePan(releasePan=true){
+        if(edgePan.frame){cancelAnimationFrame(edgePan.frame);edgePan.frame=0;}
+        edgePan.lastTime=0;
+        if(edgePan.active){
+            edgePan.active=false;
+            if(releasePan&&!isPanning)state.mapPanning=false;
+        }
+    }
+    function edgePanTick(timestamp){
+        edgePan.frame=0;
+        const vector=edgePanVector();
+        if(!vector){stopEdgePan();return;}
+        if(!edgePan.active){
+            edgePan.active=true;
+            state.mapPanning=true;
+            edgePan.lastTime=timestamp;
+        }
+        const dt=Math.min(50,Math.max(0,timestamp-edgePan.lastTime))/1000;
+        edgePan.lastTime=timestamp;
+        if(dt>0){
+            const scale=state.renderScale||1;
+            state.zoomAnchor=null;
+            state.camera.x+=vector.x*EDGE_PAN_SPEED_CSS*dt*scale;
+            state.camera.y+=vector.y*EDGE_PAN_SPEED_CSS*dt*scale;
+            clampCamera();
+        }
+        edgePan.frame=requestAnimationFrame(edgePanTick);
+    }
+    function updateEdgePan(){
+        if(!edgePanVector()){stopEdgePan();return;}
+        if(!edgePan.frame){
+            edgePan.lastTime=0;
+            edgePan.frame=requestAnimationFrame(edgePanTick);
+        }
+    }
+    function clearEdgePointer(){
+        edgePan.pointer=null;
+        stopEdgePan();
+    }
+    window.addEventListener("pointermove",event=>{
+        if(event.pointerType==="touch")return;
+        edgePan.pointer={x:event.clientX,y:event.clientY,target:event.target};
+        updateEdgePan();
+    });
+    window.addEventListener("pointerleave",clearEdgePointer);
+    window.addEventListener("blur",clearEdgePointer);
+    document.documentElement.addEventListener("mouseleave",clearEdgePointer);
+    document.addEventListener("visibilitychange",()=>{if(document.hidden)clearEdgePointer();});
 
     canvas.addEventListener("wheel",event=>{
         event.preventDefault();
@@ -36,6 +113,7 @@ export function setupInput(){
     // passes over a HUD plaque, which plain mousemove listeners did not.
     canvas.addEventListener("pointerdown",event=>{
         if(event.pointerType==="touch"||event.button!==0)return;
+        stopEdgePan(false);
         isPanning=true;state.mapPanning=true;pointerMoved=false;lastRoadTileKey=null;
         lastX=startX=event.clientX;lastY=startY=event.clientY;
         try{canvas.setPointerCapture(event.pointerId);}catch{}
@@ -68,6 +146,7 @@ export function setupInput(){
 
     canvas.addEventListener("touchstart",event=>{
         event.preventDefault();
+        stopEdgePan();
         if(event.touches.length===1){
             const touch=event.touches[0];isPanning=true;state.mapPanning=true;pointerMoved=false;lastRoadTileKey=null;
             lastX=startX=touch.clientX;lastY=startY=touch.clientY;lastPinchDistance=0;
@@ -550,7 +629,7 @@ function switchTab(tab){
 }
 function showHelp(){
     showBigMessage("HOW TO PLAY",
-        "• Drag anywhere on the map to pan; scroll to change detail level<br>• Arrow keys or WASD pan; Enter or Space places a selected card on the centre tile<br>• P pauses, 1–4 and +/− change detail level, ? opens this sheet and Esc closes dialogs<br>• Open the Cards tab and draw a card when you want one<br>• Select it, then drag it from the Selected Card panel onto the map, or tap a map tile on a touch device<br><br><strong>Build. Protect. Prosper.</strong>",0);
+        "• Drag anywhere on the map to pan; move the pointer to the map edge to edge-pan; scroll to change detail level<br>• Arrow keys or WASD pan; Enter or Space places a selected card on the centre tile<br>• P pauses, 1–4 and +/− change detail level, ? opens this sheet and Esc closes dialogs<br>• Open the Cards tab and draw a card when you want one<br>• Select it, then drag it from the Selected Card panel onto the map, or tap a map tile on a touch device<br><br><strong>Build. Protect. Prosper.</strong>",0);
 }
 function showToast(message){
     const el=document.getElementById("action-toast");if(!el)return;
