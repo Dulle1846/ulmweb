@@ -1,5 +1,6 @@
 // Strategy management command deck: government, politics, royal decisions, cards and economy.
 import { state } from "../core/state.js";
+import { hasResourcesFor } from "../systems/resources.js";
 import { MANAGEMENT_TABS } from "./management-tabs.js";
 import { getGovernmentSnapshot, GOVERNMENT_FORMS, GOVERNMENT_POLICIES, SUCCESSION_LAWS, setGovernmentForm, setTaxRate, setSuccessionLaw, enactPolicy } from "../systems/government.js";
 import { getPoliticalSnapshot } from "../systems/politics.js";
@@ -811,7 +812,7 @@ function courtHeader(c){
  return '<div class="command-section-title">ROYAL COURT · '+c.modifiers.officesFilled+' OF '+c.offices.length+' OFFICES FILLED</div><p class="command-note">Appoint named residents to six offices. Competence, loyalty and integrity come from their real traits, needs and relationship with the crown. Salaries and corruption settle once per year; every office changes a live system, not only a label.</p><div class="court-office-grid">'+offices+'</div>'+(courtCollapsed&&c.offices.length>visibleOffices.length?'<p class="command-note">Showing the first '+visibleOffices.length+' of '+c.offices.length+' crown offices on this screen. Salaries, vacancies and court effects still count every office.</p><button type="button" class="command-choice" data-court-show-all>SHOW ALL '+c.offices.length+' CROWN OFFICES</button>':'');
 }
 function courtPetition(c){
- const affordable=c.demand&&Object.entries(c.demand.cost).every(([key,value])=>(Number(state.resources?.[key])||0)>=value);
+ const affordable=c.demand&&hasResourcesFor(c.demand.cost);
  const demand=c.demand?'<article class="court-demand"><div><span class="command-ribbon">'+esc(c.demand.factionLabel.toUpperCase())+' PETITION · EXPIRES YEAR '+c.demand.expiresYear+'</span><h4>'+esc(c.demand.title)+'</h4><p>'+esc(c.demand.description)+'</p><small>'+esc(costLabel(c.demand.cost))+'</small></div><button data-command="court-demand" data-value="'+esc(c.demand.faction)+'"'+(affordable?"":" disabled")+'>GRANT PETITION</button></article>':'<p class="command-note">No petition is waiting. The next annual court session will raise one.</p>';
  return '<div class="command-section-title">THE ANNUAL PETITION</div>'+demand;
 }
@@ -1801,7 +1802,7 @@ function military(){
  const theatreOptions=theatres.length?theatres.map(kingdom=>'<option value="'+esc(kingdom.id)+'">'+esc(kingdom.name)+' · '+kingdom.regionCount+' provinces · '+kingdom.contested+' contested</option>').join(""):'<option value="">No neighbouring theatre recorded</option>';
  const houseOptions='<option value="">Crown alone · no house bond</option>'+getNobilitySnapshot().houses.filter(house=>house.memberCount>0).slice(0,4).map(house=>'<option value="'+esc(house.id)+'">HOUSE '+esc(house.familyName)+' · levy '+house.levyActive+'</option>').join("");
  const aimCards=campaignData.aims.map(aim=>{
-  const affordable=Object.entries(aim.contract.cost).every(([key,value])=>(Number(state.resources?.[key])||0)>=value);
+  const affordable=hasResourcesFor(aim.contract.cost);
   const alreadyOpen=campaignData.campaigns.some(c=>c.aim===aim.id&&c.stage==="aim");
   const disabled=!theatres.length||!affordable||alreadyOpen||campaignData.campaigns.length>=campaignData.limits.active;
   return '<article class="command-policy" data-war-aim="'+esc(aim.id)+'"><div><span class="command-ribbon">'+esc(aim.label)+'</span><strong>'+esc(aim.contract.label)+'</strong><p>'+esc(aim.description)+'</p><small>'+costLabel(aim.contract.cost)+' · minimum power '+aim.contract.minimumPower+' · reward '+costLabel(aim.contract.reward)+' · risk '+aim.contract.risk+'/100</small></div><div class="command-inline"><select id="campaign-theatre-'+esc(aim.id)+'" aria-label="Choose a theatre for '+esc(aim.label)+'">'+theatreOptions+'</select><select id="campaign-house-'+esc(aim.id)+'" aria-label="Choose a house for '+esc(aim.label)+'">'+houseOptions+'</select><button type="button" data-command="campaign-aim" data-value="'+esc(aim.id)+'"'+(disabled?' disabled':'')+'>OPEN AIM</button></div>'+(alreadyOpen?'<small>This aim is already open for a theatre.</small>':'')+'</article>';
@@ -1908,7 +1909,7 @@ function faithPanel(){
  const options=f.candidates.map(p=>'<option value="'+esc(p.personId)+'">'+esc(p.name)+' · age '+Math.floor(p.ageYears)+' · '+esc(p.convictionLabel)+' · fit '+Math.round(p.fit)+'</option>').join("");
  const convictions=f.convictions.map(c=>'<span class="faith-conviction"><small>'+esc(c.label.toUpperCase())+'</small><strong>'+Math.round((m.convictions[c.id]||0)*100)+'%</strong><em>'+esc(c.description)+'</em></span>').join("");
  const festivals=f.festivals.map(x=>{
-  const affordable=Object.entries(x.cost).every(([key,value])=>(Number(state.resources?.[key])||0)>=value);
+  const affordable=hasResourcesFor(x.cost);
   return '<article class="command-policy" data-faith-festival="'+esc(x.id)+'"><div><strong>'+esc(x.label)+'</strong><p>'+esc(x.description)+'</p><small>'+esc(costLabel(x.cost))+' · morale +'+x.morale+' · legitimacy +'+x.legitimacy+' · trade demand +'+Math.round(x.demand*100)+'%</small></div><button data-command="faith-festival" data-value="'+esc(x.id)+'"'+((f.canHoldFestival&&affordable&&f.capacity>0)?"":" disabled")+'>HOLD</button></article>';
  }).join("");
  const pilgrimage='<article class="command-policy"><div><strong>PILGRIMAGE TO THE HOLY SITES</strong><p>'+esc(f.pilgrimagePending?'Pilgrims are already on the road; they return at the next annual audit.':'Send pilgrims with 14 gold and 12 food. They return with gold spent in the realm, a trade bonus and, when housing allows, a settled resident.')+'</p><small>'+(f.pilgrimage.lastResolvedYear?'LAST RETURN · YEAR '+f.pilgrimage.lastResolvedYear+' · '+f.pilgrimage.pilgrims+' PILGRIMS · '+f.pilgrimage.goldEarned+' GOLD · '+f.pilgrimage.settlers+' SETTLED':'NO RETURN RECORDED YET')+'</small></div><button data-command="faith-pilgrimage"'+((f.canFundPilgrimage&&gold>=14&&food>=12&&f.capacity>0)?"":" disabled")+'>FUND PILGRIMAGE</button></article>';
@@ -1932,7 +1933,7 @@ function justicePanel(){
  const options=j.candidates.map(p=>'<option value="'+esc(p.personId)+'">'+esc(p.name)+' · age '+Math.floor(p.ageYears)+' · fit '+Math.round(p.fit)+' · integrity '+Math.round(p.integrity)+'</option>').join("");
  const laws=j.lawCodes.map(code=>'<button class="command-choice'+(code.id===j.lawCode?' is-current':'')+'" data-command="justice-law" data-value="'+esc(code.id)+'"><strong>'+esc(code.label.toUpperCase())+'</strong><small>tax ×'+code.tax+' · trade ×'+code.trade+' · migration ×'+code.migration+' · desertion ×'+code.desertion+'</small></button>').join("");
  const charters=j.charterTypes.map(c=>{
-  const affordable=Object.entries(c.cost).every(([key,value])=>(Number(state.resources?.[key])||0)>=value);
+  const affordable=hasResourcesFor(c.cost);
   return '<article class="command-policy"><div><strong>'+esc(c.label.toUpperCase())+'</strong><p>'+esc(c.description)+'</p><small>'+esc(costLabel(c.cost))+'</small></div><button data-command="justice-charter" data-value="'+esc(c.id)+'"'+((j.charters.length<4&&j.lastCharterYear<state.year&&affordable)?"":" disabled")+'>GRANT</button></article>';
  }).join("");
  const charterList=j.charters.length?j.charters.map(c=>'<span class="justice-charter">'+esc(c.label.toUpperCase())+' · YEAR '+c.grantedYear+'</span>').join(""):'<span class="command-note">No charter has been granted.</span>';
