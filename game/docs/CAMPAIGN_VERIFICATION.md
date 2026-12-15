@@ -995,3 +995,88 @@ two `e5d1dd33` sharpness directories. `runtimeCommit` is `e5d1dd33` and
 `measuredHostCommit` is `e5d1dd33`; audit record fields stay at `10d2c585`.
 The evidence commit is the commit that adds this section and both live capture
 sets. Edge-scroll is not implemented.
+
+### Swap flash fix, merged tree audit and live proof at `ca693d91`
+
+Remote `ulmweb-branch` advanced with `a944a194` (one shared affordability
+rule) and `4531aa7a` (evidence alignment) while the terrain swap fix
+`f46eed95` was local. Merge commit `f1c169bc` joined both lines without a
+source conflict. The specification audit was regenerated on the clean merged
+tree: evidence commit `f1c169bc`, sourceState `committed-tree`, source hash
+`7b0243b281a40e9a088009b8c3caaf458e9cac64bd63617bcb8919ec242fb77d`,
+**1886/1886** implemented and **0** open across **53** sections. Audit commit
+`ca693d917b66e6b8ae6537ce7ffe3519e6d96b84` packages that audit with the summary
+and serves version `3.119.7`.
+
+The terrain swap fix keeps the old front layer visible below the new staged
+front for two painted frames (`releaseDetailFrontAfterPaint`), gives the old
+layer explicit geometry before its id is removed, and hides it only with
+`hideDetachedDetailSurface` after the new canvas texture is painted. This
+removes the one-frame flash of bare world-stage CSS, main-canvas buildings,
+shadows and rain. `setDetailEdgeMask` also clears stale mask-composite values
+when the edge mask turns off.
+
+The entity-lock proof now covers 20 pairs per profile (40 per run): city
+after-up, wheel, drag, interior drag, edge drag, keyboard pan, preset zoom in
+and out, wide wheel and keyboard zoom-in, and frontier drag and wheel. The
+tier-crossing preset steps keep a separate bounded check because the building
+silhouette changes shape; each layer must stay within 3 CSS px of the camera
+map and relative drift must stay within 4.5 CSS px. Same-tier pairs keep the
+strict 1.6 CSS px drift budget. A local 70-drag desktop stress run recorded
+**0** failures, and the full local unit suite passed **2144/2144**. The
+focused `terrain-floor-lock.mjs` check printed `Terrain floor lock OK`.
+
+CI on `ca693d91` passed: Game Browser E2E run **`49612437743`** (including
+`Run terrain and building pixel-lock proof`), Deploy Kings & Cards after
+green tests run **`49612437771`**, Push on ulmweb-branch run
+**`49612435839`**, and GitHub Pages mirror run **`49617204610`**. Both hosts
+served `ca693d917b66e6b8ae6537ce7ffe3519e6d96b84` (version `3.119.7`, built
+`2026-12-15T18:22:07.476Z`) for the live captures.
+
+Canonical sharpness proof (seed `20261214`, zero page errors):
+
+- Desktop sharpness **5.09 / 4.41 / 5.84 / 4.26**.
+- Phone low-end sharpness **3.55 / 2.67 / 4.06 / 2.51**; sharp phone
+  **3.56 / 2.67 / 4.06 / 2.50**.
+- Close reef detail pixels **211 reef / 1016 sandbank / 278 ice**, sharpness
+  **2.52**; phone close detail **466 / 2281 / 625**, sharpness **1.44**.
+- River: **37** desktop samples and **39** phone samples, centre water ratio
+  **1.0**, consecutive coverage **1.0**, desktop bank ratios **0.946 / 1.0**,
+  phone bank ratios **1.0 / 1.0**.
+
+Mirror sharpness proof (seed `20261214`, zero page errors):
+
+- Desktop sharpness **5.10 / 4.40 / 5.84 / 4.30**.
+- Phone low-end sharpness **3.51 / 2.67 / 4.04 / 2.49**; sharp phone
+  **3.51 / 2.67 / 4.04 / 2.49**.
+- Close reef detail pixels **211 reef / 1016 sandbank / 278 ice**, sharpness
+  **2.52**; phone close detail **466 / 2281 / 625**, sharpness **1.46**.
+- River: **37** desktop samples and **39** phone samples, centre water ratio
+  **1.0**, consecutive coverage **1.0**, desktop bank ratios **0.946 / 1.0**,
+  phone bank ratios **1.0 / 1.0**.
+
+Canonical entity-lock proof: **40 pairs**, **0 failures**, **0** page errors.
+Desktop 20 pairs in 80.5 s; phone 20 pairs in 234.8 s. Mirror entity-lock
+proof: **40 pairs**, **0 failures**, **0** page errors. Desktop 20 pairs in
+93.6 s; phone 20 pairs in 275.5 s. On both hosts same-tier pairs stayed at
+**1 CSS px** relative drift or less, and every terrain or building shift was
+at most **2 CSS px**. Cross-tier preset drift was at most **2.83 CSS px** on
+desktop and **2 CSS px** on phone. Both runs used the demo seed `20261214`,
+the 1440x900 desktop profile and the 600x900 CSS, DPR 2, 4x CPU throttle
+phone profile.
+
+Capture directories:
+
+- `artifacts/player-session-final/terrain-sharpness-live-canonical-ca693d91/`
+- `artifacts/player-session-final/terrain-sharpness-live-mirror-ca693d91/`
+- `artifacts/player-session-final/terrain-entity-lock-live-canonical-ca693d91/`
+- `artifacts/player-session-final/terrain-entity-lock-live-mirror-ca693d91/`
+
+`artifacts/player-session-final/summary.json` `liveTerrainProof` points to the
+two `ca693d91` sharpness directories. `runtimeCommit` is `ca693d91` and
+`measuredHostCommit` is `ca693d91`; audit record fields stay at `f1c169bc`.
+The evidence commit adds this section, the four capture directories and the
+cross-tier bound in the entity-lock proof. The existing
+`terrain-stability.mjs` script fails at zoom level 3 (`no trees were drawn at
+zoom level 3`) on both the baseline and fixed trees; that failure is older
+and outside this change. Edge-scroll is not implemented.

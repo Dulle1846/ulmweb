@@ -30,6 +30,12 @@ const LABEL_PREFIX = process.env.TERRAIN_LOCK_PREFIX || "";
 const CPU_THROTTLE = Math.max(0, Number(process.env.TERRAIN_LOCK_CPU_THROTTLE ?? 4));
 const FULL_PAGE = process.env.TERRAIN_LOCK_FULL_PAGE === "1";
 const DRIFT_MAX_CSS = Number(process.env.TERRAIN_LOCK_DRIFT_MAX || 1.6);
+// A preset zoom that crosses an artwork tier redraws buildings with a new
+// silhouette, so its red-pixel mask can disagree with terrain by one grid
+// step even when both layers follow the same camera. Same-tier moves keep the
+// strict 1.6 CSS px drift budget; tier crossings still bound each layer's own
+// shift to 3 CSS px and relative drift to 4.5 CSS px.
+const CROSS_TIER_DRIFT_MAX_CSS = Number(process.env.TERRAIN_LOCK_CROSS_TIER_DRIFT_MAX || 4.5);
 const TERRAIN_SHIFT_MAX_CSS = Number(process.env.TERRAIN_LOCK_SHIFT_MAX || 1.5);
 const WRITE_FRAMES = process.env.TERRAIN_LOCK_WRITE_FRAMES !== "0";
 
@@ -564,10 +570,10 @@ function checkPair(result, { expectBuildings = true, label = "", shiftMax = null
         // pass a real alignment score and a bounded shift/drift; skipping the
         // building check entirely would let a tier-crossing zoom slide.
         const buildingScoreMin = crossTier ? 0.12 : 0.18;
-        const buildingDriftMax = crossTier ? 3.0 : DRIFT_MAX_CSS;
+        const buildingShiftMax = Math.max(crossTier ? 3.0 : DRIFT_MAX_CSS, shiftLimit);
+        const buildingDriftMax = crossTier ? CROSS_TIER_DRIFT_MAX_CSS : DRIFT_MAX_CSS;
         check(result.building.score >= buildingScoreMin,
             `${name}: building pixels did not align with the camera transform (score ${result.building.score?.toFixed(3)})`);
-        const buildingShiftMax = Math.max(buildingDriftMax, shiftLimit);
         check(Math.abs(result.building.x) <= buildingShiftMax && Math.abs(result.building.y) <= buildingShiftMax,
             `${name}: building shift ${result.building.x},${result.building.y} px exceeds ${buildingShiftMax} CSS px`);
         check(result.relativeDrift <= buildingDriftMax,
@@ -950,7 +956,7 @@ const report = {
     expectedCommit: EXPECTED_COMMIT || null,
     seed: SEED,
     profiles: PROFILES,
-    thresholds: { driftMaxCss: DRIFT_MAX_CSS, terrainShiftMaxCss: TERRAIN_SHIFT_MAX_CSS },
+    thresholds: { driftMaxCss: DRIFT_MAX_CSS, crossTierDriftMaxCss: CROSS_TIER_DRIFT_MAX_CSS, terrainShiftMaxCss: TERRAIN_SHIFT_MAX_CSS },
     pairs: results,
     profilesDetail: profiles.map(p => ({
         profile: p.profile, ok: p.ok, durationMs: p.durationMs,
