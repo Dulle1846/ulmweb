@@ -173,6 +173,14 @@ try {
         "the moving floor under the sharp layer was not opaque: centre alpha " + duringPan.centre[3]);
     assert.notEqual(duringPanMoved.sample.join(","), duringPan.sample.join(","),
         "the main canvas floor stayed frozen while the camera moved");
+    // A single opaque centre pixel can hide a hole a third of the strip wide.
+    // The floor has to cover every sampled point across the row, or a drag
+    // shows ground that has not filled in yet.
+    const panAlphas = [];
+    for (let i = 3; i < duringPan.sample.length; i += 4) panAlphas.push(duringPan.sample[i]);
+    assert.ok(panAlphas.length >= 5, "the pan probe did not sample the floor row");
+    assert.ok(panAlphas.every(alpha => alpha === 255),
+        "the moving floor must be opaque across the strip, not only at the centre: " + panAlphas.join(","));
     console.log("pan: transform " + duringPan.surfaceTransform
         + " -> " + duringPanMoved.surfaceTransform
         + " · centre alpha " + duringPan.centre[3] + " · live floor changed");
