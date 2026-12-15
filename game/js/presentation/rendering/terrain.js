@@ -288,12 +288,86 @@ export function invalidateTerrainDetailForTest() {
     lastDetailBuildStartedAt = 0;
 }
 
+// The camera view that authored the raster currently on the terrain canvas.
+// A resize copies those pixels into the fallback layer before this view is
+// replaced; the fallback uses it to keep the old ground aligned to the live
+// camera while the new layer builds. It returns null when the visible surface
+// has no single authoring view (cold start or a partial banded copy), so the
+// caller never labels mixed pixels with the wrong camera.
+let resizeFallbackView = null;
+export function terrainRasterViewForFallback() {
+    const copying = detailBuild && !detailBuild.visible
+        && detailBuild.copyY !== null && detailBuild.copyY !== undefined
+        && detailBuild.copyY < detailBuild.height;
+    resizeFallbackView = detailState && !copying ? {
+        zoom: detailState.zoom,
+        camX: detailState.camX,
+        camY: detailState.camY,
+        renderScale: detailState.renderScale,
+    } : null;
+    return resizeFallbackView;
+}
+
 export function rebuildTerrainDetailForTest() {
     // Start one staged rebuild while keeping the completed layer visible. This
     // is the normal settled cache-refresh path, invoked on demand by a browser
     // proof that has frozen the content key.
     if (!detailState) return false;
     beginDetailBuild(state.zoom, state.camera, state.canvas, detailContentKey(), detailWorldKey(), null);
+    return true;
+}
+
+// Paint only the part of the live ground/fog that a transformed layer does
+// not cover. The centre stays transparent so the sharp layer remains visible.
+function paintGapStrips(ctx, zoom, cam, canvas, rect, renderScale) {
+    const seam = Math.max(2, Math.round(12 * renderScale));
+    const innerX = Math.max(0, rect.x + seam);
+    const innerY = Math.max(0, rect.y + seam);
+    const innerRight = Math.min(canvas.width, rect.x + rect.width - seam);
+    const innerBottom = Math.min(canvas.height, rect.y + rect.height - seam);
+    const hasInner = innerRight > innerX && innerBottom > innerY;
+    ctx.save();
+    if (hasInner) {
+        ctx.beginPath();
+        ctx.rect(0, 0, canvas.width, canvas.height);
+        ctx.rect(innerX, innerY, innerRight - innerX, innerBottom - innerY);
+        ctx.clip("evenodd");
+    }
+    drawBakedGround(ctx, zoom, cam, canvas, "low");
+    drawFogOfWar(ctx, zoom, cam, canvas, "low");
+    ctx.restore();
+}
+
+const resizeGapTransform = { zoom: 1, camX: 0, camY: 0, renderScale: 1 };
+function drawResizeFallbackLayer(ctx, zoom, cam, canvas) {
+    const fallback = state.terrainResizeFallback;
+    if (!fallback?.isConnected) return false;
+    const view = resizeFallbackView;
+    if (view) {
+        const renderScale = Number(state.renderScale) || 1;
+        resizeGapTransform.zoom = view.zoom;
+        resizeGapTransform.camX = view.camX;
+        resizeGapTransform.camY = view.camY;
+        resizeGapTransform.renderScale = view.renderScale;
+        const transform = detailTransformFor(resizeGapTransform, zoom, cam, renderScale);
+        const transformValue = `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`;
+        if (fallback.style.transformOrigin !== "0 0") fallback.style.transformOrigin = "0 0";
+        if (fallback.style.transform !== transformValue) fallback.style.transform = transformValue;
+        const rect = transformedLayerRect(transform, canvas.width, canvas.height, renderScale);
+        const covers = rect.x <= 0 && rect.y <= 0
+            && rect.x + rect.width >= canvas.width && rect.y + rect.height >= canvas.height;
+        setDetailEdgeMask(fallback, !covers);
+        if (!covers) paintGapStrips(ctx, zoom, cam, canvas, rect, renderScale);
+    }
+    // A moving pan raises the preserved ground above the game canvas so the
+    // low-end moving underlay never covers it; at rest it returns below the
+    // entity canvas.
+    if (state.mapPanning === true) {
+        if (fallback.style.zIndex !== "2") fallback.style.zIndex = "2";
+        if (state.canvas?.style && state.canvas.style.zIndex !== "0") state.canvas.style.zIndex = "0";
+    } else if (fallback.style.zIndex) {
+        fallback.style.zIndex = "";
+    }
     return true;
 }
 
@@ -307,6 +381,7 @@ export function drawTerrain(ctx) {
     const zoom = state.zoom;
     const cam = state.camera;
     const canvas = state.canvas;
+    drawResizeFallbackLayer(ctx, zoom, cam, canvas);
     const weakPan = isWeakPan();
     // Named pass timing is off by default. The proof turns it on through the
     // shipped performance probe; a pass over 40 ms is logged with its owner so
@@ -688,52 +763,10 @@ let detailStageCtx = null;
 let gapCanvas = null;
 let gapCtx = null;
 let gapKey = "";
-// The old full-viewport cold underlay was removed: detailCanvas is never
-// cleared after its first build, so that branch was unreachable in every
-// proof run (gapBake.count stayed 0). No full-surface bake remains here.
-// A quarter-size copy of the old detail raster used to fill the thin strips a
-// moving layer leaves uncovered. Sampling four crops from the full 1200x1800
-// surface still cost hundreds of milliseconds on the 4x software profile;
-// this copy is built once per completed raster and keeps the transition cheap.
-let gapDetailCanvas = null;
-let gapDetailCtx = null;
-let gapDetailState = null;
-// One full-viewport stretch of the quarter-size old raster. Tiling that
-// quarter copy made a visible quilt of repeated map squares around the sharp
-// layer; a single stretched backdrop keeps the same palette with no seams.
-let panBackdropCanvas = null;
-let panBackdropCtx = null;
-let panBackdropState = null;
-
-// One quarter-size copy of the old detail raster, stretched under the exact
-// transformed layer. The centre is covered by that layer; only the uncovered
-// strips show the approximation until the settled rebuild swaps in the real
-// raster. A full-view drawImage is far cheaper than re-baking the ground.
-function ensureGapDetail() {
-    if (!detailCanvas || !detailCanvas.width || !detailCanvas.height) return null;
-    if (!gapDetailCanvas || gapDetailState !== detailState) {
-        gapDetailCanvas = document.createElement("canvas");
-        gapDetailCanvas.width = Math.max(1, Math.round(detailCanvas.width / 4));
-        gapDetailCanvas.height = Math.max(1, Math.round(detailCanvas.height / 4));
-        gapDetailCtx = gapDetailCanvas.getContext("2d");
-        if (gapDetailCtx) {
-            gapDetailCtx.drawImage(detailCanvas, 0, 0, gapDetailCanvas.width, gapDetailCanvas.height);
-        }
-        gapDetailState = detailState;
-    }
-    return gapDetailCtx ? gapDetailCanvas : null;
-}
-function paintGapDetail(ctx, canvas) {
-    const copy = ensureGapDetail();
-    if (!copy) return false;
-    ctx.drawImage(copy, 0, 0, canvas.width, canvas.height);
-    return true;
-}
-// The DOM detail layer is hidden during a weak pan so the software compositor
-// does not raster a 600x900 masked layer every key step. The quarter-size copy
-// is cheap and still carries forest ground, canopy and biome colour. Draw it at
-// the old raster's transformed position, so the visible detail moves with the
-// camera instead of popping out until the settled rebuild.
+// The old full-viewport cold underlay and the quarter-size pan copy were
+// removed: a static copy covered the moving floor, so the map looked frozen
+// while buildings moved. Uncovered strips are now painted from the live ground
+// and fog at the current camera.
 const DETAIL_BUILD_SLICE_MS = 3;
 // One slice per frame made a rebuild take many wall-clock frames. That kept
 // the old layer visible longer and left staging work running into the next
@@ -1129,10 +1162,6 @@ function finishDetailBuild(surfaceCtx) {
         camX: build.camX, camY: build.camY, renderScale: build.renderScale,
         width: build.width, height: build.height,
     };
-    // Build the quarter-size pan copy now, on the settled frame that owns the
-    // new raster. Building it lazily on the first pan frame moved a 100 ms
-    // downscale into the measured interaction.
-    ensureGapDetail();
     state.terrainDecorationBuildMs = Math.round(build.workMs);
     state.terrainBuildThisFrame = finishMs;
     state.terrainCacheMisses = (Number(state.terrainCacheMisses) || 0) + 1;
@@ -1141,10 +1170,12 @@ function finishDetailBuild(surfaceCtx) {
     // A reset can drop the state reference while its DOM node is still over the
     // stage. Remove by class as well as by handle so no stale map can survive.
     // Drop the preserved ground first so the completed raster is the only layer.
+    resizeFallbackView = null;
     if (typeof document.querySelectorAll === "function") {
         document.querySelectorAll(".terrain-resize-fallback").forEach(node => node.remove());
     }
     state.terrainResizeFallback = null;
+    if (state.canvas?.style?.zIndex) state.canvas.style.zIndex = "";
     setTerrainLayerVisible(state.terrainCanvasEl, true);
     setDetailEdgeMask(state.terrainCanvasEl, false);
     const fadeAtFinish = fadingContextStatsForTest();
@@ -1769,7 +1800,8 @@ export function drawForestVisibility(ctx, canvas, camera, zoom) {
     ctx.restore();
 }
 
-const DETAIL_EDGE_MASK = "linear-gradient(to right, transparent 0, black 18px, black calc(100% - 18px), transparent 100%), linear-gradient(to bottom, transparent 0, black 18px, black calc(100% - 18px), transparent 100%)";
+const DETAIL_EDGE_FEATHER_PX = 48;
+const DETAIL_EDGE_MASK = `linear-gradient(to right, transparent 0, black ${DETAIL_EDGE_FEATHER_PX}px, black calc(100% - ${DETAIL_EDGE_FEATHER_PX}px), transparent 100%), linear-gradient(to bottom, transparent 0, black ${DETAIL_EDGE_FEATHER_PX}px, black calc(100% - ${DETAIL_EDGE_FEATHER_PX}px), transparent 100%)`;
 function setDetailEdgeMask(surface, active) {
     if (!surface) return;
     const value = active ? DETAIL_EDGE_MASK : "";
@@ -1832,38 +1864,8 @@ function drawPreviousDetailLayer(ctx, zoom, cam, canvas) {
             Math.abs(transform.x) > 1e-6 || Math.abs(transform.y) > 1e-6
             || Math.abs(transform.scale - 1) > 1e-6));
     }
-    if (state.mapPanning === true) {
-        // Keep the game canvas opaque for the exposed strips. One stretched
-        // copy of the old ground is cheap and textured; the sharp layer covers
-        // its centre. Repeating it tiled the same landmarks around the layer
-        // and read as a quilt, so stretch it edge-to-edge instead.
-        const copy = ensureGapDetail();
-        if (!copy) {
-            ctx.fillStyle = "#3d533c";
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            return true;
-        }
-        if (!panBackdropCanvas || panBackdropCanvas.width !== canvas.width
-            || panBackdropCanvas.height !== canvas.height) {
-            panBackdropCanvas = document.createElement("canvas");
-            panBackdropCanvas.width = Math.max(1, canvas.width);
-            panBackdropCanvas.height = Math.max(1, canvas.height);
-            panBackdropCtx = panBackdropCanvas.getContext("2d", { alpha: false });
-            panBackdropState = null;
-        }
-        if (panBackdropCtx && panBackdropState !== detailState) {
-            panBackdropCtx.imageSmoothingEnabled = true;
-            panBackdropCtx.drawImage(copy, 0, 0, copy.width, copy.height,
-                0, 0, panBackdropCanvas.width, panBackdropCanvas.height);
-            panBackdropState = detailState;
-        }
-        if (panBackdropCtx) ctx.drawImage(panBackdropCanvas, 0, 0);
-        else {
-            ctx.fillStyle = "#3d533c";
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-        }
-        return true;
-    }
+    // A pan uses the same live-ground strips as a zoom; a static backdrop
+    // would leave the exposed edge frozen while the rest of the map moves.
     drawDetailLayerGaps(ctx, zoom, cam, canvas, transform);
     state.terrainCacheHits = (Number(state.terrainCacheHits) || 0) + 1;
     return true;
@@ -2089,49 +2091,13 @@ function drawDetailLayerGaps(ctx, zoom, cam, canvas, transform) {
     // to fill; the clipped ground/fog blit would otherwise reprocess a
     // full-screen texture every frame on a low-end software rasteriser.
     if (rect.x <= 0 && rect.y <= 0 && rect.x + rect.width >= canvas.width && rect.y + rect.height >= canvas.height) return;
-    // Overlap the transformed layer by a few device pixels. The compositor
-    // rounds its scaled edge, which otherwise leaves a thin dark seam between
-    // the detailed raster and this baked underlay after a zoom step.
-    if (paintGapDetail(ctx, canvas)) return;
-    const seam = Math.max(2, Math.round(24 * (Number(state.renderScale) || 1)));
-    const innerX = rect.x + seam;
-    const innerY = rect.y + seam;
-    const innerRight = rect.x + rect.width - seam;
-    const innerBottom = rect.y + rect.height - seam;
-    if (innerRight <= innerX || innerBottom <= innerY) return;
-    // The uncovered strips are a transition, not a settled view. Re-sampling
-    // the full baked ground and fog here cost 200 ms on the 4x software
-    // profile for every frame of a zoom. The previous detail raster already
-    // holds the same ground, fog and decorations; copy only the four strips it
-    // does not cover. A clipped full-viewport copy still touched every pixel
-    // on the software rasteriser, so map each destination strip to its own
-    // source rectangle instead.
-    if (detailCanvas && detailCanvas.width && detailCanvas.height) {
-        if (!gapDetailCanvas || gapDetailState !== detailState) {
-            gapDetailCanvas = document.createElement("canvas");
-            gapDetailCanvas.width = Math.max(1, Math.round(detailCanvas.width / 4));
-            gapDetailCanvas.height = Math.max(1, Math.round(detailCanvas.height / 4));
-            gapDetailCtx = gapDetailCanvas.getContext("2d");
-            if (gapDetailCtx) {
-                gapDetailCtx.drawImage(detailCanvas, 0, 0, gapDetailCanvas.width, gapDetailCanvas.height);
-            }
-            gapDetailState = detailState;
-        }
-        if (gapDetailCtx) {
-            const sx = gapDetailCanvas.width / Math.max(1, canvas.width);
-            const sy = gapDetailCanvas.height / Math.max(1, canvas.height);
-            const drawStrip = (x, y, width, height) => {
-                if (width <= 0 || height <= 0) return;
-                ctx.drawImage(gapDetailCanvas,
-                    x * sx, y * sy, width * sx, height * sy,
-                    x, y, width, height);
-            };
-            drawStrip(0, 0, canvas.width, innerY);
-            drawStrip(0, innerBottom, canvas.width, canvas.height - innerBottom);
-            drawStrip(0, innerY, innerX, innerBottom - innerY);
-            drawStrip(innerRight, innerY, canvas.width - innerRight, innerBottom - innerY);
-        }
-    }
+    // Paint only the strips outside the transformed detail layer. The old
+    // full-viewport copy drew on the game canvas above the DOM terrain layer
+    // and hid the moving floor, so buildings slid over a frozen background.
+    // Bake the real ground into the strips at the live camera so they line up
+    // with the sharp layer and the entities; the centre stays transparent so
+    // the transformed DOM layer shows through.
+    paintGapStrips(ctx, zoom, cam, canvas, rect, Number(state.renderScale) || 1);
 }
 
 // At rooftop distance the full bark, lobe and twig artwork is smaller than a

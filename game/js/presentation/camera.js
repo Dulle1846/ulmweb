@@ -17,6 +17,7 @@ import {
 import { paceEntityLodZoom } from '../core/entity-lod.js';
 import { frontierEnabled } from '../world/frontier.js';
 import { tileAtWorld, WORLD_COORD_LIMIT } from '../world/coordinates.js';
+import { terrainRasterViewForFallback } from './rendering/terrain.js';
 
 // The residency budget is measured at this floor: on a 4K viewport the far
 // tier stays under 160 chunks, and a 1080p viewport stays near 50.
@@ -45,6 +46,8 @@ function preserveTerrainSurface(terrainCanvas) {
     // a blank or half-painted surface over it when the player resizes again.
     if (state.terrainResizeFallback?.isConnected) return;
     if (terrainCanvas.style.opacity === "0" || terrainCanvas.style.visibility === "hidden") return;
+    // Mixed or empty pixels have no single authoring view to follow the camera.
+    if (!terrainRasterViewForFallback()) return;
     let fallback = state.terrainResizeFallback;
     if (!fallback?.isConnected) {
         fallback = document.createElement("canvas");
@@ -290,19 +293,21 @@ function applyRenderScale(scale) {
     }
     const previous = activeRenderScale();
     if (scale === previous) return;
-    state.renderScale = scale;
 
     const centerWorldX = (state.camera.x + canvas.width / 2) / (CELL * state.zoom);
     const centerWorldY = (state.camera.y + canvas.height / 2) / (CELL * state.zoom);
     const ratio = scale / previous;
-    state.zoom *= ratio;
-    state.zoomTarget *= ratio;
 
     const view = cssViewportSize();
     const width = Math.max(1, Math.round(view.width * scale));
     const height = Math.max(1, Math.round(view.height * scale));
     const terrainCanvas = state.terrainCanvasEl || document.getElementById("terrain-canvas");
+    // Preserve before changing the live zoom and scale: the fallback pixels
+    // still belong to the old raster view.
     preserveTerrainSurface(terrainCanvas);
+    state.renderScale = scale;
+    state.zoom *= ratio;
+    state.zoomTarget *= ratio;
     canvas.width = width;
     canvas.height = height;
     if (terrainCanvas) {

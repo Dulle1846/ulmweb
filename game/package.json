@@ -40,6 +40,7 @@
     "test:forest-detail": "node tests/browser/forest-detail-reference.mjs",
     "test:ground-study": "node tests/browser/ground-study-performance.mjs",
     "test:terrain-stability": "node tests/browser/terrain-stability.mjs",
+    "test:terrain-floor-lock": "node tests/browser/terrain-floor-lock.mjs",
     "test:terrain-sharpness": "node tests/browser/terrain-sharpness-proof.mjs",
     "test:device-benchmark": "node tests/browser/device-benchmark.mjs",
     "test:performance:low-end": "PERF_SOFTWARE_CANVAS=1 node tests/browser/low-end-performance.mjs",
