@@ -364,10 +364,11 @@ function paintGapStrips(ctx, zoom, cam, canvas, rect, renderScale) {
     drawPaperTooth(ctx);
     drawFogOfWar(ctx, zoom, cam, canvas, "low");
     // A bare baked-colour strip read as a flat pale floor block beside the
-    // sharp canopy layer. Dress the exposed strips with the same world-anchored
-    // decoration pass as the detail raster, clipped to the strips and limited
-    // to the tiles they actually touch, so the moving ground keeps its trees,
-    // grass and shore marks without repainting the whole viewport.
+    // sharp canopy layer. Dress every exposed strip with the same world-anchored
+    // closed-wood preview, clipped to the strips and built from one viewport
+    // bounds pass. Painting the four strips separately repeated the padded
+    // bounds and drew overlapping groves at each corner; at 4x the grain pen
+    // and repeated groves pushed a moving strip past the long-task line.
     const strips = hasInner ? [
         [0, 0, canvas.width, innerY],
         [0, innerBottom, canvas.width, canvas.height],
@@ -376,14 +377,10 @@ function paintGapStrips(ctx, zoom, cam, canvas, rect, renderScale) {
     ] : [[0, 0, canvas.width, canvas.height]];
     const cellPx = CELL * zoom;
     const W = worldW(), H = worldH();
-    for (const [x0, y0, x1, y1] of strips) {
-        const width = Math.min(x1, canvas.width) - Math.max(0, x0);
-        const height = Math.min(y1, canvas.height) - Math.max(0, y0);
-        if (!(width > 0 && height > 0) || !(cellPx > 0)) continue;
-        const left = Math.max(0, x0), top = Math.max(0, y0);
-        const bounds = visibleTileBounds({
-            cellPx, cameraX: cam.x + left, cameraY: cam.y + top,
-            width, height, worldWidth: W, worldHeight: H,
+    if (cellPx > 0) {
+        const view = visibleTileBounds({
+            cellPx, cameraX: cam.x, cameraY: cam.y,
+            width: canvas.width, height: canvas.height, worldWidth: W, worldHeight: H,
         });
         // A closed-wood mass anchor sits on its coarse grid and its crown can
         // fall up to one cluster step to the right/bottom. Pad only the leading
@@ -391,33 +388,35 @@ function paintGapStrips(ctx, zoom, cam, canvas, rect, renderScale) {
         // row/column of off-screen anchors.
         const pad = 6;
         const padded = {
-            startX: Math.max(0, bounds.startX - pad),
-            startY: Math.max(0, bounds.startY - pad),
-            endX: Math.min(W, bounds.endX),
-            endY: Math.min(H, bounds.endY),
+            startX: Math.max(0, view.startX - pad),
+            startY: Math.max(0, view.startY - pad),
+            endX: Math.min(W, view.endX),
+            endY: Math.min(H, view.endY),
         };
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(left, top, width, height);
-        ctx.clip();
-        // Bake the fine grain only; contour ink is the expensive full-field
-        // pass and the baked ground, paper tooth and mass canopy already carry
-        // the strip's texture. The settled rebuild restores the contour ink.
-        drawGroundGrain(ctx, zoom, cam, canvas, null, Infinity, padded);
-        // Exposed pan strips are a transient preview. Use only the closed-wood
-        // mass LOD so a strip never runs the detailed per-tile ecosystem and
-        // tree stack on the low-end 4x profile; the settled sliced rebuild
-        // restores the authored tree lattice at the live zoom.
+        // Exposed pan strips are a transient preview. Use only a light
+        // closed-wood mass LOD so a strip never runs the per-tile ecosystem and
+        // tree stack or the grain pen on the low-end 4x profile; the settled
+        // sliced rebuild restores the authored lattice, grain and contour ink.
         drawTerrainDecorations(ctx, zoom, cam, canvas, null, Infinity, {
-            bounds: padded, lodZoom: 0.28, gapPreview: true,
+            bounds: padded, lodZoom: 0.28, gapPreview: true, clipRects: strips,
         });
-        // The atlas sheet is a DOM layer below this canvas. Cover the opaque
-        // exposed strip with the same world-aligned plate crop, or the strip
-        // reads as a dark cut-out beside the parchment atlas.
-        if (state.mapPanning === true) {
+    }
+    // The atlas sheet is a DOM layer below this canvas. Cover the opaque
+    // exposed strip with the same world-aligned plate crop, or the strip
+    // reads as a dark cut-out beside the parchment atlas.
+    if (state.mapPanning === true) {
+        for (const [x0, y0, x1, y1] of strips) {
+            const left = Math.max(0, x0), top = Math.max(0, y0);
+            const width = Math.min(x1, canvas.width) - left;
+            const height = Math.min(y1, canvas.height) - top;
+            if (!(width > 0 && height > 0)) continue;
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(left, top, width, height);
+            ctx.clip();
             drawTabletopStripFinish(ctx, zoom, cam, canvas, { x: left, y: top, width, height });
+            ctx.restore();
         }
-        ctx.restore();
     }
     ctx.restore();
 }
@@ -2366,8 +2365,49 @@ function drawDetailLayerGaps(ctx, zoom, cam, canvas, transform) {
 // Landscape/district LOD for a closed wood. These are canopy silhouettes, not
 // another tree renderer: the same stand species and seasonal palette drive
 // them, and the close LOD takes over at the rooftops threshold.
-function drawMassCanopy(ctx, px, py, radius, stand, climate, seed, lightSeed, sizeScale = 1) {
+function drawMassCanopy(ctx, px, py, radius, stand, climate, seed, lightSeed, sizeScale = 1, preview = false) {
     const definition = FOREST_SPECIES[stand?.forest ? pickSpecies(stand, seed) : "oak"] || FOREST_SPECIES.oak;
+    const r = Math.max(1.1, Number(radius) || 1);
+    if (preview) {
+        // A gap-preview strip lives for a few moving frames at 4x CPU. Two flat
+        // colour fills carry the seasonal crown mass without per-crown palette
+        // mixing, outlines, snow or species silhouettes; the settled rebuild
+        // restores the full canopy art.
+        const turn = climate?.foliageTurn || 0;
+        const crown = turn > 0.5 ? definition.autumn[0] : definition.summer[0];
+        const light = turn > 0.5 ? definition.autumn[1] : definition.summer[1];
+        ctx.save();
+        ctx.globalAlpha = 0.88;
+        if (definition.conifer) {
+            ctx.fillStyle = crown;
+            ctx.beginPath();
+            ctx.moveTo(px, py - r * 1.05);
+            ctx.lineTo(px - r * 0.82, py + r * 0.48);
+            ctx.lineTo(px + r * 0.82, py + r * 0.48);
+            ctx.closePath();
+            ctx.fill();
+            ctx.globalAlpha = 0.5;
+            ctx.fillStyle = light;
+            ctx.beginPath();
+            ctx.moveTo(px, py - r * 1.05);
+            ctx.lineTo(px - r * 0.18, py + r * 0.1);
+            ctx.lineTo(px + r * 0.28, py + r * 0.1);
+            ctx.closePath();
+            ctx.fill();
+        } else {
+            ctx.fillStyle = crown;
+            ctx.beginPath();
+            ctx.ellipse(px, py, r * 0.98, r * 0.72, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 0.5;
+            ctx.fillStyle = light;
+            ctx.beginPath();
+            ctx.ellipse(px - r * 0.2, py - r * 0.2, r * 0.46, r * 0.3, -0.3, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+        return;
+    }
     const presentation = stand?.forest ? forestPresentationProfileForStand(stand) : null;
     const turn = Math.max(0, Math.min(1, climate.foliageTurn + (presentation ? presentation.leaves.turnShift / 120 : 0)));
     let crown = mixHex(definition.summer[0], definition.autumn[0], turn);
@@ -2377,7 +2417,6 @@ function drawMassCanopy(ctx, px, py, radius, stand, climate, seed, lightSeed, si
         crown = mixHex(crown, regional, 0.2);
         light = mixHex(light, presentation.leaves.summerLight, 0.16);
     }
-    const r = Math.max(1.1, Number(radius) || 1);
     const family = presentation?.family || (definition.conifer ? 'conifer' : 'broadleaf');
     const aspect = presentation ? presentation.crown.aspect : (definition.conifer ? 0.72 : 0.9);
     ctx.save();
@@ -2634,7 +2673,7 @@ function drawDistantTree(ctx, px, py, cellPx, tick, s2, s3, stand, climate, dayO
 function drawForestGrove({
     ctx, stand, clusterSeed, clusterStep, cellPx, zoom, clusterLod,
     centerX, centerY, count, spread, temp, moisture, dayOfYear, climateKey, climate, sun, shoreDir,
-    camX = 0, camY = 0, light = null,
+    camX = 0, camY = 0, light = null, clipRects = null, preview = false,
 }) {
     const points = treeClusterLayout({
         centerX, centerY, stepPx: cellPx * clusterStep, seed: clusterSeed,
@@ -2649,6 +2688,23 @@ function drawForestGrove({
     const depth = forestLayerOffset(camX, camY, cellPx, profile, mass ? 'roof' : 'trunk',
         mass ? 0.11 : 0.035);
     for (const point of points) {
+        const px = point.x + depth.x;
+        const py = point.y + depth.y;
+        if (clipRects && clipRects.length) {
+            // A gap-preview strip only needs the crowns that touch the exposed
+            // edge. The clipped canvas already discards the rest; skipping them
+            // before path setup keeps the 4x strip inside the frame budget.
+            const radius = cellPx * (1.35 * point.size + 0.32) + 2;
+            let touches = false;
+            for (const [x0, y0, x1, y1] of clipRects) {
+                if (px + radius > x0 && px - radius < x1
+                    && py + radius > y0 && py - radius < y1) {
+                    touches = true;
+                    break;
+                }
+            }
+            if (!touches) continue;
+        }
         state.terrainTreeDraws = (Number(state.terrainTreeDraws) || 0) + 1;
         if (mass) {
             // A landscape wood is a canopy mass, not a field of tiny lollipop
@@ -2658,10 +2714,10 @@ function drawForestGrove({
             // a crown half a tile wide left isolated dots between grove
             // centres; a mass crown is deliberately wider than one tile so
             // neighbouring groves close into woodland.
-            drawMassCanopy(ctx, point.x + depth.x, point.y + depth.y, cellPx * 1.35 * point.size,
-                stand, climate, point.r3, point.r2, point.size);
+            drawMassCanopy(ctx, px, py, cellPx * 1.35 * point.size,
+                stand, climate, point.r3, point.r2, point.size, preview);
         } else {
-            drawTree(ctx, point.x + depth.x * 0.5, point.y + depth.y * 0.5, cellPx, state.tick, point.r1, point.r2, point.r3,
+            drawTree(ctx, px, py, cellPx, state.tick, point.r1, point.r2, point.r3,
                 zoom, temp, moisture, dayOfYear, climateKey, shoreDir, stand, sun, point.size * 1.05, light);
         }
     }
@@ -2863,6 +2919,10 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                     lod: "mass",
                 });
                 if (count <= 0) continue;
+                // A strip preview is seen for a few moving frames; four crowns
+                // per grove carry the wood silhouette without the full grove's
+                // path cost under 4x CPU throttling.
+                const previewCount = Math.min(4, count);
                 drawForestGrove({
                     ctx,
                     stand: gapStand,
@@ -2873,7 +2933,7 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                     clusterLod: "mass",
                     centerX: (x + massStep * (0.15 + treeClusterRoll(massSeed, 0) * 0.70)) * cellPx - cam.x,
                     centerY: (y + massStep * (0.15 + treeClusterRoll(massSeed, 1) * 0.70)) * cellPx - cam.y,
-                    count,
+                    count: previewCount,
                     spread: gapStand.tropical ? 0.68 : gapStand.conifer ? 0.48 : 0.62,
                     temp,
                     moisture: m,
@@ -2885,6 +2945,8 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                     camX: cam.x,
                     camY: cam.y,
                     light: treeLight,
+                    clipRects: options.gapPreview === true ? options.clipRects || null : null,
+                    preview: options.gapPreview === true,
                 });
                 continue;
             }
