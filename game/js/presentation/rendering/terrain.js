@@ -398,7 +398,7 @@ function paintGapStrips(ctx, zoom, cam, canvas, rect, renderScale) {
         // tree stack or the grain pen on the low-end 4x profile; the settled
         // sliced rebuild restores the authored lattice, grain and contour ink.
         drawTerrainDecorations(ctx, zoom, cam, canvas, null, Infinity, {
-            bounds: padded, lodZoom: 0.28, gapPreview: true, clipRects: strips,
+            bounds: padded, gapPreview: true, clipRects: strips,
         });
     }
     // The atlas sheet is a DOM layer below this canvas. Cover the opaque
@@ -2795,7 +2795,8 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
     // the 0.98 low-end interaction raster and on desktop. Without this split,
     // a rest-sharp demotion changed tree art mid-pan and exposed a hard seam.
     const cellPx = CELL * zoom;
-    zoom = zoom / Math.max(0.25, Number(state.renderScale) || 1);
+    const visualZoom = zoom / Math.max(0.25, Number(state.renderScale) || 1);
+    zoom = visualZoom;
     if (Number.isFinite(Number(options.lodZoom))) zoom = Math.min(zoom, Number(options.lodZoom));
     const tick = state.tick;
     const sea = state.seaLevel ?? 0.33;
@@ -2843,6 +2844,11 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
     const massGridX = alignToWorldGrid(bounds.startX, massStep);
     const massGridY = alignToWorldGrid(bounds.startY, massStep);
     const treeBlend = treeLodBlend(zoom);
+    // Near gap previews accumulate small crowns into one fill per palette
+    // pass. Filling path segments per anchor cost more than the whole rest of
+    // the strip on software canvas under 4x CPU throttling.
+    const gapCrowns = options.gapPreview === true && visualZoom >= FOREST_TIER_FULL && visualZoom < 2
+        ? new Map() : null;
 
     let x = Number.isInteger(cursor?.x) ? cursor.x : bounds.startX;
     let y = Number.isInteger(cursor?.y) ? cursor.y : bounds.startY;
@@ -2872,6 +2878,21 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
             // every other tile avoids the per-tile ecosystem stack that made a
             // single exposed strip a long task on the low-end profile.
             if (options.gapPreview === true && !massAnchor) continue;
+            if (options.gapPreview === true && options.clipRects?.length) {
+                // A grove's crowns stay within two cluster steps of its anchor.
+                // Skip anchors far from every exposed strip before sampling.
+                const ax = x * cellPx - cam.x, ay = y * cellPx - cam.y;
+                const reach = massStep * cellPx * 2;
+                let touches = false;
+                for (const [x0, y0, x1, y1] of options.clipRects) {
+                    if (ax + reach > x0 && ax - reach < x1
+                        && ay + reach > y0 && ay - reach < y1) {
+                        touches = true;
+                        break;
+                    }
+                }
+                if (!touches) continue;
+            }
             // Most tiles are neither on the coarse ground lattice nor on the
             // tree lattice. Do not pay for three world samples, four hashes and
             // an ecosystem query only to discard the tile afterwards.
@@ -2908,6 +2929,50 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                 });
                 if (!gapStand) continue;
                 const massSeed = treeClusterSeed(x, y, Number(state.worldSeed) || 1);
+                const nearPreview = visualZoom >= FOREST_TIER_FULL && visualZoom < 2;
+                const nearCenterX = (x + massStep * (0.15 + treeClusterRoll(massSeed, 0) * 0.70)) * cellPx - cam.x;
+                const nearCenterY = (y + massStep * (0.15 + treeClusterRoll(massSeed, 1) * 0.70)) * cellPx - cam.y;
+                if (nearPreview) {
+                    // Near views fill their interior with a dense far-canopy
+                    // mottle at this coarse anchor; the strip preview uses the
+                    // same world anchors, crown reach and seasonal palette, but
+                    // batches small ellipses into two fills per anchor so it
+                    // reads as the same wood without the giant mass blobs or
+                    // the full per-crown path stack.
+                    const definition = FOREST_SPECIES[gapStand.forest ? pickSpecies(gapStand, massSeed) : "oak"] || FOREST_SPECIES.oak;
+                    const turn = climate.foliageTurn || 0;
+                    const crown = turn > 0.5 ? definition.autumn[0] : definition.summer[0];
+                    const light = turn > 0.5 ? definition.autumn[1] : definition.summer[1];
+                    const points = treeClusterLayout({
+                        centerX: nearCenterX, centerY: nearCenterY,
+                        stepPx: cellPx * massStep, seed: massSeed, count: 14, spread: 0.95,
+                    });
+                    const key = crown + "|" + light;
+                    let bucket = gapCrowns?.get(key);
+                    if (!bucket) {
+                        bucket = { crown, light, crowns: [], lights: [] };
+                        gapCrowns?.set(key, bucket);
+                    }
+                    const rects = options.clipRects || null;
+                    for (const point of points) {
+                        const radius = cellPx * (0.22 + point.size * 0.07);
+                        const px = point.x, py = point.y - cellPx * 0.06;
+                        if (rects) {
+                            let touches = false;
+                            for (const [x0, y0, x1, y1] of rects) {
+                                if (px + radius > x0 && px - radius < x1
+                                    && py + radius > y0 && py - radius < y1) {
+                                    touches = true;
+                                    break;
+                                }
+                            }
+                            if (!touches) continue;
+                        }
+                        const list = point.r1 > 0.7 ? bucket.lights : bucket.crowns;
+                        list.push(px, py, radius * 1.12, radius * 0.96);
+                    }
+                    continue;
+                }
                 const count = treeClusterCount({
                     zoom,
                     copies: forestTreeCopies(gapStand),
@@ -3461,6 +3526,23 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
             }
         }
         y = bounds.startY;
+    }
+    if (gapCrowns && gapCrowns.size) {
+        for (const bucket of gapCrowns.values()) {
+            for (const [color, alpha, list] of [[bucket.crown, 0.86, bucket.crowns], [bucket.light, 0.62, bucket.lights]]) {
+                if (!list.length) continue;
+                ctx.save();
+                ctx.globalAlpha = alpha;
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                for (let i = 0; i < list.length; i += 4) {
+                    ctx.moveTo(list[i] + list[i + 2], list[i + 1]);
+                    ctx.ellipse(list[i], list[i + 1], list[i + 2], list[i + 3], 0, 0, Math.PI * 2);
+                }
+                ctx.fill();
+                ctx.restore();
+            }
+        }
     }
     if (cursor) { cursor.x = x; cursor.y = y; }
     return true;
