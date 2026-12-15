@@ -141,7 +141,10 @@ async function waitForFrontier() {
             && stats.visible.visible === stats.visible.total
             && stats.visible.pending === 0;
         stable = settled ? stable + 1 : 0;
-        if (stable >= 3) return stats;
+        if (stable >= 3) {
+            console.log("frontier settled after " + Math.round((Date.now() - startedAt) / 100) / 10 + "s: " + JSON.stringify(stats.all));
+            return stats;
+        }
         const bakes = Number(stats.all?.bakes) || 0;
         const pending = Number(stats.visible.pending) || 0;
         if (bakes > lastBakes || pending < lastPending) {
