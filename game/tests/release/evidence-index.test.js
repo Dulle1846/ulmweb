@@ -218,6 +218,70 @@ test("a summary phase order that disagrees with the marks fails", () => {
     }, /summary phaseOrder does not match/);
 });
 
+test("a missing live terrain proof entry fails", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        editJson(file, data => { delete data.liveTerrainProof; });
+    }, /summary\.liveTerrainProof is missing/);
+});
+
+test("a stale live terrain proof commit fails", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        editJson(file, data => {
+            data.liveTerrainProof.measuredHostCommit = "7e9a98ff45665d43752836c80fca26980790e14f";
+            data.liveTerrainProof.runtimeCommit = "7e9a98ff45665d43752836c80fca26980790e14f";
+        });
+    }, /summary\.liveTerrainProof\.measuredHostCommit names a stale live proof commit/);
+});
+
+test("a live terrain proof whose recorded commit differs from the index fails", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        const summary = JSON.parse(readFileSync(file, "utf8"));
+        const name = summary.liveTerrainProof.canonical.captures
+            .replace(/^artifacts\/player-session-final\//, "").replace(/\/$/, "");
+        const dir = materialize(root, name);
+        editJson(resolve(dir, "proof.json"), proof => { proof.commit = "0".repeat(40); });
+    }, /liveTerrainProof\.canonical proof commit 0+ does not match the index commit/);
+});
+
+test("a missing live terrain proof artifact fails", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        const summary = JSON.parse(readFileSync(file, "utf8"));
+        const name = summary.liveTerrainProof.canonical.captures
+            .replace(/^artifacts\/player-session-final\//, "").replace(/\/$/, "");
+        const dir = materialize(root, name);
+        unlinkSync(resolve(dir, "proof.json"));
+    }, /liveTerrainProof\.canonical\.proof is missing/);
+});
+
+test("a skipped close reef/ice capture fails the live terrain index", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        const summary = JSON.parse(readFileSync(file, "utf8"));
+        const name = summary.liveTerrainProof.canonical.captures
+            .replace(/^artifacts\/player-session-final\//, "").replace(/\/$/, "");
+        const dir = materialize(root, name);
+        editJson(resolve(dir, "proof.json"), proof => {
+            proof.coastal.closeReefIceCapture = null;
+            proof.coastal.closeReefIceDetailPixels = null;
+        });
+    }, /liveTerrainProof\.canonical\.desktop close reef\/ice capture is missing or was skipped/);
+});
+
+test("a missing close reef/ice still fails the live terrain index", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        const summary = JSON.parse(readFileSync(file, "utf8"));
+        const name = summary.liveTerrainProof.mirror.captures
+            .replace(/^artifacts\/player-session-final\//, "").replace(/\/$/, "");
+        const dir = materialize(root, name);
+        unlinkSync(resolve(dir, summary.liveTerrainProof.mirror.close.phone.file));
+    }, /liveTerrainProof\.mirror\.phone close reef\/ice still is missing/);
+});
+
 test("a docs citation to a missing file fails", () => {
     const root = makeRoot();
     try {

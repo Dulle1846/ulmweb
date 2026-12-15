@@ -599,9 +599,19 @@ Only the live ripple and the baked wildlife use `waterDetailVisibleAt` and
 detail setting. The unused `drawWaterGlint`, `drawShoreFoam`,
 `landWithinTiles`, `surfShore`, `waterVisible` and `wavePath` paths are deleted.
 
-The runtime commit is **`b6b4a95a`** (the coral patch), audited by
-**`e357252d`**; **`7e9a98ff`** aligns the evidence index with that audit and is
-the commit both hosts served for the live proof.
+The live-proof runtime commit is
+**`7ea84398b52371255ca3e0f9be433e43050975c0`**. It exports the coast detail
+gates from `js/presentation/rendering/coast-render.js` and makes both the
+painter and `tests/browser/terrain-sharpness-proof.mjs` use them:
+`COAST_DETAIL_REEF_MIN=0.46`, `COAST_DETAIL_SANDBANK_MIN=0.48`,
+`COAST_DETAIL_ICE_MIN=0.15` and `COAST_DETAIL_ROLL_MAX=0.22`. The proof target
+selector now uses the painter's **0.15** ice gate instead of 0.25. The live
+proof was captured on commit
+**`2b54559507ea94374ced920ad74620256072e6bb`**, which carries the same runtime
+tree and only stabilizes the CI browser proof and the generated audit metadata.
+The generated audit records the runtime tree at source hash `edfa091d...`; the
+final evidence commit adds this register, the stronger validator, its fixtures,
+the index sync script and both live proof directories.
 
 #### The guard fails when the leak returns
 
@@ -627,94 +637,119 @@ kept **1200x1116** backing over **599x558** CSS at effective scale **2.00**,
 
 `tests/presentation/water-detail-wiring.test.js` reads the live
 `drawWaterMotion` path and the live coast-water call, runs the real painter and
-checks the wildlife gate and the sparse mark count. The packaged-runtime guard
-checks the same call sites in the shipped modules, rejects the deleted glint and
-foam painters, the deleted `landWithinTiles` helper and the
-`wavePath`/`waterVisible` path, requires the sparse `detailRoll` gate and
-requires exactly one `cssZoom` declaration. `tests/browser/terrain-sharpness-proof.mjs` adds a desktop close
-coast capture using zoom preset 4, then returns to preset 2 for the river pass.
+checks the wildlife gate and the sparse mark count. It also imports
+`tests/browser/terrain-reef-ice-site.mjs` and requires the proof selector to
+throw for an unknown seed and to use the painter's shared gate constants. The
+packaged-runtime guard checks the same call sites in the shipped modules,
+rejects the deleted glint and foam painters, the deleted `landWithinTiles`
+helper and the `wavePath`/`waterVisible` path, requires the sparse `detailRoll`
+gate and requires exactly one `cssZoom` declaration.
+`tests/browser/terrain-sharpness-proof.mjs` adds a desktop close coast capture
+using zoom preset 4, then returns to preset 2 for the river pass. The close
+reef/ice site is looked up without a skip branch: a changed seed or a missing
+reef, sandbank or ice gate now fails the proof loudly.
 
 #### Live proof on both hosts
 
 Both `/version.json` endpoints returned version `3.119.7` and
-`7e9a98ff45665d43752836c80fca26980790e14f` at the start of the run. The proof
-reads `/version.json` once before it drives the page; the evidence-only
-commits deployed after the capture. The run used real wheel zooms and mouse
-drags, read `#canvas.toDataURL()`, and recorded no page errors.
+`2b54559507ea94374ced920ad74620256072e6bb` at the start of each run. The proof
+reads `/version.json` once before it drives the page. The run used real wheel
+zooms and mouse drags, read `#canvas.toDataURL()`, and recorded no page errors.
+Both proof files record `ok:true`, `version:"3.119.7"` and the served commit.
 
 - Desktop at 1440x900, DPR 1: canvas and terrain backing **992x730** over CSS
-  **991x730.4** on both hosts. Canonical sharpness was **5.03 / 4.52 / 4.47 /
-  4.26**; mirror was **5.04 / 4.43 / 4.49 / 4.28**. The close coast scored
-  **3.08** and **3.09**.
+  **991x730.4** on both hosts. Canonical sharpness was **5.08 / 4.51 / 4.47 /
+  4.25**; mirror was **5.09 / 4.41 / 4.50 / 4.26**. The close sandbank view
+  scored **2.54** on canonical and **2.55** on mirror. The close reef/ice view
+  scored **2.52** on both hosts.
 - Low-end phone at 600x900, DPR 2, 4x CPU: the settled paused still was
   **1200x1116** over **599x558**, effective scale **2.00**. Canonical low-end
-  sharpness **4.18 / 2.91 / 4.05 / 2.93** and mirror **4.18 / 2.91 / 4.05 /
-  2.93** match their sharp paths (**4.18 / 2.91 / 4.05 / 2.93** and **4.17 /
-  2.91 / 4.05 / 2.93**). The phone keeps the full 2.00 still.
+  sharpness was **4.18 / 2.91 / 4.07 / 2.94**; mirror was **4.18 / 2.91 / 4.05
+  / 2.93**. The 100% paths scored **4.18 / 2.91 / 4.07 / 2.94** on canonical
+  and **4.18 / 2.91 / 4.05 / 2.92** on mirror. The phone keeps the full 2.00
+  still. The close sandbank view scored **1.54** on both hosts; the close
+  reef/ice view scored **1.46** on canonical and **1.51** on mirror.
+- The close reef/ice target is seed **20261214**, tile **(87, 84)**, day
+  **350**, formation `reef` with reef **0.9923**, sandbank **0.7491**, ice
+  **0.2** and detail roll **0.091**. Desktop close pixels were **211 reef /
+  1016 sandbank / 278 ice** at cell size **115 px** on both hosts. Phone close
+  pixels were **466 / 2281 / 625** on canonical and **480 / 2276 / 626** on
+  mirror at cell size **173 px**.
 - The main river reach has **37** drawn samples in one chain, **27** adjacent
   pairs, centre water **1.0**, consecutive coverage **1.0**, left/right bank
-  land **1.0/1.0**, bank runs **9/9**, median bank **2 px**, water width **13 px**
-  and cell image **98 px**. Seed 7 measured **15** samples with banks **1.0/1.0**
-  and **6** building occluders excluded; seed 99 measured **22** samples with
-  banks **1.0/0.909** and **7** building occluders excluded. Phone water measured
-  the same **37** samples and **9/9** bank runs.
-- The live coast has **18** land/sea edges. Canonical and mirror both found **2**
-  lattice pads in **204** coast tiles (threshold **14.28**) against **204** in the
-  synthetic negative fixture. Seeds 7 and 99 each found **1**. Phone coast found
-  **2** in **132** tiles against **93** negative pads (threshold **9.24**). The
-  river detector found **2** lattice pads in **165** tiles on canonical and mirror
-  (threshold **11.55**), and **2** in **132** on phone. These are measured
-  absences of the old lattice, not crops.
+  land **0.946/1.0** on both hosts, bank runs **7/9**, median bank **2 px**,
+  water width **13 px**, cell image **65.3 px**, **0** missed samples and only
+  junction bank misses (**2**). Phone water had **39** samples, centre **1.0**,
+  coverage **1.0**, banks **1.0/1.0** canonical and **0.974/1.0** mirror, bank
+  runs **10/10** canonical and **9/10** mirror.
+- Desktop seed 7 measured **24** samples, centre **1.0**, coverage **1.0**,
+  banks **1.0/1.0**, **9** building occluders excluded and coast/river lattice
+  pads **1 / 1**. Seed 99 measured **33** samples canonical and **30** mirror,
+  centre **1.0**, coverage **1.0**, banks **1.0/0.913** mirror and
+  **0.962/0.923** canonical, **7** building occluders excluded, coast/river
+  pads **0 / 1**. Phone seed 7 measured **24** samples, banks **1.0/1.0**, **9**
+  occluders, coast/river pads **1 / 2**. Phone seed 99 measured **38** samples,
+  banks **0.967/0.967**, **8** occluders, coast/river pads **2 / 2**. All seeds
+  had **0** missed samples; remaining bank misses sit at junctions.
+- The tile-period detector found **0** desktop coast pads against threshold
+  **14.28**, **1** desktop river pad against **11.55**, **1** phone coast pad
+  against **7.70** and **1** phone river pad against **12.74**, with the same
+  values on both hosts. These are measured absences of the old pale lattice.
 
-I viewed the full fresh stills on both hosts:
-`artifacts/player-session-final/terrain-sharpness-7e9a98ff/live-coastal.png`,
-`artifacts/player-session-final/terrain-sharpness-7e9a98ff/live-river.png` and
-`artifacts/player-session-final/terrain-sharpness-7e9a98ff/live-coastal-close.png`
-at 1440x900, plus
-`artifacts/player-session-final/terrain-sharpness-7e9a98ff/phone-dpr2-lowend-live-coastal.png`
+I viewed the full fresh stills from both hosts:
+`artifacts/player-session-final/terrain-sharpness-live-canonical-2b545595/live-coastal-close-reef-ice.png`,
+`artifacts/player-session-final/terrain-sharpness-live-canonical-2b545595/live-coastal-close.png`,
+`artifacts/player-session-final/terrain-sharpness-live-canonical-2b545595/phone-dpr2-lowend-live-coastal-close-reef-ice.png`,
+`artifacts/player-session-final/terrain-sharpness-live-canonical-2b545595/phone-dpr2-lowend-live-coastal-close.png`,
+`artifacts/player-session-final/terrain-sharpness-live-mirror-2b545595/live-coastal-close-reef-ice.png`,
+`artifacts/player-session-final/terrain-sharpness-live-mirror-2b545595/live-coastal-close.png`,
+`artifacts/player-session-final/terrain-sharpness-live-mirror-2b545595/phone-dpr2-lowend-live-coastal-close-reef-ice.png`
 and
-`artifacts/player-session-final/terrain-sharpness-7e9a98ff/phone-dpr2-lowend-live-river.png`
-at 600x900 DPR 2. The mirror captures are in
-`artifacts/player-session-final/terrain-sharpness-mirror-7e9a98ff/` with the
-same names. Open water is clean; the restored reef, sandbank and ice marks
-are sparse and do not rebuild a pale glyph grid. Each river reach is a
-continuous blue ribbon with a dark bank on both sides. No event card covers the
-water in any view.
+`artifacts/player-session-final/terrain-sharpness-live-mirror-2b545595/phone-dpr2-lowend-live-coastal-close.png`.
+
+In the desktop and phone reef/ice stills on both hosts, the winter bay is
+continuous teal water. A pale golden sandbar follows the shore with curved
+sandbank hatch strokes and scattered pale grains. Several distinct dark grey
+reef lobes sit in the water, each paired with distinct pale blue-white ice
+strokes and slabs. The land side has a dark green and brown bank; dark reef
+bases and shoreline edges frame the channel. No pale glyph lattice covers the
+water and no event card covers the map. In the summer sandbank stills, the pale
+sandbar and its curved strokes are clear against the green bank and blue water,
+with dark rock outcrops in the water; ice is absent in summer, as expected.
+The phone stills show the same detail at DPR 2 and clip the top of the header,
+which predates this proof. Large translucent straight-edged patches over land
+and water also predate this proof and appear in the old captures.
 
 Canonical JSON and captures:
-`artifacts/player-session-final/terrain-sharpness-7e9a98ff/proof.json` and the
-PNGs beside it. Mirror JSON and captures:
-`artifacts/player-session-final/terrain-sharpness-mirror-7e9a98ff/proof.json`
-and the PNGs beside it. Each proof names its host and commit.
+`artifacts/player-session-final/terrain-sharpness-live-canonical-2b545595/proof.json`
+and the PNGs beside it. Mirror JSON and captures:
+`artifacts/player-session-final/terrain-sharpness-live-mirror-2b545595/proof.json`
+and the PNGs beside it. Each proof names its host, served commit and version.
+
+#### Evidence index and validator
+
+`scripts/update-live-terrain-proof.mjs` builds `liveTerrainProof` in
+`artifacts/player-session-final/summary.json` from the two proof directories.
+It refuses mismatched commits, versions or hosts and refuses a proof with a
+skipped close reef/ice capture. `scripts/verify-evidence-index.mjs` now fails
+on a missing `liveTerrainProof`, on either old live-proof commit, on a proof
+whose recorded commit, version or host differs from the index, on a missing
+proof file or close still, and on a skipped close reef/ice capture. The
+negative fixtures in `tests/release/evidence-index.test.js` prove each named
+failure: missing entry, stale commit, proof commit mismatch, missing proof,
+skipped close capture and missing close still.
 
 #### Gate and deploy record
 
-The first-attempt Game Browser E2E run **`49283459576`** is green at
-`7e9a98ff`: the low-end guard, drawn-water proof and Chromium job all passed.
-The low-end quiet phase recorded **715** frames, **16.7 ms** median, **16.7 ms**
-p95, **0.559%** over 33 ms, **0%** over 50 ms and **0** long tasks. The open
-trade-panel phase recorded **179** frames, **16.8 ms** p95 and **0** long tasks.
-The published **55 ms / 50 task** budget is untouched. Deploy run
-**`49283459600`** passed the full suite (**2,134/2,134**), the evidence gate,
-the runtime build and both package-boundary checks, and both hosts then served
-`7e9a98ff` before the live capture. No cap was raised and no threshold was
-weakened.
-
-The proof-only capture commit **`01b9e28f`** then passed its first-attempt
-Game Browser E2E matrix in run **`49289834861`**, including the low-end guard,
-the drawn-water proof and Chromium. A wording-only head, **`94f3d07d`**, hit a
-30 Hz runner floor at **33.3 ms** p95 with **0** long tasks and **7.519%** over
-33 ms, without a runtime change. The release does not weaken or average that
-gate.
-
-The final guard head **`1b8c552b`** adds `landWithinTiles` to the packaged dead
-helper rejection and passed its own first-attempt matrix in run
-**`49297476807`**: quiet loaded advanced realm **710** frames, median **16.7 ms**,
-p95 **16.8 ms**, **1.127%** over 33 ms, **0.141%** over 50 ms and **0** long
-tasks; open trade panel **174** frames, p95 **16.8 ms**, **0** long tasks. The
-low-end, drawn-water and Chromium jobs are green. Deploy run **`49297476960`**
-passed the full suite (**2,134/2,134**), the evidence gate, the runtime build and
-both package boundaries, and mirror Pages run **`49300344861`** is green. Both
-`/version.json` endpoints serve version **3.119.7** and
-**`1b8c552b138be3d026ea36d2b6570e9ee5353f5f`**; its runtime is the same
-`b6b4a95a` tree as the live proof.
+The first-attempt Game Browser E2E run **`49426397139`** is green at
+`2b545595`: the low-end guard, drawn-water proof and Chromium job all passed.
+The low-end quiet phase recorded **715** frames, median **16.7 ms**, p95
+**16.8 ms**, **0.979%** over 33 ms, **0%** over 50 ms and **0** long tasks.
+The open trade-panel phase recorded **177** frames, median **16.7 ms**, p95
+**16.8 ms**, **1.13%** over 33 ms, **0%** over 50 ms and **0** long tasks. The
+published **55 ms / 50 task** budget is untouched. Canonical deploy run
+**`49426397163`** passed the full suite (**2,137/2,137**), the evidence gate,
+the runtime build and both package-boundary checks. Mirror Pages run
+**`49429124744`** passed both jobs. Both hosts then served `3.119.7` and
+`2b54559507ea94374ced920ad74620256072e6bb` for the live captures. No cap was
+raised and no threshold was weakened.

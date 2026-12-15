@@ -255,10 +255,10 @@ so one smoothed ribbon supplies both views. It is stroked as a dark bank, a
 rim and the water surface; bridges and fords draw above it. The live proof reads
 the canvas bitmap rather than the page screenshot, excludes buildings and roads
 as occluders, and requires centreline water, bank land on both sides and
-adjacent-pair continuity over three seeds. On the accepted 3.119.7 commit the
-main reach kept **37** samples, centre water **1.0**, coverage **1.0**, banks
-**1.0/1.0** on canonical and mirror; the phone reach kept **37** samples with
-**9/9** bank runs at the full 2.00 rest scale. The desktop
+adjacent-pair continuity over three seeds. On the accepted live proof at `2b545595` the main reach kept **37** samples,
+centre water **1.0**, coverage **1.0** and banks **0.946/1.0** on canonical and
+mirror; the phone reach kept **39** samples with **10/10** bank runs on
+canonical and **9/10** on mirror at the full 2.00 rest scale. The desktop
 and phone stills each contain several separate reaches; every reach is
 continuous and carries its own dark bank on both sides.
 
@@ -273,13 +273,13 @@ paths stay deleted. `waterDetailVisibleAt(zoom, renderScale)` remains the **1.6
 CSS zoom** gate for live detail, while baked wildlife uses
 `waterDetailVisibleForCell(cellPx)` so its result cannot change with cache
 timing. Coast ecology is drawn only by the live terrain detail pass; its sparse
-hash is what prevents a tile grid, not the wildlife gate. The tile-period detector found **2** paired lattice pads in **204**
-coast tiles on both hosts against **204** in the synthetic negative fixture,
-below the **14.28** threshold; seed 7 and seed 99 each found **1**. The river
-detector found **2** in **165** tiles against **11.55**. Phone coast and phone
-river each found **2** in **132** tiles against **93** negative pads and the
-**9.24** threshold. The full stills show clean open water at both profiles,
-with no pale wave, foam, glint or wildlife lattice.
+hash is what prevents a tile grid, not the wildlife gate. The tile-period detector found **0** desktop
+coast pads against the **14.28** threshold, **1** desktop river pad against
+**11.55**, **1** phone coast pad against **7.70** and **1** phone river pad
+against **12.74**, with the same values on both hosts; seed 7 and seed 99
+stayed at **0–1** desktop coast and **1–2** phone coast and river pads. The
+full stills show clean open water at both profiles, with no pale wave, foam,
+glint or wildlife lattice.
 `tests/presentation/water-detail-zoom.test.js` pins both thresholds,
 `water-detail-wiring.test.js` runs the real painter and pins the coast and
 wildlife gates, and `scripts/build-runtime.mjs` checks the packaged live call
@@ -296,16 +296,15 @@ deliberately re-added call produced a captured red run in
 
 The 70% low-end profile was rerun at 600 × 900, DPR 2, 4× CPU throttle against
 the mature 25-year fixture (seed 20261108). Effective render scale was 0.98.
-The accepted first-attempt guard at `7e9a98ff` recorded:
+The accepted first-attempt guard at `2b545595` recorded:
 
 | Phase | Frames | Median | p95 | Frames over 33 ms | Frames over 50 ms | Long tasks |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Quiet loaded advanced realm | 715 | 16.7 ms | 16.7 ms | 0.559% | 0% | 0 |
+| Quiet loaded advanced realm | 715 | 16.7 ms | 16.8 ms | 0.979% | 0% | 0 |
+| Open trade panel | 177 | 16.7 ms | 16.8 ms | 1.13% | 0% | 0 |
 
-The open trade-panel phase also passed its published 55 ms p95 / 2-long-task
-ceiling in the same run with **179** frames, **16.8 ms** p95 and **0** long
-tasks. Both stay inside the shipped 55 ms p95 / 50-long-task
-budget and the stricter 33 ms quiet threshold. After the pause settles, the
+Both stay inside the shipped 55 ms p95 / 50-long-task budget and the stricter
+33 ms quiet threshold. After the pause settles, the
 same 70% profile promotes to the full 2.0 backing store and the rest window is
 measured separately against the same budget. The low-end preset pays for the
 extra device pixels only on the still, never while the player drags or zooms.
