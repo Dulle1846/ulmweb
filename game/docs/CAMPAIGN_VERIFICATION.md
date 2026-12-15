@@ -759,3 +759,34 @@ floor from **120** to **45** so bright, coloured smooth grassland is not
 rejected as an empty canvas; the dark-empty and flat cold-fill conditions still
 fail. The CI visible-chunk bake wait was raised from **180 s** to **300 s** for
 contended runners.
+
+## Terrain floor lock fix
+
+Players reported that zooming or dragging moved buildings while the terrain
+ground stayed still. The zoom/detail gap painter in
+`game/js/presentation/rendering/terrain.js` drew a full-screen static
+quarter-size copy of the old raster on the main canvas above the DOM terrain
+layer. The preserved resize fallback in `game/js/presentation/camera.js` kept
+the old view at rest while the live camera moved.
+
+The fix removes the static copies and the pan backdrop. `drawDetailLayerGaps()`
+now clips out the sharp transformed layer and paints only exposed strips with
+live baked ground and fog. The preserved fallback records its source view, is
+transformed with the live camera and zoom while it is visible, and is cleared
+when the sliced rebuild finishes. Feathering at the sharp edge is 48 px.
+
+`tests/browser/terrain-floor-lock.mjs` (`npm run test:terrain-floor-lock`)
+verifies at 1000x700: wheel zoom-out leaves the centre of the main canvas at
+alpha 0 with live transform `translate(7.16104px, 5.8657px) scale(0.97556)`; a
+real drag pan gives `translate(-120px, 30px) scale(1)` and centre alpha 0; the
+fallback moves from `translateX -120` to `-180` for a `-60 px` drag at DPR 2;
+no page errors. Result JSON:
+`artifacts/player-session-final/terrain-floor-lock/terrain-floor-lock.json`.
+
+The official low-end phone session (600x900, DPR 2, 4x CPU, software canvas,
+detail low) passed on this code: the explore window ran **528** frames in
+**10.9 s**, p50 **16.7 ms**, p95 **33.4 ms**, max **100 ms**, **3** long
+tasks (max **54 ms**); the **37.0 s** action window ran **1823** frames, p50
+**16.7 ms**, p95 **33.4 ms**, max **233.3 ms**, **6** long tasks (max **181
+ms**), within the unchanged **55 ms p95 / 50-task** budget. Purchase, trade and
+battle screenshots were captured with no page errors.

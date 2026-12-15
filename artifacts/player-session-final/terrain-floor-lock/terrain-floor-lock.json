@@ -1,0 +1,25 @@
+{
+  "viewport": {
+    "width": 1000,
+    "height": 700
+  },
+  "generatedAt": "2026-12-15T02:30:33.754Z",
+  "zoomOut": {
+    "beforeZoom": 1,
+    "duringZoom": 0.9755596023388265,
+    "transform": "translate(7.16104px, 5.8657px) scale(0.97556)",
+    "centreAlpha": 0
+  },
+  "pan": {
+    "transform": "translate(-120px, 30px) scale(1)",
+    "centreAlpha": 0
+  },
+  "fallback": {
+    "scale": 2,
+    "deltaBacking": 120,
+    "translateBefore": -120,
+    "translateAfter": -180,
+    "expectedDelta": -60
+  },
+  "pageErrors": []
+}
