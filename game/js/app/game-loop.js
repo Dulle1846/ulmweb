@@ -16,6 +16,7 @@ import { forestReferenceScene } from "../systems/forest-presentation.js";
 import { setForestScene } from "../core/forest-ambience.js";
 import { goblinTideCueText, livingWorldAudioScene } from "../systems/goblin-tide.js";
 import { revealFrontierAroundCamera } from "../world/world.js";
+import { frontierVisibleBakeStats } from "../world/chunk-store.js";
 import { recordFrame, recordSchedulerTick } from "./frame-ledger.js";
 import { isWeakPan } from "../presentation/weak-pan.js";
 
@@ -94,7 +95,15 @@ function updateRestSharp(timestamp){
  if(!isTerrainDetailSettled())state.restSharpSettled=false;
  const idle=timestamp-restViewSince;
  const threshold=state.isPaused?REST_SHARP_PAUSED_MS:REST_SHARP_LIVE_MS;
- if(!state.restSharp&&idle>=threshold&&isTerrainDetailSettled()){
+ // A visible frontier chunk that is still baking needs the normal draw
+ // cadence. Promoting to the reading raster drops the loop to one draw per
+ // 1-2.5 s, which starves the staged bake queue for a player who pauses or
+ // rests on the frontier; wait for the visible chunk work first.
+ const visibleBakesDone=()=>{
+  const visible=frontierVisibleBakeStats();
+  return visible.total===0||visible.pending===0;
+ };
+ if(!state.restSharp&&idle>=threshold&&isTerrainDetailSettled()&&visibleBakesDone()){
   // Promotion changes the backing density only. Fog and exploration are
   // gameplay state: resting the camera must never reveal the map.
   state.restSharp=true;state.restSharpSettled=false;state.restSharpSince=timestamp;
@@ -112,7 +121,7 @@ function updateRestSharp(timestamp){
   return;
  }
  if(state.restSharp&&!state.restSharpSettled
-  &&Number(state.renderScale)>=full-0.005&&isTerrainDetailSettled()){
+  &&Number(state.renderScale)>=full-0.005&&isTerrainDetailSettled()&&visibleBakesDone()){
   restSettleFrames+=1;
   // Two completed frames keep the flag from landing on the transient frame
   // that still owns the previous surface during a resize.

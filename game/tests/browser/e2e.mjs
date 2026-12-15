@@ -3074,11 +3074,15 @@ try{
     // dynamic import, and an async callback returns a truthy Promise at once.
     const atlasBuildDeadline=Date.now()+30000;
     while(Date.now()<atlasBuildDeadline){
-        const builds=await page.evaluate(async()=>{
+        const atlasReady=await page.evaluate(async()=>{
             const {tabletopFinishStatsForTest}=await import("./js/presentation/rendering/tabletop-finish.js");
-            return tabletopFinishStatsForTest().builds;
+            const layer=document.querySelector(".tabletop-plate-layer");
+            return {builds:tabletopFinishStatsForTest().builds,display:layer?layer.style.display:""};
         });
-        if(builds>=1) break;
+        // Wait for both the plate build and its compositor layer. A fixed delay
+        // after the first build was too short on a contended runner, where the
+        // terrain settle can still hide the layer for a few frames.
+        if(atlasReady.builds>=1&&atlasReady.display==="block") break;
         await page.waitForTimeout(250);
     }
     await page.waitForTimeout(300);
