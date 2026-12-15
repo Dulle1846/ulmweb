@@ -800,3 +800,97 @@ ms**, p95 **33.4 ms**, max **83.3 ms**, **4** long tasks (max **66 ms**); the
 max **250 ms**, **4** long tasks (max **179 ms**), within the unchanged **55 ms
 p95 / 50-task** budget. Purchase, trade and battle screenshots were captured
 with no page errors.
+
+### Frontier bake cadence on the floor-lock runtime
+
+The runtime tree for the shipped floor lock and its follow-up fixes is
+**`3ad708f75cd751179c3c09e59328b576c4bad375`**, and audit commit
+**`fa33f03875a84e234c63cd8e1ab4d7550a5ca437`** carries that tree plus the
+refreshed spec audit and evidence index. Both hosts served version `3.119.7`
+and `fa33f03875a84e234c63cd8e1ab4d7550a5ca437` from `/version.json` before the
+live captures below.
+
+An earlier attempt blocked promotion to the reading raster until every visible
+frontier chunk finished baking. That kept the reading raster unreadable on a
+slow host: the Drawn river proof on the phone low-end zoomed-out view timed out
+with `restSettled:false`. The final change leaves promotion immediate. In
+`updateRestSharp`, a settled rest raster with pending visible frontier chunks
+(`frontierVisibleBakeStats().pending > 0`) sets `restDrawGap = 0`, so the
+normal draw cadence advances the staged bake queue while the player reads or is
+paused. `tests/browser/rare-landmark-proof.mjs` keeps the realm paused while it
+waits for the visible chunk set, because a live calendar can roll the
+forty-day season bucket and requeue chunks before a slow host finishes; the
+paused draw loop still advances the queue. That proof exits **0** locally in
+**55 s**, and the local terrain sharpness proof exits **0** on the same phone
+low-end profile. The browser smoke test also polls the tabletop plate layer
+until it is displayed, and the deploy workflow's browser matrix job now has a
+**35 min** timeout.
+
+#### Live proof on both hosts
+
+`tests/browser/terrain-sharpness-proof.mjs` ran against both hosts with
+`EXPECTED_COMMIT=fa33f03875a84e234c63cd8e1ab4d7550a5ca437`, real wheel zooms
+and mouse drags only, `#canvas.toDataURL()` reads and no page errors. Both
+proof files record `ok:true`, version `3.119.7` and the served commit.
+
+- Desktop at 1440x900, DPR 1: canvas and terrain backing **992x730** over CSS
+  **991x730.4** on both hosts. Canonical sharpness was **5.09 / 4.44 / 5.82 /
+  4.26**; mirror was **5.09 / 4.52 / 5.82 / 4.25**. The close sandbank view
+  scored **2.55** and the close reef/ice view **2.52** on both hosts.
+- Low-end phone at 600x900, DPR 2, 4x CPU: the settled paused still was
+  **1200x1116** over **599x558**, effective scale **2.00**, `restSharp:true`,
+  no fallback and a visible terrain layer. Canonical low-end sharpness was
+  **4.18 / 2.91 / 5.35 / 2.93** (sharp path **4.18 / 2.91 / 5.35 / 2.92**);
+  mirror was **4.18 / 2.91 / 5.34 / 2.94** on both paths. The close sandbank
+  view scored **1.54** and the close reef/ice view **1.44** on both hosts.
+- The close reef/ice target is seed **20261214**, tile **(87, 84)**, day
+  **350**, formation `reef` with reef **0.9923**, sandbank **0.7491**, ice
+  **0.2** and detail roll **0.091**. Desktop close pixels were **211 reef /
+  1016 sandbank / 278 ice** at cell size **115 px** on both hosts; phone close
+  pixels were **466 / 2281 / 625** at cell size **173 px** on both hosts.
+- The main river reach has **37** drawn samples in one chain, **27** adjacent
+  pairs, centre water **1.0**, consecutive coverage **1.0**, left/right bank
+  land **0.946/1.0** on both hosts, bank runs **7/9**, median bank **2 px**,
+  water width **13 px**, cell image **65.3 px**, **0** missed samples and only
+  **2** junction bank misses. Phone water had **39** samples, **30** adjacent
+  pairs, centre **1.0**, coverage **1.0**; canonical banks were **0.974/0.974**
+  with runs **9/8** and mirror banks **1.0/1.0** with runs **10/10**; **0**
+  missed samples and **2** junction bank misses on canonical, **0** on mirror.
+- Desktop seed 7 measured **15** river samples, banks **1.0/1.0**, **9**
+  building occluders excluded, **0** misses, coast/river pads **1/1** and coast
+  sharpness **2.37** on both hosts. Desktop seed 99 measured **26** samples
+  canonical and **23** mirror, banks **0.962/0.923** canonical and **1.0/0.913**
+  mirror, **7** occluders, **0** misses, coast/river pads **0/2** canonical and
+  **0/1** mirror, and coast sharpness **2.47** on both. Phone seed 7 measured
+  **15** samples, banks **1.0/1.0**, **9** occluders, **0** misses, coast/river
+  pads **1/3** and coast sharpness **1.27**. Phone seed 99 measured **30**
+  samples, banks **0.967/0.967**, **8** occluders, **0** misses, coast/river
+  pads **2/3** canonical and **2/2** mirror, and coast sharpness **1.39**.
+
+I viewed fresh stills from both hosts: the phone low-end zoomed-out view
+(level 2), the phone low-end panned view (level 3) and the phone low-end live
+coastal view on canonical and mirror. The zoomed-out still shows a continuous
+green district with scattered woodland and labels; the panned still shows the
+buildings, rocks, flowers and field texture sitting on the same green floor;
+the coastal still shows the sand strip and land meeting continuous blue water,
+with sparse rocks and no cut-out floor block. No page errors were recorded.
+
+Canonical JSON and captures:
+`artifacts/player-session-final/terrain-sharpness-live-canonical-fa33f038/`.
+Mirror JSON and captures:
+`artifacts/player-session-final/terrain-sharpness-live-mirror-fa33f038/`. The
+earlier `2b545595` capture directories stay in the tree as historical proof;
+`artifacts/player-session-final/summary.json` `liveTerrainProof` now points to
+the two `fa33f038` directories, and `npm run verify:evidence` passes with the
+new index.
+
+#### Gate and deploy record
+
+Game Browser E2E run **`49477303660`** is green at `fa33f038`: Low-end frame
+and long-task guard passed, Drawn river bank and tile-repetition proof passed
+and Chromium gameplay and Grove Atelier proof passed. Deploy run
+**`49477303658`** passed Test and build runtime package and deployed production
+to Cloudflare Pages; GitHub Pages mirror run **`49479338217`** passed both
+jobs on the same hash. The generated spec audit records **1886/1886**
+implemented, **0** open across **53** sections, and the evidence gate reports
+**6** sessions at the unchanged **55 ms / 50-task** budget.
