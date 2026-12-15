@@ -61,6 +61,7 @@ concurrency:
 jobs:
   browser-e2e:
     name: Chromium gameplay and Grove Atelier proof
+    needs: low-end-performance
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     outputs:
@@ -146,6 +147,7 @@ jobs:
 
   terrain-water-proof:
     name: Drawn river, bank and tile-repetition proof
+    needs: low-end-performance
     runs-on: ubuntu-24.04
     # Runs beside the gameplay gate. It starts three coastal seeds on desktop,
     # then the 600x900 DPR 2 profile under 4x CPU, and samples the screenshot
@@ -223,6 +225,10 @@ jobs:
   low-end-performance:
     name: Low-end frame and long-task guard
     runs-on: ubuntu-24.04
+    # The quiet frame gate runs before every other browser proof. It samples
+    # wall-clock frame intervals at 4x CPU under software canvas, and another
+    # browser proof on the same runner steals the samples this gate measures.
+    # Thresholds, durations, render scale and CPU throttle stay unchanged.
     timeout-minutes: 12
     steps:
       - name: Check out repository
@@ -268,6 +274,7 @@ jobs:
 
   live-proofs:
     name: Live hazard, swamp and mountain proofs
+    needs: low-end-performance
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
@@ -306,6 +313,7 @@ jobs:
 
   coldstart:
     name: Swamp cold-start comparison
+    needs: [low-end-performance, browser-e2e, live-proofs, optical, forester, terrain, climate-reference, forest-reference, endurance-20y]
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     # The cold-start contract is a wall-clock comparison on one shared runner.
@@ -317,7 +325,6 @@ jobs:
     # stay exactly as they are - this only buys the measurement a quiet host.
     # The same first-attempt pair is retried on a fresh runner when the whole
     # host lands both control and subject in one slow timer bucket.
-    needs: [browser-e2e, live-proofs, optical, forester, terrain, climate-reference, forest-reference, endurance-20y]
     # The comparison measures one complete savanna-plus-swamp pair. That pair is
     # repeated only when the clean savanna baseline itself misses the absolute
     # budget, and only the pair the gate judged is published; a rerun cannot
@@ -361,6 +368,7 @@ jobs:
 
   optical:
     name: Optical cache and fog proof
+    needs: low-end-performance
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -389,6 +397,7 @@ jobs:
 
   forester:
     name: Forester stewardship audit
+    needs: low-end-performance
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     # Each ten-year seed takes about 130 s. Keep the original six-minute step
@@ -469,6 +478,7 @@ jobs:
 
   terrain:
     name: Terrain and seasonal reference
+    needs: low-end-performance
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     # Software WebGL captures vary with runner load (observed 4:36-8:00+). The
@@ -507,6 +517,7 @@ jobs:
 
   climate-reference:
     name: Climate visual reference
+    needs: low-end-performance
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
@@ -537,6 +548,7 @@ jobs:
 
   forest-reference:
     name: Forest ecology reference
+    needs: low-end-performance
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
@@ -565,6 +577,7 @@ jobs:
 
   endurance-20y:
     name: 20-year browser endurance audit
+    needs: low-end-performance
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
