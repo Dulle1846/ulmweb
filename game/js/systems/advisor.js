@@ -5,7 +5,7 @@
 import { state } from "../core/state.js";
 import { TYPE } from "../core/types.js";
 import { addLog } from "../core/event-log.js";
-import { addResource } from "./resources.js";
+import { addResource, hasResourcesFor } from "./resources.js";
 import { applyPoliticalEffects, getPoliticalSnapshot } from "./politics.js";
 import { addPersonMemory, ensurePersonProfile, PERSON_SPECIES } from "./people.js";
 import { ensureCourt } from "./court.js";
@@ -377,7 +377,7 @@ function adviceTemplate(kind, advisor, signal) {
 }
 
 function adviceAffordable(cost) {
-    return Object.entries(cost || {}).every(([key, value]) => (Number(state.resources?.[key]) || 0) >= Number(value));
+    return hasResourcesFor(cost);
 }
 
 export function buildAdvisorAdvice({ force = false } = {}) {

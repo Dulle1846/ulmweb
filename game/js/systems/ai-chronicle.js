@@ -7,6 +7,7 @@
 // offline chronicler produces the same kind of in-world material from actual
 // names, years, resources and events.
 import {state} from "../core/state.js";
+import {hasResourcesFor} from "./resources.js";
 import {addLog} from "../core/event-log.js";
 import {
     AI_ACTION_COSTS,
@@ -322,8 +323,7 @@ export async function generateAiChronicleEntry(kind, {personId = null, fetcher =
 
 export function canAffordAiAction(kind) {
     const cost = AI_ACTION_COSTS[kind] || {};
-    return Object.entries(cost).every(([resource, amount]) =>
-        (Number(state.resources?.[resource]) || 0) >= Number(amount));
+    return hasResourcesFor(cost);
 }
 
 export function applyAiEntry(kind, entry, {source = "offline", error = ""} = {}) {
