@@ -1,0 +1,2279 @@
+{
+  "schemaVersion": 1,
+  "kind": "terrain-sharpness-proof",
+  "ok": true,
+  "generatedAt": "2026-12-15T15:43:17.601Z",
+  "host": "https://dulle1846.github.io/ulmweb",
+  "commit": "e5d1dd334a4036642eb967ad72c403105617a18c",
+  "version": "3.119.7",
+  "expectedCommit": "e5d1dd334a4036642eb967ad72c403105617a18c",
+  "commitSource": "/version.json",
+  "seed": 20261214,
+  "viewport": {
+    "desktop": {
+      "width": 1440,
+      "height": 900
+    },
+    "phone": {
+      "width": 600,
+      "height": 900
+    }
+  },
+  "dpr": {
+    "desktop": 1,
+    "phone": 2
+  },
+  "cpuThrottle": 4,
+  "lowEndRenderScale": 0.7,
+  "desktop": {
+    "scene": {
+      "seed": 20261214,
+      "shape": "inland",
+      "climate": "temperate",
+      "zoom": 1,
+      "renderScale": 1,
+      "zoomLevel": 3
+    },
+    "metrics": {
+      "dpr": 1,
+      "renderScale": 1,
+      "zoom": 1,
+      "canvas": {
+        "backing": [
+          992,
+          730
+        ],
+        "css": [
+          991,
+          730.40625
+        ]
+      },
+      "terrain": {
+        "backing": [
+          992,
+          730
+        ],
+        "css": [
+          991,
+          730.40625
+        ]
+      },
+      "fallback": false,
+      "terrainVisible": true,
+      "restSharp": false,
+      "restSharpSettled": false
+    },
+    "captures": [
+      {
+        "file": "desktop-default.png",
+        "label": "desktop-default",
+        "width": 992,
+        "height": 731,
+        "meanLuma": 117.7,
+        "darkShare": 0.035,
+        "sharpness": 5.08,
+        "quadrantLuma": [
+          115.3,
+          125.7,
+          122.2,
+          107.7
+        ],
+        "terrainSharpness": 5.08,
+        "viewportWidth": 1440,
+        "viewportHeight": 900
+      },
+      {
+        "file": "desktop-zoomed-in.png",
+        "label": "desktop-zoomed-in",
+        "width": 992,
+        "height": 731,
+        "meanLuma": 117.9,
+        "darkShare": 0.035,
+        "sharpness": 4.51,
+        "quadrantLuma": [
+          110,
+          124,
+          123,
+          114.4
+        ],
+        "terrainSharpness": 4.51,
+        "viewportWidth": 1440,
+        "viewportHeight": 900
+      },
+      {
+        "file": "desktop-zoomed-out.png",
+        "label": "desktop-zoomed-out",
+        "width": 992,
+        "height": 731,
+        "meanLuma": 88.8,
+        "darkShare": 0.042,
+        "sharpness": 5.82,
+        "quadrantLuma": [
+          86,
+          91.1,
+          94.7,
+          83.6
+        ],
+        "terrainSharpness": 5.82,
+        "viewportWidth": 1440,
+        "viewportHeight": 900
+      },
+      {
+        "file": "desktop-panned.png",
+        "label": "desktop-panned",
+        "width": 992,
+        "height": 731,
+        "meanLuma": 122.2,
+        "darkShare": 0.035,
+        "sharpness": 4.24,
+        "quadrantLuma": [
+          127.3,
+          125,
+          124.3,
+          112.2
+        ],
+        "terrainSharpness": 4.25,
+        "viewportWidth": 1440,
+        "viewportHeight": 900
+      }
+    ],
+    "resize": {
+      "before": {
+        "dpr": 1,
+        "renderScale": 1,
+        "zoom": 0.95,
+        "canvas": {
+          "backing": [
+            992,
+            730
+          ],
+          "css": [
+            991,
+            730.40625
+          ]
+        },
+        "terrain": {
+          "backing": [
+            992,
+            730
+          ],
+          "css": [
+            991,
+            730.40625
+          ]
+        },
+        "fallback": false,
+        "terrainVisible": true,
+        "restSharp": false,
+        "restSharpSettled": false
+      },
+      "atEarly": {
+        "dpr": 1,
+        "renderScale": 1,
+        "zoom": 1.0873099451337487,
+        "canvas": {
+          "backing": [
+            732,
+            601
+          ],
+          "css": [
+            765,
+            601
+          ]
+        },
+        "terrain": {
+          "backing": [
+            732,
+            601
+          ],
+          "css": [
+            765,
+            601
+          ]
+        },
+        "fallback": false,
+        "terrainVisible": true,
+        "restSharp": false,
+        "restSharpSettled": false
+      },
+      "atLate": {
+        "dpr": 1,
+        "renderScale": 1,
+        "zoom": 1.0873099451337487,
+        "canvas": {
+          "backing": [
+            732,
+            601
+          ],
+          "css": [
+            765,
+            601
+          ]
+        },
+        "terrain": {
+          "backing": [
+            732,
+            601
+          ],
+          "css": [
+            765,
+            601
+          ]
+        },
+        "fallback": false,
+        "terrainVisible": true,
+        "restSharp": false,
+        "restSharpSettled": false
+      },
+      "frames": 169,
+      "fallbackFrames": 73,
+      "captures": {
+        "early": {
+          "file": "desktop-resize-dark-early.png",
+          "label": "desktop-resize-dark-early",
+          "width": 766,
+          "height": 601,
+          "meanLuma": 114.7,
+          "darkShare": 0.047,
+          "sharpness": 6.01,
+          "quadrantLuma": [
+            114.3,
+            122.8,
+            122.2,
+            99.5
+          ],
+          "terrainSharpness": 6.03,
+          "viewportWidth": null,
+          "viewportHeight": null
+        },
+        "middle": {
+          "file": "desktop-resize-dark-middle.png",
+          "label": "desktop-resize-dark-middle",
+          "width": 766,
+          "height": 601,
+          "meanLuma": 114.7,
+          "darkShare": 0.047,
+          "sharpness": 6.02,
+          "quadrantLuma": [
+            114.3,
+            122.7,
+            122.2,
+            99.5
+          ],
+          "terrainSharpness": 6.02,
+          "viewportWidth": null,
+          "viewportHeight": null
+        },
+        "late": {
+          "file": "desktop-resize-dark-settled.png",
+          "label": "desktop-resize-dark-settled",
+          "width": 766,
+          "height": 601,
+          "meanLuma": 114.7,
+          "darkShare": 0.047,
+          "sharpness": 6.02,
+          "quadrantLuma": [
+            114.3,
+            122.7,
+            122.2,
+            99.5
+          ],
+          "terrainSharpness": 6.02,
+          "viewportWidth": null,
+          "viewportHeight": null
+        }
+      }
+    }
+  },
+  "phone": {
+    "scene": {
+      "seed": 20261214,
+      "shape": "inland",
+      "climate": "temperate",
+      "zoom": 2.0408163265306127,
+      "renderScale": 2,
+      "zoomLevel": 3
+    },
+    "metrics": {
+      "dpr": 2,
+      "renderScale": 2,
+      "zoom": 2.0408163265306127,
+      "canvas": {
+        "backing": [
+          1200,
+          1116
+        ],
+        "css": [
+          599,
+          558
+        ]
+      },
+      "terrain": {
+        "backing": [
+          1200,
+          1116
+        ],
+        "css": [
+          599,
+          558
+        ]
+      },
+      "fallback": false,
+      "terrainVisible": true,
+      "restSharp": true,
+      "restSharpSettled": true
+    },
+    "captures": [
+      {
+        "file": "phone-dpr2-lowend-default.png",
+        "label": "phone-dpr2-lowend-default",
+        "width": 1200,
+        "height": 1116,
+        "meanLuma": 113.8,
+        "darkShare": 0.053,
+        "sharpness": 3.49,
+        "quadrantLuma": [
+          123,
+          115.4,
+          115.3,
+          101.5
+        ],
+        "terrainSharpness": 3.49,
+        "viewportWidth": 1200,
+        "viewportHeight": 1800
+      },
+      {
+        "file": "phone-dpr2-lowend-zoomed-in.png",
+        "label": "phone-dpr2-lowend-zoomed-in",
+        "width": 1200,
+        "height": 1116,
+        "meanLuma": 118.4,
+        "darkShare": 0.054,
+        "sharpness": 2.68,
+        "quadrantLuma": [
+          123.8,
+          112.4,
+          120,
+          117.7
+        ],
+        "terrainSharpness": 2.68,
+        "viewportWidth": 1200,
+        "viewportHeight": 1800
+      },
+      {
+        "file": "phone-dpr2-lowend-zoomed-out.png",
+        "label": "phone-dpr2-lowend-zoomed-out",
+        "width": 1200,
+        "height": 1116,
+        "meanLuma": 109,
+        "darkShare": 0.056,
+        "sharpness": 4.03,
+        "quadrantLuma": [
+          122.4,
+          108.1,
+          110.5,
+          94.9
+        ],
+        "terrainSharpness": 4.02,
+        "viewportWidth": 1200,
+        "viewportHeight": 1800
+      },
+      {
+        "file": "phone-dpr2-lowend-panned.png",
+        "label": "phone-dpr2-lowend-panned",
+        "width": 1200,
+        "height": 1116,
+        "meanLuma": 119.1,
+        "darkShare": 0.053,
+        "sharpness": 2.58,
+        "quadrantLuma": [
+          133.2,
+          119.7,
+          117.5,
+          106.1
+        ],
+        "terrainSharpness": 2.59,
+        "viewportWidth": 1200,
+        "viewportHeight": 1800
+      }
+    ],
+    "resize": {
+      "before": {
+        "dpr": 2,
+        "renderScale": 2,
+        "zoom": 1.9000000000000001,
+        "canvas": {
+          "backing": [
+            1200,
+            1116
+          ],
+          "css": [
+            599,
+            558
+          ]
+        },
+        "terrain": {
+          "backing": [
+            1200,
+            1116
+          ],
+          "css": [
+            599,
+            558
+          ]
+        },
+        "fallback": false,
+        "terrainVisible": true,
+        "restSharp": true,
+        "restSharpSettled": true
+      },
+      "atEarly": {
+        "dpr": 2,
+        "renderScale": 2,
+        "zoom": 2.1746198902674982,
+        "canvas": {
+          "backing": [
+            780,
+            1046
+          ],
+          "css": [
+            389,
+            523.265625
+          ]
+        },
+        "terrain": {
+          "backing": [
+            780,
+            1046
+          ],
+          "css": [
+            389,
+            523.265625
+          ]
+        },
+        "fallback": false,
+        "terrainVisible": true,
+        "restSharp": true,
+        "restSharpSettled": true
+      },
+      "atLate": {
+        "dpr": 2,
+        "renderScale": 2,
+        "zoom": 2.1746198902674982,
+        "canvas": {
+          "backing": [
+            780,
+            1046
+          ],
+          "css": [
+            389,
+            523.265625
+          ]
+        },
+        "terrain": {
+          "backing": [
+            780,
+            1046
+          ],
+          "css": [
+            389,
+            523.265625
+          ]
+        },
+        "fallback": false,
+        "terrainVisible": true,
+        "restSharp": true,
+        "restSharpSettled": true
+      },
+      "frames": 62,
+      "fallbackFrames": 59,
+      "captures": {
+        "early": {
+          "file": "phone-dpr2-lowend-resize-dark-early.png",
+          "label": "phone-dpr2-lowend-resize-dark-early",
+          "width": 780,
+          "height": 1048,
+          "meanLuma": 111.7,
+          "darkShare": 0.061,
+          "sharpness": 4.61,
+          "quadrantLuma": [
+            136.8,
+            89.8,
+            99.7,
+            120.3
+          ],
+          "terrainSharpness": 4.61,
+          "viewportWidth": null,
+          "viewportHeight": null
+        },
+        "middle": {
+          "file": "phone-dpr2-lowend-resize-dark-middle.png",
+          "label": "phone-dpr2-lowend-resize-dark-middle",
+          "width": 780,
+          "height": 1048,
+          "meanLuma": 111.7,
+          "darkShare": 0.061,
+          "sharpness": 4.6,
+          "quadrantLuma": [
+            136.7,
+            89.8,
+            99.7,
+            120.3
+          ],
+          "terrainSharpness": 4.61,
+          "viewportWidth": null,
+          "viewportHeight": null
+        },
+        "late": {
+          "file": "phone-dpr2-lowend-resize-dark-settled.png",
+          "label": "phone-dpr2-lowend-resize-dark-settled",
+          "width": 780,
+          "height": 1048,
+          "meanLuma": 111.7,
+          "darkShare": 0.061,
+          "sharpness": 4.6,
+          "quadrantLuma": [
+            136.7,
+            89.8,
+            99.7,
+            120.3
+          ],
+          "terrainSharpness": 4.61,
+          "viewportWidth": null,
+          "viewportHeight": null
+        }
+      }
+    }
+  },
+  "phoneSharp": {
+    "scene": {
+      "seed": 20261214,
+      "shape": "inland",
+      "climate": "temperate",
+      "zoom": 2.0408163265306127,
+      "renderScale": 2,
+      "zoomLevel": 3
+    },
+    "metrics": {
+      "dpr": 2,
+      "renderScale": 2,
+      "zoom": 1.9000000000000006,
+      "canvas": {
+        "backing": [
+          1200,
+          1116
+        ],
+        "css": [
+          599,
+          558
+        ]
+      },
+      "terrain": {
+        "backing": [
+          1200,
+          1116
+        ],
+        "css": [
+          599,
+          558
+        ]
+      },
+      "fallback": false,
+      "terrainVisible": true,
+      "restSharp": false,
+      "restSharpSettled": false
+    },
+    "captures": [
+      {
+        "file": "phone-dpr2-sharp-default.png",
+        "label": "phone-dpr2-sharp-default",
+        "width": 1200,
+        "height": 1116,
+        "meanLuma": 113.8,
+        "darkShare": 0.053,
+        "sharpness": 3.49,
+        "quadrantLuma": [
+          123,
+          115.4,
+          115.3,
+          101.5
+        ],
+        "terrainSharpness": 3.49,
+        "viewportWidth": 1200,
+        "viewportHeight": 1800
+      },
+      {
+        "file": "phone-dpr2-sharp-zoomed-in.png",
+        "label": "phone-dpr2-sharp-zoomed-in",
+        "width": 1200,
+        "height": 1116,
+        "meanLuma": 118.4,
+        "darkShare": 0.054,
+        "sharpness": 2.68,
+        "quadrantLuma": [
+          123.8,
+          112.4,
+          120,
+          117.7
+        ],
+        "terrainSharpness": 2.68,
+        "viewportWidth": 1200,
+        "viewportHeight": 1800
+      },
+      {
+        "file": "phone-dpr2-sharp-zoomed-out.png",
+        "label": "phone-dpr2-sharp-zoomed-out",
+        "width": 1200,
+        "height": 1116,
+        "meanLuma": 109,
+        "darkShare": 0.056,
+        "sharpness": 4.03,
+        "quadrantLuma": [
+          122.4,
+          108.1,
+          110.5,
+          94.9
+        ],
+        "terrainSharpness": 4.02,
+        "viewportWidth": 1200,
+        "viewportHeight": 1800
+      },
+      {
+        "file": "phone-dpr2-sharp-panned.png",
+        "label": "phone-dpr2-sharp-panned",
+        "width": 1200,
+        "height": 1116,
+        "meanLuma": 119.1,
+        "darkShare": 0.053,
+        "sharpness": 2.58,
+        "quadrantLuma": [
+          133.2,
+          119.6,
+          117.4,
+          106.1
+        ],
+        "terrainSharpness": 2.59,
+        "viewportWidth": 1200,
+        "viewportHeight": 1800
+      }
+    ],
+    "knowledge": {
+      "atRest": {
+        "exploredRevision": 2,
+        "exploredTiles": 3725,
+        "frontierExplored": 0
+      },
+      "afterViews": {
+        "exploredRevision": 2,
+        "exploredTiles": 3725,
+        "frontierExplored": 0
+      },
+      "onSharp": {
+        "exploredRevision": 2,
+        "exploredTiles": 3725,
+        "frontierExplored": 0
+      },
+      "beforePromotion": {
+        "exploredRevision": 2,
+        "exploredTiles": 3725,
+        "frontierExplored": 0
+      },
+      "afterPromotion": {
+        "exploredRevision": 2,
+        "exploredTiles": 3725,
+        "frontierExplored": 0
+      },
+      "promotedMetrics": {
+        "dpr": 2,
+        "renderScale": 2,
+        "zoom": 1.9000000000000001,
+        "canvas": {
+          "backing": [
+            1200,
+            1116
+          ],
+          "css": [
+            599,
+            558
+          ]
+        },
+        "terrain": {
+          "backing": [
+            1200,
+            1116
+          ],
+          "css": [
+            599,
+            558
+          ]
+        },
+        "fallback": false,
+        "terrainVisible": true,
+        "restSharp": true,
+        "restSharpSettled": true
+      }
+    }
+  },
+  "coastal": {
+    "scene": {
+      "seed": 20261214,
+      "shape": "coastal",
+      "climate": "coastal",
+      "zoom": 1,
+      "renderScale": 1,
+      "zoomLevel": 3
+    },
+    "focus": {
+      "x": 0.000023303627131099347,
+      "y": -0.000001850938133429736,
+      "feature": "coast",
+      "zoom": 1.2080409524829019,
+      "channelWidth": 0,
+      "ecology": {
+        "reef": 0.3754699952714145,
+        "sandbank": 0.5981052805289999,
+        "ice": 0,
+        "detailRoll": 0.21099999999999852,
+        "openWater": 2
+      },
+      "waterNeighbours": 0,
+      "channelNeighbours": 0,
+      "explored": true,
+      "centred": true
+    },
+    "visible": {
+      "count": 151,
+      "edges": 14,
+      "tiles": {
+        "minX": 80,
+        "maxX": 99,
+        "minY": 100,
+        "maxY": 113
+      }
+    },
+    "capture": {
+      "file": "live-coastal.png",
+      "label": "live-coastal",
+      "width": 992,
+      "height": 731,
+      "meanLuma": 97.3,
+      "darkShare": 0.038,
+      "sharpness": 2.36,
+      "quadrantLuma": [
+        101.9,
+        107.3,
+        101.6,
+        78.5
+      ],
+      "terrainSharpness": 2.36,
+      "viewportWidth": 1440,
+      "viewportHeight": 900
+    },
+    "closeCapture": {
+      "file": "live-coastal-close.png",
+      "label": "live-coastal-close",
+      "width": 992,
+      "height": 731,
+      "meanLuma": 113.4,
+      "darkShare": 0.036,
+      "sharpness": 2.55,
+      "quadrantLuma": [
+        103.3,
+        124.5,
+        124.2,
+        101.6
+      ],
+      "terrainSharpness": 2.54,
+      "viewportWidth": 1440,
+      "viewportHeight": 900
+    },
+    "closeFocus": {
+      "x": 0.000019996597984572873,
+      "y": 0.000004349165465100668,
+      "feature": "coast",
+      "zoom": 2.3989405338848324,
+      "channelWidth": 0,
+      "ecology": {
+        "reef": 0.3754699952714145,
+        "sandbank": 0.5981052805289999,
+        "ice": 0,
+        "detailRoll": 0.21099999999999852,
+        "openWater": 2
+      },
+      "waterNeighbours": 0,
+      "channelNeighbours": 0,
+      "explored": true,
+      "centred": true
+    },
+    "repetition": {
+      "real": {
+        "tileCount": 204,
+        "tilePx": 57.9,
+        "pads": 0,
+        "phasePads": 0,
+        "phaseX": 0,
+        "phaseY": 0,
+        "latticePads": 0
+      },
+      "negative": {
+        "tileCount": 204,
+        "tilePx": 57.9,
+        "pads": 204,
+        "phasePads": 204,
+        "phaseX": 2.9,
+        "phaseY": 0,
+        "latticePads": 204
+      },
+      "threshold": 14.280000000000001
+    },
+    "closeReefIceCapture": {
+      "file": "live-coastal-close-reef-ice.png",
+      "label": "live-coastal-close-reef-ice",
+      "width": 992,
+      "height": 731,
+      "meanLuma": 124.3,
+      "darkShare": 0.035,
+      "sharpness": 2.52,
+      "quadrantLuma": [
+        132.8,
+        116.7,
+        128.4,
+        119.2
+      ],
+      "terrainSharpness": 2.52,
+      "viewportWidth": 1440,
+      "viewportHeight": 900
+    },
+    "closeReefIceFocus": {
+      "x": 87,
+      "y": 84,
+      "zoom": 2.3989405338848324,
+      "feature": "coast",
+      "explored": true,
+      "centred": true,
+      "tileX": 87,
+      "tileY": 84,
+      "ecology": {
+        "x": 87,
+        "y": 84,
+        "dayOfYear": 350,
+        "seed": 20261214,
+        "coastal": true,
+        "sea": true,
+        "formation": "reef",
+        "reef": 0.9923088353872299,
+        "sandbank": 0.7490862604604288,
+        "ice": 0.2,
+        "detailRoll": 0.09100000000000108,
+        "temperature": 0.6336413025856018,
+        "height": 0.3300149738788605,
+        "seaLevel": 0.3461,
+        "visual": {
+          "rockHex": "#77746b",
+          "sandHex": "#c9b98f",
+          "iceHex": "#d8ebec"
+        }
+      }
+    },
+    "closeReefIceDetailPixels": {
+      "tilePx": 115,
+      "sampledPx": 6400,
+      "water": [
+        105,
+        151,
+        152
+      ],
+      "expected": {
+        "reef": [
+          86,
+          107,
+          105
+        ],
+        "sandbank": [
+          136,
+          162,
+          149
+        ],
+        "ice": [
+          147,
+          183,
+          184
+        ]
+      },
+      "reef": 211,
+      "sandbank": 1016,
+      "ice": 278
+    },
+    "riverFocus": {
+      "x": 5.190577212488279e-8,
+      "y": -4.032517608720809e-8,
+      "feature": "river",
+      "zoom": 1.3607379946209397,
+      "channelWidth": 2.054043769836426,
+      "ecology": null,
+      "waterNeighbours": 0,
+      "channelNeighbours": 2,
+      "explored": true,
+      "centred": true
+    },
+    "riverVisible": {
+      "count": 56,
+      "edges": 0,
+      "tiles": {
+        "minX": 72,
+        "maxX": 89,
+        "minY": 67,
+        "maxY": 80
+      }
+    },
+    "riverCapture": {
+      "file": "live-river.png",
+      "label": "live-river",
+      "width": 992,
+      "height": 731,
+      "meanLuma": 116.9,
+      "darkShare": 0.037,
+      "sharpness": 4.77,
+      "quadrantLuma": [
+        116.2,
+        121.3,
+        124.4,
+        105.5
+      ],
+      "terrainSharpness": 4.77,
+      "viewportWidth": 1440,
+      "viewportHeight": 900
+    },
+    "riverPixels": {
+      "chainSize": 37,
+      "bridges": 0,
+      "buildings": 0,
+      "samples": 37,
+      "centreWaterRatio": 1,
+      "consecutivePairs": 27,
+      "consecutiveCoverage": 1,
+      "bankReachSamples": 37,
+      "leftBankRatio": 0.946,
+      "rightBankRatio": 1,
+      "leftBankLongestRun": 7,
+      "rightBankLongestRun": 9,
+      "waterComponentLabels": 6,
+      "medianLeftBankPx": 2,
+      "medianRightBankPx": 2,
+      "medianWaterWidthPx": 13,
+      "maxConsecutiveGapPx": 93.5,
+      "cellImagePx": 65.3,
+      "misses": [],
+      "bankMisses": [
+        {
+          "css": [
+            234,
+            561
+          ],
+          "degree": 3,
+          "left": null,
+          "right": 2
+        },
+        {
+          "css": [
+            691,
+            561
+          ],
+          "degree": 6,
+          "left": null,
+          "right": 2
+        }
+      ],
+      "degrees": [
+        2,
+        2,
+        2,
+        2,
+        1,
+        2,
+        3,
+        5,
+        5,
+        5,
+        5,
+        5,
+        7,
+        7,
+        6,
+        3,
+        5,
+        6,
+        7,
+        7,
+        6,
+        7,
+        1,
+        3,
+        3,
+        3,
+        5,
+        7,
+        6,
+        4,
+        6,
+        4,
+        7,
+        6,
+        7,
+        1,
+        3
+      ]
+    },
+    "riverRepetition": {
+      "real": {
+        "tileCount": 165,
+        "tilePx": 65.2,
+        "pads": 10,
+        "phasePads": 1,
+        "phaseX": 0,
+        "phaseY": 0,
+        "latticePads": 1
+      },
+      "negative": {
+        "tileCount": 165,
+        "tilePx": 65.2,
+        "pads": 165,
+        "phasePads": 153,
+        "phaseX": 3.3,
+        "phaseY": 0,
+        "latticePads": 153
+      },
+      "threshold": 11.55
+    }
+  },
+  "waterSeeds": [
+    {
+      "seed": 7,
+      "scene": {
+        "seed": 7,
+        "shape": "coastal",
+        "climate": "coastal",
+        "zoom": 1,
+        "renderScale": 1,
+        "zoomLevel": 3
+      },
+      "coast": {
+        "focus": {
+          "x": 0.000009824481821851805,
+          "y": 0.00001900389361253474,
+          "feature": "coast",
+          "zoom": 1.2080409524829019,
+          "channelWidth": 0,
+          "ecology": {
+            "reef": 0.9977360183373093,
+            "sandbank": 0.7049761192218588,
+            "ice": 0,
+            "detailRoll": 0.07900000000000063,
+            "openWater": 3
+          },
+          "waterNeighbours": 0,
+          "channelNeighbours": 0,
+          "explored": true,
+          "centred": true
+        },
+        "visible": {
+          "count": 167,
+          "edges": 14,
+          "tiles": {
+            "minX": 80,
+            "maxX": 99,
+            "minY": 98,
+            "maxY": 111
+          }
+        },
+        "capture": {
+          "file": "water-seed-7-coastal.png",
+          "label": "water-seed-7-coastal",
+          "width": 992,
+          "height": 731,
+          "meanLuma": 104.7,
+          "darkShare": 0.037,
+          "sharpness": 2.37,
+          "quadrantLuma": [
+            115.4,
+            95,
+            125,
+            83.4
+          ],
+          "terrainSharpness": 2.37,
+          "viewportWidth": null,
+          "viewportHeight": null
+        },
+        "closeCapture": null,
+        "closeFocus": null,
+        "closeReefIceCapture": null,
+        "closeReefIceFocus": null,
+        "closeReefIceDetailPixels": null,
+        "repetition": {
+          "real": {
+            "tileCount": 204,
+            "tilePx": 57.9,
+            "pads": 4,
+            "phasePads": 1,
+            "phaseX": 0,
+            "phaseY": 0,
+            "latticePads": 1
+          },
+          "negative": {
+            "tileCount": 204,
+            "tilePx": 57.9,
+            "pads": 204,
+            "phasePads": 204,
+            "phaseX": 2.9,
+            "phaseY": 0,
+            "latticePads": 204
+          },
+          "threshold": 14.280000000000001
+        }
+      },
+      "river": {
+        "focus": {
+          "x": 0.6030607632992542,
+          "y": 0.5673826078827915,
+          "feature": "river",
+          "zoom": 1.3607379946209397,
+          "channelWidth": 1.7067838907241821,
+          "ecology": null,
+          "waterNeighbours": 0,
+          "channelNeighbours": 2,
+          "explored": true,
+          "centred": true
+        },
+        "visible": {
+          "count": 29,
+          "edges": 0,
+          "tiles": {
+            "minX": 76,
+            "maxX": 93,
+            "minY": 73,
+            "maxY": 86
+          }
+        },
+        "capture": {
+          "file": "water-seed-7-river.png",
+          "label": "water-seed-7-river",
+          "width": 992,
+          "height": 731,
+          "meanLuma": 122.5,
+          "darkShare": 0.035,
+          "sharpness": 4.57,
+          "quadrantLuma": [
+            125.6,
+            122.6,
+            133.2,
+            108.5
+          ],
+          "terrainSharpness": 4.57,
+          "viewportWidth": null,
+          "viewportHeight": null
+        },
+        "pixels": {
+          "chainSize": 24,
+          "bridges": 0,
+          "buildings": 9,
+          "samples": 15,
+          "centreWaterRatio": 1,
+          "consecutivePairs": 10,
+          "consecutiveCoverage": 1,
+          "bankReachSamples": 15,
+          "leftBankRatio": 0.933,
+          "rightBankRatio": 1,
+          "leftBankLongestRun": 4,
+          "rightBankLongestRun": 4,
+          "waterComponentLabels": 5,
+          "medianLeftBankPx": 2,
+          "medianRightBankPx": 2,
+          "medianWaterWidthPx": 13,
+          "maxConsecutiveGapPx": 92.3,
+          "cellImagePx": 65.3,
+          "misses": [],
+          "bankMisses": [
+            {
+              "css": [
+                431,
+                562
+              ],
+              "degree": 5,
+              "left": null,
+              "right": 2
+            }
+          ],
+          "degrees": [
+            3,
+            7,
+            7,
+            7,
+            4,
+            5,
+            5,
+            5,
+            8,
+            8,
+            5,
+            6,
+            6,
+            7,
+            8
+          ]
+        },
+        "repetition": {
+          "real": {
+            "tileCount": 165,
+            "tilePx": 65.2,
+            "pads": 12,
+            "phasePads": 1,
+            "phaseX": 0,
+            "phaseY": 0,
+            "latticePads": 1
+          },
+          "negative": {
+            "tileCount": 165,
+            "tilePx": 65.2,
+            "pads": 165,
+            "phasePads": 153,
+            "phaseX": 3.3,
+            "phaseY": 0,
+            "latticePads": 153
+          },
+          "threshold": 11.55
+        }
+      }
+    },
+    {
+      "seed": 99,
+      "scene": {
+        "seed": 99,
+        "shape": "coastal",
+        "climate": "coastal",
+        "zoom": 1,
+        "renderScale": 1,
+        "zoomLevel": 3
+      },
+      "coast": {
+        "focus": {
+          "x": -0.00001184750180982519,
+          "y": 0.000014227493011276238,
+          "feature": "coast",
+          "zoom": 1.2080409524829019,
+          "channelWidth": 0,
+          "ecology": {
+            "reef": 0.8017214749287813,
+            "sandbank": 0.5648639389959723,
+            "ice": 0,
+            "detailRoll": 0.6189999999999998,
+            "openWater": 3
+          },
+          "waterNeighbours": 0,
+          "channelNeighbours": 0,
+          "explored": true,
+          "centred": true
+        },
+        "visible": {
+          "count": 150,
+          "edges": 14,
+          "tiles": {
+            "minX": 81,
+            "maxX": 100,
+            "minY": 101,
+            "maxY": 114
+          }
+        },
+        "capture": {
+          "file": "water-seed-99-coastal.png",
+          "label": "water-seed-99-coastal",
+          "width": 992,
+          "height": 731,
+          "meanLuma": 88.4,
+          "darkShare": 0.039,
+          "sharpness": 2.47,
+          "quadrantLuma": [
+            101.9,
+            94.5,
+            92.3,
+            64.8
+          ],
+          "terrainSharpness": 2.47,
+          "viewportWidth": null,
+          "viewportHeight": null
+        },
+        "closeCapture": null,
+        "closeFocus": null,
+        "closeReefIceCapture": null,
+        "closeReefIceFocus": null,
+        "closeReefIceDetailPixels": null,
+        "repetition": {
+          "real": {
+            "tileCount": 204,
+            "tilePx": 57.9,
+            "pads": 0,
+            "phasePads": 0,
+            "phaseX": 0,
+            "phaseY": 0,
+            "latticePads": 0
+          },
+          "negative": {
+            "tileCount": 204,
+            "tilePx": 57.9,
+            "pads": 204,
+            "phasePads": 204,
+            "phaseX": 2.9,
+            "phaseY": 0,
+            "latticePads": 204
+          },
+          "threshold": 14.280000000000001
+        }
+      },
+      "river": {
+        "focus": {
+          "x": 4.3984726253620465,
+          "y": 4.700103907087396,
+          "feature": "river",
+          "zoom": 1.3607379946209397,
+          "channelWidth": 2.0066046714782715,
+          "ecology": null,
+          "waterNeighbours": 0,
+          "channelNeighbours": 2,
+          "explored": true,
+          "centred": true
+        },
+        "visible": {
+          "count": 45,
+          "edges": 0,
+          "tiles": {
+            "minX": 79,
+            "maxX": 96,
+            "minY": 87,
+            "maxY": 100
+          }
+        },
+        "capture": {
+          "file": "water-seed-99-river.png",
+          "label": "water-seed-99-river",
+          "width": 992,
+          "height": 731,
+          "meanLuma": 112.3,
+          "darkShare": 0.036,
+          "sharpness": 5.08,
+          "quadrantLuma": [
+            106.6,
+            113.1,
+            119.3,
+            110.3
+          ],
+          "terrainSharpness": 5.08,
+          "viewportWidth": null,
+          "viewportHeight": null
+        },
+        "pixels": {
+          "chainSize": 30,
+          "bridges": 0,
+          "buildings": 7,
+          "samples": 23,
+          "centreWaterRatio": 1,
+          "consecutivePairs": 14,
+          "consecutiveCoverage": 1,
+          "bankReachSamples": 23,
+          "leftBankRatio": 1,
+          "rightBankRatio": 0.913,
+          "leftBankLongestRun": 4,
+          "rightBankLongestRun": 4,
+          "waterComponentLabels": 5,
+          "medianLeftBankPx": 2,
+          "medianRightBankPx": 2,
+          "medianWaterWidthPx": 13,
+          "maxConsecutiveGapPx": 93.2,
+          "cellImagePx": 65.3,
+          "misses": [],
+          "bankMisses": [
+            {
+              "css": [
+                500,
+                174
+              ],
+              "degree": 8,
+              "left": 2,
+              "right": null
+            },
+            {
+              "css": [
+                500,
+                631
+              ],
+              "degree": 4,
+              "left": 2,
+              "right": null
+            }
+          ],
+          "degrees": [
+            2,
+            6,
+            5,
+            5,
+            5,
+            8,
+            5,
+            7,
+            4,
+            8,
+            7,
+            8,
+            7,
+            4,
+            5,
+            5,
+            4,
+            5,
+            7,
+            7,
+            4,
+            4,
+            3
+          ]
+        },
+        "repetition": {
+          "real": {
+            "tileCount": 165,
+            "tilePx": 65.2,
+            "pads": 8,
+            "phasePads": 1,
+            "phaseX": 0,
+            "phaseY": 0,
+            "latticePads": 1
+          },
+          "negative": {
+            "tileCount": 165,
+            "tilePx": 65.2,
+            "pads": 165,
+            "phasePads": 153,
+            "phaseX": 3.3,
+            "phaseY": 0,
+            "latticePads": 153
+          },
+          "threshold": 11.55
+        }
+      }
+    }
+  ],
+  "phoneWater": {
+    "scene": {
+      "seed": 20261214,
+      "shape": "coastal",
+      "climate": "coastal",
+      "zoom": 2.0408163265306127,
+      "renderScale": 2,
+      "zoomLevel": 3
+    },
+    "metrics": {
+      "dpr": 2,
+      "renderScale": 2,
+      "zoom": 2.0408163265306127,
+      "canvas": {
+        "backing": [
+          1200,
+          1116
+        ],
+        "css": [
+          599,
+          558
+        ]
+      },
+      "terrain": {
+        "backing": [
+          1200,
+          1116
+        ],
+        "css": [
+          599,
+          558
+        ]
+      },
+      "fallback": false,
+      "terrainVisible": true,
+      "restSharp": true,
+      "restSharpSettled": true
+    },
+    "coast": {
+      "focus": {
+        "x": -0.000014291696061263792,
+        "y": -0.08160795649655483,
+        "feature": "coast",
+        "zoom": 2.2430799247612048,
+        "channelWidth": 0,
+        "ecology": {
+          "reef": 0.3754699952714145,
+          "sandbank": 0.5981052805289999,
+          "ice": 0,
+          "detailRoll": 0.21099999999999852,
+          "openWater": 2
+        },
+        "waterNeighbours": 0,
+        "channelNeighbours": 0,
+        "explored": true,
+        "centred": true
+      },
+      "visible": {
+        "count": 93,
+        "edges": 12,
+        "tiles": {
+          "minX": 83,
+          "maxX": 96,
+          "minY": 101,
+          "maxY": 112
+        }
+      },
+      "capture": {
+        "file": "phone-dpr2-lowend-live-coastal.png",
+        "label": "phone-dpr2-lowend-live-coastal",
+        "width": 1200,
+        "height": 1116,
+        "meanLuma": 103.8,
+        "darkShare": 0.057,
+        "sharpness": 1.39,
+        "quadrantLuma": [
+          116.1,
+          107.4,
+          106,
+          85.9
+        ],
+        "terrainSharpness": 1.39,
+        "viewportWidth": 1200,
+        "viewportHeight": 1800
+      },
+      "closeCapture": {
+        "file": "phone-dpr2-lowend-live-coastal-close.png",
+        "label": "phone-dpr2-lowend-live-coastal-close",
+        "width": 1200,
+        "height": 1116,
+        "meanLuma": 114.4,
+        "darkShare": 0.056,
+        "sharpness": 1.53,
+        "quadrantLuma": [
+          119.9,
+          118.9,
+          122,
+          96.8
+        ],
+        "terrainSharpness": 1.54,
+        "viewportWidth": 1200,
+        "viewportHeight": 1800
+      },
+      "closeFocus": {
+        "x": -0.000027190017135581,
+        "y": -0.08160886683617719,
+        "feature": "coast",
+        "zoom": 3.613491127036752,
+        "channelWidth": 0,
+        "ecology": {
+          "reef": 0.3754699952714145,
+          "sandbank": 0.5981052805289999,
+          "ice": 0,
+          "detailRoll": 0.21099999999999852,
+          "openWater": 2
+        },
+        "waterNeighbours": 0,
+        "channelNeighbours": 0,
+        "explored": true,
+        "centred": true
+      },
+      "closeReefIceCapture": {
+        "file": "phone-dpr2-lowend-live-coastal-close-reef-ice.png",
+        "label": "phone-dpr2-lowend-live-coastal-close-reef-ice",
+        "width": 1200,
+        "height": 1116,
+        "meanLuma": 119.8,
+        "darkShare": 0.052,
+        "sharpness": 1.45,
+        "quadrantLuma": [
+          139.6,
+          108.2,
+          120.9,
+          110.6
+        ],
+        "terrainSharpness": 1.45,
+        "viewportWidth": 1200,
+        "viewportHeight": 1800
+      },
+      "closeReefIceFocus": {
+        "x": 87,
+        "y": 84,
+        "zoom": 3.6134911270367533,
+        "feature": "coast",
+        "explored": true,
+        "centred": true,
+        "tileX": 87,
+        "tileY": 84,
+        "ecology": {
+          "x": 87,
+          "y": 84,
+          "dayOfYear": 350,
+          "seed": 20261214,
+          "coastal": true,
+          "sea": true,
+          "formation": "reef",
+          "reef": 0.9923088353872299,
+          "sandbank": 0.7490862604604288,
+          "ice": 0.2,
+          "detailRoll": 0.09100000000000108,
+          "temperature": 0.6336413025856018,
+          "height": 0.3300149738788605,
+          "seaLevel": 0.3461,
+          "visual": {
+            "rockHex": "#77746b",
+            "sandHex": "#c9b98f",
+            "iceHex": "#d8ebec"
+          }
+        }
+      },
+      "closeReefIceDetailPixels": {
+        "tilePx": 173,
+        "sampledPx": 14400,
+        "water": [
+          105,
+          151,
+          152
+        ],
+        "expected": {
+          "reef": [
+            86,
+            107,
+            105
+          ],
+          "sandbank": [
+            136,
+            162,
+            149
+          ],
+          "ice": [
+            147,
+            183,
+            184
+          ]
+        },
+        "reef": 466,
+        "sandbank": 2281,
+        "ice": 625
+      },
+      "repetition": {
+        "real": {
+          "tileCount": 110,
+          "tilePx": 107.5,
+          "pads": 3,
+          "phasePads": 1,
+          "phaseX": 0,
+          "phaseY": 0,
+          "latticePads": 1
+        },
+        "negative": {
+          "tileCount": 110,
+          "tilePx": 107.5,
+          "pads": 144,
+          "phasePads": 76,
+          "phaseX": 5.4,
+          "phaseY": 0,
+          "latticePads": 76
+        },
+        "threshold": 7.700000000000001
+      }
+    },
+    "river": {
+      "focus": {
+        "x": -0.00002239490277133882,
+        "y": -0.08159334643005423,
+        "feature": "river",
+        "zoom": 1.696681655662546,
+        "channelWidth": 2.054043769836426,
+        "ecology": null,
+        "waterNeighbours": 0,
+        "channelNeighbours": 2,
+        "explored": true,
+        "centred": true
+      },
+      "visible": {
+        "count": 55,
+        "edges": 0,
+        "tiles": {
+          "minX": 73,
+          "maxX": 88,
+          "minY": 66,
+          "maxY": 81
+        }
+      },
+      "capture": {
+        "file": "phone-dpr2-lowend-live-river.png",
+        "label": "phone-dpr2-lowend-live-river",
+        "width": 1200,
+        "height": 1116,
+        "meanLuma": 114.1,
+        "darkShare": 0.056,
+        "sharpness": 3.31,
+        "quadrantLuma": [
+          128.5,
+          113.5,
+          118,
+          96.2
+        ],
+        "terrainSharpness": 3.3,
+        "viewportWidth": 1200,
+        "viewportHeight": 1800
+      },
+      "pixels": {
+        "chainSize": 39,
+        "bridges": 0,
+        "buildings": 0,
+        "samples": 39,
+        "centreWaterRatio": 1,
+        "consecutivePairs": 30,
+        "consecutiveCoverage": 1,
+        "bankReachSamples": 39,
+        "leftBankRatio": 1,
+        "rightBankRatio": 1,
+        "leftBankLongestRun": 10,
+        "rightBankLongestRun": 10,
+        "waterComponentLabels": 5,
+        "medianLeftBankPx": 2,
+        "medianRightBankPx": 2,
+        "medianWaterWidthPx": 13,
+        "maxConsecutiveGapPx": 116.5,
+        "cellImagePx": 81.4,
+        "misses": [],
+        "bankMisses": [],
+        "degrees": [
+          1,
+          2,
+          2,
+          2,
+          2,
+          1,
+          2,
+          3,
+          5,
+          5,
+          5,
+          5,
+          5,
+          7,
+          7,
+          6,
+          3,
+          5,
+          6,
+          7,
+          7,
+          6,
+          7,
+          1,
+          3,
+          3,
+          3,
+          3,
+          5,
+          7,
+          6,
+          4,
+          6,
+          4,
+          7,
+          6,
+          7,
+          1,
+          3
+        ]
+      },
+      "repetition": {
+        "real": {
+          "tileCount": 182,
+          "tilePx": 81.3,
+          "pads": 11,
+          "phasePads": 1,
+          "phaseX": 0,
+          "phaseY": 0,
+          "latticePads": 1
+        },
+        "negative": {
+          "tileCount": 182,
+          "tilePx": 81.3,
+          "pads": 229,
+          "phasePads": 166,
+          "phaseX": 4.1,
+          "phaseY": 0,
+          "latticePads": 166
+        },
+        "threshold": 12.740000000000002
+      }
+    }
+  },
+  "phoneSeeds": [
+    {
+      "seed": 7,
+      "scene": {
+        "seed": 7,
+        "shape": "coastal",
+        "climate": "coastal",
+        "zoom": 2.0408163265306127,
+        "renderScale": 2,
+        "zoomLevel": 3
+      },
+      "metrics": {
+        "dpr": 2,
+        "renderScale": 2,
+        "zoom": 2.0408163265306127,
+        "canvas": {
+          "backing": [
+            1200,
+            1116
+          ],
+          "css": [
+            599,
+            558
+          ]
+        },
+        "terrain": {
+          "backing": [
+            1200,
+            1116
+          ],
+          "css": [
+            599,
+            558
+          ]
+        },
+        "fallback": false,
+        "terrainVisible": true,
+        "restSharp": true,
+        "restSharpSettled": true
+      },
+      "coast": {
+        "focus": {
+          "x": -0.000024271603251690976,
+          "y": -0.0815984225118882,
+          "feature": "coast",
+          "zoom": 2.2430799247612048,
+          "channelWidth": 0,
+          "ecology": {
+            "reef": 0.9977360183373093,
+            "sandbank": 0.7049761192218588,
+            "ice": 0,
+            "detailRoll": 0.07900000000000063,
+            "openWater": 3
+          },
+          "waterNeighbours": 0,
+          "channelNeighbours": 0,
+          "explored": true,
+          "centred": true
+        },
+        "visible": {
+          "count": 106,
+          "edges": 12,
+          "tiles": {
+            "minX": 83,
+            "maxX": 96,
+            "minY": 99,
+            "maxY": 110
+          }
+        },
+        "capture": {
+          "file": "phone-water-seed-7-coastal.png",
+          "label": "phone-water-seed-7-coastal",
+          "width": 1200,
+          "height": 1116,
+          "meanLuma": 108.2,
+          "darkShare": 0.056,
+          "sharpness": 1.27,
+          "quadrantLuma": [
+            127.5,
+            94.1,
+            127.6,
+            83.6
+          ],
+          "terrainSharpness": 1.27,
+          "viewportWidth": 1200,
+          "viewportHeight": 1800
+        },
+        "closeCapture": null,
+        "closeFocus": null,
+        "closeReefIceCapture": null,
+        "closeReefIceFocus": null,
+        "closeReefIceDetailPixels": null,
+        "repetition": {
+          "real": {
+            "tileCount": 110,
+            "tilePx": 107.5,
+            "pads": 8,
+            "phasePads": 1,
+            "phaseX": 0,
+            "phaseY": 0,
+            "latticePads": 1
+          },
+          "negative": {
+            "tileCount": 110,
+            "tilePx": 107.5,
+            "pads": 144,
+            "phasePads": 76,
+            "phaseX": 5.4,
+            "phaseY": 0,
+            "latticePads": 76
+          },
+          "threshold": 7.700000000000001
+        }
+      },
+      "river": {
+        "focus": {
+          "x": -3.2419984563603066e-7,
+          "y": -0.0816004902540044,
+          "feature": "river",
+          "zoom": 1.696681655662546,
+          "channelWidth": 1.7067838907241821,
+          "ecology": null,
+          "waterNeighbours": 0,
+          "channelNeighbours": 2,
+          "explored": true,
+          "centred": true
+        },
+        "visible": {
+          "count": 29,
+          "edges": 0,
+          "tiles": {
+            "minX": 77,
+            "maxX": 92,
+            "minY": 72,
+            "maxY": 87
+          }
+        },
+        "capture": {
+          "file": "phone-water-seed-7-river.png",
+          "label": "phone-water-seed-7-river",
+          "width": 1200,
+          "height": 1116,
+          "meanLuma": 119.8,
+          "darkShare": 0.054,
+          "sharpness": 3.27,
+          "quadrantLuma": [
+            134.2,
+            114.2,
+            130.5,
+            100.2
+          ],
+          "terrainSharpness": 3.22,
+          "viewportWidth": 1200,
+          "viewportHeight": 1800
+        },
+        "pixels": {
+          "chainSize": 24,
+          "bridges": 0,
+          "buildings": 9,
+          "samples": 15,
+          "centreWaterRatio": 1,
+          "consecutivePairs": 10,
+          "consecutiveCoverage": 1,
+          "bankReachSamples": 15,
+          "leftBankRatio": 1,
+          "rightBankRatio": 1,
+          "leftBankLongestRun": 4,
+          "rightBankLongestRun": 4,
+          "waterComponentLabels": 5,
+          "medianLeftBankPx": 2,
+          "medianRightBankPx": 2,
+          "medianWaterWidthPx": 13,
+          "maxConsecutiveGapPx": 115.2,
+          "cellImagePx": 81.4,
+          "misses": [],
+          "bankMisses": [],
+          "degrees": [
+            3,
+            7,
+            7,
+            7,
+            4,
+            5,
+            5,
+            5,
+            8,
+            8,
+            5,
+            6,
+            6,
+            7,
+            8
+          ]
+        },
+        "repetition": {
+          "real": {
+            "tileCount": 182,
+            "tilePx": 81.3,
+            "pads": 10,
+            "phasePads": 1,
+            "phaseX": 0,
+            "phaseY": 0,
+            "latticePads": 1
+          },
+          "negative": {
+            "tileCount": 182,
+            "tilePx": 81.3,
+            "pads": 229,
+            "phasePads": 166,
+            "phaseX": 4.1,
+            "phaseY": 0,
+            "latticePads": 166
+          },
+          "threshold": 12.740000000000002
+        }
+      }
+    },
+    {
+      "seed": 99,
+      "scene": {
+        "seed": 99,
+        "shape": "coastal",
+        "climate": "coastal",
+        "zoom": 2.0408163265306127,
+        "renderScale": 2,
+        "zoomLevel": 3
+      },
+      "metrics": {
+        "dpr": 2,
+        "renderScale": 2,
+        "zoom": 2.0408163265306127,
+        "canvas": {
+          "backing": [
+            1200,
+            1116
+          ],
+          "css": [
+            599,
+            558
+          ]
+        },
+        "terrain": {
+          "backing": [
+            1200,
+            1116
+          ],
+          "css": [
+            599,
+            558
+          ]
+        },
+        "fallback": false,
+        "terrainVisible": true,
+        "restSharp": true,
+        "restSharpSettled": true
+      },
+      "coast": {
+        "focus": {
+          "x": -0.000002445475729473401,
+          "y": -0.08159978854655492,
+          "feature": "coast",
+          "zoom": 2.2430799247612048,
+          "channelWidth": 0,
+          "ecology": {
+            "reef": 0.8017214749287813,
+            "sandbank": 0.5648639389959723,
+            "ice": 0,
+            "detailRoll": 0.6189999999999998,
+            "openWater": 3
+          },
+          "waterNeighbours": 0,
+          "channelNeighbours": 0,
+          "explored": true,
+          "centred": true
+        },
+        "visible": {
+          "count": 95,
+          "edges": 12,
+          "tiles": {
+            "minX": 84,
+            "maxX": 97,
+            "minY": 102,
+            "maxY": 113
+          }
+        },
+        "capture": {
+          "file": "phone-water-seed-99-coastal.png",
+          "label": "phone-water-seed-99-coastal",
+          "width": 1200,
+          "height": 1116,
+          "meanLuma": 91.6,
+          "darkShare": 0.059,
+          "sharpness": 1.39,
+          "quadrantLuma": [
+            112.9,
+            92,
+            89.4,
+            72
+          ],
+          "terrainSharpness": 1.4,
+          "viewportWidth": 1200,
+          "viewportHeight": 1800
+        },
+        "closeCapture": null,
+        "closeFocus": null,
+        "closeReefIceCapture": null,
+        "closeReefIceFocus": null,
+        "closeReefIceDetailPixels": null,
+        "repetition": {
+          "real": {
+            "tileCount": 110,
+            "tilePx": 107.5,
+            "pads": 8,
+            "phasePads": 2,
+            "phaseX": 0,
+            "phaseY": 16.1,
+            "latticePads": 2
+          },
+          "negative": {
+            "tileCount": 110,
+            "tilePx": 107.5,
+            "pads": 144,
+            "phasePads": 76,
+            "phaseX": 5.4,
+            "phaseY": 0,
+            "latticePads": 76
+          },
+          "threshold": 7.700000000000001
+        }
+      },
+      "river": {
+        "focus": {
+          "x": 0.0000010283147275913507,
+          "y": -0.08159591682169776,
+          "feature": "river",
+          "zoom": 1.696681655662546,
+          "channelWidth": 2.0066046714782715,
+          "ecology": null,
+          "waterNeighbours": 0,
+          "channelNeighbours": 2,
+          "explored": true,
+          "centred": true
+        },
+        "visible": {
+          "count": 48,
+          "edges": 0,
+          "tiles": {
+            "minX": 80,
+            "maxX": 95,
+            "minY": 86,
+            "maxY": 101
+          }
+        },
+        "capture": {
+          "file": "phone-water-seed-99-river.png",
+          "label": "phone-water-seed-99-river",
+          "width": 1200,
+          "height": 1116,
+          "meanLuma": 109,
+          "darkShare": 0.054,
+          "sharpness": 3.67,
+          "quadrantLuma": [
+            117.3,
+            104.2,
+            113.8,
+            100.7
+          ],
+          "terrainSharpness": 3.67,
+          "viewportWidth": 1200,
+          "viewportHeight": 1800
+        },
+        "pixels": {
+          "chainSize": 38,
+          "bridges": 0,
+          "buildings": 8,
+          "samples": 30,
+          "centreWaterRatio": 1,
+          "consecutivePairs": 19,
+          "consecutiveCoverage": 1,
+          "bankReachSamples": 30,
+          "leftBankRatio": 0.967,
+          "rightBankRatio": 0.967,
+          "leftBankLongestRun": 5,
+          "rightBankLongestRun": 5,
+          "waterComponentLabels": 6,
+          "medianLeftBankPx": 2,
+          "medianRightBankPx": 2,
+          "medianWaterWidthPx": 13,
+          "maxConsecutiveGapPx": 116.4,
+          "cellImagePx": 81.4,
+          "misses": [],
+          "bankMisses": [
+            {
+              "css": [
+                300,
+                157
+              ],
+              "degree": 8,
+              "left": 2,
+              "right": null
+            },
+            {
+              "css": [
+                300,
+                483
+              ],
+              "degree": 5,
+              "left": null,
+              "right": 2
+            }
+          ],
+          "degrees": [
+            4,
+            2,
+            6,
+            5,
+            5,
+            5,
+            8,
+            5,
+            7,
+            4,
+            8,
+            7,
+            8,
+            7,
+            4,
+            5,
+            5,
+            4,
+            5,
+            7,
+            7,
+            2,
+            5,
+            4,
+            4,
+            3,
+            4,
+            4,
+            6,
+            5
+          ]
+        },
+        "repetition": {
+          "real": {
+            "tileCount": 182,
+            "tilePx": 81.3,
+            "pads": 16,
+            "phasePads": 2,
+            "phaseX": 4.1,
+            "phaseY": 0,
+            "latticePads": 2
+          },
+          "negative": {
+            "tileCount": 182,
+            "tilePx": 81.3,
+            "pads": 229,
+            "phasePads": 166,
+            "phaseX": 4.1,
+            "phaseY": 0,
+            "latticePads": 166
+          },
+          "threshold": 12.740000000000002
+        }
+      }
+    }
+  ],
+  "pageErrors": []
+}

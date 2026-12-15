@@ -912,3 +912,86 @@ recorded above; the test-only commit `114fd99a` had a green matrix run
 `49487103018`, but its deploy gate `49487102848` refused because the latest
 runtime-changing ancestor was `d64054e3`. The fresh artifact certification at
 `7daececc` passed the whole gate on the identical runtime tree.
+
+## Terrain and entity pixel-lock proof, December 15, 2026 (runtime `e1e24730`, measured app `e5d1dd33`)
+
+This mission proved that buildings and terrain stay pixel-locked on both
+deployed hosts through wheel, drag, edge drag and keyboard pan and zoom at
+city, wide and frontier views, including the throttled phone profile. It also
+checked that no view shows a separated layer, a cut-out ground block or a flat
+floor block. Edge-scroll is not implemented.
+
+Runtime commits in this mission are `c3a785b0`, `20264d2e` and `e1e24730`.
+They make the frontier chunk tier follow visual zoom, clip the terrain gap
+strips under one even-odd pass with a small leading pad, clip preview crowns
+to the gap strips, and draw ten small seasonal crowns per coarse anchor in
+near previews. The near preview now uses a direct biome palette and a batched
+fill per palette bucket instead of per-crown stand sampling and fills. Far
+previews keep the flat fast path. The local near performance run measured
+**p95 world draw 3.7 ms**, **max terrain draw 13.1 ms**, **max frame 29.2 ms**,
+**0** slow frames, **0** scheduler gaps and **0** long tasks. The focused unit
+suite passed **18/18** and the full local unit suite passed **2144/2144**.
+
+### Live sharpness captures at `e5d1dd33`
+
+Both hosts served `e5d1dd334a4036642eb967ad72c403105617a18c` (version
+`3.119.7`, built `2026-12-15T15:19:09.542Z`) for the captures. The committed
+audit is `10d2c585`, recorded as a committed-tree audit with **1886/1886**
+implemented and **0** open across **53** sections. Game Browser E2E run
+**`49571816518`** passed on `e5d1dd33` with the low-end guard, drawn river
+proof and Chromium proof. Deploy run **`49571815993`** deployed that hash to
+Cloudflare Pages, and GitHub Pages mirror run **`49575737550`** passed both
+jobs on the same hash.
+
+Canonical sharpness proof (seed `20261214`, zero page errors):
+
+- Desktop sharpness **5.11 / 4.40 / 5.84 / 4.29**.
+- Phone low-end sharpness **3.58 / 2.67 / 4.05 / 2.50**; sharp phone
+  **3.57 / 2.67 / 4.05 / 2.50**.
+- Close reef detail pixels **211 reef / 1016 sandbank / 278 ice**, sharpness
+  **2.52**; phone close detail **466 / 2281 / 625**, sharpness **1.45**.
+- River: **35** desktop samples and **39** phone samples, centre water ratio
+  **1.0**, consecutive coverage **1.0**, desktop bank ratios **0.971 / 1.0**,
+  phone bank ratios **1.0 / 1.0**.
+
+Mirror sharpness proof (seed `20261214`, zero page errors):
+
+- Desktop sharpness **5.08 / 4.51 / 5.82 / 4.24**.
+- Phone low-end sharpness **3.49 / 2.68 / 4.03 / 2.58**; sharp phone
+  **3.49 / 2.68 / 4.03 / 2.58**.
+- Close reef detail pixels **211 reef / 1016 sandbank / 278 ice**, sharpness
+  **2.52**; phone close detail **466 / 2281 / 625**, sharpness **1.45**.
+- River: **37** desktop samples and **39** phone samples, centre water ratio
+  **1.0**, consecutive coverage **1.0**, desktop bank ratios **0.946 / 1.0**,
+  phone bank ratios **1.0 / 1.0**.
+
+Canonical JSON and captures:
+`artifacts/player-session-final/terrain-sharpness-live-canonical-e5d1dd33/`.
+Mirror JSON and captures:
+`artifacts/player-session-final/terrain-sharpness-live-mirror-e5d1dd33/`.
+
+### Live entity-lock captures at `e5d1dd33`
+
+The entity-lock proof ran the desktop profile and the 600x900 CSS, DPR 2,
+4x CPU throttle software-canvas phone profile on both hosts with seed
+`20261214`. Both scripts finished with **36 pairs**, **0 failures** and **0**
+page errors. They covered city, wide and frontier views with wheel zoom, drag,
+edge drag, keyboard pan and zoom, and interior city drag.
+
+Canonical JSON and stills:
+`artifacts/player-session-final/terrain-entity-lock-live-canonical-e5d1dd33/`.
+Mirror JSON and stills:
+`artifacts/player-session-final/terrain-entity-lock-live-mirror-e5d1dd33/`.
+The phone live drag-during still on canonical shows the exposed right strip
+filled with small mixed green crowns at the same scale as the interior, not
+giant pale blobs, with the castle and markers locked to the terrain. The
+desktop live drag-during still shows the same continuous ground and crown
+scale across the view. The two phone zoom-preset transitions show up to
+**2 px** terrain alignment, and the script still reports **0 failures** under
+its thresholds.
+
+`artifacts/player-session-final/summary.json` `liveTerrainProof` points to the
+two `e5d1dd33` sharpness directories. `runtimeCommit` is `e5d1dd33` and
+`measuredHostCommit` is `e5d1dd33`; audit record fields stay at `10d2c585`.
+The evidence commit is the commit that adds this section and both live capture
+sets. Edge-scroll is not implemented.

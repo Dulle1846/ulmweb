@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-15T14:57:13.873Z",
-  "runtimeCommit": "fa33f03875a84e234c63cd8e1ab4d7550a5ca437",
+  "generatedAt": "2026-12-15T15:45:48.550Z",
+  "runtimeCommit": "e5d1dd334a4036642eb967ad72c403105617a18c",
   "measuredAppCommit": "b40704affaf2324396acd9a1f34769e3a7ac2840",
   "evidenceCommit": "10d2c5858aaf5ac0a7a4a7c269ced79931afafd2",
   "sameRuntime": true,
@@ -314,10 +314,10 @@
     }
   },
   "liveTerrainProof": {
-    "measuredHostCommit": "fa33f03875a84e234c63cd8e1ab4d7550a5ca437",
+    "measuredHostCommit": "e5d1dd334a4036642eb967ad72c403105617a18c",
     "servedVersion": "3.119.7",
-    "runtimeCommit": "fa33f03875a84e234c63cd8e1ab4d7550a5ca437",
-    "measuredAt": "2026-12-15T06:57:03.567Z",
+    "runtimeCommit": "e5d1dd334a4036642eb967ad72c403105617a18c",
+    "measuredAt": "2026-12-15T15:43:35.387Z",
     "seed": 20261214,
     "profiles": {
       "desktop": {
@@ -349,10 +349,10 @@
     },
     "canonical": {
       "host": "https://kings-and-cards.pages.dev",
-      "proof": "artifacts/player-session-final/terrain-sharpness-live-canonical-fa33f038/proof.json",
-      "captures": "artifacts/player-session-final/terrain-sharpness-live-canonical-fa33f038/",
+      "proof": "artifacts/player-session-final/terrain-sharpness-live-canonical-e5d1dd33/proof.json",
+      "captures": "artifacts/player-session-final/terrain-sharpness-live-canonical-e5d1dd33/",
       "ok": true,
-      "commit": "fa33f03875a84e234c63cd8e1ab4d7550a5ca437",
+      "commit": "e5d1dd334a4036642eb967ad72c403105617a18c",
       "version": "3.119.7",
       "viewport": {
         "desktop": {
@@ -371,29 +371,29 @@
       "cpuThrottle": 4,
       "seed": 20261214,
       "desktopSharpness": [
-        5.09,
-        4.44,
-        5.82,
-        4.26
+        5.11,
+        4.4,
+        5.84,
+        4.29
       ],
       "phoneLowEndSharpness": [
-        4.18,
-        2.91,
-        5.35,
-        2.93
+        3.58,
+        2.67,
+        4.05,
+        2.5
       ],
       "phoneSharpSharpness": [
-        4.18,
-        2.91,
-        5.35,
-        2.92
+        3.57,
+        2.67,
+        4.05,
+        2.5
       ],
       "close": {
         "desktop": {
           "file": "live-coastal-close-reef-ice.png",
           "sandbankFile": "live-coastal-close.png",
           "sharpness": 2.52,
-          "sandbankSharpness": 2.55,
+          "sandbankSharpness": 2.54,
           "focus": {
             "x": 87,
             "y": 84,
@@ -458,12 +458,12 @@
         "phone": {
           "file": "phone-dpr2-lowend-live-coastal-close-reef-ice.png",
           "sandbankFile": "phone-dpr2-lowend-live-coastal-close.png",
-          "sharpness": 1.44,
+          "sharpness": 1.45,
           "sandbankSharpness": 1.54,
           "focus": {
             "x": 87,
             "y": 84,
-            "zoom": 3.613491127036751,
+            "zoom": 3.6134911270367533,
             "feature": "coast",
             "explored": true,
             "centred": true,
@@ -536,7 +536,7 @@
         "river": {
           "tileCount": 165,
           "tilePx": 65.2,
-          "pads": 10,
+          "pads": 9,
           "phasePads": 1,
           "phaseX": 0,
           "phaseY": 0,
@@ -546,7 +546,7 @@
         "phoneCoast": {
           "tileCount": 110,
           "tilePx": 107.5,
-          "pads": 3,
+          "pads": 6,
           "phasePads": 1,
           "phaseX": 0,
           "phaseY": 0,
@@ -556,7 +556,7 @@
         "phoneRiver": {
           "tileCount": 182,
           "tilePx": 81.3,
-          "pads": 23,
+          "pads": 10,
           "phasePads": 1,
           "phaseX": 0,
           "phaseY": 0,
@@ -610,7 +610,7 @@
             "real": {
               "tileCount": 204,
               "tilePx": 57.9,
-              "pads": 6,
+              "pads": 4,
               "phasePads": 1,
               "phaseX": 0,
               "phaseY": 0,
@@ -660,7 +660,7 @@
             "consecutivePairs": 16,
             "consecutiveCoverage": 1,
             "bankReachSamples": 26,
-            "leftBankRatio": 0.962,
+            "leftBankRatio": 0.923,
             "rightBankRatio": 0.923,
             "leftBankLongestRun": 4,
             "rightBankLongestRun": 4,
@@ -668,14 +668,23 @@
             "medianLeftBankPx": 2,
             "medianRightBankPx": 2,
             "medianWaterWidthPx": 13,
-            "maxConsecutiveGapPx": 92.7,
+            "maxConsecutiveGapPx": 93.3,
             "cellImagePx": 65.3,
             "misses": [],
             "bankMisses": [
               {
                 "css": [
-                  497,
-                  171
+                  430,
+                  39
+                ],
+                "degree": 2,
+                "left": null,
+                "right": 2
+              },
+              {
+                "css": [
+                  496,
+                  169
                 ],
                 "degree": 8,
                 "left": 2,
@@ -683,8 +692,8 @@
               },
               {
                 "css": [
-                  497,
-                  628
+                  496,
+                  626
                 ],
                 "degree": 4,
                 "left": 2,
@@ -692,8 +701,8 @@
               },
               {
                 "css": [
-                  497,
-                  694
+                  496,
+                  692
                 ],
                 "degree": 5,
                 "left": null,
@@ -754,11 +763,11 @@
             "real": {
               "tileCount": 165,
               "tilePx": 65.2,
-              "pads": 10,
-              "phasePads": 2,
+              "pads": 8,
+              "phasePads": 1,
               "phaseX": 0,
               "phaseY": 0,
-              "latticePads": 2
+              "latticePads": 1
             },
             "negative": {
               "tileCount": 165,
@@ -840,11 +849,11 @@
             "real": {
               "tileCount": 182,
               "tilePx": 81.3,
-              "pads": 38,
-              "phasePads": 3,
-              "phaseX": 4.1,
+              "pads": 16,
+              "phasePads": 1,
+              "phaseX": 0,
               "phaseY": 0,
-              "latticePads": 3
+              "latticePads": 1
             },
             "negative": {
               "tileCount": 182,
@@ -883,7 +892,7 @@
             "bankMisses": [
               {
                 "css": [
-                  299,
+                  300,
                   157
                 ],
                 "degree": 8,
@@ -892,7 +901,7 @@
               },
               {
                 "css": [
-                  299,
+                  300,
                   483
                 ],
                 "degree": 5,
@@ -958,11 +967,11 @@
             "real": {
               "tileCount": 182,
               "tilePx": 81.3,
-              "pads": 28,
-              "phasePads": 3,
-              "phaseX": 8.1,
+              "pads": 16,
+              "phasePads": 2,
+              "phaseX": 4.1,
               "phaseY": 0,
-              "latticePads": 3
+              "latticePads": 2
             },
             "negative": {
               "tileCount": 182,
@@ -978,17 +987,17 @@
         }
       ],
       "riverPixels": {
-        "chainSize": 37,
+        "chainSize": 35,
         "bridges": 0,
         "buildings": 0,
-        "samples": 37,
+        "samples": 35,
         "centreWaterRatio": 1,
-        "consecutivePairs": 27,
+        "consecutivePairs": 25,
         "consecutiveCoverage": 1,
-        "bankReachSamples": 37,
-        "leftBankRatio": 0.946,
+        "bankReachSamples": 35,
+        "leftBankRatio": 0.971,
         "rightBankRatio": 1,
-        "leftBankLongestRun": 7,
+        "leftBankLongestRun": 8,
         "rightBankLongestRun": 9,
         "waterComponentLabels": 6,
         "medianLeftBankPx": 2,
@@ -1000,17 +1009,8 @@
         "bankMisses": [
           {
             "css": [
-              234,
-              561
-            ],
-            "degree": 3,
-            "left": null,
-            "right": 2
-          },
-          {
-            "css": [
               691,
-              561
+              556
             ],
             "degree": 6,
             "left": null,
@@ -1021,8 +1021,6 @@
           2,
           2,
           2,
-          2,
-          1,
           2,
           3,
           5,
@@ -1066,37 +1064,18 @@
         "consecutivePairs": 30,
         "consecutiveCoverage": 1,
         "bankReachSamples": 39,
-        "leftBankRatio": 0.974,
-        "rightBankRatio": 0.974,
-        "leftBankLongestRun": 9,
-        "rightBankLongestRun": 8,
+        "leftBankRatio": 1,
+        "rightBankRatio": 1,
+        "leftBankLongestRun": 10,
+        "rightBankLongestRun": 10,
         "waterComponentLabels": 5,
         "medianLeftBankPx": 2,
         "medianRightBankPx": 2,
         "medianWaterWidthPx": 13,
-        "maxConsecutiveGapPx": 116.6,
+        "maxConsecutiveGapPx": 116.5,
         "cellImagePx": 81.4,
         "misses": [],
-        "bankMisses": [
-          {
-            "css": [
-              142,
-              406
-            ],
-            "degree": 3,
-            "left": 2,
-            "right": null
-          },
-          {
-            "css": [
-              427,
-              406
-            ],
-            "degree": 6,
-            "left": null,
-            "right": 2
-          }
-        ],
+        "bankMisses": [],
         "degrees": [
           1,
           2,
@@ -1196,14 +1175,14 @@
         }
       },
       "pageErrors": [],
-      "generatedAt": "2026-12-15T06:41:40.181Z"
+      "generatedAt": "2026-12-15T15:43:35.387Z"
     },
     "mirror": {
       "host": "https://dulle1846.github.io/ulmweb",
-      "proof": "artifacts/player-session-final/terrain-sharpness-live-mirror-fa33f038/proof.json",
-      "captures": "artifacts/player-session-final/terrain-sharpness-live-mirror-fa33f038/",
+      "proof": "artifacts/player-session-final/terrain-sharpness-live-mirror-e5d1dd33/proof.json",
+      "captures": "artifacts/player-session-final/terrain-sharpness-live-mirror-e5d1dd33/",
       "ok": true,
-      "commit": "fa33f03875a84e234c63cd8e1ab4d7550a5ca437",
+      "commit": "e5d1dd334a4036642eb967ad72c403105617a18c",
       "version": "3.119.7",
       "viewport": {
         "desktop": {
@@ -1222,22 +1201,22 @@
       "cpuThrottle": 4,
       "seed": 20261214,
       "desktopSharpness": [
-        5.09,
-        4.52,
+        5.08,
+        4.51,
         5.82,
-        4.25
+        4.24
       ],
       "phoneLowEndSharpness": [
-        4.18,
-        2.91,
-        5.34,
-        2.94
+        3.49,
+        2.68,
+        4.03,
+        2.58
       ],
       "phoneSharpSharpness": [
-        4.18,
-        2.91,
-        5.34,
-        2.94
+        3.49,
+        2.68,
+        4.03,
+        2.58
       ],
       "close": {
         "desktop": {
@@ -1309,12 +1288,12 @@
         "phone": {
           "file": "phone-dpr2-lowend-live-coastal-close-reef-ice.png",
           "sandbankFile": "phone-dpr2-lowend-live-coastal-close.png",
-          "sharpness": 1.44,
-          "sandbankSharpness": 1.54,
+          "sharpness": 1.45,
+          "sandbankSharpness": 1.53,
           "focus": {
             "x": 87,
             "y": 84,
-            "zoom": 3.613491127036751,
+            "zoom": 3.6134911270367533,
             "feature": "coast",
             "explored": true,
             "centred": true,
@@ -1407,11 +1386,11 @@
         "phoneRiver": {
           "tileCount": 182,
           "tilePx": 81.3,
-          "pads": 21,
-          "phasePads": 2,
+          "pads": 11,
+          "phasePads": 1,
           "phaseX": 0,
           "phaseY": 0,
-          "latticePads": 2
+          "latticePads": 1
         },
         "phoneRiverThreshold": 12.740000000000002
       },
@@ -1427,7 +1406,7 @@
             "consecutivePairs": 10,
             "consecutiveCoverage": 1,
             "bankReachSamples": 15,
-            "leftBankRatio": 1,
+            "leftBankRatio": 0.933,
             "rightBankRatio": 1,
             "leftBankLongestRun": 4,
             "rightBankLongestRun": 4,
@@ -1438,7 +1417,17 @@
             "maxConsecutiveGapPx": 92.3,
             "cellImagePx": 65.3,
             "misses": [],
-            "bankMisses": [],
+            "bankMisses": [
+              {
+                "css": [
+                  431,
+                  562
+                ],
+                "degree": 5,
+                "left": null,
+                "right": 2
+              }
+            ],
             "degrees": [
               3,
               7,
@@ -1461,7 +1450,7 @@
             "real": {
               "tileCount": 204,
               "tilePx": 57.9,
-              "pads": 6,
+              "pads": 4,
               "phasePads": 1,
               "phaseX": 0,
               "phaseY": 0,
@@ -1482,7 +1471,7 @@
             "real": {
               "tileCount": 165,
               "tilePx": 65.2,
-              "pads": 15,
+              "pads": 12,
               "phasePads": 1,
               "phaseX": 0,
               "phaseY": 0,
@@ -1519,14 +1508,14 @@
             "medianLeftBankPx": 2,
             "medianRightBankPx": 2,
             "medianWaterWidthPx": 13,
-            "maxConsecutiveGapPx": 93.4,
+            "maxConsecutiveGapPx": 93.2,
             "cellImagePx": 65.3,
             "misses": [],
             "bankMisses": [
               {
                 "css": [
-                  499,
-                  173
+                  500,
+                  174
                 ],
                 "degree": 8,
                 "left": 2,
@@ -1534,8 +1523,8 @@
               },
               {
                 "css": [
-                  499,
-                  630
+                  500,
+                  631
                 ],
                 "degree": 4,
                 "left": 2,
@@ -1593,7 +1582,7 @@
             "real": {
               "tileCount": 165,
               "tilePx": 65.2,
-              "pads": 7,
+              "pads": 8,
               "phasePads": 1,
               "phaseX": 0,
               "phaseY": 0,
@@ -1679,11 +1668,11 @@
             "real": {
               "tileCount": 182,
               "tilePx": 81.3,
-              "pads": 30,
-              "phasePads": 3,
-              "phaseX": 8.1,
-              "phaseY": 4.1,
-              "latticePads": 3
+              "pads": 10,
+              "phasePads": 1,
+              "phaseX": 0,
+              "phaseY": 0,
+              "latticePads": 1
             },
             "negative": {
               "tileCount": 182,
@@ -1722,7 +1711,7 @@
             "bankMisses": [
               {
                 "css": [
-                  299,
+                  300,
                   157
                 ],
                 "degree": 8,
@@ -1731,7 +1720,7 @@
               },
               {
                 "css": [
-                  299,
+                  300,
                   483
                 ],
                 "degree": 5,
@@ -1797,7 +1786,7 @@
             "real": {
               "tileCount": 182,
               "tilePx": 81.3,
-              "pads": 24,
+              "pads": 16,
               "phasePads": 2,
               "phaseX": 4.1,
               "phaseY": 0,
@@ -1913,7 +1902,7 @@
         "medianLeftBankPx": 2,
         "medianRightBankPx": 2,
         "medianWaterWidthPx": 13,
-        "maxConsecutiveGapPx": 116.4,
+        "maxConsecutiveGapPx": 116.5,
         "cellImagePx": 81.4,
         "misses": [],
         "bankMisses": [],
@@ -2016,7 +2005,7 @@
         }
       },
       "pageErrors": [],
-      "generatedAt": "2026-12-15T06:57:03.567Z"
+      "generatedAt": "2026-12-15T15:43:17.601Z"
     },
     "note": ""
   },
