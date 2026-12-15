@@ -8,7 +8,7 @@ import { updateLogisticsMovement } from "../systems/logistics.js";
 import { drawWorld } from "../presentation/rendering/renderer.js";
 import { renderUI } from "../presentation/rendering/ui.js";
 import { updateCamera, renderScaleDiagnostics, setRenderScale, setRestSharpRenderScale } from "../presentation/camera.js";
-import { isTerrainDetailSettled } from "../presentation/rendering/terrain.js";
+import { isTerrainDetailSettled, isTerrainOverlaySettled } from "../presentation/rendering/terrain.js";
 import { updateParticles,updateFloaters } from "../presentation/rendering/particles.js";
 import { updateMinimap } from "../presentation/rendering/minimap.js";
 import { flushPresentationEffects } from "../presentation/effects.js";
@@ -92,10 +92,10 @@ function updateRestSharp(timestamp){
  // buildings, a season bucket). It hides the layer while it stages a new one;
  // the settled-draw cadence must resume until that build finishes, or a paused
  // still can be captured over the hidden surface.
- if(!isTerrainDetailSettled())state.restSharpSettled=false;
+ if(!isTerrainDetailSettled()||!isTerrainOverlaySettled())state.restSharpSettled=false;
  const idle=timestamp-restViewSince;
  const threshold=state.isPaused?REST_SHARP_PAUSED_MS:REST_SHARP_LIVE_MS;
- if(!state.restSharp&&idle>=threshold&&isTerrainDetailSettled()){
+ if(!state.restSharp&&idle>=threshold&&isTerrainDetailSettled()&&isTerrainOverlaySettled()){
   // Promotion changes the backing density only. Fog and exploration are
   // gameplay state: resting the camera must never reveal the map.
   state.restSharp=true;state.restSharpSettled=false;state.restSharpSince=timestamp;
@@ -113,7 +113,7 @@ function updateRestSharp(timestamp){
   return;
  }
  if(state.restSharp&&!state.restSharpSettled
-  &&Number(state.renderScale)>=full-0.005&&isTerrainDetailSettled()){
+  &&Number(state.renderScale)>=full-0.005&&isTerrainDetailSettled()&&isTerrainOverlaySettled()){
   restSettleFrames+=1;
   // Two completed frames keep the flag from landing on the transient frame
   // that still owns the previous surface during a resize.
@@ -310,7 +310,7 @@ function gameLoop(timestamp){
    // on a slow cadence so movement still reaches the sharp raster. During the
    // progressive rebuild the normal cadence keeps every slice flowing.
    const restSettled=state.restSharp===true&&state.restSharpSettled===true
-    &&isTerrainDetailSettled()&&!state.terrainResizeFallback;
+    &&isTerrainDetailSettled()&&isTerrainOverlaySettled()&&!state.terrainResizeFallback;
    // A reading raster normally drops to one draw per 1-2.5 s. Keep the normal
    // cadence while a visible frontier chunk is still baking, or the staged
    // bake queue starves for a player who pauses or rests on the frontier.
@@ -327,10 +327,12 @@ function gameLoop(timestamp){
      // The terrain now lives on its own surface behind this canvas. Keep the
      // gameplay/overlay canvas transparent so the surface shows through.
      const drawStarted=performance.now();
-     if(lowEndPan){
+     if(lowEndPan&&!state.terrainResizeFallback?.isConnected){
       // The detail layer is hidden during the move, so the main canvas owns
       // every pixel. An opaque base lets the software compositor skip blending
       // a transparent full-screen layer; the settled frame returns to alpha.
+      // With a preserved resize surface the main canvas must stay transparent
+      // in the interior so that ground copy remains visible under live draws.
       ctx.fillStyle="#0a120a";
       ctx.fillRect(0,0,canvas.width,canvas.height);
      }else{

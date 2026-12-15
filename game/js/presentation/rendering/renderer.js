@@ -468,6 +468,24 @@ export function drawWorld() {
         phase("construction");
         drawCarriers(ctx,zoom,camera,canvas);
         phase("carriers");
+    } else {
+        // Buildings are the player's fixed anchors on the ground. Keep them
+        // drawn in live camera coordinates while the floor moves or scales, so
+        // a drag, wheel zoom or key pan never shows a terrain-only frame and
+        // never lets a building slide over a frozen background. Units and
+        // carriers still use the settled draw path to stay inside the phone
+        // frame budget.
+        const liveEntities = state.entities;
+        for (let index = 0; index < liveEntities.length; index++) {
+            const entity = liveEntities[index];
+            if (entity.dead || typeof entity.isBuilding !== "function" || !entity.isBuilding()) continue;
+            const x = entity.x * cellPx, y = entity.y * cellPx;
+            if (!(x >= left && x <= right && y >= top && y <= bottom)) continue;
+            if (!isExploredAt(Math.floor(entity.x), Math.floor(entity.y))) continue;
+            if (!isForestSightVisible(entity.x, entity.y)) continue;
+            drawEntity(ctx, entity, tick, zoom, camera);
+        }
+        phase("entityDraw");
     }
     phase("entities");
     // The tide is painted above the terrain and below particles. It is a

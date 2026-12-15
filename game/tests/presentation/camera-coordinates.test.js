@@ -5,8 +5,9 @@ import { CELL } from "../../js/core/config.js";
 import { createFrontierState } from "../../js/world/frontier.js";
 import { WORLD_COORD_LIMIT } from "../../js/world/coordinates.js";
 import {
-    cameraCenterWorld, clampCamera, screenToTile, screenToWorld,
-    tileCenterToScreen, tileToScreen, viewToWorld, worldToScreen, worldToView,
+    cameraCenterWorld, clampCamera, renderScaleForSetting, screenToTile, screenToWorld,
+    setRestSharpRenderScale, setZoomTarget, tileCenterToScreen, tileToScreen, updateCamera,
+    viewToWorld, worldToScreen, worldToView,
 } from "../../js/presentation/camera.js";
 
 function seedCamera({ width = 1200, height = 800, zoom = 1, cameraX = 0, cameraY = 0 } = {}) {
@@ -85,4 +86,45 @@ test("the view centre is a durable world position in every direction", () => {
     const screen = worldToScreen(southEast.x, southEast.y);
     assert.ok(Math.abs(screen.x - state.canvas.width / 2) < 1e-6);
     assert.ok(Math.abs(screen.y - state.canvas.height / 2) < 1e-6);
+});
+
+test("a wheel zoom anchor survives the low-end rest-sharp backing change", () => {
+    // A DPR 2 phone rests at renderScale 2 and demotes to 0.98 on the first
+    // wheel frame. Dropping zoomAnchor there pivoted the rest of the zoom on
+    // the top-left corner and moved the camera several tiles off the cursor.
+    const hadDocument = Object.prototype.hasOwnProperty.call(globalThis, "document");
+    const previousDocument = globalThis.document;
+    globalThis.document = { getElementById: () => null };
+    const previousZoomAnchor = state.zoomAnchor;
+    try {
+        seedCamera({ width: 1200, height: 600, zoom: 1.9, cameraX: 7000, cameraY: 4000 });
+        state.renderScale = 2;
+        state.terrainCanvasEl = null;
+        state.canvas = {
+            width: 1200, height: 600,
+            parentElement: { getBoundingClientRect: () => ({ width: 600, height: 300 }) },
+        };
+        state.zoomAnchor = null;
+        setZoomTarget(1.05, 60, 40);
+        const anchored = screenToWorld(60, 40);
+        assert.ok(Math.abs(state.zoomAnchor.worldX - anchored.x) < 1e-9);
+        assert.ok(Math.abs(state.zoomAnchor.screenX - 120) < 1e-9);
+        assert.ok(Math.abs(state.zoomAnchor.screenY - 80) < 1e-9);
+
+        const rest = renderScaleForSetting(0.7, 2);
+        setRestSharpRenderScale(rest);
+        assert.ok(state.zoomAnchor, "the backing change must keep the zoom anchor");
+        const ratio = rest / 2;
+        assert.ok(Math.abs(state.zoomAnchor.screenX - 120 * ratio) < 1e-9);
+        assert.ok(Math.abs(state.zoomAnchor.screenY - 80 * ratio) < 1e-9);
+        for (let i = 0; i < 600 && state.zoomAnchor; i++) updateCamera(1 / 60);
+        assert.equal(state.zoomAnchor, null, "the anchor clears when the zoom settles");
+        const settled = screenToWorld(60, 40);
+        assert.ok(Math.abs(settled.x - anchored.x) < 0.01, `${settled.x} drifted from ${anchored.x}`);
+        assert.ok(Math.abs(settled.y - anchored.y) < 0.01, `${settled.y} drifted from ${anchored.y}`);
+    } finally {
+        state.zoomAnchor = previousZoomAnchor ?? null;
+        if (hadDocument) globalThis.document = previousDocument;
+        else delete globalThis.document;
+    }
 });

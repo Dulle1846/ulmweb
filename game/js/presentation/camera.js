@@ -40,7 +40,7 @@ function removeTerrainResizeFallback() {
     state.terrainResizeFallback = null;
 }
 
-function preserveTerrainSurface(terrainCanvas) {
+function preserveTerrainSurface(terrainCanvas, targetWidth, targetHeight) {
     if (!terrainCanvas || !terrainCanvas.width || !terrainCanvas.height) return;
     // A build is already in flight. Keep the older fallback instead of copying
     // a blank or half-painted surface over it when the player resizes again.
@@ -57,8 +57,14 @@ function preserveTerrainSurface(terrainCanvas) {
         terrainCanvas.parentElement?.insertBefore(fallback, terrainCanvas);
         state.terrainResizeFallback = fallback;
     }
-    fallback.width = Math.max(1, terrainCanvas.width);
-    fallback.height = Math.max(1, terrainCanvas.height);
+    // Scale the preserved ground to the new interaction backing size. Keeping
+    // it at the old full-DPR size made the interior look sharp while the strips
+    // painted at the moving render scale looked soft, which showed up as a
+    // vertical quality seam during the first low-end pan after rest sharpening.
+    const keepWidth = Math.max(1, Math.round(Number(targetWidth) || terrainCanvas.width));
+    const keepHeight = Math.max(1, Math.round(Number(targetHeight) || terrainCanvas.height));
+    fallback.width = keepWidth;
+    fallback.height = keepHeight;
     const context = fallback.getContext("2d", { alpha: false });
     if (!context) {
         fallback.remove();
@@ -66,7 +72,8 @@ function preserveTerrainSurface(terrainCanvas) {
         return;
     }
     context.imageSmoothingEnabled = true;
-    context.drawImage(terrainCanvas, 0, 0);
+    context.imageSmoothingQuality = "low";
+    context.drawImage(terrainCanvas, 0, 0, keepWidth, keepHeight);
     fallback.style.opacity = "1";
     fallback.style.visibility = "visible";
     // The resized surface starts as opaque black with alpha:false. Hide it
@@ -304,7 +311,7 @@ function applyRenderScale(scale) {
     const terrainCanvas = state.terrainCanvasEl || document.getElementById("terrain-canvas");
     // Preserve before changing the live zoom and scale: the fallback pixels
     // still belong to the old raster view.
-    preserveTerrainSurface(terrainCanvas);
+    preserveTerrainSurface(terrainCanvas, width, height);
     state.renderScale = scale;
     state.zoom *= ratio;
     state.zoomTarget *= ratio;
@@ -316,7 +323,18 @@ function applyRenderScale(scale) {
     }
     state.camera.x = centerWorldX * CELL * state.zoom - width / 2;
     state.camera.y = centerWorldY * CELL * state.zoom - height / 2;
-    state.zoomAnchor = null;
+    // A backing-density change (rest-sharp promotion or demotion) must keep an
+    // active wheel/pinch anchor. Screen coordinates are stored in backing
+    // pixels, so scale them with the canvas; dropping the anchor made the rest
+    // of a phone wheel zoom pivot on the top-left corner and threw the view
+    // several tiles sideways.
+    if (state.zoomAnchor) {
+        state.zoomAnchor = {
+            ...state.zoomAnchor,
+            screenX: state.zoomAnchor.screenX * ratio,
+            screenY: state.zoomAnchor.screenY * ratio,
+        };
+    }
     state.zoomLevel = resolveZoomLevel(state.zoom / scale, ZOOM_THRESHOLDS);
     clampCamera();
 }

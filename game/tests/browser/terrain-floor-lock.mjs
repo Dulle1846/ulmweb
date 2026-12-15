@@ -4,7 +4,8 @@
 //    layer; the main canvas centre must stay transparent so a stale
 //    full-screen ground copy cannot cover it while buildings move.
 // 2. When a resize/density change preserves the old raster in the fallback
-//    layer, the fallback must follow the live camera while it is shown.
+//    layer, the fallback must follow the live camera while it stays below the
+//    game canvas that draws live buildings.
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 
@@ -167,20 +168,21 @@ try {
     assert.match(duringPan.surfaceTransform, /translate\(/, "the terrain layer did not follow the drag pan");
     assert.notEqual(duringPanMoved.surfaceTransform, duringPan.surfaceTransform,
         "the terrain layer transform did not advance with the second drag step");
-    assert.equal(duringPan.surfaceZ, "2", "the sharp terrain layer was not raised over the moving floor");
+    assert.equal(duringPan.surfaceZ, "",
+        "the sharp terrain layer was raised over the moving entities");
     assert.ok(Number.isFinite(duringPan.centre?.[3]), "could not read the main canvas centre pixel during pan");
-    assert.equal(duringPan.centre[3], 255,
-        "the moving floor under the sharp layer was not opaque: centre alpha " + duringPan.centre[3]);
+    assert.ok(duringPan.centre[3] <= 160,
+        "the main canvas painted an opaque floor over the moving terrain layer: centre alpha " + duringPan.centre[3]);
     assert.notEqual(duringPanMoved.sample.join(","), duringPan.sample.join(","),
-        "the main canvas floor stayed frozen while the camera moved");
-    // A single opaque centre pixel can hide a hole a third of the strip wide.
-    // The floor has to cover every sampled point across the row, or a drag
-    // shows ground that has not filled in yet.
+        "the main canvas overlays stayed frozen while the camera moved");
+    // The moving interior must stay transparent so the sharp DOM terrain layer
+    // below it (and the buildings drawn on this canvas above it) move as one
+    // locked view. Exposed strips are painted live and are never dark cut-outs.
     const panAlphas = [];
     for (let i = 3; i < duringPan.sample.length; i += 4) panAlphas.push(duringPan.sample[i]);
     assert.ok(panAlphas.length >= 5, "the pan probe did not sample the floor row");
-    assert.ok(panAlphas.every(alpha => alpha === 255),
-        "the moving floor must be opaque across the strip, not only at the centre: " + panAlphas.join(","));
+    assert.ok(panAlphas.every(alpha => alpha <= 200),
+        "the moving floor sampled an opaque block across the row: " + panAlphas.join(","));
     console.log("pan: transform " + duringPan.surfaceTransform
         + " -> " + duringPanMoved.surfaceTransform
         + " · centre alpha " + duringPan.centre[3] + " · live floor changed");
@@ -208,7 +210,7 @@ try {
     const fallbackSecond = await probeState();
     assert.equal(fallbackSecond.fallback, true, "the preserved fallback disappeared before the rebuild finished");
     const parseTranslateX = value => {
-        const match = /translate\(([-0-9.]+)px/.exec(value || "");
+        const match = /translate\(([-+0-9.eE]+)px/.exec(value || "");
         return match ? Number(match[1]) : NaN;
     };
     const firstX = parseTranslateX(fallbackFirst.fallbackTransform);
@@ -219,7 +221,10 @@ try {
     assert.ok(Math.abs((secondX - firstX) - expected) < 2,
         "the preserved fallback did not follow the camera: dx " + (secondX - firstX)
         + " expected " + expected);
-    assert.equal(fallbackFirst.fallbackZ, "2", "the moving fallback was not above the game canvas");
+    // Live buildings are drawn on the game canvas above the ground. The
+    // preserved ground must stay below that canvas so the two layers stay
+    // locked while the fallback follows the pan.
+    assert.equal(fallbackFirst.fallbackZ, "", "the preserved fallback was raised over the game canvas");
     console.log("fallback: translateX " + firstX.toFixed(1) + " -> " + secondX.toFixed(1)
         + " · expected dx " + expected.toFixed(1));
 

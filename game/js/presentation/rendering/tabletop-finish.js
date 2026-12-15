@@ -39,6 +39,9 @@ let finishDraws = 0;
 let plateDraws = 0;
 let plateLayer = null;
 let plateLayerPlate = null;
+// CSS box metrics for the plate layer. canvas.clientWidth is read only when
+// the backing size or render scale changes, not on every pan frame.
+const plateLayerBox = { canvas: null, width: 0, height: 0, renderScale: 0, boxWidth: 0, boxHeight: 0 };
 
 // The cached plate is a legacy-height-map image. It may only be composited
 // while the whole viewport is inside that map; otherwise its parchment and
@@ -228,6 +231,50 @@ function hidePlateLayer() {
     plateLayer.style.opacity = "0";
 }
 
+// Paint the cached atlas plate over the exposed ground strips of a panning
+// Canvas view. The gap strips live on the game canvas above the plate layer,
+// so without this pass an opaque strip of live terrain covered the sheet and
+// left a dark vertical band beside the atlas view until the next settle.
+export function drawTabletopStripFinish(ctx, zoom, camera, canvas, bounds) {
+    if (!tabletopEnabled() || state.mapPanning !== true || !ctx || !canvas || !bounds) return false;
+    const renderScale = Number(state.renderScale) || 1;
+    if (renderScale < PLATE_MIN_RENDER_SCALE || !(zoom < PLATE_MAX_ZOOM)) return false;
+    if (state.terrainMode !== "canvas" || !state.terrainCanvasEl) return false;
+    if (state.terrainResizeFallback?.isConnected) return false;
+    if (!legacyPlateView(camera, canvas, zoom)) return false;
+    const finish = plate;
+    const tc = state.terrainCanvas;
+    if (!finish || !tc) return false;
+    const width = Number(bounds.width) || 0;
+    const height = Number(bounds.height) || 0;
+    if (!(width > 0 && height > 0)) return false;
+    const res = Number(state.terrainResolution) || 1;
+    const pxPerWorld = CELL * zoom;
+    if (!(pxPerWorld > 0)) return false;
+    const plateAlpha = Math.max(0, Math.min(1, (PLATE_MAX_ZOOM - zoom) / PLATE_FADE_SPAN));
+    if (plateAlpha <= 0.01) return false;
+    const srcPerScreen = (res / pxPerWorld) * (finish.width / tc.width);
+    const left = Number(bounds.x) || 0;
+    const top = Number(bounds.y) || 0;
+    const srcX = (camera.x + left) * srcPerScreen;
+    const srcY = (camera.y + top) * srcPerScreen;
+    const sx0 = Math.max(0, Math.floor(srcX));
+    const sy0 = Math.max(0, Math.floor(srcY));
+    const sx1 = Math.min(finish.width, Math.ceil(srcX + width * srcPerScreen));
+    const sy1 = Math.min(finish.height, Math.ceil(srcY + height * srcPerScreen));
+    if (!(sx1 > sx0 && sy1 > sy0)) return false;
+    const dx = left + (sx0 - srcX) / srcPerScreen;
+    const dy = top + (sy0 - srcY) / srcPerScreen;
+    const dw = (sx1 - sx0) / srcPerScreen;
+    const dh = (sy1 - sy0) / srcPerScreen;
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.globalAlpha = plateAlpha * PLATE_OPACITY;
+    ctx.drawImage(finish, sx0, sy0, sx1 - sx0, sy1 - sy0, dx, dy, dw, dh);
+    ctx.restore();
+    return true;
+}
+
 export function drawTabletopFinish(ctx, canvas, camera, zoom) {
     if (!tabletopEnabled() || !canvas) {
         hidePlateLayer();
@@ -252,7 +299,16 @@ export function drawTabletopFinish(ctx, canvas, camera, zoom) {
     const terrainTransform = String(state.terrainCanvasEl?.style?.transform || "").trim();
     const terrainSettled = state.mapPanning !== true
         && (terrainHidden || !terrainTransform || terrainTransform === "translate(0px, 0px) scale(1)");
-    const plateAllowed = terrainSettled && !resizeFallback
+    // At region zoom the atlas sheet is the settled surface. Hiding it on a
+    // same-zoom pan exposed the detailed forest raster underneath for the
+    // whole drag and then snapped the sheet back after mouseup. Keep the plate
+    // layer on the same translated transform as the terrain layer while the
+    // camera moves at a fixed zoom; zoom transitions still wait for settle.
+    const transformScaleMatch = /scale\(([^)]+)\)/.exec(terrainTransform);
+    const panScale = transformScaleMatch ? Number(transformScaleMatch[1]) : 1;
+    const panFollowing = state.mapPanning === true && !terrainHidden && !resizeFallback
+        && Number.isFinite(panScale) && Math.abs(panScale - 1) <= 0.002;
+    const plateAllowed = (terrainSettled || panFollowing) && !resizeFallback
         && (Number(state.renderScale) || 1) >= PLATE_MIN_RENDER_SCALE
         && (terrainHidden || zoom < PLATE_MAX_ZOOM);
     const tc = state.terrainCanvas;
@@ -271,15 +327,41 @@ export function drawTabletopFinish(ctx, canvas, camera, zoom) {
     // endless frontier painted a giant parchment contour blob over real
     // mountains. Frontier keeps the CSS paper tint and the live object kit.
     const legacyView = legacyPlateView(camera, canvas, zoom);
+    const res = Number(state.terrainResolution) || 1;
+    const renderScale = Number(state.renderScale) || 1;
     if (finish && plateAlpha > 0.01 && legacyView && state.terrainMode === "canvas"
         && state.terrainCanvasEl) {
         const layer = ensurePlateLayer(finish);
         if (layer) {
-            const terrain = state.terrainCanvasEl;
+            // The plate is a world-sized sheet, not a viewport-sized raster.
+            // Stretching it to 100% of the stage made it a static backdrop at
+            // region zoom while buildings and roads moved over the camera, so
+            // a pan left the contour sheet behind and snapped it back on settle.
+            // Scale and translate the viewport-sized plate box so its world
+            // pixels land on the same camera coordinates as the terrain and
+            // entities; the WebGL path crops the same plate with these values.
+            if (plateLayerBox.canvas !== canvas || plateLayerBox.width !== canvas.width
+                || plateLayerBox.height !== canvas.height || plateLayerBox.renderScale !== renderScale) {
+                plateLayerBox.canvas = canvas;
+                plateLayerBox.width = canvas.width;
+                plateLayerBox.height = canvas.height;
+                plateLayerBox.renderScale = renderScale;
+                plateLayerBox.boxWidth = Math.max(1, canvas.clientWidth || (canvas.width / renderScale));
+                plateLayerBox.boxHeight = Math.max(1, canvas.clientHeight || (canvas.height / renderScale));
+            }
+            const worldWidth = Math.max(1, (tc ? tc.width / res : 0) * CELL * zoom / renderScale);
+            const worldHeight = Math.max(1, (tc ? tc.height / res : 0) * CELL * zoom / renderScale);
+            const scaleX = worldWidth / plateLayerBox.boxWidth;
+            const scaleY = worldHeight / plateLayerBox.boxHeight;
+            const transformValue = `translate(${(-camera.x / renderScale).toFixed(2)}px, ${(-camera.y / renderScale).toFixed(2)}px)`
+                + ` scale(${scaleX.toFixed(5)}, ${scaleY.toFixed(5)})`;
             layer.style.display = "block";
             layer.style.opacity = String(terrainHidden ? 1 : plateAlpha * PLATE_OPACITY);
-            layer.style.transform = terrainHidden ? "none" : (terrain.style.transform || "none");
-            layer.style.transformOrigin = terrainHidden ? "0 0" : (terrain.style.transformOrigin || "0 0");
+            if (layer.style.backgroundSize && layer.style.backgroundSize !== "100% 100%") {
+                layer.style.backgroundSize = "100% 100%";
+            }
+            if (layer.style.transform !== transformValue) layer.style.transform = transformValue;
+            layer.style.transformOrigin = "0 0";
             plateDraws += 1;
             finishDraws += 1;
             return true;
@@ -287,7 +369,6 @@ export function drawTabletopFinish(ctx, canvas, camera, zoom) {
     }
     hidePlateLayer();
 
-    const res = Number(state.terrainResolution) || 1;
     const pxPerWorld = CELL * zoom;
     const srcPerScreen = tc && finish
         ? (res / pxPerWorld) * (finish.width / tc.width)
