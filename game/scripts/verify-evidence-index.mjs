@@ -70,6 +70,11 @@ function validateLiveTerrainProof(summary) {
     } else if (runtimeCommit !== commit) {
         fail("summary.liveTerrainProof.runtimeCommit must match measuredHostCommit");
     }
+    // The index names one live host commit. A proof from another commit cannot
+    // satisfy an index whose runtimeCommit points somewhere else.
+    if (String(summary.runtimeCommit || "").toLowerCase() !== commit) {
+        fail("summary.runtimeCommit does not match summary.liveTerrainProof.measuredHostCommit");
+    }
     if (!/^\d+\.\d+\.\d+$/.test(String(live.servedVersion || ""))) {
         fail("summary.liveTerrainProof.servedVersion must be semver");
     } else {

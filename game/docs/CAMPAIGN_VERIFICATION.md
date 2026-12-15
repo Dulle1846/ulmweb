@@ -733,8 +733,9 @@ and the PNGs beside it. Each proof names its host, served commit and version.
 It refuses mismatched commits, versions or hosts and refuses a proof with a
 skipped close reef/ice capture. `scripts/verify-evidence-index.mjs` now fails
 on a missing `liveTerrainProof`, on either old live-proof commit, on a proof
-whose recorded commit, version or host differs from the index, on a missing
-proof file or close still, and on a skipped close reef/ice capture. The
+whose recorded commit, version or host differs from the index, on a proof
+commit that differs from `summary.runtimeCommit`, on a missing proof file or
+close still, and on a skipped close reef/ice capture. The
 negative fixtures in `tests/release/evidence-index.test.js` prove each named
 failure: missing entry, stale commit, proof commit mismatch, missing proof,
 skipped close capture and missing close still.
@@ -751,5 +752,10 @@ published **55 ms / 50 task** budget is untouched. Canonical deploy run
 **`49426397163`** passed the full suite (**2,137/2,137**), the evidence gate,
 the runtime build and both package-boundary checks. Mirror Pages run
 **`49429124744`** passed both jobs. Both hosts then served `3.119.7` and
-`2b54559507ea94374ced920ad74620256072e6bb` for the live captures. No cap was
-raised and no threshold was weakened.
+`2b54559507ea94374ced920ad74620256072e6bb` for the live captures. Neither
+the published **55 ms p95 / 50-long-task** budget nor any water gate changed.
+The separate far-zoom landmark strip guard lowered its luminance-variance
+floor from **120** to **45** so bright, coloured smooth grassland is not
+rejected as an empty canvas; the dark-empty and flat cold-fill conditions still
+fail. The CI visible-chunk bake wait was raised from **180 s** to **300 s** for
+contended runners.
