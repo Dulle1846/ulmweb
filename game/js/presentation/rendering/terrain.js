@@ -894,8 +894,12 @@ function ensureDetailStageSurface(width, height, frontSurface) {
         detailStageCtx = null;
     }
     const parent = frontSurface?.parentElement;
-    if (parent && typeof parent.insertBefore === "function" && detailStageCanvas.parentElement !== parent) {
-        parent.insertBefore(detailStageCanvas, frontSurface);
+    if (parent && typeof parent.insertBefore === "function"
+        && (detailStageCanvas.parentElement !== parent || frontSurface.nextSibling !== detailStageCanvas)) {
+        // Keep the back buffer directly above the front layer in paint order.
+        // A hidden move here is free, and at the swap the new raster covers
+        // the old one while the old one still protects the first painted frame.
+        parent.insertBefore(detailStageCanvas, frontSurface.nextSibling);
     }
     if (detailStageCanvas.width !== width || detailStageCanvas.height !== height) {
         detailStageCanvas.width = width;
@@ -905,6 +909,11 @@ function ensureDetailStageSurface(width, height, frontSurface) {
         try {
             detailStageCtx = detailStageCanvas.getContext("2d", { alpha: false });
         } catch { detailStageCtx = null; }
+    }
+    // A previous front may still be lingering under the current front for its
+    // one protected paint. Never reuse it as a visible back buffer.
+    if (detailStageCanvas.style.visibility !== "hidden" || detailStageCanvas.style.opacity !== "0") {
+        hideDetachedDetailSurface(detailStageCanvas);
     }
     return detailStageCtx ? detailStageCanvas : null;
 }
@@ -1315,22 +1324,28 @@ function finishDetailBuild(surfaceCtx) {
         const parent = previousFront?.parentElement;
         if (next && previousFront && next !== previousFront && parent
             && next.parentElement === parent && typeof previousFront.removeAttribute === "function") {
-            previousFront.removeAttribute("id");
-            previousFront.style.opacity = "0";
-            previousFront.style.visibility = "hidden";
+            // Give the outgoing layer explicit geometry before it loses the
+            // #terrain-canvas id, then keep it visible under the new layer for
+            // a painted frame. Hiding it in the same task as the reveal lets the
+            // compositor present one frame before the new canvas texture exists,
+            // which flashes the bare stage background and building overlays.
+            if (previousFront.nextSibling !== next) {
+                parent.insertBefore(next, previousFront.nextSibling);
+            }
+            previousFront.style.position = "absolute";
+            previousFront.style.inset = "0";
+            previousFront.style.display = "block";
+            previousFront.style.width = "100%";
+            previousFront.style.height = "100%";
+            previousFront.style.pointerEvents = "none";
             previousFront.style.zIndex = "0";
-            previousFront.style.transformOrigin = "0 0";
-            previousFront.style.transform = "translate(0px, 0px) scale(1)";
-            previousFront.style.clipPath = "";
-            previousFront.style.webkitMaskImage = "";
-            previousFront.style.maskImage = "";
+            previousFront.removeAttribute("id");
             next.id = "terrain-canvas";
             next.style.zIndex = "";
             next.style.transformOrigin = "0 0";
             next.style.transform = "translate(0px, 0px) scale(1)";
             next.style.clipPath = "";
-            next.style.webkitMaskImage = "";
-            next.style.maskImage = "";
+            setDetailEdgeMask(next, false);
             next.style.opacity = "1";
             next.style.visibility = "visible";
             state.terrainCanvasEl = next;
@@ -1338,6 +1353,7 @@ function finishDetailBuild(surfaceCtx) {
             detailCtx = build.stagingCtx;
             detailStageCanvas = previousFront;
             detailStageCtx = surfaceCtx || previousFront.getContext("2d", { alpha: false });
+            releaseDetailFrontAfterPaint(previousFront);
         } else if (surfaceCtx && next) {
             // Headless test surfaces have no DOM parent to swap; present the
             // complete raster in one blit here.
@@ -2053,13 +2069,51 @@ const DETAIL_EDGE_FEATHER_PX = 48;
 const DETAIL_EDGE_MASK = `linear-gradient(to right, transparent 0, black ${DETAIL_EDGE_FEATHER_PX}px, black calc(100% - ${DETAIL_EDGE_FEATHER_PX}px), transparent 100%), linear-gradient(to bottom, transparent 0, black ${DETAIL_EDGE_FEATHER_PX}px, black calc(100% - ${DETAIL_EDGE_FEATHER_PX}px), transparent 100%)`;
 function setDetailEdgeMask(surface, active) {
     if (!surface) return;
-    const value = active ? DETAIL_EDGE_MASK : "";
-    if (surface.style.maskImage !== value) {
-        surface.style.maskImage = value;
-        surface.style.webkitMaskImage = value;
-        surface.style.maskComposite = active ? "intersect" : "";
-        surface.style.webkitMaskComposite = active ? "source-in" : "";
+    if (active) {
+        const composite = surface.style.maskComposite || surface.style.webkitMaskComposite;
+        if (surface.style.maskImage === DETAIL_EDGE_MASK && composite) return;
+        surface.style.maskImage = DETAIL_EDGE_MASK;
+        surface.style.webkitMaskImage = DETAIL_EDGE_MASK;
+        surface.style.webkitMaskComposite = "source-in";
+        surface.style.maskComposite = "intersect";
+    } else if (surface.style.maskImage || surface.style.webkitMaskImage
+        || surface.style.maskComposite || surface.style.webkitMaskComposite) {
+        // Setting maskImage back to "" used to leave the old mask-composite
+        // token inline forever. Clear the composite properties explicitly so a
+        // reused front canvas carries no stale mask state.
+        surface.style.maskImage = "";
+        surface.style.webkitMaskImage = "";
+        surface.style.maskComposite = "";
+        surface.style.webkitMaskComposite = "";
     }
+}
+
+function hideDetachedDetailSurface(surface) {
+    if (!surface) return;
+    surface.style.opacity = "0";
+    surface.style.visibility = "hidden";
+    surface.style.zIndex = "0";
+    surface.style.transformOrigin = "0 0";
+    surface.style.transform = "translate(0px, 0px) scale(1)";
+    surface.style.clipPath = "";
+    setDetailEdgeMask(surface, false);
+}
+
+function releaseDetailFrontAfterPaint(previousFront) {
+    if (!previousFront) return;
+    let frames = 0;
+    const wait = () => {
+        if (previousFront === state.terrainCanvasEl || !previousFront.isConnected) return;
+        frames += 1;
+        if (frames < 2) {
+            if (typeof requestAnimationFrame === "function") requestAnimationFrame(wait);
+            else setTimeout(wait, 16);
+            return;
+        }
+        hideDetachedDetailSurface(previousFront);
+    };
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(wait);
+    else setTimeout(wait, 16);
 }
 
 function drawPreviousDetailLayer(ctx, zoom, cam, canvas) {

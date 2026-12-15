@@ -42,6 +42,7 @@
     "test:terrain-stability": "node tests/browser/terrain-stability.mjs",
     "test:terrain-floor-lock": "node tests/browser/terrain-floor-lock.mjs",
     "test:terrain-sharpness": "node tests/browser/terrain-sharpness-proof.mjs",
+    "test:terrain-entity-lock": "node tests/browser/terrain-entity-lock-proof.mjs",
     "test:device-benchmark": "node tests/browser/device-benchmark.mjs",
     "test:performance:low-end": "PERF_SOFTWARE_CANVAS=1 node tests/browser/low-end-performance.mjs",
     "test:performance:advanced": "PERF_SOFTWARE_CANVAS=1 PERF_ADVANCED_SAVE=1 PERF_SEED=20261152 PERF_CLIMATE=savanna PERF_FORESTS=85 PERF_YEARS=1 PERF_RENDER_SCALE=70 node tests/browser/low-end-performance.mjs",

@@ -559,14 +559,19 @@ function checkPair(result, { expectBuildings = true, label = "", shiftMax = null
     if (expectBuildings && result.building) {
         check(result.buildingShareB >= 0.004,
             `${name}: building pixels vanished or collapsed (${(result.buildingShareB * 100).toFixed(2)}% of map)`);
-        if (!crossTier) {
-            check(result.building.score >= 0.18,
-                `${name}: building pixels did not align with the camera transform (score ${result.building.score?.toFixed(3)})`);
-            check(Math.abs(result.building.x) <= Math.max(DRIFT_MAX_CSS, shiftLimit) && Math.abs(result.building.y) <= Math.max(DRIFT_MAX_CSS, shiftLimit),
-                `${name}: building shift ${result.building.x},${result.building.y} px exceeds ${Math.max(DRIFT_MAX_CSS, shiftLimit)} CSS px`);
-            check(result.relativeDrift <= DRIFT_MAX_CSS,
-                `${name}: building-vs-terrain relative drift ${result.relativeDrift} px exceeds ${DRIFT_MAX_CSS} CSS px`);
-        }
+        // A preset zoom that crosses an artwork tier changes roof/interior
+        // silhouettes, so its building mask score is lower. It must still
+        // pass a real alignment score and a bounded shift/drift; skipping the
+        // building check entirely would let a tier-crossing zoom slide.
+        const buildingScoreMin = crossTier ? 0.12 : 0.18;
+        const buildingDriftMax = crossTier ? 3.0 : DRIFT_MAX_CSS;
+        check(result.building.score >= buildingScoreMin,
+            `${name}: building pixels did not align with the camera transform (score ${result.building.score?.toFixed(3)})`);
+        const buildingShiftMax = Math.max(buildingDriftMax, shiftLimit);
+        check(Math.abs(result.building.x) <= buildingShiftMax && Math.abs(result.building.y) <= buildingShiftMax,
+            `${name}: building shift ${result.building.x},${result.building.y} px exceeds ${buildingShiftMax} CSS px`);
+        check(result.relativeDrift <= buildingDriftMax,
+            `${name}: building-vs-terrain relative drift ${result.relativeDrift} px exceeds ${buildingDriftMax} CSS px`);
     }
     // Dark fog or page chrome can be present in the baseline; a cut-out ground
     // layer shows up as a rise from the before frame, not a fixed absolute.
@@ -793,6 +798,40 @@ async function runProfile(name) {
             profileResult.pairs.push(r);
             checkPair(r, { expectBuildings: true, label: `${name} ${phase}` });
         }
+
+        // ── Wide view: wheel zoom-in and keyboard zoom-in ──
+        // The phone profile starts preset 3 near the forest art tier gate, so
+        // its city wheel step is zoom-out. Starting from preset 2 lets both
+        // profiles exercise a wheel step toward closer detail inside one art
+        // tier, and the keyboard step proves the non-pointer zoom path too.
+        const wideWheelBefore = await snapshot(page, prefix + "wide-wheel-in-before");
+        await page.mouse.move(...(await point(0.5, 0.45)));
+        await page.mouse.wheel(0, -150);
+        await page.waitForTimeout(180);
+        await waitSettled(page);
+        const wideWheelAfter = await snapshot(page, prefix + "wide-wheel-in-settled");
+        check(wideWheelAfter.meta.zoom > wideWheelBefore.meta.zoom * 1.04,
+            `${name}: wide wheel did not zoom in (${wideWheelBefore.meta.zoom.toFixed(3)} -> ${wideWheelAfter.meta.zoom.toFixed(3)})`);
+        {
+            const r = await analyzePair(page, wideWheelBefore, wideWheelAfter, "city-wide-wheel-in-settled");
+            profileResult.pairs.push(r);
+            checkPair(r, { expectBuildings: true, label: `${name} city wide wheel-in-settled` });
+        }
+        await page.mouse.click(...(await point(0.5, 0.32)));
+        await page.waitForTimeout(200);
+        const keyZoomBefore = await snapshot(page, prefix + "wide-keyzoom-before");
+        await page.keyboard.press("=");
+        await page.waitForTimeout(140);
+        await waitSettled(page);
+        const keyZoomAfter = await snapshot(page, prefix + "wide-keyzoom-settled");
+        check(keyZoomAfter.meta.zoom > keyZoomBefore.meta.zoom * 1.03,
+            `${name}: keyboard zoom did not zoom in (${keyZoomBefore.meta.zoom.toFixed(3)} -> ${keyZoomAfter.meta.zoom.toFixed(3)})`);
+        {
+            const r = await analyzePair(page, keyZoomBefore, keyZoomAfter, "city-wide-keyzoom-settled");
+            profileResult.pairs.push(r);
+            checkPair(r, { expectBuildings: true, label: `${name} city wide keyzoom-settled` });
+        }
+
         await closeEvents(page);
         await page.locator(".zoom-preset[data-zoom-level=\"3\"]").click();
         await page.locator("#center-realm").click();
