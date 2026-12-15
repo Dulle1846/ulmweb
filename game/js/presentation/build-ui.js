@@ -2,6 +2,7 @@
 // honest placement flow. Selecting a building creates a real construction
 // site; its first material share is charged only when the site is placed.
 import { state } from "../core/state.js";
+import { hasResourcesFor } from "../systems/resources.js";
 import { ROAD_TYPES,getRoadCount,setRoadBuildMode,clearRoadBuildMode,getRoadBuildMode,getRoadConditionSnapshot,repairWornRoads } from "../systems/roads.js";
 import { BUILD_MENU, BUILDING_LABELS, HOUSING_TIERS, RECIPES, SERVICE_DEFINITIONS, CONSTRUCTION_SHARE, costShare, isHousingType } from "../systems/city-config.js";
 import { getBuildingCost } from "../systems/construction.js";
@@ -79,7 +80,7 @@ function formatCost(cost){
     return Object.entries(cost||{}).filter(([,amount])=>amount>0).map(([resource,amount])=>amount+" "+resource).join(" · ")||"No material cost";
 }
 function affordable(cost){
-    return Object.entries(cost||{}).every(([resource,amount])=>(Number(state.resources?.[resource])||0)>=Number(amount));
+    return hasResourcesFor(cost);
 }
 function setStatus(text,kind=""){
     const status=document.getElementById("placement-status");

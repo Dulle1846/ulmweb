@@ -11,9 +11,21 @@ export function addResource(type,amount){
     if(type==="food")noteFoodResourceChange(state.resources[type]-before);
     state.incomeThisTick[type]=(Number(state.incomeThisTick[type])||0)+(state.resources[type]-before);
 }
+// One affordability rule for the whole game. The simulation and every button
+// that shows a cost must agree, or a typo in a cost key makes a button look
+// affordable while the pay call refuses it. Unknown keys, non-finite amounts
+// and negative amounts are unaffordable everywhere.
+export function hasResourcesFor(cost){
+    if(!cost)return true;
+    return Object.entries(cost).every(([resource,amount])=>{
+        const need=Number(amount);
+        if(!RESOURCE_KEYS.includes(resource)||!Number.isFinite(need)||need<0)return false;
+        return (Number(state.resources?.[resource])||0)>=need;
+    });
+}
 export function canAfford(card){
     if(!card||!card.cost)return false;
-    return Object.entries(card.cost).every(([resource,amount])=>RESOURCE_KEYS.includes(resource)&&Number.isFinite(amount)&&amount>=0&&(state.resources[resource]||0)>=amount);
+    return hasResourcesFor(card.cost);
 }
 export function payForCard(card){
     if(!canAfford(card))return false;

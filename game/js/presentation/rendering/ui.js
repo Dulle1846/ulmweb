@@ -1,6 +1,7 @@
 // UI presentation: player hand, realm events, trade market and statistics.
 import { SEASONS } from "../../core/config.js";
 import { state } from "../../core/state.js";
+import { hasResourcesFor } from "../../systems/resources.js";
 import { getTradePartners,primeTradeQuoteContext,getTradePartnerQuotes,MARKET_RESOURCES,MARKET_GOODS } from "../../systems/market.js";
 import { GOODS } from "../../systems/city-config.js";
 import { getAvailableWarehouseStock } from "../../systems/logistics.js";
@@ -612,7 +613,7 @@ function renderCardHud(){
         }
         setText("card-name",card.name);setText("card-desc",card.desc);
         ["wood","stone","gold","food"].forEach(key=>updateCost("card-cost-"+key,card.cost?.[key]||0));
-        const affordable=Object.entries(card.cost||{}).every(([key,value])=>(state.resources[key]||0)>=value);
+        const affordable=hasResourcesFor(card.cost);
         cardPanel?.classList.toggle("is-unavailable",!affordable);
         if(cardPanel&&cardPanel.getAttribute("aria-label")!=="Drag or tap "+card.name+" onto a valid map tile")cardPanel.setAttribute("aria-label","Drag or tap "+card.name+" onto a valid map tile");
     }else{

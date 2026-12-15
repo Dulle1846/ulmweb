@@ -6,6 +6,7 @@
 // ═══════════════════════════════════════════════════════════════
 
 import { state } from '../core/state.js';
+import { hasResourcesFor } from '../systems/resources.js';
 import { TYPE } from '../core/types.js';
 import { buildingOverlaps, spawnEntity } from '../world/entities.js';
 import { isWaterAt, worldWidth, worldHeight } from '../world/world.js';
@@ -460,7 +461,7 @@ export function renderWorkshop() {
                     const price = Object.entries(cost).map(([resource, amount]) => amount + ' ' + resource.toUpperCase()).join(' + ');
                     const upkeep = (FURNITURE_UPKEEP[id] || 0).toFixed(3);
                     const canAdd = Boolean(room?.accessible) && (room?.furnitureCount || 0) < MAX_FURNITURE_PER_ROOM;
-                    const affordable = Object.entries(cost).every(([resource, amount]) => (state.resources[resource] || 0) >= amount);
+                    const affordable = hasResourcesFor(cost);
                     return `<div class="workshop-item">
                         <span class="workshop-item-icon" aria-hidden="true">${item.icon}</span>
                         <span class="workshop-item-label">${item.label}<small>${price} · ${upkeep} G / 20D</small></span>

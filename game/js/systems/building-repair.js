@@ -2,6 +2,7 @@
 // royal stores; the cost scales with the missing fraction of its rebuild bill.
 // This writes only entity.hp and existing resources, so old saves stay valid.
 import { state } from "../core/state.js";
+import { hasResourcesFor } from "./resources.js";
 import { TILE_SIZE } from "../core/config.js";
 import { TYPE } from "../core/types.js";
 import { addLog } from "../core/event-log.js";
@@ -40,8 +41,7 @@ export function getBuildingRepairSnapshot(target) {
         const due = Math.ceil(Number(amount) * ratio * REPAIR_RATE);
         if (due > 0) cost[resource] = due;
     }
-    const affordable = Object.entries(cost).every(([resource, amount]) =>
-        (Number(state.resources?.[resource]) || 0) >= amount);
+    const affordable = hasResourcesFor(cost);
     return {
         ok: affordable,
         reason: affordable ? "ready" : "short-resources",
@@ -94,8 +94,7 @@ export function getBulkRepairSnapshot() {
             cost[resource] = (cost[resource] || 0) + amount;
         }
     }
-    const affordable = Object.entries(cost).every(([resource, amount]) =>
-        (Number(state.resources?.[resource]) || 0) >= amount);
+    const affordable = hasResourcesFor(cost);
     return {
         count,
         missingHp: Math.round(missingHp),
