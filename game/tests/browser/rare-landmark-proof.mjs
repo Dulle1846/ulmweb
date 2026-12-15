@@ -119,9 +119,18 @@ async function waitForFrontier() {
     // A shared CI runner can spend several seconds per frontier bake while
     // another browser proof holds the CPU. The assertion still requires every
     // visible chunk to settle; the CI workflow gives it a longer window.
-    const deadline = Date.now() + Math.max(90000, Number(process.env.RARE_LANDMARK_SETTLE_MS) || 0);
+    // A fixed window is the wrong shape here: on a contended runner one chunk
+    // can take nine seconds to bake, and a run with thirty bakes behind it will
+    // never settle inside any single number we pick. Wait while the queue keeps
+    // making progress and fail only when it stops, so a slow host still proves
+    // the same thing and a stuck one still fails.
+    const startedAt = Date.now();
+    const hardCap = startedAt + Math.max(300000, Number(process.env.RARE_LANDMARK_HARD_CAP_MS) || 600000);
+    let deadline = startedAt + Math.max(90000, Number(process.env.RARE_LANDMARK_SETTLE_MS) || 0);
     let stable = 0;
     let stats = null;
+    let lastBakes = -1;
+    let lastPending = Number.POSITIVE_INFINITY;
     while (Date.now() < deadline) {
         await page.evaluate(async () => document.activeElement?.blur?.());
         stats = await page.evaluate(async () => {
@@ -133,6 +142,13 @@ async function waitForFrontier() {
             && stats.visible.pending === 0;
         stable = settled ? stable + 1 : 0;
         if (stable >= 3) return stats;
+        const bakes = Number(stats.all?.bakes) || 0;
+        const pending = Number(stats.visible.pending) || 0;
+        if (bakes > lastBakes || pending < lastPending) {
+            lastBakes = bakes;
+            lastPending = pending;
+            deadline = Math.min(hardCap, Date.now() + 120000);
+        }
         await page.waitForTimeout(300);
     }
     assert.fail("every visible frontier chunk must finish baking: " + JSON.stringify(stats));
