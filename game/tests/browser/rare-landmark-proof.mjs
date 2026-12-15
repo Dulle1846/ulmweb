@@ -104,15 +104,15 @@ async function hideTransientLayers() {
 }
 
 async function waitForFrontier() {
-    // The paused renderer deliberately holds the old detail layer and does not
-    // advance a new frontier bake. Resume through the real pause control, then
-    // wait until every viewport chunk is complete for three checks. Off-screen
-    // margin chunks are deliberately not part of this condition.
+    // Keep the realm paused while the visible frontier bakes settle: a live
+    // calendar can roll the forty-day season bucket and queue every chunk
+    // again before a slow host finishes the set. The paused draw loop still
+    // advances the bake queue at normal cadence while chunks are pending.
     const paused = await page.evaluate(async () => {
         const { state } = await import("./js/core/state.js");
         return state.isPaused === true;
     });
-    if (paused) {
+    if (!paused) {
         await page.locator("#pause-btn").click();
         await page.waitForTimeout(200);
     }

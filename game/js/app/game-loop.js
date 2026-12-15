@@ -95,15 +95,7 @@ function updateRestSharp(timestamp){
  if(!isTerrainDetailSettled())state.restSharpSettled=false;
  const idle=timestamp-restViewSince;
  const threshold=state.isPaused?REST_SHARP_PAUSED_MS:REST_SHARP_LIVE_MS;
- // A visible frontier chunk that is still baking needs the normal draw
- // cadence. Promoting to the reading raster drops the loop to one draw per
- // 1-2.5 s, which starves the staged bake queue for a player who pauses or
- // rests on the frontier; wait for the visible chunk work first.
- const visibleBakesDone=()=>{
-  const visible=frontierVisibleBakeStats();
-  return visible.total===0||visible.pending===0;
- };
- if(!state.restSharp&&idle>=threshold&&isTerrainDetailSettled()&&visibleBakesDone()){
+ if(!state.restSharp&&idle>=threshold&&isTerrainDetailSettled()){
   // Promotion changes the backing density only. Fog and exploration are
   // gameplay state: resting the camera must never reveal the map.
   state.restSharp=true;state.restSharpSettled=false;state.restSharpSince=timestamp;
@@ -121,7 +113,7 @@ function updateRestSharp(timestamp){
   return;
  }
  if(state.restSharp&&!state.restSharpSettled
-  &&Number(state.renderScale)>=full-0.005&&isTerrainDetailSettled()&&visibleBakesDone()){
+  &&Number(state.renderScale)>=full-0.005&&isTerrainDetailSettled()){
   restSettleFrames+=1;
   // Two completed frames keep the flag from landing on the transient frame
   // that still owns the previous surface during a resize.
@@ -319,8 +311,13 @@ function gameLoop(timestamp){
    // progressive rebuild the normal cadence keeps every slice flowing.
    const restSettled=state.restSharp===true&&state.restSharpSettled===true
     &&isTerrainDetailSettled()&&!state.terrainResizeFallback;
+   // A reading raster normally drops to one draw per 1-2.5 s. Keep the normal
+   // cadence while a visible frontier chunk is still baking, or the staged
+   // bake queue starves for a player who pauses or rests on the frontier.
    const restDrawGap=restSettled
-    ?(state.isPaused?REST_SHARP_PAUSED_DRAW_MS:REST_SHARP_LIVE_DRAW_MS)
+    ?(frontierVisibleBakeStats().pending>0
+     ?0
+     :(state.isPaused?REST_SHARP_PAUSED_DRAW_MS:REST_SHARP_LIVE_DRAW_MS))
     :0;
    const restDrawDue=!restSettled||lastRenderTimestamp===0
     ||timestamp-lastRenderTimestamp>=restDrawGap-0.75;
