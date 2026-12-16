@@ -4,6 +4,8 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { execFileSync } from "node:child_process";
+import { runTerrainLockSyntheticChecks, terrainLockCheckFailures, TERRAIN_LOCK_LIMITS } from "../tests/browser/terrain-lock-measure.mjs";
 
 const SCRIPT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const ROOT = process.env.EVIDENCE_ROOT ? resolve(process.env.EVIDENCE_ROOT) : SCRIPT_ROOT;
@@ -50,55 +52,42 @@ function requireFile(path, label) {
     return true;
 }
 
-function validateLiveTerrainProof(summary) {
-    const live = summary.liveTerrainProof;
+function validateHistoricalLiveSharpness(summary) {
+    const live = summary.historicalProofs?.liveTerrainSharpness;
     if (!live || typeof live !== "object") {
-        fail("summary.liveTerrainProof is missing");
+        fail("summary.historicalProofs.liveTerrainSharpness is missing");
         return;
     }
-    const commit = String(live.measuredHostCommit || "").toLowerCase();
+    const commit = String(live.capturedCommit || "").toLowerCase();
     if (!/^[0-9a-f]{40}$/.test(commit)) {
-        fail("summary.liveTerrainProof.measuredHostCommit must be a full commit hash");
+        fail("summary.historicalProofs.liveTerrainSharpness.capturedCommit must be a full commit hash");
     } else if (STALE_LIVE_COMMITS.has(commit)) {
-        fail(`summary.liveTerrainProof.measuredHostCommit names a stale live proof commit ${commit}`);
-    }
-    const runtimeCommit = String(live.runtimeCommit || "").toLowerCase();
-    if (!/^[0-9a-f]{40}$/.test(runtimeCommit)) {
-        fail("summary.liveTerrainProof.runtimeCommit must be a full commit hash");
-    } else if (STALE_LIVE_COMMITS.has(runtimeCommit)) {
-        fail(`summary.liveTerrainProof.runtimeCommit names a stale commit ${runtimeCommit}`);
-    } else if (runtimeCommit !== commit) {
-        fail("summary.liveTerrainProof.runtimeCommit must match measuredHostCommit");
-    }
-    // The index names one live host commit. A proof from another commit cannot
-    // satisfy an index whose runtimeCommit points somewhere else.
-    if (String(summary.runtimeCommit || "").toLowerCase() !== commit) {
-        fail("summary.runtimeCommit does not match summary.liveTerrainProof.measuredHostCommit");
+        fail(`summary.historicalProofs.liveTerrainSharpness.capturedCommit names a stale live proof commit ${commit}`);
     }
     if (!/^\d+\.\d+\.\d+$/.test(String(live.servedVersion || ""))) {
-        fail("summary.liveTerrainProof.servedVersion must be semver");
+        fail("summary.historicalProofs.liveTerrainSharpness.servedVersion must be semver");
     } else {
         const pkg = readJson(resolve(ROOT, "game/package.json"), "game package");
         if (pkg && live.servedVersion !== pkg.version) {
-            fail(`summary.liveTerrainProof.servedVersion ${live.servedVersion} does not match package ${pkg.version}`);
+            fail(`summary.historicalProofs.liveTerrainSharpness.servedVersion ${live.servedVersion} does not match package ${pkg.version}`);
         }
     }
     const closeSite = live.closeSite;
     if (!closeSite || typeof closeSite !== "object") {
-        fail("summary.liveTerrainProof.closeSite is missing");
+        fail("summary.historicalProofs.liveTerrainSharpness.closeSite is missing");
     } else {
         for (const key of ["seed", "x", "y", "dayOfYear"]) {
             if (!Number.isFinite(Number(closeSite[key]))) {
-                fail(`summary.liveTerrainProof.closeSite.${key} must be a number`);
+                fail(`summary.historicalProofs.liveTerrainSharpness.closeSite.${key} must be a number`);
             }
         }
         if (!(Number(closeSite.reef) > 0.46 && Number(closeSite.sandbank) > 0.48
             && Number(closeSite.ice) > 0.15 && Number(closeSite.detailRoll) < 0.22)) {
-            fail("summary.liveTerrainProof.closeSite does not carry reef, sandbank and ice");
+            fail("summary.historicalProofs.liveTerrainSharpness.closeSite does not carry reef, sandbank and ice");
         }
     }
     for (const side of ["canonical", "mirror"]) {
-        const label = `summary.liveTerrainProof.${side}`;
+        const label = `summary.historicalProofs.liveTerrainSharpness.${side}`;
         const entry = live[side];
         if (!entry || typeof entry !== "object") {
             fail(`${label} is missing`);
@@ -115,10 +104,10 @@ function validateLiveTerrainProof(summary) {
         }
         if (entry.ok !== true) fail(`${label}.ok must be true`);
         if (String(entry.commit || "").toLowerCase() !== commit) {
-            fail(`${label}.commit does not match summary.liveTerrainProof.measuredHostCommit`);
+            fail(`${label}.commit does not match summary.historicalProofs.liveTerrainSharpness.capturedCommit`);
         }
         if (entry.version !== live.servedVersion) {
-            fail(`${label}.version does not match summary.liveTerrainProof.servedVersion`);
+            fail(`${label}.version does not match summary.historicalProofs.liveTerrainSharpness.servedVersion`);
         }
         const proofPath = resolve(ROOT, String(entry.proof || ""));
         if (!requireFile(proofPath, `${label}.proof`)) continue;
@@ -212,7 +201,7 @@ function validateLiveTerrainProof(summary) {
             } else if (!closeSite || Number(ecology.seed) !== Number(closeSite.seed)
                 || Number(ecology.x) !== Number(closeSite.x) || Number(ecology.y) !== Number(closeSite.y)
                 || Number(ecology.dayOfYear) !== Number(closeSite.dayOfYear)) {
-                fail(`${closeLabel} target does not match summary.liveTerrainProof.closeSite`);
+                fail(`${closeLabel} target does not match summary.historicalProofs.liveTerrainSharpness.closeSite`);
             }
             for (const still of [capture, coast.closeCapture]) {
                 if (!still?.file) {
@@ -277,25 +266,472 @@ function validateLiveTerrainProof(summary) {
     }
     if (live.canonical?.commit && live.mirror?.commit
         && String(live.canonical.commit).toLowerCase() !== String(live.mirror.commit).toLowerCase()) {
-        fail("summary.liveTerrainProof canonical and mirror commits do not match");
+        fail("summary.historicalProofs.liveTerrainSharpness canonical and mirror commits do not match");
     }
     if (live.canonical?.version && live.mirror?.version && live.canonical.version !== live.mirror.version) {
-        fail("summary.liveTerrainProof canonical and mirror versions do not match");
+        fail("summary.historicalProofs.liveTerrainSharpness canonical and mirror versions do not match");
+    }
+}
+
+
+const LOCK_THRESHOLDS = Object.freeze({
+    driftMaxCss: 1.6,
+    crossTierDriftMaxCss: 4.5,
+    terrainShiftMaxCss: 1.5,
+});
+const LOCK_MEASUREMENT = Object.freeze({
+    sampleStepCss: 1,
+    searchCss: 4,
+    alignmentRule: "fixed-norm-cosine-max",
+});
+const LOCK_CROSS_TIER_PHASES = new Set(["city-zoom-in-preset4", "city-zoom-out-preset2"]);
+const LOCK_REQUIRED_EDGES = [
+    "wide-edge-pan", "city-vertical-edge-pan", "city-corner-edge-pan",
+    "overlay-edge-pan", "modal-stop-edge-pan", "city-edge-pan", "frontier-edge-pan",
+];
+const LOCK_PHONE_PHASES = Object.freeze({
+    zoomInPreset4: "city-zoom-in-preset4",
+    interiorDragDuring: "city-interior-drag-during",
+    interiorDragSettled: "city-interior-drag-settled",
+});
+
+function closeNumber(a, b, epsilon = 1e-9) {
+    return Number.isFinite(Number(a)) && Number.isFinite(Number(b)) && Math.abs(Number(a) - Number(b)) <= epsilon;
+}
+
+function validateCaptureMatchesHead(commit) {
+    if (!existsSync(resolve(ROOT, ".git"))) return;
+    let head = "";
+    try {
+        head = execFileSync("git", ["-C", ROOT, "rev-parse", "HEAD"], { encoding: "utf8" }).trim().toLowerCase();
+    } catch (error) {
+        fail(`summary.liveTerrainLock cannot read repo HEAD: ${error.message}`);
+        return;
+    }
+    if (head === commit) return;
+    let changed = null;
+    try {
+        changed = execFileSync("git", ["-C", ROOT, "diff", "--name-only", `${commit}..HEAD`], { encoding: "utf8" })
+            .trim().split(/\r?\n/).filter(Boolean);
+    } catch {
+        fail(`summary.liveTerrainLock.measuredHostCommit ${commit} is not an ancestor of repo HEAD ${head}`);
+        return;
+    }
+    // Live captures run on the commit both hosts serve. The evidence commit
+    // that stores those files and the gate that validates them cannot contain
+    // their own hash, so allow only a descendant that changes evidence, docs,
+    // this gate script or its negative-fixture test. No shipped runtime code
+    // can differ between the capture commit and repo HEAD.
+    const allowed = [
+        /^artifacts\/player-session-final\//,
+        /^game\/docs\//,
+        /^game\/scripts\/verify-evidence-index\.mjs$/,
+        /^game\/tests\/release\/evidence-index\.test\.js$/,
+    ];
+    for (const file of changed) {
+        if (!allowed.some(pattern => pattern.test(file))) {
+            fail(`summary.liveTerrainLock capture commit ${commit} differs from repo HEAD ${head} outside evidence/gate files (${file})`);
+        }
+    }
+}
+
+function lockAggregates(side, artifact, label) {
+    const pairs = artifact.pairs;
+    const edges = artifact.edgePan;
+    const sameTier = [];
+    const crossTier = [];
+    let maxTerrainShiftAxisCss = 0, maxBuildingShiftAxisCss = 0;
+    let minBuildingScore = Infinity, maxFlatTexturelessShare = 0, maxDarkCutoutShare = 0;
+    let maxFlatShareRise = 0, maxDarkShareRise = 0;
+    const phoneBuilding = {};
+    const byProfile = { desktop: 0, phone: 0 };
+    for (const [index, pair] of pairs.entries()) {
+        const pairLabel = `${label} pair ${index + 1} (${pair?.phase || "unnamed"})`;
+        if (!pair || typeof pair !== "object") {
+            fail(`${pairLabel} is missing`);
+            continue;
+        }
+        const fromLabel = String(pair.from || "");
+        const profile = fromLabel.split("-")[0];
+        if (profile in byProfile) byProfile[profile] += 1;
+        if (!pair.measurement || pair.measurement.sampleStepCss !== LOCK_MEASUREMENT.sampleStepCss
+            || pair.measurement.searchCss !== LOCK_MEASUREMENT.searchCss
+            || pair.measurement.alignmentRule !== LOCK_MEASUREMENT.alignmentRule) {
+            fail(`${pairLabel} did not use the dense fixed-norm cosine measurement`);
+        }
+        const frontier = String(pair.from || "").includes("-frontier-")
+            || String(pair.to || "").includes("-frontier-");
+        const cross = LOCK_CROSS_TIER_PHASES.has(pair.phase);
+        for (const message of terrainLockCheckFailures(pair, {
+            expectBuildings: !frontier,
+            label: pairLabel,
+            shiftMax: cross ? 2.5 : null,
+            crossTier: cross,
+            limits: TERRAIN_LOCK_LIMITS,
+        })) fail(message);
+        if (pair.terrain && Number.isFinite(Number(pair.terrain.x)) && Number.isFinite(Number(pair.terrain.y))) {
+            maxTerrainShiftAxisCss = Math.max(maxTerrainShiftAxisCss,
+                Math.abs(Number(pair.terrain.x)), Math.abs(Number(pair.terrain.y)));
+        }
+        if (pair.building) {
+            const bx = Number(pair.building.x), by = Number(pair.building.y);
+            if (!Number.isFinite(bx) || !Number.isFinite(by)) {
+                fail(`${pairLabel} building shift is not a measured number pair`);
+            } else {
+                maxBuildingShiftAxisCss = Math.max(maxBuildingShiftAxisCss, Math.abs(bx), Math.abs(by));
+                if (!(Number.isFinite(Number(pair.building.normA)) && Number(pair.building.normA) > 0
+                    && Number.isFinite(Number(pair.building.countB)) && Number(pair.building.countB) > 0)) {
+                    fail(`${pairLabel} building mask norm is missing`);
+                }
+            }
+            if (Number.isFinite(Number(pair.building.score))) {
+                minBuildingScore = Math.min(minBuildingScore, Number(pair.building.score));
+            }
+            if (Number.isFinite(Number(pair.relativeDrift))) {
+                const drift = Number(pair.relativeDrift);
+                if (cross) crossTier.push(drift);
+                else sameTier.push(drift);
+            }
+        }
+        maxFlatTexturelessShare = Math.max(maxFlatTexturelessShare, Number(pair.flatTileShare) || 0);
+        maxDarkCutoutShare = Math.max(maxDarkCutoutShare, Number(pair.darkShare) || 0);
+        maxFlatShareRise = Math.max(maxFlatShareRise,
+            (Number(pair.flatTileShare) || 0) - (Number(pair.flatTileShareA) || 0));
+        maxDarkShareRise = Math.max(maxDarkShareRise,
+            (Number(pair.darkShare) || 0) - (Number(pair.darkShareA) || 0));
+        for (const [key, phase] of Object.entries(LOCK_PHONE_PHASES)) {
+            if (fromLabel.startsWith("phone-") && pair.phase === phase) {
+                if (!pair.building || !Number.isFinite(Number(pair.building.x))
+                    || !Number.isFinite(Number(pair.building.y)) || !Number.isFinite(Number(pair.building.score))
+                    || !Number.isFinite(Number(pair.relativeDrift))) {
+                    fail(`summary.liveTerrainLock.${side} phone ${phase} building drift was not measured`);
+                    continue;
+                }
+                phoneBuilding[key] = {
+                    shift: [Number(pair.building.x), Number(pair.building.y)],
+                    score: Number(pair.building.score),
+                    share: Number(pair.buildingShareB),
+                    relativeDrift: Number(pair.relativeDrift),
+                    terrainShift: [Number(pair.terrain.x), Number(pair.terrain.y)],
+                };
+            }
+        }
+    }
+    for (const profile of ["desktop", "phone"]) {
+        if (byProfile[profile] !== 27) {
+            fail(`summary.liveTerrainLock.${side} must have 27 ${profile} pairs (got ${byProfile[profile]})`);
+        }
+    }
+    if (pairs.length !== 54) fail(`summary.liveTerrainLock.${side} must have 54 pairs (got ${pairs.length})`);
+    if (edges.length !== 14) fail(`summary.liveTerrainLock.${side} must have 14 edge-pan cases (got ${edges.length})`);
+    for (const key of Object.keys(LOCK_PHONE_PHASES)) {
+        if (!phoneBuilding[key]) {
+            fail(`summary.liveTerrainLock.${side} phoneBuilding.${key} is missing`);
+        } else {
+            const measured = phoneBuilding[key];
+            const cross = LOCK_PHONE_PHASES[key] === "city-zoom-in-preset4";
+            if (!(measured.share >= TERRAIN_LOCK_LIMITS.buildingShareMin)) {
+                fail(`summary.liveTerrainLock.${side} phoneBuilding.${key} building share is too small`);
+            }
+            if (!(measured.score >= (cross ? TERRAIN_LOCK_LIMITS.buildingScoreMinCrossTier : TERRAIN_LOCK_LIMITS.buildingScoreMin))) {
+                fail(`summary.liveTerrainLock.${side} phoneBuilding.${key} alignment score is too low`);
+            }
+            if (!(measured.relativeDrift <= (cross ? TERRAIN_LOCK_LIMITS.crossTierDriftMaxCss : TERRAIN_LOCK_LIMITS.driftMaxCss))) {
+                fail(`summary.liveTerrainLock.${side} phoneBuilding.${key} relative drift exceeds its budget`);
+            }
+        }
+    }
+    if (!sameTier.length) fail(`summary.liveTerrainLock.${side} has no same-tier building drift measurements`);
+    const maxSameTierRelativeDriftCss = sameTier.length ? Math.max(...sameTier) : null;
+    if (!(maxSameTierRelativeDriftCss <= 1)) {
+        fail(`summary.liveTerrainLock.${side} max same-tier relative drift ${maxSameTierRelativeDriftCss} exceeds 1 CSS px`);
+    }
+    const maxCrossTierRelativeDriftCss = crossTier.length ? Math.max(...crossTier) : null;
+    const labels = new Set(edges.map(edge => edge?.label));
+    for (const labelName of LOCK_REQUIRED_EDGES) {
+        if (!labels.has(labelName)) fail(`summary.liveTerrainLock.${side} is missing edge-pan case ${labelName}`);
+    }
+    let outsideCanvasEdgeCount = 0, overlayTargetEdgeCount = 0;
+    let midPanStopsOk = true;
+    for (const edge of edges) {
+        if (!edge || edge.mapPanningDuring !== true || edge.mapPanningAfter !== false
+            || edge.cameraStaticAfterStop !== true) {
+            fail(`summary.liveTerrainLock.${side} edge-pan ${edge?.label || "unnamed"} did not stop and stay static`);
+        }
+        if (edge?.outsideCanvas === true) outsideCanvasEdgeCount += 1;
+        if (edge?.overlayTarget) overlayTargetEdgeCount += 1;
+        if (edge?.kind === "diagonal-corner") {
+            const norm = edge.normalization;
+            if (!norm || norm.applied !== true
+                || !(Number(norm.normalizedPerAxisSpeedCss) <= Number(norm.perAxisLimitCss) + 1e-6)
+                || !(Number(norm.diagonalTotalSpeedCss) <= 420 + 1e-6)) {
+                fail(`summary.liveTerrainLock.${side} diagonal edge-pan speed normalisation failed`);
+            }
+        }
+        if (edge?.label === "modal-stop-edge-pan") {
+            const stop = edge.stopCondition || {};
+            const ok = stop.openedMidPan === true && stop.closedAfterStop === true
+                && stop.panningBeforeStop === true && stop.cameraStaticAfterStop === true;
+            if (!ok) {
+                midPanStopsOk = false;
+                fail(`summary.liveTerrainLock.${side} mid-pan stop did not open, stop movement and close cleanly`);
+            }
+        }
+    }
+    if (!(outsideCanvasEdgeCount > 0)) {
+        fail(`summary.liveTerrainLock.${side} has no edge-pan point outside the canvas`);
+    }
+    if (overlayTargetEdgeCount !== edges.length) {
+        fail(`summary.liveTerrainLock.${side} edge-pan cases did not target overlay chrome`);
+    }
+    return {
+        host: artifact.base,
+        commit: artifact.served.commit,
+        version: artifact.served.version,
+        generatedAt: artifact.generatedAt,
+        pairs: pairs.length,
+        edgePan: edges.length,
+        profiles: artifact.profilesDetail.map(p => ({
+            profile: p.profile, ok: p.ok, durationMs: p.durationMs, pageErrors: p.pageErrors,
+        })),
+        pageErrors: artifact.profilesDetail.flatMap(p => p.pageErrors || []),
+        maxSameTierRelativeDriftCss,
+        maxCrossTierRelativeDriftCss,
+        maxTerrainShiftAxisCss,
+        maxBuildingShiftAxisCss,
+        minBuildingScore,
+        maxFlatTexturelessShare,
+        maxDarkCutoutShare,
+        maxFlatShareRise,
+        maxDarkShareRise,
+        allEdgePanConditionsTrue: edges.every(edge => edge.mapPanningDuring === true
+            && edge.mapPanningAfter === false && edge.cameraStaticAfterStop === true),
+        midPanStopsOk,
+        outsideCanvasEdgeCount,
+        overlayTargetEdgeCount,
+        phoneBuilding,
+    };
+}
+
+function validateLiveTerrainLock(summary) {
+    const live = summary.liveTerrainLock;
+    if (!live || typeof live !== "object") {
+        fail("summary.liveTerrainLock is missing");
+        return;
+    }
+    if (Object.prototype.hasOwnProperty.call(live, "runtimeCodeCommit")) {
+        fail("summary.liveTerrainLock.runtimeCodeCommit must not use a short or duplicate hash");
+    }
+    const commit = String(live.measuredHostCommit || "").toLowerCase();
+    if (!/^[0-9a-f]{40}$/.test(commit)) {
+        fail("summary.liveTerrainLock.measuredHostCommit must be a full commit hash");
+    } else if (STALE_LIVE_COMMITS.has(commit)) {
+        fail(`summary.liveTerrainLock.measuredHostCommit names a stale live proof commit ${commit}`);
+    }
+    if (String(summary.measuredHostCommit || "").toLowerCase() !== commit) {
+        fail("summary.liveTerrainLock.measuredHostCommit does not match summary.measuredHostCommit");
+    }
+    validateCaptureMatchesHead(commit);
+    if (!/^\d+\.\d+\.\d+$/.test(String(live.servedVersion || ""))) {
+        fail("summary.liveTerrainLock.servedVersion must be semver");
+    } else {
+        const pkg = readJson(resolve(ROOT, "game/package.json"), "game package");
+        if (pkg && live.servedVersion !== pkg.version) {
+            fail(`summary.liveTerrainLock.servedVersion ${live.servedVersion} does not match package ${pkg.version}`);
+        }
+        if (String(summary.version || "") !== live.servedVersion) {
+            fail("summary.version does not match summary.liveTerrainLock.servedVersion");
+        }
+    }
+    if (JSON.stringify(live.thresholds) !== JSON.stringify(LOCK_THRESHOLDS)) {
+        fail("summary.liveTerrainLock.thresholds are not the frozen 1.6/4.5/1.5 values");
+    }
+    if (JSON.stringify(live.measurement) !== JSON.stringify(LOCK_MEASUREMENT)) {
+        fail("summary.liveTerrainLock.measurement is not the dense fixed-norm cosine rule");
+    }
+    const expectedProfiles = {
+        desktop: { viewport: { width: 1440, height: 900 }, dpr: 1, cpuThrottle: 0 },
+        phone: { viewport: { width: 600, height: 900 }, dpr: 2, cpuThrottle: 4 },
+    };
+    if (JSON.stringify(live.profiles) !== JSON.stringify(expectedProfiles)) {
+        fail("summary.liveTerrainLock.profiles are not desktop 1440x900 DPR 1 and phone 600x900 DPR 2 at 4x CPU");
+    }
+    for (const side of ["canonical", "mirror"]) {
+        const proofPath = resolve(ROOT, String(live[side]?.proof || ""));
+        if (requireFile(proofPath, `summary.liveTerrainLock.${side}.proof`)) {
+            const artifact = readJson(proofPath, `summary.liveTerrainLock.${side} artifact`);
+            if (artifact && JSON.stringify(artifact.profileSettings) !== JSON.stringify(expectedProfiles)) {
+                fail(`summary.liveTerrainLock.${side} artifact profileSettings are not desktop and throttle-4 phone`);
+            }
+        }
+    }
+    for (const side of ["canonical", "mirror"]) {
+        const label = `summary.liveTerrainLock.${side}`;
+        const entry = live[side];
+        if (!entry || typeof entry !== "object") {
+            fail(`${label} is missing`);
+            continue;
+        }
+        if (entry.host !== LIVE_HOSTS[side]) fail(`${label}.host must be ${LIVE_HOSTS[side]}`);
+        if (!/^artifacts\/player-session-final\/[^/]+\/terrain-entity-lock\.json$/.test(String(entry.proof || ""))) {
+            fail(`${label}.proof is not a live lock proof path`);
+        }
+        if (!/^artifacts\/player-session-final\/[^/]+\/$/.test(String(entry.captures || ""))) {
+            fail(`${label}.captures is not a live capture directory`);
+        }
+        if (entry.ok !== true) fail(`${label}.ok must be true`);
+        if (String(entry.commit || "").toLowerCase() !== commit) {
+            fail(`${label}.commit does not match summary.liveTerrainLock.measuredHostCommit`);
+        }
+        if (entry.version !== live.servedVersion) {
+            fail(`${label}.version does not match summary.liveTerrainLock.servedVersion`);
+        }
+        const proofPath = resolve(ROOT, String(entry.proof || ""));
+        if (!requireFile(proofPath, `${label}.proof`)) continue;
+        const captureDir = resolve(ROOT, String(entry.captures || ""));
+        if (!existsSync(captureDir) || !statSync(captureDir).isDirectory()) {
+            fail(`${label}.captures is missing: ${entry.captures}`);
+            continue;
+        }
+        const artifact = readJson(proofPath, `${label} artifact`);
+        if (!artifact) continue;
+        if (artifact.base !== LIVE_HOSTS[side]) fail(`${label} artifact base must be ${LIVE_HOSTS[side]}`);
+        if (String(artifact.repoHead || "").toLowerCase() !== commit
+            || String(artifact.expectedCommit || "").toLowerCase() !== commit) {
+            fail(`${label} artifact was not captured from the declared host commit`);
+        }
+        if (String(artifact.served?.commit || "").toLowerCase() !== commit) {
+            fail(`${label} artifact /version.json commit does not match summary.liveTerrainLock.measuredHostCommit`);
+        }
+        if (artifact.served?.version !== live.servedVersion) {
+            fail(`${label} artifact /version.json version does not match summary.liveTerrainLock.servedVersion`);
+        }
+        if (!Array.isArray(artifact.failures) || artifact.failures.length) {
+            fail(`${label} artifact has lock failures`);
+        }
+        if (JSON.stringify(artifact.thresholds) !== JSON.stringify(LOCK_THRESHOLDS)) {
+            fail(`${label} artifact thresholds are not the frozen 1.6/4.5/1.5 values`);
+        }
+        if (JSON.stringify(artifact.measurement) !== JSON.stringify(LOCK_MEASUREMENT)) {
+            fail(`${label} artifact measurement is not the dense fixed-norm cosine rule`);
+        }
+        if (!Array.isArray(artifact.pairs) || !Array.isArray(artifact.edgePan)) {
+            fail(`${label} artifact is missing pairs or edgePan`);
+            continue;
+        }
+        for (const profile of ["desktop", "phone"]) {
+            const detail = (artifact.profilesDetail || []).find(item => item.profile === profile);
+            if (!detail || detail.ok !== true || !Array.isArray(detail.pageErrors) || detail.pageErrors.length) {
+                fail(`${label} ${profile} profile is missing, failed or has page errors`);
+            }
+        }
+        const computed = lockAggregates(side, artifact, `summary.liveTerrainLock.${side}`);
+        if (!closeNumber(artifact.maxSameTierRelativeDriftCss, computed.maxSameTierRelativeDriftCss)) {
+            fail(`${label} artifact maxSameTierRelativeDriftCss does not match pair data`);
+        }
+        for (const key of [
+            "commit", "version", "generatedAt", "pairs", "edgePan",
+            "maxSameTierRelativeDriftCss", "maxCrossTierRelativeDriftCss",
+            "maxTerrainShiftAxisCss", "maxBuildingShiftAxisCss", "minBuildingScore",
+            "maxFlatTexturelessShare", "maxDarkCutoutShare", "maxFlatShareRise", "maxDarkShareRise",
+            "allEdgePanConditionsTrue", "midPanStopsOk", "outsideCanvasEdgeCount", "overlayTargetEdgeCount",
+        ]) {
+            const value = computed[key];
+            const actual = entry[key];
+            const same = typeof value === "number" && typeof actual === "number"
+                ? closeNumber(actual, value)
+                : JSON.stringify(actual) === JSON.stringify(value);
+            if (!same) fail(`${label}.${key} does not match the artifact`);
+        }
+        if (JSON.stringify(entry.phoneBuilding) !== JSON.stringify(computed.phoneBuilding)) {
+            fail(`${label}.phoneBuilding does not match the artifact phone building measurements`);
+        }
+        if (computed.pageErrors?.length) fail(`${label} recorded page errors`);
+    }
+    if (live.canonical?.commit && live.mirror?.commit
+        && String(live.canonical.commit).toLowerCase() !== String(live.mirror.commit).toLowerCase()) {
+        fail("summary.liveTerrainLock canonical and mirror commits do not match");
+    }
+    for (const side of ["canonical", "mirror"]) {
+        const match = live.hostVersionMatch?.[side];
+        const entry = live[side];
+        if (!match || match.host !== LIVE_HOSTS[side]
+            || String(match.commit || "").toLowerCase() !== commit
+            || match.version !== live.servedVersion
+            || match.equalsMeasuredHostCommit !== true
+            || String(entry?.commit || "").toLowerCase() !== commit
+            || entry?.version !== live.servedVersion) {
+            fail(`summary.liveTerrainLock.hostVersionMatch.${side} must record the host /version.json commit and version`);
+        }
+    }
+
+    const stability = live.stability;
+    const stabilityLabel = "summary.liveTerrainLock.stability";
+    if (!stability || typeof stability !== "object") {
+        fail(`${stabilityLabel} is missing`);
+    } else {
+        if (!/^[0-9a-f]{40}$/.test(String(stability.captureCommit || ""))) {
+            fail(`${stabilityLabel}.captureCommit must be a full commit hash`);
+        }
+        if (!/^artifacts\/player-session-final\/terrain-stability-[0-9a-f]{7,}\/$/.test(String(stability.dir || ""))) {
+            fail(`${stabilityLabel}.dir is not a committed stability capture directory`);
+        }
+        if (!/^artifacts\/player-session-final\/terrain-stability-[0-9a-f]{7,}\/terrain-stability\.json$/.test(String(stability.proof || ""))) {
+            fail(`${stabilityLabel}.proof is not a stability artifact path`);
+        }
+        if (String(stability.treeAssertion || "") !== "view.treeDraws > 0 at every zoom level") {
+            fail(`${stabilityLabel}.treeAssertion must keep the tree draw assertion at every zoom level`);
+        }
+        const dir = resolve(ROOT, String(stability.dir || ""));
+        const proofPath = resolve(ROOT, String(stability.proof || ""));
+        if (!existsSync(dir) || !statSync(dir).isDirectory()) {
+            fail(`${stabilityLabel}.dir is missing: ${stability.dir}`);
+        }
+        const stabilityArtifact = requireFile(proofPath, `${stabilityLabel}.proof`)
+            ? readJson(proofPath, `${stabilityLabel} artifact`) : null;
+        if (stabilityArtifact) {
+            if (!Array.isArray(stabilityArtifact.levels) || stabilityArtifact.levels.length !== 4) {
+                fail(`${stabilityLabel} must record four zoom levels`);
+            } else {
+                for (const level of stabilityArtifact.levels) {
+                    if (!(Number(level.treeDraws) > 0)) {
+                        fail(`${stabilityLabel} level ${level.level} has no tree draws`);
+                    }
+                    if (!(Number.isFinite(Number(level.level)) && Number.isFinite(Number(level.zoom))
+                        && Number.isFinite(Number(level.cacheMisses)))) {
+                        fail(`${stabilityLabel} level ${level.level} is missing measured numbers`);
+                    }
+                }
+                if (JSON.stringify(stabilityArtifact.levels.map(level => level.treeDraws))
+                    !== JSON.stringify(stability.levels?.map(level => level.treeDraws))) {
+                    fail(`${stabilityLabel}.levels tree draws do not match the artifact`);
+                }
+            }
+            if (!closeNumber(stability.pan?.beforeMisses, stabilityArtifact.pan?.beforeMisses)
+                || !closeNumber(stability.pan?.duringMisses, stabilityArtifact.pan?.duringMisses)
+                || !closeNumber(stability.pan?.afterMisses, stabilityArtifact.pan?.afterMisses)) {
+                fail(`${stabilityLabel}.pan does not match the artifact`);
+            }
+            for (let level = 1; level <= 4; level++) {
+                requireFile(resolve(dir, `terrain-stability-level-${level}.png`), `${stabilityLabel} level ${level} capture`);
+            }
+        }
     }
 }
 
 const summary = readJson(SUMMARY, "evidence summary");
 if (summary) {
-    for (const key of ["runtimeCommit", "measuredAppCommit", "evidenceCommit"]) {
-        if (!/^[0-9a-f]{7,40}$/i.test(String(summary[key] || ""))) fail(`summary.${key} must be a commit hash`);
+    for (const key of ["runtimeCodeCommit", "measuredHostCommit", "measuredAppCommit", "evidenceCommit"]) {
+        if (!/^[0-9a-f]{40}$/i.test(String(summary[key] || ""))) fail(`summary.${key} must be a full commit hash`);
     }
     if (summary.sameRuntime !== true) fail("summary.sameRuntime must be true");
     if (!Array.isArray(summary.runs) || summary.runs.length === 0) fail("summary.runs must be a non-empty array");
 
-    // The live terrain proof is a first-class index entry. It must exist, name
-    // real artifacts for both hosts and match the commit/version the proofs
-    // recorded; an old capture directory cannot silently satisfy it.
-    validateLiveTerrainProof(summary);
+    // The live terrain lock proof is the active host index entry. The old
+    // sharpness entry is historical and checked under its own explicit block,
+    // so old capture commits cannot conflict with the served host commit.
+    validateLiveTerrainLock(summary);
+    validateHistoricalLiveSharpness(summary);
 
     // The audit record must point at the same tree as the generated spec audit.
     // Without this guard the proof register and the audit can drift apart while
@@ -429,6 +865,17 @@ if (summary) {
             if (JSON.stringify(actual) !== JSON.stringify(expected)) fail(`${label} summary purchase.${key} does not match purchase.json`);
         }
     }
+}
+
+// Focused controls prove the shared alignment rule still rejects a real
+// ~3 px building-layer slip while resolving the historical sparse-mask false
+// shift to zero drift. verify:evidence fails if either control regresses.
+const synthetic = await runTerrainLockSyntheticChecks();
+if (!synthetic.sparseMask.resolvedZeroDrift) {
+    fail(`summary.liveTerrainLock sparse-mask synthetic did not resolve to zero drift: ${JSON.stringify(synthetic.sparseMask)}`);
+}
+if (!synthetic.realBuildingSlip.measuredSlip || !synthetic.realBuildingSlip.rejected) {
+    fail(`summary.liveTerrainLock synthetic 3 px building slip was not measured and rejected: ${JSON.stringify(synthetic.realBuildingSlip)}`);
 }
 
 // Every file citation in the proof register must resolve from the repo root.

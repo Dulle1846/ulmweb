@@ -218,68 +218,161 @@ test("a summary phase order that disagrees with the marks fails", () => {
     }, /summary phaseOrder does not match/);
 });
 
-test("a missing live terrain proof entry fails", () => {
+test("a missing historical live sharpness entry fails", () => {
     check(root => {
         const file = resolve(root, "artifacts/player-session-final/summary.json");
-        editJson(file, data => { delete data.liveTerrainProof; });
-    }, /summary\.liveTerrainProof is missing/);
+        editJson(file, data => { delete data.historicalProofs.liveTerrainSharpness; });
+    }, /summary\.historicalProofs\.liveTerrainSharpness is missing/);
 });
 
-test("a stale live terrain proof commit fails", () => {
+test("a stale historical live sharpness commit fails", () => {
     check(root => {
         const file = resolve(root, "artifacts/player-session-final/summary.json");
         editJson(file, data => {
-            data.liveTerrainProof.measuredHostCommit = "7e9a98ff45665d43752836c80fca26980790e14f";
-            data.liveTerrainProof.runtimeCommit = "7e9a98ff45665d43752836c80fca26980790e14f";
+            data.historicalProofs.liveTerrainSharpness.capturedCommit = "7e9a98ff45665d43752836c80fca26980790e14f";
         });
-    }, /summary\.liveTerrainProof\.measuredHostCommit names a stale live proof commit/);
+    }, /summary\.historicalProofs\.liveTerrainSharpness\.capturedCommit names a stale live proof commit/);
 });
 
-test("a live terrain proof whose recorded commit differs from the index fails", () => {
+test("a historical sharpness proof whose recorded commit differs from the index fails", () => {
     check(root => {
         const file = resolve(root, "artifacts/player-session-final/summary.json");
         const summary = JSON.parse(readFileSync(file, "utf8"));
-        const name = summary.liveTerrainProof.canonical.captures
+        const name = summary.historicalProofs.liveTerrainSharpness.canonical.captures
             .replace(/^artifacts\/player-session-final\//, "").replace(/\/$/, "");
         const dir = materialize(root, name);
         editJson(resolve(dir, "proof.json"), proof => { proof.commit = "0".repeat(40); });
-    }, /liveTerrainProof\.canonical proof commit 0+ does not match the index commit/);
+    }, /historicalProofs\.liveTerrainSharpness\.canonical proof commit 0+ does not match the index commit/);
 });
 
-test("a missing live terrain proof artifact fails", () => {
+test("a missing historical sharpness proof artifact fails", () => {
     check(root => {
         const file = resolve(root, "artifacts/player-session-final/summary.json");
         const summary = JSON.parse(readFileSync(file, "utf8"));
-        const name = summary.liveTerrainProof.canonical.captures
+        const name = summary.historicalProofs.liveTerrainSharpness.canonical.captures
             .replace(/^artifacts\/player-session-final\//, "").replace(/\/$/, "");
         const dir = materialize(root, name);
         unlinkSync(resolve(dir, "proof.json"));
-    }, /liveTerrainProof\.canonical\.proof is missing/);
+    }, /historicalProofs\.liveTerrainSharpness\.canonical\.proof is missing/);
 });
 
-test("a skipped close reef/ice capture fails the live terrain index", () => {
+test("a skipped close reef/ice capture fails the historical sharpness index", () => {
     check(root => {
         const file = resolve(root, "artifacts/player-session-final/summary.json");
         const summary = JSON.parse(readFileSync(file, "utf8"));
-        const name = summary.liveTerrainProof.canonical.captures
+        const name = summary.historicalProofs.liveTerrainSharpness.canonical.captures
             .replace(/^artifacts\/player-session-final\//, "").replace(/\/$/, "");
         const dir = materialize(root, name);
         editJson(resolve(dir, "proof.json"), proof => {
             proof.coastal.closeReefIceCapture = null;
             proof.coastal.closeReefIceDetailPixels = null;
         });
-    }, /liveTerrainProof\.canonical\.desktop close reef\/ice capture is missing or was skipped/);
+    }, /historicalProofs\.liveTerrainSharpness\.canonical\.desktop close reef\/ice capture is missing or was skipped/);
 });
 
-test("a missing close reef/ice still fails the live terrain index", () => {
+test("a missing close reef/ice still fails the historical sharpness index", () => {
     check(root => {
         const file = resolve(root, "artifacts/player-session-final/summary.json");
         const summary = JSON.parse(readFileSync(file, "utf8"));
-        const name = summary.liveTerrainProof.mirror.captures
+        const name = summary.historicalProofs.liveTerrainSharpness.mirror.captures
             .replace(/^artifacts\/player-session-final\//, "").replace(/\/$/, "");
         const dir = materialize(root, name);
-        unlinkSync(resolve(dir, summary.liveTerrainProof.mirror.close.phone.file));
-    }, /liveTerrainProof\.mirror\.phone close reef\/ice still is missing/);
+        unlinkSync(resolve(dir, summary.historicalProofs.liveTerrainSharpness.mirror.close.phone.file));
+    }, /historicalProofs\.liveTerrainSharpness\.mirror\.phone close reef\/ice still is missing/);
+});
+
+function lockCaptureName(root, side = "canonical") {
+    const summary = JSON.parse(readFileSync(resolve(root, "artifacts/player-session-final/summary.json"), "utf8"));
+    return summary.liveTerrainLock[side].captures.replace(/^artifacts\/player-session-final\//, "").replace(/\/$/, "");
+}
+
+test("a missing liveTerrainLock block fails", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        editJson(file, data => { delete data.liveTerrainLock; });
+    }, /summary\.liveTerrainLock is missing/);
+});
+
+test("a short or duplicate liveTerrainLock runtimeCodeCommit fails", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        editJson(file, data => { data.liveTerrainLock.runtimeCodeCommit = "d165b3e4"; });
+    }, /liveTerrainLock\.runtimeCodeCommit must not use a short or duplicate hash/);
+});
+
+test("changed liveTerrainLock thresholds fail", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        editJson(file, data => { data.liveTerrainLock.thresholds.driftMaxCss = 1.7; });
+    }, /liveTerrainLock\.thresholds are not the frozen 1\.6\/4\.5\/1\.5 values/);
+});
+
+test("a stale liveTerrainLock host commit fails", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        editJson(file, data => {
+            data.measuredHostCommit = "7e9a98ff45665d43752836c80fca26980790e14f";
+            data.liveTerrainLock.measuredHostCommit = "7e9a98ff45665d43752836c80fca26980790e14f";
+        });
+    }, /liveTerrainLock\.measuredHostCommit names a stale live proof commit/);
+});
+
+test("a liveTerrainLock canonical commit that disagrees with the artifact fails", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        editJson(file, data => { data.liveTerrainLock.canonical.commit = "0".repeat(40); });
+    }, /liveTerrainLock\.canonical\.commit does not match summary\.liveTerrainLock\.measuredHostCommit/);
+});
+
+test("a liveTerrainLock artifact with fewer pairs fails", () => {
+    check(root => {
+        const dir = materialize(root, lockCaptureName(root));
+        editJson(resolve(dir, "terrain-entity-lock.json"), data => { data.pairs.pop(); });
+    }, /must have 54 pairs/);
+});
+
+test("a liveTerrainLock artifact with fewer edge-pan cases fails", () => {
+    check(root => {
+        const dir = materialize(root, lockCaptureName(root));
+        editJson(resolve(dir, "terrain-entity-lock.json"), data => { data.edgePan.pop(); });
+    }, /must have 14 edge-pan cases/);
+});
+
+test("a skipped phone zoom-in building shift fails", () => {
+    check(root => {
+        const dir = materialize(root, lockCaptureName(root));
+        editJson(resolve(dir, "terrain-entity-lock.json"), data => {
+            const pair = data.pairs.find(item => item.from.startsWith("phone-") && item.phase === "city-zoom-in-preset4");
+            assert.ok(pair, "phone zoom-in pair must exist");
+            pair.building = null;
+            pair.buildingZero = null;
+            pair.relativeDrift = null;
+            pair.buildingShareB = 0;
+        });
+    }, /phone city-zoom-in-preset4 building drift was not measured/);
+});
+
+test("a synthetic 3 px building-layer slip in the stored artifact fails", () => {
+    check(root => {
+        const dir = materialize(root, lockCaptureName(root));
+        editJson(resolve(dir, "terrain-entity-lock.json"), data => {
+            const pair = data.pairs.find(item => item.from.startsWith("phone-") && item.phase === "city-interior-drag-during");
+            assert.ok(pair && pair.building, "phone interior drag pair must carry a measured building shift");
+            pair.building.x = 3;
+            pair.building.y = 0;
+            pair.relativeDrift = 3;
+        });
+    }, /(building shift 3,0 px exceeds 1\.6 CSS px|relative drift 3 px exceeds 1\.6 CSS px)/);
+});
+
+test("a missing stability capture file fails", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        const summary = JSON.parse(readFileSync(file, "utf8"));
+        const name = summary.liveTerrainLock.stability.dir.replace(/^artifacts\/player-session-final\//, "").replace(/\/$/, "");
+        const dir = materialize(root, name);
+        unlinkSync(resolve(dir, "terrain-stability-level-2.png"));
+    }, /stability level 2 capture is missing/);
 });
 
 test("a docs citation to a missing file fails", () => {

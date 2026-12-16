@@ -1365,3 +1365,128 @@ run `49749864662` (first attempt), Deploy Kings & Cards after green tests run
 lock captures ran on `9388ff1e`; this evidence commit adds only docs and
 artifacts and has the same shipped runtime tree. The final report must confirm
 that both hosts serve this evidence commit after deployment.
+
+### Dense fixed-norm live lock proof and strict evidence guard, December 16, 2026 (capture commit `1ec70be2`)
+
+The terrain/building pixel lock now uses one shared measurement module,
+`game/tests/browser/terrain-lock-measure.mjs`, for the browser proof, the
+evidence gate and focused synthetic controls. Both layers use one dense CSS
+pixel sample grid (`sampleStepCss: 1`) and one alignment score:
+`overlap / sqrt(fixed before-mask norm * after-mask count)`. The before-mask
+norm is counted once at zero shift. Counting it again per candidate shift let a
+sparse building mask change its own denominator with sampling phase and prefer
+a false 3 px shift. Both layer selection and acceptance use this score; equal
+scores prefer the smaller shift, and cross-tier preset-zoom terrain plateaus
+still use the centroid of near-best shifts under the same score. Every
+threshold and budget is unchanged: same-tier drift `1.6` CSS px, cross-tier
+drift `4.5` CSS px, terrain shift `1.5` CSS px, cross-tier shift limit `2.5`
+CSS px, building score floors `0.18` same-tier and `0.12` cross-tier, building
+share floor `0.4%`, dark ground `4.5%` / `3.5` points rise, flat tile `42%` /
+`12` points rise. The stability tree assertion `view.treeDraws > 0` at every
+zoom level is unchanged.
+
+The synthetic controls prove the rule still catches real regressions. The
+legacy sparse-mask frame picks shift `3,0` with overlap `202`; the fixed-norm
+rule picks `0,0`, reports `0` relative drift and passes acceptance. A real
+3 CSS px building-layer slip measures building shift `3,0`, terrain shift
+`0,0` and relative drift `3`, and the unchanged acceptance rules reject both
+the building shift and relative drift. The proof's event drain now waits past
+the shipped 1.4 s notice interval only after closing a card, and the neutral
+map click that clears HUD focus is documented in `clearHudFocus` without
+changing its timing. These proof-only changes are commit `1ec70be2`; no
+shipped game code changed after the health-history runtime fix in `d165b3e4`.
+
+`game/scripts/verify-evidence-index.mjs` now validates `liveTerrainLock`:
+artifact paths, full commit equality with repo HEAD (the capture commit may
+only be an ancestor whose descendant changes evidence, docs or this gate and
+its negative-fixture test, never runtime code), exact frozen thresholds and
+measurement rule, 54 pairs and 14 edge-pan cases per host, desktop/phone
+profile settings, zero failures and page errors, recomputed per-pair
+acceptance and maxima, real non-skipped phone building numbers, stability
+files and tree draws, host `/version.json` commit/version match, and both
+shared synthetic controls. Its negative fixtures grow from 25 to 35 tests and
+all 35 pass, including missing block, short duplicate hash, changed threshold,
+stale commit, wrong canonical commit, fewer pairs, fewer edge cases, skipped
+phone zoom-in building shift, a stored 3 px building slip, and a missing
+stability capture. The summary metadata is unambiguous: top-level
+`runtimeCodeCommit` is the full `d165b3e4...` shipped-runtime hash,
+`measuredHostCommit` is the full `1ec70be2...` capture commit, the six-run
+low-end proof index keeps `measuredAppCommit`, the audit record keeps
+`evidenceCommit`/`auditRecordCommit`, the old sharpness capture moves to
+`historicalProofs.liveTerrainSharpness` with `capturedCommit` `6d10dbea...`,
+and duplicate `runtimeCommit` / short `liveTerrainLock.runtimeCodeCommit`
+fields are removed.
+
+The fresh live captures were taken on deployed commit
+`1ec70be2eeab30b53013896b207347f39c3fd43e` while both
+https://kings-and-cards.pages.dev/ and https://dulle1846.github.io/ulmweb/
+served `/version.json` commit `1ec70be2eeab30b53013896b207347f39c3fd43e`
+version `3.119.7`; the summary records this in
+`liveTerrainLock.hostVersionMatch` and each host artifact records the same
+`/version.json`. Each host ran the desktop 1440x900 DPR 1 profile and the
+600x900 DPR 2 phone profile at 4x CPU throttle: **27 pairs per profile**,
+**54 pairs** total and **14 edge-pan cases** (7 per profile), with **0
+failures** and **0 page errors**. Canonical desktop/phone durations were
+**295.1 s / 496.4 s**; mirror durations were **294.8 s / 491.0 s**.
+
+- Same-tier relative drift was at most **1 CSS px** on both hosts (the exact
+  limit, not a diagonal 1.414 reading): `desktop-wide-keyzoom-settled` terrain
+  `-1,0` vs building `0,0` on both hosts, canonical
+  `phone-wide-drag-during` terrain `1,0` vs building `0,0`, and mirror
+  `phone-city-drag-during` terrain `0,0` vs building `1,0`. Cross-tier relative
+  drift was **1.90 CSS px** canonical and **1.93 CSS px** mirror, inside `4.5`.
+- Same-tier terrain and building shifts were at most **1 CSS px** on each axis.
+  Cross-tier phone zoom-out terrain shift reached **1.85 CSS px** canonical
+  and **1.83 CSS px** mirror, inside `2.5`; building shift was at most
+  **1 CSS px**. The lowest building score was **0.1982** canonical and
+  **0.2050** mirror on the phone zoom-in tier crossing, above the cross-tier
+  floor `0.12`; the lowest same-tier building score was **0.3346 / 0.3309**.
+- Phone zoom-in preset `4` measured building shift **1,0** with score
+  **0.1982**, share **0.4417**, terrain shift **0.56,0** and relative drift
+  **0.440 CSS px** on canonical, and building shift **0,0** with score
+  **0.2050**, share **0.4426**, terrain shift **0.48,0.09** and relative
+  drift **0.488 CSS px** on mirror. The following interior drag measured
+  **0,0** building shift, score **0.8945 / 0.8950**, share **0.4815 /
+  0.4813** and **0** relative drift. The settled frame measured score
+  **0.9277 / 0.9287**, share **0.5217 / 0.5219** and **0** relative drift.
+- Flat textureless share stayed at or below **29.0%** canonical and **28.0%**
+  mirror, with a rise of at most **4.9** and **5.1** percentage points. Dark
+  cut-out share stayed at or below **0.145%** canonical and **0.138%** mirror,
+  with a rise below **0.003** points.
+- All **14** edge-pan cases on each host had `mapPanningDuring: true`,
+  `mapPanningAfter: false` and `cameraStaticAfterStop: true`. Nine of the
+  fourteen points per host were outside the canvas and all fourteen targeted
+  existing overlay chrome. The horizontal, vertical, diagonal-corner,
+  viewport-edge-over-overlay and mid-pan-stop cases all passed; the diagonal
+  corner normalised to **296.98 CSS px/s** per axis on both profiles and hosts,
+  inside the **341.53** limit, with total **420 CSS px/s** (canonical phone
+  **196.1 CSS px/s**). Both mid-pan help-sheet stops per host reported
+  `openedMidPan: true`, `closedAfterStop: true`, `panningBeforeStop: true` and
+  a static camera after the stop.
+
+The terrain stability capture on the same product runtime (capture commit
+`9495147b`, seed `20261108`, 1000x700 viewport) passed the unchanged tree
+assertion at every zoom level: tree draws **625 / 739 / 560 / 104** and cache
+misses **2 / 3 / 4 / 5** for levels 1 through 4. Pan cache misses were **6
+before / 6 during / 7 after**. Software-rendering peak draw times **211.2 /
+24.7 / 17.3 / 20.1 ms** are diagnostic, not device FPS claims.
+
+Capture directories:
+
+- `artifacts/player-session-final/terrain-entity-lock-live-canonical-1ec70be2/`
+- `artifacts/player-session-final/terrain-entity-lock-live-mirror-1ec70be2/`
+- `artifacts/player-session-final/terrain-stability-9495147b/`
+
+`artifacts/player-session-final/summary.json` records `measuredHostCommit`
+`1ec70be2...`, the exact thresholds and measurement rule, both host matches,
+per-host maxima, edge-pan results, phone building measurements and the
+unchanged stability numbers above. Push CI run `49768336955`, Game Browser E2E
+run `49768337906` (including the 12-minute terrain/building pixel-lock step),
+Deploy Kings & Cards after green tests run `49768337640` and GitHub Pages
+mirror run `49773011838` all passed on `1ec70be2`; both hosts served
+`1ec70be2` when the live lock runs started and finished. The captures ran on
+`1ec70be2`; this evidence commit adds only the captures, this section, the
+summary metadata tidy, the stricter gate and its tests, and changes no shipped
+runtime code, so its runtime tree is identical to the capture commit both
+hosts served. After its deployment, both hosts must report `/version.json`
+commit equal to this evidence commit, which is the repository HEAD.
