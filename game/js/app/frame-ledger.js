@@ -75,8 +75,11 @@ export function recordFrame(timestamp, metric) {
     frameCount += 1;
 }
 
-// Convert a stopped ledger snapshot into plain rows for diagnostics. This runs
-// only when a proof or panel asks for it, never once per frame.
+// Convert a stopped ledger snapshot into plain rows for diagnostics. Proofs
+// read the same Float64Array columns the game loop writes, including the live
+// tick, zoom and presented/rendered gaps. The caller can pass the snapshot from
+// stopFrameLedger() or read the current buffer after a stop. This runs only when
+// a proof or panel asks for it, never once per frame.
 export function frameLedgerRows(snapshot = null) {
     const source = snapshot || { count: frameCount, stride: FRAME_STRIDE, samples: frames };
     const samples = source.samples;

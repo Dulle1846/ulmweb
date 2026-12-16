@@ -380,7 +380,6 @@ try {
             terrainBuildMs: summarize(frames, "terrainBuildMs"),
             rebuild: build,
             steady: {
-                tickStable: frames.length > 0 && frames.every(frame => Number(frame.tick) === steady.startTick),
                 cacheMisses: steady.cacheMisses,
                 groundCacheMisses: steady.groundCacheMisses,
                 groundCacheHits: steady.groundCacheHits,
