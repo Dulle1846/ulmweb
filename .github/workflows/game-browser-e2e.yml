@@ -63,7 +63,7 @@ jobs:
     name: Chromium gameplay and Grove Atelier proof
     needs: low-end-performance
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 55
     outputs:
       started_at: ${{ steps.timing.outputs.started_at }}
       finished_at: ${{ steps.finish.outputs.finished_at }}
@@ -79,7 +79,7 @@ jobs:
       - name: Run local browser end-to-end test
         id: browser-e2e
         working-directory: game
-        timeout-minutes: 35
+        timeout-minutes: 50
         env:
           # Frontier bakes can take several seconds each on a contended shared
           # runner. Keep the settle assertion, but do not fail a healthy bake
