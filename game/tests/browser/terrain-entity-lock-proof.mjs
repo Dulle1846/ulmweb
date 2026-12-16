@@ -549,7 +549,17 @@ async function analyzePair(page, before, after, phase, options = {}) {
                     const entry = { x: kx, y: ky, score, overlap, countA, countB };
                     grid.push(entry);
                     if (kx === 0 && ky === 0) zero = entry;
-                    if (!best || score > best.score) best = entry;
+                    // Building masks are sparse, so the sampled count of A
+                    // building pixels changes with the shift phase. The cosine
+                    // score divides by that changing count and can prefer a
+                    // 3 px shift with fewer overlapping building pixels. Pick
+                    // the building shift by raw overlap; countB is constant,
+                    // so this maximises matched building pixels. Keep the
+                    // existing score formula and thresholds for the checks.
+                    const betterBuilding = which === "building" && Boolean(best)
+                        && (entry.overlap > best.overlap
+                            || (entry.overlap === best.overlap && score > best.score));
+                    if (!best || betterBuilding || (which !== "building" && score > best.score)) best = entry;
                 }
             }
             // A zoom preset that crosses an artwork tier has a wide plateau
