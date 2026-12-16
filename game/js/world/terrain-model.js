@@ -82,7 +82,7 @@ export function clamp(value, min, max) {
 }
 
 export function smoothstep(edge0, edge1, x) {
-    const t = clamp((x - edge0) / (edge1 - edge0 || 1e-6), 0, 1);
+    const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0 || 1e-6)));
     return t * t * (3 - 2 * t);
 }
 
@@ -806,6 +806,53 @@ function hash2(px, py) {
     return ((value ^ (value >>> 12)) >>> 0) / 0x100000000;
 }
 
+// The bake evaluates six trigonometric micro-relief terms for every terrain
+// pixel. Their arguments split into an x part and a y part, so a small table
+// of sin/cos pairs at integer coordinates replaces the per-pixel trig calls
+// with the exact angle-sum identities. Coordinates outside the table (very
+// large or negative live-chunk coordinates) keep the direct calls.
+const RELIEF_TRIG_LIMIT = 768;
+const RELIEF_TRIG = (() => {
+    const axes = [
+        [0.031, 0, 0.017, 0],       // sin(px*.031 + py*.017)
+        [0.013, 0, -0.041, 1.7],    // sin(px*.013 - py*.041 + 1.7)
+        [0.09, 0, 0.023, 0],        // sin(px*.09 + py*.023)
+        [-0.019, 0, 0.12, 0],       // cos(py*.12 - px*.019)
+        [0.37, 0, -0.29, 0],        // sin(px*.37 - py*.29)
+        [0.21, 0, 0.43, 0]          // cos(px*.21 + py*.43)
+    ];
+    return axes.map(([cx, ox, cy, oy]) => {
+        const x = new Float64Array(RELIEF_TRIG_LIMIT * 2);
+        const y = new Float64Array(RELIEF_TRIG_LIMIT * 2);
+        for (let i = 0; i < RELIEF_TRIG_LIMIT; i++) {
+            const ax = i * cx + ox, ay = i * cy + oy;
+            x[i * 2] = Math.sin(ax); x[i * 2 + 1] = Math.cos(ax);
+            y[i * 2] = Math.sin(ay); y[i * 2 + 1] = Math.cos(ay);
+        }
+        return [x, y];
+    });
+})();
+
+const RELIEF_TRIG_SCRATCH = new Float64Array(6);
+function sampleReliefTrig(px, py) {
+    if (px < 0 || py < 0 || px >= RELIEF_TRIG_LIMIT || py >= RELIEF_TRIG_LIMIT
+        || (px | 0) !== px || (py | 0) !== py) return false;
+    const ix = px * 2, iy = py * 2;
+    const x1 = RELIEF_TRIG[0][0], y1 = RELIEF_TRIG[0][1];
+    const x2 = RELIEF_TRIG[1][0], y2 = RELIEF_TRIG[1][1];
+    const x3 = RELIEF_TRIG[2][0], y3 = RELIEF_TRIG[2][1];
+    const x4 = RELIEF_TRIG[3][0], y4 = RELIEF_TRIG[3][1];
+    const x5 = RELIEF_TRIG[4][0], y5 = RELIEF_TRIG[4][1];
+    const x6 = RELIEF_TRIG[5][0], y6 = RELIEF_TRIG[5][1];
+    RELIEF_TRIG_SCRATCH[0] = x1[ix] * y1[iy + 1] + x1[ix + 1] * y1[iy];
+    RELIEF_TRIG_SCRATCH[1] = x2[ix] * y2[iy + 1] + x2[ix + 1] * y2[iy];
+    RELIEF_TRIG_SCRATCH[2] = x3[ix] * y3[iy + 1] + x3[ix + 1] * y3[iy];
+    RELIEF_TRIG_SCRATCH[3] = y4[iy + 1] * x4[ix + 1] - y4[iy] * x4[ix];
+    RELIEF_TRIG_SCRATCH[4] = x5[ix] * y5[iy + 1] + x5[ix + 1] * y5[iy];
+    RELIEF_TRIG_SCRATCH[5] = x6[ix + 1] * y6[iy + 1] - x6[ix] * y6[iy];
+    return true;
+}
+
 // One continuous colour field instead of hard biome bands: every transition
 // is a smooth blend, which is what makes the landscape read as natural.
 export function terrainColor(height, moisture, temperature, px, py, climate, sea, shade = 0, seed = 1, out = null) {
@@ -943,9 +990,16 @@ export function terrainColor(height, moisture, temperature, px, py, climate, sea
     }
 
     // Layered micro-relief: broad pasture patches, fine mottling and grain.
-    const pasture = Math.sin(px * 0.031 + py * 0.017) * 0.5 + Math.sin(px * 0.013 - py * 0.041 + 1.7) * 0.5;
-    const mottle = Math.sin(px * 0.09 + py * 0.023) * 3.1 + Math.cos(py * 0.12 - px * 0.019) * 2.5;
-    const grain = Math.sin(px * 0.37 - py * 0.29) * 1.3 + Math.cos(px * 0.21 + py * 0.43) * 1.1;
+    let pasture, mottle, grain;
+    if (sampleReliefTrig(px, py)) {
+        pasture = RELIEF_TRIG_SCRATCH[0] * 0.5 + RELIEF_TRIG_SCRATCH[1] * 0.5;
+        mottle = RELIEF_TRIG_SCRATCH[2] * 3.1 + RELIEF_TRIG_SCRATCH[3] * 2.5;
+        grain = RELIEF_TRIG_SCRATCH[4] * 1.3 + RELIEF_TRIG_SCRATCH[5] * 1.1;
+    } else {
+        pasture = Math.sin(px * 0.031 + py * 0.017) * 0.5 + Math.sin(px * 0.013 - py * 0.041 + 1.7) * 0.5;
+        mottle = Math.sin(px * 0.09 + py * 0.023) * 3.1 + Math.cos(py * 0.12 - px * 0.019) * 2.5;
+        grain = Math.sin(px * 0.37 - py * 0.29) * 1.3 + Math.cos(px * 0.21 + py * 0.43) * 1.1;
+    }
     t = Math.max(0, pasture) * 0.12;
     r = r + (P.meadow[0] - r) * t;
     g = g + (P.meadow[1] - g) * t;

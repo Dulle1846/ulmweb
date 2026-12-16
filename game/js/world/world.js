@@ -236,8 +236,23 @@ export function prerenderTerrain() {
         const mapHeight = map?.height || 1;
         const mapIds = map?.ids || null;
         const pixelColor = new Float64Array(3);
+        // Column mapping depends only on px, so resolve it once per bake column
+        // instead of once per pixel. Row mapping is resolved once per row.
+        const colX0 = new Int32Array(pixW), colX1 = new Int32Array(pixW), colFx = new Float64Array(pixW);
+        for (let px = 0; px < pixW; px++) {
+            const mx = (px / resolution) / stride - 0.5;
+            const x0 = Math.max(0, Math.min(mapWidth - 1, Math.floor(mx)));
+            colX0[px] = x0;
+            colX1[px] = Math.min(mapWidth - 1, x0 + 1);
+            colFx[px] = mapWidth > 1 ? Math.max(0, Math.min(1, mx - x0)) : 0;
+        }
 
         for (let py = 0; py < pixH; py++) {
+            const my = (py / resolution) / stride - 0.5;
+            const y0 = Math.max(0, Math.min(mapHeight - 1, Math.floor(my)));
+            const y1 = Math.min(mapHeight - 1, y0 + 1);
+            const fy = mapHeight > 1 ? Math.max(0, Math.min(1, my - y0)) : 0;
+            const row0 = y0 * mapWidth, row1 = y1 * mapWidth;
             for (let px = 0; px < pixW; px++) {
                 const idx = py * pixW + px;
                 const h = heights[idx];
@@ -262,49 +277,49 @@ export function prerenderTerrain() {
                 // Sample the coarse identity field with bilinear weights. The
                 // four-tile source cells become gradients instead of four-tile
                 // colour blocks, so a biome edge is organic in the bake itself.
-                const mx = (px / resolution) / stride - 0.5;
-                const my = (py / resolution) / stride - 0.5;
-                const x0 = Math.max(0, Math.min(mapWidth - 1, Math.floor(mx)));
-                const y0 = Math.max(0, Math.min(mapHeight - 1, Math.floor(my)));
-                const x1 = Math.min(mapWidth - 1, x0 + 1);
-                const y1 = Math.min(mapHeight - 1, y0 + 1);
-                const fx = mapWidth > 1 ? Math.max(0, Math.min(1, mx - x0)) : 0;
-                const fy = mapHeight > 1 ? Math.max(0, Math.min(1, my - y0)) : 0;
-                const row0 = y0 * mapWidth, row1 = y1 * mapWidth;
+                const x0 = colX0[px], x1 = colX1[px], fx = colFx[px];
                 const i00 = mapIds?.[row0 + x0] || 0;
                 const i10 = mapIds?.[row0 + x1] || i00;
                 const i01 = mapIds?.[row1 + x0] || i00;
                 const i11 = mapIds?.[row1 + x1] || i01;
                 const w00 = (1 - fx) * (1 - fy), w10 = fx * (1 - fy);
                 const w01 = (1 - fx) * fy, w11 = fx * fy;
-                const t00 = BIOME_TINT_COLORS[i00] || BIOME_TINT_COLORS[0];
-                const t10 = BIOME_TINT_COLORS[i10] || t00;
-                const t01 = BIOME_TINT_COLORS[i01] || t00;
-                const t11 = BIOME_TINT_COLORS[i11] || t01;
                 const water = h < sea;
-                const w00c = BIOME_WATER_TINT_COLORS[i00] || BIOME_WATER_TINT_COLORS[0];
-                const w10c = BIOME_WATER_TINT_COLORS[i10] || w00c;
-                const w01c = BIOME_WATER_TINT_COLORS[i01] || w00c;
-                const w11c = BIOME_WATER_TINT_COLORS[i11] || w01c;
-                const tintR = t00[0] * w00 + t10[0] * w10 + t01[0] * w01 + t11[0] * w11;
-                const tintG = t00[1] * w00 + t10[1] * w10 + t01[1] * w01 + t11[1] * w11;
-                const tintB = t00[2] * w00 + t10[2] * w10 + t01[2] * w01 + t11[2] * w11;
-                const waterR = w00c[0] * w00 + w10c[0] * w10 + w01c[0] * w01 + w11c[0] * w11;
-                const waterG = w00c[1] * w00 + w10c[1] * w10 + w01c[1] * w01 + w11c[1] * w11;
-                const waterB = w00c[2] * w00 + w10c[2] * w10 + w01c[2] * w01 + w11c[2] * w11;
-                const wash = water ? 0.11 : 0.155;
+                let washR, washG, washB, wash;
+                if (water) {
+                    const w00c = BIOME_WATER_TINT_COLORS[i00] || BIOME_WATER_TINT_COLORS[0];
+                    const w10c = BIOME_WATER_TINT_COLORS[i10] || w00c;
+                    const w01c = BIOME_WATER_TINT_COLORS[i01] || w00c;
+                    const w11c = BIOME_WATER_TINT_COLORS[i11] || w01c;
+                    washR = w00c[0] * w00 + w10c[0] * w10 + w01c[0] * w01 + w11c[0] * w11;
+                    washG = w00c[1] * w00 + w10c[1] * w10 + w01c[1] * w01 + w11c[1] * w11;
+                    washB = w00c[2] * w00 + w10c[2] * w10 + w01c[2] * w01 + w11c[2] * w11;
+                    wash = 0.11;
+                } else {
+                    const t00 = BIOME_TINT_COLORS[i00] || BIOME_TINT_COLORS[0];
+                    const t10 = BIOME_TINT_COLORS[i10] || t00;
+                    const t01 = BIOME_TINT_COLORS[i01] || t00;
+                    const t11 = BIOME_TINT_COLORS[i11] || t01;
+                    washR = t00[0] * w00 + t10[0] * w10 + t01[0] * w01 + t11[0] * w11;
+                    washG = t00[1] * w00 + t10[1] * w10 + t01[1] * w01 + t11[1] * w11;
+                    washB = t00[2] * w00 + t10[2] * w10 + t01[2] * w01 + t11[2] * w11;
+                    wash = 0.155;
+                }
                 // A per-biome grain gives sand, scree, peat and leaf litter a
                 // surface instead of a flat fill. The hash is integer-only and
                 // deterministic; it costs no noise texture allocation.
                 let grainHash = Math.imul(px + 1, 374761393) ^ Math.imul(py + 1, 668265263) ^ worldSeed;
                 grainHash = Math.imul(grainHash ^ (grainHash >>> 13), 1274126177);
                 const noise = ((grainHash ^ (grainHash >>> 16)) >>> 0) / 4294967295 - 0.5;
-                const nearest = mapIds?.[Math.max(0, Math.min(mapHeight - 1, Math.round(my))) * mapWidth
-                    + Math.max(0, Math.min(mapWidth - 1, Math.round(mx)))] || 0;
+                // The nearest map cell is one of the four bilinear cells; pick
+                // it from the same weights instead of rounding and looking it up again.
+                const nearest = fy >= 0.5
+                    ? (fx >= 0.5 ? i11 : i01)
+                    : (fx >= 0.5 ? i10 : i00);
                 const grain = noise * (water ? 0.012 : (BIOME_GROUND_GRAIN[BIOME_MAP_ORDER[nearest]] || 0.04)) * 170;
-                const r = color[0] * (1 - wash) + (water ? waterR : tintR) * wash + grain;
-                const g = color[1] * (1 - wash) + (water ? waterG : tintG) * wash + grain;
-                const b = color[2] * (1 - wash) + (water ? waterB : tintB) * wash + grain;
+                const r = color[0] * (1 - wash) + washR * wash + grain;
+                const g = color[1] * (1 - wash) + washG * wash + grain;
+                const b = color[2] * (1 - wash) + washB * wash + grain;
                 const pi = idx * 4;
                 data[pi] = r < 0 ? 0 : r > 255 ? 255 : r;
                 data[pi + 1] = g < 0 ? 0 : g > 255 ? 255 : g;

@@ -450,6 +450,186 @@ function pairScores(m, t, e, climate) {
     };
 }
 
+const PAIR_SCORE_SCRATCH = new Float64Array(TRANSITION_PAIRS.length);
+
+// Allocation-free twin of pairScores for the terrain bake. The arithmetic and
+// pair order match pairScores exactly, so the baked tint stays identical while
+// the per-pixel bake no longer creates a score object, a winner object or
+// nested helper frames. Pairs whose non-band factor is already below the 0.54
+// winner threshold skip their band: a band is at most 1, so such a pair can
+// never win.
+function fillPairScores(scores, m, t, e, climate) {
+    let v;
+    let lowland;
+    if (e <= 0.74) lowland = 1;
+    else if (e >= 0.92) lowland = 0;
+    else { v = (e - 0.74) / (0.92 - 0.74); lowland = 1 - v * v * (3 - 2 * v); }
+    let cold;
+    if (t <= 0.30) cold = 1;
+    else if (t >= 0.48) cold = 0;
+    else { v = (t - 0.30) / (0.48 - 0.30); cold = 1 - v * v * (3 - 2 * v); }
+    let warm;
+    if (t <= 0.48) warm = 0;
+    else if (t >= 0.68) warm = 1;
+    else { v = (t - 0.48) / (0.68 - 0.48); warm = v * v * (3 - 2 * v); }
+    let coast;
+    if (e <= 0.02) coast = 1;
+    else if (e >= 0.14) coast = 0;
+    else { v = (e - 0.02) / (0.14 - 0.02); coast = 1 - v * v * (3 - 2 * v); }
+
+    if (lowland >= 0.54) {
+        v = 1 - Math.abs(m - 0.44) / 0.20; v = v > 0 ? v : 0;
+        scores[0] = v * lowland;
+    } else scores[0] = 0;
+    if (lowland >= 0.54 && t > 0.44) {
+        let s1t;
+        if (t >= 0.62) s1t = 1;
+        else { v = (t - 0.44) / (0.62 - 0.44); s1t = v * v * (3 - 2 * v); }
+        if (s1t * lowland >= 0.54) {
+            v = 1 - Math.abs(m - 0.40) / 0.18; v = v > 0 ? v : 0;
+            scores[1] = (v * s1t) * lowland;
+        } else scores[1] = 0;
+    } else scores[1] = 0;
+    if (warm >= 0.54 && m > 0.20 && m < 0.48) {
+        v = 1 - Math.abs(m - 0.34) / 0.14; v = v > 0 ? v : 0;
+        scores[2] = v * warm;
+    } else scores[2] = 0;
+    let s3 = 0;
+    if (m > 0.18 && m < 0.38) {
+        let s3t;
+        if (t <= 0.64) s3t = 0;
+        else if (t >= 0.84) s3t = 1;
+        else { v = (t - 0.64) / (0.84 - 0.64); s3t = v * v * (3 - 2 * v); }
+        if (s3t >= 0.54) {
+            v = 1 - Math.abs(m - 0.28) / 0.10; v = v > 0 ? v : 0;
+            s3 = v * s3t;
+        }
+    }
+    scores[3] = s3;
+    // Forest pairs can only clear the threshold when the chained forest
+    // factor does; stop as soon as its upper bound falls below 0.54. Values
+    // outside a smoothstep's edges are exact constants, so skip the curve.
+    let forest = 0;
+    if (m > 0.34) {
+        let f1;
+        if (m >= 0.50) f1 = 1;
+        else { v = (m - 0.34) / (0.50 - 0.34); f1 = v * v * (3 - 2 * v); }
+        if (f1 >= 0.54 && e < 0.94) {
+            let part = f1;
+            if (e > 0.78) {
+                v = (e - 0.78) / (0.94 - 0.78);
+                part = f1 * (1 - v * v * (3 - 2 * v));
+            }
+            if (part >= 0.54 && e > 0.04) {
+                if (e < 0.15) {
+                    v = (e - 0.04) / (0.15 - 0.04);
+                    part *= v * v * (3 - 2 * v);
+                }
+                if (part >= 0.54) {
+                    if (m <= 0.68) forest = part;
+                    else if (m >= 0.84) forest = part * (1 - 0.60);
+                    else {
+                        v = (m - 0.68) / (0.84 - 0.68);
+                        forest = part * (1 - (v * v * (3 - 2 * v)) * 0.60);
+                    }
+                }
+            }
+        }
+    }
+    if (forest >= 0.54) {
+        const f43 = 1 - cold * 0.35, f45 = 0.75 + cold * 0.25, f46 = 0.90 + cold * 0.10;
+        if (forest * f43 >= 0.54) {
+            v = 1 - Math.abs(t - 0.55) / 0.22; v = v > 0 ? v : 0;
+            scores[4] = (forest * v) * f43;
+        } else scores[4] = 0;
+        if (forest * f45 >= 0.54) {
+            v = 1 - Math.abs(t - 0.42) / 0.18; v = v > 0 ? v : 0;
+            scores[5] = (forest * v) * f45;
+        } else scores[5] = 0;
+        if (forest * f46 >= 0.54) {
+            v = 1 - Math.abs(t - 0.40) / 0.13; v = v > 0 ? v : 0;
+            scores[6] = (forest * v) * f46;
+        } else scores[6] = 0;
+    } else {
+        scores[4] = 0; scores[5] = 0; scores[6] = 0;
+    }
+    let s7 = 0;
+    if (t > 0.15 && t < 0.39 && m > 0.28) {
+        let s7m;
+        if (m >= 0.50) s7m = 1;
+        else { v = (m - 0.28) / (0.50 - 0.28); s7m = v * v * (3 - 2 * v); }
+        if (s7m >= 0.54) {
+            v = 1 - Math.abs(t - 0.27) / 0.12; v = v > 0 ? v : 0;
+            s7 = v * s7m;
+        }
+    }
+    scores[7] = s7;
+    let s8 = 0;
+    if (e > 0.46 && e < 0.90 && m > 0.38) {
+        let s8m;
+        if (m >= 0.52) s8m = 1;
+        else { v = (m - 0.38) / (0.52 - 0.38); s8m = v * v * (3 - 2 * v); }
+        if (s8m >= 0.54) {
+            v = 1 - Math.abs(e - 0.68) / 0.22; v = v > 0 ? v : 0;
+            s8 = v * s8m;
+        }
+    }
+    scores[8] = s8;
+    v = 1 - Math.abs(e - 0.88) / 0.14; v = v > 0 ? v : 0;
+    scores[9] = v;
+    let s10 = 0;
+    if (m > 0.59 && m < 0.89 && e < 0.16) {
+        let f10;
+        if (e <= 0.02) f10 = 1;
+        else { v = (e - 0.02) / (0.16 - 0.02); f10 = 1 - v * v * (3 - 2 * v); }
+        if (f10 >= 0.54) {
+            v = 1 - Math.abs(m - 0.74) / 0.15; v = v > 0 ? v : 0;
+            s10 = v * f10;
+        }
+    }
+    scores[10] = s10;
+    let s11 = 0;
+    if (m > 0.44 && m < 0.84 && e < 0.10) {
+        let f11;
+        if (e <= 0.005) f11 = 1;
+        else { v = (e - 0.005) / (0.10 - 0.005); f11 = 1 - v * v * (3 - 2 * v); }
+        if (f11 >= 0.54) {
+            v = 1 - Math.abs(m - 0.64) / 0.20; v = v > 0 ? v : 0;
+            s11 = v * f11;
+        }
+    }
+    scores[11] = s11;
+    let s12 = 0;
+    if (coast >= 0.54 && m > 0.36 && m < 0.70) {
+        let s12a;
+        if (m >= 0.56) s12a = 1;
+        else { v = (m - 0.36) / (0.56 - 0.36); s12a = v * v * (3 - 2 * v); }
+        if (coast * s12a >= 0.54) {
+            let s12b = 0;
+            if (m > 0.56) { v = (m - 0.56) / (0.70 - 0.56); s12b = v * v * (3 - 2 * v); }
+            s12 = coast * s12a * (1 - s12b * 0.90);
+        }
+    }
+    scores[12] = s12;
+    let s13 = 0;
+    if (e < 0.05 && m < 0.52) {
+        let f13e;
+        if (e <= 0.008) f13e = 1;
+        else { v = (e - 0.008) / (0.05 - 0.008); f13e = 1 - v * v * (3 - 2 * v); }
+        if (f13e >= 0.54) {
+            let f13m;
+            if (m <= 0.28) f13m = 1;
+            else { v = (m - 0.28) / (0.52 - 0.28); f13m = 1 - v * v * (3 - 2 * v); }
+            s13 = f13e * f13m;
+        }
+    }
+    scores[13] = s13;
+    if (climate === "volcanic" || climate === "mountain") {
+        v = 1 - Math.abs(e - 0.50) / 0.32; v = v > 0 ? v : 0;
+        scores[14] = v * (0.4 + warm * 0.6);
+    } else scores[14] = 0;
+}
+
 function pickPair(m, t, e, climate, seed, px, py) {
     const scores = pairScores(m, t, e, climate);
     let winner = null;
@@ -608,13 +788,40 @@ export function transitionTint(height, moisture, temperature, px, py, climate, s
     const m = clamp01(moisture);
     const t = clamp01(temperature);
     if (h < Number(sea ?? 0.33) + 0.006) return 0;
-    const warp = (unit(seed, px, py, 0x45434f54) - 0.5) * 0.075;
+    const noise = unit(seed, px, py, 0x45434f54);
+    const warp = (noise - 0.5) * 0.075;
     const e = clamp01((h - Number(sea ?? 0.33)) / Math.max(0.001, 1 - Number(sea ?? 0.33)));
-    const picked = pickPair(clamp01(m + warp), clamp01(t + warp * 0.72), e, climate, seed, px, py);
-    if (!picked) return 0;
-    const alpha = Math.max(0, Math.min(96, Math.round(picked.score * 64 + (picked.landscape ? 8 : 0))));
+    const mWarped = clamp01(m + warp), tWarped = clamp01(t + warp * 0.72);
+    fillPairScores(PAIR_SCORE_SCRATCH, mWarped, tWarped, e, climate);
+    let winnerIndex = -1;
+    let winnerScore = 0;
+    for (let i = 0; i < TRANSITION_PAIRS.length; i++) {
+        const score = PAIR_SCORE_SCRATCH[i] || 0;
+        if (winnerIndex < 0 || score > winnerScore) {
+            winnerIndex = i;
+            winnerScore = score;
+        }
+    }
+    if (winnerIndex < 0 || winnerScore < 0.54) return 0;
+    const pair = TRANSITION_PAIRS[winnerIndex];
+    let forest = 0;
+    if (mWarped > 0.34 && e < 0.92) {
+        let v;
+        if (mWarped >= 0.50) forest = 1;
+        else { v = (mWarped - 0.34) / (0.50 - 0.34); forest = v * v * (3 - 2 * v); }
+        if (e > 0.76) { v = (e - 0.76) / (0.92 - 0.76); forest *= 1 - v * v * (3 - 2 * v); }
+    }
+    let wet = 0;
+    if (mWarped > 0.60 && e < 0.14) {
+        let v;
+        if (mWarped >= 0.80) wet = 1;
+        else { v = (mWarped - 0.60) / (0.80 - 0.60); wet = v * v * (3 - 2 * v); }
+        if (e > 0.02) { v = (e - 0.02) / (0.14 - 0.02); wet *= 1 - v * v * (3 - 2 * v); }
+    }
+    const landscape = landscapeFor(pair.id, mWarped, tWarped, e, forest, wet);
+    const alpha = Math.max(0, Math.min(96, Math.round(winnerScore * 64 + (landscape ? 8 : 0))));
     if (!alpha) return 0;
-    const tint = picked.tint;
+    const tint = pair.tint;
     return (alpha << 24) | (tint[0] << 16) | (tint[1] << 8) | tint[2];
 }
 

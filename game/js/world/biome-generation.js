@@ -87,7 +87,12 @@ function pixelIndex(context, x, y) {
 }
 
 export function terrainSampleAt(x, y, context = {}) {
-    const { index } = pixelIndex(context, x, y);
+    const resolution = Math.max(1, Number(context.resolution) || 1);
+    const pixW = Math.max(1, Number(context.pixW) || 1);
+    const pixH = Math.max(1, Number(context.pixH) || 1);
+    const px = clamp(Math.floor(Number(x) * resolution), 0, pixW - 1);
+    const py = clamp(Math.floor(Number(y) * resolution), 0, pixH - 1);
+    const index = py * pixW + px;
     return {
         height: Number(context.heights?.[index] ?? 0.55),
         moisture: clamp01(context.moistures?.[index] ?? 0.5),
@@ -96,8 +101,12 @@ export function terrainSampleAt(x, y, context = {}) {
 }
 
 function heightAt(x, y, context) {
-    const { index } = pixelIndex(context, x, y);
-    const value = Number(context.heights?.[index]);
+    const resolution = Math.max(1, Number(context.resolution) || 1);
+    const pixW = Math.max(1, Number(context.pixW) || 1);
+    const pixH = Math.max(1, Number(context.pixH) || 1);
+    const px = clamp(Math.floor(Number(x) * resolution), 0, pixW - 1);
+    const py = clamp(Math.floor(Number(y) * resolution), 0, pixH - 1);
+    const value = Number(context.heights?.[py * pixW + px]);
     return Number.isFinite(value) ? value : 0.55;
 }
 
@@ -105,14 +114,24 @@ function waterDistanceAt(x, y, context, limit = 12) {
     const sea = Number(context.sea) || 0.33;
     if (heightAt(x, y, context) < sea) return 0;
     const max = Math.min(limit, Math.max(4, Math.round(Number(context.width) || 176) / 6));
+    const resolution = Math.max(1, Number(context.resolution) || 1);
+    const pixW = Math.max(1, Number(context.pixW) || 1);
+    const pixH = Math.max(1, Number(context.pixH) || 1);
+    const heights = context.heights;
+    const baseX = Math.floor(x), baseY = Math.floor(y);
     for (let radius = 1; radius <= max; radius++) {
         for (let oy = -radius; oy <= radius; oy++) {
+            const ny = baseY + oy;
+            if (ny < 0) continue;
             for (let ox = -radius; ox <= radius; ox++) {
                 if (Math.abs(ox) !== radius && Math.abs(oy) !== radius) continue;
-                const nx = Math.floor(x) + ox;
-                const ny = Math.floor(y) + oy;
-                if (nx < 0 || ny < 0) continue;
-                if (heightAt(nx, ny, context) < sea) return radius;
+                const nx = baseX + ox;
+                if (nx < 0) continue;
+                const px = Math.max(0, Math.min(pixW - 1, Math.floor(nx * resolution)));
+                const py = Math.max(0, Math.min(pixH - 1, Math.floor(ny * resolution)));
+                const value = Number(heights?.[py * pixW + px]);
+                const height = Number.isFinite(value) ? value : 0.55;
+                if (height < sea) return radius;
             }
         }
     }
@@ -199,35 +218,39 @@ export function classifyBiome(env) {
     const region = (Number(env.regionBias) || 0) * 0.06;
     const m = clamp01(Number(env.moisture) + broad + fine + region * 0.5);
     const t = clamp01(Number(env.temperature) + broad * 0.55 + fine * 0.35 - region * 0.35);
-    const warped = { ...env, moisture: m, temperature: t };
-
-    const scored = [];
-    for (const niche of NICHES) {
-        let score = nicheScore(warped, niche);
+    const elevation = env.elevation, slope = env.slope, waterNear = env.waterNear;
+    let bestId = null, bestScore = -Infinity;
+    for (let i = 0; i < NICHES.length; i++) {
+        const niche = NICHES[i];
+        const dm = (m - niche.m) * NICHE_WEIGHTS.m;
+        const dt = (t - niche.t) * NICHE_WEIGHTS.t;
+        const de = (elevation - niche.e) * NICHE_WEIGHTS.e;
+        const ds = (slope - niche.s) * NICHE_WEIGHTS.s;
+        const dw = (waterNear - niche.w) * NICHE_WEIGHTS.w;
+        let score = Math.exp(-2.35 * (dm * dm + dt * dt + de * de + ds * ds + dw * dw));
         const preference = fbm(seed ^ 0x9d2c51, x * 0.0075 + niche.m * 3.7, y * 0.0075 + niche.t * 2.9, 2);
         score *= 0.9 + preference * 0.2;
-        if (niche.id === "rock") score *= 0.32 + 0.68 * smoothstep(0.58, 0.8, warped.elevation) + warped.slope * 0.22;
-        if (niche.id === "snow") score *= 0.18 + 0.82 * (1 - smoothstep(0.21, 0.38, warped.temperature));
-        if (niche.id === "desert") score *= 0.28 + 0.72 * smoothstep(0.56, 0.72, warped.temperature) * (1 - smoothstep(0.24, 0.44, warped.moisture));
-        if (niche.id === "swamp") score *= 0.5 + 0.5 * smoothstep(0.68, 0.84, warped.moisture) * (1 - 0.5 * smoothstep(0.05, 0.16, warped.elevation));
-        if (niche.id === "dense-forest") score *= (0.3 + 0.7 * smoothstep(0.62, 0.8, warped.moisture))
-            * (0.5 + 0.5 * smoothstep(0.02, 0.16, warped.elevation));
-        if (niche.id === "taiga") score *= 0.35 + 0.65 * (1 - smoothstep(0.4, 0.55, warped.temperature));
-        if (niche.id === "tundra") score *= 0.3 + 0.7 * (1 - smoothstep(0.3, 0.44, warped.temperature));
-        scored.push({ id: niche.id, score });
+        if (niche.id === "rock") score *= 0.32 + 0.68 * smoothstep(0.58, 0.8, elevation) + slope * 0.22;
+        if (niche.id === "snow") score *= 0.18 + 0.82 * (1 - smoothstep(0.21, 0.38, t));
+        if (niche.id === "desert") score *= 0.28 + 0.72 * smoothstep(0.56, 0.72, t) * (1 - smoothstep(0.24, 0.44, m));
+        if (niche.id === "swamp") score *= 0.5 + 0.5 * smoothstep(0.68, 0.84, m) * (1 - 0.5 * smoothstep(0.05, 0.16, elevation));
+        if (niche.id === "dense-forest") score *= (0.3 + 0.7 * smoothstep(0.62, 0.8, m))
+            * (0.5 + 0.5 * smoothstep(0.02, 0.16, elevation));
+        if (niche.id === "taiga") score *= 0.35 + 0.65 * (1 - smoothstep(0.4, 0.55, t));
+        if (niche.id === "tundra") score *= 0.3 + 0.7 * (1 - smoothstep(0.3, 0.44, t));
+        // NICHES order matches BIOME_ORDER, so strict comparison keeps the
+        // same tie-break as the old ordered score list without building it.
+        if (bestId === null || score > bestScore) { bestScore = score; bestId = niche.id; }
     }
     // A beach is a geometric ribbon along the actual shore, not a climate
     // class: it follows every bay and headland the water carve produced.
-    const shore = 1 - smoothstep(0.004, 0.032, warped.elevation);
-    const beachScore = shore * (0.55 + 0.45 * (1 - warped.slope)) * (0.6 + fbm(seed ^ 0xbeac4, x * 0.05, y * 0.05, 2) * 0.8);
-    if (beachScore > 0.12) scored.push({ id: "beach", score: beachScore * 1.12 });
-    // Inland scores fade at the immediate shore so sand is not overtaken by
-    // meadow exactly on the waterline.
-    if (shore > 0.5) {
-        for (const row of scored) if (row.id !== "beach") row.score *= 0.35 + 0.65 * (1 - shore);
-    }
-    scored.sort((a, b) => b.score - a.score || BIOME_ORDER.indexOf(a.id) - BIOME_ORDER.indexOf(b.id));
-    return scored[0].id;
+    const shore = 1 - smoothstep(0.004, 0.032, elevation);
+    // Inland scores fade at the immediate shore with one shared factor, which
+    // does not change their order, so apply it to the winning score.
+    const inland = shore > 0.5 ? bestScore * (0.35 + 0.65 * (1 - shore)) : bestScore;
+    const beachScore = shore * (0.55 + 0.45 * (1 - slope)) * (0.6 + fbm(seed ^ 0xbeac4, x * 0.05, y * 0.05, 2) * 0.8);
+    if (beachScore > 0.12 && beachScore * 1.12 > inland) return "beach";
+    return bestId;
 }
 
 export function biomeAt(x, y, context = {}) {
