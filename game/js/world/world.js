@@ -56,7 +56,18 @@ function markWorldTime(name, startedAt) {
     if (times && Number.isFinite(startedAt)) times[name] = Math.round((performance.now() - startedAt) * 10) / 10;
 }
 
+let skipNextForestSuccessionGeneration = false;
+
+// A save with a forest-succession snapshot replaces the generated baseline
+// before anything reads it. Skipping the throwaway seed scan keeps the same
+// restored state and removes one full-map pass from the load path.
+export function skipNextForestSuccessionForRestore() {
+    skipNextForestSuccessionGeneration = true;
+}
+
 export function initWorld(seed = state.worldSeed, options = state.worldOptions, terrainVersion = TERRAIN_GENERATION_VERSION) {
+    const skipForestSuccession = skipNextForestSuccessionGeneration;
+    skipNextForestSuccessionGeneration = false;
     state.worldOptions = normalizeWorldOptions(options);
     const worldSeed = Number.isSafeInteger(Number(seed)) && Number(seed) > 0
         ? Number(seed)
@@ -131,7 +142,7 @@ export function initWorld(seed = state.worldSeed, options = state.worldOptions, 
     markWorldTime("resourceMs", resourceStarted);
     const forestStarted = performance.now();
     resetForestSuccession();
-    ensureForestSuccession();
+    if (!skipForestSuccession) ensureForestSuccession();
     markWorldTime("forestMs", forestStarted);
     // The rare atlas is generated from the same seed and terrain samples as
     // the normal biomes. It is a handful of regions plus one byte per tile, not
@@ -207,59 +218,63 @@ export function prerenderTerrain() {
     // alive for the whole session just to shorten a realm reload. It was one
     // of the largest live objects the pan's mark-compact had to evacuate; the
     // reload now repaints the base once instead.
-    const cached = null;
-    let imageData;
-    if (cached) {
-        imageData = tctx.createImageData(pixW, pixH);
-        imageData.data.set(cached.data);
-    } else {
-        imageData = tctx.createImageData(pixW, pixH);
+    const imageData = tctx.createImageData(pixW, pixH);
+    {
         const data = imageData.data;
         const sea = state.seaLevel;
         const climate = state.worldOptions?.climate || 'temperate';
+        const heights = state.heightMap;
+        const moistures = state.moistureMap;
+        const temperatures = state.temperatureMap;
+        const worldSeed = state.worldSeed;
+        const resolution = state.terrainResolution || 1;
+        const highRelief = climate === 'mountain' || climate === 'volcanic';
+        const reliefScale = highRelief ? 5600 : 2400;
+        const map = state.biomeIndexMap;
+        const stride = Math.max(1, Number(map?.stride) || 4);
+        const mapWidth = map?.width || 1;
+        const mapHeight = map?.height || 1;
+        const mapIds = map?.ids || null;
+        const pixelColor = new Float64Array(3);
 
         for (let py = 0; py < pixH; py++) {
             for (let px = 0; px < pixW; px++) {
                 const idx = py * pixW + px;
-                const h = state.heightMap[idx];
-                const m = state.moistureMap[idx] ?? 0.5;
-                const temperature = state.temperatureMap?.[idx] ?? 0.55;
+                const h = heights[idx];
+                const m = moistures[idx] ?? 0.5;
+                const temperature = temperatures?.[idx] ?? 0.55;
 
                 // Hillshade from the height gradient: light comes from the north-west,
                 // so south-east facing slopes fall into shade. Baked during prerender.
-                const west = terrainHeight(px - 1, py, h);
-                const north = terrainHeight(px, py - 1, h);
-                const northWest = terrainHeight(px - 1, py - 1, h);
+                const west = px > 0 ? heights[idx - 1] : h;
+                const north = py > 0 ? heights[idx - pixW] : h;
+                const northWest = px > 0 && py > 0 ? heights[idx - pixW - 1] : h;
                 const slope = h - (west + north + northWest) / 3;
                 // Mountain relief needs a harder key light than pasture: the same
                 // height step can be a 30-degree ridge or a gentle field. Increase
                 // only the mountain bake, leaving every other climate's goldens and
                 // illumination contract untouched.
-                const highRelief = climate === 'mountain' || climate === 'volcanic';
-                const reliefScale = highRelief ? 5600 : 2400;
                 const hillshade = highRelief
                     ? Math.max(-52, Math.min(58, slope * reliefScale))
                     : Math.max(-30, Math.min(32, slope * reliefScale));
 
-                const color = terrainColor(h, m, temperature, px, py, climate, sea, hillshade, state.worldSeed);
+                const color = terrainColor(h, m, temperature, px, py, climate, sea, hillshade, worldSeed, pixelColor);
                 // Sample the coarse identity field with bilinear weights. The
                 // four-tile source cells become gradients instead of four-tile
                 // colour blocks, so a biome edge is organic in the bake itself.
-                const map = state.biomeIndexMap;
-                const stride = Math.max(1, Number(map?.stride) || 4);
-                const mx = (px / (state.terrainResolution || 1)) / stride - 0.5;
-                const my = (py / (state.terrainResolution || 1)) / stride - 0.5;
-                const x0 = Math.max(0, Math.min((map?.width || 1) - 1, Math.floor(mx)));
-                const y0 = Math.max(0, Math.min((map?.height || 1) - 1, Math.floor(my)));
-                const x1 = Math.min((map?.width || 1) - 1, x0 + 1);
-                const y1 = Math.min((map?.height || 1) - 1, y0 + 1);
-                const fx = map?.width > 1 ? Math.max(0, Math.min(1, mx - x0)) : 0;
-                const fy = map?.height > 1 ? Math.max(0, Math.min(1, my - y0)) : 0;
-                const row0 = y0 * (map?.width || 1), row1 = y1 * (map?.width || 1);
-                const i00 = map?.ids?.[row0 + x0] || 0;
-                const i10 = map?.ids?.[row0 + x1] || i00;
-                const i01 = map?.ids?.[row1 + x0] || i00;
-                const i11 = map?.ids?.[row1 + x1] || i01;
+                const mx = (px / resolution) / stride - 0.5;
+                const my = (py / resolution) / stride - 0.5;
+                const x0 = Math.max(0, Math.min(mapWidth - 1, Math.floor(mx)));
+                const y0 = Math.max(0, Math.min(mapHeight - 1, Math.floor(my)));
+                const x1 = Math.min(mapWidth - 1, x0 + 1);
+                const y1 = Math.min(mapHeight - 1, y0 + 1);
+                const fx = mapWidth > 1 ? Math.max(0, Math.min(1, mx - x0)) : 0;
+                const fy = mapHeight > 1 ? Math.max(0, Math.min(1, my - y0)) : 0;
+                const row0 = y0 * mapWidth, row1 = y1 * mapWidth;
+                const i00 = mapIds?.[row0 + x0] || 0;
+                const i10 = mapIds?.[row0 + x1] || i00;
+                const i01 = mapIds?.[row1 + x0] || i00;
+                const i11 = mapIds?.[row1 + x1] || i01;
                 const w00 = (1 - fx) * (1 - fy), w10 = fx * (1 - fy);
                 const w01 = (1 - fx) * fy, w11 = fx * fy;
                 const t00 = BIOME_TINT_COLORS[i00] || BIOME_TINT_COLORS[0];
@@ -281,19 +296,19 @@ export function prerenderTerrain() {
                 // A per-biome grain gives sand, scree, peat and leaf litter a
                 // surface instead of a flat fill. The hash is integer-only and
                 // deterministic; it costs no noise texture allocation.
-                let grainHash = Math.imul(px + 1, 374761393) ^ Math.imul(py + 1, 668265263) ^ state.worldSeed;
+                let grainHash = Math.imul(px + 1, 374761393) ^ Math.imul(py + 1, 668265263) ^ worldSeed;
                 grainHash = Math.imul(grainHash ^ (grainHash >>> 13), 1274126177);
                 const noise = ((grainHash ^ (grainHash >>> 16)) >>> 0) / 4294967295 - 0.5;
-                const nearest = map?.ids?.[Math.max(0, Math.min((map?.height || 1) - 1, Math.round(my))) * (map?.width || 1)
-                    + Math.max(0, Math.min((map?.width || 1) - 1, Math.round(mx)))] || 0;
+                const nearest = mapIds?.[Math.max(0, Math.min(mapHeight - 1, Math.round(my))) * mapWidth
+                    + Math.max(0, Math.min(mapWidth - 1, Math.round(mx)))] || 0;
                 const grain = noise * (water ? 0.012 : (BIOME_GROUND_GRAIN[BIOME_MAP_ORDER[nearest]] || 0.04)) * 170;
-                color[0] = color[0] * (1 - wash) + (water ? waterR : tintR) * wash + grain;
-                color[1] = color[1] * (1 - wash) + (water ? waterG : tintG) * wash + grain;
-                color[2] = color[2] * (1 - wash) + (water ? waterB : tintB) * wash + grain;
+                const r = color[0] * (1 - wash) + (water ? waterR : tintR) * wash + grain;
+                const g = color[1] * (1 - wash) + (water ? waterG : tintG) * wash + grain;
+                const b = color[2] * (1 - wash) + (water ? waterB : tintB) * wash + grain;
                 const pi = idx * 4;
-                data[pi] = color[0] < 0 ? 0 : color[0] > 255 ? 255 : color[0];
-                data[pi + 1] = color[1] < 0 ? 0 : color[1] > 255 ? 255 : color[1];
-                data[pi + 2] = color[2] < 0 ? 0 : color[2] > 255 ? 255 : color[2];
+                data[pi] = r < 0 ? 0 : r > 255 ? 255 : r;
+                data[pi + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
+                data[pi + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
                 data[pi + 3] = 255;
             }
         }
@@ -319,12 +334,6 @@ export function prerenderTerrain() {
     state.hazardTerrainDirty = false;
     state.terrainCanvas = tc;
     state.terrainDirty = false;
-}
-
-function terrainHeight(px, py, fallback) {
-    const width = state.terrainPixW, height = state.terrainPixH;
-    if (px < 0 || py < 0 || px >= width || py >= height) return fallback;
-    return state.heightMap[py * width + px];
 }
 
 // ═══════════════════════════════════════════════════════════════

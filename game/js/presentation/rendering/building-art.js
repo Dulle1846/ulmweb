@@ -300,7 +300,23 @@ function buildingSpriteBudget() {
     return buildingSpriteWindowMs < BUILDING_SPRITE_BUILD_MS;
 }
 
+// Metrics and the per-instance palette are pure reads of the entity position,
+// footprint, zoom and world identity. The renderer asks for both twice per
+// structure per frame (shadow hull and sprite), so caching the exact record on
+// the entity removes repeated key strings, palette parses and short-lived
+// objects without changing any drawn value.
+const buildingMetricsCache = new WeakMap();
 function buildingMetrics(e, cellPx) {
+    const seed = Number(state.worldSeed) || 0;
+    const climate = String(state.worldOptions?.climate || "");
+    const terrain = Number(state.terrainVersion) || 0;
+    const hit = buildingMetricsCache.get(e);
+    if (hit
+        && hit.cellPx === cellPx && hit.id === e.id && hit.type === e.type
+        && hit.x === e.x && hit.y === e.y && hit.footprint === e.footprintScale
+        && hit.seed === seed && hit.climate === climate && hit.terrain === terrain) {
+        return hit.metrics;
+    }
     const { w: bw, h: bh } = sizeOf(e);
     const w = bw * cellPx;
     const h = bh * cellPx;
@@ -308,7 +324,12 @@ function buildingMetrics(e, cellPx) {
     const form = buildingFormFor(e);
     const style = variantStyle(ROOF_STYLES[e.type] || ROOF_STYLES[TYPE.HOUSE], e, form);
     const detail = Math.max(0, Math.min(1.4, ((Math.min(w, h) - 16) / 40)));
-    return { w, h, scale, style, detail, form };
+    const metrics = { w, h, scale, style, detail, form };
+    buildingMetricsCache.set(e, {
+        cellPx, id: e.id, type: e.type, x: e.x, y: e.y, footprint: e.footprintScale,
+        seed, climate, terrain, metrics,
+    });
+    return metrics;
 }
 
 // A handoff between two authored tiers paints the solar hull only once. The

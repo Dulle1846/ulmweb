@@ -18,6 +18,29 @@ import { seasonPhase } from '../../world/season.js';
 import { appearanceForEntity, appearanceColors } from '../../systems/appearance.js';
 import { TABLETOP, tabletopEnabled } from './tabletop-palette.js';
 
+// A resident's palette is pure for one appearance record. The renderer asks
+// for it on every frame for each visible person; cache the normalized record
+// and colour strings on the stable person object instead of rebuilding two
+// objects per body per frame.
+const appearanceRecordCache = new WeakMap();
+function appearanceRecordFor(entity) {
+    if (!entity?.person) return null;
+    const person = entity.person;
+    const hit = appearanceRecordCache.get(person);
+    if (hit && hit.appearanceRef === person.appearance
+        && hit.personId === entity.personId && hit.id === entity.id
+        && hit.species === person.species && hit.sex === person.sex && hit.role === person.role) {
+        return hit.record;
+    }
+    const appearance = appearanceForEntity(entity);
+    const record = { appearance, palette: appearanceColors(appearance) };
+    appearanceRecordCache.set(person, {
+        appearanceRef: person.appearance, personId: entity.personId, id: entity.id,
+        species: person.species, sex: person.sex, role: person.role, record,
+    });
+    return record;
+}
+
 // ═══════════════════════════════════════════════════════════════
 //  MAIN ENTRY
 // ═══════════════════════════════════════════════════════════════
@@ -1194,8 +1217,7 @@ function drawPersonMiniature(ctx, entity, sx, sy, cellPx, overrideColor) {
         ctx.stroke();
         ctx.restore();
     }
-    const appearance = entity.person ? appearanceForEntity(entity) : null;
-    const palette = appearance ? appearanceColors(appearance) : null;
+    const palette = appearanceRecordFor(entity)?.palette || null;
     const color = overrideColor || (palette ? palette.outfit : ROLE_COLORS[entity.type] || "#91a58f");
     const radius = Math.max(1.1, 2.2 * scale);
     ctx.save();
@@ -1225,7 +1247,7 @@ function drawPersonRoleIcon(ctx, e, sx, sy, cellPx) {
     const px = sx + cellPx / 2;
     const py = sy + cellPx / 2;
     const radius = Math.max(5, Math.min(10, cellPx * 0.34));
-    const palette = e.person ? appearanceColors(appearanceForEntity(e)) : null;
+    const palette = appearanceRecordFor(e)?.palette || null;
     // The district band is the cold-start view: up to fifty badges per frame.
     // A live sun pool there is a few pixels under a badge that already carries
     // a dark rim, and those fifty fills were the difference between a 16.7 ms
@@ -1265,7 +1287,7 @@ const PERSON_ICON_CACHE_LIMIT = 320;
 let personIconSprites = new Map();
 
 function personIconSpriteFor(emoji, badgeColor, statusColor, baseRadius, scale, isKing, isWorking) {
-    const key = [emoji, badgeColor, statusColor, baseRadius.toFixed(2), isKing ? 1 : 0, isWorking ? 1 : 0].join("|");
+    const key = emoji + "|" + badgeColor + "|" + statusColor + "|" + baseRadius.toFixed(2) + "|" + (isKing ? 1 : 0) + "|" + (isWorking ? 1 : 0);
     let sprite = personIconSprites.get(key);
     if (sprite) return sprite;
     if (personIconSprites.size >= PERSON_ICON_CACHE_LIMIT) personIconSprites.clear();
@@ -1340,7 +1362,7 @@ function drawPersonIcon(ctx, e, sx, sy, cellPx, tick, topDown = false) {
     const isFleeing = e.visualState === "flee";
 
     const baseRadius = (ICON_RADIUS[e.type] || 13) * scale;
-    const palette = e.person ? appearanceColors(appearanceForEntity(e)) : null;
+    const palette = appearanceRecordFor(e)?.palette || null;
     const badgeColor = palette ? palette.outfit : ROLE_COLORS[e.type] || "#52525b";
     const emoji = getEmoji(e);
 
@@ -1447,8 +1469,9 @@ function drawPersonTopDown(ctx, entity, sx, sy, cellPx) {
     const moving = speed > 0.05;
     const now = performance.now() / 1000;
     const gait = moving ? Math.sin(now * 13 + entity.anim) : 0;
-    const appearance = entity.person ? appearanceForEntity(entity) : null;
-    const palette = appearance ? appearanceColors(appearance) : {
+    const appearanceRecord = appearanceRecordFor(entity);
+    const appearance = appearanceRecord?.appearance || null;
+    const palette = appearanceRecord?.palette || {
         skin: "#e4c7a1", skinShade: "#c9a47d", hair: "#513c2c",
         outfit: ROLE_COLORS[entity.type] || "#647b68", outfitShade: "#394a35",
         accent: "#c5a35d", accessory: "#8d7754"

@@ -69,7 +69,7 @@ import { restoreForestLegacyState, serializeForestLegacyState } from "../systems
 import { restoreBiomeFrontierState, serializeBiomeFrontierState } from "../systems/biome-frontiers.js";
 import { restoreHand } from "../systems/cards.js";
 import { resolveSavedTerrainVersion } from "../world/terrain-model.js";
-import { initWorld } from "../world/world.js";
+import { initWorld, skipNextForestSuccessionForRestore } from "../world/world.js";
 import { canSpawnEntity, spawnEntity } from "../world/entities.js";
 import { ensurePersonProfile, MAX_PERSON_ARCHIVE, normalizePersonMemorial } from "../systems/people.js";
 import { normalizeFamilyLinks } from "../systems/families.js";
@@ -345,6 +345,7 @@ export function restoreSaveSnapshot(snapshot) {
     // Terrain is rebuilt from the seed, so a save without a version marker was
     // created by the version-1 generator and must keep that exact landscape.
     state.terrainVersion = resolveSavedTerrainVersion(snapshot.terrainVersion);
+    if (snapshot.forestSuccession !== undefined && snapshot.forestSuccession !== null) skipNextForestSuccessionForRestore();
     initWorld(state.worldSeed, state.worldOptions, state.terrainVersion);
     restoreRoads(snapshot.roads);
     restoreResourceGeography(snapshot.resourceGeography);

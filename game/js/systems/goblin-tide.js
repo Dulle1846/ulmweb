@@ -347,19 +347,38 @@ function fordAtRoute(x, y, context = null) {
 const ROUTE_DX = [1, -1, 0, 0];
 const ROUTE_DY = [0, 0, 1, -1];
 const LAND_PATH_POPS_PER_STEP = 128;
+let routeSearchScratch = null;
+
+function acquireRouteSearchScratch(total) {
+    if (routeSearchScratch && routeSearchScratch.total === total && !routeSearchScratch.inUse) {
+        routeSearchScratch.inUse = true;
+        return routeSearchScratch;
+    }
+    return {
+        total, inUse: true,
+        cameFrom: new Int32Array(total), gScore: new Int32Array(total),
+        fScore: new Int32Array(total), heap: new Int32Array(Math.min(total * 4, 140000)),
+        closed: new Uint8Array(total),
+    };
+}
+
+function releaseRouteSearchScratch(buffers) {
+    buffers.inUse = false;
+    if (!routeSearchScratch || routeSearchScratch.total === buffers.total) routeSearchScratch = buffers;
+}
 
 function createLandPathSearch(start, end, context, startIndex, endIndex) {
     const { w, h, total, blocked, dry, resolution, heightMap, pixW, pixH, threshold } = context;
     // The endpoints are always legal even when a roof or old scar touches them.
     blocked[startIndex] = 0;
     blocked[endIndex] = 0;
-    const cameFrom = new Int32Array(total).fill(-2);
-    const gScore = new Int32Array(total).fill(0x7fffffff);
-    // Cache each heap entry's f score when it is pushed. The heap compares the
-    // same g + Manhattan value as before, but without recomputing index modulo
-    // and division at every bubble step.
-    const fScore = new Int32Array(total);
-    const heap = new Int32Array(Math.min(total * 4, 140000));
+    const buffers = acquireRouteSearchScratch(total);
+    const cameFrom = buffers.cameFrom;
+    const gScore = buffers.gScore;
+    const fScore = buffers.fScore;
+    const heap = buffers.heap;
+    const closed = buffers.closed;
+    cameFrom.fill(-2); gScore.fill(0x7fffffff); closed.fill(0);
     let heapSize = 0;
     const endX = endIndex % w;
     const endY = Math.floor(endIndex / w);
@@ -405,7 +424,6 @@ function createLandPathSearch(start, end, context, startIndex, endIndex) {
         }
         return top;
     };
-    const closed = new Uint8Array(total);
     gScore[startIndex] = 0;
     cameFrom[startIndex] = -1;
     push(startIndex, 0, Math.abs(startIndex % w - endX) + Math.abs(Math.floor(startIndex / w) - endY));
@@ -413,6 +431,7 @@ function createLandPathSearch(start, end, context, startIndex, endIndex) {
     let finished = false;
     let outcome = null;
     const finish = result => {
+        if (!finished) releaseRouteSearchScratch(buffers);
         finished = true;
         outcome = result;
         return { done: true, path: result };
@@ -788,6 +807,8 @@ function addScar(model, x, y, kind, label, intensity = 0.5, tribeId = null) {
     return model.scars[0];
 }
 
+const SETTLEMENT_TYPES = new Set([TYPE.HOUSE, TYPE.FARM, TYPE.MILL, TYPE.BARRACKS, TYPE.WAREHOUSE, TYPE.TAVERN]);
+
 function nearestSettlement(x, y, limit = Infinity) {
     let best = null;
     let bestDistance = Infinity;
@@ -802,7 +823,7 @@ function nearestSettlement(x, y, limit = Infinity) {
     for (let index = 0; index < count; index++) {
         const entity = entities[index];
         if (!entity || entity.dead || entity.construction) continue;
-        if (![TYPE.HOUSE, TYPE.FARM, TYPE.MILL, TYPE.BARRACKS, TYPE.WAREHOUSE, TYPE.TAVERN].includes(entity.type)) continue;
+        if (!SETTLEMENT_TYPES.has(entity.type)) continue;
         const distance = Math.hypot((Number(entity.x) || 0) - x, (Number(entity.y) || 0) - y);
         if (distance < bestDistance) {
             bestDistance = distance;

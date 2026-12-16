@@ -121,6 +121,24 @@ function noteForestVisualChange(before,capacity,after){
     state.forestVisualRevision=(Number(state.forestVisualRevision)||0)+1;
 }
 
+let generatedGeographyCache=null;
+const geoHashScratch=new Float32Array(1);
+const geoHashBits=new Uint32Array(geoHashScratch.buffer);
+function hashWorldArray(hash,arr){
+    if(!arr)return hash;
+    hash=Math.imul(hash^arr.length,16777619)>>>0;
+    if(ArrayBuffer.isView(arr)&&arr.BYTES_PER_ELEMENT===4){
+        const words=new Uint32Array(arr.buffer,arr.byteOffset,arr.length);
+        for(let i=0;i<words.length;i++)hash=Math.imul(hash^words[i],16777619)>>>0;
+    }else{
+        for(let i=0;i<arr.length;i++){
+            geoHashScratch[0]=Number(arr[i])||0;
+            hash=Math.imul(hash^geoHashBits[0],16777619)>>>0;
+        }
+    }
+    return hash;
+}
+
 export function generateResourceGeography(seed=state.worldSeed){
     const resolution=Number(state.terrainResolution)||0;
     const width=Number(state.terrainPixW)||0;
@@ -130,6 +148,25 @@ export function generateResourceGeography(seed=state.worldSeed){
         throw new Error("Terrain must be generated before resource geography.");
     }
     const worldSeed=Number.isSafeInteger(Number(seed))&&Number(seed)>0?Number(seed)>>>0:1;
+    let inputHash=2166136261;
+    inputHash=hashWorldArray(inputHash,heights);
+    inputHash=hashWorldArray(inputHash,moistures);
+    inputHash=hashWorldArray(inputHash,state.temperatureMap);
+    const options=state.worldOptions||{};
+    // Only these saved options feed generation. A full JSON dump changed key
+    // order and default fields after a load, missing the cache on exactly the
+    // cold-start reload it exists to speed up.
+    const optionKey=[options.climate||"temperate",options.forests??52,options.resources??50,options.fertility??55].join("|");
+    const cacheKey=[VERSION,FOREST_MODEL_SAVE_VERSION,worldSeed,width,height,resolution,state.worldW,state.worldH,Number(state.seaLevel)||0,optionKey,inputHash].join("|");
+    if(generatedGeographyCache&&generatedGeographyCache.key===cacheKey){
+        const cached=generatedGeographyCache;
+        const forestCapacity=cached.forestCapacity.slice();
+        const forestStock=cached.forestStock.slice();
+        const stoneCapacity=cached.stoneCapacity.slice();
+        const stoneStock=cached.stoneStock.slice();
+        state.resourceGeography={version:VERSION,seed:worldSeed,forestCapacity,forestStock,forestKind:cached.forestKind.slice(),forestAge:cached.forestAge.slice(),stoneCapacity,stoneStock,fertility:cached.fertility.slice(),waterAccess:cached.waterAccess.slice(),forestCapacityBase:forestCapacity.slice(),stoneCapacityBase:stoneCapacity.slice(),capacitySnapshot:false};
+        return state.resourceGeography;
+    }
     const count=cellCount();
     const forestCapacity=new Uint16Array(count);
     const forestStock=new Uint16Array(count);
@@ -409,6 +446,9 @@ export function generateResourceGeography(seed=state.worldSeed){
     // The generated capacities are the baseline for sparse save deltas. Hazard
     // terrain may permanently lower a tile's capacity; keeping the baseline in
     // memory (never in the save) lets serialization write only changed tiles.
+    // Keep one immutable baseline for the last generated terrain, so loading a
+    // realm with the same seed does not rerun the full per-tile stand scan.
+    generatedGeographyCache={key:cacheKey,forestCapacity:forestCapacity.slice(),forestStock:forestStock.slice(),forestKind:forestKind.slice(),forestAge:forestAge.slice(),stoneCapacity:stoneCapacity.slice(),stoneStock:stoneStock.slice(),fertility:fertility.slice(),waterAccess:waterAccess.slice()};
     state.resourceGeography={version:VERSION,seed:worldSeed,forestCapacity,forestStock,forestKind,forestAge,stoneCapacity,stoneStock,fertility,waterAccess,forestCapacityBase:forestCapacity.slice(),stoneCapacityBase:stoneCapacity.slice(),capacitySnapshot:false};
     return state.resourceGeography;
 }

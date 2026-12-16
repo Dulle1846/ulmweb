@@ -800,18 +800,6 @@ const PALETTES = {
     },
 };
 
-function mix(a, b, t) {
-    return [
-        a[0] + (b[0] - a[0]) * t,
-        a[1] + (b[1] - a[1]) * t,
-        a[2] + (b[2] - a[2]) * t,
-    ];
-}
-
-function shift(color, amount) {
-    return [color[0] + amount, color[1] + amount, color[2] + amount];
-}
-
 function hash2(px, py) {
     let value = Math.imul(px + 1, 0x9e3779b1) ^ Math.imul(py + 1, 0x85ebca77);
     value = Math.imul(value ^ (value >>> 15), 0x2c1b3c6d);
@@ -820,32 +808,62 @@ function hash2(px, py) {
 
 // One continuous colour field instead of hard biome bands: every transition
 // is a smooth blend, which is what makes the landscape read as natural.
-export function terrainColor(height, moisture, temperature, px, py, climate, sea, shade = 0, seed = 1) {
+export function terrainColor(height, moisture, temperature, px, py, climate, sea, shade = 0, seed = 1, out = null) {
     const P = PALETTES[climate] || PALETTES.temperate;
     const jitter = hash2(px, py) - 0.5;
+    // The bake calls this once per terrain pixel. Keep the colour in scalar
+    // registers with the exact mix/shift arithmetic; the old array-returning
+    // helpers allocated several short-lived arrays for every pixel.
+    let r, g, b, t;
 
     if (height < sea) {
         const depth = clamp((sea - height) / Math.max(0.02, sea), 0, 1);
-        let color = mix(P.waterShallow, P.waterDeep, Math.pow(depth, 0.55));
+        t = Math.pow(depth, 0.55);
+        r = P.waterShallow[0] + (P.waterDeep[0] - P.waterShallow[0]) * t;
+        g = P.waterShallow[1] + (P.waterDeep[1] - P.waterShallow[1]) * t;
+        b = P.waterShallow[2] + (P.waterDeep[2] - P.waterShallow[2]) * t;
         const ripple = Math.sin(px * 0.43 + py * 0.61) * 0.5 + Math.sin(px * 0.12 - py * 0.33) * 0.5;
-        color = shift(color, ripple * 3.4 - depth * 7 + jitter * 2);
+        const waterShift = ripple * 3.4 - depth * 7 + jitter * 2;
+        r += waterShift; g += waterShift; b += waterShift;
         const shore = 1 - smoothstep(0, 0.035, sea - height);
-        color = mix(color, P.foam, shore * 0.45);
-        return color;
+        t = shore * 0.45;
+        r = r + (P.foam[0] - r) * t;
+        g = g + (P.foam[1] - g) * t;
+        b = b + (P.foam[2] - b) * t;
+        if (out) { out[0] = r; out[1] = g; out[2] = b; return out; }
+        return [r, g, b];
     }
 
     const e = clamp((height - sea) / Math.max(0.001, 1 - sea), 0, 1);
 
-    let color = mix(P.dry, P.meadow, smoothstep(0.16, 0.48, moisture));
-    color = mix(color, P.lush, smoothstep(0.52, 0.78, moisture));
-    color = mix(color, P.cold, smoothstep(0.52, 0.2, temperature) * 0.55);
-    color = mix(color, P.hot, smoothstep(0.62, 0.92, temperature) * 0.38);
+    t = smoothstep(0.16, 0.48, moisture);
+    r = P.dry[0] + (P.meadow[0] - P.dry[0]) * t;
+    g = P.dry[1] + (P.meadow[1] - P.dry[1]) * t;
+    b = P.dry[2] + (P.meadow[2] - P.dry[2]) * t;
+    t = smoothstep(0.52, 0.78, moisture);
+    r = r + (P.lush[0] - r) * t;
+    g = g + (P.lush[1] - g) * t;
+    b = b + (P.lush[2] - b) * t;
+    t = smoothstep(0.52, 0.2, temperature) * 0.55;
+    r = r + (P.cold[0] - r) * t;
+    g = g + (P.cold[1] - g) * t;
+    b = b + (P.cold[2] - b) * t;
+    t = smoothstep(0.62, 0.92, temperature) * 0.38;
+    r = r + (P.hot[0] - r) * t;
+    g = g + (P.hot[1] - g) * t;
+    b = b + (P.hot[2] - b) * t;
 
     const arid = smoothstep(0.6, 0.88, temperature) * (1 - smoothstep(0.2, 0.42, moisture));
-    color = mix(color, P.sand, arid * 0.86);
+    t = arid * 0.86;
+    r = r + (P.sand[0] - r) * t;
+    g = g + (P.sand[1] - g) * t;
+    b = b + (P.sand[2] - b) * t;
 
     const wetland = smoothstep(0.66, 0.86, moisture) * smoothstep(0.16, 0.02, e);
-    color = mix(color, P.swamp, wetland * 0.82);
+    t = wetland * 0.82;
+    r = r + (P.swamp[0] - r) * t;
+    g = g + (P.swamp[1] - g) * t;
+    b = b + (P.swamp[2] - b) * t;
 
     const forest = smoothstep(0.4, 0.66, moisture) * (1 - arid) * smoothstep(0.012, 0.12, e);
     // A mountain is mostly rock above the valley floor, not a green hill with
@@ -853,7 +871,10 @@ export function terrainColor(height, moisture, temperature, px, py, climate, sea
     // wash so the nival and scree belts read at a glance.
     const forestGate = climate === 'mountain' || climate === 'volcanic'
         ? 1 - smoothstep(0.28, 0.58, e) : 1;
-    color = mix(color, P.forest, forest * 0.9 * forestGate);
+    t = forest * 0.9 * forestGate;
+    r = r + (P.forest[0] - r) * t;
+    g = g + (P.forest[1] - g) * t;
+    b = b + (P.forest[2] - b) * t;
 
     // Rock breaks through on steep, high ground; snow caps the peaks.
     const rock = climate === 'mountain'
@@ -861,7 +882,10 @@ export function terrainColor(height, moisture, temperature, px, py, climate, sea
         : climate === 'volcanic'
             ? smoothstep(0.16, 0.54, e)
             : smoothstep(0.55, 0.82, e);
-    color = mix(color, P.rock, rock * (climate === 'mountain' || climate === 'volcanic' ? 0.98 : 0.94));
+    t = rock * (climate === 'mountain' || climate === 'volcanic' ? 0.98 : 0.94);
+    r = r + (P.rock[0] - r) * t;
+    g = g + (P.rock[1] - g) * t;
+    b = b + (P.rock[2] - b) * t;
     const snow = climate === 'tropical'
         ? smoothstep(0.88, 0.98, e)
         : climate === 'snow'
@@ -893,30 +917,46 @@ export function terrainColor(height, moisture, temperature, px, py, climate, sea
                 // nival cap. A low snow line turned a whole massif into one
                 // white sheet and erased its ridges.
                 : Math.max(smoothstep(0.88, 0.97, e), smoothstep(0.22, 0.10, temperature));
-    color = mix(color, P.snow, snow);
+    r = r + (P.snow[0] - r) * snow;
+    g = g + (P.snow[1] - g) * snow;
+    b = b + (P.snow[2] - b) * snow;
 
     // Sand ribbon with a ragged edge and pebble flecks where land meets water.
     const beachEdge = 0.028 + hash2(px >> 1, py >> 1) * 0.024;
     const beach = 1 - smoothstep(0.004, beachEdge, height - sea);
-    color = mix(color, P.sand, beach * 0.92);
-    if (beach > 0.55 && jitter > 0.18) color = shift(color, -14);
+    t = beach * 0.92;
+    r = r + (P.sand[0] - r) * t;
+    g = g + (P.sand[1] - g) * t;
+    b = b + (P.sand[2] - b) * t;
+    if (beach > 0.55 && jitter > 0.18) { r -= 14; g -= 14; b -= 14; }
 
     // Ecotone wash: a wide, warped edge between habitats, packed into one
     // integer by the pure transition helper. It sits under the micro-relief so
     // the gradient still carries grain and never reads as an airbrushed stripe.
     const ecotone = transitionTint(height, moisture, temperature, px, py, climate, sea, seed);
     if (ecotone) {
-        const tint = [(ecotone >>> 16) & 255, (ecotone >>> 8) & 255, ecotone & 255];
-        color = mix(color, tint, ((ecotone >>> 24) / 255) * 0.34);
+        t = ((ecotone >>> 24) / 255) * 0.34;
+        const tr = (ecotone >>> 16) & 255, tg = (ecotone >>> 8) & 255, tb = ecotone & 255;
+        r = r + (tr - r) * t;
+        g = g + (tg - g) * t;
+        b = b + (tb - b) * t;
     }
 
     // Layered micro-relief: broad pasture patches, fine mottling and grain.
     const pasture = Math.sin(px * 0.031 + py * 0.017) * 0.5 + Math.sin(px * 0.013 - py * 0.041 + 1.7) * 0.5;
     const mottle = Math.sin(px * 0.09 + py * 0.023) * 3.1 + Math.cos(py * 0.12 - px * 0.019) * 2.5;
     const grain = Math.sin(px * 0.37 - py * 0.29) * 1.3 + Math.cos(px * 0.21 + py * 0.43) * 1.1;
-    color = mix(color, P.meadow, Math.max(0, pasture) * 0.12);
-    color = mix(color, P.lush, Math.max(0, -pasture) * 0.1);
-    return shift(color, pasture * 5.4 + mottle + grain + jitter * 5.2 + shade);
+    t = Math.max(0, pasture) * 0.12;
+    r = r + (P.meadow[0] - r) * t;
+    g = g + (P.meadow[1] - g) * t;
+    b = b + (P.meadow[2] - b) * t;
+    t = Math.max(0, -pasture) * 0.1;
+    r = r + (P.lush[0] - r) * t;
+    g = g + (P.lush[1] - g) * t;
+    b = b + (P.lush[2] - b) * t;
+    const relief = pasture * 5.4 + mottle + grain + jitter * 5.2 + shade;
+    if (out) { out[0] = r + relief; out[1] = g + relief; out[2] = b + relief; return out; }
+    return [r + relief, g + relief, b + relief];
 }
 
 // ── shared world generation ───────────────────────────────────

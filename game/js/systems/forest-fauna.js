@@ -804,16 +804,11 @@ function maybeMigrate(model, herd, current, day, occupied) {
     // crowded. This is the difference between a corridor report and a corridor.
     if (!crowded && currentCorridor < 0.16) return false;
     // Corridor quality is read by both the reachability filter and the score.
-    // Compute it once per candidate; a wetland migration can otherwise rebuild
-    // the same ecology record twice for every neighbouring wood.
-    const candidates = neighbourCandidates(herd, spec.mobility)
-        .filter(candidate => !occupied.get(candidate.x * PRESSURE_KEY_STRIDE + candidate.y))
-        .map(candidate => ({
-            ...candidate,
-            corridor: corridorQualityFor(candidate.stand, model.day),
-        }))
-        .filter(candidate => crowded ? candidate.corridor >= 0.08 : candidate.corridor >= 0.2);
-    if (!candidates.length) return false;
+    // Walk the same neighbour window as neighbourCandidates() in the same
+    // order, but without temporary candidate arrays or spread copies: a
+    // crowded wetland herd can inspect dozens of woods every day.
+    const width = worldWidth(), height = worldHeight();
+    const radius = spec.mobility;
     const currentScore = preferenceScore(currentStand, herd.species, model.day);
     let best = null;
     let bestCorridor = 0;
@@ -823,15 +818,30 @@ function maybeMigrate(model, herd, current, day, occupied) {
     // of the destination score, so a linked wood beats an isolated one at the
     // same habitat value.
     let bestScore = currentScore + (crowded ? 0.015 : 0.08);
-    for (const candidate of candidates) {
-        const corridor = candidate.corridor;
-        const score = preferenceScore(candidate.stand, herd.species, model.day)
-            + corridor * 0.18
-            + unit(model.seed, candidate.x + herd.x, candidate.y + herd.y, day + hash32(model.seed, herd.x, herd.y, 0x4d494752)) * 0.02;
-        if (score > bestScore) {
-            best = candidate;
-            bestScore = score;
-            bestCorridor = corridor;
+    const herdHash = day + hash32(model.seed, herd.x, herd.y, 0x4d494752);
+    const minCorridor = crowded ? 0.08 : 0.2;
+    for (let dy = -radius; dy <= radius; dy++) {
+        for (let dx = -radius; dx <= radius; dx++) {
+            if (!dx && !dy) continue;
+            if (Math.abs(dx) + Math.abs(dy) > radius + 1) continue;
+            const x = herd.x + dx;
+            const y = herd.y + dy;
+            if (x < 0 || y < 0 || x >= width || y >= height) continue;
+            if (occupied.get(x * PRESSURE_KEY_STRIDE + y)) continue;
+            const node = nodeAt(x, y);
+            if (!node?.forestCapacity) continue;
+            const stand = standAt(x, y, node);
+            if (!stand?.forest) continue;
+            const corridor = corridorQualityFor(stand, model.day);
+            if (corridor < minCorridor) continue;
+            const score = preferenceScore(stand, herd.species, model.day)
+                + corridor * 0.18
+                + unit(model.seed, x + herd.x, y + herd.y, herdHash) * 0.02;
+            if (score > bestScore) {
+                best = { x, y };
+                bestScore = score;
+                bestCorridor = corridor;
+            }
         }
     }
     if (!best) return false;
@@ -1079,7 +1089,7 @@ function decayCarrion(model) {
 
 function updateInsectPopulations(model) {
     const colonies = ensureInsectCollection(model);
-    const survivors = [];
+    const survivors = new Array(colonies.length);
     // Insect colonies are slow-moving and bounded. Updating all 480 every day
     // made a wetland with many carr tiles the only remaining >30 ms simulation
     // tick. Small sets still step daily; a large set updates a deterministic
@@ -1090,12 +1100,15 @@ function updateInsectPopulations(model) {
         : Math.max(1, Math.ceil(colonies.length / INSECT_UPDATE_BATCHES));
     const batchStart = colonies.length ? (Math.floor(number(model.day)) * batchSize) % colonies.length : 0;
     let removed = false;
-    for (let colonyIndex = 0; colonyIndex < colonies.length; colonyIndex++) {
+    const count = colonies.length;
+    let keptCount = 0;
+    for (let colonyIndex = 0; colonyIndex < count; colonyIndex++) {
         const insect = colonies[colonyIndex];
-        const inBatch = colonies.length
-            && ((colonyIndex - batchStart + colonies.length) % colonies.length) < batchSize;
+        let batchOffset = colonyIndex - batchStart;
+        if (batchOffset < 0) batchOffset += count;
+        const inBatch = batchOffset < batchSize;
         if (!inBatch) {
-            survivors.push(insect);
+            survivors[keptCount++] = insect;
             continue;
         }
         const spec = SIMULATED_INSECTS[insect.species];
@@ -1109,7 +1122,7 @@ function updateInsectPopulations(model) {
             if (insect.population <= 0.04) {
                 model.stats.insectDeaths = Math.max(0, Math.floor(number(model.stats.insectDeaths))) + 1;
                 removed = true;
-            } else survivors.push(insect);
+            } else survivors[keptCount++] = insect;
             continue;
         }
         const before = Math.max(0, number(insect.population));
@@ -1131,9 +1144,9 @@ function updateInsectPopulations(model) {
         insect.trend = next > before + 0.01 ? "growing" : next < before - 0.01 ? "declining" : "stable";
         if (insect.trend === "growing") model.stats.insectBirths = Math.max(0, Math.floor(number(model.stats.insectBirths))) + 1;
         if (insect.trend === "declining") model.stats.insectDeaths = Math.max(0, Math.floor(number(model.stats.insectDeaths))) + 1;
-        if (insect.population > 0.04) survivors.push(insect);
+        if (insect.population > 0.04) survivors[keptCount++] = insect;
     }
-    model.insects = survivors.slice(0, MAX_INSECTS);
+    model.insects = survivors.slice(0, Math.min(keptCount, MAX_INSECTS));
     // Population changes mutate colony objects in place. The spatial index only
     // needs a rebuild when a colony actually dropped out of the collection.
     if (removed || !(model.insectIndex instanceof Map)) {

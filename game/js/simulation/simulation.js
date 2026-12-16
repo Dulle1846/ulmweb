@@ -208,10 +208,13 @@ let pendingSettlementNeeds = false;
 // Cursor for the sliced land pass; beginDailyLand() is its day owner.
 let pendingDayLandStep = 0;
 let pendingTideFinalized = false;
-// The first tide route plan advances in short slices across frames so no
-// presented frame pays the whole path search. Headless callers and saves use
-// the synchronous path and still finish the complete day before returning.
-const GOBLIN_TIDE_SLICE_MS = 3.5;
+// The first tide route plan advances in bounded slices across frames so no
+// presented frame pays the whole path search. A maintenance frame has no
+// other simulation work, so a larger slice finishes the route in fewer
+// presented frames while each task stays far below the 50 ms long-task line.
+// Headless callers and saves use the synchronous path and still finish the
+// complete day before returning.
+const GOBLIN_TIDE_SLICE_MS = 8;
 
 export function setAnnualMaintenanceSlicing(enabled) {
     annualSlicingEnabled = enabled === true;
