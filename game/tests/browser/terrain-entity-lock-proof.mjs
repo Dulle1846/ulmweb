@@ -18,6 +18,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { extname, join, resolve, sep } from "node:path";
 import { chromium } from "playwright";
 import { browserLaunchOptions, checkBrowser, printBrowserHelp } from "./browser-preflight.mjs";
+import { evaluateTerrainLockPair, terrainLockCheckFailures, TERRAIN_LOCK_LIMITS, TERRAIN_LOCK_MEASUREMENT } from "./terrain-lock-measure.mjs";
 
 const ROOT = resolve(process.cwd());
 const EXPLICIT_BASE = process.env.TERRAIN_LOCK_BASE_URL || process.env.BASE_URL || "";
@@ -37,6 +38,12 @@ const DRIFT_MAX_CSS = Number(process.env.TERRAIN_LOCK_DRIFT_MAX || 1.6);
 // shift to 3 CSS px and relative drift to 4.5 CSS px.
 const CROSS_TIER_DRIFT_MAX_CSS = Number(process.env.TERRAIN_LOCK_CROSS_TIER_DRIFT_MAX || 4.5);
 const TERRAIN_SHIFT_MAX_CSS = Number(process.env.TERRAIN_LOCK_SHIFT_MAX || 1.5);
+const LOCK_LIMITS = {
+    ...TERRAIN_LOCK_LIMITS,
+    driftMaxCss: DRIFT_MAX_CSS,
+    crossTierDriftMaxCss: CROSS_TIER_DRIFT_MAX_CSS,
+    terrainShiftMaxCss: TERRAIN_SHIFT_MAX_CSS,
+};
 const WRITE_FRAMES = process.env.TERRAIN_LOCK_WRITE_FRAMES !== "0";
 
 const MIME = {
@@ -113,28 +120,24 @@ function check(condition, message) {
 }
 
 async function closeEvents(page) {
+    const EVENT_REPLACE_MS = 240;
+    const EVENT_QUEUE_INTERVAL_MS = 1400;
+    const close = page.locator("#event-notification-close");
     let closedAny = false;
     for (let attempt = 0; attempt < 14; attempt++) {
-        const close = page.locator("#event-notification-close");
         if (await close.isVisible().catch(() => false)) {
             await close.click({ timeout: 4000 }).catch(() => {});
             closedAny = true;
-            await page.waitForTimeout(180);
+            // A closed notice can schedule the next queued card after 240 ms.
+            await page.waitForTimeout(EVENT_REPLACE_MS);
             continue;
         }
-        // A closed notice can schedule the next queued card after 240 ms, and
-        // the queue enforces a 1.4 s minimum interval. A short 260 ms check
-        // missed a queued card on a slow phone; it then appeared mid-drag and
-        // covered the moving frame. Once a card was closed, wait past both
-        // timers and recheck before treating the queue as drained.
-        await page.waitForTimeout(closedAny ? 1700 : 320);
-        if (await close.isVisible().catch(() => false)) continue;
-        if (closedAny) {
-            await page.waitForTimeout(350);
-            if (!(await close.isVisible().catch(() => false))) break;
-        } else {
-            break;
-        }
+        // The queue enforces a 1.4 s minimum interval between cards. After
+        // closing one card, wait past that interval and the 240 ms replacement
+        // timer before treating the queue as drained. With no card seen, a
+        // short quiet check is enough.
+        await page.waitForTimeout(closedAny ? EVENT_QUEUE_INTERVAL_MS + 400 : 320);
+        if (!(await close.isVisible().catch(() => false))) break;
     }
     for (const selector of ["#realm-event-modal .modal-close", "#realm-event-modal [data-close-modal]", "#big-message .modal-close"]) {
         const control = page.locator(selector).first();
@@ -149,6 +152,18 @@ async function closeEvents(page) {
     const viewport = page.viewportSize();
     if (viewport) await page.mouse.move(viewport.width / 2, viewport.height / 2).catch(() => {});
     await page.waitForTimeout(60);
+}
+
+async function clearHudFocus(page, settleMs = 200) {
+    // HUD buttons keep keyboard focus, and the shipped keyboard guard ignores
+    // map keys on focused controls. A neutral map click returns focus to the
+    // world and clears any tile selection, as a player would before keys.
+    const canvas = page.locator("#canvas");
+    await canvas.evaluate(el => el.scrollIntoView({ block: "nearest", inline: "nearest" })).catch(() => {});
+    const box = await canvas.boundingBox();
+    if (!box) throw new Error("canvas bounding box missing");
+    await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.32);
+    await page.waitForTimeout(settleMs);
 }
 
 async function startRealm(page) {
@@ -420,252 +435,7 @@ async function snapshot(page, label) {
 
 async function analyzePair(page, before, after, phase, options = {}) {
     const plateauCentroid = options.plateauCentroid === true;
-    const result = await page.evaluate(async ({ a, b, ma, mb, phase, plateauCentroid }) => {
-        async function load(data) {
-            const blob = await (await fetch("data:image/png;base64," + data)).blob();
-            const bitmap = await createImageBitmap(blob);
-            const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-            const context = canvas.getContext("2d", { willReadFrequently: true });
-            context.drawImage(bitmap, 0, 0);
-            return {
-                w: bitmap.width, h: bitmap.height,
-                data: context.getImageData(0, 0, bitmap.width, bitmap.height).data,
-            };
-        }
-        const A = await load(a);
-        const B = await load(b);
-        const imgPerCssA = A.w / ma.box.width;
-        const imgPerCssB = B.w / mb.box.width;
-        const backPerCssA = ma.canvasW / ma.box.width;
-        const backPerCssB = mb.canvasW / mb.box.width;
-        // Map a B-frame image pixel back into the before (A) image using the
-        // exact live camera and zoom values at each capture.
-        const scaleAX = (imgPerCssA / backPerCssA) * (ma.zoom / mb.zoom) * (backPerCssB / imgPerCssB);
-        const offAX = (imgPerCssA / backPerCssA) * (mb.camX * ma.zoom / mb.zoom - ma.camX);
-        const scaleAY = (imgPerCssA / backPerCssA) * (ma.zoom / mb.zoom) * (backPerCssB / imgPerCssB);
-        const offAY = (imgPerCssA / backPerCssA) * (mb.camY * ma.zoom / mb.zoom - ma.camY);
-        const masks = mb.masks.map(([x, y, w, h]) => [
-            (x - 5) * imgPerCssB, (y - 5) * imgPerCssB,
-            (w + 10) * imgPerCssB, (h + 10) * imgPerCssB,
-        ]);
-        function masked(x, y) {
-            for (const [mx, my, mw, mh] of masks) {
-                if (x >= mx && x <= mx + mw && y >= my && y <= my + mh) return true;
-            }
-            return false;
-        }
-        function terrain(r, g, b) { return g > r + 8 && g > b + 2 && g > 52 && g < 238; }
-        function building(r, g, b) { return r > g + 14 && r > 88 && b < 190; }
-        function luma(r, g, b) { return 0.2126 * r + 0.7152 * g + 0.0722 * b; }
-
-        const searchCss = 4;
-        const margin = Math.ceil(searchCss * Math.max(imgPerCssA, imgPerCssB)) + 2;
-        // 1.5 CSS px keeps the pixel-grid alignment search below the 1.6 px
-        // drift budget on both DPR 1 and DPR 2 captures; a 3 CSS px lattice
-        // could alias a 1-2 px best shift on building masks.
-        const stepCss = 1.5;
-        const stepX = Math.max(1, Math.round(stepCss * imgPerCssB));
-        const stepY = Math.max(1, Math.round(stepCss * imgPerCssB));
-        const samples = [];
-        const tileCss = 24;
-        const tileSize = Math.max(8, Math.round(tileCss * imgPerCssB));
-        const tiles = new Map();
-        let terrainB = 0, buildingB = 0, darkB = 0, lumaSumB = 0;
-        let minSampleX = Infinity, minSampleY = Infinity, maxSampleX = -1, maxSampleY = -1;
-        for (let y = 0; y < B.h; y += stepY) {
-            for (let x = 0; x < B.w; x += stepX) {
-                const ax = scaleAX * x + offAX;
-                const ay = scaleAY * y + offAY;
-                if (ax < margin || ay < margin || ax > A.w - margin || ay > A.h - margin) continue;
-                if (masked(x, y)) continue;
-                const bi = (y * B.w + x) * 4;
-                const br = B.data[bi], bg = B.data[bi + 1], bb = B.data[bi + 2];
-                const bl = luma(br, bg, bb);
-                const isT = terrain(br, bg, bb);
-                const isW = !isT && building(br, bg, bb);
-                if (isT) terrainB += 1;
-                if (isW) buildingB += 1;
-                if (bl < 28) darkB += 1;
-                lumaSumB += bl;
-                const ai = (Math.round(ay) * A.w + Math.round(ax)) * 4;
-                const ar = A.data[ai], ag = A.data[ai + 1], ab = A.data[ai + 2];
-                const al = luma(ar, ag, ab);
-                samples.push({ x, y, ax, ay, br, bg, bb, bl, ar, ag, ab, al, isT, isW });
-                if (x < minSampleX) minSampleX = x; if (x > maxSampleX) maxSampleX = x;
-                if (y < minSampleY) minSampleY = y; if (y > maxSampleY) maxSampleY = y;
-                const tx = Math.floor(x / tileSize), ty = Math.floor(y / tileSize);
-                const key = tx + ":" + ty;
-                let tile = tiles.get(key);
-                if (!tile) { tile = { n: 0, sum: 0, sum2: 0 }; tiles.set(key, tile); }
-                tile.n += 1; tile.sum += bl; tile.sum2 += bl * bl;
-            }
-        }
-        if (!samples.length) {
-            return { phase, error: "no overlapping unmasked map samples", samples: 0 };
-        }
-        const aTerrainMask = new Uint8Array(A.w * A.h);
-        const aBuildingMask = new Uint8Array(A.w * A.h);
-        for (let p = 0, ai = 0; p < A.w * A.h; p++, ai += 4) {
-            const ar = A.data[ai], ag = A.data[ai + 1], ab = A.data[ai + 2];
-            const isT = terrain(ar, ag, ab);
-            aTerrainMask[p] = isT ? 1 : 0;
-            aBuildingMask[p] = (!isT && building(ar, ag, ab)) ? 1 : 0;
-        }
-        const sampleCount = samples.length;
-        const sampleAx = new Float64Array(sampleCount);
-        const sampleAy = new Float64Array(sampleCount);
-        const sampleTerrain = new Uint8Array(sampleCount);
-        const sampleBuilding = new Uint8Array(sampleCount);
-        for (let i = 0; i < sampleCount; i++) {
-            const s = samples[i];
-            sampleAx[i] = s.ax; sampleAy[i] = s.ay;
-            sampleTerrain[i] = s.isT ? 1 : 0;
-            sampleBuilding[i] = s.isW ? 1 : 0;
-        }
-        function scan(which) {
-            const mask = which === "terrain" ? aTerrainMask : aBuildingMask;
-            const hitB = which === "terrain" ? sampleTerrain : sampleBuilding;
-            const countB = which === "terrain" ? terrainB : buildingB;
-            let best = null, zero = null;
-            const grid = [];
-            for (let ky = -searchCss; ky <= searchCss; ky++) {
-                for (let kx = -searchCss; kx <= searchCss; kx++) {
-                    const sx = Math.round(kx * imgPerCssB);
-                    const sy = Math.round(ky * imgPerCssB);
-                    const shiftX = scaleAX * sx, shiftY = scaleAY * sy;
-                    let countA = 0, overlap = 0;
-                    for (let i = 0; i < sampleCount; i++) {
-                        const ax = Math.round(sampleAx[i] - shiftX);
-                        if (ax < 0 || ax >= A.w) continue;
-                        const ay = Math.round(sampleAy[i] - shiftY);
-                        if (ay < 0 || ay >= A.h) continue;
-                        const hitA = mask[ay * A.w + ax];
-                        if (hitA) {
-                            countA += 1;
-                            if (hitB[i]) overlap += 1;
-                        }
-                    }
-                    const score = overlap / Math.sqrt(Math.max(1, countA * countB));
-                    const entry = { x: kx, y: ky, score, overlap, countA, countB };
-                    grid.push(entry);
-                    if (kx === 0 && ky === 0) zero = entry;
-                    // Building masks are sparse, so the sampled count of A
-                    // building pixels changes with the shift phase. The cosine
-                    // score divides by that changing count and can prefer a
-                    // 3 px shift with fewer overlapping building pixels. Pick
-                    // the building shift by raw overlap; countB is constant,
-                    // so this maximises matched building pixels. Keep the
-                    // existing score formula and thresholds for the checks.
-                    const betterBuilding = which === "building" && Boolean(best)
-                        && (entry.overlap > best.overlap
-                            || (entry.overlap === best.overlap && score > best.score));
-                    if (!best || betterBuilding || (which !== "building" && score > best.score)) best = entry;
-                }
-            }
-            // A zoom preset that crosses an artwork tier has a wide plateau
-            // of near-equal terrain peaks; a single pixel of rain can move the
-            // argmax several pixels along it. Use the weighted centroid of the
-            // near-best shifts for those two pairs. A real camera or layer slip
-            // moves the whole plateau and still fails the same shift budget.
-            if (which === "terrain" && plateauCentroid) {
-                const cutoff = best.score * 0.997;
-                let sumW = 0, sumX = 0, sumY = 0;
-                for (const entry of grid) {
-                    if (entry.score < cutoff) continue;
-                    const weight = entry.score - cutoff + 0.0001;
-                    sumW += weight; sumX += entry.x * weight; sumY += entry.y * weight;
-                }
-                if (sumW > 0) {
-                    best = {
-                        ...best,
-                        x: Math.round((sumX / sumW) * 100) / 100,
-                        y: Math.round((sumY / sumW) * 100) / 100,
-                    };
-                }
-            }
-            return { best, zero };
-        }
-        const terrainScan = scan("terrain");
-        const buildingScan = scan("building");
-        // Measure flat, textureless tiles on both frames with the same tile
-        // grid so a moving strip or floor block shows up as a rise over the
-        // sharp baseline instead of a fixed absolute threshold.
-        const aTiles = new Map();
-        const aMasks = ma.masks.map(([x, y, w, h]) => [
-            (x - 5) * imgPerCssA, (y - 5) * imgPerCssA,
-            (w + 10) * imgPerCssA, (h + 10) * imgPerCssA,
-        ]);
-        function maskedA(x, y) {
-            for (const [mx, my, mw, mh] of aMasks) {
-                if (x >= mx && x <= mx + mw && y >= my && y <= my + mh) return true;
-            }
-            return false;
-        }
-        const aTileSize = Math.max(8, Math.round(tileCss * imgPerCssA));
-        const aStep = Math.max(1, Math.round(stepCss * imgPerCssA));
-        let darkA = 0, aCount = 0;
-        for (let y = 0; y < A.h; y += aStep) {
-            for (let x = 0; x < A.w; x += aStep) {
-                if (maskedA(x, y)) continue;
-                const ai = (y * A.w + x) * 4;
-                const al = luma(A.data[ai], A.data[ai + 1], A.data[ai + 2]);
-                aCount += 1;
-                if (al < 28) darkA += 1;
-                const key = Math.floor(x / aTileSize) + ":" + Math.floor(y / aTileSize);
-                let tile = aTiles.get(key);
-                if (!tile) { tile = { n: 0, sum: 0, sum2: 0 }; aTiles.set(key, tile); }
-                tile.n += 1; tile.sum += al; tile.sum2 += al * al;
-            }
-        }
-        let aFlat = 0, aMeasured = 0;
-        for (const tile of aTiles.values()) {
-            if (tile.n < 12) continue;
-            aMeasured += 1;
-            const mean = tile.sum / tile.n;
-            const variance = Math.max(0, tile.sum2 / tile.n - mean * mean);
-            if (Math.sqrt(variance) < 4.2 && mean > 35) aFlat += 1;
-        }
-        let maeLuma = 0, changed = 0;
-        for (const s of samples) {
-            const diff = Math.abs(s.bl - s.al);
-            maeLuma += diff;
-            if (diff > 35) changed += 1;
-        }
-        let flatTiles = 0, measuredTiles = 0;
-        for (const tile of tiles.values()) {
-            if (tile.n < 12) continue;
-            measuredTiles += 1;
-            const mean = tile.sum / tile.n;
-            const variance = Math.max(0, tile.sum2 / tile.n - mean * mean);
-            if (Math.sqrt(variance) < 4.2 && mean > 35) flatTiles += 1;
-        }
-        const count = samples.length;
-        const buildingShift = (Number(ma.buildingCountInView) >= 1 && Number(mb.buildingCountInView) >= 1
-            && buildingB >= 24) ? buildingScan.best : null;
-        const relativeDrift = buildingShift
-            ? Math.hypot(buildingShift.x - terrainScan.best.x, buildingShift.y - terrainScan.best.y)
-            : null;
-        return {
-            phase,
-            samples: count,
-            validBox: [minSampleX, minSampleY, maxSampleX, maxSampleY],
-            pixelScale: imgPerCssB,
-            terrain: terrainScan.best,
-            terrainZero: terrainScan.zero,
-            building: buildingShift,
-            buildingZero: buildingScan.zero,
-            relativeDrift,
-            buildingShareB: buildingB / count,
-            terrainShareB: terrainB / count,
-            darkShare: darkB / count,
-            darkShareA: darkA / Math.max(1, aCount),
-            flatTileShare: flatTiles / Math.max(1, measuredTiles),
-            flatTileShareA: aFlat / Math.max(1, aMeasured),
-            measuredTiles,
-            maeLuma: maeLuma / count,
-            changedShare: changed / count,
-        };
-    }, {
+    const result = await page.evaluate(evaluateTerrainLockPair, {
         a: before.buffer.toString("base64"), b: after.buffer.toString("base64"),
         ma: before.meta, mb: after.meta, phase, plateauCentroid,
     });
@@ -688,53 +458,16 @@ async function analyzePair(page, before, after, phase, options = {}) {
         flatTileShareA: result.flatTileShareA,
         maeLuma: result.maeLuma,
         changedShare: result.changedShare,
+        alignmentRule: result.measurement?.alignmentRule,
+        sampleStepCss: result.measurement?.sampleStepCss,
     }));
     return result;
 }
 
 function checkPair(result, { expectBuildings = true, label = "", shiftMax = null, crossTier = false } = {}) {
-    const name = label || (result.from + " -> " + result.to);
-    const shiftLimit = shiftMax ?? TERRAIN_SHIFT_MAX_CSS;
-    if (result.error) {
-        check(false, `${name}: ${result.error}`);
-        return;
-    }
-    check(result.samples >= 400, `${name}: too few comparison samples (${result.samples})`);
-    if (result.terrain) {
-        check(result.terrain.score >= 0.20,
-            `${name}: terrain features did not align with the camera transform (score ${result.terrain.score?.toFixed(3)})`);
-        check(Math.abs(result.terrain.x) <= shiftLimit && Math.abs(result.terrain.y) <= shiftLimit,
-            `${name}: terrain feature shift ${result.terrain.x},${result.terrain.y} px exceeds ${shiftLimit} CSS px`);
-    }
-    if (expectBuildings) {
-        check(Boolean(result.building),
-            `${name}: building drift was not measured (building mask missing)`);
-        check(result.buildingShareB >= 0.004,
-            `${name}: building pixels vanished or collapsed (${(result.buildingShareB * 100).toFixed(2)}% of map)`);
-        if (result.building) {
-            // A preset zoom that crosses an artwork tier changes roof/interior
-            // silhouettes, so its building mask score is lower. It must still
-            // pass a real alignment score and a bounded shift/drift; skipping
-            // the building check entirely would let a tier-crossing zoom slide.
-            const buildingScoreMin = crossTier ? 0.12 : 0.18;
-            const buildingShiftMax = Math.max(crossTier ? 3.0 : DRIFT_MAX_CSS, shiftLimit);
-            const buildingDriftMax = crossTier ? CROSS_TIER_DRIFT_MAX_CSS : DRIFT_MAX_CSS;
-            check(result.building.score >= buildingScoreMin,
-                `${name}: building pixels did not align with the camera transform (score ${result.building.score?.toFixed(3)})`);
-            check(Math.abs(result.building.x) <= buildingShiftMax && Math.abs(result.building.y) <= buildingShiftMax,
-                `${name}: building shift ${result.building.x},${result.building.y} px exceeds ${buildingShiftMax} CSS px`);
-            check(result.relativeDrift <= buildingDriftMax,
-                `${name}: building-vs-terrain relative drift ${result.relativeDrift} px exceeds ${buildingDriftMax} CSS px`);
-        }
-    }
-    // Dark fog or page chrome can be present in the baseline; a cut-out ground
-    // layer shows up as a rise from the before frame, not a fixed absolute.
-    check(result.darkShare <= Math.max(0.045, result.darkShareA + 0.035),
-        `${name}: dark cut-out ground rose from ${(result.darkShareA * 100).toFixed(2)}% to ${(result.darkShare * 100).toFixed(2)}% of the map`);
-    check(result.flatTileShare <= result.flatTileShareA + 0.12,
-        `${name}: flat textureless tiles rose from ${(result.flatTileShareA * 100).toFixed(1)}% to ${(result.flatTileShare * 100).toFixed(1)}%`);
-    check(result.flatTileShare <= 0.42,
-        `${name}: flat textureless tiles cover ${(result.flatTileShare * 100).toFixed(1)}% of the map`);
+    for (const message of terrainLockCheckFailures(result, {
+        expectBuildings, label, shiftMax, crossTier, limits: LOCK_LIMITS,
+    })) check(false, message);
 }
 
 async function probeForFrontier(page) {
@@ -1223,8 +956,7 @@ async function runProfile(name) {
             await page.waitForTimeout(300);
             await waitSettled(page);
             await closeEvents(page);
-            await page.mouse.click(...(await point(0.5, 0.32)));
-            await page.waitForTimeout(200);
+            await clearHudFocus(page);
         }
         const zoomBefore = await snapshot(page, prefix + "zoom-before");
         if (isPhone) {
@@ -1322,8 +1054,7 @@ async function runProfile(name) {
             profileResult.pairs.push(r);
             checkPair(r, { expectBuildings: true, label: `${name} city wide wheel-in-settled` });
         }
-        await page.mouse.click(...(await point(0.5, 0.32)));
-        await page.waitForTimeout(200);
+        await clearHudFocus(page);
         const keyZoomBefore = await snapshot(page, prefix + "wide-keyzoom-before");
         await page.keyboard.press("=");
         await page.waitForTimeout(140);
@@ -1344,12 +1075,7 @@ async function runProfile(name) {
         await page.waitForTimeout(300);
         await waitSettled(page);
         await closeEvents(page);
-        // Clicking the HUD buttons leaves keyboard focus on that button, and
-        // the shipped keyboard guard ignores map keys on focused controls.
-        // A neutral click on the map returns focus to the world as a player
-        // would before holding an arrow key.
-        await page.mouse.click(...(await point(0.5, 0.32)));
-        await page.waitForTimeout(200);
+        await clearHudFocus(page);
 
         // ── City vertical edge pan: hold the bottom viewport edge ──
         await runEdgePan("city-vertical-edge-pan", 0.5, 0.998, "y", 1, { edgeName: "bottom" });
@@ -1382,8 +1108,7 @@ async function runProfile(name) {
         await page.waitForTimeout(300);
         await waitSettled(page);
         await closeEvents(page);
-        await page.mouse.click(...(await point(0.5, 0.32)));
-        await page.waitForTimeout(200);
+        await clearHudFocus(page);
 
         // ── City edge pan on the centered city view: hold the right viewport edge ──
         await runEdgePan("city-edge-pan", 0.998, 0.5, "x", 1, { edgeName: "right" });
@@ -1414,8 +1139,7 @@ async function runProfile(name) {
             await parkPointer();
         }
         await page.waitForTimeout(350);
-        await page.mouse.click(...(await point(0.5, 0.32)));
-        await page.waitForTimeout(120);
+        await clearHudFocus(page, 120);
         for (let i = 0; i < 2; i++) { await page.keyboard.press("ArrowLeft"); await page.waitForTimeout(90); }
         await page.waitForTimeout(350);
         for (let i = 0; i < 2; i++) { await page.keyboard.press("ArrowRight"); await page.waitForTimeout(90); }
@@ -1505,7 +1229,18 @@ const report = {
     expectedCommit: EXPECTED_COMMIT || null,
     seed: SEED,
     profiles: PROFILES,
+    profileSettings: {
+        desktop: { viewport: { width: 1440, height: 900 }, dpr: 1, cpuThrottle: 0 },
+        phone: { viewport: { width: 600, height: 900 }, dpr: 2, cpuThrottle: CPU_THROTTLE },
+    },
     thresholds: { driftMaxCss: DRIFT_MAX_CSS, crossTierDriftMaxCss: CROSS_TIER_DRIFT_MAX_CSS, terrainShiftMaxCss: TERRAIN_SHIFT_MAX_CSS },
+    measurement: TERRAIN_LOCK_MEASUREMENT,
+    maxSameTierRelativeDriftCss: (() => {
+        const crossTier = new Set(["city-zoom-in-preset4", "city-zoom-out-preset2"]);
+        const values = results.filter(pair => pair.building && pair.relativeDrift !== null
+            && !crossTier.has(pair.phase)).map(pair => pair.relativeDrift);
+        return values.length ? Math.max(...values) : null;
+    })(),
     pairs: results,
     profilesDetail: profiles.map(p => ({
         profile: p.profile, ok: p.ok, durationMs: p.durationMs,
