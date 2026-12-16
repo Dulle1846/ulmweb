@@ -148,7 +148,13 @@ async function capture(key, label, extra = {}) {
             canvas: { width: state.canvas.width, height: state.canvas.height },
             transform: layer?.style.transform || "",
             opacity: layer?.style.opacity || "",
+            visibility: layer?.style.visibility || "",
             layer: layer ? { width: layer.width, height: layer.height } : null,
+            paused: state.isPaused === true,
+            hasStarted: state.hasStarted === true,
+            modalOpen: document.body.classList.contains("ui-modal-open"),
+            frameFaulted: state.frameFaulted === true,
+            renderedFrames: Number(state.renderedFrames) || 0,
         };
     });
     // The number of sun-facing ground pools that reached the world canvas on
@@ -859,29 +865,21 @@ try {
         frame.pixels = await sceneTerrainPixelStats();
         // Steady presented frames after the restored bake is complete. This is
         // the full-strength existing 33 ms budget, measured in the real browser.
-        // A paused map deliberately renders at 30 Hz, so the sample runs the
-        // shipped 60 Hz loop with the simulation effectively frozen; the wood
-        // stays still while the frame ledger records every presented frame.
+        // A paused map deliberately renders at 30 Hz. Keep the scene paused and
+        // clear the started flag only for this sample so the shipped draw loop
+        // runs at the player's 60 Hz cap without advancing simulation, frontier
+        // survey, audio or minimap work. The wood stays still while the frame
+        // ledger records every presented frame.
         const restore = await page.evaluate(async () => {
             const { state } = await import("./js/core/state.js");
             const ledger = await import("./js/app/frame-ledger.js");
             const previous = {
+                hasStarted: state.hasStarted,
                 isPaused: state.isPaused,
-                gameSpeed: state.gameSpeed,
                 frameLimit: state.frameLimit,
-                frontierSurveyX: state.frontierSurveyX,
-                frontierSurveyY: state.frontierSurveyY,
             };
-            // Hold the frontier survey at the current camera so the live
-            // 60 Hz sample measures the shipped draw loop without revealing
-            // or baking new frontier chunks during the sample.
-            const cellPx = 48 * (Number(state.zoom) || 1);
-            if (state.canvas && cellPx > 0) {
-                state.frontierSurveyX = (Number(state.camera?.x) + state.canvas.width / 2) / cellPx;
-                state.frontierSurveyY = (Number(state.camera?.y) + state.canvas.height / 2) / cellPx;
-            }
-            state.isPaused = false;
-            state.gameSpeed = 1e-6;
+            state.hasStarted = false;
+            state.isPaused = true;
             state.frameLimit = 60;
             await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
             ledger.beginFrameLedger();
@@ -892,13 +890,11 @@ try {
             const { state } = await import("./js/core/state.js");
             const ledger = await import("./js/app/frame-ledger.js");
             const grid = await import("./js/presentation/rendering/terrain-detail-grid.js");
-            const { forestDetailFade } = await import("./js/presentation/rendering/terrain.js");
+            const { forestDetailFade, terrainDetailStateForTest } = await import("./js/presentation/rendering/terrain.js");
             const frames = globalThis.__KAC_FRAME_LEDGER_ROWS__(ledger.stopFrameLedger());
+            state.hasStarted = restore.hasStarted;
             state.isPaused = restore.isPaused;
-            state.gameSpeed = restore.gameSpeed;
             state.frameLimit = restore.frameLimit;
-            state.frontierSurveyX = restore.frontierSurveyX;
-            state.frontierSurveyY = restore.frontierSurveyY;
             if (state.frameFaulted) {
                 throw new Error("Optical forest sample faulted at zoom " + zoom + ": " + (state.frameErrorCount || 0));
             }
@@ -919,6 +915,20 @@ try {
                 },
                 frameP95: p95,
                 sampledFrames: intervals.length,
+                live: {
+                    zoom: state.zoom,
+                    zoomTarget: state.zoomTarget,
+                    camera: { x: state.camera.x, y: state.camera.y },
+                    renderScale: state.renderScale,
+                    isPaused: state.isPaused,
+                    hasStarted: state.hasStarted,
+                    restSharp: state.restSharp === true,
+                    restSharpSettled: state.restSharpSettled === true,
+                    modalOpen: document.body.classList.contains("ui-modal-open"),
+                    frameFaulted: state.frameFaulted === true,
+                    renderedFrames: Number(state.renderedFrames) || 0,
+                    terrain: terrainDetailStateForTest(),
+                },
             };
         }, { zoom, restore });
         forestFadeShots.push(frame);
@@ -927,6 +937,16 @@ try {
         "every forest-fade frame must be visually distinct: "
         + JSON.stringify({
             hashes: forestFadeShots.map(frame => [frame.zoom, frame.hash]),
+            frames: forestFadeShots.map(frame => ({
+                zoom: frame.zoom,
+                hash: frame.hash,
+                terrain: frame.terrain,
+                pixels: frame.pixels,
+                tiers: frame.forest?.tiers,
+                live: frame.forest?.live,
+                sampledFrames: frame.forest?.sampledFrames,
+                frameP95: frame.forest?.frameP95,
+            })),
             diagnostics,
         }));
     const meanByZoom = forestFadeShots.map(frame => frame.pixels.mean);
