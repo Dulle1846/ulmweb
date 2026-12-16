@@ -239,7 +239,7 @@ async function waitSettled(page, timeout = 180000, options = {}) {
     throw new Error("terrain did not settle: " + JSON.stringify(last));
 }
 
-async function snapshot(page, label) {
+async function snapshotOnce(page, label) {
     trace("snapshot:start", label);
     // Let the last rendered frame land before reading UI masks and taking the
     // shot. Under the 4x CPU throttle a moving drag can still show the previous
@@ -327,6 +327,77 @@ async function snapshot(page, label) {
     data.imageWidth = buffer.readUInt32BE(16);
     data.imageHeight = buffer.readUInt32BE(20);
     return { label, meta: data, buffer };
+}
+
+async function snapshot(page, label) {
+    let last = null;
+    for (let attempt = 1; attempt <= 6; attempt++) {
+        // Wait for a painted terrain surface. On the low-end phone the paused
+        // view promotes from the 0.98 moving raster to the full DPR 2 raster
+        // after an idle window; a snapshot taken while that promotion rebuilds
+        // the tiles shows a dark, partly baked map even though the camera and
+        // entities are settled. Moving-pan snapshots keep the moving raster.
+        await page.evaluate(async () => {
+            const [{ state }, terrain] = await Promise.all([
+                import("./js/core/state.js"),
+                import("./js/presentation/rendering/terrain.js"),
+            ]);
+            const deadline = Date.now() + 16000;
+            while (Date.now() < deadline) {
+                const surface = state.terrainCanvasEl;
+                const visible = Boolean(surface)
+                    && surface.style.opacity !== "0" && surface.style.visibility !== "hidden";
+                const full = Math.min(2, Math.max(1, Number(devicePixelRatio) || 1));
+                const moving = state.mapPanning === true;
+                const restExpected = state.isPaused === true && !moving
+                    && Number(state.renderScale) < full - 0.005;
+                const restReady = !restExpected
+                    || (state.restSharp === true && state.restSharpSettled === true
+                        && Number(state.renderScale) >= full - 0.005);
+                const ready = visible && !state.terrainResizeFallback && !state.terrainWarmup
+                    && terrain.isTerrainDetailSettled() && restReady;
+                if (ready) return true;
+                await new Promise(resolve => setTimeout(resolve, 120));
+            }
+            return false;
+        });
+        const shot = await snapshotOnce(page, label);
+        const post = await page.evaluate(async () => {
+            const [{ state }, terrain] = await Promise.all([
+                import("./js/core/state.js"),
+                import("./js/presentation/rendering/terrain.js"),
+            ]);
+            const surface = state.terrainCanvasEl;
+            return {
+                zoom: Number(state.zoom), renderScale: Number(state.renderScale),
+                camX: Number(state.camera.x), camY: Number(state.camera.y),
+                canvasW: state.canvas.width, canvasH: state.canvas.height,
+                mapPanning: state.mapPanning === true,
+                terrainSettled: terrain.isTerrainDetailSettled(),
+                terrainWarmup: Boolean(state.terrainWarmup),
+                fallback: Boolean(state.terrainResizeFallback),
+                restSharpSettled: state.restSharpSettled === true,
+                surfaceVisible: Boolean(surface)
+                    && surface.style.opacity !== "0" && surface.style.visibility !== "hidden",
+            };
+        });
+        const meta = shot.meta;
+        const stable = Math.abs(meta.zoom - post.zoom) < 0.000001
+            && meta.renderScale === post.renderScale
+            && meta.camX === post.camX && meta.camY === post.camY
+            && meta.canvasW === post.canvasW && meta.canvasH === post.canvasH
+            && meta.mapPanning === post.mapPanning
+            && post.terrainSettled && !post.terrainWarmup && !post.fallback
+            && post.surfaceVisible;
+        if (stable) {
+            if (attempt > 1) console.log("SNAPSHOT_STABLE", label, attempt);
+            return shot;
+        }
+        last = { pre: { zoom: meta.zoom, renderScale: meta.renderScale, camX: meta.camX, camY: meta.camY, canvasW: meta.canvasW, canvasH: meta.canvasH, mapPanning: meta.mapPanning }, post };
+        console.log("SNAPSHOT_RETRY", label, attempt, JSON.stringify(last));
+        await page.waitForTimeout(180);
+    }
+    throw new Error("snapshot stayed unstable: " + label + " " + JSON.stringify(last));
 }
 
 async function analyzePair(page, before, after, phase, options = {}) {
