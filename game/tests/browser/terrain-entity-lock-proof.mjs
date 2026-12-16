@@ -354,8 +354,12 @@ async function snapshot(page, label) {
                 const restReady = !restExpected
                     || (state.restSharp === true && state.restSharpSettled === true
                         && Number(state.renderScale) >= full - 0.005);
+                // While a drag is active the renderer intentionally keeps the
+                // moving detail cadence, so terrain detail never reports
+                // settled. The two-frame wait after this still lands its paint.
+                const painted = moving || terrain.isTerrainDetailSettled();
                 const ready = visible && !state.terrainResizeFallback && !state.terrainWarmup
-                    && terrain.isTerrainDetailSettled() && restReady;
+                    && painted && restReady;
                 if (ready) return true;
                 await new Promise(resolve => setTimeout(resolve, 120));
             }
@@ -387,7 +391,8 @@ async function snapshot(page, label) {
             && meta.camX === post.camX && meta.camY === post.camY
             && meta.canvasW === post.canvasW && meta.canvasH === post.canvasH
             && meta.mapPanning === post.mapPanning
-            && post.terrainSettled && !post.terrainWarmup && !post.fallback
+            && (post.mapPanning || post.terrainSettled)
+            && !post.terrainWarmup && !post.fallback
             && post.surfaceVisible;
         if (stable) {
             if (attempt > 1) console.log("SNAPSHOT_STABLE", label, attempt);
