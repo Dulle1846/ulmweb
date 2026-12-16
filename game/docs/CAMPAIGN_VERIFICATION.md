@@ -1273,7 +1273,8 @@ hash `0be8535bc0a967124acab438eb169a218dde648b4e36b46f32432c9d1392be22`,
 suite on the audited tree passed **2144/2144**. The evidence commit adds this
 section, the five capture directories and the refreshed summary. A follow-up
 test-only commit accepts only up to **0.5 CSS px** of camera x/y centering
-rounding during the checkpoint save/load roundtrip, because the paused
+rounding in every checkpoint, final performance and schema-8 legacy save/load
+roundtrip, because the paused
 rest-sharp scale change rounds the canvas backing height to whole pixels on an
 odd stage height; zoom, entities, resources, simulation fields and all other
 save fields still compare exactly. The following audit commit records that
