@@ -1500,3 +1500,44 @@ the final E2E and nightly runs. No shipped runtime code changed after
 `d165b3e4`, so the runtime tree is identical to the capture commit both hosts
 served. After this evidence commit deploys, both hosts report `/version.json`
 commit equal to this evidence commit, which is the repository HEAD.
+
+## Cold-start and live-lock refresh (capture `cea1004c`)
+
+The runtime commit `fe110319e2ce78367a844805171939b5aacfba20` fixes the day-64
+goblin-tide long task and reduces cold-start load and swamp frame cost while
+keeping saved outcomes and golden references unchanged. The measured app
+commit `cea1004c9ab40022cab9fb2737d3f9c257ef53d5` serves `3.119.7` on both
+hosts; the canonical host (`https://kings-and-cards.pages.dev/`) and the GitHub
+Pages mirror (`https://dulle1846.github.io/ulmweb/`) both returned that exact
+commit in `/version.json` when the live captures started and finished.
+
+- Canonical capture: `artifacts/player-session-final/terrain-entity-lock-live-canonical-cea1004/`
+  (54 pairs, desktop 1440x900 DPR 1 and phone 600x900 DPR 2 at 4x CPU
+  throttle with software canvas; zero failures).
+- Mirror capture: `artifacts/player-session-final/terrain-entity-lock-live-mirror-cea1004/`
+  (54 pairs, same profiles; zero failures).
+- Same-tier relative drift stayed at **1.0** CSS px on both hosts and
+  cross-tier drift stayed at **2.06** canonical / **1.82** mirror CSS px,
+  inside the unchanged **1.6 / 4.5** CSS px proof budgets and the **1** CSS px
+  same-tier evidence ceiling. Terrain shift stayed at **2.0 / 1.74** CSS px per
+  axis and building shift at **1.0** CSS px per axis.
+- Building alignment score minimum was **0.2018 / 0.2078**; flat textureless
+  share stayed at or below **26.4% / 26.7%** with a rise of at most **5.19 /
+  4.84** percentage points; dark cut-out share stayed at or below **0.0616% /
+  0.0611%**. All edge-pan and mid-pan-stop checks were true on both hosts.
+- Phone zoom-in preset `4` measured building shift **0,0** with score **0.2018
+  / 0.2078**, share **0.4427 / 0.4424**, terrain shift **0.36,-0.04 / 0.44,0.07**
+  and relative drift **0.362 / 0.446** CSS px. The interior drag measured
+  **0,0** building shift, score **0.8956 / 0.8967**, share **0.4824 / 0.4827**
+  and **0** relative drift. The settled frame measured shift **0,0**, score
+  **0.9290 / 0.9282**, share **0.5225 / 0.5216** and **0** relative drift.
+
+`artifacts/player-session-final/summary.json` records `measuredHostCommit`
+`cea1004c...`, `runtimeCodeCommit` `fe110319...`, both host matches, all
+aggregate values and per-profile phone measurements. Push CI run `49891861989`,
+Deploy Kings & Cards after green tests run `49891862067` and GitHub Pages
+mirror run `49897807212` passed on `cea1004c`; both hosts served `cea1004c`
+when each capture started and finished. The evidence commit after `cea1004c`
+changes only this proof register, `artifacts/player-session-final/summary.json`, the two capture directories
+and the evidence gate allowlist: no shipped runtime code changed after
+`fe110319`.

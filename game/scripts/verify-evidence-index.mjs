@@ -364,8 +364,6 @@ function validateCaptureMatchesHead(commit) {
     const allowed = [
         /^artifacts\/player-session-final\//,
         /^game\/docs\//,
-        // TEMP-LIVE-CAPTURE: removed after the fresh A..B live lock capture.
-        /^game\/js\/(core\/save-runtime|presentation\/rendering\/(building-art|entities)|simulation\/simulation|systems\/(forest-fauna|goblin-tide|resource-geography)|world\/(terrain-model|world)|generated\/spec-coverage)\.js$/,
         /^game\/scripts\/(verify-evidence-index|assert-production-head|verify-forester-stewardship-reports)\.mjs$/,
         /^game\/tests\/release\/evidence-index\.test\.js$/,
         /^game\/tests\/ci\/(production-head-guard|workflow-concurrency)\.test\.js$/,

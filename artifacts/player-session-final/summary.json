@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-16T05:39:18.363Z",
+  "generatedAt": "2026-12-16T20:53:53.948Z",
   "measuredAppCommit": "b40704affaf2324396acd9a1f34769e3a7ac2840",
   "evidenceCommit": "fe110319e2ce78367a844805171939b5aacfba20",
   "sameRuntime": true,
@@ -38,7 +38,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 \u00b7 19G",
+        "label": "BUY 5 · 19G",
         "beforeGold": 4519.717906742863,
         "storedBefore": 37,
         "storedAfter": 42,
@@ -82,7 +82,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 \u00b7 19G",
+        "label": "BUY 5 · 19G",
         "beforeGold": 4523.629534703675,
         "storedBefore": 37,
         "storedAfter": 42,
@@ -126,7 +126,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 \u00b7 19G",
+        "label": "BUY 5 · 19G",
         "beforeGold": 4522.767450750092,
         "storedBefore": 37,
         "storedAfter": 42,
@@ -170,7 +170,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 \u00b7 19G",
+        "label": "BUY 5 · 19G",
         "beforeGold": 4520.639896809601,
         "storedBefore": 37,
         "storedAfter": 42,
@@ -214,7 +214,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 \u00b7 19G",
+        "label": "BUY 5 · 19G",
         "beforeGold": 4519.717906742863,
         "storedBefore": 37,
         "storedAfter": 42,
@@ -258,7 +258,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 \u00b7 19G",
+        "label": "BUY 5 · 19G",
         "beforeGold": 4519.781999194726,
         "storedBefore": 37,
         "storedAfter": 42,
@@ -314,9 +314,9 @@
   },
   "version": "3.119.7",
   "liveTerrainLock": {
-    "measuredHostCommit": "1ec70be2eeab30b53013896b207347f39c3fd43e",
+    "measuredHostCommit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5",
     "servedVersion": "3.119.7",
-    "measuredAt": "2026-12-16T10:32:49.920Z",
+    "measuredAt": "2026-12-16T20:53:53.948Z",
     "seed": 20261214,
     "thresholds": {
       "driftMaxCss": 1.6,
@@ -349,51 +349,51 @@
     "hostVersionMatch": {
       "canonical": {
         "host": "https://kings-and-cards.pages.dev",
-        "commit": "1ec70be2eeab30b53013896b207347f39c3fd43e",
+        "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5",
         "version": "3.119.7",
         "equalsMeasuredHostCommit": true
       },
       "mirror": {
         "host": "https://dulle1846.github.io/ulmweb",
-        "commit": "1ec70be2eeab30b53013896b207347f39c3fd43e",
+        "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5",
         "version": "3.119.7",
         "equalsMeasuredHostCommit": true
       }
     },
     "canonical": {
       "host": "https://kings-and-cards.pages.dev",
-      "proof": "artifacts/player-session-final/terrain-entity-lock-live-canonical-1ec70be2/terrain-entity-lock.json",
-      "captures": "artifacts/player-session-final/terrain-entity-lock-live-canonical-1ec70be2/",
+      "proof": "artifacts/player-session-final/terrain-entity-lock-live-canonical-cea1004/terrain-entity-lock.json",
+      "captures": "artifacts/player-session-final/terrain-entity-lock-live-canonical-cea1004/",
       "ok": true,
-      "commit": "1ec70be2eeab30b53013896b207347f39c3fd43e",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5",
       "version": "3.119.7",
-      "generatedAt": "2026-12-16T10:31:44.316Z",
+      "generatedAt": "2026-12-16T20:37:38.241Z",
       "pairs": 54,
       "edgePan": 14,
       "profiles": [
         {
           "profile": "desktop",
           "ok": true,
-          "durationMs": 295090,
+          "durationMs": 134087,
           "pageErrors": []
         },
         {
           "profile": "phone",
           "ok": true,
-          "durationMs": 496397,
+          "durationMs": 256538,
           "pageErrors": []
         }
       ],
       "pageErrors": [],
       "maxSameTierRelativeDriftCss": 1,
-      "maxCrossTierRelativeDriftCss": 1.899315666233499,
-      "maxTerrainShiftAxisCss": 1.85,
+      "maxCrossTierRelativeDriftCss": 2.0591503102007875,
+      "maxTerrainShiftAxisCss": 2,
       "maxBuildingShiftAxisCss": 1,
-      "minBuildingScore": 0.19820081171299975,
-      "maxFlatTexturelessShare": 0.2902097902097902,
-      "maxDarkCutoutShare": 0.0014508351032251716,
-      "maxFlatShareRise": 0.04930241597961027,
-      "maxDarkShareRise": 2.8319135416795725e-05,
+      "minBuildingScore": 0.2018375181634255,
+      "maxFlatTexturelessShare": 0.2637051039697543,
+      "maxDarkCutoutShare": 0.0006158906127476658,
+      "maxFlatShareRise": 0.051911204028204885,
+      "maxDarkShareRise": 0.000011496499252774777,
       "allEdgePanConditionsTrue": true,
       "midPanStopsOk": true,
       "outsideCanvasEdgeCount": 9,
@@ -401,15 +401,15 @@
       "phoneBuilding": {
         "zoomInPreset4": {
           "shift": [
-            1,
+            0,
             0
           ],
-          "score": 0.19820081171299975,
-          "share": 0.44174029398453335,
-          "relativeDrift": 0.43999999999999995,
+          "score": 0.2018375181634255,
+          "share": 0.4426533383183455,
+          "relativeDrift": 0.36221540552549664,
           "terrainShift": [
-            0.56,
-            0
+            0.36,
+            -0.04
           ]
         },
         "interiorDragDuring": {
@@ -417,8 +417,8 @@
             0,
             0
           ],
-          "score": 0.8944851550345023,
-          "share": 0.48147649258925,
+          "score": 0.895629298206842,
+          "share": 0.48240592321196857,
           "relativeDrift": 0,
           "terrainShift": [
             0,
@@ -430,8 +430,8 @@
             0,
             0
           ],
-          "score": 0.9277218457920021,
-          "share": 0.5216889595316029,
+          "score": 0.9289800488427891,
+          "share": 0.5225061400791139,
           "relativeDrift": 0,
           "terrainShift": [
             0,
@@ -442,38 +442,38 @@
     },
     "mirror": {
       "host": "https://dulle1846.github.io/ulmweb",
-      "proof": "artifacts/player-session-final/terrain-entity-lock-live-mirror-1ec70be2/terrain-entity-lock.json",
-      "captures": "artifacts/player-session-final/terrain-entity-lock-live-mirror-1ec70be2/",
+      "proof": "artifacts/player-session-final/terrain-entity-lock-live-mirror-cea1004/terrain-entity-lock.json",
+      "captures": "artifacts/player-session-final/terrain-entity-lock-live-mirror-cea1004/",
       "ok": true,
-      "commit": "1ec70be2eeab30b53013896b207347f39c3fd43e",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5",
       "version": "3.119.7",
-      "generatedAt": "2026-12-16T10:31:38.715Z",
+      "generatedAt": "2026-12-16T20:52:52.564Z",
       "pairs": 54,
       "edgePan": 14,
       "profiles": [
         {
           "profile": "desktop",
           "ok": true,
-          "durationMs": 294819,
+          "durationMs": 134545,
           "pageErrors": []
         },
         {
           "profile": "phone",
           "ok": true,
-          "durationMs": 491028,
+          "durationMs": 271833,
           "pageErrors": []
         }
       ],
       "pageErrors": [],
       "maxSameTierRelativeDriftCss": 1,
-      "maxCrossTierRelativeDriftCss": 1.9289893727027116,
-      "maxTerrainShiftAxisCss": 1.83,
+      "maxCrossTierRelativeDriftCss": 1.8189282558693731,
+      "maxTerrainShiftAxisCss": 1.74,
       "maxBuildingShiftAxisCss": 1,
-      "minBuildingScore": 0.20504253429750774,
-      "maxFlatTexturelessShare": 0.27977315689981097,
-      "maxDarkCutoutShare": 0.0013762297970418202,
-      "maxFlatShareRise": 0.0506721960825238,
-      "maxDarkShareRise": 4.762040820213911e-06,
+      "minBuildingScore": 0.20780577905491898,
+      "maxFlatTexturelessShare": 0.2665406427221172,
+      "maxDarkCutoutShare": 0.0006111285719274519,
+      "maxFlatShareRise": 0.04836272726035291,
+      "maxDarkShareRise": 0.000009861018478669017,
       "allEdgePanConditionsTrue": true,
       "midPanStopsOk": true,
       "outsideCanvasEdgeCount": 9,
@@ -484,12 +484,12 @@
             0,
             0
           ],
-          "score": 0.20504253429750774,
-          "share": 0.4425706920639918,
-          "relativeDrift": 0.4883646178829912,
+          "score": 0.20780577905491898,
+          "share": 0.4424014640193628,
+          "relativeDrift": 0.4455333881989093,
           "terrainShift": [
-            0.48,
-            0.09
+            0.44,
+            0.07
           ]
         },
         "interiorDragDuring": {
@@ -497,8 +497,8 @@
             0,
             0
           ],
-          "score": 0.8949990070810013,
-          "share": 0.481341792499001,
+          "score": 0.8966791701576144,
+          "share": 0.482679813395475,
           "relativeDrift": 0,
           "terrainShift": [
             0,
@@ -510,8 +510,8 @@
             0,
             0
           ],
-          "score": 0.9287150984406014,
-          "share": 0.5219448897030761,
+          "score": 0.9281767773397093,
+          "share": 0.5216081394774534,
           "relativeDrift": 0,
           "terrainShift": [
             0,
@@ -2298,6 +2298,6 @@
       "capturedCommit": "6d10dbea3a58adaa0c1cc1768a4e3e9f126c734e"
     }
   },
-  "runtimeCodeCommit": "d165b3e42d094ed4d0782841b6ef4973538c6167",
-  "measuredHostCommit": "1ec70be2eeab30b53013896b207347f39c3fd43e"
+  "runtimeCodeCommit": "fe110319e2ce78367a844805171939b5aacfba20",
+  "measuredHostCommit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
 }

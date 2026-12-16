@@ -1,0 +1,4633 @@
+{
+  "generatedAt": "2026-12-16T20:52:52.564Z",
+  "base": "https://dulle1846.github.io/ulmweb",
+  "repoHead": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5",
+  "served": {
+    "version": "3.119.7",
+    "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5",
+    "branch": "ulmweb-branch",
+    "builtAt": "2026-12-16T20:08:15.618Z",
+    "source": "github-actions",
+    "releaseCommit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5",
+    "releaseManifest": "/release-manifest.json",
+    "releaseManifestVersion": "3.119.7"
+  },
+  "expectedCommit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5",
+  "seed": 20261214,
+  "profiles": [
+    "desktop",
+    "phone"
+  ],
+  "profileSettings": {
+    "desktop": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "dpr": 1,
+      "cpuThrottle": 0
+    },
+    "phone": {
+      "viewport": {
+        "width": 600,
+        "height": 900
+      },
+      "dpr": 2,
+      "cpuThrottle": 4
+    }
+  },
+  "thresholds": {
+    "driftMaxCss": 1.6,
+    "crossTierDriftMaxCss": 4.5,
+    "terrainShiftMaxCss": 1.5
+  },
+  "measurement": {
+    "sampleStepCss": 1,
+    "searchCss": 4,
+    "alignmentRule": "fixed-norm-cosine-max"
+  },
+  "maxSameTierRelativeDriftCss": 1,
+  "pairs": [
+    {
+      "phase": "city-drag-during",
+      "samples": 567713,
+      "validBox": [
+        0,
+        40,
+        890,
+        729
+      ],
+      "pixelScale": 1,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9352646789839392,
+        "overlap": 424831,
+        "countA": 436976,
+        "normA": 436976,
+        "countB": 472178
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9352646789839392,
+        "overlap": 424831,
+        "countA": 436976,
+        "normA": 436976,
+        "countB": 472178
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.5418745598050938,
+        "overlap": 15891,
+        "countA": 34258,
+        "normA": 34258,
+        "countB": 25104
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.5418745598050938,
+        "overlap": 15891,
+        "countA": 34258,
+        "normA": 34258,
+        "countB": 25104
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.04421952641563607,
+      "terrainShareB": 0.8317195484338037,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.15406427221172023,
+      "flatTileShareA": 0.11990008326394672,
+      "measuredTiles": 1058,
+      "maeLuma": 11.284944718565782,
+      "changedShare": 0.09252210183666747,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "desktop-city-before",
+      "to": "desktop-city-drag-during",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-after-up",
+      "samples": 535643,
+      "validBox": [
+        0,
+        60,
+        835,
+        729
+      ],
+      "pixelScale": 1,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9297471735090791,
+        "overlap": 383334,
+        "countA": 395896,
+        "normA": 395896,
+        "countB": 429382
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9297471735090791,
+        "overlap": 383334,
+        "countA": 395896,
+        "normA": 395896,
+        "countB": 429382
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.6203507324243643,
+        "overlap": 20535,
+        "countA": 35034,
+        "normA": 35034,
+        "countB": 31277
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.6203507324243643,
+        "overlap": 20535,
+        "countA": 35034,
+        "normA": 35034,
+        "countB": 31277
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.058391503296038594,
+      "terrainShareB": 0.8016197355328082,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.13617886178861788,
+      "flatTileShareA": 0.11990008326394672,
+      "measuredTiles": 984,
+      "maeLuma": 12.94252367641854,
+      "changedShare": 0.10839122325877497,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "desktop-city-before",
+      "to": "desktop-city-after-up",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-drag-settled",
+      "samples": 535643,
+      "validBox": [
+        0,
+        60,
+        835,
+        729
+      ],
+      "pixelScale": 1,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.930163642313711,
+        "overlap": 383520,
+        "countA": 395896,
+        "normA": 395896,
+        "countB": 429414
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.930163642313711,
+        "overlap": 383520,
+        "countA": 395896,
+        "normA": 395896,
+        "countB": 429414
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.6246277834318192,
+        "overlap": 20666,
+        "countA": 35034,
+        "normA": 35034,
+        "countB": 31245
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.6246277834318192,
+        "overlap": 20666,
+        "countA": 35034,
+        "normA": 35034,
+        "countB": 31245
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.05833176201313188,
+      "terrainShareB": 0.8016794768157149,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.13516260162601626,
+      "flatTileShareA": 0.11990008326394672,
+      "measuredTiles": 984,
+      "maeLuma": 12.862797164170733,
+      "changedShare": 0.10783488256170622,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "desktop-city-before",
+      "to": "desktop-city-drag-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-drag-more",
+      "samples": 588835,
+      "validBox": [
+        0,
+        26,
+        930,
+        729
+      ],
+      "pixelScale": 1,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9655876553566259,
+        "overlap": 469731,
+        "countA": 480479,
+        "normA": 480479,
+        "countB": 492539
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9655876553566259,
+        "overlap": 469731,
+        "countA": 480479,
+        "normA": 480479,
+        "countB": 492539
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.6708917585302254,
+        "overlap": 19332,
+        "countA": 30619,
+        "normA": 30619,
+        "countB": 27118
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.6708917585302254,
+        "overlap": 19332,
+        "countA": 30619,
+        "normA": 30619,
+        "countB": 27118
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.04605364830555249,
+      "terrainShareB": 0.8364635254358181,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.14431082331174838,
+      "flatTileShareA": 0.1498751040799334,
+      "measuredTiles": 1081,
+      "maeLuma": 8.08114228332649,
+      "changedShare": 0.0578005723165233,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "desktop-city-drag-during",
+      "to": "desktop-city-drag-more",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-wheel-settled",
+      "samples": 629982,
+      "validBox": [
+        0,
+        0,
+        990,
+        729
+      ],
+      "pixelScale": 1,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.895164243044127,
+        "overlap": 418194,
+        "countA": 515498,
+        "normA": 515498,
+        "countB": 423373
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.895164243044127,
+        "overlap": 418194,
+        "countA": 515498,
+        "normA": 515498,
+        "countB": 423373
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.7378226448473479,
+        "overlap": 23909,
+        "countA": 32517,
+        "normA": 32517,
+        "countB": 32293
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.7378226448473479,
+        "overlap": 23909,
+        "countA": 32517,
+        "normA": 32517,
+        "countB": 32293
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.05126019473572261,
+      "terrainShareB": 0.672039836058808,
+      "darkShare": 0.0000031746938801426074,
+      "darkShareA": 0,
+      "flatTileShare": 0.093255620316403,
+      "flatTileShareA": 0.12073272273105745,
+      "measuredTiles": 1201,
+      "maeLuma": 10.79913957891268,
+      "changedShare": 0.056152398005022364,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "desktop-wheel-before",
+      "to": "desktop-wheel-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-key-during",
+      "samples": 549664,
+      "validBox": [
+        6,
+        0,
+        985,
+        628
+      ],
+      "pixelScale": 1,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9032592311980107,
+        "overlap": 318232,
+        "countA": 343828,
+        "normA": 343828,
+        "countB": 361012
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9032592311980107,
+        "overlap": 318232,
+        "countA": 343828,
+        "normA": 343828,
+        "countB": 361012
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.6815579737971833,
+        "overlap": 22420,
+        "countA": 36821,
+        "normA": 36821,
+        "countB": 29388
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.6815579737971833,
+        "overlap": 22420,
+        "countA": 36821,
+        "normA": 36821,
+        "countB": 29388
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.053465389765383946,
+      "terrainShareB": 0.6567866915060837,
+      "darkShare": 0,
+      "darkShareA": 0.0000031746938801426074,
+      "flatTileShare": 0.08270676691729323,
+      "flatTileShareA": 0.09159034138218151,
+      "measuredTiles": 1064,
+      "maeLuma": 8.923877941793263,
+      "changedShare": 0.0746146736915643,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "desktop-key-before",
+      "to": "desktop-key-during",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-key-settled",
+      "samples": 549664,
+      "validBox": [
+        6,
+        0,
+        985,
+        628
+      ],
+      "pixelScale": 1,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9132776515682706,
+        "overlap": 318049,
+        "countA": 343828,
+        "normA": 343828,
+        "countB": 352729
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9132776515682706,
+        "overlap": 318049,
+        "countA": 343828,
+        "normA": 343828,
+        "countB": 352729
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.7699264071781894,
+        "overlap": 27092,
+        "countA": 36821,
+        "normA": 36821,
+        "countB": 33627
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.7699264071781894,
+        "overlap": 27092,
+        "countA": 36821,
+        "normA": 36821,
+        "countB": 33627
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.06117737381382081,
+      "terrainShareB": 0.6417174855911976,
+      "darkShare": 0,
+      "darkShareA": 0.0000031746938801426074,
+      "flatTileShare": 0.06954887218045112,
+      "flatTileShareA": 0.09159034138218151,
+      "measuredTiles": 1064,
+      "maeLuma": 8.493084664082527,
+      "changedShare": 0.06443027012866041,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "desktop-key-before",
+      "to": "desktop-key-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-edge-drag-during",
+      "samples": 560933,
+      "validBox": [
+        0,
+        30,
+        875,
+        729
+      ],
+      "pixelScale": 1,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.8950768600822048,
+        "overlap": 323509,
+        "countA": 345120,
+        "normA": 345120,
+        "countB": 378514
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.8950768600822048,
+        "overlap": 323509,
+        "countA": 345120,
+        "normA": 345120,
+        "countB": 378514
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.5640572352657585,
+        "overlap": 18371,
+        "countA": 34889,
+        "normA": 34889,
+        "countB": 30404
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.5640572352657585,
+        "overlap": 18371,
+        "countA": 34889,
+        "normA": 34889,
+        "countB": 30404
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.05420255181991432,
+      "terrainShareB": 0.6747936028010475,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.09565217391304348,
+      "flatTileShareA": 0.061615320566194835,
+      "measuredTiles": 1035,
+      "maeLuma": 11.076334725901274,
+      "changedShare": 0.09263494927201645,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "desktop-edge-before",
+      "to": "desktop-edge-during",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-edge-drag-settled",
+      "samples": 560933,
+      "validBox": [
+        0,
+        30,
+        875,
+        729
+      ],
+      "pixelScale": 1,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9056260044060191,
+        "overlap": 322824,
+        "countA": 345120,
+        "normA": 345120,
+        "countB": 368183
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9056260044060191,
+        "overlap": 322824,
+        "countA": 345120,
+        "normA": 345120,
+        "countB": 368183
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.6491780721806337,
+        "overlap": 22577,
+        "countA": 34889,
+        "normA": 34889,
+        "countB": 34667
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.6491780721806337,
+        "overlap": 22577,
+        "countA": 34889,
+        "normA": 34889,
+        "countB": 34667
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.061802389946749435,
+      "terrainShareB": 0.6563760734347952,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.08985507246376812,
+      "flatTileShareA": 0.061615320566194835,
+      "measuredTiles": 1035,
+      "maeLuma": 10.407951455527781,
+      "changedShare": 0.0793838123269624,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "desktop-edge-before",
+      "to": "desktop-edge-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-zoom-in-preset4",
+      "samples": 629982,
+      "validBox": [
+        0,
+        0,
+        990,
+        729
+      ],
+      "pixelScale": 1,
+      "terrain": {
+        "x": 0.56,
+        "y": 0.34,
+        "score": 0.8565190252102638,
+        "overlap": 381695,
+        "countA": 470774,
+        "normA": 470911,
+        "countB": 421716
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.8560769595610768,
+        "overlap": 381498,
+        "countA": 470911,
+        "normA": 470911,
+        "countB": 421716
+      },
+      "building": {
+        "x": 1,
+        "y": 0,
+        "score": 0.2777942047182602,
+        "overlap": 8575,
+        "countA": 17685,
+        "normA": 17678,
+        "countB": 53900
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.2775026422876521,
+        "overlap": 8566,
+        "countA": 17678,
+        "normA": 17678,
+        "countB": 53900
+      },
+      "relativeDrift": 0.5560575509783138,
+      "buildingShareB": 0.08555800006984327,
+      "terrainShareB": 0.6694096021791098,
+      "darkShare": 0.000004762040820213911,
+      "darkShareA": 0,
+      "flatTileShare": 0.12323064113238967,
+      "flatTileShareA": 0.07577019150707744,
+      "measuredTiles": 1201,
+      "maeLuma": 14.00988643866291,
+      "changedShare": 0.11692873764647244,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "desktop-zoom-before",
+      "to": "desktop-zoom-close",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-interior-drag-during",
+      "samples": 580009,
+      "validBox": [
+        0,
+        30,
+        913,
+        729
+      ],
+      "pixelScale": 1,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9422476158188534,
+        "overlap": 380805,
+        "countA": 393154,
+        "normA": 393154,
+        "countB": 415444
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9422476158188534,
+        "overlap": 380805,
+        "countA": 393154,
+        "normA": 393154,
+        "countB": 415444
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.6355508527175274,
+        "overlap": 23352,
+        "countA": 43736,
+        "normA": 43736,
+        "countB": 30868
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.6355508527175274,
+        "overlap": 23352,
+        "countA": 43736,
+        "normA": 43736,
+        "countB": 30868
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.0532198638296992,
+      "terrainShareB": 0.7162716440606957,
+      "darkShare": 0,
+      "darkShareA": 0.000004762040820213911,
+      "flatTileShare": 0.15648148148148147,
+      "flatTileShareA": 0.12323064113238967,
+      "measuredTiles": 1080,
+      "maeLuma": 8.60499790003825,
+      "changedShare": 0.07724880131170378,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "desktop-zoom-close",
+      "to": "desktop-zoom-close-drag-during",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-interior-drag-settled",
+      "samples": 580009,
+      "validBox": [
+        0,
+        30,
+        913,
+        729
+      ],
+      "pixelScale": 1,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9441725755189073,
+        "overlap": 379051,
+        "countA": 393154,
+        "normA": 393154,
+        "countB": 409949
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9441725755189073,
+        "overlap": 379051,
+        "countA": 393154,
+        "normA": 393154,
+        "countB": 409949
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.7143186101275923,
+        "overlap": 28460,
+        "countA": 43736,
+        "normA": 43736,
+        "countB": 36295
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.7143186101275923,
+        "overlap": 28460,
+        "countA": 43736,
+        "normA": 43736,
+        "countB": 36295
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.06257661519045395,
+      "terrainShareB": 0.7067976531398651,
+      "darkShare": 0,
+      "darkShareA": 0.000004762040820213911,
+      "flatTileShare": 0.1388888888888889,
+      "flatTileShareA": 0.12323064113238967,
+      "measuredTiles": 1080,
+      "maeLuma": 8.691998044516252,
+      "changedShare": 0.06809721918108168,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "desktop-zoom-close",
+      "to": "desktop-zoom-close-drag-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-zoom-out-preset2",
+      "samples": 70370,
+      "validBox": [
+        341,
+        252,
+        650,
+        478
+      ],
+      "pixelScale": 1,
+      "terrain": {
+        "x": 0.54,
+        "y": -0.72,
+        "score": 0.5591071305565671,
+        "overlap": 19602,
+        "countA": 50525,
+        "normA": 50074,
+        "countB": 24547
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.5575954134909872,
+        "overlap": 19549,
+        "countA": 50074,
+        "normA": 50074,
+        "countB": 24547
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.3670064255186378,
+        "overlap": 1857,
+        "countA": 5752,
+        "normA": 5752,
+        "countB": 4451
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.3670064255186378,
+        "overlap": 1857,
+        "countA": 5752,
+        "normA": 5752,
+        "countB": 4451
+      },
+      "relativeDrift": 0.8999999999999999,
+      "buildingShareB": 0.06325138553360807,
+      "terrainShareB": 0.3488276254085548,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.05,
+      "flatTileShareA": 0.09658617818484597,
+      "measuredTiles": 140,
+      "maeLuma": 42.34041650703342,
+      "changedShare": 0.5058405570555634,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "desktop-zoom-back3",
+      "to": "desktop-zoom-wide",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-wide-drag-during",
+      "samples": 577143,
+      "validBox": [
+        0,
+        28,
+        907,
+        729
+      ],
+      "pixelScale": 1,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9411706103165047,
+        "overlap": 141546,
+        "countA": 151414,
+        "normA": 151414,
+        "countB": 149380
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9411706103165047,
+        "overlap": 141546,
+        "countA": 151414,
+        "normA": 151414,
+        "countB": 149380
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.5274523351727091,
+        "overlap": 9013,
+        "countA": 20071,
+        "normA": 20071,
+        "countB": 14548
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.5274523351727091,
+        "overlap": 9013,
+        "countA": 20071,
+        "normA": 20071,
+        "countB": 14548
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.025206924453731572,
+      "terrainShareB": 0.2588266686072602,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.14083175803402648,
+      "flatTileShareA": 0.1523730224812656,
+      "measuredTiles": 1058,
+      "maeLuma": 9.445894392213152,
+      "changedShare": 0.07308587299854628,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "desktop-zoom-wide",
+      "to": "desktop-zoom-wide-drag-during",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-wide-drag-settled",
+      "samples": 577143,
+      "validBox": [
+        0,
+        28,
+        907,
+        729
+      ],
+      "pixelScale": 1,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.926843419515402,
+        "overlap": 138385,
+        "countA": 151414,
+        "normA": 151414,
+        "countB": 147231
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.926843419515402,
+        "overlap": 138385,
+        "countA": 151414,
+        "normA": 151414,
+        "countB": 147231
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.5750050532055128,
+        "overlap": 9991,
+        "countA": 20071,
+        "normA": 20071,
+        "countB": 15042
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.5750050532055128,
+        "overlap": 9991,
+        "countA": 20071,
+        "normA": 20071,
+        "countB": 15042
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.026062864835924546,
+      "terrainShareB": 0.25510315467743694,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.14555765595463138,
+      "flatTileShareA": 0.1523730224812656,
+      "measuredTiles": 1058,
+      "maeLuma": 9.312789041542917,
+      "changedShare": 0.06848216126679177,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "desktop-zoom-wide",
+      "to": "desktop-zoom-wide-drag-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "wide-edge-pan-settled",
+      "samples": 594042,
+      "validBox": [
+        44,
+        6,
+        990,
+        723
+      ],
+      "pixelScale": 1,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9344605659552305,
+        "overlap": 138911,
+        "countA": 147289,
+        "normA": 147289,
+        "countB": 150031
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9344605659552305,
+        "overlap": 138911,
+        "countA": 147289,
+        "normA": 147289,
+        "countB": 150031
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.7466987567793032,
+        "overlap": 12229,
+        "countA": 18489,
+        "normA": 18489,
+        "countB": 14507
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.7466987567793032,
+        "overlap": 12229,
+        "countA": 18489,
+        "normA": 18489,
+        "countB": 14507
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.02442083219705004,
+      "terrainShareB": 0.25255958332912487,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.16153846153846155,
+      "flatTileShareA": 0.1523730224812656,
+      "measuredTiles": 1170,
+      "maeLuma": 4.120195188213953,
+      "changedShare": 0.023823231354012007,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "desktop-wide-edge-pan-before",
+      "to": "desktop-wide-edge-pan-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-wide-wheel-in-settled",
+      "samples": 629985,
+      "validBox": [
+        0,
+        0,
+        990,
+        729
+      ],
+      "pixelScale": 1,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.8744583091283114,
+        "overlap": 167150,
+        "countA": 198131,
+        "normA": 198131,
+        "countB": 184409
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.8744583091283114,
+        "overlap": 167150,
+        "countA": 198131,
+        "normA": 198131,
+        "countB": 184409
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.6275919090698181,
+        "overlap": 12255,
+        "countA": 18179,
+        "normA": 18179,
+        "countB": 20975
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.6275919090698181,
+        "overlap": 12255,
+        "countA": 18179,
+        "normA": 18179,
+        "countB": 20975
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.033294443518496475,
+      "terrainShareB": 0.2927196679286015,
+      "darkShare": 0.0000031746787621927505,
+      "darkShareA": 0,
+      "flatTileShare": 0.16736053288925895,
+      "flatTileShareA": 0.1540383014154871,
+      "measuredTiles": 1201,
+      "maeLuma": 8.491325919507693,
+      "changedShare": 0.05339016008317658,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "desktop-wide-wheel-in-before",
+      "to": "desktop-wide-wheel-in-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-wide-keyzoom-settled",
+      "samples": 629985,
+      "validBox": [
+        0,
+        0,
+        990,
+        729
+      ],
+      "pixelScale": 1,
+      "terrain": {
+        "x": -1,
+        "y": 0,
+        "score": 0.8957915242833024,
+        "overlap": 186552,
+        "countA": 215308,
+        "normA": 215601,
+        "countB": 201157
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.895306539164126,
+        "overlap": 186451,
+        "countA": 215601,
+        "normA": 215601,
+        "countB": 201157
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.7252554329470053,
+        "overlap": 18909,
+        "countA": 24041,
+        "normA": 24041,
+        "countB": 28275
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.7252554329470053,
+        "overlap": 18909,
+        "countA": 24041,
+        "normA": 24041,
+        "countB": 28275
+      },
+      "relativeDrift": 1,
+      "buildingShareB": 0.04488202100050001,
+      "terrainShareB": 0.31930442788320357,
+      "darkShare": 0.000004762018143289126,
+      "darkShareA": 0.0000031746787621927505,
+      "flatTileShare": 0.17735220649458786,
+      "flatTileShareA": 0.16736053288925895,
+      "measuredTiles": 1201,
+      "maeLuma": 8.02364759002292,
+      "changedShare": 0.052364738842988326,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "desktop-wide-keyzoom-before",
+      "to": "desktop-wide-keyzoom-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-vertical-edge-pan-settled",
+      "samples": 589142,
+      "validBox": [
+        6,
+        0,
+        985,
+        684
+      ],
+      "pixelScale": 1,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.980749292018475,
+        "overlap": 453672,
+        "countA": 457739,
+        "normA": 457739,
+        "countB": 467466
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.980749292018475,
+        "overlap": 453672,
+        "countA": 457739,
+        "normA": 457739,
+        "countB": 467466
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.8414525369510113,
+        "overlap": 26079,
+        "countA": 31094,
+        "normA": 31094,
+        "countB": 30892
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.8414525369510113,
+        "overlap": 26079,
+        "countA": 31094,
+        "normA": 31094,
+        "countB": 30892
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.05243557580345655,
+      "terrainShareB": 0.7934691466573424,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.11140583554376658,
+      "flatTileShareA": 0.11074104912572856,
+      "measuredTiles": 1131,
+      "maeLuma": 5.194358023361106,
+      "changedShare": 0.03175295599363142,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "desktop-city-vertical-edge-pan-before",
+      "to": "desktop-city-vertical-edge-pan-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-corner-edge-pan-settled",
+      "samples": 599367,
+      "validBox": [
+        35,
+        37,
+        990,
+        729
+      ],
+      "pixelScale": 1,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9519771189286703,
+        "overlap": 453291,
+        "countA": 467012,
+        "normA": 467012,
+        "countB": 485482
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9519771189286703,
+        "overlap": 453291,
+        "countA": 467012,
+        "normA": 467012,
+        "countB": 485482
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.6924045233438275,
+        "overlap": 21747,
+        "countA": 36640,
+        "normA": 36640,
+        "countB": 26923
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.6924045233438275,
+        "overlap": 21747,
+        "countA": 36640,
+        "normA": 36640,
+        "countB": 26923
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.044919056271032605,
+      "terrainShareB": 0.8099912073904636,
+      "darkShare": 0.0000016684268570008025,
+      "darkShareA": 0.00001269877552057043,
+      "flatTileShare": 0.14500442086648982,
+      "flatTileShareA": 0.1015820149875104,
+      "measuredTiles": 1131,
+      "maeLuma": 8.69034272558252,
+      "changedShare": 0.061197897114789436,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "desktop-city-corner-edge-pan-before",
+      "to": "desktop-city-corner-edge-pan-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "overlay-edge-pan-settled",
+      "samples": 611441,
+      "validBox": [
+        6,
+        46,
+        985,
+        729
+      ],
+      "pixelScale": 1,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9619251829885743,
+        "overlap": 468180,
+        "countA": 475846,
+        "normA": 475846,
+        "countB": 497825
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9619251829885743,
+        "overlap": 468180,
+        "countA": 475846,
+        "normA": 475846,
+        "countB": 497825
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.7689703622042423,
+        "overlap": 22447,
+        "countA": 34146,
+        "normA": 34146,
+        "countB": 24955
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.7689703622042423,
+        "overlap": 22447,
+        "countA": 34146,
+        "normA": 34146,
+        "countB": 24955
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.04081342271780924,
+      "terrainShareB": 0.8141832163692,
+      "darkShare": 0.00001144836541874032,
+      "darkShareA": 0.0000015873469400713037,
+      "flatTileShare": 0.13667820069204153,
+      "flatTileShareA": 0.13738551207327226,
+      "measuredTiles": 1156,
+      "maeLuma": 6.599863155404726,
+      "changedShare": 0.052763880734200026,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "desktop-overlay-edge-pan-before",
+      "to": "desktop-overlay-edge-pan-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "modal-stop-edge-pan-settled",
+      "samples": 594949,
+      "validBox": [
+        44,
+        6,
+        990,
+        724
+      ],
+      "pixelScale": 1,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9758637356192655,
+        "overlap": 469170,
+        "countA": 479421,
+        "normA": 479421,
+        "countB": 482131
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9758637356192655,
+        "overlap": 469170,
+        "countA": 479421,
+        "normA": 479421,
+        "countB": 482131
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.7784321804313046,
+        "overlap": 17689,
+        "countA": 25221,
+        "normA": 25221,
+        "countB": 20474
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.7784321804313046,
+        "overlap": 17689,
+        "countA": 25221,
+        "normA": 25221,
+        "countB": 20474
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.034413033722218205,
+      "terrainShareB": 0.8103736622802963,
+      "darkShare": 0,
+      "darkShareA": 0.00001269877552057043,
+      "flatTileShare": 0.12307692307692308,
+      "flatTileShareA": 0.1298917568692756,
+      "measuredTiles": 1170,
+      "maeLuma": 5.082041891991976,
+      "changedShare": 0.0240995446668538,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "desktop-modal-stop-edge-pan-before",
+      "to": "desktop-modal-stop-edge-pan-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-edge-pan-settled",
+      "samples": 596977,
+      "validBox": [
+        0,
+        6,
+        947,
+        724
+      ],
+      "pixelScale": 1,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9807706568787814,
+        "overlap": 467866,
+        "countA": 473907,
+        "normA": 473907,
+        "countB": 480192
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9807706568787814,
+        "overlap": 467866,
+        "countA": 473907,
+        "normA": 473907,
+        "countB": 480192
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.7941810932728702,
+        "overlap": 23232,
+        "countA": 29368,
+        "normA": 29368,
+        "countB": 29138
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.7941810932728702,
+        "overlap": 23232,
+        "countA": 29368,
+        "normA": 29368,
+        "countB": 29138
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.04880925060764485,
+      "terrainShareB": 0.8043726977756261,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.11188811188811189,
+      "flatTileShareA": 0.11074104912572856,
+      "measuredTiles": 1144,
+      "maeLuma": 4.9725353368697744,
+      "changedShare": 0.02661241555369805,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "desktop-city-edge-pan-before",
+      "to": "desktop-city-edge-pan-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "frontier-drag-during",
+      "samples": 573337,
+      "validBox": [
+        0,
+        32,
+        900,
+        729
+      ],
+      "pixelScale": 1,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9524750731622841,
+        "overlap": 374755,
+        "countA": 383092,
+        "normA": 383092,
+        "countB": 404096
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9524750731622841,
+        "overlap": 374755,
+        "countA": 383092,
+        "normA": 383092,
+        "countB": 404096
+      },
+      "building": null,
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.058444436317977355,
+        "overlap": 435,
+        "countA": 11387,
+        "normA": 11387,
+        "countB": 4865
+      },
+      "relativeDrift": null,
+      "buildingShareB": 0.008485410849116663,
+      "terrainShareB": 0.7048140971191463,
+      "darkShare": 0.00019185923810952372,
+      "darkShareA": 0.0006317640821483789,
+      "flatTileShare": 0.2665406427221172,
+      "flatTileShareA": 0.29142381348875934,
+      "measuredTiles": 1058,
+      "maeLuma": 8.314071689076753,
+      "changedShare": 0.06540481427153663,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "desktop-frontier-before",
+      "to": "desktop-frontier-drag-during",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "frontier-drag-settled",
+      "samples": 573337,
+      "validBox": [
+        0,
+        32,
+        900,
+        729
+      ],
+      "pixelScale": 1,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9522740566930805,
+        "overlap": 374611,
+        "countA": 383092,
+        "normA": 383092,
+        "countB": 403956
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9522740566930805,
+        "overlap": 374611,
+        "countA": 383092,
+        "normA": 383092,
+        "countB": 403956
+      },
+      "building": null,
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.05723043345471523,
+        "overlap": 425,
+        "countA": 11387,
+        "normA": 11387,
+        "countB": 4843
+      },
+      "relativeDrift": null,
+      "buildingShareB": 0.008447039001494757,
+      "terrainShareB": 0.7045699126342797,
+      "darkShare": 0.00019185923810952372,
+      "darkShareA": 0.0006317640821483789,
+      "flatTileShare": 0.2551984877126654,
+      "flatTileShareA": 0.29142381348875934,
+      "measuredTiles": 1058,
+      "maeLuma": 8.491653608262657,
+      "changedShare": 0.06536295407413092,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "desktop-frontier-before",
+      "to": "desktop-frontier-drag-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "frontier-edge-pan-settled",
+      "samples": 596977,
+      "validBox": [
+        0,
+        6,
+        947,
+        724
+      ],
+      "pixelScale": 1,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9854281086868298,
+        "overlap": 403704,
+        "countA": 406645,
+        "normA": 406645,
+        "countB": 412725
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9854281086868298,
+        "overlap": 403704,
+        "countA": 406645,
+        "normA": 406645,
+        "countB": 412725
+      },
+      "building": null,
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.4226539837229789,
+        "overlap": 2398,
+        "countA": 6673,
+        "normA": 6673,
+        "countB": 4824
+      },
+      "relativeDrift": null,
+      "buildingShareB": 0.008080713327314118,
+      "terrainShareB": 0.6913582935355969,
+      "darkShare": 0.0003517723463383011,
+      "darkShareA": 0.0011254289805105542,
+      "flatTileShare": 0.26223776223776224,
+      "flatTileShareA": 0.2739383846794338,
+      "measuredTiles": 1144,
+      "maeLuma": 3.740403626937217,
+      "changedShare": 0.023908793806126535,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "desktop-frontier-edge-pan-before",
+      "to": "desktop-frontier-edge-pan-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "frontier-wheel-settled",
+      "samples": 629982,
+      "validBox": [
+        0,
+        0,
+        990,
+        729
+      ],
+      "pixelScale": 1,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.8595965762721353,
+        "overlap": 371091,
+        "countA": 496571,
+        "normA": 496571,
+        "countB": 375310
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.8595965762721353,
+        "overlap": 371091,
+        "countA": 496571,
+        "normA": 496571,
+        "countB": 375310
+      },
+      "building": null,
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.052531595676309994,
+        "overlap": 325,
+        "countA": 4611,
+        "normA": 4611,
+        "countB": 8301
+      },
+      "relativeDrift": null,
+      "buildingShareB": 0.013176566949531891,
+      "terrainShareB": 0.595747180078161,
+      "darkShare": 0.0006111285719274519,
+      "darkShareA": 0.0011508265315516952,
+      "flatTileShare": 0.10574521232306411,
+      "flatTileShareA": 0.26477935054121565,
+      "measuredTiles": 1201,
+      "maeLuma": 10.202361219210651,
+      "changedShare": 0.05496982453466925,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "desktop-frontier-wheel-before",
+      "to": "desktop-frontier-wheel-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-drag-during",
+      "samples": 214854,
+      "validBox": [
+        0,
+        80,
+        998,
+        1114
+      ],
+      "pixelScale": 2,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9213681903199092,
+        "overlap": 161257,
+        "countA": 168111,
+        "normA": 168111,
+        "countB": 182211
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9213681903199092,
+        "overlap": 161257,
+        "countA": 168111,
+        "normA": 168111,
+        "countB": 182211
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.34484562203226704,
+        "overlap": 3206,
+        "countA": 11291,
+        "normA": 11291,
+        "countB": 7655
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.34484562203226704,
+        "overlap": 3206,
+        "countA": 11291,
+        "normA": 11291,
+        "countB": 7655
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.03562884563471008,
+      "terrainShareB": 0.8480689212209221,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.07434052757793765,
+      "flatTileShareA": 0.09430255402750491,
+      "measuredTiles": 417,
+      "maeLuma": 15.862755150932921,
+      "changedShare": 0.1263788433075484,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "phone-city-before",
+      "to": "phone-city-drag-during",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-after-up",
+      "samples": 195775,
+      "validBox": [
+        0,
+        118,
+        888,
+        1114
+      ],
+      "pixelScale": 2,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.90419373349401,
+        "overlap": 138531,
+        "countA": 144198,
+        "normA": 144198,
+        "countB": 162784
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.90419373349401,
+        "overlap": 138531,
+        "countA": 144198,
+        "normA": 144198,
+        "countB": 162784
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.41547050477468134,
+        "overlap": 3715,
+        "countA": 10758,
+        "normA": 10758,
+        "countB": 7432
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.41547050477468134,
+        "overlap": 3715,
+        "countA": 10758,
+        "normA": 10758,
+        "countB": 7432
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.03796194611160771,
+      "terrainShareB": 0.8314851232281957,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.0859375,
+      "flatTileShareA": 0.09430255402750491,
+      "measuredTiles": 384,
+      "maeLuma": 18.209484541943173,
+      "changedShare": 0.15929000127697612,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "phone-city-before",
+      "to": "phone-city-after-up",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-drag-settled",
+      "samples": 195775,
+      "validBox": [
+        0,
+        118,
+        888,
+        1114
+      ],
+      "pixelScale": 2,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.90419373349401,
+        "overlap": 138531,
+        "countA": 144198,
+        "normA": 144198,
+        "countB": 162784
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.90419373349401,
+        "overlap": 138531,
+        "countA": 144198,
+        "normA": 144198,
+        "countB": 162784
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.41547050477468134,
+        "overlap": 3715,
+        "countA": 10758,
+        "normA": 10758,
+        "countB": 7432
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.41547050477468134,
+        "overlap": 3715,
+        "countA": 10758,
+        "normA": 10758,
+        "countB": 7432
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.03796194611160771,
+      "terrainShareB": 0.8314851232281957,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.0859375,
+      "flatTileShareA": 0.09430255402750491,
+      "measuredTiles": 384,
+      "maeLuma": 18.209484541943173,
+      "changedShare": 0.15929000127697612,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "phone-city-before",
+      "to": "phone-city-drag-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-drag-more",
+      "samples": 228480,
+      "validBox": [
+        0,
+        68,
+        1078,
+        1114
+      ],
+      "pixelScale": 2,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9487016792204711,
+        "overlap": 179331,
+        "countA": 184617,
+        "normA": 184617,
+        "countB": 193544
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9487016792204711,
+        "overlap": 179331,
+        "countA": 184617,
+        "normA": 184617,
+        "countB": 193544
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.5134460671132637,
+        "overlap": 5007,
+        "countA": 10571,
+        "normA": 10571,
+        "countB": 8996
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.5134460671132637,
+        "overlap": 5007,
+        "countA": 10571,
+        "normA": 10571,
+        "countB": 8996
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.03937324929971989,
+      "terrainShareB": 0.847093837535014,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.0935412026726058,
+      "flatTileShareA": 0.07465618860510806,
+      "measuredTiles": 449,
+      "maeLuma": 10.768380579472968,
+      "changedShare": 0.08443627450980393,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "phone-city-drag-during",
+      "to": "phone-city-drag-more",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-wheel-settled",
+      "samples": 211276,
+      "validBox": [
+        68,
+        104,
+        1130,
+        1046
+      ],
+      "pixelScale": 2,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9594170385345769,
+        "overlap": 158993,
+        "countA": 160356,
+        "normA": 160356,
+        "countB": 171260
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9594170385345769,
+        "overlap": 158993,
+        "countA": 160356,
+        "normA": 160356,
+        "countB": 171260
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.6722931396501847,
+        "overlap": 9060,
+        "countA": 16323,
+        "normA": 16323,
+        "countB": 11126
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.6722931396501847,
+        "overlap": 9060,
+        "countA": 16323,
+        "normA": 16323,
+        "countB": 11126
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.052660974270622316,
+      "terrainShareB": 0.8105984588879002,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.07196029776674938,
+      "flatTileShareA": 0.08055009823182711,
+      "measuredTiles": 403,
+      "maeLuma": 8.802403124814495,
+      "changedShare": 0.0668367443533577,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "phone-wheel-before",
+      "to": "phone-wheel-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-key-during",
+      "samples": 227028,
+      "validBox": [
+        10,
+        0,
+        1186,
+        1010
+      ],
+      "pixelScale": 2,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9382862079842494,
+        "overlap": 160988,
+        "countA": 166550,
+        "normA": 166550,
+        "countB": 176755
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9382862079842494,
+        "overlap": 160988,
+        "countA": 166550,
+        "normA": 166550,
+        "countB": 176755
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.7512487874945548,
+        "overlap": 14125,
+        "countA": 20109,
+        "normA": 20109,
+        "countB": 17580
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.7512487874945548,
+        "overlap": 14125,
+        "countA": 20109,
+        "normA": 20109,
+        "countB": 17580
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.07743538241978963,
+      "terrainShareB": 0.7785603537889599,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.06318082788671024,
+      "flatTileShareA": 0.05108055009823183,
+      "measuredTiles": 459,
+      "maeLuma": 10.758890727130318,
+      "changedShare": 0.08017072783973783,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "phone-key-before",
+      "to": "phone-key-during",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-key-settled",
+      "samples": 227411,
+      "validBox": [
+        10,
+        0,
+        1188,
+        1010
+      ],
+      "pixelScale": 2,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9708371773466283,
+        "overlap": 165840,
+        "countA": 166664,
+        "normA": 166664,
+        "countB": 175083
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9708371773466283,
+        "overlap": 165840,
+        "countA": 166664,
+        "normA": 166664,
+        "countB": 175083
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.7972513666560277,
+        "overlap": 15786,
+        "countA": 20201,
+        "normA": 20201,
+        "countB": 19408
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.7972513666560277,
+        "overlap": 15786,
+        "countA": 20201,
+        "normA": 20201,
+        "countB": 19408
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.08534327715018183,
+      "terrainShareB": 0.7698967947900497,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.054466230936819175,
+      "flatTileShareA": 0.05108055009823183,
+      "measuredTiles": 459,
+      "maeLuma": 7.46115981108567,
+      "changedShare": 0.058950534494813356,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "phone-key-before",
+      "to": "phone-key-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-edge-drag-during",
+      "samples": 209835,
+      "validBox": [
+        0,
+        68,
+        968,
+        1114
+      ],
+      "pixelScale": 2,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9152171033896505,
+        "overlap": 145663,
+        "countA": 151612,
+        "normA": 151612,
+        "countB": 167077
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9152171033896505,
+        "overlap": 145663,
+        "countA": 151612,
+        "normA": 151612,
+        "countB": 167077
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.6351898118908125,
+        "overlap": 13260,
+        "countA": 19625,
+        "normA": 19625,
+        "countB": 22206
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.6351898118908125,
+        "overlap": 13260,
+        "countA": 19625,
+        "normA": 19625,
+        "countB": 22206
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.10582600614768747,
+      "terrainShareB": 0.7962303714823552,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.07211538461538461,
+      "flatTileShareA": 0.04911591355599214,
+      "measuredTiles": 416,
+      "maeLuma": 15.095010652179873,
+      "changedShare": 0.12603712440727238,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "phone-edge-before",
+      "to": "phone-edge-during",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-edge-drag-settled",
+      "samples": 209835,
+      "validBox": [
+        0,
+        68,
+        968,
+        1114
+      ],
+      "pixelScale": 2,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9398331566508538,
+        "overlap": 146854,
+        "countA": 151612,
+        "normA": 151612,
+        "countB": 161041
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9398331566508538,
+        "overlap": 146854,
+        "countA": 151612,
+        "normA": 151612,
+        "countB": 161041
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.6771518540217479,
+        "overlap": 14601,
+        "countA": 19625,
+        "normA": 19625,
+        "countB": 23691
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.6771518540217479,
+        "overlap": 14601,
+        "countA": 19625,
+        "normA": 19625,
+        "countB": 23691
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.11290299521052255,
+      "terrainShareB": 0.7674649129077609,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.055288461538461536,
+      "flatTileShareA": 0.04911591355599214,
+      "measuredTiles": 416,
+      "maeLuma": 13.925285503366537,
+      "changedShare": 0.11348440441299117,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "phone-edge-before",
+      "to": "phone-edge-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-zoom-in-preset4",
+      "samples": 254095,
+      "validBox": [
+        0,
+        0,
+        1196,
+        1114
+      ],
+      "pixelScale": 2,
+      "terrain": {
+        "x": 0.44,
+        "y": 0.07,
+        "score": 0.8070134232491216,
+        "overlap": 85794,
+        "countA": 120426,
+        "normA": 120278,
+        "countB": 93965
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.8070040168404772,
+        "overlap": 85793,
+        "countA": 120278,
+        "normA": 120278,
+        "countB": 93965
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.20780577905491898,
+        "overlap": 8177,
+        "countA": 13774,
+        "normA": 13774,
+        "countB": 112412
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.20780577905491898,
+        "overlap": 8177,
+        "countA": 13774,
+        "normA": 13774,
+        "countB": 112412
+      },
+      "relativeDrift": 0.4455333881989093,
+      "buildingShareB": 0.4424014640193628,
+      "terrainShareB": 0.36980263287353154,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.023575638506876228,
+      "flatTileShareA": 0.10216110019646366,
+      "measuredTiles": 509,
+      "maeLuma": 30.880049635762898,
+      "changedShare": 0.3708888407878943,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "phone-zoom-before",
+      "to": "phone-zoom-close",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-interior-drag-during",
+      "samples": 222717,
+      "validBox": [
+        0,
+        68,
+        1044,
+        1114
+      ],
+      "pixelScale": 2,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.8366264193711658,
+        "overlap": 56248,
+        "countA": 64149,
+        "normA": 64149,
+        "countB": 70463
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.8366264193711658,
+        "overlap": 56248,
+        "countA": 64149,
+        "normA": 64149,
+        "countB": 70463
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.8966791701576144,
+        "overlap": 98857,
+        "countA": 113065,
+        "normA": 113065,
+        "countB": 107501
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.8966791701576144,
+        "overlap": 98857,
+        "countA": 113065,
+        "normA": 113065,
+        "countB": 107501
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.482679813395475,
+      "terrainShareB": 0.3163790819739849,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.023094688221709007,
+      "flatTileShareA": 0.023575638506876228,
+      "measuredTiles": 433,
+      "maeLuma": 14.758546734192588,
+      "changedShare": 0.12711198516503006,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "phone-zoom-close",
+      "to": "phone-zoom-close-drag-during",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-interior-drag-settled",
+      "samples": 222717,
+      "validBox": [
+        0,
+        68,
+        1044,
+        1114
+      ],
+      "pixelScale": 2,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.871220079500059,
+        "overlap": 59035,
+        "countA": 64149,
+        "normA": 64149,
+        "countB": 71577
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.871220079500059,
+        "overlap": 59035,
+        "countA": 64149,
+        "normA": 64149,
+        "countB": 71577
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9281767773397093,
+        "overlap": 106376,
+        "countA": 113065,
+        "normA": 113065,
+        "countB": 116171
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9281767773397093,
+        "overlap": 106376,
+        "countA": 113065,
+        "normA": 113065,
+        "countB": 116171
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.5216081394774534,
+      "terrainShareB": 0.32138094532523337,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.02771362586605081,
+      "flatTileShareA": 0.023575638506876228,
+      "measuredTiles": 433,
+      "maeLuma": 12.271228818628144,
+      "changedShare": 0.09834453589083905,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "phone-zoom-close",
+      "to": "phone-zoom-close-drag-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-zoom-out-preset2",
+      "samples": 32178,
+      "validBox": [
+        414,
+        386,
+        784,
+        730
+      ],
+      "pixelScale": 2,
+      "terrain": {
+        "x": -1.74,
+        "y": -0.53,
+        "score": 0.7208214221944713,
+        "overlap": 13647,
+        "countA": 19849,
+        "normA": 19587,
+        "countB": 18300
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.7158036135106233,
+        "overlap": 13552,
+        "countA": 19587,
+        "normA": 19587,
+        "countB": 18300
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.2253888088419558,
+        "overlap": 690,
+        "countA": 3089,
+        "normA": 3089,
+        "countB": 3034
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.2253888088419558,
+        "overlap": 690,
+        "countA": 3089,
+        "normA": 3089,
+        "countB": 3034
+      },
+      "relativeDrift": 1.8189282558693731,
+      "buildingShareB": 0.09428802287277022,
+      "terrainShareB": 0.5687115420473615,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.027777777777777776,
+      "flatTileShareA": 0.11198428290766209,
+      "measuredTiles": 72,
+      "maeLuma": 43.983969277146024,
+      "changedShare": 0.49387780471129344,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "phone-zoom-back3",
+      "to": "phone-zoom-wide",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-wide-drag-during",
+      "samples": 220683,
+      "validBox": [
+        0,
+        68,
+        1032,
+        1114
+      ],
+      "pixelScale": 2,
+      "terrain": {
+        "x": 1,
+        "y": 0,
+        "score": 0.7790630101179348,
+        "overlap": 121378,
+        "countA": 124672,
+        "normA": 124359,
+        "countB": 195190
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.7783056287539815,
+        "overlap": 121260,
+        "countA": 124359,
+        "normA": 124359,
+        "countB": 195190
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.5395762437201919,
+        "overlap": 7395,
+        "countA": 16013,
+        "normA": 16013,
+        "countB": 11730
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.5395762437201919,
+        "overlap": 7395,
+        "countA": 16013,
+        "normA": 16013,
+        "countB": 11730
+      },
+      "relativeDrift": 1,
+      "buildingShareB": 0.0531531654001441,
+      "terrainShareB": 0.8844813601410167,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.07390300230946882,
+      "flatTileShareA": 0.025540275049115914,
+      "measuredTiles": 433,
+      "maeLuma": 36.55063894273699,
+      "changedShare": 0.5121826330075266,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "phone-zoom-wide",
+      "to": "phone-zoom-wide-drag-during",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-wide-drag-settled",
+      "samples": 220683,
+      "validBox": [
+        0,
+        68,
+        1032,
+        1114
+      ],
+      "pixelScale": 2,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.8970728597884294,
+        "overlap": 112088,
+        "countA": 124359,
+        "normA": 124359,
+        "countB": 125541
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.8970728597884294,
+        "overlap": 112088,
+        "countA": 124359,
+        "normA": 124359,
+        "countB": 125541
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.7099041194436906,
+        "overlap": 10512,
+        "countA": 16013,
+        "normA": 16013,
+        "countB": 13693
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.7099041194436906,
+        "overlap": 10512,
+        "countA": 16013,
+        "normA": 16013,
+        "countB": 13693
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.062048277393365145,
+      "terrainShareB": 0.5688748113810307,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.02771362586605081,
+      "flatTileShareA": 0.025540275049115914,
+      "measuredTiles": 433,
+      "maeLuma": 14.268495366649853,
+      "changedShare": 0.10316154846544591,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "phone-zoom-wide",
+      "to": "phone-zoom-wide-drag-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "wide-edge-pan-settled",
+      "samples": 231507,
+      "validBox": [
+        104,
+        10,
+        1196,
+        1106
+      ],
+      "pixelScale": 2,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9335856014519192,
+        "overlap": 120493,
+        "countA": 126827,
+        "normA": 126827,
+        "countB": 131342
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9335856014519192,
+        "overlap": 120493,
+        "countA": 126827,
+        "normA": 126827,
+        "countB": 131342
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.8019708501018854,
+        "overlap": 12782,
+        "countA": 17423,
+        "normA": 17423,
+        "countB": 14580
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.8019708501018854,
+        "overlap": 12782,
+        "countA": 17423,
+        "normA": 17423,
+        "countB": 14580
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.06297865723282665,
+      "terrainShareB": 0.5673348970009546,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.021505376344086023,
+      "flatTileShareA": 0.03339882121807466,
+      "measuredTiles": 465,
+      "maeLuma": 6.188403683685817,
+      "changedShare": 0.04049553577213648,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "phone-wide-edge-pan-before",
+      "to": "phone-wide-edge-pan-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-wide-wheel-in-settled",
+      "samples": 254095,
+      "validBox": [
+        0,
+        0,
+        1196,
+        1114
+      ],
+      "pixelScale": 2,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.889105046232003,
+        "overlap": 146530,
+        "countA": 153455,
+        "normA": 153455,
+        "countB": 176997
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.889105046232003,
+        "overlap": 146530,
+        "countA": 153455,
+        "normA": 153455,
+        "countB": 176997
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.7881289596418586,
+        "overlap": 12860,
+        "countA": 14718,
+        "normA": 14718,
+        "countB": 18090
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.7881289596418586,
+        "overlap": 12860,
+        "countA": 14718,
+        "normA": 14718,
+        "countB": 18090
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.0711938448218186,
+      "terrainShareB": 0.6965780515161653,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.03143418467583497,
+      "flatTileShareA": 0.025540275049115914,
+      "measuredTiles": 509,
+      "maeLuma": 13.308111508687427,
+      "changedShare": 0.05529034416261634,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "phone-wide-wheel-in-before",
+      "to": "phone-wide-wheel-in-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-wide-keyzoom-settled",
+      "samples": 254095,
+      "validBox": [
+        0,
+        0,
+        1196,
+        1114
+      ],
+      "pixelScale": 2,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9069668317732205,
+        "overlap": 176884,
+        "countA": 184272,
+        "normA": 184272,
+        "countB": 206412
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9069668317732205,
+        "overlap": 176884,
+        "countA": 184272,
+        "normA": 184272,
+        "countB": 206412
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.809255745839415,
+        "overlap": 15834,
+        "countA": 18386,
+        "normA": 18386,
+        "countB": 20822
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.809255745839415,
+        "overlap": 15834,
+        "countA": 18386,
+        "normA": 18386,
+        "countB": 20822
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.08194572895964108,
+      "terrainShareB": 0.8123418406501506,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.047151277013752456,
+      "flatTileShareA": 0.03536345776031434,
+      "measuredTiles": 509,
+      "maeLuma": 18.975378785099103,
+      "changedShare": 0.07387000924850942,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "phone-wide-keyzoom-before",
+      "to": "phone-wide-keyzoom-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-vertical-edge-pan-settled",
+      "samples": 227912,
+      "validBox": [
+        10,
+        0,
+        1186,
+        1014
+      ],
+      "pixelScale": 2,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9583752447252667,
+        "overlap": 165649,
+        "countA": 168224,
+        "normA": 168224,
+        "countB": 177590
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9583752447252667,
+        "overlap": 165649,
+        "countA": 168224,
+        "normA": 168224,
+        "countB": 177590
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.7421859834914205,
+        "overlap": 7992,
+        "countA": 11975,
+        "normA": 11975,
+        "countB": 9683
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.7421859834914205,
+        "overlap": 7992,
+        "countA": 11975,
+        "normA": 11975,
+        "countB": 9683
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.04248569623363403,
+      "terrainShareB": 0.7792042542735793,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.12200435729847495,
+      "flatTileShareA": 0.10805500982318271,
+      "measuredTiles": 459,
+      "maeLuma": 7.794857764396598,
+      "changedShare": 0.06301554986135,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "phone-city-vertical-edge-pan-before",
+      "to": "phone-city-vertical-edge-pan-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-corner-edge-pan-settled",
+      "samples": 236859,
+      "validBox": [
+        72,
+        70,
+        1196,
+        1114
+      ],
+      "pixelScale": 2,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9349286226449154,
+        "overlap": 166187,
+        "countA": 172571,
+        "normA": 172571,
+        "countB": 183092
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9349286226449154,
+        "overlap": 166187,
+        "countA": 172571,
+        "normA": 172571,
+        "countB": 183092
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.5111594259234161,
+        "overlap": 6901,
+        "countA": 17397,
+        "normA": 17397,
+        "countB": 10477
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.5111594259234161,
+        "overlap": 6901,
+        "countA": 17397,
+        "normA": 17397,
+        "countB": 10477
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.04423306693011454,
+      "terrainShareB": 0.7729999704465526,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.1010752688172043,
+      "flatTileShareA": 0.10019646365422397,
+      "measuredTiles": 465,
+      "maeLuma": 11.575974147488921,
+      "changedShare": 0.09837498258457564,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "phone-city-corner-edge-pan-before",
+      "to": "phone-city-corner-edge-pan-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "overlay-edge-pan-settled",
+      "samples": 244435,
+      "validBox": [
+        12,
+        90,
+        1188,
+        1114
+      ],
+      "pixelScale": 2,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9299467218083977,
+        "overlap": 167426,
+        "countA": 170929,
+        "normA": 170929,
+        "countB": 189633
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9299467218083977,
+        "overlap": 167426,
+        "countA": 170929,
+        "normA": 170929,
+        "countB": 189633
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.62310054632727,
+        "overlap": 9052,
+        "countA": 18511,
+        "normA": 18511,
+        "countB": 11401
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.62310054632727,
+        "overlap": 9052,
+        "countA": 18511,
+        "normA": 18511,
+        "countB": 11401
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.046642256632642626,
+      "terrainShareB": 0.7758013377789597,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.09853249475890985,
+      "flatTileShareA": 0.08840864440078586,
+      "measuredTiles": 477,
+      "maeLuma": 10.306788085174814,
+      "changedShare": 0.09509276494773662,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "phone-overlay-edge-pan-before",
+      "to": "phone-overlay-edge-pan-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "modal-stop-edge-pan-settled",
+      "samples": 224013,
+      "validBox": [
+        144,
+        12,
+        1196,
+        1106
+      ],
+      "pixelScale": 2,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9600128273884309,
+        "overlap": 160091,
+        "countA": 164446,
+        "normA": 164446,
+        "countB": 169105
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9600128273884309,
+        "overlap": 160091,
+        "countA": 164446,
+        "normA": 164446,
+        "countB": 169105
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.6860790139427542,
+        "overlap": 8629,
+        "countA": 14929,
+        "normA": 14929,
+        "countB": 10596
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.6860790139427542,
+        "overlap": 8629,
+        "countA": 14929,
+        "normA": 14929,
+        "countB": 10596
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.047300826291331304,
+      "terrainShareB": 0.7548892251788959,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.13870246085011187,
+      "flatTileShareA": 0.09233791748526522,
+      "measuredTiles": 447,
+      "maeLuma": 7.28248385941294,
+      "changedShare": 0.0488810917223554,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "phone-modal-stop-edge-pan-before",
+      "to": "phone-modal-stop-edge-pan-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "city-edge-pan-settled",
+      "samples": 233368,
+      "validBox": [
+        0,
+        10,
+        1108,
+        1104
+      ],
+      "pixelScale": 2,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9693698914750521,
+        "overlap": 175796,
+        "countA": 178631,
+        "normA": 178631,
+        "countB": 184112
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9693698914750521,
+        "overlap": 175796,
+        "countA": 178631,
+        "normA": 178631,
+        "countB": 184112
+      },
+      "building": {
+        "x": 0,
+        "y": 0,
+        "score": 0.7436498807506665,
+        "overlap": 6161,
+        "countA": 8673,
+        "normA": 8673,
+        "countB": 7914
+      },
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.7436498807506665,
+        "overlap": 6161,
+        "countA": 8673,
+        "normA": 8673,
+        "countB": 7914
+      },
+      "relativeDrift": 0,
+      "buildingShareB": 0.03391210448733331,
+      "terrainShareB": 0.7889342154879846,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.12422360248447205,
+      "flatTileShareA": 0.1100196463654224,
+      "measuredTiles": 483,
+      "maeLuma": 5.511350246818409,
+      "changedShare": 0.03994977888999349,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "phone-city-edge-pan-before",
+      "to": "phone-city-edge-pan-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "frontier-drag-during",
+      "samples": 218310,
+      "validBox": [
+        0,
+        68,
+        1018,
+        1114
+      ],
+      "pixelScale": 2,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9326494394568291,
+        "overlap": 155981,
+        "countA": 160708,
+        "normA": 160708,
+        "countB": 174048
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9326494394568291,
+        "overlap": 155981,
+        "countA": 160708,
+        "normA": 160708,
+        "countB": 174048
+      },
+      "building": null,
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.054877062963394625,
+        "overlap": 238,
+        "countA": 6169,
+        "normA": 6169,
+        "countB": 3049
+      },
+      "relativeDrift": null,
+      "buildingShareB": 0.013966378086207687,
+      "terrainShareB": 0.7972516146763776,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.12933025404157045,
+      "flatTileShareA": 0.21021611001964635,
+      "measuredTiles": 433,
+      "maeLuma": 13.170346512749935,
+      "changedShare": 0.10680225367596537,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "phone-frontier-before",
+      "to": "phone-frontier-drag-during",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "frontier-drag-settled",
+      "samples": 218310,
+      "validBox": [
+        0,
+        68,
+        1018,
+        1114
+      ],
+      "pixelScale": 2,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9379350211904469,
+        "overlap": 156810,
+        "countA": 160708,
+        "normA": 160708,
+        "countB": 173926
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9379350211904469,
+        "overlap": 156810,
+        "countA": 160708,
+        "normA": 160708,
+        "countB": 173926
+      },
+      "building": null,
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.0612233534367625,
+        "overlap": 267,
+        "countA": 6169,
+        "normA": 6169,
+        "countB": 3083
+      },
+      "relativeDrift": null,
+      "buildingShareB": 0.014122119921212954,
+      "terrainShareB": 0.7966927763272411,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.13394919168591224,
+      "flatTileShareA": 0.21021611001964635,
+      "measuredTiles": 433,
+      "maeLuma": 12.719895339645769,
+      "changedShare": 0.10531354495900325,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "phone-frontier-before",
+      "to": "phone-frontier-drag-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "frontier-edge-pan-settled",
+      "samples": 233368,
+      "validBox": [
+        0,
+        10,
+        1108,
+        1104
+      ],
+      "pixelScale": 2,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9773713987715934,
+        "overlap": 192395,
+        "countA": 194093,
+        "normA": 194093,
+        "countB": 199645
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9773713987715934,
+        "overlap": 192395,
+        "countA": 194093,
+        "normA": 194093,
+        "countB": 199645
+      },
+      "building": null,
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.48188105572336715,
+        "overlap": 1748,
+        "countA": 4089,
+        "normA": 4089,
+        "countB": 3218
+      },
+      "relativeDrift": null,
+      "buildingShareB": 0.013789379863563128,
+      "terrainShareB": 0.8554943265571973,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.16977225672877846,
+      "flatTileShareA": 0.13163064833005894,
+      "measuredTiles": 483,
+      "maeLuma": 5.410628428060644,
+      "changedShare": 0.03919989030201227,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "phone-frontier-edge-pan-before",
+      "to": "phone-frontier-edge-pan-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    },
+    {
+      "phase": "frontier-wheel-settled",
+      "samples": 218504,
+      "validBox": [
+        56,
+        104,
+        1142,
+        1062
+      ],
+      "pixelScale": 2,
+      "terrain": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9642880212901239,
+        "overlap": 180105,
+        "countA": 180946,
+        "normA": 180946,
+        "countB": 192792
+      },
+      "terrainZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.9642880212901239,
+        "overlap": 180105,
+        "countA": 180946,
+        "normA": 180946,
+        "countB": 192792
+      },
+      "building": null,
+      "buildingZero": {
+        "x": 0,
+        "y": 0,
+        "score": 0.12498682142763441,
+        "overlap": 143,
+        "countA": 7354,
+        "normA": 7354,
+        "countB": 178
+      },
+      "relativeDrift": null,
+      "buildingShareB": 0.0008146303957822283,
+      "terrainShareB": 0.8823270969867828,
+      "darkShare": 0,
+      "darkShareA": 0,
+      "flatTileShare": 0.15201900237529692,
+      "flatTileShareA": 0.11984282907662082,
+      "measuredTiles": 421,
+      "maeLuma": 7.442386397495982,
+      "changedShare": 0.05642917292131952,
+      "measurement": {
+        "sampleStepCss": 1,
+        "searchCss": 4,
+        "alignmentRule": "fixed-norm-cosine-max"
+      },
+      "from": "phone-frontier-wheel-before",
+      "to": "phone-frontier-wheel-settled",
+      "commit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
+    }
+  ],
+  "profilesDetail": [
+    {
+      "profile": "desktop",
+      "ok": true,
+      "durationMs": 134545,
+      "error": null,
+      "pageErrors": []
+    },
+    {
+      "profile": "phone",
+      "ok": true,
+      "durationMs": 271833,
+      "error": null,
+      "pageErrors": []
+    }
+  ],
+  "edgePan": [
+    {
+      "profile": "desktop",
+      "label": "wide-edge-pan",
+      "kind": "single-edge",
+      "axis": "x",
+      "direction": {
+        "x": -1,
+        "y": 0
+      },
+      "viewportEdge": "left",
+      "viewportPoint": [
+        0.002,
+        0.5
+      ],
+      "edgePoint": [
+        2.88,
+        450
+      ],
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "canvasBox": {
+        "left": 96,
+        "top": 117.59375,
+        "right": 1087,
+        "bottom": 848,
+        "width": 991,
+        "height": 730.40625
+      },
+      "outsideCanvas": true,
+      "overlayTarget": {
+        "tag": "NAV",
+        "id": "",
+        "className": "realm-nav",
+        "overlayRoot": {
+          "tag": "NAV",
+          "id": "",
+          "className": "realm-nav"
+        },
+        "overlay": true
+      },
+      "startCssCamera": {
+        "x": 933.8796516060959,
+        "y": 876.5978834904124
+      },
+      "movingCssCamera": {
+        "x": 896.5319594832698,
+        "y": 876.5978834904124
+      },
+      "stoppedCssCamera": {
+        "x": 896.5319594832698,
+        "y": 876.5978834904124
+      },
+      "cssCameraDelta": {
+        "x": -37.34769212282606,
+        "y": 0,
+        "directionalX": 37.34769212282606,
+        "directionalY": 0,
+        "directionalTotal": 37.34769212282606
+      },
+      "startRenderScale": 1,
+      "movingRenderScale": 1,
+      "heldSamples": 6,
+      "advancingSteps": 5,
+      "measuredSpeed": {
+        "x": 373.48,
+        "y": 0,
+        "total": 373.48,
+        "maxAxis": 373.48,
+        "samples": 5
+      },
+      "normalization": null,
+      "mapPanningDuring": true,
+      "mapPanningAfter": false,
+      "cameraStaticAfterStop": true,
+      "stopCondition": null
+    },
+    {
+      "profile": "desktop",
+      "label": "city-vertical-edge-pan",
+      "kind": "single-edge",
+      "axis": "y",
+      "direction": {
+        "x": 0,
+        "y": 1
+      },
+      "viewportEdge": "bottom",
+      "viewportPoint": [
+        0.5,
+        0.998
+      ],
+      "edgePoint": [
+        720,
+        898.2
+      ],
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "canvasBox": {
+        "left": 96,
+        "top": 117.59375,
+        "right": 1087,
+        "bottom": 848,
+        "width": 991,
+        "height": 730.40625
+      },
+      "outsideCanvas": true,
+      "overlayTarget": {
+        "tag": "NAV",
+        "id": "realm-action-dock",
+        "className": "realm-action-dock realm-action-dock-global",
+        "overlayRoot": {
+          "tag": "NAV",
+          "id": "realm-action-dock",
+          "className": "realm-action-dock realm-action-dock-global"
+        },
+        "overlay": true
+      },
+      "startCssCamera": {
+        "x": 3516.7999999999997,
+        "y": 3647.7999999999997
+      },
+      "movingCssCamera": {
+        "x": 3516.7999999999997,
+        "y": 3686.892327411358
+      },
+      "stoppedCssCamera": {
+        "x": 3516.7999999999997,
+        "y": 3686.892327411358
+      },
+      "cssCameraDelta": {
+        "x": 0,
+        "y": 39.09232741135838,
+        "directionalX": 0,
+        "directionalY": 39.09232741135838,
+        "directionalTotal": 39.09232741135838
+      },
+      "startRenderScale": 1,
+      "movingRenderScale": 1,
+      "heldSamples": 6,
+      "advancingSteps": 5,
+      "measuredSpeed": {
+        "x": 0,
+        "y": 390.92,
+        "total": 390.92,
+        "maxAxis": 390.92,
+        "samples": 5
+      },
+      "normalization": null,
+      "mapPanningDuring": true,
+      "mapPanningAfter": false,
+      "cameraStaticAfterStop": true,
+      "stopCondition": null
+    },
+    {
+      "profile": "desktop",
+      "label": "city-corner-edge-pan",
+      "kind": "diagonal-corner",
+      "axis": "xy",
+      "direction": {
+        "x": -1,
+        "y": -1
+      },
+      "viewportEdge": "top-left",
+      "viewportPoint": [
+        0.002,
+        0.002
+      ],
+      "edgePoint": [
+        2.88,
+        1.8
+      ],
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "canvasBox": {
+        "left": 96,
+        "top": 117.59375,
+        "right": 1087,
+        "bottom": 848,
+        "width": 991,
+        "height": 730.40625
+      },
+      "outsideCanvas": true,
+      "overlayTarget": {
+        "tag": "HEADER",
+        "id": "",
+        "className": "topbar",
+        "overlayRoot": {
+          "tag": "HEADER",
+          "id": "",
+          "className": "topbar"
+        },
+        "overlay": true
+      },
+      "startCssCamera": {
+        "x": 3516.7999999999997,
+        "y": 3686.892327411358
+      },
+      "movingCssCamera": {
+        "x": 3487.7868891747626,
+        "y": 3656.523932652292
+      },
+      "stoppedCssCamera": {
+        "x": 3487.7868891747626,
+        "y": 3656.523932652292
+      },
+      "cssCameraDelta": {
+        "x": -29.013110825237163,
+        "y": -30.368394759066177,
+        "directionalX": 29.013110825237163,
+        "directionalY": 30.368394759066177,
+        "directionalTotal": 41.999999999999666
+      },
+      "startRenderScale": 1,
+      "movingRenderScale": 1,
+      "heldSamples": 6,
+      "advancingSteps": 5,
+      "measuredSpeed": {
+        "x": 290.13,
+        "y": 303.68,
+        "total": 420,
+        "maxAxis": 303.68,
+        "samples": 5
+      },
+      "normalization": {
+        "applied": true,
+        "referenceEdgeAxisSpeedCss": 382.2,
+        "normalizedPerAxisSpeedCss": 296.98,
+        "perAxisLimitCss": 341.53,
+        "diagonalTotalSpeedCss": 420
+      },
+      "mapPanningDuring": true,
+      "mapPanningAfter": false,
+      "cameraStaticAfterStop": true,
+      "stopCondition": null
+    },
+    {
+      "profile": "desktop",
+      "label": "overlay-edge-pan",
+      "kind": "viewport-edge-overlay",
+      "axis": "y",
+      "direction": {
+        "x": 0,
+        "y": -1
+      },
+      "viewportEdge": "top",
+      "viewportPoint": [
+        0.5,
+        0.002
+      ],
+      "edgePoint": [
+        720,
+        1.8
+      ],
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "canvasBox": {
+        "left": 96,
+        "top": 117.59375,
+        "right": 1087,
+        "bottom": 848,
+        "width": 991,
+        "height": 730.40625
+      },
+      "outsideCanvas": true,
+      "overlayTarget": {
+        "tag": "HEADER",
+        "id": "",
+        "className": "topbar",
+        "overlayRoot": {
+          "tag": "HEADER",
+          "id": "",
+          "className": "topbar"
+        },
+        "overlay": true
+      },
+      "startCssCamera": {
+        "x": 3487.7868891747626,
+        "y": 3656.523932652292
+      },
+      "movingCssCamera": {
+        "x": 3487.7868891747626,
+        "y": 3617.431624882956
+      },
+      "stoppedCssCamera": {
+        "x": 3487.7868891747626,
+        "y": 3617.431624882956
+      },
+      "cssCameraDelta": {
+        "x": 0,
+        "y": -39.092307769336,
+        "directionalX": 0,
+        "directionalY": 39.092307769336,
+        "directionalTotal": 39.092307769336
+      },
+      "startRenderScale": 1,
+      "movingRenderScale": 1,
+      "heldSamples": 6,
+      "advancingSteps": 5,
+      "measuredSpeed": {
+        "x": 0,
+        "y": 390.92,
+        "total": 390.92,
+        "maxAxis": 390.92,
+        "samples": 5
+      },
+      "normalization": null,
+      "mapPanningDuring": true,
+      "mapPanningAfter": false,
+      "cameraStaticAfterStop": true,
+      "stopCondition": null
+    },
+    {
+      "profile": "desktop",
+      "label": "modal-stop-edge-pan",
+      "kind": "mid-pan-stop",
+      "axis": "x",
+      "direction": {
+        "x": -1,
+        "y": 0
+      },
+      "viewportEdge": "left",
+      "viewportPoint": [
+        0.002,
+        0.5
+      ],
+      "edgePoint": [
+        2.88,
+        450
+      ],
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "canvasBox": {
+        "left": 96,
+        "top": 117.59375,
+        "right": 1087,
+        "bottom": 848,
+        "width": 991,
+        "height": 730.40625
+      },
+      "outsideCanvas": true,
+      "overlayTarget": {
+        "tag": "NAV",
+        "id": "",
+        "className": "realm-nav",
+        "overlayRoot": {
+          "tag": "NAV",
+          "id": "",
+          "className": "realm-nav"
+        },
+        "overlay": true
+      },
+      "startCssCamera": {
+        "x": 3487.7868891747626,
+        "y": 3617.431624882956
+      },
+      "movingCssCamera": {
+        "x": 3450.4765447440564,
+        "y": 3617.431624882956
+      },
+      "stoppedCssCamera": {
+        "x": 3450.4765447440564,
+        "y": 3617.431624882956
+      },
+      "cssCameraDelta": {
+        "x": -37.31034443070621,
+        "y": 0,
+        "directionalX": 37.31034443070621,
+        "directionalY": 0,
+        "directionalTotal": 37.31034443070621
+      },
+      "startRenderScale": 1,
+      "movingRenderScale": 1,
+      "heldSamples": 6,
+      "advancingSteps": 5,
+      "measuredSpeed": {
+        "x": 373.48,
+        "y": 0,
+        "total": 373.48,
+        "maxAxis": 373.48,
+        "samples": 5
+      },
+      "normalization": null,
+      "mapPanningDuring": true,
+      "mapPanningAfter": false,
+      "cameraStaticAfterStop": true,
+      "stopCondition": {
+        "kind": "help-modal",
+        "openedMidPan": true,
+        "closedAfterStop": true,
+        "panningBeforeStop": true,
+        "cameraBeforeStopCss": {
+          "x": 3450.4765447440564,
+          "y": 3617.431624882956
+        },
+        "cameraAtStopCss": {
+          "x": 3450.4765447440564,
+          "y": 3617.431624882956
+        },
+        "mapPanningAfter": false,
+        "cameraStaticAfterStop": true,
+        "trigger": "keyboard ? opens the visible help sheet while the pointer holds the viewport edge"
+      }
+    },
+    {
+      "profile": "desktop",
+      "label": "city-edge-pan",
+      "kind": "single-edge",
+      "axis": "x",
+      "direction": {
+        "x": 1,
+        "y": 0
+      },
+      "viewportEdge": "right",
+      "viewportPoint": [
+        0.998,
+        0.5
+      ],
+      "edgePoint": [
+        1437.12,
+        450
+      ],
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "canvasBox": {
+        "left": 96,
+        "top": 117.59375,
+        "right": 1087,
+        "bottom": 848,
+        "width": 991,
+        "height": 730.40625
+      },
+      "outsideCanvas": true,
+      "overlayTarget": {
+        "tag": "SECTION",
+        "id": "first-session-section",
+        "className": "first-session-section",
+        "overlayRoot": {
+          "tag": "SECTION",
+          "id": "first-session-section",
+          "className": "first-session-section"
+        },
+        "overlay": true
+      },
+      "startCssCamera": {
+        "x": 3516.7999999999997,
+        "y": 3647.7999999999997
+      },
+      "movingCssCamera": {
+        "x": 3554.147684420072,
+        "y": 3647.7999999999997
+      },
+      "stoppedCssCamera": {
+        "x": 3554.147684420072,
+        "y": 3647.7999999999997
+      },
+      "cssCameraDelta": {
+        "x": 37.347684420072255,
+        "y": 0,
+        "directionalX": 37.347684420072255,
+        "directionalY": 0,
+        "directionalTotal": 37.347684420072255
+      },
+      "startRenderScale": 1,
+      "movingRenderScale": 1,
+      "heldSamples": 6,
+      "advancingSteps": 5,
+      "measuredSpeed": {
+        "x": 373.48,
+        "y": 0,
+        "total": 373.48,
+        "maxAxis": 373.48,
+        "samples": 5
+      },
+      "normalization": null,
+      "mapPanningDuring": true,
+      "mapPanningAfter": false,
+      "cameraStaticAfterStop": true,
+      "stopCondition": null
+    },
+    {
+      "profile": "desktop",
+      "label": "frontier-edge-pan",
+      "kind": "single-edge",
+      "axis": "x",
+      "direction": {
+        "x": 1,
+        "y": 0
+      },
+      "viewportEdge": "right",
+      "viewportPoint": [
+        0.998,
+        0.5
+      ],
+      "edgePoint": [
+        1437.12,
+        450
+      ],
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "canvasBox": {
+        "left": 96,
+        "top": 117.59375,
+        "right": 1087,
+        "bottom": 848,
+        "width": 991,
+        "height": 730.40625
+      },
+      "outsideCanvas": true,
+      "overlayTarget": {
+        "tag": "SECTION",
+        "id": "first-session-section",
+        "className": "first-session-section",
+        "overlayRoot": {
+          "tag": "SECTION",
+          "id": "first-session-section",
+          "className": "first-session-section"
+        },
+        "overlay": true
+      },
+      "startCssCamera": {
+        "x": 7671.1476844200715,
+        "y": 3621.7999999999997
+      },
+      "movingCssCamera": {
+        "x": 7708.458021155727,
+        "y": 3621.7999999999997
+      },
+      "stoppedCssCamera": {
+        "x": 7708.458021155727,
+        "y": 3621.7999999999997
+      },
+      "cssCameraDelta": {
+        "x": 37.310336735655255,
+        "y": 0,
+        "directionalX": 37.310336735655255,
+        "directionalY": 0,
+        "directionalTotal": 37.310336735655255
+      },
+      "startRenderScale": 1,
+      "movingRenderScale": 1,
+      "heldSamples": 6,
+      "advancingSteps": 5,
+      "measuredSpeed": {
+        "x": 373.48,
+        "y": 0,
+        "total": 373.48,
+        "maxAxis": 373.48,
+        "samples": 5
+      },
+      "normalization": null,
+      "mapPanningDuring": true,
+      "mapPanningAfter": false,
+      "cameraStaticAfterStop": true,
+      "stopCondition": null
+    },
+    {
+      "profile": "phone",
+      "label": "wide-edge-pan",
+      "kind": "single-edge",
+      "axis": "x",
+      "direction": {
+        "x": -1,
+        "y": 0
+      },
+      "viewportEdge": "left",
+      "viewportPoint": [
+        0.002,
+        0.5
+      ],
+      "edgePoint": [
+        1.2,
+        450
+      ],
+      "viewport": {
+        "width": 600,
+        "height": 900
+      },
+      "canvasBox": {
+        "left": 0,
+        "top": 342,
+        "right": 599,
+        "bottom": 900,
+        "width": 599,
+        "height": 558
+      },
+      "outsideCanvas": false,
+      "overlayTarget": {
+        "tag": "CANVAS",
+        "id": "canvas",
+        "className": "",
+        "overlayRoot": null,
+        "overlay": false
+      },
+      "startCssCamera": {
+        "x": 1054.1999980926512,
+        "y": 963.3176154672392
+      },
+      "movingCssCamera": {
+        "x": 1007.4481827979339,
+        "y": 963.2359828141778
+      },
+      "stoppedCssCamera": {
+        "x": 1007.4481827979339,
+        "y": 963.2359828141778
+      },
+      "cssCameraDelta": {
+        "x": -46.75181529471729,
+        "y": -0.0816326530614333,
+        "directionalX": 46.75181529471729,
+        "directionalY": 0,
+        "directionalTotal": 46.75181529471729
+      },
+      "startRenderScale": 2,
+      "movingRenderScale": 0.9799999999999999,
+      "heldSamples": 4,
+      "advancingSteps": 3,
+      "measuredSpeed": {
+        "x": 400.62,
+        "y": 0,
+        "total": 400.62,
+        "maxAxis": 400.62,
+        "samples": 3
+      },
+      "normalization": null,
+      "mapPanningDuring": true,
+      "mapPanningAfter": false,
+      "cameraStaticAfterStop": true,
+      "stopCondition": null
+    },
+    {
+      "profile": "phone",
+      "label": "city-vertical-edge-pan",
+      "kind": "single-edge",
+      "axis": "y",
+      "direction": {
+        "x": 0,
+        "y": 1
+      },
+      "viewportEdge": "bottom",
+      "viewportPoint": [
+        0.5,
+        0.998
+      ],
+      "edgePoint": [
+        300,
+        898.2
+      ],
+      "viewport": {
+        "width": 600,
+        "height": 900
+      },
+      "canvasBox": {
+        "left": 0,
+        "top": 342,
+        "right": 599,
+        "bottom": 900,
+        "width": 599,
+        "height": 558
+      },
+      "outsideCanvas": false,
+      "overlayTarget": {
+        "tag": "CANVAS",
+        "id": "canvas",
+        "className": "",
+        "overlayRoot": null,
+        "overlay": false
+      },
+      "startCssCamera": {
+        "x": 3712.800000000001,
+        "y": 3733.800000000001
+      },
+      "movingCssCamera": {
+        "x": 3712.800000000001,
+        "y": 3779.339113435999
+      },
+      "stoppedCssCamera": {
+        "x": 3712.800000000001,
+        "y": 3779.339113435999
+      },
+      "cssCameraDelta": {
+        "x": 0,
+        "y": 45.53911343599793,
+        "directionalX": 0,
+        "directionalY": 45.53911343599793,
+        "directionalTotal": 45.53911343599793
+      },
+      "startRenderScale": 2,
+      "movingRenderScale": 0.9799999999999999,
+      "heldSamples": 4,
+      "advancingSteps": 3,
+      "measuredSpeed": {
+        "x": 0,
+        "y": 390.92,
+        "total": 390.92,
+        "maxAxis": 390.92,
+        "samples": 3
+      },
+      "normalization": null,
+      "mapPanningDuring": true,
+      "mapPanningAfter": false,
+      "cameraStaticAfterStop": true,
+      "stopCondition": null
+    },
+    {
+      "profile": "phone",
+      "label": "city-corner-edge-pan",
+      "kind": "diagonal-corner",
+      "axis": "xy",
+      "direction": {
+        "x": -1,
+        "y": -1
+      },
+      "viewportEdge": "top-left",
+      "viewportPoint": [
+        0.002,
+        0.002
+      ],
+      "edgePoint": [
+        1.2,
+        1.8
+      ],
+      "viewport": {
+        "width": 600,
+        "height": 900
+      },
+      "canvasBox": {
+        "left": 0,
+        "top": 342,
+        "right": 599,
+        "bottom": 900,
+        "width": 599,
+        "height": 558
+      },
+      "outsideCanvas": true,
+      "overlayTarget": {
+        "tag": "HEADER",
+        "id": "",
+        "className": "topbar",
+        "overlayRoot": {
+          "tag": "HEADER",
+          "id": "",
+          "className": "topbar"
+        },
+        "overlay": true
+      },
+      "startCssCamera": {
+        "x": 3712.8000000000025,
+        "y": 3779.420746089061
+      },
+      "movingCssCamera": {
+        "x": 3682.7401137992324,
+        "y": 3750.006482432342
+      },
+      "stoppedCssCamera": {
+        "x": 3682.7401137992324,
+        "y": 3750.006482432342
+      },
+      "cssCameraDelta": {
+        "x": -30.059886200770052,
+        "y": -29.41426365671896,
+        "directionalX": 30.059886200770052,
+        "directionalY": 29.41426365671896,
+        "directionalTotal": 42.0570524986027
+      },
+      "startRenderScale": 2,
+      "movingRenderScale": 0.9799999999999999,
+      "heldSamples": 5,
+      "advancingSteps": 4,
+      "measuredSpeed": {
+        "x": 300.6,
+        "y": 293.33,
+        "total": 420,
+        "maxAxis": 300.6,
+        "samples": 4
+      },
+      "normalization": {
+        "applied": true,
+        "referenceEdgeAxisSpeedCss": 395.77,
+        "normalizedPerAxisSpeedCss": 296.98,
+        "perAxisLimitCss": 341.53,
+        "diagonalTotalSpeedCss": 420
+      },
+      "mapPanningDuring": true,
+      "mapPanningAfter": false,
+      "cameraStaticAfterStop": true,
+      "stopCondition": null
+    },
+    {
+      "profile": "phone",
+      "label": "overlay-edge-pan",
+      "kind": "viewport-edge-overlay",
+      "axis": "y",
+      "direction": {
+        "x": 0,
+        "y": -1
+      },
+      "viewportEdge": "top",
+      "viewportPoint": [
+        0.5,
+        0.002
+      ],
+      "edgePoint": [
+        300,
+        1.8
+      ],
+      "viewport": {
+        "width": 600,
+        "height": 900
+      },
+      "canvasBox": {
+        "left": 0,
+        "top": 342,
+        "right": 599,
+        "bottom": 900,
+        "width": 599,
+        "height": 558
+      },
+      "outsideCanvas": true,
+      "overlayTarget": {
+        "tag": "DIV",
+        "id": "",
+        "className": "brand",
+        "overlayRoot": {
+          "tag": "HEADER",
+          "id": "",
+          "className": "topbar"
+        },
+        "overlay": true
+      },
+      "startCssCamera": {
+        "x": 3682.7401137992333,
+        "y": 3750.088115085404
+      },
+      "movingCssCamera": {
+        "x": 3682.7401137992333,
+        "y": 3710.9141746630066
+      },
+      "stoppedCssCamera": {
+        "x": 3682.7401137992333,
+        "y": 3710.9141746630066
+      },
+      "cssCameraDelta": {
+        "x": 0,
+        "y": -39.17394042239721,
+        "directionalX": 0,
+        "directionalY": 39.17394042239721,
+        "directionalTotal": 39.17394042239721
+      },
+      "startRenderScale": 2,
+      "movingRenderScale": 0.9799999999999999,
+      "heldSamples": 5,
+      "advancingSteps": 4,
+      "measuredSpeed": {
+        "x": 0,
+        "y": 390.92,
+        "total": 390.92,
+        "maxAxis": 395.84,
+        "samples": 4
+      },
+      "normalization": null,
+      "mapPanningDuring": true,
+      "mapPanningAfter": false,
+      "cameraStaticAfterStop": true,
+      "stopCondition": null
+    },
+    {
+      "profile": "phone",
+      "label": "modal-stop-edge-pan",
+      "kind": "mid-pan-stop",
+      "axis": "x",
+      "direction": {
+        "x": -1,
+        "y": 0
+      },
+      "viewportEdge": "left",
+      "viewportPoint": [
+        0.002,
+        0.5
+      ],
+      "edgePoint": [
+        1.2,
+        450
+      ],
+      "viewport": {
+        "width": 600,
+        "height": 900
+      },
+      "canvasBox": {
+        "left": 0,
+        "top": 342,
+        "right": 599,
+        "bottom": 900,
+        "width": 599,
+        "height": 558
+      },
+      "outsideCanvas": false,
+      "overlayTarget": {
+        "tag": "CANVAS",
+        "id": "canvas",
+        "className": "",
+        "overlayRoot": null,
+        "overlay": false
+      },
+      "startCssCamera": {
+        "x": 3682.7401137992338,
+        "y": 3710.9958073160687
+      },
+      "movingCssCamera": {
+        "x": 3642.6785754147218,
+        "y": 3710.914174663007
+      },
+      "stoppedCssCamera": {
+        "x": 3615.9575293122484,
+        "y": 3710.914174663007
+      },
+      "cssCameraDelta": {
+        "x": -40.061538384512005,
+        "y": -0.08163265306166068,
+        "directionalX": 40.061538384512005,
+        "directionalY": 0,
+        "directionalTotal": 40.061538384512005
+      },
+      "startRenderScale": 2,
+      "movingRenderScale": 0.9799999999999999,
+      "heldSamples": 5,
+      "advancingSteps": 4,
+      "measuredSpeed": {
+        "x": 400.62,
+        "y": 0,
+        "total": 400.62,
+        "maxAxis": 400.62,
+        "samples": 4
+      },
+      "normalization": null,
+      "mapPanningDuring": true,
+      "mapPanningAfter": false,
+      "cameraStaticAfterStop": true,
+      "stopCondition": {
+        "kind": "help-modal",
+        "openedMidPan": true,
+        "closedAfterStop": true,
+        "panningBeforeStop": true,
+        "cameraBeforeStopCss": {
+          "x": 3622.6478062224664,
+          "y": 3710.914174663007
+        },
+        "cameraAtStopCss": {
+          "x": 3615.9575293122484,
+          "y": 3710.914174663007
+        },
+        "mapPanningAfter": false,
+        "cameraStaticAfterStop": true,
+        "trigger": "keyboard ? opens the visible help sheet while the pointer holds the viewport edge"
+      }
+    },
+    {
+      "profile": "phone",
+      "label": "city-edge-pan",
+      "kind": "single-edge",
+      "axis": "x",
+      "direction": {
+        "x": 1,
+        "y": 0
+      },
+      "viewportEdge": "right",
+      "viewportPoint": [
+        0.998,
+        0.5
+      ],
+      "edgePoint": [
+        598.8,
+        450
+      ],
+      "viewport": {
+        "width": 600,
+        "height": 900
+      },
+      "canvasBox": {
+        "left": 0,
+        "top": 342,
+        "right": 599,
+        "bottom": 900,
+        "width": 599,
+        "height": 558
+      },
+      "outsideCanvas": false,
+      "overlayTarget": {
+        "tag": "CANVAS",
+        "id": "canvas",
+        "className": "",
+        "overlayRoot": null,
+        "overlay": false
+      },
+      "startCssCamera": {
+        "x": 3712.800000000001,
+        "y": 3733.800000000001
+      },
+      "movingCssCamera": {
+        "x": 3752.8615187424884,
+        "y": 3733.71836734694
+      },
+      "stoppedCssCamera": {
+        "x": 3752.8615187424884,
+        "y": 3733.71836734694
+      },
+      "cssCameraDelta": {
+        "x": 40.06151874248735,
+        "y": -0.08163265306120593,
+        "directionalX": 40.06151874248735,
+        "directionalY": 0,
+        "directionalTotal": 40.06151874248735
+      },
+      "startRenderScale": 2,
+      "movingRenderScale": 0.9799999999999999,
+      "heldSamples": 4,
+      "advancingSteps": 3,
+      "measuredSpeed": {
+        "x": 400.62,
+        "y": 0,
+        "total": 400.62,
+        "maxAxis": 400.62,
+        "samples": 3
+      },
+      "normalization": null,
+      "mapPanningDuring": true,
+      "mapPanningAfter": false,
+      "cameraStaticAfterStop": true,
+      "stopCondition": null
+    },
+    {
+      "profile": "phone",
+      "label": "frontier-edge-pan",
+      "kind": "single-edge",
+      "axis": "x",
+      "direction": {
+        "x": 1,
+        "y": 0
+      },
+      "viewportEdge": "right",
+      "viewportPoint": [
+        0.998,
+        0.5
+      ],
+      "edgePoint": [
+        598.8,
+        450
+      ],
+      "viewport": {
+        "width": 600,
+        "height": 900
+      },
+      "canvasBox": {
+        "left": 0,
+        "top": 342,
+        "right": 599,
+        "bottom": 900,
+        "width": 599,
+        "height": 558
+      },
+      "outsideCanvas": false,
+      "overlayTarget": {
+        "tag": "CANVAS",
+        "id": "canvas",
+        "className": "",
+        "overlayRoot": null,
+        "overlay": false
+      },
+      "startCssCamera": {
+        "x": 7804.228865681267,
+        "y": 3707.8000000000034
+      },
+      "movingCssCamera": {
+        "x": 7844.250322905011,
+        "y": 3707.7183673469417
+      },
+      "stoppedCssCamera": {
+        "x": 7844.250322905011,
+        "y": 3707.7183673469417
+      },
+      "cssCameraDelta": {
+        "x": 40.02145722374371,
+        "y": -0.08163265306166068,
+        "directionalX": 40.02145722374371,
+        "directionalY": 0,
+        "directionalTotal": 40.02145722374371
+      },
+      "startRenderScale": 2,
+      "movingRenderScale": 0.9799999999999999,
+      "heldSamples": 4,
+      "advancingSteps": 3,
+      "measuredSpeed": {
+        "x": 400.62,
+        "y": 0,
+        "total": 400.62,
+        "maxAxis": 400.62,
+        "samples": 3
+      },
+      "normalization": null,
+      "mapPanningDuring": true,
+      "mapPanningAfter": false,
+      "cameraStaticAfterStop": true,
+      "stopCondition": null
+    }
+  ],
+  "failures": []
+}
