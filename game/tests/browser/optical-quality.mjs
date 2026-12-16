@@ -22,6 +22,7 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { browserLaunchOptions, checkBrowser, printBrowserHelp } from "./browser-preflight.mjs";
+import { installFrameLedgerRows } from "./frame-ledger-rows.mjs";
 import {
     ZOOM_THRESHOLD_DISTRICTS, ZOOM_THRESHOLD_ROOFTOPS, ZOOM_THRESHOLD_INTERIORS, ZOOM_THRESHOLD_GROUND,
 } from "../../js/core/config.js";
@@ -421,6 +422,7 @@ try {
     await page.locator("#start-new-game-btn").click();
     await page.locator("#start-screen").waitFor({ state: "hidden", timeout: 30000 });
     await page.waitForTimeout(1200);
+    await installFrameLedgerRows(page);
 
     await page.addStyleTag({
         content: `
@@ -877,7 +879,7 @@ try {
             const ledger = await import("./js/app/frame-ledger.js");
             const grid = await import("./js/presentation/rendering/terrain-detail-grid.js");
             const { forestDetailFade } = await import("./js/presentation/rendering/terrain.js");
-            const frames = ledger.frameLedgerRows(ledger.stopFrameLedger());
+            const frames = globalThis.__KAC_FRAME_LEDGER_ROWS__(ledger.stopFrameLedger());
             state.isPaused = restore.isPaused;
             state.gameSpeed = restore.gameSpeed;
             state.frameLimit = restore.frameLimit;

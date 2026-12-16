@@ -17,6 +17,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { browserLaunchOptions, checkBrowser, printBrowserHelp } from "./browser-preflight.mjs";
+import { installFrameLedgerRows } from "./frame-ledger-rows.mjs";
 
 const gameRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 process.chdir(gameRoot);
@@ -90,6 +91,7 @@ try {
     await page.locator("#start-new-game-btn").click();
     await page.locator("#start-screen").waitFor({ state: "hidden", timeout: 30000 });
     await page.waitForTimeout(1200);
+    await installFrameLedgerRows(page);
 
     const webgl = await page.evaluate(async () => {
         const { state } = await import("./js/core/state.js");
@@ -262,7 +264,7 @@ try {
         const build = await page.evaluate(async ({ before, zoom }) => {
             const { state } = await import("./js/core/state.js");
             const ledger = await import("./js/app/frame-ledger.js");
-            const frames = ledger.frameLedgerRows(ledger.stopFrameLedger());
+            const frames = globalThis.__KAC_FRAME_LEDGER_ROWS__(ledger.stopFrameLedger());
             const buildFrames = frames.filter(frame => frame.terrainBuildMs > 0);
             const values = key => buildFrames.map(frame => Number(frame[key]) || 0);
             const max = list => list.length ? Math.max(...list) : 0;
@@ -321,7 +323,7 @@ try {
         const steady = await page.evaluate(async ({ startTick, restore }) => {
             const { state } = await import("./js/core/state.js");
             const ledger = await import("./js/app/frame-ledger.js");
-            const frames = ledger.frameLedgerRows(ledger.stopFrameLedger());
+            const frames = globalThis.__KAC_FRAME_LEDGER_ROWS__(ledger.stopFrameLedger());
             state.isPaused = restore.isPaused;
             state.gameSpeed = restore.gameSpeed;
             state.frameLimit = restore.frameLimit;

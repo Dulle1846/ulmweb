@@ -26,6 +26,7 @@ import { createHash } from "node:crypto";
 import { dirname, extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { browserLaunchOptions, printBrowserHelp } from "./browser-preflight.mjs";
+import { installFrameLedgerRows } from "./frame-ledger-rows.mjs";
 
 const gameRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 process.chdir(gameRoot);
@@ -360,7 +361,7 @@ async function measureInPage({ day, seasonIndex, tile, kind, durationMs = 2200, 
         observer?.disconnect();
         const wallMs = performance.now() - wallStart;
         const renderedEnd = Number(state.renderedFrames) || 0;
-        const frames = ledger.frameLedgerRows(ledger.stopFrameLedger());
+        const frames = globalThis.__KAC_FRAME_LEDGER_ROWS__(ledger.stopFrameLedger());
         const jungle = probe.jungle ? {
             understoryCalls: Number(probe.jungle.understoryCalls) || 0,
             understoryDirectCalls: Number(probe.jungle.understoryDirectCalls) || 0,
@@ -460,6 +461,7 @@ try {
     await page.locator("#start-screen").waitFor({ state: "hidden", timeout: 45000 });
     await page.waitForTimeout(900);
     await dismissBlockingMessage();
+    await installFrameLedgerRows(page);
 
     phase("game started");
     report.environment.bundle = externalBase || "artifacts/kings-and-cards-deploy/public";

@@ -14,6 +14,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import { chromium } from "playwright";
 import { browserLaunchOptions, checkBrowser, printBrowserHelp } from "./browser-preflight.mjs";
+import { installFrameLedgerRows } from "./frame-ledger-rows.mjs";
 
 const ROOT = resolve(process.cwd());
 const BASE = process.env.SWAMP_PROOF_BASE_URL || null;
@@ -435,6 +436,7 @@ try {
         + JSON.stringify(landscape.detail));
     await page.locator("#canvas-wrapper").screenshot({ path: LANDSCAPE_SHOT });
 
+    await installFrameLedgerRows(page);
     const performance = await page.evaluate(async () => {
         const { state } = await import("/js/core/state.js");
         const ledger = await import("/js/app/frame-ledger.js");
@@ -451,7 +453,7 @@ try {
         const started = performance.now();
         await new Promise(resolve => setTimeout(resolve, 1800));
         const elapsed = (performance.now() - started) / 1000;
-        const frames = ledger.frameLedgerRows(ledger.stopFrameLedger());
+        const frames = globalThis.__KAC_FRAME_LEDGER_ROWS__(ledger.stopFrameLedger());
         state.isPaused = restore.isPaused;
         state.gameSpeed = restore.gameSpeed;
         state.frameLimit = restore.frameLimit;

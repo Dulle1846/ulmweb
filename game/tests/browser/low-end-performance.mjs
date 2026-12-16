@@ -14,6 +14,7 @@ import { tmpdir } from "node:os";
 import { extname, join, resolve, sep } from "node:path";
 import { chromium } from "playwright";
 import { browserLaunchOptions, checkBrowser, printBrowserHelp } from "./browser-preflight.mjs";
+import { installFrameLedgerRows } from "./frame-ledger-rows.mjs";
 
 const ROOT = resolve(process.cwd());
 const SEED = Number(process.env.PERF_SEED || 20261108);
@@ -1044,7 +1045,7 @@ async function samplePhase(name, durationMs, action = null) {
     const payload = await page.evaluate(async () => {
         const { state } = await import("./js/core/state.js");
         const ledger = await import("./js/app/frame-ledger.js");
-        const probeFrames = ledger.frameLedgerRows(ledger.stopFrameLedger());
+        const probeFrames = globalThis.__KAC_FRAME_LEDGER_ROWS__(ledger.stopFrameLedger());
         const perf = window.__KAC_PERF;
         const phaseStarted = Number(perf.phaseStarted) || 0;
         return {
@@ -1427,6 +1428,7 @@ try {
     }, { renderScale: RENDER_SCALE, frameLimit: FRAME_LIMIT });
     await page.goto(baseUrl + "/", { waitUntil: "networkidle", timeout: 120000 });
     assert.equal(await page.title(), "KINGS & CARDS • Eternal Realm");
+    await installFrameLedgerRows(page);
     let advancedLoaded = null;
     if (advancedFixture) {
         // The fixture is a real 25-year campaign save. Loading it through the

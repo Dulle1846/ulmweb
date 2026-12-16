@@ -356,17 +356,19 @@ function validateCaptureMatchesHead(commit) {
     // Live captures run on the commit both hosts serve. The evidence commit
     // that stores those files and the gate that validates them cannot contain
     // their own hash, so allow only a descendant that changes evidence, docs,
-    // this gate script, its negative-fixture test or the deploy workflow that
-    // fetches the measured commit in a shallow checkout. In a full clone the
-    // merge-base check above proves true ancestry; in the shallow CI checkout
-    // the fetched commit object and this file list carry the same guard. No
-    // shipped runtime code can differ between the capture commit and repo HEAD.
+    // gate workflows, gate scripts and their tests or browser proofs. Never
+    // allow shipped runtime code: in a full clone the merge-base check above
+    // proves true ancestry; in the shallow CI checkout the fetched commit
+    // object and this file list carry the same guard. No shipped runtime code
+    // can differ between the capture commit and repo HEAD.
     const allowed = [
         /^artifacts\/player-session-final\//,
         /^game\/docs\//,
-        /^game\/scripts\/verify-evidence-index\.mjs$/,
+        /^game\/scripts\/(verify-evidence-index|assert-production-head|verify-forester-stewardship-reports)\.mjs$/,
         /^game\/tests\/release\/evidence-index\.test\.js$/,
-        /^\.github\/workflows\/deploy-kings-cards-after-tests\.yml$/,
+        /^game\/tests\/ci\/(production-head-guard|workflow-concurrency)\.test\.js$/,
+        /^game\/tests\/browser\/(forester-stewardship-longrun|frame-ledger-rows|ground-study-performance|jungle-proof|low-end-performance|mountain-live-proof|optical-quality|swamp-live-proof)\.mjs$/,
+        /^\.github\/workflows\/(deploy-github-pages|deploy-kings-cards-after-tests|game-browser-e2e|game-endurance-nightly)\.yml$/,
     ];
     for (const file of changed) {
         if (!allowed.some(pattern => pattern.test(file))) {

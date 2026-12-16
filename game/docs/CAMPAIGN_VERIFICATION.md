@@ -1401,9 +1401,9 @@ shipped game code changed after the health-history runtime fix in `d165b3e4`.
 
 `game/scripts/verify-evidence-index.mjs` now validates `liveTerrainLock`:
 artifact paths, full commit equality with repo HEAD (the capture commit may
-only be an ancestor whose descendant changes evidence, docs, this gate, its
-negative-fixture test or the deploy workflow's evidence-ancestry fetch step,
-never runtime code), exact frozen thresholds and
+only be an ancestor whose descendant changes evidence, docs, gate workflows,
+gate scripts and their tests or browser proofs, never shipped runtime code),
+exact frozen thresholds and
 measurement rule, 54 pairs and 14 edge-pan cases per host, desktop/phone
 profile settings, zero failures and page errors, recomputed per-pair
 acceptance and maxima, real non-skipped phone building numbers, stability
