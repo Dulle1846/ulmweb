@@ -1184,15 +1184,19 @@ gap remains unchanged: on the phone profile the zoom-in preset and following
 interior drags have no building mask, so building relative drift is not
 reported there; terrain alignment and the same-tier wide pan still run.
 
-### Viewport-wide edge pan and live proofs, December 16, 2026 (runtime `1e806df4`)
+### Viewport-wide edge pan and live proofs, December 16, 2026 (runtime `1e806df4`, health-history follow-up `d165b3e4`)
 
 Edge pan now starts anywhere in the viewport within 26 CSS px of a viewport
 edge, including HUD overlays and the viewport edge outside the canvas. It moves
 the same `state.camera` through `clampCamera()`. It stops cleanly and clears
 `mapPanning` when the pointer leaves the edge, a drag starts, a modal opens,
 map input is blocked, the page is hidden or the game is over. The shipped input
-change and the endurance expectation fix are in `1e806df4`; the later proof,
-audit and artifact commits keep the same shipped runtime tree.
+change and the endurance expectation fix are in `1e806df4`. The later
+health-history save normalizer fix is in `d165b3e4`: annual audits store
+`waste` and no `cases` field, so normalization now keeps that exact entry shape
+and defaults legacy waste to zero. The live pan and sharpness captures below
+ran before this save-only fix on the same input, camera, rendering and terrain
+code.
 
 `endurance-60y.mjs` now accepts the exact full-density rest raster while
 `state.restSharp` is active, and keeps the shot's own scale equal to the
@@ -1269,8 +1273,9 @@ Deploy Kings & Cards after green tests run `49712814033`, and GitHub Pages
 mirror run `49716804071`; both hosts served `77cadc6f` before this final
 evidence commit. The audit record stays at source commit `d05e54d4`, source
 hash `0be8535bc0a967124acab438eb169a218dde648b4e36b46f32432c9d1392be22`,
-**1886/1886** implemented and **0** open across **53** sections. Local unit
-suite on the audited tree passed **2144/2144**. The evidence commit adds this
+**1886/1886** implemented and **0** open across **53** sections. The earlier
+local unit suite on this tree passed **2144/2144**; after the health-history
+test was added, the focused health tests passed **15/15**. The evidence commit adds this
 section, the five capture directories and the refreshed summary. A follow-up
 test-only commit accepts only up to **0.5 CSS px** of camera x/y centering
 rounding in every checkpoint, final performance and schema-8 legacy save/load
