@@ -289,11 +289,11 @@
       "implemented": 1886,
       "open": 0,
       "sections": 53,
-      "sourceHash": "800ccd8b91ea7aa35174725dd1bc843f95642fbf3231b16095941fc9470ae1a5",
-      "evidenceCommit": "fe110319e2ce78367a844805171939b5aacfba20",
+      "sourceHash": "5e3847621ac5b80f61f2c16ce7d38c785db3f503df1174ae0066d0a526c87ca3",
+      "evidenceCommit": "81bd5f12ed60797fe170ff9bc3cb8dde46af3635",
       "sourceState": "committed-tree",
       "result": "pass",
-      "generatedAt": "2026-12-16T20:01:56.924Z"
+      "generatedAt": "2026-12-16T22:03:05.197Z"
     },
     "evidenceGate": {
       "runs": 6,
@@ -393,7 +393,7 @@
       "maxFlatTexturelessShare": 0.2637051039697543,
       "maxDarkCutoutShare": 0.0006158906127476658,
       "maxFlatShareRise": 0.051911204028204885,
-      "maxDarkShareRise": 0.000011496499252774777,
+      "maxDarkShareRise": 1.1496499252774777e-05,
       "allEdgePanConditionsTrue": true,
       "midPanStopsOk": true,
       "outsideCanvasEdgeCount": 9,
@@ -473,7 +473,7 @@
       "maxFlatTexturelessShare": 0.2665406427221172,
       "maxDarkCutoutShare": 0.0006111285719274519,
       "maxFlatShareRise": 0.04836272726035291,
-      "maxDarkShareRise": 0.000009861018478669017,
+      "maxDarkShareRise": 9.861018478669017e-06,
       "allEdgePanConditionsTrue": true,
       "midPanStopsOk": true,
       "outsideCanvasEdgeCount": 9,
@@ -2298,6 +2298,6 @@
       "capturedCommit": "6d10dbea3a58adaa0c1cc1768a4e3e9f126c734e"
     }
   },
-  "runtimeCodeCommit": "fe110319e2ce78367a844805171939b5aacfba20",
+  "runtimeCodeCommit": "81bd5f12ed60797fe170ff9bc3cb8dde46af3635",
   "measuredHostCommit": "cea1004c9ab40022cab9fb2737d3f9c257ef53d5"
 }
