@@ -325,6 +325,26 @@ function validateCaptureMatchesHead(commit) {
         return;
     }
     if (head === commit) return;
+    let shallow = false;
+    try {
+        shallow = execFileSync("git", ["-C", ROOT, "rev-parse", "--is-shallow-repository"], { encoding: "utf8" }).trim() === "true";
+    } catch {
+        // Treat an unreadable shallow marker as shallow and keep the diff gate.
+        shallow = true;
+    }
+    if (!shallow) {
+        let ancestor = false;
+        try {
+            execFileSync("git", ["-C", ROOT, "merge-base", "--is-ancestor", commit, head], { stdio: "ignore" });
+            ancestor = true;
+        } catch {
+            ancestor = false;
+        }
+        if (!ancestor) {
+            fail(`summary.liveTerrainLock.measuredHostCommit ${commit} is not an ancestor of repo HEAD ${head}`);
+            return;
+        }
+    }
     let changed = null;
     try {
         changed = execFileSync("git", ["-C", ROOT, "diff", "--name-only", `${commit}..HEAD`], { encoding: "utf8" })
@@ -336,9 +356,11 @@ function validateCaptureMatchesHead(commit) {
     // Live captures run on the commit both hosts serve. The evidence commit
     // that stores those files and the gate that validates them cannot contain
     // their own hash, so allow only a descendant that changes evidence, docs,
-    // this gate script, its negative-fixture test or the deploy workflow step
-    // that fetches the measured commit in a shallow checkout. No shipped
-    // runtime code can differ between the capture commit and repo HEAD.
+    // this gate script, its negative-fixture test or the deploy workflow that
+    // fetches the measured commit in a shallow checkout. In a full clone the
+    // merge-base check above proves true ancestry; in the shallow CI checkout
+    // the fetched commit object and this file list carry the same guard. No
+    // shipped runtime code can differ between the capture commit and repo HEAD.
     const allowed = [
         /^artifacts\/player-session-final\//,
         /^game\/docs\//,

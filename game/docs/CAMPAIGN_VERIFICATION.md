@@ -1489,10 +1489,14 @@ run `49768337906` (including the 12-minute terrain/building pixel-lock step),
 Deploy Kings & Cards after green tests run `49768337640` and GitHub Pages
 mirror run `49773011838` all passed on `1ec70be2`; both hosts served
 `1ec70be2` when the live lock runs started and finished. The captures ran on
-`1ec70be2`; this evidence commit adds only the captures, this section, the
-summary metadata tidy, the stricter gate and its tests, and the deploy
-workflow step that fetches the measured capture commit with a blobless shallow
-fetch so the ancestry guard can verify it in CI. It changes no shipped runtime
-code, so its runtime tree is identical to the capture commit both hosts
+`1ec70be2`; the captures and summary metadata landed in `c646ff6e`, and the
+frozen full lock budget and per-profile edge validation landed in `20e54e8c`.
+The final evidence commit adds only the deploy workflow step that fetches the
+measured capture commit with a blobless shallow fetch so the ancestry guard
+can verify it in CI, the matching guard allowlist entry, the full-clone
+merge-base ancestry check, the longer 40-minute browser-gate wait for slow
+shared runners, this wording and whitespace in one capture JSON to trigger
+the final E2E and nightly runs. No shipped runtime code changed after
+`d165b3e4`, so the runtime tree is identical to the capture commit both hosts
 served. After this evidence commit deploys, both hosts report `/version.json`
 commit equal to this evidence commit, which is the repository HEAD.
