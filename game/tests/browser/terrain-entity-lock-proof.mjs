@@ -113,17 +113,28 @@ function check(condition, message) {
 }
 
 async function closeEvents(page) {
-    for (let attempt = 0; attempt < 8; attempt++) {
+    let closedAny = false;
+    for (let attempt = 0; attempt < 14; attempt++) {
         const close = page.locator("#event-notification-close");
-        if (!(await close.isVisible().catch(() => false))) {
-            // The court-event queue replaces a closed notice after 240 ms.
-            // Wait past that slot so a queued card is closed here instead of
-            // sliding over a later proof frame.
-            await page.waitForTimeout(260);
-            if (!(await close.isVisible().catch(() => false))) break;
+        if (await close.isVisible().catch(() => false)) {
+            await close.click({ timeout: 4000 }).catch(() => {});
+            closedAny = true;
+            await page.waitForTimeout(180);
+            continue;
         }
-        await close.click({ timeout: 4000 }).catch(() => {});
-        await page.waitForTimeout(180);
+        // A closed notice can schedule the next queued card after 240 ms, and
+        // the queue enforces a 1.4 s minimum interval. A short 260 ms check
+        // missed a queued card on a slow phone; it then appeared mid-drag and
+        // covered the moving frame. Once a card was closed, wait past both
+        // timers and recheck before treating the queue as drained.
+        await page.waitForTimeout(closedAny ? 1700 : 320);
+        if (await close.isVisible().catch(() => false)) continue;
+        if (closedAny) {
+            await page.waitForTimeout(350);
+            if (!(await close.isVisible().catch(() => false))) break;
+        } else {
+            break;
+        }
     }
     for (const selector of ["#realm-event-modal .modal-close", "#realm-event-modal [data-close-modal]", "#big-message .modal-close"]) {
         const control = page.locator(selector).first();
