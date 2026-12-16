@@ -143,6 +143,26 @@ function snapshotDiff(a, b, path = "snapshot", out = []) {
     return out;
 }
 
+// A saved camera is normalized by render scale. Across the rest-sharp scale
+// change the canvas backing height rounds to whole pixels, so restoring and
+// promoting again can move the camera by up to half a CSS pixel. Treat only
+// that camera x/y window as equal; every other field stays exact.
+function roundtripDiff(saved, restored) {
+    const raw = snapshotDiff(projectForRoundtrip(saved), projectForRoundtrip(restored));
+    const cameraRounding = [];
+    const differences = raw.filter(diff => {
+        const match = /^(snapshot\.camera\.[xy]): (-?[0-9.eE+-]+) != (-?[0-9.eE+-]+)$/.exec(diff);
+        if (!match) return true;
+        const delta = Math.abs(Number(match[2]) - Number(match[3]));
+        if (Number.isFinite(delta) && delta <= 0.5 + 1e-9) {
+            cameraRounding.push({path: match[1], saved: Number(match[2]), restored: Number(match[3]), delta});
+            return false;
+        }
+        return true;
+    });
+    return {differences, cameraRounding};
+}
+
 function uiYear(value) {
     const match = /^YEAR\s+(\d+)$/.exec(value || "");
     return match ? Number(match[1]) : null;
@@ -813,26 +833,7 @@ async function runBlock(checkpoint, blockIndex) {
             "block " + blockIndex + " loaded a different tick than the checkpoint");
         assert.equal(loadedProbe.year, checkpoint.finalYear,
             "block " + blockIndex + " loaded a different year than the checkpoint");
-        // The saved camera is divided by the active render scale. A probe can
-        // promote the paused low-end view through rest-sharp before the save,
-        // while the next page restores at the selected scale and promotes
-        // again. The canvas backing height is rounded to whole pixels at each
-        // scale, so centering the restored view can move the camera by up to
-        // half a CSS pixel on an odd stage height. Every simulation, entity,
-        // resource and zoom field still has to match exactly.
-        const rawDifferences = snapshotDiff(projectForRoundtrip(checkpoint.savedSnapshot),
-            projectForRoundtrip(loadedSnapshot));
-        const cameraRounding = [];
-        const differences = rawDifferences.filter(diff => {
-            const match = /^(snapshot\.camera\.[xy]): (-?[0-9.eE+-]+) != (-?[0-9.eE+-]+)$/.exec(diff);
-            if (!match) return true;
-            const delta = Math.abs(Number(match[2]) - Number(match[3]));
-            if (Number.isFinite(delta) && delta <= 0.5 + 1e-9) {
-                cameraRounding.push({path: match[1], saved: Number(match[2]), restored: Number(match[3]), delta});
-                return false;
-            }
-            return true;
-        });
+        const {differences, cameraRounding} = roundtripDiff(checkpoint.savedSnapshot, loadedSnapshot);
         assert.deepEqual(differences, [],
             "block " + blockIndex + " checkpoint save must load exactly: " + differences.join("; "));
         const loadCheck = {
@@ -982,8 +983,7 @@ async function measurePerformance(checkpoint) {
     try {
         const {loaded, snapshot: loadedProbe, savedSnapshot} = await loadRealm(session);
         const modalState = await closeBlockingModals(session.page);
-        const differences = snapshotDiff(projectForRoundtrip(checkpoint.savedSnapshot),
-            projectForRoundtrip(savedSnapshot));
+        const {differences} = roundtripDiff(checkpoint.savedSnapshot, savedSnapshot);
         assert.deepEqual(differences, [],
             "final performance load must match the checkpoint save: " + differences.join("; "));
         assert.equal(loadedProbe.tick, checkpoint.finalTick, "performance load must retain the final tick");
@@ -1203,8 +1203,8 @@ async function verifyLegacyRoundtrip(checkpoint) {
     const session = await startSession(checkpoint.storageState, false, "final-legacy-load", checkpoint.saveEnvelope);
     try {
         const {loaded, snapshot: loadedProbe, savedSnapshot} = await loadRealm(session);
-        const currentDifferences = snapshotDiff(projectForRoundtrip(checkpoint.savedSnapshot),
-            projectForRoundtrip(savedSnapshot));
+        const {differences: currentDifferences, cameraRounding: firstCameraRounding} =
+            roundtripDiff(checkpoint.savedSnapshot, savedSnapshot);
         assert.deepEqual(currentDifferences, [],
             "final load must match the checkpoint save: " + currentDifferences.join("; "));
         const savedSchema = Number(savedSnapshot.saveSchemaVersion);
@@ -1224,8 +1224,8 @@ async function verifyLegacyRoundtrip(checkpoint) {
         const migratedSnapshot = migrated.savedSnapshot;
         const migratedSchema = Number(migratedSnapshot.saveSchemaVersion);
         assert.equal(migratedSchema, savedSchema, "migrated load must use the current schema");
-        const differences = snapshotDiff(projectForRoundtrip(checkpoint.savedSnapshot),
-            projectForRoundtrip(migratedSnapshot));
+        const {differences, cameraRounding: migratedCameraRounding} =
+            roundtripDiff(checkpoint.savedSnapshot, migratedSnapshot);
         assert.deepEqual(differences, [],
             "schema-8 browser round-trip must reproduce the full saved state: " + differences.join("; "));
         assert.deepEqual(session.pageErrors, [], "legacy-load context must have no page errors");
@@ -1239,7 +1239,8 @@ async function verifyLegacyRoundtrip(checkpoint) {
             loadMs: migrated.loaded.loadMs,
             loadStatus: migrated.loaded.status,
             exact: true,
-            diffCount: 0,
+            diffCount: differences.length,
+            cameraRounding: [...firstCameraRounding, ...migratedCameraRounding],
             eventLog: migratedSnapshot.eventLog.length,
             saved: {
                 year: checkpoint.finalYear,
