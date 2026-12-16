@@ -39,7 +39,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 \u00b7 19G",
+        "label": "BUY 5 · 19G",
         "beforeGold": 4519.717906742863,
         "storedBefore": 37,
         "storedAfter": 42,
@@ -83,7 +83,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 \u00b7 19G",
+        "label": "BUY 5 · 19G",
         "beforeGold": 4523.629534703675,
         "storedBefore": 37,
         "storedAfter": 42,
@@ -127,7 +127,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 \u00b7 19G",
+        "label": "BUY 5 · 19G",
         "beforeGold": 4522.767450750092,
         "storedBefore": 37,
         "storedAfter": 42,
@@ -171,7 +171,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 \u00b7 19G",
+        "label": "BUY 5 · 19G",
         "beforeGold": 4520.639896809601,
         "storedBefore": 37,
         "storedAfter": 42,
@@ -215,7 +215,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 \u00b7 19G",
+        "label": "BUY 5 · 19G",
         "beforeGold": 4519.717906742863,
         "storedBefore": 37,
         "storedAfter": 42,
@@ -259,7 +259,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 \u00b7 19G",
+        "label": "BUY 5 · 19G",
         "beforeGold": 4519.781999194726,
         "storedBefore": 37,
         "storedAfter": 42,
@@ -2041,5 +2041,597 @@
     },
     "note": ""
   },
-  "version": "3.119.7"
+  "version": "3.119.7",
+  "liveTerrainLock": {
+    "measuredHostCommit": "9388ff1ef29a651a42058459be0e4fb1c4b72921",
+    "runtimeCommit": "9388ff1ef29a651a42058459be0e4fb1c4b72921",
+    "runtimeCodeCommit": "d165b3e4",
+    "servedVersion": "3.119.7",
+    "measuredAt": "2026-12-16T08:38:17.608Z",
+    "seed": 20261214,
+    "thresholds": {
+      "driftMaxCss": 1.6,
+      "crossTierDriftMaxCss": 4.5,
+      "terrainShiftMaxCss": 1.5
+    },
+    "profiles": {
+      "desktop": {
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "dpr": 1,
+        "cpuThrottle": 4
+      },
+      "phone": {
+        "viewport": {
+          "width": 600,
+          "height": 900
+        },
+        "dpr": 2,
+        "cpuThrottle": 4
+      }
+    },
+    "canonical": {
+      "host": "https://kings-and-cards.pages.dev",
+      "proof": "artifacts/player-session-final/terrain-entity-lock-live-canonical-9388ff1e/terrain-entity-lock.json",
+      "captures": "artifacts/player-session-final/terrain-entity-lock-live-canonical-9388ff1e/",
+      "ok": true,
+      "commit": "9388ff1ef29a651a42058459be0e4fb1c4b72921",
+      "version": "3.119.7",
+      "generatedAt": "2026-12-16T08:38:17.608Z",
+      "base": "https://kings-and-cards.pages.dev",
+      "profiles": [
+        {
+          "profile": "desktop",
+          "ok": true,
+          "durationMs": 144583,
+          "pageErrors": []
+        },
+        {
+          "profile": "phone",
+          "ok": true,
+          "durationMs": 304821,
+          "pageErrors": []
+        }
+      ],
+      "pairs": 54,
+      "edgePanCount": 14,
+      "failures": [],
+      "pageErrors": [],
+      "maxSameTierRelativeDriftCss": 1.4142135623730951,
+      "maxSameTierAxisDriftCss": 1,
+      "maxCrossTierRelativeDriftCss": 1.9293781381574737,
+      "maxTerrainShiftAxisCss": 1.65,
+      "maxBuildingShiftAxisCss": 1,
+      "minBuildingScore": 0.2016215814960908,
+      "maxFlatTexturelessShare": 0.29261862917398945,
+      "maxDarkCutoutShare": 0.0014058017819487453,
+      "maxFlatShareRise": 0.0829747793404874,
+      "maxDarkShareRise": 6.332440459228582e-06,
+      "allEdgePanConditionsTrue": true,
+      "midPanStopsOk": true,
+      "edges": [
+        {
+          "profile": "desktop",
+          "label": "wide-edge-pan",
+          "kind": "single-edge",
+          "outsideCanvas": true,
+          "overlayTarget": true,
+          "mapPanningDuring": true,
+          "mapPanningAfter": false,
+          "cameraStaticAfterStop": true,
+          "totalSpeedCssPerSec": 373.48
+        },
+        {
+          "profile": "desktop",
+          "label": "city-vertical-edge-pan",
+          "kind": "single-edge",
+          "outsideCanvas": true,
+          "overlayTarget": true,
+          "mapPanningDuring": true,
+          "mapPanningAfter": false,
+          "cameraStaticAfterStop": true,
+          "totalSpeedCssPerSec": 390.92
+        },
+        {
+          "profile": "desktop",
+          "label": "city-corner-edge-pan",
+          "kind": "diagonal-corner",
+          "outsideCanvas": true,
+          "overlayTarget": true,
+          "mapPanningDuring": true,
+          "mapPanningAfter": false,
+          "cameraStaticAfterStop": true,
+          "totalSpeedCssPerSec": 420
+        },
+        {
+          "profile": "desktop",
+          "label": "overlay-edge-pan",
+          "kind": "viewport-edge-overlay",
+          "outsideCanvas": true,
+          "overlayTarget": true,
+          "mapPanningDuring": true,
+          "mapPanningAfter": false,
+          "cameraStaticAfterStop": true,
+          "totalSpeedCssPerSec": 390.92
+        },
+        {
+          "profile": "desktop",
+          "label": "modal-stop-edge-pan",
+          "kind": "mid-pan-stop",
+          "outsideCanvas": true,
+          "overlayTarget": true,
+          "mapPanningDuring": true,
+          "mapPanningAfter": false,
+          "cameraStaticAfterStop": true,
+          "totalSpeedCssPerSec": 373.48
+        },
+        {
+          "profile": "desktop",
+          "label": "city-edge-pan",
+          "kind": "single-edge",
+          "outsideCanvas": true,
+          "overlayTarget": true,
+          "mapPanningDuring": true,
+          "mapPanningAfter": false,
+          "cameraStaticAfterStop": true,
+          "totalSpeedCssPerSec": 373.48
+        },
+        {
+          "profile": "desktop",
+          "label": "frontier-edge-pan",
+          "kind": "single-edge",
+          "outsideCanvas": true,
+          "overlayTarget": true,
+          "mapPanningDuring": true,
+          "mapPanningAfter": false,
+          "cameraStaticAfterStop": true,
+          "totalSpeedCssPerSec": 373.48
+        },
+        {
+          "profile": "phone",
+          "label": "wide-edge-pan",
+          "kind": "single-edge",
+          "outsideCanvas": false,
+          "overlayTarget": true,
+          "mapPanningDuring": true,
+          "mapPanningAfter": false,
+          "cameraStaticAfterStop": true,
+          "totalSpeedCssPerSec": 400.62
+        },
+        {
+          "profile": "phone",
+          "label": "city-vertical-edge-pan",
+          "kind": "single-edge",
+          "outsideCanvas": false,
+          "overlayTarget": true,
+          "mapPanningDuring": true,
+          "mapPanningAfter": false,
+          "cameraStaticAfterStop": true,
+          "totalSpeedCssPerSec": 390.14
+        },
+        {
+          "profile": "phone",
+          "label": "city-corner-edge-pan",
+          "kind": "diagonal-corner",
+          "outsideCanvas": true,
+          "overlayTarget": true,
+          "mapPanningDuring": true,
+          "mapPanningAfter": false,
+          "cameraStaticAfterStop": true,
+          "totalSpeedCssPerSec": 420
+        },
+        {
+          "profile": "phone",
+          "label": "overlay-edge-pan",
+          "kind": "viewport-edge-overlay",
+          "outsideCanvas": true,
+          "overlayTarget": true,
+          "mapPanningDuring": true,
+          "mapPanningAfter": false,
+          "cameraStaticAfterStop": true,
+          "totalSpeedCssPerSec": 390.92
+        },
+        {
+          "profile": "phone",
+          "label": "modal-stop-edge-pan",
+          "kind": "mid-pan-stop",
+          "outsideCanvas": false,
+          "overlayTarget": true,
+          "mapPanningDuring": true,
+          "mapPanningAfter": false,
+          "cameraStaticAfterStop": true,
+          "totalSpeedCssPerSec": 400.62
+        },
+        {
+          "profile": "phone",
+          "label": "city-edge-pan",
+          "kind": "single-edge",
+          "outsideCanvas": false,
+          "overlayTarget": true,
+          "mapPanningDuring": true,
+          "mapPanningAfter": false,
+          "cameraStaticAfterStop": true,
+          "totalSpeedCssPerSec": 400.62
+        },
+        {
+          "profile": "phone",
+          "label": "frontier-edge-pan",
+          "kind": "single-edge",
+          "outsideCanvas": false,
+          "overlayTarget": true,
+          "mapPanningDuring": true,
+          "mapPanningAfter": false,
+          "cameraStaticAfterStop": true,
+          "totalSpeedCssPerSec": 400.62
+        }
+      ],
+      "diagonalNormalization": [
+        {
+          "profile": "desktop",
+          "normalizedPerAxisSpeedCss": 296.98,
+          "perAxisLimitCss": 341.53,
+          "diagonalTotalSpeedCss": 420
+        },
+        {
+          "profile": "phone",
+          "normalizedPerAxisSpeedCss": 296.98,
+          "perAxisLimitCss": 341.53,
+          "diagonalTotalSpeedCss": 420
+        }
+      ],
+      "phoneBuilding": {
+        "city-zoom-in-preset4": {
+          "buildingShift": [
+            0,
+            -1
+          ],
+          "buildingScore": 0.2016215814960908,
+          "buildingOverlap": 3523,
+          "buildingShare": 0.4384622859010485,
+          "relativeDriftCss": 0.6830812543175226,
+          "terrainShift": [
+            0.21,
+            -0.35
+          ],
+          "terrainScore": 0.8106358021633595
+        },
+        "city-interior-drag-during": {
+          "buildingShift": [
+            0,
+            0
+          ],
+          "buildingScore": 0.8954964949490446,
+          "buildingOverlap": 43911,
+          "buildingShare": 0.4826368926946857,
+          "relativeDriftCss": 0,
+          "terrainShift": [
+            0,
+            0
+          ],
+          "terrainScore": 0.8374709337515482
+        },
+        "city-interior-drag-settled": {
+          "buildingShift": [
+            0,
+            0
+          ],
+          "buildingScore": 0.9276250119043882,
+          "buildingOverlap": 47099,
+          "buildingShare": 0.5174639676440034,
+          "relativeDriftCss": 0,
+          "terrainShift": [
+            0,
+            0
+          ],
+          "terrainScore": 0.8691388381108003
+        }
+      }
+    },
+    "mirror": {
+      "host": "https://dulle1846.github.io/ulmweb",
+      "proof": "artifacts/player-session-final/terrain-entity-lock-live-mirror-9388ff1e/terrain-entity-lock.json",
+      "captures": "artifacts/player-session-final/terrain-entity-lock-live-mirror-9388ff1e/",
+      "ok": true,
+      "commit": "9388ff1ef29a651a42058459be0e4fb1c4b72921",
+      "version": "3.119.7",
+      "generatedAt": "2026-12-16T08:38:16.523Z",
+      "base": "https://dulle1846.github.io/ulmweb",
+      "profiles": [
+        {
+          "profile": "desktop",
+          "ok": true,
+          "durationMs": 144139,
+          "pageErrors": []
+        },
+        {
+          "profile": "phone",
+          "ok": true,
+          "durationMs": 304113,
+          "pageErrors": []
+        }
+      ],
+      "pairs": 54,
+      "edgePanCount": 14,
+      "failures": [],
+      "pageErrors": [],
+      "maxSameTierRelativeDriftCss": 1.4142135623730951,
+      "maxSameTierAxisDriftCss": 1,
+      "maxCrossTierRelativeDriftCss": 1.26,
+      "maxTerrainShiftAxisCss": 1.26,
+      "maxBuildingShiftAxisCss": 1,
+      "minBuildingScore": 0.2033059188159299,
+      "maxFlatTexturelessShare": 0.2847682119205298,
+      "maxDarkCutoutShare": 0.0012918178536826307,
+      "maxFlatShareRise": 0.08469657887591638,
+      "maxDarkShareRise": 3.348782382725641e-05,
+      "allEdgePanConditionsTrue": true,
+      "midPanStopsOk": true,
+      "edges": [
+        {
+          "profile": "desktop",
+          "label": "wide-edge-pan",
+          "kind": "single-edge",
+          "outsideCanvas": true,
+          "overlayTarget": true,
+          "mapPanningDuring": true,
+          "mapPanningAfter": false,
+          "cameraStaticAfterStop": true,
+          "totalSpeedCssPerSec": 373.48
+        },
+        {
+          "profile": "desktop",
+          "label": "city-vertical-edge-pan",
+          "kind": "single-edge",
+          "outsideCanvas": true,
+          "overlayTarget": true,
+          "mapPanningDuring": true,
+          "mapPanningAfter": false,
+          "cameraStaticAfterStop": true,
+          "totalSpeedCssPerSec": 390.92
+        },
+        {
+          "profile": "desktop",
+          "label": "city-corner-edge-pan",
+          "kind": "diagonal-corner",
+          "outsideCanvas": true,
+          "overlayTarget": true,
+          "mapPanningDuring": true,
+          "mapPanningAfter": false,
+          "cameraStaticAfterStop": true,
+          "totalSpeedCssPerSec": 420
+        },
+        {
+          "profile": "desktop",
+          "label": "overlay-edge-pan",
+          "kind": "viewport-edge-overlay",
+          "outsideCanvas": true,
+          "overlayTarget": true,
+          "mapPanningDuring": true,
+          "mapPanningAfter": false,
+          "cameraStaticAfterStop": true,
+          "totalSpeedCssPerSec": 390.92
+        },
+        {
+          "profile": "desktop",
+          "label": "modal-stop-edge-pan",
+          "kind": "mid-pan-stop",
+          "outsideCanvas": true,
+          "overlayTarget": true,
+          "mapPanningDuring": true,
+          "mapPanningAfter": false,
+          "cameraStaticAfterStop": true,
+          "totalSpeedCssPerSec": 373.48
+        },
+        {
+          "profile": "desktop",
+          "label": "city-edge-pan",
+          "kind": "single-edge",
+          "outsideCanvas": true,
+          "overlayTarget": true,
+          "mapPanningDuring": true,
+          "mapPanningAfter": false,
+          "cameraStaticAfterStop": true,
+          "totalSpeedCssPerSec": 373.48
+        },
+        {
+          "profile": "desktop",
+          "label": "frontier-edge-pan",
+          "kind": "single-edge",
+          "outsideCanvas": true,
+          "overlayTarget": true,
+          "mapPanningDuring": true,
+          "mapPanningAfter": false,
+          "cameraStaticAfterStop": true,
+          "totalSpeedCssPerSec": 373.48
+        },
+        {
+          "profile": "phone",
+          "label": "wide-edge-pan",
+          "kind": "single-edge",
+          "outsideCanvas": false,
+          "overlayTarget": true,
+          "mapPanningDuring": true,
+          "mapPanningAfter": false,
+          "cameraStaticAfterStop": true,
+          "totalSpeedCssPerSec": 400.62
+        },
+        {
+          "profile": "phone",
+          "label": "city-vertical-edge-pan",
+          "kind": "single-edge",
+          "outsideCanvas": false,
+          "overlayTarget": true,
+          "mapPanningDuring": true,
+          "mapPanningAfter": false,
+          "cameraStaticAfterStop": true,
+          "totalSpeedCssPerSec": 386.04
+        },
+        {
+          "profile": "phone",
+          "label": "city-corner-edge-pan",
+          "kind": "diagonal-corner",
+          "outsideCanvas": true,
+          "overlayTarget": true,
+          "mapPanningDuring": true,
+          "mapPanningAfter": false,
+          "cameraStaticAfterStop": true,
+          "totalSpeedCssPerSec": 420
+        },
+        {
+          "profile": "phone",
+          "label": "overlay-edge-pan",
+          "kind": "viewport-edge-overlay",
+          "outsideCanvas": true,
+          "overlayTarget": true,
+          "mapPanningDuring": true,
+          "mapPanningAfter": false,
+          "cameraStaticAfterStop": true,
+          "totalSpeedCssPerSec": 390.92
+        },
+        {
+          "profile": "phone",
+          "label": "modal-stop-edge-pan",
+          "kind": "mid-pan-stop",
+          "outsideCanvas": false,
+          "overlayTarget": true,
+          "mapPanningDuring": true,
+          "mapPanningAfter": false,
+          "cameraStaticAfterStop": true,
+          "totalSpeedCssPerSec": 400.62
+        },
+        {
+          "profile": "phone",
+          "label": "city-edge-pan",
+          "kind": "single-edge",
+          "outsideCanvas": false,
+          "overlayTarget": true,
+          "mapPanningDuring": true,
+          "mapPanningAfter": false,
+          "cameraStaticAfterStop": true,
+          "totalSpeedCssPerSec": 400.62
+        },
+        {
+          "profile": "phone",
+          "label": "frontier-edge-pan",
+          "kind": "single-edge",
+          "outsideCanvas": false,
+          "overlayTarget": true,
+          "mapPanningDuring": true,
+          "mapPanningAfter": false,
+          "cameraStaticAfterStop": true,
+          "totalSpeedCssPerSec": 400.62
+        }
+      ],
+      "diagonalNormalization": [
+        {
+          "profile": "desktop",
+          "normalizedPerAxisSpeedCss": 296.98,
+          "perAxisLimitCss": 341.53,
+          "diagonalTotalSpeedCss": 420
+        },
+        {
+          "profile": "phone",
+          "normalizedPerAxisSpeedCss": 296.98,
+          "perAxisLimitCss": 341.53,
+          "diagonalTotalSpeedCss": 420
+        }
+      ],
+      "phoneBuilding": {
+        "city-zoom-in-preset4": {
+          "buildingShift": [
+            0,
+            -1
+          ],
+          "buildingScore": 0.2033059188159299,
+          "buildingOverlap": 3504,
+          "buildingShare": 0.43783511620306165,
+          "relativeDriftCss": 0.7034202158027589,
+          "terrainShift": [
+            0.18,
+            -0.32
+          ],
+          "terrainScore": 0.8115549953361462
+        },
+        "city-interior-drag-during": {
+          "buildingShift": [
+            0,
+            0
+          ],
+          "buildingScore": 0.8967893379830457,
+          "buildingOverlap": 43999,
+          "buildingShare": 0.483937991063774,
+          "relativeDriftCss": 0,
+          "terrainShift": [
+            0,
+            0
+          ],
+          "terrainScore": 0.8373129741436754
+        },
+        "city-interior-drag-settled": {
+          "buildingShift": [
+            0,
+            0
+          ],
+          "buildingScore": 0.9263206718265449,
+          "buildingOverlap": 46988,
+          "buildingShare": 0.517292505068232,
+          "relativeDriftCss": 0,
+          "terrainShift": [
+            0,
+            0
+          ],
+          "terrainScore": 0.86933448212762
+        }
+      }
+    },
+    "stability": {
+      "captureCommit": "9495147b19c154b2036b25048cb284b09cdfeb6d",
+      "dir": "artifacts/player-session-final/terrain-stability-9495147b/",
+      "proof": "artifacts/player-session-final/terrain-stability-9495147b/terrain-stability.json",
+      "seed": 20261108,
+      "viewport": {
+        "width": 1000,
+        "height": 700
+      },
+      "generatedAt": "2026-12-16T06:55:04.968Z",
+      "pan": {
+        "beforeMisses": 6,
+        "duringMisses": 6,
+        "afterMisses": 7,
+        "duringTransform": "translate(-192px, 0px) scale(1)"
+      },
+      "levels": [
+        {
+          "level": 1,
+          "zoom": 0.18,
+          "treeDraws": 625,
+          "cacheMisses": 2,
+          "peakDrawMs": 211.19999998807907
+        },
+        {
+          "level": 2,
+          "zoom": 0.3,
+          "treeDraws": 739,
+          "cacheMisses": 3,
+          "peakDrawMs": 24.69999998807907
+        },
+        {
+          "level": 3,
+          "zoom": 0.95,
+          "treeDraws": 560,
+          "cacheMisses": 4,
+          "peakDrawMs": 17.30000001192093
+        },
+        {
+          "level": 4,
+          "zoom": 2.4,
+          "treeDraws": 104,
+          "cacheMisses": 5,
+          "peakDrawMs": 20.099999964237213
+        }
+      ]
+    }
+  }
 }

@@ -1283,6 +1283,85 @@ roundtrip, because the paused
 rest-sharp scale change rounds the canvas backing height to whole pixels on an
 odd stage height; zoom, entities, resources, simulation fields and all other
 save fields still compare exactly. The following audit commit records that
-test-only change. One proof gap remains unchanged: on the phone profile the zoom-in preset and
-following interior drags have no building mask, so building relative drift is
-not reported there; terrain alignment and the same-tier wide pan still run. 
+test-only change. The phone zoom-in preset and following interior-drag building
+mask gap named here is closed in the next section.
+
+
+### Phone building lock and queue-safe live proof, December 16, 2026 (served tree `9388ff1e`)
+
+The terrain and entity lock proof now measures phone building alignment through
+the real player controls. It closes the help sheet and waits for queued court
+notices to drain, opens the visible zoom preset `3` control and the visible
+Center Realm control, then records the zoom-in preset and the interior drags
+that follow. The mask must be present for every non-frontier pair. The same
+proof drains queued notices before moving frames, because a court card that
+appears during a drag covers building pixels and can hide a real lock result.
+These are proof-only changes in `9495147b`, `a468eecd` and `9388ff1e`; no
+shipped game code changed after the health-history runtime fix in `d165b3e4`.
+
+A failed CI artifact on `a468eecd` showed a sparse building mask with a 3 px
+cosine-score shift that had fewer overlapping building pixels than the zero
+shift. Building shift selection now uses raw overlap, because the after-frame
+building pixel count is constant across shifts. The score formula and every
+threshold stay unchanged (`1.6` CSS px same-tier drift, `4.5` CSS px
+cross-tier drift, `1.5` CSS px terrain shift, cross-tier shift limit `2.5` CSS
+px, building score floors `0.18` same-tier and `0.12` cross-tier).
+
+Fresh live lock runs read `/version.json` equal to the served commit
+`9388ff1e` on both hosts (version `3.119.7`). Each host ran **27 pairs per
+profile**, **54 pairs** total, and **14 edge-pan cases**, with **0 failures**
+and **0 page errors**. Canonical desktop/phone durations were **144.6 s /
+304.8 s**; mirror durations were **144.1 s / 304.1 s**.
+
+- Same-tier relative drift was at most **1.414 CSS px** (one CSS px on each
+  axis) on both hosts, inside the unchanged `1.6` threshold. Cross-tier
+  relative drift was **1.93 CSS px** on canonical and **1.26 CSS px** on
+  mirror, inside `4.5`.
+- Same-tier terrain and building shifts were at most **1 CSS px** on each axis.
+  Cross-tier zoom-out terrain shift was **1.65 CSS px** on canonical and
+  **1.26 CSS px** on mirror, inside the `2.5` cross-tier shift limit; building
+  shift was at most **1 CSS px**. The lowest building score was **0.2016**
+  canonical and **0.2033** mirror, above the cross-tier floor `0.12`.
+- Phone zoom-in preset `4` measured building shift **0,-1** with score
+  **0.2016** and share **0.4385** on canonical, and **0.2033 / 0.4378** with
+  shift **0,-1** on mirror; relative drift was **0.683 / 0.703 CSS px**.
+  The following interior drag measured **0,0** building shift, score
+  **0.8955 / 0.8968**, share **0.4826 / 0.4839** and **0** relative drift.
+  The settled frame measured score **0.9276 / 0.9263**, share **0.5175 /
+  0.5173** and **0** relative drift.
+- Flat textureless share stayed at or below **29.3%** canonical and **28.5%**
+  mirror, with a rise of at most **8.3** and **8.5** percentage points. Dark
+  cut-out share stayed at or below **0.14%** canonical and **0.13%** mirror.
+- All **14** edge-pan cases on each host had `mapPanningDuring: true`,
+  `mapPanningAfter: false` and `cameraStaticAfterStop: true`. Nine of the
+  fourteen points per host were outside the canvas and all fourteen targeted
+  existing overlay chrome. The diagonal corner pan normalised to **296.98
+  CSS px/s** per axis, inside the **341.53** limit, with **420 CSS px/s**
+  total on both hosts. Both mid-pan help-sheet stops reported
+  `openedMidPan: true`, `closedAfterStop: true`, `panningBeforeStop: true` and
+  a static camera after the stop.
+
+The terrain stability capture on the same product runtime (capture commit
+`9495147b`, seed `20261108`, 1000x700 viewport) passed the unchanged tree
+assertion at every zoom level, including level 3: tree draws **625 / 739 /
+560 / 104** and cache misses **2 / 3 / 4 / 5** for levels 1 through 4. Pan
+cache misses were **6 before / 6 during / 7 after**. Software-rendering peak
+draw times **211.2 / 24.7 / 17.3 / 20.1 ms** are diagnostic, not device FPS
+claims.
+
+Capture directories:
+
+- `artifacts/player-session-final/terrain-entity-lock-live-canonical-9388ff1e/`
+- `artifacts/player-session-final/terrain-entity-lock-live-mirror-9388ff1e/`
+- `artifacts/player-session-final/terrain-stability-9495147b/`
+
+`artifacts/player-session-final/summary.json` adds `liveTerrainLock` with the
+served commit, thresholds, per-host maxima, edge-pan results, phone building
+measurements and stability numbers above; the existing `liveTerrainProof`
+sharpness entry stays unchanged. Push CI run `49749865062`, Game Browser E2E
+run `49749864662` (first attempt), Deploy Kings & Cards after green tests run
+`49749864686` and GitHub Pages mirror run `49753670355` all passed on
+`9388ff1e`; both hosts served `9388ff1e` when the live lock runs started. The
+lock captures ran on `9388ff1e`; this evidence commit adds only docs and
+artifacts and has the same shipped runtime tree. The final report must confirm
+that both hosts serve this evidence commit after deployment.
