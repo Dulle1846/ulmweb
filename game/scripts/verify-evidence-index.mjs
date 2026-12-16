@@ -364,9 +364,6 @@ function validateCaptureMatchesHead(commit) {
     const allowed = [
         /^artifacts\/player-session-final\//,
         /^game\/docs\//,
-        // TEMP R5 capture staging: remove once hosts serve the terrain-load capture commit.
-        /^game\/js\/world\/(biome-generation|terrain-model|transition-biomes|world)\.js$/,
-        /^game\/js\/generated\/spec-coverage\.js$/,
         /^game\/scripts\/(verify-evidence-index|assert-production-head|verify-forester-stewardship-reports)\.mjs$/,
         /^game\/tests\/release\/evidence-index\.test\.js$/,
         /^game\/tests\/ci\/(production-head-guard|workflow-concurrency)\.test\.js$/,
