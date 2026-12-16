@@ -685,22 +685,26 @@ function checkPair(result, { expectBuildings = true, label = "", shiftMax = null
         check(Math.abs(result.terrain.x) <= shiftLimit && Math.abs(result.terrain.y) <= shiftLimit,
             `${name}: terrain feature shift ${result.terrain.x},${result.terrain.y} px exceeds ${shiftLimit} CSS px`);
     }
-    if (expectBuildings && result.building) {
+    if (expectBuildings) {
+        check(Boolean(result.building),
+            `${name}: building drift was not measured (building mask missing)`);
         check(result.buildingShareB >= 0.004,
             `${name}: building pixels vanished or collapsed (${(result.buildingShareB * 100).toFixed(2)}% of map)`);
-        // A preset zoom that crosses an artwork tier changes roof/interior
-        // silhouettes, so its building mask score is lower. It must still
-        // pass a real alignment score and a bounded shift/drift; skipping the
-        // building check entirely would let a tier-crossing zoom slide.
-        const buildingScoreMin = crossTier ? 0.12 : 0.18;
-        const buildingShiftMax = Math.max(crossTier ? 3.0 : DRIFT_MAX_CSS, shiftLimit);
-        const buildingDriftMax = crossTier ? CROSS_TIER_DRIFT_MAX_CSS : DRIFT_MAX_CSS;
-        check(result.building.score >= buildingScoreMin,
-            `${name}: building pixels did not align with the camera transform (score ${result.building.score?.toFixed(3)})`);
-        check(Math.abs(result.building.x) <= buildingShiftMax && Math.abs(result.building.y) <= buildingShiftMax,
-            `${name}: building shift ${result.building.x},${result.building.y} px exceeds ${buildingShiftMax} CSS px`);
-        check(result.relativeDrift <= buildingDriftMax,
-            `${name}: building-vs-terrain relative drift ${result.relativeDrift} px exceeds ${buildingDriftMax} CSS px`);
+        if (result.building) {
+            // A preset zoom that crosses an artwork tier changes roof/interior
+            // silhouettes, so its building mask score is lower. It must still
+            // pass a real alignment score and a bounded shift/drift; skipping
+            // the building check entirely would let a tier-crossing zoom slide.
+            const buildingScoreMin = crossTier ? 0.12 : 0.18;
+            const buildingShiftMax = Math.max(crossTier ? 3.0 : DRIFT_MAX_CSS, shiftLimit);
+            const buildingDriftMax = crossTier ? CROSS_TIER_DRIFT_MAX_CSS : DRIFT_MAX_CSS;
+            check(result.building.score >= buildingScoreMin,
+                `${name}: building pixels did not align with the camera transform (score ${result.building.score?.toFixed(3)})`);
+            check(Math.abs(result.building.x) <= buildingShiftMax && Math.abs(result.building.y) <= buildingShiftMax,
+                `${name}: building shift ${result.building.x},${result.building.y} px exceeds ${buildingShiftMax} CSS px`);
+            check(result.relativeDrift <= buildingDriftMax,
+                `${name}: building-vs-terrain relative drift ${result.relativeDrift} px exceeds ${buildingDriftMax} CSS px`);
+        }
     }
     // Dark fog or page chrome can be present in the baseline; a cut-out ground
     // layer shows up as a rise from the before frame, not a fixed absolute.
@@ -1185,22 +1189,41 @@ async function runProfile(name) {
         }
 
         // ── Zoom presets (closer and wider) ──
+        // A phone is narrower than the city cluster. After the earlier pan and
+        // zoom checks, preset 4 could anchor on open forest and leave no
+        // building footprint to measure. On that profile, use the visible zoom
+        // preset 3 and Center Realm controls to bring the capital back into
+        // frame before zooming in, then verify the building layer on the phone.
+        if (isPhone) {
+            await closeEvents(page);
+            await page.locator('.zoom-preset[data-zoom-level="3"]').click();
+            await page.locator("#center-realm").click();
+            await parkPointer();
+            await page.waitForTimeout(300);
+            await waitSettled(page);
+            await closeEvents(page);
+            await page.mouse.click(...(await point(0.5, 0.32)));
+            await page.waitForTimeout(200);
+        }
         const zoomBefore = await snapshot(page, prefix + "zoom-before");
+        if (isPhone) {
+            check(zoomBefore.meta.buildingCountInView >= 1,
+                `${name}: no building in view before the phone preset 4 zoom`);
+        }
         await page.locator('.zoom-preset[data-zoom-level="4"]').click();
         await parkPointer();
         await page.waitForTimeout(300);
         await waitSettled(page);
         const zoomClose = await snapshot(page, prefix + "zoom-close");
+        check(zoomClose.meta.buildingCountInView >= 1,
+            `${name}: no building in view after the preset 4 zoom`);
         {
             const r = await analyzePair(page, zoomBefore, zoomClose, "city-zoom-in-preset4", { plateauCentroid: true });
             profileResult.pairs.push(r);
             // Crossing rooftop -> interior replaces roof tiles with cutaway
-            // interiors, so building masks change shape. Terrain alignment is
-            // still enforced here; on the phone this zoom-in can frame open
-            // forest with no building footprint in view, so the documented
-            // phone gap skips building drift here rather than matching a
-            // stray warm pixel under an overlay. Desktop keeps the check.
-            checkPair(r, { expectBuildings: !isPhone, label: `${name} city zoom-in preset4`, shiftMax: 2.5, crossTier: true });
+            // interiors, so building masks change shape. Terrain and building
+            // alignment must both still pass, on the phone as well.
+            checkPair(r, { expectBuildings: true, label: `${name} city zoom-in preset4`, shiftMax: 2.5, crossTier: true });
         }
         const [ix, iy] = await point(0.45, 0.45);
         await page.mouse.move(ix, iy);
@@ -1217,9 +1240,7 @@ async function runProfile(name) {
         ]) {
             const r = await analyzePair(page, a, b, phase);
             profileResult.pairs.push(r);
-            // Same phone gap as the preset zoom-in above: this interior view
-            // has no building footprint on the phone. Terrain lock still runs.
-            checkPair(r, { expectBuildings: !isPhone, label: `${name} ${phase}` });
+            checkPair(r, { expectBuildings: true, label: `${name} ${phase}` });
         }
         await closeEvents(page);
         await page.locator('.zoom-preset[data-zoom-level="3"]').click();
