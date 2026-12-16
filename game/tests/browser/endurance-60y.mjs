@@ -194,7 +194,21 @@ function validate(snapshot, label) {
     assert.ok(snapshot.renderStats && Number.isFinite(snapshot.renderStats.fps),
         label + ": render stats must be present");
     assert.equal(snapshot.frameLimit, FRAME_LIMIT, label + ": frame limit must match the selected profile");
-    assert.equal(snapshot.renderScale, RENDER_SCALE / 100, label + ": render scale must match the selected profile");
+    // The probe pauses for 800 ms, which exceeds REST_SHARP_PAUSED_MS (700 ms).
+    // That intentionally promotes a low-end idle view to the device density
+    // while keeping the saved render-scale setting untouched. Assert the
+    // selected setting separately, and allow only the exact full-density
+    // rest-sharp promotion while state.restSharp is active.
+    const requestedScale = RENDER_SCALE / 100;
+    assert.equal(snapshot.requestedRenderScale, requestedScale,
+        label + ": requested render scale must match the selected profile");
+    const restSharpPromoted = snapshot.restSharp === true
+        && snapshot.restSharpRenderScale > requestedScale
+        && Math.abs(snapshot.renderScale - snapshot.restSharpRenderScale) < 1e-6;
+    assert.ok(snapshot.renderScale === requestedScale || restSharpPromoted,
+        label + ": active render scale " + snapshot.renderScale
+        + " must match the selected profile " + requestedScale
+        + " or the promoted rest-sharp density " + snapshot.restSharpRenderScale);
 }
 
 async function atomicJson(path, value) {
@@ -409,12 +423,16 @@ async function probe(session) {
     });
     await runFor(600);
     const snapshot = await page.evaluate(async () => {
-        const [{state}, {SEASONS}, {TYPE}, {renderUI}] = await Promise.all([
+        const [{state}, {SEASONS}, {TYPE}, {renderUI}, {renderScaleDiagnostics}] = await Promise.all([
             import("./js/core/state.js"),
             import("./js/core/config.js"),
             import("./js/core/types.js"),
-            import("./js/presentation/rendering/ui.js")
+            import("./js/presentation/rendering/ui.js"),
+            import("./js/presentation/camera.js")
         ]);
+        const scaleDiagnostics = renderScaleDiagnostics();
+        const fullRenderScale = Math.min(Number(scaleDiagnostics.max) || 2,
+            Math.max(1, Number(scaleDiagnostics.devicePixelRatio) || 1));
         const uiStarted = performance.now();
         renderUI();
         const renderUiMs = Math.round((performance.now() - uiStarted) * 10) / 10;
@@ -463,6 +481,10 @@ async function probe(session) {
             renderedFrames: Number(state.renderedFrames) || 0,
             renderStats: state.renderStats ? {...state.renderStats} : null,
             renderScale: Number(state.renderScale) || 1,
+            requestedRenderScale: Number(scaleDiagnostics.requested) || 1,
+            restSharpRenderScale: fullRenderScale,
+            restSharp: state.restSharp === true,
+            restSharpSettled: state.restSharpSettled === true,
             frameLimit: Number(state.frameLimit) || 0,
             canvasWidth: state.canvas?.width || 0,
             canvasHeight: state.canvas?.height || 0,

@@ -4,6 +4,15 @@ name: Game Endurance Nightly
 # It is a deep soak test; the nightly Game Browser E2E matrix keeps the 20-year
 # audit with real saves, loads, UI probes and the final FPS sample.
 on:
+  # The live lock artifact lands on the commit that owns fresh live captures.
+  # Run the 60-year soak on that exact HEAD too, so the final proof commit is
+  # certified without waiting for the next nightly window. Do not trigger on
+  # summary.json: intermediate audit commits must not queue an extra soak.
+  push:
+    branches:
+      - ulmweb-branch
+    paths:
+      - "artifacts/player-session-final/terrain-entity-lock-live-*/terrain-entity-lock.json"
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:

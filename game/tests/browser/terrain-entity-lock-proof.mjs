@@ -98,6 +98,12 @@ const browser = await chromium.launch({
 
 const TRACE = process.env.TERRAIN_LOCK_TRACE === "1";
 const trace = (...args) => { if (TRACE) console.log("TRACE", ...args); };
+const medianOf = values => {
+    const sorted = values.filter(Number.isFinite).sort((a, b) => a - b);
+    if (!sorted.length) return 0;
+    const middle = Math.floor(sorted.length / 2);
+    return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+};
 const failures = [];
 const results = [];
 function check(condition, message) {
@@ -123,6 +129,12 @@ async function closeEvents(page) {
             await page.waitForTimeout(120);
         }
     }
+    // Closing a notice can leave the pointer resting at a viewport edge over a
+    // HUD control. Edge pan now follows the whole viewport, so park the pointer
+    // in the middle between interactions just as a player moves off the edge.
+    const viewport = page.viewportSize();
+    if (viewport) await page.mouse.move(viewport.width / 2, viewport.height / 2).catch(() => {});
+    await page.waitForTimeout(60);
 }
 
 async function startRealm(page) {
@@ -173,6 +185,7 @@ async function stateProbe(page) {
         const computed = surface ? getComputedStyle(surface) : null;
         return {
             zoom: Number(state.zoom), zoomTarget: Number(state.zoomTarget),
+            zoomAnchor: Boolean(state.zoomAnchor),
             zoomLevel: state.zoomLevel, renderScale: Number(state.renderScale),
             cam: { x: Number(state.camera?.x) || 0, y: Number(state.camera?.y) || 0 },
             canvasW: canvas?.width || 0, canvasH: canvas?.height || 0,
@@ -210,7 +223,7 @@ async function waitSettled(page, timeout = 180000, options = {}) {
         const overlayReady = options.overlay !== true || p.overlayReady === true;
         const frontierReady = options.frontier !== true || p.frontierPending === 0;
         const ready = p.settled && p.surfaceVisible && !p.fallback
-            && promotedIdle && !p.mapPanning
+            && promotedIdle && !p.mapPanning && p.zoomAnchor !== true
             && Math.abs(p.zoom - p.zoomTarget) < 0.0006
             && transformIdentity && overlayReady && frontierReady;
         stable = ready ? stable + 1 : 0;
@@ -627,11 +640,18 @@ async function runProfile(name) {
     }
     const prefix = `${LABEL_PREFIX}${name}-`;
     const profileResult = { profile: name, startedAt: new Date().toISOString(), pairs: [], edgePan: [] };
+    const parkPointer = async () => {
+        const viewport = page.viewportSize();
+        if (!viewport) return;
+        await page.mouse.move(viewport.width / 2, viewport.height / 2);
+        await page.waitForTimeout(80);
+    };
     try {
         trace("profile:startRealm", name);
         await startRealm(page);
         trace("profile:started", name);
         await page.locator('.zoom-preset[data-zoom-level="3"]').click();
+        await parkPointer();
         await page.waitForTimeout(500);
         await waitSettled(page);
         await closeEvents(page);
@@ -652,10 +672,84 @@ async function runProfile(name) {
                 panning: state.mapPanning === true,
             };
         });
+        const viewportPoint = (fx, fy) => page.evaluate(([fx, fy]) => [
+            window.innerWidth * fx,
+            window.innerHeight * fy,
+        ], [fx, fy]);
+        const inspectPoint = (x, y) => page.evaluate(([x, y]) => {
+            const canvasEl = document.getElementById("canvas");
+            const rect = canvasEl?.getBoundingClientRect();
+            const hit = document.elementFromPoint(x, y);
+            const canvasBox = rect ? {
+                left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom,
+                width: rect.width, height: rect.height,
+            } : null;
+            const outsideCanvas = !canvasBox
+                || x < canvasBox.left || x > canvasBox.right || y < canvasBox.top || y > canvasBox.bottom;
+            const tag = hit?.tagName || "";
+            const overlayRoot = hit?.closest("header.topbar, .zoom-panel, .minimap-frame, .map-layer-legend, .map-layer-chip, .realm-nav, .realm-action-dock, .hand-dock, .side-panel, .first-session-section, .placement-status, .hint-box") || null;
+            return {
+                viewport: { width: window.innerWidth, height: window.innerHeight },
+                canvasBox,
+                outsideCanvas,
+                target: hit ? {
+                    tag,
+                    id: hit.id || "",
+                    className: String(hit.className || "").slice(0, 120),
+                    overlayRoot: overlayRoot ? {
+                        tag: overlayRoot.tagName,
+                        id: overlayRoot.id || "",
+                        className: String(overlayRoot.className || "").slice(0, 120),
+                    } : null,
+                    overlay: outsideCanvas && Boolean(overlayRoot) && tag !== "CANVAS" && tag !== "BODY" && tag !== "HTML",
+                } : null,
+            };
+        }, [x, y]);
+        const pickOverlayEdge = async () => {
+            const candidates = [
+                { edge: "top", fx: 0.5, fy: 0.002, axis: "y", direction: -1 },
+                { edge: "right", fx: 0.998, fy: 0.5, axis: "x", direction: 1 },
+                { edge: "bottom", fx: 0.5, fy: 0.998, axis: "y", direction: 1 },
+                { edge: "left", fx: 0.002, fy: 0.5, axis: "x", direction: -1 },
+            ];
+            for (const candidate of candidates) {
+                const [x, y] = await viewportPoint(candidate.fx, candidate.fy);
+                const info = await inspectPoint(x, y);
+                if (info.outsideCanvas && info.target?.overlay) return { ...candidate };
+            }
+            return null;
+        };
         const runEdgePan = async (label, fx, fy, axis, direction, options = {}) => {
             const before = await snapshot(page, prefix + label + "-before");
             const [centerX, centerY] = await point(0.5, 0.5);
-            const [edgeX, edgeY] = await point(fx, fy);
+            let activeAxis = axis;
+            let rawDirection = direction;
+            let edgeFx = fx, edgeFy = fy;
+            let edgeName = options.edgeName || null;
+            if (options.pickOverlayEdge) {
+                const chosen = await pickOverlayEdge();
+                if (!chosen) {
+                    check(false, `${name}: ${label} found no viewport edge over an overlay outside the canvas`);
+                    return;
+                }
+                activeAxis = chosen.axis;
+                rawDirection = chosen.direction;
+                edgeFx = chosen.fx;
+                edgeFy = chosen.fy;
+                edgeName = chosen.edge;
+            }
+            const [edgeX, edgeY] = await viewportPoint(edgeFx, edgeFy);
+            const pointInfo = await inspectPoint(edgeX, edgeY);
+            const directionVector = typeof rawDirection === "number"
+                ? { x: activeAxis === "x" ? rawDirection : 0, y: activeAxis === "y" ? rawDirection : 0 }
+                : { x: Number(rawDirection.x) || 0, y: Number(rawDirection.y) || 0 };
+            const diagonal = activeAxis === "xy" || (directionVector.x !== 0 && directionVector.y !== 0);
+            if (options.requireOverlay) {
+                check(pointInfo.outsideCanvas,
+                    `${name}: ${label} viewport edge (${edgeX.toFixed(1)}, ${edgeY.toFixed(1)}) is not outside the canvas box ${JSON.stringify(pointInfo.canvasBox)}`);
+                check(Boolean(pointInfo.target?.overlay),
+                    `${name}: ${label} viewport edge is not over an overlay (${JSON.stringify(pointInfo.target)})`);
+            }
             await page.mouse.move(edgeX, edgeY);
             // Camera coordinates are backing pixels. On the phone profile a pan
             // demotes/promotes renderScale, which rescales raw camera pixels to
@@ -665,81 +759,199 @@ async function runProfile(name) {
             // throttled probes cannot hold the pointer at the edge too long.
             const fromX = before.meta.camX / (Number(before.meta.renderScale) || 1);
             const fromY = before.meta.camY / (Number(before.meta.renderScale) || 1);
-            const deltaOf = probe => {
-                const cssX = probe.x / probe.renderScale;
-                const cssY = probe.y / probe.renderScale;
-                return (axis === "x" ? cssX - fromX : cssY - fromY) * direction;
-            };
-            const heldSamples = await page.evaluate(async ({ axis, direction, fromX, fromY }) => {
+            const heldSamples = await page.evaluate(async ({ dirX, dirY, fromX, fromY, diagonal }) => {
                 const { state } = await import("./js/core/state.js");
                 const samples = [];
                 let previous = null;
                 let advancing = 0;
-                for (let i = 0; i < 10; i++) {
-                    await new Promise(resolve => requestAnimationFrame(resolve));
+                for (let i = 0; i < 12; i++) {
+                    const t = await new Promise(resolve => requestAnimationFrame(resolve));
                     const renderScale = Number(state.renderScale) || 1;
+                    const x = state.camera.x, y = state.camera.y;
+                    const cssX = x / renderScale, cssY = y / renderScale;
                     const sample = {
-                        x: state.camera.x,
-                        y: state.camera.y,
-                        renderScale,
+                        t, x, y, renderScale,
                         panning: state.mapPanning === true,
+                        dx: (cssX - fromX) * dirX,
+                        dy: (cssY - fromY) * dirY,
                     };
-                    const cssX = sample.x / sample.renderScale;
-                    const cssY = sample.y / sample.renderScale;
-                    sample.delta = (axis === "x" ? cssX - fromX : cssY - fromY) * direction;
+                    sample.total = Math.hypot(sample.dx, sample.dy);
                     samples.push(sample);
-                    if (previous && sample.panning && previous.panning && sample.delta > previous.delta + 0.05) advancing += 1;
+                    if (previous && sample.panning && previous.panning && sample.total > previous.total + 0.05) advancing += 1;
                     previous = sample;
-                    if (sample.panning && sample.delta >= 36 && advancing >= 1) break;
+                    const progress = diagonal
+                        ? sample.dx >= 12 && sample.dy >= 12 && sample.total >= 36
+                        : sample.total >= 36;
+                    if (sample.panning && progress && advancing >= 1) break;
                 }
                 return samples;
-            }, { axis, direction, fromX, fromY });
+            }, { dirX: directionVector.x, dirY: directionVector.y, fromX, fromY, diagonal });
             const during = heldSamples[heldSamples.length - 1];
-            check(during?.panning === true && deltaOf(during) >= 36,
-                `${name}: ${label} did not pan smoothly while the pointer held the edge`);
+            const duringCssX = (Number(during?.x) || 0) / (Number(during?.renderScale) || 1);
+            const duringCssY = (Number(during?.y) || 0) / (Number(during?.renderScale) || 1);
+            const progressX = (duringCssX - fromX) * directionVector.x;
+            const progressY = (duringCssY - fromY) * directionVector.y;
+            const progressTotal = Math.hypot(progressX, progressY);
+            if (diagonal) {
+                check(during?.panning === true && progressX >= 12 && progressY >= 12 && progressTotal >= 36,
+                    `${name}: ${label} did not pan on both axes while the pointer held the corner (x ${progressX.toFixed(1)}, y ${progressY.toFixed(1)})`);
+            } else {
+                const progress = activeAxis === "x" ? progressX : progressY;
+                check(during?.panning === true && progress >= 36,
+                    `${name}: ${label} did not pan smoothly while the pointer held the viewport edge (${progress.toFixed(1)} CSS px)`);
+            }
             // Smoothness: the camera must advance across live frames, not jump
             // once on the first pointermove event.
-            const movingSamples = heldSamples.filter(s => s.panning && s.delta > 0);
+            const movingSamples = heldSamples.filter(s => s.panning && s.total > 0);
             let advancingSteps = 0;
             for (let i = 1; i < movingSamples.length; i++) {
-                if (movingSamples[i].delta > movingSamples[i - 1].delta + 0.05) advancingSteps += 1;
+                if (movingSamples[i].total > movingSamples[i - 1].total + 0.05) advancingSteps += 1;
             }
             check(advancingSteps >= 1, `${name}: ${label} jumped instead of advancing across frames`);
-            await page.mouse.move(centerX, centerY);
-            await page.waitForTimeout(80);
-            const stopped = await probeCamera();
-            check(stopped.panning === false, `${name}: ${label} did not leave the pan state after the pointer moved away`);
-            await page.waitForTimeout(120);
-            const stoppedLater = await probeCamera();
-            const cssStoppedX = stopped.x / stopped.renderScale, cssStoppedY = stopped.y / stopped.renderScale;
-            const cssLaterX = stoppedLater.x / stoppedLater.renderScale, cssLaterY = stoppedLater.y / stoppedLater.renderScale;
-            check(Math.abs(cssLaterX - cssStoppedX) + Math.abs(cssLaterY - cssStoppedY) < 0.05,
-                `${name}: ${label} camera kept moving after the pointer moved away`);
-            const duringCssX = during.x / during.renderScale;
-            const duringCssY = during.y / during.renderScale;
+            const frameSpeeds = [];
+            for (let i = 1; i < heldSamples.length; i++) {
+                const a = heldSamples[i - 1], b = heldSamples[i];
+                if (!(a.panning && b.panning)) continue;
+                const dt = (b.t - a.t) / 1000;
+                if (!(dt > 0.001 && dt <= 0.25)) continue;
+                frameSpeeds.push({
+                    x: Math.abs(b.dx - a.dx) / dt,
+                    y: Math.abs(b.dy - a.dy) / dt,
+                    total: Math.hypot(b.dx - a.dx, b.dy - a.dy) / dt,
+                });
+            }
+            const measuredSpeed = {
+                x: medianOf(frameSpeeds.map(s => s.x)),
+                y: medianOf(frameSpeeds.map(s => s.y)),
+                total: medianOf(frameSpeeds.map(s => s.total)),
+                maxAxis: Math.max(0, ...frameSpeeds.map(s => Math.max(s.x, s.y))),
+                samples: frameSpeeds.length,
+            };
+            let normalization = null;
+            if (diagonal) {
+                const axisEdges = profileResult.edgePan
+                    .filter(entry => entry.axis === "x" || entry.axis === "y")
+                    .map(entry => entry.axis === "x" ? entry.measuredSpeed.x : entry.measuredSpeed.y)
+                    .filter(value => Number.isFinite(value) && value > 0);
+                const referenceSpeed = axisEdges.length ? medianOf(axisEdges) : 420;
+                const perAxisLimit = Math.min(420, referenceSpeed * 0.9);
+                check(measuredSpeed.x <= perAxisLimit && measuredSpeed.y <= perAxisLimit,
+                    `${name}: ${label} diagonal per-axis speed spiked (x ${measuredSpeed.x.toFixed(1)}, y ${measuredSpeed.y.toFixed(1)}, limit ${perAxisLimit.toFixed(1)} CSS px/s)`);
+                check(measuredSpeed.maxAxis <= perAxisLimit,
+                    `${name}: ${label} diagonal single-frame per-axis speed spiked (${measuredSpeed.maxAxis.toFixed(1)}, limit ${perAxisLimit.toFixed(1)} CSS px/s)`);
+                check(measuredSpeed.total <= Math.max(420, referenceSpeed * 1.15),
+                    `${name}: ${label} diagonal total speed spiked (${measuredSpeed.total.toFixed(1)} CSS px/s)`);
+                normalization = {
+                    applied: true,
+                    referenceEdgeAxisSpeedCss: Math.round(referenceSpeed * 100) / 100,
+                    perAxisLimitCss: Math.round(perAxisLimit * 100) / 100,
+                    diagonalTotalSpeedCss: Math.round(measuredSpeed.total * 100) / 100,
+                };
+            } else {
+                const axisSpeed = activeAxis === "x" ? measuredSpeed.x : measuredSpeed.y;
+                check(axisSpeed > 0 && axisSpeed <= 420 * 1.3,
+                    `${name}: ${label} ${activeAxis}-axis speed out of range (${axisSpeed.toFixed(1)} CSS px/s, limit ${(420 * 1.3).toFixed(1)})`);
+            }
+            let stopped, stoppedLater, stopCondition = null;
+            if (options.stopWithModal) {
+                const beforeStop = await probeCamera();
+                const beforeStopCssX = beforeStop.x / beforeStop.renderScale;
+                const beforeStopCssY = beforeStop.y / beforeStop.renderScale;
+                check(beforeStop.panning === true, `${name}: ${label} was not still panning before the modal stop`);
+                await page.keyboard.press("?");
+                const modalOpened = await page.waitForFunction(
+                    () => document.body.classList.contains("ui-modal-open")
+                        && !document.getElementById("big-message")?.classList.contains("hidden"),
+                    null, { timeout: 5000 },
+                ).then(() => true).catch(() => false);
+                check(modalOpened, `${name}: ${label} help modal did not open mid-pan`);
+                await page.waitForFunction(async () => (await import("./js/core/state.js")).state.mapPanning !== true,
+                    null, { timeout: 3000, polling: 50 }).catch(() => {});
+                await page.waitForTimeout(80);
+                stopped = await probeCamera();
+                check(stopped.panning === false, `${name}: ${label} did not clear mapPanning when the modal opened`);
+                await page.waitForTimeout(140);
+                stoppedLater = await probeCamera();
+                const stopX = stopped.x / stopped.renderScale, stopY = stopped.y / stopped.renderScale;
+                const laterX = stoppedLater.x / stoppedLater.renderScale, laterY = stoppedLater.y / stoppedLater.renderScale;
+                const staticAfterStop = Math.abs(laterX - stopX) + Math.abs(laterY - stopY) < 0.05;
+                check(staticAfterStop, `${name}: ${label} camera kept moving after the modal opened`);
+                await page.mouse.move(centerX, centerY);
+                await page.waitForTimeout(40);
+                await page.keyboard.press("Escape");
+                const modalClosed = await page.waitForFunction(
+                    () => !document.body.classList.contains("ui-modal-open")
+                        && document.getElementById("big-message")?.classList.contains("hidden") === true,
+                    null, { timeout: 5000 },
+                ).then(() => true).catch(() => false);
+                check(modalClosed, `${name}: ${label} help modal did not close after Escape`);
+                stopCondition = {
+                    kind: "help-modal",
+                    openedMidPan: modalOpened,
+                    closedAfterStop: modalClosed,
+                    panningBeforeStop: beforeStop.panning === true,
+                    cameraBeforeStopCss: { x: beforeStopCssX, y: beforeStopCssY },
+                    cameraAtStopCss: { x: stopX, y: stopY },
+                    mapPanningAfter: stopped.panning === true,
+                    cameraStaticAfterStop: staticAfterStop,
+                    trigger: "keyboard ? opens the visible help sheet while the pointer holds the viewport edge",
+                };
+            } else {
+                await page.mouse.move(centerX, centerY);
+                await page.waitForTimeout(80);
+                stopped = await probeCamera();
+                check(stopped.panning === false, `${name}: ${label} did not leave the pan state after the pointer moved away`);
+                await page.waitForTimeout(120);
+                stoppedLater = await probeCamera();
+                const cssStoppedX = stopped.x / stopped.renderScale, cssStoppedY = stopped.y / stopped.renderScale;
+                const cssLaterX = stoppedLater.x / stoppedLater.renderScale, cssLaterY = stoppedLater.y / stoppedLater.renderScale;
+                check(Math.abs(cssLaterX - cssStoppedX) + Math.abs(cssLaterY - cssStoppedY) < 0.05,
+                    `${name}: ${label} camera kept moving after the pointer moved away`);
+            }
             const stoppedCssX = stopped.x / stopped.renderScale;
             const stoppedCssY = stopped.y / stopped.renderScale;
             const stoppedLaterCssX = stoppedLater.x / stoppedLater.renderScale;
             const stoppedLaterCssY = stoppedLater.y / stoppedLater.renderScale;
             profileResult.edgePan.push({
                 label,
-                axis,
-                direction,
+                kind: options.requireOverlay ? "viewport-edge-overlay"
+                    : options.stopWithModal ? "mid-pan-stop"
+                    : diagonal ? "diagonal-corner" : "single-edge",
+                axis: activeAxis,
+                direction: directionVector,
+                viewportEdge: edgeName,
+                viewportPoint: [edgeFx, edgeFy],
                 edgePoint: [edgeX, edgeY],
+                viewport: pointInfo.viewport,
+                canvasBox: pointInfo.canvasBox,
+                outsideCanvas: pointInfo.outsideCanvas,
+                overlayTarget: pointInfo.target,
                 startCssCamera: { x: fromX, y: fromY },
                 movingCssCamera: { x: duringCssX, y: duringCssY },
                 stoppedCssCamera: { x: stoppedCssX, y: stoppedCssY },
                 cssCameraDelta: {
                     x: duringCssX - fromX,
                     y: duringCssY - fromY,
+                    directionalX: progressX,
+                    directionalY: progressY,
+                    directionalTotal: progressTotal,
                 },
                 startRenderScale: Number(before.meta.renderScale) || 1,
                 movingRenderScale: during.renderScale,
                 heldSamples: heldSamples.length,
                 advancingSteps,
+                measuredSpeed: {
+                    x: Math.round(measuredSpeed.x * 100) / 100,
+                    y: Math.round(measuredSpeed.y * 100) / 100,
+                    total: Math.round(measuredSpeed.total * 100) / 100,
+                    maxAxis: Math.round(measuredSpeed.maxAxis * 100) / 100,
+                    samples: measuredSpeed.samples,
+                },
+                normalization,
                 mapPanningDuring: during.panning === true,
                 mapPanningAfter: stopped.panning === true,
                 cameraStaticAfterStop: Math.abs(stoppedLaterCssX - stoppedCssX) + Math.abs(stoppedLaterCssY - stoppedCssY) < 0.05,
+                stopCondition,
             });
             await waitSettled(page, 180000, options.waitSettled || {});
             const after = await snapshot(page, prefix + label + "-settled");
@@ -847,6 +1059,7 @@ async function runProfile(name) {
         // ── Zoom presets (closer and wider) ──
         const zoomBefore = await snapshot(page, prefix + "zoom-before");
         await page.locator('.zoom-preset[data-zoom-level="4"]').click();
+        await parkPointer();
         await page.waitForTimeout(300);
         await waitSettled(page);
         const zoomClose = await snapshot(page, prefix + "zoom-close");
@@ -878,10 +1091,12 @@ async function runProfile(name) {
         }
         await closeEvents(page);
         await page.locator('.zoom-preset[data-zoom-level="3"]').click();
+        await parkPointer();
         await page.waitForTimeout(300);
         await waitSettled(page);
         const zoomBack = await snapshot(page, prefix + "zoom-back3");
         await page.locator('.zoom-preset[data-zoom-level="2"]').click();
+        await parkPointer();
         await page.waitForTimeout(300);
         await waitSettled(page);
         const zoomWide = await snapshot(page, prefix + "zoom-wide");
@@ -913,7 +1128,7 @@ async function runProfile(name) {
 
         // ── Wide edge pan: hold the pointer inside the left map edge so the
         // city stays in frame while the camera pans toward the west side ──
-        await runEdgePan("wide-edge-pan", 0.005, 0.5, "x", -1);
+        await runEdgePan("wide-edge-pan", 0.002, 0.5, "x", -1, { edgeName: "left" });
 
         // ── Wide view: wheel zoom-in and keyboard zoom-in ──
         // The phone profile starts preset 3 near the forest art tier gate, so
@@ -951,6 +1166,7 @@ async function runProfile(name) {
         await closeEvents(page);
         await page.locator(".zoom-preset[data-zoom-level=\"3\"]").click();
         await page.locator("#center-realm").click();
+        await parkPointer();
         await page.waitForTimeout(300);
         await waitSettled(page);
         await closeEvents(page);
@@ -961,8 +1177,28 @@ async function runProfile(name) {
         await page.mouse.click(...(await point(0.5, 0.32)));
         await page.waitForTimeout(200);
 
-        // ── City edge pan on the centered city view: hold the right map edge ──
-        await runEdgePan("city-edge-pan", 0.995, 0.5, "x", 1);
+        // ── City edge pan on the centered city view: hold the right viewport edge ──
+        await runEdgePan("city-edge-pan", 0.998, 0.5, "x", 1, { edgeName: "right" });
+
+        // ── City vertical edge pan: hold the bottom viewport edge ──
+        await runEdgePan("city-vertical-edge-pan", 0.5, 0.998, "y", 1, { edgeName: "bottom" });
+
+        // ── City corner edge pan: top-left viewport corner, both axes move ──
+        await runEdgePan("city-corner-edge-pan", 0.002, 0.002, "xy", { x: -1, y: -1 }, { edgeName: "top-left" });
+
+        // ── Viewport-edge-over-overlay pan: pointer rests on a real viewport
+        // edge outside the canvas box over a HUD/panel overlay ──
+        await runEdgePan("overlay-edge-pan", 0.5, 0.002, "y", -1, {
+            pickOverlayEdge: true,
+            requireOverlay: true,
+        });
+
+        // ── Mid-pan stop condition: open the help modal while the camera is
+        // edge-panning and prove mapPanning clears and the camera goes static ──
+        await runEdgePan("modal-stop-edge-pan", 0.002, 0.5, "x", -1, {
+            edgeName: "left",
+            stopWithModal: true,
+        });
 
         // ── Frontier view at the right world edge using real keyboard pan ──
         let frontierReached = false;
@@ -984,6 +1220,7 @@ async function runProfile(name) {
         // overlay finish its sliced build.
         if (await page.evaluate(async () => (await import("./js/core/state.js")).state.isPaused === true)) {
             await page.locator("#pause-btn").click();
+            await parkPointer();
         }
         await page.waitForTimeout(350);
         await page.mouse.click(...(await point(0.5, 0.32)));
@@ -1025,7 +1262,8 @@ async function runProfile(name) {
         // The frontier view sits at the right world edge with endless
         // frontier forest beyond it, so hold the right map edge to pan out
         // into fresh frontier terrain (the same direction as the drag test).
-        await runEdgePan("frontier-edge-pan", 0.995, 0.5, "x", 1, {
+        await runEdgePan("frontier-edge-pan", 0.998, 0.5, "x", 1, {
+            edgeName: "right",
             expectBuildings: frontierHasBuildings,
             waitSettled: { overlay: true, frontier: true },
         });

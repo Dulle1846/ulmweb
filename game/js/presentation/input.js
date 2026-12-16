@@ -25,9 +25,10 @@ export function setupInput(){
     // Keyboard panning ends after the last key, not on pointerup. One timer
     // owns the settle window so repeated keys do not leave the map in pan LOD.
     let keyboardPanSettle=0;
-    // Hovering the mouse inside the edge band of the visible map pans on the
-    // same camera path as wheel, drag and keyboard. The band is measured from
-    // the canvas rectangle in CSS pixels; the camera delta uses the active
+    // Hovering the mouse inside the viewport edge band pans on the same camera
+    // path as wheel, drag and keyboard. The band is measured from the viewport
+    // edges in CSS pixels, so HUD overlays and the margin around the canvas
+    // participate wherever the pointer rests. The camera delta uses the active
     // render scale so DPR 1 and DPR 2 profiles move by the same CSS distance.
     const EDGE_PAN_BAND_PX=26;
     const EDGE_PAN_SPEED_CSS=420;
@@ -40,14 +41,14 @@ export function setupInput(){
     }
     function edgePanVector(){
         const pointer=edgePan.pointer;
-        if(!pointer||!isEdgePanAllowed()||pointer.target!==canvas)return null;
-        const rect=canvas.getBoundingClientRect();
-        if(rect.width<=0||rect.height<=0)return null;
+        if(!pointer||!isEdgePanAllowed())return null;
+        const width=Number(window.innerWidth)||0,height=Number(window.innerHeight)||0;
+        if(width<=0||height<=0)return null;
         const x=pointer.x,y=pointer.y;
-        if(x<rect.left||x>rect.right||y<rect.top||y>rect.bottom)return null;
+        if(x<0||x>width||y<0||y>height)return null;
         const strengthAt=distance=>distance<EDGE_PAN_BAND_PX?(EDGE_PAN_BAND_PX-distance)/EDGE_PAN_BAND_PX:0;
-        const rawX=strengthAt(rect.right-x)-strengthAt(x-rect.left);
-        const rawY=strengthAt(rect.bottom-y)-strengthAt(y-rect.top);
+        const rawX=strengthAt(width-x)-strengthAt(x);
+        const rawY=strengthAt(height-y)-strengthAt(y);
         const magnitude=Math.hypot(rawX,rawY);
         if(magnitude<=0.001)return null;
         // Normalize the diagonal so corner pans are not faster than edge pans.
@@ -95,7 +96,7 @@ export function setupInput(){
     }
     window.addEventListener("pointermove",event=>{
         if(event.pointerType==="touch")return;
-        edgePan.pointer={x:event.clientX,y:event.clientY,target:event.target};
+        edgePan.pointer={x:event.clientX,y:event.clientY};
         updateEdgePan();
     });
     window.addEventListener("pointerleave",clearEdgePointer);
@@ -146,7 +147,7 @@ export function setupInput(){
 
     canvas.addEventListener("touchstart",event=>{
         event.preventDefault();
-        stopEdgePan();
+        clearEdgePointer();
         if(event.touches.length===1){
             const touch=event.touches[0];isPanning=true;state.mapPanning=true;pointerMoved=false;lastRoadTileKey=null;
             lastX=startX=touch.clientX;lastY=startY=touch.clientY;lastPinchDistance=0;
@@ -202,6 +203,7 @@ export function setupInput(){
         if(event.button!==0||!cardId||state.gameOver||state.isPaused||isWorkshopOpen()||state.directBuildType)return;
         if(!selectCard(cardId))return;
         event.preventDefault();
+        clearEdgePointer();
         cardPointerId=event.pointerId;
         cardContainer?.classList.add("is-dragging");
         document.body.classList.add("card-dragging");
@@ -629,7 +631,7 @@ function switchTab(tab){
 }
 function showHelp(){
     showBigMessage("HOW TO PLAY",
-        "• Drag anywhere on the map to pan; move the pointer to the map edge to edge-pan; scroll to change detail level<br>• Arrow keys or WASD pan; Enter or Space places a selected card on the centre tile<br>• P pauses, 1–4 and +/− change detail level, ? opens this sheet and Esc closes dialogs<br>• Open the Cards tab and draw a card when you want one<br>• Select it, then drag it from the Selected Card panel onto the map, or tap a map tile on a touch device<br><br><strong>Build. Protect. Prosper.</strong>",0);
+        "• Drag anywhere on the map to pan; move the pointer to any viewport edge to edge-pan; scroll to change detail level<br>• Arrow keys or WASD pan; Enter or Space places a selected card on the centre tile<br>• P pauses, 1–4 and +/− change detail level, ? opens this sheet and Esc closes dialogs<br>• Open the Cards tab and draw a card when you want one<br>• Select it, then drag it from the Selected Card panel onto the map, or tap a map tile on a touch device<br><br><strong>Build. Protect. Prosper.</strong>",0);
 }
 function showToast(message){
     const el=document.getElementById("action-toast");if(!el)return;
