@@ -246,7 +246,7 @@ export function prerenderTerrain() {
 
                 // Hillshade from the height gradient: light comes from the north-west,
                 // so south-east facing slopes fall into shade. Baked during prerender.
-                const west = px > 0 ? heights[idx - 1] : h;
+                const west = terrainHeight(px - 1, py, h);
                 const north = py > 0 ? heights[idx - pixW] : h;
                 const northWest = px > 0 && py > 0 ? heights[idx - pixW - 1] : h;
                 const slope = h - (west + north + northWest) / 3;
