@@ -1379,10 +1379,13 @@ a false 3 px shift. Both layer selection and acceptance use this score; equal
 scores prefer the smaller shift, and cross-tier preset-zoom terrain plateaus
 still use the centroid of near-best shifts under the same score. Every
 threshold and budget is unchanged: same-tier drift `1.6` CSS px, cross-tier
-drift `4.5` CSS px, terrain shift `1.5` CSS px, cross-tier shift limit `2.5`
-CSS px, building score floors `0.18` same-tier and `0.12` cross-tier, building
-share floor `0.4%`, dark ground `4.5%` / `3.5` points rise, flat tile `42%` /
-`12` points rise. The stability tree assertion `view.treeDraws > 0` at every
+drift `4.5` CSS px, terrain shift `1.5` CSS px, cross-tier terrain shift
+limit `2.5` CSS px, cross-tier building shift allowance `3.0` CSS px, building
+score floors `0.18` same-tier and `0.12` cross-tier, building share floor
+`0.4%`, dark ground `4.5%` / `3.5` points rise, flat tile `42%` / `12` points
+rise. The gate freezes this full set of twelve limits, not only the three
+headline numbers, and checks every one of the seven edge-pan cases on both
+profiles. The stability tree assertion `view.treeDraws > 0` at every
 zoom level is unchanged.
 
 The synthetic controls prove the rule still catches real regressions. The
@@ -1404,8 +1407,8 @@ measurement rule, 54 pairs and 14 edge-pan cases per host, desktop/phone
 profile settings, zero failures and page errors, recomputed per-pair
 acceptance and maxima, real non-skipped phone building numbers, stability
 files and tree draws, host `/version.json` commit/version match, and both
-shared synthetic controls. Its negative fixtures grow from 25 to 35 tests and
-all 35 pass, including missing block, short duplicate hash, changed threshold,
+shared synthetic controls. Its negative fixtures grow from 25 to 36 tests and
+all 36 pass, including missing block, short duplicate hash, changed threshold,
 stale commit, wrong canonical commit, fewer pairs, fewer edge cases, skipped
 phone zoom-in building shift, a stored 3 px building slip, and a missing
 stability capture. The summary metadata is unambiguous: top-level

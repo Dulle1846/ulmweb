@@ -338,6 +338,17 @@ test("a liveTerrainLock artifact with fewer edge-pan cases fails", () => {
     }, /must have 14 edge-pan cases/);
 });
 
+test("a liveTerrainLock artifact missing a phone mid-pan stop fails", () => {
+    check(root => {
+        const dir = materialize(root, lockCaptureName(root));
+        editJson(resolve(dir, "terrain-entity-lock.json"), data => {
+            const edge = data.edgePan.find(item => item.profile === "phone" && item.label === "modal-stop-edge-pan");
+            assert.ok(edge, "phone mid-pan stop case must exist");
+            edge.label = "overlay-edge-pan";
+        });
+    }, /phone is missing edge-pan case modal-stop-edge-pan/);
+});
+
 test("a skipped phone zoom-in building shift fails", () => {
     check(root => {
         const dir = materialize(root, lockCaptureName(root));

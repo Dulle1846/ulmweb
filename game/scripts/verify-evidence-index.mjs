@@ -284,6 +284,22 @@ const LOCK_MEASUREMENT = Object.freeze({
     searchCss: 4,
     alignmentRule: "fixed-norm-cosine-max",
 });
+// Freeze every acceptance budget, not only the three headline drift/shift
+// thresholds. A change to any module limit must fail the evidence gate.
+const LOCK_LIMITS = Object.freeze({
+    driftMaxCss: 1.6,
+    crossTierDriftMaxCss: 4.5,
+    terrainShiftMaxCss: 1.5,
+    crossTierShiftMaxCss: 2.5,
+    buildingScoreMin: 0.18,
+    buildingScoreMinCrossTier: 0.12,
+    terrainScoreMin: 0.20,
+    buildingShareMin: 0.004,
+    darkShareMax: 0.045,
+    darkShareRiseMax: 0.035,
+    flatTileShareMax: 0.42,
+    flatTileShareRiseMax: 0.12,
+});
 const LOCK_CROSS_TIER_PHASES = new Set(["city-zoom-in-preset4", "city-zoom-out-preset2"]);
 const LOCK_REQUIRED_EDGES = [
     "wide-edge-pan", "city-vertical-edge-pan", "city-corner-edge-pan",
@@ -367,7 +383,7 @@ function lockAggregates(side, artifact, label) {
             label: pairLabel,
             shiftMax: cross ? 2.5 : null,
             crossTier: cross,
-            limits: TERRAIN_LOCK_LIMITS,
+            limits: LOCK_LIMITS,
         })) fail(message);
         if (pair.terrain && Number.isFinite(Number(pair.terrain.x)) && Number.isFinite(Number(pair.terrain.y))) {
             maxTerrainShiftAxisCss = Math.max(maxTerrainShiftAxisCss,
@@ -430,13 +446,13 @@ function lockAggregates(side, artifact, label) {
         } else {
             const measured = phoneBuilding[key];
             const cross = LOCK_PHONE_PHASES[key] === "city-zoom-in-preset4";
-            if (!(measured.share >= TERRAIN_LOCK_LIMITS.buildingShareMin)) {
+            if (!(measured.share >= LOCK_LIMITS.buildingShareMin)) {
                 fail(`summary.liveTerrainLock.${side} phoneBuilding.${key} building share is too small`);
             }
-            if (!(measured.score >= (cross ? TERRAIN_LOCK_LIMITS.buildingScoreMinCrossTier : TERRAIN_LOCK_LIMITS.buildingScoreMin))) {
+            if (!(measured.score >= (cross ? LOCK_LIMITS.buildingScoreMinCrossTier : LOCK_LIMITS.buildingScoreMin))) {
                 fail(`summary.liveTerrainLock.${side} phoneBuilding.${key} alignment score is too low`);
             }
-            if (!(measured.relativeDrift <= (cross ? TERRAIN_LOCK_LIMITS.crossTierDriftMaxCss : TERRAIN_LOCK_LIMITS.driftMaxCss))) {
+            if (!(measured.relativeDrift <= (cross ? LOCK_LIMITS.crossTierDriftMaxCss : LOCK_LIMITS.driftMaxCss))) {
                 fail(`summary.liveTerrainLock.${side} phoneBuilding.${key} relative drift exceeds its budget`);
             }
         }
@@ -447,35 +463,70 @@ function lockAggregates(side, artifact, label) {
         fail(`summary.liveTerrainLock.${side} max same-tier relative drift ${maxSameTierRelativeDriftCss} exceeds 1 CSS px`);
     }
     const maxCrossTierRelativeDriftCss = crossTier.length ? Math.max(...crossTier) : null;
-    const labels = new Set(edges.map(edge => edge?.label));
-    for (const labelName of LOCK_REQUIRED_EDGES) {
-        if (!labels.has(labelName)) fail(`summary.liveTerrainLock.${side} is missing edge-pan case ${labelName}`);
-    }
+    const requiredEdgeKinds = {
+        "wide-edge-pan": "single-edge",
+        "city-vertical-edge-pan": "single-edge",
+        "city-corner-edge-pan": "diagonal-corner",
+        "overlay-edge-pan": "viewport-edge-overlay",
+        "modal-stop-edge-pan": "mid-pan-stop",
+        "city-edge-pan": "single-edge",
+        "frontier-edge-pan": "single-edge",
+    };
+    const labelsByProfile = { desktop: new Set(), phone: new Set() };
     let outsideCanvasEdgeCount = 0, overlayTargetEdgeCount = 0;
     let midPanStopsOk = true;
+    const stopsByProfile = { desktop: 0, phone: 0 };
     for (const edge of edges) {
+        if (!edge || !(edge.profile in labelsByProfile)) {
+            fail(`summary.liveTerrainLock.${side} edge-pan has an unknown profile`);
+            continue;
+        }
+        labelsByProfile[edge.profile].add(edge.label);
         if (!edge || edge.mapPanningDuring !== true || edge.mapPanningAfter !== false
             || edge.cameraStaticAfterStop !== true) {
-            fail(`summary.liveTerrainLock.${side} edge-pan ${edge?.label || "unnamed"} did not stop and stay static`);
+            fail(`summary.liveTerrainLock.${side} ${edge?.profile || "unknown"} edge-pan ${edge?.label || "unnamed"} did not stop and stay static`);
         }
-        if (edge?.outsideCanvas === true) outsideCanvasEdgeCount += 1;
-        if (edge?.overlayTarget) overlayTargetEdgeCount += 1;
-        if (edge?.kind === "diagonal-corner") {
+        if (edge.outsideCanvas === true) outsideCanvasEdgeCount += 1;
+        if (edge.overlayTarget) overlayTargetEdgeCount += 1;
+        if (edge.kind === "diagonal-corner") {
             const norm = edge.normalization;
             if (!norm || norm.applied !== true
                 || !(Number(norm.normalizedPerAxisSpeedCss) <= Number(norm.perAxisLimitCss) + 1e-6)
                 || !(Number(norm.diagonalTotalSpeedCss) <= 420 + 1e-6)) {
-                fail(`summary.liveTerrainLock.${side} diagonal edge-pan speed normalisation failed`);
+                fail(`summary.liveTerrainLock.${side} ${edge.profile} diagonal edge-pan speed normalisation failed`);
             }
         }
-        if (edge?.label === "modal-stop-edge-pan") {
+        if (edge.label === "modal-stop-edge-pan") {
             const stop = edge.stopCondition || {};
             const ok = stop.openedMidPan === true && stop.closedAfterStop === true
                 && stop.panningBeforeStop === true && stop.cameraStaticAfterStop === true;
+            stopsByProfile[edge.profile] += 1;
             if (!ok) {
                 midPanStopsOk = false;
-                fail(`summary.liveTerrainLock.${side} mid-pan stop did not open, stop movement and close cleanly`);
+                fail(`summary.liveTerrainLock.${side} ${edge.profile} mid-pan stop did not open, stop movement and close cleanly`);
             }
+        }
+    }
+    for (const profile of ["desktop", "phone"]) {
+        const profileEdges = edges.filter(edge => edge?.profile === profile);
+        if (profileEdges.length !== 7) {
+            fail(`summary.liveTerrainLock.${side} ${profile} must have 7 edge-pan cases (got ${profileEdges.length})`);
+        }
+        for (const labelName of LOCK_REQUIRED_EDGES) {
+            if (!labelsByProfile[profile].has(labelName)) {
+                fail(`summary.liveTerrainLock.${side} ${profile} is missing edge-pan case ${labelName}`);
+            }
+            const expectedKind = requiredEdgeKinds[labelName];
+            if (!profileEdges.some(edge => edge.label === labelName && edge.kind === expectedKind)) {
+                fail(`summary.liveTerrainLock.${side} ${profile} edge-pan ${labelName} has the wrong kind`);
+            }
+        }
+        if (stopsByProfile[profile] !== 1) {
+            midPanStopsOk = false;
+            fail(`summary.liveTerrainLock.${side} ${profile} must have one mid-pan stop case`);
+        }
+        if (!profileEdges.some(edge => edge.outsideCanvas === true)) {
+            fail(`summary.liveTerrainLock.${side} ${profile} has no edge-pan point outside the canvas`);
         }
     }
     if (!(outsideCanvasEdgeCount > 0)) {
@@ -548,6 +599,9 @@ function validateLiveTerrainLock(summary) {
     }
     if (JSON.stringify(live.measurement) !== JSON.stringify(LOCK_MEASUREMENT)) {
         fail("summary.liveTerrainLock.measurement is not the dense fixed-norm cosine rule");
+    }
+    if (JSON.stringify(TERRAIN_LOCK_LIMITS) !== JSON.stringify(LOCK_LIMITS)) {
+        fail("summary.liveTerrainLock acceptance limits are not the frozen full budget set");
     }
     const expectedProfiles = {
         desktop: { viewport: { width: 1440, height: 900 }, dpr: 1, cpuThrottle: 0 },
