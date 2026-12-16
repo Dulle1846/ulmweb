@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-16T00:13:02.721Z",
+  "generatedAt": "2026-12-16T00:48:16.683Z",
   "runtimeCommit": "f80d208c3a4dffcec5d5ead9bd82e648c4daed18",
   "measuredAppCommit": "b40704affaf2324396acd9a1f34769e3a7ac2840",
-  "evidenceCommit": "1e806df4cded6b2b233dc0d22209cb893b6dba59",
+  "evidenceCommit": "7072f26f7d6102f02a7580f12dc3855fe9ea7264",
   "sameRuntime": true,
   "baseUrl": "local-source-server",
   "viewport": {
@@ -39,7 +39,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 19G",
+        "label": "BUY 5 \u00b7 19G",
         "beforeGold": 4519.717906742863,
         "storedBefore": 37,
         "storedAfter": 42,
@@ -83,7 +83,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 19G",
+        "label": "BUY 5 \u00b7 19G",
         "beforeGold": 4523.629534703675,
         "storedBefore": 37,
         "storedAfter": 42,
@@ -127,7 +127,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 19G",
+        "label": "BUY 5 \u00b7 19G",
         "beforeGold": 4522.767450750092,
         "storedBefore": 37,
         "storedAfter": 42,
@@ -171,7 +171,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 19G",
+        "label": "BUY 5 \u00b7 19G",
         "beforeGold": 4520.639896809601,
         "storedBefore": 37,
         "storedAfter": 42,
@@ -215,7 +215,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 19G",
+        "label": "BUY 5 \u00b7 19G",
         "beforeGold": 4519.717906742863,
         "storedBefore": 37,
         "storedAfter": 42,
@@ -259,7 +259,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 19G",
+        "label": "BUY 5 \u00b7 19G",
         "beforeGold": 4519.781999194726,
         "storedBefore": 37,
         "storedAfter": 42,
@@ -282,19 +282,19 @@
       "consoleErrors": []
     }
   ],
-  "auditRecordCommit": "1e806df4cded6b2b233dc0d22209cb893b6dba59",
+  "auditRecordCommit": "7072f26f7d6102f02a7580f12dc3855fe9ea7264",
   "audit": {
-    "generatedAt": "2026-12-16T00:12:53.104Z",
+    "generatedAt": "2026-12-16T00:48:04.179Z",
     "spec": {
       "total": 1886,
       "implemented": 1886,
       "open": 0,
       "sections": 53,
       "sourceHash": "0be8535bc0a967124acab438eb169a218dde648b4e36b46f32432c9d1392be22",
-      "evidenceCommit": "1e806df4cded6b2b233dc0d22209cb893b6dba59",
+      "evidenceCommit": "7072f26f7d6102f02a7580f12dc3855fe9ea7264",
       "sourceState": "committed-tree",
       "result": "pass",
-      "generatedAt": "2026-12-16T00:12:53.104Z"
+      "generatedAt": "2026-12-16T00:48:04.179Z"
     },
     "evidenceGate": {
       "runs": 6,
@@ -310,7 +310,7 @@
       "pass": 2144,
       "fail": 0,
       "result": "pass",
-      "generatedAt": "2026-12-16T00:13:02.721Z"
+      "generatedAt": "2026-12-16T00:48:16.683Z"
     }
   },
   "liveTerrainProof": {
