@@ -367,6 +367,16 @@ async function closeEvents(page) {
         await close.click({ timeout: 5000 }).catch(() => {});
         await page.waitForTimeout(260);
     }
+    await parkPointer(page);
+}
+
+async function parkPointer(page) {
+    // Closing a notice or dialog can leave the pointer over a viewport-edge HUD
+    // control. Edge pan follows the whole viewport now, so park the pointer in
+    // the middle between interactions just as a player moves off the edge.
+    const viewport = page.viewportSize();
+    if (viewport) await page.mouse.move(viewport.width / 2, viewport.height / 2).catch(() => {});
+    await page.waitForTimeout(60);
 }
 
 async function setSeason(page, dayOfYear, seasonIndex) {
@@ -1375,6 +1385,7 @@ try {
     await phone.locator("#settings-modal").waitFor({ state: "visible", timeout: 30000 });
     await phone.locator("#settings-render-scale").selectOption("100");
     await phone.locator("#settings-close").click();
+    await parkPointer(phone);
     await phone.waitForFunction(async () => {
         const { state } = await import("./js/core/state.js");
         const camera = await import("./js/presentation/camera.js");
@@ -1399,6 +1410,7 @@ try {
     await phone.locator("#settings-modal").waitFor({ state: "visible", timeout: 30000 });
     await phone.locator("#settings-render-scale").selectOption("70");
     await phone.locator("#settings-close").click();
+    await parkPointer(phone);
     await phone.waitForFunction(async () => {
         const { state } = await import("./js/core/state.js");
         const camera = await import("./js/presentation/camera.js");

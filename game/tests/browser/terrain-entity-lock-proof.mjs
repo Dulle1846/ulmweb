@@ -1177,9 +1177,6 @@ async function runProfile(name) {
         await page.mouse.click(...(await point(0.5, 0.32)));
         await page.waitForTimeout(200);
 
-        // ── City edge pan on the centered city view: hold the right viewport edge ──
-        await runEdgePan("city-edge-pan", 0.998, 0.5, "x", 1, { edgeName: "right" });
-
         // ── City vertical edge pan: hold the bottom viewport edge ──
         await runEdgePan("city-vertical-edge-pan", 0.5, 0.998, "y", 1, { edgeName: "bottom" });
 
@@ -1199,6 +1196,23 @@ async function runProfile(name) {
             edgeName: "left",
             stopWithModal: true,
         });
+
+        // Return to the centered city through the visible controls before the
+        // original right-edge pan. Keeping that pan and the frontier approach
+        // on their established path makes the frontier sample comparable with
+        // earlier rounds instead of depending on where the corner checks left
+        // the camera.
+        await page.locator(".zoom-preset[data-zoom-level=\"3\"]").click();
+        await page.locator("#center-realm").click();
+        await parkPointer();
+        await page.waitForTimeout(300);
+        await waitSettled(page);
+        await closeEvents(page);
+        await page.mouse.click(...(await point(0.5, 0.32)));
+        await page.waitForTimeout(200);
+
+        // ── City edge pan on the centered city view: hold the right viewport edge ──
+        await runEdgePan("city-edge-pan", 0.998, 0.5, "x", 1, { edgeName: "right" });
 
         // ── Frontier view at the right world edge using real keyboard pan ──
         let frontierReached = false;
