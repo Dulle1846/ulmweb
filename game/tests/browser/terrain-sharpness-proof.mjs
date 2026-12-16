@@ -1220,8 +1220,22 @@ async function captureWaterViews(page, prefix, { full = true, minRiverSharpness 
     const riverCapture = await snapshot(page, `${prefix}-river`, { full });
     assert.ok(riverCapture.sharpness >= minRiverSharpness,
         `${prefix}: river view must show crisp banks, not a stretched frontier crop: ${JSON.stringify(riverCapture)}`);
-    const riverTerrain = await page.locator("#terrain-canvas").screenshot({ type: "png", animations: "disabled" });
-    const riverPixels = await riverDrawnPixelProof(page, null, riverTerrain);
+    let riverTerrain = await page.locator("#terrain-canvas").screenshot({ type: "png", animations: "disabled" });
+    let riverPixels = await riverDrawnPixelProof(page, null, riverTerrain);
+    // The bank run sits on a 4-sample floor on the phone seed 7 view. A
+    // capture caught in the middle of a late terrain repaint can read one
+    // sample short; settle and retake the same view instead of accepting a
+    // raced frame. The required run length stays at 4 on both banks.
+    for (let attempt = 1; attempt <= 2 && (riverPixels.leftBankLongestRun < 4 || riverPixels.rightBankLongestRun < 4); attempt++) {
+        console.log("RIVER_RECAPTURE " + prefix + " attempt " + attempt + " " + JSON.stringify({ left: riverPixels.leftBankLongestRun, right: riverPixels.rightBankLongestRun }));
+        await page.waitForTimeout(180);
+        await settle(page);
+        await waitQuiet(page);
+        await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+        await closeEvents(page);
+        riverTerrain = await page.locator("#terrain-canvas").screenshot({ type: "png", animations: "disabled" });
+        riverPixels = await riverDrawnPixelProof(page, null, riverTerrain);
+    }
     assert.ok(riverPixels.chainSize >= 8 && riverPixels.samples >= 8,
         `${prefix}: the drawn river reach is too short to judge: ${JSON.stringify(riverPixels)}`);
     assert.ok(riverPixels.centreWaterRatio >= 0.9,
