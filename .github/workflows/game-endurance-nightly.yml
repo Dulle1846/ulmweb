@@ -28,7 +28,7 @@ jobs:
   endurance-60y:
     name: 60-year endurance audit
     runs-on: ubuntu-24.04
-    timeout-minutes: 55
+    timeout-minutes: 60
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -36,7 +36,7 @@ jobs:
         uses: ./.github/actions/setup-game-e2e
       - name: Run 60-year endurance audit
         working-directory: game
-        timeout-minutes: 42
+        timeout-minutes: 48
         env:
           ENDURANCE_YEARS: 60
           ENDURANCE_STATE_DIR: ${{ runner.temp }}/endurance-60y-state

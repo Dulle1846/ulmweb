@@ -347,15 +347,26 @@ try {
 
     const performance = await page.evaluate(async () => {
         const { state } = await import("/js/core/state.js");
-        state.performanceProbe = { frames: [], limit: 240 };
-        state.isPaused = true;
+        const ledger = await import("/js/app/frame-ledger.js");
+        // A paused reading map deliberately renders at 30 Hz. Measure the
+        // shipped 60 Hz live loop with the simulation effectively frozen so the
+        // mountain stays still while every presented frame is sampled.
+        const restore = { isPaused: state.isPaused, gameSpeed: state.gameSpeed, frameLimit: state.frameLimit };
+        state.isPaused = false;
+        state.gameSpeed = 1e-6;
+        state.frameLimit = 60;
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        ledger.beginFrameLedger();
         const startFrames = Number(state.renderedFrames) || 0;
         const started = performance.now();
         await new Promise(resolve => setTimeout(resolve, 1800));
         const elapsed = (performance.now() - started) / 1000;
-        const frames = state.performanceProbe.frames || [];
+        const frames = ledger.frameLedgerRows(ledger.stopFrameLedger());
+        state.isPaused = restore.isPaused;
+        state.gameSpeed = restore.gameSpeed;
+        state.frameLimit = restore.frameLimit;
         const durations = frames.map(frame => frame.drawMs).filter(Number.isFinite);
-        const intervals = frames.map(frame => frame.intervalMs).filter(Number.isFinite);
+        const intervals = frames.map(frame => frame.intervalMs).filter(value => Number.isFinite(value) && value > 0);
         const average = values => values.length
             ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
         const percentile = (values, fraction) => {

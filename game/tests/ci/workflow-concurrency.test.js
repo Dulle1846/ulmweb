@@ -29,3 +29,10 @@ test("deploy workflow serializes production without cancelling checks", async ()
     assert.doesNotMatch(workflow, /cancel-in-progress:\s*true/, "production deploys must never cancel a check");
     assert.match(workflow, /group:\s*kings-cards-pages-production/);
 });
+
+test("deploy workflow skips upload for a superseded commit without cancelling its checks", async () => {
+    const workflow = await readWorkflow("deploy-kings-cards-after-tests.yml");
+    assert.match(workflow, /ALLOW_SUPERSEDED:\s*"1"/, "the head guard must identify a superseded commit");
+    assert.match(workflow, /if:\s*steps\.head\.outputs\.is_current == 'true'/,
+        "deployment steps must run only for the current head");
+});

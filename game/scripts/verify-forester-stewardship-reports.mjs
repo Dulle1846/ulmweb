@@ -35,6 +35,11 @@ for (const seed of EXPECTED_SEEDS) {
     assert.equal(result.final.year, YEARS, `seed ${seed} must end in year ${YEARS}`);
     assert.equal(result.final.status, "Forest is fully grown",
         `seed ${seed} must finish with a fully grown forest`);
+    const capacity = Number(result.initial?.range?.capacity) || 0;
+    const harvestFloor = Math.max(YEARS * 200, Math.round(capacity * 0.4));
+    assert.ok(capacity > 0, `seed ${seed} must report its starting range capacity`);
+    assert.ok(result.harvestedTotal > harvestFloor,
+        `seed ${seed} must harvest more than ${harvestFloor} stock from its ${capacity}-stock range, got ${result.harvestedTotal}`);
     assert.equal(result.pageErrors.length, 0, `seed ${seed} must not raise page errors`);
     assert.equal(report.pageErrors.length, 0, `seed ${seed} report must not contain page errors`);
     assert.equal(result.consoleErrors.length, 0, `seed ${seed} must not raise console errors`);

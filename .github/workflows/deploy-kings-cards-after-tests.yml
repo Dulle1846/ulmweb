@@ -16,8 +16,9 @@ permissions:
 
 concurrency:
   group: kings-cards-pages-production
-  # Keep each commit's check instead of turning an older commit red with a
-  # cancellation. The pipeline is now short enough that queuing is bounded.
+  # Keep each commit's check instead of cancelling an older check. A run whose
+  # commit was superseded while it waited exits cleanly after the head guard
+  # and skips the upload; it does not become a red stale deploy.
   cancel-in-progress: false
 
 jobs:
@@ -106,7 +107,7 @@ jobs:
   matrix-proof:
     name: Require the first-attempt browser gate
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 50
     permissions:
       contents: read
       actions: read
@@ -135,10 +136,10 @@ jobs:
           GITHUB_EVENT_BEFORE: ${{ github.event.before }}
           # A full browser gate on a shared runner now takes up to about 32
           # minutes because the landmark, frontier and pixel-lock proofs wait
-          # for real bakes and slower cores. Let the deploy wait up to 40
+          # for real bakes and slower cores. Let the deploy wait up to 45
           # minutes for that same first-attempt run instead of failing a
           # healthy gate.
-          MATRIX_WAIT_MS: "2400000"
+          MATRIX_WAIT_MS: "2700000"
         run: node game/scripts/wait-for-browser-matrix.mjs
 
   deploy:
@@ -181,14 +182,17 @@ jobs:
           test ! -e "$RUNTIME_DIR/package.json"
 
       - name: Verify this run is the current production head
+        id: head
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_SHA: ${{ github.sha }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           PRODUCTION_BRANCH: ulmweb-branch
+          ALLOW_SUPERSEDED: "1"
         run: node game/scripts/assert-production-head.mjs
 
       - name: Verify Cloudflare Pages credentials
+        if: steps.head.outputs.is_current == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -199,6 +203,7 @@ jobs:
           fi
 
       - name: Make Direct Upload the only Pages deployment path
+        if: steps.head.outputs.is_current == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -206,6 +211,7 @@ jobs:
         run: node game/scripts/enforce-pages-direct-upload.mjs
 
       - name: Write and verify the deployment receipt in the uploaded package
+        if: steps.head.outputs.is_current == 'true'
         env:
           RUNTIME_DIR: ${{ runner.temp }}/kings-and-cards-runtime
           FULL_TEST_SUMMARY: ${{ runner.temp }}/full-test-summary/full-test-summary.json
@@ -231,6 +237,7 @@ jobs:
           node game/scripts/verify-deployment-receipt.mjs "$RUNTIME_DIR/deployment-receipt.json" "$RUNTIME_DIR/version.json"
 
       - name: Deploy tested runtime to Pages
+        if: steps.head.outputs.is_current == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -257,6 +264,7 @@ jobs:
           done
 
       - name: Verify production serves the tested commit and its receipt
+        if: steps.head.outputs.is_current == 'true'
         env:
           GITHUB_SHA: ${{ github.sha }}
           GITHUB_REPOSITORY: ${{ github.repository }}

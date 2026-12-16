@@ -2,8 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { execFile } from "node:child_process";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { dirname, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 
 const GUARD = resolve(dirname(fileURLToPath(import.meta.url)), "../../scripts/assert-production-head.mjs");
 const HEAD = "f9168560973ece5afd2266b2c08e0b71a2dce119";
@@ -68,6 +70,30 @@ test("production head guard rejects a stale deploy before any upload", async () 
     });
 });
 
+test("production head guard skips a superseded deploy when allowed and reports not current", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "kac-head-guard-"));
+    const output = join(directory, "github-output.txt");
+    try {
+        await withGitHubHead(HEAD, async apiUrl => {
+            const result = await runGuard({
+                GITHUB_API_URL: apiUrl,
+                GITHUB_REPOSITORY: "Dulle1846/ulmweb",
+                GITHUB_SHA: STALE,
+                GH_TOKEN: "test-token",
+                GITHUB_TOKEN: "",
+                PRODUCTION_BRANCH: "ulmweb-branch",
+                ALLOW_SUPERSEDED: "1",
+                GITHUB_OUTPUT: output
+            });
+            assert.equal(result.code, 0, result.stderr);
+            assert.match(result.stdout, /was superseded by/);
+            assert.match(await readFile(output, "utf8"), /is_current=false/);
+        });
+    } finally {
+        await rm(directory, { recursive: true, force: true });
+    }
+});
+
 test("production head guard fails closed when the API is unavailable", async () => {
     const result = await runGuard({
         GITHUB_API_URL: "http://127.0.0.1:1",
@@ -75,7 +101,8 @@ test("production head guard fails closed when the API is unavailable", async () 
         GITHUB_SHA: HEAD,
         GH_TOKEN: "test-token",
         GITHUB_TOKEN: "",
-        PRODUCTION_BRANCH: "ulmweb-branch"
+        PRODUCTION_BRANCH: "ulmweb-branch",
+        ALLOW_SUPERSEDED: "1"
     });
     assert.equal(result.code, 1);
     assert.match(result.stderr, /could not verify/);

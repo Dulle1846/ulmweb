@@ -857,17 +857,32 @@ try {
         frame.pixels = await sceneTerrainPixelStats();
         // Steady presented frames after the restored bake is complete. This is
         // the full-strength existing 33 ms budget, measured in the real browser.
-        await page.evaluate(async () => {
+        // A paused map deliberately renders at 30 Hz, so the sample runs the
+        // shipped 60 Hz loop with the simulation effectively frozen; the wood
+        // stays still while the frame ledger records every presented frame.
+        const restore = await page.evaluate(async () => {
             const { state } = await import("./js/core/state.js");
-            state.performanceProbe = { frames: [], limit: 200000, lastPresentedAt: 0, lastRenderedAt: 0 };
+            const ledger = await import("./js/app/frame-ledger.js");
+            const previous = { isPaused: state.isPaused, gameSpeed: state.gameSpeed, frameLimit: state.frameLimit };
+            state.isPaused = false;
+            state.gameSpeed = 1e-6;
+            state.frameLimit = 60;
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            ledger.beginFrameLedger();
+            return previous;
         });
         await page.waitForTimeout(1200);
-        frame.forest = await page.evaluate(async (zoom) => {
+        frame.forest = await page.evaluate(async ({ zoom, restore }) => {
             const { state } = await import("./js/core/state.js");
+            const ledger = await import("./js/app/frame-ledger.js");
             const grid = await import("./js/presentation/rendering/terrain-detail-grid.js");
             const { forestDetailFade } = await import("./js/presentation/rendering/terrain.js");
-            const frames = state.performanceProbe?.frames?.slice() || [];
+            const frames = ledger.frameLedgerRows(ledger.stopFrameLedger());
+            state.isPaused = restore.isPaused;
+            state.gameSpeed = restore.gameSpeed;
+            state.frameLimit = restore.frameLimit;
             const intervals = frames.map(entry => Number(entry.intervalMs) || 0)
+                .filter(value => value > 0)
                 .sort((a, b) => a - b);
             const p95 = intervals.length
                 ? intervals[Math.min(intervals.length - 1, Math.ceil(intervals.length * 0.95) - 1)]
@@ -884,7 +899,7 @@ try {
                 frameP95: p95,
                 sampledFrames: intervals.length,
             };
-        }, zoom);
+        }, { zoom, restore });
         forestFadeShots.push(frame);
     }
     assert.equal(new Set(forestFadeShots.map(frame => frame.hash)).size, forestFadeShots.length,
@@ -1408,7 +1423,21 @@ try {
         { lower: 4, upper: 5, zoom: ZOOM_THRESHOLD_GROUND },
     ];
     const lodProof = [];
+    const frontierEnabledBeforeLod = await page.evaluate(async () => {
+        const { state } = await import("./js/core/state.js");
+        return state.frontier ? state.frontier.enabled : null;
+    });
     for (const boundary of lodBoundaries) {
+        // The endless frontier clamps the live camera to 0.18, above the 0.14
+        // district boundary. The 1→2 handoff is still shared painter code (and
+        // legacy realms still reach it), so lift only that zoom clamp for this
+        // boundary and keep the real renderer and pixel proof unchanged.
+        if (frontierEnabledBeforeLod !== null) {
+            await page.evaluate(async ({ enabled }) => {
+                const { state } = await import("./js/core/state.js");
+                state.frontier.enabled = enabled;
+            }, { enabled: boundary.lower === 1 ? false : frontierEnabledBeforeLod });
+        }
         const start = boundary.zoom * 0.94;
         const end = boundary.zoom * 1.06;
         const samples = [];

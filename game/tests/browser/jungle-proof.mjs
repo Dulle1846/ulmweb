@@ -324,11 +324,11 @@ async function measureInPage({ day, seasonIndex, tile, kind, durationMs = 2200, 
         } catch { /* longtask is a diagnostic, not a prerequisite */ }
 
         const probe = {
-            frames: [], limit: 1000,
-            lastPresentedAt: performance.now(), lastRenderedAt: 0,
             jungle: { understoryCalls: 0, understoryDirectCalls: 0, understoryTropicalCalls: 0, understoryMs: 0, understoryMaxMs: 0 },
         };
         state.performanceProbe = probe;
+        const ledger = await import("/js/app/frame-ledger.js");
+        ledger.beginFrameLedger();
         // A fixed camera normally keeps the baked detail layer cached, which
         // means the understory pass runs only on the cold rebuild. This option
         // makes that rebuild visible in a dedicated sample instead of letting
@@ -360,7 +360,7 @@ async function measureInPage({ day, seasonIndex, tile, kind, durationMs = 2200, 
         observer?.disconnect();
         const wallMs = performance.now() - wallStart;
         const renderedEnd = Number(state.renderedFrames) || 0;
-        const frames = probe.frames.slice();
+        const frames = ledger.frameLedgerRows(ledger.stopFrameLedger());
         const jungle = probe.jungle ? {
             understoryCalls: Number(probe.jungle.understoryCalls) || 0,
             understoryDirectCalls: Number(probe.jungle.understoryDirectCalls) || 0,

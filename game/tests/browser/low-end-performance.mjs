@@ -762,9 +762,6 @@ async function setLiveSettings() {
         state.gameSpeed = gameSpeed;
         state.isPaused = false;
         state.showFps = false;
-        state.performanceProbe = {
-            frames: [], limit: 200000, lastPresentedAt: 0, lastRenderedAt: 0
-        };
     }, { frameLimit: FRAME_LIMIT, gameSpeed: GAME_SPEED });
 }
 
@@ -1036,11 +1033,8 @@ async function samplePhase(name, durationMs, action = null) {
             globalThis.__KAC_DEEP.fauna.length = 0;
             globalThis.__KAC_DEEP.fields.length = 0;
         }
-        if (state.performanceProbe) {
-            state.performanceProbe.frames.length = 0;
-            state.performanceProbe.lastPresentedAt = 0;
-            state.performanceProbe.lastRenderedAt = 0;
-        }
+        const ledger = await import("./js/app/frame-ledger.js");
+        ledger.beginFrameLedger();
         perf.phaseStarted = performance.now();
     });
     if (action) await action();
@@ -1049,6 +1043,8 @@ async function samplePhase(name, durationMs, action = null) {
     if (traceSession) await stopPanelTrace(traceSession, tracePath);
     const payload = await page.evaluate(async () => {
         const { state } = await import("./js/core/state.js");
+        const ledger = await import("./js/app/frame-ledger.js");
+        const probeFrames = ledger.frameLedgerRows(ledger.stopFrameLedger());
         const perf = window.__KAC_PERF;
         const phaseStarted = Number(perf.phaseStarted) || 0;
         return {
@@ -1059,7 +1055,7 @@ async function samplePhase(name, durationMs, action = null) {
             logisticsMs: perf.logisticsMs.slice(),
             workMs: perf.workMs.slice(),
             draws: perf.draws.slice(),
-            probeFrames: state.performanceProbe?.frames?.slice() || [],
+            probeFrames,
             phaseStarted,
             longTasks: perf.longTasks.filter(entry => entry.startTime >= phaseStarted),
             seasons: perf.seasons.filter(entry => entry.at >= phaseStarted),

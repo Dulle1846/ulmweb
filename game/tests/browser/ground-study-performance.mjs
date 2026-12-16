@@ -238,7 +238,8 @@ try {
             state.camera.y = focusY * CELL * zoom - state.canvas.height / 2;
             state.terrainCacheRevision = (Number(state.terrainCacheRevision) || 0) + 1;
             clampCamera();
-            state.performanceProbe = { frames: [], limit: 200000, lastPresentedAt: 0, lastRenderedAt: 0 };
+            const ledger = await import("./js/app/frame-ledger.js");
+            ledger.beginFrameLedger();
             return {
                 misses: Number(state.terrainCacheMisses) || 0,
                 groundMisses: Number(state.terrainGroundCacheMisses) || 0,
@@ -260,7 +261,8 @@ try {
 
         const build = await page.evaluate(async ({ before, zoom }) => {
             const { state } = await import("./js/core/state.js");
-            const frames = state.performanceProbe?.frames?.slice() || [];
+            const ledger = await import("./js/app/frame-ledger.js");
+            const frames = ledger.frameLedgerRows(ledger.stopFrameLedger());
             const buildFrames = frames.filter(frame => frame.terrainBuildMs > 0);
             const values = key => buildFrames.map(frame => Number(frame[key]) || 0);
             const max = list => list.length ? Math.max(...list) : 0;
@@ -297,19 +299,35 @@ try {
         }, { before, zoom });
 
         // The steady sample starts after the staged raster is complete and the
-        // camera is static. This is exactly the inspection frame the player
-        // holds while reading the insects and animals.
-        await page.evaluate(async ({ day }) => {
+        // camera is static. This is the inspection frame the player holds while
+        // reading the insects and animals. The paused map deliberately renders
+        // at 30 Hz, so sample the shipped 60 Hz loop with simulation paused at
+        // its current tick (tiny game speed, zero ticks advance).
+        const steadyStart = await page.evaluate(async ({ day }) => {
             const { state } = await import("./js/core/state.js");
-            state.isPaused = true;
+            const ledger = await import("./js/app/frame-ledger.js");
+            const restore = { isPaused: state.isPaused, gameSpeed: state.gameSpeed, frameLimit: state.frameLimit };
             state.dayOfYear = day;
-            state.performanceProbe = { frames: [], limit: 200000, lastPresentedAt: 0, lastRenderedAt: 0 };
+            state.isPaused = false;
+            state.gameSpeed = 1e-6;
+            state.frameLimit = 60;
+            state.tickAccumulator = 0;
+            const startTick = Number(state.tick) || 0;
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            ledger.beginFrameLedger();
+            return { startTick, restore };
         }, { day });
         await page.waitForTimeout(sampleMs);
-        const steady = await page.evaluate(async () => {
+        const steady = await page.evaluate(async ({ startTick, restore }) => {
             const { state } = await import("./js/core/state.js");
+            const ledger = await import("./js/app/frame-ledger.js");
+            const frames = ledger.frameLedgerRows(ledger.stopFrameLedger());
+            state.isPaused = restore.isPaused;
+            state.gameSpeed = restore.gameSpeed;
+            state.frameLimit = restore.frameLimit;
             return {
-                frames: state.performanceProbe?.frames?.slice() || [],
+                frames,
+                startTick,
                 cacheMisses: Number(state.terrainCacheMisses) || 0,
                 groundCacheMisses: Number(state.terrainGroundCacheMisses) || 0,
                 groundCacheHits: Number(state.terrainGroundCacheHits) || 0,
@@ -325,7 +343,7 @@ try {
                 renderScale: state.renderScale,
                 canvas: { width: state.canvas.width, height: state.canvas.height },
             };
-        });
+        }, steadyStart);
         const frames = steady.frames;
         // A headless software-composited browser occasionally stops presenting
         // for a frame or two while the host schedules another process. Keep
@@ -362,6 +380,7 @@ try {
             terrainBuildMs: summarize(frames, "terrainBuildMs"),
             rebuild: build,
             steady: {
+                tickStable: frames.length > 0 && frames.every(frame => Number(frame.tick) === steady.startTick),
                 cacheMisses: steady.cacheMisses,
                 groundCacheMisses: steady.groundCacheMisses,
                 groundCacheHits: steady.groundCacheHits,
@@ -375,12 +394,13 @@ try {
                 frameErrors: steady.frameErrors,
             },
             checks: {
+                sampledFrames: frames.filter(frame => Number(frame.intervalMs) > 0).length >= 20,
                 closeDetailActive: build.closeDetailTiles > 0 && build.closeInsectTiles > 0,
                 faunaDrawn: build.closeFaunaTiles > 0 && build.faunaDrawnTiles > 0,
                 boundedToVisibleTiles: build.detailTiles <= build.visibleTiles
                     && build.closeDetailTiles <= build.visibleTiles
                     && build.treeDraws <= build.visibleTiles * 3,
-                offTick: summarize(frames, "simMs").max === 0,
+                offTick: frames.length > 0 && frames.every(frame => Number(frame.tick) === steady.startTick),
                 buildSliced: build.buildSliceMs.max <= BUDGET.maxBuildSliceMs,
                 noCacheChurn: steady.cacheMisses === build.cacheMisses,
                 staticGroundCached: steady.groundCacheHits > 0 && steady.groundCacheMisses === build.groundCacheMisses,

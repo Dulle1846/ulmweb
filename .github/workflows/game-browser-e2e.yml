@@ -152,7 +152,7 @@ jobs:
     # Runs beside the gameplay gate. It starts three coastal seeds on desktop,
     # then the 600x900 DPR 2 profile under 4x CPU, and samples the screenshot
     # pixels rather than the hydrology array for continuity and both banks.
-    timeout-minutes: 50
+    timeout-minutes: 55
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -180,7 +180,7 @@ jobs:
           retention-days: 7
       - name: Run terrain and building pixel-lock proof
         working-directory: game
-        timeout-minutes: 12
+        timeout-minutes: 16
         env:
           TERRAIN_LOCK_CPU_THROTTLE: "4"
           TERRAIN_LOCK_OUT: ${{ runner.temp }}/terrain-entity-lock

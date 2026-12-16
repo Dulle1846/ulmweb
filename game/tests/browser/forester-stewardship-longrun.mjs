@@ -678,7 +678,12 @@ async function runSeed(seed, seedIndex) {
         `seed ${seed}: every recovered frame must be marker-free`);
     assert.ok(final.visualRevision > initialSample.visualRevision,
         `seed ${seed}: the ten-year run must advance the forest visual revision`);
-    assert.ok(harvestedTotal > 4000, `seed ${seed}: the audit harvested only ${harvestedTotal} stock`);
+    // Harvest volume scales with the selected woodland range. Keep the audit
+    // strict relative to that real capacity instead of one absolute number
+    // that a smaller valid range can never reach.
+    const harvestFloor = Math.max(YEARS * 200, Math.round(setup.rangeStart.capacity * 0.4));
+    assert.ok(harvestedTotal > harvestFloor,
+        `seed ${seed}: the audit harvested only ${harvestedTotal} stock from a ${setup.rangeStart.capacity}-stock range (minimum ${harvestFloor})`);
     assert.ok(!rows.some(row => row.status.includes("depleted")));
     const harvests = rows.map(row => row.harvested ?? (row.cutStockRemoved + row.seasonHarvested));
     assert.ok(Math.max(...harvests) - Math.min(...harvests) > 100,
