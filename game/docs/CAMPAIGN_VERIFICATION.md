@@ -1270,8 +1270,13 @@ mirror run `49716804071`; both hosts served `77cadc6f` before this final
 evidence commit. The audit record stays at source commit `d05e54d4`, source
 hash `0be8535bc0a967124acab438eb169a218dde648b4e36b46f32432c9d1392be22`,
 **1886/1886** implemented and **0** open across **53** sections. Local unit
-suite on the audited tree passed **2144/2144**. The final evidence commit adds
-this section, the five capture directories and the refreshed summary. One
-proof gap remains unchanged: on the phone profile the zoom-in preset and
+suite on the audited tree passed **2144/2144**. The evidence commit adds this
+section, the five capture directories and the refreshed summary. A follow-up
+test-only commit accepts only up to **0.5 CSS px** of camera x/y centering
+rounding during the checkpoint save/load roundtrip, because the paused
+rest-sharp scale change rounds the canvas backing height to whole pixels on an
+odd stage height; zoom, entities, resources, simulation fields and all other
+save fields still compare exactly. The following audit commit records that
+test-only change. One proof gap remains unchanged: on the phone profile the zoom-in preset and
 following interior drags have no building mask, so building relative drift is
 not reported there; terrain alignment and the same-tier wide pan still run. 
