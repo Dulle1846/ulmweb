@@ -865,7 +865,21 @@ try {
         const restore = await page.evaluate(async () => {
             const { state } = await import("./js/core/state.js");
             const ledger = await import("./js/app/frame-ledger.js");
-            const previous = { isPaused: state.isPaused, gameSpeed: state.gameSpeed, frameLimit: state.frameLimit };
+            const previous = {
+                isPaused: state.isPaused,
+                gameSpeed: state.gameSpeed,
+                frameLimit: state.frameLimit,
+                frontierSurveyX: state.frontierSurveyX,
+                frontierSurveyY: state.frontierSurveyY,
+            };
+            // Hold the frontier survey at the current camera so the live
+            // 60 Hz sample measures the shipped draw loop without revealing
+            // or baking new frontier chunks during the sample.
+            const cellPx = 48 * (Number(state.zoom) || 1);
+            if (state.canvas && cellPx > 0) {
+                state.frontierSurveyX = (Number(state.camera?.x) + state.canvas.width / 2) / cellPx;
+                state.frontierSurveyY = (Number(state.camera?.y) + state.canvas.height / 2) / cellPx;
+            }
             state.isPaused = false;
             state.gameSpeed = 1e-6;
             state.frameLimit = 60;
@@ -883,6 +897,11 @@ try {
             state.isPaused = restore.isPaused;
             state.gameSpeed = restore.gameSpeed;
             state.frameLimit = restore.frameLimit;
+            state.frontierSurveyX = restore.frontierSurveyX;
+            state.frontierSurveyY = restore.frontierSurveyY;
+            if (state.frameFaulted) {
+                throw new Error("Optical forest sample faulted at zoom " + zoom + ": " + (state.frameErrorCount || 0));
+            }
             const intervals = frames.map(entry => Number(entry.intervalMs) || 0)
                 .filter(value => value > 0)
                 .sort((a, b) => a - b);
@@ -905,7 +924,11 @@ try {
         forestFadeShots.push(frame);
     }
     assert.equal(new Set(forestFadeShots.map(frame => frame.hash)).size, forestFadeShots.length,
-        "every forest-fade frame must be visually distinct");
+        "every forest-fade frame must be visually distinct: "
+        + JSON.stringify({
+            hashes: forestFadeShots.map(frame => [frame.zoom, frame.hash]),
+            diagnostics,
+        }));
     const meanByZoom = forestFadeShots.map(frame => frame.pixels.mean);
     for (let index = 1; index < meanByZoom.length; index++) {
         // The ramp into the restored band is continuous. The band itself is
