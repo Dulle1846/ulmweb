@@ -104,3 +104,17 @@ test("field-medicine state survives a save-style normalization round-trip", () =
     assert.equal(restored.history[0].fieldMedicine, 13.5);
     assert.equal(restored.history[0].fieldTreated, 2);
 });
+
+test("health history keeps the annual audit waste shape across save normalization", () => {
+    const audit = {
+        year: 4, population: 3, sanitation: 40, waste: 17, sick: 1, healers: 2,
+        medicineStock: 4, medicinePrice: 2.3, fieldMedicine: 3.5, fieldTreated: 2,
+        outbreak: "none"
+    };
+    const saved = normalizeHealthState({history: [audit]});
+    assert.deepEqual(saved.history[0], audit);
+    const restored = normalizeHealthState(JSON.parse(JSON.stringify(saved)));
+    assert.deepEqual(restored.history[0], audit);
+    assert.equal("cases" in restored.history[0], false,
+        "save normalization must not add a cases field that the annual audit never writes");
+});

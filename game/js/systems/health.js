@@ -107,14 +107,14 @@ export function normalizeHealthState(value = {}) {
             year: clamp(entry.year, 1, 1000000),
             population: round(entry.population),
             sanitation: clamp(entry.sanitation, 0, 100),
+            waste: clamp(entry.waste ?? 0, 0, 100),
             sick: round(entry.sick),
-            cases: round(entry.cases),
-            outbreak: String(entry.outbreak || "none").slice(0, 48),
             healers: round(entry.healers),
             medicineStock: round(entry.medicineStock),
             medicinePrice: clamp(entry.medicinePrice, 0.5, 50),
             fieldMedicine: clamp(entry.fieldMedicine ?? 0, 0, FIELD_MEDICINE_LIMIT),
-            fieldTreated: round(entry.fieldTreated)
+            fieldTreated: round(entry.fieldTreated),
+            outbreak: String(entry.outbreak || "none").slice(0, 48)
         }));
     const byOccupation = {};
     if (mortality.byOccupation && typeof mortality.byOccupation === "object" && !Array.isArray(mortality.byOccupation)) {
