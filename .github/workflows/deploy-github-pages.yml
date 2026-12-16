@@ -28,18 +28,60 @@ jobs:
     if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      current: ${{ steps.freshness.outputs.current }}
     steps:
+      - name: Check whether production still serves this workflow run commit
+        id: freshness
+        env:
+          RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          marker="$(mktemp)"
+          trap 'rm -f "$marker"' EXIT
+          decision=""
+          for attempt in $(seq 1 12); do
+            status=0
+            if curl --fail --silent --show-error --location --max-time 20 \
+              "https://kings-and-cards.pages.dev/version.json?t=$(date +%s)-$attempt" -o "$marker"; then
+              node -e '
+                const fs = require("node:fs");
+                const marker = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+                if (!/^[0-9a-f]{40}$/i.test(String(marker.commit || ""))) process.exit(2);
+                process.exit(marker.commit === process.env.RELEASE_SHA ? 0 : 1);
+              ' "$marker" || status=$?
+            else
+              status=2
+            fi
+            if [ "$status" -eq 0 ]; then decision="current"; break; fi
+            if [ "$status" -eq 1 ]; then decision="superseded"; break; fi
+            sleep 5
+          done
+          if [ -z "$decision" ]; then
+            echo "::error::Production version marker was not readable; refusing to build the GitHub Pages mirror."
+            exit 1
+          fi
+          if [ "$decision" = "current" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+            echo "Production serves workflow run commit $RELEASE_SHA."
+          else
+            echo "current=false" >> "$GITHUB_OUTPUT"
+            echo "Production no longer serves workflow run commit $RELEASE_SHA; skipping the mirror for this superseded deploy run."
+          fi
+
       - name: Check out the certified runtime commit
+        if: steps.freshness.outputs.current == 'true'
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
 
       - name: Set up Node.js
+        if: steps.freshness.outputs.current == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
       - name: Download the canonical full-suite summary
+        if: steps.freshness.outputs.current == 'true'
         uses: actions/download-artifact@v4
         with:
           name: kings-and-cards-full-test-summary
@@ -48,6 +90,7 @@ jobs:
           path: ${{ runner.temp }}/full-test-summary
 
       - name: Download the canonical runtime package
+        if: steps.freshness.outputs.current == 'true'
         uses: actions/download-artifact@v4
         with:
           name: kings-and-cards-runtime
@@ -56,6 +99,7 @@ jobs:
           path: game/artifacts/kings-and-cards-deploy/public
 
       - name: Verify the downloaded runtime marker
+        if: steps.freshness.outputs.current == 'true'
         working-directory: game
         env:
           RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
@@ -84,6 +128,7 @@ jobs:
           '
 
       - name: Copy the canonical deployment record into the mirror
+        if: steps.freshness.outputs.current == 'true'
         working-directory: game
         env:
           EXPECTED_COMMIT: ${{ github.event.workflow_run.head_sha }}
@@ -97,6 +142,7 @@ jobs:
         run: node scripts/sync-deployment-record.mjs
 
       - name: Upload GitHub Pages artifact
+        if: steps.freshness.outputs.current == 'true'
         uses: actions/upload-pages-artifact@v3
         with:
           path: game/artifacts/kings-and-cards-deploy/public
@@ -104,7 +150,7 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     needs: build
-    if: github.event.workflow_run.conclusion == 'success'
+    if: github.event.workflow_run.conclusion == 'success' && needs.build.outputs.current == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:

@@ -36,3 +36,12 @@ test("deploy workflow skips upload for a superseded commit without cancelling it
     assert.match(workflow, /if:\s*steps\.head\.outputs\.is_current == 'true'/,
         "deployment steps must run only for the current head");
 });
+
+test("GitHub Pages mirror skips a superseded deploy run before building", async () => {
+    const workflow = await readWorkflow("deploy-github-pages.yml");
+    assert.match(workflow, /id:\s*freshness/, "the mirror must compare production with the deploy run commit");
+    assert.match(workflow, /steps\.freshness\.outputs\.current == 'true'/,
+        "mirror build steps must wait for the freshness decision");
+    assert.match(workflow, /needs\.build\.outputs\.current == 'true'/,
+        "the Pages deployment must wait for the freshness decision");
+});
