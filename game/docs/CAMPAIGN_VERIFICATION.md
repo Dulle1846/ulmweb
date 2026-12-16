@@ -1401,8 +1401,9 @@ shipped game code changed after the health-history runtime fix in `d165b3e4`.
 
 `game/scripts/verify-evidence-index.mjs` now validates `liveTerrainLock`:
 artifact paths, full commit equality with repo HEAD (the capture commit may
-only be an ancestor whose descendant changes evidence, docs or this gate and
-its negative-fixture test, never runtime code), exact frozen thresholds and
+only be an ancestor whose descendant changes evidence, docs, this gate, its
+negative-fixture test or the deploy workflow's evidence-ancestry fetch step,
+never runtime code), exact frozen thresholds and
 measurement rule, 54 pairs and 14 edge-pan cases per host, desktop/phone
 profile settings, zero failures and page errors, recomputed per-pair
 acceptance and maxima, real non-skipped phone building numbers, stability
@@ -1489,7 +1490,9 @@ Deploy Kings & Cards after green tests run `49768337640` and GitHub Pages
 mirror run `49773011838` all passed on `1ec70be2`; both hosts served
 `1ec70be2` when the live lock runs started and finished. The captures ran on
 `1ec70be2`; this evidence commit adds only the captures, this section, the
-summary metadata tidy, the stricter gate and its tests, and changes no shipped
-runtime code, so its runtime tree is identical to the capture commit both
-hosts served. After its deployment, both hosts must report `/version.json`
+summary metadata tidy, the stricter gate and its tests, and the deploy
+workflow step that fetches the measured capture commit with a blobless shallow
+fetch so the ancestry guard can verify it in CI. It changes no shipped runtime
+code, so its runtime tree is identical to the capture commit both hosts
+served. After this evidence commit deploys, both hosts report `/version.json`
 commit equal to this evidence commit, which is the repository HEAD.

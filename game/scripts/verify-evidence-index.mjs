@@ -336,13 +336,15 @@ function validateCaptureMatchesHead(commit) {
     // Live captures run on the commit both hosts serve. The evidence commit
     // that stores those files and the gate that validates them cannot contain
     // their own hash, so allow only a descendant that changes evidence, docs,
-    // this gate script or its negative-fixture test. No shipped runtime code
-    // can differ between the capture commit and repo HEAD.
+    // this gate script, its negative-fixture test or the deploy workflow step
+    // that fetches the measured commit in a shallow checkout. No shipped
+    // runtime code can differ between the capture commit and repo HEAD.
     const allowed = [
         /^artifacts\/player-session-final\//,
         /^game\/docs\//,
         /^game\/scripts\/verify-evidence-index\.mjs$/,
         /^game\/tests\/release\/evidence-index\.test\.js$/,
+        /^\.github\/workflows\/deploy-kings-cards-after-tests\.yml$/,
     ];
     for (const file of changed) {
         if (!allowed.some(pattern => pattern.test(file))) {

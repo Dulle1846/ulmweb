@@ -34,6 +34,13 @@ jobs:
         with:
           node-version: 22
 
+      - name: Fetch measured live-capture commit for evidence ancestry
+        working-directory: game
+        run: |
+          commit=$(node -e 'const fs = require("node:fs"); const summary = JSON.parse(fs.readFileSync("../artifacts/player-session-final/summary.json", "utf8")); process.stdout.write(String(summary.liveTerrainLock.measuredHostCommit || ""));')
+          test "${#commit}" -eq 40
+          git -C .. fetch --no-tags --depth=1 --filter=blob:none origin "$commit"
+
       - name: Run full game tests
         working-directory: game
         run: |
