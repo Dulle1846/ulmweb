@@ -108,6 +108,32 @@ function passable(profile) {
 // wall, rock and snow are costly, the tribe's remembered country is cheap, a
 // roof is not a camp, and the edges of two habitats are the best foraging.
 // The rule is shared by the simulation and its route audit.
+function createBuildingLookup() {
+    const rects = [];
+    for (const entity of state.entities || []) {
+        if (!entity || entity.dead) continue;
+        let building = false;
+        try { building = typeof entity.isBuilding === "function" && entity.isBuilding(); } catch { building = false; }
+        if (!building) continue;
+        const base = BUILDING_SIZE[entity.type] || { w: 1, h: 1 };
+        const scale = Math.max(0.25, Math.min(6, Number(entity.footprintScale) || 1));
+        const halfW = base.w * scale / 2, halfH = base.h * scale / 2;
+        const centerX = Number(entity.x) + 0.5, centerY = Number(entity.y) + 0.5;
+        rects.push({ x0: centerX - halfW, x1: centerX + halfW, y0: centerY - halfH, y1: centerY + halfH });
+    }
+    // One synchronous route plan reads the same entity list many times. Cache
+    // its building footprints so every candidate check is a handful of float
+    // comparisons instead of a full entity scan with isBuilding() calls.
+    return (x, y) => {
+        const px = x + 0.5, py = y + 0.5;
+        for (let index = 0; index < rects.length; index++) {
+            const rect = rects[index];
+            if (px >= rect.x0 && px < rect.x1 && py >= rect.y0 && py < rect.y1) return true;
+        }
+        return false;
+    };
+}
+
 function buildingAtTile(x, y) {
     for (const entity of state.entities || []) {
         if (!entity || entity.dead) continue;
@@ -142,9 +168,9 @@ export function goblinHabitatScore(x, y, tribe = GOBLIN_TRIBES[0]) {
 // The route planner layers two settlement facts over the ecological score: a
 // roof is not a camp, and a tribe remembers a battlefield. `goblinHabitatScore`
 // stays a pure terrain reading for tests and other callers.
-export function goblinRouteScore(x, y, tribe = GOBLIN_TRIBES[0]) {
+export function goblinRouteScore(x, y, tribe = GOBLIN_TRIBES[0], buildingCheck = buildingAtTile) {
     let score = goblinHabitatScore(x, y, tribe);
-    if (buildingAtTile(x, y)) score -= 22;
+    if (buildingCheck(x, y)) score -= 22;
     for (const scar of state.goblinTide?.scars || []) {
         if (scar.tribeId !== tribe.id) continue;
         const age = Number(scar.age);
@@ -270,7 +296,7 @@ function createRouteContext(tribe, avoid = null, ignoreBattle = false) {
             }
         }
     }
-    return { w, h, total, isDry, open, blocked, indexOf };
+    return { w, h, total, isDry, open, blocked, indexOf, dry, resolution, heightMap, pixW, pixH, threshold: sea + 0.004 };
 }
 
 // A straight leg is safe only when every half-tile sample is dry land and
@@ -315,31 +341,38 @@ function fordAtRoute(x, y, context = null) {
 // A bounded land path. A* with a Manhattan heuristic visits the corridor, not
 // the whole map, so a seasonal spawn or a guide click does not spend tens of
 // milliseconds on a large realm. The heuristic is admissible for four-neighbour
-// movement, so the path stays shortest among the allowed tiles.
-function landPath(start, end, context) {
-    const { w, h, total, open, indexOf } = context;
-    const startIndex = indexOf(start.x, start.y);
-    const endIndex = indexOf(end.x, end.y);
-    if (startIndex === endIndex) return [start];
+// movement, so the path stays shortest among the allowed tiles. The search is
+// resumable so the day-64 seed can advance across frames without changing one
+// heap operation or path tie-break.
+const ROUTE_DX = [1, -1, 0, 0];
+const ROUTE_DY = [0, 0, 1, -1];
+const LAND_PATH_POPS_PER_STEP = 128;
+
+function createLandPathSearch(start, end, context, startIndex, endIndex) {
+    const { w, h, total, blocked, dry, resolution, heightMap, pixW, pixH, threshold } = context;
     // The endpoints are always legal even when a roof or old scar touches them.
-    context.blocked[startIndex] = 0;
-    context.blocked[endIndex] = 0;
+    blocked[startIndex] = 0;
+    blocked[endIndex] = 0;
     const cameFrom = new Int32Array(total).fill(-2);
     const gScore = new Int32Array(total).fill(0x7fffffff);
+    // Cache each heap entry's f score when it is pushed. The heap compares the
+    // same g + Manhattan value as before, but without recomputing index modulo
+    // and division at every bubble step.
+    const fScore = new Int32Array(total);
     const heap = new Int32Array(Math.min(total * 4, 140000));
     let heapSize = 0;
     const endX = endIndex % w;
     const endY = Math.floor(endIndex / w);
-    const heuristic = index => Math.abs(index % w - endX) + Math.abs(Math.floor(index / w) - endY);
-    const push = (index, score) => {
+    const push = (index, score, estimate) => {
         if (heapSize >= heap.length) return false;
+        fScore[index] = score + estimate;
+        const f = fScore[index];
         let at = heapSize++;
         heap[at] = index;
-        const f = score + heuristic(index);
         while (at > 0) {
             const parent = (at - 1) >> 1;
             const parentIndex = heap[parent];
-            const parentF = gScore[parentIndex] + heuristic(parentIndex);
+            const parentF = fScore[parentIndex];
             if (parentF < f || (parentF === f && parentIndex <= index)) break;
             heap[at] = parentIndex;
             at = parent;
@@ -358,12 +391,12 @@ function landPath(start, end, context) {
                 const right = left + 1;
                 let child = left;
                 if (right < heapSize) {
-                    const leftF = gScore[heap[left]] + heuristic(heap[left]);
-                    const rightF = gScore[heap[right]] + heuristic(heap[right]);
+                    const leftF = fScore[heap[left]];
+                    const rightF = fScore[heap[right]];
                     if (rightF < leftF || (rightF === leftF && heap[right] < heap[left])) child = right;
                 }
-                const childF = gScore[heap[child]] + heuristic(heap[child]);
-                const lastF = gScore[last] + heuristic(last);
+                const childF = fScore[heap[child]];
+                const lastF = fScore[last];
                 if (lastF < childF || (lastF === childF && last <= heap[child])) break;
                 heap[at] = heap[child];
                 at = child;
@@ -375,39 +408,79 @@ function landPath(start, end, context) {
     const closed = new Uint8Array(total);
     gScore[startIndex] = 0;
     cameFrom[startIndex] = -1;
-    push(startIndex, 0);
-    const moves = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    push(startIndex, 0, Math.abs(startIndex % w - endX) + Math.abs(Math.floor(startIndex / w) - endY));
     let visited = 0;
-    while (heapSize > 0 && visited < total) {
-        const index = pop();
-        if (closed[index]) continue;
-        closed[index] = 1;
-        visited += 1;
-        if (index === endIndex) break;
-        const x = index % w;
-        const y = Math.floor(index / w);
-        for (const [dx, dy] of moves) {
-            const nx = x + dx;
-            const ny = y + dy;
-            if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-            const next = ny * w + nx;
-            if (closed[next]) continue;
-            if (!open(nx, ny) && next !== endIndex) continue;
-            const tentative = gScore[index] + 1;
-            if (tentative >= gScore[next]) continue;
-            gScore[next] = tentative;
-            cameFrom[next] = index;
-            if (!push(next, tentative)) return null;
-        }
+    let finished = false;
+    let outcome = null;
+    const finish = result => {
+        finished = true;
+        outcome = result;
+        return { done: true, path: result };
+    };
+    return {
+        step(maxPops = Infinity) {
+            if (finished) return { done: true, path: outcome };
+            let pops = 0;
+            while (heapSize > 0 && visited < total) {
+                if (pops >= maxPops) return { done: false };
+                pops += 1;
+                const index = pop();
+                if (closed[index]) continue;
+                closed[index] = 1;
+                visited += 1;
+                if (index === endIndex) break;
+                const x = index % w;
+                const y = (index - x) / w;
+                const tentative = gScore[index] + 1;
+                for (let dir = 0; dir < 4; dir++) {
+                    const nx = x + ROUTE_DX[dir];
+                    const ny = y + ROUTE_DY[dir];
+                    if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+                    const next = ny * w + nx;
+                    if (closed[next]) continue;
+                    if (next !== endIndex) {
+                        const dryValue = dry[next];
+                        let passable;
+                        if (dryValue) {
+                            passable = dryValue === 1;
+                        } else {
+                            const px = Math.floor((nx + 0.5) * resolution);
+                            const py = Math.floor((ny + 0.5) * resolution);
+                            const value = px >= 0 && py >= 0 && px < pixW && py < pixH ? heightMap[py * pixW + px] : 0;
+                            passable = value > threshold;
+                            dry[next] = passable ? 1 : 2;
+                        }
+                        if (!passable || blocked[next]) continue;
+                    }
+                    if (tentative >= gScore[next]) continue;
+                    gScore[next] = tentative;
+                    cameFrom[next] = index;
+                    if (!push(next, tentative, Math.abs(nx - endX) + Math.abs(ny - endY))) return finish(null);
+                }
+            }
+            if (cameFrom[endIndex] === -2) return finish(null);
+            const path = [];
+            for (let index = endIndex; index !== -1; index = cameFrom[index]) {
+                path.push({ x: index % w, y: Math.floor(index / w) });
+                if (path.length > total) return finish(null);
+            }
+            path.reverse();
+            return finish(path);
+        },
+    };
+}
+
+function* landPathSteps(start, end, context) {
+    const startIndex = context.indexOf(start.x, start.y);
+    const endIndex = context.indexOf(end.x, end.y);
+    if (startIndex === endIndex) return [start];
+    const search = createLandPathSearch(start, end, context, startIndex, endIndex);
+    yield;
+    for (;;) {
+        const step = search.step(LAND_PATH_POPS_PER_STEP);
+        if (step.done) return step.path;
+        yield;
     }
-    if (cameFrom[endIndex] === -2) return null;
-    const path = [];
-    for (let index = endIndex; index !== -1; index = cameFrom[index]) {
-        path.push({ x: index % w, y: Math.floor(index / w) });
-        if (path.length > total) return null;
-    }
-    path.reverse();
-    return path;
 }
 
 function directLineRoute(start, end, context) {
@@ -428,19 +501,21 @@ function directLineRoute(start, end, context) {
     return route.slice(0, MAX_WAYPOINTS);
 }
 
-function buildLandRoute(start, end, tribe, { avoid = null } = {}) {
+function* buildLandRouteSteps(start, end, tribe, { avoid = null } = {}) {
     const hard = createRouteContext(tribe, avoid);
+    yield;
     const direct = directLineRoute(start, end, hard);
     if (direct) return direct;
     let context = hard;
-    let path = landPath(start, end, context);
+    let path = yield* landPathSteps(start, end, context);
     if (!path) {
         // If a remembered battlefield closes every road, relax only that one
         // constraint. Water, roofs and the guided capital remain hard; a band
         // never chords through a settlement just because a scar boxed it in.
         // This fallback is a fresh first-attempt route, never a visual shortcut.
         context = createRouteContext(tribe, avoid, true);
-        path = landPath(start, end, context);
+        yield;
+        path = yield* landPathSteps(start, end, context);
     }
     if (!path || !path.length) return [];
     const route = [{ x: start.x, y: start.y, kind: "start" }];
@@ -452,6 +527,7 @@ function buildLandRoute(start, end, tribe, { avoid = null } = {}) {
     for (let index = stride; index < path.length - 1 && route.length <= maxBends; index += stride) {
         let pick = -1;
         for (let candidate = index; candidate > anchor; candidate--) {
+            yield;
             if (routeSegmentClear(path[anchor], path[candidate], context)) {
                 pick = candidate;
                 break;
@@ -463,6 +539,7 @@ function buildLandRoute(start, end, tribe, { avoid = null } = {}) {
         anchor = pick;
     }
     if (anchor < path.length - 1) {
+        yield;
         if (!routeSegmentClear(path[anchor], last, context)) {
             const bridge = path[path.length - 2];
             route.push({ x: bridge.x, y: bridge.y, kind: fordAtRoute(bridge.x, bridge.y, context) ? "ford" : "march" });
@@ -481,7 +558,7 @@ function perimeterTile(index, seed, w, h) {
     return { x: clamp(x, 0, w - 1), y: clamp(y, 0, h - 1) };
 }
 
-function exploredFrontier(tribe, seed) {
+function* exploredFrontierSteps(tribe, seed, buildingCheck = buildingAtTile) {
     const { w, h } = worldSize();
     const explored = state.explored;
     if (!Array.isArray(explored) || !explored.length) return null;
@@ -490,14 +567,16 @@ function exploredFrontier(tribe, seed) {
     // band enters (a handful of times per campaign), never per frame.
     for (let x = 0; x < w; x++) {
         const column = explored[x];
-        if (!column) continue;
-        for (let y = 0; y < h; y++) {
-            if (!column[y]) continue;
-            if (x < minX) minX = x;
-            if (x > maxX) maxX = x;
-            if (y < minY) minY = y;
-            if (y > maxY) maxY = y;
+        if (column) {
+            for (let y = 0; y < h; y++) {
+                if (!column[y]) continue;
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+            }
         }
+        if ((x & 3) === 3) yield;
     }
     if (maxX - minX < 4 || maxY - minY < 4) return null;
     const keep = (state.entities || []).find(entity => entity && !entity.dead && entity.isKing);
@@ -512,24 +591,26 @@ function exploredFrontier(tribe, seed) {
         const side = index % 4;
         const x = side === 0 || side === 2 ? minX + Math.round((maxX - minX) * t) : side === 1 ? maxX : minX;
         const y = side === 1 || side === 3 ? minY + Math.round((maxY - minY) * t) : side === 0 ? minY : maxY;
-        if (!explored[x]?.[y]) continue;
-        let score = goblinRouteScore(x, y, tribe);
-        score += Math.hypot(x - keepX, y - keepY) * 0.12;
-        score += unit(seed, index, 19, 0x46524f4e) * 2;
-        if (score > bestScore) {
-            bestScore = score;
-            best = { x, y };
+        if (explored[x]?.[y]) {
+            let score = goblinRouteScore(x, y, tribe, buildingCheck);
+            score += Math.hypot(x - keepX, y - keepY) * 0.12;
+            score += unit(seed, index, 19, 0x46524f4e) * 2;
+            if (score > bestScore) {
+                bestScore = score;
+                best = { x, y };
+            }
         }
+        yield;
     }
     return best;
 }
 
-function edgeStart(tribe, seed) {
+function* edgeStartSteps(tribe, seed, buildingCheck = buildingAtTile) {
     const { w, h } = worldSize();
     // A first contact should be readable on the player's own map. Prefer the
     // frontier of explored land, then an explored perimeter tile, and only
     // fall back to the wider edge for a realm whose map is still dark.
-    const frontier = exploredFrontier(tribe, seed);
+    const frontier = yield* exploredFrontierSteps(tribe, seed, buildingCheck);
     if (frontier) return frontier;
     let best = null;
     let bestScore = -Infinity;
@@ -537,7 +618,7 @@ function edgeStart(tribe, seed) {
     let exploredScore = -Infinity;
     for (let index = 0; index < 72; index++) {
         const tile = perimeterTile(index, seed, w, h);
-        const score = goblinRouteScore(tile.x, tile.y, tribe) + unit(seed, index, 7, 0x4f50454e) * 2;
+        const score = goblinRouteScore(tile.x, tile.y, tribe, buildingCheck) + unit(seed, index, 7, 0x4f50454e) * 2;
         if (score > bestScore) {
             bestScore = score;
             best = tile;
@@ -546,11 +627,12 @@ function edgeStart(tribe, seed) {
             exploredScore = score;
             explored = tile;
         }
+        yield;
     }
     return explored || best || { x: Math.floor(w * 0.06), y: Math.floor(h * 0.5) };
 }
 
-function oppositePoint(start, tribe, seed, avoid = null) {
+function* oppositePointSteps(start, tribe, seed, avoid = null, buildingCheck = buildingAtTile) {
     const { w, h } = worldSize();
     const baseX = w - start.x;
     const baseY = h - start.y;
@@ -559,15 +641,37 @@ function oppositePoint(start, tribe, seed, avoid = null) {
     for (let index = 0; index < 64; index++) {
         const x = clamp(baseX + (unit(seed, index, 11, 0x46415245) - 0.5) * w * 0.46, 0, w - 1);
         const y = clamp(baseY + (unit(seed, index, 23, 0x4e455854) - 0.5) * h * 0.46, 0, h - 1);
-        let score = goblinRouteScore(x, y, tribe);
+        let score = goblinRouteScore(x, y, tribe, buildingCheck);
         score += Math.hypot(x - start.x, y - start.y) / Math.max(1, Math.hypot(w, h)) * 14;
         if (avoid) score -= Math.max(0, 24 - Math.hypot(x - avoid.x, y - avoid.y)) * 1.4;
         if (score > bestScore) {
             bestScore = score;
             best = { x: Math.round(x), y: Math.round(y) };
         }
+        yield;
     }
     return best || { x: clamp(Math.round(baseX), 0, w - 1), y: clamp(Math.round(baseY), 0, h - 1) };
+}
+
+function* planMigrationRouteSteps(tribeInput = GOBLIN_TRIBES[0], options = {}) {
+    const tribe = typeof tribeInput === "string" ? goblinTribe(tribeInput) : tribeInput;
+    const seed = Number(options.seed) || tideSeed();
+    const buildingCheck = createBuildingLookup();
+    yield;
+    const startCandidate = options.start
+        ? { x: clamp(options.start.x, 0, worldSize().w - 1), y: clamp(options.start.y, 0, worldSize().h - 1) }
+        : yield* edgeStartSteps(tribe, seed, buildingCheck);
+    const start = nearestRouteTile(startCandidate, 12, Boolean(options.start && state.explored),
+        buildingCheck) || nearestRouteTile(startCandidate, 12);
+    if (!start) return [];
+    yield;
+    const endCandidate = options.end || (yield* oppositePointSteps(start, tribe, seed, options.avoid || null, buildingCheck));
+    const end = nearestRouteTile(endCandidate, 12, false, buildingCheck)
+        || nearestRouteTile(endCandidate, 12);
+    if (!end) return [];
+    yield;
+    const route = yield* buildLandRouteSteps(start, end, tribe, { avoid: options.avoid || null });
+    return route.length >= 2 ? route : [];
 }
 
 // A bounded migration route: a start at a remembered edge, a far destination
@@ -575,20 +679,10 @@ function oppositePoint(start, tribe, seed, avoid = null) {
 // bounded four-neighbour land path, not independently snapped bends, so water,
 // roofs, battlefields and an avoided capital constrain every leg.
 export function planMigrationRoute(tribeInput = GOBLIN_TRIBES[0], options = {}) {
-    const tribe = typeof tribeInput === "string" ? goblinTribe(tribeInput) : tribeInput;
-    const seed = Number(options.seed) || tideSeed();
-    const startCandidate = options.start
-        ? { x: clamp(options.start.x, 0, worldSize().w - 1), y: clamp(options.start.y, 0, worldSize().h - 1) }
-        : edgeStart(tribe, seed);
-    const start = nearestRouteTile(startCandidate, 12, Boolean(options.start && state.explored),
-        (x, y) => buildingAtTile(x, y)) || nearestRouteTile(startCandidate, 12);
-    if (!start) return [];
-    const endCandidate = options.end || oppositePoint(start, tribe, seed, options.avoid || null);
-    const end = nearestRouteTile(endCandidate, 12, false, (x, y) => buildingAtTile(x, y))
-        || nearestRouteTile(endCandidate, 12);
-    if (!end) return [];
-    const route = buildLandRoute(start, end, tribe, { avoid: options.avoid || null });
-    return route.length >= 2 ? route : [];
+    const steps = planMigrationRouteSteps(tribeInput, options);
+    let result = steps.next();
+    while (!result.done) result = steps.next();
+    return result.value;
 }
 
 function createTribeState(tribe) {
@@ -742,15 +836,7 @@ function distanceToRealm(wave) {
     return Math.round(Math.hypot((Number(wave.x) || 0) - x, (Number(wave.y) || 0) - y));
 }
 
-export function spawnGoblinWave(options = {}) {
-    const model = ensureGoblinTide();
-    if (model.waves.length >= MAX_WAVES) return { ok: false, reason: "tide-cap" };
-    const tribe = options.tribeId
-        ? goblinTribe(options.tribeId)
-        : GOBLIN_TRIBES[hash32(model.seed, Number(state.year) || 1, model.stats.waves, 0x54524942) % GOBLIN_TRIBES.length];
-    const serial = Math.max(0, Math.floor(Number(model.stats.waves) || 0));
-    const route = planMigrationRoute(tribe, { seed: model.seed + serial * 101, start: options.start, avoid: options.avoid });
-    if (route.length < 2) return { ok: false, reason: "no-route" };
+function installGoblinWave(model, tribe, route, serial) {
     const population = Math.round(clamp(
         58 + unit(model.seed, serial, 3, 0x504f50) * 78 + Math.min(60, (Number(state.year) || 1) * 1.5),
         48, MAX_POPULATION
@@ -809,6 +895,18 @@ export function spawnGoblinWave(options = {}) {
     addHistory(model, "spawn", wave.name + " entered the realm.", wave);
     addLog("THE GOBLIN TIDE MOVES · " + wave.name.toUpperCase() + " · " + population + " STRONG", "#c7b27a", "tide");
     return { ok: true, wave };
+}
+
+export function spawnGoblinWave(options = {}) {
+    const model = ensureGoblinTide();
+    if (model.waves.length >= MAX_WAVES) return { ok: false, reason: "tide-cap" };
+    const tribe = options.tribeId
+        ? goblinTribe(options.tribeId)
+        : GOBLIN_TRIBES[hash32(model.seed, Number(state.year) || 1, model.stats.waves, 0x54524942) % GOBLIN_TRIBES.length];
+    const serial = Math.max(0, Math.floor(Number(model.stats.waves) || 0));
+    const route = planMigrationRoute(tribe, { seed: model.seed + serial * 101, start: options.start, avoid: options.avoid });
+    if (route.length < 2) return { ok: false, reason: "no-route" };
+    return installGoblinWave(model, tribe, route, serial);
 }
 
 function computePressure(model) {
@@ -1086,15 +1184,7 @@ function endWave(model, wave, tribe) {
     return true;
 }
 
-export function updateGoblinTide() {
-    if (!state.hasStarted) return 0;
-    const model = ensureGoblinTide();
-    const tick = Number(state.tick) || 0;
-    if (model.tick === tick && model.day === (Number(state.dayOfYear) || 0)) return 0;
-    model.tick = tick;
-    model.day = Math.max(0, Math.floor(Number(state.dayOfYear) || 0));
-    model.pressure = computePressure(model);
-    maybeSpawnWave(model);
+function processGoblinTideDay(model) {
     let processed = 0;
     const snapshot = model.waves.slice();
     for (const wave of snapshot) {
@@ -1136,6 +1226,113 @@ export function updateGoblinTide() {
     });
     model.pressure = computePressure(model);
     return processed;
+}
+
+export function updateGoblinTide() {
+    if (!state.hasStarted) return 0;
+    const model = ensureGoblinTide();
+    const tick = Number(state.tick) || 0;
+    if (model.tick === tick && model.day === (Number(state.dayOfYear) || 0)) return 0;
+    model.tick = tick;
+    model.day = Math.max(0, Math.floor(Number(state.dayOfYear) || 0));
+    model.pressure = computePressure(model);
+    maybeSpawnWave(model);
+    return processGoblinTideDay(model);
+}
+
+// The day-64 first contact plans a 176x176 land path. Running that whole A*
+// search inside one presented frame was a 52 ms task at 4x CPU. The same
+// deterministic route generator now advances in bounded slices across frames;
+// the model day, tick and wave outcome are identical to updateGoblinTide().
+let pendingTideSeed = null;
+
+export function resetGoblinTideMaintenance() {
+    pendingTideSeed = null;
+}
+
+function seedSpawnDue(model) {
+    if (!state.hasStarted || model.waves.length >= MAX_WAVES) return false;
+    const day = Math.max(0, Number(state.dayOfYear) || 0);
+    const year = Math.max(1, Number(state.year) || 1);
+    return !model.seeded && year === 1 && day >= 64 && seasonIndex() !== 3;
+}
+
+function createRouteTask(iterator) {
+    let done = false;
+    let route = null;
+    return {
+        advance(deadlineMs) {
+            if (done) return { done: true, route };
+            for (;;) {
+                const step = iterator.next();
+                if (step.done) {
+                    done = true;
+                    route = step.value;
+                    return { done: true, route };
+                }
+                if (performance.now() >= deadlineMs) return { done: false };
+            }
+        }
+    };
+}
+
+function createTideSeedTask(model, tick, day) {
+    const tribe = goblinTribe("mossfang");
+    const serial = Math.max(0, Math.floor(Number(model.stats.waves) || 0));
+    const iterator = planMigrationRouteSteps(tribe, {
+        seed: model.seed + serial * 101,
+        start: undefined,
+        avoid: undefined
+    });
+    return { model, tick, day, tribe, serial, routeTask: createRouteTask(iterator) };
+}
+
+// Returns true when the day's tide pass is complete. Normal days finish in one
+// call exactly as before. A day-64 seed keeps the day's realm phase open while
+// its route plan advances; simulation time is frozen during maintenance, so the
+// entities, scars and calendar read by the plan cannot change mid-search.
+export function advanceGoblinTideMaintenance(budgetMs = 1.5) {
+    if (!state.hasStarted) return true;
+    const model = ensureGoblinTide();
+    const tick = Number(state.tick) || 0;
+    const day = Math.max(0, Math.floor(Number(state.dayOfYear) || 0));
+    if (model.tick === tick && model.day === day) {
+        pendingTideSeed = null;
+        return true;
+    }
+    if (pendingTideSeed && (pendingTideSeed.model !== model || pendingTideSeed.tick !== tick || pendingTideSeed.day !== day)) {
+        pendingTideSeed = null;
+    }
+    if (!pendingTideSeed) {
+        if (!seedSpawnDue(model)) {
+            updateGoblinTide();
+            return true;
+        }
+        pendingTideSeed = createTideSeedTask(model, tick, day);
+    }
+    const budget = Number(budgetMs);
+    const deadlineMs = Number.isFinite(budget) ? performance.now() + Math.max(0, budget) : Infinity;
+    const task = pendingTideSeed;
+    const finalizingSliced = task.ready === true && Number.isFinite(budget);
+    if (!task.ready) {
+        const result = task.routeTask.advance(deadlineMs);
+        if (!result.done) return false;
+        task.ready = true;
+        task.route = result.route;
+        // A sliced plan installs the band on the following frame, so the last
+        // route-building step and the tidal day pass never share a task.
+        if (Number.isFinite(budget)) return false;
+    }
+    pendingTideSeed = null;
+    model.tick = tick;
+    model.day = day;
+    model.pressure = computePressure(model);
+    if (seedSpawnDue(model)) {
+        model.seeded = true;
+        if (task.route.length >= 2) installGoblinWave(model, task.tribe, task.route, task.serial);
+    }
+    processGoblinTideDay(model);
+    return finalizingSliced ? 2 : true;
 }
 
 export function updateGoblinTideYear() {

@@ -34,7 +34,7 @@ import { updateConstruction } from "../systems/construction.js";
 import { regrowForests } from "../systems/resource-geography.js";
 import { advanceFieldSlice, resetFieldPass } from "../systems/fields.js";
 import { advanceForestFaunaSlice, resetForestFaunaSlice } from "../systems/forest-fauna.js";
-import { updateGoblinTide, updateGoblinTideYear } from "../systems/goblin-tide.js";
+import { advanceGoblinTideMaintenance, resetGoblinTideMaintenance, updateGoblinTideYear } from "../systems/goblin-tide.js";
 import { updateForestSuccession } from "../systems/forest-succession.js";
 import { updateTreeVegetation } from "../systems/tree-vegetation.js";
 import { updateGeology } from "../systems/geology.js";
@@ -207,16 +207,23 @@ let pendingDayNewborn = null;
 let pendingSettlementNeeds = false;
 // Cursor for the sliced land pass; beginDailyLand() is its day owner.
 let pendingDayLandStep = 0;
+let pendingTideFinalized = false;
+// The first tide route plan advances in short slices across frames so no
+// presented frame pays the whole path search. Headless callers and saves use
+// the synchronous path and still finish the complete day before returning.
+const GOBLIN_TIDE_SLICE_MS = 3.5;
 
 export function setAnnualMaintenanceSlicing(enabled) {
     annualSlicingEnabled = enabled === true;
 }
 
 export function resetAnnualMaintenance() {
+    resetGoblinTideMaintenance();
     annualPending = null;
     annualFinishPending = null;
     pendingDayPhase = 0;
     pendingDayNewborn = null;
+    pendingTideFinalized = false;
     resetFieldPass();
     resetForestFaunaSlice();
     beginDailyLand();
@@ -343,8 +350,23 @@ export function advanceAnnualMaintenance() {
             return false;
         }
         if (pendingDayPhase === 7) {
+            if (pendingTideFinalized) {
+                pendingTideFinalized = false;
+                pendingDayPhase = 8;
+                finishDailyRealmPreHealthRest();
+                return false;
+            }
+            const tide = advanceGoblinTideMaintenance(GOBLIN_TIDE_SLICE_MS);
+            if (!tide) return false;
+            // A sliced first contact returns 2 when its band is installed:
+            // keep the realm's morale/market/weather pass on the next frame so
+            // the final instancing step never stacks onto that work.
+            if (tide === 2) {
+                pendingTideFinalized = true;
+                return false;
+            }
             pendingDayPhase = 8;
-            finishDailyRealmPreHealth();
+            finishDailyRealmPreHealthRest();
             return false;
         }
         if (pendingDayPhase === 8) {
@@ -563,13 +585,19 @@ function finishDailyEconomy() {
 // original order and reads the same state as before, but the health update no
 // longer stacks on top of morale, the market and the realm cycle in one low-end
 // frame. Headless callers and saves still run all three pieces synchronously.
+function finishDailyRealmPreHealthRest() {
+    checkRandomEvents();
+    updateWeather(); updateMorale(); updateMarket(); updateEconomy(); updateRealmCycle();
+}
+
 function finishDailyRealmPreHealth() {
     // One bounded tide pass per day: at most six bands move, forage and
     // negotiate. It runs after the economy and garrison settled so a raid
-    // reads the same stores and strength the player sees.
-    updateGoblinTide();
-    checkRandomEvents();
-    updateWeather(); updateMorale(); updateMarket(); updateEconomy(); updateRealmCycle();
+    // reads the same stores and strength the player sees. The synchronous
+    // path completes a sliced first contact before it continues, so headless
+    // campaigns and saves keep the complete day in one call.
+    advanceGoblinTideMaintenance(Infinity);
+    finishDailyRealmPreHealthRest();
 }
 
 function finishDailyRealmHealth() {
@@ -646,6 +674,7 @@ function completeAnnualDay() {
     finishDailyRealmPostHealth();
     pendingDayNewborn = null;
     pendingSettlementNeeds = false;
+    pendingTideFinalized = false;
     pendingDayPhase = 0;
 }
 
