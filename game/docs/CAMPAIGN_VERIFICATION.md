@@ -1182,4 +1182,96 @@ suite on this tree passed **2144/2144**. The final evidence commit adds this
 section, the five capture directories and the refreshed summary. One proof
 gap remains unchanged: on the phone profile the zoom-in preset and following
 interior drags have no building mask, so building relative drift is not
-reported there; terrain alignment and the same-tier wide pan still run. 
+reported there; terrain alignment and the same-tier wide pan still run.
+
+### Viewport-wide edge pan and live proofs, December 16, 2026 (runtime `1e806df4`)
+
+Edge pan now starts anywhere in the viewport within 26 CSS px of a viewport
+edge, including HUD overlays and the viewport edge outside the canvas. It moves
+the same `state.camera` through `clampCamera()`. It stops cleanly and clears
+`mapPanning` when the pointer leaves the edge, a drag starts, a modal opens,
+map input is blocked, the page is hidden or the game is over. The shipped input
+change and the endurance expectation fix are in `1e806df4`; the later proof,
+audit and artifact commits keep the same shipped runtime tree.
+
+`endurance-60y.mjs` now accepts the exact full-density rest raster while
+`state.restSharp` is active, and keeps the shot's own scale equal to the
+selected profile. This fixes the scheduled Game Endurance Nightly failure on
+`0f5d7032` (`start: render scale must match the selected profile (1 !== 0.5)`).
+The nightly workflow also runs the 60-year audit on the commit that adds fresh
+live lock artifacts.
+
+The terrain and entity lock proof adds vertical edge pan, top-left corner
+diagonal edge pan with normalized speed, overlay top-edge pan and a mid-pan
+stop when the help sheet opens. Each host ran 27 pairs per profile (**54 pairs**)
+and **14** recorded edge-pan cases with **0** failures and **0** page errors.
+Same-tier relative drift stayed at **1 CSS px** or less on both profiles and
+hosts. Cross-tier preset drift was **1.75** desktop / **2.24** phone on
+canonical and **1.97** desktop / **1.53** phone on mirror, within the unchanged
+1.6 / 4.5 / 1.5 CSS px thresholds. Terrain shift was at most **1** desktop and
+**2** phone CSS px on canonical and **1.07** / **1.52** on mirror; building
+shift was at most **1 CSS px** everywhere. Flat textureless share stayed at or
+below **31.5%** and dark cut-out share at or below **0.24%**.
+
+Edge-pan movement stayed on the viewport edge. The diagonal run reported
+**296.98 CSS px/s** per normalized axis and **420 CSS px/s** total on desktop,
+with a **367.66 CSS px/s** total on phone. All **14** edge-pan cases had
+`mapPanningDuring: true`, `mapPanningAfter: false` and
+`cameraStaticAfterStop: true`. Both mid-pan help-sheet stops reported
+`openedMidPan: true`, `closedAfterStop: true`, `panningBeforeStop: true` and a
+static camera after the stop. Canonical desktop/phone profile durations were
+**189.2 s / 394.3 s**; mirror durations were **187.5 s / 345.7 s**.
+
+The canonical lock capture ran while both hosts served `e2d7b14b`
+(version `3.119.7`, built `2026-12-16T01:41:50.119Z`). The mirror lock capture
+and both sharpness captures read `6d10dbea` (version `3.119.7`) from
+`/version.json`; those commits contain the same shipped runtime tree as
+`e2d7b14b`.
+
+Sharpness captures (seed `20261214`, 4x CPU throttle, zero page errors):
+
+- Canonical desktop sharpness **5.08 / 4.51 / 5.83 / 4.26**; phone low-end
+  **3.57 / 2.67 / 4.06 / 2.51**; sharp phone **3.57 / 2.67 / 4.06 / 2.72**.
+  Close reef detail pixels **211 reef / 1016 sandbank / 278 ice**, sharpness
+  **2.52**; phone close detail **466 / 2281 / 625**, sharpness **1.45**.
+- Mirror desktop sharpness **5.10 / 4.43 / 5.77 / 4.30**; phone low-end
+  **3.56 / 2.67 / 4.06 / 2.51**; sharp phone **3.56 / 2.67 / 4.06 / 2.50**.
+  Close reef detail pixels **211 / 1016 / 278**, sharpness **2.52**; phone
+  close detail **466 / 2281 / 625**, sharpness **1.45**.
+- River on both hosts: **37** desktop and **39** phone samples, centre water
+  ratio **1.0**, consecutive coverage **1.0**, desktop bank ratios **0.946 /
+  1.0** with longest runs **7 / 9**, phone bank ratios **1.0 / 1.0** with
+  longest runs **10 / 10**.
+- Phone exploration knowledge stayed at **3725** explored tiles across rest,
+  views, sharp view and promotion. Promotion reached DPR 2, render scale 2,
+  1200x1116 canvas and terrain backing stores, `restSharp: true`,
+  `restSharpSettled: true` and no fallback.
+
+The stability capture records pan cache misses **6 / 6 / 7** across the pan
+window and four zoom levels with **625 / 739 / 560 / 104** tree draws. Its
+software-rendering peak draw times (96.8 / 13.6 / 13.7 / 12.9 ms) are
+diagnostic, not device FPS claims.
+
+Capture directories:
+
+- `artifacts/player-session-final/terrain-entity-lock-live-canonical-e2d7b14b/`
+- `artifacts/player-session-final/terrain-entity-lock-live-mirror-6d10dbea/`
+- `artifacts/player-session-final/terrain-sharpness-live-canonical-6d10dbea/`
+- `artifacts/player-session-final/terrain-sharpness-live-mirror-6d10dbea/`
+- `artifacts/player-session-final/terrain-stability-6d10dbea/`
+
+`artifacts/player-session-final/summary.json` `liveTerrainProof` points to the
+two `6d10dbea` sharpness directories above; `runtimeCommit` and
+`measuredHostCommit` are `6d10dbea`, the served tree measured by the sharpness
+proofs. The earlier artifact commit `77cadc6f` passed Push CI run
+`49712813194`, Game Browser E2E run `49712813925` (first attempt),
+Deploy Kings & Cards after green tests run `49712814033`, and GitHub Pages
+mirror run `49716804071`; both hosts served `77cadc6f` before this final
+evidence commit. The audit record stays at source commit `d05e54d4`, source
+hash `0be8535bc0a967124acab438eb169a218dde648b4e36b46f32432c9d1392be22`,
+**1886/1886** implemented and **0** open across **53** sections. Local unit
+suite on the audited tree passed **2144/2144**. The final evidence commit adds
+this section, the five capture directories and the refreshed summary. One
+proof gap remains unchanged: on the phone profile the zoom-in preset and
+following interior drags have no building mask, so building relative drift is
+not reported there; terrain alignment and the same-tier wide pan still run. 
