@@ -336,6 +336,12 @@ export function prerenderTerrain() {
     state.terrainDirty = false;
 }
 
+function terrainHeight(px, py, fallback) {
+    const width = state.terrainPixW, height = state.terrainPixH;
+    if (px < 0 || py < 0 || px >= width || py >= height) return fallback;
+    return state.heightMap[py * width + px];
+}
+
 // ═══════════════════════════════════════════════════════════════
 //  QUERIES
 // ═══════════════════════════════════════════════════════════════
