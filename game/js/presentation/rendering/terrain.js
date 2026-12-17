@@ -6,7 +6,7 @@ const NOOP_PHASE = () => {};
 import { WORLD_W, WORLD_H, CELL } from '../../core/config.js';
 import { state } from '../../core/state.js';
 import { waterDetailVisibleForCell } from './water-detail.js';
-import { isWeakPan } from '../weak-pan.js';
+import { isLowEndRenderProfile, isWeakPan } from '../weak-pan.js';
 import { drawTabletopStripFinish } from './tabletop-finish.js';
 import { drawSpecialBiomeOverlay } from './special-biome-render.js';
 import { windMultiplierFor } from './wind.js';
@@ -2025,7 +2025,7 @@ export function drawForestVisibility(ctx, canvas, camera, zoom) {
     // already shows the moving fallback, and reusing the previous stand profile
     // painted a dark wall over open ground the camera had just entered. Skip
     // the wall for the short move; the exact profile returns on the next rest.
-    if (isWeakPan()) return;
+    if (isWeakPan() || isLowEndRenderProfile()) return;
     const key = `${Math.round(Number(camera.x) || 0)}:${Math.round(Number(camera.y) || 0)}`
         + `:${Number(zoom) || 0}:${canvas.width}x${canvas.height}`
         + `:${state.season || ""}:${Math.floor(Number(state.day) || 0)}`;

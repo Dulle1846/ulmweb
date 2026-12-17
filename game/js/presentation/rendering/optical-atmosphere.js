@@ -25,6 +25,7 @@
 //                                 camera zoom and daylight altitude.
 
 import { state } from '../../core/state.js';
+import { isLowEndRenderProfile } from '../weak-pan.js';
 import { waterDetailVisibleAt } from './water-detail.js';
 import { windMultiplierFor } from './wind.js';
 import { forestParticleScale } from '../../systems/forest-presentation.js';
@@ -270,7 +271,7 @@ function hazeGradient(ctx, width, height, color) {
 let hazeCache = { ctx: null, width: 0, height: 0, color: '', gradient: null };
 
 export function drawAerialPerspective(ctx, canvas, budget) {
-    if (!ctx || !canvas) return 0;
+    if (!ctx || !canvas || isLowEndRenderProfile()) return 0;
     const width = Number(canvas.width) || 0;
     const height = Number(canvas.height) || 0;
     if (width < 2 || height < 2) return 0;

@@ -484,13 +484,11 @@ function renderTradeSummary(){
     const node=document.querySelector("#tab-content .trade-summary strong");
     const next="YOUR GOLD: "+Math.floor(state.resources.gold);
     if(node&&node.textContent!==next)node.textContent=next;
-    document.querySelectorAll("#tab-content [data-trade-good]").forEach(row=>{
-        const label=row.querySelector("[data-trade-stored]");
-        if(!label)return;
-        const value=String(getAvailableWarehouseStock(row.dataset.tradeGood));
-        if(label.textContent!==value)label.textContent=value;
-        if(row.dataset.tradeStock!==value)row.dataset.tradeStock=value;
-    });
+    // The staged partner pass owns every stored-stock label and data attribute.
+    // Scanning all goods rows on every HUD refresh cost 4-6 ms on the low-end
+    // profile even when nothing changed; the dynamic signature already covers
+    // stores, partner stock and treasuries, so only rebuild the labels when it
+    // actually moves.
     const dynamic=tradeDynamicSignature();
     if(dynamic===lastTradeDynamicSignature)return;
     lastTradeDynamicSignature=dynamic;

@@ -137,6 +137,10 @@ function scenarioStoreText(definition){
 }
 function scenarioById(id){return SCENARIO_PRESETS[id]||dataPackScenarios.find(entry=>entry.id===id)||customScenarios.find(entry=>entry.id===id)||SCENARIO_PRESETS["free-realm"];}
 let lastForestPresentationKey="";
+function applyPerformanceModeClass(){
+    const lowEnd=settings.forestPerformance===true || (Number(settings.renderScale)||1)<0.85;
+    document.documentElement.classList.toggle("ui-performance-mode",lowEnd);
+}
 function applyInterfaceSettings(){
     const previousForestKey=lastForestPresentationKey;
     document.body.classList.toggle("hide-resource-deltas",settings.showDeltas===false);
@@ -149,6 +153,7 @@ function applyInterfaceSettings(){
     // Atlas and the ambience all read state.settings, so the UI only publishes
     // the current saved values and one class per visual mode.
     state.settings=settings;
+    applyPerformanceModeClass();
     const forest=forestPresentationSettings();
     lastForestPresentationKey=[forest.forestColorblind?1:0,forest.forestCanopyContrast?1:0,forest.forestFontScale,forest.forestPerformance?1:0,forest.forestReducedParticles?1:0,forest.forestMapView].join("|");
     root.classList.toggle("ui-forest-colorblind",forest.forestColorblind);
@@ -180,6 +185,7 @@ function applyPerformanceSettings(){
     state.frameLimit=settings.frameLimit===30?30:60;
     state.showFps=settings.showFps===true;
     setRenderScale(settings.renderScale);
+    applyPerformanceModeClass();
     state.terrainCacheRevision=(Number(state.terrainCacheRevision)||0)+1;
     state.terrainCacheHits=0;state.terrainCacheMisses=0;
     state.renderStats={fps:0,frameMs:0,mode:"canvas",fallback:false,renderScale:state.renderScale};

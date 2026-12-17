@@ -934,6 +934,20 @@ button:focus-visible, [role="button"]:focus-visible {
     padding:24px;background:rgba(5,10,12,.86);backdrop-filter:blur(12px);
 }
 .screen-overlay.hidden {display:none}
+
+/* Low-end presentation profile: a reduced backing scale or Performance mode
+   removes full-stage backdrop blur and the scanline/vignette grain layer. Both
+   are static CSS effects over the live canvas, so the software compositor
+   re-rasterises them on every presented frame. The map itself is unchanged. */
+html.ui-performance-mode *,
+html.ui-performance-mode *::before,
+html.ui-performance-mode *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+html.ui-performance-mode .stage-grain {
+    display: none !important;
+}
 .start-panel,.modal-panel {
     width:min(620px,94vw);padding:34px;border:1px solid rgba(221,190,126,.5);
     border-radius:19px;background:

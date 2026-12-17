@@ -7,3 +7,13 @@ import { state } from "../core/state.js";
 export function isWeakPan() {
     return state.mapPanning === true && (Number(state.renderScale) || 1) < 0.85;
 }
+
+// The shipped low-end presentation profile. A reduced backing scale (70% or
+// less) or the player's Performance mode opts out of full-screen atmosphere
+// passes that force a software compositor to blend the whole frame.
+export function isLowEndRenderProfile() {
+    const settingScale = Number(state.settings?.renderScale);
+    return state.settings?.forestPerformance === true
+        || (Number.isFinite(settingScale) && settingScale > 0 && settingScale < 0.85)
+        || (Number(state.renderScale) || 1) < 0.85;
+}

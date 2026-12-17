@@ -1,3 +1,5 @@
+import { isLowEndRenderProfile } from '../weak-pan.js';
+
 // Screen-space time-of-day light for the map.
 //
 // The realm already has a seasonal sun in the WebGL ground shader. This module
@@ -655,7 +657,10 @@ let daylightGradientCache = {
 };
 
 export function drawDaylightOverlay(ctx, canvas, value, season = "summer", seasonPhase = null) {
-    if (!ctx || !canvas) return false;
+    // The low-end profile keeps the solar state (shadows, lit windows and
+    // entity shading read it) but skips the full-screen veil, which would turn
+    // the transparent gameplay canvas into a second full-screen blend.
+    if (!ctx || !canvas || isLowEndRenderProfile()) return false;
     const light = daylightState(value, season, seasonPhase);
     if (light.alpha <= 0.004) return false;
     const width = Number(canvas.width) || 0;

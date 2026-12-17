@@ -12,7 +12,7 @@
 import { state } from '../../core/state.js';
 import { seasonalState } from '../../world/season.js';
 import { forestParticleScale } from '../../systems/forest-presentation.js';
-import { isWeakPan } from '../weak-pan.js';
+import { isLowEndRenderProfile, isWeakPan } from '../weak-pan.js';
 
 const SNOW_COUNT = 170;
 const RAIN_COUNT = 160;
@@ -142,14 +142,19 @@ export function drawWeatherOverlay(ctx, canvas, time = performance.now() / 1000)
     // legs while the draw ledger read under 3 ms: the raster lands in the
     // compositor, after the script. Sixteen streaks keep the weather readable
     // and stay inside the weak-device frame budget.
-    const panCap = isWeakPan() ? 16 : Infinity;
+    const weakProfile = isWeakPan() || isLowEndRenderProfile();
+    const panCap = weakProfile ? 16 : Infinity;
     const snowCount = Math.min(panCap, Math.max(28, Math.round(SNOW_COUNT * particleScale)));
     const rainCount = Math.min(panCap, Math.max(24, Math.round(RAIN_COUNT * particleScale)));
     ctx.save();
     if (kind === 'snow') {
-        // A faint cold veil makes the whole layout read as a snowy day.
-        ctx.fillStyle = 'rgba(214, 233, 248, 0.10)';
-        ctx.fillRect(0, 0, width, height);
+        // A faint cold veil makes the whole layout read as a snowy day. The
+        // low-end profile keeps the flakes and skips the full-screen veil so
+        // the gameplay canvas does not turn into a second full-screen blend.
+        if (!weakProfile) {
+            ctx.fillStyle = 'rgba(214, 233, 248, 0.10)';
+            ctx.fillRect(0, 0, width, height);
+        }
         ctx.fillStyle = '#eef7ff';
         const flakeCount = fillWeatherParticles(time, 'snow', snowCount);
         planWeatherBuckets(flakeCount, false);
@@ -173,8 +178,10 @@ export function drawWeatherOverlay(ctx, canvas, time = performance.now() / 1000)
             ctx.fill();
         }
     } else {
-        ctx.fillStyle = 'rgba(36, 58, 72, 0.10)';
-        ctx.fillRect(0, 0, width, height);
+        if (!weakProfile) {
+            ctx.fillStyle = 'rgba(36, 58, 72, 0.10)';
+            ctx.fillRect(0, 0, width, height);
+        }
         ctx.strokeStyle = 'rgba(184, 214, 232, 0.55)';
         ctx.lineWidth = Math.max(1, unit * 0.7);
         const dropCount = fillWeatherParticles(time, 'rain', rainCount);
