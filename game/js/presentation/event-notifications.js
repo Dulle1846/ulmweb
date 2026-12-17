@@ -2,7 +2,7 @@
 // the timeline remains the durable record, and a notice never offers an action
 // beyond reopening its page in the chronicle.
 import { state } from "../core/state.js";
-import { isWeakPan } from "./weak-pan.js";
+import { isLowEndPan } from "./weak-pan.js";
 
 const MAX_QUEUE = 5;
 const MIN_INTERVAL_MS = 1400;
@@ -19,7 +19,7 @@ function lowEndPan() {
     // A centre notice owns a CSS transition over the stage. On the weakest
     // profile it must not start or close while the camera moves; the queue is
     // durable and the notice appears as soon as the map settles.
-    return isWeakPan();
+    return isLowEndPan();
 }
 function scheduleNext() {
     if (active || nextTimer || !queue.length) return;

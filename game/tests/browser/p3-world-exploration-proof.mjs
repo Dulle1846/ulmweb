@@ -16,6 +16,9 @@ import { chromium } from "playwright";
 import { browserLaunchOptions, checkBrowser, printBrowserHelp } from "./browser-preflight.mjs";
 
 const ROOT = resolve(process.cwd());
+const LIVE_BASE = String(process.env.P3_BASE_URL || "").replace(/\/+$/, "");
+const EXPECTED_COMMIT = String(process.env.P3_EXPECT_COMMIT || "").trim().toLowerCase();
+const EXPECTED_VERSION = String(process.env.P3_EXPECT_VERSION || "").trim();
 const OUT = resolve(ROOT, process.env.P3_OUT || "artifacts/p3-world-exploration/proof");
 const SEED = Number(process.env.P3_SEED || 204);
 const OTHER_SEED = Number(process.env.P3_OTHER_SEED || 205);
@@ -25,12 +28,6 @@ const CPU_RATE = 4;
 const BUDGET_P95_MS = 55;
 const BUDGET_LONG_TASKS = 50;
 const ANCHOR = { x: 356, y: 88 };
-const APP_COMMIT = process.env.GITHUB_SHA
-    || (() => { try { return execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(); } catch { return ""; } })();
-const VERSION = await readFile(resolve(ROOT, "version.json"), "utf8")
-    .then(text => JSON.parse(text).version)
-    .catch(async () => JSON.parse(await readFile(resolve(ROOT, "package.json"), "utf8")).version)
-    .catch(() => "");
 
 const mime = {
     ".html": "text/html; charset=utf-8",
@@ -45,27 +42,59 @@ const mime = {
     ".mp3": "audio/mpeg",
     ".wav": "audio/wav",
 };
-const server = createServer(async (request, response) => {
-    try {
-        const pathname = decodeURIComponent(new URL(request.url || "/", "http://127.0.0.1").pathname);
-        const relative = pathname === "/" ? "index.html" : pathname.slice(1);
-        const file = resolve(ROOT, relative);
-        if (file !== ROOT && !file.startsWith(ROOT + sep)) {
-            response.writeHead(403).end("Forbidden");
-            return;
+let server = null;
+let baseUrl = LIVE_BASE;
+if (!baseUrl) {
+    server = createServer(async (request, response) => {
+        try {
+            const pathname = decodeURIComponent(new URL(request.url || "/", "http://127.0.0.1").pathname);
+            const relative = pathname === "/" ? "index.html" : pathname.slice(1);
+            const file = resolve(ROOT, relative);
+            if (file !== ROOT && !file.startsWith(ROOT + sep)) {
+                response.writeHead(403).end("Forbidden");
+                return;
+            }
+            const data = await readFile(file);
+            response.writeHead(200, {
+                "content-type": mime[extname(file)] || "application/octet-stream",
+                "cache-control": "no-store",
+            });
+            response.end(data);
+        } catch {
+            response.writeHead(404, { "content-type": "text/plain" }).end("Not found");
         }
-        const data = await readFile(file);
-        response.writeHead(200, {
-            "content-type": mime[extname(file)] || "application/octet-stream",
-            "cache-control": "no-store",
-        });
-        response.end(data);
-    } catch {
-        response.writeHead(404, { "content-type": "text/plain" }).end("Not found");
-    }
-});
-await new Promise(done => server.listen(0, "127.0.0.1", done));
-const baseUrl = "http://127.0.0.1:" + server.address().port;
+    });
+    await new Promise(done => server.listen(0, "127.0.0.1", done));
+    baseUrl = "http://127.0.0.1:" + server.address().port;
+} else {
+    const hostname = new URL(baseUrl).hostname.toLowerCase();
+    assert.ok(hostname !== "localhost" && hostname !== "127.0.0.1" && hostname !== "::1"
+        && !hostname.endsWith(".localhost"), "live P3 proof must not use a local origin");
+}
+const servedInfo = LIVE_BASE
+    ? await fetch(`${baseUrl}/version.json?p3=${Date.now()}`, { cache: "no-store" }).then(async response => {
+        if (!response.ok) throw new Error(`live /version.json returned HTTP ${response.status}`);
+        return response.json();
+    })
+    : null;
+if (LIVE_BASE) {
+    assert.match(String(servedInfo?.commit || ""), /^[0-9a-f]{40}$/i, "live /version.json must return a full commit");
+    assert.match(String(servedInfo?.version || ""), /^\d+\.\d+\.\d+$/, "live /version.json must return a semver version");
+    if (EXPECTED_COMMIT) assert.equal(String(servedInfo.commit).toLowerCase(), EXPECTED_COMMIT,
+        `live host serves ${servedInfo.commit}, expected ${EXPECTED_COMMIT}`);
+    if (EXPECTED_VERSION) assert.equal(String(servedInfo.version), EXPECTED_VERSION,
+        `live host serves ${servedInfo.version}, expected ${EXPECTED_VERSION}`);
+}
+const APP_COMMIT = LIVE_BASE
+    ? String(servedInfo.commit).toLowerCase()
+    : (process.env.GITHUB_SHA
+        || (() => { try { return execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(); } catch { return ""; } })());
+const VERSION = LIVE_BASE
+    ? String(servedInfo.version)
+    : await readFile(resolve(ROOT, "version.json"), "utf8")
+        .then(text => JSON.parse(text).version)
+        .catch(async () => JSON.parse(await readFile(resolve(ROOT, "package.json"), "utf8")).version)
+        .catch(() => "");
 
 const probe = await checkBrowser();
 if (!probe.ok) {
@@ -196,6 +225,8 @@ async function readState() {
             renderScale: Number(state.renderScale),
             paused: state.isPaused === true,
             mapPanning: state.mapPanning === true,
+            biomeIdentityDrawn: Number(state.lastBiomeIdentityVisible) || 0,
+            terrainMode: state.terrainMode || null,
             canvas: { width: state.canvas?.width, height: state.canvas?.height },
             settings: { renderScale: state.settings?.renderScale, frameLimit: state.settings?.frameLimit, forestPerformance: state.settings?.forestPerformance },
             worldOptions: state.worldOptions,
@@ -557,6 +588,12 @@ const record = {
     generatedAt: new Date().toISOString(),
     appCommit: APP_COMMIT,
     version: VERSION,
+    live: Boolean(LIVE_BASE),
+    commitSource: LIVE_BASE ? "/version.json" : "local-source",
+    expectedCommit: EXPECTED_COMMIT || null,
+    expectedVersion: EXPECTED_VERSION || null,
+    served: servedInfo,
+    servedAfter: null,
     host: baseUrl,
     viewport: VIEWPORT,
     dpr: DPR,
@@ -603,7 +640,8 @@ try {
         await page.waitForTimeout(60);
         const after = await readState();
         const leg = {
-            name, keys, before: { center: before.center, camera: before.camera }, after: { center: after.center, camera: after.camera },
+            name, keys, before: { center: before.center, camera: before.camera },             after: { center: after.center, camera: after.camera },
+            biomeIdentityDrawn: after.biomeIdentityDrawn,
             movedTiles: Math.hypot(after.center.x - before.center.x, after.center.y - before.center.y),
             totalMovedTiles: Math.hypot(after.center.x - initial.center.x, after.center.y - initial.center.y),
             explored: after.explored, exploredChunks: after.frontierChunks,
@@ -673,6 +711,14 @@ try {
     ];
     record.biomeCoverage = await routeBiomeCoverage(record.routeAnchors);
     record.continuity = await boundaryContinuity();
+    const settledFinal = await readState();
+    record.biomeDisplay = {
+        routeLegs: record.route.length,
+        biomeIdentityLegs: record.route.filter(leg => leg.biomeIdentityDrawn > 0).length,
+        maxBiomeIdentityDrawn: Math.max(0, ...record.route.map(leg => leg.biomeIdentityDrawn || 0), settledFinal.biomeIdentityDrawn || 0),
+        settledFinalIdentityDrawn: settledFinal.biomeIdentityDrawn,
+        terrainMode: settledFinal.terrainMode,
+    };
     say("performance", JSON.stringify({
         frames: performance.frames, p50: performance.frameP50, p95: performance.frameP95,
         max: performance.frameMax, drawP95: performance.drawP95, panLongTasks: performance.panLongTasks,
@@ -809,6 +855,12 @@ try {
         differingBiomeSamples: differingBiome, sampleCount: record.differentSeed.sampleCount,
     }));
 
+    if (LIVE_BASE) {
+        record.servedAfter = await fetch(`${baseUrl}/version.json?p3after=${Date.now()}`, { cache: "no-store" })
+            .then(response => response.ok ? response.json() : { error: `HTTP ${response.status}` })
+            .catch(error => ({ error: String(error) }));
+    }
+
     // ── 6. Verdict ────────────────────────────────────────────────────────
     const failures = [];
     const check = (condition, message) => { if (!condition) failures.push(message); };
@@ -852,8 +904,16 @@ try {
         samples: farSamples,
     };
 
+    check(record.continuity && record.continuity.boundaries >= 10,
+        `route must sample at least ten chunk boundaries, got ${record.continuity?.boundaries}`);
     check(record.continuity && record.continuity.maxima.height <= 0.001 && record.continuity.maxima.moisture <= 0.001
         && record.continuity.maxima.temperature <= 0.001, "chunk boundary field continuity failed: " + JSON.stringify(record.continuity?.maxima));
+    if (LIVE_BASE) {
+        check(record.served?.commit === APP_COMMIT && record.served?.version === VERSION,
+            "live proof start did not match /version.json");
+        check(record.servedAfter?.commit === APP_COMMIT && record.servedAfter?.version === VERSION,
+            `live host changed during proof: start ${APP_COMMIT}/${VERSION}, end ${record.servedAfter?.commit}/${record.servedAfter?.version}`);
+    }
     const biomeNames = new Set((record.biomeCoverage?.biomes || []).map(([name]) => name));
     for (const required of ["water", "beach", "meadow", "rock", "taiga", "forest"]) {
         check(biomeNames.has(required), `route biome coverage must include ${required}`);
@@ -861,6 +921,11 @@ try {
     check(record.biomeCoverage?.features?.river > 0, "route biome coverage must include a river");
     check(record.biomeCoverage?.features?.lake > 0, "route biome coverage must include lake water");
     check(record.biomeCoverage?.features?.rock > 0, "route biome coverage must include highland rock");
+    check(record.biomeCoverage?.features?.beach > 0 && record.biomeCoverage?.features?.meadow > 0
+        && record.biomeCoverage?.features?.taiga > 0 && record.biomeCoverage?.features?.forest > 0
+        && record.biomeCoverage?.features?.water > 0, "route biome coverage must include water, beach, meadow, taiga and forest");
+    check(record.biomeDisplay?.routeLegs === record.route.length && record.route.length >= 7,
+        "biome display probe must cover every route leg");
 
     check(record.reload.saveMessage.includes("Realm saved"), `save button must confirm the save: ${record.reload.saveMessage}`);
     check(record.reload.cameraDeltaPx <= 1, `same-seed reload must restore the same position; delta ${record.reload.cameraDeltaPx} px`);
@@ -912,5 +977,5 @@ try {
     process.exitCode = 1;
 } finally {
     await browser.close().catch(() => {});
-    await new Promise(done => server.close(done));
+    if (server) await new Promise(done => server.close(done));
 }

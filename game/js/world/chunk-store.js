@@ -17,7 +17,7 @@ import { FRONTIER_CHUNK, frontierChunkKey, frontierHash, frontierInLegacy,
     frontierExploredAt, sampleFrontier, frontierStats,
 } from './frontier.js';
 import { GEOGRAPHY_RARE_CELL, RARE_SURFACE_TINTS, rareRegionForCell } from './geography.js';
-import { isWeakPan } from '../presentation/weak-pan.js';
+import { isLowEndPan } from '../presentation/weak-pan.js';
 import { clampChunkCoordinate, isChunkCoordinate, tileToChunk } from './coordinates.js';
 
 export const FRONTIER_NEAR_SAMPLES = 2;
@@ -885,7 +885,7 @@ export function drawFrontierRareAccents(ctx, zoom, cam, canvas) {
     // landmark identity). The broad tint washes over a world radius that can
     // exceed the viewport; scaling its sprite on the software rasteriser cost
     // 275 ms on the first moving frame. The tint returns when the camera rests.
-    if (isWeakPan()) return false;
+    if (isLowEndPan()) return false;
     const cellPx = CELL * Number(zoom);
     if (!(cellPx > 0)) return false;
     const viewportW = Number(canvas.width) || 1;

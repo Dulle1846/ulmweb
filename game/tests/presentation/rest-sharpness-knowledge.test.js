@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { state, resetState } from "../../js/core/state.js";
-import { isWeakPan } from "../../js/presentation/weak-pan.js";
+import { isLowEndPan, isWeakPan } from "../../js/presentation/weak-pan.js";
 
 // The paused-view sharpening path changes backing density only. This guard
 // reads the shipped modules directly so a future revealArea() call cannot
@@ -41,11 +41,21 @@ test("a full-DPR phone pan keeps the sharp terrain layer", () => {
     state.settings = { renderScale: 0.7 };
     state.renderScale = 0.98;
     assert.equal(isWeakPan(), false, "the sharp DPR 2 moving view must not use the weak pan copy");
+    assert.equal(isLowEndPan(), true, "the low-end pan shortcuts must stay active during that full-DPR move");
     state.renderScale = 0.7;
     assert.equal(isWeakPan(), true, "a reduced moving backing store still uses the weak pan path");
+    assert.equal(isLowEndPan(), true, "a reduced low-end move keeps both the sharp-layer fallback and pan shortcuts");
+    state.settings = { renderScale: 1 };
+    state.renderScale = 1;
+    assert.equal(isWeakPan(), false, "a full-resolution pan keeps the sharp layer");
+    assert.equal(isLowEndPan(), false, "a full-resolution desktop pan keeps simulation and detail passes live");
+    state.settings = { renderScale: 1, forestPerformance: true };
+    state.mapPanning = true;
+    assert.equal(isLowEndPan(), true, "the Performance setting opts into low-end pan thrift");
     state.mapPanning = false;
     state.renderScale = 0.98;
     assert.equal(isWeakPan(), false, "a resting sharp view never uses the weak pan path");
+    assert.equal(isLowEndPan(), false, "a resting view never pauses simulation or detail work");
 });
 
 test("the paused rest-sharp path cannot reveal world knowledge", () => {

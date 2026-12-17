@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Release line:** `3.119.8` (the live `/version.json` is authoritative for the deployed commit)
-**Next development line:** `3.119.8-dev`
+**Release line:** `3.119.9` (the live `/version.json` is authoritative for the deployed commit)
+**Next development line:** `3.119.9-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -12,6 +12,19 @@ This is the canonical release and change record for the game. It is intentionall
 <!-- release-facts:start -->
 _This build is not a finalized release, so these facts stay provisional. `release-manifest.mjs` writes them once the manifest is finalized; until then it is the branch head, not a release._
 <!-- release-facts:end -->
+
+## 3.119.9 — The Sharp Phone Pan Release
+
+The low-end pan path now separates two decisions. `isWeakPan()` still owns
+only the sharp terrain layer visibility: a reduced moving backing store hides
+the DOM ground layer and uses the cached pan copy, while the shipped 70% phone
+preset at full DPR 2 keeps the sharp ground layer visible under the drag. The
+new `isLowEndPan()` owns the low-end shortcuts: simulation hold while panning,
+minimap and ambience cadence, hazard and water-motion skips, special-biome and
+rare-tint reduction, detail-layer shortcuts and deferred notifications. A
+full-DPR phone pan therefore keeps sharp textured ground and buildings together
+without paying for live detail passes or a simulation tick inside the same
+frame.
 
 ## 3.119.8 — The Endless Trail Release
 

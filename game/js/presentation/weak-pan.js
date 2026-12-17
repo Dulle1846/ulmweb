@@ -10,8 +10,16 @@ export function isWeakPan() {
     // when the camera rests; hiding the sharp DOM layer for that full-density
     // moving view replaced textured ground with the blurry pan copy and broke
     // the phone terrain/building lock. A reduced moving backing store keeps
-    // the cheap weak-pan path.
+    // the cheap weak-pan path. Only the sharp ground layer follows this rule.
     return state.mapPanning === true && (Number(state.renderScale) || 1) < 0.85;
+}
+
+// Low-end pan thrift is separate from the sharp ground layer. On the shipped
+// 70% phone preset the moving raster is full DPR 2, so the sharp DOM layer must
+// stay visible. The simulation hold, minimap/audio cadence and detail-pass
+// skips still protect low-end frames while that sharp layer moves.
+export function isLowEndPan() {
+    return state.mapPanning === true && isLowEndRenderProfile();
 }
 
 // The shipped low-end presentation profile. A reduced backing scale (70% or

@@ -4,7 +4,7 @@
 
 import { CELL } from '../../core/config.js';
 import { state } from '../../core/state.js';
-import { isWeakPan } from '../weak-pan.js';
+import { isLowEndPan } from '../weak-pan.js';
 import { TYPE } from '../../core/types.js';
 import { drawTerrain, drawForestVisibility, updateForestSightOrigin, isForestSightVisible } from './terrain.js';
 import { drawFrontierRareLabels } from '../../world/chunk-store.js';
@@ -367,7 +367,7 @@ export function drawWorld() {
     // broad rare-biome tint pause while the camera moves; the cached ground,
     // fog, labels and entities own the readable map. The settled frame
     // restores the shimmer and tint before input returns.
-    const weakPan = isWeakPan();
+    const lowEndPan = isLowEndPan();
     // Sight is anchored to the camera centre. This is the world point the
     // player is actually looking from; panning the camera moves the anchor.
     updateForestSightOrigin(canvas, camera, zoom);
@@ -397,7 +397,7 @@ export function drawWorld() {
     // Scar marks are a survey overlay, not ground the player navigates by.
     // Hundreds of 96 px marks cost 53 ms on the 4x phone profile. Hide the
     // overlay while the camera moves; the settled frame restores every mark.
-    if (!weakPan) {
+    if (!lowEndPan) {
         drawHazardTerrainMarks(ctx,zoom,camera,canvas,false);
         drawHazardOverlay(ctx,zoom,camera,canvas);
     }
@@ -407,7 +407,7 @@ export function drawWorld() {
     // 1.6.6: moving highlights over the real derived hydrology grid. The wash
     // itself stays cached; only a viewport-bounded sample of water cells is
     // painted live.
-    if (!weakPan) drawWaterMotion(ctx, canvas, camera, zoom, opticalTime, opticalBudget);
+    if (!lowEndPan) drawWaterMotion(ctx, canvas, camera, zoom, opticalTime, opticalBudget);
     phase("waterMotion");
 
     // ── Entities (sorted by Y for pseudo-depth) ──────────
@@ -1118,7 +1118,7 @@ function drawMapLayer(ctx,zoom,camera,canvas){
         // finished frame is shifted with the camera (same idea as the detail
         // layer). A settled frame repaints exactly. Zoom changes fall through
         // because a translated raster cannot represent them.
-        if (isWeakPan() && waterFrameCanvas && waterFrameCameraZoom === zoom
+        if (isLowEndPan() && waterFrameCanvas && waterFrameCameraZoom === zoom
             && waterFrameBaseRevision === waterOverlayRevision) {
             ctx.drawImage(waterFrameCanvas,
                 waterFrameCameraX - camera.x, waterFrameCameraY - camera.y,

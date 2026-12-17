@@ -18,7 +18,7 @@ import { goblinTideCueText, livingWorldAudioScene } from "../systems/goblin-tide
 import { revealFrontierAroundCamera } from "../world/world.js";
 import { frontierVisibleBakeStats } from "../world/chunk-store.js";
 import { recordFrame, recordSchedulerTick } from "./frame-ledger.js";
-import { isWeakPan } from "../presentation/weak-pan.js";
+import { isLowEndPan, isWeakPan } from "../presentation/weak-pan.js";
 
 let loopStarted=false;
 let lastRenderTimestamp=0;
@@ -207,7 +207,8 @@ function gameLoop(timestamp){
    updateCamera(deltaSeconds);
    updateRestSharp(timestamp);
    let simulationMs=0;
-   const lowEndPan=isWeakPan();
+   const lowEndPan=isLowEndPan();
+   const weakPan=isWeakPan();
    // The weak preset already draws at 50% resolution. While the camera is
    // moving, hold the simulation for the same short settle window as the HUD:
    // one simulation tick plus movement was an 86 ms spike at 4x, and a player
@@ -341,7 +342,7 @@ function gameLoop(timestamp){
      // The terrain now lives on its own surface behind this canvas. Keep the
      // gameplay/overlay canvas transparent so the surface shows through.
      const drawStarted=performance.now();
-     if(lowEndPan&&!state.terrainResizeFallback?.isConnected){
+     if(weakPan&&!state.terrainResizeFallback?.isConnected){
       // The detail layer is hidden during the move, so the main canvas owns
       // every pixel. An opaque base lets the software compositor skip blending
       // a transparent full-screen layer; the settled frame returns to alpha.
