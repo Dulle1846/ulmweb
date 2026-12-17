@@ -964,15 +964,14 @@ function validateP3GeographyProof() {
     if (!/^[0-9a-f]{40}$/.test(commit)) {
         fail("P3 exploration proof appCommit must be a full commit hash");
     } else if (existsSync(resolve(ROOT, ".git"))) {
-        let present = false;
+        let shallow = true;
         try {
-            execFileSync("git", ["-C", ROOT, "cat-file", "-e", `${commit}^{commit}`], { stdio: "ignore" });
-            present = true;
+            shallow = execFileSync("git", ["-C", ROOT, "rev-parse", "--is-shallow-repository"], { encoding: "utf8" }).trim() === "true";
         } catch {
-            // A shallow CI checkout may not contain the earlier proof commit.
-            present = false;
+            shallow = true;
         }
-        if (present) {
+        // A shallow CI checkout has no history to prove the earlier proof commit is an ancestor.
+        if (!shallow) {
             try {
                 execFileSync("git", ["-C", ROOT, "merge-base", "--is-ancestor", commit, "HEAD"], { stdio: "ignore" });
             } catch {
