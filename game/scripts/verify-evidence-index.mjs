@@ -362,16 +362,6 @@ function validateCaptureMatchesHead(commit) {
     // object and this file list carry the same guard. No shipped runtime code
     // can differ between the capture commit and repo HEAD.
     const allowed = [
-        // Temporary staging allowlist: the generated coverage module records
-        // audit metadata only, not shipped game behaviour, and the low-end
-        // presentation fix below is being measured before the fresh live-lock
-        // capture. Remove these lines in the capture commit that moves
-        // measuredHostCommit past them.
-        /^game\/js\/generated\/spec-coverage\.js$/,
-        /^game\/css\/game\.css$/,
-        /^game\/js\/app\/main\.js$/,
-        /^game\/js\/presentation\/weak-pan\.js$/,
-        /^game\/js\/presentation\/rendering\/(daylight|optical-atmosphere|terrain|ui|weather-overlay)\.js$/,
         /^artifacts\/player-session-final\//,
         /^game\/docs\//,
         /^game\/scripts\/(verify-evidence-index|assert-production-head|verify-forester-stewardship-reports)\.mjs$/,
