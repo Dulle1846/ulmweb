@@ -13,7 +13,7 @@ import { addResource } from "./resources.js";
 import { getForestMovementFactorAt, getResourceNodeAt } from "./resource-geography.js";
 import { findPath, isWalkable, rebuildBlockedBuildingTiles } from "../simulation/villagers.js";
 import { getRoadSpeedMultiplier } from "./roads.js";
-import { GOOD_KEYS, GOODS, CITY_VERSION, NEW_BUILDING_TYPES, RECIPES, REGIONAL_TIMBER_KEYS, REGIONAL_TIMBER_SET, WAREHOUSE_PROFILES, WAREHOUSE_PROFILE_IDS } from "./city-config.js";
+import { GOOD_KEYS, GOODS, CITY_VERSION, NEW_BUILDING_TYPES, RECIPES, REGIONAL_TIMBER_KEYS, REGIONAL_TIMBER_SET, WAREHOUSE_PROFILES, WAREHOUSE_PROFILE_IDS, isHousingType } from "./city-config.js";
 import { GOODS_LEDGER_LIMIT, ensureGoodsBook, findGoodsMovementByKey, recordGoodsMovement, setAuditOpening, readAuditTotals, recordResourceMovement } from "./goods-book.js";
 import { getHazardCaravanMovementFactor } from "./hazard-modifiers.js";
 import { getCrossBiomeMovementFactorAt } from "./cross-biome-state.js";
@@ -510,12 +510,28 @@ export function warmLogisticsRoutes() {
     const origins = state.entities.filter(entity =>
         !entity.dead && entity.isBuilding() && RECIPES[entity.type]
     );
+    // Households also ask for reachable stores during the settlement pass
+    // (winter heating and hazard water). Warm their water-store reachability
+    // behind the loading gate too, so the first settlement tick does not pay
+    // every household's A* route at once on a low-end frame.
+    const homeOrigins = state.entities.filter(entity =>
+        !entity.dead && isHousingType(entity.type)
+    );
+    const waterWarehouses = warehouses.filter(warehouse =>
+        Array.isArray(warehouse.warehouse?.filters) && warehouse.warehouse.filters.includes("water")
+    );
     let warmed = 0;
     for (const origin of origins) {
         if (routeCache.size > ROUTE_CACHE_LIMIT - warehouses.length - 1) break;
         for (const warehouse of warehouses) {
             if (warehouse === origin) continue;
             if (hasOverlandRoute(origin, warehouse)) warmed++;
+        }
+    }
+    for (const home of homeOrigins) {
+        if (routeCache.size > ROUTE_CACHE_LIMIT - waterWarehouses.length - 1) break;
+        for (const warehouse of waterWarehouses) {
+            if (hasOverlandRoute(home, warehouse)) warmed++;
         }
     }
     return warmed;

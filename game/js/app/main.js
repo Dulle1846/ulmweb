@@ -59,7 +59,7 @@ import {SAVE_SCHEMA_VERSION,normalizeSaveSnapshot,validateSaveSnapshot} from "..
 import {migrateSaveSnapshot} from "../core/save-migrations.js";
 import {createSaveSnapshot,prepareSaveSnapshot,restoreSaveSnapshot} from "../core/save-runtime.js";
 import { invalidateDerivedViewsForLoadedRealm } from "../core/derived-views.js";
-import {initializeSettlementForRealm} from "../systems/settlement.js";import { initializeSettlementOwners } from "../systems/settlement-owners.js";import { normalizeAmbitions } from "../systems/ambitions.js";
+import {initializeSettlementForRealm,warmSettlementCaches} from "../systems/settlement.js";import { initializeSettlementOwners } from "../systems/settlement-owners.js";import { normalizeAmbitions } from "../systems/ambitions.js";
 import { createCrownSupplyState, normalizeCrownSupplyState } from "../systems/crown-supply.js";
 import { setupWorkshopUI } from "../presentation/build-mode.js";
 import {setupModalAccessibility} from "../presentation/modal-accessibility.js";
@@ -980,6 +980,7 @@ async function startNewRealm(seed,profile,worldOptions=readWorldOptions(),scenar
     settleOpeningMuster();
     warmMilitaryCaches();
     warmLogisticsRoutes();
+    warmSettlementCaches();
     warmVillagerPaths();
     addLog("KINGDOM FOUNDED — "+profile.displayName.toUpperCase(),"#e4bd72","milestone");
     addLog("A NEW REALM RISES · SEED "+seed,"#a3d6a7","milestone");
@@ -1116,6 +1117,7 @@ async function loadSnapshotIntoGame(profile,snapshot){
     warmHealthCaches();
     warmMilitaryCaches();
     warmLogisticsRoutes();
+    warmSettlementCaches();
     warmVillagerPaths();
     markLoadTime("warmMs",warmStarted);
     const savedSpeed=Number(state.gameSpeed);
