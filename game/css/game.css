@@ -255,7 +255,6 @@ button:focus-visible, [role="button"]:focus-visible {
     height: 100%;
 }
 #terrain-canvas {
-    will-change: transform;
     z-index: 0;
     pointer-events: none;
 }
