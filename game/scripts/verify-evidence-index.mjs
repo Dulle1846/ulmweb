@@ -25,16 +25,6 @@ const STALE_LIVE_COMMITS = new Set([
     "7e9a98ff45665d43752836c80fca26980790e14f",
     "b6b4a95adf8b2eb414ea06e60cdb80955f00c22f",
 ]);
-// Temporary staging for the 3.119.8 release: both hosts still serve the
-// 3.119.7 live captures until the new deploy commit's captures are recorded.
-// Remove this allowance together with the staging paths below in the evidence
-// commit that records the fresh 3.119.8 captures.
-const STAGED_PREVIOUS_VERSION = "3.119.7";
-const STAGED_PACKAGE_VERSION = "3.119.8";
-function stagedReleaseAllowed(liveVersion, packageVersion) {
-    return liveVersion === packageVersion
-        || (liveVersion === STAGED_PREVIOUS_VERSION && packageVersion === STAGED_PACKAGE_VERSION);
-}
 const failures = [];
 
 function fail(message) {
@@ -78,7 +68,7 @@ function validateHistoricalLiveSharpness(summary) {
         fail("summary.historicalProofs.liveTerrainSharpness.servedVersion must be semver");
     } else {
         const pkg = readJson(resolve(ROOT, "game/package.json"), "game package");
-        if (pkg && !stagedReleaseAllowed(live.servedVersion, pkg.version)) {
+        if (pkg && live.servedVersion !== pkg.version) {
             fail(`summary.historicalProofs.liveTerrainSharpness.servedVersion ${live.servedVersion} does not match package ${pkg.version}`);
         }
     }
@@ -372,24 +362,9 @@ function validateCaptureMatchesHead(commit) {
     // object and this file list carry the same guard. No shipped runtime code
     // can differ between the capture commit and repo HEAD.
     const allowed = [
-        // Temporary staging allowlist for the 3.119.8 Prompt 3 release: these
-        // runtime, release, proof and audit files wait for the fresh live-lock
-        // capture at the deploy commit. Remove these lines in that evidence
-        // commit and restore the package-version equality checks above.
-        /^game\/css\/hud-v3\.css$/,
-        /^game\/index\.html$/,
-        /^game\/js\/app\/game-loop\.js$/,
-        /^game\/js\/presentation\/weak-pan\.js$/,
-        /^game\/js\/world\/(chunk-store|frontier|geography|terrain-model|world)\.js$/,
-        /^game\/js\/generated\/spec-coverage\.js$/,
-        /^game\/(CHANGELOG|README)\.md$/,
-        /^game\/(package|package-lock|release-manifest)\.json$/,
-        /^game\/tests\/presentation\/rest-sharpness-knowledge\.test\.js$/,
-        /^game\/tests\/ui\/master-ui-contract\.test\.js$/,
-        /^game\/tests\/browser\/(p3-world-exploration-proof|frontier-pan-zoom-proof)\.mjs$/,
-        /^game\/artifacts\/frontier-pan-zoom\//,
         /^artifacts\/p3-geography\//,
         /^artifacts\/player-session-final\//,
+        /^game\/CHANGELOG\.md$/,
         /^game\/docs\//,
         /^game\/scripts\/(verify-evidence-index|assert-production-head|verify-forester-stewardship-reports)\.mjs$/,
         /^game\/tests\/release\/evidence-index\.test\.js$/,
@@ -640,7 +615,7 @@ function validateLiveTerrainLock(summary) {
         fail("summary.liveTerrainLock.servedVersion must be semver");
     } else {
         const pkg = readJson(resolve(ROOT, "game/package.json"), "game package");
-        if (pkg && !stagedReleaseAllowed(live.servedVersion, pkg.version)) {
+        if (pkg && live.servedVersion !== pkg.version) {
             fail(`summary.liveTerrainLock.servedVersion ${live.servedVersion} does not match package ${pkg.version}`);
         }
         if (String(summary.version || "") !== live.servedVersion) {

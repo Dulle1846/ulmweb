@@ -1617,3 +1617,108 @@ the ancestry guard (which removes the temporary staging allowlist): no shipped
 runtime file differs between the capture commit and this evidence commit. After
 this evidence commit deploys, both hosts report `/version.json` commit equal to
 this evidence commit, which is the repository HEAD.
+
+## Prompt 3 endless trail, phone-pan fix and live-capture refresh (capture `38100bb6`)
+
+The Prompt 3 runtime commits `c12e2c19de0329284a5c1772b5d7e9402a448dd6` and
+`99748bac1ca2913c20695eb87809168f1875b4ff` make frontier exploration continuous
+and chunk-seamless, stage chunk bakes, keep unexplored chunks out of the
+frontier bake, use one opaque fog colour and slice the frontier survey into a
+small per-frame budget. Runtime commit
+`a4df04f48f7c7030a78ef5e565dad86a0e0a9b0a` keeps the full-DPR phone rest layer
+visible during a drag: the weak-pan shortcut now follows the moving backing
+store (`renderScale < 0.85`) instead of the saved low-end detail setting. The
+older shortcut hid the sharp `DPR 2` terrain layer on a phone drag and replaced
+textured ground with the flat pan copy; the live phone lock capture now shows
+the textured ground and buildings together during the drag.
+
+The committed player geography proof is
+`artifacts/p3-geography/world-exploration/exploration-proof.json` with nine
+screenshots in `artifacts/p3-geography/world-exploration/` (measured at app
+commit `99748bac1ca2913c20695eb87809168f1875b4ff` on a local build of the
+unchanged geography runtime). It crosses 17 chunk boundaries and 351 tiles
+through meadow, lake, beach, taiga and river country on a 600x900 DPR 2
+software canvas at 4x CPU throttle: 284 frames, frame p95 50 ms, draw p95
+9.8 ms, 7 exploration long tasks (6 during pan), maximum height delta 0.00035
+across boundaries, and zero page errors. Paused panning revealed 915 new tiles
+and settled with `fogPending [0,0,0,0]`. Save and reload restored the exact
+camera (0 CSS px delta), field hash and 11,079 explored tiles; seed 205
+produced a different snow-and-rock world with a different field and chunk
+hash. Per-chunk generation work was 13.4 ms minimum, 26.5 ms median, 55.9 ms
+p95 and 66 ms maximum across 23 staged chunks (824.3 ms mean wall time at 4x
+CPU).
+
+The measured app commit `38100bb66a8bfb0b38ee0d8ad9adc4f8aef4a396` serves
+`3.119.8` on both hosts; the canonical host
+(`https://kings-and-cards.pages.dev/`) and the GitHub Pages mirror
+(`https://dulle1846.github.io/ulmweb/`) both returned that exact commit in
+`/version.json` (built at `2026-12-17T13:33:01.685Z`) before and after the
+fresh live captures. Runtime commit
+`a4df04f48f7c7030a78ef5e565dad86a0e0a9b0a` is the shipped browser runtime in
+that tree; the later commits `9701677a`, `4ebb7f07`, `b9756fc0` and `38100bb6`
+change only the committed-tree coverage audit, evidence summary, changelog and
+Prompt 3 proof artifacts.
+
+- Canonical lock capture:
+  `artifacts/player-session-final/terrain-entity-lock-live-canonical-38100bb6/`
+  (54 pairs, desktop 1440x900 DPR 1 and phone 600x900 DPR 2 at 4x CPU
+  throttle with software canvas; zero failures, zero page errors).
+- Mirror lock capture:
+  `artifacts/player-session-final/terrain-entity-lock-live-mirror-38100bb6/`
+  (54 pairs, same profiles; zero failures, zero page errors).
+- Same-tier relative drift stayed at **1.0** CSS px on both hosts and
+  cross-tier drift stayed at **2.07** CSS px on both hosts, inside the
+  unchanged **1.6 / 4.5** CSS px proof budgets and the **1** CSS px same-tier
+  evidence ceiling. Terrain shift stayed at **2.0** CSS px per axis and
+  building shift at **1.0** CSS px per axis.
+- Building alignment score minimum was **0.2623 / 0.2695**; flat textureless
+  share stayed at or below **26.65% / 29.87%** with a rise of at most **5.66**
+  percentage points on both hosts; dark cut-out share stayed at or below
+  **0.0867% / 0.0355%**. All 14 edge-pan conditions and mid-pan-stop checks
+  were true on both hosts.
+- Phone zoom-in preset `4` measured building shift **0,0** with score **0.3111
+  / 0.2926**, share **0.4798 / 0.4767**, terrain shift **0.49,-0.24** /
+  **0.31,-0.26** and relative drift **0.5456 / 0.4046** CSS px. The interior
+  drag measured **0,0** building shift, score **0.9181 / 0.9148**, share
+  **0.5255 / 0.5254**, terrain shift **0,0** and **0** relative drift. The
+  settled frame measured **0,0** building shift, score **0.9418 / 0.9420**,
+  share **0.5514 / 0.5552** and **0** relative drift.
+- Fresh terrain sharpness proofs:
+  `artifacts/player-session-final/terrain-sharpness-live-canonical-38100bb6/`
+  and `artifacts/player-session-final/terrain-sharpness-live-mirror-38100bb6/`
+  (35 files each, zero page errors). Desktop sharpness was **5.10, 4.44, 5.82,
+  4.26** canonical / **5.08, 4.52, 5.74, 4.26** mirror; phone low-end
+  sharpness was **3.53, 2.71, 4.08, 2.60** / **3.48, 2.70, 4.11, 2.52**; phone
+  sharp sharpness was **3.54, 2.71, 4.08, 2.60** / **3.59, 2.70, 4.11, 2.51**.
+  Close reef/ice sharpness at seed 20261214, tile 87,84, day 350 was **2.52**
+  desktop on both hosts and **1.43 / 1.44** phone; sandbank close sharpness
+  was **2.54 / 2.55** desktop and **1.54 / 1.55** phone. Pale-glyph lattice
+  pads stayed inside threshold on coast and river views: coast **0** pads
+  against 14.28 on both hosts, river **1 / 2** pads against 11.55, phone coast
+  **1** against 7.70 and phone river **2** against 12.74. Extra seeds 7 and 99
+  passed river centreline coverage 1.0 and bank runs of at least **4** samples
+  on desktop and **4 / 5** on phone. One earlier mirror sharpness attempt
+  stopped at the 90 s realm-ready timeout while four captures shared the host,
+  and a second mirror attempt read a seed-7 river bank run of 3 samples
+  instead of 4; both partial directories were removed and the fresh full
+  mirror run passed all 35 captures. An earlier lock launch was interrupted by
+  a runner restart and was restarted from empty capture directories.
+
+`artifacts/player-session-final/summary.json` records `measuredHostCommit`
+`38100bb66a8bfb0b38ee0d8ad9adc4f8aef4a396`, `runtimeCodeCommit`
+`a4df04f48f7c7030a78ef5e565dad86a0e0a9b0a`, `evidenceCommit`
+`9701677a6df1cd28966b893fba6961fadd438332`, the committed-tree spec audit
+recorded at `9701677a6df1cd28966b893fba6961fadd438332` (`sourceHash`
+`651c499717fe14afd25b1cb23ee04fb013f6871b7dfef640500130e0b6823ebd`, 1886/1886
+implemented, 0 open, 53 sections), both host matches, all aggregate values and
+per-profile phone measurements. Push CI run `50061848997`, Game Browser E2E run
+`50061849532` (including low-end guard job `154334380055`), Deploy Kings &
+Cards after green tests run `50061849424` and GitHub Pages mirror run
+`50066843141` passed on `38100bb6`; both hosts served `38100bb6` when each
+fresh capture started and finished. The evidence commit after `38100bb6`
+changes only this proof register,
+`artifacts/player-session-final/summary.json`, the four capture directories and
+the ancestry guard (which removes the temporary staging allowlist): no shipped
+runtime file differs between the capture commit and this evidence commit. After
+this evidence commit deploys, both hosts report `/version.json` commit equal to
+this evidence commit, which is the repository HEAD.
