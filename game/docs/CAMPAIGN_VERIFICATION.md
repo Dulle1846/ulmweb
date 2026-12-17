@@ -1545,3 +1545,75 @@ this proof register, `artifacts/player-session-final/summary.json`, the two
 capture directories and the ancestry guard (which removes the temporary
 staging allowlist): no shipped runtime code changed between the capture commit
 and this evidence commit.
+
+## Low-end movement reuse, cold-start matrix and live-lock refresh (capture `69f1e27d`)
+
+The runtime commit `bd3062d47a858c78c28ff73f3aca034dd1311f5e` adds the low-end
+presentation profile: at render scale below 0.85 or on the low-end performance
+profile it skips full-screen atmosphere veils, caps weather particles at 16,
+hides grain and blur, and trims the trade HUD. Runtime commit
+`82a6b325554136948cfd0a3e6944be34b871a519` reuses villager movement buckets and
+cached path versions so the quiet loaded advanced realm does not allocate
+arrays and look-ahead objects in every movement pass; the day-170 tick `10170`
+now stays a light simulation frame and produces no long task. Commit
+`2139e6e0e80d94d0b9226cef5cfd92eb3daa6160` regenerates the spec coverage audit
+for that runtime (`sourceHash`
+`add7a6698bb9e122d125783541dca1ac5fe0ebbf9d7ee0b775098406abb8d708`, 1886/1886
+implemented, 0 open, 53 sections); the generated coverage files do not change
+the shipped runtime source. The measured app commit
+`69f1e27dd8ae30461085587474d61c099bd03583` adds only the temporary staging entry
+in the ancestry guard. Both hosts served `3.119.7` and returned that exact
+commit in `/version.json` when the live captures started and finished, and the
+same runtime `82a6b325...` is the shipped tree in this capture.
+
+- Canonical capture: `artifacts/player-session-final/terrain-entity-lock-live-canonical-69f1e27/`
+  (54 pairs, desktop 1440x900 DPR 1 and phone 600x900 DPR 2 at 4x CPU
+  throttle with software canvas; zero failures).
+- Mirror capture: `artifacts/player-session-final/terrain-entity-lock-live-mirror-69f1e27/`
+  (54 pairs, same profiles; zero failures). One earlier mirror launch timed
+  out at 90 s before the realm preview was ready and recorded 0 pairs; that
+  run published no evidence. The fresh rerun passed all 54 pairs.
+- Same-tier relative drift stayed at **1.0** CSS px on both hosts and
+  cross-tier drift stayed at **2.07** canonical / **2.09** mirror CSS px, inside
+  the unchanged **1.6 / 4.5** CSS px proof budgets and the **1** CSS px
+  same-tier evidence ceiling. Terrain shift stayed at **2.0 / 2.0** CSS px per
+  axis and building shift at **1.0** CSS px per axis.
+- Building alignment score minimum was **0.2715 / 0.2719**; flat textureless
+  share stayed at or below **26.84% / 26.18%** with a rise of at most **5.66 /
+  5.66** percentage points; dark cut-out share stayed at or below **0.0611% /
+  0.0633%** on both hosts. All edge-pan and mid-pan-stop checks were true on
+  both hosts.
+- Phone zoom-in preset `4` measured building shift **0,-1** with score **0.2907
+  / 0.2931**, share **0.4760 / 0.4755**, terrain shift **0.38,-0.33 / 0.34,-0.2**
+  and relative drift **0.7703 / 0.8693** CSS px. The interior drag measured
+  **0,0** building shift, score **0.9152 / 0.9157**, share **0.5256 / 0.5257**
+  and **0** relative drift. The settled frame measured shift **0,0**, score
+  **0.9420 / 0.9419**, share **0.5546 / 0.5539** and **0** relative drift.
+
+Deep Game Browser E2E run `49983028498` ran on commit `2139e6e0`, whose shipped
+runtime is `82a6b325...`; the later capture commit `69f1e27d` changes only the
+gate script. The `Swamp cold-start comparison` job `154090688973` completed
+success and ran the comparison step, not a skip. The published pair used
+`pairAttempts` **1** with seed `20261152`, 85% forest cover, 2 years, 70% render
+scale, 4x CPU throttle, software canvas, viewport 1366x768, warm-up **0** ms
+and an 8000 ms quiet window. Savanna measured frame p95 **16.8 ms**, app-work
+p95 **10.3 ms**, draw p95 **8.4 ms**, long tasks **0** and worst long task
+**0 ms**. Swamp measured frame p95 **16.8 ms**, app-work p95 **9.7 ms**, draw
+p95 **8.3 ms**, long tasks **0** and worst long task **0 ms**. The frame delta
+was **0 ms**, and the run reported no failures. The low-end guard job
+`154080023143` in the same run passed, and the push E2E run `49983020784` on
+`2139e6e0` passed with its guard job `154068386649` green. Push deploy run
+`49985947450` and GitHub Pages mirror run `49987193520` passed on `69f1e27d`.
+
+`artifacts/player-session-final/summary.json` records `measuredHostCommit`
+`69f1e27dd8ae30461085587474d61c099bd03583`, `runtimeCodeCommit`
+`82a6b325554136948cfd0a3e6944be34b871a519`, the committed-tree spec audit
+(`sourceHash` `add7a6698bb9e122d125783541dca1ac5fe0ebbf9d7ee0b775098406abb8d708`,
+1886/1886 implemented, 0 open, 53 sections), both host matches, all aggregate
+values and per-profile phone measurements. This evidence commit after
+`69f1e27d` changes only this proof register,
+`artifacts/player-session-final/summary.json`, the two capture directories and
+the ancestry guard (which removes the temporary staging allowlist): no shipped
+runtime file differs between the capture commit and this evidence commit. After
+this evidence commit deploys, both hosts report `/version.json` commit equal to
+this evidence commit, which is the repository HEAD.
