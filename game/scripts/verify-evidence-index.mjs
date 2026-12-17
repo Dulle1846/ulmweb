@@ -25,16 +25,6 @@ const STALE_LIVE_COMMITS = new Set([
     "7e9a98ff45665d43752836c80fca26980790e14f",
     "b6b4a95adf8b2eb414ea06e60cdb80955f00c22f",
 ]);
-// Temporary staging for the 3.119.9 release: both hosts still serve the
-// 3.119.8 live captures until the new deploy commit's captures are recorded.
-// Remove this allowance together with the staging paths below in the evidence
-// commit that records the fresh 3.119.9 captures.
-const STAGED_PREVIOUS_VERSION = "3.119.8";
-const STAGED_PACKAGE_VERSION = "3.119.9";
-function stagedReleaseAllowed(liveVersion, packageVersion) {
-    return liveVersion === packageVersion
-        || (liveVersion === STAGED_PREVIOUS_VERSION && packageVersion === STAGED_PACKAGE_VERSION);
-}
 const failures = [];
 
 function fail(message) {
@@ -74,11 +64,15 @@ function validateHistoricalLiveSharpness(summary) {
     } else if (STALE_LIVE_COMMITS.has(commit)) {
         fail(`summary.historicalProofs.liveTerrainSharpness.capturedCommit names a stale live proof commit ${commit}`);
     }
+    const activeHostCommit = String(summary.liveTerrainLock?.measuredHostCommit || summary.measuredHostCommit || "").toLowerCase();
+    if (activeHostCommit && commit !== activeHostCommit) {
+        fail("summary.historicalProofs.liveTerrainSharpness.capturedCommit does not match the active served host commit");
+    }
     if (!/^\d+\.\d+\.\d+$/.test(String(live.servedVersion || ""))) {
         fail("summary.historicalProofs.liveTerrainSharpness.servedVersion must be semver");
     } else {
         const pkg = readJson(resolve(ROOT, "game/package.json"), "game package");
-        if (pkg && !stagedReleaseAllowed(live.servedVersion, pkg.version)) {
+        if (pkg && live.servedVersion !== pkg.version) {
             fail(`summary.historicalProofs.liveTerrainSharpness.servedVersion ${live.servedVersion} does not match package ${pkg.version}`);
         }
     }
@@ -372,33 +366,15 @@ function validateCaptureMatchesHead(commit) {
     // object and this file list carry the same guard. No shipped runtime code
     // can differ between the capture commit and repo HEAD.
     const allowed = [
-        // Temporary staging allowlist for the 3.119.9 sharp phone pan release:
-        // these runtime, release and proof files wait for the fresh live
-        // captures at the deploy commit. Remove these lines in that evidence
-        // commit and restore the package-version equality checks above.
-        /^game\/index\.html$/,
-        /^game\/css\/game\.css$/,
-        /^game\/js\/app\/game-loop\.js$/,
-        /^game\/js\/presentation\/event-notifications\.js$/,
-        /^game\/js\/presentation\/weak-pan\.js$/,
-        /^game\/js\/presentation\/rendering\/(renderer|terrain|entities)\.js$/,
-        /^game\/js\/world\/chunk-store\.js$/,
-        /^game\/js\/app\/main\.js$/,
-        /^game\/js\/systems\/(logistics|settlement)\.js$/,
-        /^game\/js\/generated\/spec-coverage\.js$/,
-        /^game\/(README)\.md$/,
-        /^game\/(package|package-lock|release-manifest)\.json$/,
-        /^game\/tests\/ui\/master-ui-contract\.test\.js$/,
-        /^game\/tests\/browser\/(p3-world-exploration-proof|phone-pan-fluidity-proof)\.mjs$/,
         /^artifacts\/p3-geography\//,
+        /^artifacts\/phone-pan-fluidity\//,
         /^artifacts\/player-session-final\//,
         /^game\/CHANGELOG\.md$/,
         /^game\/docs\//,
         /^game\/scripts\/(verify-evidence-index|assert-production-head|verify-forester-stewardship-reports)\.mjs$/,
         /^game\/tests\/release\/evidence-index\.test\.js$/,
-        /^game\/tests\/presentation\/rest-sharpness-knowledge\.test\.js$/,
         /^game\/tests\/ci\/(production-head-guard|workflow-concurrency)\.test\.js$/,
-        /^game\/tests\/browser\/(e2e|forester-stewardship-longrun|frame-ledger-rows|ground-study-performance|jungle-proof|low-end-performance|mountain-live-proof|optical-quality|swamp-live-proof)\.mjs$/,
+        /^game\/tests\/browser\/(e2e|forester-stewardship-longrun|frame-ledger-rows|ground-study-performance|jungle-proof|low-end-performance|mountain-live-proof|optical-quality|phone-pan-fluidity-proof|p3-world-exploration-proof|swamp-live-proof)\.mjs$/,
         /^\.github\/workflows\/(deploy-github-pages|deploy-kings-cards-after-tests|game-browser-e2e|game-endurance-nightly)\.yml$/,
     ];
     for (const file of changed) {
@@ -644,7 +620,7 @@ function validateLiveTerrainLock(summary) {
         fail("summary.liveTerrainLock.servedVersion must be semver");
     } else {
         const pkg = readJson(resolve(ROOT, "game/package.json"), "game package");
-        if (pkg && !stagedReleaseAllowed(live.servedVersion, pkg.version)) {
+        if (pkg && live.servedVersion !== pkg.version) {
             fail(`summary.liveTerrainLock.servedVersion ${live.servedVersion} does not match package ${pkg.version}`);
         }
         if (String(summary.version || "") !== live.servedVersion) {
@@ -783,6 +759,11 @@ function validateLiveTerrainLock(summary) {
     } else {
         if (!/^[0-9a-f]{40}$/.test(String(stability.captureCommit || ""))) {
             fail(`${stabilityLabel}.captureCommit must be a full commit hash`);
+        } else if (String(stability.captureCommit).toLowerCase() !== commit) {
+            fail(`${stabilityLabel}.captureCommit does not match summary.liveTerrainLock.measuredHostCommit`);
+        }
+        if (String(stability.dir || "").indexOf(String(stability.captureCommit || "").slice(0, 8)) === -1) {
+            fail(`${stabilityLabel}.dir must name the capture commit`);
         }
         if (!/^artifacts\/player-session-final\/terrain-stability-[0-9a-f]{7,}\/$/.test(String(stability.dir || ""))) {
             fail(`${stabilityLabel}.dir is not a committed stability capture directory`);
@@ -835,6 +816,9 @@ if (summary) {
     for (const key of ["runtimeCodeCommit", "measuredHostCommit", "measuredAppCommit", "evidenceCommit"]) {
         if (!/^[0-9a-f]{40}$/i.test(String(summary[key] || ""))) fail(`summary.${key} must be a full commit hash`);
     }
+    if (String(summary.measuredAppCommit || "").toLowerCase() !== String(summary.measuredHostCommit || "").toLowerCase()) {
+        fail("summary.measuredAppCommit does not match summary.measuredHostCommit");
+    }
     if (summary.sameRuntime !== true) fail("summary.sameRuntime must be true");
     if (!Array.isArray(summary.runs) || summary.runs.length === 0) fail("summary.runs must be a non-empty array");
 
@@ -843,6 +827,8 @@ if (summary) {
     // so old capture commits cannot conflict with the served host commit.
     validateLiveTerrainLock(summary);
     validateHistoricalLiveSharpness(summary);
+    validateLiveP3Proofs(summary);
+    validateLivePhonePanProofs(summary);
 
     // The audit record must point at the same tree as the generated spec audit.
     // Without this guard the proof register and the audit can drift apart while
@@ -875,6 +861,19 @@ if (summary) {
         if (audit.suite?.result !== "pass") fail("summary.audit.suite.result must be pass");
         if (Number(audit.suite?.tests) !== Number(audit.suite?.pass) || Number(audit.suite?.fail) !== 0) {
             fail("summary.audit.suite must record zero failures");
+        }
+        if (audit.spec?.generatedAt !== spec.generatedAt) {
+            fail("summary.audit.spec.generatedAt does not match spec coverage");
+        }
+        for (const [field, value] of [
+            ["audit.generatedAt", audit.generatedAt],
+            ["audit.spec.generatedAt", audit.spec?.generatedAt],
+            ["audit.evidenceGate.measuredAt", audit.evidenceGate?.measuredAt],
+            ["audit.suite.generatedAt", audit.suite?.generatedAt],
+        ]) {
+            if (!Number.isFinite(Date.parse(String(value || "")))) {
+                fail(`summary.${field} must be a real timestamp`);
+            }
         }
     }
 
@@ -978,66 +977,314 @@ if (summary) {
     }
 }
 
-function validateP3GeographyProof() {
-    const dir = resolve(ROOT, "artifacts/p3-geography/world-exploration");
-    const proof = readJson(resolve(dir, "exploration-proof.json"), "P3 exploration proof");
-    if (!proof) return;
-    if (proof.ok !== true) fail("P3 exploration proof ok must be true");
-    if (!Array.isArray(proof.failures) || proof.failures.length) fail("P3 exploration proof must have no failures");
-    const pkg = readJson(resolve(ROOT, "game/package.json"), "game package");
-    if (pkg && !stagedReleaseAllowed(proof.version, pkg.version)) {
-        fail(`P3 exploration proof version ${proof.version} does not match package ${pkg.version}`);
-    }
-    const commit = String(proof.appCommit || "").toLowerCase();
-    if (!/^[0-9a-f]{40}$/.test(commit)) {
-        fail("P3 exploration proof appCommit must be a full commit hash");
-    } else if (existsSync(resolve(ROOT, ".git"))) {
-        let shallow = true;
-        try {
-            shallow = execFileSync("git", ["-C", ROOT, "rev-parse", "--is-shallow-repository"], { encoding: "utf8" }).trim() === "true";
-        } catch {
-            shallow = true;
-        }
-        // A shallow CI checkout has no history to prove the earlier proof commit is an ancestor.
-        if (!shallow) {
-            try {
-                execFileSync("git", ["-C", ROOT, "merge-base", "--is-ancestor", commit, "HEAD"], { stdio: "ignore" });
-            } catch {
-                fail(`P3 exploration proof appCommit ${commit} is not an ancestor of HEAD`);
-            }
-        }
-    }
-    if (JSON.stringify(proof.budget) !== JSON.stringify(BUDGET)) {
-        fail("P3 exploration proof budget must match 55 ms / 50 tasks");
-    }
-    const perf = proof.performance || {};
-    const frameP95 = Number(perf.frameP95);
-    if (!Number.isFinite(frameP95) || frameP95 > BUDGET.p95Ms) {
-        fail(`P3 exploration proof frameP95 ${perf.frameP95} exceeds ${BUDGET.p95Ms} ms`);
-    }
-    const longTasks = Number(perf.explorationLongTasks);
-    if (!Number.isFinite(longTasks) || longTasks > BUDGET.longTasks) {
-        fail(`P3 exploration proof explorationLongTasks ${perf.explorationLongTasks} exceeds ${BUDGET.longTasks}`);
-    }
-    if (!(Number(perf.frames) > 0)) fail("P3 exploration proof must record frames");
-    const timing = perf.chunkTiming || {};
-    if (!(Number(timing.count) > 0) || !(Number(timing.workMs?.p95) > 0)) {
-        fail("P3 exploration proof must record chunk generation timing");
-    }
-    if (!(Number(proof.continuity?.boundaries) > 0)) fail("P3 exploration proof must cross chunk boundaries");
-    if (!(Number(proof.checks?.maxMovedTiles) >= 300)) fail("P3 exploration proof must pan at least 300 tiles");
-    const shots = Array.isArray(proof.screenshots) ? proof.screenshots : [];
-    if (shots.length < 9) fail("P3 exploration proof must list at least nine screenshots");
-    for (const name of shots) {
-        if (typeof name !== "string" || !name) {
-            fail("P3 exploration proof screenshot name must be a file name");
-            continue;
-        }
-        requireFile(resolve(dir, name), `P3 exploration screenshot ${name}`);
+function compareArtifactAggregate(label, entry, expected) {
+    for (const [key, value] of Object.entries(expected)) {
+        const actual = entry?.[key];
+        const same = typeof value === "number" && typeof actual === "number"
+            ? closeNumber(actual, value)
+            : JSON.stringify(actual) === JSON.stringify(value);
+        if (!same) fail(`${label}.${key} does not match its artifact`);
     }
 }
 
-validateP3GeographyProof();
+function validateLiveP3Proofs(summary) {
+    const block = summary.p3Geography;
+    if (!block || typeof block !== "object") {
+        fail("summary.p3Geography is missing");
+        return;
+    }
+    const hostCommit = String(summary.liveTerrainLock?.measuredHostCommit || "").toLowerCase();
+    const version = String(summary.version || "");
+    if (String(block.measuredHostCommit || "").toLowerCase() !== hostCommit) {
+        fail("summary.p3Geography.measuredHostCommit does not match summary.liveTerrainLock.measuredHostCommit");
+    }
+    if (block.servedVersion !== version) fail("summary.p3Geography.servedVersion does not match summary.version");
+    if (!Number.isFinite(Date.parse(String(block.generatedAt || "")))) fail("summary.p3Geography.generatedAt must be a real timestamp");
+    if (JSON.stringify(block.budget) !== JSON.stringify(BUDGET)) fail("summary.p3Geography.budget is not 55 ms / 50 tasks");
+    const profiles = { viewport: { width: 600, height: 900 }, dpr: 2, cpuThrottle: 4, renderScale: 0.7, softwareCanvas: true };
+    if (JSON.stringify(block.profiles) !== JSON.stringify(profiles)) {
+        fail("summary.p3Geography.profiles are not 600x900 DPR 2 at 4x CPU with 70% render scale");
+    }
+    const requiredBiomes = ["water", "beach", "meadow", "rock", "taiga", "forest"];
+    const requiredFeatures = ["water", "beach", "rock", "river", "lake", "taiga", "forest", "meadow"];
+    for (const side of ["canonical", "mirror"]) {
+        const label = `summary.p3Geography.${side}`;
+        const entry = block[side];
+        if (!entry || typeof entry !== "object") {
+            fail(`${label} is missing`);
+            continue;
+        }
+        if (entry.host !== LIVE_HOSTS[side]) fail(`${label}.host must be ${LIVE_HOSTS[side]}`);
+        if (!/^artifacts\/p3-geography\/world-exploration-live-[^/]+\/$/.test(String(entry.captures || ""))) {
+            fail(`${label}.captures is not a live P3 capture directory`);
+        }
+        if (String(entry.proof || "") !== `${entry.captures}exploration-proof.json`) {
+            fail(`${label}.proof must be exploration-proof.json in its capture directory`);
+        }
+        if (entry.ok !== true) fail(`${label}.ok must be true`);
+        if (String(entry.commit || "").toLowerCase() !== hostCommit) {
+            fail(`${label}.commit does not match summary.liveTerrainLock.measuredHostCommit`);
+        }
+        if (entry.version !== version) fail(`${label}.version does not match summary.version`);
+        const dir = resolve(ROOT, String(entry.captures || ""));
+        const proofPath = resolve(ROOT, String(entry.proof || ""));
+        if (!existsSync(dir) || !statSync(dir).isDirectory()) {
+            fail(`${label}.captures is missing: ${entry.captures}`);
+            continue;
+        }
+        if (!requireFile(proofPath, `${label}.proof`)) continue;
+        const proof = readJson(proofPath, `${label} proof`);
+        if (!proof) continue;
+        if (proof.proof !== "p3-world-exploration") fail(`${label} proof has the wrong kind`);
+        if (proof.ok !== true) fail(`${label} proof is not ok`);
+        if (!Array.isArray(proof.failures) || proof.failures.length) fail(`${label} proof recorded failures`);
+        if (!Number.isFinite(Date.parse(String(proof.generatedAt || "")))) fail(`${label} proof has no real generatedAt`);
+        if (proof.live !== true || proof.commitSource !== "/version.json") fail(`${label} proof was not captured from a live /version.json host`);
+        if (proof.host !== LIVE_HOSTS[side]) fail(`${label} proof host must be ${LIVE_HOSTS[side]}`);
+        if (String(proof.expectedCommit || "").toLowerCase() !== hostCommit) fail(`${label} proof expectedCommit does not match the served commit`);
+        if (String(proof.appCommit || "").toLowerCase() !== hostCommit) fail(`${label} proof appCommit does not match the served commit`);
+        if (proof.version !== version) fail(`${label} proof version does not match summary.version`);
+        if (String(proof.served?.commit || "").toLowerCase() !== hostCommit || proof.served?.version !== version) {
+            fail(`${label} proof start /version.json does not match the served commit and version`);
+        }
+        if (String(proof.servedAfter?.commit || "").toLowerCase() !== hostCommit || proof.servedAfter?.version !== version) {
+            fail(`${label} proof end /version.json does not match the served commit and version`);
+        }
+        if (JSON.stringify(proof.budget) !== JSON.stringify(BUDGET)) fail(`${label} proof budget is not 55 ms / 50 tasks`);
+        if (proof.viewport?.width !== 600 || proof.viewport?.height !== 900) fail(`${label} proof viewport is not 600x900`);
+        if (Number(proof.dpr) !== 2) fail(`${label} proof DPR is not 2`);
+        if (Number(proof.cpuThrottle) !== 4) fail(`${label} proof CPU throttle is not 4x`);
+        if (proof.softwareCanvas !== true) fail(`${label} proof did not use the software canvas`);
+        if (!Array.isArray(proof.pageErrors) || proof.pageErrors.length) fail(`${label} proof recorded page errors`);
+        if (!Array.isArray(proof.consoleErrors) || proof.consoleErrors.length) fail(`${label} proof recorded console errors`);
+        const perf = proof.performance || {};
+        const frameP95 = Number(perf.frameP95);
+        if (!Number.isFinite(frameP95) || frameP95 > BUDGET.p95Ms) {
+            fail(`${label} proof frame p95 ${perf.frameP95} exceeds ${BUDGET.p95Ms} ms`);
+        }
+        if (!(Number(perf.frames) >= 120)) fail(`${label} proof must record at least 120 pan frames`);
+        const panLongTasks = Number(perf.panLongTasks);
+        if (!Number.isFinite(panLongTasks) || panLongTasks > BUDGET.longTasks) {
+            fail(`${label} proof pan long tasks ${perf.panLongTasks} exceed ${BUDGET.longTasks}`);
+        }
+        const explorationLongTasks = Number(perf.explorationLongTasks);
+        if (!Number.isFinite(explorationLongTasks) || explorationLongTasks > BUDGET.longTasks) {
+            fail(`${label} proof exploration long tasks ${perf.explorationLongTasks} exceed ${BUDGET.longTasks}`);
+        }
+        const timing = perf.chunkTiming || {};
+        if (!(Number(timing.count) >= 4) || !(Number(timing.workMs?.min) > 0) || !(Number(timing.workMs?.p50) > 0)
+            || !(Number(timing.workMs?.p95) > 0) || !(Number(timing.workMs?.max) > 0)
+            || !(Number(timing.wallMs?.max) > 0) || !(Number(timing.wallMs?.mean) > 0)) {
+            fail(`${label} proof must record per-chunk generation timing`);
+        }
+        const continuity = proof.continuity || {};
+        if (!(Number(continuity.boundaries) >= 10)) fail(`${label} proof must cross at least ten chunk boundaries`);
+        if (!(Number(continuity.maxima?.height) <= 0.001) || !(Number(continuity.maxima?.moisture) <= 0.001)
+            || !(Number(continuity.maxima?.temperature) <= 0.001)) {
+            fail(`${label} proof chunk-boundary field continuity failed`);
+        }
+        if (!(Number(proof.checks?.maxMovedTiles) >= 300)) fail(`${label} proof must move at least 300 tiles`);
+        if (!(Number(proof.checks?.chunkColumns) >= 5) || !(Number(proof.checks?.chunkRows) >= 3)) {
+            fail(`${label} proof must cross five horizontal and three vertical chunk borders`);
+        }
+        if (!(Number(proof.pausedExploration?.revealedMoreTiles) > 0) || proof.pausedExploration?.settled?.pending !== 0) {
+            fail(`${label} proof must reveal and settle chunks while paused`);
+        }
+        const coverage = proof.biomeCoverage || {};
+        const biomes = new Set((coverage.biomes || []).map(item => item?.[0]));
+        for (const required of requiredBiomes) {
+            if (!biomes.has(required)) fail(`${label} proof biome coverage is missing ${required}`);
+        }
+        for (const required of requiredFeatures) {
+            if (!(Number(coverage.features?.[required]) > 0)) fail(`${label} proof feature coverage is missing ${required}`);
+        }
+        if (!proof.biomeDisplay || proof.biomeDisplay.routeLegs !== proof.route?.length || proof.biomeDisplay.routeLegs < 7
+            || !Number.isFinite(Number(proof.biomeDisplay.maxBiomeIdentityDrawn)) || proof.biomeDisplay.maxBiomeIdentityDrawn < 0) {
+            fail(`${label} proof biome display probe is missing`);
+        }
+        const reload = proof.reload || {};
+        if (!String(reload.saveMessage || "").includes("Realm saved")) fail(`${label} proof save did not confirm the save`);
+        if (!(Number(reload.cameraDeltaPx) <= 1)) fail(`${label} proof same-seed reload did not restore the camera`);
+        if (reload.seedBefore !== proof.seed || reload.seedAfter !== proof.seed) fail(`${label} proof same-seed reload changed the seed`);
+        if (reload.fieldHashMatch !== true || reload.chunkHashMatch !== true) fail(`${label} proof same-seed reload did not reproduce the world`);
+        if (!(Number(reload.exploredAfter) >= Number(reload.exploredBefore))) fail(`${label} proof same-seed reload lost explored tiles`);
+        const different = proof.differentSeed || {};
+        if (different.fieldHashDifferent !== true || different.chunkHashDifferent !== true) fail(`${label} proof different seed did not change the world`);
+        if (different.seed === proof.seed) fail(`${label} proof different-seed check reused the same seed`);
+        if (!(Number(different.differingBiomeSamples) >= Math.ceil(Number(different.sampleCount) * 0.25)
+            || Number(different.differingHeightSamples) >= Math.ceil(Number(different.sampleCount) * 0.5))) {
+            fail(`${label} proof different seed did not change enough samples`);
+        }
+        const shots = Array.isArray(proof.screenshots) ? proof.screenshots : [];
+        if (shots.length < 9) fail(`${label} proof must list at least nine screenshots`);
+        for (const name of shots) {
+            if (typeof name !== "string" || !/^[a-z0-9][a-z0-9._-]+\.png$/i.test(name)) {
+                fail(`${label} proof screenshot name must be a plain PNG file name`);
+                continue;
+            }
+            requireFile(resolve(dir, name), `${label} proof screenshot ${name}`);
+        }
+        const expected = {
+            ok: proof.ok,
+            commit: String(proof.appCommit || "").toLowerCase(),
+            version: proof.version,
+            generatedAt: proof.generatedAt,
+            boundaries: continuity.boundaries,
+            maxMovedTiles: proof.checks?.maxMovedTiles,
+            biomeCoverageTotal: coverage.total,
+            biomeIdentityMaxDrawn: proof.biomeDisplay?.maxBiomeIdentityDrawn,
+            frames: perf.frames,
+            frameP50: perf.frameP50,
+            frameP95: perf.frameP95,
+            frameMax: perf.frameMax,
+            drawP95: perf.drawP95,
+            panLongTasks: perf.panLongTasks,
+            explorationLongTasks: perf.explorationLongTasks,
+            reloadCameraDeltaPx: reload.cameraDeltaPx,
+            reloadFieldHashMatch: reload.fieldHashMatch,
+            reloadChunkHashMatch: reload.chunkHashMatch,
+            differentSeedFieldHashDifferent: different.fieldHashDifferent,
+            differentSeedChunkHashDifferent: different.chunkHashDifferent,
+            chunkTimingCount: timing.count,
+            chunkTimingWorkMs: timing.workMs,
+            chunkTimingWallMs: timing.wallMs,
+            screenshots: shots.length,
+        };
+        compareArtifactAggregate(label, entry, expected);
+    }
+}
+
+function validateLivePhonePanProofs(summary) {
+    const block = summary.phonePanFluidity;
+    if (!block || typeof block !== "object") {
+        fail("summary.phonePanFluidity is missing");
+        return;
+    }
+    const hostCommit = String(summary.liveTerrainLock?.measuredHostCommit || "").toLowerCase();
+    const version = String(summary.version || "");
+    if (String(block.measuredHostCommit || "").toLowerCase() !== hostCommit) {
+        fail("summary.phonePanFluidity.measuredHostCommit does not match summary.liveTerrainLock.measuredHostCommit");
+    }
+    if (block.servedVersion !== version) fail("summary.phonePanFluidity.servedVersion does not match summary.version");
+    if (!Number.isFinite(Date.parse(String(block.generatedAt || "")))) fail("summary.phonePanFluidity.generatedAt must be a real timestamp");
+    if (JSON.stringify(block.budget) !== JSON.stringify(BUDGET)) fail("summary.phonePanFluidity.budget is not 55 ms / 50 tasks");
+    const profiles = { viewport: { width: 600, height: 900 }, dpr: 2, cpuThrottle: 4, softwareCanvas: true, renderScale: 0.7 };
+    if (JSON.stringify(block.profiles) !== JSON.stringify(profiles)) {
+        fail("summary.phonePanFluidity.profiles are not 600x900 DPR 2 at 4x CPU with the 70% low-end preset");
+    }
+    for (const side of ["canonical", "mirror"]) {
+        const label = `summary.phonePanFluidity.${side}`;
+        const entry = block[side];
+        if (!entry || typeof entry !== "object") {
+            fail(`${label} is missing`);
+            continue;
+        }
+        if (entry.host !== LIVE_HOSTS[side]) fail(`${label}.host must be ${LIVE_HOSTS[side]}`);
+        if (!/^artifacts\/phone-pan-fluidity\/live-[^/]+\/$/.test(String(entry.captures || ""))) {
+            fail(`${label}.captures is not a live phone-pan capture directory`);
+        }
+        if (String(entry.proof || "") !== `${entry.captures}proof.json`) {
+            fail(`${label}.proof must be proof.json in its capture directory`);
+        }
+        if (entry.ok !== true) fail(`${label}.ok must be true`);
+        if (String(entry.commit || "").toLowerCase() !== hostCommit) {
+            fail(`${label}.commit does not match summary.liveTerrainLock.measuredHostCommit`);
+        }
+        if (entry.version !== version) fail(`${label}.version does not match summary.version`);
+        const dir = resolve(ROOT, String(entry.captures || ""));
+        const proofPath = resolve(ROOT, String(entry.proof || ""));
+        if (!existsSync(dir) || !statSync(dir).isDirectory()) {
+            fail(`${label}.captures is missing: ${entry.captures}`);
+            continue;
+        }
+        if (!requireFile(proofPath, `${label}.proof`)) continue;
+        const proof = readJson(proofPath, `${label} proof`);
+        if (!proof) continue;
+        if (proof.proof !== "phone-pan-fluidity") fail(`${label} proof has the wrong kind`);
+        if (proof.ok !== true) fail(`${label} proof is not ok`);
+        if (!Array.isArray(proof.failures) || proof.failures.length) fail(`${label} proof recorded failures`);
+        if (!Number.isFinite(Date.parse(String(proof.generatedAt || "")))) fail(`${label} proof has no real generatedAt`);
+        if (proof.commitSource !== "/version.json") fail(`${label} proof was not captured from /version.json`);
+        if (proof.host !== LIVE_HOSTS[side]) fail(`${label} proof host must be ${LIVE_HOSTS[side]}`);
+        if (String(proof.expectedCommit || "").toLowerCase() !== hostCommit) fail(`${label} proof expectedCommit does not match the served commit`);
+        if (String(proof.appCommit || "").toLowerCase() !== hostCommit) fail(`${label} proof appCommit does not match the served commit`);
+        if (proof.version !== version) fail(`${label} proof version does not match summary.version`);
+        if (String(proof.served?.commit || "").toLowerCase() !== hostCommit || proof.served?.version !== version) {
+            fail(`${label} proof start /version.json does not match the served commit and version`);
+        }
+        if (String(proof.servedAfter?.commit || "").toLowerCase() !== hostCommit || proof.servedAfter?.version !== version) {
+            fail(`${label} proof end /version.json does not match the served commit and version`);
+        }
+        if (JSON.stringify(proof.budget) !== JSON.stringify(BUDGET)) fail(`${label} proof budget is not 55 ms / 50 tasks`);
+        if (proof.viewport?.width !== 600 || proof.viewport?.height !== 900) fail(`${label} proof viewport is not 600x900`);
+        if (Number(proof.dpr) !== 2) fail(`${label} proof DPR is not 2`);
+        if (Number(proof.cpuThrottle) !== 4) fail(`${label} proof CPU throttle is not 4x`);
+        if (proof.softwareCanvas !== true) fail(`${label} proof did not use the software canvas`);
+        if (Number(proof.settings?.renderScale) !== 0.7) fail(`${label} proof did not use the 70% low-end render preset`);
+        if (proof.legacyAllowance !== false) fail(`${label} proof used the legacy allowance`);
+        if (!Array.isArray(proof.pageErrors) || proof.pageErrors.length) fail(`${label} proof recorded page errors`);
+        if (!Array.isArray(proof.consoleErrors) || proof.consoleErrors.length) fail(`${label} proof recorded console errors`);
+        const perf = proof.performance || {};
+        const layers = perf.layers || {};
+        const frameP95 = Number(perf.frameP95);
+        if (!Number.isFinite(frameP95) || frameP95 > BUDGET.p95Ms) {
+            fail(`${label} proof frame p95 ${perf.frameP95} exceeds ${BUDGET.p95Ms} ms`);
+        }
+        if (!(Number(perf.frames) >= 60)) fail(`${label} proof must record at least 60 pan frames`);
+        if (!(Number(perf.panningFrames) >= 30)) fail(`${label} proof must record at least 30 moving frames`);
+        const panLongTasks = Number(perf.panLongTasks);
+        if (!Number.isFinite(panLongTasks) || panLongTasks > BUDGET.longTasks) {
+            fail(`${label} proof pan long tasks ${perf.panLongTasks} exceed ${BUDGET.longTasks}`);
+        }
+        const explorationLongTasks = Number(perf.explorationLongTasks);
+        if (!Number.isFinite(explorationLongTasks) || explorationLongTasks > BUDGET.longTasks) {
+            fail(`${label} proof exploration long tasks ${perf.explorationLongTasks} exceed ${BUDGET.longTasks}`);
+        }
+        const legs = Array.isArray(proof.legs) ? proof.legs : [];
+        const movedTiles = Math.max(0, ...legs.map(leg => Number(leg.totalMovedTiles) || 0));
+        if (legs.length < 4) fail(`${label} proof must record at least four pan legs`);
+        if (!legs.every(leg => leg.visible?.pending === 0)) fail(`${label} proof pan leg did not settle visible chunks`);
+        if (!(movedTiles >= 25)) fail(`${label} proof must pan at least 25 tiles`);
+        const panningFrames = Number(perf.panningFrames);
+        if (!(Number(layers.decoupledPanFrames) > 0) || !(Number(layers.fullyDecoupledPanningFrames) > 0)) {
+            fail(`${label} proof must show the decoupled low-end pan state`);
+        }
+        if (!(Number(layers.sharpLayerVisiblePanningFrames) >= Math.ceil(panningFrames * 0.8))) {
+            fail(`${label} proof sharp ground layer was not visible during moving frames`);
+        }
+        if (!(Number(layers.simulationPausedPanningFrames) >= Math.ceil(panningFrames * 0.8))) {
+            fail(`${label} proof simulation was not held during low-end moving frames`);
+        }
+        if (Number(layers.weakPanFrames) !== 0) fail(`${label} proof moving view used the weak pan layer`);
+        if (!(Number(layers.movingRenderScaleMin) >= 0.85)) fail(`${label} proof moving backing store was not full DPR`);
+        const shots = Array.isArray(proof.screenshots) ? proof.screenshots : [];
+        if (!shots.includes("phone-pan-settled.png")) fail(`${label} proof is missing the settled phone screenshot`);
+        for (const name of shots) {
+            if (typeof name !== "string" || !/^[a-z0-9][a-z0-9._-]+\.png$/i.test(name)) {
+                fail(`${label} proof screenshot name must be a plain PNG file name`);
+                continue;
+            }
+            requireFile(resolve(dir, name), `${label} proof screenshot ${name}`);
+        }
+        const expected = {
+            ok: proof.ok,
+            commit: String(proof.appCommit || "").toLowerCase(),
+            version: proof.version,
+            generatedAt: proof.generatedAt,
+            frames: perf.frames,
+            panningFrames: perf.panningFrames,
+            frameP50: perf.frameP50,
+            frameP95: perf.frameP95,
+            frameMax: perf.frameMax,
+            drawP95: perf.drawP95,
+            panLongTasks: perf.panLongTasks,
+            explorationLongTasks: perf.explorationLongTasks,
+            movedTiles,
+            layers,
+        };
+        compareArtifactAggregate(label, entry, expected);
+    }
+}
 
 // Focused controls prove the shared alignment rule still rejects a real
 // ~3 px building-layer slip while resolving the historical sparse-mask false

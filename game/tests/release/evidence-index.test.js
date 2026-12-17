@@ -54,6 +54,20 @@ function materialize(root, name = RUN) {
     return target;
 }
 
+function materializeArtifact(root, relDir) {
+    const parts = relDir.split("/");
+    const top = resolve(root, parts[0], parts[1]);
+    const target = resolve(root, relDir);
+    rmSync(top, { recursive: true, force: true });
+    mkdirSync(top, { recursive: true });
+    for (const entry of readdirSync(resolve(REPO, parts[0], parts[1]), { withFileTypes: true })) {
+        if (entry.name === parts[2]) continue;
+        symlinkSync(resolve(REPO, parts[0], parts[1], entry.name), resolve(top, entry.name), entry.isDirectory() ? "dir" : "file");
+    }
+    cpSync(resolve(REPO, relDir), target, { recursive: true });
+    return target;
+}
+
 function editJson(path, mutate) {
     const data = JSON.parse(readFileSync(path, "utf8"));
     mutate(data);
@@ -384,6 +398,82 @@ test("a missing stability capture file fails", () => {
         const dir = materialize(root, name);
         unlinkSync(resolve(dir, "terrain-stability-level-2.png"));
     }, /stability level 2 capture is missing/);
+});
+
+test("a missing p3Geography block fails", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        editJson(file, data => { delete data.p3Geography; });
+    }, /summary\.p3Geography is missing/);
+});
+
+test("a p3Geography proof above the 55 ms frame budget fails", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        const summary = JSON.parse(readFileSync(file, "utf8"));
+        const dir = materializeArtifact(root, summary.p3Geography.canonical.captures.replace(/\/$/, ""));
+        editJson(resolve(dir, "exploration-proof.json"), proof => { proof.performance.frameP95 = 56; });
+    }, /summary\.p3Geography\.canonical proof frame p95 56 exceeds 55 ms/);
+});
+
+test("a p3Geography proof that was not captured live fails", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        const summary = JSON.parse(readFileSync(file, "utf8"));
+        const dir = materializeArtifact(root, summary.p3Geography.mirror.captures.replace(/\/$/, ""));
+        editJson(resolve(dir, "exploration-proof.json"), proof => { proof.live = false; });
+    }, /summary\.p3Geography\.mirror proof was not captured from a live \/version\.json host/);
+});
+
+test("a p3Geography summary aggregate that disagrees with its proof fails", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        editJson(file, data => { data.p3Geography.canonical.frameP95 += 1; });
+    }, /summary\.p3Geography\.canonical\.frameP95 does not match its artifact/);
+});
+
+test("a missing phonePanFluidity block fails", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        editJson(file, data => { delete data.phonePanFluidity; });
+    }, /summary\.phonePanFluidity is missing/);
+});
+
+test("a phonePanFluidity proof that used the weak pan layer fails", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        const summary = JSON.parse(readFileSync(file, "utf8"));
+        const dir = materializeArtifact(root, summary.phonePanFluidity.canonical.captures.replace(/\/$/, ""));
+        editJson(resolve(dir, "proof.json"), proof => { proof.performance.layers.weakPanFrames = 1; });
+    }, /summary\.phonePanFluidity\.canonical proof moving view used the weak pan layer/);
+});
+
+test("a phonePanFluidity summary aggregate that disagrees with its proof fails", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        editJson(file, data => { data.phonePanFluidity.mirror.movedTiles += 1; });
+    }, /summary\.phonePanFluidity\.mirror\.movedTiles does not match its artifact/);
+});
+
+test("a stability capture commit that differs from the served host commit fails", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        editJson(file, data => { data.liveTerrainLock.stability.captureCommit = "0".repeat(40); });
+    }, /stability\.captureCommit does not match summary\.liveTerrainLock\.measuredHostCommit/);
+});
+
+test("a measuredAppCommit that differs from the measured host commit fails", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        editJson(file, data => { data.measuredAppCommit = "0".repeat(40); });
+    }, /summary\.measuredAppCommit does not match summary\.measuredHostCommit/);
+});
+
+test("a historical sharpness commit that differs from the active host commit fails", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        editJson(file, data => { data.historicalProofs.liveTerrainSharpness.capturedCommit = "0".repeat(40); });
+    }, /historicalProofs\.liveTerrainSharpness\.capturedCommit does not match the active served host commit/);
 });
 
 test("a docs citation to a missing file fails", () => {

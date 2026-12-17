@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T19:48:31.725Z",
-  "measuredAppCommit": "b40704affaf2324396acd9a1f34769e3a7ac2840",
+  "generatedAt": "2026-12-17T21:34:42.602Z",
+  "measuredAppCommit": "935764fbf35b54b37c9da5481a6cc4726430a2e7",
   "evidenceCommit": "76f75e06fcfb07ff43bb44cc4b7d7b1b620225d6",
   "sameRuntime": true,
-  "baseUrl": "local-source-server",
+  "baseUrl": "https://kings-and-cards.pages.dev",
   "viewport": {
     "width": 600,
     "height": 900
@@ -20,9 +20,9 @@
       "run": "final-p3-low-1",
       "detailProfile": "low",
       "p95Ms": 33.3,
-      "longTasks": 5,
-      "maxMs": 216.59999999999854,
-      "generatedAt": "2026-12-13T10:21:15.403Z",
+      "longTasks": 7,
+      "maxMs": 216.8000000000029,
+      "generatedAt": "2026-12-17T21:14:17.181Z",
       "phaseOrder": [
         "window-start",
         "build-complete",
@@ -39,20 +39,20 @@
       ],
       "purchase": {
         "label": "BUY 5 · 19G",
-        "beforeGold": 4519.717906742863,
-        "storedBefore": 37,
-        "storedAfter": 42,
+        "beforeGold": 4517.834428564041,
+        "storedBefore": 57,
+        "storedAfter": 62,
         "unitsMoved": 5,
         "goldDelta": -19,
         "ledgerGold": 19
       },
       "explore": {
-        "p95Ms": 50,
+        "p95Ms": 33.4,
         "longTasks": 2,
-        "maxMs": 83.29999999999927,
+        "maxMs": 100.09999999999854,
         "idle": {
-          "p95Ms": 33.30000000000291,
-          "maxMs": 33.400000000001455,
+          "p95Ms": 16.799999999995634,
+          "maxMs": 16.80000000000291,
           "longTasks": 0
         },
         "pageErrors": []
@@ -63,10 +63,10 @@
     {
       "run": "final-p3-low-2",
       "detailProfile": "low",
-      "p95Ms": 50,
-      "longTasks": 10,
-      "maxMs": 216.70000000001164,
-      "generatedAt": "2026-12-13T10:24:01.607Z",
+      "p95Ms": 33.3,
+      "longTasks": 13,
+      "maxMs": 349.90000000000146,
+      "generatedAt": "2026-12-17T21:16:48.650Z",
       "phaseOrder": [
         "window-start",
         "build-complete",
@@ -83,20 +83,20 @@
       ],
       "purchase": {
         "label": "BUY 5 · 19G",
-        "beforeGold": 4523.629534703675,
-        "storedBefore": 37,
-        "storedAfter": 42,
+        "beforeGold": 4514.848961341966,
+        "storedBefore": 57,
+        "storedAfter": 62,
         "unitsMoved": 5,
         "goldDelta": -19,
         "ledgerGold": 19
       },
       "explore": {
         "p95Ms": 33.4,
-        "longTasks": 2,
-        "maxMs": 66.70000000000073,
+        "longTasks": 1,
+        "maxMs": 83.29999999999927,
         "idle": {
-          "p95Ms": 33.400000000001455,
-          "maxMs": 50.099999999998545,
+          "p95Ms": 16.80000000000291,
+          "maxMs": 16.80000000000291,
           "longTasks": 0
         },
         "pageErrors": []
@@ -109,8 +109,8 @@
       "detailProfile": "low",
       "p95Ms": 16.8,
       "longTasks": 5,
-      "maxMs": 233.40000000000146,
-      "generatedAt": "2026-12-13T10:26:28.047Z",
+      "maxMs": 199.90000000000146,
+      "generatedAt": "2026-12-17T21:19:18.002Z",
       "phaseOrder": [
         "window-start",
         "build-complete",
@@ -127,20 +127,20 @@
       ],
       "purchase": {
         "label": "BUY 5 · 19G",
-        "beforeGold": 4522.767450750092,
-        "storedBefore": 37,
-        "storedAfter": 42,
+        "beforeGold": 4517.846888790275,
+        "storedBefore": 57,
+        "storedAfter": 62,
         "unitsMoved": 5,
         "goldDelta": -19,
         "ledgerGold": 19
       },
       "explore": {
         "p95Ms": 33.4,
-        "longTasks": 0,
-        "maxMs": 66.59999999999854,
+        "longTasks": 1,
+        "maxMs": 83.40000000000146,
         "idle": {
           "p95Ms": 16.799999999999272,
-          "maxMs": 33.30000000000291,
+          "maxMs": 16.80000000000291,
           "longTasks": 0
         },
         "pageErrors": []
@@ -151,10 +151,10 @@
     {
       "run": "final-p3-low-4",
       "detailProfile": "low",
-      "p95Ms": 50,
-      "longTasks": 11,
-      "maxMs": 366.8000000000029,
-      "generatedAt": "2026-12-13T10:29:10.560Z",
+      "p95Ms": 16.8,
+      "longTasks": 7,
+      "maxMs": 200,
+      "generatedAt": "2026-12-17T21:21:36.528Z",
       "phaseOrder": [
         "window-start",
         "build-complete",
@@ -171,20 +171,20 @@
       ],
       "purchase": {
         "label": "BUY 5 · 19G",
-        "beforeGold": 4520.639896809601,
-        "storedBefore": 37,
-        "storedAfter": 42,
+        "beforeGold": 4513.5599366215165,
+        "storedBefore": 54,
+        "storedAfter": 59,
         "unitsMoved": 5,
         "goldDelta": -19,
         "ledgerGold": 19
       },
       "explore": {
-        "p95Ms": 33.4,
-        "longTasks": 1,
-        "maxMs": 66.70000000000073,
+        "p95Ms": 33.3,
+        "longTasks": 0,
+        "maxMs": 66.59999999999854,
         "idle": {
-          "p95Ms": 33.29999999999927,
-          "maxMs": 33.400000000001455,
+          "p95Ms": 16.799999999999272,
+          "maxMs": 16.799999999999272,
           "longTasks": 0
         },
         "pageErrors": []
@@ -195,10 +195,10 @@
     {
       "run": "final-p3-low-5",
       "detailProfile": "low",
-      "p95Ms": 16.8,
-      "longTasks": 5,
-      "maxMs": 200,
-      "generatedAt": "2026-12-13T10:31:37.182Z",
+      "p95Ms": 33.3,
+      "longTasks": 9,
+      "maxMs": 300,
+      "generatedAt": "2026-12-17T21:24:12.950Z",
       "phaseOrder": [
         "window-start",
         "build-complete",
@@ -215,17 +215,17 @@
       ],
       "purchase": {
         "label": "BUY 5 · 19G",
-        "beforeGold": 4519.717906742863,
-        "storedBefore": 37,
-        "storedAfter": 42,
+        "beforeGold": 4517.834763441364,
+        "storedBefore": 57,
+        "storedAfter": 62,
         "unitsMoved": 5,
         "goldDelta": -19,
         "ledgerGold": 19
       },
       "explore": {
         "p95Ms": 33.4,
-        "longTasks": 0,
-        "maxMs": 66.70000000000073,
+        "longTasks": 2,
+        "maxMs": 216.60000000000218,
         "idle": {
           "p95Ms": 16.799999999999272,
           "maxMs": 33.400000000001455,
@@ -241,8 +241,8 @@
       "detailProfile": "low",
       "p95Ms": 33.3,
       "longTasks": 6,
-      "maxMs": 383.3000000000029,
-      "generatedAt": "2026-12-13T10:34:04.811Z",
+      "maxMs": 283.3000000000029,
+      "generatedAt": "2026-12-17T21:26:58.367Z",
       "phaseOrder": [
         "window-start",
         "build-complete",
@@ -259,20 +259,20 @@
       ],
       "purchase": {
         "label": "BUY 5 · 19G",
-        "beforeGold": 4519.781999194726,
-        "storedBefore": 37,
-        "storedAfter": 42,
+        "beforeGold": 4514.849296219289,
+        "storedBefore": 57,
+        "storedAfter": 62,
         "unitsMoved": 5,
         "goldDelta": -19,
         "ledgerGold": 19
       },
       "explore": {
         "p95Ms": 33.4,
-        "longTasks": 0,
-        "maxMs": 66.59999999999854,
+        "longTasks": 1,
+        "maxMs": 116.70000000000073,
         "idle": {
-          "p95Ms": 16.799999999999272,
-          "maxMs": 33.400000000001455,
+          "p95Ms": 16.799999999995634,
+          "maxMs": 16.80000000000291,
           "longTasks": 0
         },
         "pageErrors": []
@@ -283,7 +283,7 @@
   ],
   "auditRecordCommit": "76f75e06fcfb07ff43bb44cc4b7d7b1b620225d6",
   "audit": {
-    "generatedAt": "2026-12-17T19:48:31.725Z",
+    "generatedAt": "2026-12-17T21:34:42.602Z",
     "spec": {
       "total": 1886,
       "implemented": 1886,
@@ -302,21 +302,21 @@
         "longTasks": 50
       },
       "result": "pass",
-      "measuredAt": "2026-12-13T10:49:23.822Z"
+      "measuredAt": "2026-12-17T21:34:42.602Z"
     },
     "suite": {
-      "tests": 2159,
-      "pass": 2159,
+      "tests": 2170,
+      "pass": 2170,
       "fail": 0,
       "result": "pass",
-      "generatedAt": "2026-12-17T12:57:25.751Z"
+      "generatedAt": "2026-12-17T21:34:42.564Z"
     }
   },
-  "version": "3.119.8",
+  "version": "3.119.9",
   "liveTerrainLock": {
-    "measuredHostCommit": "38100bb66a8bfb0b38ee0d8ad9adc4f8aef4a396",
-    "servedVersion": "3.119.8",
-    "measuredAt": "2026-12-17T13:59:13.627Z",
+    "measuredHostCommit": "935764fbf35b54b37c9da5481a6cc4726430a2e7",
+    "servedVersion": "3.119.9",
+    "measuredAt": "2026-12-17T20:49:40.260Z",
     "seed": 20261214,
     "thresholds": {
       "driftMaxCss": 1.6,
@@ -349,51 +349,51 @@
     "hostVersionMatch": {
       "canonical": {
         "host": "https://kings-and-cards.pages.dev",
-        "commit": "38100bb66a8bfb0b38ee0d8ad9adc4f8aef4a396",
-        "version": "3.119.8",
+        "commit": "935764fbf35b54b37c9da5481a6cc4726430a2e7",
+        "version": "3.119.9",
         "equalsMeasuredHostCommit": true
       },
       "mirror": {
         "host": "https://dulle1846.github.io/ulmweb",
-        "commit": "38100bb66a8bfb0b38ee0d8ad9adc4f8aef4a396",
-        "version": "3.119.8",
+        "commit": "935764fbf35b54b37c9da5481a6cc4726430a2e7",
+        "version": "3.119.9",
         "equalsMeasuredHostCommit": true
       }
     },
     "canonical": {
       "host": "https://kings-and-cards.pages.dev",
-      "proof": "artifacts/player-session-final/terrain-entity-lock-live-canonical-38100bb6/terrain-entity-lock.json",
-      "captures": "artifacts/player-session-final/terrain-entity-lock-live-canonical-38100bb6/",
+      "proof": "artifacts/player-session-final/terrain-entity-lock-live-canonical-935764fb/terrain-entity-lock.json",
+      "captures": "artifacts/player-session-final/terrain-entity-lock-live-canonical-935764fb/",
       "ok": true,
-      "commit": "38100bb66a8bfb0b38ee0d8ad9adc4f8aef4a396",
-      "version": "3.119.8",
-      "generatedAt": "2026-12-17T13:59:11.823Z",
+      "commit": "935764fbf35b54b37c9da5481a6cc4726430a2e7",
+      "version": "3.119.9",
+      "generatedAt": "2026-12-17T20:41:01.969Z",
       "pairs": 54,
       "edgePan": 14,
       "profiles": [
         {
           "profile": "desktop",
           "ok": true,
-          "durationMs": 297459,
+          "durationMs": 145147,
           "pageErrors": []
         },
         {
           "profile": "phone",
           "ok": true,
-          "durationMs": 415964,
+          "durationMs": 314569,
           "pageErrors": []
         }
       ],
       "pageErrors": [],
       "maxSameTierRelativeDriftCss": 1,
-      "maxCrossTierRelativeDriftCss": 2.0664946164943183,
+      "maxCrossTierRelativeDriftCss": 2.076920797719547,
       "maxTerrainShiftAxisCss": 2,
       "maxBuildingShiftAxisCss": 1,
-      "minBuildingScore": 0.2622838398773627,
+      "minBuildingScore": 0.26944656087486696,
       "maxFlatTexturelessShare": 0.2665406427221172,
-      "maxDarkCutoutShare": 0.0008666914292789318,
-      "maxFlatShareRise": 0.056566105709242864,
-      "maxDarkShareRise": 0.000006349357524385502,
+      "maxDarkCutoutShare": 0.0022128978455436704,
+      "maxFlatShareRise": 0.0591772340298863,
+      "maxDarkShareRise": 0.0007419632000598584,
       "allEdgePanConditionsTrue": true,
       "midPanStopsOk": true,
       "outsideCanvasEdgeCount": 9,
@@ -404,12 +404,12 @@
             0,
             0
           ],
-          "score": 0.31108282354342404,
-          "share": 0.4798047974182884,
-          "relativeDrift": 0.5456189146281496,
+          "score": 0.31054855828344335,
+          "share": 0.48248096184497924,
+          "relativeDrift": 0.46141087980237305,
           "terrainShift": [
-            0.49,
-            -0.24
+            0.4,
+            -0.23
           ]
         },
         "interiorDragDuring": {
@@ -417,7 +417,7 @@
             0,
             0
           ],
-          "score": 0.9180896619257519,
+          "score": 0.9140904183926063,
           "share": 0.5255279121037011,
           "relativeDrift": 0,
           "terrainShift": [
@@ -430,8 +430,8 @@
             0,
             0
           ],
-          "score": 0.9418205599867473,
-          "share": 0.5514262494555872,
+          "score": 0.94230707427028,
+          "share": 0.5562036126564205,
           "relativeDrift": 0,
           "terrainShift": [
             0,
@@ -442,38 +442,38 @@
     },
     "mirror": {
       "host": "https://dulle1846.github.io/ulmweb",
-      "proof": "artifacts/player-session-final/terrain-entity-lock-live-mirror-38100bb6/terrain-entity-lock.json",
-      "captures": "artifacts/player-session-final/terrain-entity-lock-live-mirror-38100bb6/",
+      "proof": "artifacts/player-session-final/terrain-entity-lock-live-mirror-935764fb/terrain-entity-lock.json",
+      "captures": "artifacts/player-session-final/terrain-entity-lock-live-mirror-935764fb/",
       "ok": true,
-      "commit": "38100bb66a8bfb0b38ee0d8ad9adc4f8aef4a396",
-      "version": "3.119.8",
-      "generatedAt": "2026-12-17T13:59:13.627Z",
+      "commit": "935764fbf35b54b37c9da5481a6cc4726430a2e7",
+      "version": "3.119.9",
+      "generatedAt": "2026-12-17T20:49:40.260Z",
       "pairs": 54,
       "edgePan": 14,
       "profiles": [
         {
           "profile": "desktop",
           "ok": true,
-          "durationMs": 297665,
+          "durationMs": 157831,
           "pageErrors": []
         },
         {
           "profile": "phone",
           "ok": true,
-          "durationMs": 417451,
+          "durationMs": 349511,
           "pageErrors": []
         }
       ],
       "pageErrors": [],
       "maxSameTierRelativeDriftCss": 1,
-      "maxCrossTierRelativeDriftCss": 2.0690335908341364,
-      "maxTerrainShiftAxisCss": 2,
+      "maxCrossTierRelativeDriftCss": 2.0137527157027,
+      "maxTerrainShiftAxisCss": 1.94,
       "maxBuildingShiftAxisCss": 1,
-      "minBuildingScore": 0.2695468968163507,
-      "maxFlatTexturelessShare": 0.29867674858223064,
-      "maxDarkCutoutShare": 0.0003551225591605707,
-      "maxFlatShareRise": 0.056566105709242864,
-      "maxDarkShareRise": 0.000004762040820213911,
+      "minBuildingScore": 0.2624679313066751,
+      "maxFlatTexturelessShare": 0.2655954631379962,
+      "maxDarkCutoutShare": 0.0021669326083958787,
+      "maxFlatShareRise": 0.058875574531413774,
+      "maxDarkShareRise": 0.0005023161768519207,
       "allEdgePanConditionsTrue": true,
       "midPanStopsOk": true,
       "outsideCanvasEdgeCount": 9,
@@ -484,12 +484,12 @@
             0,
             0
           ],
-          "score": 0.2926462755962027,
-          "share": 0.47665243314508354,
-          "relativeDrift": 0.40459856648287823,
+          "score": 0.31095740907179925,
+          "share": 0.4798402172415829,
+          "relativeDrift": 0.5456189146281496,
           "terrainShift": [
-            0.31,
-            -0.26
+            0.49,
+            -0.24
           ]
         },
         "interiorDragDuring": {
@@ -497,8 +497,8 @@
             0,
             0
           ],
-          "score": 0.9147976829236424,
-          "share": 0.5254291320375185,
+          "score": 0.9180737583756494,
+          "share": 0.5254201520315018,
           "relativeDrift": 0,
           "terrainShift": [
             0,
@@ -510,8 +510,8 @@
             0,
             0
           ],
-          "score": 0.9420053249195333,
-          "share": 0.5551888719765442,
+          "score": 0.9418786483805738,
+          "share": 0.5514621694796535,
           "relativeDrift": 0,
           "terrainShift": [
             0,
@@ -521,49 +521,49 @@
       }
     },
     "stability": {
-      "captureCommit": "700d7cdf0e163a1969b9fe41433884a4bf3b1ef0",
-      "dir": "artifacts/player-session-final/terrain-stability-700d7cdf/",
-      "proof": "artifacts/player-session-final/terrain-stability-700d7cdf/terrain-stability.json",
+      "captureCommit": "935764fbf35b54b37c9da5481a6cc4726430a2e7",
+      "dir": "artifacts/player-session-final/terrain-stability-935764fb/",
+      "proof": "artifacts/player-session-final/terrain-stability-935764fb/terrain-stability.json",
       "seed": 20261108,
       "viewport": {
         "width": 1000,
         "height": 700
       },
-      "generatedAt": "2026-12-17T14:35:03.934Z",
+      "generatedAt": "2026-12-17T21:11:31.893Z",
       "pan": {
         "beforeMisses": 6,
         "duringMisses": 6,
         "afterMisses": 7,
-        "duringTransform": "translate(-208px, 0px) scale(1)"
+        "duringTransform": "translate(-192px, 0px) scale(1)"
       },
       "levels": [
         {
           "level": 1,
           "zoom": 0.18,
           "treeDraws": 625,
-          "cacheMisses": 2,
-          "peakDrawMs": 139
+          "peakDrawMs": 92.29999995231628,
+          "cacheMisses": 2
         },
         {
           "level": 2,
           "zoom": 0.3,
           "treeDraws": 739,
-          "cacheMisses": 3,
-          "peakDrawMs": 12.800000071525574
+          "peakDrawMs": 13.700000047683716,
+          "cacheMisses": 3
         },
         {
           "level": 3,
           "zoom": 0.95,
           "treeDraws": 560,
-          "cacheMisses": 4,
-          "peakDrawMs": 12.699999928474426
+          "peakDrawMs": 12.699999928474426,
+          "cacheMisses": 4
         },
         {
           "level": 4,
           "zoom": 2.4,
           "treeDraws": 104,
-          "cacheMisses": 5,
-          "peakDrawMs": 150.30000007152557
+          "peakDrawMs": 13,
+          "cacheMisses": 5
         }
       ],
       "treeAssertion": "view.treeDraws > 0 at every zoom level"
@@ -571,8 +571,10 @@
   },
   "historicalProofs": {
     "liveTerrainSharpness": {
-      "servedVersion": "3.119.8",
-      "measuredAt": "2026-12-17T14:18:55.394Z",
+      "measuredHostCommit": "935764fbf35b54b37c9da5481a6cc4726430a2e7",
+      "servedVersion": "3.119.9",
+      "runtimeCommit": "935764fbf35b54b37c9da5481a6cc4726430a2e7",
+      "measuredAt": "2026-12-17T21:11:08.408Z",
       "seed": 20261214,
       "profiles": {
         "desktop": {
@@ -604,11 +606,11 @@
       },
       "canonical": {
         "host": "https://kings-and-cards.pages.dev",
-        "proof": "artifacts/player-session-final/terrain-sharpness-live-canonical-38100bb6/proof.json",
-        "captures": "artifacts/player-session-final/terrain-sharpness-live-canonical-38100bb6/",
+        "proof": "artifacts/player-session-final/terrain-sharpness-live-canonical-935764fb/proof.json",
+        "captures": "artifacts/player-session-final/terrain-sharpness-live-canonical-935764fb/",
         "ok": true,
-        "commit": "38100bb66a8bfb0b38ee0d8ad9adc4f8aef4a396",
-        "version": "3.119.8",
+        "commit": "935764fbf35b54b37c9da5481a6cc4726430a2e7",
+        "version": "3.119.9",
         "viewport": {
           "desktop": {
             "width": 1440,
@@ -627,28 +629,28 @@
         "seed": 20261214,
         "desktopSharpness": [
           5.1,
-          4.44,
-          5.82,
-          4.26
+          4.52,
+          5.74,
+          4.27
         ],
         "phoneLowEndSharpness": [
-          3.53,
-          2.71,
-          4.08,
-          2.6
+          3.31,
+          2.7,
+          4.09,
+          2.51
         ],
         "phoneSharpSharpness": [
-          3.54,
-          2.71,
-          4.08,
-          2.6
+          2.91,
+          1.6,
+          2.82,
+          2.15
         ],
         "close": {
           "desktop": {
             "file": "live-coastal-close-reef-ice.png",
             "sandbankFile": "live-coastal-close.png",
             "sharpness": 2.52,
-            "sandbankSharpness": 2.54,
+            "sandbankSharpness": 2.55,
             "focus": {
               "x": 87,
               "y": 84,
@@ -714,7 +716,7 @@
             "file": "phone-dpr2-lowend-live-coastal-close-reef-ice.png",
             "sandbankFile": "phone-dpr2-lowend-live-coastal-close.png",
             "sharpness": 1.43,
-            "sandbankSharpness": 1.54,
+            "sandbankSharpness": 1.55,
             "focus": {
               "x": 87,
               "y": 84,
@@ -791,7 +793,7 @@
           "river": {
             "tileCount": 165,
             "tilePx": 65.2,
-            "pads": 11,
+            "pads": 10,
             "phasePads": 1,
             "phaseX": 0,
             "phaseY": 0,
@@ -811,9 +813,9 @@
           "phoneRiver": {
             "tileCount": 182,
             "tilePx": 81.3,
-            "pads": 12,
+            "pads": 9,
             "phasePads": 2,
-            "phaseX": 8.1,
+            "phaseX": 0,
             "phaseY": 0,
             "latticePads": 2
           },
@@ -831,18 +833,28 @@
               "consecutivePairs": 10,
               "consecutiveCoverage": 1,
               "bankReachSamples": 15,
-              "leftBankRatio": 1,
+              "leftBankRatio": 0.933,
               "rightBankRatio": 1,
               "leftBankLongestRun": 4,
               "rightBankLongestRun": 4,
               "waterComponentLabels": 5,
               "medianLeftBankPx": 2,
               "medianRightBankPx": 2,
-              "medianWaterWidthPx": 12,
+              "medianWaterWidthPx": 13,
               "maxConsecutiveGapPx": 92.3,
               "cellImagePx": 65.3,
               "misses": [],
-              "bankMisses": [],
+              "bankMisses": [
+                {
+                  "css": [
+                    432,
+                    562
+                  ],
+                  "degree": 5,
+                  "left": null,
+                  "right": 2
+                }
+              ],
               "degrees": [
                 3,
                 7,
@@ -886,11 +898,11 @@
               "real": {
                 "tileCount": 165,
                 "tilePx": 65.2,
-                "pads": 11,
-                "phasePads": 1,
+                "pads": 16,
+                "phasePads": 2,
                 "phaseX": 0,
-                "phaseY": 0,
-                "latticePads": 1
+                "phaseY": 3.3,
+                "latticePads": 2
               },
               "negative": {
                 "tileCount": 165,
@@ -915,7 +927,7 @@
               "consecutivePairs": 16,
               "consecutiveCoverage": 1,
               "bankReachSamples": 26,
-              "leftBankRatio": 0.923,
+              "leftBankRatio": 0.962,
               "rightBankRatio": 0.923,
               "leftBankLongestRun": 4,
               "rightBankLongestRun": 4,
@@ -923,23 +935,14 @@
               "medianLeftBankPx": 2,
               "medianRightBankPx": 2,
               "medianWaterWidthPx": 13,
-              "maxConsecutiveGapPx": 93.3,
+              "maxConsecutiveGapPx": 92.8,
               "cellImagePx": 65.3,
               "misses": [],
               "bankMisses": [
                 {
                   "css": [
-                    430,
-                    39
-                  ],
-                  "degree": 2,
-                  "left": null,
-                  "right": 2
-                },
-                {
-                  "css": [
-                    496,
-                    169
+                    497,
+                    171
                   ],
                   "degree": 8,
                   "left": 2,
@@ -947,8 +950,8 @@
                 },
                 {
                   "css": [
-                    496,
-                    626
+                    497,
+                    628
                   ],
                   "degree": 4,
                   "left": 2,
@@ -956,8 +959,8 @@
                 },
                 {
                   "css": [
-                    496,
-                    692
+                    497,
+                    693
                   ],
                   "degree": 5,
                   "left": null,
@@ -1018,7 +1021,7 @@
               "real": {
                 "tileCount": 165,
                 "tilePx": 65.2,
-                "pads": 8,
+                "pads": 7,
                 "phasePads": 1,
                 "phaseX": 0,
                 "phaseY": 0,
@@ -1057,7 +1060,7 @@
               "medianLeftBankPx": 2,
               "medianRightBankPx": 2,
               "medianWaterWidthPx": 13,
-              "maxConsecutiveGapPx": 115.2,
+              "maxConsecutiveGapPx": 115.3,
               "cellImagePx": 81.4,
               "misses": [],
               "bankMisses": [],
@@ -1083,7 +1086,7 @@
               "real": {
                 "tileCount": 110,
                 "tilePx": 107.5,
-                "pads": 9,
+                "pads": 11,
                 "phasePads": 1,
                 "phaseX": 0,
                 "phaseY": 0,
@@ -1104,11 +1107,11 @@
               "real": {
                 "tileCount": 182,
                 "tilePx": 81.3,
-                "pads": 12,
-                "phasePads": 2,
+                "pads": 11,
+                "phasePads": 1,
                 "phaseX": 0,
-                "phaseY": 8.1,
-                "latticePads": 2
+                "phaseY": 0,
+                "latticePads": 1
               },
               "negative": {
                 "tileCount": 182,
@@ -1201,11 +1204,11 @@
               "real": {
                 "tileCount": 110,
                 "tilePx": 107.5,
-                "pads": 9,
-                "phasePads": 2,
+                "pads": 6,
+                "phasePads": 1,
                 "phaseX": 0,
-                "phaseY": 16.1,
-                "latticePads": 2
+                "phaseY": 0,
+                "latticePads": 1
               },
               "negative": {
                 "tileCount": 110,
@@ -1441,15 +1444,15 @@
           }
         },
         "pageErrors": [],
-        "generatedAt": "2026-12-17T14:02:00.095Z"
+        "generatedAt": "2026-12-17T21:00:29.298Z"
       },
       "mirror": {
         "host": "https://dulle1846.github.io/ulmweb",
-        "proof": "artifacts/player-session-final/terrain-sharpness-live-mirror-38100bb6/proof.json",
-        "captures": "artifacts/player-session-final/terrain-sharpness-live-mirror-38100bb6/",
+        "proof": "artifacts/player-session-final/terrain-sharpness-live-mirror-935764fb/proof.json",
+        "captures": "artifacts/player-session-final/terrain-sharpness-live-mirror-935764fb/",
         "ok": true,
-        "commit": "38100bb66a8bfb0b38ee0d8ad9adc4f8aef4a396",
-        "version": "3.119.8",
+        "commit": "935764fbf35b54b37c9da5481a6cc4726430a2e7",
+        "version": "3.119.9",
         "viewport": {
           "desktop": {
             "width": 1440,
@@ -1467,22 +1470,22 @@
         "cpuThrottle": 4,
         "seed": 20261214,
         "desktopSharpness": [
-          5.08,
-          4.52,
-          5.74,
-          4.26
+          5.11,
+          4.42,
+          5.84,
+          4.27
         ],
         "phoneLowEndSharpness": [
-          3.48,
+          3.03,
           2.7,
-          4.11,
-          2.52
+          4.09,
+          2.51
         ],
         "phoneSharpSharpness": [
-          3.59,
-          2.7,
-          4.11,
-          2.51
+          2.91,
+          1.6,
+          2.82,
+          2.15
         ],
         "close": {
           "desktop": {
@@ -1554,8 +1557,8 @@
           "phone": {
             "file": "phone-dpr2-lowend-live-coastal-close-reef-ice.png",
             "sandbankFile": "phone-dpr2-lowend-live-coastal-close.png",
-            "sharpness": 1.44,
-            "sandbankSharpness": 1.55,
+            "sharpness": 1.43,
+            "sandbankSharpness": 1.54,
             "focus": {
               "x": 87,
               "y": 84,
@@ -1632,9 +1635,9 @@
           "river": {
             "tileCount": 165,
             "tilePx": 65.2,
-            "pads": 11,
+            "pads": 10,
             "phasePads": 2,
-            "phaseX": 6.5,
+            "phaseX": 0,
             "phaseY": 0,
             "latticePads": 2
           },
@@ -1642,7 +1645,7 @@
           "phoneCoast": {
             "tileCount": 110,
             "tilePx": 107.5,
-            "pads": 5,
+            "pads": 4,
             "phasePads": 1,
             "phaseX": 0,
             "phaseY": 0,
@@ -1652,7 +1655,7 @@
           "phoneRiver": {
             "tileCount": 182,
             "tilePx": 81.3,
-            "pads": 10,
+            "pads": 9,
             "phasePads": 2,
             "phaseX": 0,
             "phaseY": 0,
@@ -1680,7 +1683,7 @@
               "medianLeftBankPx": 2,
               "medianRightBankPx": 2,
               "medianWaterWidthPx": 13,
-              "maxConsecutiveGapPx": 92.5,
+              "maxConsecutiveGapPx": 92.3,
               "cellImagePx": 65.3,
               "misses": [],
               "bankMisses": [],
@@ -1729,7 +1732,7 @@
                 "tilePx": 65.2,
                 "pads": 15,
                 "phasePads": 2,
-                "phaseX": 6.5,
+                "phaseX": 0,
                 "phaseY": 0,
                 "latticePads": 2
               },
@@ -1756,22 +1759,31 @@
               "consecutivePairs": 16,
               "consecutiveCoverage": 1,
               "bankReachSamples": 26,
-              "leftBankRatio": 0.962,
+              "leftBankRatio": 0.923,
               "rightBankRatio": 0.923,
               "leftBankLongestRun": 4,
               "rightBankLongestRun": 4,
               "waterComponentLabels": 5,
               "medianLeftBankPx": 2,
               "medianRightBankPx": 2,
-              "medianWaterWidthPx": 12,
-              "maxConsecutiveGapPx": 92.7,
+              "medianWaterWidthPx": 13,
+              "maxConsecutiveGapPx": 93.3,
               "cellImagePx": 65.3,
               "misses": [],
               "bankMisses": [
                 {
                   "css": [
-                    496,
-                    170
+                    430,
+                    39
+                  ],
+                  "degree": 2,
+                  "left": null,
+                  "right": 2
+                },
+                {
+                  "css": [
+                    495,
+                    169
                   ],
                   "degree": 8,
                   "left": 2,
@@ -1779,8 +1791,8 @@
                 },
                 {
                   "css": [
-                    496,
-                    627
+                    495,
+                    626
                   ],
                   "degree": 4,
                   "left": 2,
@@ -1788,7 +1800,7 @@
                 },
                 {
                   "css": [
-                    496,
+                    495,
                     692
                   ],
                   "degree": 5,
@@ -1850,11 +1862,11 @@
               "real": {
                 "tileCount": 165,
                 "tilePx": 65.2,
-                "pads": 7,
-                "phasePads": 2,
+                "pads": 8,
+                "phasePads": 1,
                 "phaseX": 0,
                 "phaseY": 0,
-                "latticePads": 2
+                "latticePads": 1
               },
               "negative": {
                 "tileCount": 165,
@@ -1889,7 +1901,7 @@
               "medianLeftBankPx": 2,
               "medianRightBankPx": 2,
               "medianWaterWidthPx": 13,
-              "maxConsecutiveGapPx": 115.3,
+              "maxConsecutiveGapPx": 115.2,
               "cellImagePx": 81.4,
               "misses": [],
               "bankMisses": [],
@@ -1915,7 +1927,7 @@
               "real": {
                 "tileCount": 110,
                 "tilePx": 107.5,
-                "pads": 10,
+                "pads": 12,
                 "phasePads": 1,
                 "phaseX": 0,
                 "phaseY": 0,
@@ -1937,10 +1949,10 @@
                 "tileCount": 182,
                 "tilePx": 81.3,
                 "pads": 11,
-                "phasePads": 2,
-                "phaseX": 4.1,
-                "phaseY": 8.1,
-                "latticePads": 2
+                "phasePads": 1,
+                "phaseX": 0,
+                "phaseY": 0,
+                "latticePads": 1
               },
               "negative": {
                 "tileCount": 182,
@@ -1973,14 +1985,14 @@
               "medianLeftBankPx": 2,
               "medianRightBankPx": 2,
               "medianWaterWidthPx": 13,
-              "maxConsecutiveGapPx": 117,
+              "maxConsecutiveGapPx": 116.4,
               "cellImagePx": 81.4,
               "misses": [],
               "bankMisses": [
                 {
                   "css": [
-                    304,
-                    162
+                    299,
+                    157
                   ],
                   "degree": 8,
                   "left": 2,
@@ -1988,8 +2000,8 @@
                 },
                 {
                   "css": [
-                    304,
-                    488
+                    299,
+                    483
                   ],
                   "degree": 5,
                   "left": null,
@@ -2033,11 +2045,11 @@
               "real": {
                 "tileCount": 110,
                 "tilePx": 107.5,
-                "pads": 9,
-                "phasePads": 2,
+                "pads": 8,
+                "phasePads": 1,
                 "phaseX": 0,
-                "phaseY": 16.1,
-                "latticePads": 2
+                "phaseY": 0,
+                "latticePads": 1
               },
               "negative": {
                 "tileCount": 110,
@@ -2054,7 +2066,7 @@
               "real": {
                 "tileCount": 182,
                 "tilePx": 81.3,
-                "pads": 16,
+                "pads": 15,
                 "phasePads": 2,
                 "phaseX": 0,
                 "phaseY": 0,
@@ -2074,36 +2086,26 @@
           }
         ],
         "riverPixels": {
-          "chainSize": 34,
+          "chainSize": 37,
           "bridges": 0,
           "buildings": 0,
-          "samples": 34,
+          "samples": 37,
           "centreWaterRatio": 1,
-          "consecutivePairs": 24,
+          "consecutivePairs": 27,
           "consecutiveCoverage": 1,
-          "bankReachSamples": 34,
-          "leftBankRatio": 0.971,
+          "bankReachSamples": 37,
+          "leftBankRatio": 1,
           "rightBankRatio": 1,
-          "leftBankLongestRun": 7,
-          "rightBankLongestRun": 7,
+          "leftBankLongestRun": 9,
+          "rightBankLongestRun": 9,
           "waterComponentLabels": 6,
           "medianLeftBankPx": 2,
           "medianRightBankPx": 2,
           "medianWaterWidthPx": 13,
-          "maxConsecutiveGapPx": 92.5,
+          "maxConsecutiveGapPx": 93.5,
           "cellImagePx": 65.3,
           "misses": [],
-          "bankMisses": [
-            {
-              "css": [
-                564,
-                499
-              ],
-              "degree": 6,
-              "left": null,
-              "right": 2
-            }
-          ],
+          "bankMisses": [],
           "degrees": [
             2,
             2,
@@ -2130,6 +2132,8 @@
             1,
             3,
             3,
+            3,
+            5,
             7,
             6,
             4,
@@ -2138,6 +2142,7 @@
             7,
             6,
             7,
+            1,
             3
           ]
         },
@@ -2261,12 +2266,184 @@
           }
         },
         "pageErrors": [],
-        "generatedAt": "2026-12-17T14:18:55.394Z"
+        "generatedAt": "2026-12-17T21:11:08.408Z"
       },
-      "note": "Live terrain sharpness and resize-recovery proof refreshed on the 3.119.8 deploy commit, on the same served tree as the active lock capture.",
-      "capturedCommit": "38100bb66a8bfb0b38ee0d8ad9adc4f8aef4a396"
+      "note": "",
+      "capturedCommit": "935764fbf35b54b37c9da5481a6cc4726430a2e7"
     }
   },
   "runtimeCodeCommit": "76f75e06fcfb07ff43bb44cc4b7d7b1b620225d6",
-  "measuredHostCommit": "38100bb66a8bfb0b38ee0d8ad9adc4f8aef4a396"
+  "measuredHostCommit": "935764fbf35b54b37c9da5481a6cc4726430a2e7",
+  "p3Geography": {
+    "measuredHostCommit": "935764fbf35b54b37c9da5481a6cc4726430a2e7",
+    "servedVersion": "3.119.9",
+    "generatedAt": "2026-12-17T20:29:15.140Z",
+    "budget": {
+      "p95Ms": 55,
+      "longTasks": 50
+    },
+    "profiles": {
+      "viewport": {
+        "width": 600,
+        "height": 900
+      },
+      "dpr": 2,
+      "cpuThrottle": 4,
+      "renderScale": 0.7,
+      "softwareCanvas": true
+    },
+    "canonical": {
+      "host": "https://kings-and-cards.pages.dev",
+      "captures": "artifacts/p3-geography/world-exploration-live-canonical-935764fb/",
+      "proof": "artifacts/p3-geography/world-exploration-live-canonical-935764fb/exploration-proof.json",
+      "ok": true,
+      "commit": "935764fbf35b54b37c9da5481a6cc4726430a2e7",
+      "version": "3.119.9",
+      "generatedAt": "2026-12-17T20:24:27.294Z",
+      "boundaries": 17,
+      "maxMovedTiles": 351.5,
+      "biomeCoverageTotal": 2023,
+      "biomeIdentityMaxDrawn": 0,
+      "frames": 256,
+      "frameP50": 16.69999999999709,
+      "frameP95": 33.299999999995634,
+      "frameMax": 33.40000000000873,
+      "drawP95": 4.200000047683716,
+      "panLongTasks": 0,
+      "explorationLongTasks": 0,
+      "reloadCameraDeltaPx": 0,
+      "reloadFieldHashMatch": true,
+      "reloadChunkHashMatch": true,
+      "differentSeedFieldHashDifferent": true,
+      "differentSeedChunkHashDifferent": true,
+      "chunkTimingCount": 22,
+      "chunkTimingWorkMs": {
+        "min": 17.6,
+        "p50": 24.4,
+        "p95": 45.5,
+        "max": 47.5,
+        "mean": 27.44
+      },
+      "chunkTimingWallMs": {
+        "min": 218.4,
+        "max": 2565.9,
+        "mean": 663.7
+      },
+      "screenshots": 9
+    },
+    "mirror": {
+      "host": "https://dulle1846.github.io/ulmweb",
+      "captures": "artifacts/p3-geography/world-exploration-live-mirror-935764fb/",
+      "proof": "artifacts/p3-geography/world-exploration-live-mirror-935764fb/exploration-proof.json",
+      "ok": true,
+      "commit": "935764fbf35b54b37c9da5481a6cc4726430a2e7",
+      "version": "3.119.9",
+      "generatedAt": "2026-12-17T20:29:15.140Z",
+      "boundaries": 17,
+      "maxMovedTiles": 351.5,
+      "biomeCoverageTotal": 2023,
+      "biomeIdentityMaxDrawn": 0,
+      "frames": 284,
+      "frameP50": 16.69999999999709,
+      "frameP95": 33.39999999999418,
+      "frameMax": 50.10000000000582,
+      "drawP95": 5.100000023841858,
+      "panLongTasks": 0,
+      "explorationLongTasks": 0,
+      "reloadCameraDeltaPx": 0,
+      "reloadFieldHashMatch": true,
+      "reloadChunkHashMatch": true,
+      "differentSeedFieldHashDifferent": true,
+      "differentSeedChunkHashDifferent": true,
+      "chunkTimingCount": 22,
+      "chunkTimingWorkMs": {
+        "min": 16.4,
+        "p50": 27.7,
+        "p95": 41.4,
+        "max": 54.3,
+        "mean": 28.62
+      },
+      "chunkTimingWallMs": {
+        "min": 233.7,
+        "max": 4347.6,
+        "mean": 827.2
+      },
+      "screenshots": 9
+    }
+  },
+  "phonePanFluidity": {
+    "measuredHostCommit": "935764fbf35b54b37c9da5481a6cc4726430a2e7",
+    "servedVersion": "3.119.9",
+    "generatedAt": "2026-12-17T20:31:40.317Z",
+    "budget": {
+      "p95Ms": 55,
+      "longTasks": 50
+    },
+    "profiles": {
+      "viewport": {
+        "width": 600,
+        "height": 900
+      },
+      "dpr": 2,
+      "cpuThrottle": 4,
+      "softwareCanvas": true,
+      "renderScale": 0.7
+    },
+    "canonical": {
+      "host": "https://kings-and-cards.pages.dev",
+      "captures": "artifacts/phone-pan-fluidity/live-canonical-935764fb/",
+      "proof": "artifacts/phone-pan-fluidity/live-canonical-935764fb/proof.json",
+      "ok": true,
+      "commit": "935764fbf35b54b37c9da5481a6cc4726430a2e7",
+      "version": "3.119.9",
+      "generatedAt": "2026-12-17T20:27:17.081Z",
+      "frames": 192,
+      "panningFrames": 188,
+      "frameP50": 16.69999999999709,
+      "frameP95": 33.39999999999418,
+      "frameMax": 49.900000000001455,
+      "drawP95": 6.100000023841858,
+      "panLongTasks": 0,
+      "explorationLongTasks": 0,
+      "movedTiles": 218.97061129056655,
+      "layers": {
+        "sharpLayerVisiblePanningFrames": 188,
+        "weakPanFrames": 0,
+        "lowEndPanFrames": 188,
+        "decoupledPanFrames": 188,
+        "fullyDecoupledPanningFrames": 188,
+        "simulationPausedPanningFrames": 188,
+        "movingRenderScaleMin": 0.9799999999999999,
+        "movingRenderScaleMax": 0.9799999999999999
+      }
+    },
+    "mirror": {
+      "host": "https://dulle1846.github.io/ulmweb",
+      "captures": "artifacts/phone-pan-fluidity/live-mirror-935764fb/",
+      "proof": "artifacts/phone-pan-fluidity/live-mirror-935764fb/proof.json",
+      "ok": true,
+      "commit": "935764fbf35b54b37c9da5481a6cc4726430a2e7",
+      "version": "3.119.9",
+      "generatedAt": "2026-12-17T20:31:40.317Z",
+      "frames": 188,
+      "panningFrames": 184,
+      "frameP50": 16.69999999999709,
+      "frameP95": 33.400000000001455,
+      "frameMax": 50.10000000000582,
+      "drawP95": 7.899999976158142,
+      "panLongTasks": 0,
+      "explorationLongTasks": 0,
+      "movedTiles": 218.97061129056655,
+      "layers": {
+        "sharpLayerVisiblePanningFrames": 184,
+        "weakPanFrames": 0,
+        "lowEndPanFrames": 184,
+        "decoupledPanFrames": 184,
+        "fullyDecoupledPanningFrames": 184,
+        "simulationPausedPanningFrames": 184,
+        "movingRenderScaleMin": 0.9799999999999999,
+        "movingRenderScaleMax": 0.9799999999999999
+      }
+    }
+  }
 }

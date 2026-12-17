@@ -5,7 +5,7 @@
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
-**Last repository verification:** 2026-12-14 (UTC)
+**Last repository verification:** 2026-12-17 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and authenticated CI links; the browser gate may name an earlier runtime head on a docs-only push.
 
@@ -25,6 +25,24 @@ rare-tint reduction, detail-layer shortcuts and deferred notifications. A
 full-DPR phone pan therefore keeps sharp textured ground and buildings together
 without paying for live detail passes or a simulation tick inside the same
 frame.
+
+The 3.119.9 live capture on `935764fb` proves the shipped `3.119.9` build on
+both hosts (runtime commit `76f75e06`). The P3 exploration proof crossed 17
+chunk boundaries and 351.5 tiles across 22 chunks on both hosts: frame p95 was
+**33.3 / 33.4 ms** with **0** pan and **0** exploration long tasks, all seven
+route legs and 2,023 biome samples covered water, beach, meadow, rock, taiga,
+forest, river and lake features, save/reload restored the exact camera, same
+field hash `20fe9530` and same chunk hash `3687b91d`, and seed 205 produced a
+different world (`e9f4dca7` / `c06fa725`). Chunk generation work was mean
+**27.44 / 28.62 ms** (p95 **45.5 / 41.4 ms**). The phone-pan proof recorded
+frame p95 **33.4 ms** on both hosts, max **49.9 / 50.1 ms**, **0** long tasks
+and sharp layer visible on every panning frame; the terrain lock, sharpness,
+stability and six-run player session (budget 55 ms / 50 tasks) all passed. The
+settlement warm-up in `76f75e06` warms household water-store routes and service
+coverage behind the loading gate, so the first visible settlement tick no
+longer pays cold route discovery. Full evidence paths, per-host values and CI
+runs are in `docs/CAMPAIGN_VERIFICATION.md` and
+`artifacts/player-session-final/summary.json`.
 
 ## 3.119.8 — The Endless Trail Release
 

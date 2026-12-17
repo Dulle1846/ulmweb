@@ -1,0 +1,487 @@
+{
+  "proof": "phone-pan-fluidity",
+  "generatedAt": "2026-12-17T20:31:40.317Z",
+  "appCommit": "935764fbf35b54b37c9da5481a6cc4726430a2e7",
+  "version": "3.119.9",
+  "host": "https://dulle1846.github.io/ulmweb",
+  "commitSource": "/version.json",
+  "expectedCommit": "935764fbf35b54b37c9da5481a6cc4726430a2e7",
+  "expectedVersion": "3.119.9",
+  "served": {
+    "version": "3.119.9",
+    "commit": "935764fbf35b54b37c9da5481a6cc4726430a2e7",
+    "branch": "ulmweb-branch",
+    "builtAt": "2026-12-17T20:21:27.211Z",
+    "source": "github-actions",
+    "releaseCommit": "935764fbf35b54b37c9da5481a6cc4726430a2e7",
+    "releaseManifest": "/release-manifest.json",
+    "releaseManifestVersion": "3.119.9"
+  },
+  "servedAfter": {
+    "version": "3.119.9",
+    "commit": "935764fbf35b54b37c9da5481a6cc4726430a2e7",
+    "branch": "ulmweb-branch",
+    "builtAt": "2026-12-17T20:21:27.211Z",
+    "source": "github-actions",
+    "releaseCommit": "935764fbf35b54b37c9da5481a6cc4726430a2e7",
+    "releaseManifest": "/release-manifest.json",
+    "releaseManifestVersion": "3.119.9"
+  },
+  "legacyAllowance": false,
+  "viewport": {
+    "width": 600,
+    "height": 900
+  },
+  "dpr": 2,
+  "cpuThrottle": 4,
+  "softwareCanvas": true,
+  "settings": {
+    "renderScale": 0.7,
+    "frameLimit": 60,
+    "forestPerformance": false
+  },
+  "budget": {
+    "p95Ms": 55,
+    "longTasks": 50
+  },
+  "seed": 204,
+  "legs": [
+    {
+      "name": "east-forest-meadow",
+      "key": "d",
+      "presses": 10,
+      "before": {
+        "center": {
+          "x": 88,
+          "y": 88.00778155706729
+        },
+        "camera": {
+          "x": 451.11359999999996,
+          "y": 471.679488
+        }
+      },
+      "after": {
+        "center": {
+          "x": 201.37868480725626,
+          "y": 88.00778155706729
+        },
+        "camera": {
+          "x": 1411.1136,
+          "y": 471.679488
+        }
+      },
+      "movedTiles": 113.37868480725626,
+      "totalMovedTiles": 113.37868480725626,
+      "sharpLayerVisibleAfter": true,
+      "settleMs": 2187,
+      "visible": {
+        "visible": 4,
+        "total": 4,
+        "pending": 0,
+        "fogPending": 0
+      },
+      "all": {
+        "near": 0,
+        "far": 4,
+        "total": 4,
+        "peak": 4,
+        "bakes": 4,
+        "evictions": 0,
+        "lastBakeMs": 30.8,
+        "averageBakeMs": 47.5,
+        "lastDrawMs": 0
+      }
+    },
+    {
+      "name": "south-lake-beach",
+      "key": "s",
+      "presses": 7,
+      "before": {
+        "center": {
+          "x": 201.37868480725626,
+          "y": 88.00778155706729
+        },
+        "camera": {
+          "x": 1411.1136,
+          "y": 471.679488
+        }
+      },
+      "after": {
+        "center": {
+          "x": 201.37868480725626,
+          "y": 167.37286092214666
+        },
+        "camera": {
+          "x": 1411.1136,
+          "y": 1143.679488
+        }
+      },
+      "movedTiles": 79.36507936507937,
+      "totalMovedTiles": 138.39632217385153,
+      "sharpLayerVisibleAfter": true,
+      "settleMs": 1123,
+      "visible": {
+        "visible": 4,
+        "total": 4,
+        "pending": 0,
+        "fogPending": 0
+      },
+      "all": {
+        "near": 0,
+        "far": 8,
+        "total": 8,
+        "peak": 8,
+        "bakes": 8,
+        "evictions": 0,
+        "lastBakeMs": 32.4,
+        "averageBakeMs": 39.4,
+        "lastDrawMs": 0.6
+      }
+    },
+    {
+      "name": "east-river-plains",
+      "key": "d",
+      "presses": 8,
+      "before": {
+        "center": {
+          "x": 201.37868480725626,
+          "y": 167.37286092214666
+        },
+        "camera": {
+          "x": 1411.1136,
+          "y": 1143.679488
+        }
+      },
+      "after": {
+        "center": {
+          "x": 292.08163265306126,
+          "y": 167.37286092214666
+        },
+        "camera": {
+          "x": 2179.1135999999997,
+          "y": 1143.679488
+        }
+      },
+      "movedTiles": 90.702947845805,
+      "totalMovedTiles": 218.97061129056655,
+      "sharpLayerVisibleAfter": true,
+      "settleMs": 848,
+      "visible": {
+        "visible": 4,
+        "total": 4,
+        "pending": 0,
+        "fogPending": 0
+      },
+      "all": {
+        "near": 0,
+        "far": 13,
+        "total": 13,
+        "peak": 13,
+        "bakes": 13,
+        "evictions": 0,
+        "lastBakeMs": 27.1,
+        "averageBakeMs": 31.9,
+        "lastDrawMs": 0.2
+      }
+    },
+    {
+      "name": "north-rock-taiga",
+      "key": "w",
+      "presses": 7,
+      "before": {
+        "center": {
+          "x": 292.08163265306126,
+          "y": 167.37286092214666
+        },
+        "camera": {
+          "x": 2179.1135999999997,
+          "y": 1143.679488
+        }
+      },
+      "after": {
+        "center": {
+          "x": 292.08163265306126,
+          "y": 88.00778155706729
+        },
+        "camera": {
+          "x": 2179.1135999999997,
+          "y": 471.679488
+        }
+      },
+      "movedTiles": 79.36507936507937,
+      "totalMovedTiles": 204.08163265306126,
+      "sharpLayerVisibleAfter": true,
+      "settleMs": 936,
+      "visible": {
+        "visible": 4,
+        "total": 4,
+        "pending": 0,
+        "fogPending": 0
+      },
+      "all": {
+        "near": 0,
+        "far": 17,
+        "total": 17,
+        "peak": 17,
+        "bakes": 17,
+        "evictions": 0,
+        "lastBakeMs": 26.4,
+        "averageBakeMs": 30.1,
+        "lastDrawMs": 0.1
+      }
+    }
+  ],
+  "performance": {
+    "frames": 188,
+    "panningFrames": 184,
+    "frameP50": 16.69999999999709,
+    "frameP95": 33.400000000001455,
+    "frameMax": 50.10000000000582,
+    "drawP95": 7.899999976158142,
+    "drawMax": 23,
+    "panRenderedMs": 4356.100000023842,
+    "panLongTasks": 0,
+    "panLongTaskDetails": [],
+    "explorationLongTasks": 0,
+    "explorationLongTaskDetails": [],
+    "settleMeasuredMs": 5114.100000023842,
+    "allLongTasks": [],
+    "slowFrames": [
+      {
+        "dt": 50,
+        "draw": 5.399999976158142,
+        "simulation": 0,
+        "panning": true,
+        "renderScale": 0.9799999999999999,
+        "weakPan": false,
+        "lowEndPan": true,
+        "sharpLayerVisible": true,
+        "camX": 643.1135999999999,
+        "camY": 471.679488,
+        "phases": null,
+        "terrainPhases": null,
+        "gapPhases": null
+      },
+      {
+        "dt": 50.099999999998545,
+        "draw": 7.399999976158142,
+        "simulation": 0,
+        "panning": true,
+        "renderScale": 0.9799999999999999,
+        "weakPan": false,
+        "lowEndPan": true,
+        "sharpLayerVisible": true,
+        "camX": 835.1135999999999,
+        "camY": 471.679488,
+        "phases": null,
+        "terrainPhases": null,
+        "gapPhases": null
+      },
+      {
+        "dt": 50,
+        "draw": 2,
+        "simulation": 0,
+        "panning": true,
+        "renderScale": 0.9799999999999999,
+        "weakPan": false,
+        "lowEndPan": true,
+        "sharpLayerVisible": true,
+        "camX": 835.1135999999999,
+        "camY": 471.679488,
+        "phases": null,
+        "terrainPhases": null,
+        "gapPhases": null
+      },
+      {
+        "dt": 50.10000000000582,
+        "draw": 4.700000047683716,
+        "simulation": 0,
+        "panning": true,
+        "renderScale": 0.9799999999999999,
+        "weakPan": false,
+        "lowEndPan": true,
+        "sharpLayerVisible": true,
+        "camX": 1027.1136,
+        "camY": 471.679488,
+        "phases": null,
+        "terrainPhases": null,
+        "gapPhases": null
+      },
+      {
+        "dt": 49.89999999999418,
+        "draw": 1.600000023841858,
+        "simulation": 0,
+        "panning": true,
+        "renderScale": 0.9799999999999999,
+        "weakPan": false,
+        "lowEndPan": true,
+        "sharpLayerVisible": true,
+        "camX": 1123.1136,
+        "camY": 471.679488,
+        "phases": null,
+        "terrainPhases": null,
+        "gapPhases": null
+      },
+      {
+        "dt": 49.900000000001455,
+        "draw": 5.700000047683716,
+        "simulation": 0,
+        "panning": true,
+        "renderScale": 0.9799999999999999,
+        "weakPan": false,
+        "lowEndPan": true,
+        "sharpLayerVisible": true,
+        "camX": 1315.1136,
+        "camY": 471.679488,
+        "phases": null,
+        "terrainPhases": null,
+        "gapPhases": null
+      },
+      {
+        "dt": 50,
+        "draw": 2.5,
+        "simulation": 0,
+        "panning": true,
+        "renderScale": 0.9799999999999999,
+        "weakPan": false,
+        "lowEndPan": true,
+        "sharpLayerVisible": true,
+        "camX": 1891.1136,
+        "camY": 1143.679488,
+        "phases": null,
+        "terrainPhases": null,
+        "gapPhases": null
+      }
+    ],
+    "frameHistogram": {
+      "le20": 152,
+      "le51": 7,
+      "le35": 29
+    },
+    "framesOver45": 7,
+    "framesOver55": 0,
+    "layers": {
+      "sharpLayerVisiblePanningFrames": 184,
+      "weakPanFrames": 0,
+      "lowEndPanFrames": 184,
+      "decoupledPanFrames": 184,
+      "fullyDecoupledPanningFrames": 184,
+      "simulationPausedPanningFrames": 184,
+      "movingRenderScaleMin": 0.9799999999999999,
+      "movingRenderScaleMax": 0.9799999999999999
+    },
+    "slowPhaseBreakdowns": [],
+    "phaseMax": null,
+    "consoleLogs": [],
+    "visibleBakeStats": {
+      "visible": 4,
+      "total": 4,
+      "pending": 0,
+      "fogPending": 0
+    },
+    "frontierStats": {
+      "near": 0,
+      "far": 17,
+      "total": 17,
+      "peak": 17,
+      "bakes": 17,
+      "evictions": 0,
+      "lastBakeMs": 26.4,
+      "averageBakeMs": 30.1,
+      "lastDrawMs": 0.3
+    },
+    "observed": {
+      "explored": 5801,
+      "camera": {
+        "x": 2179.1135999999997,
+        "y": 471.679488
+      },
+      "zoom": 0.17639999999999997,
+      "renderScale": 0.9799999999999999
+    }
+  },
+  "screenshots": [
+    "phone-pan-settled.png"
+  ],
+  "checks": [
+    {
+      "ok": true,
+      "message": "pan must collect enough rendered frames, got 188"
+    },
+    {
+      "ok": true,
+      "message": "pan must collect enough moving frames, got 184"
+    },
+    {
+      "ok": true,
+      "message": "phone pan must move across the map, moved 219.0 tiles"
+    },
+    {
+      "ok": true,
+      "message": "every pan leg must settle visible chunks"
+    },
+    {
+      "ok": true,
+      "message": "phone pan frame p95 33.400000000001455 exceeds 55 ms"
+    },
+    {
+      "ok": true,
+      "message": "phone pan recorded 0 pan long tasks, above 50"
+    },
+    {
+      "ok": true,
+      "message": "phone pan recorded 0 exploration long tasks, above 50"
+    },
+    {
+      "ok": true,
+      "message": "decoupled low-end pan shortcut must be active while the sharp layer stays visible, got 184"
+    },
+    {
+      "ok": true,
+      "message": "sharp ground layer must stay visible while moving, visible 184/184"
+    },
+    {
+      "ok": true,
+      "message": "moving frames must combine sharp layer + low-end thrift, got 184"
+    },
+    {
+      "ok": true,
+      "message": "low-end pan must hold simulation while moving, paused 184/184"
+    },
+    {
+      "ok": true,
+      "message": "proof start did not match /version.json"
+    },
+    {
+      "ok": true,
+      "message": "live host changed during proof: start 935764fbf35b54b37c9da5481a6cc4726430a2e7/3.119.9, end 935764fbf35b54b37c9da5481a6cc4726430a2e7/3.119.9"
+    },
+    {
+      "ok": true,
+      "message": "page errors: []"
+    },
+    {
+      "ok": true,
+      "message": "console errors: []"
+    }
+  ],
+  "initial": {
+    "center": {
+      "x": 88,
+      "y": 88.00778155706729
+    },
+    "camera": {
+      "x": 451.11359999999996,
+      "y": 471.679488
+    },
+    "zoom": 0.17639999999999997,
+    "renderScale": 0.9799999999999999,
+    "detailSettled": true
+  },
+  "pageErrors": [],
+  "consoleErrors": [],
+  "ok": true,
+  "verdict": "pass",
+  "failures": [],
+  "completedAt": "2026-12-17T20:32:52.216Z"
+}
