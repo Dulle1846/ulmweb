@@ -1,2272 +1,2272 @@
 {
- "schemaVersion": 1,
- "generatedAt": "2026-12-17T14:36:23.264Z",
- "measuredAppCommit": "b40704affaf2324396acd9a1f34769e3a7ac2840",
- "evidenceCommit": "9701677a6df1cd28966b893fba6961fadd438332",
- "sameRuntime": true,
- "baseUrl": "local-source-server",
- "viewport": {
-  "width": 600,
-  "height": 900
- },
- "dpr": 2,
- "cpuThrottle": 4,
- "budget": {
-  "p95Ms": 55,
-  "longTasks": 50
- },
- "runs": [
-  {
-   "run": "final-p3-low-1",
-   "detailProfile": "low",
-   "p95Ms": 33.3,
-   "longTasks": 5,
-   "maxMs": 216.59999999999854,
-   "generatedAt": "2026-12-13T10:21:15.403Z",
-   "phaseOrder": [
-    "window-start",
-    "build-complete",
-    "trade-clicked",
-    "trade-partner-mounted",
-    "buy-clicked",
-    "trade-audited",
-    "diplomacy-open",
-    "war-clicked",
-    "military-open",
-    "battle-open",
-    "battle-ready",
-    "battle-clicked"
-   ],
-   "purchase": {
-    "label": "BUY 5 · 19G",
-    "beforeGold": 4519.717906742863,
-    "storedBefore": 37,
-    "storedAfter": 42,
-    "unitsMoved": 5,
-    "goldDelta": -19,
-    "ledgerGold": 19
-   },
-   "explore": {
-    "p95Ms": 50,
-    "longTasks": 2,
-    "maxMs": 83.29999999999927,
-    "idle": {
-     "p95Ms": 33.30000000000291,
-     "maxMs": 33.400000000001455,
-     "longTasks": 0
-    },
-    "pageErrors": []
-   },
-   "pageErrors": [],
-   "consoleErrors": []
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-17T16:08:57.061Z",
+  "measuredAppCommit": "b40704affaf2324396acd9a1f34769e3a7ac2840",
+  "evidenceCommit": "cf3cc4a83581142c0a50d1f6543a5eaf48052e75",
+  "sameRuntime": true,
+  "baseUrl": "local-source-server",
+  "viewport": {
+    "width": 600,
+    "height": 900
   },
-  {
-   "run": "final-p3-low-2",
-   "detailProfile": "low",
-   "p95Ms": 50,
-   "longTasks": 10,
-   "maxMs": 216.70000000001164,
-   "generatedAt": "2026-12-13T10:24:01.607Z",
-   "phaseOrder": [
-    "window-start",
-    "build-complete",
-    "trade-clicked",
-    "trade-partner-mounted",
-    "buy-clicked",
-    "trade-audited",
-    "diplomacy-open",
-    "war-clicked",
-    "military-open",
-    "battle-open",
-    "battle-ready",
-    "battle-clicked"
-   ],
-   "purchase": {
-    "label": "BUY 5 · 19G",
-    "beforeGold": 4523.629534703675,
-    "storedBefore": 37,
-    "storedAfter": 42,
-    "unitsMoved": 5,
-    "goldDelta": -19,
-    "ledgerGold": 19
-   },
-   "explore": {
-    "p95Ms": 33.4,
-    "longTasks": 2,
-    "maxMs": 66.70000000000073,
-    "idle": {
-     "p95Ms": 33.400000000001455,
-     "maxMs": 50.099999999998545,
-     "longTasks": 0
-    },
-    "pageErrors": []
-   },
-   "pageErrors": [],
-   "consoleErrors": []
-  },
-  {
-   "run": "final-p3-low-3",
-   "detailProfile": "low",
-   "p95Ms": 16.8,
-   "longTasks": 5,
-   "maxMs": 233.40000000000146,
-   "generatedAt": "2026-12-13T10:26:28.047Z",
-   "phaseOrder": [
-    "window-start",
-    "build-complete",
-    "trade-clicked",
-    "trade-partner-mounted",
-    "buy-clicked",
-    "trade-audited",
-    "diplomacy-open",
-    "war-clicked",
-    "military-open",
-    "battle-open",
-    "battle-ready",
-    "battle-clicked"
-   ],
-   "purchase": {
-    "label": "BUY 5 · 19G",
-    "beforeGold": 4522.767450750092,
-    "storedBefore": 37,
-    "storedAfter": 42,
-    "unitsMoved": 5,
-    "goldDelta": -19,
-    "ledgerGold": 19
-   },
-   "explore": {
-    "p95Ms": 33.4,
-    "longTasks": 0,
-    "maxMs": 66.59999999999854,
-    "idle": {
-     "p95Ms": 16.799999999999272,
-     "maxMs": 33.30000000000291,
-     "longTasks": 0
-    },
-    "pageErrors": []
-   },
-   "pageErrors": [],
-   "consoleErrors": []
-  },
-  {
-   "run": "final-p3-low-4",
-   "detailProfile": "low",
-   "p95Ms": 50,
-   "longTasks": 11,
-   "maxMs": 366.8000000000029,
-   "generatedAt": "2026-12-13T10:29:10.560Z",
-   "phaseOrder": [
-    "window-start",
-    "build-complete",
-    "trade-clicked",
-    "trade-partner-mounted",
-    "buy-clicked",
-    "trade-audited",
-    "diplomacy-open",
-    "war-clicked",
-    "military-open",
-    "battle-open",
-    "battle-ready",
-    "battle-clicked"
-   ],
-   "purchase": {
-    "label": "BUY 5 · 19G",
-    "beforeGold": 4520.639896809601,
-    "storedBefore": 37,
-    "storedAfter": 42,
-    "unitsMoved": 5,
-    "goldDelta": -19,
-    "ledgerGold": 19
-   },
-   "explore": {
-    "p95Ms": 33.4,
-    "longTasks": 1,
-    "maxMs": 66.70000000000073,
-    "idle": {
-     "p95Ms": 33.29999999999927,
-     "maxMs": 33.400000000001455,
-     "longTasks": 0
-    },
-    "pageErrors": []
-   },
-   "pageErrors": [],
-   "consoleErrors": []
-  },
-  {
-   "run": "final-p3-low-5",
-   "detailProfile": "low",
-   "p95Ms": 16.8,
-   "longTasks": 5,
-   "maxMs": 200,
-   "generatedAt": "2026-12-13T10:31:37.182Z",
-   "phaseOrder": [
-    "window-start",
-    "build-complete",
-    "trade-clicked",
-    "trade-partner-mounted",
-    "buy-clicked",
-    "trade-audited",
-    "diplomacy-open",
-    "war-clicked",
-    "military-open",
-    "battle-open",
-    "battle-ready",
-    "battle-clicked"
-   ],
-   "purchase": {
-    "label": "BUY 5 · 19G",
-    "beforeGold": 4519.717906742863,
-    "storedBefore": 37,
-    "storedAfter": 42,
-    "unitsMoved": 5,
-    "goldDelta": -19,
-    "ledgerGold": 19
-   },
-   "explore": {
-    "p95Ms": 33.4,
-    "longTasks": 0,
-    "maxMs": 66.70000000000073,
-    "idle": {
-     "p95Ms": 16.799999999999272,
-     "maxMs": 33.400000000001455,
-     "longTasks": 0
-    },
-    "pageErrors": []
-   },
-   "pageErrors": [],
-   "consoleErrors": []
-  },
-  {
-   "run": "final-p3-low-6",
-   "detailProfile": "low",
-   "p95Ms": 33.3,
-   "longTasks": 6,
-   "maxMs": 383.3000000000029,
-   "generatedAt": "2026-12-13T10:34:04.811Z",
-   "phaseOrder": [
-    "window-start",
-    "build-complete",
-    "trade-clicked",
-    "trade-partner-mounted",
-    "buy-clicked",
-    "trade-audited",
-    "diplomacy-open",
-    "war-clicked",
-    "military-open",
-    "battle-open",
-    "battle-ready",
-    "battle-clicked"
-   ],
-   "purchase": {
-    "label": "BUY 5 · 19G",
-    "beforeGold": 4519.781999194726,
-    "storedBefore": 37,
-    "storedAfter": 42,
-    "unitsMoved": 5,
-    "goldDelta": -19,
-    "ledgerGold": 19
-   },
-   "explore": {
-    "p95Ms": 33.4,
-    "longTasks": 0,
-    "maxMs": 66.59999999999854,
-    "idle": {
-     "p95Ms": 16.799999999999272,
-     "maxMs": 33.400000000001455,
-     "longTasks": 0
-    },
-    "pageErrors": []
-   },
-   "pageErrors": [],
-   "consoleErrors": []
-  }
- ],
- "auditRecordCommit": "9701677a6df1cd28966b893fba6961fadd438332",
- "audit": {
-  "generatedAt": "2026-12-17T12:57:25.751Z",
-  "spec": {
-   "total": 1886,
-   "implemented": 1886,
-   "open": 0,
-   "sections": 53,
-   "sourceHash": "651c499717fe14afd25b1cb23ee04fb013f6871b7dfef640500130e0b6823ebd",
-   "evidenceCommit": "9701677a6df1cd28966b893fba6961fadd438332",
-   "sourceState": "committed-tree",
-   "result": "pass",
-   "generatedAt": "2026-12-17T12:57:09.419Z"
-  },
-  "evidenceGate": {
-   "runs": 6,
-   "budget": {
+  "dpr": 2,
+  "cpuThrottle": 4,
+  "budget": {
     "p95Ms": 55,
     "longTasks": 50
-   },
-   "result": "pass",
-   "measuredAt": "2026-12-13T10:49:23.822Z"
   },
-  "suite": {
-   "tests": 2159,
-   "pass": 2159,
-   "fail": 0,
-   "result": "pass",
-   "generatedAt": "2026-12-17T12:57:25.751Z"
-  }
- },
- "version": "3.119.8",
- "liveTerrainLock": {
-  "measuredHostCommit": "38100bb66a8bfb0b38ee0d8ad9adc4f8aef4a396",
-  "servedVersion": "3.119.8",
-  "measuredAt": "2026-12-17T13:59:13.627Z",
-  "seed": 20261214,
-  "thresholds": {
-   "driftMaxCss": 1.6,
-   "crossTierDriftMaxCss": 4.5,
-   "terrainShiftMaxCss": 1.5
-  },
-  "measurement": {
-   "sampleStepCss": 1,
-   "searchCss": 4,
-   "alignmentRule": "fixed-norm-cosine-max"
-  },
-  "profiles": {
-   "desktop": {
-    "viewport": {
-     "width": 1440,
-     "height": 900
-    },
-    "dpr": 1,
-    "cpuThrottle": 0
-   },
-   "phone": {
-    "viewport": {
-     "width": 600,
-     "height": 900
-    },
-    "dpr": 2,
-    "cpuThrottle": 4
-   }
-  },
-  "hostVersionMatch": {
-   "canonical": {
-    "host": "https://kings-and-cards.pages.dev",
-    "commit": "38100bb66a8bfb0b38ee0d8ad9adc4f8aef4a396",
-    "version": "3.119.8",
-    "equalsMeasuredHostCommit": true
-   },
-   "mirror": {
-    "host": "https://dulle1846.github.io/ulmweb",
-    "commit": "38100bb66a8bfb0b38ee0d8ad9adc4f8aef4a396",
-    "version": "3.119.8",
-    "equalsMeasuredHostCommit": true
-   }
-  },
-  "canonical": {
-   "host": "https://kings-and-cards.pages.dev",
-   "proof": "artifacts/player-session-final/terrain-entity-lock-live-canonical-38100bb6/terrain-entity-lock.json",
-   "captures": "artifacts/player-session-final/terrain-entity-lock-live-canonical-38100bb6/",
-   "ok": true,
-   "commit": "38100bb66a8bfb0b38ee0d8ad9adc4f8aef4a396",
-   "version": "3.119.8",
-   "generatedAt": "2026-12-17T13:59:11.823Z",
-   "pairs": 54,
-   "edgePan": 14,
-   "profiles": [
+  "runs": [
     {
-     "profile": "desktop",
-     "ok": true,
-     "durationMs": 297459,
-     "pageErrors": []
+      "run": "final-p3-low-1",
+      "detailProfile": "low",
+      "p95Ms": 33.3,
+      "longTasks": 5,
+      "maxMs": 216.59999999999854,
+      "generatedAt": "2026-12-13T10:21:15.403Z",
+      "phaseOrder": [
+        "window-start",
+        "build-complete",
+        "trade-clicked",
+        "trade-partner-mounted",
+        "buy-clicked",
+        "trade-audited",
+        "diplomacy-open",
+        "war-clicked",
+        "military-open",
+        "battle-open",
+        "battle-ready",
+        "battle-clicked"
+      ],
+      "purchase": {
+        "label": "BUY 5 · 19G",
+        "beforeGold": 4519.717906742863,
+        "storedBefore": 37,
+        "storedAfter": 42,
+        "unitsMoved": 5,
+        "goldDelta": -19,
+        "ledgerGold": 19
+      },
+      "explore": {
+        "p95Ms": 50,
+        "longTasks": 2,
+        "maxMs": 83.29999999999927,
+        "idle": {
+          "p95Ms": 33.30000000000291,
+          "maxMs": 33.400000000001455,
+          "longTasks": 0
+        },
+        "pageErrors": []
+      },
+      "pageErrors": [],
+      "consoleErrors": []
     },
     {
-     "profile": "phone",
-     "ok": true,
-     "durationMs": 415964,
-     "pageErrors": []
+      "run": "final-p3-low-2",
+      "detailProfile": "low",
+      "p95Ms": 50,
+      "longTasks": 10,
+      "maxMs": 216.70000000001164,
+      "generatedAt": "2026-12-13T10:24:01.607Z",
+      "phaseOrder": [
+        "window-start",
+        "build-complete",
+        "trade-clicked",
+        "trade-partner-mounted",
+        "buy-clicked",
+        "trade-audited",
+        "diplomacy-open",
+        "war-clicked",
+        "military-open",
+        "battle-open",
+        "battle-ready",
+        "battle-clicked"
+      ],
+      "purchase": {
+        "label": "BUY 5 · 19G",
+        "beforeGold": 4523.629534703675,
+        "storedBefore": 37,
+        "storedAfter": 42,
+        "unitsMoved": 5,
+        "goldDelta": -19,
+        "ledgerGold": 19
+      },
+      "explore": {
+        "p95Ms": 33.4,
+        "longTasks": 2,
+        "maxMs": 66.70000000000073,
+        "idle": {
+          "p95Ms": 33.400000000001455,
+          "maxMs": 50.099999999998545,
+          "longTasks": 0
+        },
+        "pageErrors": []
+      },
+      "pageErrors": [],
+      "consoleErrors": []
+    },
+    {
+      "run": "final-p3-low-3",
+      "detailProfile": "low",
+      "p95Ms": 16.8,
+      "longTasks": 5,
+      "maxMs": 233.40000000000146,
+      "generatedAt": "2026-12-13T10:26:28.047Z",
+      "phaseOrder": [
+        "window-start",
+        "build-complete",
+        "trade-clicked",
+        "trade-partner-mounted",
+        "buy-clicked",
+        "trade-audited",
+        "diplomacy-open",
+        "war-clicked",
+        "military-open",
+        "battle-open",
+        "battle-ready",
+        "battle-clicked"
+      ],
+      "purchase": {
+        "label": "BUY 5 · 19G",
+        "beforeGold": 4522.767450750092,
+        "storedBefore": 37,
+        "storedAfter": 42,
+        "unitsMoved": 5,
+        "goldDelta": -19,
+        "ledgerGold": 19
+      },
+      "explore": {
+        "p95Ms": 33.4,
+        "longTasks": 0,
+        "maxMs": 66.59999999999854,
+        "idle": {
+          "p95Ms": 16.799999999999272,
+          "maxMs": 33.30000000000291,
+          "longTasks": 0
+        },
+        "pageErrors": []
+      },
+      "pageErrors": [],
+      "consoleErrors": []
+    },
+    {
+      "run": "final-p3-low-4",
+      "detailProfile": "low",
+      "p95Ms": 50,
+      "longTasks": 11,
+      "maxMs": 366.8000000000029,
+      "generatedAt": "2026-12-13T10:29:10.560Z",
+      "phaseOrder": [
+        "window-start",
+        "build-complete",
+        "trade-clicked",
+        "trade-partner-mounted",
+        "buy-clicked",
+        "trade-audited",
+        "diplomacy-open",
+        "war-clicked",
+        "military-open",
+        "battle-open",
+        "battle-ready",
+        "battle-clicked"
+      ],
+      "purchase": {
+        "label": "BUY 5 · 19G",
+        "beforeGold": 4520.639896809601,
+        "storedBefore": 37,
+        "storedAfter": 42,
+        "unitsMoved": 5,
+        "goldDelta": -19,
+        "ledgerGold": 19
+      },
+      "explore": {
+        "p95Ms": 33.4,
+        "longTasks": 1,
+        "maxMs": 66.70000000000073,
+        "idle": {
+          "p95Ms": 33.29999999999927,
+          "maxMs": 33.400000000001455,
+          "longTasks": 0
+        },
+        "pageErrors": []
+      },
+      "pageErrors": [],
+      "consoleErrors": []
+    },
+    {
+      "run": "final-p3-low-5",
+      "detailProfile": "low",
+      "p95Ms": 16.8,
+      "longTasks": 5,
+      "maxMs": 200,
+      "generatedAt": "2026-12-13T10:31:37.182Z",
+      "phaseOrder": [
+        "window-start",
+        "build-complete",
+        "trade-clicked",
+        "trade-partner-mounted",
+        "buy-clicked",
+        "trade-audited",
+        "diplomacy-open",
+        "war-clicked",
+        "military-open",
+        "battle-open",
+        "battle-ready",
+        "battle-clicked"
+      ],
+      "purchase": {
+        "label": "BUY 5 · 19G",
+        "beforeGold": 4519.717906742863,
+        "storedBefore": 37,
+        "storedAfter": 42,
+        "unitsMoved": 5,
+        "goldDelta": -19,
+        "ledgerGold": 19
+      },
+      "explore": {
+        "p95Ms": 33.4,
+        "longTasks": 0,
+        "maxMs": 66.70000000000073,
+        "idle": {
+          "p95Ms": 16.799999999999272,
+          "maxMs": 33.400000000001455,
+          "longTasks": 0
+        },
+        "pageErrors": []
+      },
+      "pageErrors": [],
+      "consoleErrors": []
+    },
+    {
+      "run": "final-p3-low-6",
+      "detailProfile": "low",
+      "p95Ms": 33.3,
+      "longTasks": 6,
+      "maxMs": 383.3000000000029,
+      "generatedAt": "2026-12-13T10:34:04.811Z",
+      "phaseOrder": [
+        "window-start",
+        "build-complete",
+        "trade-clicked",
+        "trade-partner-mounted",
+        "buy-clicked",
+        "trade-audited",
+        "diplomacy-open",
+        "war-clicked",
+        "military-open",
+        "battle-open",
+        "battle-ready",
+        "battle-clicked"
+      ],
+      "purchase": {
+        "label": "BUY 5 · 19G",
+        "beforeGold": 4519.781999194726,
+        "storedBefore": 37,
+        "storedAfter": 42,
+        "unitsMoved": 5,
+        "goldDelta": -19,
+        "ledgerGold": 19
+      },
+      "explore": {
+        "p95Ms": 33.4,
+        "longTasks": 0,
+        "maxMs": 66.59999999999854,
+        "idle": {
+          "p95Ms": 16.799999999999272,
+          "maxMs": 33.400000000001455,
+          "longTasks": 0
+        },
+        "pageErrors": []
+      },
+      "pageErrors": [],
+      "consoleErrors": []
     }
-   ],
-   "pageErrors": [],
-   "maxSameTierRelativeDriftCss": 1,
-   "maxCrossTierRelativeDriftCss": 2.0664946164943183,
-   "maxTerrainShiftAxisCss": 2,
-   "maxBuildingShiftAxisCss": 1,
-   "minBuildingScore": 0.2622838398773627,
-   "maxFlatTexturelessShare": 0.2665406427221172,
-   "maxDarkCutoutShare": 0.0008666914292789318,
-   "maxFlatShareRise": 0.056566105709242864,
-   "maxDarkShareRise": 0.000006349357524385502,
-   "allEdgePanConditionsTrue": true,
-   "midPanStopsOk": true,
-   "outsideCanvasEdgeCount": 9,
-   "overlayTargetEdgeCount": 14,
-   "phoneBuilding": {
-    "zoomInPreset4": {
-     "shift": [
-      0,
-      0
-     ],
-     "score": 0.31108282354342404,
-     "share": 0.4798047974182884,
-     "relativeDrift": 0.5456189146281496,
-     "terrainShift": [
-      0.49,
-      -0.24
-     ]
+  ],
+  "auditRecordCommit": "cf3cc4a83581142c0a50d1f6543a5eaf48052e75",
+  "audit": {
+    "generatedAt": "2026-12-17T16:08:57.061Z",
+    "spec": {
+      "total": 1886,
+      "implemented": 1886,
+      "open": 0,
+      "sections": 53,
+      "sourceHash": "5c18f72ff75d473ff9d1cdae2b823fc6d6f6ce3d1e5a32ad9ba6a2cb99672d7a",
+      "evidenceCommit": "cf3cc4a83581142c0a50d1f6543a5eaf48052e75",
+      "sourceState": "committed-tree",
+      "result": "pass",
+      "generatedAt": "2026-12-17T16:08:50.285Z"
     },
-    "interiorDragDuring": {
-     "shift": [
-      0,
-      0
-     ],
-     "score": 0.9180896619257519,
-     "share": 0.5255279121037011,
-     "relativeDrift": 0,
-     "terrainShift": [
-      0,
-      0
-     ]
+    "evidenceGate": {
+      "runs": 6,
+      "budget": {
+        "p95Ms": 55,
+        "longTasks": 50
+      },
+      "result": "pass",
+      "measuredAt": "2026-12-13T10:49:23.822Z"
     },
-    "interiorDragSettled": {
-     "shift": [
-      0,
-      0
-     ],
-     "score": 0.9418205599867473,
-     "share": 0.5514262494555872,
-     "relativeDrift": 0,
-     "terrainShift": [
-      0,
-      0
-     ]
+    "suite": {
+      "tests": 2159,
+      "pass": 2159,
+      "fail": 0,
+      "result": "pass",
+      "generatedAt": "2026-12-17T12:57:25.751Z"
     }
-   }
   },
-  "mirror": {
-   "host": "https://dulle1846.github.io/ulmweb",
-   "proof": "artifacts/player-session-final/terrain-entity-lock-live-mirror-38100bb6/terrain-entity-lock.json",
-   "captures": "artifacts/player-session-final/terrain-entity-lock-live-mirror-38100bb6/",
-   "ok": true,
-   "commit": "38100bb66a8bfb0b38ee0d8ad9adc4f8aef4a396",
-   "version": "3.119.8",
-   "generatedAt": "2026-12-17T13:59:13.627Z",
-   "pairs": 54,
-   "edgePan": 14,
-   "profiles": [
-    {
-     "profile": "desktop",
-     "ok": true,
-     "durationMs": 297665,
-     "pageErrors": []
-    },
-    {
-     "profile": "phone",
-     "ok": true,
-     "durationMs": 417451,
-     "pageErrors": []
-    }
-   ],
-   "pageErrors": [],
-   "maxSameTierRelativeDriftCss": 1,
-   "maxCrossTierRelativeDriftCss": 2.0690335908341364,
-   "maxTerrainShiftAxisCss": 2,
-   "maxBuildingShiftAxisCss": 1,
-   "minBuildingScore": 0.2695468968163507,
-   "maxFlatTexturelessShare": 0.29867674858223064,
-   "maxDarkCutoutShare": 0.0003551225591605707,
-   "maxFlatShareRise": 0.056566105709242864,
-   "maxDarkShareRise": 0.000004762040820213911,
-   "allEdgePanConditionsTrue": true,
-   "midPanStopsOk": true,
-   "outsideCanvasEdgeCount": 9,
-   "overlayTargetEdgeCount": 14,
-   "phoneBuilding": {
-    "zoomInPreset4": {
-     "shift": [
-      0,
-      0
-     ],
-     "score": 0.2926462755962027,
-     "share": 0.47665243314508354,
-     "relativeDrift": 0.40459856648287823,
-     "terrainShift": [
-      0.31,
-      -0.26
-     ]
-    },
-    "interiorDragDuring": {
-     "shift": [
-      0,
-      0
-     ],
-     "score": 0.9147976829236424,
-     "share": 0.5254291320375185,
-     "relativeDrift": 0,
-     "terrainShift": [
-      0,
-      0
-     ]
-    },
-    "interiorDragSettled": {
-     "shift": [
-      0,
-      0
-     ],
-     "score": 0.9420053249195333,
-     "share": 0.5551888719765442,
-     "relativeDrift": 0,
-     "terrainShift": [
-      0,
-      0
-     ]
-    }
-   }
-  },
-  "stability": {
-   "captureCommit": "700d7cdf0e163a1969b9fe41433884a4bf3b1ef0",
-   "dir": "artifacts/player-session-final/terrain-stability-700d7cdf/",
-   "proof": "artifacts/player-session-final/terrain-stability-700d7cdf/terrain-stability.json",
-   "seed": 20261108,
-   "viewport": {
-    "width": 1000,
-    "height": 700
-   },
-   "generatedAt": "2026-12-17T14:35:03.934Z",
-   "pan": {
-    "beforeMisses": 6,
-    "duringMisses": 6,
-    "afterMisses": 7,
-    "duringTransform": "translate(-208px, 0px) scale(1)"
-   },
-   "levels": [
-    {
-     "level": 1,
-     "zoom": 0.18,
-     "treeDraws": 625,
-     "cacheMisses": 2,
-     "peakDrawMs": 139
-    },
-    {
-     "level": 2,
-     "zoom": 0.3,
-     "treeDraws": 739,
-     "cacheMisses": 3,
-     "peakDrawMs": 12.800000071525574
-    },
-    {
-     "level": 3,
-     "zoom": 0.95,
-     "treeDraws": 560,
-     "cacheMisses": 4,
-     "peakDrawMs": 12.699999928474426
-    },
-    {
-     "level": 4,
-     "zoom": 2.4,
-     "treeDraws": 104,
-     "cacheMisses": 5,
-     "peakDrawMs": 150.30000007152557
-    }
-   ],
-   "treeAssertion": "view.treeDraws > 0 at every zoom level"
-  }
- },
- "historicalProofs": {
-  "liveTerrainSharpness": {
-   "servedVersion": "3.119.8",
-   "measuredAt": "2026-12-17T14:18:55.394Z",
-   "seed": 20261214,
-   "profiles": {
-    "desktop": {
-     "viewport": {
-      "width": 1440,
-      "height": 900
-     },
-     "dpr": 1
-    },
-    "phone": {
-     "viewport": {
-      "width": 600,
-      "height": 900
-     },
-     "dpr": 2,
-     "cpuThrottle": 4
-    }
-   },
-   "closeSite": {
+  "version": "3.119.8",
+  "liveTerrainLock": {
+    "measuredHostCommit": "38100bb66a8bfb0b38ee0d8ad9adc4f8aef4a396",
+    "servedVersion": "3.119.8",
+    "measuredAt": "2026-12-17T13:59:13.627Z",
     "seed": 20261214,
-    "x": 87,
-    "y": 84,
-    "dayOfYear": 350,
-    "formation": "reef",
-    "reef": 0.9923088353872299,
-    "sandbank": 0.7490862604604288,
-    "ice": 0.2,
-    "detailRoll": 0.09100000000000108
-   },
-   "canonical": {
-    "host": "https://kings-and-cards.pages.dev",
-    "proof": "artifacts/player-session-final/terrain-sharpness-live-canonical-38100bb6/proof.json",
-    "captures": "artifacts/player-session-final/terrain-sharpness-live-canonical-38100bb6/",
-    "ok": true,
-    "commit": "38100bb66a8bfb0b38ee0d8ad9adc4f8aef4a396",
-    "version": "3.119.8",
-    "viewport": {
-     "desktop": {
-      "width": 1440,
-      "height": 900
-     },
-     "phone": {
-      "width": 600,
-      "height": 900
-     }
+    "thresholds": {
+      "driftMaxCss": 1.6,
+      "crossTierDriftMaxCss": 4.5,
+      "terrainShiftMaxCss": 1.5
     },
-    "dpr": {
-     "desktop": 1,
-     "phone": 2
+    "measurement": {
+      "sampleStepCss": 1,
+      "searchCss": 4,
+      "alignmentRule": "fixed-norm-cosine-max"
     },
-    "cpuThrottle": 4,
-    "seed": 20261214,
-    "desktopSharpness": [
-     5.1,
-     4.44,
-     5.82,
-     4.26
-    ],
-    "phoneLowEndSharpness": [
-     3.53,
-     2.71,
-     4.08,
-     2.6
-    ],
-    "phoneSharpSharpness": [
-     3.54,
-     2.71,
-     4.08,
-     2.6
-    ],
-    "close": {
-     "desktop": {
-      "file": "live-coastal-close-reef-ice.png",
-      "sandbankFile": "live-coastal-close.png",
-      "sharpness": 2.52,
-      "sandbankSharpness": 2.54,
-      "focus": {
-       "x": 87,
-       "y": 84,
-       "zoom": 2.3989405338848324,
-       "feature": "coast",
-       "explored": true,
-       "centred": true,
-       "tileX": 87,
-       "tileY": 84,
-       "ecology": {
+    "profiles": {
+      "desktop": {
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "dpr": 1,
+        "cpuThrottle": 0
+      },
+      "phone": {
+        "viewport": {
+          "width": 600,
+          "height": 900
+        },
+        "dpr": 2,
+        "cpuThrottle": 4
+      }
+    },
+    "hostVersionMatch": {
+      "canonical": {
+        "host": "https://kings-and-cards.pages.dev",
+        "commit": "38100bb66a8bfb0b38ee0d8ad9adc4f8aef4a396",
+        "version": "3.119.8",
+        "equalsMeasuredHostCommit": true
+      },
+      "mirror": {
+        "host": "https://dulle1846.github.io/ulmweb",
+        "commit": "38100bb66a8bfb0b38ee0d8ad9adc4f8aef4a396",
+        "version": "3.119.8",
+        "equalsMeasuredHostCommit": true
+      }
+    },
+    "canonical": {
+      "host": "https://kings-and-cards.pages.dev",
+      "proof": "artifacts/player-session-final/terrain-entity-lock-live-canonical-38100bb6/terrain-entity-lock.json",
+      "captures": "artifacts/player-session-final/terrain-entity-lock-live-canonical-38100bb6/",
+      "ok": true,
+      "commit": "38100bb66a8bfb0b38ee0d8ad9adc4f8aef4a396",
+      "version": "3.119.8",
+      "generatedAt": "2026-12-17T13:59:11.823Z",
+      "pairs": 54,
+      "edgePan": 14,
+      "profiles": [
+        {
+          "profile": "desktop",
+          "ok": true,
+          "durationMs": 297459,
+          "pageErrors": []
+        },
+        {
+          "profile": "phone",
+          "ok": true,
+          "durationMs": 415964,
+          "pageErrors": []
+        }
+      ],
+      "pageErrors": [],
+      "maxSameTierRelativeDriftCss": 1,
+      "maxCrossTierRelativeDriftCss": 2.0664946164943183,
+      "maxTerrainShiftAxisCss": 2,
+      "maxBuildingShiftAxisCss": 1,
+      "minBuildingScore": 0.2622838398773627,
+      "maxFlatTexturelessShare": 0.2665406427221172,
+      "maxDarkCutoutShare": 0.0008666914292789318,
+      "maxFlatShareRise": 0.056566105709242864,
+      "maxDarkShareRise": 0.000006349357524385502,
+      "allEdgePanConditionsTrue": true,
+      "midPanStopsOk": true,
+      "outsideCanvasEdgeCount": 9,
+      "overlayTargetEdgeCount": 14,
+      "phoneBuilding": {
+        "zoomInPreset4": {
+          "shift": [
+            0,
+            0
+          ],
+          "score": 0.31108282354342404,
+          "share": 0.4798047974182884,
+          "relativeDrift": 0.5456189146281496,
+          "terrainShift": [
+            0.49,
+            -0.24
+          ]
+        },
+        "interiorDragDuring": {
+          "shift": [
+            0,
+            0
+          ],
+          "score": 0.9180896619257519,
+          "share": 0.5255279121037011,
+          "relativeDrift": 0,
+          "terrainShift": [
+            0,
+            0
+          ]
+        },
+        "interiorDragSettled": {
+          "shift": [
+            0,
+            0
+          ],
+          "score": 0.9418205599867473,
+          "share": 0.5514262494555872,
+          "relativeDrift": 0,
+          "terrainShift": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "mirror": {
+      "host": "https://dulle1846.github.io/ulmweb",
+      "proof": "artifacts/player-session-final/terrain-entity-lock-live-mirror-38100bb6/terrain-entity-lock.json",
+      "captures": "artifacts/player-session-final/terrain-entity-lock-live-mirror-38100bb6/",
+      "ok": true,
+      "commit": "38100bb66a8bfb0b38ee0d8ad9adc4f8aef4a396",
+      "version": "3.119.8",
+      "generatedAt": "2026-12-17T13:59:13.627Z",
+      "pairs": 54,
+      "edgePan": 14,
+      "profiles": [
+        {
+          "profile": "desktop",
+          "ok": true,
+          "durationMs": 297665,
+          "pageErrors": []
+        },
+        {
+          "profile": "phone",
+          "ok": true,
+          "durationMs": 417451,
+          "pageErrors": []
+        }
+      ],
+      "pageErrors": [],
+      "maxSameTierRelativeDriftCss": 1,
+      "maxCrossTierRelativeDriftCss": 2.0690335908341364,
+      "maxTerrainShiftAxisCss": 2,
+      "maxBuildingShiftAxisCss": 1,
+      "minBuildingScore": 0.2695468968163507,
+      "maxFlatTexturelessShare": 0.29867674858223064,
+      "maxDarkCutoutShare": 0.0003551225591605707,
+      "maxFlatShareRise": 0.056566105709242864,
+      "maxDarkShareRise": 0.000004762040820213911,
+      "allEdgePanConditionsTrue": true,
+      "midPanStopsOk": true,
+      "outsideCanvasEdgeCount": 9,
+      "overlayTargetEdgeCount": 14,
+      "phoneBuilding": {
+        "zoomInPreset4": {
+          "shift": [
+            0,
+            0
+          ],
+          "score": 0.2926462755962027,
+          "share": 0.47665243314508354,
+          "relativeDrift": 0.40459856648287823,
+          "terrainShift": [
+            0.31,
+            -0.26
+          ]
+        },
+        "interiorDragDuring": {
+          "shift": [
+            0,
+            0
+          ],
+          "score": 0.9147976829236424,
+          "share": 0.5254291320375185,
+          "relativeDrift": 0,
+          "terrainShift": [
+            0,
+            0
+          ]
+        },
+        "interiorDragSettled": {
+          "shift": [
+            0,
+            0
+          ],
+          "score": 0.9420053249195333,
+          "share": 0.5551888719765442,
+          "relativeDrift": 0,
+          "terrainShift": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "stability": {
+      "captureCommit": "700d7cdf0e163a1969b9fe41433884a4bf3b1ef0",
+      "dir": "artifacts/player-session-final/terrain-stability-700d7cdf/",
+      "proof": "artifacts/player-session-final/terrain-stability-700d7cdf/terrain-stability.json",
+      "seed": 20261108,
+      "viewport": {
+        "width": 1000,
+        "height": 700
+      },
+      "generatedAt": "2026-12-17T14:35:03.934Z",
+      "pan": {
+        "beforeMisses": 6,
+        "duringMisses": 6,
+        "afterMisses": 7,
+        "duringTransform": "translate(-208px, 0px) scale(1)"
+      },
+      "levels": [
+        {
+          "level": 1,
+          "zoom": 0.18,
+          "treeDraws": 625,
+          "cacheMisses": 2,
+          "peakDrawMs": 139
+        },
+        {
+          "level": 2,
+          "zoom": 0.3,
+          "treeDraws": 739,
+          "cacheMisses": 3,
+          "peakDrawMs": 12.800000071525574
+        },
+        {
+          "level": 3,
+          "zoom": 0.95,
+          "treeDraws": 560,
+          "cacheMisses": 4,
+          "peakDrawMs": 12.699999928474426
+        },
+        {
+          "level": 4,
+          "zoom": 2.4,
+          "treeDraws": 104,
+          "cacheMisses": 5,
+          "peakDrawMs": 150.30000007152557
+        }
+      ],
+      "treeAssertion": "view.treeDraws > 0 at every zoom level"
+    }
+  },
+  "historicalProofs": {
+    "liveTerrainSharpness": {
+      "servedVersion": "3.119.8",
+      "measuredAt": "2026-12-17T14:18:55.394Z",
+      "seed": 20261214,
+      "profiles": {
+        "desktop": {
+          "viewport": {
+            "width": 1440,
+            "height": 900
+          },
+          "dpr": 1
+        },
+        "phone": {
+          "viewport": {
+            "width": 600,
+            "height": 900
+          },
+          "dpr": 2,
+          "cpuThrottle": 4
+        }
+      },
+      "closeSite": {
+        "seed": 20261214,
         "x": 87,
         "y": 84,
         "dayOfYear": 350,
-        "seed": 20261214,
-        "coastal": true,
-        "sea": true,
         "formation": "reef",
         "reef": 0.9923088353872299,
         "sandbank": 0.7490862604604288,
         "ice": 0.2,
-        "detailRoll": 0.09100000000000108,
-        "temperature": 0.6336413025856018,
-        "height": 0.3300149738788605,
-        "seaLevel": 0.3461,
-        "visual": {
-         "rockHex": "#77746b",
-         "sandHex": "#c9b98f",
-         "iceHex": "#d8ebec"
-        }
-       }
+        "detailRoll": 0.09100000000000108
       },
-      "pixels": {
-       "tilePx": 115,
-       "sampledPx": 6400,
-       "water": [
-        105,
-        151,
-        152
-       ],
-       "expected": {
-        "reef": [
-         86,
-         107,
-         105
-        ],
-        "sandbank": [
-         136,
-         162,
-         149
-        ],
-        "ice": [
-         147,
-         183,
-         184
-        ]
-       },
-       "reef": 211,
-       "sandbank": 1016,
-       "ice": 278
-      }
-     },
-     "phone": {
-      "file": "phone-dpr2-lowend-live-coastal-close-reef-ice.png",
-      "sandbankFile": "phone-dpr2-lowend-live-coastal-close.png",
-      "sharpness": 1.43,
-      "sandbankSharpness": 1.54,
-      "focus": {
-       "x": 87,
-       "y": 84,
-       "zoom": 3.613491127036751,
-       "feature": "coast",
-       "explored": true,
-       "centred": true,
-       "tileX": 87,
-       "tileY": 84,
-       "ecology": {
-        "x": 87,
-        "y": 84,
-        "dayOfYear": 350,
+      "canonical": {
+        "host": "https://kings-and-cards.pages.dev",
+        "proof": "artifacts/player-session-final/terrain-sharpness-live-canonical-38100bb6/proof.json",
+        "captures": "artifacts/player-session-final/terrain-sharpness-live-canonical-38100bb6/",
+        "ok": true,
+        "commit": "38100bb66a8bfb0b38ee0d8ad9adc4f8aef4a396",
+        "version": "3.119.8",
+        "viewport": {
+          "desktop": {
+            "width": 1440,
+            "height": 900
+          },
+          "phone": {
+            "width": 600,
+            "height": 900
+          }
+        },
+        "dpr": {
+          "desktop": 1,
+          "phone": 2
+        },
+        "cpuThrottle": 4,
         "seed": 20261214,
-        "coastal": true,
-        "sea": true,
-        "formation": "reef",
-        "reef": 0.9923088353872299,
-        "sandbank": 0.7490862604604288,
-        "ice": 0.2,
-        "detailRoll": 0.09100000000000108,
-        "temperature": 0.6336413025856018,
-        "height": 0.3300149738788605,
-        "seaLevel": 0.3461,
-        "visual": {
-         "rockHex": "#77746b",
-         "sandHex": "#c9b98f",
-         "iceHex": "#d8ebec"
-        }
-       }
-      },
-      "pixels": {
-       "tilePx": 173,
-       "sampledPx": 14400,
-       "water": [
-        105,
-        152,
-        153
-       ],
-       "expected": {
-        "reef": [
-         86,
-         108,
-         106
+        "desktopSharpness": [
+          5.1,
+          4.44,
+          5.82,
+          4.26
         ],
-        "sandbank": [
-         136,
-         163,
-         150
+        "phoneLowEndSharpness": [
+          3.53,
+          2.71,
+          4.08,
+          2.6
         ],
-        "ice": [
-         147,
-         184,
-         185
-        ]
-       },
-       "reef": 490,
-       "sandbank": 2457,
-       "ice": 619
-      }
-     }
-    },
-    "repetition": {
-     "coast": {
-      "tileCount": 204,
-      "tilePx": 57.9,
-      "pads": 0,
-      "phasePads": 0,
-      "phaseX": 0,
-      "phaseY": 0,
-      "latticePads": 0
-     },
-     "coastThreshold": 14.280000000000001,
-     "river": {
-      "tileCount": 165,
-      "tilePx": 65.2,
-      "pads": 11,
-      "phasePads": 1,
-      "phaseX": 0,
-      "phaseY": 0,
-      "latticePads": 1
-     },
-     "riverThreshold": 11.55,
-     "phoneCoast": {
-      "tileCount": 110,
-      "tilePx": 107.5,
-      "pads": 5,
-      "phasePads": 1,
-      "phaseX": 0,
-      "phaseY": 0,
-      "latticePads": 1
-     },
-     "phoneCoastThreshold": 7.700000000000001,
-     "phoneRiver": {
-      "tileCount": 182,
-      "tilePx": 81.3,
-      "pads": 12,
-      "phasePads": 2,
-      "phaseX": 8.1,
-      "phaseY": 0,
-      "latticePads": 2
-     },
-     "phoneRiverThreshold": 12.740000000000002
-    },
-    "waterSeeds": [
-     {
-      "seed": 7,
-      "riverPixels": {
-       "chainSize": 24,
-       "bridges": 0,
-       "buildings": 9,
-       "samples": 15,
-       "centreWaterRatio": 1,
-       "consecutivePairs": 10,
-       "consecutiveCoverage": 1,
-       "bankReachSamples": 15,
-       "leftBankRatio": 1,
-       "rightBankRatio": 1,
-       "leftBankLongestRun": 4,
-       "rightBankLongestRun": 4,
-       "waterComponentLabels": 5,
-       "medianLeftBankPx": 2,
-       "medianRightBankPx": 2,
-       "medianWaterWidthPx": 12,
-       "maxConsecutiveGapPx": 92.3,
-       "cellImagePx": 65.3,
-       "misses": [],
-       "bankMisses": [],
-       "degrees": [
-        3,
-        7,
-        7,
-        7,
-        4,
-        5,
-        5,
-        5,
-        8,
-        8,
-        5,
-        6,
-        6,
-        7,
-        8
-       ]
-      },
-      "coastRepetition": {
-       "real": {
-        "tileCount": 204,
-        "tilePx": 57.9,
-        "pads": 4,
-        "phasePads": 1,
-        "phaseX": 0,
-        "phaseY": 0,
-        "latticePads": 1
-       },
-       "negative": {
-        "tileCount": 204,
-        "tilePx": 57.9,
-        "pads": 204,
-        "phasePads": 204,
-        "phaseX": 2.9,
-        "phaseY": 0,
-        "latticePads": 204
-       },
-       "threshold": 14.280000000000001
-      },
-      "riverRepetition": {
-       "real": {
-        "tileCount": 165,
-        "tilePx": 65.2,
-        "pads": 11,
-        "phasePads": 1,
-        "phaseX": 0,
-        "phaseY": 0,
-        "latticePads": 1
-       },
-       "negative": {
-        "tileCount": 165,
-        "tilePx": 65.2,
-        "pads": 165,
-        "phasePads": 153,
-        "phaseX": 3.3,
-        "phaseY": 0,
-        "latticePads": 153
-       },
-       "threshold": 11.55
-      }
-     },
-     {
-      "seed": 99,
-      "riverPixels": {
-       "chainSize": 33,
-       "bridges": 0,
-       "buildings": 7,
-       "samples": 26,
-       "centreWaterRatio": 1,
-       "consecutivePairs": 16,
-       "consecutiveCoverage": 1,
-       "bankReachSamples": 26,
-       "leftBankRatio": 0.923,
-       "rightBankRatio": 0.923,
-       "leftBankLongestRun": 4,
-       "rightBankLongestRun": 4,
-       "waterComponentLabels": 5,
-       "medianLeftBankPx": 2,
-       "medianRightBankPx": 2,
-       "medianWaterWidthPx": 13,
-       "maxConsecutiveGapPx": 93.3,
-       "cellImagePx": 65.3,
-       "misses": [],
-       "bankMisses": [
-        {
-         "css": [
-          430,
-          39
-         ],
-         "degree": 2,
-         "left": null,
-         "right": 2
+        "phoneSharpSharpness": [
+          3.54,
+          2.71,
+          4.08,
+          2.6
+        ],
+        "close": {
+          "desktop": {
+            "file": "live-coastal-close-reef-ice.png",
+            "sandbankFile": "live-coastal-close.png",
+            "sharpness": 2.52,
+            "sandbankSharpness": 2.54,
+            "focus": {
+              "x": 87,
+              "y": 84,
+              "zoom": 2.3989405338848324,
+              "feature": "coast",
+              "explored": true,
+              "centred": true,
+              "tileX": 87,
+              "tileY": 84,
+              "ecology": {
+                "x": 87,
+                "y": 84,
+                "dayOfYear": 350,
+                "seed": 20261214,
+                "coastal": true,
+                "sea": true,
+                "formation": "reef",
+                "reef": 0.9923088353872299,
+                "sandbank": 0.7490862604604288,
+                "ice": 0.2,
+                "detailRoll": 0.09100000000000108,
+                "temperature": 0.6336413025856018,
+                "height": 0.3300149738788605,
+                "seaLevel": 0.3461,
+                "visual": {
+                  "rockHex": "#77746b",
+                  "sandHex": "#c9b98f",
+                  "iceHex": "#d8ebec"
+                }
+              }
+            },
+            "pixels": {
+              "tilePx": 115,
+              "sampledPx": 6400,
+              "water": [
+                105,
+                151,
+                152
+              ],
+              "expected": {
+                "reef": [
+                  86,
+                  107,
+                  105
+                ],
+                "sandbank": [
+                  136,
+                  162,
+                  149
+                ],
+                "ice": [
+                  147,
+                  183,
+                  184
+                ]
+              },
+              "reef": 211,
+              "sandbank": 1016,
+              "ice": 278
+            }
+          },
+          "phone": {
+            "file": "phone-dpr2-lowend-live-coastal-close-reef-ice.png",
+            "sandbankFile": "phone-dpr2-lowend-live-coastal-close.png",
+            "sharpness": 1.43,
+            "sandbankSharpness": 1.54,
+            "focus": {
+              "x": 87,
+              "y": 84,
+              "zoom": 3.613491127036751,
+              "feature": "coast",
+              "explored": true,
+              "centred": true,
+              "tileX": 87,
+              "tileY": 84,
+              "ecology": {
+                "x": 87,
+                "y": 84,
+                "dayOfYear": 350,
+                "seed": 20261214,
+                "coastal": true,
+                "sea": true,
+                "formation": "reef",
+                "reef": 0.9923088353872299,
+                "sandbank": 0.7490862604604288,
+                "ice": 0.2,
+                "detailRoll": 0.09100000000000108,
+                "temperature": 0.6336413025856018,
+                "height": 0.3300149738788605,
+                "seaLevel": 0.3461,
+                "visual": {
+                  "rockHex": "#77746b",
+                  "sandHex": "#c9b98f",
+                  "iceHex": "#d8ebec"
+                }
+              }
+            },
+            "pixels": {
+              "tilePx": 173,
+              "sampledPx": 14400,
+              "water": [
+                105,
+                152,
+                153
+              ],
+              "expected": {
+                "reef": [
+                  86,
+                  108,
+                  106
+                ],
+                "sandbank": [
+                  136,
+                  163,
+                  150
+                ],
+                "ice": [
+                  147,
+                  184,
+                  185
+                ]
+              },
+              "reef": 490,
+              "sandbank": 2457,
+              "ice": 619
+            }
+          }
         },
-        {
-         "css": [
-          496,
-          169
-         ],
-         "degree": 8,
-         "left": 2,
-         "right": null
+        "repetition": {
+          "coast": {
+            "tileCount": 204,
+            "tilePx": 57.9,
+            "pads": 0,
+            "phasePads": 0,
+            "phaseX": 0,
+            "phaseY": 0,
+            "latticePads": 0
+          },
+          "coastThreshold": 14.280000000000001,
+          "river": {
+            "tileCount": 165,
+            "tilePx": 65.2,
+            "pads": 11,
+            "phasePads": 1,
+            "phaseX": 0,
+            "phaseY": 0,
+            "latticePads": 1
+          },
+          "riverThreshold": 11.55,
+          "phoneCoast": {
+            "tileCount": 110,
+            "tilePx": 107.5,
+            "pads": 5,
+            "phasePads": 1,
+            "phaseX": 0,
+            "phaseY": 0,
+            "latticePads": 1
+          },
+          "phoneCoastThreshold": 7.700000000000001,
+          "phoneRiver": {
+            "tileCount": 182,
+            "tilePx": 81.3,
+            "pads": 12,
+            "phasePads": 2,
+            "phaseX": 8.1,
+            "phaseY": 0,
+            "latticePads": 2
+          },
+          "phoneRiverThreshold": 12.740000000000002
         },
-        {
-         "css": [
-          496,
-          626
-         ],
-         "degree": 4,
-         "left": 2,
-         "right": null
+        "waterSeeds": [
+          {
+            "seed": 7,
+            "riverPixels": {
+              "chainSize": 24,
+              "bridges": 0,
+              "buildings": 9,
+              "samples": 15,
+              "centreWaterRatio": 1,
+              "consecutivePairs": 10,
+              "consecutiveCoverage": 1,
+              "bankReachSamples": 15,
+              "leftBankRatio": 1,
+              "rightBankRatio": 1,
+              "leftBankLongestRun": 4,
+              "rightBankLongestRun": 4,
+              "waterComponentLabels": 5,
+              "medianLeftBankPx": 2,
+              "medianRightBankPx": 2,
+              "medianWaterWidthPx": 12,
+              "maxConsecutiveGapPx": 92.3,
+              "cellImagePx": 65.3,
+              "misses": [],
+              "bankMisses": [],
+              "degrees": [
+                3,
+                7,
+                7,
+                7,
+                4,
+                5,
+                5,
+                5,
+                8,
+                8,
+                5,
+                6,
+                6,
+                7,
+                8
+              ]
+            },
+            "coastRepetition": {
+              "real": {
+                "tileCount": 204,
+                "tilePx": 57.9,
+                "pads": 4,
+                "phasePads": 1,
+                "phaseX": 0,
+                "phaseY": 0,
+                "latticePads": 1
+              },
+              "negative": {
+                "tileCount": 204,
+                "tilePx": 57.9,
+                "pads": 204,
+                "phasePads": 204,
+                "phaseX": 2.9,
+                "phaseY": 0,
+                "latticePads": 204
+              },
+              "threshold": 14.280000000000001
+            },
+            "riverRepetition": {
+              "real": {
+                "tileCount": 165,
+                "tilePx": 65.2,
+                "pads": 11,
+                "phasePads": 1,
+                "phaseX": 0,
+                "phaseY": 0,
+                "latticePads": 1
+              },
+              "negative": {
+                "tileCount": 165,
+                "tilePx": 65.2,
+                "pads": 165,
+                "phasePads": 153,
+                "phaseX": 3.3,
+                "phaseY": 0,
+                "latticePads": 153
+              },
+              "threshold": 11.55
+            }
+          },
+          {
+            "seed": 99,
+            "riverPixels": {
+              "chainSize": 33,
+              "bridges": 0,
+              "buildings": 7,
+              "samples": 26,
+              "centreWaterRatio": 1,
+              "consecutivePairs": 16,
+              "consecutiveCoverage": 1,
+              "bankReachSamples": 26,
+              "leftBankRatio": 0.923,
+              "rightBankRatio": 0.923,
+              "leftBankLongestRun": 4,
+              "rightBankLongestRun": 4,
+              "waterComponentLabels": 5,
+              "medianLeftBankPx": 2,
+              "medianRightBankPx": 2,
+              "medianWaterWidthPx": 13,
+              "maxConsecutiveGapPx": 93.3,
+              "cellImagePx": 65.3,
+              "misses": [],
+              "bankMisses": [
+                {
+                  "css": [
+                    430,
+                    39
+                  ],
+                  "degree": 2,
+                  "left": null,
+                  "right": 2
+                },
+                {
+                  "css": [
+                    496,
+                    169
+                  ],
+                  "degree": 8,
+                  "left": 2,
+                  "right": null
+                },
+                {
+                  "css": [
+                    496,
+                    626
+                  ],
+                  "degree": 4,
+                  "left": 2,
+                  "right": null
+                },
+                {
+                  "css": [
+                    496,
+                    692
+                  ],
+                  "degree": 5,
+                  "left": null,
+                  "right": 2
+                }
+              ],
+              "degrees": [
+                2,
+                6,
+                5,
+                5,
+                5,
+                8,
+                5,
+                7,
+                4,
+                8,
+                7,
+                8,
+                7,
+                4,
+                5,
+                5,
+                4,
+                5,
+                7,
+                7,
+                5,
+                4,
+                4,
+                3,
+                6,
+                5
+              ]
+            },
+            "coastRepetition": {
+              "real": {
+                "tileCount": 204,
+                "tilePx": 57.9,
+                "pads": 0,
+                "phasePads": 0,
+                "phaseX": 0,
+                "phaseY": 0,
+                "latticePads": 0
+              },
+              "negative": {
+                "tileCount": 204,
+                "tilePx": 57.9,
+                "pads": 204,
+                "phasePads": 204,
+                "phaseX": 2.9,
+                "phaseY": 0,
+                "latticePads": 204
+              },
+              "threshold": 14.280000000000001
+            },
+            "riverRepetition": {
+              "real": {
+                "tileCount": 165,
+                "tilePx": 65.2,
+                "pads": 8,
+                "phasePads": 1,
+                "phaseX": 0,
+                "phaseY": 0,
+                "latticePads": 1
+              },
+              "negative": {
+                "tileCount": 165,
+                "tilePx": 65.2,
+                "pads": 165,
+                "phasePads": 153,
+                "phaseX": 3.3,
+                "phaseY": 0,
+                "latticePads": 153
+              },
+              "threshold": 11.55
+            }
+          }
+        ],
+        "phoneSeeds": [
+          {
+            "seed": 7,
+            "riverPixels": {
+              "chainSize": 24,
+              "bridges": 0,
+              "buildings": 9,
+              "samples": 15,
+              "centreWaterRatio": 1,
+              "consecutivePairs": 10,
+              "consecutiveCoverage": 1,
+              "bankReachSamples": 15,
+              "leftBankRatio": 1,
+              "rightBankRatio": 1,
+              "leftBankLongestRun": 4,
+              "rightBankLongestRun": 4,
+              "waterComponentLabels": 5,
+              "medianLeftBankPx": 2,
+              "medianRightBankPx": 2,
+              "medianWaterWidthPx": 13,
+              "maxConsecutiveGapPx": 115.2,
+              "cellImagePx": 81.4,
+              "misses": [],
+              "bankMisses": [],
+              "degrees": [
+                3,
+                7,
+                7,
+                7,
+                4,
+                5,
+                5,
+                5,
+                8,
+                8,
+                5,
+                6,
+                6,
+                7,
+                8
+              ]
+            },
+            "coastRepetition": {
+              "real": {
+                "tileCount": 110,
+                "tilePx": 107.5,
+                "pads": 9,
+                "phasePads": 1,
+                "phaseX": 0,
+                "phaseY": 0,
+                "latticePads": 1
+              },
+              "negative": {
+                "tileCount": 110,
+                "tilePx": 107.5,
+                "pads": 144,
+                "phasePads": 76,
+                "phaseX": 5.4,
+                "phaseY": 0,
+                "latticePads": 76
+              },
+              "threshold": 7.700000000000001
+            },
+            "riverRepetition": {
+              "real": {
+                "tileCount": 182,
+                "tilePx": 81.3,
+                "pads": 12,
+                "phasePads": 2,
+                "phaseX": 0,
+                "phaseY": 8.1,
+                "latticePads": 2
+              },
+              "negative": {
+                "tileCount": 182,
+                "tilePx": 81.3,
+                "pads": 229,
+                "phasePads": 166,
+                "phaseX": 4.1,
+                "phaseY": 0,
+                "latticePads": 166
+              },
+              "threshold": 12.740000000000002
+            }
+          },
+          {
+            "seed": 99,
+            "riverPixels": {
+              "chainSize": 38,
+              "bridges": 0,
+              "buildings": 8,
+              "samples": 30,
+              "centreWaterRatio": 1,
+              "consecutivePairs": 19,
+              "consecutiveCoverage": 1,
+              "bankReachSamples": 30,
+              "leftBankRatio": 0.967,
+              "rightBankRatio": 0.967,
+              "leftBankLongestRun": 5,
+              "rightBankLongestRun": 5,
+              "waterComponentLabels": 6,
+              "medianLeftBankPx": 2,
+              "medianRightBankPx": 2,
+              "medianWaterWidthPx": 13,
+              "maxConsecutiveGapPx": 116.4,
+              "cellImagePx": 81.4,
+              "misses": [],
+              "bankMisses": [
+                {
+                  "css": [
+                    299,
+                    157
+                  ],
+                  "degree": 8,
+                  "left": 2,
+                  "right": null
+                },
+                {
+                  "css": [
+                    299,
+                    483
+                  ],
+                  "degree": 5,
+                  "left": null,
+                  "right": 2
+                }
+              ],
+              "degrees": [
+                4,
+                2,
+                6,
+                5,
+                5,
+                5,
+                8,
+                5,
+                7,
+                4,
+                8,
+                7,
+                8,
+                7,
+                4,
+                5,
+                5,
+                4,
+                5,
+                7,
+                7,
+                2,
+                5,
+                4,
+                4,
+                3,
+                4,
+                4,
+                6,
+                5
+              ]
+            },
+            "coastRepetition": {
+              "real": {
+                "tileCount": 110,
+                "tilePx": 107.5,
+                "pads": 9,
+                "phasePads": 2,
+                "phaseX": 0,
+                "phaseY": 16.1,
+                "latticePads": 2
+              },
+              "negative": {
+                "tileCount": 110,
+                "tilePx": 107.5,
+                "pads": 144,
+                "phasePads": 76,
+                "phaseX": 5.4,
+                "phaseY": 0,
+                "latticePads": 76
+              },
+              "threshold": 7.700000000000001
+            },
+            "riverRepetition": {
+              "real": {
+                "tileCount": 182,
+                "tilePx": 81.3,
+                "pads": 15,
+                "phasePads": 2,
+                "phaseX": 0,
+                "phaseY": 0,
+                "latticePads": 2
+              },
+              "negative": {
+                "tileCount": 182,
+                "tilePx": 81.3,
+                "pads": 229,
+                "phasePads": 166,
+                "phaseX": 4.1,
+                "phaseY": 0,
+                "latticePads": 166
+              },
+              "threshold": 12.740000000000002
+            }
+          }
+        ],
+        "riverPixels": {
+          "chainSize": 37,
+          "bridges": 0,
+          "buildings": 0,
+          "samples": 37,
+          "centreWaterRatio": 1,
+          "consecutivePairs": 27,
+          "consecutiveCoverage": 1,
+          "bankReachSamples": 37,
+          "leftBankRatio": 0.946,
+          "rightBankRatio": 1,
+          "leftBankLongestRun": 7,
+          "rightBankLongestRun": 9,
+          "waterComponentLabels": 6,
+          "medianLeftBankPx": 2,
+          "medianRightBankPx": 2,
+          "medianWaterWidthPx": 13,
+          "maxConsecutiveGapPx": 93.5,
+          "cellImagePx": 65.3,
+          "misses": [],
+          "bankMisses": [
+            {
+              "css": [
+                234,
+                561
+              ],
+              "degree": 3,
+              "left": null,
+              "right": 2
+            },
+            {
+              "css": [
+                691,
+                561
+              ],
+              "degree": 6,
+              "left": null,
+              "right": 2
+            }
+          ],
+          "degrees": [
+            2,
+            2,
+            2,
+            2,
+            1,
+            2,
+            3,
+            5,
+            5,
+            5,
+            5,
+            5,
+            7,
+            7,
+            6,
+            3,
+            5,
+            6,
+            7,
+            7,
+            6,
+            7,
+            1,
+            3,
+            3,
+            3,
+            5,
+            7,
+            6,
+            4,
+            6,
+            4,
+            7,
+            6,
+            7,
+            1,
+            3
+          ]
         },
-        {
-         "css": [
-          496,
-          692
-         ],
-         "degree": 5,
-         "left": null,
-         "right": 2
-        }
-       ],
-       "degrees": [
-        2,
-        6,
-        5,
-        5,
-        5,
-        8,
-        5,
-        7,
-        4,
-        8,
-        7,
-        8,
-        7,
-        4,
-        5,
-        5,
-        4,
-        5,
-        7,
-        7,
-        5,
-        4,
-        4,
-        3,
-        6,
-        5
-       ]
-      },
-      "coastRepetition": {
-       "real": {
-        "tileCount": 204,
-        "tilePx": 57.9,
-        "pads": 0,
-        "phasePads": 0,
-        "phaseX": 0,
-        "phaseY": 0,
-        "latticePads": 0
-       },
-       "negative": {
-        "tileCount": 204,
-        "tilePx": 57.9,
-        "pads": 204,
-        "phasePads": 204,
-        "phaseX": 2.9,
-        "phaseY": 0,
-        "latticePads": 204
-       },
-       "threshold": 14.280000000000001
-      },
-      "riverRepetition": {
-       "real": {
-        "tileCount": 165,
-        "tilePx": 65.2,
-        "pads": 8,
-        "phasePads": 1,
-        "phaseX": 0,
-        "phaseY": 0,
-        "latticePads": 1
-       },
-       "negative": {
-        "tileCount": 165,
-        "tilePx": 65.2,
-        "pads": 165,
-        "phasePads": 153,
-        "phaseX": 3.3,
-        "phaseY": 0,
-        "latticePads": 153
-       },
-       "threshold": 11.55
-      }
-     }
-    ],
-    "phoneSeeds": [
-     {
-      "seed": 7,
-      "riverPixels": {
-       "chainSize": 24,
-       "bridges": 0,
-       "buildings": 9,
-       "samples": 15,
-       "centreWaterRatio": 1,
-       "consecutivePairs": 10,
-       "consecutiveCoverage": 1,
-       "bankReachSamples": 15,
-       "leftBankRatio": 1,
-       "rightBankRatio": 1,
-       "leftBankLongestRun": 4,
-       "rightBankLongestRun": 4,
-       "waterComponentLabels": 5,
-       "medianLeftBankPx": 2,
-       "medianRightBankPx": 2,
-       "medianWaterWidthPx": 13,
-       "maxConsecutiveGapPx": 115.2,
-       "cellImagePx": 81.4,
-       "misses": [],
-       "bankMisses": [],
-       "degrees": [
-        3,
-        7,
-        7,
-        7,
-        4,
-        5,
-        5,
-        5,
-        8,
-        8,
-        5,
-        6,
-        6,
-        7,
-        8
-       ]
-      },
-      "coastRepetition": {
-       "real": {
-        "tileCount": 110,
-        "tilePx": 107.5,
-        "pads": 9,
-        "phasePads": 1,
-        "phaseX": 0,
-        "phaseY": 0,
-        "latticePads": 1
-       },
-       "negative": {
-        "tileCount": 110,
-        "tilePx": 107.5,
-        "pads": 144,
-        "phasePads": 76,
-        "phaseX": 5.4,
-        "phaseY": 0,
-        "latticePads": 76
-       },
-       "threshold": 7.700000000000001
-      },
-      "riverRepetition": {
-       "real": {
-        "tileCount": 182,
-        "tilePx": 81.3,
-        "pads": 12,
-        "phasePads": 2,
-        "phaseX": 0,
-        "phaseY": 8.1,
-        "latticePads": 2
-       },
-       "negative": {
-        "tileCount": 182,
-        "tilePx": 81.3,
-        "pads": 229,
-        "phasePads": 166,
-        "phaseX": 4.1,
-        "phaseY": 0,
-        "latticePads": 166
-       },
-       "threshold": 12.740000000000002
-      }
-     },
-     {
-      "seed": 99,
-      "riverPixels": {
-       "chainSize": 38,
-       "bridges": 0,
-       "buildings": 8,
-       "samples": 30,
-       "centreWaterRatio": 1,
-       "consecutivePairs": 19,
-       "consecutiveCoverage": 1,
-       "bankReachSamples": 30,
-       "leftBankRatio": 0.967,
-       "rightBankRatio": 0.967,
-       "leftBankLongestRun": 5,
-       "rightBankLongestRun": 5,
-       "waterComponentLabels": 6,
-       "medianLeftBankPx": 2,
-       "medianRightBankPx": 2,
-       "medianWaterWidthPx": 13,
-       "maxConsecutiveGapPx": 116.4,
-       "cellImagePx": 81.4,
-       "misses": [],
-       "bankMisses": [
-        {
-         "css": [
-          299,
-          157
-         ],
-         "degree": 8,
-         "left": 2,
-         "right": null
+        "phoneWater": {
+          "chainSize": 39,
+          "bridges": 0,
+          "buildings": 0,
+          "samples": 39,
+          "centreWaterRatio": 1,
+          "consecutivePairs": 30,
+          "consecutiveCoverage": 1,
+          "bankReachSamples": 39,
+          "leftBankRatio": 1,
+          "rightBankRatio": 1,
+          "leftBankLongestRun": 10,
+          "rightBankLongestRun": 10,
+          "waterComponentLabels": 5,
+          "medianLeftBankPx": 2,
+          "medianRightBankPx": 2,
+          "medianWaterWidthPx": 13,
+          "maxConsecutiveGapPx": 116.5,
+          "cellImagePx": 81.4,
+          "misses": [],
+          "bankMisses": [],
+          "degrees": [
+            1,
+            2,
+            2,
+            2,
+            2,
+            1,
+            2,
+            3,
+            5,
+            5,
+            5,
+            5,
+            5,
+            7,
+            7,
+            6,
+            3,
+            5,
+            6,
+            7,
+            7,
+            6,
+            7,
+            1,
+            3,
+            3,
+            3,
+            3,
+            5,
+            7,
+            6,
+            4,
+            6,
+            4,
+            7,
+            6,
+            7,
+            1,
+            3
+          ]
         },
-        {
-         "css": [
-          299,
-          483
-         ],
-         "degree": 5,
-         "left": null,
-         "right": 2
-        }
-       ],
-       "degrees": [
-        4,
-        2,
-        6,
-        5,
-        5,
-        5,
-        8,
-        5,
-        7,
-        4,
-        8,
-        7,
-        8,
-        7,
-        4,
-        5,
-        5,
-        4,
-        5,
-        7,
-        7,
-        2,
-        5,
-        4,
-        4,
-        3,
-        4,
-        4,
-        6,
-        5
-       ]
+        "knowledge": {
+          "atRest": {
+            "exploredRevision": 2,
+            "exploredTiles": 3725,
+            "frontierExplored": 0
+          },
+          "afterViews": {
+            "exploredRevision": 2,
+            "exploredTiles": 3725,
+            "frontierExplored": 0
+          },
+          "onSharp": {
+            "exploredRevision": 2,
+            "exploredTiles": 3725,
+            "frontierExplored": 0
+          },
+          "beforePromotion": {
+            "exploredRevision": 2,
+            "exploredTiles": 3725,
+            "frontierExplored": 0
+          },
+          "afterPromotion": {
+            "exploredRevision": 2,
+            "exploredTiles": 3725,
+            "frontierExplored": 0
+          },
+          "promotedMetrics": {
+            "dpr": 2,
+            "renderScale": 2,
+            "zoom": 1.9000000000000001,
+            "canvas": {
+              "backing": [
+                1200,
+                1116
+              ],
+              "css": [
+                599,
+                558
+              ]
+            },
+            "terrain": {
+              "backing": [
+                1200,
+                1116
+              ],
+              "css": [
+                599,
+                558
+              ]
+            },
+            "fallback": false,
+            "terrainVisible": true,
+            "restSharp": true,
+            "restSharpSettled": true
+          }
+        },
+        "pageErrors": [],
+        "generatedAt": "2026-12-17T14:02:00.095Z"
       },
-      "coastRepetition": {
-       "real": {
-        "tileCount": 110,
-        "tilePx": 107.5,
-        "pads": 9,
-        "phasePads": 2,
-        "phaseX": 0,
-        "phaseY": 16.1,
-        "latticePads": 2
-       },
-       "negative": {
-        "tileCount": 110,
-        "tilePx": 107.5,
-        "pads": 144,
-        "phasePads": 76,
-        "phaseX": 5.4,
-        "phaseY": 0,
-        "latticePads": 76
-       },
-       "threshold": 7.700000000000001
-      },
-      "riverRepetition": {
-       "real": {
-        "tileCount": 182,
-        "tilePx": 81.3,
-        "pads": 15,
-        "phasePads": 2,
-        "phaseX": 0,
-        "phaseY": 0,
-        "latticePads": 2
-       },
-       "negative": {
-        "tileCount": 182,
-        "tilePx": 81.3,
-        "pads": 229,
-        "phasePads": 166,
-        "phaseX": 4.1,
-        "phaseY": 0,
-        "latticePads": 166
-       },
-       "threshold": 12.740000000000002
-      }
-     }
-    ],
-    "riverPixels": {
-     "chainSize": 37,
-     "bridges": 0,
-     "buildings": 0,
-     "samples": 37,
-     "centreWaterRatio": 1,
-     "consecutivePairs": 27,
-     "consecutiveCoverage": 1,
-     "bankReachSamples": 37,
-     "leftBankRatio": 0.946,
-     "rightBankRatio": 1,
-     "leftBankLongestRun": 7,
-     "rightBankLongestRun": 9,
-     "waterComponentLabels": 6,
-     "medianLeftBankPx": 2,
-     "medianRightBankPx": 2,
-     "medianWaterWidthPx": 13,
-     "maxConsecutiveGapPx": 93.5,
-     "cellImagePx": 65.3,
-     "misses": [],
-     "bankMisses": [
-      {
-       "css": [
-        234,
-        561
-       ],
-       "degree": 3,
-       "left": null,
-       "right": 2
-      },
-      {
-       "css": [
-        691,
-        561
-       ],
-       "degree": 6,
-       "left": null,
-       "right": 2
-      }
-     ],
-     "degrees": [
-      2,
-      2,
-      2,
-      2,
-      1,
-      2,
-      3,
-      5,
-      5,
-      5,
-      5,
-      5,
-      7,
-      7,
-      6,
-      3,
-      5,
-      6,
-      7,
-      7,
-      6,
-      7,
-      1,
-      3,
-      3,
-      3,
-      5,
-      7,
-      6,
-      4,
-      6,
-      4,
-      7,
-      6,
-      7,
-      1,
-      3
-     ]
-    },
-    "phoneWater": {
-     "chainSize": 39,
-     "bridges": 0,
-     "buildings": 0,
-     "samples": 39,
-     "centreWaterRatio": 1,
-     "consecutivePairs": 30,
-     "consecutiveCoverage": 1,
-     "bankReachSamples": 39,
-     "leftBankRatio": 1,
-     "rightBankRatio": 1,
-     "leftBankLongestRun": 10,
-     "rightBankLongestRun": 10,
-     "waterComponentLabels": 5,
-     "medianLeftBankPx": 2,
-     "medianRightBankPx": 2,
-     "medianWaterWidthPx": 13,
-     "maxConsecutiveGapPx": 116.5,
-     "cellImagePx": 81.4,
-     "misses": [],
-     "bankMisses": [],
-     "degrees": [
-      1,
-      2,
-      2,
-      2,
-      2,
-      1,
-      2,
-      3,
-      5,
-      5,
-      5,
-      5,
-      5,
-      7,
-      7,
-      6,
-      3,
-      5,
-      6,
-      7,
-      7,
-      6,
-      7,
-      1,
-      3,
-      3,
-      3,
-      3,
-      5,
-      7,
-      6,
-      4,
-      6,
-      4,
-      7,
-      6,
-      7,
-      1,
-      3
-     ]
-    },
-    "knowledge": {
-     "atRest": {
-      "exploredRevision": 2,
-      "exploredTiles": 3725,
-      "frontierExplored": 0
-     },
-     "afterViews": {
-      "exploredRevision": 2,
-      "exploredTiles": 3725,
-      "frontierExplored": 0
-     },
-     "onSharp": {
-      "exploredRevision": 2,
-      "exploredTiles": 3725,
-      "frontierExplored": 0
-     },
-     "beforePromotion": {
-      "exploredRevision": 2,
-      "exploredTiles": 3725,
-      "frontierExplored": 0
-     },
-     "afterPromotion": {
-      "exploredRevision": 2,
-      "exploredTiles": 3725,
-      "frontierExplored": 0
-     },
-     "promotedMetrics": {
-      "dpr": 2,
-      "renderScale": 2,
-      "zoom": 1.9000000000000001,
-      "canvas": {
-       "backing": [
-        1200,
-        1116
-       ],
-       "css": [
-        599,
-        558
-       ]
-      },
-      "terrain": {
-       "backing": [
-        1200,
-        1116
-       ],
-       "css": [
-        599,
-        558
-       ]
-      },
-      "fallback": false,
-      "terrainVisible": true,
-      "restSharp": true,
-      "restSharpSettled": true
-     }
-    },
-    "pageErrors": [],
-    "generatedAt": "2026-12-17T14:02:00.095Z"
-   },
-   "mirror": {
-    "host": "https://dulle1846.github.io/ulmweb",
-    "proof": "artifacts/player-session-final/terrain-sharpness-live-mirror-38100bb6/proof.json",
-    "captures": "artifacts/player-session-final/terrain-sharpness-live-mirror-38100bb6/",
-    "ok": true,
-    "commit": "38100bb66a8bfb0b38ee0d8ad9adc4f8aef4a396",
-    "version": "3.119.8",
-    "viewport": {
-     "desktop": {
-      "width": 1440,
-      "height": 900
-     },
-     "phone": {
-      "width": 600,
-      "height": 900
-     }
-    },
-    "dpr": {
-     "desktop": 1,
-     "phone": 2
-    },
-    "cpuThrottle": 4,
-    "seed": 20261214,
-    "desktopSharpness": [
-     5.08,
-     4.52,
-     5.74,
-     4.26
-    ],
-    "phoneLowEndSharpness": [
-     3.48,
-     2.7,
-     4.11,
-     2.52
-    ],
-    "phoneSharpSharpness": [
-     3.59,
-     2.7,
-     4.11,
-     2.51
-    ],
-    "close": {
-     "desktop": {
-      "file": "live-coastal-close-reef-ice.png",
-      "sandbankFile": "live-coastal-close.png",
-      "sharpness": 2.52,
-      "sandbankSharpness": 2.55,
-      "focus": {
-       "x": 87,
-       "y": 84,
-       "zoom": 2.3989405338848324,
-       "feature": "coast",
-       "explored": true,
-       "centred": true,
-       "tileX": 87,
-       "tileY": 84,
-       "ecology": {
-        "x": 87,
-        "y": 84,
-        "dayOfYear": 350,
+      "mirror": {
+        "host": "https://dulle1846.github.io/ulmweb",
+        "proof": "artifacts/player-session-final/terrain-sharpness-live-mirror-38100bb6/proof.json",
+        "captures": "artifacts/player-session-final/terrain-sharpness-live-mirror-38100bb6/",
+        "ok": true,
+        "commit": "38100bb66a8bfb0b38ee0d8ad9adc4f8aef4a396",
+        "version": "3.119.8",
+        "viewport": {
+          "desktop": {
+            "width": 1440,
+            "height": 900
+          },
+          "phone": {
+            "width": 600,
+            "height": 900
+          }
+        },
+        "dpr": {
+          "desktop": 1,
+          "phone": 2
+        },
+        "cpuThrottle": 4,
         "seed": 20261214,
-        "coastal": true,
-        "sea": true,
-        "formation": "reef",
-        "reef": 0.9923088353872299,
-        "sandbank": 0.7490862604604288,
-        "ice": 0.2,
-        "detailRoll": 0.09100000000000108,
-        "temperature": 0.6336413025856018,
-        "height": 0.3300149738788605,
-        "seaLevel": 0.3461,
-        "visual": {
-         "rockHex": "#77746b",
-         "sandHex": "#c9b98f",
-         "iceHex": "#d8ebec"
-        }
-       }
-      },
-      "pixels": {
-       "tilePx": 115,
-       "sampledPx": 6400,
-       "water": [
-        105,
-        151,
-        152
-       ],
-       "expected": {
-        "reef": [
-         86,
-         107,
-         105
+        "desktopSharpness": [
+          5.08,
+          4.52,
+          5.74,
+          4.26
         ],
-        "sandbank": [
-         136,
-         162,
-         149
+        "phoneLowEndSharpness": [
+          3.48,
+          2.7,
+          4.11,
+          2.52
         ],
-        "ice": [
-         147,
-         183,
-         184
-        ]
-       },
-       "reef": 211,
-       "sandbank": 1016,
-       "ice": 278
-      }
-     },
-     "phone": {
-      "file": "phone-dpr2-lowend-live-coastal-close-reef-ice.png",
-      "sandbankFile": "phone-dpr2-lowend-live-coastal-close.png",
-      "sharpness": 1.44,
-      "sandbankSharpness": 1.55,
-      "focus": {
-       "x": 87,
-       "y": 84,
-       "zoom": 3.613491127036751,
-       "feature": "coast",
-       "explored": true,
-       "centred": true,
-       "tileX": 87,
-       "tileY": 84,
-       "ecology": {
-        "x": 87,
-        "y": 84,
-        "dayOfYear": 350,
-        "seed": 20261214,
-        "coastal": true,
-        "sea": true,
-        "formation": "reef",
-        "reef": 0.9923088353872299,
-        "sandbank": 0.7490862604604288,
-        "ice": 0.2,
-        "detailRoll": 0.09100000000000108,
-        "temperature": 0.6336413025856018,
-        "height": 0.3300149738788605,
-        "seaLevel": 0.3461,
-        "visual": {
-         "rockHex": "#77746b",
-         "sandHex": "#c9b98f",
-         "iceHex": "#d8ebec"
-        }
-       }
-      },
-      "pixels": {
-       "tilePx": 173,
-       "sampledPx": 14400,
-       "water": [
-        105,
-        152,
-        153
-       ],
-       "expected": {
-        "reef": [
-         86,
-         108,
-         106
+        "phoneSharpSharpness": [
+          3.59,
+          2.7,
+          4.11,
+          2.51
         ],
-        "sandbank": [
-         136,
-         163,
-         150
-        ],
-        "ice": [
-         147,
-         184,
-         185
-        ]
-       },
-       "reef": 490,
-       "sandbank": 2457,
-       "ice": 619
-      }
-     }
-    },
-    "repetition": {
-     "coast": {
-      "tileCount": 204,
-      "tilePx": 57.9,
-      "pads": 0,
-      "phasePads": 0,
-      "phaseX": 0,
-      "phaseY": 0,
-      "latticePads": 0
-     },
-     "coastThreshold": 14.280000000000001,
-     "river": {
-      "tileCount": 165,
-      "tilePx": 65.2,
-      "pads": 11,
-      "phasePads": 2,
-      "phaseX": 6.5,
-      "phaseY": 0,
-      "latticePads": 2
-     },
-     "riverThreshold": 11.55,
-     "phoneCoast": {
-      "tileCount": 110,
-      "tilePx": 107.5,
-      "pads": 5,
-      "phasePads": 1,
-      "phaseX": 0,
-      "phaseY": 0,
-      "latticePads": 1
-     },
-     "phoneCoastThreshold": 7.700000000000001,
-     "phoneRiver": {
-      "tileCount": 182,
-      "tilePx": 81.3,
-      "pads": 10,
-      "phasePads": 2,
-      "phaseX": 0,
-      "phaseY": 0,
-      "latticePads": 2
-     },
-     "phoneRiverThreshold": 12.740000000000002
-    },
-    "waterSeeds": [
-     {
-      "seed": 7,
-      "riverPixels": {
-       "chainSize": 21,
-       "bridges": 0,
-       "buildings": 6,
-       "samples": 15,
-       "centreWaterRatio": 1,
-       "consecutivePairs": 10,
-       "consecutiveCoverage": 1,
-       "bankReachSamples": 15,
-       "leftBankRatio": 1,
-       "rightBankRatio": 1,
-       "leftBankLongestRun": 4,
-       "rightBankLongestRun": 4,
-       "waterComponentLabels": 5,
-       "medianLeftBankPx": 2,
-       "medianRightBankPx": 2,
-       "medianWaterWidthPx": 13,
-       "maxConsecutiveGapPx": 92.5,
-       "cellImagePx": 65.3,
-       "misses": [],
-       "bankMisses": [],
-       "degrees": [
-        3,
-        7,
-        7,
-        7,
-        4,
-        5,
-        5,
-        5,
-        8,
-        8,
-        5,
-        6,
-        6,
-        7,
-        8
-       ]
-      },
-      "coastRepetition": {
-       "real": {
-        "tileCount": 204,
-        "tilePx": 57.9,
-        "pads": 4,
-        "phasePads": 1,
-        "phaseX": 0,
-        "phaseY": 0,
-        "latticePads": 1
-       },
-       "negative": {
-        "tileCount": 204,
-        "tilePx": 57.9,
-        "pads": 204,
-        "phasePads": 204,
-        "phaseX": 2.9,
-        "phaseY": 0,
-        "latticePads": 204
-       },
-       "threshold": 14.280000000000001
-      },
-      "riverRepetition": {
-       "real": {
-        "tileCount": 165,
-        "tilePx": 65.2,
-        "pads": 15,
-        "phasePads": 2,
-        "phaseX": 6.5,
-        "phaseY": 0,
-        "latticePads": 2
-       },
-       "negative": {
-        "tileCount": 165,
-        "tilePx": 65.2,
-        "pads": 165,
-        "phasePads": 153,
-        "phaseX": 3.3,
-        "phaseY": 0,
-        "latticePads": 153
-       },
-       "threshold": 11.55
-      }
-     },
-     {
-      "seed": 99,
-      "riverPixels": {
-       "chainSize": 33,
-       "bridges": 0,
-       "buildings": 7,
-       "samples": 26,
-       "centreWaterRatio": 1,
-       "consecutivePairs": 16,
-       "consecutiveCoverage": 1,
-       "bankReachSamples": 26,
-       "leftBankRatio": 0.962,
-       "rightBankRatio": 0.923,
-       "leftBankLongestRun": 4,
-       "rightBankLongestRun": 4,
-       "waterComponentLabels": 5,
-       "medianLeftBankPx": 2,
-       "medianRightBankPx": 2,
-       "medianWaterWidthPx": 12,
-       "maxConsecutiveGapPx": 92.7,
-       "cellImagePx": 65.3,
-       "misses": [],
-       "bankMisses": [
-        {
-         "css": [
-          496,
-          170
-         ],
-         "degree": 8,
-         "left": 2,
-         "right": null
+        "close": {
+          "desktop": {
+            "file": "live-coastal-close-reef-ice.png",
+            "sandbankFile": "live-coastal-close.png",
+            "sharpness": 2.52,
+            "sandbankSharpness": 2.55,
+            "focus": {
+              "x": 87,
+              "y": 84,
+              "zoom": 2.3989405338848324,
+              "feature": "coast",
+              "explored": true,
+              "centred": true,
+              "tileX": 87,
+              "tileY": 84,
+              "ecology": {
+                "x": 87,
+                "y": 84,
+                "dayOfYear": 350,
+                "seed": 20261214,
+                "coastal": true,
+                "sea": true,
+                "formation": "reef",
+                "reef": 0.9923088353872299,
+                "sandbank": 0.7490862604604288,
+                "ice": 0.2,
+                "detailRoll": 0.09100000000000108,
+                "temperature": 0.6336413025856018,
+                "height": 0.3300149738788605,
+                "seaLevel": 0.3461,
+                "visual": {
+                  "rockHex": "#77746b",
+                  "sandHex": "#c9b98f",
+                  "iceHex": "#d8ebec"
+                }
+              }
+            },
+            "pixels": {
+              "tilePx": 115,
+              "sampledPx": 6400,
+              "water": [
+                105,
+                151,
+                152
+              ],
+              "expected": {
+                "reef": [
+                  86,
+                  107,
+                  105
+                ],
+                "sandbank": [
+                  136,
+                  162,
+                  149
+                ],
+                "ice": [
+                  147,
+                  183,
+                  184
+                ]
+              },
+              "reef": 211,
+              "sandbank": 1016,
+              "ice": 278
+            }
+          },
+          "phone": {
+            "file": "phone-dpr2-lowend-live-coastal-close-reef-ice.png",
+            "sandbankFile": "phone-dpr2-lowend-live-coastal-close.png",
+            "sharpness": 1.44,
+            "sandbankSharpness": 1.55,
+            "focus": {
+              "x": 87,
+              "y": 84,
+              "zoom": 3.613491127036751,
+              "feature": "coast",
+              "explored": true,
+              "centred": true,
+              "tileX": 87,
+              "tileY": 84,
+              "ecology": {
+                "x": 87,
+                "y": 84,
+                "dayOfYear": 350,
+                "seed": 20261214,
+                "coastal": true,
+                "sea": true,
+                "formation": "reef",
+                "reef": 0.9923088353872299,
+                "sandbank": 0.7490862604604288,
+                "ice": 0.2,
+                "detailRoll": 0.09100000000000108,
+                "temperature": 0.6336413025856018,
+                "height": 0.3300149738788605,
+                "seaLevel": 0.3461,
+                "visual": {
+                  "rockHex": "#77746b",
+                  "sandHex": "#c9b98f",
+                  "iceHex": "#d8ebec"
+                }
+              }
+            },
+            "pixels": {
+              "tilePx": 173,
+              "sampledPx": 14400,
+              "water": [
+                105,
+                152,
+                153
+              ],
+              "expected": {
+                "reef": [
+                  86,
+                  108,
+                  106
+                ],
+                "sandbank": [
+                  136,
+                  163,
+                  150
+                ],
+                "ice": [
+                  147,
+                  184,
+                  185
+                ]
+              },
+              "reef": 490,
+              "sandbank": 2457,
+              "ice": 619
+            }
+          }
         },
-        {
-         "css": [
-          496,
-          627
-         ],
-         "degree": 4,
-         "left": 2,
-         "right": null
+        "repetition": {
+          "coast": {
+            "tileCount": 204,
+            "tilePx": 57.9,
+            "pads": 0,
+            "phasePads": 0,
+            "phaseX": 0,
+            "phaseY": 0,
+            "latticePads": 0
+          },
+          "coastThreshold": 14.280000000000001,
+          "river": {
+            "tileCount": 165,
+            "tilePx": 65.2,
+            "pads": 11,
+            "phasePads": 2,
+            "phaseX": 6.5,
+            "phaseY": 0,
+            "latticePads": 2
+          },
+          "riverThreshold": 11.55,
+          "phoneCoast": {
+            "tileCount": 110,
+            "tilePx": 107.5,
+            "pads": 5,
+            "phasePads": 1,
+            "phaseX": 0,
+            "phaseY": 0,
+            "latticePads": 1
+          },
+          "phoneCoastThreshold": 7.700000000000001,
+          "phoneRiver": {
+            "tileCount": 182,
+            "tilePx": 81.3,
+            "pads": 10,
+            "phasePads": 2,
+            "phaseX": 0,
+            "phaseY": 0,
+            "latticePads": 2
+          },
+          "phoneRiverThreshold": 12.740000000000002
         },
-        {
-         "css": [
-          496,
-          692
-         ],
-         "degree": 5,
-         "left": null,
-         "right": 2
-        }
-       ],
-       "degrees": [
-        2,
-        6,
-        5,
-        5,
-        5,
-        8,
-        5,
-        7,
-        4,
-        8,
-        7,
-        8,
-        7,
-        4,
-        5,
-        5,
-        4,
-        5,
-        7,
-        7,
-        5,
-        4,
-        4,
-        3,
-        6,
-        5
-       ]
-      },
-      "coastRepetition": {
-       "real": {
-        "tileCount": 204,
-        "tilePx": 57.9,
-        "pads": 0,
-        "phasePads": 0,
-        "phaseX": 0,
-        "phaseY": 0,
-        "latticePads": 0
-       },
-       "negative": {
-        "tileCount": 204,
-        "tilePx": 57.9,
-        "pads": 204,
-        "phasePads": 204,
-        "phaseX": 2.9,
-        "phaseY": 0,
-        "latticePads": 204
-       },
-       "threshold": 14.280000000000001
-      },
-      "riverRepetition": {
-       "real": {
-        "tileCount": 165,
-        "tilePx": 65.2,
-        "pads": 7,
-        "phasePads": 2,
-        "phaseX": 0,
-        "phaseY": 0,
-        "latticePads": 2
-       },
-       "negative": {
-        "tileCount": 165,
-        "tilePx": 65.2,
-        "pads": 165,
-        "phasePads": 153,
-        "phaseX": 3.3,
-        "phaseY": 0,
-        "latticePads": 153
-       },
-       "threshold": 11.55
-      }
-     }
-    ],
-    "phoneSeeds": [
-     {
-      "seed": 7,
-      "riverPixels": {
-       "chainSize": 24,
-       "bridges": 0,
-       "buildings": 9,
-       "samples": 15,
-       "centreWaterRatio": 1,
-       "consecutivePairs": 10,
-       "consecutiveCoverage": 1,
-       "bankReachSamples": 15,
-       "leftBankRatio": 1,
-       "rightBankRatio": 1,
-       "leftBankLongestRun": 4,
-       "rightBankLongestRun": 4,
-       "waterComponentLabels": 5,
-       "medianLeftBankPx": 2,
-       "medianRightBankPx": 2,
-       "medianWaterWidthPx": 13,
-       "maxConsecutiveGapPx": 115.3,
-       "cellImagePx": 81.4,
-       "misses": [],
-       "bankMisses": [],
-       "degrees": [
-        3,
-        7,
-        7,
-        7,
-        4,
-        5,
-        5,
-        5,
-        8,
-        8,
-        5,
-        6,
-        6,
-        7,
-        8
-       ]
-      },
-      "coastRepetition": {
-       "real": {
-        "tileCount": 110,
-        "tilePx": 107.5,
-        "pads": 10,
-        "phasePads": 1,
-        "phaseX": 0,
-        "phaseY": 0,
-        "latticePads": 1
-       },
-       "negative": {
-        "tileCount": 110,
-        "tilePx": 107.5,
-        "pads": 144,
-        "phasePads": 76,
-        "phaseX": 5.4,
-        "phaseY": 0,
-        "latticePads": 76
-       },
-       "threshold": 7.700000000000001
-      },
-      "riverRepetition": {
-       "real": {
-        "tileCount": 182,
-        "tilePx": 81.3,
-        "pads": 11,
-        "phasePads": 2,
-        "phaseX": 4.1,
-        "phaseY": 8.1,
-        "latticePads": 2
-       },
-       "negative": {
-        "tileCount": 182,
-        "tilePx": 81.3,
-        "pads": 229,
-        "phasePads": 166,
-        "phaseX": 4.1,
-        "phaseY": 0,
-        "latticePads": 166
-       },
-       "threshold": 12.740000000000002
-      }
-     },
-     {
-      "seed": 99,
-      "riverPixels": {
-       "chainSize": 38,
-       "bridges": 0,
-       "buildings": 8,
-       "samples": 30,
-       "centreWaterRatio": 1,
-       "consecutivePairs": 19,
-       "consecutiveCoverage": 1,
-       "bankReachSamples": 30,
-       "leftBankRatio": 0.967,
-       "rightBankRatio": 0.967,
-       "leftBankLongestRun": 5,
-       "rightBankLongestRun": 5,
-       "waterComponentLabels": 6,
-       "medianLeftBankPx": 2,
-       "medianRightBankPx": 2,
-       "medianWaterWidthPx": 13,
-       "maxConsecutiveGapPx": 117,
-       "cellImagePx": 81.4,
-       "misses": [],
-       "bankMisses": [
-        {
-         "css": [
-          304,
-          162
-         ],
-         "degree": 8,
-         "left": 2,
-         "right": null
+        "waterSeeds": [
+          {
+            "seed": 7,
+            "riverPixels": {
+              "chainSize": 21,
+              "bridges": 0,
+              "buildings": 6,
+              "samples": 15,
+              "centreWaterRatio": 1,
+              "consecutivePairs": 10,
+              "consecutiveCoverage": 1,
+              "bankReachSamples": 15,
+              "leftBankRatio": 1,
+              "rightBankRatio": 1,
+              "leftBankLongestRun": 4,
+              "rightBankLongestRun": 4,
+              "waterComponentLabels": 5,
+              "medianLeftBankPx": 2,
+              "medianRightBankPx": 2,
+              "medianWaterWidthPx": 13,
+              "maxConsecutiveGapPx": 92.5,
+              "cellImagePx": 65.3,
+              "misses": [],
+              "bankMisses": [],
+              "degrees": [
+                3,
+                7,
+                7,
+                7,
+                4,
+                5,
+                5,
+                5,
+                8,
+                8,
+                5,
+                6,
+                6,
+                7,
+                8
+              ]
+            },
+            "coastRepetition": {
+              "real": {
+                "tileCount": 204,
+                "tilePx": 57.9,
+                "pads": 4,
+                "phasePads": 1,
+                "phaseX": 0,
+                "phaseY": 0,
+                "latticePads": 1
+              },
+              "negative": {
+                "tileCount": 204,
+                "tilePx": 57.9,
+                "pads": 204,
+                "phasePads": 204,
+                "phaseX": 2.9,
+                "phaseY": 0,
+                "latticePads": 204
+              },
+              "threshold": 14.280000000000001
+            },
+            "riverRepetition": {
+              "real": {
+                "tileCount": 165,
+                "tilePx": 65.2,
+                "pads": 15,
+                "phasePads": 2,
+                "phaseX": 6.5,
+                "phaseY": 0,
+                "latticePads": 2
+              },
+              "negative": {
+                "tileCount": 165,
+                "tilePx": 65.2,
+                "pads": 165,
+                "phasePads": 153,
+                "phaseX": 3.3,
+                "phaseY": 0,
+                "latticePads": 153
+              },
+              "threshold": 11.55
+            }
+          },
+          {
+            "seed": 99,
+            "riverPixels": {
+              "chainSize": 33,
+              "bridges": 0,
+              "buildings": 7,
+              "samples": 26,
+              "centreWaterRatio": 1,
+              "consecutivePairs": 16,
+              "consecutiveCoverage": 1,
+              "bankReachSamples": 26,
+              "leftBankRatio": 0.962,
+              "rightBankRatio": 0.923,
+              "leftBankLongestRun": 4,
+              "rightBankLongestRun": 4,
+              "waterComponentLabels": 5,
+              "medianLeftBankPx": 2,
+              "medianRightBankPx": 2,
+              "medianWaterWidthPx": 12,
+              "maxConsecutiveGapPx": 92.7,
+              "cellImagePx": 65.3,
+              "misses": [],
+              "bankMisses": [
+                {
+                  "css": [
+                    496,
+                    170
+                  ],
+                  "degree": 8,
+                  "left": 2,
+                  "right": null
+                },
+                {
+                  "css": [
+                    496,
+                    627
+                  ],
+                  "degree": 4,
+                  "left": 2,
+                  "right": null
+                },
+                {
+                  "css": [
+                    496,
+                    692
+                  ],
+                  "degree": 5,
+                  "left": null,
+                  "right": 2
+                }
+              ],
+              "degrees": [
+                2,
+                6,
+                5,
+                5,
+                5,
+                8,
+                5,
+                7,
+                4,
+                8,
+                7,
+                8,
+                7,
+                4,
+                5,
+                5,
+                4,
+                5,
+                7,
+                7,
+                5,
+                4,
+                4,
+                3,
+                6,
+                5
+              ]
+            },
+            "coastRepetition": {
+              "real": {
+                "tileCount": 204,
+                "tilePx": 57.9,
+                "pads": 0,
+                "phasePads": 0,
+                "phaseX": 0,
+                "phaseY": 0,
+                "latticePads": 0
+              },
+              "negative": {
+                "tileCount": 204,
+                "tilePx": 57.9,
+                "pads": 204,
+                "phasePads": 204,
+                "phaseX": 2.9,
+                "phaseY": 0,
+                "latticePads": 204
+              },
+              "threshold": 14.280000000000001
+            },
+            "riverRepetition": {
+              "real": {
+                "tileCount": 165,
+                "tilePx": 65.2,
+                "pads": 7,
+                "phasePads": 2,
+                "phaseX": 0,
+                "phaseY": 0,
+                "latticePads": 2
+              },
+              "negative": {
+                "tileCount": 165,
+                "tilePx": 65.2,
+                "pads": 165,
+                "phasePads": 153,
+                "phaseX": 3.3,
+                "phaseY": 0,
+                "latticePads": 153
+              },
+              "threshold": 11.55
+            }
+          }
+        ],
+        "phoneSeeds": [
+          {
+            "seed": 7,
+            "riverPixels": {
+              "chainSize": 24,
+              "bridges": 0,
+              "buildings": 9,
+              "samples": 15,
+              "centreWaterRatio": 1,
+              "consecutivePairs": 10,
+              "consecutiveCoverage": 1,
+              "bankReachSamples": 15,
+              "leftBankRatio": 1,
+              "rightBankRatio": 1,
+              "leftBankLongestRun": 4,
+              "rightBankLongestRun": 4,
+              "waterComponentLabels": 5,
+              "medianLeftBankPx": 2,
+              "medianRightBankPx": 2,
+              "medianWaterWidthPx": 13,
+              "maxConsecutiveGapPx": 115.3,
+              "cellImagePx": 81.4,
+              "misses": [],
+              "bankMisses": [],
+              "degrees": [
+                3,
+                7,
+                7,
+                7,
+                4,
+                5,
+                5,
+                5,
+                8,
+                8,
+                5,
+                6,
+                6,
+                7,
+                8
+              ]
+            },
+            "coastRepetition": {
+              "real": {
+                "tileCount": 110,
+                "tilePx": 107.5,
+                "pads": 10,
+                "phasePads": 1,
+                "phaseX": 0,
+                "phaseY": 0,
+                "latticePads": 1
+              },
+              "negative": {
+                "tileCount": 110,
+                "tilePx": 107.5,
+                "pads": 144,
+                "phasePads": 76,
+                "phaseX": 5.4,
+                "phaseY": 0,
+                "latticePads": 76
+              },
+              "threshold": 7.700000000000001
+            },
+            "riverRepetition": {
+              "real": {
+                "tileCount": 182,
+                "tilePx": 81.3,
+                "pads": 11,
+                "phasePads": 2,
+                "phaseX": 4.1,
+                "phaseY": 8.1,
+                "latticePads": 2
+              },
+              "negative": {
+                "tileCount": 182,
+                "tilePx": 81.3,
+                "pads": 229,
+                "phasePads": 166,
+                "phaseX": 4.1,
+                "phaseY": 0,
+                "latticePads": 166
+              },
+              "threshold": 12.740000000000002
+            }
+          },
+          {
+            "seed": 99,
+            "riverPixels": {
+              "chainSize": 38,
+              "bridges": 0,
+              "buildings": 8,
+              "samples": 30,
+              "centreWaterRatio": 1,
+              "consecutivePairs": 19,
+              "consecutiveCoverage": 1,
+              "bankReachSamples": 30,
+              "leftBankRatio": 0.967,
+              "rightBankRatio": 0.967,
+              "leftBankLongestRun": 5,
+              "rightBankLongestRun": 5,
+              "waterComponentLabels": 6,
+              "medianLeftBankPx": 2,
+              "medianRightBankPx": 2,
+              "medianWaterWidthPx": 13,
+              "maxConsecutiveGapPx": 117,
+              "cellImagePx": 81.4,
+              "misses": [],
+              "bankMisses": [
+                {
+                  "css": [
+                    304,
+                    162
+                  ],
+                  "degree": 8,
+                  "left": 2,
+                  "right": null
+                },
+                {
+                  "css": [
+                    304,
+                    488
+                  ],
+                  "degree": 5,
+                  "left": null,
+                  "right": 2
+                }
+              ],
+              "degrees": [
+                4,
+                2,
+                6,
+                5,
+                5,
+                5,
+                8,
+                5,
+                7,
+                4,
+                8,
+                7,
+                8,
+                7,
+                4,
+                5,
+                5,
+                4,
+                5,
+                7,
+                7,
+                2,
+                5,
+                4,
+                4,
+                3,
+                4,
+                4,
+                6,
+                5
+              ]
+            },
+            "coastRepetition": {
+              "real": {
+                "tileCount": 110,
+                "tilePx": 107.5,
+                "pads": 9,
+                "phasePads": 2,
+                "phaseX": 0,
+                "phaseY": 16.1,
+                "latticePads": 2
+              },
+              "negative": {
+                "tileCount": 110,
+                "tilePx": 107.5,
+                "pads": 144,
+                "phasePads": 76,
+                "phaseX": 5.4,
+                "phaseY": 0,
+                "latticePads": 76
+              },
+              "threshold": 7.700000000000001
+            },
+            "riverRepetition": {
+              "real": {
+                "tileCount": 182,
+                "tilePx": 81.3,
+                "pads": 16,
+                "phasePads": 2,
+                "phaseX": 0,
+                "phaseY": 0,
+                "latticePads": 2
+              },
+              "negative": {
+                "tileCount": 182,
+                "tilePx": 81.3,
+                "pads": 229,
+                "phasePads": 166,
+                "phaseX": 4.1,
+                "phaseY": 0,
+                "latticePads": 166
+              },
+              "threshold": 12.740000000000002
+            }
+          }
+        ],
+        "riverPixels": {
+          "chainSize": 34,
+          "bridges": 0,
+          "buildings": 0,
+          "samples": 34,
+          "centreWaterRatio": 1,
+          "consecutivePairs": 24,
+          "consecutiveCoverage": 1,
+          "bankReachSamples": 34,
+          "leftBankRatio": 0.971,
+          "rightBankRatio": 1,
+          "leftBankLongestRun": 7,
+          "rightBankLongestRun": 7,
+          "waterComponentLabels": 6,
+          "medianLeftBankPx": 2,
+          "medianRightBankPx": 2,
+          "medianWaterWidthPx": 13,
+          "maxConsecutiveGapPx": 92.5,
+          "cellImagePx": 65.3,
+          "misses": [],
+          "bankMisses": [
+            {
+              "css": [
+                564,
+                499
+              ],
+              "degree": 6,
+              "left": null,
+              "right": 2
+            }
+          ],
+          "degrees": [
+            2,
+            2,
+            2,
+            2,
+            1,
+            2,
+            3,
+            5,
+            5,
+            5,
+            5,
+            5,
+            7,
+            7,
+            6,
+            3,
+            5,
+            6,
+            7,
+            7,
+            6,
+            7,
+            1,
+            3,
+            3,
+            7,
+            6,
+            4,
+            6,
+            4,
+            7,
+            6,
+            7,
+            3
+          ]
         },
-        {
-         "css": [
-          304,
-          488
-         ],
-         "degree": 5,
-         "left": null,
-         "right": 2
-        }
-       ],
-       "degrees": [
-        4,
-        2,
-        6,
-        5,
-        5,
-        5,
-        8,
-        5,
-        7,
-        4,
-        8,
-        7,
-        8,
-        7,
-        4,
-        5,
-        5,
-        4,
-        5,
-        7,
-        7,
-        2,
-        5,
-        4,
-        4,
-        3,
-        4,
-        4,
-        6,
-        5
-       ]
+        "phoneWater": {
+          "chainSize": 39,
+          "bridges": 0,
+          "buildings": 0,
+          "samples": 39,
+          "centreWaterRatio": 1,
+          "consecutivePairs": 30,
+          "consecutiveCoverage": 1,
+          "bankReachSamples": 39,
+          "leftBankRatio": 1,
+          "rightBankRatio": 1,
+          "leftBankLongestRun": 10,
+          "rightBankLongestRun": 10,
+          "waterComponentLabels": 5,
+          "medianLeftBankPx": 2,
+          "medianRightBankPx": 2,
+          "medianWaterWidthPx": 13,
+          "maxConsecutiveGapPx": 116.5,
+          "cellImagePx": 81.4,
+          "misses": [],
+          "bankMisses": [],
+          "degrees": [
+            1,
+            2,
+            2,
+            2,
+            2,
+            1,
+            2,
+            3,
+            5,
+            5,
+            5,
+            5,
+            5,
+            7,
+            7,
+            6,
+            3,
+            5,
+            6,
+            7,
+            7,
+            6,
+            7,
+            1,
+            3,
+            3,
+            3,
+            3,
+            5,
+            7,
+            6,
+            4,
+            6,
+            4,
+            7,
+            6,
+            7,
+            1,
+            3
+          ]
+        },
+        "knowledge": {
+          "atRest": {
+            "exploredRevision": 2,
+            "exploredTiles": 3725,
+            "frontierExplored": 0
+          },
+          "afterViews": {
+            "exploredRevision": 2,
+            "exploredTiles": 3725,
+            "frontierExplored": 0
+          },
+          "onSharp": {
+            "exploredRevision": 2,
+            "exploredTiles": 3725,
+            "frontierExplored": 0
+          },
+          "beforePromotion": {
+            "exploredRevision": 2,
+            "exploredTiles": 3725,
+            "frontierExplored": 0
+          },
+          "afterPromotion": {
+            "exploredRevision": 2,
+            "exploredTiles": 3725,
+            "frontierExplored": 0
+          },
+          "promotedMetrics": {
+            "dpr": 2,
+            "renderScale": 2,
+            "zoom": 1.9000000000000001,
+            "canvas": {
+              "backing": [
+                1200,
+                1116
+              ],
+              "css": [
+                599,
+                558
+              ]
+            },
+            "terrain": {
+              "backing": [
+                1200,
+                1116
+              ],
+              "css": [
+                599,
+                558
+              ]
+            },
+            "fallback": false,
+            "terrainVisible": true,
+            "restSharp": true,
+            "restSharpSettled": true
+          }
+        },
+        "pageErrors": [],
+        "generatedAt": "2026-12-17T14:18:55.394Z"
       },
-      "coastRepetition": {
-       "real": {
-        "tileCount": 110,
-        "tilePx": 107.5,
-        "pads": 9,
-        "phasePads": 2,
-        "phaseX": 0,
-        "phaseY": 16.1,
-        "latticePads": 2
-       },
-       "negative": {
-        "tileCount": 110,
-        "tilePx": 107.5,
-        "pads": 144,
-        "phasePads": 76,
-        "phaseX": 5.4,
-        "phaseY": 0,
-        "latticePads": 76
-       },
-       "threshold": 7.700000000000001
-      },
-      "riverRepetition": {
-       "real": {
-        "tileCount": 182,
-        "tilePx": 81.3,
-        "pads": 16,
-        "phasePads": 2,
-        "phaseX": 0,
-        "phaseY": 0,
-        "latticePads": 2
-       },
-       "negative": {
-        "tileCount": 182,
-        "tilePx": 81.3,
-        "pads": 229,
-        "phasePads": 166,
-        "phaseX": 4.1,
-        "phaseY": 0,
-        "latticePads": 166
-       },
-       "threshold": 12.740000000000002
-      }
-     }
-    ],
-    "riverPixels": {
-     "chainSize": 34,
-     "bridges": 0,
-     "buildings": 0,
-     "samples": 34,
-     "centreWaterRatio": 1,
-     "consecutivePairs": 24,
-     "consecutiveCoverage": 1,
-     "bankReachSamples": 34,
-     "leftBankRatio": 0.971,
-     "rightBankRatio": 1,
-     "leftBankLongestRun": 7,
-     "rightBankLongestRun": 7,
-     "waterComponentLabels": 6,
-     "medianLeftBankPx": 2,
-     "medianRightBankPx": 2,
-     "medianWaterWidthPx": 13,
-     "maxConsecutiveGapPx": 92.5,
-     "cellImagePx": 65.3,
-     "misses": [],
-     "bankMisses": [
-      {
-       "css": [
-        564,
-        499
-       ],
-       "degree": 6,
-       "left": null,
-       "right": 2
-      }
-     ],
-     "degrees": [
-      2,
-      2,
-      2,
-      2,
-      1,
-      2,
-      3,
-      5,
-      5,
-      5,
-      5,
-      5,
-      7,
-      7,
-      6,
-      3,
-      5,
-      6,
-      7,
-      7,
-      6,
-      7,
-      1,
-      3,
-      3,
-      7,
-      6,
-      4,
-      6,
-      4,
-      7,
-      6,
-      7,
-      3
-     ]
-    },
-    "phoneWater": {
-     "chainSize": 39,
-     "bridges": 0,
-     "buildings": 0,
-     "samples": 39,
-     "centreWaterRatio": 1,
-     "consecutivePairs": 30,
-     "consecutiveCoverage": 1,
-     "bankReachSamples": 39,
-     "leftBankRatio": 1,
-     "rightBankRatio": 1,
-     "leftBankLongestRun": 10,
-     "rightBankLongestRun": 10,
-     "waterComponentLabels": 5,
-     "medianLeftBankPx": 2,
-     "medianRightBankPx": 2,
-     "medianWaterWidthPx": 13,
-     "maxConsecutiveGapPx": 116.5,
-     "cellImagePx": 81.4,
-     "misses": [],
-     "bankMisses": [],
-     "degrees": [
-      1,
-      2,
-      2,
-      2,
-      2,
-      1,
-      2,
-      3,
-      5,
-      5,
-      5,
-      5,
-      5,
-      7,
-      7,
-      6,
-      3,
-      5,
-      6,
-      7,
-      7,
-      6,
-      7,
-      1,
-      3,
-      3,
-      3,
-      3,
-      5,
-      7,
-      6,
-      4,
-      6,
-      4,
-      7,
-      6,
-      7,
-      1,
-      3
-     ]
-    },
-    "knowledge": {
-     "atRest": {
-      "exploredRevision": 2,
-      "exploredTiles": 3725,
-      "frontierExplored": 0
-     },
-     "afterViews": {
-      "exploredRevision": 2,
-      "exploredTiles": 3725,
-      "frontierExplored": 0
-     },
-     "onSharp": {
-      "exploredRevision": 2,
-      "exploredTiles": 3725,
-      "frontierExplored": 0
-     },
-     "beforePromotion": {
-      "exploredRevision": 2,
-      "exploredTiles": 3725,
-      "frontierExplored": 0
-     },
-     "afterPromotion": {
-      "exploredRevision": 2,
-      "exploredTiles": 3725,
-      "frontierExplored": 0
-     },
-     "promotedMetrics": {
-      "dpr": 2,
-      "renderScale": 2,
-      "zoom": 1.9000000000000001,
-      "canvas": {
-       "backing": [
-        1200,
-        1116
-       ],
-       "css": [
-        599,
-        558
-       ]
-      },
-      "terrain": {
-       "backing": [
-        1200,
-        1116
-       ],
-       "css": [
-        599,
-        558
-       ]
-      },
-      "fallback": false,
-      "terrainVisible": true,
-      "restSharp": true,
-      "restSharpSettled": true
-     }
-    },
-    "pageErrors": [],
-    "generatedAt": "2026-12-17T14:18:55.394Z"
-   },
-   "note": "Live terrain sharpness and resize-recovery proof refreshed on the 3.119.8 deploy commit, on the same served tree as the active lock capture.",
-   "capturedCommit": "38100bb66a8bfb0b38ee0d8ad9adc4f8aef4a396"
-  }
- },
- "runtimeCodeCommit": "a4df04f48f7c7030a78ef5e565dad86a0e0a9b0a",
- "measuredHostCommit": "38100bb66a8bfb0b38ee0d8ad9adc4f8aef4a396"
+      "note": "Live terrain sharpness and resize-recovery proof refreshed on the 3.119.8 deploy commit, on the same served tree as the active lock capture.",
+      "capturedCommit": "38100bb66a8bfb0b38ee0d8ad9adc4f8aef4a396"
+    }
+  },
+  "runtimeCodeCommit": "a4df04f48f7c7030a78ef5e565dad86a0e0a9b0a",
+  "measuredHostCommit": "38100bb66a8bfb0b38ee0d8ad9adc4f8aef4a396"
 }
