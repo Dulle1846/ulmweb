@@ -170,9 +170,10 @@
 
 .world-stage{
   border-right:1px solid #b99a5926;
-  background:
-    radial-gradient(ellipse at 50% 42%,rgba(112,132,90,.13),transparent 62%),
-    linear-gradient(160deg,#1a1f18,#0d120f 78%);
+  /* Must match UNKNOWN_WORLD_COLOR in js/world/chunk-store.js. The stage
+     vignette (.stage-grain) sits above both the bare stage and the opaque
+     frontier fog masks, so unexplored ground has no chunk-square seam. */
+  background:#0a120a;
 }
 .stage-grain{
   position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.5;

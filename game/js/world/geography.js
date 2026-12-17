@@ -35,21 +35,20 @@ function smoothstep(edge0, edge1, value) {
 }
 
 // The coordinate is split before mixing. A direct `x | 0` would repeat every
-// 2^32 tiles; the split keeps every safe world coordinate distinct.
-function coordinateWords(value) {
-    const number = Math.trunc(Number(value) || 0);
-    return {
-        low: ((number % 65536) + 65536) % 65536,
-        high: Math.floor(number / 65536),
-    };
-}
-
+// 2^32 tiles; the split keeps every safe world coordinate distinct. The split
+// is written inline: a chunk bake evaluates hundreds of thousands of noise
+// corners and the old two-object return allocated on every one of them.
 function hashWord(seed, x, y, salt) {
-    const a = coordinateWords(x), b = coordinateWords(y);
-    let hash = Math.imul(a.low + salt, 374761393)
-        ^ Math.imul(a.high + salt, 668265263)
-        ^ Math.imul(b.low + salt, 1442695041)
-        ^ Math.imul(b.high + salt, 2246822519)
+    const nx = Math.trunc(Number(x) || 0);
+    const ny = Math.trunc(Number(y) || 0);
+    const aLow = ((nx % 65536) + 65536) % 65536;
+    const aHigh = Math.floor(nx / 65536);
+    const bLow = ((ny % 65536) + 65536) % 65536;
+    const bHigh = Math.floor(ny / 65536);
+    let hash = Math.imul(aLow + salt, 374761393)
+        ^ Math.imul(aHigh + salt, 668265263)
+        ^ Math.imul(bLow + salt, 1442695041)
+        ^ Math.imul(bHigh + salt, 2246822519)
         ^ Math.imul((Number(seed) >>> 0) + salt + 0xc2b2ae35, 3266489917);
     hash = Math.imul(hash ^ (hash >>> 16), 0x7feb352d);
     hash = Math.imul(hash ^ (hash >>> 15), 0x846ca68b);
@@ -167,12 +166,16 @@ export const RARE_SURFACE_TINTS = Object.freeze({
 // The old 8,192-entry memo kept roughly a megabyte of rare-cell objects alive
 // for the whole session and was part of the old-space that the 100 ms
 // mark-compact had to walk. Do not retain a cache for pure arithmetic.
-const rareCellCache = new Map();
-let rareCellCacheSize = 0;
+// Small linear cache without string keys: every field sample asks about at
+// most four cells, and building a string key per ask was measurable inside a
+// low-end chunk bake. Values are frozen and pure, so the lookup is exact.
+const rareCellCache = [];
 const RARE_CELL_CACHE_LIMIT = 128;
 function rareCellValue(cellX, cellY, seed) {
-    const key = seed + '|' + cellX + '|' + cellY;
-    if (rareCellCache.has(key)) return rareCellCache.get(key);
+    for (let i = 0; i < rareCellCache.length; i++) {
+        const entry = rareCellCache[i];
+        if (entry.cellX === cellX && entry.cellY === cellY && entry.seed === seed) return entry.value;
+    }
     let value = null;
     const roll = geographyHash(seed, cellX, cellY, 0x9a1);
     if (roll < GEOGRAPHY_RARE_CHANCE) {
@@ -194,11 +197,8 @@ function rareCellValue(cellX, cellY, seed) {
             radius,
         });
     }
-    if (rareCellCache.size >= RARE_CELL_CACHE_LIMIT) {
-        rareCellCache.delete(rareCellCache.keys().next().value);
-    }
-    rareCellCache.set(key, value);
-    rareCellCacheSize += 1;
+    if (rareCellCache.length >= RARE_CELL_CACHE_LIMIT) rareCellCache.shift();
+    rareCellCache.push({ cellX, cellY, seed, value });
     return value;
 }
 

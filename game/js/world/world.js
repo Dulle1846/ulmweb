@@ -27,7 +27,7 @@ import { buildHydrology } from './water.js';
 import {
     createFrontierState, frontierEnabled, frontierHeightAt, frontierMoistureAt,
     frontierTemperatureAt, frontierExploredAt, revealFrontierArea,
-    resetFrontierState, FRONTIER_BLEND,
+    resetFrontierState, FRONTIER_BLEND, queueFrontierSurvey, advanceFrontierSurvey,
 } from './frontier.js';
 import { resetFrontierChunks } from './chunk-store.js';
 
@@ -492,10 +492,28 @@ export function revealFrontierAroundCamera() {
         state.frontierSurveyY = ty;
         return false;
     }
-    if (Math.hypot(tx - lastX, ty - lastY) < 3) return false;
-    state.frontierSurveyX = tx;
-    state.frontierSurveyY = ty;
-    return revealFrontierArea(tx, ty, 11);
+    const travel = Math.hypot(tx - lastX, ty - lastY);
+    // A long jump (a map teleport, return-home, or a test driving the camera
+    // straight to a coordinate) is not a pan. Reveal its landing circle at
+    // once so the place is not an empty fog sheet for the first frames.
+    // A wide step still needs a continuous trail: the landing circle reaches
+    // back to overlap the previous circle instead of leaving a round island.
+    // Far teleports stay a single landing patch, not a huge survey.
+    const stepRadius = travel <= 64 ? Math.max(11, Math.ceil(travel - 10)) : 11;
+    if (travel >= 24) {
+        state.frontierSurveyX = tx;
+        state.frontierSurveyY = ty;
+        return revealFrontierArea(tx, ty, stepRadius);
+    }
+    if (travel >= 3) {
+        state.frontierSurveyX = tx;
+        state.frontierSurveyY = ty;
+        queueFrontierSurvey(tx, ty, stepRadius);
+    }
+    // Spread the moving circle over a few frames. Once the camera rests, drain
+    // the queued circles faster so a long pan's trail and its fog masks finish
+    // before the player reads the still map.
+    return advanceFrontierSurvey(state.mapPanning === true ? 128 : 512);
 }
 
 // Exposed for diagnostics and tests without importing the canvas pipeline.

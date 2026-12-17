@@ -333,7 +333,12 @@ export function sampleFrontier(wx, wy, rawOptions = state.worldOptions, { ground
     const inside = frontierInLegacy(tx, ty);
     const distance = frontierDistanceToLegacy(tx, ty);
     const blend = inside ? 0 : frontierSmoothstep(0, FRONTIER_BLEND, distance);
-    const edge = out ? legacySample(tx, ty, edgeScratch) : legacySample(tx, ty);
+    // Beyond the blend ring the legacy sample has weight zero. Skipping it
+    // keeps the boundary value identical while sparing an array lookup and
+    // object write on every open-country sample.
+    const edge = inside || blend < 1
+        ? (out ? legacySample(tx, ty, edgeScratch) : legacySample(tx, ty))
+        : edgeScratch;
     // Suppress new hydrography in the blend ring. The legacy rivers already own
     // that ground; the open network starts where the legacy mesh has ended.
     const riverFade = frontierSmoothstep(FRONTIER_BLEND * 0.35, FRONTIER_BLEND * 1.1, distance);
@@ -619,18 +624,154 @@ export function revealFrontierArea(tx, ty, radius) {
     const frontier = ensureFrontierState();
     const cx = Math.floor(tx), cy = Math.floor(ty);
     const r = Math.max(0, Math.floor(radius));
+    if (!(r > 0) || !Number.isSafeInteger(cx) || !Number.isSafeInteger(cy)) return false;
+    // Walk each 32-tile chunk that the survey circle touches and set its bits
+    // directly. The old per-tile path repeated the tile guard, distance square
+    // root and chunk-key lookup 529 times per key press. This keeps the exact
+    // same circle (dx^2 + dy^2 < r^2) on whole chunks, so a panning player
+    // still reveals a continuous trail without a task spike at 4x CPU.
+    const r2 = r * r;
+    const minX = Math.max(-FRONTIER_LIMIT, cx - r + 1);
+    const maxX = Math.min(FRONTIER_LIMIT, cx + r - 1);
+    const minY = Math.max(-FRONTIER_LIMIT, cy - r + 1);
+    const maxY = Math.min(FRONTIER_LIMIT, cy + r - 1);
+    if (minX > maxX || minY > maxY) return false;
+    const { w: legacyW, h: legacyH } = frontierLegacyDimensions();
+    const chunkX0 = Math.floor(minX / FRONTIER_CHUNK), chunkX1 = Math.floor(maxX / FRONTIER_CHUNK);
+    const chunkY0 = Math.floor(minY / FRONTIER_CHUNK), chunkY1 = Math.floor(maxY / FRONTIER_CHUNK);
     let revealed = false;
-    for (let x = cx - r; x <= cx + r; x++) {
-        for (let y = cy - r; y <= cy + r; y++) {
-            if (frontierInLegacy(x, y)) continue;
-            if (Math.hypot(x - cx, y - cy) >= r) continue;
-            if (!isWorldTile(x, y)) continue;
-            if (frontierMarkTile(frontier, x, y)) revealed = true;
+    let count = Number(frontier.exploredCount) || 0;
+    for (let ccx = chunkX0; ccx <= chunkX1; ccx++) {
+        const originX = ccx * FRONTIER_CHUNK;
+        const x0 = Math.max(minX, originX), x1 = Math.min(maxX, originX + FRONTIER_CHUNK - 1);
+        for (let ccy = chunkY0; ccy <= chunkY1; ccy++) {
+            const originY = ccy * FRONTIER_CHUNK;
+            const y0 = Math.max(minY, originY), y1 = Math.min(maxY, originY + FRONTIER_CHUNK - 1);
+            // A whole chunk inside the founded rectangle carries no frontier bits.
+            if (x0 >= 0 && y0 >= 0 && x1 < legacyW && y1 < legacyH) continue;
+            let bits = null;
+            for (let y = y0; y <= y1; y++) {
+                if (y >= 0 && y < legacyH && x0 >= 0 && x1 < legacyW) continue;
+                const dy = y - cy, dy2 = dy * dy;
+                if (dy2 >= r2) continue;
+                const rowBit = (y - originY) * FRONTIER_CHUNK;
+                for (let x = x0; x <= x1; x++) {
+                    const dx = x - cx;
+                    if (dx * dx + dy2 >= r2) continue;
+                    if (x >= 0 && x < legacyW && y >= 0 && y < legacyH) continue;
+                    if (!bits) {
+                        const key = cachedChunkKey(ccx, ccy);
+                        bits = frontier.chunks.get(key);
+                        if (!bits) {
+                            bits = new Uint32Array(FRONTIER_CHUNK_WORDS);
+                            frontier.chunks.set(key, bits);
+                        }
+                    }
+                    if (frontierBitSet(bits, rowBit + (x - originX))) {
+                        count += 1;
+                        revealed = true;
+                    }
+                }
+            }
         }
     }
     if (revealed) {
+        frontier.exploredCount = count;
         frontier.revision = (Number(frontier.revision) || 0) + 1;
         state.frontierRevision = frontier.revision;
+    }
+    return revealed;
+}
+
+// Camera survey work is sliced across frames. A player holding a pan key
+// moves about eleven tiles per press; one whole radius-11 circle is 377 tile
+// checks. Doing that circle in the key frame made the moving task cross the
+// 50 ms budget on the 4x profile. The queue keeps the same overlapping circles
+// and pays a small, fixed cell budget per frame instead.
+const SURVEY_CELL_BUDGET = 128;
+let surveyFrontier = null;
+let surveyQueue = [];
+let surveyHead = null;
+
+function resetSurveyForFrontier(frontier) {
+    if (surveyFrontier === frontier) return;
+    surveyFrontier = frontier;
+    surveyQueue = [];
+    surveyHead = null;
+}
+
+function newSurveyHead(point, frontier) {
+    const r = point.r;
+    const side = r * 2 - 1;
+    return {
+        frontier, cx: point.cx, cy: point.cy, r, r2: r * r,
+        side, total: side * side, index: 0, revealed: 0,
+    };
+}
+
+export function queueFrontierSurvey(tx, ty, radius) {
+    if (!frontierEnabled()) return false;
+    const cx = Math.floor(Number(tx)), cy = Math.floor(Number(ty));
+    const r = Math.max(0, Math.floor(Number(radius) || 0));
+    if (!(r > 0) || !Number.isSafeInteger(cx) || !Number.isSafeInteger(cy)) return false;
+    const frontier = ensureFrontierState();
+    resetSurveyForFrontier(frontier);
+    const last = surveyQueue.length ? surveyQueue[surveyQueue.length - 1] : null;
+    if (last && last.cx === cx && last.cy === cy && last.r === r) return false;
+    surveyQueue.push({ cx, cy, r });
+    if (surveyQueue.length > 96) surveyQueue.shift();
+    return true;
+}
+
+export function frontierSurveyPending() {
+    return surveyQueue.length + (surveyHead ? 1 : 0);
+}
+
+export function advanceFrontierSurvey(budgetCells = SURVEY_CELL_BUDGET) {
+    if (!frontierEnabled()) return false;
+    const frontier = ensureFrontierState();
+    resetSurveyForFrontier(frontier);
+    let budget = Math.max(1, Math.floor(Number(budgetCells) || SURVEY_CELL_BUDGET));
+    let revealed = false;
+    while (budget > 0) {
+        if (!surveyHead) {
+            const next = surveyQueue.shift();
+            if (!next) break;
+            surveyHead = newSurveyHead(next, frontier);
+        }
+        const active = surveyHead;
+        const { frontier: target, cx, cy, r, r2, side, total } = active;
+        const { w: legacyW, h: legacyH } = frontierLegacyDimensions();
+        const stop = Math.min(total, active.index + budget);
+        let index = active.index;
+        for (; index < stop; index++) {
+            const dx = index % side - (r - 1);
+            const dy = Math.floor(index / side) - (r - 1);
+            if (dx * dx + dy * dy >= r2) continue;
+            const x = cx + dx, y = cy + dy;
+            if (!isWorldTile(x, y)) continue;
+            if (x >= 0 && y >= 0 && x < legacyW && y < legacyH) continue;
+            const ccx = Math.floor(x / FRONTIER_CHUNK), ccy = Math.floor(y / FRONTIER_CHUNK);
+            const key = cachedChunkKey(ccx, ccy);
+            let bits = target.chunks.get(key);
+            if (!bits) {
+                bits = new Uint32Array(FRONTIER_CHUNK_WORDS);
+                target.chunks.set(key, bits);
+            }
+            const bit = (y - ccy * FRONTIER_CHUNK) * FRONTIER_CHUNK + (x - ccx * FRONTIER_CHUNK);
+            if (frontierBitSet(bits, bit)) active.revealed += 1;
+        }
+        budget -= stop - active.index;
+        active.index = stop;
+        if (index >= total) {
+            if (active.revealed > 0) {
+                target.exploredCount = (Number(target.exploredCount) || 0) + active.revealed;
+                target.revision = (Number(target.revision) || 0) + 1;
+                state.frontierRevision = target.revision;
+                revealed = true;
+            }
+            surveyHead = null;
+        }
     }
     return revealed;
 }

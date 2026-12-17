@@ -234,10 +234,16 @@ async function pauseForStill() {
     // The moving-map guard keeps the DOM detail layer transparent for a few
     // seconds after the last key. A still taken inside that window showed the
     // cheap fallback only. Let the real layer return before the paused repaint.
-    await page.waitForFunction(async () => {
-        const { state } = await import("./js/core/state.js");
-        return state.mapPanning !== true;
-    }, null, { timeout: 8000 }).catch(() => {});
+    // Poll the real state from Node. An async waitForFunction predicate
+    // returns a Promise, which Playwright treats as truthy, so the old wait
+    // returned at once while the moving-map guard was still active and the
+    // paused still captured flat pending fog.
+    const idleDeadline = Date.now() + 8000;
+    while (Date.now() < idleDeadline) {
+        const live = await state();
+        if (live.mapPanning !== true) break;
+        await page.waitForTimeout(100);
+    }
     const current = await state();
     if (!current.paused) await page.locator("#pause-btn").click();
     await page.evaluate(async () => {

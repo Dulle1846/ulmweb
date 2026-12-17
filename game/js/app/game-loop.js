@@ -275,7 +275,12 @@ function gameLoop(timestamp){
    // Looking into the frontier surveys a small patch. This is the endless
    // world's exploration gesture: no avatar exists, and the old map's set-piece
    // reveals still own every tile inside the founded rectangle.
-   if(!worldOccluded&&state.hasStarted&&!state.isPaused&&state.mapPanning!==true&&timestamp-(state.lastFrontierSurvey||0)>=240){
+   // Surveying is guarded inside revealFrontierAroundCamera by camera travel
+   // (at least three tiles) and inside revealFrontierArea by a chunk-oriented
+   // circle walk, so every moved frame opens a small overlapping patch of
+   // ground. A paused player still explores: holding still on the map is a
+   // normal way to read terrain, and a pan reveals one continuous trail.
+   if(!worldOccluded&&state.hasStarted){
     state.lastFrontierSurvey=timestamp;
     revealFrontierAroundCamera();
    }
@@ -314,8 +319,17 @@ function gameLoop(timestamp){
    // A reading raster normally drops to one draw per 1-2.5 s. Keep the normal
    // cadence while a visible frontier chunk is still baking, or the staged
    // bake queue starves for a player who pauses or rests on the frontier.
+   // Paused inspection is a first-class exploration mode: keep drawing while
+   // an explored visible chunk is still missing, baking or waiting for its fog
+   // mask, and while the camera is actively panning. Otherwise a paused pan
+   // waited for the multi-second rest gap and showed stale or dark ground.
+   const frontierViewStats=frontierVisibleBakeStats();
+   const frontierNeedsDraw=frontierViewStats.pending>0
+    ||frontierViewStats.visible<frontierViewStats.total
+    ||frontierViewStats.fogPending>0
+    ||state.mapPanning===true;
    const restDrawGap=restSettled
-    ?(frontierVisibleBakeStats().pending>0
+    ?(frontierNeedsDraw
      ?0
      :(state.isPaused?REST_SHARP_PAUSED_DRAW_MS:REST_SHARP_LIVE_DRAW_MS))
     :0;

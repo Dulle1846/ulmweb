@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Release line:** `3.119.7` (the live `/version.json` is authoritative for the deployed commit)
-**Next development line:** `3.119.7-dev`
+**Release line:** `3.119.8` (the live `/version.json` is authoritative for the deployed commit)
+**Next development line:** `3.119.8-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -12,6 +12,39 @@ This is the canonical release and change record for the game. It is intentionall
 <!-- release-facts:start -->
 _This build is not a finalized release, so these facts stay provisional. `release-manifest.mjs` writes them once the manifest is finalized; until then it is the branch head, not a release._
 <!-- release-facts:end -->
+
+## 3.119.8 — The Endless Trail Release
+
+The procedural Prompt 3 world now reads as one continuous landscape when a
+player walks it. Each 32x32 chunk is sampled from the same deterministic global
+field as its neighbours: height, moisture, temperature, biomes, coasts, rivers,
+lakes, mountains, snow and rare regions meet across every chunk border without a
+seam. The same seed and position rebuild the same field and chunk bytes after a
+save and reload; another seed rebuilds a clearly different world.
+
+Exploring the frontier is a real player gesture. Camera travel surveys a
+continuous overlapping trail even while the game is paused or the camera is
+panning, and the new chunk-oriented survey walk is sliced into a small fixed
+cell budget per frame so key presses do not create long tasks on the 4x CPU
+phone profile. Chunk bakes are staged in one-millisecond slices, skip chunks
+that are still under unexplored fog, never draw a half-filled rectangle, and
+keep one persistent fog canvas per chunk. Unexplored ground and every fog mask
+share one opaque colour so chunk squares cannot show through the trail edge.
+The low-end pan profile also reuses short pan frames and skips distant
+full-screen passes while the camera moves.
+
+The committed player proof is
+`artifacts/p3-geography/world-exploration/exploration-proof.json` with its nine
+screenshots in `artifacts/p3-geography/world-exploration/`. It crosses 17 chunk
+borders and 351 tiles through meadow, lake, beach, taiga and river country on a
+600x900 DPR 2 software canvas at 4x CPU throttle: pan frame p95 50 ms, draw p95
+11.5 ms, 6 exploration long tasks (3 during pan), zero chunk-boundary field
+breaks (maximum height delta 0.00035), and zero page errors. Paused panning
+revealed 915 new tiles; save and reload restored the exact camera
+(`0` CSS px delta), field hash and 11,079 explored tiles; seed 205 produced a
+different snow-and-rock world with a different field and chunk hash. Per-chunk
+generation work was 19.9 ms minimum, 33.2 ms median, 56.9 ms p95 and 67.4 ms
+maximum, averaged over 25 staged chunks.
 
 ## 3.119.7 — The Restored Coast Release
 

@@ -44,10 +44,11 @@ test("the paused rest-sharp path cannot reveal world knowledge", () => {
     assert.doesNotMatch(loop, /\brevealArea\s*\(/,
         "the game loop must not call revealArea()");
 
-    // Frontier survey is a real, unpaused look at the map. It must stay a
-    // separate gesture and must never run while a paused still sharpens.
-    assert.match(loop, /!state\.isPaused&&state\.mapPanning!==true[\s\S]{0,220}revealFrontierAroundCamera\(\)/,
-        "frontier survey must remain an unpaused player gesture");
+    // Frontier survey is the player's look at the map and now keeps working
+    // while paused or panning. It must stay a separate gesture in the loop and
+    // must never move into the paused rest-sharp function above.
+    assert.match(loop, /!worldOccluded&&state\.hasStarted[\s\S]{0,220}revealFrontierAroundCamera\(\)/,
+        "frontier survey must remain an explicit camera gesture outside rest-sharp");
 });
 
 test("the shipped rest-sharp modules carry no revealArea call", () => {

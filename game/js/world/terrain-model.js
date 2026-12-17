@@ -149,6 +149,9 @@ export function normalizeWorldOptions(options = {}) {
     normalized.size = IDS.size.has(options?.size) ? options.size : DEFAULT_WORLD_OPTIONS.size;
     normalized.shape = IDS.shape.has(options?.shape) ? options.shape : DEFAULT_WORLD_OPTIONS.shape;
     normalized.climate = IDS.climate.has(options?.climate) ? options.climate : DEFAULT_WORLD_OPTIONS.climate;
+    // Hot field samplers check this flag on every sample. Keep it out of
+    // enumeration, JSON and equality so the option record itself is unchanged.
+    Object.defineProperty(normalized, '__normalized', { value: true, enumerable: false });
     return normalized;
 }
 

@@ -5,7 +5,7 @@ import { state } from "../core/state.js";
 // the richer passes. Keeping this in one place stops the renderer, terrain and
 // world layers from drifting into different definitions of "weak pan".
 export function isWeakPan() {
-    return state.mapPanning === true && (Number(state.renderScale) || 1) < 0.85;
+    return state.mapPanning === true && isLowEndRenderProfile();
 }
 
 // The shipped low-end presentation profile. A reduced backing scale (70% or
