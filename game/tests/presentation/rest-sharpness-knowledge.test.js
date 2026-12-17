@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { state, resetState } from "../../js/core/state.js";
+import { isWeakPan } from "../../js/presentation/weak-pan.js";
 
 // The paused-view sharpening path changes backing density only. This guard
 // reads the shipped modules directly so a future revealArea() call cannot
@@ -32,6 +34,19 @@ function functionBody(source, name) {
     }
     return "";
 }
+
+test("a full-DPR phone pan keeps the sharp terrain layer", () => {
+    resetState();
+    state.mapPanning = true;
+    state.settings = { renderScale: 0.7 };
+    state.renderScale = 0.98;
+    assert.equal(isWeakPan(), false, "the sharp DPR 2 moving view must not use the weak pan copy");
+    state.renderScale = 0.7;
+    assert.equal(isWeakPan(), true, "a reduced moving backing store still uses the weak pan path");
+    state.mapPanning = false;
+    state.renderScale = 0.98;
+    assert.equal(isWeakPan(), false, "a resting sharp view never uses the weak pan path");
+});
 
 test("the paused rest-sharp path cannot reveal world knowledge", () => {
     const loop = stripComments(read("js/app/game-loop.js"));

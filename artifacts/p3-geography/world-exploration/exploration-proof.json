@@ -1,9 +1,9 @@
 {
   "proof": "p3-world-exploration",
-  "generatedAt": "2026-12-17T10:55:24.438Z",
-  "appCommit": "99748bac1ca2913c20695eb87809168f1875b4ff",
+  "generatedAt": "2026-12-17T14:29:41.298Z",
+  "appCommit": "700d7cdf0e163a1969b9fe41433884a4bf3b1ef0",
   "version": "3.119.8",
-  "host": "http://127.0.0.1:46745",
+  "host": "http://127.0.0.1:44147",
   "viewport": {
     "width": 600,
     "height": 900
@@ -56,7 +56,7 @@
       "totalMovedTiles": 147.39229024943313,
       "explored": 1412,
       "exploredChunks": 6,
-      "settleMs": 3052,
+      "settleMs": 2318,
       "settled": true,
       "visible": {
         "visible": 4,
@@ -71,8 +71,8 @@
         "peak": 5,
         "bakes": 5,
         "evictions": 0,
-        "lastBakeMs": 35.3,
-        "averageBakeMs": 39.7,
+        "lastBakeMs": 26.4,
+        "averageBakeMs": 34.2,
         "lastDrawMs": 0.1
       },
       "screenshot": "01-frontier-forest-meadow.png"
@@ -103,7 +103,7 @@
       "totalMovedTiles": 151.2660324730878,
       "explored": 2119,
       "exploredChunks": 7,
-      "settleMs": 328,
+      "settleMs": 342,
       "settled": true,
       "visible": {
         "visible": 3,
@@ -118,9 +118,9 @@
         "peak": 6,
         "bakes": 6,
         "evictions": 0,
-        "lastBakeMs": 26.5,
-        "averageBakeMs": 37.5,
-        "lastDrawMs": 0.1
+        "lastBakeMs": 26.9,
+        "averageBakeMs": 33,
+        "lastDrawMs": 0
       },
       "screenshot": "02-north-lake-coast.png"
     },
@@ -150,7 +150,7 @@
       "totalMovedTiles": 218.08825466747564,
       "explored": 3507,
       "exploredChunks": 9,
-      "settleMs": 203,
+      "settleMs": 249,
       "settled": true,
       "visible": {
         "visible": 2,
@@ -165,9 +165,9 @@
         "peak": 8,
         "bakes": 8,
         "evictions": 0,
-        "lastBakeMs": 25.8,
-        "averageBakeMs": 34.7,
-        "lastDrawMs": 0
+        "lastBakeMs": 24.1,
+        "averageBakeMs": 30.6,
+        "lastDrawMs": 0.1
       },
       "screenshot": "03-lake-beach-transition.png"
     },
@@ -197,7 +197,7 @@
       "totalMovedTiles": 285.480233832521,
       "explored": 4907,
       "exploredChunks": 11,
-      "settleMs": 358,
+      "settleMs": 196,
       "settled": true,
       "visible": {
         "visible": 2,
@@ -212,9 +212,9 @@
         "peak": 10,
         "bakes": 10,
         "evictions": 0,
-        "lastBakeMs": 28.9,
-        "averageBakeMs": 32.4,
-        "lastDrawMs": 0.7
+        "lastBakeMs": 26.5,
+        "averageBakeMs": 29.6,
+        "lastDrawMs": 0
       },
       "screenshot": null
     },
@@ -244,7 +244,7 @@
       "totalMovedTiles": 283.44671201814066,
       "explored": 5614,
       "exploredChunks": 13,
-      "settleMs": 248,
+      "settleMs": 537,
       "settled": true,
       "visible": {
         "visible": 4,
@@ -259,9 +259,9 @@
         "peak": 12,
         "bakes": 12,
         "evictions": 0,
-        "lastBakeMs": 24.5,
-        "averageBakeMs": 31,
-        "lastDrawMs": 0.1
+        "lastBakeMs": 53,
+        "averageBakeMs": 31.8,
+        "lastDrawMs": 0
       },
       "screenshot": "04-mountains-taiga.png"
     },
@@ -270,29 +270,29 @@
       "keys": 2,
       "before": {
         "center": {
-          "x": 416.79818594104313,
-          "y": 88.00778155706728
+          "x": 416.7981859410431,
+          "y": 88.0077815570673
         },
         "camera": {
-          "x": 3235.113600000001,
-          "y": 471.6794880000002
+          "x": 3235.1136000000015,
+          "y": 471.67948800000056
         }
       },
       "after": {
         "center": {
           "x": 439.47392290249434,
-          "y": 88.00778155706728
+          "y": 88.0077815570673
         },
         "camera": {
-          "x": 3427.113600000001,
-          "y": 471.6794880000002
+          "x": 3427.1136000000015,
+          "y": 471.67948800000056
         }
       },
-      "movedTiles": 22.675736961451207,
+      "movedTiles": 22.675736961451264,
       "totalMovedTiles": 351.47392290249434,
       "explored": 7002,
       "exploredChunks": 18,
-      "settleMs": 356,
+      "settleMs": 751,
       "settled": true,
       "visible": {
         "visible": 5,
@@ -307,9 +307,9 @@
         "peak": 17,
         "bakes": 17,
         "evictions": 0,
-        "lastBakeMs": 16.3,
-        "averageBakeMs": 30.4,
-        "lastDrawMs": 0
+        "lastBakeMs": 51.5,
+        "averageBakeMs": 31.5,
+        "lastDrawMs": 0.1
       },
       "screenshot": "06-east-lake-shore.png"
     },
@@ -318,29 +318,29 @@
       "keys": 23,
       "before": {
         "center": {
-          "x": 439.47392290249434,
-          "y": 88.00778155706728
+          "x": 439.4739229024943,
+          "y": 88.0077815570673
         },
         "camera": {
-          "x": 3427.113600000001,
-          "y": 471.6794880000002
+          "x": 3427.113600000002,
+          "y": 471.6794880000008
         }
       },
       "after": {
         "center": {
           "x": 292.08163265306126,
-          "y": 201.3864663643235
+          "y": 201.38646636432347
         },
         "camera": {
-          "x": 2179.113600000001,
-          "y": 1431.6794880000002
+          "x": 2179.113600000002,
+          "y": 1431.6794880000007
         }
       },
-      "movedTiles": 185.95486923873833,
+      "movedTiles": 185.95486923873827,
       "totalMovedTiles": 233.46100092941046,
       "explored": 11079,
       "exploredChunks": 27,
-      "settleMs": 1004,
+      "settleMs": 1160,
       "settled": true,
       "visible": {
         "visible": 5,
@@ -353,11 +353,11 @@
         "far": 26,
         "total": 26,
         "peak": 26,
-        "bakes": 26,
+        "bakes": 34,
         "evictions": 0,
-        "lastBakeMs": 22.3,
-        "averageBakeMs": 26,
-        "lastDrawMs": 0.1
+        "lastBakeMs": 21.5,
+        "averageBakeMs": 28.6,
+        "lastDrawMs": 0.8
       },
       "screenshot": "07-river-plains.png"
     }
@@ -365,28 +365,28 @@
   "pausedExploration": {
     "before": {
       "center": {
-        "x": 371.44671201814066,
-        "y": 88.00778155706726
+        "x": 371.4467120181406,
+        "y": 88.00778155706728
       },
       "explored": 5614,
       "chunks": 13,
       "camera": {
-        "x": 2851.113600000001,
-        "y": 471.6794880000001
+        "x": 2851.1136000000006,
+        "y": 471.6794880000002
       }
     },
     "after": {
       "center": {
         "x": 416.7981859410431,
-        "y": 88.00778155706728
+        "y": 88.00778155706729
       },
       "explored": 6529,
       "chunks": 17,
       "camera": {
         "x": 6602.272653061228,
-        "y": 962.7744653061231
+        "y": 962.7744653061234
       },
-      "zoom": 0.36000000000000015,
+      "zoom": 0.3600000000000002,
       "renderScale": 2
     },
     "revealedMoreTiles": 915,
@@ -452,287 +452,262 @@
     }
   },
   "performance": {
-    "frames": 284,
-    "frameP50": 16.69999999999709,
+    "frames": 303,
+    "frameP50": 16.70000000001164,
     "frameP95": 50,
-    "frameMax": 133.3000000000029,
-    "drawP95": 9.800000071525574,
-    "drawMax": 48.299999952316284,
-    "panRenderedMs": 6446.999999880791,
-    "panLongTasks": 6,
+    "frameMax": 100,
+    "drawP95": 10.5,
+    "drawMax": 43.799999952316284,
+    "panRenderedMs": 7672.600000023842,
+    "panLongTasks": 4,
     "panLongTaskDetails": [
       {
-        "start": 44594.299999952316,
-        "duration": 67,
+        "start": 54417.39999997616,
+        "duration": 71,
         "phase": "pan"
       },
       {
-        "start": 44836,
-        "duration": 51,
+        "start": 54580.5,
+        "duration": 58,
         "phase": "pan"
       },
       {
-        "start": 44945.5,
-        "duration": 60,
+        "start": 54758.800000071526,
+        "duration": 50,
         "phase": "pan"
       },
       {
-        "start": 45024.699999928474,
-        "duration": 69,
-        "phase": "pan"
-      },
-      {
-        "start": 45232.5,
-        "duration": 114,
-        "phase": "pan"
-      },
-      {
-        "start": 45426.699999928474,
-        "duration": 80,
+        "start": 136858.20000004768,
+        "duration": 63,
         "phase": "pan"
       }
     ],
-    "explorationLongTasks": 7,
+    "explorationLongTasks": 4,
     "explorationLongTaskDetails": [
       {
-        "start": 44594,
-        "duration": 67,
+        "start": 54417,
+        "duration": 71,
         "phase": "pan"
       },
       {
-        "start": 44836,
-        "duration": 51,
+        "start": 54581,
+        "duration": 58,
         "phase": "pan"
       },
       {
-        "start": 44946,
-        "duration": 60,
+        "start": 54759,
+        "duration": 50,
         "phase": "pan"
       },
       {
-        "start": 45025,
-        "duration": 69,
+        "start": 136858,
+        "duration": 63,
         "phase": "pan"
-      },
-      {
-        "start": 45233,
-        "duration": 114,
-        "phase": "pan"
-      },
-      {
-        "start": 45427,
-        "duration": 80,
-        "phase": "pan"
-      },
-      {
-        "start": 46654,
-        "duration": 70,
-        "phase": "settle"
       }
     ],
-    "settleMeasuredMs": 8213.100000143051,
+    "settleMeasuredMs": 8219.899999976158,
     "allLongTasks": [
       {
-        "start": 44594,
-        "duration": 67,
+        "start": 54417,
+        "duration": 71,
         "phase": "pan"
       },
       {
-        "start": 44836,
-        "duration": 51,
+        "start": 54581,
+        "duration": 58,
         "phase": "pan"
       },
       {
-        "start": 44946,
-        "duration": 60,
+        "start": 54759,
+        "duration": 50,
         "phase": "pan"
       },
       {
-        "start": 45025,
-        "duration": 69,
-        "phase": "pan"
-      },
-      {
-        "start": 45233,
-        "duration": 114,
-        "phase": "pan"
-      },
-      {
-        "start": 45427,
-        "duration": 80,
-        "phase": "pan"
-      },
-      {
-        "start": 46654,
-        "duration": 70,
-        "phase": "settle"
-      },
-      {
-        "start": 51973,
-        "duration": 59,
+        "start": 66318,
+        "duration": 71,
         "phase": "stop"
       },
       {
-        "start": 53994,
-        "duration": 55,
+        "start": 66404,
+        "duration": 50,
         "phase": "stop"
       },
       {
-        "start": 56293,
-        "duration": 156,
-        "phase": "stop"
-      },
-      {
-        "start": 56457,
-        "duration": 199,
-        "phase": "stop"
-      },
-      {
-        "start": 56854,
-        "duration": 195,
-        "phase": "stop"
-      },
-      {
-        "start": 57462,
-        "duration": 183,
-        "phase": "stop"
-      },
-      {
-        "start": 58083,
-        "duration": 204,
-        "phase": "stop"
-      },
-      {
-        "start": 58288,
-        "duration": 82,
-        "phase": "stop"
-      },
-      {
-        "start": 58371,
-        "duration": 184,
-        "phase": "stop"
-      },
-      {
-        "start": 61066,
-        "duration": 175,
-        "phase": "stop"
-      },
-      {
-        "start": 69137,
-        "duration": 51,
-        "phase": "stop"
-      },
-      {
-        "start": 72501,
+        "start": 66666,
         "duration": 52,
         "phase": "stop"
       },
       {
-        "start": 73272,
-        "duration": 121,
+        "start": 69876,
+        "duration": 179,
         "phase": "stop"
       },
       {
-        "start": 86933,
-        "duration": 58,
+        "start": 74274,
+        "duration": 162,
         "phase": "stop"
       },
       {
-        "start": 89038,
-        "duration": 174,
+        "start": 74860,
+        "duration": 84,
         "phase": "stop"
       },
       {
-        "start": 93149,
-        "duration": 131,
-        "phase": "stop"
-      },
-      {
-        "start": 107592,
-        "duration": 61,
-        "phase": "stop"
-      },
-      {
-        "start": 109554,
-        "duration": 267,
-        "phase": "stop"
-      },
-      {
-        "start": 110275,
-        "duration": 168,
-        "phase": "stop"
-      },
-      {
-        "start": 110784,
+        "start": 88649,
         "duration": 63,
         "phase": "stop"
       },
       {
-        "start": 115339,
-        "duration": 210,
+        "start": 99749,
+        "duration": 87,
         "phase": "stop"
       },
       {
-        "start": 115556,
-        "duration": 176,
+        "start": 99904,
+        "duration": 51,
         "phase": "stop"
       },
       {
-        "start": 115912,
-        "duration": 186,
+        "start": 99993,
+        "duration": 206,
         "phase": "stop"
       },
       {
-        "start": 119481,
-        "duration": 529,
+        "start": 101157,
+        "duration": 160,
         "phase": "stop"
       },
       {
-        "start": 120025,
-        "duration": 424,
+        "start": 101479,
+        "duration": 147,
         "phase": "stop"
       },
       {
-        "start": 120456,
-        "duration": 285,
+        "start": 101973,
+        "duration": 160,
         "phase": "stop"
       },
       {
-        "start": 121180,
-        "duration": 228,
+        "start": 102140,
+        "duration": 170,
         "phase": "stop"
       },
       {
-        "start": 121994,
-        "duration": 163,
+        "start": 105959,
+        "duration": 146,
         "phase": "stop"
       },
       {
-        "start": 124563,
-        "duration": 52,
+        "start": 106453,
+        "duration": 181,
         "phase": "stop"
       },
       {
-        "start": 124688,
+        "start": 106640,
+        "duration": 168,
+        "phase": "stop"
+      },
+      {
+        "start": 107145,
+        "duration": 152,
+        "phase": "stop"
+      },
+      {
+        "start": 110609,
+        "duration": 79,
+        "phase": "stop"
+      },
+      {
+        "start": 110738,
+        "duration": 70,
+        "phase": "stop"
+      },
+      {
+        "start": 110845,
+        "duration": 198,
+        "phase": "stop"
+      },
+      {
+        "start": 111559,
+        "duration": 222,
+        "phase": "stop"
+      },
+      {
+        "start": 112563,
+        "duration": 177,
+        "phase": "stop"
+      },
+      {
+        "start": 115564,
+        "duration": 237,
+        "phase": "stop"
+      },
+      {
+        "start": 123258,
+        "duration": 239,
+        "phase": "stop"
+      },
+      {
+        "start": 123606,
+        "duration": 104,
+        "phase": "stop"
+      },
+      {
+        "start": 125089,
+        "duration": 144,
+        "phase": "stop"
+      },
+      {
+        "start": 125274,
+        "duration": 117,
+        "phase": "stop"
+      },
+      {
+        "start": 125486,
+        "duration": 84,
+        "phase": "stop"
+      },
+      {
+        "start": 126123,
         "duration": 102,
         "phase": "stop"
+      },
+      {
+        "start": 128503,
+        "duration": 212,
+        "phase": "stop"
+      },
+      {
+        "start": 129359,
+        "duration": 175,
+        "phase": "stop"
+      },
+      {
+        "start": 131557,
+        "duration": 107,
+        "phase": "stop"
+      },
+      {
+        "start": 131787,
+        "duration": 66,
+        "phase": "stop"
+      },
+      {
+        "start": 132233,
+        "duration": 50,
+        "phase": "stop"
+      },
+      {
+        "start": 136858,
+        "duration": 63,
+        "phase": "pan"
       }
     ],
     "slowFrames": [
       {
-        "dt": 50,
-        "draw": 6.100000023841858,
-        "simulation": 0.5,
-        "frontierDraw": 0,
-        "bakes": 0,
-        "camX": 451.11359999999996,
-        "camY": 471.679488,
-        "zoom": 0.17639999999999997
-      },
-      {
-        "dt": 83.29999999999563,
-        "draw": 13.100000023841858,
-        "simulation": 0,
+        "dt": 49.900000000001455,
+        "draw": 42.60000002384186,
+        "simulation": 24.699999928474426,
         "frontierDraw": 0,
         "bakes": 0,
         "camX": 643.1135999999999,
@@ -740,19 +715,9 @@
         "zoom": 0.17639999999999997
       },
       {
-        "dt": 66.70000000000437,
-        "draw": 15.600000023841858,
-        "simulation": 0,
-        "frontierDraw": 0,
-        "bakes": 0,
-        "camX": 643.1135999999999,
-        "camY": 471.679488,
-        "zoom": 0.17639999999999997
-      },
-      {
-        "dt": 50,
-        "draw": 40.700000047683716,
-        "simulation": 0,
+        "dt": 83.40000000000146,
+        "draw": 24.799999952316284,
+        "simulation": 5.300000071525574,
         "frontierDraw": 0,
         "bakes": 0,
         "camX": 739.1135999999999,
@@ -760,9 +725,9 @@
         "zoom": 0.17639999999999997
       },
       {
-        "dt": 116.69999999999709,
-        "draw": 8.299999952316284,
-        "simulation": 0,
+        "dt": 50,
+        "draw": 43.799999952316284,
+        "simulation": 5.200000047683716,
         "frontierDraw": 0,
         "bakes": 0,
         "camX": 835.1135999999999,
@@ -770,19 +735,19 @@
         "zoom": 0.17639999999999997
       },
       {
-        "dt": 66.59999999999854,
-        "draw": 17.600000023841858,
-        "simulation": 0,
-        "frontierDraw": 4.8,
+        "dt": 99.90000000000146,
+        "draw": 14.200000047683716,
+        "simulation": 4.899999976158142,
+        "frontierDraw": 2,
         "bakes": 0,
         "camX": 931.1135999999999,
         "camY": 471.679488,
         "zoom": 0.17639999999999997
       },
       {
-        "dt": 66.70000000000437,
-        "draw": 10.800000071525574,
-        "simulation": 0,
+        "dt": 66.79999999999563,
+        "draw": 8.700000047683716,
+        "simulation": 3.100000023841858,
         "frontierDraw": 0,
         "bakes": 0,
         "camX": 931.1135999999999,
@@ -790,52 +755,72 @@
         "zoom": 0.17639999999999997
       },
       {
-        "dt": 83.29999999999563,
-        "draw": 42.59999990463257,
-        "simulation": 0,
-        "frontierDraw": 0,
+        "dt": 49.900000000001455,
+        "draw": 7.399999976158142,
+        "simulation": 7.100000023841858,
+        "frontierDraw": 0.9,
         "bakes": 0,
         "camX": 1027.1136,
         "camY": 471.679488,
         "zoom": 0.17639999999999997
       },
       {
-        "dt": 133.3000000000029,
-        "draw": 10.100000023841858,
-        "simulation": 0,
-        "frontierDraw": 0.1,
+        "dt": 66.69999999999709,
+        "draw": 11.300000071525574,
+        "simulation": 3.600000023841858,
+        "frontierDraw": 0.5,
         "bakes": 0,
         "camX": 1027.1136,
-        "camY": 471.679488,
-        "zoom": 0.17639999999999997
-      },
-      {
-        "dt": 116.69999999999709,
-        "draw": 13.200000047683716,
-        "simulation": 0,
-        "frontierDraw": 0.7,
-        "bakes": 0,
-        "camX": 1027.1136,
-        "camY": 471.679488,
-        "zoom": 0.17639999999999997
-      },
-      {
-        "dt": 66.70000000000437,
-        "draw": 8.800000071525574,
-        "simulation": 0,
-        "frontierDraw": 0.6,
-        "bakes": 0,
-        "camX": 1123.1136,
         "camY": 471.679488,
         "zoom": 0.17639999999999997
       },
       {
         "dt": 100,
-        "draw": 5.299999952316284,
+        "draw": 24.90000009536743,
+        "simulation": 4.5,
+        "frontierDraw": 0.8,
+        "bakes": 0,
+        "camX": 1123.1136,
+        "camY": 471.679488,
+        "zoom": 0.17639999999999997
+      },
+      {
+        "dt": 83.30000000000291,
+        "draw": 6.299999952316284,
+        "simulation": 8.800000071525574,
+        "frontierDraw": 0.1,
+        "bakes": 0,
+        "camX": 1123.1136,
+        "camY": 471.679488,
+        "zoom": 0.17639999999999997
+      },
+      {
+        "dt": 50,
+        "draw": 5.5,
+        "simulation": 0,
+        "frontierDraw": 3.1,
+        "bakes": 0,
+        "camX": 1123.1136,
+        "camY": 471.679488,
+        "zoom": 0.17639999999999997
+      },
+      {
+        "dt": 50,
+        "draw": 6.699999928474426,
+        "simulation": 0.6000000238418579,
+        "frontierDraw": 0.2,
+        "bakes": 0,
+        "camX": 1219.1136,
+        "camY": 471.679488,
+        "zoom": 0.17639999999999997
+      },
+      {
+        "dt": 50,
+        "draw": 9.100000023841858,
         "simulation": 0,
         "frontierDraw": 0,
         "bakes": 0,
-        "camX": 1123.1136,
+        "camX": 1315.1136,
         "camY": 471.679488,
         "zoom": 0.17639999999999997
       }
@@ -851,11 +836,11 @@
       "far": 26,
       "total": 26,
       "peak": 26,
-      "bakes": 26,
+      "bakes": 34,
       "evictions": 0,
-      "lastBakeMs": 22.3,
-      "averageBakeMs": 26,
-      "lastDrawMs": 0.1
+      "lastBakeMs": 21.5,
+      "averageBakeMs": 28.6,
+      "lastDrawMs": 0
     },
     "bakeSamples": [
       {
@@ -864,8 +849,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 55.9,
-        "wallMs": 1117.8
+        "workMs": 53.5,
+        "wallMs": 899.5
       },
       {
         "cx": 6,
@@ -873,8 +858,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 66,
-        "wallMs": 1917.9
+        "workMs": 54.9,
+        "wallMs": 1584
       },
       {
         "cx": 6,
@@ -882,8 +867,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 41.1,
-        "wallMs": 651.4
+        "workMs": 36.4,
+        "wallMs": 502.2
       },
       {
         "cx": 7,
@@ -891,8 +876,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 35.3,
-        "wallMs": 488.6
+        "workMs": 26.4,
+        "wallMs": 423.7
       },
       {
         "cx": 7,
@@ -900,8 +885,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 26.5,
-        "wallMs": 392.5
+        "workMs": 26.9,
+        "wallMs": 362.3
       },
       {
         "cx": 9,
@@ -909,8 +894,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 27,
-        "wallMs": 366.1
+        "workMs": 22.2,
+        "wallMs": 267.8
       },
       {
         "cx": 8,
@@ -918,8 +903,17 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 25.8,
-        "wallMs": 735
+        "workMs": 24.1,
+        "wallMs": 616.1
+      },
+      {
+        "cx": 11,
+        "cy": 1,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 24.6,
+        "wallMs": 260.4
       },
       {
         "cx": 10,
@@ -927,17 +921,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 17.4,
-        "wallMs": 256.9
-      },
-      {
-        "cx": 11,
-        "cy": 1,
-        "tier": "far",
-        "samples": 1,
-        "pixels": 32,
-        "workMs": 28.9,
-        "wallMs": 294.8
+        "workMs": 26.5,
+        "wallMs": 613.2
       },
       {
         "cx": 11,
@@ -945,8 +930,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 23.2,
-        "wallMs": 300.8
+        "workMs": 32.9,
+        "wallMs": 355.2
       },
       {
         "cx": 11,
@@ -954,8 +939,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 24.5,
-        "wallMs": 346.1
+        "workMs": 53,
+        "wallMs": 541.7
       },
       {
         "cx": 13,
@@ -963,8 +948,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 46.4,
-        "wallMs": 932.6
+        "workMs": 33.2,
+        "wallMs": 866.5
       },
       {
         "cx": 12,
@@ -972,8 +957,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 29.8,
-        "wallMs": 1634.2
+        "workMs": 21.1,
+        "wallMs": 1434.3
       },
       {
         "cx": 12,
@@ -981,8 +966,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 32.8,
-        "wallMs": 3312.7
+        "workMs": 20.1,
+        "wallMs": 1826.6
       },
       {
         "cx": 13,
@@ -990,8 +975,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 19.8,
-        "wallMs": 2757.3
+        "workMs": 28,
+        "wallMs": 4947.8
       },
       {
         "cx": 14,
@@ -999,8 +984,62 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 16.3,
-        "wallMs": 251.8
+        "workMs": 51.5,
+        "wallMs": 595.4
+      },
+      {
+        "cx": 13,
+        "cy": 2,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 40,
+        "wallMs": 933.9
+      },
+      {
+        "cx": 12,
+        "cy": 2,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 46.3,
+        "wallMs": 820
+      },
+      {
+        "cx": 14,
+        "cy": 2,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 53.6,
+        "wallMs": 4452.6
+      },
+      {
+        "cx": 12,
+        "cy": 3,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 17.1,
+        "wallMs": 2017.6
+      },
+      {
+        "cx": 13,
+        "cy": 3,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 27.1,
+        "wallMs": 536
+      },
+      {
+        "cx": 11,
+        "cy": 3,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 52.3,
+        "wallMs": 712.4
       },
       {
         "cx": 10,
@@ -1008,8 +1047,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 32.8,
-        "wallMs": 283.1
+        "workMs": 36.6,
+        "wallMs": 369.8
       },
       {
         "cx": 10,
@@ -1017,8 +1056,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 24.7,
-        "wallMs": 649.8
+        "workMs": 34.7,
+        "wallMs": 457.5
       },
       {
         "cx": 9,
@@ -1026,8 +1065,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 28,
-        "wallMs": 233.8
+        "workMs": 28.3,
+        "wallMs": 357.2
       },
       {
         "cx": 9,
@@ -1035,8 +1074,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 18,
-        "wallMs": 267.8
+        "workMs": 17.5,
+        "wallMs": 229.9
       },
       {
         "cx": 8,
@@ -1044,8 +1083,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 20.4,
-        "wallMs": 306.7
+        "workMs": 29.2,
+        "wallMs": 436.6
       },
       {
         "cx": 10,
@@ -1053,8 +1092,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 13.4,
-        "wallMs": 1158.1
+        "workMs": 31.8,
+        "wallMs": 1779.8
       },
       {
         "cx": 8,
@@ -1062,8 +1101,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 22.3,
-        "wallMs": 302.3
+        "workMs": 21.5,
+        "wallMs": 258
       }
     ],
     "observed": {
@@ -1072,24 +1111,24 @@
       "residentChunks": 26,
       "camera": {
         "x": 2179.113600000002,
-        "y": 1431.6794880000011
+        "y": 1431.6794880000007
       },
-      "zoom": 0.17640000000000008,
+      "zoom": 0.1764000000000001,
       "renderScale": 0.9799999999999999
     },
     "chunkTiming": {
-      "count": 23,
+      "count": 29,
       "workMs": {
-        "min": 13.4,
-        "p50": 26.5,
-        "p95": 55.9,
-        "max": 66,
-        "mean": 29.4
+        "min": 17.1,
+        "p50": 29.2,
+        "p95": 53.6,
+        "max": 54.9,
+        "mean": 33.49
       },
       "wallMs": {
-        "min": 233.8,
-        "max": 3312.7,
-        "mean": 824.3
+        "min": 229.9,
+        "max": 4947.8,
+        "mean": 1015.8
       },
       "samples": [
         {
@@ -1098,8 +1137,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 55.9,
-          "wallMs": 1117.8
+          "workMs": 53.5,
+          "wallMs": 899.5
         },
         {
           "cx": 6,
@@ -1107,8 +1146,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 66,
-          "wallMs": 1917.9
+          "workMs": 54.9,
+          "wallMs": 1584
         },
         {
           "cx": 6,
@@ -1116,8 +1155,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 41.1,
-          "wallMs": 651.4
+          "workMs": 36.4,
+          "wallMs": 502.2
         },
         {
           "cx": 7,
@@ -1125,8 +1164,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 35.3,
-          "wallMs": 488.6
+          "workMs": 26.4,
+          "wallMs": 423.7
         },
         {
           "cx": 7,
@@ -1134,8 +1173,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 26.5,
-          "wallMs": 392.5
+          "workMs": 26.9,
+          "wallMs": 362.3
         },
         {
           "cx": 9,
@@ -1143,8 +1182,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 27,
-          "wallMs": 366.1
+          "workMs": 22.2,
+          "wallMs": 267.8
         },
         {
           "cx": 8,
@@ -1152,8 +1191,17 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 25.8,
-          "wallMs": 735
+          "workMs": 24.1,
+          "wallMs": 616.1
+        },
+        {
+          "cx": 11,
+          "cy": 1,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 24.6,
+          "wallMs": 260.4
         },
         {
           "cx": 10,
@@ -1161,17 +1209,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 17.4,
-          "wallMs": 256.9
-        },
-        {
-          "cx": 11,
-          "cy": 1,
-          "tier": "far",
-          "samples": 1,
-          "pixels": 32,
-          "workMs": 28.9,
-          "wallMs": 294.8
+          "workMs": 26.5,
+          "wallMs": 613.2
         },
         {
           "cx": 11,
@@ -1179,8 +1218,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 23.2,
-          "wallMs": 300.8
+          "workMs": 32.9,
+          "wallMs": 355.2
         },
         {
           "cx": 11,
@@ -1188,8 +1227,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 24.5,
-          "wallMs": 346.1
+          "workMs": 53,
+          "wallMs": 541.7
         },
         {
           "cx": 13,
@@ -1197,8 +1236,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 46.4,
-          "wallMs": 932.6
+          "workMs": 33.2,
+          "wallMs": 866.5
         },
         {
           "cx": 12,
@@ -1206,8 +1245,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 29.8,
-          "wallMs": 1634.2
+          "workMs": 21.1,
+          "wallMs": 1434.3
         },
         {
           "cx": 12,
@@ -1215,8 +1254,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 32.8,
-          "wallMs": 3312.7
+          "workMs": 20.1,
+          "wallMs": 1826.6
         },
         {
           "cx": 13,
@@ -1224,8 +1263,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 19.8,
-          "wallMs": 2757.3
+          "workMs": 28,
+          "wallMs": 4947.8
         },
         {
           "cx": 14,
@@ -1233,8 +1272,62 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 16.3,
-          "wallMs": 251.8
+          "workMs": 51.5,
+          "wallMs": 595.4
+        },
+        {
+          "cx": 13,
+          "cy": 2,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 40,
+          "wallMs": 933.9
+        },
+        {
+          "cx": 12,
+          "cy": 2,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 46.3,
+          "wallMs": 820
+        },
+        {
+          "cx": 14,
+          "cy": 2,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 53.6,
+          "wallMs": 4452.6
+        },
+        {
+          "cx": 12,
+          "cy": 3,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 17.1,
+          "wallMs": 2017.6
+        },
+        {
+          "cx": 13,
+          "cy": 3,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 27.1,
+          "wallMs": 536
+        },
+        {
+          "cx": 11,
+          "cy": 3,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 52.3,
+          "wallMs": 712.4
         },
         {
           "cx": 10,
@@ -1242,8 +1335,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 32.8,
-          "wallMs": 283.1
+          "workMs": 36.6,
+          "wallMs": 369.8
         },
         {
           "cx": 10,
@@ -1251,8 +1344,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 24.7,
-          "wallMs": 649.8
+          "workMs": 34.7,
+          "wallMs": 457.5
         },
         {
           "cx": 9,
@@ -1260,8 +1353,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 28,
-          "wallMs": 233.8
+          "workMs": 28.3,
+          "wallMs": 357.2
         },
         {
           "cx": 9,
@@ -1269,8 +1362,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 18,
-          "wallMs": 267.8
+          "workMs": 17.5,
+          "wallMs": 229.9
         },
         {
           "cx": 8,
@@ -1278,8 +1371,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 20.4,
-          "wallMs": 306.7
+          "workMs": 29.2,
+          "wallMs": 436.6
         },
         {
           "cx": 10,
@@ -1287,8 +1380,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 13.4,
-          "wallMs": 1158.1
+          "workMs": 31.8,
+          "wallMs": 1779.8
         },
         {
           "cx": 8,
@@ -1296,31 +1389,31 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 22.3,
-          "wallMs": 302.3
+          "workMs": 21.5,
+          "wallMs": 258
         }
       ]
     }
   },
   "reload": {
-    "saveMessage": "Realm saved · 10:57:34 AM",
+    "saveMessage": "Realm saved · 2:32:19 PM",
     "continueEnabled": true,
     "cameraBefore": {
       "x": 2179.113600000002,
-      "y": 1431.6794880000011
+      "y": 1431.6794880000007
     },
     "cameraAfter": {
       "x": 2179.113600000002,
-      "y": 1431.6794880000011
+      "y": 1431.6794880000007
     },
     "cameraDeltaPx": 0,
     "centerBefore": {
-      "x": 292.0816326530613,
-      "y": 201.38646636432355
+      "x": 292.08163265306126,
+      "y": 201.38646636432347
     },
     "centerAfter": {
-      "x": 292.0816326530613,
-      "y": 201.38646636432355
+      "x": 292.08163265306126,
+      "y": 201.38646636432347
     },
     "seedBefore": 204,
     "seedAfter": 204,
@@ -4073,14 +4166,14 @@
   ],
   "exploredEnd": {
     "center": {
-      "x": 292.0816326530613,
-      "y": 201.38646636432355
+      "x": 292.08163265306126,
+      "y": 201.38646636432347
     },
     "camera": {
       "x": 2179.113600000002,
-      "y": 1431.6794880000011
+      "y": 1431.6794880000007
     },
-    "zoom": 0.17640000000000008,
+    "zoom": 0.1764000000000001,
     "renderScale": 0.9799999999999999,
     "explored": 11079,
     "frontierChunks": 27

@@ -1634,19 +1634,22 @@ the textured ground and buildings together during the drag.
 
 The committed player geography proof is
 `artifacts/p3-geography/world-exploration/exploration-proof.json` with nine
-screenshots in `artifacts/p3-geography/world-exploration/` (measured at app
-commit `99748bac1ca2913c20695eb87809168f1875b4ff` on a local build of the
-unchanged geography runtime). It crosses 17 chunk boundaries and 351 tiles
-through meadow, lake, beach, taiga and river country on a 600x900 DPR 2
-software canvas at 4x CPU throttle: 284 frames, frame p95 50 ms, draw p95
-9.8 ms, 7 exploration long tasks (6 during pan), maximum height delta 0.00035
-across boundaries, and zero page errors. Paused panning revealed 915 new tiles
-and settled with `fogPending [0,0,0,0]`. Save and reload restored the exact
-camera (0 CSS px delta), field hash and 11,079 explored tiles; seed 205
-produced a different snow-and-rock world with a different field and chunk
-hash. Per-chunk generation work was 13.4 ms minimum, 26.5 ms median, 55.9 ms
-p95 and 66 ms maximum across 23 staged chunks (824.3 ms mean wall time at 4x
-CPU).
+screenshots in `artifacts/p3-geography/world-exploration/` (fresh capture on
+source commit `700d7cdf0e163a1969b9fe41433884a4bf3b1ef0`, which carries the
+fixed phone-pan runtime `a4df04f4`). It crosses 17 chunk boundaries and 351.5
+tiles through meadow, lake, beach, taiga and river country on a 600x900 DPR 2
+software canvas at 4x CPU throttle: 303 frames, frame p95 50 ms, draw p95
+10.5 ms, 4 exploration long tasks (4 during pan), maximum height delta
+0.00035 across boundaries, and zero page errors. Paused panning revealed 915
+new tiles and settled with all seven visible chunks loaded and no pending fog.
+Save and reload restored the exact camera (0 CSS px delta), matching field
+hash `20fe9530` and chunk hash `3687b91d`, and 11,079 explored tiles; seed
+205 produced a different snow-and-rock world with different field `e9f4dca7`
+and chunk `c06fa725` hashes. Per-chunk generation work across 29 staged chunks
+was 17.1 ms minimum, 29.2 ms median, 53.6 ms p95 and 54.9 ms maximum (1015.8
+ms mean wall time at 4x CPU). `npm run verify:evidence` now checks this proof
+for `ok`, version, budget, chunk timing, boundary count, pan distance and all
+nine screenshot files.
 
 The measured app commit `38100bb66a8bfb0b38ee0d8ad9adc4f8aef4a396` serves
 `3.119.8` on both hosts; the canonical host
@@ -1703,6 +1706,13 @@ Prompt 3 proof artifacts.
   instead of 4; both partial directories were removed and the fresh full
   mirror run passed all 35 captures. An earlier lock launch was interrupted by
   a runner restart and was restarted from empty capture directories.
+- Fresh terrain stability proof:
+  `artifacts/player-session-final/terrain-stability-700d7cdf/terrain-stability.json`
+  measured on the same source commit with the fixed runtime. Trees stayed
+  present at every zoom level (**625 / 739 / 560 / 104** at zoom 0.18 / 0.3 /
+  0.95 / 2.4); pan cache misses stayed **6 / 6 / 7** across a full pan. The
+  summary's nested `liveTerrainLock.stability` block now points at this fresh
+  capture instead of the old `9495147b` proof.
 
 `artifacts/player-session-final/summary.json` records `measuredHostCommit`
 `38100bb66a8bfb0b38ee0d8ad9adc4f8aef4a396`, `runtimeCodeCommit`
@@ -1715,10 +1725,12 @@ per-profile phone measurements. Push CI run `50061848997`, Game Browser E2E run
 `50061849532` (including low-end guard job `154334380055`), Deploy Kings &
 Cards after green tests run `50061849424` and GitHub Pages mirror run
 `50066843141` passed on `38100bb6`; both hosts served `38100bb6` when each
-fresh capture started and finished. The evidence commit after `38100bb6`
-changes only this proof register,
-`artifacts/player-session-final/summary.json`, the four capture directories and
-the ancestry guard (which removes the temporary staging allowlist): no shipped
-runtime file differs between the capture commit and this evidence commit. After
-this evidence commit deploys, both hosts report `/version.json` commit equal to
-this evidence commit, which is the repository HEAD.
+fresh capture started and finished. Commits `700d7cdf` and the final evidence
+commit after `38100bb6` change only this proof register,
+`artifacts/player-session-final/summary.json`, the four live capture
+directories, the fresh P3 geography and terrain stability proofs, the ancestry
+guard (which removes the temporary staging allowlist), the P3 proof check in
+`verify-evidence-index.mjs` and a unit guard for the phone-pan sharp-layer
+rule: no shipped runtime file differs between the capture commit and final
+HEAD. After the final evidence commit deploys, both hosts report `/version.json`
+commit equal to the final HEAD.

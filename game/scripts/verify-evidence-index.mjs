@@ -949,6 +949,58 @@ if (summary) {
     }
 }
 
+function validateP3GeographyProof() {
+    const dir = resolve(ROOT, "artifacts/p3-geography/world-exploration");
+    const proof = readJson(resolve(dir, "exploration-proof.json"), "P3 exploration proof");
+    if (!proof) return;
+    if (proof.ok !== true) fail("P3 exploration proof ok must be true");
+    if (!Array.isArray(proof.failures) || proof.failures.length) fail("P3 exploration proof must have no failures");
+    const pkg = readJson(resolve(ROOT, "game/package.json"), "game package");
+    if (pkg && proof.version !== pkg.version) {
+        fail(`P3 exploration proof version ${proof.version} does not match package ${pkg.version}`);
+    }
+    const commit = String(proof.appCommit || "").toLowerCase();
+    if (!/^[0-9a-f]{40}$/.test(commit)) {
+        fail("P3 exploration proof appCommit must be a full commit hash");
+    } else if (existsSync(resolve(ROOT, ".git"))) {
+        try {
+            execFileSync("git", ["-C", ROOT, "merge-base", "--is-ancestor", commit, "HEAD"], { stdio: "ignore" });
+        } catch {
+            fail(`P3 exploration proof appCommit ${commit} is not an ancestor of HEAD`);
+        }
+    }
+    if (JSON.stringify(proof.budget) !== JSON.stringify(BUDGET)) {
+        fail("P3 exploration proof budget must match 55 ms / 50 tasks");
+    }
+    const perf = proof.performance || {};
+    const frameP95 = Number(perf.frameP95);
+    if (!Number.isFinite(frameP95) || frameP95 > BUDGET.p95Ms) {
+        fail(`P3 exploration proof frameP95 ${perf.frameP95} exceeds ${BUDGET.p95Ms} ms`);
+    }
+    const longTasks = Number(perf.explorationLongTasks);
+    if (!Number.isFinite(longTasks) || longTasks > BUDGET.longTasks) {
+        fail(`P3 exploration proof explorationLongTasks ${perf.explorationLongTasks} exceeds ${BUDGET.longTasks}`);
+    }
+    if (!(Number(perf.frames) > 0)) fail("P3 exploration proof must record frames");
+    const timing = perf.chunkTiming || {};
+    if (!(Number(timing.count) > 0) || !(Number(timing.workMs?.p95) > 0)) {
+        fail("P3 exploration proof must record chunk generation timing");
+    }
+    if (!(Number(proof.continuity?.boundaries) > 0)) fail("P3 exploration proof must cross chunk boundaries");
+    if (!(Number(proof.checks?.maxMovedTiles) >= 300)) fail("P3 exploration proof must pan at least 300 tiles");
+    const shots = Array.isArray(proof.screenshots) ? proof.screenshots : [];
+    if (shots.length < 9) fail("P3 exploration proof must list at least nine screenshots");
+    for (const name of shots) {
+        if (typeof name !== "string" || !name) {
+            fail("P3 exploration proof screenshot name must be a file name");
+            continue;
+        }
+        requireFile(resolve(dir, name), `P3 exploration screenshot ${name}`);
+    }
+}
+
+validateP3GeographyProof();
+
 // Focused controls prove the shared alignment rule still rejects a real
 // ~3 px building-layer slip while resolving the historical sparse-mask false
 // shift to zero drift. verify:evidence fails if either control regresses.

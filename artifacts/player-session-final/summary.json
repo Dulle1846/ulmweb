@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "generatedAt": "2026-12-17T14:19:09.980Z",
+ "generatedAt": "2026-12-17T14:36:23.264Z",
  "measuredAppCommit": "b40704affaf2324396acd9a1f34769e3a7ac2840",
  "evidenceCommit": "9701677a6df1cd28966b893fba6961fadd438332",
  "sameRuntime": true,
@@ -521,20 +521,20 @@
    }
   },
   "stability": {
-   "captureCommit": "9495147b19c154b2036b25048cb284b09cdfeb6d",
-   "dir": "artifacts/player-session-final/terrain-stability-9495147b/",
-   "proof": "artifacts/player-session-final/terrain-stability-9495147b/terrain-stability.json",
+   "captureCommit": "700d7cdf0e163a1969b9fe41433884a4bf3b1ef0",
+   "dir": "artifacts/player-session-final/terrain-stability-700d7cdf/",
+   "proof": "artifacts/player-session-final/terrain-stability-700d7cdf/terrain-stability.json",
    "seed": 20261108,
    "viewport": {
     "width": 1000,
     "height": 700
    },
-   "generatedAt": "2026-12-16T06:55:04.968Z",
+   "generatedAt": "2026-12-17T14:35:03.934Z",
    "pan": {
     "beforeMisses": 6,
     "duringMisses": 6,
     "afterMisses": 7,
-    "duringTransform": "translate(-192px, 0px) scale(1)"
+    "duringTransform": "translate(-208px, 0px) scale(1)"
    },
    "levels": [
     {
@@ -542,28 +542,28 @@
      "zoom": 0.18,
      "treeDraws": 625,
      "cacheMisses": 2,
-     "peakDrawMs": 211.19999998807907
+     "peakDrawMs": 139
     },
     {
      "level": 2,
      "zoom": 0.3,
      "treeDraws": 739,
      "cacheMisses": 3,
-     "peakDrawMs": 24.69999998807907
+     "peakDrawMs": 12.800000071525574
     },
     {
      "level": 3,
      "zoom": 0.95,
      "treeDraws": 560,
      "cacheMisses": 4,
-     "peakDrawMs": 17.30000001192093
+     "peakDrawMs": 12.699999928474426
     },
     {
      "level": 4,
      "zoom": 2.4,
      "treeDraws": 104,
      "cacheMisses": 5,
-     "peakDrawMs": 20.099999964237213
+     "peakDrawMs": 150.30000007152557
     }
    ],
    "treeAssertion": "view.treeDraws > 0 at every zoom level"
