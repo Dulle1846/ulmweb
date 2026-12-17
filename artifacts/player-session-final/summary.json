@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-16T23:15:25.631Z",
+  "generatedAt": "2026-12-17T02:18:23.189Z",
   "measuredAppCommit": "b40704affaf2324396acd9a1f34769e3a7ac2840",
   "evidenceCommit": "a69e80b9af9c74ecdf64cc4e7ba8d1183da90eec",
   "sameRuntime": true,
@@ -314,9 +314,9 @@
   },
   "version": "3.119.7",
   "liveTerrainLock": {
-    "measuredHostCommit": "4d219093cf356609156c1af612747ac488da70ae",
+    "measuredHostCommit": "40711bf2ce1e457063576d2a43a7aed9f1ba1d3f",
     "servedVersion": "3.119.7",
-    "measuredAt": "2026-12-16T23:15:25.631Z",
+    "measuredAt": "2026-12-17T02:18:23.189Z",
     "seed": 20261214,
     "thresholds": {
       "driftMaxCss": 1.6,
@@ -349,51 +349,51 @@
     "hostVersionMatch": {
       "canonical": {
         "host": "https://kings-and-cards.pages.dev",
-        "commit": "4d219093cf356609156c1af612747ac488da70ae",
+        "commit": "40711bf2ce1e457063576d2a43a7aed9f1ba1d3f",
         "version": "3.119.7",
         "equalsMeasuredHostCommit": true
       },
       "mirror": {
         "host": "https://dulle1846.github.io/ulmweb",
-        "commit": "4d219093cf356609156c1af612747ac488da70ae",
+        "commit": "40711bf2ce1e457063576d2a43a7aed9f1ba1d3f",
         "version": "3.119.7",
         "equalsMeasuredHostCommit": true
       }
     },
     "canonical": {
       "host": "https://kings-and-cards.pages.dev",
-      "proof": "artifacts/player-session-final/terrain-entity-lock-live-canonical-4d21909/terrain-entity-lock.json",
-      "captures": "artifacts/player-session-final/terrain-entity-lock-live-canonical-4d21909/",
+      "proof": "artifacts/player-session-final/terrain-entity-lock-live-canonical-40711bf/terrain-entity-lock.json",
+      "captures": "artifacts/player-session-final/terrain-entity-lock-live-canonical-40711bf/",
       "ok": true,
-      "commit": "4d219093cf356609156c1af612747ac488da70ae",
+      "commit": "40711bf2ce1e457063576d2a43a7aed9f1ba1d3f",
       "version": "3.119.7",
-      "generatedAt": "2026-12-16T23:03:25.753Z",
+      "generatedAt": "2026-12-17T02:09:22.135Z",
       "pairs": 54,
       "edgePan": 14,
       "profiles": [
         {
           "profile": "desktop",
           "ok": true,
-          "durationMs": 171016,
+          "durationMs": 134395,
           "pageErrors": []
         },
         {
           "profile": "phone",
           "ok": true,
-          "durationMs": 473170,
+          "durationMs": 297333,
           "pageErrors": []
         }
       ],
       "pageErrors": [],
       "maxSameTierRelativeDriftCss": 1,
-      "maxCrossTierRelativeDriftCss": 1.8784035775093701,
-      "maxTerrainShiftAxisCss": 1.78,
+      "maxCrossTierRelativeDriftCss": 1.7902513789968157,
+      "maxTerrainShiftAxisCss": 1.71,
       "maxBuildingShiftAxisCss": 1,
-      "minBuildingScore": 0.20935690606725194,
-      "maxFlatTexturelessShare": 0.27882797731569,
-      "maxDarkCutoutShare": 0.001406389388903175,
-      "maxFlatShareRise": 0.04651752329044932,
-      "maxDarkShareRise": 0.000027424548964378326,
+      "minBuildingScore": 0.20417428842735896,
+      "maxFlatTexturelessShare": 0.2665406427221172,
+      "maxDarkCutoutShare": 0.0006111285719274519,
+      "maxFlatShareRise": 0.050916161082976086,
+      "maxDarkShareRise": 0.000008225537704563256,
       "allEdgePanConditionsTrue": true,
       "midPanStopsOk": true,
       "outsideCanvasEdgeCount": 9,
@@ -404,12 +404,12 @@
             0,
             0
           ],
-          "score": 0.20935690606725194,
-          "share": 0.44268875814163994,
-          "relativeDrift": 0.5044799302251776,
+          "score": 0.20417428842735896,
+          "share": 0.442161396328145,
+          "relativeDrift": 0.4785394445602159,
           "terrainShift": [
-            0.49,
-            -0.12
+            0.47,
+            0.09
           ]
         },
         "interiorDragDuring": {
@@ -417,8 +417,8 @@
             0,
             0
           ],
-          "score": 0.8963825423012682,
-          "share": 0.4826663433864501,
+          "score": 0.8954168231945132,
+          "share": 0.48261246335035046,
           "relativeDrift": 0,
           "terrainShift": [
             0,
@@ -430,8 +430,8 @@
             0,
             0
           ],
-          "score": 0.9289454041965691,
-          "share": 0.5222861299317071,
+          "score": 0.9276815637517191,
+          "share": 0.5215183394172874,
           "relativeDrift": 0,
           "terrainShift": [
             0,
@@ -442,38 +442,38 @@
     },
     "mirror": {
       "host": "https://dulle1846.github.io/ulmweb",
-      "proof": "artifacts/player-session-final/terrain-entity-lock-live-mirror-4d21909/terrain-entity-lock.json",
-      "captures": "artifacts/player-session-final/terrain-entity-lock-live-mirror-4d21909/",
+      "proof": "artifacts/player-session-final/terrain-entity-lock-live-mirror-40711bf/terrain-entity-lock.json",
+      "captures": "artifacts/player-session-final/terrain-entity-lock-live-mirror-40711bf/",
       "ok": true,
-      "commit": "4d219093cf356609156c1af612747ac488da70ae",
+      "commit": "40711bf2ce1e457063576d2a43a7aed9f1ba1d3f",
       "version": "3.119.7",
-      "generatedAt": "2026-12-16T23:15:00.742Z",
+      "generatedAt": "2026-12-17T02:18:10.089Z",
       "pairs": 54,
       "edgePan": 14,
       "profiles": [
         {
           "profile": "desktop",
           "ok": true,
-          "durationMs": 224150,
+          "durationMs": 149104,
           "pageErrors": []
         },
         {
           "profile": "phone",
           "ok": true,
-          "durationMs": 456305,
+          "durationMs": 344874,
           "pageErrors": []
         }
       ],
       "pageErrors": [],
       "maxSameTierRelativeDriftCss": 1,
-      "maxCrossTierRelativeDriftCss": 1.8700267377767623,
-      "maxTerrainShiftAxisCss": 1.81,
+      "maxCrossTierRelativeDriftCss": 1.8023595645708437,
+      "maxTerrainShiftAxisCss": 1.74,
       "maxBuildingShiftAxisCss": 1,
-      "minBuildingScore": 0.20835139349685824,
-      "maxFlatTexturelessShare": 0.27977315689981097,
-      "maxDarkCutoutShare": 0.001406389388903175,
-      "maxFlatShareRise": 0.0511738302372544,
-      "maxDarkShareRise": 0.000055557142902495626,
+      "minBuildingScore": 0.21581241701853274,
+      "maxFlatTexturelessShare": 0.2665406427221172,
+      "maxDarkCutoutShare": 0.0006095412249873806,
+      "maxFlatShareRise": 0.0584413296096276,
+      "maxDarkShareRise": 0.000011496499252774777,
       "allEdgePanConditionsTrue": true,
       "midPanStopsOk": true,
       "outsideCanvasEdgeCount": 9,
@@ -484,12 +484,12 @@
             0,
             0
           ],
-          "score": 0.20835139349685824,
-          "share": 0.44275172671638563,
-          "relativeDrift": 0.5044799302251776,
+          "score": 0.21581241701853274,
+          "share": 0.44638816190794783,
+          "relativeDrift": 0.46,
           "terrainShift": [
-            0.49,
-            -0.12
+            0.46,
+            0
           ]
         },
         "interiorDragDuring": {
@@ -497,8 +497,8 @@
             0,
             0
           ],
-          "score": 0.8976430977560634,
-          "share": 0.48374843411145085,
+          "score": 0.8943251905491583,
+          "share": 0.4814271025561587,
           "relativeDrift": 0,
           "terrainShift": [
             0,
@@ -510,8 +510,8 @@
             0,
             0
           ],
-          "score": 0.9279293537802861,
-          "share": 0.5210872991284904,
+          "score": 0.9289947131827861,
+          "share": 0.5224971600730972,
           "relativeDrift": 0,
           "terrainShift": [
             0,
@@ -2299,5 +2299,5 @@
     }
   },
   "runtimeCodeCommit": "a69e80b9af9c74ecdf64cc4e7ba8d1183da90eec",
-  "measuredHostCommit": "4d219093cf356609156c1af612747ac488da70ae"
+  "measuredHostCommit": "40711bf2ce1e457063576d2a43a7aed9f1ba1d3f"
 }
