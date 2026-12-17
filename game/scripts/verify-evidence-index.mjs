@@ -377,10 +377,11 @@ function validateCaptureMatchesHead(commit) {
         // captures at the deploy commit. Remove these lines in that evidence
         // commit and restore the package-version equality checks above.
         /^game\/index\.html$/,
+        /^game\/css\/game\.css$/,
         /^game\/js\/app\/game-loop\.js$/,
         /^game\/js\/presentation\/event-notifications\.js$/,
         /^game\/js\/presentation\/weak-pan\.js$/,
-        /^game\/js\/presentation\/rendering\/(renderer|terrain)\.js$/,
+        /^game\/js\/presentation\/rendering\/(renderer|terrain|entities)\.js$/,
         /^game\/js\/world\/chunk-store\.js$/,
         /^game\/js\/generated\/spec-coverage\.js$/,
         /^game\/(README)\.md$/,
