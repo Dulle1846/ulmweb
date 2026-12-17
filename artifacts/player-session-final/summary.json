@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "generatedAt": "2026-12-17T02:18:23.189Z",
   "measuredAppCommit": "b40704affaf2324396acd9a1f34769e3a7ac2840",
-  "evidenceCommit": "a69e80b9af9c74ecdf64cc4e7ba8d1183da90eec",
+  "evidenceCommit": "c8e3a312465cb3d3a342d0a34150a44de1f7b082",
   "sameRuntime": true,
   "baseUrl": "local-source-server",
   "viewport": {
@@ -38,7 +38,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 19G",
+        "label": "BUY 5 \u00b7 19G",
         "beforeGold": 4519.717906742863,
         "storedBefore": 37,
         "storedAfter": 42,
@@ -82,7 +82,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 19G",
+        "label": "BUY 5 \u00b7 19G",
         "beforeGold": 4523.629534703675,
         "storedBefore": 37,
         "storedAfter": 42,
@@ -126,7 +126,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 19G",
+        "label": "BUY 5 \u00b7 19G",
         "beforeGold": 4522.767450750092,
         "storedBefore": 37,
         "storedAfter": 42,
@@ -170,7 +170,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 19G",
+        "label": "BUY 5 \u00b7 19G",
         "beforeGold": 4520.639896809601,
         "storedBefore": 37,
         "storedAfter": 42,
@@ -214,7 +214,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 19G",
+        "label": "BUY 5 \u00b7 19G",
         "beforeGold": 4519.717906742863,
         "storedBefore": 37,
         "storedAfter": 42,
@@ -258,7 +258,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 19G",
+        "label": "BUY 5 \u00b7 19G",
         "beforeGold": 4519.781999194726,
         "storedBefore": 37,
         "storedAfter": 42,
@@ -281,7 +281,7 @@
       "consoleErrors": []
     }
   ],
-  "auditRecordCommit": "a69e80b9af9c74ecdf64cc4e7ba8d1183da90eec",
+  "auditRecordCommit": "c8e3a312465cb3d3a342d0a34150a44de1f7b082",
   "audit": {
     "generatedAt": "2026-12-16T17:51:01.888Z",
     "spec": {
@@ -289,11 +289,11 @@
       "implemented": 1886,
       "open": 0,
       "sections": 53,
-      "sourceHash": "bd04ab151e418d69820528e6499a35d05cd4160c037c19c1c26e45e612a47d6f",
-      "evidenceCommit": "a69e80b9af9c74ecdf64cc4e7ba8d1183da90eec",
+      "sourceHash": "ba29dab3986d7904f257a910dee000d44673cd111790bdddfc26ab610dd4f940",
+      "evidenceCommit": "c8e3a312465cb3d3a342d0a34150a44de1f7b082",
       "sourceState": "committed-tree",
       "result": "pass",
-      "generatedAt": "2026-12-17T00:24:01.601Z"
+      "generatedAt": "2026-12-17T03:17:30.117Z"
     },
     "evidenceGate": {
       "runs": 6,
@@ -393,7 +393,7 @@
       "maxFlatTexturelessShare": 0.2665406427221172,
       "maxDarkCutoutShare": 0.0006111285719274519,
       "maxFlatShareRise": 0.050916161082976086,
-      "maxDarkShareRise": 0.000008225537704563256,
+      "maxDarkShareRise": 8.225537704563256e-06,
       "allEdgePanConditionsTrue": true,
       "midPanStopsOk": true,
       "outsideCanvasEdgeCount": 9,
@@ -473,7 +473,7 @@
       "maxFlatTexturelessShare": 0.2665406427221172,
       "maxDarkCutoutShare": 0.0006095412249873806,
       "maxFlatShareRise": 0.0584413296096276,
-      "maxDarkShareRise": 0.000011496499252774777,
+      "maxDarkShareRise": 1.1496499252774777e-05,
       "allEdgePanConditionsTrue": true,
       "midPanStopsOk": true,
       "outsideCanvasEdgeCount": 9,
