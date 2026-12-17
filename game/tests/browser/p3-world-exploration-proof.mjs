@@ -623,6 +623,48 @@ try {
     record.settings = { ...initial.settings, effectiveRenderScale: initial.renderScale, zoom: initial.zoom, canvas: initial.canvas, detailSettled: firstStart.detailSettled };
     say("realm started", JSON.stringify({ seed: initial.seed, center: initial.center, zoom: initial.zoom, renderScale: initial.renderScale, detailSettled: firstStart.detailSettled }));
 
+    // The overview route stays below the identity overlay's effective-zoom
+    // gate, so the player first steps into the shipped district preset (key 2)
+    // over the starting capital and records that biome identity landmarks draw.
+    await closeEvents();
+    await focusMap();
+    const identityBefore = await readState();
+    await page.keyboard.press("2");
+    let identityState = identityBefore;
+    const identityStart = Date.now();
+    while (Date.now() - identityStart < 12000) {
+        identityState = await readState();
+        if (identityState.zoom > 0.22 && Math.abs(identityState.zoom - identityState.zoomTarget) < 0.01) break;
+        await page.waitForTimeout(100);
+    }
+    await waitMapIdle();
+    await waitDetailSettled();
+    await page.waitForTimeout(350);
+    identityState = await readState();
+    const atlasProbe = await page.evaluate(async () => {
+        const { state } = await import("./js/core/state.js");
+        const regions = state.biomeAtlas?.regions || [];
+        return { regions: regions.length, discovered: regions.filter(region => region.discovered).length };
+    });
+    const identityProbe = {
+        key: "2",
+        zoomBefore: identityBefore.zoom,
+        zoom: identityState.zoom,
+        zoomTarget: identityState.zoomTarget,
+        effectiveZoom: identityState.zoom / (identityState.renderScale || 1),
+        biomeIdentityDrawn: identityState.biomeIdentityDrawn,
+        atlas: atlasProbe,
+    };
+    say("biome identity probe", JSON.stringify(identityProbe));
+    await screenshotClean("10-biome-identity-zoomed.png");
+    await closeEvents();
+    await focusMap();
+    await page.keyboard.press("1");
+    await waitZoomPreset();
+    await waitDetailSettled();
+    await closeEvents();
+    await focusMap();
+
     await probeStart();
 
     async function exploreLeg(name, action, { screenshot = null, anchor = null } = {}) {
@@ -715,8 +757,9 @@ try {
     record.biomeDisplay = {
         routeLegs: record.route.length,
         biomeIdentityLegs: record.route.filter(leg => leg.biomeIdentityDrawn > 0).length,
-        maxBiomeIdentityDrawn: Math.max(0, ...record.route.map(leg => leg.biomeIdentityDrawn || 0), settledFinal.biomeIdentityDrawn || 0),
+        maxBiomeIdentityDrawn: Math.max(0, ...record.route.map(leg => leg.biomeIdentityDrawn || 0), settledFinal.biomeIdentityDrawn || 0, identityProbe.biomeIdentityDrawn || 0),
         settledFinalIdentityDrawn: settledFinal.biomeIdentityDrawn,
+        zoomProbe: identityProbe,
         terrainMode: settledFinal.terrainMode,
     };
     say("performance", JSON.stringify({
@@ -926,6 +969,9 @@ try {
         && record.biomeCoverage?.features?.water > 0, "route biome coverage must include water, beach, meadow, taiga and forest");
     check(record.biomeDisplay?.routeLegs === record.route.length && record.route.length >= 7,
         "biome display probe must cover every route leg");
+    check(record.biomeDisplay?.maxBiomeIdentityDrawn > 0 && record.biomeDisplay?.zoomProbe?.biomeIdentityDrawn > 0
+        && record.biomeDisplay.zoomProbe.effectiveZoom > 0.22,
+        "biome display probe must draw biome identity landmarks at district zoom: " + JSON.stringify(record.biomeDisplay));
 
     check(record.reload.saveMessage.includes("Realm saved"), `save button must confirm the save: ${record.reload.saveMessage}`);
     check(record.reload.cameraDeltaPx <= 1, `same-seed reload must restore the same position; delta ${record.reload.cameraDeltaPx} px`);

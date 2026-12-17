@@ -1099,8 +1099,10 @@ function validateLiveP3Proofs(summary) {
             if (!(Number(coverage.features?.[required]) > 0)) fail(`${label} proof feature coverage is missing ${required}`);
         }
         if (!proof.biomeDisplay || proof.biomeDisplay.routeLegs !== proof.route?.length || proof.biomeDisplay.routeLegs < 7
-            || !Number.isFinite(Number(proof.biomeDisplay.maxBiomeIdentityDrawn)) || proof.biomeDisplay.maxBiomeIdentityDrawn < 0) {
-            fail(`${label} proof biome display probe is missing`);
+            || !(Number(proof.biomeDisplay.maxBiomeIdentityDrawn) > 0)
+            || !(Number(proof.biomeDisplay.zoomProbe?.biomeIdentityDrawn) > 0)
+            || !(Number(proof.biomeDisplay.zoomProbe?.effectiveZoom) > 0.22)) {
+            fail(`${label} proof biome display probe did not draw biome identity landmarks at district zoom`);
         }
         const reload = proof.reload || {};
         if (!String(reload.saveMessage || "").includes("Realm saved")) fail(`${label} proof save did not confirm the save`);
