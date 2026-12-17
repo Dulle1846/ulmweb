@@ -5,7 +5,13 @@ import { state } from "../core/state.js";
 // the richer passes. Keeping this in one place stops the renderer, terrain and
 // world layers from drifting into different definitions of "weak pan".
 export function isWeakPan() {
-    return state.mapPanning === true && isLowEndRenderProfile();
+    // Follow the backing store that is actually on screen. The low-end render
+    // setting (for example 70%) also raises the phone raster to full DPR 2
+    // when the camera rests; hiding the sharp DOM layer for that full-density
+    // moving view replaced textured ground with the blurry pan copy and broke
+    // the phone terrain/building lock. A reduced moving backing store keeps
+    // the cheap weak-pan path.
+    return state.mapPanning === true && (Number(state.renderScale) || 1) < 0.85;
 }
 
 // The shipped low-end presentation profile. A reduced backing scale (70% or
