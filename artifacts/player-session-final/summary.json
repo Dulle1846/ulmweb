@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "generatedAt": "2026-12-17T05:00:03.048Z",
   "measuredAppCommit": "b40704affaf2324396acd9a1f34769e3a7ac2840",
-  "evidenceCommit": "bd3062d47a858c78c28ff73f3aca034dd1311f5e",
+  "evidenceCommit": "82a6b325554136948cfd0a3e6944be34b871a519",
   "sameRuntime": true,
   "baseUrl": "local-source-server",
   "viewport": {
@@ -281,7 +281,7 @@
       "consoleErrors": []
     }
   ],
-  "auditRecordCommit": "bd3062d47a858c78c28ff73f3aca034dd1311f5e",
+  "auditRecordCommit": "82a6b325554136948cfd0a3e6944be34b871a519",
   "audit": {
     "generatedAt": "2026-12-16T17:51:01.888Z",
     "spec": {
@@ -289,11 +289,11 @@
       "implemented": 1886,
       "open": 0,
       "sections": 53,
-      "sourceHash": "3f185f1a5c708a65cba00b5e3659fa626741d88ef5e2892a69043aa3644a2221",
-      "evidenceCommit": "bd3062d47a858c78c28ff73f3aca034dd1311f5e",
+      "sourceHash": "add7a6698bb9e122d125783541dca1ac5fe0ebbf9d7ee0b775098406abb8d708",
+      "evidenceCommit": "82a6b325554136948cfd0a3e6944be34b871a519",
       "sourceState": "committed-tree",
       "result": "pass",
-      "generatedAt": "2026-12-17T04:14:41.626Z"
+      "generatedAt": "2026-12-17T05:20:52.834Z"
     },
     "evidenceGate": {
       "runs": 6,
@@ -393,7 +393,7 @@
       "maxFlatTexturelessShare": 0.2637051039697543,
       "maxDarkCutoutShare": 0.0006143032658075945,
       "maxFlatShareRise": 0.056566105709242864,
-      "maxDarkShareRise": 0.000004762040820213911,
+      "maxDarkShareRise": 4.762040820213911e-06,
       "allEdgePanConditionsTrue": true,
       "midPanStopsOk": true,
       "outsideCanvasEdgeCount": 9,
@@ -473,7 +473,7 @@
       "maxFlatTexturelessShare": 0.2627599243856333,
       "maxDarkCutoutShare": 0.0006158906127476658,
       "maxFlatShareRise": 0.056566105709242864,
-      "maxDarkShareRise": 0.000011496499252774777,
+      "maxDarkShareRise": 1.1496499252774777e-05,
       "allEdgePanConditionsTrue": true,
       "midPanStopsOk": true,
       "outsideCanvasEdgeCount": 9,
