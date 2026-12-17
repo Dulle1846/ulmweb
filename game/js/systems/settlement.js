@@ -59,11 +59,15 @@ function activeService(building, workforce = null) {
 }
 
 // Populate the same service coverage the first settlement tick publishes while
-// the realm is still behind the loading gate. The pass only reads the realm
-// and writes the derived city.services memo, so gameplay and saves are
-// unchanged.
+// the realm is still behind the loading gate. The pass warms route and
+// workforce caches, then restores the saved city.services memo so loading a
+// realm never changes the save it just read.
 export function warmSettlementCaches() {
-    return updateServices();
+    const hadServices = Boolean(state.city?.services && typeof state.city.services === "object");
+    const previousServices = hadServices ? { ...state.city.services } : null;
+    const summary = updateServices();
+    if (previousServices) state.city.services = previousServices;
+    return summary;
 }
 
 export function ensureSettlementState() {
