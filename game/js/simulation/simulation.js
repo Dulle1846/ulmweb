@@ -205,16 +205,17 @@ let annualFinishPending = null;
 let pendingDayPhase = 0;
 let pendingDayNewborn = null;
 let pendingSettlementNeeds = false;
-// Cursor for the sliced land pass; beginDailyLand() is its day owner.
+// Cursors for the sliced land and economy passes; beginDailyLand() owns the
+// reset for both so every day and save starts from the first step.
 let pendingDayLandStep = 0;
+let pendingDayEconomyStep = 0;
 let pendingTideFinalized = false;
 // The first tide route plan advances in bounded slices across frames so no
-// presented frame pays the whole path search. A maintenance frame has no
-// other simulation work, so a larger slice finishes the route in fewer
-// presented frames while each task stays far below the 50 ms long-task line.
-// Headless callers and saves use the synchronous path and still finish the
-// complete day before returning.
-const GOBLIN_TIDE_SLICE_MS = 8;
+// presented frame pays the whole path search. A 2.5 ms slice keeps the plan
+// under the low-end draw headroom instead of spending 8 ms beside the world
+// paint and missing the next vsync. Headless callers and saves use the
+// synchronous path and still finish the complete day before returning.
+const GOBLIN_TIDE_SLICE_MS = 2.5;
 
 export function setAnnualMaintenanceSlicing(enabled) {
     annualSlicingEnabled = enabled === true;
@@ -348,8 +349,9 @@ export function advanceAnnualMaintenance() {
             return false;
         }
         if (pendingDayPhase === 6) {
+            if (!advanceDailyEconomy(dailyEconomySliceMs)) return false;
+            pendingDayEconomyStep = 0;
             pendingDayPhase = 7;
-            finishDailyEconomy();
             return false;
         }
         if (pendingDayPhase === 7) {
@@ -411,11 +413,12 @@ export function finishAnnualMaintenanceForSave() {
     return true;
 }
 
-// Single owner for the per-day land cursor: every new day starts its land pass
-// at the first step, so a pass that was finished synchronously by a save cannot
-// leak its cursor into the next day.
+// Single owner for the per-day cursors: every new day starts its land and
+// economy passes at the first step, so a pass that was finished synchronously
+// by a save cannot leak its cursor into the next day.
 function beginDailyLand() {
     pendingDayLandStep = 0;
+    pendingDayEconomyStep = 0;
 }
 
 function finishSimulationTick(newborn, splitDaily = false) {
@@ -522,9 +525,9 @@ const DAILY_LAND_STEPS = [
     budgetMs => advanceForestFaunaSlice(budgetMs),
     () => { updateForestPannage(); },
 ];
-// Five milliseconds is about a third of the 16.7 ms frame once world drawing is
-// paid. Tests can lower it to force every step onto its own frame.
-let dailyLandSliceMs = 5;
+// Three milliseconds leaves room for the world draw and the browser paint inside
+// the 16.7 ms frame. Tests can lower it to force every step onto its own frame.
+let dailyLandSliceMs = 3;
 
 // Test-only probes: the cursor is deliberately not part of the save schema, so
 // the save/resume paths need a way to be driven from a known point.
@@ -532,7 +535,7 @@ export function setDailyLandSliceMsForTest(value) {
     const ms = Number(value);
     // Zero would mean "no budget" and quietly disable the bound; keep the
     // production default instead.
-    dailyLandSliceMs = Number.isFinite(ms) && ms > 0 ? ms : 5;
+    dailyLandSliceMs = Number.isFinite(ms) && ms > 0 ? ms : 3;
 }
 
 export function dailyLandProgressForTest() {
@@ -563,25 +566,53 @@ function finishDailyLand() {
     advanceDailyLand(0);
 }
 
+// The economy pass keeps the exact original call order, but in the presented
+// loop it may stop between bounded groups once its frame slice is spent. A day
+// whose production and haul assignment were stacking into one frame now pays
+// them on adjacent frames; headless callers and saves still run every step in
+// one call, so state, random draws and save bytes are unchanged.
+const DAILY_ECONOMY_STEPS = [
+    () => { updateBuildingIncome(); },
+    () => {
+        // Regional forest workshops run at their own bounded cadence. The call
+        // is a tick guard on every other day and at most eight batches per
+        // pass, so it never competes with the ordinary producer settlement.
+        updateForestIndustry();
+        // Forest culture is a season guard plus one bounded annual pass. It
+        // does no per-tile work on an ordinary day and never consumes the
+        // shared RNG.
+        updateForestCulture();
+        updateForestGuild();
+        updateGrandConsumers();
+        updateCraftProduction(annualSlicingEnabled ? { supply: 5, craft: 1 } : 0);
+    },
+    () => { updateLogistics(); },
+    () => {
+        updateConstruction();
+        updateVillagers();
+        updateMilitary();
+        updateCampaignProgress();
+        updateCombat();
+        updateExpeditions();
+    }
+];
+// A short slice isolates production from haul assignment without adding a
+// frame on light days, where the whole pass is cheaper than the budget.
+let dailyEconomySliceMs = 2.5;
+
+function advanceDailyEconomy(budgetMs = 0) {
+    const started = budgetMs > 0 ? performance.now() : 0;
+    while (pendingDayEconomyStep < DAILY_ECONOMY_STEPS.length) {
+        DAILY_ECONOMY_STEPS[pendingDayEconomyStep]();
+        pendingDayEconomyStep += 1;
+        if (budgetMs > 0 && performance.now() - started >= budgetMs) break;
+    }
+    return pendingDayEconomyStep >= DAILY_ECONOMY_STEPS.length;
+}
+
 function finishDailyEconomy() {
-    updateBuildingIncome();
-    // Regional forest workshops run at their own bounded cadence. The call is
-    // a tick guard on every other day and at most eight batches per pass, so it
-    // never competes with the ordinary producer settlement.
-    updateForestIndustry();
-    // Forest culture is a season guard plus one bounded annual pass. It does no
-    // per-tile work on an ordinary day and never consumes the shared RNG.
-    updateForestCulture();
-    updateForestGuild();
-    updateGrandConsumers();
-    updateCraftProduction(annualSlicingEnabled ? { supply: 5, craft: 1 } : 0);
-    updateLogistics();
-    updateConstruction();
-    updateVillagers();
-    updateMilitary();
-    updateCampaignProgress();
-    updateCombat();
-    updateExpeditions();
+    advanceDailyEconomy(0);
+    pendingDayEconomyStep = 0;
 }
 
 // The realm phase is split at the health seam. Every system keeps its exact

@@ -313,7 +313,7 @@ jobs:
 
   coldstart:
     name: Swamp cold-start comparison
-    needs: [low-end-performance, browser-e2e, live-proofs, optical, forester, terrain, climate-reference, forest-reference, endurance-20y]
+    needs: [low-end-performance, browser-e2e, terrain-water-proof, live-proofs, optical, forester, terrain, climate-reference, forest-reference, endurance-20y]
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     # The cold-start contract is a wall-clock comparison on one shared runner.
