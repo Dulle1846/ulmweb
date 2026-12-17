@@ -360,9 +360,22 @@ function paintGapStrips(ctx, zoom, cam, canvas, rect, renderScale) {
         ctx.rect(innerX, innerY, innerRight - innerX, innerBottom - innerY);
         ctx.clip("evenodd");
     }
+    const gapProbe = state.performanceProbe?.breakdown ? {} : null;
+    if (gapProbe) state.lastGapPhases = gapProbe;
+    let gapMark = gapProbe ? performance.now() : 0;
+    const gapPhase = name => {
+        if (!gapProbe) return;
+        const now = performance.now();
+        gapProbe[name] = Math.round((now - gapMark) * 10) / 10;
+        gapMark = now;
+    };
+    gapPhase("setup");
     drawBakedGround(ctx, zoom, cam, canvas, "low");
+    gapPhase("baked");
     drawPaperTooth(ctx);
+    gapPhase("paper");
     drawFogOfWar(ctx, zoom, cam, canvas, "low");
+    gapPhase("fog");
     // A bare baked-colour strip read as a flat pale floor block beside the
     // sharp canopy layer. Dress every exposed strip with the same world-anchored
     // closed-wood preview, clipped to the strips and built from one viewport
@@ -401,6 +414,7 @@ function paintGapStrips(ctx, zoom, cam, canvas, rect, renderScale) {
             bounds: padded, gapPreview: true, clipRects: strips,
         });
     }
+    gapPhase("decor");
     // The atlas sheet is a DOM layer below this canvas. Cover the opaque
     // exposed strip with the same world-aligned plate crop, or the strip
     // reads as a dark cut-out beside the parchment atlas.
@@ -418,6 +432,7 @@ function paintGapStrips(ctx, zoom, cam, canvas, rect, renderScale) {
             ctx.restore();
         }
     }
+    gapPhase("finish");
     ctx.restore();
 }
 
@@ -2936,11 +2951,22 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
             // every other tile avoids the per-tile ecosystem stack that made a
             // single exposed strip a long task on the low-end profile.
             if (options.gapPreview === true && !massAnchor) continue;
+            // The transient strip preview samples every third grove anchor on
+            // each axis. Its canopy blobs span the wider gap, so the wood still
+            // reads as one mass while the dense low-end forest costs a ninth of
+            // the noise samples and fills.
+            if (options.gapPreview === true) {
+                const gi = (x - massGridX) / massStep;
+                const gj = (y - massGridY) / massStep;
+                if (gi % 3 !== 0 || gj % 3 !== 0) continue;
+            }
             if (options.gapPreview === true && options.clipRects?.length) {
                 // A grove's crowns stay within two cluster steps of its anchor.
                 // Skip anchors far from every exposed strip before sampling.
                 const ax = x * cellPx - cam.x, ay = y * cellPx - cam.y;
-                const reach = massStep * cellPx * 2;
+                const reach = options.gapPreview === true
+                    ? massStep * 3 * cellPx * 1.20
+                    : massStep * cellPx * 2;
                 let touches = false;
                 for (const [x0, y0, x1, y1] of options.clipRects) {
                     if (ax + reach > x0 && ax - reach < x1
@@ -3033,51 +3059,46 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                     }
                     continue;
                 }
-                const gapStand = forestStandAt(x + 0.5, y + 0.5, {
-                    seed: Number(state.worldSeed) || 1, moisture: m, temperature: temp,
-                    height: h, climate: climateKey, forests, rockLine: 0.84,
-                });
-                if (!gapStand) continue;
-                const count = treeClusterCount({
-                    zoom,
-                    copies: forestTreeCopies(gapStand),
-                    canopy: gapStand.canopy,
-                    clearing: gapStand.clearing,
-                    disturbance: gapStand.disturbance || null,
-                    roll: treeClusterRoll(massSeed, 3),
-                    cellTiles: massStep,
-                    lod: "mass",
-                });
-                if (count <= 0) continue;
-                // A strip preview is seen for a few moving frames; four crowns
-                // per grove carry the wood silhouette without the full grove's
-                // path cost under 4x CPU throttling.
-                const previewCount = Math.min(4, count);
-                drawForestGrove({
-                    ctx,
-                    stand: gapStand,
-                    clusterSeed: massSeed,
-                    clusterStep: massStep,
-                    cellPx,
-                    zoom,
-                    clusterLod: "mass",
-                    centerX: (x + massStep * (0.15 + treeClusterRoll(massSeed, 0) * 0.70)) * cellPx - cam.x,
-                    centerY: (y + massStep * (0.15 + treeClusterRoll(massSeed, 1) * 0.70)) * cellPx - cam.y,
-                    count: previewCount,
-                    spread: gapStand.tropical ? 0.68 : gapStand.conifer ? 0.48 : 0.62,
-                    temp,
-                    moisture: m,
-                    dayOfYear,
-                    climateKey,
-                    climate,
-                    sun,
-                    shoreDir: null,
-                    camX: cam.x,
-                    camY: cam.y,
-                    light: treeLight,
-                    clipRects: options.gapPreview === true ? options.clipRects || null : null,
-                    preview: options.gapPreview === true,
-                });
+                // Paint a coarse canopy mass straight from the sampled biome
+                // palette. The full stand/ecosystem query per anchor was the
+                // largest remaining pan slow frame on the 4x profile; the
+                // settled sliced rebuild restores the authored canopy.
+                const gapStep = massStep * 3;
+                const definition = FOREST_SPECIES[
+                    temp < 0.38 ? "spruce"
+                        : temp < 0.47 || (h > 0.6 && s2 > 0.4) ? "pine"
+                            : m > 0.72 ? (s2 > 0.5 ? "alder" : "willow")
+                                : s2 > 0.78 ? "birch"
+                                    : s2 > 0.52 ? "beech"
+                                        : s2 > 0.35 ? "oak" : "maple"
+                ] || FOREST_SPECIES.oak;
+                const turn = climate.foliageTurn || 0;
+                const crown = turn > 0.5 ? definition.autumn[0] : definition.summer[0];
+                const light = turn > 0.5 ? definition.autumn[1] : definition.summer[1];
+                const centerX = (x + gapStep * 0.5) * cellPx - cam.x;
+                const centerY = (y + gapStep * 0.5) * cellPx - cam.y;
+                const radius = cellPx * gapStep * 0.62 * (0.86 + treeClusterRoll(massSeed, 2) * 0.28);
+                state.terrainTreeDraws = (Number(state.terrainTreeDraws) || 0) + 1;
+                ctx.save();
+                ctx.globalAlpha = 0.86;
+                ctx.fillStyle = crown;
+                ctx.beginPath();
+                if (definition.conifer) {
+                    ctx.moveTo(centerX, centerY - radius * 1.05);
+                    ctx.lineTo(centerX - radius * 0.82, centerY + radius * 0.48);
+                    ctx.lineTo(centerX + radius * 0.82, centerY + radius * 0.48);
+                } else {
+                    ctx.ellipse(centerX, centerY, radius * 0.98, radius * 0.72, 0, 0, Math.PI * 2);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.globalAlpha = 0.45;
+                ctx.fillStyle = light;
+                ctx.beginPath();
+                ctx.ellipse(centerX - radius * 0.18, centerY - radius * 0.16,
+                    radius * 0.46, radius * 0.3, -0.3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
                 continue;
             }
 

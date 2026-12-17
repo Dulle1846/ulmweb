@@ -17,6 +17,7 @@ import { buildingShadowFor, entityShadowFor, shadowFillStyle } from './daylight.
 import { seasonPhase } from '../../world/season.js';
 import { appearanceForEntity, appearanceColors } from '../../systems/appearance.js';
 import { TABLETOP, tabletopEnabled } from './tabletop-palette.js';
+import { isLowEndPan } from '../weak-pan.js';
 
 // A resident's palette is pure for one appearance record. The renderer asks
 // for it on every frame for each visible person; cache the normalized record
@@ -453,6 +454,24 @@ function drawBuildingZone(ctx, e, sx, sy, cellPx) {
     const left = centerX - width / 2;
     const top = centerY - height / 2;
     const color = BUILDING_ROOF_COLOR[e.type] || "#8b8172";
+
+    if (isLowEndPan()) {
+        // Moving the map is a navigation pass: one flat parcel and one roof
+        // block keep every building anchored to its tile without paying for
+        // shadows, tile courses, labels and clips on each pan frame. The
+        // settled frame restores the full district plan.
+        ctx.save();
+        const inset = Math.max(1.4, cellPx * 0.07);
+        ctx.fillStyle = TABLETOP.paper;
+        ctx.fillRect(left, top, width, height);
+        ctx.fillStyle = color;
+        ctx.fillRect(left + inset, top + inset, Math.max(0, width - inset * 2), Math.max(0, height - inset * 2));
+        ctx.strokeStyle = TABLETOP.inkSoft;
+        ctx.lineWidth = Math.max(1, Math.min(2.2, cellPx * 0.045));
+        ctx.strokeRect(left + 0.5, top + 0.5, Math.max(0, width - 1), Math.max(0, height - 1));
+        ctx.restore();
+        return;
+    }
 
     ctx.save();
     // District footprints use the same solar direction as rooftop buildings.

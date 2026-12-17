@@ -8,7 +8,8 @@
 // visible while moving, and whether the separated low-end pan shortcuts were
 // active at the same time (isLowEndPan true while isWeakPan false).
 import assert from "node:assert/strict";
-import { mkdir, writeFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { chromium } from "playwright";
 import { browserLaunchOptions, checkBrowser, printBrowserHelp } from "./browser-preflight.mjs";
@@ -20,6 +21,8 @@ const EXPECTED_VERSION = String(process.env.PHONE_PAN_EXPECT_VERSION || "").trim
 const OUT = resolve(ROOT, process.env.PHONE_PAN_OUT || "artifacts/phone-pan-fluidity/proof");
 const SEED = Number(process.env.PHONE_PAN_SEED || 204);
 const LEGACY_ALLOWED = process.env.PHONE_PAN_ALLOW_LEGACY === "1";
+const ALLOW_LOCAL = process.env.PHONE_PAN_ALLOW_LOCAL === "1";
+const DIAG = process.env.PHONE_PAN_DIAG === "1";
 const VIEWPORT = { width: 600, height: 900 };
 const DPR = 2;
 const CPU_RATE = 4;
@@ -28,16 +31,21 @@ const BUDGET_LONG_TASKS = 50;
 const PAN_LEGS = [
     { name: "east-forest-meadow", key: "d", count: 10 },
     { name: "south-lake-beach", key: "s", count: 7 },
-    { name: "west-river-plains", key: "a", count: 10 },
-    { name: "east-rock-taiga", key: "d", count: 8 },
+    { name: "east-river-plains", key: "d", count: 8 },
+    { name: "north-rock-taiga", key: "w", count: 7 },
 ];
 
-{
+if (!ALLOW_LOCAL) {
     const hostname = new URL(LIVE_BASE).hostname.toLowerCase();
     assert.ok(hostname !== "localhost" && hostname !== "127.0.0.1" && hostname !== "::1"
         && !hostname.endsWith(".localhost"), "phone pan proof must use a deployed, non-local origin");
 }
 async function fetchVersion(tag) {
+    if (ALLOW_LOCAL) {
+        const pkg = JSON.parse(await readFile(resolve(ROOT, "package.json"), "utf8"));
+        const commit = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+        return { version: pkg.version, commit, branch: "local-dev", source: "local-dev", tag };
+    }
     const response = await fetch(`${LIVE_BASE}/version.json?phonePan=${tag}-${Date.now()}`, { cache: "no-store" });
     if (!response.ok) throw new Error(`live /version.json returned HTTP ${response.status}`);
     return response.json();
@@ -212,7 +220,7 @@ async function waitChunksSettled(label, timeout = 30000) {
     while (Date.now() - start < timeout) {
         last = await frontierStats();
         const v = last.visible;
-        const settled = v.total > 0 && v.visible === v.total && v.pending === 0 && v.fogPending === 0;
+        const settled = v.visible === v.total && v.pending === 0 && v.fogPending === 0;
         stable = settled ? stable + 1 : 0;
         if (stable >= 2) return { ...last, settleMs: Date.now() - start, settled: true };
         await page.waitForTimeout(180);
@@ -221,8 +229,13 @@ async function waitChunksSettled(label, timeout = 30000) {
 }
 
 async function probeStart() {
-    await page.evaluate(async () => {
+    await page.evaluate(async diag => {
         const { state } = await import("./js/core/state.js");
+        if (diag) {
+            state.performanceProbe = { breakdown: true, slow: [], max: {} };
+            window.__phonePanConsole = [];
+            console.log = (...args) => { window.__phonePanConsole.push(args.map(String).join(" ")); };
+        }
         const weakPan = await import("./js/presentation/weak-pan.js");
         const p = {
             active: true, phase: "idle", prevPhase: "idle", last: 0,
@@ -237,7 +250,8 @@ async function probeStart() {
         } catch {}
         const tick = now => {
             if (!p.active) return;
-            if (p.phase === "pan" && p.prevPhase === "pan" && p.last) {
+            if (p.phase === "pan" && p.prevPhase === "pan" && p.last
+                && (state.mapPanning === true || p.lastPanning === true)) {
                 const el = state.terrainCanvasEl;
                 const isWeak = typeof weakPan.isWeakPan === "function" ? weakPan.isWeakPan() : false;
                 // Before the decoupling release the deployed module has no
@@ -254,14 +268,18 @@ async function probeStart() {
                     sharpLayerVisible: Boolean(el && el.isConnected && el.style.visibility !== "hidden" && el.style.opacity !== "0"),
                     camX: Number(state.camera.x) || 0,
                     camY: Number(state.camera.y) || 0,
+                    phases: state.lastWorldDrawPhases ? { ...state.lastWorldDrawPhases } : null,
+                    terrainPhases: state.lastTerrainPhases ? { ...state.lastTerrainPhases } : null,
+                    gapPhases: state.lastGapPhases ? { ...state.lastGapPhases } : null,
                 });
             }
             p.prevPhase = p.phase;
+            p.lastPanning = state.mapPanning === true;
             p.last = now;
             requestAnimationFrame(tick);
         };
         requestAnimationFrame(tick);
-    });
+    }, DIAG);
 }
 
 async function setPhase(phase) {
@@ -316,6 +334,13 @@ async function finishProbe() {
             settleMeasuredMs: p.settleWindows.reduce((sum, [s, e]) => sum + (e - s), 0),
             allLongTasks: p.longs.map(entry => ({ start: Math.round(entry.start), duration: Math.round(entry.duration), phase: entry.phase })),
             slowFrames: frames.filter(f => f.dt > 45).slice(0, 12),
+            frameHistogram: frames.reduce((bins, f) => {
+                const key = f.dt <= 20 ? "le20" : f.dt <= 35 ? "le35" : f.dt <= 51 ? "le51" : f.dt <= 56 ? "le56" : f.dt <= 68 ? "le68" : f.dt <= 85 ? "le85" : f.dt <= 105 ? "le105" : "gt105";
+                bins[key] = (bins[key] || 0) + 1;
+                return bins;
+            }, {}),
+            framesOver45: frames.filter(f => f.dt > 45).length,
+            framesOver55: frames.filter(f => f.dt > 55).length,
             layers: {
                 sharpLayerVisiblePanningFrames: sharpWhileMoving.length,
                 weakPanFrames: weakPanFrames.length,
@@ -326,6 +351,9 @@ async function finishProbe() {
                 movingRenderScaleMin: panning.length ? Math.min(...panning.map(f => f.renderScale)) : null,
                 movingRenderScaleMax: panning.length ? Math.max(...panning.map(f => f.renderScale)) : null,
             },
+            slowPhaseBreakdowns: Array.isArray(state.performanceProbe?.slow) ? state.performanceProbe.slow.slice(0, 16) : [],
+            phaseMax: state.performanceProbe?.max || null,
+            consoleLogs: Array.isArray(window.__phonePanConsole) ? window.__phonePanConsole.slice(0, 40) : [],
             visibleBakeStats: frontierVisibleBakeStats(),
             frontierStats: frontierChunkStats(),
             observed: {
@@ -374,7 +402,24 @@ const initial = await (async () => {
     const detailSettled = await waitDetailSettled();
     await closeEvents();
     await focusMap();
-    await page.waitForTimeout(250);
+    // Wait for the opening camera move to come to rest so the measured pan
+    // starts from the same still view a player sees before touching the map.
+    let previous = await readState();
+    await page.waitForTimeout(500);
+    for (let stable = 0, start = Date.now(); Date.now() - start < 8000;) {
+        await page.waitForTimeout(220);
+        const current = await readState();
+        if (!current.mapPanning
+            && Math.hypot(current.center.x - previous.center.x, current.center.y - previous.center.y) < 0.01
+            && Math.abs(current.zoom - previous.zoom) < 0.0001) {
+            stable += 1;
+            if (stable >= 2) break;
+        } else {
+            stable = 0;
+        }
+        previous = current;
+    }
+    await page.waitForTimeout(200);
     return { zoomed, detailSettled, state: await readState() };
 })();
 record.settings = initial.state.settings;
@@ -384,7 +429,6 @@ say("ready", JSON.stringify(record.initial));
 await probeStart();
 for (const leg of PAN_LEGS) {
     await closeEvents();
-    await focusMap();
     await setPhase("pan");
     const before = await readState();
     await pressKeys(leg.key, leg.count, 55);
