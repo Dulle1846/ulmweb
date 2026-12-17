@@ -21,6 +21,17 @@ async function settleLayout(page){
         await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     });
 }
+// A mobile metric override can update fixed positioning before viewport units
+// and the canvas box catch up on a busy host. Poll for the settled geometry,
+// then let the caller keep its strict non-overlap assertion.
+async function waitForShortPhonePicker(page){
+    await page.waitForFunction(()=>{
+        const panel=document.querySelector("#workshop-panel")?.getBoundingClientRect();
+        const canvas=document.querySelector("#canvas")?.getBoundingClientRect();
+        return !!panel&&!!canvas&&panel.top>=canvas.bottom-1;
+    },null,{timeout:2500}).catch(()=>{});
+    await settleLayout(page);
+}
 
 // Capture the active campaign, not just the counters used by older smoke tests.
 // Raw canvases and transient animation queues are omitted, but persistent world
@@ -1671,7 +1682,7 @@ try{
     console.log("phone 390x844 picker proof:",JSON.stringify(phonePicker));
     await phoneClient.send("Emulation.setDeviceMetricsOverride",{width:390,height:640,deviceScaleFactor:1,mobile:true,screenWidth:390,screenHeight:640});
     await page.evaluate(()=>scrollTo(0,0));
-    await settleLayout(page);
+    await waitForShortPhonePicker(page);
     const shortPhonePicker=await page.evaluate(()=>{
         const panel=document.querySelector("#workshop-panel").getBoundingClientRect();
         const canvas=document.querySelector("#canvas"),rect=canvas.getBoundingClientRect();
@@ -1688,7 +1699,7 @@ try{
     console.log("phone 390x640 picker proof:",JSON.stringify(shortPhonePicker));
     await phoneClient.send("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true,screenWidth:390,screenHeight:844});
     await page.evaluate(()=>scrollTo(0,0));
-    await settleLayout(page);
+    await waitForShortPhonePicker(page);
     const emptyMapPoint=await page.evaluate(async()=>{
         const {state}=await import("./js/core/state.js");
         const {buildingAtTile}=await import("./js/presentation/build-mode.js");

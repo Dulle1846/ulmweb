@@ -79,6 +79,8 @@ jobs:
       - name: Run local browser end-to-end test
         id: browser-e2e
         working-directory: game
+        # The phone layout proof polls for the short-phone sheet to settle after
+        # the CDP metric override; all overlap and tap-target assertions stay strict.
         timeout-minutes: 50
         env:
           # Frontier bakes can take several seconds each on a contended shared

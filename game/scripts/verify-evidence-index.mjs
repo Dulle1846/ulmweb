@@ -367,7 +367,7 @@ function validateCaptureMatchesHead(commit) {
         /^game\/scripts\/(verify-evidence-index|assert-production-head|verify-forester-stewardship-reports)\.mjs$/,
         /^game\/tests\/release\/evidence-index\.test\.js$/,
         /^game\/tests\/ci\/(production-head-guard|workflow-concurrency)\.test\.js$/,
-        /^game\/tests\/browser\/(forester-stewardship-longrun|frame-ledger-rows|ground-study-performance|jungle-proof|low-end-performance|mountain-live-proof|optical-quality|swamp-live-proof)\.mjs$/,
+        /^game\/tests\/browser\/(e2e|forester-stewardship-longrun|frame-ledger-rows|ground-study-performance|jungle-proof|low-end-performance|mountain-live-proof|optical-quality|swamp-live-proof)\.mjs$/,
         /^\.github\/workflows\/(deploy-github-pages|deploy-kings-cards-after-tests|game-browser-e2e|game-endurance-nightly)\.yml$/,
     ];
     for (const file of changed) {
