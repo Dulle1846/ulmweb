@@ -22,6 +22,17 @@ export function isLowEndPan() {
     return state.mapPanning === true && isLowEndRenderProfile();
 }
 
+// A reduced-density live frame is still a movement or settle frame on the
+// low-end preset: zoom steps, panel opens and the frames between pan-end and
+// the promoted rest raster draw from the same low-resolution backing. Building
+// detail reduction follows that raster instead of the pan flag so a zoom or
+// panel frame does not pay full district-art cost at 4x CPU. Settled reading
+// frames (restSharp) keep the full district plan and the sharp proofs are
+// captured there.
+export function isLowEndThriftView() {
+    return isLowEndRenderProfile() && state.restSharp !== true;
+}
+
 // The shipped low-end presentation profile. A reduced backing scale (70% or
 // less) or the player's Performance mode opts out of full-screen atmosphere
 // passes that force a software compositor to blend the whole frame.

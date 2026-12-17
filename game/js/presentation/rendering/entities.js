@@ -17,7 +17,7 @@ import { buildingShadowFor, entityShadowFor, shadowFillStyle } from './daylight.
 import { seasonPhase } from '../../world/season.js';
 import { appearanceForEntity, appearanceColors } from '../../systems/appearance.js';
 import { TABLETOP, tabletopEnabled } from './tabletop-palette.js';
-import { isLowEndPan } from '../weak-pan.js';
+import { isLowEndPan, isLowEndThriftView } from '../weak-pan.js';
 
 // A resident's palette is pure for one appearance record. The renderer asks
 // for it on every frame for each visible person; cache the normalized record
@@ -104,6 +104,20 @@ export function entityLodBoundariesForTest() {
 // scale so both halves of a handoff agree about the pivot. Building tier 1 has
 // no building art (the terrain carries settlements at landscape zoom), which
 // makes the 1→2 handoff a fade-in of the district bars rather than a pop.
+function drawThriftToken(ctx, e, sx, sy, cellPx, color) {
+    const scale = cellPx / CELL;
+    const px = sx + cellPx / 2;
+    const py = sy + cellPx / 2;
+    const radius = Math.max(1.6, 2.8 * scale);
+    ctx.beginPath();
+    ctx.arc(px, py, radius, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.lineWidth = Math.max(0.7, radius * 0.45);
+    ctx.strokeStyle = "rgba(24, 20, 15, 0.85)";
+    ctx.stroke();
+}
+
 function drawEntityTier(ctx, e, tier, tick, cellPx, sx, sy, alpha, scale, options = null) {
     if (!(alpha > 0.002)) return false;
     // The steady state adds no save/restore pair: only a blended tier pays the
@@ -119,13 +133,29 @@ function drawEntityTier(ctx, e, tier, tick, cellPx, sx, sy, alpha, scale, option
         ctx.translate(-cx, -cy);
     }
 
+    // A live low-end settle frame draws from the reduced backing. Buildings
+    // collapse to flat parcels and residents to role tokens, so a zoom step or
+    // a panel frame does not sprite-cache or rasterise every emoji badge.
+    // Panning keeps its authored building pass and rest-sharp frames restore
+    // the full district and people art.
+    const thrift = state.mapPanning !== true && isLowEndThriftView();
     let painted = false;
     if (tier === 1) {
-        if (e.isFriendly()) { drawPersonMiniature(ctx, e, sx, sy, cellPx); painted = true; }
-        else if (e.isEnemy()) { drawPersonMiniature(ctx, e, sx, sy, cellPx, "#b84a43"); painted = true; }
-        else if (e.type === TYPE.DEER) { drawPersonMiniature(ctx, e, sx, sy, cellPx, "#a8865a"); painted = true; }
+        if (e.isFriendly()) {
+            if (thrift) drawThriftToken(ctx, e, sx, sy, cellPx, ROLE_COLORS[e.type] || "#7a8f75");
+            else drawPersonMiniature(ctx, e, sx, sy, cellPx);
+            painted = true;
+        } else if (e.isEnemy()) {
+            if (thrift) drawThriftToken(ctx, e, sx, sy, cellPx, "#b84a43");
+            else drawPersonMiniature(ctx, e, sx, sy, cellPx, "#b84a43");
+            painted = true;
+        } else if (e.type === TYPE.DEER) {
+            if (thrift) drawThriftToken(ctx, e, sx, sy, cellPx, "#a8865a");
+            else drawPersonMiniature(ctx, e, sx, sy, cellPx, "#a8865a");
+            painted = true;
+        }
     } else if (e.isBuilding()) {
-        if (tier === 2) {
+        if (tier === 2 || thrift) {
             drawBuildingZone(ctx, e, sx, sy, cellPx);
             painted = true;
         } else {
@@ -136,14 +166,17 @@ function drawEntityTier(ctx, e, tier, tick, cellPx, sx, sy, alpha, scale, option
             painted = true;
         }
     } else if (e.isFriendly()) {
-        if (tier === 2) drawPersonRoleIcon(ctx, e, sx, sy, cellPx);
+        if (thrift) drawThriftToken(ctx, e, sx, sy, cellPx, ROLE_COLORS[e.type] || "#7a8f75");
+        else if (tier === 2) drawPersonRoleIcon(ctx, e, sx, sy, cellPx);
         else drawPersonIcon(ctx, e, sx, sy, cellPx, tick, tier >= 4);
         painted = true;
     } else if (e.isEnemy()) {
-        drawEnemyIcon(ctx, e, sx, sy, cellPx, tick);
+        if (thrift) drawThriftToken(ctx, e, sx, sy, cellPx, "#b84a43");
+        else drawEnemyIcon(ctx, e, sx, sy, cellPx, tick);
         painted = true;
     } else if (e.type === TYPE.DEER) {
-        drawPersonDot(ctx, e, sx, sy, cellPx, "#a8865a");
+        if (thrift) drawThriftToken(ctx, e, sx, sy, cellPx, "#a8865a");
+        else drawPersonDot(ctx, e, sx, sy, cellPx, "#a8865a");
         painted = true;
     }
     if (wrapped) ctx.restore();
@@ -455,12 +488,11 @@ function drawBuildingZone(ctx, e, sx, sy, cellPx) {
     const top = centerY - height / 2;
     const color = BUILDING_ROOF_COLOR[e.type] || "#8b8172";
 
-    if (isLowEndPan()) {
-        // Moving the map is a navigation pass: one flat parcel and one roof
-        // block keep every building anchored to its tile without paying for
-        // shadows, tile courses, labels and clips on each pan frame. The
-        // settled frame restores the full district plan.
-        ctx.save();
+    if (isLowEndPan() || isLowEndThriftView()) {
+        // A reduced-density low-end frame is navigation or settle: one flat
+        // parcel and one roof block keep every building anchored to its tile
+        // without paying for shadows, tile courses, labels and clips. The
+        // promoted rest frame restores the full district plan.
         const inset = Math.max(1.4, cellPx * 0.07);
         ctx.fillStyle = TABLETOP.paper;
         ctx.fillRect(left, top, width, height);
@@ -469,7 +501,6 @@ function drawBuildingZone(ctx, e, sx, sy, cellPx) {
         ctx.strokeStyle = TABLETOP.inkSoft;
         ctx.lineWidth = Math.max(1, Math.min(2.2, cellPx * 0.045));
         ctx.strokeRect(left + 0.5, top + 0.5, Math.max(0, width - 1), Math.max(0, height - 1));
-        ctx.restore();
         return;
     }
 
