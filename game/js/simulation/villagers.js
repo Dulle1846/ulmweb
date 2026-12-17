@@ -336,8 +336,24 @@ const movementUnits=[];
 const movementEnemies=[];
 const enemyBuckets=new Map();
 const residentBuckets=new Map();
+const bucketPool=[];
 const movementAvoid={x:0,y:0};
 const BUCKET_STRIDE=4096;
+// Reuse the same version string across every resident and movement substep.
+// Rebuilding it per unit was two short strings per moving resident per call.
+let movementPathVersion="";
+let movementPathCollision=-1;
+let movementPathRoads=-1;
+function refreshMovementPathVersion(){
+    const collision=state.buildingCollisionVersion||0;
+    const roads=state.roads?.revision||0;
+    if(collision!==movementPathCollision||roads!==movementPathRoads){
+        movementPathCollision=collision;
+        movementPathRoads=roads;
+        movementPathVersion=collision+":"+roads;
+    }
+    return movementPathVersion;
+}
 // Warm the path search while the start overlay is still covering the realm.
 // A* and its route cache are pure reads of the generated world; warming the
 // common resident routes removes the first cold searches from gameplay.
@@ -367,6 +383,7 @@ export function updateFriendlyMovement(deltaSeconds) {
     if (state.isPaused || state.gameOver) return;
     if (deltaSeconds <= 0 || deltaSeconds > 0.2) return;
     pathSearchesLeft=1;
+    refreshMovementPathVersion();
     rebuildBlockedBuildingTiles();
     const units=movementUnits,enemies=movementEnemies;
     units.length=0;enemies.length=0;
@@ -380,25 +397,35 @@ export function updateFriendlyMovement(deltaSeconds) {
     const buckets = enemies.length ? enemyBuckets : null;
     const bucketSize = FLEE_DISTANCE;
     if (buckets) {
+        for (const local of buckets.values()) bucketPool.push(local);
         buckets.clear();
         for (const enemy of enemies) {
             const key = Math.floor(enemy.x / bucketSize) * BUCKET_STRIDE + Math.floor(enemy.y / bucketSize);
-            const local = buckets.get(key);
-            if (local) local.push(enemy);
-            else buckets.set(key, [enemy]);
+            let local = buckets.get(key);
+            if (!local) {
+                local = bucketPool.pop() || [];
+                local.length = 0;
+                buckets.set(key, local);
+            }
+            local.push(enemy);
         }
     }
 
     // Residents need personal space even when their route targets coincide.
     // A tiny spatial hash keeps this local instead of comparing every pair.
     const unitBuckets = residentBuckets;
+    for (const local of unitBuckets.values()) bucketPool.push(local);
     unitBuckets.clear();
     const unitBucketSize = 1.7;
     for (const unit of units) {
         const key = Math.floor(unit.x / unitBucketSize) * BUCKET_STRIDE + Math.floor(unit.y / unitBucketSize);
-        const local = unitBuckets.get(key);
-        if (local) local.push(unit);
-        else unitBuckets.set(key, [unit]);
+        let local = unitBuckets.get(key);
+        if (!local) {
+            local = bucketPool.pop() || [];
+            local.length = 0;
+            unitBuckets.set(key, local);
+        }
+        local.push(unit);
     }
 
     units.forEach(unit => {
@@ -430,7 +457,8 @@ function findThreat(unit, buckets, bucketSize) {
     const maxY = Math.floor((unit.y + FLEE_DISTANCE) / bucketSize);
     for (let bx = minX; bx <= maxX; bx++) {
         for (let by = minY; by <= maxY; by++) {
-            const local = buckets.get(bx * BUCKET_STRIDE + by) || [];
+            const local = buckets.get(bx * BUCKET_STRIDE + by);
+            if (!local) continue;
             for (const enemy of local) {
                 const d = Math.hypot(unit.x - enemy.x, unit.y - enemy.y);
                 if (d < closestDist) { closestDist = d; closest = enemy; }
@@ -538,7 +566,7 @@ function moveToward(unit, dt, avoid = { x: 0, y: 0 }) {
     }
 
     const targetTileX=Math.floor(unit.targetX),targetTileY=Math.floor(unit.targetY);
-    if(unit.path&&(unit.pathTargetX!==targetTileX||unit.pathTargetY!==targetTileY||unit.pathVersion!==((state.buildingCollisionVersion||0)+':'+(state.roads?.revision||0))))unit.path=null;
+    if(unit.path&&(unit.pathTargetX!==targetTileX||unit.pathTargetY!==targetTileY||unit.pathVersion!==movementPathVersion))unit.path=null;
     const travelSpeed = (UNIT_SPEED[unit.type] || 1)*getRoadSpeedMultiplier(unit.x,unit.y)*getForestMovementFactorAt(unit.x,unit.y)*hazardTravelFactor
         / waterTravelCostAt(unit.x,unit.y);
     if(unit.path&&followCachedPath(unit,dt,travelSpeed,avoid))return;
@@ -585,7 +613,7 @@ function moveToward(unit, dt, avoid = { x: 0, y: 0 }) {
         const route=findPath(unit.x,unit.y,unit.targetX,unit.targetY,600);
         if(route?.length){
             unit.path=route;unit.pathIndex=0;unit.pathTargetX=targetTileX;unit.pathTargetY=targetTileY;
-            unit.pathVersion=(state.buildingCollisionVersion||0)+':'+(state.roads?.revision||0);
+            unit.pathVersion=movementPathVersion;
             if(followCachedPath(unit,dt,travelSpeed,avoid))return;
         }
     }
@@ -1145,9 +1173,8 @@ function followCachedPath(unit,dt,speedMultiplier=1,avoid={x:0,y:0}){
     if(unit.pathIndex>=path.length){unit.path=null;return false;}
     // If the next few nodes form a clear line, aim at the furthest one. This
     // removes the grid-node zigzag without cutting through a wall or shoreline.
-    const ahead=lookAheadPathNode(unit,path);
-    unit.pathIndex=ahead.index;
-    const node=ahead.node,dx=node.x-unit.x,dy=node.y-unit.y,dist=Math.hypot(dx,dy);
+    const node=lookAheadPathNode(unit,path);
+    const dx=node.x-unit.x,dy=node.y-unit.y,dist=Math.hypot(dx,dy);
     if(dist<0.001){unit.pathIndex++;return true;}
     const speed=(UNIT_SPEED[unit.type]||1)*speedMultiplier,s=Math.min(1,dt*4);
     const steerX=dx/dist+(avoid.x||0)*0.78,steerY=dy/dist+(avoid.y||0)*0.78;
@@ -1176,9 +1203,12 @@ function lookAheadPathNode(unit, path) {
     const limit = Math.min(path.length - 1, unit.pathIndex + 4);
     for (let index = limit; index > unit.pathIndex; index--) {
         const candidate = path[index];
-        if (lineWalkable(unit, candidate.x, candidate.y)) return { index, node: candidate };
+        if (lineWalkable(unit, candidate.x, candidate.y)) {
+            unit.pathIndex = index;
+            return candidate;
+        }
     }
-    return { index: unit.pathIndex, node: path[unit.pathIndex] };
+    return path[unit.pathIndex];
 }
 
 function separationSteer(unit, buckets, bucketSize, out = { x: 0, y: 0 }) {
@@ -1186,7 +1216,8 @@ function separationSteer(unit, buckets, bucketSize, out = { x: 0, y: 0 }) {
     const cx = Math.floor(unit.x / bucketSize), cy = Math.floor(unit.y / bucketSize);
     for (let bx = cx - 1; bx <= cx + 1; bx++) {
         for (let by = cy - 1; by <= cy + 1; by++) {
-            const local = buckets.get(bx * BUCKET_STRIDE + by) || [];
+            const local = buckets.get(bx * BUCKET_STRIDE + by);
+            if (!local) continue;
             for (const other of local) {
                 if (other === unit || other.dead) continue;
                 const ox = unit.x - other.x, oy = unit.y - other.y;
