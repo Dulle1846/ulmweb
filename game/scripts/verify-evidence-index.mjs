@@ -383,6 +383,8 @@ function validateCaptureMatchesHead(commit) {
         /^game\/js\/presentation\/weak-pan\.js$/,
         /^game\/js\/presentation\/rendering\/(renderer|terrain|entities)\.js$/,
         /^game\/js\/world\/chunk-store\.js$/,
+        /^game\/js\/app\/main\.js$/,
+        /^game\/js\/systems\/(logistics|settlement)\.js$/,
         /^game\/js\/generated\/spec-coverage\.js$/,
         /^game\/(README)\.md$/,
         /^game\/(package|package-lock|release-manifest)\.json$/,
