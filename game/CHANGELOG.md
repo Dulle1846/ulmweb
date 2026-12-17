@@ -31,20 +31,22 @@ that are still under unexplored fog, never draw a half-filled rectangle, and
 keep one persistent fog canvas per chunk. Unexplored ground and every fog mask
 share one opaque colour so chunk squares cannot show through the trail edge.
 The low-end pan profile also reuses short pan frames and skips distant
-full-screen passes while the camera moves.
+full-screen passes while the camera moves only when the moving backing store
+is actually reduced. The full-DPR phone rest raster keeps its sharp terrain
+layer under a drag, so buildings and textured ground stay locked together.
 
 The committed player proof is
 `artifacts/p3-geography/world-exploration/exploration-proof.json` with its nine
 screenshots in `artifacts/p3-geography/world-exploration/`. It crosses 17 chunk
 borders and 351 tiles through meadow, lake, beach, taiga and river country on a
 600x900 DPR 2 software canvas at 4x CPU throttle: pan frame p95 50 ms, draw p95
-11.5 ms, 6 exploration long tasks (3 during pan), zero chunk-boundary field
+9.8 ms, 7 exploration long tasks (6 during pan), zero chunk-boundary field
 breaks (maximum height delta 0.00035), and zero page errors. Paused panning
 revealed 915 new tiles; save and reload restored the exact camera
 (`0` CSS px delta), field hash and 11,079 explored tiles; seed 205 produced a
 different snow-and-rock world with a different field and chunk hash. Per-chunk
-generation work was 19.9 ms minimum, 33.2 ms median, 56.9 ms p95 and 67.4 ms
-maximum, averaged over 25 staged chunks.
+generation work was 13.4 ms minimum, 26.5 ms median, 55.9 ms p95 and 66 ms
+maximum across 23 staged chunks (824.3 ms mean wall time at 4x CPU).
 
 ## 3.119.7 — The Restored Coast Release
 
