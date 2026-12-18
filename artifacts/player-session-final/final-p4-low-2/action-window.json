@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "capturedAt": "2026-12-18T12:42:48.544Z",
-  "generatedAt": "2026-12-18T12:42:48.544Z",
+  "capturedAt": "2026-12-18T15:42:15.257Z",
+  "generatedAt": "2026-12-18T15:42:15.257Z",
   "budget": {
     "p95Ms": 55,
     "longTasks": 50
   },
   "host": "https://kings-and-cards.pages.dev",
-  "commit": "805a8440381e8e7c05e7ff7a0869bc410d9e2372",
+  "commit": "e3c07577516821744f3f2abb67fcbdc4a90e7746",
   "viewport": {
     "width": 600,
     "height": 900
@@ -19,86 +19,68 @@
   "tradeOpen": {
     "longTasks": [
       {
-        "start": 137,
-        "duration": 53
+        "start": 196,
+        "duration": 104
       },
       {
-        "start": 885,
-        "duration": 53
+        "start": 927,
+        "duration": 52
       }
     ]
   },
   "pageErrors": [],
   "consoleErrors": [],
   "window": {
-    "durationMs": 35574,
-    "frames": 1872,
+    "durationMs": 37863,
+    "frames": 2012,
     "p50Ms": 16.69999999999709,
     "p95Ms": 33.30000000000291,
-    "maxMs": 316.6999999999971,
-    "longTasks": 10,
-    "longTaskMaxMs": 229,
+    "maxMs": 383.3000000000029,
+    "longTasks": 7,
+    "longTaskMaxMs": 263,
     "longTaskStarts": [
-      438,
-      1069,
-      12938,
-      13687,
-      14948,
-      16198,
-      34131,
-      34201,
-      34806,
-      35036
+      613,
+      13222,
+      15150,
+      15881,
+      36534,
+      37014,
+      37278
     ],
     "longTaskEntries": [
       {
-        "start": 438,
-        "duration": 165,
+        "start": 613,
+        "duration": 87,
         "phase": "window-start"
       },
       {
-        "start": 1069,
-        "duration": 61,
+        "start": 13222,
+        "duration": 50,
         "phase": "window-start"
       },
       {
-        "start": 12938,
-        "duration": 53,
+        "start": 15150,
+        "duration": 104,
         "phase": "build-complete"
       },
       {
-        "start": 13687,
-        "duration": 53,
+        "start": 15881,
+        "duration": 52,
         "phase": "trade-clicked"
       },
       {
-        "start": 14948,
-        "duration": 90,
-        "phase": "trade-partner-mounted"
-      },
-      {
-        "start": 16198,
-        "duration": 85,
-        "phase": "buy-clicked"
-      },
-      {
-        "start": 34131,
-        "duration": 69,
+        "start": 36534,
+        "duration": 130,
         "phase": "battle-open"
       },
       {
-        "start": 34201,
-        "duration": 126,
-        "phase": "battle-open"
-      },
-      {
-        "start": 34806,
-        "duration": 229,
+        "start": 37014,
+        "duration": 263,
         "phase": "battle-ready"
       },
       {
-        "start": 35036,
-        "duration": 101,
+        "start": 37278,
+        "duration": 141,
         "phase": "battle-ready"
       }
     ],
@@ -110,54 +92,54 @@
       },
       {
         "name": "build-complete",
-        "at": 12614
+        "at": 14791
       },
       {
         "name": "trade-clicked",
-        "at": 13372
+        "at": 15605
       },
       {
         "name": "trade-partner-mounted",
-        "at": 13881
+        "at": 16077
       },
       {
         "name": "buy-clicked",
-        "at": 15138
+        "at": 17051
       },
       {
         "name": "trade-audited",
-        "at": 17794
+        "at": 19372
       },
       {
         "name": "diplomacy-open",
-        "at": 19442
+        "at": 20990
       },
       {
         "name": "war-clicked",
-        "at": 19663
+        "at": 21290
       },
       {
         "name": "military-open",
-        "at": 21210
+        "at": 22884
       },
       {
         "name": "battle-open",
-        "at": 22959
+        "at": 24804
       },
       {
         "name": "battle-ready",
-        "at": 34705
+        "at": 36925
       },
       {
         "name": "battle-clicked",
-        "at": 35168
+        "at": 37470
       }
     ],
     "frameStats": {
-      "frames": 1872,
+      "frames": 2012,
       "p50Ms": 16.69999999999709,
       "p95Ms": 33.30000000000291,
-      "maxMs": 316.6999999999971
+      "maxMs": 383.3000000000029
     }
   }
 }

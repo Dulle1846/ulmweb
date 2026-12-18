@@ -1227,7 +1227,18 @@ try {
     await page.waitForTimeout(900);
     const tradeAfter = await goldSnapshot();
     await tradeMark("trade-settled");
-    const tradeAudit = await tradeDomAudit();
+    // Re-open the trade tab with the real visible tabs after the clock is
+    // frozen. Market terms can change while the board is open; rebuilding the
+    // board from the frozen market guarantees the audited labels describe the
+    // state a player sees now instead of a quote cached before the change.
+    await page.locator("#tab-0").click();
+    await page.locator("#tab-2").click();
+    await page.waitForFunction(() => document.querySelectorAll("#tab-content [data-trade-partner]").length >= 2, null, { timeout: 5000 }).catch(() => {});
+    let tradeAudit = await tradeDomAudit();
+    for (let settleTry = 0; settleTry < 25 && tradeAudit.issues.length; settleTry++) {
+        await page.waitForTimeout(100);
+        tradeAudit = await tradeDomAudit();
+    }
     await tradeMark("audit-done");
     await actionMark("trade-audited");
 

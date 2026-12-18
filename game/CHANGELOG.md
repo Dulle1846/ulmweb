@@ -24,9 +24,21 @@ camera, zoom, view bounds, movement and device profile. Phone minimap controls
 are at least 44×44 CSS px, `returnToSettlement` uses `TYPE.KEEP`, and
 `chunk-streamer.js` is split into planning, lifecycle, cache and execution
 modules behind the stable facade. Seven regression tests in
-`tests/world/chunk-streamer-audit.test.js` cover the findings. Live captures
-and the final evidence index are recorded in `docs/CAMPAIGN_VERIFICATION.md`
-and `artifacts/player-session-final/summary.json`.
+`tests/world/chunk-streamer-audit.test.js` cover the findings. The 3.121.0 pre-release live capture on `e3c07577` proves both hosts
+serve `3.121.0` with runtime hash
+`9cd23d6e00c83c0dd954e31604fc8127a5af83d381076be36ca6804158ca825d`: **587**
+runtime files plus `/version.json` matched on both hosts (588/588 package
+files). Live P4 proofs recorded frame p95 **33.4 ms** on both hosts with **4 /
+3** long tasks and **4,529 / 4,312** frames; all four legs (295 / 227 / 522 /
+454 tiles) had zero black or white scan cells, 11 lifecycle states were
+observed, worker checksums matched, 244 / 242 chunks unloaded into the bounded
+durable cache and phone minimap controls measured 82×44, 44×44 and 132×132 CSS
+px. Six fresh low-end sessions stayed inside the 55 ms / 50 tasks budget
+(action p95 **33.3–33.4 ms**, **7–15** long tasks, zero page or console
+errors). The 3.120.0 blocks on `805a8440` remain as historical release
+evidence. See `docs/CAMPAIGN_VERIFICATION.md`,
+`artifacts/player-session-final/runtime-equivalence-e3c0757.json` and
+`artifacts/player-session-final/summary.json`.
 
 ## 3.120.0 — The Living Chunk Streaming Release
 

@@ -2011,3 +2011,58 @@ CI on `805a8440`: Push run `50284860555`, Game Browser E2E run `50284861044`
 (low-end guard, Chromium gameplay/Grove Atelier and Drawn river jobs all green),
 Deploy Kings & Cards after green tests run `50284861236` (test/build and
 Cloudflare deploy green) and GitHub Pages mirror run `50289498172` all passed.
+
+## 3.121.0 chunk streaming audit fixes, bounded cache and phone minimap
+
+Release `3.121.0` fixes the seven open Prompt 4 audit findings in the runtime.
+Chunk records clear `activeWanted` whenever they leave the desired plan, unload
+order uses true LRU age (`lastUsedFrame`) with priority tie-breaking, metadata
+records are bounded per device profile (160 low-end / 260 medium / 360 desktop)
+and durable payloads stay bounded (32 low-end / 96 desktop) with
+persist-before-evict and rehydration from the durable cache. The chunk-store
+prefetch hook reads the streamer's live plan computed every frame from the
+player position, camera, zoom, view bounds, movement and live device profile.
+The phone minimap keeps 44×44 CSS px toggle/home targets and a 132×132 CSS px
+canvas at 600×900, `returnToSettlement` checks `TYPE.KEEP`, and
+`chunk-streamer.js` is split into planning, lifecycle, cache and execution
+modules behind the stable facade. Seven regression tests in
+`game/tests/world/chunk-streamer-audit.test.js` cover each finding.
+
+The pre-release live host capture ran on runtime commit
+`e3c07577516821744f3f2abb67fcbdc4a90e7746` (package `3.121.0`). Both hosts
+served the identical runtime tree: runtime hash
+`9cd23d6e00c83c0dd954e31604fc8127a5af83d381076be36ca6804158ca825d`, **587**
+runtime files plus `/version.json` = **588 / 588** served package files matched
+on canonical and mirror, recorded in
+`artifacts/player-session-final/runtime-equivalence-e3c0757.json`.
+
+Live P4 streaming proofs:
+`artifacts/p4-chunk-streaming/live-canonical-e3c07577/proof.json` and
+`artifacts/p4-chunk-streaming/live-mirror-e3c07577/proof.json`. Canonical
+recorded **4,529** frames, frame p95 **33.4 ms**, **4** long tasks, **232**
+worker jobs, **255** generated chunks, **244** unloaded chunks, **244** durable
+writes and **25** durable hits; mirror recorded **4,312** frames, p95
+**33.4 ms**, **3** long tasks, **230** worker jobs, **253** generated chunks,
+**242** unloaded chunks, **242** durable writes and **25** durable hits. Both
+hosts observed **11** lifecycle states, matching worker/synchronous checksums,
+zero black or white scan cells in all four travel legs (295 / 227 / 522 / 454
+tiles), bounded records and durable payloads, no sticky `activeWanted` on
+partial chunks, and working regional/local/home minimap controls. Phone
+controls measured toggle **82×44**, home **44×44** CSS px and minimap canvas
+**132×132** CSS px on both hosts.
+
+Six fresh live low-end player sessions on canonical
+(`artifacts/player-session-final/final-p4-low-1/` through
+`artifacts/player-session-final/final-p4-low-6/`):
+action-window p95 **33.3 / 33.3 / 33.4 / 33.3 / 33.4 / 33.3 ms** with long tasks
+**10 / 7 / 15 / 9 / 13 / 13**; explore-window p95 **50 / 33.4 / 50 / 33.5 / 50
+/ 50 ms** with **1 / 2 / 2 / 1 / 1 / 5** long tasks; **0** idle long tasks in
+all six runs; zero page or console errors in all six runs. Every run stayed
+inside the unchanged **55 ms / 50 tasks** budget, with the same phase order,
+trade purchase arithmetic and real visible controls.
+
+The 3.120.0 live blocks above (terrain entity-lock, terrain sharpness, P3
+geography, phone-pan and stability on `805a8440`) remain in the index as
+historical release evidence for that version and are validated against their
+own served version and commit; the active 3.121.0 blocks are validated against
+the served `3.121.0` host runtime on both hosts.

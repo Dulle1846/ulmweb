@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "capturedAt": "2026-12-18T15:30:48.338Z",
+  "commit": "e3c07577516821744f3f2abb67fcbdc4a90e7746",
+  "host": "https://kings-and-cards.pages.dev",
+  "viewport": {
+    "width": 600,
+    "height": 900
+  },
+  "dpr": 2,
+  "cpuThrottle": 4,
+  "detailProfile": "low",
+  "error": "AssertionError [ERR_ASSERTION]: every visible stored count, quote and button label must match current state\n+ actual - expected\n\n+ [\n+   'buy northmere palmOil: BUY 5 · 25G != BUY 5 · 24G',\n+   'buy ironvale pitch: BUY 5 · 26G != BUY 5 · 25G',\n+   'buy goldcoast ale: BUY 5 · 44G != BUY 5 · 43G',\n+   'sell redpass furniture: SELL 5 · 10G != SELL 5 · 11G',\n+   'sell redpass spices: SELL 5 · 10G != SELL 5 · 11G',\n+   'sell redpass bowStaves: SELL 5 · 10G != SELL 5 · 11G'\n+ ]\n- []\n\n    at file:///workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/low-end-player-session.mjs:1236:12",
+  "pageErrors": [],
+  "consoleErrors": []
+}

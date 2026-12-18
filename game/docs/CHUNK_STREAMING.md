@@ -137,3 +137,18 @@ in-session reuse path.
 - The proof artifact and screenshots live under
   `artifacts/p4-chunk-streaming/` (live captures) and the local proof under
   `game/artifacts/p4-chunk-streaming/proof/`.
+
+## 3.121.0 live verification
+
+Both hosts served package `3.121.0` with the same runtime tree (587 runtime
+files plus `/version.json`, runtime hash
+`9cd23d6e00c83c0dd954e31604fc8127a5af83d381076be36ca6804158ca825d`; 588/588
+served package files matched on canonical and mirror). Live P4 proofs on
+runtime commit `e3c07577516821744f3f2abb67fcbdc4a90e7746` recorded frame p95
+**33.4 ms** and **4 / 3** long tasks (canonical / mirror), 4,529 / 4,312
+frames, 11 lifecycle states, worker checksum identity, 295 / 227 / 522 / 454
+travelled tiles with zero black or white scan cells, 244 / 242 controlled
+unloads with durable writes and hits, and phone minimap controls of
+82×44 / 44×44 / 132×132 CSS px with working region, place, local and home
+jumps. See `docs/CAMPAIGN_VERIFICATION.md` and
+`artifacts/player-session-final/runtime-equivalence-e3c0757.json`.

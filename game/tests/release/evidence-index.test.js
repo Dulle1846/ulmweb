@@ -510,6 +510,20 @@ test("a p4ChunkStreaming p95 that disagrees with its live proof fails", () => {
     }, /summary\.p4ChunkStreaming\.canonical\.p95Ms does not match its proof/);
 });
 
+test("a p4 proof that drops the phone minimap touch targets fails", () => {
+    check(root => {
+        const dir = materializeArtifact(root, "artifacts/p4-chunk-streaming/live-canonical-e3c07577");
+        editJson(resolve(dir, "proof.json"), data => { data.minimap.controls.touchTargets = false; });
+    }, /summary\.p4ChunkStreaming\.canonical proof phone minimap touch targets must be at least 44x44 CSS px/);
+});
+
+test("a p4 proof whose bounded record count exceeds the low-end limit fails", () => {
+    check(root => {
+        const dir = materializeArtifact(root, "artifacts/p4-chunk-streaming/live-canonical-e3c07577");
+        editJson(resolve(dir, "proof.json"), data => { data.lifecycle.finalTotal = 161; });
+    }, /summary\.p4ChunkStreaming\.canonical proof final record count must stay inside the low-end 160 record limit/);
+});
+
 test("a p3Geography capture commit that differs from the live proof commit fails", () => {
     check(root => {
         const file = resolve(root, "artifacts/player-session-final/summary.json");
