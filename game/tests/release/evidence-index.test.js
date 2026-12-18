@@ -497,7 +497,8 @@ test("a runtimeEquivalence runtime hash that disagrees with the source runtime f
 
 test("a live runtime proof artifact hash that disagrees with the source runtime fails", () => {
     check(root => {
-        const file = resolve(root, "artifacts/player-session-final/runtime-equivalence-aa698db2.json");
+        const summary = JSON.parse(readFileSync(resolve(root, "artifacts/player-session-final/summary.json"), "utf8"));
+        const file = resolve(root, summary.runtimeEquivalence.proof);
         editJson(file, data => { data.files["js/presentation/weak-pan.js"] = "0".repeat(64); });
     }, /runtimeEquivalence artifact hash for js\/presentation\/weak-pan\.js does not match current source runtime/);
 });
