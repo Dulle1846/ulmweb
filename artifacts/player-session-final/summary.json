@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "generatedAt": "2026-12-18T13:27:52.454Z",
   "measuredAppCommit": "805a8440381e8e7c05e7ff7a0869bc410d9e2372",
-  "evidenceCommit": "88e77a0fdbd2e87ca1b3f8b519e3bd933db10615",
+  "evidenceCommit": "4abbf4b4c64a12b89bb9c7ae0c75d2c183ed4033",
   "sameRuntime": true,
   "baseUrl": "https://kings-and-cards.pages.dev",
   "viewport": {
@@ -281,19 +281,19 @@
       "consoleErrors": []
     }
   ],
-  "auditRecordCommit": "88e77a0fdbd2e87ca1b3f8b519e3bd933db10615",
+  "auditRecordCommit": "4abbf4b4c64a12b89bb9c7ae0c75d2c183ed4033",
   "audit": {
-    "generatedAt": "2026-12-18T13:27:52.454Z",
+    "generatedAt": "2026-12-18T14:33:39.315Z",
     "spec": {
       "total": 1890,
       "implemented": 1890,
       "open": 0,
       "sections": 54,
-      "sourceHash": "176fcbe5ad05f894ad83560f569a6bf269a77f886896c5532b284dd15e01f844",
-      "evidenceCommit": "88e77a0fdbd2e87ca1b3f8b519e3bd933db10615",
-      "sourceState": "committed-tree",
+      "sourceHash": "5286eb0f4b91c0ffa4f5afd6cbb20cc330036e7e6177a6c36295be7849abc166",
+      "evidenceCommit": "4abbf4b4c64a12b89bb9c7ae0c75d2c183ed4033",
+      "sourceState": "working-tree-on-base",
       "result": "pass",
-      "generatedAt": "2026-12-18T11:21:51.696Z"
+      "generatedAt": "2026-12-18T14:36:51.120Z"
     },
     "evidenceGate": {
       "runs": 6,
@@ -302,14 +302,14 @@
         "longTasks": 50
       },
       "result": "pass",
-      "measuredAt": "2026-12-18T13:27:52.454Z"
+      "measuredAt": "2026-12-18T14:33:39.315Z"
     },
     "suite": {
       "tests": 2185,
       "pass": 2185,
       "fail": 0,
       "result": "pass",
-      "generatedAt": "2026-12-18T13:27:52.454Z"
+      "generatedAt": "2026-12-18T14:33:39.315Z"
     }
   },
   "version": "3.120.0",
@@ -2778,5 +2778,10 @@
         }
       }
     }
+  },
+  "liveCaptureStaging": {
+    "version": "3.121.0",
+    "tree": "streaming-audit-3.121.0",
+    "note": "Temporary staging marker: reusable until the 3.121.0 live host captures replace the 3.120.0 live proof blocks."
   }
 }

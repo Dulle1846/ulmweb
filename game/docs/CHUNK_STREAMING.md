@@ -1,6 +1,6 @@
 # Dynamic Chunk Streaming, Smart Unloading and Regional Minimap (Prompt 4)
 
-Release line: `3.120.0`.
+Release line: `3.121.0`.
 
 ## Player result
 
@@ -29,11 +29,17 @@ field.
 - `js/world/chunk-store.js` remains the visual store: 4×4 placeholder safety
   during a cold request, soft 220 ms reveal, prefetch plan, eviction helpers and
   the explored-chunk query used for streaming decisions.
-- `js/world/chunk-streamer.js` owns the explicit lifecycle, duplicate-request
-  prevention, device profile, velocity/direction prefetch, retention pins,
-  durable LRU with bounded runtime memory, error backoff and recovery. It is
-  driven once per frame from `js/app/game-loop.js` after the survey update and
-  reset in `js/world/world.js` with the chunk store.
+- `js/world/chunk-lifecycle.js` owns the twelve explicit states and the legal
+  transition table. `js/world/chunk-planning.js` owns device budgets, player
+  world position, important places, retention anchors, geometry and the desired
+  plan. `js/world/chunk-cache.js` owns the bounded record metadata, LRU unload
+  ordering and durable payload cache. `js/world/chunk-execution.js` owns the
+  worker pool, time-sliced local builder, frame update, persistence hand-off
+  and snapshot. `js/world/chunk-streamer.js` is the runtime singleton and
+  public facade: it computes live frame input, wires the chunk store hooks and
+  re-exports the stable API. It is driven once per frame from
+  `js/app/game-loop.js` after the survey update and reset in
+  `js/world/world.js` with the chunk store.
 - `js/presentation/camera.js` adds `jumpCameraToTile`,
   `jumpCameraToKnownPlace` and `returnToSettlement`. The numeric safety guard
   stays at ±1,000,000 tiles; there is no regional camera wall.
@@ -61,11 +67,15 @@ the local builder.
 
 ## Prefetch and retention
 
-The streamer builds a prefetch plan from the player position, camera, zoom,
-view bounds, movement direction and velocity, plus the device profile. Chunks
-ahead of the viewport are requested before the visible edge, while requests are
-bounded per tick. Device profiles lower concurrent workers and request budgets
-when hardware hints or a low-end viewport/preset are detected.
+Every frame the runtime facade computes live input from the current player
+position, camera, zoom, view bounds, movement direction and velocity and the
+live device profile (render scale, forest preset, hardware hints, canvas size),
+then passes that profile into the planner. The prefetch hook in
+`js/world/chunk-store.js` reads the streamer's live plan instead of the stale
+published store snapshot, so prefetch follows the current camera immediately.
+Chunks ahead of the viewport are requested before the visible edge, while
+requests are bounded per tick. Device profiles lower concurrent workers and
+request budgets when hardware hints or a low-end viewport/preset are detected.
 
 Chunks stay resident or pinned when they hold:
 
@@ -74,10 +84,22 @@ Chunks stay resident or pinned when they hold:
 - trade-route endpoints, expeditions, events and visible units;
 - the current camera, viewport, active movement corridor and player neighbours.
 
-Other chunks unload into a bounded durable cache for the active page session
-(32 payloads on low-end profiles, 96 on desktop). Unloading does not drop
-explored knowledge or place metadata; a later return reloads the payload from
-that cache without regenerating. The cache is in-memory: a page reload rebuilds
+Each chunk's `activeWanted` flag is recomputed from the current desired plan
+on every update, so chunks that leave the viewport and retention set stop asking
+for simulation immediately instead of staying sticky. Unload order follows true
+LRU age (`lastUsedFrame`, then priority), while important places, the camera
+and movement corridor keep higher priority and stay resident longer; expendable
+chunks are actually unloaded in controlled transitions.
+
+Metadata records are bounded per device profile (160 on low-end, 260 on medium,
+360 on desktop) and durable payloads are bounded as well (32 on low-end, 96 on
+desktop). Before a record or payload is evicted, its payload is persisted and a
+later return rehydrates the record from the durable cache without regenerating;
+explored knowledge and place metadata are never dropped. The cache is in-memory:
+a page reload rebuilds land deterministically from the seed and restores
+explored knowledge from the save. The proof records `unloaded`,
+`durableWrites`, `durableHits`, `recordsPruned` and `durableEvictions` to show
+the bounded reuse path. The cache is in-memory: a page reload rebuilds
 land deterministically from the seed and restores explored knowledge from the
 save. The proof records `unloaded`, `durableWrites` and `durableHits` to show the
 in-session reuse path.
@@ -91,19 +113,27 @@ in-session reuse path.
   return trip does not flash empty terrain.
 - The local minimap and the regional overview share one projection snapshot
   used by both drawing and hit testing. A click on a marker jumps to that known
-  place; a click on open ground jumps to that tile.
+  place; a click on open ground jumps to that tile. On phone widths the minimap
+  canvas grows to 108–132 CSS px and the REGION/LOCAL toggle and home button
+  keep at least 44×44 CSS px touch targets.
+- `returnToSettlement` checks `entity.type === TYPE.KEEP` instead of the
+  numeric literal `type === 0`, so the real keep type is used even if type
+  identifiers change.
 
 ## Verification
 
-- Unit coverage: `tests/world/chunk-builder.test.js` and
-  `tests/world/chunk-streamer.test.js`.
+- Unit coverage: `tests/world/chunk-builder.test.js`,
+  `tests/world/chunk-streamer.test.js` and the seven Prompt 4 audit regression
+  tests in `tests/world/chunk-streamer-audit.test.js` (one per audit finding,
+  each failing without its fix).
 - Low-end browser proof: `tests/browser/p4-chunk-streaming-proof.mjs` at
   600×900 CSS px, DPR 2, 4× CPU throttle and software canvas with the shipped
   low detail profile. It travels east, north, west and south across chunk
   boundaries, checks zoom focus, prefetch, worker checksum against the
   synchronous builder, lifecycle transitions, blank-cell scans, minimap
-  region/local clicks, the home button and the Home key, and the 55 ms / 50 long
-  task budget.
+  region/local clicks, the home button and the Home key, the 44×44 px phone
+  touch targets, bounded record/durable limits, absence of sticky active flags
+  and the 55 ms / 50 long task budget.
 - The proof artifact and screenshots live under
   `artifacts/p4-chunk-streaming/` (live captures) and the local proof under
   `game/artifacts/p4-chunk-streaming/proof/`.

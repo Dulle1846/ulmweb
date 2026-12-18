@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Release line:** `3.120.0` (the live `/version.json` is authoritative for the deployed commit)
-**Next development line:** `3.120.0-dev`
+**Release line:** `3.121.0` (the live `/version.json` is authoritative for the deployed commit)
+**Next development line:** `3.122.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -12,6 +12,21 @@ This is the canonical release and change record for the game. It is intentionall
 <!-- release-facts:start -->
 _This build is not a finalized release, so these facts stay provisional. `release-manifest.mjs` writes them once the manifest is finalized; until then it is the branch head, not a release._
 <!-- release-facts:end -->
+
+## 3.121.0 — The Chunk Streaming Audit Release
+
+The Prompt 4 audit findings are fixed in the runtime. Chunk records now clear
+`activeWanted` as soon as they leave the desired plan, unload order uses true
+LRU age with priority tie-breaking, metadata records and durable payloads are
+bounded per device profile with persist-before-evict and durable rehydration,
+and the prefetch hook reads the live plan computed from current position,
+camera, zoom, view bounds, movement and device profile. Phone minimap controls
+are at least 44×44 CSS px, `returnToSettlement` uses `TYPE.KEEP`, and
+`chunk-streamer.js` is split into planning, lifecycle, cache and execution
+modules behind the stable facade. Seven regression tests in
+`tests/world/chunk-streamer-audit.test.js` cover the findings. Live captures
+and the final evidence index are recorded in `docs/CAMPAIGN_VERIFICATION.md`
+and `artifacts/player-session-final/summary.json`.
 
 ## 3.120.0 — The Living Chunk Streaming Release
 

@@ -733,7 +733,10 @@
   }
   .stage-compass{display:none}
   .minimap-frame{bottom:calc(var(--hud-dock-height) + 10px);right:10px}
-  #minimap{width:98px;height:98px}
+  #minimap{width:132px;height:132px}
+  .minimap-tools{gap:6px;margin-top:6px}
+  .minimap-tool{min-height:44px;min-width:44px;padding:6px 8px;font-size:11px;letter-spacing:.06em}
+  .minimap-home{flex:0 0 44px;font-size:17px}
   .hand-dock{width:calc(100% - 20px);bottom:8px;padding:6px 8px 9px}
   .card-hand{gap:5px}
   .hand-card,.hand-slot{min-height:112px}
@@ -814,11 +817,11 @@
   .hand-card-rarity{font-size:6px}
   .hand-help{display:none}
   .minimap-frame{bottom:calc(var(--hud-dock-height) + 8px);right:auto;left:10px;padding:4px}
-  #minimap{width:76px;height:76px}
-  .minimap-heading{font-size:6px;padding:0 1px 3px}
-  .minimap-tools{gap:3px;margin-top:3px}
-  .minimap-tool{min-height:15px;padding:2px 3px;font-size:6px;letter-spacing:.04em}
-  .minimap-home{flex:0 0 18px;font-size:10px}
+  #minimap{width:108px;height:108px}
+  .minimap-heading{font-size:8px;padding:0 1px 3px}
+  .minimap-tools{gap:4px;margin-top:4px}
+  .minimap-tool{min-height:44px;min-width:44px;padding:6px;font-size:11px;letter-spacing:.04em}
+  .minimap-home{flex:0 0 44px;font-size:17px}
   .stage-topline{left:10px;top:10px;gap:5px;flex-wrap:wrap;max-width:calc(100% - 156px)}
   .stage-chip{font-size:7px;padding:5px 7px}
   .stage-topline .stage-chip:nth-child(2){display:none}

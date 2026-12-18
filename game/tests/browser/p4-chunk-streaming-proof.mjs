@@ -182,6 +182,7 @@ async function readStreaming() {
         return {
             total: s.total, counts: s.counts, queue: s.queue, inFlight: s.inFlight, localGenerating: s.localGenerating,
             workers: s.workers, workersDisabled: s.workersDisabled, durable: s.durable,
+            limits: { durable: s.durableLimit, records: s.recordLimit },
             metrics: s.metrics, pinned: s.pinned.length, prefetchPlan: s.prefetchPlan,
             velocity: s.velocity, device: s.device,
             transitions: s.transitions.slice(-80), states: s.states,
@@ -581,7 +582,13 @@ try {
         } : null,
         pixels: minimapPixels,
     };
+    const touchTargets = [controlsBox.toggle, controlsBox.home].every(box => box && box.width >= 44 && box.height >= 44);
+    const canvasTarget = controlsBox.canvas && controlsBox.canvas.width >= 98 && controlsBox.canvas.height >= 98;
+    record.minimap.controls.touchTargets = touchTargets;
+    record.minimap.controls.canvasTarget = canvasTarget;
     check(controlsVisible, "minimap canvas and both controls must be visible inside the 600x900 viewport");
+    check(touchTargets, `phone minimap toggle and home controls must be at least 44x44 CSS px: ${JSON.stringify(controlsBox)}`);
+    check(canvasTarget, `phone minimap canvas must stay at least 98x98 CSS px: ${JSON.stringify(controlsBox.canvas)}`);
     check(regionState.minimapView === "region" && record.minimap.toggleText === "LOCAL" && record.minimap.ariaPressed === "true",
         "REGION control must switch to the regional overview and update its label");
     check(projection?.mode === "region", "regional overview must drive the minimap projection");
@@ -722,6 +729,12 @@ try {
         `travel must unload old chunks into durable storage and reload without regeneration: ${JSON.stringify(metrics)}`);
     check(finalStreaming.queue === 0 && finalStreaming.inFlight === 0 && !finalStreaming.localGenerating,
         "streaming must finish with an empty queue and no in-flight work");
+    check(finalStreaming.total <= finalStreaming.limits.records,
+        `chunk metadata records must stay bounded by the device record limit: ${finalStreaming.total}/${finalStreaming.limits.records}`);
+    check(finalStreaming.durable <= finalStreaming.limits.durable,
+        `durable payloads must stay bounded by the device durable limit: ${finalStreaming.durable}/${finalStreaming.limits.durable}`);
+    const stickyActive = Object.values(finalStreaming.states || {}).filter(record => record.activeWanted && record.state === "partial-simulated").length;
+    check(stickyActive === 0, `no partial-simulated chunk may keep a sticky activeWanted flag; found ${stickyActive}`);
     check(finalStreaming.counts["loading"] === 0 && finalStreaming.counts["queued"] === 0 && finalStreaming.counts["generating"] === 0,
         "no chunk may remain loading, queued or generating after settling: " + JSON.stringify(finalStreaming.counts));
     for (const transition of [

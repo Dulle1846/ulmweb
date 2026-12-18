@@ -69,6 +69,7 @@ let frame = 0;
 let bakedThisFrame = 0;
 let chunkObserver = null;
 let retentionProvider = null;
+let prefetchProvider = null;
 const FRONTIER_REVEAL_FADE_MS = 220;
 
 // The streaming lifecycle observes the render cache. It never owns a canvas
@@ -80,6 +81,25 @@ export function setFrontierChunkObserver(observer = null) {
 
 export function setFrontierRetentionProvider(provider = null) {
     retentionProvider = typeof provider === 'function' ? provider : null;
+}
+
+// The execution loop hands the store a live plan getter. Reading the throttled
+// state.chunkStreaming snapshot lagged behind fast panning and zoom changes;
+// this provider always returns the plan built from the current frame input.
+export function setFrontierPrefetchProvider(provider = null) {
+    prefetchProvider = typeof provider === 'function' ? provider : null;
+}
+
+export function liveFrontierPrefetchPlan() {
+    if (prefetchProvider) {
+        try {
+            const plan = prefetchProvider();
+            if (Array.isArray(plan)) return plan;
+        } catch {
+            // Fall through to the last published snapshot if a provider fails.
+        }
+    }
+    return state.chunkStreaming?.prefetchPlan || [];
 }
 
 function notifyFrontierChunk(event, chunk) {
@@ -1043,12 +1063,13 @@ export function drawFrontierRareAccents(ctx, zoom, cam, canvas) {
 }
 
 function prefetchPlannedFrontierChunk(tier) {
-    const plan = state.chunkStreaming?.prefetchPlan;
+    const plan = liveFrontierPrefetchPlan();
     if (!Array.isArray(plan) || !plan.length || bakedThisFrame >= CHUNK_BAKES_PER_FRAME) return false;
     const seasonKey = currentSeasonKey();
     for (let i = 0; i < plan.length && i < 24; i++) {
         const target = plan[i];
         if (!target || !Number.isFinite(target.cx) || !Number.isFinite(target.cy)) continue;
+        if (target.tier && target.tier !== tier) continue;
         if (chunkFullyInLegacy(target.cx, target.cy)) continue;
         if (!frontierChunkHasExplored(target.cx, target.cy)) continue;
         const key = frontierChunkKey(target.cx, target.cy);

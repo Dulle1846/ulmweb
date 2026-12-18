@@ -7,6 +7,7 @@ import {
     ZOOM_THRESHOLD_GROUND
 } from '../core/config.js';
 import { state } from '../core/state.js';
+import { TYPE } from '../core/types.js';
 import {
     ZOOM_PRESETS,
     clampZoom,
@@ -276,7 +277,7 @@ export function jumpCameraToKnownPlace(placeOrId, opts = {}) {
 export function returnToSettlement(opts = {}) {
     const player = playerWorldPosition();
     const keep = Array.isArray(state.entities)
-        ? state.entities.find(entity => entity && !entity.dead && entity.type === 0)
+        ? state.entities.find(entity => entity && !entity.dead && entity.type === TYPE.KEEP)
         : null;
     if (!keep) {
         centerCamera();
