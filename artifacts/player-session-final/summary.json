@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-18T13:12:09.482Z",
+  "generatedAt": "2026-12-18T13:27:52.454Z",
   "measuredAppCommit": "805a8440381e8e7c05e7ff7a0869bc410d9e2372",
   "evidenceCommit": "88e77a0fdbd2e87ca1b3f8b519e3bd933db10615",
   "sameRuntime": true,
@@ -283,7 +283,7 @@
   ],
   "auditRecordCommit": "88e77a0fdbd2e87ca1b3f8b519e3bd933db10615",
   "audit": {
-    "generatedAt": "2026-12-18T13:12:09.482Z",
+    "generatedAt": "2026-12-18T13:27:52.454Z",
     "spec": {
       "total": 1890,
       "implemented": 1890,
@@ -302,14 +302,14 @@
         "longTasks": 50
       },
       "result": "pass",
-      "measuredAt": "2026-12-18T13:12:09.482Z"
+      "measuredAt": "2026-12-18T13:27:52.454Z"
     },
     "suite": {
       "tests": 2185,
       "pass": 2185,
       "fail": 0,
       "result": "pass",
-      "generatedAt": "2026-12-18T13:12:09.482Z"
+      "generatedAt": "2026-12-18T13:27:52.454Z"
     }
   },
   "version": "3.120.0",
@@ -2461,43 +2461,7 @@
       "version": "3.120.0",
       "generatedAt": "2026-12-18T12:32:39.870Z",
       "p95Ms": 33.400000000001455,
-      "longTasks": [
-        {
-          "start": 76482,
-          "duration": 52,
-          "phase": "pan"
-        },
-        {
-          "start": 89936,
-          "duration": 61,
-          "phase": "settle"
-        },
-        {
-          "start": 99635,
-          "duration": 54,
-          "phase": "minimap"
-        },
-        {
-          "start": 100532,
-          "duration": 53,
-          "phase": "minimap"
-        },
-        {
-          "start": 104292,
-          "duration": 50,
-          "phase": "minimap"
-        },
-        {
-          "start": 119856,
-          "duration": 68,
-          "phase": "pan"
-        },
-        {
-          "start": 126739,
-          "duration": 59,
-          "phase": "pan"
-        }
-      ],
+      "longTasks": 7,
       "legs": [
         {
           "name": "east",
@@ -2660,118 +2624,7 @@
       "version": "3.120.0",
       "generatedAt": "2026-12-18T12:35:01.197Z",
       "p95Ms": 49.89999999999418,
-      "longTasks": [
-        {
-          "start": 70939,
-          "duration": 50,
-          "phase": "settle"
-        },
-        {
-          "start": 98890,
-          "duration": 53,
-          "phase": "settle"
-        },
-        {
-          "start": 99320,
-          "duration": 50,
-          "phase": "settle"
-        },
-        {
-          "start": 102617,
-          "duration": 68,
-          "phase": "settle"
-        },
-        {
-          "start": 103068,
-          "duration": 57,
-          "phase": "settle"
-        },
-        {
-          "start": 103201,
-          "duration": 62,
-          "phase": "settle"
-        },
-        {
-          "start": 111368,
-          "duration": 58,
-          "phase": "minimap"
-        },
-        {
-          "start": 112843,
-          "duration": 65,
-          "phase": "minimap"
-        },
-        {
-          "start": 113414,
-          "duration": 57,
-          "phase": "minimap"
-        },
-        {
-          "start": 114136,
-          "duration": 67,
-          "phase": "minimap"
-        },
-        {
-          "start": 115261,
-          "duration": 61,
-          "phase": "minimap"
-        },
-        {
-          "start": 117129,
-          "duration": 62,
-          "phase": "minimap"
-        },
-        {
-          "start": 117602,
-          "duration": 59,
-          "phase": "minimap"
-        },
-        {
-          "start": 118148,
-          "duration": 55,
-          "phase": "minimap"
-        },
-        {
-          "start": 118671,
-          "duration": 80,
-          "phase": "minimap"
-        },
-        {
-          "start": 120442,
-          "duration": 58,
-          "phase": "minimap"
-        },
-        {
-          "start": 133411,
-          "duration": 64,
-          "phase": "pan"
-        },
-        {
-          "start": 134619,
-          "duration": 59,
-          "phase": "pan"
-        },
-        {
-          "start": 135419,
-          "duration": 54,
-          "phase": "pan"
-        },
-        {
-          "start": 140194,
-          "duration": 52,
-          "phase": "pan"
-        },
-        {
-          "start": 140664,
-          "duration": 53,
-          "phase": "pan"
-        },
-        {
-          "start": 142312,
-          "duration": 56,
-          "phase": "pan"
-        }
-      ],
+      "longTasks": 22,
       "legs": [
         {
           "name": "east",
