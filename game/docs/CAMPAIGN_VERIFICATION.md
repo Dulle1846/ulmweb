@@ -2125,3 +2125,49 @@ version and are validated against their own served version and commit. The
 3.121.0 capture artifacts on `e3c07577` remain on disk as prior release
 evidence. The active 3.122.0 blocks are validated against the served `3.122.0`
 host runtime on both hosts.
+
+## 3.123.0 worker failure and loading recovery
+
+The player-perspective playtest of the deployed 3.122.0 build found two runtime
+defects in `js/world/chunk-execution.js`, both fixed in 3.123.0:
+
+- A worker `error` message left the broken worker in rotation, and
+  `handleWorkerFailure` cleared a running local fallback job (`localJob =
+  null`), so a forced worker crash or generation error could stall recovery
+  behind a dead worker. Worker `error` messages now retire the worker through
+  `handleWorkerFailure` after `failGeneration`, and the local fallback job slot
+  is preserved.
+- A data-only record (a prefetched visual bake with `renderWanted = false`) was
+  forced into `loading` when its render was created, while the refresh loop
+  only settled `loading` records that still wanted a render and were not ready,
+  exempting desired anchors off screen. Such a record could stay in `loading`
+  indefinitely and inflate settle waits and long tasks. `onRenderCreated` now
+  enters `loading` only for render-wanted records, the refresh loop completes
+  every `loading` record that has data (`render-ready`, `data-ready`,
+  `render-obsolete-offscreen`), and `requestChunk({ render: false })` completes
+  a loading record as `render-cancelled`.
+
+`tests/world/chunk-streamer-recovery.test.js` adds four regression tests (two
+worker failure/error tests and two loading-strand tests) that fail on the
+previous tree and pass on 3.123.0. `css/tabletop-atlas.css` also moves the
+centred "The Tabletop Atlas" cartouche below the view-chip row on 761–1700 px
+viewports, where the map-layer picker covered the left half of the title on
+desktop widths.
+
+The new `tests/browser/p4-player-playtest.mjs` plays the deployed build as a
+player in five scenarios: a full desktop playthrough (1440×900, DPR 1) and a
+full throttled low-end mobile playthrough (600×900, DPR 2, 4× CPU, 70% render
+scale), plus three forced worker failures — route-blocked worker
+(`fail-block`), injected worker runtime error (`fail-crash`) and injected
+worker generation error (`fail-error`). Full playthroughs travel far east,
+north, west and south across chunk borders, zoom to the mouse cursor in and
+out, retrace the trail with durable-cache hits, compare the worker checksum
+with the synchronous generator, use the regional and local minimap with place,
+local and home jumps, return by the Home key, and scan the canvas for black or
+white cells at every step. Failure scenarios disable the worker path, travel
+26 key presses east, press keys during recovery to prove the camera responds,
+wait for the visible work to settle, compare a recovered chunk checksum and
+capture three screenshots. The playtest enforces the 55 ms frame p95 budget on
+every profile, the 50-long-task low-end budget on the throttled 4× CPU profile
+and a 100-long-task desktop ceiling on the 1× profile, with zero page or
+console errors.

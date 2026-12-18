@@ -1,6 +1,6 @@
 # Dynamic Chunk Streaming, Smart Unloading and Regional Minimap (Prompt 4)
 
-Release line: `3.122.0`.
+Release line: `3.123.0`.
 
 ## Player result
 
@@ -65,6 +65,21 @@ Only legal transitions from `CHUNK_TRANSITIONS` are recorded. A chunk in
 worker job returns to `failed-recoverable` with backoff and then retries through
 the local builder.
 
+3.123.0 closes two recovery defects in `js/world/chunk-execution.js`:
+
+- A worker `error` message now retires that worker through
+  `handleWorkerFailure` after `failGeneration`, and `handleWorkerFailure` no
+  longer clears a running local fallback job (`localJob`), so a crashed or
+  erroring worker cannot stall recovery behind a dead slot.
+- `onRenderCreated` enters `loading` only for records with `renderWanted`.
+  The refresh loop now settles every `loading` record that has data
+  (`render-ready` when the visual is ready, `data-ready` for a data-only
+  record, `render-obsolete-offscreen` when a wanted off-screen render is no
+  longer needed and no visual resolver or exploration keeps it alive), and
+  `requestChunk({ render: false })` completes a loading record as
+  `render-cancelled`. A prefetched visual bake can no longer strand a record
+  in `loading`.
+
 ## Prefetch and retention
 
 Every frame the runtime facade computes live input from the current player
@@ -126,6 +141,13 @@ in-session reuse path.
   `tests/world/chunk-streamer.test.js` and the seven Prompt 4 audit regression
   tests in `tests/world/chunk-streamer-audit.test.js` (one per audit finding,
   each failing without its fix).
+- Recovery coverage: `tests/world/chunk-streamer-recovery.test.js` adds four
+  regression tests that fail on the previous tree — two worker tests (an
+  `error` message from a busy worker retires it and the job re-generates on
+  the local builder; a failed worker and failure-path bookkeeping recover
+  without losing the fallback job) and two loading tests (a prefetched visual
+  bake never strands a data-only chunk in `loading`; a loading anchor whose
+  bake cannot finish off screen completes its load).
 - Low-end browser proof: `tests/browser/p4-chunk-streaming-proof.mjs` at
   600×900 CSS px, DPR 2, 4× CPU throttle and software canvas with the shipped
   low detail profile. It travels east, north, west and south across chunk
@@ -134,9 +156,28 @@ in-session reuse path.
   region/local clicks, the home button and the Home key, the 44×44 px phone
   touch targets, bounded record/durable limits, absence of sticky active flags
   and the 55 ms / 50 long task budget.
+- Player-perspective playtest: `tests/browser/p4-player-playtest.mjs` plays
+  the deployed build in five scenarios against `/version.json`-verified hosts:
+  `desktop` (1440×900, DPR 1) and `mobile-low` (600×900, DPR 2, 4× CPU, 70%
+  render scale) full playthroughs, and `fail-block`, `fail-crash` and
+  `fail-error` forced worker failures (blocked worker script, injected worker
+  runtime error, injected worker generation error). The full scenarios travel
+  east, north, west and south, zoom to the mouse cursor in and out (recording
+  intermediate LOD frames and cursor drift), return by retrace and compare the
+  worker checksum with the synchronous builder, use the minimap REGION/LOCAL
+  toggle, place jump, local jump and home button, then the Home key, and scan
+  for black or white cells throughout. The failure scenarios disable the
+  worker path, travel 26 presses east, press keys during recovery to prove the
+  camera stays responsive, wait for the visible work to settle, compare the
+  recovered chunk checksum and capture three screenshots. The playtest enforces
+  the 55 ms frame p95 budget everywhere, the 50-long-task low-end budget on
+  the throttled 4× CPU profile and a 100-long-task ceiling on the 1× desktop
+  profile, zero black/white scan cells, zero page or console errors and final
+  counters with no `queued`, `generating`, `loading` or `failed-recoverable`
+  records.
 - The proof artifact and screenshots live under
-  `artifacts/p4-chunk-streaming/` (live captures) and the local proof under
-  `game/artifacts/p4-chunk-streaming/proof/`.
+  `artifacts/p4-chunk-streaming/` and `artifacts/p4-playtest/` (live captures);
+  local runs stay under `game/artifacts/`.
 
 ## 3.122.0 open trade board quote refresh
 

@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Release line:** `3.122.0` (the live `/version.json` is authoritative for the deployed commit)
-**Next development line:** `3.123.0-dev`
+**Release line:** `3.123.0` (the live `/version.json` is authoritative for the deployed commit)
+**Next development line:** `3.124.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -12,6 +12,39 @@ This is the canonical release and change record for the game. It is intentionall
 <!-- release-facts:start -->
 _This build is not a finalized release, so these facts stay provisional. `release-manifest.mjs` writes them once the manifest is finalized; until then it is the branch head, not a release._
 <!-- release-facts:end -->
+
+## 3.123.0 — The Worker Recovery and Player Playtest Release
+
+Two runtime defects found by the player-perspective playtest are fixed in
+`js/world/chunk-execution.js`. First, `handleWorkerFailure` dropped a running
+local fallback job (`localJob = null`), and a worker `error` message did not
+retire the broken worker. The fallback job slot now stays intact, and worker
+`error` messages retire the worker through `handleWorkerFailure` after
+`failGeneration`, so recovery continues on the local builder instead of
+stalling behind a dead worker. Second, a data-only record (a prefetched visual
+bake with `renderWanted = false`) was forced into `loading` when its render
+was created, but the refresh loop only settled `loading` records that still
+wanted a render and were not ready, and exempted desired anchors off screen; a
+record could stay in `loading` forever and inflate settle waits and long
+tasks. `onRenderCreated` now enters `loading` only for render-wanted records,
+the refresh loop completes every `loading` record that has data
+(`render-ready`, `data-ready`, `render-obsolete-offscreen`), and
+`requestChunk({ render: false })` completes a loading record as
+`render-cancelled`. `tests/world/chunk-streamer-recovery.test.js` adds four
+regression tests (two for worker failure/error, two for loading strands) that
+fail on the previous tree.
+
+The new `tests/browser/p4-player-playtest.mjs` plays the deployed build in five
+scenarios: desktop (1440×900, DPR 1) and throttled low-end mobile (600×900,
+DPR 2, 4× CPU, 70% render scale) full playthroughs (far travel east, north,
+west and south, zoom-to-cursor with intermediate LOD frames, minimap region,
+place, local and home jumps, the Home key, lifecycle and unload accounting),
+and three forced worker failures: route-blocked worker (`fail-block`), an
+injected worker runtime error (`fail-crash`) and an injected worker generation
+error (`fail-error`). `css/tabletop-atlas.css` now drops the centred atlas
+cartouche below the view-chip row on 761–1700 px viewports, so the map-layer
+picker no longer covers half of the "The Tabletop Atlas" title on mid-width
+desktops.
 
 ## 3.122.0 — The Live Trade Quote Release
 

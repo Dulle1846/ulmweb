@@ -683,16 +683,16 @@ const SYSTEM_SPECS = [
             { file: "js/world/chunk-streamer.js", symbol: "createChunkStreamer" },
             { file: "js/world/chunk-streamer.js", symbol: "CHUNK_STATE" },
             { file: "js/world/chunk-streamer.js", symbol: "updateChunkStreaming" }
-        ], tests: ["tests/world/chunk-streamer.test.js"] },
+        ], tests: ["tests/world/chunk-streamer.test.js", "tests/world/chunk-streamer-recovery.test.js"] },
         { id: "2.1.7.2", label: "Resumable chunk builder and off-main-thread worker", evidence: [
             { file: "js/world/chunk-generation.js", symbol: "advanceChunkBuilder" },
             { file: "js/world/chunk-worker.js", symbol: "self.onmessage" }
-        ], tests: ["tests/world/chunk-builder.test.js"] },
+        ], tests: ["tests/world/chunk-builder.test.js", "tests/world/chunk-streamer-recovery.test.js"] },
         { id: "2.1.7.3", label: "Durable retention, smart unloading and loading-free visual handoff", evidence: [
             { file: "js/world/chunk-store.js", symbol: "frontierChunkExplored" },
             { file: "js/world/chunk-streamer.js", symbol: "collectRetentionAnchors" },
             { file: "js/app/game-loop.js", symbol: "updateChunkStreaming" }
-        ], tests: ["tests/world/chunk-streamer.test.js"] },
+        ], tests: ["tests/world/chunk-streamer.test.js", "tests/browser/p4-player-playtest.mjs"] },
         { id: "2.1.7.4", label: "Unlimited camera jumps and interactive regional minimap", evidence: [
             { file: "js/presentation/camera.js", symbol: "jumpCameraToTile" },
             { file: "js/presentation/camera.js", symbol: "jumpCameraToKnownPlace" },
@@ -700,14 +700,14 @@ const SYSTEM_SPECS = [
             { file: "js/presentation/rendering/minimap.js", symbol: "updateMinimap" },
             { file: "js/presentation/rendering/minimap.js", symbol: "minimapTileAtFraction" },
             { file: "js/presentation/input.js", symbol: "jumpFromMinimap" }
-        ], tests: ["tests/browser/p4-chunk-streaming-proof.mjs"] }
+        ], tests: ["tests/browser/p4-chunk-streaming-proof.mjs", "tests/browser/p4-player-playtest.mjs"] }
     ], {
         consumers: [
             { file: "js/world/chunk-streamer.js", symbol: "createChunkStreamer", role: "streaming lifecycle" },
             { file: "js/presentation/rendering/minimap.js", symbol: "updateMinimap", role: "overview renderer" },
             { file: "js/presentation/camera.js", symbol: "jumpCameraToTile", role: "camera jump" }
         ],
-        tests: ["tests/world/chunk-streamer.test.js", "tests/browser/p4-chunk-streaming-proof.mjs"]
+        tests: ["tests/world/chunk-streamer.test.js", "tests/world/chunk-streamer-recovery.test.js", "tests/browser/p4-chunk-streaming-proof.mjs", "tests/browser/p4-player-playtest.mjs"]
     }),
     section("2.2", "Deterministic identity foundation", [
         { id: "2.2.1", label: "Named deterministic random streams", evidence: [

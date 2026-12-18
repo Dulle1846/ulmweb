@@ -270,6 +270,13 @@
     margin-top: 5px;
 }
 
+/* Mid-width desktops: the centred cartouche would sit under the top-left
+   view chips (WORLD VIEW / DRAG TO PAN / MAP LAYER) and lose its left half.
+   Drop it just below the chip row there so the atlas title stays readable. */
+@media (min-width: 761px) and (max-width: 1700px) {
+    .atlas-cartouche { top: 56px; }
+}
+
 @media (max-width: 760px) {
     .atlas-frame { inset: 5px; border-width: 1px; }
     .atlas-cartouche {

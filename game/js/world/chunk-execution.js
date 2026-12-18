@@ -385,7 +385,9 @@ export function createChunkStreamer(options = {}) {
     function handleWorkerFailure(entry, message) {
         if (entry.job) {
             const record = records.get(entry.job.key);
-            localJob = null;
+            // The main-thread slice is not owned by the worker: leave an
+            // in-flight localJob alone so its blend-ring chunk is not stranded
+            // in "generating" when a worker crashes in parallel.
             if (record && inFlight.get(record.key)?.id === entry.job.id) {
                 failGeneration(record, message);
             }
@@ -421,6 +423,11 @@ export function createChunkStreamer(options = {}) {
         if (!record || message.epoch !== generationEpoch || inFlight.get(job.key)?.id !== message.id) return;
         if (message.type === 'error') {
             failGeneration(record, message.message);
+            // A worker that reports a failed chunk is retired through the same
+            // failover path as a crash. Otherwise the retry budget keeps
+            // cycling through the same broken worker and the chunk stays
+            // failed forever instead of recovering on the local builder.
+            handleWorkerFailure(entry, message.message);
             return;
         }
         finishGeneration(record, message.chunk);
@@ -555,8 +562,13 @@ export function createChunkStreamer(options = {}) {
         record.lastUsedFrame = frame;
         record.priority = Number(opts.priority) || 0;
         record.activeWanted = opts.active === true;
-        if (opts.render === false) record.renderWanted = false;
-        else if (opts.render === true) {
+        if (opts.render === false) {
+            record.renderWanted = false;
+            // Cancelling the visual wait must finish a loading record as soon
+            // as its generated data is present; otherwise it would be skipped
+            // by the loading refresh and stay "loading" forever.
+            if (record.state === CHUNK_STATE.LOADING && record.data) completeLoad(record, 'render-cancelled');
+        } else if (opts.render === true) {
             // The visual store only bakes surveyed ground; waiting for a fogged
             // chunk's render would leave the lifecycle stuck in "loading".
             const canBake = typeof options.visualResolver === 'function'
@@ -629,9 +641,14 @@ export function createChunkStreamer(options = {}) {
         record.visualRequested = true;
         record.visualReady = false;
         record.visualTier = chunk.tier;
-        if (record.state === CHUNK_STATE.GENERATED || record.state === CHUNK_STATE.LOADED
+        // Only a record that actually waits for a visual bake may enter
+        // LOADING. The visual store also prefetches bakes for data-only chunks
+        // (ahead/neighbour/anchor records with renderWanted=false); forcing
+        // those into LOADING left them there forever because the loading
+        // refresh only resolves records with a render wait.
+        if (record.renderWanted === true && (record.state === CHUNK_STATE.GENERATED || record.state === CHUNK_STATE.LOADED
             || record.state === CHUNK_STATE.ACTIVE_SIMULATED || record.state === CHUNK_STATE.PARTIAL_SIMULATED
-            || record.state === CHUNK_STATE.DURABLE) {
+            || record.state === CHUNK_STATE.DURABLE)) {
             if (record.state === CHUNK_STATE.DURABLE) {
                 if (!record.data) {
                     const saved = durable.get(key);
@@ -929,20 +946,30 @@ export function createChunkStreamer(options = {}) {
             .map(entry => ({ cx: entry.cx, cy: entry.cy, key: entry.key, priority: Math.round(entry.priority), reason: entry.reason, tier: entry.tier }));
         // Refresh active / partial simulation state for loaded chunks.
         for (const record of records.values()) {
-            if (record.state === CHUNK_STATE.LOADING && record.renderWanted && !record.visualReady) {
-                if (visualResidentReady(record.key)) {
-                    record.visualReady = true;
-                    completeLoad(record, 'render-resident-ready');
-                } else if ((!visibleKeys.has(record.key) && !desiredActiveKeys.has(record.key))
-                    || (typeof options.visualResolver !== 'function' && !frontierChunkExplored(record.cx, record.cy))) {
-                    // The camera left before the visual bake finished, or the
-                    // chunk was never surveyed in the first place. Keep the
-                    // generated data loaded but stop waiting for a visual bake
-                    // that cannot happen, otherwise the record would stay
-                    // "loading" forever. The next visible request resumes it.
-                    record.renderWanted = false;
-                    record.activeWanted = false;
-                    completeLoad(record, 'render-obsolete-offscreen');
+            if (record.state === CHUNK_STATE.LOADING) {
+                // Every loading record must leave LOADING on this refresh. A
+                // record whose visual bake is already resident or whose render
+                // wait was cancelled completes its load directly; skipping
+                // those cases used to strand records in LOADING forever.
+                if (record.data && record.visualReady) {
+                    completeLoad(record, 'render-ready');
+                } else if (record.data && !record.renderWanted) {
+                    completeLoad(record, 'data-ready');
+                } else if (record.renderWanted && !record.visualReady) {
+                    if (visualResidentReady(record.key)) {
+                        record.visualReady = true;
+                        completeLoad(record, 'render-resident-ready');
+                    } else if (!visibleKeys.has(record.key)
+                        || (typeof options.visualResolver !== 'function' && !frontierChunkExplored(record.cx, record.cy))) {
+                        // The camera left before the visual bake finished, or the
+                        // chunk was never surveyed in the first place. Keep the
+                        // generated data loaded but stop waiting for a visual bake
+                        // that cannot happen off-screen, otherwise the record would
+                        // stay "loading" forever. The next visible request resumes it.
+                        record.renderWanted = false;
+                        record.activeWanted = false;
+                        completeLoad(record, 'render-obsolete-offscreen');
+                    }
                 }
             }
             if (record.state === CHUNK_STATE.LOADED || record.state === CHUNK_STATE.ACTIVE_SIMULATED
