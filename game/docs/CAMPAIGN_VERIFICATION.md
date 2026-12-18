@@ -1735,104 +1735,118 @@ rule: no shipped runtime file differs between the capture commit and final
 HEAD. After the final evidence commit deploys, both hosts report `/version.json`
 commit equal to the final HEAD.
 
-## 3.119.9 sharp phone pan, low-end settle warm-up and fresh live captures (capture `935764fb`)
+## 3.119.9 sharp phone pan, exact settlement load memo and fresh live captures (capture `842135c2`)
 
 The 3.119.9 runtime splits sharp pan layer visibility (`isWeakPan`) from the
 low-end shortcuts (`isLowEndPan`), reduces entity detail on low-end reduced
 frames, and warms household water-store routes and service coverage behind the
 loading gate. Runtime commit
-`76f75e06fcfb07ff43bb44cc4b7d7b1b620225d6` adds the settlement warm-up after the
-3.119.9 pan runtime commits; it removes the first settlement tick's cold route
-discovery from the visible quiet window. The measured app commit
-`935764fbf35b54b37c9da5481a6cc4726430a2e7` serves `3.119.9` on both hosts.
-Both `/version.json` endpoints returned commit `935764fb` and version `3.119.9`
+`0ab13ad4b7bc89a212f0cf29a0040267ee22b912` keeps the 3.119.9 pan runtime and
+carries the settlement load fix: `warmSettlementCaches()` restores the saved
+`city.services` memo after warming route and workforce caches, so loading a
+realm never changes the saved `lastTick` or service summary it just read. The
+measured app commit
+`842135c2deb52b58695ec7e51430b6059648fff2` serves `3.119.9` on both hosts.
+Both `/version.json` endpoints returned commit `842135c2` and version `3.119.9`
 when the captures started and again when the six-run player session started.
 
 - Fresh P3 exploration proofs:
-  `artifacts/p3-geography/world-exploration-live-canonical-935764fb/exploration-proof.json`
+  `artifacts/p3-geography/world-exploration-live-canonical-842135c2/exploration-proof.json`
   and
-  `artifacts/p3-geography/world-exploration-live-mirror-935764fb/exploration-proof.json`,
-  nine screenshots each. Both crossed **17** chunk boundaries and moved
-  **351.5** tiles across **22** generated chunks on the 600x900 DPR 2 software
-  canvas at 4x CPU throttle. Canonical recorded 256 frames, p50 **16.7 ms**,
-  p95 **33.3 ms**, draw p95 **4.2 ms**, **0** pan long tasks and **0**
-  exploration long tasks; mirror recorded 284 frames, p50 **16.7 ms**, p95
-  **33.4 ms**, max **50.1 ms**, draw p95 **5.1 ms** and **0 / 0** long tasks.
-  Chunk generation work was min **17.6 ms**, median **24.4 ms**, p95 **45.5
-  ms**, max **47.5 ms**, mean **27.44 ms** canonical and min **16.4 ms**,
-  median **27.7 ms**, p95 **41.4 ms**, max **54.3 ms**, mean **28.62 ms**
-  mirror (mean wall time **663.7 / 827.2 ms** at 4x CPU). All seven route legs
-  reached 2,023 biome samples covering water, beach, meadow, rock, taiga,
-  forest, river and lake features without boundary seams. Save and reload
-  restored the exact camera (**0** CSS px delta), 11,079 explored tiles and the
-  same field hash `20fe9530` and chunk hash `3687b91d`; seed 205 produced a
-  clearly different world with field `e9f4dca7` and chunk `c06fa725`.
+  `artifacts/p3-geography/world-exploration-live-mirror-842135c2/exploration-proof.json`,
+  **10** screenshots each including the zoomed biome-identity probe. Both
+  crossed **17** chunk boundaries and moved **351.5** tiles on the 600x900 DPR 2
+  software canvas at 4x CPU throttle. Canonical recorded 314 frames, p50
+  **16.7 ms**, p95 **33.4 ms**, max **66.6 ms**, draw p95 **7.1 ms**, **0** pan
+  long tasks and **1** exploration long task; mirror recorded 282 frames, p50
+  **16.7 ms**, p95 **33.4 ms**, max **66.6 ms**, draw p95 **7.2 ms** and **0 /
+  0** long tasks. Chunk bake samples (28 / 25) recorded min **17.4 / 16.6 ms**,
+  median **31.2 / 29.0 ms**, p95 **55.4 / 51.3 ms**, max **64.6 / 52.2 ms**,
+  mean **32.3 / 31.9 ms** (mean wall time **714.2 / 941.5 ms** at 4x CPU). All
+  seven route legs reached **2,023** biome samples covering water, beach,
+  meadow, rock, taiga, forest, river and lake features without boundary seams
+  (maximum height delta **0.00035**). Biome-identity landmarks drew **4** on
+  both hosts, including the zoom preset 2 probe at the starting capital
+  (**4** drawn at effective zoom **0.3**, 36 atlas regions with 4 discovered).
+  Save and reload restored the exact camera (**0** CSS px delta), 11,079
+  explored tiles, seed 204 and the same field hash `20fe9530` and chunk hash
+  `3687b91d`; seed 205 produced a clearly different world with field
+  `e9f4dca7` and chunk `c06fa725`.
 - Fresh phone-pan proofs:
-  `artifacts/phone-pan-fluidity/live-canonical-935764fb/proof.json` and
-  `artifacts/phone-pan-fluidity/live-mirror-935764fb/proof.json`. Canonical
-  recorded 192 frames (188 panning), p50 **16.7 ms**, p95 **33.4 ms**, max
-  **49.9 ms**, draw p95 **6.1 ms**, **0** pan/exploration long tasks and **219**
-  moved tiles; mirror recorded 188 frames (184 panning), p50 **16.7 ms**, p95
-  **33.4 ms**, max **50.1 ms**, draw p95 **7.9 ms**, **0 / 0** long tasks and
+  `artifacts/phone-pan-fluidity/live-canonical-842135c2/proof.json` and
+  `artifacts/phone-pan-fluidity/live-mirror-842135c2/proof.json`. Canonical
+  recorded 192 frames (188 panning), p50 **16.7 ms**, p95 **33.3 ms**, max
+  **66.6 ms**, draw p95 **7.1 ms**, **0** pan/exploration long tasks and **219**
+  moved tiles; mirror recorded 184 frames (180 panning), p50 **16.7 ms**, p95
+  **33.4 ms**, max **50.1 ms**, draw p95 **7.2 ms**, **0 / 1** long tasks and
   **219** moved tiles. The sharp layer stayed visible on every panning frame
-  (**188 / 184**), `weakPanFrames` was **0**, and every panning frame was
-  decoupled and paused the simulation (**188 / 184**).
+  (**188 / 180**), `weakPanFrames` was **0**, every panning frame was decoupled
+  and paused the simulation (**188 / 180**), and moving render scale stayed at
+  **0.98**.
 - Fresh terrain lock proofs:
-  `artifacts/player-session-final/terrain-entity-lock-live-canonical-935764fb/`
+  `artifacts/player-session-final/terrain-entity-lock-live-canonical-842135c2/`
   and
-  `artifacts/player-session-final/terrain-entity-lock-live-mirror-935764fb/`
+  `artifacts/player-session-final/terrain-entity-lock-live-mirror-842135c2/`
   (54 pairs each, desktop 1440x900 DPR 1 and phone 600x900 DPR 2 at 4x CPU
-  throttle with software canvas, zero failures, zero page errors). Same-tier
-  relative drift stayed at **1.0** CSS px on both hosts and cross-tier drift
-  stayed at **2.08 / 2.01** CSS px, inside the unchanged **1.6 / 4.5** CSS px
-  proof budgets. Terrain shift stayed within **2.0 / 1.94** CSS px per axis and
-  building shift within **1.0** CSS px; minimum building score was **0.2694 /
-  0.2625**; flat textureless share stayed at or below **26.65% / 26.56%** with
-  a rise of at most **5.92 / 5.89** percentage points; dark cut-out share
-  stayed at or below **0.221% / 0.217%**. All 14 edge-pan conditions and
-  mid-pan-stop checks were true on both hosts, with 9 outside-canvas edge
-  cases and 14 overlay-target cases. Phone zoom-in preset 4 measured score
-  **0.3105 / 0.3110**, share **0.4825 / 0.4798** and relative drift **0.46 /
-  0.55** CSS px; interior drag measured score **0.9141 / 0.9181**, share
-  **0.5255 / 0.5254** and **0** drift; the settled frame measured score **0.9423
-  / 0.9419**, share **0.5562 / 0.5515** and **0** drift.
+  throttle with software canvas, zero failures, zero page errors; profile
+  durations **140522 / 289525 ms** canonical and **236295 / 479085 ms** mirror).
+  Same-tier relative drift stayed at **1.0** CSS px on both hosts and cross-tier
+  drift stayed at **1.25 / 2.10** CSS px, inside the unchanged **1.6 / 4.5**
+  CSS px proof budgets. Terrain shift stayed within **1.07 / 2.0** CSS px per
+  axis and building shift within **1.0** CSS px; minimum building score was
+  **0.2691 / 0.2763**; flat textureless share stayed at or below **27.98% /
+  26.18%** with a rise of at most **5.89** percentage points on both hosts;
+  dark cut-out share stayed at or below **0.239% / 0.087%**. All 14 edge-pan
+  conditions and mid-pan-stop checks were true on both hosts, with 9
+  outside-canvas edge cases and 14 overlay-target cases. Phone zoom-in preset 4
+  measured score **0.3188 / 0.3013**, share **0.4824 / 0.4777** and relative
+  drift **0.53 / 0.40** CSS px; interior drag measured score **0.9146 / 0.9155**,
+  share **0.5254 / 0.5255** and **0** drift; the settled frame measured score
+  **0.9423** on both hosts, share **0.5556 / 0.5543** and **0** drift.
 - Fresh terrain sharpness proofs:
-  `artifacts/player-session-final/terrain-sharpness-live-canonical-935764fb/`
+  `artifacts/player-session-final/terrain-sharpness-live-canonical-842135c2/`
   and
-  `artifacts/player-session-final/terrain-sharpness-live-mirror-935764fb/`
-  (zero page errors). Desktop sharpness was **5.10, 4.52, 5.74, 4.27**
-  canonical / **5.11, 4.42, 5.84, 4.27** mirror; phone low-end sharpness was
-  **3.31, 2.70, 4.09, 2.51** / **3.03, 2.70, 4.09, 2.51**; phone sharp
-  sharpness was **2.91, 1.60, 2.82, 2.15** on both hosts. Close reef/ice
-  sharpness was **2.52** desktop and **1.43** phone on both hosts; sandbank
-  close sharpness was **2.55** desktop and **1.55 / 1.54** phone. Extra seeds 7
-  and 99 passed river centreline coverage and bank-run checks. Pale-glyph
-  lattice pads stayed inside threshold on coast and river views: coast **0**
-  pads against 14.28 on both hosts, river **10** against 11.55, phone coast
-  **5** against 7.70 and phone river **9** against 12.74.
+  `artifacts/player-session-final/terrain-sharpness-live-mirror-842135c2/`
+  (zero page errors). Desktop sharpness was **5.09, 4.51, 5.74, 4.27**
+  canonical / **5.10, 4.42, 5.76, 4.28** mirror; phone low-end sharpness was
+  **3.32, 2.70, 4.10, 2.51** / **3.37, 2.70, 4.12, 2.53**; phone sharp
+  sharpness was **2.92, 1.60, 2.82, 2.12** / **2.95, 1.60, 2.82, 2.13**. Close
+  reef/ice sharpness was **2.52** desktop and **1.43** phone on both hosts;
+  sandbank close sharpness was **2.55 / 2.54** desktop and **1.54 / 1.56**
+  phone. Extra seeds 7 and 99 passed river centreline coverage and bank-run
+  checks. Pale-glyph lattice pads stayed inside threshold on coast and river
+  views: coast **0** pads against 14.28 on both hosts, river **13 / 10**
+  against 11.55, phone coast **4 / 3** against 7.70 and phone river **8**
+  against 12.74.
 - Fresh terrain stability proof:
-  `artifacts/player-session-final/terrain-stability-935764fb/terrain-stability.json`.
+  `artifacts/player-session-final/terrain-stability-842135c2/terrain-stability.json`.
   Trees stayed present at every zoom level (**625 / 739 / 560 / 104** at zoom
   0.18 / 0.3 / 0.95 / 2.4); pan cache misses stayed **6 / 6 / 7** across a full
   pan.
-- Six-run live player session on canonical `935764fb` (600x900, DPR 2, 4x CPU,
-  low detail): action-window p95 **33.3 / 33.3 / 16.8 / 16.8 / 33.3 / 33.3 ms**
-  with long tasks **7 / 13 / 5 / 7 / 9 / 6**; explore-window p95 **33.4 / 33.4
-  / 33.4 / 33.3 / 33.4 / 33.4 ms** with long tasks **2 / 1 / 1 / 0 / 2 / 1**.
-  All six runs stayed inside the unchanged **55 ms / 50 tasks** budget.
+- Six-run live player session on canonical `842135c2` (600x900, DPR 2, 4x CPU,
+  low detail): action-window p95 **33.4 / 50.1 / 49.9 / 33.5 / 33.4 / 33.4 ms**
+  with long tasks **16 / 37 / 21 / 19 / 11 / 14**; explore-window p95 **50.0 /
+  50.1 / 50.0 / 50.0 / 50.0 / 33.4 ms** with long tasks **1 / 6 / 2 / 4 / 2 /
+  1**; idle long tasks were **0** in all six runs. No run recorded a page or
+  console error. All six runs stayed inside the unchanged **55 ms / 50 tasks**
+  budget.
 
-The committed summary records `measuredHostCommit`
-`935764fbf35b54b37c9da5481a6cc4726430a2e7`,
-`runtimeCodeCommit` `76f75e06fcfb07ff43bb44cc4b7d7b1b620225d6`, the
-committed-tree spec audit at that runtime (`sourceHash`
-`d34d4bfdd0a3dbc50a90da8b47e1c2b912e80005dc331064db687678405551fc`, 1886/1886
-implemented, 0 open, 53 sections), both host matches, the p3Geography and
-phonePanFluidity blocks, the fresh liveTerrainLock and sharpness blocks and the
-fresh stability capture. Game Browser E2E run `50147734015` on `935764fb`
-passed with low-end guard job `154636811117`, browser-e2e job `154640360180`
-and terrain-water job `154640360162`; push run `50147731304`, Deploy Kings &
-Cards after green tests run `50147734146` and GitHub Pages mirror run
-`50149602748` also passed. The final evidence commit after `935764fb` changes
-only this proof register, `CHANGELOG.md`, the summary index, the fresh capture
+The committed summary records `measuredHostCommit` and `measuredAppCommit`
+`842135c2deb52b58695ec7e51430b6059648fff2`, `runtimeCodeCommit`
+`0ab13ad4b7bc89a212f0cf29a0040267ee22b912`, the committed-tree spec audit at
+the settlement load fix (`sourceHash`
+`5386007515e61558dff9a55d85ecfd8883dfa32ce34b062746b6232a26e1b0d6`,
+1886/1886 implemented, 0 open, 53 sections, `evidenceCommit`
+`d8b26ede8e9c122681798a174bcdc98d2c3dad96`), both host matches, the
+p3Geography and phonePanFluidity blocks, the fresh liveTerrainLock block with
+its stability capture and the fresh sharpness block in `historicalProofs`.
+Game Browser E2E run `50175336136` on `842135c2` passed with low-end guard job
+`154714080317`, Chromium job `154717557735` and Drawn river job
+`154717557852`; push run `50175334178`, Deploy Kings & Cards after green tests
+run `50175336160` (test build `154733854338`, wait gate `154733853890`,
+Cloudflare deploy `154748760889`) and GitHub Pages mirror run `50180287440`
+also passed. The final evidence commit after `842135c2` removes the temporary
+staging allowlist and stale-biome switch from the strict gate and changes only
+this proof register, `CHANGELOG.md`, the summary index, the fresh capture
 directories and proofs, the strict evidence gate and its release tests: no
 shipped runtime file differs between the capture commit and final HEAD.

@@ -25,9 +25,6 @@ const STALE_LIVE_COMMITS = new Set([
     "7e9a98ff45665d43752836c80fca26980790e14f",
     "b6b4a95adf8b2eb414ea06e60cdb80955f00c22f",
 ]);
-// Temporary staging switch for the settlement load fix release; the final
-// evidence commit removes it together with the staging runtime allowlist.
-const STAGING_ALLOW_STALE_BIOME_PROOF = true;
 const failures = [];
 
 function fail(message) {
@@ -369,12 +366,6 @@ function validateCaptureMatchesHead(commit) {
     // object and this file list carry the same guard. No shipped runtime code
     // can differ between the capture commit and repo HEAD.
     const allowed = [
-        // Temporary staging allowance while the settlement load fix gets fresh
-        // live captures. The final evidence commit removes these four entries.
-        /^game\/js\/systems\/settlement\.js$/,
-        /^game\/docs\/spec-coverage\.json$/,
-        /^game\/docs\/SPEC_COVERAGE_AUDIT\.md$/,
-        /^game\/js\/generated\/spec-coverage\.js$/,
         /^artifacts\/p3-geography\//,
         /^artifacts\/phone-pan-fluidity\//,
         /^artifacts\/player-session-final\//,
@@ -1107,12 +1098,10 @@ function validateLiveP3Proofs(summary) {
         for (const required of requiredFeatures) {
             if (!(Number(coverage.features?.[required]) > 0)) fail(`${label} proof feature coverage is missing ${required}`);
         }
-        const biomeProofStrict = proof.biomeDisplay?.maxBiomeIdentityDrawn > 0
-            && proof.biomeDisplay?.zoomProbe?.biomeIdentityDrawn > 0
-            && proof.biomeDisplay?.zoomProbe?.effectiveZoom > 0.22;
         if (!proof.biomeDisplay || proof.biomeDisplay.routeLegs !== proof.route?.length || proof.biomeDisplay.routeLegs < 7
-            || !Number.isFinite(Number(proof.biomeDisplay.maxBiomeIdentityDrawn)) || proof.biomeDisplay.maxBiomeIdentityDrawn < 0
-            || (!STAGING_ALLOW_STALE_BIOME_PROOF && !biomeProofStrict)) {
+            || !Number.isFinite(Number(proof.biomeDisplay.maxBiomeIdentityDrawn)) || proof.biomeDisplay.maxBiomeIdentityDrawn <= 0
+            || !Number.isFinite(Number(proof.biomeDisplay.zoomProbe?.biomeIdentityDrawn)) || proof.biomeDisplay.zoomProbe.biomeIdentityDrawn <= 0
+            || !Number.isFinite(Number(proof.biomeDisplay.zoomProbe?.effectiveZoom)) || proof.biomeDisplay.zoomProbe.effectiveZoom <= 0.22) {
             fail(`${label} proof biome display probe did not draw biome identity landmarks at district zoom`);
         }
         const reload = proof.reload || {};
