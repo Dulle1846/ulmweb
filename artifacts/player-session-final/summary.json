@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "generatedAt": "2026-12-18T04:31:33.768Z",
   "measuredAppCommit": "842135c2deb52b58695ec7e51430b6059648fff2",
-  "evidenceCommit": "d8b26ede8e9c122681798a174bcdc98d2c3dad96",
+  "evidenceCommit": "0af2c6a4756e570a419acbb60004b3e658a7ad0e",
   "sameRuntime": true,
   "baseUrl": "https://kings-and-cards.pages.dev",
   "viewport": {
@@ -281,19 +281,19 @@
       "consoleErrors": []
     }
   ],
-  "auditRecordCommit": "d8b26ede8e9c122681798a174bcdc98d2c3dad96",
+  "auditRecordCommit": "0af2c6a4756e570a419acbb60004b3e658a7ad0e",
   "audit": {
-    "generatedAt": "2026-12-18T01:10:07.284Z",
+    "generatedAt": "2026-12-18T10:25:02.755Z",
     "spec": {
-      "total": 1886,
-      "implemented": 1886,
+      "total": 1890,
+      "implemented": 1890,
       "open": 0,
-      "sections": 53,
-      "sourceHash": "5386007515e61558dff9a55d85ecfd8883dfa32ce34b062746b6232a26e1b0d6",
-      "evidenceCommit": "d8b26ede8e9c122681798a174bcdc98d2c3dad96",
-      "sourceState": "committed-tree",
+      "sections": 54,
+      "sourceHash": "6153b5cfba756a5ab37cbb00920b8cae865687c065204b4aab548747551d4eaf",
+      "evidenceCommit": "0af2c6a4756e570a419acbb60004b3e658a7ad0e",
+      "sourceState": "working-tree-on-base",
       "result": "pass",
-      "generatedAt": "2026-12-17T22:09:06.075Z"
+      "generatedAt": "2026-12-18T10:20:23.754Z"
     },
     "evidenceGate": {
       "runs": 6,
@@ -302,14 +302,14 @@
         "longTasks": 50
       },
       "result": "pass",
-      "measuredAt": "2026-12-18T01:10:07.284Z"
+      "measuredAt": "2026-12-18T10:25:02.755Z"
     },
     "suite": {
-      "tests": 2174,
-      "pass": 2174,
+      "tests": 2185,
+      "pass": 2185,
       "fail": 0,
       "result": "pass",
-      "generatedAt": "2026-12-18T04:31:33.768Z"
+      "generatedAt": "2026-12-18T10:25:02.755Z"
     }
   },
   "version": "3.119.9",
@@ -2454,5 +2454,9 @@
     "servedPackageFileCount": 582,
     "proof": "artifacts/player-session-final/runtime-equivalence-aa698db2.json",
     "note": "The 842135c2 captures, the 0ab13ad4 runtime commit and the live aa698db2 deployment share the same shipped runtime hash. Both hosts served 582/582 matching package files at aa698db2; P3 exploration was rerun directly on aa698db2, and the phone-pan capture remains covered by the same runtime hash."
+  },
+  "liveCaptureStaging": {
+    "runtimeCommit": "82ecc7fa7d0968d2d255f3ea70c8179b67ead068",
+    "note": "Temporary staging marker: reusable until the 3.120.0 live host captures replace the old live proof blocks."
   }
 }
