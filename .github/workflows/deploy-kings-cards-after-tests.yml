@@ -56,6 +56,18 @@ jobs:
           node scripts/full-test-summary.mjs "$RUNNER_TEMP/full-test.log" > "$RUNNER_TEMP/full-test-summary.json"
           cat "$RUNNER_TEMP/full-test-summary.json"
 
+      - name: Publish failing test tail
+        if: failure()
+        working-directory: game
+        run: |
+          {
+            echo '```text'
+            grep -n -B2 -A25 -E '(^not ok|✖|AssertionError|ERR_ASSERTION|failing tests)' "$RUNNER_TEMP/full-test.log" | tail -220 || true
+            echo '--- tail ---'
+            tail -120 "$RUNNER_TEMP/full-test.log" || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Verify evidence index and docs citations
         working-directory: game
         run: npm run verify:evidence
