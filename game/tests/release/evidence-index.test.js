@@ -35,6 +35,11 @@ function makeRoot() {
     for (const name of runDirs) {
         symlinkSync(resolve(EVIDENCE, name), resolve(evidence, name), "dir");
     }
+    for (const entry of readdirSync(EVIDENCE, { withFileTypes: true })) {
+        if (entry.isFile() && entry.name !== "summary.json") {
+            copyFileSync(resolve(EVIDENCE, entry.name), resolve(evidence, entry.name));
+        }
+    }
     symlinkSync(resolve(REPO, "game"), resolve(root, "game"), "dir");
     return root;
 }
@@ -474,6 +479,34 @@ test("a historical sharpness commit that differs from the active host commit fai
         const file = resolve(root, "artifacts/player-session-final/summary.json");
         editJson(file, data => { data.historicalProofs.liveTerrainSharpness.capturedCommit = "0".repeat(40); });
     }, /historicalProofs\.liveTerrainSharpness\.capturedCommit does not match the active served host commit/);
+});
+
+test("a runtimeEquivalence whose live proof artifact is missing fails", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        editJson(file, data => { data.runtimeEquivalence.proof = "artifacts/player-session-final/runtime-equivalence-0000000.json"; });
+    }, /runtimeEquivalence\.proof is missing/);
+});
+
+test("a runtimeEquivalence runtime hash that disagrees with the source runtime fails", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        editJson(file, data => { data.runtimeEquivalence.runtimeHash = "0".repeat(64); });
+    }, /runtimeEquivalence runtimeHash 0{64} does not match current source runtime/);
+});
+
+test("a live runtime proof artifact hash that disagrees with the source runtime fails", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/runtime-equivalence-aa698db2.json");
+        editJson(file, data => { data.files["js/presentation/weak-pan.js"] = "0".repeat(64); });
+    }, /runtimeEquivalence artifact hash for js\/presentation\/weak-pan\.js does not match current source runtime/);
+});
+
+test("a p3Geography capture commit that differs from the live proof commit fails", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        editJson(file, data => { data.p3Geography.measuredHostCommit = "0".repeat(40); });
+    }, /summary\.p3Geography\.measuredHostCommit does not match a runtime-equivalent commit/);
 });
 
 test("a docs citation to a missing file fails", () => {

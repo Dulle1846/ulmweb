@@ -1,29 +1,29 @@
 {
   "proof": "p3-world-exploration",
-  "generatedAt": "2026-12-17T23:11:49.352Z",
-  "appCommit": "842135c2deb52b58695ec7e51430b6059648fff2",
+  "generatedAt": "2026-12-18T03:57:05.290Z",
+  "appCommit": "aa698db24865e49ee3c5671e996912407082096b",
   "version": "3.119.9",
   "live": true,
   "commitSource": "/version.json",
-  "expectedCommit": "842135c2deb52b58695ec7e51430b6059648fff2",
+  "expectedCommit": "aa698db24865e49ee3c5671e996912407082096b",
   "expectedVersion": "3.119.9",
   "served": {
     "version": "3.119.9",
-    "commit": "842135c2deb52b58695ec7e51430b6059648fff2",
+    "commit": "aa698db24865e49ee3c5671e996912407082096b",
     "branch": "ulmweb-branch",
-    "builtAt": "2026-12-17T22:47:55.772Z",
+    "builtAt": "2026-12-18T03:20:29.785Z",
     "source": "github-actions",
-    "releaseCommit": "842135c2deb52b58695ec7e51430b6059648fff2",
+    "releaseCommit": "aa698db24865e49ee3c5671e996912407082096b",
     "releaseManifest": "/release-manifest.json",
     "releaseManifestVersion": "3.119.9"
   },
   "servedAfter": {
     "version": "3.119.9",
-    "commit": "842135c2deb52b58695ec7e51430b6059648fff2",
+    "commit": "aa698db24865e49ee3c5671e996912407082096b",
     "branch": "ulmweb-branch",
-    "builtAt": "2026-12-17T22:47:55.772Z",
+    "builtAt": "2026-12-18T03:20:29.785Z",
     "source": "github-actions",
-    "releaseCommit": "842135c2deb52b58695ec7e51430b6059648fff2",
+    "releaseCommit": "aa698db24865e49ee3c5671e996912407082096b",
     "releaseManifest": "/release-manifest.json",
     "releaseManifestVersion": "3.119.9"
   },
@@ -81,7 +81,7 @@
       "totalMovedTiles": 147.39229024943316,
       "explored": 1412,
       "exploredChunks": 6,
-      "settleMs": 1827,
+      "settleMs": 2307,
       "settled": true,
       "visible": {
         "visible": 4,
@@ -96,8 +96,8 @@
         "peak": 5,
         "bakes": 5,
         "evictions": 0,
-        "lastBakeMs": 41.5,
-        "averageBakeMs": 37.8,
+        "lastBakeMs": 43.9,
+        "averageBakeMs": 43.7,
         "lastDrawMs": 0
       },
       "screenshot": "01-frontier-forest-meadow.png"
@@ -106,30 +106,30 @@
       "name": "north-lake-coast",
       "before": {
         "center": {
-          "x": 235.3922902494332,
-          "y": 88.0077815570673
+          "x": 235.39229024943316,
+          "y": 88.00778155706732
         },
         "camera": {
-          "x": 1699.1136000000006,
-          "y": 471.67948800000033
+          "x": 1699.1136000000001,
+          "y": 471.6794880000002
         }
       },
       "after": {
         "center": {
-          "x": 235.3922902494332,
+          "x": 235.39229024943316,
           "y": 53.994176114890436
         },
         "camera": {
-          "x": 1699.1136000000006,
-          "y": 183.67948800000033
+          "x": 1699.1136000000001,
+          "y": 183.67948800000022
         }
       },
       "biomeIdentityDrawn": 0,
-      "movedTiles": 34.01360544217687,
-      "totalMovedTiles": 151.26603247308776,
+      "movedTiles": 34.01360544217688,
+      "totalMovedTiles": 151.26603247308773,
       "explored": 2119,
       "exploredChunks": 7,
-      "settleMs": 305,
+      "settleMs": 252,
       "settled": true,
       "visible": {
         "visible": 3,
@@ -144,9 +144,9 @@
         "peak": 6,
         "bakes": 6,
         "evictions": 0,
-        "lastBakeMs": 24.5,
-        "averageBakeMs": 35.6,
-        "lastDrawMs": 0.6
+        "lastBakeMs": 26.1,
+        "averageBakeMs": 40.8,
+        "lastDrawMs": 0.1
       },
       "screenshot": "02-north-lake-coast.png"
     },
@@ -154,30 +154,30 @@
       "name": "lake-beach-transition",
       "before": {
         "center": {
-          "x": 235.39229024943316,
+          "x": 235.3922902494332,
           "y": 53.994176114890436
         },
         "camera": {
-          "x": 1699.1136000000008,
-          "y": 183.6794880000004
+          "x": 1699.1136000000006,
+          "y": 183.67948800000033
         }
       },
       "after": {
         "center": {
-          "x": 303.41950113378687,
+          "x": 303.4195011337869,
           "y": 53.994176114890436
         },
         "camera": {
           "x": 2275.1136000000006,
-          "y": 183.6794880000004
+          "y": 183.67948800000033
         }
       },
       "biomeIdentityDrawn": 0,
-      "movedTiles": 68.0272108843537,
-      "totalMovedTiles": 218.08825466747558,
+      "movedTiles": 68.02721088435374,
+      "totalMovedTiles": 218.08825466747564,
       "explored": 3507,
       "exploredChunks": 9,
-      "settleMs": 205,
+      "settleMs": 264,
       "settled": true,
       "visible": {
         "visible": 2,
@@ -192,9 +192,9 @@
         "peak": 8,
         "bakes": 8,
         "evictions": 0,
-        "lastBakeMs": 35.1,
-        "averageBakeMs": 33.8,
-        "lastDrawMs": 0.4
+        "lastBakeMs": 36.8,
+        "averageBakeMs": 38.6,
+        "lastDrawMs": 0.6
       },
       "screenshot": "03-lake-beach-transition.png"
     },
@@ -203,21 +203,21 @@
       "before": {
         "center": {
           "x": 303.4195011337869,
-          "y": 53.99417611489045
+          "y": 53.994176114890436
         },
         "camera": {
           "x": 2275.113600000001,
-          "y": 183.6794880000005
+          "y": 183.6794880000004
         }
       },
       "after": {
         "center": {
           "x": 371.44671201814066,
-          "y": 53.99417611489045
+          "y": 53.994176114890436
         },
         "camera": {
           "x": 2851.113600000001,
-          "y": 183.6794880000005
+          "y": 183.6794880000004
         }
       },
       "biomeIdentityDrawn": 0,
@@ -225,7 +225,7 @@
       "totalMovedTiles": 285.480233832521,
       "explored": 4907,
       "exploredChunks": 11,
-      "settleMs": 442,
+      "settleMs": 297,
       "settled": true,
       "visible": {
         "visible": 2,
@@ -240,9 +240,9 @@
         "peak": 10,
         "bakes": 10,
         "evictions": 0,
-        "lastBakeMs": 33.2,
-        "averageBakeMs": 33,
-        "lastDrawMs": 0
+        "lastBakeMs": 38.7,
+        "averageBakeMs": 37.2,
+        "lastDrawMs": 0.1
       },
       "screenshot": null
     },
@@ -251,11 +251,11 @@
       "before": {
         "center": {
           "x": 371.44671201814066,
-          "y": 53.99417611489045
+          "y": 53.994176114890436
         },
         "camera": {
           "x": 2851.113600000001,
-          "y": 183.6794880000005
+          "y": 183.6794880000004
         }
       },
       "after": {
@@ -265,15 +265,15 @@
         },
         "camera": {
           "x": 2851.113600000001,
-          "y": 471.6794880000005
+          "y": 471.6794880000004
         }
       },
       "biomeIdentityDrawn": 0,
-      "movedTiles": 34.01360544217685,
+      "movedTiles": 34.01360544217687,
       "totalMovedTiles": 283.44671201814066,
       "explored": 5614,
       "exploredChunks": 13,
-      "settleMs": 533,
+      "settleMs": 549,
       "settled": true,
       "visible": {
         "visible": 4,
@@ -288,9 +288,9 @@
         "peak": 12,
         "bakes": 12,
         "evictions": 0,
-        "lastBakeMs": 36.6,
-        "averageBakeMs": 33.4,
-        "lastDrawMs": 0.1
+        "lastBakeMs": 26.9,
+        "averageBakeMs": 36,
+        "lastDrawMs": 0.9
       },
       "screenshot": "04-mountains-taiga.png"
     },
@@ -299,30 +299,30 @@
       "keys": 2,
       "before": {
         "center": {
-          "x": 416.79818594104324,
+          "x": 416.7981859410431,
           "y": 88.00778155706732
         },
         "camera": {
-          "x": 3235.113600000003,
+          "x": 3235.1136000000015,
           "y": 471.6794880000007
         }
       },
       "after": {
         "center": {
-          "x": 439.4739229024945,
+          "x": 439.47392290249434,
           "y": 88.00778155706732
         },
         "camera": {
-          "x": 3427.113600000003,
+          "x": 3427.1136000000015,
           "y": 471.6794880000007
         }
       },
       "biomeIdentityDrawn": 0,
       "movedTiles": 22.675736961451264,
-      "totalMovedTiles": 351.4739229024945,
+      "totalMovedTiles": 351.47392290249434,
       "explored": 7002,
       "exploredChunks": 18,
-      "settleMs": 417,
+      "settleMs": 359,
       "settled": true,
       "visible": {
         "visible": 5,
@@ -337,8 +337,8 @@
         "peak": 17,
         "bakes": 21,
         "evictions": 0,
-        "lastBakeMs": 24.6,
-        "averageBakeMs": 33.8,
+        "lastBakeMs": 18.9,
+        "averageBakeMs": 31.9,
         "lastDrawMs": 0
       },
       "screenshot": "06-east-lake-shore.png"
@@ -348,30 +348,30 @@
       "keys": 23,
       "before": {
         "center": {
-          "x": 439.4739229024945,
+          "x": 439.47392290249434,
           "y": 88.00778155706732
         },
         "camera": {
-          "x": 3427.113600000003,
+          "x": 3427.1136000000015,
           "y": 471.6794880000007
         }
       },
       "after": {
         "center": {
-          "x": 292.08163265306143,
+          "x": 292.08163265306126,
           "y": 201.3864663643235
         },
         "camera": {
-          "x": 2179.113600000003,
+          "x": 2179.1136000000015,
           "y": 1431.6794880000007
         }
       },
       "biomeIdentityDrawn": 0,
       "movedTiles": 185.95486923873833,
-      "totalMovedTiles": 233.4610009294106,
+      "totalMovedTiles": 233.46100092941046,
       "explored": 11079,
       "exploredChunks": 27,
-      "settleMs": 789,
+      "settleMs": 1190,
       "settled": true,
       "visible": {
         "visible": 5,
@@ -386,8 +386,8 @@
         "peak": 26,
         "bakes": 30,
         "evictions": 0,
-        "lastBakeMs": 32.1,
-        "averageBakeMs": 30.1,
+        "lastBakeMs": 23.3,
+        "averageBakeMs": 27.3,
         "lastDrawMs": 0
       },
       "screenshot": "07-river-plains.png"
@@ -396,25 +396,25 @@
   "pausedExploration": {
     "before": {
       "center": {
-        "x": 371.44671201814066,
-        "y": 88.0077815570673
+        "x": 371.4467120181406,
+        "y": 88.00778155706732
       },
       "explored": 5614,
       "chunks": 13,
       "camera": {
-        "x": 2851.113600000001,
-        "y": 471.6794880000005
+        "x": 2851.1136000000006,
+        "y": 471.67948800000056
       }
     },
     "after": {
       "center": {
-        "x": 416.7981859410432,
+        "x": 416.7981859410431,
         "y": 88.00778155706732
       },
       "explored": 6529,
       "chunks": 17,
       "camera": {
-        "x": 6602.27265306123,
+        "x": 6602.272653061228,
         "y": 962.7744653061241
       },
       "zoom": 0.3600000000000002,
@@ -483,286 +483,191 @@
     }
   },
   "performance": {
-    "frames": 314,
+    "frames": 293,
     "frameP50": 16.69999999999709,
     "frameP95": 33.39999999999418,
-    "frameMax": 66.60000000000582,
-    "drawP95": 7.100000023841858,
-    "drawMax": 24.399999976158142,
-    "panRenderedMs": 6104.699999928474,
+    "frameMax": 66.70000000000437,
+    "drawP95": 7.5,
+    "drawMax": 37.60000002384186,
+    "panRenderedMs": 5953.399999976158,
     "panLongTasks": 0,
     "panLongTaskDetails": [],
-    "explorationLongTasks": 1,
+    "explorationLongTasks": 2,
     "explorationLongTaskDetails": [
       {
-        "start": 103389,
-        "duration": 55,
+        "start": 65259,
+        "duration": 65,
+        "phase": "settle"
+      },
+      {
+        "start": 65426,
+        "duration": 116,
         "phase": "settle"
       }
     ],
-    "settleMeasuredMs": 7259.599999904633,
+    "settleMeasuredMs": 7748.899999976158,
     "allLongTasks": [
       {
-        "start": 78117,
+        "start": 65259,
         "duration": 65,
+        "phase": "settle"
+      },
+      {
+        "start": 65426,
+        "duration": 116,
+        "phase": "settle"
+      },
+      {
+        "start": 79255,
+        "duration": 77,
         "phase": "stop"
       },
       {
-        "start": 79975,
-        "duration": 242,
+        "start": 79408,
+        "duration": 60,
         "phase": "stop"
       },
       {
-        "start": 82137,
-        "duration": 151,
-        "phase": "stop"
-      },
-      {
-        "start": 82294,
-        "duration": 196,
-        "phase": "stop"
-      },
-      {
-        "start": 85834,
-        "duration": 178,
-        "phase": "stop"
-      },
-      {
-        "start": 86013,
-        "duration": 84,
-        "phase": "stop"
-      },
-      {
-        "start": 86331,
-        "duration": 176,
-        "phase": "stop"
-      },
-      {
-        "start": 97227,
-        "duration": 61,
-        "phase": "stop"
-      },
-      {
-        "start": 100194,
+        "start": 79659,
         "duration": 52,
         "phase": "stop"
       },
       {
-        "start": 100317,
-        "duration": 56,
+        "start": 81069,
+        "duration": 165,
         "phase": "stop"
       },
       {
-        "start": 100397,
-        "duration": 142,
+        "start": 81904,
+        "duration": 54,
         "phase": "stop"
       },
       {
-        "start": 100539,
-        "duration": 64,
+        "start": 81958,
+        "duration": 219,
         "phase": "stop"
       },
       {
-        "start": 101035,
-        "duration": 72,
+        "start": 82438,
+        "duration": 175,
         "phase": "stop"
       },
       {
-        "start": 103389,
+        "start": 83186,
+        "duration": 150,
+        "phase": "stop"
+      },
+      {
+        "start": 83490,
+        "duration": 150,
+        "phase": "stop"
+      },
+      {
+        "start": 83647,
+        "duration": 146,
+        "phase": "stop"
+      },
+      {
+        "start": 86890,
+        "duration": 169,
+        "phase": "stop"
+      },
+      {
+        "start": 91305,
         "duration": 55,
-        "phase": "settle"
-      },
-      {
-        "start": 108863,
-        "duration": 84,
         "phase": "stop"
       },
       {
-        "start": 109648,
-        "duration": 149,
+        "start": 91661,
+        "duration": 50,
         "phase": "stop"
       },
       {
-        "start": 113209,
-        "duration": 83,
+        "start": 92505,
+        "duration": 134,
         "phase": "stop"
       },
       {
-        "start": 114131,
-        "duration": 102,
+        "start": 93425,
+        "duration": 53,
         "phase": "stop"
       },
       {
-        "start": 114300,
-        "duration": 57,
+        "start": 100541,
+        "duration": 73,
         "phase": "stop"
       },
       {
-        "start": 114673,
-        "duration": 161,
+        "start": 106634,
+        "duration": 101,
         "phase": "stop"
       },
       {
-        "start": 117104,
-        "duration": 190,
-        "phase": "stop"
-      },
-      {
-        "start": 117802,
-        "duration": 191,
-        "phase": "stop"
-      },
-      {
-        "start": 118003,
-        "duration": 212,
-        "phase": "stop"
-      },
-      {
-        "start": 118475,
-        "duration": 240,
-        "phase": "stop"
-      },
-      {
-        "start": 119472,
-        "duration": 268,
-        "phase": "stop"
-      },
-      {
-        "start": 120618,
-        "duration": 119,
-        "phase": "stop"
-      },
-      {
-        "start": 121729,
+        "start": 106871,
         "duration": 51,
         "phase": "stop"
       },
       {
-        "start": 137426,
-        "duration": 67,
+        "start": 107788,
+        "duration": 115,
         "phase": "stop"
       },
       {
-        "start": 137818,
+        "start": 111907,
+        "duration": 72,
+        "phase": "stop"
+      },
+      {
+        "start": 112027,
+        "duration": 50,
+        "phase": "stop"
+      },
+      {
+        "start": 112121,
+        "duration": 197,
+        "phase": "stop"
+      },
+      {
+        "start": 112318,
+        "duration": 64,
+        "phase": "stop"
+      },
+      {
+        "start": 117866,
         "duration": 205,
-        "phase": "stop"
-      },
-      {
-        "start": 138031,
-        "duration": 218,
-        "phase": "stop"
-      },
-      {
-        "start": 138267,
-        "duration": 179,
-        "phase": "stop"
-      },
-      {
-        "start": 140781,
-        "duration": 157,
-        "phase": "stop"
-      },
-      {
-        "start": 141116,
-        "duration": 191,
-        "phase": "stop"
-      },
-      {
-        "start": 141313,
-        "duration": 171,
-        "phase": "stop"
-      },
-      {
-        "start": 141736,
-        "duration": 214,
-        "phase": "stop"
-      },
-      {
-        "start": 141956,
-        "duration": 222,
-        "phase": "stop"
-      },
-      {
-        "start": 143043,
-        "duration": 240,
-        "phase": "stop"
-      },
-      {
-        "start": 143902,
-        "duration": 167,
         "phase": "stop"
       }
     ],
     "slowFrames": [
       {
-        "dt": 49.89999999999418,
-        "draw": 3.899999976158142,
+        "dt": 50,
+        "draw": 7.600000023841858,
         "simulation": 0,
         "frontierDraw": 0,
         "bakes": 0,
-        "camX": 835.1136000000001,
+        "camX": 739.1136000000001,
         "camY": 471.6794880000002,
         "zoom": 0.17639999999999997
       },
       {
-        "dt": 50,
-        "draw": 5.5,
+        "dt": 50.099999999998545,
+        "draw": 3.600000023841858,
         "simulation": 0,
-        "frontierDraw": 0.1,
-        "bakes": 0,
-        "camX": 931.1136000000001,
-        "camY": 471.6794880000002,
-        "zoom": 0.17639999999999997
-      },
-      {
-        "dt": 50,
-        "draw": 0.8000000715255737,
-        "simulation": 0,
-        "frontierDraw": 0.1,
+        "frontierDraw": 1.4,
         "bakes": 0,
         "camX": 1027.1136000000001,
         "camY": 471.6794880000002,
         "zoom": 0.17639999999999997
       },
       {
-        "dt": 50,
-        "draw": 1.7999999523162842,
+        "dt": 66.70000000000437,
+        "draw": 6.700000047683716,
         "simulation": 0,
-        "frontierDraw": 1.1,
+        "frontierDraw": 2.1,
         "bakes": 1,
         "camX": 1219.1136000000001,
         "camY": 471.6794880000002,
         "zoom": 0.17639999999999997
-      },
-      {
-        "dt": 66.60000000000582,
-        "draw": 2.3000000715255737,
-        "simulation": 0,
-        "frontierDraw": 1.1,
-        "bakes": 3,
-        "camX": 1603.1136000000001,
-        "camY": 471.6794880000002,
-        "zoom": 0.17639999999999997
-      },
-      {
-        "dt": 50,
-        "draw": 4.100000023841858,
-        "simulation": 0,
-        "frontierDraw": 2.1,
-        "bakes": 3,
-        "camX": 1699.1136000000001,
-        "camY": 471.6794880000002,
-        "zoom": 0.17639999999999997
-      },
-      {
-        "dt": 50.10000000000582,
-        "draw": 2.4000000953674316,
-        "simulation": 0,
-        "frontierDraw": 1.3,
-        "bakes": 24,
-        "camX": 2467.113600000003,
-        "camY": 1047.6794880000007,
-        "zoom": 0.17640000000000008
       }
     ],
     "visibleBakeStats": {
@@ -778,9 +683,9 @@
       "peak": 26,
       "bakes": 30,
       "evictions": 0,
-      "lastBakeMs": 32.1,
-      "averageBakeMs": 30.1,
-      "lastDrawMs": 0.1
+      "lastBakeMs": 23.3,
+      "averageBakeMs": 27.3,
+      "lastDrawMs": 0.2
     },
     "bakeSamples": [
       {
@@ -789,8 +694,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 55.4,
-        "wallMs": 767.7
+        "workMs": 71.9,
+        "wallMs": 961.9
       },
       {
         "cx": 6,
@@ -798,8 +703,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 54.2,
-        "wallMs": 1403.6
+        "workMs": 56.3,
+        "wallMs": 1826.6
       },
       {
         "cx": 6,
@@ -807,8 +712,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 37.7,
-        "wallMs": 392.1
+        "workMs": 46.3,
+        "wallMs": 460.5
       },
       {
         "cx": 7,
@@ -816,8 +721,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 41.5,
-        "wallMs": 584.7
+        "workMs": 43.9,
+        "wallMs": 509.8
       },
       {
         "cx": 7,
@@ -825,8 +730,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 24.5,
-        "wallMs": 346.1
+        "workMs": 26.1,
+        "wallMs": 367.5
       },
       {
         "cx": 9,
@@ -834,8 +739,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 22,
-        "wallMs": 250.3
+        "workMs": 27.4,
+        "wallMs": 332.1
       },
       {
         "cx": 8,
@@ -843,8 +748,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 35.1,
-        "wallMs": 700.3
+        "workMs": 36.8,
+        "wallMs": 828.3
       },
       {
         "cx": 10,
@@ -852,8 +757,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 25.9,
-        "wallMs": 273.1
+        "workMs": 24.6,
+        "wallMs": 316.1
       },
       {
         "cx": 11,
@@ -861,8 +766,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 33.2,
-        "wallMs": 429.6
+        "workMs": 38.7,
+        "wallMs": 385.1
       },
       {
         "cx": 11,
@@ -870,8 +775,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 34.2,
-        "wallMs": 383.7
+        "workMs": 32.8,
+        "wallMs": 354.4
       },
       {
         "cx": 11,
@@ -879,8 +784,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 36.6,
-        "wallMs": 403
+        "workMs": 26.9,
+        "wallMs": 347.5
       },
       {
         "cx": 11,
@@ -888,8 +793,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 51.1,
-        "wallMs": 558.6
+        "workMs": 32.4,
+        "wallMs": 450.8
       },
       {
         "cx": 10,
@@ -897,8 +802,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 28.9,
-        "wallMs": 603.2
+        "workMs": 17.9,
+        "wallMs": 312.9
       },
       {
         "cx": 11,
@@ -906,8 +811,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 24.1,
-        "wallMs": 631.9
+        "workMs": 34.4,
+        "wallMs": 1201.9
       },
       {
         "cx": 11,
@@ -915,8 +820,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 64.6,
-        "wallMs": 480.1
+        "workMs": 26.5,
+        "wallMs": 3219.4
       },
       {
         "cx": 13,
@@ -924,8 +829,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 17.8,
-        "wallMs": 415.5
+        "workMs": 27.4,
+        "wallMs": 748.7
       },
       {
         "cx": 12,
@@ -933,8 +838,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 41.1,
-        "wallMs": 1163.2
+        "workMs": 23.9,
+        "wallMs": 1383.9
       },
       {
         "cx": 12,
@@ -942,8 +847,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 31.2,
-        "wallMs": 1906.2
+        "workMs": 28.4,
+        "wallMs": 2809.7
       },
       {
         "cx": 13,
@@ -951,8 +856,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 25.7,
-        "wallMs": 3541.6
+        "workMs": 27.5,
+        "wallMs": 3478.7
       },
       {
         "cx": 14,
@@ -960,8 +865,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 24.6,
-        "wallMs": 367.3
+        "workMs": 18.9,
+        "wallMs": 293.7
       },
       {
         "cx": 10,
@@ -969,17 +874,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 25.8,
-        "wallMs": 254.2
-      },
-      {
-        "cx": 10,
-        "cy": 3,
-        "tier": "far",
-        "samples": 1,
-        "pixels": 32,
-        "workMs": 33.3,
-        "wallMs": 736.5
+        "workMs": 32.6,
+        "wallMs": 418.1
       },
       {
         "cx": 9,
@@ -987,17 +883,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 17.4,
-        "wallMs": 238.4
-      },
-      {
-        "cx": 9,
-        "cy": 4,
-        "tier": "far",
-        "samples": 1,
-        "pixels": 32,
-        "workMs": 20.5,
-        "wallMs": 600.3
+        "workMs": 25.9,
+        "wallMs": 286.7
       },
       {
         "cx": 9,
@@ -1005,8 +892,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 23.4,
-        "wallMs": 274.2
+        "workMs": 23.5,
+        "wallMs": 298.9
       },
       {
         "cx": 8,
@@ -1014,8 +901,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 22.5,
-        "wallMs": 650.4
+        "workMs": 22.4,
+        "wallMs": 328
       },
       {
         "cx": 10,
@@ -1023,8 +910,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 20,
-        "wallMs": 1350.4
+        "workMs": 22.1,
+        "wallMs": 1415.7
       },
       {
         "cx": 8,
@@ -1032,8 +919,8 @@
         "tier": "far",
         "samples": 1,
         "pixels": 32,
-        "workMs": 32.1,
-        "wallMs": 292.2
+        "workMs": 23.3,
+        "wallMs": 287.9
       }
     ],
     "observed": {
@@ -1041,25 +928,25 @@
       "exploredChunks": 27,
       "residentChunks": 26,
       "camera": {
-        "x": 2179.1136000000033,
-        "y": 1431.679488000001
+        "x": 2179.1136000000015,
+        "y": 1431.6794880000007
       },
-      "zoom": 0.1764000000000001,
+      "zoom": 0.17640000000000008,
       "renderScale": 0.9799999999999999
     },
     "chunkTiming": {
-      "count": 28,
+      "count": 26,
       "workMs": {
-        "min": 17.4,
-        "p50": 31.2,
-        "p95": 55.4,
-        "max": 64.6,
-        "mean": 32.3
+        "min": 17.9,
+        "p50": 27.4,
+        "p95": 56.3,
+        "max": 71.9,
+        "mean": 31.49
       },
       "wallMs": {
-        "min": 238.4,
-        "max": 3541.6,
-        "mean": 714.2
+        "min": 286.7,
+        "max": 3478.7,
+        "mean": 908.6
       },
       "samples": [
         {
@@ -1068,8 +955,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 55.4,
-          "wallMs": 767.7
+          "workMs": 71.9,
+          "wallMs": 961.9
         },
         {
           "cx": 6,
@@ -1077,8 +964,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 54.2,
-          "wallMs": 1403.6
+          "workMs": 56.3,
+          "wallMs": 1826.6
         },
         {
           "cx": 6,
@@ -1086,8 +973,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 37.7,
-          "wallMs": 392.1
+          "workMs": 46.3,
+          "wallMs": 460.5
         },
         {
           "cx": 7,
@@ -1095,8 +982,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 41.5,
-          "wallMs": 584.7
+          "workMs": 43.9,
+          "wallMs": 509.8
         },
         {
           "cx": 7,
@@ -1104,8 +991,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 24.5,
-          "wallMs": 346.1
+          "workMs": 26.1,
+          "wallMs": 367.5
         },
         {
           "cx": 9,
@@ -1113,8 +1000,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 22,
-          "wallMs": 250.3
+          "workMs": 27.4,
+          "wallMs": 332.1
         },
         {
           "cx": 8,
@@ -1122,8 +1009,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 35.1,
-          "wallMs": 700.3
+          "workMs": 36.8,
+          "wallMs": 828.3
         },
         {
           "cx": 10,
@@ -1131,8 +1018,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 25.9,
-          "wallMs": 273.1
+          "workMs": 24.6,
+          "wallMs": 316.1
         },
         {
           "cx": 11,
@@ -1140,8 +1027,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 33.2,
-          "wallMs": 429.6
+          "workMs": 38.7,
+          "wallMs": 385.1
         },
         {
           "cx": 11,
@@ -1149,8 +1036,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 34.2,
-          "wallMs": 383.7
+          "workMs": 32.8,
+          "wallMs": 354.4
         },
         {
           "cx": 11,
@@ -1158,8 +1045,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 36.6,
-          "wallMs": 403
+          "workMs": 26.9,
+          "wallMs": 347.5
         },
         {
           "cx": 11,
@@ -1167,8 +1054,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 51.1,
-          "wallMs": 558.6
+          "workMs": 32.4,
+          "wallMs": 450.8
         },
         {
           "cx": 10,
@@ -1176,8 +1063,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 28.9,
-          "wallMs": 603.2
+          "workMs": 17.9,
+          "wallMs": 312.9
         },
         {
           "cx": 11,
@@ -1185,8 +1072,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 24.1,
-          "wallMs": 631.9
+          "workMs": 34.4,
+          "wallMs": 1201.9
         },
         {
           "cx": 11,
@@ -1194,8 +1081,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 64.6,
-          "wallMs": 480.1
+          "workMs": 26.5,
+          "wallMs": 3219.4
         },
         {
           "cx": 13,
@@ -1203,8 +1090,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 17.8,
-          "wallMs": 415.5
+          "workMs": 27.4,
+          "wallMs": 748.7
         },
         {
           "cx": 12,
@@ -1212,8 +1099,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 41.1,
-          "wallMs": 1163.2
+          "workMs": 23.9,
+          "wallMs": 1383.9
         },
         {
           "cx": 12,
@@ -1221,8 +1108,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 31.2,
-          "wallMs": 1906.2
+          "workMs": 28.4,
+          "wallMs": 2809.7
         },
         {
           "cx": 13,
@@ -1230,8 +1117,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 25.7,
-          "wallMs": 3541.6
+          "workMs": 27.5,
+          "wallMs": 3478.7
         },
         {
           "cx": 14,
@@ -1239,8 +1126,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 24.6,
-          "wallMs": 367.3
+          "workMs": 18.9,
+          "wallMs": 293.7
         },
         {
           "cx": 10,
@@ -1248,17 +1135,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 25.8,
-          "wallMs": 254.2
-        },
-        {
-          "cx": 10,
-          "cy": 3,
-          "tier": "far",
-          "samples": 1,
-          "pixels": 32,
-          "workMs": 33.3,
-          "wallMs": 736.5
+          "workMs": 32.6,
+          "wallMs": 418.1
         },
         {
           "cx": 9,
@@ -1266,17 +1144,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 17.4,
-          "wallMs": 238.4
-        },
-        {
-          "cx": 9,
-          "cy": 4,
-          "tier": "far",
-          "samples": 1,
-          "pixels": 32,
-          "workMs": 20.5,
-          "wallMs": 600.3
+          "workMs": 25.9,
+          "wallMs": 286.7
         },
         {
           "cx": 9,
@@ -1284,8 +1153,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 23.4,
-          "wallMs": 274.2
+          "workMs": 23.5,
+          "wallMs": 298.9
         },
         {
           "cx": 8,
@@ -1293,8 +1162,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 22.5,
-          "wallMs": 650.4
+          "workMs": 22.4,
+          "wallMs": 328
         },
         {
           "cx": 10,
@@ -1302,8 +1171,8 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 20,
-          "wallMs": 1350.4
+          "workMs": 22.1,
+          "wallMs": 1415.7
         },
         {
           "cx": 8,
@@ -1311,30 +1180,30 @@
           "tier": "far",
           "samples": 1,
           "pixels": 32,
-          "workMs": 32.1,
-          "wallMs": 292.2
+          "workMs": 23.3,
+          "wallMs": 287.9
         }
       ]
     }
   },
   "reload": {
-    "saveMessage": "Realm saved · 11:14:22 PM",
+    "saveMessage": "Realm saved · 3:59:25 AM",
     "continueEnabled": true,
     "cameraBefore": {
-      "x": 2179.1136000000033,
-      "y": 1431.679488000001
+      "x": 2179.1136000000015,
+      "y": 1431.6794880000007
     },
     "cameraAfter": {
-      "x": 2179.1136000000033,
-      "y": 1431.679488000001
+      "x": 2179.1136000000015,
+      "y": 1431.6794880000007
     },
     "cameraDeltaPx": 0,
     "centerBefore": {
-      "x": 292.08163265306143,
+      "x": 292.08163265306126,
       "y": 201.3864663643235
     },
     "centerAfter": {
-      "x": 292.08163265306143,
+      "x": 292.08163265306126,
       "y": 201.3864663643235
     },
     "seedBefore": 204,
@@ -4108,14 +3977,14 @@
   },
   "exploredEnd": {
     "center": {
-      "x": 292.08163265306143,
+      "x": 292.08163265306126,
       "y": 201.3864663643235
     },
     "camera": {
-      "x": 2179.1136000000033,
-      "y": 1431.679488000001
+      "x": 2179.1136000000015,
+      "y": 1431.6794880000007
     },
-    "zoom": 0.1764000000000001,
+    "zoom": 0.17640000000000008,
     "renderScale": 0.9799999999999999,
     "explored": 11079,
     "frontierChunks": 27

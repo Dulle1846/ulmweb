@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-18T01:10:07.284Z",
+  "generatedAt": "2026-12-18T04:31:33.768Z",
   "measuredAppCommit": "842135c2deb52b58695ec7e51430b6059648fff2",
   "evidenceCommit": "d8b26ede8e9c122681798a174bcdc98d2c3dad96",
   "sameRuntime": true,
@@ -305,11 +305,11 @@
       "measuredAt": "2026-12-18T01:10:07.284Z"
     },
     "suite": {
-      "tests": 2170,
-      "pass": 2170,
+      "tests": 2174,
+      "pass": 2174,
       "fail": 0,
       "result": "pass",
-      "generatedAt": "2026-12-17T22:52:04.000Z"
+      "generatedAt": "2026-12-18T04:31:33.768Z"
     }
   },
   "version": "3.119.9",
@@ -2272,9 +2272,9 @@
   "runtimeCodeCommit": "0ab13ad4b7bc89a212f0cf29a0040267ee22b912",
   "measuredHostCommit": "842135c2deb52b58695ec7e51430b6059648fff2",
   "p3Geography": {
-    "measuredHostCommit": "842135c2deb52b58695ec7e51430b6059648fff2",
+    "measuredHostCommit": "aa698db24865e49ee3c5671e996912407082096b",
     "servedVersion": "3.119.9",
-    "generatedAt": "2026-12-17T23:15:29.138Z",
+    "generatedAt": "2026-12-18T04:31:33.768Z",
     "budget": {
       "p95Ms": 55,
       "longTasks": 50
@@ -2291,79 +2291,79 @@
     },
     "canonical": {
       "host": "https://kings-and-cards.pages.dev",
-      "captures": "artifacts/p3-geography/world-exploration-live-canonical-842135c2/",
-      "proof": "artifacts/p3-geography/world-exploration-live-canonical-842135c2/exploration-proof.json",
+      "captures": "artifacts/p3-geography/world-exploration-live-canonical-aa698db2/",
+      "proof": "artifacts/p3-geography/world-exploration-live-canonical-aa698db2/exploration-proof.json",
       "ok": true,
-      "commit": "842135c2deb52b58695ec7e51430b6059648fff2",
+      "commit": "aa698db24865e49ee3c5671e996912407082096b",
       "version": "3.119.9",
-      "generatedAt": "2026-12-17T23:11:49.352Z",
+      "generatedAt": "2026-12-18T03:57:05.290Z",
       "boundaries": 17,
       "maxMovedTiles": 351.5,
       "biomeCoverageTotal": 2023,
       "biomeIdentityMaxDrawn": 4,
-      "frames": 314,
+      "frames": 293,
       "frameP50": 16.69999999999709,
       "frameP95": 33.39999999999418,
-      "frameMax": 66.60000000000582,
-      "drawP95": 7.100000023841858,
+      "frameMax": 66.70000000000437,
+      "drawP95": 7.5,
       "panLongTasks": 0,
+      "explorationLongTasks": 2,
+      "reloadCameraDeltaPx": 0,
+      "reloadFieldHashMatch": true,
+      "reloadChunkHashMatch": true,
+      "differentSeedFieldHashDifferent": true,
+      "differentSeedChunkHashDifferent": true,
+      "chunkTimingCount": 26,
+      "chunkTimingWorkMs": {
+        "min": 17.9,
+        "p50": 27.4,
+        "p95": 56.3,
+        "max": 71.9,
+        "mean": 31.49
+      },
+      "chunkTimingWallMs": {
+        "min": 286.7,
+        "max": 3478.7,
+        "mean": 908.6
+      },
+      "screenshots": 10
+    },
+    "mirror": {
+      "host": "https://dulle1846.github.io/ulmweb",
+      "captures": "artifacts/p3-geography/world-exploration-live-mirror-aa698db2/",
+      "proof": "artifacts/p3-geography/world-exploration-live-mirror-aa698db2/exploration-proof.json",
+      "ok": true,
+      "commit": "aa698db24865e49ee3c5671e996912407082096b",
+      "version": "3.119.9",
+      "generatedAt": "2026-12-18T04:06:55.427Z",
+      "boundaries": 17,
+      "maxMovedTiles": 351.5,
+      "biomeCoverageTotal": 2023,
+      "biomeIdentityMaxDrawn": 4,
+      "frames": 351,
+      "frameP50": 16.69999999999709,
+      "frameP95": 33.39999999999418,
+      "frameMax": 83.29999999998836,
+      "drawP95": 7.600000023841858,
+      "panLongTasks": 1,
       "explorationLongTasks": 1,
       "reloadCameraDeltaPx": 0,
       "reloadFieldHashMatch": true,
       "reloadChunkHashMatch": true,
       "differentSeedFieldHashDifferent": true,
       "differentSeedChunkHashDifferent": true,
-      "chunkTimingCount": 28,
+      "chunkTimingCount": 27,
       "chunkTimingWorkMs": {
-        "min": 17.4,
-        "p50": 31.2,
-        "p95": 55.4,
-        "max": 64.6,
-        "mean": 32.3
+        "min": 11.2,
+        "p50": 28.6,
+        "p95": 54,
+        "max": 71.5,
+        "mean": 30.87
       },
       "chunkTimingWallMs": {
-        "min": 238.4,
-        "max": 3541.6,
-        "mean": 714.2
-      },
-      "screenshots": 10
-    },
-    "mirror": {
-      "host": "https://dulle1846.github.io/ulmweb",
-      "captures": "artifacts/p3-geography/world-exploration-live-mirror-842135c2/",
-      "proof": "artifacts/p3-geography/world-exploration-live-mirror-842135c2/exploration-proof.json",
-      "ok": true,
-      "commit": "842135c2deb52b58695ec7e51430b6059648fff2",
-      "version": "3.119.9",
-      "generatedAt": "2026-12-17T23:15:29.138Z",
-      "boundaries": 17,
-      "maxMovedTiles": 351.5,
-      "biomeCoverageTotal": 2023,
-      "biomeIdentityMaxDrawn": 4,
-      "frames": 282,
-      "frameP50": 16.69999999999709,
-      "frameP95": 33.39999999999418,
-      "frameMax": 66.60000000000582,
-      "drawP95": 7.199999928474426,
-      "panLongTasks": 0,
-      "explorationLongTasks": 0,
-      "reloadCameraDeltaPx": 0,
-      "reloadFieldHashMatch": true,
-      "reloadChunkHashMatch": true,
-      "differentSeedFieldHashDifferent": true,
-      "differentSeedChunkHashDifferent": true,
-      "chunkTimingCount": 25,
-      "chunkTimingWorkMs": {
-        "min": 16.6,
-        "p50": 29,
-        "p95": 51.3,
-        "max": 52.2,
-        "mean": 31.9
-      },
-      "chunkTimingWallMs": {
-        "min": 233.1,
-        "max": 4393.1,
-        "mean": 941.5
+        "min": 135.7,
+        "max": 4725.7,
+        "mean": 697.6
       },
       "screenshots": 10
     }
@@ -2442,5 +2442,17 @@
         "movingRenderScaleMax": 0.9799999999999999
       }
     }
+  },
+  "runtimeEquivalence": {
+    "captureCommit": "842135c2deb52b58695ec7e51430b6059648fff2",
+    "runtimeCodeCommit": "0ab13ad4b7bc89a212f0cf29a0040267ee22b912",
+    "liveCommit": "aa698db24865e49ee3c5671e996912407082096b",
+    "version": "3.119.9",
+    "runtimeHash": "a622c22daef41f808b98276380ab08ae1a138fc4b4fa36d9a76f1960b5be44b0",
+    "runtimeHashAlgorithm": "SHA-256 of sorted '<path>\\0<sha256(file)>\\n' lines for the 581 served runtime files; /version.json is verified separately, and the build-injected '\"releaseCommit\": \"<40-hex>\",' line in js/generated/spec-coverage.js is removed before hashing.",
+    "runtimeFileCount": 581,
+    "servedPackageFileCount": 582,
+    "proof": "artifacts/player-session-final/runtime-equivalence-aa698db2.json",
+    "note": "The 842135c2 captures, the 0ab13ad4 runtime commit and the live aa698db2 deployment share the same shipped runtime hash. Both hosts served 582/582 matching package files at aa698db2; P3 exploration was rerun directly on aa698db2, and the phone-pan capture remains covered by the same runtime hash."
   }
 }

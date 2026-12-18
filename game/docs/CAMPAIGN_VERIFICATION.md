@@ -1735,7 +1735,7 @@ rule: no shipped runtime file differs between the capture commit and final
 HEAD. After the final evidence commit deploys, both hosts report `/version.json`
 commit equal to the final HEAD.
 
-## 3.119.9 sharp phone pan, exact settlement load memo and fresh live captures (capture `842135c2`)
+## 3.119.9 sharp phone pan, exact settlement load memo and fresh live captures (runtime hash `a622c22d`, deployed `aa698db2`)
 
 The 3.119.9 runtime splits sharp pan layer visibility (`isWeakPan`) from the
 low-end shortcuts (`isLowEndPan`), reduces entity detail on low-end reduced
@@ -1745,24 +1745,51 @@ loading gate. Runtime commit
 carries the settlement load fix: `warmSettlementCaches()` restores the saved
 `city.services` memo after warming route and workforce caches, so loading a
 realm never changes the saved `lastTick` or service summary it just read. The
-measured app commit
-`842135c2deb52b58695ec7e51430b6059648fff2` serves `3.119.9` on both hosts.
-Both `/version.json` endpoints returned commit `842135c2` and version `3.119.9`
-when the captures started and again when the six-run player session started.
+capture commit `842135c2deb52b58695ec7e51430b6059648fff2` and the deployed
+commit `aa698db24865e49ee3c5671e996912407082096b` share one shipped runtime.
+The live asset proof
+`artifacts/player-session-final/runtime-equivalence-aa698db2.json` records the
+identical Git trees for `game/index.html`, `game/css`, `game/js` and
+`game/assets` at `0ab13ad4`, `842135c2` and `aa698db2` (`index.html`
+`77c80f9e628332f545de142427041fac6eba4156`, `css`
+`37f41b85c5beaf1d7c45e6c92c26e8becca324d5`, `js`
+`e7006b0781fbca0b6c3ad1f4e6ff00422df5fd61`, `assets`
+`4ceeaca209edfe6de4f90b6591164756db522d8d`), and a live fetch of all **582**
+runtime package files from both hosts at `aa698db2` matched the local build
+byte for byte. The canonical runtime hash over the **581** files excluding
+`/version.json` is
+`a622c22daef41f808b98276380ab08ae1a138fc4b4fa36d9a76f1960b5be44b0` on both
+hosts and in the source tree; the only build-injected difference is the
+`releaseCommit` line in `js/generated/spec-coverage.js` (`842135c2` in the
+capture build, `aa698db2` live). Key module hashes are
+`js/presentation/weak-pan.js`
+`5b3c09e2148d63c3fa5f18ebacffc5933d5fb7237737468e5ba07d491f9be1c7`,
+`js/world/chunk-generation.js`
+`542741fee9d9acfc776d0f2cd66d9deb82aea28aa9bf29d6a2ffa0caf0a46e50`,
+`js/world/chunk-store.js`
+`b9c19bc3e55ba541064bcefbe8f0691c5e03ccfd9b654932120d873ea6741876`,
+`js/world/world.js`
+`d8babe1f06ae95059be7e39bd3679e47ef6381409a9fa5912c109de35323900a` and
+`js/world/frontier.js`
+`a82d4031e379d54c12d0375bfe3d2c062f115d040526991036c6087a3e7a3ee8`. Both
+`/version.json` endpoints returned commit `aa698db2` and version `3.119.9`
+during the live asset fetch and the fresh P3 captures; the six-run session,
+terrain lock, sharpness and stability captures were taken on `842135c2`, whose
+runtime hash is the same `a622c22d`.
 
-- Fresh P3 exploration proofs:
-  `artifacts/p3-geography/world-exploration-live-canonical-842135c2/exploration-proof.json`
+- Fresh P3 exploration proofs captured directly on deployed `aa698db2`:
+  `artifacts/p3-geography/world-exploration-live-canonical-aa698db2/exploration-proof.json`
   and
-  `artifacts/p3-geography/world-exploration-live-mirror-842135c2/exploration-proof.json`,
+  `artifacts/p3-geography/world-exploration-live-mirror-aa698db2/exploration-proof.json`,
   **10** screenshots each including the zoomed biome-identity probe. Both
   crossed **17** chunk boundaries and moved **351.5** tiles on the 600x900 DPR 2
-  software canvas at 4x CPU throttle. Canonical recorded 314 frames, p50
-  **16.7 ms**, p95 **33.4 ms**, max **66.6 ms**, draw p95 **7.1 ms**, **0** pan
-  long tasks and **1** exploration long task; mirror recorded 282 frames, p50
-  **16.7 ms**, p95 **33.4 ms**, max **66.6 ms**, draw p95 **7.2 ms** and **0 /
-  0** long tasks. Chunk bake samples (28 / 25) recorded min **17.4 / 16.6 ms**,
-  median **31.2 / 29.0 ms**, p95 **55.4 / 51.3 ms**, max **64.6 / 52.2 ms**,
-  mean **32.3 / 31.9 ms** (mean wall time **714.2 / 941.5 ms** at 4x CPU). All
+  software canvas at 4x CPU throttle. Canonical recorded 293 frames, p50
+  **16.7 ms**, p95 **33.4 ms**, max **66.7 ms**, draw p95 **7.5 ms**, **0** pan
+  long tasks and **2** exploration long tasks; mirror recorded 351 frames, p50
+  **16.7 ms**, p95 **33.4 ms**, max **83.3 ms**, draw p95 **7.6 ms** and **1 /
+  1** long tasks. Chunk bake samples (26 / 27) recorded min **17.9 / 11.2 ms**,
+  median **27.4 / 28.6 ms**, p95 **56.3 / 54.0 ms**, max **71.9 / 71.5 ms**,
+  mean **31.49 / 30.87 ms** (mean wall time **908.6 / 697.6 ms** at 4x CPU). All
   seven route legs reached **2,023** biome samples covering water, beach,
   meadow, rock, taiga, forest, river and lake features without boundary seams
   (maximum height delta **0.00035**). Biome-identity landmarks drew **4** on
@@ -1772,7 +1799,8 @@ when the captures started and again when the six-run player session started.
   explored tiles, seed 204 and the same field hash `20fe9530` and chunk hash
   `3687b91d`; seed 205 produced a clearly different world with field
   `e9f4dca7` and chunk `c06fa725`.
-- Fresh phone-pan proofs:
+- Phone-pan proofs captured on runtime-equivalent `842135c2` (runtime hash
+  `a622c22d`, identical to deployed `aa698db2`):
   `artifacts/phone-pan-fluidity/live-canonical-842135c2/proof.json` and
   `artifacts/phone-pan-fluidity/live-mirror-842135c2/proof.json`. Canonical
   recorded 192 frames (188 panning), p50 **16.7 ms**, p95 **33.3 ms**, max
@@ -1783,7 +1811,7 @@ when the captures started and again when the six-run player session started.
   (**188 / 180**), `weakPanFrames` was **0**, every panning frame was decoupled
   and paused the simulation (**188 / 180**), and moving render scale stayed at
   **0.98**.
-- Fresh terrain lock proofs:
+- Terrain lock proofs captured on runtime-equivalent `842135c2` (runtime hash `a622c22d`):
   `artifacts/player-session-final/terrain-entity-lock-live-canonical-842135c2/`
   and
   `artifacts/player-session-final/terrain-entity-lock-live-mirror-842135c2/`
@@ -1803,7 +1831,7 @@ when the captures started and again when the six-run player session started.
   drift **0.53 / 0.40** CSS px; interior drag measured score **0.9146 / 0.9155**,
   share **0.5254 / 0.5255** and **0** drift; the settled frame measured score
   **0.9423** on both hosts, share **0.5556 / 0.5543** and **0** drift.
-- Fresh terrain sharpness proofs:
+- Terrain sharpness proofs captured on runtime-equivalent `842135c2` (runtime hash `a622c22d`):
   `artifacts/player-session-final/terrain-sharpness-live-canonical-842135c2/`
   and
   `artifacts/player-session-final/terrain-sharpness-live-mirror-842135c2/`
@@ -1818,12 +1846,12 @@ when the captures started and again when the six-run player session started.
   views: coast **0** pads against 14.28 on both hosts, river **13 / 10**
   against 11.55, phone coast **4 / 3** against 7.70 and phone river **8**
   against 12.74.
-- Fresh terrain stability proof:
+- Terrain stability proof captured on runtime-equivalent `842135c2` (runtime hash `a622c22d`):
   `artifacts/player-session-final/terrain-stability-842135c2/terrain-stability.json`.
   Trees stayed present at every zoom level (**625 / 739 / 560 / 104** at zoom
   0.18 / 0.3 / 0.95 / 2.4); pan cache misses stayed **6 / 6 / 7** across a full
   pan.
-- Six-run live player session on canonical `842135c2` (600x900, DPR 2, 4x CPU,
+- Six-run live player session on canonical `842135c2` (runtime hash `a622c22d`; 600x900, DPR 2, 4x CPU,
   low detail): action-window p95 **33.4 / 50.1 / 49.9 / 33.5 / 33.4 / 33.4 ms**
   with long tasks **16 / 37 / 21 / 19 / 11 / 14**; explore-window p95 **50.0 /
   50.1 / 50.0 / 50.0 / 50.0 / 33.4 ms** with long tasks **1 / 6 / 2 / 4 / 2 /
@@ -1833,21 +1861,32 @@ when the captures started and again when the six-run player session started.
 
 The committed summary records `measuredHostCommit` and `measuredAppCommit`
 `842135c2deb52b58695ec7e51430b6059648fff2`, `runtimeCodeCommit`
-`0ab13ad4b7bc89a212f0cf29a0040267ee22b912`, the committed-tree spec audit at
-the settlement load fix (`sourceHash`
+`0ab13ad4b7bc89a212f0cf29a0040267ee22b912`, and the `runtimeEquivalence`
+block with `liveCommit` `aa698db24865e49ee3c5671e996912407082096b`,
+`runtimeHash`
+`a622c22daef41f808b98276380ab08ae1a138fc4b4fa36d9a76f1960b5be44b0` and proof
+`artifacts/player-session-final/runtime-equivalence-aa698db2.json`. The P3
+block records `measuredHostCommit` `aa698db2` from the fresh live captures;
+the phone block records `842135c2` under the same runtime hash. The summary
+also records the committed-tree spec audit at the settlement load fix
+(`sourceHash`
 `5386007515e61558dff9a55d85ecfd8883dfa32ce34b062746b6232a26e1b0d6`,
 1886/1886 implemented, 0 open, 53 sections, `evidenceCommit`
 `d8b26ede8e9c122681798a174bcdc98d2c3dad96`), both host matches, the
-p3Geography and phonePanFluidity blocks, the fresh liveTerrainLock block with
-its stability capture and the fresh sharpness block in `historicalProofs`.
-Game Browser E2E run `50175336136` on `842135c2` passed with low-end guard job
+p3Geography and phonePanFluidity blocks, the liveTerrainLock block with its
+stability capture and the sharpness block in `historicalProofs`. Game Browser
+E2E run `50175336136` on `842135c2` passed with low-end guard job
 `154714080317`, Chromium job `154717557735` and Drawn river job
 `154717557852`; push run `50175334178`, Deploy Kings & Cards after green tests
 run `50175336160` (test build `154733854338`, wait gate `154733853890`,
 Cloudflare deploy `154748760889`) and GitHub Pages mirror run `50180287440`
-also passed. The evidence commits after `842135c2`, including
-`57e227618354139a187661e137a4b16278bd9a9d`, remove the temporary staging
-allowlist and stale-biome switch from the strict gate and change only this
-proof register, `CHANGELOG.md`, the summary index, the fresh capture
-directories and proofs, the strict evidence gate and its release tests: no
-shipped runtime file differs between the capture commit and final HEAD.
+also passed. On the deployed `aa698db2` commit, Push run `50215383629`, Game
+Browser E2E run `50215384243`, Deploy run `50215384180` and GitHub Pages mirror
+run `50218804963` passed. The evidence commits after `842135c2`, including
+`57e227618354139a187661e137a4b16278bd9a9d` and the final runtime-equivalence
+commit after `aa698db2`, change only this proof register, `CHANGELOG.md`, the
+summary index, the capture directories and proofs, the strict evidence gate
+and its release tests: no shipped runtime file differs between the capture
+commit and final HEAD. After the final evidence commit deploys, both hosts
+report `/version.json` commit equal to final HEAD and the same runtime hash
+`a622c22d`.
