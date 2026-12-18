@@ -1845,8 +1845,9 @@ Game Browser E2E run `50175336136` on `842135c2` passed with low-end guard job
 `154717557852`; push run `50175334178`, Deploy Kings & Cards after green tests
 run `50175336160` (test build `154733854338`, wait gate `154733853890`,
 Cloudflare deploy `154748760889`) and GitHub Pages mirror run `50180287440`
-also passed. The final evidence commit after `842135c2` removes the temporary
-staging allowlist and stale-biome switch from the strict gate and changes only
-this proof register, `CHANGELOG.md`, the summary index, the fresh capture
+also passed. The evidence commits after `842135c2`, including
+`57e227618354139a187661e137a4b16278bd9a9d`, remove the temporary staging
+allowlist and stale-biome switch from the strict gate and change only this
+proof register, `CHANGELOG.md`, the summary index, the fresh capture
 directories and proofs, the strict evidence gate and its release tests: no
 shipped runtime file differs between the capture commit and final HEAD.
