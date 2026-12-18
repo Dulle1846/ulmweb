@@ -1890,3 +1890,17 @@ and its release tests: no shipped runtime file differs between the capture
 commit and final HEAD. After the final evidence commit deploys, both hosts
 report `/version.json` commit equal to final HEAD and the same runtime hash
 `a622c22d`.
+
+## 3.120.0 dynamic chunk streaming, smart unloading, unlimited camera and interactive minimap
+
+The 3.120.0 release adds the Prompt 4 living-world streaming layer. See
+`game/docs/CHUNK_STREAMING.md` for the twelve lifecycle states, predictive
+prefetch, device profiles, durable retention and unload rules, resumable
+builder, module worker, camera jump API and interactive minimap. The local
+low-end proof `game/tests/browser/p4-chunk-streaming-proof.mjs` observed travel
+of 295 / 227 / 522 / 454 tiles across east, north, west and south legs, worker
+and synchronous chunk checksums identical, eleven lifecycle states, zero black
+or white scan cells and live minimap region/local/home controls. Live host
+captures and the final runtime hash are recorded in this section by the final
+evidence commit. Replace this placeholder paragraph with the measured live
+values before the release is called done.

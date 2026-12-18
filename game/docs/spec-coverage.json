@@ -2,16 +2,16 @@
   "version": 2,
   "generatedBy": "scripts/spec-audit.mjs",
   "scope": "All numbered 1.1, 1.2.1–1.2.18, 1.3 and 1.4 requirements, including the 1.2.23.1.151–270 forest economy, culture, warfare and presentation with the field guide and the 1.2.23.2–16 frontier biome catalogue, plus the documented 2.x phases, 3.3–4.0 roadmap points, the 3.11 expedition chain, 3.8.14 noble arbitration, 3.9.12 atlas quest follow-ups, the 3.12 keyboard-only play contract, the 3.13 low-end panel audit contract, the 3.14 save/load derived-view roundtrip contract and the shipped 8.0 Tabletop Atlas.",
-  "evidenceCommit": "d8b26ede8e9c122681798a174bcdc98d2c3dad96",
-  "sourceState": "committed-tree",
-  "sourceHash": "5386007515e61558dff9a55d85ecfd8883dfa32ce34b062746b6232a26e1b0d6",
-  "generatedAt": "2026-12-17T22:09:06.075Z",
-  "baseCommitDate": "2026-12-17T22:08:59+00:00",
+  "evidenceCommit": "0af2c6a4756e570a419acbb60004b3e658a7ad0e",
+  "sourceState": "working-tree-on-base",
+  "sourceHash": "6153b5cfba756a5ab37cbb00920b8cae865687c065204b4aab548747551d4eaf",
+  "generatedAt": "2026-12-18T10:20:23.754Z",
+  "baseCommitDate": "2026-12-18T04:34:09+00:00",
   "totals": {
-    "total": 1886,
-    "implemented": 1886,
+    "total": 1890,
+    "implemented": 1890,
     "open": 0,
-    "sections": 53
+    "sections": 54
   },
   "collisions": [
     {
@@ -47525,6 +47525,196 @@
       "implemented": 6,
       "open": 0,
       "total": 6
+    },
+    {
+      "id": "2.1.7",
+      "title": "Dynamic chunk streaming, smart unloading and regional minimap",
+      "points": [
+        {
+          "id": "2.1.7.1",
+          "label": "Predictive chunk prefetch and twelve-state lifecycle",
+          "evidence": [
+            {
+              "file": "js/world/chunk-streamer.js",
+              "symbol": "createChunkStreamer"
+            },
+            {
+              "file": "js/world/chunk-streamer.js",
+              "symbol": "CHUNK_STATE"
+            },
+            {
+              "file": "js/world/chunk-streamer.js",
+              "symbol": "updateChunkStreaming"
+            }
+          ],
+          "tests": [
+            "tests/world/chunk-streamer.test.js",
+            "tests/browser/p4-chunk-streaming-proof.mjs",
+            "tests/world/chunk-streamer.test.js"
+          ],
+          "status": "implemented",
+          "missing": [],
+          "consumers": [
+            "js/world/chunk-streamer.js#createChunkStreamer (streaming lifecycle)",
+            "js/presentation/rendering/minimap.js#updateMinimap (overview renderer)",
+            "js/presentation/camera.js#jumpCameraToTile (camera jump)",
+            "js/world/chunk-streamer.js#createChunkStreamer (point)",
+            "js/world/chunk-streamer.js#CHUNK_STATE (point)",
+            "js/world/chunk-streamer.js#updateChunkStreaming (point)"
+          ],
+          "probe": null
+        },
+        {
+          "id": "2.1.7.2",
+          "label": "Resumable chunk builder and off-main-thread worker",
+          "evidence": [
+            {
+              "file": "js/world/chunk-generation.js",
+              "symbol": "advanceChunkBuilder"
+            },
+            {
+              "file": "js/world/chunk-worker.js",
+              "symbol": "self.onmessage"
+            }
+          ],
+          "tests": [
+            "tests/world/chunk-streamer.test.js",
+            "tests/browser/p4-chunk-streaming-proof.mjs",
+            "tests/world/chunk-builder.test.js"
+          ],
+          "status": "implemented",
+          "missing": [],
+          "consumers": [
+            "js/world/chunk-streamer.js#createChunkStreamer (streaming lifecycle)",
+            "js/presentation/rendering/minimap.js#updateMinimap (overview renderer)",
+            "js/presentation/camera.js#jumpCameraToTile (camera jump)",
+            "js/world/chunk-generation.js#advanceChunkBuilder (point)",
+            "js/world/chunk-worker.js#self.onmessage (point)"
+          ],
+          "probe": null
+        },
+        {
+          "id": "2.1.7.3",
+          "label": "Durable retention, smart unloading and loading-free visual handoff",
+          "evidence": [
+            {
+              "file": "js/world/chunk-store.js",
+              "symbol": "frontierChunkExplored"
+            },
+            {
+              "file": "js/world/chunk-streamer.js",
+              "symbol": "collectRetentionAnchors"
+            },
+            {
+              "file": "js/app/game-loop.js",
+              "symbol": "updateChunkStreaming"
+            }
+          ],
+          "tests": [
+            "tests/world/chunk-streamer.test.js",
+            "tests/browser/p4-chunk-streaming-proof.mjs",
+            "tests/world/chunk-streamer.test.js"
+          ],
+          "status": "implemented",
+          "missing": [],
+          "consumers": [
+            "js/world/chunk-streamer.js#createChunkStreamer (streaming lifecycle)",
+            "js/presentation/rendering/minimap.js#updateMinimap (overview renderer)",
+            "js/presentation/camera.js#jumpCameraToTile (camera jump)",
+            "js/world/chunk-store.js#frontierChunkExplored (point)",
+            "js/world/chunk-streamer.js#collectRetentionAnchors (point)",
+            "js/app/game-loop.js#updateChunkStreaming (point)"
+          ],
+          "probe": null
+        },
+        {
+          "id": "2.1.7.4",
+          "label": "Unlimited camera jumps and interactive regional minimap",
+          "evidence": [
+            {
+              "file": "js/presentation/camera.js",
+              "symbol": "jumpCameraToTile"
+            },
+            {
+              "file": "js/presentation/camera.js",
+              "symbol": "jumpCameraToKnownPlace"
+            },
+            {
+              "file": "js/presentation/camera.js",
+              "symbol": "returnToSettlement"
+            },
+            {
+              "file": "js/presentation/rendering/minimap.js",
+              "symbol": "updateMinimap"
+            },
+            {
+              "file": "js/presentation/rendering/minimap.js",
+              "symbol": "minimapTileAtFraction"
+            },
+            {
+              "file": "js/presentation/input.js",
+              "symbol": "jumpFromMinimap"
+            }
+          ],
+          "tests": [
+            "tests/world/chunk-streamer.test.js",
+            "tests/browser/p4-chunk-streaming-proof.mjs",
+            "tests/browser/p4-chunk-streaming-proof.mjs"
+          ],
+          "status": "implemented",
+          "missing": [],
+          "consumers": [
+            "js/world/chunk-streamer.js#createChunkStreamer (streaming lifecycle)",
+            "js/presentation/rendering/minimap.js#updateMinimap (overview renderer)",
+            "js/presentation/camera.js#jumpCameraToTile (camera jump)",
+            "js/presentation/camera.js#jumpCameraToTile (point)",
+            "js/presentation/camera.js#jumpCameraToKnownPlace (point)",
+            "js/presentation/camera.js#returnToSettlement (point)",
+            "js/presentation/rendering/minimap.js#updateMinimap (point)",
+            "js/presentation/rendering/minimap.js#minimapTileAtFraction (point)",
+            "js/presentation/input.js#jumpFromMinimap (point)"
+          ],
+          "probe": null
+        }
+      ],
+      "consumers": [
+        {
+          "file": "js/world/chunk-streamer.js",
+          "symbol": "createChunkStreamer",
+          "role": "streaming lifecycle",
+          "valid": true
+        },
+        {
+          "file": "js/presentation/rendering/minimap.js",
+          "symbol": "updateMinimap",
+          "role": "overview renderer",
+          "valid": true
+        },
+        {
+          "file": "js/presentation/camera.js",
+          "symbol": "jumpCameraToTile",
+          "role": "camera jump",
+          "valid": true
+        }
+      ],
+      "tests": [
+        {
+          "file": "tests/world/chunk-streamer.test.js",
+          "valid": true
+        },
+        {
+          "file": "tests/browser/p4-chunk-streaming-proof.mjs",
+          "valid": true
+        }
+      ],
+      "source": "",
+      "note": "",
+      "probeFunction": null,
+      "probeClimate": "temperate",
+      "probeExtra": {},
+      "implemented": 4,
+      "open": 0,
+      "total": 4
     },
     {
       "id": "2.2",

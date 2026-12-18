@@ -67,6 +67,26 @@ const chunks = new Map();
 const frontierGroundProtect = new Set();
 let frame = 0;
 let bakedThisFrame = 0;
+let chunkObserver = null;
+let retentionProvider = null;
+const FRONTIER_REVEAL_FADE_MS = 220;
+
+// The streaming lifecycle observes the render cache. It never owns a canvas
+// and this module never owns lifecycle policy: one callback boundary keeps
+// the two clocks and two caches from drifting into duplicate state.
+export function setFrontierChunkObserver(observer = null) {
+    chunkObserver = observer && typeof observer === 'object' ? observer : null;
+}
+
+export function setFrontierRetentionProvider(provider = null) {
+    retentionProvider = typeof provider === 'function' ? provider : null;
+}
+
+function notifyFrontierChunk(event, chunk) {
+    const callback = chunkObserver?.[event];
+    if (typeof callback !== 'function' || !chunk) return;
+    try { callback(chunk); } catch { /* observation must never break a frame */ }
+}
 let lastDrawMs = 0;
 let peakChunks = 0;
 const recentBakeRecords = [];
@@ -162,11 +182,68 @@ function createChunkBake(cx, cy, tier) {
         startedAt: started, workMs: 0,
         fog: null, fogRevision: -1, full: false,
         lastUsed: frame, samples: size,
+        placeholderCanvas: null, revealStart: 0, prefetched: false,
         // One reusable survey record per bake. The old call returned a fresh
         // object graph for every one of the 65k grid samples, which put several
         // megabytes of garbage into old-space inside a single weak-device pan.
         sample: { h: 0, m: 0, t: 0, biome: '' },
     };
+}
+
+// A newly explored chunk must never show a black or white rectangle while its
+// staged bake fills. Sixteen global field samples build a tiny matching
+// preview canvas once; the finished bake crossfades over it. The preview uses
+// the same field, palette and biome tint as the chunk, so its colour already
+// belongs to the landscape around it.
+function ensureChunkPlaceholder(chunk) {
+    if (chunk.placeholderCanvas) return chunk.placeholderCanvas;
+    if (typeof document === 'undefined' || !chunk || chunk.sampleCount == null) return null;
+    const n = 4;
+    const preview = document.createElement('canvas');
+    preview.width = n;
+    preview.height = n;
+    const pctx = preview.getContext('2d');
+    if (!pctx) return null;
+    const image = pctx.createImageData(n, n);
+    const data = image.data;
+    const season = chunk.season;
+    const seasonStrength = chunk.seasonStrength;
+    const sampleOut = { h: 0, m: 0, t: 0, biome: '' };
+    for (let py = 0; py < n; py++) {
+        for (let px = 0; px < n; px++) {
+            const wx = chunk.cx * FRONTIER_CHUNK + ((px + 0.5) / n) * FRONTIER_CHUNK;
+            const wy = chunk.cy * FRONTIER_CHUNK + ((py + 0.5) / n) * FRONTIER_CHUNK;
+            const sample = sampleFrontier(wx, wy, state.worldOptions, { out: sampleOut });
+            const color = terrainColor(sample.h, sample.m, sample.t, wx, wy,
+                chunk.climate, chunk.sea, 0, chunk.seed);
+            const biomeName = sample.biome || 'meadow';
+            const biomeIndex = BIOME_INDEX.get(biomeName) ?? 0;
+            const tint = biomeTint(sample.h, sample.m, sample.t, chunk.sea, biomeIndex);
+            const wash = sample.h < chunk.sea ? 0.11 : 0.155;
+            let red = color[0] * (1 - wash) + tint[0] * wash;
+            let green = color[1] * (1 - wash) + tint[1] * wash;
+            let blue = color[2] * (1 - wash) + tint[2] * wash;
+            const face = BIOME_SEASON_RGB[biomeName]?.[season.season] || BIOME_SEASON_RGB.meadow?.[season.season];
+            if (face) {
+                const alpha = Math.min(0.36, seasonStrength);
+                const accentMix = 0.16 + Math.max(0, Math.min(1, (sample.h - chunk.sea - 0.03) * 7)) * 0.24 + season.snowCover * 0.2;
+                const faceR = face.base[0] * (1 - accentMix) + face.accent[0] * accentMix;
+                const faceG = face.base[1] * (1 - accentMix) + face.accent[1] * accentMix;
+                const faceB = face.base[2] * (1 - accentMix) + face.accent[2] * accentMix;
+                red = red * (1 - alpha) + faceR * alpha;
+                green = green * (1 - alpha) + faceG * alpha;
+                blue = blue * (1 - alpha) + faceB * alpha;
+            }
+            const i = (py * n + px) * 4;
+            data[i] = red < 0 ? 0 : red > 255 ? 255 : red;
+            data[i + 1] = green < 0 ? 0 : green > 255 ? 255 : green;
+            data[i + 2] = blue < 0 ? 0 : blue > 255 ? 255 : blue;
+            data[i + 3] = 255;
+        }
+    }
+    pctx.putImageData(image, 0, 0);
+    chunk.placeholderCanvas = preview;
+    return preview;
 }
 
 function advanceCachedBake(chunk, allowBake) {
@@ -290,6 +367,7 @@ function advanceChunkBake(chunk, budgetMs = CHUNK_BAKE_SLICE_MS) {
         chunk.ctx.putImageData(chunk.image, 0, 0);
         chunk.complete = true;
         if (chunk.previousCanvas) chunk.fadeStart = performance.now();
+        else if (chunk.placeholderCanvas) chunk.revealStart = performance.now();
         // The survey arrays and the ImageData exist only while the bake fills.
         // Keeping them on every resident chunk held roughly eight megabytes of
         // old-space for a far set and made the next mark-compact walk it all.
@@ -312,6 +390,7 @@ function advanceChunkBake(chunk, budgetMs = CHUNK_BAKE_SLICE_MS) {
             samples: chunk.sampleCount, pixels: chunk.size,
             workMs: chunk.workMs, wallMs,
         });
+        notifyFrontierChunk('ready', chunk);
         return chunk;
     }
     chunk.workMs += performance.now() - started;
@@ -330,12 +409,14 @@ function pruneChunks(protect) {
         return;
     }
     lastPruneFrame = frame;
+    const retained = retentionProvider ? retentionProvider() : null;
+    const held = key => protect.has(key) || Boolean(retained?.has?.(key));
     const near = pruneNear;
     const far = pruneFar;
     near.length = 0;
     far.length = 0;
     for (const chunk of chunks.values()) {
-        if (protect.has(chunk.key)) continue;
+        if (held(chunk.key)) continue;
         (chunk.tier === 'near' ? near : far).push(chunk);
     }
     near.sort((a, b) => a.lastUsed - b.lastUsed);
@@ -343,20 +424,23 @@ function pruneChunks(protect) {
     while (near.length > FRONTIER_NEAR_LIMIT) {
         const chunk = near.shift();
         chunks.delete(chunk.key);
+        notifyFrontierChunk('evicted', chunk);
         state.frontierEvictions = (Number(state.frontierEvictions) || 0) + 1;
     }
     while (far.length > FRONTIER_FAR_LIMIT) {
         const chunk = far.shift();
         // Reused arrays keep the order; shift is bounded by the cache limit.
         chunks.delete(chunk.key);
+        notifyFrontierChunk('evicted', chunk);
         state.frontierEvictions = (Number(state.frontierEvictions) || 0) + 1;
     }
     if (chunks.size > FRONTIER_TOTAL_LIMIT) {
-        const all = [...chunks.values()].filter(chunk => !protect.has(chunk.key))
+        const all = [...chunks.values()].filter(chunk => !held(chunk.key))
             .sort((a, b) => a.lastUsed - b.lastUsed);
         while (chunks.size > FRONTIER_TOTAL_LIMIT && all.length) {
             const chunk = all.shift();
             chunks.delete(chunk.key);
+            notifyFrontierChunk('evicted', chunk);
             state.frontierEvictions = (Number(state.frontierEvictions) || 0) + 1;
         }
     }
@@ -401,9 +485,11 @@ function ensureChunk(cx, cy, tier, { allowBake = true } = {}) {
         next.previousCanvas = existing.canvas;
         next.fadeStart = performance.now();
     }
+    next.prefetched = existing?.prefetched === true;
     chunks.set(key, next);
     peakChunks = Math.max(peakChunks, chunks.size);
     state.frontierBakes = (Number(state.frontierBakes) || 0) + 1;
+    notifyFrontierChunk('created', next);
     advanceChunkBake(next);
     pruneChunks(new Set());
     return next;
@@ -700,21 +786,29 @@ export function drawFrontierGround(ctx, zoom, cam, canvas, quality = 'high', opt
             if (!chunk.complete) {
                 // Never show a half-filled new chunk: it reads as a dark
                 // rectangle with a hard edge in the middle of the landscape.
-                // A previous tier stays visible until its replacement is ready.
-                if (chunk.previousCanvas) {
-                    ctx.drawImage(chunk.previousCanvas, dx, dy, FRONTIER_CHUNK * cellPx, FRONTIER_CHUNK * cellPx);
+                // A previous tier or the matching low-res placeholder stays
+                // underneath until the staged bake is ready.
+                const under = chunk.previousCanvas || ensureChunkPlaceholder(chunk);
+                if (under) {
+                    ctx.drawImage(under, dx, dy, FRONTIER_CHUNK * cellPx, FRONTIER_CHUNK * cellPx);
                 }
             } else {
-                const age = performance.now() - (Number(chunk.fadeStart) || 0);
+                const age = performance.now() - (Number(chunk.fadeStart || chunk.revealStart) || 0);
+                const fadeWindow = chunk.previousCanvas ? FRONTIER_TIER_FADE_MS : FRONTIER_REVEAL_FADE_MS;
                 if (chunk.previousCanvas && age >= FRONTIER_TIER_FADE_MS) {
                     chunk.previousCanvas = null;
                     chunk.fadeStart = 0;
                 }
-                const fade = chunk.previousCanvas
-                    ? Math.max(0, Math.min(1, age / FRONTIER_TIER_FADE_MS))
+                if (chunk.placeholderCanvas && !chunk.previousCanvas && age >= FRONTIER_REVEAL_FADE_MS) {
+                    chunk.placeholderCanvas = null;
+                    chunk.revealStart = 0;
+                }
+                const fade = chunk.previousCanvas || chunk.placeholderCanvas
+                    ? Math.max(0, Math.min(1, age / fadeWindow))
                     : 1;
-                if (fade < 1) {
-                    ctx.drawImage(chunk.previousCanvas, dx, dy, FRONTIER_CHUNK * cellPx, FRONTIER_CHUNK * cellPx);
+                const under = chunk.previousCanvas || chunk.placeholderCanvas;
+                if (fade < 1 && under) {
+                    ctx.drawImage(under, dx, dy, FRONTIER_CHUNK * cellPx, FRONTIER_CHUNK * cellPx);
                 }
                 if (fade > 0) {
                     ctx.globalAlpha = fade;
@@ -728,6 +822,11 @@ export function drawFrontierGround(ctx, zoom, cam, canvas, quality = 'high', opt
             if (options.fog !== false) drawChunkFog(ctx, chunk, dx, dy, cellPx);
         }
     }
+    // A frame that did not have to bake a visible chunk spends its spare slice
+    // on the streaming plan's next ahead-of-camera chunk. Fully unexplored
+    // chunks stay unbaked here; their data is already generated off-thread by
+    // the streamer and their fog hides the ground until it is surveyed.
+    if (bakedThisFrame < CHUNK_BAKES_PER_FRAME) prefetchPlannedFrontierChunk(tier);
     if (clipLegacy) ctx.restore();
     pruneChunks(protect);
     frame += 1;
@@ -943,6 +1042,57 @@ export function drawFrontierRareAccents(ctx, zoom, cam, canvas) {
     return drawn;
 }
 
+function prefetchPlannedFrontierChunk(tier) {
+    const plan = state.chunkStreaming?.prefetchPlan;
+    if (!Array.isArray(plan) || !plan.length || bakedThisFrame >= CHUNK_BAKES_PER_FRAME) return false;
+    const seasonKey = currentSeasonKey();
+    for (let i = 0; i < plan.length && i < 24; i++) {
+        const target = plan[i];
+        if (!target || !Number.isFinite(target.cx) || !Number.isFinite(target.cy)) continue;
+        if (chunkFullyInLegacy(target.cx, target.cy)) continue;
+        if (!frontierChunkHasExplored(target.cx, target.cy)) continue;
+        const key = frontierChunkKey(target.cx, target.cy);
+        const existing = chunks.get(key);
+        if (existing && existing.complete && existing.seasonKey === seasonKey && existing.tier === tier) continue;
+        if (existing && !existing.complete && existing.bakedFrame === frame) continue;
+        const before = chunks.get(key);
+        const chunk = ensureChunk(target.cx, target.cy, tier, { allowBake: true });
+        if (chunk && chunk !== before) {
+            chunk.prefetched = true;
+            chunk.lastUsed = frame;
+            return true;
+        }
+    }
+    return false;
+}
+
+/** Controlled eviction for the streaming lifecycle. Visible chunks are
+ * pinned by the streamer provider; this removes only a key the caller has
+ * already chosen to unload and returns the released bake entry. */
+export function evictFrontierChunk(key) {
+    const chunk = chunks.get(key);
+    if (!chunk) return false;
+    chunks.delete(key);
+    notifyFrontierChunk('evicted', chunk);
+    state.frontierEvictions = (Number(state.frontierEvictions) || 0) + 1;
+    return chunk;
+}
+
+export function frontierChunkResident(key) {
+    return chunks.get(key) || null;
+}
+
+// True when the chunk owns at least one surveyed tile and can therefore be
+// baked by the visual store. Unexplored chunks stay fogged and must not be
+// awaited as visual work by the data streamer.
+export function frontierChunkExplored(cx, cy) {
+    return frontierChunkHasExplored(cx, cy);
+}
+
+export function frontierResidentKeys() {
+    return new Set(chunks.keys());
+}
+
 export function frontierPendingBakes() {
     let pending = 0;
     for (const chunk of chunks.values()) if (!chunk.complete) pending += 1;
@@ -1013,6 +1163,7 @@ export function frontierChunkStats() {
 }
 
 export function resetFrontierChunks() {
+    for (const chunk of chunks.values()) notifyFrontierChunk('evicted', chunk);
     chunks.clear();
     recentBakeRecords.length = 0;
     frame = 0;

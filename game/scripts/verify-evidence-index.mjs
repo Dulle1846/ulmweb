@@ -556,6 +556,7 @@ function validateCaptureMatchesHead(commit) {
     const allowed = [
         /^artifacts\/p3-geography\//,
         /^artifacts\/phone-pan-fluidity\//,
+        /^artifacts\/p4-chunk-streaming\//,
         /^artifacts\/player-session-final\//,
         /^game\/CHANGELOG\.md$/,
         /^game\/docs\//,

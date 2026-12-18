@@ -17,6 +17,7 @@ import { setForestScene } from "../core/forest-ambience.js";
 import { goblinTideCueText, livingWorldAudioScene } from "../systems/goblin-tide.js";
 import { revealFrontierAroundCamera } from "../world/world.js";
 import { frontierVisibleBakeStats } from "../world/chunk-store.js";
+import { updateChunkStreaming } from "../world/chunk-streamer.js";
 import { recordFrame, recordSchedulerTick } from "./frame-ledger.js";
 import { isLowEndPan, isWeakPan } from "../presentation/weak-pan.js";
 
@@ -284,6 +285,10 @@ function gameLoop(timestamp){
    if(!worldOccluded&&state.hasStarted){
     state.lastFrontierSurvey=timestamp;
     revealFrontierAroundCamera();
+    // Bounded data lifecycle: prefetch plan, worker dispatch, time-sliced
+    // fallback generation and budgeted eviction run every frame, including
+    // during low-end pans, so the camera never waits for data.
+    updateChunkStreaming(deltaSeconds);
    }
    // The minimap and the ambience scene are presentation work outside the
    // world draw. On the weak profile both yield while the camera moves; a

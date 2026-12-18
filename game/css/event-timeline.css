@@ -90,9 +90,10 @@
 .event-notification .event-notification-close { min-width: 25px; background: transparent; color: #613d27; }
 @media (max-width: 900px) {
     /* The administration rail is horizontal here, so the map spans the full
-       viewport and the notice belongs on the true centre line above the dock. */
-    .event-notification { left: 50%; bottom: 12px; width: min(420px, calc(100vw - 24px)); transform: translate(-50%, 8px); }
-    .event-notification.is-visible { transform: translate(-50%, 0); }
+       viewport. Keep the notice on the left: the interactive minimap owns the
+       lower-right corner and must stay clickable while a bulletin is open. */
+    .event-notification { left: 8px; bottom: 12px; width: min(420px, calc(100vw - 154px)); transform: translateY(8px); }
+    .event-notification.is-visible { transform: translateY(0); }
 }
 @media (max-width: 560px) {
     /* On phones the notice stays inside the lower map instead of covering the

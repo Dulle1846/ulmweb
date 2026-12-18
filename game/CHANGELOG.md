@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Release line:** `3.119.9` (the live `/version.json` is authoritative for the deployed commit)
-**Next development line:** `3.119.9-dev`
+**Release line:** `3.120.0` (the live `/version.json` is authoritative for the deployed commit)
+**Next development line:** `3.120.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -12,6 +12,39 @@ This is the canonical release and change record for the game. It is intentionall
 <!-- release-facts:start -->
 _This build is not a finalized release, so these facts stay provisional. `release-manifest.mjs` writes them once the manifest is finalized; until then it is the branch head, not a release._
 <!-- release-facts:end -->
+
+## 3.120.0 — The Living Chunk Streaming Release
+
+The frontier now loads and unloads as a managed living world instead of a set
+of one-shot bakes. A new `chunk-streamer` layer plans chunks ahead from the
+player, camera, zoom, view bounds, movement direction and velocity, then runs
+each chunk through twelve explicit lifecycle states without duplicate work.
+Open-field chunks generate in a module worker; chunks inside the legacy 32-tile
+blend ring use resumable local time slices, and a worker failure falls back to
+the local builder. Old chunks unload into a bounded durable store while the
+settlement, important places, construction sites, battles, trade routes,
+expeditions, visible units and the active movement corridor stay pinned. A
+returning player reloads from durable storage without regenerating the land.
+The map has no regional camera wall: jumps to signed coordinates, known places,
+the Home key and the minimap home button all use one camera path.
+
+The minimap is now an interactive overview. It keeps a local window around the
+camera, switches to a regional view that covers the realm, every important
+place and the current camera, hatches unexplored land, marks known places with
+distinct shapes and labels, and turns clicks into tile or place jumps. On phone
+layouts the event bulletin sits on the left so it never blocks the minimap
+controls. See `game/docs/CHUNK_STREAMING.md` for the architecture, state list
+and verification entry points.
+
+The low-end browser proof `tests/browser/p4-chunk-streaming-proof.mjs` runs at
+600×900 CSS pixels, DPR 2, 4× CPU throttle and software canvas with the shipped
+low detail profile. It travels hundreds of tiles in four directions, checks
+zoom focus, ahead prefetch, worker/synchronous checksum identity, eleven
+observed lifecycle states, blank-cell scans, regional and local minimap clicks,
+known-place jump, home button, Home key and the 55 ms / 50 long task budget.
+Live captures and the final evidence index are recorded in
+`docs/CAMPAIGN_VERIFICATION.md` and
+`artifacts/player-session-final/summary.json`.
 
 ## 3.119.9 — The Sharp Phone Pan Release
 

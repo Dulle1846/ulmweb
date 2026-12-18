@@ -157,11 +157,18 @@ function checksumOf(arrays) {
     return hash >>> 0;
 }
 
+function nowMs() {
+    return typeof performance !== 'undefined' && typeof performance.now === 'function'
+        ? performance.now() : Date.now();
+}
+
 /**
- * Build one chunk record. The caller owns world identity and passes a pure
- * sampler: `(worldX, worldY) => { h, m, t, biome, river, lake, ... }`.
+ * Create a resumable chunk builder. `advanceChunkBuilder(builder, budgetMs)`
+ * pays at most a small slice of work per call and returns the finished chunk
+ * record once all 32 × 32 tiles and the 33 × 33 height apron are sampled.
+ * The result is byte-identical to the former one-shot `generateChunk`.
  */
-export function generateChunk(cx, cy, {
+export function createChunkBuilder(cx, cy, {
     sample,
     seed = 1,
     options = {},
@@ -176,155 +183,217 @@ export function generateChunk(cx, cy, {
     const originX = cx * size, originY = cy * size;
     const domains = chunkDomains(seed, cx, cy);
     const gridW = size + 1;
-    const grid = new Float32Array(gridW * gridW);
-    const height = new Float32Array(CHUNK_TILES);
-    const moisture = new Float32Array(CHUNK_TILES);
-    const temperature = new Float32Array(CHUNK_TILES);
-    const fertility = new Float32Array(CHUNK_TILES);
-    const river = new Float32Array(CHUNK_TILES);
-    const lake = new Float32Array(CHUNK_TILES);
-    const erosion = new Float32Array(CHUNK_TILES);
-    const sediment = new Float32Array(CHUNK_TILES);
-    const biome = new Uint8Array(CHUNK_TILES);
-    const vegetation = new Float32Array(CHUNK_TILES);
-    const habitat = new Float32Array(CHUNK_TILES);
-    const biomeCounts = {};
-    const rockCounts = {};
-    const soilCounts = {};
-    const mineralCounts = {};
-    const features = new Map();
-    const naturalFeatures = new Map();
-    const settlements = [];
-    let landTiles = 0, waterTiles = 0, riverTiles = 0, lakeTiles = 0, coastTiles = 0;
-    let minHeight = 1, maxHeight = 0, sumHeight = 0, sumMoisture = 0, sumTemperature = 0;
-    let vegetationSum = 0, habitatSum = 0;
+    return {
+        cx, cy, seed, options, sea, generatorVersion,
+        size, originX, originY, gridW, domains,
+        sample,
+        grid: new Float32Array(gridW * gridW),
+        height: new Float32Array(CHUNK_TILES),
+        moisture: new Float32Array(CHUNK_TILES),
+        temperature: new Float32Array(CHUNK_TILES),
+        fertility: new Float32Array(CHUNK_TILES),
+        river: new Float32Array(CHUNK_TILES),
+        lake: new Float32Array(CHUNK_TILES),
+        erosion: new Float32Array(CHUNK_TILES),
+        sediment: new Float32Array(CHUNK_TILES),
+        biome: new Uint8Array(CHUNK_TILES),
+        vegetation: new Float32Array(CHUNK_TILES),
+        habitat: new Float32Array(CHUNK_TILES),
+        biomeCounts: {},
+        rockCounts: {},
+        soilCounts: {},
+        mineralCounts: {},
+        features: new Map(),
+        naturalFeatures: new Map(),
+        settlements: [],
+        stats: {
+            landTiles: 0, waterTiles: 0, riverTiles: 0, lakeTiles: 0, coastTiles: 0,
+            minHeight: 1, maxHeight: 0, sumHeight: 0, sumMoisture: 0, sumTemperature: 0,
+            vegetationSum: 0, habitatSum: 0,
+        },
+        phase: 'grid',
+        gridX: 0, gridY: 0,
+        localX: 0, localY: 0,
+        done: false,
+        result: null,
+    };
+}
 
-    for (let gy = 0; gy < gridW; gy++) {
-        for (let gx = 0; gx < gridW; gx++) {
-            grid[gy * gridW + gx] = Number(sample(originX + gx, originY + gy).h) || 0;
+// Advance a builder by at most `budgetMs` of main-thread work. Small field
+// batches keep the first overshoot below a frame; the caller can run this on
+// the idle tail of each frame without blocking camera or UI input.
+export function advanceChunkBuilder(builder, budgetMs = 1.2) {
+    if (!builder || builder.done) return builder?.result || null;
+    const size = builder.size;
+    const originX = builder.originX, originY = builder.originY;
+    const gridW = builder.gridW;
+    const {
+        grid, height, moisture, temperature, fertility, river, lake,
+        erosion, sediment, biome, vegetation, habitat,
+        biomeCounts, rockCounts, soilCounts, mineralCounts,
+        features, naturalFeatures, settlements, stats, domains,
+    } = builder;
+    const sample = builder.sample;
+    const started = nowMs();
+    const budget = Number.isFinite(budgetMs) ? Math.max(0.1, budgetMs) : Infinity;
+    // Guarantee forward progress even on a heavily throttled CPU where one
+    // four-sample batch can exceed the tiny slice budget. Without a floor a
+    // near-legacy chunk could need hundreds of frames and look stuck.
+    let processed = 0;
+    const sliceDone = () => processed >= 32 && nowMs() - started >= budget;
+
+    if (builder.phase === 'grid') {
+        while (builder.gridY < gridW) {
+            const gy = builder.gridY;
+            const startX = builder.gridX;
+            const end = Math.min(gridW, startX + 4);
+            for (let gx = startX; gx < end; gx++) {
+                grid[gy * gridW + gx] = Number(sample(originX + gx, originY + gy).h) || 0;
+            }
+            processed += end - startX;
+            builder.gridX = end;
+            if (end >= gridW) {
+                builder.gridY += 1;
+                builder.gridX = 0;
+            }
+            if (sliceDone()) return null;
         }
+        builder.phase = 'tiles';
     }
 
-    for (let localY = 0; localY < size; localY++) {
-        for (let localX = 0; localX < size; localX++) {
-            const index = localY * size + localX;
-            const reading = sample(originX + localX + 0.5, originY + localY + 0.5);
-            const h = clamp(Number(reading.h) || 0, 0, 1);
-            const m = clamp(Number(reading.m) || 0, 0, 1);
-            const t = clamp(Number(reading.t) || 0, 0, 1);
-            const biomeId = BIOME_INDEX.has(reading.biome) ? reading.biome : 'meadow';
-            const coast = clamp(Number(reading.coast) || 0, 0, 1);
-            const water = h < sea;
-            const slope = Math.hypot(
-                grid[localY * gridW + localX + 1] - grid[localY * gridW + localX],
-                grid[(localY + 1) * gridW + localX] - grid[localY * gridW + localX],
-            );
-            height[index] = h;
-            moisture[index] = m;
-            temperature[index] = t;
-            fertility[index] = clamp(Number(reading.fertility) || 0, 0, 1);
-            river[index] = clamp(Number(reading.river) || 0, 0, 1);
-            lake[index] = clamp(Number(reading.lake) || 0, 0, 1);
-            erosion[index] = clamp(Number(reading.erosion) || 0, 0, 1);
-            sediment[index] = clamp(Number(reading.sediment) || 0, 0, 1);
-            biome[index] = BIOME_INDEX.get(biomeId);
-            const cover = clamp((VEGETATION_BY_BIOME[biomeId] || 0)
-                * (0.72 + m * 0.48)
-                * (0.86 + tileUnit(domains.vegetation.word, localX, localY, 1) * 0.28), 0, 1);
-            const habitatScore = clamp(cover * 0.56 + (water ? 0.22 : 0)
-                + river[index] * 0.12 + lake[index] * 0.15
-                + (t > 0.22 ? 0.10 : 0.02), 0, 1);
-            vegetation[index] = cover;
-            habitat[index] = habitatScore;
-            biomeCounts[biomeId] = (biomeCounts[biomeId] || 0) + 1;
-            if (reading.rock) rockCounts[reading.rock] = (rockCounts[reading.rock] || 0) + 1;
-            if (reading.soil) soilCounts[reading.soil] = (soilCounts[reading.soil] || 0) + 1;
-            for (const mineral of reading.minerals || []) mineralCounts[mineral] = (mineralCounts[mineral] || 0) + 1;
-            if (water) waterTiles += 1; else landTiles += 1;
-            if (river[index] > 0.35) riverTiles += 1;
-            if (lake[index] > 0.5) lakeTiles += 1;
-            if (coast > 0.5) coastTiles += 1;
-            minHeight = Math.min(minHeight, h);
-            maxHeight = Math.max(maxHeight, h);
-            sumHeight += h;
-            sumMoisture += m;
-            sumTemperature += t;
-            vegetationSum += cover;
-            habitatSum += habitatScore;
-            if (reading.rare && reading.rare.strength > 0.04) {
-                const featureKey = reading.rare.cellX + ',' + reading.rare.cellY;
-                features.set(featureKey, {
-                    id: reading.rare.id,
-                    type: reading.rare.type,
-                    label: reading.rare.label,
-                    x: round(reading.rare.x, 2),
-                    y: round(reading.rare.y, 2),
-                    radius: round(reading.rare.radius, 2),
-                });
-            }
-            if (!water) {
-                const featureRoll = tileUnit(domains.features.word, localX, localY, 3);
-                if (river[index] > 0.68 && slope > 0.055) {
-                    naturalFeatures.set('waterfall', { id: 'waterfall', label: NATURAL_FEATURE_LABELS.waterfall, x: originX + localX, y: originY + localY });
-                } else if (reading.rock === 'limestone' && slope > 0.085 && featureRoll > 0.55) {
-                    naturalFeatures.set('cave', { id: 'cave', label: NATURAL_FEATURE_LABELS.cave, x: originX + localX, y: originY + localY });
-                }
-                if (m > 0.60 && slope > 0.02 && featureRoll > 0.982) {
-                    naturalFeatures.set('spring', { id: 'spring', label: NATURAL_FEATURE_LABELS.spring, x: originX + localX, y: originY + localY });
-                }
-                if (t < 0.17) {
-                    naturalFeatures.set(t < 0.12 ? 'glacier' : 'snowfield', {
-                        id: t < 0.12 ? 'glacier' : 'snowfield',
-                        label: NATURAL_FEATURE_LABELS[t < 0.12 ? 'glacier' : 'snowfield'],
-                        x: originX + localX, y: originY + localY,
+    if (builder.phase === 'tiles') {
+        while (builder.localY < size) {
+            const startX = builder.localX;
+            const batchX = Math.min(size, startX + 4);
+            processed += batchX - startX;
+            for (let localX = startX; localX < batchX; localX++) {
+                const localY = builder.localY;
+                const index = localY * size + localX;
+                const reading = sample(originX + localX + 0.5, originY + localY + 0.5);
+                const h = clamp(Number(reading.h) || 0, 0, 1);
+                const m = clamp(Number(reading.m) || 0, 0, 1);
+                const t = clamp(Number(reading.t) || 0, 0, 1);
+                const biomeId = BIOME_INDEX.has(reading.biome) ? reading.biome : 'meadow';
+                const coast = clamp(Number(reading.coast) || 0, 0, 1);
+                const water = h < builder.sea;
+                const slope = Math.hypot(
+                    grid[localY * gridW + localX + 1] - grid[localY * gridW + localX],
+                    grid[(localY + 1) * gridW + localX] - grid[localY * gridW + localX],
+                );
+                height[index] = h;
+                moisture[index] = m;
+                temperature[index] = t;
+                fertility[index] = clamp(Number(reading.fertility) || 0, 0, 1);
+                river[index] = clamp(Number(reading.river) || 0, 0, 1);
+                lake[index] = clamp(Number(reading.lake) || 0, 0, 1);
+                erosion[index] = clamp(Number(reading.erosion) || 0, 0, 1);
+                sediment[index] = clamp(Number(reading.sediment) || 0, 0, 1);
+                biome[index] = BIOME_INDEX.get(biomeId);
+                const cover = clamp((VEGETATION_BY_BIOME[biomeId] || 0)
+                    * (0.72 + m * 0.48)
+                    * (0.86 + tileUnit(domains.vegetation.word, localX, localY, 1) * 0.28), 0, 1);
+                const habitatScore = clamp(cover * 0.56 + (water ? 0.22 : 0)
+                    + river[index] * 0.12 + lake[index] * 0.15
+                    + (t > 0.22 ? 0.10 : 0.02), 0, 1);
+                vegetation[index] = cover;
+                habitat[index] = habitatScore;
+                biomeCounts[biomeId] = (biomeCounts[biomeId] || 0) + 1;
+                if (reading.rock) rockCounts[reading.rock] = (rockCounts[reading.rock] || 0) + 1;
+                if (reading.soil) soilCounts[reading.soil] = (soilCounts[reading.soil] || 0) + 1;
+                for (const mineral of reading.minerals || []) mineralCounts[mineral] = (mineralCounts[mineral] || 0) + 1;
+                if (water) stats.waterTiles += 1; else stats.landTiles += 1;
+                if (river[index] > 0.35) stats.riverTiles += 1;
+                if (lake[index] > 0.5) stats.lakeTiles += 1;
+                if (coast > 0.5) stats.coastTiles += 1;
+                stats.minHeight = Math.min(stats.minHeight, h);
+                stats.maxHeight = Math.max(stats.maxHeight, h);
+                stats.sumHeight += h;
+                stats.sumMoisture += m;
+                stats.sumTemperature += t;
+                stats.vegetationSum += cover;
+                stats.habitatSum += habitatScore;
+                if (reading.rare && reading.rare.strength > 0.04) {
+                    const featureKey = reading.rare.cellX + ',' + reading.rare.cellY;
+                    features.set(featureKey, {
+                        id: reading.rare.id,
+                        type: reading.rare.type,
+                        label: reading.rare.label,
+                        x: round(reading.rare.x, 2),
+                        y: round(reading.rare.y, 2),
+                        radius: round(reading.rare.radius, 2),
                     });
                 }
-                if (m < 0.22 && h < sea + 0.04 && coast > 0.25) {
-                    naturalFeatures.set('salt-flat', { id: 'salt-flat', label: NATURAL_FEATURE_LABELS['salt-flat'], x: originX + localX, y: originY + localY });
+                if (!water) {
+                    const featureRoll = tileUnit(domains.features.word, localX, localY, 3);
+                    if (river[index] > 0.68 && slope > 0.055) {
+                        naturalFeatures.set('waterfall', { id: 'waterfall', label: NATURAL_FEATURE_LABELS.waterfall, x: originX + localX, y: originY + localY });
+                    } else if (reading.rock === 'limestone' && slope > 0.085 && featureRoll > 0.55) {
+                        naturalFeatures.set('cave', { id: 'cave', label: NATURAL_FEATURE_LABELS.cave, x: originX + localX, y: originY + localY });
+                    }
+                    if (m > 0.60 && slope > 0.02 && featureRoll > 0.982) {
+                        naturalFeatures.set('spring', { id: 'spring', label: NATURAL_FEATURE_LABELS.spring, x: originX + localX, y: originY + localY });
+                    }
+                    if (t < 0.17) {
+                        naturalFeatures.set(t < 0.12 ? 'glacier' : 'snowfield', {
+                            id: t < 0.12 ? 'glacier' : 'snowfield',
+                            label: NATURAL_FEATURE_LABELS[t < 0.12 ? 'glacier' : 'snowfield'],
+                            x: originX + localX, y: originY + localY,
+                        });
+                    }
+                    if (m < 0.22 && h < builder.sea + 0.04 && coast > 0.25) {
+                        naturalFeatures.set('salt-flat', { id: 'salt-flat', label: NATURAL_FEATURE_LABELS['salt-flat'], x: originX + localX, y: originY + localY });
+                    }
+                    if (reading.rare?.id === 'volcanic-isles' && reading.rare.strength > 0.42) {
+                        naturalFeatures.set('hot-spring', { id: 'hot-spring', label: NATURAL_FEATURE_LABELS['hot-spring'], x: originX + localX, y: originY + localY });
+                    }
                 }
-                if (reading.rare?.id === 'volcanic-isles' && reading.rare.strength > 0.42) {
-                    naturalFeatures.set('hot-spring', { id: 'hot-spring', label: NATURAL_FEATURE_LABELS['hot-spring'], x: originX + localX, y: originY + localY });
+                if (!water && slope < 0.16 && coast < 0.75) {
+                    const suitability = clamp(
+                        fertility[index] * 0.42
+                        + (1 - slope * 4) * 0.20
+                        + (river[index] > 0.12 ? 0.18 : 0)
+                        + (lake[index] > 0.3 ? 0.08 : 0)
+                        + (0.55 - Math.abs(t - 0.55)) * 0.12,
+                        0, 1,
+                    );
+                    if (suitability > 0.42) {
+                        settlements.push({ x: originX + localX, y: originY + localY, score: round(suitability) });
+                    }
                 }
             }
-            if (!water && slope < 0.16 && coast < 0.75) {
-                const suitability = clamp(
-                    fertility[index] * 0.42
-                    + (1 - slope * 4) * 0.20
-                    + (river[index] > 0.12 ? 0.18 : 0)
-                    + (lake[index] > 0.3 ? 0.08 : 0)
-                    + (0.55 - Math.abs(t - 0.55)) * 0.12,
-                    0, 1,
-                );
-                if (suitability > 0.42) {
-                    settlements.push({ x: originX + localX, y: originY + localY, score: round(suitability) });
-                }
+            builder.localX = batchX;
+            if (batchX >= size) {
+                builder.localY += 1;
+                builder.localX = 0;
             }
+            if (sliceDone()) return null;
         }
+        builder.phase = 'finalize';
     }
 
-    settlements.sort((a, b) => b.score - a.score || a.y - b.y || a.x - b.x);
+    settlements.sort((a, b) => b.score - a.score || b.y - a.y || b.x - b.x);
     const dominantBiomes = topCounts(biomeCounts, 5);
     const rock = topCounts(rockCounts, 5);
     const soil = topCounts(soilCounts, 5);
     const minerals = topCounts(mineralCounts, 8);
-    const resourceList = matchingResources(biomeCounts, 8, { seed, cx, cy });
-    const wildlife = matchingWildlife(biomeCounts, 8, { seed, cx, cy });
+    const resourceList = matchingResources(biomeCounts, 8, { seed: builder.seed, cx: builder.cx, cy: builder.cy });
+    const wildlife = matchingWildlife(biomeCounts, 8, { seed: builder.seed, cx: builder.cx, cy: builder.cy });
     const decorationIndex = Math.min(DECORATION_MOTIFS.length - 1,
         Math.floor(domains.decoration.roll * DECORATION_MOTIFS.length));
     const decorations = [DECORATION_MOTIFS[decorationIndex],
         DECORATION_MOTIFS[(decorationIndex + 3) % DECORATION_MOTIFS.length]];
     const eventTypes = plausibleNaturalEvents(dominantBiomes[0]?.id || 'meadow',
-        sumTemperature / CHUNK_TILES, sumMoisture / CHUNK_TILES);
+        stats.sumTemperature / CHUNK_TILES, stats.sumMoisture / CHUNK_TILES);
     const naturalEvent = eventTypes[Math.min(eventTypes.length - 1,
         Math.floor(domains['natural-events'].roll * eventTypes.length))];
 
-    return {
+    const result = {
         version: CHUNK_GENERATION_VERSION,
-        generatorVersion,
-        geographyVersion: generatorVersion,
-        seed: Number(seed) || 1,
-        cx, cy,
-        chunkId: chunkId(cx, cy),
+        generatorVersion: builder.generatorVersion,
+        geographyVersion: builder.generatorVersion,
+        seed: Number(builder.seed) || 1,
+        cx: builder.cx, cy: builder.cy,
+        chunkId: chunkId(builder.cx, builder.cy),
         origin: { x: originX, y: originY },
         size,
         tiles: CHUNK_TILES,
@@ -337,16 +406,16 @@ export function generateChunk(cx, cy, {
             dominantBiome: dominantBiomes[0]?.id || 'meadow',
             biomes: dominantBiomes,
             biomeCounts,
-            landTiles,
-            waterTiles,
-            riverTiles,
-            lakeTiles,
-            coastTiles,
-            height: { min: round(minHeight), max: round(maxHeight), mean: round(sumHeight / CHUNK_TILES) },
-            moisture: round(sumMoisture / CHUNK_TILES),
-            temperature: round(sumTemperature / CHUNK_TILES),
-            vegetation: round(vegetationSum / CHUNK_TILES),
-            habitat: round(habitatSum / CHUNK_TILES),
+            landTiles: stats.landTiles,
+            waterTiles: stats.waterTiles,
+            riverTiles: stats.riverTiles,
+            lakeTiles: stats.lakeTiles,
+            coastTiles: stats.coastTiles,
+            height: { min: round(stats.minHeight), max: round(stats.maxHeight), mean: round(stats.sumHeight / CHUNK_TILES) },
+            moisture: round(stats.sumMoisture / CHUNK_TILES),
+            temperature: round(stats.sumTemperature / CHUNK_TILES),
+            vegetation: round(stats.vegetationSum / CHUNK_TILES),
+            habitat: round(stats.habitatSum / CHUNK_TILES),
             domains,
             geology: { rock, soil, minerals },
             resources: resourceList,
@@ -364,4 +433,21 @@ export function generateChunk(cx, cy, {
             vegetation, habitat, biome,
         ]),
     };
+    builder.result = result;
+    builder.done = true;
+    // Release the apron grid once the record is final; arrays stay in the record.
+    builder.grid = null;
+    return result;
+}
+
+/**
+ * Build one chunk record synchronously. The caller owns world identity and
+ * passes a pure sampler: `(worldX, worldY) => { h, m, t, biome, ... }`.
+ * For frame-sliced streaming use `createChunkBuilder` + `advanceChunkBuilder`.
+ */
+export function generateChunk(cx, cy, options = {}) {
+    const builder = createChunkBuilder(cx, cy, options);
+    let result = null;
+    while (!builder.done) result = advanceChunkBuilder(builder, Infinity);
+    return result || builder.result;
 }

@@ -1,7 +1,8 @@
 // Pointer camera, card placement and modal interaction bindings.
 import { WORLD_W,WORLD_H,CELL } from "../core/config.js";
 import { state } from "../core/state.js";
-import { clampCamera,centerCamera,applyZoomDelta,screenToWorld,setZoomLevel,setZoomTarget } from "./camera.js";
+import { clampCamera,centerCamera,applyZoomDelta,screenToWorld,setZoomLevel,setZoomTarget,jumpCameraToTile,jumpCameraToKnownPlace,returnToSettlement } from "./camera.js";
+import { updateMinimap,toggleMinimapViewMode,minimapPlaceAtFraction,minimapTileAtFraction,syncMinimapControlLabels } from "./rendering/minimap.js";
 import { placeCurrentCard,skipCard,getCardPlacementPreview,selectCard,resolveCardPlacement,cardPlacementReasonText } from "../systems/cards.js";
 import { resolveEventChoice } from "../systems/events.js";
 import { executeTrade, executeGoodTrade } from "../systems/market.js";
@@ -96,6 +97,12 @@ export function setupInput(){
     }
     window.addEventListener("pointermove",event=>{
         if(event.pointerType==="touch")return;
+        // The minimap is an interactive control, not a camera edge zone.
+        // Hovering or clicking its markers must never start an edge pan.
+        if(event.target instanceof Element&&event.target.closest(".minimap-frame")){
+            clearEdgePointer();
+            return;
+        }
         edgePan.pointer={x:event.clientX,y:event.clientY};
         updateEdgePan();
     });
@@ -323,6 +330,14 @@ export function setupInput(){
             closeTopModal();
             return;
         }
+        // Home returns the camera to the player's settlement from anywhere on
+        // the endless map, mirroring the visible minimap home control.
+        if(event.key==="Home"&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&!event.repeat&&!isInteractiveTarget(event.target)&&!isMapInputBlocked()){
+            event.preventDefault();
+            returnToSettlement({source:'home-key'});
+            updateMinimap();
+            return;
+        }
         // Pause must remain reachable while a control owns focus. A keyboard
         // player lands on buttons constantly; hiding P behind the interactive
         // guard made the world impossible to stop without tabbing to the header.
@@ -415,6 +430,46 @@ export function setupInput(){
         renderUI();
         document.dispatchEvent(new CustomEvent("kac:center-realm"));
     });
+    // Minimap navigation: clicking a marker jumps to that known place; clicking
+    // open map ground moves the camera to the picked tile (also in the regional
+    // overview, so far-away known places are one click away).
+    const minimapCanvas=document.getElementById("minimap");
+    function minimapFraction(event){
+        if(!minimapCanvas)return null;
+        const rect=minimapCanvas.getBoundingClientRect();
+        if(rect.width<=0||rect.height<=0)return null;
+        return {fx:(event.clientX-rect.left)/rect.width,fy:(event.clientY-rect.top)/rect.height};
+    }
+    function jumpFromMinimap(event){
+        if(realmGateOpen()||document.body.classList.contains("ui-modal-open"))return;
+        const fraction=minimapFraction(event);
+        if(!fraction||fraction.fx<0||fraction.fx>1||fraction.fy<0||fraction.fy>1)return;
+        const place=minimapPlaceAtFraction(fraction.fx,fraction.fy);
+        let moved=false;
+        if(place){
+            moved=jumpCameraToKnownPlace(place.id,{source:'minimap-place'});
+            if(moved)showToast("JUMPED TO "+String(place.label||'PLACE').toUpperCase());
+        }else{
+            const tile=minimapTileAtFraction(fraction.fx,fraction.fy);
+            if(tile){
+                moved=jumpCameraToTile(tile.tx,tile.ty,{source:'minimap'});
+                if(moved)showToast("CAMERA TO "+tile.tx+", "+tile.ty);
+            }
+        }
+        if(moved){updateMinimap();renderUI();}
+    }
+    minimapCanvas?.addEventListener("pointerdown",event=>{event.stopPropagation();});
+    minimapCanvas?.addEventListener("click",jumpFromMinimap);
+    document.getElementById("minimap-view-toggle")?.addEventListener("click",()=>{
+        toggleMinimapViewMode();
+        renderUI();
+    });
+    document.getElementById("minimap-home")?.addEventListener("click",()=>{
+        returnToSettlement({source:'minimap-home'});
+        updateMinimap();
+        renderUI();
+    });
+    syncMinimapControlLabels();
     document.getElementById("zoom-in")?.addEventListener("click",()=>applyZoomDelta(-100,zoomCenterX(),zoomCenterY()));
     document.getElementById("zoom-out")?.addEventListener("click",()=>applyZoomDelta(100,zoomCenterX(),zoomCenterY()));
     document.querySelectorAll(".zoom-preset").forEach(button=>button.addEventListener("click",()=>setZoomLevel(Number(button.dataset.zoomLevel))));
@@ -631,7 +686,7 @@ function switchTab(tab){
 }
 function showHelp(){
     showBigMessage("HOW TO PLAY",
-        "• Drag anywhere on the map to pan; move the pointer to any viewport edge to edge-pan; scroll to change detail level<br>• Arrow keys or WASD pan; Enter or Space places a selected card on the centre tile<br>• P pauses, 1–4 and +/− change detail level, ? opens this sheet and Esc closes dialogs<br>• Open the Cards tab and draw a card when you want one<br>• Select it, then drag it from the Selected Card panel onto the map, or tap a map tile on a touch device<br><br><strong>Build. Protect. Prosper.</strong>",0);
+        "• Drag anywhere on the map to pan; move the pointer to any viewport edge to edge-pan; scroll to change detail level<br>• Arrow keys or WASD pan; Enter or Space places a selected card on the centre tile; Home returns to your settlement<br>• The minimap follows the camera: click it to move, use REGION for the regional overview and LOCAL to return, or click a marker to jump to that known place<br>• P pauses, 1–4 and +/− change detail level, ? opens this sheet and Esc closes dialogs<br>• Open the Cards tab and draw a card when you want one<br>• Select it, then drag it from the Selected Card panel onto the map, or tap a map tile on a touch device<br><br><strong>Build. Protect. Prosper.</strong>",0);
 }
 function showToast(message){
     const el=document.getElementById("action-toast");if(!el)return;

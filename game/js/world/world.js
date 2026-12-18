@@ -30,6 +30,7 @@ import {
     resetFrontierState, FRONTIER_BLEND, queueFrontierSurvey, advanceFrontierSurvey,
 } from './frontier.js';
 import { resetFrontierChunks } from './chunk-store.js';
+import { resetChunkStreaming } from './chunk-streamer.js';
 
 export { normalizeWorldOptions, resolveWorldDimensions, seaLevelFor };
 
@@ -184,6 +185,7 @@ export function initWorld(seed = state.worldSeed, options = state.worldOptions, 
     // loaded save overlays its own explored frontier afterwards.
     resetFrontierState({ mode: 'endless' });
     resetFrontierChunks();
+    resetChunkStreaming();
     state.frontierSurveyX = NaN;
     state.frontierSurveyY = NaN;
     revealArea(Math.floor(W / 2), Math.floor(H / 2), Math.max(18, Math.round(W * 0.13)));

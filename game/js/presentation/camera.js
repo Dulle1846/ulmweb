@@ -18,6 +18,7 @@ import { paceEntityLodZoom } from '../core/entity-lod.js';
 import { frontierEnabled } from '../world/frontier.js';
 import { tileAtWorld, WORLD_COORD_LIMIT } from '../world/coordinates.js';
 import { terrainRasterViewForFallback } from './rendering/terrain.js';
+import { rememberStreamingJump, collectImportantPlaces, playerWorldPosition } from '../world/chunk-streamer.js';
 
 // The residency budget is measured at this floor: on a 4K viewport the far
 // tier stays under 160 chunks, and a 1080p viewport stays near 50.
@@ -226,6 +227,68 @@ export function clampCamera() {
 function openingViewBias() {
     if (typeof window === "undefined") return 0;
     return (window.innerWidth <= 560 ? 88 : 0) * activeRenderScale();
+}
+
+// Fast jump to any signed world tile. The camera only clamps at the numeric
+// safe guard, so known places and far coordinates behave the same way.
+export function jumpCameraToTile(tx, ty, { zoom = null, biasY = 0, source = 'jump' } = {}) {
+    if (!state.canvas) return false;
+    const tileX = Number(tx), tileY = Number(ty);
+    if (!Number.isFinite(tileX) || !Number.isFinite(tileY)) return false;
+    const limit = WORLD_COORD_LIMIT;
+    if (Math.abs(tileX) > limit + 1 || Math.abs(tileY) > limit + 1) return false;
+    if (Number.isFinite(zoom)) {
+        const scale = activeRenderScale();
+        const nextZoom = clampZoom(zoom, worldMinZoom(), ZOOM_MAX) * scale;
+        state.zoom = nextZoom;
+        state.zoomTarget = nextZoom;
+        state.zoomAnchor = null;
+        state.zoomLevel = resolveZoomLevel(nextZoom / scale, ZOOM_THRESHOLDS);
+    }
+    const scale = CELL * state.zoom;
+    state.zoomAnchor = null;
+    state.camera.x = (tileX + 0.5) * scale - state.canvas.width / 2;
+    state.camera.y = (tileY + 0.5) * scale - state.canvas.height / 2 + (Number(biasY) || 0);
+    clampCamera();
+    rememberStreamingJump();
+    state.lastCameraJump = {
+        x: tileX, y: tileY, zoom: state.zoom,
+        source, at: typeof performance !== 'undefined' ? performance.now() : Date.now(),
+    };
+    if (typeof document !== 'undefined' && typeof CustomEvent === 'function') {
+        document.dispatchEvent(new CustomEvent('kac:camera-jump', { detail: state.lastCameraJump }));
+    }
+    return true;
+}
+
+export function jumpCameraToKnownPlace(placeOrId, opts = {}) {
+    const id = typeof placeOrId === 'string' ? placeOrId : placeOrId?.id;
+    const places = collectImportantPlaces();
+    const place = typeof placeOrId === 'object' && placeOrId ? placeOrId : places.find(item => item.id === id);
+    if (!place) return false;
+    const zoom = Number.isFinite(opts.zoom) ? opts.zoom
+        : (state.zoom < 0.3 ? 0.3 : state.zoom);
+    return jumpCameraToTile(place.x, place.y, { zoom, biasY: opts.biasY || 0, source: opts.source || place.kind || 'place' });
+}
+
+// Return to the player's settlement. The founded keep is the anchor when it
+// exists; old test fixtures without a keep keep the rectangle-centre path.
+export function returnToSettlement(opts = {}) {
+    const player = playerWorldPosition();
+    const keep = Array.isArray(state.entities)
+        ? state.entities.find(entity => entity && !entity.dead && entity.type === 0)
+        : null;
+    if (!keep) {
+        centerCamera();
+        rememberStreamingJump();
+        return false;
+    }
+    const bias = Number.isFinite(opts.biasY) ? opts.biasY : openingViewBias();
+    return jumpCameraToTile(Number(keep.x), Number(keep.y), {
+        zoom: Number.isFinite(opts.zoom) ? opts.zoom : Math.max(Number(state.zoom) || 1, 0.3),
+        biasY: bias,
+        source: 'settlement',
+    });
 }
 
 export function centerCamera() {

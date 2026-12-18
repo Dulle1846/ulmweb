@@ -2,15 +2,15 @@
 export const SPEC_COVERAGE = Object.freeze({
   "version": 2,
   "generatedBy": "scripts/spec-audit.mjs",
-  "evidenceCommit": "d8b26ede8e9c122681798a174bcdc98d2c3dad96",
-  "sourceState": "committed-tree",
-  "sourceHash": "5386007515e61558dff9a55d85ecfd8883dfa32ce34b062746b6232a26e1b0d6",
-  "generatedAt": "2026-12-17T22:09:06.075Z",
+  "evidenceCommit": "0af2c6a4756e570a419acbb60004b3e658a7ad0e",
+  "sourceState": "working-tree-on-base",
+  "sourceHash": "6153b5cfba756a5ab37cbb00920b8cae865687c065204b4aab548747551d4eaf",
+  "generatedAt": "2026-12-18T10:20:23.754Z",
   "totals": {
-    "total": 1886,
-    "implemented": 1886,
+    "total": 1890,
+    "implemented": 1890,
     "open": 0,
-    "sections": 53
+    "sections": 54
   },
   "nextSection": null,
   "collisions": [
@@ -629,6 +629,14 @@ export const SPEC_COVERAGE = Object.freeze({
       "title": "Technical stability and performance",
       "total": 6,
       "implemented": 6,
+      "open": 0,
+      "source": "system registry"
+    },
+    {
+      "id": "2.1.7",
+      "title": "Dynamic chunk streaming, smart unloading and regional minimap",
+      "total": 4,
+      "implemented": 4,
       "open": 0,
       "source": "system registry"
     },
