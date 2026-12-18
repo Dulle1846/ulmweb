@@ -1,6 +1,6 @@
 # Dynamic Chunk Streaming, Smart Unloading and Regional Minimap (Prompt 4)
 
-Release line: `3.121.0`.
+Release line: `3.122.0`.
 
 ## Player result
 
@@ -137,6 +137,16 @@ in-session reuse path.
 - The proof artifact and screenshots live under
   `artifacts/p4-chunk-streaming/` (live captures) and the local proof under
   `game/artifacts/p4-chunk-streaming/proof/`.
+
+## 3.122.0 open trade board quote refresh
+
+The open trade board now includes live quote terms in its refresh fingerprint
+and forces a staged label refresh from `togglePause()` on pause and resume, so
+visible quotes cannot describe an older term set. The targeted regression test
+`tests/ui/trade-quote-refresh.test.js` proves quote-term changes without the old
+signature change and pause/resume updates of the real labels and titles. The
+low-end player session keeps the trade panel open through pause and audits the
+DOM once directly; the former tab-reopen and polling workaround is removed.
 
 ## 3.121.0 live verification
 

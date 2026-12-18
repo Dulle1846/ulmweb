@@ -2066,3 +2066,16 @@ geography, phone-pan and stability on `805a8440`) remain in the index as
 historical release evidence for that version and are validated against their
 own served version and commit; the active 3.121.0 blocks are validated against
 the served `3.121.0` host runtime on both hosts.
+
+## 3.122.0 open trade board quote refresh
+
+Release `3.122.0` closes the last open Prompt 4 player-facing gap in the
+runtime. The trade panel's dynamic refresh signature now includes all live
+quote terms, and pausing or resuming the simulation forces an immediate staged
+refresh of the open board. The targeted regression test
+`tests/ui/trade-quote-refresh.test.js` drives the real UI refresh path with a
+minimal DOM and fails on the previous tree. The low-end player session keeps
+the trade tab open through pause and performs one direct DOM audit of every
+visible stored count, quote and button label without reopening the tab or
+polling. The final live captures, host runtime evidence and session totals for
+this release are recorded below.

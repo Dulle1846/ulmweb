@@ -7,7 +7,7 @@ import { placeCurrentCard,skipCard,getCardPlacementPreview,selectCard,resolveCar
 import { resolveEventChoice } from "../systems/events.js";
 import { executeTrade, executeGoodTrade } from "../systems/market.js";
 import { createParticle } from "./rendering/particles.js";
-import { showBigMessage,renderUI } from "./rendering/ui.js";
+import { showBigMessage,renderUI,syncOpenTradeQuotes } from "./rendering/ui.js";
 import { distance } from "../core/utils.js";
 import { getRoadBuildMode,placeRoad,removeRoad } from "../systems/roads.js";
 import { isWorkshopOpen,handleWorkshopClick,cancelWorkshopTool,closeWorkshop } from "./build-mode.js";
@@ -660,7 +660,7 @@ export function setupInput(){
     }
 }
 
-function togglePause(){
+export function togglePause(){
     state.isPaused=!state.isPaused;
     const button=document.getElementById("pause-btn");
     button?.classList.toggle("is-paused",state.isPaused);
@@ -669,6 +669,10 @@ function togglePause(){
     button?.setAttribute("aria-label",label);
     if(button)button.title=label;
     const text=document.getElementById("pause-text");if(text)text.textContent=state.isPaused?"RESUME":"PAUSE";
+    // Pausing freezes the book the player is reading. Refresh an open trade
+    // board immediately on pause and resume so its labels can never describe
+    // terms from before the pause boundary.
+    syncOpenTradeQuotes(true);
     showToast(state.isPaused?"SIMULATION PAUSED":"SIMULATION RESUMED");
 }
 function setSpeed(speed){state.gameSpeed=speed;document.querySelectorAll(".speed-button").forEach(button=>button.classList.toggle("is-active",Number(button.dataset.speed)===speed));}

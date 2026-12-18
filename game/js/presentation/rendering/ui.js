@@ -2,7 +2,7 @@
 import { SEASONS } from "../../core/config.js";
 import { state } from "../../core/state.js";
 import { hasResourcesFor } from "../../systems/resources.js";
-import { getTradePartners,primeTradeQuoteContext,getTradePartnerQuotes,MARKET_RESOURCES,MARKET_GOODS } from "../../systems/market.js";
+import { getTradePartners,primeTradeQuoteContext,getTradePartnerQuotes,getTradeQuoteTermsSignature,MARKET_RESOURCES,MARKET_GOODS } from "../../systems/market.js";
 import { GOODS } from "../../systems/city-config.js";
 import { getAvailableWarehouseStock } from "../../systems/logistics.js";
 import { getBiomeFrontierSupply } from "../../systems/biome-market-link.js";
@@ -397,7 +397,12 @@ function tradeDynamicSignature(){
         +"|"+MARKET_GOODS.map(good=>getAvailableWarehouseStock(good)).join(",")
         // Partner restocks and treasury changes are patched in place too. Keep
         // them in the dynamic signature so a restock cannot leave stale rows.
-        +"|"+(state.market?.partners||[]).map(partner=>partner.id+":"+JSON.stringify(partner.stock)+":"+partner.treasury).join("|");
+        +"|"+(state.market?.partners||[]).map(partner=>partner.id+":"+JSON.stringify(partner.stock)+":"+partner.treasury).join("|")
+        // Quotes also move when realm terms or diplomacy change without any
+        // stock, store or price movement. Include those terms and the pause
+        // flag so an open panel refreshes on the next HUD pass or pause toggle.
+        +"|terms:"+getTradeQuoteTermsSignature()
+        +"|paused:"+(state.isPaused?1:0);
 }
 
 function setTradeButton(button,label,title,enabled=true){
@@ -479,6 +484,21 @@ function refreshTradeBoardValues(){
     requestAnimationFrame(step);
 }
 
+// Refresh the labels of the trade panel that is already on screen. The
+// periodic HUD pass calls this without forcing; pause/resume calls it with
+// force so the frozen quote is always the current book, even when a staged
+// refresh from an earlier frame is still in flight or terms changed silently.
+export function syncOpenTradeQuotes(force=false){
+    if(state.selectedTab!==2)return false;
+    const board=document.getElementById("tab-content");
+    if(!board||!board.querySelector("[data-trade-partner]"))return false;
+    const dynamic=tradeDynamicSignature();
+    if(!force&&dynamic===lastTradeDynamicSignature)return false;
+    lastTradeDynamicSignature=dynamic;
+    refreshTradeBoardValues();
+    return true;
+}
+
 function renderTradeSummary(){
     if(state.selectedTab!==2)return;
     const node=document.querySelector("#tab-content .trade-summary strong");
@@ -486,13 +506,10 @@ function renderTradeSummary(){
     if(node&&node.textContent!==next)node.textContent=next;
     // The staged partner pass owns every stored-stock label and data attribute.
     // Scanning all goods rows on every HUD refresh cost 4-6 ms on the low-end
-    // profile even when nothing changed; the dynamic signature already covers
-    // stores, partner stock and treasuries, so only rebuild the labels when it
-    // actually moves.
-    const dynamic=tradeDynamicSignature();
-    if(dynamic===lastTradeDynamicSignature)return;
-    lastTradeDynamicSignature=dynamic;
-    refreshTradeBoardValues();
+    // profile even when nothing changed; the dynamic signature covers stores,
+    // partner stock, treasuries and the live quote terms, so only rebuild the
+    // labels when it actually moves.
+    syncOpenTradeQuotes();
 }
 
 function renderTabContent(){

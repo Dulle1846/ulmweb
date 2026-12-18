@@ -292,6 +292,22 @@ export function primeTradeQuoteContext() {
     return tradeQuoteContextCache;
 }
 
+// Compact fingerprint of every term that can move a visible quote: realm-wide
+// health, faith, court, research, debt, espionage, hazard, naval and era
+// factors plus each partner's diplomatic terms and blockade state. The trade UI
+// compares this while the panel stays open so a quote can never keep labels
+// from an older term set when resources, stores and stock did not change.
+export function getTradeQuoteTermsSignature() {
+    ensureMarket();
+    const context = tradeModifierContext();
+    return state.market.partners.map(partner => {
+        const factors = combineTradeFactors(partner.id, context);
+        const terms = factors.terms || {};
+        return [partner.id, factors.buyFactor, factors.sellFactor,
+            terms.blocked ? 1 : 0, terms.buyFactor, terms.sellFactor].join(":");
+    }).join("|");
+}
+
 function getTradeFactors(partnerId) {
     return combineTradeFactors(partnerId, tradeModifierContext());
 }

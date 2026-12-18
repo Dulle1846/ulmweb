@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Release line:** `3.121.0` (the live `/version.json` is authoritative for the deployed commit)
-**Next development line:** `3.122.0-dev`
+**Release line:** `3.122.0` (the live `/version.json` is authoritative for the deployed commit)
+**Next development line:** `3.123.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -12,6 +12,23 @@ This is the canonical release and change record for the game. It is intentionall
 <!-- release-facts:start -->
 _This build is not a finalized release, so these facts stay provisional. `release-manifest.mjs` writes them once the manifest is finalized; until then it is the branch head, not a release._
 <!-- release-facts:end -->
+
+## 3.122.0 — The Live Trade Quote Release
+
+The open trade board now stays truthful for as long as it remains open.
+`tradeDynamicSignature()` includes a compact fingerprint of every live quote
+term (health, faith, justice, research, era, endeavour, naval, debt, espionage,
+hazard, court and each partner's diplomacy and blockade state), so a term change
+refreshes the visible buy/sell labels and titles without moving resources,
+stores, partner stock or prices. `togglePause()` forces an immediate staged
+refresh of an open board on pause and resume. `tests/ui/trade-quote-refresh.test.js`
+drives the real UI refresh path with a minimal DOM and proves both cases; it
+fails on the previous tree. The low-end player session is back on its original
+path: the trade panel stays open through pause and one direct DOM audit checks
+all visible labels against the current book, with no tab reopen and no polling
+retry. Live captures and final evidence are recorded in
+`docs/CAMPAIGN_VERIFICATION.md`, `docs/CHUNK_STREAMING.md` and
+`artifacts/player-session-final/summary.json`.
 
 ## 3.121.0 — The Chunk Streaming Audit Release
 
