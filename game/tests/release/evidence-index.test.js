@@ -12,8 +12,13 @@ const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const SCRIPT = resolve(REPO, "game/scripts/verify-evidence-index.mjs");
 const EVIDENCE = resolve(REPO, "artifacts/player-session-final");
 const DOCS = resolve(REPO, "game/docs/CAMPAIGN_VERIFICATION.md");
-const RUNS = JSON.parse(readFileSync(resolve(EVIDENCE, "summary.json"), "utf8")).runs.map(run => run.run);
+const SUMMARY = JSON.parse(readFileSync(resolve(EVIDENCE, "summary.json"), "utf8"));
+const RUNS = SUMMARY.runs.map(run => run.run);
 const RUN = RUNS[0];
+// Capture directories are derived from the committed summary so the fixtures
+// keep working on later releases instead of naming an old release's directory.
+const P4_CAPTURE_DIR = String(SUMMARY.p4ChunkStreaming?.canonical?.captures || "").replace(/\/$/, "");
+const P4_PLAY_CAPTURE_DIR = String(SUMMARY.p4PlayerPlaytest?.canonical?.captures || "").replace(/\/$/, "");
 
 function makeRoot() {
     const root = mkdtempSync(join(tmpdir(), "kac-evidence-"));
@@ -512,16 +517,99 @@ test("a p4ChunkStreaming p95 that disagrees with its live proof fails", () => {
 
 test("a p4 proof that drops the phone minimap touch targets fails", () => {
     check(root => {
-        const dir = materializeArtifact(root, "artifacts/p4-chunk-streaming/live-canonical-9dffb90c");
+        const dir = materializeArtifact(root, P4_CAPTURE_DIR);
         editJson(resolve(dir, "proof.json"), data => { data.minimap.controls.touchTargets = false; });
     }, /summary\.p4ChunkStreaming\.canonical proof phone minimap touch targets must be at least 44x44 CSS px/);
 });
 
 test("a p4 proof whose bounded record count exceeds the low-end limit fails", () => {
     check(root => {
-        const dir = materializeArtifact(root, "artifacts/p4-chunk-streaming/live-canonical-9dffb90c");
+        const dir = materializeArtifact(root, P4_CAPTURE_DIR);
         editJson(resolve(dir, "proof.json"), data => { data.lifecycle.finalTotal = 161; });
     }, /summary\.p4ChunkStreaming\.canonical proof final record count must stay inside the low-end 160 record limit/);
+});
+
+test("a p4 player playtest p95 that disagrees with its live proof fails", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        editJson(file, data => { data.p4PlayerPlaytest.canonical.scenarios["mobile-low"].p95Ms = 999; });
+    }, /summary\.p4PlayerPlaytest\.canonical\.mobile-low\.p95Ms does not match its proof/);
+});
+
+test("a p4 player playtest proof that exceeds the low-end long-task budget fails", () => {
+    check(root => {
+        const dir = materializeArtifact(root, P4_PLAY_CAPTURE_DIR);
+        editJson(resolve(dir, "mobile-low.json"), data => {
+            data.performance.longTasks = Array.from({ length: 51 }, (_, index) => ({ start: index * 1000, duration: 60, phase: "pan" }));
+            data.performance.longTaskCount = 51;
+        });
+    }, /summary\.p4PlayerPlaytest\.canonical\.mobile-low proof long tasks 51 exceed 50/);
+});
+
+test("a p4 player playtest failure scenario that never settled fails", () => {
+    check(root => {
+        const dir = materializeArtifact(root, P4_PLAY_CAPTURE_DIR);
+        editJson(resolve(dir, "fail-crash.json"), data => { data.failure.settled = false; });
+    }, /summary\.p4PlayerPlaytest\.canonical\.fail-crash proof forced failure did not settle/);
+});
+
+test("a p4 player playtest leg with a black scan cell fails", () => {
+    check(root => {
+        const dir = materializeArtifact(root, P4_PLAY_CAPTURE_DIR);
+        editJson(resolve(dir, "mobile-low.json"), data => { data.legs[2].blank.black = 3; });
+    }, /summary\.p4PlayerPlaytest\.canonical\.mobile-low proof leg west found a black or white scan cell/);
+});
+
+test("a p4 player playtest whose worker checksum disagrees fails", () => {
+    check(root => {
+        const dir = materializeArtifact(root, P4_PLAY_CAPTURE_DIR);
+        editJson(resolve(dir, "desktop.json"), data => { data.workerChecksum.match = false; });
+    }, /summary\.p4PlayerPlaytest\.canonical\.desktop proof worker checksum did not match the synchronous builder/);
+});
+
+test("a p4 player playtest that drops a scenario proof fails", () => {
+    check(root => {
+        const dir = materializeArtifact(root, P4_PLAY_CAPTURE_DIR);
+        unlinkSync(resolve(dir, "fail-error.json"));
+    }, /summary\.p4PlayerPlaytest\.canonical\.fail-error proof is missing/);
+});
+
+test("a p4 player playtest with too few screenshots fails", () => {
+    check(root => {
+        const dir = materializeArtifact(root, P4_PLAY_CAPTURE_DIR);
+        editJson(resolve(dir, "mobile-low.json"), data => { data.screenshots = data.screenshots.slice(0, 5); });
+    }, /summary\.p4PlayerPlaytest\.canonical\.mobile-low proof must list at least 9 screenshots/);
+});
+
+test("a p4 player playtest summary entry with a stale frame count fails", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        editJson(file, data => { data.p4PlayerPlaytest.canonical.scenarios.desktop.frames = 1; });
+    }, /summary\.p4PlayerPlaytest\.canonical\.desktop\.frames does not match its proof/);
+});
+
+test("a p4 player playtest captures directory from the other host side fails", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        editJson(file, data => { data.p4PlayerPlaytest.canonical.captures = data.p4PlayerPlaytest.mirror.captures; });
+    }, /summary\.p4PlayerPlaytest\.canonical\.captures is not a live playtest capture directory/);
+});
+
+test("a p4 player playtest failure proof without its recovered scan fails", () => {
+    check(root => {
+        const dir = materializeArtifact(root, P4_PLAY_CAPTURE_DIR);
+        editJson(resolve(dir, "fail-crash.json"), data => { delete data.failure.blank; });
+    }, /summary\.p4PlayerPlaytest\.canonical\.fail-crash proof failure scan is missing: recovered/);
+});
+
+test("a p4 player playtest desktop proof above the desktop long-task ceiling fails", () => {
+    check(root => {
+        const dir = materializeArtifact(root, P4_PLAY_CAPTURE_DIR);
+        editJson(resolve(dir, "desktop.json"), data => {
+            data.performance.longTasks = Array.from({ length: 101 }, (_, index) => ({ start: index * 1000, duration: 60 }));
+            data.performance.longTaskCount = 101;
+        });
+    }, /summary\.p4PlayerPlaytest\.canonical\.desktop proof long tasks 101 exceed 100/);
 });
 
 test("a p3Geography capture commit that differs from the live proof commit fails", () => {

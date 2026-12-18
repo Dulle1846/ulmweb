@@ -2171,3 +2171,94 @@ capture three screenshots. The playtest enforces the 55 ms frame p95 budget on
 every profile, the 50-long-task low-end budget on the throttled 4× CPU profile
 and a 100-long-task desktop ceiling on the 1× profile, with zero page or
 console errors.
+
+The pre-release live host capture ran on runtime commit
+`b9358be289136e7888052a24f0af8556497b4b0a` (package `3.123.0`). Both hosts
+served the identical runtime tree: runtime hash
+`3743e5d4283c8929a97db265a945176e6379a85522b1ab9a499ac028797462cc`, **587**
+runtime files plus `/version.json` = **588 / 588** served package files matched
+on canonical and mirror, recorded in
+`artifacts/player-session-final/runtime-equivalence-b9358be.json`.
+
+Player-perspective playtest on both hosts
+(`artifacts/p4-playtest/live-canonical-b9358be2/` and
+`artifacts/p4-playtest/live-mirror-b9358be2/`):
+
+- **Desktop full playthrough**
+  (`artifacts/p4-playtest/live-canonical-b9358be2/desktop.json`,
+  `artifacts/p4-playtest/live-mirror-b9358be2/desktop.json`): 3,669 / 3,800
+  frames, frame p95 **50 ms**, **23 / 13** long tasks on the 1× CPU desktop
+  profile, 62 / 68 intermediate LOD frames while zooming to the cursor, zoom
+  drift 0.013 / 0.013 tiles, four travel legs of 289 / 222 / 511 / 444 tiles on
+  both hosts, 331 / 331 generated chunks, 325 / 324 unloaded with durable
+  writes, 30 / 29 durable hits, retrace durable hits 16 / 15, worker checksum
+  match, regional, place, local and home minimap jumps, home button and Home
+  key return, 11 lifecycle states, 160 records and 32 durable payloads, 32
+  canvas scans with zero black or white cells and 7 screenshots.
+- **Throttled low-end mobile full playthrough**
+  (`artifacts/p4-playtest/live-canonical-b9358be2/mobile-low.json`,
+  `artifacts/p4-playtest/live-mirror-b9358be2/mobile-low.json`; 600×900, DPR 2,
+  4× CPU, 70% render scale): 4,126 / 4,138 frames, frame p95 **50 ms**,
+  **12 / 17** long tasks (inside the 50-task low-end budget), 69 / 116
+  intermediate LOD frames, zoom drift 0.017 / 0.016 tiles, travel legs
+  295 / 227 / 522 / 454 tiles, 224 / 223 worker jobs, 247 / 246 generated
+  chunks, 230 / 228 unloaded with durable writes, 19 / 18 durable hits, retrace
+  durable hits 2 / 2, worker checksum match, phone minimap controls of
+  82×44 / 44×44 / 132×132 CSS px with region, place, local and home jumps, Home
+  key return, 11 lifecycle states, 160 records and 32 durable payloads, 32
+  canvas scans with zero black or white cells and 9 screenshots.
+- **Forced worker failures**: route-blocked worker
+  (`artifacts/p4-playtest/live-canonical-b9358be2/fail-block.json`,
+  `artifacts/p4-playtest/live-mirror-b9358be2/fail-block.json`; desktop profile)
+  settled after 11.9 / 10.3 s with 0 jobs dispatched, 59 / 59 chunks generated
+  by the local builder, 44 / 44 tiles of camera travel during recovery and
+  frame p95 33.4 ms with 0 long tasks; injected worker runtime error
+  (`artifacts/p4-playtest/live-canonical-b9358be2/fail-crash.json`,
+  `artifacts/p4-playtest/live-mirror-b9358be2/fail-crash.json`; mobile profile)
+  recorded 1 failure and 1 recovery, retired the worker, generated 34 / 33
+  chunks locally, settled after 30.7 / 31.4 s with 45 / 45 tiles of camera
+  travel, frame p95 33.4 ms and 3 / 1 long tasks; injected worker generation
+  error (`artifacts/p4-playtest/live-canonical-b9358be2/fail-error.json`,
+  `artifacts/p4-playtest/live-mirror-b9358be2/fail-error.json`; mobile profile)
+  recorded 1 failure and 1 recovery, retired the worker after its first error
+  (1 job), generated 34 / 35 chunks locally, settled after 32.2 / 30.5 s with
+  45 / 45 tiles of camera travel, frame p95 33.3 ms and 2 / 1 long tasks.
+  Every failure scenario finished with zero `queued`, `generating`, `loading`
+  or `failed-recoverable` chunks, a matching recovered chunk checksum, zero
+  black or white scan cells and 3 screenshots.
+
+Live P4 streaming proofs:
+`artifacts/p4-chunk-streaming/live-canonical-b9358be2/proof.json` and
+`artifacts/p4-chunk-streaming/live-mirror-b9358be2/proof.json`. Canonical
+recorded **4,432** frames, frame p95 **33.4 ms**, **2** long tasks, **229**
+worker jobs, **252** generated chunks, **241** unloaded chunks, **241** durable
+writes and **25** durable hits; mirror recorded **4,541** frames, p95
+**33.4 ms**, **11** long tasks, **228** worker jobs, **251** generated chunks,
+**240** unloaded chunks, **240** durable writes and **25** durable hits. Both
+hosts observed **11** lifecycle states, matching worker/synchronous checksums,
+zero black or white scan cells in all four travel legs (295 / 227 / 522 / 454
+tiles), record counts held at the **160** low-end limit and durable payloads at
+**32**, no sticky `activeWanted` flags, and working regional/local/home minimap
+controls. Phone controls measured toggle **82×44**, home **44×44** CSS px and
+minimap canvas **132×132** CSS px on both hosts; the minimap home button and
+the Home key both returned to the keep.
+
+Six fresh live low-end player sessions on canonical
+(`artifacts/player-session-final/final-p4-low-1/` through
+`artifacts/player-session-final/final-p4-low-6/`): action-window p95
+**33.4 / 33.4 / 33.4 / 33.4 / 33.4 / 33.4 ms** with long tasks **15 / 14 / 14 /
+11 / 10 / 14**; explore-window p95 **50 / 50 / 50 / 50 / 50 / 50.1 ms** with
+**3 / 1 / 3 / 2 / 2 / 7** long tasks; **0** idle long tasks in all six runs;
+zero page or console errors in all six runs. Every run stayed inside the
+unchanged **55 ms / 50 tasks** budget, bought 5 units for 19 gold on the open
+trade board, and kept its recorded phase order.
+
+The full local suite on the final runtime tree passed **2212 / 2212** tests with
+zero failures. The committed-tree spec audit at source commit
+`525cb276e8fc4acdbf84d96447df0c99751b9f77` records source hash
+`f1d4564f1d5dccb922e3665336ed4b7fed2e4cb54a270bcb941b2510d58f656e`, **1890 / 1890**
+implemented, **0** open, **54** sections. The earlier live blocks above
+(3.120.0 terrain, 3.121.0 and 3.122.0 streaming and session evidence) remain in
+the index as historical release evidence for their own versions and commits;
+the active 3.123.0 blocks are validated against the served `3.123.0` host
+runtime on both hosts.

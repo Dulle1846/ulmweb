@@ -179,6 +179,53 @@ in-session reuse path.
   `artifacts/p4-chunk-streaming/` and `artifacts/p4-playtest/` (live captures);
   local runs stay under `game/artifacts/`.
 
+## 3.123.0 live verification
+
+Both hosts served package `3.123.0` with the same runtime tree (587 runtime
+files plus `/version.json`, runtime hash
+`3743e5d4283c8929a97db265a945176e6379a85522b1ab9a499ac028797462cc`; 588/588
+served package files matched on canonical and mirror, recorded in
+`artifacts/player-session-final/runtime-equivalence-b9358be.json`).
+Player-perspective playtest proofs on runtime commit
+`b9358be289136e7888052a24f0af8556497b4b0a` live in
+`artifacts/p4-playtest/live-canonical-b9358be2/` and
+`artifacts/p4-playtest/live-mirror-b9358be2/`:
+
+- Desktop full playthrough (`artifacts/p4-playtest/live-canonical-b9358be2/desktop.json`,
+  `artifacts/p4-playtest/live-mirror-b9358be2/desktop.json`): frame p95
+  **50 ms** with **23 / 13** long tasks on the 1× CPU desktop profile, 62 / 68
+  intermediate LOD frames, legs 289 / 222 / 511 / 444 tiles, 331 / 331
+  generated chunks, 325 / 324 unloaded with durable writes and 30 / 29 durable
+  hits, worker checksum match and zero black or white scan cells in 32 scans.
+- Throttled low-end mobile full playthrough
+  (`artifacts/p4-playtest/live-canonical-b9358be2/mobile-low.json`,
+  `artifacts/p4-playtest/live-mirror-b9358be2/mobile-low.json`): frame p95
+  **50 ms** with **12 / 17** long tasks inside the 50-task low-end budget,
+  69 / 116 intermediate LOD frames, zoom drift 0.017 / 0.016 tiles, legs
+  295 / 227 / 522 / 454 tiles, 224 / 223 worker jobs, 247 / 246 generated,
+  230 / 228 unloaded with durable writes, 19 / 18 durable hits, worker
+  checksum match, phone minimap controls of 82×44 / 44×44 / 132×132 CSS px and
+  zero black or white scan cells in 32 scans.
+- Forced failures (the `fail-block`, `fail-crash` and `fail-error` proofs in
+  the same directories): the blocked worker fell back to the local builder
+  with 59 / 59 chunks generated and 0 jobs dispatched; the injected runtime
+  error and generation error each recorded 1 failure and 1 recovery, retired
+  the broken worker after its first job and generated 34 / 33 and 34 / 35
+  chunks locally. All three settled with zero `queued`, `generating`, `loading`
+  or `failed-recoverable` chunks, a matching recovered checksum, 44–45 tiles
+  of camera travel during recovery and frame p95 33.3–33.4 ms.
+
+The original streaming proofs remain at
+`artifacts/p4-chunk-streaming/live-canonical-b9358be2/proof.json` and
+`artifacts/p4-chunk-streaming/live-mirror-b9358be2/proof.json`: 4,432 / 4,541
+frames, frame p95 **33.4 ms** on both hosts, **2 / 11** long tasks, 229 / 228
+worker jobs, 252 / 251 generated chunks, 241 / 240 unloaded with durable writes
+and 25 durable hits on both, 295 / 227 / 522 / 454 travelled tiles with zero
+black or white scan cells, and phone minimap controls of 82×44 / 44×44 /
+132×132 CSS px. All six low-end player sessions on `b9358be2` stayed inside the
+55 ms / 50 task budget (action p95 33.4 ms, 10–15 long tasks; explore p95 50–50.1
+ms, 1–7 long tasks; 0 idle long tasks; zero errors).
+
 ## 3.122.0 open trade board quote refresh
 
 The open trade board now includes live quote terms in its refresh fingerprint

@@ -46,6 +46,31 @@ cartouche below the view-chip row on 761–1700 px viewports, so the map-layer
 picker no longer covers half of the "The Tabletop Atlas" title on mid-width
 desktops.
 
+The 3.123.0 live capture on `b9358be289136e7888052a24f0af8556497b4b0a` proves
+both hosts serve `3.123.0` with runtime hash
+`3743e5d4283c8929a97db265a945176e6379a85522b1ab9a499ac028797462cc`: **587**
+runtime files plus `/version.json` matched on both hosts (588/588 package
+files). The live proof blocks are recorded in
+`artifacts/player-session-final/summary.json` and
+`artifacts/player-session-final/runtime-equivalence-b9358be.json`. The
+player-perspective playtest passed on both hosts: desktop frame p95 **50 ms**
+with **23 / 13** long tasks on the 1× CPU profile (100-task desktop ceiling),
+62 / 68 intermediate LOD frames, four legs of 289 / 222 / 511 / 444 tiles,
+325 / 324 unloaded chunks with durable writes, 30 / 29 durable hits, worker
+checksum match and 32 clean canvas scans. Throttled low-end mobile (600×900,
+DPR 2, 4× CPU) recorded frame p95 **50 ms** with **12 / 17** long tasks inside
+the 50-task budget, 69 / 116 intermediate LOD frames, legs 295 / 227 / 522 / 454
+tiles, 247 / 246 generated chunks, 230 / 228 unloaded with durable writes,
+19 / 18 durable hits and 32 clean scans. The forced worker failures recovered
+visibly on both hosts: blocked worker (59 / 59 local chunks, 0 jobs), crashed
+worker and erroring worker (1 failure and 1 recovery each, one job, 34–35 local
+chunks) all settled with no stuck chunk, a matching recovered checksum and
+frame p95 33.3–33.4 ms. Live P4 streaming proofs recorded frame p95 **33.4 ms**
+with **2 / 11** long tasks and 4,432 / 4,541 frames; all six low-end sessions
+stayed inside the 55 ms / 50 task budget (action p95 33.4 ms, 10–15 long tasks,
+explore p95 50–50.1 ms, 0 idle long tasks, zero errors). Local suite:
+**2212 / 2212** tests pass.
+
 ## 3.122.0 — The Live Trade Quote Release
 
 The open trade board now stays truthful for as long as it remains open.

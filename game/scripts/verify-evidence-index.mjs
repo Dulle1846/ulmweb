@@ -1018,27 +1018,15 @@ if (summary) {
     if (summary.sameRuntime !== true) fail("summary.sameRuntime must be true");
     if (!Array.isArray(summary.runs) || summary.runs.length === 0) fail("summary.runs must be a non-empty array");
 
-    // Temporary live-capture staging gate: the first push of a new runtime must
-    // deploy before its live host proofs can be captured. During that one
-    // bootstrap step the index keeps the previous live proof blocks. The final
-    // evidence commit removes this marker and restores every strict validation.
-    const staging = summary.liveCaptureStaging;
-    const stagingActive = Boolean(ROOT === SCRIPT_ROOT && staging
-        && staging.version === "3.123.0" && staging.tree === "worker-recovery-playtest-3.123.0"
-        && summary.version === "3.122.0"
-        && readJson(resolve(ROOT, "game/package.json"), "game package")?.version === "3.123.0");
-    if (stagingActive) {
-        console.log("Evidence index staging: live host capture validations will run on the final evidence commit.");
-    } else {
-        // The active live blocks are validated against the served commit; old
-        // release blocks are validated under their own explicit version/commit.
-        validateRuntimeEquivalence(summary);
-        validateLiveTerrainLock(summary);
-        validateHistoricalLiveSharpness(summary);
-        validateLiveP3Proofs(summary);
-        validateLivePhonePanProofs(summary);
-        validateLiveP4Proofs(summary);
-    }
+    // The active live blocks are validated against the served commit; old
+    // release blocks are validated under their own explicit version/commit.
+    validateRuntimeEquivalence(summary);
+    validateLiveTerrainLock(summary);
+    validateHistoricalLiveSharpness(summary);
+    validateLiveP3Proofs(summary);
+    validateLivePhonePanProofs(summary);
+    validateLiveP4Proofs(summary);
+    validateLiveP4Playtests(summary);
 
     // The audit record must point at the same tree as the generated spec audit.
     // Without this guard the proof register and the audit can drift apart while
@@ -1601,6 +1589,202 @@ function validateLiveP4Proofs(summary) {
         if (entry.workerChecksumMatch !== true) fail(`${label}.workerChecksumMatch must be true`);
         if (Number(entry.workerJobs) !== Number(checks.workerJobs)) fail(`${label}.workerJobs does not match its proof`);
         if (JSON.stringify(entry.legs) !== JSON.stringify(checks.legs)) fail(`${label}.legs does not match its proof`);
+    }
+}
+
+// The player-perspective P4 playtest is a separate, stricter pass than the
+// original streaming proof: five scenarios per host (two full playthroughs on
+// desktop and throttled low-end mobile plus three forced worker failures).
+// Every scenario is validated against its own profile and budget: the 55 ms
+// frame p95 everywhere, the 50-long-task low-end budget on the throttled 4x
+// CPU profile and the 100-long-task desktop ceiling on the 1x profile.
+function validateLiveP4Playtests(summary) {
+    const P4_PLAY_SCENARIOS = ["desktop", "mobile-low", "fail-crash", "fail-error", "fail-block"];
+    const P4_PLAY_PROFILES = {
+        desktop: { name: "desktop", viewport: { width: 1440, height: 900 }, dpr: 1, cpuThrottle: 1, renderScaleSetting: 100, softwareCanvas: true },
+        "fail-block": { name: "desktop", viewport: { width: 1440, height: 900 }, dpr: 1, cpuThrottle: 1, renderScaleSetting: 100, softwareCanvas: true },
+        "mobile-low": { name: "mobile-low", viewport: { width: 600, height: 900 }, dpr: 2, cpuThrottle: 4, renderScaleSetting: 70, softwareCanvas: true },
+        "fail-crash": { name: "mobile-low", viewport: { width: 600, height: 900 }, dpr: 2, cpuThrottle: 4, renderScaleSetting: 70, softwareCanvas: true },
+        "fail-error": { name: "mobile-low", viewport: { width: 600, height: 900 }, dpr: 2, cpuThrottle: 4, renderScaleSetting: 70, softwareCanvas: true },
+    };
+    const P4_PLAY_FAILURE_MODES = { desktop: null, "mobile-low": null, "fail-crash": "crash", "fail-error": "error", "fail-block": "block" };
+    const P4_PLAY_SHOTS = { desktop: 7, "mobile-low": 9, "fail-crash": 3, "fail-error": 3, "fail-block": 3 };
+    const P4_PLAY_LEGS = [
+        { name: "east", minTiles: 200, axis: "x", sign: 1 },
+        { name: "north", minTiles: 150, axis: "y", sign: -1 },
+        { name: "west", minTiles: 300, axis: "x", sign: -1 },
+        { name: "south", minTiles: 250, axis: "y", sign: 1 },
+    ];
+    const block = summary.p4PlayerPlaytest;
+    if (!block || typeof block !== "object") {
+        fail("summary.p4PlayerPlaytest is missing");
+        return;
+    }
+    const hostCommit = String(block.measuredHostCommit || "").toLowerCase();
+    if (hostCommit !== String(summary.measuredHostCommit || "").toLowerCase()) {
+        fail("summary.p4PlayerPlaytest.measuredHostCommit does not match summary.measuredHostCommit");
+    }
+    if (block.servedVersion !== String(summary.version || "")) {
+        fail("summary.p4PlayerPlaytest.servedVersion does not match summary.version");
+    }
+    for (const side of ["canonical", "mirror"]) {
+        const sideLabel = `summary.p4PlayerPlaytest.${side}`;
+        const entry = block[side];
+        if (!entry || typeof entry !== "object") { fail(`${sideLabel} is missing`); continue; }
+        if (entry.host !== LIVE_HOSTS[side]) fail(`${sideLabel}.host must be ${LIVE_HOSTS[side]}`);
+        const captures = String(entry.captures || "");
+        if (!new RegExp(`^artifacts\\/p4-playtest\\/live-${side}-[0-9a-f]{7,}\\/`).test(captures)) fail(`${sideLabel}.captures is not a live playtest capture directory`);
+        const dir = resolve(ROOT, captures);
+        if (!existsSync(dir) || !statSync(dir).isDirectory()) { fail(`${sideLabel}.captures is missing`); continue; }
+        const scenarios = entry.scenarios;
+        if (!scenarios || typeof scenarios !== "object") { fail(`${sideLabel}.scenarios is missing`); continue; }
+        if (JSON.stringify(Object.keys(scenarios).sort()) !== JSON.stringify([...P4_PLAY_SCENARIOS].sort())) {
+            fail(`${sideLabel}.scenarios must list exactly ${P4_PLAY_SCENARIOS.join(", ")}`);
+        }
+        for (const name of P4_PLAY_SCENARIOS) {
+            const label = `${sideLabel}.${name}`;
+            const item = scenarios[name];
+            if (!item || typeof item !== "object") { fail(`${label} is missing`); continue; }
+            if (String(item.proof || "") !== `${captures}${name}.json`) fail(`${label}.proof must be ${name}.json in its capture directory`);
+            if (item.ok !== true) fail(`${label}.ok must be true`);
+            if (String(item.commit || "").toLowerCase() !== hostCommit) fail(`${label}.commit does not match the served host commit`);
+            if (item.version !== summary.version) fail(`${label}.version does not match summary.version`);
+            if (!Number.isFinite(Date.parse(String(item.generatedAt || "")))) fail(`${label}.generatedAt must be a real timestamp`);
+            const proofPath = resolve(ROOT, `${captures}${name}.json`);
+            if (!requireFile(proofPath, `${label} proof`)) continue;
+            const proof = readJson(proofPath, `${label} proof`);
+            if (!proof) continue;
+            if (proof.proof !== "p4-player-playtest") fail(`${label} proof has the wrong kind`);
+            if (proof.scenario !== name) fail(`${label} proof scenario is ${proof.scenario}, expected ${name}`);
+            if (proof.ok !== true) fail(`${label} proof is not ok`);
+            if (!Array.isArray(proof.failures) || proof.failures.length) fail(`${label} proof recorded failures: ${JSON.stringify(proof.failures)}`);
+            if (proof.live !== true || proof.commitSource !== "/version.json") fail(`${label} proof was not captured from a live /version.json host`);
+            if (proof.host !== LIVE_HOSTS[side]) fail(`${label} proof host must be ${LIVE_HOSTS[side]}`);
+            if (String(proof.appCommit || "").toLowerCase() !== hostCommit || String(proof.expectedCommit || "").toLowerCase() !== hostCommit) fail(`${label} proof commit does not match the served host commit`);
+            if (proof.version !== summary.version) fail(`${label} proof version does not match summary.version`);
+            const expectedProfile = P4_PLAY_PROFILES[name];
+            if (JSON.stringify(proof.profile) !== JSON.stringify(expectedProfile)) fail(`${label} proof profile is not the ${expectedProfile.name} profile`);
+            const throttled = expectedProfile.cpuThrottle > 1;
+            const expectedBudget = { p95Ms: BUDGET.p95Ms, longTasks: throttled ? BUDGET.longTasks : 100, throttled };
+            if (JSON.stringify(proof.budget) !== JSON.stringify(expectedBudget)) fail(`${label} proof budget is not ${expectedBudget.p95Ms} ms / ${expectedBudget.longTasks} tasks (throttled=${throttled})`);
+            const perf = proof.performance || {};
+            const p95 = Number(perf.frameP95);
+            if (!Number.isFinite(p95) || p95 > BUDGET.p95Ms) fail(`${label} proof frame p95 ${perf.frameP95} exceeds ${BUDGET.p95Ms} ms`);
+            const longTasks = Array.isArray(perf.longTasks) ? perf.longTasks.length : Number(perf.longTasks);
+            if (!Number.isFinite(longTasks) || longTasks > expectedBudget.longTasks) fail(`${label} proof long tasks ${longTasks} exceed ${expectedBudget.longTasks}`);
+            if (!Array.isArray(proof.pageErrors) || proof.pageErrors.length) fail(`${label} proof recorded page errors`);
+            if (!Array.isArray(proof.consoleErrors) || proof.consoleErrors.length) fail(`${label} proof recorded console errors`);
+            const flicker = proof.flicker || {};
+            if (Number(flicker.blackCells) !== 0 || Number(flicker.whiteCells) !== 0) fail(`${label} proof canvas scans found black or white cells`);
+            if (!(Number(flicker.samples) >= (P4_PLAY_FAILURE_MODES[name] === null ? 8 : 4))) fail(`${label} proof must record enough canvas scans`);
+            const shots = Array.isArray(proof.screenshots) ? proof.screenshots : [];
+            if (shots.length < P4_PLAY_SHOTS[name]) fail(`${label} proof must list at least ${P4_PLAY_SHOTS[name]} screenshots`);
+            if (new Set(shots).size !== shots.length) fail(`${label} proof screenshot list has duplicates`);
+            for (const shot of shots) {
+                if (typeof shot !== "string" || !/^[a-z0-9][a-z0-9._-]+\.png$/i.test(shot)) fail(`${label} proof screenshot name must be a plain PNG file name`);
+                else requireFile(resolve(dir, shot), `${label} proof screenshot ${shot}`);
+            }
+            const checks = proof.checks || {};
+            if (checks.failureMode !== P4_PLAY_FAILURE_MODES[name]) fail(`${label} proof failureMode ${checks.failureMode} does not match ${name}`);
+            const lifecycle = proof.lifecycle || {};
+            const minStates = P4_PLAY_FAILURE_MODES[name] === null ? 11 : 8;
+            if (!Array.isArray(lifecycle.statesSeen) || lifecycle.statesSeen.length < minStates) fail(`${label} proof did not observe the chunk lifecycle states`);
+            const finalCounts = lifecycle.finalCounts || {};
+            for (const state of ["queued", "generating", "loading", "failed-recoverable"]) {
+                if (Number(finalCounts[state]) !== 0) fail(`${label} proof left ${finalCounts[state]} ${state} chunks at rest`);
+            }
+            const finalMetrics = lifecycle.finalMetrics || {};
+            const mode = P4_PLAY_FAILURE_MODES[name];
+            if (mode === null) {
+                if (!(Number(lifecycle.finalTotal) > 0 && Number(lifecycle.finalTotal) <= 160)) fail(`${label} proof final record count must stay inside the low-end 160 record limit`);
+                if (!(Number(lifecycle.finalDurable) >= 0 && Number(lifecycle.finalDurable) <= 32)) fail(`${label} proof final durable count must stay inside the low-end 32 payload limit`);
+                if (lifecycle.finalWorkersDisabled !== false) fail(`${label} proof must run its full playthrough with worker generation enabled`);
+                if (Number(finalMetrics.generationFailures) !== 0 || Number(finalMetrics.queueDrops) !== 0) fail(`${label} proof full playthrough must have no generation failures or queue drops`);
+                if (!(Number(finalMetrics.generated) >= 20 && Number(finalMetrics.unloaded) >= 5 && Number(finalMetrics.durableWrites) >= 5 && Number(finalMetrics.durableHits) >= 1)) fail(`${label} proof did not exercise generation, unload and durable reuse`);
+                if (!Array.isArray(proof.legs) || proof.legs.length !== 4) fail(`${label} proof must record four travel legs`);
+                else proof.legs.forEach((leg, index) => {
+                    const spec = P4_PLAY_LEGS[index];
+                    if (leg.name !== spec.name) { fail(`${label} proof leg ${index + 1} must be ${spec.name}`); return; }
+                    if (leg.settled !== true) fail(`${label} proof leg ${leg.name} did not settle`);
+                    if (!(Number(leg.movedTiles) >= spec.minTiles)) fail(`${label} proof leg ${leg.name} travelled only ${leg.movedTiles} tiles`);
+                    if (!(Number(leg.after?.center?.[spec.axis]) * spec.sign > 0)) fail(`${label} proof leg ${leg.name} did not cross the border in its direction`);
+                    if (!leg.blank) fail(`${label} proof leg ${leg.name} has no settled canvas scan`);
+                    for (const sample of [leg.blank, ...(Array.isArray(leg.midBlank) ? leg.midBlank : [])].filter(Boolean)) {
+                        if (Number(sample.black) !== 0 || Number(sample.white) !== 0) fail(`${label} proof leg ${leg.name} found a black or white scan cell`);
+                    }
+                    if (Number(leg.visibleBakes?.pending) !== 0 || Number(leg.streaming?.queue) !== 0 || Number(leg.streaming?.inFlight) !== 0) fail(`${label} proof leg ${leg.name} did not finish its streaming work`);
+                });
+                const zoom = proof.zoomFocus || {};
+                if (!(Number(zoom.driftInTiles) <= 2) || !(Number(zoom.driftOutTiles) <= 2)) fail(`${label} proof zoom-to-cursor drifted from the pointer`);
+                if (!(Number(zoom.afterIn?.zoom) > Number(zoom.before?.zoom) + 0.02) || !(Number(zoom.afterOut?.zoom) < Number(zoom.afterIn?.zoom) - 0.02)) fail(`${label} proof zoom did not zoom in and back out`);
+                const lod = proof.zoomLod || {};
+                if (!(Number(lod.intermediateFrames) >= 2)) fail(`${label} proof did not render intermediate LOD frames during zoom`);
+                for (const sample of [lod.blankIn, lod.blankOut].filter(Boolean)) {
+                    if (Number(sample.black) !== 0 || Number(sample.white) !== 0) fail(`${label} proof zoom scan found a black or white cell`);
+                }
+                if (proof.retrace?.settled !== true || !(Number(proof.retrace?.movedTiles) >= 80) || !(Number(proof.retrace?.durableHitsAfter) >= 1)) fail(`${label} proof retrace did not travel back, hit durable chunks and settle`);
+                for (const sample of [proof.retrace?.blank, ...(Array.isArray(proof.retrace?.midBlank) ? proof.retrace.midBlank : [])].filter(Boolean)) {
+                    if (Number(sample.black) !== 0 || Number(sample.white) !== 0) fail(`${label} proof retrace found a black or white scan cell`);
+                }
+                if (proof.workerChecksum?.match !== true) fail(`${label} proof worker checksum did not match the synchronous builder`);
+                const minimap = proof.minimap || {};
+                if (minimap.regionMode !== "region") fail(`${label} proof did not exercise the regional minimap`);
+                if (minimap.controls?.visible !== true) fail(`${label} proof minimap controls were not visible`);
+                if (name === "mobile-low") {
+                    const boxes = minimap.controls?.boxes || {};
+                    const phoneTarget = (box, min) => box && Number(box.width) >= min && Number(box.height) >= min;
+                    if (minimap.controls?.touchTargets !== true || !phoneTarget(boxes.toggle, 44) || !phoneTarget(boxes.home, 44)) fail(`${label} proof phone minimap touch targets must be at least 44x44 CSS px`);
+                    if (minimap.controls?.canvasTarget !== true || !phoneTarget(boxes.canvas, 98)) fail(`${label} proof phone minimap canvas must be at least 98x98 CSS px`);
+                }
+                if (minimap.placeJump?.attempted !== true || minimap.placeJump?.settled !== true || !(Number(minimap.placeJump?.keepDistanceTiles) <= 5)) fail(`${label} proof did not jump to a known place from the minimap`);
+                if (minimap.localToggle?.mode !== "local" || minimap.localToggle?.text !== "REGION") fail(`${label} proof did not toggle the minimap to local mode`);
+                if (!minimap.localJump?.target || minimap.localJump?.settled !== true || !(Number(minimap.localJump?.distanceTiles) <= 5)) fail(`${label} proof did not jump to a local minimap tile`);
+                if (!(Number(minimap.localJump?.cameraMovedDuringGeneration) > 5)) fail(`${label} proof local minimap jump must move the camera immediately`);
+                const home = proof.home || {};
+                if (home.settledAfterButton !== true || !(Number(home.distanceButtonTiles) <= 5)) fail(`${label} proof home button did not return to the keep`);
+                if (home.settledAfterKey !== true || !(Number(home.distanceKeyTiles) <= 5)) fail(`${label} proof Home key did not return to the keep`);
+            } else {
+                const failure = proof.failure || {};
+                if (failure.mode !== mode) fail(`${label} proof failure mode is ${failure.mode}, expected ${mode}`);
+                if (failure.settled !== true) fail(`${label} proof forced failure did not settle`);
+                if (failure.closingSettle?.settled !== true) fail(`${label} proof forced failure was not quiet after the closing screenshot`);
+                if (failure.final?.workersDisabled !== true || Number(failure.final?.workers?.length ?? -1) !== 0) fail(`${label} proof forced failure must disable the broken worker path`);
+                const failureMetrics = failure.final?.metrics || {};
+                if (!(Number(failureMetrics.generated) >= 2)) fail(`${label} proof recovery must generate chunks locally`);
+                if (!(Number(failure.cameraResponsive?.movedTiles) > 5)) fail(`${label} proof camera must stay usable during recovery`);
+                if (failure.workerChecksum?.match !== true) fail(`${label} proof recovered chunk checksum did not match the synchronous builder`);
+                for (const [scanLabel, sample] of [["during-recovery", failure.duringBlank], ["recovered", failure.blank], ["final", proof.finalState?.blank]]) {
+                    if (!sample || typeof sample !== "object") fail(`${label} proof failure scan is missing: ${scanLabel}`);
+                    else if (Number(sample.black) !== 0 || Number(sample.white) !== 0) fail(`${label} proof failure scan found a black or white cell`);
+                }
+                for (const sample of (Array.isArray(failure.midBlank) ? failure.midBlank : [])) {
+                    if (Number(sample.black) !== 0 || Number(sample.white) !== 0) fail(`${label} proof failure scan found a black or white cell`);
+                }
+                if (mode === "block") {
+                    if (Number(failureMetrics.jobsDispatched) !== 0) fail(`${label} proof blocked worker must never dispatch a job`);
+                    if (Number(failureMetrics.generationFailures) !== 0) fail(`${label} proof blocked worker must fall back without job failures`);
+                } else {
+                    if (!(Number(failureMetrics.generationFailures) >= 1 && Number(failureMetrics.recoveries) >= 1)) fail(`${label} proof ${mode} worker must record a recoverable failure and retry`);
+                    if (!lifecycle.statesSeen.includes("failed-recoverable")) fail(`${label} proof did not observe failed-recoverable`);
+                    if (!Array.isArray(lifecycle.transitionsSeen) || !lifecycle.transitionsSeen.includes("generating>failed-recoverable")) fail(`${label} proof did not record generating>failed-recoverable`);
+                    if (!lifecycle.transitionsSeen.includes("generating>generated") || !lifecycle.transitionsSeen.includes("loading>loaded")) fail(`${label} proof did not record the recovered chunk transitions`);
+                    if (mode === "error" && Number(failureMetrics.jobsDispatched) > 1) fail(`${label} proof corrupted worker must be retired after its first error, jobs ${failureMetrics.jobsDispatched}`);
+                }
+            }
+            if (item.ok !== proof.ok) fail(`${label}.ok does not match its proof`);
+            if (String(item.commit || "").toLowerCase() !== String(proof.appCommit || "").toLowerCase()) fail(`${label}.commit does not match its proof`);
+            if (item.version !== proof.version) fail(`${label}.version does not match its proof`);
+            if (item.generatedAt !== proof.generatedAt) fail(`${label}.generatedAt does not match its proof`);
+            if (Number(item.frames) !== Number(perf.frames)) fail(`${label}.frames does not match its proof`);
+            if (!closeNumber(item.p95Ms, p95)) fail(`${label}.p95Ms does not match its proof`);
+            if (Number(item.longTasks) !== longTasks) fail(`${label}.longTasks does not match its proof`);
+            if (Number(item.screenshots) !== shots.length) fail(`${label}.screenshots does not match its proof`);
+            if (JSON.stringify(item.legs) !== JSON.stringify(checks.legs)) fail(`${label}.legs does not match its proof`);
+            if (Number(item.workerJobs) !== Number(checks.workerJobs)) fail(`${label}.workerJobs does not match its proof`);
+            if (item.workerChecksumMatch !== true) fail(`${label}.workerChecksumMatch must be true`);
+            if (item.failureMode !== checks.failureMode) fail(`${label}.failureMode does not match its proof`);
+            if (item.failureSettled !== (checks.failureSettled ?? null)) fail(`${label}.failureSettled does not match its proof`);
+        }
     }
 }
 
