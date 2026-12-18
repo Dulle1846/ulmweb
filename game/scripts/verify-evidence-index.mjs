@@ -1019,6 +1019,7 @@ if (summary) {
     validateHistoricalLiveSharpness(summary);
     validateLiveP3Proofs(summary);
     validateLivePhonePanProofs(summary);
+    validateLiveP4Proofs(summary);
 
     // The audit record must point at the same tree as the generated spec audit.
     // Without this guard the proof register and the audit can drift apart while
@@ -1481,6 +1482,79 @@ function validateLivePhonePanProofs(summary) {
             layers,
         };
         compareArtifactAggregate(label, entry, expected);
+    }
+}
+
+function validateLiveP4Proofs(summary) {
+    const block = summary.p4ChunkStreaming;
+    if (!block || typeof block !== "object") {
+        fail("summary.p4ChunkStreaming is missing");
+        return;
+    }
+    const hostCommit = String(block.measuredHostCommit || "").toLowerCase();
+    if (hostCommit !== String(summary.measuredHostCommit || "").toLowerCase()) {
+        fail("summary.p4ChunkStreaming.measuredHostCommit does not match summary.measuredHostCommit");
+    }
+    if (block.servedVersion !== String(summary.version || "")) {
+        fail("summary.p4ChunkStreaming.servedVersion does not match summary.version");
+    }
+    for (const side of ["canonical", "mirror"]) {
+        const label = `summary.p4ChunkStreaming.${side}`;
+        const entry = block[side];
+        if (!entry || typeof entry !== "object") { fail(`${label} is missing`); continue; }
+        if (entry.host !== LIVE_HOSTS[side]) fail(`${label}.host must be ${LIVE_HOSTS[side]}`);
+        if (!/^artifacts\/p4-chunk-streaming\/live-[^/]+\/$/.test(String(entry.captures || ""))) fail(`${label}.captures is not a live P4 capture directory`);
+        if (String(entry.proof || "") !== `${entry.captures}proof.json`) fail(`${label}.proof must be proof.json in its capture directory`);
+        if (entry.ok !== true) fail(`${label}.ok must be true`);
+        if (String(entry.commit || "").toLowerCase() !== hostCommit) fail(`${label}.commit does not match the served host commit`);
+        if (entry.version !== summary.version) fail(`${label}.version does not match summary.version`);
+        if (!Number.isFinite(Date.parse(String(entry.generatedAt || "")))) fail(`${label}.generatedAt must be a real timestamp`);
+        const dir = resolve(ROOT, String(entry.captures || ""));
+        const proofPath = resolve(ROOT, String(entry.proof || ""));
+        if (!existsSync(dir) || !statSync(dir).isDirectory()) { fail(`${label}.captures is missing`); continue; }
+        if (!requireFile(proofPath, `${label}.proof`)) continue;
+        const proof = readJson(proofPath, `${label} proof`);
+        if (!proof) continue;
+        if (proof.proof !== "p4-chunk-streaming") fail(`${label} proof has the wrong kind`);
+        if (proof.ok !== true) fail(`${label} proof is not ok`);
+        if (!Array.isArray(proof.failures) || proof.failures.length) fail(`${label} proof recorded failures`);
+        if (proof.live !== true || proof.commitSource !== "/version.json") fail(`${label} proof was not captured from a live /version.json host`);
+        if (proof.host !== LIVE_HOSTS[side]) fail(`${label} proof host must be ${LIVE_HOSTS[side]}`);
+        if (String(proof.appCommit || "").toLowerCase() !== hostCommit || String(proof.expectedCommit || "").toLowerCase() !== hostCommit) fail(`${label} proof commit does not match the served host commit`);
+        if (proof.version !== summary.version) fail(`${label} proof version does not match summary.version`);
+        if (JSON.stringify(proof.budget) !== JSON.stringify(BUDGET)) fail(`${label} proof budget is not 55 ms / 50 tasks`);
+        const perf = proof.performance || {};
+        const p95 = Number(perf.frameP95);
+        if (!Number.isFinite(p95) || p95 > BUDGET.p95Ms) fail(`${label} proof frame p95 ${perf.frameP95} exceeds ${BUDGET.p95Ms} ms`);
+        const longTasks = Array.isArray(perf.longTasks) ? perf.longTasks.length : Number(perf.longTasks);
+        if (!Number.isFinite(longTasks) || longTasks > BUDGET.longTasks) fail(`${label} proof long tasks ${longTasks} exceed ${BUDGET.longTasks}`);
+        const checks = proof.checks || {};
+        if (!Array.isArray(checks.statesSeen) || checks.statesSeen.length < 11) fail(`${label} proof did not observe the chunk lifecycle states`);
+        if (proof.workerChecksum?.match !== true) fail(`${label} proof worker checksum did not match the synchronous builder`);
+        if (!Array.isArray(proof.legs) || proof.legs.length !== 4) fail(`${label} proof must record four travel legs`);
+        else for (const leg of proof.legs) {
+            if (Number(leg.blank?.black) !== 0 || Number(leg.blank?.white) !== 0) fail(`${label} proof leg ${leg.name || "unknown"} found a black or white scan cell`);
+        }
+        const minimap = proof.minimap || {};
+        if (minimap.regionMode !== "region") fail(`${label} proof did not exercise the regional minimap`);
+        if (minimap.placeJump?.attempted !== true || minimap.placeJump?.settled !== true) fail(`${label} proof did not jump to a known place from the minimap`);
+        if (!minimap.localJump?.target || minimap.localJump?.settled !== true) fail(`${label} proof did not jump to a local minimap tile`);
+        if (proof.home?.settledAfterButton !== true || proof.home?.settledAfterKey !== true) fail(`${label} proof did not return home by button and key`);
+        const shots = Array.isArray(proof.screenshots) ? proof.screenshots : [];
+        if (shots.length < 6) fail(`${label} proof must list at least six screenshots`);
+        for (const name of shots) {
+            if (typeof name !== "string" || !/^[a-z0-9][a-z0-9._-]+\.png$/i.test(name)) fail(`${label} proof screenshot name must be a plain PNG file name`);
+            else requireFile(resolve(dir, name), `${label} proof screenshot ${name}`);
+        }
+        if (entry.ok !== proof.ok) fail(`${label}.ok does not match its proof`);
+        if (String(entry.commit || "").toLowerCase() !== String(proof.appCommit || "").toLowerCase()) fail(`${label}.commit does not match its proof`);
+        if (entry.version !== proof.version) fail(`${label}.version does not match its proof`);
+        if (entry.generatedAt !== proof.generatedAt) fail(`${label}.generatedAt does not match its proof`);
+        if (!closeNumber(entry.p95Ms, p95)) fail(`${label}.p95Ms does not match its proof`);
+        if (Number(entry.longTasks) !== longTasks) fail(`${label}.longTasks does not match its proof`);
+        if (entry.workerChecksumMatch !== true) fail(`${label}.workerChecksumMatch must be true`);
+        if (Number(entry.workerJobs) !== Number(checks.workerJobs)) fail(`${label}.workerJobs does not match its proof`);
+        if (JSON.stringify(entry.legs) !== JSON.stringify(checks.legs)) fail(`${label}.legs does not match its proof`);
     }
 }
 

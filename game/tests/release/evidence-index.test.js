@@ -503,6 +503,13 @@ test("a live runtime proof artifact hash that disagrees with the source runtime 
     }, /runtimeEquivalence artifact hash for js\/presentation\/weak-pan\.js does not match current source runtime/);
 });
 
+test("a p4ChunkStreaming p95 that disagrees with its live proof fails", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        editJson(file, data => { data.p4ChunkStreaming.canonical.p95Ms = 999; });
+    }, /summary\.p4ChunkStreaming\.canonical\.p95Ms does not match its proof/);
+});
+
 test("a p3Geography capture commit that differs from the live proof commit fails", () => {
     check(root => {
         const file = resolve(root, "artifacts/player-session-final/summary.json");

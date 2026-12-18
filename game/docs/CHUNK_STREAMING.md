@@ -7,7 +7,8 @@ Release line: `3.120.0`.
 The player can pan and zoom without a fixed camera wall, jump from the minimap
 or with the Home key to the Crown Keep and other known places, and keep walking
 into newly generated land. Frontier chunks prepare ahead of the camera, appear
-without black or white gaps, and old land moves into durable storage while
+without black or white gaps, and old land moves into a bounded session-durable
+in-memory cache while
 important places stay close to simulation.
 
 ## Architecture
@@ -68,22 +69,26 @@ when hardware hints or a low-end viewport/preset are detected.
 
 Chunks stay resident or pinned when they hold:
 
-- the player's settlement and known important places;
-- construction sites, battles, trade routes, expeditions and important events;
-- visible units or the current camera and movement corridor.
+- the player's keep, town hall, construction sites, battles, enemies and other
+  known important places;
+- trade-route endpoints, expeditions, events and visible units;
+- the current camera, viewport, active movement corridor and player neighbours.
 
-Other chunks unload in LRU order into the bounded durable store. Unloading does
-not drop explored knowledge, place metadata or the durable record; a later
-return reloads from durable storage without regenerating. The proof records
-`unloaded`, `durableWrites` and `durableHits` to show the reuse path.
+Other chunks unload into a bounded durable cache for the active page session
+(32 payloads on low-end profiles, 96 on desktop). Unloading does not drop
+explored knowledge or place metadata; a later return reloads the payload from
+that cache without regenerating. The cache is in-memory: a page reload rebuilds
+land deterministically from the seed and restores explored knowledge from the
+save. The proof records `unloaded`, `durableWrites` and `durableHits` to show the
+in-session reuse path.
 
 ## Rendering and visual guarantees
 
 - Existing terrain rendering, LOD tiers and the legacy map are unchanged.
 - Frontier chunks render only after a bake is ready; placeholders remain
   covered during the cold request and fade out during the 220 ms reveal.
-- Explored chunks stay visible while their durable payload loads, so a return
-  trip does not flash empty terrain.
+- Explored chunks stay visible while their session-durable payload loads, so a
+  return trip does not flash empty terrain.
 - The local minimap and the regional overview share one projection snapshot
   used by both drawing and hit testing. A click on a marker jumps to that known
   place; a click on open ground jumps to that tile.

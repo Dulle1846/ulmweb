@@ -1915,6 +1915,10 @@ both hosts: **584 / 584** matched on both hosts, with normalized runtime hash
 `eb4bb55c91cf59714276e321f2b54e523f55bd633bd3bf3bf627ea3691138a92` and
 identical runtime Git trees.
 
+The durable cache is a bounded in-memory cache for the active page session
+(32 payloads on low-end profiles, 96 on desktop); a page reload rebuilds land
+deterministically from the seed and restores explored knowledge from the save.
+
 P4 chunk-streaming live proofs:
 `artifacts/p4-chunk-streaming/live-canonical-805a8440/proof.json` and
 `artifacts/p4-chunk-streaming/live-mirror-805a8440/proof.json`.

@@ -21,10 +21,13 @@ player, camera, zoom, view bounds, movement direction and velocity, then runs
 each chunk through twelve explicit lifecycle states without duplicate work.
 Open-field chunks generate in a module worker; chunks inside the legacy 32-tile
 blend ring use resumable local time slices, and a worker failure falls back to
-the local builder. Old chunks unload into a bounded durable store while the
-settlement, important places, construction sites, battles, trade routes,
-expeditions, visible units and the active movement corridor stay pinned. A
-returning player reloads from durable storage without regenerating the land.
+the local builder. Old chunks unload into a bounded session-durable in-memory cache while the
+keep, town hall, other known important places, construction sites, battles,
+trade-route endpoints, expeditions, events, visible units and the active
+movement corridor stay pinned. A returning player reloads from that cache
+without regenerating the land during the page session; a page reload rebuilds
+land deterministically from the seed and restores explored knowledge from the
+save.
 The map has no regional camera wall: jumps to signed coordinates, known places,
 the Home key and the minimap home button all use one camera path.
 
