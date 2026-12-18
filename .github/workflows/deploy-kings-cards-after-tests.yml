@@ -56,17 +56,22 @@ jobs:
           node scripts/full-test-summary.mjs "$RUNNER_TEMP/full-test.log" > "$RUNNER_TEMP/full-test-summary.json"
           cat "$RUNNER_TEMP/full-test-summary.json"
 
-      - name: Publish failing test tail
+      - name: Publish failing test digest
         if: failure()
         working-directory: game
         run: |
-          {
-            echo '```text'
-            grep -n -B2 -A25 -E '(^not ok|✖|AssertionError|ERR_ASSERTION|failing tests)' "$RUNNER_TEMP/full-test.log" | tail -220 || true
-            echo '--- tail ---'
-            tail -120 "$RUNNER_TEMP/full-test.log" || true
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          node -e '
+            const fs = require("node:fs");
+            const zlib = require("node:zlib");
+            const text = fs.readFileSync(process.env.RUNNER_TEMP + "/full-test.log", "utf8");
+            const notOk = [...text.matchAll(/not ok[^\n]*/g)].map(match => match[0]).slice(0, 30);
+            const payload = JSON.stringify({ notOk, tail: text.slice(-40000) });
+            const encoded = zlib.gzipSync(Buffer.from(payload)).toString("base64");
+            for (let i = 0; i < encoded.length; i += 1800) {
+              console.log("::error title=DIGEST-" + Math.floor(i / 1800) + "::" + encoded.slice(i, i + 1800));
+            }
+            console.log("::error title=DIGEST-COUNT::" + encoded.length);
+          '
 
       - name: Verify evidence index and docs citations
         working-directory: game
