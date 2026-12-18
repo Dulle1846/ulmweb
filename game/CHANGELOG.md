@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Release line:** `3.123.0` (the live `/version.json` is authoritative for the deployed commit)
-**Next development line:** `3.124.0-dev`
+**Release line:** `3.124.0` (the live `/version.json` is authoritative for the deployed commit)
+**Next development line:** `3.125.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -12,6 +12,31 @@ This is the canonical release and change record for the game. It is intentionall
 <!-- release-facts:start -->
 _This build is not a finalized release, so these facts stay provisional. `release-manifest.mjs` writes them once the manifest is finalized; until then it is the branch head, not a release._
 <!-- release-facts:end -->
+
+## 3.124.0 — The Pool Teardown and Scenario Still Release
+
+Three defects recorded by the 3.123.0 audit are closed without gameplay
+changes. First, `handleWorkerFailure` in `js/world/chunk-execution.js` now tears
+down the whole worker pool when any worker fails: every worker is terminated,
+every job that was still in flight fails into `failed-recoverable` and retries
+on the local builder, and `snapshot()` lists no live worker while
+`workersDisabled` is true. A 2-worker pool where one worker errors is covered
+by a regression test. Second, the `loading` refresh loop is exhaustive for
+every loading record: every request path records the generated payload before a
+record enters `loading`, a ready or resident bake, a cancelled render wait and
+an off-screen or never-surveyed record all leave `loading` on the refresh, a
+visible chunk may wait in `loading` only while its bake is in progress, and a
+defensive payload-less record is parked as durable metadata instead of matching
+no branch. The loop comment now states exactly that guarantee, and two tests
+pin the visible wait and the payload-less exit. Third, the player playtest
+names its realm still after its scenario (scenario name plus -01-realm.png), so the
+`fail-block`, `fail-crash` and `fail-error` runs can no longer overwrite
+the desktop-01-realm.png still or the mobile-01-realm.png still; the evidence gate now requires
+each scenario's own realm still name and rejects a screenshot file claimed by
+two scenarios.
+
+Regression tests: `tests/world/chunk-streamer-recovery.test.js` (two-worker
+pool teardown, visible loading bake wait, payload-less loading record).
 
 ## 3.123.0 — The Worker Recovery and Player Playtest Release
 

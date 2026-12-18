@@ -1,6 +1,6 @@
 # Dynamic Chunk Streaming, Smart Unloading and Regional Minimap (Prompt 4)
 
-Release line: `3.123.0`.
+Release line: `3.124.0`.
 
 ## Player result
 
@@ -64,6 +64,24 @@ Only legal transitions from `CHUNK_TRANSITIONS` are recorded. A chunk in
 `queued`, `generating` or `loading` is never requested a second time. A failed
 worker job returns to `failed-recoverable` with backoff and then retries through
 the local builder.
+
+3.124.0 closes the remaining worker-pool and loading-invariant gaps:
+
+- `handleWorkerFailure` tears down the whole worker pool: `terminateWorkers()`
+  terminates every worker, every job still in flight fails into
+  `failed-recoverable` and retries on the local builder, and `snapshot()` lists
+  no live worker while `workersDisabled` is true. A two-worker pool failure is
+  covered by `tests/world/chunk-streamer-recovery.test.js`.
+- The `loading` refresh loop is exhaustive for every loading record. Every
+  request path records the generated payload before a record enters `loading`;
+  a ready or resident bake, a cancelled render wait and an off-screen or
+  never-surveyed record leave `loading` on the refresh; only a visible chunk
+  whose bake is still in progress stays there until `onRenderReady` or until
+  the camera leaves; a defensive payload-less record is parked as durable
+  metadata. Tests pin the visible wait and exit and the payload-less exit.
+- The playtest names the realm still after its scenario (scenario name plus
+  -01-realm.png), so failure scenarios cannot overwrite the desktop or mobile realm stills, and
+  the evidence gate requires each scenario's own realm still.
 
 3.123.0 closes two recovery defects in `js/world/chunk-execution.js`:
 

@@ -2262,3 +2262,29 @@ implemented, **0** open, **54** sections. The earlier live blocks above
 the index as historical release evidence for their own versions and commits;
 the active 3.123.0 blocks are validated against the served `3.123.0` host
 runtime on both hosts.
+
+## 3.124.0 worker-pool teardown, loading invariant and scenario stills
+
+Three audit defects from 3.123.0 are fixed without gameplay changes.
+`handleWorkerFailure` in `js/world/chunk-execution.js` now calls
+`terminateWorkers()` and fails every job still in flight, so a failure in a
+multi-worker pool leaves `snapshot().workers` empty while `workersDisabled` is
+true and both in-flight chunks retry on the local builder; a 2-worker pool with
+one erroring worker pins this. The `loading` refresh loop is exhaustive: a
+payload-less loading record is parked as durable metadata, a ready or resident
+bake and a cancelled render wait complete the load, an off-screen or
+never-surveyed record stops waiting for its bake, and only a visible chunk
+whose bake is still in progress stays in `loading` until `onRenderReady` or
+until the camera leaves; the loop comment states exactly that guarantee and two
+tests pin it. The player playtest (`tests/browser/p4-player-playtest.mjs`) now
+writes its realm still as the scenario name plus -01-realm.png, so the failure scenarios
+no longer overwrite the desktop-01-realm.png still or the mobile-01-realm.png still, and the
+evidence gate requires each scenario's own realm still and unique screenshot
+names across scenarios.
+
+Regression coverage lives in `tests/world/chunk-streamer-recovery.test.js`
+(seven tests: the two 3.123.0 worker-recovery cases, the two 3.123.0 loading
+cases, the two-worker pool teardown, the visible loading bake wait and the
+payload-less loading exit). The 3.123.0 blocks above stay in the index as
+historical release evidence until the 3.124.0 live host captures replace the
+active blocks.

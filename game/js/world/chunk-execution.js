@@ -395,17 +395,17 @@ export function createChunkStreamer(options = {}) {
         entry.busy = false;
         entry.job = null;
         // A dead worker falls back to the time-sliced local builder rather than
-        // leaving progress markers stuck or blocking the camera.
+        // leaving progress markers stuck or blocking the camera. The whole
+        // pool is torn down: a sibling worker would keep its thread busy while
+        // workersDisabled is true, and its in-flight job could never finish.
         workersDisabled = true;
-        try { entry.worker.terminate?.(); } catch { /* ignore */ }
-        const index = workers.indexOf(entry);
-        if (index >= 0) workers.splice(index, 1);
+        terminateWorkers();
+        // Every job still in flight belonged to a terminated worker, so all of
+        // them fail into the recoverable state and retry on the local builder.
         for (const [key, job] of [...inFlight.entries()]) {
-            if (workers.every(worker => worker.job?.id !== job.id)) {
-                const record = records.get(key);
-                inFlight.delete(key);
-                if (record && record.state === CHUNK_STATE.GENERATING) failGeneration(record, message);
-            }
+            const record = records.get(key);
+            inFlight.delete(key);
+            if (record && record.state === CHUNK_STATE.GENERATING) failGeneration(record, message);
         }
     }
 
@@ -947,29 +947,36 @@ export function createChunkStreamer(options = {}) {
         // Refresh active / partial simulation state for loaded chunks.
         for (const record of records.values()) {
             if (record.state === CHUNK_STATE.LOADING) {
-                // Every loading record must leave LOADING on this refresh. A
-                // record whose visual bake is already resident or whose render
-                // wait was cancelled completes its load directly; skipping
-                // those cases used to strand records in LOADING forever.
-                if (record.data && record.visualReady) {
-                    completeLoad(record, 'render-ready');
-                } else if (record.data && !record.renderWanted) {
-                    completeLoad(record, 'data-ready');
-                } else if (record.renderWanted && !record.visualReady) {
-                    if (visualResidentReady(record.key)) {
-                        record.visualReady = true;
-                        completeLoad(record, 'render-resident-ready');
-                    } else if (!visibleKeys.has(record.key)
-                        || (typeof options.visualResolver !== 'function' && !frontierChunkExplored(record.cx, record.cy))) {
-                        // The camera left before the visual bake finished, or the
-                        // chunk was never surveyed in the first place. Keep the
-                        // generated data loaded but stop waiting for a visual bake
-                        // that cannot happen off-screen, otherwise the record would
-                        // stay "loading" forever. The next visible request resumes it.
-                        record.renderWanted = false;
-                        record.activeWanted = false;
-                        completeLoad(record, 'render-obsolete-offscreen');
-                    }
+                // Every request path records the generated payload before a
+                // record enters LOADING. On this refresh a loading record
+                // leaves LOADING as soon as its visual wait is satisfied or
+                // cancelled: a ready or resident bake completes the load, a
+                // cancelled render wait completes with its data, and a record
+                // off-screen or never surveyed stops waiting for a bake that
+                // cannot finish. Only a visible chunk whose bake is still in
+                // progress stays in LOADING; it completes on onRenderReady or
+                // when the camera leaves. No other case exists: a payload-less
+                // record is parked as durable metadata below.
+                if (!record.data) {
+                    record.renderWanted = false;
+                    record.activeWanted = false;
+                    transition(record, CHUNK_STATE.UNLOADING, 'loading-without-data');
+                    saveToDurable(record, 'loading-without-data');
+                } else if (record.visualReady || !record.renderWanted) {
+                    completeLoad(record, record.visualReady ? 'render-ready' : 'data-ready');
+                } else if (visualResidentReady(record.key)) {
+                    record.visualReady = true;
+                    completeLoad(record, 'render-resident-ready');
+                } else if (!visibleKeys.has(record.key)
+                    || (typeof options.visualResolver !== 'function' && !frontierChunkExplored(record.cx, record.cy))) {
+                    // The camera left before the visual bake finished, or the
+                    // chunk was never surveyed in the first place. Keep the
+                    // generated data loaded but stop waiting for a visual bake
+                    // that cannot happen off-screen, otherwise the record would
+                    // stay "loading" forever. The next visible request resumes it.
+                    record.renderWanted = false;
+                    record.activeWanted = false;
+                    completeLoad(record, 'render-obsolete-offscreen');
                 }
             }
             if (record.state === CHUNK_STATE.LOADED || record.state === CHUNK_STATE.ACTIVE_SIMULATED

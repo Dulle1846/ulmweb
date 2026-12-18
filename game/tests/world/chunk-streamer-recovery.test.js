@@ -1,12 +1,13 @@
-// Regression tests for the Prompt 4 streamer lifecycle. The first two cover
-// worker failure recovery: a worker crash abandoned an in-flight main-thread
-// slice (leaving its chunk stuck in "generating"), and a worker that reported
-// a failed chunk kept its job loop on the same broken worker until the retry
-// budget was spent, never falling back to the local builder. The last two
-// cover records that stayed in "loading" forever after returning home: a
-// data-only record pushed into LOADING by a prefetched visual bake, and a
-// loading anchor whose visual bake cannot finish off-screen. Every case fails
-// against the pre-fix tree.
+// Regression tests for the Prompt 4 streamer lifecycle. The worker failure
+// tests cover a crashed worker abandoning an in-flight main-thread slice, a
+// worker-reported error retiring that worker, and a failure in a two-worker
+// pool tearing down every worker and retrying both jobs locally. The loading
+// tests cover records that stayed in "loading" forever after returning home
+// (a data-only record pushed into LOADING by a prefetched visual bake, and a
+// loading anchor whose visual bake cannot finish off-screen), a visible
+// loading chunk that waits for its in-progress bake and then leaves, and a
+// defensive payload-less loading record that is parked instead of matching no
+// refresh branch. Every case fails against the pre-fix tree.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createChunkStreamer, CHUNK_STATE } from "../../js/world/chunk-streamer.js";
@@ -204,4 +205,114 @@ test("a loading anchor whose bake cannot finish off-screen completes its load", 
         `the off-screen loading anchor must finish loading, got ${state}`);
     assert.equal(snap.counts.loading, 0, "no record may stay in loading after the camera left");
     assert.equal(streamer.getRecord("8,8").activeWanted, true, "the anchor chunk stays marked active");
+});
+
+test("a failure in a two-worker pool tears down every worker and retries both jobs locally", async () => {
+    const clock = { t: 90000 };
+    const created = [];
+    const terminated = [];
+    const streamer = createChunkStreamer({
+        context: CONTEXT, useWorker: true, now: () => clock.t,
+        deviceProfile: profile({ workerCount: 2 }), visualResolver: () => true,
+        generate: (cx, cy) => makeChunk(cx, cy),
+        workerFactory: () => {
+            const worker = readyWorker(() => {});
+            worker.terminate = () => { terminated.push(worker); };
+            created.push(worker);
+            return worker;
+        },
+    });
+    streamer.requestChunk(30, 30, { render: false, active: true, frame: 1, reason: "pool-a" });
+    streamer.requestChunk(31, 31, { render: false, active: true, frame: 2, reason: "pool-b" });
+    streamer.pump(4);
+    await flush();
+    streamer.pump(4);
+    const busy = streamer.snapshot();
+    assert.equal(created.length, 2, "the pool creates both workers");
+    assert.equal(busy.workers.length, 2, "both workers are in the pool");
+    assert.equal(busy.counts.generating, 2, "both workers hold a job");
+
+    // One worker crashes while its sibling is still busy with the other job.
+    created[0].listeners.error?.({ message: "worker crashed" });
+    const down = streamer.snapshot();
+    assert.equal(down.workersDisabled, true, "the pool is disabled after a worker failure");
+    assert.equal(down.workers.length, 0, "no live worker may stay in the pool snapshot");
+    assert.equal(terminated.length, 2, "every worker in the pool is terminated");
+    assert.ok(terminated.includes(created[0]) && terminated.includes(created[1]), "both workers were terminated");
+
+    clock.t += 200;
+    streamer.requestChunk(30, 30, { render: false, active: true, frame: 3, reason: "retry-a" });
+    streamer.requestChunk(31, 31, { render: false, active: true, frame: 4, reason: "retry-b" });
+    for (let i = 0; i < 10; i++) streamer.pump(4);
+    const snap = streamer.snapshot();
+    const done = state => state === CHUNK_STATE.ACTIVE_SIMULATED || state === CHUNK_STATE.PARTIAL_SIMULATED;
+    assert.ok(done(snap.states["30,30"]?.state), `the first worker's chunk must recover locally, got ${snap.states["30,30"]?.state}`);
+    assert.ok(done(snap.states["31,31"]?.state), `the sibling worker's chunk must recover locally, got ${snap.states["31,31"]?.state}`);
+    assert.equal(snap.counts.generating, 0, "no chunk may remain stuck in generating");
+    assert.equal(snap.counts["failed-recoverable"], 0, "no chunk stays failed after recovery");
+    assert.equal(snap.metrics.jobsDispatched, 2, "only the two initial pool jobs were dispatched to workers");
+    assert.equal(snap.metrics.generationFailures, 2, "both in-flight pool jobs failed with the pool");
+    assert.equal(snap.localGenerating, false, "the local builder finishes both retries");
+    assert.equal(snap.states["30,30"].checksum, makeChunk(30, 30).checksum, "the first recovered chunk keeps its deterministic checksum");
+    assert.equal(snap.states["31,31"].checksum, makeChunk(31, 31).checksum, "the second recovered chunk keeps its deterministic checksum");
+});
+
+test("a visible loading chunk stays loading only while its bake is in progress, then leaves", () => {
+    const clock = { t: 91000 };
+    let bakeReady = false;
+    const streamer = createChunkStreamer({
+        context: CONTEXT, useWorker: false, now: () => clock.t,
+        deviceProfile: profile(), visualResolver: () => bakeReady,
+        generate: (cx, cy) => makeChunk(cx, cy),
+    });
+    // (8,8) is centered in the viewport, so its bake is wanted and visible.
+    streamer.requestChunk(8, 8, { render: true, active: true, frame: 1, reason: "viewport" });
+    streamer.pump(4);
+    assert.equal(streamer.inspectState("8,8"), CHUNK_STATE.LOADING);
+    // The bake is still in progress for visible ground: the record is allowed
+    // to wait in LOADING across refreshes while the camera stays on it.
+    for (let i = 0; i < 3; i++) {
+        clock.t += 16;
+        streamer.update({ ...frameInput(272, 272), frame: 10 + i, time: clock.t });
+        assert.equal(streamer.inspectState("8,8"), CHUNK_STATE.LOADING, "a visible chunk waits for its in-progress bake");
+    }
+    // Once the bake arrives on the next refresh, the record leaves LOADING.
+    bakeReady = true;
+    clock.t += 16;
+    streamer.update({ ...frameInput(272, 272), frame: 20, time: clock.t });
+    const snap = streamer.snapshot();
+    const state = snap.states["8,8"]?.state;
+    assert.ok(state === CHUNK_STATE.ACTIVE_SIMULATED || state === CHUNK_STATE.PARTIAL_SIMULATED,
+        `the visible loading chunk must finish once its bake is resident, got ${state}`);
+    assert.equal(snap.counts.loading, 0, "no record may stay in loading after its bake arrived");
+});
+
+test("a payload-less loading record is parked instead of staying in loading", () => {
+    const clock = { t: 92000 };
+    const streamer = createChunkStreamer({
+        context: CONTEXT, useWorker: false, now: () => clock.t,
+        deviceProfile: profile(), visualResolver: () => false,
+        generate: (cx, cy) => makeChunk(cx, cy),
+    });
+    streamer.requestChunk(8, 8, { render: true, active: true, frame: 1, reason: "viewport" });
+    streamer.pump(4);
+    const record = streamer.getRecord("8,8");
+    assert.equal(record.state, CHUNK_STATE.LOADING);
+    // No request path enters LOADING without the generated payload. Simulate
+    // that defensive state to pin the refresh guarantee: a payload-less
+    // loading record must leave LOADING on the next refresh instead of
+    // matching no branch and waiting there forever.
+    record.data = null;
+    clock.t += 16;
+    streamer.update({ ...frameInput(272, 272), frame: 2, time: clock.t });
+    assert.notEqual(record.state, CHUNK_STATE.LOADING, "a payload-less loading record must leave loading on refresh");
+    assert.equal(record.state, CHUNK_STATE.DURABLE, "a payload-less loading record is parked as durable metadata");
+    assert.notEqual(streamer.inspectState("8,8"), CHUNK_STATE.LOADING, "the payload-less record is not loading after the refresh");
+    // The next request re-generates the parked record and completes normally.
+    streamer.requestChunk(8, 8, { render: false, active: true, frame: 3, reason: "re-request" });
+    for (let i = 0; i < 24; i++) streamer.pump(4);
+    const recovered = streamer.inspectState("8,8");
+    assert.ok(recovered === CHUNK_STATE.ACTIVE_SIMULATED || recovered === CHUNK_STATE.PARTIAL_SIMULATED,
+        `the parked record must regenerate on its next request, got ${recovered}`);
+    assert.equal(record.checksum, makeChunk(8, 8).checksum, "the regenerated chunk is deterministic");
 });

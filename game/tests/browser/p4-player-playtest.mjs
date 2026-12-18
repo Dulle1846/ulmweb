@@ -518,7 +518,7 @@ try {
         check(initial.renderScale < 1, `the saved 70% setting must select the low render scale on mobile, got ${initial.renderScale}`);
         check(initialSettled.device?.tier === "low", "low-end saved render scale must select the low device profile: " + JSON.stringify(initialSettled.device));
     }
-    await screenshot(`${SHOT}-01-realm.png`);
+    await screenshot(`${SCENARIO}-01-realm.png`);
     await probeStart();
 
     if (!isFailure) {

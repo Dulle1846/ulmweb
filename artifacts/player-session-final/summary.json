@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "generatedAt": "2026-12-18T22:34:08.323Z",
   "measuredAppCommit": "b9358be289136e7888052a24f0af8556497b4b0a",
-  "evidenceCommit": "525cb276e8fc4acdbf84d96447df0c99751b9f77",
+  "evidenceCommit": "c85a14e2175b982a63fa1153046e1df0ba159aaa",
   "sameRuntime": true,
   "baseUrl": "https://kings-and-cards.pages.dev",
   "viewport": {
@@ -281,19 +281,19 @@
       "consoleErrors": []
     }
   ],
-  "auditRecordCommit": "525cb276e8fc4acdbf84d96447df0c99751b9f77",
+  "auditRecordCommit": "c85a14e2175b982a63fa1153046e1df0ba159aaa",
   "audit": {
-    "generatedAt": "2026-12-18T22:34:08.323Z",
+    "generatedAt": "2026-12-18T23:26:22.785Z",
     "spec": {
       "total": 1890,
       "implemented": 1890,
       "open": 0,
       "sections": 54,
-      "sourceHash": "f1d4564f1d5dccb922e3665336ed4b7fed2e4cb54a270bcb941b2510d58f656e",
-      "evidenceCommit": "525cb276e8fc4acdbf84d96447df0c99751b9f77",
-      "sourceState": "committed-tree",
+      "sourceHash": "adc74fd4b01058c8b9b69459d95f10b9f839eb24f2470ebab0df9829f355673c",
+      "evidenceCommit": "c85a14e2175b982a63fa1153046e1df0ba159aaa",
+      "sourceState": "working-tree-on-base",
       "result": "pass",
-      "generatedAt": "2026-12-18T21:02:59.916Z"
+      "generatedAt": "2026-12-18T23:26:22.660Z"
     },
     "evidenceGate": {
       "runs": 6,
@@ -3090,5 +3090,10 @@
         }
       }
     }
+  },
+  "liveCaptureStaging": {
+    "version": "3.124.0",
+    "tree": "pool-teardown-scenario-stills-3.124.0",
+    "note": "Temporary staging marker: reusable until the 3.124.0 live host captures replace the 3.123.0 live proof blocks."
   }
 }
