@@ -148,6 +148,24 @@ signature change and pause/resume updates of the real labels and titles. The
 low-end player session keeps the trade panel open through pause and audits the
 DOM once directly; the former tab-reopen and polling workaround is removed.
 
+## 3.122.0 live verification
+
+Both hosts served package `3.122.0` with the same runtime tree (587 runtime
+files plus `/version.json`, runtime hash
+`94d902b5de2051db3c3b11dc1bae4af053c4b744b7ef011d2f617c9ab24dfbd8`; 588/588
+served package files matched on canonical and mirror). Live P4 proofs on
+runtime commit `9dffb90c8e94f11963c6080d92d622984ed0f217` recorded frame p95
+**33.4 ms** and **6 / 3** long tasks (canonical / mirror), 4,314 / 4,115 frames,
+11 lifecycle states, worker checksum identity, 295 / 227 / 522 / 454 travelled
+tiles with zero black or white scan cells, 160 bounded records and 32 durable
+payloads, 244 / 242 controlled unloads with durable writes and hits, and phone
+minimap controls of 82×44 / 44×44 / 132×132 CSS px with working region, place,
+local and home jumps. The open trade board stayed truthful through pause on the
+original session path with no tab reopen or polling, and all six low-end
+sessions stayed inside the 55 ms / 50 task budget (action p95 33.3–33.4 ms, 8–14 long tasks, explore p95 33.4–50 ms, zero errors). See
+`docs/CAMPAIGN_VERIFICATION.md` and
+`artifacts/player-session-final/runtime-equivalence-9dffb90.json`.
+
 ## 3.121.0 live verification
 
 Both hosts served package `3.121.0` with the same runtime tree (587 runtime

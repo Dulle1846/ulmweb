@@ -2077,5 +2077,51 @@ refresh of the open board. The targeted regression test
 minimal DOM and fails on the previous tree. The low-end player session keeps
 the trade tab open through pause and performs one direct DOM audit of every
 visible stored count, quote and button label without reopening the tab or
-polling. The final live captures, host runtime evidence and session totals for
-this release are recorded below.
+polling.
+
+The pre-release live host capture ran on runtime commit
+`9dffb90c8e94f11963c6080d92d622984ed0f217` (package `3.122.0`). Both hosts
+served the identical runtime tree: runtime hash
+`94d902b5de2051db3c3b11dc1bae4af053c4b744b7ef011d2f617c9ab24dfbd8`, **587**
+runtime files plus `/version.json` = **588 / 588** served package files matched
+on canonical and mirror, recorded in
+`artifacts/player-session-final/runtime-equivalence-9dffb90.json`.
+
+Live P4 streaming proofs:
+`artifacts/p4-chunk-streaming/live-canonical-9dffb90c/proof.json` and
+`artifacts/p4-chunk-streaming/live-mirror-9dffb90c/proof.json`. Canonical
+recorded **4,314** frames, frame p95 **33.4 ms**, **6** long tasks, **232**
+worker jobs, **255** generated chunks, **244** unloaded chunks, **244** durable
+writes and **25** durable hits; mirror recorded **4,115** frames, p95
+**33.4 ms**, **3** long tasks, **230** worker jobs, **253** generated chunks,
+**242** unloaded chunks, **242** durable writes and **25** durable hits. Both
+hosts observed **11** lifecycle states, matching worker/synchronous checksums,
+zero black or white scan cells in all four travel legs (295 / 227 / 522 / 454
+tiles), record counts held at the **160** low-end limit and durable payloads at
+**32**, no sticky `activeWanted` flags, and working regional/local/home minimap
+controls. Phone controls measured toggle **82×44**, home **44×44** CSS px and
+minimap canvas **132×132** CSS px on both hosts; the minimap home button and
+the Home key both returned to the keep.
+
+Six fresh live low-end player sessions on canonical
+(`artifacts/player-session-final/final-p4-low-1/` through
+`artifacts/player-session-final/final-p4-low-6/`):
+action-window p95 **33.3 / 33.4 / 33.4 / 33.4 / 33.3 / 33.3 ms** with long tasks
+**8 / 14 / 12 / 11 / 9 / 9**; explore-window p95 **49.9 / 33.4 / 50 / 33.4 /
+33.4 / 50 ms** with **1 / 1 / 1 / 1 / 1 / 2** long tasks; **0** idle long
+tasks in all six runs; zero page or console errors in all six runs.
+Every run stayed inside the unchanged **55 ms / 50 tasks** budget, kept the
+trade panel open through pause, and compared all visible labels with the
+current book in one direct DOM audit without reopening the tab or polling.
+
+The full local suite on the final runtime tree passed **2197 / 2197** tests with
+zero failures. The committed-tree spec audit at source commit
+`efccd57bba00b1e3cc8b8cc082329427a01d2761` records source hash
+`f522b02f7d153313be267e55bef386d74be138543b1da44f4f5e07fab6fb42cb`,
+**1890 / 1890** implemented, **0** open, **54** sections. The 3.120.0 live blocks above
+(terrain entity-lock, terrain sharpness, P3 geography, phone-pan and stability
+on `805a8440`) remain in the index as historical release evidence for that
+version and are validated against their own served version and commit. The
+3.121.0 capture artifacts on `e3c07577` remain on disk as prior release
+evidence. The active 3.122.0 blocks are validated against the served `3.122.0`
+host runtime on both hosts.

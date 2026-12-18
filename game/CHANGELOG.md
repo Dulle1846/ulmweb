@@ -30,6 +30,26 @@ retry. Live captures and final evidence are recorded in
 `docs/CAMPAIGN_VERIFICATION.md`, `docs/CHUNK_STREAMING.md` and
 `artifacts/player-session-final/summary.json`.
 
+The 3.122.0 live capture on `9dffb90c8e94f11963c6080d92d622984ed0f217` proves both hosts
+serve `3.122.0` with runtime hash
+`94d902b5de2051db3c3b11dc1bae4af053c4b744b7ef011d2f617c9ab24dfbd8`: **587** runtime files plus `/version.json` matched on both hosts
+(588/588 package files). Live P4 proofs recorded frame p95 **33.4 ms** on both
+hosts with **6 / 3** long tasks and **4,314 / 4,115** frames; all four legs
+(295 / 227 / 522 / 454 tiles) had zero black or white scan cells, 11 lifecycle
+states were observed, worker checksums matched, 160 records and 32 durable
+payloads stayed inside the low-end bounds, 244 / 242 chunks unloaded into the
+bounded durable cache and phone minimap controls measured 82×44, 44×44 and
+132×132 CSS px. Six fresh low-end sessions stayed inside the 55 ms / 50 tasks
+budget (action p95 33.3–33.4 ms, 8–14 long tasks, zero page or
+console errors) with the trade panel open through pause and no tab reopen or
+polling. Full local tests passed **2197 / 2197**; the committed-tree spec audit
+at `efccd57bba00b1e3cc8b8cc082329427a01d2761` records source hash
+`f522b02f7d153313be267e55bef386d74be138543b1da44f4f5e07fab6fb42cb`,
+**1890 / 1890** implemented and **0** open. The 3.121.0 capture artifacts on `e3c07577` remain on disk as prior release
+evidence. See `docs/CAMPAIGN_VERIFICATION.md`,
+`artifacts/player-session-final/runtime-equivalence-9dffb90.json` and
+`artifacts/player-session-final/summary.json`.
+
 ## 3.121.0 — The Chunk Streaming Audit Release
 
 The Prompt 4 audit findings are fixed in the runtime. Chunk records now clear
