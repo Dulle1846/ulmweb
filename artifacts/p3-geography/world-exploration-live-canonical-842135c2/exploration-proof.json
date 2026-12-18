@@ -1,0 +1,4131 @@
+{
+  "proof": "p3-world-exploration",
+  "generatedAt": "2026-12-17T23:11:49.352Z",
+  "appCommit": "842135c2deb52b58695ec7e51430b6059648fff2",
+  "version": "3.119.9",
+  "live": true,
+  "commitSource": "/version.json",
+  "expectedCommit": "842135c2deb52b58695ec7e51430b6059648fff2",
+  "expectedVersion": "3.119.9",
+  "served": {
+    "version": "3.119.9",
+    "commit": "842135c2deb52b58695ec7e51430b6059648fff2",
+    "branch": "ulmweb-branch",
+    "builtAt": "2026-12-17T22:47:55.772Z",
+    "source": "github-actions",
+    "releaseCommit": "842135c2deb52b58695ec7e51430b6059648fff2",
+    "releaseManifest": "/release-manifest.json",
+    "releaseManifestVersion": "3.119.9"
+  },
+  "servedAfter": {
+    "version": "3.119.9",
+    "commit": "842135c2deb52b58695ec7e51430b6059648fff2",
+    "branch": "ulmweb-branch",
+    "builtAt": "2026-12-17T22:47:55.772Z",
+    "source": "github-actions",
+    "releaseCommit": "842135c2deb52b58695ec7e51430b6059648fff2",
+    "releaseManifest": "/release-manifest.json",
+    "releaseManifestVersion": "3.119.9"
+  },
+  "host": "https://kings-and-cards.pages.dev",
+  "viewport": {
+    "width": 600,
+    "height": 900
+  },
+  "dpr": 2,
+  "cpuThrottle": 4,
+  "softwareCanvas": true,
+  "budget": {
+    "p95Ms": 55,
+    "longTasks": 50
+  },
+  "seed": 204,
+  "otherSeed": 205,
+  "settings": {
+    "renderScale": 0.7,
+    "frameLimit": 60,
+    "forestPerformance": false,
+    "effectiveRenderScale": 0.9799999999999999,
+    "zoom": 0.17639999999999997,
+    "canvas": {
+      "width": 588,
+      "height": 547
+    },
+    "detailSettled": true
+  },
+  "route": [
+    {
+      "name": "frontier-forest-meadow",
+      "before": {
+        "center": {
+          "x": 88.00000000000003,
+          "y": 88.00778155706732
+        },
+        "camera": {
+          "x": 451.1136000000001,
+          "y": 471.6794880000002
+        }
+      },
+      "after": {
+        "center": {
+          "x": 235.39229024943316,
+          "y": 88.00778155706732
+        },
+        "camera": {
+          "x": 1699.1136000000001,
+          "y": 471.6794880000002
+        }
+      },
+      "biomeIdentityDrawn": 0,
+      "movedTiles": 147.39229024943313,
+      "totalMovedTiles": 147.39229024943316,
+      "explored": 1412,
+      "exploredChunks": 6,
+      "settleMs": 1827,
+      "settled": true,
+      "visible": {
+        "visible": 4,
+        "total": 4,
+        "pending": 0,
+        "fogPending": 0
+      },
+      "all": {
+        "near": 0,
+        "far": 5,
+        "total": 5,
+        "peak": 5,
+        "bakes": 5,
+        "evictions": 0,
+        "lastBakeMs": 41.5,
+        "averageBakeMs": 37.8,
+        "lastDrawMs": 0
+      },
+      "screenshot": "01-frontier-forest-meadow.png"
+    },
+    {
+      "name": "north-lake-coast",
+      "before": {
+        "center": {
+          "x": 235.3922902494332,
+          "y": 88.0077815570673
+        },
+        "camera": {
+          "x": 1699.1136000000006,
+          "y": 471.67948800000033
+        }
+      },
+      "after": {
+        "center": {
+          "x": 235.3922902494332,
+          "y": 53.994176114890436
+        },
+        "camera": {
+          "x": 1699.1136000000006,
+          "y": 183.67948800000033
+        }
+      },
+      "biomeIdentityDrawn": 0,
+      "movedTiles": 34.01360544217687,
+      "totalMovedTiles": 151.26603247308776,
+      "explored": 2119,
+      "exploredChunks": 7,
+      "settleMs": 305,
+      "settled": true,
+      "visible": {
+        "visible": 3,
+        "total": 3,
+        "pending": 0,
+        "fogPending": 0
+      },
+      "all": {
+        "near": 0,
+        "far": 6,
+        "total": 6,
+        "peak": 6,
+        "bakes": 6,
+        "evictions": 0,
+        "lastBakeMs": 24.5,
+        "averageBakeMs": 35.6,
+        "lastDrawMs": 0.6
+      },
+      "screenshot": "02-north-lake-coast.png"
+    },
+    {
+      "name": "lake-beach-transition",
+      "before": {
+        "center": {
+          "x": 235.39229024943316,
+          "y": 53.994176114890436
+        },
+        "camera": {
+          "x": 1699.1136000000008,
+          "y": 183.6794880000004
+        }
+      },
+      "after": {
+        "center": {
+          "x": 303.41950113378687,
+          "y": 53.994176114890436
+        },
+        "camera": {
+          "x": 2275.1136000000006,
+          "y": 183.6794880000004
+        }
+      },
+      "biomeIdentityDrawn": 0,
+      "movedTiles": 68.0272108843537,
+      "totalMovedTiles": 218.08825466747558,
+      "explored": 3507,
+      "exploredChunks": 9,
+      "settleMs": 205,
+      "settled": true,
+      "visible": {
+        "visible": 2,
+        "total": 2,
+        "pending": 0,
+        "fogPending": 0
+      },
+      "all": {
+        "near": 0,
+        "far": 8,
+        "total": 8,
+        "peak": 8,
+        "bakes": 8,
+        "evictions": 0,
+        "lastBakeMs": 35.1,
+        "averageBakeMs": 33.8,
+        "lastDrawMs": 0.4
+      },
+      "screenshot": "03-lake-beach-transition.png"
+    },
+    {
+      "name": "east-beach-meadow",
+      "before": {
+        "center": {
+          "x": 303.4195011337869,
+          "y": 53.99417611489045
+        },
+        "camera": {
+          "x": 2275.113600000001,
+          "y": 183.6794880000005
+        }
+      },
+      "after": {
+        "center": {
+          "x": 371.44671201814066,
+          "y": 53.99417611489045
+        },
+        "camera": {
+          "x": 2851.113600000001,
+          "y": 183.6794880000005
+        }
+      },
+      "biomeIdentityDrawn": 0,
+      "movedTiles": 68.02721088435374,
+      "totalMovedTiles": 285.480233832521,
+      "explored": 4907,
+      "exploredChunks": 11,
+      "settleMs": 442,
+      "settled": true,
+      "visible": {
+        "visible": 2,
+        "total": 2,
+        "pending": 0,
+        "fogPending": 0
+      },
+      "all": {
+        "near": 0,
+        "far": 10,
+        "total": 10,
+        "peak": 10,
+        "bakes": 10,
+        "evictions": 0,
+        "lastBakeMs": 33.2,
+        "averageBakeMs": 33,
+        "lastDrawMs": 0
+      },
+      "screenshot": null
+    },
+    {
+      "name": "mountains-taiga",
+      "before": {
+        "center": {
+          "x": 371.44671201814066,
+          "y": 53.99417611489045
+        },
+        "camera": {
+          "x": 2851.113600000001,
+          "y": 183.6794880000005
+        }
+      },
+      "after": {
+        "center": {
+          "x": 371.44671201814066,
+          "y": 88.0077815570673
+        },
+        "camera": {
+          "x": 2851.113600000001,
+          "y": 471.6794880000005
+        }
+      },
+      "biomeIdentityDrawn": 0,
+      "movedTiles": 34.01360544217685,
+      "totalMovedTiles": 283.44671201814066,
+      "explored": 5614,
+      "exploredChunks": 13,
+      "settleMs": 533,
+      "settled": true,
+      "visible": {
+        "visible": 4,
+        "total": 4,
+        "pending": 0,
+        "fogPending": 0
+      },
+      "all": {
+        "near": 0,
+        "far": 12,
+        "total": 12,
+        "peak": 12,
+        "bakes": 12,
+        "evictions": 0,
+        "lastBakeMs": 36.6,
+        "averageBakeMs": 33.4,
+        "lastDrawMs": 0.1
+      },
+      "screenshot": "04-mountains-taiga.png"
+    },
+    {
+      "name": "east-lake-shore",
+      "keys": 2,
+      "before": {
+        "center": {
+          "x": 416.79818594104324,
+          "y": 88.00778155706732
+        },
+        "camera": {
+          "x": 3235.113600000003,
+          "y": 471.6794880000007
+        }
+      },
+      "after": {
+        "center": {
+          "x": 439.4739229024945,
+          "y": 88.00778155706732
+        },
+        "camera": {
+          "x": 3427.113600000003,
+          "y": 471.6794880000007
+        }
+      },
+      "biomeIdentityDrawn": 0,
+      "movedTiles": 22.675736961451264,
+      "totalMovedTiles": 351.4739229024945,
+      "explored": 7002,
+      "exploredChunks": 18,
+      "settleMs": 417,
+      "settled": true,
+      "visible": {
+        "visible": 5,
+        "total": 5,
+        "pending": 0,
+        "fogPending": 0
+      },
+      "all": {
+        "near": 0,
+        "far": 17,
+        "total": 17,
+        "peak": 17,
+        "bakes": 21,
+        "evictions": 0,
+        "lastBakeMs": 24.6,
+        "averageBakeMs": 33.8,
+        "lastDrawMs": 0
+      },
+      "screenshot": "06-east-lake-shore.png"
+    },
+    {
+      "name": "river-plains",
+      "keys": 23,
+      "before": {
+        "center": {
+          "x": 439.4739229024945,
+          "y": 88.00778155706732
+        },
+        "camera": {
+          "x": 3427.113600000003,
+          "y": 471.6794880000007
+        }
+      },
+      "after": {
+        "center": {
+          "x": 292.08163265306143,
+          "y": 201.3864663643235
+        },
+        "camera": {
+          "x": 2179.113600000003,
+          "y": 1431.6794880000007
+        }
+      },
+      "biomeIdentityDrawn": 0,
+      "movedTiles": 185.95486923873833,
+      "totalMovedTiles": 233.4610009294106,
+      "explored": 11079,
+      "exploredChunks": 27,
+      "settleMs": 789,
+      "settled": true,
+      "visible": {
+        "visible": 5,
+        "total": 5,
+        "pending": 0,
+        "fogPending": 0
+      },
+      "all": {
+        "near": 0,
+        "far": 26,
+        "total": 26,
+        "peak": 26,
+        "bakes": 30,
+        "evictions": 0,
+        "lastBakeMs": 32.1,
+        "averageBakeMs": 30.1,
+        "lastDrawMs": 0
+      },
+      "screenshot": "07-river-plains.png"
+    }
+  ],
+  "pausedExploration": {
+    "before": {
+      "center": {
+        "x": 371.44671201814066,
+        "y": 88.0077815570673
+      },
+      "explored": 5614,
+      "chunks": 13,
+      "camera": {
+        "x": 2851.113600000001,
+        "y": 471.6794880000005
+      }
+    },
+    "after": {
+      "center": {
+        "x": 416.7981859410432,
+        "y": 88.00778155706732
+      },
+      "explored": 6529,
+      "chunks": 17,
+      "camera": {
+        "x": 6602.27265306123,
+        "y": 962.7744653061241
+      },
+      "zoom": 0.3600000000000002,
+      "renderScale": 2
+    },
+    "revealedMoreTiles": 915,
+    "settled": {
+      "visible": 7,
+      "total": 7,
+      "pending": 0,
+      "fogPending": 0
+    },
+    "pausedStill": true
+  },
+  "continuity": {
+    "boundaries": 17,
+    "maxima": {
+      "height": 0.0003501443189375397,
+      "moisture": 0.0006722108050834508,
+      "temperature": 0.00044690788551404736
+    },
+    "adjacentTileMean": {
+      "height": 0.0049749170191670375,
+      "moisture": 0.002493278527317616,
+      "temperature": 0.001736169300080875
+    }
+  },
+  "biomeCoverage": {
+    "total": 2023,
+    "biomes": [
+      [
+        "meadow",
+        1254
+      ],
+      [
+        "water",
+        381
+      ],
+      [
+        "beach",
+        239
+      ],
+      [
+        "taiga",
+        128
+      ],
+      [
+        "forest",
+        13
+      ],
+      [
+        "rock",
+        8
+      ]
+    ],
+    "features": {
+      "water": 381,
+      "beach": 239,
+      "rock": 143,
+      "river": 45,
+      "lake": 371,
+      "taiga": 128,
+      "forest": 13,
+      "meadow": 1254,
+      "snow": 18
+    }
+  },
+  "performance": {
+    "frames": 314,
+    "frameP50": 16.69999999999709,
+    "frameP95": 33.39999999999418,
+    "frameMax": 66.60000000000582,
+    "drawP95": 7.100000023841858,
+    "drawMax": 24.399999976158142,
+    "panRenderedMs": 6104.699999928474,
+    "panLongTasks": 0,
+    "panLongTaskDetails": [],
+    "explorationLongTasks": 1,
+    "explorationLongTaskDetails": [
+      {
+        "start": 103389,
+        "duration": 55,
+        "phase": "settle"
+      }
+    ],
+    "settleMeasuredMs": 7259.599999904633,
+    "allLongTasks": [
+      {
+        "start": 78117,
+        "duration": 65,
+        "phase": "stop"
+      },
+      {
+        "start": 79975,
+        "duration": 242,
+        "phase": "stop"
+      },
+      {
+        "start": 82137,
+        "duration": 151,
+        "phase": "stop"
+      },
+      {
+        "start": 82294,
+        "duration": 196,
+        "phase": "stop"
+      },
+      {
+        "start": 85834,
+        "duration": 178,
+        "phase": "stop"
+      },
+      {
+        "start": 86013,
+        "duration": 84,
+        "phase": "stop"
+      },
+      {
+        "start": 86331,
+        "duration": 176,
+        "phase": "stop"
+      },
+      {
+        "start": 97227,
+        "duration": 61,
+        "phase": "stop"
+      },
+      {
+        "start": 100194,
+        "duration": 52,
+        "phase": "stop"
+      },
+      {
+        "start": 100317,
+        "duration": 56,
+        "phase": "stop"
+      },
+      {
+        "start": 100397,
+        "duration": 142,
+        "phase": "stop"
+      },
+      {
+        "start": 100539,
+        "duration": 64,
+        "phase": "stop"
+      },
+      {
+        "start": 101035,
+        "duration": 72,
+        "phase": "stop"
+      },
+      {
+        "start": 103389,
+        "duration": 55,
+        "phase": "settle"
+      },
+      {
+        "start": 108863,
+        "duration": 84,
+        "phase": "stop"
+      },
+      {
+        "start": 109648,
+        "duration": 149,
+        "phase": "stop"
+      },
+      {
+        "start": 113209,
+        "duration": 83,
+        "phase": "stop"
+      },
+      {
+        "start": 114131,
+        "duration": 102,
+        "phase": "stop"
+      },
+      {
+        "start": 114300,
+        "duration": 57,
+        "phase": "stop"
+      },
+      {
+        "start": 114673,
+        "duration": 161,
+        "phase": "stop"
+      },
+      {
+        "start": 117104,
+        "duration": 190,
+        "phase": "stop"
+      },
+      {
+        "start": 117802,
+        "duration": 191,
+        "phase": "stop"
+      },
+      {
+        "start": 118003,
+        "duration": 212,
+        "phase": "stop"
+      },
+      {
+        "start": 118475,
+        "duration": 240,
+        "phase": "stop"
+      },
+      {
+        "start": 119472,
+        "duration": 268,
+        "phase": "stop"
+      },
+      {
+        "start": 120618,
+        "duration": 119,
+        "phase": "stop"
+      },
+      {
+        "start": 121729,
+        "duration": 51,
+        "phase": "stop"
+      },
+      {
+        "start": 137426,
+        "duration": 67,
+        "phase": "stop"
+      },
+      {
+        "start": 137818,
+        "duration": 205,
+        "phase": "stop"
+      },
+      {
+        "start": 138031,
+        "duration": 218,
+        "phase": "stop"
+      },
+      {
+        "start": 138267,
+        "duration": 179,
+        "phase": "stop"
+      },
+      {
+        "start": 140781,
+        "duration": 157,
+        "phase": "stop"
+      },
+      {
+        "start": 141116,
+        "duration": 191,
+        "phase": "stop"
+      },
+      {
+        "start": 141313,
+        "duration": 171,
+        "phase": "stop"
+      },
+      {
+        "start": 141736,
+        "duration": 214,
+        "phase": "stop"
+      },
+      {
+        "start": 141956,
+        "duration": 222,
+        "phase": "stop"
+      },
+      {
+        "start": 143043,
+        "duration": 240,
+        "phase": "stop"
+      },
+      {
+        "start": 143902,
+        "duration": 167,
+        "phase": "stop"
+      }
+    ],
+    "slowFrames": [
+      {
+        "dt": 49.89999999999418,
+        "draw": 3.899999976158142,
+        "simulation": 0,
+        "frontierDraw": 0,
+        "bakes": 0,
+        "camX": 835.1136000000001,
+        "camY": 471.6794880000002,
+        "zoom": 0.17639999999999997
+      },
+      {
+        "dt": 50,
+        "draw": 5.5,
+        "simulation": 0,
+        "frontierDraw": 0.1,
+        "bakes": 0,
+        "camX": 931.1136000000001,
+        "camY": 471.6794880000002,
+        "zoom": 0.17639999999999997
+      },
+      {
+        "dt": 50,
+        "draw": 0.8000000715255737,
+        "simulation": 0,
+        "frontierDraw": 0.1,
+        "bakes": 0,
+        "camX": 1027.1136000000001,
+        "camY": 471.6794880000002,
+        "zoom": 0.17639999999999997
+      },
+      {
+        "dt": 50,
+        "draw": 1.7999999523162842,
+        "simulation": 0,
+        "frontierDraw": 1.1,
+        "bakes": 1,
+        "camX": 1219.1136000000001,
+        "camY": 471.6794880000002,
+        "zoom": 0.17639999999999997
+      },
+      {
+        "dt": 66.60000000000582,
+        "draw": 2.3000000715255737,
+        "simulation": 0,
+        "frontierDraw": 1.1,
+        "bakes": 3,
+        "camX": 1603.1136000000001,
+        "camY": 471.6794880000002,
+        "zoom": 0.17639999999999997
+      },
+      {
+        "dt": 50,
+        "draw": 4.100000023841858,
+        "simulation": 0,
+        "frontierDraw": 2.1,
+        "bakes": 3,
+        "camX": 1699.1136000000001,
+        "camY": 471.6794880000002,
+        "zoom": 0.17639999999999997
+      },
+      {
+        "dt": 50.10000000000582,
+        "draw": 2.4000000953674316,
+        "simulation": 0,
+        "frontierDraw": 1.3,
+        "bakes": 24,
+        "camX": 2467.113600000003,
+        "camY": 1047.6794880000007,
+        "zoom": 0.17640000000000008
+      }
+    ],
+    "visibleBakeStats": {
+      "visible": 5,
+      "total": 5,
+      "pending": 0,
+      "fogPending": 0
+    },
+    "frontierStats": {
+      "near": 0,
+      "far": 26,
+      "total": 26,
+      "peak": 26,
+      "bakes": 30,
+      "evictions": 0,
+      "lastBakeMs": 32.1,
+      "averageBakeMs": 30.1,
+      "lastDrawMs": 0.1
+    },
+    "bakeSamples": [
+      {
+        "cx": 7,
+        "cy": 2,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 55.4,
+        "wallMs": 767.7
+      },
+      {
+        "cx": 6,
+        "cy": 2,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 54.2,
+        "wallMs": 1403.6
+      },
+      {
+        "cx": 6,
+        "cy": 3,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 37.7,
+        "wallMs": 392.1
+      },
+      {
+        "cx": 7,
+        "cy": 3,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 41.5,
+        "wallMs": 584.7
+      },
+      {
+        "cx": 7,
+        "cy": 1,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 24.5,
+        "wallMs": 346.1
+      },
+      {
+        "cx": 9,
+        "cy": 1,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 22,
+        "wallMs": 250.3
+      },
+      {
+        "cx": 8,
+        "cy": 1,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 35.1,
+        "wallMs": 700.3
+      },
+      {
+        "cx": 10,
+        "cy": 1,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 25.9,
+        "wallMs": 273.1
+      },
+      {
+        "cx": 11,
+        "cy": 1,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 33.2,
+        "wallMs": 429.6
+      },
+      {
+        "cx": 11,
+        "cy": 2,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 34.2,
+        "wallMs": 383.7
+      },
+      {
+        "cx": 11,
+        "cy": 3,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 36.6,
+        "wallMs": 403
+      },
+      {
+        "cx": 11,
+        "cy": 2,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 51.1,
+        "wallMs": 558.6
+      },
+      {
+        "cx": 10,
+        "cy": 1,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 28.9,
+        "wallMs": 603.2
+      },
+      {
+        "cx": 11,
+        "cy": 1,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 24.1,
+        "wallMs": 631.9
+      },
+      {
+        "cx": 11,
+        "cy": 3,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 64.6,
+        "wallMs": 480.1
+      },
+      {
+        "cx": 13,
+        "cy": 2,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 17.8,
+        "wallMs": 415.5
+      },
+      {
+        "cx": 12,
+        "cy": 2,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 41.1,
+        "wallMs": 1163.2
+      },
+      {
+        "cx": 12,
+        "cy": 3,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 31.2,
+        "wallMs": 1906.2
+      },
+      {
+        "cx": 13,
+        "cy": 3,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 25.7,
+        "wallMs": 3541.6
+      },
+      {
+        "cx": 14,
+        "cy": 2,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 24.6,
+        "wallMs": 367.3
+      },
+      {
+        "cx": 10,
+        "cy": 4,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 25.8,
+        "wallMs": 254.2
+      },
+      {
+        "cx": 10,
+        "cy": 3,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 33.3,
+        "wallMs": 736.5
+      },
+      {
+        "cx": 9,
+        "cy": 5,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 17.4,
+        "wallMs": 238.4
+      },
+      {
+        "cx": 9,
+        "cy": 4,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 20.5,
+        "wallMs": 600.3
+      },
+      {
+        "cx": 9,
+        "cy": 6,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 23.4,
+        "wallMs": 274.2
+      },
+      {
+        "cx": 8,
+        "cy": 5,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 22.5,
+        "wallMs": 650.4
+      },
+      {
+        "cx": 10,
+        "cy": 5,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 20,
+        "wallMs": 1350.4
+      },
+      {
+        "cx": 8,
+        "cy": 6,
+        "tier": "far",
+        "samples": 1,
+        "pixels": 32,
+        "workMs": 32.1,
+        "wallMs": 292.2
+      }
+    ],
+    "observed": {
+      "explored": 11079,
+      "exploredChunks": 27,
+      "residentChunks": 26,
+      "camera": {
+        "x": 2179.1136000000033,
+        "y": 1431.679488000001
+      },
+      "zoom": 0.1764000000000001,
+      "renderScale": 0.9799999999999999
+    },
+    "chunkTiming": {
+      "count": 28,
+      "workMs": {
+        "min": 17.4,
+        "p50": 31.2,
+        "p95": 55.4,
+        "max": 64.6,
+        "mean": 32.3
+      },
+      "wallMs": {
+        "min": 238.4,
+        "max": 3541.6,
+        "mean": 714.2
+      },
+      "samples": [
+        {
+          "cx": 7,
+          "cy": 2,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 55.4,
+          "wallMs": 767.7
+        },
+        {
+          "cx": 6,
+          "cy": 2,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 54.2,
+          "wallMs": 1403.6
+        },
+        {
+          "cx": 6,
+          "cy": 3,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 37.7,
+          "wallMs": 392.1
+        },
+        {
+          "cx": 7,
+          "cy": 3,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 41.5,
+          "wallMs": 584.7
+        },
+        {
+          "cx": 7,
+          "cy": 1,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 24.5,
+          "wallMs": 346.1
+        },
+        {
+          "cx": 9,
+          "cy": 1,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 22,
+          "wallMs": 250.3
+        },
+        {
+          "cx": 8,
+          "cy": 1,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 35.1,
+          "wallMs": 700.3
+        },
+        {
+          "cx": 10,
+          "cy": 1,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 25.9,
+          "wallMs": 273.1
+        },
+        {
+          "cx": 11,
+          "cy": 1,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 33.2,
+          "wallMs": 429.6
+        },
+        {
+          "cx": 11,
+          "cy": 2,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 34.2,
+          "wallMs": 383.7
+        },
+        {
+          "cx": 11,
+          "cy": 3,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 36.6,
+          "wallMs": 403
+        },
+        {
+          "cx": 11,
+          "cy": 2,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 51.1,
+          "wallMs": 558.6
+        },
+        {
+          "cx": 10,
+          "cy": 1,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 28.9,
+          "wallMs": 603.2
+        },
+        {
+          "cx": 11,
+          "cy": 1,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 24.1,
+          "wallMs": 631.9
+        },
+        {
+          "cx": 11,
+          "cy": 3,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 64.6,
+          "wallMs": 480.1
+        },
+        {
+          "cx": 13,
+          "cy": 2,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 17.8,
+          "wallMs": 415.5
+        },
+        {
+          "cx": 12,
+          "cy": 2,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 41.1,
+          "wallMs": 1163.2
+        },
+        {
+          "cx": 12,
+          "cy": 3,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 31.2,
+          "wallMs": 1906.2
+        },
+        {
+          "cx": 13,
+          "cy": 3,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 25.7,
+          "wallMs": 3541.6
+        },
+        {
+          "cx": 14,
+          "cy": 2,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 24.6,
+          "wallMs": 367.3
+        },
+        {
+          "cx": 10,
+          "cy": 4,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 25.8,
+          "wallMs": 254.2
+        },
+        {
+          "cx": 10,
+          "cy": 3,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 33.3,
+          "wallMs": 736.5
+        },
+        {
+          "cx": 9,
+          "cy": 5,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 17.4,
+          "wallMs": 238.4
+        },
+        {
+          "cx": 9,
+          "cy": 4,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 20.5,
+          "wallMs": 600.3
+        },
+        {
+          "cx": 9,
+          "cy": 6,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 23.4,
+          "wallMs": 274.2
+        },
+        {
+          "cx": 8,
+          "cy": 5,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 22.5,
+          "wallMs": 650.4
+        },
+        {
+          "cx": 10,
+          "cy": 5,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 20,
+          "wallMs": 1350.4
+        },
+        {
+          "cx": 8,
+          "cy": 6,
+          "tier": "far",
+          "samples": 1,
+          "pixels": 32,
+          "workMs": 32.1,
+          "wallMs": 292.2
+        }
+      ]
+    }
+  },
+  "reload": {
+    "saveMessage": "Realm saved · 11:14:22 PM",
+    "continueEnabled": true,
+    "cameraBefore": {
+      "x": 2179.1136000000033,
+      "y": 1431.679488000001
+    },
+    "cameraAfter": {
+      "x": 2179.1136000000033,
+      "y": 1431.679488000001
+    },
+    "cameraDeltaPx": 0,
+    "centerBefore": {
+      "x": 292.08163265306143,
+      "y": 201.3864663643235
+    },
+    "centerAfter": {
+      "x": 292.08163265306143,
+      "y": 201.3864663643235
+    },
+    "seedBefore": 204,
+    "seedAfter": 204,
+    "exploredBefore": 11079,
+    "exploredAfter": 11079,
+    "fingerprintBefore": {
+      "seed": 204,
+      "anchor": {
+        "x": 356,
+        "y": 88
+      },
+      "fieldHash": "20fe9530",
+      "chunkHash": "3687b91d",
+      "chunkCoord": {
+        "cx": 11,
+        "cy": 2
+      },
+      "biomes": [
+        [
+          "meadow",
+          483
+        ],
+        [
+          "taiga",
+          125
+        ],
+        [
+          "rock",
+          16
+        ],
+        [
+          "beach",
+          1
+        ]
+      ],
+      "samples": [
+        {
+          "x": 332,
+          "y": 64,
+          "h": 0.3424,
+          "m": 0.3449,
+          "t": 0.5327,
+          "biome": "beach"
+        },
+        {
+          "x": 344,
+          "y": 64,
+          "h": 0.4131,
+          "m": 0.3391,
+          "t": 0.5052,
+          "biome": "meadow"
+        },
+        {
+          "x": 356,
+          "y": 64,
+          "h": 0.5558,
+          "m": 0.3336,
+          "t": 0.4504,
+          "biome": "meadow"
+        },
+        {
+          "x": 368,
+          "y": 64,
+          "h": 0.6196,
+          "m": 0.3285,
+          "t": 0.4255,
+          "biome": "meadow"
+        },
+        {
+          "x": 380,
+          "y": 64,
+          "h": 0.6513,
+          "m": 0.3237,
+          "t": 0.4128,
+          "biome": "meadow"
+        },
+        {
+          "x": 342,
+          "y": 66,
+          "h": 0.3956,
+          "m": 0.3398,
+          "t": 0.5119,
+          "biome": "meadow"
+        },
+        {
+          "x": 354,
+          "y": 66,
+          "h": 0.5392,
+          "m": 0.3342,
+          "t": 0.4567,
+          "biome": "meadow"
+        },
+        {
+          "x": 366,
+          "y": 66,
+          "h": 0.6169,
+          "m": 0.329,
+          "t": 0.4265,
+          "biome": "meadow"
+        },
+        {
+          "x": 378,
+          "y": 66,
+          "h": 0.6461,
+          "m": 0.3241,
+          "t": 0.4148,
+          "biome": "meadow"
+        },
+        {
+          "x": 340,
+          "y": 68,
+          "h": 0.3838,
+          "m": 0.3405,
+          "t": 0.5165,
+          "biome": "meadow"
+        },
+        {
+          "x": 352,
+          "y": 68,
+          "h": 0.5252,
+          "m": 0.3348,
+          "t": 0.4621,
+          "biome": "meadow"
+        },
+        {
+          "x": 364,
+          "y": 68,
+          "h": 0.6187,
+          "m": 0.3295,
+          "t": 0.4259,
+          "biome": "meadow"
+        },
+        {
+          "x": 376,
+          "y": 68,
+          "h": 0.6429,
+          "m": 0.3246,
+          "t": 0.416,
+          "biome": "meadow"
+        },
+        {
+          "x": 338,
+          "y": 70,
+          "h": 0.3759,
+          "m": 0.3411,
+          "t": 0.5195,
+          "biome": "meadow"
+        },
+        {
+          "x": 350,
+          "y": 70,
+          "h": 0.5101,
+          "m": 0.3355,
+          "t": 0.4679,
+          "biome": "meadow"
+        },
+        {
+          "x": 362,
+          "y": 70,
+          "h": 0.6182,
+          "m": 0.3301,
+          "t": 0.4262,
+          "biome": "meadow"
+        },
+        {
+          "x": 374,
+          "y": 70,
+          "h": 0.6427,
+          "m": 0.325,
+          "t": 0.4162,
+          "biome": "meadow"
+        },
+        {
+          "x": 336,
+          "y": 72,
+          "h": 0.3708,
+          "m": 0.3418,
+          "t": 0.5215,
+          "biome": "meadow"
+        },
+        {
+          "x": 348,
+          "y": 72,
+          "h": 0.495,
+          "m": 0.3361,
+          "t": 0.4737,
+          "biome": "meadow"
+        },
+        {
+          "x": 360,
+          "y": 72,
+          "h": 0.6124,
+          "m": 0.3307,
+          "t": 0.4284,
+          "biome": "meadow"
+        },
+        {
+          "x": 372,
+          "y": 72,
+          "h": 0.6462,
+          "m": 0.3256,
+          "t": 0.4149,
+          "biome": "meadow"
+        },
+        {
+          "x": 334,
+          "y": 74,
+          "h": 0.3678,
+          "m": 0.3426,
+          "t": 0.5227,
+          "biome": "meadow"
+        },
+        {
+          "x": 346,
+          "y": 74,
+          "h": 0.4819,
+          "m": 0.3368,
+          "t": 0.4787,
+          "biome": "meadow"
+        },
+        {
+          "x": 358,
+          "y": 74,
+          "h": 0.6068,
+          "m": 0.3312,
+          "t": 0.4306,
+          "biome": "meadow"
+        },
+        {
+          "x": 370,
+          "y": 74,
+          "h": 0.6545,
+          "m": 0.3261,
+          "t": 0.4118,
+          "biome": "meadow"
+        },
+        {
+          "x": 332,
+          "y": 76,
+          "h": 0.3665,
+          "m": 0.3433,
+          "t": 0.5232,
+          "biome": "meadow"
+        },
+        {
+          "x": 344,
+          "y": 76,
+          "h": 0.4721,
+          "m": 0.3374,
+          "t": 0.4825,
+          "biome": "meadow"
+        },
+        {
+          "x": 356,
+          "y": 76,
+          "h": 0.6015,
+          "m": 0.3319,
+          "t": 0.4327,
+          "biome": "meadow"
+        },
+        {
+          "x": 368,
+          "y": 76,
+          "h": 0.668,
+          "m": 0.3266,
+          "t": 0.4067,
+          "biome": "meadow"
+        },
+        {
+          "x": 380,
+          "y": 76,
+          "h": 0.7163,
+          "m": 0.3217,
+          "t": 0.3877,
+          "biome": "taiga"
+        },
+        {
+          "x": 342,
+          "y": 78,
+          "h": 0.4661,
+          "m": 0.3381,
+          "t": 0.4848,
+          "biome": "meadow"
+        },
+        {
+          "x": 354,
+          "y": 78,
+          "h": 0.5966,
+          "m": 0.3325,
+          "t": 0.4346,
+          "biome": "meadow"
+        },
+        {
+          "x": 366,
+          "y": 78,
+          "h": 0.6867,
+          "m": 0.3272,
+          "t": 0.3996,
+          "biome": "taiga"
+        },
+        {
+          "x": 378,
+          "y": 78,
+          "h": 0.7252,
+          "m": 0.3222,
+          "t": 0.3844,
+          "biome": "taiga"
+        },
+        {
+          "x": 340,
+          "y": 80,
+          "h": 0.4629,
+          "m": 0.3388,
+          "t": 0.4861,
+          "biome": "meadow"
+        },
+        {
+          "x": 352,
+          "y": 80,
+          "h": 0.5921,
+          "m": 0.3331,
+          "t": 0.4363,
+          "biome": "meadow"
+        },
+        {
+          "x": 364,
+          "y": 80,
+          "h": 0.7118,
+          "m": 0.3277,
+          "t": 0.3902,
+          "biome": "taiga"
+        },
+        {
+          "x": 376,
+          "y": 80,
+          "h": 0.7406,
+          "m": 0.3227,
+          "t": 0.3786,
+          "biome": "taiga"
+        },
+        {
+          "x": 338,
+          "y": 82,
+          "h": 0.4613,
+          "m": 0.3395,
+          "t": 0.4867,
+          "biome": "meadow"
+        },
+        {
+          "x": 350,
+          "y": 82,
+          "h": 0.5882,
+          "m": 0.3338,
+          "t": 0.4379,
+          "biome": "meadow"
+        },
+        {
+          "x": 362,
+          "y": 82,
+          "h": 0.7303,
+          "m": 0.3283,
+          "t": 0.3832,
+          "biome": "taiga"
+        },
+        {
+          "x": 374,
+          "y": 82,
+          "h": 0.7638,
+          "m": 0.3232,
+          "t": 0.3698,
+          "biome": "taiga"
+        },
+        {
+          "x": 336,
+          "y": 84,
+          "h": 0.4617,
+          "m": 0.3403,
+          "t": 0.4867,
+          "biome": "meadow"
+        },
+        {
+          "x": 348,
+          "y": 84,
+          "h": 0.585,
+          "m": 0.3344,
+          "t": 0.4391,
+          "biome": "meadow"
+        },
+        {
+          "x": 360,
+          "y": 84,
+          "h": 0.738,
+          "m": 0.3289,
+          "t": 0.3803,
+          "biome": "taiga"
+        },
+        {
+          "x": 372,
+          "y": 84,
+          "h": 0.7957,
+          "m": 0.3238,
+          "t": 0.3577,
+          "biome": "rock"
+        },
+        {
+          "x": 334,
+          "y": 86,
+          "h": 0.4647,
+          "m": 0.341,
+          "t": 0.4856,
+          "biome": "meadow"
+        },
+        {
+          "x": 346,
+          "y": 86,
+          "h": 0.5829,
+          "m": 0.3351,
+          "t": 0.44,
+          "biome": "meadow"
+        },
+        {
+          "x": 358,
+          "y": 86,
+          "h": 0.7449,
+          "m": 0.3296,
+          "t": 0.3778,
+          "biome": "taiga"
+        },
+        {
+          "x": 370,
+          "y": 86,
+          "h": 0.8372,
+          "m": 0.3243,
+          "t": 0.342,
+          "biome": "rock"
+        },
+        {
+          "x": 332,
+          "y": 88,
+          "h": 0.4711,
+          "m": 0.3417,
+          "t": 0.4832,
+          "biome": "meadow"
+        },
+        {
+          "x": 344,
+          "y": 88,
+          "h": 0.582,
+          "m": 0.3358,
+          "t": 0.4404,
+          "biome": "meadow"
+        },
+        {
+          "x": 356,
+          "y": 88,
+          "h": 0.7341,
+          "m": 0.3302,
+          "t": 0.3819,
+          "biome": "taiga"
+        },
+        {
+          "x": 368,
+          "y": 88,
+          "h": 0.8333,
+          "m": 0.3249,
+          "t": 0.3436,
+          "biome": "rock"
+        },
+        {
+          "x": 380,
+          "y": 88,
+          "h": 0.7708,
+          "m": 0.3199,
+          "t": 0.3666,
+          "biome": "taiga"
+        },
+        {
+          "x": 342,
+          "y": 90,
+          "h": 0.5826,
+          "m": 0.3365,
+          "t": 0.4402,
+          "biome": "meadow"
+        },
+        {
+          "x": 354,
+          "y": 90,
+          "h": 0.7158,
+          "m": 0.3309,
+          "t": 0.3889,
+          "biome": "taiga"
+        },
+        {
+          "x": 366,
+          "y": 90,
+          "h": 0.7899,
+          "m": 0.3255,
+          "t": 0.3601,
+          "biome": "taiga"
+        },
+        {
+          "x": 378,
+          "y": 90,
+          "h": 0.7577,
+          "m": 0.3205,
+          "t": 0.3717,
+          "biome": "taiga"
+        },
+        {
+          "x": 340,
+          "y": 92,
+          "h": 0.5847,
+          "m": 0.3373,
+          "t": 0.4395,
+          "biome": "meadow"
+        },
+        {
+          "x": 352,
+          "y": 92,
+          "h": 0.7015,
+          "m": 0.3315,
+          "t": 0.3944,
+          "biome": "taiga"
+        },
+        {
+          "x": 364,
+          "y": 92,
+          "h": 0.7463,
+          "m": 0.3261,
+          "t": 0.3767,
+          "biome": "taiga"
+        },
+        {
+          "x": 376,
+          "y": 92,
+          "h": 0.7362,
+          "m": 0.321,
+          "t": 0.3799,
+          "biome": "taiga"
+        },
+        {
+          "x": 338,
+          "y": 94,
+          "h": 0.5884,
+          "m": 0.338,
+          "t": 0.4381,
+          "biome": "meadow"
+        },
+        {
+          "x": 350,
+          "y": 94,
+          "h": 0.6911,
+          "m": 0.3322,
+          "t": 0.3984,
+          "biome": "taiga"
+        },
+        {
+          "x": 362,
+          "y": 94,
+          "h": 0.7075,
+          "m": 0.3267,
+          "t": 0.3915,
+          "biome": "taiga"
+        },
+        {
+          "x": 374,
+          "y": 94,
+          "h": 0.6982,
+          "m": 0.3216,
+          "t": 0.3944,
+          "biome": "taiga"
+        },
+        {
+          "x": 336,
+          "y": 96,
+          "h": 0.594,
+          "m": 0.3388,
+          "t": 0.4361,
+          "biome": "meadow"
+        },
+        {
+          "x": 348,
+          "y": 96,
+          "h": 0.6849,
+          "m": 0.3329,
+          "t": 0.4009,
+          "biome": "meadow"
+        },
+        {
+          "x": 360,
+          "y": 96,
+          "h": 0.6746,
+          "m": 0.3274,
+          "t": 0.4041,
+          "biome": "meadow"
+        },
+        {
+          "x": 372,
+          "y": 96,
+          "h": 0.6631,
+          "m": 0.3221,
+          "t": 0.4078,
+          "biome": "meadow"
+        },
+        {
+          "x": 334,
+          "y": 98,
+          "h": 0.6019,
+          "m": 0.3395,
+          "t": 0.4331,
+          "biome": "meadow"
+        },
+        {
+          "x": 346,
+          "y": 98,
+          "h": 0.6831,
+          "m": 0.3336,
+          "t": 0.4016,
+          "biome": "meadow"
+        },
+        {
+          "x": 358,
+          "y": 98,
+          "h": 0.6474,
+          "m": 0.328,
+          "t": 0.4145,
+          "biome": "meadow"
+        },
+        {
+          "x": 370,
+          "y": 98,
+          "h": 0.6319,
+          "m": 0.3227,
+          "t": 0.4197,
+          "biome": "meadow"
+        },
+        {
+          "x": 332,
+          "y": 100,
+          "h": 0.6124,
+          "m": 0.3403,
+          "t": 0.4292,
+          "biome": "meadow"
+        },
+        {
+          "x": 344,
+          "y": 100,
+          "h": 0.6861,
+          "m": 0.3344,
+          "t": 0.4005,
+          "biome": "meadow"
+        },
+        {
+          "x": 356,
+          "y": 100,
+          "h": 0.6251,
+          "m": 0.3287,
+          "t": 0.4231,
+          "biome": "meadow"
+        },
+        {
+          "x": 368,
+          "y": 100,
+          "h": 0.6053,
+          "m": 0.3233,
+          "t": 0.4299,
+          "biome": "meadow"
+        },
+        {
+          "x": 380,
+          "y": 100,
+          "h": 0.6014,
+          "m": 0.3183,
+          "t": 0.4307,
+          "biome": "meadow"
+        },
+        {
+          "x": 342,
+          "y": 102,
+          "h": 0.688,
+          "m": 0.3351,
+          "t": 0.3999,
+          "biome": "taiga"
+        },
+        {
+          "x": 354,
+          "y": 102,
+          "h": 0.607,
+          "m": 0.3294,
+          "t": 0.43,
+          "biome": "meadow"
+        },
+        {
+          "x": 366,
+          "y": 102,
+          "h": 0.5828,
+          "m": 0.3239,
+          "t": 0.4385,
+          "biome": "meadow"
+        },
+        {
+          "x": 378,
+          "y": 102,
+          "h": 0.5761,
+          "m": 0.3189,
+          "t": 0.4404,
+          "biome": "meadow"
+        },
+        {
+          "x": 340,
+          "y": 104,
+          "h": 0.682,
+          "m": 0.3359,
+          "t": 0.4022,
+          "biome": "meadow"
+        },
+        {
+          "x": 352,
+          "y": 104,
+          "h": 0.593,
+          "m": 0.3301,
+          "t": 0.4353,
+          "biome": "meadow"
+        },
+        {
+          "x": 364,
+          "y": 104,
+          "h": 0.5638,
+          "m": 0.3246,
+          "t": 0.4458,
+          "biome": "meadow"
+        },
+        {
+          "x": 376,
+          "y": 104,
+          "h": 0.5538,
+          "m": 0.3194,
+          "t": 0.4489,
+          "biome": "meadow"
+        },
+        {
+          "x": 338,
+          "y": 106,
+          "h": 0.6805,
+          "m": 0.3366,
+          "t": 0.4028,
+          "biome": "meadow"
+        },
+        {
+          "x": 350,
+          "y": 106,
+          "h": 0.5833,
+          "m": 0.3308,
+          "t": 0.4391,
+          "biome": "meadow"
+        },
+        {
+          "x": 362,
+          "y": 106,
+          "h": 0.548,
+          "m": 0.3252,
+          "t": 0.4518,
+          "biome": "meadow"
+        },
+        {
+          "x": 374,
+          "y": 106,
+          "h": 0.5349,
+          "m": 0.32,
+          "t": 0.4562,
+          "biome": "meadow"
+        },
+        {
+          "x": 336,
+          "y": 108,
+          "h": 0.6833,
+          "m": 0.3374,
+          "t": 0.4018,
+          "biome": "meadow"
+        },
+        {
+          "x": 348,
+          "y": 108,
+          "h": 0.578,
+          "m": 0.3315,
+          "t": 0.4412,
+          "biome": "meadow"
+        },
+        {
+          "x": 360,
+          "y": 108,
+          "h": 0.5351,
+          "m": 0.3259,
+          "t": 0.4568,
+          "biome": "meadow"
+        },
+        {
+          "x": 372,
+          "y": 108,
+          "h": 0.5178,
+          "m": 0.3206,
+          "t": 0.4627,
+          "biome": "meadow"
+        },
+        {
+          "x": 334,
+          "y": 110,
+          "h": 0.6647,
+          "m": 0.3382,
+          "t": 0.409,
+          "biome": "meadow"
+        },
+        {
+          "x": 346,
+          "y": 110,
+          "h": 0.5774,
+          "m": 0.3323,
+          "t": 0.4415,
+          "biome": "meadow"
+        },
+        {
+          "x": 358,
+          "y": 110,
+          "h": 0.5249,
+          "m": 0.3266,
+          "t": 0.4607,
+          "biome": "meadow"
+        },
+        {
+          "x": 370,
+          "y": 110,
+          "h": 0.499,
+          "m": 0.3212,
+          "t": 0.4699,
+          "biome": "meadow"
+        },
+        {
+          "x": 332,
+          "y": 112,
+          "h": 0.6486,
+          "m": 0.339,
+          "t": 0.4152,
+          "biome": "meadow"
+        },
+        {
+          "x": 344,
+          "y": 112,
+          "h": 0.5813,
+          "m": 0.333,
+          "t": 0.4401,
+          "biome": "meadow"
+        },
+        {
+          "x": 356,
+          "y": 112,
+          "h": 0.5162,
+          "m": 0.3273,
+          "t": 0.4641,
+          "biome": "meadow"
+        },
+        {
+          "x": 368,
+          "y": 112,
+          "h": 0.4817,
+          "m": 0.3219,
+          "t": 0.4765,
+          "biome": "meadow"
+        },
+        {
+          "x": 380,
+          "y": 112,
+          "h": 0.474,
+          "m": 0.3168,
+          "t": 0.4788,
+          "biome": "meadow"
+        }
+      ],
+      "centerReading": {
+        "h": 0.7340709633270153,
+        "m": 0.3302045815918264,
+        "t": 0.38194393496954515,
+        "biome": "taiga",
+        "sea": 0.3277,
+        "blend": 1,
+        "legacy": false,
+        "river": 0,
+        "lake": 0,
+        "relief": 0.8881716370316028,
+        "rare": null,
+        "generatorVersion": 2
+      }
+    },
+    "fingerprintAfter": {
+      "seed": 204,
+      "anchor": {
+        "x": 356,
+        "y": 88
+      },
+      "fieldHash": "20fe9530",
+      "chunkHash": "3687b91d",
+      "chunkCoord": {
+        "cx": 11,
+        "cy": 2
+      },
+      "biomes": [
+        [
+          "meadow",
+          483
+        ],
+        [
+          "taiga",
+          125
+        ],
+        [
+          "rock",
+          16
+        ],
+        [
+          "beach",
+          1
+        ]
+      ],
+      "samples": [
+        {
+          "x": 332,
+          "y": 64,
+          "h": 0.3424,
+          "m": 0.3449,
+          "t": 0.5327,
+          "biome": "beach"
+        },
+        {
+          "x": 344,
+          "y": 64,
+          "h": 0.4131,
+          "m": 0.3391,
+          "t": 0.5052,
+          "biome": "meadow"
+        },
+        {
+          "x": 356,
+          "y": 64,
+          "h": 0.5558,
+          "m": 0.3336,
+          "t": 0.4504,
+          "biome": "meadow"
+        },
+        {
+          "x": 368,
+          "y": 64,
+          "h": 0.6196,
+          "m": 0.3285,
+          "t": 0.4255,
+          "biome": "meadow"
+        },
+        {
+          "x": 380,
+          "y": 64,
+          "h": 0.6513,
+          "m": 0.3237,
+          "t": 0.4128,
+          "biome": "meadow"
+        },
+        {
+          "x": 342,
+          "y": 66,
+          "h": 0.3956,
+          "m": 0.3398,
+          "t": 0.5119,
+          "biome": "meadow"
+        },
+        {
+          "x": 354,
+          "y": 66,
+          "h": 0.5392,
+          "m": 0.3342,
+          "t": 0.4567,
+          "biome": "meadow"
+        },
+        {
+          "x": 366,
+          "y": 66,
+          "h": 0.6169,
+          "m": 0.329,
+          "t": 0.4265,
+          "biome": "meadow"
+        },
+        {
+          "x": 378,
+          "y": 66,
+          "h": 0.6461,
+          "m": 0.3241,
+          "t": 0.4148,
+          "biome": "meadow"
+        },
+        {
+          "x": 340,
+          "y": 68,
+          "h": 0.3838,
+          "m": 0.3405,
+          "t": 0.5165,
+          "biome": "meadow"
+        },
+        {
+          "x": 352,
+          "y": 68,
+          "h": 0.5252,
+          "m": 0.3348,
+          "t": 0.4621,
+          "biome": "meadow"
+        },
+        {
+          "x": 364,
+          "y": 68,
+          "h": 0.6187,
+          "m": 0.3295,
+          "t": 0.4259,
+          "biome": "meadow"
+        },
+        {
+          "x": 376,
+          "y": 68,
+          "h": 0.6429,
+          "m": 0.3246,
+          "t": 0.416,
+          "biome": "meadow"
+        },
+        {
+          "x": 338,
+          "y": 70,
+          "h": 0.3759,
+          "m": 0.3411,
+          "t": 0.5195,
+          "biome": "meadow"
+        },
+        {
+          "x": 350,
+          "y": 70,
+          "h": 0.5101,
+          "m": 0.3355,
+          "t": 0.4679,
+          "biome": "meadow"
+        },
+        {
+          "x": 362,
+          "y": 70,
+          "h": 0.6182,
+          "m": 0.3301,
+          "t": 0.4262,
+          "biome": "meadow"
+        },
+        {
+          "x": 374,
+          "y": 70,
+          "h": 0.6427,
+          "m": 0.325,
+          "t": 0.4162,
+          "biome": "meadow"
+        },
+        {
+          "x": 336,
+          "y": 72,
+          "h": 0.3708,
+          "m": 0.3418,
+          "t": 0.5215,
+          "biome": "meadow"
+        },
+        {
+          "x": 348,
+          "y": 72,
+          "h": 0.495,
+          "m": 0.3361,
+          "t": 0.4737,
+          "biome": "meadow"
+        },
+        {
+          "x": 360,
+          "y": 72,
+          "h": 0.6124,
+          "m": 0.3307,
+          "t": 0.4284,
+          "biome": "meadow"
+        },
+        {
+          "x": 372,
+          "y": 72,
+          "h": 0.6462,
+          "m": 0.3256,
+          "t": 0.4149,
+          "biome": "meadow"
+        },
+        {
+          "x": 334,
+          "y": 74,
+          "h": 0.3678,
+          "m": 0.3426,
+          "t": 0.5227,
+          "biome": "meadow"
+        },
+        {
+          "x": 346,
+          "y": 74,
+          "h": 0.4819,
+          "m": 0.3368,
+          "t": 0.4787,
+          "biome": "meadow"
+        },
+        {
+          "x": 358,
+          "y": 74,
+          "h": 0.6068,
+          "m": 0.3312,
+          "t": 0.4306,
+          "biome": "meadow"
+        },
+        {
+          "x": 370,
+          "y": 74,
+          "h": 0.6545,
+          "m": 0.3261,
+          "t": 0.4118,
+          "biome": "meadow"
+        },
+        {
+          "x": 332,
+          "y": 76,
+          "h": 0.3665,
+          "m": 0.3433,
+          "t": 0.5232,
+          "biome": "meadow"
+        },
+        {
+          "x": 344,
+          "y": 76,
+          "h": 0.4721,
+          "m": 0.3374,
+          "t": 0.4825,
+          "biome": "meadow"
+        },
+        {
+          "x": 356,
+          "y": 76,
+          "h": 0.6015,
+          "m": 0.3319,
+          "t": 0.4327,
+          "biome": "meadow"
+        },
+        {
+          "x": 368,
+          "y": 76,
+          "h": 0.668,
+          "m": 0.3266,
+          "t": 0.4067,
+          "biome": "meadow"
+        },
+        {
+          "x": 380,
+          "y": 76,
+          "h": 0.7163,
+          "m": 0.3217,
+          "t": 0.3877,
+          "biome": "taiga"
+        },
+        {
+          "x": 342,
+          "y": 78,
+          "h": 0.4661,
+          "m": 0.3381,
+          "t": 0.4848,
+          "biome": "meadow"
+        },
+        {
+          "x": 354,
+          "y": 78,
+          "h": 0.5966,
+          "m": 0.3325,
+          "t": 0.4346,
+          "biome": "meadow"
+        },
+        {
+          "x": 366,
+          "y": 78,
+          "h": 0.6867,
+          "m": 0.3272,
+          "t": 0.3996,
+          "biome": "taiga"
+        },
+        {
+          "x": 378,
+          "y": 78,
+          "h": 0.7252,
+          "m": 0.3222,
+          "t": 0.3844,
+          "biome": "taiga"
+        },
+        {
+          "x": 340,
+          "y": 80,
+          "h": 0.4629,
+          "m": 0.3388,
+          "t": 0.4861,
+          "biome": "meadow"
+        },
+        {
+          "x": 352,
+          "y": 80,
+          "h": 0.5921,
+          "m": 0.3331,
+          "t": 0.4363,
+          "biome": "meadow"
+        },
+        {
+          "x": 364,
+          "y": 80,
+          "h": 0.7118,
+          "m": 0.3277,
+          "t": 0.3902,
+          "biome": "taiga"
+        },
+        {
+          "x": 376,
+          "y": 80,
+          "h": 0.7406,
+          "m": 0.3227,
+          "t": 0.3786,
+          "biome": "taiga"
+        },
+        {
+          "x": 338,
+          "y": 82,
+          "h": 0.4613,
+          "m": 0.3395,
+          "t": 0.4867,
+          "biome": "meadow"
+        },
+        {
+          "x": 350,
+          "y": 82,
+          "h": 0.5882,
+          "m": 0.3338,
+          "t": 0.4379,
+          "biome": "meadow"
+        },
+        {
+          "x": 362,
+          "y": 82,
+          "h": 0.7303,
+          "m": 0.3283,
+          "t": 0.3832,
+          "biome": "taiga"
+        },
+        {
+          "x": 374,
+          "y": 82,
+          "h": 0.7638,
+          "m": 0.3232,
+          "t": 0.3698,
+          "biome": "taiga"
+        },
+        {
+          "x": 336,
+          "y": 84,
+          "h": 0.4617,
+          "m": 0.3403,
+          "t": 0.4867,
+          "biome": "meadow"
+        },
+        {
+          "x": 348,
+          "y": 84,
+          "h": 0.585,
+          "m": 0.3344,
+          "t": 0.4391,
+          "biome": "meadow"
+        },
+        {
+          "x": 360,
+          "y": 84,
+          "h": 0.738,
+          "m": 0.3289,
+          "t": 0.3803,
+          "biome": "taiga"
+        },
+        {
+          "x": 372,
+          "y": 84,
+          "h": 0.7957,
+          "m": 0.3238,
+          "t": 0.3577,
+          "biome": "rock"
+        },
+        {
+          "x": 334,
+          "y": 86,
+          "h": 0.4647,
+          "m": 0.341,
+          "t": 0.4856,
+          "biome": "meadow"
+        },
+        {
+          "x": 346,
+          "y": 86,
+          "h": 0.5829,
+          "m": 0.3351,
+          "t": 0.44,
+          "biome": "meadow"
+        },
+        {
+          "x": 358,
+          "y": 86,
+          "h": 0.7449,
+          "m": 0.3296,
+          "t": 0.3778,
+          "biome": "taiga"
+        },
+        {
+          "x": 370,
+          "y": 86,
+          "h": 0.8372,
+          "m": 0.3243,
+          "t": 0.342,
+          "biome": "rock"
+        },
+        {
+          "x": 332,
+          "y": 88,
+          "h": 0.4711,
+          "m": 0.3417,
+          "t": 0.4832,
+          "biome": "meadow"
+        },
+        {
+          "x": 344,
+          "y": 88,
+          "h": 0.582,
+          "m": 0.3358,
+          "t": 0.4404,
+          "biome": "meadow"
+        },
+        {
+          "x": 356,
+          "y": 88,
+          "h": 0.7341,
+          "m": 0.3302,
+          "t": 0.3819,
+          "biome": "taiga"
+        },
+        {
+          "x": 368,
+          "y": 88,
+          "h": 0.8333,
+          "m": 0.3249,
+          "t": 0.3436,
+          "biome": "rock"
+        },
+        {
+          "x": 380,
+          "y": 88,
+          "h": 0.7708,
+          "m": 0.3199,
+          "t": 0.3666,
+          "biome": "taiga"
+        },
+        {
+          "x": 342,
+          "y": 90,
+          "h": 0.5826,
+          "m": 0.3365,
+          "t": 0.4402,
+          "biome": "meadow"
+        },
+        {
+          "x": 354,
+          "y": 90,
+          "h": 0.7158,
+          "m": 0.3309,
+          "t": 0.3889,
+          "biome": "taiga"
+        },
+        {
+          "x": 366,
+          "y": 90,
+          "h": 0.7899,
+          "m": 0.3255,
+          "t": 0.3601,
+          "biome": "taiga"
+        },
+        {
+          "x": 378,
+          "y": 90,
+          "h": 0.7577,
+          "m": 0.3205,
+          "t": 0.3717,
+          "biome": "taiga"
+        },
+        {
+          "x": 340,
+          "y": 92,
+          "h": 0.5847,
+          "m": 0.3373,
+          "t": 0.4395,
+          "biome": "meadow"
+        },
+        {
+          "x": 352,
+          "y": 92,
+          "h": 0.7015,
+          "m": 0.3315,
+          "t": 0.3944,
+          "biome": "taiga"
+        },
+        {
+          "x": 364,
+          "y": 92,
+          "h": 0.7463,
+          "m": 0.3261,
+          "t": 0.3767,
+          "biome": "taiga"
+        },
+        {
+          "x": 376,
+          "y": 92,
+          "h": 0.7362,
+          "m": 0.321,
+          "t": 0.3799,
+          "biome": "taiga"
+        },
+        {
+          "x": 338,
+          "y": 94,
+          "h": 0.5884,
+          "m": 0.338,
+          "t": 0.4381,
+          "biome": "meadow"
+        },
+        {
+          "x": 350,
+          "y": 94,
+          "h": 0.6911,
+          "m": 0.3322,
+          "t": 0.3984,
+          "biome": "taiga"
+        },
+        {
+          "x": 362,
+          "y": 94,
+          "h": 0.7075,
+          "m": 0.3267,
+          "t": 0.3915,
+          "biome": "taiga"
+        },
+        {
+          "x": 374,
+          "y": 94,
+          "h": 0.6982,
+          "m": 0.3216,
+          "t": 0.3944,
+          "biome": "taiga"
+        },
+        {
+          "x": 336,
+          "y": 96,
+          "h": 0.594,
+          "m": 0.3388,
+          "t": 0.4361,
+          "biome": "meadow"
+        },
+        {
+          "x": 348,
+          "y": 96,
+          "h": 0.6849,
+          "m": 0.3329,
+          "t": 0.4009,
+          "biome": "meadow"
+        },
+        {
+          "x": 360,
+          "y": 96,
+          "h": 0.6746,
+          "m": 0.3274,
+          "t": 0.4041,
+          "biome": "meadow"
+        },
+        {
+          "x": 372,
+          "y": 96,
+          "h": 0.6631,
+          "m": 0.3221,
+          "t": 0.4078,
+          "biome": "meadow"
+        },
+        {
+          "x": 334,
+          "y": 98,
+          "h": 0.6019,
+          "m": 0.3395,
+          "t": 0.4331,
+          "biome": "meadow"
+        },
+        {
+          "x": 346,
+          "y": 98,
+          "h": 0.6831,
+          "m": 0.3336,
+          "t": 0.4016,
+          "biome": "meadow"
+        },
+        {
+          "x": 358,
+          "y": 98,
+          "h": 0.6474,
+          "m": 0.328,
+          "t": 0.4145,
+          "biome": "meadow"
+        },
+        {
+          "x": 370,
+          "y": 98,
+          "h": 0.6319,
+          "m": 0.3227,
+          "t": 0.4197,
+          "biome": "meadow"
+        },
+        {
+          "x": 332,
+          "y": 100,
+          "h": 0.6124,
+          "m": 0.3403,
+          "t": 0.4292,
+          "biome": "meadow"
+        },
+        {
+          "x": 344,
+          "y": 100,
+          "h": 0.6861,
+          "m": 0.3344,
+          "t": 0.4005,
+          "biome": "meadow"
+        },
+        {
+          "x": 356,
+          "y": 100,
+          "h": 0.6251,
+          "m": 0.3287,
+          "t": 0.4231,
+          "biome": "meadow"
+        },
+        {
+          "x": 368,
+          "y": 100,
+          "h": 0.6053,
+          "m": 0.3233,
+          "t": 0.4299,
+          "biome": "meadow"
+        },
+        {
+          "x": 380,
+          "y": 100,
+          "h": 0.6014,
+          "m": 0.3183,
+          "t": 0.4307,
+          "biome": "meadow"
+        },
+        {
+          "x": 342,
+          "y": 102,
+          "h": 0.688,
+          "m": 0.3351,
+          "t": 0.3999,
+          "biome": "taiga"
+        },
+        {
+          "x": 354,
+          "y": 102,
+          "h": 0.607,
+          "m": 0.3294,
+          "t": 0.43,
+          "biome": "meadow"
+        },
+        {
+          "x": 366,
+          "y": 102,
+          "h": 0.5828,
+          "m": 0.3239,
+          "t": 0.4385,
+          "biome": "meadow"
+        },
+        {
+          "x": 378,
+          "y": 102,
+          "h": 0.5761,
+          "m": 0.3189,
+          "t": 0.4404,
+          "biome": "meadow"
+        },
+        {
+          "x": 340,
+          "y": 104,
+          "h": 0.682,
+          "m": 0.3359,
+          "t": 0.4022,
+          "biome": "meadow"
+        },
+        {
+          "x": 352,
+          "y": 104,
+          "h": 0.593,
+          "m": 0.3301,
+          "t": 0.4353,
+          "biome": "meadow"
+        },
+        {
+          "x": 364,
+          "y": 104,
+          "h": 0.5638,
+          "m": 0.3246,
+          "t": 0.4458,
+          "biome": "meadow"
+        },
+        {
+          "x": 376,
+          "y": 104,
+          "h": 0.5538,
+          "m": 0.3194,
+          "t": 0.4489,
+          "biome": "meadow"
+        },
+        {
+          "x": 338,
+          "y": 106,
+          "h": 0.6805,
+          "m": 0.3366,
+          "t": 0.4028,
+          "biome": "meadow"
+        },
+        {
+          "x": 350,
+          "y": 106,
+          "h": 0.5833,
+          "m": 0.3308,
+          "t": 0.4391,
+          "biome": "meadow"
+        },
+        {
+          "x": 362,
+          "y": 106,
+          "h": 0.548,
+          "m": 0.3252,
+          "t": 0.4518,
+          "biome": "meadow"
+        },
+        {
+          "x": 374,
+          "y": 106,
+          "h": 0.5349,
+          "m": 0.32,
+          "t": 0.4562,
+          "biome": "meadow"
+        },
+        {
+          "x": 336,
+          "y": 108,
+          "h": 0.6833,
+          "m": 0.3374,
+          "t": 0.4018,
+          "biome": "meadow"
+        },
+        {
+          "x": 348,
+          "y": 108,
+          "h": 0.578,
+          "m": 0.3315,
+          "t": 0.4412,
+          "biome": "meadow"
+        },
+        {
+          "x": 360,
+          "y": 108,
+          "h": 0.5351,
+          "m": 0.3259,
+          "t": 0.4568,
+          "biome": "meadow"
+        },
+        {
+          "x": 372,
+          "y": 108,
+          "h": 0.5178,
+          "m": 0.3206,
+          "t": 0.4627,
+          "biome": "meadow"
+        },
+        {
+          "x": 334,
+          "y": 110,
+          "h": 0.6647,
+          "m": 0.3382,
+          "t": 0.409,
+          "biome": "meadow"
+        },
+        {
+          "x": 346,
+          "y": 110,
+          "h": 0.5774,
+          "m": 0.3323,
+          "t": 0.4415,
+          "biome": "meadow"
+        },
+        {
+          "x": 358,
+          "y": 110,
+          "h": 0.5249,
+          "m": 0.3266,
+          "t": 0.4607,
+          "biome": "meadow"
+        },
+        {
+          "x": 370,
+          "y": 110,
+          "h": 0.499,
+          "m": 0.3212,
+          "t": 0.4699,
+          "biome": "meadow"
+        },
+        {
+          "x": 332,
+          "y": 112,
+          "h": 0.6486,
+          "m": 0.339,
+          "t": 0.4152,
+          "biome": "meadow"
+        },
+        {
+          "x": 344,
+          "y": 112,
+          "h": 0.5813,
+          "m": 0.333,
+          "t": 0.4401,
+          "biome": "meadow"
+        },
+        {
+          "x": 356,
+          "y": 112,
+          "h": 0.5162,
+          "m": 0.3273,
+          "t": 0.4641,
+          "biome": "meadow"
+        },
+        {
+          "x": 368,
+          "y": 112,
+          "h": 0.4817,
+          "m": 0.3219,
+          "t": 0.4765,
+          "biome": "meadow"
+        },
+        {
+          "x": 380,
+          "y": 112,
+          "h": 0.474,
+          "m": 0.3168,
+          "t": 0.4788,
+          "biome": "meadow"
+        }
+      ],
+      "centerReading": {
+        "h": 0.7340709633270153,
+        "m": 0.3302045815918264,
+        "t": 0.38194393496954515,
+        "biome": "taiga",
+        "sea": 0.3277,
+        "blend": 1,
+        "legacy": false,
+        "river": 0,
+        "lake": 0,
+        "relief": 0.8881716370316028,
+        "rare": null,
+        "generatorVersion": 2
+      }
+    },
+    "fieldHashMatch": true,
+    "chunkHashMatch": true,
+    "settled": {
+      "visible": 5,
+      "total": 5,
+      "pending": 0,
+      "fogPending": 0
+    }
+  },
+  "differentSeed": {
+    "seed": 205,
+    "center": {
+      "x": 360.108843537415,
+      "y": 88.00778155706729
+    },
+    "fingerprint": {
+      "seed": 205,
+      "anchor": {
+        "x": 356,
+        "y": 88
+      },
+      "fieldHash": "e9f4dca7",
+      "chunkHash": "c06fa725",
+      "chunkCoord": {
+        "cx": 11,
+        "cy": 2
+      },
+      "biomes": [
+        [
+          "snow",
+          349
+        ],
+        [
+          "rock",
+          276
+        ]
+      ],
+      "samples": [
+        {
+          "x": 332,
+          "y": 64,
+          "h": 0.8771,
+          "m": 0.5606,
+          "t": 0.3736,
+          "biome": "rock"
+        },
+        {
+          "x": 344,
+          "y": 64,
+          "h": 0.9666,
+          "m": 0.5577,
+          "t": 0.3399,
+          "biome": "snow"
+        },
+        {
+          "x": 356,
+          "y": 64,
+          "h": 0.9666,
+          "m": 0.5548,
+          "t": 0.3403,
+          "biome": "snow"
+        },
+        {
+          "x": 368,
+          "y": 64,
+          "h": 0.9181,
+          "m": 0.552,
+          "t": 0.3591,
+          "biome": "rock"
+        },
+        {
+          "x": 380,
+          "y": 64,
+          "h": 0.8576,
+          "m": 0.5492,
+          "t": 0.3824,
+          "biome": "rock"
+        },
+        {
+          "x": 342,
+          "y": 66,
+          "h": 0.9531,
+          "m": 0.5584,
+          "t": 0.345,
+          "biome": "snow"
+        },
+        {
+          "x": 354,
+          "y": 66,
+          "h": 0.9666,
+          "m": 0.5555,
+          "t": 0.3403,
+          "biome": "snow"
+        },
+        {
+          "x": 366,
+          "y": 66,
+          "h": 0.9377,
+          "m": 0.5526,
+          "t": 0.3516,
+          "biome": "snow"
+        },
+        {
+          "x": 378,
+          "y": 66,
+          "h": 0.8751,
+          "m": 0.5498,
+          "t": 0.3758,
+          "biome": "rock"
+        },
+        {
+          "x": 340,
+          "y": 68,
+          "h": 0.933,
+          "m": 0.559,
+          "t": 0.3527,
+          "biome": "snow"
+        },
+        {
+          "x": 352,
+          "y": 68,
+          "h": 0.9666,
+          "m": 0.5561,
+          "t": 0.3403,
+          "biome": "snow"
+        },
+        {
+          "x": 364,
+          "y": 68,
+          "h": 0.9568,
+          "m": 0.5533,
+          "t": 0.3444,
+          "biome": "snow"
+        },
+        {
+          "x": 376,
+          "y": 68,
+          "h": 0.891,
+          "m": 0.5504,
+          "t": 0.3697,
+          "biome": "rock"
+        },
+        {
+          "x": 338,
+          "y": 70,
+          "h": 0.9118,
+          "m": 0.5597,
+          "t": 0.3607,
+          "biome": "rock"
+        },
+        {
+          "x": 350,
+          "y": 70,
+          "h": 0.9666,
+          "m": 0.5568,
+          "t": 0.3403,
+          "biome": "snow"
+        },
+        {
+          "x": 362,
+          "y": 70,
+          "h": 0.9666,
+          "m": 0.5539,
+          "t": 0.3406,
+          "biome": "snow"
+        },
+        {
+          "x": 374,
+          "y": 70,
+          "h": 0.906,
+          "m": 0.5511,
+          "t": 0.3641,
+          "biome": "rock"
+        },
+        {
+          "x": 336,
+          "y": 72,
+          "h": 0.8909,
+          "m": 0.5604,
+          "t": 0.3687,
+          "biome": "rock"
+        },
+        {
+          "x": 348,
+          "y": 72,
+          "h": 0.9666,
+          "m": 0.5575,
+          "t": 0.3403,
+          "biome": "snow"
+        },
+        {
+          "x": 360,
+          "y": 72,
+          "h": 0.9666,
+          "m": 0.5546,
+          "t": 0.3406,
+          "biome": "snow"
+        },
+        {
+          "x": 372,
+          "y": 72,
+          "h": 0.9207,
+          "m": 0.5517,
+          "t": 0.3585,
+          "biome": "rock"
+        },
+        {
+          "x": 334,
+          "y": 74,
+          "h": 0.8714,
+          "m": 0.5611,
+          "t": 0.3761,
+          "biome": "rock"
+        },
+        {
+          "x": 346,
+          "y": 74,
+          "h": 0.9666,
+          "m": 0.5581,
+          "t": 0.3403,
+          "biome": "snow"
+        },
+        {
+          "x": 358,
+          "y": 74,
+          "h": 0.9666,
+          "m": 0.5552,
+          "t": 0.3406,
+          "biome": "snow"
+        },
+        {
+          "x": 370,
+          "y": 74,
+          "h": 0.9357,
+          "m": 0.5524,
+          "t": 0.3528,
+          "biome": "snow"
+        },
+        {
+          "x": 332,
+          "y": 76,
+          "h": 0.854,
+          "m": 0.5618,
+          "t": 0.3827,
+          "biome": "rock"
+        },
+        {
+          "x": 344,
+          "y": 76,
+          "h": 0.9544,
+          "m": 0.5588,
+          "t": 0.3449,
+          "biome": "snow"
+        },
+        {
+          "x": 356,
+          "y": 76,
+          "h": 0.9666,
+          "m": 0.5559,
+          "t": 0.3406,
+          "biome": "snow"
+        },
+        {
+          "x": 368,
+          "y": 76,
+          "h": 0.9509,
+          "m": 0.553,
+          "t": 0.347,
+          "biome": "snow"
+        },
+        {
+          "x": 380,
+          "y": 76,
+          "h": 0.8856,
+          "m": 0.5502,
+          "t": 0.3722,
+          "biome": "rock"
+        },
+        {
+          "x": 342,
+          "y": 78,
+          "h": 0.9328,
+          "m": 0.5595,
+          "t": 0.3531,
+          "biome": "snow"
+        },
+        {
+          "x": 354,
+          "y": 78,
+          "h": 0.9666,
+          "m": 0.5566,
+          "t": 0.3406,
+          "biome": "snow"
+        },
+        {
+          "x": 366,
+          "y": 78,
+          "h": 0.9657,
+          "m": 0.5537,
+          "t": 0.3414,
+          "biome": "snow"
+        },
+        {
+          "x": 378,
+          "y": 78,
+          "h": 0.9087,
+          "m": 0.5508,
+          "t": 0.3634,
+          "biome": "rock"
+        },
+        {
+          "x": 340,
+          "y": 80,
+          "h": 0.9097,
+          "m": 0.5602,
+          "t": 0.3619,
+          "biome": "rock"
+        },
+        {
+          "x": 352,
+          "y": 80,
+          "h": 0.9666,
+          "m": 0.5573,
+          "t": 0.3406,
+          "biome": "snow"
+        },
+        {
+          "x": 364,
+          "y": 80,
+          "h": 0.9666,
+          "m": 0.5543,
+          "t": 0.341,
+          "biome": "snow"
+        },
+        {
+          "x": 376,
+          "y": 80,
+          "h": 0.9302,
+          "m": 0.5515,
+          "t": 0.3552,
+          "biome": "snow"
+        },
+        {
+          "x": 338,
+          "y": 82,
+          "h": 0.8884,
+          "m": 0.5609,
+          "t": 0.37,
+          "biome": "rock"
+        },
+        {
+          "x": 350,
+          "y": 82,
+          "h": 0.9666,
+          "m": 0.5579,
+          "t": 0.3406,
+          "biome": "snow"
+        },
+        {
+          "x": 362,
+          "y": 82,
+          "h": 0.9666,
+          "m": 0.555,
+          "t": 0.341,
+          "biome": "snow"
+        },
+        {
+          "x": 374,
+          "y": 82,
+          "h": 0.9433,
+          "m": 0.5521,
+          "t": 0.3503,
+          "biome": "snow"
+        },
+        {
+          "x": 336,
+          "y": 84,
+          "h": 0.8708,
+          "m": 0.5616,
+          "t": 0.3767,
+          "biome": "rock"
+        },
+        {
+          "x": 348,
+          "y": 84,
+          "h": 0.9666,
+          "m": 0.5586,
+          "t": 0.3406,
+          "biome": "snow"
+        },
+        {
+          "x": 360,
+          "y": 84,
+          "h": 0.9666,
+          "m": 0.5557,
+          "t": 0.341,
+          "biome": "snow"
+        },
+        {
+          "x": 372,
+          "y": 84,
+          "h": 0.9549,
+          "m": 0.5528,
+          "t": 0.3459,
+          "biome": "snow"
+        },
+        {
+          "x": 334,
+          "y": 86,
+          "h": 0.8573,
+          "m": 0.5624,
+          "t": 0.3818,
+          "biome": "rock"
+        },
+        {
+          "x": 346,
+          "y": 86,
+          "h": 0.9629,
+          "m": 0.5594,
+          "t": 0.3421,
+          "biome": "snow"
+        },
+        {
+          "x": 358,
+          "y": 86,
+          "h": 0.9643,
+          "m": 0.5564,
+          "t": 0.3419,
+          "biome": "snow"
+        },
+        {
+          "x": 370,
+          "y": 86,
+          "h": 0.9627,
+          "m": 0.5535,
+          "t": 0.3429,
+          "biome": "snow"
+        },
+        {
+          "x": 332,
+          "y": 88,
+          "h": 0.848,
+          "m": 0.5631,
+          "t": 0.3853,
+          "biome": "rock"
+        },
+        {
+          "x": 344,
+          "y": 88,
+          "h": 0.9486,
+          "m": 0.5601,
+          "t": 0.3475,
+          "biome": "snow"
+        },
+        {
+          "x": 356,
+          "y": 88,
+          "h": 0.9591,
+          "m": 0.5571,
+          "t": 0.3439,
+          "biome": "snow"
+        },
+        {
+          "x": 368,
+          "y": 88,
+          "h": 0.9571,
+          "m": 0.5542,
+          "t": 0.345,
+          "biome": "snow"
+        },
+        {
+          "x": 380,
+          "y": 88,
+          "h": 0.9159,
+          "m": 0.5513,
+          "t": 0.3611,
+          "biome": "rock"
+        },
+        {
+          "x": 342,
+          "y": 90,
+          "h": 0.9347,
+          "m": 0.5608,
+          "t": 0.3528,
+          "biome": "snow"
+        },
+        {
+          "x": 354,
+          "y": 90,
+          "h": 0.9549,
+          "m": 0.5578,
+          "t": 0.3455,
+          "biome": "snow"
+        },
+        {
+          "x": 366,
+          "y": 90,
+          "h": 0.953,
+          "m": 0.5548,
+          "t": 0.3466,
+          "biome": "snow"
+        },
+        {
+          "x": 378,
+          "y": 90,
+          "h": 0.9342,
+          "m": 0.5519,
+          "t": 0.3541,
+          "biome": "snow"
+        },
+        {
+          "x": 340,
+          "y": 92,
+          "h": 0.9227,
+          "m": 0.5615,
+          "t": 0.3573,
+          "biome": "rock"
+        },
+        {
+          "x": 352,
+          "y": 92,
+          "h": 0.9521,
+          "m": 0.5585,
+          "t": 0.3465,
+          "biome": "snow"
+        },
+        {
+          "x": 364,
+          "y": 92,
+          "h": 0.9481,
+          "m": 0.5555,
+          "t": 0.3484,
+          "biome": "snow"
+        },
+        {
+          "x": 376,
+          "y": 92,
+          "h": 0.9498,
+          "m": 0.5526,
+          "t": 0.3482,
+          "biome": "snow"
+        },
+        {
+          "x": 338,
+          "y": 94,
+          "h": 0.9139,
+          "m": 0.5623,
+          "t": 0.3607,
+          "biome": "rock"
+        },
+        {
+          "x": 350,
+          "y": 94,
+          "h": 0.951,
+          "m": 0.5592,
+          "t": 0.3469,
+          "biome": "snow"
+        },
+        {
+          "x": 362,
+          "y": 94,
+          "h": 0.9396,
+          "m": 0.5562,
+          "t": 0.3517,
+          "biome": "snow"
+        },
+        {
+          "x": 374,
+          "y": 94,
+          "h": 0.9449,
+          "m": 0.5533,
+          "t": 0.35,
+          "biome": "snow"
+        },
+        {
+          "x": 336,
+          "y": 96,
+          "h": 0.9086,
+          "m": 0.563,
+          "t": 0.3627,
+          "biome": "rock"
+        },
+        {
+          "x": 348,
+          "y": 96,
+          "h": 0.9516,
+          "m": 0.56,
+          "t": 0.3467,
+          "biome": "snow"
+        },
+        {
+          "x": 360,
+          "y": 96,
+          "h": 0.9319,
+          "m": 0.557,
+          "t": 0.3546,
+          "biome": "snow"
+        },
+        {
+          "x": 372,
+          "y": 96,
+          "h": 0.935,
+          "m": 0.554,
+          "t": 0.3538,
+          "biome": "snow"
+        },
+        {
+          "x": 334,
+          "y": 98,
+          "h": 0.9067,
+          "m": 0.5638,
+          "t": 0.3634,
+          "biome": "rock"
+        },
+        {
+          "x": 346,
+          "y": 98,
+          "h": 0.9536,
+          "m": 0.5607,
+          "t": 0.3459,
+          "biome": "snow"
+        },
+        {
+          "x": 358,
+          "y": 98,
+          "h": 0.9258,
+          "m": 0.5577,
+          "t": 0.3569,
+          "biome": "snow"
+        },
+        {
+          "x": 370,
+          "y": 98,
+          "h": 0.9239,
+          "m": 0.5547,
+          "t": 0.358,
+          "biome": "rock"
+        },
+        {
+          "x": 332,
+          "y": 100,
+          "h": 0.9075,
+          "m": 0.5645,
+          "t": 0.3631,
+          "biome": "rock"
+        },
+        {
+          "x": 344,
+          "y": 100,
+          "h": 0.9568,
+          "m": 0.5615,
+          "t": 0.3447,
+          "biome": "snow"
+        },
+        {
+          "x": 356,
+          "y": 100,
+          "h": 0.9217,
+          "m": 0.5584,
+          "t": 0.3585,
+          "biome": "rock"
+        },
+        {
+          "x": 368,
+          "y": 100,
+          "h": 0.9119,
+          "m": 0.5554,
+          "t": 0.3626,
+          "biome": "rock"
+        },
+        {
+          "x": 380,
+          "y": 100,
+          "h": 0.9271,
+          "m": 0.5525,
+          "t": 0.3572,
+          "biome": "snow"
+        },
+        {
+          "x": 342,
+          "y": 102,
+          "h": 0.9606,
+          "m": 0.5622,
+          "t": 0.3433,
+          "biome": "snow"
+        },
+        {
+          "x": 354,
+          "y": 102,
+          "h": 0.9197,
+          "m": 0.5591,
+          "t": 0.3592,
+          "biome": "rock"
+        },
+        {
+          "x": 366,
+          "y": 102,
+          "h": 0.9,
+          "m": 0.5561,
+          "t": 0.3671,
+          "biome": "rock"
+        },
+        {
+          "x": 378,
+          "y": 102,
+          "h": 0.9151,
+          "m": 0.5532,
+          "t": 0.3617,
+          "biome": "rock"
+        },
+        {
+          "x": 340,
+          "y": 104,
+          "h": 0.9534,
+          "m": 0.563,
+          "t": 0.346,
+          "biome": "snow"
+        },
+        {
+          "x": 352,
+          "y": 104,
+          "h": 0.9196,
+          "m": 0.5599,
+          "t": 0.3592,
+          "biome": "rock"
+        },
+        {
+          "x": 364,
+          "y": 104,
+          "h": 0.8898,
+          "m": 0.5569,
+          "t": 0.371,
+          "biome": "rock"
+        },
+        {
+          "x": 376,
+          "y": 104,
+          "h": 0.9027,
+          "m": 0.5539,
+          "t": 0.3665,
+          "biome": "rock"
+        },
+        {
+          "x": 338,
+          "y": 106,
+          "h": 0.9439,
+          "m": 0.5637,
+          "t": 0.3496,
+          "biome": "snow"
+        },
+        {
+          "x": 350,
+          "y": 106,
+          "h": 0.9172,
+          "m": 0.5606,
+          "t": 0.3601,
+          "biome": "rock"
+        },
+        {
+          "x": 362,
+          "y": 106,
+          "h": 0.8818,
+          "m": 0.5576,
+          "t": 0.374,
+          "biome": "rock"
+        },
+        {
+          "x": 374,
+          "y": 106,
+          "h": 0.8902,
+          "m": 0.5546,
+          "t": 0.3712,
+          "biome": "rock"
+        },
+        {
+          "x": 336,
+          "y": 108,
+          "h": 0.9295,
+          "m": 0.5645,
+          "t": 0.3551,
+          "biome": "snow"
+        },
+        {
+          "x": 348,
+          "y": 108,
+          "h": 0.9072,
+          "m": 0.5614,
+          "t": 0.3639,
+          "biome": "rock"
+        },
+        {
+          "x": 360,
+          "y": 108,
+          "h": 0.8761,
+          "m": 0.5583,
+          "t": 0.3761,
+          "biome": "rock"
+        },
+        {
+          "x": 372,
+          "y": 108,
+          "h": 0.8782,
+          "m": 0.5553,
+          "t": 0.3757,
+          "biome": "rock"
+        },
+        {
+          "x": 334,
+          "y": 110,
+          "h": 0.9164,
+          "m": 0.5653,
+          "t": 0.3601,
+          "biome": "rock"
+        },
+        {
+          "x": 346,
+          "y": 110,
+          "h": 0.8966,
+          "m": 0.5622,
+          "t": 0.3679,
+          "biome": "rock"
+        },
+        {
+          "x": 358,
+          "y": 110,
+          "h": 0.8724,
+          "m": 0.5591,
+          "t": 0.3776,
+          "biome": "rock"
+        },
+        {
+          "x": 370,
+          "y": 110,
+          "h": 0.8671,
+          "m": 0.556,
+          "t": 0.3799,
+          "biome": "rock"
+        },
+        {
+          "x": 332,
+          "y": 112,
+          "h": 0.9068,
+          "m": 0.5661,
+          "t": 0.3637,
+          "biome": "rock"
+        },
+        {
+          "x": 344,
+          "y": 112,
+          "h": 0.8862,
+          "m": 0.5629,
+          "t": 0.3719,
+          "biome": "rock"
+        },
+        {
+          "x": 356,
+          "y": 112,
+          "h": 0.8697,
+          "m": 0.5598,
+          "t": 0.3786,
+          "biome": "rock"
+        },
+        {
+          "x": 368,
+          "y": 112,
+          "h": 0.8572,
+          "m": 0.5568,
+          "t": 0.3837,
+          "biome": "rock"
+        },
+        {
+          "x": 380,
+          "y": 112,
+          "h": 0.8802,
+          "m": 0.5538,
+          "t": 0.3754,
+          "biome": "rock"
+        }
+      ],
+      "centerReading": {
+        "h": 0.9590772758179439,
+        "m": 0.5570921064897549,
+        "t": 0.34388841101610246,
+        "biome": "snow",
+        "sea": 0.3277,
+        "blend": 1,
+        "legacy": false,
+        "river": 0,
+        "lake": 0,
+        "relief": 0.794406415007101,
+        "rare": null,
+        "generatorVersion": 2
+      }
+    },
+    "fingerprintA": {
+      "fieldHash": "20fe9530",
+      "chunkHash": "3687b91d",
+      "biomes": [
+        [
+          "meadow",
+          483
+        ],
+        [
+          "taiga",
+          125
+        ],
+        [
+          "rock",
+          16
+        ],
+        [
+          "beach",
+          1
+        ]
+      ]
+    },
+    "fieldHashDifferent": true,
+    "chunkHashDifferent": true,
+    "sampleCount": 105,
+    "differingBiomeSamples": 105,
+    "differingHeightSamples": 105,
+    "settled": {
+      "visible": 4,
+      "total": 4,
+      "pending": 0,
+      "fogPending": 0
+    }
+  },
+  "screenshots": [
+    "10-biome-identity-zoomed.png",
+    "01-frontier-forest-meadow.png",
+    "02-north-lake-coast.png",
+    "03-lake-beach-transition.png",
+    "04-mountains-taiga.png",
+    "05-paused-east-ridge.png",
+    "06-east-lake-shore.png",
+    "07-river-plains.png",
+    "08-same-seed-reloaded.png",
+    "09-different-seed.png"
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "routeAnchors": [
+    {
+      "x": 235,
+      "y": 88
+    },
+    {
+      "x": 235,
+      "y": 54
+    },
+    {
+      "x": 303,
+      "y": 54
+    },
+    {
+      "x": 371,
+      "y": 54
+    },
+    {
+      "x": 371,
+      "y": 88
+    },
+    {
+      "x": 439,
+      "y": 88
+    },
+    {
+      "x": 292,
+      "y": 201
+    }
+  ],
+  "biomeDisplay": {
+    "routeLegs": 7,
+    "biomeIdentityLegs": 0,
+    "maxBiomeIdentityDrawn": 4,
+    "settledFinalIdentityDrawn": 0,
+    "zoomProbe": {
+      "key": "2",
+      "zoomBefore": 0.17639999999999997,
+      "zoom": 0.29399999999999993,
+      "zoomTarget": 0.29399999999999993,
+      "effectiveZoom": 0.3,
+      "biomeIdentityDrawn": 4,
+      "atlas": {
+        "regions": 36,
+        "discovered": 4
+      }
+    },
+    "terrainMode": "canvas"
+  },
+  "exploredEnd": {
+    "center": {
+      "x": 292.08163265306143,
+      "y": 201.3864663643235
+    },
+    "camera": {
+      "x": 2179.1136000000033,
+      "y": 1431.679488000001
+    },
+    "zoom": 0.1764000000000001,
+    "renderScale": 0.9799999999999999,
+    "explored": 11079,
+    "frontierChunks": 27
+  },
+  "ok": true,
+  "failures": [],
+  "checks": {
+    "maxMovedTiles": 351.5,
+    "chunkColumns": 11,
+    "chunkRows": 5,
+    "pausePanned": 915
+  }
+}
