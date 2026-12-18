@@ -46,6 +46,21 @@ Live captures and the final evidence index are recorded in
 `docs/CAMPAIGN_VERIFICATION.md` and
 `artifacts/player-session-final/summary.json`.
 
+The 3.120.0 live capture on `805a8440` proves both hosts serve
+`3.120.0` with runtime hash
+`eb4bb55c91cf59714276e321f2b54e523f55bd633bd3bf3bf627ea3691138a92`: all **584**
+served package files matched on both hosts, and the P4 proof recorded frame p95
+**33.4 ms** canonical / **49.9 ms** mirror with **7 / 22** long tasks, travel of
+**295 / 227 / 522 / 454** tiles, **11** lifecycle states, matching worker
+checksums, zero black or white scan cells and working regional/local/home
+minimap controls. Six fresh low-end sessions stayed inside the 55 ms / 50 tasks
+budget (action p95 **33.3–33.4 ms**, **8–14** long tasks, zero page or console
+errors); P3, phone-pan, terrain sharpness, terrain entity-lock and stability
+proofs passed on both hosts. Evidence paths, per-host values and CI runs are in
+`docs/CAMPAIGN_VERIFICATION.md`, `docs/CHUNK_STREAMING.md`,
+`artifacts/player-session-final/runtime-equivalence-805a844.json` and
+`artifacts/player-session-final/summary.json`.
+
 ## 3.119.9 — The Sharp Phone Pan Release
 
 The low-end pan path now separates two decisions. `isWeakPan()` still owns

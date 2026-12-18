@@ -1896,11 +1896,114 @@ report `/version.json` commit equal to final HEAD and the same runtime hash
 The 3.120.0 release adds the Prompt 4 living-world streaming layer. See
 `game/docs/CHUNK_STREAMING.md` for the twelve lifecycle states, predictive
 prefetch, device profiles, durable retention and unload rules, resumable
-builder, module worker, camera jump API and interactive minimap. The local
-low-end proof `game/tests/browser/p4-chunk-streaming-proof.mjs` observed travel
-of 295 / 227 / 522 / 454 tiles across east, north, west and south legs, worker
-and synchronous chunk checksums identical, eleven lifecycle states, zero black
-or white scan cells and live minimap region/local/home controls. Live host
-captures and the final runtime hash are recorded in this section by the final
-evidence commit. Replace this placeholder paragraph with the measured live
-values before the release is called done.
+builder, module worker, camera jump API and interactive minimap.
+
+### Live capture on 805a8440 (3.120.0)
+
+Both hosts served commit `805a8440381e8e7c05e7ff7a0869bc410d9e2372` with
+version `3.120.0` during these captures. Runtime code, measured app and capture
+commit are the same tree: `805a8440381e8e7c05e7ff7a0869bc410d9e2372`. The final
+evidence commit only adds this proof register, the summary index, the live
+artifacts, the strict gate restoration and proof tests; it does not change
+shipped runtime files. After that final evidence commit deploys, both hosts
+report its exact HEAD hash on `/version.json`.
+
+The runtime-equivalence proof
+`artifacts/player-session-final/runtime-equivalence-805a844.json` fetched all
+**584** served package files (583 runtime files plus `/version.json`) from
+both hosts: **584 / 584** matched on both hosts, with normalized runtime hash
+`eb4bb55c91cf59714276e321f2b54e523f55bd633bd3bf3bf627ea3691138a92` and
+identical runtime Git trees.
+
+P4 chunk-streaming live proofs:
+`artifacts/p4-chunk-streaming/live-canonical-805a8440/proof.json` and
+`artifacts/p4-chunk-streaming/live-mirror-805a8440/proof.json`.
+Canonical recorded frame p95 **33.4 ms**, **7** long tasks, **247** worker jobs;
+mirror recorded frame p95 **49.9 ms**, **22** long tasks, **248** worker jobs.
+Both hosts traversed **295 / 227 / 522 / 454** tiles across the east, north,
+west and south legs, observed **11** lifecycle states (14 canonical / 15 mirror
+transitions), matched every worker checksum against the synchronous builder,
+recorded **0** black and **0** white cells on every leg scan, moved **3** ahead
+prefetch chunks (9 canonical / 10 mirror visual prefetches), jumped to the Crown
+Keep marker from the regional minimap, clicked a local minimap tile 4.0 tiles
+away, returned Home with the Home key, and reported zero page errors. The local
+ignored low-end proof recorded p95 **33.4 ms**, **9** long tasks, 4385 frames, 3 ahead
+chunks and 10 visual prefetches.
+
+Six fresh live low-end player sessions on canonical
+(`artifacts/player-session-final/final-p4-low-1/` through
+`artifacts/player-session-final/final-p4-low-6/`):
+action-window p95 **33.4 / 33.3 / 33.4 / 33.4 / 33.3 / 33.4 ms** with long tasks
+**14 / 10 / 13 / 11 / 8 / 11**; explore-window p95 **49.9 / 33.5 / 50 / 50 / 50
+/ 50 ms** with **2 / 1 / 1 / 1 / 1 / 2** long tasks; **0** idle long tasks in
+all six runs; zero page or console errors in all six runs. Every run stayed
+inside the unchanged **55 ms / 50 tasks** budget, with the same phase order,
+trade purchase arithmetic and real visible controls.
+
+P3 geography live proofs:
+`artifacts/p3-geography/world-exploration-live-canonical-805a8440/exploration-proof.json`
+and
+`artifacts/p3-geography/world-exploration-live-mirror-805a8440/exploration-proof.json`.
+Canonical recorded **313** frames, p95 **33.4 ms**, **2** pan and **5**
+exploration long tasks; mirror recorded **331** frames, p95 **33.4 ms**, **0**
+pan and **0** exploration long tasks. Both crossed 17 chunk boundaries,
+351.5 tiles, covered 2,023 biome samples and kept exact save/reload hashes.
+
+Phone-pan live proofs:
+`artifacts/phone-pan-fluidity/live-canonical-805a8440/proof.json` and
+`artifacts/phone-pan-fluidity/live-mirror-805a8440/proof.json`.
+Canonical recorded **153** frames (**149** panning), p95 **50 ms**, **1** pan
+and **2** exploration long tasks; mirror recorded **175** frames (**171**
+panning), p95 **33.4 ms**, **2** pan and **2** exploration long tasks. Both
+kept the sharp layer visible on every panning frame, **0** weak-pan frames and
+219 moved tiles.
+
+Terrain sharpness live proofs:
+`artifacts/player-session-final/terrain-sharpness-live-canonical-805a8440/proof.json`
+and
+`artifacts/player-session-final/terrain-sharpness-live-mirror-805a8440/proof.json`.
+Desktop sharpness was **5.11, 4.42, 5.79, 4.24** canonical / **5.11, 4.41,
+5.86, 4.25** mirror; phone low-end sharpness was **3.32, 2.69, 4.01, 2.50** /
+**3.35, 2.69, 4.04, 2.53**; phone sharp sharpness was **2.90, 1.60, 2.82, 2.37**
+/ **2.94, 1.60, 2.82, 2.13**. Close reef/ice sharpness was **2.53** desktop and
+**1.43** phone on both hosts; sandbank close sharpness was **2.53 / 2.53**
+desktop and **1.55 / 1.54** phone. Extra seeds 7 and 99 passed river centreline
+and bank checks; lattice pads were **0 / 2 / 1 / 2** (coast / river / phone
+coast / phone river) on both hosts.
+
+Terrain entity-lock live proofs:
+`artifacts/player-session-final/terrain-entity-lock-live-canonical-805a8440/terrain-entity-lock.json`
+and
+`artifacts/player-session-final/terrain-entity-lock-live-mirror-805a8440/terrain-entity-lock.json`
+(54 pairs and 14 edge-pan cases each; desktop 1440x900 DPR 1 and phone 600x900
+DPR 2 at 4x CPU throttle with software canvas; zero failures and zero page
+errors). Profile durations were **163948 / 328774 ms** canonical and **153299 /
+289346 ms** mirror (desktop / phone). Same-tier relative drift stayed at **1.0**
+CSS px and cross-tier drift at **2.05 / 2.10** CSS px, inside the unchanged
+**1.6 / 4.5** CSS px budgets. Terrain shift stayed within **2.0 / 2.0** CSS px
+per axis and building shift within **1.0** CSS px; minimum building score was
+**0.2181 / 0.2272**; flat textureless share stayed at or below **28.38% /
+26.58%** with a rise of at most **5.41 / 5.61** percentage points; dark cut-out
+share stayed at or below **0.240% / 0.240%**. All 14 edge-pan conditions and
+mid-pan-stop checks were true on both hosts, with 9 outside-canvas edge cases
+and 14 overlay-target cases. Phone zoom-in preset 4 measured score **0.3096 /
+0.3105**, share **0.4802 / 0.4822** and relative drift **0.54 / 0.51** CSS px;
+interior drag measured score **0.9117 / 0.9104**, share **0.5284 / 0.5281** and
+**0** drift; the settled frame measured score **0.9381 / 0.9384**, share
+**0.5573 / 0.5586** and **0** drift.
+
+Terrain stability capture on the same runtime tree:
+`artifacts/player-session-final/terrain-stability-805a8440/terrain-stability.json`.
+Trees stayed present at every zoom level (**625 / 739 / 560 / 104** at zoom
+0.18 / 0.3 / 0.95 / 2.4); pan cache misses stayed **6 / 6 / 7**.
+
+The committed-tree spec audit at capture source commit
+`88e77a0fdbd2e87ca1b3f8b519e3bd933db10615` records source hash
+`176fcbe5ad05f894ad83560f569a6bf269a77f886896c5532b284dd15e01f844`,
+**1890 / 1890** implemented, **0** open, **54** sections. Full local suite on
+the runtime tree passed **2185 / 2185** tests with zero failures.
+
+CI on `805a8440`: Push run `50284860555`, Game Browser E2E run `50284861044`
+(low-end guard, Chromium gameplay/Grove Atelier and Drawn river jobs all green),
+Deploy Kings & Cards after green tests run `50284861236` (test/build and
+Cloudflare deploy green) and GitHub Pages mirror run `50289498172` all passed.

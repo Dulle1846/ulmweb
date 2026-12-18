@@ -1011,27 +1011,14 @@ if (summary) {
     if (summary.sameRuntime !== true) fail("summary.sameRuntime must be true");
     if (!Array.isArray(summary.runs) || summary.runs.length === 0) fail("summary.runs must be a non-empty array");
 
-    // Temporary live-capture staging gate: the first push of a new runtime must
-    // deploy before its live host proofs can be captured. During that one
-    // bootstrap step the index keeps the previous live proof blocks and names
-    // the staged runtime commit. The final evidence commit removes this marker
-    // and restores every strict live validation before the release is done.
-    const staging = summary.liveCaptureStaging;
-    const stagingActive = Boolean(ROOT === SCRIPT_ROOT && staging
-        && staging.runtimeCommit === "82ecc7fa7d0968d2d255f3ea70c8179b67ead068"
-        && summary.version === "3.119.9" && readJson(resolve(ROOT, "game/package.json"), "game package")?.version === "3.120.0");
-    if (stagingActive) {
-        console.log("Evidence index staging: live host capture validations will run on the final evidence commit.");
-    } else {
-        // The live terrain lock proof is the active host index entry. The old
-        // sharpness entry is historical and checked under its own explicit block,
-        // so old capture commits cannot conflict with the served host commit.
-        validateRuntimeEquivalence(summary);
-        validateLiveTerrainLock(summary);
-        validateHistoricalLiveSharpness(summary);
-        validateLiveP3Proofs(summary);
-        validateLivePhonePanProofs(summary);
-    }
+    // The live terrain lock proof is the active host index entry. The old
+    // sharpness entry is historical and checked under its own explicit block,
+    // so old capture commits cannot conflict with the served host commit.
+    validateRuntimeEquivalence(summary);
+    validateLiveTerrainLock(summary);
+    validateHistoricalLiveSharpness(summary);
+    validateLiveP3Proofs(summary);
+    validateLivePhonePanProofs(summary);
 
     // The audit record must point at the same tree as the generated spec audit.
     // Without this guard the proof register and the audit can drift apart while

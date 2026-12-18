@@ -1,0 +1,31 @@
+{
+  "viewport": {
+    "width": 600,
+    "height": 900
+  },
+  "sidePanel": {
+    "top": -266,
+    "bottom": 842,
+    "height": 1108
+  },
+  "tabContent": {
+    "top": 427,
+    "bottom": 767,
+    "height": 340
+  },
+  "partner": {
+    "top": 567,
+    "bottom": 2675,
+    "height": 2108
+  },
+  "panelFooter": {
+    "top": 767,
+    "bottom": 828,
+    "height": 61
+  },
+  "tabs": {
+    "top": 376,
+    "bottom": 427,
+    "height": 51
+  }
+}
