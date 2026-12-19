@@ -64,6 +64,42 @@ the existing save snapshot stays the central authority for the realm.
   pressure, safe deletion, monitoring and migration. Docs:
   `docs/CHUNK_PERSISTENCE.md`.
 
+Commits for 3.127.0: final source-fix commit
+`19f5252a220603b6b87a70fe7f77463982dd975a`, runtime commit and measured app
+commit `d17d8f2ddd656981036cc331d6dd37086f31a5b9` (the served committed-tree
+spec-coverage commit whose re-stamped `js/generated/spec-coverage.js` every live
+capture loaded), evidence commit
+`890b6a15a74ddad2ff5685cc76941d3a1bed9136` (live captures, summary index,
+runtime-equivalence artifact and strict gate restore) and this proof-register
+commit; the runtime, measured, evidence and proof-register commits share one
+runtime tree. The single audit pass fixed the indexed chunk cap to 12,288
+(8,192 explored frontier chunks plus legacy/delta headroom), aligned delta
+extraction with the real serializer shapes and kept invalid records out of
+committed chunk keys.
+
+The 3.127.0 live capture proves both hosts serve `3.127.0` at the runtime commit
+with runtime hash
+`8ccba1d29e6ec1e5e9b29144a372ed53d2a2eb51bd1dee21448b9fcc3c17ee5f`: **589**
+runtime files plus `/version.json` matched on both hosts (590/590 package
+files), recorded in
+`artifacts/player-session-final/runtime-equivalence-d17d8f2d.json`.
+Player-perspective playtest proofs
+(`artifacts/p4-playtest/live-canonical-d17d8f2d/` and
+`artifacts/p4-playtest/live-mirror-d17d8f2d/`) passed in all five scenarios on
+both hosts: desktop frame p95 **50 / 50 ms** with **24 / 20** long tasks
+(100-task desktop ceiling) and 3,829 / 3,890 frames; throttled low-end mobile
+frame p95 **50 / 33.4 ms** with **8 / 10** long tasks inside the 50-task budget
+and 4,291 / 4,237 frames; the forced worker failures settled on both hosts with
+matching recovered checksums and frame p95 33.3-33.4 ms. Live P4 streaming
+proofs recorded frame p95 **33.4 / 33.4 ms** with **15 / 7** long tasks and
+4,184 / 4,159 frames. All six low-end player sessions stayed inside the 55 ms /
+50 task budget (action p95 33.4-50 ms with 9-45 long tasks, explore p95
+50-50.1 ms with 1-8 long tasks, 0 idle long tasks, zero errors, 5 units bought
+for 19 gold each). The fresh desktop and mobile-low screenshots from both hosts
+were reviewed: world view, HUD, minimap, legend, cartouche and event cards are
+clean with no clipped controls and no black or white tiles. Local suite:
+**2,257 / 2,257** tests pass.
+
 ## 3.126.0 — The Worker Factory Failure Exit Release
 
 The 3.125.0 audit found one remaining hole in the "a failed worker disables the

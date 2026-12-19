@@ -233,6 +233,76 @@ the snapshot first and then validates the stored chunk records against the
 envelope's `deltaHash`; a missing, stale or quarantined record falls back to the
 save ledgers and is rewritten on the next save.
 
+## 3.127.0 live verification
+
+Commits for this release: source-fix commit
+`19f5252a220603b6b87a70fe7f77463982dd975a`, runtime commit and measured app
+commit `d17d8f2ddd656981036cc331d6dd37086f31a5b9` (the served committed-tree
+spec-coverage commit every live capture loaded; re-stamping
+`js/generated/spec-coverage.js` is the shipped change in that commit), evidence
+commit `890b6a15a74ddad2ff5685cc76941d3a1bed9136` (which adds the live captures,
+the summary index, the runtime-equivalence artifact and the strict gate
+restore) and this proof-register commit, which adds only these paragraphs and
+the matching changelog/proof-register notes; the runtime, measured, evidence
+and proof-register commits share one runtime tree.
+
+Both hosts served package `3.127.0` with that runtime tree (589 runtime files
+plus `/version.json`, runtime hash
+`8ccba1d29e6ec1e5e9b29144a372ed53d2a2eb51bd1dee21448b9fcc3c17ee5f`; 590/590
+served package files matched on canonical and mirror, recorded in
+`artifacts/player-session-final/runtime-equivalence-d17d8f2d.json`).
+Player-perspective playtest proofs live in
+`artifacts/p4-playtest/live-canonical-d17d8f2d/` and
+`artifacts/p4-playtest/live-mirror-d17d8f2d/`; each scenario keeps its own
+realm still (scenario name plus `-01-realm.png`):
+
+- Desktop full playthrough
+  (`artifacts/p4-playtest/live-canonical-d17d8f2d/desktop.json`,
+  `artifacts/p4-playtest/live-mirror-d17d8f2d/desktop.json`): 3,829 / 3,890
+  frames, frame p95 **50 / 50 ms** with **24 / 20** long tasks on the 1x CPU
+  desktop profile, 69 / 69 intermediate LOD frames, legs 289 / 222 / 511 / 444
+  tiles, 282 / 284 worker jobs, 329 / 331 generated chunks, 323 / 324 unloaded
+  with durable writes and 29 / 29 durable hits, retrace durable hits 15 / 15,
+  matching worker checksums, 11 lifecycle states, 32 clean canvas scans with
+  zero black or white cells and 7 screenshots.
+- Throttled low-end mobile full playthrough
+  (`artifacts/p4-playtest/live-canonical-d17d8f2d/mobile-low.json`,
+  `artifacts/p4-playtest/live-mirror-d17d8f2d/mobile-low.json`): 4,291 / 4,237
+  frames, frame p95 **50 / 33.4 ms** with **8 / 10** long tasks inside the
+  50-task low-end budget, 109 / 74 intermediate LOD frames, legs 295 / 227 / 522
+  / 454 tiles, 227 / 227 worker jobs, 250 / 250 generated, 234 / 233 unloaded
+  with durable writes, 20 / 19 durable hits, retrace durable hits 2 / 3,
+  matching worker checksums, phone minimap controls of 82x44 / 44x44 / 132x132
+  CSS px, 32 clean canvas scans with zero black or white cells and 9
+  screenshots.
+- Forced failures (the fail-block, fail-crash and fail-error proofs in the same
+  directories): the blocked worker fell back to the local builder with
+  58 / 57 chunks generated, 0 jobs dispatched, 22 / 21 durable chunks and
+  settled after 10.7 / 12.6 s with p95 33.4 / 33.4 ms and 2 / 1 long tasks; the
+  injected runtime crash and generation error each made 1 job, recorded 1
+  failure and 1 recovery, generated 33 / 33 and 33 / 34 chunks locally and
+  settled after 33.2 / 31.4 s and 33.0 / 33.5 s with p95 33.4 ms (33.3 ms on
+  the mirror crash case). All six settled with zero `queued`, `generating`,
+  `loading` or `failed-recoverable` chunks, a matching recovered checksum,
+  44.4-45.4 tiles of camera travel and frame p95 33.3-33.4 ms.
+
+The streaming proofs on the same runtime commit are
+`artifacts/p4-chunk-streaming/live-canonical-d17d8f2d/proof.json` and
+`artifacts/p4-chunk-streaming/live-mirror-d17d8f2d/proof.json`: 4,184 / 4,159
+frames, frame p95 **33.4 / 33.4 ms**, **15 / 7** long tasks, 232 / 232 worker
+jobs, 255 / 255 generated chunks, 244 / 245 unloaded with durable writes,
+25 / 26 durable hits, 295 / 227 / 522 / 454 travelled tiles, matching worker
+checksums, 11 lifecycle states, 14 transitions and settled place/local minimap
+jumps (0.71 and 0.42 tiles from target) with phone minimap controls of
+82x44 / 44x44 / 132x132 CSS px. All six low-end player sessions stayed inside
+the 55 ms / 50 task budget (action p95 33.4-50 ms, 9-45 long tasks; explore p95
+50-50.1 ms, 1-8 long tasks; 0 idle long tasks; zero page or console errors;
+5 units bought for 19 gold in every run). The fresh desktop and mobile stills
+from both hosts were reviewed: world view, HUD, minimap, legend, cartouche,
+event panel and phone `REGION`/home buttons are readable with no clipped or
+hidden controls and no black or white tiles. Local suite: **2,257 / 2,257**
+tests pass.
+
 ## 3.126.0 live verification
 
 Commits for this release: source-fix commit

@@ -2669,3 +2669,114 @@ clipped or hidden controls and no black or white tiles; the explored far
 corridor shows the soft far-tier bake against the dark unexplored field with a
 visible soft/sharp seam where a far chunk neighbours a crisp one, and the
 parchment charted area shows contour lines.
+
+
+## 3.127.0 durable chunk persistence, save integrity and 3.127.0 live verification
+
+Prompt 5 ships schema **18**: every save carries a `snapshot.world` envelope and
+a subordinate IndexedDB chunk store (`kings-and-cards-chunks`) mirrors compact
+per-chunk delta records beneath it, while the existing save snapshot stays the
+one central authority. `js/world/world-envelope.js` derives a global `worldId`
+from seed, terrain version, generator version, the original finite region and
+world options, indexes discovery plus tile-keyed deltas, hashes every chunk
+with a keyed checksum, validates counts/identity and migrates schema-17 saves
+without regenerating the old finite region. `js/world/chunk-persistence.js`
+runs a two-phase staged write with atomic commit, restart rollback/roll-forward,
+dedupe, per-chunk checksum reuse, quarantine of corrupt records (capped at 32),
+orphan pruning, quota cleanup/retry, storage monitoring and a memory fallback
+driver. `js/app/main.js` wires save/load, a 120 s periodic autosave, a 3.5 s
+unload batch and immediate saves on road survey, special-biome change, manual
+save, `pagehide` and a hidden tab; automatic saves wait for a 3 s quiet moment
+after the last player input so held pans never pay for a save inside a frame.
+
+The single audit pass found three worthwhile fixes, applied before the live
+capture: the indexed chunk cap is **12,288** (the 8,192 explored frontier cap
+plus 4,096 headroom) so a realm at the full frontier plus the legacy finite
+region saves, migrates and loads (regression in the limit test); delta
+extractors follow the real serializer shapes (water works ids, water flood and
+history events by tile, active expedition placed through its `siteId`; lake
+levels stay in the snapshot water block keyed by hydrology id, and
+coordinate-less timeline/log entries stay in the chronicle); and invalid records
+are never listed as committed chunk keys. `docs/CHUNK_PERSISTENCE.md` states
+these limits and that the snapshot ledgers populate gameplay state on restore
+while the store mirrors validated records.
+
+Commits for 3.127.0: the final **source-fix commit** is
+`19f5252a220603b6b87a70fe7f77463982dd975a` (chunk cap, real ledger deltas,
+valid-only keys, docs and working-tree spec audit; the initial feature commit
+`7af31029` and the autosave/E2E fixes precede it); the **runtime commit** is
+also the **measured app commit**,
+`d17d8f2ddd656981036cc331d6dd37086f31a5b9` (the committed-tree spec-coverage
+commit whose re-stamped `js/generated/spec-coverage.js` both hosts served and
+every live capture loaded; `summary.json.runtimeCodeCommit` and
+`runtimeEquivalence.runtimeCodeCommit` name it); the **evidence commit** is
+`890b6a15a74ddad2ff5685cc76941d3a1bed9136`, which adds the live captures,
+`artifacts/player-session-final/summary.json`, the runtime-equivalence artifact
+and the strict gate restore; and this proof-register commit adds only these
+verification paragraphs. The runtime, measured, evidence and proof-register
+commits share one runtime tree. The `evidenceCommit`/`auditRecordCommit` fields
+in `artifacts/player-session-final/summary.json` name the spec-audit anchor
+`19f5252a` checked by the gate.
+
+Both hosts served package `3.127.0` at the runtime commit with runtime hash
+`8ccba1d29e6ec1e5e9b29144a372ed53d2a2eb51bd1dee21448b9fcc3c17ee5f`: **589**
+runtime files plus `/version.json` = **590 / 590** served package files matched
+on canonical and mirror, recorded in
+`artifacts/player-session-final/runtime-equivalence-d17d8f2d.json`.
+
+Player-perspective playtest on both hosts
+(`artifacts/p4-playtest/live-canonical-d17d8f2d/` and
+`artifacts/p4-playtest/live-mirror-d17d8f2d/`):
+
+- **Desktop full playthrough**
+  (`artifacts/p4-playtest/live-canonical-d17d8f2d/desktop.json`,
+  `artifacts/p4-playtest/live-mirror-d17d8f2d/desktop.json`): 3,829 / 3,890
+  frames, frame p95 **50 / 50 ms** with **24 / 20** long tasks on the 1x CPU
+  desktop profile (100-task ceiling), 69 / 69 intermediate LOD frames, legs
+  289 / 222 / 511 / 444 tiles, 282 / 284 worker jobs, 329 / 331 generated
+  chunks, 323 / 324 unloaded with durable writes, 29 / 29 durable hits, retrace
+  durable hits 15 / 15, matching worker checksums, 11 lifecycle states, 32
+  clean canvas scans with zero black or white cells and 7 screenshots.
+- **Throttled low-end mobile full playthrough**
+  (`artifacts/p4-playtest/live-canonical-d17d8f2d/mobile-low.json`,
+  `artifacts/p4-playtest/live-mirror-d17d8f2d/mobile-low.json`): 4,291 / 4,237
+  frames, frame p95 **50 / 33.4 ms** with **8 / 10** long tasks inside the
+  50-task low-end budget, 109 / 74 intermediate LOD frames, legs
+  295 / 227 / 522 / 454 tiles, 227 / 227 worker jobs, 250 / 250 generated
+  chunks, 234 / 233 unloaded with durable writes, 20 / 19 durable hits, retrace
+  durable hits 2 / 3, matching worker checksums, phone minimap controls of
+  82x44 / 44x44 / 132x132 CSS px, 32 clean canvas scans with zero black or
+  white cells and 9 screenshots.
+- **Forced failures** (fail-block, fail-crash and fail-error proofs in the same
+  directories): the blocked worker fell back to the local builder with
+  58 / 57 chunks generated, 0 jobs dispatched, 22 / 21 durable chunks, settled
+  after 10.7 / 12.6 s with p95 33.4 / 33.4 ms and 2 / 1 long tasks; the injected
+  crash and generation error each made 1 job, recorded 1 failure and 1 recovery,
+  generated 33 / 33 and 33 / 34 chunks locally, held durably 0 chunks, and
+  settled after 33.2 / 31.4 s and 33.0 / 33.5 s with p95 33.4 ms (33.3 ms on the
+  mirror crash case). All six settled with zero `queued`, `generating`,
+  `loading` or `failed-recoverable` chunks, a matching recovered checksum,
+  44.4-45.4 tiles of camera travel and p95 33.3-33.4 ms.
+
+The streaming proofs on the same runtime commit are
+`artifacts/p4-chunk-streaming/live-canonical-d17d8f2d/proof.json` and
+`artifacts/p4-chunk-streaming/live-mirror-d17d8f2d/proof.json`: 4,184 / 4,159
+frames, frame p95 **33.4 / 33.4 ms**, **15 / 7** long tasks, 232 / 232 worker
+jobs, 255 / 255 generated chunks, 244 / 245 unloaded with durable writes,
+25 / 26 durable hits, 295 / 227 / 522 / 454 travelled tiles, matching worker
+checksums, 11 lifecycle states and 14 transitions, minimap region/local toggle
+and place/local jumps settled (0.71 and 0.42 tiles from target) and phone
+minimap controls of 82x44 / 44x44 / 132x132 CSS px. All six low-end player
+sessions stayed inside the 55 ms / 50 task budget (action p95 33.4-50 ms,
+9-45 long tasks; explore p95 50-50.1 ms, 1-8 long tasks; 0 idle long tasks;
+zero page or console errors; 5 units bought for 19 gold in every run). The
+fresh desktop stills
+(`artifacts/p4-playtest/live-canonical-d17d8f2d/desktop-01-realm.png`,
+`artifacts/p4-playtest/live-mirror-d17d8f2d/desktop-01-realm.png`) and mobile
+stills (`artifacts/p4-playtest/live-canonical-d17d8f2d/mobile-02-zoom-lod.png`,
+`artifacts/p4-playtest/live-mirror-d17d8f2d/mobile-02-zoom-lod.png`) from both
+hosts were reviewed: world view, HUD, minimap, legend,
+cartouche, event panel and phone `REGION`/home buttons are readable with no
+clipped or hidden controls and no black or white tiles. Local suite:
+**2,257 / 2,257** tests pass; `npm run spec:audit` covers 1,896 / 1,896 points
+across 55 sections; strict `npm run verify:evidence` passes.
