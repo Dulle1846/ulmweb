@@ -135,10 +135,14 @@ const check = (condition, message) => { if (!condition) failures.push(message); 
 // be awaited here instead.
 async function waitUntil(fn, arg = null, timeout = 5000) {
     const started = Date.now();
+    let polls = 0;
     while (Date.now() - started < timeout) {
         let value = false;
         try { value = await page.evaluate(fn, arg); } catch { value = false; }
         if (value) return true;
+        // A realm event dialog can open at any tick and pause the realm while
+        // an action is waiting; dismiss it through its visible control.
+        if (++polls % 8 === 0) await clearEvents();
         await page.waitForTimeout(70);
     }
     return false;
@@ -166,12 +170,23 @@ async function launchPersistent() {
 // ── real visible-control helpers ────────────────────────────────
 
 async function clearEvents() {
+    // Only dismiss blocking modal dialogs here. The chronicle bulletin is a
+    // non-modal toast that auto-hides and sits above the action dock; clicking
+    // it during its slide/fade can hang on animation, so it is left alone.
     for (let roundIndex = 0; roundIndex < 4; roundIndex++) {
         let clicked = false;
-        for (const selector of ["#event-notification-close", "#realm-event-dismiss", "#big-message-close"]) {
+        for (const selector of ["#realm-event-dismiss", "#big-message-close"]) {
             const control = page.locator(selector + ":visible").first();
             if (await control.isVisible().catch(() => false)) {
-                await control.click({ timeout: 2500 }).catch(() => {});
+                const landed = await control.click({ timeout: 1500 }).then(() => true).catch(() => false);
+                if (!landed) {
+                    const focused = await control.focus({ timeout: 500 }).then(() => true).catch(() => false);
+                    const active = focused && await page.evaluate(sel => {
+                        const element = document.querySelector(sel);
+                        return Boolean(element && (document.activeElement === element || element.contains(document.activeElement)));
+                    }, selector).catch(() => false);
+                    if (active) await page.keyboard.press("Enter").catch(() => {});
+                }
                 clicked = true;
                 await page.waitForTimeout(140);
             }
@@ -332,6 +347,7 @@ async function chunkVisibility(chunkKey) {
 async function waitZoomSettled(timeout = 9000) {
     const started = Date.now();
     while (Date.now() - started < timeout) {
+        await clearEvents();
         const info = await liveState();
         if (Math.abs(info.zoom - info.zoomTarget) < 0.003) return info;
         await page.waitForTimeout(90);
@@ -354,6 +370,7 @@ async function waitStreamingSettled(timeout = 60000) {
     let last = null;
     let stable = 0;
     while (Date.now() - started < timeout) {
+        await clearEvents();
         last = await readStreamer();
         const v = last.visibleBakes || {};
         const noVisibleWork = v.total === 0 || (v.visible === v.total && v.pending === 0 && v.fogPending === 0);
@@ -625,6 +642,7 @@ async function waitPersistedFor({ worldId, indexHash = null, timeout = 30000, mi
     const started = Date.now();
     let last = null;
     while (Date.now() - started < timeout) {
+        await clearEvents();
         last = await quickMeta(worldId);
         const meta = last.meta;
         if (meta && last.journal === 0 && last.staging === 0 && last.chunks === Number(meta.count) && Number(meta.count) === (meta.chunkKeys?.length || 0)) {
@@ -642,6 +660,7 @@ async function waitRestoreReport(worldId, timeout = 45000) {
     const started = Date.now();
     let last = null;
     while (Date.now() - started < timeout) {
+        await clearEvents();
         last = await page.evaluate(async () => {
             const bridge = await import("./js/world/chunk-persistence.js");
             const full = await import("./js/core/save-runtime.js");
@@ -855,8 +874,9 @@ async function readExploreSurvey() {
 }
 
 async function stepSurvey(direction = 1) {
+    await clearEvents();
     const before = await page.evaluate(() => document.querySelector(".tree-survey")?.dataset.treeVegetationTile || "");
-    await page.locator(`[data-transition-survey-step="${direction}"]`).first().click();
+    await page.locator(`[data-transition-survey-step="${direction}"]`).first().click({ timeout: 10000 });
     await page.waitForFunction(previous => {
         const tile = document.querySelector(".tree-survey")?.dataset.treeVegetationTile || "";
         return tile && tile !== previous;
@@ -921,6 +941,9 @@ async function waitConstructionComplete(id, timeout = 90000) {
     const started = Date.now();
     let last = null;
     while (Date.now() - started < timeout) {
+        // Realm events pause the simulation; close any open dialog so builders
+        // and carriers keep working while the site is awaited.
+        await clearEvents();
         last = await page.evaluate(async id => {
             const { state } = await import("./js/core/state.js");
             const entity = state.entities.find(item => item.id === id);
@@ -1320,7 +1343,8 @@ try {
         tile: waterKey, type: waterBefore.type, buildResult: waterBuildResult, modeClicked,
         mode: waterAfter.tile?.works?.irrigation?.mode || null, lastResult: waterAfter.lastResult, tileState: waterAfter.tile, history: waterAfter.history,
     };
-    await page.locator("#command-close").click();
+    await clearEvents();
+    await page.locator("#command-close").click({ timeout: 10000 });
     await page.locator("#command-modal").waitFor({ state: "hidden", timeout: 5000 }).catch(() => {});
     await clearEvents();
 
@@ -1453,6 +1477,7 @@ try {
         const started = Date.now();
         let lastQuick = null, lastLocal = null;
         while (Date.now() - started < 50000) {
+            await clearEvents();
             lastQuick = await quickMeta(initialWorldId);
             lastLocal = await readLocalSave({ roads: Object.keys(expected.roads), treeKey: expected.treeKey, geologyKey: expected.geologyKey, waterKey: expected.waterKey });
             const meta = lastQuick.meta;
@@ -1579,6 +1604,7 @@ try {
         const started = Date.now();
         let lastQuick = null, lastLocal = null;
         while (Date.now() - started < 55000) {
+            await clearEvents();
             lastQuick = await quickMeta(initialWorldId);
             lastLocal = await readLocalSave({ roads: Object.keys(expected.roads), treeKey: expected.treeKey, geologyKey: expected.geologyKey, waterKey: expected.waterKey });
             const meta = lastQuick.meta;
