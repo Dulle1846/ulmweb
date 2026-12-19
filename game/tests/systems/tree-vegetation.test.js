@@ -167,6 +167,28 @@ test("repeated felling is bounded per tile and a depleted tile can be replanted"
     assert.equal(treeVegetationPulse().planted >= 1, true);
 });
 
+test("planting availability matches the restorable clearing rule", () => {
+    setup();
+    const tile = forestTile(80);
+    const index = tile.y * state.worldW + tile.x;
+    const capacity = Number(state.resourceGeography.forestCapacity[index]);
+    assert.ok(capacity >= 80);
+    // A stand at 87% is above the Grove Atelier's 82% restorable fill. The
+    // panel must not offer a planting action that the work refuses.
+    state.resourceGeography.forestStock[index] = Math.floor(capacity * 0.87);
+    const above = treePlantingAvailability(tile.x, tile.y);
+    assert.equal(above.ok, false, "a forest above the restorable fill must not offer planting");
+    assert.match(above.reason, /clearing/i);
+    assert.equal(plantTreesAt(tile.x, tile.y).ok, false);
+    // Below the shared ratio the clearing is real, offered and planted.
+    state.resourceGeography.forestStock[index] = Math.max(1, Math.floor(capacity * 0.81) - 1);
+    const below = treePlantingAvailability(tile.x, tile.y);
+    assert.equal(below.ok, true, below.reason);
+    assert.ok(Math.abs(below.target.x - tile.x) + Math.abs(below.target.y - tile.y) <= 2);
+    const planted = plantTreesAt(tile.x, tile.y);
+    assert.equal(planted.ok, true, planted.reason);
+});
+
 test("stumps persist for their full life and saplings grow out over the years", () => {
     setup();
     const tile = forestTile(80);

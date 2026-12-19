@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Release line:** `3.127.0` (the live `/version.json` is authoritative for the deployed commit)
-**Next development line:** `3.128.0-dev`
+**Release line:** `3.128.0` (the live `/version.json` is authoritative for the deployed commit)
+**Next development line:** `3.129.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -12,6 +12,41 @@ This is the canonical release and change record for the game. It is intentionall
 <!-- release-facts:start -->
 _This build is not a finalized release, so these facts stay provisional. `release-manifest.mjs` writes them once the manifest is finalized; until then it is the branch head, not a release._
 <!-- release-facts:end -->
+
+## 3.128.0 — Chunk Persistence Lifecycle Proof
+
+Prove chunk persistence end to end from a player's perspective in a real
+browser, and fix what the lifecycle exposed.
+
+- **Real-browser lifecycle proof** (`tests/browser/chunk-persistence-lifecycle.mjs`,
+  registered in `tests/browser/run-e2e.mjs`): one persistent Chromium profile
+  discovers frontier chunks, cuts and plants trees, prospects and mines a
+  deposit to exhaustion, redirects water with an irrigation channel, places and
+  demolishes a building, founds a settlement, then proves (a) save and
+  immediate reload, (b) leave the changed chunk far out of view and reload on
+  the unload autosave, (c) close the browser context entirely and reopen the
+  same storage, (d) modify several chunks at once and reload, (e) travel across
+  five frontier legs to store 190 chunks and reload with real streamer
+  evictions, identical terrain and a skipped duplicate resave, and (f) recover
+  from a corrupt record, a stripped legacy record, two missing neighbour
+  records, an orphan chunk, stale staging and a crashed journal, then repair
+  through the visible Save button. Every player action uses visible controls;
+  IndexedDB is read directly only for audit and fault injection.
+- **Synchronous snapshot capture** (`js/world/chunk-persistence.js`): the chunk
+  bridge now builds chunk records from the snapshot synchronously before the
+  first await, so autosave and pagehide records match the saved envelope
+  instead of a mutated live ledger.
+- **Urgent page-exit writes and boot reconciliation** (`js/world/chunk-persistence.js`,
+  `js/app/main.js`): `pagehide` and hidden-tab saves use one atomic
+  `commitAllAtomic` IndexedDB transaction with an urgent sequence floor, and
+  `reconcileWorldChunks` brings a behind chunk store up to the authoritative
+  localStorage snapshot on the next boot without touching a store whose commit
+  marker already matches (so injected corrupt/missing records stay observable).
+- **Tree availability alignment** (`js/systems/tree-vegetation.js`): PLANT
+  availability now uses the same 0.82 fill threshold and Manhattan distance as
+  the action itself, so a clearing the UI offers can always be planted.
+- Unit regressions cover the synchronous capture and boot reconciliation; the
+  earlier tree-planting mismatch has its own system regression test.
 
 ## 3.127.0 — The Durable Chunk Persistence Release
 

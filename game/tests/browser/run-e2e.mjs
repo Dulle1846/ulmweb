@@ -20,6 +20,7 @@ const tests = [
     { name: "Browser gameplay smoke", script: "tests/browser/e2e.mjs" },
     { name: "Rare landmark visible-bake guard", script: "tests/browser/rare-landmark-proof.mjs" },
     { name: "Frontier pan/zoom low-end guard", script: "tests/browser/frontier-pan-zoom-proof.mjs" },
+    { name: "Chunk persistence real-browser lifecycle proof", script: "tests/browser/chunk-persistence-lifecycle.mjs" },
     { name: "Tabletop Atlas WebGL finish proof", script: "tests/browser/tabletop-webgl.mjs" },
     { name: "Selected-card reveal desktop + mobile proof", script: "tests/browser/card-reveal-ui.mjs" },
     { name: "Living-world ambience real-gesture proof", script: "tests/browser/ambience-audio.mjs" },

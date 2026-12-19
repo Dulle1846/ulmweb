@@ -118,6 +118,30 @@ forward when the commit token already matches the marker. A crashed rollback
 that never ran leaves journal + staging on disk, which is exactly what the next
 start recovers.
 
+**Snapshot capture and urgent writes (3.128.0):** `persistWorldChunks` builds
+the chunk records synchronously from the snapshot it was handed
+(`buildWorldChunkRecords(snapshot, { savedAt, revision })`) before the first
+await, so the record checksums and delta hashes always belong to the envelope
+that was actually saved even when autosave/pagehide snapshots share nested
+ledger objects with the live simulation. Manual and autosave writes keep the
+staged protocol; `persistWorldChunks(..., { urgent: true })` uses
+`commitAllAtomic`, which runs the staged rows, chunk rows, commit marker and
+cleanup in **one** readwrite IndexedDB transaction started synchronously from
+`pagehide`/hidden `visibilitychange`, so the browser has a single commit to
+finish instead of two. A per-store sequence/urgent floor stops an older
+asynchronous write from landing after a newer urgent save; later manual saves
+still advance normally.
+
+**Boot reconciliation (3.128.0):** `reconcileWorldChunks(snapshot, { profileId })`
+runs during `init()` for the active profile's localStorage save (the save
+authority). It flushes pending writes, reads the store's commit marker and
+compares its `indexHash` with `snapshot.world.indexHash`. When the marker is
+missing or behind (for example a browser cut off the page-exit IndexedDB
+transaction), the snapshot is written to the chunk store before the start
+screen; when the marker already matches, the store is not read or rewritten,
+so an injected corrupt/missing/legacy store stays observable for the normal
+restore report and the next save instead of being silently repaired at boot.
+
 **Corrupt data:** `validateChunkRecord` checks structure, world id, key,
 coordinate, versions, delta rows, delta hash and checksum without throwing. A
 record that fails is **quarantined** (deleted from `chunks`, listed in
@@ -167,9 +191,12 @@ returns `{ ok: false, code: "QUOTA_EXCEEDED" }` and never breaks the save.
   resumes for real play.
 - **Key actions / leaving the page:** road surveys (`kac:road-survey`),
   special-biome changes (`kac:special-biome-change`), manual save, `pagehide`
-  and a hidden tab request the same save immediately (no quiet wait);
-  `beforeunload` keeps the unsaved warning. Other ongoing play is covered by
-  the 120 s autosave and the unload batch.
+  and a hidden tab request the same save immediately (no quiet wait); the
+  `pagehide` and hidden-tab path also passes `urgent: true` so its chunk
+  commit is one atomic IndexedDB transaction, and the next boot reconciles
+  the chunk store to the landed localStorage save if the browser closed
+  before that transaction finished. `beforeunload` keeps the unsaved warning.
+  Other ongoing play is covered by the 120 s autosave and the unload batch.
 - **Duplicate-write guard:** identical snapshots skip the IDB batch; the
   localStorage save keeps slot + backup semantics from `persistence.js`.
 
@@ -206,6 +233,7 @@ start screen and save button behaviour are unchanged.
 | Identity, delta extraction, canonical hashing, record validation, limits, migration | `tests/world/world-envelope.test.js` |
 | Save + immediate load, unload/reload, browser restart, parallel changed chunks, 400 stored chunks, corrupt records, outdated generators, missing neighbours, duplicate ids, parallel saves, crash recovery, quota, safe deletion, monitoring, unload batching, runtime bridge | `tests/core/chunk-persistence.test.js` |
 | Schema 18 round trip, far frontier changes through store + restore + re-save, corrupt chunk never breaks the realm, schema 17/16 migration, old terrain versions 1/2/3, validation errors, index limit | `tests/core/save-infinite.test.js` |
+| Real-browser lifecycle on one persistent Chromium profile: frontier discovery, tree cut/plant, deposit exhaustion, water redirection, building place/destroy, settlement founding, then (a) save/reload, (b) leave the changed chunk out of view and reload on unload autosave, (c) close the browser context and reopen the same storage, (d) multi-chunk edits and reload, (e) many-chunk travel/save/reload with streamer evictions and identical terrain, (f) corrupt/legacy/missing-neighbour/orphan/crashed-journal recovery and repair save | `tests/browser/chunk-persistence-lifecycle.mjs` |
 
 Limits: at most **8,192** explored frontier chunks (`maxExploredChunks`) and at
 most **12,288** indexed chunks (`maxChunks` = 8,192 + 4,096 headroom for the

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "generatedAt": "2026-12-19T11:16:49.221Z",
   "measuredAppCommit": "d17d8f2ddd656981036cc331d6dd37086f31a5b9",
-  "evidenceCommit": "19f5252a220603b6b87a70fe7f77463982dd975a",
+  "evidenceCommit": "9f5aeda9db25757c61706ac8ace055a53133bbb0",
   "sameRuntime": true,
   "baseUrl": "https://kings-and-cards.pages.dev",
   "viewport": {
@@ -281,7 +281,7 @@
       "consoleErrors": []
     }
   ],
-  "auditRecordCommit": "19f5252a220603b6b87a70fe7f77463982dd975a",
+  "auditRecordCommit": "9f5aeda9db25757c61706ac8ace055a53133bbb0",
   "audit": {
     "generatedAt": "2026-12-19T11:16:49.221Z",
     "spec": {
@@ -289,11 +289,11 @@
       "implemented": 1896,
       "open": 0,
       "sections": 55,
-      "sourceHash": "371581c1e08a18162c6eee6400ebcc733e452108ddad0bd29521a811433519ce",
-      "evidenceCommit": "19f5252a220603b6b87a70fe7f77463982dd975a",
-      "sourceState": "committed-tree",
+      "sourceHash": "3cb3578547e4d7b69601cb1ceb9c27947da34e18e9bddd5d1c78eb4f98806164",
+      "evidenceCommit": "9f5aeda9db25757c61706ac8ace055a53133bbb0",
+      "sourceState": "working-tree-on-base",
       "result": "pass",
-      "generatedAt": "2026-12-19T09:51:42.063Z"
+      "generatedAt": "2026-12-19T13:25:08.109Z"
     },
     "evidenceGate": {
       "runs": 6,
@@ -3090,5 +3090,10 @@
         }
       }
     }
+  },
+  "liveCaptureStaging": {
+    "version": "3.128.0",
+    "tree": "chunk-persistence-lifecycle-3.128.0",
+    "note": "Temporary staging marker: reusable until the 3.128.0 live host captures replace the 3.127.0 live proof blocks."
   }
 }

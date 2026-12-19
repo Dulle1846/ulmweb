@@ -12,7 +12,7 @@ import {
     STORAGE_WARN_RATIO, chunkPersistenceSnapshot, createChunkPersistence,
     createMemoryChunkDriver, dirtyChunkCount, flushChunkPersistence,
     getChunkPersistence, getLastChunkPersist, getLastChunkRestore, notifyChunkUnloaded,
-    persistWorldChunks, resetChunkPersistenceForTests, restoreWorldChunks, setChunkAutosaveHandler,
+    persistWorldChunks, reconcileWorldChunks, resetChunkPersistenceForTests, restoreWorldChunks, setChunkAutosaveHandler,
 } from "../../js/world/chunk-persistence.js";
 import {
     CHUNK_INDEX_LIMIT, buildWorldEnvelope, chunkRecordChecksum, createChunkRecord,
@@ -778,6 +778,65 @@ test("an unloaded chunk schedules one deferred batch save and dirty keys are dra
         globalThis.clearTimeout = originalClearTimeout;
         resetChunkPersistenceForTests();
     }
+});
+
+test("an autosave captures chunk records synchronously before the live snapshot mutates", async () => {
+    resetChunkPersistenceForTests();
+    const snapshot = makeChangedChunks([[0, 0]], 230);
+    const savedCopy = JSON.parse(JSON.stringify(snapshot));
+    // Autosave and pagehide saves run while the simulation keeps advancing and
+    // mutating the same nested ledger objects that the snapshot references.
+    const pending = persistWorldChunks(snapshot, { profileId: "mutating", savedAt: 120_000 });
+    snapshot.roads.tiles["1:1"] = { type: "paved" };
+    snapshot.entities.push(building("late-arrival", 3, 3, 1));
+    snapshot.treeVegetation.tiles["2:2"] = { felled: [{ species: "oak" }] };
+    const persisted = await pending;
+    assert.equal(persisted.ok, true);
+    assert.equal(persisted.skipped, false);
+    const restored = await restoreWorldChunks(savedCopy);
+    assert.equal(restored.ok, true);
+    assert.equal(restored.matchedCommit, true, "the committed chunk index must match the save snapshot that was stored");
+    assert.equal(restored.stale.length, 0, "later simulation mutations must not make saved chunks stale");
+    assert.equal(restored.missing.length, 0);
+    assert.equal(restored.records.size, savedCopy.world.chunkIndex.length);
+    const record = restored.records.get("0,0");
+    assert.equal(record.deltas.roads.length, 1);
+    assert.equal(JSON.stringify(record.deltas.roads).includes("paved"), false, "a road built after the save request is not in the saved chunk");
+    assert.equal(record.deltas.buildings.length, 2, "a building placed after the save request is not in the saved chunk");
+    resetChunkPersistenceForTests();
+});
+
+test("boot reconciliation brings a behind chunk mirror up to the latest saved snapshot", async () => {
+    resetChunkPersistenceForTests();
+    const older = makeChangedChunks([[0, 0]], 240);
+    assert.equal((await persistWorldChunks(older, { profileId: "boot", savedAt: 130_000 })).ok, true);
+    // A later save reaches localStorage but the mirror still holds the older
+    // commit (for example a pagehide transaction cut off by the browser).
+    const newer = JSON.parse(JSON.stringify(older));
+    newer.tick = 250;
+    newer.roads.tiles["7:7"] = { type: "paved" };
+    newer.treeVegetation.tiles["8:8"] = { felled: [{ species: "oak" }] };
+    newer.world = buildWorldEnvelope(newer);
+    const before = await restoreWorldChunks(newer);
+    assert.equal(before.matchedCommit, false);
+    assert.ok(before.stale.length > 0, "the newer snapshot is ahead of the stored records");
+    const reconciled = await reconcileWorldChunks(newer, { profileId: "boot" });
+    assert.equal(reconciled.ok, true);
+    assert.equal(reconciled.matchedCommit, false);
+    assert.equal(reconciled.reconciled.ok, true);
+    assert.equal(reconciled.reconciled.skipped, false);
+    const after = await restoreWorldChunks(newer);
+    assert.equal(after.matchedCommit, true);
+    assert.equal(after.stale.length, 0);
+    assert.equal(after.missing.length, 0);
+    assert.equal(after.records.size, newer.world.chunkIndex.length);
+    assert.ok(after.records.get("0,0").deltas.roads.some(row => Array.isArray(row) && row[2] === "paved"));
+    // A store that already matches is not rewritten again on the next boot.
+    const again = await reconcileWorldChunks(newer, { profileId: "boot" });
+    assert.equal(again.ok, true);
+    assert.equal(again.matchedCommit, true);
+    assert.equal(again.reconciled, false, "a matching store needs no boot rewrite");
+    resetChunkPersistenceForTests();
 });
 
 test("the runtime bridge persists and restores chunks with a safe memory fallback in Node", async () => {

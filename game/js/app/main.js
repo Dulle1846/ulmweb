@@ -37,7 +37,7 @@ import { drawWorld } from "../presentation/rendering/renderer.js";
 import { setupInput } from "../presentation/input.js";
 import { renderUI,renderInitialUI,showBigMessage,setupMapViewControls } from "../presentation/rendering/ui.js";
 import { createLocalProfile,getActiveProfile,readLocalSave,writeLocalSave,getLocalSaveInfo,listLocalProfiles,selectLocalProfile,loadSettings,saveSettings } from "../core/persistence.js";
-import { persistWorldChunks,restoreWorldChunks,setChunkAutosaveHandler,flushChunkPersistence,suspendChunkUnloadTracking,resumeChunkUnloadTracking } from "../world/chunk-persistence.js";
+import { persistWorldChunks,restoreWorldChunks,reconcileWorldChunks,setChunkAutosaveHandler,flushChunkPersistence,suspendChunkUnloadTracking,resumeChunkUnloadTracking } from "../world/chunk-persistence.js";
 import { startSoundtrack,setMusicEnabled,setMusicVolume,applySoundtrackSettings,setSoundtrackLoadPaused } from "../core/soundtrack.js";
 import { applyForestAmbienceSettings, setForestAmbienceLoadPaused, setForestScene } from "../core/forest-ambience.js";
 import { forestPresentationSettings, invalidateForestPresentationCache } from "../systems/forest-presentation.js";
@@ -1340,7 +1340,7 @@ function requestIdleAutoSave(){
     scheduleIdleAutoSaveCheck(remaining+60);
 }
 
-function autoSaveNow(force=false){
+function autoSaveNow(force=false,urgent=false){
     if(!state.hasStarted||!state.activeProfileId||loadInFlight)return false;
     if(!force&&!idleLongEnough())return false;
     const startScreen=document.getElementById("start-screen");
@@ -1349,7 +1349,7 @@ function autoSaveNow(force=false){
     try{
         const snapshot=createSaveSnapshot();
         const savedAt=writeLocalSave(state.activeProfileId,snapshot);
-        void persistWorldChunks(snapshot,{profileId:state.activeProfileId});
+        void persistWorldChunks(snapshot,{profileId:state.activeProfileId,urgent});
         lastSavedTick=Number(state.tick)||0;
         lastSaveLabel=new Date(savedAt).toLocaleTimeString();
         lastAutoSaveAt=Date.now();
@@ -2002,9 +2002,12 @@ function bindMenu(){
     window.addEventListener("kac:special-biome-change",()=>requestAutoSave());
     // Leaving the page or hiding the tab saves unsaved progress through the
     // same authority and lets the chunk queue flush before the tab sleeps.
-    window.addEventListener("pagehide",()=>{ autoSaveNow(true); void flushChunkPersistence(); });
+    // The urgent flag starts one atomic IndexedDB transaction synchronously
+    // inside the event, so the chunk store receives the same snapshot as the
+    // synchronous localStorage save before the document is gone.
+    window.addEventListener("pagehide",()=>{ autoSaveNow(true,true); void flushChunkPersistence(); });
     document.addEventListener("visibilitychange",()=>{
-        if(document.visibilityState==="hidden"){ autoSaveNow(true); void flushChunkPersistence(); }
+        if(document.visibilityState==="hidden"){ autoSaveNow(true,true); void flushChunkPersistence(); }
     });
     window.addEventListener("kac:winter-change",()=>{ if(state.hasStarted){ renderUI(); if(state.ctx) drawWorld(); } });
     // The home control recentres the camera on the realm; the canvas has to be
@@ -2090,6 +2093,20 @@ setupBuildUI();
     ctx.fillStyle="#e6cc91";ctx.font="600 16px monospace";ctx.textAlign="center";
     ctx.fillText("WELCOME TO YOUR REALM",state.canvas.width/2,state.canvas.height/2);
     const profile=getActiveProfile();
-    if(profile)state.playerName=profile.displayName;
+    if(profile){
+        state.playerName=profile.displayName;
+        // A tab can close before the unload IndexedDB transaction commits. The
+        // localStorage snapshot saved during pagehide is the authority; bring
+        // the chunk mirror up to it as soon as the app boots again.
+        const saved=readLocalSave(profile.id);
+        if(saved?.snapshot){
+            void (async()=>{
+                try{
+                    const prepared=prepareSaveSnapshot(saved.snapshot);
+                    await reconcileWorldChunks(prepared,{profileId:profile.id});
+                }catch{ /* boot reconciliation must never block the start screen */ }
+            })();
+        }
+    }
 }
 init();

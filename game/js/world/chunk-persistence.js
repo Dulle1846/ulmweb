@@ -197,6 +197,7 @@ export function createIndexedDbChunkDriver({
     navigatorRef = globalThis.navigator,
 } = {}) {
     let dbPromise = null;
+    let openedDb = null;
 
     function openDb() {
         if (!factory || typeof factory.open !== "function") {
@@ -219,6 +220,7 @@ export function createIndexedDbChunkDriver({
                 };
                 request.onsuccess = () => {
                     const db = request.result;
+                    openedDb = db;
                     db.onversionchange = () => { try { db.close(); } catch { /* already closed */ } };
                     resolve(db);
                 };
@@ -259,6 +261,63 @@ export function createIndexedDbChunkDriver({
             if (!dbPromise) return;
             try { (await dbPromise).close(); } catch { /* already closed */ }
             dbPromise = null;
+            openedDb = null;
+        },
+        // Unload fast path: starts one atomic transaction synchronously on the
+        // already-open connection. pagehide cannot survive the several async
+        // round trips of the staged write, but a transaction created inside
+        // the event is handed to the browser before the document goes away.
+        commitAllAtomic(worldId, records, buildMeta) {
+            if (!openedDb) return null;
+            let transaction;
+            try {
+                transaction = openedDb.transaction(CHUNK_STORES.slice(), "readwrite");
+            } catch {
+                return null;
+            }
+            return new Promise((resolve, reject) => {
+                let committedMeta = null;
+                transaction.oncomplete = () => resolve(committedMeta);
+                transaction.onerror = () => reject(transaction.error || new Error("Chunk unload transaction failed."));
+                transaction.onabort = () => reject(transaction.error || new Error("Chunk unload transaction aborted."));
+                try {
+                    const chunks = transaction.objectStore("chunks");
+                    const metas = transaction.objectStore("meta");
+                    const journals = transaction.objectStore("journal");
+                    const staging = transaction.objectStore("staging");
+                    const metaRequest = metas.get(worldId);
+                    metaRequest.onsuccess = () => {
+                        try {
+                            const meta = buildMeta(metaRequest.result || null);
+                            committedMeta = meta;
+                            for (const record of records) {
+                                chunks.put(record, chunkStorageKey(worldId, record.key));
+                            }
+                            metas.put(meta, worldId);
+                            journals.delete(worldId);
+                            const worldRange = IDBKeyRange.bound(worldPrefix(worldId), worldPrefix(worldId) + "\uffff");
+                            staging.delete(worldRange);
+                            const keep = new Set(records.map(record => chunkStorageKey(worldId, record.key)));
+                            const keysRequest = chunks.openKeyCursor(worldRange);
+                            keysRequest.onsuccess = () => {
+                                const cursor = keysRequest.result;
+                                if (!cursor) return;
+                                if (!keep.has(String(cursor.primaryKey))) chunks.delete(cursor.primaryKey);
+                                cursor.continue();
+                            };
+                        } catch (error) {
+                            try { transaction.abort(); } catch { /* already aborted */ }
+                            reject(error);
+                        }
+                    };
+                    metaRequest.onerror = () => {
+                        try { transaction.abort(); } catch { /* already aborted */ }
+                    };
+                } catch (error) {
+                    try { transaction.abort(); } catch { /* already aborted */ }
+                    reject(error);
+                }
+            });
         },
         getMeta(worldId) {
             return run(["meta"], "readonly", (tx, set) => {
@@ -465,6 +524,8 @@ export function createChunkPersistence({
     };
     let writeChain = Promise.resolve();
     let tokenCounter = 0;
+    let saveSequence = 0;
+    let urgentFloor = 0;
     let activeWorldId = null;
     let lastPersist = null;
     let lastRestore = null;
@@ -510,7 +571,7 @@ export function createChunkPersistence({
         return removed;
     }
 
-    async function persistNow(snapshot, { profileId = null, savedAt }) {
+    async function persistNow(snapshot, { profileId = null, savedAt, seq = 0 }) {
         stats.writesRequested += 1;
         let built;
         try {
@@ -522,9 +583,20 @@ export function createChunkPersistence({
                 error: String(error?.message || error),
             };
         }
+        return persistBuiltNow(built, { profileId, savedAt, seq });
+    }
+
+    async function persistBuiltNow(built, { profileId = null, savedAt, seq = 0 }) {
         const envelope = built.envelope;
         const worldId = envelope.worldId;
         const indexHash = indexHashOf(envelope);
+        if (seq && seq < urgentFloor) {
+            return {
+                ok: true, skipped: true, superseded: true, worldId, revision: null,
+                written: 0, reused: built.records.length, total: built.records.length,
+                duplicates: built.duplicates, indexHash,
+            };
+        }
         await driver.init?.();
         await recoverWorldInternal(worldId);
 
@@ -759,7 +831,84 @@ export function createChunkPersistence({
             if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) {
                 return Promise.resolve({ ok: false, code: "INVALID_SNAPSHOT", error: "A snapshot object is required." });
             }
-            return enqueue(() => persistNow(snapshot, { profileId: options.profileId ?? null, savedAt }));
+            const seq = ++saveSequence;
+            return enqueue(() => persistNow(snapshot, { profileId: options.profileId ?? null, savedAt, seq }));
+        },
+        // Persist records that were already built synchronously from the save
+        // snapshot. The live simulation keeps mutating shared ledger objects
+        // after a save is requested, so the bridge captures the built records
+        // at call time; the queued IndexedDB work then writes exactly the
+        // snapshot the player saved.
+        persistBuilt(built, options = {}) {
+            const savedAt = Number.isFinite(Number(options.savedAt)) ? Number(options.savedAt) : now();
+            if (!built || typeof built !== "object" || !built.envelope || !Array.isArray(built.records)) {
+                stats.writesRequested += 1;
+                stats.writesFailed += 1;
+                return Promise.resolve({ ok: false, code: "CHUNK_BUILD_FAILED", error: "A prepared chunk build is required." });
+            }
+            const seq = ++saveSequence;
+            return enqueue(() => {
+                stats.writesRequested += 1;
+                return persistBuiltNow(built, { profileId: options.profileId ?? null, savedAt, seq });
+            });
+        },
+        // Unload fast path used by pagehide/visibilitychange: starts one
+        // atomic IndexedDB transaction synchronously on the open connection so
+        // the final autosave commits before the document is gone. Returns null
+        // when the driver cannot start synchronously (the caller then falls
+        // back to the normal queued write).
+        persistBuiltAtomic(built, options = {}) {
+            if (!built || typeof built !== "object" || !built.envelope || !Array.isArray(built.records)) return null;
+            if (driver.kind !== "indexeddb" || typeof driver.commitAllAtomic !== "function") return null;
+            const savedAt = Number.isFinite(Number(options.savedAt)) ? Number(options.savedAt) : now();
+            const envelope = built.envelope;
+            const worldId = envelope.worldId;
+            const indexHash = indexHashOf(envelope);
+            const baseRevision = Math.max(0, Math.floor(Number(envelope.revision) || 0));
+            const seq = ++saveSequence;
+            let committedRevision = null;
+            const started = driver.commitAllAtomic(worldId, built.records, existingMeta => {
+                const revision = existingMeta ? Math.max(Number(existingMeta.revision || 0) + 1, baseRevision) : Math.max(1, baseRevision);
+                committedRevision = revision;
+                tokenCounter += 1;
+                return {
+                    worldId, envelopeVersion: envelope.version,
+                    profileId: options.profileId ?? existingMeta?.profileId ?? null,
+                    commitToken: "u" + revision + "-" + seq + "-" + tokenCounter + "-" + Math.floor(savedAt).toString(36),
+                    revision, savedAt, indexHash,
+                    chunkKeys: built.records.map(record => record.key),
+                    count: built.records.length,
+                    generatorVersion: envelope.generatorVersion,
+                    terrainVersion: envelope.terrainVersion,
+                    quarantined: Array.isArray(existingMeta?.quarantined) ? existingMeta.quarantined.slice(-CHUNK_QUARANTINE_LIMIT) : [],
+                    updatedAt: savedAt,
+                };
+            });
+            if (!started) return null;
+            stats.writesRequested += 1;
+            // Earlier queued work must not overwrite this final snapshot if it
+            // reaches the database after the unload transaction committed.
+            urgentFloor = seq;
+            const tracked = started.then(meta => {
+                stats.writesCommitted += 1;
+                stats.recordsWritten += built.records.length;
+                activeWorldId = worldId;
+                const result = {
+                    ok: true, skipped: false, urgent: true, worldId,
+                    revision: meta?.revision ?? committedRevision, indexHash,
+                    written: built.records.length, reused: 0, total: built.records.length,
+                    duplicates: built.duplicates, invalid: [], removedWorlds: [], saves: meta?.count ?? built.records.length,
+                };
+                lastPersist = { ...result, at: savedAt };
+                return result;
+            }, error => {
+                stats.writesFailed += 1;
+                const result = { ok: false, code: "CHUNK_WRITE_FAILED", error: String(error?.message || error), urgent: true, worldId };
+                lastPersist = { ...result, at: savedAt };
+                return result;
+            });
+            writeChain = Promise.resolve(writeChain).then(() => tracked, () => tracked);
+            return tracked;
         },
         hydrate(snapshotOrEnvelope, options = {}) {
             let envelope = null;
@@ -906,10 +1055,25 @@ function summarizeRestore(report) {
 
 // Runtime bridge: persist the chunk records that belong to a saved snapshot.
 // Never throws; a chunk-store failure must not break the realm save.
-export async function persistWorldChunks(snapshot, { profileId = null, savedAt } = {}) {
+export async function persistWorldChunks(snapshot, { profileId = null, savedAt, urgent = false } = {}) {
     try {
+        // Capture the compact chunk records synchronously, before the first
+        // await. Autosave and pagehide saves run while the simulation keeps
+        // advancing, and the live ledgers share nested objects with the save
+        // snapshot; building later in the async queue would mix a newer realm
+        // state with the envelope stamped on the save the player stored.
+        const stamp = Number.isFinite(Number(savedAt)) ? Number(savedAt) : Date.now();
+        const built = buildWorldChunkRecords(snapshot, { savedAt: stamp });
+        if (urgent && defaultPersistence) {
+            const atomic = defaultPersistence.persistBuiltAtomic(built, { profileId, savedAt: stamp });
+            if (atomic) {
+                const result = await atomic;
+                lastPersistSnapshot = result;
+                return result;
+            }
+        }
         const persistence = await getChunkPersistence();
-        const result = await persistence.persistSnapshot(snapshot, { profileId, savedAt });
+        const result = await persistence.persistBuilt(built, { profileId, savedAt: stamp });
         lastPersistSnapshot = result;
         return result;
     } catch (error) {
@@ -935,6 +1099,31 @@ export async function restoreWorldChunks(snapshot) {
             staleGenerator: [], duplicates: [], unknownFields: [], unknownDomains: [],
             quarantined: 0, matchedCommit: false, staleCommit: false, recovered: [],
         };
+    }
+}
+
+// Boot reconciliation: the synchronous localStorage save is the authority. If
+// a page was closed so quickly that the chunk mirror stayed behind (for
+// example a pagehide save whose IndexedDB transaction was cut off by the
+// browser), the next boot brings the chunk store up to that exact snapshot.
+// The commit marker is compared first so a store that already matches is not
+// read or rewritten, and a matched store with corrupt or missing records is
+// left for the normal restore report and the next save, so faults stay
+// observable instead of being silently rewritten before the player loads.
+export async function reconcileWorldChunks(snapshot, { profileId = null } = {}) {
+    try {
+        const envelope = snapshot && snapshot.world;
+        if (!envelope || typeof envelope.worldId !== "string" || typeof envelope.indexHash !== "string") return null;
+        const persistence = await getChunkPersistence();
+        await persistence.flush();
+        const meta = await persistence.driver.getMeta(envelope.worldId);
+        if (meta && meta.indexHash === envelope.indexHash) {
+            return { ok: true, matchedCommit: true, reconciled: false, worldId: envelope.worldId };
+        }
+        const repaired = await persistWorldChunks(snapshot, { profileId });
+        return { ok: repaired?.ok === true, matchedCommit: false, reconciled: repaired, worldId: envelope.worldId };
+    } catch {
+        return null;
     }
 }
 

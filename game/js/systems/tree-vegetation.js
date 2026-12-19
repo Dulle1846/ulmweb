@@ -22,7 +22,7 @@ import {
     prepareTreeVegetationUnderstory, treeSaplingGrowthFor, treeSiteFitFor,
     treeTraitsFor, treeVegetationAt,
 } from "../world/tree-vegetation.js";
-import { buildNearestForestFirebreak, forestStewardshipAt, reforestNearestForestTile } from "./forest-succession.js";
+import { FOREST_REFOREST_RATIO, buildNearestForestFirebreak, forestStewardshipAt, reforestNearestForestTile } from "./forest-succession.js";
 import { addForestGatheringStock, convertForestMedicine, gatherForestProducts } from "./forest-gathering.js";
 
 export const TREE_FELL_MIN_STOCK = 8;
@@ -384,13 +384,18 @@ export function treePlantingAvailability(x, y, radius = 2) {
     if (missing) return { ok: false, reason: "Missing " + TREE_PLANT_COST[missing] + " " + missing, cost: TREE_PLANT_COST };
     const limit = clamp(Math.floor(number(radius, 2)), 1, 6);
     let target = null;
+    // The Grove Atelier's reforestation search walks the same Manhattan
+    // radius and the same restorable-fill rule. Availability must describe
+    // exactly the clearing the action can restore, or the panel offers a
+    // button that refuses the work it promised.
     for (let oy = -limit; oy <= limit && !target; oy++) {
         for (let ox = -limit; ox <= limit; ox++) {
+            if (Math.abs(ox) + Math.abs(oy) > limit) continue;
             const tx = Math.floor(x) + ox;
             const ty = Math.floor(y) + oy;
             const node = getResourceNodeAt(tx, ty);
             if (!node?.forestCapacity || node.forestCapacity < 20) continue;
-            if (number(node.forestStock) >= number(node.forestCapacity) * 0.92) continue;
+            if (number(node.forestStock) >= number(node.forestCapacity) * FOREST_REFOREST_RATIO) continue;
             if (!node.forestStand?.forest) continue;
             target = { x: tx, y: ty, node, ox, oy };
             break;
