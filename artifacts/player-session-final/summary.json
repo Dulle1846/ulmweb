@@ -3097,6 +3097,9 @@
     "note": "Temporary staging marker: reusable until the 3.128.0 live host captures replace the 3.127.0 live proof blocks. The chunk lifecycle proof passed its first-attempt browser matrix on d7ab753c; live captures wait for the 3.128.0 runtime deployment.",
     "lifecycleProofCommit": "d7ab753cffab54bbad8c8b9e85d3353f68e9f230",
     "lifecycleProofMatrixRun": 50498460124,
-    "lifecycleProofResult": "passed-first-attempt"
+    "lifecycleProofResult": "passed-first-attempt",
+    "lifecycleProofCiRun": 50502195517,
+    "lifecycleProofCiPass": true,
+    "lifecycleProofCiNote": "Chunk persistence lifecycle proof PASSED inside the 0539776d browser matrix (415.9 s); the unrelated near-rebake pan guard flaked once and the matrix is being repeated on this staging commit."
   }
 }
