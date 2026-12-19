@@ -3502,6 +3502,7 @@
   "liveCaptureStaging": {
     "version": "3.129.0",
     "tree": "chunk-persistence-lifecycle-3.129.0",
-    "note": "Temporary staging marker: reusable until the 3.129.0 live host captures replace the 3.128.0 live proof blocks."
+    "note": "Temporary staging marker: reusable until the 3.129.0 live host captures replace the 3.128.0 live proof blocks. The proof-only timing fix 595bb6fd carries the same runtime tree as 35a7b960.",
+    "runtimeCommit": "595bb6fdd08f543b1f9636e946450dc19922cd3d"
   }
 }
