@@ -1642,7 +1642,14 @@ try {
     check(Boolean(roadB) && fpB.roads?.[roadB.key] === "dirt", "flow (b): the new frontier road must survive the unload autosave and reload");
     const auditAfterReloadB = await auditStore(initialWorldId, "after-flow-b-reload");
     check(auditAfterReloadB.clean, `flow (b): chunk store must stay clean after reload: ${auditAfterReloadB.issues.join("; ")}`);
-    check(auditAfterReloadB.recordDigest === unloadDigestB, "flow (b): stored chunk records must be identical after reload");
+    // Reloading a running realm fires pagehide, which may commit a newer
+    // matched snapshot before the page closes. Identical records are fine;
+    // so is a strictly newer clean revision whose restore matched the commit.
+    const stableOrNewerB = auditAfterReloadB.recordDigest === unloadDigestB
+        || (Number(auditAfterReloadB.metaRevision) > Number(auditBeforeReloadB.metaRevision)
+            && Boolean(restoreB.report?.matchedCommit === true)
+            && Number(restoreB.report?.restored) === Number(auditAfterReloadB.count));
+    check(stableOrNewerB, `flow (b): stored chunk records must stay identical or advance through a matched page-exit save after reload (${auditBeforeReloadB.metaRevision}->${auditAfterReloadB.metaRevision}, digest ${unloadDigestB} vs ${auditAfterReloadB.recordDigest})`);
     if (restoreB.report) {
         check(restoreB.report.matchedCommit === true && Number(restoreB.report.missing) === 0 && Number(restoreB.report.corrupt) === 0 && Number(restoreB.report.stale) === 0,
             `flow (b): restore must be clean: ${JSON.stringify(restoreB.report)}`);
