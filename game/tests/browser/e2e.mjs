@@ -272,7 +272,7 @@ try{
     // It makes the negative import assertion explicit without adding test-only
     // hooks to production code.
     const resetMarker="function resetForRun(profile){";
-    const afterImportMarker="const savedAt=writeLocalSave(profile.id,createSaveSnapshot());";
+    const afterImportMarker="const savedAt=writeLocalSave(profile.id,importedSnapshot);";
     await page.route("**/js/app/main.js",async route=>{
         const response=await route.fetch();
         const source=await response.text();
