@@ -7,7 +7,11 @@
 // loading anchor whose visual bake cannot finish off-screen), a visible
 // loading chunk that waits for its in-progress bake and then leaves, and a
 // defensive payload-less loading record that is parked instead of matching no
-// refresh branch. Every case fails against the pre-fix tree.
+// refresh branch. Two more cases pin the pool init failure (a worker whose init
+// throws disables the pool without creating or keeping another worker) and the
+// durable-hit ordering (the generated payload is recorded before the record
+// enters loading, so the refresh-loop comment is literally true). Every case
+// fails against its pre-fix tree.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createChunkStreamer, CHUNK_STATE } from "../../js/world/chunk-streamer.js";
@@ -315,4 +319,99 @@ test("a payload-less loading record is parked instead of staying in loading", ()
     assert.ok(recovered === CHUNK_STATE.ACTIVE_SIMULATED || recovered === CHUNK_STATE.PARTIAL_SIMULATED,
         `the parked record must regenerate on its next request, got ${recovered}`);
     assert.equal(record.checksum, makeChunk(8, 8).checksum, "the regenerated chunk is deterministic");
+});
+
+test("a worker init failure disables the pool without creating or keeping another worker", async () => {
+    const clock = { t: 93000 };
+    const created = [];
+    const terminated = [];
+    const streamer = createChunkStreamer({
+        context: CONTEXT, useWorker: true, now: () => clock.t,
+        deviceProfile: profile({ workerCount: 2 }), visualResolver: () => true,
+        generate: (cx, cy) => makeChunk(cx, cy),
+        workerFactory: (index) => {
+            created.push(index);
+            if (index === 0) {
+                return {
+                    addEventListener() {},
+                    postMessage(message) {
+                        if (message.type === "init") throw new Error("simulated worker init failure");
+                    },
+                    terminate() { terminated.push(index); },
+                };
+            }
+            const worker = readyWorker((self, message) => {
+                if (message.type === "generate") {
+                    queueMicrotask(() => self.listeners.message?.({
+                        data: { type: "result", id: message.id, epoch: message.epoch, key: message.key, chunk: makeChunk(30, 30) },
+                    }));
+                }
+            });
+            const baseTerminate = worker.terminate;
+            worker.terminate = () => { terminated.push(index); baseTerminate.call(worker); };
+            return worker;
+        },
+    });
+    streamer.requestChunk(30, 30, { render: false, active: true, frame: 1, reason: "init-failure" });
+    streamer.pump(4);
+    await flush();
+    streamer.pump(4);
+    const snap = streamer.snapshot();
+    assert.equal(snap.workersDisabled, true, "an init failure must disable the worker pool");
+    assert.equal(snap.workers.length, 0, "no live worker may stay in the pool snapshot");
+    assert.deepEqual(created, [0], "the pool must stop creating workers after an init failure");
+    assert.deepEqual(terminated, [0], "the failed worker is terminated exactly once");
+    const state = snap.states["30,30"]?.state;
+    assert.ok(state === CHUNK_STATE.ACTIVE_SIMULATED || state === CHUNK_STATE.PARTIAL_SIMULATED,
+        `the queued chunk must recover on the local builder, got ${state}`);
+    assert.equal(snap.metrics.jobsDispatched, 0, "no job is dispatched to a worker after an init failure");
+    assert.equal(snap.metrics.generationFailures, 0, "the init failure does not fail a chunk");
+    assert.equal(snap.counts.generating + snap.counts.loading + snap.counts["failed-recoverable"], 0,
+        "no chunk may stay stuck after the init failure");
+});
+
+test("a durable hit records its payload before the record enters loading", () => {
+    const clock = { t: 94000 };
+    const streamer = createChunkStreamer({
+        context: CONTEXT, useWorker: false, now: () => clock.t,
+        deviceProfile: profile(), visualResolver: () => false,
+        generate: (cx, cy) => makeChunk(cx, cy),
+    });
+    // Generate (30,30) as data-only, then evict its render so the streamer
+    // saves it as a durable payload and releases the arrays.
+    streamer.requestChunk(30, 30, { render: false, active: true, frame: 1, reason: "durable-source" });
+    streamer.pump(4);
+    streamer.onRenderEvicted({ key: "30,30", cx: 30, cy: 30, tier: "far" });
+    assert.equal(streamer.inspectState("30,30"), CHUNK_STATE.DURABLE, "the chunk is parked in durable storage");
+    const record = streamer.getRecord("30,30");
+    assert.equal(record.data, null, "the durable record released its heavy payload");
+
+    // Observe the record exactly when each transition is recorded. Entering
+    // LOADING must already find the generated payload in place, so the
+    // refresh-loop comment (every request path records the payload before a
+    // record enters LOADING) holds in the code order, not only in effect.
+    const observed = [];
+    const history = record.stateHistory;
+    const push = history.push.bind(history);
+    history.push = entry => {
+        if (entry.to === CHUNK_STATE.LOADING) {
+            observed.push({ data: record.data, summary: record.summary, checksum: record.checksum });
+        }
+        return push(entry);
+    };
+    streamer.requestChunk(30, 30, { render: true, active: true, frame: 2, reason: "durable-hit" });
+    history.push = push;
+
+    const expected = makeChunk(30, 30);
+    assert.equal(observed.length, 1, "the durable hit enters loading exactly once");
+    assert.notEqual(observed[0].data, null, "the generated payload must be recorded before the record enters loading");
+    assert.equal(observed[0].checksum, expected.checksum, "the payload in loading carries the generated checksum");
+    assert.notEqual(observed[0].summary, null, "the payload in loading carries the chunk summary");
+    const snap = streamer.snapshot();
+    assert.equal(snap.metrics.durableHits, 1, "the request was served from the durable cache");
+    assert.equal(snap.counts.loading, 0, "the durable hit leaves loading for its render wait");
+    const state = streamer.inspectState("30,30");
+    assert.ok(state === CHUNK_STATE.ACTIVE_SIMULATED || state === CHUNK_STATE.PARTIAL_SIMULATED,
+        `the durable hit must finish loaded with its payload, got ${state}`);
+    assert.equal(snap.states["30,30"].checksum, expected.checksum, "the rehydrated chunk keeps its deterministic checksum");
 });

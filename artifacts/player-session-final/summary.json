@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "generatedAt": "2026-12-19T01:10:11.612Z",
   "measuredAppCommit": "04c7bfc1bf72fb09725be37d3736257d624b6ceb",
-  "evidenceCommit": "9818420daa155fed3ef63aa86bff6b09c7a43948",
+  "evidenceCommit": "d23a9cbd5ea714dc875ae0d72ebb89189db8c64c",
   "sameRuntime": true,
   "baseUrl": "https://kings-and-cards.pages.dev",
   "viewport": {
@@ -281,19 +281,19 @@
       "consoleErrors": []
     }
   ],
-  "auditRecordCommit": "9818420daa155fed3ef63aa86bff6b09c7a43948",
+  "auditRecordCommit": "d23a9cbd5ea714dc875ae0d72ebb89189db8c64c",
   "audit": {
-    "generatedAt": "2026-12-19T01:10:11.612Z",
+    "generatedAt": "2026-12-19T02:01:54.173Z",
     "spec": {
       "total": 1890,
       "implemented": 1890,
       "open": 0,
       "sections": 54,
-      "sourceHash": "adc74fd4b01058c8b9b69459d95f10b9f839eb24f2470ebab0df9829f355673c",
-      "evidenceCommit": "9818420daa155fed3ef63aa86bff6b09c7a43948",
-      "sourceState": "committed-tree",
+      "sourceHash": "d04e2e7b9b8cf48653b01a5cbb9470c15f4d036f45c4942e853bd9b2f7a59d2e",
+      "evidenceCommit": "d23a9cbd5ea714dc875ae0d72ebb89189db8c64c",
+      "sourceState": "working-tree-on-base",
       "result": "pass",
-      "generatedAt": "2026-12-18T23:46:12.247Z"
+      "generatedAt": "2026-12-19T02:01:37.839Z"
     },
     "evidenceGate": {
       "runs": 6,
@@ -302,14 +302,14 @@
         "longTasks": 50
       },
       "result": "pass",
-      "measuredAt": "2026-12-19T01:10:11.612Z"
+      "measuredAt": "2026-12-19T02:01:54.173Z"
     },
     "suite": {
       "tests": 2217,
       "pass": 2217,
       "fail": 0,
       "result": "pass",
-      "generatedAt": "2026-12-19T01:10:11.612Z"
+      "generatedAt": "2026-12-19T02:01:54.173Z"
     }
   },
   "version": "3.124.0",
@@ -3090,5 +3090,10 @@
         }
       }
     }
+  },
+  "liveCaptureStaging": {
+    "version": "3.125.0",
+    "tree": "pool-init-durable-hit-ordering-3.125.0",
+    "note": "Temporary staging marker: reusable until the 3.125.0 live host captures replace the 3.124.0 live proof blocks."
   }
 }

@@ -344,6 +344,8 @@ export function createChunkStreamer(options = {}) {
         if (workers.length || workersDisabled) return;
         let count = Math.max(1, Number(profile.workerCount) || 1);
         for (let i = 0; i < count; i++) {
+            // A failed init disables the pool; never add another worker after it.
+            if (workersDisabled) break;
             let worker;
             try {
                 if (typeof options.workerFactory === 'function') {
@@ -379,19 +381,12 @@ export function createChunkStreamer(options = {}) {
                 handleWorkerFailure(entry, 'chunk worker init failed');
             }
         }
-        if (workers.length) workersDisabled = false;
+        // A failure during init already disabled the pool and terminated every
+        // worker; keep the disabled flag so no live worker can stay behind.
+        if (workersDisabled) terminateWorkers();
     }
 
     function handleWorkerFailure(entry, message) {
-        if (entry.job) {
-            const record = records.get(entry.job.key);
-            // The main-thread slice is not owned by the worker: leave an
-            // in-flight localJob alone so its blend-ring chunk is not stranded
-            // in "generating" when a worker crashes in parallel.
-            if (record && inFlight.get(record.key)?.id === entry.job.id) {
-                failGeneration(record, message);
-            }
-        }
         entry.busy = false;
         entry.job = null;
         // A dead worker falls back to the time-sliced local builder rather than
@@ -402,6 +397,8 @@ export function createChunkStreamer(options = {}) {
         terminateWorkers();
         // Every job still in flight belonged to a terminated worker, so all of
         // them fail into the recoverable state and retry on the local builder.
+        // A reporting worker has already failed and removed its own job; on the
+        // crash and init paths that job is still in the map.
         for (const [key, job] of [...inFlight.entries()]) {
             const record = records.get(key);
             inFlight.delete(key);
@@ -585,8 +582,10 @@ export function createChunkStreamer(options = {}) {
                 // generation request; deterministic data was never lost. This
                 // also rehydrates a record whose metadata was pruned earlier.
                 metrics.durableHits += 1;
-                transition(record, CHUNK_STATE.LOADING, 'durable-hit');
+                // Record the payload before the record enters LOADING so the
+                // refresh loop always sees a loading record with its data.
                 recordChunkSummary(record, saved.chunk);
+                transition(record, CHUNK_STATE.LOADING, 'durable-hit');
                 durable.delete(key);
                 if (record.visualReady || !record.renderWanted) {
                     completeLoad(record, 'durable-hit');

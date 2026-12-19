@@ -2384,3 +2384,30 @@ with no clipped or hidden controls and no black or white tiles; the explored
 far corridor renders as the soft far-tier bake against the dark unexplored
 field, with a visible soft/sharp seam where a far chunk neighbours a crisp
 one, and the parchment charted area shows contour lines.
+
+## 3.125.0 pool init failure, durable-hit ordering and single teardown path
+
+Small cleanups from the 3.124.0 audit tighten the worker-pool and loading
+invariants in `js/world/chunk-execution.js` without gameplay changes or
+observable behavior change:
+
+- The durable-hit request path records the generated payload before the record
+  enters `loading` (`recordChunkSummary` runs before the `durable-hit`
+  transition in the same synchronous block), so the refresh-loop comment that
+  every request path records the payload before a record enters `loading` is
+  literally true.
+- `createWorkerPool` checks `workersDisabled` before each worker, stops after an
+  init failure and never resets `workersDisabled` once a failure has disabled
+  the pool. A worker whose init `postMessage` throws therefore leaves zero live
+  workers with `workersDisabled` true, and the pool does not create a second
+  worker after the failure.
+- `handleWorkerFailure` keeps a single teardown path: the redundant in-flight
+  job block is removed, and the teardown loop fails every worker job into
+  `failed-recoverable` exactly once.
+
+Two regression tests in `tests/world/chunk-streamer-recovery.test.js` pin the
+new guarantees. On the 3.124.0 tree the init-failure test fails ("an init
+failure must disable the worker pool": actual false, expected true) and the
+durable-hit ordering test fails ("the generated payload must be recorded before
+the record enters loading": actual null). Both pass on 3.125.0, and the file
+holds nine tests.

@@ -1,17 +1,34 @@
 # Kings & Cards — Version and Development History
 
-**Release line:** `3.124.0` (the live `/version.json` is authoritative for the deployed commit)
-**Next development line:** `3.125.0-dev`
+**Release line:** `3.125.0` (the live `/version.json` is authoritative for the deployed commit)
+**Next development line:** `3.126.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
-**Last repository verification:** 2026-12-18 (UTC)
+**Last repository verification:** 2026-12-19 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and authenticated CI links; the browser gate may name an earlier runtime head on a docs-only push.
 
 <!-- release-facts:start -->
 _This build is not a finalized release, so these facts stay provisional. `release-manifest.mjs` writes them once the manifest is finalized; until then it is the branch head, not a release._
 <!-- release-facts:end -->
+
+## 3.125.0 — The Pool Init and Durable-Hit Ordering Release
+
+Small non-behavioral cleanups from the 3.124.0 audit make the worker-pool and
+loading invariants literal without gameplay changes. In
+`js/world/chunk-execution.js` the durable-hit request path now records the
+generated payload before the record enters `loading`, so the refresh-loop
+comment (every request path records the payload before a record enters
+`loading`) is true in code order as well as in effect; the ordering stays
+inside the same synchronous block. `createWorkerPool` now stops creating
+workers as soon as a failure disables the pool and never resets
+`workersDisabled` after a failed init, so a worker whose init message throws
+leaves zero live workers with `workersDisabled` true. `handleWorkerFailure` has
+one teardown path: the redundant in-flight job block is removed and the
+teardown loop fails every worker job exactly once. Two regression tests in
+`tests/world/chunk-streamer-recovery.test.js` pin both cases and fail on the
+3.124.0 tree.
 
 ## 3.124.0 — The Pool Teardown and Scenario Still Release
 

@@ -1,6 +1,6 @@
 # Dynamic Chunk Streaming, Smart Unloading and Regional Minimap (Prompt 4)
 
-Release line: `3.124.0`.
+Release line: `3.125.0`.
 
 ## Player result
 
@@ -64,6 +64,16 @@ Only legal transitions from `CHUNK_TRANSITIONS` are recorded. A chunk in
 `queued`, `generating` or `loading` is never requested a second time. A failed
 worker job returns to `failed-recoverable` with backoff and then retries through
 the local builder.
+
+3.125.0 tightens the pool and loading invariants without behavior changes:
+`createWorkerPool` stops creating workers once an init failure disables the
+pool and never resets `workersDisabled` afterwards, so a worker whose init
+throws leaves zero live workers with `workersDisabled` true;
+`handleWorkerFailure` keeps a single teardown path; and the durable-hit request
+path records the generated payload before the record enters `loading`, so the
+refresh-loop comment is literally true. Two tests in
+`tests/world/chunk-streamer-recovery.test.js` pin the init-failure pool and the
+durable-hit ordering.
 
 3.124.0 closes the remaining worker-pool and loading-invariant gaps:
 
