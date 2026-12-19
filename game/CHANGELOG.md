@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Release line:** `3.125.0` (the live `/version.json` is authoritative for the deployed commit)
-**Next development line:** `3.126.0-dev`
+**Release line:** `3.126.0` (the live `/version.json` is authoritative for the deployed commit)
+**Next development line:** `3.127.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -12,6 +12,30 @@ This is the canonical release and change record for the game. It is intentionall
 <!-- release-facts:start -->
 _This build is not a finalized release, so these facts stay provisional. `release-manifest.mjs` writes them once the manifest is finalized; until then it is the branch head, not a release._
 <!-- release-facts:end -->
+
+## 3.126.0 — The Worker Factory Failure Exit Release
+
+The 3.125.0 audit found one remaining hole in the "a failed worker disables the
+whole pool" guarantee, closed here without gameplay changes. In
+`js/world/chunk-execution.js` the two early `return` exits of `createWorkerPool`
+(a throwing `workerFactory` or an empty worker) skipped the trailing
+`terminateWorkers()`, so a construction failure on a later worker left the
+workers created before it alive in the pool snapshot. Both exits now `break`
+out of the construction loop, so the single trailing
+`if (workersDisabled) terminateWorkers()` retires every worker created so far
+and no further worker is built after the failure. A regression test in
+`tests/world/chunk-streamer-recovery.test.js` pins a three-worker pool whose
+second construction throws: `workersDisabled` is true, the pool snapshot lists
+zero workers, the first worker is terminated once, no job is dispatched and the
+queued chunk recovers on the local builder; it fails on the 3.125.0 tree. The
+proof-register commit also corrects the 3.125.0 commit-role wording in this
+changelog and the verification notes: `65c4ba23f32f67afeaf9c3b97f9b2b93b3adb1ad`
+(not the earlier code-change commit `2fe540c14075d94747e958a766ac67bef089436f`)
+is the 3.125.0 runtime commit, because re-stamping the generated coverage
+record changed a shipped runtime file.
+
+The 3.126.0 live capture, the commit roles (runtime, measured app and evidence
+commits) and the verification notes are recorded in the proof-register commit.
 
 ## 3.125.0 — The Pool Init and Durable-Hit Ordering Release
 

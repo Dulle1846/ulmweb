@@ -7,11 +7,12 @@
 // loading anchor whose visual bake cannot finish off-screen), a visible
 // loading chunk that waits for its in-progress bake and then leaves, and a
 // defensive payload-less loading record that is parked instead of matching no
-// refresh branch. Two more cases pin the pool init failure (a worker whose init
-// throws disables the pool without creating or keeping another worker) and the
-// durable-hit ordering (the generated payload is recorded before the record
-// enters loading, so the refresh-loop comment is literally true). Every case
-// fails against its pre-fix tree.
+// refresh branch. Three more cases pin the pool init failure (a worker whose
+// init throws disables the pool without creating or keeping another worker), a
+// worker factory failure on a later worker (the pool stops and terminates the
+// workers it already built) and the durable-hit ordering (the generated payload
+// is recorded before the record enters loading, so the refresh-loop comment is
+// literally true). Every case fails against its pre-fix tree.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createChunkStreamer, CHUNK_STATE } from "../../js/world/chunk-streamer.js";
@@ -368,6 +369,41 @@ test("a worker init failure disables the pool without creating or keeping anothe
     assert.equal(snap.metrics.generationFailures, 0, "the init failure does not fail a chunk");
     assert.equal(snap.counts.generating + snap.counts.loading + snap.counts["failed-recoverable"], 0,
         "no chunk may stay stuck after the init failure");
+});
+
+test("a worker factory failure disables the pool and terminates every worker created before it", async () => {
+    const clock = { t: 95000 };
+    const created = [];
+    const terminated = [];
+    const streamer = createChunkStreamer({
+        context: CONTEXT, useWorker: true, now: () => clock.t,
+        deviceProfile: profile({ workerCount: 3 }), visualResolver: () => true,
+        generate: (cx, cy) => makeChunk(cx, cy),
+        workerFactory: (index) => {
+            created.push(index);
+            if (index === 1) throw new Error("simulated worker construction failure");
+            return {
+                addEventListener() {},
+                postMessage() {},
+                terminate() { terminated.push(index); },
+            };
+        },
+    });
+    streamer.requestChunk(30, 30, { render: false, active: true, frame: 1, reason: "factory-failure" });
+    streamer.pump(4);
+    await flush();
+    streamer.pump(4);
+    const snap = streamer.snapshot();
+    assert.equal(snap.workersDisabled, true, "a factory failure must disable the worker pool");
+    assert.equal(snap.workers.length, 0, "no live worker may stay in the pool snapshot");
+    assert.deepEqual(created, [0, 1], "the pool stops creating workers after the failing one");
+    assert.deepEqual(terminated, [0], "the worker created before the failure is terminated");
+    const state = snap.states["30,30"]?.state;
+    assert.ok(state === CHUNK_STATE.ACTIVE_SIMULATED || state === CHUNK_STATE.PARTIAL_SIMULATED,
+        `the queued chunk must recover on the local builder, got ${state}`);
+    assert.equal(snap.metrics.jobsDispatched, 0, "no job is dispatched to a worker after a factory failure");
+    assert.equal(snap.counts.generating + snap.counts.loading + snap.counts["failed-recoverable"], 0,
+        "no chunk may stay stuck after the factory failure");
 });
 
 test("a durable hit records its payload before the record enters loading", () => {

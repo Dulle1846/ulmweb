@@ -1,6 +1,6 @@
 # Dynamic Chunk Streaming, Smart Unloading and Regional Minimap (Prompt 4)
 
-Release line: `3.125.0`.
+Release line: `3.126.0`.
 
 ## Player result
 
@@ -64,6 +64,18 @@ Only legal transitions from `CHUNK_TRANSITIONS` are recorded. A chunk in
 `queued`, `generating` or `loading` is never requested a second time. A failed
 worker job returns to `failed-recoverable` with backoff and then retries through
 the local builder.
+
+3.126.0 closes the last exit in `createWorkerPool` that could leave a live
+worker behind: a throwing `workerFactory` or an empty worker now breaks out of
+the construction loop instead of returning early, so the trailing
+`if (workersDisabled) terminateWorkers()` terminates every worker created
+before the failure and no further worker is built. A three-worker pool whose
+second construction throws keeps `workersDisabled` true with an empty worker
+snapshot and zero dispatched jobs; the new test in
+`tests/world/chunk-streamer-recovery.test.js` pins it. The proof-register commit
+corrects the 3.125.0 commit-role wording: `65c4ba23` is the 3.125.0 runtime
+commit because re-stamping `js/generated/spec-coverage.js` changed a shipped
+runtime file.
 
 3.125.0 tightens the pool and loading invariants without behavior changes:
 `createWorkerPool` stops creating workers once an init failure disables the

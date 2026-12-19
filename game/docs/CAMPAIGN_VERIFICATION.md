@@ -2520,3 +2520,38 @@ views readable with no clipped or hidden controls and no black or white tiles;
 the explored far corridor shows the soft far-tier bake against the dark
 unexplored field with a visible soft/sharp seam where a far chunk neighbours a
 crisp one, and the parchment charted area shows contour lines.
+
+## 3.126.0 worker factory failure exit and 3.125.0 commit-role correction
+
+The 3.125.0 audit found one remaining hole in the "a failed worker disables the
+whole pool" guarantee. In `js/world/chunk-execution.js` the two early `return`
+exits of `createWorkerPool` (a throwing `workerFactory` or an empty worker)
+skipped the trailing `terminateWorkers()`, so a construction failure on a later
+worker left the workers created before it alive. Both exits now `break` out of
+the construction loop, so the single trailing
+`if (workersDisabled) terminateWorkers()` retires every worker created so far
+and no further worker is built after the failure. The new regression test "a
+worker factory failure disables the pool and terminates every worker created
+before it" in `tests/world/chunk-streamer-recovery.test.js` builds a
+three-worker pool whose second construction throws and asserts `workersDisabled`
+true, zero workers in the pool snapshot, created indexes 0 and 1 only, the
+first worker terminated once, zero dispatched jobs and local-builder recovery of
+the queued chunk. It fails on the 3.125.0 tree (the snapshot kept one live
+worker). The file now holds ten tests.
+
+The audit also showed that the 3.125.0 commit-role paragraphs named the code
+change commit `2fe540c14075d94747e958a766ac67bef089436f` as the runtime commit,
+but the committed-tree spec coverage commit
+`65c4ba23f32f67afeaf9c3b97f9b2b93b3adb1ad` changed a shipped file
+(`js/generated/spec-coverage.js`), so the normalized runtime hash
+`a8545f4c035ecdde13cc1783812fd0f04c5100e5865a4ca707e0f038e683b640` belongs to
+`65c4ba23` and matches `summary.json.runtimeCodeCommit`. The proof-register
+commit corrects the 3.125.0 paragraphs in `CHANGELOG.md`,
+`docs/CHUNK_STREAMING.md` and this file to name `65c4ba23` as the 3.125.0
+runtime and measured app commit and `2fe540c1` as the 3.125.0 source-fix
+commit. The `evidenceCommit`/`auditRecordCommit` fields in
+`artifacts/player-session-final/summary.json` are the spec-audit anchor checked
+by the gate; the 3.125.0 evidence commit is
+`105478c8264ed071ae172b97c7a706b94799cfc4` (proof register `290cae19`), and the
+3.126.0 live capture, evidence commit and commit roles follow in the
+proof-register commit.

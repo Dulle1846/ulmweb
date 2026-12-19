@@ -354,10 +354,13 @@ export function createChunkStreamer(options = {}) {
                     worker = new Worker(new URL('./chunk-worker.js', import.meta.url), { type: 'module' });
                 }
             } catch (error) {
+                // A failed construction disables the pool and leaves the loop;
+                // the trailing terminateWorkers() retires every worker built
+                // before the failure so no live worker stays behind.
                 workersDisabled = true;
-                return;
+                break;
             }
-            if (!worker) { workersDisabled = true; return; }
+            if (!worker) { workersDisabled = true; break; }
             const entry = { worker, ready: false, busy: false, job: null };
             entry.onMessage = event => handleWorkerMessage(entry, event.data || {});
             entry.onError = event => handleWorkerFailure(entry, event?.message || 'chunk worker failed');
@@ -381,8 +384,8 @@ export function createChunkStreamer(options = {}) {
                 handleWorkerFailure(entry, 'chunk worker init failed');
             }
         }
-        // A failure during init already disabled the pool and terminated every
-        // worker; keep the disabled flag so no live worker can stay behind.
+        // A failure during init disables the pool and retires every worker
+        // created so far; keep the disabled flag so no live worker stays behind.
         if (workersDisabled) terminateWorkers();
     }
 
