@@ -220,17 +220,22 @@ async function continueRealm() {
 }
 
 async function pauseRealm() {
+    // Realm event dialogs can open while a reloaded realm settles; dismiss
+    // them through their visible close control before touching the pause bar.
+    await clearEvents();
     const paused = await page.evaluate(async () => (await import("./js/core/state.js")).state.isPaused === true);
     if (!paused) {
-        await page.locator("#pause-btn").click();
+        const pauseControl = page.locator("#pause-btn");
+        await pauseControl.click({ timeout: 8000 });
         await waitUntil(async () => (await import("./js/core/state.js")).state.isPaused === true, null, 5000);
     }
     await page.waitForTimeout(180);
 }
 async function resumeRealm() {
+    await clearEvents();
     const paused = await page.evaluate(async () => (await import("./js/core/state.js")).state.isPaused === true);
     if (paused) {
-        await page.locator("#pause-btn").click();
+        await page.locator("#pause-btn").click({ timeout: 8000 });
         await waitUntil(async () => (await import("./js/core/state.js")).state.isPaused === false, null, 5000);
     }
     await page.waitForTimeout(160);
@@ -888,7 +893,7 @@ async function findBuildSpot(type) {
 
 async function placeBuilding(type, category) {
     await clearEvents();
-    await page.locator("#build-open-btn").click();
+    await page.locator("#build-open-btn").click({ timeout: 10000 });
     await page.locator("#build-modal").waitFor({ state: "visible", timeout: 5000 });
     await page.locator(`[data-build-category="${category}"]`).click();
     const option = page.locator(`[data-build-type="${type}"]`);
@@ -937,7 +942,8 @@ async function waitConstructionComplete(id, timeout = 90000) {
 async function demolishBuildingByClick(id, tile) {
     await clearEvents();
     if (!(await page.locator("#workshop-panel").isVisible().catch(() => false))) {
-        await page.locator("#workshop-open-btn").click();
+        await clearEvents();
+        await page.locator("#workshop-open-btn").click({ timeout: 10000 });
         await page.locator("#workshop-panel").waitFor({ state: "visible", timeout: 5000 });
     }
     const screen = await page.evaluate(async ({ x, y }) => {
@@ -1001,7 +1007,7 @@ async function findFrontierRoadTarget() {
 
 async function placeDirtRoads(targets) {
     await clearEvents();
-    await page.locator("#build-open-btn").click();
+    await page.locator("#build-open-btn").click({ timeout: 10000 });
     await page.locator("#build-modal").waitFor({ state: "visible", timeout: 5000 });
     await page.locator('[data-build-category="roads"]').click();
     await page.locator('[data-road-type="dirt"]').click();
@@ -1124,7 +1130,8 @@ try {
             const { state } = await import("./js/core/state.js");
             return Number(state.treeVegetation?.felled) || 0;
         });
-        await page.locator('.tree-survey [data-tree-vegetation-action="fell"]').first().click();
+        await clearEvents();
+        await page.locator('.tree-survey [data-tree-vegetation-action="fell"]').first().click({ timeout: 10000 });
         await waitUntil(async before => {
             const { state } = await import("./js/core/state.js");
             return (Number(state.treeVegetation?.felled) || 0) > before;
@@ -1150,7 +1157,8 @@ try {
             await page.locator(".tree-survey [data-tree-plant-species]").first().selectOption({ index: 0 }).catch(() => {});
         }
         const plantedBefore = await page.evaluate(async () => Number((await import("./js/core/state.js")).state.treeVegetation?.planted) || 0);
-        await page.locator('.tree-survey [data-tree-vegetation-action="plant"]').first().click();
+        await clearEvents();
+        await page.locator('.tree-survey [data-tree-vegetation-action="plant"]').first().click({ timeout: 10000 });
         await waitUntil(async before => {
             const { state } = await import("./js/core/state.js");
             return (Number(state.treeVegetation?.planted) || 0) > before;
@@ -1202,7 +1210,8 @@ try {
     const geologyReserve = survey.deposit?.remaining || 0;
     let prospectClicked = false;
     if (geologyKey && survey.deposit && !survey.prospect.disabled) {
-        await page.locator('[data-geology-action="prospect"]').first().click();
+        await clearEvents();
+        await page.locator('[data-geology-action="prospect"]').first().click({ timeout: 10000 });
         await page.waitForFunction(() => document.querySelector("[data-geology-deposit]")?.dataset.geologyVerified === "1", null, { timeout: 6000 });
         prospectClicked = true;
     }
@@ -1211,7 +1220,8 @@ try {
     survey = await readExploreSurvey();
     while (mineClicks < 30 && survey.mine.present && !survey.mine.disabled && survey.deposit?.remaining > 0) {
         const beforeRemaining = survey.deposit.remaining;
-        await page.locator('[data-geology-action="mine"]').first().click();
+        await clearEvents();
+        await page.locator('[data-geology-action="mine"]').first().click({ timeout: 10000 });
         await page.waitForFunction(previous => {
             const node = document.querySelector("[data-geology-deposit]");
             return node && Number(node.dataset.geologyRemaining || 0) < previous;
@@ -1244,7 +1254,8 @@ try {
     };
 
     // 1.3 Redirect water with a real irrigation channel, then set its full mode.
-    await page.locator('#command-modal [data-command-tab="water"]').click();
+    await clearEvents();
+    await page.locator('#command-modal [data-command-tab="water"]').click({ timeout: 10000 });
     await page.locator("[data-water-section]").waitFor({ state: "visible", timeout: 30000 });
     await page.locator("[data-water-survey]").waitFor({ state: "visible", timeout: 30000 });
     await page.waitForFunction(() => document.querySelectorAll('[data-water-panel="overview"] [data-water-action="build"]').length === 12, null, { timeout: 30000 });
@@ -1260,7 +1271,8 @@ try {
     const waterKey = `${waterBefore.x}:${waterBefore.y}`;
     let waterBuildResult = "";
     if (!waterBefore.irrigationDisabled) {
-        await page.locator('[data-water-panel="overview"] [data-water-action="build"][data-water-work="irrigation"]').click();
+        await clearEvents();
+        await page.locator('[data-water-panel="overview"] [data-water-action="build"][data-water-work="irrigation"]').click({ timeout: 10000 });
         await waitUntil(async key => Boolean((await import("./js/core/state.js")).state.water?.tiles?.[key]?.works?.irrigation), waterKey, 8000);
         await page.waitForTimeout(450);
         const waterBuildInfo = await page.evaluate(async () => {
@@ -1270,7 +1282,8 @@ try {
         waterBuildResult = waterBuildInfo.lastResult?.message || waterBuildInfo.domText;
         check(/irrigation channel raised/i.test(waterBuildResult), `water build result must confirm the irrigation channel: ${waterBuildResult}`);
     }
-    await page.locator('#command-modal [data-water-tab="works"]').click();
+    await clearEvents();
+    await page.locator('#command-modal [data-water-tab="works"]').click({ timeout: 10000 });
     await page.locator('[data-water-section] [data-water-panel="works"]').waitFor({ state: "visible", timeout: 15000 });
     const modeButton = page.locator('[data-water-action="mode"][data-water-work="irrigation"][data-water-mode="full"]').first();
     let modeClicked = false;
@@ -1279,7 +1292,8 @@ try {
         if (!active) {
             const disabled = await modeButton.isDisabled();
             if (!disabled) {
-                await modeButton.click();
+                await clearEvents();
+                await modeButton.click({ timeout: 10000 });
                 await waitUntil(async key => {
                     const { state } = await import("./js/core/state.js");
                     return state.water?.tiles?.[key]?.works?.irrigation?.mode === "full";
