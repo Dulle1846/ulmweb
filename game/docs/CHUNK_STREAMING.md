@@ -219,15 +219,79 @@ in-session reuse path.
   `artifacts/p4-chunk-streaming/` and `artifacts/p4-playtest/` (live captures);
   local runs stay under `game/artifacts/`.
 
+## 3.126.0 live verification
+
+Commits for this release: source-fix commit
+`066b4bb58e15a55f71f65ba015c7e7540928608b`, runtime commit and measured app
+commit `b32bd3d8c6e4b8ecde57b819d0fd8c8ac34fa158` (the served committed-tree
+spec-coverage commit every live capture loaded) and evidence commit
+`ade30a0f443a394969d683c90ad698bcfdfb88f3` (which adds the live captures, the
+summary index and the runtime-equivalence artifact); this proof-register commit
+adds only these paragraphs and the 3.125.0 wording correction, and the runtime,
+measured, evidence and proof-register commits share one runtime tree.
+
+Both hosts served package `3.126.0` with that runtime tree (587 runtime files
+plus `/version.json`, runtime hash
+`76266b530fac29b060be33d986f84b8d9892b594a299ee6ac9e92c19d292cf0f`; 588/588
+served package files matched on canonical and mirror, recorded in
+`artifacts/player-session-final/runtime-equivalence-b32bd3d8.json`).
+Player-perspective playtest proofs live in
+`artifacts/p4-playtest/live-canonical-b32bd3d8/` and
+`artifacts/p4-playtest/live-mirror-b32bd3d8/`; each scenario keeps its own
+realm still (scenario name plus -01-realm.png):
+
+- Desktop full playthrough (`artifacts/p4-playtest/live-canonical-b32bd3d8/desktop.json`,
+  `artifacts/p4-playtest/live-mirror-b32bd3d8/desktop.json`): 3,994 / 3,669
+  frames, frame p95 **50 / 50 ms** with **6 / 23** long tasks on the 1× CPU
+  desktop profile, 72 / 70 intermediate LOD frames, legs 289 / 222 / 511 / 444
+  tiles, 328 / 331 generated chunks, 322 / 325 unloaded with durable writes and
+  30 / 29 durable hits, retrace durable hits 16 / 15, worker checksum match,
+  32 clean canvas scans with zero black or white cells and 7 screenshots.
+- Throttled low-end mobile full playthrough
+  (`artifacts/p4-playtest/live-canonical-b32bd3d8/mobile-low.json`,
+  `artifacts/p4-playtest/live-mirror-b32bd3d8/mobile-low.json`): 4,289 / 4,176
+  frames, frame p95 **33.4 / 33.4 ms** with **6 / 5** long tasks inside the
+  50-task low-end budget, 70 / 73 intermediate LOD frames, legs 295 / 227 / 522
+  / 454 tiles, 227 / 227 worker jobs, 250 / 250 generated, 233 / 233 unloaded
+  with durable writes, 19 / 19 durable hits, retrace durable hits 3 / 2, worker
+  checksum match, phone minimap controls of 82×44 / 44×44 / 132×132 CSS px,
+  32 clean canvas scans with zero black or white cells and 9 screenshots.
+- Forced failures (the fail-block, fail-crash and fail-error proofs in the same
+  directories): the blocked worker fell back to the local builder with
+  60 / 60 chunks generated, 0 jobs dispatched and settled after 6.6 / 7.4 s;
+  the injected runtime error and generation error each recorded 1 failure and 1
+  recovery after one job, generated 33 / 35 and 33 / 33 chunks locally and
+  settled after 31.4 / 30.5 s and 30.2 / 34.5 s. All three settled with zero
+  `queued`, `generating`, `loading` or `failed-recoverable` chunks, a matching
+  recovered checksum, 44–45 tiles of camera travel and frame p95 33.4 ms
+  (50 ms on the mirror error case).
+
+The streaming proofs on the same runtime commit are
+`artifacts/p4-chunk-streaming/live-canonical-b32bd3d8/proof.json` and
+`artifacts/p4-chunk-streaming/live-mirror-b32bd3d8/proof.json`: 4,480 / 3,873
+frames, frame p95 **33.4 / 50 ms**, **10 / 20** long tasks, 232 / 233 worker
+jobs, 255 / 256 generated chunks, 244 / 245 unloaded with durable writes,
+25 / 25 durable hits, 295 / 227 / 522 / 454 travelled tiles, matching worker
+checksums, 11 lifecycle states, clean final canvas scans and phone minimap
+controls of 82×44 / 44×44 / 132×132 CSS px. All six low-end player sessions
+stayed inside the 55 ms / 50 task budget (action p95 33.4–50 ms, 15–39 long
+tasks; explore p95 50–50.1 ms, 2–4 long tasks; 0 idle long tasks; zero errors).
+The fresh desktop and mobile-low stills from both hosts were reviewed and show
+a clean world view, HUD, minimap and overlays.
+
 ## 3.125.0 live verification
 
-Commits for this release: runtime commit
-`2fe540c14075d94747e958a766ac67bef089436f`, measured app commit
-`65c4ba23f32f67afeaf9c3b97f9b2b93b3adb1ad` (the served spec-coverage tree every
-live capture loaded) and evidence commit
-`105478c8264ed071ae172b97c7a706b94799cfc4` (which adds the live captures, the
-summary index and the runtime-equivalence artifact); this proof-register commit
-adds only these paragraphs, and all share one runtime tree.
+Commits for this release: source-fix commit
+`2fe540c14075d94747e958a766ac67bef089436f`, runtime commit and measured app
+commit `65c4ba23f32f67afeaf9c3b97f9b2b93b3adb1ad` (the served committed-tree
+spec-coverage commit every live capture loaded; the runtime commit is the last
+commit that changed a shipped file, because re-stamping
+`js/generated/spec-coverage.js` changed the generated coverage record) and
+evidence commit `105478c8264ed071ae172b97c7a706b94799cfc4` (which adds the live
+captures, the summary index and the runtime-equivalence artifact);
+proof-register commit `290cae194e96f2bef593ff11b282af5cc9cbc3b7` adds only these
+paragraphs, and the runtime, measured, evidence and proof-register commits share
+one runtime tree.
 
 Both hosts served package `3.125.0` with that runtime tree (587 runtime files
 plus `/version.json`, runtime hash

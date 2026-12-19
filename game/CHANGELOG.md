@@ -34,8 +34,39 @@ changelog and the verification notes: `65c4ba23f32f67afeaf9c3b97f9b2b93b3adb1ad`
 is the 3.125.0 runtime commit, because re-stamping the generated coverage
 record changed a shipped runtime file.
 
-The 3.126.0 live capture, the commit roles (runtime, measured app and evidence
-commits) and the verification notes are recorded in the proof-register commit.
+Commits for this release: the source-fix commit is
+`066b4bb58e15a55f71f65ba015c7e7540928608b` (`js/world/chunk-execution.js`, the
+regression test, the versioned manifest and the working-tree spec audit); the
+runtime commit (also the measured app commit, the served committed-tree
+spec-coverage commit every live capture loaded) is
+`b32bd3d8c6e4b8ecde57b819d0fd8c8ac34fa158`; the evidence commit that adds the
+live captures, the summary index and the runtime-equivalence artifact is
+`ade30a0f443a394969d683c90ad698bcfdfb88f3`; and this proof-register commit adds
+only these live verification paragraphs and the 3.125.0 wording correction. The
+runtime, measured, evidence and proof-register commits share one runtime tree.
+
+The 3.126.0 live capture proves both hosts serve `3.126.0` at the runtime commit
+with runtime hash
+`76266b530fac29b060be33d986f84b8d9892b594a299ee6ac9e92c19d292cf0f`: **587**
+runtime files plus `/version.json` matched on both hosts (588/588 package
+files), recorded in
+`artifacts/player-session-final/runtime-equivalence-b32bd3d8.json`.
+Player-perspective playtest proofs
+(`artifacts/p4-playtest/live-canonical-b32bd3d8/` and
+`artifacts/p4-playtest/live-mirror-b32bd3d8/`) passed in all five scenarios on
+both hosts: desktop frame p95 **50 / 50 ms** with **6 / 23** long tasks
+(100-task desktop ceiling) and 3,994 / 3,669 frames; throttled low-end mobile
+frame p95 **33.4 / 33.4 ms** with **6 / 5** long tasks inside the 50-task
+budget and 4,289 / 4,176 frames; the forced worker failures settled on both
+hosts with matching recovered checksums and frame p95 33.4 ms (50 ms on the
+mirror error case). Live P4 streaming proofs recorded frame p95 **33.4 / 50 ms**
+with **10 / 20** long tasks and 4,480 / 3,873 frames. All six low-end player
+sessions stayed inside the 55 ms / 50 task budget (action p95 33.4–50 ms with
+15–39 long tasks, explore p95 50–50.1 ms with 2–4 long tasks, 0 idle long
+tasks, zero errors, 5 units bought for 19 gold each). The fresh desktop and
+mobile-low screenshots from both hosts were reviewed: world view, HUD, minimap,
+legend, cartouche and event cards are clean with no clipped controls and no
+black or white tiles. Local suite: **2220 / 2220** tests pass.
 
 ## 3.125.0 — The Pool Init and Durable-Hit Ordering Release
 
@@ -54,13 +85,18 @@ teardown loop fails every worker job exactly once. Two regression tests in
 `tests/world/chunk-streamer-recovery.test.js` pin both cases and fail on the
 3.124.0 tree.
 
-Commits for this release: the runtime commit is
-`2fe540c14075d94747e958a766ac67bef089436f`, the measured app commit (the served
-spec-coverage tree every live capture loaded) is
+Commits for this release: the source-fix commit is
+`2fe540c14075d94747e958a766ac67bef089436f` (code, tests, versioned manifest and
+the working-tree spec audit), the runtime commit (also the measured app commit,
+the served committed-tree spec-coverage commit every live capture loaded) is
 `65c4ba23f32f67afeaf9c3b97f9b2b93b3adb1ad`, and the evidence commit that adds
 the live captures, the summary index and the runtime-equivalence artifact is
-`105478c8264ed071ae172b97c7a706b94799cfc4`; this proof-register commit adds only
-these live verification paragraphs, and all of them share one runtime tree.
+`105478c8264ed071ae172b97c7a706b94799cfc4`; proof-register commit
+`290cae194e96f2bef593ff11b282af5cc9cbc3b7` adds only these live verification
+paragraphs, and the runtime, measured, evidence and proof-register commits share
+one runtime tree (`65c4ba23` re-stamped the generated coverage record, a shipped
+file, so the earlier `2fe540c1` tree differs in that one generated file and its
+packaged metadata only).
 
 The 3.125.0 live capture proves both hosts serve `3.125.0` at the measured app
 commit with runtime hash

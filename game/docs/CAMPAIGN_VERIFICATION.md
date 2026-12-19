@@ -2412,17 +2412,23 @@ durable-hit ordering test fails ("the generated payload must be recorded before
 the record enters loading": actual null). Both pass on 3.125.0, and the file
 holds nine tests.
 
-Commits for this release: the **runtime commit** is
-`2fe540c14075d94747e958a766ac67bef089436f` (the last commit that changed shipped
-game code and assets: `game/js/world/chunk-execution.js`, the versioned
-`game/release-manifest.json` and the generated coverage record); the
-**measured app commit** is `65c4ba23f32f67afeaf9c3b97f9b2b93b3adb1ad`, the
+Commits for this release: the **source-fix commit** is
+`2fe540c14075d94747e958a766ac67bef089436f` (`game/js/world/chunk-execution.js`,
+the regression tests, the versioned manifest and the working-tree spec audit);
+the **runtime commit** (the last commit that changed a shipped file) is also the
+**measured app commit**, `65c4ba23f32f67afeaf9c3b97f9b2b93b3adb1ad`, the
 committed-tree spec-coverage commit whose tree both hosts served and every live
-capture below loaded; the **evidence commit** is
-`105478c8264ed071ae172b97c7a706b94799cfc4`, which adds the live captures,
-`artifacts/player-session-final/summary.json`, the runtime-equivalence artifact
-and the strict gate restore; this proof-register commit adds only these live
-verification paragraphs. All of them share one runtime tree.
+capture below loaded, because re-stamping the shipped generated coverage record
+`game/js/generated/spec-coverage.js` changed the runtime hash; the **evidence
+commit** is `105478c8264ed071ae172b97c7a706b94799cfc4`, which adds the live
+captures, `artifacts/player-session-final/summary.json`, the runtime-equivalence
+artifact and the strict gate restore; proof-register commit
+`290cae194e96f2bef593ff11b282af5cc9cbc3b7` adds only these live verification
+paragraphs. The runtime, measured, evidence and proof-register commits share one
+runtime tree. `summary.json.runtimeCodeCommit` and
+`runtimeEquivalence.runtimeCodeCommit` name `65c4ba23`, while its
+`evidenceCommit`/`auditRecordCommit` fields are the spec-audit anchor
+(`2fe540c1` for 3.125.0), as checked by the gate.
 
 Both hosts served package `3.125.0` at the measured app commit with runtime hash
 `a8545f4c035ecdde13cc1783812fd0f04c5100e5865a4ca707e0f038e683b640`: **587**
@@ -2553,5 +2559,113 @@ commit. The `evidenceCommit`/`auditRecordCommit` fields in
 `artifacts/player-session-final/summary.json` are the spec-audit anchor checked
 by the gate; the 3.125.0 evidence commit is
 `105478c8264ed071ae172b97c7a706b94799cfc4` (proof register `290cae19`), and the
-3.126.0 live capture, evidence commit and commit roles follow in the
-proof-register commit.
+3.126.0 live capture, evidence commit and commit roles follow here.
+
+Commits for 3.126.0: the **source-fix commit** is
+`066b4bb58e15a55f71f65ba015c7e7540928608b`; the **runtime commit** is also the
+**measured app commit**, `b32bd3d8c6e4b8ecde57b819d0fd8c8ac34fa158` (the
+committed-tree spec-coverage commit whose tree both hosts served and every live
+capture below loaded; `summary.json.runtimeCodeCommit` and
+`runtimeEquivalence.runtimeCodeCommit` name it); the **evidence commit** is
+`ade30a0f443a394969d683c90ad698bcfdfb88f3`, which adds the live captures,
+`artifacts/player-session-final/summary.json`, the runtime-equivalence artifact
+and the strict gate restore; and this proof-register commit adds only these
+live verification paragraphs and the 3.125.0 wording correction. The runtime,
+measured, evidence and proof-register commits share one runtime tree.
+
+Both hosts served package `3.126.0` at the runtime commit with runtime hash
+`76266b530fac29b060be33d986f84b8d9892b594a299ee6ac9e92c19d292cf0f`: **587**
+runtime files plus `/version.json` = **588 / 588** served package files matched
+on canonical and mirror, recorded in
+`artifacts/player-session-final/runtime-equivalence-b32bd3d8.json`.
+
+Player-perspective playtest on both hosts
+(`artifacts/p4-playtest/live-canonical-b32bd3d8/` and
+`artifacts/p4-playtest/live-mirror-b32bd3d8/`):
+
+- **Desktop full playthrough**
+  (`artifacts/p4-playtest/live-canonical-b32bd3d8/desktop.json`,
+  `artifacts/p4-playtest/live-mirror-b32bd3d8/desktop.json`): 3,994 / 3,669
+  frames, frame p95 **50 / 50 ms**, **6 / 23** long tasks on the 1× CPU desktop
+  profile, 72 / 70 intermediate LOD frames while zooming to the cursor, travel
+  legs 289 / 222 / 511 / 444 tiles on both hosts, 281 / 284 worker jobs,
+  328 / 331 generated chunks, 322 / 325 unloaded with durable writes,
+  30 / 29 durable hits, retrace durable hits 16 / 15, worker checksum match,
+  11 lifecycle states, 160 records and 32 durable payloads, Home key and home
+  button return, 32 clean canvas scans with zero black or white cells and 7
+  screenshots.
+- **Throttled low-end mobile full playthrough**
+  (`artifacts/p4-playtest/live-canonical-b32bd3d8/mobile-low.json`,
+  `artifacts/p4-playtest/live-mirror-b32bd3d8/mobile-low.json`; 600×900, DPR 2,
+  4× CPU, 70% render scale): 4,289 / 4,176 frames, frame p95 **33.4 / 33.4 ms**,
+  **6 / 5** long tasks inside the 50-task low-end budget, 70 / 73 intermediate
+  LOD frames, travel legs 295 / 227 / 522 / 454 tiles, 227 / 227 worker jobs,
+  250 / 250 generated chunks, 233 / 233 unloaded with durable writes,
+  19 / 19 durable hits, retrace durable hits 3 / 2, worker checksum match, phone
+  minimap controls of 82×44 / 44×44 / 132×132 CSS px, 11 lifecycle states, 160
+  records and 32 durable payloads, 32 clean canvas scans with zero black or
+  white cells and 9 screenshots.
+- **Forced worker failures**: route-blocked worker
+  (`artifacts/p4-playtest/live-canonical-b32bd3d8/fail-block.json`,
+  `artifacts/p4-playtest/live-mirror-b32bd3d8/fail-block.json`) settled after
+  6.6 / 7.4 s with 0 jobs dispatched, 60 / 60 chunks generated by the local
+  builder, 24 / 24 unloaded with durable writes, 44 / 44 tiles of camera travel
+  during recovery and frame p95 33.4 ms with 0 / 0 long tasks; injected worker
+  runtime error (`artifacts/p4-playtest/live-canonical-b32bd3d8/fail-crash.json`,
+  `artifacts/p4-playtest/live-mirror-b32bd3d8/fail-crash.json`) recorded 1
+  failure and 1 recovery, retired the worker after its first job (1 job),
+  generated 33 / 35 chunks locally, settled after 31.4 / 30.5 s with 45 / 45
+  tiles of camera travel, frame p95 33.3 / 33.4 ms and 1 / 0 long tasks;
+  injected worker generation error (the
+  `artifacts/p4-playtest/live-canonical-b32bd3d8/fail-error.json` and
+  `artifacts/p4-playtest/live-mirror-b32bd3d8/fail-error.json` proofs) recorded
+  1 failure and 1 recovery after one job, generated 33 / 33 chunks locally,
+  settled after 30.2 / 34.5 s with 45 / 45 tiles of camera travel, frame p95
+  33.4 / 50 ms and 2 / 5 long tasks. Every failure scenario finished with zero
+  `queued`, `generating`, `loading` or `failed-recoverable` chunks, a matching
+  recovered chunk checksum, zero black or white scan cells and 3 screenshots.
+  The scenario realm stills are fail-block-01-realm.png, fail-crash-01-realm.png
+  and fail-error-01-realm.png, separate from desktop-01-realm.png and
+  mobile-low-01-realm.png.
+
+Live P4 streaming proofs:
+`artifacts/p4-chunk-streaming/live-canonical-b32bd3d8/proof.json` and
+`artifacts/p4-chunk-streaming/live-mirror-b32bd3d8/proof.json`. Canonical
+recorded **4,480** frames, frame p95 **33.4 ms**, **10** long tasks, **232**
+worker jobs, **255** generated chunks, **244** unloaded chunks, **244** durable
+writes and **25** durable hits; mirror recorded **3,873** frames, p95 **50 ms**,
+**20** long tasks, **233** worker jobs, **256** generated chunks, **245**
+unloaded chunks, **245** durable writes and **25** durable hits. Both hosts
+observed **11** lifecycle states, matching worker/synchronous checksums, clean
+final canvas scans with zero black or white cells, 295 / 227 / 522 / 454
+travelled tiles, record counts held at the **160** low-end limit and durable
+payloads at **32**, and working regional/local/home minimap controls; phone
+controls measured toggle **82×44**, home **44×44** and minimap canvas **132×132**
+CSS px on both hosts.
+
+Six fresh live low-end player sessions on canonical
+(`artifacts/player-session-final/final-p4-low-1/` through
+`artifacts/player-session-final/final-p4-low-6/`): action-window p95
+**49.9 / 33.4 / 33.5 / 33.4 / 50 / 33.4 ms** with long tasks **20 / 20 / 25 /
+15 / 39 / 23**; explore-window p95 **50.1 / 50 / 50 / 50 / 50 / 50 ms** with
+**3 / 4 / 4 / 2 / 4 / 2** long tasks; **0** idle long tasks in all six runs;
+zero page or console errors in all six runs. Every run stayed inside the
+unchanged **55 ms / 50 tasks** budget, bought 5 units for 19 gold on the open
+trade board, and kept its recorded phase order.
+
+The full local suite on the final tree passed **2220 / 2220** tests with zero
+failures (syntax and relative imports: 295 source files). The committed-tree
+spec audit at source-fix commit `066b4bb58e15a55f71f65ba015c7e7540928608b`
+records source hash
+`72dbc1a7fe9b26d7aaf7f7aef842e1d65ab1f9bc4e9bda8e64edfa402080d618`,
+**1890 / 1890** implemented, **0** open, **54** sections. The earlier live blocks
+above (3.120.0 terrain, 3.121.0 to 3.125.0 streaming, playtest and session
+evidence) remain in the index as historical release evidence for their own
+versions and commits; the active 3.126.0 blocks are validated against the served
+`3.126.0` host runtime on both hosts. Visual review of the fresh 3.126.0 desktop
+and mobile-low screenshots from both hosts found the world view, HUD, side
+bars, legend, cartouche, minimap controls and event cards readable with no
+clipped or hidden controls and no black or white tiles; the explored far
+corridor shows the soft far-tier bake against the dark unexplored field with a
+visible soft/sharp seam where a far chunk neighbours a crisp one, and the
+parchment charted area shows contour lines.
