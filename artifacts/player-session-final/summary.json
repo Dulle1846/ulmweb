@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19T01:10:11.612Z",
-  "measuredAppCommit": "04c7bfc1bf72fb09725be37d3736257d624b6ceb",
+  "generatedAt": "2026-12-19T03:27:38.174Z",
+  "measuredAppCommit": "65c4ba23f32f67afeaf9c3b97f9b2b93b3adb1ad",
   "evidenceCommit": "2fe540c14075d94747e958a766ac67bef089436f",
   "sameRuntime": true,
   "baseUrl": "https://kings-and-cards.pages.dev",
@@ -19,10 +19,10 @@
     {
       "run": "final-p4-low-1",
       "detailProfile": "low",
-      "p95Ms": 33.4,
-      "longTasks": 20,
-      "maxMs": 433.3000000000029,
-      "generatedAt": "2026-12-19T01:06:52.820Z",
+      "p95Ms": 50,
+      "longTasks": 21,
+      "maxMs": 483.29999999998836,
+      "generatedAt": "2026-12-19T03:09:26.933Z",
       "phaseOrder": [
         "window-start",
         "build-complete",
@@ -39,7 +39,7 @@
       ],
       "purchase": {
         "label": "BUY 5 · 19G",
-        "beforeGold": 4519.653234216769,
+        "beforeGold": 4517.834763441364,
         "storedBefore": 57,
         "storedAfter": 62,
         "unitsMoved": 5,
@@ -47,12 +47,12 @@
         "ledgerGold": 19
       },
       "explore": {
-        "p95Ms": 50,
-        "longTasks": 1,
-        "maxMs": 183.3000000000029,
+        "p95Ms": 50.1,
+        "longTasks": 3,
+        "maxMs": 133.40000000000146,
         "idle": {
-          "p95Ms": 33.400000000001455,
-          "maxMs": 50,
+          "p95Ms": 33.30000000000291,
+          "maxMs": 33.400000000001455,
           "longTasks": 0
         },
         "pageErrors": []
@@ -63,10 +63,10 @@
     {
       "run": "final-p4-low-2",
       "detailProfile": "low",
-      "p95Ms": 50,
-      "longTasks": 20,
-      "maxMs": 400,
-      "generatedAt": "2026-12-19T01:01:55.044Z",
+      "p95Ms": 33.4,
+      "longTasks": 17,
+      "maxMs": 383.3000000000029,
+      "generatedAt": "2026-12-19T03:12:56.048Z",
       "phaseOrder": [
         "window-start",
         "build-complete",
@@ -92,10 +92,10 @@
       },
       "explore": {
         "p95Ms": 50.1,
-        "longTasks": 2,
+        "longTasks": 3,
         "maxMs": 150,
         "idle": {
-          "p95Ms": 16.80000000000291,
+          "p95Ms": 33.39999999999418,
           "maxMs": 50,
           "longTasks": 0
         },
@@ -108,9 +108,9 @@
       "run": "final-p4-low-3",
       "detailProfile": "low",
       "p95Ms": 33.4,
-      "longTasks": 17,
-      "maxMs": 383.3000000000029,
-      "generatedAt": "2026-12-19T00:45:21.914Z",
+      "longTasks": 13,
+      "maxMs": 383.29999999999563,
+      "generatedAt": "2026-12-19T03:16:15.810Z",
       "phaseOrder": [
         "window-start",
         "build-complete",
@@ -127,7 +127,7 @@
       ],
       "purchase": {
         "label": "BUY 5 · 19G",
-        "beforeGold": 4517.847223667598,
+        "beforeGold": 4517.770228205383,
         "storedBefore": 57,
         "storedAfter": 62,
         "unitsMoved": 5,
@@ -135,11 +135,11 @@
         "ledgerGold": 19
       },
       "explore": {
-        "p95Ms": 50.1,
-        "longTasks": 6,
-        "maxMs": 166.70000000000073,
+        "p95Ms": 49.9,
+        "longTasks": 1,
+        "maxMs": 100,
         "idle": {
-          "p95Ms": 33.30000000000291,
+          "p95Ms": 33.400000000001455,
           "maxMs": 50,
           "longTasks": 0
         },
@@ -152,9 +152,9 @@
       "run": "final-p4-low-4",
       "detailProfile": "low",
       "p95Ms": 33.4,
-      "longTasks": 10,
-      "maxMs": 283.29999999999563,
-      "generatedAt": "2026-12-19T00:48:22.041Z",
+      "longTasks": 16,
+      "maxMs": 400,
+      "generatedAt": "2026-12-19T03:19:40.282Z",
       "phaseOrder": [
         "window-start",
         "build-complete",
@@ -171,7 +171,7 @@
       ],
       "purchase": {
         "label": "BUY 5 · 19G",
-        "beforeGold": 4514.848961341966,
+        "beforeGold": 4514.834763441364,
         "storedBefore": 57,
         "storedAfter": 62,
         "unitsMoved": 5,
@@ -179,12 +179,12 @@
         "ledgerGold": 19
       },
       "explore": {
-        "p95Ms": 49.9,
-        "longTasks": 3,
-        "maxMs": 99.90000000000146,
+        "p95Ms": 50,
+        "longTasks": 2,
+        "maxMs": 150,
         "idle": {
-          "p95Ms": 33.30000000000291,
-          "maxMs": 33.400000000001455,
+          "p95Ms": 16.700000000004366,
+          "maxMs": 16.80000000000291,
           "longTasks": 0
         },
         "pageErrors": []
@@ -196,9 +196,9 @@
       "run": "final-p4-low-5",
       "detailProfile": "low",
       "p95Ms": 33.4,
-      "longTasks": 14,
-      "maxMs": 366.5,
-      "generatedAt": "2026-12-19T00:51:20.193Z",
+      "longTasks": 15,
+      "maxMs": 300,
+      "generatedAt": "2026-12-19T03:22:57.109Z",
       "phaseOrder": [
         "window-start",
         "build-complete",
@@ -215,20 +215,20 @@
       ],
       "purchase": {
         "label": "BUY 5 · 19G",
-        "beforeGold": 4518.804721396965,
-        "storedBefore": 56,
-        "storedAfter": 61,
+        "beforeGold": 4517.834763441364,
+        "storedBefore": 57,
+        "storedAfter": 62,
         "unitsMoved": 5,
         "goldDelta": -19,
         "ledgerGold": 19
       },
       "explore": {
-        "p95Ms": 50,
+        "p95Ms": 49.9,
         "longTasks": 1,
-        "maxMs": 116.69999999999709,
+        "maxMs": 100,
         "idle": {
-          "p95Ms": 16.80000000000291,
-          "maxMs": 33.30000000000291,
+          "p95Ms": 16.799999999995634,
+          "maxMs": 33.400000000001455,
           "longTasks": 0
         },
         "pageErrors": []
@@ -240,9 +240,9 @@
       "run": "final-p4-low-6",
       "detailProfile": "low",
       "p95Ms": 33.4,
-      "longTasks": 10,
-      "maxMs": 333.29999999999563,
-      "generatedAt": "2026-12-19T00:54:18.798Z",
+      "longTasks": 11,
+      "maxMs": 450,
+      "generatedAt": "2026-12-19T03:26:16.820Z",
       "phaseOrder": [
         "window-start",
         "build-complete",
@@ -259,9 +259,9 @@
       ],
       "purchase": {
         "label": "BUY 5 · 19G",
-        "beforeGold": 4519.653461814942,
-        "storedBefore": 54,
-        "storedAfter": 59,
+        "beforeGold": 4515.7654840244795,
+        "storedBefore": 57,
+        "storedAfter": 62,
         "unitsMoved": 5,
         "goldDelta": -19,
         "ledgerGold": 19
@@ -269,10 +269,10 @@
       "explore": {
         "p95Ms": 50,
         "longTasks": 1,
-        "maxMs": 116.59999999999854,
+        "maxMs": 133.39999999999418,
         "idle": {
           "p95Ms": 16.799999999995634,
-          "maxMs": 33.400000000001455,
+          "maxMs": 33.39999999999418,
           "longTasks": 0
         },
         "pageErrors": []
@@ -283,7 +283,7 @@
   ],
   "auditRecordCommit": "2fe540c14075d94747e958a766ac67bef089436f",
   "audit": {
-    "generatedAt": "2026-12-19T02:10:06.810Z",
+    "generatedAt": "2026-12-19T03:27:38.174Z",
     "spec": {
       "total": 1890,
       "implemented": 1890,
@@ -302,17 +302,17 @@
         "longTasks": 50
       },
       "result": "pass",
-      "measuredAt": "2026-12-19T02:10:06.810Z"
+      "measuredAt": "2026-12-19T03:27:38.174Z"
     },
     "suite": {
-      "tests": 2217,
-      "pass": 2217,
+      "tests": 2219,
+      "pass": 2219,
       "fail": 0,
       "result": "pass",
-      "generatedAt": "2026-12-19T02:10:06.810Z"
+      "generatedAt": "2026-12-19T03:27:38.174Z"
     }
   },
-  "version": "3.124.0",
+  "version": "3.125.0",
   "liveTerrainLock": {
     "measuredHostCommit": "805a8440381e8e7c05e7ff7a0869bc410d9e2372",
     "servedVersion": "3.120.0",
@@ -2263,8 +2263,8 @@
       "capturedCommit": "805a8440381e8e7c05e7ff7a0869bc410d9e2372"
     }
   },
-  "runtimeCodeCommit": "04c7bfc1bf72fb09725be37d3736257d624b6ceb",
-  "measuredHostCommit": "04c7bfc1bf72fb09725be37d3736257d624b6ceb",
+  "runtimeCodeCommit": "65c4ba23f32f67afeaf9c3b97f9b2b93b3adb1ad",
+  "measuredHostCommit": "65c4ba23f32f67afeaf9c3b97f9b2b93b3adb1ad",
   "p3Geography": {
     "measuredHostCommit": "805a8440381e8e7c05e7ff7a0869bc410d9e2372",
     "servedVersion": "3.120.0",
@@ -2438,30 +2438,30 @@
     }
   },
   "runtimeEquivalence": {
-    "captureCommit": "04c7bfc1bf72fb09725be37d3736257d624b6ceb",
-    "runtimeCodeCommit": "04c7bfc1bf72fb09725be37d3736257d624b6ceb",
-    "liveCommit": "04c7bfc1bf72fb09725be37d3736257d624b6ceb",
-    "version": "3.124.0",
-    "runtimeHash": "f87b9b23afb28c496ef45caf7223e34ba3a4b80a6b1b3cfed5d06554f8436f4e",
+    "captureCommit": "65c4ba23f32f67afeaf9c3b97f9b2b93b3adb1ad",
+    "runtimeCodeCommit": "65c4ba23f32f67afeaf9c3b97f9b2b93b3adb1ad",
+    "liveCommit": "65c4ba23f32f67afeaf9c3b97f9b2b93b3adb1ad",
+    "version": "3.125.0",
+    "runtimeHash": "a8545f4c035ecdde13cc1783812fd0f04c5100e5865a4ca707e0f038e683b640",
     "runtimeHashAlgorithm": "sha256-file-manifest",
     "runtimeFileCount": 587,
     "servedPackageFileCount": 588,
-    "proof": "artifacts/player-session-final/runtime-equivalence-04c7bfc1.json",
+    "proof": "artifacts/player-session-final/runtime-equivalence-65c4ba23.json",
     "note": "Both live hosts serve all runtime files byte-identical to the source runtime tree; runtime files are identical across capture, runtime-code and evidence commits."
   },
   "p4ChunkStreaming": {
-    "measuredHostCommit": "04c7bfc1bf72fb09725be37d3736257d624b6ceb",
-    "servedVersion": "3.124.0",
+    "measuredHostCommit": "65c4ba23f32f67afeaf9c3b97f9b2b93b3adb1ad",
+    "servedVersion": "3.125.0",
     "canonical": {
       "host": "https://kings-and-cards.pages.dev",
-      "captures": "artifacts/p4-chunk-streaming/live-canonical-04c7bfc1/",
-      "proof": "artifacts/p4-chunk-streaming/live-canonical-04c7bfc1/proof.json",
+      "captures": "artifacts/p4-chunk-streaming/live-canonical-65c4ba23/",
+      "proof": "artifacts/p4-chunk-streaming/live-canonical-65c4ba23/proof.json",
       "ok": true,
-      "commit": "04c7bfc1bf72fb09725be37d3736257d624b6ceb",
-      "version": "3.124.0",
-      "generatedAt": "2026-12-19T00:21:49.522Z",
-      "p95Ms": 33.40000000000873,
-      "longTasks": 5,
+      "commit": "65c4ba23f32f67afeaf9c3b97f9b2b93b3adb1ad",
+      "version": "3.125.0",
+      "generatedAt": "2026-12-19T02:49:33.742Z",
+      "p95Ms": 50,
+      "longTasks": 9,
       "legs": [
         {
           "name": "east",
@@ -2497,7 +2497,7 @@
         }
       ],
       "workerChecksumMatch": true,
-      "workerJobs": 229,
+      "workerJobs": 231,
       "minimap": {
         "controls": {
           "visible": true,
@@ -2619,50 +2619,50 @@
     },
     "mirror": {
       "host": "https://dulle1846.github.io/ulmweb",
-      "captures": "artifacts/p4-chunk-streaming/live-mirror-04c7bfc1/",
-      "proof": "artifacts/p4-chunk-streaming/live-mirror-04c7bfc1/proof.json",
+      "captures": "artifacts/p4-chunk-streaming/live-mirror-65c4ba23/",
+      "proof": "artifacts/p4-chunk-streaming/live-mirror-65c4ba23/proof.json",
       "ok": true,
-      "commit": "04c7bfc1bf72fb09725be37d3736257d624b6ceb",
-      "version": "3.124.0",
-      "generatedAt": "2026-12-19T00:33:47.815Z",
-      "p95Ms": 50,
-      "longTasks": 21,
+      "commit": "65c4ba23f32f67afeaf9c3b97f9b2b93b3adb1ad",
+      "version": "3.125.0",
+      "generatedAt": "2026-12-19T03:03:11.220Z",
+      "p95Ms": 49.900000000001455,
+      "longTasks": 12,
       "legs": [
         {
           "name": "east",
           "movedTiles": 295,
           "center": {
-            "x": 382.7845804988663,
-            "y": 88.0077815570673
+            "x": 382.78458049886626,
+            "y": 88.00778155706729
           }
         },
         {
           "name": "north",
           "movedTiles": 227,
           "center": {
-            "x": 382.7845804988663,
-            "y": -138.7495880574452
+            "x": 382.78458049886626,
+            "y": -138.74958805744524
           }
         },
         {
           "name": "west",
           "movedTiles": 522,
           "center": {
-            "x": -138.75736961451247,
-            "y": -138.7495880574452
+            "x": -138.75736961451253,
+            "y": -138.74958805744524
           }
         },
         {
           "name": "south",
           "movedTiles": 454,
           "center": {
-            "x": -138.75736961451247,
-            "y": 314.7651511715798
+            "x": -138.75736961451253,
+            "y": 314.76515117157976
           }
         }
       ],
       "workerChecksumMatch": true,
-      "workerJobs": 228,
+      "workerJobs": 230,
       "minimap": {
         "controls": {
           "visible": true,
@@ -2704,12 +2704,12 @@
             "settlement"
           ],
           "camera": {
-            "left": -173.47959183673473,
-            "top": 282.46403628117923,
-            "right": -104.03514739229026,
-            "bottom": 347.06626606198046,
-            "tileX": -138.75736961451247,
-            "tileY": 314.7651511715798
+            "left": -173.47959183673476,
+            "top": 282.4640362811792,
+            "right": -104.03514739229031,
+            "bottom": 347.0662660619804,
+            "tileX": -138.75736961451253,
+            "tileY": 314.76515117157976
           },
           "keepMarker": {
             "id": "place:keep:e5o-1",
@@ -2784,21 +2784,21 @@
     }
   },
   "p4PlayerPlaytest": {
-    "measuredHostCommit": "04c7bfc1bf72fb09725be37d3736257d624b6ceb",
-    "servedVersion": "3.124.0",
+    "measuredHostCommit": "65c4ba23f32f67afeaf9c3b97f9b2b93b3adb1ad",
+    "servedVersion": "3.125.0",
     "canonical": {
       "host": "https://kings-and-cards.pages.dev",
-      "captures": "artifacts/p4-playtest/live-canonical-04c7bfc1/",
+      "captures": "artifacts/p4-playtest/live-canonical-65c4ba23/",
       "scenarios": {
         "desktop": {
-          "proof": "artifacts/p4-playtest/live-canonical-04c7bfc1/desktop.json",
+          "proof": "artifacts/p4-playtest/live-canonical-65c4ba23/desktop.json",
           "ok": true,
-          "commit": "04c7bfc1bf72fb09725be37d3736257d624b6ceb",
-          "version": "3.124.0",
-          "generatedAt": "2026-12-19T00:13:24.893Z",
-          "frames": 3982,
+          "commit": "65c4ba23f32f67afeaf9c3b97f9b2b93b3adb1ad",
+          "version": "3.125.0",
+          "generatedAt": "2026-12-19T02:41:10.205Z",
+          "frames": 3788,
           "p95Ms": 50,
-          "longTasks": 12,
+          "longTasks": 22,
           "screenshots": 7,
           "workerJobs": 284,
           "workerChecksumMatch": true,
@@ -2840,168 +2840,16 @@
           "failureSettled": null
         },
         "mobile-low": {
-          "proof": "artifacts/p4-playtest/live-canonical-04c7bfc1/mobile-low.json",
+          "proof": "artifacts/p4-playtest/live-canonical-65c4ba23/mobile-low.json",
           "ok": true,
-          "commit": "04c7bfc1bf72fb09725be37d3736257d624b6ceb",
-          "version": "3.124.0",
-          "generatedAt": "2026-12-19T00:15:27.682Z",
-          "frames": 4426,
+          "commit": "65c4ba23f32f67afeaf9c3b97f9b2b93b3adb1ad",
+          "version": "3.125.0",
+          "generatedAt": "2026-12-19T02:43:19.286Z",
+          "frames": 4076,
           "p95Ms": 50,
-          "longTasks": 7,
+          "longTasks": 13,
           "screenshots": 9,
           "workerJobs": 227,
-          "workerChecksumMatch": true,
-          "legs": [
-            {
-              "name": "east",
-              "movedTiles": 295,
-              "center": {
-                "x": 379.7633829486763,
-                "y": 88.0342574790885
-              }
-            },
-            {
-              "name": "north",
-              "movedTiles": 227,
-              "center": {
-                "x": 379.7633829486763,
-                "y": -138.72311213542403
-              }
-            },
-            {
-              "name": "west",
-              "movedTiles": 522,
-              "center": {
-                "x": -141.77856716470254,
-                "y": -138.72311213542403
-              }
-            },
-            {
-              "name": "south",
-              "movedTiles": 454,
-              "center": {
-                "x": -141.77856716470254,
-                "y": 314.791627093601
-              }
-            }
-          ],
-          "failureMode": null,
-          "failureSettled": null
-        },
-        "fail-crash": {
-          "proof": "artifacts/p4-playtest/live-canonical-04c7bfc1/fail-crash.json",
-          "ok": true,
-          "commit": "04c7bfc1bf72fb09725be37d3736257d624b6ceb",
-          "version": "3.124.0",
-          "generatedAt": "2026-12-19T00:18:48.303Z",
-          "frames": 2620,
-          "p95Ms": 33.4,
-          "longTasks": 2,
-          "screenshots": 3,
-          "workerJobs": 1,
-          "workerChecksumMatch": true,
-          "legs": [],
-          "failureMode": "crash",
-          "failureSettled": true
-        },
-        "fail-error": {
-          "proof": "artifacts/p4-playtest/live-canonical-04c7bfc1/fail-error.json",
-          "ok": true,
-          "commit": "04c7bfc1bf72fb09725be37d3736257d624b6ceb",
-          "version": "3.124.0",
-          "generatedAt": "2026-12-19T00:20:18.198Z",
-          "frames": 2570,
-          "p95Ms": 33.4,
-          "longTasks": 1,
-          "screenshots": 3,
-          "workerJobs": 1,
-          "workerChecksumMatch": true,
-          "legs": [],
-          "failureMode": "error",
-          "failureSettled": true
-        },
-        "fail-block": {
-          "proof": "artifacts/p4-playtest/live-canonical-04c7bfc1/fail-block.json",
-          "ok": true,
-          "commit": "04c7bfc1bf72fb09725be37d3736257d624b6ceb",
-          "version": "3.124.0",
-          "generatedAt": "2026-12-19T00:17:49.506Z",
-          "frames": 1339,
-          "p95Ms": 33.4,
-          "longTasks": 0,
-          "screenshots": 3,
-          "workerJobs": 0,
-          "workerChecksumMatch": true,
-          "legs": [],
-          "failureMode": "block",
-          "failureSettled": true
-        }
-      }
-    },
-    "mirror": {
-      "host": "https://dulle1846.github.io/ulmweb",
-      "captures": "artifacts/p4-playtest/live-mirror-04c7bfc1/",
-      "scenarios": {
-        "desktop": {
-          "proof": "artifacts/p4-playtest/live-mirror-04c7bfc1/desktop.json",
-          "ok": true,
-          "commit": "04c7bfc1bf72fb09725be37d3736257d624b6ceb",
-          "version": "3.124.0",
-          "generatedAt": "2026-12-19T00:25:03.861Z",
-          "frames": 3620,
-          "p95Ms": 50,
-          "longTasks": 26,
-          "screenshots": 7,
-          "workerJobs": 282,
-          "workerChecksumMatch": true,
-          "legs": [
-            {
-              "name": "east",
-              "movedTiles": 289,
-              "center": {
-                "x": 376.88888888888886,
-                "y": 88.00000000000001
-              }
-            },
-            {
-              "name": "north",
-              "movedTiles": 222,
-              "center": {
-                "x": 376.88888888888886,
-                "y": -134.2222222222222
-              }
-            },
-            {
-              "name": "west",
-              "movedTiles": 511,
-              "center": {
-                "x": -134.22222222222226,
-                "y": -134.2222222222222
-              }
-            },
-            {
-              "name": "south",
-              "movedTiles": 444,
-              "center": {
-                "x": -134.22222222222226,
-                "y": 310.22222222222223
-              }
-            }
-          ],
-          "failureMode": null,
-          "failureSettled": null
-        },
-        "mobile-low": {
-          "proof": "artifacts/p4-playtest/live-mirror-04c7bfc1/mobile-low.json",
-          "ok": true,
-          "commit": "04c7bfc1bf72fb09725be37d3736257d624b6ceb",
-          "version": "3.124.0",
-          "generatedAt": "2026-12-19T00:27:14.660Z",
-          "frames": 4304,
-          "p95Ms": 50,
-          "longTasks": 18,
-          "screenshots": 9,
-          "workerJobs": 226,
           "workerChecksumMatch": true,
           "legs": [
             {
@@ -3041,14 +2889,14 @@
           "failureSettled": null
         },
         "fail-crash": {
-          "proof": "artifacts/p4-playtest/live-mirror-04c7bfc1/fail-crash.json",
+          "proof": "artifacts/p4-playtest/live-canonical-65c4ba23/fail-crash.json",
           "ok": true,
-          "commit": "04c7bfc1bf72fb09725be37d3736257d624b6ceb",
-          "version": "3.124.0",
-          "generatedAt": "2026-12-19T00:30:40.658Z",
-          "frames": 2512,
+          "commit": "65c4ba23f32f67afeaf9c3b97f9b2b93b3adb1ad",
+          "version": "3.125.0",
+          "generatedAt": "2026-12-19T02:46:34.578Z",
+          "frames": 2411,
           "p95Ms": 33.4,
-          "longTasks": 3,
+          "longTasks": 6,
           "screenshots": 3,
           "workerJobs": 1,
           "workerChecksumMatch": true,
@@ -3057,14 +2905,14 @@
           "failureSettled": true
         },
         "fail-error": {
-          "proof": "artifacts/p4-playtest/live-mirror-04c7bfc1/fail-error.json",
+          "proof": "artifacts/p4-playtest/live-canonical-65c4ba23/fail-error.json",
           "ok": true,
-          "commit": "04c7bfc1bf72fb09725be37d3736257d624b6ceb",
-          "version": "3.124.0",
-          "generatedAt": "2026-12-19T00:32:14.118Z",
-          "frames": 2411,
+          "commit": "65c4ba23f32f67afeaf9c3b97f9b2b93b3adb1ad",
+          "version": "3.125.0",
+          "generatedAt": "2026-12-19T02:48:07.990Z",
+          "frames": 2160,
           "p95Ms": 33.4,
-          "longTasks": 4,
+          "longTasks": 3,
           "screenshots": 3,
           "workerJobs": 1,
           "workerChecksumMatch": true,
@@ -3073,12 +2921,12 @@
           "failureSettled": true
         },
         "fail-block": {
-          "proof": "artifacts/p4-playtest/live-mirror-04c7bfc1/fail-block.json",
+          "proof": "artifacts/p4-playtest/live-canonical-65c4ba23/fail-block.json",
           "ok": true,
-          "commit": "04c7bfc1bf72fb09725be37d3736257d624b6ceb",
-          "version": "3.124.0",
-          "generatedAt": "2026-12-19T00:29:39.669Z",
-          "frames": 1331,
+          "commit": "65c4ba23f32f67afeaf9c3b97f9b2b93b3adb1ad",
+          "version": "3.125.0",
+          "generatedAt": "2026-12-19T02:45:35.497Z",
+          "frames": 1353,
           "p95Ms": 33.4,
           "longTasks": 0,
           "screenshots": 3,
@@ -3089,11 +2937,158 @@
           "failureSettled": true
         }
       }
+    },
+    "mirror": {
+      "host": "https://dulle1846.github.io/ulmweb",
+      "captures": "artifacts/p4-playtest/live-mirror-65c4ba23/",
+      "scenarios": {
+        "desktop": {
+          "proof": "artifacts/p4-playtest/live-mirror-65c4ba23/desktop.json",
+          "ok": true,
+          "commit": "65c4ba23f32f67afeaf9c3b97f9b2b93b3adb1ad",
+          "version": "3.125.0",
+          "generatedAt": "2026-12-19T02:54:41.050Z",
+          "frames": 3959,
+          "p95Ms": 50,
+          "longTasks": 34,
+          "screenshots": 7,
+          "workerJobs": 281,
+          "workerChecksumMatch": true,
+          "legs": [
+            {
+              "name": "east",
+              "movedTiles": 289,
+              "center": {
+                "x": 376.88888888888886,
+                "y": 87.99999999999997
+              }
+            },
+            {
+              "name": "north",
+              "movedTiles": 222,
+              "center": {
+                "x": 376.88888888888886,
+                "y": -134.22222222222226
+              }
+            },
+            {
+              "name": "west",
+              "movedTiles": 511,
+              "center": {
+                "x": -134.22222222222226,
+                "y": -134.22222222222226
+              }
+            },
+            {
+              "name": "south",
+              "movedTiles": 444,
+              "center": {
+                "x": -134.22222222222226,
+                "y": 310.2222222222222
+              }
+            }
+          ],
+          "failureMode": null,
+          "failureSettled": null
+        },
+        "mobile-low": {
+          "proof": "artifacts/p4-playtest/live-mirror-65c4ba23/mobile-low.json",
+          "ok": true,
+          "commit": "65c4ba23f32f67afeaf9c3b97f9b2b93b3adb1ad",
+          "version": "3.125.0",
+          "generatedAt": "2026-12-19T02:57:02.998Z",
+          "frames": 3922,
+          "p95Ms": 33.4,
+          "longTasks": 6,
+          "screenshots": 9,
+          "workerJobs": 226,
+          "workerChecksumMatch": true,
+          "legs": [
+            {
+              "name": "east",
+              "movedTiles": 295,
+              "center": {
+                "x": 379.76338294867634,
+                "y": 88.03425747908852
+              }
+            },
+            {
+              "name": "north",
+              "movedTiles": 227,
+              "center": {
+                "x": 379.76338294867634,
+                "y": -138.72311213542397
+              }
+            },
+            {
+              "name": "west",
+              "movedTiles": 522,
+              "center": {
+                "x": -141.77856716470248,
+                "y": -138.72311213542397
+              }
+            },
+            {
+              "name": "south",
+              "movedTiles": 454,
+              "center": {
+                "x": -141.77856716470248,
+                "y": 314.79162709360105
+              }
+            }
+          ],
+          "failureMode": null,
+          "failureSettled": null
+        },
+        "fail-crash": {
+          "proof": "artifacts/p4-playtest/live-mirror-65c4ba23/fail-crash.json",
+          "ok": true,
+          "commit": "65c4ba23f32f67afeaf9c3b97f9b2b93b3adb1ad",
+          "version": "3.125.0",
+          "generatedAt": "2026-12-19T03:00:01.016Z",
+          "frames": 2412,
+          "p95Ms": 33.4,
+          "longTasks": 13,
+          "screenshots": 3,
+          "workerJobs": 1,
+          "workerChecksumMatch": true,
+          "legs": [],
+          "failureMode": "crash",
+          "failureSettled": true
+        },
+        "fail-error": {
+          "proof": "artifacts/p4-playtest/live-mirror-65c4ba23/fail-error.json",
+          "ok": true,
+          "commit": "65c4ba23f32f67afeaf9c3b97f9b2b93b3adb1ad",
+          "version": "3.125.0",
+          "generatedAt": "2026-12-19T03:01:35.767Z",
+          "frames": 2385,
+          "p95Ms": 49.9,
+          "longTasks": 5,
+          "screenshots": 3,
+          "workerJobs": 1,
+          "workerChecksumMatch": true,
+          "legs": [],
+          "failureMode": "error",
+          "failureSettled": true
+        },
+        "fail-block": {
+          "proof": "artifacts/p4-playtest/live-mirror-65c4ba23/fail-block.json",
+          "ok": true,
+          "commit": "65c4ba23f32f67afeaf9c3b97f9b2b93b3adb1ad",
+          "version": "3.125.0",
+          "generatedAt": "2026-12-19T02:59:08.971Z",
+          "frames": 1216,
+          "p95Ms": 33.4,
+          "longTasks": 1,
+          "screenshots": 3,
+          "workerJobs": 0,
+          "workerChecksumMatch": true,
+          "legs": [],
+          "failureMode": "block",
+          "failureSettled": true
+        }
+      }
     }
-  },
-  "liveCaptureStaging": {
-    "version": "3.125.0",
-    "tree": "pool-init-durable-hit-ordering-3.125.0",
-    "note": "Temporary staging marker: reusable until the 3.125.0 live host captures replace the 3.124.0 live proof blocks."
   }
 }
