@@ -30,6 +30,36 @@ teardown loop fails every worker job exactly once. Two regression tests in
 `tests/world/chunk-streamer-recovery.test.js` pin both cases and fail on the
 3.124.0 tree.
 
+Commits for this release: the runtime commit is
+`2fe540c14075d94747e958a766ac67bef089436f`, the measured app commit (the served
+spec-coverage tree every live capture loaded) is
+`65c4ba23f32f67afeaf9c3b97f9b2b93b3adb1ad`, and the evidence commit that adds
+the live captures, the summary index and the runtime-equivalence artifact is
+`105478c8264ed071ae172b97c7a706b94799cfc4`; this proof-register commit adds only
+these live verification paragraphs, and all of them share one runtime tree.
+
+The 3.125.0 live capture proves both hosts serve `3.125.0` at the measured app
+commit with runtime hash
+`a8545f4c035ecdde13cc1783812fd0f04c5100e5865a4ca707e0f038e683b640`: **587**
+runtime files plus `/version.json` matched on both hosts (588/588 package
+files), recorded in `artifacts/player-session-final/runtime-equivalence-65c4ba23.json`.
+Player-perspective playtest proofs
+(`artifacts/p4-playtest/live-canonical-65c4ba23/` and
+`artifacts/p4-playtest/live-mirror-65c4ba23/`) passed in all five scenarios on
+both hosts: desktop frame p95 **50 ms** with **22 / 34** long tasks (100-task
+desktop ceiling) and 3,788 / 3,959 frames; throttled low-end mobile frame p95
+**50 / 33.4 ms** with **13 / 6** long tasks inside the 50-task budget and 4,076
+/ 3,922 frames; the forced worker failures settled on both hosts with matching
+recovered checksums and frame p95 33.4 ms (49.9 ms on the mirror error case).
+Live P4 streaming proofs recorded frame p95 **50 / 49.9 ms** with **9 / 12**
+long tasks and 3,801 / 4,174 frames. All six low-end player sessions stayed
+inside the 55 ms / 50 task budget (action p95 33.4–50 ms with 11–21 long tasks,
+explore p95 49.9–50.1 ms with 1–3 long tasks, 0 idle long tasks, zero errors, 5
+units bought for 19 gold each). The fresh desktop and mobile-low screenshots
+from both hosts were reviewed: world view, HUD, minimap, legend, cartouche and
+event cards are clean with no clipped controls and no black or white tiles.
+Local suite: **2219 / 2219** tests pass.
+
 ## 3.124.0 — The Pool Teardown and Scenario Still Release
 
 Three defects recorded by the 3.123.0 audit are closed without gameplay
