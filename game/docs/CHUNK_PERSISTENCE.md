@@ -136,16 +136,19 @@ returns `{ ok: false, code: "QUOTA_EXCEEDED" }` and never breaks the save.
 - **Regular autosave:** every 120 s (checked every 15 s) an unsaved realm
   (`tick - lastSavedTick > 5`) is saved through the same path. The interval
   starts at the last founding, manual, import or automatic save, so loading a
-  realm never triggers an immediate save.
+  realm never triggers an immediate save. Automatic saves wait for a **3 s
+  quiet moment** after the last pointer, key, wheel or touch input, so held
+  camera pans never pay for a synchronous save inside a measured frame.
 - **Unload of changed chunks:** the streamer's evicted hook calls
   `notifyChunkUnloaded(cx, cy)`. Dirty chunk keys are batched; one deferred
-  save (3.5 s debounce, 30 s minimum gap) persists them together. Realm
-  switching (load, import, founding) suspends unload tracking and clears
-  pending dirty keys, because chunks evicted while the streamer switches
-  realms are not changes of the new realm; tracking resumes for real play.
+  save (3.5 s debounce) waits for the same 3 s quiet moment and then keeps the
+  30 s minimum gap. Realm switching (load, import, founding) suspends unload
+  tracking and clears pending dirty keys, because chunks evicted while the
+  streamer switches realms are not changes of the new realm; tracking resumes
+  for real play.
 - **Key actions / leaving the page:** `kac:road-survey`,
   `kac:special-biome-change`, `pagehide` and a hidden tab request the same
-  save; `beforeunload` keeps the unsaved warning.
+  save immediately (no quiet wait); `beforeunload` keeps the unsaved warning.
 - **Duplicate-write guard:** identical snapshots skip the IDB batch; the
   localStorage save keeps slot + backup semantics from `persistence.js`.
 

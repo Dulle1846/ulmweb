@@ -939,6 +939,8 @@ async function startNewRealm(seed,profile,worldOptions=readWorldOptions(),scenar
     const foundingName=document.getElementById("realm-name-input")?.value?.trim()||"A New Realm";
     await beginRealmLoading({realmName:foundingName,seed,climate:worldOptions.climate});
     suspendChunkUnloadTracking();
+    clearIdleAutoSave();
+    lastPlayerActivityAt=Date.now();
     resetForRun(profile);
     applyIdentityForNewRealm();
     state.worldSeed=seed;
@@ -1100,7 +1102,9 @@ async function loadSnapshotIntoGame(profile,snapshot){
     const resetStarted=performance.now();
     // Evictions while the streamer switches realms are not changed chunks.
     suspendChunkUnloadTracking();
+    clearIdleAutoSave();
     if(pendingAutoSaveTimer){window.clearTimeout(pendingAutoSaveTimer);pendingAutoSaveTimer=null;}
+    lastPlayerActivityAt=Date.now();
     resetForRun(profile);
     markLoadTime("resetMs",resetStarted);
     const restoreStarted=performance.now();
@@ -1296,14 +1300,49 @@ function refreshUnsavedIndicator(){
 // save when the page is left keep the realm and its chunks durable without a
 // manual click. Every autosave uses the same save authority (writeLocalSave
 // plus the chunk-store mirror). The minimum gap keeps the cost off the frame
-// budget during long play sessions.
+// budget during long play sessions, and automatic saves wait for a short quiet
+// moment after the last player input so panning and camera work never pay for a
+// synchronous save. Key actions, manual saves and leaving the page save at once.
 const AUTO_SAVE_INTERVAL_MS=120000;
 const AUTO_SAVE_MIN_GAP_MS=30000;
+const AUTO_SAVE_IDLE_MS=3000;
 let lastAutoSaveAt=0;
+let lastPlayerActivityAt=0;
 let pendingAutoSaveTimer=null;
+let idleAutoSaveTimer=null;
+let idleAutoSaveRequested=false;
 
-function autoSaveNow(){
+function notePlayerActivity(){ lastPlayerActivityAt=Date.now(); }
+function idleLongEnough(){ return Date.now()-lastPlayerActivityAt>=AUTO_SAVE_IDLE_MS; }
+function clearIdleAutoSave(){
+    idleAutoSaveRequested=false;
+    if(idleAutoSaveTimer){window.clearTimeout(idleAutoSaveTimer);idleAutoSaveTimer=null;}
+}
+function scheduleIdleAutoSaveCheck(delay){
+    if(idleAutoSaveTimer)return;
+    idleAutoSaveTimer=window.setTimeout(()=>{
+        idleAutoSaveTimer=null;
+        if(!idleAutoSaveRequested)return;
+        if(!state.hasStarted||!state.activeProfileId||loadInFlight){idleAutoSaveRequested=false;return;}
+        if(!idleLongEnough()){
+            scheduleIdleAutoSaveCheck(Math.max(120,AUTO_SAVE_IDLE_MS-(Date.now()-lastPlayerActivityAt)+60));
+            return;
+        }
+        idleAutoSaveRequested=false;
+        requestAutoSave();
+    },delay);
+}
+
+function requestIdleAutoSave(){
+    if(!state.hasStarted||!state.activeProfileId||loadInFlight)return;
+    idleAutoSaveRequested=true;
+    const remaining=Math.max(0,AUTO_SAVE_IDLE_MS-(Date.now()-lastPlayerActivityAt));
+    scheduleIdleAutoSaveCheck(remaining+60);
+}
+
+function autoSaveNow(force=false){
     if(!state.hasStarted||!state.activeProfileId||loadInFlight)return false;
+    if(!force&&!idleLongEnough())return false;
     const startScreen=document.getElementById("start-screen");
     if(startScreen&&!startScreen.classList.contains("hidden"))return false;
     if(Number(state.tick)-lastSavedTick<=UNSAVED_TICK_THRESHOLD)return false;
@@ -1327,9 +1366,9 @@ function autoSaveNow(){
 function requestAutoSave(){
     if(!state.hasStarted||!state.activeProfileId||loadInFlight)return;
     const remaining=AUTO_SAVE_MIN_GAP_MS-(Date.now()-lastAutoSaveAt);
-    if(remaining<=0){autoSaveNow();return;}
+    if(remaining<=0){autoSaveNow(true);return;}
     if(pendingAutoSaveTimer)return;
-    pendingAutoSaveTimer=window.setTimeout(()=>{pendingAutoSaveTimer=null;autoSaveNow();},remaining);
+    pendingAutoSaveTimer=window.setTimeout(()=>{pendingAutoSaveTimer=null;autoSaveNow(true);},remaining);
 }
 
 function startUnsavedWatch(){
@@ -1954,16 +1993,18 @@ function bindMenu(){
     });
     window.addEventListener("kac:save-request",saveCurrentGame);
     window.addEventListener("kac:load-request",loadCurrentGame);
-    // Changed chunks that unload from the render cache schedule one deferred
-    // batch save; key realm actions (road surveys, biome works) do the same.
-    setChunkAutosaveHandler(({dirtyKeys}={})=>{ if(Array.isArray(dirtyKeys)&&dirtyKeys.length)requestAutoSave(); });
+    // Changed chunks that unload from the render cache wait for a short quiet
+    // moment (no player input or camera work) before one deferred batch save;
+    // key realm actions (road surveys, biome works) save at once.
+    for(const type of ["pointerdown","keydown","wheel","touchstart"]) window.addEventListener(type,notePlayerActivity,{capture:true,passive:true});
+    setChunkAutosaveHandler(({dirtyKeys}={})=>{ if(Array.isArray(dirtyKeys)&&dirtyKeys.length)requestIdleAutoSave(); });
     window.addEventListener("kac:road-survey",()=>requestAutoSave());
     window.addEventListener("kac:special-biome-change",()=>requestAutoSave());
     // Leaving the page or hiding the tab saves unsaved progress through the
     // same authority and lets the chunk queue flush before the tab sleeps.
-    window.addEventListener("pagehide",()=>{ autoSaveNow(); void flushChunkPersistence(); });
+    window.addEventListener("pagehide",()=>{ autoSaveNow(true); void flushChunkPersistence(); });
     document.addEventListener("visibilitychange",()=>{
-        if(document.visibilityState==="hidden"){ autoSaveNow(); void flushChunkPersistence(); }
+        if(document.visibilityState==="hidden"){ autoSaveNow(true); void flushChunkPersistence(); }
     });
     window.addEventListener("kac:winter-change",()=>{ if(state.hasStarted){ renderUI(); if(state.ctx) drawWorld(); } });
     // The home control recentres the camera on the realm; the canvas has to be

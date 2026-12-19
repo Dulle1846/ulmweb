@@ -38,9 +38,12 @@ the existing save snapshot stays the central authority for the realm.
   snapshot ledgers remain authoritative.
 - **Autosave and safety** (`js/app/main.js`, `js/world/chunk-streamer.js`):
   periodic autosave (120 s, 15 s poll), deferred batch save of dirty chunks on
-  unload (3.5 s debounce, 30 s minimum gap), saves on `kac:road-survey`,
+  unload (3.5 s debounce, 30 s minimum gap) and saves on `kac:road-survey`,
   `kac:special-biome-change`, key actions, `pagehide` and hidden tab, with the
-  existing `beforeunload` warning kept. Duplicate writes are skipped.
+  existing `beforeunload` warning kept. Automatic saves wait for a 3 s quiet
+  moment after the last player input so held pans never pay for a save;
+  key actions, manual saves and leaving the page save at once. Duplicate
+  writes are skipped.
 - **Migration** (`js/core/save-migrations.js`): schema 17 and older saves keep
   their finite world as the original region (`legacyBounds`), keep their terrain
   and generator versions, exploration, buildings, units, resources, camera, zoom,

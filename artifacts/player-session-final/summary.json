@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "generatedAt": "2026-12-19T05:55:51.071Z",
   "measuredAppCommit": "b32bd3d8c6e4b8ecde57b819d0fd8c8ac34fa158",
-  "evidenceCommit": "90b38b6412acf938bf989ace91d3669fe386b524",
+  "evidenceCommit": "6bb5846c4d46043cda0c77c41d46d02c5a8bd796",
   "sameRuntime": true,
   "baseUrl": "https://kings-and-cards.pages.dev",
   "viewport": {
@@ -281,19 +281,19 @@
       "consoleErrors": []
     }
   ],
-  "auditRecordCommit": "90b38b6412acf938bf989ace91d3669fe386b524",
+  "auditRecordCommit": "6bb5846c4d46043cda0c77c41d46d02c5a8bd796",
   "audit": {
-    "generatedAt": "2026-12-19T08:46:38.251Z",
+    "generatedAt": "2026-12-19T09:26:00.649Z",
     "spec": {
       "total": 1896,
       "implemented": 1896,
       "open": 0,
       "sections": 55,
-      "sourceHash": "61d9dd591402cfa8f81a3672bf259a682e1de923ed3a4f4df41de502543ea9f5",
-      "evidenceCommit": "90b38b6412acf938bf989ace91d3669fe386b524",
-      "sourceState": "committed-tree",
+      "sourceHash": "2f71363696d753e6a555669ca2cf6d60b8851fbb8149df73d8d32cf0a5189077",
+      "evidenceCommit": "6bb5846c4d46043cda0c77c41d46d02c5a8bd796",
+      "sourceState": "working-tree-on-base",
       "result": "pass",
-      "generatedAt": "2026-12-19T08:46:38.251Z"
+      "generatedAt": "2026-12-19T09:26:00.649Z"
     },
     "evidenceGate": {
       "runs": 6,
@@ -309,7 +309,7 @@
       "pass": 2257,
       "fail": 0,
       "result": "pass",
-      "generatedAt": "2026-12-19T08:46:38.251Z"
+      "generatedAt": "2026-12-19T09:26:00.649Z"
     }
   },
   "version": "3.126.0",
