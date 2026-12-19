@@ -612,6 +612,24 @@ test("a p4 player playtest desktop proof above the desktop long-task ceiling fai
     }, /summary\.p4PlayerPlaytest\.canonical\.desktop proof long tasks 101 exceed 100/);
 });
 
+test("a p4 player playtest realm still without its scenario prefix fails", () => {
+    check(root => {
+        const dir = materializeArtifact(root, P4_PLAY_CAPTURE_DIR);
+        editJson(resolve(dir, "mobile-low.json"), data => {
+            data.screenshots = data.screenshots.map(name => name === "mobile-low-01-realm.png" ? "mobile-01-realm.png" : name);
+        });
+    }, /summary\.p4PlayerPlaytest\.canonical\.mobile-low proof must name its realm screenshot mobile-low-01-realm\.png/);
+});
+
+test("a p4 player playtest screenshot shared by two scenarios fails", () => {
+    check(root => {
+        const dir = materializeArtifact(root, P4_PLAY_CAPTURE_DIR);
+        editJson(resolve(dir, "fail-crash.json"), data => {
+            data.screenshots = data.screenshots.map(name => name === "fail-crash-mobile-02-during-recovery.png" ? "fail-error-mobile-02-during-recovery.png" : name);
+        });
+    }, /summary\.p4PlayerPlaytest\.canonical\.fail-error proof screenshot fail-error-mobile-02-during-recovery\.png is also claimed by fail-crash/);
+});
+
 test("a p3Geography capture commit that differs from the live proof commit fails", () => {
     check(root => {
         const file = resolve(root, "artifacts/player-session-final/summary.json");

@@ -197,6 +197,58 @@ in-session reuse path.
   `artifacts/p4-chunk-streaming/` and `artifacts/p4-playtest/` (live captures);
   local runs stay under `game/artifacts/`.
 
+## 3.124.0 live verification
+
+Both hosts served package `3.124.0` with the same runtime tree (587 runtime
+files plus `/version.json`, runtime hash
+`f87b9b23afb28c496ef45caf7223e34ba3a4b80a6b1b3cfed5d06554f8436f4e`; 588/588
+served package files matched on canonical and mirror, recorded in
+`artifacts/player-session-final/runtime-equivalence-04c7bfc1.json`).
+Player-perspective playtest proofs on runtime commit
+`04c7bfc1bf72fb09725be37d3736257d624b6ceb` live in
+`artifacts/p4-playtest/live-canonical-04c7bfc1/` and
+`artifacts/p4-playtest/live-mirror-04c7bfc1/`; each scenario writes its own
+realm still (scenario name plus -01-realm.png) inside its capture directory, so
+the five scenarios no longer share one desktop or mobile realm still:
+
+- Desktop full playthrough (`artifacts/p4-playtest/live-canonical-04c7bfc1/desktop.json`,
+  `artifacts/p4-playtest/live-mirror-04c7bfc1/desktop.json`): 3,982 / 3,620
+  frames, frame p95 **50 ms** with **12 / 26** long tasks on the 1× CPU desktop
+  profile, 65 / 58 intermediate LOD frames, legs 289 / 222 / 511 / 444 tiles,
+  331 / 329 generated chunks, 324 / 323 unloaded with durable writes and
+  29 / 30 durable hits, retrace durable hits 16 / 16, worker checksum match,
+  32 clean canvas scans with zero black or white cells and 7 screenshots.
+- Throttled low-end mobile full playthrough
+  (`artifacts/p4-playtest/live-canonical-04c7bfc1/mobile-low.json`,
+  `artifacts/p4-playtest/live-mirror-04c7bfc1/mobile-low.json`): 4,426 / 4,304
+  frames, frame p95 **50 ms** with **7 / 18** long tasks inside the 50-task
+  low-end budget, 108 / 66 intermediate LOD frames, legs 295 / 227 / 522 / 454
+  tiles, 227 / 226 worker jobs, 250 / 249 generated, 233 / 231 unloaded with
+  durable writes, 19 / 18 durable hits, retrace durable hits 3 / 1, worker
+  checksum match, phone minimap controls of 82×44 / 44×44 / 132×132 CSS px,
+  32 clean canvas scans with zero black or white cells and 9 screenshots.
+- Forced failures (the fail-block, fail-crash and fail-error proofs in the same
+  directories): the blocked worker fell back to the local builder with 59 / 59
+  chunks generated, 0 jobs dispatched and settled after 9.1 / 10.2 s; the
+  injected runtime error and generation error each recorded 1 failure and 1
+  recovery, retired the broken worker after its first job, generated 33 / 34
+  and 35 / 34 chunks locally and settled after 31.1 / 30.7 s and 32.4 / 30.0 s.
+  All three settled with zero `queued`, `generating`, `loading` or
+  `failed-recoverable` chunks, a matching recovered checksum, 44–45 tiles of
+  camera travel during recovery and frame p95 33.4 ms with 0–4 long tasks.
+
+The streaming proofs on the same runtime commit remain at
+`artifacts/p4-chunk-streaming/live-canonical-04c7bfc1/proof.json` and
+`artifacts/p4-chunk-streaming/live-mirror-04c7bfc1/proof.json`: 4,443 / 3,566
+frames, frame p95 **33.4 / 50 ms**, **5 / 21** long tasks, 229 / 228 worker
+jobs, 252 / 251 generated chunks, 241 / 240 unloaded with durable writes and
+25 durable hits on both, 295 / 227 / 522 / 454 travelled tiles with matching
+worker checksums and 11 lifecycle states, and phone minimap controls of
+82×44 / 44×44 / 132×132 CSS px. All six low-end player sessions on `04c7bfc1`
+stayed inside the 55 ms / 50 task budget (action p95 33.4–50 ms, 10–20 long
+tasks; explore p95 49.9–50.1 ms, 1–6 long tasks; 0 idle long tasks; zero
+errors).
+
 ## 3.123.0 live verification
 
 Both hosts served package `3.123.0` with the same runtime tree (587 runtime

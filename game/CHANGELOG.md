@@ -38,6 +38,31 @@ two scenarios.
 Regression tests: `tests/world/chunk-streamer-recovery.test.js` (two-worker
 pool teardown, visible loading bake wait, payload-less loading record).
 
+The 3.124.0 live capture on `04c7bfc1bf72fb09725be37d3736257d624b6ceb` proves
+both hosts serve `3.124.0` with runtime hash
+`f87b9b23afb28c496ef45caf7223e34ba3a4b80a6b1b3cfed5d06554f8436f4e`: **587**
+runtime files plus `/version.json` matched on both hosts (588/588 package
+files), recorded in `artifacts/player-session-final/runtime-equivalence-04c7bfc1.json`.
+Player-perspective playtest proofs
+(`artifacts/p4-playtest/live-canonical-04c7bfc1/` and
+`artifacts/p4-playtest/live-mirror-04c7bfc1/`) passed in all five scenarios on
+both hosts, each scenario now writing its own realm still (scenario name plus
+-01-realm.png): desktop frame p95 **50 ms** with **12 / 26** long tasks
+(100-task desktop ceiling) and 3,982 / 3,620 frames; throttled low-end mobile
+frame p95 **50 ms** with **7 / 18** long tasks inside the 50-task budget and
+4,426 / 4,304 frames; the forced worker failures (blocked, crashed and
+erroring worker) settled on both hosts with matching recovered checksums and
+frame p95 33.4 ms. Live P4 streaming proofs recorded frame p95 **33.4 / 50 ms**
+with **5 / 21** long tasks and 4,443 / 3,566 frames. All six low-end player
+sessions stayed inside the 55 ms / 50 task budget (action p95 33.4–50 ms with
+10–20 long tasks, explore p95 49.9–50.1 ms with 1–6 long tasks, 0 idle long
+tasks, zero errors, 5 units bought for 19 gold each). Recorded desktop and
+mobile-low screenshots from both hosts were reviewed: HUD, side bars, legend,
+cartouche, minimap controls, event cards and failure recovery are readable
+with no clipped controls and no black or white tiles; the far corridor shows
+the soft far-tier bake beside the crisp near tier. Local suite: **2217 / 2217**
+tests pass.
+
 ## 3.123.0 — The Worker Recovery and Player Playtest Release
 
 Two runtime defects found by the player-perspective playtest are fixed in

@@ -4,12 +4,12 @@
   "tradeOpen": {
     "longTasks": [
       {
-        "start": 230,
-        "duration": 69
+        "start": 620,
+        "duration": 94
       },
       {
-        "start": 1030,
-        "duration": 78
+        "start": 873,
+        "duration": 63
       }
     ]
   },
@@ -41,8 +41,8 @@
     "before": {
       "resources": {
         "wood": 1246.4409670972088,
-        "stone": 1249.9890955884248,
-        "gold": 4472.076259881262,
+        "stone": 1249.063411178206,
+        "gold": 4470.166662817009,
         "food": 3096.7251429678995
       },
       "sites": 0,
@@ -65,7 +65,7 @@
       "stage": 0,
       "progress": 0,
       "completedTick": null,
-      "reason": "SITE PREPARATION"
+      "reason": "WAITING FOR PLANKS"
     },
     "siteAfter": {
       "id": "ec29kk-41",
@@ -81,8 +81,8 @@
     "operationalAfter": 55,
     "beforeResources": {
       "wood": 1246.4409670972088,
-      "stone": 1249.9890955884248,
-      "gold": 4472.076259881262,
+      "stone": 1249.063411178206,
+      "gold": 4470.166662817009,
       "food": 3096.7251429678995
     }
   },
@@ -243,176 +243,171 @@
     }
   },
   "performance": {
-    "durationMs": 36561,
-    "frames": 1873,
+    "durationMs": 36697,
+    "frames": 1891,
     "p50Ms": 16.69999999999709,
-    "p95Ms": 33.400000000001455,
-    "maxMs": 400,
-    "longTasks": 11,
-    "longTaskMaxMs": 286,
+    "p95Ms": 33.39999999999418,
+    "maxMs": 283.29999999999563,
+    "longTasks": 10,
+    "longTaskMaxMs": 209,
     "longTaskStarts": [
-      737,
-      13355,
-      14155,
-      15568,
-      16860,
-      16940,
-      18281,
-      19452,
-      35024,
-      35713,
-      36001
+      556,
+      1123,
+      13424,
+      13676,
+      15536,
+      16350,
+      24337,
+      35523,
+      35950,
+      36159
     ],
     "longTaskEntries": [
       {
-        "start": 737,
-        "duration": 113
+        "start": 556,
+        "duration": 89
       },
       {
-        "start": 13355,
+        "start": 1123,
         "duration": 69
       },
       {
-        "start": 14155,
-        "duration": 78
+        "start": 13424,
+        "duration": 94
       },
       {
-        "start": 15568,
-        "duration": 125
-      },
-      {
-        "start": 16860,
-        "duration": 80
-      },
-      {
-        "start": 16940,
-        "duration": 57
-      },
-      {
-        "start": 18281,
+        "start": 13676,
         "duration": 63
       },
       {
-        "start": 19452,
-        "duration": 51
+        "start": 15536,
+        "duration": 96
       },
       {
-        "start": 35024,
-        "duration": 121
+        "start": 16350,
+        "duration": 61
       },
       {
-        "start": 35713,
-        "duration": 286
+        "start": 24337,
+        "duration": 63
       },
       {
-        "start": 36001,
-        "duration": 113
+        "start": 35523,
+        "duration": 114
+      },
+      {
+        "start": 35950,
+        "duration": 209
+      },
+      {
+        "start": 36159,
+        "duration": 98
       }
     ],
     "tradeDetailMarks": [],
     "marks": [
       {
         "name": "window-start",
-        "at": 232
+        "at": 39
       },
       {
         "name": "build-complete",
-        "at": 12942
+        "at": 12689
       },
       {
         "name": "trade-clicked",
-        "at": 13800
+        "at": 13226
       },
       {
         "name": "trade-partner-mounted",
-        "at": 14444
+        "at": 13927
       },
       {
         "name": "buy-clicked",
-        "at": 15751
+        "at": 15277
       },
       {
         "name": "trade-audited",
-        "at": 18470
+        "at": 18203
       },
       {
         "name": "diplomacy-open",
-        "at": 20159
+        "at": 19947
       },
       {
         "name": "war-clicked",
-        "at": 20424
+        "at": 20264
       },
       {
         "name": "military-open",
-        "at": 22022
+        "at": 21793
       },
       {
         "name": "battle-open",
-        "at": 23784
+        "at": 23739
       },
       {
         "name": "battle-ready",
-        "at": 35527
+        "at": 35866
       },
       {
         "name": "battle-clicked",
-        "at": 36161
+        "at": 36305
       }
     ]
   },
   "explore": {
     "artifact": "explore-window.json",
-    "detailSettledMs": 71,
-    "p50Ms": 33.29999999999927,
-    "p95Ms": 50,
-    "maxMs": 133.40000000000146,
-    "longTasks": 2,
-    "longTaskMaxMs": 87,
-    "durationMs": 13685,
+    "detailSettledMs": 215,
+    "p50Ms": 33.20000000000073,
+    "p95Ms": 49.900000000001455,
+    "maxMs": 99.90000000000146,
+    "longTasks": 3,
+    "longTaskMaxMs": 76,
+    "durationMs": 13468,
     "marks": [
       {
         "name": "explore-start",
-        "at": 20
+        "at": 15
       },
       {
         "name": "paused-for-map",
-        "at": 36
+        "at": 29
       },
       {
         "name": "pan-start",
-        "at": 66
+        "at": 44
       },
       {
         "name": "pan-end",
-        "at": 8496
+        "at": 8265
       },
       {
         "name": "zoom-in",
-        "at": 8519
+        "at": 8295
       },
       {
         "name": "zoom-out",
-        "at": 9378
+        "at": 9141
       },
       {
         "name": "panel-open",
-        "at": 10806
+        "at": 10567
       },
       {
         "name": "panel-close",
-        "at": 13538
+        "at": 13221
       },
       {
         "name": "explore-end",
-        "at": 13649
+        "at": 13397
       }
     ],
     "idle": {
-      "durationMs": 2003,
-      "frames": 117,
-      "p95Ms": 16.80000000000291,
-      "maxMs": 33.39999999999418,
+      "durationMs": 2013,
+      "frames": 116,
+      "p95Ms": 33.30000000000291,
+      "maxMs": 33.400000000001455,
       "longTasks": 0,
       "longTaskMaxMs": 0
     },
@@ -445,11 +440,11 @@
         ]
       },
       "window": {
-        "durationMs": 2004,
+        "durationMs": 2003,
         "frames": 119,
         "p50Ms": 16.69999999999709,
         "p95Ms": 16.799999999995634,
-        "maxMs": 33.299999999995634,
+        "maxMs": 33.39999999999418,
         "longTasks": 0,
         "longTaskMaxMs": 0
       }
@@ -466,10 +461,10 @@
     "constructionSites": 0,
     "constructionSiteIds": [],
     "resources": {
-      "wood": 1307.4432195850352,
-      "stone": 1275.9811002414408,
-      "gold": 4495.768183420433,
-      "food": 3299.755363393467
+      "wood": 1307.4564955605135,
+      "stone": 1275.9947223049182,
+      "gold": 4495.781890428017,
+      "food": 3335.5053633934667
     },
     "morale": 100,
     "diplomacy": {
