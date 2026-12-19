@@ -133,11 +133,16 @@ returns `{ ok: false, code: "QUOTA_EXCEEDED" }` and never breaks the save.
 - `loadSnapshotIntoGame` calls `restoreWorldChunks(prepared)` after restore:
   records are validated against `snapshot.world`; the save was already
   validated before restore.
-- **Regular autosave:** every 90 s (checked every 15 s) an unsaved realm
-  (`tick - lastSavedTick > 5`) is saved through the same path.
+- **Regular autosave:** every 120 s (checked every 15 s) an unsaved realm
+  (`tick - lastSavedTick > 5`) is saved through the same path. The interval
+  starts at the last founding, manual, import or automatic save, so loading a
+  realm never triggers an immediate save.
 - **Unload of changed chunks:** the streamer's evicted hook calls
   `notifyChunkUnloaded(cx, cy)`. Dirty chunk keys are batched; one deferred
-  save (3.5 s debounce, 20 s minimum gap) persists them together.
+  save (3.5 s debounce, 30 s minimum gap) persists them together. Realm
+  switching (load, import, founding) suspends unload tracking and clears
+  pending dirty keys, because chunks evicted while the streamer switches
+  realms are not changes of the new realm; tracking resumes for real play.
 - **Key actions / leaving the page:** `kac:road-survey`,
   `kac:special-biome-change`, `pagehide` and a hidden tab request the same
   save; `beforeunload` keeps the unsaved warning.

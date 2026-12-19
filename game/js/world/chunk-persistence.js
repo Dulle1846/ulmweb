@@ -968,7 +968,24 @@ export function chunkPersistenceSnapshot() {
 export const CHUNK_UNLOAD_SAVE_DEBOUNCE_MS = 3500;
 let chunkAutosaveHandler = null;
 let chunkAutosaveTimer = null;
+let chunkUnloadTracking = true;
 const dirtyChunks = new Set();
+
+// A realm load replaces the streamer's chunks; those evictions are not changed
+// chunks of the realm that is loading. The shell suspends tracking while it
+// resets, restores and warms the new realm, then resumes it for real play.
+export function suspendChunkUnloadTracking() {
+    chunkUnloadTracking = false;
+    dirtyChunks.clear();
+    if (chunkAutosaveTimer) {
+        clearTimeout(chunkAutosaveTimer);
+        chunkAutosaveTimer = null;
+    }
+}
+
+export function resumeChunkUnloadTracking() {
+    chunkUnloadTracking = true;
+}
 
 export function setChunkAutosaveHandler(handler) {
     chunkAutosaveHandler = typeof handler === "function" ? handler : null;
@@ -982,6 +999,7 @@ export function setChunkAutosaveHandler(handler) {
 // chunk is remembered as dirty; one deferred autosave (registered by the
 // application shell) persists the changed chunk set in a batch.
 export function notifyChunkUnloaded(cx, cy) {
+    if (!chunkUnloadTracking) return false;
     const key = chunkId(Math.floor(Number(cx)), Math.floor(Number(cy)));
     if (!key) return false;
     if (dirtyChunks.size < 512) dirtyChunks.add(key);
@@ -990,7 +1008,9 @@ export function notifyChunkUnloaded(cx, cy) {
         chunkAutosaveTimer = null;
         const handler = chunkAutosaveHandler;
         if (!handler) return;
-        try { handler({ dirtyKeys: takeDirtyChunkKeys(), reason: "chunk-unload" }); }
+        const keys = takeDirtyChunkKeys();
+        if (!keys.length) return;
+        try { handler({ dirtyKeys: keys, reason: "chunk-unload" }); }
         catch { /* autosave must never break the frame loop */ }
     }, CHUNK_UNLOAD_SAVE_DEBOUNCE_MS);
     if (chunkAutosaveTimer && typeof chunkAutosaveTimer.unref === "function") chunkAutosaveTimer.unref();

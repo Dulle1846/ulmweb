@@ -37,7 +37,7 @@ import { drawWorld } from "../presentation/rendering/renderer.js";
 import { setupInput } from "../presentation/input.js";
 import { renderUI,renderInitialUI,showBigMessage,setupMapViewControls } from "../presentation/rendering/ui.js";
 import { createLocalProfile,getActiveProfile,readLocalSave,writeLocalSave,getLocalSaveInfo,listLocalProfiles,selectLocalProfile,loadSettings,saveSettings } from "../core/persistence.js";
-import { persistWorldChunks,restoreWorldChunks,setChunkAutosaveHandler,flushChunkPersistence } from "../world/chunk-persistence.js";
+import { persistWorldChunks,restoreWorldChunks,setChunkAutosaveHandler,flushChunkPersistence,suspendChunkUnloadTracking,resumeChunkUnloadTracking } from "../world/chunk-persistence.js";
 import { startSoundtrack,setMusicEnabled,setMusicVolume,applySoundtrackSettings,setSoundtrackLoadPaused } from "../core/soundtrack.js";
 import { applyForestAmbienceSettings, setForestAmbienceLoadPaused, setForestScene } from "../core/forest-ambience.js";
 import { forestPresentationSettings, invalidateForestPresentationCache } from "../systems/forest-presentation.js";
@@ -938,6 +938,7 @@ function failRealmLoading(){
 async function startNewRealm(seed,profile,worldOptions=readWorldOptions(),scenarioDefinition=selectedScenarioDefinition){
     const foundingName=document.getElementById("realm-name-input")?.value?.trim()||"A New Realm";
     await beginRealmLoading({realmName:foundingName,seed,climate:worldOptions.climate});
+    suspendChunkUnloadTracking();
     resetForRun(profile);
     applyIdentityForNewRealm();
     state.worldSeed=seed;
@@ -1026,6 +1027,7 @@ async function startNewRealm(seed,profile,worldOptions=readWorldOptions(),scenar
     // discovers the Save button. This is the same snapshot the explicit Save
     // writes; it never changes the schema and a storage error must not undo an
     // otherwise playable founding.
+    resumeChunkUnloadTracking();
     persistFoundingRealm();
 }
 
@@ -1037,6 +1039,7 @@ function persistFoundingRealm(){
         void persistWorldChunks(snapshot,{profileId:state.activeProfileId});
         lastSavedTick=Number(state.tick)||0;
         lastSaveLabel=new Date(savedAt).toLocaleTimeString();
+        lastAutoSaveAt=Date.now();
         unsavedWatchShown=false;
         setSaveStatus("FOUNDING REALM SAVED · "+lastSaveLabel,"saved");
         renderSaveSlots();
@@ -1057,6 +1060,7 @@ function saveCurrentGame(){
         // per-chunk deltas are mirrored into the durable chunk store beside it.
         void persistWorldChunks(snapshot,{profileId:state.activeProfileId});
         lastSavedTick=Number(state.tick)||0;
+        lastAutoSaveAt=Date.now();
         showStatus("Realm saved · "+new Date(savedAt).toLocaleTimeString());
         lastSaveLabel=new Date(savedAt).toLocaleTimeString();
         unsavedWatchShown=false;
@@ -1094,10 +1098,14 @@ async function loadSnapshotIntoGame(profile,snapshot){
     // paused does not silently resume the new realm.
     const wasPaused=state.isPaused===true;
     const resetStarted=performance.now();
+    // Evictions while the streamer switches realms are not changed chunks.
+    suspendChunkUnloadTracking();
+    if(pendingAutoSaveTimer){window.clearTimeout(pendingAutoSaveTimer);pendingAutoSaveTimer=null;}
     resetForRun(profile);
     markLoadTime("resetMs",resetStarted);
     const restoreStarted=performance.now();
     const restored=restoreSaveSnapshot(prepared);
+    lastAutoSaveAt=Date.now();
     markLoadTime("restoreMs",restoreStarted);
     // Validate the stored chunk records of this world against the envelope the
     // save just restored. Corrupt records are quarantined; they never reject
@@ -1163,6 +1171,7 @@ async function loadSnapshotIntoGame(profile,snapshot){
     // The management UI can rebuild its active panel from this single signal
     // without the load path knowing which panel is open.
     window.dispatchEvent(new CustomEvent("kac:realm-loaded"));
+    resumeChunkUnloadTracking();
     startSoundtrack().catch(()=>{});
 }
 
@@ -1462,6 +1471,7 @@ async function importRealmNow(file){
         }
         const importedSnapshot=createSaveSnapshot();
         const savedAt=writeLocalSave(profile.id,importedSnapshot);
+        lastAutoSaveAt=Date.now();
         void persistWorldChunks(importedSnapshot,{profileId:profile.id});
         syncWorldForge(state.worldOptions);
         document.getElementById("start-screen")?.classList.add("hidden");
@@ -1946,7 +1956,7 @@ function bindMenu(){
     window.addEventListener("kac:load-request",loadCurrentGame);
     // Changed chunks that unload from the render cache schedule one deferred
     // batch save; key realm actions (road surveys, biome works) do the same.
-    setChunkAutosaveHandler(()=>requestAutoSave());
+    setChunkAutosaveHandler(({dirtyKeys}={})=>{ if(Array.isArray(dirtyKeys)&&dirtyKeys.length)requestAutoSave(); });
     window.addEventListener("kac:road-survey",()=>requestAutoSave());
     window.addEventListener("kac:special-biome-change",()=>requestAutoSave());
     // Leaving the page or hiding the tab saves unsaved progress through the
