@@ -242,3 +242,34 @@ frontier at the explored cap plus the legacy region therefore still saves,
 migrates and loads. The writer refuses more with `WorldEnvelopeLimitError`
 (`WORLD_ENVELOPE_LIMIT`) instead of writing a save the loader would reject.
 Record delta rows are capped at 50,000 rows / 16 primitives per record row.
+
+## 7. 3.128.0 live verification
+
+Release 3.128.0 adds synchronous snapshot capture, one-transaction urgent
+`pagehide`/hidden writes and boot reconciliation (`reconcileWorldChunks`), and
+proves the lifecycle on both hosts with
+`artifacts/chunk-persistence-lifecycle/live-canonical-4ee66601/proof.json` and
+`artifacts/chunk-persistence-lifecycle/live-mirror-4ee66601/proof.json` (six
+checkpoint screenshots each). Commits: source-fix
+`7a33b5ec197ebcf6fb7502706d2fdc39b77fed7d`, deployed runtime and measured app
+commit `4ee666016291b8a23055a4f2019bbd42bf36eaad`, evidence
+`652e1dc88424df9c8e045e80163348f684b300a1`, and this proof-register commit;
+they share one runtime tree. Both hosts served `3.128.0` with 589 runtime files
+plus `/version.json` = 590/590 matched files and runtime hash
+`2c32e633e9b038979b1b8e459df2dca9bd7ba51593bd66f29134c3c736350c02`
+(`artifacts/player-session-final/runtime-equivalence-4ee66601.json`).
+
+The one-profile proof cut and planted trees, exhausted a deposit, raised an
+irrigation channel, built and demolished a tent, founded a settlement, placed a
+frontier road and then passed every lifecycle on both hosts: save + immediate
+reload (49 / 49 chunks, byte-identical), out-of-view chunk unload autosave +
+reload (50 / 50 clean), full browser profile close + reopen (pagehide save
+landed and reconciled in 2 ms, 50 / 50 clean), multi-chunk edits + reload
+(50 / 50 clean, stable digest), five frontier legs to 190 chunks with real
+streamer evictions (142 / 144 evictions, all five edited road chunks evicted,
+190 / 190 restored, unchanged resave skipped, terrain comparison matched), and
+corrupt/legacy/missing-neighbour/orphan/crashed-journal recovery (187 / 190
+valid chunks kept, visible Save repaired a clean 190-chunk store, final reload
+190 / 190). Both hosts reported zero page and console errors. Full numbers and
+the matching playtest, streaming and low-end session results are in
+`docs/CAMPAIGN_VERIFICATION.md`.

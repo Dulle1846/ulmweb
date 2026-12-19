@@ -303,6 +303,60 @@ event panel and phone `REGION`/home buttons are readable with no clipped or
 hidden controls and no black or white tiles. Local suite: **2,257 / 2,257**
 tests pass.
 
+## 3.128.0 live verification
+
+Commits for 3.128.0: source-fix commit
+`7a33b5ec197ebcf6fb7502706d2fdc39b77fed7d` (synchronous snapshot capture,
+urgent atomic page-exit writes, boot reconciliation, and lifecycle proof);
+runtime commit and measured app commit
+`4ee666016291b8a23055a4f2019bbd42bf36eaad` (the deployed commit whose
+first-attempt browser matrix passed and whose tree both hosts served and every
+live capture loaded); evidence commit
+`652e1dc88424df9c8e045e80163348f684b300a1` (live captures, summary index,
+runtime-equivalence artifact and strict gate check); and this proof-register
+commit, which adds only the verification paragraphs and matching changelog
+notes. These commits share one runtime tree.
+
+Both hosts served package `3.128.0` with that runtime tree (589 runtime files
+plus `/version.json`, runtime hash
+`2c32e633e9b038979b1b8e459df2dca9bd7ba51593bd66f29134c3c736350c02`; 590/590
+served package files matched on canonical and mirror, recorded in
+`artifacts/player-session-final/runtime-equivalence-4ee66601.json`). The
+player-perspective chunk persistence lifecycle proof
+(`artifacts/chunk-persistence-lifecycle/live-canonical-4ee66601/proof.json`,
+`artifacts/chunk-persistence-lifecycle/live-mirror-4ee66601/proof.json`)
+passed on both hosts: 190 chunks restored clean in the many-chunk flow with
+142 / 144 real streamer evictions (all five edited road chunks evicted), the
+unchanged resave skipped, faulted restore 187 / 190 then visible Save repair
+to 190 / 190, page-exit reconciliation in 2 ms, and zero page or console
+errors. Player playtest proofs live in
+`artifacts/p4-playtest/live-canonical-4ee66601/` and
+`artifacts/p4-playtest/live-mirror-4ee66601/`; each scenario keeps its own
+realm still:
+
+- Desktop full playthrough (both capture directories): 3,768 / 3,692 frames, frame p95
+  **50 / 50 ms** with **21 / 14** long tasks, 284 / 281 worker jobs, legs
+  289 / 222 / 511 / 444 tiles, matching worker checksums and 7 screenshots.
+- Throttled low-end mobile full playthrough (both capture directories):
+  4,164 / 4,234 frames, frame p95 **33.4 / 50 ms** with **9 / 16** long tasks inside the
+  50-task budget, 227 / 226 worker jobs, legs 295 / 227 / 522 / 454 tiles,
+  matching worker checksums and 9 screenshots.
+- Forced failures (fail-block, fail-crash and fail-error proofs in both
+  capture directories): all six settled with zero pending chunks, p95 33.3-33.4 ms, 1-2 long tasks,
+  0 / 1 / 1 worker jobs, matching recovered checksums and 3 screenshots each.
+
+The streaming proofs on the same runtime commit
+(`artifacts/p4-chunk-streaming/live-canonical-4ee66601/proof.json` and
+`artifacts/p4-chunk-streaming/live-mirror-4ee66601/proof.json`): 4,461 / 4,105
+frames, frame p95 **33.4 / 33.4 ms**, **8 / 13** long tasks, 233 / 232 worker
+jobs, 256 / 255 generated, 245 / 244 unloaded with durable writes, 25 / 25
+durable hits, 295 / 227 / 522 / 454 travelled tiles, matching worker
+checksums, 11 lifecycle states, 14 transitions, settled region/local minimap
+jumps and phone minimap controls of 82x44 / 44x44 / 132x132 CSS px. All six
+low-end player sessions stayed inside the 55 ms / 50 task budget (action p95
+33.4-33.5 ms, 12-17 long tasks; explore p95 50 ms, 1-4 long tasks; 0 idle long
+tasks; zero page or console errors; 5 units bought for 19 gold in every run).
+
 ## 3.126.0 live verification
 
 Commits for this release: source-fix commit

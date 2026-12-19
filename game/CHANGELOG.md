@@ -48,6 +48,36 @@ browser, and fix what the lifecycle exposed.
 - Unit regressions cover the synchronous capture and boot reconciliation; the
   earlier tree-planting mismatch has its own system regression test.
 
+### Live verification (3.128.0)
+
+- Commits: source-fix `7a33b5ec`, deployed runtime/measured
+  `4ee666016291b8a23055a4f2019bbd42bf36eaad`, evidence
+  `652e1dc88424df9c8e045e80163348f684b300a1`, and the proof-register commit
+  share one runtime tree; spec audit 1,896 / 1,896 points across 55 sections
+  anchored at `7a33b5ec`.
+- Both hosts served `3.128.0` with 589 runtime files plus `/version.json` =
+  590 / 590 matched files and runtime hash
+  `2c32e633e9b038979b1b8e459df2dca9bd7ba51593bd66f29134c3c736350c02`
+  (`artifacts/player-session-final/runtime-equivalence-4ee66601.json`).
+- Chunk lifecycle proofs on both hosts
+  (`artifacts/chunk-persistence-lifecycle/live-canonical-4ee66601/proof.json`,
+  `artifacts/chunk-persistence-lifecycle/live-mirror-4ee66601/proof.json`):
+  one persistent profile cut and planted trees, exhausted a deposit, redirected
+  water, built/demolished a tent, founded `Northgate`, placed a frontier road,
+  then passed save/reload, out-of-view unload reload, full browser close and
+  reopen, multi-chunk edits, 190-chunk mass save/reload (142 / 144 streamer
+  evictions, skipped duplicate resave, matching terrain) and corrupt/legacy/
+  missing/orphan recovery with repair (187 / 190 -> 190 / 190), with zero page
+  or console errors and six screenshots per host.
+- P4 playtest both hosts: desktop p95 50 / 50 ms (21 / 14 long tasks), mobile
+  p95 33.4 / 50 ms (9 / 16 long tasks), all six forced-failure runs settled;
+  streaming p95 33.4 / 33.4 ms, 8 / 13 long tasks, 11 states, durable writes
+  and hits on all unloads and 6 screenshots per host. Six low-end player
+  sessions: action p95 33.4-33.5 ms, 12-17 long tasks, explore p95 50 ms, 1-4
+  long tasks, 0 idle long tasks, zero errors, 5 units bought for 19 gold each.
+- Full suite: 2,260 / 2,260 tests pass; strict `npm run verify:evidence`
+  passes.
+
 ## 3.127.0 — The Durable Chunk Persistence Release
 
 Prompt 5 ships schema **18**: every save now carries a `world` envelope and a
