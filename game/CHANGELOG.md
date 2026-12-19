@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Release line:** `3.126.0` (the live `/version.json` is authoritative for the deployed commit)
-**Next development line:** `3.127.0-dev`
+**Release line:** `3.127.0` (the live `/version.json` is authoritative for the deployed commit)
+**Next development line:** `3.128.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -12,6 +12,48 @@ This is the canonical release and change record for the game. It is intentionall
 <!-- release-facts:start -->
 _This build is not a finalized release, so these facts stay provisional. `release-manifest.mjs` writes them once the manifest is finalized; until then it is the branch head, not a release._
 <!-- release-facts:end -->
+
+## 3.127.0 — The Durable Chunk Persistence Release
+
+Prompt 5 ships schema **18**: every save now carries a `world` envelope and a
+subordinate **IndexedDB chunk store** with compact per-chunk delta records, while
+the existing save snapshot stays the central authority for the realm.
+
+- **Chunk identity and records** (`js/world/world-envelope.js`): `worldId` is a
+  pure function of seed, terrain version, generator version, the original finite
+  region and world options; chunk keys are `worldId|cx,cy`. Each record carries
+  generator/data versions, discovery, compact delta rows for buildings, roads,
+  fields, vegetation, resources, water, land, settlements, animals, places,
+  events and expeditions, the frontier exploration bitset and a keyed checksum.
+  Deterministic base terrain is never stored. Unknown fields and domains are
+  preserved and reported. Limits: 8,192 indexed chunks, 50,000 delta rows per
+  chunk.
+- **Storage** (`js/world/chunk-persistence.js`): IndexedDB database
+  `kings-and-cards-chunks` (`chunks`, `staging`, `journal`, `meta`) with memory
+  fallback. Writes run through one serialised queue: dedupe by `indexHash` and
+  per-chunk checksum reuse, phase-1 `stageWrite`, phase-2 atomic `commitStaged`
+  with the commit marker and obsolete-chunk deletion, restart rollback/roll-forward,
+  orphan pruning, superseded-world deletion, quota retry, storage monitor and
+  quarantine of corrupt records. A bad chunk never breaks the save because the
+  snapshot ledgers remain authoritative.
+- **Autosave and safety** (`js/app/main.js`, `js/world/chunk-streamer.js`):
+  periodic autosave (120 s, 15 s poll), deferred batch save of dirty chunks on
+  unload (3.5 s debounce, 30 s minimum gap), saves on `kac:road-survey`,
+  `kac:special-biome-change`, key actions, `pagehide` and hidden tab, with the
+  existing `beforeunload` warning kept. Duplicate writes are skipped.
+- **Migration** (`js/core/save-migrations.js`): schema 17 and older saves keep
+  their finite world as the original region (`legacyBounds`), keep their terrain
+  and generator versions, exploration, buildings, units, resources, camera, zoom,
+  roads, trade routes and world map, and open new land outside it. Restore still
+  validates before applying; tampered `worldId`, duplicate chunk ids, bad records
+  and unsupported versions are rejected.
+- **Tests**: `tests/world/world-envelope.test.js` (12),
+  `tests/core/chunk-persistence.test.js` (17) and `tests/core/save-infinite.test.js`
+  (8 new cases) cover immediate load, unload/reload, browser restart, parallel
+  changed chunks, 400 stored chunks, corrupt records, outdated generator versions,
+  missing neighbours, duplicate chunk ids, parallel saves, crash recovery, quota
+  pressure, safe deletion, monitoring and migration. Docs:
+  `docs/CHUNK_PERSISTENCE.md`.
 
 ## 3.126.0 — The Worker Factory Failure Exit Release
 

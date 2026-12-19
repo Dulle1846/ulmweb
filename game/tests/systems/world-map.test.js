@@ -462,8 +462,8 @@ test("a legacy world map without charter fields loads as crown rule and normaliz
 
 test("schema 17 migrates a legacy realm to a quiet world map and keeps it savable", () => {
     const legacy = migrateSaveSnapshot({ saveSchemaVersion: 14 });
-    assert.equal(SAVE_SCHEMA_VERSION, 17);
-    assert.equal(legacy.saveSchemaVersion, 17);
+    assert.equal(SAVE_SCHEMA_VERSION, 18);
+    assert.equal(legacy.saveSchemaVersion, 18);
     assert.equal(legacy.worldMap, null);
     assert.equal(legacy.goblinTide, null);
     const quiet = normalizeWorldMapSnapshot(legacy.worldMap);

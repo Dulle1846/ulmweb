@@ -46,6 +46,7 @@ import { DIPLOMATIC_REALMS } from "../systems/diplomacy-config.js";
 import { DIPLOMACY_MISSION_LIMIT, DIPLOMACY_MISSION_GOALS, DIPLOMACY_MISSION_STAGES } from "../systems/diplomacy.js";
 import { ROYAL_CURRICULA, ROYAL_EDUCATION_HISTORY_LIMIT, ROYAL_EDUCATION_LIMIT, ROYAL_EDUCATION_STAGES } from "../systems/royal-education.js";
 import { resolveWorldDimensions } from "../world/terrain-model.js";
+import { deriveWorldIdentity, validateWorldEnvelopeSnapshot } from "../world/world-envelope.js";
 import {
     FRONTIER_GENERATOR_VERSIONS, FRONTIER_LEGACY_EXPLORED_LIMIT, FRONTIER_LIMIT,
     FRONTIER_MAX_EXPLORED_CHUNKS, decodeFrontierChunkBits, frontierBitsPopcount,
@@ -53,7 +54,7 @@ import {
     isSupportedFrontierGeneratorVersion,
 } from "../world/frontier.js";
 
-export const SAVE_SCHEMA_VERSION = 17;
+export const SAVE_SCHEMA_VERSION = 18;
 
 const RESOURCE_KEYS = Object.freeze(["wood", "stone", "gold", "food"]);
 const RESOURCE_KEY_SET = new Set(RESOURCE_KEYS);
@@ -301,6 +302,28 @@ export function validateSaveSnapshot(snapshot) {
         } else {
             fail("Save data contains an invalid frontier exploration record.",
                 { code: "INVALID_FRONTIER", field: "frontier", valueType: typeOf(frontier), phase: "frontier" });
+        }
+    }
+    // Schema 18 adds the world envelope: durable chunk identity plus a compact
+    // chunk index. It is an index over the existing ledgers, so validation
+    // checks identity, caps, coordinates, hashes and duplicate chunk ids.
+    if (snapshot.world !== undefined && snapshot.world !== null) {
+        try {
+            validateWorldEnvelopeSnapshot(snapshot.world);
+        } catch (error) {
+            fail("Save data contains an invalid world envelope: " + (error?.message || "unknown error"), {
+                code: error?.code || "INVALID_WORLD_ENVELOPE", field: "world",
+                valueType: typeOf(snapshot.world), phase: "world"
+            });
+        }
+        // The world id is the global chunk identity. It must follow from the
+        // saved seed, options and versions, never from a tampered field.
+        const expectedIdentity = deriveWorldIdentity(snapshot);
+        if (snapshot.world.worldId !== expectedIdentity.worldId) {
+            fail("Save data contains a world id that does not match its realm seed and versions.", {
+                code: "INVALID_WORLD_ID", field: "world.worldId",
+                valueType: typeOf(snapshot.world.worldId), phase: "world"
+            });
         }
     }
     if (snapshot.resourceGeography !== undefined) {

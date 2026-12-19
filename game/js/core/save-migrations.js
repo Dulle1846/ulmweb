@@ -2,6 +2,7 @@
 // composition root so legacy saves can be exercised by headless tests.
 import { SAVE_SCHEMA_VERSION } from "./save-validation.js";
 import { migrateFrontierExploration } from "../world/frontier.js";
+import { migrateWorldEnvelope } from "../world/world-envelope.js";
 
 export const SAVE_SCHEMA_MIGRATIONS = Object.freeze({
     0:snapshot=>{snapshot.hiddenRealm=snapshot.hiddenRealm&&typeof snapshot.hiddenRealm==="object"?snapshot.hiddenRealm:{};snapshot.health=snapshot.health&&typeof snapshot.health==="object"?snapshot.health:{};snapshot.economy=snapshot.economy&&typeof snapshot.economy==="object"?snapshot.economy:{};},
@@ -70,6 +71,14 @@ export const SAVE_SCHEMA_MIGRATIONS = Object.freeze({
             }
             snapshot.frontier=migrateFrontierExploration(frontier);
         }
+    },
+    17:snapshot=>{
+        // Schema 18 adds the world envelope. The migration derives the chunk
+        // identity and index from the saved seed, options, terrain version,
+        // frontier and ledgers. The existing finite world becomes the original
+        // region (legacyBounds); new land opens outside it. No landscape, unit,
+        // building, road or inventory is regenerated or rewritten here.
+        snapshot.world=migrateWorldEnvelope(snapshot);
     }
 });
 

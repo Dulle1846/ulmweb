@@ -1155,7 +1155,7 @@ const SYSTEM_SPECS = [
             { file: "docs/SAVE_LOAD_DERIVED_VIEWS.md", symbol: "management", role: "contract" }
         ], tests: ["tests/browser/save-load-derived-views.mjs", "tests/ui/master-ui-contract.test.js"] },
         { id: "3.14.3", label: "Additive fields and nested DTOs survive without a schema bump", evidence: [
-            { file: "js/core/save-validation.js", symbol: "SAVE_SCHEMA_VERSION = 17", role: "version guard" },
+            { file: "js/core/save-validation.js", symbol: "SAVE_SCHEMA_VERSION = 18", role: "version guard" },
             { file: "js/core/save-runtime.js", symbol: "createSaveSnapshot", role: "save path" },
             { file: "tests/systems/save-load-derived-views.test.js", symbol: "legacy", role: "legacy defaults" }
         ], tests: ["tests/systems/save-load-derived-views.test.js"] }
@@ -1259,6 +1259,81 @@ const SYSTEM_SPECS = [
         ],
         tests: ["tests/core/tabletop-atlas.test.js", "tests/core/persistence.test.js", "tests/ui/master-ui-contract.test.js", "tests/browser/e2e.mjs"],
         note: "Phase 8.0 shipped 2026-12-10. The setting is display-only; the plate is cached and bounded; the shared palette owns the plate and map tones while the DOM chrome keeps its own CSS tokens; the evidence records the 70% canonical gate and the 100% same-browser baseline; tests/browser/tabletop-webgl.mjs proves the optional WebGL cropped-draw path in the push browser gate."
+    }),
+    section("P5", "Durable chunk storage and save integrity", [
+        {
+            id: "5.1", label: "Chunk records are keyed by world id and chunk coordinate and restore identity, versions, discovery, deltas and simulation data without storing deterministic base terrain",
+            evidence: [
+                { file: "js/world/world-envelope.js", symbol: "deriveWorldIdentity", role: "identity" },
+                { file: "js/world/world-envelope.js", symbol: "buildWorldEnvelope", role: "envelope-index" },
+                { file: "js/world/world-envelope.js", symbol: "createChunkRecord", role: "compact-record" },
+                { file: "js/world/world-envelope.js", symbol: "collectChunkDeltas", role: "delta-extraction" },
+                { file: "js/world/world-envelope.js", symbol: "validateChunkRecord", role: "record-validation" }
+            ],
+            tests: ["tests/world/world-envelope.test.js", "tests/core/save-infinite.test.js"]
+        },
+        {
+            id: "5.2", label: "All player changes survive unload and reload exactly: buildings, destruction, roads, fields, felling, planting, extraction, depletion, water, land, settlements, animals, places, events and expeditions",
+            evidence: [
+                { file: "js/core/save-runtime.js", symbol: "buildWorldEnvelope(body)", role: "save-authority" },
+                { file: "js/world/chunk-persistence.js", symbol: "persistWorldChunks", role: "runtime-bridge" },
+                { file: "js/core/save-validation.js", symbol: "validateWorldEnvelopeSnapshot", role: "validation" },
+                { file: "js/world/world-envelope.js", symbol: "CHUNK_DELTA_DOMAINS", role: "delta-domains" }
+            ],
+            tests: ["tests/core/chunk-persistence.test.js", "tests/core/save-infinite.test.js"]
+        },
+        {
+            id: "5.3", label: "IndexedDB chunk store with compact records, deltas, transactional staged commit, serialised write queue, dedupe, crash recovery, storage monitor and safe deletion under the existing save authority",
+            evidence: [
+                { file: "js/world/chunk-persistence.js", symbol: "createIndexedDbChunkDriver", role: "indexeddb" },
+                { file: "js/world/chunk-persistence.js", symbol: "createChunkPersistence", role: "queue-and-recovery" },
+                { file: "js/world/chunk-persistence.js", symbol: "CHUNK_STORES", role: "schema" },
+                { file: "js/world/chunk-persistence.js", symbol: "monitor", role: "storage-monitor" },
+                { file: "js/world/chunk-persistence.js", symbol: "pruneOrphans", role: "safe-deletion" }
+            ],
+            tests: ["tests/core/chunk-persistence.test.js"]
+        },
+        {
+            id: "5.4", label: "Regular autosave, deferred batch save on chunk unload, save on key actions and page exit, duplicate-write guard, corrupt-record quarantine and validation before restore",
+            evidence: [
+                { file: "js/app/main.js", symbol: "autoSaveNow", role: "autosave" },
+                { file: "js/app/main.js", symbol: "requestAutoSave", role: "action-save" },
+                { file: "js/world/chunk-streamer.js", symbol: "notifyChunkUnloaded", role: "unload-save" },
+                { file: "js/world/chunk-persistence.js", symbol: "hydrateNow", role: "restore-validation" },
+                { file: "js/world/chunk-persistence.js", symbol: "recoverIncomplete", role: "crash-recovery" }
+            ],
+            tests: ["tests/core/chunk-persistence.test.js", "tests/core/save-infinite.test.js"]
+        },
+        {
+            id: "5.5", label: "Schema 18 migration keeps old finite worlds as the original region, adds new land outside it and never regenerates existing landscapes, exploration, buildings, units, resources, camera, zoom, roads or trade routes",
+            evidence: [
+                { file: "js/core/save-migrations.js", symbol: "migrateWorldEnvelope", role: "migration" },
+                { file: "js/core/save-migrations.js", symbol: "17:snapshot", role: "schema-step" },
+                { file: "js/world/world-envelope.js", symbol: "migrateWorldEnvelope", role: "envelope-migration" },
+                { file: "js/core/save-migrations.js", symbol: "migrateSaveSnapshot", role: "migration-chain" }
+            ],
+            tests: ["tests/core/save-infinite.test.js"]
+        },
+        {
+            id: "5.6", label: "Integrity tests cover immediate load, unload/reload, browser restart, parallel changed chunks, hundreds of chunks, corrupt records, old generator versions, missing neighbours, duplicate chunk ids and parallel saves",
+            evidence: [
+                { file: "js/world/chunk-persistence.js", symbol: "getChunkPersistence", role: "singleton" },
+                { file: "js/world/chunk-persistence.js", symbol: "restoreWorldChunks", role: "restore-bridge" },
+                { file: "js/world/chunk-persistence.js", symbol: "resetChunkPersistenceForTests", role: "test-driver" }
+            ],
+            tests: ["tests/core/chunk-persistence.test.js", "tests/world/world-envelope.test.js", "tests/core/save-infinite.test.js"]
+        }
+    ], {
+        source: "docs/CHUNK_PERSISTENCE.md",
+        consumers: [
+            { file: "js/core/save-runtime.js", symbol: "buildWorldEnvelope(body)", role: "save-body" },
+            { file: "js/core/save-validation.js", symbol: "INVALID_WORLD_ID", role: "validation" },
+            { file: "js/app/main.js", symbol: "persistWorldChunks", role: "save-wiring" },
+            { file: "js/app/main.js", symbol: "restoreWorldChunks", role: "load-wiring" },
+            { file: "js/world/chunk-streamer.js", symbol: "notifyChunkUnloaded", role: "unload-hook" }
+        ],
+        tests: ["tests/world/world-envelope.test.js", "tests/core/chunk-persistence.test.js", "tests/core/save-infinite.test.js"],
+        note: "Release 3.127.0 (schema 18). The snapshot ledgers stay the central save authority; the IndexedDB store mirrors compact per-chunk delta records and never persists deterministic base terrain. See docs/CHUNK_PERSISTENCE.md for the record format, write protocol, recovery, monitoring, quarantine and migration."
     })
 ];
 
@@ -1684,7 +1759,7 @@ export function runSpecAudit({ write = false } = {}) {
     const result = {
         version: 2,
         generatedBy: "scripts/spec-audit.mjs",
-        scope: "All numbered 1.1, 1.2.1–1.2.18, 1.3 and 1.4 requirements, including the 1.2.23.1.151–270 forest economy, culture, warfare and presentation with the field guide and the 1.2.23.2–16 frontier biome catalogue, plus the documented 2.x phases, 3.3–4.0 roadmap points, the 3.11 expedition chain, 3.8.14 noble arbitration, 3.9.12 atlas quest follow-ups, the 3.12 keyboard-only play contract, the 3.13 low-end panel audit contract, the 3.14 save/load derived-view roundtrip contract and the shipped 8.0 Tabletop Atlas.",
+        scope: "All numbered 1.1, 1.2.1–1.2.18, 1.3 and 1.4 requirements, including the 1.2.23.1.151–270 forest economy, culture, warfare and presentation with the field guide and the 1.2.23.2–16 frontier biome catalogue, plus the documented 2.x phases, 3.3–4.0 roadmap points, the 3.11 expedition chain, 3.8.14 noble arbitration, 3.9.12 atlas quest follow-ups, the 3.12 keyboard-only play contract, the 3.13 low-end panel audit contract, the 3.14 save/load derived-view roundtrip contract, the shipped 8.0 Tabletop Atlas and the shipped 3.127.0 durable chunk storage with save integrity (Prompt 5).",
         evidenceCommit: readCommit(),
         sourceState: readSourceState(),
         sourceHash: hashFiles(allFiles),

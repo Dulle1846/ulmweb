@@ -2,15 +2,15 @@
 export const SPEC_COVERAGE = Object.freeze({
   "version": 2,
   "generatedBy": "scripts/spec-audit.mjs",
-  "evidenceCommit": "066b4bb58e15a55f71f65ba015c7e7540928608b",
-  "sourceState": "committed-tree",
-  "sourceHash": "72dbc1a7fe9b26d7aaf7f7aef842e1d65ab1f9bc4e9bda8e64edfa402080d618",
-  "generatedAt": "2026-12-19T04:37:26.204Z",
+  "evidenceCommit": "054d6a642cfaf201f0cbbc34e54607302b43626c",
+  "sourceState": "working-tree-on-base",
+  "sourceHash": "d6857a0f7c18687dd4bb5d60baa1e4944ea3fbd32bca75f74d892d3c6a90563c",
+  "generatedAt": "2026-12-19T07:16:15.725Z",
   "totals": {
-    "total": 1890,
-    "implemented": 1890,
+    "total": 1896,
+    "implemented": 1896,
     "open": 0,
-    "sections": 54
+    "sections": 55
   },
   "nextSection": null,
   "collisions": [
@@ -783,6 +783,14 @@ export const SPEC_COVERAGE = Object.freeze({
       "implemented": 5,
       "open": 0,
       "source": "docs/INFINITE_WORLD_ARCHITECTURE.md"
+    },
+    {
+      "id": "P5",
+      "title": "Durable chunk storage and save integrity",
+      "total": 6,
+      "implemented": 6,
+      "open": 0,
+      "source": "docs/CHUNK_PERSISTENCE.md"
     }
   ],
   "openPoints": []

@@ -8,6 +8,7 @@ import { state } from "./state.js";
 import { TYPE } from "./types.js";
 import { WORLD_W } from "./config.js";
 import { serializeFrontierState, restoreFrontierState } from "../world/frontier.js";
+import { buildWorldEnvelope } from "../world/world-envelope.js";
 import { getRandomStreamSnapshot, restoreRandomStreams } from "./random.js";
 import { normalizeCraftedItems } from "../systems/item-lexicon.js";
 import { normalizeAiChronicleState, serializeAiChronicleState } from "./ai-chronicle-state.js";
@@ -216,7 +217,7 @@ function createSaveSnapshotBody() {
     // rebuilds the same derived values, reproduces the exact saved state.
     rebuildLogisticsReservations();
     const indexes = new Map(state.entities.map((entity, index) => [entity, index]));
-    return {
+    const body = {
         playerName: state.playerName,
         kingdomName: state.kingdomName,
         worldSeed: state.worldSeed,
@@ -316,6 +317,12 @@ function createSaveSnapshotBody() {
         crownSupply: JSON.parse(JSON.stringify(state.crownSupply || createCrownSupplyState())),
         totalPopulation: state.entities.filter(entity => entity.type === TYPE.VILLAGER && !entity.dead).length
     };
+    // The world envelope is the chunk identity index of this save. It is
+    // derived from the snapshot DTO itself (seed, terrain/generator versions,
+    // legacy bounds, frontier discovery and the coordinate ledgers) so the
+    // index can never drift from the authoritative realm data it describes.
+    body.world = buildWorldEnvelope(body);
+    return body;
 }
 
 // Runs the same preflight as a local load. The input may be a legacy schema;

@@ -729,9 +729,11 @@ This is the most delicate part. An old save must stay **exactly the same inside*
 The shipped Phase 4 save changes only the frontier block: `state.explored` stays
 the dense island array, while exploration outside it is a `frontier` object with
 `version: 2` and one `{cx, cy, bits}` entry per explored 32 × 32 chunk. The
-envelope procedure below is the **Phase 7 target**; it is not shipped yet.
+envelope procedure below shipped in **3.127.0** (schema 18, `js/world/world-envelope.js`
+and `js/world/chunk-persistence.js`); see `docs/CHUNK_PERSISTENCE.md` for the
+shipped record, write protocol and migration details.
 
-Target procedure:
+Procedure:
 
 1. Schema 17 stores `world.mode = "legacy"`, `seed`, `legacyBounds {w,h}`,
    `terrainVersion 4` and the previous data unchanged.
@@ -797,8 +799,12 @@ frontier: {
 }
 ```
 
-The wider envelope below is the Phase 7 target and does not exist in the
-shipped tree:
+The wider envelope below shipped in **3.127.0** (schema 18) as
+`snapshot.world`; the frontier block stays the exploration authority, so the
+envelope carries no duplicated exploration bitsets and `generatorVersion`
+identifies the terrain generator (the rendered frontier terrain version stays 4
+in the terrain module, `terrainVersion` in the envelope names the saved terrain
+schema):
 
 ```js
 world: {
@@ -806,16 +812,25 @@ world: {
   mode: "endless" | "legacy",
   seed: 123456,
   chunkSize: 32,
-  terrainVersion: 5,
+  terrainVersion: 4,
+  generatorVersion: 2,
+  worldId: "w1-123456-t4-g2-176x176-91c70f8b",
   start: { x: 880, y: 880 },
   legacyBounds: { w: 176, h: 176 } | null,
   keyGrammar: "^-?\\d+:-?\\d+$",
-  knownRegions: [ { rx, ry, climate, discovered } ],
-  exploredChunks: [ { cx, cy, rle: [start, run, ...] } ],
-  chunkIndex: [ { cx, cy, domains: ["forest", "geology", "water"] } ],
-  limits: { maxChunks: 4096, maxExploredChunks: 8192 } // chunk counts
+  revision: 3,
+  indexHash: "<sha-style digest>",
+  chunkIndex: [ { cx, cy, domains: ["buildings"], deltaHash, discovered: true } ],
+  counts: { chunks, withDeltas, discovered, deltas },
+  limits: { maxChunks: 8192, maxExploredChunks: 8192 } // chunk counts
 }
 ```
+
+Compact per-chunk delta records live in the subordinate IndexedDB store
+(`kings-and-cards-chunks`, key `<worldId>|<cx,cy>`) and are validated against the
+envelope's `deltaHash` before use; the snapshot ledgers stay authoritative.
+`knownRegions` is not stored in the envelope; regions are re-derived from the
+deterministic catalogue.
 
 Rules:
 
@@ -1402,6 +1417,15 @@ reachable portal, diagnostic counter.
 resident hangs without a path.
 
 ### Phase 7 — Persistence and migration
+
+**Shipped in 3.127.0:** schema 18 adds the `world` envelope and the IndexedDB
+chunk-persistence layer described in `docs/CHUNK_PERSISTENCE.md`. The envelope
+uses the real generator version (`generatorVersion 2` for frontier realms,
+`1` for legacy finite realms) next to the saved terrain version; the migration
+from schema 17 and older keeps the old world as the original region
+(`legacyBounds`) and opens new land outside it. Limiting is 8,192 indexed
+chunks. Records store only deltas and exploration data, never deterministic
+base terrain.
 
 **Goal:** schema 17, old saves as an island, new saves endless.
 **Changes:** `js/core/save-validation.js`, `js/core/save-migrations.js`,

@@ -16,6 +16,7 @@ import {
     setFrontierChunkObserver, setFrontierRetentionProvider, setFrontierPrefetchProvider,
 } from './chunk-store.js';
 import { createChunkStreamer, plannerTimeMs } from './chunk-execution.js';
+import { notifyChunkUnloaded, parseChunkId } from './chunk-persistence.js';
 
 export {
     CHUNK_STATE, CHUNK_STATES, CHUNK_TRANSITIONS,
@@ -60,7 +61,14 @@ function attachRuntimeHooks() {
     setFrontierChunkObserver({
         created: chunk => defaultStreamer.onRenderCreated(chunk),
         ready: chunk => defaultStreamer.onRenderReady(chunk),
-        evicted: chunk => defaultStreamer.onRenderEvicted(chunk),
+        evicted: chunk => {
+            defaultStreamer.onRenderEvicted(chunk);
+            // An unloaded chunk is remembered as dirty; the application shell
+            // persists changed chunks in one deferred batch (see main.js).
+            const point = Number.isFinite(Number(chunk?.cx)) && Number.isFinite(Number(chunk?.cy))
+                ? { cx: Number(chunk.cx), cy: Number(chunk.cy) } : parseChunkId(chunk?.key);
+            if (point) notifyChunkUnloaded(point.cx, point.cy);
+        },
     });
     setFrontierRetentionProvider(() => defaultStreamer.getPinnedKeys());
     setFrontierPrefetchProvider(() => defaultStreamer.getLivePrefetchPlan());

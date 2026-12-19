@@ -219,6 +219,20 @@ in-session reuse path.
   `artifacts/p4-chunk-streaming/` and `artifacts/p4-playtest/` (live captures);
   local runs stay under `game/artifacts/`.
 
+## 3.127.0 durable chunk persistence
+
+Release 3.127.0 adds schema 18: `snapshot.world` (see
+`docs/CHUNK_PERSISTENCE.md`) plus the subordinate IndexedDB chunk store
+(`js/world/chunk-persistence.js`, database `kings-and-cards-chunks`). The
+streamer's existing evicted hook now calls `notifyChunkUnloaded(cx, cy)`, so an
+unloaded chunk marks its key dirty and one deferred autosave batches all dirty
+chunks after a 3.5 s debounce (30 s minimum gap). The visual streaming lifecycle,
+workers, minimap and recovery paths are unchanged; durable writes happen after
+the chunk is evicted and never inside the render loop. Restoring a realm reads
+the snapshot first and then validates the stored chunk records against the
+envelope's `deltaHash`; a missing, stale or quarantined record falls back to the
+save ledgers and is rewritten on the next save.
+
 ## 3.126.0 live verification
 
 Commits for this release: source-fix commit

@@ -99,7 +99,7 @@ test("a mature realm survives an exact save/load round-trip through schema 8 and
             state.worldW = 160;
             state.worldH = 160;
             const prepared = prepareSaveSnapshot(legacy);
-            assert.equal(prepared.saveSchemaVersion, 17, "the load path must migrate to the current schema");
+            assert.equal(prepared.saveSchemaVersion, 18, "the load path must migrate to the current schema");
 
             resetState();
             state.activeProfileId = "save-runtime-test";

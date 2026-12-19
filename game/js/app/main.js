@@ -37,6 +37,7 @@ import { drawWorld } from "../presentation/rendering/renderer.js";
 import { setupInput } from "../presentation/input.js";
 import { renderUI,renderInitialUI,showBigMessage,setupMapViewControls } from "../presentation/rendering/ui.js";
 import { createLocalProfile,getActiveProfile,readLocalSave,writeLocalSave,getLocalSaveInfo,listLocalProfiles,selectLocalProfile,loadSettings,saveSettings } from "../core/persistence.js";
+import { persistWorldChunks,restoreWorldChunks,setChunkAutosaveHandler,flushChunkPersistence } from "../world/chunk-persistence.js";
 import { startSoundtrack,setMusicEnabled,setMusicVolume,applySoundtrackSettings,setSoundtrackLoadPaused } from "../core/soundtrack.js";
 import { applyForestAmbienceSettings, setForestAmbienceLoadPaused, setForestScene } from "../core/forest-ambience.js";
 import { forestPresentationSettings, invalidateForestPresentationCache } from "../systems/forest-presentation.js";
@@ -1031,7 +1032,9 @@ async function startNewRealm(seed,profile,worldOptions=readWorldOptions(),scenar
 function persistFoundingRealm(){
     if(!state.hasStarted||!state.activeProfileId)return false;
     try{
-        const savedAt=writeLocalSave(state.activeProfileId,createSaveSnapshot());
+        const snapshot=createSaveSnapshot();
+        const savedAt=writeLocalSave(state.activeProfileId,snapshot);
+        void persistWorldChunks(snapshot,{profileId:state.activeProfileId});
         lastSavedTick=Number(state.tick)||0;
         lastSaveLabel=new Date(savedAt).toLocaleTimeString();
         unsavedWatchShown=false;
@@ -1048,7 +1051,11 @@ function persistFoundingRealm(){
 function saveCurrentGame(){
     if(!state.hasStarted||!state.activeProfileId){showStatus("Create a local player profile before saving.");return false;}
     try{
-        const savedAt=writeLocalSave(state.activeProfileId,createSaveSnapshot());
+        const snapshot=createSaveSnapshot();
+        const savedAt=writeLocalSave(state.activeProfileId,snapshot);
+        // The snapshot is the central authority. Its chunk index and compact
+        // per-chunk deltas are mirrored into the durable chunk store beside it.
+        void persistWorldChunks(snapshot,{profileId:state.activeProfileId});
         lastSavedTick=Number(state.tick)||0;
         showStatus("Realm saved · "+new Date(savedAt).toLocaleTimeString());
         lastSaveLabel=new Date(savedAt).toLocaleTimeString();
@@ -1092,6 +1099,10 @@ async function loadSnapshotIntoGame(profile,snapshot){
     const restoreStarted=performance.now();
     const restored=restoreSaveSnapshot(prepared);
     markLoadTime("restoreMs",restoreStarted);
+    // Validate the stored chunk records of this world against the envelope the
+    // save just restored. Corrupt records are quarantined; they never reject
+    // the realm because the snapshot's ledgers stay authoritative.
+    void restoreWorldChunks(prepared);
     // The restore replaced the realm under caches that live at module scope.
     // Drop them before the warm-up pass so the warmers rebuild every memo from
     // the loaded realm instead of filling caches that are immediately stale.
@@ -1271,10 +1282,56 @@ function refreshUnsavedIndicator(){
     }
 }
 
+// ── automatic persistence ───────────────────────────────────────
+// A regular autosave, a deferred batch save after changed chunks unload and a
+// save when the page is left keep the realm and its chunks durable without a
+// manual click. Every autosave uses the same save authority (writeLocalSave
+// plus the chunk-store mirror). The minimum gap keeps the cost off the frame
+// budget during long play sessions.
+const AUTO_SAVE_INTERVAL_MS=120000;
+const AUTO_SAVE_MIN_GAP_MS=30000;
+let lastAutoSaveAt=0;
+let pendingAutoSaveTimer=null;
+
+function autoSaveNow(){
+    if(!state.hasStarted||!state.activeProfileId||loadInFlight)return false;
+    const startScreen=document.getElementById("start-screen");
+    if(startScreen&&!startScreen.classList.contains("hidden"))return false;
+    if(Number(state.tick)-lastSavedTick<=UNSAVED_TICK_THRESHOLD)return false;
+    try{
+        const snapshot=createSaveSnapshot();
+        const savedAt=writeLocalSave(state.activeProfileId,snapshot);
+        void persistWorldChunks(snapshot,{profileId:state.activeProfileId});
+        lastSavedTick=Number(state.tick)||0;
+        lastSaveLabel=new Date(savedAt).toLocaleTimeString();
+        lastAutoSaveAt=Date.now();
+        unsavedWatchShown=false;
+        setSaveStatus("AUTOSAVED · "+lastSaveLabel,"saved");
+        renderSaveSlots();
+        return true;
+    }catch(error){
+        setSaveStatus("AUTOSAVE FAILED · "+error.message,"error");
+        return false;
+    }
+}
+
+function requestAutoSave(){
+    if(!state.hasStarted||!state.activeProfileId||loadInFlight)return;
+    const remaining=AUTO_SAVE_MIN_GAP_MS-(Date.now()-lastAutoSaveAt);
+    if(remaining<=0){autoSaveNow();return;}
+    if(pendingAutoSaveTimer)return;
+    pendingAutoSaveTimer=window.setTimeout(()=>{pendingAutoSaveTimer=null;autoSaveNow();},remaining);
+}
+
 function startUnsavedWatch(){
     if(unsavedWatchStarted)return;
     unsavedWatchStarted=true;
     window.setInterval(refreshUnsavedIndicator,5000);
+    window.setInterval(()=>{
+        if(!state.hasStarted||!state.activeProfileId)return;
+        if(Date.now()-lastAutoSaveAt<AUTO_SAVE_INTERVAL_MS)return;
+        autoSaveNow();
+    },15000);
 }
 
 function setArchiveStatus(message){
@@ -1403,7 +1460,9 @@ async function importRealmNow(file){
             }
             throw error;
         }
-        const savedAt=writeLocalSave(profile.id,createSaveSnapshot());
+        const importedSnapshot=createSaveSnapshot();
+        const savedAt=writeLocalSave(profile.id,importedSnapshot);
+        void persistWorldChunks(importedSnapshot,{profileId:profile.id});
         syncWorldForge(state.worldOptions);
         document.getElementById("start-screen")?.classList.add("hidden");
         document.getElementById("settings-modal")?.classList.add("hidden");
@@ -1885,6 +1944,17 @@ function bindMenu(){
     });
     window.addEventListener("kac:save-request",saveCurrentGame);
     window.addEventListener("kac:load-request",loadCurrentGame);
+    // Changed chunks that unload from the render cache schedule one deferred
+    // batch save; key realm actions (road surveys, biome works) do the same.
+    setChunkAutosaveHandler(()=>requestAutoSave());
+    window.addEventListener("kac:road-survey",()=>requestAutoSave());
+    window.addEventListener("kac:special-biome-change",()=>requestAutoSave());
+    // Leaving the page or hiding the tab saves unsaved progress through the
+    // same authority and lets the chunk queue flush before the tab sleeps.
+    window.addEventListener("pagehide",()=>{ autoSaveNow(); void flushChunkPersistence(); });
+    document.addEventListener("visibilitychange",()=>{
+        if(document.visibilityState==="hidden"){ autoSaveNow(); void flushChunkPersistence(); }
+    });
     window.addEventListener("kac:winter-change",()=>{ if(state.hasStarted){ renderUI(); if(state.ctx) drawWorld(); } });
     // The home control recentres the camera on the realm; the canvas has to be
     // repainted in the same click or the player sees the old frontier until the
