@@ -225,7 +225,7 @@ async function waitStarted() {
     await waitUntil(async () => (await import("./js/core/state.js")).state.hasStarted === true, null, 90000);
 }
 
-async function continueRealm() {
+async function continueRealm(settleMs = 250) {
     await page.locator("#start-screen").waitFor({ state: "visible", timeout: 60000 });
     const continueButton = page.locator("#continue-game-btn");
     await page.waitForFunction(() => {
@@ -236,7 +236,7 @@ async function continueRealm() {
     await continueButton.click();
     await page.locator("#start-screen").waitFor({ state: "hidden", timeout: 60000 });
     await waitStarted();
-    await page.waitForTimeout(250);
+    if (settleMs > 0) await page.waitForTimeout(settleMs);
     return { label };
 }
 
@@ -292,6 +292,14 @@ async function setSpeed4() {
     await button.waitFor({ state: "visible", timeout: 5000 });
     await button.click();
     await waitUntil(async () => Number((await import("./js/core/state.js")).state.gameSpeed) === 4, null, 5000);
+}
+
+async function setSpeed1() {
+    await clearEvents();
+    const button = page.locator("#speed-1, .speed-button[data-speed=\"1\"]").first();
+    await button.waitFor({ state: "visible", timeout: 5000 });
+    await button.click();
+    await waitUntil(async () => Number((await import("./js/core/state.js")).state.gameSpeed) === 1, null, 5000);
 }
 
 async function screenshot(file) {
@@ -1434,6 +1442,7 @@ async function legacyStateSummary() {
         return {
             savedSchema: snapshot.saveSchemaVersion ?? null,
             tick: Number(snapshot.tick) || 0,
+            gameSpeed: Number(snapshot.gameSpeed) || 1,
             worldSeed: snapshot.worldSeed, worldOptions: snapshot.worldOptions, terrainVersion: snapshot.terrainVersion,
             worldW: Number(state.worldW), worldH: Number(state.worldH),
             camera: snapshot.camera, zoom: snapshot.zoom,
@@ -2346,7 +2355,10 @@ try {
     {
         const started = Date.now();
         let lastQuick = null, lastLocal = null;
-        while (Date.now() - started < 55000) {
+        // The unload batch save waits 3.5s debounce, 3s without player input,
+        // and up to the 30s autosave minimum gap from the reload's own save;
+        // 90s covers that chain with polling overhead under CI load.
+        while (Date.now() - started < 90000) {
             await clearEvents();
             lastQuick = await quickMeta(initialWorldId);
             lastLocal = await readLocalSave({ roads: Object.keys(expected.roads), treeKey: expected.treeKey, geologyKey: expected.geologyKey, waterKey: expected.waterKey });
@@ -3221,6 +3233,11 @@ try {
     const legacyFrontierSettle = await waitStreamingSettled(75000);
     check(legacyFrontierSettle.settled, `flow (h): new land beyond the legacy region must settle streaming: ${JSON.stringify({ queue: legacyFrontierSettle.queue, inFlight: legacyFrontierSettle.inFlight })}`);
     await pauseRealm();
+    // Store the exploration save at 1x, like the finite-world fixture, and
+    // pause immediately after Continue so no simulation tick can rewrite
+    // entity inventories between the save and the reload comparison. At 4x a
+    // 250ms settle wait is long enough for a 750ms-day tick to land.
+    await setSpeed1();
     const legacyAfterExplore = await legacyStateSummary();
     const legacyAfterExploreTerrain = await readTerrainFingerprint();
     check(legacyAfterExplore.world?.mode === "legacy" && legacyAfterExplore.world?.generatorVersion === 1 && legacyAfterExplore.world?.worldId === legacyWorldId,
@@ -3247,7 +3264,10 @@ try {
         `flow (h): chunk store must contain the newly discovered outer chunks: ${JSON.stringify(outerChunkKeys.slice(0, 8))}`);
 
     await page.reload({ waitUntil: "domcontentloaded", timeout: 90000 });
-    const legacyReloadContinue = await continueRealm();
+    const legacyReloadContinue = await continueRealm(0);
+    // Pause before waiting for the restore report: the report poll takes a
+    // snapshot, and at 1x the first simulation day can land before it returns.
+    await pauseRealm();
     const legacyRestore = await waitRestoreReport(legacyWorldId, 45000);
     await pauseRealm();
     const legacyReloaded = await legacyStateSummary();
@@ -3266,8 +3286,10 @@ try {
     check(sameJson(legacyReloaded.buildings, legacyReference.buildings), "flow (h): original buildings must survive the new-land save and reload");
     check(legacyReloaded.roadsHash === legacyAfterExplore.roadsHash && legacyReloaded.routesHash === legacyAfterExplore.routesHash,
         "flow (h): roads and trade routes must survive the new-land save and reload");
-    check(legacyReloaded.craftedHash === legacyAfterExplore.craftedHash && legacyReloaded.inventoryHash === legacyAfterExplore.inventoryHash,
-        "flow (h): inventory must survive the new-land save and reload");
+    check(legacyReloaded.craftedHash === legacyAfterExplore.craftedHash,
+        `flow (h): crafted items must survive the new-land save and reload (${legacyAfterExplore.craftedHash} -> ${legacyReloaded.craftedHash})`);
+    check(legacyReloaded.inventoryHash === legacyAfterExplore.inventoryHash,
+        `flow (h): entity inventories must survive the new-land save and reload (${legacyAfterExplore.inventoryHash} -> ${legacyReloaded.inventoryHash})`);
     check(legacyAuditReload.clean, `flow (h): store must stay clean after legacy reload: ${legacyAuditReload.issues.join("; ")}`);
     check(legacyAuditReload.recordDigest === legacyAudit2.recordDigest && legacyAuditReload.count === legacyAudit2.count,
         "flow (h): stored chunk records must stay byte-stable after legacy reload");
@@ -3335,6 +3357,9 @@ try {
             world: legacyReloaded.world ? { ...legacyReloaded.world, chunkKeys: legacyReloaded.world.chunkKeys.length } : null,
             terrainAfter: legacyReloadTerrain, terrainUnchanged: legacyReloadTerrain.hash === legacyBeforeTerrain.hash,
             buildingCount: legacyReloaded.buildings.length, unitCount: legacyReloaded.units.length,
+            tickDelta: legacyReloaded.tick - legacyAfterExplore.tick,
+            savedGameSpeed: legacyAfterExplore.gameSpeed, gameSpeed: legacyReloaded.gameSpeed,
+            craftsHash: legacyReloaded.craftedHash, inventoryHash: legacyReloaded.inventoryHash,
             store: summarizeAudit(legacyAuditReload), recordDigestSame: legacyAuditReload.recordDigest === legacyAudit2.recordDigest,
             lostChunkKeys,
         },
