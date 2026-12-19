@@ -1333,7 +1333,7 @@ const SYSTEM_SPECS = [
             { file: "js/world/chunk-streamer.js", symbol: "notifyChunkUnloaded", role: "unload-hook" }
         ],
         tests: ["tests/world/world-envelope.test.js", "tests/core/chunk-persistence.test.js", "tests/core/save-infinite.test.js"],
-        note: "Release 3.127.0 (schema 18), lifecycle proven for 3.128.0. The snapshot ledgers stay the central save authority; the IndexedDB store mirrors compact per-chunk delta records and never persists deterministic base terrain. See docs/CHUNK_PERSISTENCE.md for the record format, write protocol, recovery, monitoring, quarantine and migration, and for the 3.128.0 real-browser lifecycle proof."
+        note: "Release 3.127.0 (schema 18), lifecycle proven for 3.129.0. The snapshot ledgers stay the central save authority; the IndexedDB store mirrors compact per-chunk delta records and never persists deterministic base terrain. See docs/CHUNK_PERSISTENCE.md for the record format, write protocol, recovery, monitoring, quarantine and migration, and for the 3.129.0 real-browser lifecycle proof."
     })
 ];
 
@@ -1759,7 +1759,7 @@ export function runSpecAudit({ write = false } = {}) {
     const result = {
         version: 2,
         generatedBy: "scripts/spec-audit.mjs",
-        scope: "All numbered 1.1, 1.2.1–1.2.18, 1.3 and 1.4 requirements, including the 1.2.23.1.151–270 forest economy, culture, warfare and presentation with the field guide and the 1.2.23.2–16 frontier biome catalogue, plus the documented 2.x phases, 3.3–4.0 roadmap points, the 3.11 expedition chain, 3.8.14 noble arbitration, 3.9.12 atlas quest follow-ups, the 3.12 keyboard-only play contract, the 3.13 low-end panel audit contract, the 3.14 save/load derived-view roundtrip contract, the shipped 8.0 Tabletop Atlas, the shipped 3.127.0 durable chunk storage with save integrity (Prompt 5) and the 3.128.0 real-browser chunk persistence lifecycle proof.",
+        scope: "All numbered 1.1, 1.2.1–1.2.18, 1.3 and 1.4 requirements, including the 1.2.23.1.151–270 forest economy, culture, warfare and presentation with the field guide and the 1.2.23.2–16 frontier biome catalogue, plus the documented 2.x phases, 3.3–4.0 roadmap points, the 3.11 expedition chain, 3.8.14 noble arbitration, 3.9.12 atlas quest follow-ups, the 3.12 keyboard-only play contract, the 3.13 low-end panel audit contract, the 3.14 save/load derived-view roundtrip contract, the shipped 8.0 Tabletop Atlas, the shipped 3.127.0 durable chunk storage with save integrity (Prompt 5) and the 3.129.0 real-browser chunk persistence lifecycle proof.",
         evidenceCommit: readCommit(),
         sourceState: readSourceState(),
         sourceHash: hashFiles(allFiles),

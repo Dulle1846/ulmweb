@@ -34,6 +34,7 @@ const EXPECTED_COMMIT = String(process.env.CHUNK_PROOF_EXPECT_COMMIT || "").trim
 const EXPECTED_VERSION = String(process.env.CHUNK_PROOF_EXPECT_VERSION || "").trim();
 const OUT = resolve(ROOT, process.env.CHUNK_PROOF_OUT || "artifacts/chunk-persistence-lifecycle/proof");
 const SEED = Number(process.env.CHUNK_PROOF_SEED || 204);
+const CLIMATE = String(process.env.CHUNK_PROOF_CLIMATE || "enchanted");
 const VIEWPORT = { width: 1280, height: 900 };
 const CHUNK_DB = "kings-and-cards-chunks";
 const STORE_NAMES = ["chunks", "meta", "journal", "staging"];
@@ -110,6 +111,10 @@ const say = (...args) => console.log(`[${((Date.now() - t0) / 1000).toFixed(1)}s
 const round = (value, digits = 2) => Math.round(Number(value) * 10 ** digits) / 10 ** digits;
 const sha256 = text => createHash("sha256").update(String(text)).digest("hex");
 const shortHash = text => sha256(text).slice(0, 16);
+const chunkKeyOfTileKey = tileKey => {
+    const [x, y] = String(tileKey).split(":").map(Number);
+    return `${Math.floor(x / 32)},${Math.floor(y / 32)}`;
+};
 
 const record = {
     proof: "chunk-persistence-lifecycle",
@@ -118,12 +123,12 @@ const record = {
     live: Boolean(LIVE_BASE), commitSource: LIVE_BASE ? "/version.json" : "local-source",
     expectedCommit: EXPECTED_COMMIT || null, expectedVersion: EXPECTED_VERSION || null,
     served: servedInfo, servedAfter: null, host: baseUrl,
-    seed: SEED, viewport: VIEWPORT, persistentContext: true,
+    seed: SEED, climate: CLIMATE, viewport: VIEWPORT, persistentContext: true,
     ok: false, failures: [], pageErrors: [], consoleErrors: [],
     screenshots: [],
     world: null, playthrough: null,
     autosave: { unloadAfterPlaythrough: null, unloadAfterReload: null, pagehide: null },
-    flows: { saveReload: null, evictedReload: null, browserRestart: null, multiChunk: null, massChunks: null },
+    flows: { saveReload: null, evictedReload: null, browserRestart: null, multiChunk: null, massChunks: null, crashMidSave: null, legacyMigration: null },
     faultRecovery: null,
     terrainIdentity: null, finalState: null,
     timings: { phases: [] },
@@ -207,6 +212,7 @@ async function startRealm() {
     await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded", timeout: 90000 });
     await page.locator("#start-screen").waitFor({ state: "visible", timeout: 60000 });
     await page.locator("#world-seed-input").fill(String(SEED));
+    if (await page.locator("#world-climate").count()) await page.locator("#world-climate").selectOption(CLIMATE);
     await page.locator("#player-name-input").fill("Chunk Lifecycle Keeper");
     await page.locator("#start-new-game-btn").click({ noWaitAfter: true, timeout: 120000 });
     await page.locator("#start-screen").waitFor({ state: "hidden", timeout: 120000 });
@@ -234,26 +240,50 @@ async function continueRealm() {
     return { label };
 }
 
+async function safeClick(locator, timeout = 1800, attempts = 8) {
+    for (let attempt = 0; attempt < attempts; attempt++) {
+        await clearEvents();
+        const target = typeof locator === "function" ? locator() : locator;
+        try {
+            if (await target.count() === 0) { await page.waitForTimeout(150); continue; }
+            if (await target.isDisabled().catch(() => false)) return false;
+            await target.click({ timeout });
+            return true;
+        } catch {
+            await clearEvents();
+            await page.waitForTimeout(160);
+        }
+    }
+    return false;
+}
 async function pauseRealm() {
     // Realm event dialogs can open while a reloaded realm settles; dismiss
     // them through their visible close control before touching the pause bar.
-    await clearEvents();
-    const paused = await page.evaluate(async () => (await import("./js/core/state.js")).state.isPaused === true);
-    if (!paused) {
-        const pauseControl = page.locator("#pause-btn");
-        await pauseControl.click({ timeout: 8000 });
-        await waitUntil(async () => (await import("./js/core/state.js")).state.isPaused === true, null, 5000);
+    // A command modal overlays the pause bar, so callers pause before opening one.
+    for (let attempt = 0; attempt < 6; attempt++) {
+        await clearEvents();
+        const paused = await page.evaluate(async () => (await import("./js/core/state.js")).state.isPaused === true);
+        if (paused) break;
+        await safeClick(page.locator("#pause-btn"));
+        await page.waitForTimeout(180);
     }
-    await page.waitForTimeout(180);
+    const isPaused = await page.evaluate(async () => (await import("./js/core/state.js")).state.isPaused === true);
+    check(isPaused === true, "pause control must put the realm into paused state before UI actions");
+    await page.waitForTimeout(160);
+    return isPaused;
 }
 async function resumeRealm() {
-    await clearEvents();
-    const paused = await page.evaluate(async () => (await import("./js/core/state.js")).state.isPaused === true);
-    if (paused) {
-        await page.locator("#pause-btn").click({ timeout: 8000 });
-        await waitUntil(async () => (await import("./js/core/state.js")).state.isPaused === false, null, 5000);
+    for (let attempt = 0; attempt < 6; attempt++) {
+        await clearEvents();
+        const paused = await page.evaluate(async () => (await import("./js/core/state.js")).state.isPaused === true);
+        if (!paused) break;
+        await safeClick(page.locator("#pause-btn"));
+        await page.waitForTimeout(180);
     }
-    await page.waitForTimeout(160);
+    const isPaused = await page.evaluate(async () => (await import("./js/core/state.js")).state.isPaused === true);
+    check(isPaused === false, "resume control must put the realm back into running state");
+    await page.waitForTimeout(140);
+    return !isPaused;
 }
 
 async function setSpeed4() {
@@ -483,6 +513,30 @@ async function readFingerprint() {
             id: entity.id, type: entity.type, x: Math.floor(entity.x), y: Math.floor(entity.y),
             stage: entity.construction ? Number(entity.construction.stage) : 3,
         }));
+        const fields = {};
+        for (const entity of state.entities) {
+            if (!entity || entity.dead || !entity.isBuilding?.() || entity.type !== 2 || !entity.field) continue;
+            fields[entity.id] = {
+                tileKey: `${Math.floor(entity.x)}:${Math.floor(entity.y)}`,
+                stage: String(entity.field.stage || ""),
+                growth: Math.round((Number(entity.field.growth) || 0) * 10) / 10,
+                fertility: Math.round((Number(entity.field.fertility) || 0) * 10) / 10,
+                harvests: Number(entity.field.harvests) || 0,
+            };
+        }
+        const biomeRegion = state.biomeAtlas?.regions?.find(entry => entry.id === "biome-10") || null;
+        const biomeElk = biomeRegion?.fauna?.find(row => row.id === "giant-elk") || null;
+        const biomeCenterX = biomeRegion ? Math.floor(biomeRegion.x + biomeRegion.width / 2) : null;
+        const biomeCenterY = biomeRegion ? Math.floor(biomeRegion.y + biomeRegion.height / 2) : null;
+        const biome = biomeRegion ? {
+            regionId: biomeRegion.id, chunkKey: biomeCenterX === null ? null : `${Math.floor(biomeCenterX / 32)},${Math.floor(biomeCenterY / 32)}`,
+            center: { x: biomeCenterX, y: biomeCenterY },
+            discovered: biomeRegion.discovered === true, surveyLevel: Number(biomeRegion.surveyLevel) || 0,
+            elk: biomeElk ? { discovered: biomeElk.discovered === true, population: Number(biomeElk.population) || 0, capacity: Number(biomeElk.capacity) || 0 } : null,
+        } : null;
+        const specialBiomes = (state.specialBiomes?.regions || []).filter(entry => entry.discovered).map(entry => ({
+            id: String(entry.id || ""), family: String(entry.family || ""), x: Number(entry.x), y: Number(entry.y),
+        }));
         return {
             tick: Number(state.tick) || 0, year: Number(state.year) || 0, isPaused: state.isPaused === true,
             worldSeed: state.worldSeed, worldOptions: state.worldOptions,
@@ -496,6 +550,7 @@ async function readFingerprint() {
             })),
             buildings, roads, treeTiles, geologyTiles, waterTiles,
             resources: { ...state.resources },
+            fields, biome, specialBiomes,
             statistics: { totalBuildingsBuilt: Number(state.statistics?.totalBuildingsBuilt) || 0 },
         };
     });
@@ -544,6 +599,29 @@ async function readMetaAndStore(worldId) {
             })),
         };
     }, { dbName: CHUNK_DB, worldId, stores: STORE_NAMES });
+}
+
+async function readStoredChunkDeltas(worldId, keys) {
+    return page.evaluate(async ({ dbName, worldId, keys }) => {
+        const db = await new Promise((resolveDb, reject) => {
+            const request = indexedDB.open(dbName, 1);
+            request.onsuccess = () => resolveDb(request.result);
+            request.onerror = () => reject(request.error || new Error("IndexedDB open failed"));
+        });
+        const read = key => new Promise(resolveRead => {
+            const tx = db.transaction(["chunks"], "readonly");
+            const request = tx.objectStore("chunks").get(worldId + "|" + key);
+            request.onsuccess = () => resolveRead(request.result || null);
+            request.onerror = () => resolveRead(null);
+        });
+        const out = {};
+        for (const key of keys) {
+            const record = await read(key);
+            out[key] = record?.deltas || null;
+        }
+        db.close();
+        return out;
+    }, { dbName: CHUNK_DB, worldId, keys });
 }
 
 function auditFromRaw(worldId, raw, label = "") {
@@ -700,6 +778,9 @@ const expected = {
     geologyKey: null, geologyMined: 0, geologyReserve: 0,
     waterKey: null, waterWorks: "irrigation", waterMode: "full",
     minFrontierChunks: 0,
+    farmId: null, farmTileKey: null,
+    biomeRegionId: "biome-10", biomeChunkKey: null, biomeSurveyLevel: 2, biomeElkSpecies: "giant-elk",
+    specialBiome: null,
 };
 
 function verifyPlayerChanges(label, fingerprint, { allowTreeGrowth = false } = {}) {
@@ -764,6 +845,38 @@ function verifyPlayerChanges(label, fingerprint, { allowTreeGrowth = false } = {
         const work = tile?.works?.[expected.waterWorks];
         check(Boolean(work), `${label}: water work ${expected.waterWorks} on ${expected.waterKey} is missing`);
         if (work) check(work.mode === expected.waterMode, `${label}: water work mode changed (${work.mode} != ${expected.waterMode})`);
+    }
+    if (expected.farmId) {
+        const farm = buildings.get(expected.farmId);
+        check(Boolean(farm), `${label}: completed farm ${expected.farmId} is missing`);
+        if (farm) check(farm.type === 2 && farm.stage >= 3, `${label}: farm is not a completed type 2 building: ${JSON.stringify(farm)}`);
+        const field = fingerprint.fields?.[expected.farmId];
+        check(Boolean(field), `${label}: field ledger for farm ${expected.farmId} is missing`);
+        if (field) {
+            check(field.tileKey === expected.farmTileKey, `${label}: farm field moved from ${expected.farmTileKey} to ${field.tileKey}`);
+            check(typeof field.stage === "string" && field.stage.length > 0, `${label}: farm field stage is missing: ${JSON.stringify(field)}`);
+            check(Number(field.fertility) > 0, `${label}: farm field fertility dropped to ${field.fertility}`);
+        }
+    }
+    if (expected.biomeRegionId) {
+        const biome = fingerprint.biome;
+        check(Boolean(biome), `${label}: biome atlas snapshot is missing`);
+        if (biome) {
+            check(biome.regionId === expected.biomeRegionId, `${label}: tracked biome region changed to ${biome.regionId}`);
+            check(biome.chunkKey === expected.biomeChunkKey, `${label}: biome region chunk identity changed (${biome.chunkKey} != ${expected.biomeChunkKey})`);
+            check(biome.discovered === true, `${label}: biome region ${expected.biomeRegionId} lost its discovered state`);
+            check(Number(biome.surveyLevel) >= Number(expected.biomeSurveyLevel), `${label}: biome survey level dropped to ${biome.surveyLevel} (expected at least ${expected.biomeSurveyLevel})`);
+            check(Boolean(biome.elk) && biome.elk.discovered === true, `${label}: giant-elk sightings were lost after survey: ${JSON.stringify(biome.elk)}`);
+            check(Number(biome.elk?.population) >= 1, `${label}: reintroduced giant-elk population dropped to ${biome.elk?.population}`);
+        }
+    }
+    if (expected.specialBiome) {
+        const found = (fingerprint.specialBiomes || []).find(entry => entry.id === expected.specialBiome.id);
+        check(Boolean(found), `${label}: discovered special biome ${expected.specialBiome.id} is missing: ${JSON.stringify(fingerprint.specialBiomes)}`);
+        if (found) {
+            check(found.family === expected.specialBiome.family && found.x === expected.specialBiome.x && found.y === expected.specialBiome.y,
+                `${label}: special biome ${expected.specialBiome.id} changed: ${JSON.stringify(found)}`);
+        }
     }
     if (expected.minFrontierChunks > 0) {
         check(Number(fingerprint.frontierChunks) >= expected.minFrontierChunks, `${label}: discovered frontier chunks dropped to ${fingerprint.frontierChunks} (expected at least ${expected.minFrontierChunks})`);
@@ -993,6 +1106,364 @@ async function demolishBuildingByClick(id, tile) {
     return { toast };
 }
 
+// ── far-map, biome and robust building helpers ─────────────────
+
+async function readBiomeState() {
+    return page.evaluate(async () => {
+        const { state } = await import("./js/core/state.js");
+        const region = state.biomeAtlas?.regions?.find(entry => entry.id === "biome-10") || null;
+        const stepX = region ? Math.max(1, Math.floor(region.width / 8)) : 1;
+        const stepY = region ? Math.max(1, Math.floor(region.height / 8)) : 1;
+        let seen = 0, total = 0, cx = null, cy = null;
+        if (region) {
+            for (let y = region.y; y < region.y + region.height; y += stepY) {
+                for (let x = region.x; x < region.x + region.width; x += stepX) {
+                    total += 1;
+                    if (state.explored?.[x]?.[y]) seen += 1;
+                }
+            }
+            cx = Math.floor(region.x + region.width / 2);
+            cy = Math.floor(region.y + region.height / 2);
+        }
+        const elk = region?.fauna?.find(row => row.id === "giant-elk") || null;
+        const sources = (state.biomeAtlas?.regions || []).filter(other => other !== region && other.fauna?.some(row => row.id === "giant-elk" && row.population > Math.max(3, row.capacity * 0.12))).map(other => ({
+            id: other.id, pop: other.fauna.find(row => row.id === "giant-elk").population,
+        }));
+        const special = (state.specialBiomes?.regions || []).map(entry => ({
+            id: String(entry.id || ""), family: String(entry.family || ""), x: Number(entry.x), y: Number(entry.y),
+            radius: Number(entry.radius), discovered: entry.discovered === true,
+        }));
+        return {
+            tick: Number(state.tick) || 0, isPaused: state.isPaused === true,
+            gold: Math.round((Number(state.resources.gold) || 0) * 10) / 10,
+            region: region ? {
+                id: region.id, x: region.x, y: region.y, width: region.width, height: region.height,
+                cx, cy, chunkKey: cx === null ? null : `${Math.floor(cx / 32)},${Math.floor(cy / 32)}`,
+                discovered: region.discovered === true, surveyLevel: Number(region.surveyLevel) || 0,
+                seen, total, needed: Math.ceil(total * 0.24),
+                elk: elk ? { discovered: elk.discovered === true, population: Number(elk.population) || 0, capacity: Number(elk.capacity) || 0 } : null,
+                hasRegionCard: Boolean(document.querySelector('[data-biome-region="biome-10"]')),
+            } : null,
+            sources, special,
+            specialDiscovered: special.filter(entry => entry.discovered),
+            specialLastDiscoveryTick: state.specialBiomes?.lastDiscoveryTick ?? null,
+        };
+    });
+}
+
+async function panToTile(tx, ty) {
+    await clearEvents();
+    await page.keyboard.press("1");
+    await waitZoomSettled();
+    const box = await page.locator("#canvas").boundingBox();
+    check(Boolean(box), "canvas must be measurable before panning to a far tile");
+    for (let step = 0; step < 12; step++) {
+        await clearEvents();
+        const info = await liveState();
+        const dx = tx + 0.5 - info.center.x, dy = ty + 0.5 - info.center.y;
+        if (Math.abs(dx) < 1.2 && Math.abs(dy) < 1.2) break;
+        const rs = info.renderScale || 1;
+        const cellPx = 48 * info.zoom;
+        let dragX = -dx * cellPx / rs, dragY = -dy * cellPx / rs;
+        const maxDrag = Math.min(box.width, box.height) * 0.45;
+        dragX = Math.max(-maxDrag, Math.min(maxDrag, dragX));
+        dragY = Math.max(-maxDrag, Math.min(maxDrag, dragY));
+        const sx = box.x + box.width * 0.5, sy = box.y + box.height * 0.55;
+        await page.mouse.move(sx, sy);
+        await page.mouse.down();
+        await page.mouse.move(sx + dragX, sy + dragY, { steps: 4 });
+        await page.mouse.up();
+        await page.waitForTimeout(180);
+    }
+    await clearEvents();
+    await page.keyboard.press("3");
+    const settled = await waitZoomSettled();
+    return { target: { x: tx, y: ty }, center: settled.center, zoom: settled.zoom, tick: settled.tick };
+}
+
+async function placeAtTile(type, category, x, y) {
+    await clearEvents();
+    if (!(await page.locator("#build-modal").isVisible().catch(() => false))) {
+        await safeClick(page.locator("#build-open-btn"));
+        await page.locator("#build-modal").waitFor({ state: "visible", timeout: 5000 }).catch(() => {});
+    }
+    await safeClick(page.locator(`[data-build-category="${category}"]`));
+    const option = page.locator(`[data-build-type="${type}"]`);
+    await option.waitFor({ state: "visible", timeout: 5000 }).catch(() => {});
+    await safeClick(option);
+    await waitUntil(async type => Number((await import("./js/core/state.js")).state.directBuildType) === type, type, 5000);
+    await page.locator("#build-modal").waitFor({ state: "hidden", timeout: 5000 }).catch(() => {});
+    await page.waitForTimeout(140);
+    const beforeIds = await page.evaluate(async () => {
+        const { state } = await import("./js/core/state.js");
+        return state.entities.map(entity => entity.id);
+    });
+    const pt = await page.evaluate(async ({ x, y }) => {
+        const { state } = await import("./js/core/state.js");
+        const rect = document.querySelector("#canvas").getBoundingClientRect();
+        const cellPx = 48 * state.zoom, rs = state.renderScale || 1;
+        return {
+            sx: (x + 0.5) * cellPx / rs - state.camera.x / rs + rect.left,
+            sy: (y + 0.5) * cellPx / rs - state.camera.y / rs + rect.top,
+        };
+    }, { x, y });
+    await clearEvents();
+    await page.mouse.click(pt.sx, pt.sy);
+    let info = null;
+    const started = Date.now();
+    while (Date.now() - started < 1600) {
+        info = await page.evaluate(async ({ type, x, y, beforeIds }) => {
+            const { state } = await import("./js/core/state.js");
+            const known = new Set(beforeIds);
+            const created = state.entities.filter(entity => !entity.dead && !known.has(entity.id) && entity.type === type).at(-1);
+            const atTile = state.entities.filter(entity => !entity.dead && entity.type === type && Math.floor(entity.x) === x && Math.floor(entity.y) === y).at(-1);
+            const entity = created || atTile || null;
+            return {
+                found: Boolean(entity), id: entity?.id || null, construction: Boolean(entity?.construction),
+                status: document.querySelector("#placement-status")?.textContent?.trim() || "",
+                toast: document.querySelector("#action-toast")?.textContent?.trim() || "",
+            };
+        }, { type, x, y, beforeIds });
+        if (info.found) break;
+        if (/NO DELIVERY ROUTE|CANNOT|BLOCKED|OCCUPIED/i.test(info.status)) break;
+        await page.waitForTimeout(120);
+    }
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(180);
+    return { x, y, ...info };
+}
+
+async function cancelSiteByClick(id, x, y) {
+    await clearEvents();
+    if (!(await page.locator("#workshop-panel").isVisible().catch(() => false))) {
+        await safeClick(page.locator("#workshop-open-btn"));
+        await page.locator("#workshop-panel").waitFor({ state: "visible", timeout: 5000 }).catch(() => {});
+    }
+    const pt = await page.evaluate(async ({ x, y }) => {
+        const { state } = await import("./js/core/state.js");
+        const rect = document.querySelector("#canvas").getBoundingClientRect();
+        const cellPx = 48 * state.zoom, rs = state.renderScale || 1;
+        return {
+            sx: (x + 0.5) * cellPx / rs - state.camera.x / rs + rect.left,
+            sy: (y + 0.5) * cellPx / rs - state.camera.y / rs + rect.top,
+        };
+    }, { x, y });
+    await page.mouse.click(pt.sx, pt.sy);
+    await waitUntil(async id => (await import("./js/core/state.js")).state.selectedBuildingId === id, id, 5000);
+    const demolish = page.locator('[data-build-action="demolish"]');
+    const enabled = await demolish.isEnabled().catch(() => false);
+    if (enabled) await safeClick(demolish);
+    await waitUntil(async id => {
+        const { state } = await import("./js/core/state.js");
+        return !state.entities.some(entity => entity.id === id);
+    }, id, 6000);
+    await page.waitForTimeout(300);
+    const after = await page.evaluate(async id => {
+        const { state } = await import("./js/core/state.js");
+        const entity = state.entities.find(entry => entry.id === id);
+        return { dead: Boolean(entity?.dead), exists: Boolean(entity), toast: document.querySelector("#action-toast")?.textContent?.trim() || "" };
+    }, id);
+    await safeClick(page.locator("#workshop-close"));
+    await page.waitForTimeout(220);
+    return { enabled, ...after };
+}
+
+async function tryPlaceTentNear(tx, ty, label = "target", maxAttempts = 6) {
+    await clearEvents();
+    const pausedNow = await page.evaluate(async () => (await import("./js/core/state.js")).state.isPaused === true);
+    if (pausedNow) await resumeRealm();
+    const pan = await panToTile(tx, ty);
+    const candidates = await page.evaluate(async ({ tx, ty }) => {
+        const [{ state }, { canPlaceBuilding }, { getWarehouses, hasOverlandRoute }] = await Promise.all([
+            import("./js/core/state.js"), import("./js/systems/construction.js"), import("./js/systems/logistics.js"),
+        ]);
+        const warehouses = getWarehouses();
+        const out = [];
+        for (let dx = -6; dx <= 6; dx++) {
+            for (let dy = -6; dy <= 6; dy++) {
+                const x = tx + dx, y = ty + dy;
+                if (!canPlaceBuilding(60, x, y).ok) continue;
+                const route = warehouses.some(warehouse => hasOverlandRoute({ x, y }, warehouse));
+                out.push({ x, y, d: Math.hypot(dx, dy), route });
+            }
+        }
+        out.sort((a, b) => (Number(b.route) - Number(a.route)) || (a.d - b.d));
+        return out.filter(entry => entry.route).slice(0, 14);
+    }, { tx, ty });
+    const tries = [];
+    for (let attempt = 0; attempt < Math.min(candidates.length, maxAttempts); attempt++) {
+        const candidate = candidates[attempt];
+        if (!candidate.route) continue;
+        const placed = await placeAtTile(60, "housing", candidate.x, candidate.y);
+        tries.push({ x: candidate.x, y: candidate.y, found: placed.found, status: placed.status });
+        if (placed.found) {
+            const cancel = await cancelSiteByClick(placed.id, candidate.x, candidate.y);
+            return { label, pan, spot: { x: candidate.x, y: candidate.y }, id: placed.id, cancel, tries };
+        }
+    }
+    return { label, pan, spot: null, id: null, cancel: null, tries };
+}
+
+async function findBuildSpots(type) {
+    return page.evaluate(async type => {
+        const [{ state }, { canPlaceBuilding }] = await Promise.all([
+            import("./js/core/state.js"), import("./js/systems/construction.js"),
+        ]);
+        const rect = document.querySelector("#canvas").getBoundingClientRect();
+        const centerX = rect.left + rect.width * 0.5;
+        const centerY = rect.top + rect.height * 0.48;
+        const cellPx = 48 * state.zoom, rs = state.renderScale || 1;
+        const spots = [];
+        for (let x = 0; x < Number(state.worldW); x++) {
+            for (let y = 0; y < Number(state.worldH); y++) {
+                if (!state.explored?.[x]?.[y]) continue;
+                if (!canPlaceBuilding(type, x, y).ok) continue;
+                const screenX = (x + 0.5) * cellPx / rs - state.camera.x / rs + rect.left;
+                const screenY = (y + 0.5) * cellPx / rs - state.camera.y / rs + rect.top;
+                if (screenX < rect.left + 40 || screenX > rect.right - 40 || screenY < rect.top + 60 || screenY > rect.bottom - 100) continue;
+                spots.push({ x, y, screenX, screenY, distance: Math.hypot(screenX - centerX, screenY - centerY) });
+            }
+        }
+        spots.sort((a, b) => a.distance - b.distance);
+        return spots.slice(0, 24);
+    }, type);
+}
+
+async function placeBuildingRobust(type, category) {
+    const spots = await findBuildSpots(type);
+    check(spots.length > 0, `no visible legal site for building ${type}`);
+    for (let index = 0; index < Math.min(spots.length, 14); index++) {
+        const spot = spots[index];
+        const placed = await placeAtTile(type, category, spot.x, spot.y);
+        if (placed.found) {
+            const site = await page.evaluate(async id => {
+                const { state } = await import("./js/core/state.js");
+                const entity = state.entities.find(entry => entry.id === id);
+                return entity ? { id: entity.id, x: entity.x, y: entity.y, type: entity.type, stage: Number(entity.construction?.stage) || 0 } : null;
+            }, placed.id);
+            return { spot, site, attempts: index + 1, placed };
+        }
+    }
+    return { spot: spots[0], site: null, attempts: Math.min(spots.length, 14) };
+}
+
+async function openBiomePanel() {
+    await openCommandTab("biome");
+    await page.waitForFunction(() => document.querySelectorAll("#command-panel-content [data-biome-region]").length >= 4, null, { timeout: 20000 });
+}
+
+async function openBiomeRegion(id) {
+    const card = page.locator(`[data-biome-region="${id}"]`).first();
+    if (!(await card.count())) return false;
+    if (!(await card.locator(".biome-region-body").count())) {
+        await safeClick(card.locator("summary"));
+        await page.waitForFunction(rid => Boolean(document.querySelector(`[data-biome-region="${rid}"] .biome-region-body`)), id, { timeout: 8000 }).catch(() => {});
+    }
+    return Boolean(await card.locator(".biome-region-body").count());
+}
+
+async function farmGold(target = 380, maxRounds = 34) {
+    await openBiomePanel();
+    const opened = await openBiomeRegion("biome-14");
+    check(opened, "biome-14 region card must open for seasonal harvest and sale");
+    let rounds = 0;
+    for (; rounds < maxRounds; rounds++) {
+        await clearEvents();
+        const goldBefore = await page.evaluate(async () => Math.round((await import("./js/core/state.js")).state.resources.gold));
+        if (goldBefore >= target) break;
+        for (const resource of ["horn", "feathers", "hides", "tallow"]) {
+            const harvest = page.locator(`[data-biome-region="biome-14"] [data-command="biome-harvest"][data-biome-resource="${resource}"]`).first();
+            if (!(await harvest.count()) || await harvest.isDisabled().catch(() => true)) continue;
+            if (!(await safeClick(harvest))) continue;
+            await page.waitForTimeout(140);
+            const sell = page.locator(`[data-biome-region="biome-14"] [data-command="biome-sell"][data-biome-resource="${resource}"]`).first();
+            if (await sell.count() && await sell.isEnabled().catch(() => false)) {
+                await safeClick(sell);
+                await page.waitForTimeout(140);
+            }
+        }
+    }
+    const state = await readBiomeState();
+    return { rounds, gold: state.gold, target, opened };
+}
+
+async function readTerrainFingerprint() {
+    return page.evaluate(async () => {
+        const { state } = await import("./js/core/state.js");
+        let hash = 0x811c9dc5;
+        for (const key of ["heightMap", "moistureMap", "temperatureMap"]) {
+            const array = state[key];
+            if (!array) continue;
+            const step = Math.max(1, Math.floor(array.length / 4000));
+            for (let index = 0; index < array.length; index += step) {
+                const value = Math.round(Number(array[index]) * 100000) || 0;
+                hash ^= (value + index) & 0xffffffff;
+                hash = Math.imul(hash, 0x01000193) >>> 0;
+            }
+        }
+        return {
+            hash: hash.toString(16),
+            version: state.terrainVersion, seed: state.worldSeed,
+            worldW: Number(state.worldW), worldH: Number(state.worldH),
+        };
+    });
+}
+
+async function legacyStateSummary() {
+    return page.evaluate(async () => {
+        const { state } = await import("./js/core/state.js");
+        const { createSaveSnapshot } = await import("./js/core/save-runtime.js");
+        const snapshot = createSaveSnapshot();
+        const hashText = text => {
+            let hash = 0x811c9dc5;
+            for (let index = 0; index < text.length; index++) {
+                hash ^= text.charCodeAt(index);
+                hash = Math.imul(hash, 0x01000193) >>> 0;
+            }
+            return hash.toString(16);
+        };
+        const buildings = state.entities.filter(entity => entity && !entity.dead && entity.isBuilding?.()).map(entity => ({
+            id: entity.id, type: entity.type, x: Math.floor(entity.x), y: Math.floor(entity.y),
+            stage: entity.construction ? Number(entity.construction.stage) : 3,
+        })).sort((a, b) => String(a.id).localeCompare(String(b.id)));
+        const units = state.entities.filter(entity => entity && !entity.dead && !entity.isBuilding?.()).map(entity => ({
+            id: entity.id, type: entity.type, x: Math.round(Number(entity.x) * 10) / 10, y: Math.round(Number(entity.y) * 10) / 10,
+        })).sort((a, b) => String(a.id).localeCompare(String(b.id)));
+        const world = snapshot.world || {};
+        const routes = snapshot.worldMap?.routes ?? null;
+        return {
+            savedSchema: snapshot.saveSchemaVersion ?? null,
+            tick: Number(snapshot.tick) || 0,
+            worldSeed: snapshot.worldSeed, worldOptions: snapshot.worldOptions, terrainVersion: snapshot.terrainVersion,
+            worldW: Number(state.worldW), worldH: Number(state.worldH),
+            camera: snapshot.camera, zoom: snapshot.zoom,
+            exploredHash: hashText(JSON.stringify(snapshot.explored)),
+            roadsHash: hashText(JSON.stringify(snapshot.roads)),
+            roadTiles: Object.keys(snapshot.roads?.tiles || {}).sort(),
+            routesHash: hashText(JSON.stringify(routes)),
+            routes: routes === null ? null : routes,
+            resources: { ...snapshot.resources },
+            resourcesHash: hashText(JSON.stringify(snapshot.resources)),
+            craftedItems: snapshot.craftedItems,
+            craftedHash: hashText(JSON.stringify(snapshot.craftedItems)),
+            inventoryHash: hashText(JSON.stringify((snapshot.entities || []).filter(entity => entity && !entity.dead).map(entity => [entity.id, entity.inventory ?? null]))),
+            settlementsHash: hashText(JSON.stringify(snapshot.settlements)),
+            buildings, units,
+            world: snapshot.world ? {
+                worldId: snapshot.world.worldId || null,
+                mode: snapshot.world.mode || null,
+                generatorVersion: snapshot.world.generatorVersion ?? null,
+                terrainVersion: snapshot.world.terrainVersion ?? null,
+                legacyBounds: snapshot.world.legacyBounds || null,
+                indexHash: snapshot.world.indexHash || null,
+                chunkCount: (snapshot.world.chunkIndex || []).length,
+                discoveredOuterChunks: (snapshot.world.chunkIndex || []).filter(entry => entry.discovered && entry.cx >= 6).length,
+                chunkKeys: (snapshot.world.chunkIndex || []).map(entry => `${entry.cx},${entry.cy}`),
+            } : null,
+        };
+    });
+}
+
 // ── road helpers ───────────────────────────────────────────────
 
 async function findFrontierRoadTarget() {
@@ -1038,15 +1509,24 @@ async function placeDirtRoads(targets) {
     await page.locator("#road-build-cancel").waitFor({ state: "visible", timeout: 5000 });
     const placed = [];
     for (const target of targets) {
-        await page.mouse.click(target.screenX, target.screenY);
-        await waitUntil(async ({ x, y }) => {
-            const { getRoadAt } = await import("./js/systems/roads.js");
-            return getRoadAt(x, y)?.type === "dirt";
-        }, { x: target.x, y: target.y }, 5000);
-        const type = await page.evaluate(async ({ x, y }) => {
-            const { getRoadAt } = await import("./js/systems/roads.js");
-            return getRoadAt(x, y)?.type || null;
-        }, { x: target.x, y: target.y });
+        let type = null;
+        for (let attempt = 0; attempt < 4 && type !== "dirt"; attempt++) {
+            await clearEvents();
+            if (attempt > 0) await page.waitForTimeout(200);
+            await page.mouse.click(target.screenX, target.screenY);
+            await waitUntil(async ({ x, y }) => {
+                const { getRoadAt } = await import("./js/systems/roads.js");
+                return getRoadAt(x, y)?.type === "dirt";
+            }, { x: target.x, y: target.y }, 2200);
+            type = await page.evaluate(async ({ x, y }) => {
+                const { getRoadAt } = await import("./js/systems/roads.js");
+                return getRoadAt(x, y)?.type || null;
+            }, { x: target.x, y: target.y });
+            if (type !== "dirt") {
+                const status = await page.locator("#placement-status").innerText().catch(() => "");
+                if (/OCCUPIED|CANNOT|BLOCKED|WATER/i.test(status)) break;
+            }
+        }
         check(type === "dirt", `road placement click at ${target.x},${target.y} did not create a dirt road (found ${type})`);
         if (type === "dirt") placed.push({ x: target.x, y: target.y, key: `${target.x}:${target.y}`, chunkKey: `${Math.floor(target.x / 32)},${Math.floor(target.y / 32)}`, type });
         await page.waitForTimeout(160);
@@ -1074,7 +1554,11 @@ async function findMultiChunkRoadTargets(minChunks = 3) {
             if (entity.dead || !entity.isBuilding?.()) return false;
             const size = BUILDING_SIZE[entity.type] || { w: 1, h: 1 };
             const scale = Math.max(0.25, Math.min(6, Number(entity.footprintScale) || 1));
-            return Math.abs(x + 0.5 - (entity.x + 0.5)) < size.w * scale / 2 && Math.abs(y + 0.5 - (entity.y + 0.5)) < size.h * scale / 2;
+            const minX = Math.floor(entity.x + 0.5 - size.w * scale / 2);
+            const maxX = Math.ceil(entity.x + 0.5 + size.w * scale / 2) - 1;
+            const minY = Math.floor(entity.y + 0.5 - size.h * scale / 2);
+            const maxY = Math.ceil(entity.y + 0.5 + size.h * scale / 2) - 1;
+            return x >= minX && x <= maxX && y >= minY && y <= maxY;
         });
         const W = Number(state.worldW), H = Number(state.worldH);
         const frontier = [], legacy = [];
@@ -1225,7 +1709,7 @@ try {
     // 1.2 Harvest a real deposit to exhaustion through PROSPECT + MINE.
     survey = await readExploreSurvey();
     for (let attempt = 0; attempt < 18; attempt++) {
-        if (survey.deposit && !survey.deposit.verified && !survey.prospect.disabled && survey.deposit.remaining > 0 && survey.deposit.remaining <= 90) break;
+        if (survey.deposit && !survey.deposit.verified && !survey.prospect.disabled && survey.deposit.remaining > 0 && survey.deposit.remaining <= 170) break;
         survey = await stepSurvey(1);
     }
     check(Boolean(survey.deposit) && !survey.prospect.disabled, `expected a reachable unprospected deposit with a modest reserve, got ${JSON.stringify(survey.deposit)} at ${survey.geologyTile}`);
@@ -1241,7 +1725,7 @@ try {
     let mineClicks = 0;
     let geologyResult = null;
     survey = await readExploreSurvey();
-    while (mineClicks < 30 && survey.mine.present && !survey.mine.disabled && survey.deposit?.remaining > 0) {
+    while (mineClicks < 70 && survey.mine.present && !survey.mine.disabled && survey.deposit?.remaining > 0) {
         const beforeRemaining = survey.deposit.remaining;
         await clearEvents();
         await page.locator('[data-geology-action="mine"]').first().click({ timeout: 10000 });
@@ -1266,7 +1750,7 @@ try {
         };
     }, geologyKey);
     check(prospectClicked, "prospection must be possible through the visible PROSPECT button");
-    check(mineClicks >= 1 && mineClicks < 30, `deposit exhaustion must finish through visible MINE clicks (took ${mineClicks})`);
+    check(mineClicks >= 1 && mineClicks < 70, `deposit exhaustion must finish through visible MINE clicks (took ${mineClicks})`);
     check(survey.deposit?.remaining === 0 && survey.mine.disabled, `deposit must finish exhausted and disable MINE: ${JSON.stringify({ deposit: survey.deposit, mine: survey.mine })}`);
     check(geologyResult?.record?.exhausted === true && Number(geologyResult.record.mined) >= geologyReserve,
         `geology ledger must record the exhausted deposit: ${JSON.stringify(geologyResult?.record)}`);
@@ -1350,25 +1834,25 @@ try {
 
     // 1.4 Place a tent, let it finish, then destroy it through the workshop.
     await setSpeed4();
-    const tentPlaced = await placeBuilding(60, "housing");
+    const tentPlaced = await placeBuildingRobust(60, "housing");
     check(Boolean(tentPlaced.site?.id), "tent placement must open a real construction site");
     const tentFinished = await waitConstructionComplete(tentPlaced.site.id, 60000);
     check(tentFinished.stage >= 3 && !tentFinished.dead && !tentFinished.timedOut,
         `tent must complete through normal delivery and builders: ${JSON.stringify(tentFinished)}`);
-    const tentDemolished = await demolishBuildingByClick(tentPlaced.site.id, { x: tentPlaced.site.x, y: tentPlaced.site.y });
+    const tentDemolished = await demolishBuildingByClick(tentPlaced.site.id, { x: Math.floor(tentPlaced.site.x), y: Math.floor(tentPlaced.site.y) });
     const tentAlive = await page.evaluate(async id => {
         const { state } = await import("./js/core/state.js");
         return state.entities.some(entity => entity.id === id && !entity.dead);
     }, tentPlaced.site.id);
     check(tentAlive === false, "the demolished tent must be gone from the realm");
     record.playthrough.tent = {
-        id: tentPlaced.site.id, spot: tentPlaced.spot, site: tentPlaced.site,
+        id: tentPlaced.site.id, spot: tentPlaced.spot, site: tentPlaced.site, attempts: tentPlaced.attempts,
         completed: tentFinished, demolished: tentDemolished, aliveAfterDemolish: tentAlive,
     };
 
     // 1.5 Found a new settlement by completing a Town Hall.
     const seatsBefore = await page.evaluate(async () => (await import("./js/core/state.js")).state.settlements?.seats?.length || 0);
-    const townHallPlaced = await placeBuilding(73, "civic");
+    const townHallPlaced = await placeBuildingRobust(73, "civic");
     check(Boolean(townHallPlaced.site?.id), "Town Hall placement must open a real construction site");
     const townHallFinished = await waitConstructionComplete(townHallPlaced.site.id, 90000);
     check(townHallFinished.stage >= 3 && !townHallFinished.dead && !townHallFinished.timedOut,
@@ -1380,14 +1864,197 @@ try {
         }));
     });
     const newSeat = seatAfter.find(seat => seat.buildingId === "seat:" + townHallPlaced.site.id) || seatAfter.find(seat => seat.name !== "Crown Keep") || null;
+    const townHallTile = { x: Math.floor(townHallPlaced.site.x), y: Math.floor(townHallPlaced.site.y) };
     check(seatAfter.length > seatsBefore, `completing the Town Hall must found a new settlement seat (${seatsBefore} -> ${seatAfter.length})`);
     check(Boolean(newSeat), `the new Town Hall must be registered as a chartered seat: ${JSON.stringify(seatAfter)}`);
     record.playthrough.settlement = {
         seatsBefore, townHallId: townHallPlaced.site.id, spot: townHallPlaced.spot, site: townHallPlaced.site,
-        completed: townHallFinished, seatsAfter: seatAfter, foundedSeat: newSeat,
+        completed: townHallFinished, seatsAfter: seatAfter, foundedSeat: newSeat, attempts: townHallPlaced.attempts,
+    };
+    check(Boolean(townHallTile), "Town Hall must keep a real tile position");
+
+    // 1.6 Build and complete a farm, proving its crop field is recorded.
+    await clearEvents();
+    const farmPlaced = await placeBuildingRobust(2, "production");
+    check(Boolean(farmPlaced.site?.id), "farm placement must open a real construction site");
+    const farmFinished = await waitConstructionComplete(farmPlaced.site.id, 70000);
+    check(farmFinished.stage >= 3 && !farmFinished.dead && !farmFinished.timedOut,
+        `farm must complete through normal delivery and builders: ${JSON.stringify(farmFinished)}`);
+    const farmField = await page.evaluate(async id => {
+        const { state } = await import("./js/core/state.js");
+        const entity = state.entities.find(entry => entry.id === id);
+        if (!entity?.field) return null;
+        return {
+            tileKey: `${Math.floor(entity.x)}:${Math.floor(entity.y)}`,
+            stage: String(entity.field.stage || ""),
+            growth: Number(entity.field.growth) || 0,
+            fertility: Number(entity.field.fertility) || 0,
+            maxFertility: Number(entity.field.maxFertility) || 0,
+            harvests: Number(entity.field.harvests) || 0,
+        };
+    }, farmPlaced.site.id);
+    check(Boolean(farmField) && farmField.stage.length > 0 && farmField.fertility > 0,
+        `completed farm must own a real field ledger: ${JSON.stringify(farmField)}`);
+    record.playthrough.farm = {
+        id: farmPlaced.site.id, spot: farmPlaced.spot, site: farmPlaced.site, attempts: farmPlaced.attempts,
+        completed: farmFinished, field: farmField,
     };
     await clearEvents();
     await screenshot("04-settlement.png");
+
+    // 1.7 Harvest biome goods while paused, then discover a biome region and
+    // special biome with visible tent sites, survey, hunt the elk to local
+    // extinction and reintroduce it from the surviving wild source regions.
+    await clearEvents();
+    await pauseRealm();
+    const goldFarm = await farmGold(380, 34);
+    check(goldFarm.gold >= 380, `paused seasonal harvest and sale must fund the survey, hunts and reintroduction (gold ${goldFarm.gold})`);
+    await safeClick(page.locator("#command-close"));
+    await page.waitForTimeout(220);
+    await resumeRealm();
+
+    const specialTent = await tryPlaceTentNear(50, 114, "special-biome-6");
+    check(Boolean(specialTent?.id), `special biome tent must be placed through the visible build flow: ${JSON.stringify(specialTent)}`);
+    check(specialTent?.cancel?.exists === false && /CANCELLED/i.test(specialTent?.cancel?.toast || ""),
+        `special biome tent must be cancelled through the visible workshop: ${JSON.stringify(specialTent?.cancel)}`);
+
+    const bioTents = [];
+    const bioTargets = [
+        [136, 47, "biome10-B"], [140, 48, "biome10-C1"], [137, 42, "biome10-C2"], [133, 39, "biome10-C3"],
+        [141, 52, "biome10-C4"], [130, 50, "biome10-C5"], [129, 45, "biome10-C6"], [134, 34, "biome10-C7"],
+        [142, 41, "biome10-C8"], [127, 52, "biome10-C9"],
+    ];
+    for (const [tx, ty, label] of bioTargets) {
+        if (bioTents.length >= 2) {
+            const current = await readBiomeState();
+            if (current.region && current.region.seen >= current.region.needed) break;
+        }
+        const tent = await tryPlaceTentNear(tx, ty, label);
+        if (tent?.id) bioTents.push(tent);
+        else say("biome tent target missed", JSON.stringify({ label, tries: tent?.tries || [] }));
+    }
+    const afterTents = await readBiomeState();
+    check(bioTents.length >= 1, `at least one biome-10 reveal tent must be placed through the visible build flow: ${JSON.stringify(bioTents)}`);
+    check(Boolean(afterTents.region) && afterTents.region.seen >= afterTents.region.needed,
+        `biome-10 revealed samples must reach the discovery threshold before waiting: ${JSON.stringify(afterTents.region)}`);
+    let discovery = await readBiomeState();
+    const discoveryStarted = Date.now();
+    while (Date.now() - discoveryStarted < 120000) {
+        await clearEvents();
+        discovery = await readBiomeState();
+        const specialFound = discovery.specialDiscovered.some(entry => Math.abs(entry.x - 50) <= 3 && Math.abs(entry.y - 114) <= 3);
+        if (discovery.region?.discovered && specialFound) break;
+        await page.waitForTimeout(280);
+    }
+    const discoveredSpecial = discovery.specialDiscovered.find(entry => Math.abs(entry.x - 50) <= 3 && Math.abs(entry.y - 114) <= 3) || null;
+    check(discovery.region?.discovered === true && discovery.region.seen >= discovery.region.needed,
+        `biome-10 must be discovered from revealed samples: ${JSON.stringify(discovery.region)}`);
+    check(Boolean(discoveredSpecial), `special biome near 50,114 must be discovered by the revealed tent site: ${JSON.stringify(discovery.specialDiscovered)}`);
+
+    // Pause before opening the command modal so the pause bar is not covered.
+    await clearEvents();
+    await pauseRealm();
+    const pausedTickBeforeBiome = (await readBiomeState()).tick;
+    await openBiomePanel();
+    const openedBiome10 = await openBiomeRegion("biome-10");
+    check(openedBiome10, "discovered biome-10 must appear as an openable region card");
+    let surveyClicks = 0;
+    for (let attempt = 0; attempt < 4; attempt++) {
+        let current = await readBiomeState();
+        if (current.region.surveyLevel >= 2 && current.region.elk?.discovered) break;
+        const surveyButton = page.locator('[data-biome-region="biome-10"] [data-command="biome-survey"]').first();
+        if (!(await surveyButton.count()) || await surveyButton.isDisabled().catch(() => true)) {
+            await openBiomeRegion("biome-10");
+            await page.waitForTimeout(300);
+            continue;
+        }
+        if (!(await safeClick(surveyButton))) break;
+        surveyClicks += 1;
+        await page.waitForTimeout(420);
+    }
+    let afterSurvey = await readBiomeState();
+    check(afterSurvey.region.surveyLevel >= 2, `two visible surveys must reach survey level 2: ${JSON.stringify(afterSurvey.region)}`);
+    check(afterSurvey.region.elk?.discovered === true, `survey level 2 must reveal giant-elk: ${JSON.stringify(afterSurvey.region.elk)}`);
+
+    let hunts = 0;
+    const huntStarted = Date.now();
+    while (afterSurvey.region?.discovered && hunts < 25 && Date.now() - huntStarted < 45000) {
+        await clearEvents();
+        const huntInfo = await page.evaluate(async () => {
+            const { state } = await import("./js/core/state.js");
+            const region = state.biomeAtlas?.regions?.find(entry => entry.id === "biome-10");
+            const elk = region?.fauna?.find(row => row.id === "giant-elk");
+            const button = document.querySelector('[data-biome-region="biome-10"] [data-command="biome-hunt"][data-biome-species="giant-elk"]');
+            const text = button?.textContent?.trim() || "";
+            const match = text.match(/(\d+)\s*G/);
+            return {
+                gold: Math.round((Number(state.resources.gold) || 0) * 10) / 10,
+                population: Number(elk?.population) || 0,
+                cost: match ? Number(match[1]) : 18,
+                button: Boolean(button), disabled: button?.disabled ?? true,
+            };
+        });
+        if (huntInfo.population <= 0) break;
+        if (!huntInfo.button || huntInfo.disabled) {
+            await openBiomeRegion("biome-10");
+            await page.waitForTimeout(260);
+            continue;
+        }
+        if (huntInfo.gold < huntInfo.cost) break;
+        const clicked = await safeClick(page.locator('[data-biome-region="biome-10"] [data-command="biome-hunt"][data-biome-species="giant-elk"]').first());
+        if (!clicked) break;
+        await page.waitForTimeout(230);
+        hunts += 1;
+    }
+    await waitUntil(async () => {
+        const { state } = await import("./js/core/state.js");
+        const region = state.biomeAtlas?.regions?.find(entry => entry.id === "biome-10");
+        return (Number(region?.fauna?.find(row => row.id === "giant-elk")?.population) || 0) <= 0;
+    }, null, 5000);
+    const afterHunts = await readBiomeState();
+    check(hunts >= 1 && afterHunts.region.elk.population <= 0,
+        `visible hunts must drive the local giant-elk population to zero (hunts=${hunts}, pop=${afterHunts.region.elk.population})`);
+
+    let reintroduced = null;
+    for (let attempt = 0; attempt < 5; attempt++) {
+        await clearEvents();
+        const beforeReintro = await readBiomeState();
+        if (beforeReintro.region.elk.population > 0) { reintroduced = { alreadyPresent: true }; break; }
+        const button = page.locator('[data-biome-region="biome-10"] [data-command="biome-reintroduce"][data-biome-species="giant-elk"]').first();
+        if (!(await button.count()) || await button.isDisabled().catch(() => true)) {
+            await openBiomeRegion("biome-10");
+            await page.waitForTimeout(320);
+            continue;
+        }
+        if (beforeReintro.gold < 20) break;
+        const clicked = await safeClick(button, 2500);
+        if (clicked) await page.waitForTimeout(650);
+        const afterReintro = await readBiomeState();
+        const toast = await page.locator("#action-toast").innerText().catch(() => "");
+        reintroduced = {
+            clicked, toast: toast.trim(), goldBefore: beforeReintro.gold, goldAfter: afterReintro.gold,
+            popBefore: beforeReintro.region.elk.population, popAfter: afterReintro.region.elk.population,
+            sources: afterReintro.sources,
+        };
+        if (afterReintro.region.elk.population > 0) break;
+    }
+    const afterBiome = await readBiomeState();
+    const specialRecord = afterBiome.specialDiscovered.find(entry => Math.abs(entry.x - 50) <= 3 && Math.abs(entry.y - 114) <= 3) || null;
+    check(afterBiome.specialDiscovered.length >= 1 && Boolean(specialRecord), `discovered special biome must stay recorded: ${JSON.stringify(afterBiome.specialDiscovered)}`);
+    check(afterBiome.region.elk.population >= 1, `reintroduction must restore a positive giant-elk population: ${JSON.stringify(reintroduced)}`);
+    check((reintroduced?.sources || []).length >= 1, `reintroduction must be supported by a surviving wild source region: ${JSON.stringify(reintroduced?.sources)}`);
+    check(afterBiome.tick === pausedTickBeforeBiome, `biome surveys, hunts and reintroduction must run while paused (${pausedTickBeforeBiome} -> ${afterBiome.tick})`);
+    record.playthrough.biome = {
+        goldFarm, specialTent, bioTents,
+        discovery: {
+            region: discovery.region, specialDiscovered: discovery.specialDiscovered,
+            lastDiscoveryTick: discovery.specialLastDiscoveryTick, waitedMs: Date.now() - discoveryStarted,
+        },
+        pausedTickBeforeBiome, surveyClicks, afterSurvey, hunts, afterHunts, reintroduced, afterBiome,
+    };
+    await safeClick(page.locator("#command-close"));
+    await page.waitForTimeout(220);
+    await resumeRealm();
 
     // Update expectations from the real playthrough.
     const afterPlaythrough = await readFingerprint();
@@ -1411,16 +2078,24 @@ try {
     expected.waterKey = waterKey;
     expected.waterWorks = "irrigation";
     expected.waterMode = "full";
+    expected.farmId = farmPlaced.site.id;
+    expected.farmTileKey = farmField?.tileKey || `${Math.floor(farmPlaced.site.x)}:${Math.floor(farmPlaced.site.y)}`;
+    expected.biomeChunkKey = afterPlaythrough.biome?.chunkKey || null;
+    expected.specialBiome = specialRecord ? { id: specialRecord.id, family: specialRecord.family, x: specialRecord.x, y: specialRecord.y } : null;
     record.playthrough.fingerprint = {
         tick: afterPlaythrough.tick, year: afterPlaythrough.year,
         seats: afterPlaythrough.seats, roads: afterPlaythrough.roads,
         treeTiles: afterPlaythrough.treeTiles, geologyTiles: afterPlaythrough.geologyTiles, waterTiles: afterPlaythrough.waterTiles,
+        fields: afterPlaythrough.fields, biome: afterPlaythrough.biome, specialBiomes: afterPlaythrough.specialBiomes,
         frontierChunks: afterPlaythrough.frontierChunks,
     };
     verifyPlayerChanges("after playthrough", afterPlaythrough);
     phase("playthrough", playthroughStarted, {
         treeTile: treeKey, treeFellClicks: fellClicks, plantTarget: plantTargetKey, geologyTile: geologyKey, mineClicks,
         waterTile: waterKey, tentId: tentPlaced.site.id, townHallId: townHallPlaced.site.id, newSeat: newSeat?.name || null,
+        farmId: farmPlaced.site.id, biomeRegion: afterPlaythrough.biome?.regionId || null,
+        biomeSurvey: afterPlaythrough.biome?.surveyLevel ?? null, elkPop: afterPlaythrough.biome?.elk?.population ?? null,
+        specialBiome: specialRecord?.id || null,
     });
 
     // ── 2. Discover the frontier and build a road there ────────────
@@ -1536,6 +2211,73 @@ try {
     check(auditAfterSave.clean, `chunk store must be clean after save: ${auditAfterSave.issues.join("; ")}`);
     check(auditAfterSave.indexHash === preSaveSnapshot.indexHash, "committed chunk meta indexHash must match the saved snapshot");
     check(auditAfterSave.count === Number(auditBeforeSave.count), `ordinary save must not change the chunk count (${auditBeforeSave.count} -> ${auditAfterSave.count})`);
+    const [treeX, treeY] = String(expected.treeKey).split(":").map(Number);
+    const [geologyX, geologyY] = String(expected.geologyKey).split(":").map(Number);
+    const [farmX, farmY] = String(expected.farmTileKey).split(":").map(Number);
+    const biomeCenter = preSaveFingerprint.biome?.center || { x: 0, y: 0 };
+    const specialBiome = expected.specialBiome || { id: "", family: "", x: 0, y: 0 };
+    const townHallChunkKey = `${Math.floor(townHallTile.x / 32)},${Math.floor(townHallTile.y / 32)}`;
+    const farmChunkKey = `${Math.floor(farmX / 32)},${Math.floor(farmY / 32)}`;
+    const treeChunkKey = chunkKeyOfTileKey(expected.treeKey);
+    const geologyChunkKey = chunkKeyOfTileKey(expected.geologyKey);
+    const waterChunkKey = chunkKeyOfTileKey(expected.waterKey);
+    const biomeChunkKey = expected.biomeChunkKey;
+    const specialChunkKey = `${Math.floor(specialBiome.x / 32)},${Math.floor(specialBiome.y / 32)}`;
+    const roadChunkKeys = [...new Set(Object.keys(expected.roads).map(chunkKeyOfTileKey))];
+    const deltaChunkKeys = [...new Set([
+        treeChunkKey, geologyChunkKey, waterChunkKey, townHallChunkKey, farmChunkKey,
+        biomeChunkKey, specialChunkKey, ...roadChunkKeys,
+    ].filter(Boolean))];
+    const storedDeltasA = await readStoredChunkDeltas(initialWorldId, deltaChunkKeys);
+    const treeRows = storedDeltasA[treeChunkKey]?.vegetation || [];
+    const geologyRows = storedDeltasA[geologyChunkKey]?.land || [];
+    const waterRows = storedDeltasA[waterChunkKey]?.water || [];
+    const townHallRows = storedDeltasA[townHallChunkKey]?.buildings || [];
+    const settlementRows = storedDeltasA[townHallChunkKey]?.settlements || [];
+    const farmRows = storedDeltasA[farmChunkKey]?.buildings || [];
+    const fieldRows = storedDeltasA[farmChunkKey]?.fields || [];
+    const biomePlaceRows = storedDeltasA[biomeChunkKey]?.places || [];
+    const biomeLandRows = storedDeltasA[biomeChunkKey]?.land || [];
+    const biomeAnimalRows = storedDeltasA[biomeChunkKey]?.animals || [];
+    const specialPlaceRows = storedDeltasA[specialChunkKey]?.places || [];
+    const roadDeltaProof = roadChunkKeys.map(key => ({ chunkKey: key, rows: Number(auditAfterSave.records.get(key)?.deltaRows?.roads || 0) }));
+    const deltaProofA = {
+        chunks: deltaChunkKeys,
+        vegetationRow: treeRows.find(row => row[0] === "tree" && row[1] === treeX && row[2] === treeY) || null,
+        geologyRow: geologyRows.find(row => row[0] === "geology" && row[1] === geologyX && row[2] === geologyY) || null,
+        waterRow: waterRows.find(row => row[0] === "water" && row[1] === Number(expected.waterKey.split(":")[0]) && row[2] === Number(expected.waterKey.split(":")[1])) || null,
+        townHallRow: townHallRows.find(row => row[0] === expected.townHallId) || null,
+        settlementRow: settlementRows.find(row => String(row[2]) === String(expected.seats.find(seat => seat.buildingId === expected.townHallId)?.buildingId || "")) || null,
+        farmRow: farmRows.find(row => row[0] === expected.farmId) || null,
+        fieldRow: fieldRows.find(row => row[0] === expected.farmId) || null,
+        biomePlaceRow: biomePlaceRows.find(row => row[0] === "atlas-region" && row[3] === "biome-10") || null,
+        biomeLandRow: biomeLandRows.find(row => row[0] === "biome-region" && row[3] === "biome-10") || null,
+        biomeAnimalRow: biomeAnimalRows.find(row => row[0] === "biome-fauna" && row[3] === "biome-10" && row[4] === "giant-elk") || null,
+        specialBiomeRow: specialPlaceRows.find(row => row[0] === "biome" && row[1] === specialBiome.x && row[2] === specialBiome.y) || null,
+        roadDeltaProof,
+    };
+    check(Boolean(deltaProofA.vegetationRow) && (Number(deltaProofA.vegetationRow[3]) + Number(deltaProofA.vegetationRow[4])) > 0,
+        `stored tree chunk must carry felled/planted vegetation rows: ${JSON.stringify(deltaProofA.vegetationRow)}`);
+    check(Boolean(deltaProofA.geologyRow) && deltaProofA.geologyRow[7] === 1 && Number(deltaProofA.geologyRow[6]) >= Number(expected.geologyReserve),
+        `stored geology chunk must carry the exhausted deposit state: ${JSON.stringify(deltaProofA.geologyRow)}`);
+    check(Boolean(deltaProofA.waterRow) && String(deltaProofA.waterRow[5] || "").includes("irrigation"),
+        `stored water chunk must carry the irrigation work: ${JSON.stringify(deltaProofA.waterRow)}`);
+    check(Boolean(deltaProofA.townHallRow) && deltaProofA.townHallRow[1] === 73, `stored settlement chunk must carry the Town Hall building row: ${JSON.stringify(deltaProofA.townHallRow)}`);
+    check(Boolean(deltaProofA.settlementRow), `stored settlement chunk must carry the founded seat row: ${JSON.stringify(deltaProofA.settlementRow)}`);
+    check(Boolean(deltaProofA.farmRow) && deltaProofA.farmRow[1] === 2 && (Number(deltaProofA.farmRow[4]) === 0 || Number(deltaProofA.farmRow[4]) >= 3),
+        `stored farm chunk must carry the completed farm building row: ${JSON.stringify(deltaProofA.farmRow)}`);
+    check(Boolean(deltaProofA.fieldRow) && deltaProofA.fieldRow[0] === expected.farmId && String(deltaProofA.fieldRow[4] || "").length > 0,
+        `stored farm chunk must carry the field state row: ${JSON.stringify(deltaProofA.fieldRow)}`);
+    check(Boolean(deltaProofA.biomePlaceRow) && deltaProofA.biomePlaceRow[4] >= 2,
+        `stored biome chunk must carry the discovered atlas region: ${JSON.stringify(deltaProofA.biomePlaceRow)}`);
+    check(Boolean(deltaProofA.biomeLandRow) && deltaProofA.biomeLandRow[4] >= 2,
+        `stored biome chunk must carry the surveyed land state: ${JSON.stringify(deltaProofA.biomeLandRow)}`);
+    check(Boolean(deltaProofA.biomeAnimalRow) && Number(deltaProofA.biomeAnimalRow[5]) >= 1 && deltaProofA.biomeAnimalRow[6] === 1,
+        `stored biome chunk must carry the settled giant-elk population: ${JSON.stringify(deltaProofA.biomeAnimalRow)}`);
+    check(Boolean(deltaProofA.specialBiomeRow) && deltaProofA.specialBiomeRow[3] === specialBiome.family && deltaProofA.specialBiomeRow[4] === 1,
+        `stored special biome chunk must carry the discovered place row: ${JSON.stringify(deltaProofA.specialBiomeRow)}`);
+    check(roadChunkKeys.length >= 1 && roadDeltaProof.every(entry => entry.rows >= 1),
+        `stored road chunks must carry road delta rows: ${JSON.stringify(roadDeltaProof)}`);
     const savePersistResult = await persistFlush();
     await screenshot("06-before-reload.png");
 
@@ -1564,7 +2306,8 @@ try {
         saved: { indexHash: preSaveSnapshot.indexHash, revision: preSaveSnapshot.revision, counts: preSaveSnapshot.counts, waitedMs: saved.waitedMs, meta: saved.quick?.meta, persist: savePersistResult?.persist },
         storeBefore: summarizeAudit(auditBeforeSave), storeAfterSave: summarizeAudit(auditAfterSave), storeAfterReload: summarizeAudit(auditReloadA),
         recordDigestSame: recordDigestSameA, continueLabel: continueA.label, restore: restoreA.report, restoreWaitedMs: restoreA.waitedMs,
-        fingerprint: { tick: fpA.tick, frontierChunks: fpA.frontierChunks, seats: fpA.seats, roads: fpA.roads, treeTiles: fpA.treeTiles, geologyTiles: fpA.geologyTiles, waterTiles: fpA.waterTiles },
+        deltaProof: deltaProofA,
+        fingerprint: { tick: fpA.tick, frontierChunks: fpA.frontierChunks, seats: fpA.seats, roads: fpA.roads, treeTiles: fpA.treeTiles, geologyTiles: fpA.geologyTiles, waterTiles: fpA.waterTiles, fields: fpA.fields, biome: fpA.biome, specialBiomes: fpA.specialBiomes },
     };
     phase("flow (a) save + immediate reload", flowAStarted, {
         chunks: auditAfterSave.count, restored: restoreA.report?.restored ?? null, digestSame: recordDigestSameA,
@@ -2168,6 +2911,445 @@ try {
         corruptKey, legacyKey, missingKeys, restoredAfterFault: restoreFault.report?.restored ?? null,
         restoredAfterRepair: repairHydrate?.restored ?? null, finalClean: auditFinal.clean,
     });
+
+    // ── 9b. Flow (g): simulated crash mid-save (no clean unload) ────
+    const flowGStarted = Date.now();
+    const failuresBeforeG = failures.length;
+    await pauseRealm();
+    await clearEvents();
+    // Confirm a clean baseline through the visible Save button.
+    const crashBaselineHeader = await createSnapshotHeader();
+    await page.locator("#save-btn").click();
+    await page.waitForFunction(() => /LAST SAVED/.test(document.querySelector("#save-status")?.textContent || ""), null, { timeout: 8000 }).catch(() => {});
+    const crashBaselineSaved = await waitPersistedFor({ worldId: initialWorldId, indexHash: crashBaselineHeader.indexHash, timeout: 30000 });
+    check(!crashBaselineSaved.timedOut, `flow (g): baseline save before the crash must commit: ${JSON.stringify(crashBaselineSaved.quick?.meta)}`);
+    await persistFlush();
+    const crashBaselineAudit = await auditStore(initialWorldId, "before-crash-baseline");
+    check(crashBaselineAudit.clean, `flow (g): baseline store must be clean before the crash: ${crashBaselineAudit.issues.join("; ")}`);
+    const crashBaselineFingerprint = await readFingerprint();
+    const crashBaselineLocal = await readLocalSave({ roads: Object.keys(expected.roads), treeKey: expected.treeKey, geologyKey: expected.geologyKey, waterKey: expected.waterKey });
+    const crashBaselineKeys = [...crashBaselineAudit.records.keys()];
+    verifyPlayerChanges("flow (g) pre-crash baseline", crashBaselineFingerprint, { allowTreeGrowth: true });
+
+    // Make one more visible player change and do not save it. The tab will
+    // crash while the next chunk write is only staged (phase 1 durable).
+    await resumeRealm();
+    await setSpeed4();
+    await clearEvents();
+    await focusMap();
+    await page.keyboard.press("Home");
+    await waitMapIdle();
+    await waitZoomSettled();
+    await waitStreamingSettled(60000);
+    await clearEvents();
+    const crashTargets = await findMultiChunkRoadTargets();
+    check(crashTargets.length >= 1, "flow (g): need one visible explored road tile for the unconfirmed crash change");
+    const crashRoad = crashTargets.length ? (await placeDirtRoads([crashTargets[0]]))[0] : null;
+    check(Boolean(crashRoad), "flow (g): the unconfirmed road change must be placed through the visible road tool");
+    await pauseRealm();
+    const crashChangedFingerprint = await readFingerprint();
+    say("flow (g) baseline saved", JSON.stringify({ revision: crashBaselineAudit.metaRevision, count: crashBaselineAudit.count, crashRoad }));
+    const crashInjection = await page.evaluate(async ({ dbName, worldId }) => {
+        const [{ createSaveSnapshot }, envelope] = await Promise.all([
+            import("./js/core/save-runtime.js"), import("./js/world/world-envelope.js"),
+        ]);
+        const snapshot = createSaveSnapshot();
+        const built = envelope.buildWorldChunkRecords(snapshot, { savedAt: Date.now() });
+        const db = await new Promise((resolveDb, reject) => {
+            const request = indexedDB.open(dbName, 1);
+            request.onsuccess = () => resolveDb(request.result);
+            request.onerror = () => reject(request.error || new Error("IndexedDB open failed"));
+        });
+        const readOne = (storeName, key) => new Promise(resolveRead => {
+            const tx = db.transaction([storeName], "readonly");
+            const request = tx.objectStore(storeName).get(key);
+            request.onsuccess = () => resolveRead(request.result || null);
+            request.onerror = () => resolveRead(null);
+        });
+        const meta = await readOne("meta", worldId);
+        if (!meta) { db.close(); return { ok: false, reason: "no meta" }; }
+        const revision = Math.max(Number(meta.revision) || 0, 0) + 1;
+        const savedAt = Date.now();
+        const staged = [];
+        for (const record of built.records) {
+            if (staged.length >= 4) break;
+            if (!Object.values(record.deltas || {}).some(rows => Array.isArray(rows) && rows.length > 0)) continue;
+            const prior = await readOne("chunks", worldId + "|" + record.key);
+            if (prior && prior.checksum === record.checksum && prior.deltaHash === record.deltaHash) continue;
+            staged.push({ ...record, savedAt, revision });
+        }
+        if (!staged.length) {
+            for (const record of built.records.slice(0, 2)) staged.push({ ...record, savedAt, revision });
+        }
+        const commitToken = "c" + revision + "-crash-" + savedAt.toString(36);
+        const journal = {
+            worldId, commitToken, revision,
+            keys: staged.map(record => record.key), startedAt: savedAt, state: "staged",
+        };
+        await new Promise((resolveTx, rejectTx) => {
+            const tx = db.transaction(["journal", "staging"], "readwrite");
+            tx.objectStore("journal").put(journal, worldId);
+            for (const record of staged) tx.objectStore("staging").put(record, `${worldId}|${revision}|${record.key}`);
+            tx.oncomplete = () => resolveTx();
+            tx.onerror = () => rejectTx(tx.error || new Error("crash fixture transaction failed"));
+            tx.onabort = () => rejectTx(tx.error || new Error("crash fixture transaction aborted"));
+        });
+        db.close();
+        return {
+            ok: true, revision, commitToken, savedAt,
+            journalKeys: journal.keys, stagedKeys: staged.map(record => `${worldId}|${revision}|${record.key}`),
+            metaRevision: meta.revision, metaIndexHash: meta.indexHash, metaCount: meta.count,
+        };
+    }, { dbName: CHUNK_DB, worldId: initialWorldId });
+    check(crashInjection?.ok === true && crashInjection.journalKeys.length >= 1, `flow (g): crash-mid-save staging fixture must be written: ${JSON.stringify(crashInjection)}`);
+    const crashBeforeCrashQuick = await quickMeta(initialWorldId);
+    check(crashBeforeCrashQuick.journal === 1 && crashBeforeCrashQuick.staging >= 1,
+        `flow (g): journal and staging rows must be durable before the renderer crashes: ${JSON.stringify({ journal: crashBeforeCrashQuick.journal, staging: crashBeforeCrashQuick.staging })}`);
+    check(Number(crashBeforeCrashQuick.meta?.revision) === Number(crashBaselineAudit.metaRevision),
+        `flow (g): uncommitted staged write must not advance the committed meta revision (${crashBeforeCrashQuick.meta?.revision} vs ${crashBaselineAudit.metaRevision})`);
+
+    say("flow (g) staged before crash", JSON.stringify({ revision: crashInjection?.revision, keys: crashInjection?.journalKeys || [], journal: crashBeforeCrashQuick.journal, staging: crashBeforeCrashQuick.staging }));
+    // Crash the renderer without unload/pagehide: no clean save can run.
+    const crashCdp = await context.newCDPSession(page);
+    // Page.crash intentionally never resolves once the renderer dies; fire it
+    // without awaiting so the crash is abrupt and no unload handler can run.
+    void crashCdp.send("Page.crash").catch(() => {});
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    try {
+        await Promise.race([
+            context.close(),
+            new Promise(resolve => setTimeout(resolve, 10000)),
+        ]);
+    } catch { /* renderer already crashed */ }
+    context = null; page = null;
+    await launchPersistent();
+    await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded", timeout: 90000 });
+    await page.locator("#start-screen").waitFor({ state: "visible", timeout: 60000 });
+    const crashAfterReopenQuick = await quickMeta(initialWorldId);
+    const crashAfterReopenLocal = await readLocalSave({ roads: Object.keys(expected.roads), treeKey: expected.treeKey, geologyKey: expected.geologyKey, waterKey: expected.waterKey });
+    say("flow (g) reopened after crash", JSON.stringify({ journal: crashAfterReopenQuick.journal, staging: crashAfterReopenQuick.staging, metaRevision: crashAfterReopenQuick.meta?.revision, localTick: crashAfterReopenLocal?.tick }));
+    const crashContinue = await continueRealm();
+    say("flow (g) continued", crashContinue.label);
+    const crashRestore = await waitRestoreReport(initialWorldId, 45000);
+    say("flow (g) restore", JSON.stringify(crashRestore.report));
+    await pauseRealm();
+    const crashFingerprint = await readFingerprint();
+    verifyPlayerChanges("flow (g) after crash mid-save restart", crashFingerprint, { allowTreeGrowth: true });
+    check(crashFingerprint.worldId === expected.worldId, "flow (g): crash restart must keep the same world identity");
+    const crashAuditAfterLoad = await auditStore(initialWorldId, "after-crash-load");
+    check(crashAuditAfterLoad.clean, `flow (g): chunk store must be clean after crash recovery: ${crashAuditAfterLoad.issues.join("; ")}`);
+    check(crashAuditAfterLoad.journal === 0 && crashAuditAfterLoad.staging === 0,
+        `flow (g): crashed journal and staging rows must be rolled back: ${JSON.stringify({ journal: crashAuditAfterLoad.journal, staging: crashAuditAfterLoad.staging })}`);
+    const missingBaselineKeys = crashBaselineKeys.filter(key => !crashAuditAfterLoad.records.has(key));
+    check(missingBaselineKeys.length === 0, `flow (g): no confirmed chunk may be lost beyond the baseline: ${missingBaselineKeys.join(",")}`);
+    check(crashAuditAfterLoad.count === crashBaselineAudit.count,
+        `flow (g): chunk count must not drop below the last confirmed baseline (${crashBaselineAudit.count} -> ${crashAuditAfterLoad.count})`);
+    const crashSameAsBaseline = Number(crashAuditAfterLoad.metaRevision) === Number(crashBaselineAudit.metaRevision)
+        && crashAuditAfterLoad.recordDigest === crashBaselineAudit.recordDigest
+        && crashAuditAfterLoad.indexHash === crashBaselineAudit.indexHash;
+    const crashNewerMatched = Number(crashAuditAfterLoad.metaRevision) > Number(crashBaselineAudit.metaRevision)
+        && crashRestore.report?.matchedCommit === true;
+    check(crashSameAsBaseline || crashNewerMatched,
+        `flow (g): crash restart must restore the last confirmed revision byte-stable or a newer matched commit: ${JSON.stringify({ baselineRev: crashBaselineAudit.metaRevision, recoveredRev: crashAuditAfterLoad.metaRevision, baselineDigest: crashBaselineAudit.recordDigest, recoveredDigest: crashAuditAfterLoad.recordDigest })}`);
+    if (crashRestore.report) {
+        check(crashRestore.report.ok === true && crashRestore.report.matchedCommit === true, `flow (g): crash restore must match the committed store: ${JSON.stringify(crashRestore.report)}`);
+        check(Number(crashRestore.report.missing) === 0 && Number(crashRestore.report.corrupt) === 0 && Number(crashRestore.report.stale) === 0 && Number(crashRestore.report.duplicates) === 0,
+            `flow (g): crash restore must be clean: ${JSON.stringify(crashRestore.report)}`);
+        check(Number(crashRestore.report.restored) === Number(crashAuditAfterLoad.count),
+            `flow (g): crash restore must validate every confirmed chunk (${crashRestore.report.restored}/${crashAuditAfterLoad.count})`);
+    } else failures.push("flow (g): no chunk restore report was produced after the crashed tab reopened");
+    const crashRoadSurvived = Boolean(crashRoad && crashFingerprint.roads?.[crashRoad.key] === "dirt");
+    // Repair/save through the visible Save button, then reload once more to
+    // prove the recovered realm is usable and durable after the crash.
+    await page.locator("#save-btn").click();
+    await page.waitForFunction(() => /LAST SAVED/.test(document.querySelector("#save-status")?.textContent || ""), null, { timeout: 8000 }).catch(() => {});
+    const crashRepairHeader = await createSnapshotHeader();
+    const crashRepairSaved = await waitPersistedFor({ worldId: initialWorldId, indexHash: crashRepairHeader.indexHash, timeout: 45000 });
+    check(!crashRepairSaved.timedOut, "flow (g): repair save after crash must commit to IndexedDB");
+    const crashRepairAudit = await auditStore(initialWorldId, "after-crash-repair-save");
+    check(crashRepairAudit.clean, `flow (g): repair save after crash must keep the store clean: ${crashRepairAudit.issues.join("; ")}`);
+    await page.reload({ waitUntil: "domcontentloaded", timeout: 90000 });
+    const crashReloadContinue = await continueRealm();
+    const crashReloadRestore = await waitRestoreReport(initialWorldId, 45000);
+    await pauseRealm();
+    const crashFinalFp = await readFingerprint();
+    verifyPlayerChanges("flow (g) final reload after crash repair", crashFinalFp, { allowTreeGrowth: true });
+    const crashFinalAudit = await auditStore(initialWorldId, "after-crash-final-reload");
+    check(crashFinalAudit.clean, `flow (g): final store after crash recovery must stay clean: ${crashFinalAudit.issues.join("; ")}`);
+    check(crashFinalAudit.recordDigest === crashRepairAudit.recordDigest, "flow (g): final reload after crash must keep the repaired records byte-stable");
+    if (crashReloadRestore.report) {
+        check(crashReloadRestore.report.matchedCommit === true && Number(crashReloadRestore.report.missing) === 0 && Number(crashReloadRestore.report.corrupt) === 0
+            && Number(crashReloadRestore.report.stale) === 0 && Number(crashReloadRestore.report.restored) === Number(crashRepairAudit.count),
+            `flow (g): final restore after crash repair must be clean: ${JSON.stringify(crashReloadRestore.report)}`);
+    } else failures.push("flow (g): no restore report after the final post-crash reload");
+    record.flows.crashMidSave = {
+        ok: failures.length === failuresBeforeG,
+        baseline: {
+            header: crashBaselineHeader, fingerprint: { tick: crashBaselineFingerprint.tick, frontierChunks: crashBaselineFingerprint.frontierChunks, biome: crashBaselineFingerprint.biome },
+            store: summarizeAudit(crashBaselineAudit), local: crashBaselineLocal, saved: crashBaselineSaved.waitedMs,
+        },
+        unconfirmedChange: { road: crashRoad, fingerprint: { tick: crashChangedFingerprint.tick } },
+        injection: crashInjection,
+        beforeCrash: { journal: crashBeforeCrashQuick.journal, staging: crashBeforeCrashQuick.staging, meta: crashBeforeCrashQuick.meta && { revision: crashBeforeCrashQuick.meta.revision, indexHash: crashBeforeCrashQuick.meta.indexHash, count: crashBeforeCrashQuick.meta.count } },
+        afterReopenBeforeContinue: { journal: crashAfterReopenQuick.journal, staging: crashAfterReopenQuick.staging, metaRevision: crashAfterReopenQuick.meta?.revision ?? null, localTick: crashAfterReopenLocal?.tick ?? null, localIndexHash: crashAfterReopenLocal?.indexHash ?? null },
+        continueLabel: crashContinue.label, restore: crashRestore.report, restoreWaitedMs: crashRestore.waitedMs,
+        storeAfterLoad: summarizeAudit(crashAuditAfterLoad),
+        sameAsBaseline: crashSameAsBaseline, newerMatchedCommit: crashNewerMatched,
+        missingBaselineKeys, crashRoadSurvived,
+        fingerprintAfterLoad: { tick: crashFingerprint.tick, frontierChunks: crashFingerprint.frontierChunks, seats: crashFingerprint.seats, roads: crashFingerprint.roads, fields: crashFingerprint.fields, biome: crashFingerprint.biome, specialBiomes: crashFingerprint.specialBiomes },
+        repair: { saved: crashRepairSaved.waitedMs, store: summarizeAudit(crashRepairAudit), header: crashRepairHeader },
+        finalReload: { continueLabel: crashReloadContinue.label, restore: crashReloadRestore.report, store: summarizeAudit(crashFinalAudit), fingerprint: { tick: crashFinalFp.tick, frontierChunks: crashFinalFp.frontierChunks, biome: crashFinalFp.biome } },
+    };
+    phase("flow (g) crash mid-save + restart + repair", flowGStarted, {
+        baselineRevision: crashBaselineAudit.metaRevision, recoveredRevision: crashAuditAfterLoad.metaRevision,
+        stagedKeys: crashInjection?.journalKeys?.length ?? null, clean: crashAuditAfterLoad.clean, restored: crashRestore.report?.restored ?? null,
+        crashRoadSurvived, finalClean: crashFinalAudit.clean,
+    });
+
+    // ── 9c. Flow (h): legacy finite-world save migrates without regenerating old land ──
+    const flowHStarted = Date.now();
+    const failuresBeforeH = failures.length;
+    const mainContext = context;
+    const mainPage = page;
+    await pauseRealm();
+    await clearEvents();
+    const legacyReference = await legacyStateSummary();
+    const legacyBeforeTerrain = await readTerrainFingerprint();
+    const legacySource = await page.evaluate(async () => (await import("./js/core/save-runtime.js")).createSaveSnapshot());
+    const legacyFixture = JSON.parse(JSON.stringify(legacySource));
+    delete legacyFixture.world;
+    delete legacyFixture.frontier;
+    legacyFixture.saveSchemaVersion = 16;
+    legacyFixture.gameSpeed = 1;
+    const legacyProfileId = "legacy-finite-proof";
+    const legacyEnvelope = { version: 2, savedAt: new Date().toISOString(), profileId: legacyProfileId, snapshot: legacyFixture };
+    const legacyDir = await mkdtemp(join(tmpdir(), "kac-chunk-proof-legacy-"));
+
+    context = await chromium.launchPersistentContext(legacyDir, contextOptions);
+    page = context.pages()[0] || await context.newPage();
+    attachPageListeners(page);
+    await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded", timeout: 90000 });
+    await page.locator("#start-screen").waitFor({ state: "visible", timeout: 60000 });
+    await page.evaluate(({ profileId, envelope }) => {
+        localStorage.clear();
+        localStorage.setItem("kings-and-cards:profiles:v1", JSON.stringify([{
+            id: profileId, displayName: "Legacy Keeper", createdAt: new Date().toISOString(), kind: "local",
+        }]));
+        localStorage.setItem("kings-and-cards:active-profile:v1", profileId);
+        localStorage.setItem("kings-and-cards:save:v2:" + profileId, JSON.stringify(envelope));
+    }, { profileId: legacyProfileId, envelope: legacyEnvelope });
+    await page.reload({ waitUntil: "domcontentloaded", timeout: 90000 });
+    await page.locator("#start-screen").waitFor({ state: "visible", timeout: 60000 });
+    await page.waitForFunction(() => {
+        const button = document.querySelector("#continue-game-btn");
+        return button && !button.disabled;
+    }, null, { timeout: 15000 });
+    const legacyContinueLabel = (await page.locator("#continue-game-btn").innerText()).trim();
+    await page.locator("#continue-game-btn").click();
+    await page.locator("#start-screen").waitFor({ state: "hidden", timeout: 60000 });
+    await waitStarted();
+    await pauseRealm();
+    const legacyLoaded = await legacyStateSummary();
+    const legacyAfterTerrain = await readTerrainFingerprint();
+    const legacyWorldId = legacyLoaded.world?.worldId || null;
+    const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const refUnitTypes = (legacyReference.units || []).map(unit => [unit.id, unit.type]);
+    const loadedUnitTypes = (legacyLoaded.units || []).map(unit => [unit.id, unit.type]);
+    let maxUnitDrift = 0;
+    for (const unit of legacyReference.units || []) {
+        const other = (legacyLoaded.units || []).find(entry => entry.id === unit.id);
+        if (other) maxUnitDrift = Math.max(maxUnitDrift, Math.hypot(other.x - unit.x, other.y - unit.y));
+    }
+    check(legacyLoaded.savedSchema === 18, `flow (h): migrated save must be schema 18, got ${legacyLoaded.savedSchema}`);
+    check(Boolean(legacyLoaded.world) && legacyLoaded.world.mode === "legacy" && legacyLoaded.world.generatorVersion === 1,
+        `flow (h): finite save must migrate to a legacy envelope (gen 1): ${JSON.stringify(legacyLoaded.world)}`);
+    check(sameJson(legacyLoaded.world?.legacyBounds, { w: 176, h: 176 }), `flow (h): legacy bounds must be the original 176x176 region: ${JSON.stringify(legacyLoaded.world?.legacyBounds)}`);
+    check(legacyLoaded.world?.terrainVersion === legacyReference.terrainVersion && legacyLoaded.terrainVersion === legacyReference.terrainVersion,
+        `flow (h): saved terrain version must be kept (${legacyLoaded.terrainVersion} vs ${legacyReference.terrainVersion})`);
+    check(legacyLoaded.worldW === 176 && legacyLoaded.worldH === 176, `flow (h): finite world dimensions must stay 176x176 (${legacyLoaded.worldW}x${legacyLoaded.worldH})`);
+    check(legacyLoaded.worldSeed === legacyReference.worldSeed && sameJson(legacyLoaded.worldOptions, legacyReference.worldOptions),
+        "flow (h): world seed/options changed during migration");
+    check(sameJson(legacyLoaded.camera, legacyReference.camera) && Math.abs(Number(legacyLoaded.zoom) - Number(legacyReference.zoom)) < 1e-9,
+        `flow (h): camera/zoom changed during migration: ${JSON.stringify({ before: { camera: legacyReference.camera, zoom: legacyReference.zoom }, after: { camera: legacyLoaded.camera, zoom: legacyLoaded.zoom } })}`);
+    check(legacyLoaded.exploredHash === legacyReference.exploredHash, "flow (h): existing exploration changed during migration");
+    check(legacyLoaded.roadsHash === legacyReference.roadsHash && sameJson(legacyLoaded.roadTiles, legacyReference.roadTiles),
+        `flow (h): roads changed during migration (${legacyLoaded.roadTiles.length} vs ${legacyReference.roadTiles.length})`);
+    check(legacyLoaded.routesHash === legacyReference.routesHash, "flow (h): trade routes changed during migration");
+    check(sameJson(legacyLoaded.resources, legacyReference.resources),
+        `flow (h): resources changed during migration: ${JSON.stringify({ before: legacyReference.resources, after: legacyLoaded.resources })}`);
+    check(legacyLoaded.craftedHash === legacyReference.craftedHash && sameJson(legacyLoaded.craftedItems, legacyReference.craftedItems),
+        "flow (h): inventory/crafted items changed during migration");
+    check(legacyLoaded.inventoryHash === legacyReference.inventoryHash, "flow (h): entity inventories changed during migration");
+    check(legacyLoaded.settlementsHash === legacyReference.settlementsHash, "flow (h): settlement seats changed during migration");
+    check(sameJson(legacyLoaded.buildings, legacyReference.buildings),
+        `flow (h): buildings changed during migration (${legacyLoaded.buildings.length} vs ${legacyReference.buildings.length})`);
+    check(sameJson(loadedUnitTypes, refUnitTypes), `flow (h): units changed during migration (${legacyLoaded.units.length} vs ${legacyReference.units.length})`);
+    check(maxUnitDrift <= 1.5, `flow (h): units moved during migration (max drift ${maxUnitDrift})`);
+    check(legacyAfterTerrain.hash === legacyBeforeTerrain.hash && legacyAfterTerrain.version === legacyBeforeTerrain.version,
+        `flow (h): old land was regenerated during migration (${legacyBeforeTerrain.hash} -> ${legacyAfterTerrain.hash})`);
+
+    // Save the migrated realm and verify its chunk store carries all edited domains.
+    const legacyHeader1 = await createSnapshotHeader();
+    await page.locator("#save-btn").click();
+    await page.waitForFunction(() => /LAST SAVED/.test(document.querySelector("#save-status")?.textContent || ""), null, { timeout: 8000 }).catch(() => {});
+    const legacySaveWait1 = await waitPersistedFor({ worldId: legacyWorldId, indexHash: legacyHeader1.indexHash, timeout: 45000 });
+    check(!legacySaveWait1.timedOut, `flow (h): migrated realm save must commit: ${JSON.stringify(legacySaveWait1.quick?.meta)}`);
+    const legacyAudit1 = await auditStore(legacyWorldId, "after-legacy-migration-save");
+    check(legacyAudit1.clean, `flow (h): migrated chunk store must be clean: ${legacyAudit1.issues.join("; ")}`);
+    check(legacyAudit1.count === legacyHeader1.chunkKeys.length, `flow (h): migrated store must match the derived chunk index (${legacyAudit1.count} vs ${legacyHeader1.chunkKeys.length})`);
+    const legacyDomains = legacyAudit1.deltaDomainTotals || {};
+    for (const domain of ["buildings", "roads", "fields", "vegetation", "water", "land", "settlements", "animals", "places"]) {
+        check(Number(legacyDomains[domain] || 0) > 0, `flow (h): migrated chunk deltas must include ${domain} rows: ${JSON.stringify(legacyDomains)}`);
+    }
+
+    // Travel beyond the old 176x176 region: new land opens, old land stays byte-identical.
+    await resumeRealm();
+    await setSpeed4();
+    await clearEvents();
+    await focusMap();
+    await page.keyboard.press("Home");
+    await waitMapIdle();
+    await waitZoomSettled();
+    await waitStreamingSettled(60000);
+    await focusMap();
+    await page.keyboard.press("1");
+    await waitZoomSettled();
+    await waitMapIdle();
+    await waitStreamingSettled(60000);
+    await pressKeys("d", 30, 55);
+    await waitMapIdle();
+    const legacyFrontierSettle = await waitStreamingSettled(75000);
+    check(legacyFrontierSettle.settled, `flow (h): new land beyond the legacy region must settle streaming: ${JSON.stringify({ queue: legacyFrontierSettle.queue, inFlight: legacyFrontierSettle.inFlight })}`);
+    await pauseRealm();
+    const legacyAfterExplore = await legacyStateSummary();
+    const legacyAfterExploreTerrain = await readTerrainFingerprint();
+    check(legacyAfterExplore.world?.mode === "legacy" && legacyAfterExplore.world?.generatorVersion === 1 && legacyAfterExplore.world?.worldId === legacyWorldId,
+        `flow (h): legacy envelope identity must stay stable after exploring outside the old region: ${JSON.stringify(legacyAfterExplore.world)}`);
+    check(Number(legacyAfterExplore.world?.discoveredOuterChunks) > 0,
+        `flow (h): exploring outside the old region must create discovered frontier chunks: ${JSON.stringify(legacyAfterExplore.world)}`);
+    check(Number(legacyAfterExplore.world?.chunkCount) > Number(legacyLoaded.world?.chunkCount),
+        `flow (h): chunk index must grow outside the old region (${legacyLoaded.world?.chunkCount} -> ${legacyAfterExplore.world?.chunkCount})`);
+    check(legacyAfterExploreTerrain.hash === legacyBeforeTerrain.hash,
+        `flow (h): old terrain must not be regenerated by exploring new land (${legacyBeforeTerrain.hash} -> ${legacyAfterExploreTerrain.hash})`);
+    check(legacyAfterExplore.worldW === 176 && legacyAfterExplore.worldH === 176, "flow (h): legacy dimensions must stay 176x176 after frontier discovery");
+
+    const legacyHeader2 = await createSnapshotHeader();
+    await page.locator("#save-btn").click();
+    await page.waitForFunction(() => /LAST SAVED/.test(document.querySelector("#save-status")?.textContent || ""), null, { timeout: 8000 }).catch(() => {});
+    const legacySaveWait2 = await waitPersistedFor({ worldId: legacyWorldId, indexHash: legacyHeader2.indexHash, timeout: 45000 });
+    check(!legacySaveWait2.timedOut, `flow (h): save after new-land discovery must commit: ${JSON.stringify(legacySaveWait2.quick?.meta)}`);
+    const legacyAudit2 = await auditStore(legacyWorldId, "after-legacy-frontier-save");
+    check(legacyAudit2.clean, `flow (h): store after new-land save must be clean: ${legacyAudit2.issues.join("; ")}`);
+    check(legacyAudit2.count === legacyHeader2.chunkKeys.length && legacyAudit2.count > legacyAudit1.count,
+        `flow (h): chunk count must grow with the new land and match the index (${legacyAudit1.count} -> ${legacyAudit2.count} vs ${legacyHeader2.chunkKeys.length})`);
+    const outerChunkKeys = (legacyAfterExplore.world?.chunkKeys || []).filter(key => Number(key.split(",")[0]) >= 6);
+    check(outerChunkKeys.length > 0 && outerChunkKeys.some(key => legacyAudit2.records.has(key)),
+        `flow (h): chunk store must contain the newly discovered outer chunks: ${JSON.stringify(outerChunkKeys.slice(0, 8))}`);
+
+    await page.reload({ waitUntil: "domcontentloaded", timeout: 90000 });
+    const legacyReloadContinue = await continueRealm();
+    const legacyRestore = await waitRestoreReport(legacyWorldId, 45000);
+    await pauseRealm();
+    const legacyReloaded = await legacyStateSummary();
+    const legacyReloadTerrain = await readTerrainFingerprint();
+    const legacyAuditReload = await auditStore(legacyWorldId, "after-legacy-frontier-reload");
+    check(legacyReloaded.savedSchema === 18 && legacyReloaded.world?.mode === "legacy" && legacyReloaded.world?.generatorVersion === 1
+        && legacyReloaded.world?.worldId === legacyWorldId && sameJson(legacyReloaded.world?.legacyBounds, { w: 176, h: 176 }),
+        `flow (h): legacy envelope must survive reload after new-land save: ${JSON.stringify(legacyReloaded.world)}`);
+    const reloadedKeys = new Set(legacyReloaded.world?.chunkKeys || []);
+    const lostChunkKeys = (legacyAfterExplore.world?.chunkKeys || []).filter(key => !reloadedKeys.has(key));
+    check(lostChunkKeys.length === 0, `flow (h): new-land chunk identities must persist through reload: ${lostChunkKeys.join(",")}`);
+    check(Number(legacyReloaded.world?.discoveredOuterChunks) >= Number(legacyAfterExplore.world?.discoveredOuterChunks),
+        `flow (h): discovered outer chunks dropped after reload (${legacyAfterExplore.world?.discoveredOuterChunks} -> ${legacyReloaded.world?.discoveredOuterChunks})`);
+    check(legacyReloadTerrain.hash === legacyBeforeTerrain.hash,
+        `flow (h): old terrain must remain unchanged after reloading new land (${legacyBeforeTerrain.hash} -> ${legacyReloadTerrain.hash})`);
+    check(sameJson(legacyReloaded.buildings, legacyReference.buildings), "flow (h): original buildings must survive the new-land save and reload");
+    check(legacyReloaded.roadsHash === legacyAfterExplore.roadsHash && legacyReloaded.routesHash === legacyAfterExplore.routesHash,
+        "flow (h): roads and trade routes must survive the new-land save and reload");
+    check(legacyReloaded.craftedHash === legacyAfterExplore.craftedHash && legacyReloaded.inventoryHash === legacyAfterExplore.inventoryHash,
+        "flow (h): inventory must survive the new-land save and reload");
+    check(legacyAuditReload.clean, `flow (h): store must stay clean after legacy reload: ${legacyAuditReload.issues.join("; ")}`);
+    check(legacyAuditReload.recordDigest === legacyAudit2.recordDigest && legacyAuditReload.count === legacyAudit2.count,
+        "flow (h): stored chunk records must stay byte-stable after legacy reload");
+    if (legacyRestore.report) {
+        check(legacyRestore.report.ok === true && legacyRestore.report.matchedCommit === true
+            && Number(legacyRestore.report.missing) === 0 && Number(legacyRestore.report.corrupt) === 0
+            && Number(legacyRestore.report.stale) === 0 && Number(legacyRestore.report.restored) === Number(legacyAudit2.count),
+            `flow (h): legacy reload restore must validate every chunk: ${JSON.stringify(legacyRestore.report)}`);
+    } else failures.push("flow (h): no restore report was produced after the legacy reload");
+    record.flows.legacyMigration = {
+        ok: failures.length === failuresBeforeH,
+        fixture: {
+            sourceSchemaVersion: 16, sourceTerrainVersion: legacyReference.terrainVersion,
+            sourceWorldHadEnvelope: Boolean(legacySource.world), sourceWorldMode: legacySource.world?.mode || null,
+            sourceChunkCount: legacySource.world?.chunkIndex?.length ?? null,
+            removedFields: ["world", "frontier"], gameSpeedNormalizedForPause: 1,
+            reference: {
+                worldSeed: legacyReference.worldSeed, worldOptions: legacyReference.worldOptions,
+                terrainVersion: legacyReference.terrainVersion, camera: legacyReference.camera, zoom: legacyReference.zoom,
+                buildingCount: legacyReference.buildings.length, unitCount: legacyReference.units.length,
+                roadCount: legacyReference.roadTiles.length, resources: legacyReference.resources,
+                craftedItems: legacyReference.craftedItems, routes: legacyReference.routes,
+                exploredHash: legacyReference.exploredHash, roadsHash: legacyReference.roadsHash,
+                routesHash: legacyReference.routesHash, settlementsHash: legacyReference.settlementsHash,
+            },
+            terrainBefore: legacyBeforeTerrain,
+        },
+        continueLabel: legacyContinueLabel,
+        loaded: {
+            tickDelta: legacyLoaded.tick - legacyReference.tick, savedSchema: legacyLoaded.savedSchema,
+            world: legacyLoaded.world ? { ...legacyLoaded.world, chunkKeys: legacyLoaded.world.chunkKeys.length } : null,
+            worldW: legacyLoaded.worldW, worldH: legacyLoaded.worldH,
+            camera: legacyLoaded.camera, zoom: legacyLoaded.zoom,
+            buildingCount: legacyLoaded.buildings.length, unitCount: legacyLoaded.units.length,
+            maxUnitDrift, resources: legacyLoaded.resources, craftedItems: legacyLoaded.craftedItems,
+            roadCount: legacyLoaded.roadTiles.length, routes: legacyLoaded.routes,
+            exploredHash: legacyLoaded.exploredHash, roadsHash: legacyLoaded.roadsHash,
+            routesHash: legacyLoaded.routesHash, craftsHash: legacyLoaded.craftedHash, inventoryHash: legacyLoaded.inventoryHash,
+            settlementsHash: legacyLoaded.settlementsHash, terrainAfter: legacyAfterTerrain,
+            preserved: {
+                worldSeed: legacyLoaded.worldSeed === legacyReference.worldSeed,
+                worldOptions: sameJson(legacyLoaded.worldOptions, legacyReference.worldOptions),
+                cameraZoom: sameJson(legacyLoaded.camera, legacyReference.camera) && Math.abs(Number(legacyLoaded.zoom) - Number(legacyReference.zoom)) < 1e-9,
+                explored: legacyLoaded.exploredHash === legacyReference.exploredHash,
+                buildings: sameJson(legacyLoaded.buildings, legacyReference.buildings),
+                units: sameJson(loadedUnitTypes, refUnitTypes),
+                resources: sameJson(legacyLoaded.resources, legacyReference.resources),
+                inventory: legacyLoaded.craftedHash === legacyReference.craftedHash && legacyLoaded.inventoryHash === legacyReference.inventoryHash,
+                roads: legacyLoaded.roadsHash === legacyReference.roadsHash,
+                tradeRoutes: legacyLoaded.routesHash === legacyReference.routesHash,
+                terrain: legacyAfterTerrain.hash === legacyBeforeTerrain.hash,
+            },
+        },
+        migrationSave: { waitedMs: legacySaveWait1.waitedMs, header: legacyHeader1, store: summarizeAudit(legacyAudit1), deltaDomainTotals: legacyDomains },
+        frontierExploration: {
+            settled: legacyFrontierSettle.settled, settleMs: legacyFrontierSettle.settleMs,
+            center: legacyFrontierSettle.center, frontierChunks: legacyFrontierSettle.frontierChunks,
+            world: legacyAfterExplore.world ? { ...legacyAfterExplore.world, chunkKeys: legacyAfterExplore.world.chunkKeys.length } : null,
+            outerChunkKeys: outerChunkKeys.slice(0, 16), terrainAfter: legacyAfterExploreTerrain,
+            terrainUnchanged: legacyAfterExploreTerrain.hash === legacyBeforeTerrain.hash,
+            save: { waitedMs: legacySaveWait2.waitedMs, header: legacyHeader2, store: summarizeAudit(legacyAudit2) },
+        },
+        reload: {
+            continueLabel: legacyReloadContinue.label, restore: legacyRestore.report, restoreWaitedMs: legacyRestore.waitedMs,
+            world: legacyReloaded.world ? { ...legacyReloaded.world, chunkKeys: legacyReloaded.world.chunkKeys.length } : null,
+            terrainAfter: legacyReloadTerrain, terrainUnchanged: legacyReloadTerrain.hash === legacyBeforeTerrain.hash,
+            buildingCount: legacyReloaded.buildings.length, unitCount: legacyReloaded.units.length,
+            store: summarizeAudit(legacyAuditReload), recordDigestSame: legacyAuditReload.recordDigest === legacyAudit2.recordDigest,
+            lostChunkKeys,
+        },
+    };
+    phase("flow (h) legacy finite-world migration + new land", flowHStarted, {
+        legacyWorldId, sourceTerrainVersion: legacyReference.terrainVersion,
+        loadedChunks: legacyAudit1.count, reloadedChunks: legacyAuditReload.count,
+        outerChunks: outerChunkKeys.length, terrainUnchanged: legacyReloadTerrain.hash === legacyBeforeTerrain.hash,
+        storeClean: legacyAuditReload.clean,
+    });
+
+    try { await context.close(); } catch { /* legacy profile closed */ }
+    await rm(legacyDir, { recursive: true, force: true }).catch(() => {});
+    context = mainContext;
+    page = mainPage;
 
     // ── 10. Final state and host unchanged check ───────────────────
     const finalState = await readFingerprint();

@@ -52,7 +52,7 @@ function changeSnapshot() {
         { id: "b1", type: 1, x: 10, y: 12, dead: false },
         { id: "b2", type: 60, x: -33, y: -40, dead: false },
         { id: "b3", type: 2, x: 70, y: 70, dead: false, construction: { stage: 2 } },
-        { id: "f1", type: 2, x: 75, y: 72, dead: false, field: { crop: "wheat" } },
+        { id: "f1", type: 2, x: 75, y: 72, dead: false, field: { crop: "wheat", stage: "growing", growth: 42.5, fertility: 63, harvests: 1 } },
         { id: "r1", type: 50, x: 35, y: 36, dead: false },
         { id: "b4", type: 1, x: 1, y: 1, dead: true },
     ];
@@ -83,7 +83,7 @@ function changeSnapshot() {
     snapshot.geology = {
         tiles: {
             "15:20": { works: { kind: "mine", level: 2 } },
-            "20:20": { terrace: { active: true, year: 3 } },
+            "20:20": { terrace: { active: true, year: 3 }, mapped: true, prospected: true, mined: 12, exhausted: true },
         },
     };
     snapshot.water = {
@@ -102,11 +102,21 @@ function changeSnapshot() {
         insects: [{ species: "bee", x: 15, y: 20, population: 4 }],
     };
     snapshot.specialBiomes = {
-        regions: [{ family: "crystal", x: 36, y: 37, radius: 3 }],
+        regions: [{ id: "special-1", family: "crystal", x: 36, y: 37, radius: 3, discovered: true }],
     };
     snapshot.expeditions = {
-        sites: [{ id: "s1", type: "ruin", x: 36, y: 39, known: true }],
+        sites: [{ id: "s1", type: "ruin", x: 36, y: 39, known: true, cleared: true }],
         active: { siteId: "s1", phase: "outbound" },
+    };
+    snapshot.biomeAtlas = {
+        regions: [{
+            id: "biome-1", discovered: true, x: 0, y: 0, width: 64, height: 32,
+            surveyLevel: 2, protectedArea: true, policy: "balanced", focus: "fauna",
+            fauna: [
+                { id: "giant-elk", population: 3, capacity: 24, discovered: true },
+                { id: "moonmoth", population: 0, capacity: 40, discovered: false },
+            ],
+        }],
     };
     snapshot.eventLog = [{ text: "A raid", kind: "raid", tick: 4, id: 1 }];
     snapshot.eventTimeline = { events: [{ title: "A raid", tick: 4, year: 1, day: 4 }] };
@@ -146,7 +156,7 @@ test("negative and far coordinates map to the right chunk and store compact delt
     assert.ok(chunk("0,0").deltas.vegetation.some(entry => entry[0] === "drain" && entry[1] === 10 && entry[2] === 10));
     assert.ok(chunk("0,0").deltas.resources.some(entry => entry[0] === "stock" && entry[1] === "forest" && entry[2] === 15 && entry[3] === 20));
     assert.ok(chunk("0,0").deltas.resources.some(entry => entry[0] === "works" && entry[1] === 15 && entry[2] === 20 && entry[3] === "mine"));
-    assert.ok(chunk("0,0").deltas.land.some(entry => entry[0] === "geology" && entry[1] === 20 && entry[2] === 20 && entry[3] === "terrace"));
+    assert.deepEqual(chunk("0,0").deltas.land.find(entry => entry[0] === "geology" && entry[1] === 20 && entry[2] === 20), ["geology", 20, 20, "terrace", 1, 1, 12, 1]);
     assert.deepEqual(chunk("0,0").deltas.water.find(entry => entry[0] === "water"), ["water", 15, 20, 1, 0, "ditch,levee"]);
     assert.ok(!chunk("0,0").deltas.water.some(entry => entry[0] === "lake"), "lake ledger is keyed by hydrology id, not by tile");
     assert.deepEqual(row("0,0", "settlements"), [10, 12, "b1"]);
@@ -164,14 +174,20 @@ test("negative and far coordinates map to the right chunk and store compact delt
 
     // Chunk 1,1: ruin, biome, expedition site and active expedition.
     assert.ok(chunk("1,1").deltas.places.some(entry => entry[0] === "ruin" && entry[1] === 35 && entry[2] === 36));
-    assert.ok(chunk("1,1").deltas.places.some(entry => entry[0] === "biome" && entry[1] === 36 && entry[2] === 37));
-    assert.ok(chunk("1,1").deltas.expeditions.some(entry => entry[0] === "site" && entry[1] === 36 && entry[2] === 39));
-    assert.ok(chunk("1,1").deltas.expeditions.some(entry => entry[0] === "active" && entry[1] === 36 && entry[2] === 39));
+    assert.deepEqual(chunk("1,1").deltas.places.find(entry => entry[0] === "biome"), ["biome", 36, 37, "crystal", 1]);
+    assert.deepEqual(chunk("1,1").deltas.expeditions.find(entry => entry[0] === "site"), ["site", 36, 39, "ruin", "s1", 1, 1]);
+    assert.deepEqual(chunk("1,1").deltas.expeditions.find(entry => entry[0] === "active"), ["active", 36, 39, "s1", "outbound"]);
+
+    // Chunk 1,0: discovered atlas region, its land state and settled wildlife.
+    assert.deepEqual(chunk("1,0").deltas.places.find(entry => entry[0] === "atlas-region"), ["atlas-region", 32, 16, "biome-1", 2]);
+    assert.deepEqual(chunk("1,0").deltas.land.find(entry => entry[0] === "biome-region"), ["biome-region", 32, 16, "biome-1", 2, 1, "balanced", "fauna"]);
+    assert.deepEqual(chunk("1,0").deltas.animals.find(entry => entry[0] === "biome-fauna"), ["biome-fauna", 32, 16, "biome-1", "giant-elk", 3, 1]);
+    assert.ok(!chunk("1,0").deltas.animals.some(entry => entry[0] === "biome-fauna" && entry[4] === "moonmoth"), "undiscovered zero-population species are not written");
 
     // Chunk 2,2: construction site, field, far stone stock, deer herd.
     assert.deepEqual(chunk("2,2").deltas.buildings.find(entry => entry[0] === "b3"), ["b3", 2, 70, 70, 2]);
-    assert.deepEqual(chunk("2,2").deltas.fields.find(entry => entry[0] === "f1"), ["f1", 75, 72, "wheat"]);
-    assert.ok(chunk("2,2").deltas.fields.some(entry => entry[0] === "b3"), "a bare farm still marks its field tile");
+    assert.deepEqual(chunk("2,2").deltas.fields.find(entry => entry[0] === "f1"), ["f1", 75, 72, "wheat", "growing", 42.5, 63, 1]);
+    assert.deepEqual(chunk("2,2").deltas.fields.find(entry => entry[0] === "b3"), ["b3", 70, 70, "", "", 0, 0, 0], "a bare farm still marks its field tile");
     assert.ok(chunk("2,2").deltas.resources.some(entry => entry[0] === "stock" && entry[1] === "stone" && entry[2] === 70 && entry[3] === 70));
     assert.ok(chunk("2,2").deltas.animals.some(entry => entry[0] === "herd" && entry[1] === 70 && entry[2] === 73 && entry[3] === "deer"));
 
@@ -182,6 +198,52 @@ test("negative and far coordinates map to the right chunk and store compact delt
         assert.ok(!/heightMap|moistureMap|temperatureMap|hydro/.test(serialized), "base terrain must never be stored");
     }
     assert.equal(identity.worldId, deriveWorldIdentity(snapshot).worldId);
+});
+
+test("discovery and animal reintroduction change the stored chunk deltas", () => {
+    const base = changeSnapshot();
+    base.biomeAtlas.regions[0].discovered = false;
+    base.biomeAtlas.regions[0].fauna[0].discovered = false;
+    base.biomeAtlas.regions[0].fauna[0].population = 0;
+    base.specialBiomes.regions[0].discovered = false;
+    base.expeditions.sites[0].known = false;
+    base.expeditions.sites[0].cleared = false;
+    const hidden = collectChunkDeltas(base).map;
+    assert.ok(!hidden.get("1,0")?.deltas.places.some(entry => entry[0] === "atlas-region"));
+    assert.ok(!hidden.get("1,0")?.deltas.animals.some(entry => entry[0] === "biome-fauna"));
+    assert.deepEqual(hidden.get("1,1")?.deltas.places.find(entry => entry[0] === "biome"), ["biome", 36, 37, "crystal", 0]);
+    assert.deepEqual(hidden.get("1,1")?.deltas.expeditions.find(entry => entry[0] === "site"), ["site", 36, 39, "ruin", "s1", 0, 0]);
+
+    const explored = JSON.parse(JSON.stringify(base));
+    explored.biomeAtlas.regions[0].discovered = true;
+    explored.biomeAtlas.regions[0].surveyLevel = 2;
+    explored.biomeAtlas.regions[0].fauna[0] = { id: "giant-elk", population: 3, capacity: 24, discovered: true };
+    explored.specialBiomes.regions[0].discovered = true;
+    explored.expeditions.sites[0].known = true;
+    const visible = collectChunkDeltas(explored).map;
+    assert.deepEqual(visible.get("1,0")?.deltas.animals.find(entry => entry[0] === "biome-fauna"), ["biome-fauna", 32, 16, "biome-1", "giant-elk", 3, 1]);
+    assert.notEqual(visible.get("1,0")?.deltas.animals.find(entry => entry[0] === "biome-fauna")?.[5], 0);
+    assert.deepEqual(visible.get("1,1")?.deltas.places.find(entry => entry[0] === "biome"), ["biome", 36, 37, "crystal", 1]);
+    assert.deepEqual(visible.get("1,1")?.deltas.expeditions.find(entry => entry[0] === "site"), ["site", 36, 39, "ruin", "s1", 1, 0]);
+});
+
+test("serialized biome atlas regions without geometry use the region grid layout", () => {
+    const snapshot = changeSnapshot();
+    snapshot.biomeAtlas = {
+        version: 1,
+        regions: [{
+            id: "biome-10", discovered: true, surveyLevel: 2, protectedArea: false,
+            policy: "sustainable", focus: "fauna",
+            fauna: [{ id: "giant-elk", population: 3, capacity: 23, discovered: true }],
+        }],
+    };
+    const map = collectChunkDeltas(snapshot).map;
+    assert.deepEqual(map.get("4,1")?.deltas.places.find(entry => entry[0] === "atlas-region"),
+        ["atlas-region", 131, 43, "biome-10", 2]);
+    assert.deepEqual(map.get("4,1")?.deltas.land.find(entry => entry[0] === "biome-region"),
+        ["biome-region", 131, 43, "biome-10", 2, 0, "sustainable", "fauna"]);
+    assert.deepEqual(map.get("4,1")?.deltas.animals.find(entry => entry[0] === "biome-fauna"),
+        ["biome-fauna", 131, 43, "biome-10", "giant-elk", 3, 1]);
 });
 
 test("delta order is canonical so equal worlds always produce one envelope hash", () => {

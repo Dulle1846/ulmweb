@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Release line:** `3.128.0` (the live `/version.json` is authoritative for the deployed commit)
-**Next development line:** `3.129.0-dev`
+**Release line:** `3.129.0` (the live `/version.json` is authoritative for the deployed commit)
+**Next development line:** `3.130.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -12,6 +12,41 @@ This is the canonical release and change record for the game. It is intentionall
 <!-- release-facts:start -->
 _This build is not a finalized release, so these facts stay provisional. `release-manifest.mjs` writes them once the manifest is finalized; until then it is the branch head, not a release._
 <!-- release-facts:end -->
+
+## 3.129.0 — Chunk Persistence Proof for Every Change
+
+Prove from a real player's view that every listed kind of change survives
+reload, browser restart, a crash in the middle of a save, a corrupt chunk and
+the legacy finite-world migration. Fix the holes the proof found.
+
+- **Complete chunk delta coverage** (`js/world/world-envelope.js`): stored chunk
+  rows now carry everything the lifecycle proof changes on the map: farm field
+  stage/growth/fertility/harvests, special-biome discovery, expedition site
+  known/cleared flags and active phase, biome-region surveys and protection /
+  policy / focus, fauna population and discovery, geology mapped/prospected/
+  exhausted flags, and the biome-atlas region rows. Base terrain is still never
+  stored.
+- **Expanded real-browser proof** (`tests/browser/chunk-persistence-lifecycle.mjs`):
+  the playthrough now builds a farm with a live field, harvests and sells
+  seasonal goods through visible commands to fund two far tent sites, discovers
+  the biome region and a special biome, completes two surveys, hunts the
+  giant-elk population to zero and reintroduces it from a surviving wild source
+  while paused. Every step uses visible controls.
+- **Crash mid-save flow (g):** the proof stages real IndexedDB journal and
+  staging rows for the next revision, crashes the renderer with CDP
+  `Page.crash` (no unload handler), reopens the same persistent profile and
+  confirms the journal is rolled back to the last confirmed baseline with no
+  lost chunks, then repairs with Save and reloads cleanly.
+- **Legacy finite-world migration flow (h):** a schema-16 fixture with `world`
+  and `frontier` removed is injected into a fresh persistent profile. Loading
+  must migrate to schema 18 / legacy generator 1, keep the old terrain hash,
+  buildings, units, resources, inventory, camera/zoom, roads and trade routes,
+  and keep that terrain hash while exploring and saving new outer chunks
+  before a clean reload.
+- **Evidence gate** (`scripts/verify-evidence-index.mjs`): the strict gate now
+  also checks the farm field, biome discovery / surveys / hunts /
+  reintroduction, crash recovery, baseline chunk retention and legacy
+  migration facts from both live host proofs.
 
 ## 3.128.0 — Chunk Persistence Lifecycle Proof
 

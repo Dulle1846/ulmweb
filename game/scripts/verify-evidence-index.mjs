@@ -1116,6 +1116,42 @@ function validateChunkPersistenceLifecycle(summary) {
             || !(Number(play.frontier?.afterPan?.explored) > 0)) {
             fail(`${where} playthrough did not discover frontier chunks and place a frontier road`);
         }
+        const farm = play.farm || {};
+        if (typeof farm.id !== "string" || !farm.field || typeof farm.field.tileKey !== "string"
+            || String(farm.field.stage || "").length === 0 || !(Number(farm.field.fertility) > 0)
+            || !farm.completed || farm.completed.timedOut === true) {
+            fail(`${where} playthrough did not build a field-bearing farm through the UI`);
+        }
+        const biome = play.biome || {};
+        const biomeRegion = biome.discovery?.region || {};
+        const biomeSurvey = biome.afterSurvey?.region || {};
+        const biomeHunts = biome.afterHunts?.region || {};
+        const biomeAfter = biome.afterBiome || {};
+        if (!biome.goldFarm || !(Number(biome.goldFarm.gold) >= 380)) {
+            fail(`${where} playthrough did not harvest and sell seasonal goods through visible commands to fund the biome work`);
+        }
+        if (typeof biome.specialTent?.id !== "string" || biome.specialTent?.cancel?.exists !== false
+            || !/CANCELLED/i.test(String(biome.specialTent?.cancel?.toast || ""))) {
+            fail(`${where} playthrough did not reveal and cancel the special-biome tent site through the UI`);
+        }
+        if (!Array.isArray(biome.bioTents) || biome.bioTents.length < 1
+            || biomeRegion.discovered !== true || !(Number(biomeRegion.seen) >= Number(biomeRegion.needed))) {
+            fail(`${where} playthrough did not discover the biome region from revealed tent samples: ${JSON.stringify(biomeRegion)}`);
+        }
+        const specialDiscovered = Array.isArray(biome.discovery?.specialDiscovered) ? biome.discovery.specialDiscovered : [];
+        if (!specialDiscovered.some(entry => Math.abs(Number(entry.x) - 50) <= 3 && Math.abs(Number(entry.y) - 114) <= 3)) {
+            fail(`${where} playthrough did not discover the special biome near 50,114`);
+        }
+        if (!(Number(biome.surveyClicks) >= 2) || !(Number(biomeSurvey.surveyLevel) >= 2) || biomeSurvey.elk?.discovered !== true) {
+            fail(`${where} playthrough did not complete two visible biome surveys to reveal giant-elk: ${JSON.stringify(biomeSurvey)}`);
+        }
+        if (!(Number(biome.hunts) >= 1) || !(Number(biomeHunts.elk?.population) <= 0)) {
+            fail(`${where} playthrough did not hunt giant-elk to local extinction through the UI: ${JSON.stringify({ hunts: biome.hunts, elk: biomeHunts.elk })}`);
+        }
+        if (!biome.reintroduced || !Array.isArray(biome.reintroduced.sources) || biome.reintroduced.sources.length < 1
+            || !(Number(biomeAfter.region?.elk?.population) >= 1) || biomeAfter.specialDiscovered?.some(entry => Math.abs(Number(entry.x) - 50) <= 3 && Math.abs(Number(entry.y) - 114) <= 3) !== true) {
+            fail(`${where} playthrough did not reintroduce giant-elk from a surviving wild source while keeping the discovered special biome`);
+        }
 
         const flows = proof.flows || {};
         const saveReload = flows.saveReload || {};
@@ -1286,6 +1322,85 @@ function validateChunkPersistenceLifecycle(summary) {
             || entry.faultRecovery?.finalRestore?.restored !== massCount || entry.faultRecovery?.finalStoreClean !== true) {
             fail(`${where}.faultRecovery does not match its proof`);
         }
+
+        const crash = flows.crashMidSave || {};
+        const crashInjection = crash.injection || {};
+        const crashStore = crash.storeAfterLoad || {};
+        const crashRepairStore = crash.repair?.store || {};
+        const crashFinalStore = crash.finalReload?.store || {};
+        if (crash.ok !== true || crash.baseline?.store?.clean !== true || crash.baseline?.saved === undefined) {
+            fail(`${where} flow (g) crash baseline save must be clean`);
+        }
+        if (crashInjection.ok !== true || !Array.isArray(crashInjection.journalKeys) || crashInjection.journalKeys.length < 1
+            || !crashInjection.stagedKeys || crashInjection.stagedKeys.length < 1) {
+            fail(`${where} flow (g) must stage a real journal and staging rows before the crash`);
+        }
+        if (Number(crash.beforeCrash?.journal) !== 1 || !(Number(crash.beforeCrash?.staging) >= 1)
+            || Number(crash.beforeCrash?.meta?.revision) !== Number(crash.baseline?.store?.metaRevision)) {
+            fail(`${where} flow (g) uncommitted crash write must leave journal/staging at the baseline revision: ${JSON.stringify(crash.beforeCrash)}`);
+        }
+        if (Number(crash.afterReopenBeforeContinue?.journal) !== 1 || !(Number(crash.afterReopenBeforeContinue?.staging) >= 1)) {
+            fail(`${where} flow (g) crashed journal and staging rows must still be on disk after reopening before Continue: ${JSON.stringify(crash.afterReopenBeforeContinue)}`);
+        }
+        if (crashStore.clean !== true || Number(crashStore.journal) !== 0 || Number(crashStore.staging) !== 0) {
+            fail(`${where} flow (g) crash recovery must roll back journal/staging and keep the store clean: ${JSON.stringify({ clean: crashStore.clean, journal: crashStore.journal, staging: crashStore.staging })}`);
+        }
+        if (!Array.isArray(crash.missingBaselineKeys) || crash.missingBaselineKeys.length !== 0) {
+            fail(`${where} flow (g) crash recovery lost confirmed chunks: ${JSON.stringify(crash.missingBaselineKeys)}`);
+        }
+        if (crash.sameAsBaseline !== true && crash.newerMatchedCommit !== true) {
+            fail(`${where} flow (g) crash recovery must restore the baseline byte-stable or a newer matched commit`);
+        }
+        restoreClean(crash.restore, crashStore.count, `${where} flow (g) restore after crash`);
+        if (crashRepairStore.clean !== true || crashFinalStore.clean !== true
+            || crashFinalStore.recordDigest !== crashRepairStore.recordDigest || !crashFinalStore.recordDigest) {
+            fail(`${where} flow (g) post-crash Save repair and reload must stay clean and byte-stable`);
+        }
+        restoreClean(crash.finalReload?.restore, crashFinalStore.count, `${where} flow (g) final reload restore`);
+
+        const legacy = flows.legacyMigration || {};
+        const legacyFixture = legacy.fixture || {};
+        const legacyLoaded = legacy.loaded || {};
+        const legacyPreserved = legacyLoaded.preserved || {};
+        const legacyFrontier = legacy.frontierExploration || {};
+        const legacyReload = legacy.reload || {};
+        if (legacy.ok !== true || Number(legacyFixture.sourceSchemaVersion) !== 16
+            || !Array.isArray(legacyFixture.removedFields) || !legacyFixture.removedFields.includes("world") || !legacyFixture.removedFields.includes("frontier")) {
+            fail(`${where} flow (h) must load a schema-16 finite-world fixture with its world and frontier envelope removed`);
+        }
+        if (Number(legacyLoaded.savedSchema) !== 18 || legacyLoaded.world?.mode !== "legacy" || Number(legacyLoaded.world?.generatorVersion) !== 1) {
+            fail(`${where} flow (h) fixture must migrate to schema 18 and legacy generator 1: ${JSON.stringify(legacyLoaded.world)}`);
+        }
+        for (const key of ["worldSeed", "worldOptions", "cameraZoom", "explored", "buildings", "units", "resources", "inventory", "roads", "tradeRoutes", "terrain"]) {
+            if (legacyPreserved[key] !== true) fail(`${where} flow (h) migration did not preserve ${key}`);
+        }
+        if (!legacyFixture.terrainBefore?.hash || legacyLoaded.terrainAfter?.hash !== legacyFixture.terrainBefore.hash
+            || !(Number(legacyLoaded.maxUnitDrift) <= 1.5)) {
+            fail(`${where} flow (h) migration regenerated old terrain or moved units: ${JSON.stringify({ before: legacyFixture.terrainBefore, after: legacyLoaded.terrainAfter, drift: legacyLoaded.maxUnitDrift })}`);
+        }
+        if (legacy.migrationSave?.store?.clean !== true) fail(`${where} flow (h) migrated save store must be clean`);
+        const legacyDomains = legacy.migrationSave?.deltaDomainTotals || {};
+        for (const domain of ["buildings", "roads", "fields", "vegetation", "water", "land", "settlements", "animals", "places"]) {
+            if (!(Number(legacyDomains[domain] || 0) > 0)) fail(`${where} flow (h) migrated chunk deltas must include ${domain} rows`);
+        }
+        if (legacyFrontier.settled !== true || legacyFrontier.terrainUnchanged !== true
+            || !Array.isArray(legacyFrontier.outerChunkKeys) || legacyFrontier.outerChunkKeys.length < 1
+            || legacyFrontier.terrainAfter?.hash !== legacyFixture.terrainBefore?.hash) {
+            fail(`${where} flow (h) exploring beyond the old region must create outer chunks without regenerating old terrain`);
+        }
+        if (legacyFrontier.world?.mode !== "legacy" || Number(legacyFrontier.world?.generatorVersion) !== 1
+            || legacyFrontier.world?.worldId !== legacyLoaded.world?.worldId) {
+            fail(`${where} flow (h) legacy world identity must stay stable after outer exploration: ${JSON.stringify(legacyFrontier.world)}`);
+        }
+        if (legacyReload.terrainUnchanged !== true || legacyReload.terrainAfter?.hash !== legacyFixture.terrainBefore?.hash
+            || legacyReload.recordDigestSame !== true || legacyReload.store?.clean !== true) {
+            fail(`${where} flow (h) legacy reload must keep old terrain hash, clean store and byte-stable records`);
+        }
+        if (!Array.isArray(legacyReload.lostChunkKeys) || legacyReload.lostChunkKeys.length !== 0
+            || legacyReload.world?.mode !== "legacy" || legacyReload.world?.worldId !== legacyLoaded.world?.worldId) {
+            fail(`${where} flow (h) legacy reload must keep every chunk identity and the legacy world identity`);
+        }
+        restoreClean(legacyReload.restore, legacyReload.store?.count, `${where} flow (h) reload restore`);
     }
 }
 
@@ -1306,9 +1421,9 @@ if (summary) {
     // evidence commit removes this marker and restores every strict validation.
     const staging = summary.liveCaptureStaging;
     const stagingActive = Boolean(ROOT === SCRIPT_ROOT && staging
-        && staging.version === "3.128.0" && staging.tree === "chunk-persistence-lifecycle-3.128.0"
-        && summary.version === "3.127.0"
-        && readJson(resolve(ROOT, "game/package.json"), "game package")?.version === "3.128.0");
+        && staging.version === "3.129.0" && staging.tree === "chunk-persistence-lifecycle-3.129.0"
+        && summary.version === "3.128.0"
+        && readJson(resolve(ROOT, "game/package.json"), "game package")?.version === "3.129.0");
     if (stagingActive) {
         console.log("Evidence index staging: live host capture validations will run on the final evidence commit.");
     } else {

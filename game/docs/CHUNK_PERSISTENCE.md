@@ -142,6 +142,34 @@ screen; when the marker already matches, the store is not read or rewritten,
 so an injected corrupt/missing/legacy store stays observable for the normal
 restore report and the next save instead of being silently repaired at boot.
 
+**Chunk delta coverage (3.129.0):** the world-envelope extractor now records
+every player-visible change the lifecycle proof exercises, so a stored chunk
+is a complete mirror of the snapshot deltas for that chunk. Farm rows keep
+their field stage, growth, fertility and harvest count; special-biome rows keep
+the discovered flag; expedition sites keep known and cleared; the biome atlas
+keeps surveyed regions, protected area, policy and focus; fauna rows keep
+species, population and discovered; geology rows keep mapped, prospected and
+exhausted; active expeditions keep their phase. Discovery, survey, hunts,
+reintroduction, field growth, deposit exhaustion, water works, roads, buildings,
+settlements and tree changes therefore survive reload, restart, crash recovery
+and legacy migration without regenerating base terrain.
+
+**Lifecycle proof expansion (3.129.0):** the real-browser proof now also builds
+and completes a farm (field delta), harvests and sells seasonal goods through
+visible commands to fund two far tents that reveal a biome region, discovers a
+special biome, surveys the region twice, hunts the giant-elk population to zero
+and reintroduces it from a surviving wild source while paused. It proves a
+simulated crash mid-save by staging a real IndexedDB journal and staging rows
+for the next revision, crashing the renderer with CDP `Page.crash` (no unload
+handler), reopening the same persistent profile and confirming that recovery
+rolls the journal back to the last confirmed baseline with no lost chunks, then
+repairs through Save and reloads. A legacy finite-world fixture (schema 16,
+`world` and `frontier` removed) is injected into a fresh persistent profile and
+must migrate to schema 18 / legacy generator 1, preserve the exact old terrain
+hash, buildings, units, resources, inventory, camera/zoom, roads and trade
+routes, and keep that terrain hash while exploring and saving new outer chunks
+before a clean reload.
+
 **Corrupt data:** `validateChunkRecord` checks structure, world id, key,
 coordinate, versions, delta rows, delta hash and checksum without throwing. A
 record that fails is **quarantined** (deleted from `chunks`, listed in
@@ -233,7 +261,7 @@ start screen and save button behaviour are unchanged.
 | Identity, delta extraction, canonical hashing, record validation, limits, migration | `tests/world/world-envelope.test.js` |
 | Save + immediate load, unload/reload, browser restart, parallel changed chunks, 400 stored chunks, corrupt records, outdated generators, missing neighbours, duplicate ids, parallel saves, crash recovery, quota, safe deletion, monitoring, unload batching, runtime bridge | `tests/core/chunk-persistence.test.js` |
 | Schema 18 round trip, far frontier changes through store + restore + re-save, corrupt chunk never breaks the realm, schema 17/16 migration, old terrain versions 1/2/3, validation errors, index limit | `tests/core/save-infinite.test.js` |
-| Real-browser lifecycle on one persistent Chromium profile: frontier discovery, tree cut/plant, deposit exhaustion, water redirection, building place/destroy, settlement founding, then (a) save/reload, (b) leave the changed chunk out of view and reload on unload autosave, (c) close the browser context and reopen the same storage, (d) multi-chunk edits and reload, (e) many-chunk travel/save/reload with streamer evictions and identical terrain, (f) corrupt/legacy/missing-neighbour/orphan/crashed-journal recovery and repair save | `tests/browser/chunk-persistence-lifecycle.mjs` |
+| Real-browser lifecycle on one persistent Chromium profile: frontier discovery, tree cut/plant, deposit exhaustion, water redirection, building place/destroy, settlement founding, farm field, biome-region/special-biome discovery, surveys, hunts and reintroduction, then (a) save/reload, (b) leave the changed chunk out of view and reload on unload autosave, (c) close the browser context and reopen the same storage, (d) multi-chunk edits and reload, (e) many-chunk travel/save/reload with streamer evictions and identical terrain, (f) corrupt/legacy/missing-neighbour/orphan/crashed-journal recovery and repair save, (g) renderer crash mid-save with staged journal rollback and repair save, and (h) schema-16 legacy finite-world migration preserving old land, entities, camera/zoom, roads and trade routes while new outer chunks persist | `tests/browser/chunk-persistence-lifecycle.mjs` |
 
 Limits: at most **8,192** explored frontier chunks (`maxExploredChunks`) and at
 most **12,288** indexed chunks (`maxChunks` = 8,192 + 4,096 headroom for the

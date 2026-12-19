@@ -239,7 +239,11 @@ export function collectChunkDeltas(snapshot) {
         const field = entity.field && typeof entity.field === "object" ? entity.field : null;
         if (field || type === 2) {
             const crop = String(field?.crop || field?.kind || field?.type || "").slice(0, 24);
-            add("fields", tileX, tileY, [String(entity.id || ""), tileX, tileY, crop]);
+            const stage = String(field?.stage || "").slice(0, 24);
+            const growth = Math.max(0, Math.min(100, Math.round((Number(field?.growth) || 0) * 10) / 10));
+            const fertility = Math.max(0, Math.min(100, Math.round((Number(field?.fertility) || 0) * 10) / 10));
+            const harvests = Math.max(0, Math.floor(Number(field?.harvests) || 0));
+            add("fields", tileX, tileY, [String(entity.id || ""), tileX, tileY, crop, stage, growth, fertility, harvests]);
         }
         if (type === 50) add("places", tileX, tileY, ["ruin", tileX, tileY]);
     }
@@ -295,7 +299,11 @@ export function collectChunkDeltas(snapshot) {
         const works = record?.works && typeof record.works === "object" ? record.works : null;
         if (works && (works.kind === "mine" || works.kind === "quarry")) return null;
         const terrace = record?.terrace?.active ? "terrace" : "reshaped";
-        return ["geology", point.x, point.y, terrace];
+        return [
+            "geology", point.x, point.y, terrace,
+            record?.mapped ? 1 : 0, record?.prospected ? 1 : 0,
+            Math.max(0, Math.floor(Number(record?.mined) || 0)), record?.exhausted ? 1 : 0,
+        ];
     });
     for (const [name, ledger] of [
         ["swampWorks", source.swampWorks], ["mountainWorks", source.mountainWorks],
@@ -339,17 +347,20 @@ export function collectChunkDeltas(snapshot) {
     }
 
     // Special places: discovered biomes, expedition landmarks and ruins.
+    // Discovery is durable state: a special biome, expedition landmark or
+    // atlas region must change its delta row when the player charts it even
+    // though its coordinates never move.
     const regions = Array.isArray(source.specialBiomes?.regions) ? source.specialBiomes.regions : [];
     for (const region of regions) {
         const tileX = finiteTile(region?.x), tileY = finiteTile(region?.y);
         if (tileX === null || tileY === null) continue;
-        add("places", tileX, tileY, ["biome", tileX, tileY, String(region?.family || "")]);
+        add("places", tileX, tileY, ["biome", tileX, tileY, String(region?.family || ""), region?.discovered ? 1 : 0]);
     }
     const sites = Array.isArray(source.expeditions?.sites) ? source.expeditions.sites : [];
     for (const site of sites) {
         const tileX = finiteTile(site?.x), tileY = finiteTile(site?.y);
         if (tileX === null || tileY === null) continue;
-        const row = [tileX, tileY, String(site?.type || ""), String(site?.id || "")];
+        const row = [tileX, tileY, String(site?.type || ""), String(site?.id || ""), site?.known ? 1 : 0, site?.cleared ? 1 : 0];
         add("places", tileX, tileY, row);
         add("expeditions", tileX, tileY, ["site", ...row]);
     }
@@ -366,7 +377,58 @@ export function collectChunkDeltas(snapshot) {
             }
         }
         if (tileX !== null && tileY !== null) {
-            add("expeditions", tileX, tileY, ["active", tileX, tileY, String(active.siteId || "")]);
+            add("expeditions", tileX, tileY, ["active", tileX, tileY, String(active.siteId || ""), String(active.phase || "")]);
+        }
+    }
+
+    // Biome atlas: discovered regions, surveyed species and reintroduced
+    // wildlife live on the region tile. These rows make animal settling and
+    // place discovery first-class chunk deltas instead of snapshot-only data.
+    const atlasRegions = Array.isArray(source.biomeAtlas?.regions) ? source.biomeAtlas.regions : [];
+    const atlasWidth = Math.max(1, Number(bounds?.w) || 160);
+    const atlasHeight = Math.max(1, Number(bounds?.h) || 160);
+    for (let regionIndex = 0; regionIndex < atlasRegions.length; regionIndex++) {
+        const region = atlasRegions[regionIndex];
+        if (!region || typeof region !== "object" || !region.discovered) continue;
+        // The real serializer (serializeBiomeAtlasState) stores only the region
+        // id + state and omits x/y/width/height, so derive the same grid layout
+        // the runtime uses (regionBounds) when the geometry is not in the save.
+        let tileX = null;
+        let tileY = null;
+        if (Number.isFinite(Number(region.x)) && Number.isFinite(Number(region.y))
+            && Number(region.width) > 0 && Number(region.height) > 0) {
+            tileX = finiteTile(Number(region.x) + Number(region.width) / 2);
+            tileY = finiteTile(Number(region.y) + Number(region.height) / 2);
+        } else {
+            const parsed = Number(String(region.id || "").replace(/^biome-/, ""));
+            const index = Number.isInteger(parsed) && parsed >= 0 && parsed < 36 ? parsed : regionIndex;
+            const column = index % 6;
+            const row = Math.floor(index / 6);
+            const x0 = Math.floor(column * atlasWidth / 6);
+            const y0 = Math.floor(row * atlasHeight / 6);
+            const x1 = Math.max(x0 + 1, Math.floor((column + 1) * atlasWidth / 6));
+            const y1 = Math.max(y0 + 1, Math.floor((row + 1) * atlasHeight / 6));
+            tileX = finiteTile((x0 + x1) / 2);
+            tileY = finiteTile((y0 + y1) / 2);
+        }
+        if (tileX === null || tileY === null) continue;
+        const regionId = String(region.id || "");
+        const surveyLevel = Math.max(0, Math.floor(Number(region.surveyLevel) || 0));
+        add("places", tileX, tileY, ["atlas-region", tileX, tileY, regionId, surveyLevel]);
+        add("land", tileX, tileY, [
+            "biome-region", tileX, tileY, regionId, surveyLevel,
+            region.protectedArea ? 1 : 0,
+            String(region.policy || "").slice(0, 24),
+            String(region.focus || "").slice(0, 24),
+        ]);
+        const faunaRows = Array.isArray(region.fauna) ? region.fauna : [];
+        for (const row of faunaRows) {
+            if (!row || typeof row !== "object") continue;
+            const population = Math.max(0, Math.round((Number(row.population) || 0) * 1000) / 1000);
+            if (!row.discovered && population <= 0) continue;
+            add("animals", tileX, tileY, [
+                "biome-fauna", tileX, tileY, regionId, String(row.id || ""), population, row.discovered ? 1 : 0,
+            ]);
         }
     }
 

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "generatedAt": "2026-12-19T17:21:34.459Z",
   "measuredAppCommit": "4ee666016291b8a23055a4f2019bbd42bf36eaad",
-  "evidenceCommit": "7a33b5ec197ebcf6fb7502706d2fdc39b77fed7d",
+  "evidenceCommit": "92e6a2a9840bcd7cd73e5232e5586f934db29240",
   "sameRuntime": true,
   "baseUrl": "https://kings-and-cards.pages.dev",
   "viewport": {
@@ -281,19 +281,19 @@
       "consoleErrors": []
     }
   ],
-  "auditRecordCommit": "7a33b5ec197ebcf6fb7502706d2fdc39b77fed7d",
+  "auditRecordCommit": "92e6a2a9840bcd7cd73e5232e5586f934db29240",
   "audit": {
-    "generatedAt": "2026-12-19T17:21:34.459Z",
+    "generatedAt": "2026-12-19T20:27:34.467Z",
     "spec": {
       "total": 1896,
       "implemented": 1896,
       "open": 0,
       "sections": 55,
-      "sourceHash": "3cb3578547e4d7b69601cb1ceb9c27947da34e18e9bddd5d1c78eb4f98806164",
-      "evidenceCommit": "7a33b5ec197ebcf6fb7502706d2fdc39b77fed7d",
-      "sourceState": "committed-tree",
+      "sourceHash": "c308136b2bf8c4553aeaa136e9e93795cd8a79e9c93b7502feca47edf58c9c03",
+      "evidenceCommit": "92e6a2a9840bcd7cd73e5232e5586f934db29240",
+      "sourceState": "working-tree-on-base",
       "result": "pass",
-      "generatedAt": "2026-12-19T13:25:48.030Z"
+      "generatedAt": "2026-12-19T20:18:03.881Z"
     },
     "evidenceGate": {
       "runs": 6,
@@ -302,14 +302,14 @@
         "longTasks": 50
       },
       "result": "pass",
-      "measuredAt": "2026-12-19T17:21:34.459Z"
+      "measuredAt": "2026-12-19T20:27:34.467Z"
     },
     "suite": {
-      "tests": 2260,
-      "pass": 2260,
+      "tests": 2262,
+      "pass": 2262,
       "fail": 0,
       "result": "pass",
-      "generatedAt": "2026-12-19T17:21:34.459Z"
+      "generatedAt": "2026-12-19T20:27:34.467Z"
     }
   },
   "version": "3.128.0",
@@ -3498,5 +3498,10 @@
         "recordDigestFinal": "979f553aed922c16"
       }
     }
+  },
+  "liveCaptureStaging": {
+    "version": "3.129.0",
+    "tree": "chunk-persistence-lifecycle-3.129.0",
+    "note": "Temporary staging marker: reusable until the 3.129.0 live host captures replace the 3.128.0 live proof blocks."
   }
 }
