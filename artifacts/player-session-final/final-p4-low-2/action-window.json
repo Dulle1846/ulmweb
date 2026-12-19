@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "capturedAt": "2026-12-19T03:12:56.048Z",
-  "generatedAt": "2026-12-19T03:12:56.048Z",
+  "capturedAt": "2026-12-19T05:33:56.784Z",
+  "generatedAt": "2026-12-19T05:33:56.784Z",
   "budget": {
     "p95Ms": 55,
     "longTasks": 50
   },
   "host": "https://kings-and-cards.pages.dev",
-  "commit": "65c4ba23f32f67afeaf9c3b97f9b2b93b3adb1ad",
+  "commit": "b32bd3d8c6e4b8ecde57b819d0fd8c8ac34fa158",
   "viewport": {
     "width": 600,
     "height": 900
@@ -19,128 +19,146 @@
   "tradeOpen": {
     "longTasks": [
       {
-        "start": 865,
-        "duration": 52
+        "start": 1078,
+        "duration": 72
       },
       {
-        "start": 1083,
-        "duration": 110
+        "start": 1407,
+        "duration": 112
       }
     ]
   },
   "pageErrors": [],
   "consoleErrors": [],
   "window": {
-    "durationMs": 39251,
-    "frames": 1922,
+    "durationMs": 39099,
+    "frames": 1887,
     "p50Ms": 16.69999999999709,
     "p95Ms": 33.400000000001455,
-    "maxMs": 383.3000000000029,
-    "longTasks": 17,
-    "longTaskMaxMs": 266,
+    "maxMs": 416.59999999999854,
+    "longTasks": 20,
+    "longTaskMaxMs": 312,
     "longTaskStarts": [
-      371,
-      1062,
-      13062,
-      14061,
-      14279,
-      15322,
-      17235,
-      17291,
-      17776,
-      20595,
-      20728,
-      21645,
-      23387,
-      37837,
-      37904,
-      38403,
-      38671
+      345,
+      714,
+      1068,
+      5437,
+      12053,
+      14025,
+      14370,
+      16123,
+      16452,
+      18840,
+      19007,
+      19116,
+      20489,
+      21504,
+      21674,
+      22407,
+      37456,
+      37512,
+      38200,
+      38513
     ],
     "longTaskEntries": [
       {
-        "start": 371,
-        "duration": 102,
+        "start": 345,
+        "duration": 135,
         "phase": "window-start"
       },
       {
-        "start": 1062,
+        "start": 714,
+        "duration": 54,
+        "phase": "window-start"
+      },
+      {
+        "start": 1068,
+        "duration": 70,
+        "phase": "window-start"
+      },
+      {
+        "start": 5437,
+        "duration": 54,
+        "phase": "window-start"
+      },
+      {
+        "start": 12053,
+        "duration": 70,
+        "phase": "window-start"
+      },
+      {
+        "start": 14025,
+        "duration": 115,
+        "phase": "window-start"
+      },
+      {
+        "start": 14370,
         "duration": 51,
         "phase": "window-start"
       },
       {
-        "start": 13062,
-        "duration": 54,
-        "phase": "build-complete"
-      },
-      {
-        "start": 14061,
-        "duration": 52,
+        "start": 16123,
+        "duration": 72,
         "phase": "trade-clicked"
       },
       {
-        "start": 14279,
-        "duration": 110,
-        "phase": "trade-clicked"
-      },
-      {
-        "start": 15322,
-        "duration": 99,
+        "start": 16452,
+        "duration": 112,
         "phase": "trade-partner-mounted"
       },
       {
-        "start": 17235,
-        "duration": 54,
+        "start": 18840,
+        "duration": 87,
         "phase": "buy-clicked"
       },
       {
-        "start": 17291,
+        "start": 19007,
+        "duration": 53,
+        "phase": "buy-clicked"
+      },
+      {
+        "start": 19116,
+        "duration": 63,
+        "phase": "buy-clicked"
+      },
+      {
+        "start": 20489,
+        "duration": 68,
+        "phase": "buy-clicked"
+      },
+      {
+        "start": 21504,
+        "duration": 58,
+        "phase": "trade-audited"
+      },
+      {
+        "start": 21674,
+        "duration": 94,
+        "phase": "trade-audited"
+      },
+      {
+        "start": 22407,
         "duration": 55,
-        "phase": "buy-clicked"
-      },
-      {
-        "start": 17776,
-        "duration": 61,
-        "phase": "buy-clicked"
-      },
-      {
-        "start": 20595,
-        "duration": 72,
-        "phase": "trade-audited"
-      },
-      {
-        "start": 20728,
-        "duration": 121,
-        "phase": "trade-audited"
-      },
-      {
-        "start": 21645,
-        "duration": 50,
         "phase": "diplomacy-open"
       },
       {
-        "start": 23387,
-        "duration": 60,
-        "phase": "war-clicked"
-      },
-      {
-        "start": 37837,
-        "duration": 66,
+        "start": 37456,
+        "duration": 55,
         "phase": "battle-open"
       },
       {
-        "start": 37904,
-        "duration": 155,
+        "start": 37512,
+        "duration": 173,
         "phase": "battle-open"
       },
       {
-        "start": 38403,
-        "duration": 266,
+        "start": 38200,
+        "duration": 312,
         "phase": "battle-ready"
       },
       {
-        "start": 38671,
-        "duration": 130,
+        "start": 38513,
+        "duration": 122,
         "phase": "battle-ready"
       }
     ],
@@ -148,58 +166,58 @@
     "marks": [
       {
         "name": "window-start",
-        "at": 37
+        "at": 2
       },
       {
         "name": "build-complete",
-        "at": 13033
+        "at": 14874
       },
       {
         "name": "trade-clicked",
-        "at": 13806
+        "at": 15669
       },
       {
         "name": "trade-partner-mounted",
-        "at": 14544
+        "at": 16345
       },
       {
         "name": "buy-clicked",
-        "at": 16125
+        "at": 17695
       },
       {
         "name": "trade-audited",
-        "at": 19342
+        "at": 20617
       },
       {
         "name": "diplomacy-open",
-        "at": 21482
+        "at": 22326
       },
       {
         "name": "war-clicked",
-        "at": 21848
+        "at": 22675
       },
       {
         "name": "military-open",
-        "at": 23927
+        "at": 24361
       },
       {
         "name": "battle-open",
-        "at": 25937
+        "at": 26114
       },
       {
         "name": "battle-ready",
-        "at": 38325
+        "at": 38013
       },
       {
         "name": "battle-clicked",
-        "at": 38849
+        "at": 38694
       }
     ],
     "frameStats": {
-      "frames": 1922,
+      "frames": 1887,
       "p50Ms": 16.69999999999709,
       "p95Ms": 33.400000000001455,
-      "maxMs": 383.3000000000029
+      "maxMs": 416.59999999999854
     }
   }
 }
