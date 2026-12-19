@@ -2806,10 +2806,15 @@ live capture loaded; `summary.json.runtimeCodeCommit` and
 `runtimeEquivalence.runtimeCodeCommit` name it); the **evidence commit** is
 `652e1dc88424df9c8e045e80163348f684b300a1`, which adds the live captures,
 `artifacts/player-session-final/summary.json`, the runtime-equivalence
-artifact and the strict repaired-hydrate gate check; and this proof-register
-commit adds only these verification paragraphs and matching changelog notes.
-The lifecycle proof fixes `c14c701a`, `74db7ce8` and `d7ab753c` and the
-staging commits `0539776d` and `4ee66601` carry the same runtime tree. The
+artifact and the strict repaired-hydrate gate check; and the proof-register
+commits `eecc1e91` and this final wording correction add only these
+verification paragraphs, the review note and matching changelog notes. The
+runtime, measured, evidence and proof-register commits share one runtime tree;
+relative to the source-fix commit, `ba526fbf` re-stamped only
+`js/generated/spec-coverage.js` (`evidenceCommit`, `sourceState`,
+`generatedAt`). The lifecycle proof fixes `c14c701a`, `74db7ce8` and
+`d7ab753c` and the staging commits `0539776d` and `4ee66601` carry the same
+runtime tree. The
 `evidenceCommit`/`auditRecordCommit` fields name the spec-audit anchor
 `7a33b5ec` checked by the gate (1,896 / 1,896 points across 55 sections,
 sourceHash `3cb3578547e4d7b69601cb1ceb9c27947da34e18e9bddd5d1c78eb4f98806164`,
@@ -2881,6 +2886,9 @@ minimap jumps with phone minimap controls of 82x44 / 44x44 / 132x132 CSS px and
 6 screenshots each. All six low-end player sessions stayed inside the 55 ms /
 50 task budget (action p95 33.4-33.5 ms, 12-17 long tasks; explore p95 50 ms,
 1-4 long tasks; 0 idle long tasks; zero page or console errors; 5 units bought
-for 19 gold in every run). Full suite: **2,260 / 2,260** tests pass; spec audit
-covers 1,896 / 1,896 points across 55 sections; strict
+for 19 gold in every run). The fresh desktop realm, mobile zoom, settlement
+and fault-recovery stills from both hosts were reviewed: the HUD, minimap,
+legend, cartouche and event panel are readable with no clipped or hidden
+controls and no black or white tiles. Full suite: **2,260 / 2,260** tests
+pass; spec audit covers 1,896 / 1,896 points across 55 sections; strict
 `npm run verify:evidence` passes.

@@ -253,8 +253,11 @@ proves the lifecycle on both hosts with
 checkpoint screenshots each). Commits: source-fix
 `7a33b5ec197ebcf6fb7502706d2fdc39b77fed7d`, deployed runtime and measured app
 commit `4ee666016291b8a23055a4f2019bbd42bf36eaad`, evidence
-`652e1dc88424df9c8e045e80163348f684b300a1`, and this proof-register commit;
-they share one runtime tree. Both hosts served `3.128.0` with 589 runtime files
+`652e1dc88424df9c8e045e80163348f684b300a1`, and the proof-register commits
+`eecc1e91` and this wording correction. The runtime, measured, evidence and
+proof-register commits share one runtime tree; relative to the source-fix
+commit, `ba526fbf` re-stamped only `js/generated/spec-coverage.js`. Both hosts
+served `3.128.0` with 589 runtime files
 plus `/version.json` = 590/590 matched files and runtime hash
 `2c32e633e9b038979b1b8e459df2dca9bd7ba51593bd66f29134c3c736350c02`
 (`artifacts/player-session-final/runtime-equivalence-4ee66601.json`).

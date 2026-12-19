@@ -52,9 +52,12 @@ browser, and fix what the lifecycle exposed.
 
 - Commits: source-fix `7a33b5ec`, deployed runtime/measured
   `4ee666016291b8a23055a4f2019bbd42bf36eaad`, evidence
-  `652e1dc88424df9c8e045e80163348f684b300a1`, and the proof-register commit
-  share one runtime tree; spec audit 1,896 / 1,896 points across 55 sections
-  anchored at `7a33b5ec`.
+  `652e1dc88424df9c8e045e80163348f684b300a1`, and the proof-register commits
+  (`eecc1e91` and this wording correction). The runtime, measured, evidence and
+  proof-register commits share one runtime tree; relative to the source-fix
+  commit, `ba526fbf` re-stamped only `js/generated/spec-coverage.js`
+  (`evidenceCommit`, `sourceState`, `generatedAt`). Spec audit 1,896 / 1,896
+  points across 55 sections anchored at `7a33b5ec`.
 - Both hosts served `3.128.0` with 589 runtime files plus `/version.json` =
   590 / 590 matched files and runtime hash
   `2c32e633e9b038979b1b8e459df2dca9bd7ba51593bd66f29134c3c736350c02`
@@ -72,8 +75,8 @@ browser, and fix what the lifecycle exposed.
 - P4 playtest both hosts: desktop p95 50 / 50 ms (21 / 14 long tasks), mobile
   p95 33.4 / 50 ms (9 / 16 long tasks), all six forced-failure runs settled;
   streaming p95 33.4 / 33.4 ms, 8 / 13 long tasks, 11 states, durable writes
-  and hits on all unloads and 6 screenshots per host. Six low-end player
-  sessions: action p95 33.4-33.5 ms, 12-17 long tasks, explore p95 50 ms, 1-4
+  on all 245 / 244 unloads, 25 / 25 durable hits and 6 screenshots per host.
+  Six low-end player sessions: action p95 33.4-33.5 ms, 12-17 long tasks, explore p95 50 ms, 1-4
   long tasks, 0 idle long tasks, zero errors, 5 units bought for 19 gold each.
 - Full suite: 2,260 / 2,260 tests pass; strict `npm run verify:evidence`
   passes.

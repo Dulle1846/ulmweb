@@ -313,9 +313,13 @@ runtime commit and measured app commit
 first-attempt browser matrix passed and whose tree both hosts served and every
 live capture loaded); evidence commit
 `652e1dc88424df9c8e045e80163348f684b300a1` (live captures, summary index,
-runtime-equivalence artifact and strict gate check); and this proof-register
-commit, which adds only the verification paragraphs and matching changelog
-notes. These commits share one runtime tree.
+runtime-equivalence artifact and strict gate check); and the proof-register
+commits `eecc1e91` and this wording correction, which add only the
+verification paragraphs, review note and matching changelog notes. The
+runtime, measured, evidence and proof-register commits share one runtime tree;
+relative to the source-fix commit, `ba526fbf` re-stamped only
+`js/generated/spec-coverage.js` (`evidenceCommit`, `sourceState`,
+`generatedAt`).
 
 Both hosts served package `3.128.0` with that runtime tree (589 runtime files
 plus `/version.json`, runtime hash
