@@ -30,7 +30,10 @@ import { resolveSavedTerrainVersion, resolveWorldDimensions } from "./terrain-mo
 export const WORLD_ENVELOPE_VERSION = 1;
 export const CHUNK_RECORD_VERSION = 1;
 export const CHUNK_DATA_VERSION = 1;
-export const CHUNK_INDEX_LIMIT = FRONTIER_MAX_EXPLORED_CHUNKS;
+// Indexed chunks cover the frontier explored cap plus the legacy finite grid,
+// explored tiles and tile-keyed delta locations (e.g. far buildings or roads).
+// Keep the frontier cap itself untouched at FRONTIER_MAX_EXPLORED_CHUNKS.
+export const CHUNK_INDEX_LIMIT = FRONTIER_MAX_EXPLORED_CHUNKS + 4096;
 export const CHUNK_RECORD_MAX_DELTAS = 50000;
 export const CHUNK_RECORD_MAX_ENTRY = 16;
 export const WORLD_KEY_GRAMMAR = "^-?\\d+:-?\\d+$";
@@ -301,14 +304,15 @@ export function collectChunkDeltas(snapshot) {
         addTileKeyed("land", ledger?.tiles, (_record, point) => [name, point.x, point.y]);
     }
 
-    // Water: drained/restored tiles and water works, plus flood events.
-    addTileKeyed("water", source.water?.tiles, (tile, point) => [
-        "water", point.x, point.y, tile?.drained ? 1 : 0, tile?.restored ? 1 : 0,
-        tile?.works && typeof tile.works === "object" ? Object.keys(tile.works).length : 0,
-    ]);
-    addTileKeyed("water", source.water?.lakes, (lake, point) => [
-        "lake", point.x, point.y, Math.floor(Number(lake?.level) || 0),
-    ]);
+    // Water: drained/restored tiles with their explicit work ids. The lake
+    // ledger (water.lakes) is keyed by hydrology lake id, not by tile, so it
+    // stays in the snapshot water block and is not a chunk delta. Flood/surge
+    // events and water history rows carry tile coordinates (see events below).
+    addTileKeyed("water", source.water?.tiles, (tile, point) => {
+        const works = tile?.works && typeof tile.works === "object" && !Array.isArray(tile.works)
+            ? Object.keys(tile.works).sort().join(",") : "";
+        return ["water", point.x, point.y, tile?.drained ? 1 : 0, tile?.restored ? 1 : 0, works];
+    });
 
     // Founded settlements (owners slate seats).
     const seats = Array.isArray(source.settlements?.seats) ? source.settlements.seats : [];
@@ -351,26 +355,37 @@ export function collectChunkDeltas(snapshot) {
     }
     if (source.expeditions?.active && typeof source.expeditions.active === "object") {
         const active = source.expeditions.active;
-        const tileX = finiteTile(active.x ?? active.siteX);
-        const tileY = finiteTile(active.y ?? active.siteY);
+        let tileX = finiteTile(active.x ?? active.siteX);
+        let tileY = finiteTile(active.y ?? active.siteY);
+        if (tileX === null || tileY === null) {
+            // Real serializer output (normalizeActive) keeps only siteId.
+            const site = sites.find(candidate => String(candidate?.id || "") === String(active.siteId || ""));
+            if (site) {
+                tileX = finiteTile(site.x);
+                tileY = finiteTile(site.y);
+            }
+        }
         if (tileX !== null && tileY !== null) {
             add("expeditions", tileX, tileY, ["active", tileX, tileY, String(active.siteId || "")]);
         }
     }
 
-    // Local events with a tile position (water floods, chronicle entries with
-    // coordinates). Events without a coordinate stay in the global chronicle.
+    // Local events with a tile position: water floods/surges (water.events)
+    // and water action history (water.history). eventTimeline events and
+    // eventLog entries carry no tile coordinates in real saves, so they stay
+    // in the global chronicle; if a future entry carries x/y it is indexed.
     function collectEvents(list, tag) {
         if (!Array.isArray(list)) return;
         for (const event of list) {
             if (!event || typeof event !== "object") continue;
             const tileX = finiteTile(event.x), tileY = finiteTile(event.y);
             if (tileX === null || tileY === null) continue;
-            const label = String(event.title || event.kind || event.type || event.category || "").slice(0, 48);
+            const label = String(event.title || event.label || event.kind || event.type || event.action || event.category || "").slice(0, 48);
             add("events", tileX, tileY, [tag, tileX, tileY, label]);
         }
     }
     collectEvents(source.water?.events, "water");
+    collectEvents(source.water?.history, "water-history");
     collectEvents(source.eventTimeline?.events, "timeline");
     collectEvents(source.eventLog, "chronicle");
 

@@ -31,7 +31,7 @@ world: {
   version: 1, worldId, mode: "legacy" | "endless",
   seed, chunkSize: 32, terrainVersion, generatorVersion,
   legacyBounds: { w, h }, start: { x, y }, keyGrammar: "^-?\\d+:-?\\d+$",
-  limits: { maxChunks: 8192, maxExploredChunks: 8192 },
+  limits: { maxChunks: 12288, maxExploredChunks: 8192 },
   revision, indexHash,
   chunkIndex: [ { cx, cy, domains: ["buildings", ...], deltaHash, discovered } ],
   counts: { chunks, withDeltas, discovered, deltas }
@@ -52,22 +52,35 @@ Each indexed chunk has one compact record:
 ```
 
 Deltas are extracted from the authoritative ledgers of the snapshot in
-`collectChunkDeltas`: building raise/destroy and construction stage
-(`entities`), fields (`entities[].field`), roads (`roads.tiles`), felled and
-planted trees and succession (`treeVegetation`, `forestSuccession`), resource
+`collectChunkDeltas`, using the shapes the real serializers write: existing
+buildings and construction sites (`entities`, with construction stage), fields
+(`entities[].field`), roads (`roads.tiles`), tree felling/planting/establishment
+counts and succession rows (`treeVegetation`, `forestSuccession`), resource
 stock/capacity departures and mine/quarry works (`resourceGeography`,
-`geology`), drained tiles, lakes and flood events (`water`), terraces and
-biome works (`geology`, `swampWorks`/`mountainWorks`/`volcanoWorks`/`coastWorks`),
-founded seats (`settlements.seats`), herds and insects (`forestFauna`),
-special places (`specialBiomes.regions`, ruins, expedition sites), local events
-with tile coordinates (`water.events`, `eventTimeline`, `eventLog`) and
-expeditions (`expeditions.sites`, active site).
+`geology`), drained/restored water tiles with their sorted work ids
+(`water.tiles[].works`), terraces, `reshaped` geology and biome works
+(`geology`, `swampWorks`/`mountainWorks`/`volcanoWorks`/`coastWorks`), founded
+seats (`settlements.seats`), herds and insects (`forestFauna`), special places
+(`specialBiomes.regions`, ruins, expedition sites), local events with tile
+coordinates (`water.events` floods/surges and `water.history` actions, both
+carry `x`/`y`) and expeditions (`expeditions.sites`; an active expedition has
+only `siteId`, so its row is placed at the matching site's tile).
+
+The rows mirror the **current persisted ledger state**, not an action log:
+destroyed or dead entities are absent from the building rows (absence is the
+persisted result; the chronicle keeps the history). The lake ledger
+(`water.lakes`) is keyed by hydrology lake id, not by tile coordinate, and lake
+levels stay in the snapshot's `water` block. `eventTimeline.events` and
+`eventLog` entries carry no tile coordinates in real saves, so they stay in the
+global chronicle; should a future entry carry `x`/`y`, the same extractor
+indexes it.
 
 **Never stored:** generated base terrain. Heights, moisture, temperature,
 biomes, hydro grids and every other seed-derived value are regenerated from
-`worldId + generatorVersion + cx, cy`. A discovered chunk without changes
-therefore stores only its identity, discovery flag, exploration data and
-checksum. Frontier chunks keep the frontier exploration bitset as the
+`worldId + generatorVersion + cx, cy`. A discovered chunk without any ledger
+change therefore stores only its identity, discovery flag, exploration data and
+checksum; chunks touched by the founding realm or player changes carry those
+real delta rows. Frontier chunks keep the frontier exploration bitset as the
 exploration authority; the envelope does not duplicate it.
 
 Equal worlds always produce one canonical `indexHash` and one `deltaHash` per
@@ -131,24 +144,32 @@ returns `{ ok: false, code: "QUOTA_EXCEEDED" }` and never breaks the save.
   then `persistWorldChunks(snapshot, { profileId })` (fire-and-forget, errors
   contained).
 - `loadSnapshotIntoGame` calls `restoreWorldChunks(prepared)` after restore:
-  records are validated against `snapshot.world`; the save was already
-  validated before restore.
+  records are validated against `snapshot.world`, corrupt records are
+  quarantined and the restore report (matched commit, missing, corrupt, stale)
+  is kept for the save status; gameplay state is restored from the snapshot
+  ledgers, which stay the one central authority. The store mirrors records and
+  offers the validated per-chunk `hydrate`/records API; it is not a second save
+  path.
 - **Regular autosave:** every 120 s (checked every 15 s) an unsaved realm
   (`tick - lastSavedTick > 5`) is saved through the same path. The interval
   starts at the last founding, manual, import or automatic save, so loading a
   realm never triggers an immediate save. Automatic saves wait for a **3 s
   quiet moment** after the last pointer, key, wheel or touch input, so held
   camera pans never pay for a synchronous save inside a measured frame.
-- **Unload of changed chunks:** the streamer's evicted hook calls
-  `notifyChunkUnloaded(cx, cy)`. Dirty chunk keys are batched; one deferred
-  save (3.5 s debounce) waits for the same 3 s quiet moment and then keeps the
-  30 s minimum gap. Realm switching (load, import, founding) suspends unload
-  tracking and clears pending dirty keys, because chunks evicted while the
-  streamer switches realms are not changes of the new realm; tracking resumes
-  for real play.
-- **Key actions / leaving the page:** `kac:road-survey`,
-  `kac:special-biome-change`, `pagehide` and a hidden tab request the same
-  save immediately (no quiet wait); `beforeunload` keeps the unsaved warning.
+- **Unload batching:** the streamer's evicted hook calls
+  `notifyChunkUnloaded(cx, cy)` and marks the evicted chunk as an unload
+  candidate for the next deferred batch. One deferred save (3.5 s debounce)
+  waits for the same 3 s quiet moment and then keeps the 30 s minimum gap; the
+  write itself compares records and reuses every unchanged chunk by checksum,
+  so only changed chunks are rewritten. Realm switching (load, import, founding)
+  suspends unload tracking and clears pending keys, because chunks evicted
+  while the streamer switches realms are not changes of the new realm; tracking
+  resumes for real play.
+- **Key actions / leaving the page:** road surveys (`kac:road-survey`),
+  special-biome changes (`kac:special-biome-change`), manual save, `pagehide`
+  and a hidden tab request the same save immediately (no quiet wait);
+  `beforeunload` keeps the unsaved warning. Other ongoing play is covered by
+  the 120 s autosave and the unload batch.
 - **Duplicate-write guard:** identical snapshots skip the IDB batch; the
   localStorage save keeps slot + backup semantics from `persistence.js`.
 
@@ -186,7 +207,10 @@ start screen and save button behaviour are unchanged.
 | Save + immediate load, unload/reload, browser restart, parallel changed chunks, 400 stored chunks, corrupt records, outdated generators, missing neighbours, duplicate ids, parallel saves, crash recovery, quota, safe deletion, monitoring, unload batching, runtime bridge | `tests/core/chunk-persistence.test.js` |
 | Schema 18 round trip, far frontier changes through store + restore + re-save, corrupt chunk never breaks the realm, schema 17/16 migration, old terrain versions 1/2/3, validation errors, index limit | `tests/core/save-infinite.test.js` |
 
-Limits: at most **8,192** indexed chunks (same count as the frontier explored
-chunk cap); the writer refuses more with `WorldEnvelopeLimitError`
+Limits: at most **8,192** explored frontier chunks (`maxExploredChunks`) and at
+most **12,288** indexed chunks (`maxChunks` = 8,192 + 4,096 headroom for the
+legacy finite region, its explored grid and far tile-keyed deltas). A full
+frontier at the explored cap plus the legacy region therefore still saves,
+migrates and loads. The writer refuses more with `WorldEnvelopeLimitError`
 (`WORLD_ENVELOPE_LIMIT`) instead of writing a save the loader would reject.
 Record delta rows are capped at 50,000 rows / 16 primitives per record row.

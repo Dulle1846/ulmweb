@@ -558,6 +558,7 @@ export function createChunkPersistence({
         const revision = meta ? Math.max(meta.revision + 1, baseRevision) : Math.max(1, baseRevision);
         const staged = [];
         const invalid = [];
+        const validKeys = [];
         let reused = 0;
         for (const record of built.records) {
             const check = validateChunkRecord(record, { worldId });
@@ -565,6 +566,7 @@ export function createChunkPersistence({
                 invalid.push({ key: record.key, code: check.code });
                 continue;
             }
+            validKeys.push(record.key);
             const prior = previous.get(record.key);
             if (prior && prior.recordVersion === record.recordVersion
                 && prior.worldId === record.worldId && prior.checksum === record.checksum
@@ -588,8 +590,8 @@ export function createChunkPersistence({
             revision,
             savedAt,
             indexHash,
-            chunkKeys: built.records.map(record => record.key),
-            count: built.records.length,
+            chunkKeys: validKeys,
+            count: validKeys.length,
             generatorVersion: envelope.generatorVersion,
             terrainVersion: envelope.terrainVersion,
             quarantined,
@@ -635,7 +637,7 @@ export function createChunkPersistence({
         const removedWorlds = await pruneSupersededInternal(nextMeta.profileId, worldId);
         const result = {
             ok: true, skipped: false, worldId, revision,
-            written: staged.length, reused, total: built.records.length,
+            written: staged.length, reused, total: validKeys.length,
             duplicates: built.duplicates, invalid, removedWorlds,
             indexHash, saves: nextMeta.count,
         };

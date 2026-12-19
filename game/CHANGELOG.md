@@ -25,9 +25,14 @@ the existing save snapshot stays the central authority for the realm.
   generator/data versions, discovery, compact delta rows for buildings, roads,
   fields, vegetation, resources, water, land, settlements, animals, places,
   events and expeditions, the frontier exploration bitset and a keyed checksum.
-  Deterministic base terrain is never stored. Unknown fields and domains are
-  preserved and reported. Limits: 8,192 indexed chunks, 50,000 delta rows per
-  chunk.
+  Deterministic base terrain is never stored. Delta extractors follow the real
+  serializer shapes: water tiles keep their work ids, water flood/surge events
+  and `water.history` actions are indexed by tile, an active expedition is
+  placed at its site's tile, and coordinate-less timeline/log entries stay in
+  the global chronicle (lake levels stay in the snapshot water block, keyed by
+  hydrology id). Unknown fields and domains are preserved and reported. Limits:
+  12,288 indexed chunks (8,192 explored max + legacy/delta headroom), 50,000
+  delta rows per chunk.
 - **Storage** (`js/world/chunk-persistence.js`): IndexedDB database
   `kings-and-cards-chunks` (`chunks`, `staging`, `journal`, `meta`) with memory
   fallback. Writes run through one serialised queue: dedupe by `indexHash` and
@@ -35,12 +40,13 @@ the existing save snapshot stays the central authority for the realm.
   with the commit marker and obsolete-chunk deletion, restart rollback/roll-forward,
   orphan pruning, superseded-world deletion, quota retry, storage monitor and
   quarantine of corrupt records. A bad chunk never breaks the save because the
-  snapshot ledgers remain authoritative.
+  snapshot ledgers remain authoritative; restore validates and hydrates the
+  records against the envelope but gameplay state comes from the snapshot.
 - **Autosave and safety** (`js/app/main.js`, `js/world/chunk-streamer.js`):
   periodic autosave (120 s, 15 s poll), deferred batch save of dirty chunks on
-  unload (3.5 s debounce, 30 s minimum gap) and saves on `kac:road-survey`,
-  `kac:special-biome-change`, key actions, `pagehide` and hidden tab, with the
-  existing `beforeunload` warning kept. Automatic saves wait for a 3 s quiet
+  unload (3.5 s debounce, 30 s minimum gap) and immediate saves on
+  `kac:road-survey`, `kac:special-biome-change`, manual save, `pagehide` and
+  hidden tab, with the existing `beforeunload` warning kept. Automatic saves wait for a 3 s quiet
   moment after the last player input so held pans never pay for a save;
   key actions, manual saves and leaving the page save at once. Duplicate
   writes are skipped.

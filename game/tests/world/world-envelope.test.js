@@ -90,8 +90,9 @@ function changeSnapshot() {
         tiles: {
             "15:20": { drained: true, restored: false, works: { levee: { level: 1 }, ditch: { level: 1 } } },
         },
-        lakes: { "10:11": { level: 3 } },
-        events: [{ x: 12, y: 13, kind: "flood" }],
+        lakes: { "0": { level: 0.4, closed: false } },
+        events: [{ x: 12, y: 13, kind: "flood", label: "Flood" }],
+        history: [{ x: 14, y: 15, action: "levee", label: "Levee raised", year: 2 }],
     };
     snapshot.settlements = {
         seats: [{ buildingId: "b1", name: "Home", x: 10, y: 12, foundedYear: 1 }],
@@ -105,9 +106,10 @@ function changeSnapshot() {
     };
     snapshot.expeditions = {
         sites: [{ id: "s1", type: "ruin", x: 36, y: 39, known: true }],
-        active: { x: 37, y: 38, siteId: "s1" },
+        active: { siteId: "s1", phase: "outbound" },
     };
-    snapshot.eventLog = [{ x: 10, y: 14, title: "A raid", kind: "raid" }];
+    snapshot.eventLog = [{ text: "A raid", kind: "raid", tick: 4, id: 1 }];
+    snapshot.eventTimeline = { events: [{ title: "A raid", tick: 4, year: 1, day: 4 }] };
     return snapshot;
 }
 
@@ -145,12 +147,13 @@ test("negative and far coordinates map to the right chunk and store compact delt
     assert.ok(chunk("0,0").deltas.resources.some(entry => entry[0] === "stock" && entry[1] === "forest" && entry[2] === 15 && entry[3] === 20));
     assert.ok(chunk("0,0").deltas.resources.some(entry => entry[0] === "works" && entry[1] === 15 && entry[2] === 20 && entry[3] === "mine"));
     assert.ok(chunk("0,0").deltas.land.some(entry => entry[0] === "geology" && entry[1] === 20 && entry[2] === 20 && entry[3] === "terrace"));
-    assert.deepEqual(chunk("0,0").deltas.water.find(entry => entry[0] === "water"), ["water", 15, 20, 1, 0, 2]);
-    assert.ok(chunk("0,0").deltas.water.some(entry => entry[0] === "lake" && entry[1] === 10 && entry[2] === 11));
+    assert.deepEqual(chunk("0,0").deltas.water.find(entry => entry[0] === "water"), ["water", 15, 20, 1, 0, "ditch,levee"]);
+    assert.ok(!chunk("0,0").deltas.water.some(entry => entry[0] === "lake"), "lake ledger is keyed by hydrology id, not by tile");
     assert.deepEqual(row("0,0", "settlements"), [10, 12, "b1"]);
     assert.ok(chunk("0,0").deltas.animals.some(entry => entry[0] === "insects" && entry[1] === 15 && entry[2] === 20));
     assert.ok(chunk("0,0").deltas.events.some(entry => entry[0] === "water" && entry[1] === 12 && entry[2] === 13));
-    assert.ok(chunk("0,0").deltas.events.some(entry => entry[0] === "chronicle" && entry[1] === 10 && entry[2] === 14));
+    assert.ok(chunk("0,0").deltas.events.some(entry => entry[0] === "water-history" && entry[1] === 14 && entry[2] === 15 && entry[3] === "Levee raised"));
+    assert.ok(!chunk("0,0").deltas.events.some(entry => entry[0] === "chronicle" || entry[0] === "timeline"), "real log/timeline entries carry no tile coordinates");
     // Dead entities are absent.
     assert.ok(!chunk("0,0").deltas.buildings.some(entry => entry[0] === "b4"));
 
@@ -163,7 +166,7 @@ test("negative and far coordinates map to the right chunk and store compact delt
     assert.ok(chunk("1,1").deltas.places.some(entry => entry[0] === "ruin" && entry[1] === 35 && entry[2] === 36));
     assert.ok(chunk("1,1").deltas.places.some(entry => entry[0] === "biome" && entry[1] === 36 && entry[2] === 37));
     assert.ok(chunk("1,1").deltas.expeditions.some(entry => entry[0] === "site" && entry[1] === 36 && entry[2] === 39));
-    assert.ok(chunk("1,1").deltas.expeditions.some(entry => entry[0] === "active" && entry[1] === 37 && entry[2] === 38));
+    assert.ok(chunk("1,1").deltas.expeditions.some(entry => entry[0] === "active" && entry[1] === 36 && entry[2] === 39));
 
     // Chunk 2,2: construction site, field, far stone stock, deer herd.
     assert.deepEqual(chunk("2,2").deltas.buildings.find(entry => entry[0] === "b3"), ["b3", 2, 70, 70, 2]);

@@ -822,7 +822,7 @@ world: {
   indexHash: "<sha-style digest>",
   chunkIndex: [ { cx, cy, domains: ["buildings"], deltaHash, discovered: true } ],
   counts: { chunks, withDeltas, discovered, deltas },
-  limits: { maxChunks: 8192, maxExploredChunks: 8192 } // chunk counts
+  limits: { maxChunks: 12288, maxExploredChunks: 8192 } // chunk counts
 }
 ```
 
@@ -838,7 +838,10 @@ Rules:
   1,000,000-tile `FRONTIER_LIMIT`.
 - The shipped writer refuses more than 8,192 explored chunks with
   `FrontierSaveLimitError` instead of writing a save the loader rejects. At the
-  cap the save still round-trips every explored bit.
+  cap the save still round-trips every explored bit. The schema-18 envelope
+  indexes up to 12,288 chunks: the 8,192 explored cap plus 4,096 headroom so a
+  full frontier together with the legacy finite region and far deltas saves and
+  loads.
 - `chunkIndex` is only an index. Data lives in the existing modules.
 - Every domain ledger gets a coordinate-based form. Existing fields stay readable;
   migration is additive.
@@ -1423,8 +1426,8 @@ chunk-persistence layer described in `docs/CHUNK_PERSISTENCE.md`. The envelope
 uses the real generator version (`generatorVersion 2` for frontier realms,
 `1` for legacy finite realms) next to the saved terrain version; the migration
 from schema 17 and older keeps the old world as the original region
-(`legacyBounds`) and opens new land outside it. Limiting is 8,192 indexed
-chunks. Records store only deltas and exploration data, never deterministic
+(`legacyBounds`) and opens new land outside it. Limiting is 8,192 explored
+frontier chunks and 12,288 indexed chunks (legacy/delta headroom included). Records store only deltas and exploration data, never deterministic
 base terrain.
 
 **Goal:** schema 17, old saves as an island, new saves endless.

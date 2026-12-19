@@ -403,8 +403,24 @@ test("schema 18 validation rejects duplicate chunk ids and tampered world identi
 test("the world envelope limit refuses an oversized world before a save is written", async () => {
     await withRealm(1, async () => {
         const saved = jsonClone(createSaveSnapshot());
-        const { CHUNK_INDEX_LIMIT } = await import("../../js/world/world-envelope.js");
+        const { CHUNK_INDEX_LIMIT, migrateWorldEnvelope, validateWorldEnvelopeSnapshot } = await import("../../js/world/world-envelope.js");
         const bits = "0".repeat(255) + "1";
+        // A legal maximum realm: the full 8,192 frontier explored chunks plus
+        // the legacy finite region (its explored grid and founded deltas).
+        const fullFrontier = [];
+        for (let index = 0; index < 8192; index++) fullFrontier.push({ cx: index, cy: 0, bits });
+        saved.frontier = { version: 2, generatorVersion: 2, enabled: true, mode: "endless", exploredChunks: fullFrontier, count: fullFrontier.length };
+        delete saved.world;
+        const legal = buildWorldEnvelope(saved);
+        assert.ok(legal.chunkIndex.length >= 8192, "the whole frontier is indexed");
+        assert.ok(legal.chunkIndex.length > 8192, "the legacy region adds chunks beyond the frontier cap");
+        assert.ok(legal.chunkIndex.length <= CHUNK_INDEX_LIMIT);
+        validateWorldEnvelopeSnapshot(legal);
+        assert.equal(migrateWorldEnvelope(saved).indexHash, legal.indexHash);
+        saved.world = legal;
+        const prepared = prepareSaveSnapshot(saved);
+        assert.equal(prepared.world.indexHash, legal.indexHash);
+
         const exploredChunks = [];
         for (let index = 0; index < CHUNK_INDEX_LIMIT + 1; index++) exploredChunks.push({ cx: index, cy: 0, bits });
         saved.frontier = { version: 2, generatorVersion: 2, enabled: true, mode: "endless", exploredChunks, count: exploredChunks.length };
