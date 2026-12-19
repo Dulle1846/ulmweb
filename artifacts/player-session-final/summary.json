@@ -3094,6 +3094,9 @@
   "liveCaptureStaging": {
     "version": "3.128.0",
     "tree": "chunk-persistence-lifecycle-3.128.0",
-    "note": "Temporary staging marker: reusable until the 3.128.0 live host captures replace the 3.127.0 live proof blocks."
+    "note": "Temporary staging marker: reusable until the 3.128.0 live host captures replace the 3.127.0 live proof blocks. The chunk lifecycle proof passed its first-attempt browser matrix on d7ab753c; live captures wait for the 3.128.0 runtime deployment.",
+    "lifecycleProofCommit": "d7ab753cffab54bbad8c8b9e85d3353f68e9f230",
+    "lifecycleProofMatrixRun": 50498460124,
+    "lifecycleProofResult": "passed-first-attempt"
   }
 }
