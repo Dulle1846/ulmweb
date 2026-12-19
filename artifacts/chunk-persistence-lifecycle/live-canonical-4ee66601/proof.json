@@ -1,0 +1,3833 @@
+{
+  "proof": "chunk-persistence-lifecycle",
+  "generatedAt": "2026-12-19T16:03:43.612Z",
+  "appCommit": "4ee666016291b8a23055a4f2019bbd42bf36eaad",
+  "version": "3.128.0",
+  "live": true,
+  "commitSource": "/version.json",
+  "expectedCommit": "4ee666016291b8a23055a4f2019bbd42bf36eaad",
+  "expectedVersion": "3.128.0",
+  "served": {
+    "version": "3.128.0",
+    "commit": "4ee666016291b8a23055a4f2019bbd42bf36eaad",
+    "branch": "ulmweb-branch",
+    "builtAt": "2026-12-19T15:38:15.530Z",
+    "source": "github-actions",
+    "releaseCommit": "4ee666016291b8a23055a4f2019bbd42bf36eaad",
+    "releaseManifest": "/release-manifest.json",
+    "releaseManifestVersion": "3.128.0"
+  },
+  "servedAfter": {
+    "version": "3.128.0",
+    "commit": "4ee666016291b8a23055a4f2019bbd42bf36eaad",
+    "branch": "ulmweb-branch",
+    "builtAt": "2026-12-19T15:38:15.530Z",
+    "source": "github-actions",
+    "releaseCommit": "4ee666016291b8a23055a4f2019bbd42bf36eaad",
+    "releaseManifest": "/release-manifest.json",
+    "releaseManifestVersion": "3.128.0"
+  },
+  "host": "https://kings-and-cards.pages.dev",
+  "seed": 204,
+  "viewport": {
+    "width": 1280,
+    "height": 900
+  },
+  "persistentContext": true,
+  "ok": true,
+  "failures": [],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "screenshots": [
+    "04-settlement.png",
+    "05-frontier-road.png",
+    "06-before-reload.png",
+    "07-multi-chunk-edits.png",
+    "08-mass-chunks.png",
+    "09-fault-recovered.png"
+  ],
+  "world": {
+    "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+    "initialChunks": 36,
+    "initialIndexHash": "418b3cbab0cf5aae",
+    "limits": {
+      "maxChunks": 12288,
+      "maxExploredChunks": 8192
+    }
+  },
+  "playthrough": {
+    "trees": {
+      "tile": "76:76",
+      "fellClicks": 2,
+      "fellSpecies": "pine",
+      "felled": [
+        {
+          "species": "pine",
+          "label": "Pine",
+          "amount": 16
+        },
+        {
+          "species": "pine",
+          "label": "Pine",
+          "amount": 16
+        }
+      ],
+      "plantEnabled": true,
+      "planted": [
+        {
+          "species": "beech",
+          "label": "Beech",
+          "count": 3
+        }
+      ],
+      "plantedResult": {
+        "ok": true,
+        "action": "plant",
+        "x": 76,
+        "y": 76,
+        "targetX": 76,
+        "targetY": 76,
+        "species": "beech",
+        "label": "Beech",
+        "count": 3,
+        "siteFit": 0.98,
+        "foreign": false,
+        "planted": 22,
+        "tiles": 1,
+        "cost": {
+          "gold": 8,
+          "food": 5
+        },
+        "speciesChoice": true,
+        "message": "3 Beech seedlings · site fit 98% · site-matched · 22 units established"
+      }
+    },
+    "geology": {
+      "tile": "92:100",
+      "resource": "iron",
+      "reserve": 80,
+      "prospectClicked": true,
+      "mineClicks": 6,
+      "finalDeposit": {
+        "resource": "iron",
+        "verified": true,
+        "remaining": 0
+      },
+      "finalMine": {
+        "present": true,
+        "disabled": true,
+        "title": "Deposit is exhausted",
+        "text": "EXHAUSTED · 2 GOLD"
+      },
+      "result": {
+        "ok": true,
+        "message": "MINING · 10 t Iron ore → 12 GOLD · DEPOSIT EXHAUSTED",
+        "action": "mine",
+        "year": 1
+      },
+      "record": {
+        "mapped": true,
+        "prospected": true,
+        "mined": 80,
+        "exhausted": true,
+        "works": false,
+        "scar": 0.54
+      },
+      "totalMined": 80
+    },
+    "water": {
+      "tile": "116:24",
+      "type": "dry-channel",
+      "buildResult": "Irrigation channel raised · Higher field yield and more drought resistance nearby.",
+      "modeClicked": false,
+      "mode": "full",
+      "lastResult": {
+        "ok": true,
+        "action": "build",
+        "message": "Irrigation channel raised · Higher field yield and more drought resistance nearby.",
+        "year": 1
+      },
+      "tileState": {
+        "drained": false,
+        "restored": false,
+        "works": {
+          "irrigation": {
+            "level": 1,
+            "mode": "full",
+            "condition": 1
+          }
+        }
+      },
+      "history": [
+        {
+          "action": "build",
+          "x": 116,
+          "y": 24,
+          "label": "Irrigation channel",
+          "note": "9 WOOD + 7 STONE"
+        }
+      ]
+    },
+    "tent": {
+      "id": "e5o-1l",
+      "spot": {
+        "x": 85,
+        "y": 87,
+        "screenX": 392,
+        "screenY": 458.5,
+        "distance": 119.86757025984967
+      },
+      "site": {
+        "id": "e5o-1l",
+        "x": 85,
+        "y": 87,
+        "stage": 0
+      },
+      "completed": {
+        "id": "e5o-1l",
+        "dead": false,
+        "x": 85,
+        "y": 87,
+        "stage": 3,
+        "reason": "COMPLETED",
+        "percent": 0,
+        "tick": 132,
+        "waitedMs": 4663
+      },
+      "demolished": {
+        "toast": "DEMOLISHED · MATERIALS RECOVERED"
+      },
+      "aliveAfterDemolish": false
+    },
+    "settlement": {
+      "seatsBefore": 1,
+      "townHallId": "e5o-1m",
+      "spot": {
+        "x": 85,
+        "y": 87,
+        "screenX": 392,
+        "screenY": 458.5,
+        "distance": 119.86757025984967
+      },
+      "site": {
+        "id": "e5o-1m",
+        "x": 85,
+        "y": 87,
+        "stage": 0
+      },
+      "completed": {
+        "id": "e5o-1m",
+        "dead": false,
+        "x": 85,
+        "y": 87,
+        "stage": 3,
+        "reason": "COMPLETED",
+        "percent": 0,
+        "tick": 161,
+        "waitedMs": 7643
+      },
+      "seatsAfter": [
+        {
+          "buildingId": "e5o-1",
+          "name": "Crown Keep",
+          "x": 88,
+          "y": 88,
+          "foundedYear": 1
+        },
+        {
+          "buildingId": "e5o-1m",
+          "name": "Northgate",
+          "x": 85,
+          "y": 87,
+          "foundedYear": 1
+        }
+      ],
+      "foundedSeat": {
+        "buildingId": "e5o-1m",
+        "name": "Northgate",
+        "x": 85,
+        "y": 87,
+        "foundedYear": 1
+      }
+    },
+    "fingerprint": {
+      "tick": 163,
+      "year": 1,
+      "seats": [
+        {
+          "buildingId": "e5o-1",
+          "name": "Crown Keep",
+          "x": 88,
+          "y": 88,
+          "foundedYear": 1
+        },
+        {
+          "buildingId": "e5o-1m",
+          "name": "Northgate",
+          "x": 85,
+          "y": 87,
+          "foundedYear": 1
+        }
+      ],
+      "roads": {},
+      "treeTiles": {
+        "76:76": {
+          "felled": [
+            {
+              "species": "pine",
+              "label": "Pine",
+              "amount": 16,
+              "year": 1
+            },
+            {
+              "species": "pine",
+              "label": "Pine",
+              "amount": 16,
+              "year": 1
+            }
+          ],
+          "planted": [
+            {
+              "species": "beech",
+              "label": "Beech",
+              "count": 3,
+              "year": 1
+            }
+          ],
+          "established": []
+        }
+      },
+      "geologyTiles": {
+        "92:100": {
+          "mapped": true,
+          "prospected": true,
+          "mined": 80,
+          "exhausted": true,
+          "works": false,
+          "terrace": false,
+          "drainage": false,
+          "scar": 0.54
+        }
+      },
+      "waterTiles": {
+        "116:24": {
+          "drained": false,
+          "restored": false,
+          "works": {
+            "irrigation": {
+              "level": 1,
+              "mode": "full",
+              "condition": 1
+            }
+          }
+        }
+      },
+      "frontierChunks": 0
+    },
+    "frontier": {
+      "beforePan": {
+        "center": {
+          "x": 87.94212962962962,
+          "y": 87.99999999999999
+        },
+        "frontierChunks": 0,
+        "explored": 0
+      },
+      "afterPan": {
+        "center": {
+          "x": 376.8310185185185,
+          "y": 87.99999999999999
+        },
+        "frontierChunks": 15,
+        "explored": 4321,
+        "settled": true,
+        "settleMs": 686,
+        "queue": 0,
+        "inFlight": 0,
+        "durable": 22
+      },
+      "road": {
+        "x": 376,
+        "y": 87,
+        "key": "376:87",
+        "chunkKey": "11,2",
+        "type": "dirt",
+        "indexed": true,
+        "screenX": 508.6400000000003,
+        "screenY": 478.18000000000006
+      }
+    }
+  },
+  "autosave": {
+    "unloadAfterPlaythrough": {
+      "landed": true,
+      "waitedMs": 2681,
+      "metaBefore": {
+        "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+        "envelopeVersion": 1,
+        "profileId": "0e4d9faa-e0bb-4db9-aaa4-4bebcb4b92a0",
+        "commitToken": "c60-1-mxulnoz3",
+        "revision": 60,
+        "savedAt": 1797695789871,
+        "indexHash": "418b3cbab0cf5aae",
+        "chunkKeys": [
+          "0,0",
+          "1,0",
+          "2,0",
+          "3,0",
+          "4,0",
+          "5,0",
+          "0,1",
+          "1,1",
+          "2,1",
+          "3,1",
+          "4,1",
+          "5,1",
+          "0,2",
+          "1,2",
+          "2,2",
+          "3,2",
+          "4,2",
+          "5,2",
+          "0,3",
+          "1,3",
+          "2,3",
+          "3,3",
+          "4,3",
+          "5,3",
+          "0,4",
+          "1,4",
+          "2,4",
+          "3,4",
+          "4,4",
+          "5,4",
+          "0,5",
+          "1,5",
+          "2,5",
+          "3,5",
+          "4,5",
+          "5,5"
+        ],
+        "count": 36,
+        "generatorVersion": 2,
+        "terrainVersion": 4,
+        "quarantined": [],
+        "updatedAt": 1797695789871
+      },
+      "metaAfter": {
+        "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+        "envelopeVersion": 1,
+        "profileId": "0e4d9faa-e0bb-4db9-aaa4-4bebcb4b92a0",
+        "commitToken": "c205-2-mxulorol",
+        "revision": 205,
+        "savedAt": 1797695840037,
+        "indexHash": "8c242a855b903a71",
+        "chunkKeys": [
+          "0,0",
+          "1,0",
+          "2,0",
+          "3,0",
+          "4,0",
+          "5,0",
+          "0,1",
+          "1,1",
+          "2,1",
+          "3,1",
+          "4,1",
+          "5,1",
+          "0,2",
+          "1,2",
+          "2,2",
+          "3,2",
+          "4,2",
+          "5,2",
+          "6,2",
+          "7,2",
+          "8,2",
+          "9,2",
+          "10,2",
+          "11,2",
+          "12,2",
+          "0,3",
+          "1,3",
+          "2,3",
+          "3,3",
+          "4,3",
+          "5,3",
+          "6,3",
+          "7,3",
+          "8,3",
+          "9,3",
+          "10,3",
+          "11,3",
+          "0,4",
+          "1,4",
+          "2,4",
+          "3,4",
+          "4,4",
+          "5,4",
+          "0,5",
+          "1,5",
+          "2,5",
+          "3,5",
+          "4,5",
+          "5,5"
+        ],
+        "count": 49,
+        "generatorVersion": 2,
+        "terrainVersion": 4,
+        "quarantined": [],
+        "updatedAt": 1797695840037
+      },
+      "localBefore": {
+        "profileId": "0e4d9faa-e0bb-4db9-aaa4-4bebcb4b92a0",
+        "savedAt": "2026-12-19T15:56:29.849Z",
+        "tick": 60,
+        "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+        "indexHash": "418b3cbab0cf5aae",
+        "worldChunks": 36,
+        "seats": [
+          {
+            "name": "Crown Keep",
+            "x": 88,
+            "y": 88,
+            "buildingId": "e5o-1",
+            "foundedYear": 1
+          }
+        ],
+        "roadCount": 0,
+        "roadStates": {
+          "376:87": null
+        },
+        "treeState": null,
+        "geologyState": null,
+        "waterState": null,
+        "buildIds": [
+          "e5o-1",
+          "e5o-2",
+          "e5o-3",
+          "e5o-4",
+          "e5o-5",
+          "e5o-6",
+          "e5o-7",
+          "e5o-8",
+          "e5o-9",
+          "e5o-a",
+          "e5o-b",
+          "e5o-c",
+          "e5o-d",
+          "e5o-e",
+          "e5o-f",
+          "e5o-g",
+          "e5o-h",
+          "e5o-i",
+          "e5o-j",
+          "e5o-k",
+          "e5o-l",
+          "e5o-m",
+          "e5o-n",
+          "e5o-o",
+          "e5o-p",
+          "e5o-q",
+          "e5o-r",
+          "e5o-s",
+          "e5o-t",
+          "e5o-u",
+          "e5o-v",
+          "e5o-w",
+          "e5o-x",
+          "e5o-y",
+          "e5o-z",
+          "e5o-10",
+          "e5o-11",
+          "e5o-12",
+          "e5o-13",
+          "e5o-14",
+          "e5o-15",
+          "e5o-16",
+          "e5o-17",
+          "e5o-18",
+          "e5o-19",
+          "e5o-1a",
+          "e5o-1b",
+          "e5o-1c",
+          "e5o-1d",
+          "e5o-1e",
+          "e5o-1f",
+          "e5o-1g",
+          "e5o-1h",
+          "e5o-1i",
+          "e5o-1j",
+          "e5o-1k"
+        ]
+      },
+      "localAfter": {
+        "profileId": "0e4d9faa-e0bb-4db9-aaa4-4bebcb4b92a0",
+        "savedAt": "2026-12-19T15:57:19.968Z",
+        "tick": 205,
+        "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+        "indexHash": "8c242a855b903a71",
+        "worldChunks": 49,
+        "seats": [
+          {
+            "name": "Crown Keep",
+            "x": 88,
+            "y": 88,
+            "buildingId": "e5o-1",
+            "foundedYear": 1
+          },
+          {
+            "name": "Northgate",
+            "x": 85,
+            "y": 87,
+            "buildingId": "e5o-1m",
+            "foundedYear": 1
+          }
+        ],
+        "roadCount": 1,
+        "roadStates": {
+          "376:87": "dirt"
+        },
+        "treeState": {
+          "felled": [
+            {
+              "species": "pine",
+              "amount": 16,
+              "label": "Pine"
+            },
+            {
+              "species": "pine",
+              "amount": 16,
+              "label": "Pine"
+            }
+          ],
+          "planted": [
+            {
+              "species": "beech",
+              "count": 3,
+              "label": "Beech"
+            }
+          ],
+          "established": []
+        },
+        "geologyState": {
+          "prospected": true,
+          "mined": 80,
+          "exhausted": true
+        },
+        "waterState": {
+          "works": [
+            "irrigation"
+          ],
+          "irrigationMode": "full"
+        },
+        "buildIds": [
+          "e5o-1",
+          "e5o-2",
+          "e5o-3",
+          "e5o-4",
+          "e5o-5",
+          "e5o-6",
+          "e5o-7",
+          "e5o-8",
+          "e5o-9",
+          "e5o-a",
+          "e5o-b",
+          "e5o-c",
+          "e5o-d",
+          "e5o-e",
+          "e5o-f",
+          "e5o-g",
+          "e5o-h",
+          "e5o-i",
+          "e5o-j",
+          "e5o-k",
+          "e5o-l",
+          "e5o-m",
+          "e5o-n",
+          "e5o-o",
+          "e5o-p",
+          "e5o-q",
+          "e5o-r",
+          "e5o-s",
+          "e5o-t",
+          "e5o-u",
+          "e5o-v",
+          "e5o-w",
+          "e5o-x",
+          "e5o-y",
+          "e5o-z",
+          "e5o-10",
+          "e5o-11",
+          "e5o-12",
+          "e5o-13",
+          "e5o-14",
+          "e5o-15",
+          "e5o-16",
+          "e5o-17",
+          "e5o-18",
+          "e5o-19",
+          "e5o-1a",
+          "e5o-1b",
+          "e5o-1c",
+          "e5o-1d",
+          "e5o-1e",
+          "e5o-1f",
+          "e5o-1g",
+          "e5o-1h",
+          "e5o-1i",
+          "e5o-1j",
+          "e5o-1k",
+          "e5o-1m"
+        ]
+      },
+      "chunkStats": {
+        "near": 0,
+        "far": 8,
+        "total": 8,
+        "peak": 11,
+        "bakes": 14,
+        "evictions": 6,
+        "lastBakeMs": 5.2,
+        "averageBakeMs": 6.2,
+        "lastDrawMs": 0.1
+      },
+      "frontierView": {
+        "key": "11,2",
+        "cx": 11,
+        "cy": 2,
+        "overlaps": false,
+        "resident": true,
+        "cameraCenter": {
+          "x": 88,
+          "y": 89
+        },
+        "chunkCenter": {
+          "x": 368,
+          "y": 80
+        },
+        "distanceTiles": 279.7,
+        "viewportTiles": {
+          "left": 59,
+          "top": 63,
+          "right": 118,
+          "bottom": 114
+        }
+      },
+      "indexHashMatched": true,
+      "persist": {
+        "persist": {
+          "ok": true,
+          "skipped": false,
+          "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+          "revision": 205,
+          "written": 40,
+          "reused": 9,
+          "total": 49,
+          "duplicates": 0,
+          "invalid": [],
+          "removedWorlds": [],
+          "indexHash": "8c242a855b903a71",
+          "saves": 49
+        },
+        "snapshot": {
+          "driver": "indexeddb",
+          "restored": null,
+          "persisted": {
+            "ok": true,
+            "skipped": false,
+            "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+            "revision": 205,
+            "written": 40,
+            "reused": 9,
+            "total": 49,
+            "duplicates": 0,
+            "invalid": [],
+            "removedWorlds": [],
+            "indexHash": "8c242a855b903a71",
+            "saves": 49
+          },
+          "dirtyChunks": 0
+        }
+      }
+    },
+    "unloadAfterReload": {
+      "landed": true,
+      "waitedMs": 25172,
+      "metaBefore": {
+        "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+        "envelopeVersion": 1,
+        "profileId": "0e4d9faa-e0bb-4db9-aaa4-4bebcb4b92a0",
+        "commitToken": "c400-1-mxulqaab",
+        "revision": 400,
+        "savedAt": 1797695910803,
+        "indexHash": "c0ca67db43156ec7",
+        "chunkKeys": [
+          "0,0",
+          "1,0",
+          "2,0",
+          "3,0",
+          "4,0",
+          "5,0",
+          "0,1",
+          "1,1",
+          "2,1",
+          "3,1",
+          "4,1",
+          "5,1",
+          "0,2",
+          "1,2",
+          "2,2",
+          "3,2",
+          "4,2",
+          "5,2",
+          "6,2",
+          "7,2",
+          "8,2",
+          "9,2",
+          "10,2",
+          "11,2",
+          "12,2",
+          "0,3",
+          "1,3",
+          "2,3",
+          "3,3",
+          "4,3",
+          "5,3",
+          "6,3",
+          "7,3",
+          "8,3",
+          "9,3",
+          "10,3",
+          "11,3",
+          "0,4",
+          "1,4",
+          "2,4",
+          "3,4",
+          "4,4",
+          "5,4",
+          "0,5",
+          "1,5",
+          "2,5",
+          "3,5",
+          "4,5",
+          "5,5"
+        ],
+        "count": 49,
+        "generatorVersion": 2,
+        "terrainVersion": 4,
+        "quarantined": [],
+        "updatedAt": 1797695910803
+      },
+      "metaAfter": {
+        "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+        "envelopeVersion": 1,
+        "profileId": "0e4d9faa-e0bb-4db9-aaa4-4bebcb4b92a0",
+        "commitToken": "c480-2-mxulqxl6",
+        "revision": 480,
+        "savedAt": 1797695941002,
+        "indexHash": "8b0b593568970931",
+        "chunkKeys": [
+          "0,0",
+          "1,0",
+          "2,0",
+          "3,0",
+          "4,0",
+          "5,0",
+          "0,1",
+          "1,1",
+          "2,1",
+          "3,1",
+          "4,1",
+          "5,1",
+          "0,2",
+          "1,2",
+          "2,2",
+          "3,2",
+          "4,2",
+          "5,2",
+          "6,2",
+          "7,2",
+          "8,2",
+          "9,2",
+          "10,2",
+          "11,2",
+          "12,2",
+          "0,3",
+          "1,3",
+          "2,3",
+          "3,3",
+          "4,3",
+          "5,3",
+          "6,3",
+          "7,3",
+          "8,3",
+          "9,3",
+          "10,3",
+          "11,3",
+          "12,3",
+          "0,4",
+          "1,4",
+          "2,4",
+          "3,4",
+          "4,4",
+          "5,4",
+          "0,5",
+          "1,5",
+          "2,5",
+          "3,5",
+          "4,5",
+          "5,5"
+        ],
+        "count": 50,
+        "generatorVersion": 2,
+        "terrainVersion": 4,
+        "quarantined": [],
+        "updatedAt": 1797695941002
+      },
+      "localAfter": {
+        "profileId": "0e4d9faa-e0bb-4db9-aaa4-4bebcb4b92a0",
+        "savedAt": "2026-12-19T15:59:00.934Z",
+        "tick": 480,
+        "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+        "indexHash": "8b0b593568970931",
+        "worldChunks": 50,
+        "seats": [
+          {
+            "name": "Crown Keep",
+            "x": 88,
+            "y": 88,
+            "buildingId": "e5o-1",
+            "foundedYear": 1
+          },
+          {
+            "name": "Northgate",
+            "x": 85,
+            "y": 87,
+            "buildingId": "e5o-1m",
+            "foundedYear": 1
+          }
+        ],
+        "roadCount": 2,
+        "roadStates": {
+          "376:87": "dirt",
+          "377:88": "dirt"
+        },
+        "treeState": {
+          "felled": [
+            {
+              "species": "pine",
+              "amount": 16,
+              "label": "Pine"
+            },
+            {
+              "species": "pine",
+              "amount": 16,
+              "label": "Pine"
+            }
+          ],
+          "planted": [
+            {
+              "species": "beech",
+              "count": 3,
+              "label": "Beech"
+            }
+          ],
+          "established": []
+        },
+        "geologyState": {
+          "prospected": true,
+          "mined": 80,
+          "exhausted": true
+        },
+        "waterState": {
+          "works": [
+            "irrigation"
+          ],
+          "irrigationMode": "full"
+        },
+        "buildIds": [
+          "e5o-1",
+          "e5o-2",
+          "e5o-3",
+          "e5o-4",
+          "e5o-5",
+          "e5o-6",
+          "e5o-7",
+          "e5o-8",
+          "e5o-9",
+          "e5o-a",
+          "e5o-b",
+          "e5o-c",
+          "e5o-d",
+          "e5o-e",
+          "e5o-f",
+          "e5o-g",
+          "e5o-h",
+          "e5o-i",
+          "e5o-j",
+          "e5o-k",
+          "e5o-l",
+          "e5o-m",
+          "e5o-n",
+          "e5o-o",
+          "e5o-p",
+          "e5o-q",
+          "e5o-r",
+          "e5o-s",
+          "e5o-t",
+          "e5o-u",
+          "e5o-v",
+          "e5o-w",
+          "e5o-x",
+          "e5o-y",
+          "e5o-z",
+          "e5o-10",
+          "e5o-11",
+          "e5o-12",
+          "e5o-13",
+          "e5o-14",
+          "e5o-15",
+          "e5o-16",
+          "e5o-17",
+          "e5o-18",
+          "e5o-19",
+          "e5o-1a",
+          "e5o-1b",
+          "e5o-1c",
+          "e5o-1d",
+          "e5o-1e",
+          "e5o-1f",
+          "e5o-1g",
+          "e5o-1h",
+          "e5o-1i",
+          "e5o-1j",
+          "e5o-1k",
+          "e5o-1m"
+        ]
+      },
+      "roadB": {
+        "x": 377,
+        "y": 88,
+        "key": "377:88",
+        "chunkKey": "11,2",
+        "type": "dirt",
+        "indexed": true,
+        "screenX": 512.9600000000005,
+        "screenY": 482.5000000000001
+      },
+      "view": {
+        "key": "11,2",
+        "cx": 11,
+        "cy": 2,
+        "overlaps": false,
+        "resident": true,
+        "cameraCenter": {
+          "x": 88,
+          "y": 89
+        },
+        "chunkCenter": {
+          "x": 368,
+          "y": 80
+        },
+        "distanceTiles": 279.7,
+        "viewportTiles": {
+          "left": 59,
+          "top": 63,
+          "right": 118,
+          "bottom": 114
+        }
+      },
+      "indexHashMatched": true,
+      "storeAudit": {
+        "label": "before-flow-b-reload",
+        "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+        "metaRevision": 480,
+        "savedAt": 1797695941002,
+        "indexHash": "8b0b593568970931",
+        "count": 50,
+        "chunkKeys": 50,
+        "uniqueChunkKeys": 50,
+        "storedCount": 50,
+        "journal": 0,
+        "staging": 0,
+        "orphanChunkKeys": [],
+        "missingChunkKeys": [],
+        "duplicateChunkKeys": [],
+        "foreignChunkKeys": 0,
+        "quarantined": [],
+        "recordDigest": "f0ba26cfaca7a69d",
+        "indexDigest": "5ed5b3ba18a6f2be",
+        "deltaDomainTotals": {
+          "buildings": 31,
+          "roads": 2,
+          "fields": 3,
+          "vegetation": 3492,
+          "resources": 109,
+          "water": 1,
+          "land": 1,
+          "settlements": 2,
+          "animals": 342,
+          "places": 14,
+          "events": 2,
+          "expeditions": 8
+        },
+        "versionCounts": {
+          "1": 50
+        },
+        "issues": [],
+        "clean": true
+      }
+    },
+    "pagehide": {
+      "landed": true,
+      "localSaveLanded": true,
+      "reconciledMs": 2,
+      "localBefore": {
+        "profileId": "0e4d9faa-e0bb-4db9-aaa4-4bebcb4b92a0",
+        "savedAt": "2026-12-19T15:59:03.235Z",
+        "tick": 486,
+        "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+        "indexHash": "72e1f64bd999062f",
+        "worldChunks": 50,
+        "seats": [
+          {
+            "name": "Crown Keep",
+            "x": 88,
+            "y": 88,
+            "buildingId": "e5o-1",
+            "foundedYear": 1
+          },
+          {
+            "name": "Northgate",
+            "x": 85,
+            "y": 87,
+            "buildingId": "e5o-1m",
+            "foundedYear": 1
+          }
+        ],
+        "roadCount": 2,
+        "roadStates": {
+          "376:87": "dirt",
+          "377:88": "dirt",
+          "88:85": null
+        },
+        "treeState": {
+          "felled": [
+            {
+              "species": "pine",
+              "amount": 16,
+              "label": "Pine"
+            },
+            {
+              "species": "pine",
+              "amount": 16,
+              "label": "Pine"
+            }
+          ],
+          "planted": [
+            {
+              "species": "beech",
+              "count": 3,
+              "label": "Beech"
+            }
+          ],
+          "established": []
+        },
+        "geologyState": {
+          "prospected": true,
+          "mined": 80,
+          "exhausted": true
+        },
+        "waterState": {
+          "works": [
+            "irrigation"
+          ],
+          "irrigationMode": "full"
+        },
+        "buildIds": [
+          "e5o-1",
+          "e5o-2",
+          "e5o-3",
+          "e5o-4",
+          "e5o-5",
+          "e5o-6",
+          "e5o-7",
+          "e5o-8",
+          "e5o-9",
+          "e5o-a",
+          "e5o-b",
+          "e5o-c",
+          "e5o-d",
+          "e5o-e",
+          "e5o-f",
+          "e5o-g",
+          "e5o-h",
+          "e5o-i",
+          "e5o-j",
+          "e5o-k",
+          "e5o-l",
+          "e5o-m",
+          "e5o-n",
+          "e5o-o",
+          "e5o-p",
+          "e5o-q",
+          "e5o-r",
+          "e5o-s",
+          "e5o-t",
+          "e5o-u",
+          "e5o-v",
+          "e5o-w",
+          "e5o-x",
+          "e5o-y",
+          "e5o-z",
+          "e5o-10",
+          "e5o-11",
+          "e5o-12",
+          "e5o-13",
+          "e5o-14",
+          "e5o-15",
+          "e5o-16",
+          "e5o-17",
+          "e5o-18",
+          "e5o-19",
+          "e5o-1a",
+          "e5o-1b",
+          "e5o-1c",
+          "e5o-1d",
+          "e5o-1e",
+          "e5o-1f",
+          "e5o-1g",
+          "e5o-1h",
+          "e5o-1i",
+          "e5o-1j",
+          "e5o-1k",
+          "e5o-1m"
+        ]
+      },
+      "localAfter": {
+        "profileId": "0e4d9faa-e0bb-4db9-aaa4-4bebcb4b92a0",
+        "savedAt": "2026-12-19T16:00:13.477Z",
+        "tick": 680,
+        "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+        "indexHash": "1f3cb11ae25592f6",
+        "worldChunks": 50,
+        "seats": [
+          {
+            "name": "Crown Keep",
+            "x": 88,
+            "y": 88,
+            "buildingId": "e5o-1",
+            "foundedYear": 1
+          },
+          {
+            "name": "Northgate",
+            "x": 85,
+            "y": 87,
+            "buildingId": "e5o-1m",
+            "foundedYear": 1
+          }
+        ],
+        "roadCount": 3,
+        "roadStates": {
+          "376:87": "dirt",
+          "377:88": "dirt",
+          "88:85": "dirt"
+        },
+        "treeState": {
+          "felled": [
+            {
+              "species": "pine",
+              "amount": 16,
+              "label": "Pine"
+            },
+            {
+              "species": "pine",
+              "amount": 16,
+              "label": "Pine"
+            }
+          ],
+          "planted": [
+            {
+              "species": "beech",
+              "count": 3,
+              "label": "Beech"
+            }
+          ],
+          "established": []
+        },
+        "geologyState": {
+          "prospected": true,
+          "mined": 80,
+          "exhausted": true
+        },
+        "waterState": {
+          "works": [
+            "irrigation"
+          ],
+          "irrigationMode": "full"
+        },
+        "buildIds": [
+          "e5o-1",
+          "e5o-2",
+          "e5o-3",
+          "e5o-4",
+          "e5o-5",
+          "e5o-6",
+          "e5o-7",
+          "e5o-8",
+          "e5o-9",
+          "e5o-a",
+          "e5o-b",
+          "e5o-c",
+          "e5o-d",
+          "e5o-e",
+          "e5o-f",
+          "e5o-g",
+          "e5o-h",
+          "e5o-i",
+          "e5o-j",
+          "e5o-k",
+          "e5o-l",
+          "e5o-m",
+          "e5o-n",
+          "e5o-o",
+          "e5o-p",
+          "e5o-q",
+          "e5o-r",
+          "e5o-s",
+          "e5o-t",
+          "e5o-u",
+          "e5o-v",
+          "e5o-w",
+          "e5o-x",
+          "e5o-y",
+          "e5o-z",
+          "e5o-10",
+          "e5o-11",
+          "e5o-12",
+          "e5o-13",
+          "e5o-14",
+          "e5o-15",
+          "e5o-16",
+          "e5o-17",
+          "e5o-18",
+          "e5o-19",
+          "e5o-1a",
+          "e5o-1b",
+          "e5o-1c",
+          "e5o-1d",
+          "e5o-1e",
+          "e5o-1f",
+          "e5o-1g",
+          "e5o-1h",
+          "e5o-1i",
+          "e5o-1j",
+          "e5o-1k",
+          "e5o-1m"
+        ]
+      },
+      "metaBefore": {
+        "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+        "envelopeVersion": 1,
+        "profileId": "0e4d9faa-e0bb-4db9-aaa4-4bebcb4b92a0",
+        "commitToken": "c486-1-mxulr0pa",
+        "revision": 486,
+        "savedAt": 1797695945038,
+        "indexHash": "72e1f64bd999062f",
+        "chunkKeys": [
+          "0,0",
+          "1,0",
+          "2,0",
+          "3,0",
+          "4,0",
+          "5,0",
+          "0,1",
+          "1,1",
+          "2,1",
+          "3,1",
+          "4,1",
+          "5,1",
+          "0,2",
+          "1,2",
+          "2,2",
+          "3,2",
+          "4,2",
+          "5,2",
+          "6,2",
+          "7,2",
+          "8,2",
+          "9,2",
+          "10,2",
+          "11,2",
+          "12,2",
+          "0,3",
+          "1,3",
+          "2,3",
+          "3,3",
+          "4,3",
+          "5,3",
+          "6,3",
+          "7,3",
+          "8,3",
+          "9,3",
+          "10,3",
+          "11,3",
+          "12,3",
+          "0,4",
+          "1,4",
+          "2,4",
+          "3,4",
+          "4,4",
+          "5,4",
+          "0,5",
+          "1,5",
+          "2,5",
+          "3,5",
+          "4,5",
+          "5,5"
+        ],
+        "count": 50,
+        "generatorVersion": 2,
+        "terrainVersion": 4,
+        "quarantined": [],
+        "updatedAt": 1797695945038
+      },
+      "metaAfter": {
+        "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+        "envelopeVersion": 1,
+        "profileId": "0e4d9faa-e0bb-4db9-aaa4-4bebcb4b92a0",
+        "commitToken": "c680-1-mxulsktc",
+        "revision": 680,
+        "savedAt": 1797696017760,
+        "indexHash": "1f3cb11ae25592f6",
+        "chunkKeys": [
+          "0,0",
+          "1,0",
+          "2,0",
+          "3,0",
+          "4,0",
+          "5,0",
+          "0,1",
+          "1,1",
+          "2,1",
+          "3,1",
+          "4,1",
+          "5,1",
+          "0,2",
+          "1,2",
+          "2,2",
+          "3,2",
+          "4,2",
+          "5,2",
+          "6,2",
+          "7,2",
+          "8,2",
+          "9,2",
+          "10,2",
+          "11,2",
+          "12,2",
+          "0,3",
+          "1,3",
+          "2,3",
+          "3,3",
+          "4,3",
+          "5,3",
+          "6,3",
+          "7,3",
+          "8,3",
+          "9,3",
+          "10,3",
+          "11,3",
+          "12,3",
+          "0,4",
+          "1,4",
+          "2,4",
+          "3,4",
+          "4,4",
+          "5,4",
+          "0,5",
+          "1,5",
+          "2,5",
+          "3,5",
+          "4,5",
+          "5,5"
+        ],
+        "count": 50,
+        "generatorVersion": 2,
+        "terrainVersion": 4,
+        "quarantined": [],
+        "updatedAt": 1797696017760
+      },
+      "road": {
+        "x": 88,
+        "y": 85,
+        "key": "88:85",
+        "chunkKey": "2,2",
+        "type": "dirt"
+      },
+      "storeAudit": {
+        "label": "after-flow-c-reopen",
+        "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+        "metaRevision": 680,
+        "savedAt": 1797696017760,
+        "indexHash": "1f3cb11ae25592f6",
+        "count": 50,
+        "chunkKeys": 50,
+        "uniqueChunkKeys": 50,
+        "storedCount": 50,
+        "journal": 0,
+        "staging": 0,
+        "orphanChunkKeys": [],
+        "missingChunkKeys": [],
+        "duplicateChunkKeys": [],
+        "foreignChunkKeys": 0,
+        "quarantined": [],
+        "recordDigest": "798c30f055d116e8",
+        "indexDigest": "5ed5b3ba18a6f2be",
+        "deltaDomainTotals": {
+          "buildings": 31,
+          "roads": 3,
+          "fields": 3,
+          "vegetation": 3518,
+          "resources": 151,
+          "water": 1,
+          "land": 1,
+          "settlements": 2,
+          "animals": 342,
+          "places": 14,
+          "events": 2,
+          "expeditions": 8
+        },
+        "versionCounts": {
+          "1": 50
+        },
+        "issues": [],
+        "clean": true
+      }
+    }
+  },
+  "flows": {
+    "saveReload": {
+      "ok": true,
+      "saved": {
+        "indexHash": "fe8f78b651c4cb42",
+        "revision": 210,
+        "counts": {
+          "chunks": 49,
+          "withDeltas": 37,
+          "discovered": 49,
+          "deltas": 3878
+        },
+        "waitedMs": 247,
+        "meta": {
+          "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+          "envelopeVersion": 1,
+          "profileId": "0e4d9faa-e0bb-4db9-aaa4-4bebcb4b92a0",
+          "commitToken": "c210-3-mxulot88",
+          "revision": 210,
+          "savedAt": 1797695842040,
+          "indexHash": "fe8f78b651c4cb42",
+          "chunkKeys": [
+            "0,0",
+            "1,0",
+            "2,0",
+            "3,0",
+            "4,0",
+            "5,0",
+            "0,1",
+            "1,1",
+            "2,1",
+            "3,1",
+            "4,1",
+            "5,1",
+            "0,2",
+            "1,2",
+            "2,2",
+            "3,2",
+            "4,2",
+            "5,2",
+            "6,2",
+            "7,2",
+            "8,2",
+            "9,2",
+            "10,2",
+            "11,2",
+            "12,2",
+            "0,3",
+            "1,3",
+            "2,3",
+            "3,3",
+            "4,3",
+            "5,3",
+            "6,3",
+            "7,3",
+            "8,3",
+            "9,3",
+            "10,3",
+            "11,3",
+            "0,4",
+            "1,4",
+            "2,4",
+            "3,4",
+            "4,4",
+            "5,4",
+            "0,5",
+            "1,5",
+            "2,5",
+            "3,5",
+            "4,5",
+            "5,5"
+          ],
+          "count": 49,
+          "generatorVersion": 2,
+          "terrainVersion": 4,
+          "quarantined": [],
+          "updatedAt": 1797695842040
+        },
+        "persist": {
+          "ok": true,
+          "skipped": false,
+          "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+          "revision": 210,
+          "written": 10,
+          "reused": 39,
+          "total": 49,
+          "duplicates": 0,
+          "invalid": [],
+          "removedWorlds": [],
+          "indexHash": "fe8f78b651c4cb42",
+          "saves": 49
+        }
+      },
+      "storeBefore": {
+        "label": "before-flow-a-save",
+        "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+        "metaRevision": 205,
+        "savedAt": 1797695840037,
+        "indexHash": "8c242a855b903a71",
+        "count": 49,
+        "chunkKeys": 49,
+        "uniqueChunkKeys": 49,
+        "storedCount": 49,
+        "journal": 0,
+        "staging": 0,
+        "orphanChunkKeys": [],
+        "missingChunkKeys": [],
+        "duplicateChunkKeys": [],
+        "foreignChunkKeys": 0,
+        "quarantined": [],
+        "recordDigest": "d6736f6a9823c9d1",
+        "indexDigest": "3653ded126469658",
+        "deltaDomainTotals": {
+          "buildings": 31,
+          "roads": 1,
+          "fields": 3,
+          "vegetation": 3429,
+          "resources": 45,
+          "water": 1,
+          "land": 1,
+          "settlements": 2,
+          "animals": 342,
+          "places": 14,
+          "events": 1,
+          "expeditions": 8
+        },
+        "versionCounts": {
+          "1": 49
+        },
+        "issues": [],
+        "clean": true
+      },
+      "storeAfterSave": {
+        "label": "after-flow-a-save",
+        "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+        "metaRevision": 210,
+        "savedAt": 1797695842040,
+        "indexHash": "fe8f78b651c4cb42",
+        "count": 49,
+        "chunkKeys": 49,
+        "uniqueChunkKeys": 49,
+        "storedCount": 49,
+        "journal": 0,
+        "staging": 0,
+        "orphanChunkKeys": [],
+        "missingChunkKeys": [],
+        "duplicateChunkKeys": [],
+        "foreignChunkKeys": 0,
+        "quarantined": [],
+        "recordDigest": "94d9bfc7bbf1c14c",
+        "indexDigest": "3653ded126469658",
+        "deltaDomainTotals": {
+          "buildings": 31,
+          "roads": 1,
+          "fields": 3,
+          "vegetation": 3429,
+          "resources": 45,
+          "water": 1,
+          "land": 1,
+          "settlements": 2,
+          "animals": 342,
+          "places": 14,
+          "events": 1,
+          "expeditions": 8
+        },
+        "versionCounts": {
+          "1": 49
+        },
+        "issues": [],
+        "clean": true
+      },
+      "storeAfterReload": {
+        "label": "after-flow-a-reload",
+        "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+        "metaRevision": 210,
+        "savedAt": 1797695842040,
+        "indexHash": "fe8f78b651c4cb42",
+        "count": 49,
+        "chunkKeys": 49,
+        "uniqueChunkKeys": 49,
+        "storedCount": 49,
+        "journal": 0,
+        "staging": 0,
+        "orphanChunkKeys": [],
+        "missingChunkKeys": [],
+        "duplicateChunkKeys": [],
+        "foreignChunkKeys": 0,
+        "quarantined": [],
+        "recordDigest": "94d9bfc7bbf1c14c",
+        "indexDigest": "3653ded126469658",
+        "deltaDomainTotals": {
+          "buildings": 31,
+          "roads": 1,
+          "fields": 3,
+          "vegetation": 3429,
+          "resources": 45,
+          "water": 1,
+          "land": 1,
+          "settlements": 2,
+          "animals": 342,
+          "places": 14,
+          "events": 1,
+          "expeditions": 8
+        },
+        "versionCounts": {
+          "1": 49
+        },
+        "issues": [],
+        "clean": true
+      },
+      "recordDigestSame": true,
+      "continueLabel": "CONTINUE · Chunk Lifecycle Keeper",
+      "restore": {
+        "ok": true,
+        "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+        "driver": "indexeddb",
+        "chunks": 49,
+        "restored": 49,
+        "missing": 0,
+        "corrupt": 0,
+        "stale": 0,
+        "staleGenerator": 0,
+        "duplicates": 0,
+        "matchedCommit": true
+      },
+      "restoreWaitedMs": 81,
+      "fingerprint": {
+        "tick": 211,
+        "frontierChunks": 15,
+        "seats": [
+          {
+            "buildingId": "e5o-1",
+            "name": "Crown Keep",
+            "x": 88,
+            "y": 88,
+            "foundedYear": 1
+          },
+          {
+            "buildingId": "e5o-1m",
+            "name": "Northgate",
+            "x": 85,
+            "y": 87,
+            "foundedYear": 1
+          }
+        ],
+        "roads": {
+          "376:87": "dirt"
+        },
+        "treeTiles": {
+          "76:76": {
+            "felled": [
+              {
+                "species": "pine",
+                "label": "Pine",
+                "amount": 16,
+                "year": 1
+              },
+              {
+                "species": "pine",
+                "label": "Pine",
+                "amount": 16,
+                "year": 1
+              }
+            ],
+            "planted": [
+              {
+                "species": "beech",
+                "label": "Beech",
+                "count": 3,
+                "year": 1
+              }
+            ],
+            "established": []
+          }
+        },
+        "geologyTiles": {
+          "92:100": {
+            "mapped": true,
+            "prospected": true,
+            "mined": 80,
+            "exhausted": true,
+            "works": false,
+            "terrace": false,
+            "drainage": false,
+            "scar": 0.54
+          }
+        },
+        "waterTiles": {
+          "116:24": {
+            "drained": false,
+            "restored": false,
+            "works": {
+              "irrigation": {
+                "level": 1,
+                "mode": "full",
+                "condition": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "evictedReload": {
+      "road": {
+        "x": 377,
+        "y": 88,
+        "key": "377:88",
+        "chunkKey": "11,2",
+        "type": "dirt",
+        "indexed": true,
+        "screenX": 512.9600000000005,
+        "screenY": 482.5000000000001
+      },
+      "view": {
+        "key": "11,2",
+        "cx": 11,
+        "cy": 2,
+        "overlaps": false,
+        "resident": true,
+        "cameraCenter": {
+          "x": 88,
+          "y": 89
+        },
+        "chunkCenter": {
+          "x": 368,
+          "y": 80
+        },
+        "distanceTiles": 279.7,
+        "viewportTiles": {
+          "left": 59,
+          "top": 63,
+          "right": 118,
+          "bottom": 114
+        }
+      },
+      "restore": {
+        "ok": true,
+        "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+        "driver": "indexeddb",
+        "chunks": 50,
+        "restored": 50,
+        "missing": 0,
+        "corrupt": 0,
+        "stale": 0,
+        "staleGenerator": 0,
+        "duplicates": 0,
+        "matchedCommit": true
+      },
+      "restoreWaitedMs": 143,
+      "storeAfterReload": {
+        "label": "after-flow-b-reload",
+        "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+        "metaRevision": 486,
+        "savedAt": 1797695945038,
+        "indexHash": "72e1f64bd999062f",
+        "count": 50,
+        "chunkKeys": 50,
+        "uniqueChunkKeys": 50,
+        "storedCount": 50,
+        "journal": 0,
+        "staging": 0,
+        "orphanChunkKeys": [],
+        "missingChunkKeys": [],
+        "duplicateChunkKeys": [],
+        "foreignChunkKeys": 0,
+        "quarantined": [],
+        "recordDigest": "8c6da1eebb689545",
+        "indexDigest": "5ed5b3ba18a6f2be",
+        "deltaDomainTotals": {
+          "buildings": 31,
+          "roads": 2,
+          "fields": 3,
+          "vegetation": 3492,
+          "resources": 109,
+          "water": 1,
+          "land": 1,
+          "settlements": 2,
+          "animals": 342,
+          "places": 14,
+          "events": 2,
+          "expeditions": 8
+        },
+        "versionCounts": {
+          "1": 50
+        },
+        "issues": [],
+        "clean": true
+      },
+      "fingerprint": {
+        "tick": 488,
+        "frontierChunks": 16,
+        "seats": [
+          {
+            "buildingId": "e5o-1",
+            "name": "Crown Keep",
+            "x": 88,
+            "y": 88,
+            "foundedYear": 1
+          },
+          {
+            "buildingId": "e5o-1m",
+            "name": "Northgate",
+            "x": 85,
+            "y": 87,
+            "foundedYear": 1
+          }
+        ],
+        "roads": {
+          "376:87": "dirt",
+          "377:88": "dirt"
+        },
+        "treeTiles": {
+          "76:76": {
+            "felled": [
+              {
+                "species": "pine",
+                "label": "Pine",
+                "amount": 16,
+                "year": 1
+              },
+              {
+                "species": "pine",
+                "label": "Pine",
+                "amount": 16,
+                "year": 1
+              }
+            ],
+            "planted": [
+              {
+                "species": "beech",
+                "label": "Beech",
+                "count": 3,
+                "year": 1
+              }
+            ],
+            "established": []
+          }
+        },
+        "geologyTiles": {
+          "92:100": {
+            "mapped": true,
+            "prospected": true,
+            "mined": 80,
+            "exhausted": true,
+            "works": false,
+            "terrace": false,
+            "drainage": false,
+            "scar": 0.51
+          }
+        },
+        "waterTiles": {
+          "116:24": {
+            "drained": false,
+            "restored": false,
+            "works": {
+              "irrigation": {
+                "level": 1,
+                "mode": "full",
+                "condition": 0.982
+              }
+            }
+          }
+        }
+      }
+    },
+    "browserRestart": {
+      "road": {
+        "x": 88,
+        "y": 85,
+        "key": "88:85",
+        "chunkKey": "2,2",
+        "type": "dirt"
+      },
+      "reopenedStoreAudit": {
+        "label": "after-flow-c-reopen",
+        "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+        "metaRevision": 680,
+        "savedAt": 1797696017760,
+        "indexHash": "1f3cb11ae25592f6",
+        "count": 50,
+        "chunkKeys": 50,
+        "uniqueChunkKeys": 50,
+        "storedCount": 50,
+        "journal": 0,
+        "staging": 0,
+        "orphanChunkKeys": [],
+        "missingChunkKeys": [],
+        "duplicateChunkKeys": [],
+        "foreignChunkKeys": 0,
+        "quarantined": [],
+        "recordDigest": "798c30f055d116e8",
+        "indexDigest": "5ed5b3ba18a6f2be",
+        "deltaDomainTotals": {
+          "buildings": 31,
+          "roads": 3,
+          "fields": 3,
+          "vegetation": 3518,
+          "resources": 151,
+          "water": 1,
+          "land": 1,
+          "settlements": 2,
+          "animals": 342,
+          "places": 14,
+          "events": 2,
+          "expeditions": 8
+        },
+        "versionCounts": {
+          "1": 50
+        },
+        "issues": [],
+        "clean": true
+      },
+      "continueLabel": "CONTINUE · Chunk Lifecycle Keeper",
+      "restore": {
+        "ok": true,
+        "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+        "driver": "indexeddb",
+        "chunks": 50,
+        "restored": 50,
+        "missing": 0,
+        "corrupt": 0,
+        "stale": 0,
+        "staleGenerator": 0,
+        "duplicates": 0,
+        "matchedCommit": true
+      },
+      "restoreWaitedMs": 176,
+      "storeAfterLoad": {
+        "label": "after-flow-c-load",
+        "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+        "metaRevision": 680,
+        "savedAt": 1797696017760,
+        "indexHash": "1f3cb11ae25592f6",
+        "count": 50,
+        "chunkKeys": 50,
+        "uniqueChunkKeys": 50,
+        "storedCount": 50,
+        "journal": 0,
+        "staging": 0,
+        "orphanChunkKeys": [],
+        "missingChunkKeys": [],
+        "duplicateChunkKeys": [],
+        "foreignChunkKeys": 0,
+        "quarantined": [],
+        "recordDigest": "798c30f055d116e8",
+        "indexDigest": "5ed5b3ba18a6f2be",
+        "deltaDomainTotals": {
+          "buildings": 31,
+          "roads": 3,
+          "fields": 3,
+          "vegetation": 3518,
+          "resources": 151,
+          "water": 1,
+          "land": 1,
+          "settlements": 2,
+          "animals": 342,
+          "places": 14,
+          "events": 2,
+          "expeditions": 8
+        },
+        "versionCounts": {
+          "1": 50
+        },
+        "issues": [],
+        "clean": true
+      },
+      "fingerprint": {
+        "tick": 682,
+        "frontierChunks": 16,
+        "seats": [
+          {
+            "buildingId": "e5o-1",
+            "name": "Crown Keep",
+            "x": 88,
+            "y": 88,
+            "foundedYear": 1
+          },
+          {
+            "buildingId": "e5o-1m",
+            "name": "Northgate",
+            "x": 85,
+            "y": 87,
+            "foundedYear": 1
+          }
+        ],
+        "roads": {
+          "376:87": "dirt",
+          "377:88": "dirt",
+          "88:85": "dirt"
+        },
+        "treeTiles": {
+          "76:76": {
+            "felled": [
+              {
+                "species": "pine",
+                "label": "Pine",
+                "amount": 16,
+                "year": 1
+              },
+              {
+                "species": "pine",
+                "label": "Pine",
+                "amount": 16,
+                "year": 1
+              }
+            ],
+            "planted": [
+              {
+                "species": "beech",
+                "label": "Beech",
+                "count": 3,
+                "year": 1
+              }
+            ],
+            "established": []
+          }
+        },
+        "geologyTiles": {
+          "92:100": {
+            "mapped": true,
+            "prospected": true,
+            "mined": 80,
+            "exhausted": true,
+            "works": false,
+            "terrace": false,
+            "drainage": false,
+            "scar": 0.51
+          }
+        },
+        "waterTiles": {
+          "116:24": {
+            "drained": false,
+            "restored": false,
+            "works": {
+              "irrigation": {
+                "level": 1,
+                "mode": "full",
+                "condition": 0.982
+              }
+            }
+          }
+        }
+      }
+    },
+    "multiChunk": {
+      "targets": [
+        {
+          "x": 377,
+          "y": 85,
+          "key": "11,2",
+          "chunkKey": "11,2"
+        },
+        {
+          "x": 384,
+          "y": 85,
+          "key": "12,2",
+          "chunkKey": "12,2"
+        },
+        {
+          "x": 377,
+          "y": 96,
+          "key": "11,3",
+          "chunkKey": "11,3"
+        },
+        {
+          "x": 384,
+          "y": 96,
+          "key": "12,3",
+          "chunkKey": "12,3"
+        }
+      ],
+      "placed": [
+        {
+          "x": 377,
+          "y": 85,
+          "key": "377:85",
+          "chunkKey": "11,2",
+          "type": "dirt"
+        },
+        {
+          "x": 384,
+          "y": 85,
+          "key": "384:85",
+          "chunkKey": "12,2",
+          "type": "dirt"
+        },
+        {
+          "x": 377,
+          "y": 96,
+          "key": "377:96",
+          "chunkKey": "11,3",
+          "type": "dirt"
+        },
+        {
+          "x": 384,
+          "y": 96,
+          "key": "384:96",
+          "chunkKey": "12,3",
+          "type": "dirt"
+        }
+      ],
+      "chunks": [
+        "11,2",
+        "12,2",
+        "11,3",
+        "12,3"
+      ],
+      "roadRows": [
+        {
+          "chunkKey": "11,2",
+          "roads": 3,
+          "stored": true
+        },
+        {
+          "chunkKey": "12,2",
+          "roads": 1,
+          "stored": true
+        },
+        {
+          "chunkKey": "11,3",
+          "roads": 1,
+          "stored": true
+        },
+        {
+          "chunkKey": "12,3",
+          "roads": 1,
+          "stored": true
+        }
+      ],
+      "saved": {
+        "indexHash": "21d30f07d43a717b",
+        "waitedMs": 289,
+        "persist": null
+      },
+      "storeAfterSave": {
+        "label": "after-flow-d-save",
+        "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+        "metaRevision": 897,
+        "savedAt": 1797696095047,
+        "indexHash": "21d30f07d43a717b",
+        "count": 50,
+        "chunkKeys": 50,
+        "uniqueChunkKeys": 50,
+        "storedCount": 50,
+        "journal": 0,
+        "staging": 0,
+        "orphanChunkKeys": [],
+        "missingChunkKeys": [],
+        "duplicateChunkKeys": [],
+        "foreignChunkKeys": 0,
+        "quarantined": [],
+        "recordDigest": "eeebbf264aeba205",
+        "indexDigest": "5ed5b3ba18a6f2be",
+        "deltaDomainTotals": {
+          "buildings": 31,
+          "roads": 7,
+          "fields": 3,
+          "vegetation": 3546,
+          "resources": 222,
+          "water": 1,
+          "land": 1,
+          "settlements": 2,
+          "animals": 342,
+          "places": 14,
+          "events": 3,
+          "expeditions": 8
+        },
+        "versionCounts": {
+          "1": 50
+        },
+        "issues": [],
+        "clean": true
+      },
+      "storeAfterReload": {
+        "label": "after-flow-d-reload",
+        "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+        "metaRevision": 897,
+        "savedAt": 1797696095047,
+        "indexHash": "21d30f07d43a717b",
+        "count": 50,
+        "chunkKeys": 50,
+        "uniqueChunkKeys": 50,
+        "storedCount": 50,
+        "journal": 0,
+        "staging": 0,
+        "orphanChunkKeys": [],
+        "missingChunkKeys": [],
+        "duplicateChunkKeys": [],
+        "foreignChunkKeys": 0,
+        "quarantined": [],
+        "recordDigest": "eeebbf264aeba205",
+        "indexDigest": "5ed5b3ba18a6f2be",
+        "deltaDomainTotals": {
+          "buildings": 31,
+          "roads": 7,
+          "fields": 3,
+          "vegetation": 3546,
+          "resources": 222,
+          "water": 1,
+          "land": 1,
+          "settlements": 2,
+          "animals": 342,
+          "places": 14,
+          "events": 3,
+          "expeditions": 8
+        },
+        "versionCounts": {
+          "1": 50
+        },
+        "issues": [],
+        "clean": true
+      },
+      "restore": {
+        "ok": true,
+        "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+        "driver": "indexeddb",
+        "chunks": 50,
+        "restored": 50,
+        "missing": 0,
+        "corrupt": 0,
+        "stale": 0,
+        "staleGenerator": 0,
+        "duplicates": 0,
+        "matchedCommit": true
+      },
+      "restoreWaitedMs": 157,
+      "fingerprint": {
+        "tick": 898,
+        "frontierChunks": 16,
+        "roads": {
+          "376:87": "dirt",
+          "377:88": "dirt",
+          "88:85": "dirt",
+          "377:85": "dirt",
+          "384:85": "dirt",
+          "377:96": "dirt",
+          "384:96": "dirt"
+        }
+      }
+    },
+    "massChunks": {
+      "legs": [
+        {
+          "key": "d",
+          "presses": 32,
+          "center": {
+            "x": 443.99768518518516,
+            "y": 88.49999999999999
+          },
+          "frontierChunks": 20,
+          "worldChunks": 54,
+          "explored": 5929,
+          "settled": true,
+          "queue": 0,
+          "inFlight": 0,
+          "durable": 31,
+          "settleMs": 1282
+        },
+        {
+          "key": "s",
+          "presses": 42,
+          "center": {
+            "x": 443.99768518518516,
+            "y": 555.1666666666665
+          },
+          "frontierChunks": 48,
+          "worldChunks": 82,
+          "explored": 15546,
+          "settled": true,
+          "queue": 0,
+          "inFlight": 0,
+          "durable": 32,
+          "settleMs": 1325
+        },
+        {
+          "key": "a",
+          "presses": 68,
+          "center": {
+            "x": -311.5578703703704,
+            "y": 555.1666666666665
+          },
+          "frontierChunks": 72,
+          "worldChunks": 106,
+          "explored": 31122,
+          "settled": true,
+          "queue": 0,
+          "inFlight": 0,
+          "durable": 32,
+          "settleMs": 884
+        },
+        {
+          "key": "w",
+          "presses": 56,
+          "center": {
+            "x": -311.5578703703704,
+            "y": -67.05555555555561
+          },
+          "frontierChunks": 112,
+          "worldChunks": 146,
+          "explored": 43965,
+          "settled": true,
+          "queue": 0,
+          "inFlight": 0,
+          "durable": 32,
+          "settleMs": 1623
+        },
+        {
+          "key": "d",
+          "presses": 64,
+          "center": {
+            "x": 399.5532407407407,
+            "y": -67.05555555555561
+          },
+          "frontierChunks": 156,
+          "worldChunks": 190,
+          "explored": 58614,
+          "settled": true,
+          "queue": 0,
+          "inFlight": 0,
+          "durable": 32,
+          "settleMs": 4001
+        }
+      ],
+      "target": 160,
+      "worldChunks": 190,
+      "indexChunks": 190,
+      "counts": {
+        "chunks": 190,
+        "withDeltas": 40,
+        "discovered": 190,
+        "deltas": 4306
+      },
+      "limits": {
+        "maxChunks": 12288,
+        "maxExploredChunks": 8192
+      },
+      "saved": {
+        "indexHash": "085815ed51a681c9",
+        "waitedMs": 326,
+        "persist": {
+          "ok": true,
+          "skipped": false,
+          "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+          "revision": 1203,
+          "written": 17,
+          "reused": 173,
+          "total": 190,
+          "duplicates": 0,
+          "invalid": [],
+          "removedWorlds": [],
+          "indexHash": "085815ed51a681c9",
+          "saves": 190
+        }
+      },
+      "terrain": {
+        "before": {
+          "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+          "seed": 204,
+          "terrainVersion": 4,
+          "generatorVersion": 2,
+          "worldOptions": {
+            "landmass": 50,
+            "ruggedness": 55,
+            "forests": 52,
+            "water": 48,
+            "fertility": 55,
+            "resources": 50,
+            "mountains": 55,
+            "rivers": 50,
+            "lakes": 50,
+            "coastline": 50,
+            "snow": 50,
+            "wetlands": 50,
+            "aridity": 50,
+            "size": "standard",
+            "shape": "inland",
+            "climate": "temperate"
+          },
+          "view": {
+            "centerX": 377,
+            "centerY": 88
+          },
+          "visibleKeys": [
+            "10,2",
+            "11,2",
+            "12,2",
+            "10,3",
+            "10,1",
+            "10,4",
+            "11,3",
+            "13,2",
+            "11,1",
+            "11,4",
+            "12,3",
+            "12,1"
+          ],
+          "checks": [
+            {
+              "key": "10,2",
+              "cx": 10,
+              "cy": 2,
+              "streamedChecksum": 3771109631,
+              "expectedChecksum": 3771109631,
+              "match": true
+            },
+            {
+              "key": "11,2",
+              "cx": 11,
+              "cy": 2,
+              "streamedChecksum": 3888438827,
+              "expectedChecksum": 3888438827,
+              "match": true
+            },
+            {
+              "key": "12,2",
+              "cx": 12,
+              "cy": 2,
+              "streamedChecksum": 2790760566,
+              "expectedChecksum": 2790760566,
+              "match": true
+            }
+          ]
+        },
+        "afterMass": {
+          "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+          "seed": 204,
+          "terrainVersion": 4,
+          "generatorVersion": 2,
+          "worldOptions": {
+            "landmass": 50,
+            "ruggedness": 55,
+            "forests": 52,
+            "water": 48,
+            "fertility": 55,
+            "resources": 50,
+            "mountains": 55,
+            "rivers": 50,
+            "lakes": 50,
+            "coastline": 50,
+            "snow": 50,
+            "wetlands": 50,
+            "aridity": 50,
+            "size": "standard",
+            "shape": "inland",
+            "climate": "temperate"
+          },
+          "view": {
+            "centerX": 400,
+            "centerY": -67
+          },
+          "visibleKeys": [
+            "10,-3",
+            "10,-2",
+            "11,-3",
+            "10,-4",
+            "10,-1",
+            "11,-2",
+            "12,-3",
+            "11,-4",
+            "11,-1",
+            "12,-2",
+            "13,-3",
+            "12,-4"
+          ],
+          "checks": [
+            {
+              "key": "10,-3",
+              "cx": 10,
+              "cy": -3,
+              "streamedChecksum": 2821091994,
+              "expectedChecksum": 2821091994,
+              "match": true
+            },
+            {
+              "key": "10,-2",
+              "cx": 10,
+              "cy": -2,
+              "streamedChecksum": 1302224296,
+              "expectedChecksum": 1302224296,
+              "match": true
+            },
+            {
+              "key": "11,-3",
+              "cx": 11,
+              "cy": -3,
+              "streamedChecksum": 2451435824,
+              "expectedChecksum": 2451435824,
+              "match": true
+            }
+          ]
+        },
+        "determinism": {
+          "before": [
+            {
+              "key": "10,2",
+              "match": true
+            },
+            {
+              "key": "11,2",
+              "match": true
+            },
+            {
+              "key": "12,2",
+              "match": true
+            }
+          ],
+          "afterMass": [
+            {
+              "key": "10,-3",
+              "match": true
+            },
+            {
+              "key": "10,-2",
+              "match": true
+            },
+            {
+              "key": "11,-3",
+              "match": true
+            }
+          ]
+        }
+      },
+      "unloadPressure": {
+        "evictionsBefore": 0,
+        "evictionsAfter": 142,
+        "evictionsDelta": 142,
+        "durableBefore": 0,
+        "durableAfter": 32,
+        "dirtyBefore": 0,
+        "dirtyAfter": 0,
+        "visitedRoadChunks": [
+          "11,2",
+          "2,2",
+          "12,2",
+          "11,3",
+          "12,3"
+        ],
+        "residentAfterMass": {
+          "11,2": false,
+          "2,2": false,
+          "12,2": false,
+          "11,3": false,
+          "12,3": false
+        },
+        "evictedRoadChunks": [
+          "11,2",
+          "2,2",
+          "12,2",
+          "11,3",
+          "12,3"
+        ]
+      },
+      "storeAfterSave": {
+        "label": "after-flow-e-save",
+        "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+        "metaRevision": 1203,
+        "savedAt": 1797696202169,
+        "indexHash": "085815ed51a681c9",
+        "count": 190,
+        "chunkKeys": 190,
+        "uniqueChunkKeys": 190,
+        "storedCount": 190,
+        "journal": 0,
+        "staging": 0,
+        "orphanChunkKeys": [],
+        "missingChunkKeys": [],
+        "duplicateChunkKeys": [],
+        "foreignChunkKeys": 0,
+        "quarantined": [],
+        "recordDigest": "00eda09ad4ec2fe5",
+        "indexDigest": "8dbad9121dbb5e15",
+        "deltaDomainTotals": {
+          "buildings": 31,
+          "roads": 7,
+          "fields": 3,
+          "vegetation": 3583,
+          "resources": 309,
+          "water": 1,
+          "land": 1,
+          "settlements": 2,
+          "animals": 342,
+          "places": 14,
+          "events": 5,
+          "expeditions": 8
+        },
+        "versionCounts": {
+          "1": 190
+        },
+        "issues": [],
+        "clean": true
+      },
+      "indexDigest": "8dbad9121dbb5e15",
+      "recordDigest": "00eda09ad4ec2fe5",
+      "deltaDomainTotals": {
+        "buildings": 31,
+        "roads": 7,
+        "fields": 3,
+        "vegetation": 3583,
+        "resources": 309,
+        "water": 1,
+        "land": 1,
+        "settlements": 2,
+        "animals": 342,
+        "places": 14,
+        "events": 5,
+        "expeditions": 8
+      },
+      "reload": {
+        "restore": {
+          "ok": true,
+          "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+          "driver": "indexeddb",
+          "chunks": 190,
+          "restored": 190,
+          "missing": 0,
+          "corrupt": 0,
+          "stale": 0,
+          "staleGenerator": 0,
+          "duplicates": 0,
+          "matchedCommit": true
+        },
+        "restoreWaitedMs": 337,
+        "storeAfterReload": {
+          "label": "after-flow-e-reload",
+          "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+          "metaRevision": 1203,
+          "savedAt": 1797696202169,
+          "indexHash": "085815ed51a681c9",
+          "count": 190,
+          "chunkKeys": 190,
+          "uniqueChunkKeys": 190,
+          "storedCount": 190,
+          "journal": 0,
+          "staging": 0,
+          "orphanChunkKeys": [],
+          "missingChunkKeys": [],
+          "duplicateChunkKeys": [],
+          "foreignChunkKeys": 0,
+          "quarantined": [],
+          "recordDigest": "00eda09ad4ec2fe5",
+          "indexDigest": "8dbad9121dbb5e15",
+          "deltaDomainTotals": {
+            "buildings": 31,
+            "roads": 7,
+            "fields": 3,
+            "vegetation": 3583,
+            "resources": 309,
+            "water": 1,
+            "land": 1,
+            "settlements": 2,
+            "animals": 342,
+            "places": 14,
+            "events": 5,
+            "expeditions": 8
+          },
+          "versionCounts": {
+            "1": 190
+          },
+          "issues": [],
+          "clean": true
+        },
+        "recordDigestSame": true,
+        "resave": {
+          "first": {
+            "waited": 298,
+            "persist": {
+              "ok": true,
+              "skipped": false,
+              "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+              "revision": 1208,
+              "written": 10,
+              "reused": 180,
+              "total": 190,
+              "duplicates": 0,
+              "invalid": [],
+              "removedWorlds": [],
+              "indexHash": "2ad9befc1616d210",
+              "saves": 190
+            },
+            "storeAfter": {
+              "label": "after-flow-e-resave-first",
+              "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+              "metaRevision": 1208,
+              "savedAt": 1797696209809,
+              "indexHash": "2ad9befc1616d210",
+              "count": 190,
+              "chunkKeys": 190,
+              "uniqueChunkKeys": 190,
+              "storedCount": 190,
+              "journal": 0,
+              "staging": 0,
+              "orphanChunkKeys": [],
+              "missingChunkKeys": [],
+              "duplicateChunkKeys": [],
+              "foreignChunkKeys": 0,
+              "quarantined": [],
+              "recordDigest": "a92942472aa51510",
+              "indexDigest": "8dbad9121dbb5e15",
+              "deltaDomainTotals": {
+                "buildings": 31,
+                "roads": 7,
+                "fields": 3,
+                "vegetation": 3583,
+                "resources": 309,
+                "water": 1,
+                "land": 1,
+                "settlements": 2,
+                "animals": 342,
+                "places": 14,
+                "events": 5,
+                "expeditions": 8
+              },
+              "versionCounts": {
+                "1": 190
+              },
+              "issues": [],
+              "clean": true
+            }
+          },
+          "second": {
+            "persist": {
+              "ok": true,
+              "skipped": true,
+              "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+              "revision": 1208,
+              "written": 0,
+              "reused": 190,
+              "total": 190,
+              "duplicates": 0
+            },
+            "storeAfter": {
+              "label": "after-flow-e-resave-second",
+              "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+              "metaRevision": 1208,
+              "savedAt": 1797696209809,
+              "indexHash": "2ad9befc1616d210",
+              "count": 190,
+              "chunkKeys": 190,
+              "uniqueChunkKeys": 190,
+              "storedCount": 190,
+              "journal": 0,
+              "staging": 0,
+              "orphanChunkKeys": [],
+              "missingChunkKeys": [],
+              "duplicateChunkKeys": [],
+              "foreignChunkKeys": 0,
+              "quarantined": [],
+              "recordDigest": "a92942472aa51510",
+              "indexDigest": "8dbad9121dbb5e15",
+              "deltaDomainTotals": {
+                "buildings": 31,
+                "roads": 7,
+                "fields": 3,
+                "vegetation": 3583,
+                "resources": 309,
+                "water": 1,
+                "land": 1,
+                "settlements": 2,
+                "animals": 342,
+                "places": 14,
+                "events": 5,
+                "expeditions": 8
+              },
+              "versionCounts": {
+                "1": 190
+              },
+              "issues": [],
+              "clean": true
+            }
+          },
+          "skipped": true,
+          "metaRevisionUnchanged": true,
+          "countUnchanged": true
+        },
+        "unloadPressure": {
+          "evictionsBefore": 0,
+          "evictionsAfter": 142,
+          "evictionsDelta": 142,
+          "durableBefore": 0,
+          "durableAfter": 32,
+          "dirtyBefore": 0,
+          "dirtyAfter": 0,
+          "visitedRoadChunks": [
+            "11,2",
+            "2,2",
+            "12,2",
+            "11,3",
+            "12,3"
+          ],
+          "residentAfterMass": {
+            "11,2": false,
+            "2,2": false,
+            "12,2": false,
+            "11,3": false,
+            "12,3": false
+          },
+          "evictedRoadChunks": [
+            "11,2",
+            "2,2",
+            "12,2",
+            "11,3",
+            "12,3"
+          ]
+        },
+        "fingerprint": {
+          "tick": 1208,
+          "frontierChunks": 156,
+          "seats": [
+            {
+              "buildingId": "e5o-1",
+              "name": "Crown Keep",
+              "x": 88,
+              "y": 88,
+              "foundedYear": 1
+            },
+            {
+              "buildingId": "e5o-1m",
+              "name": "Northgate",
+              "x": 85,
+              "y": 87,
+              "foundedYear": 1
+            }
+          ],
+          "roads": {
+            "376:87": "dirt",
+            "377:88": "dirt",
+            "88:85": "dirt",
+            "377:85": "dirt",
+            "384:85": "dirt",
+            "377:96": "dirt",
+            "384:96": "dirt"
+          },
+          "treeTiles": {
+            "76:76": {
+              "felled": [
+                {
+                  "species": "pine",
+                  "label": "Pine",
+                  "amount": 16,
+                  "year": 1
+                },
+                {
+                  "species": "pine",
+                  "label": "Pine",
+                  "amount": 16,
+                  "year": 1
+                }
+              ],
+              "planted": [
+                {
+                  "species": "beech",
+                  "label": "Beech",
+                  "count": 3,
+                  "year": 1
+                }
+              ],
+              "established": []
+            }
+          },
+          "geologyTiles": {
+            "92:100": {
+              "mapped": true,
+              "prospected": true,
+              "mined": 80,
+              "exhausted": true,
+              "works": false,
+              "terrace": false,
+              "drainage": false,
+              "scar": 0.45
+            }
+          },
+          "waterTiles": {
+            "116:24": {
+              "drained": false,
+              "restored": false,
+              "works": {
+                "irrigation": {
+                  "level": 1,
+                  "mode": "full",
+                  "condition": 0.946
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "faultRecovery": {
+    "fixture": {
+      "corruptKey": "0,0",
+      "legacyKey": "-1,-2",
+      "missingKeys": [
+        "0,1",
+        "1,0"
+      ],
+      "orphanStorageKey": "w1-204-t4-g2-176x176-6ddd7ec9|999,999",
+      "staleStagingKey": "w1-204-t4-g2-176x176-6ddd7ec9|999999|0,0",
+      "neighbourOf": "0,0",
+      "legacyRecordVersionAfterInjection": null
+    },
+    "restoreAfterFault": {
+      "ok": true,
+      "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+      "driver": "indexeddb",
+      "chunks": 190,
+      "restored": 187,
+      "missing": 2,
+      "corrupt": 1,
+      "stale": 0,
+      "staleGenerator": 0,
+      "duplicates": 0,
+      "matchedCommit": true
+    },
+    "restoreWaitedMs": 314,
+    "storeAfterFaultLoad": {
+      "label": "after-fault-reload",
+      "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+      "metaRevision": 1208,
+      "savedAt": 1797696209809,
+      "indexHash": "2ad9befc1616d210",
+      "count": 190,
+      "chunkKeys": 190,
+      "uniqueChunkKeys": 190,
+      "storedCount": 188,
+      "journal": 0,
+      "staging": 0,
+      "orphanChunkKeys": [
+        "999,999"
+      ],
+      "missingChunkKeys": [
+        "0,0",
+        "1,0",
+        "0,1"
+      ],
+      "duplicateChunkKeys": [],
+      "foreignChunkKeys": 0,
+      "quarantined": [
+        {
+          "key": "0,0",
+          "code": "CHECKSUM_MISMATCH"
+        }
+      ],
+      "recordDigest": "99b85a8198e8034f",
+      "indexDigest": "e546d0bd22415862",
+      "deltaDomainTotals": {
+        "buildings": 31,
+        "roads": 7,
+        "fields": 3,
+        "vegetation": 3104,
+        "resources": 266,
+        "water": 1,
+        "land": 1,
+        "settlements": 2,
+        "animals": 302,
+        "places": 11,
+        "events": 5,
+        "expeditions": 7
+      },
+      "versionCounts": {
+        "1": 187,
+        "undefined": 1
+      },
+      "issues": [
+        "meta.count 190 != stored chunks 188",
+        "orphan chunks: 999,999",
+        "missing chunks: 0,0,1,0,0,1",
+        "records with bad identity: "
+      ],
+      "clean": false
+    },
+    "fingerprintAfterFault": {
+      "tick": 1210,
+      "frontierChunks": 156,
+      "seats": [
+        {
+          "buildingId": "e5o-1",
+          "name": "Crown Keep",
+          "x": 88,
+          "y": 88,
+          "foundedYear": 1
+        },
+        {
+          "buildingId": "e5o-1m",
+          "name": "Northgate",
+          "x": 85,
+          "y": 87,
+          "foundedYear": 1
+        }
+      ],
+      "roads": {
+        "376:87": "dirt",
+        "377:88": "dirt",
+        "88:85": "dirt",
+        "377:85": "dirt",
+        "384:85": "dirt",
+        "377:96": "dirt",
+        "384:96": "dirt"
+      },
+      "treeTiles": {
+        "76:76": {
+          "felled": [
+            {
+              "species": "pine",
+              "label": "Pine",
+              "amount": 16,
+              "year": 1
+            },
+            {
+              "species": "pine",
+              "label": "Pine",
+              "amount": 16,
+              "year": 1
+            }
+          ],
+          "planted": [
+            {
+              "species": "beech",
+              "label": "Beech",
+              "count": 3,
+              "year": 1
+            }
+          ],
+          "established": []
+        }
+      },
+      "geologyTiles": {
+        "92:100": {
+          "mapped": true,
+          "prospected": true,
+          "mined": 80,
+          "exhausted": true,
+          "works": false,
+          "terrace": false,
+          "drainage": false,
+          "scar": 0.45
+        }
+      },
+      "waterTiles": {
+        "116:24": {
+          "drained": false,
+          "restored": false,
+          "works": {
+            "irrigation": {
+              "level": 1,
+              "mode": "full",
+              "condition": 0.946
+            }
+          }
+        }
+      }
+    },
+    "repair": {
+      "waitedMs": 324,
+      "timedOut": false,
+      "storeAfterSave": {
+        "label": "after-fault-repair-save",
+        "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+        "metaRevision": 1210,
+        "savedAt": 1797696217442,
+        "indexHash": "c8bd500193fb36fd",
+        "count": 190,
+        "chunkKeys": 190,
+        "uniqueChunkKeys": 190,
+        "storedCount": 190,
+        "journal": 0,
+        "staging": 0,
+        "orphanChunkKeys": [],
+        "missingChunkKeys": [],
+        "duplicateChunkKeys": [],
+        "foreignChunkKeys": 0,
+        "quarantined": [
+          {
+            "key": "0,0",
+            "code": "CHECKSUM_MISMATCH"
+          }
+        ],
+        "recordDigest": "205fbde185a9716e",
+        "indexDigest": "8dbad9121dbb5e15",
+        "deltaDomainTotals": {
+          "buildings": 31,
+          "roads": 7,
+          "fields": 3,
+          "vegetation": 3583,
+          "resources": 309,
+          "water": 1,
+          "land": 1,
+          "settlements": 2,
+          "animals": 342,
+          "places": 14,
+          "events": 5,
+          "expeditions": 8
+        },
+        "versionCounts": {
+          "1": 190
+        },
+        "issues": [],
+        "clean": true
+      },
+      "repairHydrate": {
+        "missing": 0,
+        "corrupt": 0,
+        "stale": 0,
+        "duplicates": 0,
+        "restored": 190,
+        "indexChunks": 190,
+        "matchedCommit": true,
+        "quarantined": 0,
+        "staleGenerator": 0
+      },
+      "persist": {
+        "ok": true,
+        "skipped": false,
+        "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+        "revision": 1210,
+        "written": 8,
+        "reused": 182,
+        "total": 190,
+        "duplicates": 0,
+        "invalid": [],
+        "removedWorlds": [],
+        "indexHash": "c8bd500193fb36fd",
+        "saves": 190
+      }
+    },
+    "finalRestore": {
+      "ok": true,
+      "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+      "driver": "indexeddb",
+      "chunks": 190,
+      "restored": 190,
+      "missing": 0,
+      "corrupt": 0,
+      "stale": 0,
+      "staleGenerator": 0,
+      "duplicates": 0,
+      "matchedCommit": true
+    },
+    "finalRestoreWaitedMs": 278,
+    "storeFinal": {
+      "label": "after-fault-final-reload",
+      "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+      "metaRevision": 1210,
+      "savedAt": 1797696217442,
+      "indexHash": "c8bd500193fb36fd",
+      "count": 190,
+      "chunkKeys": 190,
+      "uniqueChunkKeys": 190,
+      "storedCount": 190,
+      "journal": 0,
+      "staging": 0,
+      "orphanChunkKeys": [],
+      "missingChunkKeys": [],
+      "duplicateChunkKeys": [],
+      "foreignChunkKeys": 0,
+      "quarantined": [
+        {
+          "key": "0,0",
+          "code": "CHECKSUM_MISMATCH"
+        }
+      ],
+      "recordDigest": "205fbde185a9716e",
+      "indexDigest": "8dbad9121dbb5e15",
+      "deltaDomainTotals": {
+        "buildings": 31,
+        "roads": 7,
+        "fields": 3,
+        "vegetation": 3583,
+        "resources": 309,
+        "water": 1,
+        "land": 1,
+        "settlements": 2,
+        "animals": 342,
+        "places": 14,
+        "events": 5,
+        "expeditions": 8
+      },
+      "versionCounts": {
+        "1": 190
+      },
+      "issues": [],
+      "clean": true
+    },
+    "fingerprintFinal": {
+      "tick": 1212,
+      "frontierChunks": 156,
+      "seats": [
+        {
+          "buildingId": "e5o-1",
+          "name": "Crown Keep",
+          "x": 88,
+          "y": 88,
+          "foundedYear": 1
+        },
+        {
+          "buildingId": "e5o-1m",
+          "name": "Northgate",
+          "x": 85,
+          "y": 87,
+          "foundedYear": 1
+        }
+      ],
+      "roads": {
+        "376:87": "dirt",
+        "377:88": "dirt",
+        "88:85": "dirt",
+        "377:85": "dirt",
+        "384:85": "dirt",
+        "377:96": "dirt",
+        "384:96": "dirt"
+      },
+      "treeTiles": {
+        "76:76": {
+          "felled": [
+            {
+              "species": "pine",
+              "label": "Pine",
+              "amount": 16,
+              "year": 1
+            },
+            {
+              "species": "pine",
+              "label": "Pine",
+              "amount": 16,
+              "year": 1
+            }
+          ],
+          "planted": [
+            {
+              "species": "beech",
+              "label": "Beech",
+              "count": 3,
+              "year": 1
+            }
+          ],
+          "established": []
+        }
+      },
+      "geologyTiles": {
+        "92:100": {
+          "mapped": true,
+          "prospected": true,
+          "mined": 80,
+          "exhausted": true,
+          "works": false,
+          "terrace": false,
+          "drainage": false,
+          "scar": 0.45
+        }
+      },
+      "waterTiles": {
+        "116:24": {
+          "drained": false,
+          "restored": false,
+          "works": {
+            "irrigation": {
+              "level": 1,
+              "mode": "full",
+              "condition": 0.946
+            }
+          }
+        }
+      }
+    }
+  },
+  "terrainIdentity": {
+    "before": {
+      "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+      "seed": 204,
+      "terrainVersion": 4,
+      "generatorVersion": 2,
+      "worldOptions": {
+        "landmass": 50,
+        "ruggedness": 55,
+        "forests": 52,
+        "water": 48,
+        "fertility": 55,
+        "resources": 50,
+        "mountains": 55,
+        "rivers": 50,
+        "lakes": 50,
+        "coastline": 50,
+        "snow": 50,
+        "wetlands": 50,
+        "aridity": 50,
+        "size": "standard",
+        "shape": "inland",
+        "climate": "temperate"
+      },
+      "view": {
+        "centerX": 377,
+        "centerY": 88
+      },
+      "visibleKeys": [
+        "10,2",
+        "11,2",
+        "12,2",
+        "10,3",
+        "10,1",
+        "10,4",
+        "11,3",
+        "13,2",
+        "11,1",
+        "11,4",
+        "12,3",
+        "12,1"
+      ],
+      "checks": [
+        {
+          "key": "10,2",
+          "cx": 10,
+          "cy": 2,
+          "streamedChecksum": 3771109631,
+          "expectedChecksum": 3771109631,
+          "match": true
+        },
+        {
+          "key": "11,2",
+          "cx": 11,
+          "cy": 2,
+          "streamedChecksum": 3888438827,
+          "expectedChecksum": 3888438827,
+          "match": true
+        },
+        {
+          "key": "12,2",
+          "cx": 12,
+          "cy": 2,
+          "streamedChecksum": 2790760566,
+          "expectedChecksum": 2790760566,
+          "match": true
+        }
+      ]
+    },
+    "afterMass": {
+      "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+      "seed": 204,
+      "terrainVersion": 4,
+      "generatorVersion": 2,
+      "worldOptions": {
+        "landmass": 50,
+        "ruggedness": 55,
+        "forests": 52,
+        "water": 48,
+        "fertility": 55,
+        "resources": 50,
+        "mountains": 55,
+        "rivers": 50,
+        "lakes": 50,
+        "coastline": 50,
+        "snow": 50,
+        "wetlands": 50,
+        "aridity": 50,
+        "size": "standard",
+        "shape": "inland",
+        "climate": "temperate"
+      },
+      "view": {
+        "centerX": 400,
+        "centerY": -67
+      },
+      "visibleKeys": [
+        "10,-3",
+        "10,-2",
+        "11,-3",
+        "10,-4",
+        "10,-1",
+        "11,-2",
+        "12,-3",
+        "11,-4",
+        "11,-1",
+        "12,-2",
+        "13,-3",
+        "12,-4"
+      ],
+      "checks": [
+        {
+          "key": "10,-3",
+          "cx": 10,
+          "cy": -3,
+          "streamedChecksum": 2821091994,
+          "expectedChecksum": 2821091994,
+          "match": true
+        },
+        {
+          "key": "10,-2",
+          "cx": 10,
+          "cy": -2,
+          "streamedChecksum": 1302224296,
+          "expectedChecksum": 1302224296,
+          "match": true
+        },
+        {
+          "key": "11,-3",
+          "cx": 11,
+          "cy": -3,
+          "streamedChecksum": 2451435824,
+          "expectedChecksum": 2451435824,
+          "match": true
+        }
+      ]
+    },
+    "afterReload": {
+      "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+      "seed": 204,
+      "terrainVersion": 4,
+      "generatorVersion": 2,
+      "worldOptions": {
+        "landmass": 50,
+        "ruggedness": 55,
+        "forests": 52,
+        "water": 48,
+        "fertility": 55,
+        "resources": 50,
+        "mountains": 55,
+        "rivers": 50,
+        "lakes": 50,
+        "coastline": 50,
+        "snow": 50,
+        "wetlands": 50,
+        "aridity": 50,
+        "size": "standard",
+        "shape": "inland",
+        "climate": "temperate"
+      },
+      "view": {
+        "centerX": 400,
+        "centerY": -67
+      },
+      "visibleKeys": [
+        "12,-3",
+        "12,-2",
+        "11,-3",
+        "13,-3",
+        "11,-2",
+        "13,-2",
+        "12,-4",
+        "12,-1",
+        "11,-4",
+        "13,-4",
+        "11,-1",
+        "13,-1"
+      ],
+      "checks": [
+        {
+          "key": "12,-3",
+          "cx": 12,
+          "cy": -3,
+          "streamedChecksum": 4046159618,
+          "expectedChecksum": 4046159618,
+          "match": true
+        },
+        {
+          "key": "12,-2",
+          "cx": 12,
+          "cy": -2,
+          "streamedChecksum": 3199112474,
+          "expectedChecksum": 3199112474,
+          "match": true
+        },
+        {
+          "key": "11,-3",
+          "cx": 11,
+          "cy": -3,
+          "streamedChecksum": 2451435824,
+          "expectedChecksum": 2451435824,
+          "match": true
+        }
+      ]
+    },
+    "determinism": {
+      "before": [
+        {
+          "key": "10,2",
+          "match": true
+        },
+        {
+          "key": "11,2",
+          "match": true
+        },
+        {
+          "key": "12,2",
+          "match": true
+        }
+      ],
+      "afterMass": [
+        {
+          "key": "10,-3",
+          "match": true
+        },
+        {
+          "key": "10,-2",
+          "match": true
+        },
+        {
+          "key": "11,-3",
+          "match": true
+        }
+      ]
+    },
+    "reloadComparison": {
+      "commonCount": 1,
+      "entries": [
+        {
+          "key": "11,-3",
+          "before": 2451435824,
+          "after": 2451435824,
+          "expectedBefore": 2451435824,
+          "expectedAfter": 2451435824,
+          "sameExpected": true,
+          "sameStreamed": true,
+          "generatorMatch": true
+        }
+      ],
+      "allMatch": true
+    },
+    "worldIdentity": {
+      "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+      "seed": 204,
+      "terrainVersion": 4,
+      "generatorVersion": 2,
+      "worldOptions": {
+        "landmass": 50,
+        "ruggedness": 55,
+        "forests": 52,
+        "water": 48,
+        "fertility": 55,
+        "resources": 50,
+        "mountains": 55,
+        "rivers": 50,
+        "lakes": 50,
+        "coastline": 50,
+        "snow": 50,
+        "wetlands": 50,
+        "aridity": 50,
+        "size": "standard",
+        "shape": "inland",
+        "climate": "temperate"
+      }
+    }
+  },
+  "finalState": {
+    "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+    "worldSeed": 204,
+    "terrainVersion": 4,
+    "generatorVersion": 2,
+    "frontierChunks": 156,
+    "worldCounts": {
+      "chunks": 190,
+      "withDeltas": 40,
+      "discovered": 190,
+      "deltas": 4314
+    },
+    "seats": [
+      {
+        "buildingId": "e5o-1",
+        "name": "Crown Keep",
+        "x": 88,
+        "y": 88,
+        "foundedYear": 1
+      },
+      {
+        "buildingId": "e5o-1m",
+        "name": "Northgate",
+        "x": 85,
+        "y": 87,
+        "foundedYear": 1
+      }
+    ],
+    "roads": {
+      "376:87": "dirt",
+      "377:88": "dirt",
+      "88:85": "dirt",
+      "377:85": "dirt",
+      "384:85": "dirt",
+      "377:96": "dirt",
+      "384:96": "dirt"
+    },
+    "buildingCount": 31,
+    "tick": 1212,
+    "year": 4,
+    "storeSummary": {
+      "label": "after-fault-final-reload",
+      "worldId": "w1-204-t4-g2-176x176-6ddd7ec9",
+      "metaRevision": 1210,
+      "savedAt": 1797696217442,
+      "indexHash": "c8bd500193fb36fd",
+      "count": 190,
+      "chunkKeys": 190,
+      "uniqueChunkKeys": 190,
+      "storedCount": 190,
+      "journal": 0,
+      "staging": 0,
+      "orphanChunkKeys": [],
+      "missingChunkKeys": [],
+      "duplicateChunkKeys": [],
+      "foreignChunkKeys": 0,
+      "quarantined": [
+        {
+          "key": "0,0",
+          "code": "CHECKSUM_MISMATCH"
+        }
+      ],
+      "recordDigest": "205fbde185a9716e",
+      "indexDigest": "8dbad9121dbb5e15",
+      "deltaDomainTotals": {
+        "buildings": 31,
+        "roads": 7,
+        "fields": 3,
+        "vegetation": 3583,
+        "resources": 309,
+        "water": 1,
+        "land": 1,
+        "settlements": 2,
+        "animals": 342,
+        "places": 14,
+        "events": 5,
+        "expeditions": 8
+      },
+      "versionCounts": {
+        "1": 190
+      },
+      "issues": [],
+      "clean": true
+    }
+  },
+  "timings": {
+    "phases": [
+      {
+        "name": "playthrough",
+        "ms": 34850,
+        "treeTile": "76:76",
+        "treeFellClicks": 2,
+        "plantTarget": "76:76",
+        "geologyTile": "92:100",
+        "mineClicks": 6,
+        "waterTile": "116:24",
+        "tentId": "e5o-1l",
+        "townHallId": "e5o-1m",
+        "newSeat": "Northgate"
+      },
+      {
+        "name": "frontier discovery + road",
+        "ms": 10358,
+        "frontierChunks": 15,
+        "explored": 4321,
+        "road": "376:87"
+      },
+      {
+        "name": "unload autosave after leaving chunk",
+        "ms": 4770,
+        "landed": true,
+        "waitedMs": 2681,
+        "outsideView": true,
+        "indexHashMatched": true,
+        "revision": [
+          60,
+          205
+        ]
+      },
+      {
+        "name": "flow (a) save + immediate reload",
+        "ms": 7827,
+        "chunks": 49,
+        "restored": 49,
+        "digestSame": true
+      },
+      {
+        "name": "flow (b) chunk out of view + unload save + reload",
+        "ms": 101747,
+        "landed": true,
+        "waitedMs": 25172,
+        "outsideView": true,
+        "indexHashMatched": true,
+        "restored": 50
+      },
+      {
+        "name": "flow (c) full browser context close + reopen",
+        "ms": 71597,
+        "localSaveLanded": true,
+        "pagehideLanded": true,
+        "reconciledMs": 2,
+        "road": "88:85",
+        "restored": 50
+      },
+      {
+        "name": "flow (d) multi-chunk edits + reload",
+        "ms": 80638,
+        "chunks": [
+          "11,2",
+          "12,2",
+          "11,3",
+          "12,3"
+        ],
+        "roads": 4,
+        "restored": 50
+      },
+      {
+        "name": "flow (e) many chunks + reload + resave",
+        "ms": 108452,
+        "indexChunks": 190,
+        "frontierChunks": 156,
+        "restored": 190,
+        "evictions": 142,
+        "evictedRoadChunks": 5,
+        "resaveSkipped": true,
+        "revision": 1208
+      },
+      {
+        "name": "flow (f) corrupt/legacy/missing recovery + repair",
+        "ms": 11922,
+        "corruptKey": "0,0",
+        "legacyKey": "-1,-2",
+        "missingKeys": [
+          "0,1",
+          "1,0"
+        ],
+        "restoredAfterFault": 187,
+        "restoredAfterRepair": 190,
+        "finalClean": true
+      }
+    ]
+  }
+}

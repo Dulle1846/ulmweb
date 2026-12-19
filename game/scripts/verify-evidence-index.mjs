@@ -1244,7 +1244,13 @@ function validateChunkPersistenceLifecycle(summary) {
         if (Array.isArray(repair.storeAfterSave?.orphanChunkKeys) && repair.storeAfterSave.orphanChunkKeys.length !== 0) {
             fail(`${where} flow (f) repair save must prune orphan records`);
         }
-        restoreClean(repair.repairHydrate, massCount, `${where} flow (f) repaired hydrate`);
+        const repairedHydrate = repair.repairHydrate || {};
+        if (repairedHydrate.error !== undefined || repairedHydrate.matchedCommit !== true
+            || Number(repairedHydrate.missing) !== 0 || Number(repairedHydrate.corrupt) !== 0
+            || Number(repairedHydrate.stale) !== 0 || Number(repairedHydrate.duplicates) !== 0
+            || Number(repairedHydrate.restored) !== massCount || Number(repairedHydrate.indexChunks) !== massCount) {
+            fail(`${where} flow (f) repaired hydrate must validate all ${massCount} chunks: ${JSON.stringify(repairedHydrate)}`);
+        }
         if (repair.timedOut === true) fail(`${where} flow (f) repair save timed out`);
         const finalRestore = fault.finalRestore || {};
         const finalStore = fault.storeFinal || {};
