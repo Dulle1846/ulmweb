@@ -192,31 +192,36 @@ function normalizeMaterialized(input, cx, cy) {
 }
 
 // Deterministic five-point ground profile. The base can always be rebuilt from
-// the seed and coordinate; no generated tile arrays are retained.
-export function chunkBaseline(cx, cy) {
-    const x = Math.floor(Number(cx));
-    const y = Math.floor(Number(cy));
+// the seed and coordinate; no generated tile arrays are retained. The profile
+// can be built in one call or sampled one point per frame through
+// stepChunkBaseline, so a frontier chunk never pays all five terrain samples in
+// a single low-end frame.
+const BASELINE_OFFSETS = [[16, 16], [4, 4], [28, 4], [4, 28], [28, 28]];
+const baselineDrafts = new Map();
+
+function baselineCacheKey(x, y) {
     const seed = Math.max(1, Math.floor(finite(state.worldSeed, 1)));
-    const cacheKey = seed + "|" + (state.frontier?.generatorVersion || 0) + "|" + (state.worldOptions?.climate || "") + "|" + x + "|" + y;
-    const cached = profileCache.get(cacheKey);
-    if (cached) return cached;
+    return seed + "|" + (state.frontier?.generatorVersion || 0) + "|" + (state.worldOptions?.climate || "") + "|" + x + "|" + y;
+}
+
+function sampleBaselinePoint(ox, oy, dx, dy) {
+    try {
+        return sampleFrontier(ox + dx + 0.5, oy + dy + 0.5, state.worldOptions, { ground: true });
+    } catch {
+        return { h: 0.5, m: 0.5, t: 0.5, biome: "meadow", river: 0, lake: 0, relief: 0.2, fertility: 0.5, minerals: [] };
+    }
+}
+
+function finalizeChunkBaseline(x, y, cacheKey, samples, site = null, cache = true) {
+    const seed = Math.max(1, Math.floor(finite(state.worldSeed, 1)));
     const ox = x * CHUNK_SIZE;
     const oy = y * CHUNK_SIZE;
-    const offsets = [[16, 16], [4, 4], [28, 4], [4, 28], [28, 28]];
-    const samples = [];
     const biomes = Object.fromEntries(BIOME_ORDER.map(biome => [biome, 0]));
     let land = 0, veg = 0, habitat = 0, relief = 0, fertility = 0, moisture = 0;
     let river = 0, lake = 0, waterSamples = 0, coast = 0;
     let rareFeature = 0;
     const minerals = new Map();
-    for (const [dx, dy] of offsets) {
-        let reading;
-        try {
-            reading = sampleFrontier(ox + dx + 0.5, oy + dy + 0.5, state.worldOptions, { ground: true });
-        } catch {
-            reading = { h: 0.5, m: 0.5, t: 0.5, biome: "meadow", river: 0, lake: 0, relief: 0.2, fertility: 0.5, minerals: [] };
-        }
-        samples.push(reading);
+    for (const reading of samples) {
         const biome = reading.biome || "meadow";
         if (biomes[biome] !== undefined) biomes[biome] += 1;
         const wet = (Number(reading.h) || 0) < (Number(reading.sea) || 0.33);
@@ -302,17 +307,10 @@ export function chunkBaseline(cx, cy) {
         wildlife[entry.id] = amount;
         wildlifeTotal += amount;
     }
-    // Pick a dry, buildable anchor near the chunk centre deterministically.
-    let site = { x: ox + 16, y: oy + 16 };
-    for (let attempt = 0; attempt < 12; attempt++) {
-        const sx = ox + 4 + Math.floor(roll("site-x:" + attempt) * 24);
-        const sy = oy + 4 + Math.floor(roll("site-y:" + attempt) * 24);
-        const reading = sampleFrontier(sx + 0.5, sy + 0.5, state.worldOptions, { ground: true });
-        if ((Number(reading.h) || 0) >= (Number(reading.sea) || 0.33) + 0.008) {
-            site = { x: sx, y: sy };
-            break;
-        }
-    }
+    // A dry, buildable anchor near the chunk centre is picked by the staged
+    // baseline builder one sample at a time; synchronous callers hand in the
+    // resolved site, or fall back to the chunk centre.
+    const chosenSite = site || { x: ox + 16, y: oy + 16 };
     const baseline = {
         cx: x, cy: y,
         regionId: regionKeyForChunk(x, y),
@@ -335,11 +333,69 @@ export function chunkBaseline(cx, cy) {
         wildlifeTotal,
         population: landRatio > 0.1 ? Math.round(clamp(landRatio * 0.5 + agriculture * 0.006 + game * 0.002, 0, 4) * 10 + roll("pop") * 6) : 0,
         prosperity: Math.round(clamp(30 + agriculture * 0.35 + resources.timber * 0.15 + stone * 0.1, 0, 100)),
-        site,
+        site: chosenSite,
     };
-    profileCache.set(cacheKey, baseline);
-    if (profileCache.size > PROFILE_CACHE_LIMIT) profileCache.delete(profileCache.keys().next().value);
+    if (cache) {
+        profileCache.set(cacheKey, baseline);
+        if (profileCache.size > PROFILE_CACHE_LIMIT) profileCache.delete(profileCache.keys().next().value);
+    }
     return baseline;
+}
+
+export function stepChunkBaseline(cx, cy) {
+    const x = Math.floor(Number(cx));
+    const y = Math.floor(Number(cy));
+    const cacheKey = baselineCacheKey(x, y);
+    const cached = profileCache.get(cacheKey);
+    if (cached) return { done: true, value: cached };
+    let draft = baselineDrafts.get(cacheKey);
+    if (!draft) {
+        draft = { x, y, ox: x * CHUNK_SIZE, oy: y * CHUNK_SIZE, samples: [], next: 0, baseline: null, site: null, siteFound: false, siteAttempt: 0 };
+        baselineDrafts.set(cacheKey, draft);
+        if (baselineDrafts.size > PROFILE_CACHE_LIMIT) baselineDrafts.delete(baselineDrafts.keys().next().value);
+    }
+    if (draft.next < BASELINE_OFFSETS.length) {
+        const [dx, dy] = BASELINE_OFFSETS[draft.next++];
+        draft.samples.push(sampleBaselinePoint(draft.ox, draft.oy, dx, dy));
+        if (draft.next < BASELINE_OFFSETS.length) return { done: false, value: null };
+        // Fifth sample stored; the pure arithmetic pass runs as its own slice.
+        return { done: false, value: null };
+    }
+    if (!draft.baseline) {
+        draft.baseline = finalizeChunkBaseline(x, y, cacheKey, draft.samples, null, false);
+        return { done: false, value: null };
+    }
+    if (!draft.siteFound && draft.siteAttempt < 12) {
+        const seed = Math.max(1, Math.floor(finite(state.worldSeed, 1)));
+        const attempt = draft.siteAttempt++;
+        const sx = draft.ox + 4 + Math.floor(unit(seed, x, y, "site-x:" + attempt) * 24);
+        const sy = draft.oy + 4 + Math.floor(unit(seed, x, y, "site-y:" + attempt) * 24);
+        const reading = sampleBaselinePoint(sx, sy, 0, 0);
+        // sampleBaselinePoint adds +0.5 and uses the raw coordinates, so sx/sy
+        // are the tile under test exactly like the synchronous site search.
+        if ((Number(reading.h) || 0) >= (Number(reading.sea) || 0.33) + 0.008) {
+            draft.site = { x: sx, y: sy };
+            draft.siteFound = true;
+        }
+    }
+    if (!draft.siteFound && draft.siteAttempt < 12) return { done: false, value: null };
+    draft.baseline.site = draft.site || { x: draft.ox + 16, y: draft.oy + 16 };
+    baselineDrafts.delete(cacheKey);
+    profileCache.set(cacheKey, draft.baseline);
+    if (profileCache.size > PROFILE_CACHE_LIMIT) profileCache.delete(profileCache.keys().next().value);
+    return { done: true, value: draft.baseline };
+}
+
+export function chunkBaseline(cx, cy) {
+    const x = Math.floor(Number(cx));
+    const y = Math.floor(Number(cy));
+    const cached = profileCache.get(baselineCacheKey(x, y));
+    if (cached) return cached;
+    let result;
+    do {
+        result = stepChunkBaseline(x, y);
+    } while (!result.done);
+    return result.value;
 }
 
 export function getChunkRegionalProfile(cx, cy) {

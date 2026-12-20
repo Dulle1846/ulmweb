@@ -44,6 +44,11 @@ let lastRuntimeCanvasKey = '';
 let lastDeviceSignature = '';
 let runtimeProfile = null;
 let lastRuntimeCenter = { x: 0, y: 0 };
+// Frontier settlement work runs only when the camera has stopped moving.
+// Held-key and drag pans keep `moved` true on every frame; discrete key taps
+// leave still frames between presses, so a player walking over the border still
+// sees settlements resolve without paying the cost inside a held pan frame.
+let stillCameraFrames = 0;
 let hooksAttached = false;
 
 function createDefaultStreamer() {
@@ -208,6 +213,9 @@ export function updateChunkStreaming(deltaSeconds = 1 / 60) {
     }
     const moved = Math.hypot(input.centerX - lastRuntimeCenter.x, input.centerY - lastRuntimeCenter.y) > 0.05;
     const viewChanged = canvasKey !== lastRuntimeCanvasKey;
+    if (moved || viewChanged) stillCameraFrames = 0;
+    else stillCameraFrames += 1;
+    const frontierStill = stillCameraFrames >= 2;
     if (!moved && !viewChanged && time - lastPublishAt < 120) {
         // Still pump worker dispatch / one generation slice while the camera
         // rests so a paused map finishes its visible data and recovery retries.
@@ -215,19 +223,23 @@ export function updateChunkStreaming(deltaSeconds = 1 / 60) {
         // When the camera rests, the survey queue finishes revealing the trail;
         // rescan visible chunks so that freshly explored land still resolves.
         // The scan and settlement queue are both budgeted per frame.
-        queueVisibleFrontierMaterialization();
-        advanceFrontierMaterialization(1.2);
+        if (frontierStill) {
+            queueVisibleFrontierMaterialization();
+            advanceFrontierMaterialization(1.2);
+        }
         return null;
     }
     lastRuntimeCanvasKey = canvasKey;
     lastRuntimeCenter = { x: input.centerX, y: input.centerY };
     input.profile = runtimeProfile || detectDeviceProfile();
     const result = streamer.update(input);
-    // Resolve at most one settled frontier chunk per frame and keep the visible
-    // rescan resumable, so crossing the border during a pan stays inside the
-    // low-end frame budget without waiting for the camera to stop.
-    queueVisibleFrontierMaterialization();
-    advanceFrontierMaterialization(1.4);
+    // Resolve frontier chunks only on still frames: the visible rescan is
+    // resumable and materialisation advances one bounded stage, so a held pan
+    // over the frontier never records a long task.
+    if (frontierStill) {
+        queueVisibleFrontierMaterialization();
+        advanceFrontierMaterialization(1.4);
+    }
     if (time - lastRuntimeSnapshotAt > 180) {
         state.chunkStreaming = streamer.snapshot();
         lastRuntimeSnapshotAt = time;

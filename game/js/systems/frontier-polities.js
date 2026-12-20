@@ -11,7 +11,7 @@
 import { state } from "../core/state.js";
 import { DIPLOMATIC_REALMS } from "./diplomacy-config.js";
 import { CROWN_OWNER_ID } from "../world/world-regions.js";
-import { chunkBaseline, REGION_CHUNKS } from "./regional-simulation.js";
+import { chunkBaseline, stepChunkBaseline, REGION_CHUNKS } from "./regional-simulation.js";
 import { chunkId, isChunkCoordinate, CHUNK_SIZE } from "../world/coordinates.js";
 import { sampleFrontier } from "../world/frontier.js";
 
@@ -90,15 +90,34 @@ export function parseFrontierRegionKey(key) {
     return { rx: Number(match[1]), ry: Number(match[2]) };
 }
 
-function generateProvince(rx, ry, year, index = 0) {
+function* baselineSliceTask(cx, cy) {
+    while (true) {
+        const step = stepChunkBaseline(cx, cy);
+        if (step.done) return step.value;
+        yield;
+    }
+}
+
+function* groundSliceTask(wx, wy) {
+    let reading = null;
+    try {
+        reading = sampleFrontier(wx, wy, state.worldOptions, { ground: true });
+    } catch {
+        reading = null;
+    }
+    yield;
+    return reading;
+}
+
+function* generateProvinceTask(rx, ry, year, index = 0) {
     const seed = Math.max(1, Math.floor(finite(state.worldSeed, 1)));
     const centerCx = rx * REGION_CHUNKS + Math.floor(REGION_CHUNKS / 2);
     const centerCy = ry * REGION_CHUNKS + Math.floor(REGION_CHUNKS / 2);
-    const center = chunkBaseline(centerCx, centerCy);
-    const north = chunkBaseline(centerCx, ry * REGION_CHUNKS + 1);
-    const south = chunkBaseline(centerCx, ry * REGION_CHUNKS + REGION_CHUNKS - 2);
-    const west = chunkBaseline(rx * REGION_CHUNKS + 1, centerCy);
-    const east = chunkBaseline(rx * REGION_CHUNKS + REGION_CHUNKS - 2, centerCy);
+    const center = yield* baselineSliceTask(centerCx, centerCy);
+    const north = yield* baselineSliceTask(centerCx, ry * REGION_CHUNKS + 1);
+    const south = yield* baselineSliceTask(centerCx, ry * REGION_CHUNKS + REGION_CHUNKS - 2);
+    const west = yield* baselineSliceTask(rx * REGION_CHUNKS + 1, centerCy);
+    const east = yield* baselineSliceTask(rx * REGION_CHUNKS + REGION_CHUNKS - 2, centerCy);
     const corners = [center, north, south, west, east];
     const biome = corners.map(row => row.biome).sort((a, b) => corners.filter(row => row.biome === b).length - corners.filter(row => row.biome === a).length)[0] || center.biome;
     const culture = cultureForBiome(biome);
@@ -164,51 +183,37 @@ function generateProvince(rx, ry, year, index = 0) {
             || (a.distance - b.distance)
             || (a.oy - b.oy || a.ox - b.ox));
         const seaFallback = Number(state.seaLevel) || 0.33;
-        // One cheap centre sample rejects open-water chunks before the full
-        // five-point profile and site search run. Most coastal regions have
-        // many water candidates near the middle; this keeps the first court
-        // choice well inside the low-end frame budget.
-        const chunkCentreIsLand = (cx, cy) => {
-            try {
-                const ground = sampleFrontier(cx * CHUNK_SIZE + 16.5, cy * CHUNK_SIZE + 16.5, state.worldOptions, { ground: true });
-                const sea = Number(ground.sea) || seaFallback;
-                return Number(ground.h) >= sea + 0.006;
-            } catch {
-                return false;
-            }
+        // A cheap centre sample rejects open-water chunks before the full
+        // five-point profile and site search run. Every terrain probe and
+        // baseline slice yields so the first court search can be driven one
+        // bounded step per frame by the materialiser.
+        const chunkCentreIsLand = ground => {
+            if (!ground) return false;
+            const sea = Number(ground.sea) || seaFallback;
+            return Number(ground.h) >= sea + 0.006;
         };
-        const drySite = row => {
-            try {
-                const ground = sampleFrontier(row.site.x + 0.5, row.site.y + 0.5, state.worldOptions, { ground: true });
-                const sea = Number(ground.sea) || seaFallback;
-                return Number(ground.h) >= sea + 0.02
-                    && Number(ground.river || 0) <= 0.45 && Number(ground.lake || 0) <= 0.3;
-            } catch {
-                return false;
-            }
+        const drySite = ground => {
+            if (!ground) return false;
+            const sea = Number(ground.sea) || seaFallback;
+            return Number(ground.h) >= sea + 0.02
+                && Number(ground.river || 0) <= 0.45 && Number(ground.lake || 0) <= 0.3;
         };
         let best = null;
         let viable = 0;
-        let evaluated = 0;
-        const consider = candidate => {
-            if (!chunkCentreIsLand(candidate.ccx, candidate.ccy)) return;
-            const row = chunkBaseline(candidate.ccx, candidate.ccy);
-            evaluated += 1;
-            if (row.landRatio <= 0.02) return;
+        for (const candidate of candidates) {
+            if (hasOutside && !candidate.chunkOutside) break;
+            const centreGround = yield* groundSliceTask(candidate.ccx * CHUNK_SIZE + 16.5, candidate.ccy * CHUNK_SIZE + 16.5);
+            if (!chunkCentreIsLand(centreGround)) continue;
+            const row = yield* baselineSliceTask(candidate.ccx, candidate.ccy);
+            if (row.landRatio <= 0.02) continue;
             const outside = !insideLegacy(row.site.x, row.site.y);
-            if (!drySite(row)) return;
+            const siteGround = yield* groundSliceTask(row.site.x + 0.5, row.site.y + 0.5);
+            if (!drySite(siteGround)) continue;
             const score = row.landRatio * 10 - Math.abs(candidate.ox - 4) * 0.05 - Math.abs(candidate.oy - 4) * 0.05;
             if (!best || (outside && !best.outside) || (outside === best.outside && score > best.score)) {
                 best = { row, ccx: candidate.ccx, ccy: candidate.ccy, outside, score };
             }
             if (outside || !hasOutside) viable += 1;
-        };
-        // A mostly-water region keeps scanning in the same fixed order until
-        // it finds a dry site, so its province still gets a real, visitable
-        // court whenever one exists.
-        for (const candidate of candidates) {
-            if (hasOutside && !candidate.chunkOutside) break;
-            consider(candidate);
             if (viable >= 1) break;
         }
         if (!best) {
@@ -216,10 +221,11 @@ function generateProvince(rx, ry, year, index = 0) {
             // full five-point profile so a narrow coastal court still exists.
             for (const candidate of candidates) {
                 if (hasOutside && !candidate.chunkOutside) break;
-                const row = chunkBaseline(candidate.ccx, candidate.ccy);
+                const row = yield* baselineSliceTask(candidate.ccx, candidate.ccy);
                 if (row.landRatio <= 0.02) continue;
                 const outside = !insideLegacy(row.site.x, row.site.y);
-                if (!drySite(row)) continue;
+                const siteGround = yield* groundSliceTask(row.site.x + 0.5, row.site.y + 0.5);
+                if (!drySite(siteGround)) continue;
                 const score = row.landRatio * 10 - Math.abs(candidate.ox - 4) * 0.05 - Math.abs(candidate.oy - 4) * 0.05;
                 best = { row, ccx: candidate.ccx, ccy: candidate.ccy, outside, score };
                 break;
@@ -279,6 +285,42 @@ function generateProvince(rx, ry, year, index = 0) {
         changes: 0,
         history: [],
         order: index,
+    };
+}
+
+function generateProvince(rx, ry, year, index = 0) {
+    const task = generateProvinceTask(rx, ry, year, index);
+    let result = task.next();
+    while (!result.done) result = task.next();
+    return result.value;
+}
+
+export function createFrontierProvinceTask(map, cx, cy, year = state.year) {
+    if (!map || typeof map !== "object") return { done: true, province: null, step() { return null; } };
+    if (!Array.isArray(map.frontierProvinces)) map.frontierProvinces = [];
+    const x = Math.floor(Number(cx)), y = Math.floor(Number(cy));
+    if (!isChunkCoordinate(x, y)) return { done: true, province: null, step() { return null; } };
+    const rx = Math.floor(x / REGION_CHUNKS), ry = Math.floor(y / REGION_CHUNKS);
+    const key = frontierRegionKey(rx, ry);
+    const existing = map.frontierProvinces.find(row => row.id === key);
+    if (existing) return { done: true, province: existing, step() { return existing; } };
+    if (map.frontierProvinces.length >= FRONTIER_PROVINCE_LIMIT) return { done: true, province: null, step() { return null; } };
+    const task = generateProvinceTask(rx, ry, year, map.frontierProvinces.length);
+    return {
+        done: false,
+        province: null,
+        step() {
+            if (this.done) return this.province;
+            const result = task.next();
+            if (!result.done) return null;
+            const province = result.value;
+            map.frontierProvinces.push(province);
+            map.frontierProvinces = normalizeFrontierProvinces(map.frontierProvinces, year);
+            map.revision = Math.max(0, Math.floor(finite(map.revision, 0))) + 1;
+            this.province = map.frontierProvinces.find(row => row.id === key) || province;
+            this.done = true;
+            return this.province;
+        },
     };
 }
 

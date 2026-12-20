@@ -13,10 +13,10 @@ import { addLog } from "../core/event-log.js";
 import { chunkId, isChunkCoordinate, CHUNK_SIZE } from "../world/coordinates.js";
 import { frontierEnabled, sampleFrontier, frontierExploredAt } from "../world/frontier.js";
 import {
-    chunkBaseline, ensureRegionalChunk, materializeRegionalChunk, regionKeyForChunk,
+    chunkBaseline, stepChunkBaseline, ensureRegionalChunk, materializeRegionalChunk, regionKeyForChunk,
 } from "./regional-simulation.js";
 import { ensureWorldMap } from "./world-map.js";
-import { discoverFrontierPolities, ensureFrontierProvinceForChunk } from "./frontier-polities.js";
+import { createFrontierProvinceTask } from "./frontier-polities.js";
 import { spawnEntity, canSpawnEntity, buildingOverlaps } from "../world/entities.js";
 import { registerSettlementSeat } from "./settlement-owners.js";
 import { layMaterializedRoad } from "./roads.js";
@@ -68,32 +68,33 @@ function insideChunk(tx, ty, cx, cy) {
     return tx >= ox && ty >= oy && tx < ox + CHUNK_SIZE && ty < oy + CHUNK_SIZE;
 }
 
-function findDryTile(cx, cy, originX, originY, occupied, type) {
+function dryTileCandidates(cx, cy, originX, originY) {
     const ox = Math.floor(cx) * CHUNK_SIZE, oy = Math.floor(cy) * CHUNK_SIZE;
     const offsets = [
         [0, 0], [4, 0], [-4, 0], [0, 4], [0, -4], [4, 4], [-4, 4], [4, -4], [-4, -4],
         [2, 0], [-2, 0], [0, 2], [0, -2], [7, 0], [-7, 0], [0, 7], [0, -7],
         [8, 6], [-8, 6], [6, -8], [-6, -8], [10, 0], [-10, 0], [0, 10], [0, -10],
     ];
+    const list = [];
+    const seen = new Set();
     for (const [dx, dy] of offsets) {
         const tx = Math.floor(originX) + dx, ty = Math.floor(originY) + dy;
         if (!insideChunk(tx, ty, cx, cy)) continue;
-        if (occupied.has(tx + ":" + ty)) continue;
-        if (!dryTile(tx, ty)) continue;
-        if (buildingOverlaps(tx, ty, type)) continue;
-        occupied.add(tx + ":" + ty);
-        return { x: tx, y: ty };
+        const key = tx + ":" + ty;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        list.push({ x: tx, y: ty });
     }
-    // Deterministic fallback scan inside the chunk.
+    // Deterministic fallback candidates inside the chunk.
     for (let i = 0; i < 24; i++) {
         const tx = ox + 3 + Math.floor(unit(Number(state.worldSeed) || 1, cx, cy, "mx:" + i) * 26);
         const ty = oy + 3 + Math.floor(unit(Number(state.worldSeed) || 1, cx, cy, "my:" + i) * 26);
-        if (occupied.has(tx + ":" + ty) || !dryTile(tx, ty)) continue;
-        if (buildingOverlaps(tx, ty, type)) continue;
-        occupied.add(tx + ":" + ty);
-        return { x: tx, y: ty };
+        const key = tx + ":" + ty;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        list.push({ x: tx, y: ty });
     }
-    return null;
+    return list;
 }
 
 function roadLine(from, to, cx, cy, type) {
@@ -111,20 +112,6 @@ function roadLine(from, to, cx, cy, type) {
         if (result.ok) laid.push({ x, y, type: result.type });
     }
     return laid;
-}
-
-function provinceForChunk(rec, cx, cy) {
-    const map = ensureWorldMap();
-    if (!map) return null;
-    discoverFrontierPolities(map, state.year);
-    let province = map.frontierProvinces.find(row => row.id === rec.regionId) || null;
-    if (!province) {
-        // Direct materialisation (tests, or the first frame after a jump) must
-        // still resolve the region that owns this chunk.
-        ensureFrontierProvinceForChunk(map, cx, cy, state.year);
-        province = map.frontierProvinces.find(row => row.id === rec.regionId) || null;
-    }
-    return province;
 }
 
 function ensureMaterializedEntity(chunkRecord, province, role, type, x, y, rec) {
@@ -181,31 +168,45 @@ function buildMaterializedRecord(rec, cx, cy, province, buildingRows, roadRows, 
     };
 }
 
-// Turn one caught-up regional chunk into live places. Idempotent: deterministic
-// ids and existing road tiles mean calling it again after reload never adds a
-// duplicate entity, seat or road.
-export function materializeFrontierChunk(cx, cy, { force = false } = {}) {
-    const x = Math.floor(Number(cx)), y = Math.floor(Number(cy));
+// Prepare one caught-up frontier chunk and finish it in small stages. Each
+// advance call performs one bounded slice: one terrain sample of the cached
+// five-point baseline, the regional record, the owning province, or the final
+// buildings, roads and persisted record. A low-end pan therefore never pays
+// the whole settlement cost in a single frame, and a frontier chunk still
+// settles during a walk across the border.
+function alreadyMaterialized(x, y) {
+    return state.regional?.chunks && state.regional.chunks[chunkId(x, y)]?.materialized?.appliedYear >= Math.max(1, Math.floor(finite(state.year, 1)));
+}
+
+function prepareFrontierJob(x, y, force = false) {
     if (!isChunkCoordinate(x, y)) return null;
     if (!state.hasStarted) return null;
-    if (!force && state.regional?.chunks && state.regional.chunks[chunkId(x, y)]?.materialized?.appliedYear >= Math.max(1, Math.floor(finite(state.year, 1)))) {
-        return state.regional.chunks[chunkId(x, y)].materialized;
+    if (!force && alreadyMaterialized(x, y)) {
+        return { x, y, result: state.regional.chunks[chunkId(x, y)].materialized };
     }
-    const rec = materializeRegionalChunk(x, y);
-    if (!rec) return null;
-    const baseline = chunkBaseline(x, y);
-    const province = provinceForChunk(rec, x, y);
-    const seed = Math.max(1, Math.floor(finite(state.worldSeed, 1)));
+    return { x, y, rec: null, baseline: null, province: null, stage: 0 };
+}
+
+function planFrontierBuild(job) {
+    const { x, y, rec, baseline } = job;
+    const province = job.province || null;
     const occupied = new Set();
     const buildingRows = [];
     const roadRows = [];
+    const seed = Math.max(1, Math.floor(finite(state.worldSeed, 1)));
+    job.build = {
+        occupied, buildingRows, roadRows, plan: [], planIndex: 0, search: null, roadIndex: 0,
+        seatId: rec.materialized?.seatId || null, seatName: rec.materialized?.seatName || "",
+        isPowerCentre: false, origin: { x: x * CHUNK_SIZE + 16, y: y * CHUNK_SIZE + 16 },
+    };
     // All five baseline samples (including the chunk centre) are water: this
     // is an open-water chunk with no population or court site. Record it
-    // without probing dozens of dry-tile candidates, which made the first
-    // frontier crossing a long task.
+    // without probing dry-tile candidates.
     if (Number(baseline.landRatio) <= 0) {
         rec.materialized = buildMaterializedRecord(rec, x, y, province, [], [], null, "");
-        return rec.materialized;
+        job.result = rec.materialized;
+        job.stage = 7;
+        return;
     }
 
     // A province's power-centre chunk hosts its court settlement. Other dry
@@ -220,18 +221,6 @@ export function materializeFrontierChunk(cx, cy, { force = false } = {}) {
     let origin = seedSite && insideChunk(seedSite.x, seedSite.y, x, y) ? seedSite : { x: x * CHUNK_SIZE + 16, y: y * CHUNK_SIZE + 16 };
     if (isPowerCentre && Number.isFinite(Number(province.powerCenter.x)) && insideChunk(Math.floor(province.powerCenter.x), Math.floor(province.powerCenter.y), x, y)) {
         origin = { x: Math.floor(province.powerCenter.x), y: Math.floor(province.powerCenter.y) };
-    }
-    if (!dryTile(origin.x, origin.y)) {
-        const scanned = findDryTile(x, y, origin.x, origin.y, new Set(), TYPE.HOUSE);
-        if (!scanned) {
-            // Entire chunk is open water; keep the atmospheric record only.
-            rec.materialized = buildMaterializedRecord(rec, x, y, province, [], [], null, "");
-            return rec.materialized;
-        }
-        origin = scanned;
-        occupied.add(origin.x + ":" + origin.y);
-    } else {
-        occupied.add(origin.x + ":" + origin.y);
     }
 
     const roll = salt => unit(seed, x, y, salt);
@@ -257,57 +246,154 @@ export function materializeFrontierChunk(cx, cy, { force = false } = {}) {
         else plan.push({ role: "farm", type: TYPE.FARM });
         if (rec.population >= 24) plan.push({ role: "house-2", type: TYPE.HOUSE });
     }
+    job.build.origin = origin;
+    job.build.isPowerCentre = isPowerCentre;
+    job.build.plan = plan.slice(0, MAX_BUILDINGS_PER_CHUNK);
+    job.stage = 4;
+}
 
-    let seatId = rec.materialized?.seatId || null;
-    let seatName = rec.materialized?.seatName || "";
-    for (const entry of plan.slice(0, MAX_BUILDINGS_PER_CHUNK)) {
-        const spot = entry.role === "seat" && dryTile(origin.x, origin.y)
-            ? origin : findDryTile(x, y, origin.x, origin.y, occupied, entry.type);
-        if (!spot) continue;
-        if (entry.role === "seat" && !dryTile(spot.x, spot.y)) continue;
-        const entity = ensureMaterializedEntity(rec, province, entry.role, entry.type, spot.x, spot.y, rec);
-        if (!entity) continue;
-        // Existing entities keep their saved position; deterministic placement is
-        // only used when a building is first created.
-        const ex = Math.floor(Number(entity.x)), ey = Math.floor(Number(entity.y));
-        buildingRows.push({ id: entity.id, type: entry.type, x: ex, y: ey, role: entry.role });
-        if (entry.role === "seat") {
-            seatId = entity.id;
-            seatName = province?.powerCenter?.x === ex && province?.powerCenter?.y === ey
-                ? province.powerCenter.name
-                : (province ? province.name + " Court" : "Frontier Court");
-        }
+function placeNextFrontierBuilding(job) {
+    const { x, y, rec } = job;
+    const province = job.province || null;
+    const build = job.build;
+    if (build.planIndex >= build.plan.length) {
+        job.stage = 5;
+        return false;
     }
-
-    const roadType = rec.prosperity >= 58 ? "gravel" : "dirt";
-    if (buildingRows.length >= 2) {
-        const seat = buildingRows.find(row => row.role === "seat") || buildingRows[0];
-        for (const row of buildingRows) {
-            if (row === seat) continue;
-            for (const tile of roadLine(seat, row, x, y, roadType)) {
-                const key = tile.x + ":" + tile.y;
-                if (!occupied.has(key)) occupied.add(key);
-                if (!roadRows.some(existing => existing.x === tile.x && existing.y === tile.y)) roadRows.push(tile);
+    const entry = build.plan[build.planIndex];
+    if (!build.search) build.search = { candidates: dryTileCandidates(x, y, build.origin.x, build.origin.y), cursor: 0 };
+    const search = build.search;
+    while (search.cursor < search.candidates.length) {
+        const candidate = search.candidates[search.cursor];
+        const key = candidate.x + ":" + candidate.y;
+        if (build.occupied.has(key)) { search.cursor += 1; continue; }
+        search.cursor += 1;
+        // One terrain probe per frame. The remaining candidates stay queued
+        // for the next frames, so a coastal chunk never pays 40 probes at once.
+        if (!dryTile(candidate.x, candidate.y)) return false;
+        if (buildingOverlaps(candidate.x, candidate.y, entry.type)) return false;
+        build.occupied.add(key);
+        const entity = ensureMaterializedEntity(rec, province, entry.role, entry.type, candidate.x, candidate.y, rec);
+        if (entity) {
+            // Existing entities keep their saved position; deterministic placement is
+            // only used when a building is first created.
+            const ex = Math.floor(Number(entity.x)), ey = Math.floor(Number(entity.y));
+            build.buildingRows.push({ id: entity.id, type: entry.type, x: ex, y: ey, role: entry.role });
+            if (entry.role === "seat") {
+                build.seatId = entity.id;
+                build.seatName = province?.powerCenter?.x === ex && province?.powerCenter?.y === ey
+                    ? province.powerCenter.name
+                    : (province ? province.name + " Court" : "Frontier Court");
             }
-            if (roadRows.length >= MAX_ROADS_PER_CHUNK) break;
         }
+        build.planIndex += 1;
+        build.search = null;
+        return false;
     }
+    build.planIndex += 1;
+    build.search = null;
+    return false;
+}
 
-    if (province && isPowerCentre && seatId) {
-        province.materializedSeatId = seatId;
+function layNextFrontierRoad(job) {
+    const { x, y, rec } = job;
+    const build = job.build;
+    if (build.buildingRows.length < 2) {
+        job.stage = 6;
+        return false;
+    }
+    const seat = build.buildingRows.find(row => row.role === "seat") || build.buildingRows[0];
+    const roadType = rec.prosperity >= 58 ? "gravel" : "dirt";
+    while (build.roadIndex < build.buildingRows.length) {
+        const row = build.buildingRows[build.roadIndex++];
+        if (row === seat) continue;
+        for (const tile of roadLine(seat, row, x, y, roadType)) {
+            const key = tile.x + ":" + tile.y;
+            if (!build.occupied.has(key)) build.occupied.add(key);
+            if (!build.roadRows.some(existing => existing.x === tile.x && existing.y === tile.y)) build.roadRows.push(tile);
+        }
+        if (build.roadRows.length >= MAX_ROADS_PER_CHUNK) build.roadIndex = build.buildingRows.length;
+        return false;
+    }
+    job.stage = 6;
+    return false;
+}
+
+function completeFrontierJob(job) {
+    const { x, y, rec, province } = job;
+    const build = job.build;
+    if (province && build.isPowerCentre && build.seatId) {
+        province.materializedSeatId = build.seatId;
         province.materializedChunk = chunkId(x, y);
         province.materializedYear = Math.max(1, Math.floor(finite(state.year, 1)));
     }
-    rec.materialized = buildMaterializedRecord(rec, x, y, province, buildingRows, roadRows, seatId, seatName);
+    rec.materialized = buildMaterializedRecord(rec, x, y, province, build.buildingRows, build.roadRows, build.seatId, build.seatName);
     // Count what is really standing in the chunk, including player-built
     // houses, sites and extra roads that are not part of the regional plan.
     syncFrontierChunkToRegional(x, y);
     lastMaterializedKey = chunkId(x, y);
     materializedThisSession += 1;
-    if (buildingRows.length > 0 || roadRows.length > 0) {
-        addLog("FRONTIER SETTLEMENT MATERIALISED · " + chunkId(x, y).toUpperCase() + " · " + buildingRows.length + " BUILDINGS · " + roadRows.length + " ROAD TILES", "#9fc5e8", "frontier");
+    if (build.buildingRows.length > 0 || build.roadRows.length > 0) {
+        addLog("FRONTIER SETTLEMENT MATERIALISED · " + chunkId(x, y).toUpperCase() + " · " + build.buildingRows.length + " BUILDINGS · " + build.roadRows.length + " ROAD TILES", "#9fc5e8", "frontier");
     }
-    return rec.materialized;
+    job.result = rec.materialized;
+    job.stage = 7;
+    return true;
+}
+
+function stepFrontierJob(job) {
+    if (job.stage === 0) {
+        if (alreadyMaterialized(job.x, job.y)) { job.skipped = true; return true; }
+        const step = stepChunkBaseline(job.x, job.y);
+        if (!step.done) return false;
+        job.baseline = step.value;
+        job.stage = 1;
+        return false;
+    }
+    if (job.stage === 1) {
+        if (alreadyMaterialized(job.x, job.y)) { job.skipped = true; return true; }
+        const rec = materializeRegionalChunk(job.x, job.y);
+        if (!rec) { job.skipped = true; return true; }
+        job.rec = rec;
+        job.stage = 2;
+        return false;
+    }
+    if (job.stage === 2) {
+        if (!job.provinceTask) job.provinceTask = createFrontierProvinceTask(ensureWorldMap(), job.x, job.y, state.year);
+        const province = job.provinceTask.step();
+        if (!job.provinceTask.done) return false;
+        job.province = province;
+        job.provinceTask = null;
+        job.stage = 3;
+        return false;
+    }
+    if (job.stage === 3) {
+        if (alreadyMaterialized(job.x, job.y)) {
+            job.result = state.regional.chunks[chunkId(job.x, job.y)].materialized;
+            job.skipped = true;
+            return true;
+        }
+        planFrontierBuild(job);
+        return job.stage === 7;
+    }
+    if (job.stage === 4) return placeNextFrontierBuilding(job);
+    if (job.stage === 5) return layNextFrontierRoad(job);
+    if (job.stage === 6) return completeFrontierJob(job);
+    return true;
+}
+
+// Turn one caught-up regional chunk into live places. Idempotent: deterministic
+// ids and existing road tiles mean calling it again after reload never adds a
+// duplicate entity, seat or road.
+export function materializeFrontierChunk(cx, cy, { force = false } = {}) {
+    const x = Math.floor(Number(cx)), y = Math.floor(Number(cy));
+    const job = prepareFrontierJob(x, y, force);
+    if (!job) return null;
+    if (job.result) return job.result;
+    let guard = 0;
+    while (!stepFrontierJob(job) && guard++ < 2048) { /* run stages synchronously */ }
+    if (job.skipped) return job.rec?.materialized || state.regional?.chunks?.[chunkId(x, y)]?.materialized || null;
+    return job.result || job.rec?.materialized || null;
 }
 
 // Fold live player changes back into the regional ledger when a chunk leaves
@@ -415,23 +501,54 @@ export function queueVisibleFrontierMaterialization(force = false) {
 
 // Called once per rendered frame by the chunk streamer. One chunk per call is
 // enough for a visible viewport and keeps the catch-up off the frame budget.
+let pendingJob = null;
+
 export function advanceFrontierMaterialization(budgetMs = 1.4) {
-    if (!queue.length || !state.hasStarted || !frontierEnabled()) return 0;
-    const started = typeof performance !== "undefined" && typeof performance.now === "function" ? performance.now() : Date.now();
+    if ((!queue.length && !pendingJob) || !state.hasStarted || !frontierEnabled()) return 0;
+    const started = monotonicNow();
     let processed = 0;
-    while (queue.length && processed < 1) {
-        if (processed > 0 && (typeof performance !== "undefined" ? performance.now() : Date.now()) - started > budgetMs) break;
-        const item = queue.shift();
-        queued.delete(item.key);
+    while (true) {
+        if (!pendingJob) {
+            if (!queue.length) break;
+            const item = queue.shift();
+            queued.delete(item.key);
+            try {
+                const job = prepareFrontierJob(item.cx, item.cy);
+                if (!job) continue;
+                if (job.result) {
+                    processed += 1;
+                    processedThisSession += 1;
+                    break;
+                }
+                pendingJob = job;
+                // Preparing the baseline is one frame's slice. Wait for the
+                // next frame before resolving the province and finishing.
+                if (monotonicNow() - started > budgetMs) break;
+            } catch (error) {
+                lastErrors.push({ key: item.key, message: String(error?.message || error) });
+                if (lastErrors.length > 6) lastErrors.shift();
+                processed += 1;
+                continue;
+            }
+        }
         try {
-            const result = materializeFrontierChunk(item.cx, item.cy);
-            if (result) processedThisSession += 1;
-            processed += 1;
+            const finished = stepFrontierJob(pendingJob);
+            if (finished) {
+                const skipped = pendingJob.skipped === true;
+                pendingJob = null;
+                if (!skipped) {
+                    processed += 1;
+                    processedThisSession += 1;
+                }
+            }
         } catch (error) {
-            lastErrors.push({ key: item.key, message: String(error?.message || error) });
+            lastErrors.push({ key: chunkId(pendingJob.x, pendingJob.y), message: String(error?.message || error) });
             if (lastErrors.length > 6) lastErrors.shift();
+            pendingJob = null;
             processed += 1;
         }
+        if (processed > 0) break;
+        if (monotonicNow() - started > budgetMs) break;
     }
     return processed;
 }
@@ -439,6 +556,7 @@ export function advanceFrontierMaterialization(budgetMs = 1.4) {
 export function resetFrontierMaterializationQueue() {
     queue.length = 0;
     queued.clear();
+    pendingJob = null;
     visibleScan = { key: "", at: -Infinity, cells: [], index: 0 };
     lastErrors.length = 0;
     lastMaterializedKey = "";
