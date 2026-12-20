@@ -353,17 +353,25 @@ export function queueFrontierMaterialization(cx, cy) {
     return true;
 }
 
-let lastVisibleScan = { key: "", at: -Infinity };
+const VISIBLE_SCAN_CELLS = 8;
+const VISIBLE_SCAN_BUDGET_MS = 1.2;
+let visibleScan = { key: "", at: -Infinity, cells: [], index: 0 };
+
+const monotonicNow = () => typeof performance !== "undefined" && typeof performance.now === "function" ? performance.now() : Date.now();
 
 // Re-check the chunks currently on screen when the camera or the year moves.
 // A chunk whose canvas is still cached never fires `created` again, so without
 // this pass re-entering it after time away would leave its live state stale.
+// The scan is resumable and budgeted: a wide landscape view can cover a 12x12
+// frontier grid, and testing every chunk in one frame was a long task during
+// a low-end pan. The caller only invokes this while the camera rests; newly
+// rendered chunks are queued directly by the chunk streamer observer.
 export function queueVisibleFrontierMaterialization(force = false) {
     if (!state.hasStarted || !frontierEnabled()) return 0;
     const canvas = state.canvas;
     const width = Number(canvas?.width) || 0, height = Number(canvas?.height) || 0;
     if (!(width > 0) || !(height > 0)) return 0;
-    const now = typeof performance !== "undefined" && typeof performance.now === "function" ? performance.now() : Date.now();
+    const now = monotonicNow();
     const zoom = Math.max(0.001, finite(state.zoom, 1));
     const cell = 48 * zoom;
     const camX = finite(state.camera?.x, 0), camY = finite(state.camera?.y, 0);
@@ -373,15 +381,26 @@ export function queueVisibleFrontierMaterialization(force = false) {
     const bottom = Math.floor((camY + height) / cell / CHUNK_SIZE);
     const year = Math.max(1, Math.floor(finite(state.year, 1)));
     const key = left + "," + top + "," + right + "," + bottom + "," + year;
-    if (!force && key === lastVisibleScan.key && now - lastVisibleScan.at < 400) return 0;
-    lastVisibleScan = { key, at: now };
-    let added = 0;
-    const maxX = Math.min(right, left + 11);
-    const maxY = Math.min(bottom, top + 11);
-    for (let cx = left; cx <= maxX; cx++) {
-        for (let cy = top; cy <= maxY; cy++) {
-            if (queueFrontierMaterialization(cx, cy)) added += 1;
+    if (force || key !== visibleScan.key) {
+        const cells = [];
+        const maxX = Math.min(right, left + 11);
+        const maxY = Math.min(bottom, top + 11);
+        for (let cx = left; cx <= maxX; cx++) {
+            for (let cy = top; cy <= maxY; cy++) cells.push([cx, cy]);
         }
+        visibleScan = { key, at: now, cells, index: 0 };
+    } else if (visibleScan.index >= visibleScan.cells.length) {
+        if (now - visibleScan.at < 400) return 0;
+        visibleScan.at = now;
+        visibleScan.index = 0;
+    }
+    let added = 0;
+    let scanned = 0;
+    while (visibleScan.index < visibleScan.cells.length && scanned < VISIBLE_SCAN_CELLS) {
+        const [cx, cy] = visibleScan.cells[visibleScan.index++];
+        scanned += 1;
+        if (queueFrontierMaterialization(cx, cy)) added += 1;
+        if (monotonicNow() - now > VISIBLE_SCAN_BUDGET_MS) break;
     }
     return added;
 }
@@ -412,6 +431,7 @@ export function advanceFrontierMaterialization(budgetMs = 1.4) {
 export function resetFrontierMaterializationQueue() {
     queue.length = 0;
     queued.clear();
+    visibleScan = { key: "", at: -Infinity, cells: [], index: 0 };
     lastErrors.length = 0;
     lastMaterializedKey = "";
     materializedThisSession = 0;

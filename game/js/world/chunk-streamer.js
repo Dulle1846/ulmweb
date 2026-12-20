@@ -44,6 +44,12 @@ let lastRuntimeCanvasKey = '';
 let lastDeviceSignature = '';
 let runtimeProfile = null;
 let lastRuntimeCenter = { x: 0, y: 0 };
+// Frontier materialisation waits until the camera has rested. Newly rendered
+// chunks are queued immediately by the streamer observer, but resolving them
+// (and the resumable visible-chunk rescan) runs on settled frames so a pan
+// across the frontier never spends its frame budget on settlement work.
+const FRONTIER_SETTLE_MS = 220;
+let lastCameraMoveAt = -Infinity;
 let hooksAttached = false;
 
 function createDefaultStreamer() {
@@ -208,25 +214,32 @@ export function updateChunkStreaming(deltaSeconds = 1 / 60) {
     }
     const moved = Math.hypot(input.centerX - lastRuntimeCenter.x, input.centerY - lastRuntimeCenter.y) > 0.05;
     const viewChanged = canvasKey !== lastRuntimeCanvasKey;
+    if (moved || viewChanged) lastCameraMoveAt = time;
+    const frontierSettled = time - lastCameraMoveAt >= FRONTIER_SETTLE_MS;
     if (!moved && !viewChanged && time - lastPublishAt < 120) {
         // Still pump worker dispatch / one generation slice while the camera
         // rests so a paused map finishes its visible data and recovery retries.
         streamer.pump(streamer.getProfile().generationSliceMs);
         // When the camera rests, the survey queue finishes revealing the trail;
         // rescan visible chunks so that freshly explored land still resolves.
-        queueVisibleFrontierMaterialization();
-        advanceFrontierMaterialization(1.2);
+        // Both calls are budgeted per frame.
+        if (frontierSettled) {
+            queueVisibleFrontierMaterialization();
+            advanceFrontierMaterialization(1.2);
+        }
         return null;
     }
     lastRuntimeCanvasKey = canvasKey;
     lastRuntimeCenter = { x: input.centerX, y: input.centerY };
     input.profile = runtimeProfile || detectDeviceProfile();
     const result = streamer.update(input);
-    // Resolve at most a small slice of newly visible frontier chunks after the
-    // streamer has queued them. The budget is deliberately tiny so a pan over
-    // fresh land never creates a long task.
-    queueVisibleFrontierMaterialization();
-    advanceFrontierMaterialization(1.4);
+    // Resolve frontier chunks only after the camera has settled. While the
+    // player pans, observer-created chunks wait in the bounded queue, so the
+    // pan frame never pays settlement cost.
+    if (frontierSettled) {
+        queueVisibleFrontierMaterialization();
+        advanceFrontierMaterialization(1.4);
+    }
     if (time - lastRuntimeSnapshotAt > 180) {
         state.chunkStreaming = streamer.snapshot();
         lastRuntimeSnapshotAt = time;
