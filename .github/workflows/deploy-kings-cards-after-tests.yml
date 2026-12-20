@@ -41,6 +41,10 @@ jobs:
           commit=$(node -e 'const fs = require("node:fs"); const summary = JSON.parse(fs.readFileSync("../artifacts/player-session-final/summary.json", "utf8")); process.stdout.write(String(summary.liveTerrainLock.measuredHostCommit || ""));')
           test "${#commit}" -eq 40
           git -C .. fetch --no-tags --depth=1 --filter=blob:none origin "$commit"
+          # The evidence gate validates documented commit roles and shared-tree
+          # claims against real git history. Deepen the commit/tree-only history
+          # (no blobs) so those ancestor and diff checks have the release chain.
+          git -C .. fetch --no-tags --filter=blob:none --deepen=32 origin ulmweb-branch
 
       - name: Run full game tests
         working-directory: game

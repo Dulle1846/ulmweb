@@ -2895,7 +2895,7 @@ pass; spec audit covers 1,896 / 1,896 points across 55 sections; strict
 
 ## 3.129.0 chunk persistence proof for every change and 3.129.0 live verification
 
-Commits for 3.129.0: the source-fix commit is `35a7b960603ac3bbee9b6f61b62cf2604229500f` (complete chunk delta coverage in `js/world/world-envelope.js`, expanded lifecycle proof, strict gate and working-tree spec audit); the runtime commit is `5eee1ced9ee11cac010c852e5f573d4488c2a0e1` (the last commit that changed a shipped file: replaced only the `working-tree-on-base` audit metadata in `js/generated/spec-coverage.js` with committed-tree anchor `35a7b960`, updated audit docs and staging summary fields); proof-only commit `595bb6fdd08f543b1f9636e946450dc19922cd3d` fixed the legacy reload pause and unload-save wait; previous measured app commit `d4e713b684140f18ea4f4ab45eac1a0f8c84d05c` and previous evidence commit `adee0fbaf309d094a24f7b195090512250bb69f4` remain in git history; prior proof-register commits `56c14c661de6b01b07d70373776bd0db03c386f1` and `223481da1e94591fad71cb28b766df72f302f24c` added only documentation and receipt corrections. The measured app commit for this rerun is `638a407f57fcc4f292b86d9266fbe2e70cb1f890`, the served commit every fresh capture and low-end run loaded (it merged the test-only goblin-tide slice guard and wider deploy wait; no shipped runtime file changed). The evidence commit `d5266a6fc9f2973383209501cbf3c4a1bed64af3` adds the refreshed live captures, summary index, runtime-equivalence artifact, exact field-chunk proof, stricter gate checks and negative fixtures. The shared runtime claim covers exactly the commits in `sharedRuntimeCommits` of the evidence block below — `5eee1ced`, `595bb6fd`, `d4e713b6`, `adee0fba`, `56c14c66`, `223481da`, `638a407f` and `d5266a6fc9f2973383209501cbf3c4a1bed64af3` — which share one runtime tree (589 runtime files, `game/js` tree `277a43e4a8b514220ccdc080406e54a9a49a4947`, runtime hash `7fc2a94cc05a8e8a0b4831e0712829bf4fab4b8ad7edeccf16a21b2e9221745d`). The runtime-equivalence artifact `artifacts/player-session-final/runtime-equivalence-638a407f.json` records real git tree hashes for every one of those commits in `gitRuntimeTreeHashes.commits`, verified against git history, HEAD and the served package. The source-fix commit has the same chunk runtime code but its generated spec-coverage file still carried `working-tree-on-base` metadata (`game/js` tree `db2857ab2dbb81c282d29c16852abf626c72a3cc`). Spec audit: 1896 / 1896 points across 55 sections anchored at `35a7b960` (committed-tree, sourceHash `c308136b2bf8c4553aeaa136e9e93795cd8a79e9c93b7502feca47edf58c9c03`). This closing proof-register commit (HEAD) adds only these verification paragraphs and refreshes the artifact with the evidence commit's tree hashes; it changes no runtime file.
+Commits for 3.129.0: the source-fix commit is `35a7b960603ac3bbee9b6f61b62cf2604229500f` (complete chunk delta coverage in `js/world/world-envelope.js`, expanded lifecycle proof, strict gate and working-tree spec audit); the runtime commit is `5eee1ced9ee11cac010c852e5f573d4488c2a0e1` (the last commit that changed a shipped file: replaced only the `working-tree-on-base` audit metadata in `js/generated/spec-coverage.js` with committed-tree anchor `35a7b960`, updated audit docs and staging summary fields); proof-only commit `595bb6fdd08f543b1f9636e946450dc19922cd3d` fixed the legacy reload pause and unload-save wait; previous measured app commit `d4e713b684140f18ea4f4ab45eac1a0f8c84d05c` and previous evidence commit `adee0fbaf309d094a24f7b195090512250bb69f4` remain in git history; prior proof-register commits `56c14c661de6b01b07d70373776bd0db03c386f1` and `223481da1e94591fad71cb28b766df72f302f24c` added only documentation and receipt corrections. The measured app commit for this rerun is `638a407f57fcc4f292b86d9266fbe2e70cb1f890`, the served commit every fresh capture and low-end run loaded (it merged the test-only goblin-tide slice guard and wider deploy wait; no shipped runtime file changed). The evidence commit `d5266a6fc9f2973383209501cbf3c4a1bed64af3` adds the refreshed live captures, summary index, runtime-equivalence artifact, exact field-chunk proof, stricter gate checks and negative fixtures. The shared runtime claim covers exactly the commits in `sharedRuntimeCommits` of the evidence block below — `638a407f`, `5eee1ced`, `595bb6fd`, `d4e713b6`, `adee0fba`, `56c14c66`, `223481da`, `d5266a6f`, `a00e1d1d` — which share one runtime tree (589 runtime files, `game/js` tree `277a43e4a8b514220ccdc080406e54a9a49a4947`, runtime hash `7fc2a94cc05a8e8a0b4831e0712829bf4fab4b8ad7edeccf16a21b2e9221745d`). The runtime-equivalence artifact `artifacts/player-session-final/runtime-equivalence-638a407f.json` records real git tree hashes for every one of those commits in `gitRuntimeTreeHashes.commits`, verified against git history, HEAD and the served package. The source-fix commit has the same chunk runtime code but its generated spec-coverage file still carried `working-tree-on-base` metadata (`game/js` tree `db2857ab2dbb81c282d29c16852abf626c72a3cc`). Spec audit: 1896 / 1896 points across 55 sections anchored at `35a7b960` (committed-tree, sourceHash `c308136b2bf8c4553aeaa136e9e93795cd8a79e9c93b7502feca47edf58c9c03`). This closing commit (HEAD) adds only the updated verification paragraphs, the refreshed runtime-equivalence artifact with every named shared commit's tree hashes, and a deeper commit/tree-only CI evidence-history fetch; it changes no runtime file.
 
 Both hosts served package `3.129.0` at measured app commit `638a407f57fcc4f292b86d9266fbe2e70cb1f890` with runtime hash `7fc2a94cc05a8e8a0b4831e0712829bf4fab4b8ad7edeccf16a21b2e9221745d`: **589** runtime files plus `/version.json` = **590 / 590** served package files matched on canonical and mirror, recorded in `artifacts/player-session-final/runtime-equivalence-638a407f.json`.
 
@@ -2939,136 +2939,10 @@ Six low-end player sessions on the canonical host at the measured commit: action
     "adee0fbaf309d094a24f7b195090512250bb69f4",
     "56c14c661de6b01b07d70373776bd0db03c386f1",
     "223481da1e94591fad71cb28b766df72f302f24c",
-    "d5266a6fc9f2973383209501cbf3c4a1bed64af3"
+    "d5266a6fc9f2973383209501cbf3c4a1bed64af3",
+    "a00e1d1da4acabb336b93a3ab3cecb6c302b6e92"
   ],
   "closingProofRegisterHead": true
 }
 -->
 
-Release 3.129.0 proves that every listed player change survives reload,
-browser context replacement, a crash in the middle of a save, corrupt and
-legacy records, and the finite-world legacy migration, and fixes the holes the
-proof found. `js/world/world-envelope.js` now emits chunk delta rows for farm
-field stage/growth/fertility/harvests, special-biome discovery, expedition site
-known/cleared flags and active phase, biome-atlas regions, surveys, protection
-and policy/focus, fauna population and discovery, geology
-mapped/prospected/exhausted flags, and biome-atlas place rows; base terrain is
-still never stored. `tests/browser/chunk-persistence-lifecycle.mjs` drives the
-farm, seasonal sale, two far tent sites, biome and special-biome discovery, two
-surveys, elk hunt to zero, paused reintroduction from a surviving wild source,
-crash mid-save (flow g) and schema-16 legacy migration (flow h) through visible
-controls only. `scripts/verify-evidence-index.mjs` checks the new facts from
-both live host proofs.
-
-Commits for 3.129.0: the final **source-fix commit** is
-`35a7b960603ac3bbee9b6f61b62cf2604229500f` (complete chunk delta coverage in
-`js/world/world-envelope.js`, expanded lifecycle proof, strict gate, version
-bump, docs, working-tree spec audit and the initial staging summary); the
-**runtime commit** (the last commit that changed a shipped file) is
-`5eee1ced9ee11cac010c852e5f573d4488c2a0e1`, which replaced only the
-`working-tree-on-base` audit metadata in `js/generated/spec-coverage.js` with
-committed-tree anchor `35a7b960`, updated the spec-coverage audit docs and
-changed 16 lines of staging summary audit fields; `595bb6fdd08f543b1f9636e946450dc19922cd3d`
-fixed only the lifecycle proof timing (pause the legacy reload before its
-first tick, widen the unload-save wait); the **measured app commit** is
-`d4e713b684140f18ea4f4ab45eac1a0f8c84d05c`, which re-staged only the root
-evidence summary marker, passed its first-attempt browser matrix and was the
-served tree every live capture loaded (`summary.json.runtimeCodeCommit`, the
-runtime-equivalence artifact's `runtimeCodeCommit`/`captureCommit`/`liveCommit`
-and its runtime tree hash record name this commit); the **evidence commit** is
-`adee0fbaf309d094a24f7b195090512250bb69f4`, which adds the live captures,
-summary index, runtime-equivalence artifact and these verification paragraphs;
-and proof-register commits `56c14c66` (names the evidence commit) and this
-correction fix commit roles and add the reloaded field values. Commits
-`5eee1ced`, `595bb6fd`, `d4e713b6`, `adee0fba`, `56c14c66` and this correction
-share one runtime tree (589 runtime files, `game/js` tree
-`277a43e4a8b514220ccdc080406e54a9a49a4947`, runtime hash
-`7fc2a94cc05a8e8a0b4831e0712829bf4fab4b8ad7edeccf16a21b2e9221745d`). The
-source-fix commit has the same chunk runtime code but its generated
-spec-coverage file still carried `working-tree-on-base` metadata (`game/js`
-tree `db2857ab2dbb81c282d29c16852abf626c72a3cc`). The
-`evidenceCommit`/`auditRecordCommit` fields in the summary index name the
-spec-audit anchor `35a7b960` checked by the gate (1,896 / 1,896 points across
-55 sections, sourceHash
-`c308136b2bf8c4553aeaa136e9e93795cd8a79e9c93b7502feca47edf58c9c03`,
-committed-tree).
-
-Both hosts served package `3.129.0` at the measured app commit with runtime
-hash `7fc2a94cc05a8e8a0b4831e0712829bf4fab4b8ad7edeccf16a21b2e9221745d`: **589**
-runtime files plus `/version.json` = **590 / 590** served package files matched
-on canonical and mirror, recorded in
-`artifacts/player-session-final/runtime-equivalence-d4e713b6.json`.
-
-Player-perspective chunk persistence proof on both hosts
-(`artifacts/chunk-persistence-lifecycle/live-canonical-d4e713b6/proof.json` and
-`artifacts/chunk-persistence-lifecycle/live-mirror-d4e713b6/proof.json`, six
-checkpoint screenshots each, zero page or console errors): the player cut two
-trees at `100:52` and planted one ash, prospected and mined the deposit at
-`20:20` with 11 clicks to exhaustion, raised irrigation full at `116:24`,
-placed, completed and demolished tent `e5o-1l`, founded `Northgate` at `85,87`
-with town hall `e5o-1m`, placed farm `e5o-1n` with field at `89:85` (fallow at
-save, fertility 16.16 / 16.24, growth 0, harvests 0; growing sown field after
-reload, growth 18.3 / 25.2, fertility 27.1, harvests 0), sold six seasonal
-rounds for 387.8 / 387.4 gold,
-discovered biome `biome-10` (27 / 24 seen, survey level 2, elk population 3),
-cancelled special-biome tent `e5o-1o`, hunted elk to 0 and reintroduced
-population 3 from three surviving wild sources, explored 5,351 tiles over 9
-frontier chunks and placed road `426:42` while playing live (145.4 / 148.2 s,
-402 ticks). Both hosts passed every flow cleanly:
-
-- **(a) Save + immediate reload:** 44 chunks, 44 / 44 restored, byte-identical
-  records on both hosts.
-- **(b) Changed chunk out of view + unload autosave + reload:** road `377:88`
-  left the visible area; the unload autosave landed in 4.95 / 6.82 s and
-  reload restored 58 / 58 clean chunks.
-- **(c) Full browser context close + reopen:** the `pagehide` save reconciled
-  in 16 / 2 ms on canonical / mirror, and 58 / 58 chunks restored clean.
-- **(d) Several chunks edited + reload:** roads in chunks `11,2`, `12,2`,
-  `11,3` and `12,3`; 58 / 58 restored clean.
-- **(e) Many chunks + reload:** 198 / 198 chunks restored, 150 / 149 streamer
-  evictions (six edited road chunks evicted), duplicate resave skipped and
-  rendered terrain matched.
-- **(f) Corrupt / legacy / missing recovery + repair:** corrupt `0,0`
-  quarantined, legacy `-1,-2` upgraded, missing `0,1` and `1,0` rebuilt, orphan
-  `999,999` pruned, stale staging and crashed journal rolled back; faulted
-  restore kept 195 / 198 valid chunks, visible Save repaired 198 / 198, and
-  final reload restored 198 / 198 clean.
-- **(g) Crash mid-save:** four staged keys with one journal entry rolled back
-  to the confirmed baseline revision 1436 / 1423 with 198 / 198 chunks, crash
-  road `90:87` did not survive as expected, then repair and reload were clean
-  with the baseline byte-stable.
-- **(h) Legacy finite-world migration:** schema-16 fixture migrated to schema
-  18 / legacy generator 1 with old bounds 176x176, terrain hash `5e290124`,
-  buildings, units, resources, inventory, camera, zoom, roads and trade routes
-  preserved; 41 chunks loaded, 16 outer chunks explored (17 outer discovered),
-  53 / 53 restored on reload with identical record digest and the old terrain
-  hash unchanged.
-
-Player playtest on both hosts (`artifacts/p4-playtest/live-canonical-d4e713b6/`
-and `artifacts/p4-playtest/live-mirror-d4e713b6/`):
-
-- **Desktop full playthrough** (both capture directories): 3,830 / 3,628 frames,
-  frame p95 **50 / 50 ms** with 9 / 30 long tasks, 284 / 281 worker jobs, legs
-  289 / 222 / 511 / 444 tiles, matching worker checksums, 7 screenshots.
-- **Throttled low-end mobile full playthrough** (both capture directories):
-  4,102 / 4,093 frames, frame p95 **33.5 / 50 ms** with 9 / 18 long tasks
-  inside the 50-task budget, 227 / 223 worker jobs, legs 295 / 227 / 522 / 454
-  tiles, matching worker checksums, 9 screenshots.
-- **Forced failures** (fail-crash, fail-error and fail-block in both capture
-  directories): all six settled with zero pending chunks, p95 33.3 / 50 ms
-  (fail-crash), 33.4 / 50 ms (fail-error) and 33.4 / 33.4 ms (fail-block),
-  matching recovered checksums and 3 screenshots each.
-
-The streaming proofs on the same measured commit
-(`artifacts/p4-chunk-streaming/live-canonical-d4e713b6/proof.json` and
-`artifacts/p4-chunk-streaming/live-mirror-d4e713b6/proof.json`): 4,171 / 4,139
-frames, frame p95 **50 / 50 ms**, 24 / 13 long tasks, 232 / 229 worker jobs,
-255 / 252 generated chunks, 244 / 241 unloaded with durable writes, 25 / 25
-durable hits, 295 / 227 / 522 / 454 travelled tiles, matching worker
-checksums, 11 lifecycle states, 14 transitions and 6 screenshots each. All six
-low-end player sessions on the canonical host stayed inside the 55 ms / 50
-task budget (action p95 33.4-50 ms, 14-32 long tasks; explore p95 50-50.1 ms,
-1-4 long tasks; 0 idle long tasks; zero page or console errors; 5 units bought
-for 19 gold in every run). Full suite: **2,262 / 2,262** tests pass; spec audit
-covers 1,896 / 1,896 points across 55 sections; strict
-`npm run verify:evidence` passes.

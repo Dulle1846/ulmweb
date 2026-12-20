@@ -2590,6 +2590,7 @@ function validateDocumentationClaims(summary) {
             const allowed = /^game\/.+\.md$/.test(file)
                 || /^artifacts\/player-session-final\/runtime-equivalence-[0-9a-f]{7,}\.json$/.test(file)
                 || file === "game/scripts/verify-evidence-index.mjs"
+                || file === ".github/workflows/deploy-kings-cards-after-tests.yml"
                 || file.startsWith("game/tests/");
             if (!allowed || isShippedRuntimePath(file) || shippedProofPaths(manifestRead).includes(file)) {
                 fail(`${label} closing proof-register HEAD changed a non-documentation path: ${file}`);
