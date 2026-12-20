@@ -314,9 +314,11 @@ version bump, docs and working-tree spec audit); `5eee1ced9ee11cac010c852e5f573d
 unload-save wait); measured app commit
 `d4e713b684140f18ea4f4ab45eac1a0f8c84d05c` (re-staged only the root evidence
 summary marker; its first-attempt browser matrix passed and both hosts served
-it); and the evidence commit that adds the live captures, summary index,
-runtime-equivalence artifact and these verification paragraphs. These commits
-share one runtime tree (589 runtime files, runtime hash
+it); and the evidence commit
+`adee0fbaf309d094a24f7b195090512250bb69f4` that adds the live captures, summary
+index, runtime-equivalence artifact and these verification paragraphs; this
+proof-register commit adds only the evidence-commit hash. These commits share
+one runtime tree (589 runtime files, runtime hash
 `7fc2a94cc05a8e8a0b4831e0712829bf4fab4b8ad7edeccf16a21b2e9221745d`; 590 / 590
 served package files matched on canonical and mirror, recorded in
 `artifacts/player-session-final/runtime-equivalence-d4e713b6.json`). The spec
