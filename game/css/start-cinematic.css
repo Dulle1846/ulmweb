@@ -634,3 +634,16 @@
 .realm-transition[hidden]{display:none!important}
 .realm-transition__label{font:700 13px/1.2 var(--ui-title-font,Georgia,serif);letter-spacing:.18em}
 .realm-transition__hint{max-width:320px;color:#aeb5a3;font:600 8px/1.5 var(--ui-body-font,Arial,sans-serif);letter-spacing:.12em;text-transform:uppercase}
+
+/* A thumb, not a cursor, presses the founding screen. The in-game header and
+   the rail already grow to 44 px on a coarse pointer, but every button on the
+   start screen stayed at its desk size: CONTINUE and FOUND WITH THESE SETTINGS
+   at 34 px, LOAD LOCAL SAVE at 28 px, SETTINGS at 40 px, measured on a 390x844
+   phone profile. These are the first targets a new player touches, so give
+   them the same 44 px floor. Widths are already full or near full, so the
+   taller buttons cost no horizontal room. */
+@media(pointer:coarse){
+  #start-screen .secondary-button,
+  #start-screen .text-button,
+  #start-screen .primary-button{min-height:44px}
+}

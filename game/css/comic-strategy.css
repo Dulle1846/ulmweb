@@ -1686,3 +1686,12 @@ grove-atelier{display:block;margin:18px 0 22px;contain:layout style;}
   .grove-loading{transition:none;}
   .grove-study,.grove-season-button,.grove-button{transition:none;}
 }
+
+/* The build categories are the phone player's way into fourteen building
+   lists, and they measured 155 by 33 px on a 390x844 phone profile, under a
+   thumb. Give the row the same 44 px floor the header and rail already use on
+   a coarse pointer. The row wraps at 42% per button already, so the extra
+   height only costs vertical room inside the scrollable build panel. */
+@media(pointer:coarse){
+  .build-category-tabs button{min-height:44px}
+}
