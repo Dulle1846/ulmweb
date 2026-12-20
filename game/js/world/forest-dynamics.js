@@ -170,7 +170,9 @@ export function forestDynamicsFor(context = {}) {
             traits: speciesDynamicsTraits(id),
         });
     }
-    const total = entries.reduce((sum, entry) => sum + entry.weight, 0) || 1;
+    let total = 0;
+    for (const entry of entries) total += entry.weight;
+    total = total || 1;
     for (const entry of entries) entry.share = entry.weight / total;
     const speciesCount = entries.length;
     // A pure island is a real monodominant patch inside a mixed matrix. For the
@@ -324,8 +326,8 @@ export function forestDynamicsFor(context = {}) {
     const geneticDiversity = clamp01(speciesDiversity * 0.50 + evenness * 0.22
         + (1 - purity) * 0.12 + (edge ? 0.05 : 0) + (ageClass === 'ancient' ? 0.06 : 0)
         - (pureSpecies ? 0.18 : 0));
-    const serotiny = effective.reduce((sum, entry) => sum
-        + (SEROTINY_IDS.has(entry.id) ? entry.share : 0), 0);
+    let serotiny = 0;
+    for (const entry of effective) if (SEROTINY_IDS.has(entry.id)) serotiny += entry.share;
     const seedBank = clamp01(0.18 + pioneerShare * 0.35 + serotiny * 0.20 + litter * 0.12
         + (disturbance === 'burned' ? 0.18 + fireTolerance * 0.04 : disturbance ? 0.08 : 0)
         + (1 - canopy) * 0.08);
@@ -547,8 +549,8 @@ export function forestDynamicsFor(context = {}) {
     const cohortShare = speciesCohorts.reduce((sum, entry) => sum + entry.share, 0);
     const timberQuality = clamp01(speciesCohorts.reduce((sum, entry) =>
         sum + entry.share * entry.timberQuality, 0) / Math.max(0.0001, cohortShare));
-    const mastSpeciesShare = effective.reduce((sum, entry) =>
-        sum + (MAST_GOOD_BY_SPECIES[entry.id] ? entry.share : 0), 0);
+    let mastSpeciesShare = 0;
+    for (const entry of effective) if (MAST_GOOD_BY_SPECIES[entry.id]) mastSpeciesShare += entry.share;
     const sawlog = clamp01(0.16 + ageCohorts.mature * 0.18 + ageCohorts.ancient * 0.20
         + timberQuality * 0.22 + purity * 0.08
         + (system === 'high-forest' ? 0.10 : system === 'selection' ? 0.07

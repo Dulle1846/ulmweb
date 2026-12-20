@@ -3505,9 +3505,23 @@ try {
     await waitZoomSettled();
     await waitMapIdle();
     await waitStreamingSettled(60000);
-    await pressKeys("d", 30, 55);
-    await waitMapIdle();
-    const legacyFrontierSettle = await waitStreamingSettled(75000);
+    // The 3.131 runtime may already have materialised frontier settlements in
+    // the persisted chunk index this synthetic legacy save was made from, so a
+    // single 30-press pan does not always reach new land. Keep walking east with
+    // real keyboard presses until the chunk index grows beyond its loaded count.
+    const legacyLoadedChunkCount = Number(legacyLoaded.world?.chunkCount) || 0;
+    let legacyFrontierSettle = { settled: false };
+    for (let leg = 0; leg < 16; leg++) {
+        await pressKeys("d", 30, 55);
+        await waitMapIdle();
+        legacyFrontierSettle = await waitStreamingSettled(75000);
+        if (!legacyFrontierSettle.settled) break;
+        const chunkCount = await page.evaluate(async () => {
+            const { createSaveSnapshot } = await import("./js/core/save-runtime.js");
+            return (createSaveSnapshot().world?.chunkIndex || []).length;
+        });
+        if (Number(chunkCount) > legacyLoadedChunkCount) break;
+    }
     check(legacyFrontierSettle.settled, `flow (h): new land beyond the legacy region must settle streaming: ${JSON.stringify({ queue: legacyFrontierSettle.queue, inFlight: legacyFrontierSettle.inFlight })}`);
     await pauseRealm();
     // Store the exploration save at 1x, like the finite-world fixture, and
