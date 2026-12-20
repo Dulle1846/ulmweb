@@ -40,7 +40,7 @@ export function chunkDomainRoll(seed, cx, cy, domain) {
     return domainWord(seed, cx, cy, domain) / 0x100000000;
 }
 
-function chunkDomains(seed, cx, cy) {
+export function chunkDomains(seed, cx, cy) {
     return Object.fromEntries(CHUNK_DOMAIN_NAMES.map(domain => [domain, {
         word: domainWord(seed, cx, cy, domain),
         roll: chunkDomainRoll(seed, cx, cy, domain),
@@ -61,6 +61,25 @@ function tileUnit(word, x, y, salt = 0) {
     hash = Math.imul(hash, 0x846ca68b) >>> 0;
     hash ^= hash >>> 16;
     return (hash >>> 0) / 0x100000000;
+}
+
+// One tile of the same vegetation and habitat columns the chunk bake writes.
+// Field callers that inspect a few tiles (terrain detail, site survey) use
+// this instead of generating a whole 32 x 32 chunk for a single reading.
+export function chunkTileEcology(seed, cx, cy, localX, localY, reading, domains = chunkDomains(seed, cx, cy)) {
+    const biomeId = BIOME_INDEX.has(reading.biome) ? reading.biome : 'meadow';
+    const h = Math.min(1, Math.max(0, Number(reading.h) || 0));
+    const m = Math.min(1, Math.max(0, Number(reading.m) || 0));
+    const t = Math.min(1, Math.max(0, Number(reading.t) || 0));
+    const river = Math.min(1, Math.max(0, Number(reading.river) || 0));
+    const lake = Math.min(1, Math.max(0, Number(reading.lake) || 0));
+    const water = h < (Number(reading.sea) || 0.33);
+    const cover = Math.min(1, Math.max(0, (VEGETATION_BY_BIOME[biomeId] || 0)
+        * (0.72 + m * 0.48)
+        * (0.86 + tileUnit(domains.vegetation.word, localX, localY, 1) * 0.28)));
+    const habitat = Math.min(1, Math.max(0, cover * 0.56 + (water ? 0.22 : 0)
+        + river * 0.12 + lake * 0.15 + (t > 0.22 ? 0.10 : 0.02)));
+    return { vegetation: cover, habitat };
 }
 
 const NATURAL_FEATURE_LABELS = Object.freeze({

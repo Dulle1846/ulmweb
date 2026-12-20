@@ -4,6 +4,7 @@
 import { getWorldMapSnapshot } from "../systems/world-map.js";
 import { getCampaignSnapshot } from "../systems/feudal-campaigns.js";
 import { getRegionalSnapshot } from "../systems/regional-simulation.js";
+import { frontierMaterializationSnapshot } from "../systems/frontier-materialization.js";
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, character => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -98,6 +99,27 @@ function frontierKingdomCard(kingdom) {
 }
 
 function frontierProvinceCard(province) {
+    const mission = province.diplomaticMission;
+    const materialized = province.materializedSummary;
+    const materializedLine = materialized
+        ? 'Materialised chunk ' + esc(materialized.chunkId) + ' in year ' + materialized.appliedYear + ': ' + materialized.buildings + ' buildings · ' + materialized.roads + ' roads · forest ' + materialized.forest + ' · soil ' + materialized.fertility + ' · wildlife ' + materialized.wildlife + ' · people ' + materialized.population + '.'
+        : 'This power centre waits for its chunk to be explored and materialised on screen. Travel there to resolve its buildings, roads, forest and wildlife from the regional ledger.';
+    const isCrown = province.ownerId === "crown";
+    const actions = isCrown ? '' :
+        '<div class="world-frontier__actions">' +
+            '<button type="button" data-command="world-frontier-travel" data-value="' + esc(province.id) + '">TRAVEL TO COURT</button>' +
+            '<button type="button" data-command="world-frontier-envoy" data-value="' + esc(province.id) + '"' +
+                (province.canSendFrontierEnvoy ? '' : ' disabled') + '>SEND ENVOY · 6G</button>' +
+            (mission?.stage === "sent"
+                ? '<button type="button" data-command="world-frontier-negotiate" data-value="' + esc(province.id) + '"' +
+                    (province.canNegotiateFrontier ? '' : ' disabled') + '>NEGOTIATE AT COURT</button>'
+                : '') +
+            (mission?.stage === "negotiated"
+                ? '<button type="button" data-command="world-frontier-ratify" data-value="' + esc(province.id) + '"' +
+                    (province.canRatifyFrontier ? '' : ' disabled') + '>' + (mission.outcome === "accepted" ? 'SEAL ' + esc(String(mission.goal).toUpperCase()) + ' PACT' : 'CLOSE REFUSED ENVOY') + '</button>'
+                : '') +
+            '<button type="button" data-command="world-frontier-route" data-value="' + esc(province.id) + '">OPEN FRONTIER ROUTE</button>' +
+        '</div>';
     return '<article class="world-frontier world-frontier--' + (province.contested ? "contested" : "calm") + '" data-frontier-province="' + esc(province.id) + '">' +
         '<header class="world-frontier__head"><div><span class="world-frontier__region">' + esc(province.kingdomName) + ' · ' + esc(String(province.specialty).toUpperCase()) + '</span><h4>' + esc(province.name) + '</h4><p>' + esc(province.ruler) + ' · ' + esc(province.culture) + '</p></div>' +
             '<span class="world-frontier__band">' + esc(province.status) + ' · ' + province.control + '</span></header>' +
@@ -111,8 +133,10 @@ function frontierProvinceCard(province) {
         '</div>' +
         '<p class="world-frontier__note">Chunk region ' + esc(province.id) + ' at (' + integer(province.powerCenter?.x) + ',' + integer(province.powerCenter?.y) + ') · ' +
             'timber ' + province.resources.timber + ' · stone ' + province.resources.stone + ' · ore ' + province.resources.ore + ' · fish ' + province.resources.fish + ' · trade ' + integer(province.tradeVolume) + ' · conflicts ' + province.conflicts +
-            (province.diplomaticMission ? ' · envoy mission ' + esc(province.diplomaticMission.stage) + ' (' + esc(province.diplomaticMission.goal) + ')' : '') +
-        '</p></article>';
+            (mission ? ' · envoy mission ' + esc(mission.stage) + ' (' + esc(mission.goal) + (mission.outcome && mission.outcome !== "pending" ? ' · ' + esc(mission.outcome) : '') + ')' : '') +
+        '</p>' +
+        '<p class="world-frontier__note" data-frontier-materialized="' + esc(province.id) + '">' + materializedLine + '</p>' +
+        actions + '</article>';
 }
 
 function charterSection(region) {
@@ -477,12 +501,14 @@ export function renderWorldMapPanelParts() {
             const regional = getRegionalSnapshot();
             const provinces = snapshot.frontierProvinces || [];
             const kingdoms = snapshot.frontierKingdoms || [];
+            const materialization = frontierMaterializationSnapshot();
             const regionRows = regional.regions.slice(0, 4).map(region =>
                 esc(region.id) + ': ' + region.chunks + ' chunks · forest ' + integer(region.forest) + ' · wildlife ' + integer(region.wildlife) + ' · people ' + integer(region.population)
             ).join(' | ');
             const note = provinces.length
                 ? '<p class="command-note">Discovered from explored chunks and settlement seats. Frontier provinces advance once a year through the same world map, trade routes, treaties and envoy missions as the heartland. ' +
                     'Living frontier: ' + regional.trackedChunks + ' chunks simulated (' + regional.loadedChunks + ' loaded) · forest ' + integer(regional.totals.forestAverage) + ' · wildlife ' + integer(regional.totals.wildlife) + ' · people ' + integer(regional.totals.population) +
+                    ' · materialised ' + materialization.materializedChunks + ' chunks · ' + materialization.buildings + ' buildings · ' + materialization.roads + ' roads · ' + materialization.seats + ' frontier seats' +
                     (regionRows ? ' · ' + regionRows : '') + '</p>'
                 : '<p class="command-note">Explore beyond the old border or complete a settlement seat outside it to discover frontier kingdoms, provinces and regional power centres. Region: ' + regional.trackedChunks + ' chunks tracked · wildlife ' + integer(regional.totals.wildlife) + '.</p>';
             const items = [...kingdoms, ...provinces];

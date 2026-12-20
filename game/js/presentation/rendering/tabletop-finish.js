@@ -308,7 +308,13 @@ export function drawTabletopFinish(ctx, canvas, camera, zoom) {
     const panScale = transformScaleMatch ? Number(transformScaleMatch[1]) : 1;
     const panFollowing = state.mapPanning === true && !terrainHidden && !resizeFallback
         && Number.isFinite(panScale) && Math.abs(panScale - 1) <= 0.002;
-    const plateAllowed = (terrainSettled || panFollowing) && !resizeFallback
+    // The cached plate is built from the legacy height map. While any part of
+    // the viewport lies in the frontier it cannot be used, so do not build it
+    // there either: crossing the old border hides the terrain layer for a
+    // moment, and building the full contour sheet on that frame was a long
+    // main-thread task for an image that is immediately discarded.
+    const legacyView = legacyPlateView(camera, canvas, zoom);
+    const plateAllowed = legacyView && (terrainSettled || panFollowing) && !resizeFallback
         && (Number(state.renderScale) || 1) >= PLATE_MIN_RENDER_SCALE
         && (terrainHidden || zoom < PLATE_MAX_ZOOM);
     const tc = state.terrainCanvas;
@@ -322,11 +328,10 @@ export function drawTabletopFinish(ctx, canvas, camera, zoom) {
     // between them: the plate stays above the terrain detail and below every
     // road, field and entity, but the per-frame full-screen alpha blend is
     // gone. The WebGL path still draws the cropped plate on the game canvas.
-    // The cached plate is built from the legacy height map. It is only valid
-    // while the whole viewport sits inside that map; stretching it over the
-    // endless frontier painted a giant parchment contour blob over real
-    // mountains. Frontier keeps the CSS paper tint and the live object kit.
-    const legacyView = legacyPlateView(camera, canvas, zoom);
+    // The cached plate is only valid while the whole viewport sits inside the
+    // legacy map; stretching it over the endless frontier painted a giant
+    // parchment contour blob over real mountains. Frontier keeps the CSS paper
+    // tint and the live object kit.
     const res = Number(state.terrainResolution) || 1;
     const renderScale = Number(state.renderScale) || 1;
     if (finish && plateAlpha > 0.01 && legacyView && state.terrainMode === "canvas"

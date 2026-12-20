@@ -977,6 +977,151 @@ export function closeTradeRoute(routeId) {
     return { ok: true, message: "Trade route to " + (definition?.region || route.realmId) + " closed" };
 }
 
+export const FRONTIER_ENVOY_COST = Object.freeze({ gold: 6 });
+const FRONTIER_TRADE_RESOURCE = Object.freeze({
+    timber: "wood", stone: "stone", ore: "stone", coal: "stone", precious: "gold",
+    rare: "gold", fish: "food", game: "food", agriculture: "food", water: "food",
+});
+
+function frontierProvinceById(map, provinceId) {
+    const id = text(provinceId, 24);
+    return (Array.isArray(map.frontierProvinces) ? map.frontierProvinces : []).find(row => row.id === id) || null;
+}
+
+function frontierProvinceHistory(map, province, kind, summary) {
+    const year = Math.max(1, Math.floor(Number(state.year) || 1));
+    if (!Array.isArray(province.history)) province.history = [];
+    province.history.push({ year, kind, summary });
+    if (province.history.length > 4) province.history.shift();
+    record(map, kind, summary, province.alignedRealmId || null);
+}
+
+function syncAlignedRealmStanding(province, relationDelta = 0) {
+    const realm = (Array.isArray(state.diplomacy?.realms) ? state.diplomacy.realms : [])
+        .find(row => row && row.id === province.alignedRealmId);
+    if (!realm) return;
+    realm.relation = clamp((Number(realm.relation) || 0) + relationDelta);
+    if (province.treaty === "trade" && realm.treaty === "none") realm.treaty = "trade";
+    if (province.treaty === "alliance" && (realm.treaty === "none" || realm.treaty === "trade")) realm.treaty = "alliance";
+}
+
+// Frontier envoy actions use the same world-map history, diplomacy realm
+// standing and province ledger as the heartland. The player commissions an
+// envoy on the province card, negotiates at the next annual court, then seals
+// the accepted trade pact or alliance. Nothing is a second diplomacy model.
+export function sendFrontierEnvoy(provinceId, goalTreaty = "trade") {
+    const map = ensureWorldMap();
+    const province = frontierProvinceById(map, provinceId);
+    if (!province) return { ok: false, reason: "unknown-frontier-province" };
+    if (province.ownerId === CROWN_OWNER_ID) return { ok: false, reason: "already-crown-province" };
+    const goal = goalTreaty === "alliance" ? "alliance" : "trade";
+    if (province.treaty === "alliance" || (goal === "trade" && province.treaty === "trade")) return { ok: false, reason: "treaty-already-in-force" };
+    if (goal === "alliance" && province.treaty !== "trade") return { ok: false, reason: "trade-pact-required-first" };
+    if (province.diplomaticMission && province.diplomaticMission.stage !== "reported") return { ok: false, reason: "frontier-envoy-already-active" };
+    if ((Number(state.resources?.gold) || 0) < FRONTIER_ENVOY_COST.gold) return { ok: false, reason: "not-enough-gold" };
+    if ((Number(province.relation) || 0) < 24) return { ok: false, reason: "frontier-court-needs-warmer-relations" };
+    addResource("gold", -FRONTIER_ENVOY_COST.gold);
+    const year = Math.max(1, Math.floor(Number(state.year) || 1));
+    province.diplomaticMission = {
+        realmId: province.alignedRealmId, stage: "sent", goal,
+        sentYear: year, negotiatedYear: 0, score: 0, difficulty: 0, outcome: "pending",
+    };
+    province.relation = clamp(province.relation + 1);
+    syncAlignedRealmStanding(province, 0.5);
+    const summary = "Envoy sent to the frontier court of " + province.name + " to negotiate " + (goal === "trade" ? "a trade pact" : "an alliance") + ".";
+    frontierProvinceHistory(map, province, "frontier-envoy", summary);
+    addLog("FRONTIER ENVOY SENT · " + province.name.toUpperCase(), "#e8c77b", "diplomacy");
+    return { ok: true, message: summary, province: frontierProvincesSnapshot(map).find(row => row.id === province.id) };
+}
+
+export function negotiateFrontierEnvoy(provinceId) {
+    const map = ensureWorldMap();
+    const province = frontierProvinceById(map, provinceId);
+    if (!province) return { ok: false, reason: "unknown-frontier-province" };
+    const mission = province.diplomaticMission;
+    if (!mission || mission.stage !== "sent") return { ok: false, reason: "no-frontier-envoy-waiting" };
+    const year = Math.max(1, Math.floor(Number(state.year) || 1));
+    if (year <= (Number(mission.sentYear) || 0)) return { ok: false, reason: "negotiation-waits-for-next-year" };
+    const goal = mission.goal === "alliance" ? "alliance" : "trade";
+    const difficulty = goal === "alliance" ? 62 : 46;
+    const seed = Math.max(1, Math.floor(Number(state.worldSeed) || 1));
+    let hash = (seed >>> 0) ^ Math.imul(Math.floor(Number(province.rx) || 0) + 1, 0x9e3779b1)
+        ^ Math.imul(Math.floor(Number(province.ry) || 0) + 1, 0x85ebca6b)
+        ^ Math.imul(year + 11, 0x27d4eb2d);
+    hash ^= hash >>> 15; hash = Math.imul(hash, 0x2c1b3c6d) >>> 0; hash ^= hash >>> 12;
+    const roll = hash / 0x100000000;
+    const score = Math.round((Number(province.relation) || 0) * 0.55 + (Number(province.loyalty) || 0) * 0.2
+        + (Number(province.control) || 0) * 0.15 + Math.min(10, (Number(state.morale) || 50) * 0.1) + roll * 12);
+    const outcome = score >= difficulty ? "accepted" : "rejected";
+    province.diplomaticMission = {
+        realmId: province.alignedRealmId, stage: "negotiated", goal,
+        sentYear: Math.max(year, Math.floor(Number(mission.sentYear) || year)), negotiatedYear: year,
+        score, difficulty, outcome,
+    };
+    province.relation = clamp(province.relation + (outcome === "accepted" ? 2 : -1));
+    syncAlignedRealmStanding(province, outcome === "accepted" ? 1 : -0.5);
+    const summary = "Frontier negotiation with " + province.name + " scored " + score + "/" + difficulty + ": " + outcome + ".";
+    frontierProvinceHistory(map, province, "frontier-envoy", summary);
+    addLog("FRONTIER NEGOTIATION · " + province.name.toUpperCase() + " · " + outcome.toUpperCase(), outcome === "accepted" ? "#a5d6a7" : "#d8a38a", "diplomacy");
+    return { ok: true, message: summary, outcome, score, difficulty, province: frontierProvincesSnapshot(map).find(row => row.id === province.id) };
+}
+
+export function ratifyFrontierEnvoy(provinceId) {
+    const map = ensureWorldMap();
+    const province = frontierProvinceById(map, provinceId);
+    if (!province) return { ok: false, reason: "unknown-frontier-province" };
+    const mission = province.diplomaticMission;
+    if (!mission || mission.stage !== "negotiated") return { ok: false, reason: "no-frontier-accord-to-seal" };
+    const goal = mission.goal === "alliance" ? "alliance" : "trade";
+    if (mission.outcome !== "accepted") {
+        province.diplomaticMission = null;
+        province.relation = clamp(province.relation - 1);
+        const summary = province.name + " declined the frontier accord; the envoy returned without a treaty.";
+        frontierProvinceHistory(map, province, "frontier-envoy", summary);
+        return { ok: false, reason: "frontier-accord-rejected", message: summary };
+    }
+    province.treaty = goal;
+    province.loyalty = clamp(province.loyalty + 2);
+    province.relation = clamp(province.relation + 5);
+    province.missions = Math.min(9999, (Number(province.missions) || 0) + 1);
+    if (goal === "trade") province.tradeVolume = Math.max(0, Number(province.tradeVolume) || 0) + 8;
+    province.diplomaticMission = null;
+    syncAlignedRealmStanding(province, goal === "alliance" ? 3 : 2);
+    const verdict = goal === "alliance" ? "ALLIANCE SWORN" : "TRADE PACT SEALED";
+    const summary = "The crown sealed " + (goal === "alliance" ? "an alliance" : "a trade pact") + " with the frontier court of " + province.name + ".";
+    frontierProvinceHistory(map, province, "frontier-treaty", summary);
+    if (!map.totals || typeof map.totals !== "object") map.totals = {};
+    map.totals.frontierMissions = Math.max(0, Math.floor(Number(map.totals.frontierMissions) || 0)) + 1;
+    addLog(verdict + " · " + province.name.toUpperCase(), "#a5d6a7", "diplomacy");
+    return { ok: true, message: verdict + " · " + province.name.toUpperCase(), verdict, province: frontierProvincesSnapshot(map).find(row => row.id === province.id) };
+}
+
+export function openFrontierTradeRoute(provinceId) {
+    const map = ensureWorldMap();
+    const province = frontierProvinceById(map, provinceId);
+    if (!province) return { ok: false, reason: "unknown-frontier-province" };
+    if (province.ownerId === CROWN_OWNER_ID) return { ok: false, reason: "already-crown-province" };
+    const seats = getSettlementSeats();
+    if (!seats.length) return { ok: false, reason: "no-royal-seat" };
+    const anchor = province.powerCenter || { x: 0, y: 0 };
+    let seat = seats[0];
+    let best = Infinity;
+    for (const row of seats) {
+        const distance = Math.hypot((Number(row.x) || 0) - anchor.x, (Number(row.y) || 0) - anchor.y);
+        if (distance < best) { best = distance; seat = row; }
+    }
+    const resource = FRONTIER_TRADE_RESOURCE[province.specialtyKey] || "wood";
+    const result = openTradeRoute(seat.buildingId, province.alignedRealmId, resource, "import");
+    if (!result.ok) return result;
+    province.tradeVolume = Math.max(0, Number(province.tradeVolume) || 0) + 2;
+    province.relation = clamp(province.relation + 1);
+    if (province.treaty === "none") province.treaty = "trade";
+    syncAlignedRealmStanding(province, 1);
+    const summary = "Frontier trade route opened from " + seat.name + " to " + province.name + " for " + resource + ".";
+    frontierProvinceHistory(map, province, "frontier-route", summary);
+    return { ...result, message: summary, province: frontierProvincesSnapshot(map).find(row => row.id === province.id) };
+}
+
 export function setFrontierWatch(realmId, level) {
     const map = ensureWorldMap();
     const definition = REALM_BY_ID.get(text(realmId, 40));

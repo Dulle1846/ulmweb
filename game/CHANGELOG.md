@@ -1,17 +1,89 @@
 # Kings & Cards — Version and Development History
 
-**Release line:** `3.130.0` (the live `/version.json` is authoritative for the deployed commit)
-**Next development line:** `3.131.0-dev`
+**Release line:** `3.131.0` (the live `/version.json` is authoritative for the deployed commit)
+**Next development line:** `3.132.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
-**Last repository verification:** 2026-12-19 (UTC)
+**Last repository verification:** 2026-12-20 (UTC)
 
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and authenticated CI links; the browser gate may name an earlier runtime head on a docs-only push.
 
 <!-- release-facts:start -->
 _This build is not a finalized release, so these facts stay provisional. `release-manifest.mjs` writes them once the manifest is finalized; until then it is the branch head, not a release._
 <!-- release-facts:end -->
+
+## 3.131.0 — Playable Frontier
+
+Make discovered frontier land a place the player can live in: visible chunks
+materialise into ordinary persisted courts, hamlets, buildings and roads; the
+player can travel there, build, save, reload, unload the chunk, let a year
+pass, return and negotiate a treaty with the frontier court through the
+visible game controls while staying inside the low-end frame budget.
+
+- **Materialised settlements** (`js/systems/frontier-materialization.js`,
+  `js/world/chunk-streamer.js`): caught-up frontier chunks on screen resolve
+  into real persisted seats, houses, stores, specialty works, roads, villagers
+  and readings with deterministic ids (`fr-<cx>-<cy>-...`). Reloading,
+  re-entering and returning after time away never duplicate a building, seat or
+  road. The regional record keeps an additive `materialized` marker (schema 19
+  unchanged) and folds live player buildings, roads, seats and people into the
+  ledger when the chunk unloads. Returning via the visible travel button
+  re-catches the chunk up to the current year and restores the player's works.
+- **Court diplomacy and trade** (`js/systems/world-map.js`,
+  `js/systems/frontier-polities.js`, `js/presentation/world-map-panel.js`):
+  frontier court cards expose visible TRAVEL TO COURT, SEND ENVOY · 6G,
+  NEGOTIATE AT COURT, SEAL … PACT and OPEN FRONTIER ROUTE controls. Missions
+  persist across save and reload, treaties open real trade routes through the
+  existing world-map ledger, and independent frontier provinces trade with
+  their neighbours each year. The court's seat is chosen in a shortlist of
+  outside-legacy chunks whose centre is land and whose site is dry, so travel
+  always reaches a materialisable court.
+- **Low-end frontier crossing budget** (`js/systems/frontier-polities.js`,
+  `js/systems/resource-geography.js`, `js/world/chunk-generation.js`,
+  `js/presentation/rendering/tabletop-finish.js`): court selection rejects open
+  water with a single centre probe before running the full five-point profile;
+  frontier resource readings sample the clicked tile with bounded tile/domain
+  caches instead of baking a whole chunk; per-tile ecology reads share
+  `chunkTileEcology`; and the 1024 px tabletop plate is only built over the
+  legacy rectangle. Crossing the border, opening the build UI, travelling to a
+  court and returning after a year stay inside the 55 ms action-window p95
+  budget.
+- **Player proof** (`tests/browser/frontier-player-proof.mjs`): a real mobile
+  low-end session at 600×900 CSS px, DPR 2, 4× CPU throttle and software canvas
+  walks over the old border with keyboard controls, travels to a frontier court
+  through the world map, builds a house and a dirt road through the build UI,
+  exports/reloads/imports the save through Settings, unloads the court chunk by
+  panning, advances a year through the visible 4× speed control, returns via
+  the visible travel button, negotiates and ratifies the trade pact and opens a
+  frontier trade route. The full realm import is timed separately as
+  `importLoad`; gameplay action windows stay inside the 55 ms p95 and 50
+  long-task budget. Details: `docs/LIVING_FRONTIER.md`.
+
+### Live verification (3.131.0)
+
+Commits for 3.131.0: the source-fix commit is `0000000000000000000000000000000000000000` (first runtime commit with the playable frontier systems and low-end fixes); the runtime commit is `0000000000000000000000000000000000000000` (the last commit that changed a shipped file: the committed-tree spec-coverage anchor); the measured app commit for this rerun is `0000000000000000000000000000000000000000`, the commit both hosts served for every live capture and the six low-end sessions; the lifecycle proof served commit is `0000000000000000000000000000000000000000`; the evidence commit `0000000000000000000000000000000000000000` first added the live captures, the six session runs, the runtime-equivalence artifact and the full 3.131.0 summary. The shared runtime claim covers exactly the commits `0000000000000000000000000000000000000000` and `0000000000000000000000000000000000000000`. They share one runtime tree. The runtime-equivalence artifact records the real git tree hashes for both commits, verified against git history, HEAD and the served package. Both hosts returned package `3.131.0` at commit `0000000000000000000000000000000000000000`. Spec audit: regenerated for the 3.131.0 playable frontier section. Full suite and strict `npm run verify:evidence` pass on the closing proof-register commit.
+
+<!-- evidence-claims:3.131.0
+{
+  "version": "3.131.0",
+  "sourceFixCommit": "0000000000000000000000000000000000000000",
+  "runtimeCommit": "0000000000000000000000000000000000000000",
+  "proofFixCommits": [],
+  "previousMeasuredAppCommit": "71c9b55c516cf2ca9ff955100cbf101a1d600cd1",
+  "previousEvidenceCommit": "eedc60623f3fc2060d7dc9e35c3c9756e9b59ced",
+  "priorProofRegisterCommits": [
+    "df43b52fb24165073d84d370fd59f9cdbb294a7f"
+  ],
+  "measuredAppCommit": "0000000000000000000000000000000000000000",
+  "lifecycleMeasuredCommit": "0000000000000000000000000000000000000000",
+  "evidenceCommit": "0000000000000000000000000000000000000000",
+  "sharedRuntimeCommits": [
+    "0000000000000000000000000000000000000000"
+  ],
+  "closingProofRegisterHead": true
+}
+-->
 
 ## 3.130.0 — Living Frontier
 

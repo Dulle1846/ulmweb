@@ -19,28 +19,58 @@ import { FOREST_MODEL_SAVE_VERSION, forestRegenerationFor } from "../world/fores
 import { sacredGroveTileAt } from "../world/sacred-groves.js";
 import {
     FRONTIER_CHUNK, FRONTIER_LIMIT, frontierEnabled, frontierInLegacy,
-    generateFrontierChunk, sampleFrontier,
+    sampleFrontier,
 } from "../world/frontier.js";
+import { chunkDomains, chunkTileEcology } from "../world/chunk-generation.js";
+import { chunkBaseline } from "./regional-simulation.js";
 
 const VERSION=1;
-// Resource placement asks for isolated tiles, so one generated chunk serves a
-// whole neighbourhood. The cache is bounded and keyed by the world identity;
-// it never becomes a second world model or a save payload.
-const FRONTIER_RESOURCE_CHUNK_LIMIT=24;
-const frontierResourceChunks=new Map();
+// Resource placement and terrain detail ask for isolated tiles. Sample those
+// tiles directly from the continuous field and cache only their compact
+// reading, so walking into a forested frontier never bakes a whole 32 x 32
+// chunk on the main thread for a single tree. The caches are bounded and keyed
+// by the world identity; they never become a second world model or save data.
+const FRONTIER_RESOURCE_TILE_LIMIT=768;
+const FRONTIER_RESOURCE_DOMAIN_LIMIT=32;
+const frontierResourceTiles=new Map();
+const frontierResourceDomains=new Map();
+const unitClamp=value=>Math.min(1,Math.max(0,Number(value)||0));
 
-function frontierResourceChunk(tx,ty){
+function frontierResourceReading(tx,ty){
+    const seed=Number(state.worldSeed)||1;
+    const version=state.frontier?.generatorVersion||0;
+    const epoch=Number(state.worldEpoch)||0;
+    const key=[seed,version,epoch,tx,ty].join("|");
+    let reading=frontierResourceTiles.get(key);
+    if(reading)return reading;
     const cx=Math.floor(tx/FRONTIER_CHUNK),cy=Math.floor(ty/FRONTIER_CHUNK);
-    const key=[Number(state.worldSeed)||1,state.frontier?.generatorVersion||0,Number(state.worldEpoch)||0,cx,cy].join("|");
-    let chunk=frontierResourceChunks.get(key);
-    if(!chunk){
-        chunk=generateFrontierChunk(cx,cy);
-        frontierResourceChunks.set(key,chunk);
-        if(frontierResourceChunks.size>FRONTIER_RESOURCE_CHUNK_LIMIT){
-            frontierResourceChunks.delete(frontierResourceChunks.keys().next().value);
+    const lx=tx-cx*FRONTIER_CHUNK,ly=ty-cy*FRONTIER_CHUNK;
+    const sample=sampleFrontier(tx+0.5,ty+0.5,state.worldOptions,{ground:true});
+    const domainKey=[seed,version,cx,cy].join("|");
+    let domains=frontierResourceDomains.get(domainKey);
+    if(!domains){
+        domains=chunkDomains(seed,cx,cy);
+        frontierResourceDomains.set(domainKey,domains);
+        if(frontierResourceDomains.size>FRONTIER_RESOURCE_DOMAIN_LIMIT){
+            frontierResourceDomains.delete(frontierResourceDomains.keys().next().value);
         }
     }
-    return {chunk,lx:tx-cx*FRONTIER_CHUNK,ly:ty-cy*FRONTIER_CHUNK};
+    const ecology=chunkTileEcology(seed,cx,cy,lx,ly,sample,domains);
+    reading={
+        h:unitClamp(sample.h),
+        m:unitClamp(sample.m),
+        sea:Number(state.seaLevel)||0.33,
+        river:unitClamp(sample.river),
+        lake:unitClamp(sample.lake),
+        fertility:unitClamp(sample.fertility),
+        vegetation:ecology.vegetation,
+        habitat:ecology.habitat,
+    };
+    frontierResourceTiles.set(key,reading);
+    if(frontierResourceTiles.size>FRONTIER_RESOURCE_TILE_LIMIT){
+        frontierResourceTiles.delete(frontierResourceTiles.keys().next().value);
+    }
+    return reading;
 }
 
 function worldW(){return Number(state.worldW)||WORLD_W;}
@@ -825,23 +855,12 @@ export function getVolcanoTacticsAt(x, y) {
 // A compact resource reading for the open field. It follows the same height,
 // moisture and river field the chunk bake uses, so a forester or quarry placed
 // beyond the old edge sees the ground that the player can see.
-function frontierResourceNodeAt(tx, ty) {
+export function getFrontierResourceNodeAt(tx, ty) {
     if (!frontierEnabled() || frontierInLegacy(tx, ty)) return null;
     if (!Number.isInteger(tx) || !Number.isInteger(ty) || Math.abs(tx) > FRONTIER_LIMIT || Math.abs(ty) > FRONTIER_LIMIT) return null;
     let reading;
     try {
-        const { chunk, lx, ly } = frontierResourceChunk(tx, ty);
-        const index = ly * FRONTIER_CHUNK + lx;
-        reading = {
-            h: chunk.arrays.height[index],
-            m: chunk.arrays.moisture[index],
-            sea: Number(state.seaLevel) || 0.33,
-            river: chunk.arrays.river[index],
-            lake: chunk.arrays.lake[index],
-            fertility: chunk.arrays.fertility[index],
-            vegetation: chunk.arrays.vegetation[index],
-            habitat: chunk.arrays.habitat[index],
-        };
+        reading = frontierResourceReading(tx, ty);
     } catch {
         // A broken optional chunk must not make placement fail; the continuous
         // field remains the fallback authority.
@@ -858,19 +877,44 @@ function frontierResourceNodeAt(tx, ty) {
             + clamp(reading.vegetation, 0, 1) * 0.40 * 70) : 0;
     const stone = land && reading.h > 0.66
         ? Math.round(clamp((reading.h - 0.64) * 3.2, 0, 1) * 90) : 0;
-    const fertility = land
+    const baseFertility = land
         ? Math.round(clamp(reading.fertility * 100 + (reading.m - 0.5) * 12, 0, 100)) : 0;
+    // Once the regional ledger holds this chunk, the live tile readings follow
+    // the same ecology the abstract pass simulated (forest stock, soil/fertility,
+    // stone deposits and water). Before that they stay at the seed baseline.
+    const cx = Math.floor(tx / FRONTIER_CHUNK), cy = Math.floor(ty / FRONTIER_CHUNK);
+    const rec = state.regional?.chunks?.[cx + "," + cy] || null;
+    let forestRatio = 1, stoneRatio = 1, fertility = baseFertility;
+    let water = land && (reading.river > 0.2 || reading.lake > 0.25 || reading.h < reading.sea + 0.02) ? 1 : 0;
+    if (rec && land) {
+        const ratio = chunkBaselineRatio(cx, cy);
+        forestRatio = clamp(rec.forest / Math.max(1, ratio.forest), 0.12, 1.15);
+        stoneRatio = clamp((Number(rec.resources?.stone) || 0) / Math.max(1, ratio.stone), 0.15, 1.25);
+        fertility = Math.round(clamp(Number(rec.fertility) || 0, 0, 100));
+        if ((Number(rec.resources?.water) || 0) > 16) water = 1;
+    }
+    const forestCapacity = Math.max(0, Math.round(forest));
+    const forestStock = Math.max(0, Math.round(forest * clamp(forestRatio, 0, 1.15)));
     return {
-        x: tx, y: ty, forest, stone, fertility,
-        water: land && (reading.river > 0.2 || reading.lake > 0.25 || reading.h < reading.sea + 0.02) ? 1 : 0,
+        x: tx, y: ty, forest: forestStock, forestStock, forestCapacity,
+        stockRatio: forestCapacity > 0 ? forestStock / forestCapacity : 0,
+        stone: Math.max(0, Math.round(stone * stoneRatio)), fertility,
+        water, soil: rec ? Math.round(clamp(rec.soil, 0, 100)) : baseFertility,
         habitat: Math.round(clamp(reading.habitat || 0, 0, 1) * 100),
         frontier: true,
     };
 }
 
+// Seed-only chunk baseline values used to translate a regional absolute stock
+// into a local per-tile ratio.
+function chunkBaselineRatio(cx, cy) {
+    const row = chunkBaseline(cx, cy);
+    return { forest: Math.max(1, Number(row.forest) || 1), stone: Math.max(1, Number(row.resources?.stone) || 1) };
+}
+
 export function getResourceSiteAt(x, y) {
     const point = readTile(x, y);
-    if (!point) return frontierResourceNodeAt(Math.floor(Number(x)), Math.floor(Number(y)));
+    if (!point) return getFrontierResourceNodeAt(Math.floor(Number(x)), Math.floor(Number(y)));
     const geo = ensureGeography(), i = point.index;
     return {
         x: point.x, y: point.y,

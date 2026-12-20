@@ -2,15 +2,15 @@
 export const SPEC_COVERAGE = Object.freeze({
   "version": 2,
   "generatedBy": "scripts/spec-audit.mjs",
-  "evidenceCommit": "d05d92b7c904a8fbccbec40c0f4bf5680ce3366c",
-  "sourceState": "committed-tree",
-  "sourceHash": "f01b5deec0e6fa3ff9e5cdd9183e71b1ca5f70de114a688a5656c30c65017134",
-  "generatedAt": "2026-12-20T10:02:19.208Z",
+  "evidenceCommit": "df43b52fb24165073d84d370fd59f9cdbb294a7f",
+  "sourceState": "working-tree-on-base",
+  "sourceHash": "d25092a74079ee8878c5cd6eaf43f650387a35fb10b828ffa3a8586259a84486",
+  "generatedAt": "2026-12-20T14:43:21.410Z",
   "totals": {
-    "total": 1903,
-    "implemented": 1903,
+    "total": 1907,
+    "implemented": 1907,
     "open": 0,
-    "sections": 56
+    "sections": 57
   },
   "nextSection": null,
   "collisions": [
@@ -797,6 +797,14 @@ export const SPEC_COVERAGE = Object.freeze({
       "title": "Living Frontier — game systems across chunk borders",
       "total": 7,
       "implemented": 7,
+      "open": 0,
+      "source": "docs/LIVING_FRONTIER.md"
+    },
+    {
+      "id": "P7",
+      "title": "Playable Frontier — materialised settlements, persistent player works and court diplomacy",
+      "total": 4,
+      "implemented": 4,
       "open": 0,
       "source": "docs/LIVING_FRONTIER.md"
     }

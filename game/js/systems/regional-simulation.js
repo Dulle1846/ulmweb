@@ -122,6 +122,72 @@ function emptyChunkRecord(cx, cy, baseline, year) {
         trade: { imports: 0, exports: 0 },
         migrated: 0,
         activeYears: 0,
+        // Materialisation into the live world. Null until this chunk has been
+        // caught up and resolved into real buildings, roads, seats, forest
+        // stock, resources and wildlife. Pure additive state: older saves and
+        // unloaded chunks simply carry null.
+        materialized: null,
+    };
+}
+
+const MATERIALIZED_BUILDING_LIMIT = 16;
+const MATERIALIZED_ROAD_LIMIT = 48;
+
+function normalizeMaterialized(input, cx, cy) {
+    if (!input || typeof input !== "object" || Array.isArray(input)) return null;
+    const year = Math.max(1, Math.floor(finite(input.appliedYear ?? input.year, 1)));
+    const resources = {};
+    for (const key of RESOURCE_KEYS) resources[key] = round(clamp(input.resources?.[key], 0, 100), 2);
+    const wildlife = {};
+    if (input.wildlife && typeof input.wildlife === "object" && !Array.isArray(input.wildlife)) {
+        for (const [species, amount] of Object.entries(input.wildlife).slice(0, 8)) {
+            if (!/^[a-z0-9-]{1,40}$/.test(species)) continue;
+            wildlife[species] = Math.max(0, Math.min(100000, Math.round(finite(amount, 0))));
+        }
+    }
+    const hazards = {};
+    for (const key of HAZARD_KEYS) hazards[key] = round(clamp(input.hazards?.[key], 0, 100), 1);
+    const buildings = (Array.isArray(input.buildings) ? input.buildings : []).slice(0, MATERIALIZED_BUILDING_LIMIT).map(row => ({
+        id: String(row?.id || "").slice(0, 64),
+        type: Math.max(0, Math.floor(finite(row?.type, 0))),
+        x: Math.floor(clamp(row?.x, -1000000, 1000000)),
+        y: Math.floor(clamp(row?.y, -1000000, 1000000)),
+        role: String(row?.role || "building").slice(0, 24),
+    })).filter(row => row.id);
+    const roads = (Array.isArray(input.roads) ? input.roads : []).slice(0, MATERIALIZED_ROAD_LIMIT).map(row => ({
+        x: Math.floor(clamp(row?.x, -1000000, 1000000)),
+        y: Math.floor(clamp(row?.y, -1000000, 1000000)),
+        type: String(row?.type || "dirt").slice(0, 16),
+        ...(row?.structure === "bridge" ? { structure: "bridge" } : {}),
+    }));
+    return {
+        version: 1,
+        appliedYear: year,
+        syncedYear: Math.max(0, Math.floor(finite(input.syncedYear, 0))),
+        cx: Math.floor(cx), cy: Math.floor(cy),
+        regionId: String(input.regionId || regionKeyForChunk(cx, cy)).slice(0, 24),
+        polityId: input.polityId ? String(input.polityId).slice(0, 24) : null,
+        seatId: input.seatId ? String(input.seatId).slice(0, 64) : null,
+        seatName: String(input.seatName || "").slice(0, 72),
+        biome: String(input.biome || "meadow").slice(0, 24),
+        specialty: String(input.specialty || "").slice(0, 48),
+        site: {
+            x: Math.floor(clamp(input.site?.x, -1000000, 1000000)),
+            y: Math.floor(clamp(input.site?.y, -1000000, 1000000)),
+        },
+        forest: round(clamp(input.forest, 0, 100), 2),
+        forestCapacity: round(clamp(input.forestCapacity, 0, 100), 2),
+        soil: round(clamp(input.soil, 0, 100), 2),
+        fertility: round(clamp(input.fertility, 0, 100), 2),
+        water: round(clamp(input.water ?? resources.water, 0, 100), 2),
+        resources, wildlife, hazards,
+        population: Math.max(0, Math.min(100000, Math.round(finite(input.population, 0)))),
+        prosperity: round(clamp(input.prosperity, 0, 100), 1),
+        buildings, roads,
+        liveBuildings: Math.max(0, Math.min(10000, Math.floor(finite(input.liveBuildings, 0)))),
+        liveRoads: Math.max(0, Math.min(100000, Math.floor(finite(input.liveRoads, 0)))),
+        liveSeats: Math.max(0, Math.min(100, Math.floor(finite(input.liveSeats, 0)))),
+        livePopulation: Math.max(0, Math.min(100000, Math.round(finite(input.livePopulation, 0)))),
     };
 }
 
@@ -349,6 +415,7 @@ function normalizeChunkRecord(raw, key) {
     };
     rec.migrated = Math.max(0, Math.min(1_000_000, Math.round(finite(raw.migrated, 0))));
     rec.activeYears = Math.max(0, Math.min(1_000_000, Math.round(finite(raw.activeYears, 0))));
+    rec.materialized = normalizeMaterialized(raw.materialized, cx, cy);
     rec.events = (Array.isArray(raw.events) ? raw.events : []).slice(-4).map(event => ({
         year: Math.max(0, Math.floor(finite(event?.year, 0))),
         kind: String(event?.kind || "event").slice(0, 20),
@@ -430,6 +497,21 @@ export function validateRegionalSnapshot(snapshot) {
     if (snapshot.migrations !== undefined && (!Array.isArray(snapshot.migrations) || snapshot.migrations.length > REGIONAL_MIGRATION_LIMIT)) {
         throw new Error("Save data contains an invalid regional migration ledger.");
     }
+    for (const rec of Object.values(snapshot.chunks)) {
+        const materialized = rec.materialized;
+        if (materialized === undefined || materialized === null) continue;
+        if (typeof materialized !== "object" || Array.isArray(materialized)) {
+            throw new Error("Save data contains an invalid regional materialisation record.");
+        }
+        if (!Number.isFinite(Number(materialized.appliedYear)) || Number(materialized.appliedYear) < 1 ||
+            !materialized.site || !Number.isFinite(Number(materialized.site.x)) || !Number.isFinite(Number(materialized.site.y)) ||
+            (Array.isArray(materialized.buildings) && materialized.buildings.length > MATERIALIZED_BUILDING_LIMIT) ||
+            (Array.isArray(materialized.roads) && materialized.roads.length > MATERIALIZED_ROAD_LIMIT) ||
+            (materialized.buildings !== undefined && !Array.isArray(materialized.buildings)) ||
+            (materialized.roads !== undefined && !Array.isArray(materialized.roads))) {
+            throw new Error("Save data contains an invalid regional materialisation record.");
+        }
+    }
     return true;
 }
 
@@ -468,7 +550,7 @@ export function loadedChunkKeys() {
     const states = state.chunkStreaming && typeof state.chunkStreaming === "object" ? state.chunkStreaming.states : null;
     if (states && typeof states === "object") {
         for (const [key, row] of Object.entries(states)) {
-            if (row && ["loaded", "loading", "active_simulated", "partial_simulated"].includes(row.state)) keys.add(key);
+            if (row && ["loaded", "loading", "active-simulated", "partial-simulated", "active_simulated", "partial_simulated"].includes(row.state)) keys.add(key);
         }
     }
     const canvas = state.canvas;

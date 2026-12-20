@@ -1013,10 +1013,12 @@ function drawCottage(ctx, box) {
         const chx = rx + rw * (variant % 2 ? 0.2 : 0.76), chy = ry + rh * 0.08;
         ctx.fillStyle = '#5a4530';
         ctx.fillRect(chx, chy, 5 * scale, 7 * scale);
-        const puff = (tick * 0.018 + box.e.x * 0.1) % 1;
+        // Frontier buildings can stand at negative world coordinates; keep the
+        // smoke phase positive so the arc radius never goes below zero.
+        const puff = (((tick * 0.018 + (Number(box.e.x) || 0) * 0.1) % 1) + 1) % 1;
         ctx.fillStyle = `rgba(228,222,208,${0.26 - puff * 0.2})`;
         ctx.beginPath();
-        ctx.arc(chx + 2.5 * scale, chy - 4 * scale - puff * 12 * scale, (2 + puff * 3.5) * scale, 0, Math.PI * 2);
+        ctx.arc(chx + 2.5 * scale, chy - 4 * scale - puff * 12 * scale, Math.max(0.1, (2 + puff * 3.5) * scale), 0, Math.PI * 2);
         ctx.fill();
         if (variant === 2) {
             // Dormer window tucked into the roof.

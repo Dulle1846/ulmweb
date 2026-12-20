@@ -51,7 +51,7 @@ import {
     treeClusterLodForZoom, treeClusterRoll, treeClusterSeed, treeClusterStepForZoom,
     treeLodBlend, treeScatterChance, treeStepForZoom, visibleTileBounds,
 } from './terrain-detail-grid.js';
-import { getResourceNodeAt } from '../../systems/resource-geography.js';
+import { getResourceNodeAt, getFrontierResourceNodeAt } from '../../systems/resource-geography.js';
 import { treeVegetationHedgeAt, treeVegetationSaplingsAt, treeVegetationStumpsAt } from '../../systems/tree-vegetation.js';
 import { geologyMarkerAt } from '../../systems/geology.js';
 import { forestFaunaAt, forestFaunaSignAt, forestInsectAt } from '../../systems/forest-fauna.js';
@@ -1835,7 +1835,7 @@ function forestVisibilityProfile(canvas, camera, zoom) {
         let succession = null;
         let drainage = 0;
         try {
-            const node = getResourceNodeAt(tx, ty);
+            const node = getResourceNodeAt(tx, ty) || getFrontierResourceNodeAt(tx, ty);
             if (node?.forestCapacity > 0) stockRatio = node.forestStock / node.forestCapacity;
             succession = node?.forestSuccession || null;
             drainage = Number(node?.forestDrainage) || 0;
@@ -1903,7 +1903,7 @@ function forestOcclusionAt(tx, ty) {
     const geo = state.resourceGeography;
     if (geo?.forestCapacity && geo.forestCapacity[index] > 0) {
         try {
-            const node = getResourceNodeAt(tx, ty);
+            const node = getResourceNodeAt(tx, ty) || getFrontierResourceNodeAt(tx, ty);
             strength = Number(node?.forestSightStrength) || 0;
         } catch { strength = 0; }
     }
@@ -3301,7 +3301,7 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                 let succession = null;
                 let drainage = 0;
                 try {
-                    const node = getResourceNodeAt(x, y);
+                    const node = getResourceNodeAt(x, y) || getFrontierResourceNodeAt(x, y);
                     if (node?.forestCapacity > 0) stockRatio = node.forestStock / node.forestCapacity;
                     succession = node?.forestSuccession || null;
                     drainage = Number(node?.forestDrainage) || 0;

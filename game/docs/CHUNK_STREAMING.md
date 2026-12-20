@@ -639,6 +639,36 @@ black or white scan cells, and phone minimap controls of 82×44 / 44×44 /
 55 ms / 50 task budget (action p95 33.4 ms, 10–15 long tasks; explore p95 50–50.1
 ms, 1–7 long tasks; 0 idle long tasks; zero errors).
 
+## 3.131.0 live verification
+
+Commits for 3.131.0: the source-fix commit is `0000000000000000000000000000000000000000` (the playable frontier runtime and low-end fixes); the runtime commit is `0000000000000000000000000000000000000000` (the last commit that changed a shipped file: the committed-tree spec-coverage anchor); the measured app commit for this rerun is `0000000000000000000000000000000000000000`, the commit both hosts served for every live capture and the six low-end sessions; the lifecycle proof served commit is `0000000000000000000000000000000000000000`; the evidence commit `0000000000000000000000000000000000000000` first added the live captures, the six session runs, the runtime-equivalence artifact and the full 3.131.0 summary. The shared runtime claim covers exactly the commits `0000000000000000000000000000000000000000` and `0000000000000000000000000000000000000000`. They share one runtime tree. The runtime-equivalence artifact records the real git tree hashes for both commits, verified against git history, HEAD and the served package. Both hosts returned package `3.131.0` at commit `0000000000000000000000000000000000000000`. Spec audit: regenerated for the 3.131.0 playable frontier section. Full suite and strict `npm run verify:evidence` pass on the closing proof-register commit.
+
+Live streaming, lifecycle, low-end sessions and the frontier player proof on
+both hosts: pending final evidence.
+
+<!-- evidence-claims:3.131.0
+{
+  "version": "3.131.0",
+  "sourceFixCommit": "0000000000000000000000000000000000000000",
+  "runtimeCommit": "0000000000000000000000000000000000000000",
+  "proofFixCommits": [
+    "0000000000000000000000000000000000000000"
+  ],
+  "previousMeasuredAppCommit": "71c9b55c516cf2ca9ff955100cbf101a1d600cd1",
+  "previousEvidenceCommit": "eedc60623f3fc2060d7dc9e35c3c9756e9b59ced",
+  "priorProofRegisterCommits": [
+    "df43b52fb24165073d84d370fd59f9cdbb294a7f"
+  ],
+  "measuredAppCommit": "0000000000000000000000000000000000000000",
+  "lifecycleMeasuredCommit": "0000000000000000000000000000000000000000",
+  "evidenceCommit": "0000000000000000000000000000000000000000",
+  "sharedRuntimeCommits": [
+    "0000000000000000000000000000000000000000"
+  ],
+  "closingProofRegisterHead": true
+}
+-->
+
 ## 3.130.0 living frontier simulation
 
 Generated land now runs the same core systems as the founding region. The

@@ -1424,6 +1424,62 @@ const SYSTEM_SPECS = [
         ],
         tests: ["tests/world/regional-simulation.test.js", "tests/world/living-frontier.test.js"],
         note: "Release 3.130.0 (schema 19). The living frontier keeps deterministic base terrain and adds only a sparse, bounded annual ledger; politics stays inside worldMap and diplomacy."
+    }),
+    section("P7", "Playable Frontier — materialised settlements, persistent player works and court diplomacy", [
+        {
+            id: "7.1", label: "Visible caught-up frontier chunks materialise into ordinary persisted seats, buildings, roads, villagers and readings with deterministic ids",
+            evidence: [
+                { file: "js/systems/frontier-materialization.js", symbol: "materializeFrontierChunk", role: "materialisation" },
+                { file: "js/systems/frontier-materialization.js", symbol: "ensureMaterializedEntity", role: "idempotent-entities" },
+                { file: "js/systems/frontier-materialization.js", symbol: "buildMaterializedRecord", role: "ledger-marker" },
+                { file: "js/systems/world-map.js", symbol: "frontierProvinces", role: "polity-owner" }
+            ],
+            tests: ["tests/world/frontier-materialization.test.js", "tests/world/living-frontier.test.js"]
+        },
+        {
+            id: "7.2", label: "Unloading folds live player buildings, roads, seats and people into the regional ledger, and returning re-applies the new year without duplicates or lost player works",
+            evidence: [
+                { file: "js/systems/frontier-materialization.js", symbol: "syncFrontierChunkToRegional", role: "unload-fold" },
+                { file: "js/systems/frontier-materialization.js", symbol: "queueVisibleFrontierMaterialization", role: "visible-refresh" },
+                { file: "js/systems/frontier-materialization.js", symbol: "advanceFrontierMaterialization", role: "budgeted-advance" },
+                { file: "js/world/chunk-streamer.js", symbol: "queueVisibleFrontierMaterialization", role: "frame-hook" }
+            ],
+            tests: ["tests/world/frontier-materialization.test.js", "tests/browser/frontier-player-proof.mjs"]
+        },
+        {
+            id: "7.3", label: "Frontier courts are playable through visible world-map travel, envoy negotiation, ratification, frontier trade routes and annual trade for independent provinces",
+            evidence: [
+                { file: "js/systems/world-map.js", symbol: "sendFrontierEnvoy", role: "envoy" },
+                { file: "js/systems/world-map.js", symbol: "negotiateFrontierEnvoy", role: "negotiation" },
+                { file: "js/systems/world-map.js", symbol: "ratifyFrontierEnvoy", role: "ratification" },
+                { file: "js/systems/world-map.js", symbol: "openFrontierTradeRoute", role: "trade-route" },
+                { file: "js/systems/frontier-polities.js", symbol: "updateFrontierPolities", role: "annual-polity-trade" },
+                { file: "js/presentation/world-map-panel.js", symbol: "frontierKingdomCard", role: "world-map-ui" }
+            ],
+            tests: ["tests/world/living-frontier.test.js", "tests/systems/world-map.test.js", "tests/browser/frontier-player-proof.mjs"]
+        },
+        {
+            id: "7.4", label: "Crossing and materialising the frontier stays inside the low-end 55 ms action-window p95 budget with shortlist court selection, per-tile frontier resource readings and legacy-gated tabletop plates",
+            evidence: [
+                { file: "js/systems/frontier-polities.js", symbol: "chunkCentreIsLand", role: "shortlist-court-selection" },
+                { file: "js/systems/frontier-polities.js", symbol: "drySite", role: "dry-court-site" },
+                { file: "js/systems/resource-geography.js", symbol: "getFrontierResourceNodeAt", role: "per-tile-resources" },
+                { file: "js/world/chunk-generation.js", symbol: "chunkTileEcology", role: "per-tile-ecology" },
+                { file: "js/presentation/rendering/tabletop-finish.js", symbol: "plateAllowed", role: "legacy-plate-gate" }
+            ],
+            tests: ["tests/world/frontier-materialization.test.js", "tests/browser/frontier-player-proof.mjs"]
+        }
+    ], {
+        source: "docs/LIVING_FRONTIER.md",
+        consumers: [
+            { file: "js/systems/frontier-materialization.js", symbol: "materializeFrontierChunk", role: "materialisation" },
+            { file: "js/systems/frontier-materialization.js", symbol: "syncFrontierChunkToRegional", role: "unload-fold" },
+            { file: "js/systems/world-map.js", symbol: "ratifyFrontierEnvoy", role: "court-diplomacy" },
+            { file: "js/systems/frontier-polities.js", symbol: "chunkCentreIsLand", role: "low-end-court-selection" },
+            { file: "js/systems/resource-geography.js", symbol: "getFrontierResourceNodeAt", role: "low-end-resources" }
+        ],
+        tests: ["tests/world/frontier-materialization.test.js", "tests/world/living-frontier.test.js", "tests/browser/frontier-player-proof.mjs"],
+        note: "Release 3.131.0 (schema 19 unchanged). Materialisation turns caught-up regional chunks into ordinary persisted game entities; the regional record keeps an additive materialized marker and live counts folded on unload."
     })
 ];
 
@@ -1849,7 +1905,7 @@ export function runSpecAudit({ write = false } = {}) {
     const result = {
         version: 2,
         generatedBy: "scripts/spec-audit.mjs",
-        scope: "All numbered 1.1, 1.2.1–1.2.18, 1.3 and 1.4 requirements, including the 1.2.23.1.151–270 forest economy, culture, warfare and presentation with the field guide and the 1.2.23.2–16 frontier biome catalogue, plus the documented 2.x phases, 3.3–4.0 roadmap points, the 3.11 expedition chain, 3.8.14 noble arbitration, 3.9.12 atlas quest follow-ups, the 3.12 keyboard-only play contract, the 3.13 low-end panel audit contract, the 3.14 save/load derived-view roundtrip contract, the shipped 8.0 Tabletop Atlas, the shipped 3.127.0 durable chunk storage with save integrity (Prompt 5), the 3.129.0 real-browser chunk persistence lifecycle proof and the shipped 3.130.0 living frontier simulation and transport integration (Prompt 6).",
+        scope: "All numbered 1.1, 1.2.1–1.2.18, 1.3 and 1.4 requirements, including the 1.2.23.1.151–270 forest economy, culture, warfare and presentation with the field guide and the 1.2.23.2–16 frontier biome catalogue, plus the documented 2.x phases, 3.3–4.0 roadmap points, the 3.11 expedition chain, 3.8.14 noble arbitration, 3.9.12 atlas quest follow-ups, the 3.12 keyboard-only play contract, the 3.13 low-end panel audit contract, the 3.14 save/load derived-view roundtrip contract, the shipped 8.0 Tabletop Atlas, the shipped 3.127.0 durable chunk storage with save integrity (Prompt 5), the 3.129.0 real-browser chunk persistence lifecycle proof, the shipped 3.130.0 living frontier simulation and transport integration (Prompt 6) and the shipped 3.131.0 playable frontier materialisation, court diplomacy and low-end player proof (Prompt 7).",
         evidenceCommit: readCommit(),
         sourceState: readSourceState(),
         sourceHash: hashFiles(allFiles),

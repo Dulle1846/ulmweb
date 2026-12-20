@@ -197,7 +197,20 @@ export function collectImportantPlaces({ view = null, includeUnits = false } = {
 }
 
 export function collectRetentionAnchors({ view = null } = {}) {
-    return collectImportantPlaces({ view, includeUnits: true });
+    const places = collectImportantPlaces({ view, includeUnits: true });
+    if (!view || !validPoint(view.left, view.top) || !validPoint(view.right, view.bottom)) return places;
+    const worldW = Math.max(1, Number(state.worldW) || 1);
+    const worldH = Math.max(1, Number(state.worldH) || 1);
+    // Legacy settlements always stay pinned. Frontier courts, sites and
+    // markers are anchored only while their chunk is near the player's view;
+    // once the camera leaves, their chunk unloads so the regional simulation
+    // resumes from the synced ledger instead of staying resident forever.
+    return places.filter(place => {
+        const inLegacy = place.x >= 0 && place.y >= 0 && place.x < worldW && place.y < worldH;
+        if (inLegacy) return true;
+        return place.x >= view.left - CHUNK_SIZE && place.x <= view.right + CHUNK_SIZE
+            && place.y >= view.top - CHUNK_SIZE && place.y <= view.bottom + CHUNK_SIZE;
+    });
 }
 
 export function chunkRectDistanceToLegacy(cx, cy, worldW, worldH) {

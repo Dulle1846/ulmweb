@@ -1,9 +1,10 @@
-# Living Frontier (3.130.0) — Prompt 6
+# Playable Frontier (3.131.0) — Living Frontier Prompt 6 + Prompt 7
 
 The infinite chunk world is a playable world, not only a rendered landscape.
 The existing city, road, resource, ecology, simulation, inhabitant, diplomacy
 and world-map systems now operate on generated land outside the founding
-rectangle. No second engine or parallel political state was added.
+rectangle, and discovered frontier land materialises into real, visitable
+places. No second engine or parallel political state was added.
 
 ## What is integrated
 
@@ -65,25 +66,110 @@ rectangle. No second engine or parallel political state was added.
   provinces, control, specialized resources and power centres beside a compact
   living-land summary from the regional ledger.
 
+## Materialised frontier places (3.131.0)
+
+`js/systems/frontier-materialization.js` turns caught-up regional chunks into
+ordinary persisted game state when they are visible or when a court travel
+button jumps to them:
+
+- Deterministic ids (`fr-<cx>-<cy>-seat`, `...-house`, `...-store`,
+  `...-works`, ...) make materialisation idempotent across reload, re-entry
+  and a return after a year away. Nothing is duplicated or lost.
+- A province's power-centre chunk hosts its court (`fr-<cx>-<cy>-seat`, the
+  province's `materializedSeatId`) with houses, a store, and specialty works
+  or a market; other populated dry chunks host smaller hamlets tied to their
+  specialty. Roads connect the buildings on dry tiles and join the existing
+  road ledger; villagers are ordinary entities and persist with the realm.
+- The regional record keeps an additive `materialized` marker (biome,
+  specialty, site, forest, soil, fertility, water, resources, wildlife,
+  hazards, population, prosperity, buildings, roads and live counts). Schema 19
+  does not change; normalisation and validation bound and round-trip it.
+- When a chunk leaves memory, `syncFrontierChunkToRegional` folds the live
+  player buildings, roads, seats and people back into the regional ledger.
+  `queueVisibleFrontierMaterialization` runs from the chunk-streamer frame hook
+  and re-checks visible frontier chunks for the current year, so a chunk whose
+  canvas is still cached still returns fresh after a year away. At most two
+  chunks are processed per frame with a small time budget.
+
+## Court travel, envoys and frontier trade
+
+`world-frontier-travel`, `world-frontier-envoy`, `world-frontier-negotiate`,
+`world-frontier-ratify` and `world-frontier-route` are visible buttons on each
+non-crown frontier court card in the World Map panel:
+
+- **Travel to court** jumps the real camera to the province's power centre and
+  reveals the surrounding frontier, which materialises the court chunk.
+- **Send envoy · 6G** records a persisted mission (`province.diplomaticMission`)
+  with stage `sent`.
+- After a year away, **Negotiate at court** advances the mission to
+  `negotiated` or records a refusal/outcome, and **Seal … pact** or **Close
+  refused envoy** ratifies it. A ratified trade pact sets `province.treaty` to
+  `trade`, aligns the province with the crown's realm and records world
+  history.
+- **Open frontier route** opens a route through the existing `openTradeRoute`
+  ledger and records the frontier treaty/trade history; independent frontier
+  provinces also trade with their neighbours each year in
+  `updateFrontierPolities`.
+- Power-centre selection in `ensureFrontierProvinceForChunk` sorts outside-legacy
+  candidates nearest to the region centre and stops at the first chunk whose
+  centre sample is land and whose deterministic court site is dry
+  (`sampleFrontier` h ≥ sea + 0.02, river ≤ 0.45, lake ≤ 0.3). If a region is
+  mostly water, it scans further; if no centre sample qualifies, a full
+  five-point profile fallback finds a narrow coastal court.
+
+## Low-end frontier crossing budget
+
+Crossing into forest or coastal frontier regions at 4× CPU throttle must stay
+inside the 55 ms action-window p95 budget and 50 long-task budget:
+
+- Court selection rejects open-water chunks with one centre `sampleFrontier`
+  probe before running the full five-point profile and site search (the first
+  materialisation dropped from 55.6 ms to 25.1 ms at 4× CPU in the local
+  benchmark).
+- `getFrontierResourceNodeAt` samples the clicked tile with bounded per-tile
+  and per-domain caches instead of baking a whole frontier chunk synchronously,
+  and `chunkTileEcology` gives per-tile ecology reads without a full chunk
+  domain bake.
+- `tabletop-finish.js` only allows the 1024 px tabletop plate over the legacy
+  rectangle (`legacyPlateView`), so crossing the border no longer builds a
+  wasted plate.
+- `tests/browser/frontier-player-proof.mjs` runs the real player flow at
+  600×900 CSS px, DPR 2, 4× CPU throttle, software canvas and the shipped
+  low-end presentation preset (70% render scale, performance mode and the
+  weak-device symbolic forest map view): visible keyboard approach and border
+  crossing, real World Map travel and envoy click, house
+  and dirt road placement through the build UI, Settings save export, reload
+  and save import, panning the court chunk into the durable cache with live
+  counts folded, advancing a year through the visible 4× speed control,
+  travelling back to the court via the visible button, negotiating, ratifying
+  and opening a frontier trade route. The full realm import is a loading-gate
+  operation and is timed separately as `importLoad`; only gameplay action
+  windows are compared with the budget.
+
 ## Save data
 
 Schema 19 adds `regional` to the save snapshot. Migration 18 sets it to `null`
 for older saves, and the next annual boundary catches discovered chunks up.
 `serializeRegionalState`, `normalizeRegionalSnapshot`,
 `restoreRegionalState` and `validateRegionalSnapshot` clamp, deduplicate and
-bound every field. The chunk envelope mirrors regional resource, wildlife and
-event rows into its existing `resources`, `animals` and `events` domains and
-bridge tags into `roads`, so the IndexedDB chunk store sees frontier changes
-without a new store.
+bound every field, including the optional `materialized` marker. The chunk
+envelope mirrors regional resource, wildlife and event rows into its existing
+`resources`, `animals` and `events` domains and bridge tags into `roads`, so
+the IndexedDB chunk store sees frontier changes without a new store.
 
 ## Bounds and tests
 
-`game/tests/world/regional-simulation.test.js` (7 tests) covers deterministic
+`game/tests/world/regional-simulation.test.js` (8 tests) covers deterministic
 profiles, bounded/idempotent annual slices, loaded-chunk exclusion, ecology,
 hazards, wildlife conservation, migration, round-trip, validation, reset and
-envelope rows. `game/tests/world/living-frontier.test.js` (8 tests) covers
+envelope rows. `game/tests/world/living-frontier.test.js` (9 tests) covers
 signed-coordinate routing and caching, terrain classes, bridge persistence and
 sea refusal, multi-chunk road building/restore, real river bridges, villager
 cross-chunk paths and far building blocks, frontier building placement and far
 settlement seats, and frontier polity discovery, missions, trade, conflicts,
-world-map snapshots and validation.
+world-map snapshots and validation. `game/tests/world/frontier-materialization.test.js`
+(7 tests) covers deterministic materialisation, idempotent reload/re-entry,
+unload folding of player works, year re-application on return, court selection
+with dry sites, deterministic trade/treaty flow and snapshot round-trip.
+`game/tests/browser/frontier-player-proof.mjs` records the low-end mobile
+player proof for both hosts under `artifacts/frontier-player-proof/`.

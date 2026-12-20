@@ -553,6 +553,22 @@ export function placeRoad(x,y,type="dirt"){
     return {ok:true,upgraded:Boolean(existing),x:tx,y:ty,type};
 }
 
+// Roads laid by the regional materialiser belong to the same persisted network
+// as player roads, but they do not charge the treasury or require the crown to
+// have surveyed the tile first. Exploration, water and building checks still
+// hold; existing roads are never overwritten.
+export function layMaterializedRoad(x,y,type="dirt"){
+    const tx=Math.floor(Number(x)),ty=Math.floor(Number(y)),target=ROAD_TYPES[type]||ROAD_TYPES.dirt;
+    if(!Number.isInteger(tx)||!Number.isInteger(ty)||!isWorldTile(tx,ty))return {ok:false,reason:"Outside the realm"};
+    if(isWaterAt(tx+0.5,ty+0.5))return {ok:false,reason:"Roads cannot cross deep water"};
+    if(isBuildingFootprint(tx,ty))return {ok:false,reason:"A building occupies this tile"};
+    const roads=ensureRoadState(),key=keyFor(tx,ty),existing=roads.tiles[key];
+    if(existing)return {ok:true,existing:true,x:tx,y:ty,type:existing.type};
+    roads.tiles[key]={type:target.id||type,builtAtTick:state.tick||0,condition:100};
+    bumpRevision();
+    return {ok:true,existing:false,x:tx,y:ty,type:target.id||type};
+}
+
 export function placeBridge(x,y,type="gravel"){
     const tx=Math.floor(Number(x)),ty=Math.floor(Number(y)),target=ROAD_TYPES[type];
     if(!target)return {ok:false,reason:"Unknown road type"};

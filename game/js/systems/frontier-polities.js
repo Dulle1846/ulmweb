@@ -12,7 +12,8 @@ import { state } from "../core/state.js";
 import { DIPLOMATIC_REALMS } from "./diplomacy-config.js";
 import { CROWN_OWNER_ID } from "../world/world-regions.js";
 import { chunkBaseline, REGION_CHUNKS } from "./regional-simulation.js";
-import { chunkId, isChunkCoordinate } from "../world/coordinates.js";
+import { chunkId, isChunkCoordinate, CHUNK_SIZE } from "../world/coordinates.js";
+import { sampleFrontier } from "../world/frontier.js";
 
 export const FRONTIER_POLITY_VERSION = 1;
 export const FRONTIER_PROVINCE_LIMIT = 48;
@@ -139,21 +140,89 @@ function generateProvince(rx, ry, year, index = 0) {
     let powerX = center.site.x, powerY = center.site.y;
     let powerChunk = chunkId(centerCx, centerCy);
     if (insideLegacy(powerX, powerY) || center.landRatio < 0.05) {
-        let best = null;
+        // A full 8x8 profile scan costs 64 deterministic terrain surveys. A
+        // player walking over the border only needs a dry power centre near
+        // the region middle outside the old rectangle, so evaluate the
+        // nearest outside chunks in a fixed order and take the first chunk
+        // whose own court site is dry. Requiring a dry site keeps the travel
+        // button pointed at a court that can really materialise, and stopping
+        // at the first one keeps the first frontier materialisation off the
+        // long-task budget while staying deterministic for the same seed.
+        const candidates = [];
         for (let oy = 0; oy < REGION_CHUNKS; oy++) {
             for (let ox = 0; ox < REGION_CHUNKS; ox++) {
                 const ccx = rx * REGION_CHUNKS + ox, ccy = ry * REGION_CHUNKS + oy;
-                const row = chunkBaseline(ccx, ccy);
+                const chunkOutside = legacyW > 0 && legacyH > 0
+                    && (ccx * CHUNK_SIZE >= legacyW || ccy * CHUNK_SIZE >= legacyH
+                        || (ccx + 1) * CHUNK_SIZE <= 0 || (ccy + 1) * CHUNK_SIZE <= 0);
+                candidates.push({ ox, oy, ccx, ccy, chunkOutside, distance: Math.abs(ox - 4) + Math.abs(oy - 4) });
+            }
+        }
+        const hasOutside = candidates.some(row => row.chunkOutside);
+        candidates.sort((a, b) =>
+            (Number(b.chunkOutside) - Number(a.chunkOutside))
+            || (a.distance - b.distance)
+            || (a.oy - b.oy || a.ox - b.ox));
+        const seaFallback = Number(state.seaLevel) || 0.33;
+        // One cheap centre sample rejects open-water chunks before the full
+        // five-point profile and site search run. Most coastal regions have
+        // many water candidates near the middle; this keeps the first court
+        // choice well inside the low-end frame budget.
+        const chunkCentreIsLand = (cx, cy) => {
+            try {
+                const ground = sampleFrontier(cx * CHUNK_SIZE + 16.5, cy * CHUNK_SIZE + 16.5, state.worldOptions, { ground: true });
+                const sea = Number(ground.sea) || seaFallback;
+                return Number(ground.h) >= sea + 0.006;
+            } catch {
+                return false;
+            }
+        };
+        const drySite = row => {
+            try {
+                const ground = sampleFrontier(row.site.x + 0.5, row.site.y + 0.5, state.worldOptions, { ground: true });
+                const sea = Number(ground.sea) || seaFallback;
+                return Number(ground.h) >= sea + 0.02
+                    && Number(ground.river || 0) <= 0.45 && Number(ground.lake || 0) <= 0.3;
+            } catch {
+                return false;
+            }
+        };
+        let best = null;
+        let viable = 0;
+        let evaluated = 0;
+        const consider = candidate => {
+            if (!chunkCentreIsLand(candidate.ccx, candidate.ccy)) return;
+            const row = chunkBaseline(candidate.ccx, candidate.ccy);
+            evaluated += 1;
+            if (row.landRatio <= 0.02) return;
+            const outside = !insideLegacy(row.site.x, row.site.y);
+            if (!drySite(row)) return;
+            const score = row.landRatio * 10 - Math.abs(candidate.ox - 4) * 0.05 - Math.abs(candidate.oy - 4) * 0.05;
+            if (!best || (outside && !best.outside) || (outside === best.outside && score > best.score)) {
+                best = { row, ccx: candidate.ccx, ccy: candidate.ccy, outside, score };
+            }
+            if (outside || !hasOutside) viable += 1;
+        };
+        // A mostly-water region keeps scanning in the same fixed order until
+        // it finds a dry site, so its province still gets a real, visitable
+        // court whenever one exists.
+        for (const candidate of candidates) {
+            if (hasOutside && !candidate.chunkOutside) break;
+            consider(candidate);
+            if (viable >= 1) break;
+        }
+        if (!best) {
+            // Very small islands can miss the centre sample; fall back to the
+            // full five-point profile so a narrow coastal court still exists.
+            for (const candidate of candidates) {
+                if (hasOutside && !candidate.chunkOutside) break;
+                const row = chunkBaseline(candidate.ccx, candidate.ccy);
                 if (row.landRatio <= 0.02) continue;
-                // Prefer dry chunks outside the legacy rectangle; inside it,
-                // only keep the geometric centre when the whole region is old
-                // land (the legacy world-map owns those provinces).
                 const outside = !insideLegacy(row.site.x, row.site.y);
-                if (!outside && best && best.outside) continue;
-                const score = row.landRatio * 10 - Math.abs(ox - 4) * 0.05 - Math.abs(oy - 4) * 0.05;
-                if (!best || (outside && !best.outside) || (outside === best.outside && score > best.score)) {
-                    best = { row, ccx, ccy, outside, score };
-                }
+                if (!drySite(row)) continue;
+                const score = row.landRatio * 10 - Math.abs(candidate.ox - 4) * 0.05 - Math.abs(candidate.oy - 4) * 0.05;
+                best = { row, ccx: candidate.ccx, ccy: candidate.ccy, outside, score };
+                break;
             }
         }
         if (best && (!insideLegacy(best.row.site.x, best.row.site.y) || !insideLegacy(powerX, powerY))) {
@@ -298,7 +367,14 @@ export function normalizeFrontierProvinces(input, year = state.year) {
             conflicts: Math.max(0, Math.min(9999, Math.floor(finite(raw.conflicts, 0)))),
             missions: Math.max(0, Math.min(9999, Math.floor(finite(raw.missions, 0)))),
             diplomaticMission: raw.diplomaticMission && typeof raw.diplomaticMission === "object" && !Array.isArray(raw.diplomaticMission)
-                ? { realmId: text(raw.diplomaticMission.realmId, 40), stage: text(raw.diplomaticMission.stage, 20), goal: text(raw.diplomaticMission.goal, 20) }
+                ? {
+                    realmId: text(raw.diplomaticMission.realmId, 40), stage: text(raw.diplomaticMission.stage, 20), goal: text(raw.diplomaticMission.goal, 20),
+                    sentYear: Math.max(0, Math.floor(finite(raw.diplomaticMission.sentYear, 0))),
+                    negotiatedYear: Math.max(0, Math.floor(finite(raw.diplomaticMission.negotiatedYear, 0))),
+                    score: Math.max(0, Math.floor(finite(raw.diplomaticMission.score, 0))),
+                    difficulty: Math.max(0, Math.floor(finite(raw.diplomaticMission.difficulty, 0))),
+                    outcome: ["pending", "accepted", "rejected"].includes(raw.diplomaticMission.outcome) ? raw.diplomaticMission.outcome : "pending",
+                }
                 : null,
             powerCenter: {
                 name: text(raw.powerCenter?.name, 70) || "Frontier Court",
@@ -366,6 +442,25 @@ function ownerLabel(ownerId, province) {
     return REALM_NAMES.get(ownerId) || ownerId;
 }
 
+// Ensure one frontier province exists for a region even before its exploration
+// bits are saved (direct tests and the materialiser both use this path).
+export function ensureFrontierProvinceForChunk(map, cx, cy, year = state.year) {
+    if (!map || typeof map !== "object") return null;
+    if (!Array.isArray(map.frontierProvinces)) map.frontierProvinces = [];
+    const x = Math.floor(Number(cx)), y = Math.floor(Number(cy));
+    if (!isChunkCoordinate(x, y)) return null;
+    const rx = Math.floor(x / REGION_CHUNKS), ry = Math.floor(y / REGION_CHUNKS);
+    const key = frontierRegionKey(rx, ry);
+    let province = map.frontierProvinces.find(row => row.id === key);
+    if (province) return province;
+    if (map.frontierProvinces.length >= FRONTIER_PROVINCE_LIMIT) return null;
+    province = generateProvince(rx, ry, year, map.frontierProvinces.length);
+    map.frontierProvinces.push(province);
+    map.frontierProvinces = normalizeFrontierProvinces(map.frontierProvinces, year);
+    map.revision = Math.max(0, Math.floor(finite(map.revision, 0))) + 1;
+    return map.frontierProvinces.find(row => row.id === key) || province;
+}
+
 export function discoverFrontierPolities(map, year = state.year) {
     if (!map || typeof map !== "object") return 0;
     if (!Array.isArray(map.frontierProvinces)) map.frontierProvinces = [];
@@ -426,17 +521,24 @@ export function updateFrontierPolities(map, year = state.year) {
             province.loyalty = clamp(province.loyalty + 1, 0, 100);
         }
         // Diplomatic missions already in the shared diplomacy ledger reach the
-        // aligned frontier court; no separate mission state is invented.
-        const mission = missionFor(province.alignedRealmId);
-        province.diplomaticMission = mission;
+        // aligned frontier court. A frontier envoy commissioned from the World
+        // Map writes the same province.diplomaticMission field, so both paths
+        // settle through this one annual pass instead of a second simulation.
+        const ledgerMission = missionFor(province.alignedRealmId);
+        const localMission = province.diplomaticMission && typeof province.diplomaticMission === "object"
+            && province.diplomaticMission.stage !== "reported" ? province.diplomaticMission : null;
+        const mission = ledgerMission
+            ? { ...(localMission || {}), ...ledgerMission }
+            : localMission;
+        if (mission) province.diplomaticMission = mission;
         if (mission) {
             missionsHandled += 1;
             province.missions += 1;
             province.relation = Math.round(clamp(province.relation + 2, 0, 100));
-            if (province.independent && mission.goal === "trade" && mission.stage === "negotiated") {
+            if (mission.goal === "trade" && mission.stage === "negotiated" && mission.outcome !== "rejected") {
                 province.treaty = "trade";
                 province.tradeVolume += 4;
-            } else if (province.independent && mission.goal === "alliance" && mission.stage === "negotiated") {
+            } else if (mission.goal === "alliance" && mission.stage === "negotiated" && mission.outcome !== "rejected") {
                 province.treaty = "alliance";
             }
         }
@@ -505,6 +607,21 @@ export function updateFrontierPolities(map, year = state.year) {
         if (province.independent && province.treaty === "alliance" && treaty === "alliance") {
             province.loyalty = clamp(province.loyalty + 1, 0, 100);
         }
+        // Independent frontier markets trade with a land neighbour every year.
+        // It uses the same province trade ledger and world-map history as the
+        // heartland caravans; newly generated kingdoms are never passive.
+        if (province.independent && neighbour && province.control >= 40) {
+            const tradeRoll = hash32(Math.max(1, Math.floor(finite(state.worldSeed, 1))), province.rx + 17, neighbour.ry + 31, currentYear + ":frontier-trade") / 0x100000000;
+            if (tradeRoll < 0.62) {
+                const flow = 2 + Math.floor(tradeRoll * 10);
+                province.tradeVolume += flow;
+                neighbour.tradeVolume += flow;
+                province.loyalty = clamp(province.loyalty + 1, 0, 100);
+                if (province.treaty === "none") province.treaty = "trade";
+                pushProvinceHistory(map, province, currentYear, "frontier-trade",
+                    province.name + " traded " + flow + " goods with " + neighbour.name + " along the frontier road.");
+            }
+        }
         if (province.control <= 12 && province.contestedBy && province.contestedBy !== province.ownerId) {
             const roll = hash32(Math.max(1, Math.floor(finite(state.worldSeed, 1))), province.rx, province.ry, currentYear + ":frontier-flip") / 0x100000000;
             if (roll < 0.3) {
@@ -543,6 +660,23 @@ export function frontierProvincesSnapshot(map) {
             : province.ownerId === "independent"
                 ? province.kingdomName
                 : REALM_NAMES.get(province.ownerId) || province.ownerId;
+        const pcx = Math.floor(finite(province.powerCenter?.x) / 32);
+        const pcy = Math.floor(finite(province.powerCenter?.y) / 32);
+        const rec = state.regional?.chunks?.[chunkId(pcx, pcy)] || null;
+        const materialized = rec?.materialized || null;
+        const materializedSummary = materialized ? {
+            chunkId: chunkId(pcx, pcy),
+            appliedYear: materialized.appliedYear,
+            buildings: materialized.liveBuildings ?? materialized.buildings?.length ?? 0,
+            roads: materialized.liveRoads ?? materialized.roads?.length ?? 0,
+            seatId: materialized.seatId || null,
+            forest: Math.round(Number(materialized.forest) || 0),
+            fertility: Math.round(Number(materialized.fertility) || 0),
+            wildlife: Object.values(materialized.wildlife || {}).reduce((sum, count) => sum + (Number(count) || 0), 0),
+            population: Math.round(Number(materialized.livePopulation ?? materialized.population) || 0),
+        } : null;
+        const mission = province.diplomaticMission && province.diplomaticMission.stage !== "reported" ? province.diplomaticMission : null;
+        const year = Math.max(1, Math.floor(finite(state.year, 1)));
         return {
             ...province,
             ownerName,
@@ -551,6 +685,14 @@ export function frontierProvincesSnapshot(map) {
             contested: Boolean(province.contestedBy),
             status: province.contestedBy ? "CONTESTED" : province.control >= 60 ? "SECURE" : "WATCHFUL",
             powerCenterLabel: province.powerCenter.name + " (" + province.powerCenter.x + "," + province.powerCenter.y + ")",
+            materializedSummary,
+            hasFrontierMission: Boolean(mission),
+            canNegotiateFrontier: Boolean(mission && mission.stage === "sent" && year > (Number(mission.sentYear) || 0)),
+            canRatifyFrontier: Boolean(mission && mission.stage === "negotiated" && mission.outcome === "accepted"),
+            canSendFrontierEnvoy: province.ownerId !== CROWN_OWNER_ID && !mission && province.treaty !== "alliance"
+                && !(province.treaty === "trade" && false) && Number(province.relation) >= 24,
+            missionOutcome: mission?.outcome || "pending",
+            missionGoal: mission?.goal || null,
         };
     });
 }

@@ -17,6 +17,10 @@ import {
 } from './chunk-store.js';
 import { createChunkStreamer, plannerTimeMs } from './chunk-execution.js';
 import { notifyChunkUnloaded, parseChunkId } from './chunk-persistence.js';
+import {
+    queueFrontierMaterialization, queueVisibleFrontierMaterialization, advanceFrontierMaterialization,
+    syncFrontierChunkToRegional, resetFrontierMaterializationQueue,
+} from '../systems/frontier-materialization.js';
 
 export {
     CHUNK_STATE, CHUNK_STATES, CHUNK_TRANSITIONS,
@@ -59,10 +63,27 @@ function createDefaultStreamer() {
 function attachRuntimeHooks() {
     if (!defaultStreamer) return;
     setFrontierChunkObserver({
-        created: chunk => defaultStreamer.onRenderCreated(chunk),
-        ready: chunk => defaultStreamer.onRenderReady(chunk),
+        created: chunk => {
+            defaultStreamer.onRenderCreated(chunk);
+            // An explored frontier chunk entering the render window is resolved
+            // from the regional ledger in a bounded per-frame queue.
+            if (Number.isFinite(Number(chunk?.cx)) && Number.isFinite(Number(chunk?.cy))) {
+                queueFrontierMaterialization(chunk.cx, chunk.cy);
+            }
+        },
+        ready: chunk => {
+            defaultStreamer.onRenderReady(chunk);
+            if (Number.isFinite(Number(chunk?.cx)) && Number.isFinite(Number(chunk?.cy))) {
+                queueFrontierMaterialization(chunk.cx, chunk.cy);
+            }
+        },
         evicted: chunk => {
             defaultStreamer.onRenderEvicted(chunk);
+            // Fold player changes back into the regional ledger before the
+            // unload path marks the chunk dirty for persistence.
+            if (Number.isFinite(Number(chunk?.cx)) && Number.isFinite(Number(chunk?.cy))) {
+                syncFrontierChunkToRegional(chunk.cx, chunk.cy);
+            }
             // An unloaded chunk is remembered as dirty; the application shell
             // persists changed chunks in one deferred batch (see main.js).
             const point = Number.isFinite(Number(chunk?.cx)) && Number.isFinite(Number(chunk?.cy))
@@ -94,6 +115,7 @@ export function resetChunkStreaming() {
     lastRuntimeSnapshotAt = 0;
     lastRuntimeCanvasKey = '';
     lastRuntimeCenter = { x: 0, y: 0 };
+    resetFrontierMaterializationQueue();
     state.chunkStreaming = defaultStreamer.snapshot();
     return state.chunkStreaming;
 }
@@ -190,12 +212,21 @@ export function updateChunkStreaming(deltaSeconds = 1 / 60) {
         // Still pump worker dispatch / one generation slice while the camera
         // rests so a paused map finishes its visible data and recovery retries.
         streamer.pump(streamer.getProfile().generationSliceMs);
+        // When the camera rests, the survey queue finishes revealing the trail;
+        // rescan visible chunks so that freshly explored land still resolves.
+        queueVisibleFrontierMaterialization();
+        advanceFrontierMaterialization(1.2);
         return null;
     }
     lastRuntimeCanvasKey = canvasKey;
     lastRuntimeCenter = { x: input.centerX, y: input.centerY };
     input.profile = runtimeProfile || detectDeviceProfile();
     const result = streamer.update(input);
+    // Resolve at most a small slice of newly visible frontier chunks after the
+    // streamer has queued them. The budget is deliberately tiny so a pan over
+    // fresh land never creates a long task.
+    queueVisibleFrontierMaterialization();
+    advanceFrontierMaterialization(1.4);
     if (time - lastRuntimeSnapshotAt > 180) {
         state.chunkStreaming = streamer.snapshot();
         lastRuntimeSnapshotAt = time;

@@ -1624,9 +1624,9 @@ if (summary) {
     // evidence commit removes this marker and restores every strict validation.
     const staging = summary.liveCaptureStaging;
     stagingActive = Boolean(ROOT === SCRIPT_ROOT && staging
-        && staging.version === "3.130.0" && staging.tree === "living-frontier-3.130.0"
-        && summary.version === "3.129.0"
-        && readJson(resolve(ROOT, "game/package.json"), "game package")?.version === "3.130.0");
+        && staging.version === "3.131.0" && staging.tree === "frontier-playable-3.131.0"
+        && summary.version === "3.130.0"
+        && readJson(resolve(ROOT, "game/package.json"), "game package")?.version === "3.131.0");
     if (stagingActive) {
         console.log("Evidence index staging: live host capture validations will run on the final evidence commit.");
     } else {
