@@ -62,6 +62,12 @@ test("a mature realm survives an exact save/load round-trip through schema 8 and
     try {
         const campaign = runCampaign({ years: 25, onInitialized: initializeAuditRealm });
         assert.equal(campaign.ok, true, "the fixture campaign must remain healthy");
+        const markedFrontierEntity = state.entities.find(entity => !entity.dead && typeof entity.isBuilding === "function" && entity.isBuilding());
+        assert.ok(markedFrontierEntity, "the fixture realm must have a completed building to mark");
+        Object.assign(markedFrontierEntity, {
+            materialized: true, materializedRole: "house",
+            materializedChunk: "12,7", materializedPolity: "frontier-12-7",
+        });
         state.timeOfDay = 19.25;
         // A real far-frontier camera: about 833,000 tiles west and 833,000
         // tiles south at zoom 1. Its pixel offset must survive every schema
@@ -120,6 +126,10 @@ test("a mature realm survives an exact save/load round-trip through schema 8 and
                 saved.entities.map(entity => [entity.id, entity.x, entity.y]));
             assert.deepEqual(restored.camera, saved.camera, "the far camera must survive schema " + schema);
             assert.equal(restored.zoom, saved.zoom, "the saved zoom must survive schema " + schema);
+            const restoredFrontierEntity = restored.entities.find(entity => entity.id === markedFrontierEntity.id);
+            assert.equal(restoredFrontierEntity?.materialized, true, "a materialised frontier entity keeps its marker through schema " + schema);
+            assert.equal(restoredFrontierEntity?.materializedChunk, "12,7");
+            assert.equal(restoredFrontierEntity?.materializedPolity, "frontier-12-7");
         }
 
         // A saved home/anchor can legitimately differ from the house chosen by

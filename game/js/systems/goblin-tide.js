@@ -809,7 +809,7 @@ function addScar(model, x, y, kind, label, intensity = 0.5, tribeId = null) {
 
 const SETTLEMENT_TYPES = new Set([TYPE.HOUSE, TYPE.FARM, TYPE.MILL, TYPE.BARRACKS, TYPE.WAREHOUSE, TYPE.TAVERN]);
 
-function nearestSettlement(x, y, limit = Infinity) {
+function nearestSettlement(x, y, limit = Infinity, { ignoreMaterialized = false } = {}) {
     let best = null;
     let bestDistance = Infinity;
     const entities = state.entities || [];
@@ -823,6 +823,7 @@ function nearestSettlement(x, y, limit = Infinity) {
     for (let index = 0; index < count; index++) {
         const entity = entities[index];
         if (!entity || entity.dead || entity.construction) continue;
+        if (ignoreMaterialized && entity.materialized) continue;
         if (!SETTLEMENT_TYPES.has(entity.type)) continue;
         const distance = Math.hypot((Number(entity.x) || 0) - x, (Number(entity.y) || 0) - y);
         if (distance < bestDistance) {
@@ -1950,7 +1951,10 @@ export function livingWorldAudioScene() {
     const camera = state.camera || { x: 0, y: 0 };
     const centerX = canvas && zoom > 0 ? (camera.x + canvas.width / 2) / (CELL * zoom) : 0;
     const centerY = canvas && zoom > 0 ? (camera.y + canvas.height / 2) / (CELL * zoom) : 0;
-    const nearest = nearestSettlement(centerX, centerY, 1200);
+    // The hearth layer belongs to the player's own realm. Independent frontier
+    // courts and hamlets are real places, but passing one in open country must
+    // not make the player's settled-realm layer sound as if it were home.
+    const nearest = nearestSettlement(centerX, centerY, 1200, { ignoreMaterialized: true });
     const distance = nearest ? nearest.distance : null;
     const intensity = distance === null ? 0 : round2(clamp(1 - distance / 26, 0, 1));
     return {

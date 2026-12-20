@@ -8,7 +8,7 @@ import {
     updateLogistics, updateLogisticsMovement, serializeCity, restoreCity, validateCitySnapshot,
     evacuateBuildingInventory, setWarehouseProfile, getWarehouseProfile, depositGood, withdrawGood, getWarehouseSpace,
     addLocalOutput, consumeFromWarehouse, getLocalWarehouseStock, getGoodsAudit, getPhysicalStock, getAvailableOutput,
-    getPhysicalStockMap, openGoodsBookForNewRealm,
+    getPhysicalStockMap, openGoodsBookForNewRealm, warmLogisticsRoutes, clearRouteCache, routeCacheStats,
     normalizeLegacyWarehouseCapacity, recordResourceMovement, MAX_LOGISTICS_JOBS, MAX_CARRIERS, JOB_PRIORITIES
 } from "../../js/systems/logistics.js";
 import { payForCard } from "../../js/systems/resources.js";
@@ -1170,6 +1170,25 @@ test("52 a crown requisition books every real food good and keeps the audit bala
     assert.equal(requisitionGranary().requisitioned, 0, "a second call cannot reuse the same stock or keys");
     assert.equal(getGoodsAudit().balanced, true);
     assertPhysicalBooks();
+});
+
+test("load-time route warm-up skips materialised frontier buildings", () => {
+    setup();
+    place(TYPE.WAREHOUSE, 30, 30);
+    place(TYPE.HOUSE, 33, 30);
+    for (let index = 0; index < 600; index++) {
+        const x = 60 + (index % 80), y = 60 + Math.floor(index / 80);
+        state.entities.push({
+            id: "fr-far-" + index, type: index % 2 === 0 ? TYPE.HOUSE : TYPE.WORKSHOP,
+            x, y, hp: 100, construction: null, materialized: true,
+            isBuilding: () => true, isKing: false,
+        });
+    }
+    clearRouteCache();
+    const warmed = warmLogisticsRoutes();
+    assert.ok(warmed >= 1, "the player's own house still warms its reachable store route");
+    const stats = routeCacheStats();
+    assert.ok(stats.routes < 10, "hundreds of materialised frontier buildings must not flood the route cache: " + JSON.stringify(stats));
 });
 
 test("warehouse running totals follow direct writes and a save round-trip", () => {

@@ -496,6 +496,15 @@ test("the realm layer follows a real settled building and fades in open country"
     const far = livingWorldAudioScene();
     assert.equal(far.realm.intensity, 0, "open country must fade the realm layer out completely");
     assert.ok(far.realm.nearestDistance > 26);
+
+    state.entities = [{
+        id: "frontier-hamlet", type: TYPE.HOUSE, x: 44, y: 44, hp: 100,
+        materialized: true, isBuilding: () => true, isKing: false,
+    }];
+    const frontierNear = livingWorldAudioScene();
+    assert.equal(frontierNear.realm.intensity, 0, "an independent materialised frontier hamlet must not own the player's realm layer");
+    assert.equal(frontierNear.realm.settled, false);
+    assert.equal(frontierNear.realm.nearestDistance, null);
 });
 
 test("the migration deck draws every band, tribe and action from the saved model", () => {

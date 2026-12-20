@@ -213,6 +213,14 @@ export function validateSaveSnapshot(snapshot) {
         if (dto.roomFurniture !== undefined && dto.roomFurniture !== null && (typeof dto.roomFurniture !== "object" || Array.isArray(dto.roomFurniture) || Object.keys(dto.roomFurniture).length > 64)) {
             fail("Save data contains invalid room furniture at position " + index + ".", { code: "INVALID_FURNITURE", field: "entities[" + index + "].roomFurniture", valueType: typeOf(dto.roomFurniture), phase: "entities" });
         }
+        if (dto.materialized !== undefined && dto.materialized !== null && typeof dto.materialized !== "boolean") {
+            fail("Save data contains an invalid materialised marker at position " + index + ".", { code: "INVALID_ENTITY", field: "entities[" + index + "].materialized", valueType: typeOf(dto.materialized), phase: "entities" });
+        }
+        for (const field of ["materializedRole", "materializedChunk", "materializedPolity"]) {
+            if (dto[field] !== undefined && dto[field] !== null && (typeof dto[field] !== "string" || dto[field].length > 64)) {
+                fail("Save data contains an invalid materialised field at position " + index + ".", { code: "INVALID_ENTITY", field: "entities[" + index + "]." + field, valueType: typeOf(dto[field]), phase: "entities" });
+            }
+        }
     }
     if (mobile > 420) {
         fail("Save data exceeds the supported mobile population limit.", { code: "MOBILE_LIMIT", field: "entities", phase: "entities" });

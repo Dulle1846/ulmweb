@@ -150,6 +150,12 @@ function serializeEntity(entity, indexByEntity) {
         age: entity.age,
         rotation: entity.rotation || 0,
         footprintScale: entity.footprintScale || 1,
+        ...(entity.materialized ? {
+            materialized: true,
+            materializedRole: String(entity.materializedRole || "").slice(0, 24),
+            materializedChunk: String(entity.materializedChunk || "").slice(0, 24),
+            materializedPolity: String(entity.materializedPolity || "").slice(0, 24),
+        } : {}),
         interior: entity.interior ? { ...entity.interior } : null,
         roomFurniture: entity.roomFurniture && typeof entity.roomFurniture === "object"
             ? JSON.parse(JSON.stringify(entity.roomFurniture)) : null,
@@ -406,6 +412,10 @@ export function restoreSaveSnapshot(snapshot) {
             facing: dto.facing,
             rotation: Number.isFinite(dto.rotation) ? dto.rotation : 0,
             footprintScale: Number.isFinite(dto.footprintScale) ? dto.footprintScale : 1,
+            materialized: dto.materialized === true,
+            materializedRole: dto.materialized === true ? String(dto.materializedRole || "").slice(0, 24) : null,
+            materializedChunk: dto.materialized === true ? String(dto.materializedChunk || "").slice(0, 24) : null,
+            materializedPolity: dto.materialized === true ? String(dto.materializedPolity || "").slice(0, 24) : null,
             interior: dto.interior && typeof dto.interior === "object" ? { ...dto.interior } : null,
             roomFurniture: dto.roomFurniture && typeof dto.roomFurniture === "object" && !Array.isArray(dto.roomFurniture)
                 ? normalizeRoomFurniture(dto.roomFurniture) : null,

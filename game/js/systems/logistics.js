@@ -507,15 +507,18 @@ export function routeCacheStats() {
 export function warmLogisticsRoutes() {
     const warehouses = getWarehouses();
     if (!warehouses.length) return 0;
+    // Materialised frontier buildings belong to their own settlements. A long
+    // journey can leave hundreds of them on the map, so they must not turn the
+    // load-time reachability warm-up into hundreds of bounded A* searches.
     const origins = state.entities.filter(entity =>
-        !entity.dead && entity.isBuilding() && RECIPES[entity.type]
+        !entity.dead && !entity.materialized && entity.isBuilding() && RECIPES[entity.type]
     );
     // Households also ask for reachable stores during the settlement pass
     // (winter heating and hazard water). Warm their water-store reachability
     // behind the loading gate too, so the first settlement tick does not pay
     // every household's A* route at once on a low-end frame.
     const homeOrigins = state.entities.filter(entity =>
-        !entity.dead && isHousingType(entity.type)
+        !entity.dead && !entity.materialized && isHousingType(entity.type)
     );
     const waterWarehouses = warehouses.filter(warehouse =>
         Array.isArray(warehouse.warehouse?.filters) && warehouse.warehouse.filters.includes("water")
