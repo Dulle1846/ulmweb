@@ -696,6 +696,22 @@ test("a documentation shared-tree claim that is missing from the runtime-equival
         assert.notEqual(result.status, 0, "a shared claim without artifact tree hashes must fail");
         assert.match(result.stderr, /runtime-equivalence artifact gitRuntimeTreeHashes\.sharedCommits is missing shared commit|shared commit .* runtime tree|sourceFixCommit/);
         assert.ok(summary.runtimeEquivalence);
+        const cleanDocs = copyClaimDocs(root);
+        const claimText = readFileSync(resolve(cleanDocs, "CHANGELOG.md"), "utf8");
+        const blockMatch = /<!--\s*evidence-claims:3\.129\.0\s*\n([\s\S]*?)-->/.exec(claimText);
+        assert.ok(blockMatch);
+        const block = JSON.parse(blockMatch[1]);
+        for (const name of ["CHANGELOG.md", "CAMPAIGN_VERIFICATION.md", "CHUNK_STREAMING.md"]) {
+            const file = resolve(cleanDocs, name);
+            const original = readFileSync(CLAIM_DOC_SOURCES.find(([sourceName]) => sourceName === name)[1], "utf8");
+            const swapped = original.replace(`source-fix commit is \`${block.sourceFixCommit}\``, `source-fix commit is \`${block.runtimeCommit}\``);
+            assert.notEqual(swapped, original, "the prose role sentence must exist");
+            writeFileSync(file, swapped);
+        }
+        const proseClaims = ["CHANGELOG.md", "CAMPAIGN_VERIFICATION.md", "CHUNK_STREAMING.md"].map(name => resolve(cleanDocs, name)).join(",");
+        const proseResult = run(root, DOCS, { EVIDENCE_CLAIM_DOCS: proseClaims });
+        assert.notEqual(proseResult.status, 0, "misattributed prose roles must fail even with a valid metadata block");
+        assert.match(proseResult.stderr, /prose attributes sourceFixCommit to [0-9a-f]{40} instead of [0-9a-f]{40}/);
     } finally {
         rmSync(root, { recursive: true, force: true });
     }

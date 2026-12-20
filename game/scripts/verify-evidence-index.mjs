@@ -2622,16 +2622,49 @@ function validateDocumentationClaims(summary) {
         if (!section.includes("evidence-claims:3.129.0")) {
             fail(`${label} ${basename(docs[index])} evidence-claims block must sit in the current 3.129.0 verification section`);
         }
-        for (const key of ["sourceFixCommit", "runtimeCommit", "measuredAppCommit", "evidenceCommit"]) {
-            if (roleShas[key] && !section.toLowerCase().includes(roleShas[key])) {
-                fail(`${label} ${basename(docs[index])} current section does not name ${key} ${roleShas[key]}`);
+        const prose = section.replace(/<!--\s*evidence-claims:3\.129\.0\s*\n[\s\S]*?-->/g, "");
+        const roleProsePatterns = {
+            sourceFixCommit: /source-fix commit is\s+`?([0-9a-f]{40})`?/i,
+            runtimeCommit: /runtime commit is\s+`?([0-9a-f]{40})`?/i,
+            measuredAppCommit: /measured app commit for this rerun is\s+`?([0-9a-f]{40})`?/i,
+            evidenceCommit: /the evidence commit\s+`?([0-9a-f]{40})`?/i,
+        };
+        for (const [key, pattern] of Object.entries(roleProsePatterns)) {
+            const sha = roleShas[key];
+            if (!sha) continue;
+            const matches = [...prose.matchAll(new RegExp(pattern.source, "gi"))];
+            if (!matches.length) {
+                fail(`${label} ${basename(docs[index])} prose must name ${key} ${sha}`);
+                continue;
+            }
+            for (const match of matches) {
+                if (String(match[1] || "").toLowerCase() !== sha) {
+                    fail(`${label} ${basename(docs[index])} prose attributes ${key} to ${match[1]} instead of ${sha}`);
+                }
             }
         }
-        for (const match of section.matchAll(/\b[0-9a-f]{40}\b/g)) {
+        const sharedSentence = (prose.match(/shared runtime claim covers exactly[^.]*\./i) || [""])[0];
+        if (!sharedSentence) {
+            fail(`${label} ${basename(docs[index])} prose must state the shared runtime claim`);
+        } else {
+            const lowerShared = sharedSentence.toLowerCase();
+            for (const sha of shared) {
+                if (!lowerShared.includes(sha) && !lowerShared.includes(sha.slice(0, 8))) {
+                    fail(`${label} ${basename(docs[index])} shared runtime claim prose is missing shared commit ${sha}`);
+                }
+            }
+            for (const tokenMatch of sharedSentence.matchAll(/`([0-9a-f]{7,40})`/gi)) {
+                const token = tokenMatch[1].toLowerCase();
+                if (!shared.some(sha => sha.startsWith(token))) {
+                    fail(`${label} ${basename(docs[index])} shared runtime claim prose names commit ${token} outside the validated shared list`);
+                }
+            }
+        }
+        for (const match of prose.matchAll(/\b[0-9a-f]{40}\b/g)) {
             const token = match[0];
             const type = git(["cat-file", "-t", token]);
             if (type.ok && type.out === "commit" && !allowedProseCommits.has(token)) {
-                fail(`${label} ${basename(docs[index])} current section names commit ${token} outside the validated roles and shared list`);
+                fail(`${label} ${basename(docs[index])} prose names commit ${token} outside the validated roles and shared list`);
             }
         }
     }
