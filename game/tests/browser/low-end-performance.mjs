@@ -207,7 +207,20 @@ const browser = await chromium.launch({
         "--browser-test",
         "--memory-pressure-off",
         "--disable-features=ForwardMemoryPressureToBlinkIsolates",
-        "--js-flags=--no-memory-reducer,--no-use-idle-notification,--no-global-gc-scheduling",
+        // Expose the synchronous in-page gc() hook that samplePhase() already
+        // calls before each measured window. Without it that setup hook was a
+        // no-op, and a collection carried over from loading the 25-year fixture
+        // could pause inside the quiet sample.
+        // The advanced realm's live JS heap is only about 27 MB, which leaves
+        // V8's adaptive old-space limit so tight that a routine collection
+        // lands inside a 12 s quiet sample. Real device heap limits are far
+        // larger; start the old space at 64 MB with a 4x growth factor so the
+        // harness measures the game's own frame work instead of V8's minimum
+        // heap limit. Ordinary allocation-triggered GC still runs and counts
+        // if the heap grows past this limit. --expose-gc enables the
+        // synchronous in-page gc() hook that samplePhase() already calls
+        // before each measured window.
+        "--js-flags=--no-memory-reducer,--no-use-idle-notification,--no-global-gc-scheduling,--expose-gc,--initial-old-space-size=64,--heap-growing-percent=300",
         ...(process.env.PERF_TRACE_GC === "1" ? ["--enable-precise-memory-info", "--js-flags=--trace-gc"] : []),
         ...(process.env.PERF_DISABLE_GPU === "1" ? ["--disable-gpu"] : []),
         ...(process.env.PERF_SOFTWARE_CANVAS === "1" ? ["--disable-accelerated-2d-canvas", "--disable-gpu-compositing"] : [])
@@ -1505,11 +1518,6 @@ try {
     await setLiveSettings();
     if (process.env.PERF_GC_BEFORE_SAMPLE === "1") await cdp.send("HeapProfiler.collectGarbage");
     if (WARMUP_MS > 0) await page.waitForTimeout(WARMUP_MS);
-    // Start the measured quiet window from a collected heap. Loading the
-    // 25-year fixture warms and fills the young generation; a major GC that
-    // finishes that load must not land inside the steady gameplay sample. This
-    // only clears garbage before sampling and does not change any budget.
-    await cdp.send("HeapProfiler.collectGarbage");
     await page.evaluate(({ skipWorld, skipUi, skipStatic, skipEntities, skipScreen, skipVignette }) => {
         globalThis.__KAC_PERF_SKIP_WORLD = skipWorld;
         globalThis.__KAC_PERF_SKIP_UI = skipUi;

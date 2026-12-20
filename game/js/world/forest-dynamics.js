@@ -148,17 +148,28 @@ function systemFor(formationId, uses, canopy, ageClass, speciesDiversity) {
     return 'high-forest';
 }
 
+// Species groups checked on every stand build. Keeping them as module-level
+// sets avoids allocating a fresh literal array inside the per-species loops,
+// which run for every habitat cache rebuild on the low-end fauna pass.
+const EMPTY_LIST = Object.freeze([]);
+const EMPTY_USES = new Set();
+const SEROTINY_IDS = new Set(['pine', 'aleppo-pine', 'eucalyptus', 'acacia', 'birch', 'poplar', 'willow', 'bamboo']);
+const ARBUSCULAR_IDS = new Set(['maple', 'ash', 'linden', 'elm', 'hornbeam', 'hazel', 'cacao', 'fig']);
+
 export function forestDynamicsFor(context = {}) {
-    const source = Array.isArray(context.species) ? context.species : [];
-    const entries = source.map(entry => {
+    const source = Array.isArray(context.species) ? context.species : EMPTY_LIST;
+    const entries = [];
+    for (const entry of source) {
         const id = String(entry?.id || '');
-        return {
+        const weight = Math.max(0, number(entry?.weight, 0));
+        if (!id || weight <= 0) continue;
+        entries.push({
             id,
             label: String(entry?.label || id),
-            weight: Math.max(0, number(entry?.weight, 0)),
+            weight,
             traits: speciesDynamicsTraits(id),
-        };
-    }).filter(entry => entry.id && entry.weight > 0);
+        });
+    }
     const total = entries.reduce((sum, entry) => sum + entry.weight, 0) || 1;
     for (const entry of entries) entry.share = entry.weight / total;
     const speciesCount = entries.length;
@@ -217,9 +228,9 @@ export function forestDynamicsFor(context = {}) {
     const succession = context.succession || null;
     const regionalType = context.regionalType || null;
     const tropical = context.tropical || null;
-    const silviculture = Array.isArray(context.silviculture) ? context.silviculture : [];
+    const silviculture = Array.isArray(context.silviculture) ? context.silviculture : EMPTY_LIST;
     const formationId = String(context.formationId || '');
-    const uses = new Set(silviculture);
+    const uses = silviculture.length ? new Set(silviculture) : EMPTY_USES;
     const ageStructure = context.ageStructure || null;
     const compaction = clamp01(context.compaction);
     const browsingPressure = clamp01(context.browsingPressure);
@@ -314,8 +325,7 @@ export function forestDynamicsFor(context = {}) {
         + (1 - purity) * 0.12 + (edge ? 0.05 : 0) + (ageClass === 'ancient' ? 0.06 : 0)
         - (pureSpecies ? 0.18 : 0));
     const serotiny = effective.reduce((sum, entry) => sum
-        + (['pine', 'aleppo-pine', 'eucalyptus', 'acacia', 'birch', 'poplar', 'willow', 'bamboo'].includes(entry.id)
-            ? entry.share : 0), 0);
+        + (SEROTINY_IDS.has(entry.id) ? entry.share : 0), 0);
     const seedBank = clamp01(0.18 + pioneerShare * 0.35 + serotiny * 0.20 + litter * 0.12
         + (disturbance === 'burned' ? 0.18 + fireTolerance * 0.04 : disturbance ? 0.08 : 0)
         + (1 - canopy) * 0.08);
@@ -324,8 +334,7 @@ export function forestDynamicsFor(context = {}) {
     const buriedSeedYears = Math.round(2 + seedBank * 10 + serotiny * 6);
     const mycorrhiza = clamp01(mycorrhizaAffinity * 0.55 + humus * 0.20 + moss * 0.05
         + (ageClass === 'ancient' ? 0.12 : 0) + geneticDiversity * 0.08 - (disturbance ? 0.08 : 0));
-    const arbuscular = effective.some(entry =>
-        ['maple', 'ash', 'linden', 'elm', 'hornbeam', 'hazel', 'cacao', 'fig'].includes(entry.id));
+    const arbuscular = effective.some(entry => ARBUSCULAR_IDS.has(entry.id));
     const mycorrhizaType = coniferShare > 0.55 ? 'Ectomycorrhizal'
         : arbuscular && coniferShare < 0.18 ? 'Arbuscular' : 'Mixed network';
     const networkReachM = Math.round(5 + mycorrhiza * 18 + ageCohorts.ancient * 9);
