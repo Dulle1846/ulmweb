@@ -25,7 +25,8 @@ import { chromium } from "playwright";
 import { browserLaunchOptions, checkBrowser, printBrowserHelp } from "./browser-preflight.mjs";
 
 const ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
-const EXTERNAL_BASE = process.env.FRONTIER_BASE_URL ? new URL(process.env.FRONTIER_BASE_URL).origin : "";
+const EXTERNAL_SITE = process.env.FRONTIER_BASE_URL ? String(process.env.FRONTIER_BASE_URL).replace(/\/+$/, "") : "";
+const EXTERNAL_BASE = EXTERNAL_SITE ? new URL(EXTERNAL_SITE).origin : "";
 const SEED = Number(process.env.FRONTIER_SEED || 20261122);
 const OUT = resolve(ROOT, "..", "artifacts", process.env.FRONTIER_OUT || "frontier-player");
 const VIEWPORT_REQUEST = /^(\d{3,4})x(\d{3,4})$/.exec((process.env.FRONTIER_VIEWPORT || "600x900").trim());
@@ -79,14 +80,15 @@ if (!probe.ok) {
     process.exit(1);
 }
 
-const server = EXTERNAL_BASE ? null : serveGame();
+const server = EXTERNAL_SITE ? null : serveGame();
 if (server) await new Promise(done => server.listen(0, "127.0.0.1", done));
-const baseUrl = EXTERNAL_BASE || "http://127.0.0.1:" + server.address().port;
+const baseUrl = EXTERNAL_SITE || "http://127.0.0.1:" + server.address().port;
+const hostOrigin = EXTERNAL_BASE || baseUrl;
 let COMMIT = process.env.FRONTIER_COMMIT || "";
 let LIVE_VERSION = process.env.FRONTIER_VERSION || "";
 if (!COMMIT || !LIVE_VERSION) {
     try {
-        const version = await fetch(new URL("/version.json", baseUrl)).then(response => response.json());
+        const version = await fetch(baseUrl + "/version.json").then(response => response.json());
         COMMIT = COMMIT || String(version.commit || "");
         LIVE_VERSION = LIVE_VERSION || String(version.version || "");
     } catch { /* local source server has no version.json */ }
@@ -780,7 +782,7 @@ try {
     const summary = {
         schemaVersion: 1,
         capturedAt: new Date().toISOString(),
-        host: baseUrl,
+        host: hostOrigin,
         commit: COMMIT,
         version: LIVE_VERSION || null,
         viewport: VIEWPORT,
@@ -791,6 +793,7 @@ try {
         budget: { p95Ms: P95_BUDGET, longTasks: LONG_TASK_BUDGET },
         seed: SEED,
         actions,
+        importLoad,
         evidence: {
             courtId,
             courtKey,
@@ -804,8 +807,7 @@ try {
             routes: state.routes.length,
             materializedChunks: state.mat.length,
             year: state.year,
-            playback,
-            importLoad
+            playback
         },
         pageErrors: errors,
         consoleErrors
@@ -814,7 +816,7 @@ try {
     console.log("PASS frontier-player-proof", JSON.stringify({ out: OUT, actions: actions.map(action => ({ name: action.name, p95Ms: action.p95Ms, longTasks: action.longTasks })), errors: errors.length, consoleErrors: consoleErrors.length }));
 } catch (error) {
     console.error("FAIL", error.stack || error.message, "errors", JSON.stringify({ errors, consoleErrors }));
-    await writeFile(resolve(OUT, "frontier-player-proof-failure.json"), JSON.stringify({ host: baseUrl, commit: COMMIT, error: String(error.stack || error.message), actions, errors, consoleErrors }, null, 2) + "\n").catch(() => {});
+    await writeFile(resolve(OUT, "frontier-player-proof-failure.json"), JSON.stringify({ host: hostOrigin, commit: COMMIT, error: String(error.stack || error.message), actions, errors, consoleErrors }, null, 2) + "\n").catch(() => {});
     process.exitCode = 1;
 } finally {
     await browser.close().catch(() => {});
