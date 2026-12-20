@@ -1,29 +1,29 @@
 {
   "proof": "chunk-persistence-lifecycle",
-  "generatedAt": "2026-12-20T02:40:57.891Z",
-  "appCommit": "638a407f57fcc4f292b86d9266fbe2e70cb1f890",
+  "generatedAt": "2026-12-20T05:44:45.470Z",
+  "appCommit": "e8c95ae10c35c80cd8521fa748b9d0de67ee3d2b",
   "version": "3.129.0",
   "live": true,
   "commitSource": "/version.json",
-  "expectedCommit": "638a407f57fcc4f292b86d9266fbe2e70cb1f890",
+  "expectedCommit": "e8c95ae10c35c80cd8521fa748b9d0de67ee3d2b",
   "expectedVersion": "3.129.0",
   "served": {
     "version": "3.129.0",
-    "commit": "638a407f57fcc4f292b86d9266fbe2e70cb1f890",
+    "commit": "e8c95ae10c35c80cd8521fa748b9d0de67ee3d2b",
     "branch": "ulmweb-branch",
-    "builtAt": "2026-12-20T02:07:38.696Z",
+    "builtAt": "2026-12-20T05:03:46.523Z",
     "source": "github-actions",
-    "releaseCommit": "638a407f57fcc4f292b86d9266fbe2e70cb1f890",
+    "releaseCommit": "e8c95ae10c35c80cd8521fa748b9d0de67ee3d2b",
     "releaseManifest": "/release-manifest.json",
     "releaseManifestVersion": "3.129.0"
   },
   "servedAfter": {
     "version": "3.129.0",
-    "commit": "638a407f57fcc4f292b86d9266fbe2e70cb1f890",
+    "commit": "e8c95ae10c35c80cd8521fa748b9d0de67ee3d2b",
     "branch": "ulmweb-branch",
-    "builtAt": "2026-12-20T02:07:38.696Z",
+    "builtAt": "2026-12-20T05:03:46.523Z",
     "source": "github-actions",
-    "releaseCommit": "638a407f57fcc4f292b86d9266fbe2e70cb1f890",
+    "releaseCommit": "e8c95ae10c35c80cd8521fa748b9d0de67ee3d2b",
     "releaseManifest": "/release-manifest.json",
     "releaseManifestVersion": "3.129.0"
   },
@@ -50,7 +50,7 @@
   "world": {
     "worldId": "w1-204-t4-g2-176x176-4947d01a",
     "initialChunks": 36,
-    "initialIndexHash": "d8013b2b893fdacf",
+    "initialIndexHash": "998e8dbdeb9b5fa1",
     "limits": {
       "maxChunks": 12288,
       "maxExploredChunks": 8192
@@ -194,8 +194,8 @@
         "stage": 3,
         "reason": "COMPLETED",
         "percent": 0,
-        "tick": 131,
-        "waitedMs": 6124
+        "tick": 138,
+        "waitedMs": 7885
       },
       "demolished": {
         "toast": "DEMOLISHED · MATERIALS RECOVERED"
@@ -227,8 +227,8 @@
         "stage": 3,
         "reason": "COMPLETED",
         "percent": 0,
-        "tick": 163,
-        "waitedMs": 7765
+        "tick": 171,
+        "waitedMs": 7968
       },
       "seatsAfter": [
         {
@@ -280,22 +280,22 @@
         "stage": 3,
         "reason": "COMPLETED",
         "percent": 0,
-        "tick": 257,
-        "waitedMs": 29871
+        "tick": 280,
+        "waitedMs": 38184
       },
       "field": {
         "tileKey": "89:85",
         "stage": "fallow",
         "growth": 0,
-        "fertility": 16.08,
+        "fertility": 16.159999999999997,
         "maxFertility": 45,
         "harvests": 0
       }
     },
     "biome": {
       "goldFarm": {
-        "rounds": 6,
-        "gold": 391.8,
+        "rounds": 5,
+        "gold": 384.1,
         "target": 380,
         "opened": true
       },
@@ -307,11 +307,11 @@
             "y": 114
           },
           "center": {
-            "x": 50.499469521602606,
+            "x": 50.499480445762224,
             "y": 114.49999968210857
           },
-          "zoom": 0.951541850017397,
-          "tick": 270
+          "zoom": 0.9524923424355468,
+          "tick": 292
         },
         "spot": {
           "x": 50,
@@ -342,11 +342,11 @@
               "y": 47
             },
             "center": {
-              "x": 136.5468914472899,
-              "y": 47.50000175274112
+              "x": 136.5468975505439,
+              "y": 47.49999911696823
             },
-            "zoom": 0.9488427090938162,
-            "tick": 287
+            "zoom": 0.9491931666615634,
+            "tick": 310
           },
           "spot": {
             "x": 138,
@@ -394,11 +394,11 @@
               "y": 48
             },
             "center": {
-              "x": 140.6441243453934,
-              "y": 48.533415979540344
+              "x": 140.67205514403113,
+              "y": 48.54288088085882
             },
-            "zoom": 0.9476224231279599,
-            "tick": 309
+            "zoom": 0.9473205759946283,
+            "tick": 336
           },
           "spot": {
             "x": 140,
@@ -428,11 +428,11 @@
               "y": 42
             },
             "center": {
-              "x": 137.66299044473163,
-              "y": 42.53127307130498
+              "x": 137.63628453381196,
+              "y": 42.520933457317845
             },
-            "zoom": 0.9481292828723875,
-            "tick": 325
+            "zoom": 0.9478917845147596,
+            "tick": 353
           },
           "spot": {
             "x": 138,
@@ -506,14 +506,14 @@
           }
         ],
         "lastDiscoveryTick": 400,
-        "waitedMs": 31407
+        "waitedMs": 19080
       },
       "pausedTickBeforeBiome": 401,
       "surveyClicks": 2,
       "afterSurvey": {
         "tick": 401,
         "isPaused": true,
-        "gold": 342.7,
+        "gold": 326.7,
         "region": {
           "id": "biome-10",
           "x": 117,
@@ -615,7 +615,7 @@
       "afterHunts": {
         "tick": 401,
         "isPaused": true,
-        "gold": 77.7,
+        "gold": 61.7,
         "region": {
           "id": "biome-10",
           "x": 117,
@@ -716,8 +716,8 @@
       "reintroduced": {
         "clicked": true,
         "toast": "BIOME ATLAS UPDATED",
-        "goldBefore": 77.7,
-        "goldAfter": 57.7,
+        "goldBefore": 61.7,
+        "goldAfter": 41.7,
         "popBefore": 0,
         "popAfter": 3,
         "sources": [
@@ -738,7 +738,7 @@
       "afterBiome": {
         "tick": 401,
         "isPaused": true,
-        "gold": 57.7,
+        "gold": 41.7,
         "region": {
           "id": "biome-10",
           "x": 117,
@@ -914,7 +914,7 @@
           "tileKey": "96:92",
           "stage": "sown",
           "growth": 1.1,
-          "fertility": 35.4,
+          "fertility": 35.2,
           "harvests": 1
         },
         "e5o-6": {
@@ -934,8 +934,8 @@
         "e5o-1n": {
           "tileKey": "89:85",
           "stage": "sown",
-          "growth": 0,
-          "fertility": 26.3,
+          "growth": 0.9,
+          "fertility": 24.6,
           "harvests": 0
         }
       },
@@ -967,21 +967,21 @@
     "frontier": {
       "beforePan": {
         "center": {
-          "x": 137.61610662108524,
-          "y": 42.53127307130498
+          "x": 137.58940346289205,
+          "y": 42.52093345731784
         },
         "frontierChunks": 0,
         "explored": 0
       },
       "afterPan": {
         "center": {
-          "x": 426.5049955099741,
-          "y": 42.53127307130498
+          "x": 426.4782923517809,
+          "y": 42.52093345731784
         },
         "frontierChunks": 9,
         "explored": 5351,
         "settled": true,
-        "settleMs": 529,
+        "settleMs": 524,
         "queue": 0,
         "inFlight": 0,
         "durable": 32
@@ -993,23 +993,23 @@
         "chunkKey": "13,1",
         "type": "dirt",
         "indexed": true,
-        "screenX": 511.4568387938234,
-        "screenY": 482.229800663925
+        "screenX": 511.6875540806127,
+        "screenY": 482.3191349287739
       }
     }
   },
   "autosave": {
     "unloadAfterPlaythrough": {
       "landed": true,
-      "waitedMs": 4787,
+      "waitedMs": 3943,
       "metaBefore": {
         "worldId": "w1-204-t4-g2-176x176-4947d01a",
         "envelopeVersion": 1,
-        "profileId": "4dede4b8-8635-42c3-ba03-b00db8860248",
-        "commitToken": "c380-2-mxv8eu9n",
-        "revision": 380,
-        "savedAt": 1797734007995,
-        "indexHash": "28ad59278d20d023",
+        "profileId": "f2867351-2db2-4b2d-8f70-d3255cd6ef38",
+        "commitToken": "c336-2-mxvey9lo",
+        "revision": 336,
+        "savedAt": 1797744992028,
+        "indexHash": "d30e74a195901d15",
         "chunkKeys": [
           "0,0",
           "1,0",
@@ -1052,16 +1052,16 @@
         "generatorVersion": 2,
         "terrainVersion": 4,
         "quarantined": [],
-        "updatedAt": 1797734007995
+        "updatedAt": 1797744992028
       },
       "metaAfter": {
         "worldId": "w1-204-t4-g2-176x176-4947d01a",
         "envelopeVersion": 1,
-        "profileId": "4dede4b8-8635-42c3-ba03-b00db8860248",
-        "commitToken": "c430-3-mxv8fhxl",
-        "revision": 430,
-        "savedAt": 1797734038665,
-        "indexHash": "f25a68396c9d0ecd",
+        "profileId": "f2867351-2db2-4b2d-8f70-d3255cd6ef38",
+        "commitToken": "c429-3-mxvezabo",
+        "revision": 429,
+        "savedAt": 1797745039620,
+        "indexHash": "1284513c1e1b5c18",
         "chunkKeys": [
           "0,0",
           "1,0",
@@ -1112,14 +1112,14 @@
         "generatorVersion": 2,
         "terrainVersion": 4,
         "quarantined": [],
-        "updatedAt": 1797734038665
+        "updatedAt": 1797745039620
       },
       "localBefore": {
-        "profileId": "4dede4b8-8635-42c3-ba03-b00db8860248",
-        "savedAt": "2026-12-20T02:33:27.937Z",
-        "tick": 380,
+        "profileId": "f2867351-2db2-4b2d-8f70-d3255cd6ef38",
+        "savedAt": "2026-12-20T05:36:31.927Z",
+        "tick": 336,
         "worldId": "w1-204-t4-g2-176x176-4947d01a",
-        "indexHash": "28ad59278d20d023",
+        "indexHash": "d30e74a195901d15",
         "worldChunks": 36,
         "seats": [
           {
@@ -1236,11 +1236,11 @@
         ]
       },
       "localAfter": {
-        "profileId": "4dede4b8-8635-42c3-ba03-b00db8860248",
-        "savedAt": "2026-12-20T02:33:58.588Z",
-        "tick": 430,
+        "profileId": "f2867351-2db2-4b2d-8f70-d3255cd6ef38",
+        "savedAt": "2026-12-20T05:37:19.545Z",
+        "tick": 429,
         "worldId": "w1-204-t4-g2-176x176-4947d01a",
-        "indexHash": "f25a68396c9d0ecd",
+        "indexHash": "1284513c1e1b5c18",
         "worldChunks": 44,
         "seats": [
           {
@@ -1363,8 +1363,8 @@
         "peak": 8,
         "bakes": 9,
         "evictions": 3,
-        "lastBakeMs": 6.8,
-        "averageBakeMs": 7.4,
+        "lastBakeMs": 6.5,
+        "averageBakeMs": 7.3,
         "lastDrawMs": 0
       },
       "frontierView": {
@@ -1395,14 +1395,14 @@
           "ok": true,
           "skipped": false,
           "worldId": "w1-204-t4-g2-176x176-4947d01a",
-          "revision": 430,
+          "revision": 429,
           "written": 36,
           "reused": 8,
           "total": 44,
           "duplicates": 0,
           "invalid": [],
           "removedWorlds": [],
-          "indexHash": "f25a68396c9d0ecd",
+          "indexHash": "1284513c1e1b5c18",
           "saves": 44
         },
         "snapshot": {
@@ -1412,14 +1412,14 @@
             "ok": true,
             "skipped": false,
             "worldId": "w1-204-t4-g2-176x176-4947d01a",
-            "revision": 430,
+            "revision": 429,
             "written": 36,
             "reused": 8,
             "total": 44,
             "duplicates": 0,
             "invalid": [],
             "removedWorlds": [],
-            "indexHash": "f25a68396c9d0ecd",
+            "indexHash": "1284513c1e1b5c18",
             "saves": 44
           },
           "dirtyChunks": 0
@@ -1428,15 +1428,15 @@
     },
     "unloadAfterReload": {
       "landed": true,
-      "waitedMs": 5530,
+      "waitedMs": 4900,
       "metaBefore": {
         "worldId": "w1-204-t4-g2-176x176-4947d01a",
         "envelopeVersion": 1,
-        "profileId": "4dede4b8-8635-42c3-ba03-b00db8860248",
-        "commitToken": "c439-4-mxv8fluj",
-        "revision": 439,
-        "savedAt": 1797734043739,
-        "indexHash": "d60187bf7a7eb543",
+        "profileId": "f2867351-2db2-4b2d-8f70-d3255cd6ef38",
+        "commitToken": "c436-4-mxvezd9f",
+        "revision": 436,
+        "savedAt": 1797745043427,
+        "indexHash": "d4c8678e11c162e2",
         "chunkKeys": [
           "0,0",
           "1,0",
@@ -1487,16 +1487,16 @@
         "generatorVersion": 2,
         "terrainVersion": 4,
         "quarantined": [],
-        "updatedAt": 1797734043739
+        "updatedAt": 1797745043427
       },
       "metaAfter": {
         "worldId": "w1-204-t4-g2-176x176-4947d01a",
         "envelopeVersion": 1,
-        "profileId": "4dede4b8-8635-42c3-ba03-b00db8860248",
-        "commitToken": "c662-1-mxv8hcrq",
-        "revision": 662,
-        "savedAt": 1797734125286,
-        "indexHash": "83586f4e244ece72",
+        "profileId": "f2867351-2db2-4b2d-8f70-d3255cd6ef38",
+        "commitToken": "c655-1-mxvf14vc",
+        "revision": 655,
+        "savedAt": 1797745125864,
+        "indexHash": "54bc79e9acc4cb4d",
         "chunkKeys": [
           "0,0",
           "1,0",
@@ -1561,14 +1561,14 @@
         "generatorVersion": 2,
         "terrainVersion": 4,
         "quarantined": [],
-        "updatedAt": 1797734125286
+        "updatedAt": 1797745125864
       },
       "localAfter": {
-        "profileId": "4dede4b8-8635-42c3-ba03-b00db8860248",
-        "savedAt": "2026-12-20T02:35:25.215Z",
-        "tick": 662,
+        "profileId": "f2867351-2db2-4b2d-8f70-d3255cd6ef38",
+        "savedAt": "2026-12-20T05:38:45.727Z",
+        "tick": 655,
         "worldId": "w1-204-t4-g2-176x176-4947d01a",
-        "indexHash": "83586f4e244ece72",
+        "indexHash": "54bc79e9acc4cb4d",
         "worldChunks": 58,
         "seats": [
           {
@@ -1721,9 +1721,9 @@
       "storeAudit": {
         "label": "before-flow-b-reload",
         "worldId": "w1-204-t4-g2-176x176-4947d01a",
-        "metaRevision": 662,
-        "savedAt": 1797734125286,
-        "indexHash": "83586f4e244ece72",
+        "metaRevision": 655,
+        "savedAt": 1797745125864,
+        "indexHash": "54bc79e9acc4cb4d",
         "count": 58,
         "chunkKeys": 58,
         "uniqueChunkKeys": 58,
@@ -1735,14 +1735,14 @@
         "duplicateChunkKeys": [],
         "foreignChunkKeys": 0,
         "quarantined": [],
-        "recordDigest": "94cf46feeda8d5a2",
+        "recordDigest": "e69f96326df0b7b8",
         "indexDigest": "d28933b834627421",
         "deltaDomainTotals": {
           "buildings": 32,
           "roads": 2,
           "fields": 4,
-          "vegetation": 4013,
-          "resources": 142,
+          "vegetation": 4012,
+          "resources": 138,
           "water": 1,
           "land": 6,
           "settlements": 2,
@@ -1761,13 +1761,13 @@
     "pagehide": {
       "landed": true,
       "localSaveLanded": true,
-      "reconciledMs": 13,
+      "reconciledMs": 19,
       "localBefore": {
-        "profileId": "4dede4b8-8635-42c3-ba03-b00db8860248",
-        "savedAt": "2026-12-20T02:36:14.057Z",
+        "profileId": "f2867351-2db2-4b2d-8f70-d3255cd6ef38",
+        "savedAt": "2026-12-20T05:39:37.610Z",
         "tick": 800,
         "worldId": "w1-204-t4-g2-176x176-4947d01a",
-        "indexHash": "676794ad6e3ac109",
+        "indexHash": "5928df0aeeb9b45e",
         "worldChunks": 58,
         "seats": [
           {
@@ -1886,11 +1886,11 @@
         ]
       },
       "localAfter": {
-        "profileId": "4dede4b8-8635-42c3-ba03-b00db8860248",
-        "savedAt": "2026-12-20T02:36:37.808Z",
-        "tick": 873,
+        "profileId": "f2867351-2db2-4b2d-8f70-d3255cd6ef38",
+        "savedAt": "2026-12-20T05:39:58.052Z",
+        "tick": 864,
         "worldId": "w1-204-t4-g2-176x176-4947d01a",
-        "indexHash": "cbd718c82a20e034",
+        "indexHash": "a2e56509de081435",
         "worldChunks": 58,
         "seats": [
           {
@@ -2011,11 +2011,11 @@
       "metaBefore": {
         "worldId": "w1-204-t4-g2-176x176-4947d01a",
         "envelopeVersion": 1,
-        "profileId": "4dede4b8-8635-42c3-ba03-b00db8860248",
-        "commitToken": "c800-2-mxv8iehr",
+        "profileId": "f2867351-2db2-4b2d-8f70-d3255cd6ef38",
+        "commitToken": "c800-2-mxvf28uq",
         "revision": 800,
-        "savedAt": 1797734174175,
-        "indexHash": "676794ad6e3ac109",
+        "savedAt": 1797745177682,
+        "indexHash": "5928df0aeeb9b45e",
         "chunkKeys": [
           "0,0",
           "1,0",
@@ -2080,16 +2080,16 @@
         "generatorVersion": 2,
         "terrainVersion": 4,
         "quarantined": [],
-        "updatedAt": 1797734174175
+        "updatedAt": 1797745177682
       },
       "metaAfter": {
         "worldId": "w1-204-t4-g2-176x176-4947d01a",
         "envelopeVersion": 1,
-        "profileId": "4dede4b8-8635-42c3-ba03-b00db8860248",
-        "commitToken": "c873-1-mxv8izk5",
-        "revision": 873,
-        "savedAt": 1797734201477,
-        "indexHash": "cbd718c82a20e034",
+        "profileId": "f2867351-2db2-4b2d-8f70-d3255cd6ef38",
+        "commitToken": "c864-1-mxvf2r82",
+        "revision": 864,
+        "savedAt": 1797745201490,
+        "indexHash": "a2e56509de081435",
         "chunkKeys": [
           "0,0",
           "1,0",
@@ -2154,7 +2154,7 @@
         "generatorVersion": 2,
         "terrainVersion": 4,
         "quarantined": [],
-        "updatedAt": 1797734201477
+        "updatedAt": 1797745201490
       },
       "road": {
         "x": 87,
@@ -2166,9 +2166,9 @@
       "storeAudit": {
         "label": "after-flow-c-reopen",
         "worldId": "w1-204-t4-g2-176x176-4947d01a",
-        "metaRevision": 873,
-        "savedAt": 1797734201477,
-        "indexHash": "cbd718c82a20e034",
+        "metaRevision": 864,
+        "savedAt": 1797745201490,
+        "indexHash": "a2e56509de081435",
         "count": 58,
         "chunkKeys": 58,
         "uniqueChunkKeys": 58,
@@ -2180,7 +2180,7 @@
         "duplicateChunkKeys": [],
         "foreignChunkKeys": 0,
         "quarantined": [],
-        "recordDigest": "0b15ea6985f9fc59",
+        "recordDigest": "762c9af454d174d5",
         "indexDigest": "d28933b834627421",
         "deltaDomainTotals": {
           "buildings": 32,
@@ -2208,23 +2208,23 @@
     "saveReload": {
       "ok": true,
       "saved": {
-        "indexHash": "d60187bf7a7eb543",
-        "revision": 439,
+        "indexHash": "d4c8678e11c162e2",
+        "revision": 436,
         "counts": {
           "chunks": 44,
           "withDeltas": 37,
           "discovered": 44,
           "deltas": 4504
         },
-        "waitedMs": 206,
+        "waitedMs": 96,
         "meta": {
           "worldId": "w1-204-t4-g2-176x176-4947d01a",
           "envelopeVersion": 1,
-          "profileId": "4dede4b8-8635-42c3-ba03-b00db8860248",
-          "commitToken": "c439-4-mxv8fluj",
-          "revision": 439,
-          "savedAt": 1797734043739,
-          "indexHash": "d60187bf7a7eb543",
+          "profileId": "f2867351-2db2-4b2d-8f70-d3255cd6ef38",
+          "commitToken": "c436-4-mxvezd9f",
+          "revision": 436,
+          "savedAt": 1797745043427,
+          "indexHash": "d4c8678e11c162e2",
           "chunkKeys": [
             "0,0",
             "1,0",
@@ -2275,29 +2275,29 @@
           "generatorVersion": 2,
           "terrainVersion": 4,
           "quarantined": [],
-          "updatedAt": 1797734043739
+          "updatedAt": 1797745043427
         },
         "persist": {
           "ok": true,
           "skipped": false,
           "worldId": "w1-204-t4-g2-176x176-4947d01a",
-          "revision": 439,
+          "revision": 436,
           "written": 10,
           "reused": 34,
           "total": 44,
           "duplicates": 0,
           "invalid": [],
           "removedWorlds": [],
-          "indexHash": "d60187bf7a7eb543",
+          "indexHash": "d4c8678e11c162e2",
           "saves": 44
         }
       },
       "storeBefore": {
         "label": "before-flow-a-save",
         "worldId": "w1-204-t4-g2-176x176-4947d01a",
-        "metaRevision": 430,
-        "savedAt": 1797734038665,
-        "indexHash": "f25a68396c9d0ecd",
+        "metaRevision": 429,
+        "savedAt": 1797745039620,
+        "indexHash": "1284513c1e1b5c18",
         "count": 44,
         "chunkKeys": 44,
         "uniqueChunkKeys": 44,
@@ -2309,7 +2309,7 @@
         "duplicateChunkKeys": [],
         "foreignChunkKeys": 0,
         "quarantined": [],
-        "recordDigest": "f83cceedee556472",
+        "recordDigest": "6507913b7e39a9de",
         "indexDigest": "5f7ea15f1bf0bad4",
         "deltaDomainTotals": {
           "buildings": 32,
@@ -2334,9 +2334,9 @@
       "storeAfterSave": {
         "label": "after-flow-a-save",
         "worldId": "w1-204-t4-g2-176x176-4947d01a",
-        "metaRevision": 439,
-        "savedAt": 1797734043739,
-        "indexHash": "d60187bf7a7eb543",
+        "metaRevision": 436,
+        "savedAt": 1797745043427,
+        "indexHash": "d4c8678e11c162e2",
         "count": 44,
         "chunkKeys": 44,
         "uniqueChunkKeys": 44,
@@ -2348,7 +2348,7 @@
         "duplicateChunkKeys": [],
         "foreignChunkKeys": 0,
         "quarantined": [],
-        "recordDigest": "1beb2ba3938937a5",
+        "recordDigest": "234ca86d84ab8281",
         "indexDigest": "5f7ea15f1bf0bad4",
         "deltaDomainTotals": {
           "buildings": 32,
@@ -2373,9 +2373,9 @@
       "storeAfterReload": {
         "label": "after-flow-a-reload",
         "worldId": "w1-204-t4-g2-176x176-4947d01a",
-        "metaRevision": 439,
-        "savedAt": 1797734043739,
-        "indexHash": "d60187bf7a7eb543",
+        "metaRevision": 436,
+        "savedAt": 1797745043427,
+        "indexHash": "d4c8678e11c162e2",
         "count": 44,
         "chunkKeys": 44,
         "uniqueChunkKeys": 44,
@@ -2387,7 +2387,7 @@
         "duplicateChunkKeys": [],
         "foreignChunkKeys": 0,
         "quarantined": [],
-        "recordDigest": "1beb2ba3938937a5",
+        "recordDigest": "234ca86d84ab8281",
         "indexDigest": "5f7ea15f1bf0bad4",
         "deltaDomainTotals": {
           "buildings": 32,
@@ -2424,7 +2424,7 @@
         "duplicates": 0,
         "matchedCommit": true
       },
-      "restoreWaitedMs": 79,
+      "restoreWaitedMs": 81,
       "deltaProof": {
         "chunks": [
           "3,1",
@@ -2486,8 +2486,8 @@
           85,
           "",
           "sown",
-          0,
-          26.3,
+          8.9,
+          24.6,
           0
         ],
         "biomePlaceRow": [
@@ -2532,13 +2532,16 @@
       },
       "fieldPersistence": {
         "ok": true,
+        "rawStoreRows": true,
+        "comparison": "literal persisted delta rows (rawRow/deltaRow), no rounding or normalization",
         "fieldChunkCount": 2,
         "fieldCount": 4,
-        "savedTick": 439,
-        "reloadedTick": 439,
+        "savedTick": 436,
+        "reloadedTick": 436,
         "tickDelta": 0,
         "checks": {
           "tickUnchanged": true,
+          "rawRowsLiteral": true,
           "storeRowsExact": true,
           "savedMatchesLive": true,
           "fieldIdsPreserved": true,
@@ -2551,16 +2554,18 @@
               "chunkKey": "2,2",
               "cx": 2,
               "cy": 2,
-              "checksum": "7965f5e28101c2ae",
-              "deltaHash": "3930dc018cf886ad",
+              "checksum": "78fca12e1d5fdff2",
+              "deltaHash": "b7b25d8962ba3b4d",
               "fields": [
                 {
                   "id": "e5o-1n",
+                  "tileX": 89,
+                  "tileY": 85,
                   "tileKey": "89:85",
                   "crop": "",
                   "stage": "sown",
-                  "growth": 0,
-                  "fertility": 26.3,
+                  "growth": 8.9,
+                  "fertility": 24.6,
                   "harvests": 0,
                   "deltaRow": [
                     "e5o-1n",
@@ -2568,8 +2573,18 @@
                     85,
                     "",
                     "sown",
-                    0,
-                    26.3,
+                    8.9,
+                    24.6,
+                    0
+                  ],
+                  "rawRow": [
+                    "e5o-1n",
+                    89,
+                    85,
+                    "",
+                    "sown",
+                    8.9,
+                    24.6,
                     0
                   ]
                 }
@@ -2579,16 +2594,18 @@
               "chunkKey": "3,2",
               "cx": 3,
               "cy": 2,
-              "checksum": "d0360e2ed338bb72",
-              "deltaHash": "35538fecabd7d488",
+              "checksum": "5fc71c3dcbaee111",
+              "deltaHash": "663d4eceb046077a",
               "fields": [
                 {
                   "id": "e5o-5",
+                  "tileX": 96,
+                  "tileY": 92,
                   "tileKey": "96:92",
                   "crop": "",
                   "stage": "sown",
-                  "growth": 20.5,
-                  "fertility": 35.4,
+                  "growth": 18.9,
+                  "fertility": 35.2,
                   "harvests": 1,
                   "deltaRow": [
                     "e5o-5",
@@ -2596,17 +2613,29 @@
                     92,
                     "",
                     "sown",
-                    20.5,
-                    35.4,
+                    18.9,
+                    35.2,
+                    1
+                  ],
+                  "rawRow": [
+                    "e5o-5",
+                    96,
+                    92,
+                    "",
+                    "sown",
+                    18.9,
+                    35.2,
                     1
                   ]
                 },
                 {
                   "id": "e5o-6",
+                  "tileX": 98,
+                  "tileY": 92,
                   "tileKey": "98:92",
                   "crop": "",
                   "stage": "sown",
-                  "growth": 22.6,
+                  "growth": 20.9,
                   "fertility": 43.8,
                   "harvests": 1,
                   "deltaRow": [
@@ -2615,17 +2644,29 @@
                     92,
                     "",
                     "sown",
-                    22.6,
+                    20.9,
+                    43.8,
+                    1
+                  ],
+                  "rawRow": [
+                    "e5o-6",
+                    98,
+                    92,
+                    "",
+                    "sown",
+                    20.9,
                     43.8,
                     1
                   ]
                 },
                 {
                   "id": "e5o-e",
+                  "tileX": 97,
+                  "tileY": 90,
                   "tileKey": "97:90",
                   "crop": "",
                   "stage": "sown",
-                  "growth": 21.5,
+                  "growth": 19.8,
                   "fertility": 39.1,
                   "harvests": 1,
                   "deltaRow": [
@@ -2634,7 +2675,17 @@
                     90,
                     "",
                     "sown",
-                    21.5,
+                    19.8,
+                    39.1,
+                    1
+                  ],
+                  "rawRow": [
+                    "e5o-e",
+                    97,
+                    90,
+                    "",
+                    "sown",
+                    19.8,
                     39.1,
                     1
                   ]
@@ -2648,8 +2699,8 @@
               "tileKey": "89:85",
               "crop": "",
               "stage": "sown",
-              "growth": 0,
-              "fertility": 26.3,
+              "growth": 8.9,
+              "fertility": 24.6,
               "harvests": 0
             },
             "e5o-5": {
@@ -2657,8 +2708,8 @@
               "tileKey": "96:92",
               "crop": "",
               "stage": "sown",
-              "growth": 20.5,
-              "fertility": 35.4,
+              "growth": 18.9,
+              "fertility": 35.2,
               "harvests": 1
             },
             "e5o-6": {
@@ -2666,7 +2717,7 @@
               "tileKey": "98:92",
               "crop": "",
               "stage": "sown",
-              "growth": 22.6,
+              "growth": 20.9,
               "fertility": 43.8,
               "harvests": 1
             },
@@ -2675,7 +2726,7 @@
               "tileKey": "97:90",
               "crop": "",
               "stage": "sown",
-              "growth": 21.5,
+              "growth": 19.8,
               "fertility": 39.1,
               "harvests": 1
             }
@@ -2684,36 +2735,32 @@
             {
               "id": "e5o-1n",
               "tileKey": "89:85",
-              "crop": "",
               "stage": "sown",
-              "growth": 0,
-              "fertility": 26.34202994340166,
+              "growth": 8.920737489983823,
+              "fertility": 24.582029943401697,
               "harvests": 0
             },
             {
               "id": "e5o-5",
               "tileKey": "96:92",
-              "crop": "",
               "stage": "sown",
-              "growth": 20.54258447898802,
-              "fertility": 35.39400477433243,
+              "growth": 18.935118361960942,
+              "fertility": 35.237204774332426,
               "harvests": 1
             },
             {
               "id": "e5o-6",
               "tileKey": "98:92",
-              "crop": "",
               "stage": "sown",
-              "growth": 22.648400966164765,
+              "growth": 20.905709546202853,
               "fertility": 43.82202994340191,
               "harvests": 1
             },
             {
               "id": "e5o-e",
               "tileKey": "97:90",
-              "crop": "",
               "stage": "sown",
-              "growth": 21.48836459731243,
+              "growth": 19.83493269857954,
               "fertility": 39.094308418063335,
               "harvests": 1
             }
@@ -2725,16 +2772,18 @@
               "chunkKey": "2,2",
               "cx": 2,
               "cy": 2,
-              "checksum": "7965f5e28101c2ae",
-              "deltaHash": "3930dc018cf886ad",
+              "checksum": "78fca12e1d5fdff2",
+              "deltaHash": "b7b25d8962ba3b4d",
               "fields": [
                 {
                   "id": "e5o-1n",
+                  "tileX": 89,
+                  "tileY": 85,
                   "tileKey": "89:85",
                   "crop": "",
                   "stage": "sown",
-                  "growth": 0,
-                  "fertility": 26.3,
+                  "growth": 8.9,
+                  "fertility": 24.6,
                   "harvests": 0,
                   "deltaRow": [
                     "e5o-1n",
@@ -2742,8 +2791,18 @@
                     85,
                     "",
                     "sown",
-                    0,
-                    26.3,
+                    8.9,
+                    24.6,
+                    0
+                  ],
+                  "rawRow": [
+                    "e5o-1n",
+                    89,
+                    85,
+                    "",
+                    "sown",
+                    8.9,
+                    24.6,
                     0
                   ]
                 }
@@ -2753,16 +2812,18 @@
               "chunkKey": "3,2",
               "cx": 3,
               "cy": 2,
-              "checksum": "d0360e2ed338bb72",
-              "deltaHash": "35538fecabd7d488",
+              "checksum": "5fc71c3dcbaee111",
+              "deltaHash": "663d4eceb046077a",
               "fields": [
                 {
                   "id": "e5o-5",
+                  "tileX": 96,
+                  "tileY": 92,
                   "tileKey": "96:92",
                   "crop": "",
                   "stage": "sown",
-                  "growth": 20.5,
-                  "fertility": 35.4,
+                  "growth": 18.9,
+                  "fertility": 35.2,
                   "harvests": 1,
                   "deltaRow": [
                     "e5o-5",
@@ -2770,17 +2831,29 @@
                     92,
                     "",
                     "sown",
-                    20.5,
-                    35.4,
+                    18.9,
+                    35.2,
+                    1
+                  ],
+                  "rawRow": [
+                    "e5o-5",
+                    96,
+                    92,
+                    "",
+                    "sown",
+                    18.9,
+                    35.2,
                     1
                   ]
                 },
                 {
                   "id": "e5o-6",
+                  "tileX": 98,
+                  "tileY": 92,
                   "tileKey": "98:92",
                   "crop": "",
                   "stage": "sown",
-                  "growth": 22.6,
+                  "growth": 20.9,
                   "fertility": 43.8,
                   "harvests": 1,
                   "deltaRow": [
@@ -2789,17 +2862,29 @@
                     92,
                     "",
                     "sown",
-                    22.6,
+                    20.9,
+                    43.8,
+                    1
+                  ],
+                  "rawRow": [
+                    "e5o-6",
+                    98,
+                    92,
+                    "",
+                    "sown",
+                    20.9,
                     43.8,
                     1
                   ]
                 },
                 {
                   "id": "e5o-e",
+                  "tileX": 97,
+                  "tileY": 90,
                   "tileKey": "97:90",
                   "crop": "",
                   "stage": "sown",
-                  "growth": 21.5,
+                  "growth": 19.8,
                   "fertility": 39.1,
                   "harvests": 1,
                   "deltaRow": [
@@ -2808,7 +2893,17 @@
                     90,
                     "",
                     "sown",
-                    21.5,
+                    19.8,
+                    39.1,
+                    1
+                  ],
+                  "rawRow": [
+                    "e5o-e",
+                    97,
+                    90,
+                    "",
+                    "sown",
+                    19.8,
                     39.1,
                     1
                   ]
@@ -2822,8 +2917,8 @@
               "tileKey": "89:85",
               "crop": "",
               "stage": "sown",
-              "growth": 0,
-              "fertility": 26.3,
+              "growth": 8.9,
+              "fertility": 24.6,
               "harvests": 0
             },
             "e5o-5": {
@@ -2831,8 +2926,8 @@
               "tileKey": "96:92",
               "crop": "",
               "stage": "sown",
-              "growth": 20.5,
-              "fertility": 35.4,
+              "growth": 18.9,
+              "fertility": 35.2,
               "harvests": 1
             },
             "e5o-6": {
@@ -2840,7 +2935,7 @@
               "tileKey": "98:92",
               "crop": "",
               "stage": "sown",
-              "growth": 22.6,
+              "growth": 20.9,
               "fertility": 43.8,
               "harvests": 1
             },
@@ -2849,7 +2944,7 @@
               "tileKey": "97:90",
               "crop": "",
               "stage": "sown",
-              "growth": 21.5,
+              "growth": 19.8,
               "fertility": 39.1,
               "harvests": 1
             }
@@ -2858,36 +2953,32 @@
             {
               "id": "e5o-1n",
               "tileKey": "89:85",
-              "crop": "",
               "stage": "sown",
-              "growth": 0,
-              "fertility": 26.34202994340166,
+              "growth": 8.920737489983823,
+              "fertility": 24.582029943401697,
               "harvests": 0
             },
             {
               "id": "e5o-5",
               "tileKey": "96:92",
-              "crop": "",
               "stage": "sown",
-              "growth": 20.54258447898802,
-              "fertility": 35.39400477433243,
+              "growth": 18.935118361960942,
+              "fertility": 35.237204774332426,
               "harvests": 1
             },
             {
               "id": "e5o-6",
               "tileKey": "98:92",
-              "crop": "",
               "stage": "sown",
-              "growth": 22.648400966164765,
+              "growth": 20.905709546202853,
               "fertility": 43.82202994340191,
               "harvests": 1
             },
             {
               "id": "e5o-e",
               "tileKey": "97:90",
-              "crop": "",
               "stage": "sown",
-              "growth": 21.48836459731243,
+              "growth": 19.83493269857954,
               "fertility": 39.094308418063335,
               "harvests": 1
             }
@@ -2895,7 +2986,7 @@
         }
       },
       "fingerprint": {
-        "tick": 439,
+        "tick": 436,
         "frontierChunks": 9,
         "seats": [
           {
@@ -2972,29 +3063,29 @@
           "e5o-5": {
             "tileKey": "96:92",
             "stage": "sown",
-            "growth": 20.5,
-            "fertility": 35.4,
+            "growth": 18.9,
+            "fertility": 35.2,
             "harvests": 1
           },
           "e5o-6": {
             "tileKey": "98:92",
             "stage": "sown",
-            "growth": 22.6,
+            "growth": 20.9,
             "fertility": 43.8,
             "harvests": 1
           },
           "e5o-e": {
             "tileKey": "97:90",
             "stage": "sown",
-            "growth": 21.5,
+            "growth": 19.8,
             "fertility": 39.1,
             "harvests": 1
           },
           "e5o-1n": {
             "tileKey": "89:85",
             "stage": "sown",
-            "growth": 0,
-            "fertility": 26.3,
+            "growth": 8.9,
+            "fertility": 24.6,
             "harvests": 0
           }
         },
@@ -3069,13 +3160,13 @@
         "duplicates": 0,
         "matchedCommit": true
       },
-      "restoreWaitedMs": 129,
+      "restoreWaitedMs": 383,
       "storeAfterReload": {
         "label": "after-flow-b-reload",
         "worldId": "w1-204-t4-g2-176x176-4947d01a",
-        "metaRevision": 675,
-        "savedAt": 1797734131272,
-        "indexHash": "712b4aa72a62546b",
+        "metaRevision": 663,
+        "savedAt": 1797745130788,
+        "indexHash": "3045e04779d06583",
         "count": 58,
         "chunkKeys": 58,
         "uniqueChunkKeys": 58,
@@ -3087,14 +3178,14 @@
         "duplicateChunkKeys": [],
         "foreignChunkKeys": 0,
         "quarantined": [],
-        "recordDigest": "3e3e13226d906f14",
+        "recordDigest": "5a1e27cf06a75b22",
         "indexDigest": "d28933b834627421",
         "deltaDomainTotals": {
           "buildings": 32,
           "roads": 2,
           "fields": 4,
-          "vegetation": 4014,
-          "resources": 146,
+          "vegetation": 4013,
+          "resources": 142,
           "water": 1,
           "land": 6,
           "settlements": 2,
@@ -3110,7 +3201,7 @@
         "clean": true
       },
       "fingerprint": {
-        "tick": 676,
+        "tick": 665,
         "frontierChunks": 25,
         "seats": [
           {
@@ -3197,9 +3288,9 @@
       "reopenedStoreAudit": {
         "label": "after-flow-c-reopen",
         "worldId": "w1-204-t4-g2-176x176-4947d01a",
-        "metaRevision": 873,
-        "savedAt": 1797734201477,
-        "indexHash": "cbd718c82a20e034",
+        "metaRevision": 864,
+        "savedAt": 1797745201490,
+        "indexHash": "a2e56509de081435",
         "count": 58,
         "chunkKeys": 58,
         "uniqueChunkKeys": 58,
@@ -3211,7 +3302,7 @@
         "duplicateChunkKeys": [],
         "foreignChunkKeys": 0,
         "quarantined": [],
-        "recordDigest": "0b15ea6985f9fc59",
+        "recordDigest": "762c9af454d174d5",
         "indexDigest": "d28933b834627421",
         "deltaDomainTotals": {
           "buildings": 32,
@@ -3247,13 +3338,13 @@
         "duplicates": 0,
         "matchedCommit": true
       },
-      "restoreWaitedMs": 67,
+      "restoreWaitedMs": 176,
       "storeAfterLoad": {
         "label": "after-flow-c-load",
         "worldId": "w1-204-t4-g2-176x176-4947d01a",
-        "metaRevision": 873,
-        "savedAt": 1797734201477,
-        "indexHash": "cbd718c82a20e034",
+        "metaRevision": 864,
+        "savedAt": 1797745201490,
+        "indexHash": "a2e56509de081435",
         "count": 58,
         "chunkKeys": 58,
         "uniqueChunkKeys": 58,
@@ -3265,7 +3356,7 @@
         "duplicateChunkKeys": [],
         "foreignChunkKeys": 0,
         "quarantined": [],
-        "recordDigest": "0b15ea6985f9fc59",
+        "recordDigest": "762c9af454d174d5",
         "indexDigest": "d28933b834627421",
         "deltaDomainTotals": {
           "buildings": 32,
@@ -3288,7 +3379,7 @@
         "clean": true
       },
       "fingerprint": {
-        "tick": 875,
+        "tick": 866,
         "frontierChunks": 25,
         "seats": [
           {
@@ -3451,16 +3542,16 @@
         }
       ],
       "saved": {
-        "indexHash": "0b97b993f4f5c577",
-        "waitedMs": 221,
+        "indexHash": "da257b294cdcf8c5",
+        "waitedMs": 264,
         "persist": null
       },
       "storeAfterSave": {
         "label": "after-flow-d-save",
         "worldId": "w1-204-t4-g2-176x176-4947d01a",
-        "metaRevision": 1100,
-        "savedAt": 1797734277169,
-        "indexHash": "0b97b993f4f5c577",
+        "metaRevision": 1087,
+        "savedAt": 1797745277231,
+        "indexHash": "da257b294cdcf8c5",
         "count": 58,
         "chunkKeys": 58,
         "uniqueChunkKeys": 58,
@@ -3472,14 +3563,14 @@
         "duplicateChunkKeys": [],
         "foreignChunkKeys": 0,
         "quarantined": [],
-        "recordDigest": "85dd737df2b5adce",
+        "recordDigest": "804ce7eef5bb42f7",
         "indexDigest": "d28933b834627421",
         "deltaDomainTotals": {
           "buildings": 32,
           "roads": 7,
           "fields": 4,
-          "vegetation": 4069,
-          "resources": 276,
+          "vegetation": 4066,
+          "resources": 272,
           "water": 1,
           "land": 6,
           "settlements": 2,
@@ -3497,9 +3588,9 @@
       "storeAfterReload": {
         "label": "after-flow-d-reload",
         "worldId": "w1-204-t4-g2-176x176-4947d01a",
-        "metaRevision": 1100,
-        "savedAt": 1797734277169,
-        "indexHash": "0b97b993f4f5c577",
+        "metaRevision": 1087,
+        "savedAt": 1797745277231,
+        "indexHash": "da257b294cdcf8c5",
         "count": 58,
         "chunkKeys": 58,
         "uniqueChunkKeys": 58,
@@ -3511,14 +3602,14 @@
         "duplicateChunkKeys": [],
         "foreignChunkKeys": 0,
         "quarantined": [],
-        "recordDigest": "85dd737df2b5adce",
+        "recordDigest": "804ce7eef5bb42f7",
         "indexDigest": "d28933b834627421",
         "deltaDomainTotals": {
           "buildings": 32,
           "roads": 7,
           "fields": 4,
-          "vegetation": 4069,
-          "resources": 276,
+          "vegetation": 4066,
+          "resources": 272,
           "water": 1,
           "land": 6,
           "settlements": 2,
@@ -3546,9 +3637,9 @@
         "duplicates": 0,
         "matchedCommit": true
       },
-      "restoreWaitedMs": 329,
+      "restoreWaitedMs": 380,
       "fingerprint": {
-        "tick": 1103,
+        "tick": 1089,
         "frontierChunks": 25,
         "roads": {
           "426:42": "dirt",
@@ -3577,7 +3668,7 @@
           "queue": 0,
           "inFlight": 0,
           "durable": 31,
-          "settleMs": 1358
+          "settleMs": 1378
         },
         {
           "key": "s",
@@ -3593,7 +3684,7 @@
           "queue": 0,
           "inFlight": 0,
           "durable": 32,
-          "settleMs": 1087
+          "settleMs": 1157
         },
         {
           "key": "a",
@@ -3609,7 +3700,7 @@
           "queue": 0,
           "inFlight": 0,
           "durable": 32,
-          "settleMs": 703
+          "settleMs": 483
         },
         {
           "key": "w",
@@ -3625,7 +3716,7 @@
           "queue": 0,
           "inFlight": 0,
           "durable": 32,
-          "settleMs": 1449
+          "settleMs": 1414
         },
         {
           "key": "d",
@@ -3641,7 +3732,7 @@
           "queue": 0,
           "inFlight": 0,
           "durable": 32,
-          "settleMs": 4511
+          "settleMs": 6396
         }
       ],
       "target": 160,
@@ -3651,27 +3742,27 @@
         "chunks": 198,
         "withDeltas": 41,
         "discovered": 198,
-        "deltas": 4873
+        "deltas": 4872
       },
       "limits": {
         "maxChunks": 12288,
         "maxExploredChunks": 8192
       },
       "saved": {
-        "indexHash": "4e7e1d5945af9975",
-        "waitedMs": 318,
+        "indexHash": "275a8932739a85ee",
+        "waitedMs": 349,
         "persist": {
           "ok": true,
           "skipped": false,
           "worldId": "w1-204-t4-g2-176x176-4947d01a",
-          "revision": 1411,
-          "written": 16,
-          "reused": 182,
+          "revision": 1401,
+          "written": 11,
+          "reused": 187,
           "total": 198,
           "duplicates": 0,
           "invalid": [],
           "removedWorlds": [],
-          "indexHash": "4e7e1d5945af9975",
+          "indexHash": "275a8932739a85ee",
           "saves": 198
         }
       },
@@ -3700,7 +3791,7 @@
             "climate": "enchanted"
           },
           "view": {
-            "centerX": 427,
+            "centerX": 426,
             "centerY": 43
           },
           "visibleKeys": [
@@ -3845,8 +3936,8 @@
       },
       "unloadPressure": {
         "evictionsBefore": 0,
-        "evictionsAfter": 152,
-        "evictionsDelta": 152,
+        "evictionsAfter": 150,
+        "evictionsDelta": 150,
         "durableBefore": 0,
         "durableAfter": 32,
         "dirtyBefore": 0,
@@ -3879,9 +3970,9 @@
       "storeAfterSave": {
         "label": "after-flow-e-save",
         "worldId": "w1-204-t4-g2-176x176-4947d01a",
-        "metaRevision": 1411,
-        "savedAt": 1797734381575,
-        "indexHash": "4e7e1d5945af9975",
+        "metaRevision": 1401,
+        "savedAt": 1797745385613,
+        "indexHash": "275a8932739a85ee",
         "count": 198,
         "chunkKeys": 198,
         "uniqueChunkKeys": 198,
@@ -3893,14 +3984,14 @@
         "duplicateChunkKeys": [],
         "foreignChunkKeys": 0,
         "quarantined": [],
-        "recordDigest": "b1aeeea2d4c0dd13",
+        "recordDigest": "e0615db40bc28c50",
         "indexDigest": "3fb8d04fd8e3c078",
         "deltaDomainTotals": {
           "buildings": 32,
           "roads": 7,
           "fields": 4,
           "vegetation": 4097,
-          "resources": 332,
+          "resources": 331,
           "water": 1,
           "land": 6,
           "settlements": 2,
@@ -3916,13 +4007,13 @@
         "clean": true
       },
       "indexDigest": "3fb8d04fd8e3c078",
-      "recordDigest": "b1aeeea2d4c0dd13",
+      "recordDigest": "e0615db40bc28c50",
       "deltaDomainTotals": {
         "buildings": 32,
         "roads": 7,
         "fields": 4,
         "vegetation": 4097,
-        "resources": 332,
+        "resources": 331,
         "water": 1,
         "land": 6,
         "settlements": 2,
@@ -3945,13 +4036,13 @@
           "duplicates": 0,
           "matchedCommit": true
         },
-        "restoreWaitedMs": 347,
+        "restoreWaitedMs": 468,
         "storeAfterReload": {
           "label": "after-flow-e-reload",
           "worldId": "w1-204-t4-g2-176x176-4947d01a",
-          "metaRevision": 1411,
-          "savedAt": 1797734381575,
-          "indexHash": "4e7e1d5945af9975",
+          "metaRevision": 1401,
+          "savedAt": 1797745385613,
+          "indexHash": "275a8932739a85ee",
           "count": 198,
           "chunkKeys": 198,
           "uniqueChunkKeys": 198,
@@ -3963,14 +4054,14 @@
           "duplicateChunkKeys": [],
           "foreignChunkKeys": 0,
           "quarantined": [],
-          "recordDigest": "b1aeeea2d4c0dd13",
+          "recordDigest": "e0615db40bc28c50",
           "indexDigest": "3fb8d04fd8e3c078",
           "deltaDomainTotals": {
             "buildings": 32,
             "roads": 7,
             "fields": 4,
             "vegetation": 4097,
-            "resources": 332,
+            "resources": 331,
             "water": 1,
             "land": 6,
             "settlements": 2,
@@ -3988,27 +4079,27 @@
         "recordDigestSame": true,
         "resave": {
           "first": {
-            "waited": 327,
+            "waited": 307,
             "persist": {
               "ok": true,
               "skipped": false,
               "worldId": "w1-204-t4-g2-176x176-4947d01a",
-              "revision": 1416,
-              "written": 6,
-              "reused": 192,
+              "revision": 1406,
+              "written": 13,
+              "reused": 185,
               "total": 198,
               "duplicates": 0,
               "invalid": [],
               "removedWorlds": [],
-              "indexHash": "27128affa6688833",
+              "indexHash": "7cc121ffbf85012b",
               "saves": 198
             },
             "storeAfter": {
               "label": "after-flow-e-resave-first",
               "worldId": "w1-204-t4-g2-176x176-4947d01a",
-              "metaRevision": 1416,
-              "savedAt": 1797734389247,
-              "indexHash": "27128affa6688833",
+              "metaRevision": 1406,
+              "savedAt": 1797745396889,
+              "indexHash": "7cc121ffbf85012b",
               "count": 198,
               "chunkKeys": 198,
               "uniqueChunkKeys": 198,
@@ -4020,7 +4111,7 @@
               "duplicateChunkKeys": [],
               "foreignChunkKeys": 0,
               "quarantined": [],
-              "recordDigest": "7fcc03f96a08458c",
+              "recordDigest": "f09095ee75c7f839",
               "indexDigest": "3fb8d04fd8e3c078",
               "deltaDomainTotals": {
                 "buildings": 32,
@@ -4048,7 +4139,7 @@
               "ok": true,
               "skipped": true,
               "worldId": "w1-204-t4-g2-176x176-4947d01a",
-              "revision": 1416,
+              "revision": 1406,
               "written": 0,
               "reused": 198,
               "total": 198,
@@ -4057,9 +4148,9 @@
             "storeAfter": {
               "label": "after-flow-e-resave-second",
               "worldId": "w1-204-t4-g2-176x176-4947d01a",
-              "metaRevision": 1416,
-              "savedAt": 1797734389247,
-              "indexHash": "27128affa6688833",
+              "metaRevision": 1406,
+              "savedAt": 1797745396889,
+              "indexHash": "7cc121ffbf85012b",
               "count": 198,
               "chunkKeys": 198,
               "uniqueChunkKeys": 198,
@@ -4071,7 +4162,7 @@
               "duplicateChunkKeys": [],
               "foreignChunkKeys": 0,
               "quarantined": [],
-              "recordDigest": "7fcc03f96a08458c",
+              "recordDigest": "f09095ee75c7f839",
               "indexDigest": "3fb8d04fd8e3c078",
               "deltaDomainTotals": {
                 "buildings": 32,
@@ -4100,8 +4191,8 @@
         },
         "unloadPressure": {
           "evictionsBefore": 0,
-          "evictionsAfter": 152,
-          "evictionsDelta": 152,
+          "evictionsAfter": 150,
+          "evictionsDelta": 150,
           "durableBefore": 0,
           "durableAfter": 32,
           "dirtyBefore": 0,
@@ -4132,7 +4223,7 @@
           ]
         },
         "fingerprint": {
-          "tick": 1416,
+          "tick": 1406,
           "frontierChunks": 165,
           "seats": [
             {
@@ -4218,10 +4309,10 @@
       "ok": true,
       "baseline": {
         "header": {
-          "tick": 1420,
+          "tick": 1410,
           "worldId": "w1-204-t4-g2-176x176-4947d01a",
-          "revision": 1420,
-          "indexHash": "e8d9f06bcdff8eaf",
+          "revision": 1410,
+          "indexHash": "053af7adba1066c9",
           "counts": {
             "chunks": 198,
             "withDeltas": 41,
@@ -4434,7 +4525,7 @@
           ]
         },
         "fingerprint": {
-          "tick": 1420,
+          "tick": 1410,
           "frontierChunks": 165,
           "biome": {
             "regionId": "biome-10",
@@ -4455,9 +4546,9 @@
         "store": {
           "label": "before-crash-baseline",
           "worldId": "w1-204-t4-g2-176x176-4947d01a",
-          "metaRevision": 1420,
-          "savedAt": 1797734404096,
-          "indexHash": "e8d9f06bcdff8eaf",
+          "metaRevision": 1410,
+          "savedAt": 1797745415850,
+          "indexHash": "053af7adba1066c9",
           "count": 198,
           "chunkKeys": 198,
           "uniqueChunkKeys": 198,
@@ -4474,7 +4565,7 @@
               "code": "CHECKSUM_MISMATCH"
             }
           ],
-          "recordDigest": "4d1536436352bbcd",
+          "recordDigest": "cf0c8066e5ce97d2",
           "indexDigest": "3fb8d04fd8e3c078",
           "deltaDomainTotals": {
             "buildings": 32,
@@ -4497,11 +4588,11 @@
           "clean": true
         },
         "local": {
-          "profileId": "4dede4b8-8635-42c3-ba03-b00db8860248",
-          "savedAt": "2026-12-20T02:40:04.023Z",
-          "tick": 1420,
+          "profileId": "f2867351-2db2-4b2d-8f70-d3255cd6ef38",
+          "savedAt": "2026-12-20T05:43:35.743Z",
+          "tick": 1410,
           "worldId": "w1-204-t4-g2-176x176-4947d01a",
-          "indexHash": "e8d9f06bcdff8eaf",
+          "indexHash": "053af7adba1066c9",
           "worldChunks": 198,
           "seats": [
             {
@@ -4623,7 +4714,7 @@
             "e5o-1n"
           ]
         },
-        "saved": 285
+        "saved": 334
       },
       "unconfirmedChange": {
         "road": {
@@ -4634,45 +4725,45 @@
           "type": "dirt"
         },
         "fingerprint": {
-          "tick": 1429
+          "tick": 1422
         }
       },
       "injection": {
         "ok": true,
-        "revision": 1421,
-        "commitToken": "c1421-crash-mxv8nfw3",
-        "savedAt": 1797734409267,
+        "revision": 1411,
+        "commitToken": "c1411-crash-mxvf7i5g",
+        "savedAt": 1797745423012,
         "journalKeys": [
+          "3,0",
           "4,0",
           "0,1",
-          "2,2",
-          "3,2"
+          "0,2"
         ],
         "stagedKeys": [
-          "w1-204-t4-g2-176x176-4947d01a|1421|4,0",
-          "w1-204-t4-g2-176x176-4947d01a|1421|0,1",
-          "w1-204-t4-g2-176x176-4947d01a|1421|2,2",
-          "w1-204-t4-g2-176x176-4947d01a|1421|3,2"
+          "w1-204-t4-g2-176x176-4947d01a|1411|3,0",
+          "w1-204-t4-g2-176x176-4947d01a|1411|4,0",
+          "w1-204-t4-g2-176x176-4947d01a|1411|0,1",
+          "w1-204-t4-g2-176x176-4947d01a|1411|0,2"
         ],
-        "metaRevision": 1420,
-        "metaIndexHash": "e8d9f06bcdff8eaf",
+        "metaRevision": 1410,
+        "metaIndexHash": "053af7adba1066c9",
         "metaCount": 198
       },
       "beforeCrash": {
         "journal": 1,
         "staging": 4,
         "meta": {
-          "revision": 1420,
-          "indexHash": "e8d9f06bcdff8eaf",
+          "revision": 1410,
+          "indexHash": "053af7adba1066c9",
           "count": 198
         }
       },
       "afterReopenBeforeContinue": {
         "journal": 1,
         "staging": 4,
-        "metaRevision": 1420,
-        "localTick": 1420,
-        "localIndexHash": "e8d9f06bcdff8eaf"
+        "metaRevision": 1410,
+        "localTick": 1410,
+        "localIndexHash": "053af7adba1066c9"
       },
       "continueLabel": "CONTINUE · Chunk Lifecycle Keeper",
       "restore": {
@@ -4688,13 +4779,13 @@
         "duplicates": 0,
         "matchedCommit": true
       },
-      "restoreWaitedMs": 368,
+      "restoreWaitedMs": 503,
       "storeAfterLoad": {
         "label": "after-crash-load",
         "worldId": "w1-204-t4-g2-176x176-4947d01a",
-        "metaRevision": 1420,
-        "savedAt": 1797734404096,
-        "indexHash": "e8d9f06bcdff8eaf",
+        "metaRevision": 1410,
+        "savedAt": 1797745415850,
+        "indexHash": "053af7adba1066c9",
         "count": 198,
         "chunkKeys": 198,
         "uniqueChunkKeys": 198,
@@ -4711,7 +4802,7 @@
             "code": "CHECKSUM_MISMATCH"
           }
         ],
-        "recordDigest": "4d1536436352bbcd",
+        "recordDigest": "cf0c8066e5ce97d2",
         "indexDigest": "3fb8d04fd8e3c078",
         "deltaDomainTotals": {
           "buildings": 32,
@@ -4738,7 +4829,7 @@
       "missingBaselineKeys": [],
       "crashRoadSurvived": false,
       "fingerprintAfterLoad": {
-        "tick": 1422,
+        "tick": 1412,
         "frontierChunks": 165,
         "seats": [
           {
@@ -4770,28 +4861,28 @@
             "tileKey": "96:92",
             "stage": "harvested",
             "growth": 0,
-            "fertility": 33.3,
-            "harvests": 4
+            "fertility": 26.4,
+            "harvests": 3
           },
           "e5o-6": {
             "tileKey": "98:92",
             "stage": "harvested",
             "growth": 0,
-            "fertility": 33,
+            "fertility": 32.1,
             "harvests": 3
           },
           "e5o-e": {
             "tileKey": "97:90",
-            "stage": "growing",
-            "growth": 99.9,
-            "fertility": 43.8,
-            "harvests": 3
+            "stage": "harvested",
+            "growth": 0,
+            "fertility": 34.5,
+            "harvests": 4
           },
           "e5o-1n": {
             "tileKey": "89:85",
-            "stage": "growing",
-            "growth": 26.3,
-            "fertility": 20,
+            "stage": "sown",
+            "growth": 2.7,
+            "fertility": 18.2,
             "harvests": 0
           }
         },
@@ -4820,13 +4911,13 @@
         ]
       },
       "repair": {
-        "saved": 88,
+        "saved": 209,
         "store": {
           "label": "after-crash-repair-save",
           "worldId": "w1-204-t4-g2-176x176-4947d01a",
-          "metaRevision": 1422,
-          "savedAt": 1797734416550,
-          "indexHash": "5a6c8e8cfb004e68",
+          "metaRevision": 1412,
+          "savedAt": 1797745432051,
+          "indexHash": "332a57a820d73ac4",
           "count": 198,
           "chunkKeys": 198,
           "uniqueChunkKeys": 198,
@@ -4843,14 +4934,14 @@
               "code": "CHECKSUM_MISMATCH"
             }
           ],
-          "recordDigest": "13ca33ceaa871ae8",
+          "recordDigest": "6ba77b84e9fbc222",
           "indexDigest": "3fb8d04fd8e3c078",
           "deltaDomainTotals": {
             "buildings": 32,
             "roads": 7,
             "fields": 4,
             "vegetation": 4097,
-            "resources": 333,
+            "resources": 332,
             "water": 1,
             "land": 6,
             "settlements": 2,
@@ -4866,15 +4957,15 @@
           "clean": true
         },
         "header": {
-          "tick": 1422,
+          "tick": 1412,
           "worldId": "w1-204-t4-g2-176x176-4947d01a",
-          "revision": 1422,
-          "indexHash": "5a6c8e8cfb004e68",
+          "revision": 1412,
+          "indexHash": "332a57a820d73ac4",
           "counts": {
             "chunks": 198,
             "withDeltas": 41,
             "discovered": 198,
-            "deltas": 4874
+            "deltas": 4873
           },
           "limits": {
             "maxChunks": 12288,
@@ -5100,9 +5191,9 @@
         "store": {
           "label": "after-crash-final-reload",
           "worldId": "w1-204-t4-g2-176x176-4947d01a",
-          "metaRevision": 1422,
-          "savedAt": 1797734416550,
-          "indexHash": "5a6c8e8cfb004e68",
+          "metaRevision": 1412,
+          "savedAt": 1797745432051,
+          "indexHash": "332a57a820d73ac4",
           "count": 198,
           "chunkKeys": 198,
           "uniqueChunkKeys": 198,
@@ -5119,14 +5210,14 @@
               "code": "CHECKSUM_MISMATCH"
             }
           ],
-          "recordDigest": "13ca33ceaa871ae8",
+          "recordDigest": "6ba77b84e9fbc222",
           "indexDigest": "3fb8d04fd8e3c078",
           "deltaDomainTotals": {
             "buildings": 32,
             "roads": 7,
             "fields": 4,
             "vegetation": 4097,
-            "resources": 333,
+            "resources": 332,
             "water": 1,
             "land": 6,
             "settlements": 2,
@@ -5142,7 +5233,7 @@
           "clean": true
         },
         "fingerprint": {
-          "tick": 1424,
+          "tick": 1414,
           "frontierChunks": 165,
           "biome": {
             "regionId": "biome-10",
@@ -5205,10 +5296,10 @@
           "unitCount": 26,
           "roadCount": 7,
           "resources": {
-            "wood": 281.2304970996697,
-            "stone": 179.77972812740754,
-            "gold": 164.59824014234653,
-            "food": 362.7743184613135
+            "wood": 288.6193136330662,
+            "stone": 157.7574381856472,
+            "gold": 132.4925990968487,
+            "food": 160.56334665814214
           },
           "craftedItems": [
             {
@@ -6165,8 +6256,8 @@
               "label": "Iron Hunting Bow",
               "source": "Royal Smithy · year 3",
               "summary": "A superior weapon of Iron, Planks, Firewood, made for a named hand.",
-              "detail": "Made by Jorund Hollowmere at Royal Smithy · year 3. The work is superior (quality 77/100) and consumed 2 × Iron, 2 × Planks, 2 × Firewood. Recorded in year 3 as a unique player-made item. It is not interchangeable with a base catalogue entry.",
-              "quality": 77,
+              "detail": "Made by Jorund Hollowmere at Royal Smithy · year 3. The work is superior (quality 78/100) and consumed 2 × Iron, 2 × Planks, 2 × Firewood. Recorded in year 3 as a unique player-made item. It is not interchangeable with a base catalogue entry.",
+              "quality": 78,
               "qualityBand": "Superior",
               "materials": [
                 {
@@ -6208,8 +6299,8 @@
               "label": "On the Songs of the Harvest",
               "source": "Royal Scriptorium · year 3",
               "summary": "A fine written volume on Parchment, Planks, Water.",
-              "detail": "Made by Fen Goldleaf at Royal Scriptorium · year 3. The work is fine (quality 68/100) and consumed 3 × Parchment, 1 × Planks, 1 × Water. Recorded in year 3 as a unique player-made item. It is not interchangeable with a base catalogue entry.",
-              "quality": 68,
+              "detail": "Made by Fen Goldleaf at Royal Scriptorium · year 3. The work is fine (quality 69/100) and consumed 3 × Parchment, 1 × Planks, 1 × Water. Recorded in year 3 as a unique player-made item. It is not interchangeable with a base catalogue entry.",
+              "quality": 69,
               "qualityBand": "Fine",
               "materials": [
                 {
@@ -6330,87 +6421,87 @@
               "recipe": null
             },
             {
-              "id": "crafted-book-v44p6i",
+              "id": "crafted-weapon-17wppr8",
               "origin": "crafted",
-              "kind": "book",
-              "category": "book",
-              "label": "The Book of the Weights and Measures of the Market",
-              "source": "Royal Scriptorium · year 4",
-              "summary": "A superior written volume on Parchment, Planks, Water.",
-              "detail": "Made by Fen Goldleaf at Royal Scriptorium · year 4. The work is superior (quality 76/100) and consumed 3 × Parchment, 1 × Planks, 1 × Water. Recorded in year 4 as a unique player-made item. It is not interchangeable with a base catalogue entry.",
-              "quality": 76,
+              "kind": "weapon",
+              "category": "weapon",
+              "label": "Iron Dagger",
+              "source": "Royal Smithy · year 4",
+              "summary": "A superior weapon of Iron, Planks, Firewood, made for a named hand.",
+              "detail": "Made by Jorund Hollowmere at Royal Smithy · year 4. The work is superior (quality 83/100) and consumed 2 × Iron, 2 × Planks, 2 × Firewood. Recorded in year 4 as a unique player-made item. It is not interchangeable with a base catalogue entry.",
+              "quality": 83,
               "qualityBand": "Superior",
               "materials": [
                 {
-                  "id": "parchment",
-                  "amount": 3
+                  "id": "iron",
+                  "amount": 2
                 },
                 {
                   "id": "planks",
-                  "amount": 1
+                  "amount": 2
                 },
                 {
-                  "id": "water",
-                  "amount": 1
+                  "id": "firewood",
+                  "amount": 2
                 }
               ],
-              "crafterId": "e5o-1i",
-              "crafterName": "Fen Goldleaf",
-              "workshop": "Royal Scriptorium",
+              "crafterId": "e5o-1h",
+              "crafterName": "Jorund Hollowmere",
+              "workshop": "Royal Smithy",
               "year": 4,
               "tick": 1261,
               "status": "owned",
               "tags": [
-                "book",
+                "weapon",
                 "player-made",
                 "superior",
-                "parchment",
+                "iron",
                 "planks",
-                "water",
-                "Royal Scriptorium"
+                "firewood",
+                "Royal Smithy"
               ],
               "availability": "Unique · recorded once",
               "recipe": null
             },
             {
-              "id": "crafted-book-1ba7yif",
+              "id": "crafted-weapon-cbnpuv",
               "origin": "crafted",
-              "kind": "book",
-              "category": "book",
-              "label": "A Chronicle of the Lineages of the Royal House",
-              "source": "Royal Scriptorium · year 4",
-              "summary": "A superior written volume on Parchment, Planks, Water.",
-              "detail": "Made by Fen Goldleaf at Royal Scriptorium · year 4. The work is superior (quality 76/100) and consumed 3 × Parchment, 1 × Planks, 1 × Water. Recorded in year 4 as a unique player-made item. It is not interchangeable with a base catalogue entry.",
-              "quality": 76,
+              "kind": "weapon",
+              "category": "weapon",
+              "label": "Iron Dagger",
+              "source": "Royal Smithy · year 4",
+              "summary": "A superior weapon of Iron, Planks, Firewood, made for a named hand.",
+              "detail": "Made by Jorund Hollowmere at Royal Smithy · year 4. The work is superior (quality 81/100) and consumed 2 × Iron, 2 × Planks, 2 × Firewood. Recorded in year 4 as a unique player-made item. It is not interchangeable with a base catalogue entry.",
+              "quality": 81,
               "qualityBand": "Superior",
               "materials": [
                 {
-                  "id": "parchment",
-                  "amount": 3
+                  "id": "iron",
+                  "amount": 2
                 },
                 {
                   "id": "planks",
-                  "amount": 1
+                  "amount": 2
                 },
                 {
-                  "id": "water",
-                  "amount": 1
+                  "id": "firewood",
+                  "amount": 2
                 }
               ],
-              "crafterId": "e5o-1i",
-              "crafterName": "Fen Goldleaf",
-              "workshop": "Royal Scriptorium",
+              "crafterId": "e5o-1h",
+              "crafterName": "Jorund Hollowmere",
+              "workshop": "Royal Smithy",
               "year": 4,
               "tick": 1351,
               "status": "owned",
               "tags": [
-                "book",
+                "weapon",
                 "player-made",
                 "superior",
-                "parchment",
+                "iron",
                 "planks",
-                "water",
-                "Royal Scriptorium"
+                "firewood",
+                "Royal Smithy"
               ],
               "availability": "Unique · recorded once",
               "recipe": null
@@ -6418,7 +6509,7 @@
           ],
           "routes": [],
           "exploredHash": "92a69e6",
-          "roadsHash": "753ef759",
+          "roadsHash": "1cee83a0",
           "routesHash": "741638a5",
           "settlementsHash": "2e8f491b"
         },
@@ -6432,7 +6523,7 @@
       },
       "continueLabel": "CONTINUE · Legacy Keeper",
       "loaded": {
-        "tickDelta": 0,
+        "tickDelta": 1,
         "savedSchema": 18,
         "world": {
           "worldId": "w1-204-t4-g1-176x176-4947d01a",
@@ -6443,7 +6534,7 @@
             "w": 176,
             "h": 176
           },
-          "indexHash": "bca501bf71d2c1c3",
+          "indexHash": "592e68115df36cdd",
           "chunkCount": 41,
           "discoveredOuterChunks": 5,
           "chunkKeys": 41
@@ -6457,12 +6548,12 @@
         "zoom": 0.18,
         "buildingCount": 32,
         "unitCount": 26,
-        "maxUnitDrift": 0,
+        "maxUnitDrift": 0.9000000000000057,
         "resources": {
-          "wood": 281.2304970996697,
-          "stone": 179.77972812740754,
-          "gold": 164.59824014234653,
-          "food": 362.7743184613135
+          "wood": 288.6193136330662,
+          "stone": 157.7574381856472,
+          "gold": 132.4925990968487,
+          "food": 160.56334665814214
         },
         "craftedItems": [
           {
@@ -7419,8 +7510,8 @@
             "label": "Iron Hunting Bow",
             "source": "Royal Smithy · year 3",
             "summary": "A superior weapon of Iron, Planks, Firewood, made for a named hand.",
-            "detail": "Made by Jorund Hollowmere at Royal Smithy · year 3. The work is superior (quality 77/100) and consumed 2 × Iron, 2 × Planks, 2 × Firewood. Recorded in year 3 as a unique player-made item. It is not interchangeable with a base catalogue entry.",
-            "quality": 77,
+            "detail": "Made by Jorund Hollowmere at Royal Smithy · year 3. The work is superior (quality 78/100) and consumed 2 × Iron, 2 × Planks, 2 × Firewood. Recorded in year 3 as a unique player-made item. It is not interchangeable with a base catalogue entry.",
+            "quality": 78,
             "qualityBand": "Superior",
             "materials": [
               {
@@ -7462,8 +7553,8 @@
             "label": "On the Songs of the Harvest",
             "source": "Royal Scriptorium · year 3",
             "summary": "A fine written volume on Parchment, Planks, Water.",
-            "detail": "Made by Fen Goldleaf at Royal Scriptorium · year 3. The work is fine (quality 68/100) and consumed 3 × Parchment, 1 × Planks, 1 × Water. Recorded in year 3 as a unique player-made item. It is not interchangeable with a base catalogue entry.",
-            "quality": 68,
+            "detail": "Made by Fen Goldleaf at Royal Scriptorium · year 3. The work is fine (quality 69/100) and consumed 3 × Parchment, 1 × Planks, 1 × Water. Recorded in year 3 as a unique player-made item. It is not interchangeable with a base catalogue entry.",
+            "quality": 69,
             "qualityBand": "Fine",
             "materials": [
               {
@@ -7584,87 +7675,87 @@
             "recipe": null
           },
           {
-            "id": "crafted-book-v44p6i",
+            "id": "crafted-weapon-17wppr8",
             "origin": "crafted",
-            "kind": "book",
-            "category": "book",
-            "label": "The Book of the Weights and Measures of the Market",
-            "source": "Royal Scriptorium · year 4",
-            "summary": "A superior written volume on Parchment, Planks, Water.",
-            "detail": "Made by Fen Goldleaf at Royal Scriptorium · year 4. The work is superior (quality 76/100) and consumed 3 × Parchment, 1 × Planks, 1 × Water. Recorded in year 4 as a unique player-made item. It is not interchangeable with a base catalogue entry.",
-            "quality": 76,
+            "kind": "weapon",
+            "category": "weapon",
+            "label": "Iron Dagger",
+            "source": "Royal Smithy · year 4",
+            "summary": "A superior weapon of Iron, Planks, Firewood, made for a named hand.",
+            "detail": "Made by Jorund Hollowmere at Royal Smithy · year 4. The work is superior (quality 83/100) and consumed 2 × Iron, 2 × Planks, 2 × Firewood. Recorded in year 4 as a unique player-made item. It is not interchangeable with a base catalogue entry.",
+            "quality": 83,
             "qualityBand": "Superior",
             "materials": [
               {
-                "id": "parchment",
-                "amount": 3
+                "id": "iron",
+                "amount": 2
               },
               {
                 "id": "planks",
-                "amount": 1
+                "amount": 2
               },
               {
-                "id": "water",
-                "amount": 1
+                "id": "firewood",
+                "amount": 2
               }
             ],
-            "crafterId": "e5o-1i",
-            "crafterName": "Fen Goldleaf",
-            "workshop": "Royal Scriptorium",
+            "crafterId": "e5o-1h",
+            "crafterName": "Jorund Hollowmere",
+            "workshop": "Royal Smithy",
             "year": 4,
             "tick": 1261,
             "status": "owned",
             "tags": [
-              "book",
+              "weapon",
               "player-made",
               "superior",
-              "parchment",
+              "iron",
               "planks",
-              "water",
-              "Royal Scriptorium"
+              "firewood",
+              "Royal Smithy"
             ],
             "availability": "Unique · recorded once",
             "recipe": null
           },
           {
-            "id": "crafted-book-1ba7yif",
+            "id": "crafted-weapon-cbnpuv",
             "origin": "crafted",
-            "kind": "book",
-            "category": "book",
-            "label": "A Chronicle of the Lineages of the Royal House",
-            "source": "Royal Scriptorium · year 4",
-            "summary": "A superior written volume on Parchment, Planks, Water.",
-            "detail": "Made by Fen Goldleaf at Royal Scriptorium · year 4. The work is superior (quality 76/100) and consumed 3 × Parchment, 1 × Planks, 1 × Water. Recorded in year 4 as a unique player-made item. It is not interchangeable with a base catalogue entry.",
-            "quality": 76,
+            "kind": "weapon",
+            "category": "weapon",
+            "label": "Iron Dagger",
+            "source": "Royal Smithy · year 4",
+            "summary": "A superior weapon of Iron, Planks, Firewood, made for a named hand.",
+            "detail": "Made by Jorund Hollowmere at Royal Smithy · year 4. The work is superior (quality 81/100) and consumed 2 × Iron, 2 × Planks, 2 × Firewood. Recorded in year 4 as a unique player-made item. It is not interchangeable with a base catalogue entry.",
+            "quality": 81,
             "qualityBand": "Superior",
             "materials": [
               {
-                "id": "parchment",
-                "amount": 3
+                "id": "iron",
+                "amount": 2
               },
               {
                 "id": "planks",
-                "amount": 1
+                "amount": 2
               },
               {
-                "id": "water",
-                "amount": 1
+                "id": "firewood",
+                "amount": 2
               }
             ],
-            "crafterId": "e5o-1i",
-            "crafterName": "Fen Goldleaf",
-            "workshop": "Royal Scriptorium",
+            "crafterId": "e5o-1h",
+            "crafterName": "Jorund Hollowmere",
+            "workshop": "Royal Smithy",
             "year": 4,
             "tick": 1351,
             "status": "owned",
             "tags": [
-              "book",
+              "weapon",
               "player-made",
               "superior",
-              "parchment",
+              "iron",
               "planks",
-              "water",
-              "Royal Scriptorium"
+              "firewood",
+              "Royal Smithy"
             ],
             "availability": "Unique · recorded once",
             "recipe": null
@@ -7673,10 +7764,10 @@
         "roadCount": 7,
         "routes": [],
         "exploredHash": "92a69e6",
-        "roadsHash": "753ef759",
+        "roadsHash": "1cee83a0",
         "routesHash": "741638a5",
-        "craftsHash": "2d8a0f7d",
-        "inventoryHash": "35621b4f",
+        "craftsHash": "84809ea2",
+        "inventoryHash": "575546",
         "settlementsHash": "2e8f491b",
         "terrainAfter": {
           "hash": "5e290124",
@@ -7700,17 +7791,17 @@
         }
       },
       "migrationSave": {
-        "waitedMs": 23,
+        "waitedMs": 286,
         "header": {
-          "tick": 1424,
+          "tick": 1415,
           "worldId": "w1-204-t4-g1-176x176-4947d01a",
-          "revision": 1424,
-          "indexHash": "bca501bf71d2c1c3",
+          "revision": 1415,
+          "indexHash": "592e68115df36cdd",
           "counts": {
             "chunks": 41,
             "withDeltas": 41,
             "discovered": 41,
-            "deltas": 4874
+            "deltas": 4873
           },
           "limits": {
             "maxChunks": 12288,
@@ -7763,9 +7854,9 @@
         "store": {
           "label": "after-legacy-migration-save",
           "worldId": "w1-204-t4-g1-176x176-4947d01a",
-          "metaRevision": 1424,
-          "savedAt": 1797734431253,
-          "indexHash": "bca501bf71d2c1c3",
+          "metaRevision": 1415,
+          "savedAt": 1797745457982,
+          "indexHash": "592e68115df36cdd",
           "count": 41,
           "chunkKeys": 41,
           "uniqueChunkKeys": 41,
@@ -7777,14 +7868,14 @@
           "duplicateChunkKeys": [],
           "foreignChunkKeys": 0,
           "quarantined": [],
-          "recordDigest": "b7346d931cdb9f1f",
+          "recordDigest": "b8a8e6afd7ef175d",
           "indexDigest": "a4bc8389d7ef1d3b",
           "deltaDomainTotals": {
             "buildings": 32,
             "roads": 7,
             "fields": 4,
             "vegetation": 4097,
-            "resources": 333,
+            "resources": 332,
             "water": 1,
             "land": 6,
             "settlements": 2,
@@ -7804,7 +7895,7 @@
           "roads": 7,
           "fields": 4,
           "vegetation": 4097,
-          "resources": 333,
+          "resources": 332,
           "water": 1,
           "land": 6,
           "settlements": 2,
@@ -7816,7 +7907,7 @@
       },
       "frontierExploration": {
         "settled": true,
-        "settleMs": 2530,
+        "settleMs": 2916,
         "center": {
           "x": 421.77546296296293,
           "y": 88.49999999999999
@@ -7831,7 +7922,7 @@
             "w": 176,
             "h": 176
           },
-          "indexHash": "e228954ac27c3a0e",
+          "indexHash": "c7acfb881ff55e84",
           "chunkCount": 53,
           "discoveredOuterChunks": 17,
           "chunkKeys": 53
@@ -7863,17 +7954,17 @@
         },
         "terrainUnchanged": true,
         "save": {
-          "waitedMs": 199,
+          "waitedMs": 343,
           "header": {
-            "tick": 1463,
+            "tick": 1454,
             "worldId": "w1-204-t4-g1-176x176-4947d01a",
-            "revision": 1463,
-            "indexHash": "e228954ac27c3a0e",
+            "revision": 1454,
+            "indexHash": "c7acfb881ff55e84",
             "counts": {
               "chunks": 53,
               "withDeltas": 41,
               "discovered": 53,
-              "deltas": 4876
+              "deltas": 4878
             },
             "limits": {
               "maxChunks": 12288,
@@ -7938,9 +8029,9 @@
           "store": {
             "label": "after-legacy-frontier-save",
             "worldId": "w1-204-t4-g1-176x176-4947d01a",
-            "metaRevision": 1463,
-            "savedAt": 1797734451397,
-            "indexHash": "e228954ac27c3a0e",
+            "metaRevision": 1454,
+            "savedAt": 1797745478280,
+            "indexHash": "c7acfb881ff55e84",
             "count": 53,
             "chunkKeys": 53,
             "uniqueChunkKeys": 53,
@@ -7952,14 +8043,14 @@
             "duplicateChunkKeys": [],
             "foreignChunkKeys": 0,
             "quarantined": [],
-            "recordDigest": "321d0e4ed475fd95",
+            "recordDigest": "82d15b4c31e39dc1",
             "indexDigest": "57a44eca9e1d29ac",
             "deltaDomainTotals": {
               "buildings": 32,
               "roads": 7,
               "fields": 4,
               "vegetation": 4097,
-              "resources": 335,
+              "resources": 337,
               "water": 1,
               "land": 6,
               "settlements": 2,
@@ -7991,7 +8082,7 @@
           "duplicates": 0,
           "matchedCommit": true
         },
-        "restoreWaitedMs": 147,
+        "restoreWaitedMs": 99,
         "world": {
           "worldId": "w1-204-t4-g1-176x176-4947d01a",
           "mode": "legacy",
@@ -8001,7 +8092,7 @@
             "w": 176,
             "h": 176
           },
-          "indexHash": "e228954ac27c3a0e",
+          "indexHash": "c7acfb881ff55e84",
           "chunkCount": 53,
           "discoveredOuterChunks": 17,
           "chunkKeys": 53
@@ -8019,14 +8110,14 @@
         "tickDelta": 0,
         "savedGameSpeed": 1,
         "gameSpeed": 1,
-        "craftsHash": "dfe8f40d",
-        "inventoryHash": "e5790a94",
+        "craftsHash": "84809ea2",
+        "inventoryHash": "9d4880ff",
         "store": {
           "label": "after-legacy-frontier-reload",
           "worldId": "w1-204-t4-g1-176x176-4947d01a",
-          "metaRevision": 1463,
-          "savedAt": 1797734451397,
-          "indexHash": "e228954ac27c3a0e",
+          "metaRevision": 1454,
+          "savedAt": 1797745478280,
+          "indexHash": "c7acfb881ff55e84",
           "count": 53,
           "chunkKeys": 53,
           "uniqueChunkKeys": 53,
@@ -8038,14 +8129,14 @@
           "duplicateChunkKeys": [],
           "foreignChunkKeys": 0,
           "quarantined": [],
-          "recordDigest": "321d0e4ed475fd95",
+          "recordDigest": "82d15b4c31e39dc1",
           "indexDigest": "57a44eca9e1d29ac",
           "deltaDomainTotals": {
             "buildings": 32,
             "roads": 7,
             "fields": 4,
             "vegetation": 4097,
-            "resources": 335,
+            "resources": 337,
             "water": 1,
             "land": 6,
             "settlements": 2,
@@ -8091,13 +8182,13 @@
       "duplicates": 0,
       "matchedCommit": true
     },
-    "restoreWaitedMs": 387,
+    "restoreWaitedMs": 291,
     "storeAfterFaultLoad": {
       "label": "after-fault-reload",
       "worldId": "w1-204-t4-g2-176x176-4947d01a",
-      "metaRevision": 1416,
-      "savedAt": 1797734389247,
-      "indexHash": "27128affa6688833",
+      "metaRevision": 1406,
+      "savedAt": 1797745396889,
+      "indexHash": "7cc121ffbf85012b",
       "count": 198,
       "chunkKeys": 198,
       "uniqueChunkKeys": 198,
@@ -8120,7 +8211,7 @@
           "code": "CHECKSUM_MISMATCH"
         }
       ],
-      "recordDigest": "6bd9c57bf5b74cb3",
+      "recordDigest": "579ee866a24d92c7",
       "indexDigest": "8328869fb52415da",
       "deltaDomainTotals": {
         "buildings": 32,
@@ -8149,7 +8240,7 @@
       "clean": false
     },
     "fingerprintAfterFault": {
-      "tick": 1418,
+      "tick": 1408,
       "frontierChunks": 165,
       "seats": [
         {
@@ -8230,14 +8321,14 @@
       }
     },
     "repair": {
-      "waitedMs": 107,
+      "waitedMs": 399,
       "timedOut": false,
       "storeAfterSave": {
         "label": "after-fault-repair-save",
         "worldId": "w1-204-t4-g2-176x176-4947d01a",
-        "metaRevision": 1418,
-        "savedAt": 1797734397045,
-        "indexHash": "c493fd64d95312f8",
+        "metaRevision": 1408,
+        "savedAt": 1797745406884,
+        "indexHash": "f3bcaca38bb1337f",
         "count": 198,
         "chunkKeys": 198,
         "uniqueChunkKeys": 198,
@@ -8254,7 +8345,7 @@
             "code": "CHECKSUM_MISMATCH"
           }
         ],
-        "recordDigest": "375268226ab8eb3e",
+        "recordDigest": "3cf970ee03342025",
         "indexDigest": "3fb8d04fd8e3c078",
         "deltaDomainTotals": {
           "buildings": 32,
@@ -8291,14 +8382,14 @@
         "ok": true,
         "skipped": false,
         "worldId": "w1-204-t4-g2-176x176-4947d01a",
-        "revision": 1418,
+        "revision": 1408,
         "written": 7,
         "reused": 191,
         "total": 198,
         "duplicates": 0,
         "invalid": [],
         "removedWorlds": [],
-        "indexHash": "c493fd64d95312f8",
+        "indexHash": "f3bcaca38bb1337f",
         "saves": 198
       }
     },
@@ -8315,13 +8406,13 @@
       "duplicates": 0,
       "matchedCommit": true
     },
-    "finalRestoreWaitedMs": 490,
+    "finalRestoreWaitedMs": 500,
     "storeFinal": {
       "label": "after-fault-final-reload",
       "worldId": "w1-204-t4-g2-176x176-4947d01a",
-      "metaRevision": 1418,
-      "savedAt": 1797734397045,
-      "indexHash": "c493fd64d95312f8",
+      "metaRevision": 1408,
+      "savedAt": 1797745406884,
+      "indexHash": "f3bcaca38bb1337f",
       "count": 198,
       "chunkKeys": 198,
       "uniqueChunkKeys": 198,
@@ -8338,7 +8429,7 @@
           "code": "CHECKSUM_MISMATCH"
         }
       ],
-      "recordDigest": "375268226ab8eb3e",
+      "recordDigest": "3cf970ee03342025",
       "indexDigest": "3fb8d04fd8e3c078",
       "deltaDomainTotals": {
         "buildings": 32,
@@ -8361,7 +8452,7 @@
       "clean": true
     },
     "fingerprintFinal": {
-      "tick": 1420,
+      "tick": 1410,
       "frontierChunks": 165,
       "seats": [
         {
@@ -8467,7 +8558,7 @@
         "climate": "enchanted"
       },
       "view": {
-        "centerX": 427,
+        "centerX": 426,
         "centerY": 43
       },
       "visibleKeys": [
@@ -8728,7 +8819,7 @@
       "chunks": 198,
       "withDeltas": 41,
       "discovered": 198,
-      "deltas": 4874
+      "deltas": 4873
     },
     "seats": [
       {
@@ -8756,14 +8847,14 @@
       "384:96": "dirt"
     },
     "buildingCount": 32,
-    "tick": 1424,
+    "tick": 1414,
     "year": 4,
     "storeSummary": {
       "label": "after-fault-final-reload",
       "worldId": "w1-204-t4-g2-176x176-4947d01a",
-      "metaRevision": 1418,
-      "savedAt": 1797734397045,
-      "indexHash": "c493fd64d95312f8",
+      "metaRevision": 1408,
+      "savedAt": 1797745406884,
+      "indexHash": "f3bcaca38bb1337f",
       "count": 198,
       "chunkKeys": 198,
       "uniqueChunkKeys": 198,
@@ -8780,7 +8871,7 @@
           "code": "CHECKSUM_MISMATCH"
         }
       ],
-      "recordDigest": "375268226ab8eb3e",
+      "recordDigest": "3cf970ee03342025",
       "indexDigest": "3fb8d04fd8e3c078",
       "deltaDomainTotals": {
         "buildings": 32,
@@ -8807,7 +8898,7 @@
     "phases": [
       {
         "name": "playthrough",
-        "ms": 153357,
+        "ms": 173252,
         "treeTile": "100:52",
         "treeFellClicks": 2,
         "plantTarget": "100:52",
@@ -8825,51 +8916,51 @@
       },
       {
         "name": "frontier discovery + road",
-        "ms": 7393,
+        "ms": 6926,
         "frontierChunks": 9,
         "explored": 5351,
         "road": "426:42"
       },
       {
         "name": "unload autosave after leaving chunk",
-        "ms": 6747,
+        "ms": 5767,
         "landed": true,
-        "waitedMs": 4787,
+        "waitedMs": 3943,
         "outsideView": true,
         "indexHashMatched": true,
         "revision": [
-          380,
-          430
+          336,
+          429
         ]
       },
       {
         "name": "flow (a) save + immediate reload",
-        "ms": 11328,
+        "ms": 10344,
         "chunks": 44,
         "restored": 44,
         "digestSame": true
       },
       {
         "name": "flow (b) chunk out of view + unload save + reload",
-        "ms": 82591,
+        "ms": 83648,
         "landed": true,
-        "waitedMs": 5530,
+        "waitedMs": 4900,
         "outsideView": true,
         "indexHashMatched": true,
         "restored": 58
       },
       {
         "name": "flow (c) full browser context close + reopen",
-        "ms": 69864,
+        "ms": 70100,
         "localSaveLanded": true,
         "pagehideLanded": true,
-        "reconciledMs": 13,
+        "reconciledMs": 19,
         "road": "87:86",
         "restored": 58
       },
       {
         "name": "flow (d) multi-chunk edits + reload",
-        "ms": 77843,
+        "ms": 77600,
         "chunks": [
           "11,2",
           "12,2",
@@ -8881,18 +8972,18 @@
       },
       {
         "name": "flow (e) many chunks + reload + resave",
-        "ms": 107513,
+        "ms": 115120,
         "indexChunks": 198,
         "frontierChunks": 165,
         "restored": 198,
-        "evictions": 152,
+        "evictions": 150,
         "evictedRoadChunks": 6,
         "resaveSkipped": true,
-        "revision": 1416
+        "revision": 1406
       },
       {
         "name": "flow (f) corrupt/legacy/missing recovery + repair",
-        "ms": 12759,
+        "ms": 16535,
         "corruptKey": "0,0",
         "legacyKey": "-1,-2",
         "missingKeys": [
@@ -8905,9 +8996,9 @@
       },
       {
         "name": "flow (g) crash mid-save + restart + repair",
-        "ms": 18799,
-        "baselineRevision": 1420,
-        "recoveredRevision": 1420,
+        "ms": 23713,
+        "baselineRevision": 1410,
+        "recoveredRevision": 1410,
         "stagedKeys": 4,
         "clean": true,
         "restored": 198,
@@ -8916,7 +9007,7 @@
       },
       {
         "name": "flow (h) legacy finite-world migration + new land",
-        "ms": 35081,
+        "ms": 46129,
         "legacyWorldId": "w1-204-t4-g1-176x176-4947d01a",
         "sourceTerrainVersion": 4,
         "loadedChunks": 41,

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-20T03:43:29.135Z",
+  "generatedAt": "2026-12-20T05:45:46.917Z",
   "measuredAppCommit": "638a407f57fcc4f292b86d9266fbe2e70cb1f890",
   "evidenceCommit": "35a7b960603ac3bbee9b6f61b62cf2604229500f",
   "sameRuntime": true,
@@ -283,7 +283,7 @@
   ],
   "auditRecordCommit": "35a7b960603ac3bbee9b6f61b62cf2604229500f",
   "audit": {
-    "generatedAt": "2026-12-20T03:43:29.135Z",
+    "generatedAt": "2026-12-20T05:45:46.917Z",
     "spec": {
       "total": 1896,
       "implemented": 1896,
@@ -302,14 +302,14 @@
         "longTasks": 50
       },
       "result": "pass",
-      "measuredAt": "2026-12-20T03:43:29.135Z"
+      "measuredAt": "2026-12-20T05:45:46.917Z"
     },
     "suite": {
       "tests": 2267,
       "pass": 2267,
       "fail": 0,
       "result": "pass",
-      "generatedAt": "2026-12-20T03:43:29.135Z"
+      "generatedAt": "2026-12-20T05:45:46.917Z"
     }
   },
   "version": "3.129.0",
@@ -3092,23 +3092,23 @@
     }
   },
   "chunkPersistenceLifecycle": {
-    "measuredHostCommit": "638a407f57fcc4f292b86d9266fbe2e70cb1f890",
+    "measuredHostCommit": "e8c95ae10c35c80cd8521fa748b9d0de67ee3d2b",
     "servedVersion": "3.129.0",
     "canonical": {
       "host": "https://kings-and-cards.pages.dev",
       "captures": "artifacts/chunk-persistence-lifecycle/live-canonical-638a407f/",
       "proof": "artifacts/chunk-persistence-lifecycle/live-canonical-638a407f/proof.json",
       "ok": true,
-      "commit": "638a407f57fcc4f292b86d9266fbe2e70cb1f890",
+      "commit": "e8c95ae10c35c80cd8521fa748b9d0de67ee3d2b",
       "version": "3.129.0",
-      "generatedAt": "2026-12-20T02:40:57.891Z",
+      "generatedAt": "2026-12-20T05:44:45.470Z",
       "seed": 204,
       "persistentContext": true,
       "live": true,
       "commitSource": "/version.json",
-      "servedCommit": "638a407f57fcc4f292b86d9266fbe2e70cb1f890",
+      "servedCommit": "e8c95ae10c35c80cd8521fa748b9d0de67ee3d2b",
       "servedVersion": "3.129.0",
-      "servedAfterCommit": "638a407f57fcc4f292b86d9266fbe2e70cb1f890",
+      "servedAfterCommit": "e8c95ae10c35c80cd8521fa748b9d0de67ee3d2b",
       "worldId": "w1-204-t4-g2-176x176-4947d01a",
       "initialChunks": 36,
       "screenshots": 6,
@@ -3152,7 +3152,7 @@
         "pagehide": {
           "landed": true,
           "localSaveLanded": true,
-          "reconciledMs": 13
+          "reconciledMs": 19
         }
       },
       "flows": {
@@ -3174,13 +3174,16 @@
           "recordDigestSame": true,
           "fieldPersistence": {
             "ok": true,
+            "rawStoreRows": true,
+            "comparison": "literal persisted delta rows (rawRow/deltaRow), no rounding or normalization",
             "fieldChunkCount": 2,
             "fieldCount": 4,
-            "savedTick": 439,
-            "reloadedTick": 439,
+            "savedTick": 436,
+            "reloadedTick": 436,
             "tickDelta": 0,
             "checks": {
               "tickUnchanged": true,
+              "rawRowsLiteral": true,
               "storeRowsExact": true,
               "savedMatchesLive": true,
               "fieldIdsPreserved": true,
@@ -3192,16 +3195,18 @@
                 "chunkKey": "2,2",
                 "cx": 2,
                 "cy": 2,
-                "checksum": "7965f5e28101c2ae",
-                "deltaHash": "3930dc018cf886ad",
+                "checksum": "78fca12e1d5fdff2",
+                "deltaHash": "b7b25d8962ba3b4d",
                 "fields": [
                   {
                     "id": "e5o-1n",
+                    "tileX": 89,
+                    "tileY": 85,
                     "tileKey": "89:85",
                     "crop": "",
                     "stage": "sown",
-                    "growth": 0,
-                    "fertility": 26.3,
+                    "growth": 8.9,
+                    "fertility": 24.6,
                     "harvests": 0,
                     "deltaRow": [
                       "e5o-1n",
@@ -3209,8 +3214,18 @@
                       85,
                       "",
                       "sown",
-                      0,
-                      26.3,
+                      8.9,
+                      24.6,
+                      0
+                    ],
+                    "rawRow": [
+                      "e5o-1n",
+                      89,
+                      85,
+                      "",
+                      "sown",
+                      8.9,
+                      24.6,
                       0
                     ]
                   }
@@ -3220,16 +3235,18 @@
                 "chunkKey": "3,2",
                 "cx": 3,
                 "cy": 2,
-                "checksum": "d0360e2ed338bb72",
-                "deltaHash": "35538fecabd7d488",
+                "checksum": "5fc71c3dcbaee111",
+                "deltaHash": "663d4eceb046077a",
                 "fields": [
                   {
                     "id": "e5o-5",
+                    "tileX": 96,
+                    "tileY": 92,
                     "tileKey": "96:92",
                     "crop": "",
                     "stage": "sown",
-                    "growth": 20.5,
-                    "fertility": 35.4,
+                    "growth": 18.9,
+                    "fertility": 35.2,
                     "harvests": 1,
                     "deltaRow": [
                       "e5o-5",
@@ -3237,17 +3254,29 @@
                       92,
                       "",
                       "sown",
-                      20.5,
-                      35.4,
+                      18.9,
+                      35.2,
+                      1
+                    ],
+                    "rawRow": [
+                      "e5o-5",
+                      96,
+                      92,
+                      "",
+                      "sown",
+                      18.9,
+                      35.2,
                       1
                     ]
                   },
                   {
                     "id": "e5o-6",
+                    "tileX": 98,
+                    "tileY": 92,
                     "tileKey": "98:92",
                     "crop": "",
                     "stage": "sown",
-                    "growth": 22.6,
+                    "growth": 20.9,
                     "fertility": 43.8,
                     "harvests": 1,
                     "deltaRow": [
@@ -3256,17 +3285,29 @@
                       92,
                       "",
                       "sown",
-                      22.6,
+                      20.9,
+                      43.8,
+                      1
+                    ],
+                    "rawRow": [
+                      "e5o-6",
+                      98,
+                      92,
+                      "",
+                      "sown",
+                      20.9,
                       43.8,
                       1
                     ]
                   },
                   {
                     "id": "e5o-e",
+                    "tileX": 97,
+                    "tileY": 90,
                     "tileKey": "97:90",
                     "crop": "",
                     "stage": "sown",
-                    "growth": 21.5,
+                    "growth": 19.8,
                     "fertility": 39.1,
                     "harvests": 1,
                     "deltaRow": [
@@ -3275,7 +3316,17 @@
                       90,
                       "",
                       "sown",
-                      21.5,
+                      19.8,
+                      39.1,
+                      1
+                    ],
+                    "rawRow": [
+                      "e5o-e",
+                      97,
+                      90,
+                      "",
+                      "sown",
+                      19.8,
                       39.1,
                       1
                     ]
@@ -3355,7 +3406,7 @@
           "resaveSkipped": true,
           "metaRevisionUnchanged": true,
           "countUnchanged": true,
-          "evictionsDelta": 152,
+          "evictionsDelta": 150,
           "evictedRoadChunks": 6,
           "terrainCommonCount": 1,
           "terrainAllMatch": true,
@@ -3365,10 +3416,10 @@
         "crashMidSave": {
           "ok": true,
           "injectionKeys": 4,
-          "baselineRevision": 1420,
+          "baselineRevision": 1410,
           "beforeCrashJournal": 1,
           "afterReopenJournal": 1,
-          "recoveredRevision": 1420,
+          "recoveredRevision": 1410,
           "sameAsBaseline": true,
           "newerMatchedCommit": false,
           "missingBaselineKeys": [],
@@ -3429,7 +3480,7 @@
             "roads": 7,
             "fields": 4,
             "vegetation": 4097,
-            "resources": 333,
+            "resources": 332,
             "water": 1,
             "land": 6,
             "settlements": 2,
@@ -3523,8 +3574,8 @@
         "finalStoreClean": true,
         "finalStoreCount": 198,
         "finalOrphans": 0,
-        "recordDigestAfterRepair": "375268226ab8eb3e",
-        "recordDigestFinal": "375268226ab8eb3e"
+        "recordDigestAfterRepair": "3cf970ee03342025",
+        "recordDigestFinal": "3cf970ee03342025"
       }
     },
     "mirror": {
@@ -3532,16 +3583,16 @@
       "captures": "artifacts/chunk-persistence-lifecycle/live-mirror-638a407f/",
       "proof": "artifacts/chunk-persistence-lifecycle/live-mirror-638a407f/proof.json",
       "ok": true,
-      "commit": "638a407f57fcc4f292b86d9266fbe2e70cb1f890",
+      "commit": "e8c95ae10c35c80cd8521fa748b9d0de67ee3d2b",
       "version": "3.129.0",
-      "generatedAt": "2026-12-20T03:21:45.117Z",
+      "generatedAt": "2026-12-20T05:44:43.290Z",
       "seed": 204,
       "persistentContext": true,
       "live": true,
       "commitSource": "/version.json",
-      "servedCommit": "638a407f57fcc4f292b86d9266fbe2e70cb1f890",
+      "servedCommit": "e8c95ae10c35c80cd8521fa748b9d0de67ee3d2b",
       "servedVersion": "3.129.0",
-      "servedAfterCommit": "638a407f57fcc4f292b86d9266fbe2e70cb1f890",
+      "servedAfterCommit": "e8c95ae10c35c80cd8521fa748b9d0de67ee3d2b",
       "worldId": "w1-204-t4-g2-176x176-4947d01a",
       "initialChunks": 36,
       "screenshots": 6,
@@ -3585,7 +3636,7 @@
         "pagehide": {
           "landed": true,
           "localSaveLanded": true,
-          "reconciledMs": 15
+          "reconciledMs": 12
         }
       },
       "flows": {
@@ -3607,13 +3658,16 @@
           "recordDigestSame": true,
           "fieldPersistence": {
             "ok": true,
+            "rawStoreRows": true,
+            "comparison": "literal persisted delta rows (rawRow/deltaRow), no rounding or normalization",
             "fieldChunkCount": 2,
             "fieldCount": 4,
-            "savedTick": 450,
-            "reloadedTick": 450,
+            "savedTick": 436,
+            "reloadedTick": 436,
             "tickDelta": 0,
             "checks": {
               "tickUnchanged": true,
+              "rawRowsLiteral": true,
               "storeRowsExact": true,
               "savedMatchesLive": true,
               "fieldIdsPreserved": true,
@@ -3625,16 +3679,18 @@
                 "chunkKey": "2,2",
                 "cx": 2,
                 "cy": 2,
-                "checksum": "6f3cd6abcc017d1f",
-                "deltaHash": "1223df0a19d93fb6",
+                "checksum": "073e9260e09c352c",
+                "deltaHash": "b51e1f05a68e8121",
                 "fields": [
                   {
                     "id": "e5o-1n",
+                    "tileX": 89,
+                    "tileY": 85,
                     "tileKey": "89:85",
                     "crop": "",
                     "stage": "sown",
-                    "growth": 19.1,
-                    "fertility": 31.5,
+                    "growth": 16.3,
+                    "fertility": 26.1,
                     "harvests": 0,
                     "deltaRow": [
                       "e5o-1n",
@@ -3642,8 +3698,18 @@
                       85,
                       "",
                       "sown",
-                      19.1,
-                      31.5,
+                      16.3,
+                      26.1,
+                      0
+                    ],
+                    "rawRow": [
+                      "e5o-1n",
+                      89,
+                      85,
+                      "",
+                      "sown",
+                      16.3,
+                      26.1,
                       0
                     ]
                   }
@@ -3653,16 +3719,18 @@
                 "chunkKey": "3,2",
                 "cx": 3,
                 "cy": 2,
-                "checksum": "525f90cb2bb29c67",
-                "deltaHash": "7e93911b98d5ad2f",
+                "checksum": "5fc71c3dcbaee111",
+                "deltaHash": "663d4eceb046077a",
                 "fields": [
                   {
                     "id": "e5o-5",
+                    "tileX": 96,
+                    "tileY": 92,
                     "tileKey": "96:92",
                     "crop": "",
                     "stage": "sown",
-                    "growth": 26.3,
-                    "fertility": 35.4,
+                    "growth": 18.9,
+                    "fertility": 35.2,
                     "harvests": 1,
                     "deltaRow": [
                       "e5o-5",
@@ -3670,17 +3738,29 @@
                       92,
                       "",
                       "sown",
-                      26.3,
-                      35.4,
+                      18.9,
+                      35.2,
+                      1
+                    ],
+                    "rawRow": [
+                      "e5o-5",
+                      96,
+                      92,
+                      "",
+                      "sown",
+                      18.9,
+                      35.2,
                       1
                     ]
                   },
                   {
                     "id": "e5o-6",
+                    "tileX": 98,
+                    "tileY": 92,
                     "tileKey": "98:92",
                     "crop": "",
                     "stage": "sown",
-                    "growth": 29,
+                    "growth": 20.9,
                     "fertility": 43.8,
                     "harvests": 1,
                     "deltaRow": [
@@ -3689,17 +3769,29 @@
                       92,
                       "",
                       "sown",
-                      29,
+                      20.9,
+                      43.8,
+                      1
+                    ],
+                    "rawRow": [
+                      "e5o-6",
+                      98,
+                      92,
+                      "",
+                      "sown",
+                      20.9,
                       43.8,
                       1
                     ]
                   },
                   {
                     "id": "e5o-e",
+                    "tileX": 97,
+                    "tileY": 90,
                     "tileKey": "97:90",
                     "crop": "",
                     "stage": "sown",
-                    "growth": 27.5,
+                    "growth": 19.8,
                     "fertility": 39.1,
                     "harvests": 1,
                     "deltaRow": [
@@ -3708,7 +3800,17 @@
                       90,
                       "",
                       "sown",
-                      27.5,
+                      19.8,
+                      39.1,
+                      1
+                    ],
+                    "rawRow": [
+                      "e5o-e",
+                      97,
+                      90,
+                      "",
+                      "sown",
+                      19.8,
                       39.1,
                       1
                     ]
@@ -3788,7 +3890,7 @@
           "resaveSkipped": true,
           "metaRevisionUnchanged": true,
           "countUnchanged": true,
-          "evictionsDelta": 152,
+          "evictionsDelta": 150,
           "evictedRoadChunks": 6,
           "terrainCommonCount": 1,
           "terrainAllMatch": true,
@@ -3798,10 +3900,10 @@
         "crashMidSave": {
           "ok": true,
           "injectionKeys": 4,
-          "baselineRevision": 1418,
+          "baselineRevision": 1407,
           "beforeCrashJournal": 1,
           "afterReopenJournal": 1,
-          "recoveredRevision": 1418,
+          "recoveredRevision": 1407,
           "sameAsBaseline": true,
           "newerMatchedCommit": false,
           "missingBaselineKeys": [],
@@ -3862,7 +3964,7 @@
             "roads": 7,
             "fields": 4,
             "vegetation": 4097,
-            "resources": 334,
+            "resources": 332,
             "water": 1,
             "land": 6,
             "settlements": 2,
@@ -3956,8 +4058,8 @@
         "finalStoreClean": true,
         "finalStoreCount": 198,
         "finalOrphans": 0,
-        "recordDigestAfterRepair": "88159db28c4fcadd",
-        "recordDigestFinal": "88159db28c4fcadd"
+        "recordDigestAfterRepair": "6635edd0202fce7a",
+        "recordDigestFinal": "6635edd0202fce7a"
       }
     }
   }

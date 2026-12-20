@@ -1089,10 +1089,26 @@ function validateChunkPersistenceLifecycle(summary) {
         fail(`${label} is missing`);
         return;
     }
-    const hostCommit = String(summary.measuredHostCommit || "").toLowerCase();
+    const hostCommit = String(block.measuredHostCommit || "").toLowerCase();
     const version = String(summary.version || "");
-    if (String(block.measuredHostCommit || "").toLowerCase() !== hostCommit) {
-        fail(`${label}.measuredHostCommit does not match summary.measuredHostCommit`);
+    if (!/^[0-9a-f]{40}$/.test(hostCommit)) {
+        fail(`${label}.measuredHostCommit must be a full commit hash`);
+    }
+    if (hostCommit !== String(summary.measuredHostCommit || "").toLowerCase()) {
+        // The lifecycle proof may run on a newer served commit only when that
+        // commit is proven runtime-equivalent to the six-run measured app commit.
+        const equivalence = summary.runtimeEquivalence || {};
+        const artifactPath = resolve(ROOT, String(equivalence.proof || ""));
+        const artifact = existsSync(artifactPath) ? readJson(artifactPath, `${label} runtime-equivalence artifact`) : null;
+        const tree = artifact?.gitRuntimeTreeHashes || {};
+        const sharedCommits = Array.isArray(tree.sharedCommits) ? tree.sharedCommits.map(value => String(value).toLowerCase()) : [];
+        const treeCommits = tree.commits && typeof tree.commits === "object" ? tree.commits : {};
+        if (!sharedCommits.includes(hostCommit) || !treeCommits[hostCommit]) {
+            fail(`${label}.measuredHostCommit ${hostCommit} is not a runtime-equivalent shared commit in the runtime-equivalence artifact`);
+        }
+        if (!git(["merge-base", "--is-ancestor", hostCommit, "HEAD"]).ok) {
+            fail(`${label}.measuredHostCommit ${hostCommit} is not an ancestor of HEAD`);
+        }
     }
     if (String(block.servedVersion || "") !== version) {
         fail(`${label}.servedVersion does not match summary.version`);
@@ -1124,11 +1140,11 @@ function validateChunkPersistenceLifecycle(summary) {
         }
         if (String(entry.proof || "") !== `${entry.captures}proof.json`) fail(`${where}.proof must point at its capture proof.json`);
         if (entry.ok !== true) fail(`${where}.ok must be true`);
-        if (String(entry.commit || "").toLowerCase() !== hostCommit) fail(`${where}.commit does not match summary.measuredHostCommit`);
+        if (String(entry.commit || "").toLowerCase() !== hostCommit) fail(`${where}.commit does not match the lifecycle measured host commit`);
         if (String(entry.version || "") !== version) fail(`${where}.version does not match summary.version`);
-        if (String(entry.servedCommit || "").toLowerCase() !== hostCommit) fail(`${where}.servedCommit does not match summary.measuredHostCommit`);
+        if (String(entry.servedCommit || "").toLowerCase() !== hostCommit) fail(`${where}.servedCommit does not match the lifecycle measured host commit`);
         if (String(entry.servedVersion || "") !== version) fail(`${where}.servedVersion does not match summary.version`);
-        if (String(entry.servedAfterCommit || "").toLowerCase() !== hostCommit) fail(`${where}.servedAfterCommit must stay on the measured commit`);
+        if (String(entry.servedAfterCommit || "").toLowerCase() !== hostCommit) fail(`${where}.servedAfterCommit must stay on the lifecycle measured commit`);
         if (!Number.isFinite(Date.parse(String(entry.generatedAt || "")))) fail(`${where}.generatedAt must be a real timestamp`);
         if (entry.persistentContext !== true) fail(`${where}.persistentContext must be true`);
         if (entry.live !== true || entry.commitSource !== "/version.json") fail(`${where} must be a live proof served by /version.json`);
@@ -1144,7 +1160,7 @@ function validateChunkPersistenceLifecycle(summary) {
         if (consoleErrors.length !== 0) fail(`${where} proof must observe zero application console errors`);
         if (proof.live !== true || proof.commitSource !== "/version.json") fail(`${where} proof must be live from /version.json`);
         if (String(proof.host || "").replace(/\/+$/, "") !== LIVE_HOSTS[side]) fail(`${where} proof host must be ${LIVE_HOSTS[side]}`);
-        if (String(proof.appCommit || "").toLowerCase() !== hostCommit) fail(`${where} proof appCommit does not match summary.measuredHostCommit`);
+        if (String(proof.appCommit || "").toLowerCase() !== hostCommit) fail(`${where} proof appCommit does not match the lifecycle measured host commit`);
         if (String(proof.version || "") !== version) fail(`${where} proof version does not match summary.version`);
         if (String(proof.served?.commit || "").toLowerCase() !== hostCommit || String(proof.served?.version || "") !== version) {
             fail(`${where} proof start /version.json does not match the release`);
@@ -1248,7 +1264,8 @@ function validateChunkPersistenceLifecycle(summary) {
             fail(`${where} flow (a) field persistence proof must cover every field chunk (${fieldProof.fieldChunkCount} vs ${savedFieldChunks.length}/${reloadedFieldChunks.length})`);
         }
         const fieldChecks = fieldProof.checks || {};
-        for (const key of ["storeRowsExact", "savedMatchesLive", "fieldIdsPreserved"]) {
+        if (fieldProof.rawStoreRows !== true) fail(`${where} flow (a) field persistence proof must record literal raw store rows`);
+        for (const key of ["rawRowsLiteral", "storeRowsExact", "savedMatchesLive", "fieldIdsPreserved"]) {
             if (fieldChecks[key] !== true) fail(`${where} flow (a) field persistence check ${key} must be true`);
         }
         const tickDelta = Number(fieldProof.tickDelta);
@@ -1270,7 +1287,7 @@ function validateChunkPersistenceLifecycle(summary) {
                 continue;
             }
             if (JSON.stringify(savedChunk) !== JSON.stringify(reloadedChunk)) {
-                fail(`${where} flow (a) field chunk ${savedChunk.chunkKey} delta rows differ after reload`);
+                fail(`${where} flow (a) field chunk ${savedChunk.chunkKey} raw stored rows differ after reload`);
             }
             const savedFields = Array.isArray(savedChunk.fields) ? savedChunk.fields : [];
             const reloadedFields = Array.isArray(reloadedChunk.fields) ? reloadedChunk.fields : [];
@@ -1312,15 +1329,21 @@ function validateChunkPersistenceLifecycle(summary) {
                     fail(`${where} flow (a) field ${id} has an invalid reloaded live state: ${JSON.stringify(reloadedLive)}`);
                 }
                 const row = Array.isArray(savedField.deltaRow) ? savedField.deltaRow : null;
-                if (!row || row.length < 8 || row[0] !== id || `${row[1]}:${row[2]}` !== savedField.tileKey
-                    || row[3] !== savedField.crop || row[4] !== savedField.stage || row[5] !== savedField.growth
-                    || row[6] !== savedField.fertility || row[7] !== savedField.harvests) {
-                    fail(`${where} flow (a) field ${id} delta row does not match its recorded state: ${JSON.stringify(row)}`);
+                const rawRow = Array.isArray(savedField.rawRow) ? savedField.rawRow : null;
+                const reloadedRawRow = Array.isArray(reloadedField.rawRow) ? reloadedField.rawRow : null;
+                if (!row || !rawRow || !reloadedRawRow || row.length < 8 || rawRow.length < 8
+                    || JSON.stringify(rawRow) !== JSON.stringify(row)
+                    || JSON.stringify(reloadedRawRow) !== JSON.stringify(rawRow)
+                    || rawRow[0] !== savedField.id || rawRow[1] !== savedField.tileX || rawRow[2] !== savedField.tileY
+                    || `${rawRow[1]}:${rawRow[2]}` !== savedField.tileKey
+                    || rawRow[3] !== savedField.crop || rawRow[4] !== savedField.stage || rawRow[5] !== savedField.growth
+                    || rawRow[6] !== savedField.fertility || rawRow[7] !== savedField.harvests) {
+                    fail(`${where} flow (a) field ${id} raw stored row does not match its recorded state or the reloaded raw row: ${JSON.stringify({ savedRawRow: rawRow, savedDeltaRow: row, reloadedRawRow })}`);
                 }
                 if (typeof savedField.stage !== "string" || !savedField.stage.length
-                    || !Number.isFinite(Number(savedField.growth)) || !(Number(savedField.growth) >= 0)
-                    || !Number.isFinite(Number(savedField.fertility)) || !(Number(savedField.fertility) >= 0)
-                    || !Number.isInteger(Number(savedField.harvests)) || !(Number(savedField.harvests) >= 0)) {
+                    || typeof savedField.growth !== "number" || !Number.isFinite(savedField.growth) || savedField.growth < 0
+                    || typeof savedField.fertility !== "number" || !Number.isFinite(savedField.fertility) || savedField.fertility < 0
+                    || typeof savedField.harvests !== "number" || !Number.isInteger(savedField.harvests) || savedField.harvests < 0) {
                     fail(`${where} flow (a) field ${id} has an invalid saved state: ${JSON.stringify(savedField)}`);
                 }
             }
@@ -2463,7 +2486,7 @@ function validateDocumentationClaims(summary) {
         }
         return sha;
     };
-    const singleRoles = ["sourceFixCommit", "runtimeCommit", "measuredAppCommit", "evidenceCommit"];
+    const singleRoles = ["sourceFixCommit", "runtimeCommit", "measuredAppCommit", "lifecycleMeasuredCommit", "evidenceCommit"];
     const roleShas = {};
     for (const key of singleRoles) roleShas[key] = requireCommit(key, block[key]);
     for (const key of ["previousMeasuredAppCommit", "previousEvidenceCommit"]) {
@@ -2554,10 +2577,14 @@ function validateDocumentationClaims(summary) {
         }
     }
     const shared = arrayRoles.sharedRuntimeCommits;
-    for (const key of ["runtimeCommit", "measuredAppCommit", "evidenceCommit"]) {
+    for (const key of ["runtimeCommit", "measuredAppCommit", "lifecycleMeasuredCommit", "evidenceCommit"]) {
         if (roleShas[key] && !shared.includes(roleShas[key])) {
             fail(`${label} sharedRuntimeCommits must include ${key} ${roleShas[key]}`);
         }
+    }
+    if (roleShas.lifecycleMeasuredCommit
+        && String(summary.chunkPersistenceLifecycle?.measuredHostCommit || "").toLowerCase() !== roleShas.lifecycleMeasuredCommit) {
+        fail(`${label} lifecycleMeasuredCommit ${roleShas.lifecycleMeasuredCommit} does not match summary.chunkPersistenceLifecycle.measuredHostCommit`);
     }
     for (const sha of shared) {
         if (!artifactShared.includes(sha)) {
@@ -2589,11 +2616,13 @@ function validateDocumentationClaims(summary) {
         for (const file of changes) {
             const allowed = /^game\/.+\.md$/.test(file)
                 || /^artifacts\/player-session-final\/runtime-equivalence-[0-9a-f]{7,}\.json$/.test(file)
+                || file === "artifacts/player-session-final/summary.json"
+                || file.startsWith("artifacts/chunk-persistence-lifecycle/")
                 || file === "game/scripts/verify-evidence-index.mjs"
                 || file === ".github/workflows/deploy-kings-cards-after-tests.yml"
                 || file.startsWith("game/tests/");
             if (!allowed || isShippedRuntimePath(file) || shippedProofPaths(manifestRead).includes(file)) {
-                fail(`${label} closing proof-register HEAD changed a non-documentation path: ${file}`);
+                fail(`${label} closing proof-register HEAD changed a non-evidence path: ${file}`);
             }
         }
         if (!changes.some(file => /^game\/.+\.md$/.test(file))) fail(`${label} closing proof-register HEAD must update the verification documents`);
@@ -2627,6 +2656,7 @@ function validateDocumentationClaims(summary) {
             sourceFixCommit: /source-fix commit is\s+`?([0-9a-f]{40})`?/i,
             runtimeCommit: /runtime commit is\s+`?([0-9a-f]{40})`?/i,
             measuredAppCommit: /measured app commit for this rerun is\s+`?([0-9a-f]{40})`?/i,
+            lifecycleMeasuredCommit: /lifecycle proof served commit is\s+`?([0-9a-f]{40})`?/i,
             evidenceCommit: /the evidence commit\s+`?([0-9a-f]{40})`?/i,
         };
         for (const [key, pattern] of Object.entries(roleProsePatterns)) {

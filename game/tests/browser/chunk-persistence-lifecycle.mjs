@@ -690,8 +690,8 @@ async function readFieldChunks(worldId) {
     }, { dbName: CHUNK_DB, worldId });
 }
 
-// Raw live field values without rounding, used to prove the reload restored the
-// exact saved state before the first simulation tick.
+// Raw live field values without rounding or normalization, used to prove the
+// reload restored the exact saved state before the first simulation tick.
 async function readRawFieldState() {
     return page.evaluate(async () => {
         const { state } = await import("./js/core/state.js");
@@ -700,56 +700,66 @@ async function readRawFieldState() {
             if (!entity || entity.dead || !entity.isBuilding?.() || entity.type !== 2 || !entity.field) continue;
             const field = entity.field;
             fields[entity.id] = {
-                id: String(entity.id),
+                id: entity.id,
                 tileKey: `${Math.floor(entity.x)}:${Math.floor(entity.y)}`,
-                crop: String(field.crop || field.kind || field.type || "").slice(0, 24),
-                stage: String(field.stage || "").slice(0, 24),
-                growth: Number(field.growth) || 0,
-                fertility: Number(field.fertility) || 0,
-                harvests: Math.max(0, Math.floor(Number(field.harvests) || 0)),
+                crop: field.crop,
+                stage: field.stage,
+                growth: field.growth,
+                fertility: field.fertility,
+                harvests: field.harvests,
             };
         }
         return { tick: Number(state.tick) || 0, fields };
     });
 }
 
-const roundField1 = value => Math.max(0, Math.min(100, Math.round((Number(value) || 0) * 10) / 10));
+// This projection mirrors the shipped world-envelope serializer (1-decimal
+// clamp) and is used ONLY to check save-time live-to-row provenance. It is
+// never applied to persisted rows or to the saved-versus-reloaded comparison.
+const envelopeField1 = value => Math.max(0, Math.min(100, Math.round((Number(value) || 0) * 10) / 10));
 
-// Canonical persisted field shape shared by live entities and chunk delta rows.
-function canonicalFieldState(field) {
+function envelopeFieldState(field) {
     return {
         id: String(field.id ?? ""),
         tileKey: String(field.tileKey ?? ""),
         crop: String(field.crop ?? "").slice(0, 24),
         stage: String(field.stage ?? "").slice(0, 24),
-        growth: roundField1(field.growth),
-        fertility: roundField1(field.fertility),
+        growth: envelopeField1(field.growth),
+        fertility: envelopeField1(field.fertility),
         harvests: Math.max(0, Math.floor(Number(field.harvests) || 0)),
     };
 }
 
 function sortFields(fields) {
-    return fields.slice().sort((a, b) => a.id.localeCompare(b.id) || a.tileKey.localeCompare(b.tileKey));
+    return fields.slice().sort((a, b) => String(a.id).localeCompare(String(b.id)) || String(a.tileKey).localeCompare(String(b.tileKey)));
 }
 
-function normalizeFieldChunks(chunks) {
+// Literal persisted chunk rows from IndexedDB. No rounding, clamping, string
+// coercion or projection is applied to any stored value: deltaRow and rawRow
+// are verbatim copies of the stored field row, and the named properties are
+// copied straight from it.
+function rawFieldChunks(chunks) {
     return (chunks || []).map(chunk => ({
         chunkKey: String(chunk.chunkKey),
         cx: chunk.cx, cy: chunk.cy, checksum: chunk.checksum, deltaHash: chunk.deltaHash,
         fields: sortFields((chunk.fields || []).map(row => {
-            const canonical = canonicalFieldState({
-                id: row[0], tileKey: `${row[1]}:${row[2]}`, crop: row[3], stage: row[4],
-                growth: row[5], fertility: row[6], harvests: row[7],
-            });
-            return { ...canonical, deltaRow: [canonical.id, Number(row[1]), Number(row[2]), canonical.crop, canonical.stage, canonical.growth, canonical.fertility, canonical.harvests] };
+            const literalRow = Array.isArray(row) ? row.slice() : row;
+            return {
+                id: row[0],
+                tileX: row[1], tileY: row[2],
+                tileKey: `${row[1]}:${row[2]}`,
+                crop: row[3], stage: row[4], growth: row[5], fertility: row[6], harvests: row[7],
+                deltaRow: Array.isArray(row) ? row.slice() : row,
+                rawRow: literalRow,
+            };
         })),
     })).sort((a, b) => a.chunkKey.localeCompare(b.chunkKey));
 }
 
-function canonicalLiveFields(rawFields) {
+function envelopeLiveFields(rawFields) {
     const out = {};
     for (const id of Object.keys(rawFields || {}).sort()) {
-        out[id] = canonicalFieldState(rawFields[id]);
+        out[id] = envelopeFieldState(rawFields[id]);
     }
     return out;
 }
@@ -2449,8 +2459,8 @@ try {
     // before the reload: the chunk delta rows on disk and the live field
     // ledger at the same paused tick.
     const preReloadFieldState = await readRawFieldState();
-    const savedFieldChunks = normalizeFieldChunks(await readFieldChunks(initialWorldId));
-    const savedLiveFields = canonicalLiveFields(preReloadFieldState.fields);
+    const savedFieldChunks = rawFieldChunks(await readFieldChunks(initialWorldId));
+    const savedLiveFields = envelopeLiveFields(preReloadFieldState.fields);
     const savedLiveRaw = sortedRawLiveFields(preReloadFieldState.fields);
     check(preReloadFieldState.tick === preSaveFingerprint.tick,
         `flow (a): paused save tick moved before reload (${preSaveFingerprint.tick} -> ${preReloadFieldState.tick})`);
@@ -2488,8 +2498,8 @@ try {
     await pauseRealm();
     const fpA = await readFingerprint();
     const reloadedFieldState = await readRawFieldState();
-    const reloadedFieldChunks = normalizeFieldChunks(await readFieldChunks(initialWorldId));
-    const reloadedLiveFields = canonicalLiveFields(reloadedFieldState.fields);
+    const reloadedFieldChunks = rawFieldChunks(await readFieldChunks(initialWorldId));
+    const reloadedLiveFields = envelopeLiveFields(reloadedFieldState.fields);
     const reloadedLiveRaw = sortedRawLiveFields(reloadedFieldState.fields);
     const reloadedChunkFieldMap = new Map();
     for (const chunk of reloadedFieldChunks) {
@@ -2511,14 +2521,22 @@ try {
                 && Number.isFinite(Number(live.fertility)) && Number(live.fertility) >= 0
                 && Number.isInteger(Number(live.harvests)) && Number(live.harvests) >= 0;
         });
+    const rawRowsLiteral = [...savedFieldChunks, ...reloadedFieldChunks].every(chunk => (chunk.fields || []).every(field =>
+        Array.isArray(field.rawRow) && Array.isArray(field.deltaRow)
+        && JSON.stringify(field.rawRow) === JSON.stringify(field.deltaRow)
+        && field.rawRow[0] === field.id && field.rawRow[1] === field.tileX && field.rawRow[2] === field.tileY
+        && field.rawRow[3] === field.crop && field.rawRow[4] === field.stage
+        && field.rawRow[5] === field.growth && field.rawRow[6] === field.fertility && field.rawRow[7] === field.harvests));
     const fieldChecksA = {
         tickUnchanged: reloadedFieldState.tick === preReloadFieldState.tick,
+        rawRowsLiteral,
         storeRowsExact: JSON.stringify(reloadedFieldChunks) === JSON.stringify(savedFieldChunks),
         savedMatchesLive,
         fieldIdsPreserved,
         liveFieldsExact: JSON.stringify(reloadedLiveFields) === JSON.stringify(savedLiveFields),
         liveRawFieldsExact: JSON.stringify(reloadedLiveRaw) === JSON.stringify(savedLiveRaw),
     };
+    check(fieldChecksA.rawRowsLiteral, `flow (a): field persistence rows are not literal stored rows: ${JSON.stringify({ saved: savedFieldChunks, reloaded: reloadedFieldChunks })}`);
     check(fieldChecksA.storeRowsExact, `flow (a): reloaded field chunk delta rows differ from saved state: ${JSON.stringify({ saved: savedFieldChunks, reloaded: reloadedFieldChunks })}`);
     check(fieldChecksA.savedMatchesLive, `flow (a): saved field chunk delta rows do not match the live state at save: ${JSON.stringify({ saved: savedLiveFields, chunks: savedFieldChunks })}`);
     check(fieldChecksA.fieldIdsPreserved, `flow (a): reloaded field ids, tiles or values were not preserved: ${JSON.stringify({ saved: savedLiveFields, reloaded: reloadedLiveFields, chunks: reloadedFieldChunks })}`);
@@ -2537,8 +2555,10 @@ try {
     }
     verifyPlayerChanges("flow (a) immediate save/reload", fpA, { expectedFields: fieldChecksA.tickUnchanged ? savedLiveFields : null });
     const fieldPersistenceA = {
-        ok: fieldChecksA.storeRowsExact && fieldChecksA.savedMatchesLive && fieldChecksA.fieldIdsPreserved
+        ok: fieldChecksA.rawRowsLiteral && fieldChecksA.storeRowsExact && fieldChecksA.savedMatchesLive && fieldChecksA.fieldIdsPreserved
             && (fieldChecksA.tickUnchanged ? fieldChecksA.liveFieldsExact && fieldChecksA.liveRawFieldsExact : true),
+        rawStoreRows: true,
+        comparison: "literal persisted delta rows (rawRow/deltaRow), no rounding or normalization",
         fieldChunkCount: savedFieldChunks.length,
         fieldCount: savedFieldChunkMap.size,
         savedTick: preReloadFieldState.tick,

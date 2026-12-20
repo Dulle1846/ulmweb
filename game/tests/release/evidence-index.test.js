@@ -664,18 +664,22 @@ test("a p3Geography capture commit that differs from the live proof commit fails
     }, /summary\.p3Geography\.measuredHostCommit does not match a runtime-equivalent commit/);
 });
 
-test("a reloaded field chunk whose exact field state changed fails", () => {
+test("a 0.02 raw field drift below the old rounding threshold fails the reload proof", () => {
     const root = makeRoot();
     try {
         const summary = JSON.parse(readFileSync(resolve(root, "artifacts/player-session-final/summary.json"), "utf8"));
         const dir = materializeArtifact(root, summary.chunkPersistenceLifecycle.canonical.captures.replace(/\/$/, ""));
         editJson(resolve(dir, "proof.json"), data => {
             const field = data.flows.saveReload.fieldPersistence.reloaded.chunks[0].fields[0];
-            field.growth = Number(field.growth) + 1;
+            // 0.02 in growth (0 -> 0.02) was hidden by the old round-to-1-decimal
+            // projection. The raw persisted row, rawRow and value must all drift.
+            field.growth = Number(field.growth) + 0.02;
+            if (Array.isArray(field.deltaRow)) field.deltaRow[5] = field.growth;
+            if (Array.isArray(field.rawRow)) field.rawRow[5] = field.growth;
         });
         const result = run(root);
         assert.notEqual(result.status, 0, "the broken field proof must fail");
-        assert.match(result.stderr, /flow \(a\) field \S+ growth is not exactly equal in the persisted store after reload|flow \(a\) field chunk \S+ delta rows differ after reload/);
+        assert.match(result.stderr, /flow \(a\) field \S+ growth is not exactly equal in the persisted store after reload|flow \(a\) field chunk \S+ raw stored rows differ after reload|flow \(a\) field \S+ raw stored row does not match/);
     } finally {
         rmSync(root, { recursive: true, force: true });
     }
