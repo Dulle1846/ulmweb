@@ -2893,7 +2893,7 @@ controls and no black or white tiles. Full suite: **2,260 / 2,260** tests
 pass; spec audit covers 1,896 / 1,896 points across 55 sections; strict
 `npm run verify:evidence` passes.
 
-## 3.130.0 living frontier integration
+## 3.130.0 living frontier integration and 3.130.0 live verification
 
 Prompt 6 integrates the core systems across chunk borders. The full design and
 bounds are in [LIVING_FRONTIER.md](LIVING_FRONTIER.md). Focused proof lives in
@@ -2908,6 +2908,37 @@ frontier polity discovery, diplomacy missions, trade, conflicts, world-map
 update and validation). Schema 19 round-trip and migration coverage is in
 `tests/core/save-infinite.test.js`; the browser lifecycle proof runs on schema
 19. Live host and low-end verification for 3.130.0 follows the release cycle.
+
+
+Commits for 3.130.0: the source-fix commit is `5caeaaca12d2359316c831a54d3f1835f78299da` (snapshot-frozen regional chunk delta rows in `js/systems/regional-simulation.js` and `js/world/world-envelope.js`, with the async-save regression test); the runtime commit is `7ad17f0e911fde4d9da3d9a22b6e25ff61a20967` (the last commit that changed a shipped file: the committed-tree spec-coverage anchor); the measured app commit for this rerun is `7ad17f0e911fde4d9da3d9a22b6e25ff61a20967`, the commit both hosts served for every live capture and the six low-end sessions; the lifecycle proof served commit is `7ad17f0e911fde4d9da3d9a22b6e25ff61a20967`; the evidence commit `84a9ad875272853acfed06f5e8b3608f747cf0af` first added the live captures, the six session runs, the runtime-equivalence artifact and the full 3.130.0 summary. The shared runtime claim covers exactly the commits `7ad17f0e911fde4d9da3d9a22b6e25ff61a20967` and `84a9ad875272853acfed06f5e8b3608f747cf0af`. They share one runtime tree (593 runtime files, runtime hash `07cbc9183efb6054746b6d523aa656536d1cf5e3bdcd9c17433851b69adfda53`, `game/js` tree `51b39a1ebe8fe97df304bbf892695cc8cf09e021`). The runtime-equivalence artifact `artifacts/player-session-final/runtime-equivalence-7ad17f0e.json` records the real git tree hashes for both commits, verified against git history, HEAD and the served package. Both hosts returned package `3.130.0` at commit `7ad17f0e911fde4d9da3d9a22b6e25ff61a20967`: **594 / 594** served package files (593 runtime files plus `/version.json`) matched source on canonical and mirror. Spec audit: 1,903 / 1,903 points across 56 sections anchored at `5caeaaca12d2359316c831a54d3f1835f78299da` (committed-tree, sourceHash `25e67266fa24e32159cfb4b66fb34019591e3f3ec3798bc4f5a517e3a1c7cb25`). Full suite: **2,283 / 2,283** tests pass; strict `npm run verify:evidence` passes. This closing commit changes only verification documents, evidence claims, gate and fixture version markers and the refreshed runtime-equivalence artifact; it changes no runtime file.
+
+Player-perspective chunk persistence proof on both hosts (`artifacts/chunk-persistence-lifecycle/live-canonical-7ad17f0e/proof.json` and `artifacts/chunk-persistence-lifecycle/live-mirror-7ad17f0e/proof.json`, six checkpoint screenshots each, zero page or console errors): both hosts passed every flow cleanly. Flow (a) save and immediate reload restored 44 / 44 chunks with byte-identical records; flow (b) left road `377:88` out of view, landed the unload autosave and restored 58 / 58; flow (c) closed the persistent browser context, reconciled the `pagehide` save in 15 / 9 ms and restored 58 / 58; flow (d) restored 58 / 58 after multi-chunk edits; flow (e) restored 198 / 198 chunks with matching terrain; flow (f) quarantined corrupt `0,0`, upgraded legacy `-1,-2`, rebuilt missing `0,1` and `1,0`, and finished with 198 / 198 clean chunks; flow (g) rolled the crashed mid-save write back to baseline revision 1407 / 1408 and restored 198 / 198 with the baseline byte-stable; flow (h) migrated the schema-16 fixture to schema 19 / legacy generator 1 and restored 53 / 53 after exploring new outer chunks, old terrain hash unchanged.
+
+P4 playtest both hosts (`artifacts/p4-playtest/live-canonical-7ad17f0e/` and `artifacts/p4-playtest/live-mirror-7ad17f0e/`): desktop ran 3,767 / 3,711 frames at p95 50 / 50 ms with 10 / 11 long tasks, 281 / 284 worker jobs and 7 screenshots; mobile-low ran 4,771 / 4,289 frames at p95 33.4 / 49.9 ms with 11 / 9 long tasks, 227 / 227 worker jobs and 9 screenshots; fail-crash, fail-error and fail-block settled with zero pending chunks, p95 33.3-33.4 ms and 3 screenshots each. Streaming proofs (`artifacts/p4-chunk-streaming/live-canonical-7ad17f0e/proof.json` and `artifacts/p4-chunk-streaming/live-mirror-7ad17f0e/proof.json`): p95 50 / 33.4 ms with 16 / 4 long tasks, 247 / 233 worker jobs, matching worker checksums, and the minimap Region/Local jump checks passed on both hosts.
+
+Six low-end player sessions on the canonical host (`artifacts/player-session-final/final-p4-low-1` through `final-p4-low-6`): action p95 33.4 ms with 16-24 long tasks; explore p95 50-50.1 ms with 1-2 long tasks; 0 idle long tasks; zero page or console errors; purchase `BUY 5 · 19G` in every run.
+
+<!-- evidence-claims:3.130.0
+{
+  "version": "3.130.0",
+  "sourceFixCommit": "5caeaaca12d2359316c831a54d3f1835f78299da",
+  "runtimeCommit": "7ad17f0e911fde4d9da3d9a22b6e25ff61a20967",
+  "proofFixCommits": [
+    "84a9ad875272853acfed06f5e8b3608f747cf0af"
+  ],
+  "priorProofRegisterCommits": [
+    "d5266a6fc9f2973383209501cbf3c4a1bed64af3"
+  ],
+  "measuredAppCommit": "7ad17f0e911fde4d9da3d9a22b6e25ff61a20967",
+  "lifecycleMeasuredCommit": "7ad17f0e911fde4d9da3d9a22b6e25ff61a20967",
+  "evidenceCommit": "84a9ad875272853acfed06f5e8b3608f747cf0af",
+  "sharedRuntimeCommits": [
+    "7ad17f0e911fde4d9da3d9a22b6e25ff61a20967",
+    "84a9ad875272853acfed06f5e8b3608f747cf0af"
+  ],
+  "closingProofRegisterHead": true
+}
+-->
 
 ## 3.129.0 chunk persistence proof for every change and 3.129.0 live verification
 
