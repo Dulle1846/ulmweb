@@ -29,7 +29,11 @@ deterministic yearly steps.
   `js/systems/roads.js`, `js/simulation/chunk-navigation.js`): plan and build
   connected road networks over loaded and unloaded chunks, with persisted
   bridges across rivers and lake shores, mountain passes, forest paths, global
-  connectivity reporting and route restoration after reload. Open sea and
+  connectivity reporting and route restoration after reload. Players place
+  bridges directly with the road tool and use **Plan long route** in the Roads
+  panel to build a connected gravel road across chunks; one crossing rule is
+  shared by placement and routing, every separate pass is counted, and
+  oversized routes are refused before any tile is laid. Open sea and
   unexplored land are refused.
 - **Chunk resources** (`js/systems/regional-simulation.js`): each chunk owns a
   deterministic profile of timber, stone, ore, coal, precious metal, rare
@@ -58,6 +62,33 @@ deterministic yearly steps.
   frontier resource, wildlife and event rows into the existing chunk-store
   domains; migration 18 starts older realms with an empty ledger caught up on
   the next year boundary. Details: `docs/LIVING_FRONTIER.md`.
+
+
+### Live verification (3.130.0)
+
+Commits for 3.130.0: the source-fix commit is `5caeaaca12d2359316c831a54d3f1835f78299da` (snapshot-frozen regional chunk delta rows in `js/systems/regional-simulation.js` and `js/world/world-envelope.js`, with the async-save regression test); the runtime commit is `71c9b55c516cf2ca9ff955100cbf101a1d600cd1` (the last commit that changed a shipped file: the committed-tree spec-coverage anchor); the measured app commit for this rerun is `71c9b55c516cf2ca9ff955100cbf101a1d600cd1`, the commit both hosts served for every live capture and the six low-end sessions; the lifecycle proof served commit is `71c9b55c516cf2ca9ff955100cbf101a1d600cd1`; the evidence commit `eedc60623f3fc2060d7dc9e35c3c9756e9b59ced` first added the live captures, the six session runs, the runtime-equivalence artifact and the full 3.130.0 summary. The shared runtime claim covers exactly the commits `71c9b55c516cf2ca9ff955100cbf101a1d600cd1` and `eedc60623f3fc2060d7dc9e35c3c9756e9b59ced`. They share one runtime tree (593 runtime files, runtime hash `a471d3aee31cdb3a5aa93dc7cfabb46409256d5d05089b95392fc3c1ed4b7fb0`, `game/js` tree `6e21e972614567cd2f5bdda12506e7cb2856ade8`). The runtime-equivalence artifact `artifacts/player-session-final/runtime-equivalence-71c9b55c.json` records the real git tree hashes for both commits, verified against git history, HEAD and the served package. Both hosts returned package `3.130.0` at commit `71c9b55c516cf2ca9ff955100cbf101a1d600cd1`: **594 / 594** served package files (593 runtime files plus `/version.json`) matched source on canonical and mirror. Spec audit: 1,903 / 1,903 points across 56 sections (committed-tree, sourceHash `f01b5deec0e6fa3ff9e5cdd9183e71b1ca5f70de114a688a5656c30c65017134`). Full suite: **2,284 / 2,284** tests pass; strict `npm run verify:evidence` passes. This closing commit changes only verification documents, evidence claims, gate and fixture version markers and the refreshed runtime-equivalence artifact; it changes no runtime file.
+
+<!-- evidence-claims:3.130.0
+{
+  "version": "3.130.0",
+  "sourceFixCommit": "5caeaaca12d2359316c831a54d3f1835f78299da",
+  "runtimeCommit": "71c9b55c516cf2ca9ff955100cbf101a1d600cd1",
+  "proofFixCommits": [
+    "eedc60623f3fc2060d7dc9e35c3c9756e9b59ced"
+  ],
+  "priorProofRegisterCommits": [
+    "d5266a6fc9f2973383209501cbf3c4a1bed64af3"
+  ],
+  "measuredAppCommit": "71c9b55c516cf2ca9ff955100cbf101a1d600cd1",
+  "lifecycleMeasuredCommit": "71c9b55c516cf2ca9ff955100cbf101a1d600cd1",
+  "evidenceCommit": "eedc60623f3fc2060d7dc9e35c3c9756e9b59ced",
+  "sharedRuntimeCommits": [
+    "71c9b55c516cf2ca9ff955100cbf101a1d600cd1",
+    "eedc60623f3fc2060d7dc9e35c3c9756e9b59ced"
+  ],
+  "closingProofRegisterHead": true
+}
+-->
 
 ## 3.129.0 — Chunk Persistence Proof for Every Change
 

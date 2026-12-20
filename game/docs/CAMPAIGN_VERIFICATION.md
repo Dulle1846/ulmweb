@@ -2893,21 +2893,53 @@ controls and no black or white tiles. Full suite: **2,260 / 2,260** tests
 pass; spec audit covers 1,896 / 1,896 points across 55 sections; strict
 `npm run verify:evidence` passes.
 
-## 3.130.0 living frontier integration
+## 3.130.0 living frontier integration and 3.130.0 live verification
 
 Prompt 6 integrates the core systems across chunk borders. The full design and
 bounds are in [LIVING_FRONTIER.md](LIVING_FRONTIER.md). Focused proof lives in
 `tests/world/regional-simulation.test.js` (7 tests: deterministic profiles,
 bounded and idempotent annual slices, loaded-chunk exclusion, ecology, hazards,
 wildlife conservation, migration, validation, reset and envelope rows) and
-`tests/world/living-frontier.test.js` (8 tests: signed-coordinate routing and
-caching, terrain classes, bridge persistence and sea refusal, multi-chunk road
-build, restore and connectivity, real river bridges, villager cross-chunk paths
-and far building blocks, frontier building placement and far settlement seats,
-frontier polity discovery, diplomacy missions, trade, conflicts, world-map
-update and validation). Schema 19 round-trip and migration coverage is in
-`tests/core/save-infinite.test.js`; the browser lifecycle proof runs on schema
-19. Live host and low-end verification for 3.130.0 follows the release cycle.
+`tests/world/living-frontier.test.js` (9 tests: signed-coordinate routing and
+caching, terrain classes and separate pass counts, bridge persistence and sea
+refusal, shared lake-shore bridge crossing, multi-chunk road build, restore,
+connectivity and oversized-route refusal, real river bridges, villager
+cross-chunk paths and far building blocks, frontier building placement and far
+settlement seats, frontier polity discovery, diplomacy missions, trade,
+conflicts, world-map update and validation). Schema 19 round-trip and migration
+coverage is in `tests/core/save-infinite.test.js`; the browser lifecycle proof
+runs on schema 19. Live host and low-end verification for 3.130.0 follows the
+release cycle.
+
+Commits for 3.130.0: the source-fix commit is `5caeaaca12d2359316c831a54d3f1835f78299da` (snapshot-frozen regional chunk delta rows in `js/systems/regional-simulation.js` and `js/world/world-envelope.js`, with the async-save regression test); the runtime commit is `71c9b55c516cf2ca9ff955100cbf101a1d600cd1` (the last commit that changed a shipped file: the committed-tree spec-coverage anchor); the measured app commit for this rerun is `71c9b55c516cf2ca9ff955100cbf101a1d600cd1`, the commit both hosts served for every live capture and the six low-end sessions; the lifecycle proof served commit is `71c9b55c516cf2ca9ff955100cbf101a1d600cd1`; the evidence commit `eedc60623f3fc2060d7dc9e35c3c9756e9b59ced` first added the live captures, the six session runs, the runtime-equivalence artifact and the full 3.130.0 summary. The shared runtime claim covers exactly the commits `71c9b55c516cf2ca9ff955100cbf101a1d600cd1` and `eedc60623f3fc2060d7dc9e35c3c9756e9b59ced`. They share one runtime tree (593 runtime files, runtime hash `a471d3aee31cdb3a5aa93dc7cfabb46409256d5d05089b95392fc3c1ed4b7fb0`, `game/js` tree `6e21e972614567cd2f5bdda12506e7cb2856ade8`). The runtime-equivalence artifact `artifacts/player-session-final/runtime-equivalence-71c9b55c.json` records the real git tree hashes for both commits, verified against git history, HEAD and the served package. Both hosts returned package `3.130.0` at commit `71c9b55c516cf2ca9ff955100cbf101a1d600cd1`: **594 / 594** served package files (593 runtime files plus `/version.json`) matched source on canonical and mirror. Spec audit: 1,903 / 1,903 points across 56 sections (committed-tree, sourceHash `f01b5deec0e6fa3ff9e5cdd9183e71b1ca5f70de114a688a5656c30c65017134`). Full suite: **2,284 / 2,284** tests pass; strict `npm run verify:evidence` passes. This closing commit changes only verification documents, evidence claims, gate and fixture version markers and the refreshed runtime-equivalence artifact; it changes no runtime file.
+
+Player-perspective chunk persistence proof on both hosts (`artifacts/chunk-persistence-lifecycle/live-canonical-71c9b55c/proof.json` and `artifacts/chunk-persistence-lifecycle/live-mirror-71c9b55c/proof.json`, six checkpoint screenshots each, zero page or console errors): both hosts passed every flow cleanly. Flow (a) save and immediate reload restored 44 / 44 chunks with byte-identical records; flow (b) left road `377:88` out of view, landed the unload autosave and restored 58 / 58; flow (c) closed the persistent browser context, reconciled the `pagehide` save in 12 / 12 ms and restored 58 / 58; flow (d) restored 58 / 58 after multi-chunk edits; flow (e) restored 198 / 198 chunks with matching terrain; flow (f) quarantined corrupt `0,0`, upgraded legacy `-1,-2`, rebuilt missing `0,1` and `1,0`, and finished with 198 / 198 clean chunks; flow (g) rolled the crashed mid-save write back to baseline revision 1406 / 1392 and restored 198 / 198 with the baseline byte-stable; flow (h) migrated the schema-16 fixture to schema 19 / legacy generator 1 and restored 53 / 53 after exploring new outer chunks, old terrain hash unchanged.
+
+P4 playtest both hosts (`artifacts/p4-playtest/live-canonical-71c9b55c/` and `artifacts/p4-playtest/live-mirror-71c9b55c/`): desktop ran 3,858 / 3,811 frames at p95 50 / 50 ms with 6 / 8 long tasks, 282 / 281 worker jobs and 7 / 7 screenshots; mobile-low ran 4,179 / 4,259 frames at p95 33.4 / 33.4 ms with 2 / 8 long tasks, 227 / 226 worker jobs and 9 / 9 screenshots; fail-crash, fail-error and fail-block settled with zero pending chunks, p95 33.3-33.4 ms and 3 screenshots each. Streaming proofs (`artifacts/p4-chunk-streaming/live-canonical-71c9b55c/proof.json` and `artifacts/p4-chunk-streaming/live-mirror-71c9b55c/proof.json`): p95 33.4 / 33.4 ms with 9 / 5 long tasks, 229 / 240 worker jobs, matching worker checksums, and the minimap Region/Local jump checks passed on both hosts.
+
+Six low-end player sessions on the canonical host (`artifacts/player-session-final/final-p4-low-1` through `final-p4-low-6`): action p95 33.3-33.4 ms with 9-16 long tasks; explore p95 33.4-50 ms with 1-2 long tasks; 0 idle long tasks; zero page or console errors; purchase `BUY 5 · 19G` in every run.
+
+<!-- evidence-claims:3.130.0
+{
+  "version": "3.130.0",
+  "sourceFixCommit": "5caeaaca12d2359316c831a54d3f1835f78299da",
+  "runtimeCommit": "71c9b55c516cf2ca9ff955100cbf101a1d600cd1",
+  "proofFixCommits": [
+    "eedc60623f3fc2060d7dc9e35c3c9756e9b59ced"
+  ],
+  "priorProofRegisterCommits": [
+    "d5266a6fc9f2973383209501cbf3c4a1bed64af3"
+  ],
+  "measuredAppCommit": "71c9b55c516cf2ca9ff955100cbf101a1d600cd1",
+  "lifecycleMeasuredCommit": "71c9b55c516cf2ca9ff955100cbf101a1d600cd1",
+  "evidenceCommit": "eedc60623f3fc2060d7dc9e35c3c9756e9b59ced",
+  "sharedRuntimeCommits": [
+    "71c9b55c516cf2ca9ff955100cbf101a1d600cd1",
+    "eedc60623f3fc2060d7dc9e35c3c9756e9b59ced"
+  ],
+  "closingProofRegisterHead": true
+}
+-->
 
 ## 3.129.0 chunk persistence proof for every change and 3.129.0 live verification
 

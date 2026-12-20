@@ -67,7 +67,7 @@ function shippedProofPaths(manifest) {
     return paths;
 }
 
-const DOC_CLAIM_MARKER = /<!--\s*evidence-claims:3\.129\.0\s*\n([\s\S]*?)-->/g;
+const DOC_CLAIM_MARKER = /<!--\s*evidence-claims:3\.130\.0\s*\n([\s\S]*?)-->/g;
 
 function readJson(path, label) {
     if (!existsSync(path)) {
@@ -1570,7 +1570,7 @@ function validateChunkPersistenceLifecycle(summary) {
             || !Array.isArray(legacyFixture.removedFields) || !legacyFixture.removedFields.includes("world") || !legacyFixture.removedFields.includes("frontier")) {
             fail(`${where} flow (h) must load a schema-16 finite-world fixture with its world and frontier envelope removed`);
         }
-        if (Number(legacyLoaded.savedSchema) !== 18 || legacyLoaded.world?.mode !== "legacy" || Number(legacyLoaded.world?.generatorVersion) !== 1) {
+        if (Number(legacyLoaded.savedSchema) !== 19 || legacyLoaded.world?.mode !== "legacy" || Number(legacyLoaded.world?.generatorVersion) !== 1) {
             fail(`${where} flow (h) fixture must migrate to schema 18 and legacy generator 1: ${JSON.stringify(legacyLoaded.world)}`);
         }
         for (const key of ["worldSeed", "worldOptions", "cameraZoom", "explored", "buildings", "units", "resources", "inventory", "roads", "tradeRoutes", "terrain"]) {
@@ -2448,7 +2448,7 @@ function validateDocumentationClaims(summary) {
         texts.push(text);
         const matches = [...text.matchAll(DOC_CLAIM_MARKER)];
         if (matches.length !== 1) {
-            fail(`${label} ${basename(path)} must contain exactly one evidence-claims:3.129.0 block (found ${matches.length})`);
+            fail(`${label} ${basename(path)} must contain exactly one evidence-claims:3.130.0 block (found ${matches.length})`);
             claims.push(null);
             continue;
         }
@@ -2636,9 +2636,9 @@ function validateDocumentationClaims(summary) {
         }
     }
     const sectionMarkers = [
-        "### Live verification (3.129.0)",
-        "## 3.129.0 chunk persistence proof for every change and 3.129.0 live verification",
-        "## 3.129.0 live verification",
+        "### Live verification (3.130.0)",
+        "## 3.130.0 living frontier integration and 3.130.0 live verification",
+        "## 3.130.0 live verification",
     ];
     const allowedProseCommits = new Set();
     for (const value of Object.values(roleShas)) if (value) allowedProseCommits.add(value);
@@ -2647,16 +2647,16 @@ function validateDocumentationClaims(summary) {
         const text = texts[index];
         const markerIndex = text.indexOf(sectionMarkers[index]);
         if (markerIndex < 0) {
-            fail(`${label} ${basename(docs[index])} is missing the current 3.129.0 verification section`);
+            fail(`${label} ${basename(docs[index])} is missing the current 3.130.0 verification section`);
             continue;
         }
         let section = text.slice(markerIndex);
         const nextHeading = section.slice(sectionMarkers[index].length).search(/\n## /);
         if (nextHeading >= 0) section = section.slice(0, sectionMarkers[index].length + nextHeading);
-        if (!section.includes("evidence-claims:3.129.0")) {
-            fail(`${label} ${basename(docs[index])} evidence-claims block must sit in the current 3.129.0 verification section`);
+        if (!section.includes("evidence-claims:3.130.0")) {
+            fail(`${label} ${basename(docs[index])} evidence-claims block must sit in the current 3.130.0 verification section`);
         }
-        const prose = section.replace(/<!--\s*evidence-claims:3\.129\.0\s*\n[\s\S]*?-->/g, "");
+        const prose = section.replace(/<!--\s*evidence-claims:3\.130\.0\s*\n[\s\S]*?-->/g, "");
         const roleProsePatterns = {
             sourceFixCommit: /source-fix commit is\s+`?([0-9a-f]{40})`?/i,
             runtimeCommit: /runtime commit is\s+`?([0-9a-f]{40})`?/i,

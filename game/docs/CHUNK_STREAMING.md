@@ -655,6 +655,35 @@ existing world map, diplomacy, trade and mission ledgers, and the World Map
 panel lists the frontier crowns and living-land summary. See
 [LIVING_FRONTIER.md](LIVING_FRONTIER.md).
 
+
+## 3.130.0 live verification
+
+Commits for 3.130.0: the source-fix commit is `5caeaaca12d2359316c831a54d3f1835f78299da` (snapshot-frozen regional chunk delta rows in `js/systems/regional-simulation.js` and `js/world/world-envelope.js`, with the async-save regression test); the runtime commit is `71c9b55c516cf2ca9ff955100cbf101a1d600cd1` (the last commit that changed a shipped file: the committed-tree spec-coverage anchor); the measured app commit for this rerun is `71c9b55c516cf2ca9ff955100cbf101a1d600cd1`, the commit both hosts served for every live capture and the six low-end sessions; the lifecycle proof served commit is `71c9b55c516cf2ca9ff955100cbf101a1d600cd1`; the evidence commit `eedc60623f3fc2060d7dc9e35c3c9756e9b59ced` first added the live captures, the six session runs, the runtime-equivalence artifact and the full 3.130.0 summary. The shared runtime claim covers exactly the commits `71c9b55c516cf2ca9ff955100cbf101a1d600cd1` and `eedc60623f3fc2060d7dc9e35c3c9756e9b59ced`. They share one runtime tree (593 runtime files, runtime hash `a471d3aee31cdb3a5aa93dc7cfabb46409256d5d05089b95392fc3c1ed4b7fb0`, `game/js` tree `6e21e972614567cd2f5bdda12506e7cb2856ade8`). The runtime-equivalence artifact `artifacts/player-session-final/runtime-equivalence-71c9b55c.json` records the real git tree hashes for both commits, verified against git history, HEAD and the served package. Both hosts returned package `3.130.0` at commit `71c9b55c516cf2ca9ff955100cbf101a1d600cd1`: **594 / 594** served package files (593 runtime files plus `/version.json`) matched source on canonical and mirror. Spec audit: 1,903 / 1,903 points across 56 sections (committed-tree, sourceHash `f01b5deec0e6fa3ff9e5cdd9183e71b1ca5f70de114a688a5656c30c65017134`). Full suite: **2,284 / 2,284** tests pass; strict `npm run verify:evidence` passes. This closing commit changes only verification documents, evidence claims, gate and fixture version markers and the refreshed runtime-equivalence artifact; it changes no runtime file.
+
+Streaming and lifecycle proofs on both hosts loaded the same 3.130.0 runtime. Streaming (`artifacts/p4-chunk-streaming/live-canonical-71c9b55c/proof.json`, `artifacts/p4-chunk-streaming/live-mirror-71c9b55c/proof.json`): frame p95 33.4 / 33.4 ms, 9 / 5 long tasks, 229 / 240 worker jobs, matching worker checksums and all four far-frontier legs plus minimap Region/Local jumps passed. Lifecycle (`artifacts/chunk-persistence-lifecycle/live-canonical-71c9b55c/proof.json`, `artifacts/chunk-persistence-lifecycle/live-mirror-71c9b55c/proof.json`): 11 phases passed on both hosts, flow (c) restored 58 / 58 chunks after context close and pagehide reconciliation in 12 / 12 ms, and flow (e) restored 198 / 198 clean chunks. Low-end sessions on canonical stayed inside the 55 ms / 50 task budget (action p95 33.3-33.4 ms, 9-16 long tasks; explore p95 33.4-50 ms, 1-2 long tasks; idle 0; zero errors).
+
+<!-- evidence-claims:3.130.0
+{
+  "version": "3.130.0",
+  "sourceFixCommit": "5caeaaca12d2359316c831a54d3f1835f78299da",
+  "runtimeCommit": "71c9b55c516cf2ca9ff955100cbf101a1d600cd1",
+  "proofFixCommits": [
+    "eedc60623f3fc2060d7dc9e35c3c9756e9b59ced"
+  ],
+  "priorProofRegisterCommits": [
+    "d5266a6fc9f2973383209501cbf3c4a1bed64af3"
+  ],
+  "measuredAppCommit": "71c9b55c516cf2ca9ff955100cbf101a1d600cd1",
+  "lifecycleMeasuredCommit": "71c9b55c516cf2ca9ff955100cbf101a1d600cd1",
+  "evidenceCommit": "eedc60623f3fc2060d7dc9e35c3c9756e9b59ced",
+  "sharedRuntimeCommits": [
+    "71c9b55c516cf2ca9ff955100cbf101a1d600cd1",
+    "eedc60623f3fc2060d7dc9e35c3c9756e9b59ced"
+  ],
+  "closingProofRegisterHead": true
+}
+-->
+
 ## 3.122.0 open trade board quote refresh
 
 The open trade board now includes live quote terms in its refresh fingerprint
