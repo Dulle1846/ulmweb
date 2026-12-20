@@ -1795,7 +1795,6 @@ try {
     for (let attempt = 0; attempt < 16 && (survey.fell.disabled || !survey.treeTile); attempt++) survey = await stepSurvey(1);
     check(Boolean(survey.treeTile) && !survey.fell.disabled, `expected a surveyed forest parcel with an enabled FELL action, got ${JSON.stringify(survey.fell)} at ${survey.treeTile}`);
     const treeKey = survey.treeTile;
-    const treeTileKey = treeKey.replace(":", ":");
     let fellClicks = 0;
     let lastFellResult = null;
     for (let attempt = 0; attempt < 5; attempt++) {
