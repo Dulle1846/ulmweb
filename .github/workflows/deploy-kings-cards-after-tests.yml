@@ -107,7 +107,7 @@ jobs:
   matrix-proof:
     name: Require the first-attempt browser gate
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 60
     permissions:
       contents: read
       actions: read
@@ -134,12 +134,12 @@ jobs:
           GITHUB_SHA: ${{ github.sha }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_EVENT_BEFORE: ${{ github.event.before }}
-          # A full browser gate on a shared runner now takes up to about 32
+          # A full browser gate on a shared runner now takes up to about 50
           # minutes because the landmark, frontier and pixel-lock proofs wait
-          # for real bakes and slower cores. Let the deploy wait up to 45
-          # minutes for that same first-attempt run instead of failing a
-          # healthy gate.
-          MATRIX_WAIT_MS: "2700000"
+          # for real bakes and slower cores. Let the deploy wait up to 55
+          # minutes for that same first-attempt run (the E2E job allows 55 and
+          # its browser step 50) instead of failing a healthy gate.
+          MATRIX_WAIT_MS: "3300000"
         run: node game/scripts/wait-for-browser-matrix.mjs
 
   deploy:
