@@ -225,7 +225,7 @@ async function waitStarted() {
     await waitUntil(async () => (await import("./js/core/state.js")).state.hasStarted === true, null, 90000);
 }
 
-async function continueRealm(settleMs = 250) {
+async function continueRealm(settleMs = 250, pauseImmediately = false) {
     await page.locator("#start-screen").waitFor({ state: "visible", timeout: 60000 });
     const continueButton = page.locator("#continue-game-btn");
     await page.waitForFunction(() => {
@@ -235,6 +235,17 @@ async function continueRealm(settleMs = 250) {
     const label = (await continueButton.innerText()).trim();
     await continueButton.click();
     await page.locator("#start-screen").waitFor({ state: "hidden", timeout: 60000 });
+    if (pauseImmediately) {
+        // Click the visible pause control as soon as the realm is revealed,
+        // before the polling helpers add their own wait. The caller still
+        // verifies the paused state and falls back to pauseRealm() below.
+        await page.locator("#pause-btn").click({ timeout: 5000 }).catch(() => {});
+        await waitStarted();
+        await page.waitForTimeout(80);
+        const paused = await page.evaluate(async () => (await import("./js/core/state.js")).state.isPaused === true);
+        if (!paused) await pauseRealm();
+        return { label, pausedImmediately: paused };
+    }
     await waitStarted();
     if (settleMs > 0) await page.waitForTimeout(settleMs);
     return { label };
@@ -632,6 +643,129 @@ async function readStoredChunkDeltas(worldId, keys) {
     }, { dbName: CHUNK_DB, worldId, keys });
 }
 
+// Reads every stored chunk that carries field delta rows. The field proof
+// must cover every field chunk, not only the chunk that holds the newest farm.
+async function readFieldChunks(worldId) {
+    return page.evaluate(async ({ dbName, worldId }) => {
+        const db = await new Promise((resolveDb, reject) => {
+            const request = indexedDB.open(dbName, 1);
+            request.onsuccess = () => resolveDb(request.result);
+            request.onerror = () => reject(request.error || new Error("IndexedDB open failed"));
+        });
+        const rows = await new Promise((resolveRead, reject) => {
+            const tx = db.transaction(["chunks"], "readonly");
+            const out = [];
+            const cursor = tx.objectStore("chunks").openCursor();
+            cursor.onsuccess = () => {
+                const entry = cursor.result;
+                if (entry) {
+                    const storageKey = String(entry.key);
+                    const value = entry.value || {};
+                    out.push({
+                        storageKey,
+                        key: value.key ?? null,
+                        cx: value.cx, cy: value.cy,
+                        checksum: value.checksum ?? null,
+                        deltaHash: value.deltaHash ?? null,
+                        fields: Array.isArray(value.deltas?.fields) ? value.deltas.fields : [],
+                    });
+                    entry.continue();
+                }
+            };
+            cursor.onerror = () => reject(cursor.error);
+            tx.oncomplete = () => resolveRead(out);
+            tx.onerror = () => reject(tx.error);
+            tx.onabort = () => reject(tx.error);
+        });
+        db.close();
+        const prefix = worldId + "|";
+        return rows
+            .filter(entry => entry.storageKey.startsWith(prefix) && entry.fields.length > 0)
+            .map(entry => ({
+                chunkKey: entry.storageKey.slice(prefix.length),
+                cx: entry.cx, cy: entry.cy, checksum: entry.checksum, deltaHash: entry.deltaHash,
+                fields: entry.fields,
+            }))
+            .sort((a, b) => a.chunkKey.localeCompare(b.chunkKey));
+    }, { dbName: CHUNK_DB, worldId });
+}
+
+// Raw live field values without rounding, used to prove the reload restored the
+// exact saved state before the first simulation tick.
+async function readRawFieldState() {
+    return page.evaluate(async () => {
+        const { state } = await import("./js/core/state.js");
+        const fields = {};
+        for (const entity of state.entities) {
+            if (!entity || entity.dead || !entity.isBuilding?.() || entity.type !== 2 || !entity.field) continue;
+            const field = entity.field;
+            fields[entity.id] = {
+                id: String(entity.id),
+                tileKey: `${Math.floor(entity.x)}:${Math.floor(entity.y)}`,
+                crop: String(field.crop || field.kind || field.type || "").slice(0, 24),
+                stage: String(field.stage || "").slice(0, 24),
+                growth: Number(field.growth) || 0,
+                fertility: Number(field.fertility) || 0,
+                harvests: Math.max(0, Math.floor(Number(field.harvests) || 0)),
+            };
+        }
+        return { tick: Number(state.tick) || 0, fields };
+    });
+}
+
+const roundField1 = value => Math.max(0, Math.min(100, Math.round((Number(value) || 0) * 10) / 10));
+
+// Canonical persisted field shape shared by live entities and chunk delta rows.
+function canonicalFieldState(field) {
+    return {
+        id: String(field.id ?? ""),
+        tileKey: String(field.tileKey ?? ""),
+        crop: String(field.crop ?? "").slice(0, 24),
+        stage: String(field.stage ?? "").slice(0, 24),
+        growth: roundField1(field.growth),
+        fertility: roundField1(field.fertility),
+        harvests: Math.max(0, Math.floor(Number(field.harvests) || 0)),
+    };
+}
+
+function sortFields(fields) {
+    return fields.slice().sort((a, b) => a.id.localeCompare(b.id) || a.tileKey.localeCompare(b.tileKey));
+}
+
+function normalizeFieldChunks(chunks) {
+    return (chunks || []).map(chunk => ({
+        chunkKey: String(chunk.chunkKey),
+        cx: chunk.cx, cy: chunk.cy, checksum: chunk.checksum, deltaHash: chunk.deltaHash,
+        fields: sortFields((chunk.fields || []).map(row => {
+            const canonical = canonicalFieldState({
+                id: row[0], tileKey: `${row[1]}:${row[2]}`, crop: row[3], stage: row[4],
+                growth: row[5], fertility: row[6], harvests: row[7],
+            });
+            return { ...canonical, deltaRow: [canonical.id, Number(row[1]), Number(row[2]), canonical.crop, canonical.stage, canonical.growth, canonical.fertility, canonical.harvests] };
+        })),
+    })).sort((a, b) => a.chunkKey.localeCompare(b.chunkKey));
+}
+
+function canonicalLiveFields(rawFields) {
+    const out = {};
+    for (const id of Object.keys(rawFields || {}).sort()) {
+        out[id] = canonicalFieldState(rawFields[id]);
+    }
+    return out;
+}
+
+function sortedRawLiveFields(rawFields) {
+    return Object.keys(rawFields || {}).sort().map(id => ({
+        id,
+        tileKey: rawFields[id].tileKey,
+        crop: rawFields[id].crop,
+        stage: rawFields[id].stage,
+        growth: rawFields[id].growth,
+        fertility: rawFields[id].fertility,
+        harvests: rawFields[id].harvests,
+    }));
+}
+
 function auditFromRaw(worldId, raw, label = "") {
     const metaEntry = raw.metas.find(entry => entry.value?.worldId === worldId);
     const meta = metaEntry?.value || null;
@@ -791,7 +925,7 @@ const expected = {
     specialBiome: null,
 };
 
-function verifyPlayerChanges(label, fingerprint, { allowTreeGrowth = false } = {}) {
+function verifyPlayerChanges(label, fingerprint, { allowTreeGrowth = false, expectedFields = null } = {}) {
     check(Boolean(fingerprint), `${label}: fingerprint is missing`);
     if (!fingerprint) return;
     check(fingerprint.worldSeed === expected.worldSeed, `${label}: world seed changed (${fingerprint.worldSeed} != ${expected.worldSeed})`);
@@ -863,7 +997,23 @@ function verifyPlayerChanges(label, fingerprint, { allowTreeGrowth = false } = {
         if (field) {
             check(field.tileKey === expected.farmTileKey, `${label}: farm field moved from ${expected.farmTileKey} to ${field.tileKey}`);
             check(typeof field.stage === "string" && field.stage.length > 0, `${label}: farm field stage is missing: ${JSON.stringify(field)}`);
-            check(Number(field.fertility) > 0, `${label}: farm field fertility dropped to ${field.fertility}`);
+            if (!expectedFields) check(Number(field.fertility) > 0, `${label}: farm field fertility dropped to ${field.fertility}`);
+        }
+    }
+    if (expectedFields) {
+        const actualIds = Object.keys(fingerprint.fields || {}).sort();
+        const expectedIds = Object.keys(expectedFields).sort();
+        check(JSON.stringify(actualIds) === JSON.stringify(expectedIds),
+            `${label}: field ids changed (${actualIds.join(",")} != ${expectedIds.join(",")})`);
+        for (const id of expectedIds) {
+            const actual = fingerprint.fields?.[id];
+            const wanted = expectedFields[id];
+            check(Boolean(actual), `${label}: field ${id} is missing after reload`);
+            if (!actual) continue;
+            for (const key of ["tileKey", "stage", "growth", "fertility", "harvests"]) {
+                check(actual[key] === wanted[key],
+                    `${label}: field ${id} ${key} changed (${JSON.stringify(actual[key])} != ${JSON.stringify(wanted[key])})`);
+            }
         }
     }
     if (expected.biomeRegionId) {
@@ -2206,6 +2356,11 @@ try {
     const failuresBeforeA = failures.length;
     await clearEvents();
     await pauseRealm();
+    // Save flow (a) at 1x through the visible speed control. A loaded 1x day
+    // takes 750 ms, so the visible pause control can freeze the loaded tick
+    // before the first field growth tick; the persisted delta rows remain the
+    // authoritative saved state even when a slow host lets one tick pass.
+    await setSpeed1();
     const preSaveSnapshot = await createSnapshotHeader();
     const preSaveFingerprint = await readFingerprint();
     expected.minFrontierChunks = Math.max(expected.minFrontierChunks, preSaveFingerprint.frontierChunks);
@@ -2290,12 +2445,112 @@ try {
     const savePersistResult = await persistFlush();
     await screenshot("06-before-reload.png");
 
+    // Capture the exact saved field state for every field chunk immediately
+    // before the reload: the chunk delta rows on disk and the live field
+    // ledger at the same paused tick.
+    const preReloadFieldState = await readRawFieldState();
+    const savedFieldChunks = normalizeFieldChunks(await readFieldChunks(initialWorldId));
+    const savedLiveFields = canonicalLiveFields(preReloadFieldState.fields);
+    const savedLiveRaw = sortedRawLiveFields(preReloadFieldState.fields);
+    check(preReloadFieldState.tick === preSaveFingerprint.tick,
+        `flow (a): paused save tick moved before reload (${preSaveFingerprint.tick} -> ${preReloadFieldState.tick})`);
+    check(savedFieldChunks.length > 0, "flow (a): saved chunk store has no field delta rows to prove");
+    const savedFieldChunkMap = new Map();
+    for (const chunk of savedFieldChunks) {
+        for (const field of chunk.fields) {
+            check(!savedFieldChunkMap.has(field.id), `flow (a): field ${field.id} is stored in more than one chunk`);
+            savedFieldChunkMap.set(field.id, { chunkKey: chunk.chunkKey, field });
+        }
+    }
+    check(JSON.stringify(Object.keys(savedLiveFields).sort()) === JSON.stringify([...savedFieldChunkMap.keys()].sort()),
+        `flow (a): live field ids and saved field chunk rows differ (${Object.keys(savedLiveFields).sort().join(",")} vs ${[...savedFieldChunkMap.keys()].sort().join(",")})`);
+    for (const [id, { chunkKey, field }] of savedFieldChunkMap) {
+        const live = savedLiveFields[id];
+        check(Boolean(live), `flow (a): saved field chunk ${chunkKey} row ${id} has no live field`);
+        if (!live) continue;
+        for (const key of ["tileKey", "crop", "stage", "growth", "fertility", "harvests"]) {
+            check(live[key] === field[key],
+                `flow (a): saved field ${id} in chunk ${chunkKey} ${key} differs from live state (${JSON.stringify(field[key])} != ${JSON.stringify(live[key])})`);
+        }
+        const [tileX, tileY] = field.tileKey.split(":").map(Number);
+        check(`${Math.floor(tileX / 32)},${Math.floor(tileY / 32)}` === chunkKey,
+            `flow (a): field ${id} at ${field.tileKey} is stored in wrong chunk ${chunkKey}`);
+    }
+
     await page.reload({ waitUntil: "domcontentloaded", timeout: 90000 });
-    const continueA = await continueRealm();
+    // Pause before the first simulation tick: continueRealm(0, true) clicks the
+    // visible pause control as soon as the realm is revealed. The persisted
+    // chunk delta rows are compared exactly before and after reload either way;
+    // if a slow host lets one simulation tick happen before the pause click,
+    // the live observation records that tick delta instead of hiding it.
+    const continueA = await continueRealm(0, true);
     const restoreA = await waitRestoreReport(initialWorldId, 30000);
     await pauseRealm();
     const fpA = await readFingerprint();
-    verifyPlayerChanges("flow (a) immediate save/reload", fpA);
+    const reloadedFieldState = await readRawFieldState();
+    const reloadedFieldChunks = normalizeFieldChunks(await readFieldChunks(initialWorldId));
+    const reloadedLiveFields = canonicalLiveFields(reloadedFieldState.fields);
+    const reloadedLiveRaw = sortedRawLiveFields(reloadedFieldState.fields);
+    const reloadedChunkFieldMap = new Map();
+    for (const chunk of reloadedFieldChunks) {
+        for (const field of chunk.fields) reloadedChunkFieldMap.set(field.id, { chunkKey: chunk.chunkKey, field });
+    }
+    const savedMatchesLive = [...savedFieldChunkMap.entries()].every(([id, { field }]) => {
+        const live = savedLiveFields[id];
+        return Boolean(live) && ["tileKey", "crop", "stage", "growth", "fertility", "harvests"].every(key => live[key] === field[key]);
+    });
+    const fieldIdsPreserved = JSON.stringify(Object.keys(savedLiveFields).sort()) === JSON.stringify(Object.keys(reloadedLiveFields).sort())
+        && JSON.stringify([...savedFieldChunkMap.keys()].sort()) === JSON.stringify([...reloadedChunkFieldMap.keys()].sort())
+        && [...savedFieldChunkMap.entries()].every(([id, { field }]) => {
+            const live = reloadedLiveFields[id];
+            const stored = reloadedChunkFieldMap.get(id)?.field;
+            return Boolean(live && stored) && live.tileKey === field.tileKey && live.crop === field.crop
+                && stored.tileKey === field.tileKey && stored.crop === field.crop
+                && typeof live.stage === "string" && live.stage.length > 0
+                && Number.isFinite(Number(live.growth)) && Number(live.growth) >= 0
+                && Number.isFinite(Number(live.fertility)) && Number(live.fertility) >= 0
+                && Number.isInteger(Number(live.harvests)) && Number(live.harvests) >= 0;
+        });
+    const fieldChecksA = {
+        tickUnchanged: reloadedFieldState.tick === preReloadFieldState.tick,
+        storeRowsExact: JSON.stringify(reloadedFieldChunks) === JSON.stringify(savedFieldChunks),
+        savedMatchesLive,
+        fieldIdsPreserved,
+        liveFieldsExact: JSON.stringify(reloadedLiveFields) === JSON.stringify(savedLiveFields),
+        liveRawFieldsExact: JSON.stringify(reloadedLiveRaw) === JSON.stringify(savedLiveRaw),
+    };
+    check(fieldChecksA.storeRowsExact, `flow (a): reloaded field chunk delta rows differ from saved state: ${JSON.stringify({ saved: savedFieldChunks, reloaded: reloadedFieldChunks })}`);
+    check(fieldChecksA.savedMatchesLive, `flow (a): saved field chunk delta rows do not match the live state at save: ${JSON.stringify({ saved: savedLiveFields, chunks: savedFieldChunks })}`);
+    check(fieldChecksA.fieldIdsPreserved, `flow (a): reloaded field ids, tiles or values were not preserved: ${JSON.stringify({ saved: savedLiveFields, reloaded: reloadedLiveFields, chunks: reloadedFieldChunks })}`);
+    if (fieldChecksA.tickUnchanged) {
+        check(fieldChecksA.liveFieldsExact, `flow (a): reloaded field ledger differs from saved state: ${JSON.stringify({ saved: savedLiveFields, reloaded: reloadedLiveFields })}`);
+        check(fieldChecksA.liveRawFieldsExact, `flow (a): reloaded raw field values differ from saved state: ${JSON.stringify({ saved: savedLiveRaw, reloaded: reloadedLiveRaw })}`);
+        const savedFingerprintFields = Object.fromEntries(Object.keys(savedLiveFields).sort().map(id => [id, {
+            tileKey: savedLiveFields[id].tileKey, stage: savedLiveFields[id].stage,
+            growth: savedLiveFields[id].growth, fertility: savedLiveFields[id].fertility, harvests: savedLiveFields[id].harvests,
+        }]));
+        const fpFingerprintFields = Object.fromEntries(Object.keys(fpA.fields || {}).sort().map(id => [id, {
+            tileKey: fpA.fields[id].tileKey, stage: fpA.fields[id].stage,
+            growth: fpA.fields[id].growth, fertility: fpA.fields[id].fertility, harvests: fpA.fields[id].harvests,
+        }]));
+        check(JSON.stringify(fpFingerprintFields) === JSON.stringify(savedFingerprintFields), `flow (a): fingerprint fields differ from saved field state: ${JSON.stringify({ saved: savedFingerprintFields, fingerprint: fpFingerprintFields })}`);
+    }
+    verifyPlayerChanges("flow (a) immediate save/reload", fpA, { expectedFields: fieldChecksA.tickUnchanged ? savedLiveFields : null });
+    const fieldPersistenceA = {
+        ok: fieldChecksA.storeRowsExact && fieldChecksA.savedMatchesLive && fieldChecksA.fieldIdsPreserved
+            && (fieldChecksA.tickUnchanged ? fieldChecksA.liveFieldsExact && fieldChecksA.liveRawFieldsExact : true),
+        fieldChunkCount: savedFieldChunks.length,
+        fieldCount: savedFieldChunkMap.size,
+        savedTick: preReloadFieldState.tick,
+        reloadedTick: reloadedFieldState.tick,
+        tickDelta: reloadedFieldState.tick - preReloadFieldState.tick,
+        checks: fieldChecksA,
+        saved: { chunks: savedFieldChunks, live: savedLiveFields, liveRaw: savedLiveRaw },
+        reloaded: { chunks: reloadedFieldChunks, live: reloadedLiveFields, liveRaw: reloadedLiveRaw },
+    };
+    check(fieldPersistenceA.ok === true, `flow (a): field persistence proof did not prove exact equality: ${JSON.stringify(fieldChecksA)}`);
+    check(fieldPersistenceA.fieldChunkCount >= 1 && fieldPersistenceA.fieldCount === savedLiveRaw.length,
+        `flow (a): field persistence proof must cover every field chunk and field (${fieldPersistenceA.fieldChunkCount} chunks, ${fieldPersistenceA.fieldCount} fields of ${savedLiveRaw.length})`);
     const auditReloadA = await auditStore(initialWorldId, "after-flow-a-reload");
     const recordDigestSameA = auditReloadA.recordDigest === auditAfterSave.recordDigest;
     check(recordDigestSameA, "flow (a): stored chunk record checksums must be identical after reload");
@@ -2316,6 +2571,7 @@ try {
         storeBefore: summarizeAudit(auditBeforeSave), storeAfterSave: summarizeAudit(auditAfterSave), storeAfterReload: summarizeAudit(auditReloadA),
         recordDigestSame: recordDigestSameA, continueLabel: continueA.label, restore: restoreA.report, restoreWaitedMs: restoreA.waitedMs,
         deltaProof: deltaProofA,
+        fieldPersistence: fieldPersistenceA,
         fingerprint: { tick: fpA.tick, frontierChunks: fpA.frontierChunks, seats: fpA.seats, roads: fpA.roads, treeTiles: fpA.treeTiles, geologyTiles: fpA.geologyTiles, waterTiles: fpA.waterTiles, fields: fpA.fields, biome: fpA.biome, specialBiomes: fpA.specialBiomes },
     };
     phase("flow (a) save + immediate reload", flowAStarted, {
@@ -2325,6 +2581,7 @@ try {
     // ── 5. Flow (b): leave the changed chunk far out of view, reload on unload autosave ──
     const flowBStarted = Date.now();
     await resumeRealm();
+    await setSpeed4();
     await clearEvents();
     await focusMap();
     await page.keyboard.press("1");

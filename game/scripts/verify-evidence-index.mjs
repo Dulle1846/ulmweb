@@ -32,6 +32,43 @@ function fail(message) {
     failures.push(message);
 }
 
+function git(args) {
+    try {
+        return {
+            ok: true,
+            out: execFileSync("git", ["-C", SCRIPT_ROOT, ...args], {
+                encoding: "utf8",
+                stdio: ["ignore", "pipe", "pipe"],
+            }).trim(),
+        };
+    } catch (error) {
+        return { ok: false, out: "", error };
+    }
+}
+
+function isShippedRuntimePath(file) {
+    if (file === "game/index.html" || file === "game/release-manifest.json") return true;
+    if (/^game\/(css|js|assets)\//.test(file)) return true;
+    return false;
+}
+
+function changedPaths(commit) {
+    const result = git(["diff-tree", "--no-commit-id", "--name-only", "-r", commit]);
+    return result.ok ? result.out.split("\n").map(line => line.trim()).filter(Boolean) : null;
+}
+
+function shippedProofPaths(manifest) {
+    const paths = [];
+    for (const proof of Object.values(manifest?.proofs || {})) {
+        for (const key of ["path", "sheet"]) {
+            if (typeof proof?.[key] === "string") paths.push(`game/${proof[key]}`);
+        }
+    }
+    return paths;
+}
+
+const DOC_CLAIM_MARKER = /<!--\s*evidence-claims:3\.129\.0\s*\n([\s\S]*?)-->/g;
+
 function readJson(path, label) {
     if (!existsSync(path)) {
         fail(`${label} is missing: ${path}`);
@@ -167,11 +204,13 @@ function validateRuntimeEquivalence(summary) {
         }
         const tree = artifact.gitRuntimeTreeHashes || {};
         const runtimePaths = Array.isArray(tree.runtimePaths) ? tree.runtimePaths : [];
-        if (tree.identicalAcrossCommits !== true || JSON.stringify(runtimePaths.sort()) !== JSON.stringify(["game/assets", "game/css", "game/index.html", "game/js"])) {
+        if (tree.identicalAcrossCommits !== true || JSON.stringify(runtimePaths.slice().sort()) !== JSON.stringify(["game/assets", "game/css", "game/index.html", "game/js"])) {
             fail(`${label} artifact does not prove identical runtime git trees`);
         }
         const liveTrees = tree.commits?.[commits.liveCommit];
         if (!liveTrees) fail(`${label} artifact is missing the liveCommit runtime tree hashes`);
+        const sharedCommits = Array.isArray(tree.sharedCommits) ? tree.sharedCommits.map(value => String(value).toLowerCase()) : [];
+        if (!sharedCommits.length) fail(`${label} artifact gitRuntimeTreeHashes.sharedCommits must list every shared commit`);
         for (const commit of [commits.captureCommit, commits.runtimeCodeCommit, commits.liveCommit]) {
             const hashesForCommit = tree.commits?.[commit];
             if (!hashesForCommit) {
@@ -186,16 +225,52 @@ function validateRuntimeEquivalence(summary) {
                 }
             }
         }
-        if (existsSync(resolve(ROOT, ".git")) && liveTrees) {
+        const treeCommits = tree.commits && typeof tree.commits === "object" ? tree.commits : {};
+        let treesIdentical = true;
+        for (const [commit, hashesForCommit] of Object.entries(treeCommits)) {
+            if (!/^[0-9a-f]{40}$/.test(commit)) {
+                fail(`${label} artifact gitRuntimeTreeHashes.commits has an invalid commit key ${commit}`);
+                continue;
+            }
+            const exists = git(["cat-file", "-t", commit]);
+            if (!exists.ok || exists.out !== "commit") {
+                fail(`${label} artifact tree hash commit ${commit} does not exist in git history`);
+                continue;
+            }
             for (const runtimePath of ["game/index.html", "game/css", "game/js", "game/assets"]) {
-                let headTree = "";
-                try {
-                    headTree = execFileSync("git", ["-C", ROOT, "rev-parse", `HEAD:${runtimePath}`], { encoding: "utf8" }).trim();
-                } catch {
+                const stored = String(hashesForCommit?.[runtimePath] || "");
+                if (!/^[0-9a-f]{40}$/.test(stored)) {
+                    fail(`${label} artifact runtime tree hash for ${commit} ${runtimePath} is missing`);
+                    continue;
+                }
+                const actual = git(["rev-parse", `${commit}:${runtimePath}`]);
+                if (!actual.ok) {
+                    fail(`${label} cannot read git runtime tree ${commit}:${runtimePath}`);
+                } else if (actual.out !== stored) {
+                    fail(`${label} artifact runtime tree hash for ${commit} ${runtimePath} disagrees with git history (${stored} != ${actual.out})`);
+                }
+                if (liveTrees && stored !== liveTrees[runtimePath]) {
+                    treesIdentical = false;
+                    fail(`${label} runtime tree ${runtimePath} differs between ${commit} and ${commits.liveCommit}`);
+                }
+            }
+        }
+        if (tree.identicalAcrossCommits === true && !treesIdentical) {
+            fail(`${label} artifact claims identicalAcrossCommits but its recorded trees differ`);
+        }
+        for (const commit of sharedCommits) {
+            if (!/^[0-9a-f]{40}$/.test(commit) || !treeCommits[commit]) {
+                fail(`${label} artifact gitRuntimeTreeHashes.sharedCommits entry ${commit} has no recorded tree hashes`);
+            }
+        }
+        if (existsSync(resolve(SCRIPT_ROOT, ".git")) && liveTrees) {
+            for (const runtimePath of ["game/index.html", "game/css", "game/js", "game/assets"]) {
+                const headTree = git(["rev-parse", `HEAD:${runtimePath}`]);
+                if (!headTree.ok) {
                     fail(`${label} cannot read HEAD runtime tree ${runtimePath}`);
                     continue;
                 }
-                if (headTree !== liveTrees[runtimePath]) {
+                if (headTree.out !== liveTrees[runtimePath]) {
                     fail(`${label} HEAD runtime tree ${runtimePath} differs from the live proof commit`);
                 }
             }
@@ -1162,6 +1237,110 @@ function validateChunkPersistenceLifecycle(summary) {
         const countA = Number(saveReload.storeAfterSave?.count);
         if (!(countA > 0) || Number(saveReload.storeAfterReload?.count) !== countA) fail(`${where} flow (a) store count changed across reload`);
         restoreClean(saveReload.restore, countA, `${where} flow (a) restore`);
+        const fieldProof = saveReload.fieldPersistence || {};
+        const savedFieldChunks = Array.isArray(fieldProof.saved?.chunks) ? fieldProof.saved.chunks : [];
+        const reloadedFieldChunks = Array.isArray(fieldProof.reloaded?.chunks) ? fieldProof.reloaded.chunks : [];
+        const savedLiveFields = fieldProof.saved?.live && typeof fieldProof.saved.live === "object" ? fieldProof.saved.live : {};
+        const reloadedLiveFields = fieldProof.reloaded?.live && typeof fieldProof.reloaded.live === "object" ? fieldProof.reloaded.live : {};
+        if (fieldProof.ok !== true) fail(`${where} flow (a) field persistence proof must pass every exact field check`);
+        if (!(Number(fieldProof.fieldChunkCount) >= 1) || savedFieldChunks.length !== Number(fieldProof.fieldChunkCount)
+            || reloadedFieldChunks.length !== savedFieldChunks.length) {
+            fail(`${where} flow (a) field persistence proof must cover every field chunk (${fieldProof.fieldChunkCount} vs ${savedFieldChunks.length}/${reloadedFieldChunks.length})`);
+        }
+        const fieldChecks = fieldProof.checks || {};
+        for (const key of ["storeRowsExact", "savedMatchesLive", "fieldIdsPreserved"]) {
+            if (fieldChecks[key] !== true) fail(`${where} flow (a) field persistence check ${key} must be true`);
+        }
+        const tickDelta = Number(fieldProof.tickDelta);
+        if (!Number.isFinite(tickDelta) || tickDelta < 0 || Number(fieldProof.reloadedTick) - Number(fieldProof.savedTick) !== tickDelta) {
+            fail(`${where} flow (a) field persistence must record a valid tick delta (${fieldProof.savedTick} -> ${fieldProof.reloadedTick})`);
+        }
+        if (tickDelta === 0) {
+            for (const key of ["tickUnchanged", "liveFieldsExact", "liveRawFieldsExact"]) {
+                if (fieldChecks[key] !== true) fail(`${where} flow (a) field persistence check ${key} must be true when no tick passed`);
+            }
+        } else if (fieldChecks.tickUnchanged !== false) {
+            fail(`${where} flow (a) field persistence must record tickUnchanged false when tickDelta is ${tickDelta}`);
+        }
+        let fieldCount = 0;
+        for (const savedChunk of savedFieldChunks) {
+            const reloadedChunk = reloadedFieldChunks.find(chunk => chunk?.chunkKey === savedChunk?.chunkKey);
+            if (!reloadedChunk) {
+                fail(`${where} flow (a) reloaded field chunk ${savedChunk?.chunkKey} is missing`);
+                continue;
+            }
+            if (JSON.stringify(savedChunk) !== JSON.stringify(reloadedChunk)) {
+                fail(`${where} flow (a) field chunk ${savedChunk.chunkKey} delta rows differ after reload`);
+            }
+            const savedFields = Array.isArray(savedChunk.fields) ? savedChunk.fields : [];
+            const reloadedFields = Array.isArray(reloadedChunk.fields) ? reloadedChunk.fields : [];
+            if (!savedFields.length || savedFields.length !== reloadedFields.length) {
+                fail(`${where} flow (a) field chunk ${savedChunk.chunkKey} must list the same fields before and after reload`);
+                continue;
+            }
+            for (const savedField of savedFields) {
+                fieldCount += 1;
+                const id = String(savedField?.id || "");
+                const reloadedField = reloadedFields.find(field => field?.id === id);
+                const savedLive = savedLiveFields[id];
+                const reloadedLive = reloadedLiveFields[id];
+                if (!id || !reloadedField || !savedLive || !reloadedLive) {
+                    fail(`${where} flow (a) field ${id || "?"} in chunk ${savedChunk.chunkKey} is missing from the saved/reloaded live field ledger`);
+                    continue;
+                }
+                for (const key of ["stage", "growth", "fertility", "harvests"]) {
+                    if (savedField[key] === undefined || savedField[key] === null) fail(`${where} flow (a) field ${id} saved ${key} is missing`);
+                    if (reloadedField[key] !== savedField[key]) {
+                        fail(`${where} flow (a) field ${id} ${key} is not exactly equal in the persisted store after reload (${JSON.stringify({ saved: savedField[key], reloaded: reloadedField[key] })})`);
+                    }
+                    if (savedLive[key] !== savedField[key]) {
+                        fail(`${where} flow (a) field ${id} ${key} live state at save does not match the persisted delta row (${JSON.stringify({ savedLive: savedLive[key], persisted: savedField[key] })})`);
+                    }
+                    if (tickDelta === 0 && reloadedLive[key] !== savedField[key]) {
+                        fail(`${where} flow (a) field ${id} ${key} is not exactly equal in the reloaded live state at the saved tick (${JSON.stringify({ saved: savedField[key], reloadedLive: reloadedLive[key] })})`);
+                    }
+                }
+                for (const key of ["tileKey", "crop"]) {
+                    if (savedField[key] === undefined || reloadedField[key] !== savedField[key] || savedLive[key] !== savedField[key] || reloadedLive[key] !== savedField[key]) {
+                        fail(`${where} flow (a) field ${id} ${key} changed across reload`);
+                    }
+                }
+                if (typeof reloadedLive.stage !== "string" || !reloadedLive.stage.length
+                    || !Number.isFinite(Number(reloadedLive.growth)) || !(Number(reloadedLive.growth) >= 0)
+                    || !Number.isFinite(Number(reloadedLive.fertility)) || !(Number(reloadedLive.fertility) >= 0)
+                    || !Number.isInteger(Number(reloadedLive.harvests)) || !(Number(reloadedLive.harvests) >= 0)) {
+                    fail(`${where} flow (a) field ${id} has an invalid reloaded live state: ${JSON.stringify(reloadedLive)}`);
+                }
+                const row = Array.isArray(savedField.deltaRow) ? savedField.deltaRow : null;
+                if (!row || row.length < 8 || row[0] !== id || `${row[1]}:${row[2]}` !== savedField.tileKey
+                    || row[3] !== savedField.crop || row[4] !== savedField.stage || row[5] !== savedField.growth
+                    || row[6] !== savedField.fertility || row[7] !== savedField.harvests) {
+                    fail(`${where} flow (a) field ${id} delta row does not match its recorded state: ${JSON.stringify(row)}`);
+                }
+                if (typeof savedField.stage !== "string" || !savedField.stage.length
+                    || !Number.isFinite(Number(savedField.growth)) || !(Number(savedField.growth) >= 0)
+                    || !Number.isFinite(Number(savedField.fertility)) || !(Number(savedField.fertility) >= 0)
+                    || !Number.isInteger(Number(savedField.harvests)) || !(Number(savedField.harvests) >= 0)) {
+                    fail(`${where} flow (a) field ${id} has an invalid saved state: ${JSON.stringify(savedField)}`);
+                }
+            }
+        }
+        if (!(fieldCount >= 1) || fieldCount !== Number(fieldProof.fieldCount)) {
+            fail(`${where} flow (a) field persistence proof count ${fieldProof.fieldCount} does not match ${fieldCount} recorded fields`);
+        }
+        const savedLiveIds = Object.keys(savedLiveFields).sort();
+        const reloadedLiveIds = Object.keys(reloadedLiveFields).sort();
+        if (JSON.stringify(savedLiveIds) !== JSON.stringify(reloadedLiveIds)) {
+            fail(`${where} flow (a) live field ids differ after reload (${savedLiveIds.join(",")} vs ${reloadedLiveIds.join(",")})`);
+        }
+        const savedRaw = Array.isArray(fieldProof.saved?.liveRaw) ? fieldProof.saved.liveRaw : [];
+        const reloadedRaw = Array.isArray(fieldProof.reloaded?.liveRaw) ? fieldProof.reloaded.liveRaw : [];
+        if (savedRaw.length !== fieldCount || reloadedRaw.length !== fieldCount) {
+            fail(`${where} flow (a) raw live field records must cover all ${fieldCount} fields`);
+        }
+        if (tickDelta === 0 && JSON.stringify(savedRaw) !== JSON.stringify(reloadedRaw)) {
+            fail(`${where} flow (a) raw live field values differ after reload`);
+        }
 
         const evicted = flows.evictedReload || {};
         if (!evicted.road?.key || evicted.view?.overlaps !== false || evicted.storeAfterReload?.clean !== true) {
@@ -2208,6 +2387,255 @@ function validateLiveP4Playtests(summary) {
     }
 }
 
+// The three release documents must carry the same machine-readable evidence
+// claims. Every role commit is checked in real git history, and every commit
+// named as sharing the runtime tree must have its tree hashes in the artifact
+// and match HEAD and the live proof commit. This keeps a prose-only correction
+// from drifting away from the repository and the artifact.
+function validateDocumentationClaims(summary) {
+    const label = "documentation claims";
+    const defaultDocs = [
+        resolve(SCRIPT_ROOT, "game/CHANGELOG.md"),
+        resolve(SCRIPT_ROOT, "game/docs/CAMPAIGN_VERIFICATION.md"),
+        resolve(SCRIPT_ROOT, "game/docs/CHUNK_STREAMING.md"),
+    ];
+    const docs = process.env.EVIDENCE_CLAIM_DOCS
+        ? process.env.EVIDENCE_CLAIM_DOCS.split(",").map(path => resolve(path.trim()))
+        : defaultDocs;
+    if (docs.length !== 3) {
+        fail(`${label} must validate CHANGELOG.md, CAMPAIGN_VERIFICATION.md and CHUNK_STREAMING.md`);
+        return;
+    }
+    const marker = ">>>EVIDENCE_CLAIM_SENTINEL<<<";
+    const claims = [];
+    const texts = [];
+    for (const path of docs) {
+        if (!existsSync(path)) {
+            fail(`${label} document is missing: ${path}`);
+            claims.push(null);
+            texts.push("");
+            continue;
+        }
+        const text = readFileSync(path, "utf8");
+        texts.push(text);
+        const matches = [...text.matchAll(DOC_CLAIM_MARKER)];
+        if (matches.length !== 1) {
+            fail(`${label} ${basename(path)} must contain exactly one evidence-claims:3.129.0 block (found ${matches.length})`);
+            claims.push(null);
+            continue;
+        }
+        try {
+            claims.push(JSON.parse(matches[0][1].trim()));
+        } catch (error) {
+            fail(`${label} ${basename(path)} evidence-claims block is not valid JSON: ${error.message}`);
+            claims.push(null);
+        }
+    }
+    if (claims.some(claim => !claim)) return;
+    const base = JSON.stringify(claims[0]);
+    for (let index = 1; index < claims.length; index += 1) {
+        if (JSON.stringify(claims[index]) !== base) {
+            fail(`${label} ${basename(docs[index])} carries evidence-claims that differ from ${basename(docs[0])}`);
+        }
+    }
+    const block = claims[0];
+    if (String(block.version || "") !== String(summary.version || "")) {
+        fail(`${label} evidence-claims version ${block.version} does not match summary.version ${summary.version}`);
+    }
+    const full = value => /^[0-9a-f]{40}$/.test(String(value || ""));
+    const existsAsCommit = sha => {
+        const result = git(["cat-file", "-t", sha]);
+        return result.ok && result.out === "commit";
+    };
+    const ancestorOfHead = sha => git(["merge-base", "--is-ancestor", sha, "HEAD"]).ok;
+    const requireCommit = (key, value) => {
+        const sha = String(value || "").toLowerCase();
+        if (!full(sha)) {
+            fail(`${label} ${key} must be a full 40-hex commit hash`);
+            return null;
+        }
+        if (!existsAsCommit(sha)) {
+            fail(`${label} ${key} ${sha} does not exist in git history`);
+            return null;
+        }
+        if (!ancestorOfHead(sha)) {
+            fail(`${label} ${key} ${sha} is not an ancestor of HEAD`);
+        }
+        return sha;
+    };
+    const singleRoles = ["sourceFixCommit", "runtimeCommit", "measuredAppCommit", "evidenceCommit"];
+    const roleShas = {};
+    for (const key of singleRoles) roleShas[key] = requireCommit(key, block[key]);
+    for (const key of ["previousMeasuredAppCommit", "previousEvidenceCommit"]) {
+        if (block[key] !== undefined) roleShas[key] = requireCommit(key, block[key]);
+    }
+    const arrayRoles = {};
+    for (const key of ["proofFixCommits", "priorProofRegisterCommits", "sharedRuntimeCommits"]) {
+        if (!Array.isArray(block[key]) || block[key].length === 0) {
+            fail(`${label} ${key} must be a non-empty array of commits`);
+            arrayRoles[key] = [];
+            continue;
+        }
+        arrayRoles[key] = block[key].map((value, index) => requireCommit(`${key}[${index}]`, value)).filter(Boolean);
+    }
+    const head = git(["rev-parse", "HEAD"]);
+    if (!head.ok || !full(head.out)) {
+        fail(`${label} cannot read git HEAD`);
+        return;
+    }
+    const manifestRead = (() => {
+        try { return JSON.parse(readFileSync(resolve(SCRIPT_ROOT, "game/release-manifest.json"), "utf8")); } catch { return null; }
+    })();
+    const shippedPaths = [
+        "game/index.html", "game/css", "game/js", "game/assets", "game/release-manifest.json",
+        ...shippedProofPaths(manifestRead),
+    ];
+    if (roleShas.runtimeCommit) {
+        const actualRuntime = git(["log", "-1", "--format=%H", "HEAD", "--", ...shippedPaths]);
+        if (!actualRuntime.ok || !actualRuntime.out) {
+            fail(`${label} cannot compute the last commit that changed a shipped runtime file`);
+        } else if (actualRuntime.out !== roleShas.runtimeCommit) {
+            fail(`${label} runtimeCommit ${roleShas.runtimeCommit} is not the last commit that changed a shipped runtime file (${actualRuntime.out})`);
+        }
+    }
+    if (roleShas.sourceFixCommit) {
+        const sourceChanges = changedPaths(roleShas.sourceFixCommit) || [];
+        if (!sourceChanges.includes("game/js/world/world-envelope.js")) {
+            fail(`${label} sourceFixCommit ${roleShas.sourceFixCommit} did not change game/js/world/world-envelope.js`);
+        }
+        if (roleShas.runtimeCommit && !git(["merge-base", "--is-ancestor", roleShas.sourceFixCommit, roleShas.runtimeCommit]).ok) {
+            fail(`${label} sourceFixCommit ${roleShas.sourceFixCommit} is not an ancestor of runtimeCommit ${roleShas.runtimeCommit}`);
+        }
+    }
+    for (const sha of arrayRoles.proofFixCommits) {
+        const changes = changedPaths(sha);
+        if (!changes) {
+            fail(`${label} proofFixCommit ${sha} diff cannot be read`);
+            continue;
+        }
+        for (const file of changes) {
+            if (isShippedRuntimePath(file) || shippedProofPaths(manifestRead).includes(file)) {
+                fail(`${label} proofFixCommit ${sha} changed shipped runtime path ${file}`);
+            }
+        }
+    }
+    for (const sha of arrayRoles.priorProofRegisterCommits) {
+        const changes = changedPaths(sha);
+        if (!changes) {
+            fail(`${label} priorProofRegisterCommit ${sha} diff cannot be read`);
+            continue;
+        }
+        for (const file of changes) {
+            if (isShippedRuntimePath(file) || shippedProofPaths(manifestRead).includes(file)) {
+                fail(`${label} priorProofRegisterCommit ${sha} changed shipped runtime path ${file}`);
+            }
+        }
+    }
+    const equivalence = summary.runtimeEquivalence || {};
+    const artifactPath = String(equivalence.proof || "");
+    const artifact = readJson(resolve(ROOT, artifactPath), "runtime-equivalence artifact for claims");
+    const tree = artifact?.gitRuntimeTreeHashes || {};
+    const treeCommits = tree.commits && typeof tree.commits === "object" ? tree.commits : {};
+    const artifactShared = Array.isArray(tree.sharedCommits) ? tree.sharedCommits.map(value => String(value).toLowerCase()) : [];
+    if (roleShas.measuredAppCommit) {
+        if (String(summary.measuredHostCommit || "").toLowerCase() !== roleShas.measuredAppCommit
+            || String(equivalence.captureCommit || "").toLowerCase() !== roleShas.measuredAppCommit
+            || String(equivalence.liveCommit || "").toLowerCase() !== roleShas.measuredAppCommit) {
+            fail(`${label} measuredAppCommit ${roleShas.measuredAppCommit} does not match summary.measuredHostCommit and the runtime-equivalence capture/live commits`);
+        }
+    }
+    if (roleShas.evidenceCommit) {
+        const added = git(["log", "--diff-filter=A", "--format=%H", "--", artifactPath]);
+        const addedCommits = added.ok ? added.out.split("\n").map(line => line.trim()).filter(Boolean) : [];
+        if (addedCommits.length !== 1) {
+            fail(`${label} expected exactly one commit adding ${artifactPath}, found ${addedCommits.length}`);
+        } else if (addedCommits[0] !== roleShas.evidenceCommit) {
+            fail(`${label} evidenceCommit ${roleShas.evidenceCommit} is not the commit that added ${artifactPath} (${addedCommits[0]})`);
+        }
+    }
+    const shared = arrayRoles.sharedRuntimeCommits;
+    for (const key of ["runtimeCommit", "measuredAppCommit", "evidenceCommit"]) {
+        if (roleShas[key] && !shared.includes(roleShas[key])) {
+            fail(`${label} sharedRuntimeCommits must include ${key} ${roleShas[key]}`);
+        }
+    }
+    for (const sha of shared) {
+        if (!artifactShared.includes(sha)) {
+            fail(`${label} runtime-equivalence artifact gitRuntimeTreeHashes.sharedCommits is missing shared commit ${sha}`);
+        }
+        const recorded = treeCommits[sha];
+        if (!recorded) {
+            fail(`${label} runtime-equivalence artifact gitRuntimeTreeHashes.commits is missing shared commit ${sha}`);
+            continue;
+        }
+        for (const runtimePath of ["game/index.html", "game/css", "game/js", "game/assets"]) {
+            const actual = git(["rev-parse", `${sha}:${runtimePath}`]);
+            const liveTrees = treeCommits[String(equivalence.liveCommit || "").toLowerCase()];
+            if (!actual.ok) {
+                fail(`${label} cannot read shared commit ${sha} tree ${runtimePath}`);
+            } else if (String(recorded[runtimePath] || "") !== actual.out) {
+                fail(`${label} shared commit ${sha} ${runtimePath} tree hash in artifact disagrees with git history`);
+            } else if (liveTrees && recorded[runtimePath] !== liveTrees[runtimePath]) {
+                fail(`${label} shared commit ${sha} runtime tree ${runtimePath} differs from the live proof commit`);
+            }
+        }
+    }
+    if (block.closingProofRegisterHead === true) {
+        if (shared.includes(head.out)) {
+            fail(`${label} HEAD ${head.out} is claimed shared but cannot have its own tree hashes in the evidence commit artifact; list only committed ancestors in sharedRuntimeCommits`);
+        }
+        const changes = changedPaths("HEAD") || [];
+        if (!changes.length) fail(`${label} closing proof-register HEAD must change documentation and the runtime-equivalence artifact`);
+        for (const file of changes) {
+            const allowed = /^game\/.+\.md$/.test(file)
+                || /^artifacts\/player-session-final\/runtime-equivalence-[0-9a-f]{7,}\.json$/.test(file)
+                || file === "game/scripts/verify-evidence-index.mjs"
+                || file.startsWith("game/tests/");
+            if (!allowed || isShippedRuntimePath(file) || shippedProofPaths(manifestRead).includes(file)) {
+                fail(`${label} closing proof-register HEAD changed a non-documentation path: ${file}`);
+            }
+        }
+        if (!changes.some(file => /^game\/.+\.md$/.test(file))) fail(`${label} closing proof-register HEAD must update the verification documents`);
+        if (!changes.some(file => /^artifacts\/player-session-final\/runtime-equivalence-[0-9a-f]{7,}\.json$/.test(file))) {
+            fail(`${label} closing proof-register HEAD must refresh the runtime-equivalence artifact`);
+        }
+    }
+    const sectionMarkers = [
+        "### Live verification (3.129.0)",
+        "## 3.129.0 chunk persistence proof for every change and 3.129.0 live verification",
+        "## 3.129.0 live verification",
+    ];
+    const allowedProseCommits = new Set();
+    for (const value of Object.values(roleShas)) if (value) allowedProseCommits.add(value);
+    for (const list of Object.values(arrayRoles)) for (const sha of list) allowedProseCommits.add(sha);
+    for (let index = 0; index < docs.length; index += 1) {
+        const text = texts[index];
+        const markerIndex = text.indexOf(sectionMarkers[index]);
+        if (markerIndex < 0) {
+            fail(`${label} ${basename(docs[index])} is missing the current 3.129.0 verification section`);
+            continue;
+        }
+        let section = text.slice(markerIndex);
+        const nextHeading = section.slice(sectionMarkers[index].length).search(/\n## /);
+        if (nextHeading >= 0) section = section.slice(0, sectionMarkers[index].length + nextHeading);
+        if (!section.includes("evidence-claims:3.129.0")) {
+            fail(`${label} ${basename(docs[index])} evidence-claims block must sit in the current 3.129.0 verification section`);
+        }
+        for (const key of ["sourceFixCommit", "runtimeCommit", "measuredAppCommit", "evidenceCommit"]) {
+            if (roleShas[key] && !section.toLowerCase().includes(roleShas[key])) {
+                fail(`${label} ${basename(docs[index])} current section does not name ${key} ${roleShas[key]}`);
+            }
+        }
+        for (const match of section.matchAll(/\b[0-9a-f]{40}\b/g)) {
+            const token = match[0];
+            const type = git(["cat-file", "-t", token]);
+            if (type.ok && type.out === "commit" && !allowedProseCommits.has(token)) {
+                fail(`${label} ${basename(docs[index])} current section names commit ${token} outside the validated roles and shared list`);
+            }
+        }
+    }
+}
+
 // Focused controls prove the shared alignment rule still rejects a real
 // ~3 px building-layer slip while resolving the historical sparse-mask false
 // shift to zero drift. verify:evidence fails if either control regresses.
@@ -2242,6 +2670,8 @@ if (existsSync(DOCS)) {
 } else {
     fail("game/docs/CAMPAIGN_VERIFICATION.md is missing");
 }
+
+validateDocumentationClaims(summary);
 
 if (failures.length) {
     console.error("Evidence index check failed:");

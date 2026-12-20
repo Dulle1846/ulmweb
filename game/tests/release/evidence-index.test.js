@@ -49,12 +49,39 @@ function makeRoot() {
     return root;
 }
 
-function run(root, docs = DOCS) {
+function run(root, docs = DOCS, extraEnv = {}) {
     return spawnSync(process.execPath, [SCRIPT], {
         cwd: REPO,
         encoding: "utf8",
-        env: { ...process.env, EVIDENCE_ROOT: root, EVIDENCE_DOCS: docs }
+        env: { ...process.env, EVIDENCE_ROOT: root, EVIDENCE_DOCS: docs, ...extraEnv }
     });
+}
+
+const CLAIM_DOC_SOURCES = [
+    ["CHANGELOG.md", resolve(REPO, "game/CHANGELOG.md")],
+    ["CAMPAIGN_VERIFICATION.md", resolve(REPO, "game/docs/CAMPAIGN_VERIFICATION.md")],
+    ["CHUNK_STREAMING.md", resolve(REPO, "game/docs/CHUNK_STREAMING.md")],
+];
+
+function copyClaimDocs(root) {
+    const dir = resolve(root, "claim-docs");
+    mkdirSync(dir, { recursive: true });
+    for (const [name, source] of CLAIM_DOC_SOURCES) copyFileSync(source, resolve(dir, name));
+    return dir;
+}
+
+function editClaimBlocks(dir, mutate) {
+    for (const [name] of CLAIM_DOC_SOURCES) {
+        const file = resolve(dir, name);
+        const text = readFileSync(file, "utf8");
+        const pattern = /<!--\s*evidence-claims:3\.129\.0\s*\n([\s\S]*?)-->/;
+        const match = text.match(pattern);
+        assert.ok(match, `${name} must carry an evidence-claims block`);
+        const block = JSON.parse(match[1]);
+        mutate(block);
+        writeFileSync(file, text.replace(pattern, `<!-- evidence-claims:3.129.0\n${JSON.stringify(block, null, 2)}\n-->`));
+    }
+    return CLAIM_DOC_SOURCES.map(([name]) => resolve(dir, name)).join(",");
 }
 
 function materialize(root, name = RUN) {
@@ -635,6 +662,60 @@ test("a p3Geography capture commit that differs from the live proof commit fails
         const file = resolve(root, "artifacts/player-session-final/summary.json");
         editJson(file, data => { data.p3Geography.measuredHostCommit = "0".repeat(40); });
     }, /summary\.p3Geography\.measuredHostCommit does not match a runtime-equivalent commit/);
+});
+
+test("a reloaded field chunk whose exact field state changed fails", () => {
+    const root = makeRoot();
+    try {
+        const summary = JSON.parse(readFileSync(resolve(root, "artifacts/player-session-final/summary.json"), "utf8"));
+        const dir = materializeArtifact(root, summary.chunkPersistenceLifecycle.canonical.captures.replace(/\/$/, ""));
+        editJson(resolve(dir, "proof.json"), data => {
+            const field = data.flows.saveReload.fieldPersistence.reloaded.chunks[0].fields[0];
+            field.growth = Number(field.growth) + 1;
+        });
+        const result = run(root);
+        assert.notEqual(result.status, 0, "the broken field proof must fail");
+        assert.match(result.stderr, /flow \(a\) field \S+ growth is not exactly equal in the persisted store after reload|flow \(a\) field chunk \S+ delta rows differ after reload/);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
+test("a documentation shared-tree claim that is missing from the runtime-equivalence artifact fails", () => {
+    const root = makeRoot();
+    try {
+        const summary = JSON.parse(readFileSync(resolve(root, "artifacts/player-session-final/summary.json"), "utf8"));
+        const claimMatch = /<!--\s*evidence-claims:3\.129\.0\s*\n([\s\S]*?)-->/.exec(readFileSync(resolve(REPO, "game/CHANGELOG.md"), "utf8"));
+        const sourceFix = claimMatch ? JSON.parse(claimMatch[1]).sourceFixCommit : null;
+        assert.ok(sourceFix, "the changelog evidence block must name the source-fix commit");
+        const docs = copyClaimDocs(root);
+        const claims = editClaimBlocks(docs ? resolve(root, "claim-docs") : root, block => {
+            if (!block.sharedRuntimeCommits.includes(sourceFix)) block.sharedRuntimeCommits.push(sourceFix);
+        });
+        const result = run(root, DOCS, { EVIDENCE_CLAIM_DOCS: claims });
+        assert.notEqual(result.status, 0, "a shared claim without artifact tree hashes must fail");
+        assert.match(result.stderr, /runtime-equivalence artifact gitRuntimeTreeHashes\.sharedCommits is missing shared commit|shared commit .* runtime tree|sourceFixCommit/);
+        assert.ok(summary.runtimeEquivalence);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
+test("a runtime-equivalence tree hash that disagrees with git history fails", () => {
+    const root = makeRoot();
+    try {
+        const summary = JSON.parse(readFileSync(resolve(root, "artifacts/player-session-final/summary.json"), "utf8"));
+        const file = resolve(root, summary.runtimeEquivalence.proof);
+        editJson(file, data => {
+            const commit = data.gitRuntimeTreeHashes.sharedCommits.find(sha => sha !== data.liveCommit) || data.liveCommit;
+            data.gitRuntimeTreeHashes.commits[commit]["game/js"] = "0".repeat(40);
+        });
+        const result = run(root);
+        assert.notEqual(result.status, 0, "a forged tree hash must fail");
+        assert.match(result.stderr, /disagrees with git history|does not prove identical runtime git trees/);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
 });
 
 test("a docs citation to a missing file fails", () => {

@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "capturedAt": "2026-12-20T00:14:40.074Z",
-  "generatedAt": "2026-12-20T00:14:40.074Z",
+  "capturedAt": "2026-12-20T03:27:17.928Z",
+  "generatedAt": "2026-12-20T03:27:17.928Z",
   "budget": {
     "p95Ms": 55,
     "longTasks": 50
   },
   "host": "https://kings-and-cards.pages.dev",
-  "commit": "d4e713b684140f18ea4f4ab45eac1a0f8c84d05c",
+  "commit": "638a407f57fcc4f292b86d9266fbe2e70cb1f890",
   "viewport": {
     "width": 600,
     "height": 900
@@ -15,31 +15,27 @@
   "dpr": 2,
   "cpuThrottle": 4,
   "detailProfile": "low",
-  "detailSettledMs": 283,
+  "detailSettledMs": 235,
   "pageErrors": [],
   "consoleErrors": [],
   "window": {
-    "durationMs": 14665,
-    "frames": 493,
+    "durationMs": 13845,
+    "frames": 501,
     "p50Ms": 33.29999999999927,
     "p95Ms": 50,
-    "maxMs": 116.69999999999709,
-    "longTasks": 2,
+    "maxMs": 116.59999999999854,
+    "longTasks": 1,
     "longTaskMaxMs": 91,
     "longTaskEntries": [
       {
-        "start": 104,
-        "duration": 50
-      },
-      {
-        "start": 11786,
+        "start": 11326,
         "duration": 91
       }
     ],
     "marks": [
       {
         "name": "explore-start",
-        "at": 17
+        "at": 16
       },
       {
         "name": "paused-for-map",
@@ -47,178 +43,208 @@
       },
       {
         "name": "pan-start",
-        "at": 59
+        "at": 60
       },
       {
         "name": "pan-end",
-        "at": 8969
+        "at": 8596
       },
       {
         "name": "zoom-in",
-        "at": 9010
+        "at": 8645
       },
       {
         "name": "zoom-out",
-        "at": 9817
+        "at": 9526
       },
       {
         "name": "panel-open",
-        "at": 11426
+        "at": 11040
       },
       {
         "name": "panel-close",
-        "at": 14488
+        "at": 13698
       },
       {
         "name": "explore-end",
-        "at": 14624
+        "at": 13816
       }
     ],
     "spikes": [
       {
-        "at": 9109,
+        "at": 8805,
         "build": 6,
-        "world": 10.2,
-        "ui": 0,
-        "sim": 0.6,
-        "paused": false,
-        "zoom": 1,
-        "panning": false
-      },
-      {
-        "at": 9199,
-        "build": 8.9,
-        "world": 13.2,
-        "ui": 0,
-        "sim": 0.9,
-        "paused": false,
-        "zoom": 1,
-        "panning": false
-      },
-      {
-        "at": 9261,
-        "build": 6.7,
-        "world": 10,
-        "ui": 0,
-        "sim": 0.7,
-        "paused": false,
-        "zoom": 1,
-        "panning": false
-      },
-      {
-        "at": 9316,
-        "build": 6.3,
-        "world": 10.9,
-        "ui": 0,
-        "sim": 1.4,
-        "paused": false,
-        "zoom": 1,
-        "panning": false
-      },
-      {
-        "at": 12586,
-        "build": 6,
-        "world": 12,
-        "ui": 0,
-        "sim": 3.5,
-        "paused": false,
-        "zoom": 0.874,
-        "panning": false
-      },
-      {
-        "at": 12714,
-        "build": 11.7,
-        "world": 17.8,
-        "ui": 0,
-        "sim": 2.5,
-        "paused": false,
-        "zoom": 0.874,
-        "panning": false
-      },
-      {
-        "at": 12811,
-        "build": 6.5,
-        "world": 15.4,
-        "ui": 0,
-        "sim": 4.4,
-        "paused": false,
-        "zoom": 0.874,
-        "panning": false
-      },
-      {
-        "at": 12900,
-        "build": 6.2,
-        "world": 14.4,
-        "ui": 0,
-        "sim": 2.7,
-        "paused": false,
-        "zoom": 0.874,
-        "panning": false
-      },
-      {
-        "at": 13021,
-        "build": 8.2,
-        "world": 15.9,
-        "ui": 0,
-        "sim": 1.9,
-        "paused": false,
-        "zoom": 0.874,
-        "panning": false
-      },
-      {
-        "at": 13108,
-        "build": 8,
-        "world": 14.7,
-        "ui": 0,
-        "sim": 1,
-        "paused": false,
-        "zoom": 0.874,
-        "panning": false
-      },
-      {
-        "at": 13239,
-        "build": 7.5,
-        "world": 14.1,
-        "ui": 0,
-        "sim": 2,
-        "paused": false,
-        "zoom": 0.874,
-        "panning": false
-      },
-      {
-        "at": 13315,
-        "build": 7.5,
-        "world": 14.1,
-        "ui": 0,
-        "sim": 3.4,
-        "paused": false,
-        "zoom": 0.874,
-        "panning": false
-      },
-      {
-        "at": 13373,
-        "build": 7.5,
-        "world": 14.1,
-        "ui": 0,
-        "sim": 0.6,
-        "paused": false,
-        "zoom": 0.874,
-        "panning": false
-      },
-      {
-        "at": 13410,
-        "build": 7.5,
-        "world": 14.1,
+        "world": 9.7,
         "ui": 0,
         "sim": 0.2,
         "paused": false,
+        "zoom": 1,
+        "panning": false
+      },
+      {
+        "at": 8893,
+        "build": 6.3,
+        "world": 11,
+        "ui": 0,
+        "sim": 5,
+        "paused": false,
+        "zoom": 1,
+        "panning": false
+      },
+      {
+        "at": 8975,
+        "build": 8,
+        "world": 12.8,
+        "ui": 0,
+        "sim": 6.2,
+        "paused": false,
+        "zoom": 1,
+        "panning": false
+      },
+      {
+        "at": 9047,
+        "build": 8.5,
+        "world": 13.3,
+        "ui": 0,
+        "sim": 1.5,
+        "paused": false,
+        "zoom": 1,
+        "panning": false
+      },
+      {
+        "at": 11576,
+        "build": 0,
+        "world": 8,
+        "ui": 0,
+        "sim": 22.6,
+        "paused": false,
         "zoom": 0.874,
         "panning": false
       },
       {
-        "at": 13420,
-        "build": 7.5,
-        "world": 14.1,
+        "at": 12059,
+        "build": 6.9,
+        "world": 11.1,
+        "ui": 0,
+        "sim": 3.1,
+        "paused": false,
+        "zoom": 0.874,
+        "panning": false
+      },
+      {
+        "at": 12147,
+        "build": 6.1,
+        "world": 10.2,
+        "ui": 0,
+        "sim": 2.6,
+        "paused": false,
+        "zoom": 0.874,
+        "panning": false
+      },
+      {
+        "at": 12231,
+        "build": 6.7,
+        "world": 12.4,
+        "ui": 0,
+        "sim": 3.7,
+        "paused": false,
+        "zoom": 0.874,
+        "panning": false
+      },
+      {
+        "at": 12302,
+        "build": 6.9,
+        "world": 13.2,
+        "ui": 0,
+        "sim": 5.1,
+        "paused": false,
+        "zoom": 0.874,
+        "panning": false
+      },
+      {
+        "at": 12378,
+        "build": 6.2,
+        "world": 10.9,
+        "ui": 0,
+        "sim": 0.1,
+        "paused": false,
+        "zoom": 0.874,
+        "panning": false
+      },
+      {
+        "at": 12461,
+        "build": 8.3,
+        "world": 12.7,
+        "ui": 0,
+        "sim": 7,
+        "paused": false,
+        "zoom": 0.874,
+        "panning": false
+      },
+      {
+        "at": 12526,
+        "build": 6.7,
+        "world": 12.3,
+        "ui": 0,
+        "sim": 1.6,
+        "paused": false,
+        "zoom": 0.874,
+        "panning": false
+      },
+      {
+        "at": 12633,
+        "build": 7.1,
+        "world": 12.2,
+        "ui": 0,
+        "sim": 0.7,
+        "paused": false,
+        "zoom": 0.874,
+        "panning": false
+      },
+      {
+        "at": 12696,
+        "build": 7.1,
+        "world": 12.2,
+        "ui": 0,
+        "sim": 4,
+        "paused": false,
+        "zoom": 0.874,
+        "panning": false
+      },
+      {
+        "at": 12746,
+        "build": 7.1,
+        "world": 12.2,
+        "ui": 0,
+        "sim": 7.9,
+        "paused": false,
+        "zoom": 0.874,
+        "panning": false
+      },
+      {
+        "at": 12774,
+        "build": 7.1,
+        "world": 12.2,
+        "ui": 0,
+        "sim": 0.1,
+        "paused": false,
+        "zoom": 0.874,
+        "panning": false
+      },
+      {
+        "at": 12786,
+        "build": 7.1,
+        "world": 12.2,
+        "ui": 0,
+        "sim": 1.6,
+        "paused": false,
+        "zoom": 0.874,
+        "panning": false
+      },
+      {
+        "at": 12799,
+        "build": 7.1,
+        "world": 12.2,
         "ui": 0,
         "sim": 0,
         "paused": false,
@@ -226,9 +252,9 @@
         "panning": false
       },
       {
-        "at": 13431,
-        "build": 7.5,
-        "world": 14.1,
+        "at": 12816,
+        "build": 7.1,
+        "world": 12.2,
         "ui": 0,
         "sim": 0.8,
         "paused": false,
@@ -236,9 +262,9 @@
         "panning": false
       },
       {
-        "at": 13444,
-        "build": 7.5,
-        "world": 14.1,
+        "at": 12830,
+        "build": 7.1,
+        "world": 12.2,
         "ui": 0,
         "sim": 0,
         "paused": false,
@@ -246,39 +272,19 @@
         "panning": false
       },
       {
-        "at": 13460,
-        "build": 7.5,
-        "world": 14.1,
+        "at": 12846,
+        "build": 7.1,
+        "world": 12.2,
         "ui": 0,
-        "sim": 1.5,
+        "sim": 0.7,
         "paused": false,
         "zoom": 0.874,
         "panning": false
       },
       {
-        "at": 13475,
-        "build": 7.5,
-        "world": 14.1,
-        "ui": 0,
-        "sim": 0,
-        "paused": false,
-        "zoom": 0.874,
-        "panning": false
-      },
-      {
-        "at": 13494,
-        "build": 7.5,
-        "world": 14.1,
-        "ui": 0,
-        "sim": 1.3,
-        "paused": false,
-        "zoom": 0.874,
-        "panning": false
-      },
-      {
-        "at": 13510,
-        "build": 7.5,
-        "world": 14.1,
+        "at": 12868,
+        "build": 7.1,
+        "world": 12.2,
         "ui": 0,
         "sim": 0,
         "paused": false,
@@ -286,19 +292,89 @@
         "panning": false
       },
       {
-        "at": 13540,
-        "build": 7.5,
-        "world": 14.1,
+        "at": 12880,
+        "build": 7.1,
+        "world": 12.2,
         "ui": 0,
-        "sim": 0.3,
+        "sim": 0.2,
         "paused": false,
         "zoom": 0.874,
         "panning": false
       },
       {
-        "at": 13574,
-        "build": 7.5,
-        "world": 14.1,
+        "at": 12902,
+        "build": 7.1,
+        "world": 12.2,
+        "ui": 0,
+        "sim": 0,
+        "paused": false,
+        "zoom": 0.874,
+        "panning": false
+      },
+      {
+        "at": 12916,
+        "build": 7.1,
+        "world": 12.2,
+        "ui": 0,
+        "sim": 0.6,
+        "paused": false,
+        "zoom": 0.874,
+        "panning": false
+      },
+      {
+        "at": 12932,
+        "build": 7.1,
+        "world": 12.2,
+        "ui": 0,
+        "sim": 0,
+        "paused": false,
+        "zoom": 0.874,
+        "panning": false
+      },
+      {
+        "at": 12978,
+        "build": 7.1,
+        "world": 12.2,
+        "ui": 0,
+        "sim": 0,
+        "paused": false,
+        "zoom": 0.874,
+        "panning": false
+      },
+      {
+        "at": 13003,
+        "build": 7.1,
+        "world": 12.2,
+        "ui": 0,
+        "sim": 0,
+        "paused": false,
+        "zoom": 0.874,
+        "panning": false
+      },
+      {
+        "at": 13012,
+        "build": 7.1,
+        "world": 12.2,
+        "ui": 0,
+        "sim": 0.1,
+        "paused": false,
+        "zoom": 0.874,
+        "panning": false
+      },
+      {
+        "at": 13032,
+        "build": 7.1,
+        "world": 12.2,
+        "ui": 0,
+        "sim": 0,
+        "paused": false,
+        "zoom": 0.874,
+        "panning": false
+      },
+      {
+        "at": 13045,
+        "build": 7.1,
+        "world": 12.2,
         "ui": 0,
         "sim": 1.1,
         "paused": false,
@@ -306,39 +382,9 @@
         "panning": false
       },
       {
-        "at": 13610,
-        "build": 7.5,
-        "world": 14.1,
-        "ui": 0,
-        "sim": 1.5,
-        "paused": false,
-        "zoom": 0.874,
-        "panning": false
-      },
-      {
-        "at": 13671,
-        "build": 7.5,
-        "world": 14.1,
-        "ui": 0,
-        "sim": 1.5,
-        "paused": false,
-        "zoom": 0.874,
-        "panning": false
-      },
-      {
-        "at": 13696,
-        "build": 7.5,
-        "world": 14.1,
-        "ui": 0,
-        "sim": 0.9,
-        "paused": false,
-        "zoom": 0.874,
-        "panning": false
-      },
-      {
-        "at": 13710,
-        "build": 7.5,
-        "world": 14.1,
+        "at": 13066,
+        "build": 7.1,
+        "world": 12.2,
         "ui": 0,
         "sim": 0,
         "paused": false,
@@ -346,9 +392,19 @@
         "panning": false
       },
       {
-        "at": 13745,
-        "build": 7.5,
-        "world": 14.1,
+        "at": 13072,
+        "build": 7.1,
+        "world": 12.2,
+        "ui": 0,
+        "sim": 0.2,
+        "paused": false,
+        "zoom": 0.874,
+        "panning": false
+      },
+      {
+        "at": 13096,
+        "build": 7.1,
+        "world": 12.2,
         "ui": 0,
         "sim": 0,
         "paused": false,
@@ -356,9 +412,9 @@
         "panning": false
       },
       {
-        "at": 13760,
-        "build": 7.5,
-        "world": 14.1,
+        "at": 13115,
+        "build": 7.1,
+        "world": 12.2,
         "ui": 0,
         "sim": 1.9,
         "paused": false,
@@ -366,89 +422,29 @@
         "panning": false
       },
       {
-        "at": 13798,
-        "build": 7.5,
-        "world": 14.1,
+        "at": 13132,
+        "build": 7.1,
+        "world": 12.2,
         "ui": 0,
-        "sim": 1,
+        "sim": 0.4,
         "paused": false,
         "zoom": 0.874,
         "panning": false
       },
       {
-        "at": 13812,
-        "build": 7.5,
-        "world": 14.1,
+        "at": 13147,
+        "build": 7.1,
+        "world": 12.2,
         "ui": 0,
-        "sim": 0,
+        "sim": 9.7,
         "paused": false,
         "zoom": 0.874,
         "panning": false
       },
       {
-        "at": 13828,
-        "build": 7.5,
-        "world": 14.1,
-        "ui": 0,
-        "sim": 1.3,
-        "paused": false,
-        "zoom": 0.874,
-        "panning": false
-      },
-      {
-        "at": 13846,
-        "build": 7.5,
-        "world": 14.1,
-        "ui": 0,
-        "sim": 0,
-        "paused": false,
-        "zoom": 0.874,
-        "panning": false
-      },
-      {
-        "at": 13851,
-        "build": 7.5,
-        "world": 14.1,
-        "ui": 0,
-        "sim": 1,
-        "paused": false,
-        "zoom": 0.874,
-        "panning": false
-      },
-      {
-        "at": 13867,
-        "build": 7.5,
-        "world": 14.1,
-        "ui": 0,
-        "sim": 0.1,
-        "paused": false,
-        "zoom": 0.874,
-        "panning": false
-      },
-      {
-        "at": 13890,
-        "build": 7.5,
-        "world": 14.1,
-        "ui": 0,
-        "sim": 0.1,
-        "paused": false,
-        "zoom": 0.874,
-        "panning": false
-      },
-      {
-        "at": 13903,
-        "build": 7.5,
-        "world": 14.1,
-        "ui": 0,
-        "sim": 3.2,
-        "paused": false,
-        "zoom": 0.874,
-        "panning": false
-      },
-      {
-        "at": 13952,
-        "build": 7.5,
-        "world": 14.1,
+        "at": 13161,
+        "build": 7.1,
+        "world": 12.2,
         "ui": 0,
         "sim": 4.3,
         "paused": false,
@@ -456,29 +452,39 @@
         "panning": false
       },
       {
-        "at": 13996,
-        "build": 7.5,
-        "world": 14.1,
+        "at": 13185,
+        "build": 7.1,
+        "world": 12.2,
         "ui": 0,
-        "sim": 13,
+        "sim": 6.9,
         "paused": false,
         "zoom": 0.874,
         "panning": false
       },
       {
-        "at": 14023,
-        "build": 7.5,
-        "world": 14.1,
+        "at": 13199,
+        "build": 7.1,
+        "world": 12.2,
         "ui": 0,
-        "sim": 6.5,
+        "sim": 10.9,
         "paused": false,
         "zoom": 0.874,
         "panning": false
       },
       {
-        "at": 14031,
-        "build": 7.5,
-        "world": 14.1,
+        "at": 13208,
+        "build": 7.1,
+        "world": 12.2,
+        "ui": 0,
+        "sim": 3.5,
+        "paused": false,
+        "zoom": 0.874,
+        "panning": false
+      },
+      {
+        "at": 13232,
+        "build": 7.1,
+        "world": 12.2,
         "ui": 0,
         "sim": 4.3,
         "paused": false,
@@ -486,85 +492,95 @@
         "panning": false
       },
       {
-        "at": 14073,
-        "build": 7.5,
-        "world": 14.1,
+        "at": 13265,
+        "build": 7.1,
+        "world": 12.2,
         "ui": 0,
-        "sim": 13.8,
+        "sim": 8.2,
         "paused": false,
         "zoom": 0.874,
         "panning": false
       },
       {
-        "at": 14236,
-        "build": 6.1,
-        "world": 14.1,
-        "ui": 0.1,
+        "at": 13290,
+        "build": 7.1,
+        "world": 12.2,
+        "ui": 0,
         "sim": 0,
         "paused": false,
         "zoom": 0.874,
         "panning": false
       },
       {
-        "at": 14327,
-        "build": 6.1,
-        "world": 12,
-        "ui": 0.1,
-        "sim": 2.3,
+        "at": 13458,
+        "build": 6.8,
+        "world": 11.8,
+        "ui": 0,
+        "sim": 0,
         "paused": false,
         "zoom": 0.874,
         "panning": false
       },
       {
-        "at": 14411,
-        "build": 7.4,
-        "world": 14.5,
-        "ui": 0.1,
-        "sim": 0.9,
-        "paused": false,
-        "zoom": 0.874,
-        "panning": false
-      },
-      {
-        "at": 14490,
-        "build": 6.5,
-        "world": 12.3,
-        "ui": 0.1,
+        "at": 13527,
+        "build": 7.6,
+        "world": 12.6,
+        "ui": 0,
         "sim": 1.1,
         "paused": false,
         "zoom": 0.874,
         "panning": false
       },
       {
-        "at": 14580,
-        "build": 6.1,
-        "world": 12.5,
-        "ui": 0.1,
+        "at": 13588,
+        "build": 6.4,
+        "world": 10.4,
+        "ui": 0,
         "sim": 0.9,
         "paused": false,
         "zoom": 0.874,
         "panning": false
       },
       {
-        "at": 14662,
-        "build": 6,
-        "world": 12.2,
-        "ui": 0.1,
-        "sim": 1.3,
+        "at": 13666,
+        "build": 8,
+        "world": 13.5,
+        "ui": 0,
+        "sim": 0.3,
+        "paused": false,
+        "zoom": 0.874,
+        "panning": false
+      },
+      {
+        "at": 13732,
+        "build": 6.8,
+        "world": 12,
+        "ui": 0,
+        "sim": 1.2,
+        "paused": false,
+        "zoom": 0.874,
+        "panning": false
+      },
+      {
+        "at": 13815,
+        "build": 6.6,
+        "world": 11.1,
+        "ui": 0,
+        "sim": 1,
         "paused": false,
         "zoom": 0.874,
         "panning": false
       }
     ],
-    "maxTerrainBuildMs": 31.5,
+    "maxTerrainBuildMs": 38.19999998807907,
     "maxFrontierDrawMs": 0,
-    "maxWorldDrawMs": 17.80000001192093
+    "maxWorldDrawMs": 16.399999976158142
   },
   "idle": {
-    "durationMs": 2023,
-    "frames": 102,
-    "p95Ms": 33.400000000001455,
-    "maxMs": 66.59999999999854,
+    "durationMs": 2012,
+    "frames": 118,
+    "p95Ms": 16.799999999995634,
+    "maxMs": 33.39999999999418,
     "longTasks": 0,
     "longTaskMaxMs": 0
   },
@@ -597,13 +613,13 @@
       ]
     },
     "window": {
-      "durationMs": 2004,
-      "frames": 116,
+      "durationMs": 2003,
+      "frames": 120,
       "p50Ms": 16.69999999999709,
       "p95Ms": 16.700000000004366,
-      "maxMs": 83.29999999999563,
-      "longTasks": 1,
-      "longTaskMaxMs": 91
+      "maxMs": 16.80000000000291,
+      "longTasks": 0,
+      "longTaskMaxMs": 0
     }
   }
 }
