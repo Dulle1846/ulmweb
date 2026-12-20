@@ -305,97 +305,55 @@ tests pass.
 
 ## 3.129.0 live verification
 
-Commits for 3.129.0: source-fix commit
-`35a7b960603ac3bbee9b6f61b62cf2604229500f` (complete chunk delta coverage in
-`js/world/world-envelope.js`, expanded lifecycle proof, strict evidence gate,
-version bump, docs and working-tree spec audit); runtime commit
-`5eee1ced9ee11cac010c852e5f573d4488c2a0e1` (the last commit that changed a
-shipped file: replaced only the `working-tree-on-base` audit metadata in
-`js/generated/spec-coverage.js` with committed-tree anchor `35a7b960`, plus
-audit docs and staging summary audit fields); proof-only
-`595bb6fdd08f543b1f9636e946450dc19922cd3d` (reload pause and wider unload-save
-wait); measured app commit
-`d4e713b684140f18ea4f4ab45eac1a0f8c84d05c` (re-staged only the root evidence
-summary marker; its first-attempt browser matrix passed and both hosts served
-it; `summary.json` and the runtime-equivalence artifact name it as
-`runtimeCodeCommit`); evidence commit
-`adee0fbaf309d094a24f7b195090512250bb69f4` (live captures, summary index,
-runtime-equivalence artifact and these verification paragraphs); and
-proof-register commits `56c14c66` (names the evidence commit) and this
-correction (fixes commit roles and adds the reloaded field values). Commits
-`5eee1ced`, `595bb6fd`, `d4e713b6`, `adee0fba`, `56c14c66` and this correction
-share one runtime tree (589 runtime files, `game/js` tree
-`277a43e4a8b514220ccdc080406e54a9a49a4947`, runtime hash
-`7fc2a94cc05a8e8a0b4831e0712829bf4fab4b8ad7edeccf16a21b2e9221745d`; 590 / 590
-served package files matched on canonical and mirror, recorded in
-`artifacts/player-session-final/runtime-equivalence-d4e713b6.json`). The
-source-fix commit has the same chunk runtime code but its generated
-spec-coverage file still carried `working-tree-on-base` metadata (`game/js`
-tree `db2857ab2dbb81c282d29c16852abf626c72a3cc`). The spec
-`evidenceCommit`/`auditRecordCommit` fields name the spec-audit anchor
-`35a7b960` (1,896 / 1,896 points across 55 sections, sourceHash
-`c308136b2bf8c4553aeaa136e9e93795cd8a79e9c93b7502feca47edf58c9c03`,
-committed-tree).
+Commits for 3.129.0: the source-fix commit is `35a7b960603ac3bbee9b6f61b62cf2604229500f` (complete chunk delta coverage in `js/world/world-envelope.js`, expanded lifecycle proof, strict gate and working-tree spec audit); the runtime commit is `5eee1ced9ee11cac010c852e5f573d4488c2a0e1` (the last commit that changed a shipped file: replaced only the `working-tree-on-base` audit metadata in `js/generated/spec-coverage.js` with committed-tree anchor `35a7b960`, updated audit docs and staging summary fields); proof-only commit `595bb6fdd08f543b1f9636e946450dc19922cd3d` fixed the legacy reload pause and unload-save wait; previous measured app commit `d4e713b684140f18ea4f4ab45eac1a0f8c84d05c` and previous evidence commit `adee0fbaf309d094a24f7b195090512250bb69f4` remain in git history; prior proof-register commits `56c14c661de6b01b07d70373776bd0db03c386f1` and `223481da1e94591fad71cb28b766df72f302f24c` added only documentation and receipt corrections. The measured app commit for this rerun is `638a407f57fcc4f292b86d9266fbe2e70cb1f890`, the served commit every fresh capture and low-end run loaded (it merged the test-only goblin-tide slice guard and wider deploy wait; no shipped runtime file changed). The evidence commit `d5266a6fc9f2973383209501cbf3c4a1bed64af3` adds the refreshed live captures, summary index, runtime-equivalence artifact, exact field-chunk proof, stricter gate checks and negative fixtures. The shared runtime claim covers exactly the commits in `sharedRuntimeCommits` of the evidence block below — `5eee1ced`, `595bb6fd`, `d4e713b6`, `adee0fba`, `56c14c66`, `223481da`, `638a407f` and `d5266a6fc9f2973383209501cbf3c4a1bed64af3` — which share one runtime tree (589 runtime files, `game/js` tree `277a43e4a8b514220ccdc080406e54a9a49a4947`, runtime hash `7fc2a94cc05a8e8a0b4831e0712829bf4fab4b8ad7edeccf16a21b2e9221745d`). The runtime-equivalence artifact `artifacts/player-session-final/runtime-equivalence-638a407f.json` records real git tree hashes for every one of those commits in `gitRuntimeTreeHashes.commits`, verified against git history, HEAD and the served package. The source-fix commit has the same chunk runtime code but its generated spec-coverage file still carried `working-tree-on-base` metadata (`game/js` tree `db2857ab2dbb81c282d29c16852abf626c72a3cc`). Spec audit: 1896 / 1896 points across 55 sections anchored at `35a7b960` (committed-tree, sourceHash `c308136b2bf8c4553aeaa136e9e93795cd8a79e9c93b7502feca47edf58c9c03`). This closing proof-register commit (HEAD) adds only these verification paragraphs and refreshes the artifact with the evidence commit's tree hashes; it changes no runtime file.
 
-Player-perspective chunk persistence proofs on both hosts
-(`artifacts/chunk-persistence-lifecycle/live-canonical-d4e713b6/proof.json` and
-`artifacts/chunk-persistence-lifecycle/live-mirror-d4e713b6/proof.json`, six
-screenshots each, zero page or console errors): the player cut two trees at
-`100:52` and planted one ash, prospected and mined the deposit at `20:20` to
-exhaustion, raised irrigation full at `116:24`, placed, completed and
-demolished tent `e5o-1l`, founded `Northgate` at `85,87` with town hall
-`e5o-1m`, placed farm `e5o-1n` with field at `89:85` (fallow at save,
-fertility 16.16 / 16.24, growth 0, harvests 0; growing sown field after reload,
-growth 18.3 / 25.2, fertility 27.1, harvests 0), sold six seasonal rounds for
-387.8 / 387.4 gold, discovered biome
-`biome-10` (27 / 24 seen, survey level 2, elk population 3), cancelled the
-special-biome tent `e5o-1o`, hunted elk to 0 and reintroduced population 3 from
-three surviving wild sources, explored 5,351 tiles over 9 frontier chunks and
-placed road `426:42` while playing live (145.4 / 148.2 s). Every flow passed on
-both hosts: (a) 44 / 44 chunks restored with identical record digest; (b) road
-`377:88` out of view saved on unload in 4.95 / 6.82 s and restored 58 / 58;
-(c) browser close reconciled in 16 / 2 ms and restored 58 / 58; (d) four roads
-in chunks `11,2`, `12,2`, `11,3` and `12,3` restored 58 / 58; (e) 198 / 198
-chunks restored with 150 / 149 streamer evictions, six edited road chunks
-evicted, duplicate resave skipped and matching terrain; (f) corrupt `0,0`,
-legacy `-1,-2`, missing `0,1` and `1,0`, orphan `999,999` and stale staging
-rolled back, faulted restore kept 195 / 198, visible Save repaired 198 / 198
-and reload restored 198 / 198 clean; (g) the staged journal rolled back to
-baseline revision 1436 / 1423 with 198 / 198 chunks, crash road `90:87` was
-absent as expected, then repair and reload were clean; (h) the schema-16
-fixture migrated to schema 18 / legacy generator 1 with preserved terrain hash
-`5e290124`, buildings, inventory, old bounds and 41 initial chunks, then
-restored 53 / 53 clean after exploring 16 outer chunks with the old terrain
-hash unchanged and an identical record digest.
+Both hosts served package `3.129.0` at measured app commit `638a407f57fcc4f292b86d9266fbe2e70cb1f890` with runtime hash `7fc2a94cc05a8e8a0b4831e0712829bf4fab4b8ad7edeccf16a21b2e9221745d`: **589** runtime files plus `/version.json` = **590 / 590** served package files matched on canonical and mirror, recorded in `artifacts/player-session-final/runtime-equivalence-638a407f.json`.
 
-Player playtest and streaming proofs on the same measured commit:
+Player-perspective chunk persistence proof on both hosts (`artifacts/chunk-persistence-lifecycle/live-canonical-638a407f/proof.json` and `artifacts/chunk-persistence-lifecycle/live-mirror-638a407f/proof.json`, six checkpoint screenshots each, zero page or console errors): the player cut two trees at `100:52` and planted one ash, prospected and mined the deposit at `20:20` with 11 clicks to exhaustion, raised irrigation full at `116:24`, placed, completed and demolished tent `e5o-1l`, founded `Northgate` at `85,87` with town hall `e5o-1m`, placed farm `e5o-1n` with field at `89:85`, discovered biome `biome-10` (survey level 2, elk population 3), cancelled special-biome tent `e5o-1o`, hunted elk to 0 and reintroduced population 3 from three surviving wild sources, explored 5,351 tiles over 9 frontier chunks and placed road `426:42` while playing live (153.4 / 148.8 s). Both hosts passed every flow cleanly:
 
-- **Desktop full playthrough** (`artifacts/p4-playtest/live-canonical-d4e713b6/`,
-  `artifacts/p4-playtest/live-mirror-d4e713b6/`): 3,830 / 3,628 frames, frame
-  p95 **50 / 50 ms**, 9 / 30 long tasks, 284 / 281 worker jobs, legs
-  289 / 222 / 511 / 444 tiles, matching worker checksums and 7 screenshots.
-- **Throttled low-end mobile full playthrough**: 4,102 / 4,093 frames, frame
-  p95 **33.5 / 50 ms**, 9 / 18 long tasks, 227 / 223 worker jobs, legs
-  295 / 227 / 522 / 454 tiles, matching worker checksums and 9 screenshots.
-- **Forced failures** (fail-crash, fail-error and fail-block): all six runs
-  settled with zero pending chunks, p95 33.3 / 50 ms (fail-crash), 33.4 / 50 ms
-  (fail-error) and 33.4 / 33.4 ms (fail-block), 3 screenshots each and matching
-  recovered checksums.
-- **Streaming proofs**
-  (`artifacts/p4-chunk-streaming/live-canonical-d4e713b6/proof.json`,
-  `artifacts/p4-chunk-streaming/live-mirror-d4e713b6/proof.json`):
-  4,171 / 4,139 frames, frame p95 **50 / 50 ms**, 24 / 13 long tasks,
-  232 / 229 worker jobs, 255 / 252 generated chunks, 244 / 241 unloaded with
-  durable writes, 25 / 25 durable hits, 295 / 227 / 522 / 454 travelled tiles,
-  matching worker checksums, 11 lifecycle states, 14 transitions and
-  6 screenshots each.
-- **Six low-end player sessions** on the canonical host stayed inside the
-  55 ms / 50 task budget: action p95 33.4-50 ms, 14-32 long tasks; explore p95
-  50-50.1 ms, 1-4 long tasks; 0 idle long tasks; zero page or console errors;
-  5 units bought for 19 gold in every run.
+- **Exact field-chunk state:** flow (a) captured every stored field chunk immediately before reload: canonical chunk `2,2`: e5o-1n at 89:85 (sown, growth 0, fertility 26.3, harvests 0); chunk `3,2`: e5o-5 at 96:92 (sown, growth 20.5, fertility 35.4, harvests 1); e5o-6 at 98:92 (sown, growth 22.6, fertility 43.8, harvests 1); e5o-e at 97:90 (sown, growth 21.5, fertility 39.1, harvests 1); saved tick 439 -> reloaded tick 439 (delta 0), persisted delta rows exact true, saved live state matches delta rows true, live field ids and chunks preserved true, live field ledger exact true, raw live values exact true; mirror chunk `2,2`: e5o-1n at 89:85 (sown, growth 19.1, fertility 31.5, harvests 0); chunk `3,2`: e5o-5 at 96:92 (sown, growth 26.3, fertility 35.4, harvests 1); e5o-6 at 98:92 (sown, growth 29, fertility 43.8, harvests 1); e5o-e at 97:90 (sown, growth 27.5, fertility 39.1, harvests 1); saved tick 450 -> reloaded tick 450 (delta 0), persisted delta rows exact true, saved live state matches delta rows true, live field ids and chunks preserved true, live field ledger exact true, raw live values exact true. Thus Stage, growth, fertility and harvest count are proven exactly equal between the saved persisted delta rows and the reloaded persisted delta rows for every field chunk, and at the saved tick also between the persisted rows and the live field ledger.
+- **(a) Save + immediate reload:** 44 chunks, 44 / 44 restored, byte-identical records / 44 chunks, 44 / 44 restored, byte-identical records on canonical / mirror.
+- **(b) Changed chunk out of view + unload autosave + reload:** road `377:88` left the visible area; unload autosave landed in 5.53 / 3.67 s and reload restored 58 / 58 / 58 / 58 clean chunks.
+- **(c) Full browser context close + reopen:** the `pagehide` save reconciled in 13 / 15 ms on canonical / mirror, and 58 / 58 / 58 / 58 chunks restored clean.
+- **(d) Several chunks edited + reload:** roads in chunks `11,2`, `12,2`, `11,3` and `12,3`; 58 / 58 / 58 / 58 restored clean.
+- **(e) Many chunks + reload:** 198 / 198 / 198 / 198 chunks restored, 152 / 152 streamer evictions (six edited road chunks evicted), duplicate resave skipped and rendered terrain matched.
+- **(f) Corrupt / legacy / missing recovery + repair:** canonical corrupt `0,0`, legacy `-1,-2`, missing `0,1` and `1,0`, orphan `999,999` and stale staging rolled back; faulted restore 195 / 198, visible Save repaired 198 / 198 and final reload restored 198 / 198 clean; mirror corrupt `0,0`, legacy `-1,-2`, missing `0,1` and `1,0`, orphan `999,999` and stale staging rolled back; faulted restore 195 / 198, visible Save repaired 198 / 198 and final reload restored 198 / 198 clean.
+- **(g) Crash in the middle of a save:** canonical journal rolled back to baseline revision 1420 with 198 / 198 chunks, 4 staged rows left untouched before Continue, crash road `90:87` absent as expected, then clean repair and reload; mirror journal rolled back to baseline revision 1418 with 198 / 198 chunks, 4 staged rows left untouched before Continue, crash road `90:87` absent as expected, then clean repair and reload.
+- **(h) Legacy finite-world migration + new land:** canonical schema-16 fixture migrated to schema 18 / legacy generator 1 with preserved terrain hash `5e290124`, buildings, inventory and old bounds, 41 chunks loaded and 53 / 53 restored clean after exploring new outer chunks, old terrain hash unchanged; mirror schema-16 fixture migrated to schema 18 / legacy generator 1 with preserved terrain hash `5e290124`, buildings, inventory and old bounds, 41 chunks loaded and 53 / 53 restored clean after exploring new outer chunks, old terrain hash unchanged.
 
-Full suite: **2,262 / 2,262** tests pass; spec audit covers 1,896 / 1,896
-points across 55 sections; strict `npm run verify:evidence` passes.
+P4 playtest both hosts (`artifacts/p4-playtest/live-canonical-638a407f/`, `artifacts/p4-playtest/live-mirror-638a407f/`): desktop: 3592 frames, p95 50.1 ms, 41 long tasks, 284 worker jobs / 3673 frames, p95 50.1 ms, 56 long tasks, 284 worker jobs; mobile-low: 3899 frames, p95 50 ms, 28 long tasks, 226 worker jobs / 4212 frames, p95 50 ms, 21 long tasks, 226 worker jobs; forced-failure runs settled with zero pending chunks, matching recovered checksums and 3 screenshots each (fail-crash p95 33.4 ms, 3 shots, fail-error p95 33.4 ms, 3 shots, fail-block p95 33.4 ms, 3 shots / fail-crash p95 33.4 ms, 3 shots, fail-error p95 33.4 ms, 3 shots, fail-block p95 33.4 ms, 3 shots). Streaming proofs (`artifacts/p4-chunk-streaming/live-canonical-638a407f/proof.json`, `artifacts/p4-chunk-streaming/live-mirror-638a407f/proof.json`): 4411 frames, p95 33.4 ms, 8 long tasks, 232 worker jobs, 255 generated, 160 chunks resident (32 durable), 295 / 227 / 522 / 454 travelled tiles / 3864 frames, p95 50 ms, 21 long tasks, 233 worker jobs, 256 generated, 160 chunks resident (32 durable), 295 / 227 / 522 / 454 travelled tiles; matching worker checksums, 11 lifecycle states, 14 transitions and 6 screenshots each.
+
+Six low-end player sessions on the canonical host at the measured commit: action p95 33.4 ms, 10-16 long tasks; explore p95 50 ms, 1-3 long tasks; 0 idle long tasks; zero page or console errors; purchase `BUY 5 · 19G` in every run. Full suite: 2267 / 2267 tests pass; strict `npm run verify:evidence` passes.
+
+<!-- evidence-claims:3.129.0
+{
+  "version": "3.129.0",
+  "sourceFixCommit": "35a7b960603ac3bbee9b6f61b62cf2604229500f",
+  "runtimeCommit": "5eee1ced9ee11cac010c852e5f573d4488c2a0e1",
+  "proofFixCommits": [
+    "595bb6fdd08f543b1f9636e946450dc19922cd3d"
+  ],
+  "previousMeasuredAppCommit": "d4e713b684140f18ea4f4ab45eac1a0f8c84d05c",
+  "previousEvidenceCommit": "adee0fbaf309d094a24f7b195090512250bb69f4",
+  "priorProofRegisterCommits": [
+    "56c14c661de6b01b07d70373776bd0db03c386f1",
+    "223481da1e94591fad71cb28b766df72f302f24c"
+  ],
+  "measuredAppCommit": "638a407f57fcc4f292b86d9266fbe2e70cb1f890",
+  "evidenceCommit": "d5266a6fc9f2973383209501cbf3c4a1bed64af3",
+  "sharedRuntimeCommits": [
+    "638a407f57fcc4f292b86d9266fbe2e70cb1f890",
+    "5eee1ced9ee11cac010c852e5f573d4488c2a0e1",
+    "595bb6fdd08f543b1f9636e946450dc19922cd3d",
+    "d4e713b684140f18ea4f4ab45eac1a0f8c84d05c",
+    "adee0fbaf309d094a24f7b195090512250bb69f4",
+    "56c14c661de6b01b07d70373776bd0db03c386f1",
+    "223481da1e94591fad71cb28b766df72f302f24c",
+    "d5266a6fc9f2973383209501cbf3c4a1bed64af3"
+  ],
+  "closingProofRegisterHead": true
+}
+-->
 
 ## 3.128.0 live verification
 
