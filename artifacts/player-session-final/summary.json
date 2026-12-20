@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "generatedAt": "2026-12-20T11:30:52.356Z",
   "measuredAppCommit": "71c9b55c516cf2ca9ff955100cbf101a1d600cd1",
-  "evidenceCommit": "d5ace4a90169cf76fdde62dd6ff887916f2b434f",
+  "evidenceCommit": "832b97eeaa2fa0708a5671245f79cb43b84fa020",
   "sameRuntime": true,
   "baseUrl": "https://kings-and-cards.pages.dev",
   "viewport": {
@@ -38,7 +38,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 19G",
+        "label": "BUY 5 \u00b7 19G",
         "beforeGold": 4513.86845423052,
         "storedBefore": 57,
         "storedAfter": 62,
@@ -82,7 +82,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 19G",
+        "label": "BUY 5 \u00b7 19G",
         "beforeGold": 4517.846888790275,
         "storedBefore": 57,
         "storedAfter": 62,
@@ -126,7 +126,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 19G",
+        "label": "BUY 5 \u00b7 19G",
         "beforeGold": 4517.7827963384125,
         "storedBefore": 57,
         "storedAfter": 62,
@@ -170,7 +170,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 19G",
+        "label": "BUY 5 \u00b7 19G",
         "beforeGold": 4517.834763441364,
         "storedBefore": 57,
         "storedAfter": 62,
@@ -214,7 +214,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 19G",
+        "label": "BUY 5 \u00b7 19G",
         "beforeGold": 4513.853929285949,
         "storedBefore": 57,
         "storedAfter": 62,
@@ -258,7 +258,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 19G",
+        "label": "BUY 5 \u00b7 19G",
         "beforeGold": 4514.7054478267455,
         "storedBefore": 57,
         "storedAfter": 62,
@@ -281,7 +281,7 @@
       "consoleErrors": []
     }
   ],
-  "auditRecordCommit": "d5ace4a90169cf76fdde62dd6ff887916f2b434f",
+  "auditRecordCommit": "832b97eeaa2fa0708a5671245f79cb43b84fa020",
   "audit": {
     "generatedAt": "2026-12-20T14:50:59.134Z",
     "spec": {
@@ -290,10 +290,10 @@
       "open": 0,
       "sections": 57,
       "sourceHash": "2831167ae096bd8dbffd4729d812157ad78f39e2b6ea044173324f5f0ba8fc21",
-      "evidenceCommit": "d5ace4a90169cf76fdde62dd6ff887916f2b434f",
+      "evidenceCommit": "832b97eeaa2fa0708a5671245f79cb43b84fa020",
       "sourceState": "committed-tree",
       "result": "pass",
-      "generatedAt": "2026-12-20T19:30:35.261Z"
+      "generatedAt": "2026-12-20T20:14:24.077Z"
     },
     "evidenceGate": {
       "runs": 6,
