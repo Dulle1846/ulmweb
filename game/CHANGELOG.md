@@ -50,23 +50,32 @@ the legacy finite-world migration. Fix the holes the proof found.
 
 ### Live verification (3.129.0)
 
-- Commits: runtime/source-fix `35a7b960603ac3bbee9b6f61b62cf2604229500f`
-  (complete chunk delta coverage, expanded lifecycle proof, strict gate, docs
-  and working-tree spec audit), `5eee1ced9ee11cac010c852e5f573d4488c2a0e1`
-  (re-stamped only generated spec-coverage metadata and audit docs),
-  `595bb6fdd08f543b1f9636e946450dc19922cd3d` (proof-only reload pause and
-  wider unload-save wait), measured app commit
+- Commits: source-fix `35a7b960603ac3bbee9b6f61b62cf2604229500f` (complete
+  chunk delta coverage in `js/world/world-envelope.js`, expanded lifecycle
+  proof, strict gate, docs and working-tree spec audit); runtime commit
+  `5eee1ced9ee11cac010c852e5f573d4488c2a0e1` (the last commit that changed a
+  shipped file: replaced only the `working-tree-on-base` audit metadata in
+  `js/generated/spec-coverage.js` with committed-tree anchor `35a7b960`, plus
+  audit docs and staging summary audit fields); proof-only
+  `595bb6fdd08f543b1f9636e946450dc19922cd3d` (reload pause and wider
+  unload-save wait); measured app commit
   `d4e713b684140f18ea4f4ab45eac1a0f8c84d05c` (re-staged only the root evidence
-  summary marker; its first-attempt browser matrix passed), and the evidence
-  commit `adee0fbaf309d094a24f7b195090512250bb69f4` that adds the live captures,
-  summary index, runtime-equivalence artifact and these verification
-  paragraphs; this proof-register commit adds only the evidence-commit hash.
-  These commits share one runtime tree (589 runtime files, runtime hash
+  summary marker; its first-attempt browser matrix passed; `summary.json` and
+  the runtime-equivalence artifact name it as `runtimeCodeCommit`); evidence
+  commit `adee0fbaf309d094a24f7b195090512250bb69f4` (live captures, summary
+  index, runtime-equivalence artifact and these verification paragraphs); and
+  proof-register commits `56c14c66` (names the evidence commit) and this
+  correction (fixes commit roles and adds the reloaded field values). Commits
+  `5eee1ced`, `595bb6fd`, `d4e713b6`, `adee0fba`, `56c14c66` and this
+  correction share one runtime tree (589 runtime files, `game/js` tree
+  `277a43e4a8b514220ccdc080406e54a9a49a4947`, runtime hash
   `7fc2a94cc05a8e8a0b4831e0712829bf4fab4b8ad7edeccf16a21b2e9221745d`),
   verified 590 / 590 served package files on both hosts
-  (`artifacts/player-session-final/runtime-equivalence-d4e713b6.json`). Spec
-  audit 1,896 / 1,896 points across 55 sections anchored at `35a7b960`
-  (committed-tree, sourceHash
+  (`artifacts/player-session-final/runtime-equivalence-d4e713b6.json`). The
+  source-fix commit has the same chunk runtime code but its generated
+  spec-coverage file still carried `working-tree-on-base` metadata (`game/js`
+  tree `db2857ab2dbb81c282d29c16852abf626c72a3cc`). Spec audit 1,896 / 1,896
+  points across 55 sections anchored at `35a7b960` (committed-tree, sourceHash
   `c308136b2bf8c4553aeaa136e9e93795cd8a79e9c93b7502feca47edf58c9c03`).
 - Chunk lifecycle proofs on both hosts
   (`artifacts/chunk-persistence-lifecycle/live-canonical-d4e713b6/proof.json`,
@@ -74,8 +83,10 @@ the legacy finite-world migration. Fix the holes the proof found.
   one persistent profile cut two trees at `100:52` and planted one ash,
   exhausted the deposit at `20:20`, raised irrigation full at `116:24`,
   placed, completed and demolished tent `e5o-1l`, founded `Northgate` at
-  `85,87` with town hall `e5o-1m`, placed farm `e5o-1n` with field at `89:85`
-  (fertility 16.16 / 16.24), sold six seasonal rounds for 387.8 / 387.4 gold,
+  `85,87` with town hall `e5o-1m`,   placed farm `e5o-1n` with field at `89:85` (fallow at save, fertility
+  16.16 / 16.24, growth 0, harvests 0; growing sown field after reload, growth
+  18.3 / 25.2, fertility 27.1, harvests 0), sold six seasonal rounds for
+  387.8 / 387.4 gold,
   discovered biome `biome-10` (27 / 24 seen, survey level 2, elk population
   3), cancelled special-biome tent `e5o-1o`, hunted elk to 0 and reintroduced
   population 3 from three surviving wild sources, explored 5,351 tiles over
