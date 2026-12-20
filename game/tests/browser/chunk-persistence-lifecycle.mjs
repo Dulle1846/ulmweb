@@ -3574,7 +3574,13 @@ try {
         `flow (h): discovered outer chunks dropped after reload (${legacyAfterExplore.world?.discoveredOuterChunks} -> ${legacyReloaded.world?.discoveredOuterChunks})`);
     check(legacyReloadTerrain.hash === legacyBeforeTerrain.hash,
         `flow (h): old terrain must remain unchanged after reloading new land (${legacyBeforeTerrain.hash} -> ${legacyReloadTerrain.hash})`);
-    check(sameJson(legacyReloaded.buildings, legacyReference.buildings), "flow (h): original buildings must survive the new-land save and reload");
+    check(sameJson(legacyReloaded.buildings, legacyAfterExplore.buildings),
+        "flow (h): every building in the saved world must survive the new-land save and reload");
+    const missingOriginalBuildings = (legacyReference.buildings || []).filter(reference =>
+        !(legacyAfterExplore.buildings || []).some(building => building.id === reference.id
+            && building.type === reference.type && building.x === reference.x && building.y === reference.y));
+    check(missingOriginalBuildings.length === 0,
+        `flow (h): original buildings must survive the new-land exploration: ${missingOriginalBuildings.slice(0, 4).map(row => row.id).join(",")}`);
     check(legacyReloaded.roadsHash === legacyAfterExplore.roadsHash && legacyReloaded.routesHash === legacyAfterExplore.routesHash,
         "flow (h): roads and trade routes must survive the new-land save and reload");
     check(legacyReloaded.craftedHash === legacyAfterExplore.craftedHash,

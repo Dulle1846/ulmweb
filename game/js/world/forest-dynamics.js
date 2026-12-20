@@ -184,7 +184,8 @@ export function forestDynamicsFor(context = {}) {
         ? pureIsland.species : null;
     let effective = entries;
     if (pureSpecies) {
-        const found = entries.some(entry => entry.id === pureSpecies);
+        let found = false;
+        for (const entry of entries) if (entry.id === pureSpecies) { found = true; break; }
         effective = entries.map(entry => ({
             ...entry,
             share: entry.id === pureSpecies ? 0.84 : entry.share * 0.16,
@@ -336,7 +337,8 @@ export function forestDynamicsFor(context = {}) {
     const buriedSeedYears = Math.round(2 + seedBank * 10 + serotiny * 6);
     const mycorrhiza = clamp01(mycorrhizaAffinity * 0.55 + humus * 0.20 + moss * 0.05
         + (ageClass === 'ancient' ? 0.12 : 0) + geneticDiversity * 0.08 - (disturbance ? 0.08 : 0));
-    const arbuscular = effective.some(entry => ARBUSCULAR_IDS.has(entry.id));
+    let arbuscular = false;
+    for (const entry of effective) if (ARBUSCULAR_IDS.has(entry.id)) { arbuscular = true; break; }
     const mycorrhizaType = coniferShare > 0.55 ? 'Ectomycorrhizal'
         : arbuscular && coniferShare < 0.18 ? 'Arbuscular' : 'Mixed network';
     const networkReachM = Math.round(5 + mycorrhiza * 18 + ageCohorts.ancient * 9);
