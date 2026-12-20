@@ -74,12 +74,12 @@ function editClaimBlocks(dir, mutate) {
     for (const [name] of CLAIM_DOC_SOURCES) {
         const file = resolve(dir, name);
         const text = readFileSync(file, "utf8");
-        const pattern = /<!--\s*evidence-claims:3\.130\.0\s*\n([\s\S]*?)-->/;
+        const pattern = /<!--\s*evidence-claims:3\.129\.0\s*\n([\s\S]*?)-->/;
         const match = text.match(pattern);
         assert.ok(match, `${name} must carry an evidence-claims block`);
         const block = JSON.parse(match[1]);
         mutate(block);
-        writeFileSync(file, text.replace(pattern, `<!-- evidence-claims:3.130.0\n${JSON.stringify(block, null, 2)}\n-->`));
+        writeFileSync(file, text.replace(pattern, `<!-- evidence-claims:3.129.0\n${JSON.stringify(block, null, 2)}\n-->`));
     }
     return CLAIM_DOC_SOURCES.map(([name]) => resolve(dir, name)).join(",");
 }
@@ -689,7 +689,7 @@ test("a documentation shared-tree claim that is missing from the runtime-equival
     const root = makeRoot();
     try {
         const summary = JSON.parse(readFileSync(resolve(root, "artifacts/player-session-final/summary.json"), "utf8"));
-        const claimMatch = /<!--\s*evidence-claims:3\.130\.0\s*\n([\s\S]*?)-->/.exec(readFileSync(resolve(REPO, "game/CHANGELOG.md"), "utf8"));
+        const claimMatch = /<!--\s*evidence-claims:3\.129\.0\s*\n([\s\S]*?)-->/.exec(readFileSync(resolve(REPO, "game/CHANGELOG.md"), "utf8"));
         const sourceFix = claimMatch ? JSON.parse(claimMatch[1]).sourceFixCommit : null;
         assert.ok(sourceFix, "the changelog evidence block must name the source-fix commit");
         const docs = copyClaimDocs(root);
@@ -702,7 +702,7 @@ test("a documentation shared-tree claim that is missing from the runtime-equival
         assert.ok(summary.runtimeEquivalence);
         const cleanDocs = copyClaimDocs(root);
         const claimText = readFileSync(resolve(cleanDocs, "CHANGELOG.md"), "utf8");
-        const blockMatch = /<!--\s*evidence-claims:3\.130\.0\s*\n([\s\S]*?)-->/.exec(claimText);
+        const blockMatch = /<!--\s*evidence-claims:3\.129\.0\s*\n([\s\S]*?)-->/.exec(claimText);
         assert.ok(blockMatch);
         const block = JSON.parse(blockMatch[1]);
         for (const name of ["CHANGELOG.md", "CAMPAIGN_VERIFICATION.md", "CHUNK_STREAMING.md"]) {

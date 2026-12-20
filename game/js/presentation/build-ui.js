@@ -125,6 +125,10 @@ function renderBuildOptions(){
                 '<span class="build-option-copy">'+recommendMarkup(recommended)+'<strong>'+road.label+'</strong><small>'+road.speed.toFixed(2)+'× when new</small><small>Cost: '+formatCost(road.cost)+'</small><small>Base upkeep '+road.upkeep.toFixed(4)+' gold/day</small></span>'+
             '</button>';
         }).join("")+
+            '<button class="build-option" type="button" data-road-route="true">'+
+                '<span class="build-option-art" aria-hidden="true">🧭</span>'+
+                '<span class="build-option-copy"><strong>Plan long route</strong><small>Click a start tile, then a destination</small><small>Builds a connected gravel road across chunks with bridges, mountain passes and forest paths</small></span>'+
+            '</button>'+
             '<button class="build-option bulldoze-option" type="button" data-road-remove="true">'+
                 '<span class="build-option-art" aria-hidden="true">🛠️</span>'+
                 '<span class="build-option-copy"><strong>Bulldoze road</strong><small>Remove a road tile and recover 25% of its materials</small><small>No demolition cost</small></span>'+
@@ -132,6 +136,7 @@ function renderBuildOptions(){
         container.querySelectorAll("[data-road-type]").forEach(button=>{
             button.addEventListener("click",()=>startRoad(button.dataset.roadType));
         });
+        container.querySelector("[data-road-route]")?.addEventListener("click",()=>startRoad("route"));
         container.querySelector("[data-road-remove]")?.addEventListener("click",()=>startRoad("remove"));
         container.querySelector("[data-repair-roads]")?.addEventListener("click",()=>{
             const result=repairWornRoads();
@@ -163,6 +168,7 @@ function renderBuildOptions(){
     if(count)count.textContent=String(getRoadCount());
     const selectedRoad=getRoadBuildMode();
     container.querySelectorAll("[data-road-type]").forEach(button=>button.classList.toggle("is-selected",Number(state.directBuildType)==null&&button.dataset.roadType===selectedRoad));
+    container.querySelector("[data-road-route]")?.classList.toggle("is-selected",Number(state.directBuildType)==null&&selectedRoad==="route");
     container.querySelector("[data-road-remove]")?.classList.toggle("is-selected",Number(state.directBuildType)==null&&selectedRoad==="remove");
     container.querySelectorAll("[data-build-type]").forEach(button=>button.classList.toggle("is-selected",Number(button.dataset.buildType)===Number(state.directBuildType)));
     renderBuildSummary();
@@ -190,7 +196,7 @@ function startRoad(type){
     const status=document.getElementById("placement-status");
     if(status){
         status.dataset.roadMode=type;
-        status.textContent=type==="remove"?"BULLDOZE SELECTED · CLICK OR DRAG OVER ROADS · ESC TO CANCEL":ROAD_TYPES[type].label.toUpperCase()+" SELECTED · CLICK OR DRAG ON THE MAP · ESC TO CANCEL";
+        status.textContent=type==="remove"?"BULLDOZE SELECTED · CLICK OR DRAG OVER ROADS · ESC TO CANCEL":type==="route"?"ROUTE PLANNER · GRAVEL ROAD · CLICK START TILE, THEN DESTINATION · ESC TO CANCEL":ROAD_TYPES[type].label.toUpperCase()+" SELECTED · CLICK OR DRAG ON THE MAP · BRIDGES OVER RIVER OR LAKE SHORES · ESC TO CANCEL";
     }
     renderBuildOptions();
 }

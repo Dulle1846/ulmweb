@@ -59,33 +59,6 @@ deterministic yearly steps.
   domains; migration 18 starts older realms with an empty ledger caught up on
   the next year boundary. Details: `docs/LIVING_FRONTIER.md`.
 
-
-### Live verification (3.130.0)
-
-Commits for 3.130.0: the source-fix commit is `5caeaaca12d2359316c831a54d3f1835f78299da` (snapshot-frozen regional chunk delta rows in `js/systems/regional-simulation.js` and `js/world/world-envelope.js`, with the async-save regression test); the runtime commit is `7ad17f0e911fde4d9da3d9a22b6e25ff61a20967` (the last commit that changed a shipped file: the committed-tree spec-coverage anchor); the measured app commit for this rerun is `7ad17f0e911fde4d9da3d9a22b6e25ff61a20967`, the commit both hosts served for every live capture and the six low-end sessions; the lifecycle proof served commit is `7ad17f0e911fde4d9da3d9a22b6e25ff61a20967`; the evidence commit `84a9ad875272853acfed06f5e8b3608f747cf0af` first added the live captures, the six session runs, the runtime-equivalence artifact and the full 3.130.0 summary. The shared runtime claim covers exactly the commits `7ad17f0e911fde4d9da3d9a22b6e25ff61a20967` and `84a9ad875272853acfed06f5e8b3608f747cf0af`. They share one runtime tree (593 runtime files, runtime hash `07cbc9183efb6054746b6d523aa656536d1cf5e3bdcd9c17433851b69adfda53`, `game/js` tree `51b39a1ebe8fe97df304bbf892695cc8cf09e021`). The runtime-equivalence artifact `artifacts/player-session-final/runtime-equivalence-7ad17f0e.json` records the real git tree hashes for both commits, verified against git history, HEAD and the served package. Both hosts returned package `3.130.0` at commit `7ad17f0e911fde4d9da3d9a22b6e25ff61a20967`: **594 / 594** served package files (593 runtime files plus `/version.json`) matched source on canonical and mirror. Spec audit: 1,903 / 1,903 points across 56 sections anchored at `5caeaaca12d2359316c831a54d3f1835f78299da` (committed-tree, sourceHash `25e67266fa24e32159cfb4b66fb34019591e3f3ec3798bc4f5a517e3a1c7cb25`). Full suite: **2,283 / 2,283** tests pass; strict `npm run verify:evidence` passes. This closing commit changes only verification documents, evidence claims, gate and fixture version markers and the refreshed runtime-equivalence artifact; it changes no runtime file.
-
-<!-- evidence-claims:3.130.0
-{
-  "version": "3.130.0",
-  "sourceFixCommit": "5caeaaca12d2359316c831a54d3f1835f78299da",
-  "runtimeCommit": "7ad17f0e911fde4d9da3d9a22b6e25ff61a20967",
-  "proofFixCommits": [
-    "84a9ad875272853acfed06f5e8b3608f747cf0af"
-  ],
-  "priorProofRegisterCommits": [
-    "d5266a6fc9f2973383209501cbf3c4a1bed64af3"
-  ],
-  "measuredAppCommit": "7ad17f0e911fde4d9da3d9a22b6e25ff61a20967",
-  "lifecycleMeasuredCommit": "7ad17f0e911fde4d9da3d9a22b6e25ff61a20967",
-  "evidenceCommit": "84a9ad875272853acfed06f5e8b3608f747cf0af",
-  "sharedRuntimeCommits": [
-    "7ad17f0e911fde4d9da3d9a22b6e25ff61a20967",
-    "84a9ad875272853acfed06f5e8b3608f747cf0af"
-  ],
-  "closingProofRegisterHead": true
-}
--->
-
 ## 3.129.0 — Chunk Persistence Proof for Every Change
 
 Prove from a real player's view that every listed kind of change survives

@@ -9,7 +9,8 @@ import { executeTrade, executeGoodTrade } from "../systems/market.js";
 import { createParticle } from "./rendering/particles.js";
 import { showBigMessage,renderUI,syncOpenTradeQuotes } from "./rendering/ui.js";
 import { distance } from "../core/utils.js";
-import { getRoadBuildMode,placeRoad,removeRoad } from "../systems/roads.js";
+import { getRoadBuildMode,getRoadCount,getRoadRouteStart,setRoadRouteStart,clearRoadRouteStart,placeBridge,placeRoad,removeRoad } from "../systems/roads.js";
+import { buildRoadNetwork } from "../systems/road-network.js";
 import { isWorkshopOpen,handleWorkshopClick,cancelWorkshopTool,closeWorkshop } from "./build-mode.js";
 import { placeDirectBuilding,constructionStatus,canPlaceBuilding } from "../systems/construction.js";
 import { cancelBuildPlacement } from "./build-ui.js";
@@ -537,7 +538,7 @@ export function setupInput(){
     }
     function paintRoadAtScreen(event){
         const type=getRoadBuildMode();
-        if(!type||state.gameOver||!state.hasStarted)return;
+        if(!type||type==="route"||state.gameOver||!state.hasStarted)return;
         if(state.isPaused){
             // Dragging while paused must not read as a broken road tool.
             if(placementStatus&&!/RESUME THE REALM/.test(placementStatus.textContent)){
@@ -549,15 +550,47 @@ export function setupInput(){
         const {x,y}=roadTileFromScreen(event),key=x+":"+y;
         if(key===lastRoadTileKey)return;
         lastRoadTileKey=key;
-        const result=type==="remove"?removeRoad(x,y):placeRoad(x,y,type);
+        let result=type==="remove"?removeRoad(x,y):placeRoad(x,y,type);
+        if(!result.ok&&type!=="remove"&&/deep water/i.test(String(result.reason||""))){
+            // A road click on a river or lake shore places a real bridge when
+            // the crossing is valid; open sea still explains why it refuses.
+            result=placeBridge(x,y,type);
+        }
         if(result.ok){
             const count=document.getElementById("road-count");
             if(count&&!result.upgraded)count.textContent=String(Math.max(0,Number(count.textContent||0)+(type==="remove"?-1:1)));
-            if(placementStatus)placementStatus.textContent=type==="remove"?"ROAD REMOVED · "+x+", "+y:type.toUpperCase()+" ROAD PLACED · "+x+", "+y;
+            if(placementStatus)placementStatus.textContent=type==="remove"?"ROAD REMOVED · "+x+", "+y:result.structure==="bridge"?"BRIDGE PLACED · "+x+", "+y:type.toUpperCase()+" ROAD PLACED · "+x+", "+y;
             renderUI();
         }else if(result.reason!=="Road already exists here"){
             if(placementStatus)placementStatus.textContent=result.reason.toUpperCase();
         }
+    }
+    function planRoadRouteAt(tx,ty){
+        const start=getRoadRouteStart();
+        if(!start){
+            setRoadRouteStart(tx,ty);
+            if(placementStatus)placementStatus.textContent="ROUTE START · "+tx+", "+ty+" · CLICK DESTINATION · ESC TO CANCEL";
+            showToast("ROUTE START SET · CLICK DESTINATION");
+            return;
+        }
+        if(start.x===tx&&start.y===ty){
+            if(placementStatus)placementStatus.textContent="ROUTE START AND DESTINATION ARE THE SAME TILE · CLICK ANOTHER TILE";
+            return;
+        }
+        clearRoadRouteStart();
+        const result=buildRoadNetwork(start.x+0.5,start.y+0.5,tx+0.5,ty+0.5,{type:"gravel"});
+        const count=document.getElementById("road-count");
+        if(count)count.textContent=String(getRoadCount());
+        if(result.ok){
+            if(placementStatus)placementStatus.textContent="ROUTE BUILT · "+result.built+" TILES · "+result.bridges+" BRIDGES · "+result.mountainPasses+" PASSES · "+result.forestPaths+" FOREST PATHS · CLICK NEW START · ESC TO CANCEL";
+            showToast("ROUTE BUILT · "+result.tiles+" TILES");
+        }else{
+            const laid=(result.built||0)+(result.upgraded||0);
+            const partial=laid?" · "+laid+" TILES BUILT":"";
+            if(placementStatus)placementStatus.textContent="ROUTE FAILED · "+String(result.reason||"NO ROUTE").toUpperCase()+partial+" · CLICK NEW START · ESC TO CANCEL";
+            showToast("ROUTE FAILED · "+String(result.reason||"NO ROUTE").toUpperCase());
+        }
+        renderUI();
     }
     function clickOnCanvas(event){
         if(state.gameOver||!state.hasStarted)return;
@@ -617,7 +650,10 @@ export function setupInput(){
             return;
         }
         const roadType=getRoadBuildMode();
-        if(roadType){paintRoadAtScreen(event);return;}
+        if(roadType){
+            if(roadType==="route")planRoadRouteAt(tx,ty);else paintRoadAtScreen(event);
+            return;
+        }
         // A touch player cannot hold the Selected Card panel and the map on
         // screen at once: the panel lives below the map on a phone, so a drag
         // has no possible gesture. On a narrow or coarse-pointer viewport the

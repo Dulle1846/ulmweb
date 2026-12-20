@@ -13,12 +13,22 @@ export const ROAD_TYPES = Object.freeze({
     paved: Object.freeze({ id:"paved", label:"Paved road", speed:1.35, travelCost:0.78, upkeep:0.0015, wear:1.8, repair:Object.freeze({wood:0.03,stone:0.14,gold:0.008}), cost:Object.freeze({wood:0.1,stone:0.38,gold:0.025}), color:"#68747a", edge:"#303a40" })
 });
 const ROAD_ORDER=Object.freeze({dirt:0,gravel:1,paved:2});
+// One crossing rule is shared by bridge placement, the global chunk router and
+// the long-distance road planner. Rivers and lake shores can be bridged; open
+// water cannot.
+export const BRIDGE_RIVER_MIN=0.08;
+export const BRIDGE_LAKE_MIN=0.12;
+export function isBridgeWater(h,sea,river,lake){
+    const level=Number(sea)||Number(state.seaLevel)||0.33;
+    return Number(h)<level&&((Number(river)||0)>BRIDGE_RIVER_MIN||(Number(lake)||0)>BRIDGE_LAKE_MIN);
+}
 const ROAD_CONDITION_FLOOR=10;
 const ROAD_CONDITION_SOUND=95;
 const ROAD_WEAR_TILE_LIMIT=5000;
 const ROAD_YEAR_LIMIT=1_000_000;
 let cachedRevision=-1;
 let cachedTiles=[];
+let routeDraftStart=null;
 // A* asks for the cost of every neighbour on every expansion. Deriving that
 // from the string-keyed tile object allocated two strings and re-normalized the
 // road state for each query, which dominated pathfinding on the low-end
@@ -556,9 +566,10 @@ export function placeBridge(x,y,type="gravel"){
     const water=isWaterAt(tx+0.5,ty+0.5);
     const river=Number(row?.river)||0,lake=Number(row?.lake)||0;
     const sea=Number(row?.sea)||Number(state.seaLevel)||0.33;
-    const ford=water&&(river>0.08||lake>0.12);
-    if(!water&&river<=0.2&&lake<=0.3)return {ok:false,reason:"A bridge needs a river or lake crossing"};
+    const ford=water&&isBridgeWater(row?.h,sea,river,lake);
     if(water&&!ford&&Number(row?.h)<sea-0.06)return {ok:false,reason:"Open sea is too deep for a bridge"};
+    if(water&&!ford)return {ok:false,reason:"A bridge needs a river or lake crossing"};
+    if(!water&&river<=0.2&&lake<=0.3)return {ok:false,reason:"A bridge needs a river or lake crossing"};
     const roads=ensureRoadState(),key=keyFor(tx,ty),existing=roads.tiles[key];
     if(existing?.type===type&&existing.structure==="bridge")return {ok:false,reason:"Bridge already exists here"};
     const baseDelta=costDelta(target,existing?ROAD_TYPES[existing.type]:null);
@@ -600,12 +611,21 @@ export function destroyRoad(x,y){
 }
 
 export function setRoadBuildMode(type){
-    if(type!=="remove"&&!ROAD_TYPES[type])return false;
+    if(type!=="remove"&&type!=="route"&&!ROAD_TYPES[type])return false;
+    routeDraftStart=null;
     state.roadBuildMode=type;
     return true;
 }
-export function clearRoadBuildMode(){state.roadBuildMode=null;}
-export function getRoadBuildMode(){return state.roadBuildMode==="remove"||ROAD_TYPES[state.roadBuildMode]?state.roadBuildMode:null;}
+export function clearRoadBuildMode(){state.roadBuildMode=null;routeDraftStart=null;}
+export function getRoadBuildMode(){return state.roadBuildMode==="remove"||state.roadBuildMode==="route"||ROAD_TYPES[state.roadBuildMode]?state.roadBuildMode:null;}
+export function getRoadRouteStart(){return routeDraftStart?{...routeDraftStart}:null;}
+export function setRoadRouteStart(x,y){
+    const tx=Math.floor(Number(x)),ty=Math.floor(Number(y));
+    if(!Number.isInteger(tx)||!Number.isInteger(ty))return null;
+    routeDraftStart={x:tx,y:ty};
+    return {...routeDraftStart};
+}
+export function clearRoadRouteStart(){routeDraftStart=null;}
 
 export function serializeRoads(){
     const roads=ensureRoadState();
@@ -643,6 +663,7 @@ export function restoreRoads(snapshot){
     }
     state.roads=next;
     state.roadBuildMode=null;
+    routeDraftStart=null;
     cachedRevision=-1;
     return getRoadCount();
 }

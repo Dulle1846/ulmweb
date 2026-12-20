@@ -10,7 +10,7 @@
 import { state } from "../core/state.js";
 import { sampleFrontier, FRONTIER_LIMIT } from "../world/frontier.js";
 import { chunkId, tileToChunk } from "../world/coordinates.js";
-import { getRoadTravelCost } from "../systems/roads.js";
+import { getRoadTravelCost, isBridgeWater } from "../systems/roads.js";
 
 export const CHUNK_NAV_VERSION = 1;
 const ROUTE_CACHE_LIMIT = 64;
@@ -43,7 +43,7 @@ export function globalTerrainStep(x, y, { allowBridges = true, isWalkable = null
     const lake = clamp(finite(sample.lake, 0), 0, 1);
     const relief = clamp(finite(sample.relief, 0), 0, 1);
     const wetland = h < sea;
-    const bridge = wetland && (river > 0.12 || lake > 0.3);
+    const bridge = wetland && isBridgeWater(h, sea, river, lake);
     if (wetland && !(allowBridges && bridge)) {
         return { ok: false, water: true, bridge: false, pass: false, forest: false, cost: Infinity, h, relief };
     }
@@ -241,7 +241,7 @@ function refinePoints(rawPoints, step) {
 function describeRoute(points, options, nodes, step) {
     const chunks = [];
     const seen = new Set();
-    let bridges = 0, passes = 0, forestTiles = 0, distance = 0, previousBridge = false;
+    let bridges = 0, passes = 0, forestTiles = 0, distance = 0, previousBridge = false, previousPass = false;
     let forest = false, pass = false, bridge = false;
     for (let i = 0; i < points.length; i++) {
         const point = points[i];
@@ -251,17 +251,18 @@ function describeRoute(points, options, nodes, step) {
         if (!seen.has(key)) { seen.add(key); chunks.push({ cx, cy, key }); }
         const row = globalTerrainStep(point.x, point.y, options);
         forest = forest || row.forest;
-        pass = pass || row.pass;
         if (row.bridge && !previousBridge) bridges += 1;
         previousBridge = row.bridge;
-        if (row.pass && !pass) passes += 1;
+        if (row.pass && !previousPass) passes += 1;
+        previousPass = row.pass;
+        pass = pass || row.pass;
         if (row.forest) forestTiles += 1;
         if (i > 0) distance += Math.hypot(point.x - points[i - 1].x, point.y - points[i - 1].y);
     }
     return {
         ok: true, points, chunks, nodes, step,
         distance: Math.round(distance * 10) / 10,
-        bridges, passes: Math.max(passes, pass ? 1 : 0), forestTiles, forest, bridge: bridges > 0,
+        bridges, passes, forestTiles, forest, bridge: bridges > 0,
         terrain: { forest, pass, bridge },
     };
 }

@@ -8,7 +8,7 @@
 // restores them without a second transport ledger.
 import { state } from "../core/state.js";
 import {
-    getRoadAt, getRoadTiles, placeRoad, placeBridge, roadStructureAt, serializeRoads,
+    getRoadAt, getRoadTiles, isBridgeWater, placeRoad, placeBridge, roadStructureAt, serializeRoads,
 } from "./roads.js";
 import { findChunkRoute } from "../simulation/chunk-navigation.js";
 import { CHUNK_SIZE, tileToChunk, tileId } from "../world/coordinates.js";
@@ -71,9 +71,7 @@ export function planRoadNetwork(fromX, fromY, toX, toY, { type = "dirt", maxNode
     let bridges = 0, passes = 0, forestPaths = 0;
     for (const tile of tiles) {
         const row = sampleAt(tile.x, tile.y);
-        const water = row && Number(row.h) < (Number(row.sea) || Number(state.seaLevel) || 0.33);
-        const river = Number(row?.river) || 0, lake = Number(row?.lake) || 0;
-        if (water && (river > 0.08 || lake > 0.12)) { tile.structure = "bridge"; bridges += 1; }
+        if (row && isBridgeWater(row.h, row.sea, row.river, row.lake)) { tile.structure = "bridge"; bridges += 1; }
         else if (Number(row?.relief) > 0.66 || Number(row?.h) > 0.78) { tile.structure = "mountain-pass"; passes += 1; }
         else if (["forest", "dense-forest", "taiga", "swamp", "jungle"].includes(String(row?.biome || ""))) {
             tile.structure = "forest-path"; forestPaths += 1;
@@ -87,12 +85,20 @@ export function planRoadNetwork(fromX, fromY, toX, toY, { type = "dirt", maxNode
     };
 }
 
-export function buildRoadNetwork(fromX, fromY, toX, toY, { type = "dirt", maxNodes = 6000, maxTiles = 400 } = {}) {
+export function buildRoadNetwork(fromX, fromY, toX, toY, { type = "dirt", maxNodes = 6000, maxTiles = 5000 } = {}) {
     const plan = planRoadNetwork(fromX, fromY, toX, toY, { type, maxNodes });
     if (!plan.ok) return { ok: false, reason: plan.reason, built: 0, failedAt: null, plan };
     let built = 0, upgraded = 0, bridges = 0, passes = 0, forestPaths = 0;
-    const limit = Math.max(1, Math.min(5000, Math.floor(finite(maxTiles, 400))));
-    for (const tile of plan.tiles.slice(0, limit)) {
+    const limit = Math.max(1, Math.min(5000, Math.floor(finite(maxTiles, 5000))));
+    if (plan.tiles.length > limit) {
+        // Refuse before laying any tile instead of returning ok while only
+        // part of the planned route exists.
+        return {
+            ok: false, reason: "ROUTE_TOO_LONG", built: 0, upgraded: 0, failedAt: null,
+            bridges: 0, mountainPasses: 0, forestPaths: 0, plan, tiles: 0, truncated: true,
+        };
+    }
+    for (const tile of plan.tiles) {
         const existing = getRoadAt(tile.x, tile.y);
         if (existing && existing.type === type && (tile.structure !== "bridge" || existing.structure === "bridge")) continue;
         let result;
@@ -121,7 +127,7 @@ export function buildRoadNetwork(fromX, fromY, toX, toY, { type = "dirt", maxNod
     }
     return {
         ok: true, built, upgraded, bridges, mountainPasses: passes, forestPaths,
-        chunks: plan.chunks, distance: plan.distance, tiles: Math.min(limit, plan.tiles.length),
+        chunks: plan.chunks, distance: plan.distance, tiles: plan.tiles.length,
     };
 }
 

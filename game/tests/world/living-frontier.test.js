@@ -18,7 +18,7 @@ import {
 import {
     clearRoadNetworkCache, buildRoadNetwork, describeRoadNetwork, planRoadNetwork, restoreRoadRoutes, roadTilesForRoute,
 } from "../../js/systems/road-network.js";
-import { placeBridge, placeRoad, restoreRoads, roadStructureAt, serializeRoads } from "../../js/systems/roads.js";
+import { isBridgeWater, placeBridge, placeRoad, restoreRoads, roadStructureAt, serializeRoads } from "../../js/systems/roads.js";
 import { findPath, isWalkable, rebuildBlockedBuildingTiles } from "../../js/simulation/villagers.js";
 import {
     ensureWorldMap, getWorldMapSnapshot, normalizeWorldMapSnapshot, updateWorldMap, validateWorldMapSnapshot,
@@ -33,6 +33,9 @@ import {
 const BRIDGE_TILE = { x: -210, y: -256 };
 const DEEP_SEA_TILE = { x: -202, y: -254 };
 const PASS_TILE = { x: 1344, y: 704 };
+// Lake shore sample with lake 0.138: bridgeable under the shared crossing rule,
+// though the old router threshold (0.3) wrongly treated it as open water.
+const LAKE_TILE = { x: 744, y: -356 };
 let SITES = null;
 
 function setupFrontier() {
@@ -124,6 +127,9 @@ test("global terrain steps classify forest paths, passes and bridge-only river c
     assert.equal(pass.pass, true, "the seeded frontier exposes mountain terrain");
     assert.ok(pass.cost > forest.cost, "mountain passes cost more than lowland forest");
     assert.equal(describeChunkRoute(PASS_TILE.x + 0.5, PASS_TILE.y + 0.5, PASS_TILE.x + 6.5, PASS_TILE.y + 2.5).ok, true, "routes cross mountain terrain");
+    const doublePass = describeChunkRoute(PASS_TILE.x + 0.5, PASS_TILE.y + 0.5, PASS_TILE.x + 80.5, PASS_TILE.y + 0.5);
+    assert.equal(doublePass.ok, true);
+    assert.equal(doublePass.passes, 2, "each separate mountain pass crossing is counted");
 });
 
 test("bridges persist across save/restore and open sea stays closed", () => {
@@ -146,6 +152,22 @@ test("bridges persist across save/restore and open sea stays closed", () => {
     const deep = placeBridge(DEEP_SEA_TILE.x, DEEP_SEA_TILE.y, "gravel");
     assert.equal(deep.ok, false);
     assert.match(deep.reason, /sea/i);
+    assert.equal(isBridgeWater(0.329, 0.33, 0, 0), false, "shallow open sea without a river or lake is not bridgeable");
+    assert.equal(isBridgeWater(0.32, 0.33, 0, 0.2), true, "river and lake shores share one crossing rule");
+});
+
+test("a built lake bridge is crossable by both local walkers and the global router", () => {
+    setupFrontier();
+    exploreChunk(Math.floor(LAKE_TILE.x / 32), Math.floor(LAKE_TILE.y / 32));
+    const stepBefore = globalTerrainStep(LAKE_TILE.x + 0.5, LAKE_TILE.y + 0.5);
+    assert.equal(stepBefore.bridge, true, "the shared crossing rule marks the lake shore as bridgeable");
+    assert.equal(isWalkable(LAKE_TILE.x + 0.5, LAKE_TILE.y + 0.5), false, "unbridged lake water still blocks walkers");
+    const built = placeBridge(LAKE_TILE.x, LAKE_TILE.y, "gravel");
+    assert.equal(built.ok, true, built.reason);
+    assert.equal(isWalkable(LAKE_TILE.x + 0.5, LAKE_TILE.y + 0.5), true, "a built lake bridge is walkable");
+    const route = planRoadNetwork(LAKE_TILE.x - 1.5, LAKE_TILE.y + 0.5, LAKE_TILE.x + 1.5, LAKE_TILE.y + 0.5, { type: "gravel" });
+    assert.equal(route.ok, true, route.reason);
+    assert.equal(route.bridges >= 1, true);
 });
 
 test("road network builder enforces exploration, connects chunks and restores the same persisted network", () => {
@@ -155,6 +177,12 @@ test("road network builder enforces exploration, connects chunks and restores th
     assert.equal(plan.ok, true);
     assert.ok(plan.tiles.length > 60);
     assert.ok(plan.chunks.length >= 8, "the planned road crosses many chunks");
+    const truncated = buildRoadNetwork(sx, sy, tx, ty, { type: "gravel", maxTiles: 10 });
+    assert.equal(truncated.ok, false, "an oversized route is refused, never silently shortened");
+    assert.equal(truncated.reason, "ROUTE_TOO_LONG");
+    assert.equal(truncated.built, 0);
+    assert.equal(truncated.truncated, true);
+    assert.equal(Object.keys(serializeRoads().tiles).length, 0, "no partial road is laid before the refusal");
     const tiles = roadTilesForRoute(plan.route);
     assert.equal(tiles.length, plan.tiles.length);
     for (let i = 1; i < tiles.length; i++) {
