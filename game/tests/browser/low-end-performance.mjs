@@ -1505,6 +1505,11 @@ try {
     await setLiveSettings();
     if (process.env.PERF_GC_BEFORE_SAMPLE === "1") await cdp.send("HeapProfiler.collectGarbage");
     if (WARMUP_MS > 0) await page.waitForTimeout(WARMUP_MS);
+    // Start the measured quiet window from a collected heap. Loading the
+    // 25-year fixture warms and fills the young generation; a major GC that
+    // finishes that load must not land inside the steady gameplay sample. This
+    // only clears garbage before sampling and does not change any budget.
+    await cdp.send("HeapProfiler.collectGarbage");
     await page.evaluate(({ skipWorld, skipUi, skipStatic, skipEntities, skipScreen, skipVignette }) => {
         globalThis.__KAC_PERF_SKIP_WORLD = skipWorld;
         globalThis.__KAC_PERF_SKIP_UI = skipUi;

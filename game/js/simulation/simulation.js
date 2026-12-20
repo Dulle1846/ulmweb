@@ -667,7 +667,16 @@ function finishDailyRealmPostHealth() {
     // issue inbox. They never open a modal or wait for the player; the bounded
     // timeline and presentation queue keep them off the simulation hot path.
     updateMicroEvents();
-    state.entities = state.entities.filter(entity => !entity.dead);
+    // Compact dead entities in place: the daily tick runs this on every
+    // presented day, and a fresh filtered array each tick is avoidable garbage
+    // on the low-end profile.
+    if (state.entities.some(entity => entity.dead)) {
+        let kept = 0;
+        for (const entity of state.entities) {
+            if (!entity.dead) state.entities[kept++] = entity;
+        }
+        state.entities.length = kept;
+    }
     if (state.raidActive && !state.entities.some(entity => entity.isEnemy())) {
         state.totalRaidsSurvived++; state.raidActive = false; addLog("RAID DEFEATED — THE REALM HOLDS", "#a5d6a7", "military");
     }
